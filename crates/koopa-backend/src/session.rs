@@ -4,14 +4,14 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use koopa_api::{ApiError, Message, ParseResult, ParserSettings, Severity, SourceFormat as ApiFormat};
+use koopa_api::{ApiError, ParseResult, ParserSettings, SourceFormat as ApiFormat};
 use koopa_cobol::{SourceFormat, TabStops};
 use koopa_core::sources::line_endings;
 use koopa_xpath::Mode;
 
 use crate::convert::{self, Retained};
 use crate::grammars::GrammarCache;
-use crate::parser::{GrammarParser, ParseOptions, Parser};
+use crate::parser::{GrammarParser, ParseOptions, Parser, PreprocessingParser};
 
 #[derive(Default)]
 pub struct Session {
@@ -87,10 +87,13 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
 }
 
 impl Session {
-    /// The parser to use for the given settings. This is the swap point for
-    /// the `CobolParser` port (see the TODO in [`crate::parser`]).
+    /// The parser to use for the given settings: the full `CobolParser` port
+    /// when preprocessing is on, the plain grammar parser otherwise.
     fn parser(&mut self, settings: &ParserSettings) -> Result<Box<dyn Parser>, ApiError> {
         let set = self.grammars.get(settings)?;
+        if settings.preprocessing {
+            return Ok(Box::new(PreprocessingParser { grammars: set.grammars.clone() }));
+        }
         Ok(Box::new(GrammarParser { grammars: set.grammars.clone(), cobol: set.ids.cobol }))
     }
 
@@ -102,21 +105,7 @@ impl Session {
         let outcome = parser.parse(&text, path, &opts);
         let accepted = outcome.accepted;
         let mode = if settings.java_xpath { Mode::Java } else { Mode::Standard };
-        let mut c = convert::convert(outcome, path, mode);
-        if opts.preprocessing {
-            c.messages.push(Message {
-                severity: Severity::Warning,
-                text: "Preprocessing (COPY/REPLACE) is not supported by this backend yet; \
-                       the file was parsed without it."
-                    .into(),
-                line: None,
-                column: None,
-                start: None,
-                end: None,
-                token_text: None,
-                resource: Some(path.to_string()),
-            });
-        }
+        let c = convert::convert(outcome, path, mode);
         let result = ParseResult {
             parse_id: 0,
             file: path.to_string(),

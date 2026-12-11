@@ -1786,6 +1786,7 @@ dependencies = [
  "koopa-cobol",
  "koopa-core",
  "koopa-grammars",
+ "koopa-parser",
  "koopa-xpath",
 ]
 

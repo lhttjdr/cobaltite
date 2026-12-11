@@ -3,14 +3,9 @@
 //! Everything else in this crate works on a [`ParseOutcome`], so swapping
 //! the parsing strategy only means providing another [`Parser`].
 //!
-//! TODO(koopa-parser): once the `CobolParser` port (preprocessing: COPY,
-//! REPLACE, SQL INCLUDE) lands, implement [`Parser`] for it (roughly
-//! `CobolParser::new(config).parse_file(path)` -> `ParseResults { tree,
-//! messages, success }`, plus the tracked tokens and LOC counts), and return
-//! it from `crate::session::Session::parser` instead of [`GrammarParser`].
-//! The rest of the backend (token/tree/outline mapping, XPath) stays as is;
-//! tokens coming from copybooks are already handled (see
-//! `crate::convert`).
+//! [`GrammarParser`] parses without preprocessing; [`PreprocessingParser`]
+//! wraps the full `koopa_parser::CobolParser` (COPY, REPLACE, SQL INCLUDE).
+//! Tokens coming from copybooks are handled in `crate::convert`.
 
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -34,8 +29,8 @@ pub struct ParseOptions {
     pub tab_stops: TabStops,
     pub line_endings: Vec<LineEnding>,
     pub sticky_line_endings: bool,
-    /// Requested preprocessing (COPY/REPLACE). Not supported by
-    /// [`GrammarParser`]; kept here for the future `CobolParser`.
+    /// Requested preprocessing (COPY/REPLACE/SQL INCLUDE), handled by
+    /// [`PreprocessingParser`].
     pub preprocessing: bool,
     pub copybook_paths: Vec<PathBuf>,
 }
@@ -181,4 +176,51 @@ fn token_at(tokens: &[TokenRef], position: &Position) -> Option<TokenRef> {
         .find(|t| t.start().position_in_file >= position.position_in_file)
         .or_else(|| tokens.first())
         .cloned()
+}
+
+/// Parses with the full `CobolParser` port, including preprocessing (COPY,
+/// REPLACE, SQL INCLUDE). Used when preprocessing is switched on; the
+/// [`GrammarParser`] stays in use otherwise because it also honours the line
+/// ending settings.
+pub struct PreprocessingParser {
+    pub grammars: Rc<Grammars>,
+}
+
+impl Parser for PreprocessingParser {
+    fn parse(&self, text: &str, path: &str, opts: &ParseOptions) -> ParseOutcome {
+        let config = koopa_parser::ParserConfig {
+            format: opts.format,
+            preprocessing: true,
+            copybook_paths: opts.copybook_paths.clone(),
+            tab_length: opts.tab_length,
+            tab_stops: opts.tab_stops.clone(),
+            build_trees: true,
+            keep_tokens: true,
+        };
+        let parser = match koopa_parser::CobolParser::with_grammars(config, self.grammars.clone()) {
+            Ok(p) => p,
+            Err(e) => {
+                return ParseOutcome { errors: vec![(None, format!("Invalid parser settings: {e}"))], ..Default::default() }
+            }
+        };
+        let r = parser.parse_text(Some(std::path::Path::new(path)), text);
+        let mut warnings: Vec<(Option<TokenRef>, String)> =
+            r.warnings.into_iter().map(|m| (m.token, m.text)).collect();
+        warnings.extend(r.preprocessing_problems.into_iter().map(|p| (None, p)));
+        ParseOutcome {
+            accepted: r.valid,
+            tree: r.tree,
+            tokens: r.tokens.unwrap_or_default(),
+            errors: r.errors.into_iter().map(|m| (m.token, m.text)).collect(),
+            warnings,
+            loc: r
+                .line_counts
+                .map(|l| Loc {
+                    lines: l.lines.max(0) as usize,
+                    code: l.lines_with_code.max(0) as usize,
+                    comments: l.lines_with_comments.max(0) as usize,
+                })
+                .unwrap_or_default(),
+        }
+    }
 }

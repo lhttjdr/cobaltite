@@ -12,6 +12,7 @@ koopa-core = { path = "../koopa-core" }
 koopa-cobol = { path = "../koopa-cobol" }
 koopa-grammars = { path = "../koopa-grammars" }
 koopa-xpath = { path = "../koopa-xpath" }
+koopa-parser = { path = "../koopa-parser" }
 
 [dev-dependencies]
 koopa-grammars = { path = "../koopa-grammars" }

@@ -12,8 +12,8 @@
 //! backend talks to through a channel. Batch parses run on a second worker
 //! thread, so a batch does not hold up the files open in the GUI.
 //!
-//! The parsing itself sits behind [`parser::Parser`]; see the TODO there
-//! for swapping in the `CobolParser` port (preprocessing).
+//! The parsing itself sits behind [`parser::Parser`]: the plain grammar
+//! parser, or `koopa_parser::CobolParser` when preprocessing is on.
 
 pub mod convert;
 pub mod grammars;

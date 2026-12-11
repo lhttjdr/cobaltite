@@ -60,8 +60,14 @@ fn check_consistency(r: &ParseResult) {
             assert_eq!(n.id as usize, i, "pre-order ids");
             if let Some(t) = n.token {
                 let tok = &r.tokens[t];
-                let text: String = chars[tok.start..tok.end].iter().collect();
-                assert_eq!(text, n.name, "leaf text matches the source");
+                // Tokens from copybooks or replacements have an empty range
+                // in the main file and point to their origin instead.
+                if tok.source.is_none() {
+                    let text: String = chars[tok.start..tok.end].iter().collect();
+                    assert_eq!(text, n.name, "leaf text matches the source");
+                } else {
+                    assert_eq!(tok.start, tok.end, "copied tokens have an empty range");
+                }
             }
             if let (Some(a), Some(b)) = (n.first_token, n.last_token) {
                 assert!(a <= b);
@@ -215,12 +221,22 @@ fn errors_point_at_the_offending_token() {
 }
 
 #[test]
-fn preprocessing_is_reported_as_unsupported() {
+fn preprocessing_expands_copybooks() {
     let b = KoopaBackend::new();
+    let dir = java_root().join("testsuite").join("cobol85").to_string_lossy().into_owned();
+    let plain = parse(&b, &cobol85("SM101A.CBL"), &ParserSettings::default());
+    let settings = ParserSettings { preprocessing: true, copybook_paths: vec![dir], ..Default::default() };
+    let r = parse(&b, &cobol85("SM101A.CBL"), &settings);
+    assert!(r.valid_input, "{:?}", r.messages);
+    assert!(!r.messages.iter().any(|m| m.text.contains("Preprocessing")));
+    // The copied text adds tokens which have no range in the main file.
+    assert!(r.tokens.len() > plain.tokens.len(), "{} vs {}", r.tokens.len(), plain.tokens.len());
+    check_consistency(&r);
+
+    // Free format text without COPY still parses with preprocessing on.
     let settings = ParserSettings { format: SourceFormat::Free, preprocessing: true, ..Default::default() };
     let r = b.parse_text("hello.cbl", FREE_SAMPLE.to_string(), &settings).unwrap();
-    assert!(r.valid_input);
-    assert!(r.messages.iter().any(|m| m.severity == Severity::Warning && m.text.contains("Preprocessing")));
+    assert!(r.valid_input, "{:?}", r.messages);
 }
 
 fn temp_dir(name: &str) -> PathBuf {
