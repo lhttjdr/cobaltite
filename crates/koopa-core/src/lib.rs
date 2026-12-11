@@ -9,3 +9,4 @@ pub mod util;
 pub use data::{Data, NodeName, Position, Range, Replaced, Tag, Tags, Token, TokenRef};
 pub mod grammar;
 pub mod parse;
+pub mod fluent;

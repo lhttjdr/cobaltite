@@ -353,9 +353,6 @@ impl Token {
         &self.ranges
     }
 
-    pub(crate) fn ranges_rc(&self) -> &Rc<[Range]> {
-        &self.ranges
-    }
 
     pub fn tags(&self) -> Tags {
         self.tags
