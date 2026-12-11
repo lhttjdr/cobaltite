@@ -7,3 +7,6 @@ description = "Koopa grammar (.kg) parser and Rust code generator"
 
 [dependencies]
 koopa-core = { path = "../koopa-core" }
+
+[dev-dependencies]
+koopa-stage = { path = "../koopa-stage" }

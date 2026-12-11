@@ -327,7 +327,7 @@ pub fn run_suite(
 ) -> Result<Report, String> {
     let mut report = Report::default();
     for test in suite.tests()? {
-        let Some(target) = grammars.rule(grammar, &test.target) else {
+        let Some(target) = find_target(grammars, grammar, &test.target) else {
             report.failures.push(format!("{}: unknown target {}", test.stage, test.target));
             continue;
         };
@@ -337,4 +337,23 @@ pub fn run_suite(
         }
     }
     Ok(report)
+}
+
+/// Finds a target rule. Java looked targets up as grammar *methods*, whose
+/// names are the camel case forms of rule names (`scopedIdentifier()` for
+/// `scoped_identifier`), so fall back to that conversion.
+pub fn find_target(grammars: &Grammars, grammar: &str, name: &str) -> Option<P> {
+    if let Some(p) = grammars.rule(grammar, name) {
+        return Some(p);
+    }
+    let mut snake = String::new();
+    for c in name.chars() {
+        if c.is_uppercase() {
+            snake.push('_');
+            snake.extend(c.to_lowercase());
+        } else {
+            snake.push(c);
+        }
+    }
+    grammars.rule(grammar, &snake)
 }

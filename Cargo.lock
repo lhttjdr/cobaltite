@@ -18,6 +18,7 @@ name = "koopa-kg"
 version = "0.1.0"
 dependencies = [
  "koopa-core",
+ "koopa-stage",
 ]
 
 [[package]]

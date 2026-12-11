@@ -51,3 +51,16 @@ pub fn parse_tokens(grammars: &Grammars, source: Box<dyn Source>) -> Result<Rc<T
         .and_then(|t| t.tree())
         .ok_or_else(|| ParseError { message: "no syntax tree".into() })
 }
+
+/// Token source for `.kg` text (`KGTokens`).
+pub fn tokens(resource: &str, text: &str) -> Box<dyn Source> {
+    koopa_core::sources::bash_style_tokens(Some(resource.into()), text)
+}
+
+/// Parses a `.kg` file and generates Rust code for it.
+pub fn translate_file(grammars: &Grammars, path: &std::path::Path) -> Result<String, Box<dyn std::error::Error>> {
+    let text = koopa_core::util::read_source_file(path)?;
+    let name = path.file_name().unwrap().to_string_lossy().to_string();
+    let tree = parse_tokens(grammars, tokens(&name, &text))?;
+    Ok(generator::Generator { source_name: name }.generate(&tree)?)
+}
