@@ -2,9 +2,20 @@
 
 use std::path::PathBuf;
 
+/// The Java project: `KOOPA_JAVA`, or a `koopa` folder next to one of this
+/// crate's ancestors (which also works from git worktrees).
 fn java_test_dir(rel: &str) -> PathBuf {
-    let base = std::env::var("KOOPA_JAVA").unwrap_or_else(|_| "../../../koopa".into());
-    PathBuf::from(base).join(rel)
+    if let Ok(base) = std::env::var("KOOPA_JAVA") {
+        return PathBuf::from(base).join(rel);
+    }
+    let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    for dir in here.ancestors() {
+        let candidate = dir.join("koopa");
+        if candidate.join("test").is_dir() && candidate.join("src").is_dir() {
+            return candidate.join(rel);
+        }
+    }
+    panic!("cannot find the Java koopa project; set KOOPA_JAVA");
 }
 
 fn stage_files(dir: &PathBuf) -> Vec<PathBuf> {
