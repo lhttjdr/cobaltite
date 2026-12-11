@@ -1,1 +1,6 @@
 /target
+node_modules/
+/apps/koopa-gui/dist/
+/apps/koopa-gui/src-tauri/gen/schemas/
+/apps/koopa-gui/src-tauri/target/
+
