@@ -1,0 +1,278 @@
+//! The real [`Backend`] for the Koopa GUI.
+//!
+//! [`KoopaBackend`] parses COBOL with the Koopa grammars (built-in, or loaded
+//! from a folder of `.kg` files, see [`ParserSettings::grammar_dir`]), maps
+//! tokens, syntax trees, outlines, messages and metrics onto the
+//! `koopa_api` model, and answers XPath queries with `koopa-xpath`
+//! (standard XPath 1.0, or Java/Jaxen compatible when
+//! [`ParserSettings::java_xpath`] is set).
+//!
+//! Koopa's grammars and trees use `Rc`, so they cannot cross threads. Parses
+//! which are kept for queries therefore live on a worker thread, which the
+//! backend talks to through a channel. Batch parses run on a second worker
+//! thread, so a batch does not hold up the files open in the GUI.
+//!
+//! The parsing itself sits behind [`parser::Parser`]; see the TODO there
+//! for swapping in the `CobolParser` port (preprocessing).
+
+pub mod convert;
+pub mod grammars;
+pub mod parser;
+pub mod session;
+
+use std::collections::HashMap;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::path::Path;
+use std::sync::mpsc::{channel, Sender};
+use std::sync::Mutex;
+use std::time::Instant;
+
+use koopa_api::{
+    ApiError, Backend, BackendInfo, BatchRow, FileStatus, GrammarText, Message, Metrics, ParseId, ParseRequest,
+    ParseResult, ParserSettings, QueryHit, QueryResult, Severity,
+};
+
+use crate::convert::Retained;
+use crate::session::Session;
+
+type Job = Box<dyn FnOnce(&mut Worker) + Send>;
+
+/// State of the worker thread.
+#[derive(Default)]
+struct Worker {
+    session: Session,
+    next_id: ParseId,
+    parses: HashMap<ParseId, Retained>,
+}
+
+/// Stack size of the worker threads: parsing COBOL recurses deeply.
+const STACK_SIZE: usize = 64 * 1024 * 1024;
+
+/// A thread running [`Job`]s on its own [`Worker`].
+struct WorkerThread {
+    jobs: Mutex<Sender<Job>>,
+}
+
+fn panic_text(e: Box<dyn std::any::Any + Send>) -> String {
+    e.downcast_ref::<&str>()
+        .map(|s| s.to_string())
+        .or_else(|| e.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "unknown error".into())
+}
+
+impl WorkerThread {
+    fn spawn(name: &str) -> WorkerThread {
+        let (tx, rx) = channel::<Job>();
+        std::thread::Builder::new()
+            .name(name.into())
+            .stack_size(STACK_SIZE)
+            .spawn(move || {
+                let mut worker = Worker::default();
+                while let Ok(job) = rx.recv() {
+                    job(&mut worker);
+                }
+            })
+            .expect("cannot start a parser thread");
+        WorkerThread { jobs: Mutex::new(tx) }
+    }
+
+    fn send(&self, job: Job) -> Result<(), ApiError> {
+        self.jobs.lock().unwrap().send(job).map_err(|_| ApiError::new("The parser thread has stopped."))
+    }
+
+    /// Runs `f` on the thread and waits for its result. Panics in `f`
+    /// become errors (the thread survives them).
+    fn call<R: Send + 'static>(
+        &self,
+        f: impl FnOnce(&mut Worker) -> Result<R, ApiError> + Send + 'static,
+    ) -> Result<R, ApiError> {
+        let (tx, rx) = channel();
+        self.send(Box::new(move |w| {
+            let r = catch_unwind(AssertUnwindSafe(|| f(w)))
+                .unwrap_or_else(|e| Err(ApiError::new(format!("Internal parser error: {}", panic_text(e)))));
+            let _ = tx.send(r);
+        }))?;
+        rx.recv().map_err(|_| ApiError::new("The parser thread has stopped."))?
+    }
+}
+
+/// See the crate documentation.
+pub struct KoopaBackend {
+    /// Parses files opened in the GUI and keeps them for queries.
+    main: WorkerThread,
+    /// Batch parses (not kept), so that a batch does not hold up the files
+    /// open in the GUI.
+    batch: WorkerThread,
+}
+
+impl Default for KoopaBackend {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl KoopaBackend {
+    pub fn new() -> Self {
+        KoopaBackend {
+            main: WorkerThread::spawn("koopa-parser"),
+            batch: WorkerThread::spawn("koopa-batch"),
+        }
+    }
+
+    /// Parses text as the contents of `path` and keeps the parse.
+    pub fn parse_text(&self, path: &str, text: String, settings: &ParserSettings) -> Result<ParseResult, ApiError> {
+        let path = path.to_string();
+        let settings = settings.clone();
+        self.main.call(move |w| {
+            let parsed = w.session.parse_text(&path, text, &settings)?;
+            w.next_id += 1;
+            let id = w.next_id;
+            w.parses.insert(id, parsed.retained);
+            Ok(ParseResult { parse_id: id, ..parsed.result })
+        })
+    }
+
+    /// Number of parses currently kept (for tests).
+    pub fn retained_count(&self) -> usize {
+        self.main.call(|w| Ok(w.parses.len())).unwrap_or(0)
+    }
+}
+
+fn collect_sources(dir: &Path, exts: &[String], out: &mut Vec<String>) -> Result<(), ApiError> {
+    for entry in std::fs::read_dir(dir)? {
+        let p = entry?.path();
+        if p.is_dir() {
+            collect_sources(&p, exts, out)?;
+        } else if let Some(ext) = p.extension() {
+            if exts.iter().any(|e| *e == ext.to_string_lossy().to_lowercase()) {
+                out.push(p.to_string_lossy().into_owned());
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The value of a custom overview column (as the default `batch_row`).
+fn column_value(hits: Result<Vec<QueryHit>, String>) -> Option<String> {
+    match hits {
+        Ok(hits) => match hits.len() {
+            0 => None,
+            1 => Some(hits[0].text.clone()),
+            _ => Some(format!("[{}]", hits.iter().map(|h| h.text.as_str()).collect::<Vec<_>>().join(", "))),
+        },
+        Err(e) => Some(e),
+    }
+}
+
+impl Backend for KoopaBackend {
+    fn info(&self) -> BackendInfo {
+        BackendInfo { name: "Koopa".into(), version: env!("CARGO_PKG_VERSION").into(), mock: false }
+    }
+
+    fn parse(&self, request: &ParseRequest) -> Result<ParseResult, ApiError> {
+        let text = session::read_source(&request.path)?;
+        self.parse_text(&request.path, text, &request.settings)
+    }
+
+    fn query_xpath(&self, parse_id: ParseId, xpath: &str) -> Result<QueryResult, ApiError> {
+        let xpath = xpath.to_string();
+        self.main.call(move |w| {
+            let started = Instant::now();
+            let retained =
+                w.parses.get(&parse_id).ok_or_else(|| ApiError::new(format!("Unknown parse id {parse_id}.")))?;
+            let hits = retained.query(&xpath).map_err(ApiError::new)?;
+            Ok(QueryResult { hits, elapsed_ms: started.elapsed().as_millis() as u64 })
+        })
+    }
+
+    fn release(&self, parse_id: ParseId) {
+        let _ = self.main.send(Box::new(move |w| {
+            w.parses.remove(&parse_id);
+        }));
+    }
+
+    fn list_sources(&self, path: &str, settings: &ParserSettings) -> Result<Vec<String>, ApiError> {
+        let root = Path::new(path);
+        if root.is_file() {
+            return Ok(vec![path.to_string()]);
+        }
+        if !root.is_dir() {
+            return Err(ApiError::new(format!("{path}: not a file or folder")));
+        }
+        let exts: Vec<String> =
+            settings.source_extensions.iter().map(|e| e.trim().trim_start_matches('.').to_lowercase()).collect();
+        let mut out = Vec::new();
+        collect_sources(root, &exts, &mut out)?;
+        out.sort();
+        Ok(out)
+    }
+
+    /// Parses on the batch thread; the parse is not kept.
+    fn batch_row(&self, file: &str, settings: &ParserSettings) -> BatchRow {
+        let path = Path::new(file);
+        let name = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        let dir = path.parent().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        let parsed = {
+            let (file, settings) = (file.to_string(), settings.clone());
+            self.batch.call(move |w| {
+                let parsed = w.session.parse_file(&file, &settings)?;
+                let custom: Vec<Option<String>> =
+                    settings.custom_columns.iter().map(|c| column_value(parsed.retained.query(&c.xpath))).collect();
+                Ok((parsed.result, custom))
+            })
+        };
+        match parsed {
+            Ok((result, custom)) => {
+                let errors = result.messages.iter().filter(|m| m.severity == Severity::Error).count();
+                let warnings = result.messages.len() - errors;
+                BatchRow {
+                    file: file.to_string(),
+                    name,
+                    dir,
+                    status: if errors > 0 || !result.valid_input {
+                        FileStatus::Error
+                    } else if warnings > 0 {
+                        FileStatus::Warning
+                    } else {
+                        FileStatus::Ok
+                    },
+                    errors,
+                    warnings,
+                    metrics: result.metrics,
+                    elapsed_ms: result.elapsed_ms,
+                    custom,
+                    messages: result.messages,
+                }
+            }
+            Err(e) => BatchRow {
+                file: file.to_string(),
+                name,
+                dir,
+                status: FileStatus::Error,
+                errors: 1,
+                warnings: 0,
+                metrics: Metrics::default(),
+                elapsed_ms: 0,
+                custom: settings.custom_columns.iter().map(|_| None).collect(),
+                messages: vec![Message {
+                    severity: Severity::Error,
+                    text: e.message,
+                    line: None,
+                    column: None,
+                    start: None,
+                    end: None,
+                    token_text: None,
+                    resource: Some(file.to_string()),
+                }],
+            },
+        }
+    }
+
+    /// The COBOL grammar (`Cobol.kg`) for the settings: the built-in one, or
+    /// the one in the grammar folder.
+    fn grammar(&self, settings: &ParserSettings) -> Result<GrammarText, ApiError> {
+        let sources = grammars::sources(settings)?;
+        let cobol = sources.cobol;
+        Ok(GrammarText { rules: grammars::rule_lines(&cobol.text), name: cobol.name, text: cobol.text })
+    }
+}

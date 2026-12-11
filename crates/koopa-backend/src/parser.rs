@@ -1,0 +1,184 @@
+//! The one place where COBOL text is turned into a Koopa parse.
+//!
+//! Everything else in this crate works on a [`ParseOutcome`], so swapping
+//! the parsing strategy only means providing another [`Parser`].
+//!
+//! TODO(koopa-parser): once the `CobolParser` port (preprocessing: COPY,
+//! REPLACE, SQL INCLUDE) lands, implement [`Parser`] for it (roughly
+//! `CobolParser::new(config).parse_file(path)` -> `ParseResults { tree,
+//! messages, success }`, plus the tracked tokens and LOC counts), and return
+//! it from `crate::session::Session::parser` instead of [`GrammarParser`].
+//! The rest of the backend (token/tree/outline mapping, XPath) stays as is;
+//! tokens coming from copybooks are already handled (see
+//! `crate::convert`).
+
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use koopa_cobol::sources::{CompilerDirectives, ContinuationOfLines, InlineComments, LOCCount, ProgramArea};
+use koopa_cobol::{SourceFormat, TabStops};
+use koopa_core::data::{Data, Position, TokenRef};
+use koopa_core::grammar::{Gid, Grammars};
+use koopa_core::parse::Parse;
+use koopa_core::sources::{LineEnding, LineSplitter, Source, TokenSeparator};
+use koopa_core::targets::TokenTracker;
+use koopa_core::trees::{Tree, TreeBuilder};
+
+/// How to parse one file.
+#[derive(Clone, Debug)]
+pub struct ParseOptions {
+    pub format: SourceFormat,
+    /// Parse as a copybook (`copybook` rule) rather than a compilation group.
+    pub copybook: bool,
+    pub tab_length: i32,
+    pub tab_stops: TabStops,
+    pub line_endings: Vec<LineEnding>,
+    pub sticky_line_endings: bool,
+    /// Requested preprocessing (COPY/REPLACE). Not supported by
+    /// [`GrammarParser`]; kept here for the future `CobolParser`.
+    pub preprocessing: bool,
+    pub copybook_paths: Vec<PathBuf>,
+}
+
+/// Lines of code, as counted by `LOCCount`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Loc {
+    pub lines: usize,
+    pub code: usize,
+    pub comments: usize,
+}
+
+/// What a [`Parser`] produces.
+#[derive(Default)]
+pub struct ParseOutcome {
+    /// Whether the whole input was accepted (Java `ParseResults.isValidInput`).
+    pub accepted: bool,
+    /// The syntax tree, if the parse was accepted.
+    pub tree: Option<Rc<Tree>>,
+    /// Every token which came out of the token pipeline, in stream order
+    /// (Java `TokenTracker`, including the tokens after the end of the parse).
+    /// Tree leaves share these tokens (same `Rc`).
+    pub tokens: Vec<TokenRef>,
+    pub errors: Vec<(Option<TokenRef>, String)>,
+    pub warnings: Vec<(Option<TokenRef>, String)>,
+    pub loc: Loc,
+}
+
+/// Turns COBOL text into a [`ParseOutcome`].
+pub trait Parser {
+    fn parse(&self, text: &str, path: &str, opts: &ParseOptions) -> ParseOutcome;
+}
+
+/// Parses with the COBOL grammar directly, without preprocessing: the
+/// `CobolTokens` pipeline (as in `koopa_grammars::tokens::cobol_tokens`, but
+/// honouring the line ending settings) wrapped in `LOCCount`, then the
+/// `compilationGroup` rule (or `copybook` for copybooks, as
+/// `BasicCobolProject.parserFor` does), mirroring `CobolParser.doParse`.
+pub struct GrammarParser {
+    pub grammars: Rc<Grammars>,
+    pub cobol: Gid,
+}
+
+impl GrammarParser {
+    fn source(&self, text: &str, path: &str, opts: &ParseOptions) -> Box<dyn Source> {
+        let lines =
+            LineSplitter::with_options(Some(path.into()), text, opts.line_endings.clone(), opts.sticky_line_endings);
+        let directives = CompilerDirectives::new(
+            Box::new(lines),
+            opts.format,
+            koopa_grammars::tokens::directive_parser(self.grammars.clone()),
+        );
+        let area = ProgramArea::new(Box::new(directives), opts.tab_length, opts.tab_stops.clone());
+        let tokens = TokenSeparator::new(Box::new(area));
+        let comments = InlineComments::new(Box::new(tokens));
+        let continued = ContinuationOfLines::new(Box::new(comments));
+        Box::new(LOCCount::new(Box::new(continued)))
+    }
+}
+
+impl Parser for GrammarParser {
+    fn parse(&self, text: &str, path: &str, opts: &ParseOptions) -> ParseOutcome {
+        let grammars = &*self.grammars;
+        let rule_name = if opts.copybook { "copybook" } else { "compilationGroup" };
+        let Some(rule) = grammars.rule(koopa_grammars::COBOL, rule_name) else {
+            return ParseOutcome {
+                errors: vec![(None, format!("The COBOL grammar has no rule '{rule_name}'."))],
+                ..Default::default()
+            };
+        };
+
+        let mut parse = Parse::new(grammars, self.source(text, path, opts))
+            .to(Box::new(TokenTracker::default()))
+            .to(Box::new(TreeBuilder::new(false)));
+        let mut accepted = parse.accepts(rule);
+
+        // Grab the remaining data, noting whether there was more program
+        // text (`CobolParser.grabRemainingProgramText`).
+        let behavior = grammars.behavior(self.cobol);
+        let mut tail: Vec<TokenRef> = Vec::new();
+        let mut saw_more_program_text = false;
+        while let Some(d) = parse.source_mut().next() {
+            if let Data::Token(t) = &d {
+                if !saw_more_program_text && behavior.is_program_text(&d) && !behavior.can_be_skipped(&d, None) {
+                    saw_more_program_text = true;
+                }
+                tail.push(t.clone());
+            }
+        }
+
+        let trace = {
+            let mut stack = parse.final_rule_stack();
+            stack.reverse();
+            if stack.is_empty() {
+                String::new()
+            } else {
+                format!(" Last successful match: {}.", stack.join(" > "))
+            }
+        };
+        let final_position = parse.final_position().clone();
+
+        if accepted && saw_more_program_text {
+            accepted = false;
+            let token = token_at(&tail, &final_position);
+            parse.messages().error(token, format!("Incomplete parse.{trace}"));
+        }
+
+        let loc = parse
+            .source_mut()
+            .find_source::<LOCCount>()
+            .map(|l| Loc {
+                lines: l.number_of_lines().max(0) as usize,
+                code: l.number_of_lines_with_code().max(0) as usize,
+                comments: l.number_of_lines_with_comments().max(0) as usize,
+            })
+            .unwrap_or_default();
+        parse.done();
+
+        if !accepted && parse.messages().errors.is_empty() {
+            // Java reports this one without a token; pointing at where the
+            // parse got stuck is more useful in an editor.
+            let token = token_at(&tail, &final_position);
+            parse.messages().error(token, format!("Failed to parse.{trace}"));
+        }
+
+        let mut tokens = parse.take_target::<TokenTracker>().map(|t| t.tokens).unwrap_or_default();
+        tokens.extend(tail);
+        let tree = if accepted { parse.target::<TreeBuilder>().and_then(|t| t.tree()) } else { None };
+        let (errors, warnings) = {
+            let mut m = parse.messages();
+            (std::mem::take(&mut m.errors), std::mem::take(&mut m.warnings))
+        };
+
+        ParseOutcome { accepted, tree, tokens, errors, warnings, loc }
+    }
+}
+
+/// The first token at or after `position`, else the first token
+/// (`CobolParser.findTokenAt`).
+fn token_at(tokens: &[TokenRef], position: &Position) -> Option<TokenRef> {
+    tokens
+        .iter()
+        .find(|t| t.start().position_in_file >= position.position_in_file)
+        .or_else(|| tokens.first())
+        .cloned()
+}

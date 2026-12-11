@@ -68,6 +68,15 @@ export function editSettings(current: ParserSettings): Promise<ParserSettings | 
     const tabLen = h("input", { type: "number", min: 1, max: 64, value: s.tab_length });
     const tabStops = h("input", { type: "text", value: s.tab_stops.join(", "), placeholder: "e.g. 8, 12, 16" });
 
+    const javaXPath = h("input", { type: "checkbox", checked: s.java_xpath });
+    const grammarDir = h("input", { type: "text", value: s.grammar_dir, placeholder: "(built-in grammars)", class: "mono",
+      title: "Folder with Cobol.kg, CobolPreprocessing.kg, SQL.kg, CICS.kg and/or Directives.kg replacing the built-in grammars. Files are re-read when they change." });
+    const browseGrammar = h("button", { type: "button", onclick: async () => {
+      const dir = await open({ directory: true, multiple: false, title: "Grammar folder" });
+      if (typeof dir === "string") grammarDir.value = dir;
+    } }, "Browse…");
+    const builtinGrammar = h("button", { type: "button", onclick: () => (grammarDir.value = "") }, "Built-in");
+
     const colsBody = h("tbody");
     const renderCols = () => {
       clear(colsBody);
@@ -110,6 +119,8 @@ export function editSettings(current: ParserSettings): Promise<ParserSettings | 
       s.tab_length = Math.max(1, Number(tabLen.value) || 1);
       s.tab_stops = stops;
       s.custom_columns = s.custom_columns.filter((c) => c.title.trim() && c.xpath.trim());
+      s.java_xpath = javaXPath.checked;
+      s.grammar_dir = grammarDir.value.trim();
       finish(s);
     } },
       h("h2", {}, "Parser settings"),
@@ -128,6 +139,10 @@ export function editSettings(current: ParserSettings): Promise<ParserSettings | 
       h("fieldset", {}, h("legend", {}, "COBOL words"),
         row("Max. length", wordLen),
         row("", h("label", { class: "check" }, extOn, " Allow in copybooks: "), extChars)),
+      h("fieldset", {}, h("legend", {}, "Grammars and queries"),
+        row("Grammar folder", grammarDir, browseGrammar, builtinGrammar),
+        row("", h("label", { class: "check", title: "Evaluate XPath like the Java Koopa (Jaxen) did, quirks included. Applies to files parsed afterwards." },
+          javaXPath, " Java (Jaxen) compatible XPath"))),
       h("fieldset", {}, h("legend", {}, "Overview: custom XPath columns"),
         h("table", { class: "cols" }, h("thead", {}, h("tr", {}, h("th", {}, "Title"), h("th", {}, "XPath"), h("th"))), colsBody),
         h("button", { type: "button", onclick: () => { s.custom_columns.push({ title: "", xpath: "" }); renderCols(); } }, "Add column")),

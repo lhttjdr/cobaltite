@@ -123,7 +123,7 @@ impl Backend for MockBackend {
         Ok(out)
     }
 
-    fn grammar(&self) -> Result<GrammarText, ApiError> {
+    fn grammar(&self, _settings: &ParserSettings) -> Result<GrammarText, ApiError> {
         let text = MOCK_GRAMMAR.to_string();
         let rules = text
             .lines()

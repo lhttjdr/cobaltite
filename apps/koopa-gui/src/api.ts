@@ -25,6 +25,10 @@ export interface ParserSettings {
   tab_length: number;
   tab_stops: number[];
   custom_columns: CustomColumn[];
+  /** Java (Jaxen) compatible XPath instead of standard XPath 1.0. */
+  java_xpath: boolean;
+  /** Folder of .kg grammar files overriding the built-in ones ("" = built-in). */
+  grammar_dir: string;
 }
 
 export interface Position {
@@ -187,7 +191,7 @@ export const api = {
   releaseParse: (parseId: ParseId) => invoke<void>("release_parse", { parseId }),
   batchParse: (path: string, settings: ParserSettings) => invoke<BatchSummary>("batch_parse", { path, settings }),
   cancelBatch: () => invoke<void>("cancel_batch"),
-  grammar: () => invoke<GrammarText>("grammar"),
+  grammar: (settings: ParserSettings) => invoke<GrammarText>("grammar", { settings }),
   writeTextFile: (path: string, contents: string) => invoke<void>("write_text_file", { path, contents }),
   onBatchProgress: (cb: (p: BatchProgress) => void): Promise<UnlistenFn> =>
     listen<BatchProgress>("batch-progress", (e) => cb(e.payload)),

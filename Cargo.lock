@@ -1779,6 +1779,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "koopa-backend"
+version = "0.1.0"
+dependencies = [
+ "koopa-api",
+ "koopa-cobol",
+ "koopa-core",
+ "koopa-grammars",
+ "koopa-xpath",
+]
+
+[[package]]
 name = "koopa-cobol"
 version = "0.1.0"
 dependencies = [
@@ -1804,6 +1815,7 @@ name = "koopa-gui"
 version = "0.1.0"
 dependencies = [
  "koopa-api",
+ "koopa-backend",
  "serde",
  "serde_json",
  "tauri",

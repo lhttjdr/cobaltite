@@ -55,6 +55,14 @@ pub struct ParserSettings {
     pub tab_stops: Vec<u32>,
     /// Extra XPath columns in the batch overview.
     pub custom_columns: Vec<CustomColumn>,
+    /// Evaluate XPath queries the way the Java Koopa (Jaxen) did, quirks
+    /// included, instead of following the XPath 1.0 recommendation. A
+    /// parse's queries use the value in effect when the file was parsed.
+    pub java_xpath: bool,
+    /// Folder with `.kg` grammar files (`Cobol.kg`, `SQL.kg`, ...) replacing
+    /// the built-in grammars of the same name; empty for the built-in ones.
+    /// Lets users edit grammars without recompiling.
+    pub grammar_dir: String,
 }
 
 impl Default for ParserSettings {
@@ -76,6 +84,8 @@ impl Default for ParserSettings {
             tab_length: 1,
             tab_stops: Vec::new(),
             custom_columns: Vec::new(),
+            java_xpath: false,
+            grammar_dir: String::new(),
         }
     }
 }
@@ -248,7 +258,8 @@ pub struct ParseResult {
     /// File name only (for tab titles).
     pub name: String,
     pub text: String,
-    /// False if the input could not be read at all.
+    /// False if the input could not be read, or was not accepted by the
+    /// parser (Java `ParseResults.isValidInput`).
     pub valid_input: bool,
     /// Tokens, sorted by `start`, non-overlapping.
     pub tokens: Vec<TokenInfo>,

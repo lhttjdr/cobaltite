@@ -4,7 +4,7 @@ import { EditorView, lineNumbers, Decoration, ViewPlugin, type DecorationSet, ty
 import { search, searchKeymap } from "@codemirror/search";
 import { keymap } from "@codemirror/view";
 import { RangeSetBuilder } from "@codemirror/state";
-import { api, errorText, type GrammarText } from "./api";
+import { api, errorText, type GrammarText, type ParserSettings } from "./api";
 import { h } from "./dom";
 import { split } from "./split";
 import { revealLine } from "./editor";
@@ -43,7 +43,8 @@ export class GrammarView {
   private ruleList = h("ul", { class: "rule-list" });
   private filter = h("input", { type: "search", placeholder: "Filter rules" });
 
-  constructor() {
+  /** @param settings current parser settings (they may name a grammar folder). */
+  constructor(private settings: () => ParserSettings) {
     const host = h("div", { class: "editor-host" });
     this.view = new EditorView({
       parent: host,
@@ -60,12 +61,18 @@ export class GrammarView {
   async load(): Promise<void> {
     if (this.grammar) return;
     try {
-      this.grammar = await api.grammar();
+      this.grammar = await api.grammar(this.settings());
       this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: this.grammar.text } });
       this.renderRules();
     } catch (e) {
       this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: `Grammar not available: ${errorText(e)}` } });
     }
+  }
+
+  /** Reloads the grammar (e.g. after the grammar folder changed). */
+  async reload(): Promise<void> {
+    this.grammar = null;
+    await this.load();
   }
 
   async showRule(name: string | null): Promise<void> {

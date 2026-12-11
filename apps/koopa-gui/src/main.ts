@@ -234,7 +234,12 @@ class App {
   private async editSettings(): Promise<void> {
     const s = await editSettings(this.settings);
     if (!s) return;
+    const grammarChanged = s.grammar_dir !== this.settings.grammar_dir;
     this.settings = s;
+    if (grammarChanged) {
+      this.log(s.grammar_dir ? `Grammar folder: ${s.grammar_dir} (reload files to reparse them)` : "Using the built-in grammars.");
+      if (this.grammar) void this.grammar.reload();
+    }
     try {
       await saveSettings(s);
       this.log("Settings saved.");
@@ -271,7 +276,7 @@ class App {
   async showGrammarRule(name: string | null): Promise<void> {
     let tab = this.findTab("grammar");
     if (!tab || !this.grammar) {
-      this.grammar = new GrammarView();
+      this.grammar = new GrammarView(() => this.settings);
       tab = this.addTab({ id: "grammar", kind: "grammar", title: "Grammar", el: this.grammar.el, closable: true });
     } else this.activate(tab);
     await this.grammar.showRule(name);

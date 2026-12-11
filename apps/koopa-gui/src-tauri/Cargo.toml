@@ -11,6 +11,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 koopa-api = { path = "../../../crates/koopa-api" }
+koopa-backend = { path = "../../../crates/koopa-backend" }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-store = "2"

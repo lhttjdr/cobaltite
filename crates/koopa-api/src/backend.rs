@@ -143,8 +143,9 @@ pub trait Backend: Send + Sync {
         }
     }
 
-    /// The grammar source shown in the grammar view, if available.
-    fn grammar(&self) -> Result<GrammarText, ApiError> {
+    /// The grammar source shown in the grammar view, if available, for the
+    /// given settings (which may name a folder of grammar files).
+    fn grammar(&self, _settings: &ParserSettings) -> Result<GrammarText, ApiError> {
         Err(ApiError::new("grammar view not supported by this backend"))
     }
 }

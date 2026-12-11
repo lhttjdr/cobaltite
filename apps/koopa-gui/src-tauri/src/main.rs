@@ -3,8 +3,10 @@
 
 //! Koopa desktop GUI: thin Tauri command layer over a `koopa_api::Backend`.
 //!
-//! To swap in the real parser, replace `MockBackend::new()` in `main` with
-//! any other `Backend` implementation; nothing else here needs to change.
+//! The backend is `koopa_backend::KoopaBackend` (the real parser). Set the
+//! environment variable `KOOPA_MOCK=1` to use the heuristic `MockBackend`
+//! instead. Any other `Backend` implementation can be plugged in in `main`;
+//! nothing else here needs to change.
 
 use std::sync::Arc;
 
@@ -12,6 +14,7 @@ use koopa_api::{
     ApiError, Backend, BackendInfo, BatchProgress, BatchRequest, BatchSummary, CancelFlag, GrammarText, MockBackend,
     ParseId, ParseRequest, ParseResult, ParserSettings, QueryResult,
 };
+use koopa_backend::KoopaBackend;
 use tauri::{Emitter, State};
 
 struct AppState {
@@ -80,8 +83,9 @@ fn cancel_batch(state: State<'_, AppState>) {
 }
 
 #[tauri::command]
-fn grammar(state: State<'_, AppState>) -> CmdResult<GrammarText> {
-    state.backend.grammar()
+async fn grammar(state: State<'_, AppState>, settings: ParserSettings) -> CmdResult<GrammarText> {
+    let backend = state.backend.clone();
+    blocking(move || backend.grammar(&settings)).await
 }
 
 /// Writes a text file chosen by the user through a save dialog
@@ -92,7 +96,11 @@ async fn write_text_file(path: String, contents: String) -> CmdResult<()> {
 }
 
 fn main() {
-    let backend: Arc<dyn Backend> = Arc::new(MockBackend::new());
+    let backend: Arc<dyn Backend> = if std::env::var_os("KOOPA_MOCK").is_some_and(|v| !v.is_empty() && v != "0") {
+        Arc::new(MockBackend::new())
+    } else {
+        Arc::new(KoopaBackend::new())
+    };
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())

@@ -9,8 +9,10 @@ COBOL sources and inspect the results.
 - **Parse folder…** (Ctrl+Shift+O) batch-parses every COBOL source below a
   folder and lists the results in the **Overview** tab.
 - **Settings** configures the parser: source format, preprocessing and
-  copybook paths, file extensions, COBOL word length, line endings, tabs, and
-  custom XPath columns for the overview.
+  copybook paths, file extensions, COBOL word length, line endings, tabs,
+  custom XPath columns for the overview, a **grammar folder** whose `.kg`
+  files (`Cobol.kg`, `SQL.kg`, ...) replace the built-in grammars (edit them
+  and reload a file to see the effect), and Java (Jaxen) compatible XPath.
 
 ## File view
 
@@ -42,6 +44,7 @@ COBOL sources and inspect the results.
 
 ## Backend
 
-While the Rust parser is under construction, the application runs against a
-**mock backend** that tokenizes COBOL heuristically. Its trees, outlines and
-coverage figures are only plausible approximations.
+Files are parsed with the Koopa COBOL grammars. Preprocessing (COPY, REPLACE,
+SQL INCLUDE) is not available yet. Starting the application with
+`KOOPA_MOCK=1` selects a **mock backend** that tokenizes COBOL heuristically
+instead.
