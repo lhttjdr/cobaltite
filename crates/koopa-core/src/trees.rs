@@ -1,0 +1,442 @@
+//! Syntax trees (`koopa.core.trees`).
+
+use std::any::Any;
+use std::cell::{Cell, RefCell};
+use std::fmt;
+use std::rc::{Rc, Weak};
+
+use crate::data::{Data, NodeName, Position, Tag, TokenRef};
+use crate::targets::Target;
+
+/// A node in a syntax tree. A tree node holds either a node marker
+/// ([`Data::Start`]), a token, or a water marker ([`Data::InWater`]).
+pub struct Tree {
+    data: Data,
+    children: RefCell<Vec<Rc<Tree>>>,
+    parent: RefCell<Weak<Tree>>,
+    child_index: Cell<isize>,
+}
+
+impl Tree {
+    pub fn new(data: Data) -> Rc<Tree> {
+        Rc::new(Tree {
+            data,
+            children: RefCell::new(Vec::new()),
+            parent: RefCell::new(Weak::new()),
+            child_index: Cell::new(-1),
+        })
+    }
+
+    pub fn data(&self) -> &Data {
+        &self.data
+    }
+
+    pub fn token(&self) -> Option<&TokenRef> {
+        self.data.as_token()
+    }
+
+    pub fn node_name(&self) -> Option<&Rc<NodeName>> {
+        match &self.data {
+            Data::Start(n) => Some(n),
+            _ => None,
+        }
+    }
+
+    /// The node's name, if this is a node.
+    pub fn name(&self) -> Option<&str> {
+        self.node_name().map(|n| &*n.name)
+    }
+
+    pub fn namespace(&self) -> Option<&str> {
+        self.node_name().map(|n| &*n.namespace)
+    }
+
+    /// The token's text, or "" for nodes.
+    pub fn text(&self) -> &str {
+        match &self.data {
+            Data::Token(t) => t.text(),
+            _ => "",
+        }
+    }
+
+    pub fn is_node(&self) -> bool {
+        matches!(self.data, Data::Start(_))
+    }
+
+    pub fn is_node_named(&self, name: &str) -> bool {
+        self.name() == Some(name)
+    }
+
+    pub fn is_token(&self) -> bool {
+        matches!(self.data, Data::Token(_))
+    }
+
+    pub fn is_water(&self) -> bool {
+        matches!(self.data, Data::InWater)
+    }
+
+    // -- structure ----------------------------------------------------------
+
+    pub fn add_child(self: &Rc<Self>, child: Rc<Tree>) {
+        let mut children = self.children.borrow_mut();
+        child.child_index.set(children.len() as isize);
+        *child.parent.borrow_mut() = Rc::downgrade(self);
+        children.push(child);
+    }
+
+    pub fn insert_child(self: &Rc<Self>, index: usize, child: Rc<Tree>) {
+        let mut children = self.children.borrow_mut();
+        *child.parent.borrow_mut() = Rc::downgrade(self);
+        children.insert(index, child);
+        for (i, c) in children.iter().enumerate().skip(index) {
+            c.child_index.set(i as isize);
+        }
+    }
+
+    pub fn remove_child(&self, index: usize) -> Rc<Tree> {
+        let mut children = self.children.borrow_mut();
+        let child = children.remove(index);
+        child.child_index.set(-1);
+        *child.parent.borrow_mut() = Weak::new();
+        for (i, c) in children.iter().enumerate().skip(index) {
+            c.child_index.set(i as isize);
+        }
+        child
+    }
+
+    pub fn child_count(&self) -> usize {
+        self.children.borrow().len()
+    }
+
+    pub fn has_children(&self) -> bool {
+        self.child_count() > 0
+    }
+
+    /// The child at `i`; negative values count from the end.
+    pub fn child(&self, i: isize) -> Option<Rc<Tree>> {
+        let children = self.children.borrow();
+        let idx = if i >= 0 { i } else { children.len() as isize + i };
+        if idx < 0 {
+            return None;
+        }
+        children.get(idx as usize).cloned()
+    }
+
+    pub fn children(&self) -> Vec<Rc<Tree>> {
+        self.children.borrow().clone()
+    }
+
+    pub fn parent(&self) -> Option<Rc<Tree>> {
+        self.parent.borrow().upgrade()
+    }
+
+    pub fn child_index(&self) -> isize {
+        self.child_index.get()
+    }
+
+    pub fn root(self: &Rc<Self>) -> Rc<Tree> {
+        let mut t = self.clone();
+        while let Some(p) = t.parent() {
+            t = p;
+        }
+        t
+    }
+
+    pub fn depth(&self) -> usize {
+        let mut d = 0;
+        let mut p = self.parent();
+        while let Some(t) = p {
+            d += 1;
+            p = t.parent();
+        }
+        d
+    }
+
+    /// First child node with the given name.
+    pub fn child_named(&self, name: &str) -> Option<Rc<Tree>> {
+        self.children.borrow().iter().find(|c| c.is_node_named(name)).cloned()
+    }
+
+    pub fn has_child(&self, name: &str) -> bool {
+        self.child_named(name).is_some()
+    }
+
+    pub fn children_named(&self, name: &str) -> Vec<Rc<Tree>> {
+        self.children.borrow().iter().filter(|c| c.is_node_named(name)).cloned().collect()
+    }
+
+    /// Follows a path of child names.
+    pub fn descendant(self: &Rc<Self>, names: &[&str]) -> Option<Rc<Tree>> {
+        let mut current = self.clone();
+        for name in names {
+            current = current.child_named(name)?;
+        }
+        Some(current)
+    }
+
+    pub fn ancestor(&self, name: &str) -> Option<Rc<Tree>> {
+        let mut p = self.parent();
+        while let Some(t) = p {
+            if t.is_node_named(name) {
+                return Some(t);
+            }
+            p = t.parent();
+        }
+        None
+    }
+
+    /// Finds the subtree holding the given token (by identity).
+    pub fn find(self: &Rc<Self>, token: &TokenRef) -> Option<Rc<Tree>> {
+        if let Data::Token(t) = &self.data {
+            if Rc::ptr_eq(t, token) {
+                return Some(self.clone());
+            }
+        }
+        for c in self.children.borrow().iter() {
+            if let Some(m) = c.find(token) {
+                return Some(m);
+            }
+        }
+        None
+    }
+
+    // -- tokens & text ------------------------------------------------------
+
+    /// All tokens in this tree, depth first.
+    pub fn tokens(&self) -> Vec<TokenRef> {
+        let mut out = Vec::new();
+        self.collect_tokens(&mut out, &|_| true);
+        out
+    }
+
+    pub fn tokens_filtered(&self, filter: &dyn Fn(&TokenRef) -> bool) -> Vec<TokenRef> {
+        let mut out = Vec::new();
+        self.collect_tokens(&mut out, filter);
+        out
+    }
+
+    fn collect_tokens(&self, out: &mut Vec<TokenRef>, filter: &dyn Fn(&TokenRef) -> bool) {
+        if let Data::Token(t) = &self.data {
+            if filter(t) {
+                out.push(t.clone());
+            }
+        }
+        for c in self.children.borrow().iter() {
+            c.collect_tokens(out, filter);
+        }
+    }
+
+    /// Tokens which are direct children of this node.
+    pub fn child_tokens(&self) -> Vec<TokenRef> {
+        self.children.borrow().iter().filter_map(|c| c.token().cloned()).collect()
+    }
+
+    /// The text of all program text tokens.
+    pub fn program_text(&self) -> String {
+        self.tokens_filtered(&|t| t.has_tag(Tag::PROGRAM_TEXT_AREA)).iter().map(|t| t.text()).collect()
+    }
+
+    /// The text of all tokens.
+    pub fn all_text(&self) -> String {
+        self.tokens().iter().map(|t| t.text()).collect()
+    }
+
+    // -- positions ----------------------------------------------------------
+
+    /// The first non-comment token.
+    pub fn start_token(&self) -> Option<TokenRef> {
+        if let Data::Token(t) = &self.data {
+            if !t.has_tag(Tag::COMMENT) {
+                return Some(t.clone());
+            }
+        }
+        self.children.borrow().iter().find_map(|c| c.start_token())
+    }
+
+    pub fn end_token(&self) -> Option<TokenRef> {
+        if let Data::Token(t) = &self.data {
+            if !t.has_tag(Tag::COMMENT) {
+                return Some(t.clone());
+            }
+        }
+        self.children.borrow().iter().rev().find_map(|c| c.end_token())
+    }
+
+    pub fn raw_start_token(&self) -> Option<TokenRef> {
+        if let Data::Token(t) = &self.data {
+            return Some(t.clone());
+        }
+        self.children.borrow().iter().find_map(|c| c.raw_start_token())
+    }
+
+    pub fn raw_end_token(&self) -> Option<TokenRef> {
+        if let Data::Token(t) = &self.data {
+            return Some(t.clone());
+        }
+        self.children.borrow().iter().rev().find_map(|c| c.raw_end_token())
+    }
+
+    pub fn start_position(&self) -> Option<Position> {
+        self.start_token().map(|t| t.start().clone())
+    }
+
+    pub fn end_position(&self) -> Option<Position> {
+        self.end_token().map(|t| t.end().clone())
+    }
+
+    pub fn raw_start(&self) -> Option<Position> {
+        self.raw_start_token().map(|t| t.start().clone())
+    }
+
+    pub fn raw_end(&self) -> Option<Position> {
+        self.raw_end_token().map(|t| t.end().clone())
+    }
+
+    pub fn line(&self) -> i32 {
+        self.start_position().map(|p| p.linenumber).unwrap_or(0)
+    }
+}
+
+impl fmt::Display for Tree {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(&self.data, f)
+    }
+}
+
+impl fmt::Debug for Tree {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(&self.data, f)
+    }
+}
+
+/// Builds trees from the markers and tokens in a parse stream
+/// (`KoopaTreeBuilder` + `TreeBuildingTarget`).
+#[derive(Default)]
+pub struct TreeBuilder {
+    hide_water: bool,
+    in_water: bool,
+    leading: Vec<Rc<Tree>>,
+    parts: Vec<Rc<Tree>>,
+    trees: Vec<Rc<Tree>>,
+}
+
+impl TreeBuilder {
+    pub fn new(hide_water: bool) -> TreeBuilder {
+        TreeBuilder { hide_water, ..Default::default() }
+    }
+
+    pub fn trees(&self) -> &[Rc<Tree>] {
+        &self.trees
+    }
+
+    pub fn tree(&self) -> Option<Rc<Tree>> {
+        self.trees.first().cloned()
+    }
+
+    fn down(&mut self, data: Data) {
+        let tree = Tree::new(data);
+        if let Some(top) = self.parts.last() {
+            top.add_child(tree.clone());
+        } else {
+            for l in self.leading.drain(..) {
+                tree.add_child(l);
+            }
+        }
+        self.parts.push(tree);
+    }
+
+    fn leaf(&mut self, data: Data) {
+        let tree = Tree::new(data);
+        match self.parts.last() {
+            Some(top) => top.add_child(tree),
+            None => self.leading.push(tree),
+        }
+    }
+
+    fn up(&mut self) {
+        let tree = self.parts.pop().expect("unbalanced tree markers");
+        if self.parts.is_empty() {
+            self.trees.push(tree);
+        }
+    }
+
+    fn water(&mut self) {
+        let tree = Tree::new(Data::InWater);
+        if let Some(top) = self.parts.last() {
+            top.add_child(tree.clone());
+        }
+        self.parts.push(tree);
+    }
+}
+
+impl Target for TreeBuilder {
+    fn push(&mut self, data: Data) {
+        if self.in_water && matches!(data, Data::OnLand) {
+            self.in_water = false;
+            if !self.hide_water {
+                self.up();
+            }
+        } else if !self.in_water && matches!(data, Data::InWater) {
+            self.in_water = true;
+            if !self.hide_water {
+                self.water();
+            }
+        } else if !self.hide_water || !self.in_water {
+            match data {
+                Data::Start(_) => self.down(data),
+                Data::End(_) => self.up(),
+                Data::Token(_) => self.leaf(data),
+                _ => {}
+            }
+        }
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+}
+
+/// A source yielding the children of a tree: tokens as tokens, nodes as
+/// whole trees (`TreeSource`).
+pub struct TreeSource {
+    tree: Rc<Tree>,
+    next: usize,
+    unseen: crate::sources::Unseen,
+}
+
+impl TreeSource {
+    pub fn new(tree: Rc<Tree>) -> TreeSource {
+        TreeSource { tree, next: 0, unseen: Default::default() }
+    }
+}
+
+impl crate::sources::Source for TreeSource {
+    fn next(&mut self) -> Option<Data> {
+        if let Some(d) = self.unseen.pop() {
+            return Some(d);
+        }
+        let child = self.tree.child(self.next as isize)?;
+        self.next += 1;
+        if child.is_token() {
+            Some(child.data().clone())
+        } else {
+            Some(Data::Tree(child))
+        }
+    }
+
+    fn unshift(&mut self, data: Data) {
+        self.unseen.push(data)
+    }
+
+    fn close(&mut self) {
+        self.next = self.tree.child_count();
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+}

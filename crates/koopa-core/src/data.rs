@@ -1,0 +1,666 @@
+//! Core data model: positions, tokens, tags and markers.
+//!
+//! Mirrors `koopa.core.data` from the Java implementation.
+
+use std::cell::Cell;
+use std::cmp::Ordering;
+use std::fmt;
+use std::rc::Rc;
+
+use crate::trees::Tree;
+
+// ---------------------------------------------------------------------------
+// Position / Range
+// ---------------------------------------------------------------------------
+
+/// A position in a resource. All counters are 1-based, and counted in
+/// characters (not bytes).
+#[derive(Clone, Debug)]
+pub struct Position {
+    resource: Option<Rc<str>>,
+    pub position_in_file: i32,
+    pub linenumber: i32,
+    pub position_in_line: i32,
+}
+
+impl Position {
+    pub const fn zero() -> Position {
+        Position { resource: None, position_in_file: 0, linenumber: 0, position_in_line: 0 }
+    }
+
+    pub fn new(
+        resource: Option<Rc<str>>,
+        position_in_file: i32,
+        linenumber: i32,
+        position_in_line: i32,
+    ) -> Position {
+        Position { resource, position_in_file, linenumber, position_in_line }
+    }
+
+    pub fn resource_name(&self) -> Option<&str> {
+        self.resource.as_deref()
+    }
+
+    pub fn resource(&self) -> Option<&Rc<str>> {
+        self.resource.as_ref()
+    }
+
+    pub fn offset_by(&self, offset: i32) -> Position {
+        Position {
+            resource: self.resource.clone(),
+            position_in_file: self.position_in_file + offset,
+            linenumber: self.linenumber,
+            position_in_line: self.position_in_line + offset,
+        }
+    }
+}
+
+impl PartialEq for Position {
+    fn eq(&self, other: &Self) -> bool {
+        if let Some(r) = &self.resource {
+            if other.resource.as_deref() != Some(&**r) {
+                return false;
+            }
+        }
+        self.position_in_file == other.position_in_file
+    }
+}
+
+impl PartialOrd for Position {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.position_in_file.cmp(&other.position_in_file))
+    }
+}
+
+impl fmt::Display for Position {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let prefix = self.resource.as_deref().map(crate::util::file_name).unwrap_or("");
+        write!(f, "{}:{}:{}", prefix, self.linenumber, self.position_in_line)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Range {
+    pub start: Position,
+    pub end: Position,
+}
+
+impl Range {
+    pub fn new(start: Position, end: Position) -> Range {
+        Range { start, end }
+    }
+
+    pub fn len(&self) -> i32 {
+        self.end.position_in_file - self.start.position_in_file + 1
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Tags
+// ---------------------------------------------------------------------------
+
+/// All token tags known to Koopa. In Java these were spread over several
+/// enums (`AreaTag`, `SyntacticTag`, `IslandTag`, `CobolAreaTag`, `CobolTag`,
+/// `SourceFormat`); here they live in one closed set so that a token's tags
+/// fit in a single bit set.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[repr(u8)]
+#[allow(non_camel_case_types)]
+pub enum Tag {
+    // AreaTag
+    PROGRAM_TEXT_AREA,
+    COMMENT,
+    SKIPPED,
+    COMPILER_DIRECTIVE,
+    // SyntacticTag
+    STRING,
+    NUMBER,
+    WORD,
+    SEPARATOR,
+    WHITESPACE,
+    END_OF_LINE,
+    INCOMPLETE,
+    // IslandTag
+    LAND,
+    WATER,
+    // CobolAreaTag
+    SEQUENCE_NUMBER_AREA,
+    INDICATOR_AREA,
+    IDENTIFICATION_AREA,
+    // CobolTag
+    SOURCE_FORMAT_DIRECTIVE,
+    SOURCE_LISTING_DIRECTIVE,
+    // SourceFormat
+    FIXED,
+    FREE,
+    VARIABLE,
+}
+
+impl Tag {
+    pub const ALL: [Tag; 21] = [
+        Tag::PROGRAM_TEXT_AREA,
+        Tag::COMMENT,
+        Tag::SKIPPED,
+        Tag::COMPILER_DIRECTIVE,
+        Tag::STRING,
+        Tag::NUMBER,
+        Tag::WORD,
+        Tag::SEPARATOR,
+        Tag::WHITESPACE,
+        Tag::END_OF_LINE,
+        Tag::INCOMPLETE,
+        Tag::LAND,
+        Tag::WATER,
+        Tag::SEQUENCE_NUMBER_AREA,
+        Tag::INDICATOR_AREA,
+        Tag::IDENTIFICATION_AREA,
+        Tag::SOURCE_FORMAT_DIRECTIVE,
+        Tag::SOURCE_LISTING_DIRECTIVE,
+        Tag::FIXED,
+        Tag::FREE,
+        Tag::VARIABLE,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Tag::PROGRAM_TEXT_AREA => "PROGRAM_TEXT_AREA",
+            Tag::COMMENT => "COMMENT",
+            Tag::SKIPPED => "SKIPPED",
+            Tag::COMPILER_DIRECTIVE => "COMPILER_DIRECTIVE",
+            Tag::STRING => "STRING",
+            Tag::NUMBER => "NUMBER",
+            Tag::WORD => "WORD",
+            Tag::SEPARATOR => "SEPARATOR",
+            Tag::WHITESPACE => "WHITESPACE",
+            Tag::END_OF_LINE => "END_OF_LINE",
+            Tag::INCOMPLETE => "INCOMPLETE",
+            Tag::LAND => "LAND",
+            Tag::WATER => "WATER",
+            Tag::SEQUENCE_NUMBER_AREA => "SEQUENCE_NUMBER_AREA",
+            Tag::INDICATOR_AREA => "INDICATOR_AREA",
+            Tag::IDENTIFICATION_AREA => "IDENTIFICATION_AREA",
+            Tag::SOURCE_FORMAT_DIRECTIVE => "SOURCE_FORMAT_DIRECTIVE",
+            Tag::SOURCE_LISTING_DIRECTIVE => "SOURCE_LISTING_DIRECTIVE",
+            Tag::FIXED => "FIXED",
+            Tag::FREE => "FREE",
+            Tag::VARIABLE => "VARIABLE",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Tag> {
+        Tag::ALL.iter().copied().find(|t| t.name() == name)
+    }
+
+    fn bit(self) -> u32 {
+        1u32 << (self as u8)
+    }
+}
+
+impl fmt::Display for Tag {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+/// A set of tags.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct Tags(u32);
+
+impl Tags {
+    pub const EMPTY: Tags = Tags(0);
+
+    pub fn of(tags: &[Tag]) -> Tags {
+        let mut t = Tags(0);
+        for tag in tags {
+            t.0 |= tag.bit();
+        }
+        t
+    }
+
+    pub fn contains(self, tag: Tag) -> bool {
+        self.0 & tag.bit() != 0
+    }
+
+    pub fn contains_all(self, other: Tags) -> bool {
+        self.0 & other.0 == other.0
+    }
+
+    pub fn intersects(self, other: Tags) -> bool {
+        self.0 & other.0 != 0
+    }
+
+    pub fn union(self, other: Tags) -> Tags {
+        Tags(self.0 | other.0)
+    }
+
+    pub fn minus(self, other: Tags) -> Tags {
+        Tags(self.0 & !other.0)
+    }
+
+    pub fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    pub fn len(self) -> usize {
+        self.0.count_ones() as usize
+    }
+
+    pub fn iter(self) -> impl Iterator<Item = Tag> {
+        Tag::ALL.into_iter().filter(move |t| self.contains(*t))
+    }
+}
+
+impl fmt::Debug for Tags {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_set().entries(self.iter()).finish()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Replaced
+// ---------------------------------------------------------------------------
+
+/// Tracks which original source range a replacement token stands in for.
+#[derive(Debug)]
+pub struct Replaced {
+    pub start: Position,
+    pub end: Position,
+    pub context: Option<Rc<Replaced>>,
+}
+
+impl Replaced {
+    pub fn new(start: Position, end: Position, context: Option<Rc<Replaced>>) -> Rc<Replaced> {
+        Rc::new(Replaced { start, end, context })
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Token
+// ---------------------------------------------------------------------------
+
+/// A token. Tokens are immutable, except for the `skipped` flag which the
+/// parse stream uses for bookkeeping. Token identity (not equality of
+/// content) matters to the parser; tokens are therefore always shared via
+/// [`Rc`] and compared by pointer.
+pub struct Token {
+    text: Box<str>,
+    char_len: usize,
+    ranges: Rc<[Range]>,
+    tags: Tags,
+    replaced: Option<Rc<Replaced>>,
+    skipped: Cell<bool>,
+}
+
+pub type TokenRef = Rc<Token>;
+
+impl Token {
+    pub fn new(text: impl Into<Box<str>>, start: Position, end: Position, tags: &[Tag]) -> TokenRef {
+        let text = text.into();
+        Rc::new(Token {
+            char_len: text.chars().count(),
+            text,
+            ranges: Rc::from(vec![Range::new(start, end)]),
+            tags: Tags::of(tags),
+            replaced: None,
+            skipped: Cell::new(false),
+        })
+    }
+
+    pub(crate) fn from_parts(
+        text: impl Into<Box<str>>,
+        ranges: Rc<[Range]>,
+        tags: Tags,
+        replaced: Option<Rc<Replaced>>,
+    ) -> TokenRef {
+        let text = text.into();
+        debug_assert!(!ranges.is_empty());
+        Rc::new(Token {
+            char_len: text.chars().count(),
+            text,
+            ranges,
+            tags,
+            replaced,
+            skipped: Cell::new(false),
+        })
+    }
+
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// Length in characters.
+    pub fn len(&self) -> usize {
+        self.char_len
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.char_len == 0
+    }
+
+    pub fn char_at(&self, index: usize) -> Option<char> {
+        self.text.chars().nth(index)
+    }
+
+    pub fn start(&self) -> &Position {
+        &self.ranges[0].start
+    }
+
+    pub fn end(&self) -> &Position {
+        &self.ranges[self.ranges.len() - 1].end
+    }
+
+    pub fn ranges(&self) -> &[Range] {
+        &self.ranges
+    }
+
+    pub(crate) fn ranges_rc(&self) -> &Rc<[Range]> {
+        &self.ranges
+    }
+
+    pub fn tags(&self) -> Tags {
+        self.tags
+    }
+
+    pub fn has_tag(&self, tag: Tag) -> bool {
+        self.tags.contains(tag)
+    }
+
+    pub fn has_tags(&self, tags: &[Tag]) -> bool {
+        tags.iter().all(|t| self.tags.contains(*t))
+    }
+
+    pub fn has_any_tag(&self, tags: &[Tag]) -> bool {
+        tags.iter().any(|t| self.tags.contains(*t))
+    }
+
+    pub fn replaced(&self) -> Option<&Rc<Replaced>> {
+        self.replaced.as_ref()
+    }
+
+    pub fn is_replacement(&self) -> bool {
+        self.replaced.is_some()
+    }
+
+    pub fn is_skipped(&self) -> bool {
+        self.skipped.get()
+    }
+
+    pub fn set_skipped(&self, skipped: bool) {
+        self.skipped.set(skipped)
+    }
+
+    fn with_tag_set(self: &Rc<Self>, tags: Tags) -> TokenRef {
+        Token::from_parts(self.text.clone(), self.ranges.clone(), tags, self.replaced.clone())
+    }
+
+    /// Returns a token with the given tags added. Returns `self` when nothing
+    /// changes.
+    pub fn with_tags(self: &Rc<Self>, tags: &[Tag]) -> TokenRef {
+        let add = Tags::of(tags);
+        if self.tags.contains_all(add) {
+            return self.clone();
+        }
+        self.with_tag_set(self.tags.union(add))
+    }
+
+    pub fn without_tags(self: &Rc<Self>, tags: &[Tag]) -> TokenRef {
+        let remove = Tags::of(tags);
+        if !self.tags.intersects(remove) {
+            return self.clone();
+        }
+        self.with_tag_set(self.tags.minus(remove))
+    }
+
+    pub fn replacing_tag(self: &Rc<Self>, old: Tag, new: Tag) -> TokenRef {
+        self.with_tag_set(self.tags.minus(Tags::of(&[old])).union(Tags::of(&[new])))
+    }
+
+    pub fn as_replacing(self: &Rc<Self>, replacing: Option<&Rc<Replaced>>) -> TokenRef {
+        match replacing {
+            None => self.clone(),
+            Some(r) => Token::from_parts(self.text.clone(), self.ranges.clone(), self.tags, Some(r.clone())),
+        }
+    }
+}
+
+impl fmt::Display for Token {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (open, close) = if self.replaced.is_none() { ('[', ']') } else { ('{', '}') };
+        write!(f, "{}{}|{}|{}{}", open, self.start(), self.text, self.end(), close)?;
+        for tag in self.tags.iter() {
+            write!(f, " @{}", tag)?;
+        }
+        Ok(())
+    }
+}
+
+impl fmt::Debug for Token {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(self, f)
+    }
+}
+
+/// Helpers mirroring `koopa.core.data.Tokens`.
+pub mod tokens {
+    use super::*;
+
+    fn byte_index(text: &str, char_index: usize) -> usize {
+        text.char_indices().nth(char_index).map(|(i, _)| i).unwrap_or(text.len())
+    }
+
+    fn char_slice(text: &str, begin: usize, end: usize) -> &str {
+        let b = byte_index(text, begin);
+        let e = byte_index(text, end);
+        &text[b..e]
+    }
+
+    /// Everything from `begin` (a character index) onwards.
+    pub fn subtoken_from(token: &TokenRef, begin: usize) -> TokenRef {
+        let len = token.len();
+        assert!(begin <= len, "Start position ({}) falls outside the token's bounds [0, {}[.", begin, len);
+        if begin == 0 {
+            return token.clone();
+        }
+        if begin == len {
+            let end = token.end().clone();
+            return Token::from_parts(
+                "",
+                Rc::from(vec![Range::new(end.clone(), end)]),
+                token.tags(),
+                token.replaced().cloned(),
+            );
+        }
+        let text = char_slice(token.text(), begin, len);
+        let mut index = begin as i32;
+        let mut ranges = Vec::new();
+        for range in token.ranges() {
+            if index == 0 {
+                ranges.push(range.clone());
+                continue;
+            }
+            let length = range.len();
+            if index < length {
+                ranges.push(Range::new(range.start.offset_by(index), range.end.clone()));
+                index = 0;
+                continue;
+            }
+            index -= length;
+        }
+        Token::from_parts(text, Rc::from(ranges), token.tags(), token.replaced().cloned())
+    }
+
+    /// Characters `[begin, end)`.
+    pub fn subtoken(token: &TokenRef, begin: usize, end: usize) -> TokenRef {
+        if begin == 0 && end == token.len() {
+            return token.clone();
+        }
+        let text = char_slice(token.text(), begin, end);
+        let mut b = begin as i32;
+        let mut e = end as i32;
+        let mut ranges = Vec::new();
+        for range in token.ranges() {
+            if e < 0 {
+                break;
+            }
+            let length = range.len();
+            if b > length {
+                b -= length;
+                e -= length;
+                continue;
+            }
+            if b <= 0 && e >= length {
+                ranges.push(range.clone());
+                b -= length;
+                e -= length;
+                continue;
+            }
+            let mut start = range.start.clone();
+            let mut stop = range.end.clone();
+            if b > 0 {
+                start = range.start.offset_by(b);
+            }
+            if e < length {
+                stop = range.start.offset_by(e - 1);
+            }
+            ranges.push(Range::new(start, stop));
+            b -= length;
+            e -= length;
+        }
+        Token::from_parts(text, Rc::from(ranges), token.tags(), token.replaced().cloned())
+    }
+
+    pub fn split(token: &TokenRef, cut: usize) -> (Option<TokenRef>, Option<TokenRef>) {
+        if cut == 0 {
+            return (None, Some(token.clone()));
+        }
+        if cut >= token.len() {
+            return (Some(token.clone()), None);
+        }
+        (Some(subtoken(token, 0, cut)), Some(subtoken_from(token, cut)))
+    }
+
+    pub fn join(tokens: &[TokenRef], tags: &[Tag]) -> TokenRef {
+        if tokens.len() == 1 {
+            return tokens[0].with_tags(tags);
+        }
+        let mut text = String::new();
+        let mut ranges = Vec::new();
+        for t in tokens {
+            text.push_str(t.text());
+            ranges.extend(t.ranges().iter().cloned());
+        }
+        Token::from_parts(text, Rc::from(ranges), Tags::of(tags), None)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Markers & Data
+// ---------------------------------------------------------------------------
+
+/// The name of a grammar node: a namespace plus a rule name.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct NodeName {
+    pub namespace: Rc<str>,
+    pub name: Rc<str>,
+}
+
+impl NodeName {
+    pub fn new(namespace: impl Into<Rc<str>>, name: impl Into<Rc<str>>) -> Rc<NodeName> {
+        Rc::new(NodeName { namespace: namespace.into(), name: name.into() })
+    }
+}
+
+/// Everything which can flow through a parse stream.
+#[derive(Clone)]
+pub enum Data {
+    Token(TokenRef),
+    /// Start of a node (`koopa.core.data.markers.Start`).
+    Start(Rc<NodeName>),
+    /// End of a node (`koopa.core.data.markers.End`).
+    End(Rc<NodeName>),
+    InWater,
+    OnLand,
+    /// A whole tree, used when parsing over syntax trees.
+    Tree(Rc<Tree>),
+}
+
+impl Data {
+    pub fn is_marker(&self) -> bool {
+        matches!(self, Data::Start(_) | Data::End(_) | Data::InWater | Data::OnLand)
+    }
+
+    pub fn as_token(&self) -> Option<&TokenRef> {
+        match self {
+            Data::Token(t) => Some(t),
+            _ => None,
+        }
+    }
+
+    /// Identity comparison, as used by the Java implementation (`==`).
+    pub fn same(&self, other: &Data) -> bool {
+        match (self, other) {
+            (Data::Token(a), Data::Token(b)) => Rc::ptr_eq(a, b),
+            (Data::Tree(a), Data::Tree(b)) => Rc::ptr_eq(a, b),
+            (Data::Start(a), Data::Start(b)) => a == b,
+            (Data::End(a), Data::End(b)) => a == b,
+            (Data::InWater, Data::InWater) => true,
+            (Data::OnLand, Data::OnLand) => true,
+            _ => false,
+        }
+    }
+
+    /// A key usable for identity-based maps.
+    pub fn identity(&self) -> DataKey {
+        match self {
+            Data::Token(t) => DataKey::Ptr(Rc::as_ptr(t) as *const () as usize),
+            Data::Tree(t) => DataKey::Ptr(Rc::as_ptr(t) as *const () as usize),
+            Data::Start(n) => DataKey::Start(n.clone()),
+            Data::End(n) => DataKey::End(n.clone()),
+            Data::InWater => DataKey::InWater,
+            Data::OnLand => DataKey::OnLand,
+        }
+    }
+}
+
+pub fn same_opt(a: Option<&Data>, b: Option<&Data>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => a.same(b),
+        _ => false,
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum DataKey {
+    None,
+    Ptr(usize),
+    Start(Rc<NodeName>),
+    End(Rc<NodeName>),
+    InWater,
+    OnLand,
+}
+
+impl fmt::Display for Data {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Data::Token(t) => fmt::Display::fmt(t, f),
+            Data::Start(n) => write!(f, "<{}:{}>", n.namespace, n.name),
+            Data::End(n) => write!(f, "</{}:{}>", n.namespace, n.name),
+            Data::InWater => f.write_str("[WATER["),
+            Data::OnLand => f.write_str("]LAND]"),
+            Data::Tree(t) => write!(f, "{}", t),
+        }
+    }
+}
+
+impl fmt::Debug for Data {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(self, f)
+    }
+}
+
+impl From<TokenRef> for Data {
+    fn from(t: TokenRef) -> Data {
+        Data::Token(t)
+    }
+}
