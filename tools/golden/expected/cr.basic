@@ -1,0 +1,9 @@
+[cr.txt:1:1|a|cr.txt:1:1] @PROGRAM_TEXT_AREA @WORD ranges=1:1:1-1:1:1
+[cr.txt:1:2|\r|cr.txt:1:2] @END_OF_LINE @PROGRAM_TEXT_AREA @SEPARATOR ranges=2:1:2-2:1:2
+[cr.txt:2:1|b|cr.txt:2:1] @PROGRAM_TEXT_AREA @WORD ranges=3:2:1-3:2:1
+[cr.txt:2:2|\r|cr.txt:2:2] @END_OF_LINE @PROGRAM_TEXT_AREA @SEPARATOR ranges=4:2:2-4:2:2
+[cr.txt:3:1|\r|cr.txt:3:1] @END_OF_LINE @PROGRAM_TEXT_AREA @SEPARATOR ranges=5:3:1-5:3:1
+[cr.txt:4:1|\n|cr.txt:4:1] @PROGRAM_TEXT_AREA @SEPARATOR ranges=6:4:1-6:4:1
+[cr.txt:4:2|c|cr.txt:4:2] @PROGRAM_TEXT_AREA @WORD ranges=7:4:2-7:4:2
+[cr.txt:4:3|\n|cr.txt:4:3] @PROGRAM_TEXT_AREA @SEPARATOR ranges=8:4:3-8:4:3
+[cr.txt:4:4|\n|cr.txt:4:4] @PROGRAM_TEXT_AREA @SEPARATOR ranges=9:4:4-9:4:4

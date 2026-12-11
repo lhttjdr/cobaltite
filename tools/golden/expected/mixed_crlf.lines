@@ -1,0 +1,8 @@
+[mixed_crlf.txt:1:1|IDENTIFICATION DIVISION.|mixed_crlf.txt:1:24] ranges=1:1:1-24:1:24
+[mixed_crlf.txt:1:25|\r\n|mixed_crlf.txt:1:26] @END_OF_LINE ranges=25:1:25-26:1:26
+[mixed_crlf.txt:2:1|  MOVE "abc"-|mixed_crlf.txt:2:13] ranges=27:2:1-39:2:13
+[mixed_crlf.txt:2:14|\r\n|mixed_crlf.txt:2:15] @END_OF_LINE ranges=40:2:14-41:2:15
+[mixed_crlf.txt:3:1|   'x''y' TO B-1.\n\tDISPLAY 'unterminated\rX123ABC|mixed_crlf.txt:3:48] ranges=42:3:1-89:3:48
+[mixed_crlf.txt:3:49|\r\n|mixed_crlf.txt:3:50] @END_OF_LINE ranges=90:3:49-91:3:50
+[mixed_crlf.txt:4:1|\r\n|mixed_crlf.txt:4:2] @END_OF_LINE ranges=92:4:1-93:4:2
+[mixed_crlf.txt:5:1|END|mixed_crlf.txt:5:3] ranges=94:5:1-96:5:3

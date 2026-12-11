@@ -1,0 +1,11 @@
+"abc"- next
+"abc"-x
+"abc"-
+"abc"-	z
+'a''b' 'c'
+"abc"x
+""
+"
+'abc"
+X"q"Y'r'-'s'
+"a"""

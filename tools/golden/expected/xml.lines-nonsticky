@@ -1,0 +1,6 @@
+[xml.txt:1:1|MOVE A TO B.|xml.txt:1:12] ranges=1:1:1-12:1:12
+[xml.txt:1:13|\n|xml.txt:1:13] @END_OF_LINE ranges=13:1:13-13:1:13
+[xml.txt:2:1|# a -- comment ---|xml.txt:2:18] ranges=14:2:1-31:2:18
+[xml.txt:2:19|\n|xml.txt:2:19] @END_OF_LINE ranges=32:2:19-32:2:19
+[xml.txt:3:1|DISPLAY "]]>" ']]]]>'.|xml.txt:3:22] ranges=33:3:1-54:3:22
+[xml.txt:3:23|\n|xml.txt:3:23] @END_OF_LINE ranges=55:3:23-55:3:23

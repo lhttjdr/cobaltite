@@ -5,5 +5,6 @@ pub mod sources;
 pub mod targets;
 pub mod trees;
 pub mod util;
+pub mod xml;
 
 pub use data::{Data, NodeName, Position, Range, Replaced, Tag, Tags, Token, TokenRef};

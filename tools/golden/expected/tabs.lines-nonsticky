@@ -1,0 +1,4 @@
+[tabs.txt:1:1|\t\t  \tA\t B|tabs.txt:1:9] ranges=1:1:1-9:1:9
+[tabs.txt:1:10|\n|tabs.txt:1:10] @END_OF_LINE ranges=10:1:10-10:1:10
+[tabs.txt:2:1| \t|tabs.txt:2:2] ranges=11:2:1-12:2:2
+[tabs.txt:2:3|\n|tabs.txt:2:3] @END_OF_LINE ranges=13:2:3-13:2:3

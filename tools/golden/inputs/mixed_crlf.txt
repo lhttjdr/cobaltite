@@ -1,0 +1,6 @@
+IDENTIFICATION DIVISION.
+  MOVE "abc"-
+   'x''y' TO B-1.
+	DISPLAY 'unterminatedX123ABC
+
+END

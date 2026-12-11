@@ -1,0 +1,4 @@
+[fullwidth.txt:1:1|\u5168\u89D2\u3000\u30B9\u30DA\u30FC\u30B9 \uFF21\uFF22\uFF23\uFF11\uFF12\uFF13 x\u00B2\u00BD \u216B \u2460 \u3007 \u24B6 e\u0301 \u0663\u0664 \u07C1 \uA620 \u02B0\u0345\u0E31|fullwidth.txt:1:40] ranges=1:1:1-40:1:40
+[fullwidth.txt:1:41|\n|fullwidth.txt:1:41] @END_OF_LINE ranges=41:1:41-41:1:41
+[fullwidth.txt:2:1|WORD-WITH-DASHES- -LEAD 12AB 3.14 a_b $%&()|fullwidth.txt:2:43] ranges=42:2:1-84:2:43
+[fullwidth.txt:2:44|\n|fullwidth.txt:2:44] @END_OF_LINE ranges=85:2:44-85:2:44

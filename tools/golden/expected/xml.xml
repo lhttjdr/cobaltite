@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <root>
+    <line>
+      <t><![CDATA[MOVE]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA[A]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA[TO]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA[B]]></t>
+      <t><![CDATA[.]]></t>
+      <t><![CDATA[
+]]></t>
+    </line>
+    <line>
+      <!-- # -->
+      <!--   -->
+      <!-- a -->
+      <!--   -->
+      <!-- - -->
+      <!-- - -->
+      <!--   -->
+      <!-- comment -->
+      <!--   -->
+      <!-- - -->
+      <!-- - -->
+      <!-- - -->
+      <t><![CDATA[
+]]></t>
+    </line>
+    <line>
+      <t><![CDATA[DISPLAY]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA["]]]]><![CDATA[>"]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA[']]]]]]><![CDATA[>']]></t>
+      <t><![CDATA[.]]></t>
+      <t><![CDATA[
+]]></t>
+    </line>
+    <empty />
+    <copied>
+      <t><![CDATA[COPIED]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA[]]]></t>
+      <t><![CDATA[]]]></t>
+      <t><![CDATA[>]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA[TEXT]]></t>
+    </copied>
+    <mixed>
+      <t><![CDATA[A]]></t>
+      <t><![CDATA[B]]></t>
+    </mixed>
+  </root>
+</koopa>

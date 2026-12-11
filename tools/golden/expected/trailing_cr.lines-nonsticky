@@ -1,0 +1,5 @@
+[trailing_cr.txt:1:1|abc|trailing_cr.txt:1:3] ranges=1:1:1-3:1:3
+[trailing_cr.txt:1:4|\r\n|trailing_cr.txt:1:5] @END_OF_LINE ranges=4:1:4-5:1:5
+[trailing_cr.txt:2:1|def|trailing_cr.txt:2:3] ranges=6:2:1-8:2:3
+[trailing_cr.txt:2:4|\r|trailing_cr.txt:2:4] @END_OF_LINE ranges=9:2:4-9:2:4
+[trailing_cr.txt:3:1|\uFFFF|trailing_cr.txt:3:1] ranges=10:3:1-10:3:1

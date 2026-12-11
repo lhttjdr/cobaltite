@@ -1,0 +1,10 @@
+[bash.txt:1:1|# comment here|bash.txt:1:14] ranges=1:1:1-14:1:14
+[bash.txt:1:15|\n|bash.txt:1:15] @END_OF_LINE ranges=15:1:15-15:1:15
+[bash.txt:2:1|word # trailing -- dashes|bash.txt:2:25] ranges=16:2:1-40:2:25
+[bash.txt:2:26|\n|bash.txt:2:26] @END_OF_LINE ranges=41:2:26-41:2:26
+[bash.txt:3:1|#|bash.txt:3:1] ranges=42:3:1-42:3:1
+[bash.txt:3:2|\n|bash.txt:3:2] @END_OF_LINE ranges=43:3:2-43:3:2
+[bash.txt:4:1|x|bash.txt:4:1] ranges=44:4:1-44:4:1
+[bash.txt:4:2|\n|bash.txt:4:2] @END_OF_LINE ranges=45:4:2-45:4:2
+[bash.txt:5:1|  #notalone|bash.txt:5:11] ranges=46:5:1-56:5:11
+[bash.txt:5:12|\n|bash.txt:5:12] @END_OF_LINE ranges=57:5:12-57:5:12
