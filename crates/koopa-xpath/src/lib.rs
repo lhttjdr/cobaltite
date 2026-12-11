@@ -1,42 +1,65 @@
 //! XPath 1.0 over Koopa syntax trees.
 //!
-//! This is a port of `koopa.core.trees.jaxen` (Jaxen 1.1.1 driven by
-//! `KoopaNavigator`). It is a self-contained XPath 1.0 parser and evaluator
-//! whose data model and quirks follow the Java implementation exactly:
+//! A self-contained XPath 1.0 parser and evaluator with two [`Mode`]s:
+//!
+//! * [`Mode::Standard`] (the default) follows the XPath 1.0 recommendation.
+//! * [`Mode::Java`] reproduces `koopa.core.trees.jaxen` (Jaxen 1.1.1 driven
+//!   by `KoopaNavigator`) exactly, quirks included. The golden tests in
+//!   `tests/golden.rs` (generated with the Java implementation by
+//!   `tools/golden-xpath`) pin it down.
+//!
+//! Every function whose result depends on the mode uses
+//! [`Mode::Standard`] and has a `_with` variant taking the mode
+//! ([`compile_with`], [`evaluate_with`], [`get_matches_with`], ...).
+//!
+//! # Data model (both modes)
 //!
 //! * Every [`Tree`] is a node. Trees holding a marker (`Start`, and the water
 //!   marker, named `water`) are *elements*, named by the marker's name only
 //!   (the namespace URI is always `""`; the grammar namespace is exposed as
 //!   the `ns` attribute instead). Token trees are *text* nodes, except tokens
-//!   tagged [`Tag::COMMENT`], which are *comment*
-//!   nodes.
+//!   tagged [`Tag::COMMENT`], which are *comment* nodes.
 //! * There is no separate document node: `/` is the root of the tree
-//!   (`KoopaNavigator.getDocumentNode` returns `tree.getRoot()` and
-//!   `isDocument` is always false). So `/*` selects the *children* of the root
-//!   element and `count(/)` is 1.
+//!   (`KoopaNavigator.getDocumentNode` returns `tree.getRoot()`). So `/*`
+//!   selects the *children* of the root element and `count(/)` is 1.
 //! * Attributes (`AttributeAxisIterator`): every tree has `line` (the line of
 //!   its first non-comment token, 0 if none); `Start` trees also have `ns`;
-//!   tokens have one `tag` attribute per tag. Attribute nodes are created
-//!   afresh on every visit and compared by identity, as in Java.
-//! * String-values: text nodes give their token text, attributes their value.
-//!   Elements and comments have *no* string-value (`getElementStringValue`
+//!   tokens have one `tag` attribute per tag.
+//! * The namespace axis is not supported ([`Error::UnsupportedAxis`]).
+//! * `upper-case()`, `lower-case()` and `ends-with()` are available as in
+//!   Jaxen, although XPath 1.0 does not define them.
+//!
+//! # Java quirks (only in [`Mode::Java`])
+//!
+//! * Elements and comments have *no* string-value (`getElementStringValue`
 //!   and `getCommentStringValue` return `null`); this surfaces as
 //!   [`Value::Null`] and drives Jaxen's null handling (`concat` gives "null",
-//!   `=` may raise a null pointer error, `number()` gives NaN...). Use
-//!   [`get_all_text`] or [`Node::all_text`] for the text of an element.
+//!   `//elem = 'X'` raises a null pointer error, `number()` gives NaN...).
+//!   In standard mode the string-value of an element is the text of its
+//!   descendant text nodes (comments excluded), and of a comment its text.
 //! * `name()` of elements and attributes is `null` too (`getElementQName`);
-//!   use `local-name()`.
+//!   in standard mode it is the local name.
 //! * The `descendant-or-self` axis (and hence `//`) uses Koopa's own
 //!   iterator, which escapes into the following nodes of the document when
 //!   started on a node without children that is not the root.
 //! * The `following` axis always fails (Java throws a `NullPointerException`
 //!   when it reaches the root); so does `following-sibling` on the root.
 //!   Axes that Koopa implements by casting the context to `Tree` (child,
-//!   descendant, descendant-or-self, parent, following-sibling, attribute)
-//!   fail on attribute context nodes (Java `ClassCastException`).
-//!
-//! The golden tests in `tests/golden.rs` (generated with the Java
-//! implementation by `tools/golden-xpath`) pin down the mirrored behaviours.
+//!   descendant, descendant-or-self, parent, following-sibling, attribute,
+//!   and `/`) fail on attribute context nodes (Java `ClassCastException`);
+//!   `preceding-sibling` of an attribute gives all children of its owner.
+//! * Comparisons: text nodes convert to NaN when compared with numbers,
+//!   a node-set compared with a boolean compares each node's boolean (and an
+//!   empty node-set is never equal to anything), `0 = -0` is false.
+//! * Attribute nodes are created afresh on every visit and compared by
+//!   identity, so `//@line | //@line` holds every attribute twice.
+//! * In a location step, nodes selected for an earlier context node are
+//!   dropped before the predicates are applied for later context nodes.
+//! * Numbers are parsed as Java's `Double` does (`1e3`, `+1`, `Infinity`...)
+//!   and formatted with at most 32 fraction digits; numeric predicates are
+//!   truncated (`[1.9]` is `[1]`); `round()` and `substring()` use Java
+//!   integer arithmetic; filter predicates on non-node-sets are ignored; the
+//!   top-level context position is 0.
 
 mod eval;
 mod num;
@@ -193,11 +216,18 @@ impl Node {
         }
     }
 
-    /// The string-value as Jaxen computes it through `KoopaNavigator`:
-    /// token text for text nodes, the value for attributes, and `None`
-    /// (Java `null`) for elements and comments.
+    /// The XPath 1.0 string-value ([`Mode::Standard`]): token text for text
+    /// and comment nodes, the value for attributes, and the text of all
+    /// descendant text nodes (comments excluded) for elements. Never `None`.
     pub fn string_value(&self) -> Option<String> {
-        eval::node_string(self)
+        self.string_value_with(Mode::default())
+    }
+
+    /// The string-value in the given mode. In Java mode it is computed as
+    /// Jaxen does through `KoopaNavigator`, which gives `None` (Java `null`)
+    /// for elements and comments.
+    pub fn string_value_with(&self, mode: Mode) -> Option<String> {
+        eval::node_string(self, mode)
     }
 
     /// The text of all tokens in this tree (`Tree.getAllText()`); the value
@@ -263,21 +293,33 @@ pub enum Value {
     Boolean(bool),
     /// A Java `null` String: what Jaxen yields for e.g. `string(//element)`
     /// or `name(//element)` with `KoopaNavigator` (see the crate docs).
+    /// Only produced in [`Mode::Java`].
     Null,
 }
 
 impl Value {
-    /// XPath `string()` conversion with Jaxen semantics (`None` = Java null).
+    /// XPath `string()` conversion ([`Mode::Standard`], never `None`).
     pub fn to_xpath_string(&self) -> Option<String> {
-        eval::value_string(self)
+        self.to_xpath_string_with(Mode::default())
     }
 
-    /// XPath `number()` conversion with Jaxen semantics.
+    /// XPath `string()` conversion in the given mode (in Java mode `None`
+    /// stands for Java null).
+    pub fn to_xpath_string_with(&self, mode: Mode) -> Option<String> {
+        eval::value_string(self, mode)
+    }
+
+    /// XPath `number()` conversion ([`Mode::Standard`]).
     pub fn to_number(&self) -> f64 {
-        eval::value_number(self)
+        self.to_number_with(Mode::default())
     }
 
-    /// XPath `boolean()` conversion with Jaxen semantics.
+    /// XPath `number()` conversion in the given mode.
+    pub fn to_number_with(&self, mode: Mode) -> f64 {
+        eval::value_number(self, mode)
+    }
+
+    /// XPath `boolean()` conversion (the same in both modes).
     pub fn to_boolean(&self) -> bool {
         eval::value_boolean(self)
     }
@@ -297,17 +339,36 @@ impl Value {
     }
 }
 
-/// A compiled XPath expression (`KoopaXPath`).
+/// Which semantics an expression is evaluated with.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Mode {
+    /// XPath 1.0 as specified.
+    #[default]
+    Standard,
+    /// Exactly what Koopa's Java implementation (Jaxen 1.1.1 with
+    /// `KoopaNavigator`) does, quirks and errors included (see the crate
+    /// documentation).
+    Java,
+}
+
+/// A compiled XPath expression (`KoopaXPath`), together with the [`Mode`]
+/// it is evaluated in.
 #[derive(Clone, Debug)]
 pub struct XPath {
     source: String,
     expr: Expr,
+    mode: Mode,
 }
 
-/// Compiles an XPath 1.0 expression. Like Jaxen, unknown functions and
-/// variables are only reported when evaluating.
+/// Compiles an XPath 1.0 expression for [`Mode::Standard`]. Like Jaxen,
+/// unknown functions and variables are only reported when evaluating.
 pub fn compile(expr: &str) -> Result<XPath, Error> {
-    Ok(XPath { source: expr.to_string(), expr: parser::parse(expr)? })
+    compile_with(expr, Mode::default())
+}
+
+/// Compiles an XPath 1.0 expression for the given mode.
+pub fn compile_with(expr: &str, mode: Mode) -> Result<XPath, Error> {
+    Ok(XPath { source: expr.to_string(), expr: parser::parse(expr)?, mode })
 }
 
 impl XPath {
@@ -319,40 +380,65 @@ impl XPath {
         &self.expr
     }
 
+    pub fn mode(&self) -> Mode {
+        self.mode
+    }
+
+    /// The same expression, evaluated in another mode.
+    pub fn with_mode(mut self, mode: Mode) -> XPath {
+        self.mode = mode;
+        self
+    }
+
     /// Evaluates this expression with `tree` as the context node (context
-    /// position 0, size 1, as with Jaxen's `BaseXPath.evaluate`). Node-sets
-    /// come back in document order. Errors are returned where the Java
-    /// implementation throws.
+    /// size 1; position 1, or 0 in Java mode as with Jaxen's
+    /// `BaseXPath.evaluate`). Node-sets come back in document order. In Java
+    /// mode errors are returned where the Java implementation throws.
     pub fn evaluate(&self, tree: &Rc<Tree>) -> Result<Value, Error> {
-        eval::evaluate(&self.expr, Node::Tree(tree.clone()))
+        eval::evaluate(&self.expr, Node::Tree(tree.clone()), self.mode)
     }
 
     /// Evaluates with an arbitrary context node (e.g. an attribute).
     pub fn evaluate_node(&self, node: &Node) -> Result<Value, Error> {
-        eval::evaluate(&self.expr, node.clone())
+        eval::evaluate(&self.expr, node.clone(), self.mode)
     }
 }
 
-/// `Jaxen.evaluate`: compiles and evaluates in one go.
+/// `Jaxen.evaluate`: compiles and evaluates in one go ([`Mode::Standard`]).
 pub fn evaluate(tree: &Rc<Tree>, expr: &str) -> Result<Value, Error> {
-    compile(expr)?.evaluate(tree)
+    evaluate_with(tree, expr, Mode::default())
 }
 
-/// `Jaxen.getMatches`: all matching nodes. Java wraps non-node-set results
-/// in a singleton list; here those are rejected with
+/// [`evaluate`] in the given mode.
+pub fn evaluate_with(tree: &Rc<Tree>, expr: &str, mode: Mode) -> Result<Value, Error> {
+    compile_with(expr, mode)?.evaluate(tree)
+}
+
+/// `Jaxen.getMatches`: all matching nodes ([`Mode::Standard`]). Java wraps
+/// non-node-set results in a singleton list; here those are rejected with
 /// [`Error::ClassCast`]. Use [`evaluate`] for scalar expressions.
 pub fn get_matches(tree: &Rc<Tree>, expr: &str) -> Result<Vec<Node>, Error> {
-    match evaluate(tree, expr)? {
+    get_matches_with(tree, expr, Mode::default())
+}
+
+/// [`get_matches`] in the given mode.
+pub fn get_matches_with(tree: &Rc<Tree>, expr: &str, mode: Mode) -> Result<Vec<Node>, Error> {
+    match evaluate_with(tree, expr, mode)? {
         Value::NodeSet(nodes) => Ok(nodes),
         other => Err(Error::ClassCast(format!("'{}' does not give a node-set but {:?}", expr, other))),
     }
 }
 
 /// `Jaxen.getMatch`: the single matching tree, if there is exactly one
-/// match. A single attribute match fails, as the Java cast to `Tree` does.
+/// match ([`Mode::Standard`]). A single attribute match fails, as the Java
+/// cast to `Tree` does.
 pub fn get_match(tree: &Rc<Tree>, expr: &str) -> Result<Option<Rc<Tree>>, Error> {
-    let value = evaluate(tree, expr)?;
-    match value {
+    get_match_with(tree, expr, Mode::default())
+}
+
+/// [`get_match`] in the given mode.
+pub fn get_match_with(tree: &Rc<Tree>, expr: &str, mode: Mode) -> Result<Option<Rc<Tree>>, Error> {
+    match evaluate_with(tree, expr, mode)? {
         Value::NodeSet(nodes) => {
             if nodes.len() != 1 {
                 return Ok(None);
@@ -367,14 +453,27 @@ pub fn get_match(tree: &Rc<Tree>, expr: &str) -> Result<Option<Rc<Tree>>, Error>
     }
 }
 
-/// `Jaxen.getAllText`: if there is a single match, the text of all tokens in
-/// it (`Tree.getAllText()`, comments included); `None` otherwise.
+/// `Jaxen.getAllText`: if there is a single match ([`Mode::Standard`]), the
+/// text of all tokens in it (`Tree.getAllText()`, comments included, in both
+/// modes); `None` otherwise.
 pub fn get_all_text(tree: &Rc<Tree>, expr: &str) -> Result<Option<String>, Error> {
-    Ok(get_match(tree, expr)?.map(|t| t.all_text()))
+    get_all_text_with(tree, expr, Mode::default())
 }
 
-/// Evaluates and converts the result with XPath's `string()` (Jaxen
-/// semantics; `None` stands for Java `null`, e.g. for an element).
+/// [`get_all_text`] in the given mode (the mode only affects which nodes
+/// match).
+pub fn get_all_text_with(tree: &Rc<Tree>, expr: &str, mode: Mode) -> Result<Option<String>, Error> {
+    Ok(get_match_with(tree, expr, mode)?.map(|t| t.all_text()))
+}
+
+/// Evaluates and converts the result with XPath's `string()`
+/// ([`Mode::Standard`], so never `None`).
 pub fn evaluate_to_string(tree: &Rc<Tree>, expr: &str) -> Result<Option<String>, Error> {
-    Ok(evaluate(tree, expr)?.to_xpath_string())
+    evaluate_to_string_with(tree, expr, Mode::default())
+}
+
+/// [`evaluate_to_string`] in the given mode; in Java mode `None` stands for
+/// Java `null`, e.g. for an element.
+pub fn evaluate_to_string_with(tree: &Rc<Tree>, expr: &str, mode: Mode) -> Result<Option<String>, Error> {
+    Ok(evaluate_with(tree, expr, mode)?.to_xpath_string_with(mode))
 }

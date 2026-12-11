@@ -1,0 +1,464 @@
+=== name(/)
+string compilationGroup
+=== name(/*)
+string sourceUnit
+=== name(/*/*[1])
+string programDefinition
+=== name(//statement[1])
+string statement
+=== string(//programName)
+string XPSAMPLE
+=== string(//comment())
+string  A comment line in the identification division.
+=== string(/)
+string        IDENTIFICATION DIVISION.\n       PROGRAM-ID. XPSAMPLE.\n      *\n       ENVIRONMENT DIVISION.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 WS-COUNTER   PIC 9(4) VALUE 12.\n       01 WS-NAME      PIC X(10) VALUE "KOOPA".\n       01 WS-RATE      PIC 9V99 VALUE 3.25.\n       PROCEDURE DIVISION.\n       MAIN-PARA.\n           DISPLAY "HELLO".\n      *\n           MOVE 1 TO WS-COUNTER.\n           ADD 2 TO WS-COUNTER.\n           PERFORM SECOND-PARA.\n           SERVICE WS-NAME WITH GUSTO.\n           STOP RUN.\n       SECOND-PARA.\n           MOVE "WORLD" TO WS-NAME\n           DISPLAY WS-NAME.\n       THIRD-PARA.\n           EXIT.\n
+=== string()
+string        IDENTIFICATION DIVISION.\n       PROGRAM-ID. XPSAMPLE.\n      *\n       ENVIRONMENT DIVISION.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 WS-COUNTER   PIC 9(4) VALUE 12.\n       01 WS-NAME      PIC X(10) VALUE "KOOPA".\n       01 WS-RATE      PIC 9V99 VALUE 3.25.\n       PROCEDURE DIVISION.\n       MAIN-PARA.\n           DISPLAY "HELLO".\n      *\n           MOVE 1 TO WS-COUNTER.\n           ADD 2 TO WS-COUNTER.\n           PERFORM SECOND-PARA.\n           SERVICE WS-NAME WITH GUSTO.\n           STOP RUN.\n       SECOND-PARA.\n           MOVE "WORLD" TO WS-NAME\n           DISPLAY WS-NAME.\n       THIRD-PARA.\n           EXIT.\n
+=== string-length(//programName)
+number 8
+=== concat('a', //programName, 'b')
+string aXPSAMPLEb
+=== //programName = 'XPSAMPLE'
+boolean true
+=== //programName != ''
+boolean true
+=== //programName = ''
+boolean false
+=== number('1e5')
+number NaN
+=== number('12d')
+number NaN
+=== number('Infinity')
+number NaN
+=== number('+1')
+number NaN
+=== sum(//levelNumber//text())
+number 3
+=== sum(//levelNumber)
+number 3
+=== position()
+number 1
+=== name(//paragraphName/..)
+string paragraph
+=== name(//programName/ancestor::*[1])
+string programIdParagraph
+=== name(//programName/ancestor::*[last()])
+string compilationGroup
+=== //paragraph[2]/following::paragraphName
+nodeset 1
+  E /2/0/16/12/0 paragraphName
+=== name(//text()[1]/..)
+string compilationGroup
+=== name(//paragraphName/@line)
+string line
+=== //paragraphName/@line/..
+nodeset 3
+  E /2/0/16/4/0 paragraphName
+  E /2/0/16/8/0 paragraphName
+  E /2/0/16/12/0 paragraphName
+=== //paragraphName/@line/parent::*
+nodeset 3
+  E /2/0/16/4/0 paragraphName
+  E /2/0/16/8/0 paragraphName
+  E /2/0/16/12/0 paragraphName
+=== //*[starts-with(name(), 'move')]
+nodeset 2
+  E /2/0/16/4/15/0/0 moveStatement
+  E /2/0/16/8/6/0/0 moveStatement
+=== //*[name() = 'paragraph'][last()]/paragraphName//text()
+nodeset 1
+  T /2/0/16/12/0/0/0/0 THIRD-PARA
+=== name(//comment()/..)
+string programDefinition
+=== count(//text()//node())
+number 0
+=== count(//text()/descendant-or-self::node())
+number 204
+=== //levelNumber//text()/descendant-or-self::node()
+nodeset 3
+  T /2/0/12/4/4/0/0/0 01
+  T /2/0/12/4/8/0/0/0 01
+  T /2/0/12/4/12/0/0/0 01
+=== //text()[1]/descendant-or-self::node()
+nodeset 69
+  T /0       
+  T /2/0/0/0/0 IDENTIFICATION
+  T /2/0/0/1 \n
+  T /2/0/0/4/0 PROGRAM-ID
+  T /2/0/0/4/3/0/0/0/0 XPSAMPLE
+  T /2/0/1 \n
+  T /2/0/8/0/0 ENVIRONMENT
+  T /2/0/12/0/0 DATA
+  T /2/0/12/1 \n
+  T /2/0/12/4/0/0 WORKING-STORAGE
+  T /2/0/12/4/1 \n
+  T /2/0/12/4/4/0/0/0 01
+  T /2/0/12/4/4/0/1  
+  T /2/0/12/4/4/0/2/0/0/0 WS-COUNTER
+  T /2/0/12/4/4/0/4/0 PIC
+  T /2/0/12/4/4/0/4/2/0 9
+  T /2/0/12/4/4/0/6/0 VALUE
+  T /2/0/12/4/4/0/6/2/0/0/0/0 12
+  T /2/0/12/4/8/0/0/0 01
+  T /2/0/12/4/8/0/1  
+  T /2/0/12/4/8/0/2/0/0/0 WS-NAME
+  T /2/0/12/4/8/0/4/0 PIC
+  T /2/0/12/4/8/0/4/2/0 X
+  T /2/0/12/4/8/0/6/0 VALUE
+  T /2/0/12/4/8/0/6/2/0/0/0 "KOOPA"
+  T /2/0/12/4/12/0/0/0 01
+  T /2/0/12/4/12/0/1  
+  T /2/0/12/4/12/0/2/0/0/0 WS-RATE
+  T /2/0/12/4/12/0/4/0 PIC
+  T /2/0/12/4/12/0/4/2/0 9
+  T /2/0/12/4/12/0/6/0 VALUE
+  T /2/0/12/4/12/0/6/2/0/0/0/0 3
+  T /2/0/16/0/0 PROCEDURE
+  T /2/0/16/1 \n
+  T /2/0/16/4/0/0/0/0 MAIN-PARA
+  T /2/0/16/4/1 .
+  T /2/0/16/4/6/0/0/0 DISPLAY
+  T /2/0/16/4/6/0/0/2/0/0/0 "HELLO"
+  T /2/0/16/4/6/1 .
+  T /2/0/16/4/15/0/0/0 MOVE
+  T /2/0/16/4/15/0/0/2/0/0/0/0 1
+  T /2/0/16/4/15/0/0/6/0/0/0/0/0 WS-COUNTER
+  T /2/0/16/4/15/1 .
+  T /2/0/16/4/20/0/0/0 ADD
+  T /2/0/16/4/20/0/0/2/0/0/0/0 2
+  T /2/0/16/4/20/0/0/4/0 TO
+  T /2/0/16/4/20/0/0/4/2/0/0/0/0/0 WS-COUNTER
+  T /2/0/16/4/20/1 .
+  T /2/0/16/4/25/0/0/0 PERFORM
+  T /2/0/16/4/25/0/0/2/0/0/0 SECOND-PARA
+  T /2/0/16/4/25/1 .
+  T /2/0/16/4/30/0/0/0 SERVICE
+  T /2/0/16/4/30/0/1  
+  T /2/0/16/4/30/1 .
+  T /2/0/16/4/35/0/0/0 STOP
+  T /2/0/16/4/35/0/0/2/0 RUN
+  T /2/0/16/4/35/1 .
+  T /2/0/16/8/0/0/0/0 SECOND-PARA
+  T /2/0/16/8/1 .
+  T /2/0/16/8/6/0/0/0 MOVE
+  T /2/0/16/8/6/0/0/2/0/0/0 "WORLD"
+  T /2/0/16/8/6/0/0/6/0/0/0/0/0 WS-NAME
+  T /2/0/16/8/6/1 \n
+  T /2/0/16/8/6/5/0/0 DISPLAY
+  T /2/0/16/8/6/5/0/2/0/0/0/0/0 WS-NAME
+  T /2/0/16/12/0/0/0/0 THIRD-PARA
+  T /2/0/16/12/1 .
+  T /2/0/16/12/6/0/0/0 EXIT
+  T /2/0/16/12/6/1 .
+=== //levelNumber//text() = 1
+boolean true
+=== //levelNumber//text() != 1
+boolean false
+=== //levelNumber//text() < 2
+boolean true
+=== //levelNumber//text() > 0
+boolean true
+=== //paragraphName != //paragraphName
+boolean true
+=== false() = //nothing
+boolean true
+=== name(/*) != 'x'
+boolean true
+=== 'x' != name(/*)
+boolean true
+=== 0 = -0
+boolean true
+=== //programName = //programName
+boolean true
+=== 'XPSAMPLE' = //programName
+boolean true
+=== boolean(string(//programName))
+boolean true
+=== not(name(/*))
+boolean false
+=== string-length()
+number 643
+=== //paragraphName/@line/preceding-sibling::node()
+nodeset 0
+=== //paragraphName/@line/preceding::node()[1]
+nodeset 3
+  T /2/0/16/3  
+  T /2/0/16/7  
+  T /2/0/16/11  
+=== count(//paragraphName/@line/preceding::node())
+number 324
+=== //paragraphName/@line/descendant::node()
+nodeset 0
+=== //paragraphName/@line/descendant-or-self::node()
+nodeset 3
+  A /2/0/16/4/0 line=11
+  A /2/0/16/8/0 line=19
+  A /2/0/16/12/0 line=22
+=== //paragraphName/@line/following-sibling::node()
+nodeset 0
+=== //paragraphName/@line/following::node()
+nodeset 179
+  E /2/0/16/4/0/0 name
+  E /2/0/16/4/0/0/0 cobolWord
+  T /2/0/16/4/0/0/0/0 MAIN-PARA
+  T /2/0/16/4/1 .
+  T /2/0/16/4/2 \n
+  T /2/0/16/4/3       
+  T /2/0/16/4/4  
+  T /2/0/16/4/5     
+  E /2/0/16/4/6 sentence
+  E /2/0/16/4/6/0 statement
+  E /2/0/16/4/6/0/0 displayStatement
+  T /2/0/16/4/6/0/0/0 DISPLAY
+  T /2/0/16/4/6/0/0/1  
+  E /2/0/16/4/6/0/0/2 literal
+  E /2/0/16/4/6/0/0/2/0 literalValue
+  E /2/0/16/4/6/0/0/2/0/0 alphanumericLiteral
+  T /2/0/16/4/6/0/0/2/0/0/0 "HELLO"
+  T /2/0/16/4/6/1 .
+  T /2/0/16/4/7 \n
+  T /2/0/16/4/8       
+  T /2/0/16/4/9 *
+  T /2/0/16/4/10  Comment between statements.
+  T /2/0/16/4/11 \n
+  T /2/0/16/4/12       
+  T /2/0/16/4/13  
+  T /2/0/16/4/14     
+  E /2/0/16/4/15 sentence
+  E /2/0/16/4/15/0 statement
+  E /2/0/16/4/15/0/0 moveStatement
+  T /2/0/16/4/15/0/0/0 MOVE
+  T /2/0/16/4/15/0/0/1  
+  E /2/0/16/4/15/0/0/2 literal
+  E /2/0/16/4/15/0/0/2/0 literalValue
+  E /2/0/16/4/15/0/0/2/0/0 numericLiteral
+  E /2/0/16/4/15/0/0/2/0/0/0 integerLiteral
+  T /2/0/16/4/15/0/0/2/0/0/0/0 1
+  T /2/0/16/4/15/0/0/3  
+  T /2/0/16/4/15/0/0/4 TO
+  T /2/0/16/4/15/0/0/5  
+  E /2/0/16/4/15/0/0/6 identifier
+  E /2/0/16/4/15/0/0/6/0 identifier_format2
+  E /2/0/16/4/15/0/0/6/0/0 qualifiedDataName
+  E /2/0/16/4/15/0/0/6/0/0/0 dataName
+  E /2/0/16/4/15/0/0/6/0/0/0/0 cobolWord
+  T /2/0/16/4/15/0/0/6/0/0/0/0/0 WS-COUNTER
+  E /2/0/16/4/15/0/0/7 unknown
+  T /2/0/16/4/15/1 .
+  T /2/0/16/4/16 \n
+  T /2/0/16/4/17       
+  T /2/0/16/4/18  
+  T /2/0/16/4/19     
+  E /2/0/16/4/20 sentence
+  E /2/0/16/4/20/0 statement
+  E /2/0/16/4/20/0/0 addStatement
+  T /2/0/16/4/20/0/0/0 ADD
+  T /2/0/16/4/20/0/0/1  
+  E /2/0/16/4/20/0/0/2 literal
+  E /2/0/16/4/20/0/0/2/0 literalValue
+  E /2/0/16/4/20/0/0/2/0/0 numericLiteral
+  E /2/0/16/4/20/0/0/2/0/0/0 integerLiteral
+  T /2/0/16/4/20/0/0/2/0/0/0/0 2
+  T /2/0/16/4/20/0/0/3  
+  E /2/0/16/4/20/0/0/4 to
+  T /2/0/16/4/20/0/0/4/0 TO
+  T /2/0/16/4/20/0/0/4/1  
+  E /2/0/16/4/20/0/0/4/2 identifier
+  E /2/0/16/4/20/0/0/4/2/0 identifier_format2
+  E /2/0/16/4/20/0/0/4/2/0/0 qualifiedDataName
+  E /2/0/16/4/20/0/0/4/2/0/0/0 dataName
+  E /2/0/16/4/20/0/0/4/2/0/0/0/0 cobolWord
+  T /2/0/16/4/20/0/0/4/2/0/0/0/0/0 WS-COUNTER
+  T /2/0/16/4/20/1 .
+  T /2/0/16/4/21 \n
+  T /2/0/16/4/22       
+  T /2/0/16/4/23  
+  T /2/0/16/4/24     
+  E /2/0/16/4/25 sentence
+  E /2/0/16/4/25/0 statement
+  E /2/0/16/4/25/0/0 performStatement
+  T /2/0/16/4/25/0/0/0 PERFORM
+  T /2/0/16/4/25/0/0/1  
+  E /2/0/16/4/25/0/0/2 procedureName
+  E /2/0/16/4/25/0/0/2/0 name
+  E /2/0/16/4/25/0/0/2/0/0 cobolWord
+  T /2/0/16/4/25/0/0/2/0/0/0 SECOND-PARA
+  T /2/0/16/4/25/1 .
+  T /2/0/16/4/26 \n
+  T /2/0/16/4/27       
+  T /2/0/16/4/28  
+  T /2/0/16/4/29     
+  E /2/0/16/4/30 sentence
+  E /2/0/16/4/30/0 statement
+  E /2/0/16/4/30/0/0 verb
+  T /2/0/16/4/30/0/0/0 SERVICE
+  T /2/0/16/4/30/0/1  
+  T /2/0/16/4/30/0/2 WS-NAME
+  T /2/0/16/4/30/0/3  
+  T /2/0/16/4/30/0/4 WITH
+  T /2/0/16/4/30/0/5  
+  T /2/0/16/4/30/0/6 GUSTO
+  T /2/0/16/4/30/1 .
+  T /2/0/16/4/31 \n
+  T /2/0/16/4/32       
+  T /2/0/16/4/33  
+  T /2/0/16/4/34     
+  E /2/0/16/4/35 sentence
+  E /2/0/16/4/35/0 statement
+  E /2/0/16/4/35/0/0 stopStatement
+  T /2/0/16/4/35/0/0/0 STOP
+  T /2/0/16/4/35/0/0/1  
+  E /2/0/16/4/35/0/0/2 endpoint
+  T /2/0/16/4/35/0/0/2/0 RUN
+  T /2/0/16/4/35/1 .
+  T /2/0/16/5 \n
+  T /2/0/16/6       
+  T /2/0/16/7  
+  E /2/0/16/8 paragraph
+  E /2/0/16/8/0 paragraphName
+  E /2/0/16/8/0/0 name
+  E /2/0/16/8/0/0/0 cobolWord
+  T /2/0/16/8/0/0/0/0 SECOND-PARA
+  T /2/0/16/8/1 .
+  T /2/0/16/8/2 \n
+  T /2/0/16/8/3       
+  T /2/0/16/8/4  
+  T /2/0/16/8/5     
+  E /2/0/16/8/6 sentence
+  E /2/0/16/8/6/0 statement
+  E /2/0/16/8/6/0/0 moveStatement
+  T /2/0/16/8/6/0/0/0 MOVE
+  T /2/0/16/8/6/0/0/1  
+  E /2/0/16/8/6/0/0/2 literal
+  E /2/0/16/8/6/0/0/2/0 literalValue
+  E /2/0/16/8/6/0/0/2/0/0 alphanumericLiteral
+  T /2/0/16/8/6/0/0/2/0/0/0 "WORLD"
+  T /2/0/16/8/6/0/0/3  
+  T /2/0/16/8/6/0/0/4 TO
+  T /2/0/16/8/6/0/0/5  
+  E /2/0/16/8/6/0/0/6 identifier
+  E /2/0/16/8/6/0/0/6/0 identifier_format2
+  E /2/0/16/8/6/0/0/6/0/0 qualifiedDataName
+  E /2/0/16/8/6/0/0/6/0/0/0 dataName
+  E /2/0/16/8/6/0/0/6/0/0/0/0 cobolWord
+  T /2/0/16/8/6/0/0/6/0/0/0/0/0 WS-NAME
+  E /2/0/16/8/6/0/0/7 unknown
+  T /2/0/16/8/6/1 \n
+  T /2/0/16/8/6/2       
+  T /2/0/16/8/6/3  
+  T /2/0/16/8/6/4     
+  E /2/0/16/8/6/5 statement
+  E /2/0/16/8/6/5/0 displayStatement
+  T /2/0/16/8/6/5/0/0 DISPLAY
+  T /2/0/16/8/6/5/0/1  
+  E /2/0/16/8/6/5/0/2 identifier
+  E /2/0/16/8/6/5/0/2/0 identifier_format2
+  E /2/0/16/8/6/5/0/2/0/0 qualifiedDataName
+  E /2/0/16/8/6/5/0/2/0/0/0 dataName
+  E /2/0/16/8/6/5/0/2/0/0/0/0 cobolWord
+  T /2/0/16/8/6/5/0/2/0/0/0/0/0 WS-NAME
+  T /2/0/16/8/6/6 .
+  T /2/0/16/9 \n
+  T /2/0/16/10       
+  T /2/0/16/11  
+  E /2/0/16/12 paragraph
+  E /2/0/16/12/0 paragraphName
+  E /2/0/16/12/0/0 name
+  E /2/0/16/12/0/0/0 cobolWord
+  T /2/0/16/12/0/0/0/0 THIRD-PARA
+  T /2/0/16/12/1 .
+  T /2/0/16/12/2 \n
+  T /2/0/16/12/3       
+  T /2/0/16/12/4  
+  T /2/0/16/12/5     
+  E /2/0/16/12/6 sentence
+  E /2/0/16/12/6/0 statement
+  E /2/0/16/12/6/0/0 exitStatement
+  T /2/0/16/12/6/0/0/0 EXIT
+  T /2/0/16/12/6/1 .
+  T /3 \n
+=== //paragraphName/@line/node()
+nodeset 0
+=== //paragraphName/@line/@*
+nodeset 0
+=== /following-sibling::*
+nodeset 0
+=== //unknown/descendant-or-self::node()
+nodeset 5
+  E /2/0/12/4/4/0/7 unknown
+  E /2/0/12/4/8/0/7 unknown
+  E /2/0/12/4/12/0/7 unknown
+  E /2/0/16/4/15/0/0/7 unknown
+  E /2/0/16/8/6/0/0/7 unknown
+=== //unknown//node()
+nodeset 0
+=== //paragraphName/@line | //paragraphName/@line
+nodeset 3
+  A /2/0/16/4/0 line=11
+  A /2/0/16/8/0 line=19
+  A /2/0/16/12/0 line=22
+=== count(//paragraphName/@line | //paragraphName/@line)
+number 3
+=== string(0.000000000000000000000000000000000000001)
+string 0.000000000000000000000000000000000000001
+=== string(-0.000000000000000000000000000000000000001)
+string -0.000000000000000000000000000000000000001
+=== string(0.000000000000000000000000000000015)
+string 0.000000000000000000000000000000015
+=== string(0.000000000000000000000000000000025)
+string 0.000000000000000000000000000000025
+=== number('1.5e-3')
+number NaN
+=== number('-Infinity')
+number NaN
+=== number('1f')
+number NaN
+=== //levelNumber + 1
+number 2
+=== //statement[1.5]
+nodeset 0
+=== string(//levelNumber)
+string 01
+=== starts-with('x', name(/*))
+boolean false
+=== ends-with('x', name(/*))
+boolean false
+=== contains('x', name(/*))
+boolean false
+=== substring-after('x', name(/*))
+string 
+=== substring(name(/*), 1)
+string sourceUnit
+=== translate(name(/*), 'a', 'b')
+string sourceUnit
+=== translate('abc', name(/*), 'b')
+string ab
+=== translate('abc', 'a', name(/*))
+string sbc
+=== normalize-space(name(/*))
+string sourceUnit
+=== upper-case(name(/*))
+string SOURCEUNIT
+=== lower-case(name(/*))
+string sourceunit
+=== string-length(name(/*))
+number 10
+=== string(name(/*))
+string sourceUnit
+=== concat(name(/*), 'x')
+string sourceUnitx
+=== //*[contains(name(), 'move')]
+nodeset 2
+  E /2/0/16/4/15/0/0 moveStatement
+  E /2/0/16/8/6/0/0 moveStatement
+=== count(//*[string-length(name()) = 0])
+number 0
+=== //*[name() = 'paragraph']
+nodeset 3
+  E /2/0/16/4 paragraph
+  E /2/0/16/8 paragraph
+  E /2/0/16/12 paragraph
+=== //nothing = false()
+boolean true
+=== //nothing != true()
+boolean true

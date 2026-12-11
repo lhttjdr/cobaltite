@@ -275,3 +275,38 @@ pub fn normalise(lines: &[String]) -> Vec<String> {
     }
     out
 }
+
+/// ```text
+/// unit
+///   name            "PROG" (line 1)
+///   * comment       (line 2)
+///   body
+///     stmt          "MOVE" " " "X" (line 3)
+///     water         "junk" (line 4, WATER)
+///     stmt          "STOP" (line 5)
+///     empty
+///   "." (line 6)
+/// ```
+pub fn sample() -> Rc<Tree> {
+    let unit = node("unit");
+    let name = node("name");
+    name.add_child(token("PROG", 1, &[Tag::WORD, Tag::PROGRAM_TEXT_AREA]));
+    unit.add_child(name);
+    unit.add_child(token("comment", 2, &[Tag::COMMENT]));
+    let body = node("body");
+    let s1 = node("stmt");
+    s1.add_child(token("MOVE", 3, &[Tag::WORD]));
+    s1.add_child(token(" ", 3, &[Tag::WHITESPACE]));
+    s1.add_child(token("X", 3, &[Tag::WORD]));
+    body.add_child(s1);
+    let water = Tree::new(Data::InWater);
+    water.add_child(token("junk", 4, &[Tag::WATER]));
+    body.add_child(water);
+    let s2 = node("stmt");
+    s2.add_child(token("STOP", 5, &[Tag::WORD]));
+    body.add_child(s2);
+    body.add_child(node("empty"));
+    unit.add_child(body);
+    unit.add_child(token(".", 6, &[Tag::SEPARATOR]));
+    unit
+}

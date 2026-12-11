@@ -1,5 +1,5 @@
-//! Tests on hand-built trees, including water nodes (which the Java COBOL
-//! parser in the golden sample does not produce).
+//! Tests of `Mode::Java` on hand-built trees, including water nodes (which
+//! the Java COBOL parser in the golden sample does not produce).
 
 mod common;
 
@@ -7,42 +7,26 @@ use std::rc::Rc;
 
 use common::*;
 use koopa_core::trees::Tree;
-use koopa_core::{Data, Tag};
-use koopa_xpath::{compile, evaluate, evaluate_to_string, get_all_text, get_match, get_matches, Error, Node, NodeKind, Value};
+use koopa_xpath::{Error, Mode, Node, NodeKind, Value, XPath};
 
-/// ```text
-/// unit
-///   name            "PROG" (line 1)
-///   * comment       (line 2)
-///   body
-///     stmt          "MOVE" " " "X" (line 3)
-///     water         "junk" (line 4, WATER)
-///     stmt          "STOP" (line 5)
-///     empty
-///   "." (line 6)
-/// ```
-fn sample() -> Rc<Tree> {
-    let unit = node("unit");
-    let name = node("name");
-    name.add_child(token("PROG", 1, &[Tag::WORD, Tag::PROGRAM_TEXT_AREA]));
-    unit.add_child(name);
-    unit.add_child(token("comment", 2, &[Tag::COMMENT]));
-    let body = node("body");
-    let s1 = node("stmt");
-    s1.add_child(token("MOVE", 3, &[Tag::WORD]));
-    s1.add_child(token(" ", 3, &[Tag::WHITESPACE]));
-    s1.add_child(token("X", 3, &[Tag::WORD]));
-    body.add_child(s1);
-    let water = Tree::new(Data::InWater);
-    water.add_child(token("junk", 4, &[Tag::WATER]));
-    body.add_child(water);
-    let s2 = node("stmt");
-    s2.add_child(token("STOP", 5, &[Tag::WORD]));
-    body.add_child(s2);
-    body.add_child(node("empty"));
-    unit.add_child(body);
-    unit.add_child(token(".", 6, &[Tag::SEPARATOR]));
-    unit
+// The helpers under test, all in Java mode.
+fn compile(e: &str) -> Result<XPath, Error> {
+    koopa_xpath::compile_with(e, Mode::Java)
+}
+fn evaluate(t: &Rc<Tree>, e: &str) -> Result<Value, Error> {
+    koopa_xpath::evaluate_with(t, e, Mode::Java)
+}
+fn evaluate_to_string(t: &Rc<Tree>, e: &str) -> Result<Option<String>, Error> {
+    koopa_xpath::evaluate_to_string_with(t, e, Mode::Java)
+}
+fn get_all_text(t: &Rc<Tree>, e: &str) -> Result<Option<String>, Error> {
+    koopa_xpath::get_all_text_with(t, e, Mode::Java)
+}
+fn get_match(t: &Rc<Tree>, e: &str) -> Result<Option<Rc<Tree>>, Error> {
+    koopa_xpath::get_match_with(t, e, Mode::Java)
+}
+fn get_matches(t: &Rc<Tree>, e: &str) -> Result<Vec<Node>, Error> {
+    koopa_xpath::get_matches_with(t, e, Mode::Java)
 }
 
 fn nodes(tree: &Rc<Tree>, expr: &str) -> Vec<String> {

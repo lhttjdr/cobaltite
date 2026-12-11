@@ -1,4 +1,5 @@
-//! Number conversions with the exact behaviour of Jaxen 1.1.1 on Java.
+//! Number conversions: the exact behaviour of Jaxen 1.1.1 on Java, and the
+//! XPath 1.0 ones for standard mode.
 
 /// Jaxen's `StringFunction.stringValue(double)`: zero is "0" (also -0),
 /// otherwise a `DecimalFormat` without grouping, without exponent and with at
@@ -115,6 +116,58 @@ pub fn to_java_int(d: f64) -> i32 {
     d as i32
 }
 
+/// XPath 1.0 `string(number)`: "NaN", "Infinity", "-Infinity", "0" for both
+/// zeros, otherwise the shortest decimal that round-trips, without exponent.
+pub fn format_xpath_number(d: f64) -> String {
+    if d == 0.0 {
+        "0".to_string()
+    } else if d.is_nan() {
+        "NaN".to_string()
+    } else if d.is_infinite() {
+        if d > 0.0 { "Infinity" } else { "-Infinity" }.to_string()
+    } else {
+        // Rust's Display never uses an exponent.
+        format!("{}", d)
+    }
+}
+
+/// XPath 1.0 `number(string)`: optional whitespace, an optional minus, a
+/// `Number` (`digits`, `digits.`, `digits.digits` or `.digits`), optional
+/// whitespace. Anything else is NaN.
+pub fn parse_xpath_number(s: &str) -> f64 {
+    let t = s.trim_matches([' ', '\t', '\r', '\n']);
+    let (neg, body) = match t.strip_prefix('-') {
+        Some(b) => (true, b),
+        None => (false, t),
+    };
+    let (int, frac) = body.split_once('.').unwrap_or((body, ""));
+    let all_digits = |p: &str| p.bytes().all(|b| b.is_ascii_digit());
+    if int.len() + frac.len() == 0 || !all_digits(int) || !all_digits(frac) {
+        return f64::NAN;
+    }
+    let value: f64 = format!("0{}.{}0", int, frac).parse().unwrap_or(f64::NAN);
+    if neg {
+        -value
+    } else {
+        value
+    }
+}
+
+/// XPath 1.0 `round()`: the closest integer, halves rounded towards positive
+/// infinity; values in [-0.5, 0) give negative zero.
+pub fn xpath_round(d: f64) -> f64 {
+    if d.is_nan() || d.is_infinite() {
+        return d;
+    }
+    let f = d.floor();
+    let r = if d - f >= 0.5 { f + 1.0 } else { f };
+    if r == 0.0 && d < 0.0 {
+        -0.0
+    } else {
+        r
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -157,5 +210,22 @@ mod tests {
         assert_eq!(java_round(-2.5), -2.0);
         assert_eq!(java_round(-0.4).to_bits(), 0.0f64.to_bits());
         assert_eq!(java_round(0.49999999999999994), 0.0);
+    }
+
+    #[test]
+    fn standard_conversions() {
+        assert_eq!(format_xpath_number(1e-39), format!("0.{}1", "0".repeat(38)));
+        assert_eq!(format_xpath_number(-0.0), "0");
+        assert_eq!(format_xpath_number(2.5), "2.5");
+        assert_eq!(parse_xpath_number(" 12 "), 12.0);
+        assert_eq!(parse_xpath_number("-.5"), -0.5);
+        assert_eq!(parse_xpath_number("5."), 5.0);
+        for bad in ["", ".", "-", "+1", "1e5", "12d", "Infinity", "NaN", "1 2", "- 1", "1.2.3"] {
+            assert!(parse_xpath_number(bad).is_nan(), "{}", bad);
+        }
+        assert_eq!(xpath_round(2.5), 3.0);
+        assert_eq!(xpath_round(-2.5), -2.0);
+        assert_eq!(xpath_round(-0.4).to_bits(), (-0.0f64).to_bits());
+        assert_eq!(xpath_round(1e300), 1e300);
     }
 }
