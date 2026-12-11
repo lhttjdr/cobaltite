@@ -175,12 +175,11 @@ fn prepare_for_matching(tokens: &[TokenRef]) -> Vec<String> {
             at_space = true;
             continue;
         }
-        if token.has_tag(Tag::SEPARATOR) && !dummy {
-            words.push(token.text().to_string());
-        } else if at_space || words.is_empty() {
-            words.push(token.text().to_string());
-        } else {
-            words.last_mut().unwrap().push_str(token.text());
+        // A separator starts a new word; so does anything after a space.
+        let starts_word = (token.has_tag(Tag::SEPARATOR) && !dummy) || at_space;
+        match words.last_mut() {
+            Some(last) if !starts_word => last.push_str(token.text()),
+            _ => words.push(token.text().to_string()),
         }
         // Note: as in Java, this also applies after a separator, so a token
         // following a separator gets glued onto it.
