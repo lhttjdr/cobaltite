@@ -1,0 +1,1 @@
+       DISPLAY "NO NEWLINE AT END"
