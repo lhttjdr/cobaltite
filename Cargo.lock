@@ -34,3 +34,10 @@ version = "0.1.0"
 dependencies = [
  "koopa-core",
 ]
+
+[[package]]
+name = "koopa-xpath"
+version = "0.1.0"
+dependencies = [
+ "koopa-core",
+]

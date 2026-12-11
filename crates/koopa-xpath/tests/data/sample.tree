@@ -1,0 +1,344 @@
+N 1 cobol compilationGroup
+  T 1 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+  T 1 INDICATOR_AREA,FIXED,LAND  
+  N 1 cobol sourceUnit
+    N 1 cobol programDefinition
+      N 1 cobol identificationDivision
+        N 1 cobol header
+          T 1 WORD,FIXED,LAND,PROGRAM_TEXT_AREA IDENTIFICATION
+          T 1 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+          T 1 WORD,FIXED,LAND,PROGRAM_TEXT_AREA DIVISION
+          T 1 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+        T 1 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+        T 2 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+        T 2 INDICATOR_AREA,FIXED,LAND  
+        N 2 cobol programIdParagraph
+          T 2 WORD,FIXED,LAND,PROGRAM_TEXT_AREA PROGRAM-ID
+          T 2 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+          T 2 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+          N 2 cobol programName
+            N 2 cobol alphanumeric
+              N 2 cobol alphanumericConstant
+                N 2 cobol cobolWord
+                  T 2 WORD,FIXED,LAND,PROGRAM_TEXT_AREA XPSAMPLE
+          T 2 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+      T 2 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+      T 3 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+      T 3 INDICATOR_AREA,FIXED,LAND *
+      T 3 COMMENT,FIXED,LAND  A comment line in the identification division.
+      T 3 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+      T 4 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+      T 4 INDICATOR_AREA,FIXED,LAND  
+      N 4 cobol environmentDivision
+        N 4 cobol header
+          T 4 WORD,FIXED,LAND,PROGRAM_TEXT_AREA ENVIRONMENT
+          T 4 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+          T 4 WORD,FIXED,LAND,PROGRAM_TEXT_AREA DIVISION
+          T 4 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+      T 4 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+      T 5 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+      T 5 INDICATOR_AREA,FIXED,LAND  
+      N 5 cobol dataDivision
+        N 5 cobol header
+          T 5 WORD,FIXED,LAND,PROGRAM_TEXT_AREA DATA
+          T 5 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+          T 5 WORD,FIXED,LAND,PROGRAM_TEXT_AREA DIVISION
+          T 5 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+        T 5 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+        T 6 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+        T 6 INDICATOR_AREA,FIXED,LAND  
+        N 6 cobol workingStorageSection
+          N 6 cobol header
+            T 6 WORD,FIXED,LAND,PROGRAM_TEXT_AREA WORKING-STORAGE
+            T 6 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+            T 6 WORD,FIXED,LAND,PROGRAM_TEXT_AREA SECTION
+            T 6 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+          T 6 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+          T 7 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+          T 7 INDICATOR_AREA,FIXED,LAND  
+          N 7 cobol recordDescriptionEntry
+            N 7 cobol dataDescriptionEntry
+              N 7 cobol levelNumber
+                T 7 FIXED,LAND,PROGRAM_TEXT_AREA,NUMBER 01
+              T 7 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+              N 7 cobol entryName
+                N 7 cobol dataName
+                  N 7 cobol cobolWord
+                    T 7 WORD,FIXED,LAND,PROGRAM_TEXT_AREA WS-COUNTER
+              T 7 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA    
+              N 7 cobol pictureClause
+                T 7 WORD,FIXED,LAND,PROGRAM_TEXT_AREA PIC
+                T 7 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 7 cobol pictureString
+                  T 7 FIXED,LAND,PROGRAM_TEXT_AREA,NUMBER 9
+                  T 7 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA (
+                  T 7 FIXED,LAND,PROGRAM_TEXT_AREA,NUMBER 4
+                  T 7 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA )
+              T 7 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+              N 7 cobol valueClause
+                T 7 WORD,FIXED,LAND,PROGRAM_TEXT_AREA VALUE
+                T 7 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 7 cobol literal
+                  N 7 cobol literalValue
+                    N 7 cobol numericLiteral
+                      N 7 cobol integerLiteral
+                        T 7 FIXED,LAND,PROGRAM_TEXT_AREA,NUMBER 12
+              N 0 cobol unknown
+              T 7 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+          T 7 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+          T 8 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+          T 8 INDICATOR_AREA,FIXED,LAND  
+          N 8 cobol recordDescriptionEntry
+            N 8 cobol dataDescriptionEntry
+              N 8 cobol levelNumber
+                T 8 FIXED,LAND,PROGRAM_TEXT_AREA,NUMBER 01
+              T 8 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+              N 8 cobol entryName
+                N 8 cobol dataName
+                  N 8 cobol cobolWord
+                    T 8 WORD,FIXED,LAND,PROGRAM_TEXT_AREA WS-NAME
+              T 8 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA       
+              N 8 cobol pictureClause
+                T 8 WORD,FIXED,LAND,PROGRAM_TEXT_AREA PIC
+                T 8 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 8 cobol pictureString
+                  T 8 WORD,FIXED,LAND,PROGRAM_TEXT_AREA X
+                  T 8 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA (
+                  T 8 FIXED,LAND,PROGRAM_TEXT_AREA,NUMBER 10
+                  T 8 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA )
+              T 8 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+              N 8 cobol valueClause
+                T 8 WORD,FIXED,LAND,PROGRAM_TEXT_AREA VALUE
+                T 8 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 8 cobol literal
+                  N 8 cobol literalValue
+                    N 8 cobol alphanumericLiteral
+                      T 8 FIXED,STRING,LAND,PROGRAM_TEXT_AREA "KOOPA"
+              N 0 cobol unknown
+              T 8 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+          T 8 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+          T 9 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+          T 9 INDICATOR_AREA,FIXED,LAND  
+          N 9 cobol recordDescriptionEntry
+            N 9 cobol dataDescriptionEntry
+              N 9 cobol levelNumber
+                T 9 FIXED,LAND,PROGRAM_TEXT_AREA,NUMBER 01
+              T 9 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+              N 9 cobol entryName
+                N 9 cobol dataName
+                  N 9 cobol cobolWord
+                    T 9 WORD,FIXED,LAND,PROGRAM_TEXT_AREA WS-RATE
+              T 9 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA       
+              N 9 cobol pictureClause
+                T 9 WORD,FIXED,LAND,PROGRAM_TEXT_AREA PIC
+                T 9 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 9 cobol pictureString
+                  T 9 FIXED,LAND,PROGRAM_TEXT_AREA,NUMBER 9
+                  T 9 WORD,FIXED,LAND,PROGRAM_TEXT_AREA V
+                  T 9 FIXED,LAND,PROGRAM_TEXT_AREA,NUMBER 99
+              T 9 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+              N 9 cobol valueClause
+                T 9 WORD,FIXED,LAND,PROGRAM_TEXT_AREA VALUE
+                T 9 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 9 cobol literal
+                  N 9 cobol literalValue
+                    N 9 cobol numericLiteral
+                      N 9 cobol decimal
+                        T 9 FIXED,LAND,PROGRAM_TEXT_AREA,NUMBER 3
+                        T 9 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+                        T 9 FIXED,LAND,PROGRAM_TEXT_AREA,NUMBER 25
+              N 0 cobol unknown
+              T 9 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+      T 9 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+      T 10 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+      T 10 INDICATOR_AREA,FIXED,LAND  
+      N 10 cobol procedureDivision
+        N 10 cobol header
+          T 10 WORD,FIXED,LAND,PROGRAM_TEXT_AREA PROCEDURE
+          T 10 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+          T 10 WORD,FIXED,LAND,PROGRAM_TEXT_AREA DIVISION
+          T 10 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+        T 10 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+        T 11 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+        T 11 INDICATOR_AREA,FIXED,LAND  
+        N 11 cobol paragraph
+          N 11 cobol paragraphName
+            N 11 cobol name
+              N 11 cobol cobolWord
+                T 11 WORD,FIXED,LAND,PROGRAM_TEXT_AREA MAIN-PARA
+          T 11 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+          T 11 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+          T 12 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+          T 12 INDICATOR_AREA,FIXED,LAND  
+          T 12 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA     
+          N 12 cobol sentence
+            N 12 cobol statement
+              N 12 cobol displayStatement
+                T 12 WORD,FIXED,LAND,PROGRAM_TEXT_AREA DISPLAY
+                T 12 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 12 cobol literal
+                  N 12 cobol literalValue
+                    N 12 cobol alphanumericLiteral
+                      T 12 FIXED,STRING,LAND,PROGRAM_TEXT_AREA "HELLO"
+            T 12 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+          T 12 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+          T 13 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+          T 13 INDICATOR_AREA,FIXED,LAND *
+          T 13 COMMENT,FIXED,LAND  Comment between statements.
+          T 13 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+          T 14 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+          T 14 INDICATOR_AREA,FIXED,LAND  
+          T 14 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA     
+          N 14 cobol sentence
+            N 14 cobol statement
+              N 14 cobol moveStatement
+                T 14 WORD,FIXED,LAND,PROGRAM_TEXT_AREA MOVE
+                T 14 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 14 cobol literal
+                  N 14 cobol literalValue
+                    N 14 cobol numericLiteral
+                      N 14 cobol integerLiteral
+                        T 14 FIXED,LAND,PROGRAM_TEXT_AREA,NUMBER 1
+                T 14 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                T 14 WORD,FIXED,LAND,PROGRAM_TEXT_AREA TO
+                T 14 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 14 cobol identifier
+                  N 14 cobol identifier_format2
+                    N 14 cobol qualifiedDataName
+                      N 14 cobol dataName
+                        N 14 cobol cobolWord
+                          T 14 WORD,FIXED,LAND,PROGRAM_TEXT_AREA WS-COUNTER
+                N 0 cobol unknown
+            T 14 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+          T 14 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+          T 15 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+          T 15 INDICATOR_AREA,FIXED,LAND  
+          T 15 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA     
+          N 15 cobol sentence
+            N 15 cobol statement
+              N 15 cobol addStatement
+                T 15 WORD,FIXED,LAND,PROGRAM_TEXT_AREA ADD
+                T 15 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 15 cobol literal
+                  N 15 cobol literalValue
+                    N 15 cobol numericLiteral
+                      N 15 cobol integerLiteral
+                        T 15 FIXED,LAND,PROGRAM_TEXT_AREA,NUMBER 2
+                T 15 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 15 cobol to
+                  T 15 WORD,FIXED,LAND,PROGRAM_TEXT_AREA TO
+                  T 15 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                  N 15 cobol identifier
+                    N 15 cobol identifier_format2
+                      N 15 cobol qualifiedDataName
+                        N 15 cobol dataName
+                          N 15 cobol cobolWord
+                            T 15 WORD,FIXED,LAND,PROGRAM_TEXT_AREA WS-COUNTER
+            T 15 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+          T 15 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+          T 16 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+          T 16 INDICATOR_AREA,FIXED,LAND  
+          T 16 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA     
+          N 16 cobol sentence
+            N 16 cobol statement
+              N 16 cobol performStatement
+                T 16 WORD,FIXED,LAND,PROGRAM_TEXT_AREA PERFORM
+                T 16 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 16 cobol procedureName
+                  N 16 cobol name
+                    N 16 cobol cobolWord
+                      T 16 WORD,FIXED,LAND,PROGRAM_TEXT_AREA SECOND-PARA
+            T 16 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+          T 16 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+          T 17 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+          T 17 INDICATOR_AREA,FIXED,LAND  
+          T 17 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA     
+          N 17 cobol sentence
+            N 17 cobol statement
+              N 17 cobol verb
+                T 17 WORD,FIXED,LAND,PROGRAM_TEXT_AREA SERVICE
+              T 17 SEPARATOR,WATER,FIXED,WHITESPACE,PROGRAM_TEXT_AREA  
+              T 17 WORD,WATER,FIXED,PROGRAM_TEXT_AREA WS-NAME
+              T 17 SEPARATOR,WATER,FIXED,WHITESPACE,PROGRAM_TEXT_AREA  
+              T 17 WORD,WATER,FIXED,PROGRAM_TEXT_AREA WITH
+              T 17 SEPARATOR,WATER,FIXED,WHITESPACE,PROGRAM_TEXT_AREA  
+              T 17 WORD,WATER,FIXED,PROGRAM_TEXT_AREA GUSTO
+            T 17 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+          T 17 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+          T 18 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+          T 18 INDICATOR_AREA,FIXED,LAND  
+          T 18 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA     
+          N 18 cobol sentence
+            N 18 cobol statement
+              N 18 cobol stopStatement
+                T 18 WORD,FIXED,LAND,PROGRAM_TEXT_AREA STOP
+                T 18 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 18 cobol endpoint
+                  T 18 WORD,FIXED,LAND,PROGRAM_TEXT_AREA RUN
+            T 18 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+        T 18 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+        T 19 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+        T 19 INDICATOR_AREA,FIXED,LAND  
+        N 19 cobol paragraph
+          N 19 cobol paragraphName
+            N 19 cobol name
+              N 19 cobol cobolWord
+                T 19 WORD,FIXED,LAND,PROGRAM_TEXT_AREA SECOND-PARA
+          T 19 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+          T 19 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+          T 20 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+          T 20 INDICATOR_AREA,FIXED,LAND  
+          T 20 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA     
+          N 20 cobol sentence
+            N 20 cobol statement
+              N 20 cobol moveStatement
+                T 20 WORD,FIXED,LAND,PROGRAM_TEXT_AREA MOVE
+                T 20 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 20 cobol literal
+                  N 20 cobol literalValue
+                    N 20 cobol alphanumericLiteral
+                      T 20 FIXED,STRING,LAND,PROGRAM_TEXT_AREA "WORLD"
+                T 20 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                T 20 WORD,FIXED,LAND,PROGRAM_TEXT_AREA TO
+                T 20 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 20 cobol identifier
+                  N 20 cobol identifier_format2
+                    N 20 cobol qualifiedDataName
+                      N 20 cobol dataName
+                        N 20 cobol cobolWord
+                          T 20 WORD,FIXED,LAND,PROGRAM_TEXT_AREA WS-NAME
+                N 0 cobol unknown
+            T 20 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+            T 21 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+            T 21 INDICATOR_AREA,FIXED,LAND  
+            T 21 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA     
+            N 21 cobol statement
+              N 21 cobol displayStatement
+                T 21 WORD,FIXED,LAND,PROGRAM_TEXT_AREA DISPLAY
+                T 21 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA  
+                N 21 cobol identifier
+                  N 21 cobol identifier_format2
+                    N 21 cobol qualifiedDataName
+                      N 21 cobol dataName
+                        N 21 cobol cobolWord
+                          T 21 WORD,FIXED,LAND,PROGRAM_TEXT_AREA WS-NAME
+            T 21 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+        T 21 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+        T 22 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+        T 22 INDICATOR_AREA,FIXED,LAND  
+        N 22 cobol paragraph
+          N 22 cobol paragraphName
+            N 22 cobol name
+              N 22 cobol cobolWord
+                T 22 WORD,FIXED,LAND,PROGRAM_TEXT_AREA THIRD-PARA
+          T 22 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+          T 22 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
+          T 23 FIXED,LAND,SEQUENCE_NUMBER_AREA       
+          T 23 INDICATOR_AREA,FIXED,LAND  
+          T 23 SEPARATOR,FIXED,WHITESPACE,LAND,PROGRAM_TEXT_AREA     
+          N 23 cobol sentence
+            N 23 cobol statement
+              N 23 cobol exitStatement
+                T 23 WORD,FIXED,LAND,PROGRAM_TEXT_AREA EXIT
+            T 23 SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA .
+  T 23 END_OF_LINE,SEPARATOR,FIXED,LAND,PROGRAM_TEXT_AREA \n
