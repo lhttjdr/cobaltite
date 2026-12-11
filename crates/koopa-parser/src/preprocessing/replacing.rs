@@ -527,8 +527,8 @@ mod tests {
     use koopa_core::{Position, Token};
 
     fn tok(text: &str, tags: &[Tag]) -> TokenRef {
-        let p = Position::new(None, 1, 1, 1);
-        Token::new(text, p.clone(), p, tags)
+        let n = text.chars().count().max(1) as i32;
+        Token::new(text, Position::new(None, 1, 1, 1), Position::new(None, n, 1, n), tags)
     }
 
     fn word(text: &str) -> TokenRef {
