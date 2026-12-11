@@ -7,6 +7,13 @@ name = "koopa-core"
 version = "0.1.0"
 
 [[package]]
+name = "koopa-grammars"
+version = "0.1.0"
+dependencies = [
+ "koopa-core",
+]
+
+[[package]]
 name = "koopa-kg"
 version = "0.1.0"
 dependencies = [
