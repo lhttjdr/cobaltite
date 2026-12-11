@@ -1,0 +1,450 @@
+count(//statement)
+count(//sentence)
+count(//paragraph)
+count(//*)
+count(//node())
+count(//text())
+count(//comment())
+count(/)
+count(/*)
+count(/node())
+name(/)
+name(/*)
+local-name(/*)
+namespace-uri(/*)
+name(/*/*[1])
+name(//statement[1])
+/
+/*
+/compilationGroup
+/compilationUnit
+//compilationUnit
+//paragraphName
+//paragraphName/text()
+//paragraphName//text()
+//programName//text()
+//sentence[2]
+//sentence[last()]
+//sentence[position() < 3]
+(//sentence)[2]
+(//statement)[last()]
+//statement[1]
+//paragraph[2]//statement
+//paragraph/paragraphName/text()
+//paragraphName[1]/text()
+//water
+//water//text()
+count(//water)
+//comment()
+string(//programName)
+string(//programName//text())
+string(//comment())
+string(/)
+string()
+string-length(//programName//text())
+string-length(//programName)
+concat('a', //programName//text(), 'b')
+concat('a', //programName, 'b')
+//programName = 'XPSAMPLE'
+//programName//text() = 'XPSAMPLE'
+//text() = 'MAIN-PARA'
+//programName != ''
+//programName = ''
+//text()[. = 'MOVE']
+count(//text()[. = 'MOVE'])
+//node()[text()='XPSAMPLE']
+//*[text()='MOVE']
+//paragraph[paragraphName//text() = 'SECOND-PARA']//text()
+contains(//programName//text(), 'SAMP')
+starts-with(//programName//text(), 'XP')
+substring(//programName//text(), 3)
+substring(//programName//text(), 2, 3)
+substring('12345', 1.5, 2.6)
+substring('12345', 0, 3)
+substring('12345', 0 div 0, 3)
+substring('12345', 1, 0 div 0)
+substring('12345', -42, 1 div 0)
+substring('12345', -1 div 0, 1 div 0)
+substring-before('1999/04/01', '/')
+substring-after('1999/04/01', '/')
+translate('bar', 'abc', 'ABC')
+translate('--aaa--', 'abc-', 'ABC')
+normalize-space('  a   b  c ')
+normalize-space(//programName//text())
+upper-case('x')
+1 + 2
+7 - 2 * 3
+7 div 2
+7 mod 3
+-7 mod 3
+7 mod -3
+5.5 mod 2
+1 div 0
+-1 div 0
+0 div 0
+- - 3
+1 = 1.0
+'1' = 1
+'abc' = 'abc'
+1 < 2
+'2' > '10'
+true() and false()
+true() or false()
+not(true())
+boolean(//statement)
+boolean(//nothing)
+boolean('')
+boolean('0')
+boolean(0)
+boolean(0 div 0)
+number('12')
+number(' 12 ')
+number('1e5')
+number('12d')
+number('Infinity')
+number('.5')
+number('5.')
+number('-')
+number('+1')
+number('abc')
+number(true())
+number(//programName//text())
+number(//programName)
+number(//levelNumber//text())
+sum(//levelNumber//text())
+sum(//levelNumber)
+floor(2.5)
+floor(-2.5)
+ceiling(2.5)
+ceiling(-2.5)
+round(2.5)
+round(-2.5)
+round(-0.4)
+round(0 div 0)
+string(1 div 0)
+string(-1 div 0)
+string(0 div 0)
+string(0.1)
+string(100000000000000000000)
+string(0.0000001)
+string(1.5)
+string(-0)
+string(3)
+string(true())
+string(1 = 2)
+count(//statement) * 2
+count(//statement) > 3
+last()
+position()
+//sentence[1]/following-sibling::*
+//sentence[1]/following-sibling::sentence[1]
+//sentence[last()]/preceding-sibling::*
+//sentence[last()]/preceding-sibling::*[1]
+//paragraphName/parent::*
+//paragraphName/..
+name(//paragraphName/..)
+//programName/ancestor::*
+name(//programName/ancestor::*[1])
+name(//programName/ancestor::*[last()])
+//programName/ancestor-or-self::*
+//paragraphName/self::paragraphName
+//paragraphName/self::node()
+//paragraph[1]/descendant::*
+//paragraph[1]/descendant-or-self::paragraph
+//paragraph[2]/following::paragraphName
+//paragraph[2]/preceding::paragraphName
+//paragraph[2]/preceding::*[1]
+//paragraph[2]//text()[1]/following-sibling::node()
+//paragraph[2]//text()[1]/preceding-sibling::node()
+//text()[1]/..
+name(//text()[1]/..)
+//paragraphName/@*
+//paragraphName/@line
+//paragraphName//text()/@*
+//paragraphName//text()/@tag
+//text()[@line = 12]
+//*[@line = 12]
+count(//*[@ns])
+//paragraphName/@ns
+//paragraphName/attribute::*
+//text()[@tag = 'COMMENT']
+//comment()/@tag
+//node()[@tag = 'WATER']
+//paragraph[@line > 15]/paragraphName//text()
+//text()[@line < 3]
+name(//paragraphName/@line)
+string(//paragraphName/@line)
+//paragraphName/@line/..
+//paragraphName/@line/parent::*
+//*[@line=12]/@line = 12
+//paragraphName | //programName
+//programName | //paragraphName
+(//paragraphName | //programName)[1]
+//paragraph[1] | //paragraph[1]//statement[1]
+count(//paragraph[statement])
+count(//paragraph[not(statement)])
+//paragraph[count(.//statement) = 1]
+//sentence[.//moveStatement]
+//sentence[moveStatement or addStatement]
+//*[starts-with(name(), 'move')]
+//*[name() = 'paragraph'][last()]/paragraphName//text()
+//*[local-name() = 'programName']
+id('foo')
+lang('en')
+//node()[self::comment()]
+//comment()/..
+name(//comment()/..)
+//comment()/following-sibling::node()[1]
+//statement[1]/text()
+//statement[1]/node()
+//processing-instruction()
+//text()[contains(., 'WORLD')]
+//text()[contains(., '"')]
+//paragraph//text()[last()]
+(//paragraph//text())[last()]
+//paragraph/descendant::text()[1]
+//sentence/descendant-or-self::*[2]
+//sentence[2]//self::node()
+//*[2]
+count(//*[2])
+//paragraph[2]//water
+//water/..
+count(//water/node())
+name(//water/..)
+//text()[.//x]
+count(//text()//node())
+count(//paragraphName//node())
+count(//paragraphName/descendant-or-self::node())
+count(//text()/descendant-or-self::node())
+count(//text()/descendant::node())
+//programName/text()/descendant-or-self::node()
+//levelNumber//text()/descendant-or-self::node()
+//text()[1]/descendant-or-self::node()
+//programName//self::text()
+//programName/descendant-or-self::text()
+2 = //levelNumber//text()
+//levelNumber//text() = 1
+//levelNumber//text() != 1
+//levelNumber//text() < 2
+//levelNumber//text() > 0
+//text() = //text()
+//paragraphName//text() = //performStatement//text()
+//paragraphName != //paragraphName
+true() = //statement
+false() = //nothing
+//statement = true()
+'x' | //y
+foo(
+//*[
+1 +
+$var
+name(/*) = 'x'
+'x' = name(/*)
+name(/*) != 'x'
+'x' != name(/*)
+string(//programName) = 'x'
+'x' = string(//programName)
+0 = -0
+0 div 0 = 0 div 0
+0 div 0 != 0 div 0
+//programName = //programName
+'XPSAMPLE' = //programName
+//programName < 1
+//levelNumber//text() < true()
+//levelNumber//text() = true()
+boolean(string(//programName))
+not(name(/*))
+string-length()
+count(1)
+sum(1)
+local-name(1)
+local-name(//comment())
+local-name(//text())
+local-name(//paragraphName/@line)
+namespace-uri(//paragraphName/@line)
+name(//comment())
+name(//text())
+//paragraphName/@line/preceding-sibling::node()
+//paragraphName/@line/preceding::node()[1]
+count(//paragraphName/@line/preceding::node())
+//paragraphName/@line/ancestor::*[1]
+//paragraphName/@line/ancestor-or-self::node()
+//paragraphName/@line/self::node()
+//paragraphName/@line/descendant::node()
+//paragraphName/@line/descendant-or-self::node()
+//paragraphName/@line/following-sibling::node()
+//paragraphName/@line/following::node()
+//paragraphName/@line/node()
+//paragraphName/@line/@*
+//paragraphName/namespace::*
+/following-sibling::*
+/preceding-sibling::*
+/..
+/parent::node()
+/ancestor::*
+count(//unknown)
+//unknown/descendant-or-self::node()
+//unknown//node()
+//unknown/descendant::node()
+//unknown/following-sibling::node()[1]
+//programName[local-name(ancestor::*) = 'programIdParagraph']
+//programName[local-name(ancestor::*) = 'compilationGroup']
+local-name(//programName/ancestor::*)
+//cobolWord/ancestor::*[1]
+count(//cobolWord/ancestor::*[1])
+count(//cobolWord/ancestor::*[2])
+//sentence/preceding-sibling::*[1]
+//paragraphName/@line | //paragraphName/@line
+count(//paragraphName/@line | //paragraphName/@line)
+count(//@line)
+count(//@tag)
+count(//@ns)
+//text()[@tag='WATER'][1]/@line
+//*[@line = 0]
+//cobol:statement
+foo()
+count()
+concat('a')
+string(1, 2)
+substring('abc')
+true(1)
+round(-0.5)
+round(0.49999999999999994)
+string(round(-0.4))
+string(-0.4 * 0)
+string(1 div 3)
+string(123456789012345678901234567890)
+string(0.000000000000000000000000000000000000001)
+string(-0.000000000000000000000000000000000000001)
+string(0.000000000000000000000000000000015)
+string(0.000000000000000000000000000000025)
+number('0x10')
+number('1e')
+number('1.5e-3')
+number('NaN')
+number('-Infinity')
+number('1f')
+number('1_0')
+number('  ')
+number('')
+string-length('héllo')
+string-length('𝄞a')
+substring('𝄞abc', 2, 2)
+translate('𝄞abc', 'a', 'X')
+normalize-space('	a	 b')
+1 = 1 = 1
+1 < 2 < 3
+3 > 2 > 1
+-'2'
+--'2'
+'abc' + 1
+2 * //levelNumber//text()
+//levelNumber//text() + 1
+//levelNumber + 1
+child::*
+self::node()
+.
+..
+@*
+local-name(.)
+count(.//statement)
+count(descendant::statement)
+//statement[last()][1]
+//statement[position() = last()]
+//statement[last() - 1]
+//statement[1.5]
+//statement['x']
+//statement[true()]
+//statement[0]
+(//statement)[position() mod 2 = 0][2]
+//sentence[statement[displayStatement]]
+//*[self::paragraphName or self::programName]
+//paragraph[2]/sentence/statement/*/self::moveStatement | //addStatement
+count(//*[not(*)])
+count(//node()[not(node())])
+//paragraphName/following-sibling::*[1]
+//paragraphName/following-sibling::node()[1]
+//text()[normalize-space() = 'TO']
+//text()[string-length(normalize-space(.)) = 0][1]
+count(//text()[string-length(normalize-space(.)) = 0])
+sum(//@line)
+sum(//paragraphName/@line)
+//paragraphName/@line + 0
+floor(//paragraphName/@line div 10)
+//paragraph[@line = //performStatement/@line - 5]
+//paragraph/@line[. > 15]
+//paragraph/@line[last()]
+//paragraph/@*[2]
+//text()[1]/@*[1]
+count(//text()[1]/@*)
+//t
+//statement/text()[1]/..
+ends-with('abc', 'bc')
+lower-case('ABC')
+boolean(/)
+//paragraph[1]/sentence[3]/following-sibling::sentence[2]/preceding-sibling::*[2]
+//paragraph[1]/sentence[3]/statement/addStatement/ancestor-or-self::*[3]
+//paragraph[1]//*[3]
+//*[@line = 14][last()]
+//levelNumber[1]
+(//levelNumber)[1]
+//levelNumber/text()[1]
+string(//levelNumber)
+//literal[.//text() = '"KOOPA"']
+'a' < 'b'
+'a' = 'a' and 'b' != 'b' or true()
+1 + 2 * 3 - 4 div 2 mod 3
+(1 + 2) * 3
+-(1 + 2)
+3 - -2
+1--1
+//*[@line=1][1]
+//text()[@line=1][last()]
+//sentence[2]/statement/moveStatement/node()[last()]
+substring-before('abc', '')
+substring-after('abc', '')
+substring-before('abc', 'x')
+contains('abc', '')
+starts-with('', '')
+translate('abc', 'abcabc', 'xyz')
+concat(1, true(), 'x', 2.5)
+string(//paragraphName/@*)
+string(//text()[1]/@tag)
+starts-with(name(/*), 'x')
+starts-with('x', name(/*))
+ends-with(name(/*), 'x')
+ends-with('x', name(/*))
+contains(name(/*), 'x')
+contains('x', name(/*))
+substring-before(name(/*), 'x')
+substring-before('x', name(/*))
+substring-after(name(/*), 'x')
+substring-after('x', name(/*))
+substring(name(/*), 1)
+substring('abc', name(/*))
+translate(name(/*), 'a', 'b')
+translate('abc', name(/*), 'b')
+translate('abc', 'a', name(/*))
+normalize-space(name(/*))
+upper-case(name(/*))
+lower-case(name(/*))
+string-length(name(/*))
+string(name(/*))
+concat(name(/*), 'x')
+//*[contains(name(), 'move')]
+//*[starts-with(name(), 'move')]
+count(//*[string-length(name()) = 0])
+//*[name() = 'paragraph']
+//*[substring(name(), 1) = 'x']
+false() = //nothing
+true() = //nothing
+false() != //nothing
+//nothing = false()
+//nothing != true()
+false() < //nothing
+1 = //nothing
+//nothing != 1
+//nothing = ''
+string(//programName) = //nothing
+'' = //programName
+//programName != ''
