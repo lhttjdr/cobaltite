@@ -1,0 +1,53 @@
+//! Koopa grammar files (`.kg`): parsing and Rust code generation
+//! (`koopa.dsl.kg`).
+
+pub mod generator;
+pub mod grammar;
+
+use std::rc::Rc;
+
+use koopa_core::grammar::{Grammars, GrammarsBuilder};
+use koopa_core::parse::Parse;
+use koopa_core::sources::Source;
+use koopa_core::trees::{Tree, TreeBuilder};
+
+/// The linked KG grammar.
+pub fn kg_grammars() -> Grammars {
+    let mut b = GrammarsBuilder::new();
+    grammar::define(&mut b);
+    b.finish().expect("the KG grammar links")
+}
+
+#[derive(Debug)]
+pub struct ParseError {
+    pub message: String,
+}
+
+impl std::fmt::Display for ParseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for ParseError {}
+
+/// Parses a token source for a `.kg` file into its syntax tree.
+pub fn parse_tokens(grammars: &Grammars, source: Box<dyn Source>) -> Result<Rc<Tree>, ParseError> {
+    let entry = grammars.rule(grammar::NAMESPACE, "grammar").unwrap();
+    let mut parse = Parse::new(grammars, source).to(Box::new(TreeBuilder::new(false)));
+    let accepted = parse.accepts(entry);
+    parse.done();
+    if !accepted {
+        return Err(ParseError {
+            message: format!(
+                "failed to parse grammar; furthest match at {} in {:?}",
+                parse.final_position(),
+                parse.final_rule_stack()
+            ),
+        });
+    }
+    parse
+        .target::<TreeBuilder>()
+        .and_then(|t| t.tree())
+        .ok_or_else(|| ParseError { message: "no syntax tree".into() })
+}

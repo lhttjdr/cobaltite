@@ -1,0 +1,1073 @@
+//! Grammars: a builder IR ([`Expr`]), and the linked, immutable parser graph
+//! ([`Grammars`]) which the parse runtime walks.
+//!
+//! In Java every grammar rule was a lazily created `ParserCombinator` object
+//! and grammars were classes which inherited rules from each other. Here all
+//! parsers of all grammars live in one arena of [`Node`]s, addressed by
+//! [`P`] indices. A grammar is a namespace with its own rule table; grammar
+//! "inheritance" is modelled by registering the parent's rules first and
+//! letting the child override them by name.
+
+use std::cell::{Cell, OnceCell};
+use std::collections::{HashMap, HashSet};
+use std::fmt;
+use std::rc::Rc;
+
+use crate::data::{Data, Tag};
+use crate::parse::Parse;
+
+/// A parser id (index into the node arena).
+pub type P = usize;
+/// A grammar id.
+pub type Gid = usize;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Visibility {
+    Public,
+    Hiding,
+    Private,
+}
+
+impl Visibility {
+    pub fn adds_markers(self) -> bool {
+        self != Visibility::Private
+    }
+
+    pub fn allows_markers_to_be_hidden(self) -> bool {
+        self == Visibility::Hiding
+    }
+}
+
+/// Parse options (`koopa.core.parsers.combinators.Opt`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Opt {
+    NoSkip,
+}
+
+/// A hand written parser. It receives the parse and the grammar it belongs to.
+pub type NativeFn = Rc<dyn Fn(&mut Parse<'_>, Gid) -> bool>;
+
+// ---------------------------------------------------------------------------
+// Grammar behaviour
+// ---------------------------------------------------------------------------
+
+/// The overridable parts of a grammar (`koopa.core.grammars.Grammar`).
+pub trait GrammarBehavior {
+    fn namespace(&self) -> &str;
+
+    fn is_case_sensitive(&self) -> bool;
+
+    fn is_program_text(&self, d: &Data) -> bool {
+        matches!(d, Data::Token(t) if t.has_tag(Tag::PROGRAM_TEXT_AREA))
+    }
+
+    fn can_be_skipped(&self, d: &Data, _parse: Option<&Parse<'_>>) -> bool {
+        matches!(d, Data::Token(t) if t.has_any_tag(&[Tag::WHITESPACE, Tag::END_OF_LINE]))
+    }
+}
+
+/// A simple behaviour with default skipping rules.
+pub struct BasicBehavior {
+    pub namespace: String,
+    pub case_sensitive: bool,
+}
+
+impl GrammarBehavior for BasicBehavior {
+    fn namespace(&self) -> &str {
+        &self.namespace
+    }
+
+    fn is_case_sensitive(&self) -> bool {
+        self.case_sensitive
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Builder IR
+// ---------------------------------------------------------------------------
+
+/// Grammar expressions, as written by generated code and hand written
+/// grammars. Lowered into [`Node`]s by [`GrammarsBuilder::finish`].
+#[derive(Clone)]
+pub enum Expr {
+    /// A rule of the current grammar, by (fully qualified) name.
+    Ref(Rc<str>),
+    /// A rule of another grammar: (grammar key, rule name).
+    Ext(Rc<str>, Rc<str>),
+    /// An inline, unregistered scoped definition (Fluent `with(name).as(..)`).
+    Scoped { name: Rc<str>, body: Box<Expr> },
+    /// An unnamed indirection (Fluent helper definitions).
+    Helper(Rc<str>),
+    Seq(Vec<Expr>),
+    /// Optimizing choice (`choice(..)`).
+    Choice(Vec<Expr>),
+    /// Optimizing permutation (`permuted(..)`).
+    Permuted(Vec<Expr>),
+    Optional(Box<Expr>),
+    Star(Box<Expr>),
+    Plus(Box<Expr>),
+    Not(Box<Expr>),
+    At(Box<Expr>),
+    SkipTo(Box<Expr>),
+    WithOption(Opt, Box<Expr>),
+    As(Rc<str>, Box<Expr>),
+    Limited(Box<Expr>, Box<Expr>),
+    UpTo(Box<Expr>, Box<Expr>),
+    /// Balancing: pairs of (open, close), then the target.
+    Balancing(Vec<(Expr, Expr)>, Box<Expr>),
+    Nested(Box<Expr>),
+    NotNested(Box<Expr>),
+    NotEmpty(Box<Expr>),
+    Keyword(Rc<str>),
+    Literal(Rc<str>),
+    Token(Rc<str>),
+    Number(Rc<str>),
+    Any,
+    Eof,
+    Tagged(Tag),
+    Ranged(i32, i32),
+    NotAKeyword(Box<Expr>),
+    /// Test for case: (uppercase?, true for all?).
+    TestForCase(bool, bool, Box<Expr>),
+    Dispatched(Vec<(Rc<str>, Expr)>),
+    Tree(Option<Rc<str>>, Rc<str>, Option<Box<Expr>>),
+    Todo,
+    Native(Rc<str>, NativeFn),
+}
+
+/// Short constructors for [`Expr`], used by generated code.
+pub mod dsl {
+    use super::*;
+
+    pub fn r(name: &str) -> Expr {
+        Expr::Ref(name.into())
+    }
+    pub fn ext(grammar: &str, name: &str) -> Expr {
+        Expr::Ext(grammar.into(), name.into())
+    }
+    /// `sequence(..)`: a single element is returned as is.
+    pub fn seq(mut parts: Vec<Expr>) -> Expr {
+        if parts.len() == 1 {
+            parts.pop().unwrap()
+        } else {
+            Expr::Seq(parts)
+        }
+    }
+    pub fn choice(parts: Vec<Expr>) -> Expr {
+        Expr::Choice(parts)
+    }
+    pub fn permuted(parts: Vec<Expr>) -> Expr {
+        Expr::Permuted(parts)
+    }
+    pub fn optional(parts: Vec<Expr>) -> Expr {
+        Expr::Optional(Box::new(seq(parts)))
+    }
+    pub fn star(e: Expr) -> Expr {
+        Expr::Star(Box::new(e))
+    }
+    pub fn plus(e: Expr) -> Expr {
+        Expr::Plus(Box::new(e))
+    }
+    pub fn not(e: Expr) -> Expr {
+        Expr::Not(Box::new(e))
+    }
+    pub fn at(e: Expr) -> Expr {
+        Expr::At(Box::new(e))
+    }
+    pub fn skipto(e: Expr) -> Expr {
+        Expr::SkipTo(Box::new(e))
+    }
+    pub fn noskip(parts: Vec<Expr>) -> Expr {
+        Expr::WithOption(Opt::NoSkip, Box::new(seq(parts)))
+    }
+    pub fn as_(name: &str, e: Expr) -> Expr {
+        Expr::As(name.into(), Box::new(e))
+    }
+    pub fn limited(target: Expr, limiter: Expr) -> Expr {
+        Expr::Limited(Box::new(target), Box::new(limiter))
+    }
+    pub fn upto(target: Expr, limiter: Expr) -> Expr {
+        Expr::UpTo(Box::new(target), Box::new(limiter))
+    }
+    /// `balancing(open1, close1, ..., target)`.
+    pub fn balancing(mut parts: Vec<Expr>) -> Expr {
+        assert!(parts.len() >= 3 && parts.len() % 2 == 1);
+        let target = parts.pop().unwrap();
+        let mut pairs = Vec::new();
+        let mut it = parts.into_iter();
+        while let (Some(o), Some(c)) = (it.next(), it.next()) {
+            pairs.push((o, c));
+        }
+        Expr::Balancing(pairs, Box::new(target))
+    }
+    pub fn nested(e: Expr) -> Expr {
+        Expr::Nested(Box::new(e))
+    }
+    pub fn not_nested(e: Expr) -> Expr {
+        Expr::NotNested(Box::new(e))
+    }
+    pub fn not_empty(e: Expr) -> Expr {
+        Expr::NotEmpty(Box::new(e))
+    }
+    pub fn keyword(text: &str) -> Expr {
+        Expr::Keyword(text.into())
+    }
+    pub fn literal(text: &str) -> Expr {
+        Expr::Literal(text.into())
+    }
+    pub fn token(text: &str) -> Expr {
+        Expr::Token(text.into())
+    }
+    pub fn number(text: &str) -> Expr {
+        Expr::Number(text.into())
+    }
+    pub fn any() -> Expr {
+        Expr::Any
+    }
+    pub fn eof() -> Expr {
+        Expr::Eof
+    }
+    pub fn tagged(tag: Tag) -> Expr {
+        Expr::Tagged(tag)
+    }
+    pub fn ranged(begin: i32, end: i32) -> Expr {
+        Expr::Ranged(begin, end)
+    }
+    pub fn not_a_keyword(e: Expr) -> Expr {
+        Expr::NotAKeyword(Box::new(e))
+    }
+    pub fn dispatched(entries: Vec<(&str, Expr)>) -> Expr {
+        Expr::Dispatched(entries.into_iter().map(|(k, e)| (Rc::from(k), e)).collect())
+    }
+    pub fn tree(namespace: Option<&str>, name: &str, body: Option<Expr>) -> Expr {
+        Expr::Tree(namespace.map(Rc::from), name.into(), body.map(Box::new))
+    }
+    pub fn todo() -> Expr {
+        Expr::Todo
+    }
+    pub fn native(name: &str, f: impl Fn(&mut Parse<'_>, Gid) -> bool + 'static) -> Expr {
+        Expr::Native(name.into(), Rc::new(f))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Nodes
+// ---------------------------------------------------------------------------
+
+/// A linked parser.
+pub enum Node {
+    Scoped { grammar: Gid, name: Rc<str>, visibility: Visibility, allow_keywords: bool, body: Cell<P> },
+    /// `FutureParser` without a scope.
+    Future { body: Cell<P> },
+    Sequence(Vec<P>),
+    /// `Choice`; `grammar` is set for optimizing choices.
+    Choice { alts: Vec<P>, grammar: Option<Gid> },
+    Permuted { alts: Vec<P>, grammar: Option<Gid> },
+    Optional(P),
+    Star(P),
+    Plus(P),
+    Not(P),
+    At(P),
+    SkipTo(P),
+    WithOption(Opt, P),
+    As { grammar: Gid, name: Rc<str>, body: P },
+    Limited { target: P, limiter: P },
+    UpTo { target: P, limiter: P },
+    Balancing { grammar: Gid, target: P, pairs: Vec<(P, P)> },
+    Nested(P),
+    NotNested(P),
+    NotEmpty(P),
+    Counting(P),
+    Once(P),
+    Keyword { grammar: Gid, word: Rc<str> },
+    Literal { grammar: Gid, text: Rc<str> },
+    Token { grammar: Gid, text: Rc<str> },
+    Number { grammar: Gid, text: Rc<str> },
+    Any { grammar: Gid },
+    Eof { grammar: Gid },
+    Tagged { grammar: Gid, tag: Tag },
+    Ranged { grammar: Gid, begin: i32, end: i32 },
+    TestForKeyword { grammar: Gid, accept: bool, body: P },
+    TestForCase { grammar: Gid, uppercase: bool, for_all: bool, body: P },
+    Dispatched { grammar: Gid, table: HashMap<Rc<str>, P> },
+    Tree { namespace: Option<Rc<str>>, name: Rc<str>, body: Option<P> },
+    Fail,
+    Native { grammar: Gid, name: Rc<str>, f: NativeFn },
+}
+
+pub struct GrammarInfo {
+    pub key: String,
+    pub behavior: Box<dyn GrammarBehavior>,
+    pub rules: HashMap<String, P>,
+    /// The parser for a keyword (`Grammar.keyword()`).
+    pub keyword: P,
+}
+
+/// The linked set of grammars.
+pub struct Grammars {
+    pub(crate) nodes: Vec<Node>,
+    pub(crate) grammars: Vec<GrammarInfo>,
+    by_key: HashMap<String, Gid>,
+    /// Optimized replacements for optimizing choices / permutations.
+    pub(crate) optimized: Vec<Option<P>>,
+    // Lazily computed caches.
+    keywords_in_scope: Vec<OnceCell<HashSet<Rc<str>>>>,
+}
+
+impl Grammars {
+    pub fn node(&self, p: P) -> &Node {
+        &self.nodes[p]
+    }
+
+    pub fn grammar(&self, g: Gid) -> &GrammarInfo {
+        &self.grammars[g]
+    }
+
+    pub fn grammar_id(&self, key: &str) -> Option<Gid> {
+        self.by_key.get(key).copied()
+    }
+
+    pub fn behavior(&self, g: Gid) -> &dyn GrammarBehavior {
+        &*self.grammars[g].behavior
+    }
+
+    /// A rule of a grammar, by fully qualified rule name.
+    pub fn rule(&self, grammar: &str, name: &str) -> Option<P> {
+        let g = self.grammar_id(grammar)?;
+        self.grammars[g].rules.get(name).copied()
+    }
+
+    pub fn comparable_text(&self, g: Gid, word: &str) -> String {
+        if self.behavior(g).is_case_sensitive() {
+            word.to_string()
+        } else {
+            word.to_uppercase()
+        }
+    }
+
+    pub fn is_program_text(&self, g: Gid, d: &Data) -> bool {
+        self.behavior(g).is_program_text(d)
+    }
+
+    /// Follows `Future` indirections.
+    pub fn future_body(&self, p: P) -> Option<P> {
+        match &self.nodes[p] {
+            Node::Scoped { body, .. } | Node::Future { body } => Some(body.get()),
+            _ => None,
+        }
+    }
+
+    pub fn scoped_name(&self, p: P) -> Option<&str> {
+        match &self.nodes[p] {
+            Node::Scoped { name, .. } => Some(name),
+            _ => None,
+        }
+    }
+
+    /// `ParserCombinator.isMatching(name)`.
+    pub fn is_matching(&self, p: P, n: &str) -> bool {
+        match &self.nodes[p] {
+            Node::Scoped { name, .. } | Node::As { name, .. } => &**name == n,
+            _ => false,
+        }
+    }
+
+    pub fn allows_keywords(&self, p: P) -> bool {
+        match &self.nodes[p] {
+            Node::Scoped { allow_keywords, .. } => *allow_keywords,
+            _ => true,
+        }
+    }
+
+    /// `FutureParser.isKeywordInScope`.
+    pub fn is_keyword_in_scope(&self, p: P, word: &str) -> bool {
+        match &self.nodes[p] {
+            Node::Scoped { .. } | Node::Future { .. } => self.keywords_in_scope[p]
+                .get_or_init(|| {
+                    let mut kws = HashSet::new();
+                    let body = self.future_body(p).unwrap();
+                    // Note: FutureParser asks its *body*, so a Scoped node's
+                    // own scope check is bypassed here, as in Java.
+                    self.add_all_keywords_in_scope(body, &mut kws, &mut HashSet::new());
+                    kws
+                })
+                .contains(word),
+            _ => false,
+        }
+    }
+
+    pub fn add_all_keywords_in_scope(&self, p: P, kws: &mut HashSet<Rc<str>>, seen: &mut HashSet<Rc<str>>) {
+        use Node::*;
+        match &self.nodes[p] {
+            Scoped { name, allow_keywords, body, .. } => {
+                if seen.contains(name) {
+                    return;
+                }
+                seen.insert(name.clone());
+                if *allow_keywords {
+                    self.add_all_leading_keywords(body.get(), kws, seen);
+                }
+            }
+            Future { body } => self.add_all_keywords_in_scope(body.get(), kws, seen),
+            Sequence(ps) | Choice { alts: ps, .. } | Permuted { alts: ps, .. } => {
+                for &q in ps {
+                    self.add_all_keywords_in_scope(q, kws, seen);
+                }
+            }
+            Optional(q) | Star(q) | Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q)
+            | Counting(q) | Once(q) => self.add_all_keywords_in_scope(*q, kws, seen),
+            As { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+                self.add_all_keywords_in_scope(*body, kws, seen)
+            }
+            Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
+                self.add_all_keywords_in_scope(*target, kws, seen)
+            }
+            Keyword { word: t, .. } | Number { text: t, .. } | Token { text: t, .. } => {
+                kws.insert(t.clone());
+            }
+            Dispatched { table, .. } => {
+                for &q in table.values() {
+                    self.add_all_keywords_in_scope(q, kws, seen);
+                }
+            }
+            Not(_) | At(_) | SkipTo(_) | Tree { .. } | Fail | Literal { .. } | Any { .. } | Eof { .. }
+            | Tagged { .. } | Ranged { .. } | Native { .. } => {}
+        }
+    }
+
+    pub fn add_all_leading_keywords(&self, p: P, kws: &mut HashSet<Rc<str>>, seen: &mut HashSet<Rc<str>>) {
+        use Node::*;
+        match &self.nodes[p] {
+            Scoped { name, allow_keywords, body, .. } => {
+                if seen.contains(name) {
+                    return;
+                }
+                seen.insert(name.clone());
+                if *allow_keywords {
+                    self.add_all_leading_keywords(body.get(), kws, seen);
+                }
+            }
+            Future { body } => self.add_all_leading_keywords(body.get(), kws, seen),
+            Sequence(ps) => {
+                for &q in ps {
+                    self.add_all_leading_keywords(q, kws, seen);
+                    if !self.can_match_empty_inputs(q) {
+                        break;
+                    }
+                }
+            }
+            Choice { alts: ps, .. } | Permuted { alts: ps, .. } => {
+                for &q in ps {
+                    self.add_all_leading_keywords(q, kws, seen);
+                }
+            }
+            Optional(q) | Star(q) | Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q)
+            | Counting(q) | Once(q) => self.add_all_leading_keywords(*q, kws, seen),
+            As { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+                self.add_all_leading_keywords(*body, kws, seen)
+            }
+            Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
+                self.add_all_leading_keywords(*target, kws, seen)
+            }
+            Keyword { word: t, .. } | Number { text: t, .. } | Token { text: t, .. } => {
+                kws.insert(t.clone());
+            }
+            Dispatched { table, .. } => {
+                for k in table.keys() {
+                    kws.insert(k.clone());
+                }
+            }
+            Not(_) | At(_) | SkipTo(_) | Tree { .. } | Fail | Literal { .. } | Any { .. } | Eof { .. }
+            | Tagged { .. } | Ranged { .. } | Native { .. } => {}
+        }
+    }
+
+    pub fn allows_lookahead(&self, p: P) -> bool {
+        self.allows_lookahead_guarded(p, &mut HashSet::new())
+    }
+
+    fn allows_lookahead_guarded(&self, p: P, visiting: &mut HashSet<P>) -> bool {
+        use Node::*;
+        if !visiting.insert(p) {
+            // A cycle (left recursion). Java would recurse forever here.
+            return false;
+        }
+        let r = match &self.nodes[p] {
+            Scoped { body, .. } | Future { body } => self.allows_lookahead_guarded(body.get(), visiting),
+            Sequence(ps) => {
+                let mut r = true;
+                for &q in ps {
+                    if !self.can_match_empty_inputs(q) {
+                        r = self.allows_lookahead_guarded(q, visiting);
+                        break;
+                    } else if !self.allows_lookahead_guarded(q, visiting) {
+                        r = false;
+                        break;
+                    }
+                }
+                r
+            }
+            Choice { alts: ps, .. } | Permuted { alts: ps, .. } => {
+                ps.iter().all(|&q| self.allows_lookahead_guarded(q, visiting))
+            }
+            Optional(q) | Star(q) | Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q)
+            | Counting(q) | Once(q) => self.allows_lookahead_guarded(*q, visiting),
+            As { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+                self.allows_lookahead_guarded(*body, visiting)
+            }
+            Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
+                self.allows_lookahead_guarded(*target, visiting)
+            }
+            Keyword { .. } | Token { .. } | Dispatched { .. } => true,
+            Number { .. } | Not(_) | At(_) | SkipTo(_) | Tree { .. } | Fail | Literal { .. } | Any { .. }
+            | Eof { .. } | Tagged { .. } | Ranged { .. } | Native { .. } => false,
+        };
+        visiting.remove(&p);
+        r
+    }
+
+    pub fn can_match_empty_inputs(&self, p: P) -> bool {
+        self.can_match_empty_guarded(p, &mut HashSet::new())
+    }
+
+    fn can_match_empty_guarded(&self, p: P, visiting: &mut HashSet<P>) -> bool {
+        use Node::*;
+        if !visiting.insert(p) {
+            return false;
+        }
+        let r = match &self.nodes[p] {
+            Scoped { body, .. } | Future { body } => self.can_match_empty_guarded(body.get(), visiting),
+            Sequence(ps) => ps.iter().all(|&q| self.can_match_empty_guarded(q, visiting)),
+            Choice { alts: ps, .. } | Permuted { alts: ps, .. } => {
+                ps.iter().any(|&q| self.can_match_empty_guarded(q, visiting))
+            }
+            Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | Counting(q) | Once(q) => {
+                self.can_match_empty_guarded(*q, visiting)
+            }
+            As { body, .. } => self.can_match_empty_guarded(*body, visiting),
+            Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
+                self.can_match_empty_guarded(*target, visiting)
+            }
+            Optional(_) | Star(_) | Not(_) | At(_) | SkipTo(_) | NotEmpty(_) | Tree { .. } | Fail
+            | Tagged { .. } | Ranged { .. } => true,
+            Keyword { .. } | Token { .. } | Dispatched { .. } | Number { .. } | Literal { .. } | Any { .. }
+            | Eof { .. } | Native { .. } | TestForKeyword { .. } | TestForCase { .. } => false,
+        };
+        visiting.remove(&p);
+        r
+    }
+
+    /// A short description of a parser, for traces and debugging
+    /// (mirrors the Java `toString`s).
+    pub fn describe(&self, p: P) -> String {
+        use Node::*;
+        match &self.nodes[p] {
+            Scoped { name, .. } => format!("def {}", name),
+            Future { body } => format!("&{}", self.describe(body.get())),
+            Sequence(_) => "(...)".into(),
+            Choice { .. } => "(...|...)".into(),
+            Permuted { .. } => "!(...|...)".into(),
+            Optional(_) => "[...]".into(),
+            Star(_) => "...*".into(),
+            Plus(_) => "...+".into(),
+            Not(q) => format!("%not {}", self.describe(*q)),
+            At(q) => format!("%at {}", self.describe(*q)),
+            SkipTo(q) => format!("--> {}", self.describe(*q)),
+            WithOption(o, _) => format!("option {:?}", o),
+            As { name, .. } => format!("... %as {}", name),
+            Limited { target, limiter } => {
+                format!("%limit {} %by {}", self.describe(*target), self.describe(*limiter))
+            }
+            UpTo { target, .. } => format!("%match ({}) %upto ...", self.describe(*target)),
+            Balancing { pairs, .. } => format!("%balancing <{} pairs> ...", pairs.len()),
+            Nested(_) => "%nested".into(),
+            NotNested(_) => "%notnested".into(),
+            NotEmpty(q) => format!("%notEmpty {}", self.describe(*q)),
+            Counting(q) => format!("%counting {}", self.describe(*q)),
+            Once(q) => format!("%once {}", self.describe(*q)),
+            Keyword { word, .. } => format!("keyword {}", word),
+            Literal { text, .. } => format!("literal {}", text),
+            Token { text, .. } => format!("token {}", text),
+            Number { text, .. } => format!("number {}", text),
+            Any { .. } => "_".into(),
+            Eof { .. } => "eof".into(),
+            Tagged { tag, .. } => format!("@{}", tag),
+            Ranged { begin, end, .. } => format!("<{}..{}>", begin, end),
+            TestForKeyword { accept, .. } => (if *accept { "keyword" } else { "no keyword" }).into(),
+            TestForCase { uppercase, for_all, .. } => match (uppercase, for_all) {
+                (true, true) => "all uppercase".into(),
+                (true, false) => "some lowercase".into(),
+                (false, true) => "all lowercase".into(),
+                (false, false) => "some uppercase".into(),
+            },
+            Dispatched { .. } => "$(...|...)".into(),
+            Tree { namespace, name, .. } => match namespace {
+                Some(ns) => format!("<{}:{}>", ns, name),
+                None => format!("<{}>", name),
+            },
+            Fail => "%%fail%%".into(),
+            Native { name, .. } => name.to_string(),
+        }
+    }
+}
+
+impl fmt::Debug for Grammars {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Grammars({} grammars, {} nodes)", self.grammars.len(), self.nodes.len())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Builder
+// ---------------------------------------------------------------------------
+
+struct RuleDef {
+    name: Rc<str>,
+    visibility: Visibility,
+    allow_keywords: bool,
+    body: Expr,
+    /// Plain `FutureParser` (Fluent helper) instead of a scoped rule.
+    helper: bool,
+}
+
+struct GrammarDef {
+    key: String,
+    behavior: Box<dyn GrammarBehavior>,
+    rules: Vec<(String, RuleDef)>,
+    keyword_rule: Option<String>,
+}
+
+#[derive(Debug)]
+pub struct BuildError(pub String);
+
+impl fmt::Display for BuildError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for BuildError {}
+
+/// Collects grammar definitions, then links them into [`Grammars`].
+pub struct GrammarsBuilder {
+    defs: Vec<GrammarDef>,
+    optimize: bool,
+}
+
+impl Default for GrammarsBuilder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl GrammarsBuilder {
+    pub fn new() -> GrammarsBuilder {
+        GrammarsBuilder { defs: Vec::new(), optimize: true }
+    }
+
+    /// Switch the choice / permutation optimizer on or off
+    /// (`koopa.optimize`).
+    pub fn optimize(mut self, on: bool) -> Self {
+        self.optimize = on;
+        self
+    }
+
+    /// Registers a new grammar under the given key.
+    pub fn grammar(&mut self, key: &str, behavior: Box<dyn GrammarBehavior>) -> Gid {
+        assert!(self.defs.iter().all(|d| d.key != key), "duplicate grammar {}", key);
+        self.defs.push(GrammarDef { key: key.to_string(), behavior, rules: Vec::new(), keyword_rule: None });
+        self.defs.len() - 1
+    }
+
+    /// Defines (or redefines) a scoped rule. `qualified` is the key used for
+    /// references (`outer$inner` for nested rules), `name` the node name.
+    pub fn rule(
+        &mut self,
+        g: Gid,
+        qualified: &str,
+        name: &str,
+        visibility: Visibility,
+        allow_keywords: bool,
+        body: Expr,
+    ) {
+        let def = RuleDef { name: name.into(), visibility, allow_keywords, body, helper: false };
+        self.put(g, qualified, def);
+    }
+
+    /// A public, keyword-allowing rule whose name is its key.
+    pub fn simple_rule(&mut self, g: Gid, name: &str, body: Expr) {
+        self.rule(g, name, name, Visibility::Public, true, body)
+    }
+
+    /// An unscoped helper definition (Fluent `defineHelper`).
+    pub fn helper(&mut self, g: Gid, name: &str, body: Expr) {
+        let def = RuleDef { name: name.into(), visibility: Visibility::Private, allow_keywords: true, body, helper: true };
+        self.put(g, name, def);
+    }
+
+    fn put(&mut self, g: Gid, key: &str, def: RuleDef) {
+        let rules = &mut self.defs[g].rules;
+        if let Some(existing) = rules.iter_mut().find(|(k, _)| k == key) {
+            existing.1 = def;
+        } else {
+            rules.push((key.to_string(), def));
+        }
+    }
+
+    /// Which rule acts as the grammar's keyword parser. Defaults to `_`.
+    pub fn keyword_rule(&mut self, g: Gid, rule: &str) {
+        self.defs[g].keyword_rule = Some(rule.to_string());
+    }
+
+    pub fn finish(self) -> Result<Grammars, BuildError> {
+        let mut l = Linker { nodes: Vec::new(), by_key: HashMap::new(), choices: Vec::new() };
+        for (g, def) in self.defs.iter().enumerate() {
+            l.by_key.insert(def.key.clone(), g);
+        }
+        // Pass 1: placeholders for all rules.
+        let mut tables: Vec<HashMap<String, P>> = Vec::new();
+        for (g, def) in self.defs.iter().enumerate() {
+            let mut table = HashMap::new();
+            for (key, rule) in &def.rules {
+                let node = if rule.helper {
+                    Node::Future { body: Cell::new(usize::MAX) }
+                } else {
+                    Node::Scoped {
+                        grammar: g,
+                        name: rule.name.clone(),
+                        visibility: rule.visibility,
+                        allow_keywords: rule.allow_keywords,
+                        body: Cell::new(usize::MAX),
+                    }
+                };
+                table.insert(key.clone(), l.push(node));
+            }
+            tables.push(table);
+        }
+        // Pass 2: bodies.
+        for (g, def) in self.defs.iter().enumerate() {
+            for (key, rule) in &def.rules {
+                let body = l.lower(&rule.body, g, &tables)?;
+                let p = tables[g][key];
+                match &l.nodes[p] {
+                    Node::Scoped { body: b, .. } | Node::Future { body: b } => b.set(body),
+                    _ => unreachable!(),
+                }
+            }
+        }
+        // Keyword parsers.
+        let mut grammars = Vec::new();
+        for (g, (def, rules)) in self.defs.into_iter().zip(tables).enumerate() {
+            let keyword = match &def.keyword_rule {
+                Some(r) => *rules
+                    .get(r)
+                    .ok_or_else(|| BuildError(format!("{}: unknown keyword rule {}", def.key, r)))?,
+                None => l.push(Node::Any { grammar: g }),
+            };
+            grammars.push(GrammarInfo { key: def.key, behavior: def.behavior, rules, keyword });
+        }
+        let choices = std::mem::take(&mut l.choices);
+        let n = l.nodes.len();
+        let mut gs = Grammars {
+            nodes: l.nodes,
+            grammars,
+            by_key: l.by_key,
+            optimized: Vec::new(),
+            keywords_in_scope: Vec::new(),
+        };
+        gs.optimized = vec![None; n];
+        normalise_texts(&mut gs);
+        if self.optimize {
+            for p in choices {
+                optimize_node(&mut gs, p);
+            }
+        }
+        let n = gs.nodes.len();
+        gs.optimized.resize(n, None);
+        gs.keywords_in_scope = (0..n).map(|_| OnceCell::new()).collect();
+        Ok(gs)
+    }
+}
+
+struct Linker {
+    nodes: Vec<Node>,
+    by_key: HashMap<String, Gid>,
+    choices: Vec<P>,
+}
+
+impl Linker {
+    fn push(&mut self, n: Node) -> P {
+        self.nodes.push(n);
+        self.nodes.len() - 1
+    }
+
+    fn lower_all(&mut self, es: &[Expr], g: Gid, t: &[HashMap<String, P>]) -> Result<Vec<P>, BuildError> {
+        es.iter().map(|e| self.lower(e, g, t)).collect()
+    }
+
+    fn lower(&mut self, e: &Expr, g: Gid, t: &[HashMap<String, P>]) -> Result<P, BuildError> {
+        // Texts are normalised to comparable form by `normalise_texts`
+        // after linking.
+        Ok(match e {
+            Expr::Ref(name) => match t[g].get(&**name) {
+                Some(&p) => p,
+                // Zero-argument methods of KoopaGrammar which grammar files
+                // may call as if they were rules.
+                None => match &**name {
+                    "eof" => self.push(Node::Eof { grammar: g }),
+                    "any" => self.push(Node::Any { grammar: g }),
+                    "todo" => self.push(Node::Fail),
+                    _ => return Err(BuildError(format!("grammar #{}: unknown rule `{}`", g, name))),
+                },
+            },
+            Expr::Helper(name) => *t[g]
+                .get(&**name)
+                .ok_or_else(|| BuildError(format!("grammar #{}: unknown helper `{}`", g, name)))?,
+            Expr::Ext(gk, name) => {
+                let og = *self.by_key.get(&**gk).ok_or_else(|| BuildError(format!("unknown grammar `{}`", gk)))?;
+                *t[og]
+                    .get(&**name)
+                    .ok_or_else(|| BuildError(format!("grammar {}: unknown rule `{}`", gk, name)))?
+            }
+            Expr::Scoped { name, body } => {
+                let p = self.push(Node::Scoped {
+                    grammar: g,
+                    name: name.clone(),
+                    visibility: Visibility::Public,
+                    allow_keywords: true,
+                    body: Cell::new(usize::MAX),
+                });
+                let b = self.lower(body, g, t)?;
+                if let Node::Scoped { body, .. } = &self.nodes[p] {
+                    body.set(b);
+                }
+                p
+            }
+            Expr::Seq(es) => {
+                let ps = self.lower_all(es, g, t)?;
+                self.push(Node::Sequence(ps))
+            }
+            Expr::Choice(es) => {
+                let alts = self.lower_all(es, g, t)?;
+                let p = self.push(Node::Choice { alts, grammar: Some(g) });
+                self.choices.push(p);
+                p
+            }
+            Expr::Permuted(es) => {
+                let alts = self.lower_all(es, g, t)?;
+                let p = self.push(Node::Permuted { alts, grammar: Some(g) });
+                self.choices.push(p);
+                p
+            }
+            Expr::Optional(e) => {
+                let q = self.lower(e, g, t)?;
+                self.push(Node::Optional(q))
+            }
+            Expr::Star(e) => {
+                let q = self.lower(e, g, t)?;
+                self.push(Node::Star(q))
+            }
+            Expr::Plus(e) => {
+                let q = self.lower(e, g, t)?;
+                self.push(Node::Plus(q))
+            }
+            Expr::Not(e) => {
+                let q = self.lower(e, g, t)?;
+                self.push(Node::Not(q))
+            }
+            Expr::At(e) => {
+                let q = self.lower(e, g, t)?;
+                self.push(Node::At(q))
+            }
+            Expr::SkipTo(e) => {
+                let q = self.lower(e, g, t)?;
+                self.push(Node::SkipTo(q))
+            }
+            Expr::WithOption(o, e) => {
+                let q = self.lower(e, g, t)?;
+                self.push(Node::WithOption(*o, q))
+            }
+            Expr::As(name, e) => {
+                let body = self.lower(e, g, t)?;
+                self.push(Node::As { grammar: g, name: name.clone(), body })
+            }
+            Expr::Limited(a, b) => {
+                let target = self.lower(a, g, t)?;
+                let limiter = self.lower(b, g, t)?;
+                self.push(Node::Limited { target, limiter })
+            }
+            Expr::UpTo(a, b) => {
+                let target = self.lower(a, g, t)?;
+                let limiter = self.lower(b, g, t)?;
+                self.push(Node::UpTo { target, limiter })
+            }
+            Expr::Balancing(pairs, target) => {
+                let mut ps = Vec::new();
+                for (o, c) in pairs {
+                    let o = self.lower(o, g, t)?;
+                    let c = self.lower(c, g, t)?;
+                    ps.push((o, c));
+                }
+                let target = self.lower(target, g, t)?;
+                self.push(Node::Balancing { grammar: g, target, pairs: ps })
+            }
+            Expr::Nested(e) => {
+                let q = self.lower(e, g, t)?;
+                self.push(Node::Nested(q))
+            }
+            Expr::NotNested(e) => {
+                let q = self.lower(e, g, t)?;
+                self.push(Node::NotNested(q))
+            }
+            Expr::NotEmpty(e) => {
+                let q = self.lower(e, g, t)?;
+                self.push(Node::NotEmpty(q))
+            }
+            Expr::Keyword(s) => self.push(Node::Keyword { grammar: g, word: s.clone() }),
+            Expr::Literal(s) => self.push(Node::Literal { grammar: g, text: s.clone() }),
+            Expr::Token(s) => self.push(Node::Token { grammar: g, text: s.clone() }),
+            Expr::Number(s) => self.push(Node::Number { grammar: g, text: s.clone() }),
+            Expr::Any => self.push(Node::Any { grammar: g }),
+            Expr::Eof => self.push(Node::Eof { grammar: g }),
+            Expr::Tagged(tag) => self.push(Node::Tagged { grammar: g, tag: *tag }),
+            Expr::Ranged(b, e) => self.push(Node::Ranged { grammar: g, begin: *b, end: *e }),
+            Expr::NotAKeyword(e) => {
+                let body = self.lower(e, g, t)?;
+                self.push(Node::TestForKeyword { grammar: g, accept: false, body })
+            }
+            Expr::TestForCase(up, all, e) => {
+                let body = self.lower(e, g, t)?;
+                self.push(Node::TestForCase { grammar: g, uppercase: *up, for_all: *all, body })
+            }
+            Expr::Dispatched(entries) => {
+                let mut table = HashMap::new();
+                for (k, e) in entries {
+                    let q = self.lower(e, g, t)?;
+                    table.insert(k.clone(), q);
+                }
+                self.push(Node::Dispatched { grammar: g, table })
+            }
+            Expr::Tree(ns, name, body) => {
+                let body = match body {
+                    Some(b) => Some(self.lower(b, g, t)?),
+                    None => None,
+                };
+                self.push(Node::Tree { namespace: ns.clone(), name: name.clone(), body })
+            }
+            Expr::Todo => self.push(Node::Fail),
+            Expr::Native(name, f) => self.push(Node::Native { grammar: g, name: name.clone(), f: f.clone() }),
+        })
+    }
+}
+
+/// Normalises texts to the grammar's comparable form. Called once after
+/// linking (comparable text depends on the grammar's case sensitivity).
+fn normalise_texts(gs: &mut Grammars) {
+    let case_sensitive: Vec<bool> = gs.grammars.iter().map(|g| g.behavior.is_case_sensitive()).collect();
+    let norm = |g: Gid, s: &Rc<str>| -> Rc<str> {
+        if case_sensitive[g] {
+            s.clone()
+        } else {
+            s.to_uppercase().into()
+        }
+    };
+    for n in gs.nodes.iter_mut() {
+        match n {
+            Node::Keyword { grammar, word } => *word = norm(*grammar, word),
+            Node::Literal { grammar, text } | Node::Token { grammar, text } | Node::Number { grammar, text } => {
+                *text = norm(*grammar, text)
+            }
+            Node::Dispatched { grammar, table } => {
+                let g = *grammar;
+                *table = table.drain().map(|(k, v)| (norm(g, &k), v)).collect();
+            }
+            _ => {}
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Optimizer (`koopa.core.parsers.Optimizer`, `OptimizingChoice`,
+// `OptimizingPermuted`)
+// ---------------------------------------------------------------------------
+
+fn count_leading_lookahead(gs: &Grammars, ps: &[P]) -> usize {
+    let mut count = 0;
+    for &p in ps {
+        if gs.allows_lookahead(p) {
+            count += 1;
+        } else {
+            return count;
+        }
+    }
+    count
+}
+
+fn dispatch_table(gs: &mut Grammars, g: Gid, ps: &[P]) -> P {
+    let mut order: Vec<Rc<str>> = Vec::new();
+    let mut mapping: HashMap<Rc<str>, Vec<P>> = HashMap::new();
+    for &p in ps {
+        let mut kws = HashSet::new();
+        gs.add_all_leading_keywords(p, &mut kws, &mut HashSet::new());
+        for kw in kws {
+            let entry = mapping.entry(kw.clone()).or_insert_with(|| {
+                order.push(kw.clone());
+                Vec::new()
+            });
+            entry.push(p);
+        }
+    }
+    let mut table = HashMap::new();
+    for kw in order {
+        let choices = mapping.remove(&kw).unwrap();
+        let q = if choices.len() == 1 {
+            choices[0]
+        } else {
+            push_node(gs, Node::Choice { alts: choices, grammar: None })
+        };
+        table.insert(kw, q);
+    }
+    push_node(gs, Node::Dispatched { grammar: g, table })
+}
+
+fn push_node(gs: &mut Grammars, n: Node) -> P {
+    gs.nodes.push(n);
+    gs.optimized.push(None);
+    gs.nodes.len() - 1
+}
+
+fn optimize_node(gs: &mut Grammars, p: P) {
+    let (alts, g, permuted) = match &gs.nodes[p] {
+        Node::Choice { alts, grammar: Some(g) } => (alts.clone(), *g, false),
+        Node::Permuted { alts, grammar: Some(g) } => (alts.clone(), *g, true),
+        _ => return,
+    };
+    let count = count_leading_lookahead(gs, &alts);
+    let replacement = if !permuted {
+        if count == alts.len() {
+            Some(dispatch_table(gs, g, &alts))
+        } else if count > 2 {
+            let mut reduced = vec![dispatch_table(gs, g, &alts[..count])];
+            reduced.extend_from_slice(&alts[count..]);
+            Some(push_node(gs, Node::Choice { alts: reduced, grammar: None }))
+        } else {
+            None
+        }
+    } else if count == alts.len() {
+        let onces: Vec<P> = alts.iter().map(|&a| push_node(gs, Node::Once(a))).collect();
+        let d = dispatch_table(gs, g, &onces);
+        let plus = push_node(gs, Node::Plus(d));
+        Some(push_node(gs, Node::Counting(plus)))
+    } else if count > 2 {
+        let onces: Vec<P> = alts.iter().map(|&a| push_node(gs, Node::Once(a))).collect();
+        let mut reduced = vec![dispatch_table(gs, g, &onces[..count])];
+        reduced.extend_from_slice(&alts[count..]);
+        let c = push_node(gs, Node::Choice { alts: reduced, grammar: None });
+        let plus = push_node(gs, Node::Plus(c));
+        Some(push_node(gs, Node::Counting(plus)))
+    } else {
+        None
+    };
+    gs.optimized[p] = replacement;
+}
+
