@@ -1,5 +1,6 @@
-//! The evaluator: a re-implementation of the parts of Jaxen 1.1.1 used with
-//! `KoopaNavigator`, including its quirks.
+//! The evaluator. In [`Mode::Java`] it re-implements the parts of Jaxen 1.1.1
+//! used with `KoopaNavigator`, including their quirks; in [`Mode::Standard`]
+//! it follows the XPath 1.0 recommendation.
 
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -7,22 +8,33 @@ use std::rc::Rc;
 use koopa_core::trees::Tree;
 use koopa_core::Data;
 
-use crate::num::{format_number, java_round, parse_java_double, to_java_int};
+use crate::num::{
+    format_number, format_xpath_number, java_round, parse_java_double, parse_xpath_number, to_java_int, xpath_round,
+};
 use crate::parser::{Axis, BinOp, Expr, NodeTest, PathStart, Step};
-use crate::{element_name, next_serial, tree_kind, Attribute, Error, Node, NodeKind, Value};
+use crate::{element_name, next_serial, tree_kind, Attribute, Error, Mode, Node, NodeKind, Value};
 
 type Result<T> = std::result::Result<T, Error>;
 
-/// The evaluation context: context node, position and size. Jaxen's
-/// top-level context has position 0 and size 1.
+/// The evaluation context: context node, position and size, plus the
+/// semantics to follow.
 struct Ctx {
     node: Node,
     pos: usize,
     size: usize,
+    mode: Mode,
 }
 
-pub fn evaluate(expr: &Expr, node: Node) -> Result<Value> {
-    eval(expr, &Ctx { node, pos: 0, size: 1 })
+impl Ctx {
+    fn java(&self) -> bool {
+        self.mode == Mode::Java
+    }
+}
+
+pub fn evaluate(expr: &Expr, node: Node, mode: Mode) -> Result<Value> {
+    // Jaxen's top-level context has position 0; standard processors use 1.
+    let pos = if mode == Mode::Java { 0 } else { 1 };
+    eval(expr, &Ctx { node, pos, size: 1, mode })
 }
 
 // ---------------------------------------------------------------------------
@@ -37,25 +49,69 @@ enum Item {
     Bool(bool),
 }
 
-pub fn node_string(node: &Node) -> Option<String> {
+pub fn node_string(node: &Node, mode: Mode) -> Option<String> {
+    match mode {
+        Mode::Java => match node {
+            Node::Attribute(a) => Some(a.value().to_string()),
+            Node::Tree(t) => match tree_kind(t) {
+                NodeKind::Text => Some(t.text().to_string()),
+                // getElementStringValue / getCommentStringValue return null.
+                NodeKind::Element | NodeKind::Comment => None,
+                _ => Some(String::new()),
+            },
+        },
+        Mode::Standard => Some(string_value(node)),
+    }
+}
+
+/// The XPath 1.0 string-value: the text of a text or comment node, the
+/// value of an attribute, and for elements (and the root) the concatenated
+/// text of all descendant text nodes (comments excluded).
+fn string_value(node: &Node) -> String {
     match node {
-        Node::Attribute(a) => Some(a.value().to_string()),
+        Node::Attribute(a) => a.value().to_string(),
         Node::Tree(t) => match tree_kind(t) {
-            NodeKind::Text => Some(t.text().to_string()),
-            // getElementStringValue / getCommentStringValue return null.
-            NodeKind::Element | NodeKind::Comment => None,
-            _ => Some(String::new()),
+            NodeKind::Text | NodeKind::Comment => t.text().to_string(),
+            _ => {
+                let mut out = String::new();
+                descendant_text(t, &mut out);
+                out
+            }
         },
     }
 }
 
-pub fn value_string(v: &Value) -> Option<String> {
+fn descendant_text(t: &Rc<Tree>, out: &mut String) {
+    for c in t.children() {
+        match tree_kind(&c) {
+            NodeKind::Text => out.push_str(c.text()),
+            NodeKind::Comment => {}
+            _ => descendant_text(&c, out),
+        }
+    }
+}
+
+fn format(n: f64, mode: Mode) -> String {
+    match mode {
+        Mode::Java => format_number(n),
+        Mode::Standard => format_xpath_number(n),
+    }
+}
+
+fn parse(s: &str, mode: Mode) -> f64 {
+    match mode {
+        Mode::Java => parse_java_double(s),
+        Mode::Standard => parse_xpath_number(s),
+    }
+}
+
+pub fn value_string(v: &Value, mode: Mode) -> Option<String> {
     match v {
         Value::NodeSet(nodes) => match nodes.first() {
             None => Some(String::new()),
-            Some(n) => node_string(n),
+            Some(n) => node_string(n, mode),
         },
-        Value::Number(n) => Some(format_number(*n)),
+        Value::Number(n) => Some(format(*n, mode)),
         Value::String(s) => Some(s.clone()),
         Value::Boolean(b) => Some(b.to_string()),
         // StringFunction.evaluate(null) falls through to "" (a null String
@@ -64,18 +120,18 @@ pub fn value_string(v: &Value) -> Option<String> {
     }
 }
 
-fn parse_opt(s: Option<String>) -> f64 {
+fn parse_opt(s: Option<String>, mode: Mode) -> f64 {
     match s {
-        Some(s) => parse_java_double(&s),
+        Some(s) => parse(&s, mode),
         None => f64::NAN,
     }
 }
 
-pub fn value_number(v: &Value) -> f64 {
+pub fn value_number(v: &Value, mode: Mode) -> f64 {
     match v {
-        Value::NodeSet(_) => parse_opt(value_string(v)),
+        Value::NodeSet(_) => parse_opt(value_string(v, mode), mode),
         Value::Number(n) => *n,
-        Value::String(s) => parse_java_double(s),
+        Value::String(s) => parse(s, mode),
         Value::Boolean(b) => bool_number(*b),
         Value::Null => f64::NAN,
     }
@@ -105,7 +161,7 @@ fn num_boolean(n: f64) -> bool {
 
 fn item_string(i: &Item) -> Option<String> {
     match i {
-        Item::Node(n) => node_string(n),
+        Item::Node(n) => node_string(n, Mode::Java),
         Item::Str(s) => s.clone(),
         Item::Num(n) => Some(format_number(*n)),
         Item::Bool(b) => Some(b.to_string()),
@@ -117,10 +173,10 @@ fn item_string(i: &Item) -> Option<String> {
 fn item_number(i: &Item) -> f64 {
     match i {
         Item::Node(n) => match n.kind() {
-            NodeKind::Element | NodeKind::Attribute => parse_opt(node_string(n)),
+            NodeKind::Element | NodeKind::Attribute => parse_opt(node_string(n, Mode::Java), Mode::Java),
             _ => f64::NAN,
         },
-        Item::Str(s) => parse_opt(s.clone()),
+        Item::Str(s) => parse_opt(s.clone(), Mode::Java),
         Item::Num(n) => *n,
         Item::Bool(b) => bool_number(*b),
     }
@@ -161,33 +217,35 @@ fn eval(expr: &Expr, ctx: &Ctx) -> Result<Value> {
         Expr::Literal(s) => Ok(Value::String(s.clone())),
         Expr::Number(n) => Ok(Value::Number(*n)),
         Expr::Variable(name) => Err(Error::Unresolvable(format!("Variable {}", name))),
-        Expr::Negate(e) => Ok(Value::Number(-value_number(&eval(e, ctx)?))),
+        Expr::Negate(e) => Ok(Value::Number(-value_number(&eval(e, ctx)?, ctx.mode))),
         Expr::Binary(op, l, r) => binary(*op, l, r, ctx),
         Expr::Call(name, args) => call(name, args, ctx),
         Expr::Filter(primary, preds) => match eval(primary, ctx)? {
-            Value::NodeSet(nodes) => Ok(Value::NodeSet(apply_predicates(preds, nodes)?)),
+            Value::NodeSet(nodes) => Ok(Value::NodeSet(apply_predicates(preds, nodes, ctx.mode)?)),
             // Jaxen's DefaultFilterExpr leaves non-node-sets alone.
-            other => Ok(other),
+            other if ctx.java() => Ok(other),
+            _ => Err(Error::ClassCast("a predicate applied to a non-node-set".into())),
         },
         Expr::Path { start, steps } => {
             let initial = match start {
                 PathStart::Context => vec![ctx.node.clone()],
-                PathStart::Root => vec![Node::Tree(document_node(&ctx.node)?)],
+                PathStart::Root => vec![Node::Tree(document_node(&ctx.node, ctx.mode)?)],
                 PathStart::Filter(f) => match eval(f, ctx)? {
                     Value::NodeSet(nodes) => nodes,
                     _ => return Err(Error::ClassCast("a location step applied to a non-node".into())),
                 },
             };
-            Ok(Value::NodeSet(location_path(steps, initial)?))
+            Ok(Value::NodeSet(location_path(steps, initial, ctx.mode)?))
         }
     }
 }
 
-/// `KoopaNavigator.getDocumentNode`: the root of the tree. The context node
-/// is cast to `Tree`, so attributes fail.
-fn document_node(node: &Node) -> Result<Rc<Tree>> {
+/// `KoopaNavigator.getDocumentNode`: the root of the tree. In Java mode the
+/// context node is cast to `Tree`, so attributes fail.
+fn document_node(node: &Node, mode: Mode) -> Result<Rc<Tree>> {
     match node {
         Node::Tree(t) => Ok(t.root()),
+        Node::Attribute(a) if mode == Mode::Standard => Ok(a.owner().root()),
         Node::Attribute(_) => Err(Error::ClassCast("getDocumentNode on an attribute".into())),
     }
 }
@@ -209,16 +267,22 @@ fn binary(op: BinOp, l: &Expr, r: &Expr, ctx: &Ctx) -> Result<Value> {
         BinOp::Eq | BinOp::Ne => {
             let lv = eval(l, ctx)?;
             let rv = eval(r, ctx)?;
-            Ok(Value::Boolean(equality(op == BinOp::Ne, lv, rv)?))
+            Ok(Value::Boolean(match ctx.mode {
+                Mode::Java => equality(op == BinOp::Ne, lv, rv)?,
+                Mode::Standard => std_equality(op == BinOp::Ne, lv, rv),
+            }))
         }
         BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => {
             let lv = eval(l, ctx)?;
             let rv = eval(r, ctx)?;
-            Ok(Value::Boolean(relational(op, lv, rv)))
+            Ok(Value::Boolean(match ctx.mode {
+                Mode::Java => relational(op, lv, rv),
+                Mode::Standard => std_relational(op, lv, rv),
+            }))
         }
         BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Mod => {
-            let a = value_number(&eval(l, ctx)?);
-            let b = value_number(&eval(r, ctx)?);
+            let a = value_number(&eval(l, ctx)?, ctx.mode);
+            let b = value_number(&eval(r, ctx)?, ctx.mode);
             Ok(Value::Number(match op {
                 BinOp::Add => a + b,
                 BinOp::Sub => a - b,
@@ -231,9 +295,9 @@ fn binary(op: BinOp, l: &Expr, r: &Expr, ctx: &Ctx) -> Result<Value> {
             let (lv, rv) = (eval(l, ctx)?, eval(r, ctx)?);
             match (lv, rv) {
                 (Value::NodeSet(mut a), Value::NodeSet(b)) => {
-                    let mut seen: HashSet<(bool, usize)> = a.iter().map(key).collect();
+                    let mut seen: HashSet<Key> = a.iter().map(|n| key(n, ctx.mode)).collect();
                     for n in b {
-                        if seen.insert(key(&n)) {
+                        if seen.insert(key(&n, ctx.mode)) {
                             a.push(n);
                         }
                     }
@@ -311,13 +375,7 @@ fn relational(op: BinOp, l: Value, r: Value) -> bool {
             if m.is_nan() || n.is_nan() {
                 continue;
             }
-            let ok = match op {
-                BinOp::Lt => m < n,
-                BinOp::Le => m <= n,
-                BinOp::Gt => m > n,
-                _ => m >= n,
-            };
-            if ok {
+            if compare(op, m, n) {
                 return true;
             }
         }
@@ -325,33 +383,125 @@ fn relational(op: BinOp, l: Value, r: Value) -> bool {
     false
 }
 
+fn compare(op: BinOp, m: f64, n: f64) -> bool {
+    match op {
+        BinOp::Lt => m < n,
+        BinOp::Le => m <= n,
+        BinOp::Gt => m > n,
+        _ => m >= n,
+    }
+}
+
+/// A Java null (which standard evaluation never produces) as "".
+fn denull(v: Value) -> Value {
+    match v {
+        Value::Null => Value::String(String::new()),
+        v => v,
+    }
+}
+
+/// `=` and `!=` as specified in XPath 1.0 section 3.4.
+fn std_equality(ne: bool, l: Value, r: Value) -> bool {
+    let num_eq = |a: f64, b: f64| if ne { a != b } else { a == b };
+    let str_eq = |a: &str, b: &str| (a == b) != ne;
+    let (l, r) = (denull(l), denull(r));
+    match (&l, &r) {
+        (Value::NodeSet(a), Value::NodeSet(b)) => {
+            let bs: Vec<String> = b.iter().map(string_value).collect();
+            a.iter().any(|x| {
+                let xs = string_value(x);
+                bs.iter().any(|y| str_eq(&xs, y))
+            })
+        }
+        (Value::NodeSet(a), other) | (other, Value::NodeSet(a)) => match other {
+            Value::Boolean(b) => (a.is_empty() != *b) != ne,
+            Value::Number(n) => a.iter().any(|x| num_eq(parse_xpath_number(&string_value(x)), *n)),
+            Value::String(s) => a.iter().any(|x| str_eq(&string_value(x), s)),
+            _ => unreachable!("node-sets and nulls are handled above"),
+        },
+        _ => {
+            if matches!(l, Value::Boolean(_)) || matches!(r, Value::Boolean(_)) {
+                (value_boolean(&l) == value_boolean(&r)) != ne
+            } else if matches!(l, Value::Number(_)) || matches!(r, Value::Number(_)) {
+                num_eq(value_number(&l, Mode::Standard), value_number(&r, Mode::Standard))
+            } else {
+                let (a, b) = (value_string(&l, Mode::Standard), value_string(&r, Mode::Standard));
+                str_eq(a.as_deref().unwrap_or(""), b.as_deref().unwrap_or(""))
+            }
+        }
+    }
+}
+
+/// `<`, `<=`, `>` and `>=` as specified in XPath 1.0 section 3.4: a node-set
+/// compared with a boolean is converted to a boolean, otherwise each node
+/// contributes the number of its string-value; then everything is compared
+/// as numbers.
+fn std_relational(op: BinOp, l: Value, r: Value) -> bool {
+    let (l, r) = (denull(l), denull(r));
+    let numbers = |v: &Value, other: &Value| -> Vec<f64> {
+        match v {
+            Value::NodeSet(nodes) if matches!(other, Value::Boolean(_)) => vec![bool_number(!nodes.is_empty())],
+            Value::NodeSet(nodes) => nodes.iter().map(|n| parse_xpath_number(&string_value(n))).collect(),
+            v => vec![value_number(v, Mode::Standard)],
+        }
+    };
+    let (a, b) = (numbers(&l, &r), numbers(&r, &l));
+    a.iter().any(|&m| b.iter().any(|&n| compare(op, m, n)))
+}
+
 // ---------------------------------------------------------------------------
 // Location paths
 // ---------------------------------------------------------------------------
 
-/// Identity key of a node (Java `==`). Attribute objects are fresh per visit
-/// and carry a unique serial number, so they never alias.
-fn key(n: &Node) -> (bool, usize) {
+/// Identity of a node in a node-set.
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Key {
+    Tree(usize),
+    /// Java mode: attribute objects are fresh per visit and compared by
+    /// identity (Java `==`), so they never alias.
+    Serial(usize),
+    /// Standard mode: an attribute is identified by its owner and its name
+    /// and value (a token has at most one `tag` attribute per tag).
+    Attribute(usize, &'static str, String),
+}
+
+fn key(n: &Node, mode: Mode) -> Key {
     match n {
-        Node::Tree(t) => (false, Rc::as_ptr(t) as *const () as usize),
-        Node::Attribute(a) => (true, a.serial),
+        Node::Tree(t) => Key::Tree(Rc::as_ptr(t) as *const () as usize),
+        Node::Attribute(a) => match mode {
+            Mode::Java => Key::Serial(a.serial),
+            Mode::Standard => Key::Attribute(Rc::as_ptr(a.owner()) as *const () as usize, a.name, a.value.clone()),
+        },
     }
 }
 
-/// Jaxen's `DefaultLocationPath.evaluate`.
-fn location_path(steps: &[Step], initial: Vec<Node>) -> Result<Vec<Node>> {
+/// Jaxen's `DefaultLocationPath.evaluate` (in standard mode every step
+/// yields a duplicate-free set in document order instead).
+fn location_path(steps: &[Step], initial: Vec<Node>, mode: Mode) -> Result<Vec<Node>> {
     let initial_len = initial.len();
     let mut set = initial;
     for step in steps {
-        set = evaluate_step(step, &set)?;
-        if step.axis.is_reverse() {
-            set.reverse();
+        match mode {
+            Mode::Java => {
+                set = evaluate_step(step, &set)?;
+                if step.axis.is_reverse() {
+                    set.reverse();
+                }
+            }
+            Mode::Standard => set = std_evaluate_step(step, &set)?,
         }
     }
-    if steps.len() > 1 || initial_len > 1 {
+    if mode == Mode::Java && (steps.len() > 1 || initial_len > 1) {
         sort_document_order(&mut set);
     }
     Ok(set)
+}
+
+fn check_prefix(step: &Step) -> Result<()> {
+    if let NodeTest::Name(Some(prefix), _) | NodeTest::Wildcard(Some(prefix)) = &step.test {
+        return Err(Error::Unresolvable(format!("Cannot resolve namespace prefix '{}'", prefix)));
+    }
+    Ok(())
 }
 
 /// Jaxen's `DefaultStep.evaluate`: nodes already selected for an earlier
@@ -360,24 +510,45 @@ fn evaluate_step(step: &Step, set: &[Node]) -> Result<Vec<Node>> {
     if set.is_empty() {
         return Ok(Vec::new());
     }
-    if let NodeTest::Name(Some(prefix), _) | NodeTest::Wildcard(Some(prefix)) = &step.test {
-        return Err(Error::Unresolvable(format!("Cannot resolve namespace prefix '{}'", prefix)));
-    }
-    let mut seen: HashSet<(bool, usize)> = HashSet::new();
+    check_prefix(step)?;
+    let mut seen: HashSet<Key> = HashSet::new();
     let mut out = Vec::new();
     for context in set {
         let mut interim = Vec::new();
-        for n in axis_nodes(step.axis, context)? {
-            if seen.contains(&key(&n)) {
+        for n in axis_nodes(step.axis, context, Mode::Java)? {
+            let k = key(&n, Mode::Java);
+            if seen.contains(&k) {
                 continue;
             }
             if node_test(step, &n) {
-                seen.insert(key(&n));
+                seen.insert(k);
                 interim.push(n);
             }
         }
-        out.extend(apply_predicates(&step.predicates, interim)?);
+        out.extend(apply_predicates(&step.predicates, interim, Mode::Java)?);
     }
+    Ok(out)
+}
+
+/// A standard location step: the predicates are applied per context node,
+/// the results are united and put in document order.
+fn std_evaluate_step(step: &Step, set: &[Node]) -> Result<Vec<Node>> {
+    if set.is_empty() {
+        return Ok(Vec::new());
+    }
+    check_prefix(step)?;
+    let mut seen: HashSet<Key> = HashSet::new();
+    let mut out = Vec::new();
+    for context in set {
+        let interim: Vec<Node> =
+            axis_nodes(step.axis, context, Mode::Standard)?.into_iter().filter(|n| node_test(step, n)).collect();
+        for n in apply_predicates(&step.predicates, interim, Mode::Standard)? {
+            if seen.insert(key(&n, Mode::Standard)) {
+                out.push(n);
+            }
+        }
+    }
+    sort_document_order(&mut out);
     Ok(out)
 }
 
@@ -402,16 +573,20 @@ fn node_test(step: &Step, n: &Node) -> bool {
     }
 }
 
-/// Jaxen's `PredicateSet.evaluatePredicates`. A numeric predicate is
-/// truncated to an int (`[1.5]` is `[1]`).
-fn apply_predicates(preds: &[Expr], mut nodes: Vec<Node>) -> Result<Vec<Node>> {
+/// Jaxen's `PredicateSet.evaluatePredicates`. In Java mode a numeric
+/// predicate is truncated to an int (`[1.5]` is `[1]`); in standard mode it
+/// must equal the position.
+fn apply_predicates(preds: &[Expr], mut nodes: Vec<Node>, mode: Mode) -> Result<Vec<Node>> {
     for pred in preds {
         let size = nodes.len();
         let mut kept = Vec::with_capacity(size);
         for (i, n) in nodes.into_iter().enumerate() {
-            let ctx = Ctx { node: n, pos: i + 1, size };
+            let ctx = Ctx { node: n, pos: i + 1, size, mode };
             let include = match eval(pred, &ctx)? {
-                Value::Number(d) => to_java_int(d) as i64 == (i + 1) as i64,
+                Value::Number(d) => match mode {
+                    Mode::Java => to_java_int(d) as i64 == (i + 1) as i64,
+                    Mode::Standard => d == (i + 1) as f64,
+                },
                 v => value_boolean(&v),
             };
             if include {
@@ -442,57 +617,132 @@ fn trees(v: Vec<Rc<Tree>>) -> Vec<Node> {
     v.into_iter().map(Node::Tree).collect()
 }
 
-fn axis_nodes(axis: Axis, n: &Node) -> Result<Vec<Node>> {
+fn axis_nodes(axis: Axis, n: &Node, mode: Mode) -> Result<Vec<Node>> {
+    match mode {
+        Mode::Java => java_axis_nodes(axis, n),
+        Mode::Standard => std_axis_nodes(axis, n),
+    }
+}
+
+fn java_axis_nodes(axis: Axis, n: &Node) -> Result<Vec<Node>> {
     Ok(match axis {
         Axis::Child => trees(as_tree(n, "child")?.children()),
         Axis::Attribute => attributes(as_tree(n, "attribute")?),
         Axis::Parent => trees(as_tree(n, "parent")?.parent().into_iter().collect()),
         Axis::SelfAxis => vec![n.clone()],
         Axis::DescendantOrSelf => koopa_descendant_or_self(as_tree(n, "descendant-or-self")?),
-        Axis::Descendant => {
-            let mut out = Vec::new();
-            for c in as_tree(n, "descendant")?.children() {
-                preorder(&c, &mut out);
-            }
-            out
-        }
+        Axis::Descendant => descendants(as_tree(n, "descendant")?),
         Axis::FollowingSibling => {
             let t = as_tree(n, "following-sibling")?;
-            let parent = t
-                .parent()
-                .ok_or_else(|| Error::NullPointer("following-sibling axis on the root".into()))?;
-            let start = (t.child_index() + 1).max(0) as usize;
-            trees(parent.children().into_iter().skip(start).collect())
+            if t.parent().is_none() {
+                return Err(Error::NullPointer("following-sibling axis on the root".into()));
+            }
+            following_siblings(t)
         }
         Axis::PrecedingSibling => preceding_siblings(n),
         Axis::Ancestor => ancestors(n),
-        Axis::AncestorOrSelf => {
-            let mut out = vec![n.clone()];
-            out.extend(ancestors(n));
-            out
-        }
+        Axis::AncestorOrSelf => ancestors_or_self(n),
         Axis::Following => {
             as_tree(n, "following")?;
             // Jaxen's FollowingAxisIterator climbs to the root and asks
             // KoopaNavigator for the root's following siblings, which throws.
             return Err(Error::NullPointer("following axis reaches the root".into()));
         }
-        Axis::Preceding => {
-            // Jaxen's PrecedingAxisIterator, in reverse document order.
+        Axis::Preceding => preceding(std::iter::once(n.clone()).chain(ancestors(n))),
+        Axis::Namespace => return Err(Error::UnsupportedAxis("namespace".into())),
+    })
+}
+
+/// The axes as XPath 1.0 defines them. Attributes have no children,
+/// descendants or siblings; their parent is their owner.
+fn std_axis_nodes(axis: Axis, n: &Node) -> Result<Vec<Node>> {
+    let tree = n.tree();
+    Ok(match axis {
+        Axis::Child => tree.map(|t| trees(t.children())).unwrap_or_default(),
+        Axis::Attribute => tree.map(attributes).unwrap_or_default(),
+        Axis::Parent => trees(parent_node(n).into_iter().collect()),
+        Axis::SelfAxis => vec![n.clone()],
+        Axis::DescendantOrSelf => match tree {
+            Some(t) => {
+                let mut out = Vec::new();
+                preorder(t, &mut out);
+                out
+            }
+            None => vec![n.clone()],
+        },
+        Axis::Descendant => tree.map(descendants).unwrap_or_default(),
+        Axis::FollowingSibling => tree.map(following_siblings).unwrap_or_default(),
+        Axis::PrecedingSibling => match tree {
+            Some(_) => preceding_siblings(n),
+            None => Vec::new(),
+        },
+        Axis::Ancestor => ancestors(n),
+        Axis::AncestorOrSelf => ancestors_or_self(n),
+        Axis::Following => {
             let mut out = Vec::new();
-            for a in std::iter::once(n.clone()).chain(ancestors(n)) {
-                for s in preceding_siblings(&a) {
+            // The following nodes of an attribute start with the children
+            // of its owner (attributes precede their owner's children).
+            let mut cur = match n {
+                Node::Tree(t) => t.clone(),
+                Node::Attribute(a) => {
+                    out.extend(descendants(a.owner()));
+                    a.owner().clone()
+                }
+            };
+            loop {
+                for s in following_siblings(&cur) {
                     if let Node::Tree(t) = &s {
-                        let mut sub = Vec::new();
-                        preorder(t, &mut sub);
-                        out.extend(sub.into_iter().rev());
+                        preorder(t, &mut out);
                     }
+                }
+                match cur.parent() {
+                    Some(p) => cur = p,
+                    None => break,
                 }
             }
             out
         }
+        // An attribute's owner is an ancestor, so the preceding nodes are
+        // those preceding the owner.
+        Axis::Preceding => match n {
+            Node::Tree(_) => preceding(std::iter::once(n.clone()).chain(ancestors(n))),
+            Node::Attribute(_) => preceding(ancestors(n).into_iter()),
+        },
         Axis::Namespace => return Err(Error::UnsupportedAxis("namespace".into())),
     })
+}
+
+fn descendants(t: &Rc<Tree>) -> Vec<Node> {
+    let mut out = Vec::new();
+    for c in t.children() {
+        preorder(&c, &mut out);
+    }
+    out
+}
+
+/// The siblings after a tree which has a parent.
+fn following_siblings(t: &Rc<Tree>) -> Vec<Node> {
+    let Some(parent) = t.parent() else {
+        return Vec::new();
+    };
+    let start = (t.child_index() + 1).max(0) as usize;
+    trees(parent.children().into_iter().skip(start).collect())
+}
+
+/// Jaxen's `PrecedingAxisIterator`, in reverse document order: the preceding
+/// siblings of the given nodes, each subtree in reverse preorder.
+fn preceding(chain: impl Iterator<Item = Node>) -> Vec<Node> {
+    let mut out = Vec::new();
+    for a in chain {
+        for s in preceding_siblings(&a) {
+            if let Node::Tree(t) = &s {
+                let mut sub = Vec::new();
+                preorder(t, &mut sub);
+                out.extend(sub.into_iter().rev());
+            }
+        }
+    }
+    out
 }
 
 fn preorder(t: &Rc<Tree>, out: &mut Vec<Node>) {
@@ -509,6 +759,12 @@ fn ancestors(n: &Node) -> Vec<Node> {
         p = t.parent();
         out.push(Node::Tree(t));
     }
+    out
+}
+
+fn ancestors_or_self(n: &Node) -> Vec<Node> {
+    let mut out = vec![n.clone()];
+    out.extend(ancestors(n));
     out
 }
 
@@ -633,17 +889,17 @@ fn npe(name: &str) -> Error {
 /// The string of the single argument, or of the context node.
 fn string_arg(args: &[Expr], ctx: &Ctx) -> Result<Option<String>> {
     Ok(match args.first() {
-        Some(a) => value_string(&eval(a, ctx)?),
-        None => node_string(&ctx.node),
+        Some(a) => value_string(&eval(a, ctx)?, ctx.mode),
+        None => node_string(&ctx.node, ctx.mode),
     })
 }
 
+fn string_of(name: &str, e: &Expr, ctx: &Ctx) -> Result<String> {
+    value_string(&eval(e, ctx)?, ctx.mode).ok_or_else(|| npe(name))
+}
+
 fn strings(name: &str, args: &[Expr], ctx: &Ctx) -> Result<Vec<String>> {
-    let mut out = Vec::new();
-    for a in args {
-        out.push(value_string(&eval(a, ctx)?).ok_or_else(|| npe(name))?);
-    }
-    Ok(out)
+    args.iter().map(|a| string_of(name, a, ctx)).collect()
 }
 
 fn node_set_arg(name: &str, args: &[Expr], ctx: &Ctx) -> Result<Vec<Node>> {
@@ -658,8 +914,8 @@ fn node_set_arg(name: &str, args: &[Expr], ctx: &Ctx) -> Result<Vec<Node>> {
 
 fn number_arg(args: &[Expr], ctx: &Ctx) -> Result<f64> {
     Ok(match args.first() {
-        Some(a) => value_number(&eval(a, ctx)?),
-        None => parse_opt(node_string(&ctx.node)),
+        Some(a) => value_number(&eval(a, ctx)?, ctx.mode),
+        None => parse_opt(node_string(&ctx.node, ctx.mode), ctx.mode),
     })
 }
 
@@ -693,7 +949,11 @@ fn call(name: &str, args: &[Expr], ctx: &Ctx) -> Result<Value> {
                         S(n.local_name().unwrap_or_default().to_string())
                     }
                     // getElementQName / getAttributeQName return null.
-                    ("name", NodeKind::Element | NodeKind::Attribute) => Value::Null,
+                    ("name", NodeKind::Element | NodeKind::Attribute) if ctx.java() => Value::Null,
+                    // Names never have a prefix.
+                    ("name", NodeKind::Element | NodeKind::Attribute) => {
+                        S(n.local_name().unwrap_or_default().to_string())
+                    }
                     _ => S(String::new()),
                 },
             }
@@ -712,7 +972,7 @@ fn call(name: &str, args: &[Expr], ctx: &Ctx) -> Result<Value> {
             let mut s = String::new();
             for a in args {
                 // StringBuffer.append(null) appends "null".
-                s.push_str(value_string(&eval(a, ctx)?).as_deref().unwrap_or("null"));
+                s.push_str(value_string(&eval(a, ctx)?, ctx.mode).as_deref().unwrap_or("null"));
             }
             S(s)
         }
@@ -730,13 +990,16 @@ fn call(name: &str, args: &[Expr], ctx: &Ctx) -> Result<Value> {
         }
         "substring" => {
             arity(name, args, 2, 3)?;
-            let s = value_string(&eval(&args[0], ctx)?).ok_or_else(|| npe(name))?;
-            let start = value_number(&eval(&args[1], ctx)?);
+            let s = string_of(name, &args[0], ctx)?;
+            let start = value_number(&eval(&args[1], ctx)?, ctx.mode);
             let len = match args.get(2) {
-                Some(a) => Some(value_number(&eval(a, ctx)?)),
+                Some(a) => Some(value_number(&eval(a, ctx)?, ctx.mode)),
                 None => None,
             };
-            S(substring(&s, start, len))
+            S(match ctx.mode {
+                Mode::Java => substring(&s, start, len),
+                Mode::Standard => std_substring(&s, start, len),
+            })
         }
         "string-length" => {
             arity(name, args, 0, 1)?;
@@ -768,7 +1031,7 @@ fn call(name: &str, args: &[Expr], ctx: &Ctx) -> Result<Value> {
         }
         "upper-case" | "lower-case" => {
             arity(name, args, 1, 2)?;
-            let s = value_string(&eval(&args[0], ctx)?).ok_or_else(|| npe(name))?;
+            let s = string_of(name, &args[0], ctx)?;
             S(if name == "upper-case" { s.to_uppercase() } else { s.to_lowercase() })
         }
         "boolean" => {
@@ -796,7 +1059,10 @@ fn call(name: &str, args: &[Expr], ctx: &Ctx) -> Result<Value> {
         "sum" => {
             arity(name, args, 1, 1)?;
             let nodes = node_set_arg(name, args, ctx)?;
-            N(nodes.into_iter().map(|n| item_number(&Item::Node(n))).sum())
+            N(match ctx.mode {
+                Mode::Java => nodes.into_iter().map(|n| item_number(&Item::Node(n))).sum(),
+                Mode::Standard => nodes.iter().map(|n| parse_xpath_number(&string_value(n))).sum(),
+            })
         }
         "floor" => {
             arity(name, args, 1, 1)?;
@@ -808,7 +1074,11 @@ fn call(name: &str, args: &[Expr], ctx: &Ctx) -> Result<Value> {
         }
         "round" => {
             arity(name, args, 1, 1)?;
-            N(java_round(number_arg(args, ctx)?))
+            let n = number_arg(args, ctx)?;
+            N(match ctx.mode {
+                Mode::Java => java_round(n),
+                Mode::Standard => xpath_round(n),
+            })
         }
         _ => return Err(Error::Unresolvable(format!("No Such Function {}", name))),
     })
@@ -845,4 +1115,23 @@ fn substring(s: &str, start: f64, len: Option<f64>) -> String {
         return String::new();
     }
     chars[start as usize..end as usize].iter().collect()
+}
+
+/// XPath 1.0 `substring()`: the characters at the (1-based) positions `p`
+/// with `round(start) <= p < round(start) + round(len)`, in IEEE arithmetic
+/// (so NaN selects nothing).
+fn std_substring(s: &str, start: f64, len: Option<f64>) -> String {
+    let first = xpath_round(start);
+    let end = match len {
+        None => f64::INFINITY,
+        Some(l) => first + xpath_round(l),
+    };
+    s.chars()
+        .enumerate()
+        .filter(|(i, _)| {
+            let p = (*i + 1) as f64;
+            p >= first && p < end
+        })
+        .map(|(_, c)| c)
+        .collect()
 }
