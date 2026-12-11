@@ -1,0 +1,3 @@
+MOVE A TO B.
+# a -- comment ---
+DISPLAY "]]>" ']]]]>'.

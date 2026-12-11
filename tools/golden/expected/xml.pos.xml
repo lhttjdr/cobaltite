@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <root file="xml.txt" replaced-file="xml.txt" replaced-from="3" replaced-from-line="1" replaced-from-column="3" replaced-to="9" replaced-to-line="1" replaced-to-column="9" from="1" from-line="1" from-column="1" to="9" to-line="1" to-column="9">
+    <line file="xml.txt" from="1" from-line="1" from-column="1" to="13" to-line="1" to-column="13">
+      <t><![CDATA[MOVE]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA[A]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA[TO]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA[B]]></t>
+      <t><![CDATA[.]]></t>
+      <t><![CDATA[
+]]></t>
+    </line>
+    <line file="xml.txt" from="32" from-line="2" from-column="19" to="32" to-line="2" to-column="19">
+      <!-- # -->
+      <!--   -->
+      <!-- a -->
+      <!--   -->
+      <!-- - -->
+      <!-- - -->
+      <!--   -->
+      <!-- comment -->
+      <!--   -->
+      <!-- - -->
+      <!-- - -->
+      <!-- - -->
+      <t><![CDATA[
+]]></t>
+    </line>
+    <line file="xml.txt" from="33" from-line="3" from-column="1" to="55" to-line="3" to-column="23">
+      <t><![CDATA[DISPLAY]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA["]]]]><![CDATA[>"]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA[']]]]]]><![CDATA[>']]></t>
+      <t><![CDATA[.]]></t>
+      <t><![CDATA[
+]]></t>
+    </line>
+    <empty />
+    <copied file="COPYBOOK.cpy" replaced-file="xml.txt" replaced-from="3" replaced-from-line="1" replaced-from-column="3" replaced-to="9" replaced-to-line="1" replaced-to-column="9" from="1" from-line="1" from-column="1" to="15" to-line="1" to-column="15">
+      <t><![CDATA[COPIED]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA[]]]></t>
+      <t><![CDATA[]]]></t>
+      <t><![CDATA[>]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA[TEXT]]></t>
+    </copied>
+    <mixed file="xml.txt" replaced-file="xml.txt" replaced-from="3" replaced-from-line="1" replaced-from-column="3" replaced-to="9" replaced-to-line="1" replaced-to-column="9" from="1" from-line="1" from-column="1" to="9" to-line="1" to-column="9">
+      <t><![CDATA[A]]></t>
+      <t><![CDATA[B]]></t>
+    </mixed>
+  </root>
+</koopa>

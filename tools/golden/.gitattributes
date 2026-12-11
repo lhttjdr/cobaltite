@@ -1,0 +1,3 @@
+# Golden inputs/outputs contain deliberate CR/LF/CRLF mixes: never convert.
+inputs/** -text
+expected/** -text
