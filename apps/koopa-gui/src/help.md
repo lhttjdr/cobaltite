@@ -44,7 +44,7 @@ COBOL sources and inspect the results.
 
 ## Backend
 
-Files are parsed with the Koopa COBOL grammars. Preprocessing (COPY, REPLACE,
-SQL INCLUDE) is not available yet. Starting the application with
+Files are parsed with the Koopa COBOL grammars. Switch on preprocessing in Settings to expand COPY, REPLACE and SQL INCLUDE
+(copybooks are looked up in the copybook paths). Starting the application with
 `KOOPA_MOCK=1` selects a **mock backend** that tokenizes COBOL heuristically
 instead.
