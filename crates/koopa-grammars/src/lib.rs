@@ -1,4 +1,250 @@
 //! The COBOL family of grammars, ported from the Java `*Grammar` classes.
+//!
+//! The grammar rules are loaded at runtime from Koopa grammar files (`.kg`).
+//! The Java project's files are embedded as defaults (see [`GrammarSources`]),
+//! and can be replaced by files on disk, so grammars can be edited without
+//! recompiling. Native rules (`*BaseGrammar.java`) live in [`base`].
+//!
+//! [`build_grammars`] links all of them into a single [`Grammars`] value,
+//! mirroring the Java class hierarchy:
+//!
+//! | key          | Java class                  | contents                                      |
+//! |--------------|-----------------------------|-----------------------------------------------|
+//! | `cobol-pp`   | `CobolPreprocessingGrammar` | pp base + `CobolPreprocessing.kg`             |
+//! | `cobol`      | `CobolGrammar`              | pp base + pp rules + cobol base + `Cobol.kg`  |
+//! | `sql`        | `SQLGrammar`                | `SQL.kg`, keyword parser `word`               |
+//! | `cics`       | `CICSGrammar`               | `CICS.kg`                                     |
+//! | `directives` | `DirectivesGrammar`         | `Directives.kg`                               |
 
 pub mod base;
+pub mod tokens;
 pub mod words;
+
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use koopa_core::grammar::{BuildError, Gid, Grammars, GrammarsBuilder};
+use koopa_kg::loader::LoadError;
+
+use crate::base::{CaseInsensitive, CobolBehavior};
+use crate::words::CobolWords;
+
+pub const COBOL_PP: &str = "cobol-pp";
+pub const COBOL: &str = "cobol";
+pub const SQL: &str = "sql";
+pub const CICS: &str = "cics";
+pub const DIRECTIVES: &str = "directives";
+
+/// The ids of the grammars in a [`Grammars`] built by [`build_grammars`].
+#[derive(Clone, Copy, Debug)]
+pub struct GrammarIds {
+    pub cobol_pp: Gid,
+    pub cobol: Gid,
+    pub sql: Gid,
+    pub cics: Gid,
+    pub directives: Gid,
+}
+
+/// One grammar file: a name (for error messages) and its text.
+#[derive(Clone, Debug)]
+pub struct GrammarSource {
+    pub name: String,
+    pub text: String,
+}
+
+impl GrammarSource {
+    fn embedded(name: &str, text: &str) -> GrammarSource {
+        GrammarSource { name: name.to_string(), text: text.to_string() }
+    }
+}
+
+/// The texts of all grammar files.
+#[derive(Clone, Debug)]
+pub struct GrammarSources {
+    pub sql: GrammarSource,
+    pub cics: GrammarSource,
+    pub directives: GrammarSource,
+    pub cobol_preprocessing: GrammarSource,
+    pub cobol: GrammarSource,
+}
+
+/// File names of the grammars, as in the Java project.
+pub const SQL_FILE: &str = "SQL.kg";
+pub const CICS_FILE: &str = "CICS.kg";
+pub const DIRECTIVES_FILE: &str = "Directives.kg";
+pub const COBOL_PREPROCESSING_FILE: &str = "CobolPreprocessing.kg";
+pub const COBOL_FILE: &str = "Cobol.kg";
+
+impl Default for GrammarSources {
+    /// The grammar files embedded in this crate (copies of the Java ones).
+    fn default() -> Self {
+        GrammarSources {
+            sql: GrammarSource::embedded(SQL_FILE, include_str!("../kg/SQL.kg")),
+            cics: GrammarSource::embedded(CICS_FILE, include_str!("../kg/CICS.kg")),
+            directives: GrammarSource::embedded(DIRECTIVES_FILE, include_str!("../kg/Directives.kg")),
+            cobol_preprocessing: GrammarSource::embedded(
+                COBOL_PREPROCESSING_FILE,
+                include_str!("../kg/CobolPreprocessing.kg"),
+            ),
+            cobol: GrammarSource::embedded(COBOL_FILE, include_str!("../kg/Cobol.kg")),
+        }
+    }
+}
+
+impl GrammarSources {
+    fn all_mut(&mut self) -> [&mut GrammarSource; 5] {
+        [&mut self.sql, &mut self.cics, &mut self.directives, &mut self.cobol_preprocessing, &mut self.cobol]
+    }
+
+    /// The embedded grammars, with each one replaced by the file of the same
+    /// name (`SQL.kg`, `CICS.kg`, `Directives.kg`, `CobolPreprocessing.kg`,
+    /// `Cobol.kg`) found in `dir`, if any. Files are looked up directly in
+    /// `dir`, and also in its subfolders (so the Java `src` folder works).
+    pub fn from_dir(dir: impl AsRef<Path>) -> Result<GrammarSources, Error> {
+        let dir = dir.as_ref();
+        if !dir.is_dir() {
+            return Err(Error::Io(dir.to_path_buf(), std::io::Error::new(std::io::ErrorKind::NotFound, "not a folder")));
+        }
+        let mut files = Vec::new();
+        collect_kg_files(dir, &mut files).map_err(|e| Error::Io(dir.to_path_buf(), e))?;
+        let mut sources = GrammarSources::default();
+        for source in sources.all_mut() {
+            if let Some(path) = files.iter().find(|p| p.file_name().map(|n| n == source.name.as_str()).unwrap_or(false)) {
+                source.replace_from(path)?;
+            }
+        }
+        Ok(sources)
+    }
+
+    /// Replaces one grammar by the contents of a file. The grammar is
+    /// selected by the file's name (e.g. `Cobol.kg`).
+    pub fn with_file(mut self, path: impl AsRef<Path>) -> Result<GrammarSources, Error> {
+        let path = path.as_ref();
+        let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let source = self.all_mut().into_iter().find(|s| s.name == name).ok_or_else(|| {
+            Error::Io(
+                path.to_path_buf(),
+                std::io::Error::new(std::io::ErrorKind::InvalidInput, "not one of the known grammar files"),
+            )
+        })?;
+        source.replace_from(path)?;
+        Ok(self)
+    }
+}
+
+impl GrammarSource {
+    fn replace_from(&mut self, path: &Path) -> Result<(), Error> {
+        self.text = koopa_core::util::read_source_file(path).map_err(|e| Error::Io(path.to_path_buf(), e))?;
+        self.name = path.display().to_string();
+        Ok(())
+    }
+}
+
+fn collect_kg_files(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
+    let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)?.flatten().map(|e| e.path()).collect();
+    entries.sort();
+    // Files in this folder take precedence over ones in subfolders.
+    for e in entries.iter().filter(|e| e.is_file()) {
+        if e.extension().map(|x| x == "kg").unwrap_or(false) {
+            out.push(e.clone());
+        }
+    }
+    for e in entries.iter().filter(|e| e.is_dir()) {
+        collect_kg_files(e, out)?;
+    }
+    Ok(())
+}
+
+/// Failure to build the grammars.
+#[derive(Debug)]
+pub enum Error {
+    /// A grammar file could not be read.
+    Io(PathBuf, std::io::Error),
+    /// A grammar file could not be parsed or converted.
+    Load(LoadError),
+    /// The grammars could not be linked (e.g. a reference to an unknown
+    /// rule).
+    Link(BuildError),
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Error::Io(p, e) => write!(f, "{}: {}", p.display(), e),
+            Error::Load(e) => write!(f, "{}", e),
+            Error::Link(e) => write!(f, "{}", e),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+impl From<LoadError> for Error {
+    fn from(e: LoadError) -> Self {
+        Error::Load(e)
+    }
+}
+
+impl From<BuildError> for Error {
+    fn from(e: BuildError) -> Self {
+        Error::Link(e)
+    }
+}
+
+/// Registers all grammars in a builder: native base rules first, then the
+/// rules of the grammar files, which may refer to and override them.
+pub fn define_grammars(
+    b: &mut GrammarsBuilder,
+    sources: &GrammarSources,
+    words: &Rc<CobolWords>,
+) -> Result<GrammarIds, Error> {
+    let kg = koopa_kg::kg_grammars();
+    let parse = |s: &GrammarSource| koopa_kg::parse_grammar(&kg, &s.name, &s.text);
+    let sql_def = parse(&sources.sql)?;
+    let cics_def = parse(&sources.cics)?;
+    let directives_def = parse(&sources.directives)?;
+    let pp_def = parse(&sources.cobol_preprocessing)?;
+    let cobol_def = parse(&sources.cobol)?;
+
+    // SQLGrammar extends SQLBaseGrammar.
+    let sql = b.grammar(SQL, Box::new(CaseInsensitive { namespace: "sql" }));
+    sql_def.define(b, sql);
+    b.keyword_rule(sql, "word");
+
+    // CICSGrammar extends CICSBaseGrammar.
+    let cics = b.grammar(CICS, Box::new(CaseInsensitive { namespace: "cics" }));
+    cics_def.define(b, cics);
+
+    // DirectivesGrammar extends DirectivesBaseGrammar.
+    let directives = b.grammar(DIRECTIVES, Box::new(CaseInsensitive { namespace: "cobol-directives" }));
+    directives_def.define(b, directives);
+
+    // CobolPreprocessingGrammar extends CobolPreprocessingBaseGrammar.
+    let cobol_pp = b.grammar(COBOL_PP, Box::new(CobolBehavior { namespace: "cobol-pp" }));
+    base::define_cobol_preprocessing_base(b, cobol_pp, words);
+    pp_def.define(b, cobol_pp);
+
+    // CobolGrammar extends CobolBaseGrammar extends CobolPreprocessingGrammar.
+    let cobol = b.grammar(COBOL, Box::new(CobolBehavior { namespace: "cobol" }));
+    base::define_cobol_preprocessing_base(b, cobol, words);
+    pp_def.define(b, cobol);
+    base::define_cobol_base(b, cobol);
+    cobol_def.define(b, cobol);
+
+    Ok(GrammarIds { cobol_pp, cobol, sql, cics, directives })
+}
+
+/// Builds and links all grammars from the embedded grammar files, with the
+/// default word rules.
+pub fn build_grammars() -> (Grammars, GrammarIds) {
+    build_grammars_from(&GrammarSources::default(), CobolWords::default()).expect("the embedded grammars load")
+}
+
+/// Builds and links all grammars from the given grammar files and word
+/// rules.
+pub fn build_grammars_from(sources: &GrammarSources, words: CobolWords) -> Result<(Grammars, GrammarIds), Error> {
+    let mut b = GrammarsBuilder::new();
+    let ids = define_grammars(&mut b, sources, &Rc::new(words))?;
+    let grammars = b.finish()?;
+    Ok((grammars, ids))
+}

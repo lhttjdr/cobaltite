@@ -7,3 +7,8 @@ description = "The COBOL, COBOL preprocessing, compiler directive, SQL and CICS 
 
 [dependencies]
 koopa-core = { path = "../koopa-core" }
+koopa-cobol = { path = "../koopa-cobol" }
+koopa-kg = { path = "../koopa-kg" }
+
+[dev-dependencies]
+koopa-stage = { path = "../koopa-stage" }

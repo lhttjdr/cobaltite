@@ -1793,7 +1793,10 @@ version = "0.1.0"
 name = "koopa-grammars"
 version = "0.1.0"
 dependencies = [
+ "koopa-cobol",
  "koopa-core",
+ "koopa-kg",
+ "koopa-stage",
 ]
 
 [[package]]
