@@ -10,7 +10,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 
-use crate::data::{same_opt, Data, DataKey, NodeName, Position, TokenRef};
+use crate::data::{same_opt, Data, DataKey, Position, TokenRef};
 use crate::grammar::{Gid, Grammars, Node, Opt, Visibility, P};
 use crate::sources::Source;
 use crate::targets::{CompositeTarget, Target, WaterTagger};
@@ -108,6 +108,8 @@ struct Limiter {
 pub struct Parse<'g> {
     pub grammars: &'g Grammars,
     head: Head,
+    /// Unshared frames, kept for reuse by `push_frame`.
+    frame_pool: Vec<Rc<Frame>>,
     messages: Rc<RefCell<Messages>>,
     options: HashSet<Opt>,
     final_position: Position,
@@ -149,6 +151,7 @@ impl<'g> Parse<'g> {
         Parse {
             grammars,
             head: None,
+            frame_pool: Vec::new(),
             messages,
             options: HashSet::new(),
             final_position: Position::zero(),
@@ -251,12 +254,29 @@ impl<'g> Parse<'g> {
 
     fn push_frame(&mut self, item: FrameItem) {
         let up = self.head.take();
-        self.head = Some(Rc::new(Frame { item, up }));
+        // Reuse a frame allocation when one is available.
+        let frame = match self.frame_pool.pop() {
+            Some(mut f) => {
+                let slot = Rc::get_mut(&mut f).expect("pooled frames are unshared");
+                slot.item = item;
+                slot.up = up;
+                f
+            }
+            None => Rc::new(Frame { item, up }),
+        };
+        self.head = Some(frame);
     }
 
     fn pop_frame(&mut self) {
-        let f = self.head.take().expect("stack underflow");
-        self.head = f.up.clone();
+        let mut f = self.head.take().expect("stack underflow");
+        match Rc::get_mut(&mut f) {
+            // Nobody else holds on to this frame: recycle it.
+            Some(slot) => {
+                self.head = slot.up.take();
+                self.frame_pool.push(f);
+            }
+            None => self.head = f.up.clone(),
+        }
     }
 
     pub fn stack_is_empty(&self) -> bool {
@@ -607,6 +627,7 @@ impl<'g> Parse<'g> {
     pub fn skip_other(&mut self, g: Gid, text: Option<&str>) {
         let gs = self.grammars;
         let text = text.map(|t| gs.comparable_text(g, t));
+        let text = text.as_deref();
         loop {
             let Some(d) = self.peek() else { return };
             if !gs.is_program_text(g, &d) {
@@ -616,8 +637,8 @@ impl<'g> Parse<'g> {
             if self.is_set(Opt::NoSkip) {
                 return;
             }
-            if let (Some(text), Data::Token(t)) = (&text, &d) {
-                if *text == gs.comparable_text(g, t.text()) {
+            if let (Some(text), Data::Token(t)) = (text, &d) {
+                if gs.comparable_eq(g, t.text(), text) {
                     return;
                 }
             }
@@ -669,8 +690,8 @@ impl<'g> Parse<'g> {
     fn matches(&mut self, p: P) -> bool {
         let gs = self.grammars;
         match gs.node(p) {
-            Node::Scoped { grammar, name, visibility, body, .. } => {
-                self.match_scoped(*grammar, name, *visibility, body.get())
+            Node::Scoped { grammar, visibility, body, .. } => {
+                self.match_scoped(p, *grammar, *visibility, body.get())
             }
             Node::Future { body } => self.matches(body.get()),
             Node::Sequence(ps) => {
@@ -771,8 +792,8 @@ impl<'g> Parse<'g> {
                 self.set(*opt, original);
                 accepted
             }
-            Node::As { grammar, name, body } => {
-                let n = NodeName::new(gs.behavior(*grammar).namespace(), name.clone());
+            Node::As { body, .. } => {
+                let n = gs.node_name(p).expect("As nodes are named").clone();
                 self.bookmark();
                 self.insert(Data::Start(n.clone()));
                 if self.accepts(*body) {
@@ -854,19 +875,19 @@ impl<'g> Parse<'g> {
             Node::Keyword { grammar, word } => {
                 self.skip_all(*grammar);
                 let kw = gs.grammar(*grammar).keyword;
-                self.match_program_text(*grammar, kw, |gs, _, text| *gs.comparable_text(*grammar, text) == **word)
+                self.match_program_text(*grammar, kw, |gs, _, text| gs.comparable_eq(*grammar, text, word))
             }
             Node::Literal { grammar, text } => {
                 self.skip_other(*grammar, Some(text));
                 match self.forward() {
-                    Some(Data::Token(t)) => *gs.comparable_text(*grammar, t.text()) == **text,
+                    Some(Data::Token(t)) => gs.comparable_eq(*grammar, t.text(), text),
                     _ => false,
                 }
             }
             Node::Token { grammar, text } => {
                 self.skip_all(*grammar);
                 match self.forward() {
-                    Some(Data::Token(t)) => **text == *gs.comparable_text(*grammar, t.text()),
+                    Some(Data::Token(t)) => gs.comparable_eq(*grammar, t.text(), text),
                     _ => false,
                 }
             }
@@ -937,8 +958,8 @@ impl<'g> Parse<'g> {
         }
     }
 
-    fn match_scoped(&mut self, g: Gid, name: &Rc<str>, visibility: Visibility, body: P) -> bool {
-        let n = NodeName::new(self.grammars.behavior(g).namespace(), name.clone());
+    fn match_scoped(&mut self, p: P, g: Gid, visibility: Visibility, body: P) -> bool {
+        let n = self.grammars.node_name(p).expect("scoped nodes are named").clone();
         self.bookmark();
         if visibility.adds_markers() {
             self.insert(Data::Start(n.clone()));

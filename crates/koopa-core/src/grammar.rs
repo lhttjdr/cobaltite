@@ -13,7 +13,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::rc::Rc;
 
-use crate::data::{Data, Tag};
+use crate::data::{Data, NodeName, Tag};
 use crate::parse::Parse;
 
 /// A parser id (index into the node arena).
@@ -310,6 +310,8 @@ pub struct Grammars {
     by_key: HashMap<String, Gid>,
     /// Optimized replacements for optimizing choices / permutations.
     pub(crate) optimized: Vec<Option<P>>,
+    /// The node names of `Scoped` and `As` nodes, built once.
+    node_names: Vec<Option<Rc<NodeName>>>,
     // Lazily computed caches.
     keywords_in_scope: Vec<OnceCell<HashSet<Rc<str>>>>,
 }
@@ -335,6 +337,20 @@ impl Grammars {
     pub fn rule(&self, grammar: &str, name: &str) -> Option<P> {
         let g = self.grammar_id(grammar)?;
         self.grammars[g].rules.get(name).copied()
+    }
+
+    /// The name of the node a `Scoped` or `As` parser produces.
+    pub fn node_name(&self, p: P) -> Option<&Rc<NodeName>> {
+        self.node_names.get(p).and_then(|n| n.as_ref())
+    }
+
+    /// `comparable_text(g, text) == comparable`, without allocating.
+    pub fn comparable_eq(&self, g: Gid, text: &str, comparable: &str) -> bool {
+        if self.behavior(g).is_case_sensitive() {
+            text == comparable
+        } else {
+            text.chars().flat_map(char::to_uppercase).eq(comparable.chars())
+        }
     }
 
     pub fn comparable_text(&self, g: Gid, word: &str) -> String {
@@ -775,6 +791,7 @@ impl GrammarsBuilder {
             grammars,
             by_key: l.by_key,
             optimized: Vec::new(),
+            node_names: Vec::new(),
             keywords_in_scope: Vec::new(),
         };
         gs.optimized = vec![None; n];
@@ -787,6 +804,16 @@ impl GrammarsBuilder {
         let n = gs.nodes.len();
         gs.optimized.resize(n, None);
         gs.keywords_in_scope = (0..n).map(|_| OnceCell::new()).collect();
+        gs.node_names = gs
+            .nodes
+            .iter()
+            .map(|node| match node {
+                Node::Scoped { grammar, name, .. } | Node::As { grammar, name, .. } => {
+                    Some(NodeName::new(gs.grammars[*grammar].behavior.namespace(), name.clone()))
+                }
+                _ => None,
+            })
+            .collect();
         Ok(gs)
     }
 }

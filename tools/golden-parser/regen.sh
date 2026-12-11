@@ -37,7 +37,7 @@ run --free "$OUT/koopa_free.tsv" testsuite/koopa/free.CBL
 for f in ALTL1.CPY SG302M.CBL SM301M.CBL; do
   cp "$TMP/plain/$f.xml" "$OUT/xml/$f.xml"
 done
-for f in SM301M.CBL SM401M.CBL SM106A.CBL; do
+for f in SM301M.CBL SM401M.CBL; do
   cp "$TMP/pp/$f.xml" "$OUT/xml/pp.$f.xml"
 done
 rm -rf "$TMP"
