@@ -1,0 +1,173 @@
+//! Support code for the `koopa` command line tool, shared with its tests.
+
+pub mod report {
+    //! Per-file statistics in the format of `tools/golden-parser`.
+
+    use koopa_parser::{Message, ParseResults};
+    use sha2::{Digest, Sha256};
+
+    /// The columns of a row.
+    pub const HEADER: &str = "file\tvalid\ttokens\tland\twater\terrors\twarnings\tdirectives\tfinal\tlines\tcode\tcomments\txml_sha256\tmessages";
+
+    /// Drops the folder part of `file="..."` and `replaced-file="..."`
+    /// attributes, so the XML does not depend on where files live.
+    pub fn normalize_xml(xml: &str) -> String {
+        let mut out = String::with_capacity(xml.len());
+        let mut rest = xml;
+        while let Some(i) = rest.find("file=\"") {
+            let value_start = i + "file=\"".len();
+            out.push_str(&rest[..value_start]);
+            rest = &rest[value_start..];
+            let end = rest.find('"').unwrap_or(rest.len());
+            let value = &rest[..end];
+            match value.rfind(['/', '\\']) {
+                Some(sep) => out.push_str(&value[sep + 1..]),
+                None => out.push_str(value),
+            }
+            rest = &rest[end..];
+        }
+        out.push_str(rest);
+        out
+    }
+
+    pub fn sha256_hex(text: &str) -> String {
+        Sha256::digest(text.as_bytes()).iter().map(|b| format!("{:02x}", b)).collect()
+    }
+
+    /// The SHA-256 of the normalised XML (with positions) of the tree, or
+    /// `-` if there is no tree.
+    pub fn xml_hash(results: &ParseResults) -> String {
+        match &results.tree {
+            Some(_) => sha256_hex(&normalize_xml(&results.to_xml(true))),
+            None => "-".to_string(),
+        }
+    }
+
+    fn at(m: &Message) -> String {
+        match m.position() {
+            Some(p) => format!("{}:{}", p.linenumber, p.position_in_line),
+            None => "-".to_string(),
+        }
+    }
+
+    /// All errors and warnings, as one line.
+    pub fn messages(results: &ParseResults) -> String {
+        let mut s = String::new();
+        for e in &results.errors {
+            s.push_str(&format!("E@{} {} | ", at(e), e.text));
+        }
+        for w in &results.warnings {
+            s.push_str(&format!("W@{} {} | ", at(w), w.text));
+        }
+        s.replace(['\t', '\n', '\r'], " ")
+    }
+
+    /// One row of statistics. Needs results with tokens kept; `xml_hash` is
+    /// the value for the `xml_sha256` column.
+    pub fn row(name: &str, results: &ParseResults, xml_hash: &str) -> String {
+        let (land, water) = results.land_and_water();
+        let lc = results.line_counts;
+        let fp = &results.final_position;
+        [
+            name.to_string(),
+            results.valid.to_string(),
+            results.significant_token_count().to_string(),
+            land.to_string(),
+            water.to_string(),
+            results.errors.len().to_string(),
+            results.warnings.len().to_string(),
+            results.preprocessed_directives.to_string(),
+            format!("{}:{}", fp.linenumber, fp.position_in_line),
+            lc.map(|c| c.lines).unwrap_or(-1).to_string(),
+            lc.map(|c| c.lines_with_code).unwrap_or(-1).to_string(),
+            lc.map(|c| c.lines_with_comments).unwrap_or(-1).to_string(),
+            xml_hash.to_string(),
+            messages(results),
+        ]
+        .join("\t")
+    }
+
+    /// The differences between an expected and an actual row, one string
+    /// per differing column. With `check_hash` false the XML hash column is
+    /// ignored.
+    pub fn compare_rows(expected: &str, actual: &str, check_hash: bool) -> Vec<String> {
+        let names: Vec<&str> = HEADER.split('\t').collect();
+        let want: Vec<&str> = expected.split('\t').collect();
+        let got: Vec<&str> = actual.split('\t').collect();
+        let mut diffs = Vec::new();
+        for (i, name) in names.iter().enumerate() {
+            if *name == "xml_sha256" && !check_hash {
+                continue;
+            }
+            let (w, g) = (want.get(i).copied().unwrap_or(""), got.get(i).copied().unwrap_or(""));
+            if w != g {
+                diffs.push(format!("{}: expected '{}', got '{}'", name, w.trim(), g.trim()));
+            }
+        }
+        diffs
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn normalizes_file_attributes() {
+            assert_eq!(
+                normalize_xml(r#"<a file="C:\x\y\A.CBL" replaced-file="/u/B.CPY" from="1"><b file="C.CBL" />"#),
+                r#"<a file="A.CBL" replaced-file="B.CPY" from="1"><b file="C.CBL" />"#
+            );
+            assert_eq!(
+                sha256_hex("abc"),
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+            );
+        }
+    }
+}
+
+pub mod files {
+    //! Finding COBOL files.
+
+    use std::path::{Path, PathBuf};
+
+    use koopa_cobol::CobolFiles;
+
+    /// The COBOL files (sources and copybooks, by extension) directly in a
+    /// folder, sorted by name. With `recursive`, subfolders are included.
+    pub fn cobol_files_in(dir: &Path, recursive: bool) -> std::io::Result<Vec<PathBuf>> {
+        let mut out = Vec::new();
+        collect(dir, recursive, &mut out)?;
+        Ok(out)
+    }
+
+    fn collect(dir: &Path, recursive: bool, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
+        let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)?.flatten().map(|e| e.path()).collect();
+        entries.sort();
+        let files = CobolFiles::global();
+        for e in &entries {
+            if e.is_file() && files.is_cobol_file(e) {
+                out.push(e.clone());
+            }
+        }
+        drop(files);
+        if recursive {
+            for e in entries.iter().filter(|e| e.is_dir()) {
+                collect(e, recursive, out)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Expands folders among `inputs` into the COBOL files they hold.
+    pub fn expand(inputs: &[PathBuf], recursive: bool) -> std::io::Result<Vec<PathBuf>> {
+        let mut out = Vec::new();
+        for i in inputs {
+            if i.is_dir() {
+                out.extend(cobol_files_in(i, recursive)?);
+            } else {
+                out.push(i.clone());
+            }
+        }
+        Ok(out)
+    }
+}

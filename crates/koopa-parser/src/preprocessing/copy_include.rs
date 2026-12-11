@@ -1,0 +1,222 @@
+//! `koopa.cobol.sources.CopyInclude`: expands COPY statements.
+
+use std::any::Any;
+use std::collections::VecDeque;
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use koopa_cobol::sources::ReplacementData;
+use koopa_cobol::util::eq_ignore_case;
+use koopa_cobol::CobolProject;
+use koopa_core::grammar::Grammars;
+use koopa_core::sources::{line_endings, AsReplacing, LineSplitter, ListSource, Source, StackOfSources, Unseen};
+use koopa_core::trees::Tree;
+use koopa_core::{Data, Replaced, Tag};
+
+use super::replacing::all_phrases_from;
+use super::statement::{self, Line};
+
+/// Detects COPY statements in the token stream, and replaces them by the
+/// contents of the copybook (pushed onto the input [`StackOfSources`],
+/// which must be upstream of this source). The COPY statement itself is
+/// passed on as a [`Data::Tree`]. Any REPLACING phrases are activated for the
+/// copybook's contents by means of in-band [`ReplacementData`].
+pub struct CopyInclude {
+    source: Box<dyn Source>,
+    unseen: Unseen,
+    grammars: Rc<Grammars>,
+    grammar: &'static str,
+    project: Rc<dyn CobolProject>,
+    pending: VecDeque<Data>,
+    handled: Vec<Rc<Tree>>,
+    problems: Vec<String>,
+}
+
+impl CopyInclude {
+    /// `grammar` names the grammar whose `copyStatement` rule is used (the
+    /// COBOL grammar, in Java `project.getGrammar()`).
+    pub fn new(
+        source: Box<dyn Source>,
+        grammars: Rc<Grammars>,
+        grammar: &'static str,
+        project: Rc<dyn CobolProject>,
+    ) -> CopyInclude {
+        CopyInclude {
+            source,
+            unseen: Unseen::default(),
+            grammars,
+            grammar,
+            project,
+            pending: VecDeque::new(),
+            handled: Vec::new(),
+            problems: Vec::new(),
+        }
+    }
+
+    /// All COPY statements which got handled, in syntax tree form.
+    pub fn handled_directives(&self) -> &[Rc<Tree>] {
+        &self.handled
+    }
+
+    /// Problems met while expanding COPY statements (e.g. missing
+    /// copybooks). Java logged these as errors; they do not count as parse
+    /// errors.
+    pub fn problems(&self) -> &[String] {
+        &self.problems
+    }
+
+    fn nxt1(&mut self) -> Option<Data> {
+        loop {
+            if let Some(d) = self.pending.pop_front() {
+                return Some(d);
+            }
+
+            let mut line = statement::get_line(self.source.as_mut())?;
+
+            // Pending = the line, up to the first COPY.
+            self.anything_up_to_copy_becomes_pending(&mut line);
+
+            if line.is_empty() {
+                // No COPY found.
+                return self.pending.pop_front();
+            }
+
+            let Some(copy_statement) = statement::get_dotted_statement(self.source.as_mut(), &mut line) else {
+                // The COPY statement could not be detected in full.
+                self.pending.extend(line);
+                return self.pending.pop_front();
+            };
+
+            let Some(copy) =
+                statement::parse_statement(&self.grammars, self.grammar, "copyStatement", &copy_statement, true)
+            else {
+                // Probably a malformed COPY statement. Note: as in Java, the
+                // data of the statement itself is dropped here.
+                self.pending.extend(line);
+                return self.pending.pop_front();
+            };
+
+            if self.handle_copy_statement(&copy, &mut line) {
+                self.pending.push_back(Data::Tree(copy));
+            } else {
+                self.pending.extend(copy_statement);
+                self.pending.extend(line);
+                return self.pending.pop_front();
+            }
+        }
+    }
+
+    fn anything_up_to_copy_becomes_pending(&mut self, line: &mut Line) {
+        // "A COPY statement shall be preceded by a space except when it is
+        // the first statement in a compilation group."
+        let mut can_start_copy_here = true;
+        while let Some(d) = line.front() {
+            if let Data::Token(t) = d {
+                if can_start_copy_here
+                    && t.has_tag(Tag::PROGRAM_TEXT_AREA)
+                    && eq_ignore_case(t.text(), "copy")
+                    && statement::is_space(line, 1)
+                {
+                    return;
+                }
+                can_start_copy_here = statement::is_blank_text(t.text());
+            }
+            let d = line.pop_front().unwrap();
+            self.pending.push_back(d);
+        }
+    }
+
+    fn input_stack(&mut self) -> Option<&mut StackOfSources> {
+        self.source.find_source::<StackOfSources>()
+    }
+
+    /// The file being read, as found by the first [`LineSplitter`] on the
+    /// input stack (bottom first, as in Java).
+    fn current_file(&mut self) -> Option<PathBuf> {
+        let stack = self.input_stack()?;
+        let stack: &mut dyn Source = stack;
+        stack.find_source::<LineSplitter>().and_then(|s| s.file().map(|f| f.to_path_buf()))
+    }
+
+    fn handle_copy_statement(&mut self, copy: &Rc<Tree>, line: &mut Line) -> bool {
+        let Some(text_name) = statement::all_text_of(copy, "textName") else { return false };
+        let library_name = statement::all_text_of(copy, "libraryName");
+
+        let file = self.current_file();
+        let Some(copybook) = self.project.locate_copybook(&text_name, library_name.as_deref(), file.as_deref())
+        else {
+            self.problems.push(format!(
+                "Missing copybook {} in {}",
+                text_name,
+                library_name.as_deref().unwrap_or("null")
+            ));
+            return false;
+        };
+
+        let text = match koopa_core::util::read_source_file(&copybook) {
+            Ok(text) => text,
+            Err(_) => {
+                self.problems.push(format!("IOException while opening copybook {}", copybook.display()));
+                return false;
+            }
+        };
+
+        // Any REPLACING instructions which need to be activated.
+        let instructions = statement::replacement_instructions(copy);
+        let replacements = if instructions.is_empty() { None } else { Some(all_phrases_from(&instructions)) };
+
+        let Some(replaced) = replaced(copy) else { return false };
+
+        let Some(stack) = self.input_stack() else { return false };
+
+        // Sources are pushed in reverse order: the rest of the line, the end
+        // of the replacements, the copybook, the start of the replacements.
+        if !line.is_empty() {
+            stack.push(Box::new(ListSource::new(line.drain(..))));
+        }
+        if let Some(r) = &replacements {
+            stack.push(Box::new(ListSource::new([Data::from(ReplacementData::new(false, false, r.clone()))])));
+        }
+        let splitter = LineSplitter::for_file(&copybook, &text, line_endings::choices());
+        stack.push(Box::new(AsReplacing::new(Box::new(splitter), replaced)));
+        if let Some(r) = &replacements {
+            stack.push(Box::new(ListSource::new([Data::from(ReplacementData::new(true, false, r.clone()))])));
+        }
+
+        self.handled.push(copy.clone());
+        true
+    }
+}
+
+/// The replaced range for text which replaces a statement.
+pub(crate) fn replaced(statement: &Tree) -> Option<Rc<Replaced>> {
+    let start = statement.start_position()?;
+    let end = statement.end_position()?;
+    let context = statement.start_token().and_then(|t| t.replaced().cloned());
+    Some(Replaced::new(start, end, context))
+}
+
+impl Source for CopyInclude {
+    fn next(&mut self) -> Option<Data> {
+        match self.unseen.pop() {
+            Some(d) => Some(d),
+            None => self.nxt1(),
+        }
+    }
+
+    fn unshift(&mut self, data: Data) {
+        self.unseen.push(data)
+    }
+
+    fn close(&mut self) {
+        self.source.close()
+    }
+
+    fn inner(&mut self) -> Option<&mut dyn Source> {
+        Some(self.source.as_mut())
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+}

@@ -1779,6 +1779,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "koopa-cli"
+version = "0.1.0"
+dependencies = [
+ "koopa-cobol",
+ "koopa-core",
+ "koopa-grammars",
+ "koopa-parser",
+ "koopa-xpath",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "koopa-cobol"
 version = "0.1.0"
 dependencies = [
@@ -1818,6 +1830,15 @@ version = "0.1.0"
 dependencies = [
  "koopa-core",
  "koopa-stage",
+]
+
+[[package]]
+name = "koopa-parser"
+version = "0.1.0"
+dependencies = [
+ "koopa-cobol",
+ "koopa-core",
+ "koopa-grammars",
 ]
 
 [[package]]
