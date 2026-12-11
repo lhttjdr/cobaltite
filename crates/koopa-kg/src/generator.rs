@@ -1,83 +1,20 @@
-//! Generates Rust grammar definitions from a parsed `.kg` file.
+//! Generates Rust grammar definitions from a parsed `.kg` file (`kgg`).
 //!
-//! Follows `koopa.dsl.kg.generator.Generation` and its `grammar.template`,
-//! but emits calls to `koopa_core::grammar::dsl` instead of Java.
+//! The grammar is first converted into rule expressions by
+//! [`crate::loader`] (the same path used when loading grammars at runtime),
+//! which are then printed as calls to `koopa_core::grammar::dsl`.
 
 use std::fmt::Write;
 use std::rc::Rc;
 
+use koopa_core::grammar::{Expr, Opt, Visibility};
 use koopa_core::trees::Tree;
 
-use crate::grammar::SCOPE_SEPARATOR;
-
-const PART_NAMES: &[&str] = &[
-    "sequence",
-    "as",
-    "star",
-    "plus",
-    "permutation",
-    "dispatched",
-    "nested",
-    "optional",
-    "skipping",
-    "negation",
-    "lookahead",
-    "noskip",
-    "tagged",
-    "ranged",
-    "identifier",
-    "scoped_identifier",
-    "literal",
-    "number",
-    "quoted_literal",
-    "any",
-    "dot",
-    "return_value",
-    "before",
-    "upto",
-    "balancing",
-    "pair",
-    "balanced",
-    "unbalanced",
-    "closure",
-    "todo",
-    "notempty",
-];
-
-fn is_part(t: &Tree) -> bool {
-    t.name().map(|n| PART_NAMES.contains(&n)).unwrap_or(false)
-}
-
-fn parts(t: &Tree) -> Vec<Rc<Tree>> {
-    t.children().into_iter().filter(|c| is_part(c)).collect()
-}
-
-fn unescaped(s: &str) -> &str {
-    s.strip_prefix('`').unwrap_or(s)
-}
-
-fn unquoted(s: &str) -> &str {
-    if (s.starts_with('"') || s.starts_with('\'')) && s.len() >= 2 {
-        &s[1..s.len() - 1]
-    } else {
-        s
-    }
-}
+use crate::loader::{grammar_def, LoadError};
 
 fn rust_str(s: &str) -> String {
     format!("{:?}", s)
 }
-
-#[derive(Debug)]
-pub struct GenError(pub String);
-
-impl std::fmt::Display for GenError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for GenError {}
 
 /// A piece of generated code: either an atom or a call with arguments,
 /// pretty printed on one or several lines.
@@ -91,6 +28,10 @@ enum Code {
 impl Code {
     fn call(name: &str, args: Vec<Code>) -> Code {
         Code::Call(name.to_string(), args)
+    }
+
+    fn atom(s: impl Into<String>) -> Code {
+        Code::Atom(s.into())
     }
 
     fn flat(&self) -> String {
@@ -128,6 +69,75 @@ impl Code {
     }
 }
 
+/// Code for a list of expressions.
+fn list(es: &[Expr]) -> Code {
+    Code::List(es.iter().map(code).collect())
+}
+
+/// Code for the parts of a `seq(parts)` argument list (`optional`,
+/// `noskip`), undoing the sequence the constructor wrapped them in.
+fn seq_parts(e: &Expr) -> Code {
+    match e {
+        Expr::Seq(es) => list(es),
+        e => Code::List(vec![code(e)]),
+    }
+}
+
+fn code(e: &Expr) -> Code {
+    let one = |n: &str, e: &Expr| Code::call(n, vec![code(e)]);
+    match e {
+        Expr::Ref(n) => Code::call("r", vec![Code::atom(rust_str(n))]),
+        Expr::Ext(g, n) => Code::call("ext", vec![Code::atom(rust_str(g)), Code::atom(rust_str(n))]),
+        Expr::Seq(es) => Code::call("seq", vec![list(es)]),
+        Expr::Choice(es) => Code::call("choice", vec![list(es)]),
+        Expr::Permuted(es) => Code::call("permuted", vec![list(es)]),
+        Expr::Optional(e) => Code::call("optional", vec![seq_parts(e)]),
+        Expr::WithOption(Opt::NoSkip, e) => Code::call("noskip", vec![seq_parts(e)]),
+        Expr::Star(e) => one("star", e),
+        Expr::Plus(e) => one("plus", e),
+        Expr::Not(e) => one("not", e),
+        Expr::At(e) => one("at", e),
+        Expr::SkipTo(e) => one("skipto", e),
+        Expr::Nested(e) => one("nested", e),
+        Expr::NotNested(e) => one("not_nested", e),
+        Expr::NotEmpty(e) => one("not_empty", e),
+        Expr::NotAKeyword(e) => one("not_a_keyword", e),
+        Expr::As(n, e) => Code::call("as_", vec![Code::atom(rust_str(n)), code(e)]),
+        Expr::Limited(a, b) => Code::call("limited", vec![code(a), code(b)]),
+        Expr::UpTo(a, b) => Code::call("upto", vec![code(a), code(b)]),
+        Expr::Balancing(pairs, target) => {
+            let mut items = Vec::new();
+            for (o, c) in pairs {
+                items.push(code(o));
+                items.push(code(c));
+            }
+            items.push(code(target));
+            Code::call("balancing", vec![Code::List(items)])
+        }
+        Expr::Keyword(s) => Code::call("keyword", vec![Code::atom(rust_str(s))]),
+        Expr::Literal(s) => Code::call("literal", vec![Code::atom(rust_str(s))]),
+        Expr::Token(s) => Code::call("token", vec![Code::atom(rust_str(s))]),
+        Expr::Number(s) => Code::call("number", vec![Code::atom(rust_str(s))]),
+        Expr::Any => Code::call("any", vec![]),
+        Expr::Eof => Code::call("eof", vec![]),
+        Expr::Todo => Code::call("todo", vec![]),
+        Expr::Tagged(t) => Code::call("tagged", vec![Code::atom(format!("Tag::{}", t.name()))]),
+        Expr::Ranged(b, e) => Code::call("ranged", vec![Code::atom(b.to_string()), Code::atom(e.to_string())]),
+        Expr::Dispatched(entries) => Code::call(
+            "dispatched",
+            vec![Code::List(
+                entries.iter().map(|(k, e)| Code::Call(String::new(), vec![Code::atom(rust_str(k)), code(e)])).collect(),
+            )],
+        ),
+        // Not produced from grammar files.
+        Expr::Scoped { .. }
+        | Expr::Helper(_)
+        | Expr::TestForCase(..)
+        | Expr::Tree(..)
+        | Expr::Native(..) => Code::atom("todo() /* unsupported */"),
+    }
+}
+
 pub struct Generator {
     /// Source file name, for the header comment.
     pub source_name: String,
@@ -135,16 +145,8 @@ pub struct Generator {
 
 impl Generator {
     /// Generates a Rust module defining all rules of the grammar.
-    pub fn generate(&self, ast: &Rc<Tree>) -> Result<String, GenError> {
-        if !ast.is_node_named("grammar") {
-            return Err(GenError(format!("was expecting a syntax tree for a Koopa grammar, got {}", ast)));
-        }
-        let name = ast
-            .descendant(&["header", "grammar_name", "name"])
-            .map(|t| t.all_text())
-            .ok_or_else(|| GenError("grammar has no name".into()))?;
-        let extending = ast.descendant(&["header", "extends", "name"]).map(|t| t.all_text());
-
+    pub fn generate(&self, ast: &Rc<Tree>) -> Result<String, LoadError> {
+        let def = grammar_def(&self.source_name, ast)?;
         let mut out = String::new();
         writeln!(out, "// This is generated code. Do not edit.").unwrap();
         writeln!(out, "// Generated by koopa-kg from {}.", self.source_name).unwrap();
@@ -156,223 +158,37 @@ impl Generator {
         writeln!(out, "use koopa_core::grammar::{{Gid, GrammarsBuilder, Visibility}};").unwrap();
         writeln!(out).unwrap();
         writeln!(out, "/// The name of the grammar.").unwrap();
-        writeln!(out, "pub const NAME: &str = {};", rust_str(&name)).unwrap();
+        writeln!(out, "pub const NAME: &str = {};", rust_str(&def.name)).unwrap();
         writeln!(out, "/// The grammar this one extends.").unwrap();
-        writeln!(out, "pub const EXTENDS: Option<&str> = {};", match &extending {
+        let extends = match &def.extends {
             Some(e) => format!("Some({})", rust_str(e)),
             None => "None".into(),
-        })
-        .unwrap();
+        };
+        writeln!(out, "pub const EXTENDS: Option<&str> = {};", extends).unwrap();
         writeln!(out).unwrap();
-        writeln!(out, "/// Adds (or overrides) all rules of the {} grammar in grammar `g`.", name).unwrap();
+        writeln!(out, "/// Adds (or overrides) all rules of the {} grammar in grammar `g`.", def.name).unwrap();
         writeln!(out, "pub fn define(b: &mut GrammarsBuilder, g: Gid) {{").unwrap();
-
-        for rule in ast.children_named("rule") {
-            self.rule(&rule, &mut out)?;
-            for nested in descendants_named(&rule, "nested_rule") {
-                self.rule(&nested, &mut out)?;
-            }
+        for rule in &def.rules {
+            let visibility = match rule.visibility {
+                Visibility::Public => "Public",
+                Visibility::Hiding => "Hiding",
+                Visibility::Private => "Private",
+            };
+            writeln!(out).unwrap();
+            writeln!(out, "    // {}", rule.qualified).unwrap();
+            write!(
+                out,
+                "    b.rule(g, {}, {}, Visibility::{}, {},\n        ",
+                rust_str(&rule.qualified),
+                rust_str(&rule.name),
+                visibility,
+                rule.allow_keywords
+            )
+            .unwrap();
+            code(&rule.body).render(&mut out, 8);
+            writeln!(out, ");").unwrap();
         }
         writeln!(out, "}}").unwrap();
         Ok(out)
     }
-
-    fn rule(&self, rule: &Rc<Tree>, out: &mut String) -> Result<(), GenError> {
-        let name = rule_name(rule)?;
-        let fq = fully_qualified_rule_name(rule)?;
-        let allow_keywords = rule.child_named("nokeywords").is_none();
-        let private = rule.descendant(&["modifier", "private"]).is_some();
-        let hiding = rule.descendant(&["modifier", "hiding"]).is_some();
-        let visibility = if private {
-            "Private"
-        } else if hiding {
-            "Hiding"
-        } else {
-            "Public"
-        };
-        let seq = rule.child_named("sequence").ok_or_else(|| GenError(format!("rule {} has no body", fq)))?;
-        let body = self.part(&seq)?;
-        writeln!(out).unwrap();
-        writeln!(out, "    // {}", fq).unwrap();
-        write!(
-            out,
-            "    b.rule(g, {}, {}, Visibility::{}, {},\n        ",
-            rust_str(&fq),
-            rust_str(&name),
-            visibility,
-            allow_keywords
-        )
-        .unwrap();
-        body.render(out, 8);
-        writeln!(out, ");").unwrap();
-        Ok(())
-    }
-
-    /// `addPart`.
-    fn part(&self, part: &Rc<Tree>) -> Result<Code, GenError> {
-        let name = part.name().unwrap_or("");
-        if (name == "sequence" || name == "nested") && parts(part).len() == 1 {
-            return self.first_part(part);
-        }
-        Ok(match name {
-            "sequence" => Code::call("seq", vec![Code::List(self.all_parts(part)?)]),
-            "star" => Code::call("star", vec![self.first_part(part)?]),
-            "plus" => Code::call("plus", vec![self.first_part(part)?]),
-            "identifier" => Code::call("r", vec![Code::Atom(rust_str(&fully_qualified_identifier(part)?))]),
-            "scoped_identifier" => {
-                let ids = part.children_named("identifier");
-                if ids.len() < 2 {
-                    return Err(GenError(format!("bad scoped identifier: {}", part.all_text())));
-                }
-                Code::call(
-                    "ext",
-                    vec![
-                        Code::Atom(rust_str(unescaped(&ids[0].all_text()))),
-                        Code::Atom(rust_str(unescaped(&ids[1].all_text()))),
-                    ],
-                )
-            }
-            "literal" => Code::call("keyword", vec![Code::Atom(rust_str(&part.all_text()))]),
-            "quoted_literal" => Code::call("literal", vec![Code::Atom(rust_str(unquoted(&part.all_text())))]),
-            "number" => Code::call("number", vec![Code::Atom(rust_str(&part.all_text()))]),
-            "dot" => Code::call("literal", vec![Code::Atom(rust_str("."))]),
-            "any" => Code::call("any", vec![]),
-            "nested" => Code::call("choice", vec![Code::List(self.all_parts(part)?)]),
-            "optional" => Code::call("optional", vec![Code::List(self.all_parts(part)?)]),
-            "permutation" => Code::call("permuted", vec![Code::List(self.all_parts(part)?)]),
-            "as" => {
-                let id = part
-                    .child_named("identifier")
-                    .ok_or_else(|| GenError("`as` without identifier".into()))?;
-                Code::call("as_", vec![Code::Atom(rust_str(unescaped(&id.all_text()))), self.last_part(part)?])
-            }
-            "skipping" => Code::call("skipto", vec![self.single(part)?]),
-            "before" => Code::call("limited", self.all_parts(part)?),
-            "upto" => Code::call("upto", self.all_parts(part)?),
-            "negation" => Code::call("not", vec![self.first_part(part)?]),
-            "lookahead" => Code::call("at", vec![self.first_part(part)?]),
-            "dispatched" => {
-                let mut entries = Vec::new();
-                for d in part.children_named("dispatch") {
-                    let lit = d.child_named("literal").ok_or_else(|| GenError("dispatch without literal".into()))?;
-                    let seq = d.child_named("sequence").ok_or_else(|| GenError("dispatch without sequence".into()))?;
-                    let text: String = lit.tokens().iter().map(|t| t.text()).collect();
-                    entries.push(Code::Call(String::new(), vec![Code::Atom(rust_str(&text)), self.part(&seq)?]));
-                }
-                Code::call("dispatched", vec![Code::List(entries)])
-            }
-            "tagged" => {
-                let n = part.child_named("name").ok_or_else(|| GenError("tag without name".into()))?;
-                Code::call("tagged", vec![Code::Atom(format!("Tag::{}", n.all_text()))])
-            }
-            "ranged" => {
-                let bound = |which: &str| {
-                    part.descendant(&[which, "number"]).map(|n| n.all_text()).unwrap_or_else(|| "-1".to_string())
-                };
-                Code::call("ranged", vec![Code::Atom(bound("begin")), Code::Atom(bound("end"))])
-            }
-            "noskip" => Code::call("noskip", vec![Code::List(self.all_parts(part)?)]),
-            "balancing" => Code::call("balancing", vec![Code::List(self.all_parts(part)?)]),
-            "balanced" => Code::call("nested", vec![self.single(part)?]),
-            "unbalanced" => Code::call("not_nested", vec![self.single(part)?]),
-            "notempty" => Code::call("not_empty", vec![self.single(part)?]),
-            "todo" => Code::call("todo", vec![]),
-            other => return Err(GenError(format!("don't know how to generate code for `{}`", other))),
-        })
-    }
-
-    /// `all_part`, flattening `pair` and `closure` which just splice their
-    /// own parts in (as the Java template does).
-    fn all_parts(&self, node: &Rc<Tree>) -> Result<Vec<Code>, GenError> {
-        let mut out = Vec::new();
-        for c in parts(node) {
-            match c.name() {
-                Some("pair") | Some("closure") => out.extend(self.all_parts(&c)?),
-                _ => out.push(self.part(&c)?),
-            }
-        }
-        Ok(out)
-    }
-
-    fn single(&self, node: &Rc<Tree>) -> Result<Code, GenError> {
-        let mut all = self.all_parts(node)?;
-        if all.len() == 1 {
-            Ok(all.pop().unwrap())
-        } else {
-            Ok(Code::call("seq", vec![Code::List(all)]))
-        }
-    }
-
-    fn first_part(&self, node: &Rc<Tree>) -> Result<Code, GenError> {
-        let p = parts(node).into_iter().next().ok_or_else(|| GenError(format!("no parts in {}", node)))?;
-        self.part_or_splice(&p)
-    }
-
-    fn last_part(&self, node: &Rc<Tree>) -> Result<Code, GenError> {
-        let p = parts(node).into_iter().last().ok_or_else(|| GenError(format!("no parts in {}", node)))?;
-        self.part_or_splice(&p)
-    }
-
-    fn part_or_splice(&self, p: &Rc<Tree>) -> Result<Code, GenError> {
-        match p.name() {
-            Some("pair") | Some("closure") => self.single(p),
-            _ => self.part(p),
-        }
-    }
-}
-
-fn descendants_named(t: &Rc<Tree>, name: &str) -> Vec<Rc<Tree>> {
-    let mut out = Vec::new();
-    fn walk(t: &Rc<Tree>, name: &str, out: &mut Vec<Rc<Tree>>) {
-        for c in t.children() {
-            if c.is_node_named(name) {
-                out.push(c.clone());
-            }
-            walk(&c, name, out);
-        }
-    }
-    walk(t, name, &mut out);
-    out
-}
-
-fn rule_name(rule: &Rc<Tree>) -> Result<String, GenError> {
-    let id = rule.child_named("identifier").ok_or_else(|| GenError("rule without identifier".into()))?;
-    Ok(unescaped(&id.all_text()).to_string())
-}
-
-fn fully_qualified_rule_name(rule: &Rc<Tree>) -> Result<String, GenError> {
-    let local = rule_name(rule)?;
-    match rule.parent() {
-        Some(p) if p.is_node_named("rule") || p.is_node_named("nested_rule") => {
-            Ok(format!("{}{}{}", fully_qualified_rule_name(&p)?, SCOPE_SEPARATOR, local))
-        }
-        _ => Ok(local),
-    }
-}
-
-fn owning_scope(item: &Rc<Tree>) -> Option<Rc<Tree>> {
-    let mut p = item.parent();
-    while let Some(t) = p {
-        if t.is_node_named("rule") || t.is_node_named("nested_rule") {
-            return Some(t);
-        }
-        p = t.parent();
-    }
-    None
-}
-
-fn fully_qualified_identifier(identifier: &Rc<Tree>) -> Result<String, GenError> {
-    let name = identifier.all_text();
-    let mut rule = owning_scope(identifier);
-    while let Some(r) = rule {
-        for nested in r.children_named("nested_rule") {
-            if let Some(id) = nested.child_named("identifier") {
-                if id.all_text() == name {
-                    return fully_qualified_rule_name(&nested);
-                }
-            }
-        }
-        rule = owning_scope(&r);
-    }
-    Ok(unescaped(&name).to_string())
 }

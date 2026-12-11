@@ -747,7 +747,9 @@ impl GrammarsBuilder {
         // Pass 2: bodies.
         for (g, def) in self.defs.iter().enumerate() {
             for (key, rule) in &def.rules {
-                let body = l.lower(&rule.body, g, &tables)?;
+                let body = l
+                    .lower(&rule.body, g, &tables)
+                    .map_err(|e| BuildError(format!("grammar {}, rule {}: {}", def.key, key, e.0)))?;
                 let p = tables[g][key];
                 match &l.nodes[p] {
                     Node::Scoped { body: b, .. } | Node::Future { body: b } => b.set(body),

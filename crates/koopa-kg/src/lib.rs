@@ -1,12 +1,13 @@
-//! Koopa grammar files (`.kg`): parsing and Rust code generation
-//! (`koopa.dsl.kg`).
+//! Koopa grammar files (`.kg`): parsing, loading into a `GrammarsBuilder`
+//! at runtime ([`load`]), and Rust code generation (`koopa.dsl.kg`).
 
 pub mod generator;
 pub mod grammar;
+pub mod loader;
 
 use std::rc::Rc;
 
-use koopa_core::grammar::{Grammars, GrammarsBuilder};
+use koopa_core::grammar::{Gid, Grammars, GrammarsBuilder};
 use koopa_core::parse::Parse;
 use koopa_core::sources::Source;
 use koopa_core::trees::{Tree, TreeBuilder};
@@ -55,6 +56,30 @@ pub fn parse_tokens(grammars: &Grammars, source: Box<dyn Source>) -> Result<Rc<T
 /// Token source for `.kg` text (`KGTokens`).
 pub fn tokens(resource: &str, text: &str) -> Box<dyn Source> {
     koopa_core::sources::bash_style_tokens(Some(resource.into()), text)
+}
+
+/// Parses `.kg` text into its rule definitions. `source_name` is used in
+/// error messages.
+pub fn parse_grammar(grammars: &Grammars, source_name: &str, text: &str) -> Result<loader::GrammarDef, loader::LoadError> {
+    let tree = parse_tokens(grammars, tokens(source_name, text)).map_err(|e| loader::LoadError {
+        source: source_name.to_string(),
+        line: 0,
+        rule: None,
+        message: e.message,
+    })?;
+    loader::grammar_def(source_name, &tree)
+}
+
+/// Loads `.kg` text at runtime: adds (or overrides) all of its rules in
+/// grammar `g` of the builder, and returns the grammar's definition.
+///
+/// Rules defined before (e.g. native rules of a base grammar) can be
+/// referenced by the grammar file, and rules of the file replace earlier
+/// rules with the same name.
+pub fn load(b: &mut GrammarsBuilder, g: Gid, source_name: &str, text: &str) -> Result<loader::GrammarDef, loader::LoadError> {
+    let def = parse_grammar(&kg_grammars(), source_name, text)?;
+    def.define(b, g);
+    Ok(def)
 }
 
 /// Parses a `.kg` file and generates Rust code for it.

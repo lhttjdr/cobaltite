@@ -118,15 +118,34 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
     def("todo", els!["==.==", noskip(els!["==.==", "==.=="])]);
 
     let mut helper = |name: &str, e: Expr| b.helper(g, name, e);
+    // Java defines `part` as
+    //
+    //   oneOf(with("star").as("repeatable", "==*=="),
+    //         with("plus").as("repeatable", "==+==", not(noskip("==+=="))),
+    //         "balancing", "before", "upto", "atom")
+    //
+    // which re-parses the leading atom up to five times, at every level of
+    // nesting: exponential in the nesting depth (Cobol.kg took close to a
+    // minute to parse). Here the atom is parsed once and followed by an
+    // optional postfix operator; the result is a `postfix` node which the
+    // loader maps onto star / plus / before / upto. The stand-alone rules
+    // above still describe the Java tree shapes.
     helper(
         "part",
         one_of(els![
-            with("star", els!["repeatable", "==*=="]),
-            with("plus", els!["repeatable", "==+==", not(els![noskip(els!["==+=="])])]),
             "balancing",
-            "before",
-            "upto",
-            "atom",
+            with(
+                "postfix",
+                els![
+                    "atom",
+                    optional(els![one_of(els![
+                        with("star", els!["==*=="]),
+                        with("plus", els!["==+==", not(els![noskip(els!["==+=="])])]),
+                        with("before", els!["==%==", noskip(els!["==before=="]), "closure"]),
+                        with("upto", els!["==%==", noskip(els!["==upto=="]), "closure"]),
+                    ])])
+                ]
+            ),
         ]),
     );
     helper(
