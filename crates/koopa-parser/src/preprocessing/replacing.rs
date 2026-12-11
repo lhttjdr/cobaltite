@@ -1,0 +1,593 @@
+//! Replacing phrases (`koopa.cobol.parser.preprocessing.replacing`): the
+//! instructions of `COPY ... REPLACING` and `REPLACE` statements, applied to
+//! the token stream by [`koopa_cobol::sources::Replacing`].
+
+use std::collections::VecDeque;
+use std::fmt;
+use std::rc::Rc;
+
+use koopa_cobol::sources::{ReplacingPhrase, ReplacingPhrases};
+use koopa_cobol::util::eq_ignore_case;
+use koopa_core::data::tokens;
+use koopa_core::sources::Source;
+use koopa_core::trees::Tree;
+use koopa_core::{Data, Tag, Tags, TokenRef};
+
+/// Builds the replacing phrases for a list of `replacementInstruction`
+/// trees (`Replacing.allPhrasesFrom`).
+pub fn all_phrases_from(definitions: &[Rc<Tree>]) -> ReplacingPhrases {
+    Rc::new(definitions.iter().map(|d| phrase_from(d)).collect())
+}
+
+fn phrase_from(definition: &Rc<Tree>) -> Rc<dyn ReplacingPhrase> {
+    let mode = Mode::from(definition);
+    let operands = definition.children_named("replacementOperand");
+    let operand = |i: usize| ReplacingPhraseOperand::from_tree(operands.get(i).map(|t| &**t));
+    let replacing = operand(0);
+    let by = operand(1);
+    // "For purposes of matching, text-1, word-1, and literal-3 are treated as
+    // pseudo-text containing only text-1, word-1, or literal-3,
+    // respectively." So everything is matched the way pseudo-text is.
+    match mode {
+        Mode::Matching => Rc::new(ReplaceMatching { replacing, by }),
+        Mode::Leading => Rc::new(ReplaceLeading::new(replacing, by)),
+        Mode::Trailing => Rc::new(ReplaceTrailing::new(replacing, by)),
+    }
+}
+
+/// `ReplacingPhrase.Mode`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    Matching,
+    Leading,
+    Trailing,
+}
+
+impl Mode {
+    pub fn from(instruction: &Tree) -> Mode {
+        if instruction.has_child("leading") {
+            Mode::Leading
+        } else if instruction.has_child("trailing") {
+            Mode::Trailing
+        } else {
+            Mode::Matching
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Operands
+// ---------------------------------------------------------------------------
+
+/// `ReplacingPhraseOperand.Type`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OperandType {
+    Pseudo,
+    Literal,
+    Word,
+}
+
+impl fmt::Display for OperandType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            OperandType::Pseudo => "PSEUDO",
+            OperandType::Literal => "LITERAL",
+            OperandType::Word => "WORD",
+        })
+    }
+}
+
+/// One side of a replacing phrase (`ReplacingPhraseOperand`).
+#[derive(Clone, Debug)]
+pub struct ReplacingPhraseOperand {
+    kind: Option<OperandType>,
+    tokens: Vec<TokenRef>,
+    text_words: Vec<String>,
+}
+
+/// Java's `s.trim().isEmpty()`.
+fn is_blank_text(text: &str) -> bool {
+    text.chars().all(|c| c <= ' ')
+}
+
+/// "Comments, if any, are treated as a single space." and "Each occurrence
+/// of a separator comma, semicolon, or space in pseudo-text-1 or in the
+/// library text is considered to be a single space."
+/// (`ReplacingPhrase.isConsideredSingleSpace`).
+pub fn is_considered_single_space(t: &TokenRef) -> bool {
+    if t.has_tag(Tag::COMMENT) {
+        return true;
+    }
+    let text = t.text();
+    text == "," || text == ";" || is_blank_text(text)
+}
+
+fn is_newline(t: &TokenRef) -> bool {
+    let text = t.text();
+    text == "\n" || text == "\r\n"
+}
+
+impl ReplacingPhraseOperand {
+    /// `ReplacingPhraseOperand.from(Tree)`, for a `replacementOperand`
+    /// tree.
+    pub fn from_tree(operand: Option<&Tree>) -> ReplacingPhraseOperand {
+        let Some(operand) = operand else {
+            return ReplacingPhraseOperand::new(None, Vec::new());
+        };
+        let kind = operand.child(0).and_then(|c| match c.name() {
+            Some("pseudoLiteral") => Some(OperandType::Pseudo),
+            Some("literal") => Some(OperandType::Literal),
+            Some("cobolWord") => Some(OperandType::Word),
+            _ => None,
+        });
+        ReplacingPhraseOperand::new(kind, operand.tokens())
+    }
+
+    pub fn new(kind: Option<OperandType>, tokens: Vec<TokenRef>) -> ReplacingPhraseOperand {
+        let mut tokens: VecDeque<TokenRef> = tokens.into();
+        // Discard the pseudo text markers: two '=' at either end.
+        if kind == Some(OperandType::Pseudo) {
+            for _ in 0..2 {
+                tokens.pop_front();
+                tokens.pop_back();
+            }
+        }
+        // Discard leading and trailing spaces.
+        while tokens.front().map(is_considered_single_space).unwrap_or(false) {
+            tokens.pop_front();
+        }
+        while tokens.back().map(is_considered_single_space).unwrap_or(false) {
+            tokens.pop_back();
+        }
+        let tokens: Vec<TokenRef> = tokens.into();
+        let text_words = prepare_for_matching(&tokens);
+        ReplacingPhraseOperand { kind, tokens, text_words }
+    }
+
+    pub fn text_words(&self) -> &[String] {
+        &self.text_words
+    }
+
+    pub fn tokens(&self) -> &[TokenRef] {
+        &self.tokens
+    }
+
+    pub fn kind(&self) -> Option<OperandType> {
+        self.kind
+    }
+}
+
+fn is_dummy_operand(tokens: &[TokenRef]) -> bool {
+    tokens.len() >= 3 && tokens[0].text() == ":" && tokens[tokens.len() - 1].text() == ":"
+}
+
+fn prepare_for_matching(tokens: &[TokenRef]) -> Vec<String> {
+    let dummy = is_dummy_operand(tokens);
+    let mut words: Vec<String> = Vec::new();
+    let mut at_space = true;
+    for token in tokens {
+        // Discard anything that's not program text.
+        if !token.has_tag(Tag::PROGRAM_TEXT_AREA) || token.has_tag(Tag::COMMENT) {
+            continue;
+        }
+        // Newlines and spaces are not text words.
+        if is_newline(token) || is_considered_single_space(token) {
+            at_space = true;
+            continue;
+        }
+        // A separator starts a new word; so does anything after a space.
+        let starts_word = (token.has_tag(Tag::SEPARATOR) && !dummy) || at_space;
+        match words.last_mut() {
+            Some(last) if !starts_word => last.push_str(token.text()),
+            _ => words.push(token.text().to_string()),
+        }
+        // Note: as in Java, this also applies after a separator, so a token
+        // following a separator gets glued onto it.
+        at_space = false;
+    }
+    words
+}
+
+impl fmt::Display for ReplacingPhraseOperand {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.kind {
+            Some(k) => write!(f, "{}", k)?,
+            None => f.write_str("null")?,
+        }
+        write!(f, ":{}", self.text_words.join(" "))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Shared matching logic (`ReplacingPhrase`)
+// ---------------------------------------------------------------------------
+
+fn is_program_text(t: &TokenRef) -> bool {
+    t.has_any_tag(&[Tag::PROGRAM_TEXT_AREA, Tag::SKIPPED]) && !t.has_tag(Tag::COMMENT)
+}
+
+fn is_blank(t: &TokenRef) -> bool {
+    is_program_text(t) && t.has_any_tag(&[Tag::COMMENT, Tag::END_OF_LINE, Tag::WHITESPACE])
+}
+
+fn next_text_word(library: &mut dyn Source, seen: &mut Vec<TokenRef>) -> Option<Vec<TokenRef>> {
+    skip_to_non_blank_program_text(library, seen);
+    non_blank_program_text(library, seen)
+}
+
+fn non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<TokenRef>) -> Option<Vec<TokenRef>> {
+    let mut text_word: Option<Vec<TokenRef>> = None;
+    let mut building_dummy_operand = false;
+    loop {
+        let Some(data) = library.next() else { return text_word };
+        // Non-tokens are there for a good reason; they end the text word.
+        let t = match &data {
+            Data::Token(t) => t.clone(),
+            _ => {
+                library.unshift(data);
+                return text_word;
+            }
+        };
+        if !is_program_text(&t) {
+            seen.push(t);
+            continue;
+        }
+        if is_blank(&t) {
+            library.unshift(data);
+            return text_word;
+        }
+        if t.has_tag(Tag::SEPARATOR) {
+            if text_word.is_none() || building_dummy_operand {
+                seen.push(t.clone());
+                let word = text_word.get_or_insert_with(Vec::new);
+                // A dummy operand ?
+                if t.text() == ":" && !building_dummy_operand {
+                    building_dummy_operand = true;
+                    word.push(t);
+                    continue;
+                }
+                // A separator completes the word.
+                word.push(t);
+                return text_word;
+            } else {
+                // A separator while building a word ends the word.
+                library.unshift(data);
+                return text_word;
+            }
+        } else {
+            seen.push(t.clone());
+            text_word.get_or_insert_with(Vec::new).push(t);
+        }
+    }
+}
+
+fn skip_to_non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<TokenRef>) {
+    loop {
+        let Some(d) = library.next() else { return };
+        let t = match &d {
+            Data::Token(t) => t.clone(),
+            _ => {
+                library.unshift(d);
+                return;
+            }
+        };
+        if is_program_text(&t) && !is_blank(&t) {
+            library.unshift(d);
+            return;
+        }
+        seen.push(t);
+    }
+}
+
+fn unshift_stack(library: &mut dyn Source, seen: &mut Vec<TokenRef>) {
+    while let Some(t) = seen.pop() {
+        library.unshift(Data::Token(t));
+    }
+}
+
+fn text(words: Option<&[TokenRef]>) -> Option<String> {
+    match words {
+        Some(w) if !w.is_empty() => Some(w.iter().map(|t| t.text()).collect()),
+        _ => None,
+    }
+}
+
+fn len(text: &str) -> usize {
+    text.chars().count()
+}
+
+/// The union of the tags of all tokens, plus `PROGRAM_TEXT_AREA` and
+/// `LAND` (what `ReplaceLeading` gives its result).
+fn joined_tags(tokens: &[TokenRef]) -> Vec<Tag> {
+    let mut tags = Tags::of(&[Tag::PROGRAM_TEXT_AREA, Tag::LAND]);
+    for t in tokens {
+        tags = tags.union(t.tags());
+    }
+    tags.iter().collect()
+}
+
+// ---------------------------------------------------------------------------
+// The phrases
+// ---------------------------------------------------------------------------
+
+/// `REPLACING ... BY ...` (`ReplaceMatching`).
+pub struct ReplaceMatching {
+    replacing: ReplacingPhraseOperand,
+    by: ReplacingPhraseOperand,
+}
+
+impl ReplacingPhrase for ReplaceMatching {
+    fn applied_to(&self, library: &mut dyn Source, new_tokens: &mut VecDeque<Data>) -> bool {
+        let mut seen: Vec<TokenRef> = Vec::new();
+        let mut matched = true;
+        for word in self.replacing.text_words() {
+            let word_tokens = next_text_word(library, &mut seen);
+            let Some(library_word) = text(word_tokens.as_deref()) else {
+                matched = false;
+                break;
+            };
+            if !eq_ignore_case(word, &library_word) {
+                matched = false;
+                break;
+            }
+        }
+
+        if matched {
+            // "When a match occurs between pseudo-text-1, text-1, word-1, or
+            // literal-3 and the library text, the corresponding
+            // pseudo-text-2, text-2, word-2, or literal-4 is placed into the
+            // resultant text." Whitespace skipped while matching is kept.
+            for t in &seen {
+                if is_newline(t) || is_considered_single_space(t) {
+                    new_tokens.push_back(Data::Token(t.clone()));
+                } else {
+                    break;
+                }
+            }
+            new_tokens.extend(self.by.tokens().iter().cloned().map(Data::Token));
+        } else {
+            unshift_stack(library, &mut seen);
+        }
+        matched
+    }
+}
+
+impl fmt::Display for ReplaceMatching {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "REPLACING MATCHING {} BY {}", self.replacing, self.by)
+    }
+}
+
+/// `REPLACING LEADING ... BY ...` (`ReplaceLeading`).
+pub struct ReplaceLeading {
+    replacing: ReplacingPhraseOperand,
+    by: ReplacingPhraseOperand,
+    pattern: String,
+    pattern_length: usize,
+    /// `None` if the replacement is empty.
+    replacement: Option<Vec<TokenRef>>,
+}
+
+impl ReplaceLeading {
+    pub fn new(replacing: ReplacingPhraseOperand, by: ReplacingPhraseOperand) -> ReplaceLeading {
+        let pattern = replacing.text_words().concat().to_uppercase();
+        let pattern_length = len(&pattern);
+        let replacement = if by.text_words().is_empty() { None } else { Some(by.tokens().to_vec()) };
+        ReplaceLeading { replacing, by, pattern, pattern_length, replacement }
+    }
+
+    fn joined(tokens: &[TokenRef]) -> TokenRef {
+        let mut token = tokens::join(tokens, &joined_tags(tokens));
+        // Keep the first replacement information found.
+        if let Some(r) = tokens.iter().find_map(|t| t.replaced()) {
+            token = token.as_replacing(Some(r));
+        }
+        token
+    }
+}
+
+impl ReplacingPhrase for ReplaceLeading {
+    fn applied_to(&self, library: &mut dyn Source, new_tokens: &mut VecDeque<Data>) -> bool {
+        let mut seen: Vec<TokenRef> = Vec::new();
+        let mut leading_blanks: Vec<TokenRef> = Vec::new();
+
+        // Collect blank tokens before the pattern.
+        loop {
+            let Some(d) = library.next() else { break };
+            let t = match &d {
+                Data::Token(t) => t.clone(),
+                _ => {
+                    library.unshift(d);
+                    break;
+                }
+            };
+            if is_program_text(&t) && !is_blank(&t) {
+                library.unshift(d);
+                break;
+            }
+            leading_blanks.push(t.clone());
+            seen.push(t);
+        }
+
+        // Read text words up to the pattern length.
+        let mut tokens: Vec<TokenRef> = Vec::new();
+        let mut sb = String::new();
+        while len(&sb) < self.pattern_length {
+            let next = next_text_word(library, &mut seen);
+            let Some(next) = next.filter(|n| !n.is_empty()) else { break };
+            sb.push_str(&text(Some(&next)).unwrap_or_default());
+            tokens.extend(next);
+        }
+
+        let candidate = sb.to_uppercase();
+        if !candidate.starts_with(&self.pattern) {
+            unshift_stack(library, &mut seen);
+            return false;
+        }
+
+        new_tokens.extend(leading_blanks.into_iter().map(Data::Token));
+
+        // How many tokens did the pattern use, and where does it end ?
+        let (mut used_length, mut used_tokens) = (0usize, 0usize);
+        for t in &tokens {
+            used_length += t.len();
+            used_tokens += 1;
+            if used_length >= self.pattern_length {
+                break;
+            }
+        }
+
+        let joined = tokens::join(&tokens[..used_tokens], &[]);
+        let cut_index = joined.len() as isize - (used_length as isize - self.pattern_length as isize);
+        let (_, tail) = if cut_index <= 0 { (None, Some(joined.clone())) } else { tokens::split(&joined, cut_index as usize) };
+
+        let mut tail_tokens: Vec<TokenRef> = Vec::new();
+        if let Some(tail) = tail.filter(|t| !t.is_empty()) {
+            tail_tokens.push(tail);
+        }
+        tail_tokens.extend(tokens[used_tokens..].iter().cloned());
+
+        match &self.replacement {
+            Some(replacement) if !replacement.is_empty() => {
+                let mut rep = replacement.clone();
+                rep.extend(tail_tokens);
+                if !rep.is_empty() {
+                    new_tokens.push_back(Data::Token(Self::joined(&rep)));
+                }
+            }
+            _ => {
+                if !tail_tokens.is_empty() {
+                    new_tokens.push_back(Data::Token(Self::joined(&tail_tokens)));
+                }
+            }
+        }
+        true
+    }
+}
+
+impl fmt::Display for ReplaceLeading {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "REPLACING LEADING {} BY {}", self.replacing, self.by)
+    }
+}
+
+/// `REPLACING TRAILING ... BY ...` (`ReplaceTrailing`).
+pub struct ReplaceTrailing {
+    replacing: ReplacingPhraseOperand,
+    by: ReplacingPhraseOperand,
+    pattern: String,
+    pattern_length: usize,
+    /// `None` if the replacement is empty.
+    replacement: Option<Vec<TokenRef>>,
+}
+
+impl ReplaceTrailing {
+    pub fn new(replacing: ReplacingPhraseOperand, by: ReplacingPhraseOperand) -> ReplaceTrailing {
+        let pattern = replacing.text_words().first().cloned().unwrap_or_default().to_uppercase();
+        let pattern_length = len(&pattern);
+        let replacement = if by.text_words().is_empty() { None } else { Some(by.tokens().to_vec()) };
+        ReplaceTrailing { replacing, by, pattern, pattern_length, replacement }
+    }
+}
+
+impl ReplacingPhrase for ReplaceTrailing {
+    fn applied_to(&self, library: &mut dyn Source, new_tokens: &mut VecDeque<Data>) -> bool {
+        let mut seen: Vec<TokenRef> = Vec::new();
+        if let Some(next) = next_text_word(library, &mut seen) {
+            let text = text(Some(&next)).unwrap_or_default().to_uppercase();
+            if text.ends_with(&self.pattern) {
+                let head = tokens::subtoken(&tokens::join(&next, &[]), 0, len(&text) - self.pattern_length);
+                match &self.replacement {
+                    None => new_tokens.push_back(Data::Token(head)),
+                    Some(replacement) => {
+                        let mut parts = vec![head];
+                        parts.extend(replacement.iter().cloned());
+                        new_tokens.push_back(Data::Token(tokens::join(&parts, &[Tag::PROGRAM_TEXT_AREA])));
+                    }
+                }
+                return true;
+            }
+        }
+        unshift_stack(library, &mut seen);
+        false
+    }
+}
+
+impl fmt::Display for ReplaceTrailing {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "REPLACING TRAILING {} BY {}", self.replacing, self.by)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use koopa_core::sources::ListSource;
+    use koopa_core::{Position, Token};
+
+    fn tok(text: &str, tags: &[Tag]) -> TokenRef {
+        let n = text.chars().count().max(1) as i32;
+        Token::new(text, Position::new(None, 1, 1, 1), Position::new(None, n, 1, n), tags)
+    }
+
+    fn word(text: &str) -> TokenRef {
+        tok(text, &[Tag::PROGRAM_TEXT_AREA, Tag::WORD])
+    }
+
+    fn space() -> TokenRef {
+        tok(" ", &[Tag::PROGRAM_TEXT_AREA, Tag::WHITESPACE, Tag::SEPARATOR])
+    }
+
+    fn texts(data: &VecDeque<Data>) -> Vec<String> {
+        data.iter().map(|d| d.as_token().unwrap().text().to_string()).collect()
+    }
+
+    #[test]
+    fn operand_words() {
+        let op = ReplacingPhraseOperand::new(
+            Some(OperandType::Pseudo),
+            vec![tok("=", &[]), tok("=", &[]), space(), word("A"), space(), word("B"), tok("=", &[]), tok("=", &[])],
+        );
+        assert_eq!(op.text_words(), &["A".to_string(), "B".to_string()]);
+        assert_eq!(op.to_string(), "PSEUDO:A B");
+    }
+
+    #[test]
+    fn matching_replaces_words() {
+        let replacing = ReplacingPhraseOperand::new(Some(OperandType::Word), vec![word("FOO")]);
+        let by = ReplacingPhraseOperand::new(Some(OperandType::Word), vec![word("BAR")]);
+        let phrase = ReplaceMatching { replacing, by };
+        let mut source = ListSource::new(vec![Data::Token(space()), Data::Token(word("foo")), Data::Token(space())]);
+        let mut out = VecDeque::new();
+        assert!(phrase.applied_to(&mut source, &mut out));
+        assert_eq!(texts(&out), vec![" ", "BAR"]);
+        assert_eq!(source.next().unwrap().as_token().unwrap().text(), " ");
+
+        let mut source = ListSource::new(vec![Data::Token(word("BAZ"))]);
+        let mut out = VecDeque::new();
+        assert!(!phrase.applied_to(&mut source, &mut out));
+        assert!(out.is_empty());
+        assert_eq!(source.next().unwrap().as_token().unwrap().text(), "BAZ");
+    }
+
+    #[test]
+    fn leading_and_trailing() {
+        let pseudo = |w: &str| {
+            ReplacingPhraseOperand::new(
+                Some(OperandType::Pseudo),
+                vec![tok("=", &[]), tok("=", &[]), word(w), tok("=", &[]), tok("=", &[])],
+            )
+        };
+        let leading = ReplaceLeading::new(pseudo("AB"), pseudo("XY"));
+        let mut source = ListSource::new(vec![Data::Token(word("ABCD"))]);
+        let mut out = VecDeque::new();
+        assert!(leading.applied_to(&mut source, &mut out));
+        assert_eq!(texts(&out), vec!["XYCD"]);
+
+        let trailing = ReplaceTrailing::new(pseudo("CD"), pseudo("Z"));
+        let mut source = ListSource::new(vec![Data::Token(word("ABCD"))]);
+        let mut out = VecDeque::new();
+        assert!(trailing.applied_to(&mut source, &mut out));
+        assert_eq!(texts(&out), vec!["ABZ"]);
+    }
+}

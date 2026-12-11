@@ -1,0 +1,399 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <compilationGroup file="SM401M.CBL" from="1" from-line="1" from-column="1" to="2636" to-line="32" to-column="88">
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[*]]></t>
+    <!-- HEADER,COBOL,SM401M                                               -->
+    <t><![CDATA[              ]]></t>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[000100]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit file="SM401M.CBL" from="96" from-line="2" from-column="8" to="2157" to-line="27" to-column="19">
+      <programDefinition file="SM401M.CBL" from="96" from-line="2" from-column="8" to="2157" to-line="27" to-column="19">
+        <identificationDivision file="SM401M.CBL" from="96" from-line="2" from-column="8" to="270" to-line="4" to-column="18">
+          <header file="SM401M.CBL" from="96" from-line="2" from-column="8" to="119" to-line="2" to-column="31">
+            <t><![CDATA[IDENTIFICATION]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[                                         ]]></t>
+          <t><![CDATA[SM4014.2]]></t>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[000200]]></t>
+          <t><![CDATA[ ]]></t>
+          <programIdParagraph file="SM401M.CBL" from="178" from-line="3" from-column="8" to="270" to-line="4" to-column="18">
+            <t><![CDATA[PROGRAM-ID]]></t>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[                                                      ]]></t>
+            <t><![CDATA[SM4014.2]]></t>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[000300]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[    ]]></t>
+            <programName file="SM401M.CBL" from="264" from-line="4" from-column="12" to="269" to-line="4" to-column="17">
+              <alphanumeric file="SM401M.CBL" from="264" from-line="4" from-column="12" to="269" to-line="4" to-column="17">
+                <alphanumericConstant file="SM401M.CBL" from="264" from-line="4" from-column="12" to="269" to-line="4" to-column="17">
+                  <cobolWord file="SM401M.CBL" from="264" from-line="4" from-column="12" to="269" to-line="4" to-column="17">
+                    <t><![CDATA[SM]]></t>
+                    <t><![CDATA[401]]></t>
+                    <t><![CDATA[M]]></t>
+                  </cobolWord>
+                </alphanumericConstant>
+              </alphanumeric>
+            </programName>
+            <t><![CDATA[.]]></t>
+          </programIdParagraph>
+        </identificationDivision>
+        <t><![CDATA[                                                      ]]></t>
+        <t><![CDATA[SM4014.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[000400]]></t>
+        <t><![CDATA[*]]></t>
+        <!-- THE FOLLOWING PROGRAM TESTS THE FLAGGING OF HIGH                  -->
+        <t><![CDATA[SM4014.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[000500]]></t>
+        <t><![CDATA[*]]></t>
+        <!-- SUBSET FEATURES THAT ARE USED IN SOURCE TEXT                      -->
+        <t><![CDATA[SM4014.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[000600]]></t>
+        <t><![CDATA[*]]></t>
+        <!-- MANIPULATION.                                                     -->
+        <t><![CDATA[SM4014.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[000700]]></t>
+        <t><![CDATA[ ]]></t>
+        <environmentDivision file="SM401M.CBL" from="588" from-line="8" from-column="8" to="1010" to-line="13" to-column="20">
+          <header file="SM401M.CBL" from="588" from-line="8" from-column="8" to="608" to-line="8" to-column="28">
+            <t><![CDATA[ENVIRONMENT]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[                                            ]]></t>
+          <t><![CDATA[SM4014.2]]></t>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[000800]]></t>
+          <t><![CDATA[ ]]></t>
+          <configurationSection file="SM401M.CBL" from="670" from-line="9" from-column="8" to="1010" to-line="13" to-column="20">
+            <header file="SM401M.CBL" from="670" from-line="9" from-column="8" to="691" to-line="9" to-column="29">
+              <t><![CDATA[CONFIGURATION]]></t>
+              <t><![CDATA[ ]]></t>
+              <t><![CDATA[SECTION]]></t>
+              <t><![CDATA[.]]></t>
+            </header>
+            <t><![CDATA[                                           ]]></t>
+            <t><![CDATA[SM4014.2]]></t>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[000900]]></t>
+            <t><![CDATA[ ]]></t>
+            <sourceComputerParagraph file="SM401M.CBL" from="752" from-line="10" from-column="8" to="846" to-line="11" to-column="20">
+              <t><![CDATA[SOURCE-COMPUTER]]></t>
+              <t><![CDATA[.]]></t>
+              <t><![CDATA[                                                 ]]></t>
+              <t><![CDATA[SM4014.2]]></t>
+              <t><![CDATA[
+]]></t>
+              <t><![CDATA[001000]]></t>
+              <t><![CDATA[ ]]></t>
+              <t><![CDATA[    ]]></t>
+              <computerName file="SM401M.CBL" from="838" from-line="11" from-column="12" to="845" to-line="11" to-column="19">
+                <cobolWord file="SM401M.CBL" from="838" from-line="11" from-column="12" to="845" to-line="11" to-column="19">
+                  <t><![CDATA[XXXXX]]></t>
+                  <t><![CDATA[082]]></t>
+                </cobolWord>
+              </computerName>
+              <t><![CDATA[.]]></t>
+            </sourceComputerParagraph>
+            <t><![CDATA[                                                    ]]></t>
+            <t><![CDATA[SM4014.2]]></t>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[001100]]></t>
+            <t><![CDATA[ ]]></t>
+            <objectComputerParagraph file="SM401M.CBL" from="916" from-line="12" from-column="8" to="1010" to-line="13" to-column="20">
+              <t><![CDATA[OBJECT-COMPUTER]]></t>
+              <t><![CDATA[.]]></t>
+              <t><![CDATA[                                                 ]]></t>
+              <t><![CDATA[SM4014.2]]></t>
+              <t><![CDATA[
+]]></t>
+              <t><![CDATA[001200]]></t>
+              <t><![CDATA[ ]]></t>
+              <t><![CDATA[    ]]></t>
+              <computerName file="SM401M.CBL" from="1002" from-line="13" from-column="12" to="1009" to-line="13" to-column="19">
+                <cobolWord file="SM401M.CBL" from="1002" from-line="13" from-column="12" to="1009" to-line="13" to-column="19">
+                  <t><![CDATA[XXXXX]]></t>
+                  <t><![CDATA[083]]></t>
+                </cobolWord>
+              </computerName>
+              <t><![CDATA[.]]></t>
+            </objectComputerParagraph>
+          </configurationSection>
+        </environmentDivision>
+        <t><![CDATA[                                                    ]]></t>
+        <t><![CDATA[SM4014.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[001300]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[                                                                 ]]></t>
+        <t><![CDATA[SM4014.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[001400]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[                                                                 ]]></t>
+        <t><![CDATA[SM4014.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[001500]]></t>
+        <t><![CDATA[ ]]></t>
+        <dataDivision file="SM401M.CBL" from="1244" from-line="16" from-column="8" to="1257" to-line="16" to-column="21">
+          <header file="SM401M.CBL" from="1244" from-line="16" from-column="8" to="1257" to-line="16" to-column="21">
+            <t><![CDATA[DATA]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+        </dataDivision>
+        <t><![CDATA[                                                   ]]></t>
+        <t><![CDATA[SM4014.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[001600]]></t>
+        <t><![CDATA[ ]]></t>
+        <procedureDivision file="SM401M.CBL" from="1326" from-line="17" from-column="8" to="2157" to-line="27" to-column="19">
+          <header file="SM401M.CBL" from="1326" from-line="17" from-column="8" to="1344" to-line="17" to-column="26">
+            <t><![CDATA[PROCEDURE]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[                                              ]]></t>
+          <t><![CDATA[SM4014.2]]></t>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[001700]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[                                                                 ]]></t>
+          <t><![CDATA[SM4014.2]]></t>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[001800]]></t>
+          <t><![CDATA[ ]]></t>
+          <paragraph file="SM401M.CBL" from="1490" from-line="19" from-column="8" to="1666" to-line="21" to-column="20">
+            <paragraphName file="SM401M.CBL" from="1490" from-line="19" from-column="8" to="1503" to-line="19" to-column="21">
+              <name file="SM401M.CBL" from="1490" from-line="19" from-column="8" to="1503" to-line="19" to-column="21">
+                <cobolWord file="SM401M.CBL" from="1490" from-line="19" from-column="8" to="1503" to-line="19" to-column="21">
+                  <t><![CDATA[SM]]></t>
+                  <t><![CDATA[401]]></t>
+                  <t><![CDATA[M-CONTROL]]></t>
+                </cobolWord>
+              </name>
+            </paragraphName>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[                                                  ]]></t>
+            <t><![CDATA[SM4014.2]]></t>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[001900]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[    ]]></t>
+            <sentence file="SM401M.CBL" from="1576" from-line="20" from-column="12" to="1615" to-line="20" to-column="51">
+              <statement file="SM401M.CBL" from="1576" from-line="20" from-column="12" to="1614" to-line="20" to-column="50">
+                <performStatement file="SM401M.CBL" from="1576" from-line="20" from-column="12" to="1614" to-line="20" to-column="50">
+                  <t><![CDATA[PERFORM]]></t>
+                  <t><![CDATA[ ]]></t>
+                  <procedureName file="SM401M.CBL" from="1584" from-line="20" from-column="20" to="1597" to-line="20" to-column="33">
+                    <name file="SM401M.CBL" from="1584" from-line="20" from-column="20" to="1597" to-line="20" to-column="33">
+                      <cobolWord file="SM401M.CBL" from="1584" from-line="20" from-column="20" to="1597" to-line="20" to-column="33">
+                        <t><![CDATA[SM]]></t>
+                        <t><![CDATA[401]]></t>
+                        <t><![CDATA[M-COPYREP]]></t>
+                      </cobolWord>
+                    </name>
+                  </procedureName>
+                  <t><![CDATA[ ]]></t>
+                  <t><![CDATA[THRU]]></t>
+                  <t><![CDATA[ ]]></t>
+                  <procedureName file="SM401M.CBL" from="1604" from-line="20" from-column="40" to="1614" to-line="20" to-column="50">
+                    <name file="SM401M.CBL" from="1604" from-line="20" from-column="40" to="1614" to-line="20" to-column="50">
+                      <cobolWord file="SM401M.CBL" from="1604" from-line="20" from-column="40" to="1614" to-line="20" to-column="50">
+                        <t><![CDATA[SM]]></t>
+                        <t><![CDATA[401]]></t>
+                        <t><![CDATA[M-REPL]]></t>
+                      </cobolWord>
+                    </name>
+                  </procedureName>
+                </performStatement>
+              </statement>
+              <t><![CDATA[.]]></t>
+            </sentence>
+            <t><![CDATA[                     ]]></t>
+            <t><![CDATA[SM4014.2]]></t>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[002000]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[    ]]></t>
+            <sentence file="SM401M.CBL" from="1658" from-line="21" from-column="12" to="1666" to-line="21" to-column="20">
+              <statement file="SM401M.CBL" from="1658" from-line="21" from-column="12" to="1665" to-line="21" to-column="19">
+                <stopStatement file="SM401M.CBL" from="1658" from-line="21" from-column="12" to="1665" to-line="21" to-column="19">
+                  <t><![CDATA[STOP]]></t>
+                  <t><![CDATA[ ]]></t>
+                  <endpoint file="SM401M.CBL" from="1663" from-line="21" from-column="17" to="1665" to-line="21" to-column="19">
+                    <t><![CDATA[RUN]]></t>
+                  </endpoint>
+                </stopStatement>
+              </statement>
+              <t><![CDATA[.]]></t>
+            </sentence>
+          </paragraph>
+          <t><![CDATA[                                                    ]]></t>
+          <t><![CDATA[SM4014.2]]></t>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[002100]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[                                                                 ]]></t>
+          <t><![CDATA[SM4014.2]]></t>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[002200]]></t>
+          <t><![CDATA[ ]]></t>
+          <paragraph file="SM401M.CBL" replaced-file="SM401M.CBL" replaced-from="1986" replaced-from-line="25" replaced-from-column="12" replaced-to="2023" replaced-to-line="25" replaced-to-column="49" from="1818" from-line="23" from-column="8" to="2023" to-line="25" to-column="49">
+            <paragraphName file="SM401M.CBL" from="1818" from-line="23" from-column="8" to="1831" to-line="23" to-column="21">
+              <name file="SM401M.CBL" from="1818" from-line="23" from-column="8" to="1831" to-line="23" to-column="21">
+                <cobolWord file="SM401M.CBL" from="1818" from-line="23" from-column="8" to="1831" to-line="23" to-column="21">
+                  <t><![CDATA[SM]]></t>
+                  <t><![CDATA[401]]></t>
+                  <t><![CDATA[M-COPYREP]]></t>
+                </cobolWord>
+              </name>
+            </paragraphName>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[                                                  ]]></t>
+            <t><![CDATA[SM4014.2]]></t>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[002300]]></t>
+            <t><![CDATA[*]]></t>
+            <!-- Message expected for following statement: NON-CONFORMING STANDARD -->
+            <t><![CDATA[SM3014.2]]></t>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[002400]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[    ]]></t>
+            <t><![CDATA[      ]]></t>
+            <t><![CDATA[*]]></t>
+            <!-- HEADER,CLBRY,KSM41                                                -->
+            <t><![CDATA[              ]]></t>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[000100]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[    ]]></t>
+            <sentence file="KSM41.CPY" replaced-file="SM401M.CBL" replaced-from="1986" replaced-from-line="25" replaced-from-column="12" replaced-to="2023" replaced-to-line="25" replaced-to-column="49" from="100" from-line="2" from-column="12" to="143" to-line="2" to-column="55">
+              <statement file="KSM41.CPY" replaced-file="SM401M.CBL" replaced-from="1986" replaced-from-line="25" replaced-from-column="12" replaced-to="2023" replaced-to-line="25" replaced-to-column="49" from="100" from-line="2" from-column="12" to="142" to-line="2" to-column="54">
+                <displayStatement file="KSM41.CPY" replaced-file="SM401M.CBL" replaced-from="1986" replaced-from-line="25" replaced-from-column="12" replaced-to="2023" replaced-to-line="25" replaced-to-column="49" from="100" from-line="2" from-column="12" to="142" to-line="2" to-column="54">
+                  <t><![CDATA[DISPLAY]]></t>
+                  <t><![CDATA[ ]]></t>
+                  <literal file="KSM41.CPY" replaced-file="SM401M.CBL" replaced-from="1986" replaced-from-line="25" replaced-from-column="12" replaced-to="2023" replaced-to-line="25" replaced-to-column="49" from="108" from-line="2" from-column="20" to="142" to-line="2" to-column="54">
+                    <literalValue file="KSM41.CPY" replaced-file="SM401M.CBL" replaced-from="1986" replaced-from-line="25" replaced-from-column="12" replaced-to="2023" replaced-to-line="25" replaced-to-column="49" from="108" from-line="2" from-column="20" to="142" to-line="2" to-column="54">
+                      <alphanumericLiteral file="KSM41.CPY" replaced-file="SM401M.CBL" replaced-from="1986" replaced-from-line="25" replaced-from-column="12" replaced-to="2023" replaced-to-line="25" replaced-to-column="49" from="108" from-line="2" from-column="20" to="142" to-line="2" to-column="54">
+                        <t><![CDATA["COW SHEEP PIG HORSE LAMB DOG CAT "]]></t>
+                      </alphanumericLiteral>
+                    </literalValue>
+                  </literal>
+                </displayStatement>
+              </statement>
+              <t><![CDATA[.]]></t>
+            </sentence>
+          </paragraph>
+          <t><![CDATA[                 ]]></t>
+          <t><![CDATA[KSM414.2]]></t>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[*]]></t>
+          <!-- END-OF,KSM41                                                      -->
+          <t><![CDATA[              ]]></t>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[                       ]]></t>
+          <t><![CDATA[SM4014.2]]></t>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[002500]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[                                                                 ]]></t>
+          <t><![CDATA[SM4014.2]]></t>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[002600]]></t>
+          <t><![CDATA[ ]]></t>
+          <paragraph file="SM401M.CBL" from="2146" from-line="27" from-column="8" to="2157" to-line="27" to-column="19">
+            <paragraphName file="SM401M.CBL" from="2146" from-line="27" from-column="8" to="2156" to-line="27" to-column="18">
+              <name file="SM401M.CBL" from="2146" from-line="27" from-column="8" to="2156" to-line="27" to-column="18">
+                <cobolWord file="SM401M.CBL" from="2146" from-line="27" from-column="8" to="2156" to-line="27" to-column="18">
+                  <t><![CDATA[SM]]></t>
+                  <t><![CDATA[401]]></t>
+                  <t><![CDATA[M-REPL]]></t>
+                </cobolWord>
+              </name>
+            </paragraphName>
+            <t><![CDATA[.]]></t>
+          </paragraph>
+        </procedureDivision>
+      </programDefinition>
+    </sourceUnit>
+    <t><![CDATA[                                                     ]]></t>
+    <t><![CDATA[SM4014.2]]></t>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[002700]]></t>
+    <t><![CDATA[ ]]></t>
+    <t><![CDATA[    ]]></t>
+    <t><![CDATA[                                                 ]]></t>
+    <t><![CDATA[SM4014.2]]></t>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[002800]]></t>
+    <t><![CDATA[*]]></t>
+    <!-- Message expected for above statement: NON-CONFORMING STANDARD     -->
+    <t><![CDATA[SM4014.2]]></t>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[002900]]></t>
+    <t><![CDATA[ ]]></t>
+    <t><![CDATA[                                                                 ]]></t>
+    <t><![CDATA[SM4014.2]]></t>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[003000]]></t>
+    <t><![CDATA[*]]></t>
+    <!-- TOTAL NUMBER OF FLAGS EXPECTED = 2.                               -->
+    <t><![CDATA[SM4014.2]]></t>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[*]]></t>
+    <!-- END-OF,SM401M                                                     -->
+    <t><![CDATA[              ]]></t>
+    <t><![CDATA[
+]]></t>
+  </compilationGroup>
+</koopa>

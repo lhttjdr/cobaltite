@@ -1,0 +1,464 @@
+//! `koopa`: parse COBOL to XML, query parse trees with XPath, and gather
+//! parse statistics. See `koopa help`.
+
+use std::collections::HashMap;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+use koopa_cli::{files, report};
+use koopa_parser::{CobolParser, ParseResults, ParserConfig, SourceFormat, TabStops};
+
+const USAGE: &str = "\
+Usage: koopa <command> [options] <arguments>
+
+Commands:
+  parse <source>... [-o <target>]  Parse COBOL files or folders to XML (like
+                                   Java's ToXml). Without -o, a single file's
+                                   XML goes to standard output.
+  query <xpath> <source>...        Parse, then evaluate an XPath expression
+                                   on each syntax tree.
+  batch <source>...                Parse, and print statistics per file as
+                                   tab separated values.
+  help                             Show this text.
+
+Options for all commands:
+  --format <FIXED|FREE|VARIABLE>   Source format (default FIXED). Also
+                                   --free-format, --variable-format.
+  --preprocess                     Expand COPY, REPLACE and EXEC SQL INCLUDE.
+  -I, --copybook-path <folder>     Where to look for copybooks (repeatable).
+  --tab-length <n>                 Tab length in spaces (default 1).
+  --tab-stops <csv>                Tab stop columns, e.g. 8,12,16.
+  --grammars <folder>              Load grammar files (Cobol.kg, ...) from the
+                                   folder instead of the built-in ones.
+  -r, --recursive                  Also look in subfolders of folders.
+
+Options for parse:
+  -o, --output <path>              Output file, or folder for many files.
+  --positions                      Add position attributes (Java's
+                                   koopa.xml.include_positioning).
+  --invalid                        Also write XML for files which fail.
+
+Options for query:
+  --java-compat                    Evaluate like the Java implementation
+                                   (Jaxen), quirks included. Default is
+                                   standard XPath 1.0.
+  --count                          Only print the number of matches per file.
+
+Options for batch:
+  --expected <tsv>                 Compare with expected statistics (as made
+                                   by tools/golden-parser) and report
+                                   differences.
+  --no-hash                        Skip the XML hash column (faster).
+
+Exit status: 0 if all files parsed, 1 if some failed, 2 for bad usage,
+3 for I/O errors.
+";
+
+struct Options {
+    config: ParserConfig,
+    grammars: Option<PathBuf>,
+    recursive: bool,
+    output: Option<PathBuf>,
+    positions: bool,
+    invalid: bool,
+    java_compat: bool,
+    count: bool,
+    expected: Option<PathBuf>,
+    hash: bool,
+    args: Vec<String>,
+}
+
+fn parse_args(args: &[String]) -> Result<Options, String> {
+    let mut o = Options {
+        config: ParserConfig::default(),
+        grammars: None,
+        recursive: false,
+        output: None,
+        positions: false,
+        invalid: false,
+        java_compat: false,
+        count: false,
+        expected: None,
+        hash: true,
+        args: Vec::new(),
+    };
+    let mut i = 0;
+    let value = |i: &mut usize, name: &str| -> Result<String, String> {
+        *i += 1;
+        args.get(*i).cloned().ok_or_else(|| format!("Missing value for {}.", name))
+    };
+    while i < args.len() {
+        let a = args[i].as_str();
+        match a {
+            "--format" => {
+                let v = value(&mut i, a)?;
+                o.config.format = SourceFormat::from_name(&v.to_uppercase())
+                    .ok_or_else(|| format!("Unknown source format: {} (use FIXED, FREE or VARIABLE).", v))?;
+            }
+            "--free-format" => o.config.format = SourceFormat::FREE,
+            "--variable-format" => o.config.format = SourceFormat::VARIABLE,
+            "--fixed-format" => o.config.format = SourceFormat::FIXED,
+            "--preprocess" => o.config.preprocessing = true,
+            "-I" | "--copybook-path" => o.config.copybook_paths.push(PathBuf::from(value(&mut i, a)?)),
+            "--tab-length" | "-tab-length" => {
+                let v = value(&mut i, a)?;
+                o.config.tab_length = v
+                    .parse::<i32>()
+                    .ok()
+                    .filter(|n| *n > 0)
+                    .ok_or_else(|| "Tab length must be a positive number.".to_string())?;
+            }
+            "--tab-stops" | "-tab-stops" => o.config.tab_stops = TabStops::from_csv(&value(&mut i, a)?)?,
+            "--grammars" => o.grammars = Some(PathBuf::from(value(&mut i, a)?)),
+            "-r" | "--recursive" => o.recursive = true,
+            "-o" | "--output" => o.output = Some(PathBuf::from(value(&mut i, a)?)),
+            "--positions" => o.positions = true,
+            "--invalid" => o.invalid = true,
+            "--java-compat" => o.java_compat = true,
+            "--count" => o.count = true,
+            "--expected" => o.expected = Some(PathBuf::from(value(&mut i, a)?)),
+            "--no-hash" => o.hash = false,
+            _ if a.starts_with('-') && a.len() > 1 => return Err(format!("Unknown option: {}", a)),
+            _ => o.args.push(a.to_string()),
+        }
+        i += 1;
+    }
+    Ok(o)
+}
+
+fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
+    let mut config = o.config.clone();
+    config.keep_tokens = keep_tokens;
+    let parser = match &o.grammars {
+        None => CobolParser::new(config),
+        Some(dir) => {
+            let sources = koopa_grammars::GrammarSources::from_dir(dir).map_err(|e| e.to_string())?;
+            let (grammars, _) =
+                koopa_grammars::build_grammars_from(&sources, Default::default()).map_err(|e| e.to_string())?;
+            CobolParser::with_grammars(config, Rc::new(grammars))
+        }
+    };
+    parser.map_err(|e| e.to_string())
+}
+
+fn inputs(o: &Options, skip: usize) -> Result<Vec<PathBuf>, ExitCode> {
+    let given: Vec<PathBuf> = o.args.iter().skip(skip).map(PathBuf::from).collect();
+    if given.is_empty() {
+        eprintln!("No source files given.\n\n{}", USAGE);
+        return Err(ExitCode::from(2));
+    }
+    for g in &given {
+        if !g.exists() {
+            eprintln!("No such file or folder: {}", g.display());
+            return Err(ExitCode::from(3));
+        }
+    }
+    files::expand(&given, o.recursive).map_err(|e| {
+        eprintln!("{}", e);
+        ExitCode::from(3)
+    })
+}
+
+fn report_messages(file: &Path, results: &ParseResults) {
+    for e in &results.errors {
+        eprintln!("{}: error: {}", file.display(), e);
+    }
+    for w in &results.warnings {
+        eprintln!("{}: warning: {}", file.display(), w);
+    }
+    for p in &results.preprocessing_problems {
+        eprintln!("{}: preprocessing: {}", file.display(), p);
+    }
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let Some(command) = args.first() else {
+        eprint!("{}", USAGE);
+        return ExitCode::from(2);
+    };
+    if matches!(command.as_str(), "help" | "-h" | "--help") {
+        print!("{}", USAGE);
+        return ExitCode::SUCCESS;
+    }
+    let o = match parse_args(&args[1..]) {
+        Ok(o) => o,
+        Err(e) => {
+            eprintln!("{}\n\n{}", e, USAGE);
+            return ExitCode::from(2);
+        }
+    };
+    match command.as_str() {
+        "parse" => cmd_parse(&o),
+        "query" => cmd_query(&o),
+        "batch" => cmd_batch(&o),
+        _ => {
+            eprintln!("Unknown command: {}\n\n{}", command, USAGE);
+            ExitCode::from(2)
+        }
+    }
+}
+
+/// `ToXml`: the target of a file is `<target>.xml` (replacing any
+/// extension), or `<folder>/<name>.xml` when the target is a folder.
+fn xml_target(source: &Path, target: &Path, into_folder: bool) -> PathBuf {
+    let base = if into_folder { target.join(source.file_name().unwrap_or_default()) } else { target.to_path_buf() };
+    base.with_extension("xml")
+}
+
+fn cmd_parse(o: &Options) -> ExitCode {
+    let files = match inputs(o, 0) {
+        Ok(f) => f,
+        Err(code) => return code,
+    };
+    let parser = match make_parser(o, false) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("{}", e);
+            return ExitCode::from(2);
+        }
+    };
+    let many = files.len() > 1 || o.args.iter().any(|a| Path::new(a).is_dir());
+    let into_folder = many || o.output.as_ref().map(|t| t.is_dir()).unwrap_or(false);
+    if many && o.output.is_none() {
+        eprintln!("Use -o <folder> when parsing more than one file.");
+        return ExitCode::from(2);
+    }
+
+    let mut failed = 0;
+    for file in &files {
+        let results = match parser.parse_file(file) {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("{}: {}", file.display(), e);
+                return ExitCode::from(3);
+            }
+        };
+        report_messages(file, &results);
+        if !results.valid {
+            eprintln!("Could not parse {}", file.display());
+            failed += 1;
+            if !o.invalid {
+                continue;
+            }
+        }
+        let xml = results.to_xml(o.positions);
+        match &o.output {
+            None => {
+                if std::io::stdout().write_all(xml.as_bytes()).is_err() {
+                    return ExitCode::from(3);
+                }
+            }
+            Some(target) => {
+                let target = xml_target(file, target, into_folder);
+                if let Some(parent) = target.parent().filter(|p| !p.as_os_str().is_empty()) {
+                    if let Err(e) = std::fs::create_dir_all(parent) {
+                        eprintln!("{}: {}", parent.display(), e);
+                        return ExitCode::from(3);
+                    }
+                }
+                if let Err(e) = std::fs::write(&target, xml) {
+                    eprintln!("{}: {}", target.display(), e);
+                    return ExitCode::from(3);
+                }
+                if many {
+                    eprintln!("{} -> {}", file.display(), target.display());
+                }
+            }
+        }
+    }
+    if failed > 0 {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+fn one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn cmd_query(o: &Options) -> ExitCode {
+    let Some(expr) = o.args.first() else {
+        eprintln!("No XPath expression given.\n\n{}", USAGE);
+        return ExitCode::from(2);
+    };
+    let mode = if o.java_compat { koopa_xpath::Mode::Java } else { koopa_xpath::Mode::Standard };
+    let xpath = match koopa_xpath::compile_with(expr, mode) {
+        Ok(x) => x,
+        Err(e) => {
+            eprintln!("{}", e);
+            return ExitCode::from(2);
+        }
+    };
+    let files = match inputs(o, 1) {
+        Ok(f) => f,
+        Err(code) => return code,
+    };
+    let parser = match make_parser(o, false) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("{}", e);
+            return ExitCode::from(2);
+        }
+    };
+
+    let mut failed = 0;
+    let mut out = std::io::stdout().lock();
+    for file in &files {
+        let results = match parser.parse_file(file) {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("{}: {}", file.display(), e);
+                return ExitCode::from(3);
+            }
+        };
+        if !results.valid {
+            report_messages(file, &results);
+            eprintln!("Could not parse {}", file.display());
+            failed += 1;
+            continue;
+        }
+        let Some(tree) = &results.tree else { continue };
+        let value = match xpath.evaluate(tree) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("{}: {}", file.display(), e);
+                failed += 1;
+                continue;
+            }
+        };
+        let name = file.display();
+        let written = match &value {
+            koopa_xpath::Value::NodeSet(nodes) if o.count => writeln!(out, "{}\t{}", name, nodes.len()),
+            koopa_xpath::Value::NodeSet(nodes) => {
+                let mut r = Ok(());
+                for n in nodes {
+                    let line = n.owner_tree().line();
+                    let what = match n {
+                        koopa_xpath::Node::Tree(t) => match t.name() {
+                            Some(e) => e.to_string(),
+                            None if n.kind() == koopa_xpath::NodeKind::Comment => "#comment".to_string(),
+                            None => "#text".to_string(),
+                        },
+                        koopa_xpath::Node::Attribute(a) => format!("@{}", a.name()),
+                    };
+                    let text = match n {
+                        koopa_xpath::Node::Attribute(a) => a.value().to_string(),
+                        koopa_xpath::Node::Tree(t) => one_line(&t.all_text()),
+                    };
+                    r = r.and(writeln!(out, "{}:{}\t{}\t{}", name, line, what, text));
+                }
+                r
+            }
+            other => writeln!(out, "{}\t{}", name, other.to_xpath_string_with(mode).unwrap_or_else(|| "null".into())),
+        };
+        if written.is_err() {
+            return ExitCode::from(3);
+        }
+    }
+    if failed > 0 {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+fn load_expected(path: &Path) -> Result<HashMap<String, String>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {}", path.display(), e))?;
+    Ok(text
+        .lines()
+        .skip(1)
+        .filter(|l| !l.is_empty())
+        .map(|l| (l.split('\t').next().unwrap_or("").to_string(), l.to_string()))
+        .collect())
+}
+
+fn cmd_batch(o: &Options) -> ExitCode {
+    let files = match inputs(o, 0) {
+        Ok(f) => f,
+        Err(code) => return code,
+    };
+    let parser = match make_parser(o, true) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("{}", e);
+            return ExitCode::from(2);
+        }
+    };
+    let expected = match o.expected.as_deref().map(load_expected).transpose() {
+        Ok(e) => e,
+        Err(e) => {
+            eprintln!("{}", e);
+            return ExitCode::from(3);
+        }
+    };
+
+    let start = Instant::now();
+    let mut parse_time = Duration::ZERO;
+    let (mut failed, mut matching, mut differing, mut unknown) = (0, 0, 0, 0);
+    let mut out = std::io::stdout().lock();
+    if expected.is_none() && writeln!(out, "{}", report::HEADER).is_err() {
+        return ExitCode::from(3);
+    }
+    for file in &files {
+        let results = match parser.parse_file(file) {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("{}: {}", file.display(), e);
+                return ExitCode::from(3);
+            }
+        };
+        parse_time += results.time;
+        if !results.valid {
+            failed += 1;
+        }
+        let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let hash = if o.hash { report::xml_hash(&results) } else { "-".to_string() };
+        let row = report::row(&name, &results, &hash);
+        let written = match &expected {
+            None => writeln!(out, "{}", row),
+            Some(expected) => match expected.get(&name) {
+                None => {
+                    unknown += 1;
+                    writeln!(out, "? {}", name)
+                }
+                Some(want) => {
+                    let diffs = report::compare_rows(want, &row, o.hash);
+                    if diffs.is_empty() {
+                        matching += 1;
+                        Ok(())
+                    } else {
+                        differing += 1;
+                        writeln!(out, "DIFF {}: {}", name, diffs.join("; "))
+                    }
+                }
+            },
+        };
+        if written.is_err() {
+            return ExitCode::from(3);
+        }
+    }
+    eprintln!(
+        "{} files, {} failed to parse; parsing took {} ms ({} ms in total)",
+        files.len(),
+        failed,
+        parse_time.as_millis(),
+        start.elapsed().as_millis()
+    );
+    if expected.is_some() {
+        eprintln!("{} match, {} differ, {} not in the expected results", matching, differing, unknown);
+        if differing > 0 || unknown > 0 {
+            return ExitCode::from(1);
+        }
+        return ExitCode::SUCCESS;
+    }
+    if failed > 0 {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
+}

@@ -1,0 +1,290 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <compilationGroup file="SG302M.CBL" from="1" from-line="1" from-column="1" to="1898" to-line="23" to-column="88">
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[*]]></t>
+    <!-- HEADER,COBOL,SG302M                                               -->
+    <t><![CDATA[              ]]></t>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[000100]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit file="SG302M.CBL" from="96" from-line="2" from-column="8" to="1666" to-line="21" to-column="20">
+      <programDefinition file="SG302M.CBL" from="96" from-line="2" from-column="8" to="1666" to-line="21" to-column="20">
+        <identificationDivision file="SG302M.CBL" from="96" from-line="2" from-column="8" to="270" to-line="4" to-column="18">
+          <header file="SG302M.CBL" from="96" from-line="2" from-column="8" to="119" to-line="2" to-column="31">
+            <t><![CDATA[IDENTIFICATION]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[                                         ]]></t>
+          <t><![CDATA[SG3024.2]]></t>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[000200]]></t>
+          <t><![CDATA[ ]]></t>
+          <programIdParagraph file="SG302M.CBL" from="178" from-line="3" from-column="8" to="270" to-line="4" to-column="18">
+            <t><![CDATA[PROGRAM-ID]]></t>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[                                                      ]]></t>
+            <t><![CDATA[SG3024.2]]></t>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[000300]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[    ]]></t>
+            <programName file="SG302M.CBL" from="264" from-line="4" from-column="12" to="269" to-line="4" to-column="17">
+              <alphanumeric file="SG302M.CBL" from="264" from-line="4" from-column="12" to="269" to-line="4" to-column="17">
+                <alphanumericConstant file="SG302M.CBL" from="264" from-line="4" from-column="12" to="269" to-line="4" to-column="17">
+                  <cobolWord file="SG302M.CBL" from="264" from-line="4" from-column="12" to="269" to-line="4" to-column="17">
+                    <t><![CDATA[SG]]></t>
+                    <t><![CDATA[302]]></t>
+                    <t><![CDATA[M]]></t>
+                  </cobolWord>
+                </alphanumericConstant>
+              </alphanumeric>
+            </programName>
+            <t><![CDATA[.]]></t>
+          </programIdParagraph>
+        </identificationDivision>
+        <t><![CDATA[                                                      ]]></t>
+        <t><![CDATA[SG3024.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[000400]]></t>
+        <t><![CDATA[*]]></t>
+        <!-- THE FOLLOWING PROGRAM TESTS THE FLAGGING OF                       -->
+        <t><![CDATA[SG3024.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[000500]]></t>
+        <t><![CDATA[*]]></t>
+        <!-- OBSOLETE FEATURES THAT ARE USED IN SEGMENTATION LEVEL 1.          -->
+        <t><![CDATA[SG3024.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[000600]]></t>
+        <t><![CDATA[ ]]></t>
+        <environmentDivision file="SG302M.CBL" from="506" from-line="7" from-column="8" to="928" to-line="12" to-column="20">
+          <header file="SG302M.CBL" from="506" from-line="7" from-column="8" to="526" to-line="7" to-column="28">
+            <t><![CDATA[ENVIRONMENT]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[                                            ]]></t>
+          <t><![CDATA[SG3024.2]]></t>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[000700]]></t>
+          <t><![CDATA[ ]]></t>
+          <configurationSection file="SG302M.CBL" from="588" from-line="8" from-column="8" to="928" to-line="12" to-column="20">
+            <header file="SG302M.CBL" from="588" from-line="8" from-column="8" to="609" to-line="8" to-column="29">
+              <t><![CDATA[CONFIGURATION]]></t>
+              <t><![CDATA[ ]]></t>
+              <t><![CDATA[SECTION]]></t>
+              <t><![CDATA[.]]></t>
+            </header>
+            <t><![CDATA[                                           ]]></t>
+            <t><![CDATA[SG3024.2]]></t>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[000800]]></t>
+            <t><![CDATA[ ]]></t>
+            <sourceComputerParagraph file="SG302M.CBL" from="670" from-line="9" from-column="8" to="764" to-line="10" to-column="20">
+              <t><![CDATA[SOURCE-COMPUTER]]></t>
+              <t><![CDATA[.]]></t>
+              <t><![CDATA[                                                 ]]></t>
+              <t><![CDATA[SG3024.2]]></t>
+              <t><![CDATA[
+]]></t>
+              <t><![CDATA[000900]]></t>
+              <t><![CDATA[ ]]></t>
+              <t><![CDATA[    ]]></t>
+              <computerName file="SG302M.CBL" from="756" from-line="10" from-column="12" to="763" to-line="10" to-column="19">
+                <cobolWord file="SG302M.CBL" from="756" from-line="10" from-column="12" to="763" to-line="10" to-column="19">
+                  <t><![CDATA[XXXXX]]></t>
+                  <t><![CDATA[082]]></t>
+                </cobolWord>
+              </computerName>
+              <t><![CDATA[.]]></t>
+            </sourceComputerParagraph>
+            <t><![CDATA[                                                    ]]></t>
+            <t><![CDATA[SG3024.2]]></t>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[001000]]></t>
+            <t><![CDATA[ ]]></t>
+            <objectComputerParagraph file="SG302M.CBL" from="834" from-line="11" from-column="8" to="928" to-line="12" to-column="20">
+              <t><![CDATA[OBJECT-COMPUTER]]></t>
+              <t><![CDATA[.]]></t>
+              <t><![CDATA[                                                 ]]></t>
+              <t><![CDATA[SG3024.2]]></t>
+              <t><![CDATA[
+]]></t>
+              <t><![CDATA[001100]]></t>
+              <t><![CDATA[ ]]></t>
+              <t><![CDATA[    ]]></t>
+              <computerName file="SG302M.CBL" from="920" from-line="12" from-column="12" to="927" to-line="12" to-column="19">
+                <cobolWord file="SG302M.CBL" from="920" from-line="12" from-column="12" to="927" to-line="12" to-column="19">
+                  <t><![CDATA[XXXXX]]></t>
+                  <t><![CDATA[083]]></t>
+                </cobolWord>
+              </computerName>
+              <t><![CDATA[.]]></t>
+            </objectComputerParagraph>
+          </configurationSection>
+        </environmentDivision>
+        <t><![CDATA[                                                    ]]></t>
+        <t><![CDATA[SG3024.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[001200]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[                                                                 ]]></t>
+        <t><![CDATA[SG3024.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[001300]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[                                                                 ]]></t>
+        <t><![CDATA[SG3024.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[001400]]></t>
+        <t><![CDATA[ ]]></t>
+        <dataDivision file="SG302M.CBL" from="1162" from-line="15" from-column="8" to="1175" to-line="15" to-column="21">
+          <header file="SG302M.CBL" from="1162" from-line="15" from-column="8" to="1175" to-line="15" to-column="21">
+            <t><![CDATA[DATA]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+        </dataDivision>
+        <t><![CDATA[                                                   ]]></t>
+        <t><![CDATA[SG3024.2]]></t>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[001500]]></t>
+        <t><![CDATA[ ]]></t>
+        <procedureDivision file="SG302M.CBL" from="1244" from-line="16" from-column="8" to="1666" to-line="21" to-column="20">
+          <header file="SG302M.CBL" from="1244" from-line="16" from-column="8" to="1262" to-line="16" to-column="26">
+            <t><![CDATA[PROCEDURE]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[                                              ]]></t>
+          <t><![CDATA[SG3024.2]]></t>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[001600]]></t>
+          <t><![CDATA[ ]]></t>
+          <section file="SG302M.CBL" from="1326" from-line="17" from-column="8" to="1666" to-line="21" to-column="20">
+            <sectionName file="SG302M.CBL" from="1326" from-line="17" from-column="8" to="1330" to-line="17" to-column="12">
+              <name file="SG302M.CBL" from="1326" from-line="17" from-column="8" to="1330" to-line="17" to-column="12">
+                <cobolWord file="SG302M.CBL" from="1326" from-line="17" from-column="8" to="1330" to-line="17" to-column="12">
+                  <t><![CDATA[BEANO]]></t>
+                </cobolWord>
+              </name>
+            </sectionName>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[SECTION]]></t>
+            <t><![CDATA[ ]]></t>
+            <segmentNumber file="SG302M.CBL" from="1340" from-line="17" from-column="22" to="1340" to-line="17" to-column="22">
+              <integer file="SG302M.CBL" from="1340" from-line="17" from-column="22" to="1340" to-line="17" to-column="22">
+                <integerLiteral file="SG302M.CBL" from="1340" from-line="17" from-column="22" to="1340" to-line="17" to-column="22">
+                  <t><![CDATA[1]]></t>
+                </integerLiteral>
+              </integer>
+            </segmentNumber>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[                                                 ]]></t>
+            <t><![CDATA[SG3024.2]]></t>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[001700]]></t>
+            <t><![CDATA[*]]></t>
+            <!-- Message expected for above statement: OBSOLETE                    -->
+            <t><![CDATA[SG3024.2]]></t>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[001800]]></t>
+            <t><![CDATA[ ]]></t>
+            <paragraph file="SG302M.CBL" from="1490" from-line="19" from-column="8" to="1666" to-line="21" to-column="20">
+              <paragraphName file="SG302M.CBL" from="1490" from-line="19" from-column="8" to="1503" to-line="19" to-column="21">
+                <name file="SG302M.CBL" from="1490" from-line="19" from-column="8" to="1503" to-line="19" to-column="21">
+                  <cobolWord file="SG302M.CBL" from="1490" from-line="19" from-column="8" to="1503" to-line="19" to-column="21">
+                    <t><![CDATA[SG]]></t>
+                    <t><![CDATA[302]]></t>
+                    <t><![CDATA[M-CONTROL]]></t>
+                  </cobolWord>
+                </name>
+              </paragraphName>
+              <t><![CDATA[.]]></t>
+              <t><![CDATA[                                                  ]]></t>
+              <t><![CDATA[SG3024.2]]></t>
+              <t><![CDATA[
+]]></t>
+              <t><![CDATA[001900]]></t>
+              <t><![CDATA[ ]]></t>
+              <t><![CDATA[    ]]></t>
+              <sentence file="SG302M.CBL" from="1576" from-line="20" from-column="12" to="1611" to-line="20" to-column="47">
+                <statement file="SG302M.CBL" from="1576" from-line="20" from-column="12" to="1610" to-line="20" to-column="46">
+                  <displayStatement file="SG302M.CBL" from="1576" from-line="20" from-column="12" to="1610" to-line="20" to-column="46">
+                    <t><![CDATA[DISPLAY]]></t>
+                    <t><![CDATA[ ]]></t>
+                    <literal file="SG302M.CBL" from="1584" from-line="20" from-column="20" to="1610" to-line="20" to-column="46">
+                      <literalValue file="SG302M.CBL" from="1584" from-line="20" from-column="20" to="1610" to-line="20" to-column="46">
+                        <alphanumericLiteral file="SG302M.CBL" from="1584" from-line="20" from-column="20" to="1610" to-line="20" to-column="46">
+                          <t><![CDATA["THIS IS A DUMMY PARAGRAPH"]]></t>
+                        </alphanumericLiteral>
+                      </literalValue>
+                    </literal>
+                  </displayStatement>
+                </statement>
+                <t><![CDATA[.]]></t>
+              </sentence>
+              <t><![CDATA[                         ]]></t>
+              <t><![CDATA[SG3024.2]]></t>
+              <t><![CDATA[
+]]></t>
+              <t><![CDATA[002000]]></t>
+              <t><![CDATA[ ]]></t>
+              <t><![CDATA[    ]]></t>
+              <sentence file="SG302M.CBL" from="1658" from-line="21" from-column="12" to="1666" to-line="21" to-column="20">
+                <statement file="SG302M.CBL" from="1658" from-line="21" from-column="12" to="1665" to-line="21" to-column="19">
+                  <stopStatement file="SG302M.CBL" from="1658" from-line="21" from-column="12" to="1665" to-line="21" to-column="19">
+                    <t><![CDATA[STOP]]></t>
+                    <t><![CDATA[ ]]></t>
+                    <endpoint file="SG302M.CBL" from="1663" from-line="21" from-column="17" to="1665" to-line="21" to-column="19">
+                      <t><![CDATA[RUN]]></t>
+                    </endpoint>
+                  </stopStatement>
+                </statement>
+                <t><![CDATA[.]]></t>
+              </sentence>
+            </paragraph>
+          </section>
+        </procedureDivision>
+      </programDefinition>
+    </sourceUnit>
+    <t><![CDATA[                                                    ]]></t>
+    <t><![CDATA[SG3024.2]]></t>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[002100]]></t>
+    <t><![CDATA[*]]></t>
+    <!-- TOTAL NUMBER OF FLAGS EXPECTED = 1.                               -->
+    <t><![CDATA[SG3024.2]]></t>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[*]]></t>
+    <!-- END-OF,SG302M                                                     -->
+    <t><![CDATA[              ]]></t>
+    <t><![CDATA[
+]]></t>
+  </compilationGroup>
+</koopa>

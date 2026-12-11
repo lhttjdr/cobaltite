@@ -1,0 +1,18 @@
+[package]
+name = "koopa-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The koopa command line tool: parse COBOL to XML, query with XPath, batch statistics"
+
+[[bin]]
+name = "koopa"
+path = "src/main.rs"
+
+[dependencies]
+koopa-core = { path = "../koopa-core" }
+koopa-cobol = { path = "../koopa-cobol" }
+koopa-grammars = { path = "../koopa-grammars" }
+koopa-parser = { path = "../koopa-parser" }
+koopa-xpath = { path = "../koopa-xpath" }
+sha2 = "0.10"

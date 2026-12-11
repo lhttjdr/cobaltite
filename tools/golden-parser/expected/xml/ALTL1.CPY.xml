@@ -1,0 +1,133 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <copybook file="ALTL1.CPY" from="1" from-line="1" from-column="1" to="586" to-line="7" to-column="88">
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[*]]></t>
+    <!-- HEADER,CLBRY,ALTL1                                                -->
+    <t><![CDATA[              ]]></t>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[000100]]></t>
+    <t><![CDATA[*]]></t>
+    <!--     THIS TEXT MUST BE PLACED IN THE LIBRARY WHOSE NAME IS         -->
+    <t><![CDATA[ALTL14.2]]></t>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[000200]]></t>
+    <t><![CDATA[*]]></t>
+    <!--     EQUATED TO THE X-48 (XXXXX048) CARD.                          -->
+    <t><![CDATA[ALTL14.2]]></t>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[000300]]></t>
+    <t><![CDATA[ ]]></t>
+    <t><![CDATA[    ]]></t>
+    <copybookHoldingBehaviour file="ALTL1.CPY" from="264" from-line="4" from-column="12" to="476" to-line="6" to-column="60">
+      <sentence file="ALTL1.CPY" from="264" from-line="4" from-column="12" to="276" to-line="4" to-column="24">
+        <statement file="ALTL1.CPY" from="264" from-line="4" from-column="12" to="275" to-line="4" to-column="23">
+          <performStatement file="ALTL1.CPY" from="264" from-line="4" from-column="12" to="275" to-line="4" to-column="23">
+            <t><![CDATA[PERFORM]]></t>
+            <t><![CDATA[ ]]></t>
+            <procedureName file="ALTL1.CPY" from="272" from-line="4" from-column="20" to="275" to-line="4" to-column="23">
+              <name file="ALTL1.CPY" from="272" from-line="4" from-column="20" to="275" to-line="4" to-column="23">
+                <cobolWord file="ALTL1.CPY" from="272" from-line="4" from-column="20" to="275" to-line="4" to-column="23">
+                  <t><![CDATA[FAIL]]></t>
+                </cobolWord>
+              </name>
+            </procedureName>
+          </performStatement>
+        </statement>
+        <t><![CDATA[.]]></t>
+      </sentence>
+      <t><![CDATA[                                                ]]></t>
+      <t><![CDATA[ALTL14.2]]></t>
+      <t><![CDATA[
+]]></t>
+      <t><![CDATA[000400]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA[    ]]></t>
+      <sentence file="ALTL1.CPY" from="346" from-line="5" from-column="12" to="375" to-line="5" to-column="41">
+        <statement file="ALTL1.CPY" from="346" from-line="5" from-column="12" to="374" to-line="5" to-column="40">
+          <subtractStatement file="ALTL1.CPY" from="346" from-line="5" from-column="12" to="374" to-line="5" to-column="40">
+            <t><![CDATA[SUBTRACT]]></t>
+            <t><![CDATA[ ]]></t>
+            <literal file="ALTL1.CPY" from="355" from-line="5" from-column="21" to="355" to-line="5" to-column="21">
+              <literalValue file="ALTL1.CPY" from="355" from-line="5" from-column="21" to="355" to-line="5" to-column="21">
+                <numericLiteral file="ALTL1.CPY" from="355" from-line="5" from-column="21" to="355" to-line="5" to-column="21">
+                  <integerLiteral file="ALTL1.CPY" from="355" from-line="5" from-column="21" to="355" to-line="5" to-column="21">
+                    <t><![CDATA[1]]></t>
+                  </integerLiteral>
+                </numericLiteral>
+              </literalValue>
+            </literal>
+            <t><![CDATA[ ]]></t>
+            <from file="ALTL1.CPY" from="357" from-line="5" from-column="23" to="374" to-line="5" to-column="40">
+              <t><![CDATA[FROM]]></t>
+              <t><![CDATA[ ]]></t>
+              <identifier file="ALTL1.CPY" from="362" from-line="5" from-column="28" to="374" to-line="5" to-column="40">
+                <identifier_format2 file="ALTL1.CPY" from="362" from-line="5" from-column="28" to="374" to-line="5" to-column="40">
+                  <qualifiedDataName file="ALTL1.CPY" from="362" from-line="5" from-column="28" to="374" to-line="5" to-column="40">
+                    <dataName file="ALTL1.CPY" from="362" from-line="5" from-column="28" to="374" to-line="5" to-column="40">
+                      <cobolWord file="ALTL1.CPY" from="362" from-line="5" from-column="28" to="374" to-line="5" to-column="40">
+                        <t><![CDATA[ERROR-COUNTER]]></t>
+                      </cobolWord>
+                    </dataName>
+                  </qualifiedDataName>
+                </identifier_format2>
+              </identifier>
+            </from>
+          </subtractStatement>
+        </statement>
+        <t><![CDATA[.]]></t>
+      </sentence>
+      <t><![CDATA[                               ]]></t>
+      <t><![CDATA[ALTL14.2]]></t>
+      <t><![CDATA[
+]]></t>
+      <t><![CDATA[000500]]></t>
+      <t><![CDATA[ ]]></t>
+      <t><![CDATA[    ]]></t>
+      <sentence file="ALTL1.CPY" from="428" from-line="6" from-column="12" to="476" to-line="6" to-column="60">
+        <statement file="ALTL1.CPY" from="428" from-line="6" from-column="12" to="475" to-line="6" to-column="59">
+          <moveStatement file="ALTL1.CPY" from="428" from-line="6" from-column="12" to="475" to-line="6" to-column="59">
+            <t><![CDATA[MOVE]]></t>
+            <t><![CDATA[ ]]></t>
+            <literal file="ALTL1.CPY" from="433" from-line="6" from-column="17" to="464" to-line="6" to-column="48">
+              <literalValue file="ALTL1.CPY" from="433" from-line="6" from-column="17" to="464" to-line="6" to-column="48">
+                <alphanumericLiteral file="ALTL1.CPY" from="433" from-line="6" from-column="17" to="464" to-line="6" to-column="48">
+                  <t><![CDATA["TEXT COPIED FROM WRONG LIBRARY"]]></t>
+                </alphanumericLiteral>
+              </literalValue>
+            </literal>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[TO]]></t>
+            <t><![CDATA[ ]]></t>
+            <identifier file="ALTL1.CPY" from="469" from-line="6" from-column="53" to="475" to-line="6" to-column="59">
+              <identifier_format2 file="ALTL1.CPY" from="469" from-line="6" from-column="53" to="475" to-line="6" to-column="59">
+                <qualifiedDataName file="ALTL1.CPY" from="469" from-line="6" from-column="53" to="475" to-line="6" to-column="59">
+                  <dataName file="ALTL1.CPY" from="469" from-line="6" from-column="53" to="475" to-line="6" to-column="59">
+                    <cobolWord file="ALTL1.CPY" from="469" from-line="6" from-column="53" to="475" to-line="6" to-column="59">
+                      <t><![CDATA[RE-MARK]]></t>
+                    </cobolWord>
+                  </dataName>
+                </qualifiedDataName>
+              </identifier_format2>
+            </identifier>
+            <unknown />
+          </moveStatement>
+        </statement>
+        <t><![CDATA[.]]></t>
+      </sentence>
+    </copybookHoldingBehaviour>
+    <t><![CDATA[            ]]></t>
+    <t><![CDATA[ALTL14.2]]></t>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[*]]></t>
+    <!-- END-OF,ALTL1                                                      -->
+    <t><![CDATA[              ]]></t>
+    <t><![CDATA[
+]]></t>
+  </copybook>
+</koopa>
