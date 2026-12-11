@@ -26,9 +26,9 @@ pub type ReplacingPhrases = Rc<Vec<Rc<dyn ReplacingPhrase>>>;
 /// Activates or deactivates replacements in the token stream
 /// (`koopa.cobol.sources.ReplacementData`).
 ///
-/// In Java this implemented `Data` and travelled in-band. The Rust `Data`
-/// enum has no variant for it yet; see [`super::replacing`] for how
-/// `Replacing` recognizes it.
+/// In Java this implemented `Data` and travelled in-band. Here it travels
+/// in-band as [`Data::Custom`] (see its `From` impl for `Data`, and
+/// [`super::replacing::replacement_data_of`]).
 #[derive(Clone)]
 pub struct ReplacementData {
     replacements: ReplacingPhrases,
@@ -61,6 +61,12 @@ impl ReplacementData {
 
     pub fn replacements(&self) -> &ReplacingPhrases {
         &self.replacements
+    }
+}
+
+impl From<ReplacementData> for Data {
+    fn from(r: ReplacementData) -> Data {
+        Data::custom(r)
     }
 }
 

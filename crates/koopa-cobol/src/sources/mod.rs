@@ -13,10 +13,6 @@ pub mod program_area;
 pub mod replacement_data;
 pub mod replacing;
 mod source_format;
-// TEMP: replace with koopa_core version. Public (but hidden) only so the
-// integration tests can build a stand-in TokenSeparator.
-#[doc(hidden)]
-pub mod token_separation;
 
 pub use compiler_directives::{CompilerDirectives, DirectiveParser};
 pub use continuation_of_lines::ContinuationOfLines;

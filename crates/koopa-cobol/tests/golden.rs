@@ -4,8 +4,8 @@
 //! The pipeline is the non-preprocessing chain of `CobolTokens`:
 //! LineSplitter -> CompilerDirectives -> ProgramArea -> TokenSeparator ->
 //! InlineComments -> ContinuationOfLines (-> Replacing -> LOCCount).
-//! LineSplitter and TokenSeparator are not available in koopa-core yet, so
-//! minimal stand-ins are defined here. The DirectivesGrammar parse is
+//! TokenSeparator comes from koopa-core; LineSplitter is a minimal stand-in
+//! defined here. The DirectivesGrammar parse is
 //! replaced by a small hand-written recognizer for the directives used in
 //! the test data.
 
@@ -14,12 +14,11 @@ use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use koopa_cobol::sources::token_separation; // TEMP: replace with koopa_core version
 use koopa_cobol::sources::{
     CompilerDirectives, ContinuationOfLines, DirectiveParser, InlineComments, LOCCount, ProgramArea, Replacing,
 };
 use koopa_cobol::{SourceFormat, TabStops};
-use koopa_core::sources::{Source, Unseen};
+use koopa_core::sources::{Source, TokenSeparator, Unseen};
 use koopa_core::trees::Tree;
 use koopa_core::{Data, NodeName, Position, Tag, Token, TokenRef};
 
@@ -97,52 +96,6 @@ impl Source for TestLineSplitter {
 }
 
 // ---------------------------------------------------------------------------
-// Stand-in TokenSeparator.
-// ---------------------------------------------------------------------------
-
-struct TestTokenSeparator {
-    source: Box<dyn Source>,
-    unseen: Unseen,
-    pending: VecDeque<TokenRef>,
-}
-
-impl Source for TestTokenSeparator {
-    fn next(&mut self) -> Option<Data> {
-        if let Some(d) = self.unseen.pop() {
-            return Some(d);
-        }
-        if let Some(t) = self.pending.pop_front() {
-            return Some(Data::Token(t));
-        }
-        let d = self.source.next()?;
-        let t = match &d {
-            Data::Token(t) => t.clone(),
-            _ => return Some(d),
-        };
-        if t.has_tag(Tag::END_OF_LINE) {
-            return Some(Data::Token(t.with_tags(&[Tag::SEPARATOR])));
-        }
-        if !t.has_tag(Tag::PROGRAM_TEXT_AREA) || t.has_tag(Tag::COMMENT) {
-            return Some(d);
-        }
-        self.pending.extend(token_separation::apply(&t));
-        self.pending.pop_front().map(Data::Token)
-    }
-
-    fn unshift(&mut self, data: Data) {
-        self.unseen.push(data)
-    }
-
-    fn inner(&mut self) -> Option<&mut dyn Source> {
-        Some(self.source.as_mut())
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-}
-
-// ---------------------------------------------------------------------------
 // Stand-in directive recognizer, building trees shaped like the ones from
 // DirectivesGrammar.
 // ---------------------------------------------------------------------------
@@ -206,7 +159,7 @@ fn build(text: &str, format: SourceFormat, stage: &str, tab_length: i32, tab_sto
     if stage == "area" {
         return s;
     }
-    s = Box::new(TestTokenSeparator { source: s, unseen: Unseen::default(), pending: VecDeque::new() });
+    s = Box::new(TokenSeparator::new(s));
     if stage == "separator" {
         return s;
     }
@@ -317,4 +270,39 @@ fn find_source_through_chain() {
     let cd = s.find_source::<CompilerDirectives>().unwrap();
     assert_eq!(cd.format(), SourceFormat::FIXED);
     assert!(cd.handled_directives().is_empty());
+}
+
+/// Java loops forever on a floating continuation literal (`'ABC '-`) whose
+/// continuation line does not start with a string literal. The port gives up
+/// on the continuation: the literal is emitted as-is (still INCOMPLETE) and
+/// the next line is processed normally.
+#[test]
+fn floating_continuation_without_string_terminates() {
+    let text = "       DISPLAY 'ABC '-\n           X.\n       STOP RUN.\n";
+    let mut s = build(text, SourceFormat::FREE, "continuation", 1, TabStops::new());
+    let mut tokens = Vec::new();
+    while let Some(d) = s.next() {
+        assert!(tokens.len() < 1000, "ContinuationOfLines does not terminate");
+        if let Data::Token(t) = d {
+            tokens.push(t);
+        }
+    }
+    let texts: Vec<&str> =
+        tokens.iter().filter(|t| !t.has_any_tag(&[Tag::WHITESPACE, Tag::END_OF_LINE])).map(|t| t.text()).collect();
+    assert_eq!(texts, vec!["DISPLAY", "'ABC '-", "X", ".", "STOP", "RUN", "."]);
+    let literal = tokens.iter().find(|t| t.text() == "'ABC '-").unwrap();
+    assert!(literal.has_tags(&[Tag::STRING, Tag::INCOMPLETE, Tag::PROGRAM_TEXT_AREA]));
+
+    // A string literal on the next line still continues it.
+    let text = "       DISPLAY 'ABC '-\n           'DEF'.\n";
+    let mut s = build(text, SourceFormat::FREE, "continuation", 1, TabStops::new());
+    let mut program_text = String::new();
+    while let Some(d) = s.next() {
+        if let Data::Token(t) = d {
+            if t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::END_OF_LINE) {
+                program_text.push_str(t.text());
+            }
+        }
+    }
+    assert_eq!(program_text.trim(), "DISPLAY 'ABC DEF'.");
 }

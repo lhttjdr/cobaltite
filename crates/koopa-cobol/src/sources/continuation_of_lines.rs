@@ -5,16 +5,18 @@
 //! them, which is stripped again before the token leaves this source. The
 //! Rust tag set is closed, so here every piece of data travelling through
 //! this source's internal buffers carries a `handled` flag instead, with the
-//! same semantics (it survives re-tagging and is dropped on output).
+//! same semantics (it survives re-tagging and is dropped on output). The
+//! same flag also marks a floating-continuation literal whose continuation
+//! was given up on, which Java would retry forever (see
+//! `handle_floating_continuation_indicator`).
 
 use std::any::Any;
 use std::collections::VecDeque;
 
 use koopa_core::data::tokens;
-use koopa_core::sources::{Source, Unseen};
+use koopa_core::sources::{Source, TokenSeparationLogic, Unseen};
 use koopa_core::{Data, Tag, TokenRef};
 
-use super::token_separation; // TEMP: replace with koopa_core version
 use super::{get_line, SourceFormat};
 use crate::util::is_not_blank;
 
@@ -163,7 +165,15 @@ impl ContinuationOfLines {
                 }
                 self.pending_lines.push_back(Some(continuing_line));
 
-                logical_line.push_back(Item::token(incomplete));
+                // Deviation (infinite-loop guard): Java pushes the token back
+                // still tagged INCOMPLETE, so `get_logical_line` finds it
+                // again, grabs the same non-string continuing line again, and
+                // loops forever. Here the token is marked as handled: it is
+                // emitted exactly as it came in (still `STRING INCOMPLETE`,
+                // the `-` included), no further continuation is attempted for
+                // it, and the continuing line is processed normally
+                // afterwards.
+                logical_line.push_back(Item { data: Data::Token(incomplete), handled: true });
                 logical_line.append(continued_line);
                 return logical_line;
             }
@@ -269,7 +279,7 @@ impl ContinuationOfLines {
         logical_line.push_back(Item::token(opening_quote));
 
         let rest = tokens::subtoken_from(incomplete, 1).without_tags(&[Tag::INCOMPLETE]);
-        for t in token_separation::apply(&rest) {
+        for t in TokenSeparationLogic::apply(&rest) {
             logical_line.push_back(Item::token(t));
         }
 
@@ -400,7 +410,7 @@ impl ContinuationOfLines {
         let line_tokens: Vec<TokenRef> = continuing_line.iter().filter_map(|i| i.as_token().cloned()).collect();
         let continuing_program_text = tokens::join(&line_tokens, &[format.tag(), Tag::PROGRAM_TEXT_AREA]);
 
-        let mut continuing_tokens: VecDeque<TokenRef> = token_separation::apply(&continuing_program_text).into();
+        let mut continuing_tokens: VecDeque<TokenRef> = TokenSeparationLogic::apply(&continuing_program_text).into();
         let further_literal = continuing_tokens.pop_front().expect("at least the second quote");
 
         continued_line.push_back(closed_literal);
@@ -548,8 +558,11 @@ fn is_blank(line: &Line) -> bool {
     !line.iter().any(is_non_blank_text)
 }
 
+/// An incomplete token still awaiting continuation (`handled` ones were
+/// given up on; see `handle_floating_continuation_indicator`).
 fn is_incomplete_token(d: &Item) -> bool {
-    d.as_token()
+    !d.handled
+        && d.as_token()
         .map(|t| t.has_tags(&[Tag::PROGRAM_TEXT_AREA, Tag::INCOMPLETE]) && !t.has_tag(Tag::COMMENT))
         .unwrap_or(false)
 }

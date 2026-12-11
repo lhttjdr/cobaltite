@@ -2,6 +2,7 @@
 //!
 //! Mirrors `koopa.core.data` from the Java implementation.
 
+use std::any::Any;
 use std::cell::Cell;
 use std::cmp::Ordering;
 use std::fmt;
@@ -567,6 +568,20 @@ impl NodeName {
     }
 }
 
+/// Data defined outside koopa-core which flows through a stream. In Java any
+/// class could implement `Data` (e.g. `koopa.cobol.sources.ReplacementData`);
+/// here such data travels as [`Data::Custom`]. Implemented for every
+/// `'static` type with a `Debug` representation.
+pub trait CustomData: Any + fmt::Debug {
+    fn as_any(&self) -> &dyn Any;
+}
+
+impl<T: Any + fmt::Debug> CustomData for T {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
 /// Everything which can flow through a parse stream.
 #[derive(Clone)]
 pub enum Data {
@@ -579,11 +594,28 @@ pub enum Data {
     OnLand,
     /// A whole tree, used when parsing over syntax trees.
     Tree(Rc<Tree>),
+    /// Any other data (see [`CustomData`]). Not a marker, and not a token:
+    /// like in Java, consumers which don't know it ignore or pass it on.
+    Custom(Rc<dyn CustomData>),
 }
 
 impl Data {
     pub fn is_marker(&self) -> bool {
         matches!(self, Data::Start(_) | Data::End(_) | Data::InWater | Data::OnLand)
+    }
+
+    /// Wraps a custom value as data.
+    pub fn custom<T: CustomData>(value: T) -> Data {
+        Data::Custom(Rc::new(value))
+    }
+
+    /// The custom value of type `T`, if this is one.
+    pub fn as_custom<T: Any>(&self) -> Option<&T> {
+        match self {
+            // `(**c)`: the `Rc` itself is `CustomData` too (blanket impl).
+            Data::Custom(c) => (**c).as_any().downcast_ref::<T>(),
+            _ => None,
+        }
     }
 
     pub fn as_token(&self) -> Option<&TokenRef> {
@@ -598,6 +630,7 @@ impl Data {
         match (self, other) {
             (Data::Token(a), Data::Token(b)) => Rc::ptr_eq(a, b),
             (Data::Tree(a), Data::Tree(b)) => Rc::ptr_eq(a, b),
+            (Data::Custom(a), Data::Custom(b)) => Rc::ptr_eq(a, b),
             (Data::Start(a), Data::Start(b)) => a == b,
             (Data::End(a), Data::End(b)) => a == b,
             (Data::InWater, Data::InWater) => true,
@@ -611,6 +644,7 @@ impl Data {
         match self {
             Data::Token(t) => DataKey::Ptr(Rc::as_ptr(t) as *const () as usize),
             Data::Tree(t) => DataKey::Ptr(Rc::as_ptr(t) as *const () as usize),
+            Data::Custom(c) => DataKey::Ptr(Rc::as_ptr(c) as *const () as usize),
             Data::Start(n) => DataKey::Start(n.clone()),
             Data::End(n) => DataKey::End(n.clone()),
             Data::InWater => DataKey::InWater,
@@ -646,6 +680,7 @@ impl fmt::Display for Data {
             Data::InWater => f.write_str("[WATER["),
             Data::OnLand => f.write_str("]LAND]"),
             Data::Tree(t) => write!(f, "{}", t),
+            Data::Custom(c) => write!(f, "{:?}", c),
         }
     }
 }
@@ -659,5 +694,24 @@ impl fmt::Debug for Data {
 impl From<TokenRef> for Data {
     fn from(t: TokenRef) -> Data {
         Data::Token(t)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Debug, PartialEq)]
+    struct Note(u32);
+
+    #[test]
+    fn custom_data() {
+        let d = Data::custom(Note(7));
+        assert_eq!(d.as_custom::<Note>(), Some(&Note(7)));
+        assert_eq!(d.as_custom::<u32>(), None);
+        assert!(!d.is_marker() && d.as_token().is_none());
+        assert!(d.same(&d.clone()) && !d.same(&Data::custom(Note(7))));
+        assert_eq!(d.identity(), d.clone().identity());
+        assert_eq!(d.to_string(), "Note(7)");
     }
 }

@@ -1,13 +1,9 @@
 //! Applying replacements (`koopa.cobol.sources.Replacing`).
 //!
 //! In Java, `ReplacementData` implemented `Data` and so travelled in-band
-//! through the token stream. The Rust [`Data`] enum is closed and has no
-//! variant for it (yet). `Replacing` therefore uses an extractor function to
-//! recognize in-band replacement instructions:
-//! [`Replacing::new`] uses [`replacement_data_of`], which is the single place
-//! to update once `Data` gains a suitable variant (e.g. a
-//! `Data::Custom(Rc<dyn Any>)`); [`Replacing::with_extractor`] accepts any
-//! other recognizer.
+//! through the token stream. Here it travels as [`Data::Custom`].
+//! [`Replacing::new`] recognizes it with [`replacement_data_of`];
+//! [`Replacing::with_extractor`] accepts any other recognizer.
 
 use std::any::Any;
 use std::collections::VecDeque;
@@ -20,12 +16,10 @@ use super::{ReplacementData, ReplacingPhrases};
 /// Recognizes in-band [`ReplacementData`].
 pub type ReplacementDataExtractor = Box<dyn Fn(&Data) -> Option<ReplacementData>>;
 
-/// The default recognizer for in-band [`ReplacementData`].
-///
-/// TODO: `koopa_core::Data` has no variant to carry `ReplacementData` yet,
-/// so this never recognizes anything. Update it when one is added.
-pub fn replacement_data_of(_data: &Data) -> Option<ReplacementData> {
-    None
+/// The default recognizer for in-band [`ReplacementData`]: a
+/// [`Data::Custom`] holding one.
+pub fn replacement_data_of(data: &Data) -> Option<ReplacementData> {
+    data.as_custom::<ReplacementData>().cloned()
 }
 
 /// Applies replacement instructions it gets from its source by means of

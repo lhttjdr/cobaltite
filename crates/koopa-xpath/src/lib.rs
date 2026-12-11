@@ -240,7 +240,7 @@ pub(crate) fn tree_kind(t: &Tree) -> NodeKind {
                 NodeKind::Text
             }
         }
-        Data::Tree(_) => NodeKind::Other,
+        Data::Tree(_) | Data::Custom(_) => NodeKind::Other,
     }
 }
 

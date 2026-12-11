@@ -4,11 +4,10 @@ use std::collections::VecDeque;
 use std::fmt;
 use std::rc::Rc;
 
-use koopa_cobol::sources::replacing::ReplacementDataExtractor;
 use koopa_cobol::sources::{locate_sql_include_file, ReplacementData, Replacing, ReplacingPhrase};
 use koopa_cobol::{CobolProject, CopybookPaths, Copybooks, ParserKind, StandardCobolProject};
 use koopa_core::sources::{ListSource, Source};
-use koopa_core::{Data, NodeName, Position, Token};
+use koopa_core::{Data, Position, Token};
 
 #[test]
 fn copybook_lookup() {
@@ -78,25 +77,20 @@ impl ReplacingPhrase for Word {
 
 #[test]
 fn replacing_applies_in_band_instructions() {
-    // Markers named "on"/"off" stand in for in-band ReplacementData.
     let phrases: Rc<Vec<Rc<dyn ReplacingPhrase>>> = Rc::new(vec![Rc::new(Word("A", "X"))]);
-    let p = phrases.clone();
-    let extract: ReplacementDataExtractor = Box::new(move |d: &Data| match d {
-        Data::Start(n) if &*n.name == "on" => Some(ReplacementData::new(true, false, p.clone())),
-        Data::Start(n) if &*n.name == "off" => Some(ReplacementData::new(false, false, p.clone())),
-        _ => None,
-    });
+    let on = Data::from(ReplacementData::new(true, false, phrases.clone()));
+    assert!(on.as_custom::<ReplacementData>().is_some_and(|r| r.activates()));
     let input = vec![
         tok("A", 1),
-        Data::Start(NodeName::new("t", "on")),
+        on,
         tok("A", 2),
         tok(",", 3),
         tok("B", 4),
         tok("A", 5),
-        Data::Start(NodeName::new("t", "off")),
+        Data::from(ReplacementData::new(false, false, phrases)),
         tok("A", 6),
     ];
-    let mut r = Replacing::with_extractor(Box::new(ListSource::new(input)), extract);
+    let mut r = Replacing::new(Box::new(ListSource::new(input)));
     let mut out = Vec::new();
     while let Some(d) = r.next() {
         out.push(d.as_token().unwrap().text().to_string());
