@@ -3,5 +3,12 @@
 version = 4
 
 [[package]]
+name = "koopa-cobol"
+version = "0.1.0"
+dependencies = [
+ "koopa-core",
+]
+
+[[package]]
 name = "koopa-core"
 version = "0.1.0"

@@ -1,0 +1,72 @@
+//! How COBOL files should be handled (`koopa.cobol.CobolProject` and
+//! `koopa.cobol.util.CopybookPaths`).
+
+use std::path::{Path, PathBuf};
+
+use crate::sources::SourceFormat;
+use crate::util::TabStops;
+
+/// Which top level grammar rule should be used for a file. This replaces
+/// `CobolProject.parserFor(File)`, which returned a grammar rule; the
+/// parser layer maps this onto its own rules (`copybook` and
+/// `compilationGroup` in the Java `CobolGrammar`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ParserKind {
+    Copybook,
+    CompilationGroup,
+}
+
+/// The CobolProject defines how COBOL files should be handled: what
+/// formatting do they use, which files are copybooks, where is a certain
+/// named copybook ?
+///
+/// Compared to Java, `getGrammar()` is left out (the grammar lives in the
+/// parser layer), and `parserFor` returns a [`ParserKind`].
+pub trait CobolProject {
+    /// The `source_file` is looking for copybook `text_name` of
+    /// `library_name`. Returns the right file for that copybook, if found.
+    fn locate_copybook(&self, text_name: &str, library_name: Option<&str>, source_file: Option<&Path>)
+        -> Option<PathBuf>;
+
+    /// Which grammar rule should be used to parse the file ?
+    fn parser_for(&self, file: Option<&Path>) -> ParserKind;
+
+    fn default_format(&self) -> SourceFormat;
+    fn set_default_format(&mut self, format: SourceFormat);
+    fn format(&self, file: Option<&Path>) -> SourceFormat;
+
+    /// The default tab length, as a number of spaces.
+    fn default_tab_length(&self) -> i32;
+    /// Sets the default tab length. Fails for values below 1 (Java threw an
+    /// `IllegalArgumentException`).
+    fn set_default_tab_length(&mut self, tab_length: i32) -> Result<(), String>;
+    fn tab_length(&self, file: Option<&Path>) -> i32;
+
+    fn default_tab_stops(&self) -> &TabStops;
+    fn set_default_tab_stops(&mut self, tab_stops: TabStops);
+    fn tab_stops(&self, file: Option<&Path>) -> &TabStops;
+
+    fn is_default_preprocessing(&self) -> bool;
+    fn set_default_preprocessing(&mut self, preprocessing: bool);
+    fn is_preprocessing(&self, file: Option<&Path>) -> bool;
+
+    /// A copy of this project with the same settings.
+    fn duplicate(&self) -> Box<dyn CobolProject>;
+
+    /// The copybook paths, for projects which implement [`CopybookPaths`].
+    /// This replaces the `instanceof StandardCobolProject` checks in Java
+    /// (e.g. in `SqlInclude`). `None` for projects without copybook paths.
+    fn copybook_paths(&self) -> Option<&[PathBuf]> {
+        None
+    }
+}
+
+/// Define copybook locations by lookup paths. All paths should identify
+/// folders, not files.
+pub trait CopybookPaths {
+    /// Adds a path. Fails if the path is not a folder (Java threw an
+    /// `IllegalArgumentException`).
+    fn add_copybook_path(&mut self, path: PathBuf) -> Result<(), String>;
+    fn remove_copybook_path(&mut self, path: &Path);
+    fn get_copybook_paths(&self) -> &[PathBuf];
+}

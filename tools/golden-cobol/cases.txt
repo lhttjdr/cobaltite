@@ -1,0 +1,17 @@
+# NAME FILE FORMAT STAGE [TABLENGTH [TABSTOPS]]
+# Read by tools/golden-cobol/generate.sh and crates/koopa-cobol/tests/golden.rs.
+continuation_all continuation.cbl FIXED all
+continuation_area continuation.cbl FIXED area
+continuation_crlf_all continuation_crlf.cbl FIXED all
+continuation_variable_all continuation.cbl VARIABLE all
+missing_all missing.cbl FIXED all
+areas_all areas.cbl FIXED all
+areas_directives areas.cbl FIXED directives
+areas_tabs_all areas.cbl FIXED all 4 8,12,16
+areas_tablength_all areas.cbl FIXED all 3
+free_all free.cbl FREE all
+free_inline free.cbl FREE inline
+variable_all variable.cbl VARIABLE all
+noeol_all noeol.cbl FIXED all
+nc215a_all NC215A.CBL FIXED all
+sq101m_all SQ101M.CBL FIXED all

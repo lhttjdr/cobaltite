@@ -1,0 +1,108 @@
+use std::path::{Path, PathBuf};
+
+use super::basic::BasicCobolProject;
+use crate::copybooks::locate_by_name;
+use crate::project::{CobolProject, CopybookPaths, ParserKind};
+use crate::sources::SourceFormat;
+use crate::util::TabStops;
+
+/// A [`BasicCobolProject`] which resolves copybooks by means of copybook
+/// paths (`koopa.cobol.projects.StandardCobolProject`).
+#[derive(Clone, Debug, Default)]
+pub struct StandardCobolProject {
+    basic: BasicCobolProject,
+    copybook_paths: Vec<PathBuf>,
+}
+
+impl StandardCobolProject {
+    pub fn new() -> StandardCobolProject {
+        StandardCobolProject::default()
+    }
+}
+
+impl CopybookPaths for StandardCobolProject {
+    fn add_copybook_path(&mut self, path: PathBuf) -> Result<(), String> {
+        if !path.is_dir() {
+            return Err(format!("Not a folder: {}", path.display()));
+        }
+        self.copybook_paths.push(path);
+        Ok(())
+    }
+
+    fn remove_copybook_path(&mut self, path: &Path) {
+        if let Some(i) = self.copybook_paths.iter().position(|p| p == path) {
+            self.copybook_paths.remove(i);
+        }
+    }
+
+    fn get_copybook_paths(&self) -> &[PathBuf] {
+        &self.copybook_paths
+    }
+}
+
+impl CobolProject for StandardCobolProject {
+    fn locate_copybook(&self, text_name: &str, library_name: Option<&str>, source_file: Option<&Path>)
+        -> Option<PathBuf> {
+        locate_by_name(text_name, library_name, source_file, &self.copybook_paths)
+    }
+
+    fn parser_for(&self, file: Option<&Path>) -> ParserKind {
+        self.basic.parser_for(file)
+    }
+
+    fn default_format(&self) -> SourceFormat {
+        self.basic.default_format()
+    }
+
+    fn set_default_format(&mut self, format: SourceFormat) {
+        self.basic.set_default_format(format)
+    }
+
+    fn format(&self, file: Option<&Path>) -> SourceFormat {
+        self.basic.format(file)
+    }
+
+    fn default_tab_length(&self) -> i32 {
+        self.basic.default_tab_length()
+    }
+
+    fn set_default_tab_length(&mut self, tab_length: i32) -> Result<(), String> {
+        self.basic.set_default_tab_length(tab_length)
+    }
+
+    fn tab_length(&self, file: Option<&Path>) -> i32 {
+        self.basic.tab_length(file)
+    }
+
+    fn default_tab_stops(&self) -> &TabStops {
+        self.basic.default_tab_stops()
+    }
+
+    fn set_default_tab_stops(&mut self, tab_stops: TabStops) {
+        self.basic.set_default_tab_stops(tab_stops)
+    }
+
+    fn tab_stops(&self, file: Option<&Path>) -> &TabStops {
+        self.basic.tab_stops(file)
+    }
+
+    fn is_default_preprocessing(&self) -> bool {
+        self.basic.is_default_preprocessing()
+    }
+
+    fn set_default_preprocessing(&mut self, preprocessing: bool) {
+        self.basic.set_default_preprocessing(preprocessing)
+    }
+
+    fn is_preprocessing(&self, file: Option<&Path>) -> bool {
+        self.basic.is_preprocessing(file)
+    }
+
+    fn duplicate(&self) -> Box<dyn CobolProject> {
+        Box::new(self.clone())
+    }
+
+    fn copybook_paths(&self) -> Option<&[PathBuf]> {
+        Some(&self.copybook_paths)
+    }
+}
