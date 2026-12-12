@@ -5,7 +5,7 @@ use std::rc::Rc;
 use koopa_core::data::{Tag, TokenRef};
 use koopa_core::trees::Tree;
 
-fn counts(t: &TokenRef) -> bool {
+pub(crate) fn counts(t: &TokenRef) -> bool {
     t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_any_tag(&[Tag::COMMENT, Tag::SKIPPED]) && !t.text().trim().is_empty()
 }
 
@@ -33,6 +33,19 @@ fn join(tokens: &[TokenRef]) -> String {
         s.push_str(t.text());
     }
     s
+}
+
+/// Whether a node has its own data and procedures, such as a program.
+pub(crate) fn is_unit(node: &Tree) -> bool {
+    const UNITS: [&str; 6] = [
+        "sourceUnit",
+        "factoryDefinition",
+        "instanceDefinition",
+        "methodDefinition",
+        "iteratorDefinition",
+        "propertyDefinition",
+    ];
+    UNITS.iter().any(|u| node.is_node_named(u))
 }
 
 /// The text of a name.

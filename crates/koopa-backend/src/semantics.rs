@@ -24,7 +24,7 @@ pub fn model(retained: &Retained, dialect: ApiDialect) -> Model {
         ApiDialect::Hitachi => Dialect::Hitachi,
         ApiDialect::Hitachi64 => Dialect::Hitachi64,
     };
-    retained.tree.as_ref().map(|t| analyze(t, Options { dialect, hirdb })).unwrap_or_default()
+    retained.tree.as_ref().map(|t| analyze(t, Options { dialect, hirdb, ..Default::default() })).unwrap_or_default()
 }
 
 /// The problems found with names and data descriptions, and code which is

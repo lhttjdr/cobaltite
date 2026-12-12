@@ -6,7 +6,7 @@ use std::path::Path;
 use koopa_core::data::{DialectUse, Position};
 use koopa_core::trees::Tree;
 use koopa_semantics::flow::StepKind;
-use koopa_semantics::{Certainty, Model, Program};
+use koopa_semantics::{Access, Certainty, Model, Program};
 
 /// `file:line:column`, where the file may be a copybook.
 fn place(source: &Path, node: &Tree) -> String {
@@ -120,6 +120,37 @@ pub fn flow(p: &Program) -> String {
         if ends {
             out.push_str(&format!("{indent}  can end the program\n"));
         }
+    }
+    out
+}
+
+/// The lines where each data item is used. Those of a group are not repeated
+/// for the items in it.
+pub fn uses(p: &Program) -> String {
+    let mut out = format!("PROGRAM {}\n", p.name);
+    for (id, depth) in p.outline() {
+        let lines = |wanted: &[Access]| {
+            let found = p.uses.iter().filter(|u| u.item == id && !u.implicit && wanted.contains(&u.access));
+            let found: BTreeSet<i32> = found.filter_map(|u| u.node.start_position()).map(|p| p.linenumber as i32).collect();
+            found.iter().map(|l| l.to_string()).collect::<Vec<_>>().join(" ")
+        };
+        let item = &p.items[id];
+        let name = item.name.as_deref().unwrap_or("FILLER");
+        let mut line = format!("  {:<42}", format!("{}{:02} {}", "  ".repeat(depth), item.level, name));
+        let columns: [(&str, &[Access]); 4] = [
+            ("set", &[Access::Write, Access::Update, Access::ReadWrite]),
+            ("used", &[Access::Read, Access::ReadWrite]),
+            ("set or used", &[Access::Any]),
+            ("length used", &[Access::Length]),
+        ];
+        for (title, wanted) in columns {
+            let found = lines(wanted);
+            if !found.is_empty() {
+                line.push_str(&format!("  {title}: {found}"));
+            }
+        }
+        out.push_str(line.trim_end());
+        out.push('\n');
     }
     out
 }

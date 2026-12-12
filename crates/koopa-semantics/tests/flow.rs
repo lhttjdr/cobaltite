@@ -24,10 +24,9 @@ fn check(procedure: &str, expected: &[&str]) {
     let found: Vec<String> = p
         .issues
         .iter()
-        .map(|i| {
-            assert_eq!(i.certainty, Certainty::Remark, "{}", i.text);
-            text_of(&i.node)
-        })
+        .inspect(|i| assert_eq!(i.certainty, Certainty::Remark, "{}", i.text))
+        .filter(|i| i.text.ends_with("never executed"))
+        .map(|i| text_of(&i.node))
         .collect();
     assert_eq!(found, expected, "{procedure}");
 }

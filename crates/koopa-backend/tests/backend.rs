@@ -515,8 +515,14 @@ fn semantics_of_a_program_with_a_copybook() {
     assert!(Path::new(b_def.place.resource.as_ref().unwrap()).is_file());
     assert_eq!(b_def.layout.as_deref(), Some("offset 3, length 3"));
 
-    assert_eq!(s.messages.len(), 1, "{:?}", s.messages);
-    assert_eq!((s.messages[0].severity, s.messages[0].line), (Severity::Error, Some(11)));
+    let messages: Vec<_> = s.messages.iter().map(|m| (m.severity, m.line, m.text.as_str())).collect();
+    assert_eq!(
+        messages,
+        [
+            (Severity::Error, Some(11), "NOWHERE is not defined"),
+            (Severity::Warning, Some(10), "B is used, but never given a value"),
+        ]
+    );
 
     b.release(r.parse_id);
     assert!(b.semantics(r.parse_id, Dialect::Ibm).is_err());

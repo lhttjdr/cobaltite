@@ -6,7 +6,9 @@
 //! * its files, sections and paragraphs;
 //! * every name used in it, resolved to what it stands for
 //!   ([`Program::references`]);
-//! * the flow of control through its statements ([`Program::flow`]).
+//! * the flow of control through its statements ([`Program::flow`]);
+//! * where data items are given a value, and where that is used
+//!   ([`Program::uses`]).
 //!
 //! Koopa is an island parser, and copybooks may be missing. What cannot be
 //! known for sure is left out (a `None` layout) or reported as uncertain
@@ -14,13 +16,16 @@
 
 mod build;
 pub mod cics;
+mod embedded;
 pub mod flow;
+mod functions;
 pub mod hirdb;
 mod layout;
 pub mod picture;
 mod resolve;
 pub mod storage;
 mod syntax;
+mod uses;
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -30,6 +35,7 @@ use koopa_core::trees::Tree;
 pub use flow::Flow;
 pub use picture::{Category, Picture, PictureSettings};
 pub use storage::{Dialect, Sign, Usage};
+pub use uses::{Access, Use};
 pub use syntax::{not_understood, NotUnderstood, text_of, word_count};
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -37,13 +43,17 @@ pub struct Options {
     pub dialect: Dialect,
     /// Whether the SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
+    /// Items without a VALUE clause have a value from the start, as with
+    /// GnuCOBOL.
+    pub initialized: bool,
 }
 
 pub type ProgramId = usize;
 pub type ItemId = usize;
 
 /// The programs of one source file, in source order. Nested programs follow
-/// the program which contains them.
+/// the program which contains them. Functions, classes and methods count as
+/// programs.
 #[derive(Debug, Default)]
 pub struct Model {
     pub programs: Vec<Program>,
@@ -54,6 +64,13 @@ pub struct Program {
     pub name: String,
     pub parent: Option<ProgramId>,
     pub node: Rc<Tree>,
+    /// A class, or an object, factory or property in it: its methods, which are
+    /// programs as well, see all of its data.
+    pub is_object: bool,
+    /// Its data is as new in every call (INITIAL).
+    pub is_initial: bool,
+    /// Whether the names of intrinsic functions do not need the word FUNCTION.
+    pub(crate) all_intrinsic: bool,
     pub pictures: PictureSettings,
     /// Names from ALPHABET clauses which stand for UTF-32.
     utf32_alphabets: Vec<String>,
@@ -68,6 +85,8 @@ pub struct Program {
     pub others: Vec<OtherName>,
     pub references: Vec<Reference>,
     pub flow: Flow,
+    /// Those of the program's items, also in the programs it contains.
+    pub uses: Vec<Use>,
     pub issues: Vec<Issue>,
     /// Places where definitions may be missing: COPY statements which were
     /// not expanded, and source text the grammar did not understand.
@@ -389,9 +408,10 @@ pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
     for p in &mut model.programs {
         layout::compute(p, options.dialect);
     }
-    resolve::references(&mut model, options.hirdb);
+    resolve::references(&mut model, options);
     for p in &mut model.programs {
         flow::analyze(p);
     }
+    uses::analyze(&mut model, options);
     model
 }

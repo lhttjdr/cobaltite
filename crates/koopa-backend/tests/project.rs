@@ -256,7 +256,9 @@ fn oracle_copybooks_unless_the_project_has_its_own() {
            EXEC SQL INCLUDE ORACA END-EXEC.
        PROCEDURE DIVISION.
        MAIN-PARA.
+           EXEC SQL SELECT NAME INTO :WS-NAME FROM EMP END-EXEC.
            MOVE SQLERRML TO WS-NAME-LEN.
+           DISPLAY WS-NAME-ARR WS-NAME-LEN.
            DISPLAY SQLCODE SQLERRD(3) ORASTXTC ORASLNR.
            GOBACK.
 ";
@@ -336,6 +338,8 @@ fn db2_copybooks_and_types() {
        PROCEDURE DIVISION.
        MAIN-PARA.
            MOVE 3 TO WS-NOTE-LENGTH.
+           EXEC SQL INSERT INTO NOTES VALUES(:WS-NOTE) END-EXEC.
+           EXEC SQL DESCRIBE TABLE :WS-NOTE INTO :SQLDA END-EXEC.
            IF SQLSTATE = '00000' AND SQLWARNA = SPACE
                MOVE 10 TO SQLN
                DISPLAY SQLNAMEC(1) SQLERRD(3)
@@ -379,6 +383,7 @@ fn opentp1_copybooks() {
        PROCEDURE DIVISION.
        MAIN-PARA.
            CALL 'TXBEGIN' USING TX-RETURN-STATUS.
+           CALL 'TXINFO' USING TX-INFO-AREA TX-RETURN-STATUS.
            IF NOT TX-OK STOP RUN.
            MOVE 'SVC01' TO SERVICE-NAME.
            SET TPBLOCK TPNOTRAN TPREPLY X-OCTET TO TRUE.
@@ -386,6 +391,7 @@ fn opentp1_copybooks() {
            CALL 'TPACALL' USING TPSVCDEF-REC TPTYPE-REC TRN-AREA
                TPSTATUS-REC.
            IF TP-STATUS = 0 AND TX-IN-TRAN SET TPSUCCESS TO TRUE.
+           CALL 'TPRETURN' USING TPSVCRET-REC.
            GOBACK.
 ";
     let f = Folder::new(

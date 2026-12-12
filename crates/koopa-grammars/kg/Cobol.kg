@@ -4627,12 +4627,20 @@ def dliStatement =
       | segment: ['VARIABLE'] ['FIRST' | 'LAST'] 'SEGMENT' '(' value ')'
       | into:    'INTO' '(' value ')'
       | from:    'FROM' '(' value ')'
-      | `where:  'WHERE' '(' (parameter)+ ')'
+      | `where:  'WHERE' '(' ( fieldCondition ((AND | OR | '&' | '|') fieldCondition)* (%at ')') | (parameter)+ ) ')'
       | optionName ['(' value ')']
       )
 
     where def optionName =
         (%not '(') (%not ')') _ [++ ((@WORD _ | @NUMBER _ | '-')+)]
+    end
+
+    where def fieldCondition =
+        (fieldName : cobolWord)
+        ( '>' '=' | '=' '>' | '<' '=' | '=' '<' | '<' '>' | '=' | '>' | '<'
+        | 'EQ' | 'NE' | 'GT' | 'GE' | 'LT' | 'LE'
+        )
+        (identifier | literal)
     end
 
     where def value =
@@ -4655,7 +4663,7 @@ end
 
 def execHTMLStatement =
     (EXEC | EXECUTE) HTML
-    [text: ((%not END-EXEC) _)+]
+    [text: ( hostVariable : (':' ++ cobolWord) | (%not END-EXEC) _ )+]
     (`end : END-EXEC)
 end
 
@@ -4948,7 +4956,8 @@ end
 
 def replacingAllLeadingFirstOrTrailingPhrase =
     (ALL | LEADING | FIRST | TRAILING)
-    ( (identifier | literal) BY (identifier | literal) (locationPhrase)* )*
+    ( (%not (ALL | LEADING | FIRST | TRAILING)) # Guard against eager looping
+      (identifier | literal) BY (identifier | literal) (locationPhrase)* )*
 end
 
 def locationPhrase =

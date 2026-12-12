@@ -25,8 +25,12 @@ fn mq_copybooks() {
        MAIN-PARA.
            MOVE MQFMT-STRING TO MQMD-FORMAT OF MD-V.
            COMPUTE MQGMO-OPTIONS OF GMO-V = MQGMO-WAIT + MQGMO-CONVERT.
+           CALL 'MQGET' USING MD-V GMO-V.
            IF MQMD-FEEDBACK OF MD-L = MQRC-NO-MSG-AVAILABLE
                MOVE MQMI-NONE TO MQMD-MSGID OF MD-V
+           END-IF.
+           IF MQMD-ENCODING OF MD-V = MQENC-NATIVE
+               CALL 'MQPUT' USING MD-V
            END-IF.
            GOBACK.
 ";

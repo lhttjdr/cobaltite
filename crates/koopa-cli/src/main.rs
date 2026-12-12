@@ -28,9 +28,12 @@ Commands:
                                    be told.
   flow <source>...                 Print what each section and paragraph
                                    performs, goes to and falls through to.
+  uses <source>...                 Print the lines where each data item is
+                                   given a value, and where that is used.
   check <source>...                Report names which are not defined or
-                                   ambiguous, wrong data descriptions, and
-                                   code which is never executed.
+                                   ambiguous, wrong data descriptions, code
+                                   which is never executed, values which are
+                                   never used, and items without a value.
                                    Uncertain ones may be due to missing
                                    copybooks or unsupported syntax.
   unknown <source>...              List the text which the parser had to skip
@@ -279,6 +282,7 @@ fn main() -> ExitCode {
         "batch" => cmd_batch(&o),
         "layout" => cmd_semantic(&o, Show::Layout),
         "flow" => cmd_semantic(&o, Show::Flow),
+        "uses" => cmd_semantic(&o, Show::Uses),
         "check" => cmd_semantic(&o, Show::Problems),
         "unknown" => cmd_unknown(&o),
         "dialects" => cmd_dialects(&o),
@@ -459,6 +463,7 @@ fn cmd_query(o: &Options) -> ExitCode {
 enum Show {
     Layout,
     Flow,
+    Uses,
     Problems,
 }
 
@@ -497,16 +502,19 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 continue;
             }
         };
-        let model = koopa_semantics::analyze(tree, koopa_semantics::Options { dialect: o.dialect, ..Default::default() });
-        let text = if show != Show::Problems {
-            let shown = model.programs.iter().map(if show == Show::Layout { semantic::layout } else { semantic::flow });
-            shown.collect::<Vec<_>>().join("\n")
-        } else {
-            let (lines, certain) = semantic::problems(file, &model);
-            failed += certain;
-            // Those of --strict were reported above.
-            failed += if o.strict { o.syntax.check(&results.dialect_uses, Some(tree)).len() } else { 0 };
-            lines.iter().map(|l| format!("{}\n", l)).collect()
+        let model = koopa_semantics::analyze(tree, koopa_semantics::Options { dialect: o.dialect, initialized: o.syntax.name == "GC", ..Default::default() });
+        let each = |f: fn(&koopa_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
+        let text = match show {
+            Show::Layout => each(semantic::layout),
+            Show::Flow => each(semantic::flow),
+            Show::Uses => each(semantic::uses),
+            Show::Problems => {
+                let (lines, certain) = semantic::problems(file, &model);
+                failed += certain;
+                // Those of --strict were reported above.
+                failed += if o.strict { o.syntax.check(&results.dialect_uses, Some(tree)).len() } else { 0 };
+                lines.iter().map(|l| format!("{}\n", l)).collect()
+            }
         };
         if out.write_all(text.as_bytes()).is_err() {
             return ExitCode::from(3);

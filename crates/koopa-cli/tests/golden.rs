@@ -47,6 +47,8 @@ fn grammars() -> Rc<Grammars> {
 ///   or literals in it, which Java never finds;
 /// * SM202A (and the others): white space and line ends before a replacement
 ///   are kept, which Java loses;
+/// * NC216A, NC221A: in INSPECT ... REPLACING, `ALL x` after another phrase is
+///   the next phrase, not a figurative constant in the one before;
 /// * all others: text which Java skips as water is understood now. Only the
 ///   tokens' kind differs (land, not water) or the added nodes; what is valid
 ///   did not change. For some invalid files only the error differs. K3SNB is a copybook which parses only in part.

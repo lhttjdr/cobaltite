@@ -32,6 +32,9 @@ pub struct Flow {
     /// Whether all text was there and understood, and all procedure names are
     /// known. If not, there may be more ways to go than these.
     pub complete: bool,
+    /// Whether some of it can be executed at other times than the steps tell:
+    /// by declaratives, or by CICS when it has an exceptional condition.
+    pub asynchronous: bool,
     /// The statements which follow each other.
     blocks: Vec<Vec<StepId>>,
 }
@@ -58,8 +61,9 @@ pub enum StepKind {
     End(usize),
     /// Executes a section or paragraph, or the range from one to another.
     Perform { first: usize, last: usize },
-    /// Evaluates the condition of an inline PERFORM WITH TEST AFTER.
-    Test,
+    /// After each round of the PERFORM of a step: evaluates what comes BY,
+    /// and the condition WITH TEST AFTER.
+    Round(StepId),
     /// The end of the procedure division.
     Finish,
 }
@@ -292,6 +296,7 @@ fn build(p: &Program) -> Flow {
     for d in &divisions {
         b.division(d);
     }
+    b.flow.asynchronous |= !b.flow.declaratives.is_empty();
     b.flow
 }
 
@@ -299,7 +304,7 @@ fn build(p: &Program) -> Flow {
 fn find_divisions(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
     for c in node.children() {
         match c.name().unwrap_or_default() {
-            "sourceUnit" => {}
+            _ if is_unit(&c) => {}
             "procedureDivision" => out.push(c.clone()),
             _ => find_divisions(&c, out),
         }
@@ -371,16 +376,22 @@ impl Builder<'_> {
         found.unwrap_or_default()
     }
 
-    fn by_name(&self, name: &str) -> Vec<usize> {
-        let same = |(i, x): (usize, &Procedure)| (x.name == name).then_some(i);
-        self.p.procedures.iter().enumerate().filter_map(same).collect()
+    /// The labels in an embedded statement.
+    fn labels(&mut self, exec: &Rc<Tree>) -> Vec<usize> {
+        let mut out = Vec::new();
+        for n in embedded::names(exec).into_iter().filter(|n| n.is_procedure) {
+            let found = self.names.get(&Rc::as_ptr(&n.node)).cloned();
+            self.flow.complete &= found.is_some();
+            out.extend(found.unwrap_or_default());
+        }
+        out
     }
 
     /// Finds what statements do to others, in source order.
     fn look_ahead(&mut self, node: &Rc<Tree>, whenever: &mut HashMap<String, Vec<usize>>) {
         for c in node.children() {
             match c.name().unwrap_or_default() {
-                "sourceUnit" => continue,
+                _ if is_unit(&c) => continue,
                 // Nobody evaluated these.
                 "compilerIfStatement" | "placeholder" => self.flow.complete = false,
                 "copyStatement" => {
@@ -406,8 +417,7 @@ impl Builder<'_> {
                             let condition = condition.copied().collect::<Vec<_>>().join(" ");
                             let mut targets = Vec::new();
                             if !rest.contains(&"CONTINUE") {
-                                let name = rest.iter().rev().find(|w| **w != "END-EXEC").copied().unwrap_or_default();
-                                targets = self.by_name(name);
+                                targets = self.labels(&c);
                                 self.flow.complete &= !targets.is_empty();
                             }
                             whenever.insert(condition, targets);
@@ -626,9 +636,7 @@ impl Builder<'_> {
             }
             "execCICSStatement" => {
                 let command = first_below(&s, "cicsStatement");
-                if let Some(c) = &command {
-                    self.cics_labels(c, step);
-                }
+                self.cics_labels(&s, step);
                 if !command.is_some_and(|c| cics_leaves(&c)) {
                     self.link(step, after);
                 }
@@ -642,16 +650,10 @@ impl Builder<'_> {
 
     /// CICS goes to the labels of HANDLE CONDITION, AID and ABEND at some
     /// later command. For what can be reached, it may as well do so at once.
-    fn cics_labels(&mut self, command: &Rc<Tree>, step: StepId) {
-        let text = text_of(command).to_uppercase();
-        if text.split_whitespace().next() != Some("HANDLE") {
-            return;
-        }
-        for value in text.split('(').skip(1) {
-            let name = value.split(')').next().unwrap_or_default().trim();
-            for t in self.by_name(name) {
-                self.link(step, self.start_of(t));
-            }
+    fn cics_labels(&mut self, exec: &Rc<Tree>, step: StepId) {
+        for t in self.labels(exec) {
+            self.flow.asynchronous = true;
+            self.link(step, self.start_of(t));
         }
     }
 
@@ -678,17 +680,20 @@ impl Builder<'_> {
             .as_ref()
             .and_then(|p| p.child_named("testPosition"))
             .is_some_and(|t| says(&t, "AFTER"));
+        let has_by = phrase.as_ref().is_some_and(|p| {
+            p.has_child("by") || p.children_named("after").iter().any(|a| a.has_child("by"))
+        });
         let names = s.children_named("procedureName");
         if !names.is_empty() {
             let last = self.performs(&names, step, context);
-            self.link(last, after);
-            if phrase.is_some() {
-                // Again, or not even once.
-                self.link(last, step);
-                if !test_after {
-                    self.link(step, after);
-                }
+            if phrase.is_none() {
+                return self.link(last, after);
             }
+            let round = self.add(StepKind::Round(step), context.procedure);
+            self.link(last, round);
+            // Again, or not even once.
+            self.link(round, step);
+            self.link(if test_after { round } else { step }, after);
             return;
         }
         // Without an end, or with one by EXIT PERFORM only.
@@ -699,16 +704,18 @@ impl Builder<'_> {
         let Some(body) = s.child_named("nestedStatements") else { return self.link(step, after) };
         let again = match phrase {
             None => after,
-            Some(_) if test_after => self.add(StepKind::Test, context.procedure),
+            Some(_) if test_after || has_by => self.add(StepKind::Round(step), context.procedure),
             Some(_) => step,
         };
         let start = self.block(&body, again, Context { inline: Some((after, again)), ..context });
         self.link(step, start);
-        if again != step && again != after {
+        if test_after {
             self.link(again, start);
+        } else if again != step && again != after {
+            self.link(again, step);
         }
         if again != after && !forever {
-            self.link(again, after);
+            self.link(if test_after { again } else { step }, after);
         }
     }
 

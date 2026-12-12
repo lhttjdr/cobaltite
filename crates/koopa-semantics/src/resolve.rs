@@ -26,16 +26,16 @@ const BUILT_IN: &[&str] = &[
 /// Those which can be qualified, by a file or a report.
 const COUNTERS: &[&str] = &["LINAGE-COUNTER", "PAGE-COUNTER", "LINE-COUNTER"];
 
-pub(crate) fn references(model: &mut Model, hirdb: bool) {
+pub(crate) fn references(model: &mut Model, options: Options) {
     // Contained programs can use them as well.
     let cics = model.programs.iter().any(|p| p.parent.is_none() && cics::is_used(&p.node));
-    let hirdb = hirdb && model.programs.iter().any(|p| p.parent.is_none() && hirdb::is_used(&p.node));
+    let hirdb = options.hirdb && model.programs.iter().any(|p| p.parent.is_none() && hirdb::is_used(&p.node));
     for id in 0..model.programs.len() {
         let unit = model.programs[id].node.clone();
         let items = &model.programs[id].items;
         let entries = items.iter().enumerate().map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, cics, hirdb, entries, references, issues, reported };
+        let mut r = Resolver { model, id, dialect: options.dialect, cics, hirdb, entries, references, issues, reported };
         r.walk(&unit, Place::default());
         let (references, issues) = (r.references, r.issues);
         let p = &mut model.programs[id];
@@ -63,6 +63,7 @@ struct Place {
 struct Resolver<'a> {
     model: &'a Model,
     id: ProgramId,
+    dialect: Dialect,
     /// Whether the file is for CICS.
     cics: bool,
     /// Whether the file is for the preprocessor of HiRDB.
@@ -85,18 +86,40 @@ impl Resolver<'_> {
         for c in node.children() {
             let mut place = place;
             match c.name().unwrap_or_default() {
-                "sourceUnit" => continue,
-                "dataDivision" | "procedureDivision" | "selectStatement" => place.active = true,
+                _ if is_unit(&c) => continue,
+                "dataDivision" | "procedureDivision" | "selectStatement" | "ioControlParagraph" | "crtStatusIs"
+                | "cursorIs" | "accessor" => place.active = true,
                 _ if !place.active => {}
 
                 // Definitions, clauses handled when building the model, and
                 // what does not have names we could resolve.
-                "selectClause" | "assignClause" | "levelNumber" | "entryName" | "redefinesClause"
+                "selectClause" | "levelNumber" | "entryName" | "redefinesClause"
                 | "renamesClause" | "indexedBy" | "pictureClause" | "usageClause" | "typeNameTypeClause"
                 | "sameAsClause" | "constantEntry" | "communicationDescriptionEntry" | "sectionName"
-                | "paragraphName" | "functionName" | "copyStatement" | "replaceStatement" | "directive" | "execSQLStatement" | "execCICSStatement" | "execDLIStatement"
-                | "execHTMLStatement" | "execTextDataStatement" | "cicsValue" | "unknown"
-                | "water" => continue,
+                | "paragraphName" | "functionName" | "copyStatement" | "replaceStatement" | "directive"
+                | "execTextDataStatement" | "cicsValue" | "unknown" | "water" => continue,
+
+                "execSQLStatement" | "execCICSStatement" | "execHTMLStatement" => {
+                    for n in embedded::names(&c) {
+                        if n.is_procedure {
+                            self.procedure(&n.node, None, place);
+                        } else {
+                            let name = n.name.unwrap_or_else(|| name_of(&n.node));
+                            // Text in HTML can look like a variable.
+                            if !c.is_node_named("execHTMLStatement") || !self.candidates(&name, &[]).is_empty() {
+                                self.named(name, &n.node, &n.qualifiers, None);
+                            }
+                        }
+                    }
+                    continue;
+                }
+                // DL/I has names of data in two parentheses, as it takes one
+                // in a single pair for the name of the segment or PSB.
+                "value" if is("segment") || (is("option") && node.child_named("optionName").is_some_and(|n| name_of(&n) == "PSB")) => {
+                    if !has_own_text(&c) {
+                        continue;
+                    }
+                }
                 "fileName" if is("fdFileDescriptionEntry") || is("sdFileDescriptionEntry") => continue,
                 "reportName" if is("reportDescriptionEntry") => continue,
                 "dataName" if is("reportGroupDescriptionEntry") => continue,
@@ -135,6 +158,28 @@ impl Resolver<'_> {
                     self.data(&c, &[], None);
                     continue;
                 }
+                // ALL name
+                "symbolicCharacter" if is("figurativeConstant") => {
+                    self.data(&c, &[], None);
+                    let found = self.references.last().filter(|r| Rc::ptr_eq(&r.node, &c)).map(|r| &r.outcome);
+                    if let Some(&Outcome::Resolved(Target { definition: Definition::Item(_), .. })) = found {
+                        let text = format!("{} is a data item, not a symbolic character, so ALL cannot repeat it", name_of(&c));
+                        self.issues.push(Issue { certainty: Certainty::Sure, text, node: c.clone() });
+                    }
+                    continue;
+                }
+                // It can also be a name of the operating system.
+                "name" if is("assignToClause") => {
+                    if self.assigns_data_names() && !self.candidates(&name_of(&c), &[]).is_empty() {
+                        self.data(&c, &[], None);
+                    }
+                    continue;
+                }
+                // SET ... TO name
+                "name" if is("to") && node.parent().is_some_and(|p| p.is_node_named("setStatement")) => {
+                    self.data(&c, &[], None);
+                    continue;
+                }
                 "name" if is("classType") => {
                     self.data(&c, &[], None);
                     continue;
@@ -145,11 +190,20 @@ impl Resolver<'_> {
         }
     }
 
+    /// Whether ASSIGN TO can have the name of an item with the file's name in
+    /// it. With the others such a name is only for the operating system.
+    fn assigns_data_names(&self) -> bool {
+        self.dialect != Dialect::Ibm
+    }
+
     // -- data names ----------------------------------------------------------
 
     /// `key_of`: the table, for names in its KEY phrase.
     fn data(&mut self, node: &Rc<Tree>, qualifiers: &[Rc<Tree>], key_of: Option<ItemId>) {
-        let name = name_of(node);
+        self.named(name_of(node), node, qualifiers, key_of);
+    }
+
+    fn named(&mut self, name: String, node: &Rc<Tree>, qualifiers: &[Rc<Tree>], key_of: Option<ItemId>) {
         if !name.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '#' | '$' | '@'))
             || !name.chars().any(|c| c.is_alphabetic())
         {
@@ -183,6 +237,7 @@ impl Resolver<'_> {
             && wanted.iter().all(|q| hirdb::description(q) == Some(""));
         let built_in = of_cics
             || of_hirdb
+            || (wanted.is_empty() && functions::is_intrinsic(&name) && self.all_intrinsic())
             || if wanted.is_empty() { BUILT_IN.contains(&name.as_str()) } else { COUNTERS.contains(&name.as_str()) };
         let outcome = match found.as_slice() {
             [one] => {
@@ -195,10 +250,59 @@ impl Resolver<'_> {
                 }
                 Outcome::BuiltIn
             }
-            [] => Outcome::Undefined,
-            _ => Outcome::Ambiguous(found),
+            [] if self.is_property(&wanted) => {
+                self.alone(qualifiers);
+                Outcome::BuiltIn
+            }
+            [] => {
+                self.alone(qualifiers);
+                Outcome::Undefined
+            }
+            _ => {
+                self.alone(qualifiers);
+                Outcome::Ambiguous(found)
+            }
         };
         self.add(name, wanted, node, outcome, false);
+    }
+
+    /// FUNCTION ALL INTRINSIC is in the repository, also that of a containing
+    /// program.
+    fn all_intrinsic(&self) -> bool {
+        let mut program = Some(self.id);
+        while let Some(id) = program {
+            if self.model.programs[id].all_intrinsic {
+                return true;
+            }
+            program = self.model.programs[id].parent;
+        }
+        false
+    }
+
+    /// `PROPERTY OF OBJECT`
+    fn is_property(&self, qualifiers: &[String]) -> bool {
+        let [object] = qualifiers else { return false };
+        if object == "SELF" || object == "SUPER" {
+            return true;
+        }
+        match self.candidates(object, &[]).as_slice() {
+            [Target { program, definition: Definition::Item(i) }] => {
+                self.model.programs[*program].items[*i].usage == Usage::ObjectReference
+            }
+            [Target { program, definition: Definition::Other(i) }] => self.model.programs[*program].others[*i].kind == "class",
+            _ => false,
+        }
+    }
+
+    /// Qualifiers which can be told although what they qualify cannot.
+    fn alone(&mut self, qualifiers: &[Rc<Tree>]) {
+        for (i, q) in qualifiers.iter().enumerate() {
+            let outer: Vec<String> = qualifiers[i + 1..].iter().map(|q| name_of(q)).collect();
+            if let [one] = self.candidates(&name_of(q), &outer).as_slice() {
+                let outcome = Outcome::Resolved(*one);
+                self.references.push(Reference { name: name_of(q), qualifiers: outer, node: q.clone(), outcome });
+            }
+        }
     }
 
     /// Definitions with this name and these qualifiers; from the innermost
@@ -257,11 +361,12 @@ impl Resolver<'_> {
     fn is_global(&self, t: Target) -> bool {
         let p = &self.model.programs[t.program];
         match t.definition {
+            Definition::Procedure(_) => false,
+            _ if p.is_object => true,
             Definition::File(i) => p.files[i].global,
             Definition::Constant(i) => p.constants[i].global,
             // The configuration section applies to contained programs.
             Definition::Other(_) => true,
-            Definition::Procedure(_) => false,
             _ => self.item_of(t).is_some_and(|i| {
                 let record = &p.items[p.record_of(i)];
                 record.global || record.file.is_some_and(|f| p.files[f].global)

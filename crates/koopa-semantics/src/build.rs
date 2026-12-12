@@ -11,7 +11,7 @@ use crate::*;
 
 pub(crate) fn programs(tree: &Rc<Tree>, parent: Option<ProgramId>, model: &mut Model) {
     for c in tree.children() {
-        if c.is_node_named("sourceUnit") {
+        if is_unit(&c) {
             let id = model.programs.len();
             model.programs.push(program(&c, parent));
             programs(&c, Some(id), model);
@@ -23,7 +23,7 @@ pub(crate) fn programs(tree: &Rc<Tree>, parent: Option<ProgramId>, model: &mut M
 
 /// Like [`first_below`], but stays out of nested programs.
 fn part(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
-    unit.children().iter().filter(|c| !c.is_node_named("sourceUnit")).find_map(|c| {
+    unit.children().iter().filter(|c| !is_unit(c)).find_map(|c| {
         if c.is_node_named(name) { Some(c.clone()) } else { part(c, name) }
     })
 }
@@ -33,10 +33,16 @@ fn program(unit: &Rc<Tree>, parent: Option<ProgramId>) -> Program {
         .and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")))
         .map(|n| name_of(&n).trim_matches(['"', '\'']).to_string())
         .unwrap_or_default();
+    let contained = ["classDefinition", "valueTypeDefinition", "interfaceDefinition"];
+    let is_object = contained.iter().any(|n| unit.has_child(n))
+        || ["factoryDefinition", "instanceDefinition", "propertyDefinition"].iter().any(|n| unit.is_node_named(n));
     let mut p = Program {
         name,
         parent,
         node: unit.clone(),
+        is_object,
+        is_initial: part(unit, "programIdParagraph").is_some_and(|i| says(&i, "INITIAL")),
+        all_intrinsic: false,
         pictures: PictureSettings::default(),
         items: Vec::new(),
         conditions: Vec::new(),
@@ -47,11 +53,15 @@ fn program(unit: &Rc<Tree>, parent: Option<ProgramId>) -> Program {
         others: Vec::new(),
         references: Vec::new(),
         flow: Flow::default(),
+        uses: Vec::new(),
         issues: Vec::new(),
         gaps: Vec::new(),
         utf32_alphabets: Vec::new(),
         names: HashMap::new(),
     };
+    if let Some(n) = part(unit, "classIdParagraph").and_then(|i| first_below(&i, "typeParameterizedName")) {
+        p.other(&n, "class");
+    }
     if let Some(d) = part(unit, "environmentDivision") {
         p.environment(&d);
     }
@@ -95,6 +105,18 @@ impl Program {
                         self.utf32_alphabets.push(name_of(&n));
                     }
                 }
+                "classSpecifier" => self.first(&c, "className", "class"),
+                "interfaceSpecifier" => self.first(&c, "interfaceName", "interface"),
+                "delegateSpecifier" => self.first(&c, "delegateName", "delegate"),
+                "enumSpecifier" => self.first(&c, "enumName", "enumeration"),
+                "propertySpecifier" => self.first(&c, "propertyName", "property"),
+                "functionSpecifier" => {
+                    self.all_intrinsic |= says(&c, "ALL");
+                    for n in c.children_named("functionName") {
+                        let kind = if functions::is_intrinsic(&name_of(&n)) { "intrinsic function" } else { "function" };
+                        self.other(&n, kind);
+                    }
+                }
                 "classIs" => self.first_identifier(&c, "class name"),
                 "localeIs" => self.first_identifier(&c, "locale name"),
                 "mnemonicName" => self.other(&c, "mnemonic name"),
@@ -122,7 +144,11 @@ impl Program {
     }
 
     fn first_identifier(&mut self, node: &Rc<Tree>, kind: &'static str) {
-        if let Some(n) = first_below(node, "identifier") {
+        self.first(node, "identifier", kind);
+    }
+
+    fn first(&mut self, node: &Rc<Tree>, name: &str, kind: &'static str) {
+        if let Some(n) = first_below(node, name) {
             self.other(&n, kind);
         }
     }
@@ -166,7 +192,8 @@ impl Program {
                 "section" | "declarativeSection" => ("sectionName", true),
                 "paragraph" => ("paragraphName", false),
                 // Statements do not contain procedures.
-                "sentence" | "sourceUnit" => continue,
+                "sentence" => continue,
+                _ if is_unit(&c) => continue,
                 "copyStatement" => {
                     if !was_expanded(&c) {
                         self.gaps.push(c.clone());

@@ -46,7 +46,8 @@ fn layouts(data: &str) -> Vec<String> {
 fn issues(source: &str) -> Vec<String> {
     let m = model(source);
     let sure = |i: &Issue| if i.certainty == Certainty::Sure { "" } else { "? " };
-    m.programs.iter().flat_map(|p| p.issues.iter().map(|i| format!("{}{}", sure(i), i.text))).collect()
+    let wrong = |i: &&Issue| i.certainty != Certainty::Remark;
+    m.programs.iter().flat_map(|p| p.issues.iter().filter(wrong).map(|i| format!("{}{}", sure(i), i.text))).collect()
 }
 
 /// What each reference resolved to, as `NAME -> target`.
@@ -400,7 +401,7 @@ P. OPEN INPUT F. READ F INTO FS. MOVE K OF F TO FS. WRITE B.
     assert_eq!(p.files.len(), 1);
     assert_eq!(p.files[0].records.len(), 2);
     assert_eq!(p.qualified_name(1), "K OF A OF F");
-    assert!(p.issues.is_empty(), "{:?}", issues(source));
+    assert_eq!(issues(source), Vec::<String>::new());
 }
 
 fn with_copybooks(source: &str) -> Model {
@@ -423,7 +424,10 @@ fn only_missing_copybooks_are_gaps() {
     let source = |copy: &str| {
         program(&format!("01 A PIC X.\n>>SOURCE FORMAT IS FIXED\n       COPY {copy}.\n       01  B PIC X.\n      $SET SOURCEFORMAT\"FREE\""), "    MOVE WS-FROM-COPY TO B.\n    MOVE NOWHERE TO B.")
     };
-    let texts = |m: &Model| m.programs[0].issues.iter().map(|i| (i.text.clone(), i.certainty == Certainty::Sure)).collect::<Vec<_>>();
+    let texts = |m: &Model| {
+        let wrong = m.programs[0].issues.iter().filter(|i| i.certainty != Certainty::Remark);
+        wrong.map(|i| (i.text.clone(), i.certainty == Certainty::Sure)).collect::<Vec<_>>()
+    };
     let m = with_copybooks(&source("DIRECT"));
     assert_eq!(m.programs[0].items.len(), 3);
     assert_eq!(texts(&m), [("NOWHERE is not defined".to_string(), true)]);
@@ -447,4 +451,63 @@ fn usages_which_tell_their_size() {
         ),
         ["A 0+1", "B 0+2", "C 0+4", "D 0+8", "E 0+2", "F 0+8", "G 0+4", "H 0+8", "I 0+4"]
     );
+}
+
+/// Names in places which have their own syntax.
+#[test]
+fn names_in_special_places() {
+    let of = |data: &str, text: &str| {
+        let m = model(&program(data, text));
+        let p = &m.programs[0];
+        let names = p.references.iter().filter(|r| matches!(r.outcome, Outcome::Resolved(_))).map(|r| r.name.clone());
+        let problems = p.issues.iter().filter(|i| i.certainty == Certainty::Sure).map(|i| i.text.clone());
+        (names.collect::<Vec<_>>().join(" "), problems.collect::<Vec<_>>())
+    };
+    let data = "01 G.\n  05 A PIC 9.\n  05 B PIC 9.\n  05 T PIC 9 OCCURS 3.\n01 A-1 PIC 9.\n01 P POINTER.\n01 Q POINTER.";
+    let cases = [
+        ("SET P TO Q.", "P Q"),
+        ("EXEC SQL SELECT X INTO :G.A:A-1 FROM T END-EXEC.", "G A A-1"),
+        ("EXEC CICS SEND FROM(T OF G (B + 1)) LENGTH(LENGTH OF A-1) END-EXEC.", "G T B A-1"),
+        ("EXEC CICS HANDLE CONDITION ERROR(MAIN-PARA) END-EXEC.", "MAIN-PARA"),
+        ("EXEC SQL WHENEVER SQLERROR GO TO MAIN-PARA END-EXEC.", "MAIN-PARA"),
+        ("EXEC CICS RETURN RESP(A) RESP2(DFHRESP(NORMAL)) END-EXEC.", "A"),
+        ("EXEC DLI GU SEGMENT(A) INTO(G) SEGLENGTH(A-1) WHERE(A = B) END-EXEC.", "G A-1 B"),
+        ("EXEC DLI SCHD PSB((A)) END-EXEC.", "A"),
+    ];
+    for (text, names) in cases {
+        assert_eq!(of(data, text), (names.to_string(), Vec::new()), "{text}");
+    }
+    let wrong = [
+        ("SET P TO X.", "X is not defined"),
+        ("MOVE ALL X TO A.", "X is not defined"),
+        ("MOVE ALL B TO A.", "B is a data item, not a symbolic character, so ALL cannot repeat it"),
+        ("EXEC SQL SELECT X INTO :X FROM T END-EXEC.", "X is not defined"),
+        ("EXEC CICS SEND FROM(X) END-EXEC.", "X is not defined"),
+        ("EXEC CICS HANDLE CONDITION ERROR(X) END-EXEC.", "there is no section or paragraph X"),
+    ];
+    for (text, problem) in wrong {
+        assert_eq!(of(data, text).1, [problem], "{text}");
+    }
+}
+
+/// A class in the repository can be used like data, and an object has properties.
+#[test]
+fn classes_and_properties() {
+    let found = issues(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n  CLASS C AS 'C'.\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O USAGE OBJECT REFERENCE C.\n01 A PIC 9.\n\
+         PROCEDURE DIVISION.\n    SET O TO C. MOVE 1 TO A. SET P OF O TO A.\n",
+    );
+    assert_eq!(found, Vec::<String>::new());
+}
+
+/// Methods have their own data, and see that of the object.
+#[test]
+fn methods() {
+    let source = "IDENTIFICATION DIVISION.\nCLASS-ID. C.\nENVIRONMENT DIVISION.\nDATA DIVISION.\n\
+                  IDENTIFICATION DIVISION.\nOBJECT.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\nPROCEDURE DIVISION.\n\
+                  IDENTIFICATION DIVISION.\nMETHOD-ID. M1.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 B PIC 9.\nPROCEDURE DIVISION.\nP. MOVE A TO B. DISPLAY B.\nEND METHOD M1.\n\
+                  IDENTIFICATION DIVISION.\nMETHOD-ID. M2.\nPROCEDURE DIVISION.\nP. MOVE 1 TO A. DISPLAY B.\nEND METHOD M2.\n\
+                  END OBJECT.\nEND CLASS C.\n";
+    assert_eq!(issues(source), ["B is not defined"]);
 }
