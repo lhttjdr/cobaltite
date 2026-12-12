@@ -166,9 +166,16 @@ pub trait Backend: Send + Sync {
                 copies: Vec::new(),
                 skipped: Vec::new(),
                 names: Vec::new(),
+                between: Vec::new(),
             };
             progress(IndexProgress { done: i + 1, total, entry });
         }
+    }
+
+    /// Checks the calls between the programs in some files, as they were when
+    /// last indexed. Gives those files for which there is something to report.
+    fn link(&self, _files: &[String]) -> Vec<(String, Vec<Message>)> {
+        Vec::new()
     }
 
     /// The grammar source shown in the grammar view, if available, for the

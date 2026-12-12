@@ -1,0 +1,14 @@
+[package]
+name = "koopa-interp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Executes COBOL programs in the intermediate representation of koopa-ir"
+
+[dependencies]
+koopa-ir = { path = "../koopa-ir" }
+koopa-runtime = { path = "../koopa-runtime" }
+
+[dev-dependencies]
+koopa-parser = { path = "../koopa-parser" }
+koopa-semantics = { path = "../koopa-semantics" }

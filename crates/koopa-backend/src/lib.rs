@@ -33,8 +33,9 @@ use std::time::Instant;
 
 use koopa_api::{
     ApiError, Backend, BackendInfo, BatchRow, CancelFlag, Dialect, FileIndex, FileStatus, GrammarText, IndexJob,
-    IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, QueryHit, QueryResult, Semantics, Severity,
+    IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place, QueryHit, QueryResult, Semantics, Severity,
 };
+use koopa_semantics::calls::{link, summarize, Finding, Unit};
 
 use crate::convert::Retained;
 use crate::session::Session;
@@ -109,6 +110,9 @@ pub struct KoopaBackend {
     batch: WorkerThread,
     /// These index projects; started when first needed.
     indexers: OnceLock<Vec<WorkerThread>>,
+    /// For the files indexed so far: what other programs need to know of those
+    /// in it. Empty for what could not be parsed.
+    units: Arc<Mutex<HashMap<String, Vec<Unit<Place>>>>>,
 }
 
 impl Default for KoopaBackend {
@@ -123,6 +127,7 @@ impl KoopaBackend {
             main: WorkerThread::spawn("koopa-parser"),
             batch: WorkerThread::spawn("koopa-batch"),
             indexers: OnceLock::new(),
+            units: Arc::default(),
         }
     }
 
@@ -227,7 +232,7 @@ fn row(file: &str, settings: &ParserSettings, parsed: Result<(ParseResult, Vec<O
     }
 }
 
-fn index_file(w: &mut Worker, job: &IndexJob) -> Result<FileIndex, ApiError> {
+fn index_file(w: &mut Worker, job: &IndexJob) -> Result<(FileIndex, Vec<Unit<Place>>), ApiError> {
     let IndexJob { file, settings } = job;
     let session::Parsed { result, retained } = w.session.parse_file(file, settings)?;
     // Parsing only does this when it expands copybooks.
@@ -239,29 +244,36 @@ fn index_file(w: &mut Worker, job: &IndexJob) -> Result<FileIndex, ApiError> {
     let model = semantics::model(&retained, settings.dialect);
     let mut copies = index::copies(&retained, settings);
     index::add_sql_includes(&result, &mut copies);
-    Ok(FileIndex {
+    let units = summarize(&model).iter().map(|u| u.at(&|n| semantics::place(&retained, n))).collect();
+    let entry = FileIndex {
         lines: result.text.lines().count(),
         programs: index::programs(&retained, &model),
         calls: index::calls(&retained),
         copies,
         skipped: index::skipped(&retained),
         names: semantics::messages(&retained, &model),
+        between: Vec::new(),
         row: row(file, settings, Ok((result, values(&retained, settings)))),
-    })
+    };
+    Ok((entry, units))
 }
 
 /// As [`index_file`]; a file which cannot be parsed still gets an entry.
-fn index_or_error(w: &mut Worker, job: &IndexJob) -> FileIndex {
+fn index_or_error(w: &mut Worker, job: &IndexJob) -> (FileIndex, Vec<Unit<Place>>) {
     let parsed = catch_unwind(AssertUnwindSafe(|| index_file(w, job)))
         .unwrap_or_else(|e| Err(ApiError::new(format!("Internal parser error: {}", panic_text(e)))));
-    parsed.unwrap_or_else(|e| FileIndex {
-        row: row(&job.file, &job.settings, Err(e)),
-        lines: 0,
-        programs: Vec::new(),
-        calls: Vec::new(),
-        copies: Vec::new(),
-        skipped: Vec::new(),
-        names: Vec::new(),
+    parsed.unwrap_or_else(|e| {
+        let entry = FileIndex {
+            row: row(&job.file, &job.settings, Err(e)),
+            lines: 0,
+            programs: Vec::new(),
+            calls: Vec::new(),
+            copies: Vec::new(),
+            skipped: Vec::new(),
+            names: Vec::new(),
+            between: Vec::new(),
+        };
+        (entry, Vec::new())
     })
 }
 
@@ -276,11 +288,13 @@ impl Backend for KoopaBackend {
         let queue = Arc::new(Mutex::new(VecDeque::from(jobs)));
         let (tx, rx) = channel();
         for worker in workers {
-            let (queue, tx, cancel) = (queue.clone(), tx.clone(), cancel.clone());
+            let (queue, tx, cancel, all) = (queue.clone(), tx.clone(), cancel.clone(), self.units.clone());
             let _ = worker.send(Box::new(move |w| {
                 while !cancel.is_cancelled() {
                     let Some(job) = queue.lock().unwrap().pop_front() else { break };
-                    if tx.send(index_or_error(w, &job)).is_err() {
+                    let (entry, units) = index_or_error(w, &job);
+                    all.lock().unwrap().insert(job.file, units);
+                    if tx.send(entry).is_err() {
                         break;
                     }
                 }
@@ -290,6 +304,18 @@ impl Backend for KoopaBackend {
         for (i, entry) in rx.into_iter().enumerate() {
             progress(IndexProgress { done: i + 1, total, entry });
         }
+    }
+
+    fn link(&self, files: &[String]) -> Vec<(String, Vec<Message>)> {
+        let all = self.units.lock().unwrap();
+        let units: Vec<Vec<Unit<Place>>> = files.iter().map(|f| all.get(f).cloned().unwrap_or_default()).collect();
+        drop(all);
+        let messages = |found: Vec<Finding<Place>>| {
+            let mut out: Vec<Message> = found.into_iter().map(|f| semantics::message(f.place, f.certainty, f.text)).collect();
+            out.sort_by_key(|m| m.severity == Severity::Warning);
+            out
+        };
+        files.iter().cloned().zip(link(&units).into_iter().map(messages)).filter(|(_, m)| !m.is_empty()).collect()
     }
 
     fn info(&self) -> BackendInfo {

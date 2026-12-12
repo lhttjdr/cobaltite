@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use koopa_api::{
-    ApiError, CancelFlag, FileIndex, GrammarText, IndexProgress, ParseId, ParseRequest, ParseResult,
+    ApiError, Backend, CancelFlag, FileIndex, GrammarText, IndexProgress, ParseId, ParseRequest, ParseResult,
     ParserSettings, Semantics,
 };
 use koopa_project::{update, Config, ConfigError, ProjectInfo, Workspace, FILE_NAME};
@@ -137,6 +137,18 @@ pub fn close_project(state: State<'_, AppState>) {
     }
 }
 
+/// Checks the calls between the programs, of which some have changed. Emits a
+/// `calls-checked` event with the messages for each file which has any.
+fn check_calls(app: &AppHandle, open: &Open, backend: &dyn Backend, cancel: &CancelFlag) {
+    let Ok(files) = open.with(|o| o.workspace.indexed()) else { return };
+    let found = backend.link(&files);
+    // Another project may have been opened in the meantime.
+    if !cancel.is_cancelled() {
+        let _ = open.with(|o| o.workspace.set_between(&found));
+        let _ = app.emit("calls-checked", found);
+    }
+}
+
 /// Indexes files, or all programs. Emits an `index-progress` event per file.
 /// Resolves with whether it got to the end.
 #[tauri::command]
@@ -154,6 +166,7 @@ pub async fn index_project(app: AppHandle, state: State<'_, AppState>, files: Op
             }
         };
         backend.index(jobs, &mut add, &cancel);
+        check_calls(&app, &open, &*backend, &cancel);
         Ok(!cancel.is_cancelled())
     })
     .await
@@ -171,10 +184,10 @@ pub struct Refreshed {
 
 /// Takes in changes to the files of the project.
 #[tauri::command]
-pub async fn refresh_project(state: State<'_, AppState>, changed: Vec<String>) -> CmdResult<Refreshed> {
-    let open = state.open.clone();
+pub async fn refresh_project(app: AppHandle, state: State<'_, AppState>, changed: Vec<String>) -> CmdResult<Refreshed> {
+    let (open, backend) = (state.open.clone(), state.backend.clone());
     blocking(move || {
-        open.with(|o| match o.workspace.refresh(&changed) {
+        let refreshed = open.with(|o| match o.workspace.refresh(&changed) {
             Ok(r) => {
                 if r.restart {
                     o.cancel.cancel();
@@ -183,7 +196,11 @@ pub async fn refresh_project(state: State<'_, AppState>, changed: Vec<String>) -
                 Refreshed { info: o.workspace.info(), stale: r.stale, restart: r.restart, error: None }
             }
             Err(e) => Refreshed { info: o.workspace.info(), stale: Vec::new(), restart: false, error: Some(e.into()) },
-        })
+        })?;
+        // Programs may be gone, without another one to index.
+        let cancel = open.with(|o| o.cancel.clone())?;
+        check_calls(&app, &open, &*backend, &cancel);
+        Ok(refreshed)
     })
     .await
 }
