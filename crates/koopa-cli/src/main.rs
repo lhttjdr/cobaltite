@@ -71,6 +71,8 @@ Options for all commands:
                                    storage rules. Also, but not for layout,
                                    ILE, GC (GnuCOBOL), ACU (ACUCOBOL-GT), RM
                                    (RM/COBOL), TANDEM (HP NonStop) and ISO.
+                                   For one edition of the standard: ISO:1985,
+                                   ISO:2002, ISO:2014 or ISO:2023 (= ISO).
   --strict                         Warn about syntax which the dialect does not
                                    have, and names which are its reserved
                                    words, as far as known. For check these are
@@ -186,7 +188,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 let v = value(&mut i, a)?;
                 let v = v.to_uppercase();
                 o.syntax = Dialect::from_name(v.strip_suffix("64").unwrap_or(&v)).ok_or_else(|| {
-                    let known: Vec<&str> = koopa_parser::DIALECTS.iter().map(|d| d.name).collect();
+                    let known = koopa_parser::DIALECTS.iter().flat_map(|d| d.all_versions()).map(|d| d.full_name());
+                    let known: Vec<String> = known.collect();
                     format!("Unknown dialect: {v} (use {}).", known.join(", "))
                 })?;
                 storage = match v.as_str() {
@@ -588,7 +591,8 @@ fn cmd_dialects(o: &Options) -> ExitCode {
         }
     };
     let mut failed = 0;
-    let mut lacking = vec![0; koopa_parser::DIALECTS.len()];
+    let dialects: Vec<Dialect> = koopa_parser::DIALECTS.iter().flat_map(|d| d.all_versions()).collect();
+    let mut lacking = vec![0; dialects.len()];
     let mut out = std::io::stdout().lock();
     for file in &files {
         let results = match parser.parse_file(file) {
@@ -609,13 +613,13 @@ fn cmd_dialects(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         }
-        for (d, n) in koopa_parser::DIALECTS.iter().zip(&mut lacking) {
+        for (d, n) in dialects.iter().zip(&mut lacking) {
             *n += d.objections(&results.dialect_uses).len();
         }
     }
     eprintln!("{} files, {} failed to parse. Places with syntax which the dialect does not have:", files.len(), failed);
-    for (d, n) in koopa_parser::DIALECTS.iter().zip(&lacking) {
-        eprintln!("{:>8}  {:<8} {}", n, d.name, d.title);
+    for (d, n) in dialects.iter().zip(&lacking) {
+        eprintln!("{:>8}  {:<8} {}", n, d.full_name(), d.full_title());
     }
     if failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }

@@ -73,19 +73,21 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         preprocessing: settings.preprocessing,
         copybook_paths: builtin::copybook_paths(settings),
         copybook_extensions: settings.copybook_extensions.clone(),
-        strict: settings.strict.then(|| syntax_of(settings.dialect)),
+        strict: if settings.strict { Some(syntax_of(settings)?) } else { None },
     })
 }
 
-/// The dialect of the grammars for that of the settings.
-fn syntax_of(dialect: Dialect) -> koopa_grammars::dialects::Dialect {
-    let name = match dialect {
+/// The dialect of the grammars whose syntax the settings ask for.
+fn syntax_of(settings: &ParserSettings) -> Result<koopa_grammars::dialects::Dialect, ApiError> {
+    let name = match settings.dialect {
+        _ if !settings.syntax.is_empty() => &*settings.syntax,
         Dialect::Ibm => "IBM",
         Dialect::Mf => "MF",
         Dialect::Fujitsu | Dialect::Fujitsu64 => "FUJITSU",
         Dialect::Hitachi | Dialect::Hitachi64 => "HITACHI",
     };
-    koopa_grammars::dialects::Dialect::from_name(name).expect("one of DIALECTS")
+    koopa_grammars::dialects::Dialect::from_name(name)
+        .ok_or_else(|| ApiError::new(format!("Unknown dialect: {name}")))
 }
 
 impl Session {

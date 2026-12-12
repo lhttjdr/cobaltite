@@ -1,6 +1,7 @@
 //! The contents of a `koopa.toml`.
 
 use koopa_api::{CustomColumn, Dialect, ParserSettings, SourceFormat, SqlPrecompiler};
+use koopa_grammars::dialects::{Dialect as Syntax, DIALECTS};
 use serde::{Deserialize, Serialize};
 use toml_edit::{DocumentMut, Item, Table, Value};
 
@@ -73,8 +74,10 @@ impl Default for ProjectSection {
 pub struct Source {
     pub format: SourceFormat,
     pub dialect: Dialect,
-    /// Warn about syntax which the dialect does not have.
+    /// Warn about syntax which `syntax` does not have.
     pub strict: bool,
+    /// Whose syntax that is: `GC`, `ISO:1985`. That of the dialect if empty.
+    pub syntax: String,
     pub sql: SqlPrecompiler,
     /// UTF-8 if empty.
     pub encoding: String,
@@ -91,6 +94,7 @@ impl Default for Source {
             format: s.format,
             dialect: s.dialect,
             strict: s.strict,
+            syntax: s.syntax,
             sql: s.sql,
             encoding: s.encoding,
             extensions: ["cbl", "cob", "cobol", "pco"].map(String::from).to_vec(),
@@ -162,6 +166,8 @@ pub struct Override {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub strict: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub syntax: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sql: Option<SqlPrecompiler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encoding: Option<String>,
@@ -198,6 +204,13 @@ impl Config {
     fn check(&self) -> Result<(), ConfigError> {
         for e in self.overrides.iter().filter_map(|o| o.encoding.as_ref()).chain([&self.source.encoding]) {
             koopa_core::util::check_encoding(e).map_err(ConfigError::new)?;
+        }
+        for s in self.overrides.iter().filter_map(|o| o.syntax.as_ref()).chain([&self.source.syntax]) {
+            if !s.is_empty() && Syntax::from_name(s).is_none() {
+                let known = DIALECTS.iter().flat_map(|d| d.all_versions()).map(|d| d.full_name());
+                let known = known.collect::<Vec<_>>().join(", ");
+                return Err(ConfigError::new(format!("unknown syntax `{s}`, expected one of {known}")));
+            }
         }
         if self.parser.word_length < 0 {
             return Err(ConfigError::new("word-length must not be negative"));

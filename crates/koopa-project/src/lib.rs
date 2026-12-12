@@ -97,6 +97,7 @@ impl Project {
             format: c.source.format,
             dialect: c.source.dialect,
             strict: c.source.strict,
+            syntax: c.source.syntax.clone(),
             sql: c.source.sql,
             encoding: c.source.encoding.clone(),
             tab_length: c.source.tab_length,
@@ -136,6 +137,9 @@ impl Project {
             }
             if let Some(x) = o.strict {
                 s.strict = x;
+            }
+            if let Some(x) = &o.syntax {
+                s.syntax = x.clone();
             }
             if let Some(x) = o.sql {
                 s.sql = x;

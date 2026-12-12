@@ -205,6 +205,8 @@ export const ja: Messages = {
     dialect: "コンパイラー",
     dialectHint: "レイアウトの計算に使う記憶域の規則",
     strict: "このコンパイラーにない構文を警告する",
+    syntax: "構文の基準",
+    asCompiler: "上で選んだコンパイラー",
     strictHint: "マニュアルなどで確認できた構文だけを調べます。警告がなくても、コンパイルできるとは限りません",
     sql: "SQL プリコンパイラー",
     sqlHint: "プロジェクトに SQLCA などがないときに、どの製品の内蔵版を使うか",

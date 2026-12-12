@@ -18,6 +18,23 @@ export const DIALECTS: [Dialect, string][] = [
   ["hitachi", "Hitachi COBOL2002 (32-bit)"],
   ["hitachi64", "Hitachi COBOL2002 (64-bit)"],
 ];
+/** Whose syntax to check, if not that of the compiler. The names are those in
+ * crates/koopa-grammars/src/dialects.rs. */
+export const SYNTAXES: [string, string][] = [
+  ["IBM", "IBM Enterprise COBOL"],
+  ["ILE", "IBM ILE COBOL"],
+  ["MF", "Micro Focus"],
+  ["GC", "GnuCOBOL"],
+  ["ACU", "ACUCOBOL-GT"],
+  ["RM", "RM/COBOL"],
+  ["FUJITSU", "Fujitsu NetCOBOL"],
+  ["HITACHI", "Hitachi COBOL2002"],
+  ["TANDEM", "HP NonStop COBOL"],
+  ["ISO:1985", "ISO COBOL 1985"],
+  ["ISO:2002", "ISO COBOL 2002"],
+  ["ISO:2014", "ISO COBOL 2014"],
+  ["ISO:2023", "ISO COBOL 2023"],
+];
 export type SqlPrecompiler = "none" | "oracle" | "db2" | "hirdb";
 
 export interface CustomColumn {
@@ -289,6 +306,7 @@ export interface Config {
     format: SourceFormat;
     dialect: Dialect;
     strict: boolean;
+    syntax: string;
     sql: SqlPrecompiler;
     encoding: string;
     extensions: string[];
@@ -312,6 +330,7 @@ export interface Override {
   format?: SourceFormat;
   dialect?: Dialect;
   strict?: boolean;
+  syntax?: string;
   sql?: SqlPrecompiler;
   encoding?: string;
   "tab-length"?: number;

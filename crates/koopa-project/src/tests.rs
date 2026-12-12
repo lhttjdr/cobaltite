@@ -159,6 +159,15 @@ fn strict_for_some_files() {
 }
 
 #[test]
+fn syntax_for_some_files() {
+    let text = "[source]\nstrict = true\nsyntax = \"ISO:2002\"\n[[override]]\nfiles = \"old/**\"\nsyntax = \"ISO:1985\"\n";
+    let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
+    assert_eq!(p.settings_for(Path::new("x/A.cbl")).syntax, "ISO:2002");
+    assert_eq!(p.settings_for(Path::new("x/old/A.cbl")).syntax, "ISO:1985");
+    assert!(Config::parse("[source]\nsyntax = \"ISO:1999\"\n").unwrap_err().message.contains("ISO:1985, ISO:2002"));
+}
+
+#[test]
 fn sql_for_some_files() {
     let text = "[source]\nsql = \"oracle\"\n[[override]]\nfiles = \"db2/**\"\nsql = \"none\"\n";
     let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();

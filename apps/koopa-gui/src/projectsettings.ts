@@ -4,7 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { Annotation, EditorState, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, keymap, lineNumbers, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { api, DIALECTS, errorText, type Config, type ConfigProblem, type Dialect, type Override, type SourceFormat, type SqlPrecompiler } from "./api";
+import { api, DIALECTS, SYNTAXES, errorText, type Config, type ConfigProblem, type Dialect, type Override, type SourceFormat, type SqlPrecompiler } from "./api";
 import { h } from "./dom";
 import { editorPhrases, revealLine } from "./editor";
 import { t } from "./i18n";
@@ -230,7 +230,9 @@ export class ProjectSettings {
         this.select(p.encoding, c.source.encoding || "UTF-8", ENCODINGS, (v) => this.set((x) => { x.source.encoding = v; })),
         this.select(p.dialect, c.source.dialect, DIALECTS, (v) => this.set((x) => { x.source.dialect = v as Dialect; }), p.dialectHint),
         this.select(p.sql, c.source.sql, this.precompilers(), (v) => this.set((x) => { x.source.sql = v as SqlPrecompiler; }), p.sqlHint)),
-        this.checkbox(p.strict, c.source.strict, (v) => this.set((x) => { x.source.strict = v; })),
+        this.checkbox(p.strict, c.source.strict, (v) => this.set((x) => { x.source.strict = v; }, true)),
+        !c.source.strict ? [] : h("div", { class: "fields" },
+          this.select(p.syntax, c.source.syntax, [["", p.asCompiler], ...SYNTAXES], (v) => this.set((x) => { x.source.syntax = v; }))),
         h("p", { class: "hint" }, p.strictHint)),
       this.section(p.copybooks, p.copybooksHint,
         this.checkbox(p.expand, c.copybooks.expand, (v) => this.set((x) => { x.copybooks.expand = v; })),

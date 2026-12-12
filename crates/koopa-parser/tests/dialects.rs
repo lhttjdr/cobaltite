@@ -124,15 +124,21 @@ fn names_which_are_reserved() {
 
 #[test]
 fn lists_of_reserved_words() {
-    for d in DIALECTS {
+    for d in DIALECTS.iter().flat_map(|d| d.all_versions()) {
         // Nobody can do without these.
         for word in ["MOVE", "perform", "ZERO", "ACCEPT", "WRITE", "PROCEDURE"] {
-            assert_ne!(d.reserves(word), Some(false), "{word} for {}", d.name);
+            assert_ne!(d.reserves(word), Some(false), "{word} for {}", d.full_name());
         }
         assert_ne!(d.reserves("CUSTOMER"), Some(true));
     }
-    let known: Vec<&str> = DIALECTS.iter().filter(|d| d.reserves("MOVE").is_some()).map(|d| d.name).collect();
-    assert_eq!(known, ["IBM", "ILE", "GC", "TANDEM"]);
+    let known = DIALECTS.iter().flat_map(|d| d.all_versions()).filter(|d| d.reserves("MOVE").is_some());
+    let known: Vec<String> = known.map(|d| d.full_name()).collect();
+    assert_eq!(known, ["IBM", "ILE", "GC", "TANDEM", "ISO:1985", "ISO:2002", "ISO:2014"]);
+    // Words come and go.
+    assert_eq!(editions("01 GOBACK PIC X.", "CONTINUE."), ["2002", "2014"]);
+    assert_eq!(editions("01 AUTHOR PIC X.", "CONTINUE."), ["1985"]);
+    assert_eq!(editions("01 FUNCTION-POINTER PIC X.", "CONTINUE."), ["2014"]);
+    assert_eq!(editions("01 QUEUE PIC X.", "CONTINUE."), ["1985", "2002"]);
 }
 
 #[test]
@@ -163,4 +169,86 @@ fn names_of_programs_in_gnucobol() {
     assert_eq!(objections(source, "IBM"), ["LINAGE"]);
     // Other names are no different from before.
     assert_eq!(objections(&program("01 LINAGE PIC X.", "CONTINUE."), "GC"), ["LINAGE"]);
+}
+
+/// Which editions of the standard object to the statement.
+fn editions(data: &str, statement: &str) -> Vec<String> {
+    let source = program(data, statement);
+    let all = Dialect::from_name("ISO").unwrap().all_versions().map(|d| d.full_name());
+    all.filter(|d| !objections(&source, d).is_empty()).map(|d| d[4..].to_string()).collect()
+}
+
+#[test]
+fn editions_of_the_standard() {
+    let d = "01 A PIC X(5).";
+    // Came with a later one. From the lists of changes in the drafts, and what
+    // IBM's manual calls extensions to the standard of 1985.
+    let before_2002 = ["1985"];
+    for s in [
+        "GOBACK.",
+        "EXIT PERFORM.",
+        "MOVE FUNCTION ABS(1) TO A.",
+        "MOVE X'41' TO A.",
+        "MOVE N'a' TO A.",
+        "CALL 'X' USING BY VALUE A.",
+        "CALL 'X' RETURNING A.",
+        "INITIALIZE A WITH FILLER.",
+        "ACCEPT A FROM DATE YYYYMMDD.",
+        "ALLOCATE A.",
+        "STOP RUN WITH ERROR STATUS 1.",
+        "SET P TO NULL.",
+        "UNLOCK F.",
+    ] {
+        assert_eq!(editions(d, s), before_2002, "{s}");
+    }
+    let before_2014 = ["1985", "2002"];
+    for s in [
+        "IF A <> 'X' CONTINUE END-IF.",
+        "COMPUTE N ROUNDED MODE IS TRUNCATION = 1 / 3.",
+        "ADD 1 TO N ROUNDED MODE TOWARD-GREATER.",
+        "MOVE FUNCTION TRIM(A) TO A.",
+    ] {
+        assert_eq!(editions(d, s), before_2014, "{s}");
+    }
+    let before_2023 = ["1985", "2002", "2014"];
+    for s in ["DELETE FILE F.", "PERFORM UNTIL EXIT CONTINUE END-PERFORM.", "CONTINUE AFTER 5 SECONDS."] {
+        assert_eq!(editions(d, s), before_2023, "{s}");
+    }
+    assert_eq!(editions("01 A BINARY-LONG.", "CONTINUE."), before_2002);
+    assert_eq!(editions("01 A FLOAT-DECIMAL-16.", "CONTINUE."), before_2014);
+    // Removed.
+    for s in ["ALTER P1 TO PROCEED TO P2.", "STOP 'x'.", "GO TO."] {
+        assert_eq!(editions(d, s), ["2002", "2014", "2023"], "{s}");
+    }
+    assert_eq!(editions(d, "ENABLE INPUT C KEY A."), ["2014", "2023"]);
+    // A table of variable size needs its lower limit.
+    assert_eq!(editions("01 N PIC 9. 01 T. 02 A PIC X OCCURS 5 DEPENDING ON N.", "CONTINUE.").len(), 4);
+    assert!(editions("01 N PIC 9. 01 T. 02 A PIC X OCCURS 1 TO 5 DEPENDING ON N.", "CONTINUE.").is_empty());
+    assert_eq!(editions("01 N PIC 9. 01 T. 02 A PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON N.", "CONTINUE.").len(), 4);
+    // In all of them, and in none.
+    for s in ["COMPUTE N ROUNDED = FUNCTION LOG10(3).", "CALL 'X' USING BY CONTENT A.", "GO TO P1 P2 DEPENDING ON N."] {
+        assert_eq!(editions(d, s), Vec::<String>::new(), "{s}");
+    }
+    for s in ["STOP RUN RETURNING 4.", "ACCEPT A FROM COMMAND-LINE.", "DISPLAY A ERASE.", "SET P TO ENTRY 'X'."] {
+        assert_eq!(editions(d, s).len(), 4, "{s}");
+    }
+}
+
+#[test]
+fn names_of_editions() {
+    assert_eq!(Dialect::from_name("iso").unwrap().full_name(), "ISO:2023");
+    assert_eq!(Dialect::from_name("iso:1985").unwrap().full_title(), "ISO standard COBOL 1985");
+    assert_eq!(Dialect::from_name("GC").unwrap().full_name(), "GC");
+    assert!(Dialect::from_name("ISO:1999").is_none() && Dialect::from_name("GC:3.2").is_none());
+    let says = |d: &str, s: &str| parse(&program("01 A PIC X.", s), d).warnings[0].text.clone();
+    assert_eq!(
+        says("ISO:1985", "GOBACK."),
+        "GOBACK: ISO standard COBOL 1985 does not have this goback statement, which came with 2002."
+    );
+    assert_eq!(
+        says("ISO", "ALTER P1 TO P2."),
+        "ALTER: ISO standard COBOL 2023 does not have this alter statement, which 2002 removed."
+    );
+    // Others are not concerned.
+    assert!(objections(&program("01 A PIC X.", "GOBACK."), "GC").is_empty());
 }

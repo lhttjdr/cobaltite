@@ -42,6 +42,7 @@ koopa uses --preprocess -I copy PROG.CBL   # where data items are set and used
 koopa unknown -r src/                      # text the grammar does not know
 koopa dialects -r src/                     # syntax which not all dialects have
 koopa check --strict --dialect GC PROG.CBL # also what GnuCOBOL does not have
+koopa check --strict --dialect ISO:1985 PROG.CBL # ... or the standard of 1985
 koopa help                                 # all options
 ```
 
@@ -84,10 +85,12 @@ compared with what the compilers accept.
 
 All dialects share the grammar, and everything gets parsed whatever the dialect.
 The grammar marks what not all of them have: `%only(MF GC)` or `%except(IBM)`
-before a part of a rule. With `--strict` the syntax which the chosen dialect
-does not have gets reported, as do names which are its reserved words (known for
-IBM, ILE, GnuCOBOL and HP NonStop). This is not complete: syntax without a mark
-may be missing from some dialects too. The names of the dialects are in
+before a part of a rule. `%except(ISO<2002)` is for what came with the standard of
+2002, and `%except(ISO>=2002)` for what that removed. With `--strict` the syntax
+which the chosen dialect does not have gets reported, as do names which are its
+reserved words (known for IBM, ILE, GnuCOBOL, HP NonStop and the standard up to 2014). The editions of the
+standard are `ISO:1985`, `ISO:2002`, `ISO:2014` and `ISO:2023`. This is not
+complete: syntax without a mark may be missing from some dialects too. The names of the dialects are in
 `crates/koopa-grammars/src/dialects.rs`.
 
 ## Source encoding

@@ -205,6 +205,8 @@ export const zh: Messages = {
     dialect: "编译器",
     dialectHint: "布局按它的存储规则计算",
     strict: "对该编译器不支持的语法给出警告",
+    syntax: "按谁的语法检查",
+    asCompiler: "上面所选的编译器",
     strictHint: "只检查手册或常识能确定的部分，没有警告不代表一定能编译通过",
     sql: "SQL 预编译器",
     sqlHint: "项目中没有 SQLCA 等 copybook 时，使用哪一家的内置版本",

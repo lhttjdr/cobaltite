@@ -9,6 +9,7 @@ description = "Koopa projects: koopa.toml, and the files which belong to a proje
 [dependencies]
 koopa-api = { path = "../koopa-api" }
 koopa-core = { path = "../koopa-core" }
+koopa-grammars = { path = "../koopa-grammars" }
 encoding_rs = "0.8"
 globset = "0.4"
 serde = { version = "1", features = ["derive"] }

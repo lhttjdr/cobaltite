@@ -610,19 +610,14 @@ impl<T: Any + fmt::Debug> CustomData for T {
 /// for everybody.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DialectMark {
-    /// The dialects, as named by the grammar.
+    /// The dialects, as the grammar has them: `IBM`, or `ISO<2002` and
+    /// `ISO>=2002` for some versions only. What these mean is not known here.
     pub dialects: Vec<Rc<str>>,
     /// These dialects do not have this syntax (`%except`), rather than only
     /// these (`%only`).
     pub except: bool,
     /// The rule this is part of.
     pub rule: Rc<str>,
-}
-
-impl DialectMark {
-    pub fn allows(&self, dialect: &str) -> bool {
-        self.dialects.iter().any(|d| &**d == dialect) != self.except
-    }
 }
 
 impl fmt::Display for DialectMark {

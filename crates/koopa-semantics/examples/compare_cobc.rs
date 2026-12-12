@@ -30,7 +30,9 @@ const CONFIGURATIONS: &[(&str, &str)] = &[
     ("MF", "mf-strict"),
     ("ACU", "acu-strict"),
     ("RM", "rm-strict"),
-    ("ISO", "cobol2014"),
+    ("ISO:1985", "cobol85"),
+    ("ISO:2002", "cobol2002"),
+    ("ISO:2014", "cobol2014"),
 ];
 
 struct Case {

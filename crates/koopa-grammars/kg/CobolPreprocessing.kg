@@ -146,19 +146,19 @@ def integerLiteral =
 end
 
 def hexadecimal =
-    'H' ++ str
+    %except(ISO) 'H' ++ str
 end
 
 def alphanumericHexadecimal =
-    'X' ++ str
+    %except(ISO<2002) 'X' ++ str
 end
 
 def nationalAlphanumericHexadecimal =
-    'NX' ++ str
+    %except(ISO<2002) 'NX' ++ str
 end
 
 def booleanHexadecimal =
-    'BX' ++ str
+    %except(ISO<2002) 'BX' ++ str
 end
 
 private def hexadecimalLiteral =
@@ -171,16 +171,16 @@ end
 
 def booleanLiteral =
     ( booleanHexadecimal
-    | 'B' ++ str
+    | %except(ISO<2002) 'B' ++ str
     )
 end
 
 def nullTerminatedStringLiteral =
-    'Z' ++ str
+    %except(ISO) 'Z' ++ str
 end
 
 def nationalStringLiteral =
-    ( 'N' ++ str
+    ( %except(ISO<2002) 'N' ++ str
     | %only(FUJITSU HITACHI GC) 'NC' ++ str           # * Fujitsu, Hitachi
     | %only(HITACHI) 'ND' ++ str                      # * Hitachi
     )
@@ -188,7 +188,7 @@ end
 
 # [IBM Enterprise COBOL for z/OS 6.4]
 def dbcsStringLiteral =
-    'G' ++ str
+    %except(ISO) 'G' ++ str
 end
 
 # [IBM Enterprise COBOL for z/OS 6.4]
