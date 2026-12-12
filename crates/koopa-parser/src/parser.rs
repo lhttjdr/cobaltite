@@ -367,6 +367,7 @@ impl CobolParser {
         }
         if let Some(replace) = source.find_source::<Replace>() {
             preprocessed_directives += replace.handled_directives().len();
+            preprocessing_problems.extend(replace.problems().iter().cloned());
         }
 
         let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());

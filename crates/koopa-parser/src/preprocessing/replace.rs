@@ -24,12 +24,26 @@ pub struct Replace {
     grammar: &'static str,
     pending: VecDeque<Data>,
     handled: Vec<Rc<Tree>>,
+    problems: Vec<String>,
 }
 
 impl Replace {
     /// `grammar` names the grammar whose `replaceStatement` rule is used.
     pub fn new(source: Box<dyn Source>, grammars: Rc<Grammars>, grammar: &'static str) -> Replace {
-        Replace { source, unseen: Unseen::default(), grammars, grammar, pending: VecDeque::new(), handled: Vec::new() }
+        Replace {
+            source,
+            unseen: Unseen::default(),
+            grammars,
+            grammar,
+            pending: VecDeque::new(),
+            handled: Vec::new(),
+            problems: Vec::new(),
+        }
+    }
+
+    /// REPLACE statements which could not be handled.
+    pub fn problems(&self) -> &[String] {
+        &self.problems
     }
 
     /// All REPLACE statements which got handled, in syntax tree form.
@@ -55,16 +69,13 @@ impl Replace {
                 return self.pending.pop_front();
             };
 
-            // Note: as in Java, when the statement can not be parsed or
-            // handled its data is dropped.
-            let Some(replace) =
-                statement::parse_statement(&self.grammars, self.grammar, "replaceStatement", &replace_statement, false)
-            else {
-                self.pending.extend(line);
-                return self.pending.pop_front();
-            };
-
-            if !self.handle_replace_statement(replace, &mut line) {
+            let replace =
+                statement::parse_statement(&self.grammars, self.grammar, "replaceStatement", &replace_statement, false);
+            let handled = replace.is_some_and(|r| self.handle_replace_statement(r, &mut line));
+            if !handled {
+                // (Java dropped the statement.)
+                self.problems.push(format!("Could not parse {}", statement::text(&replace_statement)));
+                self.pending.extend(replace_statement);
                 self.pending.extend(line);
                 return self.pending.pop_front();
             }

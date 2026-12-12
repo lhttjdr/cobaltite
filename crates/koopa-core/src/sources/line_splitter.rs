@@ -9,8 +9,6 @@ use super::{Source, Unseen};
 use crate::data::{Data, Position, Tag, Token};
 
 /// The character Java ends up reading when it pushes back the result of a
-/// `read()` at end of file (`(char) -1`). See [`LineSplitter`].
-const JAVA_EOF_CHAR: char = '\u{FFFF}';
 
 /// Splits text into tokens which are either line endings (tagged
 /// [`Tag::END_OF_LINE`]) or hold one line of text (without tags).
@@ -21,15 +19,9 @@ const JAVA_EOF_CHAR: char = '\u{FFFF}';
 ///
 /// Positions are 1-based and count characters.
 ///
-/// # Faithfully reproduced Java quirk
-///
-/// The Java implementation reads its input through a `PushbackReader`, and
-/// when it checks for a multi-character line ending which runs into the end
-/// of the input, it pushes back `(char) -1`, i.e. `U+FFFF`. The effect is that
-/// when the text ends in a *partial* line ending (e.g. a lone trailing `\r`
-/// when `\r\n` is tried first), an extra `U+FFFF` character shows up at the
-/// end of the token stream. This port reproduces that exactly, so that
-/// positions and tokens match the Java output.
+/// Unlike in Java, a text which ends in a partial line ending (e.g. a lone
+/// trailing `\r` when `\r\n` is tried first) does not get an extra `U+FFFF`
+/// character at its end.
 pub struct LineSplitter {
     file: Option<PathBuf>,
     resource: Option<Rc<str>>,
@@ -159,10 +151,9 @@ impl LineSplitter {
     fn at_this_line_ending(&mut self, expected: &[char]) -> bool {
         let mut lookahead = Vec::with_capacity(expected.len());
         for &e in expected {
-            // Java: `(char) reader.read()`, which turns EOF into U+FFFF.
-            let c = self.read().unwrap_or(JAVA_EOF_CHAR);
-            lookahead.push(c);
-            if c != e {
+            let c = self.read();
+            lookahead.extend(c);
+            if c != Some(e) {
                 self.unread(&lookahead);
                 return false;
             }
@@ -282,9 +273,9 @@ mod tests {
     }
 
     #[test]
-    fn trailing_partial_line_ending_yields_ffff() {
+    fn trailing_partial_line_ending() {
         let mut s = LineSplitter::with_options(None, "a\r", line_endings::defaults(), true);
-        assert_eq!(dump(&mut s), vec!["[:1:1|a|:1:1]", "[:1:2|\r|:1:2] @END_OF_LINE", "[:2:1|\u{FFFF}|:2:1]"]);
+        assert_eq!(dump(&mut s), vec!["[:1:1|a|:1:1]", "[:1:2|\r|:1:2] @END_OF_LINE"]);
     }
 
     #[test]

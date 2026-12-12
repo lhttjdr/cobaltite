@@ -1437,7 +1437,7 @@ private def constantEntry_level01 =
     ( levelNumber : (1 | 01)             )
     ( entryName   : (FILLER | justAName) )
     CONSTANT [globalClause]
-    ( [AS] identifier | FROM justAName ) .
+    ( [AS] (identifier | literal) | FROM justAName ) .
 end
 
 # Seen in MF and GNU COBOL
@@ -1478,6 +1478,7 @@ private def dataDescriptionEntry_format1 =
     | classClause                      # STD.BK
     | defaultClause                    # STD.BK
     | destinationClause                # STD.BK
+    | dynamicLengthClause              # Issue 22
     | (invalidClause)+                 # STD.BK
     | presentWhenClause                # STD.BK
     | varyingClause                    # STD.BK
@@ -1542,6 +1543,11 @@ end
 
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+# ISO 2014, 13.18.19.
+def dynamicLengthClause =
+    DYNAMIC [LENGTH] [(%not LIMIT) justAName] [LIMIT [IS] integer]
+end
 
 def dataRecords =
     [DATA] ( RECORD [IS] | RECORDS [ARE] ) (dataName)+
@@ -2246,7 +2252,10 @@ end
 def sentence =
     ( .
     | compilerStatement
-    | statement (statement | compilerStatement | continuationOfStatement)* .
+    | statement (statement | compilerStatement | continuationOfStatement)*
+      ( .
+      | %not (%not (name [SECTION [segmentNumber]] .))   # Issue 49: compilers accept a missing period here.
+      )
     )
 end
 
@@ -2571,7 +2580,8 @@ def acceptFromOther =
     | LINE NUMBER
     | USER NAME
     | COMMAND-LINE
-    | STANDARD OBJECT identifier
+    | STANDARD OBJECT (identifier | alphanumericLiteral)
+    | SCREEN [dtLineColPositioning] [sizePhrase]               # [ACUCOBOL-GT]
     | THREAD HANDLE
     | WINDOW HANDLE
     | ENVIRONMENT ( identifier | alphanumericLiteral )
@@ -2749,7 +2759,7 @@ def callStatement =
         ( addressOf                       # [IBM Cobol zOS 4.2], CALL statement
         | lengthOf                        # [IBM Cobol zOS 4.2], CALL statement
         | omitted: OMITTED
-        | identifier (%not moreArithmeticOp)
+        | identifier (%not (moreArithmeticOp | '&'))
         | literal    (%not moreArithmeticOp)
         | arithmeticExpression
         )
@@ -2885,7 +2895,8 @@ end
 
 def displayStatement =
     DISPLAY
-    ( [positionSpecification]                                  # [MF - MS COBOL]
+    ( displayObject
+    | [positionSpecification]                                  # [MF - MS COBOL]
       ( ERASE                                                  # [MF - MS COBOL]
       | OMITTED                                                # [ACUCOBOL-GT]
       | identifier
@@ -2925,6 +2936,23 @@ def uponClause =
     | environmentName
     | mnemonicName
     )
+end
+
+# [ACUCOBOL-GT] Graphical objects. Those which are not listed here look just
+# like identifiers with options to the rule for DISPLAY.
+def displayObject =
+    ( STANDARD [GRAPHICAL] WINDOW
+    | LINE SIZE [IS]
+    )
+    [unknown: --> displayObjectEnd]
+    [title: TITLE [IS] (identifier | literal)]
+    [unknown: --> displayObjectEnd]
+
+
+  # Not somethingFollowingAStatement, as that includes SIZE [ERROR].
+  where private def displayObjectEnd =
+      (. | verb | COPY | ELSE | WHEN | [NOT] [ON] EXCEPTION | endOfStatementMarker)
+  end
 end
 
 def withNoAdvancing =
@@ -2976,6 +3004,7 @@ def screenEntryPhrase =
     | blinkPhrase
     | boldPhrase
     | capitalizationPhrase
+    | colorPhrase
     | controlPhrase
     | convertPhrase
     | cursorPhrase
@@ -3042,6 +3071,10 @@ def capitalizationPhrase =
     (UPPER | LOWER)
 end
 
+def colorPhrase =
+    (COLOR | COLOUR) [IS] (identifier_format2 | integerLiteral)
+end
+
 def controlPhrase =
     CONTROL [IS] (identifier_format2 | literal)
 end
@@ -3084,7 +3117,7 @@ def highPhrase =
 end
 
 def linePhrase =
-    (LEFTLINE | OVERLINE | UNDERLINE)
+    (LEFTLINE | OVERLINE | UNDERLINE | UNDERLINED)
 end
 
 def noAdvancing =
@@ -3120,7 +3153,7 @@ def scrollPhrase =
 end
 
 def securePhrase =
-    (SECURE | NO-ECHO)
+    (SECURE | NO-ECHO | NO ECHO)
 end
 
 def sizePhrase =
@@ -3140,7 +3173,7 @@ def timePhrase =
 end
 
 def timeoutPhrase =
-    (TIME-OUT | TIMEOUT) AFTER (identifier | integer)
+    (TIME-OUT | TIMEOUT) [AFTER] (identifier | integer)
 end
 
 def justificationPhrase =
@@ -3754,11 +3787,16 @@ end
 
 def openStatement =
     OPEN
-    ( INPUT (fileName [REVERSED | [WITH] NO REWIND])+
-    | OUTPUT (fileName [[WITH] NO REWIND])+
-    | I-O (fileName)+
-    | EXTEND (fileName)+
+    ( INPUT  [sharingPhrase] [retryPhrase] (fileName [REVERSED | [WITH] (NO REWIND | LOCK)])+
+    | OUTPUT [sharingPhrase] [retryPhrase] (fileName [[WITH] (NO REWIND | LOCK)])+
+    | I-O    [sharingPhrase] [retryPhrase] (fileName [[WITH] LOCK])+
+    | EXTEND [sharingPhrase] [retryPhrase] (fileName [[WITH] LOCK])+
     )+
+
+
+  where def sharingPhrase =
+      SHARING [WITH] ( ALL [OTHER] | NO [OTHER] | READ ONLY )
+  end
 end
 
 ## #############################################################################
@@ -3863,10 +3901,12 @@ def readStatement =
     
     [ ADVANCING [ON] LOCK
     | IGNORING LOCK
-    | [WITH] ( [KEPT | NO | IGNORE] LOCK
+    | retryPhrase
+    ]
+
+    [ [WITH] ( [KEPT | NO | IGNORE] LOCK
              | WAIT
              )
-    | retryPhrase
     ]
     
     [KEY [IS] qualifiedDataName]
@@ -4552,7 +4592,7 @@ def notOnOverflow =
 end
 
 def onException =
-    [ON] EXCEPTION nestedStatements
+    [ON] EXCEPTION [(%not verb) qualifiedDataName] nestedStatements
 end
 
 def notOnException =
@@ -5302,7 +5342,9 @@ end
 
 private def justAName =
     (%not hexadecimalLiteral)
-    cobolWord
+    ( cobolWord
+    | cobolWord: 'OPTIONS'             # Issue 2: only a keyword as the start of a paragraph.
+    )
 end 
 
 # Full Qualified Data name with subscripts.
@@ -5330,6 +5372,7 @@ end
 # -- ISO/IEC 1989:20xx FCD 1.0 (E); section 14.4
 def procedureName =
     ( 'COMMIT'                         # Issue 51, by Inaki GE
+    | 'ROLLBACK'                       # Issue 51
     | name
     )
     [ ( IN | OF ) sectionName    ]

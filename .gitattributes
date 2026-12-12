@@ -1,2 +1,4 @@
 # Golden outputs must be byte exact (token text may hold CR LF).
 tools/golden-parser/expected/** -text
+
+tools/golden-parser/*.tsv -text

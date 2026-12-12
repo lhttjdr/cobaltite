@@ -9,7 +9,7 @@ use std::any::Any;
 use std::collections::VecDeque;
 
 use koopa_core::sources::{Source, Unseen};
-use koopa_core::Data;
+use koopa_core::{Data, Tag, TokenRef};
 
 use super::{ReplacementData, ReplacingPhrases};
 
@@ -79,6 +79,12 @@ impl Replacing {
                 _ => return Some(data),
             };
 
+            // Nor can white space and the like start a match. (Java did try,
+            // and could lose it that way.)
+            if !can_start_match(&leftmost) {
+                return Some(data);
+            }
+
             // "The leftmost library text-word that is not a separator comma
             // or a separator semicolon is the first text-word used for
             // comparison."
@@ -99,10 +105,38 @@ impl Replacing {
                 }
             }
 
-            // No match: the leftmost text-word is copied as is.
-            return self.source.next();
+            // No match: the leftmost text-word is copied as is. All of it, as
+            // it may consist of several tokens. (Java only copied the first,
+            // and so could replace the 1 in A-1.)
+            let first = self.source.next();
+            if is_part_of_word(&leftmost) {
+                while let Some(d) = self.source.next() {
+                    if !d.as_token().is_some_and(is_part_of_word) {
+                        self.source.unshift(d);
+                        break;
+                    }
+                    self.replacement_tokens.push_back(d);
+                }
+            }
+            return first;
         }
     }
+}
+
+fn can_start_match(t: &TokenRef) -> bool {
+    !t.has_any_tag(&[
+        Tag::COMMENT,
+        Tag::WHITESPACE,
+        Tag::END_OF_LINE,
+        Tag::SKIPPED,
+        Tag::SEQUENCE_NUMBER_AREA,
+        Tag::INDICATOR_AREA,
+        Tag::IDENTIFICATION_AREA,
+    ])
+}
+
+fn is_part_of_word(t: &TokenRef) -> bool {
+    t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::SEPARATOR) && can_start_match(t)
 }
 
 impl Source for Replacing {

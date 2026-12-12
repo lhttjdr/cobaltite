@@ -28,6 +28,16 @@ pub fn indicates_comment(c: char) -> bool {
     matches!(c, '*' | '/' | '$' | 'D' | 'd')
 }
 
+/// Where the `>>D` starting a line ends, if there is one.
+fn debugging_indicator_end(text: &str, program_text_from: usize) -> Option<usize> {
+    let chars: Vec<char> = text.chars().collect();
+    let start = chars.windows(2).position(|w| w == ['>', '>'])?;
+    let blank_before = chars.get(program_text_from..start)?.iter().all(|c| c.is_whitespace());
+    let is_d = matches!(chars.get(start + 2), Some('D' | 'd'));
+    let blank_after = chars.get(start + 3).is_none_or(|c| c.is_whitespace());
+    (blank_before && is_d && blank_after).then_some(start + 3)
+}
+
 impl ProgramArea {
     pub fn new(source: Box<dyn Source>, tab_length: i32, tab_stops: TabStops) -> ProgramArea {
         let cheap_tabs = tab_length == 1 && tab_stops.undefined();
@@ -70,6 +80,19 @@ impl ProgramArea {
         }
 
         let format = SourceFormat::for_token(line);
+
+        // The debugging indicator of GnuCOBOL. It may be anywhere on the
+        // line, and works in all formats. (Java did not know it.)
+        if let Some(end) = debugging_indicator_end(text, if format == SourceFormat::FREE { 0 } else { 7 }) {
+            let indicator = tokens::subtoken(line, 0, end);
+            self.pending_tokens.push_back(indicator.with_tags(&[Tag::INDICATOR_AREA, format.tag()]));
+            if end < line.len() {
+                let rest = tokens::subtoken_from(line, end);
+                self.pending_tokens.push_back(rest.with_tags(&[Tag::COMMENT, format.tag()]));
+            }
+            return;
+        }
+
         match format {
             SourceFormat::FREE => {
                 let mut chars = text.chars();

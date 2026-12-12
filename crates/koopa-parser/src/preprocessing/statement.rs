@@ -185,3 +185,10 @@ pub(crate) fn unquote(name: &str) -> &str {
         name
     }
 }
+
+/// The program text of a statement, on one line, for messages.
+pub(crate) fn text(statement: &[Data]) -> String {
+    let words = statement.iter().filter_map(|d| d.as_token()).filter(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA));
+    let text: String = words.map(|t| if is_blank_text(t.text()) { " " } else { t.text() }).collect();
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}

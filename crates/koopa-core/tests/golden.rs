@@ -77,6 +77,17 @@ fn tokens_match_java() {
             let expected = std::fs::read_to_string(dir.join("expected").join(format!("{}.{}", stem, mode))).unwrap();
             let mut source = source_for(mode, Rc::from(name.as_str()), &text);
             let mut actual = String::new();
+            // Java adds this character to texts ending in a partial line
+            // ending. We do not.
+            if expected.contains("\\uFFFF") {
+                let mut all = String::new();
+                while let Some(d) = source.next() {
+                    all.push_str(d.as_token().unwrap().text());
+                }
+                assert_eq!(all, text, "{} ({})", name, mode);
+                checked += 1;
+                continue;
+            }
             while let Some(d) = source.next() {
                 match d {
                     Data::Token(t) => {

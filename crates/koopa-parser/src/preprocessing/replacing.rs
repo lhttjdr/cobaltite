@@ -9,7 +9,7 @@ use std::rc::Rc;
 use koopa_cobol::sources::{ReplacingPhrase, ReplacingPhrases};
 use koopa_cobol::util::eq_ignore_case;
 use koopa_core::data::tokens;
-use koopa_core::sources::Source;
+use koopa_core::sources::{ListSource, Source};
 use koopa_core::trees::Tree;
 use koopa_core::{Data, Tag, Tags, TokenRef};
 
@@ -157,35 +157,21 @@ impl ReplacingPhraseOperand {
     }
 }
 
-fn is_dummy_operand(tokens: &[TokenRef]) -> bool {
-    tokens.len() >= 3 && tokens[0].text() == ":" && tokens[tokens.len() - 1].text() == ":"
-}
-
+/// Splits an operand into text words, the same way as is done for the
+/// library text.
 fn prepare_for_matching(tokens: &[TokenRef]) -> Vec<String> {
-    let dummy = is_dummy_operand(tokens);
-    let mut words: Vec<String> = Vec::new();
-    let mut at_space = true;
-    for token in tokens {
-        // Discard anything that's not program text.
-        if !token.has_tag(Tag::PROGRAM_TEXT_AREA) || token.has_tag(Tag::COMMENT) {
-            continue;
-        }
-        // Newlines and spaces are not text words.
-        if is_newline(token) || is_considered_single_space(token) {
-            at_space = true;
-            continue;
-        }
-        // A separator starts a new word; so does anything after a space.
-        let starts_word = (token.has_tag(Tag::SEPARATOR) && !dummy) || at_space;
-        match words.last_mut() {
-            Some(last) if !starts_word => last.push_str(token.text()),
-            _ => words.push(token.text().to_string()),
-        }
-        // Note: as in Java, this also applies after a separator, so a token
-        // following a separator gets glued onto it.
-        at_space = false;
+    let mut source = ListSource::new(tokens.iter().cloned().map(Data::Token));
+    let mut seen = Vec::new();
+    let mut words = Vec::new();
+    while let Some(word) = text(next_text_word(&mut source, &mut seen).as_deref()) {
+        words.push(word);
     }
     words
+}
+
+/// Case does not matter, except in literals.
+fn same_word(a: &str, b: &str) -> bool {
+    if a.starts_with(['"', '\'']) { a == b } else { eq_ignore_case(a, b) }
 }
 
 impl fmt::Display for ReplacingPhraseOperand {
@@ -203,11 +189,28 @@ impl fmt::Display for ReplacingPhraseOperand {
 // ---------------------------------------------------------------------------
 
 fn is_program_text(t: &TokenRef) -> bool {
-    t.has_any_tag(&[Tag::PROGRAM_TEXT_AREA, Tag::SKIPPED]) && !t.has_tag(Tag::COMMENT)
+    t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_any_tag(&[Tag::COMMENT, Tag::SKIPPED])
 }
 
+/// Whether it ends a text word. What is between the two parts of a continued
+/// word is tagged as skipped, and so does not.
 fn is_blank(t: &TokenRef) -> bool {
-    is_program_text(t) && t.has_any_tag(&[Tag::COMMENT, Tag::END_OF_LINE, Tag::WHITESPACE])
+    !t.has_tag(Tag::SKIPPED) && t.has_any_tag(&[Tag::END_OF_LINE, Tag::WHITESPACE])
+}
+
+/// Commas and semicolons followed by a space are just like a space.
+fn is_separator_comma(t: &TokenRef, library: &mut dyn Source) -> bool {
+    if !is_program_text(t) || !matches!(t.text(), "," | ";") {
+        return false;
+    }
+    match library.next() {
+        None => true,
+        Some(next) => {
+            let blank = next.as_token().is_some_and(is_blank);
+            library.unshift(next);
+            blank
+        }
+    }
 }
 
 fn next_text_word(library: &mut dyn Source, seen: &mut Vec<TokenRef>) -> Option<Vec<TokenRef>> {
@@ -228,13 +231,13 @@ fn non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<TokenRef>) ->
                 return text_word;
             }
         };
-        if !is_program_text(&t) {
-            seen.push(t);
-            continue;
-        }
         if is_blank(&t) {
             library.unshift(data);
             return text_word;
+        }
+        if !is_program_text(&t) {
+            seen.push(t);
+            continue;
         }
         if t.has_tag(Tag::SEPARATOR) {
             if text_word.is_none() || building_dummy_operand {
@@ -271,7 +274,7 @@ fn skip_to_non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<Token
                 return;
             }
         };
-        if is_program_text(&t) && !is_blank(&t) {
+        if is_program_text(&t) && !is_blank(&t) && !is_separator_comma(&t, library) {
             library.unshift(d);
             return;
         }
@@ -282,6 +285,17 @@ fn skip_to_non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<Token
 fn unshift_stack(library: &mut dyn Source, seen: &mut Vec<TokenRef>) {
     while let Some(t) = seen.pop() {
         library.unshift(Data::Token(t));
+    }
+}
+
+fn at_blank(library: &mut dyn Source) -> bool {
+    match library.next() {
+        None => true,
+        Some(d) => {
+            let blank = d.as_token().is_none_or(is_blank);
+            library.unshift(d);
+            blank
+        }
     }
 }
 
@@ -318,6 +332,9 @@ pub struct ReplaceMatching {
 
 impl ReplacingPhrase for ReplaceMatching {
     fn applied_to(&self, library: &mut dyn Source, new_tokens: &mut VecDeque<Data>) -> bool {
+        if self.replacing.text_words().is_empty() {
+            return false;
+        }
         let mut seen: Vec<TokenRef> = Vec::new();
         let mut matched = true;
         for word in self.replacing.text_words() {
@@ -326,7 +343,7 @@ impl ReplacingPhrase for ReplaceMatching {
                 matched = false;
                 break;
             };
-            if !eq_ignore_case(word, &library_word) {
+            if !same_word(word, &library_word) {
                 matched = false;
                 break;
             }
@@ -388,6 +405,9 @@ impl ReplaceLeading {
 
 impl ReplacingPhrase for ReplaceLeading {
     fn applied_to(&self, library: &mut dyn Source, new_tokens: &mut VecDeque<Data>) -> bool {
+        if self.pattern.is_empty() {
+            return false;
+        }
         let mut seen: Vec<TokenRef> = Vec::new();
         let mut leading_blanks: Vec<TokenRef> = Vec::new();
 
@@ -409,10 +429,10 @@ impl ReplacingPhrase for ReplaceLeading {
             seen.push(t);
         }
 
-        // Read text words up to the pattern length.
+        // Read what may be the pattern, up to the next space.
         let mut tokens: Vec<TokenRef> = Vec::new();
         let mut sb = String::new();
-        while len(&sb) < self.pattern_length {
+        while len(&sb) < self.pattern_length && (sb.is_empty() || !at_blank(library)) {
             let next = next_text_word(library, &mut seen);
             let Some(next) = next.filter(|n| !n.is_empty()) else { break };
             sb.push_str(&text(Some(&next)).unwrap_or_default());
@@ -483,7 +503,7 @@ pub struct ReplaceTrailing {
 
 impl ReplaceTrailing {
     pub fn new(replacing: ReplacingPhraseOperand, by: ReplacingPhraseOperand) -> ReplaceTrailing {
-        let pattern = replacing.text_words().first().cloned().unwrap_or_default().to_uppercase();
+        let pattern = replacing.text_words().concat().to_uppercase();
         let pattern_length = len(&pattern);
         let replacement = if by.text_words().is_empty() { None } else { Some(by.tokens().to_vec()) };
         ReplaceTrailing { replacing, by, pattern, pattern_length, replacement }
@@ -492,6 +512,9 @@ impl ReplaceTrailing {
 
 impl ReplacingPhrase for ReplaceTrailing {
     fn applied_to(&self, library: &mut dyn Source, new_tokens: &mut VecDeque<Data>) -> bool {
+        if self.pattern.is_empty() {
+            return false;
+        }
         let mut seen: Vec<TokenRef> = Vec::new();
         if let Some(next) = next_text_word(library, &mut seen) {
             let text = text(Some(&next)).unwrap_or_default().to_uppercase();
@@ -502,7 +525,9 @@ impl ReplacingPhrase for ReplaceTrailing {
                     Some(replacement) => {
                         let mut parts = vec![head];
                         parts.extend(replacement.iter().cloned());
-                        new_tokens.push_back(Data::Token(tokens::join(&parts, &[Tag::PROGRAM_TEXT_AREA])));
+                        // (Java lost the tag for words here, and then could
+                        // not recognise the result as one.)
+                        new_tokens.push_back(Data::Token(tokens::join(&parts, &joined_tags(&parts))));
                     }
                 }
                 return true;

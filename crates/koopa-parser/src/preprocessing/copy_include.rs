@@ -90,9 +90,10 @@ impl CopyInclude {
             let Some(copy) =
                 statement::parse_statement(&self.grammars, self.grammar, "copyStatement", &copy_statement, true)
             else {
-                // Probably a malformed COPY statement. Note: as in Java, the
-                // data of the statement itself is dropped here.
-                self.pending.extend(line);
+                // Probably a malformed COPY statement. (Java dropped it.)
+                self.problems.push(format!("Could not parse {}", statement::text(&copy_statement)));
+                self.pending.extend(copy_statement);
+                self.unshift_all(line);
                 return self.pending.pop_front();
             };
 
@@ -100,9 +101,16 @@ impl CopyInclude {
                 self.pending.push_back(Data::Tree(copy));
             } else {
                 self.pending.extend(copy_statement);
-                self.pending.extend(line);
+                self.unshift_all(line);
                 return self.pending.pop_front();
             }
+        }
+    }
+
+    /// The rest of a line may hold another COPY statement.
+    fn unshift_all(&mut self, line: Line) {
+        for d in line.into_iter().rev() {
+            self.source.unshift(d);
         }
     }
 

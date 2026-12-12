@@ -41,6 +41,17 @@ fn grammars() -> Rc<Grammars> {
     Rc::new(koopa_grammars::build_grammars().0)
 }
 
+/// Rows to use instead of Java's, for files where Java is wrong. Each of these
+/// differences was reviewed:
+/// * SM201A, SM206A, SM208A: REPLACING of pseudo text with parentheses, signs
+///   or literals in it, which Java never finds;
+/// * SM202A (and the others): white space and line ends before a replacement
+///   are kept, which Java loses.
+fn corrections(tsv: &str) -> String {
+    let file = expected_dir().join("..").join(tsv.replace(".tsv", ".corrected.tsv"));
+    std::fs::read_to_string(file).unwrap_or_default()
+}
+
 /// Checks the files of one expected-results file. `xml_prefix` names the
 /// complete XML documents in `expected/xml` belonging to this suite.
 fn run(tsv: &str, folder: &str, config: ParserConfig, xml_prefix: &str) {
@@ -67,8 +78,13 @@ fn run(tsv: &str, folder: &str, config: ParserConfig, xml_prefix: &str) {
 
     let rows: Vec<&str> = expected.lines().skip(1).filter(|l| !l.is_empty()).collect();
     let (mut checked, mut failures) = (0, Vec::new());
+    let corrected = corrections(tsv);
     for (i, want) in rows.iter().enumerate() {
         let name = want.split('\t').next().unwrap();
+        // Is it still needed ?
+        let correction = corrected.lines().skip(1).find(|l| l.split('\t').next() == Some(name));
+        assert_ne!(correction, Some(*want), "the correction for {} equals Java's result", name);
+        let want = &correction.unwrap_or(want);
         let has_directives = want.split('\t').nth(7).map(|d| d != "0").unwrap_or(false);
         let has_xml = full_xml.iter().any(|x| x == name);
         if !full() && i % 16 != 0 && !has_directives && !has_xml {
