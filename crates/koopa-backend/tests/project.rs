@@ -356,3 +356,58 @@ fn db2_copybooks_and_types() {
     // 16 bytes, and 44 for each of 750 variables.
     assert_eq!(sizes, [("WS-NOTE", Some(1028)), ("SQLCA", Some(136)), ("SQLDA", Some(33016))]);
 }
+
+#[test]
+fn opentp1_copybooks() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TP1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  TPSVCDEF-REC.
+           COPY TPSVCDEF.
+       01  TPTYPE-REC.
+           COPY TPTYPE.
+       01  TPSTATUS-REC.
+           COPY TPSTATUS.
+       01  TPSVCRET-REC.
+           COPY TPSVCRET.
+       01  TX-RETURN-STATUS.
+           COPY TXSTATUS.
+       01  TX-INFO-AREA.
+           COPY TXINFDEF.
+           COPY DCTRN.
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+           CALL 'TXBEGIN' USING TX-RETURN-STATUS.
+           IF NOT TX-OK STOP RUN.
+           MOVE 'SVC01' TO SERVICE-NAME.
+           SET TPBLOCK TPNOTRAN TPREPLY X-OCTET TO TRUE.
+           MOVE 100 TO LEN OF TPTYPE-REC.
+           CALL 'TPACALL' USING TPSVCDEF-REC TPTYPE-REC TRN-AREA
+               TPSTATUS-REC.
+           IF TP-STATUS = 0 AND TX-IN-TRAN SET TPSUCCESS TO TRUE.
+           GOBACK.
+";
+    let f = Folder::new(
+        "opentp1",
+        &[
+            ("koopa.toml", b"[copybooks]\npaths = [\"tp1\"]\n"),
+            ("TP1.CBL", program.as_bytes()),
+            // A template of OpenTP1, which has to come from its own folder.
+            ("tp1/DCTRN.cbl", b"       01  TRN-AREA PIC X(8).\n"),
+        ],
+    );
+    let b = KoopaBackend::new();
+    let mut w = Workspace::open(&f.0).unwrap();
+    let all = w.programs();
+    index(&b, &mut w, &all);
+    let e = entry(&w, "TP1.CBL");
+    assert!(e.row.messages.is_empty() && e.names.is_empty(), "{:?} {:?}", e.row.messages, e.names);
+    assert!(e.copies.iter().all(|c| c.path.is_some()), "{:?}", e.copies);
+    let path = all.iter().find(|p| p.ends_with("TP1.CBL")).unwrap();
+    let settings = w.project().settings_for(Path::new(path));
+    let r = b.parse(&ParseRequest { path: path.clone(), settings }).unwrap();
+    let s = b.semantics(r.parse_id, Dialect::Hitachi).unwrap();
+    let sizes: Vec<_> = s.layouts[0].rows.iter().filter(|r| r.depth == 0).map(|r| r.size.unwrap()).collect();
+    assert_eq!(sizes, [55, 32, 12, 8, 4, 160, 8]);
+}

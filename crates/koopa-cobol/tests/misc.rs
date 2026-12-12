@@ -23,16 +23,25 @@ fn copybook_lookup() {
     std::fs::write(lib.join("SQLCA"), "").unwrap();
     std::fs::write(lib.join("NOTCOPY.txt"), "").unwrap();
     std::fs::write(sub.join("INLIB.cpy"), "").unwrap();
+    std::fs::write(lib.join("DCTRN.cbl"), "01 A PIC X.").unwrap();
+    std::fs::write(lib.join("OTHER.cbl"), "Program-Id. OTHER.").unwrap();
+    let last = root.join("last");
+    std::fs::create_dir_all(&last).unwrap();
+    std::fs::write(last.join("DCTRN.cpy"), "").unwrap();
 
     let prog = src.join("PROG.cbl");
     let mut project = StandardCobolProject::new();
     project.add_copybook_path(lib.clone()).unwrap();
+    project.add_copybook_path(last).unwrap();
     assert!(project.add_copybook_path(root.join("missing")).is_err());
 
     assert_eq!(project.locate_copybook("LOCAL", None, Some(&prog)), Some(src.join("LOCAL.cpy")));
     assert_eq!(project.locate_copybook("\"shared\"", None, Some(&prog)), Some(lib.join("Shared.CPY")));
     assert_eq!(project.locate_copybook("INLIB", Some("'SUB'"), Some(&prog)), Some(sub.join("INLIB.cpy")));
     assert_eq!(project.locate_copybook("NOTCOPY", None, Some(&prog)), None);
+    // The earlier folder wins, whatever the extension. Programs do not count.
+    assert_eq!(project.locate_copybook("DCTRN", None, Some(&prog)), Some(lib.join("DCTRN.cbl")));
+    assert_eq!(project.locate_copybook("OTHER", None, Some(&prog)), None);
     // The source file itself is excluded.
     assert_eq!(project.locate_copybook("PROG.cbl", None, Some(&prog)), None);
     assert_eq!(project.parser_for(Some(&src.join("LOCAL.cpy"))), ParserKind::Copybook);

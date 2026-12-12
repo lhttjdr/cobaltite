@@ -61,6 +61,22 @@ impl fmt::Display for IsCopybookNamed {
     }
 }
 
+/// Accepts copybooks which are named like programs, as those of OpenTP1 and
+/// XMAP3 are (`DCTRN.cbl`). Not in Java.
+struct IsSourceNamed(String);
+
+impl FilenameFilter for IsSourceNamed {
+    fn accept(&self, dir: &Path, name: &str) -> bool {
+        CobolFiles::global().is_cobol_file_name(name)
+            && eq_ignore_case(name_of(name), name_of(&self.0))
+            && std::fs::read(dir.join(name)).is_ok_and(|text| !has_program(&text))
+    }
+}
+
+fn has_program(text: &[u8]) -> bool {
+    text.windows(10).any(|w| w.eq_ignore_ascii_case(b"PROGRAM-ID"))
+}
+
 fn is_literal(name: &str) -> bool {
     name.len() >= 2
         && ((name.starts_with('"') && name.ends_with('"')) || (name.starts_with('\'') && name.ends_with('\'')))
@@ -77,7 +93,8 @@ fn unquote(name: &str) -> &str {
 /// The lookup shared by [`DefaultCopybookLocator`] and
 /// [`crate::StandardCobolProject`]: look in the source file's folder first,
 /// then in each copybook path, each possibly offset by the library name. The
-/// first match wins.
+/// first match wins. A copybook path can also have copybooks with the
+/// extension of programs.
 pub fn locate_by_name(
     text_name: &str,
     library_name: Option<&str>,
@@ -96,10 +113,14 @@ pub fn locate_by_name(
     if let Some(source) = source_file {
         found = util::find(&util::offset_path(library_name, source.parent()), &*filter, &util::first);
     }
-    if found.is_none() {
-        found = util::find(&util::offset_paths(library_name, copybook_paths), &*filter, &util::first);
+    if found.is_some() {
+        return found;
     }
-    found
+    let named_as_source = util::and(vec![util::exclude(source_file), Box::new(IsSourceNamed(text_name.into()))]);
+    util::offset_paths(library_name, copybook_paths).iter().find_map(|folder| {
+        let folder = std::slice::from_ref(folder);
+        util::find(folder, &*filter, &util::first).or_else(|| util::find(folder, &*named_as_source, &util::first))
+    })
 }
 
 /// Looks for copybooks by name, first next to the source file, then in each

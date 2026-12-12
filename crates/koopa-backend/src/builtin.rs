@@ -1,4 +1,4 @@
-//! Copybooks which belong to CICS or a precompiler rather than to a project.
+//! Copybooks which belong to CICS, OpenTP1 or a precompiler rather than to a project.
 //! Ours stand in for those of the vendor when a project does not have them.
 //!
 //! They are written to disk, so that they are found, read and opened the way
@@ -29,6 +29,16 @@ const CICS: &[(&str, &str)] = &[
     ("DFHBMSCA.cpy", include_str!("../builtin/cics/DFHBMSCA.cpy")),
 ];
 
+/// For XATMI and TX, the interfaces which OpenTP1 took over from X/Open.
+const XOPEN: &[(&str, &str)] = &[
+    ("TPSTATUS.cpy", include_str!("../builtin/xopen/TPSTATUS.cpy")),
+    ("TPSVCDEF.cpy", include_str!("../builtin/xopen/TPSVCDEF.cpy")),
+    ("TPSVCRET.cpy", include_str!("../builtin/xopen/TPSVCRET.cpy")),
+    ("TPTYPE.cpy", include_str!("../builtin/xopen/TPTYPE.cpy")),
+    ("TXINFDEF.cpy", include_str!("../builtin/xopen/TXINFDEF.cpy")),
+    ("TXSTATUS.cpy", include_str!("../builtin/xopen/TXSTATUS.cpy")),
+];
+
 /// The folders to search for copybooks. Those of the project come first.
 pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
     let mut paths: Vec<PathBuf> = settings.copybook_paths.iter().map(PathBuf::from).collect();
@@ -41,6 +51,8 @@ pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
     }
     // No setting for these: names with DFH are reserved for CICS.
     add("cics", CICS);
+    // Nor for these, as little else has such names.
+    add("xopen", XOPEN);
     paths
 }
 
@@ -107,7 +119,7 @@ mod tests {
 
     #[test]
     fn fits_every_source_format() {
-        for (name, text) in ORACLE.iter().chain(DB2).chain(CICS) {
+        for (name, text) in ORACLE.iter().chain(DB2).chain(CICS).chain(XOPEN) {
             assert!(text.lines().all(|l| l.len() <= 72 && l.is_ascii() && l.starts_with("      ")), "{name}");
         }
     }
