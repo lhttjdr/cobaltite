@@ -11,6 +11,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use koopa_cobol::sources::{CompilerDirectives, ContinuationOfLines, InlineComments, LOCCount, ProgramArea};
+use koopa_cobol::files::CobolFiles;
 use koopa_cobol::{SourceFormat, TabStops};
 use koopa_core::data::{Data, Position, TokenRef};
 use koopa_core::grammar::{Gid, Grammars};
@@ -33,6 +34,8 @@ pub struct ParseOptions {
     /// [`PreprocessingParser`].
     pub preprocessing: bool,
     pub copybook_paths: Vec<PathBuf>,
+    /// Extensions which make a file a copybook, also when looking one up.
+    pub copybook_extensions: Vec<String>,
 }
 
 /// Lines of code, as counted by `LOCCount`.
@@ -188,6 +191,12 @@ pub struct PreprocessingParser {
 
 impl Parser for PreprocessingParser {
     fn parse(&self, text: &str, path: &str, opts: &ParseOptions) -> ParseOutcome {
+        // `CobolParser` consults process-wide extensions, as Java does. The GUI
+        // has one set of settings, so its worker threads agree on them.
+        let extensions: Vec<&str> =
+            opts.copybook_extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();
+        CobolFiles::global_mut().set_copybook_extensions(&extensions);
+
         let config = koopa_parser::ParserConfig {
             format: opts.format,
             preprocessing: true,

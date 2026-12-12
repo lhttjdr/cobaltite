@@ -233,6 +233,25 @@ fn preprocessing_expands_copybooks() {
     assert!(r.tokens.len() > plain.tokens.len(), "{} vs {}", r.tokens.len(), plain.tokens.len());
     check_consistency(&r);
 
+    // The copybook extensions from the settings are used to find copybooks.
+    // (In this test rather than its own, as these are process-wide.)
+    let dir = temp_dir("extensions");
+    std::fs::write(dir.join("GREETING.INC"), "           DISPLAY 'HI'.\n").unwrap();
+    let text = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n       P.\n           COPY GREETING.\n";
+    let mut settings = ParserSettings {
+        preprocessing: true,
+        copybook_paths: vec![dir.to_string_lossy().into_owned()],
+        ..Default::default()
+    };
+    let copied = |r: &ParseResult| r.tokens.iter().any(|t| t.source.is_some());
+    let r = b.parse_text("a.cbl", text.to_string(), &settings).unwrap();
+    assert!(!copied(&r));
+    assert!(r.messages.iter().any(|m| m.severity == Severity::Warning), "missing copybook: {:?}", r.messages);
+    settings.copybook_extensions = vec![".inc".into()];
+    let r = b.parse_text("a.cbl", text.to_string(), &settings).unwrap();
+    assert!(r.valid_input && copied(&r), "{:?}", r.messages);
+    let _ = std::fs::remove_dir_all(&dir);
+
     // Free format text without COPY still parses with preprocessing on.
     let settings = ParserSettings { format: SourceFormat::Free, preprocessing: true, ..Default::default() };
     let r = b.parse_text("hello.cbl", FREE_SAMPLE.to_string(), &settings).unwrap();

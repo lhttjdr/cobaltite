@@ -83,6 +83,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         sticky_line_endings: settings.sticky_line_endings,
         preprocessing: settings.preprocessing,
         copybook_paths: settings.copybook_paths.iter().map(PathBuf::from).collect(),
+        copybook_extensions: settings.copybook_extensions.clone(),
     })
 }
 
