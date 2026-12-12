@@ -308,6 +308,8 @@ export interface FileIndex {
   copies: CopyEntry[];
   skipped: SkippedEntry[];
   names: Message[];
+  /** About its calls to other programs; only known when all are indexed. */
+  between: Message[];
 }
 
 export interface IndexProgress {
@@ -395,6 +397,8 @@ export const api = {
   writeTextFile: (path: string, contents: string) => invoke<void>("write_text_file", { path, contents }),
   onIndexProgress: (cb: (p: IndexProgress) => void): Promise<UnlistenFn> =>
     listen<IndexProgress>("index-progress", (e) => cb(e.payload)),
+  onCallsChecked: (cb: (found: [string, Message[]][]) => void): Promise<UnlistenFn> =>
+    listen<[string, Message[]][]>("calls-checked", (e) => cb(e.payload)),
   onFilesChanged: (cb: (paths: string[]) => void): Promise<UnlistenFn> =>
     listen<string[]>("files-changed", (e) => cb(e.payload)),
 };

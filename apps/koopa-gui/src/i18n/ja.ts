@@ -315,6 +315,27 @@ export const ja: Messages = {
     [/^(.+): (.+) does not have this (.+), only (.+)\.$/, (w, d, rule, only) => `${w}: ${d} にはない構文です(${rule})。対応: ${only}`],
     [/^(.+): (.+) does not have this (.+)\.$/, (w, d, rule) => `${w}: ${d} にはない構文です(${rule})`],
     [/^(.+) is a reserved word of (.+)\.$/, (w, d) => `${w} は ${d} の予約語です`],
+    [/^this statement is never executed$/, () => "この文は実行されません"],
+    [/^(section|paragraph) (.+) is never executed$/, (k, n) => `${k === "section" ? "節" : "段落"} ${n} は実行されません`],
+    [/^(.+) is given a value, but it is never used$/, (n) => `${n} に値が設定されますが、使用されていません`],
+    [/^(.+) is used by (.+), but never given a value$/, (n, p) => `${p.replace(/ or /g, " または ")} が ${n} を使用しますが、値が設定されることはありません`],
+    [/^(.+) is used by (.+), but it is not given a value before that$/, (n, p) => `${p.replace(/ or /g, " または ")} が ${n} を使用しますが、それより前に値が設定されていません`],
+    [/^(.+) is used, but never given a value$/, (n) => `${n} が使用されますが、値が設定されることはありません`],
+    [/^(.+) is used before it is given a value$/, (n) => `${n} は値が設定される前に使用されます`],
+    [/^(.+) is a data item, not a symbolic character, so ALL cannot repeat it$/, (n) => `${n} は記号文字ではなくデータ項目なので、ALL で繰り返せません`],
+    [/^where (.+) is cannot be shown: its occurrences do not start at a byte$/, (n) => `${n} の位置を表示できません: 各反復がバイト境界から始まりません`],
+    [/^(.+) has only (\d+) parameters?, but gets (\d+) arguments?$/, (p, n, m) => `${p} のパラメーターは ${n} 個ですが、引数が ${m} 個渡されています`],
+    [/^(.+) uses its parameter (.+), which is (not given|OMITTED)$/, (p, q, how) => `${p} はパラメーター ${q} を使用しますが、${how === "OMITTED" ? "OMITTED が指定されています" : "渡されていません"}`],
+    [/^(.+) is passed by (reference|value), but (.+) expects (.+) by (reference|value)$/, (a, how, p, q) =>
+      how === "value" ? `${a} は値渡しですが、${p} の ${q} は参照渡しです` : `${a} は参照渡しですが、${p} の ${q} は値渡しです`],
+    [/^(.+) uses (\d+) bytes? of (.+), but (.+) has only (\d+) bytes?(, so also what comes after it)?$/, (p, n, q, a, m, after) =>
+      `${p} は ${q} の ${n} バイトを使用しますが、${a} は ${m} バイトしかありません${after ? "。その後ろの内容も使用されます" : ""}`],
+    [/^(.+) has (\d+) bytes?, but (.+) of (.+) has (\d+) bytes?$/, (a, n, q, p, m) => `${a} は ${n} バイトですが、${p} の ${q} は ${m} バイトです`],
+    [/^(.+) has (\d+) decimals?, but (.+) of (.+) has (\d+)$/, (a, n, q, p, m) => `${a} の小数部は ${n} 桁ですが、${p} の ${q} は ${m} 桁です`],
+    [/^(.+) is (DISPLAY|binary|packed decimal|floating point), but (.+) of (.+) is (DISPLAY|binary|packed decimal|floating point)$/, (a, x, q, p, y) => {
+      const form: Record<string, string> = { DISPLAY: "DISPLAY", binary: "2 進", "packed decimal": "パック 10 進", "floating point": "浮動小数点" };
+      return `${a} の格納形式は${form[x]}ですが、${p} の ${q} は${form[y]}です`;
+    }],
     [/^of table (.+)$/, (n) => `表 ${n} の指標`],
     [/^(?:Missing copybook (.+) in null|The copybook (.+) was not found)$/, (a, b) => `コピー句 ${a ?? b} が見つかりません`],
     [/^Missing SQL include file (.+)$/, (n) => `SQL INCLUDE ファイル ${n} が見つかりません`],

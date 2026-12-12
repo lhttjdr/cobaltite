@@ -93,11 +93,39 @@ fn index(b: &KoopaBackend, w: &mut Workspace, files: &[String]) -> usize {
         &CancelFlag::new(),
     );
     entries.into_iter().for_each(|e| w.add(e));
+    w.set_between(&b.link(&w.indexed()));
     done
 }
 
 fn entry<'a>(w: &'a Workspace, file: &str) -> &'a FileIndex {
     w.index().find(|e| e.row.name == file).unwrap()
+}
+
+#[test]
+fn calls_between_files() {
+    let sub = |length: u32| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SUB.\n       DATA DIVISION.\n       LINKAGE SECTION.\n\
+             \x20      01 P PIC X({length}).\n       PROCEDURE DIVISION USING P.\n           DISPLAY P.\n           GOBACK.\n"
+        )
+    };
+    let main = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MAIN.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+         \x20      01 A PIC X(4) VALUE 'A'.\n       PROCEDURE DIVISION.\n           CALL 'SUB' USING A.\n           STOP RUN.\n";
+    let f = Folder::new("calls", &[("koopa.toml", b""), ("MAIN.CBL", main.as_bytes()), ("SUB.CBL", sub(9).as_bytes())]);
+    let b = KoopaBackend::new();
+    let mut w = Workspace::open(&f.0).unwrap();
+    let all = w.programs();
+    index(&b, &mut w, &all);
+    let found = |w: &Workspace| -> Vec<_> {
+        entry(w, "MAIN.CBL").between.iter().map(|m| (m.severity, m.line, m.text.clone())).collect()
+    };
+    assert_eq!(found(&w), [(Severity::Error, Some(7), "SUB uses 9 bytes of P, but A has only 4 bytes".to_string())]);
+    assert!(entry(&w, "SUB.CBL").between.is_empty());
+    // The other file was corrected, MAIN.CBL itself did not change.
+    let stale = w.refresh(&[f.write("SUB.CBL", sub(4).as_bytes())]).unwrap().stale;
+    assert_eq!(stale, [f.path("SUB.CBL")]);
+    index(&b, &mut w, &stale);
+    assert!(found(&w).is_empty());
 }
 
 #[test]

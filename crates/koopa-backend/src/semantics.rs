@@ -36,25 +36,26 @@ pub fn messages(retained: &Retained, model: &Model) -> Vec<Message> {
         .programs
         .iter()
         .flat_map(|p| &p.issues)
-        .map(|i| {
-            let at = place(retained, &i.node);
-            Message {
-                severity: match i.certainty {
-                    Certainty::Sure => Severity::Error,
-                    Certainty::Unsure | Certainty::Remark => Severity::Warning,
-                },
-                text: i.text.clone(),
-                line: at.line,
-                column: at.column,
-                start: at.start,
-                end: at.end,
-                token_text: None,
-                resource: at.resource,
-            }
-        })
+        .map(|i| message(place(retained, &i.node), i.certainty, i.text.clone()))
         .collect();
     messages.sort_by_key(|m| m.severity == Severity::Warning);
     messages
+}
+
+pub(crate) fn message(at: Place, certainty: Certainty, text: String) -> Message {
+    Message {
+        severity: match certainty {
+            Certainty::Sure => Severity::Error,
+            Certainty::Unsure | Certainty::Remark => Severity::Warning,
+        },
+        text,
+        line: at.line,
+        column: at.column,
+        start: at.start,
+        end: at.end,
+        token_text: None,
+        resource: at.resource,
+    }
 }
 
 pub fn semantics(retained: &Retained, dialect: ApiDialect) -> Semantics {

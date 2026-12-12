@@ -17,7 +17,7 @@ export function target(file: string, place: Place): At {
   return { file: to, place: pathKey(to) === pathKey(file) ? place : { ...place, start: null, end: null } };
 }
 
-export const problemsOf = (e: FileIndex): Message[] => [...e.row.messages, ...e.names];
+export const problemsOf = (e: FileIndex): Message[] => [...e.row.messages, ...e.names, ...e.between];
 
 export class Project {
   readonly index = new Map<string, FileIndex>();
@@ -69,6 +69,17 @@ export class Project {
   indexed(entry: FileIndex): void {
     this.index.set(entry.row.file, entry);
     this.pending.delete(entry.row.file);
+    this.onChange();
+  }
+
+  /** Takes in what there is to report about calls between programs. */
+  callsChecked(found: [string, Message[]][]): void {
+    const of = new Map(found);
+    for (const [file, e] of this.index) {
+      const between = of.get(file) ?? [];
+      // A new entry, as views compare them to see whether there is news.
+      if (between.length || e.between.length) this.index.set(file, { ...e, between });
+    }
     this.onChange();
   }
 

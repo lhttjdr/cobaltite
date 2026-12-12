@@ -281,7 +281,8 @@ export class FileView {
   }
 
   private get messages(): Message[] {
-    return [...this.result.messages, ...(this.semantics?.messages ?? [])];
+    const between = this.host.project.entry(this.result.file)?.between ?? [];
+    return [...this.result.messages, ...(this.semantics?.messages ?? []), ...between];
   }
 
   private get lines(): number {

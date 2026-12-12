@@ -89,6 +89,7 @@ class App {
 
   async init(): Promise<void> {
     await api.onIndexProgress(({ entry }) => this.project?.indexed(entry));
+    await api.onCallsChecked((found) => this.project?.callsChecked(found));
     await api.onFilesChanged((paths) => void this.project?.refresh(paths));
     this.show();
     try {

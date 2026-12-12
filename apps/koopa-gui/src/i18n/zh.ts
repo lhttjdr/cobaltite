@@ -315,6 +315,27 @@ export const zh: Messages = {
     [/^(.+): (.+) does not have this (.+), only (.+)\.$/, (w, d, rule, only) => `${w}：${d} 没有这种语法（${rule}），只有 ${only} 支持`],
     [/^(.+): (.+) does not have this (.+)\.$/, (w, d, rule) => `${w}：${d} 没有这种语法（${rule}）`],
     [/^(.+) is a reserved word of (.+)\.$/, (w, d) => `${w} 是 ${d} 的保留字`],
+    [/^this statement is never executed$/, () => "这条语句永远不会执行"],
+    [/^(section|paragraph) (.+) is never executed$/, (k, n) => `${k === "section" ? "节" : "段落"} ${n} 永远不会执行`],
+    [/^(.+) is given a value, but it is never used$/, (n) => `${n} 被赋值，但从未使用`],
+    [/^(.+) is used by (.+), but never given a value$/, (n, p) => `${p.replace(/ or /g, " 或 ")} 使用了 ${n}，但它从未被赋值`],
+    [/^(.+) is used by (.+), but it is not given a value before that$/, (n, p) => `${p.replace(/ or /g, " 或 ")} 使用了 ${n}，但在此之前它没有被赋值`],
+    [/^(.+) is used, but never given a value$/, (n) => `${n} 被使用，但从未被赋值`],
+    [/^(.+) is used before it is given a value$/, (n) => `${n} 在赋值之前就被使用`],
+    [/^(.+) is a data item, not a symbolic character, so ALL cannot repeat it$/, (n) => `${n} 是数据项而不是符号字符，不能用 ALL 重复`],
+    [/^where (.+) is cannot be shown: its occurrences do not start at a byte$/, (n) => `无法显示 ${n} 的位置：它的各次出现不是从字节边界开始`],
+    [/^(.+) has only (\d+) parameters?, but gets (\d+) arguments?$/, (p, n, m) => `${p} 只有 ${n} 个参数，但传入了 ${m} 个`],
+    [/^(.+) uses its parameter (.+), which is (not given|OMITTED)$/, (p, q, how) => `${p} 使用了参数 ${q}，但调用时${how === "OMITTED" ? "该参数是 OMITTED" : "没有传入"}`],
+    [/^(.+) is passed by (reference|value), but (.+) expects (.+) by (reference|value)$/, (a, how, p, q) =>
+      how === "value" ? `${a} 按值传递，但 ${p} 要求 ${q} 按引用传递` : `${a} 按引用传递，但 ${p} 要求 ${q} 按值传递`],
+    [/^(.+) uses (\d+) bytes? of (.+), but (.+) has only (\d+) bytes?(, so also what comes after it)?$/, (p, n, q, a, m, after) =>
+      `${p} 使用 ${q} 的 ${n} 个字节，但 ${a} 只有 ${m} 个字节${after ? "，因此也会用到它后面的内容" : ""}`],
+    [/^(.+) has (\d+) bytes?, but (.+) of (.+) has (\d+) bytes?$/, (a, n, q, p, m) => `${a} 有 ${n} 个字节，但 ${p} 的 ${q} 有 ${m} 个字节`],
+    [/^(.+) has (\d+) decimals?, but (.+) of (.+) has (\d+)$/, (a, n, q, p, m) => `${a} 有 ${n} 位小数，但 ${p} 的 ${q} 有 ${m} 位`],
+    [/^(.+) is (DISPLAY|binary|packed decimal|floating point), but (.+) of (.+) is (DISPLAY|binary|packed decimal|floating point)$/, (a, x, q, p, y) => {
+      const form: Record<string, string> = { DISPLAY: "DISPLAY", binary: "二进制", "packed decimal": "压缩十进制", "floating point": "浮点" };
+      return `${a} 的存储形式是${form[x]}，但 ${p} 的 ${q} 是${form[y]}`;
+    }],
     [/^of table (.+)$/, (n) => `属于表 ${n}`],
     [/^(?:Missing copybook (.+) in null|The copybook (.+) was not found)$/, (a, b) => `找不到 copybook ${a ?? b}`],
     [/^Missing SQL include file (.+)$/, (n) => `找不到 SQL INCLUDE 文件 ${n}`],

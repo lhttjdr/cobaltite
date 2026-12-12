@@ -652,6 +652,8 @@ pub struct FileIndex {
     pub skipped: Vec<SkippedEntry>,
     /// Problems with names and data descriptions, as in [`Semantics`].
     pub names: Vec<Message>,
+    /// What only shows together with other files, see [`crate::Backend::link`].
+    pub between: Vec<Message>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

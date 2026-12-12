@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use koopa_api::{FileIndex, IndexJob, ProjectFile, ProjectFileKind};
+use koopa_api::{FileIndex, IndexJob, Message, ProjectFile, ProjectFileKind};
 use serde::Serialize;
 
 use crate::{detect, Config, ConfigError, Project, FILE_NAME};
@@ -92,6 +92,21 @@ impl Workspace {
 
     pub fn add(&mut self, entry: FileIndex) {
         self.index.insert(entry.row.file.clone(), entry);
+    }
+
+    /// The files which have an entry in the index.
+    pub fn indexed(&self) -> Vec<String> {
+        self.index.keys().cloned().collect()
+    }
+
+    /// Takes in what there is to report about the calls between all files.
+    pub fn set_between(&mut self, found: &[(String, Vec<Message>)]) {
+        self.index.values_mut().for_each(|e| e.between.clear());
+        for (file, messages) in found {
+            if let Some(e) = self.index.get_mut(file) {
+                e.between = messages.clone();
+            }
+        }
     }
 
     pub fn jobs(&self, files: &[String]) -> Vec<IndexJob> {
