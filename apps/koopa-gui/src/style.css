@@ -112,6 +112,12 @@ input[type="text"], input[type="number"], input[type="search"], select {
 .tree-row.water .label { color: #064780; font-weight: 600; }
 .tree-row .pos { color: var(--muted); font-size: 11px; margin-left: 6px; }
 .icon { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; border-radius: 3px; background: #e8eaed; color: #444; }
+.outline-side { display: flex; flex-direction: column; }
+.outline-side > input { margin: 6px 6px 2px; }
+.outline-side > .outline { flex: 1; min-height: 0; overflow: auto; }
+.icon-division { background: #e8eaed; color: #333; }
+.icon-file { background: #fde8e4; color: #9a3412; }
+.icon-data { background: #e0f2f4; color: #155e68; }
 .icon-program { background: #dceeff; color: #1a4f8a; }
 .icon-section { background: #e3f1e7; color: var(--accent); }
 .icon-paragraph { background: #f3eefc; color: #5b3a99; }

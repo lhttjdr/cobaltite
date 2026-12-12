@@ -191,10 +191,14 @@ pub enum OutlineKind {
     Declaratives,
     Section,
     Paragraph,
+    /// A file description (FD or SD).
+    File,
+    /// A level 01, 77 or 78 data item.
+    Data,
 }
 
-/// Outline entry (Java `CobolOutlineTreeProcessor`: programs, declaratives,
-/// sections, paragraphs).
+/// Outline entry: programs, declaratives, sections and paragraphs (as Java's
+/// `CobolOutlineTreeProcessor`), plus divisions, files and top level data items.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OutlineItem {
     pub kind: OutlineKind,

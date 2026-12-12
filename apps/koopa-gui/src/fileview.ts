@@ -18,6 +18,8 @@ const OUTLINE_ICONS: Record<string, string> = {
   declaratives: "X",
   section: "S",
   paragraph: "¶",
+  file: "≡",
+  data: "•",
 };
 
 export class FileView {
@@ -33,6 +35,9 @@ export class FileView {
   private left = new TabbedPanes("left-panels");
   private bottom = new TabbedPanes("bottom-panels");
   private outlineEl = h("div", { class: "outline tree" });
+  private outlineFilter = h("input", { type: "search", placeholder: "Filter outline", spellcheck: "false" });
+  /** Expanded/collapsed by the user, by outline path; kept across reloads. */
+  private outlineOpen = new Map<string, boolean>();
   private treeEl = h("div", { class: "parse-tree tree" });
   private messagesEl = h("div", { class: "table-wrap" });
   private selectionEl = h("div", { class: "selection-details" });
@@ -45,7 +50,8 @@ export class FileView {
     const editorHost = h("div", { class: "editor-host" });
     this.view = createSourceView({ parent: editorHost, onCursor: (pos) => this.onCursor(pos) });
 
-    this.left.add("outline", "Outline", this.outlineEl);
+    this.outlineFilter.addEventListener("input", () => this.renderOutline());
+    this.left.add("outline", "Outline", h("div", { class: "outline-side" }, this.outlineFilter, this.outlineEl));
     this.left.add("tree", "Parse tree", this.treeEl);
 
     const xpathPanel = h(
@@ -219,8 +225,31 @@ export class FileView {
       this.outlineEl.append(h("div", { class: "muted" }, "No outline."));
       return;
     }
-    const render = (item: OutlineItem): HTMLElement => {
+    const filter = this.outlineFilter.value.trim().toLowerCase();
+    const matches = (item: OutlineItem) => item.name.toLowerCase().includes(filter);
+    /** Rows for items which match, or have a match below them. */
+    const render = (item: OutlineItem, parent: string): HTMLElement | null => {
+      const key = `${parent}/${item.kind}:${item.name}`;
+      const below = item.children.map((c) => render(c, key)).filter((c) => c !== null);
+      if (filter && !below.length && !matches(item)) return null;
+      // Only the procedure division starts out open. A filter opens everything.
+      const openByDefault = item.kind !== "file" && (item.kind !== "division" || item.name === "PROCEDURE DIVISION");
+      let open = filter !== "" || (this.outlineOpen.get(key) ?? openByDefault);
+      const toggle = h("span", { class: "toggle" });
+      const children = h("div", { class: "tree-children" }, below);
+      const show = () => {
+        toggle.textContent = !below.length ? "" : open ? "▾" : "▸";
+        children.hidden = !open;
+      };
+      show();
+      toggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        open = !open;
+        if (!filter) this.outlineOpen.set(key, open);
+        show();
+      });
       const row = h("div", { class: "tree-row", title: `line ${item.line}` },
+        toggle,
         h("span", { class: `icon icon-${item.kind}` }, OUTLINE_ICONS[item.kind] ?? "?"),
         h("span", { class: "label" }, item.name),
       );
@@ -231,11 +260,16 @@ export class FileView {
         showSelectedNode(this.view, { from: this.map.toDoc(item.start), to: this.map.toDoc(item.end) });
         if (item.node_id !== null) this.revealTreeNode(item.node_id, false);
       });
-      return h("div", { class: "tree-item" }, row, item.children.length ? h("div", { class: "tree-children" }, item.children.map(render)) : null);
+      return h("div", { class: "tree-item" }, row, below.length ? children : null);
     };
+    const rows = items.map((i) => render(i, "")).filter((r) => r !== null);
+    if (!rows.length) {
+      this.outlineEl.append(h("div", { class: "muted" }, "No matches."));
+      return;
+    }
     this.outlineEl.append(h("div", { class: "tree-row root", onclick: () => revealRange(this.view, { from: 0, to: 0 }) },
       h("span", { class: "icon" }, "F"), h("span", { class: "label" }, this.result.name)));
-    this.outlineEl.append(...items.map(render));
+    this.outlineEl.append(...rows);
   }
 
   // --- parse tree (lazily rendered) -----------------------------------------

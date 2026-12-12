@@ -24,7 +24,9 @@ COBOL sources and inspect the results.
 - Click in the source to see the token's grammar **path**, tags, text and hex
   dump (**Selection**) and its origin (**Source**). The parse tree follows the
   cursor.
-- The **Outline** lists programs, declaratives, sections and paragraphs.
+- The **Outline** lists programs, divisions, sections and paragraphs, and in
+  the data division files (FD/SD) and level 01, 77 and 78 items. Statements are
+  in the parse tree. Type in the box above it to filter by name.
 - The **XPath** panel (Ctrl+K) queries the syntax tree; hits are highlighted.
   Example queries: `//paragraph/paragraphName`, `count(//dataDescriptionEntry)`.
 

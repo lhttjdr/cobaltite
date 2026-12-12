@@ -108,7 +108,7 @@ from `ParserSettings::default()` through the `default_settings` command.
 | Styling by token tag: comment, string, compiler directive, water (bold blue), land, non-program-area (grey), replaced text (beige background) | Done | Mark decorations built from `TokenInfo.categories` (`tok-<category>` CSS classes), not from a CodeMirror language mode. Colours follow `GetStyle`. |
 | Squiggly underlines for errors/warnings | Done | Wavy red/amber underline, with the message as a tooltip. |
 | Current-line highlight (`LinePainter`) | Done | |
-| Outline (programs, declaratives, sections, paragraphs) with icons; selecting an entry scrolls to it | Done | It also selects the range and the tree node. |
+| Outline (programs, declaratives, sections, paragraphs) with icons; selecting an entry scrolls to it | Done | It also selects the range and the tree node. Beyond Java: divisions, files and level 01/77/78 data items, collapsible levels, and a filter box. |
 | Messages table (status, line, char, token, message, resource); click jumps to the token | Done | |
 | Selection panel: grammar path (clickable to grammar), tags, text, hex | Done | |
 | Source panel: from/to location, chain of replaced locations | Done | Uses `TokenInfo.source` and `TokenInfo.replacing`. |

@@ -268,29 +268,77 @@ fn first_descendant(tree: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     None
 }
 
-/// `CobolOutlineTreeProcessor`: programs, declaratives, sections and
-/// paragraphs.
+/// The outline kind and fixed title of divisions, and of the sections which
+/// have a node of their own.
+fn titled_part(node: &str) -> Option<(OutlineKind, &'static str)> {
+    use OutlineKind::{Division, Section};
+    Some(match node {
+        "identificationDivision" => (Division, "IDENTIFICATION DIVISION"),
+        "environmentDivision" => (Division, "ENVIRONMENT DIVISION"),
+        "dataDivision" => (Division, "DATA DIVISION"),
+        "procedureDivision" => (Division, "PROCEDURE DIVISION"),
+        "configurationSection" => (Section, "CONFIGURATION SECTION"),
+        "ioSection" => (Section, "INPUT-OUTPUT SECTION"),
+        "objectSection" => (Section, "OBJECT SECTION"),
+        "fileSection" => (Section, "FILE SECTION"),
+        "workingStorageSection" => (Section, "WORKING-STORAGE SECTION"),
+        "threadLocalStorageSection" => (Section, "THREAD-LOCAL-STORAGE SECTION"),
+        "objectStorageSection" => (Section, "OBJECT-STORAGE SECTION"),
+        "localStorageSection" => (Section, "LOCAL-STORAGE SECTION"),
+        "linkageSection" => (Section, "LINKAGE SECTION"),
+        "communicationSection" => (Section, "COMMUNICATION SECTION"),
+        "reportSection" => (Section, "REPORT SECTION"),
+        "screenSection" => (Section, "SCREEN SECTION"),
+        _ => return None,
+    })
+}
+
+/// The title of a level 01, 77 or 78 data item; `None` for other levels.
+fn data_item_title(entry: &Rc<Tree>) -> Option<String> {
+    let child = |name: &str| entry.children().into_iter().find(|c| c.is_node_named(name)).map(|c| significant_text(&c));
+    let level: u32 = child("levelNumber")?.parse().ok()?;
+    if !matches!(level, 1 | 77 | 78) {
+        return None;
+    }
+    let name = child("entryName").filter(|n| !n.is_empty()).unwrap_or_else(|| "FILLER".to_string());
+    Some(format!("{level:02} {name}"))
+}
+
+/// Programs, declaratives, sections and paragraphs, as Java's
+/// `CobolOutlineTreeProcessor`, plus the divisions, the sections of the
+/// environment and data divisions, files (FD/SD) with their records, and
+/// level 01/77/78 data items.
 fn outline(tree: &Rc<Tree>, b: &Builder<'_>, out: &mut Vec<OutlineItem>) {
     for c in tree.children() {
-        let (kind, name_node) = match c.name() {
-            Some("sourceUnit") => (OutlineKind::Program, Some("programName")),
-            Some("declaratives") => (OutlineKind::Declaratives, None),
-            Some("declarativeSection") | Some("section") => (OutlineKind::Section, Some("sectionName")),
-            Some("paragraph") => (OutlineKind::Paragraph, Some("paragraphName")),
-            _ => {
-                outline(&c, b, out);
-                continue;
-            }
-        };
-        let name = match name_node {
-            Some(n) => first_descendant(&c, n).map(|t| significant_text(&t)).unwrap_or_default(),
-            None => "DECLARATIVES".to_string(),
+        let named = |n: &str| first_descendant(&c, n).map(|t| significant_text(&t)).unwrap_or_default();
+        let node = c.name().unwrap_or_default();
+        let (kind, name) = match node {
+            "sourceUnit" => (OutlineKind::Program, named("programName")),
+            "declaratives" => (OutlineKind::Declaratives, "DECLARATIVES".to_string()),
+            "declarativeSection" | "section" => (OutlineKind::Section, named("sectionName")),
+            "paragraph" => (OutlineKind::Paragraph, named("paragraphName")),
+            "fdFileDescriptionEntry" => (OutlineKind::File, format!("FD {}", named("fileName"))),
+            "sdFileDescriptionEntry" => (OutlineKind::File, format!("SD {}", named("fileName"))),
+            "dataDescriptionEntry" | "constantEntry" => match data_item_title(&c) {
+                Some(title) => (OutlineKind::Data, title),
+                None => continue,
+            },
+            _ => match titled_part(node) {
+                Some((kind, title)) => (kind, title.to_string()),
+                None => {
+                    outline(&c, b, out);
+                    continue;
+                }
+            },
         };
         let id = b.node_ids.get(&Rc::as_ptr(&c)).copied();
         let span = id.map(|i| b.spans[i as usize]).unwrap_or_default();
         let mut children = Vec::new();
-        if kind != OutlineKind::Paragraph {
+        if !matches!(kind, OutlineKind::Paragraph | OutlineKind::File | OutlineKind::Data) {
             outline(&c, b, &mut children);
+        }
+        if node == "fileSection" {
+            children = records_under_files(children);
         }
         out.push(OutlineItem {
             kind,
@@ -302,6 +350,18 @@ fn outline(tree: &Rc<Tree>, b: &Builder<'_>, out: &mut Vec<OutlineItem>) {
             children,
         });
     }
+}
+
+/// Records follow their file description; moves them below it.
+fn records_under_files(items: Vec<OutlineItem>) -> Vec<OutlineItem> {
+    let mut out: Vec<OutlineItem> = Vec::new();
+    for item in items {
+        match out.last_mut() {
+            Some(file) if item.kind == OutlineKind::Data && file.kind == OutlineKind::File => file.children.push(item),
+            _ => out.push(item),
+        }
+    }
+    out
 }
 
 fn message(severity: Severity, token: Option<&TokenRef>, text: &str, b: &Builder<'_>) -> Message {

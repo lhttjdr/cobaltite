@@ -66,7 +66,7 @@ export interface TreeNode {
   children: TreeNode[];
 }
 
-export type OutlineKind = "program" | "division" | "declaratives" | "section" | "paragraph";
+export type OutlineKind = "program" | "division" | "declaratives" | "section" | "paragraph" | "file" | "data";
 
 export interface OutlineItem {
   kind: OutlineKind;

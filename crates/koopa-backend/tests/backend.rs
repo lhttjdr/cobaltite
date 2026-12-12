@@ -120,13 +120,20 @@ fn tokens_tree_outline_and_metrics() {
     assert!(!has(find("SM"), "keyword") && has(find("SM"), "word"));
     assert_eq!((find("SM").line, find("SM").column), (4, 12));
 
-    // Outline: the program with its paragraphs.
+    // Outline: the program with its divisions and paragraphs.
     assert_eq!(r.outline.len(), 1);
     let program = &r.outline[0];
     assert_eq!((program.kind, program.name.as_str()), (OutlineKind::Program, "SM401M"));
-    assert!(!program.children.is_empty());
-    assert!(program.children.iter().all(|p| p.kind == OutlineKind::Paragraph && !p.name.is_empty()));
-    let para = &program.children[0];
+    let names = |items: &[OutlineItem]| items.iter().map(|i| i.name.clone()).collect::<Vec<_>>();
+    assert_eq!(
+        names(&program.children),
+        ["IDENTIFICATION DIVISION", "ENVIRONMENT DIVISION", "DATA DIVISION", "PROCEDURE DIVISION"]
+    );
+    assert!(program.children.iter().all(|d| d.kind == OutlineKind::Division));
+    let procedure = &program.children[3];
+    assert!(!procedure.children.is_empty());
+    assert!(procedure.children.iter().all(|p| p.kind == OutlineKind::Paragraph && !p.name.is_empty()));
+    let para = &procedure.children[0];
     let para_text: String = chars[para.start..para.end].iter().collect();
     assert!(para_text.starts_with(&para.name), "{para_text}");
     assert!(para.node_id.is_some());
@@ -139,7 +146,7 @@ fn xpath_queries() {
     let chars: Vec<char> = r.text.chars().collect();
 
     let q = b.query_xpath(r.parse_id, "//paragraphName").unwrap();
-    assert_eq!(q.hits.len(), r.outline[0].children.len());
+    assert_eq!(q.hits.len(), r.outline[0].children[3].children.len());
     for h in &q.hits {
         assert_eq!(h.kind, HitKind::Node);
         assert_eq!(h.label, "paragraphName");
@@ -171,6 +178,68 @@ fn xpath_queries() {
     assert_eq!(q.hits[0].text, "null!");
 }
 
+#[test]
+fn outline_of_the_data_division() {
+    let text = "\
+IDENTIFICATION DIVISION.
+PROGRAM-ID. DATA-ITEMS.
+DATA DIVISION.
+FILE SECTION.
+FD IN-FILE.
+01 IN-REC.
+   05 IN-KEY PIC X.
+01 IN-REC-2 PIC X.
+SD SORT-FILE.
+01 SORT-REC PIC X.
+WORKING-STORAGE SECTION.
+77 COUNTER PIC 9.
+1 GROUP-1.
+  05 PART PIC X.
+     88 IS-SET VALUE 'Y'.
+01 PIC X.
+01 FILLER PIC X.
+78 LIMIT-1 VALUE 10.
+LINKAGE SECTION.
+PROCEDURE DIVISION.
+MAIN-PARA.
+    STOP RUN.
+";
+    let settings = ParserSettings { format: SourceFormat::Free, ..Default::default() };
+    let r = KoopaBackend::new().parse_text("data.cbl", text.to_string(), &settings).unwrap();
+    assert!(r.valid_input, "{:?}", r.messages);
+
+    fn dump(items: &[OutlineItem], depth: usize, out: &mut Vec<String>) {
+        for i in items {
+            out.push(format!("{}{}:{}", "  ".repeat(depth), i.line, i.name));
+            dump(&i.children, depth + 1, out);
+        }
+    }
+    let mut lines = Vec::new();
+    dump(&r.outline[0].children, 0, &mut lines);
+    assert_eq!(
+        lines,
+        [
+            "1:IDENTIFICATION DIVISION",
+            "3:DATA DIVISION",
+            "  4:FILE SECTION",
+            "    5:FD IN-FILE",
+            "      6:01 IN-REC",
+            "      8:01 IN-REC-2",
+            "    9:SD SORT-FILE",
+            "      10:01 SORT-REC",
+            "  11:WORKING-STORAGE SECTION",
+            "    12:77 COUNTER",
+            "    13:01 GROUP-1",
+            "    16:01 FILLER",
+            "    17:01 FILLER",
+            "    18:78 LIMIT-1",
+            "  19:LINKAGE SECTION",
+            "20:PROCEDURE DIVISION",
+            "  21:MAIN-PARA",
+        ]
+    );
+}
+
 const FREE_SAMPLE: &str = "\
 IDENTIFICATION DIVISION.
 PROGRAM-ID. HELLO.
@@ -192,7 +261,9 @@ fn free_format_and_auto_detection() {
         check_consistency(&r);
         let program = &r.outline[0];
         assert_eq!(program.name, "HELLO");
-        let section = &program.children[0];
+        let procedure = &program.children[1];
+        assert_eq!((procedure.kind, procedure.name.as_str()), (OutlineKind::Division, "PROCEDURE DIVISION"));
+        let section = &procedure.children[0];
         assert_eq!((section.kind, section.name.as_str()), (OutlineKind::Section, "MAIN"));
         let names: Vec<&str> = section.children.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names, ["FIRST-PARA", "SECOND-PARA"]);
