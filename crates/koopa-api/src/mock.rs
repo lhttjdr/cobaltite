@@ -67,6 +67,8 @@ impl MockBackend {
             file: file.to_string(),
             name: Path::new(file).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(),
             text,
+            format,
+            tab_length: settings.tab_length,
             valid_input: true,
             tokens,
             tree,
@@ -319,7 +321,7 @@ impl<'a> Lexer<'a> {
                         self.push(area_end, le, line, ls, &["skipped"], &["IDENTIFICATION_AREA"]);
                     }
                 }
-                SourceFormat::Free => {
+                SourceFormat::Free | SourceFormat::Tandem => {
                     let first = (ls..le).find(|&i| !self.chars[i].is_whitespace());
                     if let Some(f) = first {
                         if self.chars[f] == '*' && self.chars.get(f + 1) != Some(&'>') && f == ls {
@@ -687,7 +689,7 @@ fn build_tree(
             "PROCEDURE" => {
                 let at_sentence_start = matches!(up(k.wrapping_sub(1)), "." | "DIVISION") || k == 0;
                 let area_a = match format {
-                    SourceFormat::Free => true,
+                    SourceFormat::Free | SourceFormat::Tandem => true,
                     _ => tokens[t].column <= 11,
                 };
                 let is_word = tokens[t].categories.iter().any(|c| c == "word" || c == "number");

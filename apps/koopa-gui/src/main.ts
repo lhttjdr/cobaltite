@@ -1,386 +1,586 @@
-// Koopa GUI application shell: toolbar, top-level tabs (Overview, one per
-// opened file, Grammar, Help, Log), keyboard shortcuts.
+// The window: the bar at the top, the files and outline of the project at the
+// left, and one view at a time, with a history to go back and forward in.
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/space-grotesk";
 import "./style.css";
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { marked } from "marked";
-import { api, errorText, type BatchRow, type Message, type ParseResult, type ParserSettings } from "./api";
-import { clear, h } from "./dom";
+import { api, errorText, type Place } from "./api";
+import { clear, h, soon } from "./dom";
 import { FileView } from "./fileview";
 import { GrammarView } from "./grammarview";
+import { help } from "./help";
+import { LANGUAGES, language, setLanguage, t, type Language } from "./i18n";
 import { Overview } from "./overview";
-import { editSettings, loadSettings, saveSettings } from "./settings";
-import { basename } from "./tables";
-import helpMarkdown from "./help.md?raw";
+import { Palette, type Entry, type Group } from "./palette";
+import { basename, dirname, isBelow, samePath } from "./paths";
+import { applyTheme, loadPrefs, prefs, savePrefs, type Theme } from "./prefs";
+import { Project, target, type At } from "./project";
+import { ProjectSettings } from "./projectsettings";
+import { split } from "./split";
+import { startPage } from "./start";
+import { FileTree } from "./tree";
 
-type TabKind = "overview" | "file" | "grammar" | "help" | "log";
+/** What can be shown, and gone back to. */
+type Location =
+  | { view: "start" | "overview" | "settings" | "grammar" | "help" | "log" }
+  | { view: "file"; file: string; place?: Place };
 
-interface Tab {
-  id: string;
-  kind: TabKind;
-  title: string;
-  el: HTMLElement;
-  button: HTMLElement;
-  file?: FileView;
-  closable: boolean;
-}
+/** The project to open again after the page was loaded anew. */
+const REOPEN = "reopen";
+/** Files kept ready to go back to. */
+const KEEP = 10;
+
+const at = (start: number): Place => ({ start, end: start, line: null, column: null, resource: null });
+
+const LOGO = `<svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true"><path d="M4 13a9 9 0 0 1 18 0z" fill="#ffdf85"/><path d="M1 17q3-3 6 0t6 0 6 0 6 0" fill="none" stroke="#8fd3e6" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 
 class App {
-  private settings!: ParserSettings;
-  private tabs: Tab[] = [];
-  private active: Tab | null = null;
-  private tabBar = h("div", { class: "tabbar" });
-  private body = h("main", { class: "tab-body" });
-  private statusEl = h("span", { class: "status" }, "Ready.");
-  private bannerEl = h("span", { class: "banner" });
-  private logEl = h("div", { class: "log" });
-  private overview: Overview;
+  private project: Project | null = null;
+  private tree: FileTree | null = null;
+  private overview: Overview | null = null;
+  private settings: ProjectSettings | null = null;
   private grammar: GrammarView | null = null;
-  private busy = false;
-  private buttons: Record<string, HTMLButtonElement> = {};
+  /** The last used one at the end. */
+  private files = new Map<string, FileView>();
+
+  private here: Location = { view: "start" };
+  private past: Location[] = [];
+  private future: Location[] = [];
+  /** Counts changes of view, to drop a file which was parsed too late. */
+  private moves = 0;
+
+  private crumbs = h("nav", { class: "crumbs" });
+  private backButton = h("button", { title: `${t.back} (Alt+←)`, "aria-label": t.back, onclick: () => this.back() }, "←");
+  private forwardButton = h("button", { title: `${t.forward} (Alt+→)`, "aria-label": t.forward, onclick: () => this.forward() }, "→");
+  private settingsButton = h("button", { onclick: () => this.go({ view: "settings" }) }, t.projectSettings);
+  private palette = new Palette(() => this.groups(), (line) => this.file?.reveal({ ...at(0), start: null, line }));
+  private treeSlot = h("div", { class: "side-slot" });
+  private outlineSlot = h("div", { class: "side-slot" });
+  private side = h("aside", { class: "side" }, split("v", this.treeSlot, this.outlineSlot, 0.5, "side"));
+  private main = h("main", {});
+  private body = h("div", { class: "body" });
+  private configStatus = h("button", { onclick: () => this.go({ view: "settings" }) });
+  private note = h("span", { class: "note", role: "status" });
+  private indexStatus = h("button", { class: "index-status", onclick: () => this.go({ view: "overview" }) });
+  private logEl = h("div", { class: "log mono" });
+  private noteTimer = 0;
 
   constructor(root: HTMLElement) {
-    const btn = (id: string, label: string, title: string, run: () => void) =>
-      (this.buttons[id] = h("button", { title, onclick: run }, label));
-    const toolbar = h("header", { class: "toolbar" },
-      h("span", { class: "brand" }, "Koopa"),
-      btn("open", "Open file…", "Parse a COBOL file (Ctrl+O)", () => void this.openFileDialog()),
-      btn("folder", "Parse folder…", "Batch-parse a folder (Ctrl+Shift+O)", () => void this.openFolderDialog()),
-      btn("reload", "Reload", "Re-parse the current file (Ctrl+R)", () => void this.reload()),
-      btn("close", "Close", "Close the current tab (Ctrl+W)", () => this.closeActive()),
-      h("span", { class: "sep" }),
-      btn("stop", "Stop", "Stop batch parsing (Ctrl+B)", () => this.overview.quitParsing()),
-      btn("clear", "Clear results", "Clear the overview", () => this.overview.clear()),
-      btn("csv", "Export CSV…", "Export the overview as CSV (Ctrl+E)", () => void this.exportCsv()),
-      btn("xml", "Export XML…", "Export the syntax tree of the current file as XML", () => void this.exportXml()),
-      btn("xpath", "XPath", "Query the current file using XPath (Ctrl+K)", () => this.active?.file?.focusXPath()),
-      h("span", { class: "sep" }),
-      btn("settings", "Settings…", "Parser settings", () => void this.editSettings()),
-      btn("grammar", "Grammar", "Show the COBOL grammar", () => void this.showGrammarRule(null)),
-      btn("help", "Help", "Show help", () => this.showHelp()),
-      btn("log", "Log", "Show the application log", () => this.showLog()),
-      h("span", { class: "spacer" }),
-      this.bannerEl,
-    );
-    root.append(toolbar, this.tabBar, this.body, h("footer", { class: "statusbar" }, this.statusEl));
-
-    this.overview = new Overview({
-      openFile: (path, message) => void this.openFile(path, message),
-      log: (t) => this.log(t),
-      onBusyChanged: () => this.updateButtons(),
-    });
-    this.addTab({ id: "overview", kind: "overview", title: "Overview", el: this.overview.el, closable: false });
-    this.installShortcuts();
+    const logo = h("button", { class: "logo", title: t.commands.start, onclick: () => this.go({ view: "start" }) });
+    logo.innerHTML = LOGO;
+    logo.append("Koopa");
+    root.append(
+      h("header", { class: "bar" }, logo, h("div", { class: "history" }, this.backButton, this.forwardButton), this.crumbs, this.palette.el,
+        h("button", { title: "Ctrl+O", onclick: () => void this.pickFolder() }, t.openFolder), this.settingsButton),
+      this.body,
+      h("footer", {}, this.configStatus, this.note, this.indexStatus));
+    this.layOut(false);
+    this.shortcuts();
     void getCurrentWebview().onDragDropEvent(({ payload }) => {
       document.body.classList.toggle("dropping", payload.type === "enter" || payload.type === "over");
-      if (payload.type === "drop") void this.openDropped(payload.paths);
+      if (payload.type === "drop") void this.drop(payload.paths);
     });
+    document.body.dataset.drop = t.dropHint;
   }
 
   async init(): Promise<void> {
-    this.settings = await loadSettings();
+    await api.onIndexProgress(({ entry }) => this.project?.indexed(entry));
+    await api.onFilesChanged((paths) => void this.project?.refresh(paths));
+    this.show();
     try {
       const info = await api.backendInfo();
-      this.bannerEl.textContent = info.mock ? `${info.name} — results are approximate` : `${info.name} ${info.version}`;
-      this.bannerEl.classList.toggle("mock", info.mock);
-      this.log(`Backend: ${info.name} ${info.version}`);
+      this.log(`${info.name} ${info.version}`);
+      if (info.mock) this.note.textContent = info.name;
     } catch (e) {
-      this.bannerEl.textContent = "No backend";
-      this.log(`Backend unavailable: ${errorText(e)}`);
+      this.log(errorText(e));
     }
-    this.updateButtons();
+    const reopen = sessionStorage.getItem(REOPEN);
+    sessionStorage.removeItem(REOPEN);
+    if (reopen) await this.openFolder(reopen);
   }
 
-  // --- tabs -------------------------------------------------------------------
+  // --- projects ---------------------------------------------------------------
 
-  private addTab(t: Omit<Tab, "button">): Tab {
-    const label = h("span", { class: "tab-title" }, t.title);
-    const button = h("div", { class: `tab tab-${t.kind}`, title: t.file?.result.file ?? t.title }, label);
-    const tab: Tab = { ...t, button };
-    if (t.closable) {
-      button.append(h("button", { class: "tab-close", title: "Close", onclick: (e: Event) => { e.stopPropagation(); this.closeTab(tab); } }, "×"));
+  private async pickFolder(): Promise<void> {
+    const root = await open({ directory: true, title: t.openFolder });
+    if (typeof root === "string") await this.openFolder(root);
+  }
+
+  /** False if the changes to the open project's koopa.toml are to be kept. */
+  private async mayLeave(): Promise<boolean> {
+    return !this.settings?.dirty || (await ask(t.project.discard, { title: t.projectSettings, kind: "warning" }));
+  }
+
+  private async openFolder(root: string): Promise<boolean> {
+    if (!(await this.mayLeave())) return false;
+    let opened;
+    try {
+      opened = await api.openProject(root);
+    } catch (e) {
+      this.say(errorText(e), true);
+      return false;
     }
-    button.addEventListener("click", () => this.activate(tab));
-    button.addEventListener("auxclick", (e) => { if ((e as MouseEvent).button === 1 && tab.closable) this.closeTab(tab); });
-    this.tabBar.append(button);
-    t.el.classList.add("tab-pane");
-    t.el.hidden = true;
-    this.body.append(t.el);
-    this.tabs.push(tab);
-    this.activate(tab);
-    return tab;
-  }
-
-  private activate(tab: Tab): void {
-    for (const t of this.tabs) {
-      t.el.hidden = t !== tab;
-      t.button.classList.toggle("active", t === tab);
-    }
-    this.active = tab;
-    this.updateButtons();
-  }
-
-  private setTabTitle(tab: Tab, title: string): void {
-    tab.title = title;
-    tab.button.querySelector(".tab-title")!.textContent = title;
-  }
-
-  private closeTab(tab: Tab): void {
-    if (!tab.closable) return;
-    const i = this.tabs.indexOf(tab);
-    this.tabs.splice(i, 1);
-    tab.button.remove();
-    tab.el.remove();
-    tab.file?.dispose();
-    if (tab.kind === "grammar") this.grammar = null;
-    if (this.active === tab) this.activate(this.tabs[Math.max(0, i - 1)]);
-  }
-
-  private closeActive(): void {
-    if (this.active) this.closeTab(this.active);
-  }
-
-  private findTab(kind: TabKind, file?: string): Tab | undefined {
-    return this.tabs.find((t) => t.kind === kind && (file === undefined || t.file?.result.file === file));
-  }
-
-  // --- actions ----------------------------------------------------------------
-
-  private async openFileDialog(): Promise<void> {
-    const exts = this.settings.source_extensions;
-    const picked = await open({
-      multiple: true,
-      title: "Parse COBOL file",
-      filters: [{ name: "COBOL sources", extensions: exts.length ? exts : ["*"] }, { name: "All files", extensions: ["*"] }],
+    this.dropProject();
+    const project = new Project(opened.info, opened.error);
+    this.project = project;
+    project.log = (text) => this.log(text);
+    project.onChange = soon(() => this.projectChanged(project), 60);
+    project.onStale = (files) => this.filesStale(files);
+    this.tree = new FileTree(project, {
+      openFile: (file) => this.go({ view: "file", file }),
+      openSettings: () => this.go({ view: "settings" }),
+      openOverview: () => this.go({ view: "overview" }),
     });
-    const files = Array.isArray(picked) ? picked : picked ? [picked] : [];
-    for (const f of files) await this.openFile(f);
+    this.treeSlot.replaceChildren(this.tree.el);
+    this.log(`Opened ${root}: ${project.info.files.length} files`);
+
+    const before = prefs.recent.find((r) => samePath(r.root, opened.info.root));
+    const plain = before?.plain && opened.info.config_text === null;
+    prefs.recent = [{ root: opened.info.root, name: opened.info.name, plain }, ...prefs.recent.filter((r) => r !== before)].slice(0, 12);
+    void savePrefs();
+
+    const decide = opened.info.config_text === null && !plain;
+    if (!opened.error && !decide) project.start();
+    this.past = [];
+    this.future = [];
+    this.here = { view: opened.error || decide ? "settings" : "overview" };
+    this.show();
+    this.projectChanged(project);
+    return true;
   }
 
-  private async openFolderDialog(): Promise<void> {
-    const dir = await open({ directory: true, title: "Batch-parse folder" });
-    if (typeof dir === "string") await this.parseFolder(dir);
+  private dropProject(): void {
+    for (const f of this.files.values()) f.dispose();
+    this.files.clear();
+    this.project = null;
+    this.tree = null;
+    this.overview = null;
+    this.settings = null;
+    this.grammar = null;
   }
 
-  private async parseFolder(dir: string): Promise<void> {
-    this.activate(this.tabs[0]);
-    this.status(`Batch parsing ${dir}…`);
-    await this.overview.walkAndParse(dir, this.settings);
-    this.status("Ready.");
+  private async closeProject(): Promise<void> {
+    if (!this.project || !(await this.mayLeave())) return;
+    this.dropProject();
+    await api.closeProject();
+    this.past = [];
+    this.future = [];
+    this.here = { view: "start" };
+    this.show();
   }
 
-  async openFile(path: string, message?: Message): Promise<void> {
-    const existing = this.findTab("file", path);
-    if (existing) {
-      this.activate(existing);
-      if (message) existing.file!.revealMessage(message);
+  /** A folder is opened; a file too, with its folder unless it is in the project. */
+  private async drop(paths: string[]): Promise<void> {
+    const path = paths[0];
+    if (!path) return;
+    if (await api.isFolder(path)) {
+      await this.openFolder(path);
       return;
     }
-    this.setBusy(true, `Parsing ${path}…`);
-    try {
-      const result = await api.parseFile(path, this.settings);
-      this.log(`Parsed ${path}: ${result.metrics.tokens} tokens, ${result.metrics.coverage.toFixed(1)}% coverage, ${result.messages.length} messages, ${result.elapsed_ms} ms`);
-      const view = new FileView({
-        showGrammarRule: (n) => void this.showGrammarRule(n),
-        openAt: (p, line) => void this.openAt(p, line),
-        dialect: () => this.settings.dialect,
-        log: (t) => this.log(t),
-      }, result);
-      this.addTab({ id: path, kind: "file", title: view.title, el: view.el, file: view, closable: true });
-      void this.recordInOverview(result);
-      if (message) view.revealMessage(message);
-      else view.focusEditor();
-    } catch (e) {
-      this.log(`Failed to parse ${path}: ${errorText(e)}`);
-      this.status(`Failed to parse ${basename(path)}: ${errorText(e)}`);
-      return;
-    } finally {
-      this.setBusy(false);
+    const inProject = this.project && (isBelow(this.project.info.root, path) || this.project.fileAt(path));
+    if (inProject || (await this.openFolder(dirname(path)))) this.go({ view: "file", file: path });
+  }
+
+  private projectChanged(project: Project): void {
+    if (project !== this.project) return;
+    this.tree?.draw();
+    if (this.here.view === "overview") this.overview?.update();
+    this.settings?.projectChanged();
+    if (this.here.view === "file") this.file?.indexChanged();
+    this.drawStatus();
+  }
+
+  private drawStatus(): void {
+    const p = this.project;
+    const s = t.status;
+    this.configStatus.hidden = this.indexStatus.hidden = p === null;
+    if (!p) return;
+    const { source, copybooks } = p.info.config;
+    const has = p.info.config_text !== null;
+    this.configStatus.className = p.error ? "bad" : "";
+    this.configStatus.textContent = p.error ? s.configError
+      : p.info.missing_folders.length ? s.missingFolders(p.info.missing_folders.join(", "))
+      : [has ? "koopa.toml" : s.noConfig, t.project.formats[source.format], source.encoding || "UTF-8",
+          source.dialect === "mf" ? "Micro Focus" : "IBM Enterprise COBOL", copybooks.expand ? s.expanded : s.notExpanded].join(" · ");
+    const busy = p.progress;
+    this.indexStatus.textContent = busy ? s.indexing(busy.done, busy.total)
+      : p.undecided || p.error ? "" : s.ready(p.programs.length, p.info.files.length - p.programs.length);
+  }
+
+  // --- views ------------------------------------------------------------------
+
+  private get file(): FileView | null {
+    return this.here.view === "file" ? this.files.get(this.here.file) ?? null : null;
+  }
+
+  /** Where we are, with the cursor. */
+  private current(): Location {
+    return this.here.view === "file" && this.file ? { ...this.here, place: at(this.file.offset) } : this.here;
+  }
+
+  go(to: Location): void {
+    const same = to.view === this.here.view && (to.view !== "file" || (this.here.view === "file" && samePath(to.file, this.here.file)));
+    if (!same || (to.view === "file" && to.place)) this.remember();
+    this.here = to;
+    this.show();
+  }
+
+  private goTo({ file, place }: At): void {
+    this.go({ view: "file", file: this.project?.fileAt(file)?.path ?? file, place });
+  }
+
+  private remember(): void {
+    this.past.push(this.current());
+    if (this.past.length > 200) this.past.shift();
+    this.future = [];
+    this.drawBar();
+  }
+
+  private back(): void {
+    const to = this.past.pop();
+    if (!to) return;
+    this.future.push(this.current());
+    this.here = to;
+    this.show();
+  }
+
+  private forward(): void {
+    const to = this.future.pop();
+    if (!to) return;
+    this.past.push(this.current());
+    this.here = to;
+    this.show();
+  }
+
+  /** With or without the files at the left. */
+  private layOut(side: boolean): void {
+    if (this.body.childElementCount && this.body.classList.contains("with-side") === side) return;
+    this.body.classList.toggle("with-side", side);
+    this.body.replaceChildren(side ? split("h", this.side, this.main, 0.19, "body") : this.main);
+  }
+
+  private show(): void {
+    const move = ++this.moves;
+    const to = this.here;
+    // Only these make sense without a project.
+    if (!this.project && !["start", "grammar", "help", "log"].includes(to.view)) {
+      this.here = { view: "start" };
+      return this.show();
     }
-  }
-
-  private async openAt(path: string, line: number): Promise<void> {
-    await this.openFile(path);
-    this.findTab("file", path)?.file!.goToLine(line);
-  }
-
-  /** Opens dropped files, and batch-parses dropped folders. */
-  private async openDropped(paths: string[]): Promise<void> {
-    if (this.busy || this.overview.parsing) return;
-    for (const p of paths) {
-      if (await api.isFolder(p)) await this.parseFolder(p);
-      else await this.openFile(p);
-    }
-  }
-
-  private async reload(): Promise<void> {
-    const tab = this.active;
-    if (!tab?.file) return;
-    this.setBusy(true, `Re-parsing ${tab.file.result.file}…`);
-    try {
-      const result = await api.parseFile(tab.file.result.file, this.settings);
-      tab.file.setResult(result);
-      this.setTabTitle(tab, tab.file.title);
-      void this.recordInOverview(result);
-      this.log(`Reloaded ${result.file} (${result.elapsed_ms} ms)`);
-    } catch (e) {
-      this.log(`Failed to reload: ${errorText(e)}`);
-    } finally {
-      this.setBusy(false);
-    }
-  }
-
-  /** Like Java's `overview.addParseResults`: singly opened files show up in the overview too. */
-  private async recordInOverview(r: ParseResult): Promise<void> {
-    const errors = r.messages.filter((m) => m.severity === "error").length;
-    const warnings = r.messages.length - errors;
-    const custom: (string | null)[] = [];
-    for (const c of this.settings.custom_columns) {
-      try {
-        const q = await api.queryXPath(r.parse_id, c.xpath);
-        custom.push(q.hits.length === 0 ? null : q.hits.length === 1 ? q.hits[0].text : `[${q.hits.map((x) => x.text).join(", ")}]`);
-      } catch (e) {
-        custom.push(errorText(e));
+    this.layOut(this.project !== null && to.view !== "start");
+    this.drawBar();
+    if (this.tree) {
+      if (to.view === "file") this.tree.reveal(to.file);
+      else {
+        this.tree.active = to.view;
+        this.tree.draw();
       }
     }
-    const parts = r.file.split(/[\\/]/);
-    const row: BatchRow = {
-      file: r.file,
-      name: r.name,
-      dir: parts.slice(0, -1).join(r.file.includes("\\") ? "\\" : "/"),
-      status: errors > 0 || !r.valid_input ? "error" : warnings > 0 ? "warning" : "ok",
-      errors,
-      warnings,
-      metrics: r.metrics,
-      elapsed_ms: r.elapsed_ms,
-      custom,
-      messages: r.messages,
-    };
-    this.overview.addRow(row);
+    if (to.view !== "file") this.outline(null);
+    switch (to.view) {
+      case "start":
+        return this.main.replaceChildren(this.startPage());
+      case "overview":
+        this.main.replaceChildren(this.theOverview().el);
+        return this.theOverview().draw();
+      case "settings":
+        this.settings ??= new ProjectSettings(this.project!, {
+          saved: () => void this.configSaved(),
+          without: () => this.goWithout(),
+        });
+        return this.main.replaceChildren(this.settings.el);
+      case "grammar":
+        this.main.replaceChildren((this.grammar ??= new GrammarView()).el);
+        return void this.grammar.load();
+      case "help": {
+        const el = h("article", { class: "markdown" });
+        el.innerHTML = marked.parse(help(language), { async: false }) as string;
+        return this.main.replaceChildren(h("div", { class: "scroll" }, el));
+      }
+      case "log":
+        return this.main.replaceChildren(h("div", { class: "column" },
+          h("div", { class: "tools" }, h("h1", {}, t.log.title), h("button", { class: "plain", onclick: () => clear(this.logEl) }, t.log.clear)), this.logEl));
+      case "file":
+        return void this.showFile(to.file, to.place, move);
+    }
   }
 
-  private async editSettings(): Promise<void> {
-    const s = await editSettings(this.settings);
-    if (!s) return;
-    const grammarChanged = s.grammar_dir !== this.settings.grammar_dir;
-    const dialectChanged = s.dialect !== this.settings.dialect;
-    this.settings = s;
-    if (dialectChanged) for (const t of this.tabs) t.file?.analyze();
-    if (grammarChanged) {
-      this.log(s.grammar_dir ? `Grammar folder: ${s.grammar_dir} (reload files to reparse them)` : "Using the built-in grammars.");
-      if (this.grammar) void this.grammar.reload();
+  private outline(view: FileView | null): void {
+    this.outlineSlot.replaceChildren(...(view ? [view.outline] : []));
+    this.side.classList.toggle("no-outline", view === null);
+  }
+
+  private async showFile(file: string, place: Place | undefined, move: number): Promise<void> {
+    const project = this.project!;
+    let view = this.files.get(file);
+    if (!view || view.stale) {
+      this.note.textContent = t.status.parsing(basename(file));
+      document.body.classList.add("busy");
+      try {
+        const result = await api.parseFile(file);
+        if (project !== this.project) return void api.releaseParse(result.parse_id);
+        view = this.files.get(file);
+        if (view) view.setResult(result);
+        else {
+          view = new FileView({
+            project,
+            showRule: (name) => this.showRule(name),
+            open: (f, p) => this.goTo({ file: f, place: p }),
+            beforeJump: () => this.remember(),
+          }, result);
+        }
+        this.log(`Parsed ${file}: ${result.metrics.tokens} tokens, ${result.metrics.coverage.toFixed(1)}% understood, ${result.elapsed_ms} ms`);
+        this.note.textContent = "";
+      } catch (e) {
+        this.say(t.failed(basename(file), errorText(e)), true);
+        if (move === this.moves) {
+          this.outline(null);
+          this.main.replaceChildren(h("p", { class: "bad pad" }, t.failed(basename(file), errorText(e))));
+        }
+        return;
+      } finally {
+        document.body.classList.remove("busy");
+      }
     }
+    this.files.delete(file);
+    this.files.set(file, view);
+    for (const [old, v] of this.files) {
+      if (this.files.size <= KEEP) break;
+      v.dispose();
+      this.files.delete(old);
+    }
+    if (move !== this.moves) return;
+    if (!this.main.contains(view.el)) this.main.replaceChildren(view.el);
+    this.outline(view);
+    view.indexChanged();
+    // Its size is only known once it is drawn.
+    requestAnimationFrame(() => {
+      if (place) view.reveal(place);
+      else view.focus();
+    });
+  }
+
+  private filesStale(files: string[] | null): void {
+    this.grammar = files === null ? null : this.grammar;
+    for (const [file, v] of this.files) if (!files || files.some((f) => samePath(f, file))) v.stale = true;
+    if (this.file?.stale) void this.showFile((this.here as { file: string }).file, undefined, this.moves);
+  }
+
+  private async configSaved(): Promise<void> {
+    const project = this.project!;
+    const first = project.undecided || project.error !== null;
+    await project.refresh(["koopa.toml"]);
+    const recent = prefs.recent.find((r) => samePath(r.root, project.info.root));
+    if (recent) {
+      recent.name = project.info.name;
+      recent.plain = false;
+      void savePrefs();
+    }
+    if (project !== this.project || project.error) return;
+    if (first) project.start();
+    this.go({ view: "overview" });
+  }
+
+  private goWithout(): void {
+    const project = this.project!;
+    const recent = prefs.recent.find((r) => samePath(r.root, project.info.root));
+    if (recent) recent.plain = true;
+    void savePrefs();
+    project.start();
+    this.settings = null;
+    this.here = { view: "overview" };
+    this.show();
+  }
+
+  private theOverview(): Overview {
+    return (this.overview ??= new Overview(this.project!, {
+      open: (file, place) => (place ? this.goTo(target(file, place)) : this.go({ view: "file", file })),
+      openSettings: () => this.go({ view: "settings" }),
+      exportCsv: () => void this.exportCsv(),
+    }));
+  }
+
+  private startPage(): HTMLElement {
+    return startPage({
+      pickFolder: () => void this.pickFolder(),
+      openFolder: (root) => void (this.project && samePath(this.project.info.root, root) ? this.go({ view: "overview" }) : this.openFolder(root)),
+      forget: (root) => {
+        prefs.recent = prefs.recent.filter((r) => r.root !== root);
+        void savePrefs();
+        this.show();
+      },
+      setLanguage: (l) => void this.chooseLanguage(l),
+      setTheme: (theme) => this.chooseTheme(theme),
+    });
+  }
+
+  private async chooseLanguage(l: Language | null): Promise<void> {
+    if (!(await this.mayLeave())) return this.show();
+    prefs.language = l;
+    await savePrefs();
+    // Every text is made anew.
+    if (this.project) sessionStorage.setItem(REOPEN, this.project.info.root);
+    location.reload();
+  }
+
+  private chooseTheme(theme: Theme): void {
+    prefs.theme = theme;
+    applyTheme();
+    void savePrefs();
+  }
+
+  private showRule(name: string): void {
+    this.go({ view: "grammar" });
+    void this.grammar?.showRule(name);
+  }
+
+  // --- the bar ----------------------------------------------------------------
+
+  private drawBar(): void {
+    this.backButton.disabled = !this.past.length;
+    this.forwardButton.disabled = !this.future.length;
+    this.settingsButton.hidden = !this.project;
+    const to = this.here;
+    const names: Record<Exclude<Location["view"], "file">, string> = {
+      start: "", overview: "", settings: "koopa.toml", grammar: t.grammar.title, help: t.commands.help, log: t.log.title,
+    };
+    const name = to.view === "file" ? basename(to.file) : names[to.view];
+    this.crumbs.replaceChildren(
+      ...(this.project ? [h("button", { onclick: () => this.go({ view: "overview" }) }, this.project.info.name)] : []),
+      ...(name ? [...(this.project ? [h("span", {}, "/")] : []), h("strong", { title: to.view === "file" ? to.file : null }, name)] : []));
+    const title = [name, this.project?.info.name, "Koopa"].filter(Boolean).join(" - ");
+    void getCurrentWindow().setTitle(title);
+    this.drawStatus();
+  }
+
+  /** What the box at the top finds. */
+  private groups(): Group[] {
+    const p = this.project;
+    const out: Group[] = [];
+    const view = this.file;
+    if (view) {
+      out.push({ title: t.search.names, entries: view.definitions().map((d) => {
+        const [name, ...of] = d.name.split(" OF ");
+        return { text: name, detail: of.join(" OF "), run: () => this.goTo(target(view.result.file, d.place)) };
+      }) });
+    }
+    if (p) {
+      out.push({ title: t.search.files, entries: p.info.files.map((f) =>
+        ({ text: basename(f.path), detail: f.relative ?? f.path, run: () => this.go({ view: "file", file: f.path }) })) });
+      out.push({ title: t.search.programs, entries: [...p.index.values()].flatMap((e) => e.programs.map((x) =>
+        ({ text: x.name, detail: e.row.name, run: () => this.goTo(target(e.row.file, x.place)) }))) });
+    }
+    out.push({ title: t.commands.group, entries: this.commands() });
+    return out;
+  }
+
+  private commands(): Entry[] {
+    const c = t.commands;
+    const out: Entry[] = [];
+    const add = (when: unknown, text: string, run: () => void, detail?: string) => { if (when) out.push({ text, run, detail }); };
+    const p = this.project;
+    const f = this.file;
+    add(f, c.xpath, () => f!.show("xpath"), "Ctrl+K");
+    add(f, c.layout, () => f!.show("layout"));
+    add(f, c.tree, () => f!.show("tree"));
+    add(f?.result.tree, c.exportXml, () => void this.exportXml());
+    add(p, c.overview, () => this.go({ view: "overview" }));
+    add(p && !p.undecided, c.reindex, () => p!.again());
+    add(p?.index.size, c.exportCsv, () => void this.exportCsv());
+    add(p, t.projectSettings, () => this.go({ view: "settings" }));
+    add(true, t.openFolder, () => void this.pickFolder(), "Ctrl+O");
+    add(p, c.closeProject, () => void this.closeProject());
+    add(true, c.start, () => this.go({ view: "start" }));
+    add(true, c.grammar, () => this.go({ view: "grammar" }));
+    add(true, c.help, () => this.go({ view: "help" }), "F1");
+    add(true, c.log, () => this.go({ view: "log" }));
+    for (const [id, m] of Object.entries(LANGUAGES)) {
+      add(id !== language, c.language(m.languageName), () => void this.chooseLanguage(id as Language));
+    }
+    for (const theme of ["system", "light", "dark"] as Theme[]) {
+      add(theme !== prefs.theme, c.theme(t.start[theme]), () => this.chooseTheme(theme));
+    }
+    return out;
+  }
+
+  private shortcuts(): void {
+    window.addEventListener("keydown", (e) => {
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      if (mod && k === "p") this.palette.open();
+      else if (mod && k === "o") void this.pickFolder();
+      else if (mod && k === "k") this.file?.show("xpath");
+      else if (e.altKey && k === "arrowleft") this.back();
+      else if (e.altKey && k === "arrowright") this.forward();
+      else if (k === "f1") this.go({ view: "help" });
+      // The web view would load the page anew.
+      else if (k === "f5" || (mod && k === "r")) {
+        const f = this.file;
+        if (f) this.filesStale([f.result.file]);
+        else if (this.project && !this.project.undecided) this.project.again();
+      } else return;
+      e.preventDefault();
+    });
+    // The buttons of a mouse for going back and forward.
+    window.addEventListener("mouseup", (e) => {
+      if (e.button === 3) this.back();
+      else if (e.button === 4) this.forward();
+    });
+  }
+
+  // --- export, messages ---------------------------------------------------------
+
+  private async write(defaultPath: string, extension: string, contents: () => string): Promise<void> {
+    const path = await save({ defaultPath, filters: [{ name: extension.toUpperCase(), extensions: [extension] }] });
+    if (!path) return;
     try {
-      await saveSettings(s);
-      this.log("Settings saved.");
+      await api.writeTextFile(path, contents());
+      this.say(t.status.exported(path));
     } catch (e) {
-      this.log(`Could not save settings: ${errorText(e)}`);
+      this.say(t.failed(path, errorText(e)), true);
     }
   }
 
   private async exportCsv(): Promise<void> {
-    if (!this.overview.rows.length) return;
-    const path = await save({ title: "Export overview", defaultPath: "koopa-overview.csv", filters: [{ name: "CSV", extensions: ["csv"] }] });
-    if (!path) return;
-    try {
-      await api.writeTextFile(path, this.overview.toCsv());
-      this.status(`Exported ${path}`);
-    } catch (e) {
-      this.status(`Export failed: ${errorText(e)}`);
-    }
+    const overview = this.theOverview();
+    await this.write(`${this.project!.info.name}.csv`, "csv", () => overview.toCsv());
   }
 
   private async exportXml(): Promise<void> {
-    const fv = this.active?.file;
-    if (!fv?.result.tree) return;
-    const path = await save({ title: "Export syntax tree", defaultPath: fv.result.name + ".xml", filters: [{ name: "XML", extensions: ["xml"] }] });
-    if (!path) return;
-    try {
-      await api.writeTextFile(path, fv.toXml());
-      this.status(`Exported ${path}`);
-    } catch (e) {
-      this.status(`Export failed: ${errorText(e)}`);
-    }
+    const f = this.file;
+    if (f) await this.write(`${f.result.name}.xml`, "xml", () => f.toXml());
   }
 
-  async showGrammarRule(name: string | null): Promise<void> {
-    let tab = this.findTab("grammar");
-    if (!tab || !this.grammar) {
-      this.grammar = new GrammarView(() => this.settings);
-      tab = this.addTab({ id: "grammar", kind: "grammar", title: "Grammar", el: this.grammar.el, closable: true });
-    } else this.activate(tab);
-    await this.grammar.showRule(name);
+  private log(text: string): void {
+    this.logEl.append(h("div", {}, h("span", { class: "dim" }, new Date().toLocaleTimeString()), ` ${text}`));
   }
 
-  private showHelp(): void {
-    const tab = this.findTab("help");
-    if (tab) return this.activate(tab);
-    const el = h("div", { class: "markdown" });
-    el.innerHTML = marked.parse(helpMarkdown, { async: false }) as string;
-    this.addTab({ id: "help", kind: "help", title: "Help", el: h("div", { class: "markdown-wrap" }, el), closable: true });
-  }
-
-  private showLog(): void {
-    const tab = this.findTab("log");
-    if (tab) return this.activate(tab);
-    this.addTab({ id: "log", kind: "log", title: "Log", el: h("div", { class: "log-wrap" },
-      h("div", { class: "log-tools" }, h("button", { onclick: () => clear(this.logEl) }, "Clear")), this.logEl), closable: true });
-  }
-
-  log(text: string): void {
-    const time = new Date().toLocaleTimeString();
-    this.logEl.append(h("div", { class: "log-line" }, h("span", { class: "time" }, time), " ", text));
-    this.logEl.scrollTop = this.logEl.scrollHeight;
-  }
-
-  private status(text: string): void {
-    this.statusEl.textContent = text;
-  }
-
-  private setBusy(busy: boolean, text = "Ready."): void {
-    this.busy = busy;
-    this.status(text);
-    document.body.classList.toggle("busy", busy);
-    this.updateButtons();
-  }
-
-  private updateButtons(): void {
-    const batch = this.overview?.parsing ?? false;
-    const idle = !this.busy && !batch;
-    const file = this.active?.kind === "file";
-    const hasRows = (this.overview?.rows.length ?? 0) > 0;
-    const set = (id: string, on: boolean) => { if (this.buttons[id]) this.buttons[id].disabled = !on; };
-    set("open", idle);
-    set("folder", idle);
-    set("reload", idle && file);
-    set("close", idle && !!this.active?.closable);
-    set("stop", batch);
-    set("clear", idle && hasRows);
-    set("csv", idle && hasRows);
-    set("xml", file && !!this.active?.file?.result.tree);
-    set("xpath", file && !!this.active?.file?.result.tree);
-    set("settings", idle);
-  }
-
-  private installShortcuts(): void {
-    window.addEventListener("keydown", (e) => {
-      const mod = e.ctrlKey || e.metaKey;
-      if (!mod) return;
-      const k = e.key.toLowerCase();
-      const run = (id: string, f: () => void) => {
-        e.preventDefault();
-        if (!this.buttons[id]?.disabled) f();
-      };
-      if (k === "o" && e.shiftKey) run("folder", () => void this.openFolderDialog());
-      else if (k === "o") run("open", () => void this.openFileDialog());
-      else if (k === "r") run("reload", () => void this.reload());
-      else if (k === "w") run("close", () => this.closeActive());
-      else if (k === "b") run("stop", () => this.overview.quitParsing());
-      else if (k === "e") run("csv", () => void this.exportCsv());
-      else if (k === "k") run("xpath", () => this.active?.file?.focusXPath());
-    });
+  /** Shows a message at the bottom for a while. */
+  private say(text: string, bad = false): void {
+    this.log(text);
+    this.note.textContent = text;
+    this.note.classList.toggle("bad", bad);
+    clearTimeout(this.noteTimer);
+    this.noteTimer = window.setTimeout(() => {
+      this.note.textContent = "";
+      this.note.classList.remove("bad");
+    }, 10000);
   }
 }
 
-const app = new App(document.getElementById("app")!);
-void app.init();
+async function run(): Promise<void> {
+  try {
+    await loadPrefs();
+  } catch (e) {
+    console.error(e);
+  }
+  setLanguage(prefs.language);
+  applyTheme();
+  await new App(document.getElementById("app")!).init();
+}
+
+void run();

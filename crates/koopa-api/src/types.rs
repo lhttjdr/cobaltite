@@ -15,6 +15,8 @@ pub enum SourceFormat {
     Fixed,
     Free,
     Variable,
+    /// HP NonStop (Tandem): the indicator is in column 1.
+    Tandem,
     /// Let the backend guess the format from the source text.
     Auto,
 }
@@ -50,7 +52,7 @@ pub struct ParserSettings {
     pub source_extensions: Vec<String>,
     /// Extensions (without dot, case-insensitive) of copybooks.
     pub copybook_extensions: Vec<String>,
-    /// Maximum length of a COBOL word (Java default 31).
+    /// Maximum length of a COBOL word (31 in Java; 63 since ISO 2023).
     pub cobol_word_length: i32,
     /// Allow extra characters in COBOL words inside copybooks.
     pub extended_word_chars_in_copybooks: bool,
@@ -91,12 +93,12 @@ impl Default for ParserSettings {
                 .map(|s| s.to_string())
                 .collect(),
             copybook_extensions: ["cpy", "copy"].iter().map(|s| s.to_string()).collect(),
-            cobol_word_length: 31,
+            cobol_word_length: 63,
             extended_word_chars_in_copybooks: false,
             extended_word_chars: String::new(),
             line_endings: "13-10,13,10".to_string(),
             sticky_line_endings: true,
-            tab_length: 1,
+            tab_length: 8,
             tab_stops: Vec::new(),
             custom_columns: Vec::new(),
             java_xpath: false,
@@ -279,6 +281,10 @@ pub struct ParseResult {
     /// File name only (for tab titles).
     pub name: String,
     pub text: String,
+    /// The format the file was read in, never `Auto`. (Directives in it can
+    /// switch to another one.)
+    pub format: SourceFormat,
+    pub tab_length: u32,
     /// False if the input could not be read, or was not accepted by the
     /// parser (Java `ParseResults.isValidInput`).
     pub valid_input: bool,
@@ -451,6 +457,93 @@ pub struct BatchSummary {
     pub errors: usize,
     pub cancelled: bool,
     pub elapsed_ms: u64,
+}
+
+// ---------------------------------------------------------------------------
+// Projects
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ProjectFileKind {
+    Program,
+    Copybook,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProjectFile {
+    /// Absolute path.
+    pub path: String,
+    /// Relative to the project folder, with forward slashes; `None` for a
+    /// copybook outside of it.
+    pub relative: Option<String>,
+    pub kind: ProjectFileKind,
+}
+
+/// A program, or another entry point which can be called.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProgramEntry {
+    /// Upper case.
+    pub name: String,
+    pub place: Place,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CallEntry {
+    /// The name of the program, upper case; `None` if only known at run time.
+    pub program: Option<String>,
+    /// The program as in the statement: a literal or an identifier.
+    pub text: String,
+    pub place: Place,
+}
+
+/// A COPY or EXEC SQL INCLUDE statement.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CopyEntry {
+    pub name: String,
+    pub library: Option<String>,
+    /// The copybook; `None` if it was not found.
+    pub path: Option<String>,
+    pub place: Place,
+}
+
+/// Text which the grammar does not know.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SkippedEntry {
+    /// What it is part of: the first words of the statement or entry.
+    pub within: String,
+    pub text: String,
+    pub words: usize,
+    /// Lines it spans.
+    pub lines: u32,
+    pub place: Place,
+}
+
+/// What a project's index has about a program file.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FileIndex {
+    pub row: BatchRow,
+    /// Lines of the file itself. (The metrics count those of copybooks too.)
+    pub lines: usize,
+    pub programs: Vec<ProgramEntry>,
+    pub calls: Vec<CallEntry>,
+    pub copies: Vec<CopyEntry>,
+    pub skipped: Vec<SkippedEntry>,
+    /// Problems with names and data descriptions, as in [`Semantics`].
+    pub names: Vec<Message>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct IndexJob {
+    pub file: String,
+    pub settings: ParserSettings,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct IndexProgress {
+    pub done: usize,
+    pub total: usize,
+    pub entry: FileIndex,
 }
 
 // ---------------------------------------------------------------------------

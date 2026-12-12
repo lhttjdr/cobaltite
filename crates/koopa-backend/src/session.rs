@@ -11,6 +11,7 @@ use koopa_xpath::Mode;
 
 use crate::convert::{self, Retained};
 use crate::grammars::GrammarCache;
+use crate::index;
 use crate::parser::{GrammarParser, ParseOptions, Parser, PreprocessingParser};
 
 #[derive(Default)]
@@ -26,9 +27,7 @@ pub struct Parsed {
 
 /// Reads a source file the way Koopa does (`Files.getReader`).
 pub fn read_source(path: &str, settings: &ParserSettings) -> Result<String, ApiError> {
-    // This is for the whole process: copybooks get read while parsing. The GUI
-    // has one set of settings, so its worker threads agree on it.
-    koopa_core::util::set_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
+    koopa_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
     koopa_core::util::read_source_file(path).map_err(|e| ApiError::new(format!("{path}: {e}")))
 }
 
@@ -37,24 +36,9 @@ fn has_extension(path: &str, extensions: &[String]) -> bool {
     extensions.iter().any(|e| e.trim().trim_start_matches('.').to_lowercase() == ext)
 }
 
-/// Guesses the source format: fixed if (nearly) all non-blank lines have a
-/// sequence number area of digits/spaces and a valid indicator.
+/// Guesses the source format.
 pub fn guess_format(text: &str) -> SourceFormat {
-    let (mut fixed, mut other) = (0usize, 0usize);
-    for line in text.lines() {
-        if line.trim().is_empty() {
-            continue;
-        }
-        let chars: Vec<char> = line.chars().take(7).collect();
-        let seq_ok = chars.iter().take(6).all(|c| c.is_ascii_digit() || *c == ' ');
-        let ind_ok = chars.len() < 7 || matches!(chars[6], ' ' | '*' | '/' | '-' | 'D' | 'd' | '$');
-        if seq_ok && ind_ok {
-            fixed += 1;
-        } else {
-            other += 1;
-        }
-    }
-    if fixed >= other * 9 {
+    if koopa_project::looks_fixed(text) {
         SourceFormat::FIXED
     } else {
         SourceFormat::FREE
@@ -67,6 +51,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         ApiFormat::Fixed => SourceFormat::FIXED,
         ApiFormat::Free => SourceFormat::FREE,
         ApiFormat::Variable => SourceFormat::VARIABLE,
+        ApiFormat::Tandem => SourceFormat::TANDEM,
         ApiFormat::Auto => guess_format(text),
     };
     let stops = settings.tab_stops.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(",");
@@ -104,17 +89,28 @@ impl Session {
     /// Parses `text` as the contents of `path`.
     pub fn parse_text(&mut self, path: &str, text: String, settings: &ParserSettings) -> Result<Parsed, ApiError> {
         let started = Instant::now();
+        // Copybooks get read while parsing.
+        koopa_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
         let opts = options(path, &text, settings)?;
+        let format = match opts.format {
+            SourceFormat::FIXED => ApiFormat::Fixed,
+            SourceFormat::FREE => ApiFormat::Free,
+            SourceFormat::VARIABLE => ApiFormat::Variable,
+            SourceFormat::TANDEM => ApiFormat::Tandem,
+        };
         let parser = self.parser(settings)?;
         let outcome = parser.parse(&text, path, &opts);
         let accepted = outcome.accepted;
         let mode = if settings.java_xpath { Mode::Java } else { Mode::Standard };
-        let c = convert::convert(outcome, path, mode);
+        let mut c = convert::convert(outcome, path, mode);
+        index::place_missing_copybooks(&c.retained, settings, &mut c.messages);
         let result = ParseResult {
             parse_id: 0,
             file: path.to_string(),
             name: Path::new(path).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(),
             text,
+            format,
+            tab_length: settings.tab_length.max(1),
             valid_input: accepted,
             tokens: c.tokens,
             tree: c.tree,

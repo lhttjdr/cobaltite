@@ -1,0 +1,187 @@
+//! Opening, indexing and refreshing a project.
+
+use std::path::{Path, PathBuf};
+
+use koopa_api::*;
+use koopa_backend::KoopaBackend;
+use koopa_project::Workspace;
+
+struct Folder(PathBuf);
+
+impl Folder {
+    fn new(name: &str, files: &[(&str, &[u8])]) -> Folder {
+        let root = std::env::temp_dir().join(format!("koopa-index-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let f = Folder(root);
+        for (p, b) in files {
+            f.write(p, b);
+        }
+        f
+    }
+
+    fn write(&self, path: &str, bytes: &[u8]) -> String {
+        let p = self.path(path);
+        std::fs::create_dir_all(Path::new(&p).parent().unwrap()).unwrap();
+        std::fs::write(&p, bytes).unwrap();
+        p
+    }
+
+    fn path(&self, path: &str) -> String {
+        path.split('/').fold(self.0.clone(), |p, s| p.join(s)).to_string_lossy().into_owned()
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+const PAYCALC: &str = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PAYCALC.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       COPY REC.
+       COPY GONE.
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+           MOVE 1 TO REC-ID.
+           CALL 'Taxes' USING REC-ID.
+           CALL REC-NAME.
+           EXEC DLI
+               STORE LEDGER-ENTRY
+               WITH REC-ID
+           END-EXEC.
+           ENTRY 'PAYALT'.
+           GOBACK.
+";
+
+const TAXES: &str = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TAXES.
+       PROCEDURE DIVISION.
+           MOVE 1 TO NOWHERE.
+           GOBACK.
+";
+
+const REC: &str = "       01  REC.
+           05 REC-ID PIC 9(4).
+           05 REC-NAME PIC X(8).
+";
+
+const CONFIG: &str = "[project]
+sources = [\"src\"]
+[copybooks]
+paths = [\"copy\", \"not-there\"]
+[[override]]
+files = \"src/jp/**\"
+encoding = \"Shift_JIS\"
+[[column]]
+title = \"Text\"
+xpath = \"//alphanumericLiteral\"
+";
+
+fn index(b: &KoopaBackend, w: &mut Workspace, files: &[String]) -> usize {
+    let mut done = 0;
+    let mut entries = Vec::new();
+    b.index(
+        w.jobs(files),
+        &mut |p| {
+            done += 1;
+            assert_eq!((p.done, p.total), (done, files.len()));
+            entries.push(p.entry);
+        },
+        &CancelFlag::new(),
+    );
+    entries.into_iter().for_each(|e| w.add(e));
+    done
+}
+
+fn entry<'a>(w: &'a Workspace, file: &str) -> &'a FileIndex {
+    w.index().find(|e| e.row.name == file).unwrap()
+}
+
+#[test]
+fn indexes_and_refreshes() {
+    let f = Folder::new(
+        "refresh",
+        &[
+            ("koopa.toml", CONFIG.as_bytes()),
+            ("src/PAYCALC.CBL", PAYCALC.as_bytes()),
+            ("src/TAXES.CBL", TAXES.as_bytes()),
+            ("copy/REC.cpy", REC.as_bytes()),
+        ],
+    );
+    let b = KoopaBackend::new();
+    let mut w = Workspace::open(&f.0).unwrap();
+    assert_eq!(w.info().missing_folders, ["not-there"]);
+    let all = w.programs();
+    assert_eq!(index(&b, &mut w, &all), 2);
+
+    let e = entry(&w, "PAYCALC.CBL");
+    assert_ne!(e.row.status, FileStatus::Error, "{:?}", e.row.messages);
+    // Without those of the copybook.
+    assert_eq!(e.lines, PAYCALC.lines().count());
+    assert_eq!(e.programs.iter().map(|p| (p.name.as_str(), p.place.line)).collect::<Vec<_>>(), [
+        ("PAYCALC", Some(2)),
+        ("PAYALT", Some(16))
+    ]);
+    let calls: Vec<_> = e.calls.iter().map(|c| (c.program.as_deref(), c.text.as_str(), c.place.line)).collect();
+    assert_eq!(calls, [(Some("TAXES"), "'Taxes'", Some(10)), (None, "REC-NAME", Some(11))]);
+    let copies: Vec<_> = e.copies.iter().map(|c| (c.name.as_str(), c.path.clone(), c.place.line)).collect();
+    assert_eq!(copies, [("REC", Some(f.path("copy/REC.cpy")), Some(5)), ("GONE", None, Some(6))]);
+    let s = &e.skipped[..];
+    assert_eq!(s.len(), 1, "{s:?}");
+    assert_eq!((s[0].within.as_str(), s[0].words, s[0].lines, s[0].place.line), ("EXEC DLI", 4, 2, Some(13)));
+    let skipped: String = PAYCALC.chars().skip(s[0].place.start.unwrap()).collect();
+    assert!(skipped.starts_with("STORE LEDGER-ENTRY"));
+    let missing: Vec<_> = e.row.messages.iter().map(|m| (m.text.as_str(), m.line)).collect();
+    assert_eq!(missing, [("The copybook GONE was not found", Some(6))]);
+    assert!(e.names.iter().all(|m| m.severity == Severity::Warning), "{:?}", e.names);
+    let t = entry(&w, "TAXES.CBL");
+    assert_eq!(t.names.iter().map(|m| (m.severity, m.line)).collect::<Vec<_>>(), [(Severity::Error, Some(4))]);
+
+    // Nothing that matters.
+    assert!(w.refresh(&[f.write("notes.txt", b"")]).unwrap().stale.is_empty());
+    // A copybook concerns the programs which use it, also if it was missing.
+    let program = [f.path("src/PAYCALC.CBL")];
+    assert_eq!(w.refresh(&[f.write("copy/REC.cpy", REC.as_bytes())]).unwrap().stale, program);
+    assert_eq!(w.refresh(&[f.write("copy/GONE.cpy", b"       01 GONE PIC X.\n")]).unwrap().stale, program);
+    index(&b, &mut w, &program);
+    assert!(entry(&w, "PAYCALC.CBL").row.messages.is_empty());
+    // Programs come and go.
+    let new = f.write("src/NEW.CBL", TAXES.as_bytes());
+    assert_eq!(w.refresh(&[new.clone()]).unwrap().stale, [new]);
+    let taxes = f.path("src/TAXES.CBL");
+    std::fs::remove_file(&taxes).unwrap();
+    w.refresh(&[taxes]).unwrap();
+    assert!(w.index().all(|e| e.row.name != "TAXES.CBL"));
+    // Other settings concern them all.
+    f.write("koopa.toml", CONFIG.replace("[project]", "[source]\ndialect = \"mf\"\n[project]").as_bytes());
+    let r = w.refresh(&[]).unwrap();
+    assert_eq!((r.stale.len(), r.restart), (2, true));
+    f.write("koopa.toml", b"[source");
+    assert!(w.refresh(&[]).is_err());
+}
+
+/// Files with different encodings are read at the same time.
+#[test]
+fn encodings_do_not_mix() {
+    let text = |s: &str| format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n           DISPLAY '{s}'.\n");
+    let jp = text("給与").replace("給与", "@@").into_bytes();
+    let at = jp.iter().position(|b| *b == b'@').unwrap();
+    let jp = [&jp[..at], b"\x8b\x8b\x97\x5e", &jp[at + 2..]].concat();
+    let utf8 = text("工资").into_bytes();
+    let names: Vec<String> =
+        (0..40).map(|i| if i % 2 == 0 { format!("src/jp/J{i}.cbl") } else { format!("src/U{i}.cbl") }).collect();
+    let mut files: Vec<(&str, &[u8])> = vec![("koopa.toml", CONFIG.as_bytes())];
+    files.extend(names.iter().map(|n| (n.as_str(), if n.contains("/jp/") { &jp[..] } else { &utf8[..] })));
+    let f = Folder::new("encodings", &files);
+    let b = KoopaBackend::new();
+    let mut w = Workspace::open(&f.0).unwrap();
+    let all = w.programs();
+    assert_eq!(index(&b, &mut w, &all), 40);
+    for e in w.index() {
+        let expected = if e.row.name.starts_with('J') { "'給与'" } else { "'工资'" };
+        assert_eq!(e.row.custom, [Some(expected.to_string())], "{}", e.row.name);
+    }
+}

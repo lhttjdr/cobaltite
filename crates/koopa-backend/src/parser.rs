@@ -210,6 +210,7 @@ impl Parser for PreprocessingParser {
             tab_stops: opts.tab_stops.clone(),
             build_trees: true,
             keep_tokens: true,
+            ..Default::default()
         };
         let parser = match koopa_parser::CobolParser::with_grammars(config, self.grammars.clone()) {
             Ok(p) => p,

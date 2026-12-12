@@ -148,6 +148,29 @@ pub trait Backend: Send + Sync {
         }
     }
 
+    /// Index the programs of a project, calling `progress` after each file.
+    /// Parses are not retained. Stops early when `cancel` is set. The
+    /// default only knows about the parse itself.
+    fn index(&self, jobs: Vec<IndexJob>, progress: &mut dyn FnMut(IndexProgress), cancel: &CancelFlag) {
+        let total = jobs.len();
+        for (i, job) in jobs.iter().enumerate() {
+            if cancel.is_cancelled() {
+                break;
+            }
+            let row = self.batch_row(&job.file, &job.settings);
+            let entry = FileIndex {
+                lines: row.metrics.loc,
+                row,
+                programs: Vec::new(),
+                calls: Vec::new(),
+                copies: Vec::new(),
+                skipped: Vec::new(),
+                names: Vec::new(),
+            };
+            progress(IndexProgress { done: i + 1, total, entry });
+        }
+    }
+
     /// The grammar source shown in the grammar view, if available, for the
     /// given settings (which may name a folder of grammar files).
     fn grammar(&self, _settings: &ParserSettings) -> Result<GrammarText, ApiError> {

@@ -1,0 +1,34 @@
+// File names. The backend gives absolute ones, in the form of the system.
+
+export function basename(p: string): string {
+  return p.split(/[\\/]/).pop() ?? p;
+}
+
+export function dirname(p: string): string {
+  const i = Math.max(p.lastIndexOf("/"), p.lastIndexOf("\\"));
+  return i < 0 ? "" : p.slice(0, i) || p.slice(0, i + 1);
+}
+
+/** Equal for names of the same file. Windows does not tell cases apart. */
+export function pathKey(p: string): string {
+  return /^[a-z]:|^\\\\/i.test(p) ? p.replace(/\//g, "\\").toLowerCase() : p;
+}
+
+export const samePath = (a: string, b: string): boolean => a === b || pathKey(a) === pathKey(b);
+
+export function isBelow(root: string, p: string): boolean {
+  const r = pathKey(root).replace(/[\\/]+$/, "");
+  const k = pathKey(p);
+  return k.startsWith(r) && /^[\\/]/.test(k.slice(r.length));
+}
+
+/** As it would be written in the koopa.toml of `root`. */
+export function relativeTo(root: string, p: string): string {
+  const a = root.split(/[\\/]+/).filter(Boolean);
+  const b = p.split(/[\\/]+/).filter(Boolean);
+  let n = 0;
+  while (n < a.length && n < b.length && samePath(`C:\\${a[n]}`, `C:\\${b[n]}`)) n++;
+  // Not below the same drive or top folder.
+  if (n === 0 || a.length - n > 3) return p.replace(/\\/g, "/");
+  return [...a.slice(n).map(() => ".."), ...b.slice(n)].join("/") || ".";
+}

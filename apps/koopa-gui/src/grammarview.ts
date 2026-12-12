@@ -4,10 +4,11 @@ import { EditorView, lineNumbers, Decoration, ViewPlugin, type DecorationSet, ty
 import { search, searchKeymap } from "@codemirror/search";
 import { keymap } from "@codemirror/view";
 import { RangeSetBuilder } from "@codemirror/state";
-import { api, errorText, type GrammarText, type ParserSettings } from "./api";
+import { api, errorText, type GrammarText } from "./api";
 import { h } from "./dom";
 import { split } from "./split";
-import { revealLine } from "./editor";
+import { editorPhrases, revealLine } from "./editor";
+import { t } from "./i18n";
 
 // Tiny regex highlighter for the grammar text (keywords, comments, rule names).
 const kgHighlight = ViewPlugin.fromClass(
@@ -39,56 +40,51 @@ const kgHighlight = ViewPlugin.fromClass(
 export class GrammarView {
   readonly el: HTMLElement;
   private view: EditorView;
-  private grammar: GrammarText | null = null;
-  private ruleList = h("ul", { class: "rule-list" });
-  private filter = h("input", { type: "search", placeholder: "Filter rules" });
+  private grammar: Promise<GrammarText | null> | null = null;
+  private rules: [string, number][] = [];
+  private list = h("div", { class: "scroll mono" });
+  private filter = h("input", { type: "search", placeholder: t.grammar.filter, "aria-label": t.grammar.filter, spellcheck: "false" });
 
-  /** @param settings current parser settings (they may name a grammar folder). */
-  constructor(private settings: () => ParserSettings) {
+  constructor() {
     const host = h("div", { class: "editor-host" });
     this.view = new EditorView({
       parent: host,
       state: EditorState.create({
-        doc: "Loading grammar…",
-        extensions: [lineNumbers(), highlightActiveLine(), EditorState.readOnly.of(true), search({ top: true }), keymap.of(searchKeymap), kgHighlight],
+        doc: t.grammar.loading,
+        extensions: [lineNumbers(), highlightActiveLine(), EditorState.readOnly.of(true), editorPhrases(), search({ top: true }), keymap.of(searchKeymap), kgHighlight],
       }),
     });
-    this.filter.addEventListener("input", () => this.renderRules());
-    const side = h("div", { class: "rules-side" }, this.filter, this.ruleList);
-    this.el = h("div", { class: "grammar-view" }, split("h", side, host, 0.22));
+    this.filter.addEventListener("input", () => this.drawRules());
+    this.el = h("div", { class: "grammar" }, split("h", h("div", { class: "rules" }, this.filter, this.list), host, 0.22, "grammar"));
   }
 
-  async load(): Promise<void> {
-    if (this.grammar) return;
-    try {
-      this.grammar = await api.grammar(this.settings());
-      this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: this.grammar.text } });
-      this.renderRules();
-    } catch (e) {
-      this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: `Grammar not available: ${errorText(e)}` } });
-    }
+  /** Reads the grammar, once. */
+  load(): Promise<GrammarText | null> {
+    this.grammar ??= api.grammar().then((g) => {
+      this.setText(g.text);
+      this.rules = [...g.rules].sort((a, b) => a[0].localeCompare(b[0]));
+      this.drawRules();
+      return g;
+    }, (e) => {
+      this.setText(t.grammar.failed(errorText(e)));
+      return null;
+    });
+    return this.grammar;
   }
 
-  /** Reloads the grammar (e.g. after the grammar folder changed). */
-  async reload(): Promise<void> {
-    this.grammar = null;
+  async showRule(name: string): Promise<void> {
     await this.load();
-  }
-
-  async showRule(name: string | null): Promise<void> {
-    await this.load();
-    if (!name || !this.grammar) return;
-    const rule = this.grammar.rules.find(([r]) => r === name);
+    const rule = this.rules.find(([r]) => r === name);
     if (rule) revealLine(this.view, rule[1]);
   }
 
-  private renderRules(): void {
-    this.ruleList.replaceChildren();
-    if (!this.grammar) return;
-    const f = this.filter.value.toLowerCase();
-    for (const [name, line] of [...this.grammar.rules].sort((a, b) => a[0].localeCompare(b[0]))) {
-      if (f && !name.toLowerCase().includes(f)) continue;
-      this.ruleList.append(h("li", { onclick: () => revealLine(this.view, line) }, name));
-    }
+  private setText(text: string): void {
+    this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: text } });
+  }
+
+  private drawRules(): void {
+    const filter = this.filter.value.toLowerCase();
+    this.list.replaceChildren(...this.rules.filter(([name]) => name.toLowerCase().includes(filter)).map(([name, line]) =>
+      h("button", { onclick: () => revealLine(this.view, line) }, name)));
   }
 }

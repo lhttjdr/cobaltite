@@ -14,6 +14,7 @@ koopa-grammars = { path = "../koopa-grammars" }
 koopa-xpath = { path = "../koopa-xpath" }
 koopa-parser = { path = "../koopa-parser" }
 koopa-semantics = { path = "../koopa-semantics" }
+koopa-project = { path = "../koopa-project" }
 
 [dev-dependencies]
 koopa-grammars = { path = "../koopa-grammars" }

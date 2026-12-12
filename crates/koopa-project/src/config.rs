@@ -1,0 +1,281 @@
+//! The contents of a `koopa.toml`.
+
+use koopa_api::{CustomColumn, Dialect, ParserSettings, SourceFormat};
+use serde::{Deserialize, Serialize};
+use toml_edit::{DocumentMut, Item, Table, Value};
+
+/// What is wrong with a `koopa.toml`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConfigError {
+    pub message: String,
+    /// 1-based, if it is about a place in the file.
+    pub line: Option<u32>,
+}
+
+impl ConfigError {
+    pub(crate) fn new(message: impl Into<String>) -> ConfigError {
+        ConfigError { message: message.into(), line: None }
+    }
+
+    fn at(text: &str, message: &str, span: Option<std::ops::Range<usize>>) -> ConfigError {
+        let line = span.map(|s| {
+            let before = &text.as_bytes()[..s.start.min(text.len())];
+            1 + before.iter().filter(|b| **b == b'\n').count() as u32
+        });
+        ConfigError { message: message.trim().to_string(), line }
+    }
+}
+
+impl std::fmt::Display for ConfigError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.line {
+            Some(line) => write!(f, "line {line}: {}", self.message),
+            None => f.write_str(&self.message),
+        }
+    }
+}
+
+impl std::error::Error for ConfigError {}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Config {
+    pub project: ProjectSection,
+    pub source: Source,
+    pub copybooks: Copybooks,
+    pub parser: ParserSection,
+    #[serde(rename = "override")]
+    pub overrides: Vec<Override>,
+    #[serde(rename = "column")]
+    pub columns: Vec<CustomColumn>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
+pub struct ProjectSection {
+    /// That of the folder if empty.
+    pub name: String,
+    /// Folders, searched with their subfolders.
+    pub sources: Vec<String>,
+    /// Patterns for files to leave out.
+    pub exclude: Vec<String>,
+}
+
+impl Default for ProjectSection {
+    fn default() -> Self {
+        ProjectSection { name: String::new(), sources: vec![".".into()], exclude: Vec::new() }
+    }
+}
+
+/// How to read the sources.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Source {
+    pub format: SourceFormat,
+    pub dialect: Dialect,
+    /// UTF-8 if empty.
+    pub encoding: String,
+    /// `""` for files without extension.
+    pub extensions: Vec<String>,
+    pub tab_length: u32,
+    pub tab_stops: Vec<u32>,
+}
+
+impl Default for Source {
+    fn default() -> Self {
+        let s = ParserSettings::default();
+        Source {
+            format: s.format,
+            dialect: s.dialect,
+            encoding: s.encoding,
+            extensions: ["cbl", "cob", "cobol", "pco"].map(String::from).to_vec(),
+            tab_length: s.tab_length,
+            tab_stops: s.tab_stops,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Copybooks {
+    /// Expand COPY, REPLACE and EXEC SQL INCLUDE.
+    pub expand: bool,
+    /// Folders, searched in this order (after that of the program).
+    pub paths: Vec<String>,
+    pub extensions: Vec<String>,
+    /// Characters allowed in COBOL words in copybooks, besides the usual ones.
+    pub extra_word_characters: String,
+}
+
+impl Default for Copybooks {
+    fn default() -> Self {
+        Copybooks {
+            expand: true,
+            paths: Vec::new(),
+            extensions: ParserSettings::default().copybook_extensions,
+            extra_word_characters: String::new(),
+        }
+    }
+}
+
+/// What is rarely needed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
+pub struct ParserSection {
+    /// A folder with `.kg` files to use instead of the built-in grammars.
+    pub grammars: String,
+    pub word_length: i32,
+    pub line_endings: String,
+    pub sticky_line_endings: bool,
+    pub java_xpath: bool,
+}
+
+impl Default for ParserSection {
+    fn default() -> Self {
+        let s = ParserSettings::default();
+        ParserSection {
+            grammars: s.grammar_dir,
+            word_length: s.cobol_word_length,
+            line_endings: s.line_endings,
+            sticky_line_endings: s.sticky_line_endings,
+            java_xpath: s.java_xpath,
+        }
+    }
+}
+
+/// Other options for some of the files.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Override {
+    /// Patterns, relative to the project: `src/online/**`.
+    #[serde(deserialize_with = "one_or_more")]
+    pub files: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub format: Option<SourceFormat>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dialect: Option<Dialect>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub encoding: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tab_length: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tab_stops: Option<Vec<u32>>,
+    /// Expand copybooks.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expand: Option<bool>,
+}
+
+fn one_or_more<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Files {
+        One(String),
+        More(Vec<String>),
+    }
+    Ok(match Files::deserialize(d)? {
+        Files::One(f) => vec![f],
+        Files::More(f) => f,
+    })
+}
+
+impl Config {
+    pub fn parse(text: &str) -> Result<Config, ConfigError> {
+        let config: Config =
+            toml_edit::de::from_str(text).map_err(|e| ConfigError::at(text, e.message(), e.span()))?;
+        config.check()?;
+        Ok(config)
+    }
+
+    fn check(&self) -> Result<(), ConfigError> {
+        for e in self.overrides.iter().filter_map(|o| o.encoding.as_ref()).chain([&self.source.encoding]) {
+            koopa_core::util::check_encoding(e).map_err(ConfigError::new)?;
+        }
+        if self.parser.word_length < 0 {
+            return Err(ConfigError::new("word-length must not be negative"));
+        }
+        if self.overrides.iter().filter_map(|o| o.tab_length).chain([self.source.tab_length]).any(|n| n == 0) {
+            return Err(ConfigError::new("tab-length must be at least 1"));
+        }
+        Ok(())
+    }
+}
+
+/// The text of a `koopa.toml` changed to say what `config` does. Only what
+/// differs is touched, so comments and layout stay.
+pub fn update(text: &str, config: &Config) -> Result<String, ConfigError> {
+    config.check()?;
+    let old = Config::parse(text)?;
+    let mut doc: DocumentMut =
+        text.parse().map_err(|e: toml_edit::TomlError| ConfigError::at(text, e.message(), e.span()))?;
+    let write = |c: &Config| toml_edit::ser::to_document(c).map_err(|e| ConfigError::new(e.to_string()));
+    let (before, after) = (write(&old)?, write(config)?);
+    for section in ["project", "source", "copybooks", "parser"] {
+        let was = values(&before, section);
+        for (i, (key, new)) in values(&after, section).into_iter().enumerate() {
+            if same(&was[i].1, &new) {
+                continue;
+            }
+            let here = doc.entry(section).or_insert_with(|| Item::Table(Table::new()));
+            let Some(here) = here.as_table_like_mut() else { continue };
+            match here.get_mut(&key).and_then(Item::as_value_mut) {
+                // Keeps a comment behind the value.
+                Some(v) => {
+                    let decor = v.decor().clone();
+                    *v = new;
+                    *v.decor_mut() = decor;
+                }
+                None => {
+                    here.insert(&key, Item::Value(new.decorated(" ", "")));
+                }
+            }
+        }
+    }
+    if old.overrides != config.overrides {
+        replace_list(&mut doc, &after, "override");
+    }
+    if old.columns != config.columns {
+        replace_list(&mut doc, &after, "column");
+    }
+    Ok(doc.to_string())
+}
+
+/// The sections are written in full, so always have the same keys.
+fn values(doc: &DocumentMut, section: &str) -> Vec<(String, Value)> {
+    doc.get(section)
+        .and_then(Item::as_table_like)
+        .map(|t| t.iter().filter_map(|(k, v)| Some((k.to_string(), v.as_value()?.clone()))).collect())
+        .unwrap_or_default()
+}
+
+fn same(a: &Value, b: &Value) -> bool {
+    a.to_string().trim() == b.to_string().trim()
+}
+
+fn replace_list(doc: &mut DocumentMut, from: &DocumentMut, name: &str) {
+    let mut out = toml_edit::ArrayOfTables::new();
+    match from.get(name) {
+        Some(Item::ArrayOfTables(a)) => a.iter().for_each(|t| out.push(t.clone())),
+        Some(Item::Value(Value::Array(a))) => {
+            a.iter().filter_map(Value::as_inline_table).for_each(|t| out.push(t.clone().into_table()))
+        }
+        _ => {}
+    }
+    // Positions from the other document would put it in an odd place.
+    doc.remove(name);
+    if !out.is_empty() {
+        let tables: toml_edit::ArrayOfTables = out
+            .iter()
+            .map(|t| {
+                let mut fresh = Table::new();
+                t.iter().for_each(|(k, v)| {
+                    if let Some(v) = v.as_value() {
+                        fresh.insert(k, Item::Value(v.clone().decorated(" ", "")));
+                    }
+                });
+                fresh.decor_mut().set_prefix("\n");
+                fresh
+            })
+            .collect();
+        doc.insert(name, Item::ArrayOfTables(tables));
+    }
+}

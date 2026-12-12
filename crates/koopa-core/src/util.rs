@@ -37,23 +37,45 @@ pub fn extension(file_name: &str) -> &str {
 /// (e.g. windows-1252 or GBK on Windows, usually UTF-8 on Linux/macOS). This
 /// port uses UTF-8 as the default instead (as Java 18+ does).
 ///
-/// [`set_source_encoding`] takes precedence.
+/// [`set_source_encoding`] takes precedence, and over that
+/// [`set_thread_source_encoding`].
 pub fn source_encoding() -> Option<String> {
+    if let Some(e) = THREAD_ENCODING.with_borrow(|e| e.clone()) {
+        return Some(e);
+    }
     let set = ENCODING.read().unwrap_or_else(|e| e.into_inner()).clone();
     set.or_else(|| std::env::var("KOOPA_ENCODING").ok())
 }
 
 static ENCODING: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
 
+thread_local! {
+    static THREAD_ENCODING: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Sets the source encoding for this thread only, so that threads can parse
+/// files with different encodings. `None` goes back to that of the process.
+pub fn set_thread_source_encoding(encoding: Option<&str>) -> Result<(), String> {
+    let encoding = encoding.map(str::trim).filter(|e| !e.is_empty());
+    encoding.map_or(Ok(()), check_encoding)?;
+    THREAD_ENCODING.set(encoding.map(str::to_string));
+    Ok(())
+}
+
+/// Fails if the encoding is not known. An empty one is the default.
+pub fn check_encoding(encoding: &str) -> Result<(), String> {
+    let e = encoding.trim();
+    if !e.is_empty() && !is_latin_1(&normalized(e)) && !is_ascii(&normalized(e)) && for_label(e).is_none() {
+        return Err(format!("Unknown encoding: {e}"));
+    }
+    Ok(())
+}
+
 /// Sets the source encoding for the whole process, as Java did. Fails if the
 /// encoding is not known. `None` leaves it to `KOOPA_ENCODING`.
 pub fn set_source_encoding(encoding: Option<&str>) -> Result<(), String> {
     let encoding = encoding.map(str::trim).filter(|e| !e.is_empty());
-    if let Some(e) = encoding {
-        if !is_latin_1(&normalized(e)) && !is_ascii(&normalized(e)) && for_label(e).is_none() {
-            return Err(format!("Unknown encoding: {e}"));
-        }
-    }
+    encoding.map_or(Ok(()), check_encoding)?;
     *ENCODING.write().unwrap_or_else(|e| e.into_inner()) = encoding.map(str::to_string);
     Ok(())
 }
@@ -128,6 +150,11 @@ mod tests {
         assert_eq!(decode_bytes_with(b"\x93\xfa", Some("MS932")), "日");
         assert_eq!(decode_bytes_with(b"\xd6\xd0\xce\xc4", Some("gbk")), "中文");
         assert!(set_source_encoding(Some("no-such-thing")).is_err());
+        assert!(set_thread_source_encoding(Some("no-such-thing")).is_err());
+        set_thread_source_encoding(Some("GBK")).unwrap();
+        assert_eq!(decode_bytes(b"\xd6\xd0"), "中");
+        assert_ne!(std::thread::spawn(|| decode_bytes(b"\xd6\xd0")).join().unwrap(), "中");
+        set_thread_source_encoding(None).unwrap();
         assert_eq!(decode_bytes_with("\u{FEFF}全".as_bytes(), Some("UTF-8")), "\u{FEFF}全");
     }
 }

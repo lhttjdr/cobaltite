@@ -10,27 +10,29 @@
 //! Koopa's grammars and trees use `Rc`, so they cannot cross threads. Parses
 //! which are kept for queries therefore live on a worker thread, which the
 //! backend talks to through a channel. Batch parses run on a second worker
-//! thread, so a batch does not hold up the files open in the GUI.
+//! thread, so a batch does not hold up the files open in the GUI. Projects are
+//! indexed on several more.
 //!
 //! The parsing itself sits behind [`parser::Parser`]: the plain grammar
 //! parser, or `koopa_parser::CobolParser` when preprocessing is on.
 
 pub mod convert;
 pub mod grammars;
+mod index;
 pub mod parser;
 mod semantics;
 pub mod session;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::Path;
 use std::sync::mpsc::{channel, Sender};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
 use koopa_api::{
-    ApiError, Backend, BackendInfo, BatchRow, Dialect, FileStatus, GrammarText, Message, Metrics, ParseId, ParseRequest,
-    ParseResult, ParserSettings, QueryHit, QueryResult, Semantics, Severity,
+    ApiError, Backend, BackendInfo, BatchRow, CancelFlag, Dialect, FileIndex, FileStatus, GrammarText, IndexJob,
+    IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, QueryHit, QueryResult, Semantics, Severity,
 };
 
 use crate::convert::Retained;
@@ -104,6 +106,8 @@ pub struct KoopaBackend {
     /// Batch parses (not kept), so that a batch does not hold up the files
     /// open in the GUI.
     batch: WorkerThread,
+    /// These index projects; started when first needed.
+    indexers: OnceLock<Vec<WorkerThread>>,
 }
 
 impl Default for KoopaBackend {
@@ -117,6 +121,7 @@ impl KoopaBackend {
         KoopaBackend {
             main: WorkerThread::spawn("koopa-parser"),
             batch: WorkerThread::spawn("koopa-batch"),
+            indexers: OnceLock::new(),
         }
     }
 
@@ -165,7 +170,127 @@ fn column_value(hits: Result<Vec<QueryHit>, String>) -> Option<String> {
     }
 }
 
+fn values(retained: &Retained, settings: &ParserSettings) -> Vec<Option<String>> {
+    settings.custom_columns.iter().map(|c| column_value(retained.query(&c.xpath))).collect()
+}
+
+/// The overview row for a file.
+fn row(file: &str, settings: &ParserSettings, parsed: Result<(ParseResult, Vec<Option<String>>), ApiError>) -> BatchRow {
+    let path = Path::new(file);
+    let name = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let dir = path.parent().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    match parsed {
+        Ok((result, custom)) => {
+            let errors = result.messages.iter().filter(|m| m.severity == Severity::Error).count();
+            let warnings = result.messages.len() - errors;
+            BatchRow {
+                file: file.to_string(),
+                name,
+                dir,
+                status: if errors > 0 || !result.valid_input {
+                    FileStatus::Error
+                } else if warnings > 0 {
+                    FileStatus::Warning
+                } else {
+                    FileStatus::Ok
+                },
+                errors,
+                warnings,
+                metrics: result.metrics,
+                elapsed_ms: result.elapsed_ms,
+                custom,
+                messages: result.messages,
+            }
+        }
+        Err(e) => BatchRow {
+            file: file.to_string(),
+            name,
+            dir,
+            status: FileStatus::Error,
+            errors: 1,
+            warnings: 0,
+            metrics: Metrics::default(),
+            elapsed_ms: 0,
+            custom: settings.custom_columns.iter().map(|_| None).collect(),
+            messages: vec![Message {
+                severity: Severity::Error,
+                text: e.message,
+                line: None,
+                column: None,
+                start: None,
+                end: None,
+                token_text: None,
+                resource: Some(file.to_string()),
+            }],
+        },
+    }
+}
+
+fn index_file(w: &mut Worker, job: &IndexJob) -> Result<FileIndex, ApiError> {
+    let IndexJob { file, settings } = job;
+    let session::Parsed { result, retained } = w.session.parse_file(file, settings)?;
+    // Parsing only does this when it expands copybooks.
+    if !settings.preprocessing {
+        let extensions: Vec<&str> =
+            settings.copybook_extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();
+        koopa_cobol::CobolFiles::global_mut().set_copybook_extensions(&extensions);
+    }
+    let model = semantics::model(&retained, settings.dialect);
+    let mut copies = index::copies(&retained, settings);
+    index::add_sql_includes(&result, &mut copies);
+    Ok(FileIndex {
+        lines: result.text.lines().count(),
+        programs: index::programs(&retained, &model),
+        calls: index::calls(&retained),
+        copies,
+        skipped: index::skipped(&retained),
+        names: semantics::messages(&retained, &model),
+        row: row(file, settings, Ok((result, values(&retained, settings)))),
+    })
+}
+
+/// As [`index_file`]; a file which cannot be parsed still gets an entry.
+fn index_or_error(w: &mut Worker, job: &IndexJob) -> FileIndex {
+    let parsed = catch_unwind(AssertUnwindSafe(|| index_file(w, job)))
+        .unwrap_or_else(|e| Err(ApiError::new(format!("Internal parser error: {}", panic_text(e)))));
+    parsed.unwrap_or_else(|e| FileIndex {
+        row: row(&job.file, &job.settings, Err(e)),
+        lines: 0,
+        programs: Vec::new(),
+        calls: Vec::new(),
+        copies: Vec::new(),
+        skipped: Vec::new(),
+        names: Vec::new(),
+    })
+}
+
 impl Backend for KoopaBackend {
+    /// Parses on several threads, so the entries come in any order.
+    fn index(&self, jobs: Vec<IndexJob>, progress: &mut dyn FnMut(IndexProgress), cancel: &CancelFlag) {
+        let workers = self.indexers.get_or_init(|| {
+            let n = std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).clamp(1, 8));
+            (0..n).map(|i| WorkerThread::spawn(&format!("koopa-index-{i}"))).collect()
+        });
+        let total = jobs.len();
+        let queue = Arc::new(Mutex::new(VecDeque::from(jobs)));
+        let (tx, rx) = channel();
+        for worker in workers {
+            let (queue, tx, cancel) = (queue.clone(), tx.clone(), cancel.clone());
+            let _ = worker.send(Box::new(move |w| {
+                while !cancel.is_cancelled() {
+                    let Some(job) = queue.lock().unwrap().pop_front() else { break };
+                    if tx.send(index_or_error(w, &job)).is_err() {
+                        break;
+                    }
+                }
+            }));
+        }
+        drop(tx);
+        for (i, entry) in rx.into_iter().enumerate() {
+            progress(IndexProgress { done: i + 1, total, entry });
+        }
+    }
+
     fn info(&self) -> BackendInfo {
         BackendInfo { name: "Koopa".into(), version: env!("CARGO_PKG_VERSION").into(), mock: false }
     }
@@ -218,63 +343,15 @@ impl Backend for KoopaBackend {
 
     /// Parses on the batch thread; the parse is not kept.
     fn batch_row(&self, file: &str, settings: &ParserSettings) -> BatchRow {
-        let path = Path::new(file);
-        let name = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-        let dir = path.parent().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
         let parsed = {
             let (file, settings) = (file.to_string(), settings.clone());
             self.batch.call(move |w| {
                 let parsed = w.session.parse_file(&file, &settings)?;
-                let custom: Vec<Option<String>> =
-                    settings.custom_columns.iter().map(|c| column_value(parsed.retained.query(&c.xpath))).collect();
+                let custom = values(&parsed.retained, &settings);
                 Ok((parsed.result, custom))
             })
         };
-        match parsed {
-            Ok((result, custom)) => {
-                let errors = result.messages.iter().filter(|m| m.severity == Severity::Error).count();
-                let warnings = result.messages.len() - errors;
-                BatchRow {
-                    file: file.to_string(),
-                    name,
-                    dir,
-                    status: if errors > 0 || !result.valid_input {
-                        FileStatus::Error
-                    } else if warnings > 0 {
-                        FileStatus::Warning
-                    } else {
-                        FileStatus::Ok
-                    },
-                    errors,
-                    warnings,
-                    metrics: result.metrics,
-                    elapsed_ms: result.elapsed_ms,
-                    custom,
-                    messages: result.messages,
-                }
-            }
-            Err(e) => BatchRow {
-                file: file.to_string(),
-                name,
-                dir,
-                status: FileStatus::Error,
-                errors: 1,
-                warnings: 0,
-                metrics: Metrics::default(),
-                elapsed_ms: 0,
-                custom: settings.custom_columns.iter().map(|_| None).collect(),
-                messages: vec![Message {
-                    severity: Severity::Error,
-                    text: e.message,
-                    line: None,
-                    column: None,
-                    start: None,
-                    end: None,
-                    token_text: None,
-                    resource: Some(file.to_string()),
-                }],
-            },
-        }
+        row(file, settings, parsed)
     }
 
     /// The COBOL grammar (`Cobol.kg`) for the settings: the built-in one, or

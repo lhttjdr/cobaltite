@@ -14,7 +14,9 @@ import {
 } from "@codemirror/view";
 import { defaultKeymap } from "@codemirror/commands";
 import { search, searchKeymap, highlightSelectionMatches, gotoLine } from "@codemirror/search";
-import type { Message, TokenInfo } from "./api";
+import type { Message, ParseResult } from "./api";
+import { columnAfter, columns, setColumns } from "./columns";
+import { backendText, t as texts } from "./i18n";
 import type { OffsetMap } from "./offsets";
 
 export interface Range {
@@ -25,6 +27,7 @@ export interface Range {
 const setTokens = StateEffect.define<DecorationSet>();
 const setMessages = StateEffect.define<DecorationSet>();
 const setHits = StateEffect.define<DecorationSet>();
+const setUses = StateEffect.define<DecorationSet>();
 const setSelectedNode = StateEffect.define<DecorationSet>();
 
 function layer(effect: typeof setTokens): StateField<DecorationSet> {
@@ -41,6 +44,7 @@ function layer(effect: typeof setTokens): StateField<DecorationSet> {
 const tokenField = layer(setTokens);
 const messageField = layer(setMessages);
 const hitField = layer(setHits);
+const useField = layer(setUses);
 const nodeField = layer(setSelectedNode);
 
 const markCache = new Map<string, Decoration>();
@@ -54,14 +58,17 @@ function markFor(categories: string[]): Decoration {
   return m;
 }
 
+/** The texts of CodeMirror's own panels. */
+export const editorPhrases = (): Extension => EditorState.phrases.of(texts.editor);
+
 export interface SourceViewOptions {
   parent: HTMLElement;
   /** Called with the doc position when the user clicks/moves the cursor. */
   onCursor: (docPos: number) => void;
+  /** Called with the line and column (from 1) whenever the cursor moved. */
+  onPosition: (line: number, column: number) => void;
   /** F12, or Ctrl+click. */
   onDefinition: (docPos: number) => void;
-  /** Shift+F12. */
-  onReferences: (docPos: number) => void;
 }
 
 export function createSourceView(opts: SourceViewOptions): EditorView {
@@ -71,11 +78,12 @@ export function createSourceView(opts: SourceViewOptions): EditorView {
     highlightActiveLine(),
     drawSelection(),
     EditorState.readOnly.of(true),
+    editorPhrases(),
+    columns(),
     search({ top: true }),
     highlightSelectionMatches(),
     keymap.of([
       { key: "F12", run: (v) => { opts.onDefinition(v.state.selection.main.head); return true; }, preventDefault: true },
-      { key: "Shift-F12", run: (v) => { opts.onReferences(v.state.selection.main.head); return true; }, preventDefault: true },
     ]),
     EditorView.domEventHandlers({
       mousedown: (e, v) => {
@@ -92,7 +100,13 @@ export function createSourceView(opts: SourceViewOptions): EditorView {
     messageField,
     hitField,
     nodeField,
+    useField,
     EditorView.updateListener.of((u) => {
+      if (u.selectionSet || u.docChanged) {
+        const { head } = u.state.selection.main;
+        const line = u.state.doc.lineAt(head);
+        opts.onPosition(line.number, columnAfter(line.text.slice(0, head - line.from), u.state.tabSize));
+      }
       if (u.selectionSet && u.transactions.some((t) => t.isUserEvent("select"))) {
         opts.onCursor(u.state.selection.main.head);
       }
@@ -103,13 +117,11 @@ export function createSourceView(opts: SourceViewOptions): EditorView {
 
 export function loadDocument(
   view: EditorView,
-  text: string,
-  tokens: TokenInfo[],
-  messages: Message[],
+  { text, tokens, messages, format, tab_length }: ParseResult,
   map: OffsetMap,
 ): void {
   const docLen = () => view.state.doc.length;
-  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, effects: setColumns(format, tab_length) });
 
   const tb = new RangeSetBuilder<Decoration>();
   for (const t of tokens) {
@@ -118,6 +130,15 @@ export function loadDocument(
     if (to > from && t.categories.length) tb.add(from, to, markFor(t.categories));
   }
 
+  view.dispatch({
+    effects: [setTokens.of(tb.finish()), setHits.of(Decoration.none), setSelectedNode.of(Decoration.none), setUses.of(Decoration.none)],
+  });
+  showMessages(view, messages, map);
+}
+
+/** Underlines what messages are about. */
+export function showMessages(view: EditorView, messages: Message[], map: OffsetMap): void {
+  const docLen = () => view.state.doc.length;
   const ranges = messages
     .filter((m) => m.start !== null && m.end !== null)
     .map((m) => {
@@ -132,28 +153,31 @@ export function loadDocument(
     mb.add(
       from,
       to,
-      Decoration.mark({ class: `cm-squiggle-${m.severity}`, attributes: { title: `${m.severity}: ${m.text}` } }),
+      Decoration.mark({ class: `cm-squiggle-${m.severity}`, attributes: { title: backendText(m.text) } }),
     );
   }
 
-  view.dispatch({
-    effects: [
-      setTokens.of(tb.finish()),
-      setMessages.of(mb.finish()),
-      setHits.of(Decoration.none),
-      setSelectedNode.of(Decoration.none),
-    ],
-  });
+  view.dispatch({ effects: setMessages.of(mb.finish()) });
 }
 
 const hitMark = Decoration.mark({ class: "cm-xpath-hit" });
+const useMark = Decoration.mark({ class: "cm-use" });
 const nodeMark = Decoration.mark({ class: "cm-selected-node" });
 
 export function showHits(view: EditorView, ranges: Range[]): void {
+  view.dispatch({ effects: setHits.of(marked(ranges, hitMark)) });
+}
+
+/** Marks the places where the selected name is used. */
+export function showUses(view: EditorView, ranges: Range[]): void {
+  view.dispatch({ effects: setUses.of(marked(ranges, useMark)) });
+}
+
+function marked(ranges: Range[], mark: Decoration): DecorationSet {
   const sorted = ranges.filter((r) => r.to > r.from).sort((a, b) => a.from - b.from || a.to - b.to);
   const b = new RangeSetBuilder<Decoration>();
-  for (const r of sorted) b.add(r.from, r.to, hitMark);
-  view.dispatch({ effects: setHits.of(b.finish()) });
+  for (const r of sorted) b.add(r.from, r.to, mark);
+  return b.finish();
 }
 
 export function showSelectedNode(view: EditorView, range: Range | null): void {

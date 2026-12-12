@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 export type ParseId = number;
-export type SourceFormat = "fixed" | "free" | "variable" | "auto";
+export type SourceFormat = "fixed" | "free" | "variable" | "tandem" | "auto";
 
 /** IBM Enterprise COBOL or Micro Focus. */
 export type Dialect = "ibm" | "mf";
@@ -12,30 +12,6 @@ export type Dialect = "ibm" | "mf";
 export interface CustomColumn {
   title: string;
   xpath: string;
-}
-
-export interface ParserSettings {
-  format: SourceFormat;
-  preprocessing: boolean;
-  copybook_paths: string[];
-  source_extensions: string[];
-  copybook_extensions: string[];
-  cobol_word_length: number;
-  extended_word_chars_in_copybooks: boolean;
-  extended_word_chars: string;
-  line_endings: string;
-  sticky_line_endings: boolean;
-  tab_length: number;
-  tab_stops: number[];
-  custom_columns: CustomColumn[];
-  /** Java (Jaxen) compatible XPath instead of standard XPath 1.0. */
-  java_xpath: boolean;
-  /** Folder of .kg grammar files overriding the built-in ones ("" = built-in). */
-  grammar_dir: string;
-  /** Whose storage rules the record layouts follow. */
-  dialect: Dialect;
-  /** Encoding of the sources, e.g. "GBK"; "" for UTF-8. */
-  encoding: string;
 }
 
 export interface Position {
@@ -111,6 +87,9 @@ export interface ParseResult {
   file: string;
   name: string;
   text: string;
+  /** The format it was read in, never "auto". */
+  format: SourceFormat;
+  tab_length: number;
   valid_input: boolean;
   tokens: TokenInfo[];
   tree: TreeNode | null;
@@ -197,21 +176,6 @@ export interface BatchRow {
   messages: Message[];
 }
 
-export interface BatchProgress {
-  done: number;
-  total: number;
-  row: BatchRow;
-}
-
-export interface BatchSummary {
-  total: number;
-  ok: number;
-  warnings: number;
-  errors: number;
-  cancelled: boolean;
-  elapsed_ms: number;
-}
-
 export interface BackendInfo {
   name: string;
   version: string;
@@ -233,18 +197,135 @@ export function errorText(e: unknown): string {
   return String(e);
 }
 
+// --- projects ----------------------------------------------------------------
+
+export interface ProjectFile {
+  path: string;
+  /** Null for a copybook outside of the project folder. */
+  relative: string | null;
+  kind: "program" | "copybook";
+}
+
+export interface ProgramEntry {
+  name: string;
+  place: Place;
+}
+
+export interface CallEntry {
+  /** Null if only known at run time. */
+  program: string | null;
+  text: string;
+  place: Place;
+}
+
+export interface CopyEntry {
+  name: string;
+  library: string | null;
+  /** Null if it was not found. */
+  path: string | null;
+  place: Place;
+}
+
+export interface SkippedEntry {
+  within: string;
+  text: string;
+  words: number;
+  lines: number;
+  place: Place;
+}
+
+export interface FileIndex {
+  row: BatchRow;
+  /** Of the file itself: the metrics count those of copybooks too. */
+  lines: number;
+  programs: ProgramEntry[];
+  calls: CallEntry[];
+  copies: CopyEntry[];
+  skipped: SkippedEntry[];
+  names: Message[];
+}
+
+export interface IndexProgress {
+  done: number;
+  total: number;
+  entry: FileIndex;
+}
+
+/** The contents of a koopa.toml, defaults filled in. */
+export interface Config {
+  project: { name: string; sources: string[]; exclude: string[] };
+  source: {
+    format: SourceFormat;
+    dialect: Dialect;
+    encoding: string;
+    extensions: string[];
+    "tab-length": number;
+    "tab-stops": number[];
+  };
+  copybooks: { expand: boolean; paths: string[]; extensions: string[]; "extra-word-characters": string };
+  parser: {
+    grammars: string;
+    "word-length": number;
+    "line-endings": string;
+    "sticky-line-endings": boolean;
+    "java-xpath": boolean;
+  };
+  override: Override[];
+  column: CustomColumn[];
+}
+
+export interface Override {
+  files: string[];
+  format?: SourceFormat;
+  dialect?: Dialect;
+  encoding?: string;
+  "tab-length"?: number;
+  "tab-stops"?: number[];
+  expand?: boolean;
+}
+
+export interface ConfigProblem {
+  message: string;
+  line: number | null;
+}
+
+export interface ProjectInfo {
+  root: string;
+  name: string;
+  /** Null if there is no koopa.toml; `proposal` is then one which fits. */
+  config_text: string | null;
+  config: Config;
+  missing_folders: string[];
+  files: ProjectFile[];
+  proposal: string | null;
+}
+
+export interface Refreshed {
+  info: ProjectInfo;
+  stale: string[];
+  restart: boolean;
+  error: ConfigProblem | null;
+}
+
 export const api = {
   backendInfo: () => invoke<BackendInfo>("backend_info"),
-  defaultSettings: () => invoke<ParserSettings>("default_settings"),
-  parseFile: (path: string, settings: ParserSettings) => invoke<ParseResult>("parse_file", { path, settings }),
+  openProject: (root: string) => invoke<{ info: ProjectInfo; error: ConfigProblem | null }>("open_project", { root }),
+  closeProject: () => invoke<void>("close_project"),
+  /** Resolves with false if it was stopped. */
+  indexProject: (files: string[] | null) => invoke<boolean>("index_project", { files }),
+  refreshProject: (changed: string[]) => invoke<Refreshed>("refresh_project", { changed }),
+  checkConfig: (text: string) => invoke<{ config: Config | null; error: ConfigProblem | null }>("check_config", { text }),
+  updateConfig: (text: string, config: Config) => invoke<string>("update_config", { text, config }),
+  saveConfig: (text: string) => invoke<void>("save_config", { text }),
+  parseFile: (path: string) => invoke<ParseResult>("parse_file", { path }),
   queryXPath: (parseId: ParseId, xpath: string) => invoke<QueryResult>("query_xpath", { parseId, xpath }),
-  semantics: (parseId: ParseId, dialect: Dialect) => invoke<Semantics>("semantics", { parseId, dialect }),
-  isFolder: (path: string) => invoke<boolean>("is_folder", { path }),
+  semantics: (parseId: ParseId, path: string) => invoke<Semantics>("semantics", { parseId, path }),
   releaseParse: (parseId: ParseId) => invoke<void>("release_parse", { parseId }),
-  batchParse: (path: string, settings: ParserSettings) => invoke<BatchSummary>("batch_parse", { path, settings }),
-  cancelBatch: () => invoke<void>("cancel_batch"),
-  grammar: (settings: ParserSettings) => invoke<GrammarText>("grammar", { settings }),
+  isFolder: (path: string) => invoke<boolean>("is_folder", { path }),
+  grammar: () => invoke<GrammarText>("grammar"),
   writeTextFile: (path: string, contents: string) => invoke<void>("write_text_file", { path, contents }),
-  onBatchProgress: (cb: (p: BatchProgress) => void): Promise<UnlistenFn> =>
-    listen<BatchProgress>("batch-progress", (e) => cb(e.payload)),
+  onIndexProgress: (cb: (p: IndexProgress) => void): Promise<UnlistenFn> =>
+    listen<IndexProgress>("index-progress", (e) => cb(e.payload)),
+  onFilesChanged: (cb: (paths: string[]) => void): Promise<UnlistenFn> =>
+    listen<string[]>("files-changed", (e) => cb(e.payload)),
 };

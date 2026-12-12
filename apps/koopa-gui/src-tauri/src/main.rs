@@ -8,18 +8,17 @@
 //! instead. Any other `Backend` implementation can be plugged in in `main`;
 //! nothing else here needs to change.
 
+mod project;
+
 use std::sync::Arc;
 
-use koopa_api::{
-    ApiError, Backend, BackendInfo, BatchProgress, BatchRequest, BatchSummary, CancelFlag, Dialect, GrammarText, MockBackend,
-    ParseId, ParseRequest, ParseResult, ParserSettings, QueryResult, Semantics,
-};
+use koopa_api::{ApiError, Backend, BackendInfo, MockBackend, ParseId, QueryResult};
 use koopa_backend::KoopaBackend;
-use tauri::{Emitter, State};
+use tauri::State;
 
 struct AppState {
     backend: Arc<dyn Backend>,
-    batch_cancel: CancelFlag,
+    open: project::Open,
 }
 
 type CmdResult<T> = Result<T, ApiError>;
@@ -35,63 +34,14 @@ fn backend_info(state: State<'_, AppState>) -> BackendInfo {
 }
 
 #[tauri::command]
-fn default_settings() -> ParserSettings {
-    ParserSettings::default()
-}
-
-#[tauri::command]
-async fn parse_file(state: State<'_, AppState>, path: String, settings: ParserSettings) -> CmdResult<ParseResult> {
-    let backend = state.backend.clone();
-    blocking(move || backend.parse(&ParseRequest { path, settings })).await
-}
-
-#[tauri::command]
 async fn query_xpath(state: State<'_, AppState>, parse_id: ParseId, xpath: String) -> CmdResult<QueryResult> {
     let backend = state.backend.clone();
     blocking(move || backend.query_xpath(parse_id, &xpath)).await
 }
 
 #[tauri::command]
-async fn semantics(state: State<'_, AppState>, parse_id: ParseId, dialect: Dialect) -> CmdResult<Semantics> {
-    let backend = state.backend.clone();
-    blocking(move || backend.semantics(parse_id, dialect)).await
-}
-
-#[tauri::command]
 fn release_parse(state: State<'_, AppState>, parse_id: ParseId) {
     state.backend.release(parse_id);
-}
-
-/// Batch-parses a folder. Emits a `batch-progress` event (`BatchProgress`)
-/// per file and resolves with the summary when done or cancelled.
-#[tauri::command]
-async fn batch_parse(
-    app: tauri::AppHandle,
-    state: State<'_, AppState>,
-    path: String,
-    settings: ParserSettings,
-) -> CmdResult<BatchSummary> {
-    let backend = state.backend.clone();
-    let cancel = state.batch_cancel.clone();
-    cancel.reset();
-    blocking(move || {
-        let mut on_progress = |p: BatchProgress| {
-            let _ = app.emit("batch-progress", p);
-        };
-        backend.batch_parse(&BatchRequest { path, settings }, &mut on_progress, &cancel)
-    })
-    .await
-}
-
-#[tauri::command]
-fn cancel_batch(state: State<'_, AppState>) {
-    state.batch_cancel.cancel();
-}
-
-#[tauri::command]
-async fn grammar(state: State<'_, AppState>, settings: ParserSettings) -> CmdResult<GrammarText> {
-    let backend = state.backend.clone();
-    blocking(move || backend.grammar(&settings)).await
 }
 
 /// Whether a path dropped onto the window is a folder.
@@ -117,19 +67,24 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build())
-        .manage(AppState { backend, batch_cancel: CancelFlag::new() })
+        .manage(AppState { backend, open: project::Open::default() })
         .invoke_handler(tauri::generate_handler![
             backend_info,
-            default_settings,
-            parse_file,
             query_xpath,
-            semantics,
-            is_folder,
             release_parse,
-            batch_parse,
-            cancel_batch,
-            grammar,
+            is_folder,
             write_text_file,
+            project::open_project,
+            project::close_project,
+            project::index_project,
+            project::refresh_project,
+            project::project_index,
+            project::check_config,
+            project::update_config,
+            project::save_config,
+            project::parse_file,
+            project::semantics,
+            project::grammar,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the Koopa GUI");

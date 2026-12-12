@@ -1,0 +1,76 @@
+# Koopa
+
+Koopa reads COBOL programs, shows what is in them and tells what it did not
+understand. It only ever writes one file to your folder, `koopa.toml`, and
+only when you save it.
+
+## Projects
+
+**Open folder** (Ctrl+O, or drop a folder on the window) opens a project. All
+of its programs are indexed, and again when they change. A folder without a
+`koopa.toml` is looked through first; Koopa then proposes settings for it.
+
+```toml
+[project]
+sources = ["src"]
+exclude = ["src/old/**"]
+
+[source]
+format = "fixed"       # fixed, free, variable, tandem or auto
+dialect = "ibm"        # whose storage rules apply: ibm or mf
+encoding = "UTF-8"     # or GBK, Shift_JIS, ...
+
+[copybooks]
+paths = ["copy", "../shared/copy"]
+
+[[override]]           # other options for some files; the last one wins
+files = "src/online/**"
+format = "free"
+
+[[column]]             # an extra column in the overview
+title = "Paragraphs"
+xpath = "count(//paragraph)"
+```
+
+Paths are relative to the file. **Project settings** has a form for all
+options. The form and the text change each other, and comments stay.
+
+## Overview
+
+One row for each program. The strip shows the program from its first line to
+its last: skipped code is blue, problems are red or yellow. Click a mark to go
+there, or double-click a row to open the program. At the right are the
+problems of the selected program, the statements which were skipped anywhere
+in the project, and the copybooks which were not found.
+
+## Files
+
+- The **ruler** above the source has the column numbers, and vertical lines
+  separate the areas of COBOL. In fixed format these are the sequence number
+  (columns 1-6), the indicator (7), area A (8-11), area B (12-72) and the
+  identification (73-80). At the top right are the line, column and area of
+  the cursor. A tab goes to the next tab stop, and full width characters
+  take two columns. Free format has no areas, only column numbers.
+- Code with a blue background was **skipped**: the grammar does not know it.
+- Click a **name** to see what it is, where it is defined and used, and which
+  bytes of its record it takes. On a program name or a CALL you see where it
+  is called from, on a COPY statement which programs use the copybook.
+- **Problems** lists what is wrong. Errors are certain. Warnings may be due to
+  a missing copybook or to syntax Koopa does not know.
+- **Layout** has the offset and length of every data item, in bytes. `~` marks
+  offsets which vary with an OCCURS DEPENDING ON, `?` what cannot be told.
+- **XPath** queries the syntax tree, for example `//paragraph/paragraphName`
+  or `count(//dataDescriptionEntry)`.
+
+## Keyboard
+
+| | |
+| --- | --- |
+| Go to a file, name or command | Ctrl+P |
+| Open folder | Ctrl+O |
+| Back, forward | Alt+←, Alt+→ |
+| Go to definition | F12 or Ctrl+click |
+| Find, find next | Ctrl+F, F3 |
+| Go to line | Ctrl+L, or a number after Ctrl+P |
+| XPath query | Ctrl+K |
+| Parse the file or index the project again | F5 |

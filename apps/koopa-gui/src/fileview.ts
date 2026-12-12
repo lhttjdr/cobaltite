@@ -1,273 +1,374 @@
-// The per-file "detail" view: source + outline + parse tree + bottom panels
-// (messages, token selection, source location, XPath query).
+// A file: its source, the panels below (problems, layout, XPath), the
+// inspector beside it, and its outline, which the window shows at the left.
 import type { EditorView } from "@codemirror/view";
-import { api, errorText, type Dialect, type Message, type OutlineItem, type ParseResult, type QueryHit, type TokenInfo, type TreeNode } from "./api";
-import { clear, escapeXml, h, TabbedPanes } from "./dom";
-import { createSourceView, loadDocument, revealLine, revealRange, showHits, showSelectedNode } from "./editor";
+import { api, errorText, type DefinitionInfo, type LayoutRow, type Message, type OutlineItem, type ParseResult, type Place, type QueryHit, type Semantics, type SkippedEntry, type TreeNode } from "./api";
+import { areaAt } from "./columns";
+import { clear, escapeXml, h, Tabs } from "./dom";
+import { createSourceView, loadDocument, revealLine, revealRange, showHits, showMessages, showSelectedNode, showUses } from "./editor";
+import { fileMap } from "./filemap";
+import { backendText, t } from "./i18n";
+import { Inspector, inText } from "./inspector";
 import { makeOffsetMap, type OffsetMap } from "./offsets";
-import { describe, SemanticsPanels } from "./semantics";
+import { basename, samePath } from "./paths";
+import { marks, target, type Project } from "./project";
 import { split } from "./split";
-import { basename, messagesTable, selectRow } from "./tables";
 
-export interface AppContext {
-  showGrammarRule(name: string): void;
-  /** Opens a file (a copybook) at a line. */
-  openAt(path: string, line: number): void;
-  dialect(): Dialect;
-  log(text: string): void;
+export interface FileHost {
+  project: Project;
+  showRule(name: string): void;
+  /** Opens another file at a place. */
+  open(file: string, place: Place): void;
+  /** Called before the cursor jumps, so that one can go back. */
+  beforeJump(): void;
 }
 
-const OUTLINE_ICONS: Record<string, string> = {
-  program: "P",
-  division: "D",
-  declaratives: "X",
-  section: "S",
-  paragraph: "¶",
-  file: "≡",
-  data: "•",
-};
+export const messagePlace = (m: Message): Place =>
+  ({ start: m.start, end: m.end, line: m.line, column: m.column, resource: m.resource });
 
 export class FileView {
   readonly el: HTMLElement;
+  readonly outline = h("section", { class: "outline" });
   result!: ParseResult;
+  semantics: Semantics | null = null;
+  /** The file or its settings changed after it was parsed. */
+  stale = false;
+
   private map!: OffsetMap;
   private view: EditorView;
-  private nodes = new Map<number, TreeNode>();
-  private parentOf = new Map<number, number>();
-  private treeRows = new Map<number, HTMLElement>();
-  private selectedTreeRow: HTMLElement | null = null;
-
-  private left = new TabbedPanes("left-panels");
-  private bottom = new TabbedPanes("bottom-panels");
-  private outlineEl = h("div", { class: "outline tree" });
-  private outlineFilter = h("input", { type: "search", placeholder: "Filter outline", spellcheck: "false" });
-  /** Expanded/collapsed by the user, by outline path; kept across reloads. */
+  private inspector: Inspector;
+  private summary = h("div", { class: "file-summary" });
+  private position = h("span", { class: "dim file-position" });
+  private mapSlot = h("div", { class: "map-slot" });
+  private bottom = new Tabs("bottom-tabs");
+  private problemsEl = h("div", { class: "scroll" });
+  private layoutRows = h("div", { class: "scroll" });
+  private layoutFilter = h("input", { type: "search", placeholder: t.layout.filter, "aria-label": t.layout.filter, spellcheck: "false" });
+  private layoutDrawn = false;
+  private outlineFilter = h("input", { type: "search", placeholder: t.filter, "aria-label": t.filter, spellcheck: "false" });
+  private outlineRows = h("div", { class: "scroll tree" });
+  /** In the order of the file, outer ones before inner ones. */
+  private outlineItems: { item: OutlineItem; row: HTMLElement }[] = [];
+  /** Opened or closed by the user, by path in the outline. */
   private outlineOpen = new Map<string, boolean>();
-  private treeEl = h("div", { class: "parse-tree tree" });
-  private messagesEl = h("div", { class: "table-wrap" });
-  private selectionEl = h("div", { class: "selection-details" });
-  private sourceEl = h("pre", { class: "source-details" }, "Please select a token.");
-  private xpathInput = h("input", { type: "text", class: "xpath-input", placeholder: "XPath, e.g. //paragraph/paragraphName", spellcheck: "false" });
-  private xpathStatus = h("div", { class: "status-line" }, "Please enter a valid XPath expression.");
-  private xpathResults = h("div", { class: "table-wrap" });
-  private semantics: SemanticsPanels;
+  private xpathInput = h("input", { type: "text", class: "mono", placeholder: t.xpath.placeholder, "aria-label": "XPath", spellcheck: "false" });
+  private xpathStatus = h("span", { class: "hint" });
+  private xpathRows = h("div", { class: "scroll" });
+  /** Counts analyses, to drop the answer of one which was overtaken. */
+  private analysis = 0;
+  private uses: Place[] = [];
+  private entry: unknown;
 
-  constructor(private app: AppContext, result: ParseResult) {
+  constructor(private host: FileHost, result: ParseResult) {
     const editorHost = h("div", { class: "editor-host" });
-    this.view = createSourceView({ parent: editorHost, onCursor: (pos) => this.onCursor(pos),
-      onDefinition: (pos) => this.semantics.goToDefinition(this.map.toChar(pos)),
-      onReferences: (pos) => this.semantics.showReferences(this.map.toChar(pos)),
+    this.view = createSourceView({
+      parent: editorHost,
+      onCursor: (pos) => this.onCursor(this.map.toChar(pos)),
+      onPosition: (line, column) => {
+        this.position.textContent = [t.file.position(line, column), areaAt(this.result.format, column)].filter(Boolean).join(" · ");
+      },
+      onDefinition: (pos) => this.inspector.goToDefinition(this.map.toChar(pos)),
     });
-    this.semantics = new SemanticsPanels({
-      selectChars: (start, end) => this.selectChars(start, end),
-      goToLine: (line) => this.goToLine(line),
-      openAt: (path, line) => this.app.openAt(path, line),
-      highlight: (ranges) => showHits(this.view, ranges.map((r) => ({ from: this.map.toDoc(r.start), to: this.map.toDoc(r.end) }))),
-      showPanel: (id) => this.bottom.show(id),
-      setCheckTitle: (title) => this.bottom.setTitle("check", title),
+    this.inspector = new Inspector({
+      project: host.project,
+      goTo: (place, file) => this.jump(place, file),
+      pick: (offset) => { this.select(offset, offset); this.onCursor(offset); },
+      markUses: (places) => this.markUses(places),
+      markNode: (node) => this.markNode(node),
+      showRule: (name) => host.showRule(name),
+      textOf: (start, end) => this.view.state.sliceDoc(this.map.toDoc(start), this.map.toDoc(end)),
+      lineText: (line) => (line <= this.view.state.doc.lines ? this.view.state.doc.line(line).text : ""),
     });
 
-    this.outlineFilter.addEventListener("input", () => this.renderOutline());
-    this.left.add("outline", "Outline", h("div", { class: "outline-side" }, this.outlineFilter, this.outlineEl));
-    this.left.add("tree", "Parse tree", this.treeEl);
+    this.layoutFilter.addEventListener("input", () => this.drawLayout());
+    this.outlineFilter.addEventListener("input", () => this.drawOutline());
+    this.outline.append(h("h2", {}, t.outline), this.outlineFilter, this.outlineRows);
 
-    const xpathPanel = h(
-      "div",
-      { class: "xpath-panel" },
-      h("form", { class: "xpath-form", onsubmit: (e: Event) => { e.preventDefault(); void this.runQuery(); } },
-        h("label", {}, "XPath:"), this.xpathInput, h("button", { type: "submit" }, "Query")),
-      this.xpathResults,
-      this.xpathStatus,
-    );
-    this.bottom.add("messages", "Messages", this.messagesEl);
-    this.bottom.add("check", "Check", this.semantics.check);
-    this.bottom.add("layout", "Layout", this.semantics.layout, () => this.semantics.showLayout());
-    this.bottom.add("references", "References", this.semantics.references);
-    this.bottom.add("selection", "Selection", this.selectionEl);
-    this.bottom.add("source", "Source", this.sourceEl);
-    this.bottom.add("xpath", "XPath", xpathPanel);
+    this.bottom.add("problems", t.file.tabProblems, this.problemsEl);
+    this.bottom.add("layout", t.file.tabLayout, h("div", { class: "column" },
+      h("div", { class: "tools" }, this.layoutFilter, h("span", { class: "hint" }, t.layout.hint)), this.layoutRows),
+      () => { if (!this.layoutDrawn) this.drawLayout(); });
+    this.bottom.add("xpath", t.file.tabXPath, h("div", { class: "column" },
+      h("form", { class: "tools", onsubmit: (e: Event) => { e.preventDefault(); void this.query(); } },
+        this.xpathInput, h("button", { type: "submit", class: "primary" }, t.xpath.run), this.xpathStatus),
+      this.xpathRows));
 
-    const top = split("h", this.left.el, editorHost, 0.25);
-    this.el = h("div", { class: "file-view" }, split("v", top, this.bottom.el, 0.72));
+    const source = h("div", { class: "source" }, editorHost, this.mapSlot);
+    const centre = h("div", { class: "column" }, this.summary, split("v", source, this.bottom.el, 0.7, "file-bottom"));
+    this.el = h("div", { class: "file-view" }, split("h", centre, this.inspector.el, 0.72, "file-inspector"));
     this.setResult(result);
   }
 
-  get title(): string {
-    const c = this.result.metrics.coverage;
-    return c < 100 ? `${this.result.name} (${c.toFixed(1)}%)` : this.result.name;
-  }
-
   setResult(result: ParseResult): void {
-    if (this.result) void api.releaseParse(this.result.parse_id);
+    const again = this.result !== undefined;
+    const scroll = this.view.scrollDOM.scrollTop;
+    const cursor = this.view.state.selection.main.head;
+    if (again) void api.releaseParse(this.result.parse_id);
     this.result = result;
+    this.stale = false;
+    this.semantics = null;
+    this.layoutDrawn = false;
+    this.uses = [];
     this.map = makeOffsetMap(result.text);
-    this.nodes.clear();
-    this.parentOf.clear();
-    if (result.tree) this.index(result.tree, null);
-    loadDocument(this.view, result.text, result.tokens, result.messages, this.map);
-    this.renderOutline();
-    this.renderTree();
-    this.renderMessages();
-    clear(this.selectionEl);
-    this.selectionEl.append(h("div", { class: "muted" }, "no selection"));
-    this.sourceEl.textContent = "Please select a token.";
-    clear(this.xpathResults);
-    this.xpathStatus.textContent = "Please enter a valid XPath expression.";
-    const errors = result.messages.filter((m) => m.severity === "error").length;
-    this.bottom.setTitle("messages", `Messages (${errors}/${result.messages.length - errors})`);
-    this.analyze();
-  }
-
-  /** Resolves names and works out the layouts, in the background. */
-  analyze(): void {
-    void this.semantics.load(this.result, this.app.dialect());
+    loadDocument(this.view, result, this.map);
+    if (again) {
+      this.view.dispatch({ selection: { anchor: Math.min(cursor, this.view.state.doc.length) } });
+      requestAnimationFrame(() => { this.view.scrollDOM.scrollTop = scroll; });
+    }
+    this.inspector.load(result);
+    clear(this.layoutRows);
+    clear(this.xpathRows);
+    this.xpathStatus.textContent = "";
+    this.drawOutline();
+    this.drawProblems();
+    void this.analyse();
   }
 
   dispose(): void {
+    this.analysis++;
     void api.releaseParse(this.result.parse_id);
     this.view.destroy();
   }
 
-  focusXPath(): void {
-    this.bottom.show("xpath");
-    this.xpathInput.focus();
-    this.xpathInput.select();
+  /** Call this when the index of the project changed. */
+  indexChanged(): void {
+    if (this.host.project.entry(this.result.file) !== this.entry) this.drawProblems();
   }
 
-  focusEditor(): void {
+  /** Resolves names and works out the layouts, in the background. */
+  private async analyse(): Promise<void> {
+    const current = ++this.analysis;
+    try {
+      const s = await api.semantics(this.result.parse_id, this.result.file);
+      if (this.analysis !== current) return;
+      this.semantics = s;
+      this.inspector.setSemantics(s);
+      showMessages(this.view, [...this.result.messages, ...s.messages], this.map);
+      this.drawProblems();
+      if (this.bottom.current === "layout") this.drawLayout();
+    } catch (e) {
+      if (this.analysis !== current) return;
+      this.problemsEl.append(h("p", { class: "bad pad" }, errorText(e)));
+    }
+  }
+
+  // --- places -----------------------------------------------------------------
+
+  /** The char offset of the cursor. */
+  get offset(): number {
+    return this.map.toChar(this.view.state.selection.main.head);
+  }
+
+  /** Goes to a place in this file. */
+  reveal(place: Place): void {
+    if (inText(place)) {
+      this.select(place.start, place.end);
+      this.onCursor(place.start);
+    } else if (place.line !== null) {
+      revealLine(this.view, place.line);
+      this.view.focus();
+    } else if (place.start !== null) {
+      this.select(place.start, place.start);
+    }
+  }
+
+  private jump(place: Place, file = this.result.file): void {
+    const to = target(file, place);
+    if (!samePath(to.file, this.result.file)) {
+      this.host.open(to.file, to.place);
+      return;
+    }
+    this.host.beforeJump();
+    this.reveal(to.place);
+  }
+
+  focus(): void {
     this.view.focus();
   }
 
-  goToLine(line: number): void {
-    revealLine(this.view, line);
-    this.view.focus();
+  show(panel: "problems" | "layout" | "xpath" | "tree"): void {
+    if (panel === "tree") this.inspector.show("tree");
+    else this.bottom.show(panel);
+    if (panel === "xpath") {
+      this.xpathInput.focus();
+      this.xpathInput.select();
+    }
   }
 
-  /** Select a message (used when opening a file from the overview). */
-  revealMessage(m: Message): void {
-    if (m.start !== null && m.end !== null) this.selectChars(m.start, m.end);
-    else if (m.line !== null) revealLine(this.view, m.line);
+  definitions(): DefinitionInfo[] {
+    return this.semantics?.definitions ?? [];
   }
 
-  private index(node: TreeNode, parent: number | null): void {
-    this.nodes.set(node.id, node);
-    if (parent !== null) this.parentOf.set(node.id, parent);
-    for (const c of node.children) this.index(c, node.id);
-  }
-
-  private selectChars(start: number, end: number): void {
+  private select(start: number, end: number): void {
     revealRange(this.view, { from: this.map.toDoc(start), to: this.map.toDoc(end) });
     this.view.focus();
   }
 
-  // --- source -> tree / details -------------------------------------------
-
-  private tokenAt(charOffset: number): number | null {
-    const toks = this.result.tokens;
-    let lo = 0;
-    let hi = toks.length - 1;
-    let found = -1;
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      if (toks[mid].start <= charOffset) {
-        found = mid;
-        lo = mid + 1;
-      } else hi = mid - 1;
+  private onCursor(offset: number): void {
+    showSelectedNode(this.view, null);
+    this.inspector.inspect(offset);
+    let inside: HTMLElement | null = null;
+    for (const { item, row } of this.outlineItems) {
+      row.classList.remove("selected");
+      // The last one before it: a record ends before its items do.
+      if (item.start <= offset) inside = row;
     }
-    if (found >= 0 && charOffset < toks[found].end) return found;
-    // Cursor right after a token: use that token.
-    if (found >= 0 && charOffset === toks[found].end) return found;
-    return null;
+    inside?.classList.add("selected");
+    inside?.scrollIntoView({ block: "nearest" });
   }
 
-  private nodeForToken(t: number): TreeNode | null {
-    let node = this.result.tree;
-    if (!node) return null;
-    outer: while (node.token === null) {
-      for (const c of node.children) {
-        if (c.first_token !== null && c.last_token !== null && c.first_token <= t && t <= c.last_token) {
-          node = c;
-          continue outer;
-        }
-      }
-      return null;
-    }
-    return node;
+  private markUses(places: Place[]): void {
+    const own = places.filter(inText);
+    if (!own.length && !this.uses.length) return;
+    this.uses = own;
+    showUses(this.view, own.map((p) => ({ from: this.map.toDoc(p.start), to: this.map.toDoc(p.end) })));
+    this.drawMap();
   }
 
-  private ancestors(id: number): TreeNode[] {
-    const out: TreeNode[] = [];
-    let cur: number | undefined = id;
-    while (cur !== undefined) {
-      out.push(this.nodes.get(cur)!);
-      cur = this.parentOf.get(cur);
-    }
-    return out;
+  private markNode(node: TreeNode): void {
+    const range = { from: this.map.toDoc(node.start!), to: this.map.toDoc(node.end!) };
+    revealRange(this.view, { from: range.from, to: range.from });
+    showSelectedNode(this.view, range);
   }
 
-  private onCursor(docPos: number): void {
-    const offset = this.map.toChar(docPos);
-    const t = this.tokenAt(offset);
-    if (t === null) return;
-    const token = this.result.tokens[t];
-    const node = this.nodeForToken(t);
-    this.showTokenDetails(token, node, offset);
-    if (node) this.revealTreeNode(node.id, false);
+  // --- problems ---------------------------------------------------------------
+
+  private get skipped(): SkippedEntry[] {
+    return this.host.project.entry(this.result.file)?.skipped ?? [];
   }
 
-  private showTokenDetails(token: TokenInfo, node: TreeNode | null, offset = token.start): void {
-    const text = this.result.text;
-    // Token offsets are char offsets: slice by code points.
-    const tokenText = Array.from(text).slice(token.start, token.end).join("");
-    const path = node ? this.ancestors(node.id).filter((n) => n.token === null) : [];
-    const hex = Array.from(tokenText).map((c) => c.codePointAt(0)!.toString(16).toUpperCase().padStart(2, "0")).join(" ");
-    const definition = this.semantics.definitionInfo(offset);
-    clear(this.selectionEl);
-    this.selectionEl.append(
-      ...(definition ? [h("fieldset", {}, h("legend", {}, "Name"), h("b", {}, definition.name), h("div", {}, describe(definition)),
-        h("button", { class: "small", onclick: () => this.semantics.goToDefinition(offset) }, "Definition"), " ",
-        h("button", { class: "small", onclick: () => this.semantics.showReferences(offset) }, "References"))] : []),
-      h("fieldset", {}, h("legend", {}, "Path"),
-        path.length
-          ? h("ul", { class: "crumbs" }, path.map((n) => h("li", {},
-              h("a", { href: "#", title: "Show grammar rule", onclick: (e: Event) => { e.preventDefault(); this.app.showGrammarRule(n.name); } }, n.name))))
-          : h("div", { class: "muted" }, "no tree node")),
-      h("fieldset", {}, h("legend", {}, "Tags"),
-        h("ul", {}, [...token.categories.map((c) => h("li", { class: `tag tok-${c}` }, c)), ...token.tags.map((t) => h("li", { class: "tag raw" }, t))])),
-      h("fieldset", {}, h("legend", {}, "Text"), h("pre", {}, tokenText)),
-      h("fieldset", {}, h("legend", {}, "Hex"), h("pre", { class: "wrap" }, hex)),
+  private get messages(): Message[] {
+    return [...this.result.messages, ...(this.semantics?.messages ?? [])];
+  }
+
+  private get lines(): number {
+    const { doc } = this.view.state;
+    // Nothing comes after the last line break.
+    return doc.lines > 1 && doc.line(doc.lines).length === 0 ? doc.lines - 1 : doc.lines;
+  }
+
+  private drawMap(): void {
+    const m = marks(this.lines, this.result.file, this.skipped, this.messages, this.uses);
+    this.mapSlot.replaceChildren(fileMap(m, true, (line) =>
+      this.jump({ start: null, end: null, line, column: null, resource: null })));
+  }
+
+  private drawProblems(): void {
+    this.entry = this.host.project.entry(this.result.file);
+    const { metrics, valid_input } = this.result;
+    const skipped = this.skipped;
+    const messages = this.messages;
+    const of = (severity: string) => messages.filter((m) => m.severity === severity);
+    const [errors, warnings] = [of("error"), of("warning")];
+    this.bottom.setTitle("problems", `${t.file.tabProblems} ${messages.length + skipped.length}`);
+
+    const go = (cls: string, text: string, place: Place) =>
+      h("button", { class: cls, onclick: () => { this.bottom.show("problems"); this.jump(place); } }, text);
+    const copybook = this.host.project.fileAt(this.result.file)?.kind === "copybook";
+    this.summary.replaceChildren(
+      ...(valid_input
+        ? [h("span", {}, h("strong", {}, `${metrics.coverage.toFixed(1)}%`), ` ${t.file.understood}`)]
+        : [h("strong", { class: "bad" }, t.file.notParsed)]),
+      ...(skipped.length ? [go("skipped-count", t.file.skipped(skipped.length), skipped[0].place)] : []),
+      ...(errors.length ? [go("bad", t.file.problems(errors.length), messagePlace(errors[0]))] : []),
+      ...(warnings.length ? [go("", t.file.warnings(warnings.length), messagePlace(warnings[0]))] : []),
+      h("span", { class: "dim file-lines" }, copybook ? t.file.copybook : t.lines(this.lines)),
+      this.position,
     );
 
-    const loc = (l: { resource: string; start: { line: number; column: number }; end: { line: number; column: number } }) =>
-      [`From line ${l.start.line}, column ${l.start.column} in ${l.resource}.`, `To line ${l.end.line}, column ${l.end.column} in ${l.resource}.`];
-    const lines = token.source
-      ? loc(token.source)
-      : [`Line ${token.line}, column ${token.column} in ${this.result.file}.`];
-    for (const r of token.replacing) lines.push("", "Replacing:", ...loc(r));
-    this.sourceEl.textContent = lines.join("\n");
+    const rows = [
+      ...messages.map((m) => ({ place: messagePlace(m), cls: m.severity === "error" ? "bad" : "warn",
+        label: m.severity === "error" ? t.file.error : t.file.warning, token: m.token_text ?? "", text: backendText(m.text) })),
+      ...skipped.map((s) => ({ place: s.place, cls: "skip", label: t.file.skippedLabel, token: s.text, text: t.file.skippedText(s.words, s.within) })),
+    ].sort((a, b) => (a.place.line ?? 0) - (b.place.line ?? 0));
+    this.problemsEl.replaceChildren(rows.length
+      ? h("table", { class: "rows" }, h("tbody", {}, rows.map((r) =>
+          this.row(r.place,
+            h("td", { class: "dim line" }, this.where(r.place)),
+            h("td", {}, h("span", { class: `label ${r.cls}` }, r.label)),
+            h("td", { class: "mono clip" }, r.token),
+            h("td", { class: "wide" }, r.text)))))
+      : h("p", { class: "hint pad" }, t.file.noProblems));
+    this.drawMap();
   }
 
-  // --- outline ---------------------------------------------------------------
+  private where(p: Place): string {
+    if (p.line === null) return "";
+    return samePath(p.resource ?? this.result.file, this.result.file) ? t.line(p.line) : `${basename(p.resource!)} ${p.line}`;
+  }
 
-  private renderOutline(): void {
-    clear(this.outlineEl);
-    const items = this.result.outline;
-    if (!items.length) {
-      this.outlineEl.append(h("div", { class: "muted" }, "No outline."));
-      return;
+  private row(place: Place, ...cells: HTMLElement[]): HTMLElement {
+    const tr = h("tr", { tabindex: 0 }, ...cells);
+    const go = () => {
+      tr.parentElement?.querySelectorAll("tr.selected").forEach((e) => e.classList.remove("selected"));
+      tr.classList.add("selected");
+      this.jump(place);
+    };
+    tr.addEventListener("click", go);
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+    return tr;
+  }
+
+  // --- layouts ----------------------------------------------------------------
+
+  private drawLayout(): void {
+    if (!this.semantics) return;
+    this.layoutDrawn = true;
+    const filter = this.layoutFilter.value.trim().toLowerCase();
+    const several = this.semantics.layouts.length > 1;
+    const body = h("tbody");
+    for (const p of this.semantics.layouts) {
+      let record: LayoutRow | null = null;
+      const rows: HTMLElement[] = [];
+      for (const r of p.rows) {
+        if (r.depth === 0) record = r;
+        if (r.name.toLowerCase().includes(filter)) rows.push(this.layoutRow(r, record));
+      }
+      if (several && rows.length) body.append(h("tr", { class: "group" }, h("th", { colspan: 6 }, t.layout.program(p.program))));
+      body.append(...rows);
     }
+    const l = t.layout;
+    this.layoutRows.replaceChildren(body.childElementCount
+      ? h("table", { class: "rows layout" },
+          h("thead", {}, h("tr", {}, h("th", {}, l.item), h("th", { class: "num" }, l.offset), h("th", { class: "num" }, l.length),
+            h("th", { class: "num" }, l.occurs), h("th", {}, l.clauses), h("th", {}, l.place))), body)
+      : h("p", { class: "hint pad" }, filter ? t.noMatches : l.none));
+  }
+
+  private layoutRow(r: LayoutRow, record: LayoutRow | null): HTMLElement {
+    const item = h("td", { class: "mono" }, h("span", { class: "dim" }, String(r.level).padStart(2, "0")), ` ${r.name}`);
+    item.style.paddingLeft = `${16 + r.depth * 16}px`;
+    const place = h("div", { class: "in-record" });
+    const size = (record?.size ?? 0) * (record?.occurs ?? 1);
+    if (size && r.offset !== null && r.size !== null) {
+      const bar = h("span");
+      bar.style.left = `${(r.offset / size) * 100}%`;
+      bar.style.width = `${((r.size * (r.occurs ?? 1)) / size) * 100}%`;
+      place.append(bar);
+    }
+    return this.row(r.place, item,
+      h("td", { class: "num" }, r.offset === null ? "?" : `${r.offset}${r.moves ? "~" : ""}`),
+      h("td", { class: "num" }, r.size?.toString() ?? "?"),
+      h("td", { class: "num" }, r.occurs?.toString() ?? ""),
+      h("td", { class: "mono clauses" }, r.clauses),
+      h("td", { class: "wide" }, place));
+  }
+
+  // --- outline ----------------------------------------------------------------
+
+  private drawOutline(): void {
     const filter = this.outlineFilter.value.trim().toLowerCase();
-    const matches = (item: OutlineItem) => item.name.toLowerCase().includes(filter);
+    this.outlineItems = [];
     /** Rows for items which match, or have a match below them. */
-    const render = (item: OutlineItem, parent: string): HTMLElement | null => {
+    const draw = (item: OutlineItem, parent: string, depth: number): HTMLElement | null => {
       const key = `${parent}/${item.kind}:${item.name}`;
-      const below = item.children.map((c) => render(c, key)).filter((c) => c !== null);
-      if (filter && !below.length && !matches(item)) return null;
-      // Only the procedure division starts out open. A filter opens everything.
-      const openByDefault = item.kind !== "file" && (item.kind !== "division" || item.name === "PROCEDURE DIVISION");
+      const at = this.outlineItems.length;
+      const below = item.children.map((c) => draw(c, key, depth + 1)).filter((c) => c !== null);
+      if (filter && !below.length && !item.name.toLowerCase().includes(filter)) return null;
+      // A filter opens everything.
+      const openByDefault = item.kind !== "file" && (item.kind !== "division" || /^(PROCEDURE|DATA)/i.test(item.name));
       let open = filter !== "" || (this.outlineOpen.get(key) ?? openByDefault);
       const toggle = h("span", { class: "toggle" });
-      const children = h("div", { class: "tree-children" }, below);
+      const children = h("div", {}, below);
       const show = () => {
         toggle.textContent = !below.length ? "" : open ? "▾" : "▸";
         children.hidden = !open;
@@ -279,153 +380,47 @@ export class FileView {
         if (!filter) this.outlineOpen.set(key, open);
         show();
       });
-      const row = h("div", { class: "tree-row", title: `line ${item.line}` },
-        toggle,
-        h("span", { class: `icon icon-${item.kind}` }, OUTLINE_ICONS[item.kind] ?? "?"),
-        h("span", { class: "label" }, item.name),
-      );
-      row.addEventListener("click", () => {
-        this.outlineEl.querySelectorAll(".tree-row.selected").forEach((e) => e.classList.remove("selected"));
-        row.classList.add("selected");
-        this.selectChars(item.start, item.end);
-        showSelectedNode(this.view, { from: this.map.toDoc(item.start), to: this.map.toDoc(item.end) });
-        if (item.node_id !== null) this.revealTreeNode(item.node_id, false);
-      });
-      return h("div", { class: "tree-item" }, row, below.length ? children : null);
+      const row = h("button", { class: `tree-row outline-${item.kind}`, onclick: () => {
+        this.host.beforeJump();
+        this.select(item.start, item.start);
+        this.onCursor(item.start);
+      } }, toggle, h("span", { class: "label mono" }, item.name), h("span", { class: "dim pos" }, String(item.line)));
+      row.style.paddingLeft = `${10 + depth * 12}px`;
+      this.outlineItems.splice(at, 0, { item, row });
+      return h("div", {}, row, children);
     };
-    const rows = items.map((i) => render(i, "")).filter((r) => r !== null);
-    if (!rows.length) {
-      this.outlineEl.append(h("div", { class: "muted" }, "No matches."));
-      return;
-    }
-    this.outlineEl.append(h("div", { class: "tree-row root", onclick: () => revealRange(this.view, { from: 0, to: 0 }) },
-      h("span", { class: "icon" }, "F"), h("span", { class: "label" }, this.result.name)));
-    this.outlineEl.append(...rows);
-  }
-
-  // --- parse tree (lazily rendered) -----------------------------------------
-
-  private renderTree(): void {
-    clear(this.treeEl);
-    this.treeRows.clear();
-    this.selectedTreeRow = null;
-    const tree = this.result.tree;
-    if (!tree) {
-      this.treeEl.append(h("div", { class: "muted" }, "No syntax tree."));
-      return;
-    }
-    this.treeEl.append(this.treeItem(tree));
-  }
-
-  private treeItem(node: TreeNode): HTMLElement {
-    const leaf = node.token !== null;
-    const toggle = h("span", { class: "toggle" }, leaf ? "" : "▸");
-    const tok = leaf ? this.result.tokens[node.token!] : null;
-    const isWater = !leaf && node.name === "water" || (tok?.categories.includes("water") ?? false);
-    const row = h("div", { class: `tree-row${leaf ? " leaf" : ""}${isWater ? " water" : ""}` },
-      toggle,
-      h("span", { class: "label" }, leaf ? JSON.stringify(node.name) : node.name),
-      node.start_pos ? h("span", { class: "pos" }, `${node.start_pos.line}:${node.start_pos.column}`) : null,
-    );
-    const children = h("div", { class: "tree-children" });
-    children.hidden = true;
-    const item = h("div", { class: "tree-item" }, row, children);
-    (item as HTMLElement & { _expand?: () => void })._expand = () => {
-      if (leaf) return;
-      if (!children.childElementCount) children.append(...node.children.map((c) => this.treeItem(c)));
-      children.hidden = false;
-      toggle.textContent = "▾";
-    };
-    toggle.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (children.hidden) (item as HTMLElement & { _expand?: () => void })._expand!();
-      else {
-        children.hidden = true;
-        toggle.textContent = "▸";
-      }
-    });
-    row.addEventListener("click", () => {
-      this.markTreeRow(row);
-      if (node.start !== null && node.end !== null) {
-        this.selectChars(node.start, node.end);
-        showSelectedNode(this.view, { from: this.map.toDoc(node.start), to: this.map.toDoc(node.end) });
-      }
-      if (tok) this.showTokenDetails(tok, node);
-    });
-    row.addEventListener("dblclick", () => { if (!leaf) this.app.showGrammarRule(node.name); });
-    this.treeRows.set(node.id, item);
-    return item;
-  }
-
-  private markTreeRow(row: HTMLElement): void {
-    this.selectedTreeRow?.classList.remove("selected");
-    row.classList.add("selected");
-    this.selectedTreeRow = row;
-  }
-
-  /** Expand the tree down to `id`, select and scroll to it. */
-  private revealTreeNode(id: number, switchTab: boolean): void {
-    if (!this.result.tree) return;
-    const chain = this.ancestors(id).reverse(); // root..node
-    for (const n of chain.slice(0, -1)) {
-      const item = this.treeRows.get(n.id) as (HTMLElement & { _expand?: () => void }) | undefined;
-      item?._expand?.();
-    }
-    const item = this.treeRows.get(id);
-    if (!item) return;
-    const row = item.firstElementChild as HTMLElement;
-    this.markTreeRow(row);
-    if (switchTab) this.left.show("tree");
-    row.scrollIntoView({ block: "nearest" });
-  }
-
-  // --- messages ---------------------------------------------------------------
-
-  private renderMessages(): void {
-    clear(this.messagesEl);
-    this.messagesEl.append(messagesTable(this.result.messages, (m) => this.revealMessage(m)));
+    const rows = this.result.outline.map((i) => draw(i, "", 0)).filter((r) => r !== null);
+    this.outlineRows.replaceChildren(...(rows.length ? rows : [h("p", { class: "hint pad" }, filter ? t.noMatches : t.noOutline)]));
   }
 
   // --- XPath ------------------------------------------------------------------
 
-  private async runQuery(): Promise<void> {
+  private async query(): Promise<void> {
     const xpath = this.xpathInput.value.trim();
     if (!xpath) return;
-    clear(this.xpathResults);
+    clear(this.xpathRows);
     try {
-      const res = await api.queryXPath(this.result.parse_id, xpath);
-      this.xpathStatus.textContent = `${res.hits.length || "No"} matches (${res.elapsed_ms} ms).`;
-      this.xpathStatus.classList.remove("error");
-      this.app.log(`XPath ${xpath} on ${this.result.name}: ${res.hits.length} hits`);
-      showHits(this.view, res.hits.filter((h) => h.start !== null && h.end !== null)
-        .map((h) => ({ from: this.map.toDoc(h.start!), to: this.map.toDoc(h.end!) })));
-      this.xpathResults.append(this.hitsTable(res.hits));
+      const { hits, elapsed_ms } = await api.queryXPath(this.result.parse_id, xpath);
+      this.xpathStatus.textContent = t.xpath.hits(hits.length, elapsed_ms);
+      this.xpathStatus.className = "hint";
+      showHits(this.view, hits.filter((x) => x.start !== null && x.end !== null)
+        .map((x) => ({ from: this.map.toDoc(x.start!), to: this.map.toDoc(x.end!) })));
+      if (hits.length) this.xpathRows.append(h("table", { class: "rows" }, h("tbody", {}, hits.map((x) => this.hitRow(x)))));
     } catch (e) {
       this.xpathStatus.textContent = errorText(e);
-      this.xpathStatus.classList.add("error");
+      this.xpathStatus.className = "bad";
       showHits(this.view, []);
     }
   }
 
-  private hitsTable(hits: QueryHit[]): HTMLElement {
-    return h("table", { class: "grid" },
-      h("thead", {}, h("tr", {}, ["Type", "Text", "Line", "Column", "Resource"].map((c) => h("th", {}, c)))),
-      h("tbody", {}, hits.map((hit) => {
-        const tr = h("tr", {},
-          h("td", { class: `hit-${hit.kind}` }, hit.label),
-          h("td", { class: "mono" }, hit.text),
-          h("td", { class: "num" }, hit.line?.toString() ?? "-"),
-          h("td", { class: "num" }, hit.column?.toString() ?? "-"),
-          h("td", {}, basename(hit.resource ?? "")),
-        );
-        tr.addEventListener("click", () => {
-          selectRow(tr);
-          if (hit.start !== null && hit.end !== null) this.selectChars(hit.start, hit.end);
-          if (hit.node_id !== null) this.revealTreeNode(hit.node_id, true);
-        });
-        return tr;
-      })),
-    );
+  private hitRow(x: QueryHit): HTMLElement {
+    const place: Place = { start: x.start, end: x.end, line: x.line, column: x.column, resource: x.resource };
+    const tr = this.row(place,
+      h("td", { class: "dim line" }, this.where(place)),
+      h("td", { class: "mono" }, x.label),
+      h("td", { class: "mono wide" }, x.kind === "value" ? "" : x.text));
+    if (x.node_id !== null) tr.addEventListener("click", () => this.inspector.inspectNode(x.node_id!));
+    return tr;
   }
 
   // --- export -----------------------------------------------------------------
@@ -434,8 +429,8 @@ export class FileView {
     const out: string[] = ['<?xml version="1.0" encoding="UTF-8"?>'];
     const walk = (n: TreeNode, indent: string) => {
       if (n.token !== null) {
-        const t = this.result.tokens[n.token];
-        out.push(`${indent}<t line="${t.line}" col="${t.column}">${escapeXml(n.name)}</t>`);
+        const token = this.result.tokens[n.token];
+        out.push(`${indent}<t line="${token.line}" col="${token.column}">${escapeXml(n.name)}</t>`);
         return;
       }
       const tag = /^[A-Za-z_][\w.-]*$/.test(n.name) ? n.name : "node";

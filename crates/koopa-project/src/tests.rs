@@ -1,0 +1,201 @@
+use koopa_api::Dialect;
+
+use super::*;
+
+struct Folder(PathBuf);
+
+impl Folder {
+    fn new(name: &str, files: &[(&str, &[u8])]) -> Folder {
+        let root = std::env::temp_dir().join(format!("koopa-project-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        for (path, bytes) in files {
+            let p = root.join(path);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, bytes).unwrap();
+        }
+        Folder(root)
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+use koopa_api::SourceFormat;
+
+const FIXED: &[u8] = b"       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n";
+const FREE: &[u8] = b"IDENTIFICATION DIVISION.\nPROGRAM-ID. A.\n";
+
+const SAMPLE: &str = r#"# Ours.
+[project]
+name = "payroll"
+sources = ["src"]
+exclude = ["src/old/**"]
+
+[source]
+encoding = "GBK" # from the host
+
+[copybooks]
+paths = ["copy", "../nowhere"]
+
+[[override]]
+files = "src/online/**"
+format = "free"
+encoding = "Shift_JIS"
+
+[[override]]
+files = ["src/online/special/*.cbl"]
+encoding = "UTF-8"
+expand = false
+
+[[column]]
+title = "Program"
+xpath = "//programName"
+"#;
+
+#[test]
+fn files_and_settings() {
+    let f = Folder::new(
+        "files",
+        &[
+            ("koopa.toml", SAMPLE.as_bytes()),
+            ("src/batch/A.CBL", FIXED),
+            ("src/batch/LOCAL.cpy", b""),
+            ("src/batch/notes.txt", b""),
+            ("src/old/B.cbl", FIXED),
+            ("src/online/C.cbl", FREE),
+            ("src/online/special/D.cbl", FREE),
+            ("src/.hidden/E.cbl", FIXED),
+            ("copy/REC.cpy", b""),
+            ("copy/deeper/NOT.cpy", b""),
+            ("elsewhere/F.cbl", FIXED),
+        ],
+    );
+    let p = Project::open(&f.0).unwrap();
+    assert_eq!(p.name(), "payroll");
+    assert_eq!(p.missing_folders(), ["../nowhere"]);
+    use ProjectFileKind::*;
+    let files: Vec<_> = p.files().into_iter().map(|f| (f.relative.unwrap(), f.kind)).collect();
+    let expected = [
+        ("copy/REC.cpy", Copybook),
+        ("src/batch/A.CBL", Program),
+        ("src/batch/LOCAL.cpy", Copybook),
+        ("src/online/C.cbl", Program),
+        ("src/online/special/D.cbl", Program),
+    ];
+    assert_eq!(files, expected.map(|(p, k)| (p.to_string(), k)));
+
+    let s = |path: &str| p.settings_for(&f.0.join(path));
+    let a = s("src/batch/A.CBL");
+    assert_eq!((a.format, a.encoding.as_str(), a.preprocessing), (SourceFormat::Fixed, "GBK", true));
+    assert_eq!(a.copybook_paths, [f.0.join("copy").to_string_lossy()], "only folders which are there");
+    assert_eq!(a.custom_columns.len(), 1);
+    let c = s("src/online/C.cbl");
+    assert_eq!((c.format, c.encoding.as_str(), c.preprocessing), (SourceFormat::Free, "Shift_JIS", true));
+    let d = s("src/online/special/D.cbl");
+    assert_eq!((d.format, d.encoding.as_str(), d.preprocessing), (SourceFormat::Free, "UTF-8", false));
+}
+
+#[test]
+fn copybooks_outside_of_the_project() {
+    let f = Folder::new(
+        "outside",
+        &[("a/koopa.toml", b"[copybooks]\npaths = [\"../shared\"]\n"), ("shared/X.cpy", b""), ("a/P.cbl", FIXED)],
+    );
+    let files = Project::open(&f.0.join("a")).unwrap().files();
+    assert_eq!(files.iter().map(|f| f.relative.as_deref()).collect::<Vec<_>>(), [Some("P.cbl"), None]);
+    assert_eq!(files[1].path, f.0.join("shared").join("X.cpy").to_string_lossy());
+}
+
+#[test]
+fn mistakes_have_a_line() {
+    let line = |text: &str| Config::parse(text).unwrap_err().line;
+    assert_eq!(line("[source]\nformat = \"fixd\"\n"), Some(2));
+    assert_eq!(line("[source]\n\nformt = \"fixed\"\n"), Some(3));
+    assert_eq!(line("[source\n"), Some(1));
+    assert!(Config::parse("[source]\nencoding = \"klingon\"\n").is_err());
+    assert!(Config::parse("[source]\ntab-length = 0\n").is_err());
+    let bad = Config::parse("[project]\nexclude = [\"a[\"]\n").unwrap();
+    assert!(Project::new(Path::new("."), bad).is_err());
+}
+
+#[test]
+fn updates_keep_the_rest() {
+    let mut c = Config::parse(SAMPLE).unwrap();
+    assert_eq!(update(SAMPLE, &c).unwrap(), SAMPLE);
+    c.source.encoding = "GB18030".into();
+    c.source.dialect = Dialect::Mf;
+    c.copybooks.paths.pop();
+    c.parser.word_length = 60;
+    let text = update(SAMPLE, &c).unwrap();
+    assert!(text.starts_with("# Ours.\n"), "{text}");
+    assert!(text.contains("encoding = \"GB18030\" # from the host\n"), "{text}");
+    assert!(text.contains("\ndialect = \"mf\"\n"), "{text}");
+    assert!(text.contains("paths = [\"copy\"]\n"), "{text}");
+    assert!(text.contains("files = \"src/online/**\"\n"), "overrides did not change: {text}");
+    assert!(text.contains("[parser]\nword-length = 60\n"), "{text}");
+    assert_eq!(Config::parse(&text).unwrap(), c);
+
+    c.overrides.remove(0);
+    c.columns.clear();
+    let text = update(&text, &c).unwrap();
+    assert!(!text.contains("column") && text.matches("[[override]]").count() == 1, "{text}");
+    assert_eq!(Config::parse(&text).unwrap(), c);
+    // From nothing.
+    assert_eq!(Config::parse(&update("", &c).unwrap()).unwrap(), c);
+}
+
+#[test]
+fn proposals() {
+    let gbk =
+        encoding_rs::GBK.encode("       IDENTIFICATION DIVISION.\n      * 计算工资，然后打印。\n").0.into_owned();
+    let f = Folder::new(
+        "proposal",
+        &[("programs/x/A.cbl", &gbk), ("programs/B.cbl", FIXED), ("programs/cpy/R.cpy", b""), ("docs/x.txt", b"")],
+    );
+    let d = detect(&f.0);
+    assert_eq!((d.programs, d.copybooks), (2, 1));
+    assert_eq!(d.config.project.sources, ["programs"]);
+    assert_eq!(d.config.copybooks.paths, ["programs/cpy"]);
+    assert_eq!((d.config.source.format, d.config.source.encoding.as_str()), (SourceFormat::Fixed, "GBK"));
+    assert_eq!(Config::parse(&d.text).unwrap(), d.config);
+    assert!(d.text.starts_with("# How Koopa"), "{}", d.text);
+
+    let f = Folder::new("proposal2", &[("A.cbl", FREE), ("B.cbl", FIXED)]);
+    let d = detect(&f.0);
+    assert_eq!(d.config.project.sources, ["."]);
+    assert_eq!(d.config.source.format, SourceFormat::Auto);
+}
+
+#[test]
+fn encodings() {
+    let guess = |e: &'static encoding_rs::Encoding, text: &str| {
+        let f = Folder::new(&format!("enc-{}", e.name()), &[("A.cbl", &e.encode(text).0)]);
+        detect(&f.0).config.source.encoding
+    };
+    assert_eq!(guess(encoding_rs::SHIFT_JIS, "      * 給与を計算してから印刷する。\n"), "Shift_JIS");
+    assert_eq!(guess(encoding_rs::EUC_JP, "      * 給与を計算してから印刷する。\n"), "EUC-JP");
+    assert_eq!(guess(encoding_rs::GBK, "      * 计算工资，然后打印结果。\n"), "GBK");
+    assert_eq!(guess(encoding_rs::EUC_KR, "      * 급여를 계산하고 인쇄한다\n"), "EUC-KR");
+    assert_eq!(guess(encoding_rs::WINDOWS_1252, "      * Gehälter für März\n"), "windows-1252");
+    assert_eq!(guess(encoding_rs::UTF_8, "      * 计算工资\n"), "UTF-8");
+}
+
+#[test]
+fn a_mistake_made_elsewhere_is_shown() {
+    let f = Folder::new("broken", &[("A.CBL", FIXED), ("koopa.toml", b"")]);
+    let mut w = Workspace::open(&f.0).unwrap();
+    let config = f.0.join("koopa.toml");
+    let broken = "[source]\nformat = \"fixd\"\n";
+    std::fs::write(&config, broken).unwrap();
+    let changed = [config.to_string_lossy().into_owned()];
+    assert_eq!(w.refresh(&changed).err().and_then(|e| e.line), Some(2));
+    // The text as it is now, with the last settings that worked.
+    assert_eq!(w.info().config_text.as_deref(), Some(broken));
+    assert_eq!(w.programs().len(), 1);
+    std::fs::write(&config, "[source]\nformat = \"free\"\n").unwrap();
+    assert!(w.refresh(&changed).unwrap().restart);
+}

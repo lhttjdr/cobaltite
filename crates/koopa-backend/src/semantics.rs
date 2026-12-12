@@ -9,18 +9,49 @@ use koopa_api::{
 };
 use koopa_core::trees::Tree;
 use koopa_semantics::{
-    analyze, text_of, Certainty, Definition, Dialect, ItemId, Options, Outcome, Procedure, Program, Section, Target,
+    analyze, text_of, Certainty, Definition, Dialect, ItemId, Model, Options, Outcome, Procedure, Program, Section, Target,
 };
 
 use crate::convert::Retained;
 
-pub fn semantics(retained: &Retained, dialect: ApiDialect) -> Semantics {
-    let started = Instant::now();
+pub fn model(retained: &Retained, dialect: ApiDialect) -> Model {
     let dialect = match dialect {
         ApiDialect::Ibm => Dialect::Ibm,
         ApiDialect::Mf => Dialect::MicroFocus,
     };
-    let model = retained.tree.as_ref().map(|t| analyze(t, Options { dialect })).unwrap_or_default();
+    retained.tree.as_ref().map(|t| analyze(t, Options { dialect })).unwrap_or_default()
+}
+
+/// The problems found with names and data descriptions, errors first.
+pub fn messages(retained: &Retained, model: &Model) -> Vec<Message> {
+    let mut messages: Vec<Message> = model
+        .programs
+        .iter()
+        .flat_map(|p| &p.issues)
+        .map(|i| {
+            let at = place(retained, &i.node);
+            Message {
+                severity: match i.certainty {
+                    Certainty::Sure => Severity::Error,
+                    Certainty::Unsure => Severity::Warning,
+                },
+                text: i.text.clone(),
+                line: at.line,
+                column: at.column,
+                start: at.start,
+                end: at.end,
+                token_text: None,
+                resource: at.resource,
+            }
+        })
+        .collect();
+    messages.sort_by_key(|m| m.severity == Severity::Warning);
+    messages
+}
+
+pub fn semantics(retained: &Retained, dialect: ApiDialect) -> Semantics {
+    let started = Instant::now();
+    let model = model(retained, dialect);
 
     let mut definitions = Vec::new();
     let mut numbers: HashMap<Target, usize> = HashMap::new();
@@ -57,29 +88,7 @@ pub fn semantics(retained: &Retained, dialect: ApiDialect) -> Semantics {
         })
         .collect();
 
-    let mut messages: Vec<Message> = model
-        .programs
-        .iter()
-        .flat_map(|p| &p.issues)
-        .map(|i| {
-            let at = place(retained, &i.node);
-            Message {
-                severity: match i.certainty {
-                    Certainty::Sure => Severity::Error,
-                    Certainty::Unsure => Severity::Warning,
-                },
-                text: i.text.clone(),
-                line: at.line,
-                column: at.column,
-                start: at.start,
-                end: at.end,
-                token_text: None,
-                resource: at.resource,
-            }
-        })
-        .collect();
-    messages.sort_by_key(|m| m.severity == Severity::Warning);
-
+    let messages = messages(retained, &model);
     Semantics { definitions, uses, layouts, messages, elapsed_ms: started.elapsed().as_millis() as u64 }
 }
 
@@ -95,7 +104,7 @@ fn all(p: &Program) -> impl Iterator<Item = Definition> + use<> {
         .chain((0..p.others.len()).map(Definition::Other))
 }
 
-fn place(retained: &Retained, node: &Rc<Tree>) -> Place {
+pub(crate) fn place(retained: &Retained, node: &Rc<Tree>) -> Place {
     let (_, span) = retained.span_of(node);
     let at = node.start_position();
     Place {

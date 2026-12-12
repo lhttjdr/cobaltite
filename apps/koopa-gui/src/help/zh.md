@@ -1,0 +1,57 @@
+# Koopa
+
+Koopa 读取 COBOL 程序，展示其中的内容，并指出哪些部分没有识别。它只会向你的文件夹写入一个文件，即 `koopa.toml`，而且只在你保存时写入。
+
+## 项目
+
+点击**打开文件夹**（Ctrl+O，或把文件夹拖到窗口上）即可打开项目。Koopa 会为所有程序建立索引，文件改动后自动更新。如果文件夹里没有 `koopa.toml`，Koopa 会先检测一遍，再给出建议的设置。
+
+```toml
+[project]
+sources = ["src"]
+exclude = ["src/old/**"]
+
+[source]
+format = "fixed"       # fixed、free、variable、tandem 或 auto
+dialect = "ibm"        # 采用哪种存储规则：ibm 或 mf
+encoding = "UTF-8"     # 或 GBK、Shift_JIS 等
+
+[copybooks]
+paths = ["copy", "../shared/copy"]
+
+[[override]]           # 某些文件使用不同选项，以最后一条为准
+files = "src/online/**"
+format = "free"
+
+[[column]]             # 概览中的额外列
+title = "Paragraphs"
+xpath = "count(//paragraph)"
+```
+
+路径相对于这个文件。**项目设置**页面提供了所有选项的表单。表单和文本会互相同步，注释保持不变。
+
+## 概览
+
+每个程序占一行。色条表示程序从首行到末行的内容：跳过的代码为蓝色，问题为红色或黄色。点击标记可以跳转到对应位置，双击一行可以打开程序。右侧列出所选程序的问题、整个项目中跳过的语句，以及找不到的 copybook。
+
+## 文件
+
+- 源代码上方的**标尺**显示列号，竖线分隔 COBOL 的各个区：固定格式中第 1-6 列为序号区，第 7 列为指示区，第 8-11 列为 A 区，第 12-72 列为 B 区，第 73-80 列为标识区。右上角显示光标所在的行、列和区。制表符跳到下一个制表位，中文等全角字符占两列。自由格式没有分区，只显示列号。
+- 蓝色背景的代码是**跳过**的代码，语法不认识它们。
+- 点击**名称**可以查看它是什么、在哪里定义和使用，以及占用记录中的哪些字节。点击程序名或 CALL 可以查看它在哪里被调用，点击 COPY 语句可以查看哪些程序使用这个 copybook。
+- **问题**列出发现的错误和警告。错误是确定的；警告可能是因为缺少 copybook，或者 Koopa 不认识某些语法。
+- **布局**列出每个数据项的偏移和长度，单位为字节。`~` 表示偏移随 OCCURS DEPENDING ON 变化，`?` 表示无法确定。
+- **XPath** 用于查询语法树，例如 `//paragraph/paragraphName` 或 `count(//dataDescriptionEntry)`。
+
+## 快捷键
+
+| | |
+| --- | --- |
+| 跳转到文件、名称或命令 | Ctrl+P |
+| 打开文件夹 | Ctrl+O |
+| 后退、前进 | Alt+←、Alt+→ |
+| 转到定义 | F12 或 Ctrl+点击 |
+| 查找、查找下一个 | Ctrl+F、F3 |
+| 跳转到行 | Ctrl+L，或按 Ctrl+P 后输入行号 |
+| XPath 查询 | Ctrl+K |
+| 重新解析文件或重新索引项目 | F5 |

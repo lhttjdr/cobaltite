@@ -13,6 +13,8 @@ export function h<K extends keyof HTMLElementTagNameMap>(
     if (v === undefined || v === null || v === false) continue;
     if (k.startsWith("on") && typeof v === "function") {
       el.addEventListener(k.slice(2).toLowerCase(), v as EventListener);
+    } else if (k === "value") {
+      (el as HTMLInputElement).value = String(v);
     } else if (k === "class") {
       el.className = String(v);
     } else if (v === true) {
@@ -32,35 +34,33 @@ export function clear(el: Element): void {
   while (el.firstChild) el.removeChild(el.firstChild);
 }
 
-/** A simple tab strip + stacked panes. */
-export class TabbedPanes {
+/** A tab strip and its panes, one of which is visible. */
+export class Tabs {
   readonly el: HTMLElement;
-  private bar: HTMLElement;
-  private body: HTMLElement;
+  private bar = h("div", { class: "tabs", role: "tablist" });
+  private body = h("div", { class: "tab-panes" });
   private panes = new Map<string, { button: HTMLElement; pane: HTMLElement; onShow?: () => void }>();
   current = "";
 
   constructor(cls = "") {
-    this.bar = h("div", { class: "subtabs" });
-    this.body = h("div", { class: "subtab-body" });
     this.el = h("div", { class: `tabbed ${cls}` }, this.bar, this.body);
   }
 
   /** `onShow` is called whenever the pane is switched to. */
-  add(id: string, title: string, pane: HTMLElement, onShow?: () => void): HTMLElement {
-    const button = h("button", { class: "subtab", onclick: () => this.show(id) }, title);
-    pane.classList.add("subtab-pane");
+  add(id: string, title: string, pane: HTMLElement, onShow?: () => void): void {
+    const button = h("button", { class: "tab", role: "tab", onclick: () => this.show(id) }, title);
+    pane.classList.add("tab-pane");
+    pane.setAttribute("role", "tabpanel");
     this.bar.append(button);
     this.body.append(pane);
     this.panes.set(id, { button, pane, onShow });
     if (!this.current) this.show(id);
     else pane.hidden = true;
-    return button;
   }
 
   show(id: string): void {
     for (const [k, { button, pane }] of this.panes) {
-      button.classList.toggle("active", k === id);
+      button.setAttribute("aria-selected", String(k === id));
       pane.hidden = k !== id;
     }
     this.current = id;
@@ -71,6 +71,18 @@ export class TabbedPanes {
     const p = this.panes.get(id);
     if (p) p.button.textContent = title;
   }
+}
+
+/** Runs `f` soon, once for any number of calls in between. */
+export function soon(f: () => void, delay: number): () => void {
+  let timer = 0;
+  return () => {
+    if (timer) return;
+    timer = window.setTimeout(() => {
+      timer = 0;
+      f();
+    }, delay);
+  };
 }
 
 export function escapeXml(s: string): string {
