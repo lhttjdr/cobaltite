@@ -36,7 +36,8 @@ koopa parse PROG.CBL                       # syntax tree as XML
 koopa query "//paragraphName" PROG.CBL     # XPath
 koopa batch -r src/                        # statistics per file
 koopa layout --preprocess -I copy PROG.CBL # record layouts
-koopa check --preprocess -I copy PROG.CBL  # undefined and ambiguous names
+koopa check --preprocess -I copy PROG.CBL  # wrong names, code never executed
+koopa flow --preprocess -I copy PROG.CBL   # PERFORM, GO TO, what falls through
 koopa unknown -r src/                      # text the grammar does not know
 koopa dialects -r src/                     # syntax which not all dialects have
 koopa check --strict --dialect GC PROG.CBL # also what GnuCOBOL does not have

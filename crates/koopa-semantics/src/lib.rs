@@ -5,7 +5,8 @@
 //!   the offset and length of each item ([`DataItem::layout`]);
 //! * its files, sections and paragraphs;
 //! * every name used in it, resolved to what it stands for
-//!   ([`Program::references`]).
+//!   ([`Program::references`]);
+//! * the flow of control through its statements ([`Program::flow`]).
 //!
 //! Koopa is an island parser, and copybooks may be missing. What cannot be
 //! known for sure is left out (a `None` layout) or reported as uncertain
@@ -13,6 +14,7 @@
 
 mod build;
 pub mod cics;
+pub mod flow;
 pub mod hirdb;
 mod layout;
 pub mod picture;
@@ -25,6 +27,7 @@ use std::rc::Rc;
 
 use koopa_core::trees::Tree;
 
+pub use flow::Flow;
 pub use picture::{Category, Picture, PictureSettings};
 pub use storage::{Dialect, Sign, Usage};
 pub use syntax::{not_understood, NotUnderstood, text_of, word_count};
@@ -64,6 +67,7 @@ pub struct Program {
     /// Names from SPECIAL-NAMES, the report, screen and communication sections.
     pub others: Vec<OtherName>,
     pub references: Vec<Reference>,
+    pub flow: Flow,
     pub issues: Vec<Issue>,
     /// Places where definitions may be missing: COPY statements which were
     /// not expanded, and source text the grammar did not understand.
@@ -263,6 +267,9 @@ pub enum Certainty {
     Sure,
     /// It may be us: something was missing, or is not supported.
     Unsure,
+    /// The program can be compiled, but has something which does not do
+    /// anything.
+    Remark,
 }
 
 #[derive(Debug)]
@@ -383,5 +390,8 @@ pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
         layout::compute(p, options.dialect);
     }
     resolve::references(&mut model, options.hirdb);
+    for p in &mut model.programs {
+        flow::analyze(p);
+    }
     model
 }

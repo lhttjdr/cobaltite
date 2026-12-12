@@ -46,6 +46,7 @@ fn program(unit: &Rc<Tree>, parent: Option<ProgramId>) -> Program {
         procedures: Vec::new(),
         others: Vec::new(),
         references: Vec::new(),
+        flow: Flow::default(),
         issues: Vec::new(),
         gaps: Vec::new(),
         utf32_alphabets: Vec::new(),
@@ -194,7 +195,7 @@ impl Program {
 
 /// Did the preprocessor put the text of the copybook after this statement ?
 /// (An empty copybook looks like a missing one.)
-fn was_expanded(copy: &Rc<Tree>) -> bool {
+pub(crate) fn was_expanded(copy: &Rc<Tree>) -> bool {
     let Some(start) = copy.start_position() else { return false };
     let Some(next) = token_after(copy) else { return false };
     let mut replaced = next.replaced();

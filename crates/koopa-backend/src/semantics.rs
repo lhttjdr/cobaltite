@@ -27,7 +27,8 @@ pub fn model(retained: &Retained, dialect: ApiDialect) -> Model {
     retained.tree.as_ref().map(|t| analyze(t, Options { dialect, hirdb })).unwrap_or_default()
 }
 
-/// The problems found with names and data descriptions, errors first.
+/// The problems found with names and data descriptions, and code which is
+/// never executed. Errors first.
 pub fn messages(retained: &Retained, model: &Model) -> Vec<Message> {
     let mut messages: Vec<Message> = model
         .programs
@@ -38,7 +39,7 @@ pub fn messages(retained: &Retained, model: &Model) -> Vec<Message> {
             Message {
                 severity: match i.certainty {
                     Certainty::Sure => Severity::Error,
-                    Certainty::Unsure => Severity::Warning,
+                    Certainty::Unsure | Certainty::Remark => Severity::Warning,
                 },
                 text: i.text.clone(),
                 line: at.line,

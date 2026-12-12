@@ -26,8 +26,11 @@ Commands:
                                    item. ~ marks offsets which vary with
                                    an OCCURS DEPENDING ON, ? what cannot
                                    be told.
+  flow <source>...                 Print what each section and paragraph
+                                   performs, goes to and falls through to.
   check <source>...                Report names which are not defined or
-                                   ambiguous, and wrong data descriptions.
+                                   ambiguous, wrong data descriptions, and
+                                   code which is never executed.
                                    Uncertain ones may be due to missing
                                    copybooks or unsupported syntax.
   unknown <source>...              List the text which the parser had to skip
@@ -274,8 +277,9 @@ fn main() -> ExitCode {
         "parse" => cmd_parse(&o),
         "query" => cmd_query(&o),
         "batch" => cmd_batch(&o),
-        "layout" => cmd_semantic(&o, true),
-        "check" => cmd_semantic(&o, false),
+        "layout" => cmd_semantic(&o, Show::Layout),
+        "flow" => cmd_semantic(&o, Show::Flow),
+        "check" => cmd_semantic(&o, Show::Problems),
         "unknown" => cmd_unknown(&o),
         "dialects" => cmd_dialects(&o),
         _ => {
@@ -450,8 +454,16 @@ fn cmd_query(o: &Options) -> ExitCode {
     }
 }
 
-fn cmd_semantic(o: &Options, layout: bool) -> ExitCode {
-    if layout && !o.storage_known {
+/// What to show of the semantic model.
+#[derive(Clone, Copy, PartialEq)]
+enum Show {
+    Layout,
+    Flow,
+    Problems,
+}
+
+fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
+    if show == Show::Layout && !o.storage_known {
         eprintln!("The storage rules of {} are not known.", o.syntax.title);
         return ExitCode::from(2);
     }
@@ -486,8 +498,9 @@ fn cmd_semantic(o: &Options, layout: bool) -> ExitCode {
             }
         };
         let model = koopa_semantics::analyze(tree, koopa_semantics::Options { dialect: o.dialect, ..Default::default() });
-        let text = if layout {
-            model.programs.iter().map(semantic::layout).collect::<Vec<_>>().join("\n")
+        let text = if show != Show::Problems {
+            let shown = model.programs.iter().map(if show == Show::Layout { semantic::layout } else { semantic::flow });
+            shown.collect::<Vec<_>>().join("\n")
         } else {
             let (lines, certain) = semantic::problems(file, &model);
             failed += certain;

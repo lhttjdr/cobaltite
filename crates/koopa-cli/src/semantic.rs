@@ -1,9 +1,11 @@
 //! Text output of the semantic model: record layouts and problems.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use koopa_core::data::{DialectUse, Position};
 use koopa_core::trees::Tree;
+use koopa_semantics::flow::StepKind;
 use koopa_semantics::{Certainty, Model, Program};
 
 /// `file:line:column`, where the file may be a copybook.
@@ -30,6 +32,7 @@ pub fn problems(source: &Path, model: &Model) -> (Vec<String>, usize) {
                 "problem"
             }
             Certainty::Unsure => "uncertain",
+            Certainty::Remark => "remark",
         };
         lines.push(format!("{}: {}: {}", place(source, &i.node), kind, i.text));
     }
@@ -50,6 +53,75 @@ pub fn unknown(source: &Path, what: &koopa_semantics::NotUnderstood) -> String {
 pub fn dialect_use(source: &Path, u: &DialectUse) -> String {
     let t = &u.first;
     format!("{}: {}: {}: {}", position(source, t.start()), u.mark, u.mark.rule, t.text())
+}
+
+/// Where control goes from each section and paragraph of a program.
+pub fn flow(p: &Program) -> String {
+    let flow = &p.flow;
+    let reach = flow.reach();
+    let mut out = format!("PROGRAM {}\n", p.name);
+    if !flow.complete {
+        out.push_str("  (not complete: some text or names are missing, or were not understood)\n");
+    }
+    // First for the statements before any section or paragraph.
+    for at in std::iter::once(None).chain((0..p.procedures.len()).map(Some)) {
+        let (mut performs, mut goes_to, mut reached) = (BTreeSet::new(), BTreeSet::new(), false);
+        let (mut ends, mut any) = (false, false);
+        for (step, &reachable) in flow.steps.iter().zip(&reach.steps).filter(|(s, _)| s.procedure == at) {
+            reached |= reachable;
+            match step.kind {
+                StepKind::Perform { first, last } => {
+                    any = true;
+                    performs.insert((first, last));
+                }
+                StepKind::Statement(ref s) => {
+                    let jumps = ["goToStatement", "resumeStatement", "execSQLStatement", "execCICSStatement"];
+                    let jumps = jumps.iter().any(|n| s.has_child(n));
+                    any = true;
+                    ends |= step.next.is_empty();
+                    for &n in &step.next {
+                        match flow.steps[n].kind {
+                            // Otherwise it is only the next one.
+                            StepKind::Start(i) if jumps => {
+                                goes_to.insert(i);
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        let (indent, title) = match at {
+            None if !any => continue,
+            None => ("  ", "(start)".to_string()),
+            Some(i) if p.procedures[i].is_section => ("  ", format!("{} SECTION", p.procedures[i].name)),
+            Some(i) if p.procedures[i].section.is_some() => ("    ", p.procedures[i].name.clone()),
+            Some(i) => ("  ", p.procedures[i].name.clone()),
+        };
+        out.push_str(&format!("{indent}{title}{}\n", if reached || !flow.complete { "" } else { "  (never executed)" }));
+        let name = |i: usize| p.procedures[i].name.as_str();
+        for (first, last) in performs {
+            let thru = if first == last { String::new() } else { format!(" THRU {}", name(last)) };
+            out.push_str(&format!("{indent}  performs {}{}\n", name(first), thru));
+        }
+        for i in goes_to {
+            out.push_str(&format!("{indent}  goes to {}\n", name(i)));
+        }
+        if at.is_some_and(|i| reach.falls_through[i]) {
+            for &n in &flow.steps[flow.procedures[at.unwrap_or_default()].1].next {
+                match flow.steps[n].kind {
+                    StepKind::Start(i) => out.push_str(&format!("{indent}  falls through to {}\n", name(i))),
+                    StepKind::Finish => ends = true,
+                    _ => {}
+                }
+            }
+        }
+        if ends {
+            out.push_str(&format!("{indent}  can end the program\n"));
+        }
+    }
+    out
 }
 
 const HEADER: &str = "  offset  length  occurs  item";
