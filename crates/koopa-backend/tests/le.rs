@@ -1,4 +1,4 @@
-//! The built-in copybook of Language Environment.
+//! The built-in copybooks of Language Environment.
 
 use koopa_api::*;
 use koopa_backend::KoopaBackend;
@@ -13,6 +13,7 @@ fn feedback_codes() {
        01  FC.
            02  CONDITION-TOKEN-VALUE.
            COPY CEEIGZCT.
+           COPY IGZIGZCT.
                03  CASE-1-CONDITION-ID.
                    04  SEVERITY    PIC S9(4) BINARY.
                    04  MSG-NO      PIC S9(4) BINARY.
@@ -23,6 +24,7 @@ fn feedback_codes() {
        MAIN-PARA.
            IF NOT CEE000 OF FC DISPLAY MSG-NO.
            IF CEE2EB OR CEE2EO OF FC OR CEE36V DISPLAY SEVERITY.
+           IF IGZ031 OF FC DISPLAY FACILITY-ID.
            GOBACK.
 ";
     let file = std::env::temp_dir().join(format!("koopa-le-{}.cbl", std::process::id()));
@@ -42,18 +44,21 @@ fn feedback_codes() {
 #[test]
 fn codes_fit_their_values() {
     let digit = |c: char| c.to_digit(32).unwrap();
-    let text = include_str!("../builtin/le/CEEIGZCT.cpy");
-    let mut n = 0;
-    for line in text.lines().filter(|l| l.contains(" 88 ")) {
-        let code = line.split_whitespace().nth(1).unwrap();
-        let number = code[3..].chars().fold(0, |n, c| n * 32 + digit(c));
-        for value in line.split("X'").skip(1).map(|v| &v[..16]) {
-            let part = |r: std::ops::Range<usize>| u32::from_str_radix(&value[r], 16).unwrap();
-            let severity = part(0..4);
-            let control = if number == 0 { (0, 0) } else { (0x41 | severity << 3, 0xC3C5C5) };
-            assert_eq!((part(4..8), (part(8..10), part(10..16))), (number, control), "{line}");
+    let cee = (include_str!("../builtin/le/CEEIGZCT.cpy"), 0xC3C5C5, 697);
+    let igz = (include_str!("../builtin/le/IGZIGZCT.cpy"), 0xC9C7E9, 188);
+    for (text, facility, count) in [cee, igz] {
+        let mut n = 0;
+        for line in text.lines().filter(|l| l.contains(" 88 ")) {
+            let code = line.split_whitespace().nth(1).unwrap();
+            let number = code[3..].chars().fold(0, |n, c| n * 32 + digit(c));
+            for value in line.split("X'").skip(1).map(|v| &v[..16]) {
+                let part = |r: std::ops::Range<usize>| u32::from_str_radix(&value[r], 16).unwrap();
+                let severity = part(0..4);
+                let control = if number == 0 { (0, 0) } else { (0x41 | severity << 3, facility) };
+                assert_eq!((part(4..8), (part(8..10), part(10..16))), (number, control), "{line}");
+            }
+            n += 1;
         }
-        n += 1;
+        assert_eq!(n, count);
     }
-    assert_eq!(n, 697);
 }

@@ -29,8 +29,11 @@ const CICS: &[(&str, &str)] = &[
     ("DFHBMSCA.cpy", include_str!("../builtin/cics/DFHBMSCA.cpy")),
 ];
 
-/// For the callable services of Language Environment, like CEEDAYS.
-const LE: &[(&str, &str)] = &[("CEEIGZCT.cpy", include_str!("../builtin/le/CEEIGZCT.cpy"))];
+/// The conditions of Language Environment and its services, like CEEDAYS, and those of COBOL.
+const LE: &[(&str, &str)] = &[
+    ("CEEIGZCT.cpy", include_str!("../builtin/le/CEEIGZCT.cpy")),
+    ("IGZIGZCT.cpy", include_str!("../builtin/le/IGZIGZCT.cpy")),
+];
 
 /// For the calls of IBM MQ.
 const MQ: &[(&str, &str)] = &[

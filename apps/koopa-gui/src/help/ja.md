@@ -41,7 +41,7 @@ xpath = "count(//paragraph)"
 - **コピー句の内容**は COPY または EXEC SQL INCLUDE 文の下に紫色の背景で表示されます。入れ子のコピー句はより濃い色になります。行番号はコピー句のもので、REPLACING で置換された部分には下線が付きます。見出しをクリックすると開閉でき、300 行を超えるものは最初は閉じています。Ctrl+P のコマンドですべて隠せます。検索(Ctrl+F)の対象はファイル本体だけです。
 - `sql = "oracle"`（Pro*COBOL）または `sql = "db2"`（Db2 for z/OS）とすると、プロジェクトに **SQLCA**、**ORACA**（Oracle）、**SQLDA**（Db2）がない場合に内蔵のものを使い、「内蔵」と表示します。プロジェクトのフォルダーにあるコピー句が常に優先されます。
 - **CICS** のプログラムでは設定は不要です。`DFHAID` と `DFHBMSCA` も内蔵されています。EXEC CICS を含むか `DFH…` のコピー句を使うプログラムでは、EIB の項目（`EIBAID`、`EIBCALEN` など）と `DFHCOMMAREA` も認識されます。
-- **Language Environment** の日付などのサービス（`CEEDAYS` など）用に、フィードバックコード `CEEIGZCT` が内蔵されています。
+- **Language Environment** の日付などのサービス（`CEEDAYS` など）用に、フィードバックコード `CEEIGZCT` が内蔵されています。COBOL 実行時ルーチンの `IGZIGZCT` も同様です。
 - **IBM MQ** のプログラムでも設定は不要です。定数の `CMQV` と、構造体の `CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO`、`CMQTM`、`CMQTMC2`、`CMQDLH`（初期値ありの `…V` と初期値なしの `…L`）が内蔵されています。PCF コマンド用の定数は含まれません。
 - **OpenTP1** のプログラムでも設定は不要です。XATMI と TX インタフェースのコピー句 `TPSTATUS`、`TPSVCDEF`、`TPSVCRET`、`TPTYPE`、`TXSTATUS`、`TXINFDEF` が内蔵されています。`DCTRN`、`DCRPC`、`DCMCF` などの `DC…` テンプレートは、利用者が補完して使うものなので内蔵されていません。そのフォルダ（または OpenTP1 の `examples/COBOL`）をコピー句フォルダに追加してください。
 - 背景が青いコードは**読み飛ばし**た部分で、文法にない記述です。
