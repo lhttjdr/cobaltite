@@ -147,7 +147,7 @@ fn is_about_syntax(error: &str) -> bool {
         // The constructs have names like C and E, which some reserve.
         return error.split('\'').nth(1).is_some_and(|w| w.len() > 2);
     }
-    ["syntax error", "does not conform to", "isn't supported", "not supported", "unknown statement", "is not implemented", "invalid symbol"]
+    ["syntax error", "does not conform to", "isn't supported", "not supported", "unknown statement", "unknown USAGE", "is not a valid USAGE", "is not implemented", "invalid symbol"]
         .iter()
         .any(|m| error.contains(m))
 }

@@ -141,3 +141,24 @@ fn unmarked_mode_is_silent() {
     let rules: Vec<&str> = r.dialect_uses.iter().map(|u| &*u.mark.rule).collect();
     assert_eq!(rules, ["usageOperand", "unlockStatement"]);
 }
+
+/// Checked with cobc 3.2, see the example compare_cobc of koopa-semantics.
+#[test]
+fn usages_and_types() {
+    let but = |d: &[&str]| DIALECTS.iter().map(|x| x.name).filter(|x| !d.contains(x)).collect::<Vec<_>>();
+    assert_eq!(who("01 A PIC U(5) USAGE UTF-8.", "CONTINUE."), but(&["IBM", "MF", "GC"]));
+    assert_eq!(who("01 A FLOAT-DECIMAL-16.", "CONTINUE."), ["IBM", "ILE", "TANDEM"]);
+    assert_eq!(who("01 A USAGE FLOAT-BINARY-128.", "CONTINUE."), ["IBM", "ILE", "GC", "TANDEM"]);
+    assert_eq!(who("01 A USAGE MY-TYPE.", "CONTINUE."), but(&["MF", "FUJITSU", "GC"]));
+    assert_eq!(who("01 A PIC LX(5) DEPENDING ON N.", "CONTINUE."), but(&["GC"]));
+}
+
+#[test]
+fn names_of_programs_in_gnucobol() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. LINAGE.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 POS PIC 9.\n\
+                  PROCEDURE DIVISION.\nSTOP RUN.\nEND PROGRAM LINAGE.\n";
+    assert_eq!(objections(source, "GC"), Vec::<String>::new());
+    assert_eq!(objections(source, "IBM"), ["LINAGE"]);
+    // Other names are no different from before.
+    assert_eq!(objections(&program("01 LINAGE PIC X.", "CONTINUE."), "GC"), ["LINAGE"]);
+}

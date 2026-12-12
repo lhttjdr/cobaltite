@@ -87,7 +87,9 @@ impl Dialect {
         let names = tree.map(defined_names).unwrap_or_default().into_iter().filter_map(|name| {
             let text = name.program_text();
             let text = text.trim();
-            let objects = self.reserves(text) == Some(true) && !text.eq_ignore_ascii_case("FILLER");
+            // GnuCOBOL takes any word for the name of a program.
+            let any_word = self.name == "GC" && name.name() == Some("programName");
+            let objects = self.reserves(text) == Some(true) && !any_word && !text.eq_ignore_ascii_case("FILLER");
             let say = || format!("{} is a reserved word of {}.", text, self.title);
             objects.then(|| Some((name.start_token()?, say()))).flatten()
         });

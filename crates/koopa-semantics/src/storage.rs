@@ -111,9 +111,10 @@ impl Usage {
             "BINARY-CHAR" => 1,
             "BINARY-SHORT" | "SIGNED-SHORT" | "UNSIGNED-SHORT" | "NATIVE-2" => 2,
             "BINARY-LONG" | "BINARY-INT" | "SIGNED-INT" | "UNSIGNED-INT" | "NATIVE-4" => 4,
-            "FLOAT" | "FLOAT-SHORT" | "POINTER-32" => 4,
+            "FLOAT" | "FLOAT-SHORT" | "FLOAT-BINARY-32" | "POINTER-32" => 4,
             "BINARY-DOUBLE" | "BINARY-LONG-LONG" | "NATIVE-8" => 8,
-            "DOUBLE" | "FLOAT-LONG" => 8,
+            "DOUBLE" | "FLOAT-LONG" | "FLOAT-BINARY-64" | "FLOAT-DECIMAL-16" => 8,
+            "FLOAT-BINARY-128" | "FLOAT-DECIMAL-34" => 16,
             _ => return None,
         })
     }

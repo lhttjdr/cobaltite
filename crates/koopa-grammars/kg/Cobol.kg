@@ -2619,6 +2619,7 @@ end
 def pictureClause =
     (PIC | PICTURE) [IS] pictureString
     [VARYING]  # Pro*COBOL: variable-length strings (e.g., PIC X(5400) VARYING)
+    [%only(GC) DEPENDING [ON] qualifiedDataName]      # GNU Cobol: for PIC L
     [pictureLocaleClause]
 end
 
@@ -2800,6 +2801,8 @@ def usageOperand =
     | %except(IBM ILE TANDEM ISO) DOUBLE                                # *ACUCOBOL-GT
     | INDEX
     | %except(IBM ILE TANDEM ISO) FLOAT                                 # *ACUCOBOL-GT
+    | %except(IBM ILE TANDEM GC) ('FLOAT-BINARY-32' | 'FLOAT-BINARY-64' | 'FLOAT-BINARY-128')  # *ISO2014
+    | %except(IBM ILE TANDEM) ('FLOAT-DECIMAL-16' | 'FLOAT-DECIMAL-34')      # *ISO2014
     | %except(IBM ILE TANDEM) FLOAT-EXTENDED
     | %except(IBM ILE TANDEM) FLOAT-LONG
     | %except(IBM ILE TANDEM) FLOAT-SHORT
@@ -2827,6 +2830,7 @@ def usageOperand =
     | PACKED-DECIMAL                        # *ANSI85
     | POINTER                               # *VSC2 *MF
     | %only(IBM MF) 'POINTER-32'                          # IBM
+    | %only(IBM MF GC) 'UTF-8'                            # IBM
     | 'FUNCTION-POINTER'                    # IBM, *MF
     | %except(ISO TANDEM) PROCEDURE-POINTER                     # *COB370 *MF
     | %except(IBM ILE TANDEM) PROGRAM-POINTER [[TO] programName]    # *ISO2002 *MF
@@ -2841,7 +2845,7 @@ def usageOperand =
     | %only(MF) STRING                                # *.NET *JVM
     | sqlType                               # [IBM Db2], Oracle Pro*COBOL
     | %only(MF) 'TYPE' managedTypeName                # *.NET *JVM
-    | %only(MF FUJITSU) typedefName (%not typeNameGoesOn)     # *MF
+    | %only(MF FUJITSU GC) typedefName (%not typeNameGoesOn)  # *MF, GNU Cobol
     | %only(MF FUJITSU) className (%not typeNameGoesOn)       # *.NET *JVM
     | %only(MF FUJITSU) (%at cobolWord) managedTypeName       # *.NET *JVM
     )
