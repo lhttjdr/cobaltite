@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use koopa_cobol::sources::{CompilerDirectives, ContinuationOfLines, DirectiveParser, InlineComments, ProgramArea};
-use koopa_cobol::{SourceFormat, TabStops};
+use koopa_cobol::{column_rule, SourceFormat, TabStops};
 use koopa_core::data::{Data, Tag};
 use koopa_core::grammar::Grammars;
 use koopa_core::parse::Parse;
@@ -46,7 +46,7 @@ pub fn cobol_tokens(
     tab_stops: TabStops,
     grammars: Rc<Grammars>,
 ) -> Box<dyn Source> {
-    let lines = LineSplitter::new(resource, text);
+    let lines = LineSplitter::new(resource, text).with_column_rule(column_rule(tab_length, tab_stops.clone()));
     let directives = CompilerDirectives::new(Box::new(lines), format, directive_parser(grammars));
     let area = ProgramArea::new(Box::new(directives), tab_length, tab_stops);
     let tokens = TokenSeparator::new(Box::new(area));

@@ -15,6 +15,7 @@ use koopa_core::{Data, Tag};
 
 use super::copy_include::replaced;
 use super::statement::{self, Line};
+use crate::tokens::columns_for;
 
 /// Detects `EXEC SQL INCLUDE name END-EXEC.` statements and replaces them by
 /// the contents of the included file (pushed onto the input
@@ -180,7 +181,8 @@ impl SqlInclude {
         if !line.is_empty() {
             stack.push(Box::new(ListSource::new(line.drain(..))));
         }
-        let splitter = LineSplitter::for_file(&include_file, &text, line_endings::choices());
+        let splitter = LineSplitter::for_file(&include_file, &text, line_endings::choices())
+            .with_column_rule(columns_for(&self.project, Some(&include_file)));
         stack.push(Box::new(AsReplacing::new(Box::new(splitter), replaced)));
 
         self.handled.push(sql_include.clone());

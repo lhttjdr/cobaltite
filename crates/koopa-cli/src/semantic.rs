@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use koopa_core::data::Position;
 use koopa_core::trees::Tree;
 use koopa_semantics::{Certainty, Model, Program};
 
@@ -9,11 +10,13 @@ use koopa_semantics::{Certainty, Model, Program};
 fn place(source: &Path, node: &Tree) -> String {
     match node.start_position() {
         None => source.display().to_string(),
-        Some(p) => {
-            let file = p.resource_name().map(|r| r.to_string()).unwrap_or_else(|| source.display().to_string());
-            format!("{}:{}:{}", file, p.linenumber, p.position_in_line)
-        }
+        Some(p) => position(source, &p),
     }
+}
+
+fn position(source: &Path, p: &Position) -> String {
+    let file = p.resource_name().map(|r| r.to_string()).unwrap_or_else(|| source.display().to_string());
+    format!("{}:{}:{}", file, p.linenumber, p.position_in_line)
 }
 
 /// One line per problem; gives the lines, and how many are certain.
@@ -31,6 +34,15 @@ pub fn problems(source: &Path, model: &Model) -> (Vec<String>, usize) {
         lines.push(format!("{}: {}: {}", place(source, &i.node), kind, i.text));
     }
     (lines, certain)
+}
+
+/// A line for text the grammar does not know: where, in which node, and what.
+pub fn unknown(source: &Path, what: &koopa_semantics::NotUnderstood) -> String {
+    let at = match what.tokens.first().map(|t| t.start()) {
+        None => source.display().to_string(),
+        Some(p) => position(source, p),
+    };
+    format!("{}: {}: {}", at, what.within.name().unwrap_or_default(), what.text())
 }
 
 const HEADER: &str = "  offset  length  occurs  item";

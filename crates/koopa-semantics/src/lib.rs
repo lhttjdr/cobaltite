@@ -25,7 +25,7 @@ use koopa_core::trees::Tree;
 
 pub use picture::{Category, Picture, PictureSettings};
 pub use storage::{Dialect, Sign, Usage};
-pub use syntax::text_of;
+pub use syntax::{not_understood, NotUnderstood, text_of, word_count};
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Options {

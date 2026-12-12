@@ -1,0 +1,131 @@
+# One construct per line, see ../understood.rs.
+# Micro Focus, also managed COBOL for .NET and the JVM, and NetCOBOL for .NET.
+X|class-id Demo.Person public static.~end class.
+X|class-id Demo.Person inherits type Base implements type IFoo type IBar.~end class Demo.Person.
+X|class-id A.~working-storage section.~01 nm string private static value "x".~01 cnt binary-long property.~end class.
+X|class-id A.~01 ppl type List[type Demo.Person] value new List[type Demo.Person]().~end class.
+X|class-id A.~01 arr string occurs any.~01 dec decimal.~end class.
+X|class-id A.~method-id Main public static.~local-storage section.~01 i binary-long.~procedure division using by value args as string occurs any returning rc as binary-long.~ goback.~end method.~end class.
+X|class-id A.~method-id Main.~procedure division.~ declare x as string = "abc"~ declare y = 5~ goback.~end method.~end class.
+X|class-id A.~method-id Main.~procedure division.~ set nm to x::ToUpper()::Substring(1, 2)~ set self::Name to "q"~end method.~end class.
+X|class-id A.~method-id Main.~procedure division.~ invoke type Console::WriteLine("{0}", x)~ invoke ppl::Add(new Demo.Person("a"))~end method.~end class.
+X|class-id A.~method-id Main.~procedure division.~ perform varying p as type Demo.Person through ppl~ display p::Name~ end-perform~end method.~end class.
+X|class-id A.~method-id Main.~procedure division.~ try~ raise new Exception("bad")~ catch ex~ display ex::Message~ catch e2 as type IOException~ continue~ finally~ display "done"~ end-try~end method.~end class.
+X|class-id A.~method-id Main.~procedure division.~ if x instance of type String and y not = null~ continue~ end-if~end method.~end class.
+X|class-id A.~method-id Main.~procedure division.~ set y to x as binary-long~ set y to x as type String~end method.~end class.
+X|class-id A.~method-id Main.~procedure division.~ perform using s as type Stream = type File::OpenRead("x")~ continue~ end-perform~end method.~end class.
+X|class-id A.~method-id Gen[T] public.~procedure division using by value a as T.~ exit method.~end method.~end class.
+X|class-id A.~property-id Name string public.~getter.~ set property-value to nm~setter.~ set nm to property-value~end property.~end class.
+X|class-id A.~iterator-id Items static.~procedure division yielding r as string.~ set r to "a"~ goback.~end iterator.~end class.
+X|interface-id IFoo.~method-id DoIt.~procedure division using by value a as string.~end method.~end interface.
+X|interface-id IFoo.~method-id DoIt (a as string) returning b as string.~end method.~end interface.
+X|enum-id Colors.~78 red.~78 green value 5.~end enum.
+X|enum-id Colors public.~working-storage section.~78 red.~end enum.
+X|delegate-id D1.~procedure division using by value a as string.~end delegate.
+X|valuetype-id Pt public.~01 x binary-long public.~method-id Sum public.~procedure division returning r as binary-long.~ set r to x + y~end method.~end valuetype.
+X|class-id A.~operator-id + .~procedure division using by value a as type X b as type X returning c as type X.~ set c to a~end operator.~end class.
+X|class-id A.~method-id new (a as string).~ set x to a~end method.~end class.
+X|class-id. A.~environment division.~configuration section.~repository.~ class B as "b".~object-storage section.~01 x pic x.~method-id. "go".~procedure division.~ goback.~end method "go".~end class A.
+X|class-id A.~method-id Main.~procedure division.~ set arr to table of string ("a" "b")~ set size of arr to 5~ set content of arr to ("a" "b")~end method.~end class.
+X|class-id A.~method-id Main.~procedure division.~ set x to arr[1]~ set arr[i + 1] to x~ set x to size of arr~end method.~end class.
+X|class-id A.~method-id Main.~procedure division.~ attach method self::Click to btn::Click~ detach method self::Click from btn::Click~end method.~end class.
+X|class-id A.~method-id Main.~procedure division.~ sync on obj~ continue~ end-sync~end method.~end class.
+X|class-id A.~method-id Main.~procedure division.~ add 1 to self::cnt~ compute x = a::b(1) + 2~ if not a::b() continue end-if~end method.~end class.
+X|$set sourceformat"free" ilusing"System.IO"~identification division.~program-id. A.~procedure division.~ stop run.
+X|program-id. A.~procedure division.~$if PLAT = "WIN"~ display "a".~$else~ display "b".~$end~ stop run.
+D|01 A PIC X(4) COMP-X.
+D|01 A PIC X COMP-5.
+D|01 A IS TYPEDEF PIC 9(9) COMP-5.
+D|01 A USAGE FOO.
+D|01 A CURSOR.
+D|01 A PIC X THREAD-LOCAL.
+D|01 A PROCEDURE-POINTER.
+D|01 A SIGNED-LONG.
+D|01 A MONITOR-POINTER.
+D|78 A VALUE B / 2.
+D|78 A VALUE B * 2 + 1.
+D|01 A PIC X VALUE X"00" & "a".
+D|01 A OCCURS 5 PIC X.
+D|01 A PIC G(5) DISPLAY-1.
+D|01 A. COPY "x.cpy" REPLACING ==A== BY ==B==. 05 C PIC X.
+D|01 A PIC S9(4) COMP-5 VALUE -1.
+D|01 A PIC X(5) VALUE "abc" "def".
+D|01. 05 A PIC X.
+S|CALL-CONVENTION 74 IS STDC
+S|CONSOLE IS CRT CURSOR IS C
+S|SWITCH-0 ON IS A OFF IS B
+S|"A" IS X
+F|SELECT F ASSIGN TO DISK FROM X LOCK MODE IS MANUAL WITH LOCK ON MULTIPLE RECORDS.
+F|SELECT F ASSIGN TO LINE ADVANCING FILE X.
+F|SELECT F ASSIGN EXTERNAL X ORGANIZATION INDEXED RECORD KEY IS A = B C PASSWORD P.
+P|CALL "x" USING BY VALUE 5 SIZE 4
+P|CALL STDC "x" USING BY REFERENCE A BY VALUE B RETURNING C
+P|CALL "CBL_X" USING A RETURNING INTO B
+P|ENTRY WIN "x" USING A
+P|EXEC SQL SELECT 1 INTO :A FROM DUAL END-EXEC
+P|EXEC CICS SEND MAP("A") END-EXEC
+P|EXEC ADO CONNECT END-EXEC
+P|EXEC HTML x END-EXEC
+P|SET A TO ADDRESS OF B
+P|SET ADDRESS OF A TO NULL
+P|SET ADDRESS OF A UP BY 5
+P|START F KEY > K WITH SIZE 5
+P|START F WHILE LIKE "abc"
+P|OPEN I-O F WITH LOCK
+P|READ F NEXT IGNORE LOCK
+P|READ F WITH KEPT LOCK
+P|UNLOCK F
+P|DELETE F FILE
+P|EXAMINE A REPLACING ALL "a" BY "b"
+P|EXAMINE A TALLYING UNTIL FIRST "x"
+P|NOTE THIS IS A COMMENT.
+P|ON 5 AND EVERY 10 DISPLAY "x"
+P|PERFORM VARYING A FROM 1 BY 1 UNTIL A > 5 CONTINUE END-PERFORM
+P|PERFORM P1 THROUGH P2 UNTIL A = B
+P|MOVE A TO B C::D
+P|DISPLAY A AT 0101 WITH HIGHLIGHT GRID OVERLINE LEFTLINE
+P|ACCEPT A FROM CRT
+P|ACCEPT A AT LINE 1 COLUMN 1 WITH NO-ECHO
+P|STOP RUN RETURNING 5
+P|IF A CLASS-X CONTINUE END-IF
+P|IF A IS CLASS-X CONTINUE END-IF
+P|IF A EXCEEDS B CONTINUE END-IF
+P|IF A UNEQUAL B CONTINUE END-IF
+P|IF A = B END-IF
+P|COMPUTE A = B ** -1
+P|COMPUTE A = X"0F" B-AND C
+P|SERVICE LABEL
+P|WAIT FOR A
+P|SEARCH A WHEN B(I) = 1 CONTINUE
+P|RETURN F AT END CONTINUE END-RETURN
+P|REWRITE R WITH LOCK
+P|EXIT ITERATOR
+P|COMMIT WORK
+P|ROLLBACK
+P|INVOKE A "b" USING C RETURNING D
+P|INVOKE SUPER "b"
+P|STRING A DELIMITED BY "x" INTO B
+P|MULTIPLY A BY B C ROUNDED ON SIZE ERROR CONTINUE END-MULTIPLY
+P|SUBTRACT CORRESPONDING A FROM B
+P|EXEC SQL DECLARE C CURSOR WITH HOLD FOR SELECT * FROM T ORDER BY A DESC FETCH FIRST 5 ROWS ONLY END-EXEC
+P|EXEC SQL WHENEVER SQLERROR GO TO X END-EXEC
+P|PERFORM UNTIL F = B"1" ADD 1 TO I END-PERFORM
+P|SET F TO B"1"
+P|IF A = B"1" THEN CONTINUE END-IF
+D|77 A PIC S9(9) COMP-5 VALUE 99999.
+X|CLASS-ID. A AS "x.y" INHERITS B.~ENVIRONMENT DIVISION.~CONFIGURATION SECTION.~SPECIAL-NAMES.~REPOSITORY.~ CLASS C AS "d"~ .~STATIC.~PROCEDURE DIVISION.~END STATIC.~OBJECT.~PROCEDURE DIVISION.~END OBJECT.~END CLASS A.
+X|CLASS-ID. A.~ENVIRONMENT DIVISION.~CONFIGURATION SECTION.~REPOSITORY.~ CLASS C AS "d".~OBJECT.~PROCEDURE DIVISION.~METHOD-ID. NEW.~PROCEDURE DIVISION.~ SET A TO B OF SELF~ INVOKE SELF "A-METHOD".~END METHOD NEW.~END OBJECT.~END CLASS A.
+X|CLASS-ID. A.~OBJECT.~PROCEDURE DIVISION.~METHOD-ID. NEW.~DATA DIVISION.~WORKING-STORAGE SECTION.~01 A OBJECT REFERENCE B.~LINKAGE SECTION.~01 C PIC S9(9) USAGE COMP-5.~PROCEDURE DIVISION USING BY VALUE C.~ SET A TO C.~END METHOD NEW.~END OBJECT.~END CLASS A.
+X|CLASS-ID. A.~OBJECT.~END OBJECT.~END CLASS A.
+X|CLASS-ID. A.~OBJECT.~PROCEDURE DIVISION.~END OBJECT.~END CLASS A.
+X|CLASS-ID. A.~OBJECT.~PROCEDURE DIVISION.~METHOD-ID. NEW.~END METHOD NEW.~END OBJECT.~END CLASS A.
+X|CLASS-ID. A.~OBJECT.~PROCEDURE DIVISION.~METHOD-ID. NEW.~PROCEDURE DIVISION.~SET A TO B.~END METHOD NEW.~END OBJECT.~END CLASS A.
+X|CLASS-ID. A.~END CLASS A.
+X|CLASS-ID. A.~ENVIRONMENT DIVISION.~CONFIGURATION SECTION.~REPOSITORY.~ CLASS C AS "d".~END CLASS A.
+P|INVOKE D "NEW" USING BY VALUE SELF BY VALUE N"Button1_Click" RETURNING TEMP2
+P|SET T TO P OF SELF
+P|SET P OF T TO "Hello"
+P|MOVE A TO B ENTER TAL "x" USING A B
+P|set x to size of arr
+P|perform using s = type File::OpenRead("x") continue end-perform
+D|01 A IS EXTERNAL-FORM. 03 B PIC X(5) IDENTIFIED BY "b".

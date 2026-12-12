@@ -338,3 +338,14 @@ fn symbolic_characters() {
     let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    SYMBOLIC CHARACTERS NULL-IND IS 1 BELL-1 IS 8.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(4).\nPROCEDURE DIVISION.\nP.\n    IF A = ALL NULL-IND OR A = BELL-1 MOVE ALL BELL-1 TO A END-IF.\n    STOP RUN.\n";
     assert_eq!(issues(source), Vec::<String>::new());
 }
+
+#[test]
+fn usages_which_tell_their_size() {
+    assert_eq!(
+        layouts(
+            "01 A BINARY-CHAR UNSIGNED. 01 B BINARY-SHORT. 01 C USAGE BINARY-LONG SIGNED. 01 D BINARY-DOUBLE.
+             01 E USAGE NATIVE-2. 01 F USAGE NATIVE-8. 01 G FLOAT-SHORT. 01 H FLOAT-LONG. 01 I POINTER-32."
+        ),
+        ["A 0+1", "B 0+2", "C 0+4", "D 0+8", "E 0+2", "F 0+8", "G 0+4", "H 0+8", "I 0+4"]
+    );
+}

@@ -70,11 +70,87 @@ fn is_cobol_word_part(t: &TokenRef) -> bool {
     t.has_tag(Tag::SEPARATOR) && (t.text() == "_" || t.text() == "-")
 }
 
+/// A part of a word in a copybook which REPLACING is meant to fill in. These
+/// are not words of COBOL, but there is no doubt about what they are:
+///
+/// - `:TAG:-NAME` and `WS-:TAG:-NAME`;
+/// - `==TAG==NAME`;
+/// - `FLAG-(TAG)-OK`, and `(TAG)O` for the fields of a CICS map.
+///
+/// Gives its text, or nothing if there is no such part here; then nothing is
+/// consumed either.
+fn matches_placeholder(parse: &mut Parse<'_>, word: &str) -> Option<String> {
+    let mut taken: Vec<Data> = Vec::new();
+    let found = placeholder(parse, word, &mut taken);
+    if found.is_none() {
+        for d in taken.iter().rev() {
+            parse.rewind_data(d);
+        }
+    }
+    found
+}
+
+fn placeholder(parse: &mut Parse<'_>, word: &str, taken: &mut Vec<Data>) -> Option<String> {
+    let opening = next_text(parse, taken)?;
+    let closing = match opening.as_str() {
+        ":" => ":",
+        "=" if word.is_empty() => {
+            (next_text(parse, taken)? == "=").then_some(())?;
+            "=="
+        }
+        "(" if word.is_empty() || word.ends_with('-') => ")",
+        _ => return None,
+    };
+    let mut tag = String::new();
+    loop {
+        match parse.peek() {
+            Some(Data::Token(t)) if t.has_tag(Tag::PROGRAM_TEXT_AREA) && is_cobol_word_part(&t) => {
+                tag.push_str(t.text());
+                taken.extend(parse.forward());
+            }
+            _ => break,
+        }
+    }
+    if !tag.chars().any(|c| c.is_alphabetic()) {
+        return None;
+    }
+    for c in closing.chars() {
+        (next_text(parse, taken)? == c.to_string()).then_some(())?;
+    }
+    let after = match parse.peek() {
+        Some(Data::Token(t)) if t.has_tag(Tag::PROGRAM_TEXT_AREA) => t.text().to_uppercase(),
+        _ => String::new(),
+    };
+    let fits = match closing {
+        ":" => true,
+        "==" => after.starts_with(|c: char| c.is_alphanumeric()),
+        _ if word.is_empty() => matches!(after.as_str(), "A" | "C" | "F" | "H" | "I" | "L" | "O" | "P" | "V"),
+        _ => after == "-",
+    };
+    if !fits {
+        return None;
+    }
+    let half = if closing == "==" { "==" } else { opening.as_str() };
+    Some(format!("{half}{tag}{closing}"))
+}
+
+fn next_text(parse: &mut Parse<'_>, taken: &mut Vec<Data>) -> Option<String> {
+    let d = parse.forward()?;
+    taken.push(d.clone());
+    match &d {
+        Data::Token(t) if t.has_tag(Tag::PROGRAM_TEXT_AREA) => Some(t.text().to_string()),
+        _ => None,
+    }
+}
+
 fn matches_word(parse: &mut Parse<'_>, g: Gid, words: &CobolWords) -> bool {
     let extended = words.extended_in_copybooks && parse.is_matching(&["copybook"]);
     parse.skip_all(g);
     let mut word = String::new();
     loop {
+        if let Some(placeholder) = matches_placeholder(parse, &word) {
+            word.push_str(&placeholder);
+        }
         let Some(d) = parse.forward() else { break };
         let Data::Token(t) = &d else {
             parse.rewind_data(&d);
@@ -139,6 +215,8 @@ const END_OF_COMMENT_ENTRY_MARKERS: &[&str] = &[
     "INSTALLATION",
     "DATE-WRITTEN",
     "DATE-COMPILED",
+    "DATE-MODIFIED",
+    "REMARKS",
     "SECURITY",
     "ENVIRONMENT",
     "DATA",
@@ -190,6 +268,35 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
             }
         }),
     );
+    // The exponent of a floating point literal. Not in the grammar because
+    // E-3 looks like a word there.
+    b.rule(
+        g,
+        "exponent",
+        "exponent",
+        Visibility::Private,
+        true,
+        native("exponent", |parse, _g| {
+            let mut text = String::new();
+            while let Some(d) = parse.forward() {
+                match &d {
+                    Data::Token(t)
+                        if t.has_tag(Tag::PROGRAM_TEXT_AREA)
+                            && (is_cobol_word_part(t) || (t.text() == "+" && text.eq_ignore_ascii_case("E"))) =>
+                    {
+                        text.push_str(t.text())
+                    }
+                    _ => {
+                        parse.rewind_data(&d);
+                        break;
+                    }
+                }
+            }
+            let Some(digits) = text.strip_prefix(['E', 'e']) else { return false };
+            let digits = digits.strip_prefix(['+', '-']).unwrap_or(digits);
+            !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
+        }),
+    );
     b.simple_rule(
         g,
         "commentEntry",
@@ -200,7 +307,9 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
             let mut saw_something = false;
             loop {
                 let d = parse.forward();
-                let Some(Data::Token(token)) = &d else { return saw_something };
+                let Some(data) = &d else { return saw_something };
+                // A listing directive such as SKIP1 may be in the middle.
+                let Data::Token(token) = data else { continue };
                 if free && token.has_tag(Tag::END_OF_LINE) {
                     parse.rewind_data(d.as_ref().unwrap());
                     return saw_something;
@@ -213,7 +322,7 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
                     continue;
                 }
                 if fixed_or_variable
-                    && token.start().position_in_line < 11
+                    && token.start().column() < 11
                     && END_OF_COMMENT_ENTRY_MARKERS.contains(&text.as_str())
                 {
                     parse.rewind_data(d.as_ref().unwrap());

@@ -15,6 +15,7 @@ use koopa_core::trees::Tree;
 use koopa_core::data::tokens;
 use koopa_core::{Data, Tag};
 
+use super::conditional_compilation::ConditionalCompilation;
 use super::{get_line, SourceFormat};
 
 /// Tries to parse a compiler directive from a single source line.
@@ -44,6 +45,7 @@ pub struct CompilerDirectives {
     format: SourceFormat,
     pending: VecDeque<Data>,
     handled: Vec<Rc<Tree>>,
+    conditions: ConditionalCompilation,
 }
 
 impl CompilerDirectives {
@@ -55,7 +57,20 @@ impl CompilerDirectives {
             format: initial_format,
             pending: VecDeque::new(),
             handled: Vec::new(),
+            conditions: ConditionalCompilation::default(),
         }
+    }
+
+    /// Defines variables for conditional compilation, given as `NAME` or
+    /// `NAME=value`.
+    pub fn with_defines(mut self, defines: &[String]) -> CompilerDirectives {
+        for define in defines {
+            match define.split_once('=') {
+                Some((name, value)) => self.conditions.define(name.trim(), Some(value.trim().to_string())),
+                None => self.conditions.define(define.trim(), None),
+            }
+        }
+        self
     }
 
     /// The currently active source format.
@@ -77,7 +92,16 @@ impl CompilerDirectives {
         let line: Vec<Data> = get_line(self.source.as_mut())?.into();
 
         // Check if it contains a compiler directive.
-        match (self.parser)(&line, self.format) {
+        let directive = (self.parser)(&line, self.format);
+        let was_active = self.conditions.is_active();
+        let splits = directive.as_ref().is_some_and(|d| self.conditions.saw(d));
+
+        match directive {
+            // A branch which is not compiled is as good as a comment.
+            _ if !was_active && !splits => {
+                let tagged = self.tagged(line, self.format, &[Tag::COMMENT]);
+                self.pending.extend(tagged);
+            }
             // If not, mark it all with the current active source format.
             None => {
                 let format = self.format;
@@ -142,7 +166,7 @@ impl CompilerDirectives {
         self.handled.push(directive.clone());
 
         if let Some(iso_source_format) = directive.descendant(&["iso", "instruction", "source", "format"]) {
-            let value = iso_source_format.all_text().to_uppercase();
+            let value = iso_source_format.all_text().trim_matches(['"', '\'']).to_uppercase();
             return match SourceFormat::from_name(&value) {
                 Some(declared) => self.source_format_directive(line, declared),
                 None => self.compiler_directive(line),

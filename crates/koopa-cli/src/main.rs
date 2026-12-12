@@ -30,19 +30,27 @@ Commands:
                                    ambiguous, and wrong data descriptions.
                                    Uncertain ones may be due to missing
                                    copybooks or unsupported syntax.
+  unknown <source>...              List the text which the parser had to skip
+                                   because the grammar does not know it, and
+                                   how much of the sources that is.
   help                             Show this text.
 
 Options for all commands:
-  --format <FIXED|FREE|VARIABLE>   Source format (default FIXED). Also
+  --format <format>                Source format: FIXED (default), FREE,
+                                   VARIABLE or TANDEM (HP NonStop). Also
                                    --free-format, --variable-format.
   --preprocess                     Expand COPY, REPLACE and EXEC SQL INCLUDE.
   -I, --copybook-path <folder>     Where to look for copybooks (repeatable).
-  --tab-length <n>                 Tab length in spaces (default 1).
-  --tab-stops <csv>                Tab stop columns, e.g. 8,12,16.
+  -D, --define <name>[=<value>]    Define a variable for conditional compilation,
+                                   i.e. >>IF and $IF (repeatable).
+  --tab-length <n>                 Distance between tab stops (default 8).
+  --tab-stops <csv>                Tab stops, as the number of columns before
+                                   each, e.g. 7,11,15 to go to columns 8, 12
+                                   and 16. --tab-length applies after the last.
   --encoding <name>                Encoding of the sources, e.g. GBK, Shift_JIS
                                    or windows-1252 (default UTF-8, or what
                                    KOOPA_ENCODING says).
-  --word-length <n>                Maximum length of a COBOL word (default 31);
+  --word-length <n>                Maximum length of a COBOL word (default 63);
                                    0 for no limit.
   --grammars <folder>              Load grammar files (Cobol.kg, ...) from the
                                    folder instead of the built-in ones.
@@ -117,7 +125,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--format" => {
                 let v = value(&mut i, a)?;
                 o.config.format = SourceFormat::from_name(&v.to_uppercase())
-                    .ok_or_else(|| format!("Unknown source format: {} (use FIXED, FREE or VARIABLE).", v))?;
+                    .ok_or_else(|| format!("Unknown source format: {} (use FIXED, FREE, VARIABLE or TANDEM).", v))?;
             }
             "--free-format" => o.config.format = SourceFormat::FREE,
             "--variable-format" => o.config.format = SourceFormat::VARIABLE,
@@ -133,6 +141,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     .ok_or_else(|| "Tab length must be a positive number.".to_string())?;
             }
             "--tab-stops" | "-tab-stops" => o.config.tab_stops = TabStops::from_csv(&value(&mut i, a)?)?,
+            "-D" | "--define" => o.config.defines.push(value(&mut i, a)?),
             "--encoding" => koopa_core::util::set_source_encoding(Some(&value(&mut i, a)?))?,
             "--word-length" => {
                 let v = value(&mut i, a)?;
@@ -229,6 +238,7 @@ fn main() -> ExitCode {
         "batch" => cmd_batch(&o),
         "layout" => cmd_semantic(&o, true),
         "check" => cmd_semantic(&o, false),
+        "unknown" => cmd_unknown(&o),
         _ => {
             eprintln!("Unknown command: {}\n\n{}", command, USAGE);
             ExitCode::from(2)
@@ -444,6 +454,58 @@ fn cmd_semantic(o: &Options, layout: bool) -> ExitCode {
             return ExitCode::from(3);
         }
     }
+    if failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
+}
+
+fn cmd_unknown(o: &Options) -> ExitCode {
+    let files = match inputs(o, 0) {
+        Ok(f) => f,
+        Err(code) => return code,
+    };
+    let parser = match make_parser(o, false) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("{}", e);
+            return ExitCode::from(2);
+        }
+    };
+    let (mut failed, mut places, mut skipped, mut words) = (0, 0, 0, 0);
+    let mut out = std::io::stdout().lock();
+    for file in &files {
+        let results = match parser.parse_file(file) {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("{}: {}", file.display(), e);
+                return ExitCode::from(3);
+            }
+        };
+        let tree = match &results.tree {
+            Some(t) if results.valid => t,
+            _ => {
+                report_messages(file, &results);
+                eprintln!("Could not parse {}", file.display());
+                failed += 1;
+                continue;
+            }
+        };
+        words += koopa_semantics::word_count(tree);
+        for node in koopa_semantics::not_understood(tree) {
+            places += 1;
+            skipped += node.word_count();
+            if writeln!(out, "{}", semantic::unknown(file, &node)).is_err() {
+                return ExitCode::from(3);
+            }
+        }
+    }
+    eprintln!(
+        "{} files, {} failed to parse; {} of {} words not understood ({:.3}%), in {} places",
+        files.len(),
+        failed,
+        skipped,
+        words,
+        if words == 0 { 0.0 } else { 100.0 * skipped as f64 / words as f64 },
+        places
+    );
     if failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }
 

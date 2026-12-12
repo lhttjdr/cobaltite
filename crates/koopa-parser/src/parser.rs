@@ -28,7 +28,10 @@ pub struct ParserConfig {
     /// Where to look for copybooks (after the folder of the file being
     /// parsed). Must be folders.
     pub copybook_paths: Vec<PathBuf>,
-    /// Tab length, as a number of spaces (at least 1).
+    /// Variables for conditional compilation, as `NAME` or `NAME=value`.
+    pub defines: Vec<String>,
+    /// Tab length, as a number of spaces (at least 1). The default is 8, as it
+    /// is for compilers. (It was 1 in Java.)
     pub tab_length: i32,
     pub tab_stops: TabStops,
     /// Build the syntax tree (needed for XML and XPath).
@@ -44,7 +47,8 @@ impl Default for ParserConfig {
             format: SourceFormat::FIXED,
             preprocessing: false,
             copybook_paths: Vec::new(),
-            tab_length: 1,
+            defines: Vec::new(),
+            tab_length: 8,
             tab_stops: TabStops::new(),
             build_trees: true,
             keep_tokens: false,
@@ -218,6 +222,7 @@ impl CobolParser {
         project.set_default_preprocessing(config.preprocessing);
         project.set_default_tab_length(config.tab_length).map_err(ConfigError)?;
         project.set_default_tab_stops(config.tab_stops);
+        project.set_defines(config.defines);
         for path in config.copybook_paths {
             project.add_copybook_path(path).map_err(ConfigError)?;
         }
@@ -261,9 +266,19 @@ impl CobolParser {
     /// Parses text. `file`, if given, is used to pick the grammar rule
     /// (copybook or compilation group), to find copybooks, and to name
     /// positions; it is not read.
+    ///
+    /// The file's extension does not always tell a copybook from a program:
+    /// a file which is not a program is also tried as a copybook.
     pub fn parse_text(&self, file: Option<&Path>, text: &str) -> ParseResults {
         let start = Instant::now();
-        let mut results = self.do_parse(file, text);
+        let kind = self.project.parser_for(file);
+        let mut results = self.do_parse(file, text, kind);
+        if !results.valid && file.is_some() && matches!(kind, ParserKind::CompilationGroup) {
+            let copybook = self.do_parse(file, text, ParserKind::Copybook);
+            if copybook.valid {
+                results = copybook;
+            }
+        }
         results.time = start.elapsed();
         results
     }
@@ -273,7 +288,7 @@ impl CobolParser {
         self.parse_text(None, text)
     }
 
-    fn do_parse(&self, file: Option<&Path>, text: &str) -> ParseResults {
+    fn do_parse(&self, file: Option<&Path>, text: &str, kind: ParserKind) -> ParseResults {
         let grammars = &*self.grammars;
         let cobol = grammars.grammar_id(koopa_grammars::COBOL).expect("the COBOL grammar");
 
@@ -286,7 +301,7 @@ impl CobolParser {
             parse.add_target(Box::new(TreeBuilder::new(false)));
         }
 
-        let rule = match self.project.parser_for(file) {
+        let rule = match kind {
             ParserKind::Copybook => "copybook",
             ParserKind::CompilationGroup => "compilationGroup",
         };

@@ -913,11 +913,11 @@ impl<'g> Parse<'g> {
             Node::Ranged { grammar, begin, end } => {
                 self.skip_all(*grammar);
                 let Some(Data::Token(t)) = self.peek() else { return false };
-                let start = t.start().position_in_line;
+                let start = t.start().column();
                 if *begin >= 0 && start < *begin {
                     return false;
                 }
-                let stop = t.end().position_in_line;
+                let stop = t.end().column();
                 !(*end >= 0 && stop > *end)
             }
             Node::TestForKeyword { grammar, accept, body } => {

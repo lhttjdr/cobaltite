@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use koopa_cobol::sources::{CompilerDirectives, ContinuationOfLines, InlineComments, LOCCount, ProgramArea};
 use koopa_cobol::files::CobolFiles;
-use koopa_cobol::{SourceFormat, TabStops};
+use koopa_cobol::{column_rule, SourceFormat, TabStops};
 use koopa_core::data::{Data, Position, TokenRef};
 use koopa_core::grammar::{Gid, Grammars};
 use koopa_core::parse::Parse;
@@ -83,7 +83,8 @@ pub struct GrammarParser {
 impl GrammarParser {
     fn source(&self, text: &str, path: &str, opts: &ParseOptions) -> Box<dyn Source> {
         let lines =
-            LineSplitter::with_options(Some(path.into()), text, opts.line_endings.clone(), opts.sticky_line_endings);
+            LineSplitter::with_options(Some(path.into()), text, opts.line_endings.clone(), opts.sticky_line_endings)
+                .with_column_rule(column_rule(opts.tab_length, opts.tab_stops.clone()));
         let directives = CompilerDirectives::new(
             Box::new(lines),
             opts.format,

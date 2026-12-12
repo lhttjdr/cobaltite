@@ -14,19 +14,26 @@ use crate::trees::Tree;
 // Position / Range
 // ---------------------------------------------------------------------------
 
+/// What comes after a character: the columns to the left of it, and the
+/// character, to the columns to the left of the next one.
+pub type ColumnRule = Rc<dyn Fn(i32, char) -> i32>;
+
 /// A position in a resource. All counters are 1-based, and counted in
-/// characters (not bytes).
+/// characters (not bytes). See also [`Position::column`].
 #[derive(Clone, Debug)]
 pub struct Position {
     resource: Option<Rc<str>>,
     pub position_in_file: i32,
     pub linenumber: i32,
     pub position_in_line: i32,
+    /// The columns of the characters of the line. Only there if these differ
+    /// from their positions.
+    columns: Option<Rc<[i32]>>,
 }
 
 impl Position {
     pub const fn zero() -> Position {
-        Position { resource: None, position_in_file: 0, linenumber: 0, position_in_line: 0 }
+        Position { resource: None, position_in_file: 0, linenumber: 0, position_in_line: 0, columns: None }
     }
 
     pub fn new(
@@ -35,7 +42,20 @@ impl Position {
         linenumber: i32,
         position_in_line: i32,
     ) -> Position {
-        Position { resource, position_in_file, linenumber, position_in_line }
+        Position { resource, position_in_file, linenumber, position_in_line, columns: None }
+    }
+
+    /// The column, from 1, at which the character shows. Unlike
+    /// `position_in_line` this takes the width of tabs into account. A tab
+    /// counts as being in the first of its columns.
+    pub fn column(&self) -> i32 {
+        let column = |c: &Rc<[i32]>| c.get(usize::try_from(self.position_in_line - 1).ok()?).copied();
+        self.columns.as_ref().and_then(column).unwrap_or(self.position_in_line)
+    }
+
+    pub(crate) fn with_columns(mut self, columns: &Option<Rc<[i32]>>) -> Position {
+        self.columns = columns.clone();
+        self
     }
 
     pub fn resource_name(&self) -> Option<&str> {
@@ -52,6 +72,7 @@ impl Position {
             position_in_file: self.position_in_file + offset,
             linenumber: self.linenumber,
             position_in_line: self.position_in_line + offset,
+            columns: self.columns.clone(),
         }
     }
 }
@@ -135,10 +156,11 @@ pub enum Tag {
     FIXED,
     FREE,
     VARIABLE,
+    TANDEM,
 }
 
 impl Tag {
-    pub const ALL: [Tag; 21] = [
+    pub const ALL: [Tag; 22] = [
         Tag::PROGRAM_TEXT_AREA,
         Tag::COMMENT,
         Tag::SKIPPED,
@@ -160,6 +182,7 @@ impl Tag {
         Tag::FIXED,
         Tag::FREE,
         Tag::VARIABLE,
+        Tag::TANDEM,
     ];
 
     pub fn name(self) -> &'static str {
@@ -185,6 +208,7 @@ impl Tag {
             Tag::FIXED => "FIXED",
             Tag::FREE => "FREE",
             Tag::VARIABLE => "VARIABLE",
+            Tag::TANDEM => "TANDEM",
         }
     }
 

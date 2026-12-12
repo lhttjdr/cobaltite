@@ -17,10 +17,14 @@ pub enum SourceFormat {
     /// Like [`SourceFormat::FIXED`], except that area B is not limited in
     /// size.
     VARIABLE,
+    /// The reference format of HP NonStop. Column 1: indicator area; all
+    /// after that: program text.
+    TANDEM,
 }
 
 impl SourceFormat {
-    pub const ALL: [SourceFormat; 3] = [SourceFormat::FIXED, SourceFormat::FREE, SourceFormat::VARIABLE];
+    pub const ALL: [SourceFormat; 4] =
+        [SourceFormat::FIXED, SourceFormat::FREE, SourceFormat::VARIABLE, SourceFormat::TANDEM];
 
     /// The tag which marks tokens as being in this format.
     pub fn tag(self) -> Tag {
@@ -28,6 +32,7 @@ impl SourceFormat {
             SourceFormat::FIXED => Tag::FIXED,
             SourceFormat::FREE => Tag::FREE,
             SourceFormat::VARIABLE => Tag::VARIABLE,
+            SourceFormat::TANDEM => Tag::TANDEM,
         }
     }
 
@@ -36,6 +41,7 @@ impl SourceFormat {
             Tag::FIXED => Some(SourceFormat::FIXED),
             Tag::FREE => Some(SourceFormat::FREE),
             Tag::VARIABLE => Some(SourceFormat::VARIABLE),
+            Tag::TANDEM => Some(SourceFormat::TANDEM),
             _ => None,
         }
     }
@@ -45,6 +51,7 @@ impl SourceFormat {
             SourceFormat::FIXED => "FIXED",
             SourceFormat::FREE => "FREE",
             SourceFormat::VARIABLE => "VARIABLE",
+            SourceFormat::TANDEM => "TANDEM",
         }
     }
 
@@ -55,6 +62,8 @@ impl SourceFormat {
             SourceFormat::FREE
         } else if token.has_tag(Tag::VARIABLE) {
             SourceFormat::VARIABLE
+        } else if token.has_tag(Tag::TANDEM) {
+            SourceFormat::TANDEM
         } else {
             SourceFormat::FIXED
         }

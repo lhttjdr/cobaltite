@@ -46,7 +46,10 @@ fn grammars() -> Rc<Grammars> {
 /// * SM201A, SM206A, SM208A: REPLACING of pseudo text with parentheses, signs
 ///   or literals in it, which Java never finds;
 /// * SM202A (and the others): white space and line ends before a replacement
-///   are kept, which Java loses.
+///   are kept, which Java loses;
+/// * all others: text which Java skips as water is understood now. Only the
+///   tokens' kind differs (land, not water) or the added nodes; what is valid
+///   did not change. For some invalid files only the error differs. K3SNB is a copybook which parses only in part.
 fn corrections(tsv: &str) -> String {
     let file = expected_dir().join("..").join(tsv.replace(".tsv", ".corrected.tsv"));
     std::fs::read_to_string(file).unwrap_or_default()

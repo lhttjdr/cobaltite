@@ -26,6 +26,10 @@ def sqlStatement =
     | fetchStatement
     | openStatement
     | closeStatement
+    | connectStatement
+    | disconnectStatement
+    | releaseStatement
+    | savepointStatement
     | commitStatement
     | rollbackStatement
     | lockTableStatement
@@ -44,6 +48,11 @@ def sqlStatement =
     | createStatement
     | dropStatement
     | renameStatement
+    | truncateStatement
+    | grantStatement
+    | revokeStatement
+    | signalStatement
+    | locatorStatement
 
     | wheneverStatement
     | declareSectionStatement
@@ -110,7 +119,7 @@ def dataType =
   where def typeName =
       ( CHARACTER | CHAR | VARCHAR | GRAPHIC | VARGRAPHIC
       | SMALLINT | INTEGER | INT | BIGINT
-      | DECIMAL | DEC | NUMERIC | FLOAT | REAL | DOUBLE
+      | DECIMAL | DEC | NUMERIC | FLOAT | REAL | DOUBLE [PRECISION]
       | DATE | TIME | TIMESTAMP
       | CLOB | BLOB | DBCLOB | ROWID
       )
@@ -494,7 +503,7 @@ def mergeStatement =
 
   # Db2 multi-row MERGE tail.
   where def mergeAtomicity =                          # [IBM DB2 SQL Statements]
-      [NOT] ATOMIC [ CONTINUE ON (unknown: --> eof) ]
+      [NOT] ATOMIC [ CONTINUE ON SQLEXCEPTION ]
   end
 
   where def mergeOn =
@@ -548,7 +557,21 @@ end
 def openStatement =
     OPEN cursorName [inputUsing]
     
-  where def inputUsing =  [USING (unknown: --> eof)]  end
+  where def inputUsing =  [USING ( parameterList | unknown: --> eof )]  end
+end
+
+# The values for the parameter markers of a prepared statement.
+def parameterList =
+    ( [SQL] DESCRIPTOR descriptorName
+    | extendedValueExpression (',' extendedValueExpression)*
+    )
+end
+
+# The name of an SQLDA, with or without a colon.
+def descriptorName =
+    ( hostParameterSpecification
+    | cobolWord
+    )
 end
 
 def closeStatement =
@@ -556,7 +579,89 @@ def closeStatement =
 end
 
 def rollbackStatement =
-    ROLLBACK [WORK] [unknown: --> eof]
+    ROLLBACK [WORK | TRANSACTION] [RELEASE]
+    [TO SAVEPOINT [identifier]]
+    [unknown: --> eof]
+end
+
+def connectStatement =
+    CONNECT
+    [ reset: RESET
+    | TO connectionValue [AS connectionName] [USER user] [password]
+    | (user: connectionValue) [AS connectionName] [password] [USING connectionValue]
+    ]
+    [unknown: --> eof]
+
+  where def user     =  connectionValue  end
+  where def password =  (IDENTIFIED BY | USING) connectionValue  end
+end
+
+def disconnectStatement =
+    DISCONNECT [ ALL [SQL] | CURRENT | DEFAULT | connectionName ]
+end
+
+def connectionName =  connectionValue  end
+
+private def connectionValue =
+    ( hostParameterSpecification
+    | stringLiteral
+    | identifier
+    )
+end
+
+def releaseStatement =                               # [IBM DB2 SQL Statements]
+    RELEASE
+    ( [TO] SAVEPOINT identifier
+    | ALL [SQL | PRIVATE]
+    | CURRENT
+    | connectionName
+    )
+end
+
+def savepointStatement =
+    SAVEPOINT identifier [UNIQUE]
+    [ON ROLLBACK RETAIN CURSORS]
+    [ON ROLLBACK RETAIN LOCKS]
+end
+
+def truncateStatement =
+    TRUNCATE [TABLE] tableName
+    [ DROP STORAGE | REUSE STORAGE ]                 # [IBM DB2 SQL Statements]
+    [ IGNORE DELETE TRIGGERS | RESTRICT WHEN DELETE TRIGGERS ]
+    [ IMMEDIATE ]
+end
+
+def grantStatement =
+    GRANT privileges TO grantee (',' grantee)* [WITH GRANT OPTION]
+end
+
+def revokeStatement =
+    REVOKE privileges FROM grantee (',' grantee)* [CASCADE | RESTRICT]
+end
+
+private def privileges =
+    privilege (',' privilege)*
+    [ ON [TABLE | SEQUENCE | SCHEMA | PLAN | PACKAGE | COLLECTION] tableName (',' tableName)* ]
+end
+
+def privilege =
+    ( ALL [PRIVILEGES]
+    | identifier [ '(' columnReference (',' columnReference)* ')' ]
+    )
+end
+
+def grantee =  [USER | ROLE | GROUP] identifier  end
+
+def signalStatement =
+    SIGNAL SQLSTATE [VALUE] (stringLiteral | hostParameterSpecification)
+    [ SET MESSAGE_TEXT '=' extendedValueExpression
+    | '(' extendedValueExpression ')'                # [IBM DB2 SQL Statements]
+    ]
+end
+
+def locatorStatement =                               # [IBM DB2 SQL Statements]
+    (FREE | HOLD) LOCATOR
+    hostParameterSpecification (',' hostParameterSpecification)*
 end
 
 def lockTableStatement =
@@ -609,17 +714,18 @@ def fetchStatement =
   end
 
   where def fetchUsingDescriptor =
-      USING DESCRIPTOR (unknown: --> eof)
+      USING [SQL] DESCRIPTOR descriptorName
   end
 end
 
 def commitStatement =
-    COMMIT [WORK]
+    COMMIT [WORK | TRANSACTION] [RELEASE | HOLD]
 end
 
 def setStatement =
     SET
-    [ registerAssignment
+    [ CONNECTION connectionName
+    | registerAssignment
     | hostAssignment (',' hostAssignment)*
     ]
     [unknown: --> eof]
@@ -655,27 +761,34 @@ end
 def prepareStatement =
     PREPARE identifier
     [prepareInto]
-    FROM ( hostParameterSpecification | unknown: --> eof )
+    [ATTRIBUTES hostParameterSpecification]          # [IBM DB2 SQL Statements]
+    FROM ( extendedValueExpression | unknown: --> eof )
     [unknown: --> eof]
 
   where def prepareInto =
-      INTO (unknown: --> FROM)
+      INTO ( descriptorName [USING (NAMES | LABELS | ANY | BOTH)]
+           | unknown: --> FROM
+           )
   end
 end
 
 def executeImmediateStatement =
     EXECUTE IMMEDIATE
-    ( hostParameterSpecification | unknown: --> eof )
+    ( extendedValueExpression | unknown: --> eof )
     [unknown: --> eof]
 end
 
 def executeStatement =
     EXECUTE identifier
+    [executeInto]
     [executeUsing]
+    [insertRows]
     [unknown: --> eof]
 
+  where def executeInto =  INTO parameterList  end
+
   where def executeUsing =
-      USING (unknown: --> eof)
+      USING ( parameterList | unknown: --> eof )
   end
 end
 
@@ -737,7 +850,7 @@ def describeStatement =
     [unknown: --> eof]
 
   where def describeInto =
-      INTO ( hostParameterSpecification | unknown: --> eof )
+      INTO descriptorName [USING (NAMES | LABELS | ANY | BOTH)]
   end
 end
 
@@ -817,8 +930,56 @@ def createStatement =
       )
     ]
 
-    [ indexDefinition ]
+    [ indexDefinition
+    | viewDefinition
+    | tableDefinition
+    ]
     [unknown: --> eof]
+
+  where def viewDefinition =
+      tableName [ '(' columnReference (',' columnReference)* ')' ]
+      AS (selectStatement | withSelectStatement)
+  end
+
+  where def tableDefinition =
+      [IF NOT EXISTS] tableName
+      ( '(' tableElement (',' tableElement)* ')'
+      | LIKE tableName
+      )
+      [IN [DATABASE] tableName]                      # [IBM DB2 SQL Statements]
+
+    where def tableElement =
+        ( tableConstraint
+        | columnReference dataType (columnConstraint)*
+        )
+    end
+
+    where def columnConstraint =
+        ( [CONSTRAINT identifier]
+          ( [NOT] NULL
+          | PRIMARY KEY
+          | UNIQUE
+          | references
+          )
+        | FOR (BIT | SBCS | MIXED) DATA
+        | [WITH] DEFAULT [(%not (NOT | PRIMARY | UNIQUE)) valueExpression]
+        )
+    end
+
+    where def tableConstraint =
+        [CONSTRAINT identifier]
+        ( (PRIMARY KEY | UNIQUE) columnList
+        | FOREIGN KEY columnList references
+        )
+    end
+
+    where def references =
+        REFERENCES tableName [columnList]
+        (ON (DELETE | UPDATE) (CASCADE | RESTRICT | SET NULL | NO ACTION))*
+    end
+
+    where def columnList =  '(' columnReference (',' columnReference)* ')'  end
+  end
 end
 
 # Db2 CREATE INDEX body: name ON table (key-columns) followed by the physical storage option list.
@@ -881,12 +1042,15 @@ def dropStatement =
       )
     ]
 
+    [ IF EXISTS ]
     [ tableName ]
+    [ RESTRICT | CASCADE ]
     [unknown: --> eof]
 end
 
 def renameStatement =
     RENAME [TABLE | INDEX]
+    [ tableName TO identifier ]
 
     [unknown: --> eof]
 end
@@ -996,6 +1160,7 @@ def likePredicate =
       ( stringLiteral
       | hostParameterSpecification
       | '(' ( stringLiteral | hostParameterSpecification ) ')'
+      | extendedValueExpression
       | unknown: _*
       ) %before { (ESCAPE | eof) }
       
@@ -1003,7 +1168,7 @@ def likePredicate =
   end
   
   where def escape =
-      ESCAPE (unknown: _*)
+      ESCAPE (stringLiteral | hostParameterSpecification | unknown: _*)
   end
 end
 
@@ -1068,7 +1233,8 @@ end
 # This will split the input into two parts, separated by a comparison operator.
 
 def comparison =
-    ( extendedValueExpression [unknown: --> comparisonOp]
+    ( rowValue
+    | extendedValueExpression [unknown: --> comparisonOp]
     | unknown: --> comparisonOp
     )
     comparisonOp
@@ -1077,9 +1243,15 @@ def comparison =
     # The left cannot: a left parenthesis in term position is consumed as a 
     # parenthesised search condition before a comparison is ever tried.
     ( subquery [unknown: _+]
+    | rowValue
     | extendedValueExpression [unknown: _+]
     | unknown: _+
     )
+
+  # (A, B) > (:X, :Y)
+  where def rowValue =
+      '(' extendedValueExpression (',' extendedValueExpression)+ ')'
+  end
 end
 
 # A comparand, optionally continued with arithmetic whose terms are
@@ -1087,7 +1259,11 @@ end
 # Stops at the first thing it does not recognise, then falls to uniknown water.
 hiding def valueExpression =
     comparand
-    ( arithmeticOperator ( duration | comparand ) )*
+    ( arithmeticOperator ( interval | duration | comparand ) )*
+end
+
+def interval =                                       # PostgreSQL
+    'INTERVAL' stringLiteral
 end
 
 def duration =                                       # [IBM DB2 SQL Statements]
@@ -1200,7 +1376,7 @@ hiding def extendedValueExpression =
     ( caseExpression | aggregateFunction | comparand
     | parenthesizedExpression )
     ( arithmeticOperator
-      ( duration | caseExpression | aggregateFunction | comparand
+      ( interval | duration | caseExpression | aggregateFunction | comparand
       | parenthesizedExpression )
     )*
 end
@@ -1323,7 +1499,11 @@ end
 def identifier          =  (delimitedIdentifier | regularIdentifier)  end
 
 def regularIdentifier   =  word  end
-def delimitedIdentifier =  str   end
+def delimitedIdentifier =
+    ( str
+    | '[' ++ ((%not ']') (@WORD _ | @NUMBER _ | '-' | '_' | ' ')) ++ (((%not ']') _)*) ++ ']'   # SQL Server
+    )
+end
 
 
 def tableReferenceList =
@@ -1354,7 +1534,9 @@ def tableReferenceList =
                    [unknown: _*]
                  ) %upto { afterJoinCondition } )
            )
-      | USING (unknown: --> afterJoinCondition)
+      | USING ( '(' columnReference (',' columnReference)* ')'
+              | unknown: --> afterJoinCondition
+              )
       )
   end
 

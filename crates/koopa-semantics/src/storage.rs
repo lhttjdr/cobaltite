@@ -73,7 +73,21 @@ impl Usage {
                 | Usage::Pointer
                 | Usage::ProcedurePointer
                 | Usage::ObjectReference
-        )
+        ) || self.fixed_size().is_some()
+    }
+
+    /// The bytes of the less common usages whose name tells their size.
+    fn fixed_size(&self) -> Option<u64> {
+        let Usage::Other(text) = self else { return None };
+        Some(match text.split_whitespace().next()? {
+            "BINARY-CHAR" => 1,
+            "BINARY-SHORT" | "SIGNED-SHORT" | "UNSIGNED-SHORT" | "NATIVE-2" => 2,
+            "BINARY-LONG" | "BINARY-INT" | "SIGNED-INT" | "UNSIGNED-INT" | "NATIVE-4" => 4,
+            "FLOAT" | "FLOAT-SHORT" | "POINTER-32" => 4,
+            "BINARY-DOUBLE" | "BINARY-LONG-LONG" | "NATIVE-8" => 8,
+            "DOUBLE" | "FLOAT-LONG" => 8,
+            _ => return None,
+        })
     }
 }
 
@@ -94,7 +108,7 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, dia
         Usage::Other(u) if u.starts_with("SQL-") => {
             return Err(format!("{u} is replaced by the precompiler, and its manual does not tell by what"))
         }
-        Usage::Other(u) => return Err(format!("no storage rules for USAGE {u}")),
+        Usage::Other(u) => return usage.fixed_size().ok_or_else(|| format!("no storage rules for USAGE {u}")),
         _ => {}
     }
     let p = picture.ok_or("no PICTURE")?;

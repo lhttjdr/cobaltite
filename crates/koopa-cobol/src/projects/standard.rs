@@ -12,11 +12,17 @@ use crate::util::TabStops;
 pub struct StandardCobolProject {
     basic: BasicCobolProject,
     copybook_paths: Vec<PathBuf>,
+    defines: Vec<String>,
 }
 
 impl StandardCobolProject {
     pub fn new() -> StandardCobolProject {
         StandardCobolProject::default()
+    }
+
+    /// Sets the variables for conditional compilation.
+    pub fn set_defines(&mut self, defines: Vec<String>) {
+        self.defines = defines;
     }
 }
 
@@ -96,6 +102,10 @@ impl CobolProject for StandardCobolProject {
 
     fn is_preprocessing(&self, file: Option<&Path>) -> bool {
         self.basic.is_preprocessing(file)
+    }
+
+    fn defines(&self) -> &[String] {
+        &self.defines
     }
 
     fn duplicate(&self) -> Box<dyn CobolProject> {

@@ -8,7 +8,7 @@ use koopa_core::trees::Tree;
 use koopa_core::{Data, Tag, TokenRef};
 
 use super::SourceFormat;
-use crate::util::{char_index_for_column, char_width_in_columns, width_in_columns, TabStops};
+use crate::util::{char_index_for_column, column_after, width_in_columns, TabStops};
 
 const AREA_TAGS: [Tag; 4] = [Tag::PROGRAM_TEXT_AREA, Tag::COMMENT, Tag::SKIPPED, Tag::COMPILER_DIRECTIVE];
 const COBOL_AREA_TAGS: [Tag; 3] = [Tag::SEQUENCE_NUMBER_AREA, Tag::INDICATOR_AREA, Tag::IDENTIFICATION_AREA];
@@ -59,6 +59,11 @@ fn strip_leading_areas(node: &Rc<Tree>, stripped: &mut Vec<TokenRef>) {
         }
         node.remove_child(0);
     }
+}
+
+/// The columns on the line before the token.
+fn columns_before(token: &TokenRef) -> i32 {
+    (token.start().column() - 1).max(0)
 }
 
 impl ProgramArea {
@@ -121,11 +126,12 @@ impl ProgramArea {
         }
 
         let format = SourceFormat::for_token(line);
-        let offset = (line.start().position_in_line - 1).max(0);
+        let offset = columns_before(line);
 
         // The debugging indicator of GnuCOBOL. It may be anywhere on the
         // line, and works in all formats. (Java did not know it.)
-        let program_text_from = if format == SourceFormat::FREE { 0 } else { (7 - offset).max(0) as usize };
+        let program_text_from =
+            if format == SourceFormat::FREE { 0 } else { self.character_index_for_column(line, 7 - offset) };
         if let Some(end) = debugging_indicator_end(text, program_text_from).filter(|_| offset < 7) {
             let indicator = tokens::subtoken(line, 0, end);
             self.pending.push_back(Data::Token(indicator.with_tags(&[Tag::INDICATOR_AREA, format.tag()])));
@@ -159,8 +165,10 @@ impl ProgramArea {
                     self.extract_all(line, Tag::PROGRAM_TEXT_AREA);
                 }
             }
-            SourceFormat::FIXED | SourceFormat::VARIABLE => {
-                let (indicator_from, text_from, text_to) = (6 - offset, 7 - offset, 72 - offset);
+            SourceFormat::FIXED | SourceFormat::VARIABLE | SourceFormat::TANDEM => {
+                let indicator_column = if format == SourceFormat::TANDEM { 0 } else { 6 };
+                let (indicator_from, text_from, text_to) =
+                    (indicator_column - offset, indicator_column + 1 - offset, 72 - offset);
                 self.extract(line, -offset, indicator_from, Tag::SEQUENCE_NUMBER_AREA, format);
                 let indicator = self.extract(line, indicator_from, text_from, Tag::INDICATOR_AREA, format);
                 let line_is_comment =
@@ -205,24 +213,13 @@ impl ProgramArea {
         if self.cheap_tabs {
             return width_in_columns(text);
         }
-        let mut columns = 0;
-        for c in text.chars() {
-            columns = self.advance(columns, c);
-        }
-        columns
+        let offset = columns_before(line);
+        text.chars().fold(offset, |columns, c| self.advance(columns, c)) - offset
     }
 
+    /// Tab stops are counted from the start of the line.
     fn advance(&self, columns: i32, c: char) -> i32 {
-        if c == '\t' {
-            let stop = self.tab_stops.tab_stop_after(columns);
-            if stop > columns {
-                stop
-            } else {
-                columns + self.tab_length
-            }
-        } else {
-            columns + char_width_in_columns(c)
-        }
+        column_after(columns, c, self.tab_length, &self.tab_stops)
     }
 
     /// The inverse of `width_in_columns`: which character index matches the
@@ -235,9 +232,10 @@ impl ProgramArea {
         if self.cheap_tabs {
             return if column < width_in_columns(text) { char_index_for_column(text, column) } else { line.len() };
         }
-        let mut columns = 0;
+        let offset = columns_before(line);
+        let mut columns = offset;
         for (i, c) in text.chars().enumerate() {
-            if column <= columns {
+            if column + offset <= columns {
                 return i;
             }
             columns = self.advance(columns, c);

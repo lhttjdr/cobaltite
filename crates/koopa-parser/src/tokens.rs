@@ -5,7 +5,8 @@ use std::path::Path;
 use std::rc::Rc;
 
 use koopa_cobol::sources::{CompilerDirectives, ContinuationOfLines, InlineComments, ProgramArea, Replacing};
-use koopa_cobol::CobolProject;
+use koopa_cobol::{column_rule, CobolProject};
+use koopa_core::data::ColumnRule;
 use koopa_core::grammar::Grammars;
 use koopa_core::sources::{line_endings, LineSplitter, Source, StackOfSources, TokenSeparator};
 use koopa_grammars::tokens::directive_parser;
@@ -35,11 +36,12 @@ pub fn cobol_tokens(
         Some(f) => LineSplitter::for_file(f, text, line_endings::choices()),
         None => LineSplitter::with_line_endings(None, text, line_endings::choices()),
     };
-    input_stack.push(Box::new(splitter));
+    input_stack.push(Box::new(splitter.with_column_rule(columns_for(project, file))));
 
     // Compiler directives, source format and source listing statements.
     let directives =
-        CompilerDirectives::new(Box::new(input_stack), project.default_format(), directive_parser(grammars.clone()));
+        CompilerDirectives::new(Box::new(input_stack), project.default_format(), directive_parser(grammars.clone()))
+            .with_defines(project.defines());
 
     // Split lines according to the source format.
     let area = ProgramArea::new(Box::new(directives), project.tab_length(file), project.tab_stops(file).clone());
@@ -67,4 +69,9 @@ pub fn cobol_tokens(
     } else {
         Box::new(continuations)
     }
+}
+
+/// How wide characters, and tabs above all, are in a file of the project.
+pub(crate) fn columns_for(project: &Rc<dyn CobolProject>, file: Option<&Path>) -> ColumnRule {
+    column_rule(project.tab_length(file), project.tab_stops(file).clone())
 }

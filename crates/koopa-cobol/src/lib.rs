@@ -18,5 +18,5 @@ pub use files::{CobolFiles, CobolFilesConfig};
 pub use project::{CobolProject, CopybookPaths, ParserKind};
 pub use projects::{BasicCobolProject, StandardCobolProject};
 pub use sources::SourceFormat;
-pub use util::TabStops;
+pub use util::{column_rule, TabStops};
 pub use words::{CobolWords, CobolWordsConfig};

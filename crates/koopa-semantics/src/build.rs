@@ -83,7 +83,7 @@ impl Program {
             match c.name().unwrap_or_default() {
                 "copyStatement" if was_expanded(&c) => {}
                 "copyStatement" => self.gaps.push(c.clone()),
-                _ if c.is_water() && has_text(&c) => self.gaps.push(c.clone()),
+                _ if is_skipped_text(&c) => self.gaps.push(c.clone()),
                 "decimalIsComma" => self.pictures.decimal_point_is_comma = true,
                 "currencySignIs" => self.currency(&c),
                 "alphabetIs" => self.first_identifier(&c, "alphabet name"),
@@ -262,7 +262,7 @@ impl DataBuilder<'_> {
                 }
                 "copyStatement" if was_expanded(&c) => {}
                 "copyStatement" => self.gap(&c),
-                _ if c.is_water() && has_text(&c) => self.gap(&c),
+                _ if is_skipped_text(&c) => self.gap(&c),
                 "execSQLStatement" => {
                     if says(&c, "SQLCA") || says(&c, "SQLDA") {
                         // These are known to be records of their own.

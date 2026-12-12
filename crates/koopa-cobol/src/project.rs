@@ -50,6 +50,11 @@ pub trait CobolProject {
     fn set_default_preprocessing(&mut self, preprocessing: bool);
     fn is_preprocessing(&self, file: Option<&Path>) -> bool;
 
+    /// Variables for conditional compilation, as `NAME` or `NAME=value`.
+    fn defines(&self) -> &[String] {
+        &[]
+    }
+
     /// A copy of this project with the same settings.
     fn duplicate(&self) -> Box<dyn CobolProject>;
 

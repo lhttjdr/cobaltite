@@ -9,8 +9,11 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 
 ## What it does
 
-- Parses fixed, free and variable format COBOL into syntax trees; writes them
-  as XML; queries them with XPath 1.0.
+- Parses fixed, free, variable and TANDEM (HP NonStop) format COBOL into syntax
+  trees; writes them as XML; queries them with XPath 1.0.
+- Knows the syntax of IBM Enterprise COBOL, ISO 2002, GnuCOBOL, Micro Focus
+  (managed code included) and HP NonStop COBOL, all in one grammar.
+- Tells which text it had to skip because the grammar does not know it.
 - Expands `COPY` (with `REPLACING`), `REPLACE` and `EXEC SQL INCLUDE`, if asked.
 - Works out record layouts: the offset and length of every data item, following
   the storage rules of IBM Enterprise COBOL (default) or Micro Focus COBOL.
@@ -33,8 +36,15 @@ koopa query "//paragraphName" PROG.CBL     # XPath
 koopa batch -r src/                        # statistics per file
 koopa layout --preprocess -I copy PROG.CBL # record layouts
 koopa check --preprocess -I copy PROG.CBL  # undefined and ambiguous names
+koopa unknown -r src/                      # text the grammar does not know
 koopa help                                 # all options
 ```
+
+Lines which conditional compilation (`>>IF`, `$IF`) leaves out are skipped;
+`-D NAME=VALUE` defines its variables. Tab stops are 8 columns apart and words
+at most 63 characters long, unless `--tab-length` and `--word-length` say
+otherwise. Managed COBOL usually needs `--format VARIABLE`, as its lines go on
+past column 72.
 
 ## Desktop application
 
@@ -62,7 +72,11 @@ They are in step with Koopa's own as of 31 October 2026
 [issue 8](https://github.com/krisds/koopa/issues/8) (`PROCEDURE DIVISION USING`
 a `COPY` statement) and [issue 15](https://github.com/krisds/koopa/issues/15)
 (`XML GENERATE` phrases, and subscripts in function arguments), and for the
-issues in `crates/koopa-parser/tests/issues.rs`.
+issues in `crates/koopa-parser/tests/issues.rs`. Much syntax was added which
+Koopa skips as water; `crates/koopa-semantics/tests/understood` has examples of
+it. The syntax of the dialects was taken from their manuals, and has not been
+compared with what the compilers accept. All dialects share the grammar: it does
+not reject what a particular compiler would.
 
 ## Source encoding
 

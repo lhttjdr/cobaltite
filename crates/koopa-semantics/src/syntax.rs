@@ -12,11 +12,15 @@ fn counts(t: &TokenRef) -> bool {
 /// The program text of a node, with comments and runs of whitespace as
 /// single spaces. Words continued on a next line are put together.
 pub fn text_of(node: &Tree) -> String {
+    join(&node.tokens())
+}
+
+fn join(tokens: &[TokenRef]) -> String {
     let mut s = String::new();
     let mut space = false;
     let mut continued = false;
-    for t in node.tokens() {
-        if !counts(&t) {
+    for t in tokens {
+        if !counts(t) {
             space = true;
             continued |= t.has_tag(Tag::SKIPPED);
             continue;
@@ -69,4 +73,66 @@ pub(crate) fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
 /// Whether a word is in the node's text.
 pub(crate) fn says(node: &Tree, word: &str) -> bool {
     text_of(node).split_whitespace().any(|w| w.eq_ignore_ascii_case(word))
+}
+
+/// Text which the grammar skipped without giving it a node.
+pub(crate) fn is_skipped_text(t: &Tree) -> bool {
+    t.token().is_some_and(|t| t.has_tag(Tag::WATER) && is_text(t))
+}
+
+/// A piece of text which the grammar does not know.
+pub struct NotUnderstood {
+    /// The node which has it, as far as it was understood.
+    pub within: Rc<Tree>,
+    pub tokens: Vec<TokenRef>,
+}
+
+impl NotUnderstood {
+    pub fn text(&self) -> String {
+        join(&self.tokens)
+    }
+
+    pub fn word_count(&self) -> usize {
+        self.tokens.iter().filter(|t| is_text(t)).count()
+    }
+}
+
+/// The places where the grammar only skipped the text: `unknown` nodes, and
+/// what was passed over in other nodes. In document order.
+pub fn not_understood(tree: &Rc<Tree>) -> Vec<NotUnderstood> {
+    let mut out = Vec::new();
+    collect_not_understood(tree, &mut out);
+    out
+}
+
+fn collect_not_understood(node: &Rc<Tree>, out: &mut Vec<NotUnderstood>) {
+    let mut run: Vec<TokenRef> = Vec::new();
+    let finish = |run: &mut Vec<TokenRef>, out: &mut Vec<NotUnderstood>| {
+        let tokens = std::mem::take(run);
+        if let (Some(first), Some(last)) = (tokens.iter().position(is_text), tokens.iter().rposition(is_text)) {
+            out.push(NotUnderstood { within: node.clone(), tokens: tokens[first..=last].to_vec() });
+        }
+    };
+    for c in node.children() {
+        if c.is_node_named("unknown") {
+            run.extend(c.tokens());
+            finish(&mut run, out);
+        } else if let Some(t) = c.token() {
+            if t.has_tag(Tag::WATER) {
+                run.push(t.clone());
+            } else {
+                finish(&mut run, out);
+            }
+        } else {
+            finish(&mut run, out);
+            collect_not_understood(&c, out);
+        }
+    }
+    finish(&mut run, out);
+}
+
+/// The number of words and symbols in a node, without comments, spaces and
+/// punctuation.
+pub fn word_count(node: &Tree) -> usize {
+    node.tokens().iter().filter(|t| is_text(t)).count()
 }

@@ -21,21 +21,28 @@ def command =
     | CANCEL
     | CHANGE
     | CHECK
+    | COLLECT
     | CONNECT
     | CONVERSE
     | CONVERTTIME
+    | CREATE
+    | CSD
     | DEFINE
     | DELAY
     | DELETE
     | DELETEQ
     | DEQ
+    | DISABLE
+    | DISCARD
     | DOCUMENT
     | DUMP
+    | ENABLE
     | ENDBR
     | ENDBROWSE
     | ENQ
     | ENTER
     | EXTRACT
+    | FETCH
     | FORCE
     | FORMATTIME
     | FREE
@@ -53,6 +60,7 @@ def command =
     | LOAD
     | MONITOR
     | MOVE
+    | PERFORM
     | POINT
     | POP
     | POST
@@ -68,6 +76,7 @@ def command =
     | RELEASE
     | REMOVE
     | RESET
+    | RESYNC
     | RESETBR
     | RESUME
     | RETRIEVE
@@ -77,6 +86,7 @@ def command =
     | ROUTE
     | RUN
     | SEND
+    | SET
     | SIGNAL
     | SIGNOFF
     | SIGNON

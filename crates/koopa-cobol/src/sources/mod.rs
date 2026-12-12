@@ -5,6 +5,7 @@
 //! forward `close`.
 
 pub mod compiler_directives;
+pub mod conditional_compilation;
 pub mod continuation_of_lines;
 pub mod inline_comments;
 pub mod is_sql_include_named;

@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use super::line_endings::{self, LineEnding};
 use super::{Source, Unseen};
-use crate::data::{Data, Position, Tag, Token};
+use crate::data::{ColumnRule, Data, Position, Tag, Token};
 
 /// The character Java ends up reading when it pushes back the result of a
 
@@ -40,6 +40,7 @@ pub struct LineSplitter {
     position_in_line: i32,
     start: Position,
     end: Position,
+    column_rule: Option<ColumnRule>,
 
     unseen: Unseen,
 }
@@ -84,6 +85,7 @@ impl LineSplitter {
             position_in_line: 1,
             start: Position::zero(),
             end: Position::zero(),
+            column_rule: None,
             unseen: Unseen::default(),
         }
     }
@@ -95,6 +97,30 @@ impl LineSplitter {
         let mut splitter = LineSplitter::with_line_endings(Some(canonical_name(file)), text, line_endings);
         splitter.file = Some(file.to_path_buf());
         splitter
+    }
+
+    /// How wide characters are, for [`Position::column`]. Without this each
+    /// takes one column.
+    pub fn with_column_rule(mut self, rule: ColumnRule) -> LineSplitter {
+        self.column_rule = Some(rule);
+        self
+    }
+
+    /// The columns of the characters of a line, if any of these takes another
+    /// number of columns than one.
+    fn columns_of(&self, line: &str) -> Option<Rc<[i32]>> {
+        let rule = self.column_rule.as_ref()?;
+        if line.is_ascii() && !line.contains('\t') {
+            return None;
+        }
+        let mut before = 0;
+        let mut columns = Vec::with_capacity(line.len() + 1);
+        for c in line.chars() {
+            columns.push(before + 1);
+            before = rule(before, c);
+        }
+        columns.push(before + 1);
+        Some(columns.into())
     }
 
     /// The file given to [`LineSplitter::for_file`], if any.
@@ -207,7 +233,9 @@ impl LineSplitter {
                     self.advance(1);
                 }
                 self.mark_end();
-                Some(Data::Token(Token::new(buffer, self.start.clone(), self.end.clone(), &[])))
+                let columns = self.columns_of(&buffer);
+                let (start, end) = (self.start.clone().with_columns(&columns), self.end.clone().with_columns(&columns));
+                Some(Data::Token(Token::new(buffer, start, end, &[])))
             }
         }
     }

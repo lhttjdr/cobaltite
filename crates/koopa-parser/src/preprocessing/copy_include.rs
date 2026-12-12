@@ -15,6 +15,7 @@ use koopa_core::{Data, Replaced, Tag};
 
 use super::replacing::all_phrases_from;
 use super::statement::{self, Line};
+use crate::tokens::columns_for;
 
 /// Detects COPY statements in the token stream, and replaces them by the
 /// contents of the copybook (pushed onto the input [`StackOfSources`],
@@ -175,6 +176,7 @@ impl CopyInclude {
 
         let Some(replaced) = replaced(copy) else { return false };
 
+        let columns = columns_for(&self.project, Some(&copybook));
         let Some(stack) = self.input_stack() else { return false };
 
         // Sources are pushed in reverse order: the rest of the line, the end
@@ -185,7 +187,7 @@ impl CopyInclude {
         if let Some(r) = &replacements {
             stack.push(Box::new(ListSource::new([Data::from(ReplacementData::new(false, false, r.clone()))])));
         }
-        let splitter = LineSplitter::for_file(&copybook, &text, line_endings::choices());
+        let splitter = LineSplitter::for_file(&copybook, &text, line_endings::choices()).with_column_rule(columns);
         stack.push(Box::new(AsReplacing::new(Box::new(splitter), replaced)));
         if let Some(r) = &replacements {
             stack.push(Box::new(ListSource::new([Data::from(ReplacementData::new(true, false, r.clone()))])));

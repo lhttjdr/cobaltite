@@ -6,7 +6,10 @@
 
 use std::fmt;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::str::FromStr;
+
+use koopa_core::data::ColumnRule;
 
 // ---------------------------------------------------------------------------
 // TabStops
@@ -54,6 +57,25 @@ impl TabStops {
         }
         Ok(TabStops { stops })
     }
+}
+
+/// The columns to the left of what follows a character, given those to the
+/// left of the character itself. Tab stops take precedence over the tab length.
+pub fn column_after(columns: i32, c: char, tab_length: i32, tab_stops: &TabStops) -> i32 {
+    if c != '\t' {
+        return columns + char_width_in_columns(c);
+    }
+    let stop = tab_stops.tab_stop_after(columns);
+    if stop > columns {
+        stop
+    } else {
+        (columns / tab_length + 1) * tab_length
+    }
+}
+
+/// [`column_after`] for a `LineSplitter`.
+pub fn column_rule(tab_length: i32, tab_stops: TabStops) -> ColumnRule {
+    Rc::new(move |columns, c| column_after(columns, c, tab_length, &tab_stops))
 }
 
 impl FromStr for TabStops {

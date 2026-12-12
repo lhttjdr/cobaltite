@@ -38,8 +38,10 @@ fn run(dir: &str, grammars: &Grammars, key: &str, sample_source: &dyn Fn(&str) -
     assert!(report.failures.is_empty(), "{} failures", report.failures.len());
 }
 
+/// With the maximum word length which Java had.
 fn grammars() -> Rc<Grammars> {
-    Rc::new(koopa_grammars::build_grammars().0)
+    let words = koopa_grammars::words::CobolWords::default().with_max_length(31);
+    Rc::new(koopa_grammars::build_grammars_from(&Default::default(), words).expect("the grammars load").0)
 }
 
 /// `BasicTokens.getNewSource("test", reader)`.

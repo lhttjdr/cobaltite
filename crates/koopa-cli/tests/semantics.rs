@@ -27,6 +27,9 @@ fn no_problems_in_the_cobol85_suite() {
     let parser = CobolParser::new(config).unwrap();
     let mut files: Vec<PathBuf> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.path()).collect();
     files.retain(|f| f.extension().is_some_and(|e| e == "CBL"));
+    // NC211A has alternative lines, marked with a letter in the indicator
+    // column, of which one set has to be removed before it can be compiled.
+    files.retain(|f| f.file_stem().is_some_and(|n| n != "NC211A"));
     files.sort();
     let (mut items, mut without_layout, mut problems) = (0, 0, Vec::new());
     for file in files.iter().step_by(if full { 1 } else { 16 }) {

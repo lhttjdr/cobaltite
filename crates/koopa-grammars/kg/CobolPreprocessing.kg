@@ -21,7 +21,14 @@ end
 ## COPY statement.
 ## -----------------------------------------------------------------------------
 
-def copyStatement =  copyStatementBody .  end
+def copyStatement =
+    copyStatementBody
+    ( .
+    | # Some compilers accept a missing period when a data description, or another
+      # COPY, follows.
+      %at (COPY | integerLiteral)
+    )
+end
 
 private def copyStatementBody =
     COPY textName [ (OF | IN) libraryName ]
@@ -73,7 +80,8 @@ end
 ## -----------------------------------------------------------------------------
 
 def textName =
-    ( cobolWord
+    ( cobolWord ++ (('.' ++ cobolWord)+)     # A filename, unquoted: GNU Cobol.
+    | cobolWord
     | alphanumericLiteral
     )
 end
@@ -158,11 +166,25 @@ def nationalStringLiteral =
     'N' ++ str
 end
 
+# [IBM Enterprise COBOL for z/OS 6.4]
+def dbcsStringLiteral =
+    'G' ++ str
+end
+
+# [IBM Enterprise COBOL for z/OS 6.4]
+def utf8StringLiteral =
+    ( 'U' ++ str
+    | 'UX' ++ str
+    )
+end
+
 def alphanumericLiteral =
     ( alphanumericHexadecimal
     | nationalAlphanumericHexadecimal
     | nullTerminatedStringLiteral
     | nationalStringLiteral
+    | dbcsStringLiteral
+    | utf8StringLiteral
     | str
     )
 end

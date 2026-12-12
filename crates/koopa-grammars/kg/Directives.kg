@@ -7,6 +7,8 @@ def directive =
     | ibm
     | mf
     | listing
+    | nonstop
+    | fujitsu
     )
     # A directive never includes the identification area or an inline comment.
     %upto { ( (@FIXED (<73.._> _)) | inlineCommentIndicator | eof ) }
@@ -35,8 +37,12 @@ end
 # followed only by space characters and an optional inline comment."
 
 def iso =
-    [ sequenceNumber: @FIXED (<1..6> _)+ ]
-    indicator instruction
+    [ sequenceNumber: (%not @FREE) (<1..6> _)+ ]
+    ( indicator
+    # GnuCOBOL also accepts conditional compilation from the indicator area on.
+    | <7..7> ('>' ++ '>') (%at (IF | ELIF | ELSE-IF | ELSE | END-IF | DEFINE))
+    )
+    instruction
 
   where private def indicator =
       ( @FREE | <8.._> ) ('>' ++ '>')
@@ -56,6 +62,7 @@ def iso =
       | flag85
       | flagNativeArithmetic
       | if
+      | elseIf               # GnuCOBOL
       | leapSecond
       | listing
       | page
@@ -63,26 +70,96 @@ def iso =
       | checking
       
       | repository   # *MF
-      
+      | display      # GnuCOBOL, MF
+      | set          # GnuCOBOL, MF
+      | callInterface        # [IBM Enterprise COBOL for z/OS 6.4]
+      | dataAddressing       # [IBM Enterprise COBOL for z/OS 6.4]
+      | inline               # [IBM Enterprise COBOL for z/OS 6.4]
+      | javaCallable         # [IBM Enterprise COBOL for z/OS 6.4]
+      | javaShareable        # [IBM Enterprise COBOL for z/OS 6.4]
+
       ) %upto { (eof | inlineCommentIndicator) }
       
     where def source =
-        SOURCE [FORMAT] [IS] (format: (FIXED | FREE))   # TODO VARIABLE ?
+        SOURCE [FORMAT] [IS] (format: (FIXED | FREE | VARIABLE))
     end
     
-    where def callConvention       =  CALL-CONVENTION (unknown: _+)         end
-    where def define               =  DEFINE (unknown: _+)                  end
-    where def evaluate             =  EVALUATE (true: TRUE | unknown: _+)   end
-    where def when                 =  WHEN (unknown: _+)                    end
-    where def flag02               =  (FLAG- ++ 02) (unknown: _+)           end
-    where def flag85               =  (FLAG- ++ 85) (unknown: _+)           end
-    where def flagNativeArithmetic =  FLAG-NATIVE-ARITHMETIC (unknown: _+)  end
-    where def if                   =  IF (unknown: _+)                      end
-    where def leapSecond           =  LEAP-SECOND (unknown: _+)             end
-    where def listing              =  LISTING (unknown: _+)                 end
-    where def page                 =  PAGE (unknown: _+)                    end
-    where def propagate            =  PROPAGATE (unknown: _+)               end
-    where def checking             =  TURN (unknown: _+)                    end
+    where def callConvention =
+        CALL-CONVENTION ( setting: (COBOL | EXTERN | STDCALL | STATIC) (%not _) | setting: cdfName (%not _) | unknown: _+ )
+    end
+
+    where def define =
+        DEFINE
+        ( [CONSTANT] (cdfVariable: cdfName)
+          [ [AS] ( off: OFF | parameter: PARAMETER | value: cdfCondition ) ]
+          [ override: OVERRIDE ]
+          (%not _)
+        | unknown: _+
+        )
+    end
+
+    where def evaluate =
+        EVALUATE (true: TRUE | condition: cdfCondition (%not _) | unknown: _+)
+    end
+
+    where def when =
+        WHEN
+        ( other: OTHER (%not _)
+        | condition: cdfCondition [(THROUGH | THRU) cdfCondition] (%not _)
+        | unknown: _+
+        )
+    end
+
+    where def flag02 =  (FLAG- ++ 02) flagged  end
+    where def flag85 =  (FLAG- ++ 85) flagged  end
+
+    where private def flagged =
+        ( ((%not (ON | OFF)) (feature: cdfName))* [onOrOff] (%not _)
+        | unknown: _+
+        )
+    end
+
+    where private def onOrOff =  (on: ON | off: OFF)  end
+
+    where def flagNativeArithmetic =
+        FLAG-NATIVE-ARITHMETIC [onOrOff] [unknown: _+]
+    end
+
+    where def if     =  IF   (condition: cdfCondition (%not _) | unknown: _+)  end
+    where def elseIf =  ELIF (condition: cdfCondition (%not _) | unknown: _+)  end
+
+    where def leapSecond =  (LEAP-SECOND | LEAP-SECONDS) [onOrOff] [unknown: _+]  end
+    where def listing    =  LISTING [onOrOff] [unknown: _+]                       end
+    where def page       =  PAGE [comment: _+]                                    end
+    where def propagate  =  PROPAGATE [onOrOff] [unknown: _+]                     end
+
+    where def checking =
+        TURN
+        ( ((%not CHECKING) (exception: cdfName))+
+          CHECKING [onOrOff] [[WITH] LOCATION] (%not _)
+        | unknown: _+
+        )
+    end
+
+    where def display =  DISPLAY [message: _+]  end
+
+    where def set =
+        SET
+        ( source: (SOURCEFORMAT | SOURCE) [AS | IS]
+                  (format: (FIXED | FREE | VARIABLE | @STRING _)) (%not _)
+        | [CONSTANT] (cdfVariable: cdfName) [AS] [value: cdfCondition] (%not _)
+        | unknown: _+
+        )
+    end
+
+    where def callInterface =
+        (CALLINTERFACE | CALLINT) [DLL | DYNAMIC | DYN | STATIC | STAT] [unknown: _+]
+    end
+
+    where def dataAddressing =  DATA (31 | 64) [unknown: _+]  end
+    where def inline         =  INLINE onOrOff [unknown: _+]  end
+    where def javaCallable   =  JAVA-CALLABLE [unknown: _+]   end
+    where def javaShareable  =  JAVA-SHAREABLE onOrOff [unknown: _+]  end
     
     # This one comes from MicroFocus. See [MF - Compiler Directing Statements].
     where def repository =
@@ -306,6 +383,7 @@ def mf =
     | include
     | set
     | display
+    | elseIf
     | else
     | `end
     | if
@@ -342,7 +420,8 @@ def mf =
   where def display =  (indicator ++ DISPLAY) [VCS '='] anything+  end
   where def else    =  (indicator ++ ELSE   )                      end
   where def `end    =  (indicator ++ END    )                      end
-  where def if      =  (indicator ++ IF     ) (unknown: _+)        end
+  where def if      =  (indicator ++ IF     ) (condition: cdfCondition (%not _) | unknown: _+)  end
+  where def elseIf  =  (indicator ++ (ELSE-IF | ELIF)) (condition: cdfCondition (%not _) | unknown: _+)  end
 
   # Fixed vs. free formatting is not well documented. I'm basing this off a
   # comment found in an online discussion, which stated: "When in fixed
@@ -357,6 +436,75 @@ def mf =
   where def indicator =
       ((@FREE <1..1> | @FIXED <7..7> | @VARIABLE <7..7>) '$')
   end
+end
+
+
+## #############################################################################
+## HP NonStop Compiler Directives.
+## -----------------------------------------------------------------------------
+
+# See [HP NonStop - Compiler Directives].
+#
+# "The compiler interprets any line that has a question mark in column 1 as a
+# compiler directive. This is true even when a program uses ANSI format."
+# [NetCOBOL] The options of the compiler, at the start of a source.
+def fujitsu =
+    [ sequenceNumber: (%not @FREE) (<1..6> _)+ ]
+    ( @FREE | <8.._> ) '@' ++ 'OPTIONS' [anything+]
+end
+
+def nonstop =
+    (<1..1> '?')
+    ( section: SECTION cdfName [',' cdfName]
+    | source:  SOURCE anything+
+    | ifToggle:    (IF | IFNOT) (cdfName | @NUMBER _)
+    | endIfToggle: ENDIF [cdfName | @NUMBER _]
+    | nonstopSetting ((',' | ';') nonstopSetting)*
+    )
+
+  where def nonstopSetting =
+      cdfName ((%not (',' | ';')) ( '(' ((%not ')') _)* ')' | _ ))*
+  end
+end
+
+
+## #############################################################################
+## Conditions in directives.
+## -----------------------------------------------------------------------------
+
+private def cdfCondition =
+    cdfTerm ((AND | OR) cdfTerm)*
+end
+
+private def cdfTerm =
+    [NOT]
+    ( '(' cdfCondition ')' [cdfTest]
+    | cdfExpression [cdfTest]
+    )
+end
+
+private def cdfTest =
+    [IS] [NOT] ( DEFINED | SET | cdfComparison cdfExpression )
+end
+
+private def cdfComparison =
+    ( '>' ++ '=' | '<' ++ '=' | '<' ++ '>' | '>' | '<' | '='
+    | GREATER [THAN] [OR EQUAL [TO]]
+    | LESS [THAN] [OR EQUAL [TO]]
+    | (EQUAL | EQUALS) [TO]
+    )
+end
+
+private def cdfExpression =
+    cdfOperand (('+' | '-' | '*' | '/') cdfOperand)*
+end
+
+private def cdfOperand =
+    ( @STRING _
+    | ['+' | '-'] ++ (@NUMBER _ [++ ('.' ++ (@NUMBER _))])
+    | '(' cdfExpression ')'
+    | (%not (AND | OR | NOT | IS | DEFINED | SET | OFF | OVERRIDE | THROUGH | THRU)) cdfName
+    )
 end
 
 
@@ -388,6 +536,8 @@ end
 
 ###############################################################################
 
+private def cdfName = (@WORD _) [++ ((@WORD _ | @NUMBER _ | '-' | '_')+)]  end
+
 private def inlineCommentIndicator =  '*' ++ '>'                 end
 
 def name     =  (@WORD _) ++ ( ( @WORD _ | @NUMBER _ )* )        end
@@ -396,6 +546,9 @@ def anything =  _ [++ ((%not (@WHITESPACE | @END_OF_LINE) _)*)]  end
 
 
 # References
+#
+# [HP NonStop - Compiler Directives]
+#    "HP COBOL Manual for TNS/E Programs"
 #
 # [IBM - Compiler-directing Statements]
 #    http://publibz.boulder.ibm.com/cgi-bin/bookmgr_OS390/handheld/Connected/BOOKS/igy3lr40/8.1?SHELF=&DT=20071214160555&CASE=

@@ -44,6 +44,7 @@ def copybookHoldingData =
     | specialNameStatement
     | fileDescriptionEntry (recordDescriptionEntry)*
     | selectStatement [.]
+    | functionSpecifier [.]
     | copyStatement
     | replaceStatement
     | execStatement [.]
@@ -132,6 +133,7 @@ def programDefinition =
     # Groups]), which means this grammar rule could match empty inputs.
     # Allowing that would just cause trouble, so we add an extra restriction
     # on this match to make sure we at least consumed something.
+    (%not ( [(ID | IDENTIFICATION) DIVISION .] typeStart ))
     %notempty (
         [ identificationDivision : %notempty (
             [header: (ID | IDENTIFICATION) DIVISION .]
@@ -164,6 +166,12 @@ def programDefinition =
     ]
 end
 
+private def typeStart =
+    ( 'CLASS-ID' | 'INTERFACE-ID' | 'ENUM-ID' | 'DELEGATE-ID' | 'VALUETYPE-ID'
+    | 'METHOD-ID' | 'PROPERTY-ID' | 'INDEXER-ID' | 'OPERATOR-ID' | 'ITERATOR-ID'
+    )
+end
+
 def programIdParagraph =
     PROGRAM-ID [.] programName [AS literal]
       [[IS] !( COMMON | (INITIAL | RECURSIVE) ) [PROGRAM]] [.]
@@ -178,6 +186,7 @@ def functionDefinition =
         [header: (ID | IDENTIFICATION) DIVISION .]
         functionIdParagraph
         [optionsParagraph]
+        [metadata]
     )
     
     [environmentDivision]
@@ -194,6 +203,9 @@ end
 # Class definition.
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+# ISO 2002 has the factory and the instance definition, which hold the methods.
+# Micro Focus, and others for .NET and the JVM, also have data and methods
+# directly in the class.
 def classDefinition =
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
@@ -201,21 +213,93 @@ def classDefinition =
         [optionsParagraph]
     )
     
+    classBody
+    END CLASS [endName] .
+end
+
+private def classBody =
     [environmentDivision]
-    [factoryDefinition]
+    [classControlParagraph]
+    [factoryDefinition | staticDefinition]
     [instanceDefinition]
-    END CLASS name .
+    ( OBJECT SECTION .                        # [MF OO COBOL]
+    | classControlParagraph                   # [MF OO COBOL]
+    )*
+    [dataDivision]
+    [headerlessFields]
+    [procedureDivisionHoldingMethods]
+    (classMember)*
+    [instanceDefinition]
+end
+
+private def classMember =
+    ( methodDefinition
+    | propertyDefinition
+    | operatorDefinition
+    | iteratorDefinition
+    | classObjectDefinition
+    | instanceDefinition
+    | classDefinition
+    | interfaceDefinition
+    | enumDefinition
+    | delegateDefinition
+    | valueTypeDefinition
+    | copyStatement
+    )
+end
+
+# [MF managed COBOL] The fields of a type don't need any headers.
+private def headerlessFields =
+    ( dataDivision : ( workingStorageSection : (recordDescriptionEntry)+ ) )
+end
+
+private def procedureDivisionHoldingMethods =
+    ( procedureDivision :
+        ( header: PROCEDURE DIVISION . )
+        ( methodDefinition | propertyDefinition | copyStatement )*
+    )
 end
 
 def classIdParagraph =
-    CLASS-ID [.] name [ AS literal ]
-      [ INHERITS [FROM] (typeSpecifier)+ ]
-      [ [IS] STATIC ]
-      [ [IS] (PARTIAL | FINAL | ABSTRACT)+ ]
-      [ [IS] (PUBLIC | INTERNAL) ]
-      [ attributeClause ]
-      [ IMPLEMENTS (typeSpecifier)+ ]
-      [ USING (parameterName)+ ] [.]
+    CLASS-ID [.] (typeParameterizedName) [ AS literal ]
+      ( INHERITS [FROM] (baseType)+
+      | IMPLEMENTS (baseType)+
+      | USING (parameterName)+
+      | DATA [IS] PROTECTED                   # [MF OO COBOL]
+      | [IS] modifier
+      | attributeClause
+      )*
+      [.]
+end
+
+# The name of a type in the namespace it goes into, possibly a generic one.
+private def typeParameterizedName =
+    ( name : qualifiedWord )
+    [ 'USING' (parameterName)+ ]
+end
+
+private def baseType =
+    (%not modifierWord) typeSpecifier
+end
+
+# [MF managed COBOL] These can be given in any order.
+private def modifier =
+    ( STATIC | PARTIAL | FINAL | ABSTRACT | 'SEALED'
+    | PUBLIC | PRIVATE | PROTECTED | INTERNAL
+    | OVERRIDE | 'REDEFINE' | 'OVERLOAD' | EXTENSION | 'SHARING'
+    )
+end
+
+private def modifierWord =
+    ( [IS] modifier
+    | INHERITS | IMPLEMENTS | ATTRIBUTE | CUSTOM-ATTRIBUTE | USING
+    )
+end
+
+# [MF OO COBOL] Says where the classes are which this one uses.
+def classControlParagraph =
+    CLASS-CONTROL .
+    ( className IS CLASS literal )+ [.]
 end
 
 def factoryDefinition =
@@ -225,14 +309,32 @@ def factoryDefinition =
         [optionsParagraph]
     )
     
-    [environmentDivision]
-    [dataDivision]
-    [procedureDivision]
+    definitionBody
     END FACTORY .
 end
 
 def factoryParagraph =
     FACTORY [.] [IMPLEMENTS (name)+ .]
+end
+
+# The name which .NET has for a factory.
+def staticDefinition =
+    ( identificationDivision :
+        [header: (ID | IDENTIFICATION) DIVISION .]
+        ( staticParagraph : STATIC [.] [IMPLEMENTS (name)+ .] )
+        [optionsParagraph]
+    )
+    
+    definitionBody
+    END STATIC .
+end
+
+# [MF OO COBOL] Another name for a factory.
+def classObjectDefinition =
+    'CLASS-OBJECT' .
+    [OBJECT-STORAGE SECTION . (recordDescriptionEntry)*]
+    definitionBody
+    END 'CLASS-OBJECT' .
 end
 
 def instanceDefinition =
@@ -242,14 +344,19 @@ def instanceDefinition =
         [optionsParagraph]
     )
     
-    [environmentDivision]
-    [dataDivision]
-    [procedureDivision]
+    definitionBody
     END OBJECT .
 end
 
+private def definitionBody =
+    [environmentDivision]
+    [dataDivision]
+    [procedureDivisionHoldingMethods]
+    ( methodDefinition | propertyDefinition | copyStatement )*
+end
+
 def objectParagraph =
-    OBJECT [.] [IMPLEMENTS (name)+ [.]]
+    OBJECT (%not SECTION) [.] [IMPLEMENTS (name)+ [.]]
 end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -264,14 +371,18 @@ def interfaceDefinition =
     )
     
     [environmentDivision]
-    [procedureDivision]
-    END INTERFACE name .
+    [procedureDivisionHoldingMethods]
+    ( methodDefinition | propertyDefinition | recordDescriptionEntry )*
+    END INTERFACE [endName] .
 end
 
 def interfaceIdParagraph =
-    INTERFACE-ID [.] name [AS literal]
-      [INHERITS [FROM] (name)+]
-      [USING [FROM] (name)+]
+    INTERFACE-ID [.] typeParameterizedName [AS literal]
+      ( INHERITS [FROM] (baseType)+
+      | USING [FROM] (name)+
+      | [IS] modifier
+      | attributeClause
+      )*
       [.]
 end
 
@@ -286,18 +397,90 @@ def methodDefinition =
         [optionsParagraph]
     )
     
+    methodBody
+    END METHOD [endName] .
+end
+
+private def methodBody =
     [environmentDivision]
     [dataDivision]
-    [procedureDivision]
-    END METHOD [name] .
+    [ procedureDivision
+    | # [MF managed COBOL] The header can be left out.
+      ( procedureDivision : (sentence)+ (paragraph)* (section)* )
+    ]
 end
 
 def methodIdParagraph =
     METHOD-ID [.] 
-      ( (GET | SET) PROPERTY name
-      | name [AS literal]
+      ( (GET | SET) PROPERTY (name | name : anyWord)
+      | (name | alphanumericLiteral | name : qualifiedWord) [AS literal]
       )
-      [OVERRIDE] [[IS] FINAL] [.]
+      [typeArguments]
+      signature
+      ( [IS] modifier
+      | attributeClause
+      | FOR typeSpecifier                    # Explicit implementation of an interface.
+      )*
+      [.]
+end
+
+# What may follow the environment or data division of a class.
+private def typeBodyStart =
+    ( ('STATIC' | 'FACTORY' | 'OBJECT') ('.' | 'IMPLEMENTS')
+    | [(ID | IDENTIFICATION) DIVISION .] typeStart
+    | 'END' ('CLASS' | 'OBJECT' | 'FACTORY' | 'STATIC' | 'INTERFACE' | 'VALUETYPE')
+    | levelNumber
+    )
+end
+
+private def endName =
+    ( name (%not typeNameGoesOn)
+    | alphanumericLiteral
+    | name : qualifiedWord
+    )
+end
+
+# [MF managed COBOL] The parameters of a method, as part of its name.
+private def signature =
+    [ '(' (formalParameter)* ')' ]
+    [ RETURNING dataName AS typeName [attributeClause] ]
+end
+
+def formalParameter =
+    [BY] [VALUE | REFERENCE | OUTPUT | 'PARAMS']
+    dataName AS typeName [attributeClause] ['=' literal]
+end
+
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# Property definition.
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+# [MF managed COBOL]
+def propertyDefinition =
+    ( identificationDivision :
+        [header: (ID | IDENTIFICATION) DIVISION .]
+        propertyIdParagraph
+    )
+    [dataDivision]
+    ( accessor )*
+    END PROPERTY [endName] .
+
+  where def accessor =
+      ( 'GETTER' | 'SETTER' ) ([IS] modifier | attributeClause)* .
+      [dataDivision]
+      ( procedureDivision | (sentence)* )
+  end
+end
+
+def propertyIdParagraph =
+    ( 'PROPERTY-ID' | 'INDEXER-ID' ) [.]
+      [ (name | name : anyWord) (%not ('.' | '[')) ] [AS] typeName
+      signature
+      ( [IS] modifier
+      | attributeClause
+      | FOR typeSpecifier
+      )*
+      [.]
 end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -340,14 +523,15 @@ def delegateDefinition =
         delegateIdParagraph
     )
     
-    ( procedureDivisionHeader : procedureDivision$header )
-    END DELEGATE .
+    [dataDivision]
+    [ procedureDivisionHeader : procedureDivision$header ]
+    END DELEGATE [endName] .
 end
 
 def delegateIdParagraph =
-    DELEGATE-ID [.] delegateName [ AS literal ]
-    [ [IS] (PUBLIC | PRIVATE | PROTECTED | INTERNAL)+ ]
-    [ attributeClause ]
+    DELEGATE-ID [.] ( delegateName : qualifiedWord ) [ AS literal ]
+    signature
+    ( [IS] modifier | attributeClause )*
     [.]
 end
 
@@ -361,14 +545,25 @@ def enumDefinition =
         enumIdParagraph
     )
     
-    [ --> (END ENUM .) ]
-    END ENUM .
+    [ DATA DIVISION . ]
+    [ WORKING-STORAGE SECTION . ]
+    ( enumEntry )*
+    END ENUM [endName] .
+
+  where def enumEntry =
+      ( # The type of the values.
+        ( levelNumber : (1 | 01) ) usageClause
+      | [ levelNumber : 78 ] ( entryName : anyWord )
+        [ VALUE [IS] literal ]
+        [ attributeClause ]
+      )
+      .
+  end
 end
 
 def enumIdParagraph =
-    ENUM-ID [.] enumName [ AS literal ]
-    [ [IS] (PUBLIC | PRIVATE | PROTECTED | INTERNAL)+ ]
-    [ attributeClause ]
+    ENUM-ID [.] ( enumName : qualifiedWord ) [ AS literal ]
+    ( [IS] modifier | attributeClause )*
     [.]
 end
 
@@ -384,14 +579,20 @@ def iteratorDefinition =
         iteratorIdParagraph
     )
     
-    [ --> (END ITERATOR .) ]
-    END ITERATOR .
+    methodBody
+    END ITERATOR [endName] .
 end
 
 def iteratorIdParagraph =
-    ITERATOR-ID [.] iteratorName [ AS literal ]
-    [ [IS] (PUBLIC | PRIVATE | PROTECTED | INTERNAL)+ ]
-    [ attributeClause ]
+    ITERATOR-ID [.]
+    ( GET PROPERTY (name | name : anyWord)
+    | iteratorName [ AS literal ]
+    )
+    signature
+    ( [IS] modifier
+    | attributeClause
+    | FOR typeSpecifier
+    )*
     [.]
 end
 
@@ -407,7 +608,7 @@ def operatorDefinition =
         operatorIdParagraph
     )
     
-    [ --> (END ENUM .) ]
+    methodBody
     END OPERATOR .
 end
 
@@ -432,6 +633,8 @@ def operatorIdParagraph =
     | IMPLICIT
     | EXPLICIT
     )
+    signature
+    ( [IS] modifier | attributeClause )*
     [.]
 end
 
@@ -447,16 +650,17 @@ def valueTypeDefinition =
         valueTypeIdParagraph
     )
     
-    [ --> (END ENUM .) ]
-    END VALUETYPE .
+    classBody
+    END VALUETYPE [endName] .
 end
 
 def valueTypeIdParagraph =
-    VALUETYPE-ID [.] valuetypeName [ AS literal ]
-    [ [IS] (FINAL | PARTIAL | ABSTRACT) ]
-    [ [IS] (PUBLIC | INTERNAL) ]
-    [ attributeClause ]
-    [ IMPLEMENTS (interfaceName)+ ]
+    VALUETYPE-ID [.] ( valuetypeName : qualifiedWord ) [ AS literal ]
+    ( IMPLEMENTS (baseType)+
+    | USING (parameterName)+
+    | [IS] modifier
+    | attributeClause
+    )*
     [.]
 end
 
@@ -534,8 +738,9 @@ def metadata =
     | DATE-COMPILED [.] [commentEntry]
     | SECURITY      [.] [commentEntry]
     | REMARKS       [.] [commentEntry]
+    | 'DATE-MODIFIED' [.] [commentEntry]      # GNU Cobol
     )+
-    [--> (paragraphStart | sectionStart | divisionStart)]
+    [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
 
@@ -557,7 +762,7 @@ def environmentDivision =
        | ioSection
        | objectSection
        )
-      [--> (paragraphStart | sectionStart | divisionStart)]
+      [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
   end
 end
 
@@ -584,14 +789,19 @@ def configurationSection =
       | classAttributesParagraph      # *.NET *JVM
       | assemblyAttributesParagraph   # *.NET *JVM
       )+
-      [--> (paragraphStart | sectionStart | divisionStart)]
+      [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
   end
 end
 
 def sourceComputerParagraph =
     SOURCE-COMPUTER .
-    [computerName [withDebuggingMode] .]
-    [--> (paragraphStart | sectionStart | divisionStart)]
+    [computerName (furtherWord)* [withDebuggingMode] .]
+    [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
+end
+
+# GNU Cobol accepts several words as the name of a computer.
+private def furtherWord =
+    (%not (WITH | DEBUGGING | MEMORY | PROGRAM | COLLATING | SEGMENT-LIMIT | CHARACTER | CLASSIFICATION)) anyWord
 end
 
 def withDebuggingMode =
@@ -600,29 +810,62 @@ end
 
 def objectComputerParagraph =
     OBJECT-COMPUTER .
-    [computerName [--> .] .]
-    [--> (paragraphStart | sectionStart | divisionStart)]
+    [ %notempty (
+        [computerName (furtherWord)*]
+        ![ memorySizeClause
+         | programCollatingSequenceClause
+         | segmentLimitClause
+         | characterClassificationClause
+         ]
+      ) . ]
+    [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
+end
+
+def memorySizeClause =
+    MEMORY [SIZE] integer [WORDS | CHARACTERS | MODULES]
+end
+
+def programCollatingSequenceClause =
+    [PROGRAM] COLLATING [SEQUENCE]
+    ( [IS] alphabetName [alphabetName]
+    | (FOR (ALPHANUMERIC | NATIONAL) [IS] alphabetName)+     # STD.BK
+    )
+end
+
+def segmentLimitClause =
+    SEGMENT-LIMIT [IS] integer
+end
+
+# STD.BK
+def characterClassificationClause =
+    [CHARACTER] CLASSIFICATION [IS] localeName [localeName]
+
+  where private def localeName =
+      ( LOCALE | SYSTEM-DEFAULT | USER-DEFAULT | justAName )
+  end
 end
 
 # TODO: CONSTRAINTS.
 
 def constraintsParagraph =
     CONSTRAINTS.
-    [--> (paragraphStart | sectionStart | divisionStart)]
+    [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
 # TODO: CLASS-ATTRIBUTES.
 
 def classAttributesParagraph =
     CLASS-ATTRIBUTES.
-    [--> (paragraphStart | sectionStart | divisionStart)]
+    [attributeClause [.]]
+    [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
 # TODO: ASSEMBLY-ATTRIBUTES.
 
 def assemblyAttributesParagraph =
     ASSEMBLY-ATTRIBUTES.
-    [--> (paragraphStart | sectionStart | divisionStart)]
+    [attributeClause [.]]
+    [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
 def genericStringDef =
@@ -639,9 +882,9 @@ def specialNamesParagraph =
     ( header: SPECIAL-NAMES . )
     ( specialNameStatement
     | copyStatement
+    | .                             # GNU Cobol accepts this after any of them.
     )*
-    [.]
-    [--> (paragraphStart | sectionStart | divisionStart)]
+    [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
 def specialNameStatement =
@@ -659,9 +902,43 @@ def specialNameStatement =
     | xmlSchemaIs
     | screenControlIs
     | eventStatusIs
-    | cobolSwitch IS mnemonicName ((ON | OFF) [STATUS] [IS] conditionName)*
-    | cobolDevice IS mnemonicName
+    | fileMnemonicIs
+    | linkageTypeIs
+    | customAttributeIs
+    | cobolSwitch IS mnemonicName (switchStatus)*
+    | cobolSwitch (switchStatus)+
+    | cobolDevice (switchStatus)+
+    # What is a switch depends on the compiler, e.g. UPSI-0.
+    | cobolDevice IS (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*
     )
+
+  where private def switchStatus =
+      (ON | OFF) [STATUS] [IS] conditionName
+  end
+end
+
+# HP NonStop.
+def fileMnemonicIs =
+    FILE (literal | nonstopFileName | justAName) [IS] mnemonicName
+end
+
+# HP NonStop: "$RECEIVE", "$DATA.SUBVOL.FILE", "#TERM", and "=A-DEFINE".
+def nonstopFileName =
+    ('$' | '#' | '=') ++ part ++ (('.' ++ part)*)
+
+  where private def part =  ((@WORD _ | @NUMBER _ | '#') [++ ((@WORD _ | @NUMBER _ | '-')+)])  end
+end
+
+# [NetCOBOL for .NET]
+def customAttributeIs =
+    'CUSTOM-ATTRIBUTE' justAName 'CLASS' className
+      [ USING (literal)+ ]
+      ( PROPERTY propertyName [IS] literal )*
+end
+
+# [IBM ILE COBOL]
+def linkageTypeIs =
+    LINKAGE [TYPE] [IS] justAName FOR (literal | dataName)+ [USING ALL DESCRIBED]
 end
 
 def consoleIsCRT =
@@ -714,7 +991,8 @@ def cobolDevice =
 end
 
 def cobolSwitch =
-    ( SWITCH-0
+    ( SWITCH justAName           # GNU Cobol
+    | SWITCH-0
     | SWITCH-1
     | SWITCH-2
     | SWITCH-3
@@ -727,7 +1005,7 @@ def cobolSwitch =
 end
 
 def alphabetIs =
-    ALPHABET identifier [IS] alphabetType
+    ALPHABET identifier [FOR (ALPHANUMERIC | NATIONAL)] [IS] alphabetType
 end
 
 def alphabetType =
@@ -762,8 +1040,9 @@ def ebcdicAlphabetType =
 end
 
 def explicitAlphabetType =
-    (literalRange | literal)
-    (ALSO (literalRange | literal))*
+    ( (literalRange | literal)
+      (ALSO (literalRange | literal))*
+    )+
 end
 
 def codeNameAlphabetType =
@@ -783,11 +1062,13 @@ def symbolicCharacter =
 end
 
 def classIs =
-    CLASS identifier [IS] (literalRange | literal)+
+    CLASS identifier [FOR (ALPHANUMERIC | NATIONAL)] [IS]
+    (literalRange | literal)+
+    [IN alphabetName]
 end
 
 def localeIs =
-    LOCALE identifier [IS] identifier
+    LOCALE identifier [IS] (identifier | literal)
 end
 
 def currencySignIs =
@@ -798,7 +1079,7 @@ def currencySignIs =
 end
 
 def decimalIsComma =
-    DECIMAL-POINT [IS] COMMA
+    DECIMAL-POINT [IS] (COMMA | PERIOD)      # PERIOD is the default.
 end
 
 def numericSignIs =
@@ -847,8 +1128,15 @@ def repositoryParagraph =
         | functionSpecifier
         | delegateSpecifier
         | enumSpecifier
+        | copyStatement
+        | . (%at specifierStart)    # GNU Cobol accepts this after any of them.
         )+
-    . ]
+      ( . | %at (typeBodyStart | paragraphStart | sectionStart | divisionStart) )
+    ]
+
+  where private def specifierStart =
+      (CLASS | INTERFACE | PROGRAM | PROPERTY | FUNCTION | DELEGATE | ENUM | COPY)
+  end
 end
 
 def classSpecifier =
@@ -898,8 +1186,9 @@ def ioSection =
   where private def body =
       ( fileControlParagraph
       | ioControlParagraph
+      | receiveControlParagraph       # HP NonStop
       )+
-      [--> (paragraphStart | sectionStart | divisionStart)]
+      [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
   end
 end
 
@@ -932,7 +1221,7 @@ def selectStatement =
     
     ![ assignClause
      | organizationClause
-     | collationClause
+     | (collationClause)+
      | recordDelimiterClause
      | reserveClause
      | accessModeClause
@@ -964,7 +1253,7 @@ def assignUsingClause =
 end
 
 def assignToClause =
-    [TO] [EXTERNAL | DYNAMIC] (diskClause | literal | name)
+    [TO] [EXTERNAL | DYNAMIC] (diskClause | (literal | nonstopFileName | name)+)
 end
 
 def diskClause =
@@ -978,7 +1267,9 @@ def diskClause =
 end
 
 def collationClause =
-    COLLATING [SEQUENCE] [IS] alphabetName
+    COLLATING [SEQUENCE]
+    [ OF (dataName [','])+ ]        # ISO 2002, GNU Cobol
+    [IS] alphabetName
 end
 
 def recordDelimiterClause =
@@ -992,7 +1283,7 @@ end
 def organizationClause =
     [ ORGANIZATION [IS] ]
     [ LINE | RECORD BINARY | RECORD | BINARY ]
-    ( SEQUENTIAL | RELATIVE | INDEXED )
+    ( SEQUENTIAL | RELATIVE (%not KEY) | INDEXED )
 end
 
 def accessModeClause =
@@ -1027,7 +1318,9 @@ end
 
 def recordKeyClause =
     RECORD [KEY] [IS] recordKeyDefinition
-        [passwordClause]
+        ![ passwordClause
+         | [WITH] DUPLICATES           # [IBM ILE COBOL]
+         ]
 end
 
 def alternateRecordKeyClause =
@@ -1040,12 +1333,14 @@ end
 
 def recordKeyDefinition =
     ( (literal | identifier) ('=' | SOURCE [IS]) (dataName)+
-    | dataName
+    | dataName (%not (IN | OF))
+    | qualifiedDataName
     )
 end
 
 def fileStatusClause =
     [FILE] STATUS [IS] qualifiedDataName
+    [vsamStatus : qualifiedDataName]   # [IBM Cobol zOS 4.2]
 end
 
 def sortStatusClause =
@@ -1076,8 +1371,73 @@ end
 
 def ioControlParagraph =
     I-O-CONTROL .
-    # TODO
-    [--> (paragraphStart | sectionStart | divisionStart)]
+    ( copyStatement
+    | (ioControlClause)+ [.]
+    )*
+    [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
+end
+
+
+def ioControlClause =
+    ( rerunClause
+    | sameAreaClause
+    | multipleFileClause
+    | applyClause
+    | commitmentControlClause
+    )
+end
+
+def rerunClause =
+    RERUN [ON (literal | fileName)]
+    [ [EVERY]
+      ( [END] [OF] (REEL | UNIT) [OF] fileName
+      | integer RECORDS [OF] fileName
+      | integer CLOCK-UNITS
+      | conditionName
+      )
+    ]
+end
+
+def sameAreaClause =
+    SAME [RECORD | SORT | SORT-MERGE] [AREA] [FOR] (fileName)+
+end
+
+def multipleFileClause =
+    MULTIPLE FILE [TAPE] [CONTAINS]
+    (fileName [POSITION [IS] integer])+
+end
+
+def applyClause =
+    APPLY
+    ( WRITE-ONLY [ON] (fileName)+
+    # OS/VS COBOL.
+    | (CORE-INDEX | RECORD-OVERFLOW) [ON] (fileName)+
+    | REORG-CRITERIA TO dataName ON fileName
+    )
+end
+
+# [IBM ILE COBOL]
+def commitmentControlClause =
+    COMMITMENT CONTROL [FOR] (fileName)+
+end
+
+## #############################################################################
+## RECEIVE-CONTROL .
+## -----------------------------------------------------------------------------
+
+# HP NonStop.
+def receiveControlParagraph =
+    RECEIVE-CONTROL .
+    [ %notempty (
+       ![ receiveExternal : [IS] EXTERNAL
+        | receiveTable    : TABLE [OCCURS] integer [TIMES] [EXTENDED-STORAGE]
+        | receiveSync     : SYNCDEPTH [LIMIT] [IS] integer
+        | receiveReply    : REPLY [CONTAINS] (integerLiteral | fileName) [CHARACTERS]
+        | receiveError    : ERROR [CODE] [IS] identifier
+        | receiveMessage  : MESSAGE [SOURCE] [IS] identifier
+        | receiveReport   : REPORT ((%not MESSAGES) justAName)+ [MESSAGES]
+        ]
+      ) . ]
 end
 
 
@@ -1131,6 +1491,7 @@ def dataDivision =
       | threadLocalStorageSection
       | objectStorageSection
       | localStorageSection
+      | extendedStorageSection
       | linkageSection
       | communicationSection
       | reportSection
@@ -1152,7 +1513,7 @@ def fileSection =
       
       [ body ]
     )
-    [--> (paragraphStart | sectionStart | divisionStart)]
+    [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 
   where private def body =
       ( copyStatement
@@ -1186,8 +1547,10 @@ def fdFileDescriptionEntry =
     | valueOfFileId
     | valueOf
     ]
-    (--> .)                  # TODO Handle skipped.
-    .
+    ( copyStatement          # SM203A.CBL
+    | (--> .)                # TODO Handle skipped.
+      .
+    )
 end
 
 def sdFileDescriptionEntry =
@@ -1199,8 +1562,10 @@ def sdFileDescriptionEntry =
     | recordingMode
     | valueOfFileId
     ]
-    (--> .)                  # TODO Handle skipped.
-    .
+    ( copyStatement          # SM205A.CBL
+    | (--> .)                # TODO Handle skipped.
+      .
+    )
 end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1241,6 +1606,18 @@ end
 
 def localStorageSection =
     ( header: LOCAL-STORAGE SECTION . )
+    ( recordDescriptionEntry
+    | replaceStatement
+    | execStatement [.]
+    )*
+end
+
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# EXTENDED-STORAGE SECTION (HP NonStop)
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+def extendedStorageSection =
+    ( header: EXTENDED-STORAGE SECTION . )
     ( recordDescriptionEntry
     | replaceStatement
     | execStatement [.]
@@ -1372,8 +1749,12 @@ end
 
 def screenSection =
     ( header: SCREEN SECTION . )
-    ( screenDescriptionEntry )*
-    [--> (paragraphStart | sectionStart | divisionStart)]
+    ( constantEntry
+    | screenDescriptionEntry
+    | copyStatement
+    | replaceStatement
+    )*
+    [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
 def screenDescriptionEntry =
@@ -1421,7 +1802,13 @@ end
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 def recordDescriptionEntry =
-    (constantEntry | dataDescriptionEntry | copyStatement)
+    (constantEntry | dataDescriptionEntry | copyStatement | placeholder)
+    (.)*                               # Compilers accept additional periods.
+end
+
+# Stands for text which a REPLACE or COPY REPLACING statement will put here.
+def placeholder =
+    ':' ++ ((%not ':') cobolWord) ++ ':'
 end
 
 def dataDescriptionEntry =
@@ -1441,7 +1828,10 @@ private def constantEntry_level01 =
     ( levelNumber : (1 | 01)             )
     ( entryName   : (FILLER | justAName) )
     CONSTANT [globalClause]
-    ( [AS] (identifier | literal) | FROM justAName ) .
+    ( [AS] (identifier | literal) (%at .)
+    | [AS] arithmeticExpression                  # ISO 2002
+    | FROM justAName
+    ) .
 end
 
 # Seen in MF and GNU COBOL
@@ -1449,6 +1839,7 @@ private def constantEntry_level78 =
     ( levelNumber : 78        )
     
     ( ( entryName   : justAName ) 
+      [globalClause]
       constantValueClause
     | unknown: --> .
     )
@@ -1458,7 +1849,13 @@ end
 
 private def dataDescriptionEntry_format1 =
     levelNumber
-    [ entryName : (FILLER | CURSOR | dataName) ]
+    [ entryName :
+      ( FILLER
+      | CURSOR
+      | dataName
+      | dataName: (cobolWord: ('TYPE' | 'COL')) (%at (PIC | PICTURE))
+      )
+    ]
     
    ![ redefinesClause                  # STD.BK
     | typedefClause                    # STD.BK
@@ -1467,6 +1864,8 @@ private def dataDescriptionEntry_format1 =
     | basedClause                      # STD.BK
     | blankWhenZeroClause              # STD.BK
     | constantRecordClause             # STD.BK
+    | externalFormClause               # [MF], [ACUCOBOL-GT]
+    | identifiedByClause               # [MF], [ACUCOBOL-GT]
     | externalClause                   # STD.BK
     | globalClause                     # STD.BK
     | groupUsageClause                 # STD.BK
@@ -1490,6 +1889,12 @@ private def dataDescriptionEntry_format1 =
     | valueClause                      # STD.BK
     
     | threadLocalClause
+    | linkageAccessModeClause          # HP NonStop
+    | volatileClause                   # [IBM Enterprise COBOL for z/OS 6.4]
+    | byteLengthClause                 # [IBM Enterprise COBOL for z/OS 6.4]
+    | likeClause                       # [IBM ILE COBOL]
+    | indicatorClause                  # [IBM ILE COBOL]
+    | formatDateClause                 # [IBM ILE COBOL]
     | dtLinePos
     | columnClause
     | autoClause
@@ -1516,13 +1921,19 @@ private def dataDescriptionEntry_format1 =
     | PRIVATE
     | PROTECTED
     | INTERNAL
+    | STATIC
+    | CONSTANT                         # [MF managed COBOL]
+    | [IS] 'SPECIAL-NAMES' (CRT STATUS | 'CURSOR' | 'EVENT' STATUS | 'SCREEN' 'CONTROL')   # [ACUCOBOL-GT], GNU Cobol
+    | 'INITIALIZE' ['ONLY']            # [MF managed COBOL]
     | attributeClause
     
     | usageClause      # STD.BK -- Note: This has some catch-alls in it.
 #   | literal          # TODO Why ?
     ]
-    (unknown: --> .)  # TODO Handle skipped.
-    .
+    ( copyStatement          # SM201A.CBL
+    | (unknown: --> .)       # TODO Handle skipped.
+      .
+    )
 end
 
 private def dataDescriptionEntry_format2 =
@@ -1577,7 +1988,7 @@ end
 
 # Cfr. a.o. http://ibmmainframes.com/post-55387.html
 def cicsValue =
-    (DFHVALUE | DFHRESP) '(' justAName ')'
+    (DFHVALUE | DFHRESP) '(' anyWord ')'
 end
 
 # See https://sourceforge.net/p/open-cobol/manual/, page 5-15.
@@ -1587,6 +1998,21 @@ end
 
 def blankWhenZero =
     BLANK [WHEN] zero
+end
+
+def volatileClause    =  'VOLATILE'                                          end
+def byteLengthClause  =  BYTE-LENGTH [IS] integer                           end
+def likeClause        =  LIKE dataName ['(' ['+' | '-'] integer ')']        end
+def indicatorClause   =  (INDICATOR | INDICATORS | INDIC) [IS | ARE] integer end
+
+def formatDateClause =
+    FORMAT [OF] (DATE | TIME | TIMESTAMP) [[IS] (literal | dataName)]
+    [SIZE [IS] integer]
+    [LOCALE [[IS] dataName]]
+end
+
+def linkageAccessModeClause =
+    ACCESS [MODE] [IS] (STANDARD | EXTENDED-STORAGE)
 end
 
 def threadLocalClause =
@@ -1616,7 +2042,8 @@ def valueClause =
         [ TO '(' (subscript)+ ')' ] 
       )+
       
-    | ( ( cicsValue
+    | ( [OR]                   # GNU Cobol accepts this between the values.
+        ( cicsValue
     
         | # data-item, condition-name, report-section, content-validation-entry
           (%not FALSE) literal
@@ -1635,6 +2062,8 @@ def valueClause =
       # content-validation-entry
       [[IS | ARE] (INVALID | VALID)] [WHEN condition]
         
+    | false: FALSE                         # [MF managed COBOL]
+    | managedExpression                    # [MF managed COBOL]
     | constant
     )
 end
@@ -1649,7 +2078,9 @@ def alignedClause =
 end
 
 def anyLengthClause =
-    ANY LENGTH
+    ANY ( LENGTH
+        | NUMERIC                      # [GNU Cobol 2.0]
+        )
 end
 
 def autoClause =
@@ -1727,21 +2158,24 @@ end
 
 # MF: see http://supportline.microfocus.com/Documentation/books/sx50/lhpdf402.htm
 def constantValueClause =
-    VALUE [IS]
+    [VALUE [IS] | VALUES [ARE]]
     
     ( NEXT                       # MF
     | START  [OF] dataName       # MF
     | LENGTH [OF] dataName       # MF
     | literal                    # MF and GNU COBOL
+    | constant                   # MF
     )
     
     [ # MF
-      (AND | OR | '&' | '+' | '-' | '*' | '/')
-      ( NEXT
-      | START  [OF] dataName
-      | LENGTH [OF] dataName
-      | integer
-      )
+      ( (AND | OR | '&' | '+' | '-' | '*' | '/')
+        ( NEXT
+        | START  [OF] dataName
+        | LENGTH [OF] dataName
+        | integer
+        | '(' arithmeticExpression ')'
+        )
+      )+
     ]
 end
 
@@ -1764,6 +2198,15 @@ def eraseClause =
     | [END OF] LINE
     | [END OF] SCREEN
     ]
+end
+
+# [MF], [ACUCOBOL-GT] Records for CGI forms.
+def externalFormClause =
+    [IS] 'EXTERNAL-FORM' [ 'IDENTIFIED' [BY] (literal | dataName) ]
+end
+
+def identifiedByClause =
+    [IS] 'IDENTIFIED' [BY] (literal | dataName)
 end
 
 def externalClause =
@@ -1864,6 +2307,8 @@ def occursClause =
         
       | # fixed-table, occurs-depending-table, report-writer
         fixed : [(min: integer) TO] (max: integer) [TIMES] 
+
+      | any : ANY                          # [MF managed COBOL]
       )
     
       # occurs-depending-table, report-writer
@@ -1888,10 +2333,11 @@ end
 
 def pageClause =
     PAGE [LIMIT | LIMITS] [IS | ARE] integer [LINE | LINES]
-    [ HEADING integer ]
-    [ FIRST DETAIL integer ]
-    [ LAST DETAIL integer ]
-    [ FOOTING integer ]
+    ![ HEADING [IS] integer
+     | FIRST (DETAIL | DE) [IS] integer
+     | LAST (DETAIL | DE) [IS] integer
+     | FOOTING [IS] integer
+     ]
 end
 
 
@@ -1985,7 +2431,7 @@ def screenUsingClause =
 end
 
 def screenValueClause =
-    VALUE [IS] literal
+    VALUE [IS] (literal | constant)
 end
 
 
@@ -2029,7 +2475,7 @@ def typedefClause =
 end
 
 def typeNameTypeClause =
-    TYPE [TO] typeName
+    TYPE [TO | OF] typeName
 end
 
 def underlineClause =
@@ -2042,10 +2488,12 @@ end
 
 def usageOperand =
     ( BINARY                                # *ANSI85
-    | BINARY-C-LONG
+    | BINARY-C-LONG [SIGNED | UNSIGNED]
     | BINARY-CHAR   [SIGNED | UNSIGNED]     # *ISO2002 *MF
     | BINARY-DOUBLE [SIGNED | UNSIGNED]     # *ISO2002 *MF
+    | BINARY-INT    [SIGNED | UNSIGNED]     # GNU Cobol
     | BINARY-LONG   [SIGNED | UNSIGNED]     # *ISO2002 *MF
+    | BINARY-LONG-LONG [SIGNED | UNSIGNED]  # GNU Cobol
     | BINARY-SHORT  [SIGNED | UNSIGNED]     # *ISO2002 *MF
     | BIT
     | CHARACTER                             # *.NET *JVM
@@ -2068,6 +2516,7 @@ def usageOperand =
     | COMPUTATIONAL-N                       # *ACUCOBOL-GT
     | COMP-N                                # *ACUCOBOL-GT
     | CONDITION-VALUE                       # *.NET *JVM
+    | 'CURSOR'                              # *MF
     | DECIMAL                               # *.NET *JVM
     | DISPLAY
     | DISPLAY-1
@@ -2090,6 +2539,9 @@ def usageOperand =
     | MONITOR-POINTER                       # *MF
     | MUTEX-POINTER                         # *MF
     | NATIONAL                              # *ISO2002 *MF
+    | NATIVE-2                              # HP NonStop
+    | NATIVE-4                              # HP NonStop
+    | NATIVE-8                              # HP NonStop
     | OBJECT REFERENCE                      # *.NET *ISO2002 *MF
         [ [FACTORY OF] ACTIVE-CLASS
         | [FACTORY OF] className [ONLY | EVENT]
@@ -2097,6 +2549,8 @@ def usageOperand =
     | OBJECT                                # *.NET *JVM
     | PACKED-DECIMAL                        # *ANSI85
     | POINTER                               # *VSC2 *MF
+    | 'POINTER-32'                          # IBM
+    | 'FUNCTION-POINTER'                    # IBM, *MF
     | PROCEDURE-POINTER                     # *COB370 *MF
     | PROGRAM-POINTER [[TO] programName]    # *ISO2002 *MF
     | SEMAPHORE-POINTER                     # *MF
@@ -2108,9 +2562,27 @@ def usageOperand =
     | UNSIGNED-LONG
     | UNSIGNED-SHORT
     | STRING                                # *.NET *JVM
-    | typedefName                           # *MF
-    | className                             # *.NET *JVM
+    | sqlType                               # [IBM Db2], Oracle Pro*COBOL
+    | 'TYPE' managedTypeName                # *.NET *JVM
+    | typedefName (%not typeNameGoesOn)     # *MF
+    | className (%not typeNameGoesOn)       # *.NET *JVM
+    | (%at cobolWord) managedTypeName       # *.NET *JVM
     )
+    [typeArguments]                         # *.NET *JVM
+    (arrayRank)*                            # *.NET *JVM
+end
+
+# [IBM Db2] Host variables which have no counterpart in COBOL.
+def sqlType =
+    'SQL' 'TYPE' [IS]
+    ( 'TABLE' 'LIKE' (cobolWord | alphanumericLiteral) 'AS' 'LOCATOR'
+    | ( typeKeyword : anyWord ) ['VARYING'] [ 'AS' (typeKeyword : anyWord) ]
+      [ '(' ((@NUMBER _) [@WORD _]) ')' ]
+    )
+end
+
+private def typeNameGoesOn =
+    ( '[' | ++ '.' ++ (@WORD _) )
 end
 
 
@@ -2151,7 +2623,7 @@ def procedureDivision =
     [using]
     ( # The copybook may also hold the final period. GitHub issue 8.
       copyStatement [.]
-    | [returning] .
+    | [returning] [raising] .
     )
 
     where def using =
@@ -2207,6 +2679,8 @@ def procedureDivision =
         ( RETURNING | YIELDING | GIVING )
         dataName [AS typeName [attributeClause]]
     end
+
+    where def raising =  RAISING ([FACTORY [OF]] justAName)+  end    # ISO 2002
   end
 end
 
@@ -2240,8 +2714,8 @@ end
 
 def declarativeSection =
     sectionName SECTION .
-    ( sentence :
-      ( statement : useStatement ) . )
+    [ sentence :
+      ( statement : useStatement ) . ]          # GNU Cobol also has sections to perform here.
     (sentence)*
     (paragraph)*
 end
@@ -2260,10 +2734,18 @@ end
 def sentence =
     ( .
     | compilerStatement
+    | placeholder
     | statement (statement | compilerStatement | continuationOfStatement)*
       ( .
       | %not (%not (name [SECTION [segmentNumber]] .))   # Issue 49: compilers accept a missing period here.
+      | %at endOfDefinition                                # Micro Focus doesn't need a period here.
       )
+    )
+end
+
+private def endOfDefinition =
+    ( 'END' ( 'PROGRAM' | 'FUNCTION' | 'METHOD' | 'PROPERTY' | 'ITERATOR' | 'OPERATOR' )
+    | ('GETTER' | 'SETTER') ('.' | modifier)
     )
 end
 
@@ -2346,6 +2828,7 @@ def statement =
           | xmlParseStatement )   # *MF
       | SET        => setStatement
       | INITIALIZE => initializeStatement
+      | INITIALISE => initializeStatement   # GNU Cobol
       | INSPECT    => inspectStatement
     
       | ALLOCATE   => allocateStatement
@@ -2353,10 +2836,71 @@ def statement =
       
       | COPY       => nestedCopyStatement
       )
-    
+
+    | jsonGenerateStatement
+    | jsonParseStatement
+
+    | resumeStatement
+    | nonstopStatement
+    | ileStatement
+    | managedStatement
+
     | verb
       [--> ( endOfStatementMarker | somethingFollowingAStatement )]
     )
+end
+
+# [MF managed COBOL]
+private def managedStatement =
+    ( (%at verbPhrase)
+      ( declareStatement
+      | tryStatement
+      | syncStatement
+      )
+    | attachStatement
+    | detachStatement
+    )
+end
+
+def declareStatement =
+    'DECLARE'
+    ( (%not (verbPhrase | verb)) dataName [AS typeName] ['=' managedValue] )+
+end
+
+def tryStatement =
+    'TRY'
+      [nestedStatements]
+    ( catchPhrase   : 'CATCH' [dataName [AS typeName]] [nestedStatements] )*
+    [ finallyPhrase : 'FINALLY' [nestedStatements] ]
+    'END-TRY'
+end
+
+def syncStatement =
+    'SYNC' [ON] identifier
+      [nestedStatements]
+    'END-SYNC'
+end
+
+def attachStatement =
+    'ATTACH' methodReference TO identifier
+end
+
+def detachStatement =
+    'DETACH' methodReference FROM identifier
+end
+
+private def methodReference =
+    ( anonymousMethod
+    | ['METHOD'] identifier
+    )
+end
+
+private def managedValue =
+    ( creation (%not memberStart)
+    | argument
+    | condition
+    )
+    [AS typeName]
 end
 
 def continuationOfStatement =
@@ -2456,6 +3000,7 @@ private def somethingFollowingAStatement =
     | END-WAIT          # *MF
     | END-WRITE
     | END-XML           # *MF
+    | END-JSON
 
     | [NOT] INVALID
     | [NOT] [ON] SIZE
@@ -2481,7 +3026,9 @@ def verb =
     | EJECT
     | ENTRY
     | EVALUATE
+    | EXAMINE       # *MF
     | EXEC
+    | EXHIBIT       # *MF
     | EXIT
     | GENERATE
     | GOBACK
@@ -2518,6 +3065,8 @@ def verb =
     | SUPPRESS
     | TERMINATE
     | TITLE
+    | TRANSFORM     # *MF
+    | UNLOCK        # *MF
     | UNSTRING
     | VALIDATE
     | WAIT
@@ -2526,6 +3075,7 @@ def verb =
     | XML PARSE     # *MF
     | SET
     | INITIALIZE
+    | INITIALISE    # GNU Cobol
     | DISPLAY
     | COMPUTE
     | INSPECT
@@ -2535,6 +3085,10 @@ def verb =
     | FREE
 
     | XML           # See xmlGenerateStatement
+    | 'JSON' ('GENERATE' | 'PARSE')
+    | 'RESUME' 'AT'
+    | nonstopStatement
+    | ileStatement
 
     # Communication verbs:
     | ENABLE
@@ -2547,6 +3101,104 @@ def verb =
     | START
     | USE
     )
+end
+
+
+## #############################################################################
+## HP NonStop statements.
+## -----------------------------------------------------------------------------
+
+# [HP NonStop], "Procedure Division Verbs".
+# These verbs are free for use as names elsewhere, which is why they are quoted,
+# and why a bare "CHECKPOINT" is not seen as a statement.
+private def nonstopStatement =
+    ( checkpointStatement
+    | enterStatement
+    | lockFileStatement
+    | startBackupStatement
+    | unlockFileStatement
+    | unlockRecordStatement
+    )
+end
+
+def checkpointStatement =
+    'CHECKPOINT'
+    ( FILE (integerLiteral | fileName)
+    | QUEUE dataName
+    | identifier
+    )+
+end
+
+# Calls a routine in another language.
+def enterStatement =
+    'ENTER' [language : ('C' | 'TAL') (%not (USING | .))]
+    (routineName : (alphanumericLiteral | justAName))
+    [(OF | IN) mnemonicName]
+    [using]
+    [GIVING identifier]
+
+  where def using =
+      USING ( omitted: OMITTED | arithmeticExpression | literal )+
+  end
+end
+
+def lockFileStatement =
+    'LOCKFILE' fileName [timeLimit]
+end
+
+def startBackupStatement =
+    'STARTBACKUP' (identifier | integerLiteral) (identifier | integerLiteral)
+end
+
+def unlockFileStatement =
+    'UNLOCKFILE' fileName
+end
+
+def unlockRecordStatement =
+    'UNLOCKRECORD' fileName
+end
+
+def timeLimit =
+    TIME LIMIT (numericLiteral | identifier | '-' ++ numericLiteral)
+end
+
+
+## #############################################################################
+## IBM ILE COBOL statements, and phrases for its display files.
+## -----------------------------------------------------------------------------
+
+private def ileStatement =
+    ( acquireStatement
+    | dropStatement
+    )
+end
+
+def acquireStatement =
+    'ACQUIRE' (literal | identifier) FOR fileName
+end
+
+def dropStatement =
+    'DROP' (literal | identifier) FROM fileName
+end
+
+private def ilePhrases =
+    ( formatPhrase
+    | startingPhrase
+    | rollingPhrase
+    | terminalPhrase
+    | indicatorsPhrase
+    | nullMapPhrase
+    )*
+end
+
+def formatPhrase     =  FORMAT [IS] (literal | identifier)                     end
+def startingPhrase   =  STARTING [AT] LINE (literal | identifier)              end
+def terminalPhrase   =  TERMINAL [IS] (literal | identifier)                   end
+def indicatorsPhrase =  (INDICATORS | INDICATOR | INDIC) [IS | ARE] identifier end
+def nullMapPhrase    =  (NULL-KEY-MAP | NULL-MAP) [IS] identifier              end
+def rollingPhrase =
+    ROLLING [LINES] (literal | identifier) (THROUGH | THRU) (literal | identifier)
+    (UP | DOWN) (literal | identifier) [LINE | LINES]
 end
 
 
@@ -2602,6 +3254,7 @@ def acceptScreenFormat =
       identifier
     )
     [ unitPhrase ]
+    [ [WITH] (screenEntryPhrase)+ (%at (AT | LINE | COL | COLUMN | COLUMNS | POSITION)) ]
     [ dtLineColPositioning | dtAtPositioning ]
     [ FROM CRT ]
     [ modeIsBlockPhrase ]
@@ -2689,6 +3342,7 @@ def allocateStatement =
     | qualifiedDataName
     )
     [ INITIALIZED ]
+    [ 'LOC' integer ]      # [IBM Enterprise COBOL for z/OS 6.4]
     [ RETURNING qualifiedDataName ]
 end
 
@@ -2715,6 +3369,9 @@ def callStatement =
     
     ( [ programName AS ] NESTED                                   # Format 3
     |   programName AS   programPrototypeName                     # Format 3
+
+    | # HP NonStop: the object file which holds the program.
+      (programName: alphanumericLiteral) (IN | OF) mnemonicName
    
     | # [MF - CALL statement] The mnenomic name specifies the calling convention.
       (mnemonicName: identifier) programName
@@ -2734,7 +3391,7 @@ def callStatement =
     [`end : END-CALL]
 
 
-  where def programName          =  ( alphanumericLiteral | identifier )  end
+  where def programName          =  ( alphanumericLiteral (concatenatedLiteral)* | identifier )  end
   where def programPrototypeName =  justAName                             end
 
   where def using =
@@ -2766,11 +3423,16 @@ def callStatement =
     where def arg =
         ( addressOf                       # [IBM Cobol zOS 4.2], CALL statement
         | lengthOf                        # [IBM Cobol zOS 4.2], CALL statement
+        | lengthOfLiteral
         | omitted: OMITTED
         | identifier (%not (moreArithmeticOp | '&'))
         | literal    (%not moreArithmeticOp)
         | arithmeticExpression
         )
+
+      where def lengthOfLiteral =
+          LENGTH [OF] ( literal | '(' (identifier | literal) ')' )
+      end
     end
   end
   
@@ -2826,7 +3488,7 @@ end
 
 # Seen in PERCobol Language Reference Manual.
 def commitStatement =
-    COMMIT [TRANSACTION]
+    COMMIT ['WORK'] [TRANSACTION]
 end
 
 # MF: http://documentation.microfocus.com/help/index.jsp?topic=%2Fcom.microfocus.eclipse.infocenter.enterprisedeveloper.vs%2FHRLHLHPDF808.html
@@ -2837,7 +3499,7 @@ end
 
 def computeStatement =
     COMPUTE
-    (qualifiedDataName [ROUNDED])+
+    ((qualifiedDataName (%not memberStart) | managedExpression) [ROUNDED])+
     ('=' | EQUAL)
     arithmeticExpression
     ![onSizeError | notOnSizeError]
@@ -2850,6 +3512,7 @@ end
 
 def continueStatement =
     CONTINUE
+    [AFTER arithmeticExpression SECONDS]      # ISO 2023, GNU Cobol
 end
 
 
@@ -2883,7 +3546,7 @@ end
 ## -----------------------------------------------------------------------------
 
 def deleteFileStatement =
-    DELETE FILE (fileName)+
+    DELETE (FILE (fileName)+ | fileName FILE)
 end
 
 # MF: http://documentation.microfocus.com/help/index.jsp?topic=%2Fcom.microfocus.eclipse.infocenter.enterprisedeveloper.vs%2FHRLHLHPDF80C.html
@@ -2990,10 +3653,15 @@ end
 
 def dtLinePos =
     [AT | FROM] LINE [NUMBER] [IS] [PLUS | '+' | '-'] (identifier | literal)
+    [('+' | '-') (identifier | literal)]
 end
 
 def dtColPos =
-    [AT | FROM] (COL | COLUMN | POSITION | POS) [NUMBER] [IS] [PLUS | '+' | '-'] (identifier | literal)
+    [AT | FROM] (COL | COLUMN | POSITION | POS) [NUMBER] [IS]
+    ( [PLUS | '+' | '-'] (identifier | literal)
+    | (%at '(') arithmeticExpression
+    )
+    [('+' | '-') (identifier | literal)]
 end
 
 # TODO: Split screenEntryPhrase into:
@@ -3030,6 +3698,7 @@ def screenEntryPhrase =
     | offPhrase
     | pictureClause
     | promptPhrase
+    | protectedPhrase
     | requiredPhrase
     | reversePhrase
     | scrollPhrase
@@ -3042,6 +3711,8 @@ def screenEntryPhrase =
     | trailingSignPhrase
     | tabPhrase
     | timePhrase
+    | placeholder [identifier | literal]
+    | ( placeholder : (':' ++ cobolWord (%not (++ ':'))) ) [identifier | literal]
     | updatePhrase
     )
 end
@@ -3164,6 +3835,10 @@ def securePhrase =
     (SECURE | NO-ECHO | NO ECHO)
 end
 
+def protectedPhrase =
+    PROTECTED
+end
+
 def sizePhrase =
     SIZE [IS] (identifier | literal)
 end
@@ -3247,7 +3922,7 @@ end
 ## -----------------------------------------------------------------------------
 
 def entryStatement =
-    ENTRY literal [mnemonicName]
+    ENTRY [(%not LENGTH) mnemonicName (%at @STRING)] literal [mnemonicName]
         [ USING
           ( [ byReference
             | byValue
@@ -3280,7 +3955,10 @@ def evaluateStatement =
 end
 
 def subject =
-    ( condition
+    ( condition (%at (ALSO | WHEN))
+    | literal (%at (ALSO | WHEN))
+    | arithmeticExpression (%at (ALSO | WHEN))
+    | condition
     | literal    (%not moreArithmeticOp)
     | identifier (%not moreArithmeticOp)
     | arithmeticExpression
@@ -3328,7 +4006,7 @@ def object =
     | abbreviatedSignCondition
     # TODO Ignoring class condition for now. It's very ambiguous.
     
-    | condition
+    | condition (%not moreArithmeticOp)
     
     | [NOT]
       ( identifier (%not moreArithmeticOp)
@@ -3404,15 +4082,71 @@ end
 
 def execDLIStatement =
     (EXEC | EXECUTE) DLI
+    [dliStatement %before { END-EXEC }]
     [unknown: --> END-EXEC]
     (`end : END-EXEC)
+end
+
+# [IBM IMS EXEC DLI]
+# None of these words are reserved in COBOL, so they're all quoted.
+def dliStatement =
+    command (option)*
+
+  where def command =
+      ( 'GU'    | 'GET' 'UNIQUE'
+      | 'GNP'   | 'GET' 'NEXT' 'IN' 'PARENT'
+      | 'GN'    | 'GET' 'NEXT'
+      | 'GHU' | 'GHNP' | 'GHN'
+      | 'ISRT'  | 'INSERT'
+      | 'REPL'  | 'REPLACE'
+      | 'DLET'  | 'DELETE'
+      | 'LOAD'
+      | 'SCHD'  | 'SCHEDULE'
+      | 'TERM'  | 'TERMINATE'
+      | 'CHKP'  | 'CHECKPOINT'
+      | 'SYMCHKP'
+      | 'XRST'
+      | 'ACCEPT' | 'DEQ' | 'LOG' | 'POS' | 'QUERY' | 'REFRESH' | 'RETRIEVE'
+      | 'ROLB' | 'ROLL' | 'ROLS' | 'SETS' | 'SETU' | 'STAT'
+      )
+  end
+
+  # Values in parentheses are data names or literals for most options. WHERE
+  # holds a condition on the fields of the segment.
+  where def option =
+      ( using:   'USING' 'PCB' '(' value ')'
+      | segment: ['VARIABLE'] ['FIRST' | 'LAST'] 'SEGMENT' '(' value ')'
+      | into:    'INTO' '(' value ')'
+      | from:    'FROM' '(' value ')'
+      | `where:  'WHERE' '(' (parameter)+ ')'
+      | optionName ['(' value ')']
+      )
+
+    where def optionName =
+        (%not '(') (%not ')') _ [++ ((@WORD _ | @NUMBER _ | '-')+)]
+    end
+
+    where def value =
+        ( '(' identifier ')'
+        | identifier (%at ')')
+        | literal (%at ')')
+        | (parameter)+
+        )
+    end
+
+    where private def parameter =
+        ( '(' (parameter)* ')'
+        | (%not ')') _
+        )
+    end
+  end
 end
 
 # EXEC HTML support. ----------------------------------------------------------
 
 def execHTMLStatement =
     (EXEC | EXECUTE) HTML
-    [unknown: --> END-EXEC]
+    [text: ((%not END-EXEC) _)+]
     (`end : END-EXEC)
 end
 
@@ -3420,7 +4154,7 @@ end
 
 def execTextDataStatement =
     (EXEC | EXECUTE) textName
-    [unknown: --> END-EXEC]
+    [text: ((%not END-EXEC) _)+]
     (`end : END-EXEC)
 end
 
@@ -3441,7 +4175,7 @@ def exitStatement =
       | ITERATOR           # *.NET
      )]
     
-    [returningPhrase]
+    [returningPhrase | raisingPhrase]
 end
 
 def returningPhrase =
@@ -3477,7 +4211,12 @@ end
 
 def gobackStatement =
     GOBACK
-        [(GIVING | RETURNING) (addressOf | identifier | integer)]  # *MF
+        [ (GIVING | RETURNING)                                     # *MF
+          ( (addressOf | identifier | integer) (%not moreArithmeticOp)
+          | arithmeticExpression
+          )
+        | raisingPhrase
+        ]
 end
 
 ## #############################################################################
@@ -3498,8 +4237,10 @@ end
 
 def ifStatement =
     IF condition
-      thenBranch
+    ( thenBranch
       [elseBranch]
+    | [THEN] (%at END-IF)                   # MF
+    )
     [`end : END-IF]
 end
 
@@ -3532,7 +4273,10 @@ end
 ## -----------------------------------------------------------------------------
 
 def invokeStatement =
-    INVOKE identifier [AS (OBJECT | identifier)] (literal | identifier)
+    INVOKE
+    ( identifier [AS (OBJECT | identifier)] (literal | identifier)
+    | identifier                             # [MF managed COBOL]
+    )
     
     [ USING
       ( [[BY] REFERENCE] ( addressOf | OMITTED | literal | identifier )
@@ -3547,6 +4291,7 @@ def invokeStatement =
         | integer SIZE [IS] integer
         | integer    (%not moreArithmeticOp)
         | identifier (%not moreArithmeticOp)
+        | literal    (%not moreArithmeticOp)
         | arithmeticExpression
         )
       )+
@@ -3557,6 +4302,10 @@ def invokeStatement =
       | [INTO] identifier
       )
     ]
+
+    ![onException | notOnException]
+
+    [`end : END-INVOKE]
 end
 
 
@@ -3565,7 +4314,7 @@ end
 ## -----------------------------------------------------------------------------
 
 def exhibitStatement =
-    EXHIBIT (NAMED | CHANGED NAMED | CHANGED) (identifier | literal)
+    EXHIBIT ([NAMED | CHANGED NAMED | CHANGED] (identifier | literal))+
 end
 
 # Ref:
@@ -3584,7 +4333,7 @@ end
 ## -----------------------------------------------------------------------------
 
 def initializeStatement =
-    INITIALIZE (identifier)+ [withFiller] [toValue] [replacing] [toDefault]
+    (INITIALIZE | INITIALISE) (identifier)+ [withFiller] [toValue] [replacing] [toDefault]
 
   where def withFiller =  [WITH] FILLER  end
 
@@ -3796,11 +4545,25 @@ end
 
 def openStatement =
     OPEN
-    ( INPUT  [sharingPhrase] [retryPhrase] (fileName [REVERSED | [WITH] (NO REWIND | LOCK)])+
-    | OUTPUT [sharingPhrase] [retryPhrase] (fileName [[WITH] (NO REWIND | LOCK)])+
-    | I-O    [sharingPhrase] [retryPhrase] (fileName [[WITH] LOCK])+
-    | EXTEND [sharingPhrase] [retryPhrase] (fileName [[WITH] LOCK])+
+    [exclusive : 'EXCLUSIVE']               # [ACUCOBOL-GT]
+    ( INPUT  [sharingPhrase] [retryPhrase] (fileName openOptions)+
+    | OUTPUT [sharingPhrase] [retryPhrase] (fileName openOptions)+
+    | I-O    [sharingPhrase] [retryPhrase] (fileName openOptions)+
+    | EXTEND [sharingPhrase] [retryPhrase] (fileName openOptions)+
     )+
+
+  where private def openOptions =
+      ( REVERSED
+      | [WITH] (NO REWIND | LOCK)
+      | [WITH]
+        ( 'TIME' 'LIMITS'                         # HP NonStop
+        | ('SHARED' | 'PROTECTED' | 'EXCLUSIVE')  # HP NonStop
+        | 'SYNCDEPTH' [IS] integerLiteral         # HP NonStop
+        )
+      | [FOR | WITH] ('BULK-ADDITION' | 'MASS-UPDATE')                          # [ACUCOBOL-GT]
+      | 'ALLOWING' (NO | 'READERS' | 'WRITERS' | 'UPDATERS' | ALL) ['OTHERS']   # [ACUCOBOL-GT]
+      )*
+  end
 
 
   where def sharingPhrase =
@@ -3828,7 +4591,9 @@ def performStatement =
     ( # Perform inline, without procedureName
         [ times
         | until
+        | varyingThrough
         | varying
+        | usingResource
         ]
         ( nestedStatements (`end : END-PERFORM)
         | nestedStatements : statement (%not THRU) (%not THROUGH)
@@ -3846,6 +4611,16 @@ end
 
 # Refs:
 # MF: http://documentation.microfocus.com/help/index.jsp?topic=%2Fcom.microfocus.eclipse.infocenter.enterprisedeveloper.vs%2FHRLHLHPDFB01.html
+
+# [MF managed COBOL] For all elements of a collection.
+def varyingThrough =
+    VARYING dataName [AS typeName] (THROUGH | THRU) identifier
+end
+
+# [MF managed COBOL] Disposes of the resource at the end.
+def usingResource =
+    USING dataName [AS typeName] ['=' managedValue]
+end
 
 def times =
     (identifier | integer) TIMES
@@ -3871,16 +4646,23 @@ end
 def varying =
     [testPosition]
     
-    VARYING (identifier)
-        (from:  FROM  (literal | identifier))
-        (by:    BY    (literal | identifier))
-        (until: UNTIL condition             )
+    VARYING (identifier) [AS typeName]
+        (from:  FROM  value                 )
+        [by:    BY    value                 ]      # Optional in ISO 2023.
+        (until: UNTIL (condition | EXIT)    )
     
     (after: AFTER (identifier)
-        (from:  FROM  (literal | identifier))
-        (by:    BY    (literal | identifier))
-        (until: UNTIL condition             )
+        (from:  FROM  value                 )
+        [by:    BY    value                 ]
+        (until: UNTIL (condition | EXIT)    )
     )*
+
+  where private def value =
+      ( literal    (%not moreArithmeticOp)
+      | identifier (%not moreArithmeticOp)
+      | arithmeticExpression
+      )
+  end
 end
 
 ## #############################################################################
@@ -3896,7 +4678,27 @@ end
 ## -----------------------------------------------------------------------------
 
 def raiseStatement =
-    RAISE [ identifier ]
+    RAISE
+    [ EXCEPTION exceptionName                  # ISO 2002
+    | identifier
+    ]
+end
+
+def exceptionName =
+    justAName
+end
+
+# ISO 2002
+def raisingPhrase =
+    RAISING ( LAST [EXCEPTION] | EXCEPTION exceptionName | identifier )
+end
+
+## #############################################################################
+## RESUME statement. ISO 2002.
+## -----------------------------------------------------------------------------
+
+def resumeStatement =
+    'RESUME' [AT] ( NEXT STATEMENT | procedureName )
 end
 
 ## #############################################################################
@@ -3904,9 +4706,15 @@ end
 ## -----------------------------------------------------------------------------
 
 def readStatement =
-    READ fileName
-    
-    [NEXT | PREVIOUS] [RECORD] [INTO identifier_format2]
+    READ [subfile: SUBFILE (%not (NEXT | INTO))] fileName
+
+    [ NEXT [MODIFIED]
+    | PREVIOUS
+    | PRIOR               # [IBM ILE COBOL]
+    | REVERSED            # HP NonStop
+    | (FIRST | LAST)      # [IBM ILE COBOL]
+    ]
+    [RECORD] [INTO identifier_format2]
     
     [ ADVANCING [ON] LOCK
     | IGNORING LOCK
@@ -3918,8 +4726,15 @@ def readStatement =
              )
     ]
     
+    [promptItem]          # HP NonStop
+    [timeLimit]           # HP NonStop
+    ilePhrases
+
     [KEY [IS] qualifiedDataName]
-    
+
+    [timeLimit]           # HP NonStop
+    ilePhrases
+
     [atEnd]
     [notAtEnd]
     
@@ -3927,6 +4742,8 @@ def readStatement =
     [notInvalidKey]
     
     [`end : END-READ]
+
+  where def promptItem =  [WITH] PROMPT (literal | identifier)  end
 end
 
 def readWithClause =
@@ -4013,14 +4830,15 @@ def rewriteStatement =
     REWRITE 
     
     ( FILE fileName
-    | recordName
+    | [subfile: SUBFILE] recordName
     )
 
     [FROM (identifier | literal)]
 
     [retryPhrase]
+    ilePhrases
 
-    [[WITH] [NO] LOCK]
+    [[WITH] ([NO] LOCK | UNLOCK)]
 
     [invalidKey]
     [notInvalidKey]
@@ -4135,14 +4953,14 @@ def sortStatement =
         )
 
     | # Data format
-        SORT dataName
+        SORT qualifiedDataName
 
         ( [ON]
           ( key:
             (asc: ASCENDING | desc: DESCENDING) [KEY]
-            [IS] (qualifiedDataName)+
+            [IS] (qualifiedDataName)*              # Optional in ISO 2002.
           )+
-        )+
+        )*
 
         [ duplicates : [WITH] DUPLICATES [IN ORDER]           ]
         [ sequence   : [COLLATING] SEQUENCE [IS] alphabetName ]
@@ -4159,24 +4977,48 @@ end
 def setStatement =
     SET
     ( setEnvironmentVariable
+    | setScreenAttribute
+    | setLastException
+    | setLocale
     | setOther
     )
-    [unknown: --> somethingFollowingAStatement]
+    [(%not endOfDefinition) (unknown: --> somethingFollowingAStatement)]
 end
 
 # Based on a sample found in the wild...
 private def setEnvironmentVariable =
-    (environment: ENVIRONMENT literal) 
-    (to: TO literal)
+    (environment: ENVIRONMENT (literal | identifier))
+    (to: TO (literal | identifier))
+end
+
+# ISO 2002
+private def setScreenAttribute =
+    screenName 'ATTRIBUTE'
+    ( attribute:
+      ( BELL | BLINK | HIGHLIGHT | LOWLIGHT | REVERSE-VIDEO | UNDERLINE | LEFTLINE | OVERLINE )
+      (ON | OFF)
+    )+
+end
+
+# ISO 2002
+private def setLastException =
+    (lastException: LAST EXCEPTION) (to: TO OFF)
+end
+
+# ISO 2002
+private def setLocale =
+    (locale: LOCALE (USER-DEFAULT | (category: justAName)+)) (to: TO (USER-DEFAULT | SYSTEM-DEFAULT | literal | identifier))
 end
 
 private def setOther =
-    ( addressOf
-    | qualifiedDataName
-    | identifier
-    )+
-    
-    ( to: TO (
+    # There may be more than one group when setting switches and conditions.
+    ( (setTarget)+ (to: TO (on: ON | off: OFF | true: TRUE | false: FALSE))
+      (%at ((setTarget)+ TO))
+    )*
+
+    (setTarget)+
+
+    ( to: (TO | '=') (
         on:  ON                              # STD Format 3 (switch setting)
       | off: OFF                             # STD Format 3 (switch setting)
     
@@ -4197,10 +5039,17 @@ private def setOther =
       | null: NULLS
     
       | figurativeConstant
-      | name
-      | identifier
-      | integer
+      | creation (%not memberStart)          # [MF managed COBOL]
+      | 'METHOD' managedExpression           # [MF managed COBOL]
+      | anonymousMethod                      # [MF managed COBOL]
+      | name (%not ('(' | IN | OF | moreArithmeticOp | memberStart))   # Otherwise it has to be an identifier.
+      | identifier (%not moreArithmeticOp)
+      | integer (%not moreArithmeticOp)
+      | arithmeticExpression                 # STD Format 1
+      | literal                              # [MF managed COBOL]
+      | content: '(' (argument)+ ')'         # [MF managed COBOL]
       )
+      [AS typeName]                          # [MF managed COBOL]
 
     # Was from "setFormatSemaphoreValue"
     # Issue #57: prefer to categorize identifiers as identifiers, rather than
@@ -4208,7 +5057,15 @@ private def setOther =
     | up:   UP    BY (identifier | integer)
     | down: DOWN  BY (identifier | integer)
     )
-    
+
+  where private def setTarget =
+      ( addressOf
+      | lengthOf
+      | ('CONTENT' | 'SIZE') OF identifier   # [MF managed COBOL]
+      | qualifiedDataName (%not memberStart)
+      | identifier
+      )
+  end
 end
 
 # Refs:
@@ -4226,9 +5083,13 @@ def startStatement =
     
     [ FIRST
     | LAST
-    | KEY relop identifier 
+    | KEY [IS] generic identifier [position]      # HP NonStop
+    | KEY relop (literal | identifier)
       [[WITH] LENGTH arithmeticExpression]
+      [position]                                  # HP NonStop
     ]
+    [timeLimit]                                   # HP NonStop
+    ilePhrases
     
     [size]                # [RM/COBOL], [MF]
     [whileKey]            # [RM/COBOL]
@@ -4238,6 +5099,9 @@ def startStatement =
     [`end : END-START]
 
   where def noLock =  [WITH] NO LOCK  end
+
+  where def generic  =  ['=' | EQUAL [TO]] 'GENERIC'      end
+  where def position =  AFTER [POSITION] identifier       end
 
   where def size =  [WITH] SIZE (identifier | integer)  end
   
@@ -4278,6 +5142,9 @@ def stopStatement =
 
     | # MF .NET/JVM
       endpoint : ITERATOR
+
+    | # GNU Cobol
+      ERROR
 
     | # ANSI 85
       literal
@@ -4474,10 +5341,11 @@ def writeStatement =
     WRITE
     
     ( FILE fileName
-    | recordName
+    | [subfile: SUBFILE] recordName
     )
     
     [ FROM (identifier | literal) ]
+    ilePhrases
 
     [ (AFTER | BEFORE) [ADVANCING | POSITIONING]
       ( TAB                 # *MF
@@ -4508,6 +5376,93 @@ end
 
 def notAtEndOfPage =
     NOT [AT] (END-OF-PAGE | EOP) nestedStatements
+end
+
+
+## #############################################################################
+## JSON GENERATE and JSON PARSE statements.
+## -----------------------------------------------------------------------------
+
+# Cfr. [IBM Enterprise COBOL for z/OS 6.4]
+# "JSON" and what goes with it is only reserved in recent compilers. That's why
+# it is quoted here, as that leaves it free for use as a name.
+def jsonGenerateStatement =
+    'JSON' 'GENERATE' identifier FROM identifier
+    [COUNT [IN] identifier]
+    ![ INDICATING indicating (ALSO indicating)*
+     | jsonEncoding
+     | NAME [OF] (naming)+
+     | SUPPRESS (suppression)+
+     | CONVERTING converting (ALSO converting)*
+     ]
+    ![onException | notOnException]
+    [`end : END-JSON]
+
+  where def indicating =
+      identifier [IS] ['JSON'] NULL [USING] ( literal IN identifier | identifier )
+  end
+
+  where def naming = identifier [IS] (literal | OMITTED) end
+
+  where def suppression =
+      ( [ EVERY (NUMERIC | NONNUMERIC) ] whenPhrase
+      | identifier [whenPhrase]
+      )
+  end
+
+  where def whenPhrase = WHEN figurativeConstant ([OR] figurativeConstant)* end
+
+  where def converting =
+      ( identifier [TO] ['JSON'] ('BOOLEAN' | 'BOOL') [USING] (identifier | literal)
+      | identifier [TO] ['JSON'] NULL [USING] (figurativeConstant | identifier | literal)
+      )
+  end
+end
+
+def jsonEncoding =
+    [WITH] ENCODING (integerLiteral | identifier) [[FROM] CODEPAGE]
+end
+
+def jsonParseStatement =
+    'JSON' 'PARSE' identifier INTO identifier
+    [[WITH] 'DETAIL']
+    ![ IGNORING ignoring (ALSO ignoring)*
+     | INDICATING indicating (ALSO indicating)*
+     | jsonEncoding
+     | NAME [OF] (naming)+
+     | SUPPRESS (identifier)+
+     | CONVERTING converting (ALSO converting)*
+     ]
+    ![onException | notOnException]
+    [`end : END-JSON]
+
+  where def naming = identifier [IS] (literal | OMITTED) end
+
+  where def ignoring =
+      ( [ALL] 'JSON' NULL [FOR (identifier)+]
+      | ALL
+      | identifier
+      )
+  end
+
+  where def indicating =
+      identifier [IS] ['JSON'] NULL [USING]
+      ( literal [AND] literal IN identifier
+      | identifier [AND] identifier
+      )
+  end
+
+  where def converting =
+      identifier [FROM] ['JSON']
+      ( ('BOOLEAN' | 'BOOL') [USING]
+        ( literal AND literal
+        | identifier AND identifier
+        | identifier
+        | literal
+        )
+      | NULL [USING] (figurativeConstant | identifier | literal)
+      )
+  end
 end
 
 
@@ -4583,8 +5538,8 @@ end
 # Unfortunately I can't make much sense of the grammar description there. So
 # I'm choosing to just skip most of it instead
 def attributeClause =
-    ( ATTRIBUTE attributeName         '('  (--> ')')  ')'
-    | CUSTOM-ATTRIBUTE IS className [ '('  (--> ')')  ')' ]
+    ( ATTRIBUTE ['TYPE'] (attributeName : qualifiedWord) [managedArguments]
+    | CUSTOM-ATTRIBUTE [IS] (className [managedArguments])+
     )+
 end
 
@@ -4662,23 +5617,23 @@ def compilerStatement =
 end
 
 def compilerDirective =
-    ('\u0024' SET)
-    (--> ('\u0024' SET | divisionStart | sourceUnit | verb))
+    ('$' SET)
+    (--> ('$' SET | divisionStart | sourceUnit | verb))
 end
 
 def compilerIfStatement =
-    '\u0024' IF operand [ SET | [NOT] DEFINED | [NOT] ('<' | '>' | '=') operand ]
+    '$' IF operand [ SET | [NOT] DEFINED | [NOT] ('<' | '>' | '=') operand ]
         # FIXME: Anything can go inside an $IF condition.
         (compilerStatement | nestedStatements)
-    ['\u0024' ELSE
+    ['$' ELSE
         # FIXME: Anything can go inside an $IF condition.
         (compilerStatement | nestedStatements)
     ]
-    '\u0024' END
+    '$' END
 end
 
 def compilerDisplayStatement =
-    '\u0024' DISPLAY ( VCS '=' literal | textName )
+    '$' DISPLAY ( VCS '=' literal | textName )
 end
 
 # This overrides the CobolPreprocessing definition.
@@ -4714,6 +5669,7 @@ def sectionStart =
     | THREAD-LOCAL-STORAGE
     | OBJECT-STORAGE
     | LOCAL-STORAGE
+    | EXTENDED-STORAGE
     | LINKAGE
     | COMMUNICATION
     | OBJECT
@@ -4733,6 +5689,7 @@ def paragraphStart =
     | FILE-CONTROL
     | I-O-CONTROL
     | CLASS-CONTROL
+    | RECEIVE-CONTROL
     ) .
 end
 
@@ -4801,7 +5758,7 @@ def function =
       ( functionName : 'RANDOM' ) [ '(' [argument] ')' ]              # *ANS85
 
     | # fn/1'
-      ( functionName : 'TRIM'   ) '(' argument [LEADING|TRAILING] ')' # *OC
+      ( functionName : 'TRIM'   ) '(' argument [[','] (LEADING|TRAILING)] ')' # *OC
 
     | # fn/2
       ( functionName :
@@ -4854,17 +5811,162 @@ def function =
 end
 
 def identifier =
-    ( qualifiedLinageCounter
+    ( (%not creationStart) plainIdentifier (%not memberStart)
+    | (%at managedStart) managedExpression
+    )
+end
+
+# Only there to find out quickly that something is not a managedExpression.
+private def managedStart =
+    ( '(' | 'NEW' | 'TYPE' | 'SIZE' | 'TABLE'
+    | alphanumericLiteral memberStart
+    | anyWord (memberStart | '(' | OF | IN | ++ '.')
+    )
+end
+
+private def plainIdentifier =
+    ( cicsValue
+    | qualifiedLinageCounter
     | qualifiedReportCounter
     | identifier_format6
     | identifier_format1
+    | identifier_format2 (%not '(')
+    | functionWithoutKeyword
     | identifier_format2
     | dataAddressIdentifier
     )
 end
 
+# [MF managed COBOL] What objects have: members, elements, and a type.
+#
+#    OutputBox::Text
+#    type System.Math::Max(a, b)
+#    new StringBuilder("abc")
+#    (x as type Customer)::Orders[1]
+def managedExpression =
+    ( creation (memberAccess | index)*
+    | sizeOf: 'SIZE' OF identifier
+    | managedBase (memberAccess | index)+
+    )
+end
+
+private def managedBase =
+    ( plainIdentifier (%at memberStart)
+    | literal: alphanumericLiteral
+    | typeOf: 'TYPE' 'OF' managedTypeName
+    | type: 'TYPE' managedTypeName
+    | (%at (balanced memberStart)) '(' managedArgument ')'
+    | type: ( cobolWord : anyWord )          # E.g. string::Format.
+    )
+end
+
+private def balanced =
+    '(' ( balanced | (%not ('(' | ')' | .)) _ )* ')'
+end
+
+private def memberStart =
+    ( ':' ++ ':' | '[' )
+end
+
+private def creationStart =
+    ( 'NEW' ( 'TYPE' anyWord | qualifiedWord ('(' | '[') )
+    | 'TYPE' ['OF'] qualifiedWord [typeArguments] ':' ++ ':'
+    | 'TYPE' 'OF' cobolWord typeNameGoesOn
+    )
+end
+
+def creation =
+    ( newObject | newTable )
+end
+
+# table of string ("a" "b")
+private def newTable =
+    'TABLE' OF managedTypeName '(' argument (argument)+ ')'
+end
+
+private def newObject =
+    'NEW'
+    ( 'TYPE' managedTypeName
+    | (%at (qualifiedWord ('(' | '['))) managedTypeName
+    | (%at cobolWord) managedTypeName
+    )
+    [index]                                  # The size of an array.
+    [managedArguments]
+end
+
+def memberAccess =
+    ':' ++ ':' ( memberName : (anyWord | alphanumericLiteral) )
+    [ typeArguments managedArguments
+    | managedArguments
+    | referenceModifier
+    ]
+end
+
+def index =
+    '[' argument (argument)* [ ':' [argument] ] ']'
+end
+
+def managedArguments =
+    '(' (managedArgument)* ')'
+end
+
+def managedArgument =
+    [ [BY] (VALUE | REFERENCE | CONTENT | 'OUTPUT') (%not ('(' | '::' | OF | IN | ')')) ]
+    [ parameterName '=' ]
+    ( anonymousMethod
+    | addressOf
+    | argument
+    )
+    [ AS typeName ]
+end
+
+def anonymousMethod =
+    'DELEGATE'
+    [ USING (formalParameter)+ ]
+    [ RETURNING dataName AS typeName ]
+    nestedStatements
+    'END-DELEGATE'
+end
+
+private def managedTypeName =
+    ['TYPE'] qualifiedWord [SIGNED | UNSIGNED]
+    [typeArguments] ['?'] (arrayRank)*
+end
+
+def typeArguments =
+    '[' (typeName)+ ']'
+end
+
+def arrayRank =
+    '[' ']'
+end
+
+# A name with a namespace.
+private def qualifiedWord =
+    ( cobolWord | cobolWord : anyWord )
+    [ ++ (('.' ++ (cobolWord : anyWord))+) ]
+end
+
+# Any word, also one which is reserved.
+private def anyWord =
+    [ '#' (%at (++ (@WORD _))) ] (@WORD _) [ ++ ((@WORD _ | @NUMBER _ | '-' | '_')+) ]
+end
+
+# The keyword FUNCTION can be left out for functions which are named in the
+# REPOSITORY paragraph. Without a symbol table we can't tell these from
+# subscripted data items, so this is only for what subscripts can't be: no
+# arguments, literals, or expressions.
+def functionWithoutKeyword =
+    ( functionName
+    | functionName : ('LENGTH' | 'BYTE-LENGTH')
+    )
+    '(' [ argument ([','] argument)* [[','] (LEADING | TRAILING)] ] ')'
+    [referenceModifier]
+end
+
 def identifier_format1 =
-    function [referenceModifier]
+    # Commas do not get skipped inside of a function, which starts here.
+    [','] function [referenceModifier]
 end
 
 def identifier_format2 =
@@ -4905,7 +6007,7 @@ def argument =
 end
 
 def qualifier =
-    ((IN | OF) dataName)+
+    ((IN | OF) (dataName | SELF))+           # SELF: NetCOBOL for .NET
 end
 
 def subscript =
@@ -5002,7 +6104,11 @@ hiding def bitwiseExclusiveDisjunction =
 end
 
 hiding def bitwiseConjunction =
-    expression (B-AND expression)*
+    shifted (B-AND shifted)*
+end
+
+hiding def shifted =
+    expression ((B-SHIFT-L | B-SHIFT-R | B-SHIFT-LC | B-SHIFT-RC) expression)*
 end
 
 hiding def expression = 
@@ -5020,7 +6126,7 @@ hiding def term =
 end
 
 hiding def factor =
-    base (power: ('*' ++ '*') base)* 
+    base (power: ('*' ++ '*' | '^') base)* 
 end
 
 hiding def base =
@@ -5035,7 +6141,7 @@ end
 private def atom =
     ( zeroAtom       : zero
     | identifierAtom : identifier
-    | numericAtom    : numeric
+    | numericAtom    : (numeric | alphanumericHexadecimal)
     | nested: '(' bitwiseInclusiveDisjunction ')'
     )
 end
@@ -5043,6 +6149,7 @@ end
 # This is a helper for use in other rules.
 private def moreArithmeticOp =
     ( B-AND | B-OR | B-XOR | B-EXOR
+    | B-SHIFT-L | B-SHIFT-R | B-SHIFT-LC | B-SHIFT-RC
     | '+' | '-' | ('*' ++ '*') | '*' | '/'
     )
 end
@@ -5091,7 +6198,7 @@ def condition =
     disjunction
 end
 
-hiding def disjunction = conjunction (OR conjunction)*  end
+hiding def disjunction = conjunction ((OR | XOR) conjunction)*  end   # XOR: GNU Cobol
 hiding def conjunction = negation (AND negation)*       end
 hiding def negation    = [NOT] simpleCondition          end
 
@@ -5108,6 +6215,7 @@ private def simpleCondition =
     | signCondition
     | omittedArgumentCondition
     | relationCondition
+    | instanceCondition
     | classCondition            #< After relationCondition, to avoid overlap.
     | conditionNameCondition    #< Last, for good reason. See rule for more.
     )
@@ -5156,6 +6264,11 @@ end
 #
 # We overcome this problem by making sure we're not possibly mismatching a
 # relation operator. 
+# [MF managed COBOL]
+def instanceCondition =
+    identifier [IS] [not: NOT] 'INSTANCE' 'OF' typeName
+end
+
 def classCondition =
     identifier  (%not relop)  [IS] [not: NOT] classType
 end
@@ -5312,7 +6425,7 @@ end
 
 def greaterThanOp    = (GREATER [THAN]               | '>'       )  end
 def lessThanOp       = (LESS [THAN]                  | '<'       )  end
-def equalToOp        = (EQUAL [TO]                   | '='       )  end
+def equalToOp        = (EQUAL [TO]                   | '=' (%not (++ '=')) )  end
 def greaterOrEqualOp = (GREATER [THAN] OR EQUAL [TO] | '>' ++ '=')  end
 def lessOrEqualOp    = (LESS    [THAN] OR EQUAL [TO] | '<' ++ '=')  end 
 
@@ -5373,10 +6486,28 @@ end
 
 private def justAName =
     (%not hexadecimalLiteral)
+    (%not (('Z' | 'U' | 'UX' | 'B' | 'N') ++ (@STRING _)))
+    (%not verbPhrase)
     ( cobolWord
     | cobolWord: 'OPTIONS'             # Issue 2: only a keyword as the start of a paragraph.
+    | cobolWord: ('TITLE' (%not (@STRING _)))        # Only a keyword as a directive.
+    | cobolWord: ('#' ++ anyWord)      # [MF managed COBOL] A reserved word as a name.
     )
 end 
+
+# The verbs of these statements are not reserved in all dialects, and so may be
+# names. This is how to tell that they're not.
+private def verbPhrase =
+    ( 'JSON' ('GENERATE' | 'PARSE')
+    | 'RESUME' 'AT'
+    | 'ENTER' ('C' | 'TAL') (%not (USING | .))
+    | 'DECLARE' cobolWord ('AS' | '=')
+    | ('TRY' | 'CATCH' | 'FINALLY' | 'SYNC') (%at (--> ('END-TRY' | 'END-SYNC')))
+    | 'END-TRY'
+    | 'END-SYNC'
+    | ('ATTACH' | 'DETACH') ('METHOD' | 'DELEGATE' | 'NEW')
+    )
+end
 
 # Full Qualified Data name with subscripts.
 def qualifiedDataName =
@@ -5453,7 +6584,7 @@ def className =
 end
 
 def typeSpecifier =
-    justAName
+    managedTypeName
 end
 
 def parameterName =
@@ -5497,7 +6628,7 @@ def valuetypeName =
 end
 
 def typeName = 
-    justAName
+    managedTypeName
 end
 
 def attributeName =
@@ -5586,7 +6717,7 @@ def literal =
     # If/When this causes problems I would suggest looking at the option of
     # a symbol table rather than making the grammar even more complex...
      
-    ( literalValue (concatenatedLiteral)*
+    ( literalValue (concatenatedLiteral)* (%not (':' ++ ':'))
     | constant (concatenatedLiteral)+
     )
 end
@@ -5649,7 +6780,8 @@ def numericLiteral =
 end
 
 def numeric =
-    ( decimal
+    ( floatingPoint
+    | decimal
     | integer
     | booleanLiteral
     | hexadecimal
@@ -5666,13 +6798,20 @@ def integer =
 end
 
 def floatingPoint =
-    ( ['+' | '-'] ++ uintgr
-    | uintgr
+    ( ( ['+' | '-'] ++ uintgr
+      | uintgr
+      )
+      ++ . ++ uintgr ++ exponent
+    | ('+' | '-') ++ . ++ uintgr ++ exponent
+    | . ++ uintgr ++ exponent
     )
-    ++ . ++ uintgr ++ 'E' ++ ['+' | '-'] ++ uintgr
 end
 
-def addressOf    =  ADDRESS     [OF] identifier  end
+def addressOf =
+    ( 'ADDRESS' ['OF'] ('PROGRAM' | 'PROCEDURE' | 'FUNCTION') (literal | identifier)   # ISO 2002, GNU Cobol
+    | ADDRESS [OF] identifier
+    )
+end
 def lengthOf     =  LENGTH      [OF] identifier  end
 def byteLengthOf =  BYTE-LENGTH [OF] identifier  end
 
@@ -5748,6 +6887,12 @@ end
 #
 # [FJ COBOL2000]
 #   "Fujitsu Siemens COBOL2000 V1.4"
+#
+# [HP NonStop]
+#   "HP COBOL Manual for TNS/E Programs"
+#
+# [IBM ILE COBOL]
+#   "IBM i 7.3 Programming IBM Rational Development Studio for i ILE COBOL Language Reference"
 #
 # [RM/COBOL]
 #   "Liant Software Corporation RM/COBOL Language Reference Manual Second Edition"
