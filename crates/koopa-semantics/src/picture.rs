@@ -1,0 +1,269 @@
+//! PICTURE character-strings.
+
+/// What a picture says an item can hold.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Category {
+    Alphabetic,
+    Alphanumeric,
+    AlphanumericEdited,
+    Numeric,
+    NumericEdited,
+    /// Numeric with an exponent, e.g. `+9.9(5)E+99`.
+    ExternalFloat,
+    National,
+    NationalEdited,
+    Dbcs,
+    Boolean,
+}
+
+/// An analysed picture.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Picture {
+    /// The normalised (upper case) picture string.
+    pub text: String,
+    pub category: Category,
+    /// Character positions, as occupied with USAGE DISPLAY. `S`, `V` and `P`
+    /// do not take any.
+    pub positions: u32,
+    /// Digit positions, without those implied by `P`.
+    pub digits: u32,
+    /// Power of ten of the last digit, negated: `9(3)V99` has scale 2, and
+    /// `9(3)PP` has scale -2.
+    pub scale: i32,
+    pub signed: bool,
+}
+
+/// SPECIAL-NAMES settings which change the meaning of pictures.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PictureSettings {
+    pub decimal_point_is_comma: bool,
+    /// Currency symbols; `$` unless the program says otherwise.
+    pub currency: Vec<char>,
+}
+
+impl Default for PictureSettings {
+    fn default() -> PictureSettings {
+        PictureSettings { decimal_point_is_comma: false, currency: vec!['$'] }
+    }
+}
+
+/// Longest string we are willing to expand; far beyond any compiler limit.
+const MAX_POSITIONS: usize = 1 << 28;
+
+impl Picture {
+    pub fn parse(text: &str, settings: &PictureSettings) -> Result<Picture, String> {
+        let text: String = text.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_uppercase();
+        let currency = |c: char| settings.currency.iter().any(|s| s.to_ascii_uppercase() == c);
+        let (point, comma) = if settings.decimal_point_is_comma { (',', '.') } else { ('.', ',') };
+
+        // (symbol, repetitions). CR and DB become the symbols 'C' and 'D'.
+        let runs = runs(&text, &currency)?;
+        if runs.is_empty() {
+            return Err("empty picture".into());
+        }
+        let count = |c: char| runs.iter().filter(|r| r.0 == c).map(|r| r.1).sum::<usize>();
+        let has = |c: char| count(c) > 0;
+
+        if has('S') && (runs[0] != ('S', 1) || count('S') > 1) {
+            return Err(format!("misplaced S in picture {text}"));
+        }
+        if count('V') + count(point) > 1 {
+            return Err(format!("more than one decimal point in picture {text}"));
+        }
+
+        let float = has('E');
+        let insertion = has('B') || has('0') || has('/');
+        let currency_count: usize = runs.iter().filter(|r| r.0 == '$').map(|r| r.1).sum();
+        let numeric_editing = has('Z') || has('*') || has('+') || has('-') || has('C') || has('D')
+            || has(point) || has(comma) || currency_count > 0;
+
+        let category = if has('N') {
+            if insertion { Category::NationalEdited } else { Category::National }
+        } else if has('G') {
+            Category::Dbcs
+        } else if has('1') {
+            Category::Boolean
+        } else if float {
+            Category::ExternalFloat
+        } else if has('X') || (has('A') && has('9')) {
+            if numeric_editing {
+                return Err(format!("picture {text} mixes alphanumeric and numeric editing symbols"));
+            }
+            if insertion { Category::AlphanumericEdited } else { Category::Alphanumeric }
+        } else if has('A') {
+            if numeric_editing {
+                return Err(format!("picture {text} mixes alphabetic and numeric editing symbols"));
+            }
+            if has('0') || has('/') { Category::AlphanumericEdited } else { Category::Alphabetic }
+        } else if numeric_editing || insertion {
+            Category::NumericEdited
+        } else if has('9') {
+            Category::Numeric
+        } else {
+            return Err(format!("picture {text} has no character positions"));
+        };
+
+        let mut p = Picture { text: text.clone(), category, positions: 0, digits: 0, scale: 0, signed: false };
+        let positions: usize =
+            runs.iter().map(|&(c, n)| match c { 'S' | 'V' | 'P' => 0, 'C' | 'D' => 2 * n, _ => n }).sum();
+        p.positions = positions as u32;
+
+        if matches!(category, Category::Numeric | Category::NumericEdited | Category::ExternalFloat) {
+            p.signed = has('S') || has('+') || has('-') || has('C') || has('D');
+            p.count_digits(&runs, point, comma);
+        }
+        Ok(p)
+    }
+
+    /// Finds `digits` and `scale`. In a floating insertion string the first
+    /// symbol is not a digit position, the others are.
+    fn count_digits(&mut self, runs: &[(char, usize)], point: char, comma: char) {
+        let total = |c: char| runs.iter().filter(|r| r.0 == c).map(|r| r.1).sum::<usize>();
+        let floating = ['+', '-', '$'].into_iter().find(|&c| total(c) > 1);
+        let mut seen_floating = false;
+        let mut after_point = false;
+        let (mut p_before, mut p_after) = (0i32, 0i32);
+        for &(c, n) in runs {
+            let digits = match c {
+                'E' => break,
+                '9' | 'Z' | '*' => n,
+                c if Some(c) == floating => {
+                    let d = if seen_floating { n } else { n - 1 };
+                    seen_floating = true;
+                    d
+                }
+                'V' => {
+                    after_point = true;
+                    0
+                }
+                'P' => {
+                    if self.digits == 0 { p_before += n as i32 } else { p_after += n as i32 }
+                    0
+                }
+                c if c == point && c != comma => {
+                    after_point = true;
+                    0
+                }
+                _ => 0,
+            };
+            self.digits += digits as u32;
+            if after_point {
+                self.scale += digits as i32;
+            }
+        }
+        if p_before > 0 {
+            // PP9(3), or VPP9(3): all digits are to the right of the point.
+            self.scale = p_before + self.digits as i32;
+        } else if p_after > 0 {
+            self.scale = -p_after;
+        }
+    }
+
+    pub fn is_numeric(&self) -> bool {
+        self.category == Category::Numeric
+    }
+}
+
+fn runs(text: &str, currency: &dyn Fn(char) -> bool) -> Result<Vec<(char, usize)>, String> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut runs: Vec<(char, usize)> = Vec::new();
+    let mut total = 0usize;
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        i += 1;
+        let symbol = match c {
+            'C' if chars.get(i) == Some(&'R') => {
+                i += 1;
+                'C'
+            }
+            'D' if chars.get(i) == Some(&'B') => {
+                i += 1;
+                'D'
+            }
+            c if currency(c) => '$',
+            'A' | 'B' | 'E' | 'G' | 'N' | 'P' | 'S' | 'V' | 'X' | 'Z' | '9' | '0' | '1' | '/' | ',' | '.' | '+'
+            | '-' | '*' => c,
+            _ => return Err(format!("unsupported symbol {c} in picture {text}")),
+        };
+        let mut n = 1usize;
+        if chars.get(i) == Some(&'(') {
+            let close = chars[i..].iter().position(|&c| c == ')').ok_or_else(|| format!("missing ) in picture {text}"))?;
+            let digits: String = chars[i + 1..i + close].iter().collect();
+            n = digits.parse().map_err(|_| format!("bad repetition ({digits}) in picture {text}"))?;
+            if n == 0 {
+                return Err(format!("repetition of zero in picture {text}"));
+            }
+            i += close + 1;
+        }
+        total = total.saturating_add(n);
+        if total > MAX_POSITIONS {
+            return Err(format!("picture {text} is too long"));
+        }
+        match runs.last_mut() {
+            Some(last) if last.0 == symbol => last.1 += n,
+            _ => runs.push((symbol, n)),
+        }
+    }
+    Ok(runs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// (category, positions, digits, scale, signed)
+    fn pic(text: &str) -> (Category, u32, u32, i32, bool) {
+        let p = Picture::parse(text, &PictureSettings::default()).unwrap();
+        (p.category, p.positions, p.digits, p.scale, p.signed)
+    }
+
+    #[test]
+    fn plain_pictures() {
+        use Category::*;
+        assert_eq!(pic("X(10)"), (Alphanumeric, 10, 0, 0, false));
+        assert_eq!(pic("xxx"), (Alphanumeric, 3, 0, 0, false));
+        assert_eq!(pic("A(3)"), (Alphabetic, 3, 0, 0, false));
+        assert_eq!(pic("A9"), (Alphanumeric, 2, 0, 0, false));
+        assert_eq!(pic("S9(5)V99"), (Numeric, 7, 7, 2, true));
+        assert_eq!(pic("9(4)"), (Numeric, 4, 4, 0, false));
+        assert_eq!(pic("V9(3)"), (Numeric, 3, 3, 3, false));
+        assert_eq!(pic("N(4)"), (National, 4, 0, 0, false));
+        assert_eq!(pic("G(4)"), (Dbcs, 4, 0, 0, false));
+    }
+
+    #[test]
+    fn scaling_positions() {
+        assert_eq!(pic("9(3)PP"), (Category::Numeric, 3, 3, -2, false));
+        assert_eq!(pic("PP9(3)"), (Category::Numeric, 3, 3, 5, false));
+        assert_eq!(pic("SVPP9(3)"), (Category::Numeric, 3, 3, 5, true));
+        assert_eq!(pic("S9(3)PPV"), (Category::Numeric, 3, 3, -2, true));
+    }
+
+    #[test]
+    fn edited_pictures() {
+        use Category::*;
+        assert_eq!(pic("ZZ,ZZ9.99"), (NumericEdited, 9, 7, 2, false));
+        assert_eq!(pic("$$,$$9.99CR"), (NumericEdited, 11, 6, 2, true));
+        assert_eq!(pic("-(5)9"), (NumericEdited, 6, 5, 0, true));
+        assert_eq!(pic("+9(3)"), (NumericEdited, 4, 3, 0, true));
+        assert_eq!(pic("***9DB"), (NumericEdited, 6, 4, 0, true));
+        assert_eq!(pic("99/99/9999"), (NumericEdited, 10, 8, 0, false));
+        assert_eq!(pic("XXBXX"), (AlphanumericEdited, 5, 0, 0, false));
+        assert_eq!(pic("+9.9(5)E+99"), (ExternalFloat, 12, 6, 5, true));
+    }
+
+    #[test]
+    fn special_names_settings() {
+        let s = PictureSettings { decimal_point_is_comma: true, currency: vec!['F'] };
+        let p = Picture::parse("FF.FF9,99", &s).unwrap();
+        assert_eq!((p.category, p.positions, p.digits, p.scale), (Category::NumericEdited, 9, 6, 2));
+    }
+
+    #[test]
+    fn invalid_pictures() {
+        for bad in ["", "S", "9S", "9V9V9", "X(", "X(0)", "X(Y)", "Q", "XZ", "9(999999999999)"] {
+            assert!(Picture::parse(bad, &PictureSettings::default()).is_err(), "{bad}");
+        }
+    }
+}

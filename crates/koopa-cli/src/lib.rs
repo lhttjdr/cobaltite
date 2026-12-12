@@ -1,5 +1,7 @@
 //! Support code for the `koopa` command line tool, shared with its tests.
 
+pub mod semantic;
+
 pub mod report {
     //! Per-file statistics in the format of `tools/golden-parser`.
 

@@ -1,0 +1,187 @@
+//! How much storage elementary items take, per compiler.
+//!
+//! IBM: Enterprise COBOL for z/OS Language Reference, "USAGE clause" and
+//! "SYNCHRONIZED clause". Micro Focus: its defaults, i.e. byte-granular
+//! binary items (NOIBMCOMP).
+
+use crate::picture::{Category, Picture};
+
+/// The compiler whose rules apply.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Dialect {
+    /// IBM Enterprise COBOL for z/OS, 31-bit addressing.
+    #[default]
+    Ibm,
+    MicroFocus,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Usage {
+    Display,
+    /// DBCS, two bytes per character.
+    Display1,
+    National,
+    /// COMP, COMP-4, BINARY.
+    Binary,
+    /// COMP-5: binary, using the full range of the storage.
+    NativeBinary,
+    /// COMP-X: unsigned binary sized in bytes (Micro Focus).
+    CompX,
+    /// COMP-3, PACKED-DECIMAL.
+    Packed,
+    /// COMP-1.
+    Float,
+    /// COMP-2.
+    Double,
+    Index,
+    Pointer,
+    ProcedurePointer,
+    ObjectReference,
+    /// One we have no storage rules for.
+    Other(String),
+}
+
+impl Usage {
+    /// From the text of a `usageOperand`, upper case.
+    pub fn from_text(text: &str) -> Usage {
+        let first = text.split_whitespace().next().unwrap_or_default();
+        match first {
+            "DISPLAY" => Usage::Display,
+            "DISPLAY-1" => Usage::Display1,
+            "NATIONAL" => Usage::National,
+            "BINARY" | "COMP" | "COMPUTATIONAL" | "COMP-4" | "COMPUTATIONAL-4" => Usage::Binary,
+            "COMP-5" | "COMPUTATIONAL-5" => Usage::NativeBinary,
+            "COMP-X" | "COMPUTATIONAL-X" => Usage::CompX,
+            "COMP-3" | "COMPUTATIONAL-3" | "PACKED-DECIMAL" => Usage::Packed,
+            "COMP-1" | "COMPUTATIONAL-1" => Usage::Float,
+            "COMP-2" | "COMPUTATIONAL-2" => Usage::Double,
+            "INDEX" => Usage::Index,
+            "POINTER" => Usage::Pointer,
+            "PROCEDURE-POINTER" => Usage::ProcedurePointer,
+            "OBJECT" => Usage::ObjectReference,
+            _ => Usage::Other(text.to_string()),
+        }
+    }
+
+    /// Usages which go without a picture.
+    pub fn is_self_describing(&self) -> bool {
+        matches!(
+            self,
+            Usage::Float
+                | Usage::Double
+                | Usage::Index
+                | Usage::Pointer
+                | Usage::ProcedurePointer
+                | Usage::ObjectReference
+        )
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sign {
+    pub leading: bool,
+    pub separate: bool,
+}
+
+/// Bytes taken by one elementary item, or why that cannot be told.
+pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, dialect: Dialect) -> Result<u64, String> {
+    match usage {
+        Usage::Float | Usage::Index | Usage::Pointer => return Ok(4),
+        Usage::Double => return Ok(8),
+        Usage::ObjectReference => return Ok(4),
+        Usage::ProcedurePointer => return Ok(if dialect == Dialect::Ibm { 8 } else { 4 }),
+        Usage::Other(u) => return Err(format!("no storage rules for USAGE {u}")),
+        _ => {}
+    }
+    let p = picture.ok_or("no PICTURE")?;
+    let wide = matches!(p.category, Category::National | Category::NationalEdited | Category::Dbcs);
+    let needs_numeric = |u: &str| {
+        if p.is_numeric() { Ok(p.digits as u64) } else { Err(format!("USAGE {u} needs a numeric picture, not {}", p.text)) }
+    };
+    Ok(match usage {
+        Usage::Display if wide => 2 * p.positions as u64,
+        Usage::Display => p.positions as u64 + (p.is_numeric() && p.signed && sign.is_some_and(|s| s.separate)) as u64,
+        Usage::Display1 => 2 * p.positions as u64,
+        Usage::National => {
+            2 * (p.positions as u64 + (p.is_numeric() && p.signed && sign.is_some_and(|s| s.separate)) as u64)
+        }
+        Usage::Packed => needs_numeric("COMP-3")? / 2 + 1,
+        Usage::Binary | Usage::NativeBinary => binary_size(needs_numeric("COMP")?, p.signed, dialect)?,
+        Usage::CompX => match dialect {
+            Dialect::Ibm => return Err("COMP-X is not an IBM usage".into()),
+            Dialect::MicroFocus if p.category == Category::Alphanumeric => p.positions as u64,
+            Dialect::MicroFocus => binary_size(needs_numeric("COMP-X")?, false, dialect)?,
+        },
+        _ => unreachable!("handled above"),
+    })
+}
+
+fn binary_size(digits: u64, signed: bool, dialect: Dialect) -> Result<u64, String> {
+    match dialect {
+        Dialect::Ibm => match digits {
+            1..=4 => Ok(2),
+            5..=9 => Ok(4),
+            10..=18 => Ok(8),
+            _ => Err(format!("a binary item cannot have {digits} digits")),
+        },
+        Dialect::MicroFocus => {
+            if digits > 18 {
+                return Err(format!("a binary item cannot have {digits} digits"));
+            }
+            // The fewest bytes which hold the largest value.
+            let largest = 10u128.pow(digits as u32) - 1;
+            Ok((1..=8).find(|b| largest < 1u128 << (8 * b - signed as u32)).unwrap_or(8) as u64)
+        }
+    }
+}
+
+/// The boundary a SYNCHRONIZED item is put on.
+pub fn sync_alignment(usage: &Usage, size: u64) -> u64 {
+    match usage {
+        Usage::Binary | Usage::NativeBinary if size == 2 => 2,
+        Usage::Binary | Usage::NativeBinary => 4,
+        Usage::Float | Usage::Index | Usage::Pointer | Usage::ObjectReference => 4,
+        Usage::Double | Usage::ProcedurePointer => 8,
+        _ => 1,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::picture::PictureSettings;
+
+    fn size(pic: &str, usage: &str, dialect: Dialect) -> Result<u64, String> {
+        let p = Picture::parse(pic, &PictureSettings::default()).unwrap();
+        size_of(Some(&p), &Usage::from_text(usage), None, dialect)
+    }
+
+    #[test]
+    fn ibm_sizes() {
+        let ibm = |p, u| size(p, u, Dialect::Ibm).unwrap();
+        assert_eq!(ibm("S9(4)", "COMP"), 2);
+        assert_eq!(ibm("S9(5)", "BINARY"), 4);
+        assert_eq!(ibm("S9(9)", "COMP-5"), 4);
+        assert_eq!(ibm("S9(10)", "COMP-4"), 8);
+        assert_eq!(ibm("S9(7)V99", "COMP-3"), 5);
+        assert_eq!(ibm("S9(6)", "PACKED-DECIMAL"), 4);
+        assert_eq!(ibm("S9(7)", "DISPLAY"), 7);
+        assert_eq!(ibm("N(5)", "NATIONAL"), 10);
+        assert_eq!(ibm("G(5)", "DISPLAY-1"), 10);
+        assert!(size("X(4)", "COMP", Dialect::Ibm).is_err());
+        assert!(size("S9(19)", "COMP", Dialect::Ibm).is_err());
+        assert!(size("9(4)", "COMP-X", Dialect::Ibm).is_err());
+    }
+
+    #[test]
+    fn micro_focus_binary_sizes() {
+        // Digits needing 1 to 8 bytes.
+        let signed = [1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8, 8];
+        let unsigned = [1, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 7, 7, 8, 8];
+        for d in 1..=18usize {
+            assert_eq!(size(&format!("S9({d})"), "COMP", Dialect::MicroFocus), Ok(signed[d - 1]), "S9({d})");
+            assert_eq!(size(&format!("9({d})"), "COMP", Dialect::MicroFocus), Ok(unsigned[d - 1]), "9({d})");
+        }
+        assert_eq!(size("X(2)", "COMP-X", Dialect::MicroFocus), Ok(2));
+    }
+}

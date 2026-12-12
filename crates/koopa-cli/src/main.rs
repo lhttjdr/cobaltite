@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use koopa_cli::{files, report};
+use koopa_cli::{files, report, semantic};
 use koopa_parser::{CobolParser, ParseResults, ParserConfig, SourceFormat, TabStops};
 
 const USAGE: &str = "\
@@ -22,6 +22,14 @@ Commands:
                                    on each syntax tree.
   batch <source>...                Parse, and print statistics per file as
                                    tab separated values.
+  layout <source>...               Print the offset and length of every data
+                                   item. ~ marks offsets which vary with
+                                   an OCCURS DEPENDING ON, ? what cannot
+                                   be told.
+  check <source>...                Report names which are not defined or
+                                   ambiguous, and wrong data descriptions.
+                                   Uncertain ones may be due to missing
+                                   copybooks or unsupported syntax.
   help                             Show this text.
 
 Options for all commands:
@@ -34,6 +42,10 @@ Options for all commands:
   --grammars <folder>              Load grammar files (Cobol.kg, ...) from the
                                    folder instead of the built-in ones.
   -r, --recursive                  Also look in subfolders of folders.
+
+Options for layout and check:
+  --dialect <IBM|MF>               Whose storage rules to use: IBM Enterprise
+                                   COBOL (default) or Micro Focus.
 
 Options for parse:
   -o, --output <path>              Output file, or folder for many files.
@@ -53,8 +65,8 @@ Options for batch:
                                    differences.
   --no-hash                        Skip the XML hash column (faster).
 
-Exit status: 0 if all files parsed, 1 if some failed, 2 for bad usage,
-3 for I/O errors.
+Exit status: 0 if all files parsed, 1 if some failed (or check found certain
+problems), 2 for bad usage, 3 for I/O errors.
 ";
 
 struct Options {
@@ -68,6 +80,7 @@ struct Options {
     count: bool,
     expected: Option<PathBuf>,
     hash: bool,
+    dialect: koopa_semantics::Dialect,
     args: Vec<String>,
 }
 
@@ -83,6 +96,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         count: false,
         expected: None,
         hash: true,
+        dialect: Default::default(),
         args: Vec::new(),
     };
     let mut i = 0;
@@ -120,6 +134,14 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--java-compat" => o.java_compat = true,
             "--count" => o.count = true,
             "--expected" => o.expected = Some(PathBuf::from(value(&mut i, a)?)),
+            "--dialect" => {
+                let v = value(&mut i, a)?;
+                o.dialect = match v.to_uppercase().as_str() {
+                    "IBM" => koopa_semantics::Dialect::Ibm,
+                    "MF" => koopa_semantics::Dialect::MicroFocus,
+                    _ => return Err(format!("Unknown dialect: {} (use IBM or MF).", v)),
+                };
+            }
             "--no-hash" => o.hash = false,
             _ if a.starts_with('-') && a.len() > 1 => return Err(format!("Unknown option: {}", a)),
             _ => o.args.push(a.to_string()),
@@ -195,6 +217,8 @@ fn main() -> ExitCode {
         "parse" => cmd_parse(&o),
         "query" => cmd_query(&o),
         "batch" => cmd_batch(&o),
+        "layout" => cmd_semantic(&o, true),
+        "check" => cmd_semantic(&o, false),
         _ => {
             eprintln!("Unknown command: {}\n\n{}", command, USAGE);
             ExitCode::from(2)
@@ -365,6 +389,52 @@ fn cmd_query(o: &Options) -> ExitCode {
     } else {
         ExitCode::SUCCESS
     }
+}
+
+fn cmd_semantic(o: &Options, layout: bool) -> ExitCode {
+    let files = match inputs(o, 0) {
+        Ok(f) => f,
+        Err(code) => return code,
+    };
+    let parser = match make_parser(o, false) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("{}", e);
+            return ExitCode::from(2);
+        }
+    };
+    let mut failed = 0;
+    let mut out = std::io::stdout().lock();
+    for file in &files {
+        let results = match parser.parse_file(file) {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("{}: {}", file.display(), e);
+                return ExitCode::from(3);
+            }
+        };
+        report_messages(file, &results);
+        let tree = match &results.tree {
+            Some(t) if results.valid => t,
+            _ => {
+                eprintln!("Could not parse {}", file.display());
+                failed += 1;
+                continue;
+            }
+        };
+        let model = koopa_semantics::analyze(tree, koopa_semantics::Options { dialect: o.dialect });
+        let text = if layout {
+            model.programs.iter().map(semantic::layout).collect::<Vec<_>>().join("\n")
+        } else {
+            let (lines, certain) = semantic::problems(file, &model);
+            failed += certain;
+            lines.iter().map(|l| format!("{}\n", l)).collect()
+        };
+        if out.write_all(text.as_bytes()).is_err() {
+            return ExitCode::from(3);
+        }
+    }
+    if failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }
 
 fn load_expected(path: &Path) -> Result<HashMap<String, String>, String> {

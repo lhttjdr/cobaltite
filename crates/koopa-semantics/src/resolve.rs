@@ -1,0 +1,363 @@
+//! Third pass: what each name stands for.
+
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use koopa_core::trees::Tree;
+
+use crate::syntax::*;
+use crate::*;
+
+/// Special registers and system names, which are not declared.
+const BUILT_IN: &[&str] = &[
+    "RETURN-CODE", "SORT-RETURN", "SORT-CONTROL", "SORT-CORE-SIZE", "SORT-FILE-SIZE", "SORT-MESSAGE",
+    "SORT-MODE-SIZE", "TALLY", "WHEN-COMPILED", "SHIFT-IN", "SHIFT-OUT", "LINAGE-COUNTER", "PAGE-COUNTER",
+    "LINE-COUNTER", "DEBUG-ITEM", "DEBUG-LINE", "DEBUG-NAME", "DEBUG-SUB-1", "DEBUG-SUB-2", "DEBUG-SUB-3",
+    "DEBUG-CONTENTS", "XML-CODE", "XML-EVENT", "XML-TEXT", "XML-NTEXT", "XML-INFORMATION", "XML-NAMESPACE",
+    "XML-NAMESPACE-PREFIX", "XML-NNAMESPACE", "XML-NNAMESPACE-PREFIX", "JSON-CODE", "JSON-STATUS",
+    "JNIENVPTR", "DATE", "TIME", "DAY", "DAY-OF-WEEK", "CURRENT-DATE", "TIME-OF-DAY",
+    // Devices and channels.
+    "SYSIN", "SYSIPT", "SYSOUT", "SYSLIST", "SYSLST", "SYSPUNCH", "SYSPCH", "SYSERR", "CONSOLE", "CSP",
+    "C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C09", "C10", "C11", "C12", "S01", "S02", "S03",
+    "S04", "S05", "FORMFEED", "PRINTER", "TAB", "COMMAND-LINE", "ARGUMENT-NUMBER", "ARGUMENT-VALUE",
+    "ENVIRONMENT-NAME", "ENVIRONMENT-VALUE",
+];
+
+/// Those which can be qualified, by a file or a report.
+const COUNTERS: &[&str] = &["LINAGE-COUNTER", "PAGE-COUNTER", "LINE-COUNTER"];
+
+pub(crate) fn references(model: &mut Model) {
+    for id in 0..model.programs.len() {
+        let unit = model.programs[id].node.clone();
+        let items = &model.programs[id].items;
+        let entries = items.iter().enumerate().map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
+        let mut r =
+            Resolver { model, id, entries, references: Vec::new(), issues: Vec::new(), reported: HashSet::new() };
+        r.walk(&unit, Place::default());
+        let (references, issues) = (r.references, r.issues);
+        let p = &mut model.programs[id];
+        for old in &mut p.references {
+            if let Outcome::Resolved(t) = &mut old.outcome {
+                t.program = id;
+            }
+        }
+        p.references.extend(references);
+        p.issues.extend(issues);
+    }
+}
+
+/// Where we are in the program.
+#[derive(Clone, Copy, Default)]
+struct Place {
+    /// The section, in the procedure division.
+    section: Option<usize>,
+    /// The item whose description we are in.
+    item: Option<ItemId>,
+    /// In the data or the procedure division, or a SELECT statement.
+    active: bool,
+}
+
+struct Resolver<'a> {
+    model: &'a Model,
+    id: ProgramId,
+    /// The items by their node.
+    entries: HashMap<*const Tree, ItemId>,
+    references: Vec<Reference>,
+    issues: Vec<Issue>,
+    /// Undefined names are reported once.
+    reported: HashSet<(String, bool)>,
+}
+
+impl Resolver<'_> {
+    fn program(&self) -> &Program {
+        &self.model.programs[self.id]
+    }
+
+    fn walk(&mut self, node: &Rc<Tree>, place: Place) {
+        let is = |n: &str| node.is_node_named(n);
+        for c in node.children() {
+            let mut place = place;
+            match c.name().unwrap_or_default() {
+                "sourceUnit" => continue,
+                "dataDivision" | "procedureDivision" | "selectStatement" => place.active = true,
+                _ if !place.active => {}
+
+                // Definitions, clauses handled when building the model, and
+                // what does not have names we could resolve.
+                "selectClause" | "assignClause" | "levelNumber" | "entryName" | "redefinesClause"
+                | "renamesClause" | "indexedBy" | "pictureClause" | "usageClause" | "typeNameTypeClause"
+                | "sameAsClause" | "constantEntry" | "communicationDescriptionEntry" | "sectionName"
+                | "paragraphName" | "functionName" | "copyStatement" | "execSQLStatement" | "execCICSStatement" | "execDLIStatement"
+                | "execHTMLStatement" | "execTextDataStatement" | "cicsValue" | "unknown"
+                | "water" => continue,
+                "fileName" if is("fdFileDescriptionEntry") || is("sdFileDescriptionEntry") => continue,
+                "reportName" if is("reportDescriptionEntry") => continue,
+                "dataName" if is("reportGroupDescriptionEntry") => continue,
+                "screenName" if is("screenDescriptionEntry") => continue,
+
+                "section" | "declarativeSection" => {
+                    place.section = self.program().procedures.iter().position(|p| Rc::ptr_eq(&p.node, &c));
+                }
+                "dataDescriptionEntry" => {
+                    place.item = self.entries.get(&Rc::as_ptr(&c)).copied();
+                }
+                "procedureName" => {
+                    if let Some(name) = c.child_named("name") {
+                        self.procedure(&name, c.child_named("sectionName"), place);
+                    }
+                    continue;
+                }
+                // Can be a procedure as well.
+                "identifier" if is("debugDeclarative") && self.is_plain_unknown(&c) => {
+                    self.procedure(&c, None, place);
+                    continue;
+                }
+                "qualifiedDataName" => {
+                    if let Some(name) = c.child_named("dataName") {
+                        let qualifiers: Vec<Rc<Tree>> =
+                            c.child_named("qualifier").map(|q| q.children_named("dataName").to_vec()).unwrap_or_default();
+                        self.data(&name, &qualifiers, if is("keyIs") { place.item } else { None });
+                    }
+                    for s in c.children_named("subscript") {
+                        self.walk(&s, place);
+                    }
+                    continue;
+                }
+                "dataName" | "indexName" | "cdName" | "reportName" | "screenName" | "fileName" | "alphabetName"
+                | "integerConstant" | "alphanumericConstant" => {
+                    self.data(&c, &[], None);
+                    continue;
+                }
+                "name" if is("classType") => {
+                    self.data(&c, &[], None);
+                    continue;
+                }
+                _ => {}
+            }
+            self.walk(&c, place);
+        }
+    }
+
+    // -- data names ----------------------------------------------------------
+
+    /// `key_of`: the table, for names in its KEY phrase.
+    fn data(&mut self, node: &Rc<Tree>, qualifiers: &[Rc<Tree>], key_of: Option<ItemId>) {
+        let name = name_of(node);
+        if !name.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '#' | '$' | '@'))
+            || !name.chars().any(|c| c.is_alphabetic())
+        {
+            return; // A literal.
+        }
+        let wanted: Vec<String> = qualifiers.iter().map(|q| name_of(q)).collect();
+        let mut found = self.candidates(&name, &wanted);
+        if let (true, Some(table)) = (found.len() > 1, key_of) {
+            let own: Vec<Target> = found.iter().copied().filter(|t| self.is_in_table(*t, table)).collect();
+            if own.len() == 1 {
+                found = own;
+            }
+        }
+        if found.len() > 1 {
+            // All names of the containing items given: that one is meant, even
+            // if others have the same names among theirs.
+            let exact: Vec<Target> = found.iter().copied().filter(|t| self.chain(*t).len() == wanted.len()).collect();
+            if exact.len() == 1 && !wanted.is_empty() {
+                found = exact;
+            }
+        }
+        let built_in =
+            if wanted.is_empty() { BUILT_IN.contains(&name.as_str()) } else { COUNTERS.contains(&name.as_str()) };
+        let outcome = match found.as_slice() {
+            [one] => {
+                self.qualifiers(qualifiers, *one);
+                Outcome::Resolved(*one)
+            }
+            [] if built_in => {
+                for q in qualifiers {
+                    self.data(q, &[], None);
+                }
+                Outcome::BuiltIn
+            }
+            [] => Outcome::Undefined,
+            _ => Outcome::Ambiguous(found),
+        };
+        self.add(name, wanted, node, outcome, false);
+    }
+
+    /// Definitions with this name and these qualifiers; from the innermost
+    /// program which has any.
+    fn candidates(&self, name: &str, qualifiers: &[String]) -> Vec<Target> {
+        let mut program = Some(self.id);
+        while let Some(id) = program {
+            let p = &self.model.programs[id];
+            let found: Vec<Target> = p
+                .names
+                .get(name)
+                .into_iter()
+                .flatten()
+                .map(|&definition| Target { program: id, definition })
+                .filter(|t| id == self.id || self.is_global(*t))
+                .filter(|t| qualifies(&self.chain(*t), qualifiers))
+                .collect();
+            if !found.is_empty() {
+                return found;
+            }
+            program = p.parent;
+        }
+        Vec::new()
+    }
+
+    /// A name without qualifiers, which is not one of data.
+    fn is_plain_unknown(&self, identifier: &Rc<Tree>) -> bool {
+        let name = name_of(identifier);
+        !name.contains(' ') && self.candidates(&name, &[]).is_empty()
+    }
+
+    /// The item a definition belongs to.
+    fn item_of(&self, t: Target) -> Option<ItemId> {
+        let p = &self.model.programs[t.program];
+        match t.definition {
+            Definition::Item(i) => Some(i),
+            Definition::Condition(i) => Some(p.conditions[i].item),
+            Definition::Index(i) => Some(p.indexes[i].item),
+            _ => None,
+        }
+    }
+
+    /// The names which can qualify a definition, innermost first.
+    fn chain(&self, t: Target) -> Vec<&str> {
+        let p = &self.model.programs[t.program];
+        let Some(item) = self.item_of(t) else { return Vec::new() };
+        let mut out = p.containers(item);
+        if !matches!(t.definition, Definition::Item(_)) {
+            if let Some(n) = &p.items[item].name {
+                out.insert(0, n);
+            }
+        }
+        out
+    }
+
+    fn is_global(&self, t: Target) -> bool {
+        let p = &self.model.programs[t.program];
+        match t.definition {
+            Definition::File(i) => p.files[i].global,
+            Definition::Constant(i) => p.constants[i].global,
+            // The configuration section applies to contained programs.
+            Definition::Other(_) => true,
+            Definition::Procedure(_) => false,
+            _ => self.item_of(t).is_some_and(|i| {
+                let record = &p.items[p.record_of(i)];
+                record.global || record.file.is_some_and(|f| p.files[f].global)
+            }),
+        }
+    }
+
+    fn is_in_table(&self, t: Target, table: ItemId) -> bool {
+        let p = &self.model.programs[t.program];
+        let mut item = if t.program == self.id { self.item_of(t) } else { None };
+        while let Some(i) = item {
+            if i == table {
+                return true;
+            }
+            item = p.items[i].parent;
+        }
+        false
+    }
+
+    /// Qualifiers are references, too: to the containing items.
+    fn qualifiers(&mut self, nodes: &[Rc<Tree>], target: Target) {
+        let model = self.model;
+        let p = &model.programs[target.program];
+        let Some(item) = self.item_of(target) else { return };
+        let mut containers: Vec<Definition> = Vec::new();
+        let mut at = if matches!(target.definition, Definition::Item(_)) { p.items[item].parent } else { Some(item) };
+        while let Some(i) = at {
+            containers.push(Definition::Item(i));
+            at = p.items[i].parent;
+        }
+        containers.extend(p.items[p.record_of(item)].file.map(Definition::File));
+        let mut containers = containers.into_iter();
+        for n in nodes {
+            let name = name_of(n);
+            let found = containers.find(|d| match *d {
+                Definition::Item(i) => p.items[i].name.as_ref() == Some(&name),
+                Definition::File(i) => p.files[i].name == name,
+                _ => false,
+            });
+            if let Some(definition) = found {
+                let outcome = Outcome::Resolved(Target { program: target.program, definition });
+                self.references.push(Reference { name, qualifiers: Vec::new(), node: n.clone(), outcome });
+            }
+        }
+    }
+
+    // -- procedure names -----------------------------------------------------
+
+    fn procedure(&mut self, name_node: &Rc<Tree>, section: Option<Rc<Tree>>, place: Place) {
+        let name = name_of(name_node);
+        let model = self.model;
+        let p = &model.programs[self.id];
+        let named: Vec<usize> = (0..p.procedures.len()).filter(|&i| p.procedures[i].name == name).collect();
+        let found: Vec<usize> = match &section {
+            Some(s) => {
+                let s = name_of(s);
+                let in_s = |i: &usize| p.procedures[*i].section.is_some_and(|x| p.procedures[x].name == s);
+                named.into_iter().filter(in_s).collect()
+            }
+            None => {
+                // A paragraph of the current section goes before others.
+                let is_near = |i: &usize| !p.procedures[*i].is_section && p.procedures[*i].section == place.section;
+                let near: Vec<usize> = named.iter().copied().filter(is_near).collect();
+                if near.len() == 1 && place.section.is_some() { near } else { named }
+            }
+        };
+        let program = self.id;
+        let target = |i: usize| Target { program, definition: Definition::Procedure(i) };
+        let outcome = match found.as_slice() {
+            [one] => Outcome::Resolved(target(*one)),
+            [] => Outcome::Undefined,
+            _ => Outcome::Ambiguous(found.iter().map(|&i| target(i)).collect()),
+        };
+        if let (Some(s), [one]) = (&section, found.as_slice()) {
+            if let Some(x) = p.procedures[*one].section {
+                let outcome = Outcome::Resolved(target(x));
+                self.references.push(Reference { name: name_of(s), qualifiers: Vec::new(), node: s.clone(), outcome });
+            }
+        }
+        let qualifiers = section.iter().map(|s| name_of(s)).collect();
+        self.add(name, qualifiers, name_node, outcome, true);
+    }
+
+    fn add(&mut self, name: String, qualifiers: Vec<String>, node: &Rc<Tree>, outcome: Outcome, procedure: bool) {
+        let full = std::iter::once(&name).chain(&qualifiers).map(|s| s.as_str()).collect::<Vec<_>>().join(" OF ");
+        let what = match &outcome {
+            Outcome::Undefined if procedure => Some(format!("there is no section or paragraph {full}")),
+            Outcome::Undefined => Some(format!("{full} is not defined")),
+            Outcome::Ambiguous(t) => Some(format!("{full} is ambiguous: it has {} definitions", t.len())),
+            _ => None,
+        };
+        if let Some(text) = what {
+            if self.reported.insert((full, procedure)) {
+                // Global names can also come from the containing programs.
+                let mut complete = true;
+                let mut program = Some(self.id);
+                while let Some(id) = program {
+                    complete &= self.model.programs[id].gaps.is_empty();
+                    program = self.model.programs[id].parent;
+                }
+                let (certainty, text) = if complete || matches!(outcome, Outcome::Ambiguous(_)) {
+                    (Certainty::Sure, text)
+                } else {
+                    (Certainty::Unsure, format!("{text} (it may be in a copybook or other text which was not understood)"))
+                };
+                self.issues.push(Issue { certainty, text, node: node.clone() });
+            }
+        }
+        self.references.push(Reference { name, qualifiers, node: node.clone(), outcome });
+    }
+}
+
+/// Whether the qualifiers appear in the chain, in order.
+pub(crate) fn qualifies(chain: &[&str], qualifiers: &[String]) -> bool {
+    let mut chain = chain.iter();
+    qualifiers.iter().all(|q| chain.any(|c| c == q))
+}

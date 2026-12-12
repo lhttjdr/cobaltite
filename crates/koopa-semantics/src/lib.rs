@@ -1,0 +1,326 @@
+//! A semantic model of COBOL programs, built from Koopa's syntax tree.
+//!
+//! [`analyze`] gives a [`Model`] with, for every program in a source file:
+//! * its data items as a hierarchy, with analysed pictures and usages, and
+//!   the offset and length of each item ([`DataItem::layout`]);
+//! * its files, sections and paragraphs;
+//! * every name used in it, resolved to what it stands for
+//!   ([`Program::references`]).
+//!
+//! Koopa is an island parser, and copybooks may be missing. What cannot be
+//! known for sure is left out (a `None` layout) or reported as uncertain
+//! ([`Certainty::Unsure`]), never guessed.
+
+mod build;
+mod layout;
+pub mod picture;
+mod resolve;
+pub mod storage;
+mod syntax;
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use koopa_core::trees::Tree;
+
+pub use picture::{Category, Picture, PictureSettings};
+pub use storage::{Dialect, Sign, Usage};
+pub use syntax::text_of;
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Options {
+    pub dialect: Dialect,
+}
+
+pub type ProgramId = usize;
+pub type ItemId = usize;
+
+/// The programs of one source file, in source order. Nested programs follow
+/// the program which contains them.
+#[derive(Debug, Default)]
+pub struct Model {
+    pub programs: Vec<Program>,
+}
+
+#[derive(Debug)]
+pub struct Program {
+    pub name: String,
+    pub parent: Option<ProgramId>,
+    pub node: Rc<Tree>,
+    pub pictures: PictureSettings,
+    pub items: Vec<DataItem>,
+    /// Level 88.
+    pub conditions: Vec<Condition>,
+    pub indexes: Vec<Index>,
+    pub constants: Vec<Constant>,
+    pub files: Vec<File>,
+    pub procedures: Vec<Procedure>,
+    /// Names from SPECIAL-NAMES, the report, screen and communication sections.
+    pub others: Vec<OtherName>,
+    pub references: Vec<Reference>,
+    pub issues: Vec<Issue>,
+    /// Places where definitions may be missing: COPY statements which were
+    /// not expanded, and source text the grammar did not understand.
+    pub gaps: Vec<Rc<Tree>>,
+    pub(crate) names: HashMap<String, Vec<Definition>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Section {
+    File,
+    WorkingStorage,
+    LocalStorage,
+    Linkage,
+    Other,
+}
+
+/// A data description entry, except for levels 88 (see [`Condition`]) and 78
+/// (see [`Constant`]).
+#[derive(Debug)]
+pub struct DataItem {
+    pub level: u32,
+    /// Upper case; `None` for FILLER.
+    pub name: Option<String>,
+    /// The entry, and the name in it.
+    pub node: Rc<Tree>,
+    pub name_node: Option<Rc<Tree>>,
+    pub parent: Option<ItemId>,
+    pub children: Vec<ItemId>,
+    pub section: Section,
+    /// For records: the index in [`Program::files`].
+    pub file: Option<usize>,
+    pub picture: Option<Picture>,
+    /// Including the usage inherited from a group.
+    pub usage: Usage,
+    pub sign: Option<Sign>,
+    pub occurs: Option<Occurs>,
+    pub redefines: Option<ItemId>,
+    /// Level 66: the first and last item renamed.
+    pub renames: Option<(ItemId, ItemId)>,
+    pub synchronized: bool,
+    pub justified: bool,
+    pub blank_when_zero: bool,
+    pub global: bool,
+    pub external: bool,
+    /// The source text of the VALUE clause's literals.
+    pub value: Option<String>,
+    /// Something may be missing inside of it (see [`Program::gaps`]).
+    pub incomplete: bool,
+    /// Something may be missing right before it.
+    pub after_gap: bool,
+    /// `None` if it cannot be told; there is an [`Issue`] saying why, or a
+    /// gap in the record.
+    pub layout: Option<Layout>,
+}
+
+impl DataItem {
+    pub fn is_group(&self) -> bool {
+        !self.children.is_empty()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Layout {
+    /// From the start of the level 01 or 77 item. For an item in a table,
+    /// that of its first occurrence.
+    pub offset: u64,
+    /// Bytes taken by one occurrence.
+    pub size: u64,
+    /// Occurrences; 1 outside of tables, the maximum if variable.
+    pub occurrences: u64,
+    /// Whether an OCCURS DEPENDING ON before it makes the item move. The
+    /// offset is then that for the maximum number of occurrences.
+    pub moves: bool,
+}
+
+impl Layout {
+    /// Bytes taken by all occurrences.
+    pub fn total(&self) -> u64 {
+        self.size * self.occurrences
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Occurs {
+    /// `None` if not a number we know.
+    pub min: Option<u64>,
+    pub max: Option<u64>,
+    /// Has a DEPENDING ON phrase.
+    pub variable: bool,
+}
+
+#[derive(Debug)]
+pub struct Condition {
+    pub name: String,
+    pub node: Rc<Tree>,
+    pub name_node: Rc<Tree>,
+    /// The conditional variable.
+    pub item: ItemId,
+    /// The source text of the values.
+    pub values: String,
+}
+
+#[derive(Debug)]
+pub struct Index {
+    pub name: String,
+    pub name_node: Rc<Tree>,
+    /// The table it belongs to.
+    pub item: ItemId,
+}
+
+#[derive(Debug)]
+pub struct Constant {
+    pub name: String,
+    pub node: Rc<Tree>,
+    pub name_node: Rc<Tree>,
+    pub global: bool,
+    /// The source text of the value.
+    pub value: String,
+}
+
+#[derive(Debug)]
+pub struct File {
+    pub name: String,
+    pub name_node: Rc<Tree>,
+    /// The SELECT statement.
+    pub select: Option<Rc<Tree>>,
+    /// The FD or SD entry.
+    pub description: Option<Rc<Tree>>,
+    pub is_sort_file: bool,
+    pub global: bool,
+    /// Its level 01 items, which share their storage.
+    pub records: Vec<ItemId>,
+}
+
+/// A section or a paragraph.
+#[derive(Debug)]
+pub struct Procedure {
+    pub name: String,
+    pub node: Rc<Tree>,
+    pub name_node: Rc<Tree>,
+    pub is_section: bool,
+    /// The section a paragraph is in.
+    pub section: Option<usize>,
+}
+
+#[derive(Debug)]
+pub struct OtherName {
+    pub name: String,
+    pub name_node: Rc<Tree>,
+    /// E.g. "mnemonic name".
+    pub kind: &'static str,
+}
+
+/// Something with a name; indices into the vectors of [`Program`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Definition {
+    Item(ItemId),
+    Condition(usize),
+    Index(usize),
+    Constant(usize),
+    File(usize),
+    Procedure(usize),
+    Other(usize),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Target {
+    pub program: ProgramId,
+    pub definition: Definition,
+}
+
+/// A use of a name.
+#[derive(Debug)]
+pub struct Reference {
+    /// Upper case, without qualifiers.
+    pub name: String,
+    pub qualifiers: Vec<String>,
+    /// The name itself, without qualifiers and subscripts.
+    pub node: Rc<Tree>,
+    pub outcome: Outcome,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Resolved(Target),
+    /// Provided by the compiler, e.g. RETURN-CODE.
+    BuiltIn,
+    Ambiguous(Vec<Target>),
+    Undefined,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Certainty {
+    /// The program is wrong.
+    Sure,
+    /// It may be us: something was missing, or is not supported.
+    Unsure,
+}
+
+#[derive(Debug)]
+pub struct Issue {
+    pub certainty: Certainty,
+    pub text: String,
+    pub node: Rc<Tree>,
+}
+
+impl Program {
+    /// An item's name with that of the items and the file containing it, for
+    /// display: `A OF B OF C`.
+    pub fn qualified_name(&self, item: ItemId) -> String {
+        let mut out = self.items[item].name.clone().unwrap_or_else(|| "FILLER".into());
+        for q in self.containers(item) {
+            out.push_str(" OF ");
+            out.push_str(q);
+        }
+        out
+    }
+
+    /// The names which can qualify an item, innermost first.
+    pub(crate) fn containers(&self, item: ItemId) -> Vec<&str> {
+        let mut out = Vec::new();
+        let mut top = item;
+        while let Some(p) = self.items[top].parent {
+            out.extend(self.items[p].name.as_deref());
+            top = p;
+        }
+        out.extend(self.items[top].file.map(|f| self.files[f].name.as_str()));
+        out
+    }
+
+    /// The level 01 or 77 item an item is in.
+    pub fn record_of(&self, mut item: ItemId) -> ItemId {
+        while let Some(p) = self.items[item].parent {
+            item = p;
+        }
+        item
+    }
+
+    pub fn name_node(&self, definition: Definition) -> Option<&Rc<Tree>> {
+        match definition {
+            Definition::Item(i) => self.items[i].name_node.as_ref(),
+            Definition::Condition(i) => Some(&self.conditions[i].name_node),
+            Definition::Index(i) => Some(&self.indexes[i].name_node),
+            Definition::Constant(i) => Some(&self.constants[i].name_node),
+            Definition::File(i) => Some(&self.files[i].name_node),
+            Definition::Procedure(i) => Some(&self.procedures[i].name_node),
+            Definition::Other(i) => Some(&self.others[i].name_node),
+        }
+    }
+
+    pub(crate) fn issue(&mut self, certainty: Certainty, node: &Rc<Tree>, text: String) {
+        self.issues.push(Issue { certainty, text, node: node.clone() });
+    }
+}
+
+/// Builds the model for a syntax tree (that of a compilation group, or any
+/// tree with `sourceUnit` nodes in it).
+pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
+    let mut model = Model::default();
+    build::programs(tree, None, &mut model);
+    for p in &mut model.programs {
+        layout::compute(p, options.dialect);
+    }
+    resolve::references(&mut model);
+    model
+}

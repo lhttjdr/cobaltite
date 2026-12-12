@@ -1,0 +1,13 @@
+[package]
+name = "koopa-semantics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Semantic model of COBOL programs: data items with their storage layout, and resolved names."
+
+[dependencies]
+koopa-core = { path = "../koopa-core" }
+
+[dev-dependencies]
+koopa-parser = { path = "../koopa-parser" }
+koopa-cobol = { path = "../koopa-cobol" }

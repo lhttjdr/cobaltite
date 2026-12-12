@@ -14,5 +14,6 @@ koopa-core = { path = "../koopa-core" }
 koopa-cobol = { path = "../koopa-cobol" }
 koopa-grammars = { path = "../koopa-grammars" }
 koopa-parser = { path = "../koopa-parser" }
+koopa-semantics = { path = "../koopa-semantics" }
 koopa-xpath = { path = "../koopa-xpath" }
 sha2 = "0.10"

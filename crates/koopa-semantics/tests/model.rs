@@ -1,0 +1,282 @@
+//! Layouts worked out by hand from the IBM Enterprise COBOL rules, and name
+//! resolution.
+
+use koopa_parser::{CobolParser, ParserConfig, SourceFormat};
+use koopa_semantics::*;
+
+fn model_for(source: &str, dialect: Dialect) -> Model {
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(results.valid, "{:?}", results.errors);
+    analyze(&results.tree.unwrap(), Options { dialect })
+}
+
+fn model(source: &str) -> Model {
+    model_for(source, Dialect::Ibm)
+}
+
+fn program(data: &str, procedure: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\nMAIN-PARA.\n{procedure}\n    STOP RUN.\n"
+    )
+}
+
+fn layouts_for(data: &str, dialect: Dialect) -> Vec<String> {
+    let m = model_for(&program(data, ""), dialect);
+    let p = &m.programs[0];
+    p.items
+        .iter()
+        .map(|i| {
+            let name = i.name.as_deref().unwrap_or("FILLER");
+            match i.layout {
+                None => format!("{name} ?"),
+                Some(l) => {
+                    let times = if l.occurrences == 1 { String::new() } else { format!(" x{}", l.occurrences) };
+                    format!("{name} {}+{}{times}{}", l.offset, l.size, if l.moves { " moves" } else { "" })
+                }
+            }
+        })
+        .collect()
+}
+
+fn layouts(data: &str) -> Vec<String> {
+    layouts_for(data, Dialect::Ibm)
+}
+
+fn issues(source: &str) -> Vec<String> {
+    let m = model(source);
+    let sure = |i: &Issue| if i.certainty == Certainty::Sure { "" } else { "? " };
+    m.programs.iter().flat_map(|p| p.issues.iter().map(|i| format!("{}{}", sure(i), i.text))).collect()
+}
+
+/// What each reference resolved to, as `NAME -> target`.
+fn references(source: &str) -> Vec<String> {
+    let m = model(source);
+    let mut out = Vec::new();
+    for p in &m.programs {
+        for r in &p.references {
+            let to = match &r.outcome {
+                Outcome::Resolved(t) => {
+                    let q = &m.programs[t.program];
+                    let name = match t.definition {
+                        Definition::Item(i) => q.qualified_name(i),
+                        Definition::Procedure(i) => match q.procedures[i].section {
+                            Some(s) => format!("{} IN {}", q.procedures[i].name, q.procedures[s].name),
+                            None => q.procedures[i].name.clone(),
+                        },
+                        d => format!("{:?}", d),
+                    };
+                    if m.programs.len() > 1 { format!("{}:{}", q.name, name) } else { name }
+                }
+                other => format!("{:?}", other).split('(').next().unwrap().to_string(),
+            };
+            out.push(format!("{} -> {}", r.name, to));
+        }
+    }
+    out
+}
+
+#[test]
+fn groups_and_usages() {
+    assert_eq!(
+        layouts(
+            "01 REC.
+               05 A PIC X(5).
+               05 B.
+                  10 B1 PIC S9(7)V99 COMP-3.
+                  10 B2 PIC S9(4) COMP.
+                  10 B3 PIC S9(9) BINARY.
+                  10 B4 PIC S9(18) COMP-5.
+               05 FILLER PIC X.
+               05 C COMP-2.
+               05 D PIC S9(5) SIGN LEADING SEPARATE.
+               05 E PIC ZZ,ZZ9.99-.
+               05 F PIC N(4).
+             77 G INDEX."
+        ),
+        [
+            "REC 0+53", "A 0+5", "B 5+19", "B1 5+5", "B2 10+2", "B3 12+4", "B4 16+8", "FILLER 24+1", "C 25+8",
+            "D 33+6", "E 39+10", "F 49+8", "G 0+4"
+        ]
+        .map(|s| s.replace("REC 0+53", "REC 0+57"))
+    );
+}
+
+#[test]
+fn usage_is_inherited_from_groups() {
+    assert_eq!(
+        layouts("01 REC COMP-3. 05 A PIC 9(4). 05 B PIC 9(5). 05 C. 10 D PIC 9."),
+        ["REC 0+7", "A 0+3", "B 3+3", "C 6+1", "D 6+1"]
+    );
+}
+
+#[test]
+fn redefinitions_share_storage() {
+    assert_eq!(
+        layouts(
+            "01 REC.
+               05 A PIC X(4).
+               05 B REDEFINES A PIC 9(8) COMP.
+               05 C REDEFINES A.
+                  10 C1 PIC X.
+                  10 C2 PIC X(5).
+               05 D PIC X.
+             01 REC2 REDEFINES REC PIC X(3)."
+        ),
+        ["REC 0+7", "A 0+4", "B 0+4", "C 0+6", "C1 0+1", "C2 1+5", "D 6+1", "REC2 0+3"]
+    );
+}
+
+#[test]
+fn tables() {
+    assert_eq!(
+        layouts(
+            "01 REC.
+               05 N PIC 99.
+               05 ROW OCCURS 10 TIMES.
+                  10 K PIC X(3).
+                  10 V PIC S9(3) COMP-3 OCCURS 4.
+               05 Z PIC X."
+        ),
+        ["REC 0+113", "N 0+2", "ROW 2+11 x10", "K 2+3", "V 5+2 x4", "Z 112+1"]
+    );
+}
+
+#[test]
+fn variable_tables_move_what_follows() {
+    assert_eq!(
+        layouts("01 REC. 05 N PIC 99. 05 T OCCURS 1 TO 5 TIMES DEPENDING ON N PIC XX. 05 Z PIC X."),
+        ["REC 0+13", "N 0+2", "T 2+2 x5", "Z 12+1 moves"]
+    );
+}
+
+#[test]
+fn constants_as_table_sizes() {
+    assert_eq!(layouts("78 MAX-N VALUE 3. 01 REC. 05 T PIC XX OCCURS MAX-N TIMES."), ["REC 0+6", "T 0+2 x3"]);
+}
+
+/// The two examples on slack bytes in the IBM Language Reference.
+#[test]
+fn slack_bytes() {
+    assert_eq!(
+        layouts(
+            "01 FIELD-A.
+               05 FIELD-B PIC X(5).
+               05 FIELD-C.
+                  10 FIELD-D PIC XX.
+                  10 FIELD-E PIC S9(6) COMP SYNC."
+        ),
+        ["FIELD-A 0+12", "FIELD-B 0+5", "FIELD-C 5+7", "FIELD-D 5+2", "FIELD-E 8+4"]
+    );
+    assert_eq!(
+        layouts(
+            "01 WORK-RECORD.
+               05 WORK-CODE PIC X.
+               05 COMP-TABLE OCCURS 10 TIMES.
+                  10 COMP-TYPE PIC X.
+                  10 COMP-PAY PIC S9(4)V99 COMP SYNC.
+                  10 COMP-HOURS PIC S9(3) COMP SYNC.
+                  10 COMP-NAME PIC X(5)."
+        ),
+        [
+            "WORK-RECORD 0+161", "WORK-CODE 0+1", "COMP-TABLE 1+16 x10", "COMP-TYPE 1+1", "COMP-PAY 4+4",
+            "COMP-HOURS 8+2", "COMP-NAME 10+5"
+        ]
+    );
+}
+
+#[test]
+fn renames() {
+    assert_eq!(
+        layouts("01 REC. 05 A PIC X(2). 05 B PIC X(3). 05 C PIC X(4). 66 BC RENAMES B THRU C. 66 JUST-A RENAMES A."),
+        ["REC 0+9", "A 0+2", "B 2+3", "C 5+4", "BC 2+7", "JUST-A 0+2"]
+    );
+}
+
+#[test]
+fn micro_focus_binary_items_are_smaller() {
+    assert_eq!(layouts_for("01 A PIC 99 COMP. 01 B PIC X COMP-X.", Dialect::MicroFocus), ["A 0+1", "B 0+1"]);
+    assert_eq!(layouts("01 A PIC 99 COMP."), ["A 0+2"]);
+}
+
+#[test]
+fn what_is_not_known_is_not_guessed() {
+    let source = program("01 REC. 05 A PIC X. COPY MISSING. 05 B PIC X.", "    MOVE A TO NOWHERE.");
+    assert_eq!(issues(&source), ["? NOWHERE is not defined (it may be in a copybook or other text which was not understood)"]);
+    // The copybook may have added to the record.
+    assert_eq!(layouts("01 REC. 05 A PIC X. COPY MISSING. 05 B PIC X."), ["REC ?", "A 0+1", "B ?"]);
+}
+
+#[test]
+fn names_in_statements() {
+    let source = program(
+        "01 R1. 05 K PIC X. 05 T OCCURS 3 INDEXED BY IX PIC X.
+         01 R2. 05 K PIC X. 88 K-ON VALUE 'Y'.
+         01 I PIC 9.",
+        "    MOVE K OF R1 TO T (I).
+    IF K-ON OF R2 SET IX TO 1.
+    MOVE 0 TO RETURN-CODE.
+    MOVE K TO NOPE.
+    PERFORM NO-PARA.
+    PERFORM MAIN-PARA.",
+    );
+    let refs = references(&source);
+    for want in [
+        "K -> K OF R1", "R1 -> R1", "T -> T OF R1", "I -> I", "K-ON -> Condition", "R2 -> R2", "IX -> Index",
+        "RETURN-CODE -> BuiltIn", "K -> Ambiguous", "NOPE -> Undefined", "NO-PARA -> Undefined", "MAIN-PARA -> MAIN-PARA",
+    ] {
+        assert!(refs.iter().any(|r| r.starts_with(want)), "{want} not in {refs:#?}");
+    }
+    assert_eq!(refs.len(), 12, "{refs:#?}");
+    assert_eq!(
+        issues(&source),
+        ["K is ambiguous: it has 2 definitions", "NOPE is not defined", "there is no section or paragraph NO-PARA"]
+    );
+}
+
+#[test]
+fn paragraphs_of_the_same_section_go_first() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.
+S1 SECTION.
+P. GO TO P.
+S2 SECTION.
+P. GO TO P. PERFORM P IN S1. PERFORM S1.
+";
+    assert_eq!(references(source), ["P -> P IN S1", "P -> P IN S2", "S1 -> S1", "P -> P IN S1", "S1 -> S1"]);
+}
+
+#[test]
+fn nested_programs_see_global_names() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. OUTER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.
+01 G GLOBAL. 05 G1 PIC X.
+01 L PIC X.
+PROCEDURE DIVISION.
+P. STOP RUN.
+IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nPROCEDURE DIVISION.
+P. MOVE G1 TO L.
+END PROGRAM INNER.
+END PROGRAM OUTER.
+";
+    assert_eq!(references(source), ["G1 -> OUTER:G1 OF G", "L -> Undefined"]);
+}
+
+#[test]
+fn files_and_records() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.
+SELECT F ASSIGN TO DD1 ORGANIZATION INDEXED RECORD KEY K OF A FILE STATUS FS.
+DATA DIVISION.\nFILE SECTION.
+FD F.
+01 A. 05 K PIC X(4).
+01 B PIC X(10).
+WORKING-STORAGE SECTION.
+01 FS PIC XX.
+PROCEDURE DIVISION.
+P. OPEN INPUT F. READ F INTO FS. MOVE K OF F TO FS. WRITE B.
+";
+    let m = model(source);
+    let p = &m.programs[0];
+    assert_eq!(p.files.len(), 1);
+    assert_eq!(p.files[0].records.len(), 2);
+    assert_eq!(p.qualified_name(1), "K OF A OF F");
+    assert!(p.issues.is_empty(), "{:?}", issues(source));
+}
