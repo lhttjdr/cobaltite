@@ -13,7 +13,7 @@ use std::rc::Rc;
 use koopa_core::sources::{Source, Unseen};
 use koopa_core::trees::Tree;
 use koopa_core::data::tokens;
-use koopa_core::{Data, Tag};
+use koopa_core::{Data, Replaced, Tag};
 
 use super::conditional_compilation::ConditionalCompilation;
 use super::{get_line, SourceFormat};
@@ -46,6 +46,8 @@ pub struct CompilerDirectives {
     pending: VecDeque<Data>,
     handled: Vec<Rc<Tree>>,
     conditions: ConditionalCompilation,
+    /// The copybooks we are in, each with the format outside of it.
+    copybooks: Vec<(Rc<Replaced>, SourceFormat)>,
 }
 
 impl CompilerDirectives {
@@ -58,6 +60,38 @@ impl CompilerDirectives {
             pending: VecDeque::new(),
             handled: Vec::new(),
             conditions: ConditionalCompilation::default(),
+            copybooks: Vec::new(),
+        }
+    }
+
+    /// "If a SOURCE FORMAT directive is specified in library text, the
+    /// specified format shall be in effect until [...] the end of the library
+    /// text is reached." Then it is that of the COPY statement again.
+    fn enter_or_leave_copybooks(&mut self, line: &[Data]) {
+        let Some(t) = line.iter().find_map(|d| d.as_token()) else { return };
+        let Some(current) = t.replaced() else {
+            if let Some((_, outside)) = self.copybooks.drain(..).next() {
+                self.format = outside;
+            }
+            return;
+        };
+        match self.copybooks.iter().position(|(c, _)| Rc::ptr_eq(c, current)) {
+            Some(i) => {
+                if let Some((_, outside)) = self.copybooks.drain(i + 1..).next() {
+                    self.format = outside;
+                }
+            }
+            None => {
+                // Those which do not hold this one have ended.
+                let holds = |c: &Rc<Replaced>| {
+                    std::iter::successors(current.context.as_ref(), |r| r.context.as_ref()).any(|r| Rc::ptr_eq(r, c))
+                };
+                let kept = self.copybooks.iter().take_while(|(c, _)| holds(c)).count();
+                if let Some((_, outside)) = self.copybooks.drain(kept..).next() {
+                    self.format = outside;
+                }
+                self.copybooks.push((current.clone(), self.format));
+            }
         }
     }
 
@@ -90,6 +124,7 @@ impl CompilerDirectives {
 
         // Grab a line from the source.
         let line: Vec<Data> = get_line(self.source.as_mut())?.into();
+        self.enter_or_leave_copybooks(&line);
 
         // Check if it contains a compiler directive.
         let directive = (self.parser)(&line, self.format);

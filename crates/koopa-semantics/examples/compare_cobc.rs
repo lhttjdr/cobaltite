@@ -115,9 +115,20 @@ fn cases_of_testsuite(name: &str, text: &str) -> Vec<Case> {
     cases
 }
 
-/// `None` if fine, else what is wrong.
-fn koopa(parser: &CobolParser, source: &str) -> Option<String> {
-    let results = parser.parse_string(source);
+fn write_files(case: &Case, folder: &Path) {
+    let _ = std::fs::remove_dir_all(folder);
+    std::fs::create_dir_all(folder).expect("a folder for the source");
+    for (name, content) in &case.files {
+        // Some are in subfolders, which do not matter.
+        let _ = std::fs::write(folder.join(name), content);
+    }
+    std::fs::write(folder.join("source.cob"), &case.source).expect("to write the source");
+}
+
+/// `None` if fine, else what is wrong. Expands COPY and REPLACE, like cobc does.
+fn koopa(parser: &CobolParser, case: &Case, folder: &Path) -> Option<String> {
+    write_files(case, folder);
+    let results = parser.parse_file(folder.join("source.cob")).expect("to read the source");
     if !results.valid {
         return Some(format!("does not parse: {}", results.errors.first().map(|e| e.to_string()).unwrap_or_default()));
     }
@@ -153,13 +164,7 @@ fn is_about_syntax(error: &str) -> bool {
 }
 
 fn cobc(program: &Path, config: &str, case: &Case, folder: &Path) -> Cobc {
-    let _ = std::fs::remove_dir_all(folder);
-    std::fs::create_dir_all(folder).expect("a folder for the source");
-    for (name, content) in &case.files {
-        // Some are in subfolders, which do not matter.
-        let _ = std::fs::write(folder.join(name), content);
-    }
-    std::fs::write(folder.join("source.cob"), &case.source).expect("to write the source");
+    write_files(case, folder);
     let mut command = Command::new(program);
     command
         .current_dir(folder)
@@ -258,7 +263,7 @@ fn main() {
 
         let parser = |format| {
             let strict = Dialect::from_name(dialect);
-            CobolParser::new(ParserConfig { format, strict, ..Default::default() }).expect("a parser")
+            CobolParser::new(ParserConfig { format, strict, preprocessing: true, ..Default::default() }).expect("a parser")
         };
         let (free, fixed) = (parser(SourceFormat::FREE), parser(SourceFormat::FIXED));
         let (mut both_fine, mut both_object) = (0, 0);
@@ -266,7 +271,7 @@ fn main() {
         for (i, verdict) in verdicts {
             let case = &cases[i];
             let what = format!("{} {}", case.origin, case.title);
-            let ours = koopa(if case.free { &free } else { &fixed }, &case.source);
+            let ours = koopa(if case.free { &free } else { &fixed }, case, &scratch.join("koopa"));
             match (ours, verdict) {
                 (_, Cobc::Unclear(m)) => unclear.push(format!("{what}\n    {m}")),
                 (None, Cobc::Compiles | Cobc::Fine) => both_fine += 1,

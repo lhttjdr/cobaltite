@@ -13,7 +13,7 @@ use koopa_core::sources::{line_endings, AsReplacing, LineSplitter, ListSource, S
 use koopa_core::trees::Tree;
 use koopa_core::{Data, Tag};
 
-use super::copy_include::replaced;
+use super::copy_include::{is_being_expanded, replaced};
 use super::statement::{self, Line};
 use crate::tokens::columns_for;
 
@@ -166,6 +166,11 @@ impl SqlInclude {
             self.problems.push(format!("Missing SQL include file {}", text_name));
             return false;
         };
+
+        if is_being_expanded(sql_include, &include_file) {
+            self.problems.push(format!("Recursive inclusion of SQL include file {}", include_file.display()));
+            return false;
+        }
 
         let text = match koopa_core::util::read_source_file(&include_file) {
             Ok(text) => text,

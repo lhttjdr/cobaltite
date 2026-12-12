@@ -266,6 +266,58 @@ impl Drop for Folder {
     }
 }
 
+#[test]
+fn recursive_copybooks_do_not_expand_forever() {
+    let folder = Folder::new(
+        "recursive",
+        &[
+            ("A.cpy", "01 X PIC X.\nCOPY B.\n"),
+            ("B.cpy", "01 Y PIC X.\nCOPY a.\n"),
+            ("S.cpy", "01 Z PIC X.\nEXEC SQL INCLUDE S END-EXEC.\n"),
+        ],
+    );
+    let data = |text: &str| folder.parse(&format!("ID DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{text}\n"));
+    // The same one again, but not within itself, is fine.
+    for text in ["COPY A.\nCOPY A.", "EXEC SQL INCLUDE S END-EXEC."] {
+        let r = data(text);
+        assert!(!r.preprocessing_problems.is_empty(), "{text}");
+        assert!(r.preprocessing_problems.iter().all(|p| p.starts_with("Recursive")), "{:?}", r.preprocessing_problems);
+    }
+}
+
+/// ISO: the format set in a copybook ends with it.
+#[test]
+fn formats_of_copybooks_end_with_them() {
+    let folder = Folder::new(
+        "formats",
+        &[
+            ("FIXED.cpy", "       >>SOURCE FIXED\n       01 A PIC X.                                                      JUNK\n"),
+            ("OUTER.cpy", "01 B PIC X.\nCOPY FIXED.\n01 C PIC X.\n"),
+        ],
+    );
+    for copies in ["COPY FIXED.", "COPY OUTER.", "COPY OUTER.\nCOPY FIXED."] {
+        let r = folder.parse(&format!(
+            "ID DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{copies}\n01 D PIC X.\nPROCEDURE DIVISION.\nSTOP RUN.\n"
+        ));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{copies}");
+        assert!(entries(&r).iter().any(|e| e.contains('D')), "{copies}: {:?}", entries(&r));
+    }
+}
+
+/// GnuCOBOL: a literal which is part of a word.
+#[test]
+fn literals_within_words_are_replaced() {
+    let folder = Folder::new("literals", &[("A.cpy", "01 WS-'XX' PIC X VALUE X\"41\".\n01 'XX'-WS PIC X.\n01 'yy-'WS PIC X.\n")]);
+    let r = folder.parse(
+        "ID DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nCOPY A REPLACING 'XX' BY IN 'yy-' BY Z-.\nPROCEDURE DIVISION.\nSTOP RUN.\n",
+    );
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    let found = entries(&r).join(" ");
+    for name in ["WS-IN", "IN-WS", "Z-WS"] {
+        assert!(found.contains(name), "{name}: {found}");
+    }
+}
+
 fn entries(r: &ParseResults) -> Vec<String> {
     fn walk(t: &Rc<Tree>, out: &mut Vec<String>) {
         if t.is_node_named("dataDescriptionEntry") {

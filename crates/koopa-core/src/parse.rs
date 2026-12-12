@@ -111,6 +111,7 @@ struct DialectUses {
     uses: Vec<DialectUse>,
     /// The marks we are in: the use, once its first token is known.
     open: Vec<(Rc<DialectMark>, Option<usize>)>,
+    last: Option<TokenRef>,
 }
 
 impl DialectUses {
@@ -119,7 +120,12 @@ impl DialectUses {
     }
 
     fn end(&mut self) {
-        self.open.pop();
+        // Something without text, e.g. a missing period. It goes by what is
+        // before it.
+        if let (Some((mark, None)), Some(t)) = (self.open.pop(), &self.last) {
+            let within = self.open.last().and_then(|o| o.1);
+            self.uses.push(DialectUse { mark, first: t.clone(), last: t.clone(), within });
+        }
     }
 
     fn token(&mut self, t: &TokenRef) {
@@ -137,6 +143,7 @@ impl DialectUses {
             }
             within = *at;
         }
+        self.last = Some(t.clone());
     }
 }
 
@@ -538,7 +545,7 @@ impl<'g> Parse<'g> {
                     Data::StartOnly(mark) => self.dialects.start(mark),
                     Data::EndOnly(_) => self.dialects.end(),
                     d => {
-                        if let (Data::Token(t), false) = (&d, self.dialects.open.is_empty()) {
+                        if let Data::Token(t) = &d {
                             self.dialects.token(t);
                         }
                         self.downstream.push(d)
@@ -849,7 +856,9 @@ impl<'g> Parse<'g> {
                 if self.accepts(*body) {
                     // Starts are delayed until there is something to put in
                     // them: this one is still there if there was nothing.
-                    if matches!(self.delayed.last(), Some(Data::StartOnly(m)) if Rc::ptr_eq(m, mark)) {
+                    // With %at, it is that nothing which gets marked.
+                    let nothing = matches!(self.delayed.last(), Some(Data::StartOnly(m)) if Rc::ptr_eq(m, mark));
+                    if nothing && !matches!(gs.node(*body), Node::At(_)) {
                         self.delayed.pop();
                     } else {
                         self.insert(Data::EndOnly(mark.clone()));

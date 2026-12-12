@@ -3062,11 +3062,29 @@ def sentence =
     | placeholder
     | statement (statement | compilerStatement | continuationOfStatement)*
       ( .
-      | %not (%not (name [SECTION [segmentNumber]] .))   # Issue 49: compilers accept a missing period here.
-      | %at endOfDefinition                                # Micro Focus doesn't need a period here.
-      | eof                                                # Nor does GNU Cobol here.
+      | missingPeriod
+      | missingPeriodBeforeTheEnd
+      | missingPeriodAtTheEnd
       )
     )
+end
+
+# All manuals have a sentence end with a separator period, so no dialect has
+# these. But compilers do accept some, possibly with a warning.
+
+# Issue 49
+private def missingPeriod = %except(IBM ILE MF GC ACU RM FUJITSU HITACHI TANDEM ISO)
+    %at (name [SECTION [segmentNumber]] .)
+end
+
+# Seen in managed COBOL of Micro Focus.
+private def missingPeriodBeforeTheEnd = %only(MF)
+    %at endOfDefinition
+end
+
+# GNU Cobol only warns.
+private def missingPeriodAtTheEnd = %only(GC)
+    eof
 end
 
 private def endOfDefinition =
@@ -3389,6 +3407,7 @@ end
 private def somethingFollowingAStatement =
     ( . 
     | verb
+    | name SECTION [segmentNumber] .   # After a missing period.
 
     | COPY
 
@@ -6379,7 +6398,7 @@ def function =
 end
 
 def identifier =
-    ( (%not creationStart) plainIdentifier (%not memberStart)
+    ( (%not creationStart) plainIdentifier (%not (memberStart | SECTION))   # Not a section-name after a missing period.
     | (%at managedStart) managedExpression
     )
 end

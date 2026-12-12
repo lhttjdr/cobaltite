@@ -2,7 +2,7 @@
 
 use std::any::Any;
 use std::collections::VecDeque;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use koopa_cobol::sources::ReplacementData;
@@ -11,7 +11,7 @@ use koopa_cobol::CobolProject;
 use koopa_core::grammar::Grammars;
 use koopa_core::sources::{line_endings, AsReplacing, LineSplitter, ListSource, Source, StackOfSources, Unseen};
 use koopa_core::trees::Tree;
-use koopa_core::{Data, Replaced, Tag};
+use koopa_core::{Data, Position, Replaced, Tag};
 
 use super::replacing::{all_phrases_from, phrases_for_joining};
 use super::statement::{self, Line};
@@ -162,6 +162,12 @@ impl CopyInclude {
             return false;
         };
 
+        if is_being_expanded(copy, &copybook) {
+            // It would never end.
+            self.problems.push(format!("Recursive inclusion of copybook {}", copybook.display()));
+            return false;
+        }
+
         let text = match koopa_core::util::read_source_file(&copybook) {
             Ok(text) => text,
             Err(_) => {
@@ -200,6 +206,28 @@ impl CopyInclude {
         self.handled.push(copy.clone());
         true
     }
+}
+
+/// Whether the statement is in this file, or in something which the file
+/// includes.
+pub(crate) fn is_being_expanded(statement: &Tree, file: &Path) -> bool {
+    let same = |p: &Position| {
+        p.resource_name().is_some_and(|r| {
+            let other = Path::new(r);
+            other == file || matches!((other.canonicalize(), file.canonicalize()), (Ok(a), Ok(b)) if a == b)
+        })
+    };
+    if statement.start_position().is_some_and(|p| same(&p)) {
+        return true;
+    }
+    let mut context = statement.start_token().and_then(|t| t.replaced().cloned());
+    while let Some(r) = context {
+        if same(&r.start) {
+            return true;
+        }
+        context = r.context.clone();
+    }
+    false
 }
 
 /// The replaced range for text which replaces a statement.

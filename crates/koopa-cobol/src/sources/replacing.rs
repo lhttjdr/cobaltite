@@ -110,10 +110,14 @@ impl Replacing {
             // and so could replace the 1 in A-1.)
             let first = self.source.next();
             if is_part_of_word(&leftmost) {
+                let mut before = leftmost;
                 while let Some(d) = self.source.next() {
-                    if !d.as_token().is_some_and(is_part_of_word) {
-                        self.source.unshift(d);
-                        break;
+                    match d.as_token() {
+                        Some(t) if is_part_of_word(t) && !splits_word(&before, t) => before = t.clone(),
+                        _ => {
+                            self.source.unshift(d);
+                            break;
+                        }
                     }
                     self.replacement_tokens.push_back(d);
                 }
@@ -121,6 +125,14 @@ impl Replacing {
             return first;
         }
     }
+}
+
+/// GnuCOBOL: a literal may stand for a part of a word, as in `WS-'XX'` and
+/// `'XX'-WS`, and can be replaced as such. (A prefix, as in `X"00"`, belongs
+/// to the literal.)
+pub fn splits_word(before: &TokenRef, next: &TokenRef) -> bool {
+    let is_literal = |t: &TokenRef| t.text().starts_with(['"', '\'']);
+    if is_literal(next) { before.text().ends_with('-') } else { is_literal(before) }
 }
 
 fn can_start_match(t: &TokenRef) -> bool {

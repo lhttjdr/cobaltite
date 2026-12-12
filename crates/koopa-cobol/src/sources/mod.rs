@@ -22,7 +22,7 @@ pub use is_sql_include_named::{locate_sql_include_file, IsSqlIncludeNamed};
 pub use loc_count::LOCCount;
 pub use program_area::ProgramArea;
 pub use replacement_data::{ReplacementData, ReplacingPhrase, ReplacingPhrases};
-pub use replacing::Replacing;
+pub use replacing::{splits_word, Replacing};
 pub use source_format::SourceFormat;
 
 use std::collections::VecDeque;

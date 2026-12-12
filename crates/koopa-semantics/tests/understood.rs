@@ -103,6 +103,31 @@ fn fixed_format() {
     assert_eq!(problem(&parser, source), None);
 }
 
+/// All manuals have sentences end with a period, so strict mode objects to a
+/// missing one, as cobc does. Otherwise it gets parsed.
+#[test]
+fn missing_periods() {
+    let parser = |strict: Option<&str>| {
+        let strict = strict.map(|d| Dialect::from_name(d).unwrap());
+        CobolParser::new(ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() }).unwrap()
+    };
+    let says = |strict, statement: &str, next: &str| {
+        let source = format!("ID DIVISION.\nPROGRAM-ID. A.\nPROCEDURE DIVISION.\nM.\n  {statement}\n{next}");
+        problem(&parser(strict), &source)
+    };
+    for statement in ["GOBACK", "STOP RUN", "DISPLAY \"a\"", "MOVE A TO B", "CONTINUE"] {
+        for next in ["S1 SECTION.\n  CONTINUE.\n", "END PROGRAM A.\n"] {
+            assert_eq!(says(None, statement, next), None, "{statement} {next}");
+            for dialect in ["GC", "IBM", "ISO"] {
+                assert!(says(Some(dialect), statement, next).is_some(), "{dialect} {statement} {next}");
+            }
+        }
+        // cobc only warns here.
+        assert_eq!(says(Some("GC"), statement, ""), None, "{statement}");
+        assert!(says(Some("IBM"), statement, "").is_some(), "{statement}");
+    }
+}
+
 /// GnuCOBOL accepts the `$` to the right of column 7, too.
 #[test]
 fn dollar_in_the_program_text_area() {

@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 use std::fmt;
 use std::rc::Rc;
 
-use koopa_cobol::sources::{ReplacingPhrase, ReplacingPhrases};
+use koopa_cobol::sources::{splits_word, ReplacingPhrase, ReplacingPhrases};
 use koopa_cobol::util::eq_ignore_case;
 use koopa_core::data::tokens;
 use koopa_core::sources::{ListSource, Source};
@@ -286,6 +286,10 @@ fn non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<TokenRef>) ->
                 return text_word;
             }
         } else {
+            if text_word.as_ref().and_then(|w| w.last()).is_some_and(|before| splits_word(before, &t)) {
+                library.unshift(data);
+                return text_word;
+            }
             seen.push(t.clone());
             text_word.get_or_insert_with(Vec::new).push(t);
         }
