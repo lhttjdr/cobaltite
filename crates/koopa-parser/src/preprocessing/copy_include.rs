@@ -13,7 +13,7 @@ use koopa_core::sources::{line_endings, AsReplacing, LineSplitter, ListSource, S
 use koopa_core::trees::Tree;
 use koopa_core::{Data, Replaced, Tag};
 
-use super::replacing::all_phrases_from;
+use super::replacing::{all_phrases_from, phrases_for_joining};
 use super::statement::{self, Line};
 use crate::tokens::columns_for;
 
@@ -172,7 +172,11 @@ impl CopyInclude {
 
         // Any REPLACING instructions which need to be activated.
         let instructions = statement::replacement_instructions(copy);
-        let replacements = if instructions.is_empty() { None } else { Some(all_phrases_from(&instructions)) };
+        let replacements = match copy.child_named("joining") {
+            Some(joining) => phrases_for_joining(&joining),
+            None if instructions.is_empty() => None,
+            None => Some(all_phrases_from(&instructions)),
+        };
 
         let Some(replaced) = replaced(copy) else { return false };
 

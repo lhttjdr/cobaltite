@@ -6,8 +6,18 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 export type ParseId = number;
 export type SourceFormat = "fixed" | "free" | "variable" | "tandem" | "auto";
 
-/** IBM Enterprise COBOL or Micro Focus. */
-export type Dialect = "ibm" | "mf";
+/** The compiler whose storage rules apply. */
+export type Dialect = "ibm" | "mf" | "fujitsu" | "fujitsu64" | "hitachi" | "hitachi64";
+
+/** Their names, which are the same in all languages. */
+export const DIALECTS: [Dialect, string][] = [
+  ["ibm", "IBM Enterprise COBOL"],
+  ["mf", "Micro Focus"],
+  ["fujitsu", "Fujitsu NetCOBOL (32-bit)"],
+  ["fujitsu64", "Fujitsu NetCOBOL (64-bit)"],
+  ["hitachi", "Hitachi COBOL2002 (32-bit)"],
+  ["hitachi64", "Hitachi COBOL2002 (64-bit)"],
+];
 export type SqlPrecompiler = "none" | "oracle" | "db2";
 
 export interface CustomColumn {

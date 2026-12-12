@@ -68,6 +68,11 @@ fn micro_focus_and_managed() {
 }
 
 #[test]
+fn fujitsu_and_hitachi() {
+    check(include_str!("understood/fujitsu_hitachi.txt"));
+}
+
+#[test]
 fn hp_nonstop() {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::TANDEM, ..Default::default() }).unwrap();
     assert_eq!(problem(&parser, include_str!("understood/nonstop.cob")), None);

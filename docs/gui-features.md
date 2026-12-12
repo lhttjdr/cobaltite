@@ -121,7 +121,7 @@ from `ParserSettings::default()` through the `default_settings` command.
 | --- | --- | --- |
 | Go to definition (F12, Ctrl+click), also into copybooks | Done | `Backend::semantics`, from `koopa-semantics`. Not supported by the mock. |
 | Find references (Shift+F12) | Done | Within one source file. The References panel also lists the candidates for an ambiguous name. |
-| Layout panel: offset, length and clauses of every data item | Done | The Compiler setting picks IBM Enterprise COBOL or Micro Focus storage rules. |
+| Layout panel: offset, length and clauses of every data item | Done | The Compiler setting picks the storage rules of IBM Enterprise COBOL, Micro Focus, Fujitsu NetCOBOL or Hitachi COBOL2002. |
 | Check panel: undefined and ambiguous names, wrong data descriptions | Done | Certain problems are errors, others warnings. |
 
 ## Overview (batch) (`components/overview`, `batchit`)

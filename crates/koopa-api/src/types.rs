@@ -30,6 +30,12 @@ pub enum Dialect {
     Ibm,
     /// Micro Focus.
     Mf,
+    /// Fujitsu NetCOBOL, 32-bit.
+    Fujitsu,
+    Fujitsu64,
+    /// Hitachi COBOL2002, 32-bit.
+    Hitachi,
+    Hitachi64,
 }
 
 /// The SQL precompiler the sources are written for, which brings copybooks

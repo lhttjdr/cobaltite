@@ -11,12 +11,40 @@ use koopa_cobol::util::eq_ignore_case;
 use koopa_core::data::tokens;
 use koopa_core::sources::{ListSource, Source};
 use koopa_core::trees::Tree;
-use koopa_core::{Data, Tag, Tags, TokenRef};
+use koopa_core::{Data, Tag, Tags, Token, TokenRef};
 
 /// Builds the replacing phrases for a list of `replacementInstruction`
 /// trees (`Replacing.allPhrasesFrom`).
 pub fn all_phrases_from(definitions: &[Rc<Tree>]) -> ReplacingPhrases {
     Rc::new(definitions.iter().map(|d| phrase_from(d)).collect())
+}
+
+/// `COPY A DISJOINING B JOINING C AS PREFIX` (Fujitsu) makes `C-X` of `B-X`.
+/// Without DISJOINING there is nothing to replace.
+pub fn phrases_for_joining(joining: &Rc<Tree>) -> Option<ReplacingPhrases> {
+    let is_prefix = joining.has_child("prefix");
+    let part = |name: &Rc<Tree>| {
+        let mut tokens: Vec<TokenRef> =
+            name.tokens().into_iter().filter(|t| is_program_text(t) && !is_blank(t)).collect();
+        let last = tokens.last()?.clone();
+        let hyphen = Token::new("-", last.end().clone(), last.end().clone(), &[Tag::PROGRAM_TEXT_AREA, Tag::SEPARATOR]);
+        tokens.insert(if is_prefix { tokens.len() } else { 0 }, hyphen);
+        Some(ReplacingPhraseOperand::new(Some(OperandType::Word), tokens))
+    };
+    let by = part(&joining.child_named("joined")?)?;
+    let phrases: Vec<Rc<dyn ReplacingPhrase>> = joining
+        .children_named("disjoined")
+        .iter()
+        .filter_map(part)
+        .map(|old| -> Rc<dyn ReplacingPhrase> {
+            if is_prefix {
+                Rc::new(ReplaceLeading::new(old, by.clone()))
+            } else {
+                Rc::new(ReplaceTrailing::new(old, by.clone()))
+            }
+        })
+        .collect();
+    (!phrases.is_empty()).then(|| Rc::new(phrases))
 }
 
 fn phrase_from(definition: &Rc<Tree>) -> Rc<dyn ReplacingPhrase> {

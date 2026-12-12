@@ -37,13 +37,14 @@ pub struct Picture {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PictureSettings {
     pub decimal_point_is_comma: bool,
-    /// Currency symbols; `$` unless the program says otherwise.
+    /// Currency symbols. Unless the program says otherwise `$`, or the yen
+    /// sign of Japanese compilers, which is where others have the backslash.
     pub currency: Vec<char>,
 }
 
 impl Default for PictureSettings {
     fn default() -> PictureSettings {
-        PictureSettings { decimal_point_is_comma: false, currency: vec!['$'] }
+        PictureSettings { decimal_point_is_comma: false, currency: vec!['$', '\\', '¥'] }
     }
 }
 
@@ -157,6 +158,10 @@ impl Picture {
         } else if p_after > 0 {
             self.scale = -p_after;
         }
+    }
+
+    pub fn is_national(&self) -> bool {
+        matches!(self.category, Category::National | Category::NationalEdited)
     }
 
     pub fn is_numeric(&self) -> bool {

@@ -265,6 +265,62 @@ fn micro_focus_binary_items_are_smaller() {
     assert_eq!(layouts("01 A PIC 99 COMP."), ["A 0+2"]);
 }
 
+/// The examples of Fujitsu's COBOL文法書, 1.3.5.1 and 1.3.5.2.
+#[test]
+fn fujitsu_slack_bytes_and_bits() {
+    let data = "01 GRP-1. 02 GRP-2. 03 CHAR-1 PIC X(5). 03 SYNC2-1 PIC S9(4) BINARY SYNC. 03 SYNC2-2 PIC S9(4) BINARY SYNC.
+        02 GRP-3 OCCURS 2. 03 GRP-4. 04 SYNC4-1 PIC S9(9) BINARY SYNC. 04 CHAR-2 PIC X. 03 CHAR-3 PIC X(2). 02 CHAR-4 PIC X.";
+    assert_eq!(layouts_for(data, Dialect::Fujitsu), [
+        "GRP-1 0+29", "GRP-2 0+10", "CHAR-1 0+5", "SYNC2-1 6+2", "SYNC2-2 8+2",
+        "GRP-3 12+8 x2", "GRP-4 12+5", "SYNC4-1 12+4", "CHAR-2 16+1", "CHAR-3 17+2", "CHAR-4 28+1",
+    ]);
+    let data = "01 RECORD-A. 02 DATA-A1. 03 DATA-A11 PIC 1(4) BIT. 03 DATA-A12 PIC 1(3) BIT SYNC. 03 DATA-A13 PIC 1(5) BIT.
+        02 DATA-A2 PIC 1(4) BIT.";
+    for d in [Dialect::Fujitsu, Dialect::Hitachi64] {
+        assert_eq!(layouts_for(data, d), ["RECORD-A 0+4", "DATA-A1 0+3", "DATA-A11 0+1", "DATA-A12 1+1", "DATA-A13 2+1", "DATA-A2 3+1"]);
+    }
+    let data = "01 RECORD-B. 02 DATA-B1 OCCURS 10 TIMES. 03 DATA-B11 PIC 1(5) BIT. 03 DATA-B12 PIC 1(5) BIT.";
+    assert_eq!(layouts_for(data, Dialect::Fujitsu), ["RECORD-B 0+20", "DATA-B1 0+2 x10", "DATA-B11 0+1", "DATA-B12 0+2"]);
+    // Occurrences follow each other without slack bits.
+    let data = "01 R. 02 A PIC 1(3) BIT OCCURS 6. 02 B PIC 1(8) BIT. 02 C PIC X.";
+    assert_eq!(layouts_for(data, Dialect::Fujitsu), ["R 0+5", "A ?", "B 2+2", "C 4+1"]);
+}
+
+#[test]
+fn encodings_of_fujitsu() {
+    let names = "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n
+        ALPHABET U8 FOR ALPHANUMERIC IS UTF8 U16 FOR NATIONAL IS UTF16LE U32 FOR NATIONAL IS UTF32LE.\nDATA DIVISION.";
+    let names = names.replace(" U16 FOR", " ALPHABET U16 FOR").replace(" U32 FOR", " ALPHABET U32 FOR");
+    let data = "01 A ENCODING IS U8 OR U32. 02 A1 PIC X(10). 02 A2 PIC N(10) ENCODING IS U16. 02 A3 PIC N(10).";
+    let m = model_for(&program(data, "").replacen("DATA DIVISION.", &names, 1), Dialect::Fujitsu64);
+    let sizes: Vec<u64> = m.programs[0].items.iter().map(|i| i.layout.unwrap().size).collect();
+    assert_eq!(sizes, [70, 10, 20, 40]);
+}
+
+#[test]
+fn currency_signs() {
+    let sized = |sign: &str, picture: &str| {
+        let names = format!("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n {sign}.\nDATA DIVISION.");
+        let source = program(&format!("01 A PIC {picture}."), "").replacen("DATA DIVISION.", &names, 1);
+        model(&source).programs[0].items[0].layout.map(|l| l.size)
+    };
+    assert_eq!(sized("CURRENCY SIGN IS \"$\"", "$,$$9.99"), Some(8));
+    assert_eq!(sized("CURRENCY SIGN IS \"W\"", "WW9"), Some(3));
+    assert_eq!(sized("CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"U\"", "UU9"), Some(3));
+    assert_eq!(sized("DECIMAL-POINT IS COMMA", "\\\\\\9"), Some(4));
+}
+
+#[test]
+fn fujitsu_and_hitachi_boundaries() {
+    assert_eq!(layouts_for("01 R. 05 A PIC X. 05 B BINARY-LONG SYNC.", Dialect::Fujitsu), ["R 0+8", "A 0+1", "B 4+4"]);
+    let data = "01 R. 05 A PIC X. 05 B PIC S9(18) COMP SYNC. 05 C PIC X.";
+    assert_eq!(layouts_for(data, Dialect::Fujitsu64), ["R 0+13", "A 0+1", "B 4+8", "C 12+1"]);
+    // The boundary of binary items is not in the parts of the manual we have.
+    assert_eq!(layouts_for(data, Dialect::Hitachi), ["R ?", "A 0+1", "B ?", "C ?"]);
+    // SYNCHRONIZED does not apply to COMP-X.
+    assert_eq!(layouts_for("01 R. 05 A PIC X. 05 B PIC 9(4) COMP-X SYNC.", Dialect::Hitachi), ["R 0+3", "A 0+1", "B 1+2"]);
+}
+
 #[test]
 fn what_is_not_known_is_not_guessed() {
     let source = program("01 REC. 05 A PIC X. COPY MISSING. 05 B PIC X.", "    MOVE A TO NOWHERE.");

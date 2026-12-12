@@ -8,7 +8,7 @@ import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { marked } from "marked";
-import { api, errorText, type Place } from "./api";
+import { api, DIALECTS, errorText, type Place } from "./api";
 import { clear, h, soon } from "./dom";
 import { FileView } from "./fileview";
 import { GrammarView } from "./grammarview";
@@ -205,7 +205,7 @@ class App {
     this.configStatus.textContent = p.error ? s.configError
       : p.info.missing_folders.length ? s.missingFolders(p.info.missing_folders.join(", "))
       : [has ? "koopa.toml" : s.noConfig, t.project.formats[source.format], source.encoding || "UTF-8",
-          source.dialect === "mf" ? "Micro Focus" : "IBM Enterprise COBOL", copybooks.expand ? s.expanded : s.notExpanded].join(" · ");
+          DIALECTS.find(([d]) => d === source.dialect)?.[1] ?? source.dialect, copybooks.expand ? s.expanded : s.notExpanded].join(" · ");
     const busy = p.progress;
     this.indexStatus.textContent = busy ? s.indexing(busy.done, busy.total)
       : p.undecided || p.error ? "" : s.ready(p.programs.length, p.info.files.length - p.programs.length);

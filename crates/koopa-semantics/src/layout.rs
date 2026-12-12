@@ -1,5 +1,7 @@
 //! Second pass: where each item is, and how long it is.
 
+use std::collections::HashMap;
+
 use crate::storage::{size_of, sync_alignment};
 use crate::syntax::has_text;
 use crate::*;
@@ -7,7 +9,7 @@ use crate::*;
 pub(crate) fn compute(p: &mut Program, dialect: Dialect) {
     let records: Vec<ItemId> =
         (0..p.items.len()).filter(|&i| p.items[i].parent.is_none() && p.items[i].level != 66).collect();
-    let mut l = Layouter { p, dialect };
+    let mut l = Layouter { p, dialect, bits: HashMap::new() };
     for r in records {
         l.place(r, Some(0), false);
     }
@@ -17,6 +19,9 @@ pub(crate) fn compute(p: &mut Program, dialect: Dialect) {
 struct Layouter<'a> {
     p: &'a mut Program,
     dialect: Dialect,
+    /// Where in their first byte the USAGE BIT items start which do not start
+    /// with it.
+    bits: HashMap<ItemId, u64>,
 }
 
 impl Layouter<'_> {
@@ -60,13 +65,15 @@ impl Layouter<'_> {
         if item.picture.is_none() && !item.usage.is_self_describing() && node.has_child("pictureClause") {
             return None; // Reported when parsing the picture.
         }
-        if item.synchronized && self.dialect != Dialect::Ibm && sync_alignment(&item.usage, 8) > 1 {
+        let known = self.dialect == Dialect::Ibm || self.dialect.is_fujitsu();
+        if item.synchronized && !known && sync_alignment(&item.usage, 8, self.dialect) > 1 {
             let text = format!("where {name} is aligned depends on compiler settings (SYNCHRONIZED)");
             self.p.issue(Certainty::Unsure, &node, text);
             return None;
         }
         let item = &self.p.items[id];
         match size_of(item.picture.as_ref(), &item.usage, item.sign, self.dialect) {
+            Ok(n) if item.utf32 && item.picture.as_ref().is_some_and(|p| p.is_national()) => Some(2 * n),
             Ok(n) => Some(n),
             Err(e) => {
                 let sure = self.p.gaps.is_empty() && !matches!(item.usage, Usage::Other(_));
@@ -81,7 +88,28 @@ impl Layouter<'_> {
         let children = self.p.items[id].children.clone();
         let mut next = start;
         let mut moves = moves;
+        // Bits taken of the byte before `next`.
+        let mut bit = 0;
         for &c in &children {
+            if let Some(length) = self.packed_bits(c) {
+                let target = self.p.items[c].redefines;
+                let (at, first) = match target {
+                    Some(t) => (self.p.items[t].layout.map(|l| l.offset), self.bits.get(&t).copied().unwrap_or(0)),
+                    None if self.p.items[c].after_gap => (None, 0),
+                    None => (next.map(|n| if bit > 0 { n - 1 } else { n }), bit),
+                };
+                let end = first + self.place_bits(c, at, first, length, moves);
+                if target.is_none() {
+                    bit = end % 8;
+                    next = at.map(|a| a + end.div_ceil(8));
+                } else {
+                    next = next.zip(at).map(|(n, a)| n.max(a + end.div_ceil(8)));
+                }
+                continue;
+            }
+            if self.p.items[c].redefines.is_none() {
+                bit = 0;
+            }
             let (at, moved) = match self.p.items[c].redefines {
                 Some(t) => {
                     let l = self.p.items[t].layout;
@@ -109,6 +137,38 @@ impl Layouter<'_> {
         Some(size)
     }
 
+    /// The bits of an item which follows others without going to the next
+    /// byte, i.e. USAGE BIT without SYNCHRONIZED.
+    fn packed_bits(&self, id: ItemId) -> Option<u64> {
+        let item = &self.p.items[id];
+        let packs = item.usage == Usage::Bit
+            && !item.synchronized
+            && !item.is_group()
+            && item.occurs.is_none_or(|o| o.max.is_some() && !o.variable && self.dialect.is_fujitsu())
+            && size_of(item.picture.as_ref(), &item.usage, item.sign, self.dialect).is_ok();
+        if packs { item.picture.as_ref().map(|p| p.positions as u64) } else { None }
+    }
+
+    /// Gives the bytes which have bits of the item. Returns the bits taken
+    /// by all occurrences.
+    fn place_bits(&mut self, id: ItemId, offset: Option<u64>, first: u64, length: u64, moves: bool) -> u64 {
+        if first > 0 {
+            self.bits.insert(id, first);
+        }
+        let item = &mut self.p.items[id];
+        let occurrences = item.occurs.and_then(|o| o.max).unwrap_or(1);
+        if occurrences == 1 || (first == 0 && length % 8 == 0) {
+            let size = (first + length).div_ceil(8);
+            item.layout = offset.map(|offset| Layout { offset, size, occurrences, moves });
+        } else {
+            let node = item.node.clone();
+            let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
+            let text = format!("where {name} is cannot be shown: its occurrences do not start at a byte");
+            self.p.issue(Certainty::Unsure, &node, text);
+        }
+        length * occurrences
+    }
+
     fn has_variable_table(&self, id: ItemId) -> bool {
         let item = &self.p.items[id];
         item.occurs.is_some_and(|o| o.variable) || item.children.iter().any(|&c| self.has_variable_table(c))
@@ -120,7 +180,7 @@ impl Layouter<'_> {
             return 1;
         }
         size_of(item.picture.as_ref(), &item.usage, item.sign, self.dialect)
-            .map(|s| sync_alignment(&item.usage, s))
+            .map(|s| sync_alignment(&item.usage, s, self.dialect))
             .unwrap_or(1)
     }
 

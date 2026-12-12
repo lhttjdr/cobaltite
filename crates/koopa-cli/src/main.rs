@@ -57,8 +57,10 @@ Options for all commands:
   -r, --recursive                  Also look in subfolders of folders.
 
 Options for layout and check:
-  --dialect <IBM|MF>               Whose storage rules to use: IBM Enterprise
-                                   COBOL (default) or Micro Focus.
+  --dialect <name>                 Whose storage rules to use: IBM (Enterprise
+                                   COBOL, the default), MF (Micro Focus),
+                                   FUJITSU, FUJITSU64 (NetCOBOL), HITACHI or
+                                   HITACHI64 (COBOL2002).
 
 Options for parse:
   -o, --output <path>              Output file, or folder for many files.
@@ -161,7 +163,14 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 o.dialect = match v.to_uppercase().as_str() {
                     "IBM" => koopa_semantics::Dialect::Ibm,
                     "MF" => koopa_semantics::Dialect::MicroFocus,
-                    _ => return Err(format!("Unknown dialect: {} (use IBM or MF).", v)),
+                    "FUJITSU" => koopa_semantics::Dialect::Fujitsu,
+                    "FUJITSU64" => koopa_semantics::Dialect::Fujitsu64,
+                    "HITACHI" => koopa_semantics::Dialect::Hitachi,
+                    "HITACHI64" => koopa_semantics::Dialect::Hitachi64,
+                    _ => {
+                        let known = "IBM, MF, FUJITSU, FUJITSU64, HITACHI or HITACHI64";
+                        return Err(format!("Unknown dialect: {v} (use {known})."));
+                    }
                 };
             }
             "--no-hash" => o.hash = false,

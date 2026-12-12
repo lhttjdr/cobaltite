@@ -48,6 +48,7 @@ fn program(unit: &Rc<Tree>, parent: Option<ProgramId>) -> Program {
         references: Vec::new(),
         issues: Vec::new(),
         gaps: Vec::new(),
+        utf32_alphabets: Vec::new(),
         names: HashMap::new(),
     };
     if let Some(d) = part(unit, "environmentDivision") {
@@ -86,11 +87,23 @@ impl Program {
                 _ if is_skipped_text(&c) => self.gaps.push(c.clone()),
                 "decimalIsComma" => self.pictures.decimal_point_is_comma = true,
                 "currencySignIs" => self.currency(&c),
-                "alphabetIs" => self.first_identifier(&c, "alphabet name"),
+                "alphabetIs" => {
+                    self.first_identifier(&c, "alphabet name");
+                    let utf32 = first_below(&c, "alphabetType").is_some_and(|t| name_of(&t).starts_with("UTF32"));
+                    if let Some(n) = first_below(&c, "identifier").filter(|_| utf32) {
+                        self.utf32_alphabets.push(name_of(&n));
+                    }
+                }
                 "classIs" => self.first_identifier(&c, "class name"),
                 "localeIs" => self.first_identifier(&c, "locale name"),
                 "mnemonicName" => self.other(&c, "mnemonic name"),
                 "conditionName" => self.other(&c, "switch condition"),
+                "symbolicConstantIs" => {
+                    for w in c.children_named("symbolicConstant") {
+                        self.other(&w, "symbolic constant");
+                    }
+                }
+                "positioningUnitIs" | "printingModeIs" => {}
                 "symbolicChars" => {
                     for w in all_below(&c, "cobolWord") {
                         self.other(&w, "symbolic character");
@@ -115,10 +128,11 @@ impl Program {
 
     /// CURRENCY SIGN IS literal [WITH PICTURE SYMBOL literal]
     fn currency(&mut self, node: &Rc<Tree>) {
-        let literal = first_below(node, "symbol").or_else(|| first_below(node, "sign"));
+        let clause = first_below(node, "symbol").or_else(|| first_below(node, "sign"));
+        let literal = clause.and_then(|c| first_below(&c, "literal"));
         let symbol = literal.map(|l| text_of(&l)).and_then(|t| t.trim_matches(['"', '\'']).chars().next());
         if let Some(c) = symbol {
-            if self.pictures.currency == ['$'] {
+            if self.pictures.currency == PictureSettings::default().currency {
                 self.pictures.currency.clear();
             }
             self.pictures.currency.push(c);
@@ -233,7 +247,7 @@ impl DataBuilder<'_> {
                 "localStorageSection" => self.enter(Section::LocalStorage, &c),
                 "linkageSection" => self.enter(Section::Linkage, &c),
                 "communicationSection" | "reportSection" | "screenSection" | "threadLocalStorageSection"
-                | "objectStorageSection" => self.enter(Section::Other, &c),
+                | "objectStorageSection" | "basedStorageSection" | "constantSection" => self.enter(Section::Other, &c),
                 "fdFileDescriptionEntry" | "sdFileDescriptionEntry" => self.file_description(&c),
                 "dataDescriptionEntry" => self.entry(&c),
                 "constantEntry" => self.constant(&c),
@@ -463,6 +477,7 @@ impl DataBuilder<'_> {
             redefines: None,
             renames: None,
             synchronized: false,
+            utf32: false,
             justified: false,
             blank_when_zero: false,
             global: of.global,
@@ -525,6 +540,11 @@ impl DataBuilder<'_> {
             occurs,
             redefines: None,
             renames: None,
+            utf32: match clause("encodingClause") {
+                // One for alphanumeric and one for national items.
+                Some(c) => all_below(&c, "alphabetName").iter().any(|n| self.p.utf32_alphabets.contains(&name_of(n))),
+                None => parent.is_some_and(|i| self.p.items[i].utf32),
+            },
             synchronized: clause("synchronizedClause").is_some()
                 || parent.is_some_and(|i| self.p.items[i].synchronized),
             justified: clause("justifiedClause").is_some(),

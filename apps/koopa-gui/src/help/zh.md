@@ -13,7 +13,7 @@ exclude = ["src/old/**"]
 
 [source]
 format = "fixed"       # fixed、free、variable、tandem 或 auto
-dialect = "ibm"        # 采用哪种存储规则：ibm 或 mf
+dialect = "ibm"        # 采用哪种存储规则：ibm、mf、fujitsu、fujitsu64、hitachi、hitachi64
 sql = "none"           # SQL 预编译器：none、oracle 或 db2
 encoding = "UTF-8"     # 或 GBK、Shift_JIS 等
 

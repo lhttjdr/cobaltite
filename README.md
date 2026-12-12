@@ -16,7 +16,8 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 - Tells which text it had to skip because the grammar does not know it.
 - Expands `COPY` (with `REPLACING`), `REPLACE` and `EXEC SQL INCLUDE`, if asked.
 - Works out record layouts: the offset and length of every data item, following
-  the storage rules of IBM Enterprise COBOL (default) or Micro Focus COBOL.
+  the storage rules of IBM Enterprise COBOL (default), Micro Focus COBOL,
+  Fujitsu NetCOBOL or Hitachi COBOL2002.
 - Resolves names: what every data, file, section and paragraph name stands for,
   and which are undefined or ambiguous.
 - Desktop application: source with outline and parse tree, go to definition,

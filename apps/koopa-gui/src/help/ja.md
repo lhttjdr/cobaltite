@@ -13,7 +13,7 @@ exclude = ["src/old/**"]
 
 [source]
 format = "fixed"       # fixed、free、variable、tandem、auto
-dialect = "ibm"        # 記憶域の規則: ibm または mf
+dialect = "ibm"        # 記憶域の規則: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64
 sql = "none"           # SQL プリコンパイラー: none、oracle または db2
 encoding = "UTF-8"     # または GBK、Shift_JIS など
 

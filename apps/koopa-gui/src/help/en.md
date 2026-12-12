@@ -17,7 +17,7 @@ exclude = ["src/old/**"]
 
 [source]
 format = "fixed"       # fixed, free, variable, tandem or auto
-dialect = "ibm"        # whose storage rules apply: ibm or mf
+dialect = "ibm"        # whose storage rules apply: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64
 sql = "none"           # the SQL precompiler: none, oracle or db2
 encoding = "UTF-8"     # or GBK, Shift_JIS, ...
 

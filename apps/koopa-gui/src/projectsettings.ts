@@ -4,7 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { Annotation, EditorState, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, keymap, lineNumbers, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { api, errorText, type Config, type ConfigProblem, type Dialect, type Override, type SourceFormat, type SqlPrecompiler } from "./api";
+import { api, DIALECTS, errorText, type Config, type ConfigProblem, type Dialect, type Override, type SourceFormat, type SqlPrecompiler } from "./api";
 import { h } from "./dom";
 import { editorPhrases, revealLine } from "./editor";
 import { t } from "./i18n";
@@ -19,7 +19,6 @@ export interface SettingsHost {
 }
 
 const FORMATS: SourceFormat[] = ["fixed", "free", "variable", "tandem", "auto"];
-const DIALECTS: [Dialect, string][] = [["ibm", "IBM Enterprise COBOL"], ["mf", "Micro Focus"]];
 const ENCODINGS = ["UTF-8", "GBK", "GB18030", "Big5", "Shift_JIS", "EUC-JP", "EUC-KR", "windows-1252"].map((e): [string, string] => [e, e]);
 const LINE_ENDINGS: [string, string][] = [["13-10,13,10", "CRLF, CR, LF"], ["13-10", "CRLF"], ["10", "LF"], ["13", "CR"]];
 

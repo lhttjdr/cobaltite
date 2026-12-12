@@ -890,6 +890,7 @@ end
 def specialNameStatement =
     ( consoleIsCRT
     | alphabetIs
+    | symbolicConstantIs               # * Fujitsu
     | symbolicChars
     | classIs
     | localeIs
@@ -905,6 +906,8 @@ def specialNameStatement =
     | fileMnemonicIs
     | linkageTypeIs
     | customAttributeIs
+    | positioningUnitIs                # * Fujitsu
+    | printingModeIs                   # * Fujitsu
     | cobolSwitch IS mnemonicName (switchStatus)*
     | cobolSwitch (switchStatus)+
     | cobolDevice (switchStatus)+
@@ -934,6 +937,22 @@ def customAttributeIs =
     'CUSTOM-ATTRIBUTE' justAName 'CLASS' className
       [ USING (literal)+ ]
       ( PROPERTY propertyName [IS] literal )*
+end
+
+# * Fujitsu
+def positioningUnitIs =
+    'POSITIONING' 'UNIT' (positioningUnitName : justAName) [IS] numericLiteral 'CPI'
+end
+
+# * Fujitsu
+def printingModeIs =
+    'PRINTING' 'MODE' printingModeName [IS]
+    [ [FOR] ('MOCS' | 'SOCS' | ALL) ]
+    [ [IN] 'SIZE' numericLiteral 'POINT' ]
+    [ [AT] 'PITCH' numericLiteral 'CPI' ]
+    [ [WITH] 'FONT' justAName ]
+    [ [AT] 'ANGLE' integerLiteral 'DEGREES' ]
+    [ [BY] 'FORM' justAName ]
 end
 
 # [IBM ILE COBOL]
@@ -1058,6 +1077,17 @@ def symbolicChars =
 end
 
 def symbolicCharacter =
+    ( cobolWord : 'TAB'                # Only a keyword as a device.
+    | justAName
+    )
+end
+
+# * Fujitsu
+def symbolicConstantIs =
+    SYMBOLIC 'CONSTANT' ( symbolicConstant [IS] literal )+
+end
+
+def symbolicConstant =
     justAName
 end
 
@@ -1493,6 +1523,8 @@ def dataDivision =
       | localStorageSection
       | extendedStorageSection
       | linkageSection
+      | basedStorageSection            # * Fujitsu
+      | constantSection                # * Fujitsu
       | communicationSection
       | reportSection
       | screenSection
@@ -1544,6 +1576,7 @@ def fdFileDescriptionEntry =
     | labelRecords
     | recordingMode
     | threadLocalClause
+    | encodingClause         # * Fujitsu
     | valueOfFileId
     | valueOf
     ]
@@ -1584,6 +1617,26 @@ end
 
 def threadLocalStorageSection =
     ( header: THREAD-LOCAL-STORAGE SECTION . )
+    ( recordDescriptionEntry
+    | replaceStatement
+    | execStatement [.]
+    )*
+end
+
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+# * Fujitsu: what pointers point to, see basedClause and pointedAt.
+def basedStorageSection =
+    ( header: 'BASED-STORAGE' SECTION . )
+    ( recordDescriptionEntry
+    | replaceStatement
+    | execStatement [.]
+    )*
+end
+
+# * Fujitsu
+def constantSection =
+    ( header: 'CONSTANT' SECTION . )
     ( recordDescriptionEntry
     | replaceStatement
     | execStatement [.]
@@ -1888,6 +1941,10 @@ private def dataDescriptionEntry_format1 =
     | validateStatusClause             # STD.BK
     | valueClause                      # STD.BK
     
+    | addressedClause                  # * Hitachi
+    | characterTypeClause              # * Fujitsu, Hitachi
+    | encodingClause                   # * Fujitsu
+    | printingPositionClause           # * Fujitsu
     | threadLocalClause
     | linkageAccessModeClause          # HP NonStop
     | volatileClause                   # [IBM Enterprise COBOL for z/OS 6.4]
@@ -2096,6 +2153,40 @@ end
 
 def basedClause =
     BASED
+    [ ON qualifiedDataName ]           # * Fujitsu: the pointer to use if there is no other.
+end
+
+# * Hitachi: defines the name of the address of the item.
+def addressedClause =
+    'ADDRESSED' [BY] (addressName : justAName)
+end
+
+# * Fujitsu, Hitachi: how to print it.
+def characterTypeClause =
+    ( CHARACTER TYPE [IS]
+      ( printingModes [ [OR] printingModes ]
+      | ( characterTypeName : justAName ) [ BY (characterTypeName : justAName) ]
+      )
+    | ( characterTypeName : ('MODE-1' | 'MODE-2' | 'MODE-3') ) [ BY (characterTypeName : justAName) ]
+    )
+
+  where private def printingModes =
+      ((%not DEPENDING) printingModeName)+ DEPENDING [ON] qualifiedDataName
+  end
+end
+
+def printingModeName =
+    justAName
+end
+
+# * Fujitsu
+def printingPositionClause =
+    'PRINTING' 'POSITION' [IS] integerLiteral [ BY (positioningUnitName : justAName) ]
+end
+
+# * Fujitsu: names from the ALPHABET clause, for alphanumeric and national items.
+def encodingClause =
+    'ENCODING' [IS] (alphabetName [ [OR] alphabetName ])
 end
 
 def bellClause =
@@ -2487,7 +2578,8 @@ def usageClause =
 end
 
 def usageOperand =
-    ( BINARY                                # *ANSI85
+    ( 'ADDRESS'                             # * Hitachi
+    | BINARY                                # *ANSI85
     | BINARY-C-LONG [SIGNED | UNSIGNED]
     | BINARY-CHAR   [SIGNED | UNSIGNED]     # *ISO2002 *MF
     | BINARY-DOUBLE [SIGNED | UNSIGNED]     # *ISO2002 *MF
@@ -3379,6 +3471,8 @@ def callStatement =
     | programName                                                 # Format 1, 2
     )
 
+    [ WITH ('C' | 'PASCAL' | 'STDCALL') ['LINKAGE'] ]             # * Fujitsu
+
     [ using  ]
     [ giving ]
 
@@ -3499,11 +3593,27 @@ end
 
 def computeStatement =
     COMPUTE
-    ((qualifiedDataName (%not memberStart) | managedExpression) [ROUNDED])+
+    ((qualifiedDataName (%not memberStart) [pointedAt] | managedExpression) [ROUNDED])+
     ('=' | EQUAL)
-    arithmeticExpression
+    ( arithmeticExpression (%not booleanOperator)
+    | booleanExpression                # * Fujitsu
+    )
     ![onSizeError | notOnSizeError]
     [`end : END-COMPUTE]
+end
+
+# * Fujitsu: NOT (A OR B) AND C, for boolean items.
+def booleanExpression =
+    booleanTerm ((OR | 'EXOR') booleanTerm)*
+
+  where private def booleanTerm   =  booleanFactor (AND booleanFactor)*  end
+  where private def booleanFactor =
+      [NOT] ( '(' booleanExpression ')' | literal | identifier )
+  end
+end
+
+private def booleanOperator =
+    ( AND | OR | 'EXOR' )
 end
 
 ## #############################################################################
@@ -5833,8 +5943,19 @@ private def plainIdentifier =
     | identifier_format2 (%not '(')
     | functionWithoutKeyword
     | identifier_format2
+    | pointerExpression                # * Fujitsu
     | dataAddressIdentifier
     )
+end
+
+# * Fujitsu: (P1->P2)->X
+private def pointerExpression =
+    '(' qualifiedDataName pointedAt ')' pointedAt [referenceModifier]
+end
+
+# * Fujitsu: P1->X, i.e. the X at the address in P1.
+def pointedAt =
+    '-' ++ '>' qualifiedDataName
 end
 
 # [MF managed COBOL] What objects have: members, elements, and a type.
@@ -5970,7 +6091,7 @@ def identifier_format1 =
 end
 
 def identifier_format2 =
-    qualifiedDataName [referenceModifier]
+    qualifiedDataName [pointedAt] [referenceModifier]
 end
 
 # Cfr. ISO/IEC 1989:20xx FCD 1.0 (E), 8.4.2.1.1
@@ -6486,7 +6607,7 @@ end
 
 private def justAName =
     (%not hexadecimalLiteral)
-    (%not (('Z' | 'U' | 'UX' | 'B' | 'N') ++ (@STRING _)))
+    (%not (('Z' | 'U' | 'UX' | 'B' | 'N' | 'NC') ++ (@STRING _)))
     (%not verbPhrase)
     ( cobolWord
     | cobolWord: 'OPTIONS'             # Issue 2: only a keyword as the start of a paragraph.

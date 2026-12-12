@@ -339,6 +339,8 @@ fn titled_part(node: &str) -> Option<(OutlineKind, &'static str)> {
         "objectStorageSection" => (Section, "OBJECT-STORAGE SECTION"),
         "localStorageSection" => (Section, "LOCAL-STORAGE SECTION"),
         "linkageSection" => (Section, "LINKAGE SECTION"),
+        "basedStorageSection" => (Section, "BASED-STORAGE SECTION"),
+        "constantSection" => (Section, "CONSTANT SECTION"),
         "communicationSection" => (Section, "COMMUNICATION SECTION"),
         "reportSection" => (Section, "REPORT SECTION"),
         "screenSection" => (Section, "SCREEN SECTION"),

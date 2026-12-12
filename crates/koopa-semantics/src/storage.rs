@@ -2,7 +2,10 @@
 //!
 //! IBM: Enterprise COBOL for z/OS Language Reference, "USAGE clause" and
 //! "SYNCHRONIZED clause". Micro Focus: its defaults, i.e. byte-granular
-//! binary items (NOIBMCOMP).
+//! binary items (NOIBMCOMP). Fujitsu: NetCOBOL's COBOL文法書 (B1WD-1361),
+//! 1.3.5 and 5.4.12 to 5.4.15, with its defaults BINARY(WORD) and SYNC(FJ).
+//! Hitachi: COBOL2002 言語 拡張仕様編 (address items, COMP-X, USAGE BIT) and
+//! 使用の手引 (what is different with 64 bits).
 
 use crate::picture::{Category, Picture};
 
@@ -13,6 +16,27 @@ pub enum Dialect {
     #[default]
     Ibm,
     MicroFocus,
+    /// Fujitsu NetCOBOL, 32-bit.
+    Fujitsu,
+    Fujitsu64,
+    /// Hitachi COBOL2002, 32-bit.
+    Hitachi,
+    Hitachi64,
+}
+
+impl Dialect {
+    pub fn is_fujitsu(self) -> bool {
+        matches!(self, Dialect::Fujitsu | Dialect::Fujitsu64)
+    }
+
+    pub fn is_hitachi(self) -> bool {
+        matches!(self, Dialect::Hitachi | Dialect::Hitachi64)
+    }
+
+    /// The bytes of pointers, index items and the like.
+    fn address_size(self) -> u64 {
+        if matches!(self, Dialect::Fujitsu64 | Dialect::Hitachi64) { 8 } else { 4 }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,9 +58,12 @@ pub enum Usage {
     /// COMP-2.
     Double,
     Index,
+    /// Also Hitachi's ADDRESS.
     Pointer,
     ProcedurePointer,
     ObjectReference,
+    /// One bit per position (Fujitsu, Hitachi).
+    Bit,
     /// One we have no storage rules for.
     Other(String),
 }
@@ -56,9 +83,10 @@ impl Usage {
             "COMP-1" | "COMPUTATIONAL-1" => Usage::Float,
             "COMP-2" | "COMPUTATIONAL-2" => Usage::Double,
             "INDEX" => Usage::Index,
-            "POINTER" => Usage::Pointer,
+            "POINTER" | "ADDRESS" => Usage::Pointer,
             "PROCEDURE-POINTER" => Usage::ProcedurePointer,
             "OBJECT" => Usage::ObjectReference,
+            "BIT" => Usage::Bit,
             _ => Usage::Other(text.to_string()),
         }
     }
@@ -100,10 +128,13 @@ pub struct Sign {
 /// Bytes taken by one elementary item, or why that cannot be told.
 pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, dialect: Dialect) -> Result<u64, String> {
     match usage {
-        Usage::Float | Usage::Index | Usage::Pointer => return Ok(4),
+        Usage::Float => return Ok(4),
         Usage::Double => return Ok(8),
-        Usage::ObjectReference => return Ok(4),
-        Usage::ProcedurePointer => return Ok(if dialect == Dialect::Ibm { 8 } else { 4 }),
+        Usage::Index | Usage::Pointer | Usage::ObjectReference => return Ok(dialect.address_size()),
+        Usage::ProcedurePointer => return Ok(if dialect == Dialect::Ibm { 8 } else { dialect.address_size() }),
+        Usage::Bit if !dialect.is_fujitsu() && !dialect.is_hitachi() => {
+            return Err("no storage rules for USAGE BIT".into())
+        }
         // Pro*COBOL's: SQL-CURSOR, SQL-CONTEXT, SQL-ROWID, SQL-CLOB...
         Usage::Other(u) if u.starts_with("SQL-") => {
             return Err(format!("{u} is replaced by the precompiler, and its manual does not tell by what"))
@@ -127,16 +158,23 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, dia
         Usage::Binary | Usage::NativeBinary => binary_size(needs_numeric("COMP")?, p.signed, dialect)?,
         Usage::CompX => match dialect {
             Dialect::Ibm => return Err("COMP-X is not an IBM usage".into()),
+            Dialect::Fujitsu | Dialect::Fujitsu64 => return Err("COMP-X is not a Fujitsu usage".into()),
+            Dialect::Hitachi | Dialect::Hitachi64 => match needs_numeric("COMP-X")? {
+                1..=2 => 1,
+                digits => binary_size(digits, false, dialect)?,
+            },
             Dialect::MicroFocus if p.category == Category::Alphanumeric => p.positions as u64,
             Dialect::MicroFocus => binary_size(needs_numeric("COMP-X")?, false, dialect)?,
         },
+        Usage::Bit if p.category == Category::Boolean => p.positions.div_ceil(8) as u64,
+        Usage::Bit => return Err(format!("USAGE BIT needs a boolean picture, not {}", p.text)),
         _ => unreachable!("handled above"),
     })
 }
 
 fn binary_size(digits: u64, signed: bool, dialect: Dialect) -> Result<u64, String> {
     match dialect {
-        Dialect::Ibm => match digits {
+        Dialect::Ibm | Dialect::Fujitsu | Dialect::Fujitsu64 | Dialect::Hitachi | Dialect::Hitachi64 => match digits {
             1..=4 => Ok(2),
             5..=9 => Ok(4),
             10..=18 => Ok(8),
@@ -154,8 +192,14 @@ fn binary_size(digits: u64, signed: bool, dialect: Dialect) -> Result<u64, Strin
 }
 
 /// The boundary a SYNCHRONIZED item is put on.
-pub fn sync_alignment(usage: &Usage, size: u64) -> u64 {
+pub fn sync_alignment(usage: &Usage, size: u64, dialect: Dialect) -> u64 {
     match usage {
+        // The clause has no effect on these.
+        Usage::Pointer | Usage::ObjectReference if dialect.is_fujitsu() => 1,
+        // BINARY-SHORT and the like.
+        Usage::Other(_) if dialect.is_fujitsu() && usage.fixed_size() == Some(2) => 2,
+        Usage::Other(_) if dialect.is_fujitsu() && usage.fixed_size().is_some() => 4,
+        Usage::Index if dialect.is_fujitsu() => 4,
         Usage::Binary | Usage::NativeBinary if size == 2 => 2,
         Usage::Binary | Usage::NativeBinary => 4,
         Usage::Float | Usage::Index | Usage::Pointer | Usage::ObjectReference => 4,
@@ -201,5 +245,23 @@ mod tests {
             assert_eq!(size(&format!("9({d})"), "COMP", Dialect::MicroFocus), Ok(unsigned[d - 1]), "9({d})");
         }
         assert_eq!(size("X(2)", "COMP-X", Dialect::MicroFocus), Ok(2));
+    }
+
+    #[test]
+    fn fujitsu_and_hitachi_sizes() {
+        for d in [Dialect::Fujitsu, Dialect::Fujitsu64, Dialect::Hitachi, Dialect::Hitachi64] {
+            let of = |p, u| size(p, u, d);
+            assert_eq!((of("S9(4)", "COMP"), of("S9(5)", "COMP-5"), of("9(10)", "BINARY")), (Ok(2), Ok(4), Ok(8)));
+            assert_eq!((of("S9(7)", "COMP-3"), of("N(3)", "DISPLAY")), (Ok(4), Ok(6)));
+            assert_eq!((of("1(9)", "DISPLAY"), of("1(9)", "BIT"), of("1(8)", "BIT")), (Ok(9), Ok(2), Ok(1)));
+            let address = if matches!(d, Dialect::Fujitsu | Dialect::Hitachi) { 4 } else { 8 };
+            for u in ["INDEX", "POINTER"] {
+                assert_eq!(size_of(None, &Usage::from_text(u), None, d), Ok(address));
+            }
+        }
+        let x = |p| size(p, "COMP-X", Dialect::Hitachi);
+        assert_eq!((x("9(2)"), x("9(4)"), x("9(5)"), x("9(18)")), (Ok(1), Ok(2), Ok(4), Ok(8)));
+        assert!(size("9(2)", "COMP-X", Dialect::Fujitsu).is_err());
+        assert!(size("1(4)", "BIT", Dialect::Ibm).is_err());
     }
 }

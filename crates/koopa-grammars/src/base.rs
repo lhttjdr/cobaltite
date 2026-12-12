@@ -143,6 +143,18 @@ fn next_text(parse: &mut Parse<'_>, taken: &mut Vec<Data>) -> Option<String> {
     }
 }
 
+/// Whether the hyphen just read is that of `->`, as in `PTR->FIELD` (Fujitsu),
+/// and not a part of the word before it.
+fn starts_arrow(parse: &mut Parse<'_>, hyphen: &TokenRef) -> bool {
+    if hyphen.text() != "-" {
+        return false;
+    }
+    let Some(next) = parse.forward() else { return false };
+    let arrow = matches!(&next, Data::Token(t) if t.text() == ">");
+    parse.rewind_data(&next);
+    arrow
+}
+
 fn matches_word(parse: &mut Parse<'_>, g: Gid, words: &CobolWords) -> bool {
     let extended = words.extended_in_copybooks && parse.is_matching(&["copybook"]);
     parse.skip_all(g);
@@ -160,7 +172,7 @@ fn matches_word(parse: &mut Parse<'_>, g: Gid, words: &CobolWords) -> bool {
             // Skip it.
         } else if extended && t.has_tag(Tag::PROGRAM_TEXT_AREA) && words.is_extended_part(t.text()) {
             word.push_str(t.text());
-        } else if !t.has_tag(Tag::PROGRAM_TEXT_AREA) || !is_cobol_word_part(t) {
+        } else if !t.has_tag(Tag::PROGRAM_TEXT_AREA) || !is_cobol_word_part(t) || starts_arrow(parse, t) {
             parse.rewind_data(&d);
             break;
         } else {

@@ -33,9 +33,25 @@ end
 private def copyStatementBody =
     COPY textName [ (OF | IN) libraryName ]
     [SUPPRESS [PRINTING]]
-    [replacing]
+    [ replacing
+    | joining                          # * Fujitsu
+    ]
 
   where def replacing =  REPLACING (replacementInstruction)+  end
+end
+
+# * Fujitsu: replaces what is before the first hyphen of words, or after the
+# last. Without DISJOINING, which is for form descriptors, it adds to the names
+# of data items.
+def joining =
+    ('DISJOINING' disjoined)*
+    'JOINING' joined
+    'AS' (prefix | suffix)
+
+  where def disjoined =  cobolWord  end
+  where def joined    =  cobolWord  end
+  where def prefix    =  'PREFIX'   end
+  where def suffix    =  'SUFFIX'   end
 end
 
 def replacementInstruction =
@@ -163,7 +179,9 @@ def nullTerminatedStringLiteral =
 end
 
 def nationalStringLiteral =
-    'N' ++ str
+    ( 'N' ++ str
+    | 'NC' ++ str                      # * Fujitsu
+    )
 end
 
 # [IBM Enterprise COBOL for z/OS 6.4]

@@ -120,7 +120,9 @@ fn word(token: &TokenRef, text: &[char], start: usize, tokens: &mut Vec<TokenRef
     let mut position = start + 1;
     while position < text.len() {
         let c = text[position];
-        if !java_chars::is_letter(c) && c != '-' {
+        // The hyphen of `PTR->FIELD` (Fujitsu) is not part of a word.
+        let arrow = c == '-' && text.get(position + 1) == Some(&'>');
+        if arrow || (!java_chars::is_letter(c) && c != '-') {
             break;
         }
         position += 1;

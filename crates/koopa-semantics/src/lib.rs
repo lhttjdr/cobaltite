@@ -49,6 +49,8 @@ pub struct Program {
     pub parent: Option<ProgramId>,
     pub node: Rc<Tree>,
     pub pictures: PictureSettings,
+    /// Names from ALPHABET clauses which stand for UTF-32.
+    utf32_alphabets: Vec<String>,
     pub items: Vec<DataItem>,
     /// Level 88.
     pub conditions: Vec<Condition>,
@@ -99,6 +101,8 @@ pub struct DataItem {
     /// Level 66: the first and last item renamed.
     pub renames: Option<(ItemId, ItemId)>,
     pub synchronized: bool,
+    /// National characters take 4 bytes instead of 2 (ENCODING of Fujitsu).
+    pub utf32: bool,
     pub justified: bool,
     pub blank_when_zero: bool,
     pub global: bool,

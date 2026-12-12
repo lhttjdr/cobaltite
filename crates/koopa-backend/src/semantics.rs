@@ -18,6 +18,10 @@ pub fn model(retained: &Retained, dialect: ApiDialect) -> Model {
     let dialect = match dialect {
         ApiDialect::Ibm => Dialect::Ibm,
         ApiDialect::Mf => Dialect::MicroFocus,
+        ApiDialect::Fujitsu => Dialect::Fujitsu,
+        ApiDialect::Fujitsu64 => Dialect::Fujitsu64,
+        ApiDialect::Hitachi => Dialect::Hitachi,
+        ApiDialect::Hitachi64 => Dialect::Hitachi64,
     };
     retained.tree.as_ref().map(|t| analyze(t, Options { dialect })).unwrap_or_default()
 }

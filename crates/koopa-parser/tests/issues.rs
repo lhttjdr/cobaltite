@@ -465,3 +465,19 @@ fn github_85_directives_and_program_areas() {
         assert!(!r.tree.unwrap().program_text().contains("0010"), "{source}");
     }
 }
+
+/// COPY with DISJOINING and JOINING, of Fujitsu: for parts of words up to a hyphen.
+#[test]
+fn copy_joining() {
+    let book = "01 XXX-REC.\n 02 XXX-YY PIC X.\n 02 XXXA PIC X.\n 02 YY-XXX PIC X.\n 02 OLD-Z PIC X.\n";
+    let dir = Folder::new("joining", &[("CPS.CPY", book)]);
+    let names = |copy: &str| {
+        let r = dir.parse(&data(copy));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{copy}");
+        entries(&r).iter().map(|e| e.split([' ', '.']).nth(1).unwrap().to_string()).collect::<Vec<_>>()
+    };
+    let prefix = names("COPY CPS DISJOINING XXX DISJOINING OLD JOINING NEW AS PREFIX.");
+    assert_eq!(prefix, ["NEW-REC", "NEW-YY", "XXXA", "YY-XXX", "NEW-Z"]);
+    let suffix = names("COPY CPS DISJOINING XXX JOINING NEW AS SUFFIX.");
+    assert_eq!(suffix, ["XXX-REC", "XXX-YY", "XXXA", "YY-NEW", "OLD-Z"]);
+}
