@@ -41,6 +41,7 @@ xpath = "count(//paragraph)"
 - **copybook 的内容**显示在 COPY 或 EXEC SQL INCLUDE 语句下面，用紫色背景区分，嵌套的 copybook 颜色更深。左侧是 copybook 自己的行号，下划线标出由 REPLACING 替换的文字。点击标题可以收起或展开，超过 300 行的默认收起。按 Ctrl+P 可以隐藏全部内容。查找（Ctrl+F）只搜索文件本身。
 - 设置 `sql = "oracle"`（Pro*COBOL）或 `sql = "db2"`（Db2 for z/OS）后，如果项目中没有 **SQLCA**、**ORACA**（Oracle）或 **SQLDA**（Db2），就使用内置版本，并标明“内置”。项目文件夹中的 copybook 始终优先。
 - **CICS** 程序不需要设置。`DFHAID` 和 `DFHBMSCA` 同样有内置版本；含有 EXEC CICS 或复制了 `DFH…` copybook 的程序可以直接识别 EIB 字段（`EIBAID`、`EIBCALEN` 等）和 `DFHCOMMAREA`。
+- **Language Environment** 的日期等服务（`CEEDAYS` 等）所用的返回码 `CEEIGZCT` 已内置。
 - **IBM MQ** 程序同样不需要设置。内置了常量 `CMQV`，以及结构 `CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO`、`CMQTM`、`CMQTMC2`、`CMQDLH`（带初始值的 `…V` 和不带的 `…L`）。不包括 PCF 命令用的常量。
 - **OpenTP1** 程序也不需要设置。XATMI 和 TX 接口的 copybook 有内置版本：`TPSTATUS`、`TPSVCDEF`、`TPSVCRET`、`TPTYPE`、`TXSTATUS`、`TXINFDEF`。`DCTRN`、`DCRPC`、`DCMCF` 等 `DC…` 模板没有内置，因为各单位都要自己补全后才使用：请把它们所在的文件夹（或 OpenTP1 的 `examples/COBOL`）加入 copybook 文件夹。
 - 蓝色背景的代码是**跳过**的代码，语法不认识它们。

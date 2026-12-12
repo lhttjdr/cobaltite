@@ -1,4 +1,4 @@
-//! Copybooks which belong to CICS, MQ, OpenTP1 or a precompiler rather than to a project.
+//! Copybooks which belong to z/OS, CICS, MQ, OpenTP1 or a precompiler rather than to a project.
 //! Ours stand in for those of the vendor when a project does not have them.
 //!
 //! They are written to disk, so that they are found, read and opened the way
@@ -28,6 +28,9 @@ const CICS: &[(&str, &str)] = &[
     ("DFHAID.cpy", include_str!("../builtin/cics/DFHAID.cpy")),
     ("DFHBMSCA.cpy", include_str!("../builtin/cics/DFHBMSCA.cpy")),
 ];
+
+/// For the callable services of Language Environment, like CEEDAYS.
+const LE: &[(&str, &str)] = &[("CEEIGZCT.cpy", include_str!("../builtin/le/CEEIGZCT.cpy"))];
 
 /// For the calls of IBM MQ.
 const MQ: &[(&str, &str)] = &[
@@ -73,6 +76,7 @@ pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
     // Nor for these, as little else has such names.
     add("xopen", XOPEN);
     add("mq", MQ);
+    add("le", LE);
     paths
 }
 
@@ -139,7 +143,7 @@ mod tests {
 
     #[test]
     fn fits_every_source_format() {
-        for (name, text) in ORACLE.iter().chain(DB2).chain(CICS).chain(XOPEN).chain(MQ) {
+        for (name, text) in ORACLE.iter().chain(DB2).chain(CICS).chain(XOPEN).chain(MQ).chain(LE) {
             assert!(text.lines().all(|l| l.len() <= 72 && l.is_ascii() && l.starts_with("      ")), "{name}");
         }
     }

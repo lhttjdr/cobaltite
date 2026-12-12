@@ -38,6 +38,7 @@ fn mq_copybooks() {
     std::fs::remove_file(&file).unwrap();
     assert!(r.valid_input && r.messages.is_empty(), "{:?}", r.messages);
     let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    assert!(s.messages.is_empty(), "{:?}", s.messages);
     let sizes: Vec<_> = s.layouts[0].rows.iter().filter(|r| r.depth == 0).skip(1).map(|r| r.size.unwrap()).collect();
     // The lengths which IBM gives, but with pointers of 4 bytes. MQ_..._LENGTH_... has them for 8 bytes.
     let lengths = [364, 400, 112, 176, 684, 732, 172];
