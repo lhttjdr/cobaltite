@@ -8,13 +8,16 @@
 //!   ([`Program::references`]);
 //! * the flow of control through its statements ([`Program::flow`]);
 //! * where data items are given a value, and where that is used
-//!   ([`Program::uses`]).
+//!   ([`Program::uses`]);
+//! * what it calls other programs with ([`Program::calls`]), and what it
+//!   does when called itself ([`Program::entries`]). See [`calls`].
 //!
 //! Koopa is an island parser, and copybooks may be missing. What cannot be
 //! known for sure is left out (a `None` layout) or reported as uncertain
 //! ([`Certainty::Unsure`]), never guessed.
 
 mod build;
+pub mod calls;
 pub mod chart;
 pub mod cics;
 mod embedded;
@@ -88,6 +91,12 @@ pub struct Program {
     pub flow: Flow,
     /// Those of the program's items, also in the programs it contains.
     pub uses: Vec<Use>,
+    /// Its CALL statements.
+    pub calls: Vec<calls::Call>,
+    /// Where others can call it.
+    pub entries: Vec<calls::Entry>,
+    /// Remarks which depend on the programs it calls, see [`calls::link`].
+    pub pending: Vec<calls::Pending>,
     pub issues: Vec<Issue>,
     /// Places where definitions may be missing: COPY statements which were
     /// not expanded, and source text the grammar did not understand.
@@ -412,6 +421,9 @@ pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
     resolve::references(&mut model, options);
     for p in &mut model.programs {
         flow::analyze(p);
+    }
+    for id in 0..model.programs.len() {
+        model.programs[id].calls = calls::find(&model, id);
     }
     uses::analyze(&mut model, options);
     model

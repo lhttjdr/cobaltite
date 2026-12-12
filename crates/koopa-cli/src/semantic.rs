@@ -5,6 +5,7 @@ use std::path::Path;
 
 use koopa_core::data::{DialectUse, Position};
 use koopa_core::trees::Tree;
+use koopa_semantics::calls::{link, summarize, Finding, Unit};
 use koopa_semantics::flow::StepKind;
 use koopa_semantics::{Access, Certainty, Model, Program};
 
@@ -23,20 +24,30 @@ fn position(source: &Path, p: &Position) -> String {
 
 /// One line per problem; gives the lines, and how many are certain.
 pub fn problems(source: &Path, model: &Model) -> (Vec<String>, usize) {
-    let mut lines = Vec::new();
-    let mut certain = 0;
-    for i in model.programs.iter().flat_map(|p| &p.issues) {
-        let kind = match i.certainty {
-            Certainty::Sure => {
-                certain += 1;
-                "problem"
-            }
-            Certainty::Unsure => "uncertain",
-            Certainty::Remark => "remark",
-        };
-        lines.push(format!("{}: {}: {}", place(source, &i.node), kind, i.text));
-    }
-    (lines, certain)
+    let issues = || model.programs.iter().flat_map(|p| &p.issues);
+    let lines = issues().map(|i| line(&place(source, &i.node), i.certainty, &i.text)).collect();
+    (lines, issues().filter(|i| i.certainty == Certainty::Sure).count())
+}
+
+fn line(place: &str, certainty: Certainty, text: &str) -> String {
+    let kind = match certainty {
+        Certainty::Sure => "problem",
+        Certainty::Unsure => "uncertain",
+        Certainty::Remark => "remark",
+    };
+    format!("{place}: {kind}: {text}")
+}
+
+/// What is needed of a file for [`call_problems`].
+pub fn units(source: &Path, model: &Model) -> Vec<Unit<String>> {
+    summarize(model).iter().map(|u| u.at(&|n| place(source, n))).collect()
+}
+
+/// As [`problems`], for the calls between the programs of all files.
+pub fn call_problems(files: &[Vec<Unit<String>>]) -> (Vec<String>, usize) {
+    let found: Vec<Finding<String>> = link(files).into_iter().flatten().collect();
+    let certain = found.iter().filter(|f| f.certainty == Certainty::Sure).count();
+    (found.iter().map(|f| line(&f.place, f.certainty, &f.text)).collect(), certain)
 }
 
 /// A line for text the grammar does not know: where, in which node, and what.

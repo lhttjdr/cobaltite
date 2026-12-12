@@ -37,6 +37,7 @@ koopa query "//paragraphName" PROG.CBL     # XPath
 koopa batch -r src/                        # statistics per file
 koopa layout --preprocess -I copy PROG.CBL # record layouts
 koopa check --preprocess -I copy PROG.CBL  # wrong names, dead code, unused values
+koopa check -r src/                        # also calls between these programs
 koopa flow --preprocess -I copy PROG.CBL   # PERFORM, GO TO, what falls through
 koopa uses --preprocess -I copy PROG.CBL   # where data items are set and used
 koopa unknown -r src/                      # text the grammar does not know

@@ -11,6 +11,7 @@ use std::rc::Rc;
 
 use koopa_core::trees::Tree;
 
+use crate::calls::{ArgumentId, Depends, Effect, Pending};
 use crate::flow::{StepId, StepKind};
 use crate::picture::Category;
 use crate::syntax::*;
@@ -48,6 +49,8 @@ pub struct Use {
     /// The statement does not name it, but something in the data or the
     /// environment division does, or it is SQLCODE.
     pub implicit: bool,
+    /// For [`Access::Any`]: it is passed by reference to another program.
+    pub argument: Option<ArgumentId>,
 }
 
 pub(crate) fn analyze(model: &mut Model, options: Options) {
@@ -58,14 +61,25 @@ pub(crate) fn analyze(model: &mut Model, options: Options) {
     }
     let complete: Vec<bool> = model.programs.iter().map(|p| p.flow.complete && p.gaps.is_empty()).collect();
     let all_complete = complete.iter().all(|&c| c);
-    for (id, uses) in found.into_iter().enumerate() {
-        let p = &mut model.programs[id];
+    for (p, uses) in model.programs.iter_mut().zip(found) {
         p.uses = uses;
+    }
+    for id in 0..model.programs.len() {
+        let names = calls::names_in_items(model, id);
+        let p = &mut model.programs[id];
+        p.calls.iter_mut().zip(names).for_each(|(c, to)| c.to = to);
+        let headers = calls::headers(p);
+        let judge = Judge::new(p, id, all_complete, options);
+        let of = |item: ItemId, step: StepId, by_value: bool| judge.effect(item, step, by_value, &headers);
+        let entries = headers.iter().map(|h| calls::entry(p, h, &of)).collect();
+        let (mut remarks, mut pending) = (Vec::new(), Vec::new());
         if complete[id] && !p.flow.entries.is_empty() {
-            let remarks = Judge::new(p, id, all_complete, options).remarks();
-            for (node, text) in remarks {
-                p.issue(Certainty::Remark, &node, text);
-            }
+            (remarks, pending) = judge.remarks();
+        }
+        p.entries = entries;
+        p.pending = pending;
+        for (node, text) in remarks {
+            p.issue(Certainty::Remark, &node, text);
         }
     }
 }
@@ -110,6 +124,7 @@ struct Finder<'a> {
     rounds: HashMap<StepId, StepId>,
     /// Where SQL cursors are opened.
     opened: HashMap<String, Vec<StepId>>,
+    arguments: HashMap<*const Tree, ArgumentId>,
 }
 
 /// Where we are.
@@ -143,7 +158,13 @@ impl<'a> Finder<'a> {
                 }
             }
         }
-        Finder { model, id, found, files, behind: Behind::default(), references, by_name, steps, rounds, opened }
+        let mut arguments = HashMap::new();
+        for (c, call) in p.calls.iter().enumerate() {
+            for (a, argument) in call.arguments.iter().flatten().enumerate() {
+                arguments.extend(argument.name.as_ref().map(|n| (Rc::as_ptr(n), (c, a))));
+            }
+        }
+        Finder { model, id, found, files, behind: Behind::default(), references, by_name, steps, rounds, opened, arguments }
     }
 
     fn run(&mut self) {
@@ -413,7 +434,8 @@ impl<'a> Finder<'a> {
             Definition::Condition(i) => self.model.programs[t.program].conditions[i].item,
             _ => return,
         };
-        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit });
+        let argument = self.arguments.get(&Rc::as_ptr(node)).copied().filter(|_| access == Access::Any && !implicit);
+        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, argument });
     }
 }
 
@@ -728,6 +750,9 @@ fn keywords_before(statement: &Rc<Tree>, node: &Rc<Tree>) -> String {
 /// it depends on the platform.
 const CONSTANTS: [&str; 6] = ["DFHAID", "DFHBMSCA", "MQAT-DEFAULT", "MQENC-NATIVE", "MQ-MCA-USER-ID-LENGTH", "MQMD-ENCODING"];
 
+/// See [`Judge::remarks`].
+const BEFORE: &str = "it is not given a value before that";
+
 struct Judge<'a> {
     p: &'a Program,
     id: ProgramId,
@@ -763,10 +788,12 @@ impl<'a> Judge<'a> {
         Judge { p, id, all_complete, options, roots, items, uses, returns, leaves }
     }
 
-    fn remarks(&self) -> Vec<(Rc<Tree>, String)> {
+    /// Those which are so whatever other programs do, and the others.
+    fn remarks(&self) -> (Vec<(Rc<Tree>, String)>, Vec<Pending>) {
         let p = self.p;
         let reach = p.flow.reach();
-        let mut out = Vec::new();
+        let (mut out, mut pending) = (Vec::new(), Vec::new());
+        let mut behind: HashMap<(StepId, bool), Vec<bool>> = HashMap::new();
         let mut unused: Vec<ItemId> = Vec::new();
         let mut seen = HashSet::new();
         for item in p.uses.iter().map(|u| u.item) {
@@ -776,7 +803,39 @@ impl<'a> Judge<'a> {
             // FILLER has uses only by its condition names.
             let of_condition = || p.uses.iter().find(|u| u.item == item).map(|u| name_of(&u.node));
             let name = p.items[item].name.clone().or_else(of_condition).unwrap_or_default();
-            let others = self.sharing(item);
+            // The arguments depend on the programs which are called.
+            let (passed, others): (Vec<&Use>, Vec<&Use>) =
+                self.sharing(item).into_iter().partition(|u| u.argument.is_some() && u.program == self.id);
+            // What is said first holds, if it does.
+            let groups: Vec<ItemId> = self.groups_of(item).collect();
+            let mut say = |u: &Use, what: &str, is_unused: bool, unread: Vec<ArgumentId>, unwritten: Vec<ArgumentId>| {
+                let needed = u.argument.filter(|_| u.program == self.id && !is_unused);
+                let text = match needed {
+                    Some((c, _)) => format!("{name} is used by {}, but {what}", p.calls[c].to.join(" or ")),
+                    None => match what {
+                        BEFORE => format!("{name} is used before it is given a value"),
+                        _ if is_unused => format!("{name} is given a value, but {what}"),
+                        _ => format!("{name} is used, but {what}"),
+                    },
+                };
+                let is_certain = unread.is_empty() && unwritten.is_empty() && needed.is_none();
+                if is_certain && !pending.iter().any(|r: &Pending| r.item == item) {
+                    out.push((u.node.clone(), text));
+                } else {
+                    pending.push(Pending {
+                        place: u.node.clone(),
+                        text,
+                        item,
+                        groups: groups.clone(),
+                        is_unused,
+                        if_none_reads: unread,
+                        if_none_writes: unwritten,
+                        if_needed: needed,
+                    });
+                }
+                is_certain
+            };
+            let arguments = |of: &[&Use]| of.iter().filter_map(|u| u.argument).collect::<Vec<_>>();
             // Those in this program which say what they do with it.
             let own = |wanted: &'static [Access]| {
                 let is = move |u: &&Use| {
@@ -784,39 +843,150 @@ impl<'a> Judge<'a> {
                 };
                 p.uses.iter().filter(is).filter_map(|u| Some((u, u.step?)))
             };
-            let (mut sets, mut gets) = (
-                own(&[Access::Write, Access::Update]),
-                own(&[Access::Read, Access::Update, Access::ReadWrite]),
-            );
+            let mut sets = own(&[Access::Write, Access::Update]);
             if others.iter().all(|o| matches!(o.access, Access::Write | Access::Update | Access::Length)) {
                 if let (Some((u, _)), false) = (sets.next(), unused.iter().any(|&i| self.contains(i, item))) {
-                    out.push((u.node.clone(), format!("{name} is given a value, but it is never used")));
+                    say(u, "it is never used", true, arguments(&passed), Vec::new());
                 }
-                unused.push(item);
-                continue;
+                if passed.is_empty() {
+                    unused.push(item);
+                    continue;
+                }
             }
             if self.options.initialized || self.has_value(item) {
                 continue;
             }
+            let gets: Vec<(&Use, StepId)> = own(&[Access::Read, Access::Update, Access::ReadWrite, Access::Any])
+                .filter(|(u, step)| reach.steps[*step] && (u.access != Access::Any || u.argument.is_some()))
+                .collect();
             // After the others it has a value only if it had one before.
             let sources: Vec<&Use> =
                 others.into_iter().filter(|o| matches!(o.access, Access::Write | Access::Any)).collect();
-            if sources.is_empty() {
-                if let Some((u, _)) = gets.find(|&(_, step)| reach.steps[step]) {
-                    out.push((u.node.clone(), format!("{name} is used, but never given a value")));
+            // All but the one which uses it.
+            let without = |of: Vec<&Use>, u: &Use| arguments(&of).into_iter().filter(|&a| Some(a) != u.argument).collect::<Vec<_>>();
+            if sources.is_empty() && gets.iter().any(|(u, _)| say(u, "never given a value", false, Vec::new(), without(passed.clone(), u))) {
+                continue;
+            }
+            let is_here = |s: &&Use| s.program == self.id && s.step.is_some();
+            if p.flow.asynchronous || !sources.iter().all(is_here) || !passed.iter().all(is_here) {
+                continue;
+            }
+            if sources.is_empty() && passed.is_empty() {
+                continue;
+            }
+            let is_kept = p.items[item].section != Section::LocalStorage && !p.is_initial;
+            let from: Vec<StepId> = sources.iter().filter_map(|s| s.step).collect();
+            let after = self.after(&from, is_kept);
+            for (u, step) in gets {
+                let first = u.argument.is_some() || reads_first(u);
+                if after[step] || from.contains(&step) && !first {
+                    continue;
                 }
-            } else if !p.flow.asynchronous && sources.iter().all(|s| s.program == self.id && s.step.is_some()) {
-                let from: Vec<StepId> = sources.iter().filter_map(|s| s.step).collect();
-                let after = self.after(&from, p.items[item].section != Section::LocalStorage && !p.is_initial);
-                let too_early = |&(u, step): &(&Use, StepId)| {
-                    reach.steps[step] && !after[step] && (!from.contains(&step) || reads_first(u))
-                };
-                if let Some((u, _)) = gets.find(too_early) {
-                    out.push((u.node.clone(), format!("{name} is used before it is given a value")));
+                let before = passed.iter().copied().filter(|a| {
+                    let at = a.step.unwrap_or_default();
+                    at == step && !first || behind.entry((at, is_kept)).or_insert_with(|| self.after(&[at], is_kept))[step]
+                });
+                if say(u, BEFORE, false, Vec::new(), without(before.collect(), u)) {
+                    break;
                 }
             }
         }
-        out
+        (out, pending)
+    }
+
+    /// What is done with a parameter by the program, when it is entered at a
+    /// step; and whether it looks at the address.
+    fn effect(&self, item: ItemId, entry: StepId, by_value: bool, headers: &[calls::Header]) -> (Effect, bool) {
+        let p = self.p;
+        let declared = |n: &Rc<Tree>| {
+            headers.iter().flat_map(|h| h.parameters.iter().flatten()).any(|d| Rc::ptr_eq(&d.node, n))
+        };
+        let uses: Vec<&Use> = self.sharing(item).into_iter().filter(|u| u.access != Access::Length && !declared(&u.node)).collect();
+        let depends = |wanted: &[Access]| Depends {
+            always: uses.iter().any(|u| u.argument.filter(|_| u.program == self.id).is_none() && wanted.contains(&u.access)),
+            on: uses.iter().filter(|u| u.program == self.id).filter_map(|u| u.argument).collect(),
+        };
+        let mut effect = Effect {
+            reads: depends(&[Access::Read, Access::ReadWrite, Access::Any]),
+            writes: depends(&[Access::Write, Access::Update, Access::ReadWrite, Access::Any]),
+            ..Default::default()
+        };
+        if by_value {
+            effect.writes = Depends::default();
+        }
+        let is_here = |u: &&Use| u.program == self.id && u.step.is_some();
+        if p.flow.complete && p.gaps.is_empty() && !p.flow.asynchronous && uses.iter().all(is_here) {
+            let sources: Vec<StepId> =
+                uses.iter().filter(|u| matches!(u.access, Access::Write | Access::Any)).filter_map(|u| u.step).collect();
+            let mut reached = self.after(&[entry], false);
+            reached[entry] = true;
+            for u in uses.iter().filter(|u| u.step.is_some_and(|s| reached[s])) {
+                let Some(start) = p.items[u.item].layout.map(|l| l.offset) else { continue };
+                match u.argument {
+                    Some((c, a)) => {
+                        let argument = p.calls[c].arguments.as_ref().and_then(|x| x.get(a));
+                        effect.extent_on.extend(argument.filter(|a| a.size.is_some()).map(|_| ((c, a), start)));
+                    }
+                    None => effect.extent = effect.extent.max(self.bytes_used(u).map_or(0, |n| start + n)),
+                }
+            }
+            for u in &uses {
+                let Some(step) = u.step.filter(|&s| reached[s]) else { continue };
+                let before: Vec<StepId> = sources.iter().copied().filter(|&s| u.argument.is_none() || s != step).collect();
+                if matches!(u.access, Access::Write) || u.access == Access::Any && u.argument.is_none() {
+                    continue;
+                }
+                if self.after(&before, false)[step] || before.contains(&step) && !reads_first(u) {
+                    continue;
+                }
+                match u.argument {
+                    Some(a) => effect.needs.on.push(a),
+                    None => effect.needs.always = true,
+                }
+            }
+        }
+        let is_tested = uses.iter().any(|u| u.access == Access::Any && u.argument.is_none());
+        (effect, is_tested)
+    }
+
+    /// How many bytes of the item a statement certainly uses. Often that
+    /// depends on the value, or on the other items, so `None`.
+    fn bytes_used(&self, u: &Use) -> Option<u64> {
+        let item = &self.p.items[u.item];
+        let layout = item.layout.filter(|l| !l.moves && !u.implicit && !calls::varies(self.p, u.item))?;
+        let path = path(&u.node);
+        if says_part(&u.node) {
+            return None;
+        }
+        // For an element that of the first one, as it is at least that.
+        let is_number = !item.is_group() && is_number(item);
+        let kind = path.first()?.name()?.to_string();
+        let is_all = match (u.access, kind.as_str()) {
+            (Access::Any | Access::Length, _) => false,
+            _ if is_number => true,
+            (Access::Read, "displayStatement") => true,
+            // As much as the receiving items can take.
+            (Access::Read, "moveStatement") if !is_corresponding(&path) => {
+                let takes_all = |o: &&Use| {
+                    o.step == u.step
+                        && o.program == u.program
+                        && o.access == Access::Write
+                        && self.p.items[o.item].layout.is_some_and(|l| l.size >= layout.size)
+                        && !calls::varies(self.p, o.item)
+                };
+                path.get(1).is_some_and(|n| n.is_node_named("sending"))
+                    && !path[0].has_child("corresponding")
+                    && self.p.uses.iter().filter(takes_all).any(|o| !says_part(&o.node))
+            }
+            (Access::Write, "initializeStatement") => !item.is_group(),
+            (Access::Write, "moveStatement" | "acceptStatement" | "setStatement") => true,
+            _ => false,
+        };
+        is_all.then_some(layout.size)
+    }
+
+    fn groups_of(&self, item: ItemId) -> impl Iterator<Item = ItemId> + '_ {
+        std::iter::successors(self.p.items[item].parent, |&i| self.p.items[i].parent)
     }
 
     /// Whether only the program itself can use the item.
@@ -852,36 +1022,12 @@ impl<'a> Judge<'a> {
     }
 
     fn contains(&self, group: ItemId, item: ItemId) -> bool {
-        let mut at = self.p.items[item].parent;
-        while let Some(i) = at {
-            if i == group {
-                return true;
-            }
-            at = self.p.items[i].parent;
-        }
-        false
+        self.groups_of(item).any(|i| i == group)
     }
 
     /// For two items with the same root.
     fn overlap(&self, a: ItemId, b: ItemId) -> bool {
-        if self.p.items[a].level == 66 || self.p.items[b].level == 66 {
-            return true;
-        }
-        let up = |mut i: ItemId| {
-            let mut out = vec![i];
-            while let Some(p) = self.p.items[i].parent {
-                out.push(p);
-                i = p;
-            }
-            out.reverse();
-            out
-        };
-        let (a, b) = (up(a), up(b));
-        match a.iter().zip(&b).find(|(x, y)| x != y) {
-            // One contains the other.
-            None => true,
-            Some((&x, &y)) => first_there(self.p, x) == first_there(self.p, y),
-        }
+        overlap(self.p, a, b)
     }
 
     /// The steps which can be executed at some time after one of these. If the
@@ -912,6 +1058,39 @@ impl<'a> Judge<'a> {
         }
         seen
     }
+}
+
+/// The uses of what shares storage with an item.
+pub(crate) fn of_storage(p: &Program, item: ItemId) -> impl Iterator<Item = &Use> {
+    let root = first_there(p, p.record_of(item));
+    p.uses.iter().filter(move |u| first_there(p, p.record_of(u.item)) == root && overlap(p, u.item, item))
+}
+
+/// For two items with the same root.
+fn overlap(p: &Program, a: ItemId, b: ItemId) -> bool {
+    if p.items[a].level == 66 || p.items[b].level == 66 {
+        return true;
+    }
+    let up = |mut i: ItemId| {
+        let mut out = vec![i];
+        while let Some(p) = p.items[i].parent {
+            out.push(p);
+            i = p;
+        }
+        out.reverse();
+        out
+    };
+    let (a, b) = (up(a), up(b));
+    match a.iter().zip(&b).find(|(x, y)| x != y) {
+        // One contains the other.
+        None => true,
+        Some((&x, &y)) => first_there(p, x) == first_there(p, y),
+    }
+}
+
+/// Whether a reference modifier comes with a name.
+fn says_part(node: &Rc<Tree>) -> bool {
+    path(node).iter().any(|n| ["identifier", "identifier_format2"].iter().any(|i| n.is_node_named(i)) && first_below(n, "referenceModifier").is_some())
 }
 
 /// Whether a step returns to the caller, if there is one.

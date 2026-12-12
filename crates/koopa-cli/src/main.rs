@@ -33,7 +33,9 @@ Commands:
   check <source>...                Report names which are not defined or
                                    ambiguous, wrong data descriptions, code
                                    which is never executed, values which are
-                                   never used, and items without a value.
+                                   never used, and items without a value;
+                                   also calls between the given files with
+                                   arguments which do not fit.
                                    Uncertain ones may be due to missing
                                    copybooks or unsupported syntax.
   unknown <source>...              List the text which the parser had to skip
@@ -484,6 +486,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         }
     };
     let mut failed = 0;
+    let mut units = Vec::new();
     let mut out = std::io::stdout().lock();
     for file in &files {
         let results = match parser.parse_file(file) {
@@ -511,12 +514,20 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             Show::Problems => {
                 let (lines, certain) = semantic::problems(file, &model);
                 failed += certain;
+                units.push(semantic::units(file, &model));
                 // Those of --strict were reported above.
                 failed += if o.strict { o.syntax.check(&results.dialect_uses, Some(tree)).len() } else { 0 };
                 lines.iter().map(|l| format!("{}\n", l)).collect()
             }
         };
         if out.write_all(text.as_bytes()).is_err() {
+            return ExitCode::from(3);
+        }
+    }
+    let (lines, certain) = semantic::call_problems(&units);
+    failed += certain;
+    for l in lines {
+        if writeln!(out, "{l}").is_err() {
             return ExitCode::from(3);
         }
     }
