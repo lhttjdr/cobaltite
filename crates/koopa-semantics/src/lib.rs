@@ -296,6 +296,49 @@ impl Program {
         item
     }
 
+    /// All items for display, each with its nesting depth: records in source
+    /// order, the items of a group below it, and a record's level 66 items
+    /// after the others.
+    pub fn outline(&self) -> Vec<(ItemId, usize)> {
+        fn add(p: &Program, id: ItemId, depth: usize, out: &mut Vec<(ItemId, usize)>) {
+            out.push((id, depth));
+            for &c in &p.items[id].children {
+                add(p, c, depth + 1, out);
+            }
+        }
+        let mut renaming: HashMap<ItemId, Vec<ItemId>> = HashMap::new();
+        for (i, _) in self.items.iter().enumerate().filter(|(_, x)| x.level == 66 && x.parent.is_some()) {
+            renaming.entry(self.record_of(i)).or_default().push(i);
+        }
+        let mut out = Vec::new();
+        for (id, _) in self.items.iter().enumerate().filter(|(_, x)| x.parent.is_none()) {
+            add(self, id, 0, &mut out);
+            out.extend(renaming.remove(&id).unwrap_or_default().into_iter().map(|i| (i, 1)));
+        }
+        out
+    }
+
+    /// The source text of the clauses which shape an item's storage, and for
+    /// a record, the file it belongs to.
+    pub fn clauses(&self, item: ItemId) -> String {
+        const CLAUSES: [&str; 7] = [
+            "redefinesClause",
+            "renamesClause",
+            "pictureClause",
+            "usageClause",
+            "signClause",
+            "synchronizedClause",
+            "occursClause",
+        ];
+        let item = &self.items[item];
+        let mut out: Vec<String> =
+            CLAUSES.iter().filter_map(|c| item.node.child_named(c)).map(|c| text_of(&c)).collect();
+        if item.parent.is_none() {
+            out.extend(item.file.map(|f| format!("in file {}", self.files[f].name)));
+        }
+        out.join(" ")
+    }
+
     pub fn name_node(&self, definition: Definition) -> Option<&Rc<Tree>> {
         match definition {
             Definition::Item(i) => self.items[i].name_node.as_ref(),

@@ -3,7 +3,7 @@
 // Swing "Parser settings" menu and its sub-dialogs in one place.
 import { open } from "@tauri-apps/plugin-dialog";
 import { load, type Store } from "@tauri-apps/plugin-store";
-import { api, type ParserSettings, type SourceFormat } from "./api";
+import { api, type Dialect, type ParserSettings, type SourceFormat } from "./api";
 import { clear, h } from "./dom";
 
 const KEY = "parserSettings";
@@ -41,6 +41,9 @@ export function editSettings(current: ParserSettings): Promise<ParserSettings | 
 
     const format = h("select", {}, (["fixed", "free", "variable", "auto"] as SourceFormat[]).map((f) =>
       h("option", { value: f, selected: f === s.format }, f[0].toUpperCase() + f.slice(1))));
+    const dialect = h("select", { title: "Whose storage rules the record layouts follow" },
+      ([["ibm", "IBM Enterprise COBOL"], ["mf", "Micro Focus"]] as [Dialect, string][]).map(([d, name]) =>
+        h("option", { value: d, selected: d === s.dialect }, name)));
     const preprocessing = h("input", { type: "checkbox", checked: s.preprocessing });
 
     const pathsList = h("ul", { class: "path-list" });
@@ -108,6 +111,7 @@ export function editSettings(current: ParserSettings): Promise<ParserSettings | 
       const stops = list(tabStops.value).map(Number);
       if (stops.some((x) => !Number.isInteger(x) || x < 1)) return void (error.textContent = "Tab stops must be positive integers.");
       s.format = format.value as SourceFormat;
+      s.dialect = dialect.value as Dialect;
       s.preprocessing = preprocessing.checked;
       s.source_extensions = list(srcExt.value).map((e) => e.replace(/^\./, ""));
       s.copybook_extensions = list(cpyExt.value).map((e) => e.replace(/^\./, ""));
@@ -126,6 +130,7 @@ export function editSettings(current: ParserSettings): Promise<ParserSettings | 
       h("h2", {}, "Parser settings"),
       h("fieldset", {}, h("legend", {}, "Source"),
         row("Source format", format),
+        row("Compiler", dialect),
         row("Tab length", tabLen),
         row("Tab stops", tabStops),
         row("Line endings", lineEnd),

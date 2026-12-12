@@ -58,6 +58,10 @@ export interface SourceViewOptions {
   parent: HTMLElement;
   /** Called with the doc position when the user clicks/moves the cursor. */
   onCursor: (docPos: number) => void;
+  /** F12, or Ctrl+click. */
+  onDefinition: (docPos: number) => void;
+  /** Shift+F12. */
+  onReferences: (docPos: number) => void;
 }
 
 export function createSourceView(opts: SourceViewOptions): EditorView {
@@ -69,6 +73,20 @@ export function createSourceView(opts: SourceViewOptions): EditorView {
     EditorState.readOnly.of(true),
     search({ top: true }),
     highlightSelectionMatches(),
+    keymap.of([
+      { key: "F12", run: (v) => { opts.onDefinition(v.state.selection.main.head); return true; }, preventDefault: true },
+      { key: "Shift-F12", run: (v) => { opts.onReferences(v.state.selection.main.head); return true; }, preventDefault: true },
+    ]),
+    EditorView.domEventHandlers({
+      mousedown: (e, v) => {
+        if (e.button !== 0 || !(e.ctrlKey || e.metaKey)) return false;
+        const pos = v.posAtCoords({ x: e.clientX, y: e.clientY });
+        if (pos === null) return false;
+        e.preventDefault();
+        opts.onDefinition(pos);
+        return true;
+      },
+    }),
     keymap.of([...searchKeymap, ...defaultKeymap, { key: "Mod-l", run: gotoLine, preventDefault: true }]),
     tokenField,
     messageField,

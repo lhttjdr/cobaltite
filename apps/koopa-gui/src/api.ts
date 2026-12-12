@@ -6,6 +6,9 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 export type ParseId = number;
 export type SourceFormat = "fixed" | "free" | "variable" | "auto";
 
+/** IBM Enterprise COBOL or Micro Focus. */
+export type Dialect = "ibm" | "mf";
+
 export interface CustomColumn {
   title: string;
   xpath: string;
@@ -29,6 +32,8 @@ export interface ParserSettings {
   java_xpath: boolean;
   /** Folder of .kg grammar files overriding the built-in ones ("" = built-in). */
   grammar_dir: string;
+  /** Whose storage rules the record layouts follow. */
+  dialect: Dialect;
 }
 
 export interface Position {
@@ -132,6 +137,49 @@ export interface QueryResult {
   elapsed_ms: number;
 }
 
+/** start..end is empty for text from elsewhere: line and column are then in `resource`. */
+export interface Place {
+  start: number | null;
+  end: number | null;
+  line: number | null;
+  column: number | null;
+  resource: string | null;
+}
+
+export interface DefinitionInfo {
+  kind: string;
+  name: string;
+  detail: string;
+  layout: string | null;
+  place: Place;
+}
+
+export interface NameUse {
+  place: Place;
+  /** Indices into `Semantics.definitions`. */
+  definitions: number[];
+}
+
+export interface LayoutRow {
+  depth: number;
+  level: number;
+  name: string;
+  offset: number | null;
+  size: number | null;
+  occurs: number | null;
+  moves: boolean;
+  clauses: string;
+  place: Place;
+}
+
+export interface Semantics {
+  definitions: DefinitionInfo[];
+  uses: NameUse[];
+  layouts: { program: string; rows: LayoutRow[] }[];
+  messages: Message[];
+  elapsed_ms: number;
+}
+
 export type FileStatus = "ok" | "warning" | "error";
 
 export interface BatchRow {
@@ -188,6 +236,8 @@ export const api = {
   defaultSettings: () => invoke<ParserSettings>("default_settings"),
   parseFile: (path: string, settings: ParserSettings) => invoke<ParseResult>("parse_file", { path, settings }),
   queryXPath: (parseId: ParseId, xpath: string) => invoke<QueryResult>("query_xpath", { parseId, xpath }),
+  semantics: (parseId: ParseId, dialect: Dialect) => invoke<Semantics>("semantics", { parseId, dialect }),
+  isFolder: (path: string) => invoke<boolean>("is_folder", { path }),
   releaseParse: (parseId: ParseId) => invoke<void>("release_parse", { parseId }),
   batchParse: (path: string, settings: ParserSettings) => invoke<BatchSummary>("batch_parse", { path, settings }),
   cancelBatch: () => invoke<void>("cancel_batch"),

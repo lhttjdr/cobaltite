@@ -2,13 +2,15 @@
 // opened file, Grammar, Help, Log), keyboard shortcuts.
 import "./style.css";
 import { open, save } from "@tauri-apps/plugin-dialog";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { marked } from "marked";
 import { api, errorText, type BatchRow, type Message, type ParseResult, type ParserSettings } from "./api";
 import { clear, h } from "./dom";
-import { FileView, basename } from "./fileview";
+import { FileView } from "./fileview";
 import { GrammarView } from "./grammarview";
 import { Overview } from "./overview";
 import { editSettings, loadSettings, saveSettings } from "./settings";
+import { basename } from "./tables";
 import helpMarkdown from "./help.md?raw";
 
 type TabKind = "overview" | "file" | "grammar" | "help" | "log";
@@ -69,6 +71,10 @@ class App {
     });
     this.addTab({ id: "overview", kind: "overview", title: "Overview", el: this.overview.el, closable: false });
     this.installShortcuts();
+    void getCurrentWebview().onDragDropEvent(({ payload }) => {
+      document.body.classList.toggle("dropping", payload.type === "enter" || payload.type === "over");
+      if (payload.type === "drop") void this.openDropped(payload.paths);
+    });
   }
 
   async init(): Promise<void> {
@@ -153,7 +159,10 @@ class App {
 
   private async openFolderDialog(): Promise<void> {
     const dir = await open({ directory: true, title: "Batch-parse folder" });
-    if (typeof dir !== "string") return;
+    if (typeof dir === "string") await this.parseFolder(dir);
+  }
+
+  private async parseFolder(dir: string): Promise<void> {
     this.activate(this.tabs[0]);
     this.status(`Batch parsing ${dir}…`);
     await this.overview.walkAndParse(dir, this.settings);
@@ -171,7 +180,12 @@ class App {
     try {
       const result = await api.parseFile(path, this.settings);
       this.log(`Parsed ${path}: ${result.metrics.tokens} tokens, ${result.metrics.coverage.toFixed(1)}% coverage, ${result.messages.length} messages, ${result.elapsed_ms} ms`);
-      const view = new FileView({ showGrammarRule: (n) => void this.showGrammarRule(n), log: (t) => this.log(t) }, result);
+      const view = new FileView({
+        showGrammarRule: (n) => void this.showGrammarRule(n),
+        openAt: (p, line) => void this.openAt(p, line),
+        dialect: () => this.settings.dialect,
+        log: (t) => this.log(t),
+      }, result);
       this.addTab({ id: path, kind: "file", title: view.title, el: view.el, file: view, closable: true });
       void this.recordInOverview(result);
       if (message) view.revealMessage(message);
@@ -182,6 +196,20 @@ class App {
       return;
     } finally {
       this.setBusy(false);
+    }
+  }
+
+  private async openAt(path: string, line: number): Promise<void> {
+    await this.openFile(path);
+    this.findTab("file", path)?.file!.goToLine(line);
+  }
+
+  /** Opens dropped files, and batch-parses dropped folders. */
+  private async openDropped(paths: string[]): Promise<void> {
+    if (this.busy || this.overview.parsing) return;
+    for (const p of paths) {
+      if (await api.isFolder(p)) await this.parseFolder(p);
+      else await this.openFile(p);
     }
   }
 
@@ -235,7 +263,9 @@ class App {
     const s = await editSettings(this.settings);
     if (!s) return;
     const grammarChanged = s.grammar_dir !== this.settings.grammar_dir;
+    const dialectChanged = s.dialect !== this.settings.dialect;
     this.settings = s;
+    if (dialectChanged) for (const t of this.tabs) t.file?.analyze();
     if (grammarChanged) {
       this.log(s.grammar_dir ? `Grammar folder: ${s.grammar_dir} (reload files to reparse them)` : "Using the built-in grammars.");
       if (this.grammar) void this.grammar.reload();

@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use koopa_core::trees::Tree;
-use koopa_semantics::{Certainty, DataItem, ItemId, Model, Program, text_of};
+use koopa_semantics::{Certainty, Model, Program};
 
 /// `file:line:column`, where the file may be a copybook.
 fn place(source: &Path, node: &Tree) -> String {
@@ -38,42 +38,21 @@ const HEADER: &str = "  offset  length  occurs  item";
 /// The layout of all records of a program.
 pub fn layout(p: &Program) -> String {
     let mut out = format!("PROGRAM {}\n{}\n", p.name, HEADER);
-    for (id, item) in p.items.iter().enumerate() {
-        if item.parent.is_none() {
-            row(p, id, 0, &mut out);
-            for (i, _) in p.items.iter().enumerate().filter(|(i, x)| x.level == 66 && p.record_of(*i) == id) {
-                row(p, i, 1, &mut out);
-            }
-        }
+    for (id, depth) in p.outline() {
+        let item = &p.items[id];
+        let (offset, length, occurs) = match item.layout {
+            None => ("?".into(), "?".into(), String::new()),
+            Some(l) => (
+                format!("{}{}", l.offset, if l.moves { "~" } else { "" }),
+                l.size.to_string(),
+                if item.occurs.is_some() { l.occurrences.to_string() } else { String::new() },
+            ),
+        };
+        let name = item.name.as_deref().unwrap_or("FILLER");
+        let head =
+            format!("{:>8}{:>8}{:>8}  {}{:02} {}", offset, length, occurs, "  ".repeat(depth), item.level, name);
+        out.push_str(format!("{:<58} {}", head, p.clauses(id)).trim_end());
+        out.push('\n');
     }
     out
-}
-
-fn row(p: &Program, id: ItemId, depth: usize, out: &mut String) {
-    let item = &p.items[id];
-    let (offset, length, occurs) = match item.layout {
-        None => ("?".into(), "?".into(), String::new()),
-        Some(l) => (
-            format!("{}{}", l.offset, if l.moves { "~" } else { "" }),
-            l.size.to_string(),
-            if item.occurs.is_some() { l.occurrences.to_string() } else { String::new() },
-        ),
-    };
-    let name = item.name.as_deref().unwrap_or("FILLER");
-    let head = format!("{:>8}{:>8}{:>8}  {}{:02} {}", offset, length, occurs, "  ".repeat(depth), item.level, name);
-    out.push_str(format!("{:<58} {}", head, notes(p, item)).trim_end());
-    out.push('\n');
-    for &c in &item.children {
-        row(p, c, depth + 1, out);
-    }
-}
-
-fn notes(p: &Program, item: &DataItem) -> String {
-    let mut notes = Vec::new();
-    let clauses = ["redefinesClause", "renamesClause", "pictureClause", "usageClause", "signClause", "synchronizedClause", "occursClause"];
-    notes.extend(clauses.iter().filter_map(|c| item.node.child_named(c)).map(|c| text_of(&c)));
-    if item.parent.is_none() {
-        notes.extend(item.file.map(|f| format!("in file {}", p.files[f].name)));
-    }
-    notes.join(" ")
 }

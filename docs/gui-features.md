@@ -37,7 +37,7 @@ limitations. **TODO** = not implemented yet.
 | Re-opening an already open file | Done | Switches to the existing tab. The Swing app had this as a TODO. |
 | Progress dialog while parsing | Partial | A busy cursor plus a status-bar message, not a modal dialog. |
 | Command-line options (format, preprocess, copybook paths, tabs, file to open) | TODO | Needs a CLI-args plugin or `std::env::args` passed to the frontend. |
-| Drag and drop of files | TODO | It was commented out in Swing too. |
+| Drag and drop of files | Done | Folders are batch-parsed. It was commented out in Swing (SourceForge issue 6). |
 
 ## File menu / actions
 
@@ -98,7 +98,7 @@ from `ParserSettings::default()` through the `default_settings` command.
 
 | Swing feature | Status | Notes |
 | --- | --- | --- |
-| Markdown views (README, Contributors, License) | Partial | One bundled Help page (`src/help.md`), rendered with `marked`. README/License pages are TODO until the port has those files. |
+| Markdown views (README, Contributors, License) | Partial | One bundled Help page (`src/help.md`), rendered with `marked`. README/License pages are TODO. |
 
 ## Detail (per-file) view (`components/detail`, `sourceview`, `outline`, `highlights`)
 
@@ -113,6 +113,15 @@ from `ParserSettings::default()` through the `default_settings` command.
 | Selection panel: grammar path (clickable to grammar), tags, text, hex | Done | |
 | Source panel: from/to location, chain of replaced locations | Done | Uses `TokenInfo.source` and `TokenInfo.replacing`. |
 | Editing the source and re-parsing | TODO | The view is read-only. Editing would need an incremental or full re-parse API that takes the text. |
+
+## Beyond the Swing application
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Go to definition (F12, Ctrl+click), also into copybooks | Done | `Backend::semantics`, from `koopa-semantics`. Not supported by the mock. |
+| Find references (Shift+F12) | Done | Within one source file. The References panel also lists the candidates for an ambiguous name. |
+| Layout panel: offset, length and clauses of every data item | Done | The Compiler setting picks IBM Enterprise COBOL or Micro Focus storage rules. |
+| Check panel: undefined and ambiguous names, wrong data descriptions | Done | Certain problems are errors, others warnings. |
 
 ## Overview (batch) (`components/overview`, `batchit`)
 

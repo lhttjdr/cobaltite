@@ -1,14 +1,19 @@
 // The per-file "detail" view: source + outline + parse tree + bottom panels
 // (messages, token selection, source location, XPath query).
 import type { EditorView } from "@codemirror/view";
-import { api, errorText, type Message, type OutlineItem, type ParseResult, type QueryHit, type TokenInfo, type TreeNode } from "./api";
+import { api, errorText, type Dialect, type Message, type OutlineItem, type ParseResult, type QueryHit, type TokenInfo, type TreeNode } from "./api";
 import { clear, escapeXml, h, TabbedPanes } from "./dom";
 import { createSourceView, loadDocument, revealLine, revealRange, showHits, showSelectedNode } from "./editor";
 import { makeOffsetMap, type OffsetMap } from "./offsets";
+import { describe, SemanticsPanels } from "./semantics";
 import { split } from "./split";
+import { basename, messagesTable, selectRow } from "./tables";
 
 export interface AppContext {
   showGrammarRule(name: string): void;
+  /** Opens a file (a copybook) at a line. */
+  openAt(path: string, line: number): void;
+  dialect(): Dialect;
   log(text: string): void;
 }
 
@@ -45,10 +50,22 @@ export class FileView {
   private xpathInput = h("input", { type: "text", class: "xpath-input", placeholder: "XPath, e.g. //paragraph/paragraphName", spellcheck: "false" });
   private xpathStatus = h("div", { class: "status-line" }, "Please enter a valid XPath expression.");
   private xpathResults = h("div", { class: "table-wrap" });
+  private semantics: SemanticsPanels;
 
   constructor(private app: AppContext, result: ParseResult) {
     const editorHost = h("div", { class: "editor-host" });
-    this.view = createSourceView({ parent: editorHost, onCursor: (pos) => this.onCursor(pos) });
+    this.view = createSourceView({ parent: editorHost, onCursor: (pos) => this.onCursor(pos),
+      onDefinition: (pos) => this.semantics.goToDefinition(this.map.toChar(pos)),
+      onReferences: (pos) => this.semantics.showReferences(this.map.toChar(pos)),
+    });
+    this.semantics = new SemanticsPanels({
+      selectChars: (start, end) => this.selectChars(start, end),
+      goToLine: (line) => this.goToLine(line),
+      openAt: (path, line) => this.app.openAt(path, line),
+      highlight: (ranges) => showHits(this.view, ranges.map((r) => ({ from: this.map.toDoc(r.start), to: this.map.toDoc(r.end) }))),
+      showPanel: (id) => this.bottom.show(id),
+      setCheckTitle: (title) => this.bottom.setTitle("check", title),
+    });
 
     this.outlineFilter.addEventListener("input", () => this.renderOutline());
     this.left.add("outline", "Outline", h("div", { class: "outline-side" }, this.outlineFilter, this.outlineEl));
@@ -63,6 +80,9 @@ export class FileView {
       this.xpathStatus,
     );
     this.bottom.add("messages", "Messages", this.messagesEl);
+    this.bottom.add("check", "Check", this.semantics.check);
+    this.bottom.add("layout", "Layout", this.semantics.layout, () => this.semantics.showLayout());
+    this.bottom.add("references", "References", this.semantics.references);
     this.bottom.add("selection", "Selection", this.selectionEl);
     this.bottom.add("source", "Source", this.sourceEl);
     this.bottom.add("xpath", "XPath", xpathPanel);
@@ -95,6 +115,12 @@ export class FileView {
     this.xpathStatus.textContent = "Please enter a valid XPath expression.";
     const errors = result.messages.filter((m) => m.severity === "error").length;
     this.bottom.setTitle("messages", `Messages (${errors}/${result.messages.length - errors})`);
+    this.analyze();
+  }
+
+  /** Resolves names and works out the layouts, in the background. */
+  analyze(): void {
+    void this.semantics.load(this.result, this.app.dialect());
   }
 
   dispose(): void {
@@ -180,22 +206,27 @@ export class FileView {
   }
 
   private onCursor(docPos: number): void {
-    const t = this.tokenAt(this.map.toChar(docPos));
+    const offset = this.map.toChar(docPos);
+    const t = this.tokenAt(offset);
     if (t === null) return;
     const token = this.result.tokens[t];
     const node = this.nodeForToken(t);
-    this.showTokenDetails(token, node);
+    this.showTokenDetails(token, node, offset);
     if (node) this.revealTreeNode(node.id, false);
   }
 
-  private showTokenDetails(token: TokenInfo, node: TreeNode | null): void {
+  private showTokenDetails(token: TokenInfo, node: TreeNode | null, offset = token.start): void {
     const text = this.result.text;
     // Token offsets are char offsets: slice by code points.
     const tokenText = Array.from(text).slice(token.start, token.end).join("");
     const path = node ? this.ancestors(node.id).filter((n) => n.token === null) : [];
     const hex = Array.from(tokenText).map((c) => c.codePointAt(0)!.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+    const definition = this.semantics.definitionInfo(offset);
     clear(this.selectionEl);
     this.selectionEl.append(
+      ...(definition ? [h("fieldset", {}, h("legend", {}, "Name"), h("b", {}, definition.name), h("div", {}, describe(definition)),
+        h("button", { class: "small", onclick: () => this.semantics.goToDefinition(offset) }, "Definition"), " ",
+        h("button", { class: "small", onclick: () => this.semantics.showReferences(offset) }, "References"))] : []),
       h("fieldset", {}, h("legend", {}, "Path"),
         path.length
           ? h("ul", { class: "crumbs" }, path.map((n) => h("li", {},
@@ -415,33 +446,4 @@ export class FileView {
     if (this.result.tree) walk(this.result.tree, "");
     return out.join("\n") + "\n";
   }
-}
-
-export function basename(p: string): string {
-  return p.split(/[\\/]/).pop() ?? p;
-}
-
-export function selectRow(tr: HTMLElement): void {
-  tr.parentElement?.querySelectorAll("tr.selected").forEach((e) => e.classList.remove("selected"));
-  tr.classList.add("selected");
-}
-
-/** Status/Line/Char/Token/Message/Resource table (Java `ParseDetails`). */
-export function messagesTable(messages: Message[], onPick: (m: Message) => void): HTMLElement {
-  if (!messages.length) return h("div", { class: "muted pad" }, "No errors or warnings.");
-  return h("table", { class: "grid" },
-    h("thead", {}, h("tr", {}, ["Status", "Line", "Char", "Token", "Message", "Resource"].map((c) => h("th", {}, c)))),
-    h("tbody", {}, messages.map((m) => {
-      const tr = h("tr", {},
-        h("td", {}, h("span", { class: `badge ${m.severity}` }, m.severity)),
-        h("td", { class: "num" }, m.line?.toString() ?? "-"),
-        h("td", { class: "num" }, m.column?.toString() ?? "-"),
-        h("td", { class: "mono" }, m.token_text ?? ""),
-        h("td", {}, m.text),
-        h("td", {}, basename(m.resource ?? "-")),
-      );
-      tr.addEventListener("click", () => { selectRow(tr); onPick(m); });
-      return tr;
-    })),
-  );
 }

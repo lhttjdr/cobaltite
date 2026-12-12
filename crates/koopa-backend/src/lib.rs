@@ -18,6 +18,7 @@
 pub mod convert;
 pub mod grammars;
 pub mod parser;
+mod semantics;
 pub mod session;
 
 use std::collections::HashMap;
@@ -28,8 +29,8 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 use koopa_api::{
-    ApiError, Backend, BackendInfo, BatchRow, FileStatus, GrammarText, Message, Metrics, ParseId, ParseRequest,
-    ParseResult, ParserSettings, QueryHit, QueryResult, Severity,
+    ApiError, Backend, BackendInfo, BatchRow, Dialect, FileStatus, GrammarText, Message, Metrics, ParseId, ParseRequest,
+    ParseResult, ParserSettings, QueryHit, QueryResult, Semantics, Severity,
 };
 
 use crate::convert::Retained;
@@ -182,6 +183,14 @@ impl Backend for KoopaBackend {
                 w.parses.get(&parse_id).ok_or_else(|| ApiError::new(format!("Unknown parse id {parse_id}.")))?;
             let hits = retained.query(&xpath).map_err(ApiError::new)?;
             Ok(QueryResult { hits, elapsed_ms: started.elapsed().as_millis() as u64 })
+        })
+    }
+
+    fn semantics(&self, parse_id: ParseId, dialect: Dialect) -> Result<Semantics, ApiError> {
+        self.main.call(move |w| {
+            let retained =
+                w.parses.get(&parse_id).ok_or_else(|| ApiError::new(format!("Unknown parse id {parse_id}.")))?;
+            Ok(semantics::semantics(retained, dialect))
         })
     }
 

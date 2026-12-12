@@ -450,3 +450,75 @@ fn whole_cobol85_suite() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+#[test]
+fn semantics_of_a_program_with_a_copybook() {
+    let b = KoopaBackend::new();
+    let dir = temp_dir("semantics");
+    std::fs::write(dir.join("REC.CPY"), "           05 A PIC X(3).\n           05 B PIC S9(5) COMP-3.\n").unwrap();
+    let text = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 R.
+           COPY REC.
+           05 C PIC 9(4) COMP OCCURS 3.
+       PROCEDURE DIVISION.
+       MAIN.
+           MOVE B TO C (1).
+           MOVE C (2) TO NOWHERE.
+           PERFORM MAIN.
+";
+    let settings = ParserSettings {
+        preprocessing: true,
+        copybook_paths: vec![dir.to_string_lossy().into_owned()],
+        ..Default::default()
+    };
+    let r = b.parse_text("t.cbl", text.to_string(), &settings).unwrap();
+    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+
+    let rows: Vec<_> =
+        s.layouts[0].rows.iter().map(|r| (r.depth, r.name.as_str(), r.offset, r.size, r.occurs)).collect();
+    assert_eq!(
+        rows,
+        [
+            (0, "R", Some(0), Some(12), None),
+            (1, "A", Some(0), Some(3), None),
+            (1, "B", Some(3), Some(3), None),
+            (1, "C", Some(6), Some(2), Some(3)),
+        ]
+    );
+    let source = |p: &Place| r.text.chars().skip(p.start.unwrap()).take(p.end.unwrap() - p.start.unwrap()).collect();
+    let uses: Vec<(String, u32, Vec<&str>)> = s
+        .uses
+        .iter()
+        .map(|u| {
+            let names = u.definitions.iter().map(|&d| s.definitions[d].name.as_str()).collect();
+            (source(&u.place), u.place.line.unwrap(), names)
+        })
+        .collect();
+    assert_eq!(
+        uses,
+        [
+            ("B".to_string(), 10, vec!["B OF R"]),
+            ("C".to_string(), 10, vec!["C OF R"]),
+            ("C".to_string(), 11, vec!["C OF R"]),
+            ("NOWHERE".to_string(), 11, vec![]),
+            ("MAIN".to_string(), 12, vec!["MAIN"]),
+        ]
+    );
+    // B is defined in the copybook: no text in this file, but a place there.
+    let b_def = &s.definitions[s.uses[0].definitions[0]];
+    assert_eq!(b_def.place.start, b_def.place.end);
+    assert_eq!(b_def.place.line, Some(2));
+    assert!(b_def.place.resource.as_ref().unwrap().ends_with("REC.CPY"), "{:?}", b_def.place);
+    assert!(Path::new(b_def.place.resource.as_ref().unwrap()).is_file());
+    assert_eq!(b_def.layout.as_deref(), Some("offset 3, length 3"));
+
+    assert_eq!(s.messages.len(), 1, "{:?}", s.messages);
+    assert_eq!((s.messages[0].severity, s.messages[0].line), (Severity::Error, Some(11)));
+
+    b.release(r.parse_id);
+    assert!(b.semantics(r.parse_id, Dialect::Ibm).is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}

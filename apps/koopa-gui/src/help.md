@@ -8,6 +8,7 @@ COBOL sources and inspect the results.
 - **Open file…** (Ctrl+O) parses a single file and opens it in a new tab.
 - **Parse folder…** (Ctrl+Shift+O) batch-parses every COBOL source below a
   folder and lists the results in the **Overview** tab.
+- You can also drop files and folders onto the window.
 - **Settings** configures the parser: source format, preprocessing and
   copybook paths, file extensions, COBOL word length, line endings, tabs,
   custom XPath columns for the overview, a **grammar folder** whose `.kg`
@@ -30,6 +31,22 @@ COBOL sources and inspect the results.
 - The **XPath** panel (Ctrl+K) queries the syntax tree; hits are highlighted.
   Example queries: `//paragraph/paragraphName`, `count(//dataDescriptionEntry)`.
 
+## Names, layouts and problems
+
+Koopa works out what the names in a file stand for, and where data items are
+in storage. Switch on preprocessing so that it sees the copybooks.
+
+- **F12** or Ctrl+click on a name goes to its definition, in the copybook if it
+  is there. **Shift+F12** lists all its uses in the **References** panel and
+  highlights them. The **Selection** panel shows what a clicked name is.
+- The **Layout** panel has the offset and length of every data item, in bytes.
+  `~` marks offsets which vary with an OCCURS DEPENDING ON, `?` what cannot be
+  told, e.g. after a copybook which was not found. The **Compiler** setting
+  selects whose storage rules apply.
+- The **Check** panel lists undefined and ambiguous names and wrong data
+  descriptions. Its *errors* are certain; *warnings* may be due to a missing
+  copybook, or to syntax Koopa does not know.
+
 ## Keyboard shortcuts
 
 | Action | Shortcut |
@@ -43,6 +60,8 @@ COBOL sources and inspect the results.
 | Find / find next | Ctrl+F / F3 |
 | Go to line | Ctrl+L |
 | XPath query | Ctrl+K |
+| Go to definition | F12 or Ctrl+click |
+| Find references | Shift+F12 |
 
 ## Backend
 

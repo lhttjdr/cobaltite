@@ -1,0 +1,88 @@
+# Koopa COBOL parser, in Rust
+
+A Rust port of [Koopa](https://sourceforge.net/projects/koopa/), an island
+parser for COBOL, with a desktop application and a semantic layer on top.
+
+Being an *island* parser, Koopa parses what its grammar knows ("land") and
+skips what it does not ("water"). It reads single source files without needing
+their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
+
+## What it does
+
+- Parses fixed, free and variable format COBOL into syntax trees; writes them
+  as XML; queries them with XPath 1.0.
+- Expands `COPY` (with `REPLACING`), `REPLACE` and `EXEC SQL INCLUDE`, if asked.
+- Works out record layouts: the offset and length of every data item, following
+  the storage rules of IBM Enterprise COBOL (default) or Micro Focus COBOL.
+- Resolves names: what every data, file, section and paragraph name stands for,
+  and which are undefined or ambiguous.
+- Desktop application: source with outline and parse tree, go to definition,
+  find references, layouts, XPath, and an overview of whole folders.
+
+What cannot be known for sure, for instance because a copybook is missing, is
+reported as uncertain rather than guessed. The layouts follow the compilers'
+documentation; they have not been compared with the output of the compilers.
+
+## Command line
+
+```
+cargo build --release -p koopa-cli
+
+koopa parse PROG.CBL                       # syntax tree as XML
+koopa query "//paragraphName" PROG.CBL     # XPath
+koopa batch -r src/                        # statistics per file
+koopa layout --preprocess -I copy PROG.CBL # record layouts
+koopa check --preprocess -I copy PROG.CBL  # undefined and ambiguous names
+koopa help                                 # all options
+```
+
+## Desktop application
+
+Built with [Tauri 2](https://tauri.app/); needs Node.js 20 or later.
+
+```
+cd apps/koopa-gui
+npm install
+npm run tauri dev      # run it
+npm run tauri build    # make installers, in target/release/bundle
+```
+
+The Help button in the application explains its features. How they compare with
+those of the Java application is listed in [docs/gui-features.md](docs/gui-features.md).
+
+## Grammars
+
+The grammars are Koopa's `.kg` files, in
+[crates/koopa-grammars/kg](crates/koopa-grammars/kg). They are read at run time:
+to change them, copy the folder and pass it with `--grammars <folder>`, or set
+it as the grammar folder in the application. No compilation is needed.
+
+## Crates
+
+| Crate | Contents |
+| --- | --- |
+| `koopa-core` | Tokens, sources, trees, the parsing machinery |
+| `koopa-kg` | Reads `.kg` grammars |
+| `koopa-grammars` | The grammars |
+| `koopa-cobol` | COBOL source formats, lexing, text replacement |
+| `koopa-parser` | The COBOL parser with preprocessing: start here to use Koopa as a library |
+| `koopa-xpath` | XPath 1.0 on syntax trees |
+| `koopa-semantics` | Data items, record layouts, name resolution |
+| `koopa-stage` | Runs the grammar tests (`.stage` files) |
+| `koopa-cli` | The `koopa` command |
+| `koopa-api`, `koopa-backend` | What the desktop application talks to |
+
+## Tests
+
+```
+cargo test
+KOOPA_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
+```
+
+Many tests compare results with the Java version, and need its sources: in a
+folder `koopa` next to this one, or in the folder `KOOPA_JAVA` names. Where
+Java's result was a defect, the expected result has been corrected.
+
+## License
+
+BSD, as the original: see [LICENSE.md](LICENSE.md).

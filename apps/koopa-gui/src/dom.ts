@@ -37,7 +37,7 @@ export class TabbedPanes {
   readonly el: HTMLElement;
   private bar: HTMLElement;
   private body: HTMLElement;
-  private panes = new Map<string, { button: HTMLElement; pane: HTMLElement }>();
+  private panes = new Map<string, { button: HTMLElement; pane: HTMLElement; onShow?: () => void }>();
   current = "";
 
   constructor(cls = "") {
@@ -46,12 +46,13 @@ export class TabbedPanes {
     this.el = h("div", { class: `tabbed ${cls}` }, this.bar, this.body);
   }
 
-  add(id: string, title: string, pane: HTMLElement): HTMLElement {
+  /** `onShow` is called whenever the pane is switched to. */
+  add(id: string, title: string, pane: HTMLElement, onShow?: () => void): HTMLElement {
     const button = h("button", { class: "subtab", onclick: () => this.show(id) }, title);
     pane.classList.add("subtab-pane");
     this.bar.append(button);
     this.body.append(pane);
-    this.panes.set(id, { button, pane });
+    this.panes.set(id, { button, pane, onShow });
     if (!this.current) this.show(id);
     else pane.hidden = true;
     return button;
@@ -63,6 +64,7 @@ export class TabbedPanes {
       pane.hidden = k !== id;
     }
     this.current = id;
+    this.panes.get(id)?.onShow?.();
   }
 
   setTitle(id: string, title: string): void {

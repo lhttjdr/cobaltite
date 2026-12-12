@@ -2,7 +2,7 @@
 // parsed file, with fixed metric columns plus user-defined XPath columns.
 import { api, errorText, type BatchRow, type ParserSettings } from "./api";
 import { clear, h } from "./dom";
-import { messagesTable, selectRow } from "./fileview";
+import { messagesTable, selectRow } from "./tables";
 import { split } from "./split";
 import type { Message } from "./api";
 

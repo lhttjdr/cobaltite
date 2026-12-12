@@ -449,7 +449,7 @@ fn abbreviate(s: String) -> String {
 }
 
 impl Retained {
-    fn span_of(&self, tree: &Rc<Tree>) -> (Option<u32>, Span) {
+    pub(crate) fn span_of(&self, tree: &Rc<Tree>) -> (Option<u32>, Span) {
         match self.node_ids.get(&Rc::as_ptr(tree)) {
             Some(&id) => (Some(id), self.spans[id as usize]),
             None => (None, Span::default()),

@@ -1787,6 +1787,7 @@ dependencies = [
  "koopa-core",
  "koopa-grammars",
  "koopa-parser",
+ "koopa-semantics",
  "koopa-xpath",
 ]
 

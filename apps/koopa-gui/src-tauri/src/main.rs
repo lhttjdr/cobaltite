@@ -11,8 +11,8 @@
 use std::sync::Arc;
 
 use koopa_api::{
-    ApiError, Backend, BackendInfo, BatchProgress, BatchRequest, BatchSummary, CancelFlag, GrammarText, MockBackend,
-    ParseId, ParseRequest, ParseResult, ParserSettings, QueryResult,
+    ApiError, Backend, BackendInfo, BatchProgress, BatchRequest, BatchSummary, CancelFlag, Dialect, GrammarText, MockBackend,
+    ParseId, ParseRequest, ParseResult, ParserSettings, QueryResult, Semantics,
 };
 use koopa_backend::KoopaBackend;
 use tauri::{Emitter, State};
@@ -52,6 +52,12 @@ async fn query_xpath(state: State<'_, AppState>, parse_id: ParseId, xpath: Strin
 }
 
 #[tauri::command]
+async fn semantics(state: State<'_, AppState>, parse_id: ParseId, dialect: Dialect) -> CmdResult<Semantics> {
+    let backend = state.backend.clone();
+    blocking(move || backend.semantics(parse_id, dialect)).await
+}
+
+#[tauri::command]
 fn release_parse(state: State<'_, AppState>, parse_id: ParseId) {
     state.backend.release(parse_id);
 }
@@ -88,6 +94,12 @@ async fn grammar(state: State<'_, AppState>, settings: ParserSettings) -> CmdRes
     blocking(move || backend.grammar(&settings)).await
 }
 
+/// Whether a path dropped onto the window is a folder.
+#[tauri::command]
+fn is_folder(path: String) -> bool {
+    std::path::Path::new(&path).is_dir()
+}
+
 /// Writes a text file chosen by the user through a save dialog
 /// (CSV export of the overview, XML export of a syntax tree).
 #[tauri::command]
@@ -111,6 +123,8 @@ fn main() {
             default_settings,
             parse_file,
             query_xpath,
+            semantics,
+            is_folder,
             release_parse,
             batch_parse,
             cancel_batch,

@@ -19,6 +19,17 @@ pub enum SourceFormat {
     Auto,
 }
 
+/// The compiler whose rules apply, for what the syntax does not tell.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Dialect {
+    /// IBM Enterprise COBOL for z/OS.
+    #[default]
+    Ibm,
+    /// Micro Focus.
+    Mf,
+}
+
 /// A user-defined column of the batch overview table, filled by evaluating
 /// an XPath expression on each parse tree (Java: `koopa.customColumn.*`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,6 +74,8 @@ pub struct ParserSettings {
     /// the built-in grammars of the same name; empty for the built-in ones.
     /// Lets users edit grammars without recompiling.
     pub grammar_dir: String,
+    /// Whose storage rules the record layouts follow.
+    pub dialect: Dialect,
 }
 
 impl Default for ParserSettings {
@@ -86,6 +99,7 @@ impl Default for ParserSettings {
             custom_columns: Vec::new(),
             java_xpath: false,
             grammar_dir: String::new(),
+            dialect: Dialect::Ibm,
         }
     }
 }
@@ -306,6 +320,86 @@ pub struct QueryHit {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct QueryResult {
     pub hits: Vec<QueryHit>,
+    pub elapsed_ms: u64,
+}
+
+// ---------------------------------------------------------------------------
+// Semantics
+// ---------------------------------------------------------------------------
+
+/// Where a name is. `start..end` is empty if its text is not in the file
+/// itself, i.e. comes from a copybook or a replacement: `line` and `column`
+/// are then positions in `resource`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Place {
+    pub start: Option<usize>,
+    pub end: Option<usize>,
+    pub line: Option<u32>,
+    pub column: Option<u32>,
+    pub resource: Option<String>,
+}
+
+/// Something with a name: a data item, file, paragraph, ...
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DefinitionInfo {
+    /// E.g. "data item" or "paragraph".
+    pub kind: String,
+    /// With its qualifiers: `A OF B`.
+    pub name: String,
+    /// Further information, e.g. the clauses of a data item.
+    pub detail: String,
+    /// Offset and length in bytes, for data items where they are known.
+    #[serde(default)]
+    pub layout: Option<String>,
+    pub place: Place,
+}
+
+/// A use of a name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NameUse {
+    pub place: Place,
+    /// What it stands for: indices into [`Semantics::definitions`]. Several
+    /// if the name is ambiguous, none if it is undefined or built-in.
+    pub definitions: Vec<usize>,
+}
+
+/// A data item in a table of record layouts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LayoutRow {
+    /// Nesting depth, 0 for records.
+    pub depth: usize,
+    pub level: u32,
+    /// `FILLER` if it has none.
+    pub name: String,
+    /// In bytes, from the start of the record. `None` if it cannot be told.
+    pub offset: Option<u64>,
+    /// Length of one occurrence, in bytes.
+    pub size: Option<u64>,
+    /// For tables: the (maximum) number of occurrences.
+    pub occurs: Option<u64>,
+    /// The offset varies with an OCCURS DEPENDING ON; it is the maximum.
+    pub moves: bool,
+    /// The clauses which shape the storage (PICTURE, USAGE, ...).
+    pub clauses: String,
+    pub place: Place,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProgramLayout {
+    pub program: String,
+    pub rows: Vec<LayoutRow>,
+}
+
+/// What the names in a file stand for, the layout of its records, and the
+/// problems found while working this out.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Semantics {
+    pub definitions: Vec<DefinitionInfo>,
+    pub uses: Vec<NameUse>,
+    pub layouts: Vec<ProgramLayout>,
+    /// Certain problems are errors. Warnings may be due to something we did
+    /// not see (a missing copybook) or do not support.
+    pub messages: Vec<Message>,
     pub elapsed_ms: u64,
 }
 
