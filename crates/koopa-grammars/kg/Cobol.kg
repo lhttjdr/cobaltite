@@ -1,5 +1,19 @@
 grammar Cobol extends CobolBase.
 
+# This grammar is for all dialects of COBOL at once. What not all of them have
+# can be marked as such, at the start of a rule or of an alternative:
+#
+#   %only(MF GC) ...      Only these dialects have this.
+#   %except(IBM ISO) ...  All dialects have this but these.
+#
+# A mark holds up to the end of the sequence it starts. It does not change what
+# gets parsed: "koopa --strict" warns about what the chosen dialect lacks, and
+# "koopa dialects" lists it. Leave a dialect out of an %except when not sure: a
+# mark is there to say what is known, and no mark means no complaints.
+#
+# The names are those in src/dialects.rs: IBM, ILE, MF, GC, ACU, RM, FUJITSU,
+# HITACHI, TANDEM and ISO.
+
 ## #############################################################################
 ## Top level definitions.
 ## -----------------------------------------------------------------------------
@@ -86,7 +100,7 @@ end
 # Program prototype.
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def programPrototype =
+def programPrototype = %except(IBM ILE TANDEM ACU RM)
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
         programPrototypeIdParagraph
@@ -107,7 +121,7 @@ end
 # Function prototype.
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def functionPrototype =
+def functionPrototype = %except(ILE TANDEM ACU RM)
     ( identificationDivision:
         [header: (ID | IDENTIFICATION) DIVISION .]
         functionPrototypeIdParagraph
@@ -181,7 +195,7 @@ end
 # Function definition.
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def functionDefinition =
+def functionDefinition = %except(ILE TANDEM ACU RM)
     ( identificationDivision: 
         [header: (ID | IDENTIFICATION) DIVISION .]
         functionIdParagraph
@@ -206,7 +220,7 @@ end
 # ISO 2002 has the factory and the instance definition, which hold the methods.
 # Micro Focus, and others for .NET and the JVM, also have data and methods
 # directly in the class.
-def classDefinition =
+def classDefinition = %except(GC ACU RM TANDEM ILE)
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
         classIdParagraph
@@ -249,7 +263,7 @@ private def classMember =
 end
 
 # [MF managed COBOL] The fields of a type don't need any headers.
-private def headerlessFields =
+private def headerlessFields = %only(MF)
     ( dataDivision : ( workingStorageSection : (recordDescriptionEntry)+ ) )
 end
 
@@ -302,7 +316,7 @@ def classControlParagraph =
     ( className IS CLASS literal )+ [.]
 end
 
-def factoryDefinition =
+def factoryDefinition = %except(GC ACU RM TANDEM ILE)
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
         factoryParagraph
@@ -318,7 +332,7 @@ def factoryParagraph =
 end
 
 # The name which .NET has for a factory.
-def staticDefinition =
+def staticDefinition = %only(MF FUJITSU)
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
         ( staticParagraph : STATIC [.] [IMPLEMENTS (name)+ .] )
@@ -330,14 +344,14 @@ def staticDefinition =
 end
 
 # [MF OO COBOL] Another name for a factory.
-def classObjectDefinition =
+def classObjectDefinition = %only(MF FUJITSU)
     'CLASS-OBJECT' .
     [OBJECT-STORAGE SECTION . (recordDescriptionEntry)*]
     definitionBody
     END 'CLASS-OBJECT' .
 end
 
-def instanceDefinition =
+def instanceDefinition = %except(GC ACU RM TANDEM ILE)
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
         objectParagraph
@@ -363,7 +377,7 @@ end
 # Interface definition.
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def interfaceDefinition =
+def interfaceDefinition = %except(IBM GC ACU RM TANDEM ILE)
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
         interfaceIdParagraph
@@ -390,7 +404,7 @@ end
 # Method definition.
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def methodDefinition =
+def methodDefinition = %except(GC ACU RM TANDEM ILE)
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
         methodIdParagraph
@@ -456,7 +470,7 @@ end
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 # [MF managed COBOL]
-def propertyDefinition =
+def propertyDefinition = %only(MF FUJITSU)
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
         propertyIdParagraph
@@ -494,7 +508,7 @@ end
 # I'm guessing at the overall structure. The docs I found only show the 
 # variation on the program id paragraph.
 
-def callPrototypeDefinition =
+def callPrototypeDefinition = %only(MF GC)
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
         callPrototypeIdParagraph
@@ -517,7 +531,7 @@ end
 
 # Cfr. http://documentation.microfocus.com/help/index.jsp?topic=%2Fcom.microfocus.eclipse.infocenter.studee60ux%2FGUID-DA75663F-6357-4064-8112-C87E7457DE51.html
 
-def delegateDefinition =
+def delegateDefinition = %only(MF FUJITSU)
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
         delegateIdParagraph
@@ -539,7 +553,7 @@ end
 # Enum definition.
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def enumDefinition =
+def enumDefinition = %only(MF FUJITSU)
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
         enumIdParagraph
@@ -573,7 +587,7 @@ end
 
 # Cfr. http://documentation.microfocus.com/help/index.jsp?topic=%2Fcom.microfocus.eclipse.infocenter.studee60ux%2FGUID-FFC2F800-AB92-4E3A-89BF-7078E064C3B3.html
 
-def iteratorDefinition =
+def iteratorDefinition = %only(MF)
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
         iteratorIdParagraph
@@ -602,7 +616,7 @@ end
 
 # Cfr. http://documentation.microfocus.com/help/index.jsp?topic=%2Fcom.microfocus.eclipse.infocenter.studee60ux%2FGUID-FFC2F800-AB92-4E3A-89BF-7078E064C3B3.html
 
-def operatorDefinition =
+def operatorDefinition = %only(MF)
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
         operatorIdParagraph
@@ -644,7 +658,7 @@ end
 
 # Cfr. http://documentation.microfocus.com/help/index.jsp?topic=%2Fcom.microfocus.eclipse.infocenter.studee60ux%2FGUID-FFC2F800-AB92-4E3A-89BF-7078E064C3B3.html
 
-def valueTypeDefinition =
+def valueTypeDefinition = %only(MF)
     ( identificationDivision :
         [header: (ID | IDENTIFICATION) DIVISION .]
         valueTypeIdParagraph
@@ -689,7 +703,7 @@ end
 # Options paragraph.
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def optionsParagraph =
+def optionsParagraph = %except(IBM ILE TANDEM ACU RM)
     OPTIONS .
     [arithmeticClause]
     [defaultRoundedClause]
@@ -738,7 +752,7 @@ def metadata =
     | DATE-COMPILED [.] [commentEntry]
     | SECURITY      [.] [commentEntry]
     | REMARKS       [.] [commentEntry]
-    | 'DATE-MODIFIED' [.] [commentEntry]      # GNU Cobol
+    | %only(GC) 'DATE-MODIFIED' [.] [commentEntry]      # GNU Cobol
     )+
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
@@ -837,7 +851,7 @@ def segmentLimitClause =
 end
 
 # STD.BK
-def characterClassificationClause =
+def characterClassificationClause = %except(IBM ILE TANDEM)
     [CHARACTER] CLASSIFICATION [IS] localeName [localeName]
 
   where private def localeName =
@@ -847,14 +861,14 @@ end
 
 # TODO: CONSTRAINTS.
 
-def constraintsParagraph =
+def constraintsParagraph = %only(MF FUJITSU)
     CONSTRAINTS.
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
 # TODO: CLASS-ATTRIBUTES.
 
-def classAttributesParagraph =
+def classAttributesParagraph = %only(MF FUJITSU)
     CLASS-ATTRIBUTES.
     [attributeClause [.]]
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
@@ -862,7 +876,7 @@ end
 
 # TODO: ASSEMBLY-ATTRIBUTES.
 
-def assemblyAttributesParagraph =
+def assemblyAttributesParagraph = %only(MF FUJITSU)
     ASSEMBLY-ATTRIBUTES.
     [attributeClause [.]]
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
@@ -921,31 +935,31 @@ def specialNameStatement =
 end
 
 # HP NonStop.
-def fileMnemonicIs =
+def fileMnemonicIs = %only(TANDEM)
     FILE (literal | nonstopFileName | justAName) [IS] mnemonicName
 end
 
 # HP NonStop: "$RECEIVE", "$DATA.SUBVOL.FILE", "#TERM", and "=A-DEFINE".
-def nonstopFileName =
+def nonstopFileName = %only(TANDEM)
     ('$' | '#' | '=') ++ part ++ (('.' ++ part)*)
 
   where private def part =  ((@WORD _ | @NUMBER _ | '#') [++ ((@WORD _ | @NUMBER _ | '-')+)])  end
 end
 
 # [NetCOBOL for .NET]
-def customAttributeIs =
+def customAttributeIs = %only(FUJITSU)
     'CUSTOM-ATTRIBUTE' justAName 'CLASS' className
       [ USING (literal)+ ]
       ( PROPERTY propertyName [IS] literal )*
 end
 
 # * Fujitsu
-def positioningUnitIs =
+def positioningUnitIs = %only(FUJITSU)
     'POSITIONING' 'UNIT' (positioningUnitName : justAName) [IS] numericLiteral 'CPI'
 end
 
 # * Fujitsu
-def printingModeIs =
+def printingModeIs = %only(FUJITSU)
     'PRINTING' 'MODE' printingModeName [IS]
     [ [FOR] ('MOCS' | 'SOCS' | ALL) ]
     [ [IN] 'SIZE' numericLiteral 'POINT' ]
@@ -956,7 +970,7 @@ def printingModeIs =
 end
 
 # [IBM ILE COBOL]
-def linkageTypeIs =
+def linkageTypeIs = %only(ILE)
     LINKAGE [TYPE] [IS] justAName FOR (literal | dataName)+ [USING ALL DESCRIBED]
 end
 
@@ -1010,7 +1024,7 @@ def cobolDevice =
 end
 
 def cobolSwitch =
-    ( SWITCH justAName           # GNU Cobol
+    ( %only(GC) SWITCH justAName           # GNU Cobol
     | SWITCH-0
     | SWITCH-1
     | SWITCH-2
@@ -1083,7 +1097,7 @@ def symbolicCharacter =
 end
 
 # * Fujitsu
-def symbolicConstantIs =
+def symbolicConstantIs = %only(FUJITSU)
     SYMBOLIC 'CONSTANT' ( symbolicConstant [IS] literal )+
 end
 
@@ -1097,7 +1111,7 @@ def classIs =
     [IN alphabetName]
 end
 
-def localeIs =
+def localeIs = %except(IBM RM TANDEM)
     LOCALE identifier [IS] (identifier | literal)
 end
 
@@ -1112,7 +1126,7 @@ def decimalIsComma =
     DECIMAL-POINT [IS] (COMMA | PERIOD)      # PERIOD is the default.
 end
 
-def numericSignIs =
+def numericSignIs = %except(IBM ILE TANDEM)
     NUMERIC SIGN [IS]
     ( leading:  LEADING
     | trailing: TRAILING
@@ -1120,27 +1134,27 @@ def numericSignIs =
     [separate: SEPARATE [CHARACTER]]
 end
 
-def callConvention =
+def callConvention = %only(MF GC ACU)
     CALL-CONVENTION integer [IS] mnemonicName
 end
 
-def cursorIs =
+def cursorIs = %except(IBM TANDEM)
     CURSOR [IS] dataName
 end
 
-def crtStatusIs =
+def crtStatusIs = %except(IBM TANDEM)
     CRT STATUS [IS] dataName
 end
 
-def xmlSchemaIs =
+def xmlSchemaIs = %only(IBM MF)
     XML-SCHEMA identifier [IS] (dataName | literal)
 end
 
-def screenControlIs =
+def screenControlIs = %except(IBM ILE TANDEM)
     SCREEN CONTROL [IS] identifier
 end
 
-def eventStatusIs =
+def eventStatusIs = %except(IBM ILE TANDEM)
     EVENT STATUS [IS] identifier
 end
 
@@ -1173,15 +1187,15 @@ def classSpecifier =
     CLASS className [AS literal] [EXPANDS className USING (className | interfaceName)]
 end
 
-def interfaceSpecifier =
+def interfaceSpecifier = %except(IBM GC ACU RM TANDEM ILE)
     INTERFACE interfaceName [AS literal] [EXPANDS interfaceName USING (className | interfaceName)]
 end
 
-def programSpecifier =
+def programSpecifier = %except(IBM ILE TANDEM)
     PROGRAM programName [AS literal]
 end
 
-def propertySpecifier =
+def propertySpecifier = %except(IBM GC ACU RM TANDEM ILE)
     PROPERTY propertyName [AS literal]
 end
 
@@ -1192,11 +1206,11 @@ def functionSpecifier =
     )
 end
 
-def delegateSpecifier =
+def delegateSpecifier = %only(MF FUJITSU)
     DELEGATE delegateName [AS literal]
 end
 
-def enumSpecifier =
+def enumSpecifier = %only(MF FUJITSU)
     ENUM enumName [AS literal]
 end
 
@@ -1278,17 +1292,17 @@ def assignClause =
     ASSIGN (assignUsingClause | assignToClause)
 end
 
-def assignUsingClause =
+def assignUsingClause = %except(IBM ILE TANDEM)
     USING dataName
 end
 
 def assignToClause =
-    [TO] [EXTERNAL | DYNAMIC] (diskClause | (literal | nonstopFileName | name)+)
+    [TO] [%except(IBM ILE TANDEM) (EXTERNAL | DYNAMIC)] (diskClause | (literal | nonstopFileName | name)+)
 end
 
 def diskClause =
     ( DISK FROM dataName
-    | LINE ADVANCING [FILE] (dataName | literal)+
+    | %except(IBM ILE TANDEM) LINE ADVANCING [FILE] (dataName | literal)+
     | [MULTIPLE] (REEL | UNIT) [FILE] (dataName | literal)+
     | [DISK] FILE (dataName | literal)+
     | (DISK | PRINTER) DISPLAY
@@ -1298,7 +1312,7 @@ end
 
 def collationClause =
     COLLATING [SEQUENCE]
-    [ OF (dataName [','])+ ]        # ISO 2002, GNU Cobol
+    [ %except(IBM ILE TANDEM) OF (dataName [','])+ ]        # ISO 2002, GNU Cobol
     [IS] alphabetName
 end
 
@@ -1312,7 +1326,7 @@ end
 
 def organizationClause =
     [ ORGANIZATION [IS] ]
-    [ LINE | RECORD BINARY | RECORD | BINARY ]
+    [ LINE | %except(IBM ILE TANDEM) (RECORD BINARY | RECORD | BINARY) ]
     ( SEQUENTIAL | RELATIVE (%not KEY) | INDEXED )
 end
 
@@ -1321,13 +1335,15 @@ def accessModeClause =
     ( SEQUENTIAL
     | RANDOM
     | DYNAMIC
-    | EXCLUSIVE
-    | MANUAL [lockModeWithClause]
-    | AUTOMATIC [lockModeWithClause]
+    | %except(IBM ILE TANDEM)
+      ( EXCLUSIVE
+      | MANUAL [lockModeWithClause]
+      | AUTOMATIC [lockModeWithClause]
+      )
     )
 end
 
-def lockModeClause =
+def lockModeClause = %except(IBM ILE TANDEM)
     LOCK [MODE] [IS]
     ( EXCLUSIVE
     | MANUAL [lockModeWithClause]
@@ -1349,7 +1365,7 @@ end
 def recordKeyClause =
     RECORD [KEY] [IS] recordKeyDefinition
         ![ passwordClause
-         | [WITH] DUPLICATES           # [IBM ILE COBOL]
+         | %except(IBM) [WITH] DUPLICATES           # [IBM ILE COBOL]
          ]
 end
 
@@ -1362,7 +1378,7 @@ def alternateRecordKeyClause =
 end
 
 def recordKeyDefinition =
-    ( (literal | identifier) ('=' | SOURCE [IS]) (dataName)+
+    ( %except(IBM ILE TANDEM) (literal | identifier) ('=' | SOURCE [IS]) (dataName)+
     | dataName (%not (IN | OF))
     | qualifiedDataName
     )
@@ -1373,7 +1389,7 @@ def fileStatusClause =
     [vsamStatus : qualifiedDataName]   # [IBM Cobol zOS 4.2]
 end
 
-def sortStatusClause =
+def sortStatusClause = %except(IBM ILE TANDEM ISO)
     SORT STATUS [IS] qualifiedDataName
 end
 
@@ -1381,11 +1397,11 @@ def passwordClause =
     PASSWORD [IS] dataName
 end
 
-def suppressClause =
+def suppressClause = %except(IBM TANDEM ISO)
     SUPPRESS [WHEN] (zero | space | [ALL] literal)
 end
 
-def sharingClause =
+def sharingClause = %except(IBM ILE TANDEM)
     SHARING [WITH] ( READ ONLY
                    | (ALL | NO) [OTHER]
                    )
@@ -1447,7 +1463,7 @@ def applyClause =
 end
 
 # [IBM ILE COBOL]
-def commitmentControlClause =
+def commitmentControlClause = %only(ILE)
     COMMITMENT CONTROL [FOR] (fileName)+
 end
 
@@ -1456,7 +1472,7 @@ end
 ## -----------------------------------------------------------------------------
 
 # HP NonStop.
-def receiveControlParagraph =
+def receiveControlParagraph = %only(TANDEM)
     RECEIVE-CONTROL .
     [ %notempty (
        ![ receiveExternal : [IS] EXTERNAL
@@ -1615,7 +1631,7 @@ end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def threadLocalStorageSection =
+def threadLocalStorageSection = %only(MF)
     ( header: THREAD-LOCAL-STORAGE SECTION . )
     ( recordDescriptionEntry
     | replaceStatement
@@ -1626,7 +1642,7 @@ end
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 # * Fujitsu: what pointers point to, see basedClause and pointedAt.
-def basedStorageSection =
+def basedStorageSection = %only(FUJITSU)
     ( header: 'BASED-STORAGE' SECTION . )
     ( recordDescriptionEntry
     | replaceStatement
@@ -1635,7 +1651,7 @@ def basedStorageSection =
 end
 
 # * Fujitsu
-def constantSection =
+def constantSection = %only(FUJITSU)
     ( header: 'CONSTANT' SECTION . )
     ( recordDescriptionEntry
     | replaceStatement
@@ -1645,7 +1661,7 @@ end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def objectStorageSection =
+def objectStorageSection = %only(MF)
     ( header: OBJECT-STORAGE SECTION . )
     ( recordDescriptionEntry
     | replaceStatement
@@ -1669,7 +1685,7 @@ end
 # EXTENDED-STORAGE SECTION (HP NonStop)
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def extendedStorageSection =
+def extendedStorageSection = %only(TANDEM)
     ( header: EXTENDED-STORAGE SECTION . )
     ( recordDescriptionEntry
     | replaceStatement
@@ -1694,7 +1710,7 @@ end
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # * MF: http://supportline.microfocus.com/documentation/books/mx20books/atcomm.htm
 
-def communicationSection =
+def communicationSection = %except(IBM ILE)
     ( header: COMMUNICATION SECTION . )
     ( communicationDescriptionEntry
     | recordDescriptionEntry
@@ -1800,7 +1816,7 @@ end
 # SCREEN SECTION
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def screenSection =
+def screenSection = %except(IBM ILE TANDEM)
     ( header: SCREEN SECTION . )
     ( constantEntry
     | screenDescriptionEntry
@@ -1872,8 +1888,8 @@ def dataDescriptionEntry =
 end
 
 def constantEntry =
-    ( constantEntry_level01
-    | constantEntry_level78
+    ( %except(IBM ILE TANDEM) constantEntry_level01
+    | %except(IBM ILE TANDEM ISO) constantEntry_level78
     )
 end
 
@@ -1936,8 +1952,8 @@ private def dataDescriptionEntry_format1 =
     | destinationClause                # STD.BK
     | dynamicLengthClause              # Issue 22
     | (invalidClause)+                 # STD.BK
-    | presentWhenClause                # STD.BK
-    | varyingClause                    # STD.BK
+    | %except(IBM ILE TANDEM) presentWhenClause                # STD.BK
+    | %except(IBM ILE TANDEM) varyingClause                    # STD.BK
     | validateStatusClause             # STD.BK
     | valueClause                      # STD.BK
     
@@ -1952,36 +1968,32 @@ private def dataDescriptionEntry_format1 =
     | likeClause                       # [IBM ILE COBOL]
     | indicatorClause                  # [IBM ILE COBOL]
     | formatDateClause                 # [IBM ILE COBOL]
-    | dtLinePos
-    | columnClause
-    | autoClause
-    | backgroundColorClause
-    | bellClause
-    | blinkClause
-    | controlPhrase
-    | eraseClause
-    | fillPhrase
-    | foregroundColorClause
-    | fullClause
-    | gridPhrase
-    | highPhrase
-    | lowPhrase
-    | linePhrase
-    | promptPhrase
-    | requiredPhrase
-    | reversePhrase
-    | securePhrase
-    | sizePhrase
-    | USING identifier
-    | FROM (identifier | literal) [TO identifier]
-    | PUBLIC
-    | PRIVATE
-    | PROTECTED
-    | INTERNAL
-    | STATIC
-    | CONSTANT                         # [MF managed COBOL]
-    | [IS] 'SPECIAL-NAMES' (CRT STATUS | 'CURSOR' | 'EVENT' STATUS | 'SCREEN' 'CONTROL')   # [ACUCOBOL-GT], GNU Cobol
-    | 'INITIALIZE' ['ONLY']            # [MF managed COBOL]
+    | %except(IBM ILE TANDEM) dtLinePos
+    | %except(IBM ILE TANDEM) columnClause
+    | %except(IBM ILE TANDEM) autoClause
+    | %except(IBM ILE TANDEM) backgroundColorClause
+    | %except(IBM ILE TANDEM) bellClause
+    | %except(IBM ILE TANDEM) blinkClause
+    | %except(IBM ILE TANDEM) controlPhrase
+    | %except(IBM ILE TANDEM) eraseClause
+    | %except(IBM ILE TANDEM) fillPhrase
+    | %except(IBM ILE TANDEM) foregroundColorClause
+    | %except(IBM ILE TANDEM) fullClause
+    | %except(IBM ILE TANDEM) gridPhrase
+    | %except(IBM ILE TANDEM) highPhrase
+    | %except(IBM ILE TANDEM) lowPhrase
+    | %except(IBM ILE TANDEM) linePhrase
+    | %except(IBM ILE TANDEM) promptPhrase
+    | %except(IBM ILE TANDEM) requiredPhrase
+    | %except(IBM ILE TANDEM) reversePhrase
+    | %except(IBM ILE TANDEM) securePhrase
+    | %except(IBM ILE TANDEM) sizePhrase
+    | %except(IBM ILE TANDEM) USING identifier
+    | %except(IBM ILE TANDEM) FROM (identifier | literal) [TO identifier]
+    | %only(MF) (PUBLIC | PRIVATE | PROTECTED | INTERNAL | STATIC)
+    | %only(MF) CONSTANT                         # [MF managed COBOL]
+    | %only(ACU GC MF) [IS] 'SPECIAL-NAMES' (CRT STATUS | 'CURSOR' | 'EVENT' STATUS | 'SCREEN' 'CONTROL')   # [ACUCOBOL-GT], GNU Cobol
+    | %only(MF) 'INITIALIZE' ['ONLY']            # [MF managed COBOL]
     | attributeClause
     
     | usageClause      # STD.BK -- Note: This has some catch-alls in it.
@@ -2057,22 +2069,22 @@ def blankWhenZero =
     BLANK [WHEN] zero
 end
 
-def volatileClause    =  'VOLATILE'                                          end
-def byteLengthClause  =  BYTE-LENGTH [IS] integer                           end
-def likeClause        =  LIKE dataName ['(' ['+' | '-'] integer ')']        end
-def indicatorClause   =  (INDICATOR | INDICATORS | INDIC) [IS | ARE] integer end
+def volatileClause    = %only(IBM MF GC)  'VOLATILE'                                          end
+def byteLengthClause  = %only(IBM)  BYTE-LENGTH [IS] integer                           end
+def likeClause        = %only(ILE)  LIKE dataName ['(' ['+' | '-'] integer ')']        end
+def indicatorClause   = %only(ILE)  (INDICATOR | INDICATORS | INDIC) [IS | ARE] integer end
 
-def formatDateClause =
+def formatDateClause = %only(ILE)
     FORMAT [OF] (DATE | TIME | TIMESTAMP) [[IS] (literal | dataName)]
     [SIZE [IS] integer]
     [LOCALE [[IS] dataName]]
 end
 
-def linkageAccessModeClause =
+def linkageAccessModeClause = %only(TANDEM)
     ACCESS [MODE] [IS] (STANDARD | EXTENDED-STORAGE)
 end
 
-def threadLocalClause =
+def threadLocalClause = %only(MF)
     [IS] THREAD-LOCAL
 end
 
@@ -2114,13 +2126,13 @@ def valueClause =
       [[IN] (%not FALSE) alphabetName]
     
       # condition-name
-      [[WHEN] [SET] [TO] FALSE [IS] literal]
+      [%except(ILE TANDEM) [WHEN] [SET] [TO] FALSE [IS] literal]
 
       # content-validation-entry
       [[IS | ARE] (INVALID | VALID)] [WHEN condition]
         
-    | false: FALSE                         # [MF managed COBOL]
-    | managedExpression                    # [MF managed COBOL]
+    | %only(MF) false: FALSE                         # [MF managed COBOL]
+    | %only(MF) managedExpression                    # [MF managed COBOL]
     | constant
     )
 end
@@ -2130,13 +2142,13 @@ end
 # DATA DIVISION clauses
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def alignedClause =
+def alignedClause = %except(IBM ILE TANDEM)
     ALIGNED
 end
 
-def anyLengthClause =
+def anyLengthClause = %except(IBM ILE TANDEM)
     ANY ( LENGTH
-        | NUMERIC                      # [GNU Cobol 2.0]
+        | %only(GC) NUMERIC                      # [GNU Cobol 2.0]
         )
 end
 
@@ -2151,18 +2163,18 @@ def backgroundColorClause =
     (BACKGROUND-COLOR | BACKGROUND-COLOUR) [IS] integer
 end
 
-def basedClause =
+def basedClause = %except(IBM ILE TANDEM)
     BASED
-    [ ON qualifiedDataName ]           # * Fujitsu: the pointer to use if there is no other.
+    [ %only(FUJITSU) ON qualifiedDataName ]           # * Fujitsu: the pointer to use if there is no other.
 end
 
 # * Hitachi: defines the name of the address of the item.
-def addressedClause =
+def addressedClause = %only(HITACHI)
     'ADDRESSED' [BY] (addressName : justAName)
 end
 
 # * Fujitsu, Hitachi: how to print it.
-def characterTypeClause =
+def characterTypeClause = %only(FUJITSU HITACHI)
     ( CHARACTER TYPE [IS]
       ( printingModes [ [OR] printingModes ]
       | ( characterTypeName : justAName ) [ BY (characterTypeName : justAName) ]
@@ -2180,12 +2192,12 @@ def printingModeName =
 end
 
 # * Fujitsu
-def printingPositionClause =
+def printingPositionClause = %only(FUJITSU)
     'PRINTING' 'POSITION' [IS] integerLiteral [ BY (positioningUnitName : justAName) ]
 end
 
 # * Fujitsu: names from the ALPHABET clause, for alphanumeric and national items.
-def encodingClause =
+def encodingClause = %only(FUJITSU)
     'ENCODING' [IS] (alphabetName [ [OR] alphabetName ])
 end
 
@@ -2209,7 +2221,7 @@ def blockContainsClause =
     BLOCK [CONTAINS] integer [TO integer] [CHARACTERS | RECORDS]
 end
 
-def classClause =
+def classClause = %except(IBM ILE TANDEM)
     CLASS [IS]
     ( NUMERIC
     | ALPHABETIC
@@ -2243,7 +2255,7 @@ def columnClause =
     [PLUS | '+' | MINUS | '-'] (integer | identifier | literal)
 end
 
-def constantRecordClause =
+def constantRecordClause = %except(IBM ILE TANDEM)
     CONSTANT RECORD
 end
 
@@ -2274,11 +2286,11 @@ def controlClause =
     (CONTROL [IS] | CONTROLS [ARE]) (FINAL (dataName)* | (dataName)+)
 end
 
-def defaultClause =
+def defaultClause = %except(IBM ILE TANDEM)
     DEFAULT [IS] (NONE | literal | identifier)
 end
 
-def destinationClause =
+def destinationClause = %except(IBM ILE TANDEM)
     DESTINATION [IS] (identifier)+
 end
 
@@ -2292,11 +2304,11 @@ def eraseClause =
 end
 
 # [MF], [ACUCOBOL-GT] Records for CGI forms.
-def externalFormClause =
+def externalFormClause = %only(MF ACU GC)
     [IS] 'EXTERNAL-FORM' [ 'IDENTIFIED' [BY] (literal | dataName) ]
 end
 
-def identifiedByClause =
+def identifiedByClause = %only(MF ACU GC)
     [IS] 'IDENTIFIED' [BY] (literal | dataName)
 end
 
@@ -2309,7 +2321,7 @@ def foregroundColorClause =
     (FOREGROUND-COLOR | FOREGROUND-COLOUR) [IS] (integer | identifier)
 end
 
-def formatClause =
+def formatClause = %except(IBM ILE TANDEM)
     FORMAT !(BIT | CHARACTER | NUMERIC) DATA
 end
 
@@ -2333,7 +2345,7 @@ def highlightClause =
     (HIGHLIGHT | LOWLIGHT)
 end
 
-def invalidClause =
+def invalidClause = %except(IBM ILE TANDEM)
     INVALID WHEN condition
 end
 
@@ -2389,7 +2401,7 @@ end
 def occursClause =
     OCCURS
     ( ( # dynamic-capacity-table
-        dynamic :
+        %except(IBM ILE TANDEM) dynamic :
           DYNAMIC
           [CAPACITY [IN] dataName]
           [FROM integer]
@@ -2399,7 +2411,7 @@ def occursClause =
       | # fixed-table, occurs-depending-table, report-writer
         fixed : [(min: integer) TO] (max: integer) [TIMES] 
 
-      | any : ANY                          # [MF managed COBOL]
+      | %only(MF) any : ANY                          # [MF managed COBOL]
       )
     
       # occurs-depending-table, report-writer
@@ -2418,7 +2430,7 @@ def occursClause =
       
       ( indexedBy : INDEXED [BY] (indexName)+ )*
         
-    | any : ANY
+    | %only(MF) any : ANY
     )
 end
 
@@ -2438,7 +2450,7 @@ def pictureClause =
     [pictureLocaleClause]
 end
 
-def pictureLocaleClause =
+def pictureLocaleClause = %except(IBM TANDEM)
   LOCALE [[IS] justAName]
   SIZE [IS] integer
 end
@@ -2448,7 +2460,7 @@ def presentWhenClause =
     PRESENT WHEN condition
 end
 
-def propertyClause =
+def propertyClause = %except(IBM ILE TANDEM)
     PROPERTY [ [WITH] NO (GET | SET) ] [[IS] FINAL]
 end
 
@@ -2505,7 +2517,7 @@ def requiredClause =
     REQUIRED
 end
 
-def sameAsClause =
+def sameAsClause = %except(IBM ILE TANDEM)
     SAME AS dataName
 end
 
@@ -2530,7 +2542,7 @@ def secureClause =
     SECURE
 end
 
-def selectWhenClause =
+def selectWhenClause = %except(IBM ILE TANDEM)
     SELECT WHEN (OTHER | conditionName)
 end
 
@@ -2561,11 +2573,11 @@ def synchronizedClause =
     (SYNCHRONIZED | SYNC) [LEFT | RIGHT]
 end
 
-def typedefClause =
+def typedefClause = %except(IBM TANDEM)
     [IS] TYPEDEF [STRONG]
 end
 
-def typeNameTypeClause =
+def typeNameTypeClause = %except(IBM TANDEM)
     TYPE [TO | OF] typeName
 end
 
@@ -2578,47 +2590,47 @@ def usageClause =
 end
 
 def usageOperand =
-    ( 'ADDRESS'                             # * Hitachi
+    ( %only(HITACHI) 'ADDRESS'                             # * Hitachi
     | BINARY                                # *ANSI85
-    | BINARY-C-LONG [SIGNED | UNSIGNED]
-    | BINARY-CHAR   [SIGNED | UNSIGNED]     # *ISO2002 *MF
-    | BINARY-DOUBLE [SIGNED | UNSIGNED]     # *ISO2002 *MF
-    | BINARY-INT    [SIGNED | UNSIGNED]     # GNU Cobol
-    | BINARY-LONG   [SIGNED | UNSIGNED]     # *ISO2002 *MF
-    | BINARY-LONG-LONG [SIGNED | UNSIGNED]  # GNU Cobol
-    | BINARY-SHORT  [SIGNED | UNSIGNED]     # *ISO2002 *MF
-    | BIT
-    | CHARACTER                             # *.NET *JVM
+    | %only(GC) BINARY-C-LONG [SIGNED | UNSIGNED]
+    | %except(IBM ILE TANDEM) BINARY-CHAR   [SIGNED | UNSIGNED]     # *ISO2002 *MF
+    | %except(IBM ILE TANDEM) BINARY-DOUBLE [SIGNED | UNSIGNED]     # *ISO2002 *MF
+    | %only(GC) BINARY-INT    [SIGNED | UNSIGNED]     # GNU Cobol
+    | %except(IBM ILE TANDEM) BINARY-LONG   [SIGNED | UNSIGNED]     # *ISO2002 *MF
+    | %only(GC) BINARY-LONG-LONG [SIGNED | UNSIGNED]  # GNU Cobol
+    | %except(IBM ILE TANDEM) BINARY-SHORT  [SIGNED | UNSIGNED]     # *ISO2002 *MF
+    | %except(IBM ILE TANDEM) BIT
+    | %only(MF) CHARACTER                             # *.NET *JVM
     | COMPUTATIONAL
     | COMP
-    | COMPUTATIONAL-1                       # *OSVS *VSC2 *MF *XOPEN
-    | COMPUTATIONAL-2                       # *OSVS *VSC2 *MF *XOPEN
-    | COMPUTATIONAL-3                       # *OSVS *VSC2 *MF *XOPEN
-    | COMPUTATIONAL-4                       # *OSVS *VSC2 *MF *XOPEN
-    | COMPUTATIONAL-5                       # *OSVS *VSC2 *MF *XOPEN
-    | COMPUTATIONAL-6                       # *OSVS *VSC2 *MF *XOPEN
-    | COMP-1                                # *OSVS *VSC2 *MF *XOPEN
-    | COMP-2                                # *OSVS *VSC2 *MF *XOPEN
-    | COMP-3                                # *OSVS *VSC2 *MF *XOPEN
-    | COMP-4                                # *OSVS *VSC2 *MF *XOPEN
-    | COMP-5                                # *OSVS *VSC2 *MF *XOPEN
-    | COMP-6                                # *OSVS *VSC2 *MF *XOPEN
-    | COMPUTATIONAL-X                       # *MF
-    | COMP-X                                # *MF
-    | COMPUTATIONAL-N                       # *ACUCOBOL-GT
-    | COMP-N                                # *ACUCOBOL-GT
-    | CONDITION-VALUE                       # *.NET *JVM
-    | 'CURSOR'                              # *MF
-    | DECIMAL                               # *.NET *JVM
+    | %except(ISO TANDEM) COMPUTATIONAL-1                       # *OSVS *VSC2 *MF *XOPEN
+    | %except(ISO TANDEM) COMPUTATIONAL-2                       # *OSVS *VSC2 *MF *XOPEN
+    | %except(ISO) COMPUTATIONAL-3                       # *OSVS *VSC2 *MF *XOPEN
+    | %except(ISO TANDEM) COMPUTATIONAL-4                       # *OSVS *VSC2 *MF *XOPEN
+    | %except(ISO) COMPUTATIONAL-5                       # *OSVS *VSC2 *MF *XOPEN
+    | %except(IBM ILE TANDEM ISO) COMPUTATIONAL-6                       # *OSVS *VSC2 *MF *XOPEN
+    | %except(ISO TANDEM) COMP-1                                # *OSVS *VSC2 *MF *XOPEN
+    | %except(ISO TANDEM) COMP-2                                # *OSVS *VSC2 *MF *XOPEN
+    | %except(ISO) COMP-3                                # *OSVS *VSC2 *MF *XOPEN
+    | %except(ISO TANDEM) COMP-4                                # *OSVS *VSC2 *MF *XOPEN
+    | %except(ISO) COMP-5                                # *OSVS *VSC2 *MF *XOPEN
+    | %except(IBM ILE TANDEM ISO) COMP-6                                # *OSVS *VSC2 *MF *XOPEN
+    | %except(IBM ILE TANDEM FUJITSU ISO) COMPUTATIONAL-X                       # *MF
+    | %except(IBM ILE TANDEM FUJITSU ISO) COMP-X                                # *MF
+    | %except(IBM ILE TANDEM FUJITSU ISO) COMPUTATIONAL-N                       # *ACUCOBOL-GT
+    | %except(IBM ILE TANDEM FUJITSU ISO) COMP-N                                # *ACUCOBOL-GT
+    | %only(MF) CONDITION-VALUE                       # *.NET *JVM
+    | %only(MF) 'CURSOR'                              # *MF
+    | %only(MF) DECIMAL                               # *.NET *JVM
     | DISPLAY
-    | DISPLAY-1
-    | DOUBLE                                # *ACUCOBOL-GT
+    | %except(ISO TANDEM) DISPLAY-1
+    | %except(IBM ILE TANDEM ISO) DOUBLE                                # *ACUCOBOL-GT
     | INDEX
-    | FLOAT                                 # *ACUCOBOL-GT
-    | FLOAT-EXTENDED
-    | FLOAT-LONG
-    | FLOAT-SHORT
-    | HANDLE [[OF]                          # *ACUCOBOL-GT
+    | %except(IBM ILE TANDEM ISO) FLOAT                                 # *ACUCOBOL-GT
+    | %except(IBM ILE TANDEM) FLOAT-EXTENDED
+    | %except(IBM ILE TANDEM) FLOAT-LONG
+    | %except(IBM ILE TANDEM) FLOAT-SHORT
+    | %only(ACU GC MF) HANDLE [[OF]                          # *ACUCOBOL-GT
         ( WINDOW
         | SUBWINDOW
         | FONT [justAName]
@@ -2628,37 +2640,37 @@ def usageOperand =
         | LAYOUT-MANAGER [justAName]
         ) 
       ]
-    | MONITOR-POINTER                       # *MF
-    | MUTEX-POINTER                         # *MF
+    | %only(MF) MONITOR-POINTER                       # *MF
+    | %only(MF) MUTEX-POINTER                         # *MF
     | NATIONAL                              # *ISO2002 *MF
-    | NATIVE-2                              # HP NonStop
-    | NATIVE-4                              # HP NonStop
-    | NATIVE-8                              # HP NonStop
-    | OBJECT REFERENCE                      # *.NET *ISO2002 *MF
+    | %only(TANDEM) NATIVE-2                              # HP NonStop
+    | %only(TANDEM) NATIVE-4                              # HP NonStop
+    | %only(TANDEM) NATIVE-8                              # HP NonStop
+    | %except(GC ACU RM TANDEM ILE) OBJECT REFERENCE                      # *.NET *ISO2002 *MF
         [ [FACTORY OF] ACTIVE-CLASS
         | [FACTORY OF] className [ONLY | EVENT]
         ]
-    | OBJECT                                # *.NET *JVM
+    | %only(MF) OBJECT                                # *.NET *JVM
     | PACKED-DECIMAL                        # *ANSI85
     | POINTER                               # *VSC2 *MF
-    | 'POINTER-32'                          # IBM
+    | %only(IBM MF) 'POINTER-32'                          # IBM
     | 'FUNCTION-POINTER'                    # IBM, *MF
-    | PROCEDURE-POINTER                     # *COB370 *MF
-    | PROGRAM-POINTER [[TO] programName]    # *ISO2002 *MF
-    | SEMAPHORE-POINTER                     # *MF
-    | SIGNED-INT
-    | SIGNED-LONG
-    | SIGNED-SHORT
-    | THREAD-POINTER                        # *MF
-    | UNSIGNED-INT
-    | UNSIGNED-LONG
-    | UNSIGNED-SHORT
-    | STRING                                # *.NET *JVM
+    | %except(ISO TANDEM) PROCEDURE-POINTER                     # *COB370 *MF
+    | %except(IBM ILE TANDEM) PROGRAM-POINTER [[TO] programName]    # *ISO2002 *MF
+    | %only(MF) SEMAPHORE-POINTER                     # *MF
+    | %except(IBM ILE TANDEM ISO) SIGNED-INT
+    | %except(IBM ILE TANDEM ISO) SIGNED-LONG
+    | %except(IBM ILE TANDEM ISO) SIGNED-SHORT
+    | %only(MF) THREAD-POINTER                        # *MF
+    | %except(IBM ILE TANDEM ISO) UNSIGNED-INT
+    | %except(IBM ILE TANDEM ISO) UNSIGNED-LONG
+    | %except(IBM ILE TANDEM ISO) UNSIGNED-SHORT
+    | %only(MF) STRING                                # *.NET *JVM
     | sqlType                               # [IBM Db2], Oracle Pro*COBOL
-    | 'TYPE' managedTypeName                # *.NET *JVM
-    | typedefName (%not typeNameGoesOn)     # *MF
-    | className (%not typeNameGoesOn)       # *.NET *JVM
-    | (%at cobolWord) managedTypeName       # *.NET *JVM
+    | %only(MF) 'TYPE' managedTypeName                # *.NET *JVM
+    | %only(MF FUJITSU) typedefName (%not typeNameGoesOn)     # *MF
+    | %only(MF FUJITSU) className (%not typeNameGoesOn)       # *.NET *JVM
+    | %only(MF FUJITSU) (%at cobolWord) managedTypeName       # *.NET *JVM
     )
     [typeArguments]                         # *.NET *JVM
     (arrayRank)*                            # *.NET *JVM
@@ -2678,7 +2690,7 @@ private def typeNameGoesOn =
 end
 
 
-def validateStatusClause =
+def validateStatusClause = %except(IBM ILE TANDEM)
     (VALIDATE-STATUS | VAL-STATUS) [IS] (literal | identifier)
     [WHEN] [NO] ERROR
     [ON !(FORMAT | CONTENT | RELATION)]
@@ -2711,7 +2723,7 @@ def procedureDivision =
 
   where def header =
     PROCEDURE DIVISION
-    [mnemonicName]                       # [MF - Procedure Division Header]
+    [%only(MF GC ACU) mnemonicName]                       # [MF - Procedure Division Header]
     [using]
     ( # The copybook may also hold the final period. GitHub issue 8.
       copyStatement [.]
@@ -2720,17 +2732,17 @@ def procedureDivision =
 
     where def using =
         ( USING
-        | CHAINING                       # [MF - Procedure Division Header]
+        | %only(MF GC ACU RM) CHAINING                       # [MF - Procedure Division Header]
         | GIVING                         # [MF - Procedure Division Header]
         )
         ( ( byReference
           | byValue
-          | byOutput                     # [MF - Procedure Division Header]
+          | %only(MF FUJITSU) byOutput                     # [MF - Procedure Division Header]
           )+
         | (%not (%not copyStatement))
         )
 
-        [repeated]                       # [MF - Procedure Division Header]
+        [%only(MF) repeated]                       # [MF - Procedure Division Header]
 
 
       where def byReference =  [[BY] REFERENCE] (arg [asTypeName])+  end
@@ -2738,16 +2750,16 @@ def procedureDivision =
       where def byOutput    =   [BY] OUTPUT     (arg  asTypeName )*  end
 
       where def arg =
-          [UNSIGNED]                     # [GNU Cobol 2.0]
-          [sizeIs]                       # [GNU Cobol 2.0]
+          [%only(GC) UNSIGNED]                     # [GNU Cobol 2.0]
+          [%only(GC) sizeIs]                       # [GNU Cobol 2.0]
 
-          [optional: OPTIONAL] value
+          [%except(IBM ILE TANDEM) optional: OPTIONAL] value
 
-          [DELIMITED [BY SIZE]]          # [MF - Procedure Division Header]
+          [%only(MF) DELIMITED [BY SIZE]]          # [MF - Procedure Division Header]
 
         where def value =
           ( dataName
-          | any: ANY                     # [MF - Procedure Division Header]
+          | %only(MF) any: ANY                     # [MF - Procedure Division Header]
           )
         end
 
@@ -2772,7 +2784,7 @@ def procedureDivision =
         dataName [AS typeName [attributeClause]]
     end
 
-    where def raising =  RAISING ([FACTORY [OF]] justAName)+  end    # ISO 2002
+    where def raising = %except(IBM ILE TANDEM)  RAISING ([FACTORY [OF]] justAName)+  end    # ISO 2002
   end
 end
 
@@ -2783,7 +2795,7 @@ end
 
 def roundedPhrase =
     ROUNDED
-    [ MODE [IS]
+    [ %except(IBM ILE TANDEM) MODE [IS]
       ( AWAY-FROM-ZERO
       | NEAREST-AWAY-FROM-ZERO
       | NEAREST-EVEN
@@ -2954,12 +2966,12 @@ private def managedStatement =
     )
 end
 
-def declareStatement =
+def declareStatement = %only(MF)
     'DECLARE'
     ( (%not (verbPhrase | verb)) dataName [AS typeName] ['=' managedValue] )+
 end
 
-def tryStatement =
+def tryStatement = %only(MF)
     'TRY'
       [nestedStatements]
     ( catchPhrase   : 'CATCH' [dataName [AS typeName]] [nestedStatements] )*
@@ -2967,17 +2979,17 @@ def tryStatement =
     'END-TRY'
 end
 
-def syncStatement =
+def syncStatement = %only(MF)
     'SYNC' [ON] identifier
       [nestedStatements]
     'END-SYNC'
 end
 
-def attachStatement =
+def attachStatement = %only(MF)
     'ATTACH' methodReference TO identifier
 end
 
-def detachStatement =
+def detachStatement = %only(MF)
     'DETACH' methodReference FROM identifier
 end
 
@@ -3024,7 +3036,7 @@ private def eventType =
     )
 end
 
-def retryPhrase =
+def retryPhrase = %except(IBM ILE)
     RETRY 
     ( (identifier | integer) TIMES
     | FOR (identifier | integer) SECONDS
@@ -3213,7 +3225,7 @@ private def nonstopStatement =
     )
 end
 
-def checkpointStatement =
+def checkpointStatement = %only(TANDEM)
     'CHECKPOINT'
     ( FILE (integerLiteral | fileName)
     | QUEUE dataName
@@ -3234,23 +3246,23 @@ def enterStatement =
   end
 end
 
-def lockFileStatement =
+def lockFileStatement = %only(TANDEM)
     'LOCKFILE' fileName [timeLimit]
 end
 
-def startBackupStatement =
+def startBackupStatement = %only(TANDEM)
     'STARTBACKUP' (identifier | integerLiteral) (identifier | integerLiteral)
 end
 
-def unlockFileStatement =
+def unlockFileStatement = %only(TANDEM)
     'UNLOCKFILE' fileName
 end
 
-def unlockRecordStatement =
+def unlockRecordStatement = %only(TANDEM)
     'UNLOCKRECORD' fileName
 end
 
-def timeLimit =
+def timeLimit = %only(TANDEM)
     TIME LIMIT (numericLiteral | identifier | '-' ++ numericLiteral)
 end
 
@@ -3265,11 +3277,11 @@ private def ileStatement =
     )
 end
 
-def acquireStatement =
+def acquireStatement = %only(ILE)
     'ACQUIRE' (literal | identifier) FOR fileName
 end
 
-def dropStatement =
+def dropStatement = %only(ILE)
     'DROP' (literal | identifier) FROM fileName
 end
 
@@ -3283,12 +3295,12 @@ private def ilePhrases =
     )*
 end
 
-def formatPhrase     =  FORMAT [IS] (literal | identifier)                     end
-def startingPhrase   =  STARTING [AT] LINE (literal | identifier)              end
-def terminalPhrase   =  TERMINAL [IS] (literal | identifier)                   end
-def indicatorsPhrase =  (INDICATORS | INDICATOR | INDIC) [IS | ARE] identifier end
-def nullMapPhrase    =  (NULL-KEY-MAP | NULL-MAP) [IS] identifier              end
-def rollingPhrase =
+def formatPhrase     = %only(ILE)  FORMAT [IS] (literal | identifier)                     end
+def startingPhrase   = %only(ILE)  STARTING [AT] LINE (literal | identifier)              end
+def terminalPhrase   = %only(ILE)  TERMINAL [IS] (literal | identifier)                   end
+def indicatorsPhrase = %only(ILE)  (INDICATORS | INDICATOR | INDIC) [IS | ARE] identifier end
+def nullMapPhrase    = %only(ILE)  (NULL-KEY-MAP | NULL-MAP) [IS] identifier              end
+def rollingPhrase = %only(ILE)
     ROLLING [LINES] (literal | identifier) (THROUGH | THRU) (literal | identifier)
     (UP | DOWN) (literal | identifier) [LINE | LINES]
 end
@@ -3301,8 +3313,8 @@ end
 def acceptStatement =
     ACCEPT 
     ( acceptFromDate
-    | acceptScreenSizeData             # GNUCobol
-    | acceptFromCommandLine            # GNUCobol
+    | %except(IBM ILE TANDEM) acceptScreenSizeData             # GNUCobol
+    | %except(IBM ILE TANDEM) acceptFromCommandLine            # GNUCobol
     | acceptFromOther
     | acceptFromMnemonic
     | acceptMessageCount
@@ -3312,7 +3324,7 @@ def acceptStatement =
     | unknown: --> somethingFollowingAStatement
     )
         
-    [`end : END-ACCEPT]
+    [%except(IBM TANDEM) `end : END-ACCEPT]
 end
 
 def acceptFromMnemonic =
@@ -3321,7 +3333,7 @@ def acceptFromMnemonic =
     ![onException | notOnException | onEscape | notOnEscape]
 end
 
-def acceptFromOther =
+def acceptFromOther = %except(IBM TANDEM)
     identifier_format2
     FROM
     ( TERMINAL-INFO
@@ -3341,14 +3353,14 @@ def acceptFromOther =
 end
 
 def acceptScreenFormat =
-    ( OMITTED                                                  # [ACUCOBOL-GT]
+    ( %only(ACU GC MF) OMITTED                                                  # [ACUCOBOL-GT]
     | [positionSpecification]                                  # [MF - MS COBOL]
       identifier
     )
     [ unitPhrase ]
     [ [WITH] (screenEntryPhrase)+ (%at (AT | LINE | COL | COLUMN | COLUMNS | POSITION)) ]
     [ dtLineColPositioning | dtAtPositioning ]
-    [ FROM CRT ]
+    [ %except(IBM ILE TANDEM) FROM CRT ]
     [ modeIsBlockPhrase ]
     [ [WITH] (screenEntryPhrase)+ ]
     
@@ -3358,8 +3370,8 @@ end
 def acceptFromDate =
     identifier_format2
     FROM
-    ( DATE [YYYYMMDD | CENTURY-DATE]
-    | DAY  [YYYYDDD | CENTURY-DAY]
+    ( DATE [YYYYMMDD | %only(ACU GC MF) CENTURY-DATE]
+    | DAY  [YYYYDDD | %only(ACU GC MF) CENTURY-DAY]
     | DAY-OF-WEEK
     | TIME
     | YEAR
@@ -3374,11 +3386,11 @@ def acceptMessageCount =
     identifier [MESSAGE] COUNT
 end
 
-def unitPhrase =
+def unitPhrase = %except(IBM TANDEM)
     UNIT (identifier | literal)
 end
 
-def modeIsBlockPhrase =
+def modeIsBlockPhrase = %except(IBM TANDEM)
     MODE [IS] BLOCK
 end
 
@@ -3428,13 +3440,13 @@ end
 
 # See https://sourceforge.net/p/open-cobol/manual/, page 6-33.
 
-def allocateStatement =
+def allocateStatement = %except(ILE ACU RM TANDEM)
     ALLOCATE
     ( arithmeticExpression CHARACTERS
     | qualifiedDataName
     )
     [ INITIALIZED ]
-    [ 'LOC' integer ]      # [IBM Enterprise COBOL for z/OS 6.4]
+    [ %only(IBM) 'LOC' integer ]      # [IBM Enterprise COBOL for z/OS 6.4]
     [ RETURNING qualifiedDataName ]
 end
 
@@ -3459,19 +3471,19 @@ end
 def callStatement =
     CALL
     
-    ( [ programName AS ] NESTED                                   # Format 3
-    |   programName AS   programPrototypeName                     # Format 3
+    ( %except(IBM ILE TANDEM) [ programName AS ] NESTED                                   # Format 3
+    |   %except(IBM ILE TANDEM) programName AS   programPrototypeName                     # Format 3
 
     | # HP NonStop: the object file which holds the program.
-      (programName: alphanumericLiteral) (IN | OF) mnemonicName
+      %only(TANDEM) (programName: alphanumericLiteral) (IN | OF) mnemonicName
    
     | # [MF - CALL statement] The mnenomic name specifies the calling convention.
-      (mnemonicName: identifier) programName
+      %only(MF GC ACU) (mnemonicName: identifier) programName
    
     | programName                                                 # Format 1, 2
     )
 
-    [ WITH ('C' | 'PASCAL' | 'STDCALL') ['LINKAGE'] ]             # * Fujitsu
+    [ %only(FUJITSU) WITH ('C' | 'PASCAL' | 'STDCALL') ['LINKAGE'] ]             # * Fujitsu
 
     [ using  ]
     [ giving ]
@@ -3498,12 +3510,12 @@ def callStatement =
     where def modifier =
         (
         # [GNU Cobol 2.0], CALL: preceding a literal or identifier.
-          unsigned: UNSIGNED
+          %only(GC) unsigned: UNSIGNED
         
         # [MF - CALL Statement]: following an integer.
         # [IBM ILE CALL Statement]: following a float or an integer.
         # [GNU Cobol 2.0], CALL: preceding a literal or identifier.
-        | sizeIs
+        | %only(GC) sizeIs
         )
 
       where def sizeIs =
@@ -3531,7 +3543,7 @@ def callStatement =
   end
   
   where def giving =
-      ( GIVING | RETURNING ) 
+      ( %except(IBM TANDEM) GIVING | RETURNING ) 
       ( addressOf | [INTO] identifier )
   end
 end
@@ -3549,7 +3561,7 @@ end
 ## CHAIN statement.
 ## -----------------------------------------------------------------------------
 
-def chainStatement =
+def chainStatement = %only(MF GC ACU RM)
     CHAIN (identifier | literal)
     [ chainUsing ]
     [`end : END-CHAIN]
@@ -3581,7 +3593,7 @@ end
 ## -----------------------------------------------------------------------------
 
 # Seen in PERCobol Language Reference Manual.
-def commitStatement =
+def commitStatement = %except(IBM TANDEM ISO)
     COMMIT ['WORK'] [TRANSACTION]
 end
 
@@ -3603,7 +3615,7 @@ def computeStatement =
 end
 
 # * Fujitsu: NOT (A OR B) AND C, for boolean items.
-def booleanExpression =
+def booleanExpression = %only(FUJITSU)
     booleanTerm ((OR | 'EXOR') booleanTerm)*
 
   where private def booleanTerm   =  booleanFactor (AND booleanFactor)*  end
@@ -3622,7 +3634,7 @@ end
 
 def continueStatement =
     CONTINUE
-    [AFTER arithmeticExpression SECONDS]      # ISO 2023, GNU Cobol
+    [%only(ISO GC MF) AFTER arithmeticExpression SECONDS]      # ISO 2023, GNU Cobol
 end
 
 
@@ -3655,7 +3667,7 @@ end
 ## DELETE FILE statement.
 ## -----------------------------------------------------------------------------
 
-def deleteFileStatement =
+def deleteFileStatement = %except(IBM ILE TANDEM)
     DELETE (FILE (fileName)+ | fileName FILE)
 end
 
@@ -3665,7 +3677,7 @@ end
 ## DISABLE statement.
 ## -----------------------------------------------------------------------------
 
-def disableStatement =
+def disableStatement = %except(IBM ILE)
     DISABLE (INPUT [TERMINAL] | I-O TERMINAL | OUTPUT)
             cdName [WITH] KEY (literal | identifier)
 end
@@ -3678,8 +3690,8 @@ def displayStatement =
     DISPLAY
     ( displayObject
     | [positionSpecification]                                  # [MF - MS COBOL]
-      ( ERASE                                                  # [MF - MS COBOL]
-      | OMITTED                                                # [ACUCOBOL-GT]
+      ( %except(IBM ILE TANDEM) ERASE                                                  # [MF - MS COBOL]
+      | %only(ACU GC MF) OMITTED                                                # [ACUCOBOL-GT]
       | identifier
       | literal
       )
@@ -3689,7 +3701,7 @@ def displayStatement =
       # statements as one (i.e. without repeating the DISPLAY verb).
       ( uponClause
       | withNoAdvancing
-      | UNIT (identifier | literal)
+      | %except(IBM ILE TANDEM) UNIT (identifier | literal)
       | dtAtPositioning
       | dtLineColPositioning
       | modeIsBlockPhrase
@@ -3697,8 +3709,8 @@ def displayStatement =
       )*
     )+
     
-    ![onException | notOnException]
-    [`end : END-DISPLAY]
+    ![%except(IBM TANDEM) onException | %except(IBM TANDEM) notOnException]
+    [%except(IBM TANDEM) `end : END-DISPLAY]
 end
 
 def displayDeviceFormat =
@@ -3710,10 +3722,12 @@ end
 
 def uponClause =
     UPON
-    ( ARGUMENT-NUMBER
-    | COMMAND-LINE
-    | ENVIRONMENT-VALUE
-    | ENVIRONMENT-NAME
+    ( %except(IBM ILE TANDEM ISO)
+      ( ARGUMENT-NUMBER
+      | COMMAND-LINE
+      | ENVIRONMENT-VALUE
+      | ENVIRONMENT-NAME
+      )
     | environmentName
     | mnemonicName
     )
@@ -3721,7 +3735,7 @@ end
 
 # [ACUCOBOL-GT] Graphical objects. Those which are not listed here look just
 # like identifiers with options to the rule for DISPLAY.
-def displayObject =
+def displayObject = %only(ACU GC MF)
     ( STANDARD [GRAPHICAL] WINDOW
     | LINE SIZE [IS]
     )
@@ -3751,11 +3765,11 @@ def displayTerminalFormat =
     )+
 end
 
-def dtAtPositioning =
+def dtAtPositioning = %except(IBM TANDEM)
     AT (identifier | literal)
 end
 
-def dtLineColPositioning =
+def dtLineColPositioning = %except(IBM TANDEM)
     ( dtLinePos [dtColPos]
     | dtColPos [dtLinePos]
     )
@@ -3782,7 +3796,7 @@ end
 #       * screenEntryOption_UpdateField (maybe)
 #       * screenEntryOption_LiteralField (maybe)
 
-def screenEntryPhrase =
+def screenEntryPhrase = %except(IBM TANDEM)
     ( autoPhrase
     | beepPhrase
     | blankPhrase
@@ -4022,7 +4036,7 @@ end
 ## ENABLE statement.
 ## -----------------------------------------------------------------------------
 
-def enableStatement =
+def enableStatement = %except(IBM ILE)
     ENABLE (INPUT [TERMINAL] | I-O TERMINAL | OUTPUT)
             cdName [WITH] KEY (literal | identifier)
 end
@@ -4031,7 +4045,7 @@ end
 ## ENTRY statement.
 ## -----------------------------------------------------------------------------
 
-def entryStatement =
+def entryStatement = %except(ISO TANDEM)
     ENTRY [(%not LENGTH) mnemonicName (%at @STRING)] literal [mnemonicName]
         [ USING
           ( [ byReference
@@ -4145,7 +4159,7 @@ end
 ## EXAMINE statement.
 ## -----------------------------------------------------------------------------
 
-def examineStatement =
+def examineStatement = %except(IBM ILE TANDEM ISO)
     EXAMINE identifier
     ( TALLYING (UNTIL FIRST | ALL | LEADING) literal [REPLACING BY literal]
     | REPLACING (ALL | LEADING | FIRST | UNTIL FIRST) literal BY literal
@@ -4171,7 +4185,7 @@ end
 # EXEC SQL support. ------------------------------------------------------------
 # This is supported by a separate grammar.
 
-def execSQLStatement =
+def execSQLStatement = %except(ISO)
     (EXEC | EXECUTE) SQL 
       [sql::sqlStatement %before { END-EXEC }] 
       [unknown: --> END-EXEC]
@@ -4181,7 +4195,7 @@ end
 # EXEC CICS support. -----------------------------------------------------------
 # This is supported by a separate grammar.
 
-def execCICSStatement =
+def execCICSStatement = %except(ISO)
     (EXEC | EXECUTE) CICS
       [cics::cicsStatement %before { END-EXEC }] 
       [unknown: --> END-EXEC]
@@ -4190,7 +4204,7 @@ end
 
 # EXEC DLI support. -----------------------------------------------------------
 
-def execDLIStatement =
+def execDLIStatement = %except(ISO)
     (EXEC | EXECUTE) DLI
     [dliStatement %before { END-EXEC }]
     [unknown: --> END-EXEC]
@@ -4280,12 +4294,12 @@ def exitStatement =
       | PARAGRAPH          # STD.BK
       | SECTION            # STD.BK
       | PERFORM [CYCLE]    # STD.BK
-      | METHOD             # STD.BK
+      | %except(GC ACU RM TANDEM ILE) METHOD             # STD.BK
       | FUNCTION           # STD.BK
-      | ITERATOR           # *.NET
+      | %only(MF) ITERATOR           # *.NET
      )]
     
-    [returningPhrase | raisingPhrase]
+    [ %except(IBM ILE TANDEM) (returningPhrase | raisingPhrase)]
 end
 
 def returningPhrase =
@@ -4310,7 +4324,7 @@ end
 
 # See https://sourceforge.net/p/open-cobol/manual/, page 6-53.
 
-def freeStatement =
+def freeStatement = %except(ILE ACU RM TANDEM)
     FREE ( [ADDRESS [OF]] qualifiedDataName )+
 end
 
@@ -4319,13 +4333,13 @@ end
 ## GOBACK statement.
 ## -----------------------------------------------------------------------------
 
-def gobackStatement =
+def gobackStatement = %except(TANDEM)
     GOBACK
-        [ (GIVING | RETURNING)                                     # *MF
+        [ %except(IBM ILE ISO) (GIVING | RETURNING)                                     # *MF
           ( (addressOf | identifier | integer) (%not moreArithmeticOp)
           | arithmeticExpression
           )
-        | raisingPhrase
+        | %except(IBM ILE) raisingPhrase
         ]
 end
 
@@ -4382,10 +4396,10 @@ end
 ## INVOKE statement.
 ## -----------------------------------------------------------------------------
 
-def invokeStatement =
+def invokeStatement = %except(GC ACU RM TANDEM ILE)
     INVOKE
-    ( identifier [AS (OBJECT | identifier)] (literal | identifier)
-    | identifier                             # [MF managed COBOL]
+    ( identifier [%only(MF) AS (OBJECT | identifier)] (literal | identifier)
+    | %only(MF) identifier                             # [MF managed COBOL]
     )
     
     [ USING
@@ -4423,7 +4437,7 @@ end
 ## EXHIBIT statement.
 ## -----------------------------------------------------------------------------
 
-def exhibitStatement =
+def exhibitStatement = %except(IBM ILE TANDEM ISO)
     EXHIBIT ([NAMED | CHANGED NAMED | CHANGED] (identifier | literal))+
 end
 
@@ -4434,7 +4448,7 @@ end
 ## IDENTIFIED BY statement.
 ## -----------------------------------------------------------------------------
 
-def identifiedByStatement =
+def identifiedByStatement = %only(MF ACU GC)
     IDENTIFIED [BY] (dataName | literal) [[IS] ATTRIBUTE]
 end
 
@@ -4443,7 +4457,7 @@ end
 ## -----------------------------------------------------------------------------
 
 def initializeStatement =
-    (INITIALIZE | INITIALISE) (identifier)+ [withFiller] [toValue] [replacing] [toDefault]
+    (INITIALIZE | %only(GC) INITIALISE) (identifier)+ [withFiller] [toValue] [replacing] [toDefault]
 
   where def withFiller =  [WITH] FILLER  end
 
@@ -4632,7 +4646,7 @@ end
 ## ON statement.
 ## -----------------------------------------------------------------------------
 
-def onStatement =
+def onStatement = %except(IBM ILE TANDEM ISO)
     ON (%not eventType) (literal | identifier)
         [ AND EVERY (literal | identifier) ]
         [ UNTIL (literal | identifier) ]
@@ -4655,7 +4669,7 @@ end
 
 def openStatement =
     OPEN
-    [exclusive : 'EXCLUSIVE']               # [ACUCOBOL-GT]
+    [%only(ACU GC MF) exclusive : 'EXCLUSIVE']               # [ACUCOBOL-GT]
     ( INPUT  [sharingPhrase] [retryPhrase] (fileName openOptions)+
     | OUTPUT [sharingPhrase] [retryPhrase] (fileName openOptions)+
     | I-O    [sharingPhrase] [retryPhrase] (fileName openOptions)+
@@ -4665,18 +4679,18 @@ def openStatement =
   where private def openOptions =
       ( REVERSED
       | [WITH] (NO REWIND | LOCK)
-      | [WITH]
+      | %only(TANDEM ACU GC) [WITH]
         ( 'TIME' 'LIMITS'                         # HP NonStop
         | ('SHARED' | 'PROTECTED' | 'EXCLUSIVE')  # HP NonStop
         | 'SYNCDEPTH' [IS] integerLiteral         # HP NonStop
         )
-      | [FOR | WITH] ('BULK-ADDITION' | 'MASS-UPDATE')                          # [ACUCOBOL-GT]
-      | 'ALLOWING' (NO | 'READERS' | 'WRITERS' | 'UPDATERS' | ALL) ['OTHERS']   # [ACUCOBOL-GT]
+      | %only(ACU GC MF) [FOR | WITH] ('BULK-ADDITION' | 'MASS-UPDATE')                          # [ACUCOBOL-GT]
+      | %only(ACU GC MF) 'ALLOWING' (NO | 'READERS' | 'WRITERS' | 'UPDATERS' | ALL) ['OTHERS']   # [ACUCOBOL-GT]
       )*
   end
 
 
-  where def sharingPhrase =
+  where def sharingPhrase = %except(IBM ILE TANDEM)
       SHARING [WITH] ( ALL [OTHER] | NO [OTHER] | READ ONLY )
   end
 end
@@ -4706,7 +4720,7 @@ def performStatement =
         | usingResource
         ]
         ( nestedStatements (`end : END-PERFORM)
-        | nestedStatements : statement (%not THRU) (%not THROUGH)
+        | %except(IBM ILE TANDEM ISO) nestedStatements : statement (%not THRU) (%not THROUGH)
         | `end : END-PERFORM 
         )
         
@@ -4723,12 +4737,12 @@ end
 # MF: http://documentation.microfocus.com/help/index.jsp?topic=%2Fcom.microfocus.eclipse.infocenter.enterprisedeveloper.vs%2FHRLHLHPDFB01.html
 
 # [MF managed COBOL] For all elements of a collection.
-def varyingThrough =
+def varyingThrough = %only(MF)
     VARYING dataName [AS typeName] (THROUGH | THRU) identifier
 end
 
 # [MF managed COBOL] Disposes of the resource at the end.
-def usingResource =
+def usingResource = %only(MF)
     USING dataName [AS typeName] ['=' managedValue]
 end
 
@@ -4743,7 +4757,7 @@ end
 def until =
     [testPosition]
     ( UNTIL (condition | EXIT)
-    | FOREVER                          # GNU Cobol
+    | %only(GC MF) FOREVER                          # GNU Cobol
     )
 end
 
@@ -4779,7 +4793,7 @@ end
 ## PURGE statement.
 ## -----------------------------------------------------------------------------
 
-def purgeStatement =
+def purgeStatement = %except(IBM ILE)
     PURGE cdName
 end
 
@@ -4787,7 +4801,7 @@ end
 ## RAISE statement.
 ## -----------------------------------------------------------------------------
 
-def raiseStatement =
+def raiseStatement = %except(IBM GC ACU RM TANDEM ILE)
     RAISE
     [ EXCEPTION exceptionName                  # ISO 2002
     | identifier
@@ -4807,7 +4821,7 @@ end
 ## RESUME statement. ISO 2002.
 ## -----------------------------------------------------------------------------
 
-def resumeStatement =
+def resumeStatement = %except(IBM GC ACU RM TANDEM ILE)
     'RESUME' [AT] ( NEXT STATEMENT | procedureName )
 end
 
@@ -4816,27 +4830,26 @@ end
 ## -----------------------------------------------------------------------------
 
 def readStatement =
-    READ [subfile: SUBFILE (%not (NEXT | INTO))] fileName
+    READ [%only(ILE) subfile: SUBFILE (%not (NEXT | INTO))] fileName
 
-    [ NEXT [MODIFIED]
-    | PREVIOUS
-    | PRIOR               # [IBM ILE COBOL]
-    | REVERSED            # HP NonStop
-    | (FIRST | LAST)      # [IBM ILE COBOL]
+    [ NEXT [%only(ILE) MODIFIED]
+    | %except(IBM ILE TANDEM) PREVIOUS
+    | %only(ILE) PRIOR               # [IBM ILE COBOL]
+    | %only(TANDEM) REVERSED            # HP NonStop
+    | %only(ILE) (FIRST | LAST)      # [IBM ILE COBOL]
     ]
     [RECORD] [INTO identifier_format2]
     
-    [ ADVANCING [ON] LOCK
-    | IGNORING LOCK
+    [ %except(IBM ILE TANDEM) (ADVANCING [ON] LOCK | IGNORING LOCK)
     | retryPhrase
     ]
 
-    [ [WITH] ( [KEPT | NO | IGNORE] LOCK
+    [ %except(IBM) [WITH] ( [KEPT | NO | IGNORE] LOCK
              | WAIT
              )
     ]
     
-    [promptItem]          # HP NonStop
+    [%only(TANDEM) promptItem]          # HP NonStop
     [timeLimit]           # HP NonStop
     ilePhrases
 
@@ -4869,7 +4882,7 @@ end
 ## READY TRACE statement.
 ## -----------------------------------------------------------------------------
 
-def readyTraceStatement =
+def readyTraceStatement = %except(ILE TANDEM ISO)
     READY TRACE [.]
 end
 
@@ -4877,7 +4890,7 @@ end
 ## RECEIVE statement.
 ## -----------------------------------------------------------------------------
 
-def receiveStatement =
+def receiveStatement = %except(IBM ILE)
     RECEIVE 
     ( dataName FROM ( THREAD dataName | LAST THREAD | ANY THREAD )
       ![ BEFORE [TIME] (numeric | identifier)
@@ -4916,7 +4929,7 @@ end
 ## RESET TRACE statement.
 ## -----------------------------------------------------------------------------
 
-def resetTraceStatement =
+def resetTraceStatement = %except(ILE TANDEM ISO)
     RESET TRACE [.]
 end
 
@@ -4939,8 +4952,8 @@ end
 def rewriteStatement =
     REWRITE 
     
-    ( FILE fileName
-    | [subfile: SUBFILE] recordName
+    ( %except(IBM ILE TANDEM) FILE fileName
+    | [%only(ILE) subfile: SUBFILE] recordName
     )
 
     [FROM (identifier | literal)]
@@ -4948,7 +4961,7 @@ def rewriteStatement =
     [retryPhrase]
     ilePhrases
 
-    [[WITH] ([NO] LOCK | UNLOCK)]
+    [%except(IBM) [WITH] ([NO] LOCK | UNLOCK)]
 
     [invalidKey]
     [notInvalidKey]
@@ -4960,7 +4973,7 @@ end
 ## ROLLBACK statement.
 ## -----------------------------------------------------------------------------
 
-def rollbackStatement =
+def rollbackStatement = %except(IBM TANDEM ISO)
     ROLLBACK
 end
 
@@ -5003,7 +5016,7 @@ end
 ## SEND statement.
 ## -----------------------------------------------------------------------------
 
-def sendStatement =
+def sendStatement = %except(IBM ILE)
     SEND
     ( dataName TO ( LAST THREAD
                   | ALL THREADS
@@ -5025,7 +5038,7 @@ end
 ## SERVICE statement. OS/VS and VS COBOL II.
 ## -----------------------------------------------------------------------------
 
-def serviceStatement =
+def serviceStatement = %only(IBM MF)
     SERVICE (LABEL | RELOAD identifier)
 end
 
@@ -5096,13 +5109,13 @@ def setStatement =
 end
 
 # Based on a sample found in the wild...
-private def setEnvironmentVariable =
+private def setEnvironmentVariable = %except(IBM ILE TANDEM ISO)
     (environment: ENVIRONMENT (literal | identifier))
     (to: TO (literal | identifier))
 end
 
 # ISO 2002
-private def setScreenAttribute =
+private def setScreenAttribute = %except(IBM ILE TANDEM)
     screenName 'ATTRIBUTE'
     ( attribute:
       ( BELL | BLINK | HIGHLIGHT | LOWLIGHT | REVERSE-VIDEO | UNDERLINE | LEFTLINE | OVERLINE )
@@ -5111,12 +5124,12 @@ private def setScreenAttribute =
 end
 
 # ISO 2002
-private def setLastException =
+private def setLastException = %except(IBM ILE TANDEM)
     (lastException: LAST EXCEPTION) (to: TO OFF)
 end
 
 # ISO 2002
-private def setLocale =
+private def setLocale = %except(IBM ILE TANDEM)
     (locale: LOCALE (USER-DEFAULT | (category: justAName)+)) (to: TO (USER-DEFAULT | SYSTEM-DEFAULT | literal | identifier))
 end
 
@@ -5128,7 +5141,7 @@ private def setOther =
 
     (setTarget)+
 
-    ( to: (TO | '=') (
+    ( to: (TO | %only(MF) '=') (
         on:  ON                              # STD Format 3 (switch setting)
       | off: OFF                             # STD Format 3 (switch setting)
     
@@ -5139,7 +5152,7 @@ private def setOther =
       | addressOf
     
       # Was from "setFormatMonitorValue"
-      | formatMonitor: 
+      | %only(MF) formatMonitor: 
           [NOT] (BROWSING | READING | WRITING)
           [CONVERTING FROM (BROWSING | WRITING)]
     
@@ -5150,16 +5163,16 @@ private def setOther =
     
       | figurativeConstant
       | creation (%not memberStart)          # [MF managed COBOL]
-      | 'METHOD' managedExpression           # [MF managed COBOL]
+      | %only(MF) 'METHOD' managedExpression           # [MF managed COBOL]
       | anonymousMethod                      # [MF managed COBOL]
       | name (%not ('(' | IN | OF | moreArithmeticOp | memberStart))   # Otherwise it has to be an identifier.
       | identifier (%not moreArithmeticOp)
       | integer (%not moreArithmeticOp)
       | arithmeticExpression                 # STD Format 1
       | literal                              # [MF managed COBOL]
-      | content: '(' (argument)+ ')'         # [MF managed COBOL]
+      | %only(MF) content: '(' (argument)+ ')'         # [MF managed COBOL]
       )
-      [AS typeName]                          # [MF managed COBOL]
+      [%only(MF) AS typeName]                          # [MF managed COBOL]
 
     # Was from "setFormatSemaphoreValue"
     # Issue #57: prefer to categorize identifiers as identifiers, rather than
@@ -5171,7 +5184,7 @@ private def setOther =
   where private def setTarget =
       ( addressOf
       | lengthOf
-      | ('CONTENT' | 'SIZE') OF identifier   # [MF managed COBOL]
+      | %only(MF) ('CONTENT' | 'SIZE') OF identifier   # [MF managed COBOL]
       | qualifiedDataName (%not memberStart)
       | identifier
       )
@@ -5191,11 +5204,10 @@ def startStatement =
     
     [noLock]              # [FJ COBOL2000]
     
-    [ FIRST
-    | LAST
+    [ %except(IBM ILE) (FIRST | LAST)
     | KEY [IS] generic identifier [position]      # HP NonStop
     | KEY relop (literal | identifier)
-      [[WITH] LENGTH arithmeticExpression]
+      [%except(IBM ILE TANDEM) [WITH] LENGTH arithmeticExpression]
       [position]                                  # HP NonStop
     ]
     [timeLimit]                                   # HP NonStop
@@ -5208,14 +5220,14 @@ def startStatement =
     
     [`end : END-START]
 
-  where def noLock =  [WITH] NO LOCK  end
+  where def noLock = %only(FUJITSU MF GC)  [WITH] NO LOCK  end
 
-  where def generic  =  ['=' | EQUAL [TO]] 'GENERIC'      end
-  where def position =  AFTER [POSITION] identifier       end
+  where def generic  = %only(TANDEM)  ['=' | EQUAL [TO]] 'GENERIC'      end
+  where def position = %only(TANDEM)  AFTER [POSITION] identifier       end
 
-  where def size =  [WITH] SIZE (identifier | integer)  end
+  where def size = %except(IBM ILE TANDEM ISO)  [WITH] SIZE (identifier | integer)  end
   
-  where def whileKey =
+  where def whileKey = %only(RM MF ACU)
       WHILE [KEY] [IS] [NOT] LIKE [mods] (identifier | literal)
 
     where def mods =
@@ -5236,25 +5248,24 @@ def stopStatement =
 
     ( ( endpoint : RUN )
       [ # MF
-        ( GIVING | RETURNING )
+        %except(IBM ILE TANDEM ISO) ( GIVING | RETURNING )
         ( addressOf
         | identifier
         | integer [SIZE [IS] integer]
         )
 
       | # STD.BK
-        [WITH] (ERROR | NORMAL) [STATUS] [identifier | literal]
+        %except(IBM ILE TANDEM) [WITH] (ERROR | NORMAL) [STATUS] [identifier | literal]
       
       # Micro Focus Visual COBOL 4.0 for Eclipse (Windows)
-      | identifier
-      | literal        
+      | %except(IBM ILE TANDEM ISO) (identifier | literal)
       ]
 
     | # MF .NET/JVM
-      endpoint : ITERATOR
+      %only(MF) endpoint : ITERATOR
 
     | # GNU Cobol
-      ERROR
+      %only(GC) ERROR
 
     | # ANSI 85
       literal
@@ -5324,7 +5335,7 @@ end
 ## TRANSFORM statement. Micro Focus COBOL.
 ## -----------------------------------------------------------------------------
 
-def transformStatement =
+def transformStatement = %except(IBM ILE TANDEM ISO)
     TRANSFORM identifier [CHARACTERS]
     FROM (figurativeConstant | alphanumericLiteral | identifier)
     TO (figurativeConstant | alphanumericLiteral | identifier)
@@ -5337,7 +5348,7 @@ end
 ## UNLOCK statement. Micro Focus COBOL.
 ## -----------------------------------------------------------------------------
 
-def unlockStatement =
+def unlockStatement = %except(IBM ILE)
     UNLOCK fileName [RECORD | RECORDS]
 end
 
@@ -5424,7 +5435,7 @@ end
 ## VALIDATE statement.
 ## -----------------------------------------------------------------------------
 
-def validateStatement =
+def validateStatement = %except(IBM GC ACU RM TANDEM ILE)
     VALIDATE (identifier)+
 end
 
@@ -5433,7 +5444,7 @@ end
 ## WAIT statement. Micro Focus COBOL.
 ## -----------------------------------------------------------------------------
 
-def waitStatement =
+def waitStatement = %only(MF ACU GC)
     ( WAIT [FOR] threadPointer
         [RETURNING [INTO] identifier]
         [STATUS [IS] identifier]
@@ -5450,16 +5461,16 @@ end
 def writeStatement =
     WRITE
     
-    ( FILE fileName
-    | [subfile: SUBFILE] recordName
+    ( %except(IBM ILE TANDEM) FILE fileName
+    | [%only(ILE) subfile: SUBFILE] recordName
     )
     
     [ FROM (identifier | literal) ]
     ilePhrases
 
     [ (AFTER | BEFORE) [ADVANCING | POSITIONING]
-      ( TAB                 # *MF
-      | FORMFEED            # *MF
+      ( %except(IBM ILE TANDEM ISO) TAB                 # *MF
+      | %except(IBM ILE TANDEM ISO) FORMFEED            # *MF
 
       | PAGE
       | (identifier | integer | zero) [LINE | LINES]
@@ -5472,7 +5483,7 @@ def writeStatement =
 
     [retryPhrase]
 
-    [[WITH] [NO] LOCK]
+    [%except(IBM) [WITH] [NO] LOCK]
 
     [invalidKey]
     [notInvalidKey]
@@ -5496,7 +5507,7 @@ end
 # Cfr. [IBM Enterprise COBOL for z/OS 6.4]
 # "JSON" and what goes with it is only reserved in recent compilers. That's why
 # it is quoted here, as that leaves it free for use as a name.
-def jsonGenerateStatement =
+def jsonGenerateStatement = %except(ISO TANDEM RM)
     'JSON' 'GENERATE' identifier FROM identifier
     [COUNT [IN] identifier]
     ![ INDICATING indicating (ALSO indicating)*
@@ -5533,7 +5544,7 @@ def jsonEncoding =
     [WITH] ENCODING (integerLiteral | identifier) [[FROM] CODEPAGE]
 end
 
-def jsonParseStatement =
+def jsonParseStatement = %except(ISO TANDEM RM)
     'JSON' 'PARSE' identifier INTO identifier
     [[WITH] 'DETAIL']
     ![ IGNORING ignoring (ALSO ignoring)*
@@ -5581,7 +5592,7 @@ end
 ## -----------------------------------------------------------------------------
 
 # Cfr. [IBM Cobol zOS 4.2], XML GENERATE Statement
-def xmlGenerateStatement =
+def xmlGenerateStatement = %except(ISO TANDEM RM)
     XML GENERATE identifier FROM identifier
     [COUNT [IN] identifier]
     [[WITH] ENCODING codepage]
@@ -5624,7 +5635,7 @@ end
 ## -----------------------------------------------------------------------------
 
 # Cfr. [IBM Cobol zOS 4.2], XML PARSE Statement
-def xmlParseStatement =
+def xmlParseStatement = %except(ISO TANDEM RM)
     XML PARSE identifier
     [[WITH] ENCODING codepage]
     [RETURNING NATIONAL]
@@ -5647,14 +5658,14 @@ end
 # http://documentation.microfocus.com/help/index.jsp?topic=%2Fcom.microfocus.eclipse.infocenter.visualcobol.vs2012%2FHRLHLHPDF40T.html
 # Unfortunately I can't make much sense of the grammar description there. So
 # I'm choosing to just skip most of it instead
-def attributeClause =
+def attributeClause = %only(MF FUJITSU)
     ( ATTRIBUTE ['TYPE'] (attributeName : qualifiedWord) [managedArguments]
     | CUSTOM-ATTRIBUTE [IS] (className [managedArguments])+
     )+
 end
 
 # [MF - MS COBOL]
-def positionSpecification =
+def positionSpecification = %except(IBM TANDEM)
     '(' [lin] ',' [col] ')'
     
   where def lin =
@@ -5703,11 +5714,11 @@ def notOnSizeError =
     NOT [ON] SIZE ERROR nestedStatements
 end
 
-def onEscape =
+def onEscape = %except(IBM TANDEM)
     [ON] ESCAPE nestedStatements
 end
 
-def notOnEscape =
+def notOnEscape = %except(IBM TANDEM)
     NOT [ON] ESCAPE nestedStatements
 end
 
@@ -5726,12 +5737,12 @@ def compilerStatement =
     )
 end
 
-def compilerDirective =
+def compilerDirective = %only(MF GC ACU)
     ('$' SET)
     (--> ('$' SET | divisionStart | sourceUnit | verb))
 end
 
-def compilerIfStatement =
+def compilerIfStatement = %only(MF GC ACU)
     '$' IF operand [ SET | [NOT] DEFINED | [NOT] ('<' | '>' | '=') operand ]
         # FIXME: Anything can go inside an $IF condition.
         (compilerStatement | nestedStatements)
@@ -5742,7 +5753,7 @@ def compilerIfStatement =
     '$' END
 end
 
-def compilerDisplayStatement =
+def compilerDisplayStatement = %only(MF GC ACU)
     '$' DISPLAY ( VCS '=' literal | textName )
 end
 
@@ -5949,12 +5960,12 @@ private def plainIdentifier =
 end
 
 # * Fujitsu: (P1->P2)->X
-private def pointerExpression =
+private def pointerExpression = %only(FUJITSU)
     '(' qualifiedDataName pointedAt ')' pointedAt [referenceModifier]
 end
 
 # * Fujitsu: P1->X, i.e. the X at the address in P1.
-def pointedAt =
+def pointedAt = %only(FUJITSU)
     '-' ++ '>' qualifiedDataName
 end
 
@@ -5996,7 +6007,7 @@ private def creationStart =
     )
 end
 
-def creation =
+def creation = %only(MF)
     ( newObject | newTable )
 end
 
@@ -6015,7 +6026,7 @@ private def newObject =
     [managedArguments]
 end
 
-def memberAccess =
+def memberAccess = %only(MF)
     ':' ++ ':' ( memberName : (anyWord | alphanumericLiteral) )
     [ typeArguments managedArguments
     | managedArguments
@@ -6023,7 +6034,7 @@ def memberAccess =
     ]
 end
 
-def index =
+def index = %only(MF)
     '[' argument (argument)* [ ':' [argument] ] ']'
 end
 
@@ -6041,7 +6052,7 @@ def managedArgument =
     [ AS typeName ]
 end
 
-def anonymousMethod =
+def anonymousMethod = %only(MF)
     'DELEGATE'
     [ USING (formalParameter)+ ]
     [ RETURNING dataName AS typeName ]
@@ -6054,11 +6065,11 @@ private def managedTypeName =
     [typeArguments] ['?'] (arrayRank)*
 end
 
-def typeArguments =
+def typeArguments = %only(MF)
     '[' (typeName)+ ']'
 end
 
-def arrayRank =
+def arrayRank = %only(MF)
     '[' ']'
 end
 
@@ -6217,19 +6228,19 @@ def arithmeticExpression =
 end
 
 hiding def bitwiseInclusiveDisjunction =
-    bitwiseExclusiveDisjunction (B-OR bitwiseExclusiveDisjunction)*
+    bitwiseExclusiveDisjunction (%except(IBM ILE TANDEM) B-OR bitwiseExclusiveDisjunction)*
 end
 
 hiding def bitwiseExclusiveDisjunction =
-    bitwiseConjunction ((B-XOR | B-EXOR) bitwiseConjunction)*
+    bitwiseConjunction (%except(IBM ILE TANDEM) (B-XOR | B-EXOR) bitwiseConjunction)*
 end
 
 hiding def bitwiseConjunction =
-    shifted (B-AND shifted)*
+    shifted (%except(IBM ILE TANDEM) B-AND shifted)*
 end
 
 hiding def shifted =
-    expression ((B-SHIFT-L | B-SHIFT-R | B-SHIFT-LC | B-SHIFT-RC) expression)*
+    expression (%except(IBM ILE TANDEM) (B-SHIFT-L | B-SHIFT-R | B-SHIFT-LC | B-SHIFT-RC) expression)*
 end
 
 hiding def expression = 
@@ -6247,13 +6258,13 @@ hiding def term =
 end
 
 hiding def factor =
-    base (power: ('*' ++ '*' | '^') base)* 
+    base (power: ('*' ++ '*' | %except(IBM ILE TANDEM ISO) '^') base)* 
 end
 
 hiding def base =
     [ pos  : '+'
     | neg  : '-'
-    | bNOT : B-NOT
+    | %except(IBM ILE TANDEM) bNOT : B-NOT
     ]
     atom
 end
@@ -6319,7 +6330,7 @@ def condition =
     disjunction
 end
 
-hiding def disjunction = conjunction ((OR | XOR) conjunction)*  end   # XOR: GNU Cobol
+hiding def disjunction = conjunction ((OR | %only(GC) XOR) conjunction)*  end   # XOR: GNU Cobol
 hiding def conjunction = negation (AND negation)*       end
 hiding def negation    = [NOT] simpleCondition          end
 
@@ -6386,7 +6397,7 @@ end
 # We overcome this problem by making sure we're not possibly mismatching a
 # relation operator. 
 # [MF managed COBOL]
-def instanceCondition =
+def instanceCondition = %only(MF)
     identifier [IS] [not: NOT] 'INSTANCE' 'OF' typeName
 end
 
@@ -6552,12 +6563,12 @@ def lessOrEqualOp    = (LESS    [THAN] OR EQUAL [TO] | '<' ++ '=')  end
 
 # "UNEQUAL" is found in MicroFocus. 
 # - [MF - Relation Conditions]
-def unequalToOp      = (UNEQUAL [TO]                 | '<' ++ '>')  end
+def unequalToOp      = (%only(MF GC ILE FUJITSU HITACHI) UNEQUAL [TO]                 | '<' ++ '>')  end
 
 # "EXCEEDS" and "EQUALS" are found in MicroFocus. 
 # - [MF - Relation Conditions]
-def exceedsOp        = EXCEEDS                                end
-def equalsOp         = EQUALS                                 end
+def exceedsOp        = %only(MF GC ILE) EXCEEDS                                end
+def equalsOp         = %only(MF GC ILE) EQUALS                                 end
 
 # "In a condition-name condition, a conditional variable is tested to determine
 #  whether or not its value is equal to one of the values associated with
@@ -6857,7 +6868,7 @@ def literalValue =
     )
 end
 
-def concatenatedLiteral =
+def concatenatedLiteral = %except(IBM ILE TANDEM)
     '&' (literalValue | constant)
 end
 
@@ -6929,7 +6940,7 @@ def floatingPoint =
 end
 
 def addressOf =
-    ( 'ADDRESS' ['OF'] ('PROGRAM' | 'PROCEDURE' | 'FUNCTION') (literal | identifier)   # ISO 2002, GNU Cobol
+    ( %except(IBM ILE TANDEM) 'ADDRESS' ['OF'] ('PROGRAM' | 'PROCEDURE' | 'FUNCTION') (literal | identifier)   # ISO 2002, GNU Cobol
     | ADDRESS [OF] identifier
     )
 end

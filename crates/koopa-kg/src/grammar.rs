@@ -55,8 +55,19 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
     );
     def(
         "sequence",
-        els![one_of(els![with("as", els!["identifier", "==:==", "sequence"]), one_or_more(els!["part"])])],
+        els![one_of(els!["only", "except", with("as", els!["identifier", "==:==", "sequence"]), one_or_more(els!["part"])])],
     );
+    // `%only(MF GC) ...`: the rest of the sequence is not for all dialects.
+    def(
+        "only",
+        els!["==%==", noskip(els!["==only==", "==(=="]), one_or_more(els!["dialect"]), "==)==", "sequence"],
+    );
+    // `%except(IBM) ...`: all dialects have it but these.
+    def(
+        "except",
+        els!["==%==", noskip(els!["==except==", "==(=="]), one_or_more(els!["dialect"]), "==)==", "sequence"],
+    );
+    def("dialect", els![all_uppercase(els!["word"])]);
     def("nested", els!["==(==", alternating("sequence", "==|=="), "==)=="]);
     def("optional", els!["==[==", with("nested", els![alternating("sequence", "==|==")]), "==]=="]);
     def("permutation", els!["==!==", noskip(els!["==(=="]), alternating("sequence", "==|=="), "==)=="]);

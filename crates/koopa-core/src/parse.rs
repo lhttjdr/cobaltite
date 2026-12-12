@@ -10,7 +10,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 
-use crate::data::{same_opt, Data, DataKey, Position, TokenRef};
+use crate::data::{same_opt, Data, DataKey, DialectMark, DialectUse, Position, TokenRef};
 use crate::grammar::{Gid, Grammars, Node, Opt, Visibility, P};
 use crate::sources::Source;
 use crate::targets::{CompositeTarget, Target, WaterTagger};
@@ -105,6 +105,41 @@ struct Limiter {
 // Parse
 // ---------------------------------------------------------------------------
 
+/// Follows the `StartOnly` and `EndOnly` markers in accepted data.
+#[derive(Default)]
+struct DialectUses {
+    uses: Vec<DialectUse>,
+    /// The marks we are in: the use, once its first token is known.
+    open: Vec<(Rc<DialectMark>, Option<usize>)>,
+}
+
+impl DialectUses {
+    fn start(&mut self, mark: Rc<DialectMark>) {
+        self.open.push((mark, None));
+    }
+
+    fn end(&mut self) {
+        self.open.pop();
+    }
+
+    fn token(&mut self, t: &TokenRef) {
+        if t.is_skipped() {
+            return;
+        }
+        let mut within = None;
+        for (mark, at) in &mut self.open {
+            match at {
+                Some(i) => self.uses[*i].last = t.clone(),
+                None => {
+                    *at = Some(self.uses.len());
+                    self.uses.push(DialectUse { mark: mark.clone(), first: t.clone(), last: t.clone(), within });
+                }
+            }
+            within = *at;
+        }
+    }
+}
+
 pub struct Parse<'g> {
     pub grammars: &'g Grammars,
     head: Head,
@@ -118,6 +153,7 @@ pub struct Parse<'g> {
     // Flow / BaseStream
     source: Box<dyn Source>,
     downstream: WaterTagger<CompositeTarget>,
+    dialects: DialectUses,
     pending: VecDeque<Data>,
     delayed: Vec<Data>,
     bookmarks: Vec<(usize, Vec<Data>)>,
@@ -158,6 +194,7 @@ impl<'g> Parse<'g> {
             final_frame: None,
             source,
             downstream: WaterTagger::new(CompositeTarget::default()),
+            dialects: DialectUses::default(),
             pending: VecDeque::new(),
             delayed: Vec::new(),
             bookmarks: Vec::new(),
@@ -215,6 +252,11 @@ impl<'g> Parse<'g> {
 
     pub fn final_position(&self) -> &Position {
         &self.final_position
+    }
+
+    /// The accepted text which only some dialects have, in order.
+    pub fn dialect_uses(&self) -> &[DialectUse] {
+        &self.dialects.uses
     }
 
     /// The stack at the point of the furthest successful match, as rule
@@ -412,7 +454,7 @@ impl<'g> Parse<'g> {
 
     /// `Stream.insert(marker)`.
     pub fn insert(&mut self, marker: Data) {
-        if matches!(marker, Data::Start(_)) {
+        if matches!(marker, Data::Start(_) | Data::StartOnly(_)) {
             self.delayed.push(marker);
         } else {
             self.insert_delayed_markers();
@@ -492,7 +534,16 @@ impl<'g> Parse<'g> {
         } else {
             debug_assert!(self.delayed.is_empty());
             while let Some(d) = self.pending.pop_front() {
-                self.downstream.push(d);
+                match d {
+                    Data::StartOnly(mark) => self.dialects.start(mark),
+                    Data::EndOnly(_) => self.dialects.end(),
+                    d => {
+                        if let (Data::Token(t), false) = (&d, self.dialects.open.is_empty()) {
+                            self.dialects.token(t);
+                        }
+                        self.downstream.push(d)
+                    }
+                }
             }
         }
     }
@@ -791,6 +842,24 @@ impl<'g> Parse<'g> {
                 let accepted = self.accepts(*q);
                 self.set(*opt, original);
                 accepted
+            }
+            Node::Only { mark, body } => {
+                self.bookmark();
+                self.insert(Data::StartOnly(mark.clone()));
+                if self.accepts(*body) {
+                    // Starts are delayed until there is something to put in
+                    // them: this one is still there if there was nothing.
+                    if matches!(self.delayed.last(), Some(Data::StartOnly(m)) if Rc::ptr_eq(m, mark)) {
+                        self.delayed.pop();
+                    } else {
+                        self.insert(Data::EndOnly(mark.clone()));
+                    }
+                    self.commit();
+                    true
+                } else {
+                    self.rewind();
+                    false
+                }
             }
             Node::As { body, .. } => {
                 let n = gs.node_name(p).expect("As nodes are named").clone();

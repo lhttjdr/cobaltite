@@ -606,6 +606,42 @@ impl<T: Any + fmt::Debug> CustomData for T {
     }
 }
 
+/// What `%only(...)` and `%except(...)` in a grammar say: this syntax is not
+/// for everybody.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DialectMark {
+    /// The dialects, as named by the grammar.
+    pub dialects: Vec<Rc<str>>,
+    /// These dialects do not have this syntax (`%except`), rather than only
+    /// these (`%only`).
+    pub except: bool,
+    /// The rule this is part of.
+    pub rule: Rc<str>,
+}
+
+impl DialectMark {
+    pub fn allows(&self, dialect: &str) -> bool {
+        self.dialects.iter().any(|d| &**d == dialect) != self.except
+    }
+}
+
+impl fmt::Display for DialectMark {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let what = if self.except { "%except" } else { "%only" };
+        write!(f, "{}({})", what, self.dialects.join(" "))
+    }
+}
+
+/// Text which only some dialects have.
+#[derive(Debug, Clone)]
+pub struct DialectUse {
+    pub mark: Rc<DialectMark>,
+    pub first: TokenRef,
+    pub last: TokenRef,
+    /// The use this one is part of, by index.
+    pub within: Option<usize>,
+}
+
 /// Everything which can flow through a parse stream.
 #[derive(Clone)]
 pub enum Data {
@@ -616,6 +652,10 @@ pub enum Data {
     End(Rc<NodeName>),
     InWater,
     OnLand,
+    /// Start and end of text which only some dialects have (`%only` and
+    /// `%except` in a grammar). These do not reach the targets: see [`crate::parse::Parse::dialect_uses`].
+    StartOnly(Rc<DialectMark>),
+    EndOnly(Rc<DialectMark>),
     /// A whole tree, used when parsing over syntax trees.
     Tree(Rc<Tree>),
     /// Any other data (see [`CustomData`]). Not a marker, and not a token:
@@ -625,7 +665,10 @@ pub enum Data {
 
 impl Data {
     pub fn is_marker(&self) -> bool {
-        matches!(self, Data::Start(_) | Data::End(_) | Data::InWater | Data::OnLand)
+        matches!(
+            self,
+            Data::Start(_) | Data::End(_) | Data::InWater | Data::OnLand | Data::StartOnly(_) | Data::EndOnly(_)
+        )
     }
 
     /// Wraps a custom value as data.
@@ -659,6 +702,8 @@ impl Data {
             (Data::End(a), Data::End(b)) => a == b,
             (Data::InWater, Data::InWater) => true,
             (Data::OnLand, Data::OnLand) => true,
+            (Data::StartOnly(a), Data::StartOnly(b)) => Rc::ptr_eq(a, b),
+            (Data::EndOnly(a), Data::EndOnly(b)) => Rc::ptr_eq(a, b),
             _ => false,
         }
     }
@@ -673,6 +718,8 @@ impl Data {
             Data::End(n) => DataKey::End(n.clone()),
             Data::InWater => DataKey::InWater,
             Data::OnLand => DataKey::OnLand,
+            // Markers are never looked up by where they are.
+            Data::StartOnly(_) | Data::EndOnly(_) => DataKey::None,
         }
     }
 }
@@ -703,6 +750,8 @@ impl fmt::Display for Data {
             Data::End(n) => write!(f, "</{}:{}>", n.namespace, n.name),
             Data::InWater => f.write_str("[WATER["),
             Data::OnLand => f.write_str("]LAND]"),
+            Data::StartOnly(m) => write!(f, "[{}[", m),
+            Data::EndOnly(m) => write!(f, "]{}]", m),
             Data::Tree(t) => write!(f, "{}", t),
             Data::Custom(c) => write!(f, "{:?}", c),
         }

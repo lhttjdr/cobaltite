@@ -34,7 +34,7 @@ private def copyStatementBody =
     COPY textName [ (OF | IN) libraryName ]
     [SUPPRESS [PRINTING]]
     [ replacing
-    | joining                          # * Fujitsu
+    | %only(FUJITSU) joining                          # * Fujitsu
     ]
 
   where def replacing =  REPLACING (replacementInstruction)+  end
@@ -180,7 +180,7 @@ end
 
 def nationalStringLiteral =
     ( 'N' ++ str
-    | 'NC' ++ str                      # * Fujitsu
+    | %only(FUJITSU) 'NC' ++ str                      # * Fujitsu
     )
 end
 

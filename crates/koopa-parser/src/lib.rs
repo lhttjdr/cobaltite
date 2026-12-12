@@ -16,4 +16,5 @@ pub mod preprocessing;
 pub mod tokens;
 
 pub use koopa_cobol::{SourceFormat, TabStops};
+pub use koopa_grammars::dialects::{Dialect, DIALECTS};
 pub use parser::{CobolParser, ConfigError, LineCounts, Message, ParseResults, ParserConfig};

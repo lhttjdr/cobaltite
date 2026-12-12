@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use koopa_cli::{files, report, semantic};
-use koopa_parser::{CobolParser, ParseResults, ParserConfig, SourceFormat, TabStops};
+use koopa_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops};
 
 const USAGE: &str = "\
 Usage: koopa <command> [options] <arguments>
@@ -33,6 +33,8 @@ Commands:
   unknown <source>...              List the text which the parser had to skip
                                    because the grammar does not know it, and
                                    how much of the sources that is.
+  dialects <source>...             List the syntax which not all dialects have,
+                                   and tell how much of it each lacks.
   help                             Show this text.
 
 Options for all commands:
@@ -56,11 +58,17 @@ Options for all commands:
                                    folder instead of the built-in ones.
   -r, --recursive                  Also look in subfolders of folders.
 
-Options for layout and check:
-  --dialect <name>                 Whose storage rules to use: IBM (Enterprise
-                                   COBOL, the default), MF (Micro Focus),
-                                   FUJITSU, FUJITSU64 (NetCOBOL), HITACHI or
-                                   HITACHI64 (COBOL2002).
+  --dialect <name>                 The compiler: IBM (Enterprise COBOL, the
+                                   default), MF (Micro Focus), FUJITSU,
+                                   FUJITSU64 (NetCOBOL), HITACHI or HITACHI64
+                                   (COBOL2002). Layout and check follow its
+                                   storage rules. Also, but not for layout,
+                                   ILE, GC (GnuCOBOL), ACU (ACUCOBOL-GT), RM
+                                   (RM/COBOL), TANDEM (HP NonStop) and ISO.
+  --strict                         Warn about syntax which the dialect does not
+                                   have, and names which are its reserved
+                                   words, as far as known. For check these are
+                                   problems.
 
 Options for parse:
   -o, --output <path>              Output file, or folder for many files.
@@ -96,7 +104,13 @@ struct Options {
     count: bool,
     expected: Option<PathBuf>,
     hash: bool,
+    /// For the storage rules.
     dialect: koopa_semantics::Dialect,
+    /// Whether these are those of the compiler itself.
+    storage_known: bool,
+    /// For the syntax.
+    syntax: Dialect,
+    strict: bool,
     args: Vec<String>,
 }
 
@@ -113,9 +127,13 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         expected: None,
         hash: true,
         dialect: Default::default(),
+        storage_known: true,
+        syntax: Dialect::from_name("IBM").expect("a known dialect"),
+        strict: false,
         words: Default::default(),
         args: Vec::new(),
     };
+    let mut storage = Some(o.dialect);
     let mut i = 0;
     let value = |i: &mut usize, name: &str| -> Result<String, String> {
         *i += 1;
@@ -160,31 +178,42 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--expected" => o.expected = Some(PathBuf::from(value(&mut i, a)?)),
             "--dialect" => {
                 let v = value(&mut i, a)?;
-                o.dialect = match v.to_uppercase().as_str() {
-                    "IBM" => koopa_semantics::Dialect::Ibm,
-                    "MF" => koopa_semantics::Dialect::MicroFocus,
-                    "FUJITSU" => koopa_semantics::Dialect::Fujitsu,
-                    "FUJITSU64" => koopa_semantics::Dialect::Fujitsu64,
-                    "HITACHI" => koopa_semantics::Dialect::Hitachi,
-                    "HITACHI64" => koopa_semantics::Dialect::Hitachi64,
-                    _ => {
-                        let known = "IBM, MF, FUJITSU, FUJITSU64, HITACHI or HITACHI64";
-                        return Err(format!("Unknown dialect: {v} (use {known})."));
-                    }
+                let v = v.to_uppercase();
+                o.syntax = Dialect::from_name(v.strip_suffix("64").unwrap_or(&v)).ok_or_else(|| {
+                    let known: Vec<&str> = koopa_parser::DIALECTS.iter().map(|d| d.name).collect();
+                    format!("Unknown dialect: {v} (use {}).", known.join(", "))
+                })?;
+                storage = match v.as_str() {
+                    "IBM" => Some(koopa_semantics::Dialect::Ibm),
+                    "MF" => Some(koopa_semantics::Dialect::MicroFocus),
+                    "FUJITSU" => Some(koopa_semantics::Dialect::Fujitsu),
+                    "FUJITSU64" => Some(koopa_semantics::Dialect::Fujitsu64),
+                    "HITACHI" => Some(koopa_semantics::Dialect::Hitachi),
+                    "HITACHI64" => Some(koopa_semantics::Dialect::Hitachi64),
+                    other if other.ends_with("64") => return Err(format!("Unknown dialect: {v}.")),
+                    _ => None,
                 };
             }
+            "--strict" => o.strict = true,
             "--no-hash" => o.hash = false,
             _ if a.starts_with('-') && a.len() > 1 => return Err(format!("Unknown option: {}", a)),
             _ => o.args.push(a.to_string()),
         }
         i += 1;
     }
+    o.storage_known = storage.is_some();
+    o.dialect = storage.unwrap_or(match o.syntax.name {
+        // The nearest: these have COMP-X and the like.
+        "GC" | "ACU" | "RM" => koopa_semantics::Dialect::MicroFocus,
+        _ => koopa_semantics::Dialect::Ibm,
+    });
     Ok(o)
 }
 
 fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
     let mut config = o.config.clone();
     config.keep_tokens = keep_tokens;
+    config.strict = o.strict.then_some(o.syntax);
     let sources = match &o.grammars {
         None => koopa_grammars::GrammarSources::default(),
         Some(dir) => koopa_grammars::GrammarSources::from_dir(dir).map_err(|e| e.to_string())?,
@@ -248,6 +277,7 @@ fn main() -> ExitCode {
         "layout" => cmd_semantic(&o, true),
         "check" => cmd_semantic(&o, false),
         "unknown" => cmd_unknown(&o),
+        "dialects" => cmd_dialects(&o),
         _ => {
             eprintln!("Unknown command: {}\n\n{}", command, USAGE);
             ExitCode::from(2)
@@ -421,6 +451,10 @@ fn cmd_query(o: &Options) -> ExitCode {
 }
 
 fn cmd_semantic(o: &Options, layout: bool) -> ExitCode {
+    if layout && !o.storage_known {
+        eprintln!("The storage rules of {} are not known.", o.syntax.title);
+        return ExitCode::from(2);
+    }
     let files = match inputs(o, 0) {
         Ok(f) => f,
         Err(code) => return code,
@@ -457,6 +491,8 @@ fn cmd_semantic(o: &Options, layout: bool) -> ExitCode {
         } else {
             let (lines, certain) = semantic::problems(file, &model);
             failed += certain;
+            // Those of --strict were reported above.
+            failed += if o.strict { o.syntax.check(&results.dialect_uses, Some(tree)).len() } else { 0 };
             lines.iter().map(|l| format!("{}\n", l)).collect()
         };
         if out.write_all(text.as_bytes()).is_err() {
@@ -515,6 +551,51 @@ fn cmd_unknown(o: &Options) -> ExitCode {
         if words == 0 { 0.0 } else { 100.0 * skipped as f64 / words as f64 },
         places
     );
+    if failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
+}
+
+fn cmd_dialects(o: &Options) -> ExitCode {
+    let files = match inputs(o, 0) {
+        Ok(f) => f,
+        Err(code) => return code,
+    };
+    let parser = match make_parser(o, false) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("{}", e);
+            return ExitCode::from(2);
+        }
+    };
+    let mut failed = 0;
+    let mut lacking = vec![0; koopa_parser::DIALECTS.len()];
+    let mut out = std::io::stdout().lock();
+    for file in &files {
+        let results = match parser.parse_file(file) {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("{}: {}", file.display(), e);
+                return ExitCode::from(3);
+            }
+        };
+        if !results.valid {
+            report_messages(file, &results);
+            eprintln!("Could not parse {}", file.display());
+            failed += 1;
+            continue;
+        }
+        for u in &results.dialect_uses {
+            if writeln!(out, "{}", semantic::dialect_use(file, u)).is_err() {
+                return ExitCode::from(3);
+            }
+        }
+        for (d, n) in koopa_parser::DIALECTS.iter().zip(&mut lacking) {
+            *n += d.objections(&results.dialect_uses).len();
+        }
+    }
+    eprintln!("{} files, {} failed to parse. Places with syntax which the dialect does not have:", files.len(), failed);
+    for (d, n) in koopa_parser::DIALECTS.iter().zip(&lacking) {
+        eprintln!("{:>8}  {:<8} {}", n, d.name, d.title);
+    }
     if failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }
 

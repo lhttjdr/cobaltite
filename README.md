@@ -38,6 +38,8 @@ koopa batch -r src/                        # statistics per file
 koopa layout --preprocess -I copy PROG.CBL # record layouts
 koopa check --preprocess -I copy PROG.CBL  # undefined and ambiguous names
 koopa unknown -r src/                      # text the grammar does not know
+koopa dialects -r src/                     # syntax which not all dialects have
+koopa check --strict --dialect GC PROG.CBL # also what GnuCOBOL does not have
 koopa help                                 # all options
 ```
 
@@ -76,8 +78,15 @@ a `COPY` statement) and [issue 15](https://github.com/krisds/koopa/issues/15)
 issues in `crates/koopa-parser/tests/issues.rs`. Much syntax was added which
 Koopa skips as water; `crates/koopa-semantics/tests/understood` has examples of
 it. The syntax of the dialects was taken from their manuals, and has not been
-compared with what the compilers accept. All dialects share the grammar: it does
-not reject what a particular compiler would.
+compared with what the compilers accept.
+
+All dialects share the grammar, and everything gets parsed whatever the dialect.
+The grammar marks what not all of them have: `%only(MF GC)` or `%except(IBM)`
+before a part of a rule. With `--strict` the syntax which the chosen dialect
+does not have gets reported, as do names which are its reserved words (known for
+IBM, ILE, GnuCOBOL and HP NonStop). This is not complete: syntax without a mark
+may be missing from some dialects too. The names of the dialects are in
+`crates/koopa-grammars/src/dialects.rs`.
 
 ## Source encoding
 

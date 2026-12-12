@@ -10,8 +10,10 @@ use koopa_cobol::{CobolProject, CopybookPaths, ParserKind, SourceFormat, Standar
 use koopa_core::grammar::Grammars;
 use koopa_core::parse::Parse;
 use koopa_core::targets::{Target, TokenTracker};
+use koopa_core::data::DialectUse;
 use koopa_core::trees::{Tree, TreeBuilder};
 use koopa_core::{Data, Position, Tag, TokenRef};
+use koopa_grammars::dialects::Dialect;
 
 use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
 use crate::tokens::cobol_tokens;
@@ -39,6 +41,9 @@ pub struct ParserConfig {
     /// Keep all tokens which passed through the parser (needed for
     /// [`ParseResults::coverage`] and [`ParseResults::significant_token_count`]).
     pub keep_tokens: bool,
+    /// Warn about syntax which this dialect does not have, and (if trees get
+    /// built) about names which are reserved words. It all gets parsed.
+    pub strict: Option<Dialect>,
 }
 
 impl Default for ParserConfig {
@@ -52,6 +57,7 @@ impl Default for ParserConfig {
             tab_stops: TabStops::new(),
             build_trees: true,
             keep_tokens: false,
+            strict: None,
         }
     }
 }
@@ -118,6 +124,9 @@ pub struct ParseResults {
     pub token_trees: Vec<(usize, Rc<Tree>)>,
     pub errors: Vec<Message>,
     pub warnings: Vec<Message>,
+    /// The syntax met which not all dialects have, in order. Empty for
+    /// invalid input.
+    pub dialect_uses: Vec<DialectUse>,
     /// The start of the last token of the furthest successful rule match.
     pub final_position: Position,
     /// The rules being matched at the final position, innermost first.
@@ -205,6 +214,7 @@ pub struct CobolParser {
     project: Rc<dyn CobolProject>,
     build_trees: bool,
     keep_tokens: bool,
+    strict: Option<Dialect>,
 }
 
 impl CobolParser {
@@ -231,16 +241,22 @@ impl CobolParser {
             project: Rc::new(project),
             build_trees: config.build_trees,
             keep_tokens: config.keep_tokens,
+            strict: config.strict,
         })
     }
 
     /// A parser for any project, building trees but not keeping tokens.
     pub fn with_project(project: Box<dyn CobolProject>, grammars: Rc<Grammars>) -> CobolParser {
-        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false }
+        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None }
     }
 
     pub fn set_build_trees(&mut self, on: bool) {
         self.build_trees = on;
+    }
+
+    /// See [`ParserConfig::strict`].
+    pub fn set_strict(&mut self, dialect: Option<Dialect>) {
+        self.strict = dialect;
     }
 
     pub fn set_keep_tokens(&mut self, on: bool) {
@@ -361,6 +377,14 @@ impl CobolParser {
             parse.messages().error(None, msg);
         }
 
+        let dialect_uses = if accepts { parse.dialect_uses().to_vec() } else { Vec::new() };
+        if let Some(dialect) = self.strict {
+            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree()).filter(|_| accepts);
+            for (token, text) in dialect.check(&dialect_uses, tree.as_ref()) {
+                parse.messages().warn(Some(token), text);
+            }
+        }
+
         let source = parse.source_mut();
         let line_counts = if accepts {
             source.find_source::<LOCCount>().map(|loc| LineCounts {
@@ -409,6 +433,7 @@ impl CobolParser {
             token_trees,
             errors,
             warnings,
+            dialect_uses,
             final_position,
             final_rule_stack,
             line_counts,

@@ -17,6 +17,7 @@
 //! | `directives` | `DirectivesGrammar`         | `Directives.kg`                               |
 
 pub mod base;
+pub mod dialects;
 pub mod tokens;
 pub mod words;
 
@@ -248,5 +249,8 @@ pub fn build_grammars_from(sources: &GrammarSources, words: CobolWords) -> Resul
     let mut b = GrammarsBuilder::new();
     let ids = define_grammars(&mut b, sources, &Rc::new(words))?;
     let grammars = b.finish()?;
+    if let Some((dialect, rule)) = dialects::unknown_dialect(&grammars) {
+        return Err(Error::Link(BuildError(format!("rule {}: unknown dialect `{}`", rule, dialect))));
+    }
     Ok((grammars, ids))
 }

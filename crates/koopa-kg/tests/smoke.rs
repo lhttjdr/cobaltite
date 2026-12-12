@@ -46,3 +46,16 @@ fn parses_and_generates_a_small_grammar() {
     assert!(code.contains("ext(\"x\", \"y\")"));
     assert!(code.contains("Visibility::Private"));
 }
+
+#[test]
+fn marks_of_dialects() {
+    let src = "grammar Demo extends DemoBase.\n\
+               def top = %only(MF GC) ALPHA [%except(IBM) BETA | x : GAMMA] end\n";
+    let g = koopa_kg::kg_grammars();
+    let tree = koopa_kg::parse_tokens(&g, Box::new(ListSource::new(tokens(src)))).expect("parses");
+    let code = koopa_kg::generator::Generator { source_name: "Demo.kg".into() }.generate(&tree).unwrap();
+    // However it is laid out.
+    let code = code.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(code.contains("only( &[\"MF\", \"GC\"]"), "{code}");
+    assert!(code.contains("except(&[\"IBM\"], keyword(\"BETA\"))"), "{code}");
+}

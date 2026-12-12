@@ -13,7 +13,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::rc::Rc;
 
-use crate::data::{Data, NodeName, Tag};
+use crate::data::{Data, DialectMark, NodeName, Tag};
 use crate::parse::Parse;
 
 /// A parser id (index into the node arena).
@@ -110,6 +110,8 @@ pub enum Expr {
     At(Box<Expr>),
     SkipTo(Box<Expr>),
     WithOption(Opt, Box<Expr>),
+    /// Syntax which only some dialects have; the rule is yet to be filled in.
+    Only(DialectMark, Box<Expr>),
     As(Rc<str>, Box<Expr>),
     Limited(Box<Expr>, Box<Expr>),
     UpTo(Box<Expr>, Box<Expr>),
@@ -179,6 +181,19 @@ pub mod dsl {
     }
     pub fn noskip(parts: Vec<Expr>) -> Expr {
         Expr::WithOption(Opt::NoSkip, Box::new(seq(parts)))
+    }
+    /// `e`, which only the given dialects have. It matches all the same: it
+    /// is up to others to object (see [`crate::parse::Parse::dialect_uses`]).
+    pub fn only(dialects: &[&str], e: Expr) -> Expr {
+        marked(dialects, false, e)
+    }
+    /// `e`, which the given dialects do not have; otherwise as [`only`].
+    pub fn except(dialects: &[&str], e: Expr) -> Expr {
+        marked(dialects, true, e)
+    }
+    fn marked(dialects: &[&str], except: bool, e: Expr) -> Expr {
+        let dialects = dialects.iter().map(|d| Rc::from(*d)).collect();
+        Expr::Only(DialectMark { dialects, except, rule: "".into() }, Box::new(e))
     }
     pub fn as_(name: &str, e: Expr) -> Expr {
         Expr::As(name.into(), Box::new(e))
@@ -270,6 +285,7 @@ pub enum Node {
     At(P),
     SkipTo(P),
     WithOption(Opt, P),
+    Only { mark: Rc<DialectMark>, body: P },
     As { grammar: Gid, name: Rc<str>, body: P },
     Limited { target: P, limiter: P },
     UpTo { target: P, limiter: P },
@@ -331,6 +347,14 @@ impl Grammars {
 
     pub fn behavior(&self, g: Gid) -> &dyn GrammarBehavior {
         &*self.grammars[g].behavior
+    }
+
+    /// All the marks of syntax which only some dialects have.
+    pub fn dialect_marks(&self) -> impl Iterator<Item = &DialectMark> {
+        self.nodes.iter().filter_map(|n| match n {
+            Node::Only { mark, .. } => Some(&**mark),
+            _ => None,
+        })
     }
 
     /// A rule of a grammar, by fully qualified rule name.
@@ -432,7 +456,7 @@ impl Grammars {
             }
             Optional(q) | Star(q) | Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q)
             | Counting(q) | Once(q) => self.add_all_keywords_in_scope(*q, kws, seen),
-            As { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+            As { body, .. } | Only { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
                 self.add_all_keywords_in_scope(*body, kws, seen)
             }
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
@@ -479,7 +503,7 @@ impl Grammars {
             }
             Optional(q) | Star(q) | Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q)
             | Counting(q) | Once(q) => self.add_all_leading_keywords(*q, kws, seen),
-            As { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+            As { body, .. } | Only { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
                 self.add_all_leading_keywords(*body, kws, seen)
             }
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
@@ -528,7 +552,7 @@ impl Grammars {
             }
             Optional(q) | Star(q) | Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q)
             | Counting(q) | Once(q) => self.allows_lookahead_guarded(*q, visiting),
-            As { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+            As { body, .. } | Only { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
                 self.allows_lookahead_guarded(*body, visiting)
             }
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
@@ -560,7 +584,7 @@ impl Grammars {
             Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | Counting(q) | Once(q) => {
                 self.can_match_empty_guarded(*q, visiting)
             }
-            As { body, .. } => self.can_match_empty_guarded(*body, visiting),
+            As { body, .. } | Only { body, .. } => self.can_match_empty_guarded(*body, visiting),
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
                 self.can_match_empty_guarded(*target, visiting)
             }
@@ -590,6 +614,7 @@ impl Grammars {
             At(q) => format!("%at {}", self.describe(*q)),
             SkipTo(q) => format!("--> {}", self.describe(*q)),
             WithOption(o, _) => format!("option {:?}", o),
+            Only { mark, .. } => format!("{} ...", mark),
             As { name, .. } => format!("... %as {}", name),
             Limited { target, limiter } => {
                 format!("%limit {} %by {}", self.describe(*target), self.describe(*limiter))
@@ -736,7 +761,7 @@ impl GrammarsBuilder {
     }
 
     pub fn finish(self) -> Result<Grammars, BuildError> {
-        let mut l = Linker { nodes: Vec::new(), by_key: HashMap::new(), choices: Vec::new() };
+        let mut l = Linker { nodes: Vec::new(), by_key: HashMap::new(), choices: Vec::new(), rule: "".into() };
         for (g, def) in self.defs.iter().enumerate() {
             l.by_key.insert(def.key.clone(), g);
         }
@@ -763,6 +788,7 @@ impl GrammarsBuilder {
         // Pass 2: bodies.
         for (g, def) in self.defs.iter().enumerate() {
             for (key, rule) in &def.rules {
+                l.rule = rule.name.clone();
                 let body = l
                     .lower(&rule.body, g, &tables)
                     .map_err(|e| BuildError(format!("grammar {}, rule {}: {}", def.key, key, e.0)))?;
@@ -822,6 +848,8 @@ struct Linker {
     nodes: Vec<Node>,
     by_key: HashMap<String, Gid>,
     choices: Vec<P>,
+    /// The rule being lowered.
+    rule: Rc<str>,
 }
 
 impl Linker {
@@ -915,6 +943,11 @@ impl Linker {
             Expr::WithOption(o, e) => {
                 let q = self.lower(e, g, t)?;
                 self.push(Node::WithOption(*o, q))
+            }
+            Expr::Only(mark, e) => {
+                let body = self.lower(e, g, t)?;
+                let mark = DialectMark { rule: self.rule.clone(), ..mark.clone() };
+                self.push(Node::Only { mark: Rc::new(mark), body })
             }
             Expr::As(name, e) => {
                 let body = self.lower(e, g, t)?;

@@ -270,7 +270,8 @@ pub(crate) fn tree_kind(t: &Tree) -> NodeKind {
                 NodeKind::Text
             }
         }
-        Data::Tree(_) | Data::Custom(_) => NodeKind::Other,
+        // Those of dialects do not reach trees.
+        Data::Tree(_) | Data::Custom(_) | Data::StartOnly(_) | Data::EndOnly(_) => NodeKind::Other,
     }
 }
 

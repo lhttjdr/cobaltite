@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use koopa_core::data::Position;
+use koopa_core::data::{DialectUse, Position};
 use koopa_core::trees::Tree;
 use koopa_semantics::{Certainty, Model, Program};
 
@@ -43,6 +43,13 @@ pub fn unknown(source: &Path, what: &koopa_semantics::NotUnderstood) -> String {
         Some(p) => position(source, p),
     };
     format!("{}: {}: {}", at, what.within.name().unwrap_or_default(), what.text())
+}
+
+/// A line for syntax which not all dialects have: where, who has it, in which
+/// rule of the grammar, and how it starts.
+pub fn dialect_use(source: &Path, u: &DialectUse) -> String {
+    let t = &u.first;
+    format!("{}: {}: {}: {}", position(source, t.start()), u.mark, u.mark.rule, t.text())
 }
 
 const HEADER: &str = "  offset  length  occurs  item";

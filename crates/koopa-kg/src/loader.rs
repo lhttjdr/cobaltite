@@ -17,6 +17,8 @@ use crate::grammar::SCOPE_SEPARATOR;
 
 const PART_NAMES: &[&str] = &[
     "sequence",
+    "only",
+    "except",
     "as",
     "star",
     "plus",
@@ -175,6 +177,12 @@ impl Walker<'_> {
         }
         Ok(match name {
             "sequence" => seq(self.all_parts(part)?),
+            "only" | "except" => {
+                let dialects: Vec<String> = part.children_named("dialect").iter().map(|d| d.all_text()).collect();
+                let dialects: Vec<&str> = dialects.iter().map(String::as_str).collect();
+                let mark = if name == "only" { only } else { except };
+                mark(&dialects, self.last_part(part)?)
+            }
             "star" => star(self.first_part(part)?),
             "plus" => plus(self.first_part(part)?),
             "identifier" => r(&self.fully_qualified_identifier(part)?),
