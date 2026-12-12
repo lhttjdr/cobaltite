@@ -949,7 +949,9 @@ impl<'g> Parse<'g> {
             Node::Literal { grammar, text } => {
                 self.skip_other(*grammar, Some(text));
                 match self.forward() {
-                    Some(Data::Token(t)) => gs.comparable_eq(*grammar, t.text(), text),
+                    Some(Data::Token(t)) => {
+                        gs.comparable_eq(*grammar, t.text(), text) || self.rest_of_literal(*grammar, t.text(), text)
+                    }
                     _ => false,
                 }
             }
@@ -1138,6 +1140,25 @@ impl<'g> Parse<'g> {
     }
 
     /// `WithKeyword.getKeyword`, memoized per parse and stream position.
+    /// Words with digits in them, like POINTER-32, are several tokens. This is for what comes
+    /// after the first one.
+    fn rest_of_literal(&mut self, g: Gid, first: &str, text: &str) -> bool {
+        // Most literals are a single token, so don't waste time on these.
+        if !text.bytes().any(|b| b.is_ascii_digit()) {
+            return false;
+        }
+        let text = self.grammars.comparable_text(g, text);
+        let mut seen = self.grammars.comparable_text(g, first).to_string();
+        while seen.len() < text.len() && text.starts_with(&seen) {
+            let Some(Data::Token(t)) = self.forward() else { return false };
+            seen.push_str(&self.grammars.comparable_text(g, t.text()));
+        }
+        // Not if it is just the start of a longer word.
+        let goes_on = matches!(self.peek(), Some(Data::Token(t))
+            if t.has_tag(crate::data::Tag::WORD) || t.has_tag(crate::data::Tag::NUMBER) || matches!(t.text(), "-" | "_"));
+        seen == *text && !goes_on
+    }
+
     fn get_keyword(&mut self, g: Gid) -> Rc<str> {
         let peek = self.peek();
         let key = peek.as_ref().map(|d| d.identity()).unwrap_or(DataKey::None);

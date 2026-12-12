@@ -180,7 +180,8 @@ end
 
 def nationalStringLiteral =
     ( 'N' ++ str
-    | %only(FUJITSU) 'NC' ++ str                      # * Fujitsu
+    | %only(FUJITSU HITACHI) 'NC' ++ str              # * Fujitsu, Hitachi
+    | %only(HITACHI) 'ND' ++ str                      # * Hitachi
     )
 end
 

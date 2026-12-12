@@ -61,6 +61,31 @@ fn syntax_of_some() {
     assert_eq!(who("78 N VALUE 5.", "CONTINUE."), ["IBM", "ILE", "TANDEM", "ISO"]);
 }
 
+/// From the manual of Hitachi's extensions (3021-3-605-60), which lists all sections, too.
+#[test]
+fn fujitsu_and_hitachi() {
+    let others = ["IBM", "ILE", "MF", "GC", "ACU", "RM", "TANDEM", "ISO"];
+    let but = |d: &str| DIALECTS.iter().map(|x| x.name).filter(|x| *x != d).collect::<Vec<_>>();
+    assert_eq!(who("01 A PIC N VALUE NC'A'.", "CONTINUE."), others);
+    assert_eq!(who("01 A PIC N VALUE ND'A'.", "CONTINUE."), but("HITACHI"));
+    assert_eq!(who("", "COMPUTE A = B AND NOT C."), others);
+    assert_eq!(who("01 A PIC N POINT-9.", "CONTINUE."), but("HITACHI"));
+    assert_eq!(who("CONSTANT SECTION.\n01 A PIC X VALUE 'A'.", "CONTINUE."), but("FUJITSU"));
+    assert_eq!(who("BASED-STORAGE SECTION.\n01 A PIC X.", "CONTINUE."), but("FUJITSU"));
+}
+
+/// Words with a number are several tokens.
+#[test]
+fn words_with_numbers() {
+    let uses = |data: &str| {
+        let r = parse(&program(data, "CONTINUE."), "IBM");
+        r.dialect_uses.iter().map(|u| (u.mark.rule.to_string(), u.mark.dialects.len())).collect::<Vec<_>>()
+    };
+    // Not the name of a type.
+    assert_eq!(who("01 A POINTER-32.", "CONTINUE."), ["ILE", "GC", "ACU", "RM", "FUJITSU", "HITACHI", "TANDEM", "ISO"]);
+    assert_eq!(uses("01 A PIC N MODE-2."), [("characterTypeClause".to_string(), 1)]);
+}
+
 #[test]
 fn says_where_and_why() {
     let r = parse(&program("01 A PIC X.\n01 B COMP-X PIC 99.", "DISPLAY A AT 0101."), "IBM");

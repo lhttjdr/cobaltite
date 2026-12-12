@@ -247,7 +247,7 @@ impl DataBuilder<'_> {
                 "localStorageSection" => self.enter(Section::LocalStorage, &c),
                 "linkageSection" => self.enter(Section::Linkage, &c),
                 "communicationSection" | "reportSection" | "screenSection" | "threadLocalStorageSection"
-                | "objectStorageSection" | "basedStorageSection" | "constantSection" => self.enter(Section::Other, &c),
+                | "objectStorageSection" | "basedStorageSection" | "constantSection" | "windowSection" => self.enter(Section::Other, &c),
                 "fdFileDescriptionEntry" | "sdFileDescriptionEntry" => self.file_description(&c),
                 "dataDescriptionEntry" => self.entry(&c),
                 "constantEntry" => self.constant(&c),
@@ -269,7 +269,7 @@ impl DataBuilder<'_> {
                         self.p.other(&n, "report group");
                     }
                 }
-                "screenDescriptionEntry" => {
+                "screenDescriptionEntry" | "windowDescriptionEntry" => {
                     if let Some(n) = c.child_named("screenName") {
                         self.p.other(&n, "screen item");
                     }

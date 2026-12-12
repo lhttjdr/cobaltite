@@ -97,7 +97,7 @@ impl Resolver<'_> {
                 "fileName" if is("fdFileDescriptionEntry") || is("sdFileDescriptionEntry") => continue,
                 "reportName" if is("reportDescriptionEntry") => continue,
                 "dataName" if is("reportGroupDescriptionEntry") => continue,
-                "screenName" if is("screenDescriptionEntry") => continue,
+                "screenName" if is("screenDescriptionEntry") || is("windowDescriptionEntry") => continue,
 
                 "section" | "declarativeSection" => {
                     place.section = self.program().procedures.iter().position(|p| Rc::ptr_eq(&p.node, &c));

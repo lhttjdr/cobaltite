@@ -9,7 +9,7 @@
 //! - `F` an entry of the file-control paragraph;
 //! - `X` a whole source, with `~` for the end of a line.
 
-use koopa_parser::{CobolParser, ParserConfig, SourceFormat};
+use koopa_parser::{CobolParser, Dialect, ParserConfig, SourceFormat};
 use koopa_semantics::not_understood;
 
 const HEADER: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. A.\n";
@@ -39,11 +39,22 @@ fn problem(parser: &CobolParser, source: &str) -> Option<String> {
         return Some(format!("does not parse: {:?}", results.errors));
     }
     let skipped: Vec<_> = not_understood(&results.tree.unwrap()).iter().map(|n| n.text()).collect();
-    (!skipped.is_empty()).then(|| format!("skipped: {skipped:?}"))
+    if !skipped.is_empty() {
+        return Some(format!("skipped: {skipped:?}"));
+    }
+    // There are some of these in strict mode only.
+    let objections: Vec<String> = results.warnings.iter().map(|w| w.to_string()).collect();
+    (!objections.is_empty()).then(|| format!("objections: {objections:?}"))
 }
 
 fn check(list: &str) {
-    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    check_for(list, None);
+}
+
+/// With a dialect, it has to have everything on the list, too.
+fn check_for(list: &str, dialect: Option<&str>) {
+    let strict = dialect.map(|d| Dialect::from_name(d).unwrap());
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() }).unwrap();
     let problems: Vec<String> = list
         .lines()
         .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
@@ -68,8 +79,13 @@ fn micro_focus_and_managed() {
 }
 
 #[test]
-fn fujitsu_and_hitachi() {
-    check(include_str!("understood/fujitsu_hitachi.txt"));
+fn fujitsu() {
+    check_for(include_str!("understood/fujitsu.txt"), Some("FUJITSU"));
+}
+
+#[test]
+fn hitachi() {
+    check_for(include_str!("understood/hitachi.txt"), Some("HITACHI"));
 }
 
 #[test]

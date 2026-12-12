@@ -773,6 +773,7 @@ def environmentDivision =
 
   where private def body =
       !( configurationSection
+       | externalProgramSection        # * Hitachi
        | ioSection
        | objectSection
        )
@@ -805,6 +806,15 @@ def configurationSection =
       )+
       [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
   end
+end
+
+# * Hitachi: how to call programs which aren't written in COBOL.
+def externalProgramSection = %only(HITACHI)
+    ( header: 'EXTERNAL-PROGRAM' SECTION . )
+    [ CALL-CONVENTION .
+      ( ((programName : justAName) | alphanumericLiteral) [IS] mnemonicName )*
+      [.]
+    ]
 end
 
 def sourceComputerParagraph =
@@ -1277,6 +1287,9 @@ def selectStatement =
      | sortStatusClause
      | sharingClause
      | paddingClause
+     | processingModeClause
+     | fileLimitClause
+     | trackAreaClause
      ]
 #    [--> .]
     .
@@ -1297,7 +1310,10 @@ def assignUsingClause = %except(IBM ILE TANDEM)
 end
 
 def assignToClause =
-    [TO] [%except(IBM ILE TANDEM) (EXTERNAL | DYNAMIC)] (diskClause | (literal | nonstopFileName | name)+)
+    [TO] [%except(IBM ILE TANDEM) (EXTERNAL | DYNAMIC)] (diskClause | (literal | nonstopFileName | (%not multipleReel) name)+)
+    [multipleReel]
+
+  where private def multipleReel =  [FOR] MULTIPLE (REEL | UNIT)  end
 end
 
 def diskClause =
@@ -1325,9 +1341,25 @@ def reserveClause =
 end
 
 def organizationClause =
-    [ ORGANIZATION [IS] ]
-    [ LINE | %except(IBM ILE TANDEM) (RECORD BINARY | RECORD | BINARY) ]
-    ( SEQUENTIAL | RELATIVE (%not KEY) | INDEXED )
+    ( [ ORGANIZATION [IS] ]
+      [ LINE | %except(IBM ILE TANDEM) (RECORD BINARY | RECORD | BINARY) ]
+      ( SEQUENTIAL | RELATIVE (%not KEY) | INDEXED )
+    | %only(HITACHI) ORGANIZATION [IS] ('CSV' | 'RDB')
+    )
+end
+
+# These three are from before COBOL 85.
+def processingModeClause =
+    'PROCESSING' [MODE] [IS] SEQUENTIAL
+end
+
+def fileLimitClause =
+    ('FILE-LIMIT' [IS] | 'FILE-LIMITS' [ARE])
+    ( (integer | literal | dataName) (THRU | THROUGH) (integer | literal | dataName) )+
+end
+
+def trackAreaClause =
+    'TRACK-AREA' [IS] (integer | dataName) [CHARACTERS]
 end
 
 def accessModeClause =
@@ -1459,6 +1491,9 @@ def applyClause =
     # OS/VS COBOL.
     | (CORE-INDEX | RECORD-OVERFLOW) [ON] (fileName)+
     | REORG-CRITERIA TO dataName ON fileName
+    | %only(HITACHI) ('FORMS-OVERLAY' | 'FORMS-NAME') [TO] dataName [ON] (fileName)+
+    | %only(HITACHI) 'FILE-SHARE' [ON] (fileName)+
+    | %only(HITACHI) 'WINDOW-CONTROL-1'
     )
 end
 
@@ -1544,6 +1579,8 @@ def dataDivision =
       | communicationSection
       | reportSection
       | screenSection
+      | windowSection                  # * Hitachi
+      | subschemaSection               # * Hitachi
       | copyStatement
       )+
   end
@@ -1588,6 +1625,7 @@ def fdFileDescriptionEntry =
     | codeSetClause          # STD.BK sequential, report
     | reportClause           # STD.BK report
     
+    | %only(HITACHI) dataFormat : DATA 'FORMAT' [IS] (STANDARD | 'REVERSE' | NATIVE)
     | dataRecords
     | labelRecords
     | recordingMode
@@ -1721,7 +1759,37 @@ def communicationDescriptionEntry =
     ( communicationDescriptionEntry_format1
     | communicationDescriptionEntry_format2
     | communicationDescriptionEntry_format3
+    | communicationDescriptionEntry_hitachi
     )
+end
+
+# * Hitachi: for its transaction monitors, and for screens.
+def communicationDescriptionEntry_hitachi = %only(HITACHI)
+    CD cdName [FOR] (INPUT | OUTPUT | I-O)
+    [FILE | 'STORAGE' | 'JOURNAL' | PROGRAM | 'COMMAND' | NATIVE | 'HOST' | REPORT | 'WS']
+   ![ 'MAP' 'NAME'                [IS] dataName
+    | 'MAPPING' MODE              [IS] dataName
+    | DATA 'ABSENCE' CODE         [IS] dataName
+    | STATUS [KEY]                [IS] dataName
+    | [SYMBOLIC] TERMINAL         [IS] dataName
+    | MESSAGE DATE                [IS] dataName
+    | MESSAGE TIME                [IS] dataName
+    | 'SYNCHRONOUS' [MODE]        [IS] ('SYNC' | 'ASYNC' | dataName)
+    | 'SWITCHING' [MODE]          [IS] ('NORMAL' | 'PRIOR' | dataName)
+    | NEXT TRANSACTION            [IS] dataName
+    | ('ACTIVE' (TIME | 'INTERVAL') | 'WAITING' TIME) [IS] dataName
+    | DETAIL [MODE]               [IS] ((%not detailEnd) dataName)+
+    | 'RECEIVING' [AREA] LENGTH   [IS] dataName
+    | NATIVE AREA                 [IS] dataName
+    | DESTINATION TYPE            [IS] ('PR' | CRT | dataName)
+    | 'TRANSFER' [MODE]           [IS] dataName
+    | PAGE 'NAME'                 [IS] dataName
+    ]
+    .
+
+  where private def detailEnd =
+      ('MAP' | 'MAPPING' | 'SYNCHRONOUS' | 'SWITCHING' | 'ACTIVE' | 'WAITING' | 'RECEIVING' | 'TRANSFER')
+  end
 end
 
 def communicationDescriptionEntry_format1 =
@@ -1824,6 +1892,87 @@ def screenSection = %except(IBM ILE TANDEM)
     | replaceStatement
     )*
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
+end
+
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# WINDOW SECTION
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# * Hitachi COBOL2002, 3021-3-605-60, chapter 13.
+
+def windowSection = %only(HITACHI)
+    ( header: 'WINDOW' SECTION . )
+    ( windowDescriptionEntry
+    | copyStatement
+    | replaceStatement
+    )*
+    [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
+end
+
+def windowDescriptionEntry =
+    ( ( levelNumber : 88 ) conditionName valueClause
+    | levelNumber [FILLER | (%not windowClause) screenName]
+      ( pictureClause
+      | blankWhenZeroClause
+      | justifiedClause
+      | signClause
+      | globalClause
+      | windowClause
+      | usageClause
+      )*
+    )
+    .
+end
+
+private def windowClause =
+    ( windowPosition : (LINE | COLUMN | COL) [NUMBER] [IS] ( PLUS integer | (range)+ | identifier )
+    | windowRepeat   : 'REPEAT' (LINE | COLUMN) [IS] integer ((THRU | THROUGH) integer | TIMES [WITH integer])
+    | windowRule     : 'RULE' [LINE] [IS] ('SQUARE' | 'TABLE' | ('OVER' | 'UNDER' | 'VERTICAL')+)
+    | windowHelp     : 'HELP'
+                       ( 'WINDOW' [IS] identifier
+                       | KEY [IS] mnemonicName
+                       | (LINE | COLUMN) [NUMBER] [IS] range
+                       )
+    | windowColor    : 'COLOR' [IS] colorOfWindow
+    | windowLetter   : 'LETTER' [IS] ( 'FREE' | ALPHANUMERIC | 'KEIS' | 'WIDE' | 'LONG' | 'DOUBLE'
+                                     | 'EXTEND-1' | 'EXTEND-2' | 'EXTEND-3' )
+    | windowField    : ['FIELD' [TYPE] [IS]] (INPUT | OUTPUT | I-O)
+    | windowReset    : (RESET | 'RESETTED') [RIGHT] [WITH literal]
+    | windowEnter    : 'ENTER-CHECK'
+    | windowStyle    : (BLINK | 'HIGH-INTENSITY' | 'SECRET' | 'REVERSE')
+    | windowSource   : SOURCE [IS] identifier
+    | windowEditing  : USING ( literal | identifier )
+    | valueClause
+    )
+
+  # Not integer, as that could be a name, too, and so any of the words above.
+  where private def range =  integerLiteral [(THRU | THROUGH) integerLiteral]  end
+end
+
+private def colorOfWindow =
+    ('GREEN' | 'WHITE' | 'RED' | 'BLUE' | 'MAGENTA' | 'SKY-BLUE' | 'YELLOW' | 'BLACK')
+end
+
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# SUBSCHEMA SECTION
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# * Hitachi COBOL2002, 3021-3-605-60, chapter 19: structured databases (XDM/SD).
+
+def subschemaSection = %only(HITACHI)
+    ( header: 'SUBSCHEMA' SECTION . )
+    [subschemaDescriptionEntry]
+end
+
+def subschemaDescriptionEntry =
+    'DB' (subschemaName : justAName) WITHIN (schemaName : justAName) [SUPPRESS]
+   ![ INDEX ((%not (STATUS | DETAIL | 'CURSOR')) (databaseIndex : justAName))+
+    | STATUS          [IS] dataName
+    | DETAIL CODE     [IS] dataName
+    | RECORD LENGTH   [IS] dataName
+    | RECORD ['NAME'] [IS] dataName
+    | 'CURSOR' [NUMBER] [IS] dataName
+    | DYNAMIC [KEY]   [IS] dataName
+    ]
+    .
 end
 
 def screenDescriptionEntry =
@@ -2038,7 +2187,12 @@ def dataRecords =
 end
 
 def labelRecords =
-    LABEL ( RECORD [IS] | RECORDS [ARE] ) (OMITTED | STANDARD | (dataName)+)
+    LABEL ( RECORD [IS] | RECORDS [ARE] )
+    ( OMITTED
+    | STANDARD
+    | ((%not 'TOTALING') dataName)+
+      [ 'TOTALING' [AREA] [IS] dataName 'TOTALED' [AREA] [IS] dataName ]
+    )
 end
 
 def recordingMode =
@@ -2174,13 +2328,31 @@ def addressedClause = %only(HITACHI)
 end
 
 # * Fujitsu, Hitachi: how to print it.
-def characterTypeClause = %only(FUJITSU HITACHI)
+def characterTypeClause =
+    ( %only(HITACHI) CHARACTER TYPE [IS] (hitachiMode | hitachiShortMode)+
+    | %only(HITACHI) hitachiMode (hitachiMode | hitachiShortMode)*
+    | %only(FUJITSU) fujitsuMode
+    )
+
+  # * Hitachi: POINT-9 is the size, GAP-1 and INTERVAL-1 the distance, and FORMAT-1 the font.
+  where private def hitachiMode =
+      ( ('POINT-' | 'GAP-' | 'FORMAT-' | 'INTERVAL-') ++ (@NUMBER _)
+      | 'KEIS'
+      | 'WIDE'
+      )
+  end
+
+  # These are too common as names to stand alone.
+  where private def hitachiShortMode =  ('SHORT-1' | 'SHORT' | 'FREE')  end
+
+  where private def fujitsuMode =
     ( CHARACTER TYPE [IS]
       ( printingModes [ [OR] printingModes ]
       | ( characterTypeName : justAName ) [ BY (characterTypeName : justAName) ]
       )
     | ( characterTypeName : ('MODE-1' | 'MODE-2' | 'MODE-3') ) [ BY (characterTypeName : justAName) ]
     )
+  end
 
   where private def printingModes =
       ((%not DEPENDING) printingModeName)+ DEPENDING [ON] qualifiedDataName
@@ -2591,6 +2763,7 @@ end
 
 def usageOperand =
     ( %only(HITACHI) 'ADDRESS'                             # * Hitachi
+    | %only(HITACHI) 'VARIANT'                             # * Hitachi: for OLE.
     | BINARY                                # *ANSI85
     | %only(GC) BINARY-C-LONG [SIGNED | UNSIGNED]
     | %except(IBM ILE TANDEM) BINARY-CHAR   [SIGNED | UNSIGNED]     # *ISO2002 *MF
@@ -2947,11 +3120,105 @@ def statement =
     | resumeStatement
     | nonstopStatement
     | ileStatement
+    | hitachiStatement
     | managedStatement
 
     | verb
       [--> ( endOfStatementMarker | somethingFollowingAStatement )]
     )
+end
+
+# * Hitachi COBOL2002, 3021-3-605-60: chapters 11 (TRANSCEIVE), 13 (WINDOW SECTION), and 19
+# (structured databases).
+private def hitachiStatement =
+    ( transceiveStatement
+    | replyStatement
+    | windowEraseStatement
+    | databaseStatement
+    )
+end
+
+def transceiveStatement = %only(HITACHI)
+    'TRANSCEIVE' cdName FROM identifier INTO identifier
+end
+
+def replyStatement = %only(HITACHI)
+    'REPLY' (identifier)+ UPON ('WINDOW' | mnemonicName)
+    (windowPhrase)*
+end
+
+def windowEraseStatement = %only(HITACHI)
+    ERASE
+    ( ALL ('WINDOW' | 'UNPROTECTED' ['FIELD'])
+    | 'UNPROTECTED' ['FIELD'] (identifier)+
+    | ('FIELD' | 'ATTRIBUTE') (identifier)+
+    )
+end
+
+private def windowPhrase =
+    ( USING ONLY DATA
+    | 'AUTO-ADVANCE'
+    | [WITH] NO 'WAIT'
+    | [BY] END KEY
+    | 'BUZZER'
+    | [IN] NUMERIC MODE
+    | FIRST 'FIELD' [IS] identifier
+    | 'AUTO-SHIFT' integer
+    | [WITH] TERMINAL [IN] [ORDER]
+    | 'HELP' (LINE | COLUMN) [NUMBER] [IS]
+      (integer | dataName) [(THRU | THROUGH) (integer | dataName)]
+    )
+end
+
+def databaseStatement = %only(HITACHI)
+    ( 'CONNECT' 'CURRENT' recordView TO (setView)+
+    | 'DISCONNECT' 'CURRENT' recordView FROM (setView)+
+    | 'RECONNECT' 'CURRENT' recordView WITHIN (setView)+
+    | ERASE [ALL] 'CURRENT' recordView [retaining]
+    | ('FETCH' | 'FIND') [[FOR] 'UPDATE']
+      ( DATA AREA [IS] dataName (FIRST | LAST | NEXT | 'PRIOR')
+        [(%not (WITH | WITHIN)) recordView]
+        (WITH (pathName : justAName) | WITHIN setView)
+        ![ ADVANCING | INDEXED [BY] databaseIndex | searchClause ]
+      | 'CURRENT' [currentRecord] [retaining] [USING dataName]
+      | (FIRST | LAST | NEXT | 'PRIOR' | DYNAMIC | [RELATIVE] (integer | %not (recordView WITHIN) identifier))
+        [(%not WITHIN) recordView] [WITHIN setView]
+        ![ INDEXED [BY] databaseIndex | INTO dataName | searchClause | retaining | USING dataName ]
+      )
+    | 'GET' DATA AREA [IS] dataName NEXT
+      [(%not (WITHIN | INTO)) recordView] [WITHIN setView] [INTO dataName]
+    | 'GET' (%not '=') recordView [INTO dataName]
+    | 'MODIFY' recordView [FROM dataName]
+    | 'NULLIFY' 'CURRENT' [currentRecord]
+    | 'STORE' recordView [FROM dataName] [retaining]
+    )
+
+  where def recordView    =  justAName  end
+  where def setView       =  (%not verb) justAName  end
+  where def databaseIndex =  justAName  end
+
+  where private def currentRecord =
+      ( ('OWNER' | 'MEMBER') OF setView
+      | (%not ('RETAINING' | USING)) recordView
+      )
+  end
+
+  where def retaining =
+      'RETAINING' [RECORD] ((%not 'CURRENCY') setView)* ['CURRENCY']
+  end
+
+  where def searchClause =
+      'WHERE' searchTerm ((AND | OR) searchTerm)*
+
+    where private def searchTerm =
+        [NOT]
+        ( '(' searchTerm ((AND | OR) searchTerm)* ')'
+        | operand relop operand
+        )
+    end
+
+    where private def operand =  ('CONTENT' OF identifier | KEY | literal | identifier)  end
+  end
 end
 
 # [MF managed COBOL]
@@ -3313,6 +3580,7 @@ end
 def acceptStatement =
     ACCEPT 
     ( acceptFromDate
+    | acceptFromWindow                                         # * Hitachi
     | %except(IBM ILE TANDEM) acceptScreenSizeData             # GNUCobol
     | %except(IBM ILE TANDEM) acceptFromCommandLine            # GNUCobol
     | acceptFromOther
@@ -3325,6 +3593,13 @@ def acceptStatement =
     )
         
     [%except(IBM TANDEM) `end : END-ACCEPT]
+end
+
+def acceptFromWindow = %only(HITACHI)
+    (identifier)+ FROM
+    ( 'WINDOW' (%not 'HANDLE') (windowPhrase)*
+    | mnemonicName (windowPhrase)+
+    )
 end
 
 def acceptFromMnemonic =
@@ -3554,7 +3829,10 @@ end
 ## -----------------------------------------------------------------------------
 
 def cancelStatement =
-    CANCEL (identifier | alphanumeric)+
+    CANCEL
+    ( %only(HITACHI) MESSAGE [(literal | identifier) [WITH identifier]]
+    | (identifier | alphanumeric)+
+    )
 end
 
 ## #############################################################################
@@ -3608,14 +3886,14 @@ def computeStatement =
     ((qualifiedDataName (%not memberStart) [pointedAt] | managedExpression) [ROUNDED])+
     ('=' | EQUAL)
     ( arithmeticExpression (%not booleanOperator)
-    | booleanExpression                # * Fujitsu
+    | booleanExpression                # * Fujitsu, Hitachi
     )
     ![onSizeError | notOnSizeError]
     [`end : END-COMPUTE]
 end
 
-# * Fujitsu: NOT (A OR B) AND C, for boolean items.
-def booleanExpression = %only(FUJITSU)
+# * Fujitsu, Hitachi: NOT (A OR B) AND C, for boolean items.
+def booleanExpression = %only(FUJITSU HITACHI)
     booleanTerm ((OR | 'EXOR') booleanTerm)*
 
   where private def booleanTerm   =  booleanFactor (AND booleanFactor)*  end
@@ -3678,8 +3956,11 @@ end
 ## -----------------------------------------------------------------------------
 
 def disableStatement = %except(IBM ILE)
-    DISABLE (INPUT [TERMINAL] | I-O TERMINAL | OUTPUT)
+    DISABLE
+    ( (INPUT [TERMINAL] | I-O TERMINAL | OUTPUT)
             cdName [WITH] KEY (literal | identifier)
+    | %only(HITACHI) cdName [WITH identifier]
+    )
 end
 
 ## #############################################################################
@@ -3689,6 +3970,8 @@ end
 def displayStatement =
     DISPLAY
     ( displayObject
+    | %only(HITACHI) ( dataName (THRU | THROUGH) dataName | identifier )+
+      UPON ('WINDOW' (windowPhrase)* | mnemonicName (windowPhrase)+)
     | [positionSpecification]                                  # [MF - MS COBOL]
       ( %except(IBM ILE TANDEM) ERASE                                                  # [MF - MS COBOL]
       | %only(ACU GC MF) OMITTED                                                # [ACUCOBOL-GT]
@@ -4037,8 +4320,11 @@ end
 ## -----------------------------------------------------------------------------
 
 def enableStatement = %except(IBM ILE)
-    ENABLE (INPUT [TERMINAL] | I-O TERMINAL | OUTPUT)
+    ENABLE
+    ( (INPUT [TERMINAL] | I-O TERMINAL | OUTPUT)
             cdName [WITH] KEY (literal | identifier)
+    | %only(HITACHI) cdName [WITH identifier]
+    )
 end
 
 ## #############################################################################
@@ -4297,6 +4583,7 @@ def exitStatement =
       | %except(GC ACU RM TANDEM ILE) METHOD             # STD.BK
       | FUNCTION           # STD.BK
       | %only(MF) ITERATOR           # *.NET
+      | %only(HITACHI) USE
      )]
     
     [ %except(IBM ILE TANDEM) (returningPhrase | raisingPhrase)]
@@ -4400,6 +4687,7 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE)
     INVOKE
     ( identifier [%only(MF) AS (OBJECT | identifier)] (literal | identifier)
     | %only(MF) identifier                             # [MF managed COBOL]
+    | %only(HITACHI) literal literal                   # * Hitachi: for OLE.
     )
     
     [ USING
@@ -4418,6 +4706,7 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE)
         | literal    (%not moreArithmeticOp)
         | arithmeticExpression
         )
+      | %only(HITACHI) 'NAMED' (literal | identifier)  # * Hitachi: the name of the preceding argument.
       )+
     ]
 
@@ -4677,8 +4966,9 @@ def openStatement =
     )+
 
   where private def openOptions =
-      ( REVERSED
-      | [WITH] (NO REWIND | LOCK)
+      ( REVERSED [afterwards]
+      | [WITH] NO REWIND [afterwards]
+      | [WITH] LOCK
       | %only(TANDEM ACU GC) [WITH]
         ( 'TIME' 'LIMITS'                         # HP NonStop
         | ('SHARED' | 'PROTECTED' | 'EXCLUSIVE')  # HP NonStop
@@ -4689,6 +4979,8 @@ def openStatement =
       )*
   end
 
+  # OS/VS COBOL, Hitachi: what to do with the tape in the end.
+  where private def afterwards =  ('LEAVE' | 'REREAD' | 'DISP')  end
 
   where def sharingPhrase = %except(IBM ILE TANDEM)
       SHARING [WITH] ( ALL [OTHER] | NO [OTHER] | READ ONLY )
@@ -4901,11 +5193,14 @@ def receiveStatement = %except(IBM ILE)
        | onException
        | notOnException
        ]                                                                # *ACU
-    | cdName (MESSAGE | SEGMENT) [INTO] identifier
+    | cdName (MESSAGE | SEGMENT) [INTO] identifier (%not hitachiPhrase)
        [noData]
        [withData]
+    | %only(HITACHI) cdName ([FIRST] SEGMENT | MESSAGE) [INTO identifier] (hitachiPhrase)*
     )
     [`end : END-RECEIVE]
+
+  where private def hitachiPhrase =  (BEFORE 'ERASING' | 'WAITING')  end
 end
 
 def noData =
@@ -4922,7 +5217,7 @@ end
 ## -----------------------------------------------------------------------------
 
 def releaseStatement =
-    RELEASE recordName [FROM identifier]
+    RELEASE recordName [FROM (identifier | %except(IBM ILE TANDEM) literal)]
 end
 
 ## #############################################################################
@@ -4974,7 +5269,7 @@ end
 ## -----------------------------------------------------------------------------
 
 def rollbackStatement = %except(IBM TANDEM ISO)
-    ROLLBACK
+    ROLLBACK [%only(HITACHI) WITH 'STOPPING']
 end
 
 # Refs:
@@ -5024,12 +5319,18 @@ def sendStatement = %except(IBM ILE)
                   )                                                     # *ACU
     | cdName [FROM identifier]
            [ [WITH] (ESI | EMI | EGI | identifier)
-             [(BEFORE | AFTER) [ADVANCING] ( PAGE
+             [(BEFORE | AFTER) [ADVANCING] (%not 'RECEIVING') ( PAGE
                                            | (zero | integer | identifier) [LINE | LINES]
                                            | mnemonicName
                                            )
              ]
              [REPLACING [LINE]]
+           ]
+           [ %only(HITACHI)
+             ( BEFORE 'RECEIVING' [MESSAGE] [INTO] identifier
+             | PAGE CONTROL [IS] identifier
+             | NO 'REPLY'
+             )
            ]
     )
 end
@@ -5103,6 +5404,8 @@ def setStatement =
     | setScreenAttribute
     | setLastException
     | setLocale
+    | setForWindow
+    | setProperty
     | setOther
     )
     [(%not endOfDefinition) (unknown: --> somethingFollowingAStatement)]
@@ -5112,6 +5415,27 @@ end
 private def setEnvironmentVariable = %except(IBM ILE TANDEM ISO)
     (environment: ENVIRONMENT (literal | identifier))
     (to: TO (literal | identifier))
+end
+
+# * Hitachi: for the WINDOW SECTION.
+private def setForWindow = %only(HITACHI)
+    ( 'FIELD' (identifier)+ TO
+      ( 'ATTRIBUTE'
+      | ( colorOfWindow
+        | 'HIGH-INTENSITY' | 'LOW-INTENSITY' | 'PROTECT' | 'SECRET'
+        | [NO] (BLINK | 'REVERSE')
+        )+
+      )
+    | 'BACK' ['CURSOR'] KEY TO integer
+    | 'FIXED-SCROLL-LINE' TO integer integer
+    )
+end
+
+# * Hitachi: the properties of OLE objects.
+private def setProperty = %only(HITACHI)
+    ( identifier TO (literal | identifier) WITH identifier
+    | (literal | identifier) WITH identifier TO (literal | identifier)
+    )
 end
 
 # ISO 2002
@@ -5204,7 +5528,7 @@ def startStatement =
     
     [noLock]              # [FJ COBOL2000]
     
-    [ %except(IBM ILE) (FIRST | LAST)
+    [ %except(IBM ILE) (FIRST | LAST) [%only(HITACHI) [RECORD] KEY [IS] identifier]
     | KEY [IS] generic identifier [position]      # HP NonStop
     | KEY relop (literal | identifier)
       [%except(IBM ILE TANDEM) [WITH] LENGTH arithmeticExpression]
@@ -5388,7 +5712,8 @@ def useStatement =
     ( errorDeclarative
     | debugDeclarative
     | labelDeclarative
-    | beforeReportingDeclarative)
+    | beforeReportingDeclarative
+    | windowDeclarative)
 end
 
 def errorDeclarative =    
@@ -5413,8 +5738,12 @@ def debugDeclarative =
     )*
 end
 
+def windowDeclarative = %only(HITACHI)
+    [FOR] 'WINDOW' [ON] (dataName)+
+end
+
 def labelDeclarative =
-    [GLOBAL] AFTER [STANDARD]
+    [GLOBAL] (AFTER | BEFORE) [STANDARD]
     [ BEGINNING | ENDING ]
     [ FILE | REEL | UNIT ]
     LABEL PROCEDURE [ON]
@@ -5444,13 +5773,14 @@ end
 ## WAIT statement. Micro Focus COBOL.
 ## -----------------------------------------------------------------------------
 
-def waitStatement = %only(MF ACU GC)
-    ( WAIT [FOR] threadPointer
+def waitStatement =
+    ( %only(MF ACU GC) WAIT [FOR] threadPointer
         [RETURNING [INTO] identifier]
         [STATUS [IS] identifier]
         ![onException | notOnException]
         [`end : END-WAIT]
-    | WAIT [FOR] eventPointer
+    | %only(MF ACU GC) WAIT [FOR] eventPointer
+    | %only(HITACHI) WAIT
     )
 end
 
@@ -5796,6 +6126,9 @@ def sectionStart =
     | OBJECT
     | REPORT
     | SCREEN
+    | 'WINDOW'                # * Hitachi
+    | 'SUBSCHEMA'             # * Hitachi
+    | 'EXTERNAL-PROGRAM'      # * Hitachi
     ) SECTION .
 end
 
@@ -6618,7 +6951,7 @@ end
 
 private def justAName =
     (%not hexadecimalLiteral)
-    (%not (('Z' | 'U' | 'UX' | 'B' | 'N' | 'NC') ++ (@STRING _)))
+    (%not (('Z' | 'U' | 'UX' | 'B' | 'N' | 'NC' | 'ND') ++ (@STRING _)))
     (%not verbPhrase)
     ( cobolWord
     | cobolWord: 'OPTIONS'             # Issue 2: only a keyword as the start of a paragraph.
@@ -6638,6 +6971,16 @@ private def verbPhrase =
     | 'END-TRY'
     | 'END-SYNC'
     | ('ATTACH' | 'DETACH') ('METHOD' | 'DELEGATE' | 'NEW')
+    | 'TRANSCEIVE' cobolWord FROM
+    | ('CONNECT' | 'DISCONNECT' | 'RECONNECT' | 'NULLIFY') 'CURRENT'
+    | ('FETCH' | 'FIND')
+      ( 'CURRENT'
+      | FOR 'UPDATE'
+      | DATA AREA
+      | RELATIVE (integer | cobolWord)
+      | (FIRST | LAST | NEXT | 'PRIOR') ([cobolWord] WITHIN | cobolWord (INDEXED | INTO | 'WHERE' | 'RETAINING'))
+      )
+    | 'GET' DATA AREA
     )
 end
 
