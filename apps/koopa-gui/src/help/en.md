@@ -60,6 +60,7 @@ in the project, and the copybooks which were not found.
   (Ctrl+F) only searches the file itself.
 - With `sql = "oracle"` (Pro*COBOL) or `sql = "db2"` (Db2 for z/OS), a program which includes **SQLCA**, **ORACA** (Oracle) or **SQLDA** (Db2) gets a built-in version if the project has none. It is marked "built in". Copybooks in the project's own folders always come first.
 - For **CICS** programs no setting is needed. `DFHAID` and `DFHBMSCA` are built in as well, and the EIB fields (`EIBAID`, `EIBCALEN`, …) and `DFHCOMMAREA` are known in programs which have EXEC CICS or copy a `DFH…` copybook.
+- For **IBM MQ** programs no setting is needed. Built in are the constants (`CMQV`) and, with and without initial values (`…V` and `…L`), `CMQMD`, `CMQOD`, `CMQGMO`, `CMQPMO`, `CMQTM`, `CMQTMC2` and `CMQDLH`. The constants for PCF commands are not.
 - For **OpenTP1** programs no setting is needed either. The copybooks of its XATMI and TX interfaces are built in: `TPSTATUS`, `TPSVCDEF`, `TPSVCRET`, `TPTYPE`, `TXSTATUS` and `TXINFDEF`. The templates `DCTRN`, `DCRPC`, `DCMCF` and the other `DC…` are not, as each site completes its own: add their folder (or `examples/COBOL` of OpenTP1) to the copybook folders.
 - Code with a blue background was **skipped**: the grammar does not know it.
 - Click a **name** to see what it is, where it is defined and used, and which

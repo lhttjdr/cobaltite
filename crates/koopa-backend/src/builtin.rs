@@ -1,4 +1,4 @@
-//! Copybooks which belong to CICS, OpenTP1 or a precompiler rather than to a project.
+//! Copybooks which belong to CICS, MQ, OpenTP1 or a precompiler rather than to a project.
 //! Ours stand in for those of the vendor when a project does not have them.
 //!
 //! They are written to disk, so that they are found, read and opened the way
@@ -29,6 +29,25 @@ const CICS: &[(&str, &str)] = &[
     ("DFHBMSCA.cpy", include_str!("../builtin/cics/DFHBMSCA.cpy")),
 ];
 
+/// For the calls of IBM MQ.
+const MQ: &[(&str, &str)] = &[
+    ("CMQV.cpy", include_str!("../builtin/mq/CMQV.cpy")),
+    ("CMQMDV.cpy", include_str!("../builtin/mq/CMQMDV.cpy")),
+    ("CMQMDL.cpy", include_str!("../builtin/mq/CMQMDL.cpy")),
+    ("CMQODV.cpy", include_str!("../builtin/mq/CMQODV.cpy")),
+    ("CMQODL.cpy", include_str!("../builtin/mq/CMQODL.cpy")),
+    ("CMQGMOV.cpy", include_str!("../builtin/mq/CMQGMOV.cpy")),
+    ("CMQGMOL.cpy", include_str!("../builtin/mq/CMQGMOL.cpy")),
+    ("CMQPMOV.cpy", include_str!("../builtin/mq/CMQPMOV.cpy")),
+    ("CMQPMOL.cpy", include_str!("../builtin/mq/CMQPMOL.cpy")),
+    ("CMQTMV.cpy", include_str!("../builtin/mq/CMQTMV.cpy")),
+    ("CMQTML.cpy", include_str!("../builtin/mq/CMQTML.cpy")),
+    ("CMQTMC2V.cpy", include_str!("../builtin/mq/CMQTMC2V.cpy")),
+    ("CMQTMC2L.cpy", include_str!("../builtin/mq/CMQTMC2L.cpy")),
+    ("CMQDLHV.cpy", include_str!("../builtin/mq/CMQDLHV.cpy")),
+    ("CMQDLHL.cpy", include_str!("../builtin/mq/CMQDLHL.cpy")),
+];
+
 /// For XATMI and TX, the interfaces which OpenTP1 took over from X/Open.
 const XOPEN: &[(&str, &str)] = &[
     ("TPSTATUS.cpy", include_str!("../builtin/xopen/TPSTATUS.cpy")),
@@ -53,6 +72,7 @@ pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
     add("cics", CICS);
     // Nor for these, as little else has such names.
     add("xopen", XOPEN);
+    add("mq", MQ);
     paths
 }
 
@@ -119,7 +139,7 @@ mod tests {
 
     #[test]
     fn fits_every_source_format() {
-        for (name, text) in ORACLE.iter().chain(DB2).chain(CICS).chain(XOPEN) {
+        for (name, text) in ORACLE.iter().chain(DB2).chain(CICS).chain(XOPEN).chain(MQ) {
             assert!(text.lines().all(|l| l.len() <= 72 && l.is_ascii() && l.starts_with("      ")), "{name}");
         }
     }
