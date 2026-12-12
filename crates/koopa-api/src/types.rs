@@ -75,7 +75,8 @@ pub struct ParserSettings {
     pub line_endings: String,
     pub sticky_line_endings: bool,
     pub tab_length: u32,
-    /// Explicit tab stops (columns); empty means "every `tab_length`".
+    /// Explicit tab stops, ascending: the number of columns before each, so 7
+    /// is column 8. After the last one, or without any, every `tab_length`.
     pub tab_stops: Vec<u32>,
     /// Extra XPath columns in the batch overview.
     pub custom_columns: Vec<CustomColumn>,
@@ -327,6 +328,8 @@ pub struct ParseResult {
     /// switch to another one.)
     pub format: SourceFormat,
     pub tab_length: u32,
+    /// See [`ParserSettings::tab_stops`].
+    pub tab_stops: Vec<u32>,
     /// False if the input could not be read, or was not accepted by the
     /// parser (Java `ParseResults.isValidInput`).
     pub valid_input: bool,

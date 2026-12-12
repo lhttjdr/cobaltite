@@ -112,6 +112,7 @@ impl Session {
             text,
             format,
             tab_length: settings.tab_length.max(1),
+            tab_stops: settings.tab_stops.clone(),
             valid_input: accepted,
             tokens: c.tokens,
             expansions: c.expansions,

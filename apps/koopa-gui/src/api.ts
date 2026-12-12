@@ -106,6 +106,8 @@ export interface ParseResult {
   /** The format it was read in, never "auto". */
   format: SourceFormat;
   tab_length: number;
+  /** Ascending: the number of columns before each stop. */
+  tab_stops: number[];
   valid_input: boolean;
   tokens: TokenInfo[];
   expansions: Expansion[];

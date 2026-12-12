@@ -1,7 +1,7 @@
 // The columns of the source: a ruler above it, and lines between the areas
 // of its reference format. Columns count as the parser counts them: tabs go
 // to the next stop, and full width characters take two.
-import { Compartment, EditorState, type Extension, RangeSetBuilder } from "@codemirror/state";
+import { Compartment, EditorState, type Extension, Facet, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, type Panel, showPanel, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { SourceFormat } from "./api";
 import { h } from "./dom";
@@ -40,14 +40,27 @@ const LENGTH = 250;
 const isWide = (code: number): boolean =>
   !(code <= 0xff || (code >= 0xff61 && code <= 0xffdc) || (code >= 0xffe8 && code <= 0xffee));
 
-/** The column, from 1, behind a text at the start of a line. */
-export function columnAfter(text: string, tabLength: number): number {
-  let column = 0;
+export interface Tabs {
+  length: number;
+  /** Ascending: the number of columns before each stop. */
+  stops: number[];
+}
+
+const tabsOf = Facet.define<Tabs, Tabs>({ combine: (all) => all[0] ?? { length: 8, stops: [] } });
+
+/** The number of columns before what follows a text, which has `column` before it. */
+export function advance(column: number, text: string, { length, stops }: Tabs): number {
   for (const c of text) {
-    if (c === "\t") column = (Math.floor(column / tabLength) + 1) * tabLength;
+    if (c === "\t") column = stops.find((s) => s > column) ?? (Math.floor(column / length) + 1) * length;
     else column += isWide(c.codePointAt(0)!) ? 2 : 1;
   }
-  return column + 1;
+  return column;
+}
+
+/** The line, and the column in it, of an offset; from 1. */
+export function positionOf(state: EditorState, offset: number): { line: number; column: number } {
+  const line = state.doc.lineAt(offset);
+  return { line: line.number, column: advance(0, line.text.slice(0, offset - line.from), state.facet(tabsOf)) + 1 };
 }
 
 /** The area a column is in, for showing; empty if there are none. */
@@ -60,17 +73,56 @@ export function areaAt(format: SourceFormat, column: number): string {
 const wideMark = Decoration.mark({ class: "cm-wide" });
 const WIDE = /[ᄀ-ᅟ⺀-〾ぁ-꓏가-힣豈-﫿︰-﹯！-｠￠-￦]+/g;
 
-/** The same for text which is not part of a document. */
-export function markWide(text: string): (Node | string)[] {
-  const out: (Node | string)[] = [];
-  let from = 0;
-  for (const m of text.matchAll(WIDE)) {
-    out.push(text.slice(from, m.index), h("span", { class: "cm-wide" }, m[0]));
-    from = m.index + m[0].length;
-  }
-  out.push(text.slice(from));
-  return out;
+/** A tab goes to the next multiple of its size, which this makes the stop. */
+const tabStyle = (stop: number): string => `tab-size: ${stop}`;
+
+/** The same for text which is not part of a document, with `column` columns before it. */
+export function markText(text: string, column: number, tabs: Tabs): (Node | string)[] {
+  return text.split(/(\t)/).flatMap((part) => {
+    column = advance(column, part, tabs);
+    if (part === "\t") return [h("span", { style: tabStyle(column) }, part)];
+    const out: (Node | string)[] = [];
+    let from = 0;
+    for (const m of part.matchAll(WIDE)) {
+      out.push(part.slice(from, m.index), h("span", { class: "cm-wide" }, m[0]));
+      from = m.index + m[0].length;
+    }
+    return [...out, part.slice(from)];
+  });
 }
+
+/** The tabs of a document. Those of equal length need no help. */
+const tabMarks = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    constructor(view: EditorView) {
+      this.decorations = this.build(view);
+    }
+    update(u: ViewUpdate) {
+      if (u.docChanged || u.viewportChanged || u.startState.facet(tabsOf) !== u.state.facet(tabsOf)) this.decorations = this.build(u.view);
+    }
+    build(view: EditorView): DecorationSet {
+      const tabs = view.state.facet(tabsOf);
+      const b = new RangeSetBuilder<Decoration>();
+      if (!tabs.stops.length) return b.finish();
+      for (const { from, to } of view.visibleRanges) {
+        for (let pos = from; pos <= to;) {
+          const line = view.state.doc.lineAt(pos);
+          let column = 0;
+          let at = line.from;
+          for (const part of line.text.split(/(\t)/)) {
+            column = advance(column, part, tabs);
+            if (part === "\t") b.add(at, at + 1, Decoration.mark({ attributes: { style: tabStyle(column) } }));
+            at += part.length;
+          }
+          pos = line.to + 1;
+        }
+      }
+      return b.finish();
+    }
+  },
+  { decorations: (v) => v.decorations },
+);
 
 const wide = ViewPlugin.fromClass(
   class {
@@ -127,9 +179,7 @@ function ruler(format: SourceFormat): (view: EditorView) => Panel {
       },
     });
     const mark = () => {
-      const { head } = view.state.selection.main;
-      const line = view.state.doc.lineAt(head);
-      at(cursor, columnAfter(line.text.slice(0, head - line.from), view.state.tabSize), 1);
+      at(cursor, positionOf(view.state, view.state.selection.main.head).column, 1);
     };
     const onScroll = () => place();
     return {
@@ -151,14 +201,16 @@ function ruler(format: SourceFormat): (view: EditorView) => Panel {
 
 const compartment = new Compartment();
 
-const extensions = (format: SourceFormat, tabLength: number): Extension => [
+const extensions = (format: SourceFormat, tabs: Tabs): Extension => [
   showPanel.of(ruler(format)),
   EditorView.editorAttributes.of({ class: `columns-${format}` }),
-  EditorState.tabSize.of(tabLength),
+  EditorState.tabSize.of(tabs.length),
+  tabsOf.of(tabs),
+  tabMarks,
 ];
 
 /** To be part of an editor for sources. */
-export const columns = (): Extension => [wide, compartment.of(extensions("free", 8))];
+export const columns = (): Extension => [wide, compartment.of(extensions("free", { length: 8, stops: [] }))];
 
 /** Shows the columns of a format. */
-export const setColumns = (format: SourceFormat, tabLength: number) => compartment.reconfigure(extensions(format, tabLength));
+export const setColumns = (format: SourceFormat, tabs: Tabs) => compartment.reconfigure(extensions(format, tabs));

@@ -209,6 +209,7 @@ export const zh: Messages = {
     encoding: "编码",
     tabLength: "制表符宽度",
     tabStops: "制表位",
+    tabStopsHint: "每个制表位左侧的列数：7 表示跳到第 8 列",
     copybooks: "Copybook",
     copybooksHint: "先找程序所在的文件夹，再从上到下查找",
     expand: "展开 COPY、REPLACE 和 EXEC SQL INCLUDE",

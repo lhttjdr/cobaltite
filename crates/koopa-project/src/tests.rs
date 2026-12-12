@@ -118,6 +118,7 @@ fn mistakes_have_a_line() {
     assert_eq!(line("[source\n"), Some(1));
     assert!(Config::parse("[source]\nencoding = \"klingon\"\n").is_err());
     assert!(Config::parse("[source]\ntab-length = 0\n").is_err());
+    assert!(Config::parse("[source]\ntab-stops = [11, 7]\n").is_err());
     let bad = Config::parse("[project]\nexclude = [\"a[\"]\n").unwrap();
     assert!(Project::new(Path::new("."), bad).is_err());
 }

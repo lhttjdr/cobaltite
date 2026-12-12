@@ -213,8 +213,8 @@ export class ProjectSettings {
         this.textField(p.extraCharacters, c.copybooks["extra-word-characters"], (v) => this.set((x) => { x.copybooks["extra-word-characters"] = v; })),
         this.number(p.tabLength, c.source["tab-length"], 1, (v) => this.set((x) => { x.source["tab-length"] = v; })),
         this.textField(p.tabStops, c.source["tab-stops"].join(", "), (v) => this.set((x) => {
-          x.source["tab-stops"] = listOf(v).map(Number).filter((n) => Number.isInteger(n) && n > 0);
-        })),
+          x.source["tab-stops"] = listOf(v).map(Number).filter((n) => Number.isInteger(n) && n > 0).sort((a, b) => a - b);
+        }), p.tabStopsHint),
         this.select(p.lineEndings, c.parser["line-endings"], LINE_ENDINGS, (v) => this.set((x) => { x.parser["line-endings"] = v; }))),
       this.checkbox(p.stickyLineEndings, c.parser["sticky-line-endings"], (v) => this.set((x) => { x.parser["sticky-line-endings"] = v; })),
       this.checkbox(p.javaXPath, c.parser["java-xpath"], (v) => this.set((x) => { x.parser["java-xpath"] = v; })));

@@ -69,6 +69,7 @@ impl MockBackend {
             text,
             format,
             tab_length: settings.tab_length,
+            tab_stops: settings.tab_stops.clone(),
             valid_input: true,
             tokens,
             tree,

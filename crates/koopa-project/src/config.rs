@@ -200,6 +200,10 @@ impl Config {
         if self.overrides.iter().filter_map(|o| o.tab_length).chain([self.source.tab_length]).any(|n| n == 0) {
             return Err(ConfigError::new("tab-length must be at least 1"));
         }
+        let mut stops = self.overrides.iter().filter_map(|o| o.tab_stops.as_ref()).chain([&self.source.tab_stops]);
+        if stops.any(|s| !s.is_sorted()) {
+            return Err(ConfigError::new("tab-stops must be in ascending order"));
+        }
         Ok(())
     }
 }

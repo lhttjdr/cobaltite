@@ -209,6 +209,7 @@ export const ja: Messages = {
     encoding: "文字コード",
     tabLength: "タブ幅",
     tabStops: "タブ位置",
+    tabStopsHint: "各タブ位置の左側の桁数: 7 は 8 桁目を表します",
     copybooks: "コピー句",
     copybooksHint: "プログラムのフォルダーの次に、上から順に検索します",
     expand: "COPY、REPLACE、EXEC SQL INCLUDE を展開する",

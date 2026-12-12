@@ -15,7 +15,7 @@ import {
 import { defaultKeymap } from "@codemirror/commands";
 import { search, searchKeymap, highlightSelectionMatches, gotoLine } from "@codemirror/search";
 import type { Message, ParseResult } from "./api";
-import { columnAfter, columns, setColumns } from "./columns";
+import { columns, positionOf, setColumns } from "./columns";
 import { type ExpansionHost, expansions, loadExpansions } from "./expansions";
 import { backendText, t as texts } from "./i18n";
 import type { OffsetMap } from "./offsets";
@@ -109,9 +109,8 @@ export function createSourceView(opts: SourceViewOptions): EditorView {
     useField,
     EditorView.updateListener.of((u) => {
       if (u.selectionSet || u.docChanged) {
-        const { head } = u.state.selection.main;
-        const line = u.state.doc.lineAt(head);
-        opts.onPosition(line.number, columnAfter(line.text.slice(0, head - line.from), u.state.tabSize));
+        const { line, column } = positionOf(u.state, u.state.selection.main.head);
+        opts.onPosition(line, column);
       }
       if (u.selectionSet && u.transactions.some((t) => t.isUserEvent("select"))) {
         opts.onCursor(u.state.selection.main.head);
@@ -126,9 +125,9 @@ export function loadDocument(
   result: ParseResult,
   map: OffsetMap,
 ): void {
-  const { text, tokens, messages, format, tab_length } = result;
+  const { text, tokens, messages, format, tab_length, tab_stops } = result;
   const docLen = () => view.state.doc.length;
-  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, effects: setColumns(format, tab_length) });
+  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, effects: setColumns(format, { length: tab_length, stops: tab_stops }) });
 
   const tb = new RangeSetBuilder<Decoration>();
   for (const t of tokens) {

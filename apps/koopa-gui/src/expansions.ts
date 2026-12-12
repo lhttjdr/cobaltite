@@ -4,7 +4,7 @@
 import { EditorState, type Extension, RangeSet, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, GutterMarker, lineNumberWidgetMarker, WidgetType } from "@codemirror/view";
 import type { ExpandedLine, Expansion, ParseResult } from "./api";
-import { markWide } from "./columns";
+import { advance, markText } from "./columns";
 import { h } from "./dom";
 import { t } from "./i18n";
 import type { OffsetMap } from "./offsets";
@@ -106,12 +106,15 @@ class ExpansionWidget extends WidgetType {
   private line(l: ExpandedLine): HTMLElement {
     const nested = !samePath(l.resource, this.expansion.resource);
     const el = h("div", { class: `copied-line${nested ? " nested" : ""}`, title: nested ? `${basename(l.resource)} ${l.line}` : null });
+    const tabs = { length: this.result.tab_length, stops: this.result.tab_stops };
+    let column = 0;
     for (const token of l.tokens) {
       const info = this.result.tokens[token.token];
       // Those in the REPLACING phrase are words of that statement.
       const classes = info.categories.filter((c) => c !== "replaced" && !(token.replaced && c === "keyword")).map((c) => `tok-${c}`);
       if (token.replaced) classes.push("copied-replaced");
-      const span = h("span", { class: classes.join(" "), title: token.replaced ? t.file.replaced : null }, markWide(token.text));
+      const span = h("span", { class: classes.join(" "), title: token.replaced ? t.file.replaced : null }, markText(token.text, column, tabs));
+      column = advance(column, token.text, tabs);
       span.dataset.token = String(token.token);
       el.append(span);
     }

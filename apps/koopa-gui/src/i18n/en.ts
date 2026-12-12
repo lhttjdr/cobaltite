@@ -198,6 +198,7 @@ export const en = {
     encoding: "Encoding",
     tabLength: "Tab length",
     tabStops: "Tab stops",
+    tabStopsHint: "Columns before each stop: 7 is column 8",
     copybooks: "Copybooks",
     copybooksHint: "Folders are searched from top to bottom, after that of the program",
     expand: "Expand COPY, REPLACE and EXEC SQL INCLUDE",
