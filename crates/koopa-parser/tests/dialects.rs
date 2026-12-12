@@ -66,7 +66,9 @@ fn syntax_of_some() {
 fn fujitsu_and_hitachi() {
     let others = ["IBM", "ILE", "MF", "GC", "ACU", "RM", "TANDEM", "ISO"];
     let but = |d: &str| DIALECTS.iter().map(|x| x.name).filter(|x| *x != d).collect::<Vec<_>>();
-    assert_eq!(who("01 A PIC N VALUE NC'A'.", "CONTINUE."), others);
+    // GnuCOBOL 3.2 has these, too.
+    let no_nc: Vec<_> = others.into_iter().filter(|x| *x != "GC").collect();
+    assert_eq!(who("01 A PIC N VALUE NC'A'.", "CONTINUE."), no_nc);
     assert_eq!(who("01 A PIC N VALUE ND'A'.", "CONTINUE."), but("HITACHI"));
     assert_eq!(who("", "COMPUTE A = B AND NOT C."), others);
     assert_eq!(who("01 A PIC N POINT-9.", "CONTINUE."), but("HITACHI"));

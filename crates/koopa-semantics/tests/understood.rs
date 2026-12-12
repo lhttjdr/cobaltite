@@ -58,6 +58,11 @@ fn gnucobol() {
 }
 
 #[test]
+fn gnucobol_strictly() {
+    check_for(include_str!("understood/gnucobol_strict.txt"), Some("GC"));
+}
+
+#[test]
 fn micro_focus_and_managed() {
     check(include_str!("understood/microfocus.txt"));
 }
@@ -96,6 +101,20 @@ fn fixed_format() {
            STOP RUN.
 ";
     assert_eq!(problem(&parser, source), None);
+}
+
+/// GnuCOBOL accepts the `$` to the right of column 7, too.
+#[test]
+fn dollar_in_the_program_text_area() {
+    let parser = CobolParser::new(ParserConfig::default()).unwrap();
+    for setting in ["ODOSLIDE", "CONSTANT X 5", "SOURCEFORMAT \"VARIABLE\""] {
+        for indent in ["      ", "       ", "           ", "000001 "] {
+            let source = format!(
+                "{indent}$SET {setting}\n       ID DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n           STOP RUN.\n"
+            );
+            assert_eq!(problem(&parser, &source), None, "{source}");
+        }
+    }
 }
 
 /// Columns count from the tab stops, wherever the format of the source matters.

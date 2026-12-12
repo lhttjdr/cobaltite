@@ -69,6 +69,7 @@ def iso =
       | propagate
       | checking
       
+      | refModZeroLength     # GnuCOBOL
       | repository   # *MF
       | display      # GnuCOBOL, MF
       | set          # GnuCOBOL, MF
@@ -131,6 +132,7 @@ def iso =
     where def leapSecond =  (LEAP-SECOND | LEAP-SECONDS) [onOrOff] [unknown: _+]  end
     where def listing    =  LISTING [onOrOff] [unknown: _+]                       end
     where def page       =  PAGE [comment: _+]                                    end
+    where def refModZeroLength =  REF-MOD-ZERO-LENGTH [onOrOff] [unknown: _+]     end
     where def propagate  =  PROPAGATE [onOrOff] [unknown: _+]                     end
 
     where def checking =
@@ -381,12 +383,14 @@ end
 def mf =
     ( inc
     | include
-    | set
-    | display
-    | elseIf
-    | else
-    | `end
-    | if
+    | [ sequenceNumber: (%not @FREE) (<1..6> _)+ ]
+      ( set
+      | display
+      | elseIf
+      | else
+      | `end
+      | if
+      )
     )
 
   # -INC and ++INCLUDE pull a library text file into the source, like COPY.
@@ -407,6 +411,7 @@ def mf =
   where def set =
       (indicator ++ SET)
       ( sourceformat: SOURCEFORMAT parameter
+      | constant: (CONSTANT name (@STRING _ | @NUMBER _ | '(' (@STRING _ | @NUMBER _) ')'))
       | setting: name [parameter]
       )+
     
@@ -434,7 +439,8 @@ def mf =
   # COBOL source line followed by one of the key words IF, DISPLAY, ELSE, END."
   # Not sure if this also applies to "$SET".
   where def indicator =
-      ((@FREE <1..1> | @FIXED <7..7> | @VARIABLE <7..7>) '$')
+      # GnuCOBOL accepts them further to the right as well.
+      ((@FREE <1..1> | @FIXED <7.._> | @VARIABLE <7.._>) '$')
   end
 end
 

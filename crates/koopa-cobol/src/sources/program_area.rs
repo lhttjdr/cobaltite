@@ -86,6 +86,12 @@ impl ProgramArea {
                 let mut stripped = Vec::new();
                 strip_leading_areas(tree, &mut stripped);
                 for t in stripped {
+                    // The $ of $SET etc. need not be in the indicator area, and is
+                    // no program text then.
+                    if t.text() == "$" && columns_before(&t) >= 7 {
+                        self.pending.push_back(Data::Token(t));
+                        continue;
+                    }
                     self.tokenize_line(&t.without_tags(&[
                         Tag::PROGRAM_TEXT_AREA,
                         Tag::COMPILER_DIRECTIVE,

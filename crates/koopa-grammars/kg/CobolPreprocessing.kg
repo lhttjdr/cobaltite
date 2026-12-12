@@ -65,6 +65,7 @@ end
 def replacementOperand = 
 	( pseudoLiteral
 	| literal
+	| cobolWord ++ '-'               # GNU Cobol: part of a word.
 	| cobolWord
 	)
 end
@@ -180,7 +181,7 @@ end
 
 def nationalStringLiteral =
     ( 'N' ++ str
-    | %only(FUJITSU HITACHI) 'NC' ++ str              # * Fujitsu, Hitachi
+    | %only(FUJITSU HITACHI GC) 'NC' ++ str           # * Fujitsu, Hitachi
     | %only(HITACHI) 'ND' ++ str                      # * Hitachi
     )
 end
