@@ -1,0 +1,315 @@
+//! How numbers are stored.
+
+use num_bigint::BigInt;
+use num_traits::{Signed, ToPrimitive};
+
+use crate::decimal::power;
+use crate::{Decimal, Fault, Form};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SignPlace {
+    /// Part of the first or the last digit.
+    First,
+    Last,
+    /// A character of its own.
+    Leading,
+    Trailing,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Repr {
+    /// USAGE DISPLAY. The place of the sign matters if it has one.
+    Zoned(SignPlace),
+    Packed,
+    /// Big-endian, and only holds what the picture says.
+    Binary,
+    /// COMP-5: little-endian, holds whatever fits its bytes.
+    Native,
+}
+
+/// The description of a numeric item.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Number {
+    pub repr: Repr,
+    pub digits: u32,
+    pub scale: i32,
+    pub signed: bool,
+}
+
+pub(crate) const MINUS: u8 = 0x40; // 'p' is '0' with this bit.
+
+impl Number {
+    /// A signed integer for the program's own use: an index or a counter.
+    pub const fn counter(digits: u32) -> Number {
+        Number { repr: Repr::Native, digits, scale: 0, signed: true }
+    }
+
+    pub fn form(&self) -> Form {
+        let digits = self.all_digits(if self.digits <= 4 { 2 } else if self.digits <= 9 { 4 } else { 8 });
+        Form { integer: (digits as i32 - self.scale).max(0) as u32, decimals: self.scale.max(0) as u32 }
+    }
+
+    /// The digits it can have with this many bytes.
+    pub(crate) fn all_digits(&self, size: usize) -> u32 {
+        match (self.repr, size) {
+            (Repr::Native, 1) => 3,
+            (Repr::Native, 2) => 5,
+            (Repr::Native, 4) => 10,
+            (Repr::Native, 8) => 19 + !self.signed as u32,
+            _ => self.digits,
+        }
+    }
+
+    pub fn get(&self, bytes: &[u8]) -> Result<Decimal, Fault> {
+        let value = match self.repr {
+            Repr::Zoned(_) => {
+                let (digits, negative) = self.zoned(bytes);
+                let mut value = 0i128;
+                for d in digits {
+                    let d = d & 0x0F;
+                    if d > 9 {
+                        return Err(Fault::NotNumeric);
+                    }
+                    value = value * 10 + d as i128;
+                }
+                if negative { -value } else { value }
+            }
+            Repr::Packed => {
+                let mut value = 0i128;
+                let (last, rest) = bytes.split_last().ok_or(Fault::NotNumeric)?;
+                for n in rest.iter().flat_map(|b| [b >> 4, b & 15]).chain([last >> 4]) {
+                    if n > 9 {
+                        return Err(Fault::NotNumeric);
+                    }
+                    value = value * 10 + n as i128;
+                }
+                match last & 15 {
+                    0..=9 => return Err(Fault::NotNumeric),
+                    0xB | 0xD if self.signed => -value,
+                    _ => value,
+                }
+            }
+            Repr::Binary | Repr::Native => {
+                let mut all = [0; 16];
+                all[..bytes.len()].copy_from_slice(bytes);
+                if self.repr == Repr::Binary {
+                    all[..bytes.len()].reverse();
+                }
+                let top = 8 * (16 - bytes.len()) as u32;
+                if self.signed {
+                    i128::from_le_bytes(all) << top >> top
+                } else {
+                    i128::from_le_bytes(all)
+                }
+            }
+        };
+        Ok(Decimal::new(value, self.scale))
+    }
+
+    /// The bytes with the digits of a zoned number, and whether it is
+    /// negative.
+    fn zoned<'a>(&self, bytes: &'a [u8]) -> (&'a [u8], bool) {
+        let Repr::Zoned(place) = self.repr else { unreachable!("only for zoned numbers") };
+        let n = bytes.len();
+        if !self.signed || n == 0 {
+            return (bytes, false);
+        }
+        match place {
+            SignPlace::First => (bytes, bytes[0] & 0xF0 == 0x70),
+            SignPlace::Last => (bytes, bytes[n - 1] & 0xF0 == 0x70),
+            SignPlace::Leading => (&bytes[1..], bytes[0] == b'-'),
+            SignPlace::Trailing => (&bytes[..n - 1], bytes[n - 1] == b'-'),
+        }
+    }
+
+    /// Its digits as characters, without the sign. Those of a zoned number
+    /// are as they are, even if they are no digits.
+    pub(crate) fn characters(&self, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
+        if let Repr::Zoned(place) = self.repr {
+            let mut out = self.zoned(bytes).0.to_vec();
+            let signed = match place {
+                SignPlace::First => out.first_mut(),
+                SignPlace::Last => out.last_mut(),
+                _ => None,
+            };
+            if let Some(b) = signed.filter(|b| self.signed && **b & 0xF0 == 0x70) {
+                *b &= !MINUS;
+            }
+            return Ok(out);
+        }
+        let value = self.get(bytes)?.value.unsigned_abs() % power(self.digits) as u128;
+        Ok(format!("{value:0width$}", width = self.digits as usize).into_bytes())
+    }
+
+    /// Whether the bytes are a number of this kind.
+    pub(crate) fn is_valid(&self, bytes: &[u8]) -> bool {
+        match self.repr {
+            Repr::Zoned(place) => {
+                let n = bytes.len();
+                let sign = |b: u8| matches!(b, b'+' | b'-');
+                let digit = |(i, b): (usize, &u8)| {
+                    let with_sign = match place {
+                        SignPlace::First => i == 0,
+                        SignPlace::Last => i == n - 1,
+                        _ => false,
+                    };
+                    b.is_ascii_digit() || (self.signed && with_sign && (b'p'..=b'y').contains(b))
+                };
+                let sign_ok = !self.signed
+                    || match place {
+                        SignPlace::Leading => bytes.first().is_some_and(|b| sign(*b)),
+                        SignPlace::Trailing => bytes.last().is_some_and(|b| sign(*b)),
+                        _ => true,
+                    };
+                sign_ok && self.zoned(bytes).0.iter().enumerate().all(digit)
+            }
+            Repr::Packed => {
+                let sign = bytes.last().map_or(0, |b| b & 15);
+                self.get(bytes).is_ok() && if self.signed { matches!(sign, 0xC | 0xD | 0xF) } else { sign == 0xF }
+            }
+            Repr::Binary | Repr::Native => true,
+        }
+    }
+
+    /// Stores a number, aligned by the decimal point. If digits are lost at
+    /// the front that is a size error: it tells so and does not store
+    /// anything if `checked`, and otherwise stores the others.
+    pub fn put(&self, bytes: &mut [u8], number: Decimal, rounded: bool, checked: bool) -> bool {
+        let value = number.rescaled(self.scale, rounded);
+        let value = if self.signed { value } else { value.abs() };
+        let bits = 8 * bytes.len() as u32;
+        let value = if self.repr == Repr::Native {
+            let range = BigInt::from(1) << bits;
+            let (low, high) = if self.signed {
+                let half = &range / 2u8;
+                (-half.clone(), half)
+            } else {
+                (BigInt::ZERO, range.clone())
+            };
+            if value >= low && value < high {
+                value
+            } else if checked {
+                return false;
+            } else {
+                value % range
+            }
+        } else {
+            let range = BigInt::from(power(self.digits));
+            if value.abs() < range {
+                value
+            } else if checked {
+                return false;
+            } else {
+                value % range
+            }
+        };
+        self.write(bytes, value.to_i128().expect("a number which fits its field"));
+        true
+    }
+
+    fn write(&self, bytes: &mut [u8], value: i128) {
+        let n = bytes.len();
+        match self.repr {
+            Repr::Binary | Repr::Native => {
+                bytes.copy_from_slice(&value.to_le_bytes()[..n]);
+                if self.repr == Repr::Binary {
+                    bytes.reverse();
+                }
+            }
+            Repr::Packed => {
+                let sign = if !self.signed { 0xF } else if value < 0 { 0xD } else { 0xC };
+                let mut rest = value.unsigned_abs();
+                let mut next = || {
+                    let d = (rest % 10) as u8;
+                    rest /= 10;
+                    d
+                };
+                for (i, b) in bytes.iter_mut().rev().enumerate() {
+                    let low = if i == 0 { sign } else { next() };
+                    *b = next() << 4 | low;
+                }
+            }
+            Repr::Zoned(place) => {
+                let separate = self.signed && matches!(place, SignPlace::Leading | SignPlace::Trailing);
+                let sign = if value < 0 { b'-' } else { b'+' };
+                let digits = match place {
+                    SignPlace::Leading if separate => {
+                        bytes[0] = sign;
+                        &mut bytes[1..]
+                    }
+                    SignPlace::Trailing if separate => {
+                        bytes[n - 1] = sign;
+                        &mut bytes[..n - 1]
+                    }
+                    _ => bytes,
+                };
+                let mut rest = value.unsigned_abs();
+                for b in digits.iter_mut().rev() {
+                    *b = b'0' + (rest % 10) as u8;
+                    rest /= 10;
+                }
+                if value < 0 && !separate {
+                    let at = if place == SignPlace::First { 0 } else { digits.len() - 1 };
+                    digits[at] |= MINUS;
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn stored(n: Number, size: usize, text: &str) -> Vec<u8> {
+        let mut bytes = vec![0; size];
+        n.put(&mut bytes, Decimal::parse(text).unwrap(), false, false);
+        bytes
+    }
+
+    const ALL: [Repr; 6] = [
+        Repr::Zoned(SignPlace::First),
+        Repr::Zoned(SignPlace::Last),
+        Repr::Zoned(SignPlace::Leading),
+        Repr::Zoned(SignPlace::Trailing),
+        Repr::Packed,
+        Repr::Binary,
+    ];
+
+    #[test]
+    fn bytes() {
+        let n = |repr| Number { repr, digits: 3, scale: 1, signed: true };
+        let expected: [&[u8]; 6] = [b"q23", b"12s", b"-123", b"123-", &[0x12, 0x3D], &[0xFF, 0x85]];
+        for (repr, bytes) in ALL.into_iter().zip(expected) {
+            assert_eq!(stored(n(repr), bytes.len(), "-12.34"), bytes, "{repr:?}");
+            assert_eq!(n(repr).get(bytes).unwrap().value, -123, "{repr:?}");
+            assert!(n(repr).is_valid(bytes));
+        }
+        assert_eq!(stored(n(Repr::Native), 2, "-12.34"), [0x85, 0xFF]);
+    }
+
+    #[test]
+    fn digits_lost() {
+        let mut n = Number { repr: Repr::Binary, digits: 3, scale: 0, signed: false };
+        assert_eq!(stored(n, 2, "-1234"), [0, 234]);
+        assert!(!n.put(&mut [0; 2], Decimal::new(1000, 0), false, true));
+        n.repr = Repr::Native;
+        assert_eq!(stored(n, 2, "65537"), [1, 0]);
+        n.signed = true;
+        assert_eq!(stored(n, 2, "32768"), [0, 0x80]);
+        assert!(n.put(&mut [0; 2], Decimal::new(-32768, 0), false, true));
+        assert!(!n.put(&mut [0; 2], Decimal::new(32768, 0), false, true));
+    }
+
+    #[test]
+    fn not_numeric() {
+        let z = Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: false };
+        // The zones do not matter, as on the mainframe.
+        assert_eq!(z.get(b"  5").unwrap().value, 5);
+        assert!(!z.is_valid(b"  5"));
+        assert_eq!(z.get(b"1:5").unwrap_err(), Fault::NotNumeric);
+        let p = Number { repr: Repr::Packed, ..z };
+        assert_eq!(p.get(&[0, 0]).unwrap_err(), Fault::NotNumeric);
+        assert_eq!(p.get(b"  ").unwrap_err(), Fault::NotNumeric);
+    }
+}

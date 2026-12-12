@@ -1862,6 +1862,8 @@ dependencies = [
  "koopa-cobol",
  "koopa-core",
  "koopa-grammars",
+ "koopa-interp",
+ "koopa-ir",
  "koopa-parser",
  "koopa-semantics",
  "koopa-xpath",
@@ -1910,6 +1912,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "koopa-interp"
+version = "0.1.0"
+dependencies = [
+ "koopa-ir",
+ "koopa-parser",
+ "koopa-runtime",
+ "koopa-semantics",
+]
+
+[[package]]
+name = "koopa-ir"
+version = "0.1.0"
+dependencies = [
+ "koopa-core",
+ "koopa-runtime",
+ "koopa-semantics",
+]
+
+[[package]]
 name = "koopa-kg"
 version = "0.1.0"
 dependencies = [
@@ -1936,6 +1957,14 @@ dependencies = [
  "koopa-core",
  "serde",
  "toml_edit 0.25.21+spec-1.1.0",
+]
+
+[[package]]
+name = "koopa-runtime"
+version = "0.1.0"
+dependencies = [
+ "num-bigint",
+ "num-traits",
 ]
 
 [[package]]
@@ -2233,10 +2262,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "num-bigint"
+version = "0.4.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
+dependencies = [
+ "num-integer",
+ "num-traits",
+]
+
+[[package]]
 name = "num-conv"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "521739c6d2bac4aa25192232afe6841231376b2b26d4d9fae5ecf8ca5772e441"
+
+[[package]]
+name = "num-integer"
+version = "0.1.47"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b"
+dependencies = [
+ "num-traits",
+]
 
 [[package]]
 name = "num-traits"

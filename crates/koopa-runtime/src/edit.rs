@@ -1,0 +1,259 @@
+//! Editing: numbers with commas and currency signs, and text with slashes.
+
+use num_traits::{Signed, ToPrimitive, Zero};
+
+use crate::Decimal;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Symbol {
+    /// `9`, or a position of an alphanumeric-edited item.
+    Place,
+    /// `Z` or `*`: the character for leading zeros.
+    Suppress(u8),
+    /// `+`, `-` or the currency sign: a single one.
+    Fixed(u8),
+    /// One of several, which go in front of the first digit.
+    Floating(u8),
+    /// `,`, `0`, `/`, and a space for `B`.
+    Insert(u8),
+    Point(u8),
+    /// `V`
+    AssumedPoint,
+    Credit,
+    Debit,
+}
+
+/// An edited picture.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Editing {
+    symbols: Vec<Symbol>,
+    pub is_numeric: bool,
+    digits: u32,
+    scale: i32,
+    blank_when_zero: bool,
+}
+
+impl Editing {
+    /// For the picture of a numeric-edited item, with how many digits it has
+    /// and how many of them are after the decimal point.
+    pub fn numeric(picture: &str, digits: u32, scale: i32, comma_is_point: bool, blank_when_zero: bool) -> Result<Editing, String> {
+        let all = expanded(picture)?;
+        let (point, comma) = if comma_is_point { ('.', ',') } else { (',', '.') };
+        let (insert, point) = (point, comma);
+        let count = |c: char| all.iter().filter(|&&x| x == c).count();
+        let mut symbols = Vec::new();
+        let mut chars = all.iter().copied().peekable();
+        while let Some(c) = chars.next() {
+            symbols.push(match c {
+                '9' => Symbol::Place,
+                'Z' => Symbol::Suppress(b' '),
+                '*' => Symbol::Suppress(b'*'),
+                'B' => Symbol::Insert(b' '),
+                '0' | '/' => Symbol::Insert(c as u8),
+                'V' => Symbol::AssumedPoint,
+                'C' if chars.next_if_eq(&'R').is_some() => Symbol::Credit,
+                'D' if chars.next_if_eq(&'B').is_some() => Symbol::Debit,
+                'P' => return Err(format!("P in the edited picture {picture} is not supported")),
+                c if c == insert => Symbol::Insert(c as u8),
+                c if c == point => Symbol::Point(c as u8),
+                c if !c.is_ascii() => return Err(format!("the currency sign {c} is not supported")),
+                c if count(c) > 1 => Symbol::Floating(c as u8),
+                c => Symbol::Fixed(c as u8),
+            });
+        }
+        Ok(Editing { symbols, is_numeric: true, digits, scale, blank_when_zero })
+    }
+
+    /// For the picture of an alphanumeric-edited item.
+    pub fn text(picture: &str) -> Result<Editing, String> {
+        let symbols = expanded(picture)?
+            .into_iter()
+            .map(|c| match c {
+                'X' | 'A' | '9' => Ok(Symbol::Place),
+                'B' => Ok(Symbol::Insert(b' ')),
+                '0' | '/' => Ok(Symbol::Insert(c as u8)),
+                _ => Err(format!("unexpected {c} in the edited picture {picture}")),
+            })
+            .collect::<Result<_, _>>()?;
+        Ok(Editing { symbols, is_numeric: false, digits: 0, scale: 0, blank_when_zero: false })
+    }
+
+    pub fn decimals(&self) -> u32 {
+        self.scale.max(0) as u32
+    }
+
+    /// As [`Number::put`](crate::Number::put), for a numeric-edited item.
+    pub fn put(&self, bytes: &mut [u8], number: Decimal, rounded: bool, checked: bool) -> bool {
+        let value = number.rescaled(self.scale, rounded);
+        let range = num_bigint::BigInt::from(10).pow(self.digits);
+        if checked && value.abs() >= range {
+            return false;
+        }
+        let value = (value % range).to_i128().expect("a number which fits its field");
+        let number = Decimal::new(value, self.scale);
+        bytes.copy_from_slice(&self.edit_number(number));
+        true
+    }
+
+    pub(crate) fn edit_text(&self, text: &[u8]) -> Vec<u8> {
+        let mut text = text.iter().copied();
+        let one = |s: &Symbol| match *s {
+            Symbol::Insert(c) => c,
+            _ => text.next().unwrap_or(b' '),
+        };
+        self.symbols.iter().map(one).collect()
+    }
+
+    pub(crate) fn edit_number(&self, number: Decimal) -> Vec<u8> {
+        let value = number.rescaled(self.scale, false).abs() % num_bigint::BigInt::from(10).pow(self.digits);
+        let digits = format!("{value:0>width$}", width = self.digits as usize).into_bytes();
+        let zero = value.is_zero();
+        // Zero has no sign, also if other digits were cut off.
+        let negative = number.is_negative() && !zero;
+        let fill = if self.symbols.contains(&Symbol::Suppress(b'*')) { b'*' } else { b' ' };
+        let suppresses = |s: &Symbol| matches!(s, Symbol::Suppress(_) | Symbol::Floating(_));
+
+        let width: usize = self.symbols.iter().map(Symbol::width).sum();
+        if zero && self.blank_when_zero {
+            return vec![b' '; width];
+        }
+        if zero && !self.symbols.contains(&Symbol::Place) && self.symbols.iter().any(suppresses) {
+            let one = |s: &Symbol| {
+                let c = match *s {
+                    Symbol::Point(c) if fill == b'*' => c,
+                    _ => fill,
+                };
+                std::iter::repeat_n(c, s.width())
+            };
+            return self.symbols.iter().flat_map(one).collect();
+        }
+
+        let mut out: Vec<u8> = Vec::with_capacity(width);
+        let mut digits = digits.into_iter();
+        // Whether we are in front of the first digit to be shown, after a
+        // symbol which suppresses zeros; and the sign to put there.
+        let mut leading = false;
+        let mut started = false;
+        let mut floating: Option<u8> = None;
+        let mut in_string = false;
+        let sign = |c: u8| match c {
+            b'+' if negative => b'-',
+            b'-' if !negative => b' ',
+            c => c,
+        };
+        let end = |out: &mut Vec<u8>, leading: &mut bool, floating: Option<u8>| {
+            if std::mem::take(leading) {
+                if let (Some(c), Some(last)) = (floating, out.last_mut()) {
+                    *last = sign(c);
+                }
+            }
+        };
+        for &s in &self.symbols {
+            match s {
+                Symbol::Place => {
+                    end(&mut out, &mut leading, floating);
+                    started = true;
+                    out.push(digits.next().unwrap_or(b'0'));
+                }
+                Symbol::Floating(c) if !in_string => {
+                    in_string = true;
+                    floating = Some(c);
+                    leading = !started;
+                    out.push(fill);
+                }
+                Symbol::Suppress(_) | Symbol::Floating(_) => {
+                    if !in_string {
+                        in_string = true;
+                        leading = !started;
+                    }
+                    let d = digits.next().unwrap_or(b'0');
+                    if leading && d == b'0' {
+                        out.push(fill);
+                    } else {
+                        end(&mut out, &mut leading, floating);
+                        started = true;
+                        out.push(d);
+                    }
+                }
+                Symbol::Insert(_) if leading => out.push(fill),
+                Symbol::Insert(c) => out.push(c),
+                Symbol::Point(c) => {
+                    end(&mut out, &mut leading, floating);
+                    started = true;
+                    out.push(c);
+                }
+                Symbol::AssumedPoint => {
+                    end(&mut out, &mut leading, floating);
+                    started = true;
+                }
+                Symbol::Fixed(c) => out.push(sign(c)),
+                Symbol::Credit => out.extend(if negative { b"CR" } else { b"  " }),
+                Symbol::Debit => out.extend(if negative { b"DB" } else { b"  " }),
+            }
+        }
+        out
+    }
+}
+
+impl Symbol {
+    fn width(&self) -> usize {
+        match self {
+            Symbol::AssumedPoint => 0,
+            Symbol::Credit | Symbol::Debit => 2,
+            _ => 1,
+        }
+    }
+}
+
+/// `Z(3)9` as `ZZZ9`.
+fn expanded(picture: &str) -> Result<Vec<char>, String> {
+    let mut out: Vec<char> = Vec::new();
+    let mut rest = picture.chars();
+    while let Some(c) = rest.next() {
+        if c != '(' {
+            out.push(c);
+            continue;
+        }
+        let number: String = rest.by_ref().take_while(|&c| c != ')').collect();
+        let times = number.parse::<usize>().ok().filter(|&n| n > 0);
+        let (Some(&last), Some(times)) = (out.last(), times) else {
+            return Err(format!("bad repetition in the picture {picture}"));
+        };
+        out.extend(std::iter::repeat_n(last, times - 1));
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[track_caller]
+    fn check(picture: &str, digits: u32, scale: i32, number: &str, expected: &str) {
+        let e = Editing::numeric(picture, digits, scale, false, false).unwrap();
+        let edited = e.edit_number(Decimal::parse(number).unwrap());
+        assert_eq!(String::from_utf8(edited).unwrap(), expected, "{number} in {picture}");
+    }
+
+    #[test]
+    fn numbers() {
+        check("Z(3)9", 4, 0, "12", "  12");
+        check("-(4)9", 4, 0, "-12", "  -12");
+        check("+(3)", 2, 0, "0", "   ");
+        check("$ZZ9.99DB", 5, 2, "-1234", "$234.00DB");
+        check("ZZZ,ZZZ", 6, 0, "1234", "  1,234");
+        check("*,***.99", 6, 2, "12", "***12.00");
+        check("**.**CR", 4, 2, "0", "**.****");
+        check("ZZ.ZZ", 4, 2, "0.05", "  .05");
+        check("$$,999", 4, 0, "5", "  $005");
+        check("$$,$$9.99", 6, 2, "234.5", "  $234.50");
+        check("Z9.9-", 3, 1, "-0.01", " 0.0 ");
+        check("0(2)9(2)/99", 4, 0, "12", "0000/12");
+        check("-9(3)", 3, 0, "-5", "-005");
+    }
+
+    #[test]
+    fn text() {
+        assert_eq!(Editing::text("XXBXX/X").unwrap().edit_text(b"ABCD"), b"AB CD/ ");
+    }
+}
