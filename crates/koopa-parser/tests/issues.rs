@@ -329,3 +329,139 @@ fn statements_which_can_not_be_handled_are_kept() {
     assert_eq!(r.preprocessing_problems.len(), 1);
     assert!(r.tree.unwrap().program_text().contains("MISSING"));
 }
+
+// -- <https://github.com/krisds/koopa/issues> ----------------------------------
+
+fn fixed(source: &str) -> ParseResults {
+    parse(source, ParserConfig::default())
+}
+
+/// The text of all nodes with this name.
+fn nodes(r: &ParseResults, name: &str) -> Vec<String> {
+    fn walk(t: &Rc<Tree>, name: &str, out: &mut Vec<String>) {
+        if t.is_node_named(name) {
+            out.push(t.all_text().split_whitespace().collect::<Vec<_>>().join(" "));
+        }
+        t.children().iter().for_each(|c| walk(c, name, out));
+    }
+    let mut out = Vec::new();
+    walk(r.tree.as_ref().unwrap_or_else(|| panic!("no tree: {:?}", r.errors)), name, &mut out);
+    out
+}
+
+#[test]
+fn github_statements() {
+    all_fine(
+        [
+            (5, "EVALUATE CODE-1 WHEN 999 WHEN OTHER DISPLAY \"ERROR\" END-EVALUATE"),
+            (15, "XML GENERATE X910-I-DATA FROM W-K-GET-ANROP COUNT IN X910-I-LEN WITH ATTRIBUTES NAME W-K-GET-ANROP IS 'ns_GET' TYPE W-K-JSON-PATH IS ELEMENT SUPPRESS WHEN LOW-VALUES END-XML"),
+            (15, "XML GENERATE a FROM b COUNT IN c WITH XML-DECLARATION WITH ATTRIBUTES NAMESPACE IS 'x' NAMESPACE-PREFIX IS 'p' NAME OF d IS 'D' e IS 'E' TYPE OF d IS ATTRIBUTE e IS CONTENT SUPPRESS d WHEN ZERO OR SPACES EVERY NUMERIC ATTRIBUTE WHEN ZERO ON EXCEPTION CONTINUE NOT ON EXCEPTION CONTINUE END-XML"),
+            (15, "COMPUTE TEST0 = FUNCTION MIN(VVV(I,J), VVV(I))"),
+            (15, "COMPUTE TEST0 = FUNCTION MAX(VVV(I, J) VVV(I + 1, 2), X(1:2), Y(I, J)(1:2))"),
+            (24, "STOP RUN RETURN-CODE"),
+            (35, "IF A-I-NDG = SPACES AND A-P-BANCA = ZERO OR A-COMPL = SPACES CONTINUE END-IF"),
+            (35, "IF A-COMPL = SPACES OR A-I-NDG = SPACES AND A-P-BANCA = ZERO CONTINUE END-IF"),
+            (37, "DISPLAY \"literal\" LINE 01 COL 06 LOW ident LINE 01 COL 15 HIGH"),
+            (38, "ACCEPT ident WITH NO ADVANCING"),
+            (40, "GO Q"),
+            (42, "ACCEPT ident AT LINE 19 AT COL 24"),
+            (61, "IF V-ARIABLE EQUAL NULL-IND THEN DISPLAY GOOD ELSE DISPLAY BAD END-IF"),
+            (61, "IF V-ARIABLE EQUAL ALL NULL-IND THEN DISPLAY GOOD ELSE DISPLAY BAD END-IF"),
+        ]
+        .map(|(n, s)| (n, code(s))),
+    );
+}
+
+#[test]
+fn github_8_using_a_copybook() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION USING\n    COPY AFU001.\nP.\n    STOP RUN.\n";
+    let r = free(source);
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "paragraph").len(), 1);
+    // The copybook holds the names, and maybe also the period.
+    for (names, source) in [("A-1 B-1.\n", source.to_string()), ("A-1 B-1\n", source.replace("AFU001.", "AFU001. ."))] {
+        let dir = Folder::new("using", &[("AFU001.CPY", names)]);
+        let r = dir.parse(&source);
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{names}");
+        assert_eq!(nodes(&r, "copyStatement"), ["COPY AFU001."]);
+        assert_eq!(nodes(&r, "using").len(), 1);
+    }
+}
+
+/// Where tokens came from, and which copybooks are missing.
+#[test]
+fn github_27_copy_statements_are_in_the_tree() {
+    let dir = Folder::new("origin", &[("FOUND.CPY", "01 FOUND PIC X.\n")]);
+    let r = dir.parse(&data("COPY FOUND. COPY MISSING."));
+    assert_eq!(nodes(&r, "copyStatement"), ["COPY FOUND.", "COPY MISSING."]);
+    assert_eq!(r.preprocessing_problems.len(), 1);
+    assert!(r.preprocessing_problems[0].contains("MISSING"));
+    let found = r.tree.unwrap().tokens().into_iter().find(|t| t.text() == "FOUND" && t.is_replacement()).unwrap();
+    assert!(found.start().resource_name().unwrap().ends_with("FOUND.CPY"));
+    assert_eq!(found.replaced().unwrap().start.linenumber, 5);
+}
+
+/// A full-width space takes two columns, and may straddle the areas.
+#[test]
+fn github_30_full_width_characters() {
+    for line in ["\u{3000}    *", "      \u{3000}", "\u{3000}", "\u{3000}\u{3000}\u{3000}\u{3000}CONTINUE"] {
+        let r = fixed(&format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. S.\n       PROCEDURE DIVISION.\n       MAIN.\n           DISPLAY \"日本語\".\n{line}\n           STOP RUN.\n"));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{line:?}");
+    }
+}
+
+#[test]
+fn github_47_inline_comment_after_a_directive() {
+    let r = fixed("        IDENTIFICATION DIVISION.\n        PROGRAM-ID. DEBUG-TEST-7.\n        PROCEDURE DIVISION.\n        MAIN-LOGIC.\n            PERFORM SOME-PARAGRAPH. *> Some comment\n            RESET TRACE. *> Another comment\n            PERFORM SOME-PARAGRAPH.\n            STOP RUN.\n        SOME-PARAGRAPH.\n            DISPLAY 'HELLO'.\n");
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "directive"), ["RESET TRACE."]);
+    let tokens = r.tree.unwrap().tokens();
+    let comment = tokens.iter().find(|t| t.text().contains("Another")).unwrap();
+    assert!(comment.has_tag(koopa_core::data::Tag::COMMENT));
+}
+
+#[test]
+fn github_61_symbolic_characters() {
+    let r = free("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    SYMBOLIC CHARACTERS NULL-IND IS 1 A-1 B-1 ARE 2 3.\nPROCEDURE DIVISION.\nP.\n    MOVE ALL NULL-IND TO X.\n    STOP RUN.\n");
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "symbolicCharacter"), ["NULL-IND", "A-1", "B-1", "NULL-IND"]);
+}
+
+#[test]
+fn github_82_declare_cursor() {
+    let r = free(&code("EXEC SQL DECLARE C1 CURSOR FOR SELECT COL1, COL2 FROM T1 WHERE X = 1 END-EXEC"));
+    assert_eq!(nodes(&r, "cursorName"), ["C1"]);
+    assert_eq!(nodes(&r, "selectStatement"), ["SELECT COL1, COL2 FROM T1 WHERE X = 1"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty));
+}
+
+/// Upstream's `EmbeddedSqlBalancerRegressionTest`.
+#[test]
+fn embedded_select_with_a_subquery() {
+    let r = fixed("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. BALREG.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01  WS-DUMMY           PIC X.\n       PROCEDURE DIVISION.\n       P0001.\n           EXEC SQL\n               SELECT A INTO :C FROM T\n                WHERE X NOT IN\n                      (\n                        SELECT Y FROM T2\n                      )\n                ORDER BY A\n           END-EXEC\n           CONTINUE.\n           GOBACK.\n");
+    assert!(r.valid);
+    let water: Vec<_> = r.tree.unwrap().tokens().into_iter().filter(|t| t.has_tag(koopa_core::data::Tag::WATER)).collect();
+    assert!(water.is_empty(), "{water:?}");
+}
+
+/// Directives with a sequence number, and with text in columns 73 to 80.
+#[test]
+fn github_85_directives_and_program_areas() {
+    let eject = format!("{:<72}00101700\n", "001317     EJECT");
+    let cbl = format!("{:<72}00000010\n", "CBL NOADV XREF MAP OFFSET OPTIMIZE");
+    let id = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. EX1.\n";
+    let code = "       PROCEDURE DIVISION.\n           GOBACK.\n";
+    let samples = [
+        (format!("{id}       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       77  WS-FLAG            PIC X.\n{eject}{code}"), "EJECT"),
+        (format!("{id}       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n{eject}       DATA DIVISION.\n{code}"), "EJECT"),
+        (format!("{cbl}{id}{code}"), "CBL NOADV XREF MAP OFFSET OPTIMIZE"),
+    ];
+    for (source, directive) in samples {
+        let r = fixed(&source);
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{source}");
+        assert_eq!(nodes(&r, "directive"), [directive]);
+        // Nothing gets lost, and nothing turns into program text.
+        assert_eq!(r.tree.as_ref().unwrap().all_text().trim_end(), source.trim_end());
+        assert!(!r.tree.unwrap().program_text().contains("0010"), "{source}");
+    }
+}

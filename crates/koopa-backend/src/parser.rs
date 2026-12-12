@@ -17,7 +17,7 @@ use koopa_core::data::{Data, Position, TokenRef};
 use koopa_core::grammar::{Gid, Grammars};
 use koopa_core::parse::Parse;
 use koopa_core::sources::{LineEnding, LineSplitter, Source, TokenSeparator};
-use koopa_core::targets::TokenTracker;
+use koopa_core::targets::{Target, TokenTracker};
 use koopa_core::trees::{Tree, TreeBuilder};
 
 /// How to parse one file.
@@ -57,6 +57,9 @@ pub struct ParseOutcome {
     /// (Java `TokenTracker`, including the tokens after the end of the parse).
     /// Tree leaves share these tokens (same `Rc`).
     pub tokens: Vec<TokenRef>,
+    /// The directives, and COPY and REPLACE statements between these tokens
+    /// (see [`TokenTracker::trees`]).
+    pub token_trees: Vec<(usize, Rc<Tree>)>,
     pub errors: Vec<(Option<TokenRef>, String)>,
     pub warnings: Vec<(Option<TokenRef>, String)>,
     pub loc: Loc,
@@ -113,15 +116,15 @@ impl Parser for GrammarParser {
         // Grab the remaining data, noting whether there was more program
         // text (`CobolParser.grabRemainingProgramText`).
         let behavior = grammars.behavior(self.cobol);
-        let mut tail: Vec<TokenRef> = Vec::new();
+        let mut tail = TokenTracker::default();
         let mut saw_more_program_text = false;
         while let Some(d) = parse.source_mut().next() {
-            if let Data::Token(t) = &d {
+            if let Data::Token(_) = &d {
                 if !saw_more_program_text && behavior.is_program_text(&d) && !behavior.can_be_skipped(&d, None) {
                     saw_more_program_text = true;
                 }
-                tail.push(t.clone());
             }
+            tail.push(d);
         }
 
         let trace = {
@@ -137,7 +140,7 @@ impl Parser for GrammarParser {
 
         if accepted && saw_more_program_text {
             accepted = false;
-            let token = token_at(&tail, &final_position);
+            let token = token_at(&tail.tokens, &final_position);
             parse.messages().error(token, format!("Incomplete parse.{trace}"));
         }
 
@@ -155,19 +158,21 @@ impl Parser for GrammarParser {
         if !accepted && parse.messages().errors.is_empty() {
             // Java reports this one without a token; pointing at where the
             // parse got stuck is more useful in an editor.
-            let token = token_at(&tail, &final_position);
+            let token = token_at(&tail.tokens, &final_position);
             parse.messages().error(token, format!("Failed to parse.{trace}"));
         }
 
-        let mut tokens = parse.take_target::<TokenTracker>().map(|t| t.tokens).unwrap_or_default();
-        tokens.extend(tail);
+        let TokenTracker { mut tokens, trees: mut token_trees } =
+            parse.take_target::<TokenTracker>().map(|t| *t).unwrap_or_default();
+        token_trees.extend(tail.trees.into_iter().map(|(at, t)| (tokens.len() + at, t)));
+        tokens.extend(tail.tokens);
         let tree = if accepted { parse.target::<TreeBuilder>().and_then(|t| t.tree()) } else { None };
         let (errors, warnings) = {
             let mut m = parse.messages();
             (std::mem::take(&mut m.errors), std::mem::take(&mut m.warnings))
         };
 
-        ParseOutcome { accepted, tree, tokens, errors, warnings, loc }
+        ParseOutcome { accepted, tree, tokens, token_trees, errors, warnings, loc }
     }
 }
 
@@ -220,6 +225,7 @@ impl Parser for PreprocessingParser {
             accepted: r.valid,
             tree: r.tree,
             tokens: r.tokens.unwrap_or_default(),
+            token_trees: r.token_trees,
             errors: r.errors.into_iter().map(|m| (m.token, m.text)).collect(),
             warnings,
             loc: r

@@ -10,6 +10,7 @@ use koopa_api::{
     TokenInfo, TreeNode,
 };
 use koopa_core::data::{Data, Position, Replaced, Tag, Token, TokenRef};
+use koopa_core::targets::all_tokens;
 use koopa_core::trees::Tree;
 use koopa_xpath::{Mode, Node, Value};
 
@@ -201,7 +202,7 @@ impl Builder<'_> {
                 if !is_filler(t) {
                     solid = Some((i, i));
                 }
-                if !in_word && t.has_tag(Tag::WORD) && t.has_tag(Tag::LAND) {
+                if !in_word && t.has_tag(Tag::WORD) && !t.has_tag(Tag::WATER) {
                     self.tokens[i].categories.push("keyword".into());
                 }
             }
@@ -390,7 +391,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode) -> Converted {
         node_ids: HashMap::new(),
         spans: Vec::new(),
     };
-    b.tokens(&outcome.tokens);
+    b.tokens(&all_tokens(&outcome.tokens, &outcome.token_trees));
     let tree = outcome.tree.as_ref().map(|t| b.tree(t, false).0);
     let mut outline_items = Vec::new();
     if let Some(t) = &outcome.tree {

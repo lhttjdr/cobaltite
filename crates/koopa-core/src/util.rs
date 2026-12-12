@@ -36,24 +36,69 @@ pub fn extension(file_name: &str) -> &str {
 /// or names an unsupported charset; on Java 17 that is the platform charset
 /// (e.g. windows-1252 or GBK on Windows, usually UTF-8 on Linux/macOS). This
 /// port uses UTF-8 as the default instead (as Java 18+ does).
+///
+/// [`set_source_encoding`] takes precedence.
 pub fn source_encoding() -> Option<String> {
-    std::env::var("KOOPA_ENCODING").ok()
+    let set = ENCODING.read().unwrap_or_else(|e| e.into_inner()).clone();
+    set.or_else(|| std::env::var("KOOPA_ENCODING").ok())
 }
 
-/// Decodes bytes with the given encoding. Supported: UTF-8 (default, also
-/// for unknown names, mirroring Java's fallback for unsupported charsets),
-/// ISO-8859-1 / Latin-1, and US-ASCII. Malformed input is replaced with
+static ENCODING: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
+
+/// Sets the source encoding for the whole process, as Java did. Fails if the
+/// encoding is not known. `None` leaves it to `KOOPA_ENCODING`.
+pub fn set_source_encoding(encoding: Option<&str>) -> Result<(), String> {
+    let encoding = encoding.map(str::trim).filter(|e| !e.is_empty());
+    if let Some(e) = encoding {
+        if !is_latin_1(&normalized(e)) && !is_ascii(&normalized(e)) && for_label(e).is_none() {
+            return Err(format!("Unknown encoding: {e}"));
+        }
+    }
+    *ENCODING.write().unwrap_or_else(|e| e.into_inner()) = encoding.map(str::to_string);
+    Ok(())
+}
+
+fn normalized(name: &str) -> String {
+    name.trim().to_ascii_lowercase().replace('_', "-")
+}
+
+/// These are not what the WHATWG makes of them: windows-1252.
+fn is_latin_1(name: &str) -> bool {
+    matches!(name, "iso-8859-1" | "iso8859-1" | "latin1" | "l1" | "8859-1" | "iso-latin-1" | "cp819")
+}
+
+fn is_ascii(name: &str) -> bool {
+    matches!(name, "us-ascii" | "ascii" | "646" | "iso646-us")
+}
+
+fn for_label(name: &str) -> Option<&'static encoding_rs::Encoding> {
+    // Names used on Windows and by Java, which encoding_rs does not know.
+    let name = match normalized(name).as_str() {
+        "cp932" | "ms932" | "windows-932" => "shift_jis".to_string(),
+        "cp936" | "ms936" | "windows-936" => "gbk".to_string(),
+        "cp949" | "ms949" | "windows-949" => "euc-kr".to_string(),
+        "cp950" | "ms950" | "windows-950" => "big5".to_string(),
+        _ => name.trim().to_string(),
+    };
+    encoding_rs::Encoding::for_label_no_replacement(name.as_bytes())
+}
+
+/// Decodes bytes with the given encoding: UTF-8 (default, also for unknown
+/// names, mirroring Java's fallback for unsupported charsets), or anything
+/// in the WHATWG encoding standard, such as Shift_JIS, GBK, GB18030, Big5,
+/// EUC-JP, EUC-KR and windows-125x. Malformed input is replaced with
 /// U+FFFD, as Java's `InputStreamReader` does. A UTF-8 byte order mark is
 /// kept (Java does not strip it either).
 pub fn decode_bytes_with(bytes: &[u8], encoding: Option<&str>) -> String {
-    let name = encoding.map(|e| e.trim().to_ascii_lowercase().replace('_', "-")).unwrap_or_default();
-    match name.as_str() {
-        "iso-8859-1" | "iso8859-1" | "latin1" | "l1" | "8859-1" | "iso-latin-1" | "cp819" => {
-            bytes.iter().map(|&b| b as char).collect()
-        }
-        "us-ascii" | "ascii" | "646" | "iso646-us" => {
-            bytes.iter().map(|&b| if b < 0x80 { b as char } else { '\u{FFFD}' }).collect()
-        }
+    let name = encoding.map(normalized).unwrap_or_default();
+    if is_latin_1(&name) {
+        return bytes.iter().map(|&b| b as char).collect();
+    }
+    if is_ascii(&name) {
+        return bytes.iter().map(|&b| if b < 0x80 { b as char } else { '\u{FFFD}' }).collect();
+    }
+    match encoding.and_then(for_label) {
+        Some(e) if e != encoding_rs::UTF_8 => e.decode_without_bom_handling(bytes).0.into_owned(),
         _ => String::from_utf8_lossy(bytes).into_owned(),
     }
 }
@@ -79,6 +124,10 @@ mod tests {
         assert_eq!(decode_bytes_with(b"a\xffb", None), "a\u{FFFD}b");
         assert_eq!(decode_bytes_with(b"a\xe9", Some("ISO-8859-1")), "a\u{e9}");
         assert_eq!(decode_bytes_with(b"a\xe9", Some("US-ASCII")), "a\u{FFFD}");
+        assert_eq!(decode_bytes_with(b"\x93\xfa\x96{\x81@", Some("Shift_JIS")), "日本\u{3000}");
+        assert_eq!(decode_bytes_with(b"\x93\xfa", Some("MS932")), "日");
+        assert_eq!(decode_bytes_with(b"\xd6\xd0\xce\xc4", Some("gbk")), "中文");
+        assert!(set_source_encoding(Some("no-such-thing")).is_err());
         assert_eq!(decode_bytes_with("\u{FEFF}全".as_bytes(), Some("UTF-8")), "\u{FEFF}全");
     }
 }

@@ -76,6 +76,8 @@ pub struct ParserSettings {
     pub grammar_dir: String,
     /// Whose storage rules the record layouts follow.
     pub dialect: Dialect,
+    /// Encoding of the sources, e.g. `GBK` or `Shift_JIS`; empty for UTF-8.
+    pub encoding: String,
 }
 
 impl Default for ParserSettings {
@@ -100,6 +102,7 @@ impl Default for ParserSettings {
             java_xpath: false,
             grammar_dir: String::new(),
             dialect: Dialect::Ibm,
+            encoding: String::new(),
         }
     }
 }

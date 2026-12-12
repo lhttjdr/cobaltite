@@ -62,6 +62,7 @@ from `ParserSettings::default()` through the `default_settings` command.
 | Source format: Fixed / Free / Variable | Done | Also **Auto**, an extension (the mock guesses the format). |
 | Preprocessing enabled/disabled | Yes | With preprocessing on, `KoopaBackend` parses with `koopa_parser::CobolParser` (copybook paths from the settings); the line ending settings only apply with it off. The mock only marks COPY statements as directives. |
 | Copybook paths selector | Done | Add a folder with the dialog plugin; remove from a list. |
+| Encoding of the sources | Done | UTF-8, GBK, Big5, Shift_JIS and others. Java only had the `koopa.encoding` system property. |
 | File extensions (sources / copybooks) | Done | Used by `list_sources` and by the open-file filter. |
 | Line endings (`13-10,13,10`) and sticky line endings | Done | Validated with the Java regex. The mock ignores them. |
 | Tab length / tab stops | Done | The mock ignores them. |

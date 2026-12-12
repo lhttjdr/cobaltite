@@ -4,154 +4,26 @@
 //! The pipeline is the non-preprocessing chain of `CobolTokens`:
 //! LineSplitter -> CompilerDirectives -> ProgramArea -> TokenSeparator ->
 //! InlineComments -> ContinuationOfLines (-> Replacing -> LOCCount).
-//! TokenSeparator comes from koopa-core; LineSplitter is a minimal stand-in
-//! defined here. The DirectivesGrammar parse is
-//! replaced by a small hand-written recognizer for the directives used in
-//! the test data.
 
-use std::any::Any;
-use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::rc::Rc;
 
 use koopa_cobol::sources::{
-    CompilerDirectives, ContinuationOfLines, DirectiveParser, InlineComments, LOCCount, ProgramArea, Replacing,
+    CompilerDirectives, ContinuationOfLines, InlineComments, LOCCount, ProgramArea, Replacing,
 };
 use koopa_cobol::{SourceFormat, TabStops};
-use koopa_core::sources::{Source, TokenSeparator, Unseen};
-use koopa_core::trees::Tree;
-use koopa_core::{Data, NodeName, Position, Tag, Token, TokenRef};
-
-// ---------------------------------------------------------------------------
-// Stand-in LineSplitter: line tokens plus separate END_OF_LINE tokens, with
-// sticky line endings (\r\n, \r, \n) as in the Java defaults.
-// ---------------------------------------------------------------------------
-
-struct TestLineSplitter {
-    tokens: VecDeque<TokenRef>,
-    unseen: Unseen,
-}
-
-impl TestLineSplitter {
-    fn new(text: &str) -> TestLineSplitter {
-        let chars: Vec<char> = text.chars().collect();
-        let endings: [&[char]; 3] = [&['\r', '\n'], &['\r'], &['\n']];
-        let mut sticky: Option<&[char]> = None;
-        let at_ending = |i: usize, sticky: &mut Option<&'static [char]>| -> usize {
-            let candidates: Vec<&'static [char]> = match sticky {
-                Some(s) => vec![*s],
-                None => endings.to_vec(),
-            };
-            for e in candidates {
-                if chars[i..].starts_with(e) {
-                    *sticky = Some(e);
-                    return e.len();
-                }
-            }
-            0
-        };
-        let (mut file_pos, mut line, mut col) = (1i32, 1i32, 1i32);
-        let mut tokens = VecDeque::new();
-        let mut i = 0;
-        while i < chars.len() {
-            let len = at_ending(i, &mut sticky);
-            let start = Position::new(None, file_pos, line, col);
-            if len > 0 {
-                let text: String = chars[i..i + len].iter().collect();
-                i += len;
-                file_pos += len as i32;
-                col += len as i32;
-                let end = Position::new(None, file_pos - 1, line, col - 1);
-                tokens.push_back(Token::new(text, start, end, &[Tag::END_OF_LINE]));
-                line += 1;
-                col = 1;
-            } else {
-                let begin = i;
-                while i < chars.len() && at_ending(i, &mut sticky) == 0 {
-                    i += 1;
-                    file_pos += 1;
-                    col += 1;
-                }
-                let text: String = chars[begin..i].iter().collect();
-                let end = Position::new(None, file_pos - 1, line, col - 1);
-                tokens.push_back(Token::new(text, start, end, &[]));
-            }
-        }
-        TestLineSplitter { tokens, unseen: Unseen::default() }
-    }
-}
-
-impl Source for TestLineSplitter {
-    fn next(&mut self) -> Option<Data> {
-        self.unseen.pop().or_else(|| self.tokens.pop_front().map(Data::Token))
-    }
-
-    fn unshift(&mut self, data: Data) {
-        self.unseen.push(data)
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Stand-in directive recognizer, building trees shaped like the ones from
-// DirectivesGrammar.
-// ---------------------------------------------------------------------------
-
-fn node(name: &str, children: Vec<Rc<Tree>>) -> Rc<Tree> {
-    let t = Tree::new(Data::Start(NodeName::new("directives", name)));
-    for c in children {
-        t.add_child(c);
-    }
-    t
-}
-
-fn leaf(text: &str) -> Rc<Tree> {
-    Tree::new(Data::Token(Token::new(text, Position::zero(), Position::zero(), &[])))
-}
-
-fn fake_directives() -> DirectiveParser {
-    Box::new(|line: &[Data], _format: SourceFormat| {
-        let text: String = line
-            .iter()
-            .filter_map(|d| d.as_token())
-            .filter(|t| !t.has_tag(Tag::END_OF_LINE))
-            .map(|t| t.text())
-            .collect();
-        let text = text.trim();
-        let lower = text.to_lowercase();
-        if let Some(rest) = lower.strip_prefix(">>") {
-            let words: Vec<&str> = rest.split_whitespace().collect();
-            if words.first() == Some(&"source") {
-                let value = words[1..].iter().find(|w| **w != "format" && **w != "is").copied().unwrap_or("");
-                let format = node("format", vec![leaf(value)]);
-                let instruction = node("instruction", vec![node("source", vec![format])]);
-                return Some(node("directive", vec![node("iso", vec![instruction])]));
-            }
-            return Some(node("directive", vec![node("iso", vec![])]));
-        }
-        if let Some(rest) = lower.strip_prefix("$set") {
-            let mut set = vec![];
-            if let Some(i) = rest.find("sourceformat") {
-                let param = &text[4 + i + "sourceformat".len()..];
-                let param = param.split_whitespace().next().unwrap_or("");
-                set.push(node("sourceformat", vec![node("parameter", vec![leaf(param)])]));
-            }
-            return Some(node("directive", vec![node("mf", vec![node("set", set)])]));
-        }
-        None
-    })
-}
+use koopa_core::sources::{LineSplitter, Source, TokenSeparator};
+use koopa_core::{Data, Tag};
+use koopa_grammars::tokens::directive_parser;
 
 // ---------------------------------------------------------------------------
 // Pipeline & formatting.
 // ---------------------------------------------------------------------------
 
 fn build(text: &str, format: SourceFormat, stage: &str, tab_length: i32, tab_stops: TabStops) -> Box<dyn Source> {
-    let mut s: Box<dyn Source> = Box::new(TestLineSplitter::new(text));
-    s = Box::new(CompilerDirectives::new(s, format, fake_directives()));
+    let mut s: Box<dyn Source> = Box::new(LineSplitter::new(None, text));
+    let grammars = Rc::new(koopa_grammars::build_grammars().0);
+    s = Box::new(CompilerDirectives::new(s, format, directive_parser(grammars)));
     if stage == "directives" {
         return s;
     }
@@ -191,6 +63,16 @@ fn format_data(d: &Data) -> String {
                 s.push_str(tag);
             }
             s
+        }
+        // Directives come as trees: "name(", the children, and ")".
+        Data::Tree(tree) if tree.is_token() => format_data(tree.data()),
+        Data::Tree(tree) => {
+            let mut s = format!("{}(", tree.name().unwrap_or("water"));
+            for child in tree.children() {
+                s.push('\n');
+                s.push_str(&format_data(&Data::Tree(child)));
+            }
+            s + "\n)"
         }
         other => other.to_string(),
     }

@@ -1,0 +1,9 @@
+target getDiagnosticsStatement;
+
+# Statement-level items.
++[ GET DIAGNOSTICS :WS-CNT = DB2_NUMBER_ROWS ]
+
+# Condition items addressed by a host variable.
++[ GET DIAGNOSTICS CONDITION :WS-SUB
+       :WS-DIAG-TEXT = MESSAGE_TEXT
+      ,:WS-ROW-NBR = DB2_ROW_NUMBER ]

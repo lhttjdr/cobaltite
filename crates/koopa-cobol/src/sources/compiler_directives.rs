@@ -12,6 +12,7 @@ use std::rc::Rc;
 
 use koopa_core::sources::{Source, Unseen};
 use koopa_core::trees::Tree;
+use koopa_core::data::tokens;
 use koopa_core::{Data, Tag};
 
 use super::{get_line, SourceFormat};
@@ -76,18 +77,65 @@ impl CompilerDirectives {
         let line: Vec<Data> = get_line(self.source.as_mut())?.into();
 
         // Check if it contains a compiler directive.
-        let tagged = match (self.parser)(&line, self.format) {
+        match (self.parser)(&line, self.format) {
             // If not, mark it all with the current active source format.
             None => {
                 let format = self.format;
-                self.tagged(line, format, &[])
+                let tagged = self.tagged(line, format, &[]);
+                self.pending.extend(tagged);
             }
-            // If so, handle it.
-            Some(directive) => self.handle_compiler_directive(directive, line),
-        };
+            // If so, handle it. Whatever follows it on the line is seen as a
+            // fresh line, in what may be a new format.
+            Some(directive) => {
+                let prefix = self.extract_parsed_prefix(&directive, line);
+                let handled = self.handle_compiler_directive(directive.clone(), prefix);
+                self.emit_as_tree(directive, handled);
+            }
+        }
 
-        self.pending.extend(tagged);
         self.pending.pop_front()
+    }
+
+    /// Splits the line at the end of the directive. The first half is returned,
+    /// the second one goes back into the source, untagged.
+    fn extract_parsed_prefix(&mut self, directive: &Rc<Tree>, mut line: Vec<Data>) -> Vec<Data> {
+        let Some(end) = directive.end_position() else { return line };
+        let end = end.position_in_file;
+        let start = line.iter().find_map(|d| d.as_token()).map(|t| t.start().position_in_file);
+        if start.is_some_and(|s| end < s) {
+            // Not a tree of this line. Never hand back all of the line, or
+            // there would be no end to it.
+            return line;
+        }
+        while let Some(d) = line.pop() {
+            let Data::Token(t) = &d else {
+                self.source.unshift(d);
+                continue;
+            };
+            if t.start().position_in_file > end {
+                self.source.unshift(d);
+                continue;
+            }
+            let cut = (end - t.start().position_in_file + 1).max(0) as usize;
+            let (head, tail) = tokens::split(t, cut);
+            if let Some(tail) = tail {
+                self.source.unshift(Data::Token(tail));
+            }
+            line.extend(head.map(Data::Token));
+            break;
+        }
+        line
+    }
+
+    /// The tree takes the place of the directive's tokens, and takes over
+    /// their tags. [`super::ProgramArea`] gives it its place on the line.
+    fn emit_as_tree(&mut self, directive: Rc<Tree>, line: Vec<Data>) {
+        if let Some(t) = line.iter().find_map(|d| d.as_token()) {
+            let tags: Vec<Tag> = t.tags().iter().collect();
+            retag(&directive, &tags);
+        }
+        self.pending.push_back(Data::Tree(directive));
+        self.pending.extend(line.into_iter().filter(|d| d.as_token().is_none()));
     }
 
     fn handle_compiler_directive(&mut self, directive: Rc<Tree>, line: Vec<Data>) -> Vec<Data> {
@@ -163,6 +211,20 @@ impl CompilerDirectives {
             .collect();
         self.format = new_format;
         tagged
+    }
+}
+
+/// The directive's tokens were tagged as program text for the parse. From here
+/// on they are the contents of a directive.
+fn retag(node: &Rc<Tree>, tags: &[Tag]) {
+    for (i, child) in node.children().into_iter().enumerate() {
+        if let Some(t) = child.token() {
+            let token = t.without_tags(&[Tag::PROGRAM_TEXT_AREA]).with_tags(tags);
+            node.remove_child(i);
+            node.insert_child(i, Tree::new(Data::Token(token)));
+        } else {
+            retag(&child, tags);
+        }
     }
 }
 

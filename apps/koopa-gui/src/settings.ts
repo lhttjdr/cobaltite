@@ -31,6 +31,7 @@ export async function saveSettings(s: ParserSettings): Promise<void> {
 }
 
 const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
+const ENCODINGS = ["", "GBK", "GB18030", "Big5", "Shift_JIS", "EUC-JP", "EUC-KR", "ISO-8859-1", "windows-1252", "windows-1250", "windows-1251"];
 const LINE_ENDINGS_RE = /^\d+(-\d+)*(,\d+(-\d+)*)*$/;
 
 /** Opens the settings dialog; resolves with new settings, or null on cancel. */
@@ -44,6 +45,8 @@ export function editSettings(current: ParserSettings): Promise<ParserSettings | 
     const dialect = h("select", { title: "Whose storage rules the record layouts follow" },
       ([["ibm", "IBM Enterprise COBOL"], ["mf", "Micro Focus"]] as [Dialect, string][]).map(([d, name]) =>
         h("option", { value: d, selected: d === s.dialect }, name)));
+    const encoding = h("select", { title: "Encoding of the source files and copybooks" },
+      [...new Set([...ENCODINGS, s.encoding])].map((e) => h("option", { value: e, selected: e === s.encoding }, e || "UTF-8")));
     const preprocessing = h("input", { type: "checkbox", checked: s.preprocessing });
 
     const pathsList = h("ul", { class: "path-list" });
@@ -112,6 +115,7 @@ export function editSettings(current: ParserSettings): Promise<ParserSettings | 
       if (stops.some((x) => !Number.isInteger(x) || x < 1)) return void (error.textContent = "Tab stops must be positive integers.");
       s.format = format.value as SourceFormat;
       s.dialect = dialect.value as Dialect;
+      s.encoding = encoding.value;
       s.preprocessing = preprocessing.checked;
       s.source_extensions = list(srcExt.value).map((e) => e.replace(/^\./, ""));
       s.copybook_extensions = list(cpyExt.value).map((e) => e.replace(/^\./, ""));
@@ -131,6 +135,7 @@ export function editSettings(current: ParserSettings): Promise<ParserSettings | 
       h("fieldset", {}, h("legend", {}, "Source"),
         row("Source format", format),
         row("Compiler", dialect),
+        row("Encoding", encoding),
         row("Tab length", tabLen),
         row("Tab stops", tabStops),
         row("Line endings", lineEnd),

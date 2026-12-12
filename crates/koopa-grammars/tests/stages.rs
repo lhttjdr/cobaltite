@@ -2,8 +2,7 @@
 //! directives, SQL and CICS grammars, tokenizing samples the way the
 //! corresponding Java test suites do.
 //!
-//! The Java project is found via `KOOPA_JAVA`, or as a `koopa` folder next
-//! to one of this crate's ancestors.
+//! These come from upstream Koopa, and live in `testdata/koopa`.
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -13,18 +12,8 @@ use koopa_core::data::Tag;
 use koopa_core::grammar::Grammars;
 use koopa_core::sources::{BasicTokens, Source, TagAll};
 
-fn java_root() -> PathBuf {
-    if let Ok(base) = std::env::var("KOOPA_JAVA") {
-        return PathBuf::from(base);
-    }
-    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    for dir in here.ancestors() {
-        let candidate = dir.join("koopa");
-        if candidate.join("test").is_dir() && candidate.join("src").is_dir() {
-            return candidate;
-        }
-    }
-    panic!("cannot find the Java koopa project; set KOOPA_JAVA");
+fn test_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/koopa")
 }
 
 fn stage_files(dir: &Path) -> Vec<PathBuf> {
@@ -39,7 +28,7 @@ fn stage_files(dir: &Path) -> Vec<PathBuf> {
 }
 
 fn run(dir: &str, grammars: &Grammars, key: &str, sample_source: &dyn Fn(&str) -> Box<dyn Source>) {
-    let files = stage_files(&java_root().join(dir));
+    let files = stage_files(&test_root().join(dir));
     let suite = koopa_stage::SuiteOfStages::load(&files, &|r, t| koopa_kg::tokens(r, t)).unwrap();
     let report = koopa_stage::run_suite(&suite, grammars, key, sample_source).unwrap();
     for f in &report.failures {
@@ -126,7 +115,7 @@ fn grammars_link() {
 
 #[test]
 fn grammars_load_from_a_folder() {
-    let sources = koopa_grammars::GrammarSources::from_dir(java_root().join("src")).unwrap();
+    let sources = koopa_grammars::GrammarSources::from_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("kg")).unwrap();
     assert!(sources.cobol.name.ends_with("Cobol.kg") && sources.cobol.name != "Cobol.kg");
     let defaults = koopa_grammars::GrammarSources::default();
     assert_eq!(sources.sql.text.replace("\r\n", "\n"), defaults.sql.text.replace("\r\n", "\n"));

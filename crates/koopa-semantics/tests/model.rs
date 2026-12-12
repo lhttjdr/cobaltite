@@ -280,3 +280,38 @@ P. OPEN INPUT F. READ F INTO FS. MOVE K OF F TO FS. WRITE B.
     assert_eq!(p.qualified_name(1), "K OF A OF F");
     assert!(p.issues.is_empty(), "{:?}", issues(source));
 }
+
+fn with_copybooks(source: &str) -> Model {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/koopa/test/cobol/koopa/cobol/grammar/test");
+    let config = ParserConfig {
+        format: SourceFormat::FREE,
+        preprocessing: true,
+        copybook_paths: vec![folder],
+        ..Default::default()
+    };
+    let results = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(results.valid, "{:?}", results.errors);
+    analyze(&results.tree.unwrap(), Options::default())
+}
+
+/// COPY statements are in the tree, also when the text of the copybook is.
+#[test]
+fn only_missing_copybooks_are_gaps() {
+    // Holds `77 WS-FROM-COPY PIC X.` and a directive, in fixed format.
+    let source = |copy: &str| {
+        program(&format!("01 A PIC X.\n>>SOURCE FORMAT IS FIXED\n       COPY {copy}.\n       01  B PIC X.\n      $SET SOURCEFORMAT\"FREE\""), "    MOVE WS-FROM-COPY TO B.\n    MOVE NOWHERE TO B.")
+    };
+    let texts = |m: &Model| m.programs[0].issues.iter().map(|i| (i.text.clone(), i.certainty == Certainty::Sure)).collect::<Vec<_>>();
+    let m = with_copybooks(&source("DIRECT"));
+    assert_eq!(m.programs[0].items.len(), 3);
+    assert_eq!(texts(&m), [("NOWHERE is not defined".to_string(), true)]);
+    let m = with_copybooks(&source("MISSING"));
+    assert_eq!(m.programs[0].items.len(), 2);
+    assert!(texts(&m).len() == 2 && texts(&m).iter().all(|(_, sure)| !sure), "{:?}", texts(&m));
+}
+
+#[test]
+fn symbolic_characters() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    SYMBOLIC CHARACTERS NULL-IND IS 1 BELL-1 IS 8.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(4).\nPROCEDURE DIVISION.\nP.\n    IF A = ALL NULL-IND OR A = BELL-1 MOVE ALL BELL-1 TO A END-IF.\n    STOP RUN.\n";
+    assert_eq!(issues(source), Vec::<String>::new());
+}

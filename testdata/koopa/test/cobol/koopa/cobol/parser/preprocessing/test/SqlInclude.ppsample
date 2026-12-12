@@ -1,0 +1,13 @@
+If we can find the matching SQL include file then its contents should be included.
+The EXEC SQL INCLUDE statement should be replaced by the contents of the include file.
+
+< DISPLAY "Start".
+< EXEC SQL INCLUDE SQLINCLUDE END-EXEC.
+< GO TO END.
+
+> DISPLAY "Start".
+> MOVE 11 TO XXX.
+>MOVE 22 TO YYY.
+>MOVE 33 TO ZZZ.
+> GO TO END.
+

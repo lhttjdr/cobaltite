@@ -19,6 +19,7 @@ import koopa.core.data.Token;
 import koopa.core.sources.LineSplitter;
 import koopa.core.sources.Source;
 import koopa.core.sources.TokenSeparator;
+import koopa.core.trees.Tree;
 import koopa.core.util.TabStops;
 
 /**
@@ -75,6 +76,8 @@ public class GoldenCobol {
 	}
 
 	static String format(Data d) {
+		if (d instanceof Tree)
+			return format((Tree) d);
 		if (!(d instanceof Token))
 			return d.toString();
 		final Token t = (Token) d;
@@ -90,6 +93,17 @@ public class GoldenCobol {
 		for (String tag : tags)
 			b.append(" @").append(tag);
 		return b.toString();
+	}
+
+	/** Directives come as trees: "name(", the children, and ")". */
+	static String format(Tree tree) {
+		if (tree.isToken())
+			return format(tree.getData());
+		final StringBuilder b = new StringBuilder();
+		b.append(tree.getName()).append('(');
+		for (int i = 0; i < tree.getChildCount(); i++)
+			b.append('\n').append(format(tree.getChild(i)));
+		return b.append("\n)").toString();
 	}
 
 	static String escape(String s) {

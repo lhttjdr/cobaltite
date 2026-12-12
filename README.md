@@ -57,6 +57,18 @@ The grammars are Koopa's `.kg` files, in
 to change them, copy the folder and pass it with `--grammars <folder>`, or set
 it as the grammar folder in the application. No compilation is needed.
 
+They are in step with Koopa's own as of 31 October 2026
+([4fa7939](https://github.com/krisds/koopa/commit/4fa7939)), plus fixes for
+[issue 8](https://github.com/krisds/koopa/issues/8) (`PROCEDURE DIVISION USING`
+a `COPY` statement) and [issue 15](https://github.com/krisds/koopa/issues/15)
+(`XML GENERATE` phrases, and subscripts in function arguments), and for the
+issues in `crates/koopa-parser/tests/issues.rs`.
+
+## Source encoding
+
+Sources are read as UTF-8. For others pass `--encoding` (`GBK`, `Shift_JIS`,
+`windows-1252`, ...), or choose the encoding in the settings of the application.
+
 ## Crates
 
 | Crate | Contents |
@@ -81,7 +93,8 @@ KOOPA_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 
 Many tests compare results with the Java version, and need its sources: in a
 folder `koopa` next to this one, or in the folder `KOOPA_JAVA` names. Where
-Java's result was a defect, the expected result has been corrected.
+Java's result was a defect, the expected result has been corrected. Koopa's
+grammar tests are in `testdata/koopa`.
 
 ## License
 

@@ -1,8 +1,10 @@
 use std::any::Any;
 use std::collections::VecDeque;
+use std::rc::Rc;
 
 use koopa_core::data::tokens;
 use koopa_core::sources::{Source, Unseen};
+use koopa_core::trees::Tree;
 use koopa_core::{Data, Tag, TokenRef};
 
 use super::SourceFormat;
@@ -19,7 +21,7 @@ pub struct ProgramArea {
     unseen: Unseen,
     tab_length: i32,
     tab_stops: TabStops,
-    pending_tokens: VecDeque<TokenRef>,
+    pending: VecDeque<Data>,
     cheap_tabs: bool,
 }
 
@@ -38,20 +40,57 @@ fn debugging_indicator_end(text: &str, program_text_from: usize) -> Option<usize
     (blank_before && is_d && blank_after).then_some(start + 3)
 }
 
+/// Takes the sequence number, the indicator and the whitespace which a
+/// directive starts with out of its tree.
+fn strip_leading_areas(node: &Rc<Tree>, stripped: &mut Vec<TokenRef>) {
+    while let Some(child) = node.child(0) {
+        if child.is_node_named("sequenceNumber") || child.is_node_named("indicator") {
+            stripped.extend(child.tokens());
+        } else if let Some(t) = child.token() {
+            if !t.has_tag(Tag::WHITESPACE) {
+                return;
+            }
+            stripped.push(t.clone());
+        } else {
+            strip_leading_areas(&child, stripped);
+            if child.has_children() {
+                return;
+            }
+        }
+        node.remove_child(0);
+    }
+}
+
 impl ProgramArea {
     pub fn new(source: Box<dyn Source>, tab_length: i32, tab_stops: TabStops) -> ProgramArea {
         let cheap_tabs = tab_length == 1 && tab_stops.undefined();
-        ProgramArea { source, unseen: Unseen::default(), tab_length, tab_stops, pending_tokens: VecDeque::new(), cheap_tabs }
+        ProgramArea { source, unseen: Unseen::default(), tab_length, tab_stops, pending: VecDeque::new(), cheap_tabs }
     }
 
     fn nxt1(&mut self) -> Option<Data> {
-        if let Some(t) = self.pending_tokens.pop_front() {
-            return Some(Data::Token(t));
+        if let Some(d) = self.pending.pop_front() {
+            return Some(d);
         }
 
         let d = self.source.next()?;
         let t = match &d {
             Data::Token(t) => t.clone(),
+            // A directive was parsed before the split into program areas, and
+            // so still holds some of these.
+            Data::Tree(tree) if tree.end_token().is_some_and(|t| t.has_tag(Tag::COMPILER_DIRECTIVE)) => {
+                let mut stripped = Vec::new();
+                strip_leading_areas(tree, &mut stripped);
+                for t in stripped {
+                    self.tokenize_line(&t.without_tags(&[
+                        Tag::PROGRAM_TEXT_AREA,
+                        Tag::COMPILER_DIRECTIVE,
+                        Tag::SOURCE_FORMAT_DIRECTIVE,
+                        Tag::SOURCE_LISTING_DIRECTIVE,
+                    ]));
+                }
+                self.pending.push_back(d);
+                return self.pending.pop_front();
+            }
             _ => return Some(d),
         };
 
@@ -68,32 +107,38 @@ impl ProgramArea {
         }
 
         self.tokenize_line(&t);
-        self.pending_tokens.pop_front().map(Data::Token)
+        self.pending.pop_front()
     }
 
+    /// The token need not start the line: it may also be what follows a
+    /// directive. Areas are set by the position on the line.
     fn tokenize_line(&mut self, line: &TokenRef) {
         let text = line.text();
         if text.is_empty() {
             // No text. Shouldn't really happen; but better safe than sorry.
-            self.pending_tokens.push_back(line.clone());
+            self.pending.push_back(Data::Token(line.clone()));
             return;
         }
 
         let format = SourceFormat::for_token(line);
+        let offset = (line.start().position_in_line - 1).max(0);
 
         // The debugging indicator of GnuCOBOL. It may be anywhere on the
         // line, and works in all formats. (Java did not know it.)
-        if let Some(end) = debugging_indicator_end(text, if format == SourceFormat::FREE { 0 } else { 7 }) {
+        let program_text_from = if format == SourceFormat::FREE { 0 } else { (7 - offset).max(0) as usize };
+        if let Some(end) = debugging_indicator_end(text, program_text_from).filter(|_| offset < 7) {
             let indicator = tokens::subtoken(line, 0, end);
-            self.pending_tokens.push_back(indicator.with_tags(&[Tag::INDICATOR_AREA, format.tag()]));
+            self.pending.push_back(Data::Token(indicator.with_tags(&[Tag::INDICATOR_AREA, format.tag()])));
             if end < line.len() {
                 let rest = tokens::subtoken_from(line, end);
-                self.pending_tokens.push_back(rest.with_tags(&[Tag::COMMENT, format.tag()]));
+                self.pending.push_back(Data::Token(rest.with_tags(&[Tag::COMMENT, format.tag()])));
             }
             return;
         }
 
         match format {
+            // An indicator can only be at the start of the line.
+            SourceFormat::FREE if offset > 0 => self.extract_all(line, Tag::PROGRAM_TEXT_AREA),
             SourceFormat::FREE => {
                 let mut chars = text.chars();
                 let c = chars.next().unwrap_or(' ');
@@ -103,50 +148,54 @@ impl ProgramArea {
                     // program text.)
                     if chars.next() == Some(' ') {
                         self.extract(line, 0, 1, Tag::INDICATOR_AREA, format);
-                        self.extract(line, 1, -1, Tag::COMMENT, format);
+                        self.extract(line, 1, None, Tag::COMMENT, format);
                     } else {
                         self.extract_all(line, Tag::PROGRAM_TEXT_AREA);
                     }
                 } else if indicates_comment(c) {
                     self.extract(line, 0, 1, Tag::INDICATOR_AREA, format);
-                    self.extract(line, 1, -1, Tag::COMMENT, format);
+                    self.extract(line, 1, None, Tag::COMMENT, format);
                 } else {
                     self.extract_all(line, Tag::PROGRAM_TEXT_AREA);
                 }
             }
             SourceFormat::FIXED | SourceFormat::VARIABLE => {
-                self.extract(line, 0, 6, Tag::SEQUENCE_NUMBER_AREA, format);
-                let indicator = self.extract(line, 6, 7, Tag::INDICATOR_AREA, format);
+                let (indicator_from, text_from, text_to) = (6 - offset, 7 - offset, 72 - offset);
+                self.extract(line, -offset, indicator_from, Tag::SEQUENCE_NUMBER_AREA, format);
+                let indicator = self.extract(line, indicator_from, text_from, Tag::INDICATOR_AREA, format);
                 let line_is_comment =
                     indicator.and_then(|i| i.char_at(0)).map(indicates_comment).unwrap_or(false);
                 let area = if line_is_comment { Tag::COMMENT } else { Tag::PROGRAM_TEXT_AREA };
                 if format == SourceFormat::FIXED {
-                    self.extract(line, 7, 72, area, format);
-                    self.extract(line, 72, -1, Tag::IDENTIFICATION_AREA, format);
+                    self.extract(line, text_from, Some(text_to), area, format);
+                    self.extract(line, text_to, None, Tag::IDENTIFICATION_AREA, format);
                 } else {
-                    self.extract(line, 7, -1, area, format);
+                    self.extract(line, text_from, None, area, format);
                 }
             }
         }
     }
 
-    fn extract(&mut self, line: &TokenRef, start: i32, end: i32, tag: Tag, format: SourceFormat) -> Option<TokenRef> {
+    /// Columns are relative to the start of the token. Without an end this
+    /// takes the rest of it.
+    fn extract(&mut self, line: &TokenRef, start: i32, end: impl Into<Option<i32>>, tag: Tag, format: SourceFormat) -> Option<TokenRef> {
         let columns = self.width_in_columns(line);
-        if start >= columns {
+        let end = end.into();
+        if start >= columns || end.is_some_and(|e| e <= 0) {
             return None;
         }
         let start_index = self.character_index_for_column(line, start);
-        let end_index = if end >= 0 { self.character_index_for_column(line, end) } else { line.len() };
+        let end_index = end.map_or(line.len(), |e| self.character_index_for_column(line, e));
         if end_index <= start_index {
             return None;
         }
         let extracted = tokens::subtoken(line, start_index, end_index).with_tags(&[tag, format.tag()]);
-        self.pending_tokens.push_back(extracted.clone());
+        self.pending.push_back(Data::Token(extracted.clone()));
         Some(extracted)
     }
 
     fn extract_all(&mut self, line: &TokenRef, tag: Tag) {
-        self.pending_tokens.push_back(line.with_tags(&[tag]));
+        self.pending.push_back(Data::Token(line.with_tags(&[tag])));
     }
 
     /// How many columns wide is the line, applying tab stops and tab length

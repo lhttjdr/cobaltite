@@ -25,7 +25,10 @@ pub struct Parsed {
 }
 
 /// Reads a source file the way Koopa does (`Files.getReader`).
-pub fn read_source(path: &str) -> Result<String, ApiError> {
+pub fn read_source(path: &str, settings: &ParserSettings) -> Result<String, ApiError> {
+    // This is for the whole process: copybooks get read while parsing. The GUI
+    // has one set of settings, so its worker threads agree on it.
+    koopa_core::util::set_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
     koopa_core::util::read_source_file(path).map_err(|e| ApiError::new(format!("{path}: {e}")))
 }
 
@@ -124,7 +127,7 @@ impl Session {
     }
 
     pub fn parse_file(&mut self, path: &str, settings: &ParserSettings) -> Result<Parsed, ApiError> {
-        let text = read_source(path)?;
+        let text = read_source(path, settings)?;
         self.parse_text(path, text, settings)
     }
 }

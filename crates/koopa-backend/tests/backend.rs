@@ -522,3 +522,30 @@ fn semantics_of_a_program_with_a_copybook() {
     assert!(b.semantics(r.parse_id, Dialect::Ibm).is_err());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Directives, and statements of the preprocessor, are trees of their own in
+/// the stream of tokens. They need tokens all the same.
+#[test]
+fn directives_and_copy_statements_have_tokens() {
+    let b = KoopaBackend::new();
+    let dir = temp_dir("tokens");
+    std::fs::write(dir.join("ITEM.CPY"), "       01  ITEM PIC X.\n").unwrap();
+    let eject = format!("{:<72}00101700", "001317     EJECT");
+    let text = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{eject}\n           COPY ITEM.\n       PROCEDURE DIVISION.\n       P.\n           GOBACK.\n");
+    for preprocessing in [false, true] {
+        let settings =
+            ParserSettings { preprocessing, copybook_paths: vec![dir.to_string_lossy().into_owned()], ..Default::default() };
+        let r = b.parse_text("a.cbl", text.clone(), &settings).unwrap();
+        assert!(r.valid_input, "{:?}", r.messages);
+        // All of the text is covered, in order.
+        let covered: String = r.tokens.iter().map(|t| &text[t.start..t.end]).collect();
+        assert_eq!(covered, text);
+        let has = |word: &str, category: &str| {
+            r.tokens.iter().any(|t| &text[t.start..t.end] == word && t.categories.iter().any(|c| c == category))
+        };
+        assert!(has("EJECT", "directive") && has("001317", "skipped") && has("00101700", "skipped"));
+        assert!(has("COPY", "keyword"), "{preprocessing}");
+        assert_eq!(r.metrics.coverage, 100.0);
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

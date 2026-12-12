@@ -87,7 +87,7 @@ impl Resolver<'_> {
                 "selectClause" | "assignClause" | "levelNumber" | "entryName" | "redefinesClause"
                 | "renamesClause" | "indexedBy" | "pictureClause" | "usageClause" | "typeNameTypeClause"
                 | "sameAsClause" | "constantEntry" | "communicationDescriptionEntry" | "sectionName"
-                | "paragraphName" | "functionName" | "copyStatement" | "execSQLStatement" | "execCICSStatement" | "execDLIStatement"
+                | "paragraphName" | "functionName" | "copyStatement" | "replaceStatement" | "directive" | "execSQLStatement" | "execCICSStatement" | "execDLIStatement"
                 | "execHTMLStatement" | "execTextDataStatement" | "cicsValue" | "unknown"
                 | "water" => continue,
                 "fileName" if is("fdFileDescriptionEntry") || is("sdFileDescriptionEntry") => continue,

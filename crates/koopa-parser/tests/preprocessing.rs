@@ -3,8 +3,7 @@
 //! starting with `>` the expected text after preprocessing, in FREE format.
 //! Copybooks are looked up next to the sample.
 //!
-//! The Java project is found via `KOOPA_JAVA`, or as a `koopa` folder next
-//! to one of this crate's ancestors.
+//! These come from upstream Koopa, and live in `testdata/koopa`.
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -12,18 +11,8 @@ use std::rc::Rc;
 use koopa_cobol::{CobolProject, SourceFormat, StandardCobolProject};
 use koopa_core::Data;
 
-fn java_root() -> PathBuf {
-    if let Ok(base) = std::env::var("KOOPA_JAVA") {
-        return PathBuf::from(base);
-    }
-    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    for dir in here.ancestors() {
-        let candidate = dir.join("koopa");
-        if candidate.join("test").is_dir() && candidate.join("src").is_dir() {
-            return candidate;
-        }
-    }
-    panic!("cannot find the Java koopa project; set KOOPA_JAVA");
+fn test_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/koopa")
 }
 
 fn sample(path: &Path) -> (String, String) {
@@ -47,7 +36,7 @@ const JAVA_DIFFERS: &[&str] = &["SqlInclude.ppsample"];
 
 #[test]
 fn preprocessing_samples() {
-    let dir = java_root().join("test/cobol/koopa/cobol/parser/preprocessing/test");
+    let dir = test_root().join("test/cobol/koopa/cobol/parser/preprocessing/test");
     let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
         .unwrap_or_else(|e| panic!("{}: {}", dir.display(), e))
         .flatten()

@@ -134,7 +134,9 @@ impl GrammarSources {
 
 impl GrammarSource {
     fn replace_from(&mut self, path: &Path) -> Result<(), Error> {
-        self.text = koopa_core::util::read_source_file(path).map_err(|e| Error::Io(path.to_path_buf(), e))?;
+        // Grammars are UTF-8, whatever the sources are in.
+        let bytes = std::fs::read(path).map_err(|e| Error::Io(path.to_path_buf(), e))?;
+        self.text = String::from_utf8_lossy(&bytes).into_owned();
         self.name = path.display().to_string();
         Ok(())
     }

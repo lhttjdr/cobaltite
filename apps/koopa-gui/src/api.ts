@@ -34,6 +34,8 @@ export interface ParserSettings {
   grammar_dir: string;
   /** Whose storage rules the record layouts follow. */
   dialect: Dialect;
+  /** Encoding of the sources, e.g. "GBK"; "" for UTF-8. */
+  encoding: string;
 }
 
 export interface Position {

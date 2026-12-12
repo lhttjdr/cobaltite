@@ -1,0 +1,18 @@
+target declareGlobalTempTableStatement;
+
+# Basic DECLARE GLOBAL TEMPORARY TABLE
++[ DECLARE GLOBAL TEMPORARY TABLE TMP_RESULTS ( COL1 CHAR(10) NOT NULL ) ]
+
+# Without column definitions (just table name)
++[ DECLARE GLOBAL TEMPORARY TABLE TEMP_TRN ]
+
+# Should reject: missing GLOBAL TEMPORARY keywords
+-[ DECLARE TABLE FOO ]
+
+# Should reject: plain DECLARE without TABLE context
+-[ DECLARE FOO ]
+
+# SESSION-qualified name, column definitions and ON COMMIT.
++[ DECLARE GLOBAL TEMPORARY TABLE SESSION.TEMP_T316
+     ( TMP_CON_ID CHAR(7) NOT NULL )
+   ON COMMIT PRESERVE ROWS ]

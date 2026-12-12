@@ -346,7 +346,12 @@ impl TreeBuilder {
     }
 
     fn leaf(&mut self, data: Data) {
-        let tree = Tree::new(data);
+        self.subtree(Tree::new(data))
+    }
+
+    /// Adds a tree which was built before, such as that of a directive or a
+    /// COPY statement.
+    fn subtree(&mut self, tree: Rc<Tree>) {
         match self.parts.last() {
             Some(top) => top.add_child(tree),
             None => self.leading.push(tree),
@@ -386,6 +391,7 @@ impl Target for TreeBuilder {
                 Data::Start(_) => self.down(data),
                 Data::End(_) => self.up(),
                 Data::Token(_) => self.leaf(data),
+                Data::Tree(tree) => self.subtree(tree),
                 _ => {}
             }
         }

@@ -9,7 +9,7 @@ use koopa_cobol::sources::LOCCount;
 use koopa_cobol::{CobolProject, CopybookPaths, ParserKind, SourceFormat, StandardCobolProject, TabStops};
 use koopa_core::grammar::Grammars;
 use koopa_core::parse::Parse;
-use koopa_core::targets::TokenTracker;
+use koopa_core::targets::{Target, TokenTracker};
 use koopa_core::trees::{Tree, TreeBuilder};
 use koopa_core::{Data, Position, Tag, TokenRef};
 
@@ -109,6 +109,9 @@ pub struct ParseResults {
     /// All tokens, if they were kept. Tokens which were parsed are tagged
     /// `LAND` or `WATER`.
     pub tokens: Option<Vec<TokenRef>>,
+    /// The directives, and COPY and REPLACE statements found between these
+    /// tokens (see [`TokenTracker::trees`]).
+    pub token_trees: Vec<(usize, Rc<Tree>)>,
     pub errors: Vec<Message>,
     pub warnings: Vec<Message>,
     /// The start of the last token of the furthest successful rule match.
@@ -296,7 +299,7 @@ impl CobolParser {
         let mut saw_more_program_text = false;
         while let Some(d) = parse.source_mut().next() {
             if let Some(tracker) = parse.target_mut::<TokenTracker>() {
-                tracker.tokens.extend(d.as_token().cloned());
+                tracker.push(d.clone());
             }
             if !saw_more_program_text
                 && matches!(d, Data::Token(_))
@@ -371,7 +374,10 @@ impl CobolParser {
         }
 
         let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
-        let tokens = parse.take_target::<TokenTracker>().map(|t| t.tokens);
+        let (tokens, token_trees) = match parse.take_target::<TokenTracker>() {
+            Some(t) => (Some(t.tokens), t.trees),
+            None => (None, Vec::new()),
+        };
         let (errors, warnings) = {
             let mut m = parse.messages();
             let to_messages = |v: &mut Vec<(Option<TokenRef>, String)>| {
@@ -385,6 +391,7 @@ impl CobolParser {
             valid: accepts,
             tree,
             tokens,
+            token_trees,
             errors,
             warnings,
             final_position,

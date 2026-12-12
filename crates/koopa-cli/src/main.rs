@@ -39,6 +39,11 @@ Options for all commands:
   -I, --copybook-path <folder>     Where to look for copybooks (repeatable).
   --tab-length <n>                 Tab length in spaces (default 1).
   --tab-stops <csv>                Tab stop columns, e.g. 8,12,16.
+  --encoding <name>                Encoding of the sources, e.g. GBK, Shift_JIS
+                                   or windows-1252 (default UTF-8, or what
+                                   KOOPA_ENCODING says).
+  --word-length <n>                Maximum length of a COBOL word (default 31);
+                                   0 for no limit.
   --grammars <folder>              Load grammar files (Cobol.kg, ...) from the
                                    folder instead of the built-in ones.
   -r, --recursive                  Also look in subfolders of folders.
@@ -70,6 +75,7 @@ problems), 2 for bad usage, 3 for I/O errors.
 ";
 
 struct Options {
+    words: koopa_grammars::words::CobolWords,
     config: ParserConfig,
     grammars: Option<PathBuf>,
     recursive: bool,
@@ -97,6 +103,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         expected: None,
         hash: true,
         dialect: Default::default(),
+        words: Default::default(),
         args: Vec::new(),
     };
     let mut i = 0;
@@ -126,6 +133,12 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     .ok_or_else(|| "Tab length must be a positive number.".to_string())?;
             }
             "--tab-stops" | "-tab-stops" => o.config.tab_stops = TabStops::from_csv(&value(&mut i, a)?)?,
+            "--encoding" => koopa_core::util::set_source_encoding(Some(&value(&mut i, a)?))?,
+            "--word-length" => {
+                let v = value(&mut i, a)?;
+                let n: i32 = v.parse().map_err(|_| "Word length must be a number.".to_string())?;
+                o.words.max_length = if n <= 0 { -1 } else { n };
+            }
             "--grammars" => o.grammars = Some(PathBuf::from(value(&mut i, a)?)),
             "-r" | "--recursive" => o.recursive = true,
             "-o" | "--output" => o.output = Some(PathBuf::from(value(&mut i, a)?)),
@@ -154,16 +167,13 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
 fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
     let mut config = o.config.clone();
     config.keep_tokens = keep_tokens;
-    let parser = match &o.grammars {
-        None => CobolParser::new(config),
-        Some(dir) => {
-            let sources = koopa_grammars::GrammarSources::from_dir(dir).map_err(|e| e.to_string())?;
-            let (grammars, _) =
-                koopa_grammars::build_grammars_from(&sources, Default::default()).map_err(|e| e.to_string())?;
-            CobolParser::with_grammars(config, Rc::new(grammars))
-        }
+    let sources = match &o.grammars {
+        None => koopa_grammars::GrammarSources::default(),
+        Some(dir) => koopa_grammars::GrammarSources::from_dir(dir).map_err(|e| e.to_string())?,
     };
-    parser.map_err(|e| e.to_string())
+    let (grammars, _) =
+        koopa_grammars::build_grammars_from(&sources, o.words.clone()).map_err(|e| e.to_string())?;
+    CobolParser::with_grammars(config, Rc::new(grammars)).map_err(|e| e.to_string())
 }
 
 fn inputs(o: &Options, skip: usize) -> Result<Vec<PathBuf>, ExitCode> {

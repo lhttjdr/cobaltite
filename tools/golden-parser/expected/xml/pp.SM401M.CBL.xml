@@ -297,6 +297,45 @@
             <t><![CDATA[002400]]></t>
             <t><![CDATA[ ]]></t>
             <t><![CDATA[    ]]></t>
+            <copyStatement file="SM401M.CBL" from="1986" from-line="25" from-column="12" to="2023" to-line="25" to-column="49">
+              <t><![CDATA[COPY]]></t>
+              <t><![CDATA[ ]]></t>
+              <textName file="SM401M.CBL" from="1991" from-line="25" from-column="17" to="1995" to-line="25" to-column="21">
+                <cobolWord file="SM401M.CBL" from="1991" from-line="25" from-column="17" to="1995" to-line="25" to-column="21">
+                  <t><![CDATA[KSM]]></t>
+                  <t><![CDATA[41]]></t>
+                </cobolWord>
+              </textName>
+              <t><![CDATA[ ]]></t>
+              <replacing file="SM401M.CBL" from="1997" from-line="25" from-column="23" to="2022" to-line="25" to-column="48">
+                <t><![CDATA[REPLACING]]></t>
+                <t><![CDATA[ ]]></t>
+                <replacementInstruction file="SM401M.CBL" from="2007" from-line="25" from-column="33" to="2022" to-line="25" to-column="48">
+                  <replacementOperand file="SM401M.CBL" from="2007" from-line="25" from-column="33" to="2011" to-line="25" to-column="37">
+                    <literal file="SM401M.CBL" from="2007" from-line="25" from-column="33" to="2011" to-line="25" to-column="37">
+                      <literalValue file="SM401M.CBL" from="2007" from-line="25" from-column="33" to="2011" to-line="25" to-column="37">
+                        <alphanumericLiteral file="SM401M.CBL" from="2007" from-line="25" from-column="33" to="2011" to-line="25" to-column="37">
+                          <t><![CDATA["PIG"]]></t>
+                        </alphanumericLiteral>
+                      </literalValue>
+                    </literal>
+                  </replacementOperand>
+                  <t><![CDATA[ ]]></t>
+                  <t><![CDATA[BY]]></t>
+                  <t><![CDATA[ ]]></t>
+                  <replacementOperand file="SM401M.CBL" from="2016" from-line="25" from-column="42" to="2022" to-line="25" to-column="48">
+                    <literal file="SM401M.CBL" from="2016" from-line="25" from-column="42" to="2022" to-line="25" to-column="48">
+                      <literalValue file="SM401M.CBL" from="2016" from-line="25" from-column="42" to="2022" to-line="25" to-column="48">
+                        <alphanumericLiteral file="SM401M.CBL" from="2016" from-line="25" from-column="42" to="2022" to-line="25" to-column="48">
+                          <t><![CDATA["HORSE"]]></t>
+                        </alphanumericLiteral>
+                      </literalValue>
+                    </literal>
+                  </replacementOperand>
+                </replacementInstruction>
+              </replacing>
+              <t><![CDATA[.]]></t>
+            </copyStatement>
             <t><![CDATA[      ]]></t>
             <t><![CDATA[*]]></t>
             <!-- HEADER,CLBRY,KSM41                                                -->
@@ -367,6 +406,14 @@
     <t><![CDATA[002700]]></t>
     <t><![CDATA[ ]]></t>
     <t><![CDATA[    ]]></t>
+    <replaceStatement file="SM401M.CBL" from="2232" from-line="28" from-column="12" to="2243" to-line="28" to-column="23">
+      <t><![CDATA[REPLACE]]></t>
+      <t><![CDATA[ ]]></t>
+      <off file="SM401M.CBL" from="2240" from-line="28" from-column="20" to="2242" to-line="28" to-column="22">
+        <t><![CDATA[OFF]]></t>
+      </off>
+      <t><![CDATA[.]]></t>
+    </replaceStatement>
     <t><![CDATA[                                                 ]]></t>
     <t><![CDATA[SM4014.2]]></t>
     <t><![CDATA[

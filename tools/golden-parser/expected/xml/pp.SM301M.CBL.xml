@@ -285,6 +285,17 @@
             <t><![CDATA[002400]]></t>
             <t><![CDATA[ ]]></t>
             <t><![CDATA[    ]]></t>
+            <copyStatement file="SM301M.CBL" from="1986" from-line="25" from-column="12" to="1996" to-line="25" to-column="22">
+              <t><![CDATA[COPY]]></t>
+              <t><![CDATA[ ]]></t>
+              <textName file="SM301M.CBL" from="1991" from-line="25" from-column="17" to="1995" to-line="25" to-column="21">
+                <cobolWord file="SM301M.CBL" from="1991" from-line="25" from-column="17" to="1995" to-line="25" to-column="21">
+                  <t><![CDATA[KSM]]></t>
+                  <t><![CDATA[31]]></t>
+                </cobolWord>
+              </textName>
+              <t><![CDATA[.]]></t>
+            </copyStatement>
             <t><![CDATA[      ]]></t>
             <t><![CDATA[*]]></t>
             <!-- HEADER,CLBRY,KSM31                                                -->

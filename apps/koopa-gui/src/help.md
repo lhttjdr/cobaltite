@@ -9,7 +9,7 @@ COBOL sources and inspect the results.
 - **Parse folder…** (Ctrl+Shift+O) batch-parses every COBOL source below a
   folder and lists the results in the **Overview** tab.
 - You can also drop files and folders onto the window.
-- **Settings** configures the parser: source format, preprocessing and
+- **Settings** configures the parser: source format and encoding, preprocessing and
   copybook paths, file extensions, COBOL word length, line endings, tabs,
   custom XPath columns for the overview, a **grammar folder** whose `.kg`
   files (`Cobol.kg`, `SQL.kg`, ...) replace the built-in grammars (edit them

@@ -171,7 +171,7 @@ impl Backend for KoopaBackend {
     }
 
     fn parse(&self, request: &ParseRequest) -> Result<ParseResult, ApiError> {
-        let text = session::read_source(&request.path)?;
+        let text = session::read_source(&request.path, &request.settings)?;
         self.parse_text(&request.path, text, &request.settings)
     }
 

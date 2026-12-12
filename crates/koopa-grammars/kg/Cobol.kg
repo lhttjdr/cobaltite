@@ -775,7 +775,11 @@ def literalRange =
 end
 
 def symbolicChars =
-    SYMBOLIC [CHARACTER | CHARACTERS] ( (literal)+ [IS | ARE] (integer)+ )+ [IN identifier]
+    SYMBOLIC [CHARACTER | CHARACTERS] ( (symbolicCharacter)+ [IS | ARE] (integerLiteral)+ )+ [IN identifier]
+end
+
+def symbolicCharacter =
+    justAName
 end
 
 def classIs =
@@ -2145,18 +2149,22 @@ def procedureDivision =
     PROCEDURE DIVISION
     [mnemonicName]                       # [MF - Procedure Division Header]
     [using]
-    [returning]
-    .
+    ( # The copybook may also hold the final period. GitHub issue 8.
+      copyStatement [.]
+    | [returning] .
+    )
 
     where def using =
         ( USING
         | CHAINING                       # [MF - Procedure Division Header]
         | GIVING                         # [MF - Procedure Division Header]
         )
-        ( byReference
-        | byValue
-        | byOutput                       # [MF - Procedure Division Header]
-        )+
+        ( ( byReference
+          | byValue
+          | byOutput                     # [MF - Procedure Division Header]
+          )+
+        | (%not (%not copyStatement))
+        )
 
         [repeated]                       # [MF - Procedure Division Header]
 
@@ -3654,7 +3662,8 @@ end
 
 def tallyingAllLeadingOrTrailingPhrase =
     (ALL | LEADING | TRAILING)
-    ( (identifier (%not FOR) | literal)
+    ( (%not (ALL | LEADING | TRAILING)) # Guard against eager looping
+      (identifier (%not FOR) | literal)
       (locationPhrase)*
     )*
 end
@@ -4516,10 +4525,32 @@ def xmlGenerateStatement =
     [NAMESPACE [IS] (identifier | literal)
        [NAMESPACE-PREFIX [IS] (identifier | literal)]
     ]
+    # Cfr. [IBM Enterprise COBOL for z/OS 6.4], XML GENERATE statement.
+    # GitHub issue 15.
+    [NAME [OF] (naming)+]
+    [TYPE [OF] (typing)+]
+    [SUPPRESS (suppression)+]
     ![onException | notOnException]
     [`end : END-XML]
 
   where def codepage      =  (integer | justAName)  end
+
+  where def naming = identifier [IS] literal end
+
+  where def typing = identifier [IS] (ATTRIBUTE | ELEMENT | CONTENT) end
+
+  where def suppression =
+      ( [ EVERY ( (NUMERIC | NONNUMERIC) [ATTRIBUTE | ELEMENT]
+                | ATTRIBUTE
+                | ELEMENT
+                )
+        ]
+        whenPhrase
+      | identifier [whenPhrase]
+      )
+  end
+
+  where def whenPhrase = WHEN figurativeConstant ([OR] figurativeConstant)* end
 end
 
 
@@ -5349,7 +5380,8 @@ end
 
 # Full Qualified Data name with subscripts.
 def qualifiedDataName =
-    dataName [qualifier] ['(' (subscript)+ ')']
+    # Commas do not get skipped inside of a function. GitHub issue 15.
+    dataName [qualifier] ['(' subscript ([','] subscript)* ')']
 end
 
 def screenName =
@@ -5584,9 +5616,13 @@ def value =
     )
 end
 
-# TODO [ALL] symbolic-character
+# TODO [ALL] symbolicCharacter: without tracking which names are defined as
+# symbolic characters, adding this in would let the figurativeConstant rule
+# see any word as a valid figurativeConstant, which breaks parsing. Right now
+# we're doing a middle-ground where the ALL is not optional before a symbolic
+# character.
 def figurativeConstant =
-    ( ALL literal
+    ( ALL ( literal | symbolicCharacter )
     | [ALL]
       ( zero 
       | space

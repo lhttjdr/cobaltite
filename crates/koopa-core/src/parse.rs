@@ -1190,16 +1190,22 @@ impl<'g> Parse<'g> {
         self.balancer_detect(b, last);
     }
 
+    /// Is this something a matcher would actually see: program text which
+    /// can not be skipped ?
+    fn is_significant(&self, g: Gid, d: &Data) -> bool {
+        let behavior = self.grammars.behavior(g);
+        behavior.is_program_text(d) && !behavior.can_be_skipped(d, Some(self))
+    }
+
     fn balancer_pushed(&mut self, b: usize, token: &TokenRef) {
         let g = self.bal(b).grammar;
         let d = Data::Token(token.clone());
-        if !self.grammars.is_program_text(g, &d) {
+        if !self.is_significant(g, &d) {
             return;
         }
-        if let Some(top) = self.bal(b).popped.last() {
-            if same_opt(top.data.as_ref(), Some(&d)) {
-                self.balancer_recycle(b, &d);
-            }
+        let seen_before = self.bal(b).popped.last().is_some_and(|top| same_opt(top.data.as_ref(), Some(&d)));
+        if seen_before {
+            self.balancer_recycle(b, &d);
         } else {
             self.balancer_detect(b, Some(d));
         }
@@ -1208,7 +1214,7 @@ impl<'g> Parse<'g> {
     fn balancer_popping(&mut self, b: usize, token: &TokenRef) {
         let g = self.bal(b).grammar;
         let d = Data::Token(token.clone());
-        if !self.grammars.is_program_text(g, &d) {
+        if !self.is_significant(g, &d) {
             return;
         }
         let bal = self.bal_mut(b);
@@ -1261,8 +1267,23 @@ impl<'g> Parse<'g> {
         if last.kind != Kind::Close {
             return false;
         }
-        let last_data = self.last_token().cloned().map(Data::Token);
-        same_opt(last.data.as_ref(), last_data.as_ref())
+        let g = self.bal(b).grammar;
+        let anchor = last.data.as_ref();
+        let newest = self.pending.iter().rev().find(|d| self.is_significant(g, d));
+        if same_opt(anchor, newest) {
+            return true;
+        }
+        // The match may itself be anchored on a skippable token. Then it only
+        // holds for as long as nothing significant got pushed after it.
+        match anchor {
+            Some(a) if a.as_token().is_some() && !self.is_significant(g, a) => !self
+                .pending
+                .iter()
+                .rev()
+                .find(|d| newest.is_some_and(|n| d.same(n)) || d.same(a))
+                .is_some_and(|d| newest.is_some_and(|n| d.same(n))),
+            _ => false,
+        }
     }
 
     fn is_balanced(&self, b: usize) -> bool {

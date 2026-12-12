@@ -2,7 +2,10 @@
 
 use std::any::Any;
 
+use std::rc::Rc;
+
 use crate::data::{Data, TokenRef};
+use crate::trees::Tree;
 
 pub trait Target: Any {
     fn push(&mut self, data: Data);
@@ -38,6 +41,24 @@ impl Target for ListTarget {
 #[derive(Default)]
 pub struct TokenTracker {
     pub tokens: Vec<TokenRef>,
+    /// Trees which came by as a whole (directives, COPY and REPLACE
+    /// statements), each with the number of `tokens` before it. Their tokens
+    /// are not part of `tokens`: they do not count for coverage.
+    pub trees: Vec<(usize, Rc<Tree>)>,
+}
+
+/// The tokens, including those of the trees in between.
+pub fn all_tokens(tokens: &[TokenRef], trees: &[(usize, Rc<Tree>)]) -> Vec<TokenRef> {
+    let mut all = Vec::with_capacity(tokens.len());
+    let mut from = 0;
+    for (at, tree) in trees {
+        let at = (*at).clamp(from, tokens.len());
+        all.extend_from_slice(&tokens[from..at]);
+        all.extend(tree.tokens());
+        from = at;
+    }
+    all.extend_from_slice(&tokens[from..]);
+    all
 }
 
 impl TokenTracker {
@@ -57,8 +78,10 @@ impl TokenTracker {
 
 impl Target for TokenTracker {
     fn push(&mut self, data: Data) {
-        if let Data::Token(t) = data {
-            self.tokens.push(t)
+        match data {
+            Data::Token(t) => self.tokens.push(t),
+            Data::Tree(t) => self.trees.push((self.tokens.len(), t)),
+            _ => {}
         }
     }
 
