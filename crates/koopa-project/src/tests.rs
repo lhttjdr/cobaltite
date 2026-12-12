@@ -147,6 +147,18 @@ fn mistakes_have_a_line() {
 }
 
 #[test]
+fn strict_for_some_files() {
+    let text = "[source]\nstrict = true\n[[override]]\nfiles = \"old/**\"\nstrict = false\n";
+    let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
+    assert!(p.settings_for(Path::new("x/A.cbl")).strict);
+    assert!(!p.settings_for(Path::new("x/old/A.cbl")).strict);
+    let mut c = Config::parse("[source]\ndialect = \"mf\" # ours\n").unwrap();
+    assert!(!c.source.strict);
+    c.source.strict = true;
+    assert_eq!(update("[source]\ndialect = \"mf\" # ours\n", &c).unwrap(), "[source]\ndialect = \"mf\" # ours\nstrict = true\n");
+}
+
+#[test]
 fn sql_for_some_files() {
     let text = "[source]\nsql = \"oracle\"\n[[override]]\nfiles = \"db2/**\"\nsql = \"none\"\n";
     let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();

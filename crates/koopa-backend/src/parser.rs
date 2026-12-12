@@ -19,6 +19,7 @@ use koopa_core::parse::Parse;
 use koopa_core::sources::{LineEnding, LineSplitter, Source, TokenSeparator};
 use koopa_core::targets::{Target, TokenTracker};
 use koopa_core::trees::{Tree, TreeBuilder};
+use koopa_grammars::dialects::Dialect;
 
 /// How to parse one file.
 #[derive(Clone, Debug)]
@@ -36,6 +37,8 @@ pub struct ParseOptions {
     pub copybook_paths: Vec<PathBuf>,
     /// Extensions which make a file a copybook, also when looking one up.
     pub copybook_extensions: Vec<String>,
+    /// Warn about what this dialect does not have.
+    pub strict: Option<Dialect>,
 }
 
 /// Lines of code, as counted by `LOCCount`.
@@ -168,6 +171,12 @@ impl Parser for GrammarParser {
         token_trees.extend(tail.trees.into_iter().map(|(at, t)| (tokens.len() + at, t)));
         tokens.extend(tail.tokens);
         let tree = if accepted { parse.target::<TreeBuilder>().and_then(|t| t.tree()) } else { None };
+        if let Some(dialect) = opts.strict.filter(|_| accepted) {
+            let found = dialect.check(parse.dialect_uses(), tree.as_ref());
+            for (token, text) in found {
+                parse.messages().warn(Some(token), text);
+            }
+        }
         let (errors, warnings) = {
             let mut m = parse.messages();
             (std::mem::take(&mut m.errors), std::mem::take(&mut m.warnings))
@@ -211,6 +220,7 @@ impl Parser for PreprocessingParser {
             tab_stops: opts.tab_stops.clone(),
             build_trees: true,
             keep_tokens: true,
+            strict: opts.strict,
             ..Default::default()
         };
         let parser = match koopa_parser::CobolParser::with_grammars(config, self.grammars.clone()) {

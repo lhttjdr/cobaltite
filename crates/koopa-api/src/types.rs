@@ -100,6 +100,8 @@ pub struct ParserSettings {
     pub grammar_dir: String,
     /// Whose storage rules the record layouts follow.
     pub dialect: Dialect,
+    /// Warn about syntax which `dialect` does not have.
+    pub strict: bool,
     /// Whose copybooks (SQLCA...) to use if the project does not have them.
     pub sql: SqlPrecompiler,
     /// Encoding of the sources, e.g. `GBK` or `Shift_JIS`; empty for UTF-8.
@@ -128,6 +130,7 @@ impl Default for ParserSettings {
             java_xpath: false,
             grammar_dir: String::new(),
             dialect: Dialect::Ibm,
+            strict: false,
             sql: SqlPrecompiler::None,
             encoding: String::new(),
         }

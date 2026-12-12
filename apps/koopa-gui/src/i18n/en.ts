@@ -193,6 +193,8 @@ export const en = {
     formats: { fixed: "Fixed", free: "Free", variable: "Variable", tandem: "Tandem (HP NonStop)", auto: "Auto: per file" } as Record<string, string>,
     dialect: "Compiler",
     dialectHint: "Whose storage rules the layouts follow",
+    strict: "Warn about syntax which this compiler does not have",
+    strictHint: "Only where its manual or common knowledge tells, so no warning does not prove that a program compiles",
     sql: "SQL precompiler",
     sqlHint: "Whose SQLCA etc. to use in projects without them",
     sqlNone: "None or other",

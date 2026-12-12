@@ -411,3 +411,34 @@ fn opentp1_copybooks() {
     let sizes: Vec<_> = s.layouts[0].rows.iter().filter(|r| r.depth == 0).map(|r| r.size.unwrap()).collect();
     assert_eq!(sizes, [55, 32, 12, 8, 4, 160, 8]);
 }
+
+#[test]
+fn strict_warns_about_the_syntax_of_others() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ST.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  PTR POINTER.
+       COPY REC.
+       CONSTANT SECTION.
+       01  C PIC X VALUE 'A'.
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+           GOBACK.
+";
+    let rec = b"       01  ITEM PIC X BASED ON PTR.\n";
+    let f = Folder::new("strict", &[("ST.CBL", program.as_bytes()), ("REC.cpy", rec)]);
+    let b = KoopaBackend::new();
+    let path = f.0.join("ST.CBL").to_string_lossy().into_owned();
+    let warnings = |strict, dialect, preprocessing| {
+        let settings = koopa_api::ParserSettings { strict, dialect, preprocessing, ..Default::default() };
+        let r = b.parse(&ParseRequest { path: path.clone(), settings }).unwrap();
+        assert!(r.valid_input);
+        let place = |m: &koopa_api::Message| (m.line.unwrap(), m.resource.as_ref().is_some_and(|r| r.ends_with("REC.cpy")));
+        r.messages.iter().map(place).collect::<Vec<_>>()
+    };
+    assert_eq!(warnings(true, Dialect::Ibm, true), [(1, true), (7, false)]);
+    assert_eq!(warnings(true, Dialect::Ibm, false), [(7, false)]);
+    assert_eq!(warnings(true, Dialect::Fujitsu64, true), []);
+    assert_eq!(warnings(false, Dialect::Ibm, true), []);
+}

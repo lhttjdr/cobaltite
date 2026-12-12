@@ -204,6 +204,8 @@ export const zh: Messages = {
     formats: { fixed: "固定格式", free: "自由格式", variable: "可变格式", tandem: "Tandem（HP NonStop）", auto: "自动：逐个文件判断" },
     dialect: "编译器",
     dialectHint: "布局按它的存储规则计算",
+    strict: "对该编译器不支持的语法给出警告",
+    strictHint: "只检查手册或常识能确定的部分，没有警告不代表一定能编译通过",
     sql: "SQL 预编译器",
     sqlHint: "项目中没有 SQLCA 等 copybook 时，使用哪一家的内置版本",
     sqlNone: "无或其他",
@@ -289,6 +291,9 @@ export const zh: Messages = {
   failed: (what, why) => `${what}：${why}`,
 
   backend: [
+    [/^(.+): (.+) does not have this (.+), only (.+)\.$/, (w, d, rule, only) => `${w}：${d} 没有这种语法（${rule}），只有 ${only} 支持`],
+    [/^(.+): (.+) does not have this (.+)\.$/, (w, d, rule) => `${w}：${d} 没有这种语法（${rule}）`],
+    [/^(.+) is a reserved word of (.+)\.$/, (w, d) => `${w} 是 ${d} 的保留字`],
     [/^of table (.+)$/, (n) => `属于表 ${n}`],
     [/^(?:Missing copybook (.+) in null|The copybook (.+) was not found)$/, (a, b) => `找不到 copybook ${a ?? b}`],
     [/^Missing SQL include file (.+)$/, (n) => `找不到 SQL INCLUDE 文件 ${n}`],

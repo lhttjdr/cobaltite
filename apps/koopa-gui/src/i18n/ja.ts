@@ -204,6 +204,8 @@ export const ja: Messages = {
     formats: { fixed: "固定形式", free: "自由形式", variable: "可変形式", tandem: "Tandem (HP NonStop)", auto: "自動(ファイルごと)" },
     dialect: "コンパイラー",
     dialectHint: "レイアウトの計算に使う記憶域の規則",
+    strict: "このコンパイラーにない構文を警告する",
+    strictHint: "マニュアルなどで確認できた構文だけを調べます。警告がなくても、コンパイルできるとは限りません",
     sql: "SQL プリコンパイラー",
     sqlHint: "プロジェクトに SQLCA などがないときに、どの製品の内蔵版を使うか",
     sqlNone: "なし、またはその他",
@@ -289,6 +291,9 @@ export const ja: Messages = {
   failed: (what, why) => `${what}: ${why}`,
 
   backend: [
+    [/^(.+): (.+) does not have this (.+), only (.+)\.$/, (w, d, rule, only) => `${w}: ${d} にはない構文です(${rule})。対応: ${only}`],
+    [/^(.+): (.+) does not have this (.+)\.$/, (w, d, rule) => `${w}: ${d} にはない構文です(${rule})`],
+    [/^(.+) is a reserved word of (.+)\.$/, (w, d) => `${w} は ${d} の予約語です`],
     [/^of table (.+)$/, (n) => `表 ${n} の指標`],
     [/^(?:Missing copybook (.+) in null|The copybook (.+) was not found)$/, (a, b) => `コピー句 ${a ?? b} が見つかりません`],
     [/^Missing SQL include file (.+)$/, (n) => `SQL INCLUDE ファイル ${n} が見つかりません`],

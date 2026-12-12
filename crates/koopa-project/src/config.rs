@@ -73,6 +73,8 @@ impl Default for ProjectSection {
 pub struct Source {
     pub format: SourceFormat,
     pub dialect: Dialect,
+    /// Warn about syntax which the dialect does not have.
+    pub strict: bool,
     pub sql: SqlPrecompiler,
     /// UTF-8 if empty.
     pub encoding: String,
@@ -88,6 +90,7 @@ impl Default for Source {
         Source {
             format: s.format,
             dialect: s.dialect,
+            strict: s.strict,
             sql: s.sql,
             encoding: s.encoding,
             extensions: ["cbl", "cob", "cobol", "pco"].map(String::from).to_vec(),
@@ -156,6 +159,8 @@ pub struct Override {
     pub format: Option<SourceFormat>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dialect: Option<Dialect>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub strict: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sql: Option<SqlPrecompiler>,
     #[serde(skip_serializing_if = "Option::is_none")]

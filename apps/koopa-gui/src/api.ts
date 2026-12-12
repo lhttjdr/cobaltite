@@ -288,6 +288,7 @@ export interface Config {
   source: {
     format: SourceFormat;
     dialect: Dialect;
+    strict: boolean;
     sql: SqlPrecompiler;
     encoding: string;
     extensions: string[];
@@ -310,6 +311,7 @@ export interface Override {
   files: string[];
   format?: SourceFormat;
   dialect?: Dialect;
+  strict?: boolean;
   sql?: SqlPrecompiler;
   encoding?: string;
   "tab-length"?: number;

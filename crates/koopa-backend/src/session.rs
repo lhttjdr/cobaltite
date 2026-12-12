@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::time::Instant;
 
-use koopa_api::{ApiError, ParseResult, ParserSettings, SourceFormat as ApiFormat};
+use koopa_api::{ApiError, Dialect, ParseResult, ParserSettings, SourceFormat as ApiFormat};
 use koopa_cobol::{SourceFormat, TabStops};
 use koopa_core::sources::line_endings;
 use koopa_xpath::Mode;
@@ -73,7 +73,19 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         preprocessing: settings.preprocessing,
         copybook_paths: builtin::copybook_paths(settings),
         copybook_extensions: settings.copybook_extensions.clone(),
+        strict: settings.strict.then(|| syntax_of(settings.dialect)),
     })
+}
+
+/// The dialect of the grammars for that of the settings.
+fn syntax_of(dialect: Dialect) -> koopa_grammars::dialects::Dialect {
+    let name = match dialect {
+        Dialect::Ibm => "IBM",
+        Dialect::Mf => "MF",
+        Dialect::Fujitsu | Dialect::Fujitsu64 => "FUJITSU",
+        Dialect::Hitachi | Dialect::Hitachi64 => "HITACHI",
+    };
+    koopa_grammars::dialects::Dialect::from_name(name).expect("one of DIALECTS")
 }
 
 impl Session {
