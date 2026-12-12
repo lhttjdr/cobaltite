@@ -416,6 +416,9 @@ pub struct NameUse {
     /// What it stands for: indices into [`Semantics::definitions`]. Several
     /// if the name is ambiguous, none if it is undefined or built-in.
     pub definitions: Vec<usize>,
+    /// For names which come with the compiler or with CICS: what is known
+    /// about them, e.g. `CICS: PIC X(1)`. May be empty.
+    pub built_in: Option<String>,
 }
 
 /// A data item in a table of record layouts.

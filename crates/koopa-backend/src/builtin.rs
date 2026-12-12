@@ -1,5 +1,5 @@
-//! Copybooks which belong to a precompiler rather than to a project. Ours
-//! stand in for those of the vendor when a project does not have them.
+//! Copybooks which belong to CICS or a precompiler rather than to a project.
+//! Ours stand in for those of the vendor when a project does not have them.
 //!
 //! They are written to disk, so that they are found, read and opened the way
 //! any copybook is.
@@ -19,14 +19,22 @@ const ORACLE: &[(&str, &str)] = &[
     ("ORACA5.cpy", include_str!("../builtin/oracle/ORACA5.cpy")),
 ];
 
+const CICS: &[(&str, &str)] = &[
+    ("DFHAID.cpy", include_str!("../builtin/cics/DFHAID.cpy")),
+    ("DFHBMSCA.cpy", include_str!("../builtin/cics/DFHBMSCA.cpy")),
+];
+
 /// The folders to search for copybooks. Those of the project come first.
 pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
     let mut paths: Vec<PathBuf> = settings.copybook_paths.iter().map(PathBuf::from).collect();
-    paths.extend(match settings.sql {
-        SqlPrecompiler::None => None,
-        // Without them the copybooks are missing, which gets reported.
-        SqlPrecompiler::Oracle => write(&cache().join(FOLDER).join("oracle"), ORACLE).ok(),
-    });
+    // If they cannot be written they are missing, which gets reported.
+    let mut add = |name: &str, files| paths.extend(write(&cache().join(FOLDER).join(name), files));
+    match settings.sql {
+        SqlPrecompiler::None => {}
+        SqlPrecompiler::Oracle => add("oracle", ORACLE),
+    }
+    // No setting for these: names with DFH are reserved for CICS.
+    add("cics", CICS);
     paths
 }
 
@@ -93,7 +101,7 @@ mod tests {
 
     #[test]
     fn fits_every_source_format() {
-        for (name, text) in ORACLE {
+        for (name, text) in ORACLE.iter().chain(CICS) {
             assert!(text.lines().all(|l| l.len() <= 72 && l.is_ascii() && l.starts_with("      ")), "{name}");
         }
     }

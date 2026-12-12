@@ -290,3 +290,36 @@ fn oracle_copybooks_unless_the_project_has_its_own() {
     index(&b, &mut w, &all);
     assert_eq!(entry(&w, "ORA.PCO").copies[0].path, Some(own));
 }
+
+#[test]
+fn cics_names_without_the_files_of_cics() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MENU.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-AREA PIC X(10).
+       COPY DFHAID.
+       COPY DFHBMSCA.
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+           IF EIBCALEN = 0 MOVE DFHBMPRF TO WS-AREA END-IF.
+           IF EIBAID = DFHENTER OR DFHPF24 OF DFHAID
+               MOVE DFHCOMMAREA TO WS-AREA
+           END-IF.
+           EXEC CICS RETURN TRANSID('MENU') COMMAREA(WS-AREA) END-EXEC.
+";
+    let f = Folder::new("cics", &[("koopa.toml", b""), ("MENU.CBL", program.as_bytes())]);
+    let b = KoopaBackend::new();
+    let mut w = Workspace::open(&f.0).unwrap();
+    let all = w.programs();
+    index(&b, &mut w, &all);
+    let e = entry(&w, "MENU.CBL");
+    assert!(e.row.messages.is_empty() && e.names.is_empty(), "{:?} {:?}", e.row.messages, e.names);
+    assert!(e.copies.iter().all(|c| c.path.as_ref().unwrap().contains("koopa-builtin")), "{:?}", e.copies);
+
+    let settings = w.project().settings_for(Path::new(&all[0]));
+    let r = b.parse(&ParseRequest { path: all[0].clone(), settings }).unwrap();
+    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let built_in: Vec<_> = s.uses.iter().filter_map(|u| u.built_in.as_deref()).collect();
+    assert_eq!(built_in, ["CICS: PIC S9(4) COMP", "CICS: PIC X(1)", "CICS"]);
+}

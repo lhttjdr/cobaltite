@@ -140,6 +140,8 @@ export const zh: Messages = {
     definedAt: (line) => `定义在第 ${line} 行`,
     definedIn: (file, line) => `定义在 ${file} 第 ${line} 行`,
     undefined: "找不到定义。它可能是内置名称、未定义，或者在缺失的 copybook 里。",
+    builtIn: "编译器内置的名称",
+    fromCics: "由 CICS 提供",
     ambiguous: (n) => `可能指 ${n} 个不同的定义`,
     bytes: (from, to, length) => `第 ${from} 到 ${to} 字节，长 ${length}`,
     moves: "位置随 OCCURS DEPENDING ON 变化，这里是最靠后的位置。",

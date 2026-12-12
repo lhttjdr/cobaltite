@@ -12,6 +12,7 @@
 //! ([`Certainty::Unsure`]), never guessed.
 
 mod build;
+pub mod cics;
 mod layout;
 pub mod picture;
 mod resolve;

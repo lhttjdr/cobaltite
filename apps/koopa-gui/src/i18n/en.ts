@@ -144,6 +144,8 @@ export const en = {
     definedAt: (line: number) => `defined at line ${line}`,
     definedIn: (file: string, line: number) => `defined in ${file}, line ${line}`,
     undefined: "No definition found. The name is built in, undefined, or in a missing copybook.",
+    builtIn: "Built into the compiler",
+    fromCics: "Provided by CICS",
     ambiguous: (n: number) => `Can stand for ${n} things`,
     bytes: (from: number, to: number, length: number) => `Bytes ${from} to ${to}, ${length} long`,
     moves: "Moves with an OCCURS DEPENDING ON; this is the furthest it can be.",

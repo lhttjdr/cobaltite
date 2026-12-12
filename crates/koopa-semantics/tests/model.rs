@@ -217,6 +217,20 @@ fn varying_strings_of_pro_cobol() {
 }
 
 #[test]
+fn names_which_cics_brings() {
+    let uses = "    MOVE EIBCALEN TO N. MOVE EIBRESP OF DFHEIBLK TO N. MOVE DFHCOMMAREA TO A. MOVE EIBNONE TO N.";
+    let data = "01 N PIC 9(8). 01 A PIC X(8).";
+    assert_eq!(issues(&program(data, &format!("{uses} EXEC CICS RETURN END-EXEC."))), ["EIBNONE is not defined"]);
+    assert_eq!(issues(&program(data, uses)).len(), 4, "only for CICS");
+    let copies = issues(&program(&format!("{data} COPY DFHAID."), "    MOVE EIBCALEN TO N."));
+    assert!(copies.is_empty(), "{copies:?}");
+    // Their own come first.
+    let own = format!("{data} 01 EIBCALEN PIC 9.");
+    let all = references(&program(&own, "    MOVE EIBCALEN TO N. EXEC CICS RETURN END-EXEC."));
+    assert!(!all.iter().any(|r| r.contains("built")), "{all:?}");
+}
+
+#[test]
 fn micro_focus_binary_items_are_smaller() {
     assert_eq!(layouts_for("01 A PIC 99 COMP. 01 B PIC X COMP-X.", Dialect::MicroFocus), ["A 0+1", "B 0+1"]);
     assert_eq!(layouts("01 A PIC 99 COMP."), ["A 0+2"]);

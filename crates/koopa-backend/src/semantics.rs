@@ -9,7 +9,7 @@ use koopa_api::{
 };
 use koopa_core::trees::Tree;
 use koopa_semantics::{
-    analyze, text_of, Certainty, Definition, Dialect, ItemId, Model, Options, Outcome, Procedure, Program, Section, Target,
+    analyze, cics, text_of, Certainty, Definition, Dialect, ItemId, Model, Options, Outcome, Procedure, Program, Section, Target,
 };
 
 use crate::convert::Retained;
@@ -76,6 +76,11 @@ pub fn semantics(retained: &Retained, dialect: ApiDialect) -> Semantics {
                 Outcome::Ambiguous(all) => all.iter().filter_map(number).collect(),
                 Outcome::BuiltIn | Outcome::Undefined => Vec::new(),
             },
+            built_in: (r.outcome == Outcome::BuiltIn).then(|| match cics::description(&r.name) {
+                None => String::new(),
+                Some("") => "CICS".into(),
+                Some(picture) => format!("CICS: {picture}"),
+            }),
         })
         .collect();
 

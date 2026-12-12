@@ -156,6 +156,8 @@ export interface NameUse {
   place: Place;
   /** Indices into `Semantics.definitions`. */
   definitions: number[];
+  /** Not null for names which come with the compiler or CICS: what is known about them. */
+  built_in: string | null;
 }
 
 export interface LayoutRow {

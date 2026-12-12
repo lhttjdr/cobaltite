@@ -59,6 +59,7 @@ in the project, and the copybooks which were not found.
   lines are closed at first. A command under Ctrl+P hides them all. Find
   (Ctrl+F) only searches the file itself.
 - With `sql = "oracle"`, a program which includes **SQLCA** or **ORACA** gets a built-in version if the project has none. It is marked "built in". Copybooks in the project's own folders always come first.
+- For **CICS** programs no setting is needed. `DFHAID` and `DFHBMSCA` are built in as well, and the EIB fields (`EIBAID`, `EIBCALEN`, …) and `DFHCOMMAREA` are known in programs which have EXEC CICS or copy a `DFH…` copybook.
 - Code with a blue background was **skipped**: the grammar does not know it.
 - Click a **name** to see what it is, where it is defined and used, and which
   bytes of its record it takes. On a program name or a CALL you see where it

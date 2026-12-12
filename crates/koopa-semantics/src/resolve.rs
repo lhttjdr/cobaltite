@@ -27,12 +27,14 @@ const BUILT_IN: &[&str] = &[
 const COUNTERS: &[&str] = &["LINAGE-COUNTER", "PAGE-COUNTER", "LINE-COUNTER"];
 
 pub(crate) fn references(model: &mut Model) {
+    // Contained programs can use them as well.
+    let cics = model.programs.iter().any(|p| p.parent.is_none() && cics::is_used(&p.node));
     for id in 0..model.programs.len() {
         let unit = model.programs[id].node.clone();
         let items = &model.programs[id].items;
         let entries = items.iter().enumerate().map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let mut r =
-            Resolver { model, id, entries, references: Vec::new(), issues: Vec::new(), reported: HashSet::new() };
+            Resolver { model, id, cics, entries, references: Vec::new(), issues: Vec::new(), reported: HashSet::new() };
         r.walk(&unit, Place::default());
         let (references, issues) = (r.references, r.issues);
         let p = &mut model.programs[id];
@@ -60,6 +62,8 @@ struct Place {
 struct Resolver<'a> {
     model: &'a Model,
     id: ProgramId,
+    /// Whether the file is for CICS.
+    cics: bool,
     /// The items by their node.
     entries: HashMap<*const Tree, ItemId>,
     references: Vec<Reference>,
@@ -164,8 +168,15 @@ impl Resolver<'_> {
                 found = exact;
             }
         }
-        let built_in =
-            if wanted.is_empty() { BUILT_IN.contains(&name.as_str()) } else { COUNTERS.contains(&name.as_str()) };
+        let of_cics = self.cics
+            && cics::description(&name).is_some()
+            && match wanted.as_slice() {
+                [] => true,
+                [block] => block == "DFHEIBLK" && name.starts_with("EIB"),
+                _ => false,
+            };
+        let built_in = of_cics
+            || if wanted.is_empty() { BUILT_IN.contains(&name.as_str()) } else { COUNTERS.contains(&name.as_str()) };
         let outcome = match found.as_slice() {
             [one] => {
                 self.qualifiers(qualifiers, *one);

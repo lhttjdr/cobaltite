@@ -140,6 +140,8 @@ export const ja: Messages = {
     definedAt: (line) => `${line} 行目で定義`,
     definedIn: (file, line) => `${file} の ${line} 行目で定義`,
     undefined: "定義が見つかりません。組み込みの名前か、未定義か、見つからないコピー句にあります。",
+    builtIn: "コンパイラー組み込みの名前",
+    fromCics: "CICS が提供する名前",
     ambiguous: (n) => `${n} 個の定義が該当します`,
     bytes: (from, to, length) => `${from}〜${to} バイト目、長さ ${length}`,
     moves: "OCCURS DEPENDING ON により移動します。これは最も後ろの位置です。",

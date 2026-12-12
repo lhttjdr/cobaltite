@@ -178,6 +178,8 @@ export class Inspector {
     const text = this.copied?.text ?? (token === null ? "" : this.tokenText(token));
     const found = this.copied ? this.definitionsOf(this.copied) : this.definitionsAt(this.offset!);
     const s = this.semantics;
+    const builtIn = s && !found?.length && this.offset !== null
+      ? s.uses.find((u) => covers(u.place, this.offset!))?.built_in ?? null : null;
     if (s && found?.length === 1) {
       const d = s.definitions[found[0]];
       const here = s.uses.filter((u) => u.definitions.includes(found[0])).map((u) => u.place);
@@ -185,6 +187,10 @@ export class Inspector {
       el.append(this.heading(d.name, `${kindText(d.kind)} · `, this.definedAt(d.place)));
       if (d.detail) el.append(h("p", { class: "mono detail" }, backendText(d.detail)));
       el.append(...this.bytes(d), this.usesSection(here));
+    } else if (s && builtIn !== null) {
+      el.append(this.heading(text, builtIn.startsWith("CICS") ? t.inspector.fromCics : t.inspector.builtIn));
+      const picture = builtIn.split(": ")[1];
+      if (picture) el.append(h("p", { class: "mono detail" }, picture));
     } else if (s && found && token !== null) {
       el.append(this.heading(text, found.length ? t.inspector.ambiguous(found.length) : t.inspector.undefined));
       el.append(h("div", { class: "places" }, found.map((i) => s.definitions[i]).map((d) =>
