@@ -69,12 +69,8 @@ impl FilenameFilter for IsSourceNamed {
     fn accept(&self, dir: &Path, name: &str) -> bool {
         CobolFiles::global().is_cobol_file_name(name)
             && eq_ignore_case(name_of(name), name_of(&self.0))
-            && std::fs::read(dir.join(name)).is_ok_and(|text| !has_program(&text))
+            && !koopa_core::util::is_program(dir.join(name))
     }
-}
-
-fn has_program(text: &[u8]) -> bool {
-    text.windows(10).any(|w| w.eq_ignore_ascii_case(b"PROGRAM-ID"))
 }
 
 fn is_literal(name: &str) -> bool {

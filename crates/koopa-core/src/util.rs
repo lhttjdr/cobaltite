@@ -131,6 +131,12 @@ pub fn decode_bytes(bytes: &[u8]) -> String {
     decode_bytes_with(bytes, source_encoding().as_deref())
 }
 
+/// Whether a file which is named like a program is one, and not a copybook.
+/// One which cannot be read is no copybook.
+pub fn is_program(path: impl AsRef<std::path::Path>) -> bool {
+    std::fs::read(path).map_or(true, |text| text.windows(10).any(|w| w.eq_ignore_ascii_case(b"PROGRAM-ID")))
+}
+
 /// Reads a source file with the configured [`source_encoding`]
 /// (`Files.getReader`).
 pub fn read_source_file(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {

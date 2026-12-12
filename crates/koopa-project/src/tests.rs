@@ -111,6 +111,29 @@ fn copybooks_outside_of_the_project() {
 }
 
 #[test]
+fn copybooks_named_like_programs() {
+    let config: &[u8] = b"[copybooks]\npaths = [\"tp1\", \"../shared\"]\n";
+    let f = Folder::new(
+        "named",
+        &[
+            ("a/koopa.toml", config),
+            ("a/P.cbl", FIXED),
+            ("a/FRAGMENT.cbl", b""),
+            ("a/tp1/DCTRN.cbl", b""),
+            ("a/tp1/SAMPLE.cbl", FIXED),
+            ("shared/DCRPC.cbl", b""),
+            ("shared/OTHER.cbl", FIXED),
+        ],
+    );
+    use ProjectFileKind::*;
+    let files = Project::open(&f.0.join("a")).unwrap().files();
+    let found: Vec<_> = files.iter().map(|f| (Path::new(&f.path).file_stem().unwrap().to_str().unwrap(), f.kind)).collect();
+    let expected =
+        [("FRAGMENT", Program), ("P", Program), ("DCTRN", Copybook), ("SAMPLE", Program), ("DCRPC", Copybook)];
+    assert_eq!(found, expected);
+}
+
+#[test]
 fn mistakes_have_a_line() {
     let line = |text: &str| Config::parse(text).unwrap_err().line;
     assert_eq!(line("[source]\nformat = \"fixd\"\n"), Some(2));

@@ -158,11 +158,21 @@ impl Project {
     pub fn files(&self) -> Vec<ProjectFile> {
         let sources = Extensions::new(&self.config.source.extensions);
         let copybooks = Extensions::new(&self.config.copybooks.extensions);
+        let folders = self.copybook_folders();
+        // Those of OpenTP1 are named like programs. The same as the parser
+        // accepts (see `locate_by_name`).
+        let is_copybook = |p: &Path| {
+            let like_source = || p.extension().is_some_and(|e| ["cbl", "cob"].iter().any(|x| e.eq_ignore_ascii_case(x)));
+            copybooks.has(p)
+                || p.parent().is_some_and(|f| folders.iter().any(|x| x == f))
+                    && like_source()
+                    && !koopa_core::util::is_program(p)
+        };
         let mut found: Vec<(PathBuf, ProjectFileKind)> = Vec::new();
         for folder in &self.config.project.sources {
             walk(&self.resolve(folder), &mut |p| {
                 // As for the parser, an extension in both lists makes a copybook.
-                let kind = if copybooks.has(p) {
+                let kind = if is_copybook(p) {
                     ProjectFileKind::Copybook
                 } else if sources.has(p) {
                     ProjectFileKind::Program
@@ -173,9 +183,9 @@ impl Project {
             });
         }
         // The parser does not look into the subfolders of these.
-        for folder in self.copybook_folders() {
-            for p in entries(&folder).0 {
-                if copybooks.has(&p) {
+        for folder in &folders {
+            for p in entries(folder).0 {
+                if is_copybook(&p) {
                     found.push((p, ProjectFileKind::Copybook));
                 }
             }
