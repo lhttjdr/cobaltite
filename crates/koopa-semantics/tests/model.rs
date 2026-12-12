@@ -8,7 +8,7 @@ fn model_for(source: &str, dialect: Dialect) -> Model {
     let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
     let results = CobolParser::new(config).unwrap().parse_string(source);
     assert!(results.valid, "{:?}", results.errors);
-    analyze(&results.tree.unwrap(), Options { dialect })
+    analyze(&results.tree.unwrap(), Options { dialect, ..Default::default() })
 }
 
 fn model(source: &str) -> Model {

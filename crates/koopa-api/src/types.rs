@@ -49,6 +49,8 @@ pub enum SqlPrecompiler {
     Oracle,
     /// That of Db2 for z/OS.
     Db2,
+    /// That of Hitachi HiRDB.
+    HiRdb,
 }
 
 /// A user-defined column of the batch overview table, filled by evaluating
@@ -427,8 +429,8 @@ pub struct NameUse {
     /// What it stands for: indices into [`Semantics::definitions`]. Several
     /// if the name is ambiguous, none if it is undefined or built-in.
     pub definitions: Vec<usize>,
-    /// For names which come with the compiler or with CICS: what is known
-    /// about them, e.g. `CICS: PIC X(1)`. May be empty.
+    /// For names which come with the compiler, with CICS or with HiRDB: what is
+    /// known about them, e.g. `CICS: PIC X(1)`. May be empty.
     pub built_in: Option<String>,
 }
 

@@ -14,7 +14,7 @@ exclude = ["src/old/**"]
 [source]
 format = "fixed"       # fixed、free、variable、tandem、auto
 dialect = "ibm"        # 記憶域の規則: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64
-sql = "none"           # SQL プリコンパイラー: none、oracle または db2
+sql = "none"           # SQL プリコンパイラー: none、oracle、db2 または hirdb
 encoding = "UTF-8"     # または GBK、Shift_JIS など
 
 [copybooks]
@@ -40,6 +40,7 @@ xpath = "count(//paragraph)"
 - ソースの上の**ルーラー**には桁番号が表示され、縦線が COBOL の各領域を区切ります。固定形式では、1-6 桁が一連番号、7 桁が標識領域、8-11 桁が A領域、12-72 桁が B領域、73-80 桁が識別領域です。右上にはカーソルの行、桁、領域が表示されます。タブは次のタブ位置まで進み、全角文字は 2 桁を占めます。自由形式には領域がなく、桁番号だけが表示されます。
 - **コピー句の内容**は COPY または EXEC SQL INCLUDE 文の下に紫色の背景で表示されます。入れ子のコピー句はより濃い色になります。行番号はコピー句のもので、REPLACING で置換された部分には下線が付きます。見出しをクリックすると開閉でき、300 行を超えるものは最初は閉じています。Ctrl+P のコマンドですべて隠せます。検索(Ctrl+F)の対象はファイル本体だけです。
 - `sql = "oracle"`（Pro*COBOL）または `sql = "db2"`（Db2 for z/OS）とすると、プロジェクトに **SQLCA**、**ORACA**（Oracle）、**SQLDA**（Db2）がない場合に内蔵のものを使い、「内蔵」と表示します。プロジェクトのフォルダーにあるコピー句が常に優先されます。
+- `sql = "hirdb"`（日立 HiRDB）とすると、EXEC SQL を含むプログラムで SQLCA の名前（`SQLCODE`、`SQLERRMC` など）が認識されます。プリプロセッサーが自動的に展開するためです。`SQLDA` と `SQLCSNA`、64 ビット UNIX 用の `SQLDA64` と `SQLCSNA64` も内蔵されています。
 - **CICS** のプログラムでは設定は不要です。`DFHAID` と `DFHBMSCA` も内蔵されています。EXEC CICS を含むか `DFH…` のコピー句を使うプログラムでは、EIB の項目（`EIBAID`、`EIBCALEN` など）と `DFHCOMMAREA` も認識されます。
 - **Language Environment** の日付などのサービス（`CEEDAYS` など）用に、フィードバックコード `CEEIGZCT` が内蔵されています。COBOL 実行時ルーチンの `IGZIGZCT` も同様です。
 - **IBM MQ** のプログラムでも設定は不要です。定数の `CMQV` と、構造体の `CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO`、`CMQTM`、`CMQTMC2`、`CMQDLH`（初期値ありの `…V` と初期値なしの `…L`）が内蔵されています。PCF コマンド用の定数は含まれません。

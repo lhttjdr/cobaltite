@@ -24,6 +24,15 @@ const DB2: &[(&str, &str)] = &[
     ("SQLDA.cpy", include_str!("../builtin/db2/SQLDA.cpy")),
 ];
 
+/// Those for 64 bits are for UNIX only.
+const HIRDB: &[(&str, &str)] = &[
+    ("SQLCA.cpy", include_str!("../builtin/hirdb/SQLCA.cpy")),
+    ("SQLDA.cpy", include_str!("../builtin/hirdb/SQLDA.cpy")),
+    ("SQLDA64.cpy", include_str!("../builtin/hirdb/SQLDA64.cpy")),
+    ("SQLCSNA.cpy", include_str!("../builtin/hirdb/SQLCSNA.cpy")),
+    ("SQLCSNA64.cpy", include_str!("../builtin/hirdb/SQLCSNA64.cpy")),
+];
+
 const CICS: &[(&str, &str)] = &[
     ("DFHAID.cpy", include_str!("../builtin/cics/DFHAID.cpy")),
     ("DFHBMSCA.cpy", include_str!("../builtin/cics/DFHBMSCA.cpy")),
@@ -73,6 +82,7 @@ pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
         SqlPrecompiler::None => {}
         SqlPrecompiler::Oracle => add("oracle", ORACLE),
         SqlPrecompiler::Db2 => add("db2", DB2),
+        SqlPrecompiler::HiRdb => add("hirdb", HIRDB),
     }
     // No setting for these: names with DFH are reserved for CICS.
     add("cics", CICS);
@@ -146,7 +156,7 @@ mod tests {
 
     #[test]
     fn fits_every_source_format() {
-        for (name, text) in ORACLE.iter().chain(DB2).chain(CICS).chain(XOPEN).chain(MQ).chain(LE) {
+        for (name, text) in ORACLE.iter().chain(DB2).chain(HIRDB).chain(CICS).chain(XOPEN).chain(MQ).chain(LE) {
             assert!(text.lines().all(|l| l.len() <= 72 && l.is_ascii() && l.starts_with("      ")), "{name}");
         }
     }

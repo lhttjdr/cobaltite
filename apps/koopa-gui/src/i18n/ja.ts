@@ -77,7 +77,7 @@ export const ja: Messages = {
     skippedIn: (words, files) => `${files} ファイル、${words} 語`,
     missingTitle: "見つからないコピー句",
     missingHint: "koopa.toml に記載されたどのフォルダーにもありません",
-    missingSql: "SQLCA などは内蔵されています。プロジェクト設定で SQL プリコンパイラー（Oracle または Db2）を選んでください。",
+    missingSql: "SQLCA などは内蔵されています。プロジェクト設定で SQL プリコンパイラー（Oracle、Db2 または HiRDB）を選んでください。",
     editFolders: "コピー句フォルダーを編集",
   },
 
@@ -142,6 +142,7 @@ export const ja: Messages = {
     undefined: "定義が見つかりません。組み込みの名前か、未定義か、見つからないコピー句にあります。",
     builtIn: "コンパイラー組み込みの名前",
     fromCics: "CICS が提供する名前",
+    fromHirdb: "HiRDB のプリプロセッサーが提供する名前",
     ambiguous: (n) => `${n} 個の定義が該当します`,
     bytes: (from, to, length) => `${from}〜${to} バイト目、長さ ${length}`,
     moves: "OCCURS DEPENDING ON により移動します。これは最も後ろの位置です。",

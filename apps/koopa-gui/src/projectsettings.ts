@@ -277,7 +277,7 @@ export class ProjectSettings {
   }
 
   private precompilers(): [SqlPrecompiler, string][] {
-    return [["none", t.project.sqlNone], ["oracle", "Oracle Pro*COBOL"], ["db2", "IBM Db2"]];
+    return [["none", t.project.sqlNone], ["oracle", "Oracle Pro*COBOL"], ["db2", "IBM Db2"], ["hirdb", "Hitachi HiRDB"]];
   }
 
   private checkbox(title: string, value: boolean, set: (v: boolean) => void): HTMLElement {

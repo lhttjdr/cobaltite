@@ -5,16 +5,17 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use koopa_api::{
-    DefinitionInfo, Dialect as ApiDialect, LayoutRow, Message, NameUse, Place, ProgramLayout, Semantics, Severity,
+    DefinitionInfo, Dialect as ApiDialect, LayoutRow, Message, NameUse, Place, ProgramLayout, Semantics, Severity, SqlPrecompiler,
 };
 use koopa_core::trees::Tree;
 use koopa_semantics::{
-    analyze, cics, text_of, Certainty, Definition, Dialect, ItemId, Model, Options, Outcome, Procedure, Program, Section, Target,
+    analyze, cics, hirdb, text_of, Certainty, Definition, Dialect, ItemId, Model, Options, Outcome, Procedure, Program, Section, Target,
 };
 
 use crate::convert::Retained;
 
 pub fn model(retained: &Retained, dialect: ApiDialect) -> Model {
+    let hirdb = retained.sql == SqlPrecompiler::HiRdb;
     let dialect = match dialect {
         ApiDialect::Ibm => Dialect::Ibm,
         ApiDialect::Mf => Dialect::MicroFocus,
@@ -23,7 +24,7 @@ pub fn model(retained: &Retained, dialect: ApiDialect) -> Model {
         ApiDialect::Hitachi => Dialect::Hitachi,
         ApiDialect::Hitachi64 => Dialect::Hitachi64,
     };
-    retained.tree.as_ref().map(|t| analyze(t, Options { dialect })).unwrap_or_default()
+    retained.tree.as_ref().map(|t| analyze(t, Options { dialect, hirdb })).unwrap_or_default()
 }
 
 /// The problems found with names and data descriptions, errors first.
@@ -80,11 +81,7 @@ pub fn semantics(retained: &Retained, dialect: ApiDialect) -> Semantics {
                 Outcome::Ambiguous(all) => all.iter().filter_map(number).collect(),
                 Outcome::BuiltIn | Outcome::Undefined => Vec::new(),
             },
-            built_in: (r.outcome == Outcome::BuiltIn).then(|| match cics::description(&r.name) {
-                None => String::new(),
-                Some("") => "CICS".into(),
-                Some(picture) => format!("CICS: {picture}"),
-            }),
+            built_in: (r.outcome == Outcome::BuiltIn).then(|| provided(&r.name)),
         })
         .collect();
 
@@ -99,6 +96,13 @@ pub fn semantics(retained: &Retained, dialect: ApiDialect) -> Semantics {
 
     let messages = messages(retained, &model);
     Semantics { definitions, uses, layouts, messages, elapsed_ms: started.elapsed().as_millis() as u64 }
+}
+
+/// What is known about a name which is not declared, and who brings it.
+fn provided(name: &str) -> String {
+    let of = |who: &str, picture: &str| if picture.is_empty() { who.to_string() } else { format!("{who}: {picture}") };
+    let cics = cics::description(name).map(|p| of("CICS", p));
+    cics.or_else(|| hirdb::description(name).map(|p| of("HiRDB", p))).unwrap_or_default()
 }
 
 /// Everything with a name in a program.

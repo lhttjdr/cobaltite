@@ -13,6 +13,7 @@
 
 mod build;
 pub mod cics;
+pub mod hirdb;
 mod layout;
 pub mod picture;
 mod resolve;
@@ -31,6 +32,8 @@ pub use syntax::{not_understood, NotUnderstood, text_of, word_count};
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Options {
     pub dialect: Dialect,
+    /// Whether the SQL is for the preprocessor of HiRDB.
+    pub hirdb: bool,
 }
 
 pub type ProgramId = usize;
@@ -379,6 +382,6 @@ pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
     for p in &mut model.programs {
         layout::compute(p, options.dialect);
     }
-    resolve::references(&mut model);
+    resolve::references(&mut model, options.hirdb);
     model
 }

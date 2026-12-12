@@ -485,7 +485,7 @@ fn cmd_semantic(o: &Options, layout: bool) -> ExitCode {
                 continue;
             }
         };
-        let model = koopa_semantics::analyze(tree, koopa_semantics::Options { dialect: o.dialect });
+        let model = koopa_semantics::analyze(tree, koopa_semantics::Options { dialect: o.dialect, ..Default::default() });
         let text = if layout {
             model.programs.iter().map(semantic::layout).collect::<Vec<_>>().join("\n")
         } else {

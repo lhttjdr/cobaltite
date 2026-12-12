@@ -183,7 +183,7 @@ export class Overview {
     const missing = this.project.missingCopybooks();
     if (!missing.length) return null;
     const o = t.overview;
-    const precompiler = this.project.info.config.source.sql === "none" && missing.some((m) => /^((SQL|ORA)CA5?|SQLDA)$/.test(m.name));
+    const precompiler = this.project.info.config.source.sql === "none" && missing.some((m) => /^((SQL|ORA)CA5?|SQLDA(64)?|SQLCSNA(64)?)$/.test(m.name));
     return h("section", {}, h("h2", {}, o.missingTitle), h("p", { class: "hint" }, o.missingHint),
       precompiler ? h("p", { class: "hint" }, o.missingSql) : null,
       h("div", { class: "missing" }, missing.slice(0, 30).map((m) =>

@@ -18,7 +18,7 @@ exclude = ["src/old/**"]
 [source]
 format = "fixed"       # fixed, free, variable, tandem or auto
 dialect = "ibm"        # whose storage rules apply: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64
-sql = "none"           # the SQL precompiler: none, oracle or db2
+sql = "none"           # the SQL precompiler: none, oracle, db2 or hirdb
 encoding = "UTF-8"     # or GBK, Shift_JIS, ...
 
 [copybooks]
@@ -59,6 +59,7 @@ in the project, and the copybooks which were not found.
   lines are closed at first. A command under Ctrl+P hides them all. Find
   (Ctrl+F) only searches the file itself.
 - With `sql = "oracle"` (Pro*COBOL) or `sql = "db2"` (Db2 for z/OS), a program which includes **SQLCA**, **ORACA** (Oracle) or **SQLDA** (Db2) gets a built-in version if the project has none. It is marked "built in". Copybooks in the project's own folders always come first.
+- With `sql = "hirdb"` (Hitachi HiRDB) the names of SQLCA (`SQLCODE`, `SQLERRMC`, …) are known in programs which have EXEC SQL, as its preprocessor adds them. `SQLDA` and `SQLCSNA` are built in, and so are `SQLDA64` and `SQLCSNA64` for 64-bit UNIX.
 - For **CICS** programs no setting is needed. `DFHAID` and `DFHBMSCA` are built in as well, and the EIB fields (`EIBAID`, `EIBCALEN`, …) and `DFHCOMMAREA` are known in programs which have EXEC CICS or copy a `DFH…` copybook.
 - For the date and other services of **Language Environment** (`CEEDAYS`, …) the feedback codes `CEEIGZCT` are built in, and so are those of the COBOL run-time, `IGZIGZCT`.
 - For **IBM MQ** programs no setting is needed. Built in are the constants (`CMQV`) and, with and without initial values (`…V` and `…L`), `CMQMD`, `CMQOD`, `CMQGMO`, `CMQPMO`, `CMQTM`, `CMQTMC2` and `CMQDLH`. The constants for PCF commands are not.

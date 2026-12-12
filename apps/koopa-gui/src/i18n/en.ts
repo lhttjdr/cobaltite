@@ -81,7 +81,7 @@ export const en = {
     skippedIn: (words: number, files: number) => `${words} word${s(words)} in ${files} file${s(files)}`,
     missingTitle: "Missing copybooks",
     missingHint: "Not in any folder that koopa.toml lists",
-    missingSql: "SQLCA and the like are built in: set the SQL precompiler, Oracle or Db2, in the project settings.",
+    missingSql: "SQLCA and the like are built in: set the SQL precompiler, Oracle, Db2 or HiRDB, in the project settings.",
     editFolders: "Edit copybook folders",
   },
 
@@ -146,6 +146,7 @@ export const en = {
     undefined: "No definition found. The name is built in, undefined, or in a missing copybook.",
     builtIn: "Built into the compiler",
     fromCics: "Provided by CICS",
+    fromHirdb: "Provided by the preprocessor of HiRDB",
     ambiguous: (n: number) => `Can stand for ${n} things`,
     bytes: (from: number, to: number, length: number) => `Bytes ${from} to ${to}, ${length} long`,
     moves: "Moves with an OCCURS DEPENDING ON; this is the furthest it can be.",

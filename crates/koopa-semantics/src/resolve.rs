@@ -26,15 +26,16 @@ const BUILT_IN: &[&str] = &[
 /// Those which can be qualified, by a file or a report.
 const COUNTERS: &[&str] = &["LINAGE-COUNTER", "PAGE-COUNTER", "LINE-COUNTER"];
 
-pub(crate) fn references(model: &mut Model) {
+pub(crate) fn references(model: &mut Model, hirdb: bool) {
     // Contained programs can use them as well.
     let cics = model.programs.iter().any(|p| p.parent.is_none() && cics::is_used(&p.node));
+    let hirdb = hirdb && model.programs.iter().any(|p| p.parent.is_none() && hirdb::is_used(&p.node));
     for id in 0..model.programs.len() {
         let unit = model.programs[id].node.clone();
         let items = &model.programs[id].items;
         let entries = items.iter().enumerate().map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
-        let mut r =
-            Resolver { model, id, cics, entries, references: Vec::new(), issues: Vec::new(), reported: HashSet::new() };
+        let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
+        let mut r = Resolver { model, id, cics, hirdb, entries, references, issues, reported };
         r.walk(&unit, Place::default());
         let (references, issues) = (r.references, r.issues);
         let p = &mut model.programs[id];
@@ -64,6 +65,8 @@ struct Resolver<'a> {
     id: ProgramId,
     /// Whether the file is for CICS.
     cics: bool,
+    /// Whether the file is for the preprocessor of HiRDB.
+    hirdb: bool,
     /// The items by their node.
     entries: HashMap<*const Tree, ItemId>,
     references: Vec<Reference>,
@@ -175,7 +178,11 @@ impl Resolver<'_> {
                 [block] => block == "DFHEIBLK" && name.starts_with("EIB"),
                 _ => false,
             };
+        let of_hirdb = self.hirdb
+            && hirdb::description(&name).is_some()
+            && wanted.iter().all(|q| hirdb::description(q) == Some(""));
         let built_in = of_cics
+            || of_hirdb
             || if wanted.is_empty() { BUILT_IN.contains(&name.as_str()) } else { COUNTERS.contains(&name.as_str()) };
         let outcome = match found.as_slice() {
             [one] => {

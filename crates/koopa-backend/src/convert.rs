@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use koopa_api::{
     ExpandedLine, ExpandedToken, Expansion, HitKind, Location, Message, Metrics, OutlineItem, OutlineKind, Position as ApiPosition, QueryHit, Severity,
-    TokenInfo, TreeNode,
+    SqlPrecompiler, TokenInfo, TreeNode,
 };
 use koopa_core::data::{Data, Position, Replaced, Tag, Token, TokenRef};
 use koopa_core::targets::all_tokens;
@@ -29,6 +29,8 @@ pub struct Span {
 pub struct Retained {
     pub tree: Option<Rc<Tree>>,
     pub mode: Mode,
+    /// Brings names of its own.
+    pub sql: SqlPrecompiler,
     pub resource: String,
     node_ids: HashMap<*const Tree, u32>,
     spans: Vec<Span>,
@@ -437,7 +439,7 @@ fn message(severity: Severity, token: Option<&TokenRef>, text: &str, b: &Builder
 
 /// Converts a parse outcome. `resource` is the file's path, as given to the
 /// parser.
-pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode) -> Converted {
+pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, sql: SqlPrecompiler) -> Converted {
     let mut b = Builder {
         resource,
         tokens: Vec::new(),
@@ -492,7 +494,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode) -> Converted {
         outline: outline_items,
         messages,
         metrics,
-        retained: Retained { tree: outcome.tree, mode, resource: resource.to_string(), node_ids, spans },
+        retained: Retained { tree: outcome.tree, mode, sql, resource: resource.to_string(), node_ids, spans },
     }
 }
 

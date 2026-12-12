@@ -77,7 +77,7 @@ export const zh: Messages = {
     skippedIn: (words, files) => `${files} 个文件，${words} 个词`,
     missingTitle: "缺失的 copybook",
     missingHint: "不在 koopa.toml 列出的任何文件夹中",
-    missingSql: "SQLCA 等 copybook 有内置版本：请在项目设置中选择 SQL 预编译器（Oracle 或 Db2）。",
+    missingSql: "SQLCA 等 copybook 有内置版本：请在项目设置中选择 SQL 预编译器（Oracle、Db2 或 HiRDB）。",
     editFolders: "编辑 copybook 文件夹",
   },
 
@@ -142,6 +142,7 @@ export const zh: Messages = {
     undefined: "找不到定义。它可能是内置名称、未定义，或者在缺失的 copybook 里。",
     builtIn: "编译器内置的名称",
     fromCics: "由 CICS 提供",
+    fromHirdb: "由 HiRDB 预处理器提供",
     ambiguous: (n) => `可能指 ${n} 个不同的定义`,
     bytes: (from, to, length) => `第 ${from} 到 ${to} 字节，长 ${length}`,
     moves: "位置随 OCCURS DEPENDING ON 变化，这里是最靠后的位置。",

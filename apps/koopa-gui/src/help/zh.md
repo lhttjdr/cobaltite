@@ -14,7 +14,7 @@ exclude = ["src/old/**"]
 [source]
 format = "fixed"       # fixed、free、variable、tandem 或 auto
 dialect = "ibm"        # 采用哪种存储规则：ibm、mf、fujitsu、fujitsu64、hitachi、hitachi64
-sql = "none"           # SQL 预编译器：none、oracle 或 db2
+sql = "none"           # SQL 预编译器：none、oracle、db2 或 hirdb
 encoding = "UTF-8"     # 或 GBK、Shift_JIS 等
 
 [copybooks]
@@ -40,6 +40,7 @@ xpath = "count(//paragraph)"
 - 源代码上方的**标尺**显示列号，竖线分隔 COBOL 的各个区：固定格式中第 1-6 列为序号区，第 7 列为指示区，第 8-11 列为 A 区，第 12-72 列为 B 区，第 73-80 列为标识区。右上角显示光标所在的行、列和区。制表符跳到下一个制表位，中文等全角字符占两列。自由格式没有分区，只显示列号。
 - **copybook 的内容**显示在 COPY 或 EXEC SQL INCLUDE 语句下面，用紫色背景区分，嵌套的 copybook 颜色更深。左侧是 copybook 自己的行号，下划线标出由 REPLACING 替换的文字。点击标题可以收起或展开，超过 300 行的默认收起。按 Ctrl+P 可以隐藏全部内容。查找（Ctrl+F）只搜索文件本身。
 - 设置 `sql = "oracle"`（Pro*COBOL）或 `sql = "db2"`（Db2 for z/OS）后，如果项目中没有 **SQLCA**、**ORACA**（Oracle）或 **SQLDA**（Db2），就使用内置版本，并标明“内置”。项目文件夹中的 copybook 始终优先。
+- 设置 `sql = "hirdb"`（日立 HiRDB）后，含有 EXEC SQL 的程序可以直接识别 SQLCA 中的名称（`SQLCODE`、`SQLERRMC` 等），因为它们由预处理器自动展开。`SQLDA` 和 `SQLCSNA`，以及用于 64 位 UNIX 的 `SQLDA64` 和 `SQLCSNA64` 均已内置。
 - **CICS** 程序不需要设置。`DFHAID` 和 `DFHBMSCA` 同样有内置版本；含有 EXEC CICS 或复制了 `DFH…` copybook 的程序可以直接识别 EIB 字段（`EIBAID`、`EIBCALEN` 等）和 `DFHCOMMAREA`。
 - **Language Environment** 的日期等服务（`CEEDAYS` 等）所用的返回码 `CEEIGZCT`，以及 COBOL 运行时的返回码 `IGZIGZCT` 均已内置。
 - **IBM MQ** 程序同样不需要设置。内置了常量 `CMQV`，以及结构 `CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO`、`CMQTM`、`CMQTMC2`、`CMQDLH`（带初始值的 `…V` 和不带的 `…L`）。不包括 PCF 命令用的常量。

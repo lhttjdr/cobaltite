@@ -188,7 +188,8 @@ export class Inspector {
       if (d.detail) el.append(h("p", { class: "mono detail" }, backendText(d.detail)));
       el.append(...this.bytes(d), this.usesSection(here));
     } else if (s && builtIn !== null) {
-      el.append(this.heading(text, builtIn.startsWith("CICS") ? t.inspector.fromCics : t.inspector.builtIn));
+      el.append(this.heading(text, builtIn.startsWith("CICS") ? t.inspector.fromCics
+        : builtIn.startsWith("HiRDB") ? t.inspector.fromHirdb : t.inspector.builtIn));
       const picture = builtIn.split(": ")[1];
       if (picture) el.append(h("p", { class: "mono detail" }, picture));
     } else if (s && found && token !== null) {

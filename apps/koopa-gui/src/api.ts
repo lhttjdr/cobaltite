@@ -18,7 +18,7 @@ export const DIALECTS: [Dialect, string][] = [
   ["hitachi", "Hitachi COBOL2002 (32-bit)"],
   ["hitachi64", "Hitachi COBOL2002 (64-bit)"],
 ];
-export type SqlPrecompiler = "none" | "oracle" | "db2";
+export type SqlPrecompiler = "none" | "oracle" | "db2" | "hirdb";
 
 export interface CustomColumn {
   title: string;
