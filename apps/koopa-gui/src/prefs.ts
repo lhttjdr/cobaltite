@@ -17,9 +17,11 @@ interface Prefs {
   language: Language | null;
   theme: Theme;
   recent: Recent[];
+  /** Show the text of copybooks below the COPY statements. */
+  copybooks: boolean;
 }
 
-export const prefs: Prefs = { language: null, theme: "system", recent: [] };
+export const prefs: Prefs = { language: null, theme: "system", recent: [], copybooks: true };
 
 let store: Store | null = null;
 
@@ -27,6 +29,7 @@ export async function loadPrefs(): Promise<void> {
   store = await load("preferences.json", { autoSave: false, defaults: {} });
   prefs.language = (await store.get<Language>("language")) ?? null;
   prefs.theme = (await store.get<Theme>("theme")) ?? "system";
+  prefs.copybooks = (await store.get<boolean>("copybooks")) ?? true;
   prefs.recent = (await store.get<Recent[]>("recent")) ?? [];
 }
 

@@ -82,6 +82,21 @@ export interface Metrics {
   cloc: number;
 }
 
+/** The text of a copybook as it was inserted into a file. */
+export interface Expansion {
+  /** Char offset in the file of what follows the inserted text. */
+  at: number;
+  resource: string;
+  lines: ExpandedLine[];
+}
+
+export interface ExpandedLine {
+  /** The copybook it is from, which can be a nested one. */
+  resource: string;
+  line: number;
+  tokens: { token: number; text: string; replaced: boolean }[];
+}
+
 export interface ParseResult {
   parse_id: ParseId;
   file: string;
@@ -92,6 +107,7 @@ export interface ParseResult {
   tab_length: number;
   valid_input: boolean;
   tokens: TokenInfo[];
+  expansions: Expansion[];
   tree: TreeNode | null;
   outline: OutlineItem[];
   messages: Message[];

@@ -85,6 +85,8 @@ export const en = {
   },
 
   file: {
+    openCopybook: "Open",
+    replaced: "Put here by REPLACING",
     understood: "understood",
     notParsed: "This file could not be parsed",
     skipped: (n: number) => `${n} skipped passage${s(n)}`,
@@ -225,6 +227,8 @@ export const en = {
   },
 
   commands: {
+    showCopybooks: "Show the text of copybooks in programs",
+    hideCopybooks: "Hide the text of copybooks in programs",
     group: "Commands",
     overview: "Project overview",
     reindex: "Index the project again",

@@ -72,6 +72,7 @@ impl MockBackend {
             valid_input: true,
             tokens,
             tree,
+            expansions: Vec::new(),
             outline,
             messages,
             metrics,

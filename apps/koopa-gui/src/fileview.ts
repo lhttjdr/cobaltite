@@ -5,12 +5,14 @@ import { api, errorText, type DefinitionInfo, type LayoutRow, type Message, type
 import { areaAt } from "./columns";
 import { clear, escapeXml, h, Tabs } from "./dom";
 import { createSourceView, loadDocument, revealLine, revealRange, showHits, showMessages, showSelectedNode, showUses } from "./editor";
+import { clearPicked, showExpansions } from "./expansions";
 import { fileMap } from "./filemap";
 import { backendText, t } from "./i18n";
 import { Inspector, inText } from "./inspector";
 import { makeOffsetMap, type OffsetMap } from "./offsets";
 import { basename, samePath } from "./paths";
 import { marks, target, type Project } from "./project";
+import { prefs } from "./prefs";
 import { split } from "./split";
 
 export interface FileHost {
@@ -67,6 +69,14 @@ export class FileView {
         this.position.textContent = [t.file.position(line, column), areaAt(this.result.format, column)].filter(Boolean).join(" · ");
       },
       onDefinition: (pos) => this.inspector.goToDefinition(this.map.toChar(pos)),
+      result: () => this.result,
+      copybooks: prefs.copybooks,
+      pick: (word) => {
+        showSelectedNode(this.view, null);
+        this.inspector.inspectCopied(word);
+      },
+      definition: (word) => this.inspector.goToDefinitionOf(word),
+      openCopybook: (resource, line) => this.jump({ start: null, end: null, line, column: 1, resource }, resource),
     });
     this.inspector = new Inspector({
       project: host.project,
@@ -194,6 +204,10 @@ export class FileView {
     }
   }
 
+  showCopybooks(visible: boolean): void {
+    showExpansions(this.view, visible);
+  }
+
   definitions(): DefinitionInfo[] {
     return this.semantics?.definitions ?? [];
   }
@@ -204,6 +218,7 @@ export class FileView {
   }
 
   private onCursor(offset: number): void {
+    clearPicked(this.view);
     showSelectedNode(this.view, null);
     this.inspector.inspect(offset);
     let inside: HTMLElement | null = null;

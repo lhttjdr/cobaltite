@@ -2,6 +2,7 @@
 // syntax tree, and the token itself.
 import type { DefinitionInfo, LayoutRow, Location, ParseResult, Place, Semantics, TreeNode } from "./api";
 import { clear, h, Tabs } from "./dom";
+import type { Copied } from "./expansions";
 import { backendText, kindText, t } from "./i18n";
 import { basename, samePath } from "./paths";
 import type { At, Project } from "./project";
@@ -44,6 +45,8 @@ export class Inspector {
   private treeItems = new Map<number, Item>();
   private selectedRow: HTMLElement | null = null;
   private offset: number | null = null;
+  /** Instead of `offset`: a word in the text of a copybook. */
+  private copied: Copied | null = null;
   /** The tree node to show once the tree is looked at. */
   private node: TreeNode | null = null;
 
@@ -61,6 +64,7 @@ export class Inspector {
     this.treeItems.clear();
     this.selectedRow = null;
     this.offset = null;
+    this.copied = null;
     this.node = null;
     // Not recursive: the tree can be deep.
     const todo = result.tree ? [result.tree] : [];
@@ -94,7 +98,18 @@ export class Inspector {
   /** Shows what is at a char offset. */
   inspect(offset: number): void {
     this.offset = offset;
-    const token = this.tokenAt(offset);
+    this.copied = null;
+    this.inspectToken(this.tokenAt(offset));
+  }
+
+  /** Shows a word in the text of a copybook. */
+  inspectCopied(word: Copied): void {
+    this.offset = null;
+    this.copied = word;
+    this.inspectToken(word.token);
+  }
+
+  private inspectToken(token: number | null): void {
     this.node = token === null ? null : this.nodeForToken(token);
     this.redraw();
     if (this.tabs.current === "tree") this.showTree();
@@ -117,6 +132,26 @@ export class Inspector {
     return d >= 0 ? [d] : null;
   }
 
+  /** The same for a word in the text of a copybook, which has no offset. */
+  private definitionsOf({ text, resource, line }: Copied): number[] | null {
+    const s = this.semantics;
+    if (!s) return null;
+    const name = text.toUpperCase();
+    const all = s.definitions.map((_, i) => i).filter((i) => s.definitions[i].name.split(" OF ")[0].toUpperCase() === name);
+    if (all.length <= 1) return all.length ? all : null;
+    const here = (p: Place) => p.line === line && samePath(p.resource ?? "", resource);
+    const defined = all.filter((i) => here(s.definitions[i].place));
+    if (defined.length === 1) return defined;
+    return s.uses.find((u) => here(u.place) && u.definitions.some((i) => all.includes(i)))?.definitions ?? all;
+  }
+
+  goToDefinitionOf(word: Copied): void {
+    const found = this.definitionsOf(word);
+    this.inspectCopied(word);
+    if (found?.length === 1) this.host.goTo(this.semantics!.definitions[found[0]].place);
+    else this.tabs.show("name");
+  }
+
   goToDefinition(offset: number): void {
     const found = this.definitionsAt(offset);
     const entry = this.host.project.entry(this.result.file);
@@ -133,14 +168,15 @@ export class Inspector {
   private drawName(): void {
     const el = this.nameEl;
     clear(el);
-    if (this.offset === null) {
+    if (this.offset === null && !this.copied) {
       el.append(h("p", { class: "hint" }, t.inspector.pickHint), ...this.fileSections());
       this.host.markUses([]);
       return;
     }
     const uses: Place[] = [];
-    const token = this.tokenAt(this.offset);
-    const found = this.definitionsAt(this.offset);
+    const token = this.copied ? this.copied.token : this.tokenAt(this.offset!);
+    const text = this.copied?.text ?? (token === null ? "" : this.tokenText(token));
+    const found = this.copied ? this.definitionsOf(this.copied) : this.definitionsAt(this.offset!);
     const s = this.semantics;
     if (s && found?.length === 1) {
       const d = s.definitions[found[0]];
@@ -150,13 +186,13 @@ export class Inspector {
       if (d.detail) el.append(h("p", { class: "mono detail" }, backendText(d.detail)));
       el.append(...this.bytes(d), this.usesSection(here));
     } else if (s && found && token !== null) {
-      el.append(this.heading(this.tokenText(token), found.length ? t.inspector.ambiguous(found.length) : t.inspector.undefined));
+      el.append(this.heading(text, found.length ? t.inspector.ambiguous(found.length) : t.inspector.undefined));
       el.append(h("div", { class: "places" }, found.map((i) => s.definitions[i]).map((d) =>
         this.placeRow(d.place, this.result.file, `${d.name} · ${kindText(d.kind)}`))));
-    } else if (token !== null && this.tokenText(token).trim()) {
-      el.append(this.heading(this.tokenText(token)));
+    } else if (text.trim()) {
+      el.append(this.heading(text));
     }
-    el.append(...this.projectSections(this.offset), ...this.syntaxSection());
+    el.append(...(this.offset === null ? [] : this.projectSections(this.offset)), ...this.syntaxSection());
     this.host.markUses(uses);
   }
 
@@ -365,13 +401,13 @@ export class Inspector {
   private drawToken(): void {
     const el = this.tokenEl;
     clear(el);
-    const i = this.offset === null ? null : this.tokenAt(this.offset);
+    const i = this.copied ? this.copied.token : this.offset === null ? null : this.tokenAt(this.offset);
     if (i === null) {
       el.append(h("p", { class: "hint" }, t.inspector.noToken));
       return;
     }
     const token = this.result.tokens[i];
-    const text = this.tokenText(i);
+    const text = this.copied?.text ?? this.tokenText(i);
     const hex = Array.from(text).map((c) => c.codePointAt(0)!.toString(16).toUpperCase().padStart(2, "0")).join(" ");
     const at = (l: Location) => t.inspector.at(basename(l.resource), l.start.line, l.start.column);
     const section = (title: string, ...body: HTMLElement[]) => h("section", {}, h("h3", {}, title), body);
@@ -415,6 +451,7 @@ export class Inspector {
       this.markRow(row);
       if (node.start === null || node.end === null) return;
       this.offset = node.start;
+      this.copied = null;
       this.node = node;
       this.host.markNode(node);
       this.drawName();

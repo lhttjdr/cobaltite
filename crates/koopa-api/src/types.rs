@@ -273,6 +273,34 @@ pub struct Metrics {
     pub cloc: usize,
 }
 
+/// The text of a copybook as it was inserted into a file: with the copybooks
+/// it copies itself, and after REPLACING.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Expansion {
+    /// Char offset in the file of what follows the inserted text.
+    pub at: usize,
+    /// Path of the copybook.
+    pub resource: String,
+    pub lines: Vec<ExpandedLine>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExpandedLine {
+    /// Path of the copybook the line is from, which can be a nested one.
+    pub resource: String,
+    pub line: u32,
+    pub tokens: Vec<ExpandedToken>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExpandedToken {
+    /// Index into `ParseResult::tokens`.
+    pub token: usize,
+    pub text: String,
+    /// Put there by REPLACING. Its `token` is the one in that phrase.
+    pub replaced: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ParseResult {
     pub parse_id: ParseId,
@@ -290,6 +318,10 @@ pub struct ParseResult {
     pub valid_input: bool,
     /// Tokens, sorted by `start`, non-overlapping.
     pub tokens: Vec<TokenInfo>,
+    /// The text of copybooks which took the place of COPY and EXEC SQL
+    /// INCLUDE statements, in the order of the file.
+    #[serde(default)]
+    pub expansions: Vec<Expansion>,
     pub tree: Option<TreeNode>,
     pub outline: Vec<OutlineItem>,
     /// Errors first, then warnings.

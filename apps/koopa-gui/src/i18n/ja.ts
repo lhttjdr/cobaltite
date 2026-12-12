@@ -81,6 +81,8 @@ export const ja: Messages = {
   },
 
   file: {
+    openCopybook: "ファイルを開く",
+    replaced: "REPLACING による置換",
     understood: "認識済み",
     notParsed: "このファイルは解析できませんでした",
     skipped: (n) => `読み飛ばし ${n} か所`,
@@ -236,6 +238,8 @@ export const ja: Messages = {
   },
 
   commands: {
+    showCopybooks: "プログラム内にコピー句の内容を表示",
+    hideCopybooks: "プログラム内のコピー句の内容を隠す",
     group: "コマンド",
     overview: "プロジェクトの概要",
     reindex: "プロジェクトの索引を作り直す",

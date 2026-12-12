@@ -165,6 +165,65 @@ fn indexes_and_refreshes() {
 
 /// Files with different encodings are read at the same time.
 #[test]
+fn text_of_copybooks() {
+    let f = Folder::new("copied", &[
+        ("REC.cpy", b"      * About it\n000200 01  :P:-REC.\n\n           COPY INNER.\n           05 LAST-ONE PIC X.\n"),
+        ("INNER.cpy", b"           05 :P:-IN PIC 9."),
+        (
+            "A.CBL",
+            b"       IDENTIFICATION DIVISION.
+       PROGRAM-ID. A.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       COPY REC REPLACING ==:P:== BY ==XX==.
+       01 FOO PIC X.
+           EXEC SQL INCLUDE
+              INNER END-EXEC.
+       REPLACE ==FOO== BY ==BAR==.
+       01 FOO PIC X.
+       PROCEDURE DIVISION.
+           GOBACK.
+",
+        ),
+    ]);
+    let path = f.path("A.CBL");
+    let settings = koopa_api::ParserSettings { preprocessing: true, ..Default::default() };
+    let r = KoopaBackend::new().parse(&koopa_api::ParseRequest { path, settings }).unwrap();
+    let chars: Vec<char> = r.text.chars().collect();
+    let shown: Vec<_> = r
+        .expansions
+        .iter()
+        .map(|e| {
+            let line = 1 + chars[..e.at].iter().filter(|c| **c == '\n').count();
+            let name = |p: &str| std::path::Path::new(p).file_stem().unwrap().to_string_lossy().into_owned();
+            let lines: Vec<_> = e
+                .lines
+                .iter()
+                .map(|l| {
+                    let text: String = l.tokens.iter().map(|t| t.text.as_str()).collect();
+                    format!("{} {}: {}", name(&l.resource), l.line, text.trim())
+                })
+                .collect();
+            (line, name(&e.resource), lines)
+        })
+        .collect();
+    let lines = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    assert_eq!(shown, [
+        (5, "REC".to_string(), lines(&[
+            "REC 1: * About it",
+            "REC 2: 000200 01  XX-REC.",
+            "REC 3: ",
+            "REC 4: COPY INNER.",
+            "INNER 1: 05 XX-IN PIC 9.",
+            "REC 5: 05 LAST-ONE PIC X."
+        ])),
+        (8, "INNER".to_string(), lines(&["INNER 1: 05 :P:-IN PIC 9."])),
+    ]);
+    let replaced = |t: &&koopa_api::ExpandedToken| t.replaced;
+    assert_eq!(r.expansions[0].lines[1].tokens.iter().filter(replaced).map(|t| t.text.as_str()).collect::<String>(), "XX");
+}
+
+#[test]
 fn encodings_do_not_mix() {
     let text = |s: &str| format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n           DISPLAY '{s}'.\n");
     let jp = text("給与").replace("給与", "@@").into_bytes();

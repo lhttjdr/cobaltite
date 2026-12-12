@@ -81,6 +81,8 @@ export const zh: Messages = {
   },
 
   file: {
+    openCopybook: "打开文件",
+    replaced: "由 REPLACING 替换",
     understood: "已识别",
     notParsed: "这个文件无法解析",
     skipped: (n) => `${n} 处跳过的代码`,
@@ -236,6 +238,8 @@ export const zh: Messages = {
   },
 
   commands: {
+    showCopybooks: "在程序中显示 copybook 的内容",
+    hideCopybooks: "在程序中隐藏 copybook 的内容",
     group: "命令",
     overview: "项目概览",
     reindex: "重新索引项目",

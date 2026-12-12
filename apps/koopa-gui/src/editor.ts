@@ -16,6 +16,7 @@ import { defaultKeymap } from "@codemirror/commands";
 import { search, searchKeymap, highlightSelectionMatches, gotoLine } from "@codemirror/search";
 import type { Message, ParseResult } from "./api";
 import { columnAfter, columns, setColumns } from "./columns";
+import { type ExpansionHost, expansions, loadExpansions } from "./expansions";
 import { backendText, t as texts } from "./i18n";
 import type { OffsetMap } from "./offsets";
 
@@ -61,7 +62,7 @@ function markFor(categories: string[]): Decoration {
 /** The texts of CodeMirror's own panels. */
 export const editorPhrases = (): Extension => EditorState.phrases.of(texts.editor);
 
-export interface SourceViewOptions {
+export interface SourceViewOptions extends ExpansionHost {
   parent: HTMLElement;
   /** Called with the doc position when the user clicks/moves the cursor. */
   onCursor: (docPos: number) => void;
@@ -69,6 +70,10 @@ export interface SourceViewOptions {
   onPosition: (line: number, column: number) => void;
   /** F12, or Ctrl+click. */
   onDefinition: (docPos: number) => void;
+  /** The parse which is shown. */
+  result: () => ParseResult;
+  /** Whether to show the text of copybooks. */
+  copybooks: boolean;
 }
 
 export function createSourceView(opts: SourceViewOptions): EditorView {
@@ -80,6 +85,7 @@ export function createSourceView(opts: SourceViewOptions): EditorView {
     EditorState.readOnly.of(true),
     editorPhrases(),
     columns(),
+    expansions(opts, opts.result, opts.copybooks),
     search({ top: true }),
     highlightSelectionMatches(),
     keymap.of([
@@ -117,9 +123,10 @@ export function createSourceView(opts: SourceViewOptions): EditorView {
 
 export function loadDocument(
   view: EditorView,
-  { text, tokens, messages, format, tab_length }: ParseResult,
+  result: ParseResult,
   map: OffsetMap,
 ): void {
+  const { text, tokens, messages, format, tab_length } = result;
   const docLen = () => view.state.doc.length;
   view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, effects: setColumns(format, tab_length) });
 
@@ -131,7 +138,7 @@ export function loadDocument(
   }
 
   view.dispatch({
-    effects: [setTokens.of(tb.finish()), setHits.of(Decoration.none), setSelectedNode.of(Decoration.none), setUses.of(Decoration.none)],
+    effects: [loadExpansions(view.state, result, map), setTokens.of(tb.finish()), setHits.of(Decoration.none), setSelectedNode.of(Decoration.none), setUses.of(Decoration.none)],
   });
   showMessages(view, messages, map);
 }

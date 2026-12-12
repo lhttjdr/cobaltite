@@ -113,6 +113,7 @@ impl Session {
             tab_length: settings.tab_length.max(1),
             valid_input: accepted,
             tokens: c.tokens,
+            expansions: c.expansions,
             tree: c.tree,
             outline: c.outline,
             messages: c.messages,

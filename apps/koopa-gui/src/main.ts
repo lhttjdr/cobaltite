@@ -433,6 +433,12 @@ class App {
     void savePrefs();
   }
 
+  private toggleCopybooks(): void {
+    prefs.copybooks = !prefs.copybooks;
+    for (const f of this.files.values()) f.showCopybooks(prefs.copybooks);
+    void savePrefs();
+  }
+
   private showRule(name: string): void {
     this.go({ view: "grammar" });
     void this.grammar?.showRule(name);
@@ -487,6 +493,7 @@ class App {
     add(f, c.xpath, () => f!.show("xpath"), "Ctrl+K");
     add(f, c.layout, () => f!.show("layout"));
     add(f, c.tree, () => f!.show("tree"));
+    add(p, prefs.copybooks ? c.hideCopybooks : c.showCopybooks, () => this.toggleCopybooks());
     add(f?.result.tree, c.exportXml, () => void this.exportXml());
     add(p, c.overview, () => this.go({ view: "overview" }));
     add(p && !p.undecided, c.reindex, () => p!.again());

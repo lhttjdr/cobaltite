@@ -60,6 +60,18 @@ export function areaAt(format: SourceFormat, column: number): string {
 const wideMark = Decoration.mark({ class: "cm-wide" });
 const WIDE = /[ᄀ-ᅟ⺀-〾ぁ-꓏가-힣豈-﫿︰-﹯！-｠￠-￦]+/g;
 
+/** The same for text which is not part of a document. */
+export function markWide(text: string): (Node | string)[] {
+  const out: (Node | string)[] = [];
+  let from = 0;
+  for (const m of text.matchAll(WIDE)) {
+    out.push(text.slice(from, m.index), h("span", { class: "cm-wide" }, m[0]));
+    from = m.index + m[0].length;
+  }
+  out.push(text.slice(from));
+  return out;
+}
+
 const wide = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;

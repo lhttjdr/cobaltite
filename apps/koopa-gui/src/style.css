@@ -16,6 +16,7 @@
   --sand: #ffdf85;
   --sand-ink: #3d2e00;
   --here: #f0b92b;
+  --copied: #7a5aa8;
   --focus: #d99a00;
   --bad: #b8320f;
   --warn: #8a5a00;
@@ -47,6 +48,7 @@
   --sand: #e9c25a;
   --sand-ink: #2a1f00;
   --bad: #ff9a7a;
+  --copied: #b79ae0;
   --warn: #e6bd78;
   --keyword: #7fd0e6;
   --number: #e6bd78;
@@ -252,6 +254,17 @@ body.dropping::after { content: attr(data-drop); position: fixed; inset: 0; z-in
 .ruler .tick::after, .ruler .ten::after { content: ""; position: absolute; right: 0; bottom: 0; width: 1px; height: 3px; background: var(--dim); }
 .ruler .tick::after { height: 5px; opacity: 0.6; }
 .ruler .digits > .cursor { background: var(--here); opacity: 0.75; border-radius: 2px; }
+/* the text of copybooks: see-through, for the lines between the areas */
+.copied { min-width: max-content; border-left: 3px solid var(--copied); background: color-mix(in srgb, var(--copied) 10%, transparent); user-select: text; cursor: text; }
+.copied-head, .copied-line { height: 19px; padding: 0 2px 0 3px; white-space: pre; }
+.copied-head { display: flex; gap: 14px; background: color-mix(in srgb, var(--copied) 12%, transparent); font: 12px/19px var(--sans); user-select: none; }
+.copied-head .link { color: var(--copied); }
+.copied-toggle .toggle { display: inline-block; width: 12px; }
+.copied-line.nested { background: color-mix(in srgb, var(--copied) 11%, transparent); }
+.copied-replaced { border-bottom: 1px solid var(--copied); }
+.copied .picked { background: color-mix(in srgb, var(--sand) 75%, transparent); }
+.copied ::selection { background: color-mix(in srgb, var(--sand) 75%, transparent) !important; }
+.copied-numbers { color: var(--copied); opacity: 0.8; line-height: 19px; }
 .file-position { font-size: 13px; min-width: 130px; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* code, as the parser sees it */

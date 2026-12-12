@@ -51,6 +51,12 @@ in the project, and the copybooks which were not found.
   identification (73-80). At the top right are the line, column and area of
   the cursor. A tab goes to the next tab stop, and full width characters
   take two columns. Free format has no areas, only column numbers.
+- The **text of copybooks** is shown below the COPY or EXEC SQL INCLUDE
+  statement, with a violet background, which is darker for nested copybooks.
+  The line numbers are those of the copybook, and what REPLACING put there is
+  underlined. Click the title to close or open one; those of more than 300
+  lines are closed at first. A command under Ctrl+P hides them all. Find
+  (Ctrl+F) only searches the file itself.
 - Code with a blue background was **skipped**: the grammar does not know it.
 - Click a **name** to see what it is, where it is defined and used, and which
   bytes of its record it takes. On a program name or a CALL you see where it

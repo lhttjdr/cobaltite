@@ -2,11 +2,11 @@
 //! with char offsets and highlighting categories, the syntax tree, the
 //! outline, messages and metrics. Also maps XPath results onto query hits.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use koopa_api::{
-    HitKind, Location, Message, Metrics, OutlineItem, OutlineKind, Position as ApiPosition, QueryHit, Severity,
+    ExpandedLine, ExpandedToken, Expansion, HitKind, Location, Message, Metrics, OutlineItem, OutlineKind, Position as ApiPosition, QueryHit, Severity,
     TokenInfo, TreeNode,
 };
 use koopa_core::data::{Data, Position, Replaced, Tag, Token, TokenRef};
@@ -37,6 +37,7 @@ pub struct Retained {
 /// The converted parse.
 pub struct Converted {
     pub tokens: Vec<TokenInfo>,
+    pub expansions: Vec<Expansion>,
     pub tree: Option<TreeNode>,
     pub outline: Vec<OutlineItem>,
     pub messages: Vec<Message>,
@@ -238,6 +239,57 @@ impl Builder<'_> {
     }
 }
 
+/// The text which came from copybooks.
+fn expansions(all: &[TokenRef], b: &Builder<'_>) -> Vec<Expansion> {
+    let mut out: Vec<Expansion> = Vec::new();
+    let mut seen = HashSet::new();
+    // Whether the last token was part of an expansion, and of an unfinished
+    // line in it.
+    let (mut inside, mut in_line) = (false, false);
+    for t in all {
+        let Some(&token) = b.index.get(&key(t)) else { continue };
+        // What REPLACING puts into the text is the very token of that
+        // phrase, each time.
+        let replaced = !seen.insert(key(t)) || (inside && b.tokens[token].source.is_none() && t.is_replacement());
+        let source = b.tokens[token].source.as_ref().filter(|s| s.resource != b.resource);
+        if !(replaced && inside) && source.is_none() {
+            if inside {
+                out.last_mut().unwrap().at = b.tokens[token].start;
+            }
+            inside = false;
+            continue;
+        }
+        if !inside {
+            let resource = source.map(|s| s.resource.clone()).unwrap_or_default();
+            out.push(Expansion { at: b.tokens[token].start, resource, lines: Vec::new() });
+            (inside, in_line) = (true, false);
+        }
+        let lines = &mut out.last_mut().unwrap().lines;
+        // A nested copybook starts in the line of its COPY statement.
+        let from = source.filter(|_| !replaced).map(|s| (s.resource.as_str(), s.start.line));
+        let same = |l: &ExpandedLine| from.is_none_or(|f| f == (l.resource.as_str(), l.line));
+        if t.has_tag(Tag::END_OF_LINE) {
+            // Else it is what is left of a line shown before a nested copybook.
+            if !in_line && !lines.iter().rev().any(same) {
+                let (resource, line) = from.unwrap_or_default();
+                lines.push(ExpandedLine { resource: resource.to_string(), line, tokens: Vec::new() });
+            }
+            in_line = false;
+            continue;
+        }
+        if !in_line || !lines.last().is_some_and(same) {
+            let (resource, line) = from
+                .or_else(|| lines.last().map(|l| (l.resource.as_str(), l.line)))
+                .map(|(r, l)| (r.to_string(), l))
+                .unwrap_or_default();
+            lines.push(ExpandedLine { resource, line, tokens: Vec::new() });
+            in_line = true;
+        }
+        lines.last_mut().unwrap().tokens.push(ExpandedToken { token, text: t.text().to_string(), replaced });
+    }
+    out
+}
+
 /// The program text of a tree, without comments and with runs of
 /// whitespace (and the areas outside the program text) as single spaces.
 fn significant_text(tree: &Tree) -> String {
@@ -391,7 +443,9 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode) -> Converted {
         node_ids: HashMap::new(),
         spans: Vec::new(),
     };
-    b.tokens(&all_tokens(&outcome.tokens, &outcome.token_trees));
+    let all = all_tokens(&outcome.tokens, &outcome.token_trees);
+    b.tokens(&all);
+    let expansions = expansions(&all, &b);
     let tree = outcome.tree.as_ref().map(|t| b.tree(t, false).0);
     let mut outline_items = Vec::new();
     if let Some(t) = &outcome.tree {
@@ -431,6 +485,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode) -> Converted {
     let Builder { tokens, node_ids, spans, .. } = b;
     Converted {
         tokens,
+        expansions,
         tree,
         outline: outline_items,
         messages,
