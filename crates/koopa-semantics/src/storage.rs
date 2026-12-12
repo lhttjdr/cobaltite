@@ -90,6 +90,10 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, dia
         Usage::Double => return Ok(8),
         Usage::ObjectReference => return Ok(4),
         Usage::ProcedurePointer => return Ok(if dialect == Dialect::Ibm { 8 } else { 4 }),
+        // Pro*COBOL's: SQL-CURSOR, SQL-CONTEXT, SQL-ROWID, SQL-CLOB...
+        Usage::Other(u) if u.starts_with("SQL-") => {
+            return Err(format!("{u} is replaced by the precompiler, and its manual does not tell by what"))
+        }
         Usage::Other(u) => return Err(format!("no storage rules for USAGE {u}")),
         _ => {}
     }

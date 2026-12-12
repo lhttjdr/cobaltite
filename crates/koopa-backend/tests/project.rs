@@ -244,3 +244,49 @@ fn encodings_do_not_mix() {
         assert_eq!(e.row.custom, [Some(expected.to_string())], "{}", e.row.name);
     }
 }
+
+#[test]
+fn oracle_copybooks_unless_the_project_has_its_own() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORA.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-NAME PIC X(20) VARYING.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL INCLUDE ORACA END-EXEC.
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+           MOVE SQLERRML TO WS-NAME-LEN.
+           DISPLAY SQLCODE SQLERRD(3) ORASTXTC ORASLNR.
+           GOBACK.
+";
+    let config = "[source]\nsql = \"oracle\"\n[copybooks]\npaths = [\"copy\"]\n";
+    let f = Folder::new("oracle", &[("koopa.toml", config.as_bytes()), ("src/ORA.PCO", program.as_bytes()), ("copy/X.cpy", b"")]);
+    let b = KoopaBackend::new();
+    let mut w = Workspace::open(&f.0).unwrap();
+    let all = w.programs();
+    index(&b, &mut w, &all);
+    let e = entry(&w, "ORA.PCO");
+    assert!(e.row.messages.is_empty() && e.names.is_empty(), "{:?} {:?}", e.row.messages, e.names);
+    let from: Vec<_> = e.copies.iter().map(|c| (c.name.as_str(), c.path.as_ref().unwrap().contains("koopa-builtin"))).collect();
+    assert_eq!(from, [("SQLCA", true), ("ORACA", true)]);
+
+    let settings = w.project().settings_for(Path::new(&all[0]));
+    let r = b.parse(&ParseRequest { path: all[0].clone(), settings }).unwrap();
+    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let sizes: Vec<_> = s.layouts[0].rows.iter().filter(|r| r.depth == 0).map(|r| (r.name.as_str(), r.size)).collect();
+    assert_eq!(sizes, [("WS-NAME", Some(22)), ("SQLCA", Some(136)), ("ORACA", Some(200))]);
+
+    let five = program.replace("INCLUDE SQLCA", "INCLUDE SQLCA5").replace("INCLUDE ORACA", "INCLUDE ORACA5");
+    f.write("src/ORA.PCO", five.as_bytes());
+    index(&b, &mut w, &all);
+    let e = entry(&w, "ORA.PCO");
+    assert!(e.row.messages.is_empty() && e.names.is_empty(), "{:?} {:?}", e.row.messages, e.names);
+    f.write("src/ORA.PCO", program.as_bytes());
+    index(&b, &mut w, &all);
+
+    let own = f.write("copy/SQLCA.cpy", b"       01  SQLCA.\n           05 SQLCODE PIC S9(9) COMP.\n");
+    assert_eq!(w.refresh(std::slice::from_ref(&own)).unwrap().stale, all);
+    index(&b, &mut w, &all);
+    assert_eq!(entry(&w, "ORA.PCO").copies[0].path, Some(own));
+}

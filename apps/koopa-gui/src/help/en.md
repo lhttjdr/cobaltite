@@ -18,6 +18,7 @@ exclude = ["src/old/**"]
 [source]
 format = "fixed"       # fixed, free, variable, tandem or auto
 dialect = "ibm"        # whose storage rules apply: ibm or mf
+sql = "none"           # the SQL precompiler: none or oracle
 encoding = "UTF-8"     # or GBK, Shift_JIS, ...
 
 [copybooks]
@@ -57,6 +58,7 @@ in the project, and the copybooks which were not found.
   underlined. Click the title to close or open one; those of more than 300
   lines are closed at first. A command under Ctrl+P hides them all. Find
   (Ctrl+F) only searches the file itself.
+- With `sql = "oracle"`, a program which includes **SQLCA** or **ORACA** gets a built-in version if the project has none. It is marked "built in". Copybooks in the project's own folders always come first.
 - Code with a blue background was **skipped**: the grammar does not know it.
 - Click a **name** to see what it is, where it is defined and used, and which
   bytes of its record it takes. On a program name or a CALL you see where it

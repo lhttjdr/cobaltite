@@ -8,6 +8,7 @@ export type SourceFormat = "fixed" | "free" | "variable" | "tandem" | "auto";
 
 /** IBM Enterprise COBOL or Micro Focus. */
 export type Dialect = "ibm" | "mf";
+export type SqlPrecompiler = "none" | "oracle";
 
 export interface CustomColumn {
   title: string;
@@ -273,6 +274,7 @@ export interface Config {
   source: {
     format: SourceFormat;
     dialect: Dialect;
+    sql: SqlPrecompiler;
     encoding: string;
     extensions: string[];
     "tab-length": number;
@@ -294,6 +296,7 @@ export interface Override {
   files: string[];
   format?: SourceFormat;
   dialect?: Dialect;
+  sql?: SqlPrecompiler;
   encoding?: string;
   "tab-length"?: number;
   "tab-stops"?: number[];

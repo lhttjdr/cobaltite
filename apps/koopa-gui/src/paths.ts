@@ -16,6 +16,9 @@ export function pathKey(p: string): string {
 
 export const samePath = (a: string, b: string): boolean => a === b || pathKey(a) === pathKey(b);
 
+/** Whether a copybook came with Koopa (see `builtin.rs`). */
+export const isBuiltIn = (p: string): boolean => /[\\/]koopa-builtin[\\/]/.test(p);
+
 export function isBelow(root: string, p: string): boolean {
   const r = pathKey(root).replace(/[\\/]+$/, "");
   const k = pathKey(p);

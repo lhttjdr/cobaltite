@@ -16,6 +16,7 @@
 //! The parsing itself sits behind [`parser::Parser`]: the plain grammar
 //! parser, or `koopa_parser::CobolParser` when preprocessing is on.
 
+mod builtin;
 pub mod convert;
 pub mod grammars;
 mod index;

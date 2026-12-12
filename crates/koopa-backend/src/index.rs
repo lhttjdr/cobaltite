@@ -9,6 +9,7 @@ use koopa_cobol::copybooks::locate_by_name;
 use koopa_core::trees::Tree;
 use koopa_semantics::{not_understood, text_of, Model};
 
+use crate::builtin;
 use crate::convert::Retained;
 use crate::semantics::place;
 
@@ -76,7 +77,7 @@ pub(crate) fn calls(retained: &Retained) -> Vec<CallEntry> {
 /// The COPY statements, also those in copybooks. The extensions of copybooks
 /// must have been set (see `CobolFiles`).
 pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Vec<CopyEntry> {
-    let paths: Vec<_> = settings.copybook_paths.iter().map(Into::into).collect();
+    let paths = builtin::copybook_paths(settings);
     let mut out = Vec::new();
     if let Some(tree) = &retained.tree {
         visit(tree, &mut |n| {

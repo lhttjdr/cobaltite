@@ -96,6 +96,7 @@ impl Project {
         let mut s = ParserSettings {
             format: c.source.format,
             dialect: c.source.dialect,
+            sql: c.source.sql,
             encoding: c.source.encoding.clone(),
             tab_length: c.source.tab_length,
             tab_stops: c.source.tab_stops.clone(),
@@ -131,6 +132,9 @@ impl Project {
             }
             if let Some(x) = o.dialect {
                 s.dialect = x;
+            }
+            if let Some(x) = o.sql {
+                s.sql = x;
             }
             if let Some(x) = &o.encoding {
                 s.encoding = x.clone();

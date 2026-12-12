@@ -1,7 +1,7 @@
 //! Parsing one file, from settings to `koopa_api` results. A session owns
 //! the (non-`Send`) grammars, so it lives on a single thread.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Instant;
 
 use koopa_api::{ApiError, ParseResult, ParserSettings, SourceFormat as ApiFormat};
@@ -9,6 +9,7 @@ use koopa_cobol::{SourceFormat, TabStops};
 use koopa_core::sources::line_endings;
 use koopa_xpath::Mode;
 
+use crate::builtin;
 use crate::convert::{self, Retained};
 use crate::grammars::GrammarCache;
 use crate::index;
@@ -70,7 +71,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         line_endings,
         sticky_line_endings: settings.sticky_line_endings,
         preprocessing: settings.preprocessing,
-        copybook_paths: settings.copybook_paths.iter().map(PathBuf::from).collect(),
+        copybook_paths: builtin::copybook_paths(settings),
         copybook_extensions: settings.copybook_extensions.clone(),
     })
 }

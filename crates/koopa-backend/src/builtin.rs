@@ -1,0 +1,100 @@
+//! Copybooks which belong to a precompiler rather than to a project. Ours
+//! stand in for those of the vendor when a project does not have them.
+//!
+//! They are written to disk, so that they are found, read and opened the way
+//! any copybook is.
+
+use std::io;
+use std::path::{Path, PathBuf};
+
+use koopa_api::{ParserSettings, SqlPrecompiler};
+
+/// The GUI tells our copybooks by this folder (`isBuiltIn` in `paths.ts`).
+const FOLDER: &str = "koopa-builtin";
+
+const ORACLE: &[(&str, &str)] = &[
+    ("SQLCA.cpy", include_str!("../builtin/oracle/SQLCA.cpy")),
+    ("SQLCA5.cpy", include_str!("../builtin/oracle/SQLCA5.cpy")),
+    ("ORACA.cpy", include_str!("../builtin/oracle/ORACA.cpy")),
+    ("ORACA5.cpy", include_str!("../builtin/oracle/ORACA5.cpy")),
+];
+
+/// The folders to search for copybooks. Those of the project come first.
+pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
+    let mut paths: Vec<PathBuf> = settings.copybook_paths.iter().map(PathBuf::from).collect();
+    paths.extend(match settings.sql {
+        SqlPrecompiler::None => None,
+        // Without them the copybooks are missing, which gets reported.
+        SqlPrecompiler::Oracle => write(&cache().join(FOLDER).join("oracle"), ORACLE).ok(),
+    });
+    paths
+}
+
+/// A folder of the user, as others could put their own files in a shared one.
+fn cache() -> PathBuf {
+    let folder = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
+    let found = if cfg!(windows) {
+        folder("LOCALAPPDATA")
+    } else if cfg!(target_os = "macos") {
+        folder("HOME").map(|h| h.join("Library").join("Caches"))
+    } else {
+        folder("XDG_CACHE_HOME").or_else(|| folder("HOME").map(|h| h.join(".cache")))
+    };
+    found.unwrap_or_else(std::env::temp_dir)
+}
+
+/// Makes sure the files are there, as they are here.
+fn write(folder: &Path, files: &[(&str, &str)]) -> io::Result<PathBuf> {
+    for (name, text) in files {
+        let path = folder.join(name);
+        if std::fs::read(&path).is_ok_and(|found| found == text.as_bytes()) {
+            continue;
+        }
+        std::fs::create_dir_all(folder)?;
+        // Another thread may be reading or writing it as well.
+        let new = folder.join(format!("{name}.{}-{:?}.tmp", std::process::id(), std::thread::current().id()));
+        std::fs::write(&new, text)?;
+        let moved = std::fs::rename(&new, &path);
+        if moved.is_err() {
+            let _ = std::fs::remove_file(&new);
+        }
+        if !path.is_file() {
+            moved?;
+        }
+    }
+    Ok(folder.to_path_buf())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn writes_what_is_missing_or_different() {
+        let folder = std::env::temp_dir().join(format!("koopa-builtin-test-{}", std::process::id()));
+        for before in [None, Some("other")] {
+            if let Some(text) = before {
+                std::fs::write(folder.join("SQLCA.cpy"), text).unwrap();
+            }
+            write(&folder, ORACLE).unwrap();
+            assert_eq!(std::fs::read_to_string(folder.join("SQLCA.cpy")).unwrap(), ORACLE[0].1);
+            assert_eq!(std::fs::read_dir(&folder).unwrap().count(), ORACLE.len());
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn comp_5_versions_are_the_same_otherwise() {
+        let body = |i: usize| ORACLE[i].1.lines().skip(1).collect::<Vec<_>>().join("\n");
+        for i in [0, 2] {
+            assert_eq!(body(i).replace(" COMP.", " COMP-5."), body(i + 1));
+        }
+    }
+
+    #[test]
+    fn fits_every_source_format() {
+        for (name, text) in ORACLE {
+            assert!(text.lines().all(|l| l.len() <= 72 && l.is_ascii() && l.starts_with("      ")), "{name}");
+        }
+    }
+}

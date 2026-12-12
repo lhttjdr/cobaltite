@@ -378,8 +378,57 @@ impl DataBuilder<'_> {
         if let Some(clause) = node.child_named("redefinesClause") {
             self.redefines(&clause, id);
         }
+        self.varying(node, id);
         self.open.push(id);
         self.last = Some(id);
+    }
+
+    /// Pro*COBOL makes a group of `NAME PIC X(n) VARYING`: NAME-LEN, with
+    /// the length of the string, and NAME-ARR, with its text.
+    fn varying(&mut self, node: &Rc<Tree>, id: ItemId) {
+        let Some(clause) = node.child_named("pictureClause").filter(|c| says(c, "VARYING")) else { return };
+        let Some(picture) = self.p.items[id].picture.take() else { return };
+        if picture.category != Category::Alphanumeric {
+            let text = format!("VARYING needs a picture like X(10), not {}", picture.text);
+            self.p.issue(Certainty::Unsure, &clause, text);
+            return;
+        }
+        let length = Picture::parse("S9(4)", &PictureSettings::default()).expect("a valid picture");
+        for (suffix, picture, usage) in [("LEN", length, Usage::Binary), ("ARR", picture, Usage::Display)] {
+            let of = &self.p.items[id];
+            let item = DataItem {
+                level: if of.level < 5 || of.level == 77 { 5 } else { 49 },
+                name: of.name.as_ref().map(|n| format!("{n}-{suffix}")),
+                // Not the entry: that is the group's.
+                node: clause.clone(),
+                name_node: of.name_node.clone(),
+                parent: Some(id),
+                children: Vec::new(),
+                section: of.section,
+                file: None,
+                picture: Some(picture),
+                usage,
+                sign: None,
+                occurs: None,
+                redefines: None,
+                renames: None,
+                synchronized: false,
+                justified: false,
+                blank_when_zero: false,
+                global: of.global,
+                external: of.external,
+                value: None,
+                incomplete: false,
+                after_gap: false,
+                layout: None,
+            };
+            let child = self.p.items.len();
+            if let Some(name) = item.name.clone() {
+                self.p.define(&name, Definition::Item(child));
+            }
+            self.p.items.push(item);
+            self.p.items[id].children.push(child);
+        }
     }
 
     fn item(&mut self, node: &Rc<Tree>, level: u32, name_node: Option<Rc<Tree>>, parent: Option<ItemId>) -> DataItem {

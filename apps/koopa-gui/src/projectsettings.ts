@@ -4,7 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { Annotation, EditorState, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, keymap, lineNumbers, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { api, errorText, type Config, type ConfigProblem, type Dialect, type Override, type SourceFormat } from "./api";
+import { api, errorText, type Config, type ConfigProblem, type Dialect, type Override, type SourceFormat, type SqlPrecompiler } from "./api";
 import { h } from "./dom";
 import { editorPhrases, revealLine } from "./editor";
 import { t } from "./i18n";
@@ -229,7 +229,8 @@ export class ProjectSettings {
       this.section(p.reading, "", h("div", { class: "fields" },
         this.select(p.format, c.source.format, FORMATS.map((f) => [f, p.formats[f]]), (v) => this.set((x) => { x.source.format = v as SourceFormat; })),
         this.select(p.encoding, c.source.encoding || "UTF-8", ENCODINGS, (v) => this.set((x) => { x.source.encoding = v; })),
-        this.select(p.dialect, c.source.dialect, DIALECTS, (v) => this.set((x) => { x.source.dialect = v as Dialect; }), p.dialectHint))),
+        this.select(p.dialect, c.source.dialect, DIALECTS, (v) => this.set((x) => { x.source.dialect = v as Dialect; }), p.dialectHint),
+        this.select(p.sql, c.source.sql, this.precompilers(), (v) => this.set((x) => { x.source.sql = v as SqlPrecompiler; }), p.sqlHint))),
       this.section(p.copybooks, p.copybooksHint,
         this.checkbox(p.expand, c.copybooks.expand, (v) => this.set((x) => { x.copybooks.expand = v; })),
         this.folders(),
@@ -274,6 +275,10 @@ export class ProjectSettings {
     const input = h("select", {}, known.map(([v, text]) => h("option", { value: v, selected: v === value }, text)));
     input.addEventListener("change", () => set(input.value));
     return this.field(title, input, hint);
+  }
+
+  private precompilers(): [SqlPrecompiler, string][] {
+    return [["none", t.project.sqlNone], ["oracle", "Oracle Pro*COBOL"]];
   }
 
   private checkbox(title: string, value: boolean, set: (v: boolean) => void): HTMLElement {
@@ -329,6 +334,7 @@ export class ProjectSettings {
       this.select(p.format, o.format ?? "", [same, ...FORMATS.map((f) => [f, p.formats[f]] as [string, string])], (v) => set("format", v, v as SourceFormat)),
       this.select(p.encoding, o.encoding ?? "", [same, ...ENCODINGS], (v) => set("encoding", v, v)),
       this.select(p.dialect, o.dialect ?? "", [same, ...DIALECTS], (v) => set("dialect", v, v as Dialect)),
+      this.select(p.sql, o.sql ?? "", [same, ...this.precompilers()], (v) => set("sql", v, v as SqlPrecompiler)),
       this.remove(() => this.set((x) => { x.override.splice(i, 1); }, true)));
   }
 }

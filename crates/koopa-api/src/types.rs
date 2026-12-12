@@ -32,6 +32,17 @@ pub enum Dialect {
     Mf,
 }
 
+/// The SQL precompiler the sources are written for, which brings copybooks
+/// of its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum SqlPrecompiler {
+    #[default]
+    None,
+    /// Pro*COBOL.
+    Oracle,
+}
+
 /// A user-defined column of the batch overview table, filled by evaluating
 /// an XPath expression on each parse tree (Java: `koopa.customColumn.*`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,6 +89,8 @@ pub struct ParserSettings {
     pub grammar_dir: String,
     /// Whose storage rules the record layouts follow.
     pub dialect: Dialect,
+    /// Whose copybooks (SQLCA...) to use if the project does not have them.
+    pub sql: SqlPrecompiler,
     /// Encoding of the sources, e.g. `GBK` or `Shift_JIS`; empty for UTF-8.
     pub encoding: String,
 }
@@ -104,6 +117,7 @@ impl Default for ParserSettings {
             java_xpath: false,
             grammar_dir: String::new(),
             dialect: Dialect::Ibm,
+            sql: SqlPrecompiler::None,
             encoding: String::new(),
         }
     }

@@ -1,6 +1,6 @@
 //! The contents of a `koopa.toml`.
 
-use koopa_api::{CustomColumn, Dialect, ParserSettings, SourceFormat};
+use koopa_api::{CustomColumn, Dialect, ParserSettings, SourceFormat, SqlPrecompiler};
 use serde::{Deserialize, Serialize};
 use toml_edit::{DocumentMut, Item, Table, Value};
 
@@ -73,6 +73,7 @@ impl Default for ProjectSection {
 pub struct Source {
     pub format: SourceFormat,
     pub dialect: Dialect,
+    pub sql: SqlPrecompiler,
     /// UTF-8 if empty.
     pub encoding: String,
     /// `""` for files without extension.
@@ -87,6 +88,7 @@ impl Default for Source {
         Source {
             format: s.format,
             dialect: s.dialect,
+            sql: s.sql,
             encoding: s.encoding,
             extensions: ["cbl", "cob", "cobol", "pco"].map(String::from).to_vec(),
             tab_length: s.tab_length,
@@ -154,6 +156,8 @@ pub struct Override {
     pub format: Option<SourceFormat>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dialect: Option<Dialect>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sql: Option<SqlPrecompiler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encoding: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

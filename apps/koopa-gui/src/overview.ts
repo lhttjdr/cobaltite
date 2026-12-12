@@ -183,7 +183,9 @@ export class Overview {
     const missing = this.project.missingCopybooks();
     if (!missing.length) return null;
     const o = t.overview;
+    const oracle = this.project.info.config.source.sql === "none" && missing.some((m) => /^(SQL|ORA)CA5?$/.test(m.name));
     return h("section", {}, h("h2", {}, o.missingTitle), h("p", { class: "hint" }, o.missingHint),
+      oracle ? h("p", { class: "hint" }, o.missingOracle) : null,
       h("div", { class: "missing" }, missing.slice(0, 30).map((m) =>
         h("button", { onclick: () => this.host.open(m.at[0].file, m.at[0].place) },
           h("span", { class: "mono bad" }, m.name),

@@ -194,6 +194,29 @@ fn renames() {
 }
 
 #[test]
+fn varying_strings_of_pro_cobol() {
+    let data = "01 A PIC X(15) VARYING.
+01 R.
+  05 T PIC X(3) VARYING OCCURS 3 TIMES.
+     88 EMPTY-T VALUE SPACES.
+  05 N PIC 9.
+01 B REDEFINES A PIC X(17).";
+    assert_eq!(
+        layouts(data),
+        [
+            "A 0+17", "A-LEN 0+2", "A-ARR 2+15", "R 0+16", "T 0+5 x3", "T-LEN 0+2", "T-ARR 2+3", "N 15+1",
+            "B 0+17"
+        ]
+    );
+    let m = model(&program(data, ""));
+    let clauses: Vec<_> = (0..3).map(|i| m.programs[0].clauses(i)).collect();
+    assert_eq!(clauses, ["PIC X(15) VARYING", "PIC S9(4) COMP", "PIC X(15)"]);
+    let source = program(data, "    MOVE 3 TO A-LEN. MOVE T-ARR(2) TO A-ARR. MOVE B-LEN TO N.");
+    assert_eq!(issues(&source), ["B-LEN is not defined"]);
+    assert_eq!(issues(&program("01 A PIC 9(3) VARYING.", "")), ["? VARYING needs a picture like X(10), not 9(3)"]);
+}
+
+#[test]
 fn micro_focus_binary_items_are_smaller() {
     assert_eq!(layouts_for("01 A PIC 99 COMP. 01 B PIC X COMP-X.", Dialect::MicroFocus), ["A 0+1", "B 0+1"]);
     assert_eq!(layouts("01 A PIC 99 COMP."), ["A 0+2"]);

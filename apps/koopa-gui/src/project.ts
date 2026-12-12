@@ -1,6 +1,7 @@
 // The open project: its files and index, kept up to date as files change.
 import { api, errorText, type ConfigProblem, type FileIndex, type Message, type Place, type ProjectFile, type ProjectInfo, type SkippedEntry } from "./api";
-import { basename, pathKey } from "./paths";
+import { t } from "./i18n";
+import { basename, isBuiltIn, pathKey } from "./paths";
 
 export interface At {
   file: string;
@@ -55,7 +56,7 @@ export class Project {
 
   /** How to show a file: relative to the project if it is in there. */
   display(path: string): string {
-    return this.fileAt(path)?.relative ?? path;
+    return isBuiltIn(path) ? `${basename(path)} (${t.file.builtIn})` : this.fileAt(path)?.relative ?? path;
   }
 
   // --- indexing ---------------------------------------------------------------

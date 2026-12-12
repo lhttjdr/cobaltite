@@ -8,7 +8,7 @@ import { markWide } from "./columns";
 import { h } from "./dom";
 import { t } from "./i18n";
 import type { OffsetMap } from "./offsets";
-import { basename, samePath } from "./paths";
+import { basename, isBuiltIn, samePath } from "./paths";
 
 /** Longer ones are closed at first. */
 const LONG = 300;
@@ -81,6 +81,7 @@ class ExpansionWidget extends WidgetType {
     const head = h("div", { class: "copied-head" },
       h("button", { class: "copied-toggle", "aria-expanded": String(this.open), onclick: () => view.dispatch({ effects: toggle.of(this.expansion) }) },
         h("span", { class: "toggle" }, this.open ? "▾" : "▸"), ` ${basename(resource)} `, h("span", { class: "dim" }, t.lines(lines.length))),
+      isBuiltIn(resource) ? h("span", { class: "dim", title: t.file.builtInHint }, t.file.builtIn) : null,
       h("button", { class: "link", title: resource, onclick: () => this.host.openCopybook(resource, 1) }, t.file.openCopybook));
     const el = h("div", { class: "copied" }, head);
     if (this.open) el.append(...lines.map((l) => this.line(l)));

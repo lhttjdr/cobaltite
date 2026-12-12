@@ -1,4 +1,4 @@
-use koopa_api::Dialect;
+use koopa_api::{Dialect, SqlPrecompiler};
 
 use super::*;
 
@@ -123,6 +123,14 @@ fn mistakes_have_a_line() {
 }
 
 #[test]
+fn sql_for_some_files() {
+    let text = "[source]\nsql = \"oracle\"\n[[override]]\nfiles = \"db2/**\"\nsql = \"none\"\n";
+    let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
+    assert_eq!(p.settings_for(Path::new("x/A.cbl")).sql, SqlPrecompiler::Oracle);
+    assert_eq!(p.settings_for(Path::new("x/db2/A.cbl")).sql, SqlPrecompiler::None);
+}
+
+#[test]
 fn updates_keep_the_rest() {
     let mut c = Config::parse(SAMPLE).unwrap();
     assert_eq!(update(SAMPLE, &c).unwrap(), SAMPLE);
@@ -163,6 +171,13 @@ fn proposals() {
     assert_eq!((d.config.source.format, d.config.source.encoding.as_str()), (SourceFormat::Fixed, "GBK"));
     assert_eq!(Config::parse(&d.text).unwrap(), d.config);
     assert!(d.text.starts_with("# How Koopa"), "{}", d.text);
+
+    assert!(d.text.contains("\nsql = \"none\" #"), "{}", d.text);
+
+    let f = Folder::new("proposal3", &[("A.cbl", FIXED), ("B.PCO", FIXED)]);
+    let d = detect(&f.0);
+    assert_eq!(d.config.source.sql, SqlPrecompiler::Oracle);
+    assert!(d.text.contains("\nsql = \"oracle\" #"), "{}", d.text);
 
     let f = Folder::new("proposal2", &[("A.cbl", FREE), ("B.cbl", FIXED)]);
     let d = detect(&f.0);

@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use encoding_rs::Encoding;
-use koopa_api::SourceFormat;
+use koopa_api::{SourceFormat, SqlPrecompiler};
 
 use crate::{update, walk, Config, Extensions};
 
@@ -100,6 +100,11 @@ pub fn detect(root: &Path) -> Detected {
         }
     });
 
+    // What programs for Pro*COBOL are called.
+    if programs.iter().any(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("pco"))) {
+        config.source.sql = SqlPrecompiler::Oracle;
+    }
+
     let (mut fixed, mut read) = (0, 0);
     let mut encodings: BTreeMap<&str, usize> = BTreeMap::new();
     // Spread over the folders, rather than the first ones.
@@ -141,6 +146,7 @@ exclude = []
 [source]
 format = "fixed" # fixed, free, variable, tandem or auto
 dialect = "ibm" # whose storage rules apply: ibm or mf
+sql = "none" # the SQL precompiler: none or oracle (Pro*COBOL)
 encoding = "UTF-8"
 extensions = ["cbl", "cob", "cobol", "pco"]
 
