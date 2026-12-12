@@ -41,6 +41,8 @@ pub enum SqlPrecompiler {
     None,
     /// Pro*COBOL.
     Oracle,
+    /// That of Db2 for z/OS.
+    Db2,
 }
 
 /// A user-defined column of the batch overview table, filled by evaluating

@@ -146,7 +146,7 @@ exclude = []
 [source]
 format = "fixed" # fixed, free, variable, tandem or auto
 dialect = "ibm" # whose storage rules apply: ibm or mf
-sql = "none" # the SQL precompiler: none or oracle (Pro*COBOL)
+sql = "none" # the SQL precompiler: none, oracle (Pro*COBOL) or db2
 encoding = "UTF-8"
 extensions = ["cbl", "cob", "cobol", "pco"]
 

@@ -19,6 +19,11 @@ const ORACLE: &[(&str, &str)] = &[
     ("ORACA5.cpy", include_str!("../builtin/oracle/ORACA5.cpy")),
 ];
 
+const DB2: &[(&str, &str)] = &[
+    ("SQLCA.cpy", include_str!("../builtin/db2/SQLCA.cpy")),
+    ("SQLDA.cpy", include_str!("../builtin/db2/SQLDA.cpy")),
+];
+
 const CICS: &[(&str, &str)] = &[
     ("DFHAID.cpy", include_str!("../builtin/cics/DFHAID.cpy")),
     ("DFHBMSCA.cpy", include_str!("../builtin/cics/DFHBMSCA.cpy")),
@@ -32,6 +37,7 @@ pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
     match settings.sql {
         SqlPrecompiler::None => {}
         SqlPrecompiler::Oracle => add("oracle", ORACLE),
+        SqlPrecompiler::Db2 => add("db2", DB2),
     }
     // No setting for these: names with DFH are reserved for CICS.
     add("cics", CICS);
@@ -101,7 +107,7 @@ mod tests {
 
     #[test]
     fn fits_every_source_format() {
-        for (name, text) in ORACLE.iter().chain(CICS) {
+        for (name, text) in ORACLE.iter().chain(DB2).chain(CICS) {
             assert!(text.lines().all(|l| l.len() <= 72 && l.is_ascii() && l.starts_with("      ")), "{name}");
         }
     }

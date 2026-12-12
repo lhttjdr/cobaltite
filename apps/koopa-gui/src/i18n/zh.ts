@@ -77,7 +77,7 @@ export const zh: Messages = {
     skippedIn: (words, files) => `${files} 个文件，${words} 个词`,
     missingTitle: "缺失的 copybook",
     missingHint: "不在 koopa.toml 列出的任何文件夹中",
-    missingOracle: "如果使用 Pro*COBOL，请在项目设置中选择 SQL 预编译器，之后会使用内置的 SQLCA 和 ORACA。",
+    missingSql: "SQLCA 等 copybook 有内置版本：请在项目设置中选择 SQL 预编译器（Oracle 或 Db2）。",
     editFolders: "编辑 copybook 文件夹",
   },
 
@@ -204,7 +204,7 @@ export const zh: Messages = {
     dialect: "编译器",
     dialectHint: "布局按它的存储规则计算",
     sql: "SQL 预编译器",
-    sqlHint: "选择 Oracle 后，项目中没有 SQLCA 或 ORACA 时使用内置版本",
+    sqlHint: "项目中没有 SQLCA 等 copybook 时，使用哪一家的内置版本",
     sqlNone: "无或其他",
     encoding: "编码",
     tabLength: "制表符宽度",

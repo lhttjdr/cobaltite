@@ -77,7 +77,7 @@ export const ja: Messages = {
     skippedIn: (words, files) => `${files} ファイル、${words} 語`,
     missingTitle: "見つからないコピー句",
     missingHint: "koopa.toml に記載されたどのフォルダーにもありません",
-    missingOracle: "Pro*COBOL の場合は、プロジェクト設定で SQL プリコンパイラーを選ぶと、内蔵の SQLCA と ORACA が使われます。",
+    missingSql: "SQLCA などは内蔵されています。プロジェクト設定で SQL プリコンパイラー（Oracle または Db2）を選んでください。",
     editFolders: "コピー句フォルダーを編集",
   },
 
@@ -204,7 +204,7 @@ export const ja: Messages = {
     dialect: "コンパイラー",
     dialectHint: "レイアウトの計算に使う記憶域の規則",
     sql: "SQL プリコンパイラー",
-    sqlHint: "Oracle を選ぶと、プロジェクトに SQLCA や ORACA がないときに内蔵のものを使います",
+    sqlHint: "プロジェクトに SQLCA などがないときに、どの製品の内蔵版を使うか",
     sqlNone: "なし、またはその他",
     encoding: "文字コード",
     tabLength: "タブ幅",

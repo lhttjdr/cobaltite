@@ -379,6 +379,7 @@ impl DataBuilder<'_> {
             self.redefines(&clause, id);
         }
         self.varying(node, id);
+        self.sql_type(node, id);
         self.open.push(id);
         self.last = Some(id);
     }
@@ -393,42 +394,90 @@ impl DataBuilder<'_> {
             self.p.issue(Certainty::Unsure, &clause, text);
             return;
         }
-        let length = Picture::parse("S9(4)", &PictureSettings::default()).expect("a valid picture");
-        for (suffix, picture, usage) in [("LEN", length, Usage::Binary), ("ARR", picture, Usage::Display)] {
-            let of = &self.p.items[id];
-            let item = DataItem {
-                level: if of.level < 5 || of.level == 77 { 5 } else { 49 },
-                name: of.name.as_ref().map(|n| format!("{n}-{suffix}")),
-                // Not the entry: that is the group's.
-                node: clause.clone(),
-                name_node: of.name_node.clone(),
-                parent: Some(id),
-                children: Vec::new(),
-                section: of.section,
-                file: None,
-                picture: Some(picture),
-                usage,
-                sign: None,
-                occurs: None,
-                redefines: None,
-                renames: None,
-                synchronized: false,
-                justified: false,
-                blank_when_zero: false,
-                global: of.global,
-                external: of.external,
-                value: None,
-                incomplete: false,
-                after_gap: false,
-                layout: None,
-            };
-            let child = self.p.items.len();
-            if let Some(name) = item.name.clone() {
-                self.p.define(&name, Definition::Item(child));
+        self.part(&clause, id, "LEN", made_up("S9(4)"), Usage::Binary);
+        self.part(&clause, id, "ARR", picture, Usage::Display);
+    }
+
+    /// What the Db2 precompiler makes of `NAME USAGE IS SQL TYPE IS ...`, see
+    /// "Declaring LOB host variables" in its Application Programming Guide.
+    fn sql_type(&mut self, node: &Rc<Tree>, id: ItemId) {
+        let Some(clause) = node.child_named("usageClause") else { return };
+        let Some(sql) = first_below(&clause, "sqlType") else { return };
+        let text = name_of(&sql).replace('(', " ( ").replace(')', " ) ");
+        let words: Vec<&str> = text.split_whitespace().skip(2).filter(|w| *w != "IS").collect();
+        // An XML AS CLOB is kept like a CLOB.
+        let words = words.strip_prefix(&["XML", "AS"]).unwrap_or(&words);
+        let number = || made_up("S9(9)");
+        match words {
+            [name, ..] | [.., name] if name.ends_with("LOCATOR") => {
+                self.p.items[id].picture = Some(number());
+                self.p.items[id].usage = Usage::NativeBinary;
             }
-            self.p.items.push(item);
-            self.p.items[id].children.push(child);
+            ["BLOB-FILE" | "CLOB-FILE" | "DBCLOB-FILE"] => {
+                for suffix in ["NAME-LENGTH", "DATA-LENGTH", "FILE-OPTION"] {
+                    self.part(&clause, id, suffix, number(), Usage::NativeBinary);
+                }
+                self.part(&clause, id, "NAME", made_up("X(255)"), Usage::Display);
+            }
+            [kind @ ("BLOB" | "CLOB" | "DBCLOB" | "BINARY"), "(", length @ .., ")"] if lob_length(length).is_some() => {
+                let length = lob_length(length).unwrap_or_default();
+                let bytes = made_up(&format!("X({length})"));
+                match *kind {
+                    "BINARY" => {
+                        self.p.items[id].picture = Some(bytes);
+                        self.p.items[id].usage = Usage::Display;
+                        return;
+                    }
+                    "DBCLOB" => {
+                        self.part(&clause, id, "LENGTH", number(), Usage::NativeBinary);
+                        self.part(&clause, id, "DATA", made_up(&format!("G({length})")), Usage::Display1);
+                    }
+                    _ => {
+                        self.part(&clause, id, "LENGTH", number(), Usage::NativeBinary);
+                        self.part(&clause, id, "DATA", bytes, Usage::Display);
+                    }
+                }
+            }
+            // ROWID and VARBINARY: it makes items whose names we do not know.
+            _ => self.p.gaps.push(sql),
         }
+    }
+
+    /// Adds an item which a precompiler makes out of the clause of another one.
+    fn part(&mut self, clause: &Rc<Tree>, id: ItemId, suffix: &str, picture: Picture, usage: Usage) {
+        let of = &self.p.items[id];
+        let item = DataItem {
+            level: if of.level < 5 || of.level == 77 { 5 } else { 49 },
+            name: of.name.as_ref().map(|n| format!("{n}-{suffix}")),
+            // Not the entry: that is the group's.
+            node: clause.clone(),
+            name_node: of.name_node.clone(),
+            parent: Some(id),
+            children: Vec::new(),
+            section: of.section,
+            file: None,
+            picture: Some(picture),
+            usage,
+            sign: None,
+            occurs: None,
+            redefines: None,
+            renames: None,
+            synchronized: false,
+            justified: false,
+            blank_when_zero: false,
+            global: of.global,
+            external: of.external,
+            value: None,
+            incomplete: false,
+            after_gap: false,
+            layout: None,
+        };
+        let child = self.p.items.len();
+        if let Some(name) = item.name.clone() {
+            self.p.define(&name, Definition::Item(child));
+        }
+        self.p.items.push(item);
+        self.p.items[id].children.push(child);
     }
 
     fn item(&mut self, node: &Rc<Tree>, level: u32, name_node: Option<Rc<Tree>>, parent: Option<ItemId>) -> DataItem {
@@ -562,6 +611,27 @@ impl DataBuilder<'_> {
         };
         self.p.references.push(Reference { name, qualifiers: Vec::new(), node: node.clone(), outcome });
     }
+}
+
+/// The picture of an item which is not in the source.
+fn made_up(picture: &str) -> Picture {
+    Picture::parse(picture, &PictureSettings::default()).expect("a valid picture")
+}
+
+/// `40`, `40K` or `40 K`, up to 2G - 1.
+fn lob_length(words: &[&str]) -> Option<u64> {
+    let text = words.concat();
+    let digits = text.trim_end_matches(['K', 'M', 'G']);
+    let unit = match &text[digits.len()..] {
+        "" => 1,
+        "K" => 1 << 10,
+        "M" => 1 << 20,
+        "G" => 1 << 30,
+        _ => return None,
+    };
+    let length = digits.parse::<u64>().ok()?.checked_mul(unit)?;
+    // 2G is meant as the largest one.
+    (1..=1 << 31).contains(&length).then(|| length.min((1 << 31) - 1))
 }
 
 /// `VALUE IS 1 2` as `1 2`.

@@ -81,7 +81,7 @@ export const en = {
     skippedIn: (words: number, files: number) => `${words} word${s(words)} in ${files} file${s(files)}`,
     missingTitle: "Missing copybooks",
     missingHint: "Not in any folder that koopa.toml lists",
-    missingOracle: "For Pro*COBOL, set the SQL precompiler in the project settings. SQLCA and ORACA are then built in.",
+    missingSql: "SQLCA and the like are built in: set the SQL precompiler, Oracle or Db2, in the project settings.",
     editFolders: "Edit copybook folders",
   },
 
@@ -193,7 +193,7 @@ export const en = {
     dialect: "Compiler",
     dialectHint: "Whose storage rules the layouts follow",
     sql: "SQL precompiler",
-    sqlHint: "With Oracle, SQLCA and ORACA are built in for projects without them",
+    sqlHint: "Whose SQLCA etc. to use in projects without them",
     sqlNone: "None or other",
     encoding: "Encoding",
     tabLength: "Tab length",

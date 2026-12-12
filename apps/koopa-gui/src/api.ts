@@ -8,7 +8,7 @@ export type SourceFormat = "fixed" | "free" | "variable" | "tandem" | "auto";
 
 /** IBM Enterprise COBOL or Micro Focus. */
 export type Dialect = "ibm" | "mf";
-export type SqlPrecompiler = "none" | "oracle";
+export type SqlPrecompiler = "none" | "oracle" | "db2";
 
 export interface CustomColumn {
   title: string;

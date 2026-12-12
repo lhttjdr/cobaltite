@@ -231,6 +231,35 @@ fn names_which_cics_brings() {
 }
 
 #[test]
+fn sql_types_of_db2() {
+    let sizes = layouts(
+        "01 C USAGE IS SQL TYPE IS CLOB(40K).
+01 B SQL TYPE IS BLOB(1M).
+01 D SQL TYPE IS DBCLOB(100).
+01 X SQL TYPE IS XML AS CLOB(10).
+01 F SQL TYPE IS BLOB-FILE.
+01 L SQL TYPE IS CLOB-LOCATOR.
+01 R SQL TYPE IS RESULT-SET-LOCATOR VARYING.
+01 T SQL TYPE IS TABLE LIKE EMP AS LOCATOR.
+01 N SQL TYPE IS BINARY(10).
+01 G.
+   05 I SQL TYPE IS ROWID.",
+    );
+    assert_eq!(
+        sizes,
+        [
+            "C 0+40964", "C-LENGTH 0+4", "C-DATA 4+40960", "B 0+1048580", "B-LENGTH 0+4", "B-DATA 4+1048576",
+            "D 0+204", "D-LENGTH 0+4", "D-DATA 4+200", "X 0+14", "X-LENGTH 0+4", "X-DATA 4+10", "F 0+267",
+            "F-NAME-LENGTH 0+4", "F-DATA-LENGTH 4+4", "F-FILE-OPTION 8+4", "F-NAME 12+255", "L 0+4", "R 0+4",
+            "T 0+4", "N 0+10", "G ?", "I ?"
+        ]
+    );
+    let m = model(&program("01 D SQL TYPE IS DBCLOB(100).", ""));
+    let clauses: Vec<_> = (0..3).map(|i| m.programs[0].clauses(i)).collect();
+    assert_eq!(clauses, ["SQL TYPE IS DBCLOB(100)", "PIC S9(9) COMP-5", "PIC G(100) DISPLAY-1"]);
+}
+
+#[test]
 fn micro_focus_binary_items_are_smaller() {
     assert_eq!(layouts_for("01 A PIC 99 COMP. 01 B PIC X COMP-X.", Dialect::MicroFocus), ["A 0+1", "B 0+1"]);
     assert_eq!(layouts("01 A PIC 99 COMP."), ["A 0+2"]);

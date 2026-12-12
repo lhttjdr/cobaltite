@@ -332,9 +332,15 @@ impl Program {
             "occursClause",
         ];
         let item = &self.items[item];
-        // The parts of a VARYING string have no entry to read them from.
-        if let (true, Some(p)) = (item.node.is_node_named("pictureClause"), &item.picture) {
-            return format!("PIC {}{}", p.text, if item.usage == Usage::Binary { " COMP" } else { "" });
+        // What a precompiler makes out of a clause has no entry to read.
+        if let (Some("pictureClause" | "usageClause"), Some(p)) = (item.node.name(), &item.picture) {
+            let usage = match item.usage {
+                Usage::Binary => " COMP",
+                Usage::NativeBinary => " COMP-5",
+                Usage::Display1 => " DISPLAY-1",
+                _ => "",
+            };
+            return format!("PIC {}{usage}", p.text);
         }
         let mut out: Vec<String> =
             CLAUSES.iter().filter_map(|c| item.node.child_named(c)).map(|c| text_of(&c)).collect();

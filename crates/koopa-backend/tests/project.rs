@@ -323,3 +323,36 @@ fn cics_names_without_the_files_of_cics() {
     let built_in: Vec<_> = s.uses.iter().filter_map(|u| u.built_in.as_deref()).collect();
     assert_eq!(built_in, ["CICS: PIC S9(4) COMP", "CICS: PIC X(1)", "CICS"]);
 }
+
+#[test]
+fn db2_copybooks_and_types() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EMPS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-NOTE USAGE IS SQL TYPE IS CLOB(1K).
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL INCLUDE SQLDA END-EXEC.
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+           MOVE 3 TO WS-NOTE-LENGTH.
+           IF SQLSTATE = '00000' AND SQLWARNA = SPACE
+               MOVE 10 TO SQLN
+               DISPLAY SQLNAMEC(1) SQLERRD(3)
+           END-IF.
+           GOBACK.
+";
+    let f = Folder::new("db2", &[("koopa.toml", b"[source]\nsql = \"db2\"\n"), ("EMPS.CBL", program.as_bytes())]);
+    let b = KoopaBackend::new();
+    let mut w = Workspace::open(&f.0).unwrap();
+    let all = w.programs();
+    index(&b, &mut w, &all);
+    let e = entry(&w, "EMPS.CBL");
+    assert!(e.row.messages.is_empty() && e.names.is_empty(), "{:?} {:?}", e.row.messages, e.names);
+    let settings = w.project().settings_for(Path::new(&all[0]));
+    let r = b.parse(&ParseRequest { path: all[0].clone(), settings }).unwrap();
+    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let sizes: Vec<_> = s.layouts[0].rows.iter().filter(|r| r.depth == 0).map(|r| (r.name.as_str(), r.size)).collect();
+    // 16 bytes, and 44 for each of 750 variables.
+    assert_eq!(sizes, [("WS-NOTE", Some(1028)), ("SQLCA", Some(136)), ("SQLDA", Some(33016))]);
+}
