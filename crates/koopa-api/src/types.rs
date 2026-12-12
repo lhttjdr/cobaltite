@@ -464,6 +464,60 @@ pub struct ProgramLayout {
     pub rows: Vec<LayoutRow>,
 }
 
+/// A section or paragraph in the flow of control.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FlowNode {
+    /// `None` for the statements before any section or paragraph.
+    pub name: Option<String>,
+    pub is_section: bool,
+    /// Where its name is.
+    pub place: Place,
+    /// All of it.
+    pub extent: Place,
+    /// Whether it can be executed. Always so if the flow is not complete.
+    pub reached: bool,
+    /// The program can be entered here.
+    pub entry: bool,
+    /// The run-time system performs it (declaratives).
+    pub declarative: bool,
+    /// The program can end here.
+    pub ends: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FlowKind {
+    Perform,
+    GoTo,
+    /// Without a statement which says so: what is next in the source.
+    Next,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FlowLink {
+    /// Indices into [`ProgramFlow::nodes`].
+    pub from: usize,
+    pub to: usize,
+    pub kind: FlowKind,
+    /// For a PERFORM with THRU: the last one.
+    pub through: Option<usize>,
+    /// The statements, none for [`FlowKind::Next`].
+    pub places: Vec<Place>,
+    pub reached: bool,
+}
+
+/// The flow of control between the sections and paragraphs of a program.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProgramFlow {
+    pub program: String,
+    /// In source order.
+    pub nodes: Vec<FlowNode>,
+    pub links: Vec<FlowLink>,
+    /// If not, some text or names are missing, or were not understood: there
+    /// may be more links.
+    pub complete: bool,
+}
+
 /// What the names in a file stand for, the layout of its records, and the
 /// problems found while working this out.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -471,6 +525,8 @@ pub struct Semantics {
     pub definitions: Vec<DefinitionInfo>,
     pub uses: Vec<NameUse>,
     pub layouts: Vec<ProgramLayout>,
+    /// Of the programs which have statements.
+    pub flows: Vec<ProgramFlow>,
     /// Certain problems are errors. Warnings may be due to something we did
     /// not see (a missing copybook) or do not support.
     pub messages: Vec<Message>,

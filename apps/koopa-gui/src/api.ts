@@ -184,10 +184,44 @@ export interface LayoutRow {
   place: Place;
 }
 
+/** A section or paragraph. */
+export interface FlowNode {
+  /** Null for the statements before any section or paragraph. */
+  name: string | null;
+  is_section: boolean;
+  place: Place;
+  extent: Place;
+  reached: boolean;
+  entry: boolean;
+  /** The run-time system performs it. */
+  declarative: boolean;
+  ends: boolean;
+}
+
+export interface FlowLink {
+  /** Indices into `ProgramFlow.nodes`. */
+  from: number;
+  to: number;
+  /** "next" is without a statement: what comes next in the source. */
+  kind: "perform" | "goto" | "next";
+  through: number | null;
+  places: Place[];
+  reached: boolean;
+}
+
+export interface ProgramFlow {
+  program: string;
+  nodes: FlowNode[];
+  links: FlowLink[];
+  /** If not, there may be more links. */
+  complete: boolean;
+}
+
 export interface Semantics {
   definitions: DefinitionInfo[];
   uses: NameUse[];
   layouts: { program: string; rows: LayoutRow[] }[];
+  flows: ProgramFlow[];
   messages: Message[];
   elapsed_ms: number;
 }

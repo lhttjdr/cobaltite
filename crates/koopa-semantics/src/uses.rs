@@ -915,7 +915,7 @@ impl<'a> Judge<'a> {
 }
 
 /// Whether a step returns to the caller, if there is one.
-fn gives_back(step: &StepKind) -> bool {
+pub(crate) fn gives_back(step: &StepKind) -> bool {
     let StepKind::Statement(s) = step else { return matches!(step, StepKind::Finish) };
     let Some(kind) = s.children().into_iter().find(|c| c.is_node()) else { return false };
     kind.is_node_named("gobackStatement")

@@ -15,6 +15,7 @@
 //! ([`Certainty::Unsure`]), never guessed.
 
 mod build;
+pub mod chart;
 pub mod cics;
 mod embedded;
 pub mod flow;

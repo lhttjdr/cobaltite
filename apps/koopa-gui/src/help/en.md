@@ -73,6 +73,10 @@ in the project, and the copybooks which were not found.
   a missing copybook or to syntax Koopa does not know.
 - **Layout** has the offset and length of every data item, in bytes. `~` marks
   offsets which vary with an OCCURS DEPENDING ON, `?` what cannot be told.
+- **Flow** draws how control goes between sections and paragraphs: PERFORM to
+  the right, GO TO and going on to what is next downwards. What is never
+  executed is grey. Click a paragraph or a line to go to its source; Ctrl and
+  the wheel zoom, dragging moves the picture, **Enlarge** hides the source.
 - **XPath** queries the syntax tree, for example `//paragraph/paragraphName`
   or `count(//dataDescriptionEntry)`.
 

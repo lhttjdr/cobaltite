@@ -492,6 +492,7 @@ class App {
     const f = this.file;
     add(f, c.xpath, () => f!.show("xpath"), "Ctrl+K");
     add(f, c.layout, () => f!.show("layout"));
+    add(f, c.flow, () => f!.show("flow"));
     add(f, c.tree, () => f!.show("tree"));
     add(p, prefs.copybooks ? c.hideCopybooks : c.showCopybooks, () => this.toggleCopybooks());
     add(f?.result.tree, c.exportXml, () => void this.exportXml());

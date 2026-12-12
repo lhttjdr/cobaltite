@@ -479,6 +479,15 @@ fn semantics_of_a_program_with_a_copybook() {
 
     let rows: Vec<_> =
         s.layouts[0].rows.iter().map(|r| (r.depth, r.name.as_str(), r.offset, r.size, r.occurs)).collect();
+
+    let flow = &s.flows[0];
+    let main = &flow.nodes[0];
+    assert_eq!((main.name.as_deref(), main.entry, main.reached), (Some("MAIN"), true, true));
+    let of = |p: &koopa_api::Place| r.text.chars().skip(p.start.unwrap()).take(p.end.unwrap() - p.start.unwrap()).collect::<String>();
+    assert_eq!(of(&main.place), "MAIN");
+    assert!(of(&main.extent).ends_with("PERFORM MAIN."));
+    assert_eq!((flow.links.len(), flow.links[0].kind), (1, koopa_api::FlowKind::Perform));
+    assert_eq!(of(&flow.links[0].places[0]), "PERFORM MAIN");
     assert_eq!(
         rows,
         [

@@ -132,3 +132,56 @@ fn not_complete() {
         assert!(m.programs[0].issues.iter().all(|i| i.certainty != Certainty::Remark));
     }
 }
+
+/// The links between paragraphs: `A>B` performs, `A>B-C` performs B THRU C,
+/// `A=B` goes to, `A+B` falls through; `?` if never executed. Then what is
+/// entered (`^`) and where the program can end (`$`).
+#[track_caller]
+fn drawn(procedure: &str, expected: &str) {
+    use koopa_semantics::chart::LinkKind;
+    let m = analyzed(procedure);
+    let p = &m.programs[0];
+    let chart = p.chart();
+    let name = |n: usize| chart.nodes[n].procedure.map_or("-", |i| p.procedures[i].name.as_str());
+    let mut out: Vec<String> = chart
+        .links
+        .iter()
+        .map(|l| {
+            let (from, to, dead) = (name(l.from), name(l.to), if l.reached { "" } else { "?" });
+            assert_eq!(l.statements.is_empty(), l.kind == LinkKind::FallThrough);
+            match l.kind {
+                LinkKind::Perform { last } if last == l.to => format!("{from}>{to}{dead}"),
+                LinkKind::Perform { last } => format!("{from}>{to}-{}{dead}", name(last)),
+                LinkKind::GoTo => format!("{from}={to}{dead}"),
+                LinkKind::FallThrough => format!("{from}+{to}{dead}"),
+            }
+        })
+        .collect();
+    for (i, n) in chart.nodes.iter().enumerate() {
+        out.extend(n.entry.then(|| format!("^{}", name(i))));
+        out.extend(n.ends.then(|| format!("{}$", name(i))));
+        out.extend((!n.reached).then(|| format!("{}?", name(i))));
+    }
+    assert_eq!(out.join(" "), expected, "{procedure}");
+}
+
+#[test]
+fn charts() {
+    drawn("A. MOVE 1 TO N.\nB. MOVE 2 TO N.", "A+B ^A B$");
+    drawn("A. PERFORM B 3 TIMES. STOP RUN.\nB. MOVE 1 TO N.\nC. MOVE 1 TO N.", "A>B ^A A$ C?");
+    drawn("A. PERFORM B THRU C. STOP RUN.\nB. IF N = 1 GO TO C.\nC. EXIT.", "A>B-C B=C B+C ^A A$");
+    drawn("A. STOP RUN.\nB. GO TO A.\nC. MOVE 1 TO N.\nD. EXIT.", "B=A? C+D? ^A A$ B? C? D?");
+    drawn("MOVE 1 TO N. PERFORM B.\nA. MOVE 1 TO N.\nB. GOBACK.", "-+A? ->B A+B? ^- A? B$");
+    // It goes to the next paragraph in any case.
+    drawn("EXEC SQL COMMIT END-EXEC.\nA. GOBACK.", "-+A ^- A$");
+    drawn("A. EXEC SQL WHENEVER SQLERROR GO TO C END-EXEC. EXEC SQL COMMIT END-EXEC.\nB. STOP RUN.\nC. GOBACK.", "A+B A=C ^A B$ C$");
+    drawn("A. SORT S ASCENDING KEY R INPUT PROCEDURE B OUTPUT PROCEDURE C THRU D. STOP RUN.\nB. EXIT.\nC. EXIT.\nD. EXIT.", "A>B A>C-D C+D ^A A$");
+}
+
+#[test]
+fn charts_of_sections() {
+    // Within S, and from its last paragraph to the next section.
+    drawn("S SECTION.\nA. MOVE 1 TO N.\nB. MOVE 1 TO N.\nT SECTION.\nC. STOP RUN.", "S+A A+B B+T T+C ^S C$");
+    drawn("S SECTION.\nA. PERFORM T. STOP RUN.\nT SECTION.\nB. EXIT SECTION.\nC. EXIT.\nU SECTION.\nD. EXIT.", "S+A A>T T+B U+D? ^S A$ C? U? D?");
+    drawn("S SECTION.\nA. IF N = 1 EXIT SECTION. STOP RUN.\nB. EXIT.\nT SECTION.\nC. GOBACK.", "S+A A+T B+T? T+C ^S A$ B? C$");
+}

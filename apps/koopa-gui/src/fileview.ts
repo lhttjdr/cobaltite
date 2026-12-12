@@ -7,6 +7,7 @@ import { clear, escapeXml, h, Tabs } from "./dom";
 import { createSourceView, loadDocument, revealLine, revealRange, showHits, showMessages, showSelectedNode, showUses } from "./editor";
 import { clearPicked, showExpansions } from "./expansions";
 import { fileMap } from "./filemap";
+import { FlowView } from "./flowview";
 import { backendText, t } from "./i18n";
 import { Inspector, inText } from "./inspector";
 import { makeOffsetMap, type OffsetMap } from "./offsets";
@@ -46,6 +47,10 @@ export class FileView {
   private layoutRows = h("div", { class: "scroll" });
   private layoutFilter = h("input", { type: "search", placeholder: t.layout.filter, "aria-label": t.layout.filter, spellcheck: "false" });
   private layoutDrawn = false;
+  private flow = new FlowView((place) => this.jump(place, this.result.file, true));
+  /** The source above the panels. */
+  private stack: HTMLElement;
+  private enlarge = h("button", { class: "tab enlarge", "aria-pressed": "false", onclick: () => this.setEnlarged(!this.enlarged) }, t.file.enlarge);
   private outlineFilter = h("input", { type: "search", placeholder: t.filter, "aria-label": t.filter, spellcheck: "false" });
   private outlineRows = h("div", { class: "scroll tree" });
   /** In the order of the file, outer ones before inner ones. */
@@ -97,13 +102,16 @@ export class FileView {
     this.bottom.add("layout", t.file.tabLayout, h("div", { class: "column" },
       h("div", { class: "tools" }, this.layoutFilter, h("span", { class: "hint" }, t.layout.hint)), this.layoutRows),
       () => { if (!this.layoutDrawn) this.drawLayout(); });
+    this.bottom.add("flow", t.file.tabFlow, this.flow.el, () => this.flow.show());
     this.bottom.add("xpath", t.file.tabXPath, h("div", { class: "column" },
       h("form", { class: "tools", onsubmit: (e: Event) => { e.preventDefault(); void this.query(); } },
         this.xpathInput, h("button", { type: "submit", class: "primary" }, t.xpath.run), this.xpathStatus),
       this.xpathRows));
 
     const source = h("div", { class: "source" }, editorHost, this.mapSlot);
-    const centre = h("div", { class: "column" }, this.summary, split("v", source, this.bottom.el, 0.7, "file-bottom"));
+    this.bottom.addButton(this.enlarge);
+    this.stack = split("v", source, this.bottom.el, 0.7, "file-bottom");
+    const centre = h("div", { class: "column" }, this.summary, this.stack);
     this.el = h("div", { class: "file-view" }, split("h", centre, this.inspector.el, 0.72, "file-inspector"));
     this.setResult(result);
   }
@@ -125,6 +133,7 @@ export class FileView {
       requestAnimationFrame(() => { this.view.scrollDOM.scrollTop = scroll; });
     }
     this.inspector.load(result);
+    this.flow.load([]);
     clear(this.layoutRows);
     clear(this.xpathRows);
     this.xpathStatus.textContent = "";
@@ -155,6 +164,8 @@ export class FileView {
       showMessages(this.view, [...this.result.messages, ...s.messages], this.map);
       this.drawProblems();
       if (this.bottom.current === "layout") this.drawLayout();
+      this.flow.load(s.flows);
+      if (this.bottom.current === "flow") this.flow.show();
     } catch (e) {
       if (this.analysis !== current) return;
       this.problemsEl.append(h("p", { class: "bad pad" }, errorText(e)));
@@ -181,7 +192,24 @@ export class FileView {
     }
   }
 
-  private jump(place: Place, file = this.result.file): void {
+  private get enlarged(): boolean {
+    return this.stack.classList.contains("second-only");
+  }
+
+  /** Gives the panels the place of the source. */
+  private setEnlarged(on: boolean): void {
+    if (on === this.enlarged) return;
+    this.stack.classList.toggle("second-only", on);
+    this.enlarge.setAttribute("aria-pressed", String(on));
+    this.enlarge.textContent = on ? t.file.showSource : t.file.enlarge;
+    if (!on) requestAnimationFrame(() => {
+      const { from, to } = this.view.state.selection.main;
+      revealRange(this.view, { from, to });
+    });
+  }
+
+  private jump(place: Place, file = this.result.file, stayEnlarged = false): void {
+    if (!stayEnlarged) this.setEnlarged(false);
     const to = target(file, place);
     if (!samePath(to.file, this.result.file)) {
       this.host.open(to.file, to.place);
@@ -195,7 +223,7 @@ export class FileView {
     this.view.focus();
   }
 
-  show(panel: "problems" | "layout" | "xpath" | "tree"): void {
+  show(panel: "problems" | "layout" | "flow" | "xpath" | "tree"): void {
     if (panel === "tree") this.inspector.show("tree");
     else this.bottom.show(panel);
     if (panel === "xpath") {
@@ -221,6 +249,7 @@ export class FileView {
     clearPicked(this.view);
     showSelectedNode(this.view, null);
     this.inspector.inspect(offset);
+    this.flow.cursor(offset);
     let inside: HTMLElement | null = null;
     for (const { item, row } of this.outlineItems) {
       row.classList.remove("selected");

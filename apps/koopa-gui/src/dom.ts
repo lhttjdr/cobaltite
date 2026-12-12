@@ -58,6 +58,11 @@ export class Tabs {
     else pane.hidden = true;
   }
 
+  /** At the end of the strip. */
+  addButton(button: HTMLElement): void {
+    this.bar.append(button);
+  }
+
   show(id: string): void {
     for (const [k, { button, pane }] of this.panes) {
       button.setAttribute("aria-selected", String(k === id));

@@ -5,9 +5,11 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use koopa_api::{
-    DefinitionInfo, Dialect as ApiDialect, LayoutRow, Message, NameUse, Place, ProgramLayout, Semantics, Severity, SqlPrecompiler,
+    DefinitionInfo, Dialect as ApiDialect, FlowKind, FlowLink, FlowNode, LayoutRow, Message, NameUse, Place, ProgramFlow,
+    ProgramLayout, Semantics, Severity, SqlPrecompiler,
 };
 use koopa_core::trees::Tree;
+use koopa_semantics::chart::LinkKind;
 use koopa_semantics::{
     analyze, cics, hirdb, text_of, Certainty, Definition, Dialect, ItemId, Model, Options, Outcome, Procedure, Program, Section, Target,
 };
@@ -95,8 +97,47 @@ pub fn semantics(retained: &Retained, dialect: ApiDialect) -> Semantics {
         })
         .collect();
 
+    let flows = model.programs.iter().map(|p| flow(retained, p)).filter(|f| !f.nodes.is_empty()).collect();
     let messages = messages(retained, &model);
-    Semantics { definitions, uses, layouts, messages, elapsed_ms: started.elapsed().as_millis() as u64 }
+    Semantics { definitions, uses, layouts, flows, messages, elapsed_ms: started.elapsed().as_millis() as u64 }
+}
+
+fn flow(retained: &Retained, p: &Program) -> ProgramFlow {
+    let chart = p.chart();
+    let nodes = chart.nodes.iter().map(|n| {
+        let procedure = n.procedure.map(|i| &p.procedures[i]);
+        let at = |node: Option<&Rc<Tree>>| node.map(|n| place(retained, n)).unwrap_or_default();
+        FlowNode {
+            name: procedure.map(|x| x.name.clone()),
+            is_section: procedure.is_some_and(|x| x.is_section),
+            place: at(procedure.map(|x| &x.name_node).or(n.first.as_ref())),
+            extent: at(procedure.map(|x| &x.node).or(n.first.as_ref())),
+            reached: n.reached,
+            entry: n.entry,
+            declarative: n.declarative,
+            ends: n.ends,
+        }
+    });
+    let mut nodes: Vec<FlowNode> = nodes.collect();
+    // The statements before any paragraph go on up to the first one.
+    if let [first, second, ..] = nodes.as_mut_slice() {
+        if first.name.is_none() && second.extent.start > first.extent.end {
+            first.extent.end = second.extent.start.map(|s| s - 1);
+        }
+    }
+    let links = chart.links.iter().map(|l| FlowLink {
+        from: l.from,
+        to: l.to,
+        kind: match l.kind {
+            LinkKind::Perform { .. } => FlowKind::Perform,
+            LinkKind::GoTo => FlowKind::GoTo,
+            LinkKind::FallThrough => FlowKind::Next,
+        },
+        through: if let LinkKind::Perform { last } = l.kind { Some(last).filter(|&x| x != l.to) } else { None },
+        places: l.statements.iter().map(|s| place(retained, s)).collect(),
+        reached: l.reached,
+    });
+    ProgramFlow { program: p.name.clone(), nodes, links: links.collect(), complete: p.flow.complete }
 }
 
 /// What is known about a name which is not declared, and who brings it.
