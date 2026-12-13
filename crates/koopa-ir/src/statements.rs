@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use koopa_core::trees::Tree;
-use koopa_runtime::{Decimal, Figurative, Kind};
+use koopa_runtime::{Decimal, Figurative, Kind, Number, Repr};
 use koopa_semantics::Definition;
 
 use crate::conditions::{and, or};
@@ -141,7 +141,8 @@ impl Lowerer<'_> {
         let s = only(node)?;
         match s.name().unwrap_or_default() {
             "moveStatement" => self.move_statement(&s),
-            "displayStatement" => self.display(&s),
+            "displayStatement" => self.display(&s, context),
+            "acceptStatement" => self.accept(&s),
             "addStatement" => self.add_statement(&s, context),
             "subtractStatement" => self.subtract(&s, context),
             "multiplyStatement" => self.multiply(&s, context),
@@ -200,10 +201,27 @@ impl Lowerer<'_> {
     fn move_statement(&mut self, s: &Rc<Tree>) -> Result<()> {
         let mut all = nodes(s).into_iter();
         let Some(from) = all.next() else { return unsupported(s) };
-        let from = self.operand(&from)?;
+        let from = match self.value(&from)? {
+            Value::Operand(o) => o,
+            // A function, which is like an assignment for numbers.
+            Value::Expression(mut value) => {
+                let mut stores = Vec::new();
+                for n in all {
+                    let to = self.target(&n)?;
+                    if !matches!(&*to.kind, Kind::Number(_)) && !matches!(&*to.kind, Kind::Edited(e) if e.is_numeric) {
+                        return error(&n, format!("not supported: moving the number from a function to {}", to.name));
+                    }
+                    stores.push(Store { to, rounded: false, with: None });
+                }
+                let wanted = decimals(&value);
+                shape(&mut value, wanted);
+                self.add(Operation::Compute { value, stores, checked: false }, s);
+                return Ok(());
+            }
+        };
         let mut to = Vec::new();
         for n in all {
-            let place = self.place(&n)?;
+            let place = self.target(&n)?;
             check_move(&from, &place.name, &place.kind, &n)?;
             to.push(place);
         }
@@ -256,8 +274,33 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    fn display(&mut self, s: &Rc<Tree>) -> Result<()> {
+    /// What DISPLAY shows of an item.
+    fn shown(&self, operand: Operand) -> Operand {
+        match operand {
+            // The length of something.
+            Operand::Number(n, digits) => {
+                Operand::Text(format!("{:0width$}", n.value, width = digits as usize).into_bytes())
+            }
+            Operand::Item(p) if self.rules.shows_native_integers => match &*p.kind {
+                Kind::Number(n) if n.repr == Repr::Native => {
+                    let digits = match p.size {
+                        1 => 3,
+                        2 => 5,
+                        4 => 10,
+                        _ => 20,
+                    };
+                    let n = Number { repr: Repr::Integer, digits, scale: 0, signed: n.signed };
+                    Operand::Item(Place { kind: Rc::new(Kind::Number(n)), ..p })
+                }
+                _ => Operand::Item(p),
+            },
+            other => other,
+        }
+    }
+
+    fn display(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let (mut items, mut newline, mut to_errors) = (Vec::new(), true, false);
+        let mut then = None;
         for p in parts(s) {
             let n = match p {
                 Part::Word(w) if w == "DISPLAY" => continue,
@@ -265,12 +308,8 @@ impl Lowerer<'_> {
                 Part::Node(n) => n,
             };
             match n.name().unwrap_or_default() {
-                "identifier" => items.push(self.operand(&n)?),
-                "literal" => items.push(match self.literal(&n)? {
-                    // As it is written.
-                    Operand::Number(..) => Operand::Text(text_of(&n).into_bytes()),
-                    other => other,
-                }),
+                "identifier" => items.push(self.shown(self.operand(&n)?)),
+                "literal" => items.push(self.shown_literal(&n)?),
                 "withNoAdvancing" => newline = false,
                 "uponClause" => match upper(&*only(&n)?).as_str() {
                     "CONSOLE" | "SYSOUT" => {}
@@ -278,11 +317,17 @@ impl Lowerer<'_> {
                     _ => return unsupported(&n),
                 },
                 "end" => {}
+                // There is never one here.
+                "onException" if self.rules.display_has_exceptions => {}
+                "notOnException" if self.rules.display_has_exceptions => then = Some(part(&n, "nestedStatements")?),
                 "notOnException" if self.taken.iter().any(|t| Rc::ptr_eq(t, &n)) => {}
                 _ => return unsupported(s),
             }
         }
         self.add(Operation::Display { items, newline, to_errors }, s);
+        if then.is_some() {
+            self.branch(Condition::Always(true), then, None, s, context);
+        }
         Ok(())
     }
 
@@ -764,7 +809,7 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
             }
             _ => Ok(()),
         },
-        Operand::Figurative(Figurative::Zero) | Operand::Text(_) => Ok(()),
+        Operand::Figurative(Figurative::Zero) | Operand::Text(_) | Operand::Function(_) => Ok(()),
         Operand::Figurative(_) if target_is_number => {
             error(node, format!("{name} is a number, which cannot receive this constant"))
         }

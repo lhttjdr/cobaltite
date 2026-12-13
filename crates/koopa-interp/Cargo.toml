@@ -6,6 +6,7 @@ license.workspace = true
 description = "Executes COBOL programs in the intermediate representation of koopa-ir"
 
 [dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 koopa-ir = { path = "../koopa-ir" }
 koopa-runtime = { path = "../koopa-runtime" }
 

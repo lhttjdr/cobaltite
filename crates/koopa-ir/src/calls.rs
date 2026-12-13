@@ -78,7 +78,7 @@ impl Lowerer<'_> {
             }
         }
         let Some(program) = program else { return unsupported(s) };
-        if let Some(phrase) = failed.as_ref().filter(|_| called.is_none()).and_then(misplaced) {
+        if let Some(phrase) = failed.as_ref().filter(|_| called.is_none() && !self.rules.display_has_exceptions).and_then(misplaced) {
             called = Some(part(&phrase, "nestedStatements")?);
             self.taken.push(phrase);
         }

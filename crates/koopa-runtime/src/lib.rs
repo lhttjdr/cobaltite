@@ -4,7 +4,8 @@
 //! It works on bytes and descriptions of them ([`Kind`]), and knows nothing
 //! of syntax trees, so that an interpreter and compiled code can share it.
 //!
-//! The rules are those of IBM Enterprise COBOL with TRUNC(STD), but the
+//! The rules are those of IBM Enterprise COBOL with TRUNC(STD), except where
+//! something is for GnuCOBOL, see `koopa_ir::Rules`. But the
 //! characters are ASCII (or UTF-8), not EBCDIC. So is the sign in the last
 //! digit of a zoned number: as with other compilers on such machines a
 //! negative one has `p` to `y` there. COMP is big-endian as on the mainframe,
@@ -12,13 +13,16 @@
 
 mod decimal;
 mod edit;
+mod exact;
 pub mod files;
+pub mod functions;
 mod moves;
 mod number;
 pub mod text;
 
 pub use decimal::{Decimal, Form, MAX_DIGITS};
 pub use edit::Editing;
+pub use exact::{Arithmetic, Exact};
 pub use moves::{class_test, compare, display, figurative_bytes, move_to, Class, Figurative, Source};
 pub use number::{Number, Repr, SignPlace};
 

@@ -87,13 +87,32 @@ impl Lowerer<'_> {
             if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_))) {
                 return error(&m, format!("{} has no characters to take a part of", place.name));
             }
-            let mut numbers = nodes(&m).into_iter().map(|n| self.expression(&n, 0));
-            let Some(start) = numbers.next() else { return unsupported(&m) };
-            let length = numbers.next().transpose()?;
-            place.part = Some(Box::new(crate::Part { start: start?, length }));
+            place.part = Some(Box::new(self.modifier(&m)?));
             place.kind = Rc::new(Kind::Text);
         }
         Ok(place)
+    }
+
+    /// What is changed by a statement. A group which has the number of its
+    /// occurrences in it gets all it has room for.
+    pub fn target(&self, node: &Rc<Tree>) -> Result<Place> {
+        let mut place = self.place(node)?;
+        if place.cut.as_ref().is_some_and(|c| c.is_inside) {
+            place.cut = None;
+        }
+        Ok(place)
+    }
+
+    /// What is changed by a statement other than MOVE and INITIALIZE.
+    pub fn changed(&self, node: &Rc<Tree>) -> Result<Place> {
+        if self.rules.only_moves_fill_groups { self.place(node) } else { self.target(node) }
+    }
+
+    /// `(1:8)`
+    pub fn modifier(&self, node: &Rc<Tree>) -> Result<crate::Part> {
+        let mut numbers = nodes(node).into_iter().map(|n| self.expression(&n, 0));
+        let Some(start) = numbers.next() else { return unsupported(node) };
+        Ok(crate::Part { start: start?, length: numbers.next().transpose()? })
     }
 
     fn subscripts(&self, all: &[Rc<Tree>]) -> Result<Vec<Expression>> {
@@ -171,8 +190,9 @@ impl Lowerer<'_> {
         match Decimal::parse(&number.replace(point, ".")).filter(|_| !number.contains(other)) {
             Some(n) => {
                 let digits = number.bytes().filter(u8::is_ascii_digit).count() as u32;
-                if digits > 18 {
-                    return error(node, "a number can have 18 digits at most");
+                let most = self.rules.max_digits;
+                if digits > most {
+                    return error(node, format!("a number can have {most} digits at most"));
                 }
                 Ok(Operand::Number(n, digits))
             }
@@ -190,6 +210,9 @@ impl Lowerer<'_> {
     }
 
     pub fn value(&self, node: &Rc<Tree>) -> Result<Value> {
+        if let Some(special) = self.function_value(node).or_else(|| self.length_of(node)) {
+            return special;
+        }
         let operand = match node.name().unwrap_or_default() {
             "operand" | "sending" | "numericAtom" | "identifierAtom" | "zeroAtom" => return self.value(&only(node)?),
             "identifier" | "identifier_format2" | "qualifiedDataName" | "conditionName" | "dataName"
@@ -312,6 +335,7 @@ pub(crate) fn decimals(e: &Expression) -> u32 {
         Expression::Number(n) => n.scale.max(0) as u32,
         Expression::Item(p) => form_of(p).decimals,
         Expression::Value(form) => form.decimals,
+        Expression::Function(f) => f.form.decimals,
         Expression::Negate(e) => decimals(e),
         Expression::Binary { operator: Operator::Divide, left, .. } => decimals(left),
         Expression::Binary { left, right, .. } => decimals(left).max(decimals(right)),
@@ -334,6 +358,7 @@ pub(crate) fn shape(e: &mut Expression, wanted: u32) -> Form {
         }
         Expression::Item(p) => form_of(p),
         Expression::Value(form) => *form,
+        Expression::Function(f) => f.form,
         Expression::Negate(e) => shape(e, wanted),
         Expression::Binary { operator, left, right, form } => {
             let (a, b) = (shape(left, wanted), shape(right, wanted));

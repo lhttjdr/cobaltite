@@ -13,8 +13,10 @@
 mod calls;
 mod conditions;
 mod files;
+mod functions;
 mod lower;
 mod operands;
+mod rules;
 mod show;
 mod statements;
 mod strings;
@@ -29,6 +31,7 @@ use koopa_runtime::text::Search;
 use koopa_runtime::{Class, Decimal, Figurative, Form, Kind};
 
 pub use lower::{join, lower, Options};
+pub use rules::Rules;
 
 pub type BlockId = usize;
 /// Index into [`Program::procedures`].
@@ -38,7 +41,7 @@ pub type FileId = usize;
 
 #[derive(Debug)]
 pub struct Program {
-    /// Upper case, as CALL finds it.
+    /// As CALL finds it, see [`Rules::names_have_case`].
     pub name: String,
     /// The program which contains it: an index into what [`lower`] gives.
     pub parent: Option<usize>,
@@ -49,8 +52,7 @@ pub struct Program {
     /// The names of what it is called with.
     pub parameters: Vec<String>,
     pub files: Vec<File>,
-    /// Its own data, as it is when the program starts. Items without a VALUE
-    /// are LOW-VALUES.
+    /// Its own data, as it is when the program starts.
     pub memory: Vec<u8>,
     /// The parts of the memory which are as at first in every call.
     pub local: Vec<Range<usize>>,
@@ -60,17 +62,22 @@ pub struct Program {
     pub procedures: Vec<String>,
     /// The special register RETURN-CODE.
     pub return_code: Place,
+    pub rules: Rules,
 }
 
 /// A sequential file.
 #[derive(Debug)]
 pub struct File {
     pub name: String,
-    /// What it is assigned to.
-    pub assigned: String,
+    /// What it is assigned to: a text, or an item which has it.
+    pub assigned: Operand,
     pub organization: Organization,
-    /// Where records are read to.
+    /// Where records are read to, with the length of the longest.
     pub record: Place,
+    /// The length of the shortest.
+    pub smallest: usize,
+    /// Gets the length of a record, and gives it.
+    pub length: Option<Place>,
     pub status: Option<Place>,
 }
 
@@ -99,6 +106,8 @@ pub enum Operation {
     },
     /// DIVIDE with REMAINDER.
     Divide { dividend: Expression, divisor: Expression, quotient: Store, remainder: Place, checked: bool },
+    /// Goes to the standard input for a line, or gets the date or time.
+    Accept { to: Place, from: Input },
     Display { items: Vec<Operand>, newline: bool, to_errors: bool },
     /// INITIALIZE: puts constant bytes at these offsets.
     Fill { to: Place, pieces: Vec<(usize, Vec<u8>)> },
@@ -207,6 +216,74 @@ pub enum Operand {
     /// A numeric literal, and the number of its digits.
     Number(Decimal, u32),
     Figurative(Figurative),
+    Function(Box<TextCall>),
+}
+
+/// An intrinsic function which gives characters.
+#[derive(Clone, Debug)]
+pub struct TextCall {
+    pub function: TextFunction,
+    pub argument: Option<Operand>,
+    /// Reference modification.
+    pub part: Option<Part>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextFunction {
+    CurrentDate,
+    UpperCase,
+    LowerCase,
+    Reverse,
+    /// Takes away spaces on these sides. It can leave nothing.
+    Trim { start: bool, end: bool },
+}
+
+/// An intrinsic function which gives a number.
+#[derive(Clone, Debug)]
+pub struct NumberCall {
+    pub function: NumberFunction,
+    /// The argument of those up to `Numval`.
+    pub text: Option<Operand>,
+    /// The arguments of the others.
+    pub numbers: Vec<Expression>,
+    /// The digits it can have, for the precision of what is computed with it.
+    pub form: Form,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NumberFunction {
+    /// In bytes.
+    Length,
+    Ord,
+    Numval { with_currency: bool },
+    Absolute,
+    Integer,
+    IntegerPart,
+    Modulo,
+    Remainder,
+    Maximum,
+    Minimum,
+    PlaceOfMaximum,
+    PlaceOfMinimum,
+    Sum,
+    Range,
+    Factorial,
+    IntegerOfDate,
+    DateOfInteger,
+    IntegerOfDay,
+    DayOfInteger,
+}
+
+/// Where ACCEPT gets something from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Input {
+    Line,
+    Date,
+    LongDate,
+    Day,
+    LongDay,
+    DayOfWeek,
+    Time,
 }
 
 /// What addresses count from.
@@ -227,11 +304,24 @@ pub struct Place {
     pub size: usize,
     pub kind: Rc<Kind>,
     pub subscripts: Vec<Subscript>,
+    /// For a group with an OCCURS DEPENDING ON: `size` is the longest.
+    pub cut: Option<Box<Cut>>,
     /// Reference modification.
     pub part: Option<Box<Part>>,
     /// The item it belongs to, in the items of the semantic model's program.
     /// `None` for indexes and what else is not declared as an item.
     pub item: Option<koopa_semantics::ItemId>,
+}
+
+/// What a table at the end of a group leaves out of it: all occurrences after
+/// `count`, which is from 0 to `max`.
+#[derive(Clone, Debug)]
+pub struct Cut {
+    pub count: Expression,
+    pub max: u64,
+    pub stride: usize,
+    /// The count is in the group itself.
+    pub is_inside: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -256,6 +346,7 @@ pub enum Expression {
     Item(Place),
     /// In a [`Store`]: what was computed.
     Value(Form),
+    Function(Box<NumberCall>),
     Negate(Box<Expression>),
     /// The result has the digits of the form at most; further decimals are
     /// cut off.

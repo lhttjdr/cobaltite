@@ -8,7 +8,7 @@ use koopa_semantics::Definition;
 use crate::lower::Lowerer;
 use crate::operands::as_number;
 use crate::statements::{check_move, part, Context};
-use crate::syntax::{error, nodes, only, parts, unsupported, upper, Result};
+use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
@@ -53,52 +53,100 @@ impl Lowerer<'_> {
             }
         }
         let Some(assigned) = assigned else { return error(select, format!("{name} is not assigned to anything")) };
-        let mut record: Option<Place> = None;
-        for &r in &file.records {
-            let one = self.record(r, &file.name_node)?;
-            match &mut record {
-                None => record = Some(one),
-                Some(all) if all.size != one.size && organization == Organization::Fixed => {
-                    return error(description, format!("not supported: the records of {name} have different lengths"));
-                }
-                Some(all) => all.size = all.size.max(one.size),
-            }
-        }
-        let Some(record) = record else { return error(description, format!("{name} has no records")) };
-        let record = Place { name: name.clone(), kind: Rc::new(Kind::Text), item: None, ..record };
+        let records = file.records.iter().map(|&r| self.record(r, &file.name_node)).collect::<Result<Vec<_>>>()?;
+        let shortest = |p: &Place| p.size - p.cut.as_ref().map_or(0, |c| c.max as usize * c.stride);
+        let mut smallest = records.iter().map(shortest).min().unwrap_or(0);
+        let largest = records.iter().map(|p| p.size).max().unwrap_or(0);
+        let Some(record) = records.into_iter().next() else {
+            return error(description, format!("{name} has no records"));
+        };
+        let kind = Rc::new(Kind::Text);
+        let record = Place { name: name.clone(), size: largest, kind, cut: None, item: None, ..record };
+        // Each has its own length if the records say so, or a clause does.
+        let (mut varies, mut says_fixed, mut length) = (smallest != largest, false, None);
         for c in nodes(description) {
             match c.name().unwrap_or_default() {
                 "fileName" | "blockContainsClause" | "labelRecords" | "dataRecords" => {}
-                "recordingMode" if matches!(upper(&c).split(' ').next_back(), Some("F" | "FIXED")) => {}
+                "recordingMode" => match upper(&c).split(' ').next_back() {
+                    Some("F" | "FIXED") => says_fixed = true,
+                    Some("V" | "VARIABLE") => varies = true,
+                    _ => return unsupported(&c),
+                },
                 "recordClause" => {
                     let text = upper(&c);
-                    let numbers: Vec<usize> = text.split(' ').filter_map(|w| w.parse().ok()).collect();
-                    // With 0 the length is found elsewhere, such as in the JCL.
-                    let fits = matches!(numbers[..], [n] if n == 0 || n == record.size);
-                    if !fits || text.contains("VARYING") {
-                        return unsupported(&c);
+                    let before = text.split(" DEPENDING ").next().unwrap_or_default();
+                    let numbers: Vec<usize> = before.split(' ').filter_map(|w| w.parse().ok()).collect();
+                    varies |= text.contains("VARYING") || numbers.len() > 1;
+                    let fits = match numbers[..] {
+                        [] => true,
+                        // With 0 the length is found elsewhere, such as in the JCL.
+                        [n] if !text.contains("VARYING") => n == 0 || n == record.size,
+                        [n] => n <= smallest,
+                        [a, b] => a <= smallest && b == record.size,
+                        _ => false,
+                    };
+                    if !fits {
+                        return error(&c, format!("the records of {name} have from {smallest} to {} bytes", record.size));
+                    }
+                    if let (true, Some(&n)) = (varies, numbers.first()) {
+                        smallest = n;
+                    }
+                    let varying = c.child_named("recordIsVaryingClause").and_then(|v| v.child_named("fileName"));
+                    if let Some(on) = varying {
+                        length = Some(self.number_of_bytes(&on)?);
+                        // Any length can be written then.
+                        smallest = if numbers.is_empty() { 0 } else { smallest };
                     }
                 }
                 _ => return unsupported(&c),
             }
         }
-        Ok(File { name: name.clone(), assigned, organization, record, status })
+        if varies && organization == Organization::Fixed {
+            if says_fixed {
+                return error(description, format!("not supported: the records of {name} have different lengths"));
+            }
+            organization = if self.rules.has_gnucobol_files { Organization::Counted } else { Organization::Varying };
+        }
+        Ok(File { name: name.clone(), assigned, organization, record, smallest, length, status })
+    }
+
+    fn number_of_bytes(&self, name: &Rc<Tree>) -> Result<Place> {
+        let place = self.place_of(self.definition(name)?, name, Vec::new())?;
+        match &*place.kind {
+            Kind::Number(n) if n.scale == 0 => Ok(place),
+            _ => error(name, format!("{} is not an integer", place.name)),
+        }
     }
 
     /// A literal as it is, and of a name what the JCL calls the file: what is
-    /// after the last hyphen.
-    fn assigned(&self, clause: &Rc<Tree>) -> Result<String> {
+    /// after the last hyphen. For GnuCOBOL it is an item which has the name,
+    /// or if there is none, the name itself.
+    fn assigned(&self, clause: &Rc<Tree>) -> Result<Operand> {
         let to = part(clause, "assignToClause")?;
         if parts(&to).iter().any(|p| matches!(p, Part::Word(w) if w != "TO")) {
             return unsupported(clause);
         }
         let name = only(&to)?;
+        let text = |t: &str| Ok(Operand::Text(t.as_bytes().to_vec()));
         match name.name().unwrap_or_default() {
             "literal" => match self.literal(&name)? {
-                Operand::Text(t) => Ok(String::from_utf8_lossy(&t).trim_end().to_string()),
+                Operand::Text(t) => Ok(Operand::Text(t)),
                 _ => unsupported(clause),
             },
-            "name" => Ok(upper(&name).rsplit('-').next().unwrap_or_default().to_string()),
+            "name" if self.rules.has_gnucobol_files => {
+                let word = upper(&name);
+                let items = &self.program.items;
+                let mut found = (0..items.len()).filter(|&i| items[i].name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&word)));
+                match (found.next(), found.next()) {
+                    (None, _) => text(&text_of(&name)),
+                    (Some(i), None) => match self.place_of(Some(Definition::Item(i)), &name, Vec::new())? {
+                        p if matches!(&*p.kind, Kind::Text) => Ok(Operand::Item(p)),
+                        _ => unsupported(clause),
+                    },
+                    _ => error(&name, format!("{word} is ambiguous")),
+                }
+            }
+            "name" => text(upper(&name).rsplit('-').next().unwrap_or_default()),
             _ => unsupported(clause),
         }
     }
@@ -171,7 +219,7 @@ impl Lowerer<'_> {
                 Part::Word(w) if matches!(w.as_str(), "READ" | "NEXT" | "RECORD" | "INTO") => {}
                 Part::Node(n) => match n.name().unwrap_or_default() {
                     "fileName" => file = Some(self.file(&n)?),
-                    "identifier_format2" => into = Some((self.place(&n)?, n)),
+                    "identifier_format2" => into = Some((self.target(&n)?, n)),
                     "atEnd" | "notAtEnd" | "end" => {}
                     _ => return unsupported(s),
                 },

@@ -2,7 +2,7 @@
 
 use num_traits::{Signed, ToPrimitive, Zero};
 
-use crate::Decimal;
+use crate::{Arithmetic, Decimal};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Symbol {
@@ -83,8 +83,8 @@ impl Editing {
     }
 
     /// As [`Number::put`](crate::Number::put), for a numeric-edited item.
-    pub fn put(&self, bytes: &mut [u8], number: Decimal, rounded: bool, checked: bool) -> bool {
-        let value = number.rescaled(self.scale, rounded);
+    pub fn put(&self, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool) -> bool {
+        let value = number.digits(self.scale, rounded);
         let range = num_bigint::BigInt::from(10).pow(self.digits);
         if checked && value.abs() >= range {
             return false;

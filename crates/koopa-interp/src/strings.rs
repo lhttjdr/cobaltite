@@ -7,12 +7,12 @@ use koopa_runtime::{move_to, Decimal, Figurative, Kind, Repr, SignPlace, Source}
 use crate::{Machine, Outcome, Problem, Result1};
 
 impl Machine<'_> {
-    fn integer(&self, place: &Place) -> Result1<i128> {
+    pub(crate) fn integer(&self, place: &Place) -> Result1<i128> {
         Ok(self.number(place)?.to_integer().unwrap_or_default())
     }
 
     /// For what the program counts with, which has to be large enough.
-    fn set_integer(&mut self, place: &Place, value: i128) -> Result1<()> {
+    pub(crate) fn set_integer(&mut self, place: &Place, value: i128) -> Result1<()> {
         let range = self.range(place)?;
         match &*place.kind {
             Kind::Number(n) if n.put(&mut self.memory[range], Decimal::new(value, 0), false, true) => Ok(()),
@@ -140,10 +140,17 @@ impl Machine<'_> {
         Ok(text::Phrase { search: phrase.search, pattern, region: self.region(text, &phrase.region)? })
     }
 
+    fn inspect(&self, text: &[u8], phrases: &[text::Phrase]) -> Vec<(usize, usize)> {
+        match self.rules().inspects_by_phrase {
+            true => text::inspect_by_phrase(text, phrases),
+            false => text::inspect(text, phrases),
+        }
+    }
+
     pub(crate) fn tally(&mut self, item: &Place, phrases: &[(Phrase, Place)]) -> Result1<()> {
         let text = &self.memory[self.range(item)?];
         let all = phrases.iter().map(|(p, _)| self.phrase(text, p)).collect::<Result1<Vec<_>>>()?;
-        let found = text::inspect(text, &all);
+        let found = self.inspect(text, &all);
         for (i, (_, counter)) in phrases.iter().enumerate() {
             let n = found.iter().filter(|f| f.0 == i).count();
             self.set_integer(counter, self.integer(counter)? + n as i128)?;
@@ -160,7 +167,7 @@ impl Machine<'_> {
             by.push(self.replacement(new, p.pattern.len().max(1))?);
             all.push(p);
         }
-        for (i, at) in text::inspect(text, &all) {
+        for (i, at) in self.inspect(text, &all) {
             let start = range.start + at;
             self.memory[start..start + by[i].len()].copy_from_slice(&by[i]);
         }
