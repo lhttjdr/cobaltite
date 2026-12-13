@@ -8,7 +8,7 @@ use cobaltite_semantics::{Definition, Outcome, Target};
 use crate::conditions::relation;
 use crate::lower::Lowerer;
 use crate::operands::as_number;
-use crate::statements::{check_move, part, Context};
+use crate::statements::{part, Context};
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -362,10 +362,9 @@ impl Lowerer<'_> {
                 (_, None) => return Ok(()),
             };
             let from = Operand::Item(from);
-            check_move(&from, &to.name, &to.kind, &node)?;
             let (yes, next) = (self.block(), self.block());
             self.end(End::Branch { condition: Condition::Succeeded, yes, no: next }, s, yes);
-            self.add(Operation::Move { from, to: vec![to] }, s);
+            self.move_to(from, vec![(to, node)], s)?;
             self.end(End::Jump(next), s, next);
         }
         Ok(())
@@ -496,8 +495,7 @@ impl Lowerer<'_> {
         }
         if let Some(from) = from {
             let value = self.operand(&from)?;
-            check_move(&value, &record.name, &record.kind, &from)?;
-            self.add(Operation::Move { from: value, to: vec![record.clone()] }, s);
+            self.move_to(value, vec![(record.clone(), from)], s)?;
         }
         Ok((file, record))
     }

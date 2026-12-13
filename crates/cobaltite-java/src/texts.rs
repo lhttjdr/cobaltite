@@ -1,7 +1,7 @@
 //! Text, and conditions.
 
 use cobaltite_ir::{Condition, Cut, Expression, Operand, Part, Place, Relation};
-use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Kind, Repr, SignPlace};
+use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Kind, Number, Repr, SignPlace};
 
 use crate::areas::assigned;
 use crate::numbers::{field_type, power, shown, Num, Type, PRIMARY, UNARY};
@@ -141,7 +141,17 @@ impl Translator<'_> {
         Ok(if fixed == 0 { rest } else { format!("{fixed} + {rest}") })
     }
 
+    /// The number which a place is, if its bytes are used as they are: in a MOVE
+    /// where the other one is a group.
+    fn number_as_bytes(&self, p: &Place) -> Option<Number> {
+        let is_text = matches!(&*p.kind, Kind::Text) && p.part.is_none() && p.cut.is_none() && !self.is_group(p);
+        crate::data::number_of_item(self.program, p.item.filter(|_| is_text)?)
+    }
+
     pub fn text_of(&mut self, p: &Place) -> Result<Text> {
+        if let Some(n) = self.number_as_bytes(p) {
+            return self.bytes_of(&Place { kind: std::rc::Rc::new(Kind::Number(n)), ..p.clone() });
+        }
         if let Some(cut) = &p.cut {
             let length = self.length_of(p, cut)?;
             let all = self.text_of(&Place { cut: None, ..p.clone() })?;
@@ -206,6 +216,21 @@ impl Translator<'_> {
             }
             let text = self.text(from, 1)?;
             return self.moved_text(text, to);
+        }
+        if let Some(n) = self.number_as_bytes(to) {
+            let text = self.text(from, to.size)?;
+            let is_plain = n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)) && text.size == to.size;
+            let number = Place { kind: std::rc::Rc::new(Kind::Number(n)), ..to.clone() };
+            if is_plain {
+                return self.moved_text(text, &number);
+            }
+            let size = to.size;
+            let code = match text.size.cmp(&size) {
+                std::cmp::Ordering::Equal if !text.varies => text.full,
+                std::cmp::Ordering::Greater => format!("Cobol.pad(Cobol.left({}, {size}), {size})", text.full),
+                _ => format!("Cobol.pad({}, {size})", text.code),
+            };
+            return self.put_bytes(&number, &code);
         }
         let target = self.path(to)?;
         if number_of(to).is_some() {

@@ -82,7 +82,7 @@ fn data() {
         for (i, e) in EDITED.iter().enumerate() {
             data += &format!("01 E{i} PIC {e} VALUE SPACES.\n");
         }
-        data += "01 G.\n 05 GA PIC X(4) VALUE 'A B'.\n 05 GB PIC X(3) VALUE SPACES.\n 05 GC PIC XXBX VALUE SPACES.\n";
+        data += "01 H.\n 05 HA PIC X(6) VALUE '12'.\n01 W.\n 05 WA PIC X(20).\n01 G.\n 05 GA PIC X(4) VALUE 'A B'.\n 05 GB PIC X(3) VALUE SPACES.\n 05 GC PIC XXBX VALUE SPACES.\n";
         let mut s = String::new();
         for line in 0..80 {
             let mut any = || r.below(NUMBERS);
@@ -98,7 +98,7 @@ fn data() {
             let size_error = if is_native(t) { "" } else { " ON SIZE ERROR DISPLAY 'SIZE'" };
             let relation = r.one(&["<", "<=", "=", ">", ">=", "NOT ="]);
             let (x, y, e) = (r.below(4), r.below(4), r.below(EDITED.len() as u64));
-            let (statement, shown) = match r.below(18) {
+            let (statement, shown) = match r.below(20) {
                 0 | 1 => (format!("MOVE N{a} TO N{t}"), format!("N{t}")),
                 2 => (format!("MOVE {number} TO N{t}"), format!("N{t}")),
                 3 | 4 => (format!("MOVE N{a} TO E{e}"), format!("E{e}")),
@@ -132,6 +132,9 @@ fn data() {
                         (format!("MOVE {part} TO X{y}"), format!("X{y} '|' {part}"))
                     }
                 }
+                // The digits of those are not the same in a COMP-5.
+                17 if !is_native(a) => (format!("MOVE N{a} TO H MOVE H TO X{x}"), format!("H '|' X{x}")),
+                18 if !is_native(a) && !is_native(t) => (format!("MOVE N{a} TO W MOVE W TO N{a} MOVE N{a} TO N{t}"), format!("N{a} '|' N{t}")),
                 _ => (format!("IF G {relation} X{x} OR GC = 'a' DISPLAY 'YES' ELSE DISPLAY 'NO' END-IF"), "G".into()),
             };
             s += &format!("  {statement}\n  DISPLAY '{line}:' {shown} '|'\n");

@@ -239,13 +239,43 @@ impl Lowerer<'_> {
                 return Ok(());
             }
         };
-        let mut to = Vec::new();
-        for n in all {
-            let place = self.target(&n)?;
-            check_move(&from, &place.name, &place.kind, &n)?;
-            to.push(place);
+        let to = all.map(|n| Ok((self.target(&n)?, n))).collect::<Result<Vec<_>>>()?;
+        self.move_to(from, to, s)
+    }
+
+    /// Adds a MOVE. If one of the two is a group, the bytes are moved as they
+    /// are, even if the other one is a number. Only JUSTIFIED still counts.
+    pub fn move_to(&mut self, from: Operand, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<()> {
+        let is_group = |l: &Self, p: &Place| p.part.is_none() && p.item.is_some_and(|i| l.owner(p).program.items[i].is_group());
+        let raw = |p: &Place| match &*p.kind {
+            Kind::Number(_) | Kind::Edited(_) | Kind::Floating(_) => Place { kind: Rc::new(Kind::Text), ..p.clone() },
+            Kind::Text | Kind::RightText => p.clone(),
+        };
+        let from_group = matches!(&from, Operand::Item(p) if is_group(self, p));
+        let mut moves: Vec<(Operand, Vec<Place>)> = Vec::new();
+        for (place, node) in to {
+            let (from, place) = match &from {
+                Operand::Item(_) if from_group => (from.clone(), raw(&place)),
+                Operand::Item(p) if is_group(self, &place) => (Operand::Item(raw(p)), place),
+                _ => (from.clone(), place),
+            };
+            check_move(&from, &place.name, &place.kind, &node)?;
+            let kind = |o: &Operand| if let Operand::Item(p) = o { Some(p.kind.clone()) } else { None };
+            match moves.last_mut().filter(|m| kind(&m.0) == kind(&from)) {
+                Some(last) => last.1.push(place),
+                None => moves.push((from, vec![place])),
+            }
         }
-        self.add(Operation::Move { from, to }, s);
+        // The sending item is only taken once.
+        if let (Operand::Item(p), Some((_, before))) = (&from, moves.split_last()) {
+            let record = |l: &Self, p: &Place| Some((p.area, l.owner(p).program.record_of(p.item?)));
+            if before.iter().flat_map(|m| &m.1).any(|t| record(self, t).is_none() || record(self, t) == record(self, p)) {
+                return error(s, format!("not supported: moving {} to itself or to what is in the same record, and to groups as well", p.name));
+            }
+        }
+        for (from, to) in moves {
+            self.add(Operation::Move { from, to }, s);
+        }
         Ok(())
     }
 
