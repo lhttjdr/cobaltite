@@ -14,7 +14,10 @@ fn lowered(source: &str) -> Vec<cobaltite_ir::Program> {
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
-    let options = cobaltite_ir::Options { rules: cobaltite_semantics::Rules::of(Default::default()), utf8: true };
+    // DISPLAY shows numbers so that they can be read.
+    let mut rules = (*cobaltite_semantics::Rules::of(Default::default())).clone();
+    rules.run.shown = Some(cobaltite_rules::Shown::Readable);
+    let options = cobaltite_ir::Options { rules: rules.into(), utf8: true };
     cobaltite_ir::lower(&model, options).unwrap_or_else(|e| panic!("{e:?}\n{source}"))
 }
 
