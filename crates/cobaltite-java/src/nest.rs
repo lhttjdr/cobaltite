@@ -352,6 +352,7 @@ fn expression(e: &mut Expression, f: Change) {
         Expression::Function(c) => {
             c.text.iter_mut().for_each(|t| operand(t, f));
             c.numbers.iter_mut().for_each(|e| given(e, f, expression));
+            c.texts.iter_mut().for_each(|t| given(t, f, operand));
         }
         Expression::Number(_) | Expression::Float(_) | Expression::Value(_) => {}
     }

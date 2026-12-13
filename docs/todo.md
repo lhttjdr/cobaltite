@@ -117,8 +117,9 @@ What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. `DISPLAY` of a function which gives a number, `MAX` and `MIN` for characters, the
-   other intrinsic functions, and those of `COMP-1` and `COMP-2` items.
+1. The other intrinsic functions. In an expression as an argument, the `-5` of
+   `MAX(A + 1 -5)` is still subtracted, where cobc takes it for another argument. It is
+   right after an item or a literal.
 2. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Find out with a real compiler.
 

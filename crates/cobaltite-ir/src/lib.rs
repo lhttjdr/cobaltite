@@ -362,7 +362,7 @@ pub struct TextCall {
     pub function: TextFunction,
     /// Of characters.
     pub arguments: Vec<Given<Operand>>,
-    /// Of `Character`.
+    /// Of `Character`, `ShownNumber` and `ShownArgument`.
     pub number: Option<Expression>,
     /// Reference modification.
     pub part: Option<Part>,
@@ -383,6 +383,17 @@ pub enum TextFunction {
     Reverse,
     /// Takes away spaces on these sides. It can leave nothing.
     Trim { start: bool, end: bool },
+    /// The first one of the largest, or of the smallest.
+    Maximum,
+    Minimum,
+    /// For GnuCOBOL, how DISPLAY shows what a function of numbers gives. Here
+    /// the number itself.
+    ShownNumber,
+    /// The argument with the number, where they count from 1, or the median of
+    /// them. And the argument without a minus. These are shown as that argument
+    /// is.
+    ShownArgument,
+    ShownAbsolute,
 }
 
 /// An intrinsic function which gives a number.
@@ -393,6 +404,9 @@ pub struct NumberCall {
     pub text: Option<Operand>,
     /// The arguments of the others.
     pub numbers: Vec<Given<Expression>>,
+    /// The same for `PlaceOfMaximum` and `PlaceOfMinimum` if they are not
+    /// numbers.
+    pub texts: Vec<Given<Operand>>,
     /// The digits it can have, for the precision of what is computed with it.
     pub form: Form,
 }
@@ -460,7 +474,11 @@ impl NumberFunction {
 impl NumberCall {
     /// For IBM: whether it is computed in floating point.
     pub fn computes_float(&self) -> bool {
-        self.function.is_float() || self.numbers.iter().any(|n| matches!(n, Given::One(e) if e.is_float()))
+        self.function.is_float()
+            || self.numbers.iter().any(|n| match n {
+                Given::One(e) => e.is_float(),
+                Given::Every(e) => e.place.is_float(),
+            })
     }
 
     /// For IBM: whether the result is in floating point.

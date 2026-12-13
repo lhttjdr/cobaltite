@@ -27,6 +27,11 @@ impl Translator<'_> {
             (TextFunction::Character, _) => return self.no("FUNCTION CHAR"),
             (TextFunction::Concatenate, _) => return self.no("FUNCTION CONCATENATE"),
             (TextFunction::Substitute, _) => return self.no("FUNCTION SUBSTITUTE"),
+            (TextFunction::Maximum, _) => return self.no("FUNCTION MAX of characters"),
+            (TextFunction::Minimum, _) => return self.no("FUNCTION MIN of characters"),
+            (TextFunction::ShownNumber | TextFunction::ShownArgument | TextFunction::ShownAbsolute, _) => {
+                return self.no("DISPLAY of a function which gives a number");
+            }
             (_, [Given::One(argument)]) => argument,
             _ => unreachable!("all others have one argument"),
         };
@@ -37,7 +42,12 @@ impl Translator<'_> {
             | TextFunction::WhenCompiled
             | TextFunction::Character
             | TextFunction::Concatenate
-            | TextFunction::Substitute => unreachable!("is done already"),
+            | TextFunction::Substitute
+            | TextFunction::Maximum
+            | TextFunction::Minimum
+            | TextFunction::ShownNumber
+            | TextFunction::ShownArgument
+            | TextFunction::ShownAbsolute => unreachable!("is done already"),
             TextFunction::UpperCase => (of("upperCase", &text.code), of("upperCase", &text.full), text.varies),
             TextFunction::LowerCase => (of("lowerCase", &text.code), of("lowerCase", &text.full), text.varies),
             TextFunction::Reverse => {
@@ -107,6 +117,9 @@ impl Translator<'_> {
     fn number_of_numbers(&mut self, call: &NumberCall) -> Result<Num> {
         if let Some(name) = not_translated(call.function) {
             return self.no(&format!("FUNCTION {name}"));
+        }
+        if !call.texts.is_empty() {
+            return self.no("FUNCTION ORD-MAX or ORD-MIN of characters");
         }
         let mut all = Vec::new();
         for n in &call.numbers {

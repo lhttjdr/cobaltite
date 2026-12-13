@@ -6671,10 +6671,15 @@ def qualifiedReportCounter =
 end
 
 def argument =
-    ( literal     (%not moreArithmeticOp)
-    | identifier  (%not moreArithmeticOp)
+    ( literal     (%not argumentGoesOn)
+    | identifier  (%not argumentGoesOn)
     | arithmeticExpression
     )
+end
+
+# The -5 of MAX(A -5) is another argument, and that of MAX(A - 5) is not.
+private def argumentGoesOn =
+    (%not (('+' | '-') ++ (uintgr | .))) moreArithmeticOp
 end
 
 def qualifier =

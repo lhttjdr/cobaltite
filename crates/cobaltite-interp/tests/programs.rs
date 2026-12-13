@@ -766,6 +766,7 @@ fn functions_of_characters() {
     refused(data, "COMPUTE N = FUNCTION NUMVAL-F('4').", "FUNCTION NUMVAL-F('4')");
     check(data, "DISPLAY FUNCTION CHAR(I + 64) FUNCTION CONCATENATE(X 'q' X(2:2)) '|'.", "A abC x  qab|\n");
     check(data, "DISPLAY FUNCTION SUBSTITUTE('baab' 'ab' 'x' 'a' 'c') FUNCTION SUBSTITUTE('aaaa' 'aa' 'b' 'a' 'c').", "bcxbb\n");
+    check(data, "DISPLAY FUNCTION MAX(X 'b' ' ') FUNCTION MIN('b ' 'a' X) COMPUTE N = FUNCTION ORD-MAX('a' 'b' 'b ') DISPLAY N.", "b abC x  \n0002\n");
     refused(data, "DISPLAY FUNCTION SUBSTITUTE('a' 'b').", "SUBSTITUTE needs a text and then pairs of them");
     fails(data, "DISPLAY FUNCTION CHAR(I - 2).", "0 is not a valid argument of the function");
     check(data, "COMPUTE N = FUNCTION TEST-NUMVAL(' 1 2') * 10 + FUNCTION TEST-NUMVAL-C('$1,2') DISPLAY N.", "0040\n");
@@ -947,6 +948,7 @@ fn hexadecimal_floats() {
     is("MOVE 0.1 TO F D IF F = D OR F = 0.1 OR D NOT = .1E0 DISPLAY 'Y' ELSE DISPLAY 'N'.", "N");
     is("COMPUTE I = 3.0E0 * 2.5 DISPLAY I IF 1.5E1 = 15 DISPLAY 'Y'.", "08\nY");
     is("COMPUTE D = FUNCTION SQRT(2) DISPLAY D INITIALIZE T DISPLAY TF TD.", " .14142135623730951E 01\n .00000000E 00 .00000000000000000E 00");
+    is("MOVE 2.5 TO D COMPUTE N = FUNCTION MAX(D 1) DISPLAY N COMPUTE N = FUNCTION INTEGER(D) + FUNCTION SUM(D -1) DISPLAY N.", "+00002.5000\n+00003.5000");
     is("MOVE 7.0E75 TO D COMPUTE D = D * D ON SIZE ERROR DISPLAY 'SE' END-COMPUTE COMPUTE D = 1 / D / D DISPLAY D.", "SE\n .00000000000000000E 00");
 }
 
@@ -959,7 +961,8 @@ fn what_hexadecimal_floats_cannot_do() {
     refused(data, "MOVE 1.00000000000000001E0 TO D.", "has 16 digits");
     refused(data, "DISPLAY 1.0E0.", "not supported: DISPLAY of a floating-point literal");
     refused(data, "DIVIDE D BY 3 GIVING N REMAINDER N.", "not supported: REMAINDER in floating point");
-    refused(data, "COMPUTE N = FUNCTION MAX(D 1).", "not supported: a function of D");
+    refused(data, "COMPUTE N = FUNCTION MOD(D 2).", "MOD needs integers");
+    refused(data, "DISPLAY FUNCTION MAX(1 2).", "not supported: DISPLAY of a function which gives a number, for IBM");
 }
 
 #[test]

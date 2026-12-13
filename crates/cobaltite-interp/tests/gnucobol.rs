@@ -312,7 +312,7 @@ fn what_floating_point_cannot_do() {
     refused("MOVE SPACES TO D.", "not supported: this MOVE to D");
     refused("COMPUTE D ROUNDED = 1 / 3.", "not supported: ROUNDED for D");
     refused("DIVIDE D BY 3 GIVING I REMAINDER J.", "not supported: REMAINDER in floating point");
-    refused("COMPUTE I = FUNCTION MAX(D 1).", "not supported: a function of D");
+    refused("COMPUTE I = FUNCTION MOD(D 2).", "MOD needs integers");
     refused("IF D NUMERIC DISPLAY 'NO'.", "not supported: a class condition for D");
     refused("IF D = X DISPLAY 'NO'.", "only an integer with USAGE DISPLAY can be compared with characters");
     refused("ACCEPT D.", "not supported: ACCEPT for D");
@@ -634,12 +634,78 @@ fn first_values() {
 
 #[test]
 fn functions_of_floats() {
-    for wrong in ["SUM(F(ALL))", "SQRT(F(1) + 1)", "ORD(FUNCTION CHAR(F(1)))"] {
-        let text = format!(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
-             01 G. 02 F COMP-2 OCCURS 3 VALUE 1.5.\n01 N PIC 9.\nPROCEDURE DIVISION.\nCOMPUTE N = FUNCTION {wrong}.\n"
-        );
-        let errors = lowered(&text, Dialect::GnuCobol).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains("in floating point")), "{errors:?}");
+    let data = "01 G. 02 F COMP-2 OCCURS 3 VALUE 1.5.\n01 N PIC 9.9.\n01 D COMP-2 VALUE 2.1.\n01 S COMP-1 VALUE 2.1.";
+    let is = |function: &str, expected: &str| {
+        assert_eq!(outcome(&source(data, &format!("DISPLAY FUNCTION {function}.")), Dialect::GnuCobol, b""), format!("{expected}\n"), "{function}");
+    };
+    // As cobc 3.2 has it, but for the subscript ALL.
+    is("SUM(F(ALL))", "00000004.5");
+    is("SQRT(F(1) + 0.75)", "00000001.5");
+    is("SUM(D D)", "4.199999999999999289457264239899814128875732421875");
+    is("SUM(S 1)", "3.099999904632568359375");
+    is("INTEGER(D)", "000000002");
+    is("SQRT(D)", "1.44913767461894373479159881848194019512076979155605771197379556868041094460575282768754059586491");
+    // One of the arguments itself.
+    is("MAX(D 1)", "2.1");
+    is("MAX(S 1)", "2.0999999");
+    let text = source(data, "COMPUTE N = FUNCTION ORD(FUNCTION CHAR(F(1))).");
+    let errors = lowered(&text, Dialect::GnuCobol).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("in floating point")), "{errors:?}");
+}
+
+/// What cobc 3.2 shows, by default and with -std=ibm.
+#[test]
+fn displaying_functions() {
+    let data = "01 N PIC 9(3) VALUE 12.\n01 M PIC S9(3)V99 VALUE -2.5.\n01 P PIC S9(5)V9 COMP-3 VALUE 3.5.\n01 C PIC S9(4) COMP-5 VALUE -3.\n\
+        01 L PIC 9(18) VALUE 999999999999999999.\n01 B PIC 9(30) VALUE 123456789012345678901234567890.\n01 X PIC X(3) VALUE 'A'.";
+    let all = [
+        ("PI", "3.14159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534212",
+            "314159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534212"),
+        ("SIN(1)", "0.841470984807896506652502321630298999622563060798371065672751709991910404391239668948639743543053",
+            "0841470984807896506652502321630298999622563060798371065672751709991910404391239668948639743543053"),
+        // In 4 bytes, in 8, and in as many as are needed.
+        ("SUM(N 1.25)", "0000013.25", "0000001325"),
+        ("SUM(1.50 1.50)", "000000003", "0000000003"),
+        ("INTEGER(M)", "-000000003", "-0000000003"),
+        ("SUM(L 1)", "01000000000000000000", "01000000000000000000"),
+        ("SUM(0.1234567891 0)", "0000000000.1234567891", "00000000001234567891"),
+        ("SUM(0 - L -0.1)", "-0999999999999999999.1", "09999999999999999991-"),
+        ("FACTORIAL(25)", "15511210043330985984000000", "15511210043330985984000000"),
+        ("SUM(B 0.5)", "123456789012345678901234567890.5", "1234567890123456789012345678905"),
+        ("PRESENT-VALUE(.1 100)", "090.9090909090909090909090909090909090909", "0909090909090909090909090909090909090909"),
+        ("DATE-OF-INTEGER(154558)", "20240301", "20240301"),
+        ("DAY-OF-INTEGER(154558)", "2024061", "2024061"),
+        // These are one of their arguments.
+        ("MAX(N M)", "012", "012"),
+        ("MIN(N M)", "-002.50", "00250-"),
+        ("MAX(P C)", "+00003.5", "+000035"),
+        ("MAX(007 1)", "007", "007"),
+        ("MAX(1 N + 1)", "000000013", "0000000013"),
+        ("MEDIAN(1 4.50 N M 9)", "4.50", "450"),
+        ("MEDIAN(1 2 4 7)", "000000003", "0000000003"),
+        ("ABS(M)", "+002.50", "00250+"),
+        ("ABS(N)", "012", "012"),
+        ("ABS(-3)", "+3", "+3"),
+        ("ABS(M - 1)", "+00000003.5", "+0000000035"),
+        ("ABS(FUNCTION MAX(M -5))", "+002.50", "00250+"),
+        // The minus is that of another argument, or of a difference.
+        ("MAX(N -5)", "012", "012"),
+        ("MAX(N - 5)", "000000007", "0000000007"),
+        ("MAX(N, -5)", "012", "012"),
+        // Characters.
+        ("MAX('abc' 'abd  ')", "abd  ", "abd  "),
+        ("MAX('ab' 'ab  ')", "ab", "ab"),
+        ("MIN(X 'A ')", "A  ", "A  "),
+        ("MAX(X FUNCTION UPPER-CASE('b'))", "B", "B"),
+        ("ORD-MIN('ab' 'ab  ' 'aa')", "000000003", "0000000003"),
+    ];
+    for (function, default, ibm) in all {
+        let code = format!("DISPLAY FUNCTION {function}.");
+        assert_eq!(shown_by(&["GC"], data, &code), format!("{default}\n"), "{function}");
+        assert_eq!(shown_by(&["GC", "GC+IBM"], data, &code), format!("{ibm}\n"), "{function}");
     }
+    // cobc 3.2 loses the first digit of this one: 000000000.
+    assert_eq!(shown_by(&["GC"], data, "DISPLAY FUNCTION SUM(999999999 1)."), "1000000000\n");
+    let errors = lowered(&source(data, "DISPLAY FUNCTION MAX(X 1)."), Dialect::GnuCobol).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("have to be all numbers or all characters")), "{errors:?}");
 }

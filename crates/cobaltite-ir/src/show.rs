@@ -256,6 +256,7 @@ impl Display for NumberCall {
         write!(f, "{:?}[{}.{}](", self.function, self.form.integer, self.form.decimals)?;
         self.text.iter().try_for_each(|a| write!(f, "{a}"))?;
         list(f, &self.numbers)?;
+        list(f, &self.texts)?;
         write!(f, ")")
     }
 }

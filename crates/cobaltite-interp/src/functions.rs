@@ -1,8 +1,12 @@
 //! Intrinsic functions, and ACCEPT.
 
-use cobaltite_ir::{Every, Given, Input, NumberCall, NumberFunction, Operand, Place, TextCall, TextFunction};
+use std::cmp::Ordering;
+
+use cobaltite_ir::{Every, Expression, Given, Input, NumberCall, NumberFunction, Operand, Place, TextCall, TextFunction};
 use cobaltite_runtime::functions;
-use cobaltite_runtime::{move_to, Arithmetic, Decimal, Form, Kind, Repr, Source, MAX_DIGITS};
+use cobaltite_runtime::{
+    compare, display_as, display_computed, move_to, Arithmetic, Decimal, Exact, Floating, Form, Kind, Repr, Source, MAX_DIGITS,
+};
 
 use crate::{Machine, Problem, Result1};
 
@@ -42,18 +46,101 @@ impl Machine<'_> {
         })
     }
 
-    fn text_function(&self, call: &TextCall) -> Result1<Vec<u8>> {
+    /// All arguments which are characters.
+    fn texts(&self, arguments: &[Given<Operand>], of: impl Fn(&Operand) -> Result1<Vec<u8>>) -> Result1<Vec<Vec<u8>>> {
         let mut texts = Vec::new();
-        for a in &call.arguments {
+        for a in arguments {
             match a {
-                Given::One(a) => texts.push(self.characters(a, 1)?),
+                Given::One(a) => texts.push(of(a)?),
                 Given::Every(e) => self.each(e, |p| {
-                    texts.push(self.memory[self.range(p)?].to_vec());
+                    texts.push(of(&Operand::Item(p.clone()))?);
                     Ok(())
                 })?,
             }
         }
-        let mut texts = texts.into_iter();
+        Ok(texts)
+    }
+
+    /// Which one is the first of the largest, or of the smallest.
+    fn place_of_text(texts: &[Vec<u8>], order: Ordering) -> Result1<usize> {
+        let mut best = 0;
+        for i in 1..texts.len() {
+            if compare(Source::Text(&texts[i]), Source::Text(&texts[best]))? == order {
+                best = i;
+            }
+        }
+        Ok(best)
+    }
+
+    /// How DISPLAY shows what a function of numbers gives.
+    fn shown_number(&self, call: &TextCall) -> Result1<Vec<u8>> {
+        let style = cobaltite_ir::style(self.rules());
+        let number = call.number.as_ref();
+        if call.function == TextFunction::ShownNumber {
+            let number = number.expect("has a number");
+            let value = self.value_of::<Exact>(number, None)?;
+            if matches!(number, Expression::Function(f) if f.function == NumberFunction::Random) {
+                let mut bytes = [0; 8];
+                Floating::Long.put(&mut bytes, &value)?;
+                return Ok(display_as(style, &Kind::Floating(Floating::Long), &bytes)?);
+            }
+            let digits = match number {
+                Expression::Function(f) => match f.function {
+                    NumberFunction::DateOfInteger => Some(8),
+                    NumberFunction::DayOfInteger => Some(7),
+                    _ => None,
+                },
+                _ => None,
+            };
+            return Ok(display_computed(style, &value, digits));
+        }
+        // The arguments are computed twice, which has to give the same.
+        let random = self.random.get();
+        let place = match number {
+            Some(Expression::Function(f)) if f.function == NumberFunction::Median => {
+                let median = self.number_function::<Exact>(f)?;
+                self.random.set(random);
+                let numbers = self.numbers::<Exact>(&f.numbers)?;
+                let is_it = |n: &Exact| n.order(&median).is_eq();
+                let Some(place) = numbers.iter().position(is_it).filter(|_| numbers.len() % 2 == 1) else {
+                    return Ok(display_computed(style, &median, None));
+                };
+                Some(place)
+            }
+            Some(n) => Some(self.evaluate(n)?.to_integer().expect("is an integer") as usize - 1),
+            None => None,
+        };
+        self.random.set(random);
+        let mut texts = self.texts(&call.arguments, |a| self.displayed(a))?;
+        Ok(match place {
+            Some(place) => texts.swap_remove(place),
+            None => {
+                let mut text = texts.swap_remove(0);
+                if let Some(at) = text.iter().position(|b| *b == b'-') {
+                    let is_floating = matches!(&call.arguments[0], Given::One(Operand::Item(p)) if p.is_float());
+                    if is_floating {
+                        text.remove(at);
+                    } else {
+                        text[at] = b'+';
+                    }
+                }
+                text
+            }
+        })
+    }
+
+    pub(crate) fn text_function(&self, call: &TextCall) -> Result1<Vec<u8>> {
+        use TextFunction::{ShownAbsolute, ShownArgument, ShownNumber};
+        if matches!(call.function, ShownNumber | ShownArgument | ShownAbsolute) {
+            return self.shown_number(call);
+        }
+        let mut all = self.texts(&call.arguments, |a| self.characters(a, 1))?;
+        if matches!(call.function, TextFunction::Maximum | TextFunction::Minimum) {
+            let order = if call.function == TextFunction::Maximum { Ordering::Greater } else { Ordering::Less };
+            let best = Self::place_of_text(&all, order)?;
+            all = vec![all.swap_remove(best)];
+        }
+        let mut texts = all.into_iter();
         let mut text = texts.next().unwrap_or_default();
         match call.function {
             TextFunction::CurrentDate => text = self.time()?.text().into_bytes(),
@@ -74,6 +161,9 @@ impl Machine<'_> {
                 }
                 text = functions::substitute(&text, &pairs);
             }
+            // It is the only one which is left.
+            TextFunction::Maximum | TextFunction::Minimum => {}
+            ShownNumber | ShownArgument | ShownAbsolute => unreachable!("is done already"),
             TextFunction::UpperCase => text.make_ascii_uppercase(),
             TextFunction::LowerCase => text.make_ascii_lowercase(),
             TextFunction::Reverse => text.reverse(),
@@ -93,17 +183,28 @@ impl Machine<'_> {
         }
     }
 
-    pub(crate) fn number_function<N: Arithmetic>(&self, call: &NumberCall) -> Result1<N> {
+    /// All arguments which are numbers.
+    fn numbers<N: Arithmetic>(&self, arguments: &[Given<Expression>]) -> Result1<Vec<N>> {
         let mut numbers = Vec::new();
-        for n in &call.numbers {
+        for n in arguments {
             match n {
                 Given::One(e) => numbers.push(self.value_of::<N>(e, None)?),
                 Given::Every(e) => self.each(e, |p| {
-                    numbers.push(self.number(p)?.into());
+                    numbers.push(self.value_of(&Expression::Item(p.clone()), None)?);
                     Ok(())
                 })?,
             }
         }
+        Ok(numbers)
+    }
+
+    pub(crate) fn number_function<N: Arithmetic>(&self, call: &NumberCall) -> Result1<N> {
+        if !call.texts.is_empty() {
+            let order = if call.function == NumberFunction::PlaceOfMaximum { Ordering::Greater } else { Ordering::Less };
+            let texts = self.texts(&call.texts, |a| self.characters(a, 1))?;
+            return Ok(N::from(Decimal::new(Self::place_of_text(&texts, order)? as i128 + 1, 0)));
+        }
+        let numbers = self.numbers::<N>(&call.numbers)?;
         let of = |n: i128| N::from(Decimal::new(n, 0));
         let first = || &numbers[0];
         let wrong = |n: &N| Problem::Text(match n.decimal() {

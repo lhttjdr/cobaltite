@@ -72,6 +72,18 @@ fn elementary(name: &str) -> Option<Elementary> {
 }
 
 impl Lowerer<'_> {
+    /// The arguments of the function which a node is.
+    pub fn arguments_in(&self, node: &Rc<Tree>) -> Result<Vec<Rc<Tree>>> {
+        let mut node = node.clone();
+        let function = loop {
+            match function_in(&node) {
+                Some(f) => break f,
+                None => node = only(&node)?,
+            }
+        };
+        part(&function, "function")?.children_named("argument").iter().map(|a| only(a)).collect()
+    }
+
     pub fn function_value(&self, node: &Rc<Tree>) -> Option<Result<Value>> {
         function_in(node).map(|f| self.function(&f))
     }
@@ -113,6 +125,7 @@ impl Lowerer<'_> {
                 TextFunction::Concatenate if !texts.is_empty() => {}
                 TextFunction::Substitute if texts.len() >= 3 && texts.len() % 2 == 1 => {}
                 TextFunction::Substitute => return error(node, format!("{name} needs a text and then pairs of them")),
+                TextFunction::Maximum | TextFunction::Minimum => {}
                 _ => count(1)?,
             }
             let part = node.child_named("referenceModifier").map(|m| self.modifier(&m)).transpose()?;
@@ -162,8 +175,29 @@ impl Lowerer<'_> {
                     }
                 }
             };
-            let call = NumberCall { function, text: Some(operand), numbers: Vec::new(), form };
+            let call = NumberCall { function, text: Some(operand), numbers: Vec::new(), texts: Vec::new(), form };
             return Ok(Value::Expression(Expression::Function(Box::new(call))));
+        }
+        let of_texts = match name.as_str() {
+            "MAX" => Some((TextFunction::Maximum, None)),
+            "MIN" => Some((TextFunction::Minimum, None)),
+            "ORD-MAX" => Some((TextFunction::Maximum, Some(NumberFunction::PlaceOfMaximum))),
+            "ORD-MIN" => Some((TextFunction::Minimum, Some(NumberFunction::PlaceOfMinimum))),
+            _ => None,
+        };
+        if let Some((function, place)) = of_texts.filter(|_| arguments.first().is_some_and(|a| self.is_text(a))) {
+            if let Some(a) = arguments.iter().find(|a| !self.is_text(a)) {
+                return error(a, format!("the arguments of {name} have to be all numbers or all characters"));
+            }
+            let Value::Operand(Operand::Function(call)) = text(function)? else { unreachable!("gives characters") };
+            return Ok(match place {
+                None => Value::Operand(Operand::Function(call)),
+                Some(function) => {
+                    let form = Form { integer: 9, decimals: 0 };
+                    let call = NumberCall { function, text: None, numbers: Vec::new(), texts: call.arguments, form };
+                    Value::Expression(Expression::Function(Box::new(call)))
+                }
+            });
         }
         // Before the arguments are found to be no numbers.
         if !OF_NUMBERS.contains(&name.as_str()) && elementary(&name).is_none() {
@@ -179,11 +213,10 @@ impl Lowerer<'_> {
                 None => self.value(a)?,
             };
             let mut e = as_number(value, a)?;
-            if has_floating(&e) {
-                return error(a, format!("not supported: a function of {}, which is in floating point", upper(a)));
-            }
             let wanted = crate::operands::decimals(&e);
             let form = shape(&mut e, wanted);
+            // It does not matter, but it is not an integer.
+            let form = if has_floating(&e) { Form { integer: 18, decimals: 12 } } else { form };
             forms.push(form);
             summands.push(every.as_ref().map_or(form, |every| form_of_all(form, every)));
             numbers.push(every.map_or(Given::One(e), Given::Every));
@@ -201,7 +234,10 @@ impl Lowerer<'_> {
         let digits = |integer| Form { integer, decimals: 0 };
         // There can be more. It matters only for what IBM has in fixed point.
         let float = Form { integer: 18, decimals: 12 };
-        let has_float = numbers.iter().any(|n| matches!(n, Given::One(e) if e.is_float()));
+        let has_float = numbers.iter().any(|n| match n {
+            Given::One(e) => e.is_float(),
+            Given::Every(e) => e.place.is_float(),
+        });
         let some = || if numbers.is_empty() { count(1) } else { Ok(()) };
         let (function, form) = match name.as_str() {
             "ABS" => (NumberFunction::Absolute, count(1).map(|_| widest)?),
@@ -260,7 +296,20 @@ impl Lowerer<'_> {
                 None => return unsupported(node),
             },
         };
-        Ok(Value::Expression(Expression::Function(Box::new(NumberCall { function, text: None, numbers, form }))))
+        Ok(Value::Expression(Expression::Function(Box::new(NumberCall { function, text: None, numbers, texts: Vec::new(), form }))))
+    }
+
+    /// Whether an argument is characters. What is wrong with it is found later.
+    fn is_text(&self, argument: &Rc<Tree>) -> bool {
+        let every = self.every(argument).and_then(Result::ok).map(|e| Value::Operand(Operand::Item(e.place)));
+        match every.map_or_else(|| self.value(argument), Ok) {
+            Ok(Value::Operand(Operand::Item(p))) => {
+                !matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) && !matches!(&*p.kind, Kind::Edited(e) if e.is_numeric)
+            }
+            Ok(Value::Operand(Operand::Text(_) | Operand::Function(_))) => true,
+            Ok(Value::Operand(Operand::Figurative(f))) => f != Figurative::Zero,
+            _ => false,
+        }
     }
 
     /// An argument which has to be an integer.
@@ -280,7 +329,7 @@ impl Lowerer<'_> {
             Operand::Text(t) => t.len(),
             Operand::Item(_) | Operand::Function(_) => {
                 let form = Form { integer: 9, decimals: 0 };
-                let call = NumberCall { function: NumberFunction::Length, text: Some(of), numbers: Vec::new(), form };
+                let call = NumberCall { function: NumberFunction::Length, text: Some(of), numbers: Vec::new(), texts: Vec::new(), form };
                 return Ok(Expression::Function(Box::new(call)));
             }
             Operand::Number(..) | Operand::Figurative(_) => return unsupported(node),

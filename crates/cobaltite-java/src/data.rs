@@ -271,6 +271,12 @@ pub(crate) fn expression<'p>(e: &'p Expression, out: &mut Vec<&'p Place>) {
                     Given::Every(e) => place(&e.place, out),
                 }
             }
+            for t in &f.texts {
+                match t {
+                    Given::One(t) => operand(t, out),
+                    Given::Every(e) => place(&e.place, out),
+                }
+            }
         }
         Expression::Number(_) | Expression::Float(_) | Expression::Value(_) => {}
     }
