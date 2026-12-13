@@ -310,6 +310,23 @@ export const zh: Messages = {
     discard: "对 cobaltite.toml 的修改还没有保存，要放弃吗？",
   },
 
+  run: {
+    run: "运行",
+    stop: "停止",
+    hint: "运行这个程序（F9）",
+    title: "终端",
+    running: (name) => `正在运行 ${name}`,
+    ended: (name, code) => `${name} 已结束，退出码 ${code}`,
+    stopped: (name) => `${name} 已停止`,
+    broken: (name, why) => `${name} 异常终止：${why}`,
+    folder: (path) => `工作目录：${path}`,
+    called: (n) => `包含它调用的 ${n} 个文件`,
+    endOfInput: (keys) => `按 ${keys} 结束输入`,
+    indexing: "项目仍在索引中，可能找不到被调用的程序。",
+    command: (name) => `运行 ${name}`,
+    show: "显示终端",
+  },
+
   commands: {
     showCopybooks: "在程序中显示 copybook 的内容",
     hideCopybooks: "在程序中隐藏 copybook 的内容",

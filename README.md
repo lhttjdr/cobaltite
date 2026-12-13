@@ -237,11 +237,12 @@ Built with [Tauri 2](https://tauri.app/); needs Node.js 20 or later.
 cd apps/cobaltite-gui
 npm install
 npm run tauri dev      # run it
-npm run tauri build    # make installers, in target/release/bundle
+npm run bundle         # make installers, in target/release/bundle
 ```
 
 `cobaltite-gui PROG.CBL` opens a file with its project, and `cobaltite-gui <folder>`
-a folder. The Help button in the application explains its features. How they compare with
+a folder. **Run** (F9) executes the program which is shown, in a terminal in the window;
+`cobaltite` does that, which the installers bring along. The Help button in the application explains its features. How they compare with
 those of the Java application is listed in [docs/gui-features.md](docs/gui-features.md).
 
 ## Language server
@@ -348,6 +349,7 @@ The programs are in [apps](apps), and the libraries they are made of in
 | `cobaltite-stage` | Runs the grammar tests (`.stage` files) |
 | `cobaltite-api`, `cobaltite-backend` | What the desktop application and the language server talk to |
 | `cobaltite-cli` | The `cobaltite` command |
+| `cobaltite-terminal` | Runs a program in a pseudoterminal, for the desktop application |
 | `cobaltite-gui` | The desktop application |
 | `cobaltite-lsp` | The language server |
 | `cobaltite-vscode` | The extension for VS Code, in JavaScript |

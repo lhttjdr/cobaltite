@@ -16,12 +16,13 @@ import { help } from "./help";
 import { LANGUAGES, language, setLanguage, t, type Language } from "./i18n";
 import { Overview } from "./overview";
 import { Palette, type Entry, type Group } from "./palette";
-import { basename, isBelow, samePath } from "./paths";
+import { basename, isBelow, resolve, samePath } from "./paths";
 import { applyTheme, loadPrefs, prefs, savePrefs, type Theme } from "./prefs";
 import { Project, target, type At } from "./project";
 import { ProjectSettings } from "./projectsettings";
 import { split } from "./split";
 import { startPage } from "./start";
+import { Terminal } from "./terminal";
 import { FileTree } from "./tree";
 
 /** What can be shown, and gone back to. */
@@ -57,6 +58,11 @@ class App {
   private backButton = h("button", { title: `${t.back} (Alt+←)`, "aria-label": t.back, onclick: () => this.back() }, "←");
   private forwardButton = h("button", { title: `${t.forward} (Alt+→)`, "aria-label": t.forward, onclick: () => this.forward() }, "→");
   private settingsButton = h("button", { onclick: () => this.go({ view: "settings" }) }, t.projectSettings);
+  private runButton = h("button", { class: "run", onclick: () => this.runOrStop() });
+  private terminal = new Terminal({
+    open: (folder, file, line) => this.goTo({ file: resolve(folder, file), place: { ...at(0), start: null, end: null, line, column: 1 } }),
+    changed: () => { this.layOut(this.body.classList.contains("with-side")); this.drawRun(); },
+  });
   private palette = new Palette(() => this.groups(), (line) => this.file?.reveal({ ...at(0), start: null, line }));
   private treeSlot = h("div", { class: "side-slot" });
   private outlineSlot = h("div", { class: "side-slot" });
@@ -74,7 +80,7 @@ class App {
     logo.innerHTML = LOGO;
     logo.append("Cobaltite");
     root.append(
-      h("header", { class: "bar" }, logo, h("div", { class: "history" }, this.backButton, this.forwardButton), this.crumbs, this.palette.el,
+      h("header", { class: "bar" }, logo, h("div", { class: "history" }, this.backButton, this.forwardButton), this.crumbs, this.palette.el, this.runButton,
         h("button", { title: "Ctrl+O", onclick: () => void this.pickFolder() }, t.openFolder), this.settingsButton),
       this.body,
       h("footer", {}, this.configStatus, this.note, this.indexStatus));
@@ -91,6 +97,8 @@ class App {
     await api.onIndexProgress(({ entry }) => this.project?.indexed(entry));
     await api.onCallsChecked((found) => this.project?.callsChecked(found));
     await api.onFilesChanged((paths) => void this.project?.refresh(paths));
+    // What ran before the page was loaded anew cannot be shown any more.
+    void api.stopProgram();
     this.show();
     try {
       const info = await api.backendInfo();
@@ -157,6 +165,7 @@ class App {
   }
 
   private dropProject(): void {
+    this.terminal.close();
     for (const f of this.files.values()) f.dispose();
     this.files.clear();
     this.project = null;
@@ -259,9 +268,38 @@ class App {
 
   /** With or without the files at the left. */
   private layOut(side: boolean): void {
-    if (this.body.childElementCount && this.body.classList.contains("with-side") === side) return;
+    const terminal = side && this.terminal.visible;
+    const has = (name: string) => this.body.classList.contains(name);
+    if (this.body.childElementCount && has("with-side") === side && has("with-terminal") === terminal) return;
     this.body.classList.toggle("with-side", side);
-    this.body.replaceChildren(side ? split("h", this.side, this.main, 0.19, "body") : this.main);
+    this.body.classList.toggle("with-terminal", terminal);
+    const main = terminal ? split("v", this.main, this.terminal.el, 0.68, "terminal") : this.main;
+    this.body.replaceChildren(side ? split("h", this.side, main, 0.19, "body") : main);
+  }
+
+  // --- running ----------------------------------------------------------------
+
+  /** The file which would be run: the one which is shown, if it is a program. */
+  private get runnable(): string | null {
+    const file = this.here.view === "file" ? this.project?.fileAt(this.here.file) : undefined;
+    return file?.kind === "program" ? file.path : null;
+  }
+
+  private drawRun(): void {
+    const { running } = this.terminal;
+    this.runButton.hidden = !this.project || (!running && this.runnable === null);
+    this.runButton.textContent = running ? `■ ${t.run.stop}` : `▶ ${t.run.run}`;
+    this.runButton.title = running ? t.run.stop : t.run.hint;
+  }
+
+  private run(): void {
+    const file = this.runnable;
+    if (file && !this.terminal.running) void this.terminal.run(file, this.project!.progress !== null);
+  }
+
+  private runOrStop(): void {
+    if (this.terminal.running) this.terminal.stop();
+    else this.run();
   }
 
   private show(): void {
@@ -451,6 +489,7 @@ class App {
     this.backButton.disabled = !this.past.length;
     this.forwardButton.disabled = !this.future.length;
     this.settingsButton.hidden = !this.project;
+    this.drawRun();
     const to = this.here;
     const names: Record<Exclude<Location["view"], "file">, string> = {
       start: "", overview: "", settings: "cobaltite.toml", grammar: t.grammar.title, help: t.commands.help, log: t.log.title,
@@ -491,6 +530,9 @@ class App {
     const add = (when: unknown, text: string, run: () => void, detail?: string) => { if (when) out.push({ text, run, detail }); };
     const p = this.project;
     const f = this.file;
+    add(this.runnable && !this.terminal.running, t.run.command(basename(this.runnable ?? "")), () => this.run(), "F9");
+    add(this.terminal.running, t.run.stop, () => this.terminal.stop());
+    add(p && this.here.view !== "start" && !this.terminal.visible, t.run.show, () => this.terminal.show());
     add(f, c.xpath, () => f!.show("xpath"), "Ctrl+K");
     add(f, c.layout, () => f!.show("layout"));
     add(f, c.flow, () => f!.show("flow"));
@@ -526,6 +568,7 @@ class App {
       else if (mod && k === "k") this.file?.show("xpath");
       else if (e.altKey && k === "arrowleft") this.back();
       else if (e.altKey && k === "arrowright") this.forward();
+      else if (k === "f9") this.run();
       else if (k === "f1") this.go({ view: "help" });
       // The web view would load the page anew.
       else if (k === "f5" || (mod && k === "r")) {

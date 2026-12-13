@@ -1,6 +1,6 @@
 // TypeScript mirror of crates/cobaltite-api/src/types.rs, plus typed wrappers
 // around the Tauri commands in src-tauri/src/main.rs.
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 export type ParseId = number;
@@ -455,7 +455,32 @@ export interface Refreshed {
   error: ConfigProblem | null;
 }
 
+/** A program which runs in the terminal. */
+export interface Started {
+  id: number;
+  folder: string;
+  /** The files of the programs it calls. */
+  called: string[];
+}
+
+/** How it ended: `code` is null if it was stopped, or broke for `reason`. */
+export interface Ended {
+  code: number | null;
+  reason: string | null;
+}
+
 export const api = {
+  /** `onOutput` gets bytes, which have to be acknowledged with `terminalSeen`. */
+  runProgram: (path: string, columns: number, rows: number, onOutput: (bytes: Uint8Array) => void, onEnd: (e: Ended) => void) => {
+    const events = new Channel<ArrayBuffer | Ended>();
+    events.onmessage = (e) => (e instanceof ArrayBuffer ? onOutput(new Uint8Array(e)) : onEnd(e));
+    return invoke<Started>("run_program", { path, columns, rows, events });
+  },
+  terminalInput: (id: number, text: string) => invoke<void>("terminal_input", { id, text }),
+  terminalResize: (id: number, columns: number, rows: number) => invoke<void>("terminal_resize", { id, columns, rows }),
+  terminalSeen: (id: number, bytes: number) => invoke<void>("terminal_seen", { id, bytes }),
+  /** Whatever runs. */
+  stopProgram: () => invoke<void>("stop_program"),
   backendInfo: () => invoke<BackendInfo>("backend_info"),
   openProject: (root: string) => invoke<{ info: ProjectInfo; error: ConfigProblem | null }>("open_project", { root }),
   closeProject: () => invoke<void>("close_project"),

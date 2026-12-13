@@ -280,6 +280,23 @@ export const en = {
     discard: "The changes to cobaltite.toml are not saved. Discard them?",
   },
 
+  run: {
+    run: "Run",
+    stop: "Stop",
+    hint: "Run this program (F9)",
+    title: "Terminal",
+    running: (name: string) => `Running ${name}`,
+    ended: (name: string, code: number) => `${name} ended with code ${code}`,
+    stopped: (name: string) => `${name} was stopped`,
+    broken: (name: string, why: string) => `${name} broke off: ${why}`,
+    folder: (path: string) => `In ${path}`,
+    called: (n: number) => `with ${n} file${s(n)} it calls`,
+    endOfInput: (keys: string) => `${keys} ends the input`,
+    indexing: "The project is still being indexed, so programs which are called may not be found.",
+    command: (name: string) => `Run ${name}`,
+    show: "Show the terminal",
+  },
+
   commands: {
     showCopybooks: "Show the text of copybooks in programs",
     hideCopybooks: "Hide the text of copybooks in programs",

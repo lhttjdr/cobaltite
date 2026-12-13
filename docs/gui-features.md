@@ -7,7 +7,7 @@ settings are in a `cobaltite.toml`, and all of its programs are indexed, and aga
 when they change. So some features are found elsewhere, or are not needed.
 
 The frontend is TypeScript (`src`). The commands it calls are in
-`src-tauri/src/main.rs` and `src-tauri/src/project.rs`. These use
+`src-tauri/src/main.rs`, `project.rs` and `run.rs` next to it. These use
 `cobaltite-project` and the `cobaltite_api::Backend` trait, which is implemented by
 `CobaltiteBackend` (`crates/cobaltite-backend`). With `COBALTITE_MOCK=1` it is
 `MockBackend` instead, a heuristic tokenizer which does without grammars and cannot
@@ -21,11 +21,25 @@ npm install
 npm run tauri dev                          # dev window with hot reload (Vite on :1420)
 npm run build                              # frontend only (tsc + vite -> dist/)
 npx tauri build --debug --no-bundle        # standalone debug exe, no installer
+cargo build -p cobaltite-cli               # what runs programs; has to be next to the application
+npm run bundle                             # installers, with that in them
 cargo build -p cobaltite-gui               # from the workspace root; dist/ must exist first
 ```
 
 A plain `cargo build` of the debug binary loads the pages from `devUrl`, so start
 `npm run dev` alongside it, or use `npm run tauri dev`.
+
+## Running programs
+
+Java has nothing like this. **Run** (F9) starts `cobaltite run --project .` in the folder
+of the project, with the file which is shown and those with the programs it calls, as
+far as the index knows them. It is a process of its own, so it can be stopped whatever
+it does, in a pseudoterminal (`cobaltite-terminal`: ConPTY on Windows, a PTY elsewhere)
+which xterm.js shows. So `ACCEPT` works as in any terminal. The page tells how much of the
+output it has shown, and the program waits if that is too far behind.
+
+Only Windows was tried by hand. The terminal, without the window, is also tested on
+Linux and macOS by the workflow.
 
 Legend: **Yes** = it has that. **Other** = there is something else for it.
 **No** = it does not have it.

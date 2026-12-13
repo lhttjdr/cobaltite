@@ -2,5 +2,6 @@
 /.claude/
 node_modules/
 apps/cobaltite-gui/dist/
+apps/cobaltite-gui/src-tauri/binaries/
 apps/cobaltite-gui/src-tauri/gen/schemas/
 *.vsix

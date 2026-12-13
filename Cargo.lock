@@ -497,6 +497,7 @@ dependencies = [
  "cobaltite-api",
  "cobaltite-backend",
  "cobaltite-project",
+ "cobaltite-terminal",
  "notify",
  "serde",
  "serde_json",

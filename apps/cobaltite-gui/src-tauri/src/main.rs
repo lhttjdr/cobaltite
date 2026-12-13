@@ -9,6 +9,7 @@
 //! nothing else here needs to change.
 
 mod project;
+mod run;
 
 use std::sync::{Arc, Mutex};
 
@@ -19,6 +20,7 @@ use tauri::State;
 struct AppState {
     backend: Arc<dyn Backend>,
     open: project::Open,
+    running: run::Running,
     /// The file or folder it was started with, until that is opened.
     started_with: Mutex<Option<String>>,
 }
@@ -83,7 +85,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build())
-        .manage(AppState { backend, open: project::Open::default(), started_with: Mutex::new(argument()) })
+        .manage(AppState { backend, open: project::Open::default(), running: run::Running::default(), started_with: Mutex::new(argument()) })
         .invoke_handler(tauri::generate_handler![
             backend_info,
             query_xpath,
@@ -103,6 +105,11 @@ fn main() {
             project::parse_file,
             project::semantics,
             project::grammar,
+            run::run_program,
+            run::terminal_input,
+            run::terminal_resize,
+            run::terminal_seen,
+            run::stop_program,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the Cobaltite GUI");

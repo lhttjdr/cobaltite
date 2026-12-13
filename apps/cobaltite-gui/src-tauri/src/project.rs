@@ -21,8 +21,8 @@ use crate::{blocking, AppState, CmdResult};
 #[derive(Default, Clone)]
 pub struct Open(Arc<Mutex<Option<Opened>>>);
 
-struct Opened {
-    workspace: Workspace,
+pub struct Opened {
+    pub workspace: Workspace,
     /// Stops the indexing of this project.
     cancel: CancelFlag,
     /// Dropping it stops the watching.
@@ -30,7 +30,7 @@ struct Opened {
 }
 
 impl Open {
-    fn with<R>(&self, f: impl FnOnce(&mut Opened) -> R) -> CmdResult<R> {
+    pub fn with<R>(&self, f: impl FnOnce(&mut Opened) -> R) -> CmdResult<R> {
         self.0.lock().unwrap().as_mut().map(f).ok_or_else(|| ApiError::new("No project is open."))
     }
 

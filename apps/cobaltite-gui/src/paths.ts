@@ -20,6 +20,12 @@ export function isBelow(root: string, p: string): boolean {
   return k.startsWith(r) && /^[\\/]/.test(k.slice(r.length));
 }
 
+/** The full name of a file which can be given relative to a folder. */
+export function resolve(folder: string, p: string): string {
+  if (/^([a-z]:)?[\\/]/i.test(p)) return p;
+  return `${folder.replace(/[\\/]+$/, "")}${folder.includes("\\") ? "\\" : "/"}${p}`;
+}
+
 /** As it would be written in the cobaltite.toml of `root`. */
 export function relativeTo(root: string, p: string): string {
   const a = root.split(/[\\/]+/).filter(Boolean);

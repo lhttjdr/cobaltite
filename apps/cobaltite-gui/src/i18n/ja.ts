@@ -310,6 +310,23 @@ export const ja: Messages = {
     discard: "cobaltite.toml の変更は保存されていません。破棄しますか?",
   },
 
+  run: {
+    run: "実行",
+    stop: "停止",
+    hint: "このプログラムを実行 (F9)",
+    title: "ターミナル",
+    running: (name) => `${name} を実行中`,
+    ended: (name, code) => `${name} は終了しました (終了コード ${code})`,
+    stopped: (name) => `${name} を停止しました`,
+    broken: (name, why) => `${name} は異常終了しました: ${why}`,
+    folder: (path) => `作業フォルダー: ${path}`,
+    called: (n) => `呼び出し先 ${n} ファイルを含む`,
+    endOfInput: (keys) => `${keys} で入力を終了`,
+    indexing: "索引を作成中のため、呼び出し先のプログラムが見つからないことがあります。",
+    command: (name) => `${name} を実行`,
+    show: "ターミナルを表示",
+  },
+
   commands: {
     showCopybooks: "プログラム内にコピー句の内容を表示",
     hideCopybooks: "プログラム内のコピー句の内容を隠す",

@@ -297,3 +297,49 @@ fn project_of_a_file() {
     }
     assert_eq!(root_of(Path::new("P.cbl")), None);
 }
+
+#[test]
+fn programs_which_are_called() {
+    use cobaltite_api::{BatchRow, CallEntry, FileIndex, FileStatus, Metrics, Place, ProgramEntry};
+    let names = ["MAIN.cbl", "a/ONE.cbl", "a/TWO.cbl", "b/TWO.cbl", "b/OTHER.cbl"];
+    let files: Vec<(&str, &[u8])> = names.iter().map(|n| (*n, FREE)).collect();
+    let f = Folder::new("called", &files);
+    let mut w = Workspace::open(&f.0).unwrap();
+    let path = |name: &str| f.0.join(name).to_string_lossy().into_owned();
+    let mut add = |file: &str, programs: &[(&str, bool)], calls: &[Option<&str>]| {
+        let entry = |(name, is_nested): &(&str, bool)| ProgramEntry { name: name.to_string(), is_nested: *is_nested, place: Place::default() };
+        let call = |c: &Option<&str>| CallEntry { program: c.map(String::from), text: String::new(), place: Place::default() };
+        let row = BatchRow {
+            file: path(file),
+            name: file.into(),
+            dir: String::new(),
+            status: FileStatus::Ok,
+            errors: 0,
+            warnings: 0,
+            metrics: Metrics::default(),
+            elapsed_ms: 0,
+            custom: Vec::new(),
+            messages: Vec::new(),
+        };
+        w.add(FileIndex {
+            row,
+            lines: 1,
+            programs: programs.iter().map(entry).collect(),
+            calls: calls.iter().map(call).collect(),
+            copies: Vec::new(),
+            skipped: Vec::new(),
+            names: Vec::new(),
+            between: Vec::new(),
+        });
+    };
+    // INNER is its own, though another file has one; one is only known at run time.
+    add("MAIN.cbl", &[("MAIN", false), ("INNER", true)], &[Some("ONE"), Some("INNER"), None, Some("GONE")]);
+    add("a/ONE.cbl", &[("ONE", false)], &[Some("TWO"), Some("MAIN")]);
+    add("a/TWO.cbl", &[("TWO", false)], &[Some("HIDDEN")]);
+    add("b/TWO.cbl", &[("TWO", false)], &[]);
+    add("b/OTHER.cbl", &[("OTHER", false), ("INNER", false), ("HIDDEN", true)], &[Some("TWO")]);
+    assert_eq!(w.called_from(&path("MAIN.cbl")), [path("a/ONE.cbl"), path("a/TWO.cbl")]);
+    // The one next to it.
+    assert_eq!(w.called_from(&path("b/OTHER.cbl")), [path("b/TWO.cbl")]);
+    assert!(w.called_from("not in the index").is_empty());
+}

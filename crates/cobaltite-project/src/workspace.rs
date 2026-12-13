@@ -109,6 +109,32 @@ impl Workspace {
         }
     }
 
+    /// The files with the programs which those in a file call, and which these
+    /// call in turn, as far as the index knows. Of several programs with the
+    /// same name, one next to the caller is taken, or else the first one.
+    pub fn called_from(&self, file: &str) -> Vec<String> {
+        let folder = |f: &str| Path::new(f).parent().map(Path::to_path_buf);
+        let has = |e: &FileIndex, name: &str| e.programs.iter().any(|p| !p.is_nested && p.name == name);
+        let mut found = vec![file.to_string()];
+        let mut next = 0;
+        while let Some(caller) = found.get(next).cloned() {
+            next += 1;
+            let Some(entry) = self.index.get(&caller) else { continue };
+            for name in entry.calls.iter().filter_map(|c| c.program.as_deref()) {
+                let is_there = |f: &String| self.index.get(f).is_some_and(|e| e.programs.iter().any(|p| p.name == name));
+                if found.iter().any(is_there) {
+                    continue;
+                }
+                let all = || self.index.iter().filter(|(_, e)| has(e, name)).map(|(f, _)| f);
+                if let Some(f) = all().find(|f| folder(f) == folder(&caller)).or_else(|| all().next()) {
+                    found.push(f.clone());
+                }
+            }
+        }
+        found.remove(0);
+        found
+    }
+
     pub fn jobs(&self, files: &[String]) -> Vec<IndexJob> {
         files
             .iter()

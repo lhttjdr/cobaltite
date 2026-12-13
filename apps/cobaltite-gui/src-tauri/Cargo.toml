@@ -13,6 +13,7 @@ tauri-build = { version = "2", features = [] }
 cobaltite-api = { path = "../../../crates/cobaltite-api" }
 cobaltite-backend = { path = "../../../crates/cobaltite-backend" }
 cobaltite-project = { path = "../../../crates/cobaltite-project" }
+cobaltite-terminal = { path = "../../../crates/cobaltite-terminal" }
 notify = "8"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"

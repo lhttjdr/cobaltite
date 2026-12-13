@@ -505,3 +505,11 @@ button.big { min-height: 42px; padding: 0 22px; font-size: 15px; margin-top: 6px
   .palette > kbd { display: none; }
   .palette > input { padding-right: 10px; }
 }
+
+/* the terminal */
+.terminal { display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--side); }
+.terminal-bar { display: flex; flex: none; align-items: center; gap: 12px; padding: 6px 16px; border-bottom: 1px solid var(--line); font-size: 13px; white-space: nowrap; }
+.terminal-bar strong { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+.terminal-details { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.terminal-bar button { min-height: 28px; }
+.terminal-screen { flex: 1; min-height: 0; margin: 6px 4px 4px 16px; overflow: hidden; }
