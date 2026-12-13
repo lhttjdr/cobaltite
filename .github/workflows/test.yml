@@ -15,7 +15,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A pull request is tested as it will be once merged. Do not test the same
+  # files again when it is. Only runs of this repository count, not of forks.
+  check:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      tested: ${{ steps.find.outputs.tested }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$GITHUB_SHA" --jq .tree.sha)
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tested-$tree" \
+            --jq "[.artifacts[] | select(.expired | not) | .workflow_run
+              | select(.head_repository_id == $GITHUB_REPOSITORY_ID) | .id][0] // empty")
+          if [ -n "$run" ]; then
+            echo "tested=true" >> "$GITHUB_OUTPUT"
+            echo "Run $run has tested the same files." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   test:
+    needs: check
+    # Also if the check was skipped or failed.
+    if: ${{ !cancelled() && needs.check.outputs.tested != 'true' }}
     runs-on: windows-latest
     timeout-minutes: 60
     env:
@@ -67,3 +95,17 @@ jobs:
           npm run build
 
       - run: cargo test --workspace --locked --no-fail-fast
+
+      # For the check above.
+      - name: Note which files were tested
+        id: note
+        shell: bash
+        run: |
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/tested.txt"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tested-${{ steps.note.outputs.tree }}
+          path: ${{ runner.temp }}/tested.txt
+          overwrite: true
