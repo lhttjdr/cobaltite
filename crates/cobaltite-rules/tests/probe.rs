@@ -75,6 +75,8 @@ fn how_programs_are_executed() {
     assert!(of("RULE run.max-digits 18\nRULE run.max-digits 31", "GC").contains("[run]\nmax-digits = 31\n"));
     assert!(of("RULE run.length-digits 09", "GC").contains("[run]\nlength-digits = 9\n"));
     assert!(of("RULE run.display-comp-5 shown:001.50", "GC").contains("[run]\ndisplay-comp-5 = \"as-described\"\n"));
+    // It cannot be told where DISPLAY has neither points nor signs.
+    assert!(of("RULE run.display-comp-5 shown:0000000150", "IBM").contains("# Not measured:") && !of("RULE run.display-comp-5 shown:0000000150", "IBM").contains("[run]"));
 }
 
 #[test]

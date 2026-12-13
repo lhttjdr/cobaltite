@@ -334,8 +334,7 @@ fn run_value(key: &str, ended: Option<&str>, displayed: &[String]) -> Result<Opt
         },
         // 1.5 as S9(3)V99.
         ("display-comp-5", v) if v.contains(['.', ',']) => Some("as-described".into()),
-        // Where no number has a point, it does not matter.
-        ("display-comp-5", v) => v.contains('+').then(|| "as-integer".into()),
+        ("display-comp-5", _) => Some("as-integer".into()),
         ("length-digits", v) if v != "as-needed" => Some(number(v)?.into()),
         (_, v) => Some(v.into()),
     })
@@ -449,6 +448,11 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
     missing.extend(unmeasured.map(|k| k.to_string()));
     for (key, ended) in RUN_RULES {
         let Some(displayed) = executed.get(key) else { continue };
+        // Where no number has a point or a sign, both values look the same.
+        if key == "display-comp-5" && displayed.iter().all(|v| !v.contains(['.', ',', '+'])) {
+            missing.push(format!("run.{key}"));
+            continue;
+        }
         let value = run_value(key, ended, displayed)?;
         let mut run = base.run;
         run.set(key, value.as_ref()).map_err(|e| format!("run.{key} {e}"))?;
