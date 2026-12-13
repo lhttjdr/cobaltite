@@ -32,8 +32,15 @@ pub(crate) struct Lowerer<'a> {
     id: sem::ProgramId,
     utf8: bool,
     outcomes: HashMap<*const Tree, &'a Outcome>,
-    /// Where level 01 and 77 items start.
-    records: HashMap<ItemId, usize>,
+    /// Where level 01 and 77 items start. Not for those of the LINKAGE SECTION
+    /// which are not parameters.
+    records: HashMap<ItemId, (Area, usize)>,
+    /// Where records of the program itself end, by where they start.
+    extents: HashMap<usize, usize>,
+    parameters: Vec<ItemId>,
+    local: Vec<Range<usize>>,
+    /// For each file of the program; `None` if it is not supported.
+    pub files: Vec<Option<File>>,
     indexes: Vec<usize>,
     size: usize,
     pub return_code: Place,
@@ -43,25 +50,70 @@ pub(crate) struct Lowerer<'a> {
     /// For each section and paragraph.
     pub starts: Vec<BlockId>,
     pub ends: Vec<BlockId>,
+    /// Phrases which belong to another statement than the one they are in.
+    pub taken: Vec<Rc<Tree>>,
     pub errors: Vec<Error>,
 }
 
-/// Makes a program from the first one in the model.
-pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Program, Vec<Error>> {
+/// Makes programs from those of the model: one for each, in the same order.
+pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
     if options.dialect != sem::Dialect::Ibm {
         return Err(whole("only the rules of IBM Enterprise COBOL are known"));
     }
-    let p = model.programs.first().ok_or_else(|| whole("there is no program"))?;
-    let Some(division) = procedure_division(&p.node).filter(|_| !p.is_object) else {
-        return Err(whole("there is no PROCEDURE DIVISION"));
+    if model.programs.is_empty() {
+        return Err(whole("there is no program"));
+    }
+    let (mut out, mut errors) = (Vec::new(), Vec::new());
+    for id in 0..model.programs.len() {
+        match program(model, id, options.utf8) {
+            Ok(p) => out.push(p),
+            Err(all) => {
+                // What is in a program is in the one which contains it as well.
+                for e in all {
+                    if !errors.contains(&e) {
+                        errors.push(e);
+                    }
+                }
+            }
+        }
+    }
+    if errors.is_empty() { Ok(out) } else { Err(errors) }
+}
+
+/// Puts the programs of several source files together.
+pub fn join(files: Vec<Vec<Program>>) -> Vec<Program> {
+    let mut out: Vec<Program> = Vec::new();
+    for programs in files {
+        let before = out.len();
+        out.extend(programs.into_iter().map(|p| Program { parent: p.parent.map(|i| i + before), ..p }));
+    }
+    out
+}
+
+fn program(model: &sem::Model, id: sem::ProgramId, utf8: bool) -> std::result::Result<Program, Vec<Error>> {
+    let p = &model.programs[id];
+    let wrong = |text: String| vec![Error { position: position(&p.node), text }];
+    let Some(heading) = below(&p.node, "programIdParagraph").filter(|_| !p.is_object) else {
+        return Err(wrong(format!("not supported: {} is not a program", p.name)));
     };
+    let Some(division) = below(&p.node, "procedureDivision") else {
+        return Err(wrong(format!("{} has no PROCEDURE DIVISION", p.name)));
+    };
+    let says = |word: &str| parts(&heading).iter().any(|p| matches!(p, crate::syntax::Part::Word(w) if w == word));
+    if says("RECURSIVE") {
+        return Err(wrong(format!("not supported: {} is RECURSIVE", p.name)));
+    }
     let mut l = Lowerer {
         program: p,
-        id: 0,
-        utf8: options.utf8,
+        id,
+        utf8,
         outcomes: p.references.iter().map(|r| (Rc::as_ptr(&r.node), &r.outcome)).collect(),
         records: HashMap::new(),
+        extents: HashMap::new(),
+        parameters: Vec::new(),
+        local: Vec::new(),
+        files: Vec::new(),
         indexes: Vec::new(),
         size: 0,
         return_code: hidden("RETURN-CODE", 0, 4),
@@ -69,12 +121,19 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Progra
         current: 0,
         starts: Vec::new(),
         ends: Vec::new(),
+        taken: Vec::new(),
         errors: Vec::new(),
     };
     l.check();
+    l.parameters = l.header(&division).unwrap_or_else(|e| {
+        l.fail(e);
+        Vec::new()
+    });
     l.storage();
     let values = l.initial_values();
+    l.describe_files();
     l.entry_and_procedures(&division);
+    l.check_files();
     if !l.errors.is_empty() {
         return Err(l.errors);
     }
@@ -83,8 +142,14 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Progra
         memory[address..address + bytes.len()].copy_from_slice(&bytes);
     }
     Ok(Program {
-        name: p.name.clone(),
+        name: program_name(&p.name),
+        parent: p.parent,
+        is_common: says("COMMON"),
+        is_initial: p.is_initial,
+        parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
+        files: l.files.into_iter().flatten().collect(),
         memory,
+        local: l.local,
         blocks: l.blocks,
         entry: 0,
         procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
@@ -92,10 +157,15 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Progra
     })
 }
 
+/// It can be written as a literal.
+fn program_name(name: &str) -> String {
+    name.trim_matches(['"', '\'']).trim().to_uppercase()
+}
+
 fn hidden(name: &str, address: usize, digits: u32) -> Place {
     let kind = Rc::new(Kind::Number(Number::counter(digits)));
     let size = if digits <= 4 { 2 } else if digits <= 9 { 4 } else { 8 };
-    Place { name: name.into(), address, size, kind, subscripts: Vec::new(), part: None, item: None }
+    Place { name: name.into(), area: Area::Own, address, size, kind, subscripts: Vec::new(), part: None, item: None }
 }
 
 impl Lowerer<'_> {
@@ -131,31 +201,55 @@ impl Lowerer<'_> {
         place
     }
 
+    /// Characters for the program's own use.
+    pub fn temporary(&mut self, name: &str, size: usize) -> Place {
+        let place = Place { size, kind: Rc::new(Kind::Text), ..hidden(name, self.size, 4) };
+        self.size += size;
+        place
+    }
+
     fn storage(&mut self) {
-        self.return_code = self.counter("RETURN-CODE", 4);
+        let number = Number { repr: Repr::Binary, ..Number::counter(4) };
+        self.return_code = Place { kind: Rc::new(Kind::Number(number)), ..self.counter("RETURN-CODE", 4) };
         let p = self.program;
         for (i, item) in p.items.iter().enumerate() {
-            let here = matches!(item.section, Section::WorkingStorage | Section::LocalStorage);
-            if !here || item.parent.is_some() {
+            if item.parent.is_some() || item.section == Section::Other {
                 continue;
             }
+            let name = item.name.as_deref().unwrap_or("FILLER");
+            // Those of a file share their storage.
+            let shares = item.redefines.or_else(|| item.file.map(|f| p.files[f].records[0]).filter(|&r| r != i));
+            let shared = shares.and_then(|r| self.records.get(&r)).copied();
+            let place = match (item.section, shared) {
+                (_, Some(place)) => place,
+                (Section::Linkage, None) => match self.parameters.iter().position(|&x| x == i) {
+                    Some(n) => (Area::Parameter(n), 0),
+                    None => continue,
+                },
+                _ => (Area::Own, self.size),
+            };
             let Some(layout) = item.layout else {
-                let name = item.name.as_deref().unwrap_or("FILLER");
                 let text = format!("the length of {name} is not known");
                 self.fail(Error { position: position(&item.node), text });
                 continue;
             };
-            if let Some(&address) = item.redefines.and_then(|r| self.records.get(&r)) {
-                self.records.insert(i, address);
-                self.size = self.size.max(address + layout.total() as usize);
-                continue;
+            if item.external {
+                self.fail(Error { position: position(&item.node), text: format!("not supported: {name} is EXTERNAL") });
             }
-            if self.size as u64 + layout.total() > MAX_MEMORY {
+            if place.1 as u64 + layout.total() > MAX_MEMORY {
                 self.fail(Error { position: position(&item.node), text: "there is too much data".into() });
                 return;
             }
-            self.records.insert(i, self.size);
-            self.size += layout.total() as usize;
+            self.records.insert(i, place);
+            if place.0 == Area::Own {
+                let end = place.1 + layout.total() as usize;
+                self.size = self.size.max(end);
+                let extent = self.extents.entry(place.1).or_default();
+                *extent = end.max(*extent);
+                if item.section == Section::LocalStorage {
+                    self.local.push(place.1..end);
+                }
+            }
         }
         for i in 0..p.indexes.len() {
             let address = self.counter(&p.indexes[i].name, 9).address;
@@ -167,7 +261,8 @@ impl Lowerer<'_> {
         let p = self.program;
         let mut out = Vec::new();
         for (i, item) in p.items.iter().enumerate() {
-            if item.value.is_none() || !self.records.contains_key(&p.record_of(i)) {
+            let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own);
+            if item.value.is_none() || !is_own {
                 continue;
             }
             match self.initial_value(i) {
@@ -213,7 +308,7 @@ impl Lowerer<'_> {
                 return unsupported(&clause);
             }
         }
-        let mut addresses = vec![self.records[&self.program.record_of(id)] + layout.offset as usize];
+        let mut addresses = vec![self.records[&self.program.record_of(id)].1 + layout.offset as usize];
         for (stride, max) in self.tables(id)? {
             addresses = addresses.iter().flat_map(|a| (0..max as usize).map(move |n| a + n * stride)).collect();
         }
@@ -237,7 +332,7 @@ impl Lowerer<'_> {
         Ok(out)
     }
 
-    fn layout(&self, id: ItemId, node: &Tree) -> Result<sem::Layout> {
+    pub fn layout(&self, id: ItemId, node: &Tree) -> Result<sem::Layout> {
         let item = &self.program.items[id];
         let name = item.name.as_deref().unwrap_or("FILLER");
         match item.layout {
@@ -257,7 +352,7 @@ impl Lowerer<'_> {
         self.kind_of(id).map(Rc::new)
     }
 
-    fn kind_of(&self, id: ItemId) -> Result<Kind> {
+    pub fn kind_of(&self, id: ItemId) -> Result<Kind> {
         let item = &self.program.items[id];
         let name = item.name.as_deref().unwrap_or("FILLER");
         let no = |what: String| error(&item.node, format!("not supported: {name} {what}"));
@@ -316,6 +411,9 @@ impl Lowerer<'_> {
     pub fn definition(&self, name: &Tree) -> Result<Option<Definition>> {
         match self.outcomes.get(&std::ptr::from_ref(name)) {
             Some(Outcome::Resolved(t)) if t.program == self.id => Ok(Some(t.definition)),
+            Some(Outcome::Resolved(_)) => {
+                error(name, format!("not supported: {}, which belongs to another program", upper(name)))
+            }
             Some(Outcome::BuiltIn) => Ok(None),
             Some(Outcome::Ambiguous(_)) => error(name, format!("{} is ambiguous", upper(name))),
             _ => error(name, format!("{} is not defined", upper(name))),
@@ -334,8 +432,8 @@ impl Lowerer<'_> {
             None if text == "RETURN-CODE" => return alone(self.return_code.clone()),
             _ => return error(name, format!("not supported: {text} here")),
         };
-        let Some(&record) = self.records.get(&self.program.record_of(id)) else {
-            return error(name, format!("not supported: {text}, as it is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION"));
+        let Some(&(area, record)) = self.records.get(&self.program.record_of(id)) else {
+            return error(name, format!("not supported: {text}, as it does not have storage of its own, nor is it a parameter"));
         };
         if self.varies(id) {
             return error(name, format!("not supported: {text} has an OCCURS DEPENDING ON in it"));
@@ -349,6 +447,7 @@ impl Lowerer<'_> {
         let one = |((stride, max), value)| Subscript { value, max, stride };
         Ok(Place {
             name: text,
+            area,
             address: record + layout.offset as usize,
             size: layout.size as usize,
             kind: self.kind(id)?,
@@ -356,6 +455,21 @@ impl Lowerer<'_> {
             part: None,
             item: Some(id),
         })
+    }
+
+    /// A whole record.
+    pub fn record(&self, id: ItemId, node: &Tree) -> Result<Place> {
+        self.place_of(Some(Definition::Item(id)), node, Vec::new()).map(|p| Place {
+            name: self.program.items[id].name.clone().unwrap_or_else(|| "FILLER".into()),
+            ..p
+        })
+    }
+
+    /// Where the record ends which a place is in, see [`Argument::end`].
+    pub fn end_of(&self, place: &Place) -> Option<usize> {
+        let Area::Own = place.area else { return None };
+        let record = place.item.map(|i| self.records[&self.program.record_of(i)].1);
+        Some(record.map_or(place.address + place.size, |r| self.extents[&r]))
     }
 
     pub fn bytes_of(&self, text: &str, node: &Tree) -> Result<Vec<u8>> {

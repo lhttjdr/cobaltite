@@ -43,13 +43,16 @@ Commands:
                                    how much of the sources that is.
   dialects <source>...             List the syntax which not all dialects have,
                                    and tell how much of it each lacks.
-  run <source>                     Execute a program. So far only with data in
-                                   the WORKING-STORAGE SECTION, without files
-                                   and CALL, and by the rules of IBM, except
-                                   that characters are not EBCDIC. Whatever is
-                                   not supported is reported, and nothing is
-                                   executed then. Gives the RETURN-CODE.
-  ir <source>                      Print the operations which run executes.
+  run <source>...                  Execute the first program, which can call the
+                                   others. Files are sequential or lines; they
+                                   are found by environment variables with the
+                                   name after ASSIGN, with or without DD_
+                                   before it, or else by that name. The rules
+                                   are those of IBM, except that characters are
+                                   not EBCDIC. Whatever is not supported is
+                                   reported, and nothing is executed then.
+                                   Gives the RETURN-CODE.
+  ir <source>...                   Print the operations which run executes.
   help                             Show this text.
 
 Options for all commands:
@@ -649,10 +652,6 @@ fn cmd_run(o: &Options, execute: bool) -> ExitCode {
         Ok(f) => f,
         Err(code) => return code,
     };
-    let [file] = files.as_slice() else {
-        eprintln!("This needs a single source file.");
-        return ExitCode::from(2);
-    };
     let parser = match make_parser(o, false) {
         Ok(p) => p,
         Err(e) => {
@@ -660,45 +659,61 @@ fn cmd_run(o: &Options, execute: bool) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let results = match parser.parse_file(file) {
-        Ok(r) => r,
-        Err(e) => {
-            eprintln!("{}: {}", file.display(), e);
-            return ExitCode::from(3);
-        }
-    };
-    report_messages(file, &results);
-    let Some(tree) = results.tree.as_ref().filter(|_| results.valid) else {
-        eprintln!("Could not parse {}", file.display());
-        return ExitCode::from(1);
-    };
-    if o.strict && !o.syntax.check(&results.dialect_uses, Some(tree)).is_empty() {
-        return ExitCode::from(1);
-    }
-    let model = koopa_semantics::analyze(tree, koopa_semantics::Options { dialect: o.dialect, ..Default::default() });
-    let place = |p: &koopa_ir::Position| p.file.as_deref().map_or_else(|| file.display().to_string(), str::to_string);
     let utf8 = koopa_core::util::source_encoding().is_none_or(|e| matches!(e.to_lowercase().as_str(), "utf-8" | "utf8"));
-    let program = match koopa_ir::lower(&model, koopa_ir::Options { dialect: o.dialect, utf8 }) {
-        Ok(p) => p,
-        Err(errors) => {
-            for e in errors {
-                eprintln!("{}:{}", place(&e.position), e);
+    let place = |file: &Path, p: &koopa_ir::Position| p.file.as_deref().map_or_else(|| file.display().to_string(), str::to_string);
+    // Those of each file, and the file of each program.
+    let (mut lowered, mut sources) = (Vec::new(), Vec::new());
+    let mut code = 0;
+    for file in &files {
+        let results = match parser.parse_file(file) {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("{}: {}", file.display(), e);
+                return ExitCode::from(3);
             }
-            return ExitCode::from(1);
+        };
+        report_messages(file, &results);
+        let Some(tree) = results.tree.as_ref().filter(|_| results.valid) else {
+            eprintln!("Could not parse {}", file.display());
+            code = 1;
+            continue;
+        };
+        if o.strict && !o.syntax.check(&results.dialect_uses, Some(tree)).is_empty() {
+            code = 1;
+            continue;
         }
-    };
+        let model = koopa_semantics::analyze(tree, koopa_semantics::Options { dialect: o.dialect, ..Default::default() });
+        match koopa_ir::lower(&model, koopa_ir::Options { dialect: o.dialect, utf8 }) {
+            Ok(programs) => {
+                sources.extend(programs.iter().map(|_| file));
+                lowered.push(programs);
+            }
+            Err(errors) => {
+                for e in errors {
+                    eprintln!("{}:{}", place(file, &e.position), e);
+                }
+                code = 1;
+            }
+        }
+    }
+    if code != 0 {
+        return ExitCode::from(code);
+    }
+    let programs = koopa_ir::join(lowered);
     if !execute {
-        print!("{program}");
+        programs.iter().for_each(|p| print!("{p}"));
         return ExitCode::SUCCESS;
     }
     let mut out = std::io::BufWriter::new(std::io::stdout().lock());
-    match koopa_interp::run(&program, &mut out, &mut std::io::stderr()) {
+    match koopa_interp::run(&programs, &mut out, &mut std::io::stderr()) {
         Ok(code) => ExitCode::from(code as u8),
         Err(e) => {
             // What it displayed before comes first.
             let _ = out.flush();
             match &e {
-                koopa_interp::Failure::Program { position, .. } => eprintln!("{}:{}", place(position), e),
+                koopa_interp::Failure::Program { program, position, .. } => {
+                    eprintln!("{}:{}", place(sources[*program], position), e);
+                }
                 koopa_interp::Failure::Output(_) => eprintln!("{e}"),
             }
             ExitCode::from(3)

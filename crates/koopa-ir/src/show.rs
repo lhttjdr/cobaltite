@@ -8,7 +8,11 @@ use crate::*;
 
 impl Display for Program {
     fn fmt(&self, f: &mut Formatter) -> Result {
-        writeln!(f, "PROGRAM {}  ({} bytes of data)", self.name, self.memory.len())?;
+        let parameters = self.parameters.join(", ");
+        writeln!(f, "PROGRAM {}({parameters})  ({} bytes of data)", self.name, self.memory.len())?;
+        for (i, x) in self.files.iter().enumerate() {
+            writeln!(f, "file {i}: {} ({:?}) in {:?}, record {}", x.name, x.organization, x.assigned, x.record)?;
+        }
         for (i, b) in self.blocks.iter().enumerate() {
             writeln!(f, "{i}:")?;
             for (o, _) in &b.operations {
@@ -60,7 +64,78 @@ impl Display for Operation {
                 write!(f, "display{}{} ", if *to_errors { " error" } else { "" }, if *newline { "" } else { " part" })?;
                 list(f, items)
             }
+            Operation::Fill { to, pieces } => {
+                write!(f, "fill {to}")?;
+                pieces.iter().try_for_each(|(at, bytes)| write!(f, " {at}:{:?}", String::from_utf8_lossy(bytes)))
+            }
+            Operation::String { items, into, pointer } => {
+                write!(f, "string")?;
+                for (item, delimiter) in items {
+                    write!(f, " {item}")?;
+                    optional(f, "up to", delimiter)?;
+                }
+                write!(f, " into {into}")?;
+                optional(f, "from", pointer)
+            }
+            Operation::Unstring { from, delimiters, into, pointer, tally } => {
+                write!(f, "unstring {from}")?;
+                for (d, all) in delimiters {
+                    write!(f, " at {}{d}", if *all { "several " } else { "" })?;
+                }
+                for x in into {
+                    write!(f, " into {}", x.to)?;
+                    optional(f, "delimiter", &x.delimiter)?;
+                    optional(f, "count", &x.count)?;
+                }
+                optional(f, "from", pointer)?;
+                optional(f, "tally", tally)
+            }
+            Operation::Tally { item, phrases } => {
+                write!(f, "inspect {item}")?;
+                phrases.iter().try_for_each(|(p, to)| write!(f, " count {p} in {to}"))
+            }
+            Operation::Replace { item, phrases } => {
+                write!(f, "inspect {item}")?;
+                phrases.iter().try_for_each(|(p, by)| write!(f, " replace {p} by {by}"))
+            }
+            Operation::Convert { item, from, to, region } => write!(f, "inspect {item} convert {from} to {to}{region}"),
+            Operation::Open { file, mode } => write!(f, "open {file} {}", format!("{mode:?}").to_lowercase()),
+            Operation::Close { file } => write!(f, "close {file}"),
+            Operation::Read { file, .. } => write!(f, "read {file}"),
+            Operation::Write { file, record, advance, before } => {
+                write!(f, "write {file} {record}")?;
+                let when = if *before { "before" } else { "after" };
+                match advance {
+                    None => Ok(()),
+                    Some(Advance::Page) => write!(f, " {when} a page"),
+                    Some(Advance::Lines(n)) => write!(f, " {when} {n} lines"),
+                }
+            }
+            Operation::Rewrite { file, record } => write!(f, "rewrite {file} {record}"),
+            Operation::Cancel { programs } => {
+                write!(f, "cancel ")?;
+                list(f, programs)
+            }
         }
+    }
+}
+
+fn optional<T: Display>(f: &mut Formatter, word: &str, x: &Option<T>) -> Result {
+    x.iter().try_for_each(|x| write!(f, " {word} {x}"))
+}
+
+impl Display for Phrase {
+    fn fmt(&self, f: &mut Formatter) -> Result {
+        write!(f, "{}", format!("{:?}", self.search).to_lowercase())?;
+        self.pattern.iter().try_for_each(|p| write!(f, " {p}"))?;
+        write!(f, "{}", self.region)
+    }
+}
+
+impl Display for Region {
+    fn fmt(&self, f: &mut Formatter) -> Result {
+        optional(f, "before", &self.before)?;
+        optional(f, "after", &self.after)
     }
 }
 
@@ -86,6 +161,18 @@ impl Display for End {
             }
             End::Perform { first, last, then } => write!(f, "perform {first} to the end of #{last}, then {then}"),
             End::Return { procedure, next } => write!(f, "return from #{procedure}, or go to {next}"),
+            End::Call { program, arguments, then, otherwise } => {
+                write!(f, "call {program} (")?;
+                for (i, a) in arguments.iter().enumerate() {
+                    write!(f, "{}{}", if i == 0 { "" } else { ", " }, a.place)?;
+                }
+                write!(f, "), then {then}")?;
+                optional(f, "or", otherwise)
+            }
+            End::Leave { or } => {
+                write!(f, "leave")?;
+                optional(f, "or go to", or)
+            }
             End::Stop => write!(f, "stop"),
         }
     }
@@ -110,7 +197,8 @@ fn number(n: Decimal) -> String {
     }
 }
 
-/// With the address and the length, and `#` if it is a number.
+/// With the address and the length, and `#` if it is a number. `p0:` is for
+/// those in the first parameter.
 impl Display for Place {
     fn fmt(&self, f: &mut Formatter) -> Result {
         write!(f, "{}", self.name)?;
@@ -128,7 +216,11 @@ impl Display for Place {
             }
             write!(f, ")")?;
         }
-        write!(f, "{}{}+{}", if matches!(&*self.kind, Kind::Number(_)) { "#" } else { "@" }, self.address, self.size)
+        write!(f, "{}", if matches!(&*self.kind, Kind::Number(_)) { "#" } else { "@" })?;
+        if let Area::Parameter(n) = self.area {
+            write!(f, "p{n}:")?;
+        }
+        write!(f, "{}+{}", self.address, self.size)
     }
 }
 
@@ -162,7 +254,8 @@ impl Display for Condition {
             Condition::Numbers(a, r, b) => write!(f, "{a} {r} {b}"),
             Condition::Texts(a, r, b) => write!(f, "text {a} {r} {b}"),
             Condition::Class(p, c) => write!(f, "{p} is {c:?}"),
-            Condition::SizeError => write!(f, "size error"),
+            Condition::Failed => write!(f, "failed"),
+            Condition::Succeeded => write!(f, "succeeded"),
         }
     }
 }

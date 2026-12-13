@@ -10,36 +10,68 @@
 //! supported, or not understood by the grammar, is an [`Error`]; a program is
 //! never executed without some of its parts.
 
+mod calls;
 mod conditions;
+mod files;
 mod lower;
 mod operands;
 mod show;
 mod statements;
+mod strings;
 mod syntax;
 
 use std::fmt;
+use std::ops::Range;
 use std::rc::Rc;
 
+use koopa_runtime::files::{OpenMode, Organization};
+use koopa_runtime::text::Search;
 use koopa_runtime::{Class, Decimal, Figurative, Form, Kind};
 
-pub use lower::{lower, Options};
+pub use lower::{join, lower, Options};
 
 pub type BlockId = usize;
 /// Index into [`Program::procedures`].
 pub type ProcedureId = usize;
+/// Index into [`Program::files`].
+pub type FileId = usize;
 
 #[derive(Debug)]
 pub struct Program {
+    /// Upper case, as CALL finds it.
     pub name: String,
-    /// All data, as it is when the program starts. Items without a VALUE are
-    /// LOW-VALUES.
+    /// The program which contains it: an index into what [`lower`] gives.
+    pub parent: Option<usize>,
+    /// Programs next to it, and in these, can call it as well.
+    pub is_common: bool,
+    /// Every call starts with the data as it was at first.
+    pub is_initial: bool,
+    /// The names of what it is called with.
+    pub parameters: Vec<String>,
+    pub files: Vec<File>,
+    /// Its own data, as it is when the program starts. Items without a VALUE
+    /// are LOW-VALUES.
     pub memory: Vec<u8>,
+    /// The parts of the memory which are as at first in every call.
+    pub local: Vec<Range<usize>>,
     pub blocks: Vec<Block>,
     pub entry: BlockId,
     /// The names of the sections and paragraphs.
     pub procedures: Vec<String>,
     /// The special register RETURN-CODE.
     pub return_code: Place,
+}
+
+/// A sequential file.
+#[derive(Debug)]
+pub struct File {
+    pub name: String,
+    /// What it is assigned to.
+    pub assigned: String,
+    pub organization: Organization,
+    /// Where records are read to.
+    pub record: Place,
+    pub status: Option<Place>,
 }
 
 /// Operations which are executed one after the other.
@@ -57,7 +89,7 @@ pub enum Operation {
     /// The source is evaluated once, and each target right before it is set.
     Move { from: Operand, to: Vec<Place> },
     /// Evaluates `value`, and then sets the targets in turn. Tells whether
-    /// there was a size error, see [`Condition::SizeError`].
+    /// there was a size error, see [`Condition::Failed`].
     Compute {
         value: Expression,
         stores: Vec<Store>,
@@ -68,6 +100,65 @@ pub enum Operation {
     /// DIVIDE with REMAINDER.
     Divide { dividend: Expression, divisor: Expression, quotient: Store, remainder: Place, checked: bool },
     Display { items: Vec<Operand>, newline: bool, to_errors: bool },
+    /// INITIALIZE: puts constant bytes at these offsets.
+    Fill { to: Place, pieces: Vec<(usize, Vec<u8>)> },
+    /// STRING. Each item is taken up to its delimiter, or all of it. Fails on
+    /// an overflow.
+    String { items: Vec<(Operand, Option<Operand>)>, into: Place, pointer: Option<Place> },
+    /// UNSTRING. Fails on an overflow.
+    Unstring {
+        from: Place,
+        /// With ALL or not.
+        delimiters: Vec<(Operand, bool)>,
+        into: Vec<Field>,
+        pointer: Option<Place>,
+        tally: Option<Place>,
+    },
+    /// INSPECT TALLYING: adds to a counter for each phrase.
+    Tally { item: Place, phrases: Vec<(Phrase, Place)> },
+    /// INSPECT REPLACING
+    Replace { item: Place, phrases: Vec<(Phrase, Operand)> },
+    /// INSPECT CONVERTING
+    Convert { item: Place, from: Operand, to: Operand, region: Region },
+    Open { file: FileId, mode: OpenMode },
+    Close { file: FileId },
+    /// Fails at the end of the file. `handled`: there is an AT END phrase.
+    Read { file: FileId, handled: bool },
+    /// `before`: advances after the line is written, not before.
+    Write { file: FileId, record: Place, advance: Option<Advance>, before: bool },
+    Rewrite { file: FileId, record: Place },
+    /// The next call of these programs starts them anew.
+    Cancel { programs: Vec<Operand> },
+}
+
+/// What UNSTRING puts a piece of the text into.
+#[derive(Debug)]
+pub struct Field {
+    pub to: Place,
+    pub delimiter: Option<Place>,
+    pub count: Option<Place>,
+}
+
+/// What INSPECT looks for.
+#[derive(Debug)]
+pub struct Phrase {
+    pub search: Search,
+    /// `None` for CHARACTERS.
+    pub pattern: Option<Operand>,
+    pub region: Region,
+}
+
+/// BEFORE and AFTER
+#[derive(Debug, Default)]
+pub struct Region {
+    pub before: Option<Operand>,
+    pub after: Option<Operand>,
+}
+
+#[derive(Debug)]
+pub enum Advance {
+    Page,
+    Lines(Expression),
 }
 
 #[derive(Debug)]
@@ -90,7 +181,23 @@ pub enum End {
     /// The end of a section or paragraph: back to where it was performed
     /// from, or on to what follows it.
     Return { procedure: ProcedureId, next: BlockId },
+    /// Goes to `then` when the program comes back, and to `otherwise` if it
+    /// cannot be called. Without that it is an error.
+    Call { program: Operand, arguments: Vec<Argument>, then: BlockId, otherwise: Option<BlockId> },
+    /// Back to the program which called this one. A main program stops, or
+    /// with `or` goes there.
+    Leave { or: Option<BlockId> },
+    /// Ends all programs.
     Stop,
+}
+
+/// What a program is called with. BY CONTENT is a copy, made before.
+#[derive(Clone, Debug)]
+pub struct Argument {
+    pub place: Place,
+    /// Where the record ends which it is in: the program which is called can
+    /// go that far. Not set for parameters, which know it themselves.
+    pub end: Option<usize>,
 }
 
 #[derive(Clone, Debug)]
@@ -102,10 +209,20 @@ pub enum Operand {
     Figurative(Figurative),
 }
 
+/// What addresses count from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Area {
+    /// [`Program::memory`]
+    Own,
+    /// What the program was called with; an index into [`Program::parameters`].
+    Parameter(usize),
+}
+
 /// A piece of memory.
 #[derive(Clone, Debug)]
 pub struct Place {
     pub name: String,
+    pub area: Area,
     pub address: usize,
     pub size: usize,
     pub kind: Rc<Kind>,
@@ -164,8 +281,12 @@ pub enum Condition {
     /// Compares characters.
     Texts(Operand, Relation, Operand),
     Class(Place, Class),
-    /// Whether the last [`Operation::Compute`] or `Divide` had one.
-    SizeError,
+    /// Whether the last [`Operation`] which can fail did so, in the way which
+    /// the statement has a phrase for: a size error, an overflow, or the end
+    /// of the file.
+    Failed,
+    /// After a READ: not the same as not failed, as there can be errors.
+    Succeeded,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -212,7 +333,7 @@ pub struct Position {
 }
 
 /// Why a program cannot be executed.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Error {
     pub position: Position,
     pub text: String,

@@ -72,11 +72,11 @@ pub(crate) fn upper(node: &Tree) -> String {
     text_of(node).to_uppercase()
 }
 
-/// The division of this program, not of one it contains.
-pub(crate) fn procedure_division(unit: &Rc<Tree>) -> Option<Rc<Tree>> {
-    unit.children().iter().find_map(|c| match c.name().unwrap_or_default() {
-        "procedureDivision" => Some(c.clone()),
+/// The part of a program with this name, not one of a program which it contains.
+pub(crate) fn below(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+    unit.children().iter().find_map(|c| match c.name()? {
+        n if n == name => Some(c.clone()),
         "sourceUnit" => None,
-        _ => procedure_division(c),
+        _ => below(c, name),
     })
 }

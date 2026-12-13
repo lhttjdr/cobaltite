@@ -1,5 +1,5 @@
 //! What COBOL programs need when they run: decimal numbers and how they are
-//! stored, MOVE with its conversions and editing, and comparison.
+//! stored, MOVE with its conversions and editing, comparison, strings and files.
 //!
 //! It works on bytes and descriptions of them ([`Kind`]), and knows nothing
 //! of syntax trees, so that an interpreter and compiled code can share it.
@@ -12,8 +12,10 @@
 
 mod decimal;
 mod edit;
+pub mod files;
 mod moves;
 mod number;
+pub mod text;
 
 pub use decimal::{Decimal, Form, MAX_DIGITS};
 pub use edit::Editing;

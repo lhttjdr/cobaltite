@@ -1,0 +1,174 @@
+//! STRING, UNSTRING and INSPECT.
+
+use std::ops::Range;
+
+/// Puts `text` into `target` from the position `at` on (from 0). Gives where
+/// it got to, and whether all of it fitted.
+pub fn append(target: &mut [u8], at: usize, text: &[u8]) -> (usize, bool) {
+    let n = text.len().min(target.len() - at);
+    target[at..at + n].copy_from_slice(&text[..n]);
+    (at + n, n == text.len())
+}
+
+/// What is before the delimiter, or everything if it is not there.
+pub fn before<'a>(text: &'a [u8], delimiter: &[u8]) -> &'a [u8] {
+    &text[..find(text, delimiter).unwrap_or(text.len())]
+}
+
+fn find(text: &[u8], what: &[u8]) -> Option<usize> {
+    if what.is_empty() { None } else { text.windows(what.len()).position(|w| w == what) }
+}
+
+/// A delimiter of UNSTRING.
+#[derive(Clone, Debug)]
+pub struct Delimiter {
+    pub text: Vec<u8>,
+    /// Several of them, one after the other, count as one.
+    pub all: bool,
+}
+
+/// A piece which UNSTRING found.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Piece {
+    pub text: Range<usize>,
+    /// Which one ended it. `None` at the end of the text.
+    pub delimiter: Option<usize>,
+    /// Where to go on.
+    pub next: usize,
+}
+
+/// The piece which starts at `from`.
+pub fn next_piece(text: &[u8], from: usize, delimiters: &[Delimiter]) -> Piece {
+    let starts = |at: usize, d: &Delimiter| !d.text.is_empty() && text[at..].starts_with(&d.text);
+    for at in from..text.len() {
+        if let Some(i) = delimiters.iter().position(|d| starts(at, d)) {
+            let d = &delimiters[i];
+            let mut next = at + d.text.len();
+            while d.all && starts(next, d) {
+                next += d.text.len();
+            }
+            return Piece { text: from..at, delimiter: Some(i), next };
+        }
+    }
+    Piece { text: from..text.len(), delimiter: None, next: text.len() }
+}
+
+/// What a phrase of INSPECT looks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Search {
+    Characters,
+    All,
+    Leading,
+    First,
+}
+
+/// A phrase of INSPECT TALLYING or REPLACING.
+#[derive(Clone, Debug)]
+pub struct Phrase {
+    pub search: Search,
+    /// Empty for [`Search::Characters`].
+    pub pattern: Vec<u8>,
+    /// Where to look, see [`region`].
+    pub region: Range<usize>,
+}
+
+/// The part of a text which BEFORE and AFTER leave. Without the text of
+/// BEFORE it is all of it, without that of AFTER nothing.
+pub fn region(text: &[u8], before: Option<&[u8]>, after: Option<&[u8]>) -> Range<usize> {
+    let end = before.and_then(|b| find(text, b)).unwrap_or(text.len());
+    let start = match after {
+        None => 0,
+        Some(a) => find(text, a).map_or(text.len(), |at| at + a.len()),
+    };
+    start.min(end)..end
+}
+
+/// Finds what the phrases look for: pairs of a phrase and a position. The
+/// first phrase which applies at a position takes its characters.
+pub fn inspect(text: &[u8], phrases: &[Phrase]) -> Vec<(usize, usize)> {
+    let mut found = Vec::new();
+    // Where the next one of LEADING has to be.
+    let mut leading: Vec<usize> = phrases.iter().map(|p| p.region.start).collect();
+    let mut done = vec![false; phrases.len()];
+    let mut at = 0;
+    while at < text.len() {
+        let hit = phrases.iter().enumerate().find_map(|(i, p)| {
+            let length = if p.search == Search::Characters { 1 } else { p.pattern.len() };
+            let fits = length > 0 && at >= p.region.start && at + length <= p.region.end;
+            let applies = fits
+                && match p.search {
+                    Search::Characters => true,
+                    _ if !text[at..].starts_with(&p.pattern) => false,
+                    Search::All => true,
+                    Search::Leading => leading[i] == at,
+                    Search::First => !done[i],
+                };
+            applies.then_some((i, length))
+        });
+        match hit {
+            None => at += 1,
+            Some((i, length)) => {
+                found.push((i, at));
+                done[i] = true;
+                at += length;
+                leading[i] = at;
+            }
+        }
+    }
+    found
+}
+
+/// INSPECT CONVERTING: each character of `from` becomes the one of `to` at
+/// the same position.
+pub fn convert(text: &mut [u8], from: &[u8], to: &[u8]) {
+    for b in text {
+        if let Some(i) = from.iter().position(|f| f == b) {
+            *b = to[i];
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pieces() {
+        let d = |text: &str, all| Delimiter { text: text.into(), all };
+        let delimiters = [d(",", false), d(" ", true)];
+        let text = b"A,,CC  D";
+        let (mut at, mut found) = (0, Vec::new());
+        while at < text.len() {
+            let p = next_piece(text, at, &delimiters);
+            found.push((String::from_utf8(text[p.text.clone()].to_vec()).unwrap(), p.delimiter));
+            at = p.next;
+        }
+        assert_eq!(found, [("A".into(), Some(0)), ("".into(), Some(0)), ("CC".into(), Some(1)), ("D".into(), None)]);
+    }
+
+    fn counted(text: &[u8], phrases: &[(Search, &str, Range<usize>)]) -> Vec<usize> {
+        let all: Vec<Phrase> =
+            phrases.iter().map(|(s, p, r)| Phrase { search: *s, pattern: p.as_bytes().into(), region: r.clone() }).collect();
+        let found = inspect(text, &all);
+        (0..all.len()).map(|i| found.iter().filter(|f| f.0 == i).count()).collect()
+    }
+
+    #[test]
+    fn inspecting() {
+        let text = b"ABCABCABC ";
+        assert_eq!(counted(text, &[(Search::All, "A", 0..10), (Search::All, "BC", 0..5)]), [3, 1]);
+        // What was taken does not count any more. GnuCOBOL 3.2 has 2
+        // characters left here.
+        assert_eq!(counted(text, &[(Search::Leading, "ABC", 0..10), (Search::Characters, "", 0..10)]), [3, 1]);
+        assert_eq!(counted(text, &[(Search::Leading, "B", 1..10), (Search::First, "C", 0..10)]), [1, 1]);
+        assert_eq!(counted(b"AAAA", &[(Search::All, "AAA", 0..4)]), [1]);
+    }
+
+    #[test]
+    fn regions() {
+        let r = |b: Option<&str>, a: Option<&str>| region(b"AXBYC", b.map(str::as_bytes), a.map(str::as_bytes));
+        assert_eq!((r(None, None), r(Some("Y"), None), r(None, Some("X"))), (0..5, 0..3, 2..5));
+        assert_eq!((r(Some("Q"), None), r(None, Some("Q"))), (0..5, 5..5));
+        assert_eq!(r(Some("X"), Some("Y")), 1..1);
+    }
+}

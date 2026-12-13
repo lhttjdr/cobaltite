@@ -57,8 +57,8 @@ impl<'a> Source<'a> {
     }
 
     /// As characters. Those of a number are its digits, without the sign;
-    /// it has to be an integer.
-    fn characters(self, length: usize) -> Result<Cow<'a, [u8]>, Fault> {
+    /// it has to be an integer. `length` is for figurative constants.
+    pub fn characters(self, length: usize) -> Result<Cow<'a, [u8]>, Fault> {
         Ok(match self {
             Source::Item(Kind::Number(n), bytes) => {
                 let mut digits = n.characters(bytes)?;
