@@ -393,6 +393,53 @@ fn sorting() {
         "28:2: WK does not have a valid number in it, but X\"3F\"");
 }
 
+/// [`KEYED`] with sections in the DECLARATIVES.
+fn declaring(sections: &str, statements: &str) -> String {
+    let declaratives = format!("PROCEDURE DIVISION.\nDECLARATIVES.\n{sections}\nEND DECLARATIVES.");
+    format!("{} {statements}", KEYED.replace("PROCEDURE DIVISION.", &declaratives))
+}
+
+#[test]
+fn declaratives() {
+    let sections = "DX SECTION. USE AFTER STANDARD ERROR PROCEDURE ON X.\nDX1. DISPLAY 'X' S PERFORM DX3. GO TO DX4.\n\
+         DX3. ADD 1 TO N.\nDX4. EXIT.\n\
+         DI SECTION. USE AFTER EXCEPTION PROCEDURE INPUT. DISPLAY 'IN'.\n\
+         DO1 SECTION. USE AFTER ERROR PROCEDURE ON OUTPUT. DISPLAY 'OUT'.";
+    // One for the file goes before one for the mode. It is not for what has a
+    // phrase, and after it no phrase is executed.
+    let text = declaring(
+        sections,
+        "MOVE 0 TO N OPEN INPUT X DISPLAY S N OPEN OUTPUT X MOVE 'a1y11' TO XR WRITE XR WRITE XR DISPLAY S N\n\
+         WRITE XR INVALID KEY DISPLAY 'INV' END-WRITE WRITE XR NOT INVALID KEY DISPLAY 'NO' END-WRITE\n\
+         CLOSE X OPEN INPUT X MOVE SPACES TO C READ X NEXT INTO C AT END DISPLAY 'NO' NOT AT END DISPLAY C END-READ\n\
+         READ X NEXT AT END DISPLAY 'END' END-READ READ X NEXT INTO C NOT AT END DISPLAY 'NO' END-READ DISPLAY S C N\n\
+         PERFORM DX3 DISPLAY N OPEN INPUT Q DISPLAY 'ON' OPEN OUTPUT Q WRITE QR FROM 'q' READ Q DISPLAY 'ON'.",
+    );
+    let expected = "X35\n3501\nX22\n2202\nINV\nX22\na1y1\nEND\nX46\n46a1y104\n05\nIN\nON\nOUT\nON\n";
+    check_files("declaratives", &text, expected, &[("q", b"q   ")]);
+    // There is none for Q when it is closed, and neither a FILE STATUS.
+    check_files("declaratives-closed", &declaring(sections, "OPEN INPUT Q CLOSE Q."), "IN\n36:15: closing Q", &[]);
+    let again = "DX SECTION. USE AFTER ERROR PROCEDURE ON X. DISPLAY S. CLOSE X.";
+    let expected = "35\n28:56: the declarative DX is needed again before it has come to its end";
+    check_files("declaratives-again", &declaring(again, "OPEN INPUT X."), expected, &[]);
+}
+
+#[test]
+fn what_declaratives_cannot_do() {
+    let refused = |sections: &str, statements: &str, expected: &str| {
+        let errors = lowered_source(&declaring(sections, statements)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    let one = "DX SECTION. USE AFTER ERROR PROCEDURE ON X.\nDX1. EXIT.";
+    refused(one, "GO TO DX1.", "GO TO into a section of the DECLARATIVES, or out of it");
+    refused(&format!("{one} GO TO MAIN."), "EXIT.", "GO TO into a section of the DECLARATIVES, or out of it");
+    refused(one, "PERFORM DX THRU MAIN.", "PERFORM has to be either for DECLARATIVES");
+    refused(one, "SORT W ASCENDING WK INPUT PROCEDURE DX GIVING Q.", "a section of the DECLARATIVES here");
+    refused(&format!("{one}\nDY SECTION. USE AFTER ERROR PROCEDURE Q X. EXIT."), "EXIT.", "there are several declaratives for X");
+    refused(&format!("{one}\nDY SECTION. USE FOR DEBUGGING ON ALL PROCEDURES. EXIT."), "EXIT.", "USE FOR DEBUGGING");
+    refused("DX SECTION. USE GLOBAL AFTER ERROR PROCEDURE X. EXIT.", "EXIT.", "USE GLOBAL");
+}
+
 /// Several programs, each with its name, its data and its procedure division
 /// from after these words.
 fn programs(all: &[(&str, &str, &str)]) -> Vec<cobaltite_ir::Program> {

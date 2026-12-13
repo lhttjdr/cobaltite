@@ -12,6 +12,7 @@
 
 mod calls;
 mod conditions;
+mod declaratives;
 mod files;
 mod functions;
 mod lower;
@@ -86,6 +87,19 @@ pub struct File {
     /// Gets the length of a record, and gives it.
     pub length: Option<Place>,
     pub status: Option<Place>,
+    /// Those which can be for it: either one for this file, or some for
+    /// different modes.
+    pub declaratives: Vec<Declarative>,
+}
+
+/// USE AFTER ERROR: what is performed if there is an error for which the
+/// statement has no phrase.
+#[derive(Clone, Debug)]
+pub struct Declarative {
+    /// How the file has to be opened for it. `None` if this does not matter.
+    pub mode: Option<OpenMode>,
+    pub first: BlockId,
+    pub last: ProcedureId,
 }
 
 #[derive(Debug)]
@@ -241,6 +255,10 @@ pub enum End {
     /// The end of a section or paragraph: back to where it was performed
     /// from, or on to what follows it.
     Return { procedure: ProcedureId, next: BlockId },
+    /// After an operation with a file: if that failed, in a way for which the
+    /// statement has no phrase, and there is one of [`File::declaratives`] for
+    /// it, performs that, and goes to `then`. If not, goes to `otherwise`.
+    Declare { file: FileId, then: BlockId, otherwise: BlockId },
     /// Goes to `then` when the program comes back, and to `otherwise` if it
     /// cannot be called. Without that it is an error.
     Call { program: Operand, arguments: Vec<Argument>, then: BlockId, otherwise: Option<BlockId> },

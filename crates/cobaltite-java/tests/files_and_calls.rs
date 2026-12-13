@@ -215,4 +215,6 @@ fn what_is_refused() {
     refused(&[file("FD F.\n01 R PIC X.\n01 S PIC X.", "OPEN INPUT F. READ F. DISPLAY R S.")], "several records which are used");
     let keyed = file("FD F.\n01 R PIC X.", "OPEN INPUT F.").replace("LINE SEQUENTIAL", "RELATIVE");
     refused(&[keyed], "");
+    let declaring = file("FD F.\n01 R PIC X.", "DECLARATIVES.\nD SECTION. USE AFTER ERROR PROCEDURE ON F. EXIT.\nEND DECLARATIVES.\nM SECTION. OPEN INPUT F.");
+    refused(&[declaring], "not supported in Java: DECLARATIVES");
 }

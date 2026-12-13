@@ -141,11 +141,9 @@ What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. Declaratives (`USE AFTER ERROR`): `done` in `crates/cobaltite-interp/src/files.rs`
-   is where every error of a file ends up.
-2. `SORT` for tables, and `SORT-RETURN`: GnuCOBOL sets it to 16 if a file of
+1. `SORT` for tables, and `SORT-RETURN`: GnuCOBOL sets it to 16 if a file of
    `USING` is not there, and goes on; we end the program.
-3. `EXTERNAL` and `GLOBAL` data, `COMP-1` and `COMP-2`, the other intrinsic
+2. `EXTERNAL` and `GLOBAL` data, `COMP-1` and `COMP-2`, the other intrinsic
    functions.
 
 Rules which differ between compilers go into `crates/cobaltite-ir/src/rules.rs`. What

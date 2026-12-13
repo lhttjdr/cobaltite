@@ -3,7 +3,7 @@
 use std::io;
 use std::path::PathBuf;
 
-use cobaltite_ir::{Access, Advance, File, FileId, Place, Reading, Rules};
+use cobaltite_ir::{Access, Advance, Declarative, File, FileId, Place, Reading, Rules};
 use cobaltite_runtime::files::{self, OpenMode, SequentialFile, Status};
 use cobaltite_runtime::keyed::{KeyedFile, Start};
 use cobaltite_runtime::{Decimal, Kind};
@@ -89,6 +89,10 @@ impl Machine<'_> {
         &mut self.loaded[self.current.program].as_mut().expect("the program is executed").files[id]
     }
 
+    fn mode(&mut self, id: FileId) -> &mut Option<OpenMode> {
+        &mut self.loaded[self.current.program].as_mut().expect("the program is executed").modes[id]
+    }
+
     /// An indexed or relative file, with the number in its RELATIVE KEY.
     fn keyed(&mut self, id: FileId) -> Result1<(&mut KeyedFile, Option<u64>)> {
         let place = self.programs[self.current.program].files[id].keyed.as_ref().and_then(|k| k.number.as_ref());
@@ -115,8 +119,9 @@ impl Machine<'_> {
         Ok(path(String::from_utf8_lossy(&name).trim_end_matches([' ', '\0'])))
     }
 
-    /// Sets the FILE STATUS. Without one an error ends the program, unless it
-    /// is the end of the file, or an invalid key, and that is `handled`.
+    /// Sets the FILE STATUS, and finds the declarative which is needed, if
+    /// any. An error ends the program without both of them, unless it is the
+    /// end of the file, or an invalid key, and that is `handled`.
     pub(crate) fn done(&mut self, what: &str, id: FileId, status: Status, handled: bool) -> Result1<()> {
         let file = &self.programs[self.current.program].files[id];
         self.outcome = match status[0] {
@@ -124,10 +129,14 @@ impl Machine<'_> {
             b'1' | b'2' => Outcome::Failed,
             _ => Outcome::Error,
         };
+        let is_open = self.outcome != Outcome::Succeeded && !(handled && self.outcome == Outcome::Failed);
+        let mode = self.mode(id);
+        let declarative = |d: &Declarative| d.mode.is_none() || d.mode == *mode;
+        self.declared = file.declaratives.iter().position(declarative).filter(|_| is_open);
         if let Some(place) = &file.status {
             let range = self.range(place)?;
             self.memory[range].copy_from_slice(&status);
-        } else if self.outcome != Outcome::Succeeded && !(handled && self.outcome == Outcome::Failed) {
+        } else if is_open && self.declared.is_none() {
             let [a, b] = status.map(char::from);
             let text = format!("{what} {} ({}) failed with the status {a}{b}", file.name, self.path(file)?.display());
             return Err(Problem::Text(text));
@@ -137,13 +146,25 @@ impl Machine<'_> {
 
     pub(crate) fn open(&mut self, id: FileId, mode: OpenMode) -> Result1<()> {
         let path = self.path(&self.programs[self.current.program].files[id])?;
+        // It stays open as it was if it is already.
+        if !self.file(id).is_open() {
+            *self.mode(id) = Some(mode);
+        }
         let status = self.file(id).open(&path, mode);
-        self.done("opening", id, status, false)
+        self.done("opening", id, status, false)?;
+        if !self.file(id).is_open() && !self.rules().closed_files_have_modes {
+            *self.mode(id) = None;
+        }
+        Ok(())
     }
 
     pub(crate) fn close(&mut self, id: FileId) -> Result1<()> {
         let status = self.file(id).close();
-        self.done("closing", id, status, false)
+        self.done("closing", id, status, false)?;
+        if !self.rules().closed_files_have_modes {
+            *self.mode(id) = None;
+        }
+        Ok(())
     }
 
     pub(crate) fn read(&mut self, id: FileId, by: Reading, handled: bool) -> Result1<()> {

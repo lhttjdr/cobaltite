@@ -14,9 +14,10 @@ use std::io::{self, BufRead, Write};
 use std::ops::Range;
 
 use cobaltite_ir::{
-    Area, Argument, BlockId, Condition, End, Expression, Operand, Operation, Operator, Place, Part, Position, ProcedureId,
+    Area, Argument, BlockId, Condition, Declarative, End, Expression, Operand, Operation, Operator, Place, Part, Position, ProcedureId,
     Program, Rules, Store,
 };
+use cobaltite_runtime::files::OpenMode;
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{
     class_test, compare, display, figurative_bytes, move_to, Arithmetic, Decimal, Exact, Fault, Figurative, Form, Kind,
@@ -81,7 +82,8 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let current = Frame { program: 0, base: 0, parameters: Vec::new(), performs: Vec::new(), then: 0 };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Vec::new(), Vec::new());
-    let mut m = Machine { programs, memory, loaded, current, callers, outcome, input, out, errors, now };
+    let declared = None;
+    let mut m = Machine { programs, memory, loaded, current, callers, outcome, declared, input, out, errors, now };
     m.load(0);
     let result = m.run();
     // Also after a failure, so that they have what was written before it.
@@ -104,6 +106,9 @@ struct Loaded {
     /// Where its data starts in the memory.
     base: usize,
     files: Vec<files::Opened>,
+    /// For each file, how it is or should be opened, see
+    /// [`Rules::closed_files_have_modes`].
+    modes: Vec<Option<OpenMode>>,
     /// The next call starts it anew.
     is_cancelled: bool,
 }
@@ -137,6 +142,8 @@ struct Machine<'a> {
     current: Frame,
     callers: Vec<Frame>,
     outcome: Outcome,
+    /// Which declarative of its file the last operation needs.
+    declared: Option<usize>,
     input: &'a mut dyn BufRead,
     out: &'a mut dyn Write,
     errors: &'a mut dyn Write,
@@ -212,6 +219,7 @@ impl Machine<'_> {
                 let base = l.base;
                 if std::mem::take(&mut l.is_cancelled) {
                     l.files = files();
+                    l.modes.fill(None);
                     self.memory[base..base + p.memory.len()].copy_from_slice(&p.memory);
                 }
                 for part in &p.local {
@@ -222,7 +230,7 @@ impl Machine<'_> {
             none => {
                 let base = self.memory.len();
                 self.memory.extend(&p.memory);
-                *none = Some(Loaded { base, files: files(), is_cancelled: false });
+                *none = Some(Loaded { base, files: files(), modes: vec![None; p.files.len()], is_cancelled: false });
                 base
             }
         }
@@ -346,6 +354,19 @@ impl Machine<'_> {
             End::Return { procedure, next } => match self.current.performs.pop_if(|p| p.last == procedure) {
                 Some(p) => p.then,
                 None => next,
+            },
+            End::Declare { file, then, otherwise } => match self.declared.take() {
+                None => otherwise,
+                Some(i) => {
+                    let program = &self.programs[self.current.program];
+                    let Declarative { first, last, .. } = program.files[file].declaratives[i];
+                    if self.current.performs.iter().any(|p| p.last == last) {
+                        let name = &program.procedures[last];
+                        return Err(Problem::Text(format!("the declarative {name} is needed again before it has come to its end")));
+                    }
+                    self.current.performs.push(Performed { by: at, last, then });
+                    first
+                }
             },
             End::Call { ref program, ref arguments, then, otherwise } => {
                 self.call(program, arguments, then, otherwise)?

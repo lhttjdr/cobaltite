@@ -149,7 +149,8 @@ impl Lowerer<'_> {
             return unsupported(select);
         }
         let is_for_sort = file.is_sort_file;
-        Ok(File { name: name.clone(), assigned, organization, keyed, is_for_sort, record, smallest, length, status })
+        let declaratives = Vec::new();
+        Ok(File { name: name.clone(), assigned, organization, keyed, is_for_sort, record, smallest, length, status, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -269,6 +270,8 @@ impl Lowerer<'_> {
                     let (Some(mode), "fileName") = (mode, n.name().unwrap_or_default()) else { return unsupported(s) };
                     let file = self.file(&n)?;
                     self.add(Operation::Open { file, mode }, s);
+                    let done = self.declare(file, s);
+                    self.declared(done, s);
                 }
             }
         }
@@ -282,6 +285,8 @@ impl Lowerer<'_> {
                 Part::Node(n) if n.is_node_named("fileName") => {
                     let file = self.file(&n)?;
                     self.add(Operation::Close { file }, s);
+                    let done = self.declare(file, s);
+                    self.declared(done, s);
                 }
                 _ => return unsupported(s),
             }
@@ -328,8 +333,11 @@ impl Lowerer<'_> {
             return error(s, text);
         }
         self.add(Operation::Read { file, by, handled: s.has_child(failed) }, s);
+        let done = self.declare(file, s);
         self.got_record(file, into, s)?;
-        self.either(s, failed, succeeded, context)
+        self.either(s, failed, succeeded, context)?;
+        self.declared(done, s);
+        Ok(())
     }
 
     /// The INTO phrase of READ and RETURN.
@@ -413,7 +421,7 @@ impl Lowerer<'_> {
         let file = self.file(&part(s, "fileName")?)?;
         self.keyed(file, s)?;
         self.add(Operation::Delete { file, handled: s.has_child("invalidKey") }, s);
-        self.either(s, "invalidKey", "notInvalidKey", context)
+        self.either_key(file, s, context)
     }
 
     pub fn start(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
@@ -449,7 +457,15 @@ impl Lowerer<'_> {
             Relation::NotEqual => return unsupported(s),
         };
         self.add(Operation::Start { file, key, length, relation, handled: s.has_child("invalidKey") }, s);
-        self.either(s, "invalidKey", "notInvalidKey", context)
+        self.either_key(file, s, context)
+    }
+
+    /// The declarative, and the phrases for what can happen with a key.
+    fn either_key(&mut self, file: FileId, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let done = self.declare(file, s);
+        self.either(s, "invalidKey", "notInvalidKey", context)?;
+        self.declared(done, s);
+        Ok(())
     }
 
     /// The record of WRITE, REWRITE and RELEASE, after the MOVE of a FROM
@@ -506,7 +522,7 @@ impl Lowerer<'_> {
             f.organization = Organization::Print;
         }
         self.add(Operation::Write { file, record, advance, before: before == Some(true), handled }, s);
-        self.either(s, "invalidKey", "notInvalidKey", context)
+        self.either_key(file, s, context)
     }
 
     pub fn rewrite(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
@@ -522,6 +538,6 @@ impl Lowerer<'_> {
         let (file, record) = self.record_of(s, from, false)?;
         let handled = self.handles_key(file, s)?;
         self.add(Operation::Rewrite { file, record, handled }, s);
-        self.either(s, "invalidKey", "notInvalidKey", context)
+        self.either_key(file, s, context)
     }
 }

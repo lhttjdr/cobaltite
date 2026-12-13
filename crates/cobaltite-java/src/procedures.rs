@@ -54,6 +54,9 @@ impl Translator<'_> {
         else {
             return;
         };
+        if let Some(d) = division.child_named("declaratives") {
+            return self.fail(error::<()>(&d, "not supported in Java: DECLARATIVES").unwrap_err());
+        }
         self.fields.methods = Scope::with(&["main", "run", "start", "perform", "execute"]);
         self.check_positions(&division);
         self.add_unit(None, &division);

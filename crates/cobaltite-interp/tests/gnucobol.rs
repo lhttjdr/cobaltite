@@ -142,6 +142,24 @@ fn areas_of_relative_files_and_sort() {
     assert_eq!(shown, "aaqq\n00\ncccc\nbbpp\nend\nend\n");
 }
 
+/// After CLOSE the declarative for the mode is still for the file. For IBM
+/// there is none, so the program ends with an error.
+#[test]
+fn declaratives_of_closed_files() {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-d", std::process::id()));
+    let text = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT A ASSIGN TO '{}'.\nDATA DIVISION.\nFILE SECTION.\nFD A.\n01 AR PIC X(4).\nPROCEDURE DIVISION.\n\
+        DECLARATIVES.\nDI SECTION. USE AFTER ERROR PROCEDURE ON INPUT. DISPLAY 'INPUT'.\n\
+        DO1 SECTION. USE AFTER ERROR PROCEDURE ON OUTPUT. DISPLAY 'OUTPUT'.\nEND DECLARATIVES.\nMAIN SECTION.\n\
+        OPEN OUTPUT A OPEN INPUT A WRITE AR FROM 'a' DISPLAY 'ON' CLOSE A CLOSE A.",
+        file.display()
+    );
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), "OUTPUT\nON\nOUTPUT\n");
+    assert_eq!(outcome(&text, Dialect::Ibm, b""), format!("OUTPUT\nON\nclosing A ({}) failed with the status 42", file.display()));
+    std::fs::remove_file(&file).unwrap();
+}
+
 #[test]
 fn files() {
     let folder = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}", std::process::id()));

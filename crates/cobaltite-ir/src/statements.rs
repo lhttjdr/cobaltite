@@ -89,6 +89,17 @@ impl Lowerer<'_> {
             self.starts.push(start);
             self.ends.push(end);
         }
+        if let Some(declaratives) = division.child_named("declaratives") {
+            if let Err(e) = self.describe_declaratives(&declaratives) {
+                self.fail(e);
+            }
+            // Nothing gets here but by a PERFORM, or after an error.
+            let entry = std::mem::replace(&mut self.current, self.blocks.len());
+            self.block();
+            self.contents(&declaratives, None);
+            self.blocks[self.current].end = End::Leave { or: None };
+            self.current = entry;
+        }
         self.contents(division, None);
         self.blocks[self.current].end = End::Leave { or: None };
     }
@@ -98,9 +109,9 @@ impl Lowerer<'_> {
     fn contents(&mut self, node: &Rc<Tree>, procedure: Option<ProcedureId>) {
         for c in nodes(node) {
             match c.name().unwrap_or_default() {
-                "header" | "paragraphName" | "sectionName" | "segmentNumber" => {}
+                "header" | "paragraphName" | "sectionName" | "segmentNumber" | "declaratives" => {}
                 "sentence" => self.sentence(&c, procedure),
-                "paragraph" | "section" => {
+                "paragraph" | "section" | "declarativeSection" => {
                     let Some(i) = self.program.procedures.iter().position(|p| Rc::ptr_eq(&p.node, &c)) else {
                         self.fail(unsupported::<()>(&c).unwrap_err());
                         continue;
@@ -152,8 +163,10 @@ impl Lowerer<'_> {
             "evaluateStatement" => self.evaluate(&s, context),
             "performStatement" => self.perform(&s, context),
             "setStatement" => self.set(&s),
-            "goToStatement" => self.go_to(&s),
+            "goToStatement" => self.go_to(&s, context),
             "exitStatement" => self.exit(&s, context),
+            // See `describe_declaratives`.
+            "useStatement" => Ok(()),
             "continueStatement" if upper(&s) == "CONTINUE" => Ok(()),
             "nextSentenceStatement" => {
                 self.leave(End::Jump(context.next_sentence), &s);
@@ -597,7 +610,12 @@ impl Lowerer<'_> {
         let (mut phrase, mut body) = (None, None);
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
-                "procedureName" => names.push(self.procedure(&n)?),
+                "procedureName" => {
+                    names.push(self.procedure(&n)?);
+                    if self.declarative_of(names.first().copied()).is_some() != self.declarative_of(names.last().copied()).is_some() {
+                        return error(s, "PERFORM has to be either for DECLARATIVES or for what follows them");
+                    }
+                }
                 "times" | "until" | "varying" => phrase = Some(n),
                 "nestedStatements" => body = Some(n),
                 "end" => {}
@@ -739,8 +757,13 @@ impl Lowerer<'_> {
         }
     }
 
-    fn go_to(&mut self, s: &Rc<Tree>) -> Result<()> {
+    fn go_to(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let names = s.children_named("procedureName");
+        for n in names.iter() {
+            if self.declarative_of(Some(self.procedure(n)?)) != self.declarative_of(context.procedure) {
+                return error(s, "not supported: GO TO into a section of the DECLARATIVES, or out of it");
+            }
+        }
         let targets = names.iter().map(|n| Ok(self.starts[self.procedure(n)?])).collect::<Result<Vec<_>>>()?;
         match (s.child_named("dependingOn"), targets.as_slice()) {
             (Some(on), [_, ..]) => {

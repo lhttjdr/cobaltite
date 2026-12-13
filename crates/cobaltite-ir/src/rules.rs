@@ -53,6 +53,9 @@ pub struct Rules {
     /// record which is shorter leaves the rest of the area as it was, and
     /// WRITE without ADVANCING adds no line.
     pub has_gnucobol_files: bool,
+    /// After CLOSE a declarative for a mode is still for the files which were
+    /// opened in it. Otherwise only for those which are open, or should be.
+    pub closed_files_have_modes: bool,
 }
 
 impl Rules {
@@ -74,6 +77,7 @@ impl Rules {
                 inspects_by_phrase: false,
                 accepts_numbers: false,
                 has_gnucobol_files: false,
+                closed_files_have_modes: false,
             },
             RunLike::GnuCobol => Rules {
                 is_exact: true,
@@ -90,6 +94,7 @@ impl Rules {
                 inspects_by_phrase: true,
                 accepts_numbers: true,
                 has_gnucobol_files: true,
+                closed_files_have_modes: true,
             },
         })
     }

@@ -16,6 +16,10 @@ impl Display for Program {
                 writeln!(f, "    {:?} by {}", k.access, if k.keys.is_empty() { "number" } else { "keys" })?;
                 k.keys.iter().try_for_each(|k| writeln!(f, "    key {}..{}", k.place.start, k.place.end))?;
             }
+            for d in &x.declaratives {
+                let mode = d.mode.map_or(String::new(), |m| format!(" of {}", format!("{m:?}").to_lowercase()));
+                writeln!(f, "    after an error{mode}: {} to the end of {}", d.first, self.procedures[d.last])?;
+            }
         }
         for (i, b) in self.blocks.iter().enumerate() {
             writeln!(f, "{i}:")?;
@@ -182,6 +186,9 @@ impl Display for End {
             }
             End::Perform { first, last, then } => write!(f, "perform {first} to the end of #{last}, then {then}"),
             End::Return { procedure, next } => write!(f, "return from #{procedure}, or go to {next}"),
+            End::Declare { file, then, otherwise } => {
+                write!(f, "perform a declarative of {file}, then {then}; or go to {otherwise}")
+            }
             End::Call { program, arguments, then, otherwise } => {
                 write!(f, "call {program} (")?;
                 for (i, a) in arguments.iter().enumerate() {

@@ -85,6 +85,9 @@ impl Lowerer<'_> {
         let names = phrase.children_named("procedureName");
         let (Some(first), Some(last)) = (names.first(), names.last()) else { return unsupported(&phrase) };
         let (first, last) = (self.procedure(first)?, self.procedure(last)?);
+        if self.declarative_of(Some(first)).or(self.declarative_of(Some(last))).is_some() {
+            return error(&phrase, "not supported: a section of the DECLARATIVES here");
+        }
         let then = self.block();
         self.end(End::Perform { first: self.starts[first], last, then }, s, then);
         Ok(())

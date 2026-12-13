@@ -168,6 +168,11 @@ does with its default configuration. Where the two differ is listed in
 of range end the program with an error for both, and so does a file of `USING` or
 `GIVING` which cannot be read or written.
 
+A declarative which is needed again before it has come to its end, as it has an
+error itself, ends the program with an error too. COBOL does not define that;
+GnuCOBOL executes it again. For IBM the program goes on after a declarative also if
+the error is what its manual calls a critical one, for which that does not tell.
+
 For indexed and relative files some things of cobc 3.2 are taken for mistakes, and
 not followed: a sequential `DELETE` or `REWRITE` of a relative file goes by the
 `RELATIVE KEY` and not by the record which was read, `REWRITE` makes a relative
@@ -190,7 +195,8 @@ file with `ACCESS DYNAMIC`.
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `SORT` for tables, `COLLATING SEQUENCE`, `SORT-RETURN` | ✘ |
 | `OPTIONAL` files, `READ PREVIOUS`, locks | ✘ |
-| Declaratives, reports | ✘ |
+| Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
+| Other declaratives, `GO TO` out of one, reports | ✘ |
 | `ACCEPT` from the standard input, the date and the time | ✔ |
 | Screens, `ACCEPT` from the environment | ✘ |
 | Intrinsic functions for characters, dates, integers, `NUMVAL`, `SUM`, `MAX` and the like | ✔ |
@@ -219,7 +225,7 @@ program with anything which is not supported. It only follows the rules of
 | `CALL`, `CANCEL`, `LINKAGE SECTION` | ◐ for the programs given together, by literal names, and without recursion; what is passed cannot overlap |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files | ◐ with one record layout in use for each file |
 | `INDEXED` and `RELATIVE` files, `SORT`, `RECORD VARYING ... DEPENDING ON` | ✘ |
-| Nested programs, `LOCAL-STORAGE SECTION` | ✘ |
+| Nested programs, `LOCAL-STORAGE SECTION`, declaratives | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, intrinsic functions | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole, `RENAMES` | ✘ |
 
