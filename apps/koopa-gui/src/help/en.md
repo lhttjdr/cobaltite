@@ -84,8 +84,10 @@ in the project, and the copybooks which were not found.
   left, the rest at the right. **Whole program** puts all paragraphs into one
   box. What a program which is called does with its arguments is known if it is
   in the project; otherwise the lines go both ways, and say so when pointed at.
-  The tables of dynamic SQL are shown if its text is a literal, or an item
-  which only gets literals by VALUE and MOVE. Segments are only shown for EXEC
+  The tables of dynamic SQL are shown as far as its text can be told from
+  literals, MOVE, STRING and groups. A part which is not known, as it comes from
+  a file or the user, is a `?`, such as `ORDERS_?`; what is put in there may
+  name further tables. Segments are only shown for EXEC
   DLI, not for calls of CBLTDLI.
 - **XPath** queries the syntax tree, for example `//paragraph/paragraphName`
   or `count(//dataDescriptionEntry)`.

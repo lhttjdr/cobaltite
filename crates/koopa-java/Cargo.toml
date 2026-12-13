@@ -1,0 +1,16 @@
+[package]
+name = "koopa-java"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Translates COBOL programs to Java which is meant to be read and maintained"
+
+[dependencies]
+koopa-core = { path = "../koopa-core" }
+koopa-ir = { path = "../koopa-ir" }
+koopa-runtime = { path = "../koopa-runtime" }
+koopa-semantics = { path = "../koopa-semantics" }
+
+[dev-dependencies]
+koopa-interp = { path = "../koopa-interp" }
+koopa-parser = { path = "../koopa-parser" }

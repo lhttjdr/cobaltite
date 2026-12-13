@@ -9,7 +9,8 @@ use koopa_core::trees::Tree;
 use crate::calls::{self, Passed, Passing};
 use crate::flow::{StepId, StepKind};
 use crate::syntax::*;
-use crate::{embedded, Definition, File, Outcome, Program, ProgramId, Target};
+use crate::texts::{Texts, HOLE};
+use crate::{embedded, Definition, File, Program, ProgramId};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum StoreKind {
@@ -44,7 +45,7 @@ pub enum StoreKind {
 pub struct Store {
     pub kind: StoreKind,
     /// Upper case; as it is written if that is the name of an item, of which
-    /// the value is not known.
+    /// the value is not known. With `?` for a part which is not known.
     pub name: String,
     /// What a file is assigned to, or the channel of a container.
     pub detail: String,
@@ -78,6 +79,9 @@ pub struct DataFlow {
     pub transfers: Vec<Transfer>,
 }
 
+/// A name for what is not known in the text of an SQL statement.
+const UNKNOWN: &str = "KOOPA9UNKNOWN9";
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Way {
     In,
@@ -103,11 +107,7 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
         programs,
         id,
         parse_sql: context.parse_sql,
-        targets: p
-            .references
-            .iter()
-            .filter_map(|r| if let Outcome::Resolved(t) = r.outcome { Some((Rc::as_ptr(&r.node), t)) } else { None })
-            .collect(),
+        texts: Texts::new(programs, id),
         cursors: HashMap::new(),
         prepared: HashMap::new(),
         stores: Vec::new(),
@@ -191,7 +191,7 @@ struct Finder<'a> {
     programs: &'a [Program],
     id: ProgramId,
     parse_sql: &'a dyn Fn(&str) -> Option<Rc<Tree>>,
-    targets: HashMap<*const Tree, Target>,
+    texts: Texts<'a>,
     /// The declarations of SQL cursors.
     cursors: HashMap<String, Rc<Tree>>,
     /// What PREPARE makes an SQL statement of, by its name. `None` for what is
@@ -237,18 +237,9 @@ impl Finder<'_> {
         }
     }
 
-    fn target(&self, node: &Rc<Tree>) -> Option<Target> {
-        if let Some(&t) = self.targets.get(&Rc::as_ptr(node)) {
-            return Some(t);
-        }
-        let skip = ["subscript", "referenceModifier", "qualifier"];
-        let inside = node.children().into_iter().filter(|c| c.is_node() && !skip.iter().any(|s| c.is_node_named(s)));
-        inside.into_iter().find_map(|c| self.target(&c))
-    }
-
     /// By the name of the file, or that of a record of it.
     fn file(&mut self, name: &Rc<Tree>, way: Way) {
-        let file = self.target(name).and_then(|t| {
+        let file = self.texts.target(name).and_then(|t| {
             let p = &self.programs[t.program];
             match t.definition {
                 Definition::File(f) => Some(&p.files[f]),
@@ -351,21 +342,22 @@ impl Finder<'_> {
         }
     }
 
-    /// The texts an item can have, if these are known.
-    fn texts(&self, name: &Rc<Tree>) -> Option<Vec<String>> {
-        let target = self.target(name)?;
-        let p = &self.programs[target.program];
-        let mut definition = target.definition;
-        if let Definition::Item(i) = definition {
-            // A VARCHAR: its length, and its text.
-            if let [_, text] = p.items[i].children[..] {
-                if p.items[text].level == 49 {
-                    definition = Definition::Item(text);
-                }
-            }
+    /// The names which an item can have in it, or else its own.
+    fn names(&self, item: &Rc<Tree>, own: &str) -> Vec<String> {
+        let name = |t: Option<String>| t.map_or_else(|| own.to_uppercase(), |t| t.replace(HOLE, "?").trim().to_uppercase());
+        let mut out: Vec<String> = self.texts.at(item, self.step).into_iter().map(name).collect();
+        out.dedup();
+        out
+    }
+
+    /// A table in an SQL statement, of which parts may not be known.
+    fn table(&mut self, name: String, way: Way) {
+        let name = name.replace(UNKNOWN, "?");
+        if name.chars().all(|c| matches!(c, '?' | '.')) {
+            self.add(StoreKind::DynamicSql, String::new(), way);
+        } else {
+            self.add(StoreKind::Table, name, way);
         }
-        let texts = calls::texts(self.programs, self.id, Target { definition, ..target })?;
-        (!texts.is_empty()).then_some(texts)
     }
 
     // -- SQL -----------------------------------------------------------------
@@ -387,7 +379,7 @@ impl Finder<'_> {
                     self.add(StoreKind::Cursor, cursor, Way::In);
                 }
                 for (name, _) in read.into_iter().flatten() {
-                    self.add(StoreKind::Table, name, Way::In);
+                    self.table(name, Way::In);
                 }
             }
             "executeStatement" => {
@@ -396,7 +388,7 @@ impl Finder<'_> {
                 self.dynamic(statements);
             }
             "executeImmediateStatement" => {
-                let statements = self.given(&s);
+                let statements = self.given(&s, self.step);
                 self.dynamic(statements);
             }
             "callStatement" => {
@@ -407,7 +399,7 @@ impl Finder<'_> {
             }
             _ => {
                 for (name, way) in tables(exec) {
-                    self.add(StoreKind::Table, name, way);
+                    self.table(name, way);
                 }
             }
         }
@@ -424,34 +416,36 @@ impl Finder<'_> {
     }
 
     /// The statements which the text in a PREPARE or EXECUTE IMMEDIATE can be.
-    fn given(&self, s: &Rc<Tree>) -> Vec<Option<Rc<Tree>>> {
+    fn given(&self, s: &Rc<Tree>, step: StepId) -> Vec<Option<Rc<Tree>>> {
         let mut from = s.children().into_iter().filter(|c| !c.is_node() || !["identifier", "prepareInto"].iter().any(|n| c.is_node_named(n)));
         // After FROM or IMMEDIATE; an expression has more than that one part.
         from.by_ref().find(|c| c.token().is_some_and(|t| matches!(t.text().to_uppercase().as_str(), "FROM" | "IMMEDIATE")));
         let parts: Vec<_> = from.filter(has_text_in).collect();
         let [part] = &parts[..] else { return vec![None] };
         let texts = match first_below(part, "hostParameterName").or_else(|| part.is_node_named("hostParameterName").then(|| part.clone())) {
-            Some(name) => self.texts(&name),
-            None => calls::text_in(&text_of(part)).map(|t| vec![t]),
+            Some(name) => self.texts.at(&name, step),
+            None => vec![calls::text_in(&text_of(part))],
         };
-        let parse = |t: &String| {
+        let parse = |t: String| {
             let exec = (self.parse_sql)(t.trim().trim_end_matches(';'))?;
             let statement = first_below(&exec, "sqlStatement")?.children().into_iter().find(|c| c.is_node())?;
             // One of these in another one is an error.
             let is_known = !["unknown", "executeStatement", "executeImmediateStatement", "fetchStatement"].iter().any(|n| statement.is_node_named(n));
             is_known.then_some(exec)
         };
-        texts.map_or_else(|| vec![None], |all| all.iter().map(parse).collect())
+        // A part which is not known can be a name, or a number.
+        let parse = |t: Option<String>| t.and_then(|t| parse(t.replace(HOLE, UNKNOWN)).or_else(|| parse(t.replace(HOLE, "0"))));
+        texts.into_iter().map(parse).collect()
     }
 
     fn prepared_statements(&mut self) {
         let programs = self.programs;
-        for step in &programs[self.id].flow.steps {
+        for (id, step) in programs[self.id].flow.steps.iter().enumerate() {
             let StepKind::Statement(statement) = &step.kind else { continue };
             let Some(exec) = statement.child_named("execSQLStatement") else { continue };
             let Some(s) = first_below(&exec, "prepareStatement") else { continue };
             let Some(name) = s.child_named("identifier") else { continue };
-            let given = self.given(&s);
+            let given = self.given(&s, id);
             self.prepared.entry(name_of(&name)).or_default().extend(given);
         }
     }
@@ -471,8 +465,7 @@ impl Finder<'_> {
             if let Some(literal) = calls::text_in(&text) {
                 return vec![literal.trim().to_uppercase()];
             }
-            let texts = if text.contains('(') { None } else { self.texts(v) };
-            texts.map_or_else(|| vec![text.to_uppercase()], |t| t.iter().map(|t| t.trim().to_uppercase()).collect())
+            if text.contains('(') { vec![text.to_uppercase()] } else { self.names(v, &text) }
         };
         if has(&["CONTAINER"]) {
             let of = |container: &str, channel: &[&str]| {
@@ -542,7 +535,7 @@ impl Finder<'_> {
                     let text = text_of(&v);
                     // The name itself, or in more parentheses an item which has it.
                     let names = match text.strip_prefix('(') {
-                        Some(item) => self.texts(&v).unwrap_or_else(|| vec![item.trim_end_matches(')').trim().to_string()]),
+                        Some(item) => self.names(&v, item.trim_end_matches(')').trim()),
                         None => vec![calls::text_in(&text).unwrap_or(text)],
                     };
                     segments.push((names.iter().map(|n| n.trim().to_uppercase()).collect(), false));

@@ -144,7 +144,7 @@ Programs are executed by the rules of IBM or GnuCOBOL only, see
 | Flow of data to files, tables, screens and programs | ✘ | ✔ as a diagram |
 | Definitions, references, search in a project | ✘ | ✔ |
 | Executing programs | `run`, `ir` | ✘ |
-| Translating to Java | ⏳ | ✘ |
+| Translating to Java | ◐ `java` | ✘ |
 | Editing sources | – | ✘ |
 
 ## Source formats and embedded languages
@@ -193,6 +193,27 @@ of range end the program with an error for both.
 | `EXEC SQL`, `EXEC CICS`, `EXEC DLI` | ✘ |
 | `XML` and `JSON` statements, object-oriented COBOL | ✘ |
 
+## Translating to Java
+
+`koopa java` makes a class of each program, for Java 17 or later, and refuses a
+program with anything which is not supported. It only follows the rules of
+`--dialect IBM`.
+
+| | State |
+| --- | --- |
+| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ✔ |
+| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY` | ✔ |
+| `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables | ✔ |
+| `REDEFINES` | ◐ if only one of the items is used, or it gives a table its values |
+| Groups used as a whole | ◐ without tables, and packed or signed numbers |
+| `CALL`, files, nested programs, `LINKAGE SECTION` | ✘ |
+| `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, intrinsic functions | ✘ |
+| `OCCURS DEPENDING ON` for a group used as a whole, `RENAMES` | ✘ |
+
+Two things are not defined in COBOL, and can differ from `koopa run`: what is in
+an item without `VALUE`, and a `PERFORM` which is executed again before it has
+come back. A note tells of the second.
+
 ## What it was compared with
 
 | What | With | Result |
@@ -203,6 +224,7 @@ of range end the program with an error for both.
 | Where items are used | `cobc -Xref`, 423 programs of the NIST suite | about 97 % of 129,223 references the same; the rest was sampled |
 | Executing programs for `GC` | GnuCOBOL 3.2, 160 random programs with arithmetic and strings | 26,319 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../crates/koopa-interp/examples/fuzz_cobc.rs) |
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
+| Translating to Java | `koopa run`, 1,100 random programs with arithmetic and `MOVE`, 1,700 with `PERFORM` and `GO TO` | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
 
 ## Platforms
 

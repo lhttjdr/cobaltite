@@ -1,0 +1,423 @@
+//! Text, and conditions.
+
+use koopa_ir::{Condition, Expression, Operand, Part, Place, Relation};
+use koopa_runtime::{figurative_bytes, Class, Decimal, Figurative, Kind, Repr, SignPlace};
+
+use crate::numbers::{field_type, power, shown, Num, Type, PRIMARY};
+use crate::places::{literal, number_of};
+use crate::syntax::Result;
+use crate::Translator;
+
+/// Characters in Java, in both forms.
+#[derive(Clone, Debug)]
+pub(crate) struct Text {
+    /// Without spaces at the end.
+    pub code: String,
+    /// With them.
+    pub full: String,
+    /// How many there are at most, with spaces.
+    pub size: usize,
+    pub is_constant: bool,
+}
+
+impl Text {
+    fn of(code: String, size: usize) -> Text {
+        Text { full: format!("Cobol.pad({code}, {size})"), code, size, is_constant: false }
+    }
+
+    fn constant(bytes: &[u8]) -> Text {
+        let end = bytes.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
+        Text { code: quoted(&bytes[..end]), full: quoted(bytes), size: bytes.len(), is_constant: true }
+    }
+}
+
+/// A string literal for characters which are a single byte each.
+pub(crate) fn quoted(bytes: &[u8]) -> String {
+    // "----------"
+    if bytes.len() > 12 && bytes.iter().all(|b| *b == bytes[0]) {
+        return format!("{}.repeat({})", quoted(&bytes[..1]), bytes.len());
+    }
+    let mut out = String::from("\"");
+    for b in bytes {
+        match b {
+            b'"' => out.push_str("\\\""),
+            b'\\' => out.push_str("\\\\"),
+            b' '..=b'~' => out.push(*b as char),
+            _ => out.push_str(&format!("\\{b:03o}")),
+        }
+    }
+    out + "\""
+}
+
+/// A condition in Java, and how tightly its operator binds.
+#[derive(Clone, Debug)]
+pub(crate) struct Test {
+    pub code: String,
+    precedence: u8,
+}
+
+const OR: u8 = 0;
+const AND: u8 = 1;
+const RELATION: u8 = 2;
+const NOT: u8 = 3;
+const SIMPLE: u8 = 4;
+
+impl Test {
+    fn at(&self, precedence: u8) -> String {
+        if self.precedence >= precedence { self.code.clone() } else { format!("({})", self.code) }
+    }
+
+    fn simple(code: String, negated: bool) -> Test {
+        if negated { Test { code: format!("!{code}"), precedence: NOT } } else { Test { code, precedence: SIMPLE } }
+    }
+
+    fn relation(a: String, r: Relation, b: &str) -> Test {
+        let sign = match r {
+            Relation::Less => "<",
+            Relation::LessOrEqual => "<=",
+            Relation::Equal => "==",
+            Relation::NotEqual => "!=",
+            Relation::GreaterOrEqual => ">=",
+            Relation::Greater => ">",
+        };
+        Test { code: format!("{a} {sign} {b}"), precedence: RELATION }
+    }
+}
+
+impl Translator<'_> {
+    /// Characters; `size` is for figurative constants.
+    fn text(&mut self, o: &Operand, size: usize) -> Result<Text> {
+        Ok(match o {
+            Operand::Text(t) if !t.is_ascii() => {
+                return self.no("characters other than ASCII in data: one can take several bytes in COBOL");
+            }
+            Operand::Text(t) => Text::constant(t),
+            Operand::Number(n, digits) => {
+                Text::constant(format!("{:0width$}", n.value.unsigned_abs(), width = *digits as usize).as_bytes())
+            }
+            Operand::Figurative(Figurative::All(t)) if !t.is_ascii() => {
+                return self.no("characters other than ASCII in data");
+            }
+            Operand::Figurative(f) => Text::constant(&figurative_bytes(f, size)),
+            Operand::Item(p) => self.text_of(p)?,
+            Operand::Function(_) => return self.no("functions"),
+        })
+    }
+
+    /// A literal without spaces at its end.
+    pub fn constant_text(&mut self, o: &Operand) -> Result<String> {
+        Ok(self.text(o, 0)?.code)
+    }
+
+    /// The size of an item of which a place may be a part.
+    fn whole_size(&self, p: &Place) -> usize {
+        let layout = p.item.and_then(|i| self.program.items[i].layout).filter(|_| p.part.is_some());
+        layout.map_or(p.size, |l| l.size as usize)
+    }
+
+    fn is_group(&self, p: &Place) -> bool {
+        p.item.is_some_and(|i| self.program.items[i].is_group())
+    }
+
+    fn text_of(&mut self, p: &Place) -> Result<Text> {
+        let whole = self.whole_size(p);
+        let path = self.path(p)?;
+        let number = number_of(p).or_else(|| crate::data::number_of_item(self.program, p.item?));
+        let text = if self.is_group(p) {
+            self.fields.read_as_text.insert(p.item.expect("a group"));
+            let full = format!("{path}.text()");
+            Text { code: format!("Cobol.strip({full})"), full, size: whole, is_constant: false }
+        } else if let Some(n) = number {
+            // Only integers can be used like this.
+            if n.scale != 0 || (p.part.is_some() && n.signed) {
+                return self.no(format!("the characters of the number {}", p.name));
+            }
+            let code = format!("Cobol.digits({path}, {})", n.digits);
+            Text { full: code.clone(), code, size: n.digits as usize, is_constant: false }
+        } else {
+            Text::of(path, whole)
+        };
+        let Some(part) = &p.part else { return Ok(text) };
+        let (start, length, size) = self.part(part, whole)?;
+        let source = if self.is_group(p) { &text.full } else { &text.code };
+        let code = format!("Cobol.part({source}, {whole}, {start}, {length})");
+        Ok(Text { full: format!("Cobol.pad({code}, {length})"), code, size, is_constant: false })
+    }
+
+    /// The start and length of a part of a text, and the most it can be.
+    fn part(&mut self, part: &Part, whole: usize) -> Result<(String, String, usize)> {
+        let start = self.integer(&part.start)?.code;
+        let known = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok());
+        Ok(match (&part.length, known(&part.start)) {
+            (Some(e), _) => (start, self.integer(e)?.code, known(e).unwrap_or(whole)),
+            (None, Some(n)) => {
+                let rest = (whole + 1).saturating_sub(n);
+                (start, rest.to_string(), rest)
+            }
+            (None, None) => {
+                let rest = format!("{} - ({start})", whole + 1);
+                (start, rest, whole)
+            }
+        })
+    }
+
+    /// The statement for `MOVE from TO to`.
+    pub fn moved(&mut self, from: &Operand, to: &Place) -> Result<String> {
+        let target = self.path(to)?;
+        if number_of(to).is_some() {
+            let value = self.numeric(from)?;
+            return Ok(format!("{target} = {}", self.stored(value, to, false)?));
+        }
+        if let Some(part) = &to.part {
+            if to.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some() {
+                return self.no(format!("setting some of the digits of {}", to.name));
+            }
+            let whole = self.whole_size(to);
+            let (start, length, size) = self.part(part, whole)?;
+            if size == whole && !matches!(from, Operand::Text(_) | Operand::Item(_) | Operand::Figurative(Figurative::Space)) {
+                return self.no("a constant for a part of unknown length");
+            }
+            let text = self.text(from, size)?;
+            let old = self.text_of(&Place { part: None, size: whole, ..to.clone() })?;
+            let source = if self.is_group(to) { old.full } else { old.code };
+            let new = format!("Cobol.replace({source}, {whole}, {start}, {length}, {})", text.code);
+            return Ok(self.set_text(to, &target, &new));
+        }
+        Ok(match &*to.kind {
+            Kind::Edited(e) if e.is_numeric => {
+                let n = self.numeric(from)?;
+                format!("{target} = {}", self.edited(n, to))
+            }
+            Kind::Edited(_) => {
+                let text = self.text(from, to.size)?;
+                format!("{target} = Cobol.editText({}, \"{}\")", text.full, self.picture(to))
+            }
+            Kind::RightText => {
+                let text = self.text(from, to.size)?;
+                format!("{target} = Cobol.right({}, {})", text.full, to.size)
+            }
+            _ => {
+                let text = self.text(from, to.size)?;
+                let code = if self.is_group(to) && !text.is_constant {
+                    text.full
+                } else if text.size <= to.size {
+                    text.code
+                } else if let Operand::Text(t) = from {
+                    self.note(format!("{} has room for {} of these {} characters", to.name, to.size, t.len()));
+                    Text::constant(&t[..to.size]).code
+                } else {
+                    self.note(format!("{} has room for {} of {} characters", to.name, to.size, text.size));
+                    format!("Cobol.left({}, {})", text.code, to.size)
+                };
+                self.set_text(to, &target, &code)
+            }
+        })
+    }
+
+    fn set_text(&mut self, to: &Place, target: &str, code: &str) -> String {
+        if self.is_group(to) {
+            self.fields.set_as_text.insert(to.item.expect("a group"));
+            format!("{target}.set({code})")
+        } else {
+            format!("{target} = {code}")
+        }
+    }
+
+    /// The picture of an edited item, as it is written.
+    fn picture(&self, p: &Place) -> String {
+        let picture = p.item.and_then(|i| self.program.items[i].picture.as_ref());
+        picture.map(|p| p.text.replace('\\', "\\\\")).unwrap_or_default()
+    }
+
+    /// A number in a numeric-edited item.
+    pub fn edited(&mut self, n: Num, p: &Place) -> String {
+        let item = &self.program.items[p.item.expect("an edited item")];
+        let comma = self.program.pictures.decimal_point_is_comma;
+        let more = if comma || item.blank_when_zero { format!(", {comma}, {}", item.blank_when_zero) } else { String::new() };
+        let value = if n.kind == Type::Big || n.literal.is_some() { n.big() } else { n.code };
+        format!("Cobol.edit({value}, \"{}\"{more})", self.picture(p))
+    }
+
+    /// What is moved to a number.
+    fn numeric(&mut self, from: &Operand) -> Result<Num> {
+        match from {
+            Operand::Number(n, _) => Ok(Num::literal(*n)),
+            Operand::Figurative(Figurative::Zero) => Ok(Num::literal(Decimal::ZERO)),
+            Operand::Item(p) if number_of(p).is_some() => self.number(&Expression::Item(p.clone())),
+            Operand::Text(t) if t.len() <= 18 && t.iter().all(u8::is_ascii_digit) => {
+                let text = std::str::from_utf8(t).expect("digits");
+                Ok(Num::literal(Decimal::parse(text).expect("digits")))
+            }
+            _ => {
+                let text = self.text(from, 1)?;
+                let max = power(text.size.min(31) as u32) - 1;
+                Ok(Num::new(format!("Cobol.number({})", text.full), PRIMARY, Type::Big, max, 0, false))
+            }
+        }
+    }
+
+    /// What DISPLAY shows.
+    pub fn displayed(&mut self, o: &Operand) -> Result<String> {
+        match o {
+            Operand::Text(t) | Operand::Figurative(Figurative::All(t)) => match std::str::from_utf8(t) {
+                Ok(s) if !s.is_ascii() => Ok(format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))),
+                _ => Ok(quoted(t)),
+            },
+            Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
+            Operand::Item(p) => match number_of(p) {
+                Some(n) if n.signed && n.repr == Repr::Zoned(SignPlace::Trailing) => {
+                    self.no(format!("DISPLAY of {}, which has its sign at the end", p.name))
+                }
+                Some(n) if field_type(&n, p.size).is_some() => {
+                    Ok(format!("Cobol.show({}, \"{}\")", self.path(p)?, shown(&n, p.size)))
+                }
+                Some(_) => self.no(format!("the PICTURE of {}", p.name)),
+                None => Ok(self.text_of(p)?.full),
+            },
+            Operand::Function(_) => self.no("functions"),
+            Operand::Number(..) => unreachable!("is displayed as it is written"),
+        }
+    }
+
+    // -- conditions ----------------------------------------------------------
+
+    pub fn test(&mut self, c: &Condition, negated: bool) -> Result<Test> {
+        if let Some(named) = self.named(c, negated)? {
+            return Ok(named);
+        }
+        let relation = |r: &Relation| if negated { r.inverse() } else { *r };
+        Ok(match c {
+            Condition::Always(b) => Test { code: (*b != negated).to_string(), precedence: SIMPLE },
+            Condition::Not(c) => self.test(c, !negated)?,
+            Condition::And(a, b) | Condition::Or(a, b) => {
+                let is_and = matches!(c, Condition::And(..));
+                // What does not matter, as from WHEN ANY.
+                let other = match (&**a, &**b) {
+                    (Condition::Always(x), o) | (o, Condition::Always(x)) if *x == is_and => Some(o),
+                    _ => None,
+                };
+                if let Some(other) = other {
+                    return self.test(other, negated);
+                }
+                let (a, b) = (self.test(a, false)?, self.test(b, false)?);
+                let (sign, precedence) = if is_and { ("&&", AND) } else { ("||", OR) };
+                let code = format!("{} {sign} {}", a.at(precedence), b.at(precedence));
+                if negated { Test::simple(format!("({code})"), true) } else { Test { code, precedence } }
+            }
+            Condition::Numbers(a, r, b) => {
+                let (a, b) = (self.number(a)?, self.number(b)?);
+                compare_numbers(a, relation(r), b)
+            }
+            Condition::Texts(a, r, b) => {
+                let sizes = (self.known_size(a)?, self.known_size(b)?);
+                let depends = |o: &Operand| matches!(o, Operand::Figurative(f) if *f != Figurative::Space);
+                if (depends(a) && sizes.1.is_none()) || (depends(b) && sizes.0.is_none()) {
+                    return self.no("comparing a constant with a text of unknown length");
+                }
+                let (a, b) = (self.text(a, sizes.1.unwrap_or(1))?, self.text(b, sizes.0.unwrap_or(1))?);
+                compare_texts(a, relation(r), b)
+            }
+            Condition::Class(p, class) => {
+                if number_of(p).is_some() {
+                    return self.no(format!("whether {} is NUMERIC, as a number always is in Java", p.name));
+                }
+                let name = match class {
+                    Class::Numeric => "isNumeric",
+                    Class::Alphabetic => "isAlphabetic",
+                    Class::AlphabeticLower => "isLowerCase",
+                    Class::AlphabeticUpper => "isUpperCase",
+                };
+                Test::simple(format!("Cobol.{name}({})", self.text_of(p)?.full), negated)
+            }
+            Condition::Failed | Condition::Succeeded => return self.no("this condition"),
+        })
+    }
+
+    fn known_size(&mut self, o: &Operand) -> Result<Option<usize>> {
+        Ok(match o {
+            Operand::Figurative(_) => None,
+            Operand::Function(_) => return self.no("functions"),
+            Operand::Item(p) => {
+                let is_known = p.part.as_ref().is_none_or(|x| literal(x.length.as_ref().unwrap_or(&x.start)).is_some());
+                let size = self.text_of(p)?.size;
+                is_known.then_some(size)
+            }
+            Operand::Text(_) | Operand::Number(..) => Some(self.text(o, 0)?.size),
+        })
+    }
+
+    /// For the name of a condition: the method with it.
+    fn named(&mut self, c: &Condition, negated: bool) -> Result<Option<Test>> {
+        let mut places = Vec::new();
+        if self.relative || !leaves(c, &mut places) {
+            return Ok(None);
+        }
+        let first = places[0];
+        // These places have the name of the condition.
+        let is_it = |k: &koopa_semantics::Condition| Some(k.item) == first.item && k.name == first.name;
+        let Some(id) = self.program.conditions.iter().position(is_it) else { return Ok(None) };
+        let condition = &self.program.conditions[id];
+        let values = condition.node.child_named("valueClause").map_or(0, |v| v.children_named("literal").len());
+        let is_whole = places.len() == values && places.iter().all(|p| p.name == first.name && p.item == first.item);
+        if !is_whole || self.program.items[condition.item].occurs.is_some() {
+            return Ok(None);
+        }
+        let path = self.path(first)?;
+        let owner = path.rfind('.').map_or("", |i| &path[..=i]);
+        let code = format!("{owner}{}()", self.fields.condition_names[&id]);
+        self.conditions.insert(id, c.clone());
+        Ok(Some(Test::simple(code, negated)))
+    }
+}
+
+/// The items which are compared with constants; false if there is something
+/// else in the condition.
+fn leaves<'c>(c: &'c Condition, out: &mut Vec<&'c Place>) -> bool {
+    match c {
+        Condition::And(a, b) | Condition::Or(a, b) => leaves(a, out) && leaves(b, out),
+        Condition::Numbers(Expression::Item(p), _, Expression::Number(_)) => {
+            out.push(p);
+            true
+        }
+        Condition::Texts(Operand::Item(p), _, o) if !matches!(o, Operand::Item(_)) => {
+            out.push(p);
+            true
+        }
+        _ => false,
+    }
+}
+
+/// For the operands the other way round.
+fn turned(r: Relation) -> Relation {
+    match r {
+        Relation::Less => Relation::Greater,
+        Relation::LessOrEqual => Relation::GreaterOrEqual,
+        Relation::GreaterOrEqual => Relation::LessOrEqual,
+        Relation::Greater => Relation::Less,
+        same => same,
+    }
+}
+
+fn compare_numbers(a: Num, r: Relation, b: Num) -> Test {
+    if a.kind < Type::Big && b.kind < Type::Big {
+        return Test::relation(a.code, r, &b.code);
+    }
+    if a.literal.is_some() && b.literal.is_none() {
+        return compare_numbers(b, turned(r), a);
+    }
+    if b.literal.is_some_and(Decimal::is_zero) {
+        return Test::relation(format!("{}.signum()", a.big()), r, "0");
+    }
+    Test::relation(format!("{}.compareTo({})", a.big(), b.big()), r, "0")
+}
+
+fn compare_texts(a: Text, r: Relation, b: Text) -> Test {
+    if a.is_constant && !b.is_constant {
+        return compare_texts(b, turned(r), a);
+    }
+    if !matches!(r, Relation::Equal | Relation::NotEqual) {
+        return Test::relation(format!("Cobol.compare({}, {})", a.code, b.code), r, "0");
+    }
+    let code = if b.code == "\"\"" { format!("{}.isEmpty()", a.code) } else { format!("{}.equals({})", a.code, b.code) };
+    Test::simple(code, r == Relation::NotEqual)
+}

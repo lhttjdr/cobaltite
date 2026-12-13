@@ -58,6 +58,7 @@ fn check(procedure: &str, expected: &str) {
          SELECT F ASSIGN TO 'IN.DAT'. SELECT G ASSIGN TO OUTDD. SELECT S ASSIGN TO SORTWK. SELECT H ASSIGN TO PRT.\n\
          DATA DIVISION.\nFILE SECTION.\nFD F.\n01 F-REC.\n  05 F-KEY PIC X.\nFD G.\n01 G-REC PIC X.\nFD H REPORT IS R1.\nSD S.\n01 S-REC PIC X.\n\
          WORKING-STORAGE SECTION.\n01 N PIC 9.\n01 PGM PIC X(8).\n01 X PIC X.\n01 Q PIC X(80).\n01 V.\n  49 V-LEN PIC S9(4) COMP.\n  49 V-TEXT PIC X(80).\n\
+         01 W.\n  05 FILLER PIC X(14) VALUE 'DELETE FROM S.'.\n  05 W-NAME PIC X(8).\n  05 FILLER PIC X(12) VALUE ' WHERE C = 1'.\n\
          REPORT SECTION.\nRD R1.\n01 LINE-1 TYPE DETAIL LINE PLUS 1.\n  05 COLUMN 1 PIC X SOURCE X.\n\
          PROCEDURE DIVISION.\n{procedure}\n"
     );
@@ -144,11 +145,12 @@ fn sql() {
         &format!("A. {cursor} {} {} {}\nB. {}", move_to("SELECT C FROM T1 WHERE C = ?"), exec("PREPARE S2 FROM :Q"), exec("OPEN C2"), exec("FETCH C2 INTO :X")),
         "B<T1",
     );
-    // One of two; or not at all.
-    check(
-        &format!("A. {} {} {}", move_to("DELETE FROM T1"), move_to("DELETE FROM T2"), exec("EXECUTE IMMEDIATE :Q")),
-        "A>T1 A>T2",
-    );
+    // The last one counts; or one of two; or not at all.
+    let (one, two, run) = (move_to("DELETE FROM T1"), move_to("DELETE FROM T2"), exec("EXECUTE IMMEDIATE :Q"));
+    check(&format!("A. {one} {two} {run}"), "A>T2");
+    let choice = format!("IF N = 1 {} ELSE {} END-IF.", one.trim_end_matches('.'), two.trim_end_matches('.'));
+    check(&format!("A. {choice} {run}"), "A>T1 A>T2");
+    check(&format!("A. PERFORM B. PERFORM D. STOP RUN.\nB. {one}\nC. {two}\nD. {run}"), "D>T1");
     check(&format!("A. {} ACCEPT Q. {}", move_to("DELETE FROM T1"), exec("EXECUTE IMMEDIATE :Q")), "A<terminal A-sql");
     check(&format!("A. {} {}", exec("PREPARE S3 FROM :Q"), exec("EXECUTE S3")), "A-sql");
     // A VARCHAR.
@@ -193,4 +195,72 @@ fn ims() {
     check(&format!("A. {}", exec("GN USING PCB(1) SEGMENT(CUST) INTO(X) SEGMENT(ORD) INTO(Q)")), "A<Segment:CUST A<Segment:ORD");
     check(&format!("A. {} {}", exec("GN USING PCB(2) INTO(X)"), exec("DLET SEGMENT(CUST) FROM(X)")), "A<Segment:PCB(2) A>Segment:CUST");
     check(&format!("A. MOVE 'CUST' TO PGM. {} {}", exec("GU SEGMENT((PGM)) INTO(X)"), exec("CHKP ID(X)")), "A<Segment:CUST");
+}
+
+/// What an EXECUTE IMMEDIATE in a last paragraph E does.
+#[track_caller]
+fn check_sql(before: &str, expected: &str) {
+    check(&format!("{before}\nE. EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC."), expected);
+}
+
+#[test]
+fn sql_put_together() {
+    check_sql("STRING 'DELETE FROM T1 WHERE C = ' N DELIMITED BY SIZE INTO Q.", "E>T1");
+    check_sql("ACCEPT X. STRING 'DELETE FROM T_' X ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "<terminal E>T_?");
+    // Of the first one only DELETE is taken.
+    check_sql("MOVE 'T7' TO PGM. STRING 'DELETE FROM S.' PGM DELIMITED BY SPACE ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "E-sql");
+    check_sql("ACCEPT PGM. STRING 'DELETE FROM ' DELIMITED BY SIZE PGM DELIMITED BY SPACE ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "<terminal E>sql");
+    check_sql("MOVE 'T7' TO PGM. STRING 'DELETE FROM S.' DELIMITED BY SIZE PGM DELIMITED BY ' ' ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "E>S.T7");
+    check_sql("MOVE 'T7' TO PGM. STRING 'DELETE FROM S.' FUNCTION TRIM(PGM) '_OLD' DELIMITED BY SIZE INTO Q.", "E>S.T7_OLD");
+    // The name is one of two.
+    check_sql(
+        "IF N = 1 MOVE 'T1' TO PGM ELSE MOVE 'T2' TO PGM END-IF. STRING 'DELETE FROM ' PGM DELIMITED BY SIZE INTO Q.",
+        "E>T1 E>T2",
+    );
+    // Nothing at all.
+    check_sql("ACCEPT PGM. STRING PGM X DELIMITED BY SIZE INTO Q.", "<terminal E-sql");
+}
+
+#[test]
+fn sql_put_together_in_steps() {
+    check_sql(
+        "MOVE 1 TO N. STRING 'SELECT C ' DELIMITED BY SIZE INTO Q POINTER N. STRING 'FROM T1' DELIMITED BY SIZE INTO Q WITH POINTER N.",
+        "E<T1",
+    );
+    // Each round adds to it.
+    check_sql(
+        "MOVE 1 TO N. STRING 'DELETE FROM T1 WHERE C = 0 ' DELIMITED BY SIZE INTO Q POINTER N.\nPERFORM 3 TIMES STRING ' OR C = ' X DELIMITED BY SIZE INTO Q POINTER N END-PERFORM.",
+        "E>T1",
+    );
+    check_sql(
+        "MOVE 1 TO N. STRING 'SELECT C' DELIMITED BY SIZE INTO Q POINTER N.\nPERFORM 3 TIMES STRING ', ' X DELIMITED BY SIZE INTO Q POINTER N END-PERFORM.\nSTRING ' FROM T1' DELIMITED BY SIZE INTO Q POINTER N.",
+        "E<T1",
+    );
+    check_sql("MOVE 'DELETE FROM' TO Q. MOVE 'T1' TO Q(13:2).", "E>T1");
+    check_sql("MOVE 'DELETE FROM T1' TO Q. MOVE 'T2' TO Q(N:2).", "E-sql");
+    // By another item.
+    check_sql("MOVE 'DELETE FROM T1' TO V-TEXT. MOVE V-TEXT TO Q.", "E>T1");
+}
+
+#[test]
+fn sql_put_together_elsewhere() {
+    let paragraphs = "B. STRING 'DELETE FROM ' PGM DELIMITED BY SIZE INTO Q.\nC. EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.";
+    // In a paragraph which is performed for several tables.
+    check(&format!("A. MOVE 'T1' TO PGM. PERFORM B THRU C. MOVE 'T2' TO PGM. PERFORM B THRU C. STOP RUN.\n{paragraphs}"), "C>T1 C>T2");
+    // It does not tell from where B was performed when it was executed.
+    check(
+        &format!("A. MOVE 'T1' TO PGM. PERFORM B. EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC. MOVE 'T2' TO PGM. PERFORM B. STOP RUN.\n{paragraphs}"),
+        "A>T1 A>T2 C>T1? C>T2?",
+    );
+    // A program which is called may change it.
+    check("A. MOVE 'DELETE FROM T1' TO Q. CALL 'SUB' USING Q. EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.", "A<>SUB* A-sql");
+    // In an earlier call of the program.
+    check_sql("IF N = 1 MOVE 'DELETE FROM T1' TO Q END-IF.", "E>T1");
+}
+
+#[test]
+fn sql_in_a_group() {
+    let run = "EXEC SQL EXECUTE IMMEDIATE :W END-EXEC.";
+    check(&format!("A. MOVE 'T1' TO W-NAME. {run}"), "A>S.T1");
+    check(&format!("A. ACCEPT W-NAME. {run}"), "A<terminal A>S.?");
 }

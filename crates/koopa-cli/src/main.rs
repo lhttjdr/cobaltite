@@ -1,6 +1,8 @@
 //! `koopa`: parse COBOL to XML, query parse trees with XPath, and gather
 //! parse statistics. See `koopa help`.
 
+mod java;
+
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -56,6 +58,15 @@ Commands:
                                    not supported is reported, and nothing is
                                    executed then. Gives the RETURN-CODE.
   ir <source>...                   Print the operations which run executes.
+  java <source>... [-o <folder>]   Translate programs to Java which is meant to
+                                   be read and maintained. Writes a class for
+                                   each, and the class Cobol which they need;
+                                   without -o, the classes go to standard
+                                   output. Notes tell where to look, such as
+                                   where digits can get lost. Programs with
+                                   something which is not supported are
+                                   reported, and not translated. There is less
+                                   than for run: no files, and no CALL.
   help                             Show this text.
 
 Options for all commands:
@@ -310,6 +321,7 @@ fn main() -> ExitCode {
         "dialects" => cmd_dialects(&o),
         "run" => cmd_run(&o, true),
         "ir" => cmd_run(&o, false),
+        "java" => java::cmd_java(&o),
         _ => {
             eprintln!("Unknown command: {}\n\n{}", command, USAGE);
             ExitCode::from(2)

@@ -1864,6 +1864,7 @@ dependencies = [
  "koopa-grammars",
  "koopa-interp",
  "koopa-ir",
+ "koopa-java",
  "koopa-parser",
  "koopa-semantics",
  "koopa-xpath",
@@ -1927,6 +1928,18 @@ name = "koopa-ir"
 version = "0.1.0"
 dependencies = [
  "koopa-core",
+ "koopa-runtime",
+ "koopa-semantics",
+]
+
+[[package]]
+name = "koopa-java"
+version = "0.1.0"
+dependencies = [
+ "koopa-core",
+ "koopa-interp",
+ "koopa-ir",
+ "koopa-parser",
  "koopa-runtime",
  "koopa-semantics",
 ]
