@@ -57,6 +57,9 @@ pub struct Options {
     /// Items without a VALUE clause have a value from the start, as with
     /// GnuCOBOL.
     pub initialized: bool,
+    /// The program which each transaction of CICS starts, upper case. That is
+    /// not in the sources, but in the definitions of CICS.
+    pub transactions: Arc<HashMap<String, String>>,
 }
 
 impl Default for Options {
@@ -67,7 +70,7 @@ impl Default for Options {
 
 impl Options {
     pub fn of(dialect: Dialect) -> Options {
-        Options { rules: Rules::of(dialect), hirdb: false, initialized: false }
+        Options { rules: Rules::of(dialect), hirdb: false, initialized: false, transactions: Arc::default() }
     }
 }
 
@@ -535,9 +538,12 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         flow::analyze(p);
     }
     for id in 0..model.programs.len() {
-        model.programs[id].calls = calls::find(&model, id, &options.rules);
+        model.programs[id].calls = calls::find(&model, id, options);
     }
     uses::analyze(&mut model, options);
+    for id in 0..model.programs.len() {
+        calls::check_data_lengths(&mut model, id);
+    }
     types::check(&mut model, &options.rules);
     for p in &mut model.programs {
         calls::check_literals(p, &options.rules);

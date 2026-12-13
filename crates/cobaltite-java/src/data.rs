@@ -97,6 +97,9 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
     if i.usage == Usage::Index {
         return Some(Number::counter(9));
     }
+    if let Some((digits, signed)) = i.layout.and_then(|l| i.usage.as_native(l.size)) {
+        return Some(Number { repr: Repr::Native, digits, scale: 0, signed });
+    }
     let picture = i.picture.as_ref().filter(|x| x.category == Category::Numeric && !i.blank_when_zero)?;
     let repr = match i.usage {
         Usage::Display => Repr::Zoned(match i.sign.map(|s| (s.leading, s.separate)) {
@@ -269,7 +272,7 @@ pub(crate) fn expression<'p>(e: &'p Expression, out: &mut Vec<&'p Place>) {
                 }
             }
         }
-        Expression::Number(_) | Expression::Value(_) => {}
+        Expression::Number(_) | Expression::Float(_) | Expression::Value(_) => {}
     }
 }
 

@@ -6,8 +6,15 @@ use cobaltite_interp::{run, run_in, Failure, World};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::Dialect;
 
+/// These rules, but DISPLAY shows numbers so that they can be read.
+fn readable(rules: std::sync::Arc<cobaltite_semantics::Rules>) -> std::sync::Arc<cobaltite_semantics::Rules> {
+    let mut rules = (*rules).clone();
+    rules.run.shown = Some(cobaltite_rules::Shown::Readable);
+    rules.into()
+}
+
 fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
-    lowered_with(source, cobaltite_semantics::Rules::of(dialect))
+    lowered_with(source, readable(cobaltite_semantics::Rules::of(dialect)))
 }
 
 fn lowered_with(source: &str, rules: std::sync::Arc<cobaltite_semantics::Rules>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
@@ -24,7 +31,7 @@ fn lowered_with(source: &str, rules: std::sync::Arc<cobaltite_semantics::Rules>)
 /// What it displays, and then what is wrong, if anything.
 fn outcome(source: &str, dialect: Dialect, mut input: &[u8]) -> String {
     let mut out = Vec::new();
-    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now };
+    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, described: None };
     let programs = lowered(source, dialect).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
     let result = run_in(&programs, world);
     let mut text = String::from_utf8(out).unwrap();
@@ -263,6 +270,7 @@ fn floating_point() {
     check("PERFORM VARYING D FROM 0 BY 0.1 UNTIL D > 0.3 DISPLAY D END-PERFORM.", "0\n0.09999999999999999\n0.2\n0.2999999999999999\n");
     check("MOVE -2.5 TO D MOVE D TO J DISPLAY J COMPUTE J ROUNDED = D DISPLAY J SUBTRACT D FROM 1 GIVING D2 DISPLAY D2.", "-02\n-03\n3.5\n");
     check("INITIALIZE G REPLACING NUMERIC BY 2.5 DISPLAY GF GD INITIALIZE G DISPLAY GF GD.", "2.52.5\n00\n");
+    check("MOVE 1.25E2 TO N DISPLAY N MOVE 1.25E-2 TO N DISPLAY N COMPUTE N = 1.5E1 / 4.0E0 DISPLAY N.", "+00125.000\n+00000.012\n+00003.750\n");
     // What is too large.
     check("MOVE 150 TO D MOVE 7 TO J COMPUTE J = D ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY J.", "SIZE\n+07\n");
     check("MOVE 7 TO F COMPUTE F = BIG * BIG ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY F.", "SIZE\n7\n");
@@ -310,8 +318,6 @@ fn what_floating_point_cannot_do() {
     refused("ACCEPT D.", "not supported: ACCEPT for D");
     refused("STRING D DELIMITED SIZE INTO X.", "D has to be an integer with USAGE DISPLAY here");
     refused("DISPLAY D(1:2).", "D has no characters to take a part of");
-    let errors = lowered(&source(FLOATS, "DISPLAY D."), Dialect::Ibm).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("not supported: D has USAGE Double")), "{errors:?}");
 }
 
 /// GLOBAL files and declaratives, with files whose names start with `@`.
@@ -585,6 +591,45 @@ fn files() {
     assert_eq!(c, b"aa\nbbcc\n");
     // "aa\n", "bbc", and "c\n" with what was in its place before.
     assert_eq!(shown, "44\nabcz3\nabcd4\n39\n00c\nc\n");
+}
+
+/// By rules, as they are named in `--rules`.
+fn shown_by(rules: &[&str], data: &str, procedure: &str) -> String {
+    let names: Vec<String> = rules.iter().map(|r| r.to_string()).collect();
+    let rules = cobaltite_rules::Rules::load(&names, std::path::Path::new("")).unwrap();
+    let mut out = Vec::new();
+    run(&lowered_with(&source(data, procedure), rules.into()).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    String::from_utf8(out).unwrap()
+}
+
+#[test]
+fn displayed_numbers() {
+    let data = "01 A PIC S9(2)V9 VALUE 5.1.\n01 B PIC S9(2)V9 SIGN LEADING VALUE -5.1.\n01 C PIC S9(2)V9 SIGN TRAILING SEPARATE VALUE -5.1.\n\
+                01 D PIC S9(2)V9 COMP-3 VALUE -5.1.\n01 E PIC S9(2)V9 COMP VALUE 5.1.\n01 F PIC 9(2)V9 VALUE 5.1.";
+    let code = "DISPLAY A ' ' B ' ' C ' ' D ' ' E ' ' F ' ' -1.5.";
+    assert_eq!(shown_by(&["GC"], data, code), "+05.1 -05.1 05.1- -05.1 +05.1 05.1 -1.5\n");
+    assert_eq!(shown_by(&["GC", "GC+IBM"], data, code), "051+ -051 051- -051 +00051 051 -15\n");
+    assert_eq!(shown_by(&["IBM"], data, code), "05A }51 051- 05J 051 051 -1.5\n");
+}
+
+#[test]
+fn binaries_without_a_picture() {
+    let data = "01 A BINARY-CHAR UNSIGNED VALUE 200.\n01 B BINARY-SHORT VALUE -5.\n01 C BINARY-LONG.\n01 D USAGE BINARY-DOUBLE UNSIGNED.\n01 T PIC X(4).";
+    let code = "MOVE 2147483647 TO C COMPUTE D = C * 4 DISPLAY A ' ' B ' ' C ' ' D ' ' LENGTH OF C MOVE 12 TO C MOVE C TO T DISPLAY T '.'.";
+    assert_eq!(shown_by(&["GC"], data, code), "200 -00005 +2147483647 00000000008589934588 4\n0000.\n");
+}
+
+/// What is in data without a VALUE, also in the bytes which SYNCHRONIZED leaves
+/// free.
+#[test]
+fn first_values() {
+    let data = "01 G. 05 A PIC X. 05 B COMP-5 PIC S9(9) SYNC. 05 C PIC S9. 05 D COMP-5 PIC S9(9) SYNC. 05 E PIC S9 SIGN TRAILING SEPARATE. 05 F COMP-5 PIC S9(4) SYNC VALUE 0.\n\
+                01 H. 05 I OCCURS 2. 10 J. 15 K PIC 9. 10 L COMP-5 PIC S9(4) SYNC.\n01 M. 05 N PIC X VALUE 'N'. 05 O COMP-5 PIC S9(4) SYNC.";
+    let code = "INSPECT G REPLACING ALL LOW-VALUE BY '.' INSPECT H REPLACING ALL LOW-VALUE BY '.' INSPECT M REPLACING ALL LOW-VALUE BY '.' DISPLAY G H M.";
+    assert_eq!(shown_by(&["GC"], data, code), "    ....0000....0+..00..00..N...\n");
+    assert_eq!(shown_by(&["GC", "GC+IBM"], data, code), "................0+..........N...\n");
+    // SYNCHRONIZED does nothing.
+    assert_eq!(shown_by(&["GC", "GC+MF"], data, code), "          0+..      N  \n");
 }
 
 #[test]

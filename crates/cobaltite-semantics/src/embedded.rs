@@ -39,6 +39,8 @@ pub(crate) fn names(exec: &Rc<Tree>) -> Vec<HostName> {
 // -- SQL ---------------------------------------------------------------------
 
 fn sql(node: &Rc<Tree>, within: &mut Vec<String>, out: &mut Vec<HostName>) {
+    // In `SET :A = :B` only the first one gets a value.
+    let target = node.child_named("hostParameterSpecification").filter(|_| node.is_node_named("hostAssignment"));
     for c in node.children() {
         match c.name().unwrap_or_default() {
             "" => {}
@@ -57,7 +59,8 @@ fn sql(node: &Rc<Tree>, within: &mut Vec<String>, out: &mut Vec<HostName>) {
                 out.push(HostName { node, qualifiers: parts, access: sql_access(within), name: None, is_procedure: false });
             }
             name => {
-                within.push(name.to_string());
+                let is_assigned = target.as_ref().is_some_and(|t| !Rc::ptr_eq(t, &c));
+                within.push(if is_assigned { "assigned" } else { name }.to_string());
                 sql(&c, within, out);
                 within.pop();
             }

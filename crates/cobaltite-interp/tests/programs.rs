@@ -12,6 +12,13 @@ fn lowered(data: &str, procedure: &str) -> Result<Vec<cobaltite_ir::Program>, Ve
     lowered_source(&source)
 }
 
+/// These rules, but DISPLAY shows numbers so that they can be read.
+fn readable(rules: std::sync::Arc<cobaltite_semantics::Rules>) -> std::sync::Arc<cobaltite_semantics::Rules> {
+    let mut rules = (*rules).clone();
+    rules.run.shown = Some(cobaltite_rules::Shown::Readable);
+    rules.into()
+}
+
 fn lowered_source(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     thread_local! {
         static PARSER: CobolParser =
@@ -20,7 +27,7 @@ fn lowered_source(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
-    let options = cobaltite_ir::Options { rules: cobaltite_semantics::Rules::of(Default::default()), utf8: true };
+    let options = cobaltite_ir::Options { rules: readable(cobaltite_semantics::Rules::of(Default::default())), utf8: true };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
@@ -536,6 +543,7 @@ fn searching_by_keys() {
          SET C TO L DISPLAY C ' ' NO ADVANCING END-PERFORM."
     );
     check(data, &all(1), "07 01 01 02 02 03 03 04 04 05 ");
+    check(data, &all(1).replace(" CONTINUE", ""), "07 01 01 02 02 03 03 04 04 05 ");
     check(data, &all(0), "07 01 01 01 01 01 01 01 01 01 ");
     check(data, &all(2), "07 01 02 03 04 05 06 07 08 09 ");
 }
@@ -592,7 +600,7 @@ fn outcome(all: &[(&str, &str, &str)]) -> (String, Result<i32, String>) {
     let mut out = Vec::new();
     let result = run(&programs(all), &mut out, &mut Vec::new()).map_err(|e| match e {
         Failure::Program { program, text, .. } => format!("{program}: {text}"),
-        Failure::Output(e) => e.to_string(),
+        e => e.to_string(),
     });
     (String::from_utf8(out).unwrap(), result)
 }
@@ -697,7 +705,7 @@ fn global_data() {
         let result = run(&lowered_source(text).unwrap(), &mut out, &mut Vec::new());
         let wrong = result.err().map(|e| match e {
             Failure::Program { program, text, .. } => format!("{program}: {text}"),
-            Failure::Output(e) => e.to_string(),
+            e => e.to_string(),
         });
         String::from_utf8(out).unwrap() + &wrong.unwrap_or_default()
     };
@@ -735,7 +743,7 @@ fn run_with(data: &str, procedure: &str, mut input: &[u8]) -> Result<String, Str
         year: 2024, month: 2, day: 29, hour: 13, minute: 5, second: 9, hundredths: 7, offset_minutes: 60,
     };
     let mut out = Vec::new();
-    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &now };
+    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &now, described: None };
     match run_in(&lowered(data, procedure).unwrap(), world) {
         Ok(_) => Ok(String::from_utf8(out).unwrap()),
         Err(Failure::Program { text, .. }) => Err(text),
@@ -916,6 +924,42 @@ fn floating_point() {
     fails(data, "COMPUTE N = FUNCTION SQRT(Z - 1.5).", "-1.5 is not a valid argument of the function");
     fails(data, "COMPUTE N = FUNCTION LOG(Z).", "0 is not a valid argument of the function");
     refused(data, "COMPUTE N = FUNCTION MOD(FUNCTION SQRT(I), 2).", "MOD needs integers");
+}
+
+/// COMP-1 and COMP-2 of the mainframe, as its manuals say. The bytes are from
+/// the definition of their format.
+#[test]
+fn hexadecimal_floats() {
+    let data = "01 F COMP-1.\n01 D COMP-2.\n01 B REDEFINES D PIC X(8).\n01 E COMP-2 VALUE -1.25E-2.\n01 N PIC S9(5)V9(4).\n\
+                01 L PIC V9(12).\n01 I PIC 99.\n01 Z PIC -9.99.\n01 T. 02 TF COMP-1 VALUE ZERO. 02 TD COMP-2.";
+    let is = |procedure: &str, expected: &str| check(data, procedure, &format!("{expected}\n"));
+    is("MOVE 1 TO D IF B = X'4110000000000000' DISPLAY 'Y'.", "Y");
+    is("MOVE 0.1 TO D IF B = X'401999999999999A' DISPLAY 'Y'.", "Y");
+    is("MOVE 0.1 TO F D DISPLAY F '/' D '/' E.", " .10000002E 00/ .10000000000000001E 00/-.12500000000000000E-01");
+    is("MOVE 1.5E3 TO F MOVE F TO N I Z DISPLAY N I MOVE -1.256E0 TO D MOVE D TO Z DISPLAY Z.", "+01500.000000\n-1.26");
+    // 9 digits of a short one, and 18 of a long one.
+    is("MOVE 0.1 TO F MOVE F TO L DISPLAY L COMPUTE D = 1 / 3 MOVE D TO L DISPLAY L.", ".100000024000\n.333333333333");
+    // It is rounded in any case, also without ROUNDED.
+    is("COMPUTE D = 2 / 3 COMPUTE N = D DISPLAY N COMPUTE D ROUNDED = D * 3 DISPLAY D.", "+00000.6667\n .20000000000000000E 01");
+    is("MOVE 5 TO F D ADD 0.5 TO F D SUBTRACT 1 FROM D MULTIPLY 2 BY D DIVIDE 4 INTO F DISPLAY F D.", " .13750000E 01 .90000000000000000E 01");
+    // Three times .1 is a little more than .3, as .1 is a little too large.
+    is("PERFORM VARYING D FROM 0 BY 0.1 UNTIL D > 0.3 MOVE D TO N DISPLAY N END-PERFORM.", "+00000.0000\n+00000.1000\n+00000.2000");
+    is("MOVE 0.1 TO F D IF F = D OR F = 0.1 OR D NOT = .1E0 DISPLAY 'Y' ELSE DISPLAY 'N'.", "N");
+    is("COMPUTE I = 3.0E0 * 2.5 DISPLAY I IF 1.5E1 = 15 DISPLAY 'Y'.", "08\nY");
+    is("COMPUTE D = FUNCTION SQRT(2) DISPLAY D INITIALIZE T DISPLAY TF TD.", " .14142135623730951E 01\n .00000000E 00 .00000000000000000E 00");
+    is("MOVE 7.0E75 TO D COMPUTE D = D * D ON SIZE ERROR DISPLAY 'SE' END-COMPUTE COMPUTE D = 1 / D / D DISPLAY D.", "SE\n .00000000000000000E 00");
+}
+
+#[test]
+fn what_hexadecimal_floats_cannot_do() {
+    refused("01 D COMP-2 VALUE 1.", "DISPLAY D.", "COMP-1 and COMP-2 need a floating-point literal");
+    refused("01 N PIC 9 VALUE 1.0E0.", "DISPLAY N.", "only COMP-1 and COMP-2 can have a floating-point literal");
+    let data = "01 D COMP-2.\n01 N PIC 9.";
+    refused(data, "MOVE 1.0E76 TO D.", "has to be from .54E-78 to .72E+76");
+    refused(data, "MOVE 1.00000000000000001E0 TO D.", "has 16 digits");
+    refused(data, "DISPLAY 1.0E0.", "not supported: DISPLAY of a floating-point literal");
+    refused(data, "DIVIDE D BY 3 GIVING N REMAINDER N.", "not supported: REMAINDER in floating point");
+    refused(data, "COMPUTE N = FUNCTION MAX(D 1).", "not supported: a function of D");
 }
 
 #[test]

@@ -5,10 +5,14 @@ use cobaltite_semantics::calls::{link, summarize, Unit};
 use cobaltite_semantics::*;
 
 fn model(source: &str, dialect: Dialect) -> Model {
+    model_with(source, Options::of(dialect))
+}
+
+fn model_with(source: &str, options: Options) -> Model {
     let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
     let results = CobolParser::new(config).unwrap().parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    analyze(&results.tree.unwrap(), Options::of(dialect))
+    analyze(&results.tree.unwrap(), options)
 }
 
 fn units_of(source: &str, dialect: Dialect) -> Vec<Unit<()>> {
@@ -238,6 +242,75 @@ fn commareas_which_do_not_fit() {
     cics("XCTL PROGRAM('SUB') COMMAREA(V)", "01 DFHCOMMAREA PIC S9(4) COMP-3.", "DISPLAY DFHCOMMAREA.", &[
         "!V is DISPLAY, but DFHCOMMAREA of SUB is packed decimal",
     ]);
+}
+
+/// The same if transaction T1 is SUB, with more items in SUB.
+#[track_caller]
+fn by_transaction(caller: &str, sub: &str, expected: &[&str]) {
+    let unit = |source: &str| {
+        let transactions = std::sync::Arc::new([("T1".to_string(), "SUB".to_string())].into());
+        let m = model_with(source, Options { transactions, ..Options::of(Dialect::default()) });
+        summarize(&m).iter().map(|u| u.at(&|_| ())).collect::<Vec<Unit<()>>>()
+    };
+    let cics = |text: &str| text.replace('{', "EXEC CICS ").replace('}', " END-EXEC.");
+    let files = [
+        unit(&program("MAIN", "01 L PIC X.", "", &cics(&format!("{caller} {{RETURN}}")))),
+        unit(&program("SUB", AREA, "", &cics(&format!("{sub} {{RETURN}}")))),
+    ];
+    assert_eq!(link(&files)[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>(), expected, "{caller} / {sub}");
+}
+
+#[test]
+fn transactions() {
+    let only = "SUB uses 6 bytes of DFHCOMMAREA, but gets only 4 bytes of V";
+    by_transaction("{RETURN TRANSID('T1') COMMAREA(V)}", "DISPLAY CA-2.", &[only]);
+    by_transaction("{RETURN TRANSID('t1') COMMAREA(W)}", "DISPLAY CA-2.", &[]);
+    by_transaction("{RETURN TRANSID('T2') COMMAREA(V)}", "DISPLAY CA-2.", &[]);
+    by_transaction("MOVE 'T1' TO G1. {RETURN TRANSID(G1) COMMAREA(V)}", "DISPLAY CA-2.", &[only]);
+    // How it was started is something which it can find out.
+    by_transaction("{RETURN TRANSID('T1')}", "DISPLAY CA-2.", &[]);
+
+    let less = "SUB has room for only 4 bytes of the data of START, but W has 8 bytes";
+    by_transaction("{START TRANSID('T1') FROM(W)}", "{RETRIEVE INTO(A)}", &[less]);
+    by_transaction("{START TRANSID('T1') FROM(W) LENGTH(4)}", "{RETRIEVE INTO(A)}", &[]);
+    by_transaction("{START TRANSID('T1') FROM(W)}", "{RETRIEVE INTO(W) LENGTH(4)}", &[less]);
+    by_transaction("{START TRANSID('T1') FROM(W)}", "{RETRIEVE SET(ADDRESS OF DFHCOMMAREA) LENGTH(V)}", &[]);
+    by_transaction("{START TRANSID('T1') FROM(W)}", "{RETRIEVE INTO(A)} {RETRIEVE INTO(W)}", &[]);
+    by_transaction("{START TRANSID('T2') FROM(W)}", "{RETRIEVE INTO(A)}", &[]);
+}
+
+#[test]
+fn containers() {
+    let link = "{LINK PROGRAM('SUB') CHANNEL('C')}";
+    let put = format!("{{PUT CONTAINER('X') CHANNEL('C') FROM(W)}} {link}");
+    let less = "SUB has room for only 4 bytes of the container X, but W has 8 bytes";
+    by_transaction(&put, "{GET CONTAINER('X') INTO(A)}", &[less]);
+    by_transaction(&put, "{GET CONTAINER('X') CHANNEL('C') INTO(A)}", &[less]);
+    by_transaction(&put, "{GET CONTAINER('X') INTO(A) FLENGTH(V)}", &[less]);
+    by_transaction(&put.replace("{LINK PROGRAM('SUB')", "{RETURN TRANSID('T1')"), "{GET CONTAINER('X') INTO(A)}", &[less]);
+    by_transaction(&put, "{GET CONTAINER('X') INTO(W)}", &[]);
+    by_transaction(&put, "{GET CONTAINER('Y') INTO(A)}", &[]);
+    by_transaction(&put, "{GET CONTAINER('X') CHANNEL('D') INTO(A)}", &[]);
+    by_transaction(&put, "{GET CONTAINER('X') SET(ADDRESS OF DFHCOMMAREA) FLENGTH(V)}", &[]);
+    by_transaction(&put, "{GET CONTAINER('X') NODATA FLENGTH(V)}", &[]);
+    by_transaction(&put, "{GET CONTAINER('X') INTO(A)} ACCEPT G1. {GET CONTAINER(G1) INTO(W)}", &[]);
+    by_transaction(&put.replace("(W)", "(W) FLENGTH(LENGTH OF V)"), "{GET CONTAINER('X') INTO(A)}", &[]);
+    by_transaction(&put.replace("(W)", "(W) FLENGTH(V)"), "{GET CONTAINER('X') INTO(A)}", &[]);
+    by_transaction(&put.replace("'C') FROM", "'D') FROM"), "{GET CONTAINER('X') INTO(A)}", &[]);
+}
+
+#[test]
+fn data_lengths() {
+    let issues = |options: &str| {
+        let m = model(&program("MAIN", "01 L PIC X.", "", &format!("EXEC CICS LINK PROGRAM('SUB') {options} END-EXEC. GOBACK.")), Dialect::default());
+        m.programs[0].issues.iter().map(|i| i.text.clone()).filter(|t| t.contains("DATALENGTH")).collect::<Vec<_>>()
+    };
+    let text = |n| format!("DATALENGTH is {n}, but the COMMAREA has only 4 bytes");
+    assert_eq!(issues("COMMAREA(V) DATALENGTH(5)"), [text(5)]);
+    assert_eq!(issues("COMMAREA(W) LENGTH(4) DATALENGTH(LENGTH OF W)"), [text(8)]);
+    for fine in ["COMMAREA(V) DATALENGTH(4)", "COMMAREA(V) DATALENGTH(A)", "COMMAREA(V) LENGTH(A) DATALENGTH(5)"] {
+        assert_eq!(issues(fine), Vec::<String>::new());
+    }
 }
 
 #[test]

@@ -246,6 +246,15 @@ export class ProjectSettings {
         this.textField("XPath", col.xpath, (v) => this.set((x) => { x.column[i].xpath = v; }), "", true),
         this.remove(() => this.set((x) => { x.column.splice(i, 1); }, true)))),
         h("button", { class: "plain", type: "button", onclick: () => this.set((x) => { x.column.push({ title: "", xpath: "//programName" }); }, true) }, p.addColumn)),
+      this.section(p.transactions, p.transactionsHint, Object.entries(c.cics.transactions).map(([id, program]) => h("div", { class: "entry" },
+        this.textField(p.transaction, id, (v) => this.set((x) => {
+          if (v in x.cics.transactions) return;
+          delete x.cics.transactions[id];
+          if (v) x.cics.transactions[v] = program;
+        }, true), "", true),
+        this.textField(p.program, program, (v) => this.set((x) => { x.cics.transactions[id] = v; }, true), "", true),
+        this.remove(() => this.set((x) => { delete x.cics.transactions[id]; }, true)))),
+        h("button", { class: "plain", type: "button", onclick: () => this.set((x) => { x.cics.transactions[""] ??= ""; }, true) }, p.addTransaction)),
       advanced);
   }
 

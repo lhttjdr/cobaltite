@@ -15,9 +15,9 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
-pub use file::{Evidence, Known, RuleError, FORMAT};
+pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
-pub use run::{FirstValue, ReturnCode, Run, RunRules};
+pub use run::{FirstValue, ReturnCode, Run, RunRules, Shown};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]

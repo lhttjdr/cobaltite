@@ -5450,11 +5450,12 @@ def searchStatement =
    
     [atEnd]
    
+    # SEARCH ALL can do without a statement: it only sets the index.
     ( when :
         WHEN condition
-        ( nestedStatements
+        [ nestedStatements
         | NEXT SENTENCE
-        )
+        ]
     )+ 
    
     [`end : END-SEARCH]

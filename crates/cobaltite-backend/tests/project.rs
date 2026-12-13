@@ -417,6 +417,33 @@ fn cics_names_without_the_files_of_cics() {
     assert_eq!(built_in, ["CICS: PIC S9(4) COMP", "CICS: PIC X(1)", "CICS"]);
 }
 
+#[test]
+fn programs_of_transactions() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MENUPGM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  A PIC X(4) VALUE 'A'.
+       LINKAGE SECTION.
+       01  DFHCOMMAREA PIC X(9).
+       PROCEDURE DIVISION.
+           DISPLAY DFHCOMMAREA.
+           EXEC CICS START TRANSID('ELSE') END-EXEC.
+           EXEC CICS RETURN TRANSID('MENU') COMMAREA(A) END-EXEC.
+";
+    let config = b"[cics.transactions]\nmenu = \"menupgm\"\n";
+    let f = Folder::new("transactions", &[("cobaltite.toml", &config[..]), ("M.cbl", program.as_bytes())]);
+    let b = CobaltiteBackend::new();
+    let mut w = Workspace::open(&f.0).unwrap();
+    let all = w.programs();
+    index(&b, &mut w, &all);
+    let e = entry(&w, "M.cbl");
+    let calls: Vec<_> = e.calls.iter().map(|c| (c.text.as_str(), c.program.as_deref())).collect();
+    assert_eq!(calls, [("'MENU'", Some("MENUPGM"))]);
+    let between: Vec<_> = e.between.iter().map(|m| m.text.as_str()).collect();
+    assert_eq!(between, ["MENUPGM uses 9 bytes of DFHCOMMAREA, but gets only 4 bytes of A"]);
+}
+
 /// What is in an editor counts, not what is on disk.
 #[test]
 fn calls_between_files_and_unsaved_text() {

@@ -356,12 +356,21 @@ impl Lowerer<'_> {
 
     /// What DISPLAY shows of a literal.
     pub fn shown_literal(&self, node: &Rc<Tree>) -> Result<Operand> {
+        if self.floating_literal(node).is_some() {
+            return error(node, "not supported: DISPLAY of a floating-point literal");
+        }
         Ok(match self.value(node)? {
             Value::Operand(Operand::Number(n, digits)) if self.length_of(node).is_some() => {
                 Operand::Text(format!("{:0width$}", n.value, width = digits as usize).into_bytes())
             }
             // As it is written.
-            Value::Operand(Operand::Number(..)) => Operand::Text(text_of(node).into_bytes()),
+            Value::Operand(Operand::Number(n, _)) => {
+                let mut text = text_of(node);
+                if crate::style(&self.rules) == cobaltite_runtime::Style::DigitsAndSign && n.scale > 0 {
+                    text.retain(|c| !matches!(c, '.' | ','));
+                }
+                Operand::Text(text.into_bytes())
+            }
             Value::Operand(o) => o,
             Value::Expression(_) => return unsupported(node),
         })

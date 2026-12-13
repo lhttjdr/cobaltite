@@ -146,7 +146,7 @@ They are compared with the parameter only where it is known how they are passed:
 | Undefined and ambiguous names, wrong data descriptions | `check` | ✔ |
 | Code which is never executed | `check` | ✔ |
 | Values never used, items without a value | `check` | ✔ |
-| Calls between programs, also by `EXEC CICS LINK` and `XCTL` | `check` with several files | ✔ in projects |
+| Calls between programs, also by `EXEC CICS LINK` and `XCTL`, and by `RETURN TRANSID` and `START` if `[cics.transactions]` in `cobaltite.toml` (or `--transaction`) says which program a transaction starts; with containers and the data of `START` | `check` with several files | ✔ in projects |
 | Items and constants of the wrong type or length | `check` | ✔ |
 | Flow of control | `flow`, as text | ✔ as a diagram |
 | Where items are set and used | `uses` | ◐ references, without telling which |
@@ -180,8 +180,28 @@ of range end the program with an error for both, and so does a file of `USING` o
 `GIVING` which cannot be read or written. Only if it cannot be opened, GnuCOBOL
 leaves it out, and puts 16 in `SORT-RETURN`.
 
+With `--input` the input comes from a file which describes it, see [input.md](input.md). What
+that does not tell is an error. Without it, a `CALL` of a program which is not among
+the given sources is one as well, unless there is `ON EXCEPTION`.
+
 `SORT` always keeps the order of records and of occurrences which have the same
 keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`.
+
+`DISPLAY` shows signed numbers of IBM as with `DISPSIGN(COMPAT)`, the default of its compiler:
+without a decimal point, and with the sign in the last digit, so that `-12.2` is `12K`. Positive
+numbers have such a letter only if they are zoned (`12B`). Here a zoned number always has it, on the
+mainframe not after digits without a sign were moved to its group. To read them more easily, set
+`display-numbers = "readable"` under `[run]` in a rule file. This is what GnuCOBOL does. With
+`-std=ibm` (`--rules GC,GC+IBM`) it shows `122-`.
+
+`BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG`, `BINARY-DOUBLE` and the like are the same as `COMP-5`
+items with 2, 4, 9 and 18 digits, also with cobc 3.2. If `ADD` or `SUBTRACT` gives an unsigned one of
+these, or of `COMP-5`, a number below zero, cobc keeps the bits, so that -1 is 255 in one byte. `cobaltite run` drops the
+sign, as cobc does for `COMPUTE` and `MOVE`.
+
+By the rules of GnuCOBOL, the bytes which `SYNCHRONIZED` leaves free after data without a `VALUE` are
+filled like these: with spaces or `0`. In tables of groups cobc 3.2 fills a few of them differently in
+the first occurrence, which is not followed.
 
 Programs can also be executed as with `-std=mf` of cobc 3.2, by `--rules GC,GC+MF`. All data without
 a `VALUE` starts as spaces then, even numbers of any `USAGE` and indexes. Only items with `SIGN SEPARATE`
@@ -199,12 +219,17 @@ than the index as well, and does not need the keys which come before others. The
 after `VARYING` gets the value of the index for GnuCOBOL, each time that this goes on.
 For IBM it goes up by one.
 
-`COMP-1` and `COMP-2` are the binary numbers of GnuCOBOL. Those of the mainframe are
-hexadecimal: other numbers can be kept in them, and the bytes are not the same. So
-programs with them are refused for IBM. cobc 3.2 also takes two of them for the same
-if they differ by less than a ten millionth, as does a number with decimals, but not
-an integer or an expression; this is followed. What `ROUNDED` does to them there is
-not: it makes 1 / 1000 a little more than 0.001.
+`COMP-1` and `COMP-2` are binary for GnuCOBOL, and hexadecimal for IBM: other numbers can
+be kept in them, and the bytes are not the same. By the rules of GnuCOBOL two of them are
+the same if they differ by less than a ten millionth, and so is a number with decimals, but not
+an integer or an expression. This is as with cobc 3.2. What `ROUNDED` does to them there is
+not followed: it makes 1 / 1000 a little more than 0.001.
+
+Those of IBM are as its manuals say, and were not compared with a mainframe. `ROUNDED` does
+nothing to them, as results are always rounded. The manuals do not tell how; here they are the
+nearest number there is, so the last hexadecimal digit can differ. A number in fixed point gets
+9 digits of a `COMP-1`, and 18 of a `COMP-2`. `VALUE` has to be a floating-point literal, such
+as `1.5E0`, or zero.
 
 A declarative which is needed again before it has come to its end, as it has an
 error itself, ends the program with an error too. COBOL does not define that;
@@ -213,9 +238,8 @@ the error is what its manual calls a critical one, for which that does not tell.
 
 By the rules of IBM an expression with a function like `SQRT`, `MEAN` or `ANNUITY`
 in it is computed in floating point as a whole, and the result is rounded, as the
-Programming Guide says. But it is binary floating point and not the hexadecimal
-one of the mainframe, so the 16th digit can differ. By the rules of GnuCOBOL these
-functions have 96 digits. Invalid arguments such as `SQRT(-1)` end the program for
+Programming Guide says, with 14 hexadecimal digits. The functions of the mainframe
+may have other ones at the end. By the rules of GnuCOBOL these functions have 96 digits. Invalid arguments such as `SQRT(-1)` end the program for
 both, where cobc gives zero. `RANDOM` has numbers of its own, and `WHEN-COMPILED` is
 when the program was started.
 
@@ -247,7 +271,8 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `STRING`, `UNSTRING`, `INSPECT` | ✔ |
 | `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
 | `DISPLAY` | ✔ |
-| `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources |
+| `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |
+| Parameters of the first program | ✔ as described by `--input`, also as `PARM` |
 | `CALL` with `BY VALUE` or `RETURNING` | ✘ |
 | Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
@@ -259,21 +284,23 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `OPTIONAL` files, `READ PREVIOUS`, locks | ✘ |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
 | Other declaratives, `GO TO` out of one, reports | ✘ |
-| `ACCEPT` from the standard input, the date and the time | ✔ |
+| `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input` |
 | Screens, `ACCEPT` from the environment | ✘ |
 | All intrinsic functions of COBOL 85 | ◐ `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` only for numbers |
 | `ABS`, `BYTE-LENGTH`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `E`, `EXP`, `EXP10`, `FRACTION-PART`, `PI`, `SIGN`, `SUBSTITUTE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TRIM`, `YEAR-TO-YYYY` | ✔ |
 | The subscript `ALL` for functions with any number of arguments, such as `SUM(T(ALL))` | ✔ also with `--dialect GC`, though cobc 3.2 does not have it |
 | Other intrinsic functions, `DISPLAY` of a function which gives a number | ✘ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items | ✔ |
-| `COMP-1`, `COMP-2` | ✔ for GnuCOBOL, but not in functions, nor with `ROUNDED` or `REMAINDER` |
+| `COMP-1`, `COMP-2` | ✔, but not in functions, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
 | National items, pointers | ✘ |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
 | `OCCURS DEPENDING ON` with something after it or within a table | ✘ |
 | `GLOBAL` data, files and declaratives | ✔ |
 | `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
 | `EXTERNAL` files | ✔ if all programs describe them in the same way, and the items with their names, keys and lengths are `EXTERNAL` as well |
-| `EXEC SQL`, `EXEC CICS`, `EXEC DLI` | ✘ |
+| `EXEC SQL`, also `PREPARE`, `EXECUTE` and cursors | ◐ only with `--input`, which has [what it gives](input.md#sql) |
+| `SQLDA`, `DESCRIBE`, `FETCH` of several rows or not of the next one, tables as host variables | ✘ |
+| `EXEC CICS`, `EXEC DLI` | ✘ |
 | `XML` and `JSON` statements, object-oriented COBOL | ✘ |
 
 ## Translating to Java

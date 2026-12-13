@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 /// Handle to a parse kept alive by the backend (for XPath queries etc.).
@@ -115,6 +117,8 @@ pub struct ParserSettings {
     pub sql: SqlPrecompiler,
     /// Encoding of the sources, e.g. `GBK` or `Shift_JIS`; empty for UTF-8.
     pub encoding: String,
+    /// The program which each transaction of CICS starts.
+    pub transactions: BTreeMap<String, String>,
 }
 
 impl Default for ParserSettings {
@@ -143,6 +147,7 @@ impl Default for ParserSettings {
             strict: false,
             syntax: String::new(),
             sql: SqlPrecompiler::None,
+            transactions: BTreeMap::new(),
             encoding: String::new(),
         }
     }

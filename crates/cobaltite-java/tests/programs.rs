@@ -423,7 +423,8 @@ fn what_is_refused() {
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";
     refused(table, "IF G = ZERO DISPLAY N.", "comparing a constant with a text of unknown length");
     refused(&table.replace("N PIC 9", "N PIC S9"), "DISPLAY G.", "whose length depends on an item with a sign");
-    refused("01 D COMP-2.", "MOVE 1 TO D.", "not supported: D has USAGE Double");
+    refused("01 D COMP-2.", "MOVE 1 TO D.", "not supported in Java: D by the rule run.floating-point = \"hexadecimal\"");
+    refused(N, "IF N = 1.0E0 DISPLAY N.", "not supported in Java: a floating-point literal");
     refused("01 X PIC X(5) EXTERNAL.", "DISPLAY X.", "not supported in Java: EXTERNAL data");
     refused("01 T.\n 05 E PIC X OCCURS 3.", "SORT E ASCENDING.", "not supported in Java: SORT");
     refused("01 N PIC 9(4).", "MOVE SORT-RETURN TO N.", "not supported in Java: SORT-RETURN");

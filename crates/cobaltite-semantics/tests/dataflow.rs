@@ -1,7 +1,7 @@
 //! Files, tables, queues and programs which data comes from and goes to.
 
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
-use cobaltite_semantics::dataflow::{self, Context, StoreKind};
+use cobaltite_semantics::dataflow::{self, Context, Executed, StoreKind};
 use cobaltite_semantics::*;
 use std::rc::Rc;
 use std::sync::OnceLock;
@@ -61,6 +61,13 @@ fn link_others() -> calls::Settled {
 /// `A-F` neither; `*` if that is not known, `?` if never executed.
 #[track_caller]
 fn check(procedure: &str, expected: &str) {
+    check_executed(procedure, &[], expected);
+}
+
+/// Each of `executed` is the number of an SQL statement, the text which it
+/// executed, and the name of the input: `A>F{one}`.
+#[track_caller]
+fn check_executed(procedure: &str, executed: &[(usize, &str, &str)], expected: &str) {
     let source = format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO 'IN.DAT'. SELECT G ASSIGN TO OUTDD. SELECT S ASSIGN TO SORTWK. SELECT H ASSIGN TO PRT.\n\
@@ -73,7 +80,11 @@ fn check(procedure: &str, expected: &str) {
     let m = analyze(&parse(&source), Options::default());
     let p = &m.programs[0];
     let passed = calls::passed(&m, others());
-    let d = dataflow::analyze(&m.programs, 0, &Context { passed: &passed[0], parse_sql: &parse_sql });
+    let is_sql = |k: &flow::StepKind| matches!(k, flow::StepKind::Statement(s) if s.has_child("execSQLStatement"));
+    let steps: Vec<usize> = (0..p.flow.steps.len()).filter(|&i| is_sql(&p.flow.steps[i].kind)).collect();
+    let executed: Vec<Executed> =
+        executed.iter().map(|&(n, text, input)| Executed { step: steps[n], text: text.into(), input: input.into() }).collect();
+    let d = dataflow::analyze(&m.programs, 0, &Context { passed: &passed[0], parse_sql: &parse_sql, executed: &executed });
     let found: Vec<String> = d
         .transfers
         .iter()
@@ -95,7 +106,8 @@ fn check(procedure: &str, expected: &str) {
             };
             let from = t.procedure.map_or("", |i| p.procedures[i].name.as_str());
             assert!(!t.statements.is_empty());
-            format!("{from}{way}{name}{}{}", if t.unsure { "*" } else { "" }, if t.reached { "" } else { "?" })
+            let inputs = if t.inputs.is_empty() { String::new() } else { format!("{{{}}}", t.inputs.join(",")) };
+            format!("{from}{way}{name}{}{}{inputs}", if t.unsure { "*" } else { "" }, if t.reached { "" } else { "?" })
         })
         .collect();
     assert_eq!(found.join(" "), expected, "{procedure}");
@@ -164,6 +176,26 @@ fn sql() {
     // A VARCHAR.
     check(&format!("A. MOVE 'DELETE FROM T1' TO V-TEXT. MOVE 14 TO V-LEN. {}", exec("EXECUTE IMMEDIATE :V")), "A>T1");
     check(&format!("A. {}", exec("COMMIT")), "");
+}
+
+/// What is only known for an input is told apart from what always holds.
+#[test]
+fn executed_sql() {
+    let run = "A. ACCEPT Q. EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.";
+    let (one, two) = ((0, "DELETE FROM T1", "one"), (0, "INSERT INTO T2 SELECT C FROM T1", "two"));
+    check_executed(run, &[one], "A<terminal A-sql A>T1{one}");
+    check_executed(run, &[one, (0, "delete from t1 where c = ?", "two")], "A<terminal A-sql A>T1{one,two}");
+    check_executed(run, &[one, two], "A<terminal A-sql A>T1{one} A<T1{two} A>T2{two}");
+    // The text of the program tells it.
+    let known = "A. EXEC SQL DELETE FROM T1 END-EXEC. EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.";
+    check_executed(known, &[(1, "DELETE FROM T1", "one")], "A>T1 A-sql");
+    check_executed(known, &[(1, "SELECT C FROM T1", "one")], "A>T1 A<T1{one} A-sql");
+    // A part was known.
+    let part = "A. STRING 'DELETE FROM CUST' X DELIMITED BY SIZE INTO Q. EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.";
+    check_executed(part, &[(0, "DELETE FROM CUST7", "one")], "A>CUST? A>CUST7{one}");
+    // In the paragraph of FETCH.
+    let cursor = "A. EXEC SQL DECLARE C2 CURSOR FOR S2 END-EXEC. EXEC SQL PREPARE S2 FROM :Q END-EXEC.\nB. EXEC SQL FETCH C2 INTO :X END-EXEC.";
+    check_executed(cursor, &[(2, "SELECT C FROM T1", "one")], "B<Cursor:C2 B<T1{one}");
 }
 
 #[test]

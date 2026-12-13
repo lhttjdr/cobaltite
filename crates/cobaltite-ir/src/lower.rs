@@ -65,6 +65,9 @@ pub(crate) struct Lowerer<'a> {
     pub ends: Vec<BlockId>,
     /// Phrases which belong to another statement than the one they are in.
     pub taken: Vec<Rc<Tree>>,
+    pub cursors: Vec<Cursor>,
+    /// For each SQL statement.
+    pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
     pub errors: Vec<Error>,
 }
 
@@ -167,6 +170,8 @@ fn program<'a>(
         starts: Vec::new(),
         ends: Vec::new(),
         taken: Vec::new(),
+        cursors: Vec::new(),
+        whenever: HashMap::new(),
         errors: Vec::new(),
     });
     l.check();
@@ -179,7 +184,13 @@ fn program<'a>(
     values.extend(l.initial_values());
     l.describe_files();
     l.describe_outer_files();
+    l.declared_cursors(&p.node);
+    crate::sql::whenever(&division, &mut Vec::new(), &mut l.whenever);
     l.entry_and_procedures(&division);
+    let sql_area = l.sql_area().unwrap_or_else(|e| {
+        l.fail(e);
+        SqlArea::default()
+    });
     for e in wrong_files(&l.blocks, |f| l.files[f].as_ref()) {
         l.fail(e);
     }
@@ -197,6 +208,9 @@ fn program<'a>(
         is_initial: p.is_initial,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         externals: l.externals.clone(),
+        data: l.data(),
+        cursors: std::mem::take(&mut l.cursors),
+        sql_area,
         files: l.files.iter().flatten().cloned().collect(),
         memory,
         local: std::mem::take(&mut l.local),
@@ -235,7 +249,7 @@ impl<'a> Lowerer<'a> {
 
     /// What was found wrong or not understood before.
     fn check(&mut self) {
-        for n in sem::not_understood(&self.program.node) {
+        for n in sem::not_understood(&self.program.node).iter().filter(|n| !crate::sql::is_only_text(n)) {
             let at = n.tokens.first().map(|t| {
                 let p = t.start();
                 Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line }
@@ -371,6 +385,11 @@ impl<'a> Lowerer<'a> {
         Some(text_of(&*file.select.as_ref()?.child_named("selectClause")?.child_named("fileName")?))
     }
 
+    /// Where the record of an item starts, if it has storage.
+    pub fn record_at(&self, id: ItemId) -> Option<(Area, usize)> {
+        self.records.get(&self.program.record_of(id)).copied()
+    }
+
     fn index(&self) -> Number {
         crate::rules::index(&self.rules)
     }
@@ -380,10 +399,9 @@ impl<'a> Lowerer<'a> {
     fn cleared(&mut self) -> Vec<(usize, Vec<u8>)> {
         let p = self.program;
         let mut out = Vec::new();
-        let is_spaces = self.rules.first_value == FirstValue::Spaces;
         match self.rules.first_value {
-            FirstValue::LowValues => return out,
-            FirstValue::Initialized => {}
+            FirstValue::LowValues if !self.rules.separate_signs_are_zero => return out,
+            FirstValue::LowValues | FirstValue::Initialized => {}
             FirstValue::Spaces => {
                 let records = self.records.iter().filter(|(&i, r)| r.0 == Area::Own && p.items[i].file.is_none() && p.items[i].redefines.is_none());
                 for (&i, r) in records {
@@ -407,8 +425,13 @@ impl<'a> Lowerer<'a> {
                 continue;
             }
             let is_separate = item.sign.is_some_and(|s| s.separate);
-            if is_spaces && !is_separate {
-                continue;
+            match self.rules.first_value {
+                FirstValue::Initialized => {}
+                _ if is_separate && self.rules.separate_signs_are_zero => {}
+                _ => continue,
+            }
+            if self.rules.first_value == FirstValue::Initialized {
+                out.extend(self.slack_after(i));
             }
             match self.cleared_value(i) {
                 Ok(values) => out.extend(values),
@@ -416,6 +439,47 @@ impl<'a> Lowerer<'a> {
             }
         }
         out
+    }
+
+    /// The bytes which SYNCHRONIZED leaves free after an item without a VALUE, as
+    /// cobc fills them: like a text or number which is right before them.
+    fn slack_after(&self, id: ItemId) -> Vec<(usize, Vec<u8>)> {
+        let items = &self.program.items;
+        let Some(byte) = self.filler(id) else { return Vec::new() };
+        let mut at = id;
+        loop {
+            let (Some(parent), Some(l)) = (items[at].parent, items[at].layout) else { return Vec::new() };
+            let behind = items[parent].children.iter().skip_while(|&&c| c != at).skip(1);
+            let end = (l.offset + l.total()) as usize;
+            if let Some(&next) = behind.clone().find(|&&c| items[c].redefines.is_none()) {
+                let Some(start) = items[next].layout.map(|l| l.offset as usize).filter(|&s| s > end) else { return Vec::new() };
+                let (Ok(groups), Some(group)) = (self.everywhere(parent, Vec::new()), items[parent].layout) else { return Vec::new() };
+                let from = end - group.offset as usize;
+                return groups.into_iter().map(|(a, _)| (a + from, vec![byte; start - end])).collect();
+            }
+            if self.filler(parent) != Some(byte) {
+                return Vec::new();
+            }
+            at = parent;
+        }
+    }
+
+    /// The character which all of an item has, if there is no VALUE in it.
+    fn filler(&self, id: ItemId) -> Option<u8> {
+        let item = &self.program.items[id];
+        if item.value.is_some() {
+            return None;
+        }
+        if item.is_group() {
+            let mut all = item.children.iter().filter(|&&c| self.program.items[c].redefines.is_none()).map(|&c| self.filler(c));
+            let first = all.next()??;
+            return all.all(|b| b == Some(first)).then_some(first);
+        }
+        match self.kind_of(id).ok()? {
+            Kind::Text | Kind::RightText => Some(b' '),
+            Kind::Number(n) if matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) => Some(b'0'),
+            _ => None,
+        }
     }
 
     fn cleared_value(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
@@ -466,11 +530,22 @@ impl<'a> Lowerer<'a> {
     fn initial_value(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
         let item = &self.program.items[id];
         let clause = item.value_clause.clone().expect("the clause of the value");
-        let literal = match nodes(&clause).as_slice() {
-            [one] => self.literal(one)?,
-            _ => return unsupported(&clause),
-        };
+        let [one] = &nodes(&clause)[..] else { return unsupported(&clause) };
         let (kind, layout) = (self.kind(id)?, self.layout(id, &item.node)?);
+        let literal = match (self.floating_literal(one), &*kind) {
+            (Some(number), Kind::Floating(_)) => Operand::Number(number?, 1),
+            (Some(_), _) if !self.rules.is_exact => {
+                return error(&clause, "only COMP-1 and COMP-2 can have a floating-point literal as their VALUE");
+            }
+            (Some(_), _) => self.operand(one)?,
+            (None, Kind::Floating(_)) if !self.rules.is_exact => match self.literal(one)? {
+                Operand::Number(n, _) if !n.is_zero() => {
+                    return error(&clause, "COMP-1 and COMP-2 need a floating-point literal as their VALUE, such as 1.5E0");
+                }
+                other => other,
+            },
+            _ => self.literal(one)?,
+        };
         let mut bytes = vec![0; layout.size as usize];
         // It is not edited, nor put to the right.
         let kind = match &*kind {
@@ -657,9 +732,14 @@ impl<'a> Lowerer<'a> {
         if item.usage == Usage::Index {
             return Ok(Kind::Number(self.index()));
         }
+        if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
+            return Ok(Kind::Number(Number { repr: Repr::Native, digits, scale: 0, signed }));
+        }
         match item.usage {
             Usage::Float if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Short)),
             Usage::Double if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Long)),
+            Usage::Float => return Ok(Kind::Floating(Floating::HexadecimalShort)),
+            Usage::Double => return Ok(Kind::Floating(Floating::HexadecimalLong)),
             _ => {}
         }
         let Some(picture) = &item.picture else { return no(format!("has USAGE {:?}", item.usage)) };

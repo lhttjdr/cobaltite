@@ -21,7 +21,8 @@ use crate::convert::Retained;
 
 pub fn model(retained: &Retained, rules: Arc<Rules>) -> Model {
     let hirdb = retained.sql == SqlPrecompiler::HiRdb;
-    retained.tree.as_ref().map(|t| analyze(t, Options { rules: rules.clone(), hirdb, initialized: false })).unwrap_or_default()
+    let options = Options { rules, hirdb, initialized: false, transactions: retained.transactions.clone() };
+    retained.tree.as_ref().map(|t| analyze(t, options)).unwrap_or_default()
 }
 
 /// The problems found with names and data descriptions, and code which is
@@ -126,7 +127,7 @@ pub fn semantics(retained: &Retained, rules: Arc<Rules>, outside: &Outside) -> S
         model.programs.iter().enumerate().map(|(i, p)| ProgramLayout { program: p.name.clone(), rows: rows(i, p) }).collect();
 
     let passed: Vec<Vec<Passed>> = passed(&model, outside.programs);
-    let context = |p: usize| Context { passed: &passed[p], parse_sql: outside.parse_sql };
+    let context = |p: usize| Context { passed: &passed[p], parse_sql: outside.parse_sql, executed: &[] };
     let flows = (0..model.programs.len()).map(|p| flow(retained, &model.programs, p, &context(p))).filter(|f| !f.nodes.is_empty()).collect();
     let messages = messages(retained, &model);
     Semantics { definitions, uses, layouts, flows, messages, elapsed_ms: started.elapsed().as_millis() as u64 }

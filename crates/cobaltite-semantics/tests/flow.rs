@@ -85,6 +85,7 @@ fn branches() {
     check("A. EVALUATE N WHEN 1 GO TO B END-EVALUATE MOVE 1 TO N.\nB. EXIT.", &[]);
     check("A. GO TO B C DEPENDING ON N. STOP RUN.\nB. MOVE 1 TO N.\nC. MOVE 2 TO N.", &[]);
     check("A. SEARCH E AT END GO TO B WHEN E (I) = 1 NEXT SENTENCE END-SEARCH MOVE 1 TO N. MOVE 2 TO N.\nB. EXIT.", &["MOVE 1 TO N"]);
+    check("A. SEARCH ALL E AT END GO TO B WHEN E (I) = 1 END-SEARCH MOVE 1 TO N. MOVE 2 TO N.\nB. EXIT.", &[]);
     check("A. IF N = 1 NEXT SENTENCE ELSE STOP RUN END-IF MOVE 1 TO N. MOVE 2 TO N.", &["MOVE 1 TO N"]);
     check("A. ADD 1 TO N ON SIZE ERROR GO TO B END-ADD. STOP RUN.\nB. MOVE 1 TO N.", &[]);
 }

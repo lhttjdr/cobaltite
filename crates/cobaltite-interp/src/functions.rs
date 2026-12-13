@@ -1,13 +1,13 @@
 //! Intrinsic functions, and ACCEPT.
 
 use cobaltite_ir::{Every, Given, Input, NumberCall, NumberFunction, Operand, Place, TextCall, TextFunction};
-use cobaltite_runtime::functions::{self, Now};
+use cobaltite_runtime::functions;
 use cobaltite_runtime::{move_to, Arithmetic, Decimal, Form, Kind, Repr, Source, MAX_DIGITS};
 
 use crate::{Machine, Problem, Result1};
 
 /// `-0.5`
-fn written(n: Decimal) -> String {
+pub(crate) fn written(n: Decimal) -> String {
     let scale = n.scale.max(0) as usize;
     let digits = format!("{:0>width$}", n.rescaled(scale as i32, false).magnitude(), width = scale + 1);
     let (before, after) = digits.split_at(digits.len() - scale);
@@ -56,9 +56,9 @@ impl Machine<'_> {
         let mut texts = texts.into_iter();
         let mut text = texts.next().unwrap_or_default();
         match call.function {
-            TextFunction::CurrentDate => text = (self.now)().text().into_bytes(),
+            TextFunction::CurrentDate => text = self.time()?.text().into_bytes(),
             // It was just before it started.
-            TextFunction::WhenCompiled => text = self.started.text().into_bytes(),
+            TextFunction::WhenCompiled => text = self.started.map_or_else(|| self.time(), Ok)?.text().into_bytes(),
             TextFunction::Character => {
                 let n = self.evaluate(call.number.as_ref().expect("has a number"))?.to_integer().unwrap_or_default();
                 match u8::try_from(n - 1) {
@@ -170,7 +170,7 @@ impl Machine<'_> {
             NumberFunction::FullYear { rest } => {
                 let (number, rest) = (integer(0)?, rest as i128);
                 let later = if numbers.len() > 1 { integer(1)? } else { 50 };
-                let now = if numbers.len() > 2 { integer(2)? } else { (self.now)().year as i128 };
+                let now = if numbers.len() > 2 { integer(2)? } else { self.time()?.year as i128 };
                 let year = functions::full_year(number.div_euclid(rest), later, now);
                 valid(year.map(|y| y * rest + number.rem_euclid(rest)))?
             }
@@ -223,11 +223,17 @@ impl Machine<'_> {
         if from == Input::Line {
             // What was displayed before can be a question.
             self.out.flush()?;
-            let mut line = Vec::new();
             let converts = self.rules().accepts_numbers;
-            if self.input.read_until(b'\n', &mut line)? == 0 && !converts {
-                return Err(Problem::Text("there is nothing more to ACCEPT".into()));
-            }
+            let line = match self.described_line()? {
+                Some(line) => line,
+                None => {
+                    let mut line = Vec::new();
+                    if self.input.read_until(b'\n', &mut line)? == 0 && !converts {
+                        return Err(Problem::Text("there is nothing more to ACCEPT".into()));
+                    }
+                    line
+                }
+            };
             let end = line.iter().rposition(|b| !matches!(b, b'\n' | b'\r')).map_or(0, |i| i + 1);
             let n = end.min(range.len());
             if converts && !matches!(&*to.kind, Kind::Text) {
@@ -238,7 +244,7 @@ impl Machine<'_> {
             target[..n].copy_from_slice(&line[..n]);
             return Ok(());
         }
-        let now: Now = (self.now)();
+        let now = self.time()?;
         let (number, digits) = match from {
             Input::Line => unreachable!("is done already"),
             Input::Date => (now.date() % 1_000_000, 6),

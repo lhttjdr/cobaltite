@@ -57,10 +57,9 @@ fn probing_ourselves() {
     // The others only tell what a compiler accepts.
     programs.retain(|p| p.file_name().unwrap().to_str().unwrap().starts_with("PROBE"));
     programs.sort();
-    // COMP-X and pointers; then PIC X with COMP-5, numbers which are too long for IBM,
-    // and hexadecimal floats.
+    // COMP-X and pointers; then PIC X with COMP-5, and numbers which are too long for IBM.
     let programs_not_supported = ["PROBE04", "PROBE05", "PROBE07", "PROBE08", "PROBE12"];
-    for (dialect, refused) in [("GC", vec![]), ("IBM", vec!["PROBE03", "PROBE10", "PROBE17", "PROBE18", "PROBE21"])] {
+    for (dialect, refused) in [("GC", vec![]), ("IBM", vec!["PROBE03", "PROBE10", "PROBE17", "PROBE18"])] {
         let (mut displayed, mut not_executed) = (String::new(), Vec::new());
         // Some make files where they are executed, and one reads a line.
         let place = folder.join(dialect);

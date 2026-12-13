@@ -71,6 +71,9 @@ pub struct Transfer {
     /// Whether one of them can be executed. Always so if the flow is not
     /// complete.
     pub reached: bool,
+    /// It was only seen when the program was executed with these inputs, see
+    /// [`Context::executed`]. Empty if the text of the program tells it.
+    pub inputs: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -91,6 +94,16 @@ enum Way {
     None,
 }
 
+/// A dynamic SQL statement which was executed.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Executed {
+    /// The EXECUTE, EXECUTE IMMEDIATE or FETCH.
+    pub step: StepId,
+    pub text: String,
+    /// The name of the input which led to it.
+    pub input: String,
+}
+
 /// What the model itself does not tell.
 pub struct Context<'a> {
     /// What other programs do with the arguments of each call, see
@@ -98,6 +111,9 @@ pub struct Context<'a> {
     pub passed: &'a [Passed],
     /// Parses an SQL statement. Gives the tree of the `execSQLStatement`.
     pub parse_sql: &'a dyn Fn(&str) -> Option<Rc<Tree>>,
+    /// What was seen when this program was executed. It is not all there can
+    /// be, so it only comes in addition to what its text tells.
+    pub executed: &'a [Executed],
 }
 
 /// Finds it for a program of `programs`.
@@ -117,6 +133,7 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
         step: 0,
         order: 0,
         unsure: false,
+        input: None,
     };
     f.declared_cursors(&p.node);
     f.prepared_statements();
@@ -124,6 +141,11 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
         let StepKind::Statement(statement) = &step.kind else { continue };
         f.step = id;
         f.statement(statement);
+        for e in context.executed.iter().filter(|e| e.step == id) {
+            f.input = Some(e.input.clone());
+            f.dynamic(vec![f.parsed(&e.text)]);
+            f.input = None;
+        }
         for (number, call) in p.calls.iter().enumerate().filter(|(_, c)| c.step == id && !c.by_cics) {
             let (way, unsure) = passed_on(call, context.passed.get(number), statement);
             f.unsure = unsure;
@@ -138,11 +160,15 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
     }
 
     let reach = p.flow.reach();
-    let mut transfers: BTreeMap<(Option<usize>, usize), Transfer> = BTreeMap::new();
-    for ((step, _), (store, way, unsure)) in f.found {
+    // Last in the key: the way, if it is only known from an input. Another one
+    // can have another way.
+    type Key = (Option<usize>, usize, Option<(bool, bool)>);
+    let mut transfers: BTreeMap<Key, Transfer> = BTreeMap::new();
+    for ((step, _), Found { store, way, unsure, input }) in f.found {
         let StepKind::Statement(statement) = &p.flow.steps[step].kind else { continue };
         let procedure = p.flow.steps[step].procedure;
-        let t = transfers.entry((procedure, store)).or_insert_with(|| Transfer {
+        let (reads, writes) = (matches!(way, Way::In | Way::Both), matches!(way, Way::Out | Way::Both));
+        let t = transfers.entry((procedure, store, input.as_ref().map(|_| (reads, writes)))).or_insert_with(|| Transfer {
             procedure,
             store,
             reads: false,
@@ -150,16 +176,26 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
             unsure: false,
             statements: Vec::new(),
             reached: false,
+            inputs: Vec::new(),
         });
-        t.reads |= matches!(way, Way::In | Way::Both);
-        t.writes |= matches!(way, Way::Out | Way::Both);
+        t.reads |= reads;
+        t.writes |= writes;
         t.unsure |= unsure;
-        t.reached |= !p.flow.complete || reach.steps[step];
+        t.reached |= !p.flow.complete || reach.steps[step] || input.is_some();
+        if let Some(input) = input.filter(|i| !t.inputs.contains(i)) {
+            t.inputs.push(input);
+        }
         if !t.statements.iter().any(|s| Rc::ptr_eq(s, statement)) {
             t.statements.push(statement.clone());
         }
     }
-    DataFlow { stores: f.stores, transfers: transfers.into_values().collect() }
+    // What the text of the program tells as well is not only known from an input.
+    let new = |((procedure, store, way), _): &(&Key, &Transfer)| {
+        let Some((reads, writes)) = way else { return true };
+        let known = transfers.get(&(*procedure, *store, None));
+        known.is_none_or(|k| *reads && !k.reads || *writes && !k.writes)
+    };
+    DataFlow { stores: f.stores, transfers: transfers.iter().filter(new).map(|(_, t)| t.clone()).collect() }
 }
 
 /// Which way the arguments of a call go, and whether that is only a guess.
@@ -188,6 +224,15 @@ fn passed_on(call: &calls::Call, passed: Option<&Passed>, statement: &Rc<Tree>) 
     (way, unsure)
 }
 
+struct Found {
+    /// In [`DataFlow::stores`].
+    store: usize,
+    way: Way,
+    unsure: bool,
+    /// What it is known from, if not from the text of the program.
+    input: Option<String>,
+}
+
 struct Finder<'a> {
     programs: &'a [Program],
     id: ProgramId,
@@ -204,10 +249,12 @@ struct Finder<'a> {
     /// are declared, containers by their channels.
     numbers: HashMap<(StoreKind, String, String, Option<*const Tree>), usize>,
     /// In the order in which it was found.
-    found: BTreeMap<(StepId, usize), (usize, Way, bool)>,
+    found: BTreeMap<(StepId, usize), Found>,
     step: StepId,
     order: usize,
     unsure: bool,
+    /// See [`Found::input`].
+    input: Option<String>,
 }
 
 impl Finder<'_> {
@@ -218,7 +265,8 @@ impl Finder<'_> {
             self.stores.len() - 1
         });
         self.order += 1;
-        self.found.insert((self.step, self.order), (number, way, self.unsure));
+        let found = Found { store: number, way, unsure: self.unsure, input: self.input.clone() };
+        self.found.insert((self.step, self.order), found);
     }
 
     fn add(&mut self, kind: StoreKind, name: String, way: Way) {
@@ -428,16 +476,18 @@ impl Finder<'_> {
             Some(name) => self.texts.at(&name, step),
             None => vec![calls::text_in(&text_of(part))],
         };
-        let parse = |t: String| {
-            let exec = (self.parse_sql)(t.trim().trim_end_matches(';'))?;
-            let statement = first_below(&exec, "sqlStatement")?.children().into_iter().find(|c| c.is_node())?;
-            // One of these in another one is an error.
-            let is_known = !["unknown", "executeStatement", "executeImmediateStatement", "fetchStatement"].iter().any(|n| statement.is_node_named(n));
-            is_known.then_some(exec)
-        };
         // A part which is not known can be a name, or a number.
-        let parse = |t: Option<String>| t.and_then(|t| parse(t.replace(HOLE, UNKNOWN)).or_else(|| parse(t.replace(HOLE, "0"))));
+        let parse = |t: Option<String>| t.and_then(|t| self.parsed(&t.replace(HOLE, UNKNOWN)).or_else(|| self.parsed(&t.replace(HOLE, "0"))));
         texts.into_iter().map(parse).collect()
+    }
+
+    /// The statement in a text. `None` if it is not understood.
+    fn parsed(&self, text: &str) -> Option<Rc<Tree>> {
+        let exec = (self.parse_sql)(text.trim().trim_end_matches(';'))?;
+        let statement = first_below(&exec, "sqlStatement")?.children().into_iter().find(|c| c.is_node())?;
+        // One of these in another one is an error.
+        let is_known = !["unknown", "executeStatement", "executeImmediateStatement", "fetchStatement"].iter().any(|n| statement.is_node_named(n));
+        is_known.then_some(exec)
     }
 
     fn prepared_statements(&mut self) {
@@ -512,7 +562,7 @@ impl Finder<'_> {
         };
         // As for CALL, it can be known what the program does with its COMMAREA.
         let calls = self.programs[self.id].calls.iter().enumerate();
-        let own = calls.filter(|(_, c)| c.by_cics && c.step == self.step).find(|_| has(&["COMMAREA"]));
+        let own = calls.filter(|(_, c)| c.by_cics && c.step == self.step).find(|(_, c)| has(&["COMMAREA"]) && (!c.is_transaction || !c.to.is_empty()));
         let (way, unsure) = own.map_or((way, false), |(i, c)| passed_on(c, self.passed.get(i), exec));
         let names = value(names);
         self.unsure = unsure;

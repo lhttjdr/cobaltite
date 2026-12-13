@@ -17,7 +17,7 @@ type Part = crate::syntax::Part;
 /// Where statements go to which do not go to the next one.
 #[derive(Clone, Copy)]
 pub(crate) struct Context {
-    procedure: Option<ProcedureId>,
+    pub procedure: Option<ProcedureId>,
     pub next_sentence: BlockId,
     /// For the innermost inline PERFORM: after it, and its next iteration.
     inline: Option<(BlockId, BlockId)>,
@@ -199,6 +199,7 @@ impl Lowerer<'_> {
             "returnStatement" => self.return_statement(&s, context),
             "callStatement" => self.call(&s, context),
             "cancelStatement" => self.cancel(&s),
+            "execSQLStatement" => self.sql(&s, context),
             "stopStatement" if upper(&s) == "STOP RUN" => {
                 self.leave(End::Stop, &s);
                 Ok(())
@@ -334,12 +335,7 @@ impl Lowerer<'_> {
             }
             Operand::Item(p) if self.rules.shows_native_integers => match &*p.kind {
                 Kind::Number(n) if n.repr == Repr::Native => {
-                    let digits = match p.size {
-                        1 => 3,
-                        2 => 5,
-                        4 => 10,
-                        _ => 20,
-                    };
+                    let digits = cobaltite_runtime::binary_digits(p.size) as u32;
                     let n = Number { repr: Repr::Integer, digits, scale: 0, signed: n.signed };
                     Operand::Item(Place { kind: Rc::new(Kind::Number(n)), ..p })
                 }
@@ -397,6 +393,8 @@ impl Lowerer<'_> {
                     out.push(Target { place, rounded: false });
                 }
                 Part::Word(w) if w == "ROUNDED" => match out.last_mut() {
+                    // It has no effect then.
+                    Some(last) if last.place.is_float() && !self.rules.is_exact => {}
                     Some(last) if is_floating(&last.place) => {
                         return error(node, format!("not supported: ROUNDED for {}, which is in floating point", last.place.name));
                     }

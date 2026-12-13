@@ -208,6 +208,41 @@ final class Cobol {
         return show(fromZoned(field, picture), shown);
     }
 
+    /** What DISPLAY shows of a field on the mainframe: the last or first digit is a letter if it has a sign. */
+    static String displayField(String field, String picture) {
+        String digits = digitsOf(field, picture);
+        if (!picture.startsWith("S") || !isNumeric(digits)) {
+            return field;
+        }
+        int at = picture.endsWith(" LEADING") ? 0 : digits.length() - 1;
+        return digits.substring(0, at) + letter(digits.charAt(at), hasMinus(field, picture)) + digits.substring(at + 1);
+    }
+
+    static String display(long value, String picture) {
+        return display(BigDecimal.valueOf(value), picture);
+    }
+
+    static String display(BigDecimal value, String picture) {
+        return displayField(zoned(value, picture), picture);
+    }
+
+    /** The same for numbers of other forms: only those below zero have a letter. */
+    static String displayBinary(long value, String picture) {
+        return displayBinary(BigDecimal.valueOf(value), picture);
+    }
+
+    static String displayBinary(BigDecimal value, String picture) {
+        String plain = withoutSign(picture);
+        BigInteger number = unscaled(value, plain);
+        String digits = digits(number, plain);
+        int last = digits.length() - 1;
+        return number.signum() >= 0 ? digits : digits.substring(0, last) + letter(digits.charAt(last), true);
+    }
+
+    private static char letter(char digit, boolean negative) {
+        return (negative ? "}JKLMNOPQR" : "{ABCDEFGHI").charAt(digit - '0');
+    }
+
     static boolean isAlphabetic(String field) {
         return field.chars().allMatch(c -> c == ' ' || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'));
     }
