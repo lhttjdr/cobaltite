@@ -402,6 +402,7 @@ dependencies = [
 name = "cobaltite-cobol"
 version = "0.1.0"
 dependencies = [
+ "cobaltite-copybooks",
  "cobaltite-core",
  "cobaltite-grammars",
 ]

@@ -4,8 +4,8 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Reading, 
-    Condition, End, Expression, NumberFunction, Operand, Operation, Operator, Place, Relation, Store,
+use cobaltite_ir::{
+    Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
 };
 use cobaltite_runtime::Kind;
 
@@ -1103,9 +1103,10 @@ fn find_divisors<'e>(e: &'e Expression, in_functions: bool, out: &mut Vec<&'e Ex
             }
         }
         Expression::Function(f) => {
-            f.numbers.iter().for_each(|e| find_divisors(e, in_functions, out));
+            let numbers = || f.numbers.iter().filter_map(|n| if let Given::One(e) = n { Some(e) } else { None });
+            numbers().for_each(|e| find_divisors(e, in_functions, out));
             let divides = in_functions && matches!(f.function, NumberFunction::Modulo | NumberFunction::Remainder);
-            out.extend(f.numbers.get(1).filter(|e| divides && !is_not_zero(e)));
+            out.extend(numbers().nth(1).filter(|e| divides && !is_not_zero(e)));
         }
         _ => {}
     }

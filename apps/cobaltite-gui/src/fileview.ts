@@ -428,7 +428,7 @@ export class FileView {
       place.append(bar);
     }
     return this.row(r.place, item,
-      h("td", { class: "num" }, r.offset === null ? "?" : `${r.offset}${r.moves ? "~" : ""}`),
+      h("td", { class: "num" }, r.offset === null ? "?" : `${r.offset}${r.moves ? "~" : ""}${r.assumed ? "!" : ""}`),
       h("td", { class: "num" }, r.size?.toString() ?? "?"),
       h("td", { class: "num" }, r.occurs?.toString() ?? ""),
       h("td", { class: "mono clauses" }, r.clauses),

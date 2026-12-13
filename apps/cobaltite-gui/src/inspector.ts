@@ -250,7 +250,8 @@ export class Inspector {
         h("h3", {}, t.inspector.bytes(row.offset, Math.max(row.offset, row.offset + length - 1), length)),
         bar,
         h("div", { class: "scale dim" }, h("span", {}, "0"), h("span", {}, t.inspector.ofRecord(record.name, size))),
-        row.moves ? h("p", { class: "hint" }, t.inspector.moves) : null)];
+        row.moves ? h("p", { class: "hint" }, t.inspector.moves) : null,
+        row.assumed ? h("p", { class: "hint" }, t.inspector.assumed) : null)];
     }
     return [];
   }

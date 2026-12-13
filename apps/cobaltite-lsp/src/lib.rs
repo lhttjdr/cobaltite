@@ -20,14 +20,14 @@ use cobaltite_api::Severity;
 use cobaltite_core::sources::canonical_name;
 use cobaltite_project::{ConfigError, FILE_NAME};
 use crossbeam_channel::{select, unbounded, Receiver};
-use lsp_server::{Connection, ErrorCode, Message, Notification, Request, Response};
+use lsp_server::{Connection, ErrorCode, Message, Notification, Request, RequestId, Response};
 use lsp_types::notification::{self as note, Notification as _};
 use lsp_types::request::{self, Request as _};
 use lsp_types::{
-    Diagnostic, DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidChangeWatchedFilesRegistrationOptions,
+    CancelParams, Diagnostic, DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidChangeWatchedFilesRegistrationOptions,
     DidChangeWorkspaceFoldersParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams, DidSaveTextDocumentParams,
     DocumentSymbolParams, DocumentSymbolResponse, FileSystemWatcher, GlobPattern, GotoDefinitionParams, GotoDefinitionResponse,
-    InitializeParams, InitializeResult, Location, OneOf, Position, PublishDiagnosticsParams, Range, Registration, RegistrationParams,
+    InitializeParams, InitializeResult, Location, NumberOrString, OneOf, Position, PublishDiagnosticsParams, Range, Registration, RegistrationParams,
     ServerCapabilities, ServerInfo, TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Url,
     WorkspaceFolder, WorkspaceFoldersServerCapabilities, WorkspaceServerCapabilities,
 };
@@ -59,6 +59,8 @@ struct Server {
     projects: Projects,
     events: Receiver<Event>,
     documents: BTreeMap<Url, Document>,
+    /// For definitions which can only be found once the project has been read.
+    waiting: Vec<Request>,
     /// The mistakes in `cobaltite.toml` files which the editor shows.
     config_errors: BTreeMap<PathBuf, ConfigError>,
 }
@@ -83,6 +85,7 @@ pub fn run(connection: Connection) -> Result<()> {
         projects: Projects::new(folders.iter().filter_map(|u| u.to_file_path().ok()).collect(), sender),
         events,
         documents: BTreeMap::new(),
+        waiting: Vec::new(),
         config_errors: BTreeMap::new(),
     };
     let watched = params.capabilities.workspace.and_then(|w| w.did_change_watched_files);
@@ -132,12 +135,14 @@ impl Server {
             // Events may come all the time, so these do not count.
             if pause.is_zero() && messages.is_empty() {
                 self.catch_up()?;
+                self.answer_waiting()?;
                 continue;
             }
             let message = select! {
                 recv(messages) -> m => m,
                 recv(events) -> e => {
                     self.indexed(e?);
+                    self.answer_waiting()?;
                     continue;
                 }
                 default(pause) => continue,
@@ -148,8 +153,9 @@ impl Server {
                     if self.connection.handle_shutdown(&r)? {
                         return Ok(());
                     }
-                    let response = self.answer(r);
-                    self.connection.sender.send(response.into())?;
+                    if let Some(response) = self.answer(r) {
+                        self.connection.sender.send(response.into())?;
+                    }
                 }
                 Ok(Message::Notification(n)) => {
                     let method = n.method.clone();
@@ -288,20 +294,37 @@ impl Server {
         Ok(self.connection.sender.send(request.into())?)
     }
 
-    fn answer(&mut self, request: Request) -> Response {
+    /// Tries again those which had to wait.
+    fn answer_waiting(&mut self) -> Result<()> {
+        for request in std::mem::take(&mut self.waiting) {
+            if let Some(response) = self.answer(request) {
+                self.connection.sender.send(response.into())?;
+            }
+        }
+        Ok(())
+    }
+
+    /// `None` if the answer has to wait.
+    fn answer(&mut self, request: Request) -> Option<Response> {
         let Request { id, method, params } = request;
         let result = match method.as_str() {
             request::DocumentSymbolRequest::METHOD => self.symbols(params),
-            request::GotoDefinition::METHOD => self.definition(params),
-            _ => return Response::new_err(id, ErrorCode::MethodNotFound as i32, format!("{method} is not supported")),
+            request::GotoDefinition::METHOD => match self.definition(params.clone()).transpose() {
+                Some(result) => result,
+                None => {
+                    self.waiting.push(Request { id, method, params });
+                    return None;
+                }
+            },
+            _ => return Some(Response::new_err(id, ErrorCode::MethodNotFound as i32, format!("{method} is not supported"))),
         };
-        match result {
+        Some(match result {
             Ok(value) => Response::new_ok(id, value),
             Err(e) => {
                 let code = if e.is::<serde_json::Error>() { ErrorCode::InvalidParams } else { ErrorCode::InternalError };
                 Response::new_err(id, code as i32, e.to_string())
             }
-        }
+        })
     }
 
     fn symbols(&mut self, params: Value) -> Result<Value> {
@@ -310,19 +333,24 @@ impl Server {
         Ok(to_value(DocumentSymbolResponse::Nested(a.symbols.clone()))?)
     }
 
-    fn definition(&mut self, params: Value) -> Result<Value> {
+    /// `None` if the program which is called may be in a file which was not read yet.
+    fn definition(&mut self, params: Value) -> Result<Option<Value>> {
         let at = from_value::<GotoDefinitionParams>(params)?.text_document_position_params;
         let uri = at.text_document.uri;
-        let Some(a) = self.analysis(&uri)? else { return Ok(Value::Null) };
+        let Some(a) = self.analysis(&uri)? else { return Ok(Some(Value::Null)) };
         let mut found = a.definitions(&uri, at.position);
         if let (true, Some(name)) = (found.is_empty(), a.called_at(at.position)) {
             let name = name.to_string();
             found = a.programs(&uri, &name, false);
             if found.is_empty() {
                 found = self.programs(&uri, &name)?;
+                let root = self.documents.get(&uri).and_then(|d| d.root.clone());
+                if found.is_empty() && self.projects.is_reading(&root) {
+                    return Ok(None);
+                }
             }
         }
-        Ok(to_value(GotoDefinitionResponse::Array(found))?)
+        Ok(Some(to_value(GotoDefinitionResponse::Array(found))?))
     }
 
     /// Where the programs are which a document calls by a name, in other files
@@ -371,6 +399,17 @@ impl Server {
             note::DidSaveTextDocument::METHOD => {
                 let p: DidSaveTextDocumentParams = from_value(n.params)?;
                 self.files_changed(&[p.text_document.uri])?;
+            }
+            note::Cancel::METHOD => {
+                let id = match from_value::<CancelParams>(n.params)?.id {
+                    NumberOrString::Number(n) => RequestId::from(n),
+                    NumberOrString::String(s) => RequestId::from(s),
+                };
+                if let Some(i) = self.waiting.iter().position(|r| r.id == id) {
+                    let id = self.waiting.remove(i).id;
+                    let response = Response::new_err(id, ErrorCode::RequestCanceled as i32, "canceled".into());
+                    self.connection.sender.send(response.into())?;
+                }
             }
             note::DidChangeWatchedFiles::METHOD => {
                 let p: DidChangeWatchedFilesParams = from_value(n.params)?;

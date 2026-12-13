@@ -6,7 +6,8 @@
 //! a group before a `#`, so the place of that tells where the item ends.
 //!
 //! The programs from PROBE13 on each try out how programs are executed, for one
-//! rule in `run`.
+//! rule in `run`. Those with other names, such as MV0603, tell by whether they can be
+//! compiled if the compiler accepts something.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -14,7 +15,7 @@ use std::fmt::Write;
 use toml_edit::Value;
 
 use crate::run::Run;
-use crate::{Alignment, Rules, Sizes};
+use crate::{Alignment, ItemKind, Rules, Sizes, FORMAT};
 
 /// These display `RULE`, the key and its value; or else `other`, if it is neither of
 /// those which we know.
@@ -60,6 +61,82 @@ const RUN_RULES: [(&str, Option<&str>); 16] = [
     ("sort.sort-return", None),
 ];
 
+/// What a program is compiled for, to see whether that is accepted.
+struct Question {
+    /// Its name, which has at most 8 characters.
+    program: String,
+    rule: String,
+    items: Vec<String>,
+    statement: String,
+}
+
+/// One for each pair of kinds where the rules for all compilers do not tell.
+fn questions() -> Vec<Question> {
+    let common = Rules::load(&["common".into()], std::path::Path::new("")).expect("the built-in rules are valid");
+    let item = |name: &str, kind: ItemKind| {
+        let what = match kind {
+            ItemKind::Group => return format!("01  {name}. 05  {name}1 PIC X(4)."),
+            ItemKind::Alphabetic => "PIC A(4)",
+            ItemKind::Alphanumeric => "PIC X(4)",
+            ItemKind::AlphanumericEdited => "PIC XXBX",
+            ItemKind::Integer => "PIC 9(4)",
+            ItemKind::Decimal => "PIC 9(2)V99",
+            ItemKind::ComputationalInteger => "PIC S9(4) COMP",
+            ItemKind::ComputationalDecimal => "PIC S9(3)V99 COMP-3",
+            ItemKind::FloatingPoint => "COMP-1",
+            ItemKind::NumericEdited => "PIC ZZZ9",
+            ItemKind::National => "PIC N(4)",
+            ItemKind::Pointer => "USAGE POINTER",
+            ItemKind::Index => "USAGE INDEX",
+        };
+        format!("01  {name} {what}.")
+    };
+    let numbered = || ItemKind::ALL.into_iter().zip(1..);
+    let mut out = Vec::new();
+    for ((a, i), (b, j)) in numbered().flat_map(|a| numbered().map(move |b| (a, b))) {
+        let items = vec![item("A", a), item("B", b)];
+        if common.moves.get(a, b).is_none() {
+            let rule = format!("move.{}.{}", a.name(), b.name());
+            out.push(Question { program: format!("MV{i:02}{j:02}"), rule, items: items.clone(), statement: "MOVE A TO B.".into() });
+        }
+        if i <= j && common.comparisons.get(a, b).is_none() {
+            let rule = format!("compare.{}.{}", a.name(), b.name());
+            out.push(Question { program: format!("CM{i:02}{j:02}"), rule, items, statement: "IF A = B DISPLAY 'EQUAL'.".into() });
+        }
+    }
+    let others = [
+        ("move-decimal-literals", "01  B PIC X(4).", "MOVE 1.5 TO B."),
+        ("move-spaces-to-edited", "01  B PIC ZZZ9.", "MOVE SPACES TO B."),
+        ("numbers-for-edited", "01  B PIC ZZZ9 VALUE 12.", "CONTINUE."),
+        ("string-computational", "01  A PIC 9(4) COMP. 01  B PIC X(9).", "STRING A DELIMITED BY SIZE INTO B."),
+    ];
+    for ((rule, item, statement), i) in others.into_iter().zip(1..) {
+        out.push(Question { program: format!("TY{i:02}"), rule: format!("types.{rule}"), items: vec![item.into()], statement: statement.into() });
+    }
+    out
+}
+
+/// It tells that it was compiled before it does what it was compiled for, which
+/// can fail.
+fn question_program(q: &Question) -> String {
+    let mut s = String::new();
+    let mut a = |text: &str| writeln!(s, "       {text}").unwrap();
+    a("IDENTIFICATION DIVISION.");
+    a(&format!("PROGRAM-ID. {}.", q.program));
+    a(&format!("*   {}", q.rule));
+    a("DATA DIVISION.");
+    a("WORKING-STORAGE SECTION.");
+    for entry in q.items.iter().flat_map(|i| i.split_inclusive(". ")) {
+        a(&format!("{}{}", if entry.starts_with("05") { "    " } else { "" }, entry.trim_end()));
+    }
+    a("PROCEDURE DIVISION.");
+    a("MAIN-PARAGRAPH.");
+    a(&format!("    DISPLAY 'RULE {} accepted'.", q.program));
+    a(&format!("    {}", q.statement));
+    a("    STOP RUN.");
+    s.replace("       *", "      *")
+}
+
 /// What an item is measured for, and how it is described.
 struct Item {
     /// As in the output: `COMP-S 04`.
@@ -72,7 +149,7 @@ struct Item {
 }
 
 /// The programs: a name for the file, and the text.
-pub fn programs() -> Vec<(&'static str, String)> {
+pub fn programs() -> Vec<(String, String)> {
     const ZERO: &str = "MOVE 0 TO @";
     const LOW: &str = "MOVE LOW-VALUES TO @";
     const NULL: &str = "SET @ TO NULL";
@@ -105,8 +182,10 @@ pub fn programs() -> Vec<(&'static str, String)> {
         ("PROBE11", one("SYNC-INDEX", "INDEX", INDEX, true)),
         ("PROBE12", one("SYNC-ADDRESS", "POINTER", NULL, true)),
     ];
-    let sizes = all.into_iter().map(|(name, items)| (name, program(name, &items)));
-    sizes.chain(RUN_PROGRAMS.iter().map(|(name, text)| (*name, text.replace('\r', "")))).collect()
+    let sizes = all.into_iter().map(|(name, items)| (name.to_string(), program(name, &items)));
+    let run = RUN_PROGRAMS.iter().map(|(name, text)| (name.to_string(), text.replace('\r', "")));
+    let accepted = questions().into_iter().map(|q| (q.program.clone(), question_program(&q)));
+    sizes.chain(run).chain(accepted).collect()
 }
 
 /// In fixed format.
@@ -152,8 +231,12 @@ type Measured = BTreeMap<String, BTreeMap<u64, u64>>;
 /// What they displayed for the rules in `run`, by key.
 type Executed = BTreeMap<String, Vec<String>>;
 
-fn read(output: &str) -> Result<(Measured, Executed), String> {
-    let (mut all, mut run) = (Measured::new(), Executed::new());
+/// Whether what each [`Question`] is about was accepted, by rule.
+type Accepted = BTreeMap<String, bool>;
+
+fn read(output: &str) -> Result<(Measured, Executed, Accepted), String> {
+    let (mut all, mut run, mut accepted) = (Measured::new(), Executed::new(), Accepted::new());
+    let questions: BTreeMap<String, String> = questions().into_iter().map(|q| (q.program, q.rule)).collect();
     for line in output.lines() {
         // There can be other text around it, as in the log of a job.
         let Some((_, rest)) = line.split_once("RULE ") else { continue };
@@ -162,6 +245,17 @@ fn read(output: &str) -> Result<(Measured, Executed), String> {
         if let Some(key) = words.first().and_then(|w| w.strip_prefix("run.")) {
             let value = words.get(1).filter(|_| RUN_RULES.iter().any(|r| r.0 == key)).ok_or_else(wrong)?;
             run.entry(key.to_string()).or_default().push(value.to_string());
+            continue;
+        }
+        if let Some(rule) = words.first().and_then(|w| questions.get(*w)) {
+            let is_accepted = match words.get(1) {
+                Some(&"accepted") => true,
+                Some(&"refused") => false,
+                _ => return Err(wrong()),
+            };
+            if accepted.insert(rule.clone(), is_accepted).is_some_and(|a| a != is_accepted) {
+                return Err(format!("{} is both accepted and refused", words[0]));
+            }
             continue;
         }
         let [kind, n, bytes] = words[..] else { return Err(wrong()) };
@@ -175,10 +269,10 @@ fn read(output: &str) -> Result<(Measured, Executed), String> {
             return Err(format!("there are two results for {kind} {n}: {} and {bytes}", before.unwrap()));
         }
     }
-    if all.is_empty() && run.is_empty() {
+    if all.is_empty() && run.is_empty() && accepted.is_empty() {
         return Err("there is no output of the programs in it: no line has RULE in it".into());
     }
-    Ok((all, run))
+    Ok((all, run, accepted))
 }
 
 /// The value of a rule in `run`, or `None` if it is none of those which we know.
@@ -208,9 +302,10 @@ fn run_value(key: &str, ended: Option<&str>, displayed: &[String]) -> Result<Opt
 /// A rule file with what was measured and is different from `base`, which are the
 /// rules with the names in `extends`.
 pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Result<String, String> {
-    let (measured, executed) = read(output)?;
-    let mut sections: BTreeMap<&str, Vec<String>> = BTreeMap::new();
-    let (mut same, mut missing) = (Vec::new(), Vec::new());
+    let (measured, executed, accepted) = read(output)?;
+    let mut sections: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    // Those which are the same in `base` need no value here, but are measured as well.
+    let (mut same, mut missing, mut changed) = (Vec::new(), Vec::new(), Vec::new());
     let s = &base.storage;
 
     let tables: [(&str, u64, &str, &str, &Option<Sizes>); 7] = [
@@ -234,9 +329,11 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
         if sizes.iter().all(|(&n, &b)| old.as_ref().and_then(|o| o.get(n)) == Some(b)) {
             same.push(full);
         } else if key == "characters" && sizes.iter().all(|(n, b)| n == b) {
-            sections.entry(section).or_default().push(format!("{key} = \"one-byte-each\""));
+            changed.push(full);
+            sections.entry(section.into()).or_default().push(format!("{key} = \"one-byte-each\""));
         } else {
-            sections.entry(section).or_default().push(format!("{key} = {}", table(sizes)));
+            changed.push(full);
+            sections.entry(section.into()).or_default().push(format!("{key} = {}", table(sizes)));
         }
     }
     let one = |kind: &str| measured.get(kind).and_then(|m| m.get(&1)).copied();
@@ -246,7 +343,10 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
         match one(kind) {
             None => missing.push(format!("storage.{key}")),
             found if found == old => same.push(format!("storage.{key}")),
-            Some(n) => sections.entry("storage").or_default().push(format!("{key} = {n}")),
+            Some(n) => {
+                changed.push(format!("storage.{key}"));
+                sections.entry("storage".into()).or_default().push(format!("{key} = {n}"));
+            }
         }
     }
 
@@ -274,7 +374,8 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
                     _ if is(Alignment::Size) => "\"size\"".into(),
                     _ => table(&by_size),
                 };
-                sections.entry("storage.sync").or_default().push(format!("binary = {value}"));
+                changed.push("storage.sync.binary".into());
+                sections.entry("storage.sync".into()).or_default().push(format!("binary = {value}"));
             }
         }
         _ => missing.push("storage.sync.binary".into()),
@@ -292,7 +393,8 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
                 if old.as_ref().and_then(|a| a.get(size)) == Some(at) {
                     same.push(full);
                 } else {
-                    sections.entry("storage.sync").or_default().push(format!("{key} = {at}"));
+                    changed.push(full);
+                    sections.entry("storage.sync".into()).or_default().push(format!("{key} = {at}"));
                 }
             }
             _ => missing.push(full),
@@ -308,8 +410,13 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
         let value = run_value(key, ended, displayed)?;
         let mut run = base.run;
         run.set(key, value.as_ref()).map_err(|e| format!("run.{key} {e}"))?;
+        // Nothing can be told of what has no value.
+        match (&value, run == base.run) {
+            (None, _) => {}
+            (_, true) => same.push(format!("run.{key}")),
+            (_, false) => changed.push(format!("run.{key}")),
+        }
         if run == base.run {
-            same.push(format!("run.{key}"));
             continue;
         }
         let (section, key) = match key.split_once('.') {
@@ -317,21 +424,37 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
             _ => ("run", key),
         };
         let value = value.map_or("\"unknown\"".into(), |v| v.to_string().trim().to_string());
-        sections.entry(section).or_default().push(format!("{key} = {value}"));
+        sections.entry(section.into()).or_default().push(format!("{key} = {value}"));
+    }
+
+    for q in &questions() {
+        let Some(is_accepted) = accepted.get(&q.rule) else {
+            missing.push(q.rule.clone());
+            continue;
+        };
+        if base.known.get(&q.rule).is_some_and(|k| k.value == is_accepted.to_string()) {
+            same.push(q.rule.clone());
+            continue;
+        }
+        changed.push(q.rule.clone());
+        let (section, key) = q.rule.rsplit_once('.').unwrap_or_default();
+        sections.entry(section.into()).or_default().push(format!("{key} = {is_accepted}"));
     }
 
     let quoted = |t: &str| format!("\"{}\"", t.replace('\\', "/").replace('"', ""));
-    let mut out = format!("# Measured with the programs of `cobaltite probe`.\nname = {}\n", quoted(name));
+    let mut out = format!("# Measured with the programs of `cobaltite probe`.\nformat = {FORMAT}\nname = {}\n", quoted(name));
     let list: Vec<String> = extends.iter().map(|e| quoted(e)).collect();
     writeln!(out, "extends = [{}]", list.join(", ")).unwrap();
-    for (title, keys) in [("The same as in these", &same), ("Not measured", &missing)] {
-        if !keys.is_empty() {
-            writeln!(out, "\n# {title}:").unwrap();
-            keys.iter().for_each(|k| writeln!(out, "#   {k}").unwrap());
-        }
+    if !missing.is_empty() {
+        writeln!(out, "\n# Not measured:").unwrap();
+        missing.iter().for_each(|k| writeln!(out, "#   {k}").unwrap());
     }
     for (section, keys) in sections {
         writeln!(out, "\n[{section}]\n{}", keys.join("\n")).unwrap();
+    }
+    if !same.is_empty() || !changed.is_empty() {
+        writeln!(out, "\n# Those which are not above are the same in what this extends.\n[evidence]").unwrap();
+        changed.iter().chain(&same).for_each(|k| writeln!(out, "\"{k}\" = \"measured\"").unwrap());
     }
     Ok(out)
 }

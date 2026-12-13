@@ -1,5 +1,6 @@
 # How GnuCOBOL executes programs. Found out with cobc 3.2 and -std=default, see
 # docs/compatibility.md.
+format = 1
 name = "GC-run"
 
 [run]

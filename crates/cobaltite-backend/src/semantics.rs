@@ -231,7 +231,7 @@ fn describe(retained: &Retained, p: &Program, definition: Definition, node: &Rc<
             let item = &p.items[i];
             layout = item.layout.map(|l| {
                 let offset = if l.moves { format!("up to {}", l.offset) } else { l.offset.to_string() };
-                format!("offset {}, length {}", offset, l.size)
+                format!("offset {}, length {}{}", offset, l.size, if l.assumed { " (assumed)" } else { "" })
             });
             let kind = match (item.parent, item.section) {
                 (Some(_), _) if item.level == 66 => "renaming",
@@ -280,6 +280,7 @@ fn layout_row(retained: &Retained, p: &Program, id: ItemId, depth: usize) -> Lay
         size: item.layout.map(|l| l.size),
         occurs: item.occurs.and(item.layout).map(|l| l.occurrences),
         moves: item.layout.is_some_and(|l| l.moves),
+        assumed: item.layout.is_some_and(|l| l.assumed),
         clauses: p.clauses(id),
         definition: None,
         place: place(retained, item.name_node.as_ref().unwrap_or(&item.node)),

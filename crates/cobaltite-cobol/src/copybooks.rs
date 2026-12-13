@@ -73,6 +73,16 @@ impl FilenameFilter for IsSourceNamed {
     }
 }
 
+/// Accepts those which come with us, whatever the extensions of copybooks are.
+/// Not in Java.
+struct IsBuiltInNamed(String);
+
+impl FilenameFilter for IsBuiltInNamed {
+    fn accept(&self, dir: &Path, name: &str) -> bool {
+        cobaltite_copybooks::is_built_in(dir) && eq_ignore_case(name, &format!("{}.cpy", name_of(&self.0)))
+    }
+}
+
 fn is_literal(name: &str) -> bool {
     name.len() >= 2
         && ((name.starts_with('"') && name.ends_with('"')) || (name.starts_with('\'') && name.ends_with('\'')))
@@ -113,9 +123,10 @@ pub fn locate_by_name(
         return found;
     }
     let named_as_source = util::and(vec![util::exclude(source_file), Box::new(IsSourceNamed(text_name.into()))]);
+    let built_in: Box<dyn FilenameFilter> = Box::new(IsBuiltInNamed(text_name.into()));
     util::offset_paths(library_name, copybook_paths).iter().find_map(|folder| {
         let folder = std::slice::from_ref(folder);
-        util::find(folder, &*filter, &util::first).or_else(|| util::find(folder, &*named_as_source, &util::first))
+        [&filter, &named_as_source, &built_in].iter().find_map(|f| util::find(folder, &***f, &util::first))
     })
 }
 

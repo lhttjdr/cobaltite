@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
-use cobaltite_ir::{Advance, Area, Condition, End, Expression, Operand, Operation, Part, Phrase, Place, Region};
+use cobaltite_ir::{Advance, Area, Condition, End, Expression, Given, Operand, Operation, Part, Phrase, Place, Region};
 use cobaltite_semantics as sem;
 use cobaltite_semantics::{DataItem, Definition, Outcome};
 
@@ -317,11 +317,22 @@ fn part(p: &mut Part, f: Change) {
     p.length.iter_mut().for_each(|e| expression(e, f));
 }
 
+fn given<T>(g: &mut Given<T>, f: Change, one: fn(&mut T, Change)) {
+    match g {
+        Given::One(a) => one(a, f),
+        Given::Every(e) => {
+            place(&mut e.place, f);
+            e.tables.iter_mut().for_each(|t| expression(&mut t.count, f));
+        }
+    }
+}
+
 fn operand(o: &mut Operand, f: Change) {
     match o {
         Operand::Item(p) => place(p, f),
         Operand::Function(c) => {
-            c.argument.iter_mut().for_each(|a| operand(a, f));
+            c.arguments.iter_mut().for_each(|a| given(a, f, operand));
+            c.number.iter_mut().for_each(|e| expression(e, f));
             c.part.iter_mut().for_each(|p| part(p, f));
         }
         Operand::Text(_) | Operand::Number(..) | Operand::Figurative(_) => {}
@@ -338,7 +349,7 @@ fn expression(e: &mut Expression, f: Change) {
         }
         Expression::Function(c) => {
             c.text.iter_mut().for_each(|t| operand(t, f));
-            c.numbers.iter_mut().for_each(|e| expression(e, f));
+            c.numbers.iter_mut().for_each(|e| given(e, f, expression));
         }
         Expression::Number(_) | Expression::Value(_) => {}
     }

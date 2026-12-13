@@ -665,7 +665,96 @@ fn functions_of_characters() {
     check(data, "IF FUNCTION UPPER-CASE(X) = ' ABC X' DISPLAY 'Y' END-IF DISPLAY LENGTH OF X.", "Y\n000000008\n");
     fails(data, "DISPLAY FUNCTION UPPER-CASE(S)(I:2).", "the result of the function(2:2) is not within its 2 characters");
     refused(data, "MOVE FUNCTION LENGTH(X) TO X.", "moving the number from a function to X");
-    refused(data, "COMPUTE N = FUNCTION SQRT(4).", "FUNCTION SQRT(4)");
+    refused(data, "COMPUTE N = FUNCTION NUMVAL-F('4').", "FUNCTION NUMVAL-F('4')");
+    check(data, "DISPLAY FUNCTION CHAR(I + 64) FUNCTION CONCATENATE(X 'q' X(2:2)) '|'.", "A abC x  qab|\n");
+    check(data, "DISPLAY FUNCTION SUBSTITUTE('baab' 'ab' 'x' 'a' 'c') FUNCTION SUBSTITUTE('aaaa' 'aa' 'b' 'a' 'c').", "bcxbb\n");
+    refused(data, "DISPLAY FUNCTION SUBSTITUTE('a' 'b').", "SUBSTITUTE needs a text and then pairs of them");
+    fails(data, "DISPLAY FUNCTION CHAR(I - 2).", "0 is not a valid argument of the function");
+    check(data, "COMPUTE N = FUNCTION TEST-NUMVAL(' 1 2') * 10 + FUNCTION TEST-NUMVAL-C('$1,2') DISPLAY N.", "0040\n");
+}
+
+/// As the Language Reference of IBM has it: the same as all elements written out.
+#[test]
+fn subscript_all() {
+    let data = "01 N PIC 99 VALUE 3.\n01 I PIC 9 VALUE 2.\n01 R PIC S9(5)V99.\n\
+        01 G1. 02 T PIC S9(3)V9 OCCURS 4.\n\
+        01 G2. 02 A OCCURS 2. 03 B OCCURS 3. 04 C PIC 99. 04 X PIC XX.\n\
+        01 G3. 02 V PIC 99 OCCURS 1 TO 5 DEPENDING ON N.\n\
+        01 G4. 02 P PIC S9(5)V99 COMP-3 OCCURS 1000 VALUE 99999.99.\n01 L PIC S9(9)V99.\n01 ONE PIC S9(3).";
+    let filled = |rest: &str| {
+        format!(
+            "MOVE 1 TO T(1) MOVE 7.5 TO T(2) MOVE -3 TO T(3) MOVE 4 TO T(4) \
+             MOVE '01aa02bb03cc40dd05ee06ff' TO G2 \
+             MOVE 5 TO N MOVE '1020304050' TO G3 MOVE 3 TO N {rest}"
+        )
+    };
+    let same = |a: &str, b: &str| {
+        let both = format!("COMPUTE R = FUNCTION {a} DISPLAY R COMPUTE R = FUNCTION {b} DISPLAY R.");
+        let mut out = Vec::new();
+        run(&lowered(data, &filled(&both)).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        let out = String::from_utf8(out).unwrap();
+        let lines: Vec<_> = out.lines().collect();
+        assert_eq!(lines[0], lines[1], "{a}");
+    };
+    let t = "T(1) T(2) T(3) T(4)";
+    for f in ["SUM", "MAX", "MIN", "ORD-MAX", "ORD-MIN", "RANGE", "MEAN", "MEDIAN", "MIDRANGE", "VARIANCE", "STANDARD-DEVIATION"] {
+        same(&format!("{f}(T(ALL))"), &format!("{f}({t})"));
+        same(&format!("{f}(9, T(ALL) V(ALL))"), &format!("{f}(9 {t} V(1) V(2) V(3))"));
+    }
+    same("PRESENT-VALUE(0.1 T(ALL))", &format!("PRESENT-VALUE(0.1 {t})"));
+    let shown = |e: &str, expected: &str| check(data, &filled(&format!("COMPUTE R = FUNCTION {e} DISPLAY R.")), expected);
+    shown("SUM(T(ALL))", "+00009.50\n");
+    // The last one goes on first.
+    shown("ORD-MAX(C(ALL, ALL))", "+00004.00\n");
+    shown("SUM(C(I ALL))", "+00051.00\n");
+    shown("SUM(C(ALL 3))", "+00009.00\n");
+    shown("SUM(C(ALL I + 1)) / 3 + 1", "+00004.00\n");
+    // There is room for the sum of all.
+    check(data, "COMPUTE L = FUNCTION SUM(P(ALL)) * 1.00 DISPLAY L.", "+099999990.00\n");
+    check(data, &filled("DISPLAY FUNCTION CONCATENATE(X(ALL ALL) '|' X(ALL 2)(2:1))."), "aabbccddeeff|be\n");
+    fails(data, "MOVE 0 TO N COMPUTE R = FUNCTION SUM(V(ALL) 1).", "V has 0 occurrences for ALL, and has to have 1 to 5");
+    fails(data, "MOVE 6 TO N COMPUTE R = FUNCTION SUM(V(ALL)).", "V has 6 occurrences for ALL, and has to have 1 to 5");
+    let no = "the subscript ALL is only for arguments of functions";
+    for wrong in ["FUNCTION ABS(T(ALL))", "FUNCTION SUM(T(ALL) + 1)", "FUNCTION PRESENT-VALUE(T(ALL))", "T(ALL)", "FUNCTION LENGTH(X(1 ALL))"] {
+        refused(data, &format!("COMPUTE R = {wrong}."), no);
+    }
+    refused(data, "COMPUTE R = FUNCTION SUM(C(ALL)).", "C needs 2 subscripts, not 1");
+    refused(data, "COMPUTE R = FUNCTION SUM(X(ALL ALL)).", "is not a number");
+}
+
+/// The table is in another program, or in a TYPEDEF.
+#[test]
+fn subscript_all_elsewhere() {
+    let text = r#"IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 C PIC 9 GLOBAL VALUE 2.
+01 G GLOBAL. 02 A OCCURS 2. 03 T PIC 9 OCCURS 3.
+01 V GLOBAL. 02 W PIC 9 OCCURS 1 TO 4 DEPENDING ON C.
+PROCEDURE DIVISION.
+MOVE '123456' TO G. MOVE 4 TO C. MOVE '1234' TO V. MOVE 3 TO C.
+CALL 'A'.
+STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. A.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC 99.
+01 Q. 02 Q1 PIC X. 02 Q2 PIC X.
+01 C PIC 9 VALUE 1.
+PROCEDURE DIVISION.
+COMPUTE R = FUNCTION SUM(T(ALL ALL)) DISPLAY R.
+COMPUTE R = FUNCTION SUM(T(ALL, 2)) DISPLAY R.
+COMPUTE R = FUNCTION SUM(W(ALL)) DISPLAY R.
+END PROGRAM A.
+END PROGRAM M.
+"#;
+    let mut out = Vec::new();
+    run(&lowered_source(text).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "21\n07\n06\n");
+    let data = "01 TY TYPEDEF. 02 N PIC 9 VALUE 2. 02 E PIC 9 OCCURS 1 TO 5 DEPENDING ON N VALUE 4.\n01 A TYPE TY.\n01 R PIC 99.";
+    check(data, "COMPUTE R = FUNCTION SUM(E(ALL)) DISPLAY R.", "08\n");
 }
 
 #[test]
@@ -690,6 +779,63 @@ fn functions_of_numbers() {
     fails(data, "COMPUTE N = FUNCTION INTEGER-OF-DATE(20230229).", "20230229 is not a valid argument of the function");
     fails(data, "COMPUTE N = FUNCTION MOD(I, 0).", "division by zero");
     refused(data, "COMPUTE N = FUNCTION MOD(A, 2).", "MOD needs integers");
+}
+
+#[test]
+fn functions_of_dates_and_parts() {
+    let data = "01 N PIC S9(8).\n01 M PIC S9(5)V99.\n01 X PIC X(21).";
+    let whole = |e: &str, expected: &str| check(data, &format!("COMPUTE N = {e} DISPLAY N."), &format!("{expected}\n"));
+    whole("FUNCTION YEAR-TO-YYYY(51, 50, 2000)", "+00001951");
+    whole("FUNCTION DATE-TO-YYYYMMDD(851003, 120, 2002)", "+20851003");
+    whole("FUNCTION DAY-TO-YYYYDDD(85276, -20, 2002)", "+01885276");
+    whole("FUNCTION TEST-DATE-YYYYMMDD(20231301) * 10 + FUNCTION TEST-DAY-YYYYDDD(2023366)", "+00000022");
+    check(data, "COMPUTE M = FUNCTION FRACTION-PART(-3.75) + FUNCTION SIGN(-3.75) DISPLAY M.", "-00001.75\n");
+    fails(data, "COMPUTE N = FUNCTION YEAR-TO-YYYY(100).", "100 is not a valid argument of the function");
+    // This year is 2024, and the program was compiled just before it started.
+    let now = "COMPUTE N = FUNCTION YEAR-TO-YYYY(74) DISPLAY N COMPUTE N = FUNCTION YEAR-TO-YYYY(75) DISPLAY N\n\
+               MOVE FUNCTION WHEN-COMPILED TO X DISPLAY X.";
+    assert_eq!(run_with(data, now, b"").unwrap(), "+00002074\n+00001975\n2024022913050907+0100\n");
+}
+
+/// IBM computes the whole expression in floating point if such a function is
+/// in it, and rounds the result: see "Fixed-point contrasted with
+/// floating-point arithmetic" in the Enterprise COBOL Programming Guide.
+/// There was no such compiler to compare with.
+#[test]
+fn floating_point() {
+    let data = "01 N PIC S9(5)V99.\n01 I PIC 9(4) VALUE 10.\n01 A PIC 9(18) VALUE 999999999999999999.\n01 Z PIC 9 VALUE 0.\n\
+                01 LOAN PIC 9(9)V99 VALUE 15000.\n01 INTEREST PIC 9(9)V99 VALUE .12.";
+    let is = |e: &str, expected: &str| check(data, &format!("COMPUTE N = {e} DISPLAY N."), &format!("{expected}\n"));
+    is("FUNCTION SQRT(2) * FUNCTION SQRT(2)", "+00002.00");
+    // Rounded, also without ROUNDED. And 1 / 3 has all its digits.
+    is("FUNCTION SQRT(3)", "+00001.73");
+    is("FUNCTION EXP(1)", "+00002.72");
+    is("1 / 3 * FUNCTION SQRT(90000)", "+00100.00");
+    is("FUNCTION SQRT(1 / 4)", "+00000.50");
+    is("A * A * FUNCTION SQRT(4) / A / A", "+00002.00");
+    // An example in the same manual.
+    is("LOAN * FUNCTION ANNUITY((INTEREST / 12) 36)", "+00498.21");
+    is("FUNCTION PRESENT-VALUE(.1 100 200 300)", "+00481.59");
+    is("FUNCTION MEAN(1 2 4) + FUNCTION MEDIAN(1 2 4 7)", "+00005.33");
+    // One with an integer as its result is computed on its own.
+    is("FUNCTION INTEGER(FUNCTION SQRT(I)) / 2", "+00001.50");
+    is("FUNCTION MAX(FUNCTION SQRT(I) 3)", "+00003.16");
+    check(data, "MOVE FUNCTION LOG10(I) TO N DISPLAY N ADD FUNCTION PI TO N DISPLAY N.", "+00001.00\n+00004.14\n");
+    check(data, "IF FUNCTION SQRT(16) = 4 AND 4 < FUNCTION SQRT(I + 7) DISPLAY 'Y' ELSE DISPLAY 'N'.", "Y\n");
+    check(data, "COMPUTE N = FUNCTION SQRT(4) / Z ON SIZE ERROR DISPLAY 'SE' END-COMPUTE.", "SE\n");
+    fails(data, "COMPUTE N = FUNCTION SQRT(Z - 1.5).", "-1.5 is not a valid argument of the function");
+    fails(data, "COMPUTE N = FUNCTION LOG(Z).", "0 is not a valid argument of the function");
+    refused(data, "COMPUTE N = FUNCTION MOD(FUNCTION SQRT(I), 2).", "MOD needs integers");
+}
+
+#[test]
+fn random() {
+    let data = "01 A PIC V9(9).\n01 B PIC V9(9).\n01 I PIC 9(3).";
+    let same = "COMPUTE A = FUNCTION RANDOM(7) COMPUTE B = FUNCTION RANDOM IF A = B DISPLAY 'SAME' END-IF\n\
+                COMPUTE B = FUNCTION RANDOM(7) IF A = B DISPLAY 'AGAIN'.";
+    check(data, same, "AGAIN\n");
+    check(data, "COMPUTE A = FUNCTION RANDOM COMPUTE B = FUNCTION RANDOM(0) IF A = B DISPLAY 'ZERO'.", "ZERO\n");
+    fails(data, "COMPUTE A = FUNCTION RANDOM(-1).", "-1 is not a valid argument of the function");
 }
 
 #[test]

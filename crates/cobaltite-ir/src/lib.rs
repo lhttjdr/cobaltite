@@ -32,7 +32,7 @@ use std::rc::Rc;
 use cobaltite_runtime::files::{OpenMode, Organization};
 pub use cobaltite_runtime::keyed::{Access, Key, Start};
 use cobaltite_runtime::text::Search;
-use cobaltite_runtime::{Class, Decimal, Figurative, Form, Kind};
+use cobaltite_runtime::{Class, Decimal, Elementary, Figurative, Form, Kind};
 
 pub use lower::{join, lower, Options};
 pub use rules::Rules;
@@ -312,11 +312,40 @@ pub enum Operand {
     Function(Box<TextCall>),
 }
 
+/// Arguments of a function.
+#[derive(Clone, Debug)]
+pub enum Given<T> {
+    One(T),
+    Every(Every),
+}
+
+/// What an item with the subscript ALL stands for: one argument for each
+/// occurrence, where the last table is the fastest to go on.
+#[derive(Clone, Debug)]
+pub struct Every {
+    /// The first one.
+    pub place: Place,
+    /// Those with the subscript, from the outermost.
+    pub tables: Vec<Table>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Table {
+    /// The number of occurrences, from 1 to `max`.
+    pub count: Expression,
+    pub max: u64,
+    /// Bytes from one occurrence to the next.
+    pub stride: usize,
+}
+
 /// An intrinsic function which gives characters.
 #[derive(Clone, Debug)]
 pub struct TextCall {
     pub function: TextFunction,
-    pub argument: Option<Operand>,
+    /// Of characters.
+    pub arguments: Vec<Given<Operand>>,
+    /// Of `Character`.
+    pub number: Option<Expression>,
     /// Reference modification.
     pub part: Option<Part>,
 }
@@ -324,6 +353,13 @@ pub struct TextCall {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TextFunction {
     CurrentDate,
+    WhenCompiled,
+    /// The one with this number in the collating sequence, from 1 on.
+    Character,
+    /// All arguments after each other.
+    Concatenate,
+    /// Has a text, and then pairs of what to replace and by what.
+    Substitute,
     UpperCase,
     LowerCase,
     Reverse,
@@ -335,10 +371,10 @@ pub enum TextFunction {
 #[derive(Clone, Debug)]
 pub struct NumberCall {
     pub function: NumberFunction,
-    /// The argument of those up to `Numval`.
+    /// The argument of those up to `NumvalError`.
     pub text: Option<Operand>,
     /// The arguments of the others.
-    pub numbers: Vec<Expression>,
+    pub numbers: Vec<Given<Expression>>,
     /// The digits it can have, for the precision of what is computed with it.
     pub form: Form,
 }
@@ -349,6 +385,7 @@ pub enum NumberFunction {
     Length,
     Ord,
     Numval { with_currency: bool },
+    NumvalError { with_currency: bool },
     Absolute,
     Integer,
     IntegerPart,
@@ -365,6 +402,53 @@ pub enum NumberFunction {
     DateOfInteger,
     IntegerOfDay,
     DayOfInteger,
+    DateError,
+    DayError,
+    /// Of a number which begins with a year of two digits. `rest` is 10000 if
+    /// MMDD follows, and 1 for nothing.
+    FullYear { rest: u32 },
+    Sign,
+    FractionPart,
+    Elementary(Elementary),
+    Pi,
+    Mean,
+    Median,
+    Midrange,
+    Variance,
+    StandardDeviation,
+    Annuity,
+    PresentValue,
+    /// With the seed, or without.
+    Random,
+}
+
+impl NumberFunction {
+    /// One of those which IBM always has in floating point.
+    fn is_float(self) -> bool {
+        use NumberFunction::*;
+        matches!(
+            self,
+            Elementary(_) | Pi | Mean | Median | Midrange | Variance | StandardDeviation | Annuity | PresentValue | Random
+        )
+    }
+
+    /// One whose result is in floating point if an argument is.
+    fn is_mixed(self) -> bool {
+        use NumberFunction::*;
+        matches!(self, Absolute | FractionPart | Remainder | Maximum | Minimum | Sum | Range)
+    }
+}
+
+impl NumberCall {
+    /// For IBM: whether it is computed in floating point.
+    pub fn computes_float(&self) -> bool {
+        self.function.is_float() || self.numbers.iter().any(|n| matches!(n, Given::One(e) if e.is_float()))
+    }
+
+    /// For IBM: whether the result is in floating point.
+    pub fn is_float(&self) -> bool {
+        self.function.is_float() || self.function.is_mixed() && self.computes_float()
+    }
 }
 
 /// Where ACCEPT gets something from.
@@ -451,6 +535,19 @@ pub enum Expression {
     /// The result has the digits of the form at most; further decimals are
     /// cut off.
     Binary { operator: Operator, left: Box<Expression>, right: Box<Expression>, form: Form },
+}
+
+impl Expression {
+    /// For IBM: whether something in it is in floating point. Then all of it is
+    /// computed with that, and the forms do not matter.
+    pub fn is_float(&self) -> bool {
+        match self {
+            Expression::Number(_) | Expression::Item(_) | Expression::Value(_) => false,
+            Expression::Function(f) => f.is_float(),
+            Expression::Negate(e) => e.is_float(),
+            Expression::Binary { left, right, .. } => left.is_float() || right.is_float(),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

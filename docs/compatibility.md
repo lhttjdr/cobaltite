@@ -142,6 +142,7 @@ They are compared with the parameter only where it is known how they are passed:
 | Variables for conditional compilation | `-D` | ✘ |
 | Built-in copybooks | `--preprocess`, `--sql` | ✔ |
 | Record layouts | `layout` | ✔ |
+| The rules of a dialect, and where each is from | `rules` | ✘ |
 | Undefined and ambiguous names, wrong data descriptions | `check` | ✔ |
 | Code which is never executed | `check` | ✔ |
 | Values never used, items without a value | `check` | ✔ |
@@ -194,6 +195,14 @@ error itself, ends the program with an error too. COBOL does not define that;
 GnuCOBOL executes it again. For IBM the program goes on after a declarative also if
 the error is what its manual calls a critical one, for which that does not tell.
 
+By the rules of IBM an expression with a function like `SQRT`, `MEAN` or `ANNUITY`
+in it is computed in floating point as a whole, and the result is rounded, as the
+Programming Guide says. But it is binary floating point and not the hexadecimal
+one of the mainframe, so the 16th digit can differ. By the rules of GnuCOBOL these
+functions have 96 digits. Invalid arguments such as `SQRT(-1)` end the program for
+both, where cobc gives zero. `RANDOM` has numbers of its own, and `WHEN-COMPILED` is
+when the program was started.
+
 For indexed and relative files some things of cobc 3.2 are taken for mistakes, and
 not followed: a sequential `DELETE` or `REWRITE` of a relative file goes by the
 `RELATIVE KEY` and not by the record which was read, `REWRITE` makes a relative
@@ -222,8 +231,10 @@ file with `ACCESS DYNAMIC`.
 | Other declaratives, `GO TO` out of one, reports | ✘ |
 | `ACCEPT` from the standard input, the date and the time | ✔ |
 | Screens, `ACCEPT` from the environment | ✘ |
-| Intrinsic functions for characters, dates, integers, `NUMVAL`, `SUM`, `MAX` and the like | ✔ |
-| Other intrinsic functions, such as `SQRT` | ✘ |
+| All intrinsic functions of COBOL 85 | ◐ `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` only for numbers |
+| `ABS`, `BYTE-LENGTH`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `E`, `EXP`, `EXP10`, `FRACTION-PART`, `PI`, `SIGN`, `SUBSTITUTE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TRIM`, `YEAR-TO-YYYY` | ✔ |
+| The subscript `ALL` for functions with any number of arguments, such as `SUM(T(ALL))` | ✔ also with `--dialect GC`, though cobc 3.2 does not have it |
+| Other intrinsic functions, `DISPLAY` of a function which gives a number | ✘ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items | ✔ |
 | `COMP-1`, `COMP-2` | ✔ for GnuCOBOL, but not in functions, nor with `ROUNDED` or `REMAINDER` |
 | National items, pointers | ✘ |
@@ -258,7 +269,8 @@ is refused with the name of the rule, such as `run.arithmetic = "exact"`: see
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | Declaratives, `EXTERNAL`, `SORT` for tables, `SORT-RETURN` | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ |
-| Intrinsic functions | ◐ those which `cobaltite run` has, but `ORD` only of a single character, and no part of `TRIM` |
+| `ABS`, `BYTE-LENGTH`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DAY-OF-INTEGER`, `FACTORIAL`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SUM`, `TRIM`, `UPPER-CASE` | ◐ `ORD` only of a single character, and no part of `TRIM` |
+| Other intrinsic functions, the subscript `ALL` | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole | ◐ only if the item has no sign |
 
 Two things are not defined in COBOL, and can differ from `cobaltite run`: what is in

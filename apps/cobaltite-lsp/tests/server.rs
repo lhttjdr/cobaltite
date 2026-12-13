@@ -420,6 +420,21 @@ fn calls_lead_to_programs_in_other_files() {
     e.stop();
 }
 
+/// Right after the file is opened, the others have not been read yet.
+#[test]
+fn calls_lead_to_programs_which_have_to_be_read_first() {
+    let f = calls("early");
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("CALLER.cbl");
+    e.open(&uri, CALLER);
+    let found = e.definition(&uri, CALLER, "'OTHER'");
+    assert_eq!(found.len(), 1);
+    assert!(same_file(&found[0].0, &f.0.join("sub/OTHER.cbl")));
+    // There is none, which is known by now.
+    assert_eq!(e.definition(&uri, CALLER, "'HELPER'"), []);
+    e.stop();
+}
+
 #[test]
 fn calls_are_checked_with_what_is_open_else_on_disk() {
     let f = calls("checked");

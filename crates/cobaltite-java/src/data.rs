@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Area, Condition, End, Expression, FileId, Operand, Operation, Part, Phrase, Place, Region};
+use cobaltite_ir::{Area, Condition, End, Expression, FileId, Given, Operand, Operation, Part, Phrase, Place, Region};
 use cobaltite_runtime::{Decimal, Number, Repr, SignPlace};
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
@@ -239,7 +239,13 @@ pub(crate) fn operand<'p>(o: &'p Operand, out: &mut Vec<&'p Place>) {
     match o {
         Operand::Item(p) => place(p, out),
         Operand::Function(f) => {
-            f.argument.iter().for_each(|a| operand(a, out));
+            for a in &f.arguments {
+                match a {
+                    Given::One(a) => operand(a, out),
+                    Given::Every(e) => place(&e.place, out),
+                }
+            }
+            f.number.iter().for_each(|n| expression(n, out));
             f.part.iter().for_each(|p| part(p, out));
         }
         Operand::Text(_) | Operand::Number(..) | Operand::Figurative(_) => {}
@@ -256,7 +262,12 @@ pub(crate) fn expression<'p>(e: &'p Expression, out: &mut Vec<&'p Place>) {
         }
         Expression::Function(f) => {
             f.text.iter().for_each(|t| operand(t, out));
-            f.numbers.iter().for_each(|e| expression(e, out));
+            for n in &f.numbers {
+                match n {
+                    Given::One(e) => expression(e, out),
+                    Given::Every(e) => place(&e.place, out),
+                }
+            }
         }
         Expression::Number(_) | Expression::Value(_) => {}
     }

@@ -50,7 +50,6 @@ Open:
 The rules and how they were checked are in [gnucobol-layout.md](gnucobol-layout.md).
 Still open:
 
-- `OCCURS DEPENDING ON` is not compared with the compiler.
 - The other `-std` than `ibm` and `mf`, and 32-bit, have no rules. For these two:
   `--rules GC,GC+IBM` and `GC,GC+MF`.
 - `-std=mf` fills data without a `VALUE` with spaces. `data-without-value` has no such value yet, so
@@ -68,23 +67,21 @@ The rules are in [typedef.md](typedef.md). Still open:
 
 ## Data of GnuCOBOL's test suite
 
-`cobaltite check --dialect GC` reports 87 things in 55 of the 1255 programs of the test
-suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
-[corpus.md](corpus.md). 7 of them are about names, and stay for now:
+`cobaltite check --dialect GC` reports some things in about 35 of the 1255 programs of the
+test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
+[corpus.md](corpus.md). What is left is mostly about options of cobc which we do not have:
 
 - `PI` and `E` are functions without `FUNCTION`, by the option `-fintrinsics`.
 - `TEST-VAR` is in a copybook which is only found with the option `-ext=inc`.
+- `ID` is a name with `-fnot-reserved=ID`, `COMP-1` a verb with `-freserved`, and `%47` an
+  octal literal with `-fhp-octal-literals`.
+- `BINARY-C-LONG`, `SIGNED-LONG` and `UNSIGNED-LONG` have no length, as it depends on the
+  system cobc was made for. It can be given in a rule file.
 - `NOTDEFINED` is below a condition on constants which is never true, where cobc does
   not look at names.
-
-The others are not about names:
-
-- Lengths which are not known: `ANY LENGTH`, `BINARY-C-LONG`, `SIGNED-LONG`, `COMP-9`,
-  `COMP-10`, `COMP-15`, `EXTERNAL-FORM`, `PICTURE L`, `OCCURS UNBOUNDED`, items which
-  get their picture from `VALUE`, and after octal literals of HP.
-- 19 programs are not parsed, among them: `CONTROL DIVISION` of GCOS, the `COBOLX` format, literals
-  of ACUCOBOL such as `B#101`, its graphical controls, `B-OR` in parentheses, words
-  changed by `-freserved`, superfluous and missing periods.
+- A dozen programs have a `CONTROL DIVISION` of GCOS. Others which are not parsed have
+  the `COBOLX` format, the graphical controls of ACUCOBOL, and superfluous or missing
+  periods.
 
 ## Calls
 
@@ -97,8 +94,6 @@ The others are not about names:
 
 ## Small gaps of the command line and the desktop application
 
-- Built-in copybooks end in `.cpy`, so `COPY` does not find them in a project whose
-  `extensions` of copybooks do not have that.
 - Nobody has started the desktop application with a file to open yet: it was only
   compiled. It also does not take over a file if it is already running, but
   starts once more.
@@ -107,12 +102,11 @@ The others are not about names:
 
 ## Language server
 
-- It was only tried with a client in its tests, not in an editor. The extension for
-  VS Code (`apps/cobaltite-vscode`) was never run in it, nor packed.
+- The extension for VS Code (`apps/cobaltite-vscode`) was run in VS Code 1.150 on
+  Windows, by a script: problems, the outline, definitions, changes, and starting the
+  server again. It can be packed and installed. It was not tried on other systems.
 - Names for publishing the extension are to be chosen: its `publisher` is only
   there because it cannot be packed without one.
-- Right after a file was opened, `CALL` does not lead to programs in other files
-  which were not read yet, and the editor is not told so.
 - Each change parses the whole file again. A generated program of 15,000 lines takes
   between one and two seconds (it was more than 10). What is left is spread all over the
   parser, so much better needs parsing only what changed. `parse_speed`, an
@@ -143,10 +137,14 @@ What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. The other intrinsic functions, and those of `COMP-1` and `COMP-2` items.
+1. `DISPLAY` of a function which gives a number, `MAX` and `MIN` for characters, the
+   other intrinsic functions, and those of `COMP-1` and `COMP-2` items.
 2. `SEARCH`, and `EXTERNAL` files.
 3. `COMP-1` and `COMP-2` for IBM: hexadecimal floating point, with the rules for
-   precision of its Programming Guide.
+   precision of its Programming Guide. `Float` in `crates/cobaltite-runtime` is there
+   for expressions already.
+4. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
+   among the functions which are. Find out with a real compiler.
 
 Rules which differ between compilers go into `crates/cobaltite-ir/src/rules.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of

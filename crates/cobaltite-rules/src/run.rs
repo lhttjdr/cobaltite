@@ -39,6 +39,8 @@ macro_rules! run_rules {
         }
 
         impl Run {
+            pub(crate) const KEYS: &[&str] = &[$(concat!("run.", $key)),*];
+
             /// The keys of those which are not known, if there are any.
             pub fn complete(&self) -> Result<RunRules, Vec<&'static str>> {
                 let mut missing = Vec::new();
