@@ -2,10 +2,11 @@
 
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Instant;
 
 use cobaltite_api::{
-    DataStore, DataTransfer, DefinitionInfo, Dialect as ApiDialect, FlowKind, FlowLink, FlowNode, LayoutRow, Message, NameUse, Place, ProgramFlow,
+    DataStore, DataTransfer, DefinitionInfo, FlowKind, FlowLink, FlowNode, LayoutRow, Message, NameUse, Place, ProgramFlow,
     ProgramLayout, Semantics, Severity, SqlPrecompiler, StoreKind as ApiStore,
 };
 use cobaltite_core::trees::Tree;
@@ -13,23 +14,14 @@ use cobaltite_semantics::calls::{passed, Passed, Settled};
 use cobaltite_semantics::chart::LinkKind;
 use cobaltite_semantics::dataflow::{self, Context, StoreKind};
 use cobaltite_semantics::{
-    analyze, cics, hirdb, text_of, Certainty, Definition, Dialect, ItemId, Model, Options, Outcome, Procedure, Program, Section, Target,
+    analyze, cics, hirdb, text_of, Certainty, Definition, ItemId, Model, Options, Outcome, Procedure, Program, Rules, Section, Target,
 };
 
 use crate::convert::Retained;
 
-pub fn model(retained: &Retained, dialect: ApiDialect) -> Model {
+pub fn model(retained: &Retained, rules: Arc<Rules>) -> Model {
     let hirdb = retained.sql == SqlPrecompiler::HiRdb;
-    let dialect = match dialect {
-        ApiDialect::Ibm => Dialect::Ibm,
-        ApiDialect::Mf => Dialect::MicroFocus,
-        ApiDialect::Fujitsu => Dialect::Fujitsu,
-        ApiDialect::Fujitsu64 => Dialect::Fujitsu64,
-        ApiDialect::Hitachi => Dialect::Hitachi,
-        ApiDialect::Hitachi64 => Dialect::Hitachi64,
-        ApiDialect::Gc => Dialect::GnuCobol,
-    };
-    retained.tree.as_ref().map(|t| analyze(t, Options { dialect, hirdb, ..Default::default() })).unwrap_or_default()
+    retained.tree.as_ref().map(|t| analyze(t, Options { rules: rules.clone(), hirdb, initialized: false })).unwrap_or_default()
 }
 
 /// The problems found with names and data descriptions, and code which is
@@ -69,9 +61,9 @@ pub struct Outside<'a> {
     pub parse_sql: &'a dyn Fn(&str) -> Option<Rc<Tree>>,
 }
 
-pub fn semantics(retained: &Retained, dialect: ApiDialect, outside: &Outside) -> Semantics {
+pub fn semantics(retained: &Retained, rules: Arc<Rules>, outside: &Outside) -> Semantics {
     let started = Instant::now();
-    let model = model(retained, dialect);
+    let model = model(retained, rules);
 
     let mut definitions = Vec::new();
     let mut numbers: HashMap<Target, usize> = HashMap::new();

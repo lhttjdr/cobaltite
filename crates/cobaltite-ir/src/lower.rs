@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{move_to, Editing, Kind, Number, Repr, SignPlace, Source};
@@ -12,10 +13,11 @@ use sem::{Category, Certainty, Definition, ItemId, Outcome, Section, Usage};
 use crate::syntax::*;
 use crate::*;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Options {
-    /// The one the model was made for. See [`Rules::of`] for those known.
-    pub dialect: sem::Dialect,
+    /// Those the model was made with. They have to say how programs behave,
+    /// see [`Rules::of`].
+    pub rules: Arc<sem::Rules>,
     /// Whether the source is in UTF-8. If not, the bytes of characters other
     /// than ASCII are not known, and they are not accepted in literals.
     pub utf8: bool,
@@ -56,8 +58,8 @@ pub(crate) struct Lowerer<'a> {
 /// Makes programs from those of the model: one for each, in the same order.
 pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
-    let Some(rules) = Rules::of(options.dialect) else {
-        return Err(whole("only the rules of IBM Enterprise COBOL and GnuCOBOL are known"));
+    let Some(rules) = Rules::of(&options.rules) else {
+        return Err(whole(&format!("it is not known how {} executes programs, only how IBM Enterprise COBOL and GnuCOBOL do", options.rules.name)));
     };
     if model.programs.is_empty() {
         return Err(whole("there is no program"));

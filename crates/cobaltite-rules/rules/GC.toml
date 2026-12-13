@@ -1,0 +1,59 @@
+# GnuCOBOL with -std=default, 64-bit. Measured with cobc 3.2, see
+# docs/gnucobol-layout.md.
+name = "GC"
+syntax = "GC"
+extends = ["common"]
+
+[storage]
+placing = "slack-in-group"
+address = 8
+index = 4
+procedure-pointer = 8
+bit = "own-bytes"
+
+[storage.binary]
+signed = { 2 = 1, 4 = 2, 9 = 4, 18 = 8 }
+unsigned = { 2 = 1, 4 = 2, 9 = 4, 18 = 8 }
+
+[storage.comp-5]
+signed = { 2 = 1, 4 = 2, 9 = 4, 18 = 8 }
+unsigned = { 2 = 1, 4 = 2, 9 = 4, 18 = 8 }
+# As a number of 2, 4, 7, 9, 12, 14, 16 or 18 digits.
+characters = { 1 = 1, 2 = 2, 4 = 4, 8 = 8 }
+
+[storage.comp-x]
+digits = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 19 = 8, 21 = 9, 24 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 36 = 15, 38 = 16 }
+# Taken for 9(36) if longer.
+characters = { 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, 6 = 6, 7 = 7, 8 = 8, more = 15 }
+
+[storage.usage]
+COMP-N = "comp-x"
+COMP-6 = "two-digits-per-byte"
+PROGRAM-POINTER = 8
+HANDLE = 4
+FLOAT-EXTENDED = 16
+# A long of C: 4 bytes on Windows, mostly 8 elsewhere.
+SIGNED-LONG = "unknown"
+UNSIGNED-LONG = "unknown"
+BINARY-C-LONG = "unknown"
+
+[storage.sync]
+on-group = "ignored"
+binary = "size"
+comp-x = "size"
+address = "size"
+index = "size"
+procedure-pointer = "size"
+float = "size"
+double = "size"
+other = "size"
+usage = { COMP-6 = 1 }
+
+[names]
+assign-to-items = true
+
+[types]
+compute-addresses = false
+
+[run]
+like = "GC"

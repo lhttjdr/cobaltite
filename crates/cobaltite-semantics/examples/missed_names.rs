@@ -64,7 +64,7 @@ fn main() {
         let config = ParserConfig { format, preprocessing: true, copybook_paths: vec![folder], ..Default::default() };
         let Ok(results) = CobolParser::new(config).expect("a grammar").parse_file(Path::new(file)) else { continue };
         let Some(tree) = results.tree.filter(|_| results.valid) else { continue };
-        let model = analyze(&tree, Options { dialect: Dialect::MicroFocus, ..Default::default() });
+        let model = analyze(&tree, Options::of(Dialect::MicroFocus));
         // Of all, as a program's node has those of the programs in it.
         let mut known: HashSet<*const Tree> = HashSet::new();
         for p in &model.programs {

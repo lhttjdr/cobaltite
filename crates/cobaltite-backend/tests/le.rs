@@ -35,7 +35,7 @@ fn feedback_codes() {
     let r = b.parse(&ParseRequest { path: file.to_string_lossy().into_owned(), settings }).unwrap();
     std::fs::remove_file(&file).unwrap();
     assert!(r.valid_input && r.messages.is_empty(), "{:?}", r.messages);
-    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let s = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Ibm, ..Default::default() }).unwrap();
     let row = |name: &str| s.layouts[0].rows.iter().find(|r| r.name == name).unwrap().size;
     assert_eq!((row("FC"), row("CONDITION-TOKEN-VALUE")), (Some(12), Some(8)));
     assert!(s.messages.is_empty(), "{:?}", s.messages);

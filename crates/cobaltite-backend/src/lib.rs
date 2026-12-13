@@ -32,7 +32,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
 use cobaltite_api::{
-    ApiError, Backend, BackendInfo, BatchRow, CancelFlag, CopyEntry, Dialect, FileIndex, FileStatus, GrammarText, IndexJob,
+    ApiError, Backend, BackendInfo, BatchRow, CancelFlag, CopyEntry, FileIndex, FileStatus, GrammarText, IndexJob,
     IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place, QueryHit, QueryResult, Semantics, Severity,
 };
 use cobaltite_semantics::calls::{link_all, summarize, Finding, Settled, Unit};
@@ -269,7 +269,7 @@ fn index_file(w: &mut Worker, job: &IndexJob) -> Result<(FileIndex, Vec<Unit<Pla
     let IndexJob { file, settings } = job;
     let session::Parsed { result, retained } = w.session.parse_file(file, settings)?;
     set_copybook_extensions(settings);
-    let model = semantics::model(&retained, settings.dialect);
+    let model = semantics::model(&retained, session::rules(settings)?);
     let mut copies = index::copies(&retained, settings);
     index::add_sql_includes(&result, &mut copies);
     let units = summarize(&model).iter().map(|u| u.at(&|n| semantics::place(&retained, n))).collect();
@@ -368,7 +368,8 @@ impl Backend for CobaltiteBackend {
         })
     }
 
-    fn semantics(&self, parse_id: ParseId, dialect: Dialect) -> Result<Semantics, ApiError> {
+    fn semantics(&self, parse_id: ParseId, settings: &ParserSettings) -> Result<Semantics, ApiError> {
+        let rules = session::rules(settings)?;
         let linked = self.linked.clone();
         self.main.call(move |w| {
             let Worker { session, parses, .. } = w;
@@ -380,7 +381,7 @@ impl Backend for CobaltiteBackend {
                 if linked.files.contains(&retained.file.name) { linked.programs.clone() } else { Arc::default() }
             };
             let parse_sql = |sql: &str| session.parse_sql(sql);
-            Ok(semantics::semantics(retained, dialect, &Outside { programs: &programs, parse_sql: &parse_sql }))
+            Ok(semantics::semantics(retained, rules, &Outside { programs: &programs, parse_sql: &parse_sql }))
         })
     }
 

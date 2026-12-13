@@ -199,7 +199,7 @@ fn what_is_refused() {
     refused("01 N PIC 99.", "IF FUNCTION MOD(N 2) = 0 DISPLAY N.", "functions");
     // GnuCOBOL has exact intermediate results: 10, and not 8.
     let model = common::model(&source("T", N, "COMPUTE N = 10 / 4 * 4."));
-    let options = cobaltite_java::Options { dialect: cobaltite_semantics::Dialect::GnuCobol, ..common::OPTIONS };
+    let options = common::options(cobaltite_semantics::Dialect::GnuCobol);
     let errors = cobaltite_java::translate(&[&model], options).map(|_| ()).unwrap_err();
     assert!(errors[0].text.contains("another compiler"), "{errors:?}");
     // Everything which is not supported is found at once.

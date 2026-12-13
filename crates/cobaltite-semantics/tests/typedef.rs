@@ -14,7 +14,7 @@ fn model_of(source: &str) -> Model {
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    analyze(&results.tree.unwrap(), Options { dialect: Dialect::GnuCobol, initialized: true, ..Default::default() })
+    analyze(&results.tree.unwrap(), Options { initialized: true, ..Options::of(Dialect::GnuCobol) })
 }
 
 fn model(data: &str, procedure: &str) -> Model {

@@ -69,6 +69,15 @@ impl Project {
         canonical(&normalize(&self.root.join(path)))
     }
 
+    /// With the full path of those which are files.
+    fn rules(&self, names: &[String]) -> Vec<String> {
+        let full = |n: &String| match n.to_lowercase().ends_with(".toml") {
+            true => self.resolve(n).to_string_lossy().into_owned(),
+            false => n.clone(),
+        };
+        names.iter().map(full).collect()
+    }
+
     pub fn copybook_folders(&self) -> Vec<PathBuf> {
         self.config.copybooks.paths.iter().map(|p| self.resolve(p)).collect()
     }
@@ -97,6 +106,7 @@ impl Project {
         let mut s = ParserSettings {
             format: c.source.format,
             dialect: c.source.dialect,
+            rules: self.rules(&c.source.rules),
             strict: c.source.strict,
             syntax: c.source.syntax.clone(),
             sql: c.source.sql,
@@ -135,6 +145,11 @@ impl Project {
             }
             if let Some(x) = o.dialect {
                 s.dialect = x;
+                // Those for the other files are not for this compiler.
+                s.rules = Vec::new();
+            }
+            if let Some(x) = &o.rules {
+                s.rules = self.rules(x);
             }
             if let Some(x) = o.strict {
                 s.strict = x;

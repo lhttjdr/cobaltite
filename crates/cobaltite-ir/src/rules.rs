@@ -1,7 +1,7 @@
 //! Where compilers differ in what programs do.
 
 use cobaltite_runtime::Repr;
-use cobaltite_semantics::Dialect;
+use cobaltite_rules::RunLike;
 
 /// The rules of a compiler. All of them are here, so that it is clear what a
 /// dialect means for a program. How items are stored is not: the semantic
@@ -57,9 +57,9 @@ pub struct Rules {
 
 impl Rules {
     /// `None` if they are not known.
-    pub fn of(dialect: Dialect) -> Option<Rules> {
-        match dialect {
-            Dialect::Ibm => Some(Rules {
+    pub fn of(rules: &cobaltite_rules::Rules) -> Option<Rules> {
+        Some(match rules.run_like? {
+            RunLike::Ibm => Rules {
                 is_exact: false,
                 ignores_division_by_zero: false,
                 clears_data: false,
@@ -74,8 +74,8 @@ impl Rules {
                 inspects_by_phrase: false,
                 accepts_numbers: false,
                 has_gnucobol_files: false,
-            }),
-            Dialect::GnuCobol => Some(Rules {
+            },
+            RunLike::GnuCobol => Rules {
                 is_exact: true,
                 ignores_division_by_zero: true,
                 clears_data: true,
@@ -90,8 +90,7 @@ impl Rules {
                 inspects_by_phrase: true,
                 accepts_numbers: true,
                 has_gnucobol_files: true,
-            }),
-            _ => None,
-        }
+            },
+        })
     }
 }

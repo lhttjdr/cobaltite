@@ -100,12 +100,16 @@ pub struct ParserSettings {
     /// the built-in grammars of the same name; empty for the built-in ones.
     /// Lets users edit grammars without recompiling.
     pub grammar_dir: String,
-    /// Whose storage rules the record layouts follow.
+    /// Whose rules apply, such as those for record layouts.
     pub dialect: Dialect,
+    /// Rules to use instead of those of `dialect`: names of built-in ones and
+    /// paths of rule files, where later ones win. See `cobaltite_rules`.
+    pub rules: Vec<String>,
     /// Warn about syntax which `syntax` does not have.
     pub strict: bool,
     /// Whose syntax that is, as `cobaltite_grammars::dialects` names them: `GC`,
-    /// `ISO:1985`. That of `dialect` if empty.
+    /// `ISO:1985`. If empty, that of the
+    /// rules, or else of `dialect`.
     pub syntax: String,
     /// Whose copybooks (SQLCA...) to use if the project does not have them.
     pub sql: SqlPrecompiler,
@@ -135,6 +139,7 @@ impl Default for ParserSettings {
             java_xpath: false,
             grammar_dir: String::new(),
             dialect: Dialect::Ibm,
+            rules: Vec::new(),
             strict: false,
             syntax: String::new(),
             sql: SqlPrecompiler::None,

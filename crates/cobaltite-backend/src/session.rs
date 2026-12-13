@@ -3,12 +3,14 @@
 
 use std::path::Path;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Instant;
 
 use cobaltite_api::{ApiError, Dialect, ParseResult, ParserSettings, SourceFormat as ApiFormat};
 use cobaltite_cobol::{SourceFormat, TabStops};
 use cobaltite_core::sources::line_endings;
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::{self as rules, Rules};
 use cobaltite_xpath::Mode;
 
 use crate::builtin;
@@ -79,17 +81,34 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
     })
 }
 
+/// The rules which the settings ask for.
+pub(crate) fn rules(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
+    if settings.rules.is_empty() {
+        return Ok(Rules::of(match settings.dialect {
+            Dialect::Ibm => rules::Dialect::Ibm,
+            Dialect::Mf => rules::Dialect::MicroFocus,
+            Dialect::Fujitsu => rules::Dialect::Fujitsu,
+            Dialect::Fujitsu64 => rules::Dialect::Fujitsu64,
+            Dialect::Hitachi => rules::Dialect::Hitachi,
+            Dialect::Hitachi64 => rules::Dialect::Hitachi64,
+            Dialect::Gc => rules::Dialect::GnuCobol,
+        }));
+    }
+    // The paths are absolute by now.
+    Rules::load(&settings.rules, Path::new("")).map(Arc::new).map_err(|e| ApiError::new(e.to_string()))
+}
+
 /// The dialect of the grammars whose syntax the settings ask for.
 fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::Dialect, ApiError> {
-    let name = match settings.dialect {
-        _ if !settings.syntax.is_empty() => &*settings.syntax,
-        Dialect::Ibm => "IBM",
-        Dialect::Mf => "MF",
-        Dialect::Fujitsu | Dialect::Fujitsu64 => "FUJITSU",
-        Dialect::Hitachi | Dialect::Hitachi64 => "HITACHI",
-        Dialect::Gc => "GC",
+    let name = match &*settings.syntax {
+        "" => {
+            let rules = rules(settings)?;
+            let unknown = || ApiError::new(format!("The rules of {} do not tell whose syntax it has. Set it in the settings.", rules.name));
+            rules.syntax.clone().ok_or_else(unknown)?
+        }
+        name => name.to_string(),
     };
-    cobaltite_grammars::dialects::Dialect::from_name(name)
+    cobaltite_grammars::dialects::Dialect::from_name(&name)
         .ok_or_else(|| ApiError::new(format!("Unknown dialect: {name}")))
 }
 
