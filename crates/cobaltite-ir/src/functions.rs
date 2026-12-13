@@ -30,6 +30,30 @@ const OF_NUMBERS: &[&str] = &[
     "STANDARD-DEVIATION", "SUM", "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "VARIANCE", "YEAR-TO-YYYY",
 ];
 
+/// Whether a function can have any number of arguments from this one on, so that
+/// the subscript ALL can be used there.
+fn repeats(name: &str, argument: usize) -> bool {
+    match name {
+        "CONCATENATE" | "CONCAT" | "MAX" | "MEAN" | "MEDIAN" | "MIDRANGE" | "MIN" | "ORD-MAX" | "ORD-MIN" | "RANGE"
+        | "STANDARD-DEVIATION" | "SUM" | "VARIANCE" => true,
+        "PRESENT-VALUE" => argument > 0,
+        _ => false,
+    }
+}
+
+/// The form of the sum of as many numbers as a table has.
+fn form_of_all(one: Form, every: &Every) -> Form {
+    let count = every.tables.iter().fold(1u64, |n, t| n.saturating_mul(t.max));
+    match count {
+        0 | 1 => one,
+        _ => {
+            let more = (count - 1).ilog10();
+            let form = Form { integer: one.integer + more, ..one };
+            Form::of_sum(form, form, one.decimals)
+        }
+    }
+}
+
 fn elementary(name: &str) -> Option<Elementary> {
     Some(match name {
         "SQRT" => Elementary::SquareRoot,
@@ -72,7 +96,17 @@ impl Lowerer<'_> {
                 count(1)?;
                 number = Some(self.integer(&arguments[0], &name)?);
             } else {
-                texts = arguments.iter().map(|a| self.characters(a)).collect::<Result<Vec<_>>>()?;
+                for (i, a) in arguments.iter().enumerate() {
+                    texts.push(match self.every(a).filter(|_| repeats(&name, i)) {
+                        Some(every) => {
+                            let every = every?;
+                            // For the same checks as for one of them.
+                            self.characters_of(Operand::Item(every.place.clone()), a)?;
+                            Given::Every(every)
+                        }
+                        None => Given::One(self.characters(a)?),
+                    });
+                }
             }
             match function {
                 TextFunction::CurrentDate | TextFunction::WhenCompiled => count(0)?,
@@ -137,11 +171,19 @@ impl Lowerer<'_> {
         }
         let mut numbers = Vec::new();
         let mut forms = Vec::new();
-        for a in &arguments {
-            let mut e = as_number(self.value(a)?, a)?;
+        let mut summands = Vec::new();
+        for (i, a) in arguments.iter().enumerate() {
+            let every = self.every(a).filter(|_| repeats(&name, i)).transpose()?;
+            let value = match &every {
+                Some(every) => Value::Operand(Operand::Item(every.place.clone())),
+                None => self.value(a)?,
+            };
+            let mut e = as_number(value, a)?;
             let wanted = crate::operands::decimals(&e);
-            forms.push(shape(&mut e, wanted));
-            numbers.push(e);
+            let form = shape(&mut e, wanted);
+            forms.push(form);
+            summands.push(every.as_ref().map_or(form, |every| form_of_all(form, every)));
+            numbers.push(every.map_or(Given::One(e), Given::Every));
         }
         let is_integer = forms.iter().all(|f| f.decimals == 0);
         let integers = |n: usize| {
@@ -152,11 +194,11 @@ impl Lowerer<'_> {
             integer: forms.iter().map(|f| f.integer).max().unwrap_or(0),
             decimals: forms.iter().map(|f| f.decimals).max().unwrap_or(0),
         };
-        let sum = forms.iter().copied().reduce(|a, b| Form::of_sum(a, b, widest.decimals)).unwrap_or(widest);
+        let sum = summands.iter().copied().reduce(|a, b| Form::of_sum(a, b, widest.decimals)).unwrap_or(widest);
         let digits = |integer| Form { integer, decimals: 0 };
         // There can be more. It matters only for what IBM has in fixed point.
         let float = Form { integer: 18, decimals: 12 };
-        let has_float = numbers.iter().any(Expression::is_float);
+        let has_float = numbers.iter().any(|n| matches!(n, Given::One(e) if e.is_float()));
         let some = || if numbers.is_empty() { count(1) } else { Ok(()) };
         let (function, form) = match name.as_str() {
             "ABS" => (NumberFunction::Absolute, count(1).map(|_| widest)?),
@@ -194,7 +236,7 @@ impl Lowerer<'_> {
             "PI" => (NumberFunction::Pi, count(0).map(|_| float)?),
             "E" => {
                 count(0)?;
-                numbers.push(Expression::Number(Decimal::new(1, 0)));
+                numbers.push(Given::One(Expression::Number(Decimal::new(1, 0))));
                 (NumberFunction::Elementary(Elementary::Exponential), float)
             }
             "MEAN" => (NumberFunction::Mean, some().map(|_| float)?),

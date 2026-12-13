@@ -1,6 +1,6 @@
 //! Intrinsic functions, and ACCEPT.
 
-use cobaltite_ir::{Input, NumberCall, NumberFunction, Operand, Place, TextCall, TextFunction};
+use cobaltite_ir::{Every, Given, Input, NumberCall, NumberFunction, Operand, Place, TextCall, TextFunction};
 use cobaltite_runtime::functions::{self, Now};
 use cobaltite_runtime::{move_to, Arithmetic, Decimal, Form, Kind, Repr, Source, MAX_DIGITS};
 
@@ -24,8 +24,36 @@ impl Machine<'_> {
         }
     }
 
+    /// Goes through all that the subscript ALL stands for.
+    fn each(&self, every: &Every, mut f: impl FnMut(&Place) -> Result1<()>) -> Result1<()> {
+        let mut offsets = vec![0];
+        for t in &every.tables {
+            let n = self.evaluate(&t.count)?.to_integer().unwrap_or(0);
+            if !(1..=t.max as i128).contains(&n) {
+                let name = &every.place.name;
+                return Err(Problem::Text(format!("{name} has {n} occurrences for ALL, and has to have 1 to {}", t.max)));
+            }
+            offsets = offsets.iter().flat_map(|o| (0..n as usize).map(move |i| o + i * t.stride)).collect();
+        }
+        let mut place = every.place.clone();
+        offsets.into_iter().try_for_each(|offset| {
+            place.address = every.place.address + offset;
+            f(&place)
+        })
+    }
+
     fn text_function(&self, call: &TextCall) -> Result1<Vec<u8>> {
-        let mut texts = call.arguments.iter().map(|a| self.characters(a, 1)).collect::<Result1<Vec<_>>>()?.into_iter();
+        let mut texts = Vec::new();
+        for a in &call.arguments {
+            match a {
+                Given::One(a) => texts.push(self.characters(a, 1)?),
+                Given::Every(e) => self.each(e, |p| {
+                    texts.push(self.memory[self.range(p)?].to_vec());
+                    Ok(())
+                })?,
+            }
+        }
+        let mut texts = texts.into_iter();
         let mut text = texts.next().unwrap_or_default();
         match call.function {
             TextFunction::CurrentDate => text = (self.now)().text().into_bytes(),
@@ -66,7 +94,16 @@ impl Machine<'_> {
     }
 
     pub(crate) fn number_function<N: Arithmetic>(&self, call: &NumberCall) -> Result1<N> {
-        let numbers = call.numbers.iter().map(|e| self.value_of::<N>(e, None)).collect::<Result1<Vec<_>>>()?;
+        let mut numbers = Vec::new();
+        for n in &call.numbers {
+            match n {
+                Given::One(e) => numbers.push(self.value_of::<N>(e, None)?),
+                Given::Every(e) => self.each(e, |p| {
+                    numbers.push(self.number(p)?.into());
+                    Ok(())
+                })?,
+            }
+        }
         let of = |n: i128| N::from(Decimal::new(n, 0));
         let first = || &numbers[0];
         let wrong = |n: &N| Problem::Text(match n.decimal() {

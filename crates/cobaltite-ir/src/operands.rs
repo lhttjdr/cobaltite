@@ -82,6 +82,10 @@ impl Lowerer<'_> {
     pub fn place(&self, node: &Rc<Tree>) -> Result<Place> {
         let name = self.name(node)?;
         let subscripts = self.subscripts(&name.subscripts)?;
+        self.place_with(name, subscripts)
+    }
+
+    fn place_with(&self, name: Name, subscripts: Vec<Expression>) -> Result<Place> {
         let mut place = self.place_of(self.definition(&name.node)?, &name.node, subscripts)?;
         if let Some(m) = name.modifier {
             if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_))) {
@@ -91,6 +95,32 @@ impl Lowerer<'_> {
             place.kind = Rc::new(Kind::Text);
         }
         Ok(place)
+    }
+
+    /// What an argument of a function stands for, if it has the subscript ALL.
+    pub fn every(&self, node: &Rc<Tree>) -> Option<Result<Every>> {
+        let name = self.name(node).ok().filter(|n| n.subscripts.iter().any(is_all))?;
+        Some(self.every_of(name))
+    }
+
+    fn every_of(&self, name: Name) -> Result<Every> {
+        let node = name.node.clone();
+        let all: Vec<bool> = name.subscripts.iter().map(is_all).collect();
+        let first = |s| if is_all(s) { Ok(Expression::Number(Decimal::new(1, 0))) } else { self.subscript(s) };
+        let subscripts = name.subscripts.iter().map(first).collect::<Result<_>>()?;
+        let mut place = self.place_with(name, subscripts)?;
+        let Some(item) = place.item else { return unsupported(&node) };
+        let mut is_all = all.iter();
+        place.subscripts.retain(|_| !is_all.next().expect("there are as many"));
+        let mut tables = Vec::new();
+        for ((table, stride, max), _) in self.tables(item)?.into_iter().zip(&all).filter(|(_, all)| **all) {
+            let count = match self.program.items[table].occurs {
+                Some(o) if o.variable => Expression::Item(self.depending_on(table, &node)?),
+                _ => Expression::Number(Decimal::new(max as i128, 0)),
+            };
+            tables.push(Table { count, max, stride });
+        }
+        Ok(Every { place, tables })
     }
 
     /// What is changed by a statement. A group which has the number of its
@@ -121,6 +151,9 @@ impl Lowerer<'_> {
 
     /// `1`, `I` or `I + 1`
     fn subscript(&self, node: &Rc<Tree>) -> Result<Expression> {
+        if is_all(node) {
+            return error(node, "the subscript ALL is only for arguments of functions which can have any number of them");
+        }
         let parts = match parts(node).as_slice() {
             [Part::Node(n)] => parts(n),
             _ => return unsupported(node),
@@ -289,6 +322,10 @@ impl Lowerer<'_> {
             _ => as_number(self.value(node)?, node),
         }
     }
+}
+
+fn is_all(subscript: &Rc<Tree>) -> bool {
+    upper(subscript) == "ALL"
 }
 
 /// What is between the quotes, with double ones for single ones in it. `None`

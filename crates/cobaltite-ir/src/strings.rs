@@ -19,7 +19,11 @@ type Replacing = Vec<(String, Operand, Rc<Tree>)>;
 impl Lowerer<'_> {
     /// An item or literal of which the characters are used.
     pub fn characters(&self, node: &Rc<Tree>) -> Result<Operand> {
-        let operand = self.operand(node)?;
+        self.characters_of(self.operand(node)?, node)
+    }
+
+    /// The same for an operand which is known already.
+    pub fn characters_of(&self, operand: Operand, node: &Tree) -> Result<Operand> {
         match &operand {
             Operand::Number(..) => error(node, format!("{} has to be in quotes here", text_of(node))),
             Operand::Figurative(Figurative::All(_)) => unsupported(node),

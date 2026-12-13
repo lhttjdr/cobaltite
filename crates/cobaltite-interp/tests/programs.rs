@@ -506,6 +506,55 @@ fn functions_of_characters() {
     check(data, "COMPUTE N = FUNCTION TEST-NUMVAL(' 1 2') * 10 + FUNCTION TEST-NUMVAL-C('$1,2') DISPLAY N.", "0040\n");
 }
 
+/// As the Language Reference of IBM has it: the same as all elements written out.
+#[test]
+fn subscript_all() {
+    let data = "01 N PIC 99 VALUE 3.\n01 I PIC 9 VALUE 2.\n01 R PIC S9(5)V99.\n\
+        01 G1. 02 T PIC S9(3)V9 OCCURS 4.\n\
+        01 G2. 02 A OCCURS 2. 03 B OCCURS 3. 04 C PIC 99. 04 X PIC XX.\n\
+        01 G3. 02 V PIC 99 OCCURS 1 TO 5 DEPENDING ON N.\n\
+        01 G4. 02 P PIC S9(5)V99 COMP-3 OCCURS 1000 VALUE 99999.99.\n01 L PIC S9(9)V99.\n01 ONE PIC S9(3).";
+    let filled = |rest: &str| {
+        format!(
+            "MOVE 1 TO T(1) MOVE 7.5 TO T(2) MOVE -3 TO T(3) MOVE 4 TO T(4) \
+             MOVE '01aa02bb03cc40dd05ee06ff' TO G2 \
+             MOVE 5 TO N MOVE '1020304050' TO G3 MOVE 3 TO N {rest}"
+        )
+    };
+    let same = |a: &str, b: &str| {
+        let both = format!("COMPUTE R = FUNCTION {a} DISPLAY R COMPUTE R = FUNCTION {b} DISPLAY R.");
+        let mut out = Vec::new();
+        run(&lowered(data, &filled(&both)).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        let out = String::from_utf8(out).unwrap();
+        let lines: Vec<_> = out.lines().collect();
+        assert_eq!(lines[0], lines[1], "{a}");
+    };
+    let t = "T(1) T(2) T(3) T(4)";
+    for f in ["SUM", "MAX", "MIN", "ORD-MAX", "ORD-MIN", "RANGE", "MEAN", "MEDIAN", "MIDRANGE", "VARIANCE", "STANDARD-DEVIATION"] {
+        same(&format!("{f}(T(ALL))"), &format!("{f}({t})"));
+        same(&format!("{f}(9, T(ALL) V(ALL))"), &format!("{f}(9 {t} V(1) V(2) V(3))"));
+    }
+    same("PRESENT-VALUE(0.1 T(ALL))", &format!("PRESENT-VALUE(0.1 {t})"));
+    let shown = |e: &str, expected: &str| check(data, &filled(&format!("COMPUTE R = FUNCTION {e} DISPLAY R.")), expected);
+    shown("SUM(T(ALL))", "+00009.50\n");
+    // The last one goes on first.
+    shown("ORD-MAX(C(ALL, ALL))", "+00004.00\n");
+    shown("SUM(C(I ALL))", "+00051.00\n");
+    shown("SUM(C(ALL 3))", "+00009.00\n");
+    shown("SUM(C(ALL I + 1)) / 3 + 1", "+00004.00\n");
+    // There is room for the sum of all.
+    check(data, "COMPUTE L = FUNCTION SUM(P(ALL)) * 1.00 DISPLAY L.", "+099999990.00\n");
+    check(data, &filled("DISPLAY FUNCTION CONCATENATE(X(ALL ALL) '|' X(ALL 2)(2:1))."), "aabbccddeeff|be\n");
+    fails(data, "MOVE 0 TO N COMPUTE R = FUNCTION SUM(V(ALL) 1).", "V has 0 occurrences for ALL, and has to have 1 to 5");
+    fails(data, "MOVE 6 TO N COMPUTE R = FUNCTION SUM(V(ALL)).", "V has 6 occurrences for ALL, and has to have 1 to 5");
+    let no = "the subscript ALL is only for arguments of functions";
+    for wrong in ["FUNCTION ABS(T(ALL))", "FUNCTION SUM(T(ALL) + 1)", "FUNCTION PRESENT-VALUE(T(ALL))", "T(ALL)", "FUNCTION LENGTH(X(1 ALL))"] {
+        refused(data, &format!("COMPUTE R = {wrong}."), no);
+    }
+    refused(data, "COMPUTE R = FUNCTION SUM(C(ALL)).", "C needs 2 subscripts, not 1");
+    refused(data, "COMPUTE R = FUNCTION SUM(X(ALL ALL)).", "is not a number");
+}
+
 #[test]
 fn functions_of_numbers() {
     let data = "01 N PIC S9(8).\n01 M PIC S9(5)V99.\n01 A PIC S9(3)V9 VALUE -7.5.\n01 I PIC 9 VALUE 3.\n01 V PIC X(9) VALUE ' -12.50 '.";

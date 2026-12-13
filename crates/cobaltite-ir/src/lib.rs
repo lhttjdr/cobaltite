@@ -270,12 +270,38 @@ pub enum Operand {
     Function(Box<TextCall>),
 }
 
+/// Arguments of a function.
+#[derive(Clone, Debug)]
+pub enum Given<T> {
+    One(T),
+    Every(Every),
+}
+
+/// What an item with the subscript ALL stands for: one argument for each
+/// occurrence, where the last table is the fastest to go on.
+#[derive(Clone, Debug)]
+pub struct Every {
+    /// The first one.
+    pub place: Place,
+    /// Those with the subscript, from the outermost.
+    pub tables: Vec<Table>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Table {
+    /// The number of occurrences, from 1 to `max`.
+    pub count: Expression,
+    pub max: u64,
+    /// Bytes from one occurrence to the next.
+    pub stride: usize,
+}
+
 /// An intrinsic function which gives characters.
 #[derive(Clone, Debug)]
 pub struct TextCall {
     pub function: TextFunction,
     /// Of characters.
-    pub arguments: Vec<Operand>,
+    pub arguments: Vec<Given<Operand>>,
     /// Of `Character`.
     pub number: Option<Expression>,
     /// Reference modification.
@@ -306,7 +332,7 @@ pub struct NumberCall {
     /// The argument of those up to `NumvalError`.
     pub text: Option<Operand>,
     /// The arguments of the others.
-    pub numbers: Vec<Expression>,
+    pub numbers: Vec<Given<Expression>>,
     /// The digits it can have, for the precision of what is computed with it.
     pub form: Form,
 }
@@ -374,7 +400,7 @@ impl NumberFunction {
 impl NumberCall {
     /// For IBM: whether it is computed in floating point.
     pub fn computes_float(&self) -> bool {
-        self.function.is_float() || self.numbers.iter().any(Expression::is_float)
+        self.function.is_float() || self.numbers.iter().any(|n| matches!(n, Given::One(e) if e.is_float()))
     }
 
     /// For IBM: whether the result is in floating point.

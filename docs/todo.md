@@ -147,8 +147,8 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    `USING` is not there, and goes on; we end the program.
 3. `EXTERNAL` and `GLOBAL` data, `COMP-1` and `COMP-2` (`Float` in
    `crates/cobaltite-runtime` is there for expressions already).
-4. The subscript `ALL`, as in `FUNCTION SUM(T(ALL))`, `DISPLAY` of a function which
-   gives a number, `MAX` and `MIN` for characters, and the other intrinsic functions.
+4. `DISPLAY` of a function which gives a number, `MAX` and `MIN` for characters, and
+   the other intrinsic functions.
 5. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Find out with a real compiler.
 

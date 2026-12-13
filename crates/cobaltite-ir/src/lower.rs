@@ -310,7 +310,7 @@ impl Lowerer<'_> {
     fn everywhere(&self, id: ItemId, bytes: Vec<u8>) -> Result<Vec<(usize, Vec<u8>)>> {
         let layout = self.layout(id, &self.program.items[id].node)?;
         let mut addresses = vec![self.records[&self.program.record_of(id)].1 + layout.offset as usize];
-        for (stride, max) in self.tables(id)? {
+        for (_, stride, max) in self.tables(id)? {
             addresses = addresses.iter().flat_map(|a| (0..max as usize).map(move |n| a + n * stride)).collect();
         }
         Ok(addresses.into_iter().map(|a| (a, bytes.clone())).collect())
@@ -370,16 +370,16 @@ impl Lowerer<'_> {
         self.everywhere(id, bytes)
     }
 
-    /// The tables an item is in, from the outermost: the size and number of
+    /// The tables an item is in, from the outermost, with the size and number of
     /// occurrences.
-    fn tables(&self, id: ItemId) -> Result<Vec<(usize, u64)>> {
+    pub fn tables(&self, id: ItemId) -> Result<Vec<(ItemId, usize, u64)>> {
         let items = &self.program.items;
         let mut out = Vec::new();
         let mut at = Some(id);
         while let Some(i) = at {
             if items[i].occurs.is_some() {
                 let l = self.layout(i, &items[i].node)?;
-                out.push((l.size as usize, l.occurrences));
+                out.push((i, l.size as usize, l.occurrences));
             }
             at = items[i].parent;
         }
@@ -427,16 +427,7 @@ impl Lowerer<'_> {
         if self.varies(table) {
             return no("an OCCURS DEPENDING ON is in another table");
         }
-        // The name in the clause may be that of another item in the same copy.
-        if items[table].copy_of.is_some() {
-            return no("an OCCURS DEPENDING ON is in a TYPEDEF");
-        }
-        let on = items[table].node.descendant(&["occursClause", "dependingOn", "qualifiedDataName"]);
-        let Some(on) = on else { return no("the number of occurrences is not known") };
-        let count = self.place(&on)?;
-        if !matches!(&*count.kind, Kind::Number(n) if n.scale == 0) {
-            return error(&on, format!("{} is not an integer", count.name));
-        }
+        let count = self.depending_on(table, name)?;
         let mut around = count.item;
         while let Some(i) = around.filter(|&i| i != id) {
             around = items[i].parent;
@@ -448,6 +439,23 @@ impl Lowerer<'_> {
             stride: layout.size as usize,
             is_inside: around.is_some(),
         })
+    }
+
+    /// What the number of occurrences of a table depends on.
+    pub fn depending_on(&self, table: ItemId, name: &Tree) -> Result<Place> {
+        let no = |why: &str| error(name, format!("not supported: {}, as {why}", upper(name)));
+        let item = &self.program.items[table];
+        // The name in the clause may be that of another item in the same copy.
+        if item.copy_of.is_some() {
+            return no("an OCCURS DEPENDING ON is in a TYPEDEF");
+        }
+        let on = item.node.descendant(&["occursClause", "dependingOn", "qualifiedDataName"]);
+        let Some(on) = on else { return no("the number of occurrences is not known") };
+        let count = self.place(&on)?;
+        if !matches!(&*count.kind, Kind::Number(n) if n.scale == 0) {
+            return error(&on, format!("{} is not an integer", count.name));
+        }
+        Ok(count)
     }
 
     fn kind(&self, id: ItemId) -> Result<Rc<Kind>> {
@@ -547,7 +555,7 @@ impl Lowerer<'_> {
             return error(name, text);
         }
         let layout = self.layout(id, name)?;
-        let one = |((stride, max), value)| Subscript { value, max, stride };
+        let one = |((_, stride, max), value)| Subscript { value, max, stride };
         Ok(Place {
             name: text,
             area,

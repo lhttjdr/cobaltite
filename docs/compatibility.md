@@ -203,7 +203,8 @@ file with `ACCESS DYNAMIC`.
 | Screens, `ACCEPT` from the environment | ✘ |
 | All intrinsic functions of COBOL 85 | ◐ `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` only for numbers |
 | `ABS`, `BYTE-LENGTH`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `E`, `EXP`, `EXP10`, `FRACTION-PART`, `PI`, `SIGN`, `SUBSTITUTE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TRIM`, `YEAR-TO-YYYY` | ✔ |
-| Other intrinsic functions, the subscript `ALL`, `DISPLAY` of a function which gives a number | ✘ |
+| The subscript `ALL` for functions with any number of arguments, such as `SUM(T(ALL))` | ✔ also with `--dialect GC`, though cobc 3.2 does not have it |
+| Other intrinsic functions, `DISPLAY` of a function which gives a number | ✘ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items | ✔ |
 | `COMP-1`, `COMP-2`, national items, pointers | ✘ |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |

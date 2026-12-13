@@ -199,6 +199,18 @@ impl Display for End {
     }
 }
 
+impl<T: Display> Display for Given<T> {
+    fn fmt(&self, f: &mut Formatter) -> Result {
+        match self {
+            Given::One(x) => write!(f, "{x}"),
+            Given::Every(e) => {
+                write!(f, "every {}", e.place)?;
+                e.tables.iter().try_for_each(|t| write!(f, " + {}*{}", t.count, t.stride))
+            }
+        }
+    }
+}
+
 impl Display for TextCall {
     fn fmt(&self, f: &mut Formatter) -> Result {
         write!(f, "{:?}(", self.function)?;
