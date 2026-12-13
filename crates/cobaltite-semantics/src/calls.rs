@@ -25,9 +25,11 @@ pub enum Passing {
     Value,
 }
 
-/// A CALL statement.
+/// A CALL statement, or a LINK or XCTL command of CICS. The only argument of
+/// the latter is the COMMAREA, if there is one.
 #[derive(Clone, Debug)]
 pub struct Call<P = Rc<Tree>> {
+    pub by_cics: bool,
     /// The programs it can call, upper case. Empty if that is not known.
     pub to: Vec<String>,
     /// As it is written.
@@ -51,6 +53,8 @@ pub struct Argument<P = Rc<Tree>> {
     /// is not known, as for what the program itself gets as a parameter.
     pub room: Option<u64>,
     pub number: Option<Number>,
+    /// It is a numeric literal.
+    pub is_number: bool,
     /// The name, if it is an item passed by reference.
     pub(crate) name: Option<P>,
 }
@@ -60,6 +64,8 @@ pub struct Argument<P = Rc<Tree>> {
 pub struct Number {
     pub form: Form,
     pub scale: i32,
+    /// COMP-5: the order of its bytes is that of the machine.
+    pub is_native: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -121,10 +127,10 @@ pub struct Done {
 /// For the arguments of a call. `None` if it is not known.
 pub type Passed = Vec<Option<Done>>;
 
-/// The programs which can be called from any file, by name, without what is in
-/// them: each says itself what others do for it. Names which several have are
-/// not in it.
-pub type Settled = HashMap<String, Unit<()>>;
+/// The programs which can be called from any file, without what is in them:
+/// each says itself what others do for it. By whether CICS calls them, and by
+/// name. Names which several have are not in it.
+pub type Settled = HashMap<(bool, String), Unit<()>>;
 
 #[derive(Clone, Debug)]
 pub struct Parameter {
@@ -142,6 +148,9 @@ pub struct Parameter {
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub name: String,
+    /// It is the start, when CICS calls the program. The only parameter is then
+    /// DFHCOMMAREA; there is none if the program does not use that.
+    pub by_cics: bool,
     /// `None` if these are not known.
     pub parameters: Option<Vec<Parameter>>,
 }
@@ -188,9 +197,11 @@ impl Unit {
             size: a.size,
             room: a.room,
             number: a.number,
+            is_number: a.is_number,
             name: None,
         };
         let call = |c: &Call| Call {
+            by_cics: c.by_cics,
             to: c.to.clone(),
             text: c.text.clone(),
             place: place(&c.place),
@@ -224,6 +235,8 @@ impl Unit {
 #[derive(Debug)]
 pub(crate) struct Header {
     pub name: String,
+    /// See [`Entry::by_cics`].
+    pub by_cics: bool,
     pub step: StepId,
     pub parameters: Option<Vec<Declared>>,
 }
@@ -236,9 +249,9 @@ pub(crate) struct Declared {
     pub is_optional: bool,
 }
 
-/// The CALL statements of a program. Which programs these call is only known
-/// for literals yet, see [`names_in_items`].
-pub(crate) fn find(model: &Model, id: ProgramId) -> Vec<Call> {
+/// The calls of a program. Which programs these call is only known for literals
+/// yet, see [`names_in_items`].
+pub(crate) fn find(model: &Model, id: ProgramId, rules: &Rules) -> Vec<Call> {
     let p = &model.programs[id];
     let targets: HashMap<*const Tree, Target> = p
         .references
@@ -248,6 +261,10 @@ pub(crate) fn find(model: &Model, id: ProgramId) -> Vec<Call> {
     let mut out = Vec::new();
     for (step, s) in p.flow.steps.iter().enumerate() {
         let StepKind::Statement(statement) = &s.kind else { continue };
+        if let Some(exec) = statement.child_named("execCICSStatement") {
+            out.extend(command(model, &targets, &exec, step));
+            continue;
+        }
         let Some(call) = statement.child_named("callStatement") else { continue };
         let Some(name) = call.child_named("programName") else { continue };
         let literal = name.child_named("alphanumericLiteral").filter(|_| !name.has_child("concatenatedLiteral"));
@@ -255,9 +272,9 @@ pub(crate) fn find(model: &Model, id: ProgramId) -> Vec<Call> {
         let arguments = match call.child_named("using") {
             None => Some(Vec::new()),
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
-            Some(u) => Some(arguments(model, &targets, &u)),
+            Some(u) => Some(arguments(model, &targets, &u, rules)),
         };
-        out.push(Call { to, text: text_of(&name), place: name, arguments, step });
+        out.push(Call { by_cics: false, to, text: text_of(&name), place: name, arguments, step });
     }
     out
 }
@@ -266,7 +283,98 @@ fn has_skipped(node: &Rc<Tree>) -> bool {
     node.children().iter().any(|c| is_skipped_text(c) || c.is_node_named("unknown") || (c.is_node() && has_skipped(c)))
 }
 
-fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<Tree>) -> Vec<Argument> {
+/// A LINK or XCTL command.
+fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree>, step: StepId) -> Option<Call> {
+    let s = first_below(exec, "cicsStatement")?;
+    let passing = match name_of(&*s.child_named("command")?).as_str() {
+        "LINK" => Passing::Reference,
+        // The program does not come back, so nothing which is changed does.
+        "XCTL" => Passing::Content,
+        _ => return None,
+    };
+    let options = embedded::cics_options(&s);
+    let option = |name: &str| options.iter().find(|(n, _)| n == name);
+    let place = option("PROGRAM")?.1.clone()?;
+    let arguments = match option("COMMAREA") {
+        _ if !not_understood(exec).is_empty() || first_below(exec, "copyStatement").is_some() => None,
+        None => Some(Vec::new()),
+        Some((_, None)) => None,
+        Some((_, Some(area))) => {
+            let mut a = commarea(model, targets, area, passing);
+            // Without it that is the length of the area.
+            if let Some((_, length)) = option("LENGTH") {
+                a.size = length.as_ref().and_then(|l| stated_length(model, targets, l));
+            }
+            Some(vec![a])
+        }
+    };
+    let to = unquoted(&text_of(&place)).into_iter().collect();
+    Some(Call { by_cics: true, to, text: text_of(&place), place, arguments, step })
+}
+
+fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {
+    let mut a = Argument {
+        text: text_of(area),
+        place: area.clone(),
+        passing,
+        is_omitted: false,
+        size: None,
+        room: None,
+        number: None,
+        is_number: false,
+        name: None,
+    };
+    if let Some((name, owner, i)) = item_in(model, targets, area) {
+        // It can be a part of it.
+        if !a.text.contains('(') {
+            let layout = owner.items[i].layout;
+            a.size = layout.map(|l| l.total());
+            a.room = room(owner, i);
+            a.number = number(&owner.items[i]);
+        }
+        a.name = Some(name).filter(|_| passing == Passing::Reference);
+    }
+    a
+}
+
+/// The item of which the name comes first in the value of an option. Not for
+/// `ADDRESS OF A` and the like.
+fn item_in<'a>(model: &'a Model, targets: &HashMap<*const Tree, Target>, value: &Rc<Tree>) -> Option<(Rc<Tree>, &'a Program, ItemId)> {
+    let name = value.child_named("cobolWord")?;
+    match targets.get(&Rc::as_ptr(&name))? {
+        Target { program, definition: Definition::Item(i) } => Some((name, &model.programs[*program], *i)),
+        _ => None,
+    }
+}
+
+/// What a LENGTH option says, if that is a number or the LENGTH OF an item.
+fn stated_length(model: &Model, targets: &HashMap<*const Tree, Target>, value: &Rc<Tree>) -> Option<u64> {
+    let text = text_of(value);
+    if let Ok(n) = text.parse() {
+        return Some(n);
+    }
+    let words = value.children_named("cobolWord");
+    let of = match &words[..] {
+        [length, of, name, ..] if name_of(length) == "LENGTH" && name_of(of) == "OF" => name,
+        [length, name, ..] if name_of(length) == "LENGTH" => name,
+        _ => return None,
+    };
+    match targets.get(&Rc::as_ptr(of))? {
+        Target { program, definition: Definition::Item(i) } if !text.contains('(') => {
+            let p = &model.programs[*program];
+            p.items[*i].layout.filter(|_| !varies(p, *i)).map(|l| l.total())
+        }
+        _ => None,
+    }
+}
+
+/// See [`Argument::room`].
+fn room(p: &Program, item: ItemId) -> Option<u64> {
+    let layout = p.items[item].layout.filter(|l| !l.moves && has_own_storage(p, item))?;
+    Some(end_of_record(p, item)?.saturating_sub(layout.offset))
+}
+
+fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<Tree>, rules: &Rules) -> Vec<Argument> {
     let mut out = Vec::new();
     for group in using.children().into_iter().filter(|c| c.is_node()) {
         let passing = match group.name() {
@@ -283,6 +391,7 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
                 size: None,
                 room: None,
                 number: None,
+                is_number: false,
                 name: None,
             };
             if let Some(identifier) = place.child_named("identifier") {
@@ -294,9 +403,7 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
                         let layout = owner.items[i].layout;
                         a.size = layout.map(|l| if is_element { l.size } else { l.total() });
                         a.room = match passing {
-                            Passing::Reference => layout
-                                .filter(|l| !l.moves && has_own_storage(owner, i))
-                                .and_then(|l| Some(end_of_record(owner, i)?.saturating_sub(l.offset))),
+                            Passing::Reference => room(owner, i),
                             _ => a.size,
                         };
                         a.number = number(&owner.items[i]);
@@ -305,6 +412,10 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
                 }
             } else if let Some(l) = place.child_named("literal").filter(|l| first_below(l, "concatenatedLiteral").is_none()) {
                 a.size = first_below(&l, "alphanumericLiteral").and_then(|l| length(&text_of(&l)));
+                a.is_number = first_below(&l, "numericLiteral").is_some_and(|l| !l.has_child("identifier"));
+                if a.is_number && rules.numeric_arguments == Some(NumericArguments::GnuCobol) {
+                    (a.size, a.number) = numeric_literal(&text_of(&l)).unzip();
+                }
                 a.room = a.size;
             }
             out.push(a);
@@ -349,6 +460,33 @@ fn has_own_storage(p: &Program, item: ItemId) -> bool {
     !matches!(record.section, Section::Linkage | Section::Other) && first_below(&record.node, "basedClause").is_none()
 }
 
+/// The bytes which GnuCOBOL passes for a number, and what they are: COMP-5,
+/// with the digits after the point as if it was not there. `None` for anything
+/// else than digits, a point and a sign. Measured with cobc 3.2.
+fn numeric_literal(text: &str) -> Option<(u64, Number)> {
+    let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let (whole, decimals) = digits.split_once(['.', ',']).unwrap_or((digits, ""));
+    if digits.is_empty() || !whole.chars().chain(decimals.chars()).all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    // Four bytes if it fits; never if it has a point.
+    let size = if text.parse::<i32>().is_ok() { 4 } else { 8 };
+    Some((size, Number { form: Form::Binary, scale: decimals.len() as i32, is_native: true }))
+}
+
+/// Reports numeric literals which the compiler does not know how to pass,
+/// whatever program gets them.
+pub(crate) fn check_literals(p: &mut Program, rules: &Rules) {
+    if rules.numeric_arguments != Some(NumericArguments::OnlyByValue) {
+        return;
+    }
+    let all = p.calls.iter().flat_map(|c| c.arguments.iter().flatten());
+    let wrong: Vec<Argument> = all.filter(|a| a.is_number && a.passing != Passing::Value).cloned().collect();
+    for a in wrong {
+        p.issue(Certainty::Remark, &a.place, format!("{} is a number, which not all compilers can pass other than BY VALUE", a.text));
+    }
+}
+
 /// The characters in a literal.
 fn length(text: &str) -> Option<u64> {
     let quote = text.chars().next().filter(|c| matches!(c, '"' | '\'') && text.is_ascii())?;
@@ -367,9 +505,10 @@ fn number(item: &DataItem) -> Option<Number> {
         Usage::Float | Usage::Double => Form::Float,
         _ => return None,
     };
+    let is_native = item.usage == Usage::NativeBinary;
     match &item.picture {
-        Some(p) if p.category == Category::Numeric => Some(Number { form, scale: p.scale }),
-        None if form != Form::Display => Some(Number { form, scale: 0 }),
+        Some(p) if p.category == Category::Numeric => Some(Number { form, scale: p.scale, is_native }),
+        None if form != Form::Display => Some(Number { form, scale: 0, is_native }),
         _ => None,
     }
 }
@@ -428,7 +567,11 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
     });
     if let Some(step) = start {
         let name = unquoted(&p.name).unwrap_or_else(|| p.name.clone());
-        out.push(Header { name, step, parameters });
+        out.push(Header { name: name.clone(), by_cics: false, step, parameters });
+        if p.parent.is_none() {
+            let parameters = commarea_parameter(p);
+            out.push(Header { name, by_cics: true, step, parameters });
+        }
     }
     for (step, entry) in entries {
         let Some(entry) = entry else { continue };
@@ -447,9 +590,36 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
                 _ => {}
             }
         }
-        out.push(Header { name, step, parameters: Some(parameters).filter(|_| is_known) });
+        out.push(Header { name, by_cics: false, step, parameters: Some(parameters).filter(|_| is_known) });
     }
     out
+}
+
+/// What CICS gives a program: DFHCOMMAREA, if the program uses it.
+fn commarea_parameter(p: &Program) -> Option<Vec<Declared>> {
+    // With this command it gets the address without naming the item.
+    let asks = |s: &Rc<Tree>| {
+        s.child_named("command").is_some_and(|c| name_of(&c) == "ADDRESS")
+            && embedded::cics_options(s).iter().any(|(n, _)| n == "COMMAREA")
+    };
+    if !p.gaps.is_empty() || all_below(&p.node, "cicsStatement").iter().any(asks) {
+        return None;
+    }
+    let is_it = |x: &DataItem| x.section == Section::Linkage && x.parent.is_none() && x.name.as_deref() == Some("DFHCOMMAREA");
+    if let Some(i) = p.items.iter().position(is_it) {
+        let node = p.items[i].name_node.clone()?;
+        // It knows by its length whether there is one.
+        let is_optional = mentions(&p.node, &["EIBCALEN", "DFHEIBLK"]);
+        return Some(vec![Declared { node, item: Some(i), by_value: false, is_optional }]);
+    }
+    // The translator of CICS declares it then. Without CICS it can be any
+    // parameter.
+    (cics::is_used(&p.node) && !mentions(&p.node, &["DFHCOMMAREA"])).then(Vec::new)
+}
+
+/// Whether one of these words is in a program, or in one which it contains.
+fn mentions(node: &Rc<Tree>, words: &[&str]) -> bool {
+    node.tokens().iter().any(|t| counts(t) && words.iter().any(|w| t.text().eq_ignore_ascii_case(w)))
 }
 
 /// The text of a literal, as the name of a program.
@@ -458,7 +628,7 @@ fn unquoted(text: &str) -> Option<String> {
     Some(text.strip_prefix(quote)?.strip_suffix(quote)?.trim().to_uppercase())
 }
 
-/// For a CALL with an item: the programs which that can name. These are known
+/// For a call with an item: the programs which that can name. These are known
 /// if it only gets literals, from its VALUE clause and MOVE statements.
 pub(crate) fn names_in_items(model: &Model, id: ProgramId) -> Vec<Vec<String>> {
     let p = &model.programs[id];
@@ -469,11 +639,16 @@ pub(crate) fn names_in_items(model: &Model, id: ProgramId) -> Vec<Vec<String>> {
         .collect();
     let name = |text: String| text.trim().to_uppercase();
     let of = |call: &Call| -> Option<Vec<String>> {
-        let identifier = call.place.child_named("identifier")?;
-        if first_below(&identifier, "subscript").is_some() || first_below(&identifier, "referenceModifier").is_some() {
-            return None;
-        }
-        let (_, target) = named(&targets, &identifier)?;
+        let target = if call.by_cics {
+            let name = call.place.child_named("cobolWord").filter(|_| !call.text.contains('('))?;
+            *targets.get(&Rc::as_ptr(&name))?
+        } else {
+            let identifier = call.place.child_named("identifier")?;
+            if first_below(&identifier, "subscript").is_some() || first_below(&identifier, "referenceModifier").is_some() {
+                return None;
+            }
+            named(&targets, &identifier)?.1
+        };
         let mut names: Vec<String> = texts(&model.programs, id, target)?.into_iter().map(name).collect();
         names.sort();
         names.dedup();
@@ -569,7 +744,7 @@ pub(crate) fn entry(p: &Program, header: &Header, effect: &dyn Fn(ItemId, StepId
             effect,
         }
     };
-    Entry { name: header.name.clone(), parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()) }
+    Entry { name: header.name.clone(), by_cics: header.by_cics, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()) }
 }
 
 impl Effect {
@@ -605,8 +780,8 @@ struct Does {
 
 struct Linker<'a, P> {
     files: &'a [Vec<Unit<P>>],
-    /// Those which can be called from everywhere.
-    public: HashMap<&'a str, Vec<EntryId>>,
+    /// Those which can be called from everywhere, by [`Entry::by_cics`] and name.
+    public: HashMap<(bool, &'a str), Vec<EntryId>>,
     does: HashMap<(EntryId, usize), Does>,
 }
 
@@ -620,7 +795,9 @@ pub fn link<P: Clone>(files: &[Vec<Unit<P>>]) -> Vec<Vec<Finding<P>>> {
 pub fn link_all<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Vec<Finding<P>>>, Settled) {
     let l = Linker::new(files);
     let findings = (0..files.len()).map(|f| (0..files[f].len()).flat_map(|u| l.findings(f, u)).collect()).collect();
-    let one = |(name, ids): (&&str, &Vec<EntryId>)| if let [id] = ids[..] { Some((name.to_string(), l.settled(id))) } else { None };
+    let one = |(&(by_cics, name), ids): (&(bool, &str), &Vec<EntryId>)| {
+        if let [id] = ids[..] { Some(((by_cics, name.to_string()), l.settled(id))) } else { None }
+    };
     let settled = l.public.iter().filter_map(one).collect();
     (findings, settled)
 }
@@ -629,8 +806,9 @@ pub fn link_all<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Vec<Finding<P>>>, Sett
 /// given what there is in other files.
 pub fn passed(model: &Model, others: &Settled) -> Vec<Vec<Passed>> {
     let own: Vec<Unit<()>> = summarize(model).iter().map(|u| u.at(&|_| ())).collect();
-    let names: HashSet<&String> = own.iter().flat_map(|u| &u.calls).flat_map(|c| &c.to).collect();
-    let others: Vec<Vec<Unit<()>>> = names.into_iter().filter_map(|n| others.get(n)).map(|u| vec![u.clone()]).collect();
+    let names: HashSet<(bool, String)> =
+        own.iter().flat_map(|u| &u.calls).flat_map(|c| c.to.iter().map(|n| (c.by_cics, n.clone()))).collect();
+    let others: Vec<Vec<Unit<()>>> = names.iter().filter_map(|n| others.get(n)).map(|u| vec![u.clone()]).collect();
     let files: Vec<Vec<Unit<()>>> = [own].into_iter().chain(others).collect();
     let l = Linker::new(&files);
     let of = |u: usize, c: usize| -> Passed {
@@ -647,7 +825,7 @@ impl<'a, P: Clone> Linker<'a, P> {
         for (f, units) in files.iter().enumerate() {
             for (u, unit) in units.iter().enumerate().filter(|(_, unit)| unit.parent.is_none()) {
                 for (e, entry) in unit.entries.iter().enumerate() {
-                    l.public.entry(&entry.name).or_default().push((f, u, e));
+                    l.public.entry((entry.by_cics, &entry.name)).or_default().push((f, u, e));
                 }
             }
         }
@@ -683,13 +861,14 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     /// The program with a name, as seen from another one. `None` if there is
     /// none, or if it is not known which of several it is.
-    fn find(&self, f: usize, from: usize, name: &str) -> Option<EntryId> {
+    fn find(&self, f: usize, from: usize, by_cics: bool, name: &str) -> Option<EntryId> {
         let units = &self.files[f];
-        let mut scope = Some(from);
+        // CICS does not know the programs which are in others.
+        let mut scope = Some(from).filter(|_| !by_cics);
         while let Some(s) = scope {
             let nested = |u: &Unit<P>| u.parent == Some(s) && (s == from || u.is_common);
             let found = units.iter().enumerate().filter(|(_, u)| nested(u)).find_map(|(i, u)| {
-                let e = u.entries.iter().position(|e| e.name == name)?;
+                let e = u.entries.iter().position(|e| !e.by_cics && e.name == name)?;
                 Some((f, i, e))
             });
             if found.is_some() {
@@ -697,7 +876,7 @@ impl<'a, P: Clone> Linker<'a, P> {
             }
             scope = units[s].parent;
         }
-        match self.public.get(name)?.as_slice() {
+        match self.public.get(&(by_cics, name))?.as_slice() {
             [one] => Some(*one),
             several => {
                 let mut here = several.iter().filter(|id| id.0 == f);
@@ -708,7 +887,7 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     /// The entries a call can go to, if all are known.
     fn targets(&self, f: usize, u: usize, call: &Call<P>) -> Option<Vec<EntryId>> {
-        let found: Option<Vec<EntryId>> = call.to.iter().map(|n| self.find(f, u, n)).collect();
+        let found: Option<Vec<EntryId>> = call.to.iter().map(|n| self.find(f, u, call.by_cics, n)).collect();
         found.filter(|t| !t.is_empty())
     }
 
@@ -778,8 +957,10 @@ impl<'a, P: Clone> Linker<'a, P> {
         let mut out = Vec::new();
         for call in &unit.calls {
             for name in &call.to {
-                if let Some(t) = self.find(f, u, name) {
-                    self.compare(call, t, &mut out);
+                match self.find(f, u, call.by_cics, name) {
+                    Some(t) if call.by_cics => self.compare_commarea(call, t, &mut out),
+                    Some(t) => self.compare(call, t, &mut out),
+                    None => {}
                 }
             }
         }
@@ -806,9 +987,8 @@ impl<'a, P: Clone> Linker<'a, P> {
         let (Some(arguments), Some(parameters)) = (&call.arguments, &entry.parameters) else { return };
         let name = &entry.name;
         let mut report = |place: &P, certainty, text| out.push(Finding { place: place.clone(), certainty, text });
-        let many = |n: usize, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
         if arguments.len() > parameters.len() {
-            let text = format!("{name} has only {}, but gets {}", many(parameters.len(), "parameter"), many(arguments.len(), "argument"));
+            let text = format!("{name} has only {}, but gets {}", many(parameters.len() as u64, "parameter"), many(arguments.len() as u64, "argument"));
             report(&call.place, Certainty::Remark, text);
         }
         let is_complete = self.unit(to).is_complete;
@@ -833,7 +1013,6 @@ impl<'a, P: Clone> Linker<'a, P> {
                 continue; // It is converted.
             }
             if let (Some(size), Some(needed)) = (a.size, p.size) {
-                let bytes = |n: u64| many(n as usize, "byte");
                 // That is wrong only if it uses more than there is: it may get
                 // the length in another parameter.
                 let extent = if is_complete { does.extent } else { 0 };
@@ -856,17 +1035,75 @@ impl<'a, P: Clone> Linker<'a, P> {
                     continue;
                 }
             }
-            if let (Some(x), Some(y)) = (a.number, p.number) {
-                let certainty = if is_used && is_complete { Certainty::Sure } else { Certainty::Remark };
-                if x.form != y.form {
-                    let text = format!("{} is {}, but {} of {name} is {}", a.text, x.form.text(), p.name, y.form.text());
-                    report(&a.place, certainty, text);
-                } else if x.scale != y.scale && x.form != Form::Float {
-                    let text =
-                        format!("{} has {}, but {} of {name} has {}", a.text, many(x.scale.max(0) as usize, "decimal"), p.name, y.scale.max(0));
-                    report(&a.place, certainty, text);
-                }
+            let certainty = if is_used && is_complete { Certainty::Sure } else { Certainty::Remark };
+            if let Some((certainty, text)) = compare_numbers(a, p, name, certainty) {
+                report(&a.place, certainty, text);
             }
         }
     }
+
+    /// The same for what CICS passes.
+    fn compare_commarea(&self, call: &Call<P>, to: EntryId, out: &mut Vec<Finding<P>>) {
+        let entry = self.entry(to);
+        let (Some(arguments), Some(parameters)) = (&call.arguments, &entry.parameters) else { return };
+        let name = &entry.name;
+        let is_complete = self.unit(to).is_complete;
+        let does = self.does.get(&(to, 0)).copied().unwrap_or_default();
+        let is_used = does.reads || does.writes || does.needs;
+        let mut report = |place: &P, certainty, text| out.push(Finding { place: place.clone(), certainty, text });
+        let (a, p) = match (arguments.first(), parameters.first()) {
+            (Some(a), Some(p)) => (a, p),
+            (Some(a), None) => return report(&a.place, Certainty::Remark, format!("{name} does not use DFHCOMMAREA, but gets {}", a.text)),
+            (None, Some(p)) => {
+                // It may know that by something else, such as the transaction.
+                if is_used && is_complete && !p.is_optional {
+                    report(&call.place, Certainty::Remark, format!("{name} uses DFHCOMMAREA, but gets no COMMAREA"));
+                }
+                return;
+            }
+            _ => return,
+        };
+        if let Some(size) = a.size {
+            // CICS tells the program how much there is, in EIBCALEN. If it does
+            // not look at that, it takes the length for granted.
+            let extent = if is_complete { does.extent } else { 0 };
+            if extent > size {
+                let is_sure = !p.is_optional && a.room.is_some_and(|r| extent > r);
+                let text = format!("{name} uses {} of DFHCOMMAREA, but gets only {} of {}", bytes(extent), bytes(size), a.text);
+                return report(&a.place, if is_sure { Certainty::Sure } else { Certainty::Remark }, text);
+            }
+            if let Some(needed) = p.size.filter(|&n| n > size && !p.is_optional) {
+                let text = format!("{name} gets {} of {}, but its DFHCOMMAREA has {}", bytes(size), a.text, bytes(needed));
+                return report(&a.place, Certainty::Remark, text);
+            }
+        }
+        let certainty = if is_used && is_complete && !p.is_optional { Certainty::Sure } else { Certainty::Remark };
+        if let Some((certainty, text)) = compare_numbers(a, p, name, certainty) {
+            report(&a.place, certainty, text);
+        }
+    }
+}
+
+/// What is wrong if a number is not stored as the program which gets it expects.
+fn compare_numbers<P>(a: &Argument<P>, p: &Parameter, name: &str, certainty: Certainty) -> Option<(Certainty, String)> {
+    let (x, y) = (a.number?, p.number?);
+    if x.form != y.form {
+        return Some((certainty, format!("{} is {}, but {} of {name} is {}", a.text, x.form.text(), p.name, y.form.text())));
+    }
+    if x.scale != y.scale && x.form != Form::Float {
+        let decimals = many(x.scale.max(0), "decimal");
+        return Some((certainty, format!("{} has {decimals}, but {} of {name} has {}", a.text, p.name, y.scale.max(0))));
+    }
+    // The order is not another one on all machines.
+    let text = || format!("{} is passed as COMP-5, but {} of {name} is not, so its bytes may be in another order", a.text, p.name);
+    (a.is_number && x.is_native && !y.is_native).then(|| (Certainty::Remark, text()))
+}
+
+fn many(n: impl Into<i128>, what: &str) -> String {
+    let n = n.into();
+    format!("{n} {what}{}", if n == 1 { "" } else { "s" })
+}
+
+fn bytes(n: u64) -> String {
+    many(n, "byte")
 }

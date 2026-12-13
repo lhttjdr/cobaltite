@@ -88,9 +88,12 @@ It is not known for each of the names left over why it is reported.
 
 ## Calls
 
-- `EXEC CICS LINK` and `XCTL` with a `COMMAREA` are not compared with the
-  `LINKAGE SECTION` of the program which is called.
-- Numeric literals as arguments of `CALL` are not checked.
+- How Micro Focus, Fujitsu and Hitachi pass a numeric literal to `CALL` is not
+  in our rules (`numeric-literals` in `crates/cobaltite-rules/rules`), so it is not
+  compared with the parameter. The documentation of Visual COBOL has to be read
+  with a browser.
+- `DATALENGTH` of `EXEC CICS LINK`, `RETURN` and `START` with data for the next
+  transaction, and containers are not compared with the program which gets them.
 
 ## Small gaps of the command line and the desktop application
 

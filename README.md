@@ -38,7 +38,8 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 - Types: items and constants which are of the wrong type or length for what is
   done with them, compared with what GnuCOBOL accepts for each of its dialects.
 - Calls between programs: whether the arguments of `CALL` fit the `USING` of the
-  program, and what it does with them.
+  program, the `COMMAREA` of `EXEC CICS LINK` and `XCTL` its `DFHCOMMAREA`, and what
+  it does with them.
 - Executes programs (`cobaltite run`), by the rules of IBM or GnuCOBOL, with ASCII
   instead of EBCDIC characters: arithmetic, `STRING`, `UNSTRING`, `INSPECT`,
   `ACCEPT`, common intrinsic functions, tables of variable length, sequential

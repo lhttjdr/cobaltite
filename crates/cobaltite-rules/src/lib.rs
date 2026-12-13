@@ -26,6 +26,8 @@ pub struct Rules {
     pub assign_to_items: Option<bool>,
     /// COMPUTE can set and change addresses.
     pub compute_addresses: Option<bool>,
+    /// How numeric literals are passed to programs.
+    pub numeric_arguments: Option<NumericArguments>,
     /// Whose behaviour programs have when they are executed.
     pub run_like: Option<RunLike>,
 }
@@ -89,6 +91,15 @@ pub enum Bits {
     /// The same, but tables start with a byte.
     PackedExceptTables,
     OwnBytes,
+}
+
+/// What CALL does with numeric literals.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NumericArguments {
+    /// They can only be passed BY VALUE.
+    OnlyByValue,
+    /// As COMP-5 of 4 or 8 bytes.
+    GnuCobol,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

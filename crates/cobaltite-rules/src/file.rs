@@ -111,8 +111,8 @@ fn plain(path: &Path) -> String {
 
 /// The keys under which there are others. What is below any other is a value,
 /// which replaces an inherited one as a whole.
-const SECTIONS: [&str; 10] = [
-    "storage", "storage.binary", "storage.comp-5", "storage.comp-x", "storage.usage", "storage.sync", "storage.sync.usage", "names", "types", "run",
+const SECTIONS: [&str; 11] = [
+    "storage", "storage.binary", "storage.comp-5", "storage.comp-x", "storage.usage", "storage.sync", "storage.sync.usage", "names", "types", "calls", "run",
 ];
 
 fn entry(rules: &mut Rules, key: &str, item: &Item) -> Result<(), Problem> {
@@ -167,6 +167,10 @@ fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String> {
         "storage.sync.other" => put!(s.sync.other, alignment),
         "names.assign-to-items" => put!(rules.assign_to_items, yes_or_no),
         "types.compute-addresses" => put!(rules.compute_addresses, yes_or_no),
+        "calls.numeric-literals" => put!(rules.numeric_arguments, |v| choice(
+            v,
+            &[("only-by-value", NumericArguments::OnlyByValue), ("gnucobol", NumericArguments::GnuCobol)]
+        )),
         "run.like" => put!(rules.run_like, |v| choice(v, &[("IBM", RunLike::Ibm), ("GC", RunLike::GnuCobol)])),
         _ => {
             if let Some(usage) = key.strip_prefix("storage.sync.usage.") {
