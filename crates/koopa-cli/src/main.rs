@@ -80,8 +80,11 @@ Options for all commands:
                                    storage rules. Also, but not for layout,
                                    ILE, GC (GnuCOBOL), ACU (ACUCOBOL-GT), RM
                                    (RM/COBOL), TANDEM (HP NonStop) and ISO.
-                                   For one edition of the standard: ISO:1985,
-                                   ISO:2002, ISO:2014 or ISO:2023 (= ISO).
+                                   Some have versions, the latest being the
+                                   default: ISO:1985, :2002, :2014, :2023,
+                                   IBM:4.2 to IBM:6.4, MF:1 to MF:21 (the
+                                   levels of MFLEVEL) and FUJITSU:10.2 to :13.
+                                   The command dialects lists them.
   --strict                         Warn about syntax which the dialect does not
                                    have, and names which are its reserved
                                    words, as far as known. For check these are

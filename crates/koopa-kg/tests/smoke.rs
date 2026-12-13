@@ -58,8 +58,8 @@ fn marks_of_dialects() {
     let code = code.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(code.contains("only( &[\"MF\", \"GC\"]"), "{code}");
     assert!(code.contains("except(&[\"IBM\"], keyword(\"BETA\"))"), "{code}");
-    let src = "grammar Demo extends DemoBase.\n def top = %only(ISO<2002 GC MF>=9) ALPHA end\n";
+    let src = "grammar Demo extends DemoBase.\n def top = %only(ISO<2002 GC MF>=9 IBM<6.1) ALPHA end\n";
     let tree = koopa_kg::parse_tokens(&g, Box::new(ListSource::new(tokens(src)))).expect("parses");
     let code = koopa_kg::generator::Generator { source_name: "Demo.kg".into() }.generate(&tree).unwrap();
-    assert!(code.contains("only(&[\"ISO<2002\", \"GC\", \"MF>=9\"]"), "{code}");
+    assert!(code.contains("only(&[\"ISO<2002\", \"GC\", \"MF>=9\", \"IBM<6.1\"]"), "{code}");
 }

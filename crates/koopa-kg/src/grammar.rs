@@ -67,7 +67,7 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
         "except",
         els!["==%==", noskip(els!["==except==", "==(=="]), one_or_more(els!["dialect"]), "==)==", "sequence"],
     );
-    // `ISO`, or some of its versions: `ISO<2002`, `ISO>=2002`.
+    // `ISO`, or some of its versions: `ISO<2002`, `IBM>=6.1`.
     def(
         "dialect",
         els![
@@ -75,7 +75,7 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
             optional(els![noskip(els![one_of(els!["==<==", all(els!["==>==", "====="])]), "version"])])
         ],
     );
-    def("version", els![one_of(els!["number", "word"])]);
+    def("version", els![one_of(els![all(els!["number", optional(els![noskip(els!["==.==", "number"])])]), "word"])]);
     def("nested", els!["==(==", alternating("sequence", "==|=="), "==)=="]);
     def("optional", els!["==[==", with("nested", els![alternating("sequence", "==|==")]), "==]=="]);
     def("permutation", els!["==!==", noskip(els!["==(=="]), alternating("sequence", "==|=="), "==)=="]);

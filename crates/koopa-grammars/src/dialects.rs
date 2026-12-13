@@ -38,13 +38,20 @@ const fn versioned(name: &'static str, title: &'static str, versions: &'static [
 }
 
 pub const DIALECTS: &[Dialect] = &[
-    dialect("IBM", "IBM Enterprise COBOL for z/OS"),
+    versioned("IBM", "IBM Enterprise COBOL for z/OS", &["4.2", "5.1", "5.2", "6.1", "6.2", "6.3", "6.4"]),
     dialect("ILE", "IBM ILE COBOL"),
-    dialect("MF", "Micro Focus"),
+    // The levels of its directive MFLEVEL: 10 is COBOL 3.2, 11 Net Express 3.0,
+    // 12 Net Express 4.0 to 5.1, 15 those with WrapPack 5, 16 Visual COBOL R4
+    // and 21 Visual COBOL 7.0.
+    versioned(
+        "MF",
+        "Micro Focus",
+        &["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "15", "16", "21"],
+    ),
     dialect("GC", "GnuCOBOL"),
     dialect("ACU", "ACUCOBOL-GT"),
     dialect("RM", "RM/COBOL"),
-    dialect("FUJITSU", "Fujitsu NetCOBOL"),
+    versioned("FUJITSU", "Fujitsu NetCOBOL", &["10.2", "10.4", "11", "12", "13"]),
     dialect("HITACHI", "Hitachi COBOL2002"),
     dialect("TANDEM", "HP NonStop COBOL"),
     versioned("ISO", "ISO standard COBOL", &["1985", "2002", "2014", "2023"]),
@@ -76,7 +83,13 @@ impl Dialect {
     }
 
     pub fn full_title(&self) -> String {
-        self.version.map_or(self.title.into(), |v| format!("{} {}", self.title, v))
+        let level = if self.name == "MF" { "MFLEVEL " } else { "" };
+        self.version.map_or(self.title.into(), |v| format!("{} {}{}", self.title, level, v))
+    }
+
+    /// Where a version is among those of the dialect. Their names need not sort.
+    fn age(&self, version: &str) -> Option<usize> {
+        self.versions.iter().position(|v| *v == version)
     }
 
     pub fn allows(&self, mark: &DialectMark) -> bool {
@@ -101,11 +114,14 @@ impl Dialect {
     /// Whether the dialect reserves the word; `None` if its reserved words are
     /// not known. Words which are only reserved in some contexts do not count.
     pub fn reserves(&self, word: &str) -> Option<bool> {
-        // From the manuals: Enterprise COBOL 6.4 Language Reference, ILE COBOL
-        // 7.3 Reference, GnuCOBOL 3.2 Programmer's Guide, and the HP COBOL
-        // Manual for TNS/E. Those of ISO are from a draft of 2014 and its list
-        // of changes; those of 1985 are the ones on which cobc and the manual
-        // of IBM agree. Not known are those of 2023.
+        // From the manuals: the Enterprise COBOL Language References 4.2 to
+        // 6.4, ILE COBOL 7.3 Reference, GnuCOBOL 3.2 Programmer's Guide, the HP
+        // COBOL Manual for TNS/E, and that of NetCOBOL V10.2 (what later ones
+        // added is not known). Those of Micro Focus are from the table of Net
+        // Express 6.0, complete up to level 12, without the names of SQL types,
+        // which it gives to all dialects. Those of ISO are from a draft
+        // of 2014 and its list of changes; those of 1985 are the ones on which
+        // cobc and the manual of IBM agree. Not known are those of 2023.
         let words = match self.name {
             "ISO" => match self.version {
                 Some("1985") => include_str!("../words/ISO1985.txt"),
@@ -114,12 +130,18 @@ impl Dialect {
                 _ => return None,
             },
             "IBM" => include_str!("../words/IBM.txt"),
+            "MF" => include_str!("../words/MF.txt"),
+            "FUJITSU" => include_str!("../words/FUJITSU.txt"),
             "ILE" => include_str!("../words/ILE.txt"),
             "GC" => include_str!("../words/GC.txt"),
             "TANDEM" => include_str!("../words/TANDEM.txt"),
             _ => return None,
         };
-        Some(words.lines().any(|w| w.eq_ignore_ascii_case(word)))
+        // After a word is the version it came with, if not with the first.
+        Some(words.lines().any(|line| {
+            let (w, since) = line.split_once(' ').unwrap_or((line, ""));
+            w.eq_ignore_ascii_case(word) && (since.is_empty() || self.age(since) <= self.version.and_then(|v| self.age(v)))
+        }))
     }
 
     /// All which this dialect does not have: the syntax, and names which are
@@ -142,18 +164,19 @@ impl Dialect {
     pub fn explain(&self, u: &DialectUse) -> String {
         let (mark, word) = (&u.mark, u.first.text());
         let rule = words(&mark.rule);
-        if mark.except {
-            let term = mark.dialects.iter().filter_map(|d| Term::new(d)).find(|t| t.covers(self));
-            let when = match term.map(|t| t.range) {
-                Some(Range::Before(v)) => format!(", which came with {v}"),
-                Some(Range::Since(v)) => format!(", which {v} removed"),
-                _ => String::new(),
-            };
-            return format!("{}: {} does not have this {}{}.", word, self.full_title(), rule, when);
-        }
-        let others: Vec<String> =
-            mark.dialects.iter().map(|d| Term::new(d).map_or(d.to_string(), |t| t.title())).collect();
-        format!("{}: {} does not have this {}, only {}.", word, self.full_title(), rule, others.join(", "))
+        // Do some other versions have it?
+        let term = mark.dialects.iter().filter_map(|d| Term::new(d)).find(|t| t.dialect.name == self.name);
+        let when = match (mark.except, term.map(|t| t.range)) {
+            (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {v}"),
+            (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {v} removed"),
+            (true, _) => return format!("{}: {} does not have this {}.", word, self.title, rule),
+            (false, _) => {
+                let others: Vec<String> =
+                    mark.dialects.iter().map(|d| Term::new(d).map_or(d.to_string(), |t| t.title())).collect();
+                return format!("{}: {} does not have this {}, only {}.", word, self.title, rule, others.join(", "));
+            }
+        };
+        format!("{}: {} does not have this {}, {}.", word, self.full_title(), rule, when)
     }
 }
 
@@ -186,14 +209,12 @@ impl Term {
     }
 
     fn covers(&self, d: &Dialect) -> bool {
-        // By age, as names of versions need not sort.
-        let age = |v: &str| d.versions.iter().position(|x| *x == v);
-        let own = d.version.and_then(age);
+        let own = d.version.and_then(|v| d.age(v));
         self.dialect.name == d.name
             && match self.range {
                 Range::All => true,
-                Range::Before(v) => own < age(v),
-                Range::Since(v) => own >= age(v),
+                Range::Before(v) => own < d.age(v),
+                Range::Since(v) => own >= d.age(v),
             }
     }
 
@@ -201,7 +222,7 @@ impl Term {
         match self.range {
             Range::All => self.dialect.title.into(),
             Range::Before(v) => format!("{} before {}", self.dialect.title, v),
-            Range::Since(v) => format!("{} since {}", self.dialect.title, v),
+            Range::Since(v) => format!("{} from {}", self.dialect.title, v),
         }
     }
 }

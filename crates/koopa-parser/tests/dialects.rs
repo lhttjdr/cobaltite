@@ -131,14 +131,17 @@ fn lists_of_reserved_words() {
         }
         assert_ne!(d.reserves("CUSTOMER"), Some(true));
     }
-    let known = DIALECTS.iter().flat_map(|d| d.all_versions()).filter(|d| d.reserves("MOVE").is_some());
-    let known: Vec<String> = known.map(|d| d.full_name()).collect();
-    assert_eq!(known, ["IBM", "ILE", "GC", "TANDEM", "ISO:1985", "ISO:2002", "ISO:2014"]);
+    let known = DIALECTS.iter().filter(|d| d.all_versions().any(|d| d.reserves("MOVE").is_some()));
+    let known: Vec<&str> = known.map(|d| d.name).collect();
+    assert_eq!(known, ["IBM", "ILE", "MF", "GC", "FUJITSU", "TANDEM", "ISO"]);
+    assert_eq!(Dialect::from_name("ISO").unwrap().reserves("MOVE"), None);
     // Words come and go.
     assert_eq!(editions("01 GOBACK PIC X.", "CONTINUE."), ["2002", "2014"]);
     assert_eq!(editions("01 AUTHOR PIC X.", "CONTINUE."), ["1985"]);
     assert_eq!(editions("01 FUNCTION-POINTER PIC X.", "CONTINUE."), ["2014"]);
     assert_eq!(editions("01 QUEUE PIC X.", "CONTINUE."), ["1985", "2002"]);
+    assert_eq!(versions("IBM", "01 JSON PIC X.", "CONTINUE."), ["6.1", "6.2", "6.3", "6.4"]);
+    assert_eq!(versions("MF", "01 XML PIC X.", "CONTINUE."), ["12", "15", "16", "21"]);
 }
 
 #[test]
@@ -173,9 +176,14 @@ fn names_of_programs_in_gnucobol() {
 
 /// Which editions of the standard object to the statement.
 fn editions(data: &str, statement: &str) -> Vec<String> {
+    versions("ISO", data, statement)
+}
+
+/// Which versions of the dialect object to it.
+fn versions(dialect: &str, data: &str, statement: &str) -> Vec<String> {
     let source = program(data, statement);
-    let all = Dialect::from_name("ISO").unwrap().all_versions().map(|d| d.full_name());
-    all.filter(|d| !objections(&source, d).is_empty()).map(|d| d[4..].to_string()).collect()
+    let all = Dialect::from_name(dialect).unwrap().all_versions().map(|d| d.full_name());
+    all.filter(|d| !objections(&source, d).is_empty()).map(|d| d.split_once(":").unwrap().1.to_string()).collect()
 }
 
 #[test]
@@ -234,11 +242,50 @@ fn editions_of_the_standard() {
     }
 }
 
+/// From the migration guide of Enterprise COBOL 6.4, the levels of Micro Focus's
+/// reserved words, and the release notes of NetCOBOL.
+#[test]
+fn versions_of_compilers() {
+    let before = |dialect: &str, v: &str| -> Vec<String> {
+        let all = Dialect::from_name(dialect).unwrap().versions;
+        all.iter().take_while(|x| **x != v).map(|x| x.to_string()).collect()
+    };
+    let d = "01 A PIC X. 01 N PIC 9(4). 01 P POINTER.";
+    for (statement, since) in [
+        ("SORT T ON ASCENDING KEY K.", "5.2"),
+        ("PERFORM 2 TIMES EXIT PERFORM END-PERFORM.", "5.2"),
+        ("ALLOCATE 10 CHARACTERS RETURNING P. FREE P.", "6.1"),
+        ("JSON GENERATE A FROM N.", "6.1"),
+        ("JSON PARSE A INTO N.", "6.2"),
+        ("DISPLAY FUNCTION ULENGTH(A).", "5.1"),
+        ("DISPLAY FUNCTION UUID4.", "6.1"),
+        ("DISPLAY FUNCTION TRIM(A).", "6.2"),
+        ("DISPLAY FUNCTION HEX-OF(A).", "6.2"),
+        ("DISPLAY FUNCTION FORMATTED-DATE('YYYYMMDD' N).", "6.3"),
+        ("COMPUTE N = FUNCTION SECONDS-PAST-MIDNIGHT.", "6.3"),
+        ("PERFORM UNTIL EXIT CONTINUE END-PERFORM.", "6.4"),
+    ] {
+        assert_eq!(versions("IBM", d, statement), before("IBM", since), "{statement}");
+    }
+    assert_eq!(versions("IBM", "01 P USAGE POINTER-32.", "CONTINUE."), before("IBM", "6.3"));
+    assert_eq!(versions("MF", "01 O OBJECT REFERENCE.", "INVOKE O 'm'."), before("MF", "11"));
+    assert_eq!(versions("MF", "01 N BINARY-LONG.", "CONTINUE."), before("MF", "12"));
+    assert_eq!(versions("MF", d, "JSON PARSE A INTO N."), before("MF", "21"));
+    assert_eq!(versions("FUJITSU", "01 N PIC 9(4) COMP-6.", "CONTINUE."), before("FUJITSU", "12"));
+    let says = |d: &str, data: &str, s: &str| parse(&program(data, s), d).warnings[0].text.clone();
+    assert_eq!(
+        says("IBM:6.1", d, "JSON PARSE A INTO N."),
+        "JSON: IBM Enterprise COBOL for z/OS 6.1 does not have this json parse statement, which came with 6.2."
+    );
+}
+
 #[test]
 fn names_of_editions() {
     assert_eq!(Dialect::from_name("iso").unwrap().full_name(), "ISO:2023");
     assert_eq!(Dialect::from_name("iso:1985").unwrap().full_title(), "ISO standard COBOL 1985");
     assert_eq!(Dialect::from_name("GC").unwrap().full_name(), "GC");
+    assert_eq!(Dialect::from_name("mf:12").unwrap().full_title(), "Micro Focus MFLEVEL 12");
+    assert_eq!(Dialect::from_name("IBM").unwrap().full_name(), "IBM:6.4");
     assert!(Dialect::from_name("ISO:1999").is_none() && Dialect::from_name("GC:3.2").is_none());
     let says = |d: &str, s: &str| parse(&program("01 A PIC X.", s), d).warnings[0].text.clone();
     assert_eq!(

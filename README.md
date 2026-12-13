@@ -89,10 +89,20 @@ The grammar marks what not all of them have: `%only(MF GC)` or `%except(IBM)`
 before a part of a rule. `%except(ISO<2002)` is for what came with the standard of
 2002, and `%except(ISO>=2002)` for what that removed. With `--strict` the syntax
 which the chosen dialect does not have gets reported, as do names which are its
-reserved words (known for IBM, ILE, GnuCOBOL, HP NonStop and the standard up to 2014). The editions of the
-standard are `ISO:1985`, `ISO:2002`, `ISO:2014` and `ISO:2023`. This is not
-complete: syntax without a mark may be missing from some dialects too. The names of the dialects are in
-`crates/koopa-grammars/src/dialects.rs`.
+reserved words (known for all but ACUCOBOL-GT, RM/COBOL, Hitachi and the
+standard of 2023). This is not complete: syntax without a mark may be missing
+from some dialects too.
+
+Some dialects have versions, and the latest is the default:
+
+| Dialect | Versions | Source |
+| --- | --- | --- |
+| ISO | `ISO:1985`, `ISO:2002`, `ISO:2014`, `ISO:2023` | a draft of 2014; lists of new features for 2023, which nothing was compared with |
+| IBM Enterprise COBOL | `IBM:4.2`, `5.1`, `5.2`, `6.1`, `6.2`, `6.3`, `6.4` | language references and migration guide. Each with what its updates (PTFs) added |
+| Micro Focus | `MF:1` to `MF:12`, `MF:15`, `MF:16`, `MF:21` | these are the levels of the directive `MFLEVEL`: 12 is Net Express 4.0 to 5.1, 16 Visual COBOL R4, 21 Visual COBOL 7.0. Few of the words which came after level 12 are known |
+| Fujitsu NetCOBOL | `FUJITSU:10.2`, `10.4`, `11`, `12`, `13` | reserved words of V10.2 and release notes; nothing is known which V13 added |
+
+The names of the dialects are in `crates/koopa-grammars/src/dialects.rs`.
 
 ## Source encoding
 
