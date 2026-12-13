@@ -51,8 +51,18 @@ usage = { COMP-6 = 1 }
 
 [names]
 assign-to-items = true
+assign-defines-items = true
+rename-records = true
+# What cobc --list-registers has and the others do not.
+registers = ["COB-CRT-STATUS", "NUMBER-OF-CALL-PARAMETERS"]
+file-registers = ["FH--FCD", "FH--KEYDEF"]
+# Of cobc --list-mnemonics.
+devices = ["STDIN", "STDOUT", "STDERR", "PRINT", "PRINTER-1", "ALTERNATE-CONSOLE"]
+call-conventions = ["STATIC", "STDCALL", "C", "PASCAL", "EXTERN"]
+alphabets = ["NATIVE", "STANDARD-1", "STANDARD-2", "ASCII", "EBCDIC"]
 
 [types]
+add-to-types = false
 compute-addresses = false
 
 [calls]

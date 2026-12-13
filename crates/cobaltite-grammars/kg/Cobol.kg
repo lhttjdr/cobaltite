@@ -55,7 +55,8 @@ end
 def copybookHoldingData =
     ( constantEntry
     | dataDescriptionEntry
-    | specialNameStatement
+    | specialNameStatement [.]
+    | ioControlClause [.]
     | fileDescriptionEntry (recordDescriptionEntry)*
     | selectStatement [.]
     | functionSpecifier [.]
@@ -1324,11 +1325,11 @@ def diskClause =
     ( DISK FROM dataName
     | %only(GC) (DISK | KEYBOARD | DISPLAY | PRINTER-1 | PRINTER) (USING | VARYING) dataName
     | %only(GC) ('INPUT' | 'OUTPUT' | 'INPUT-OUTPUT' | 'MAGNETIC-TAPE') [dataName | literal]
-    | %except(IBM ILE TANDEM ISO) LINE ADVANCING [FILE] (dataName | literal)+
-    | [MULTIPLE] (REEL | UNIT) [FILE] (dataName | literal)+
-    | [DISK] FILE (dataName | literal)+
+    | %except(IBM ILE TANDEM ISO) LINE ADVANCING [FILE] (dataName [qualifier] | literal)+
+    | [MULTIPLE] (REEL | UNIT) [FILE] (dataName [qualifier] | literal)+
+    | [DISK] FILE (dataName [qualifier] | literal)+
     | (DISK | PRINTER) DISPLAY
-    | (DISK | KEYBOARD | DISPLAY | PRINTER-1 | PRINTER) (dataName | literal)*
+    | (DISK | KEYBOARD | DISPLAY | PRINTER-1 | PRINTER) (dataName [qualifier] | literal)*
     )
 end
 
@@ -1426,7 +1427,7 @@ def alternateRecordKeyClause =
 end
 
 def recordKeyDefinition =
-    ( %except(IBM ILE TANDEM ISO<2002) (literal | identifier) ('=' | SOURCE [IS]) (dataName)+
+    ( %except(IBM ILE TANDEM ISO<2002) (literal | identifier) ('=' | SOURCE [IS]) (dataName [qualifier])+
     | dataName (%not (IN | OF))
     | qualifiedDataName
     )
@@ -2096,6 +2097,9 @@ private def dataDescriptionEntry_format1 =
       | CURSOR
       | (%not ('VOLATILE' .)) dataName
       | dataName: (cobolWord: ('TYPE' | 'COL')) (%at (PIC | PICTURE))
+      # Words which start a clause, but not all dialects reserve them: FORMAT, SCREEN.
+      | (%not clauseOfOneWord) anyDataName (%at (PIC | PICTURE | . | REDEFINES | OCCURS))
+      | dataName: (cobolWord: ('FLOAT' | 'DOUBLE')) (%at (PIC | PICTURE))
       )
     ]
     
@@ -2175,6 +2179,15 @@ private def dataDescriptionEntry_format1 =
     ( copyStatement          # SM201A.CBL
     | (unknown: --> .)       # TODO Handle skipped.
       .
+    )
+end
+
+# Clauses which can be all there is in an entry without a name, or come before PICTURE.
+private def clauseOfOneWord =
+    ( usageOfOneWord
+    | EXTERNAL | GLOBAL | TYPEDEF | BASED | CONSTANT | ALIGNED
+    | JUSTIFIED | JUST | SYNCHRONIZED | SYNC
+    | THREAD-LOCAL | THREAD-LOCAL-STORAGE | 'VOLATILE'
     )
 end
 
@@ -2579,7 +2592,7 @@ def lineClause =
         integer [[ON] NEXT PAGE]
       
       | # report-writer, screen
-        (PLUS | '+') (integer | identifier)
+        (PLUS | '+') ('ZERO' | integer | identifier)
       
       | # report-writer
         [ON] NEXT PAGE
@@ -2624,17 +2637,24 @@ def occursClause =
       [ step : STEP integer ]
         
       # fixed-table, occurs-depending-table, dynamic-capacity-table
-      ( keyIs : 
-        ( ascending  : ASCENDING 
-        | descending : DESCENDING
-        )
-        [KEY] [IS] (qualifiedDataName)+ 
-      )*
+      (key)*
       
       ( indexedBy : INDEXED [BY] (indexName)+ )*
+
+      # The other way round. GnuCOBOL only takes it with -std=mf.
+      [ %except(IBM GC ISO) (key)+ ]
         
     | %only(MF) any : ANY
     )
+
+  where private def key =
+      keyIs :
+      ( ( ascending  : ASCENDING 
+        | descending : DESCENDING
+        )
+        [KEY] [IS] (qualifiedDataName)+ 
+      )
+  end
 end
 
 def pageClause =
@@ -2694,7 +2714,7 @@ end
 
 
 def redefinesClause =
-    REDEFINES dataName
+    REDEFINES (dataName | anyDataName)
 end
 
 def renamesClause =
@@ -2735,7 +2755,7 @@ def requiredClause =
 end
 
 def sameAsClause = %except(IBM ILE TANDEM ISO<2002)
-    SAME AS dataName
+    SAME AS dataName [qualifier]
 end
 
 def screenFromClause =
@@ -2804,6 +2824,23 @@ end
 
 def usageClause =
     [USAGE [IS]] usageOperand
+end
+
+# Those which are not followed by anything.
+private def usageOfOneWord =
+    ( BINARY | BINARY-C-LONG | BINARY-CHAR | BINARY-DOUBLE | BINARY-INT | BINARY-LONG | BINARY-LONG-LONG | BINARY-SHORT
+    | BIT | CHARACTER | COMPUTATIONAL | COMP
+    | COMPUTATIONAL-1 | COMPUTATIONAL-2 | COMPUTATIONAL-3 | COMPUTATIONAL-4 | COMPUTATIONAL-5 | COMPUTATIONAL-6
+    | COMPUTATIONAL-X | COMPUTATIONAL-N
+    | COMP-1 | COMP-2 | COMP-3 | COMP-4 | COMP-5 | COMP-6 | COMP-X | COMP-N
+    | CONDITION-VALUE | DECIMAL | DISPLAY | DISPLAY-1 | DOUBLE | INDEX | FLOAT
+    | 'FLOAT-BINARY-32' | 'FLOAT-BINARY-64' | 'FLOAT-BINARY-128' | 'FLOAT-DECIMAL-16' | 'FLOAT-DECIMAL-34'
+    | FLOAT-EXTENDED | FLOAT-LONG | FLOAT-SHORT | HANDLE | MONITOR-POINTER | MUTEX-POINTER
+    | NATIONAL | NATIVE-2 | NATIVE-4 | NATIVE-8 | OBJECT | PACKED-DECIMAL
+    | POINTER | 'POINTER-32' | 'UTF-8' | 'FUNCTION-POINTER' | PROCEDURE-POINTER | PROGRAM-POINTER
+    | SEMAPHORE-POINTER | SIGNED-INT | SIGNED-LONG | SIGNED-SHORT | THREAD-POINTER
+    | UNSIGNED-INT | UNSIGNED-LONG | UNSIGNED-SHORT | STRING
+    )
 end
 
 def usageOperand =
@@ -3003,7 +3040,9 @@ def procedureDivision =
 
     where def returning =
         ( RETURNING | YIELDING | GIVING )
-        dataName [AS typeName [attributeClause]]
+        ( %except(IBM ISO) omitted: 'OMITTED'
+        | dataName [AS typeName [attributeClause]]
+        )
     end
 
     where def raising = %except(IBM ILE TANDEM ISO<2002)  RAISING ([FACTORY [OF]] justAName)+  end    # ISO 2002
@@ -3635,7 +3674,7 @@ private def ilePhrases =
     )*
 end
 
-def formatPhrase     = %only(ILE)  FORMAT [IS] (literal | identifier)                     end
+def formatPhrase     = %only(ILE)  'FORMAT' [IS] (literal | identifier)                     end
 def startingPhrase   = %only(ILE)  STARTING [AT] LINE (literal | identifier)              end
 def terminalPhrase   = %only(ILE)  TERMINAL [IS] (literal | identifier)                   end
 def indicatorsPhrase = %only(ILE)  ('INDICATORS' | 'INDICATOR' | 'INDIC') [IS | ARE] identifier end
@@ -3723,6 +3762,7 @@ def acceptFromDate =
     | DAY-OF-WEEK
     | TIME
     | %except(ISO) (YEAR | YYYYMMDD | CENTURY-DATE | YYYYDDD | CENTURY-DAY)
+    | %except(IBM ISO) 'MICROSECOND-TIME'
     )
 end
 
@@ -3888,7 +3928,10 @@ def callStatement =
   
   where def giving =
       ( %except(IBM TANDEM ISO) GIVING | %except(ISO<2002) RETURNING ) 
-      ( addressOf | [INTO] identifier )
+      ( addressOf
+      | omitted: (%except(IBM ISO) 'OMITTED' | %only(GC) 'NOTHING')
+      | [INTO] identifier
+      )
   end
 end
 
@@ -4328,7 +4371,7 @@ def securePhrase =
 end
 
 def protectedPhrase =
-    PROTECTED
+    'PROTECTED' (%not (OF | IN | '('))           # Not a name.
 end
 
 def sizePhrase =
@@ -4365,7 +4408,7 @@ end
 
 def updatePhrase =
     ( UPDATE
-    | %only(GC) (NO UPDATE | [NO] DEFAULT)
+    | %only(GC) (NO UPDATE | [NO] 'DEFAULT' (%not (OF | IN | '(')))     # Not a name.
     )
 end
 
@@ -6417,7 +6460,7 @@ def function =
           | 'INTEGER-OF-FORMATTED-DATE' | 'TEST-FORMATTED-DATETIME'
           )
         )
-      ) '(' argument ((',')* argument)* ')'
+      ) '(' argument ((',')* (systemOffset: ('SYSTEM-OFFSET' (%at ')')) | argument))* ')'
 
     | # Other fn..., e.g. of the program itself.
       %except(ISO<2002) functionName          [ '(' argument ((',')* argument)* ')' ]
@@ -7109,6 +7152,11 @@ def dataName =
     justAName
 end
 
+# The same where a word cannot be anything else, also if it is a keyword there.
+private def %nokeywords anyDataName =
+    dataName
+end
+
 private def justAName =
     (%not hexadecimalLiteral)
     (%not (('Z' | 'U' | 'UX' | 'B' | 'N' | 'NC' | 'ND') ++ (@STRING _)))
@@ -7436,7 +7484,7 @@ def floatingPoint =
     ( ( ['+' | '-'] ++ uintgr
       | uintgr
       )
-      ++ . ++ uintgr ++ exponent
+      ++ (. | ',') ++ uintgr ++ exponent      # A comma for DECIMAL-POINT IS COMMA.
     | ('+' | '-') ++ . ++ uintgr ++ exponent
     | . ++ uintgr ++ exponent
     )

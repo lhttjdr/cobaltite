@@ -34,16 +34,16 @@ Open:
 2. NetCOBOL: reserved words after V10.2, and what V13 added. Needs a later
    COBOL文法書.
 3. ISO 2023: reserved words, and checking the marks; needs the standard.
-4. Words such as `FORMAT`, `COLUMNS` and `SCREEN` are not parsed as names of data
-   items, although IBM does not reserve them. The same for `DEFAULT`, which it only
-   reserves since 6.1.
+4. Of the keywords of the grammar which IBM does not reserve, these cannot be names
+   in some statements: `B-NOT`, `CHAIN`, `COMMIT`, `END-ACCEPT`, `END-CHAIN`,
+   `END-WAIT`, `EQUALS`, `ERASE`, `EXAMINE`, `EXCEEDS`, `EXHIBIT`, `IDENTIFIED`,
+   `INITIALISE`, `RAISE`, `ROLLBACK`, `THREAD-LOCAL-STORAGE`, `TRANSFORM`, `UNEQUAL`,
+   `UNLOCK`, `VALIDATE`, `WAIT` and `XOR`. Most start a statement or are an operator,
+   so the parser would have to know which dialect it reads. Also `FLOAT` and `DOUBLE`
+   as names of groups, and `INITIALIZE DEFAULT OF G`.
 5. Not checked for the standards: `OCCURS` at level 01, and debugging lines, which
    2014 may have removed.
-6. A warning about a reserved word with digits shows only its first token, such as
-   `POINTER-` for `POINTER-32`.
-7. 21 of the 510 files of the NIST suite are not parsed completely. Look into why.
-8. Run the NIST suite again with `--strict --dialect MF:12`: nothing should be left.
-9. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
+6. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
 
 ## Record layouts of GnuCOBOL
 
@@ -60,28 +60,29 @@ Still open:
 
 The rules are in [typedef.md](typedef.md). Still open:
 
-- `SAME AS A OF B`: the grammar only takes one name, and skips the rest.
-- Not reported, although cobc refuses it: `PICTURE` or `USAGE` next to `TYPE`, a
-  `VALUE` both in the type and the item, and entries below an item with `TYPE`.
 - What Micro Focus does differently from GnuCOBOL has not been looked up.
 - Nobody has looked at this in the desktop application yet; only its types and
   what it gets were checked.
 
-## Names which GnuCOBOL knows
+## Data of GnuCOBOL's test suite
 
-`cobaltite check --dialect GC` still reports these as not defined, in programs of the
-test suite of GnuCOBOL 3.2 which cobc compiles:
+`cobaltite check --dialect GC` reports 87 things in 55 of the 1255 programs of the test
+suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
+[corpus.md](corpus.md). 7 of them are about names, and stay for now:
 
-- the special register `COB-CRT-STATUS` (56 times);
-- words taken for names where the grammar does not know the syntax: `MODE` and the
-  kinds of `ROUNDED` (`AWAY-FROM-ZERO`, `NEAREST-EVEN`, `TRUNCATION`, ...), `STATIC`
-  in `CALL`, `OMITTED`;
-- names defined by `VARYING` in a data description, which is for `VALIDATE`;
-- keys made of several items (`SPLIT-KEY2`), and names of reports.
+- `PI` and `E` are functions without `FUNCTION`, by the option `-fintrinsics`.
+- `TEST-VAR` is in a copybook which is only found with the option `-ext=inc`.
+- `NOTDEFINED` is below a condition on constants which is never true, where cobc does
+  not look at names.
 
-To repeat it, take the programs out of the `AT_DATA` parts of
-`tests/testsuite.src/*.at` for which `AT_CHECK` expects the compiler to return 0.
-It is not known for each of the names left over why it is reported.
+The others are not about names:
+
+- Lengths which are not known: `ANY LENGTH`, `BINARY-C-LONG`, `SIGNED-LONG`, `COMP-9`,
+  `COMP-10`, `COMP-15`, `EXTERNAL-FORM`, `PICTURE L`, `OCCURS UNBOUNDED`, items which
+  get their picture from `VALUE`, and after octal literals of HP.
+- 19 programs are not parsed, among them: `CONTROL DIVISION` of GCOS, the `COBOLX` format, literals
+  of ACUCOBOL such as `B#101`, its graphical controls, `B-OR` in parentheses, words
+  changed by `-freserved`, superfluous and missing periods.
 
 ## Calls
 

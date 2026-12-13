@@ -58,7 +58,17 @@ other dialects were added. The numbers are programs.
 
 The 510 files of the NIST suite for COBOL 85 in strict mode: with `ISO:1985` only
 placeholders (`XXXXX`) are reported, with `IBM:4.2` also the communication facility,
-and with `FUJITSU:10.2` nothing. 21 of them are not parsed completely. With `MF` the
-only reports were about `CHAR`, which was removed after that; it was not run again.
+and with `FUJITSU:10.2` and `MF:12` nothing.
+
+18 of the 510 files are not parsed completely, none of them for lack of syntax:
+
+- 5 of the 459 programs (`IX302M`, `RL302M`, `SQ302M`, `NC174A`, `NC254A`) have
+  placeholders such as `XXXXX053` in place of a clause or a literal, which have to be
+  filled in for each compiler.
+- 13 of the 51 copybooks are no COBOL on their own: they start or end within a data
+  description, a file description or an `IF` (`K101A`, `K1FDA`, `K1P01`, `K1PRC`, `K1W01`,
+  `K1W02`, `K1W03`, `K3SML`, `K5SDA`, `K5SDB`, `KP009`), or have nonsense which
+  `REPLACING` takes out (`KP004`, `KP010`). In the programs which copy them
+  (`--preprocess -I`) all of their text is parsed.
 
 No version of IBM, Micro Focus or Fujitsu was compared with the compiler itself.

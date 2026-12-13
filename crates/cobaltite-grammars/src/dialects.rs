@@ -10,9 +10,10 @@
 //! Syntax without a mark is syntax which all dialects have, or of which we do
 //! not know who lacks it.
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
-use cobaltite_core::data::{DialectMark, DialectUse, TokenRef};
+use cobaltite_core::data::{self, tokens, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::trees::Tree;
 
@@ -147,7 +148,12 @@ impl Dialect {
     /// All which this dialect does not have: the syntax, and names which are
     /// reserved words. Each with where it is.
     pub fn check(&self, uses: &[DialectUse], tree: Option<&Rc<Tree>>) -> Vec<(TokenRef, String)> {
-        let syntax = self.objections(uses).into_iter().map(|u| (u.first.clone(), self.explain(u)));
+        let all_words = tree.map(Words::new).unwrap_or_default();
+        let syntax = self.objections(uses).into_iter().map(|u| {
+            let word = all_words.starting_with(&u.first);
+            let text = self.explain(u, &word);
+            (word, text)
+        });
         let names = tree.map(defined_names).unwrap_or_default().into_iter().filter_map(|name| {
             let text = name.program_text();
             let text = text.trim();
@@ -155,14 +161,14 @@ impl Dialect {
             let any_word = self.name == "GC" && name.name() == Some("programName");
             let objects = self.reserves(text) == Some(true) && !any_word && !text.eq_ignore_ascii_case("FILLER");
             let say = || format!("{} is a reserved word of {}.", text, self.full_title());
-            objects.then(|| Some((name.start_token()?, say()))).flatten()
+            objects.then(|| Some((all_words.starting_with(&name.start_token()?), say()))).flatten()
         });
         syntax.chain(names).collect()
     }
 
-    /// What to say about an objection.
-    pub fn explain(&self, u: &DialectUse) -> String {
-        let (mark, word) = (&u.mark, u.first.text());
+    /// What to say about an objection, to what starts with this word.
+    fn explain(&self, u: &DialectUse, word: &TokenRef) -> String {
+        let (mark, word) = (&u.mark, word.text());
         let rule = words(&mark.rule);
         // Do some other versions have it?
         let term = mark.dialects.iter().filter_map(|d| Term::new(d)).find(|t| t.dialect.name == self.name);
@@ -177,6 +183,37 @@ impl Dialect {
             }
         };
         format!("{}: {} does not have this {}, {}.", word, self.full_title(), rule, when)
+    }
+}
+
+/// The words of a source. Those with digits are several tokens: `POINTER-32` is
+/// `POINTER-` and `32`.
+#[derive(Default)]
+pub struct Words {
+    tokens: Vec<TokenRef>,
+    /// By the ranges, as tokens get copied when they are tagged.
+    places: HashMap<*const data::Range, usize>,
+}
+
+impl Words {
+    pub fn new(tree: &Rc<Tree>) -> Words {
+        let tokens = tree.tokens();
+        let places = tokens.iter().enumerate().map(|(i, t)| (t.ranges().as_ptr(), i)).collect();
+        Words { tokens, places }
+    }
+
+    /// The word which starts with this token of the source, as one token. The
+    /// token itself if it is something else.
+    pub fn starting_with(&self, first: &TokenRef) -> TokenRef {
+        let Some(&from) = self.places.get(&first.ranges().as_ptr()) else { return first.clone() };
+        let is_word = |t: &str| t.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'));
+        let is_part = |t: &&TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && is_word(t.text());
+        let length = self.tokens[from..].iter().take_while(is_part).count();
+        if length < 2 {
+            return first.clone();
+        }
+        let tags: Vec<Tag> = first.tags().iter().collect();
+        tokens::join(&self.tokens[from..from + length], &tags).as_replacing(first.replaced())
     }
 }
 

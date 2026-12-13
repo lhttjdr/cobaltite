@@ -63,6 +63,18 @@ fn extending() {
 }
 
 #[test]
+fn lists_of_names() {
+    let f = Folder::new("names");
+    f.write("our.toml", "name = 'our'\nextends = ['GC']\n[names]\ndevices = ['terminal']\nregisters = 'unknown'\n");
+    let r = f.load(&["our.toml"]).unwrap();
+    assert_eq!(r.provided.devices, ["TERMINAL"]);
+    assert_eq!(r.provided.registers, Vec::<String>::new());
+    assert_eq!(r.provided.alphabets, Rules::of(Dialect::GnuCobol).provided.alphabets);
+    f.write("wrong.toml", "name = 'wrong'\n[names]\ndevices = 'TERMINAL'\n");
+    assert_eq!(f.load(&["wrong.toml"]).unwrap_err(), "wrong.toml:3: names.devices must be a list of words");
+}
+
+#[test]
 fn mistakes() {
     let f = Folder::new("mistakes");
     let wrong = |text: &str| {

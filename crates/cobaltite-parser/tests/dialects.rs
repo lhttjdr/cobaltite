@@ -122,6 +122,23 @@ fn names_which_are_reserved() {
     assert_eq!(r.warnings[0].text, "LOCKFILE is a reserved word of HP NonStop COBOL.");
 }
 
+/// They are several tokens.
+#[test]
+fn words_with_digits_are_shown_whole() {
+    let source = program("01 POINTER-32 PIC X. 01 B USAGE POINTER-32. 01 C USAGE MY-9-TYPE-2.", "CONTINUE.");
+    assert_eq!(objections(&source, "IBM"), ["MY-9-TYPE-2", "POINTER-32"]);
+    let r = parse(&source, "IBM:6.2");
+    let warnings: Vec<String> = r.warnings.iter().map(|w| w.to_string()).collect();
+    assert_eq!(
+        warnings,
+        [
+            "3:33: POINTER-32: IBM Enterprise COBOL for z/OS 6.2 does not have this usage operand, which came with 6.3.",
+            "3:56: MY-9-TYPE-2: IBM Enterprise COBOL for z/OS does not have this usage operand, \
+             only Micro Focus, Fujitsu NetCOBOL, GnuCOBOL.",
+        ]
+    );
+}
+
 #[test]
 fn lists_of_reserved_words() {
     for d in DIALECTS.iter().flat_map(|d| d.all_versions()) {

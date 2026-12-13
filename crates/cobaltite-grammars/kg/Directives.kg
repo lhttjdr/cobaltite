@@ -507,11 +507,15 @@ end
 
 private def cdfOperand =
     ( @STRING _
-    | ['+' | '-'] ++ (@NUMBER _ [++ ('.' ++ (@NUMBER _))])
+    | ('+' | '-') ++ cdfNumber
+    | cdfNumber
     | '(' cdfExpression ')'
     | (%not (AND | OR | NOT | IS | DEFINED | SET | OFF | OVERRIDE | THROUGH | THRU)) cdfName
     )
 end
+
+
+private def cdfNumber = @NUMBER _ [++ ('.' ++ (@NUMBER _))]  end
 
 
 ## #############################################################################

@@ -58,8 +58,8 @@ fn phrase_from(definition: &Rc<Tree>) -> Rc<dyn ReplacingPhrase> {
     // respectively." So everything is matched the way pseudo-text is.
     match mode {
         Mode::Matching => Rc::new(ReplaceMatching { replacing, by }),
-        Mode::Leading => Rc::new(ReplaceLeading::new(replacing, by)),
-        Mode::Trailing => Rc::new(ReplaceTrailing::new(replacing, by)),
+        Mode::Leading => Rc::new(ReplaceLeading::new(replacing.as_part_of_word(), by.as_part_of_word())),
+        Mode::Trailing => Rc::new(ReplaceTrailing::new(replacing.as_part_of_word(), by.as_part_of_word())),
     }
 }
 
@@ -172,12 +172,35 @@ impl ReplacingPhraseOperand {
         ReplacingPhraseOperand { kind, tokens, text_words }
     }
 
+    /// For LEADING and TRAILING: a literal stands for the characters in it, and
+    /// SPACE for none (GnuCOBOL, from GCOS and ACUCOBOL).
+    fn as_part_of_word(self) -> ReplacingPhraseOperand {
+        let tokens = match (self.kind, self.tokens.as_slice()) {
+            (Some(OperandType::Literal), [t]) if t.len() >= 2 && t.text().starts_with(['"', '\'']) => {
+                let inside = tokens::subtoken(t, 1, t.len() - 1);
+                if inside.is_empty() { Vec::new() } else { vec![inside.without_tags(&[Tag::STRING]).with_tags(&[Tag::WORD])] }
+            }
+            (Some(OperandType::Literal | OperandType::Word), _)
+                if matches!(self.text_words.as_slice(), [w] if same_word(w, "SPACE") || same_word(w, "SPACES")) =>
+            {
+                Vec::new()
+            }
+            _ => return self,
+        };
+        ReplacingPhraseOperand::new(self.kind, tokens)
+    }
+
     pub fn text_words(&self) -> &[String] {
         &self.text_words
     }
 
     pub fn tokens(&self) -> &[TokenRef] {
         &self.tokens
+    }
+
+    /// Whether a word is not replaced if nothing would be left of it.
+    fn leaves_words(&self) -> bool {
+        self.kind != Some(OperandType::Pseudo)
     }
 
     pub fn kind(&self) -> Option<OperandType> {
@@ -296,6 +319,31 @@ fn non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<TokenRef>) ->
     }
 }
 
+/// After a number the hyphen in a word, as in `LINE2-X`, is a separator, so the
+/// text word ends before it.
+fn rest_of_word(library: &mut dyn Source, seen: &mut Vec<TokenRef>, word: &mut Vec<TokenRef>) {
+    let is_part = |d: &Option<Data>, accept: &dyn Fn(&TokenRef) -> bool| {
+        matches!(d, Some(Data::Token(t)) if is_program_text(t) && !is_blank(t) && accept(t))
+    };
+    loop {
+        let hyphen = library.next();
+        let next = if is_part(&hyphen, &|t| t.text() == "-") { library.next() } else { None };
+        let goes_on = is_part(&next, &|t| t.has_any_tag(&[Tag::WORD, Tag::NUMBER]));
+        next.into_iter().for_each(|d| library.unshift(d));
+        match hyphen {
+            Some(Data::Token(t)) if goes_on => {
+                seen.push(t.clone());
+                word.push(t);
+                word.extend(non_blank_program_text(library, seen).unwrap_or_default());
+            }
+            other => {
+                other.into_iter().for_each(|d| library.unshift(d));
+                return;
+            }
+        }
+    }
+}
+
 fn skip_to_non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<TokenRef>) {
     loop {
         let Some(d) = library.next() else { return };
@@ -367,6 +415,8 @@ impl ReplacingPhrase for ReplaceMatching {
         if self.replacing.text_words().is_empty() {
             return false;
         }
+        // GnuCOBOL: `'TAG-'NAME`, with 'TAG-' replaced by the start of a name.
+        let is_part_of_name = self.by.kind() != Some(OperandType::Pseudo) && self.by.tokens().last().is_some_and(|t| t.text().ends_with('-'));
         let mut seen: Vec<TokenRef> = Vec::new();
         let mut matched = true;
         for word in self.replacing.text_words() {
@@ -375,7 +425,7 @@ impl ReplacingPhrase for ReplaceMatching {
                 matched = false;
                 break;
             };
-            if !same_word(word, &library_word) {
+            if !same_word(word, &library_word) && !(is_part_of_name && eq_ignore_case(word, &library_word)) {
                 matched = false;
                 break;
             }
@@ -477,8 +527,6 @@ impl ReplacingPhrase for ReplaceLeading {
             return false;
         }
 
-        new_tokens.extend(leading_blanks.into_iter().map(Data::Token));
-
         // How many tokens did the pattern use, and where does it end ?
         let (mut used_length, mut used_tokens) = (0usize, 0usize);
         for t in &tokens {
@@ -498,6 +546,11 @@ impl ReplacingPhrase for ReplaceLeading {
             tail_tokens.push(tail);
         }
         tail_tokens.extend(tokens[used_tokens..].iter().cloned());
+        if tail_tokens.is_empty() && self.replacement.is_none() && self.by.leaves_words() {
+            unshift_stack(library, &mut seen);
+            return false;
+        }
+        new_tokens.extend(leading_blanks.into_iter().map(Data::Token));
 
         match &self.replacement {
             Some(replacement) if !replacement.is_empty() => {
@@ -548,10 +601,12 @@ impl ReplacingPhrase for ReplaceTrailing {
             return false;
         }
         let mut seen: Vec<TokenRef> = Vec::new();
-        if let Some(next) = next_text_word(library, &mut seen) {
+        if let Some(mut next) = next_text_word(library, &mut seen) {
+            rest_of_word(library, &mut seen, &mut next);
             let text = text(Some(&next)).unwrap_or_default().to_uppercase();
-            if text.ends_with(&self.pattern) {
-                let head = tokens::subtoken(&tokens::join(&next, &[]), 0, len(&text) - self.pattern_length);
+            let nothing_left = len(&text) == self.pattern_length && self.replacement.is_none();
+            if text.ends_with(&self.pattern) && !(nothing_left && self.by.leaves_words()) {
+                let head = tokens::subtoken(&tokens::join(&next, &joined_tags(&next)), 0, len(&text) - self.pattern_length);
                 match &self.replacement {
                     None => new_tokens.push_back(Data::Token(head)),
                     Some(replacement) => {
