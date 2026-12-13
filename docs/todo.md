@@ -106,8 +106,10 @@ It is not known for each of the names left over why it is reported.
 
 ## Language server
 
-- It was only tried with a client in its tests, not in an editor.
-- There is no extension for VS Code.
+- It was only tried with a client in its tests, not in an editor. The extension for
+  VS Code (`apps/cobaltite-vscode`) was never run in it, nor packed.
+- Names for publishing the extension are to be chosen: its `publisher` is only
+  there because it cannot be packed without one.
 - Right after a file was opened, `CALL` does not lead to programs in other files
   which were not read yet, and the editor is not told so.
 - Each change parses the whole file again. A generated program of 15,000 lines took

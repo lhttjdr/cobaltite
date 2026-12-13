@@ -1,0 +1,71 @@
+{
+  "name": "cobaltite",
+  "displayName": "Cobaltite",
+  "description": "COBOL: problems, outline and go to definition, by the language server of Cobaltite",
+  "version": "0.1.0",
+  "publisher": "cobaltite",
+  "private": true,
+  "license": "BSD-3-Clause",
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:cobol"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "cobol",
+        "aliases": [
+          "COBOL"
+        ],
+        "extensions": [
+          ".cbl",
+          ".cob",
+          ".cobol",
+          ".pco",
+          ".cpy",
+          ".copy"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "cobaltite.restart",
+        "title": "Restart the Language Server",
+        "category": "Cobaltite"
+      }
+    ],
+    "configuration": {
+      "title": "Cobaltite",
+      "properties": {
+        "cobaltite.server.path": {
+          "type": "string",
+          "default": "cobaltite-lsp",
+          "scope": "machine",
+          "description": "The language server: its full path, or its name if it is in a folder of the PATH."
+        },
+        "cobaltite.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "scope": "window",
+          "description": "Whether the output shows what VS Code and the language server tell each other."
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  }
+}

@@ -257,7 +257,9 @@ vim.lsp.config("cobaltite", {
 vim.lsp.enable("cobaltite")
 ```
 
-VS Code needs an extension which starts it; there is none yet.
+For VS Code there is an extension which starts it, in
+[apps/cobaltite-vscode](apps/cobaltite-vscode). It is not published, and has to be
+packed and installed as described there.
 
 - Settings come from the nearest `cobaltite.toml` around a file. Without one they
   are guessed from the files in the folder which is open, as in the application.
@@ -328,6 +330,7 @@ The programs are in [apps](apps), and the libraries they are made of in
 | `cobaltite-cli` | The `cobaltite` command |
 | `cobaltite-gui` | The desktop application |
 | `cobaltite-lsp` | The language server |
+| `cobaltite-vscode` | The extension for VS Code, in JavaScript |
 
 ## Tests
 
