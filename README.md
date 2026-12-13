@@ -74,7 +74,8 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 ### In editors
 
 - A language server, `cobaltite-lsp`: problems while typing, the outline, and go
-  to definition, also into copybooks. See [Language server](#language-server).
+  to definition, also into copybooks and from `CALL` to the program. Calls
+  between the programs of a project are checked. See [Language server](#language-server).
 
 ### In progress
 
@@ -262,8 +263,11 @@ VS Code needs an extension which starts it; there is none yet.
   are guessed from the files in the folder which is open, as in the application.
 - A problem in a copybook is shown at the `COPY` statement, with a link to it.
 - Go to definition works for data, files, sections and paragraphs, and from
-  `COPY` and `EXEC SQL INCLUDE` to the copybook, but not from `CALL` to a program
-  in another file.
+  `COPY` and `EXEC SQL INCLUDE` to the copybook. From a literal in `CALL`, or in
+  `EXEC CICS LINK` and `XCTL`, it goes to the program in the same project.
+- Calls are checked as in the application. The programs of the project are read in
+  the background once one of them is opened, so what is wrong between them shows a
+  little later. Those which are open count as they are in the editor.
 - Programs see changes to a copybook once it is saved.
 - The whole file is parsed after each change. That is slow for programs of many
   thousand lines.

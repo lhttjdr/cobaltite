@@ -682,6 +682,9 @@ pub struct ProjectFile {
 pub struct ProgramEntry {
     /// Upper case.
     pub name: String,
+    /// It is contained in another program, so other files cannot call it.
+    #[serde(default)]
+    pub is_nested: bool,
     pub place: Place,
 }
 

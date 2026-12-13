@@ -341,6 +341,8 @@ export interface ProjectFile {
 
 export interface ProgramEntry {
   name: string;
+  /** It is contained in another program, so other files cannot call it. */
+  is_nested: boolean;
   place: Place;
 }
 

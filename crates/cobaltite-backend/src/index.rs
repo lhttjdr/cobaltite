@@ -40,6 +40,7 @@ pub(crate) fn programs(retained: &Retained, model: &Model) -> Vec<ProgramEntry> 
             let name = first_below(&p.node, "identificationDivision").and_then(|d| first_below(&d, "programName"));
             ProgramEntry {
                 name: unquoted(&p.name).unwrap_or(&p.name).to_uppercase(),
+                is_nested: p.parent.is_some(),
                 place: place(retained, name.as_ref().unwrap_or(&p.node)),
             }
         })
@@ -50,7 +51,11 @@ pub(crate) fn programs(retained: &Retained, model: &Model) -> Vec<ProgramEntry> 
                 if let Some(literal) = n.child_named("literal") {
                     let text = text_of(&literal);
                     if let Some(name) = unquoted(&text) {
-                        out.push(ProgramEntry { name: name.trim().to_uppercase(), place: place(retained, &literal) });
+                        out.push(ProgramEntry {
+                            name: name.trim().to_uppercase(),
+                            is_nested: false,
+                            place: place(retained, &literal),
+                        });
                     }
                 }
             }
@@ -59,20 +64,27 @@ pub(crate) fn programs(retained: &Retained, model: &Model) -> Vec<ProgramEntry> 
     out
 }
 
-pub(crate) fn calls(retained: &Retained) -> Vec<CallEntry> {
+/// The CALL statements, and the LINK and XCTL commands of CICS.
+pub(crate) fn calls(retained: &Retained, model: &Model) -> Vec<CallEntry> {
     let mut out = Vec::new();
     if let Some(tree) = &retained.tree {
         visit(tree, &mut |n| {
             if n.is_node_named("callStatement") {
                 if let Some(name) = n.child_named("programName") {
-                    let text = text_of(&name);
-                    let program = unquoted(&text).map(|t| t.trim().to_uppercase());
-                    out.push(CallEntry { program, text, place: place(retained, &name) });
+                    out.push(call(retained, &name));
                 }
             }
         });
     }
+    let by_cics = model.programs.iter().flat_map(|p| &p.calls).filter(|c| c.by_cics);
+    out.extend(by_cics.map(|c| call(retained, &c.place)));
     out
+}
+
+fn call(retained: &Retained, name: &Rc<Tree>) -> CallEntry {
+    let text = text_of(name);
+    let program = unquoted(&text).map(|t| t.trim().to_uppercase());
+    CallEntry { program, text, place: place(retained, name) }
 }
 
 /// The COPY statements, also those in copybooks. The extensions of copybooks

@@ -31,8 +31,9 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
 use cobaltite_api::{
-    ApiError, Backend, BackendInfo, BatchRow, CancelFlag, CopyEntry, FileIndex, FileStatus, GrammarText, IndexJob,
-    IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place, QueryHit, QueryResult, Semantics, Severity,
+    ApiError, Backend, BackendInfo, BatchRow, CallEntry, CancelFlag, CopyEntry, FileIndex, FileStatus, GrammarText, IndexJob,
+    IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place,
+    ProgramEntry, QueryHit, QueryResult, Semantics, Severity, SkippedEntry,
 };
 use cobaltite_semantics::calls::{link_all, summarize, Finding, Settled, Unit};
 
@@ -153,17 +154,18 @@ impl CobaltiteBackend {
         })
     }
 
-    /// The COPY and EXEC SQL INCLUDE statements of a retained parse, as in the
-    /// index of a project. `settings` are those it was parsed with.
-    pub fn copies(&self, result: &ParseResult, settings: &ParserSettings) -> Result<Vec<CopyEntry>, ApiError> {
-        let (id, settings) = (result.parse_id, settings.clone());
-        let mut copies = self.main.call(move |w| {
+    /// Takes a retained parse into the index, in place of the file on disk: for
+    /// what is being changed in an editor. `settings` are those it was parsed
+    /// with.
+    pub fn index_parsed(&self, result: &ParseResult, settings: &ParserSettings) -> Result<FileIndex, ApiError> {
+        let (id, own) = (result.parse_id, settings.clone());
+        let found = self.main.call(move |w| {
             let retained = w.parses.get(&id).ok_or_else(|| ApiError::new(format!("Unknown parse id {id}.")))?;
-            set_copybook_extensions(&settings);
-            Ok(index::copies(retained, &settings))
+            find(retained, &own)
         })?;
-        index::add_sql_includes(result, &mut copies);
-        Ok(copies)
+        let (entry, units) = found.entry(result, settings);
+        self.units.lock().unwrap().insert(result.file.clone(), units);
+        Ok(entry)
     }
 
     /// Number of parses currently kept (for tests).
@@ -203,7 +205,7 @@ fn values(retained: &Retained, settings: &ParserSettings) -> Vec<Option<String>>
 }
 
 /// The overview row for a file.
-fn row(file: &str, settings: &ParserSettings, parsed: Result<(ParseResult, Vec<Option<String>>), ApiError>) -> BatchRow {
+fn row(file: &str, settings: &ParserSettings, parsed: Result<(&ParseResult, Vec<Option<String>>), ApiError>) -> BatchRow {
     let path = Path::new(file);
     let name = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let dir = path.parent().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
@@ -224,10 +226,10 @@ fn row(file: &str, settings: &ParserSettings, parsed: Result<(ParseResult, Vec<O
                 },
                 errors,
                 warnings,
-                metrics: result.metrics,
+                metrics: result.metrics.clone(),
                 elapsed_ms: result.elapsed_ms,
                 custom,
-                messages: result.messages,
+                messages: result.messages.clone(),
             }
         }
         Err(e) => BatchRow {
@@ -260,29 +262,55 @@ fn set_copybook_extensions(settings: &ParserSettings) {
     if !settings.preprocessing {
         let extensions: Vec<&str> =
             settings.copybook_extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();
-        cobaltite_cobol::CobolFiles::global_mut().set_copybook_extensions(&extensions);
+        cobaltite_cobol::CobolFiles::set_thread_copybook_extensions(Some(&extensions));
+    }
+}
+
+/// What the syntax tree of a file tells the index.
+struct Found {
+    programs: Vec<ProgramEntry>,
+    calls: Vec<CallEntry>,
+    copies: Vec<CopyEntry>,
+    skipped: Vec<SkippedEntry>,
+    names: Vec<Message>,
+    custom: Vec<Option<String>>,
+    units: Vec<Unit<Place>>,
+}
+
+fn find(retained: &Retained, settings: &ParserSettings) -> Result<Found, ApiError> {
+    set_copybook_extensions(settings);
+    let model = semantics::model(retained, session::rules(settings)?);
+    Ok(Found {
+        programs: index::programs(retained, &model),
+        calls: index::calls(retained, &model),
+        copies: index::copies(retained, settings),
+        skipped: index::skipped(retained),
+        names: semantics::messages(retained, &model),
+        custom: values(retained, settings),
+        units: summarize(&model).iter().map(|u| u.at(&|n| semantics::place(retained, n))).collect(),
+    })
+}
+
+impl Found {
+    fn entry(mut self, result: &ParseResult, settings: &ParserSettings) -> (FileIndex, Vec<Unit<Place>>) {
+        index::add_sql_includes(result, &mut self.copies);
+        let entry = FileIndex {
+            lines: result.text.lines().count(),
+            programs: self.programs,
+            calls: self.calls,
+            copies: self.copies,
+            skipped: self.skipped,
+            names: self.names,
+            between: Vec::new(),
+            row: row(&result.file, settings, Ok((result, self.custom))),
+        };
+        (entry, self.units)
     }
 }
 
 fn index_file(w: &mut Worker, job: &IndexJob) -> Result<(FileIndex, Vec<Unit<Place>>), ApiError> {
-    let IndexJob { file, settings } = job;
-    let session::Parsed { result, retained } = w.session.parse_file(file, settings)?;
-    set_copybook_extensions(settings);
-    let model = semantics::model(&retained, session::rules(settings)?);
-    let mut copies = index::copies(&retained, settings);
-    index::add_sql_includes(&result, &mut copies);
-    let units = summarize(&model).iter().map(|u| u.at(&|n| semantics::place(&retained, n))).collect();
-    let entry = FileIndex {
-        lines: result.text.lines().count(),
-        programs: index::programs(&retained, &model),
-        calls: index::calls(&retained),
-        copies,
-        skipped: index::skipped(&retained),
-        names: semantics::messages(&retained, &model),
-        between: Vec::new(),
-        row: row(file, settings, Ok((result, values(&retained, settings)))),
-    };
-    Ok((entry, units))
+    let session::Parsed { result, retained } = w.session.parse_file(&job.file, &job.settings)?;
+    Ok(find(&retained, &job.settings)?.entry(&result, &job.settings))
 }
 
 /// As [`index_file`]; a file which cannot be parsed still gets an entry.
@@ -416,7 +444,7 @@ impl Backend for CobaltiteBackend {
                 Ok((parsed.result, custom))
             })
         };
-        row(file, settings, parsed)
+        row(file, settings, parsed.as_ref().map(|(result, custom)| (result, custom.clone())).map_err(Clone::clone))
     }
 
     /// The COBOL grammar (`Cobol.kg`) for the settings: the built-in one, or
