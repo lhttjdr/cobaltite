@@ -128,7 +128,7 @@ pub(crate) fn size_of(i: &DataItem) -> usize {
 
 /// What is set for a file: the FILE STATUS and the RELATIVE KEY.
 pub(crate) fn places_of_file(f: &cobaltite_ir::File) -> impl Iterator<Item = &Place> {
-    f.status.iter().chain(f.keyed.as_ref().and_then(|k| k.number.as_ref()))
+    f.status.iter().chain(&f.length).chain(f.keyed.as_ref().and_then(|k| k.number.as_ref()))
 }
 
 /// The places in the parts of the program which can be translated.

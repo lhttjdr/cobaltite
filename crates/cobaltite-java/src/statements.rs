@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{
+use cobaltite_ir::{Reading, 
     Condition, End, Expression, NumberFunction, Operand, Operation, Operator, Place, Relation, Store,
 };
 use cobaltite_runtime::{Kind, Repr};
@@ -994,7 +994,13 @@ impl<'a> Translator<'a> {
             .filter(|(at, _)| **at != own)
             .filter(|(_, all)| {
                 all.iter().any(|o| match o {
-                    Operation::Read { file, .. } => overlaps(&self.ir.files[*file].record, item),
+                    Operation::Read { file, .. } if overlaps(&self.ir.files[*file].record, item) => true,
+                    Operation::Read { file, .. } | Operation::Write { file, .. } => {
+                        let sets_number = matches!(o, Operation::Read { by: Reading::Next, .. } | Operation::Write { .. });
+                        let file = &self.ir.files[*file];
+                        let number = file.keyed.as_ref().filter(|_| sets_number).and_then(|k| k.number.as_ref());
+                        file.status.iter().chain(&file.length).chain(number).any(|t| overlaps(t, item) || is_it(t))
+                    }
                     _ => crate::calls::changed_by(o).into_iter().any(|t| overlaps(t, item) || is_it(t)),
                 })
             })

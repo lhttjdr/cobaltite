@@ -129,6 +129,18 @@ final class KeyedFile extends CobolFile {
         return this;
     }
 
+    @Override
+    KeyedFile lengthsFrom(int smallest) {
+        super.lengthsFrom(smallest);
+        return this;
+    }
+
+    @Override
+    KeyedFile withLength(long length) {
+        super.withLength(length);
+        return this;
+    }
+
     /** Whether there was no such record, or one already. */
     boolean isInvalidKey() {
         return status().startsWith("2");
@@ -554,6 +566,7 @@ final class KeyedFile extends CobolFile {
         isAfterPosition = true;
         lastRead = orders.get(key).get(entry);
         number = isRelative ? Long.parseLong(lastRead) : 0;
+        lengthRead = records.get(lastRead).length();
         return Cobol.strip(records.get(lastRead));
     }
 
@@ -608,14 +621,19 @@ final class KeyedFile extends CobolFile {
     /** Writes one of several records for which nothing says their numbers. */
     @Override
     void write(long number, String record) {
-        (isRelative ? at(number) : this).write(record);
+        done("writing", (isRelative ? at(number) : this).put(sorted(record)));
     }
 
+    /** Null if it cannot have the length which the program says. */
     private String full(String record) {
-        return isVarying ? record : Cobol.pad(record, size);
+        String text = exact(record);
+        return isVarying || text == null ? text : Cobol.pad(text, size);
     }
 
     private String put(String record) {
+        if (record == null) {
+            return "44";
+        }
         boolean isAllowed = mode == Mode.OUTPUT || (mode == Mode.EXTEND && !isDirect) || (mode == Mode.BOTH && isDirect);
         if (!isAllowed) {
             return "48";
@@ -655,6 +673,9 @@ final class KeyedFile extends CobolFile {
     }
 
     private String replace(String record) {
+        if (record == null) {
+            return "44";
+        }
         String own = isRelative ? wanted : keys.get(0).in(record);
         String result = checkCurrent(own);
         if (!result.equals("00")) {

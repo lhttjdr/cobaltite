@@ -69,12 +69,16 @@ interpreter decides what is right, and the tests compare with it.
   on after each call if any of the programs uses it.
 - **Files:** `read()` gives null at the end. A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field.
+- **RECORD VARYING ... DEPENDING ON:** `length()` gives the length of what was read,
+  and `withLength(n)` comes before `write`. What is written is the start of the
+  record area, as in COBOL, so records of several lengths are a `Cobol.Area`.
 - **Files with keys** are a `KeyedFile` (`keyed.rs`), which is told the key and then
   what to do: `c.at(id).find()`. A method with `try` gives false where COBOL has
   `INVALID KEY`; the one without it ends the program, or only sets the
   `FILE STATUS`.
 - **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
-  comparator which takes its part out of the text of the record.
+  comparator which takes its part out of the text of the record. If the records
+  have different lengths each keeps the spaces at its end which belong to it.
 - **Storage which is looked at in several ways** is a `Cobol.Area`, which has the
   characters (`areas.rs`): several records of a file, `REDEFINES` where more than
   one item is used, `RENAMES`, and numbers which may be none, as with
@@ -102,6 +106,6 @@ interpreter decides what is right, and the tests compare with it.
 `programs.rs`, `files_and_calls.rs`, `nested_and_shared.rs` and `keyed_and_sorted.rs` have programs for each
 feature, and also compare whole classes as text. `random.rs` makes programs with
 random data, strings, control flow, records, records with several descriptions or
-lengths, nested programs, and files with keys; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
+lengths, nested programs, files whose records have different lengths, and files with keys; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
 programs with the note `AGAIN` are compared with GnuCOBOL; without it they are
 left out.

@@ -13,6 +13,7 @@ final class CobolSort {
 
     private final String name;
     private final int size;
+    private int smallest;
     private final List<String> records = new ArrayList<>();
     /** Null if nothing is sorted. */
     private Comparator<String> order;
@@ -23,6 +24,13 @@ final class CobolSort {
     CobolSort(String name, int size) {
         this.name = name;
         this.size = size;
+        this.smallest = size;
+    }
+
+    /** The records have different lengths, but none is shorter than this. */
+    CobolSort lengthsFrom(int smallest) {
+        this.smallest = smallest;
+        return this;
     }
 
     /** Orders by the characters in this part of the record. Positions are from 1. */
@@ -51,7 +59,11 @@ final class CobolSort {
         if (order == null || isSorted) {
             throw new IllegalStateException("there is no SORT to which a record for " + name + " can be given");
         }
-        records.add(Cobol.pad(record, size));
+        String all = smallest == size ? Cobol.pad(record, size) : record;
+        if (all.length() < smallest) {
+            throw new IllegalStateException("a record for " + name + " has only " + all.length() + " characters");
+        }
+        records.add(all);
     }
 
     /** Adds all records of a file. */
@@ -59,7 +71,7 @@ final class CobolSort {
         file.openInput();
         file.check("opening");
         for (String record = file.read(); record != null; record = file.read()) {
-            add(record);
+            add(file.whole(record));
         }
         if (!file.isAtEnd()) {
             file.check("reading");

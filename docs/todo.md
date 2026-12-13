@@ -124,7 +124,6 @@ How it works is in [java.md](java.md), and what is supported in
 [compatibility.md](compatibility.md#translating-to-java). Everything else is
 refused with an error. Still missing, with what is probably needed most first:
 
-- `RECORD VARYING ... DEPENDING ON`, and `SORT` with records of different lengths.
 - The rules of GnuCOBOL (`--dialect GC`): only those of IBM are followed.
 - It was only tried on programs written for the tests, on none from practice.
 - The desktop application does not have it, only the command line.

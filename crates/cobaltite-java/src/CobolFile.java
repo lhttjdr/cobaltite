@@ -42,6 +42,8 @@ class CobolFile {
     private final String assigned;
     /** The length of the longest record. */
     final int size;
+    /** The length of the shortest record. */
+    int smallest;
     private boolean hasStatus;
 
     private InputStream input;
@@ -52,6 +54,11 @@ class CobolFile {
     private boolean isAtEnd;
     /** The length of the record which was read last, or -1. */
     private int lastRead = -1;
+    /** The length of the record which was read last, whatever was done since. */
+    int lengthRead;
+    /** What {@link #withLength} says. */
+    private long wantedLength;
+    private boolean hasLength;
     private boolean isInLine;
 
     private CobolFile(Kind kind, String name, String assigned, int size) {
@@ -59,6 +66,7 @@ class CobolFile {
         this.name = name;
         this.assigned = assigned;
         this.size = size;
+        this.smallest = size;
     }
 
     /** For a class which reads and writes the records itself. */
@@ -85,6 +93,12 @@ class CobolFile {
     /** For a program which looks at {@link #status}. */
     CobolFile withStatus() {
         hasStatus = true;
+        return this;
+    }
+
+    /** The records have different lengths, but none is shorter than this. */
+    CobolFile lengthsFrom(int smallest) {
+        this.smallest = smallest;
         return this;
     }
 
@@ -260,6 +274,7 @@ class CobolFile {
             return atEnd();
         }
         lastRead = bytes.length;
+        lengthRead = lastRead;
         status = bytes.length < size ? "04" : "00";
         if (kind == Kind.VARYING) {
             status = bytes.length > size ? "04" : "00";
@@ -309,6 +324,7 @@ class CobolFile {
                 input.read();
                 input.mark(1);
             }
+            lengthRead = line.length();
             if (line.length() == size) {
                 // It stays for the next one.
                 if (c == '\r') {
@@ -321,6 +337,7 @@ class CobolFile {
             }
             line.append((char) c);
         }
+        lengthRead = line.length();
         status = "00";
         return Cobol.strip(line.toString());
     }
@@ -330,15 +347,47 @@ class CobolFile {
         input = new BufferedInputStream(input);
     }
 
+    /** The length of the record which was read last. It can be longer than what the program gets of it. */
+    int length() {
+        return lengthRead;
+    }
+
+    /** The record which was read last, with the spaces at its end which belong to it. */
+    final String whole(String record) {
+        return Cobol.pad(record, smallest == size ? size : Math.min(lengthRead, size));
+    }
+
     // -- write --------------------------------------------------------------
+
+    /** Only so many characters of the next record are written or replaced. */
+    CobolFile withLength(long length) {
+        wantedLength = length;
+        hasLength = true;
+        return this;
+    }
+
+    /** What is written of a record. Null if it cannot have the length which {@link #withLength} says. */
+    final String exact(String record) {
+        if (!hasLength) {
+            return record;
+        }
+        hasLength = false;
+        boolean isValid = wantedLength >= smallest && wantedLength <= size;
+        return isValid ? Cobol.pad(record, size).substring(0, (int) wantedLength) : null;
+    }
+
+    /** What is written of one of the records of a SORT, or null if that is too short. */
+    final String sorted(String record) {
+        String all = smallest == size ? Cobol.pad(record, size) : record;
+        return all.length() < smallest ? null : all;
+    }
 
     void write(String record) {
         if (kind == Kind.PRINT) {
             writeAfter(1, record);
             return;
         }
-        write(() -> {
-            byte[] bytes = bytes(record);
+        write(record, bytes -> {
             if (kind == Kind.VARYING) {
                 output.write(new byte[] {(byte) (bytes.length + 4 >> 8), (byte) (bytes.length + 4), 0, 0});
             }
@@ -351,22 +400,27 @@ class CobolFile {
 
     /** Writes one of the records of a SORT, which is the first one, the second one and so on. */
     void write(long number, String record) {
-        write(record);
+        String text = sorted(record);
+        if (text == null) {
+            done("writing", "44");
+        } else {
+            write(text);
+        }
     }
 
     /** Advances by some lines, and then writes the record. */
     void writeAfter(int lines, String record) {
-        write(() -> {
+        write(record, bytes -> {
             advance(lines);
-            output.write(bytes(record));
+            output.write(bytes);
             isInLine = true;
         });
     }
 
     /** Writes the record, and then advances by some lines. */
     void writeBefore(int lines, String record) {
-        write(() -> {
-            output.write(bytes(record));
+        write(record, bytes -> {
+            output.write(bytes);
             advance(lines);
             isInLine = lines == 0;
         });
@@ -374,17 +428,17 @@ class CobolFile {
 
     /** Writes the record at the top of a new page. */
     void writeAfterPage(String record) {
-        write(() -> {
+        write(record, bytes -> {
             output.write('\f');
-            output.write(bytes(record));
+            output.write(bytes);
             isInLine = true;
         });
     }
 
     /** Writes the record, and then starts a new page. */
     void writeBeforePage(String record) {
-        write(() -> {
-            output.write(bytes(record));
+        write(record, bytes -> {
+            output.write(bytes);
             output.write('\f');
             isInLine = false;
         });
@@ -392,11 +446,12 @@ class CobolFile {
 
     /** Replaces the record which was read last. */
     void rewrite(String record) {
-        if (both == null) {
-            done("rewriting", "49");
+        String text = exact(record);
+        if (text == null || both == null) {
+            done("rewriting", text == null ? "44" : "49");
             return;
         }
-        byte[] bytes = bytes(record);
+        byte[] bytes = bytes(text);
         int length = lastRead;
         lastRead = -1;
         String result = length < 0 ? "43" : length != bytes.length ? "44" : "00";
@@ -412,16 +467,17 @@ class CobolFile {
     }
 
     private interface Writer {
-        void write() throws IOException;
+        void write(byte[] bytes) throws IOException;
     }
 
-    private void write(Writer writer) {
-        if (output == null) {
-            done("writing", "48");
+    private void write(String record, Writer writer) {
+        String text = exact(record);
+        if (text == null || output == null) {
+            done("writing", text == null ? "44" : "48");
             return;
         }
         try {
-            writer.write();
+            writer.write(bytes(text));
             done("writing", "00");
         } catch (IOException e) {
             done("writing", "30");

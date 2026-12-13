@@ -589,6 +589,69 @@ fn keyed() {
     });
 }
 
+/// Records whose length an item says, or the one which is named, and SORT of
+/// them.
+#[test]
+fn lengths() {
+    check("lengths", |r, name| {
+        let organization = r.one(&["", "", " ORGANIZATION LINE SEQUENTIAL", " ORGANIZATION RELATIVE", " ORGANIZATION INDEXED RECORD KEY S1"]);
+        let result = r.one(&["", "", " ORGANIZATION LINE SEQUENTIAL", " ORGANIZATION RELATIVE"]);
+        let select = format!("SELECT F ASSIGN TO '@/{name}.dat'{organization} STATUS FS.\nSELECT G ASSIGN TO '@/{name}.out'{result}.\nSELECT W ASSIGN TO 'W'.");
+        let from = 2 + r.below(2);
+        let more = r.one(&["", "01 S3 PIC X(6).\n"]);
+        let others = r.one(&["", "01 G2 PIC X(4).\n", "01 G2 PIC X(7).\n"]);
+        let shortest = if others.contains("(4)") { 4 } else { 3 + r.below(2) };
+        let files = format!(
+            "FD F RECORD VARYING FROM {from} TO 10 DEPENDING ON L.\n01 R PIC X(10).\n01 S.\n 05 S1 PIC X(2).\n 05 S2 PIC X(3).\n{more}FD G.\n01 G1 PIC X(10).\n{others}\
+             SD W.\n01 W1.\n 05 WK PIC X(2).\n 05 WA PIC X({}).\n01 W2 PIC X(10).\n",
+            shortest - 2
+        );
+        let mut s = "MAIN SECTION.\nM1. MOVE SPACES TO R. MOVE 4 TO L. OPEN OUTPUT F.\n".to_string();
+        for i in 0..6 + r.below(6) {
+            let start = format!("{}{i}", r.one(&["a", "b"]));
+            s += &match r.below(5) {
+                0 => format!("MOVE '{start}{}' TO R", r.one(&["cdefghij", "x", "", "  yy  zz"])),
+                1 => format!("MOVE '{start}' TO S1 MOVE 'uvw' TO S2"),
+                2 => "MOVE SPACES TO S2".into(),
+                _ => format!("MOVE {} TO L", if r.below(6) == 0 { r.below(13) } else { from + r.below(11 - from) }),
+            };
+            s += ".\n";
+            s += &match r.below(4) {
+                0 => format!("MOVE '{start}' TO S1 WRITE S"),
+                1 => format!("WRITE R FROM '{start}klmno'"),
+                _ => format!("MOVE '{start}' TO S1 WRITE R"),
+            };
+            s += ". DISPLAY FS R L.\n";
+        }
+        s += "CLOSE F.\n";
+        if organization.is_empty() || organization.contains("RELATIVE") {
+            let change = if r.below(2) == 0 { "MOVE 3 TO L" } else { "MOVE 'zz' TO S2" };
+            s += &format!("OPEN I-O F. READ F. DISPLAY FS L R. {change}. REWRITE R. DISPLAY FS. READ F AT END DISPLAY 'END' NOT AT END DISPLAY L S. CLOSE F.\n");
+        }
+        s += "OPEN INPUT F. PERFORM UNTIL FS = '10' READ F INTO X AT END DISPLAY 'END' L NOT AT END DISPLAY FS L R '|' X '|' S2 '|' END-READ END-PERFORM. CLOSE F.\n";
+        let order = r.one(&["ASCENDING WK", "DESCENDING WK", "ASCENDING WA DESCENDING WK"]);
+        s += &match r.below(4) {
+            0 => format!("SORT W {order} USING F GIVING G.\n"),
+            1 => format!("SORT W {order} USING F OUTPUT PROCEDURE TAKE.\n"),
+            2 => format!("SORT W {order} INPUT PROCEDURE GIVE GIVING G.\n"),
+            _ => format!("SORT W {order} INPUT PROCEDURE GIVE OUTPUT PROCEDURE TAKE.\n"),
+        };
+        s += "DISPLAY 'SORTED'. STOP RUN.\nGIVE SECTION.\nG1.\n";
+        for i in 0..3 + r.below(4) {
+            let start = format!("{}{i}", r.one(&["p", "q"]));
+            s += &match r.below(4) {
+                0 => format!("RELEASE W1 FROM '{start}'"),
+                1 => format!("RELEASE W2 FROM '{start}345  89'"),
+                2 => format!("MOVE '{start}' TO WK MOVE 'stu' TO WA RELEASE W1"),
+                _ => format!("MOVE '{start}xyz' TO W2 RELEASE W2"),
+            };
+            s += ".\n";
+        }
+        s += "TAKE SECTION.\nT1. RETURN W INTO X AT END GO TO T2. DISPLAY WK '|' W2 '|' X. GO TO T1.\nT2. EXIT.\n";
+        with_files(&name, &select, &files, "01 FS PIC XX VALUE SPACES.\n01 L PIC 9(4) COMP VALUE 4.\n01 X PIC X(12) VALUE SPACES.", &s)
+    });
+}
+
 // -- control ------------------------------------------------------------------
 
 struct Control<'r> {

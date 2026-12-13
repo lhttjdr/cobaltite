@@ -252,8 +252,8 @@ program with anything which is not supported. It only follows the rules of
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
 | `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run` |
-| `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ◐ if all records of the `SD` have the same length |
-| `RECORD VARYING ... DEPENDING ON` | ✘ |
+| `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
+| `RECORD VARYING ... DEPENDING ON` | ✔ |
 | Declaratives, `EXTERNAL`, `SORT` for tables, `SORT-RETURN` | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ |
 | Intrinsic functions | ◐ those which `cobaltite run` has, but `ORD` only of a single character, and no part of `TRIM` |
@@ -274,7 +274,7 @@ come back. A note tells of the second.
 | Executing programs for `GC` | GnuCOBOL 3.2, 160 random programs with arithmetic and strings | 26,319 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../crates/cobaltite-interp/examples/fuzz_cobc.rs) |
 | Indexed and relative files, `SORT` and `MERGE` for `GC` | GnuCOBOL 3.2, 8 programs written for it | the same, except for the mistakes named above and what is not defined |
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
-| Translating to Java | `cobaltite run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files, 300 with nested programs and shared parameters | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
+| Translating to Java | `cobaltite run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files, 300 with nested programs and shared parameters, 300 with `OCCURS DEPENDING ON`, 300 with records of different lengths | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
 
 ## Platforms
 

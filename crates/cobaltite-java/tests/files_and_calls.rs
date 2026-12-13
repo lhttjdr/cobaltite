@@ -17,6 +17,7 @@ fn main_program(name: &str, data: &str, procedure: &str) -> String {
     common::source(name, data, procedure)
 }
 
+const VARYING: &str = "FD F RECORD VARYING FROM 2 TO 8 DEPENDING ON L.\n01 R PIC X(8).\n01 S PIC X(2).";
 const IN: &str = "SELECT F ASSIGN TO '@/in.txt' ORGANIZATION LINE SEQUENTIAL.";
 const CUSTOMER: &str = "FD F.\n01 R.\n 05 R-NAME PIC X(6).\n 05 R-AGE PIC 99.\n 05 R-PAY PIC S9(3)V99.";
 
@@ -54,6 +55,7 @@ fn files() {
     let status = "SELECT F ASSIGN TO '@/in.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.";
     let none = "SELECT F ASSIGN TO '@/none.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.";
     let eof = "01 EOF PIC X VALUE 'N'.\n 88 AT-END VALUE 'Y'.\n01 N PIC 9(3) VALUE 0.\n01 FS PIC XX.\n01 W VALUE SPACES.\n 05 W1 PIC X(4).\n 05 W2 PIC X(12).";
+    let with_length = eof.replace("01 N ", "01 L PIC 99.\n01 N ");
     let out = |name: &str, more: &str| format!("SELECT F ASSIGN TO '@/{name}'{more}.");
     let groups = [
         // The usual loop.
@@ -99,6 +101,23 @@ fn files() {
         one(&out("e.txt", " ORGANIZATION LINE SEQUENTIAL").replace(" ORGANIZATION LINE SEQUENTIAL", ""), "FD F.\n01 R PIC X(8).", eof,
             "OPEN OUTPUT F. WRITE R FROM 'TITLE' AFTER ADVANCING PAGE. WRITE R FROM 'A' AFTER 2 LINES. WRITE R FROM 'B'. MOVE 3 TO N.
             WRITE R FROM 'C' BEFORE ADVANCING N LINES. WRITE R FROM 'D' AFTER 0 LINES. WRITE R FROM 'E' BEFORE PAGE. CLOSE F."),
+        // Records of different lengths, which an item gets and gives.
+        one(&out("v1.dat", " FILE STATUS FS"), VARYING, &with_length, "OPEN OUTPUT F. MOVE 'abcdefgh' TO R. MOVE 3 TO L. WRITE R. DISPLAY FS. MOVE 8 TO L WRITE R. MOVE 5 TO L. WRITE S FROM 'XY'. DISPLAY R. MOVE 1 TO L WRITE R. DISPLAY FS.
+            MOVE 9 TO L WRITE R. DISPLAY FS. CLOSE F. MOVE 9 TO L. WRITE R. DISPLAY FS. OPEN I-O F. READ F. DISPLAY L R '|'. MOVE 'zz' TO R. REWRITE R. DISPLAY FS. READ F INTO W. DISPLAY L W. MOVE 2 TO L. REWRITE R. DISPLAY FS. CLOSE F.
+            MOVE 0 TO L. OPEN INPUT F. PERFORM 4 TIMES READ F AT END DISPLAY 'END' L NOT AT END DISPLAY L R '|' S '|' END-READ END-PERFORM."),
+        one(&out("v2.dat", ""), VARYING, &with_length, "OPEN OUTPUT F. MOVE 'abcdefgh' TO R. MOVE 3 TO L. WRITE R. MOVE 8 TO L WRITE R. CLOSE F. OPEN INPUT F. PERFORM VARYING L FROM 1 BY 1 UNTIL L > 4 READ F DISPLAY L END-PERFORM.
+            CLOSE F. MOVE 12 TO L. OPEN OUTPUT F. WRITE R. DISPLAY 'NO'."),
+        one(&out("v3.txt", " ORGANIZATION LINE SEQUENTIAL"), VARYING, &with_length, "OPEN OUTPUT F. MOVE 'abcdefgh' TO R. MOVE 3 TO L. WRITE R. MOVE 8 TO L WRITE R. MOVE SPACES TO R WRITE R. CLOSE F. OPEN INPUT F. PERFORM 4 TIMES READ F AT END DISPLAY 'END' NOT AT END DISPLAY L R '|' END-READ END-PERFORM."),
+        one("SELECT F ASSIGN TO '@/odd.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.", VARYING, &with_length, "OPEN INPUT F. PERFORM UNTIL FS = '10' READ F NOT AT END DISPLAY FS L '<' R '>' END-READ END-PERFORM."),
+        one(&out("v4.rel", " ORGANIZATION RELATIVE"), VARYING, &with_length, "OPEN OUTPUT F. MOVE 'abcdefgh' TO R. MOVE 3 TO L. WRITE R. MOVE 8 TO L WRITE R. CLOSE F. OPEN I-O F. READ F. DISPLAY L R '|'. MOVE 6 TO L MOVE 'new' TO R. REWRITE R. CLOSE F. OPEN INPUT F. PERFORM 2 TIMES READ F DISPLAY L R '|' END-PERFORM."),
+        one(&out("v5.idx", " ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY S FILE STATUS FS"), VARYING, &with_length, "OPEN I-O F. OPEN OUTPUT F. CLOSE F. OPEN I-O F. MOVE 'abcdefgh' TO R. MOVE 3 TO L. WRITE R. MOVE 'bb' TO S. MOVE 8 TO L WRITE R INVALID KEY DISPLAY 'NO'. MOVE 1 TO L WRITE R INVALID KEY DISPLAY 'NO' NOT INVALID KEY DISPLAY 'NO'. DISPLAY FS.
+            MOVE 'ab' TO S. READ F. DISPLAY L R '|'. MOVE 5 TO L. REWRITE R INVALID KEY DISPLAY 'NO' NOT INVALID KEY DISPLAY 'GOOD'. READ F NEXT. DISPLAY L R. CLOSE F. OPEN INPUT F. PERFORM 2 TIMES READ F NEXT DISPLAY L R '|' END-PERFORM."),
+        one(&out("v6.dat", ""), "FD F RECORD VARYING DEPENDING ON L.\n01 R.\n 05 K PIC X(2).\n 05 T PIC 9(2) OCCURS 1 TO 4 DEPENDING ON N.", &eof.replace("01 N ", "01 L PIC 9(4) COMP.\n01 N "),
+            "OPEN OUTPUT F. MOVE 'aa' TO K. MOVE 4 TO N. MOVE 12 TO T(1) T(2). MOVE 34 TO T(3) T(4). MOVE 6 TO L WRITE R. MOVE 2 TO N. MOVE 10 TO L. WRITE R. CLOSE F. OPEN INPUT F. MOVE 1 TO N. READ F INTO W. DISPLAY L W '|'. MOVE 3 TO N. READ F INTO W. DISPLAY L W '|'."),
+        one(&out("v7.txt", " ORGANIZATION LINE SEQUENTIAL"), "FD F.\n01 R.\n 05 K PIC X(2).\n 05 T PIC X OCCURS 1 TO 4 DEPENDING ON N.", eof, "MOVE 4 TO N. OPEN OUTPUT F. WRITE R FROM 'abcdef'. CLOSE F. OPEN INPUT F. MOVE 2 TO N. READ F INTO W. DISPLAY W '|'."),
+        // A shorter record than that which is named gets spaces.
+        one(&out("v8.dat", " FILE STATUS FS"), "FD F RECORDING MODE V.\n01 R PIC X(3).\n01 S PIC X(6).", &eof.replace("01 N ", "01 X.\n 05 XT PIC X OCCURS 1 TO 8 DEPENDING ON N.\n01 N "),
+            "MOVE 8 TO N. MOVE ALL 'q' TO X. OPEN OUTPUT F. WRITE S FROM X. MOVE 2 TO N. WRITE S FROM X. CLOSE F. OPEN INPUT F. PERFORM 2 TIMES READ F DISPLAY S '|' END-PERFORM."),
         // Records of different lengths.
         one(&out("f.txt", " FILE STATUS FS"), "FD F RECORDING MODE V.\n01 R PIC X(3).\n01 S PIC X(6).", &eof.replace("01 N ", "01 X PIC X(6).\n01 N "),
             "OPEN OUTPUT F. WRITE R FROM 'AB'. WRITE S FROM 'CDEFGH'. CLOSE F. OPEN INPUT F. PERFORM UNTIL FS NOT = '00' READ F INTO X DISPLAY FS X '|' END-PERFORM."),
@@ -277,6 +296,4 @@ fn what_is_refused() {
     let file = |files: &str, procedure: &str| with_files("F", IN, files, "01 N PIC 9.", procedure);
     let declaring = file("FD F.\n01 R PIC X.", "DECLARATIVES.\nD SECTION. USE AFTER ERROR PROCEDURE ON F. EXIT.\nEND DECLARATIVES.\nM SECTION. OPEN INPUT F.");
     refused(&[declaring], "not supported in Java: DECLARATIVES");
-    let sort = file("SD F.\n01 R PIC X.\n01 S PIC X(2).", "SORT F ASCENDING R INPUT PROCEDURE A OUTPUT PROCEDURE A. A. EXIT.").replace("ORGANIZATION LINE SEQUENTIAL", "");
-    refused(&[sort], "whose records have different lengths");
 }

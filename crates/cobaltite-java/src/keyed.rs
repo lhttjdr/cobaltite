@@ -54,7 +54,7 @@ impl<'a> Translator<'a> {
     }
 
     /// The program which has a file, and which one it is there.
-    fn home_of(&self, program: usize, file: FileId) -> (usize, FileId) {
+    pub fn home_of(&self, program: usize, file: FileId) -> (usize, FileId) {
         match self.world.all[program].1.files[file].outer {
             Some((up, there)) => (self.world.owner(program, Area::Outer(up)), there),
             None => (program, file),
@@ -143,14 +143,14 @@ impl<'a> Translator<'a> {
         Ok(Some(assigned(&target, &value) + ";"))
     }
 
-    /// WRITE and REWRITE; `call` is without the key.
-    pub fn write_by_key(&mut self, s: &Rc<Tree>, o: &Operation, call: &str) -> Result<Reach> {
+    /// WRITE and REWRITE; `call` is without the key, and the length.
+    pub fn write_by_key(&mut self, s: &Rc<Tree>, o: &Operation, length: &str, call: &str) -> Result<Reach> {
         let (file, handled) = match o {
             Operation::Write { file, handled, .. } | Operation::Rewrite { file, handled, .. } => (*file, *handled),
             _ => return unsupported(s),
         };
         let is_relative = self.keyed(file).is_some_and(|k| k.keys.is_empty());
-        let at = if is_relative && self.is_direct(file) { self.at_number(file)? } else { String::new() };
+        let at = if is_relative && self.is_direct(file) { self.at_number(file)? } else { String::new() } + length;
         let gives_number = matches!(o, Operation::Write { .. }) && !self.is_direct(file);
         let number = if gives_number { self.number_after(file)? } else { None };
         self.with_invalid_key(s, file, &at, call, handled, number)
