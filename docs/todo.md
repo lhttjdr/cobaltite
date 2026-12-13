@@ -111,8 +111,12 @@ The others are not about names:
   there because it cannot be packed without one.
 - Right after a file was opened, `CALL` does not lead to programs in other files
   which were not read yet, and the editor is not told so.
-- Each change parses the whole file again. A generated program of 15,000 lines took
-  more than 10 seconds, nearly all of it in the parser.
+- Each change parses the whole file again. A generated program of 15,000 lines takes
+  between one and two seconds (it was more than 10). What is left is spread all over the
+  parser, so much better needs parsing only what changed. `parse_speed`, an
+  example of `cobaltite-parser`, measures the parser and compares its results.
+- Some damaged programs make the parser panic: "Start position (1) falls outside
+  the token's bounds". It comes from `subtoken` in `data.rs`.
 
 ## Translating to Java
 
