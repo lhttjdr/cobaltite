@@ -25,6 +25,7 @@ pub struct Rules {
     /// The digits which a number can have.
     pub max_digits: u32,
     /// How an index and RETURN-CODE are kept, and the digits of the latter.
+    /// SORT-RETURN is the same.
     pub integer: Repr,
     pub return_code: (Repr, u32),
     /// LENGTH OF is like a literal with this many digits, or else with those
@@ -56,6 +57,10 @@ pub struct Rules {
     /// After CLOSE a declarative for a mode is still for the files which were
     /// opened in it. Otherwise only for those which are open, or should be.
     pub closed_files_have_modes: bool,
+    /// SORT leaves out files which it cannot open, with 16 in SORT-RETURN,
+    /// which is only set by it. Otherwise it is an error, and the program can
+    /// end a SORT itself with 16 in SORT-RETURN.
+    pub sorts_without_files: bool,
 }
 
 impl Rules {
@@ -78,6 +83,7 @@ impl Rules {
                 accepts_numbers: false,
                 has_gnucobol_files: false,
                 closed_files_have_modes: false,
+                sorts_without_files: false,
             },
             RunLike::GnuCobol => Rules {
                 is_exact: true,
@@ -95,6 +101,7 @@ impl Rules {
                 accepts_numbers: true,
                 has_gnucobol_files: true,
                 closed_files_have_modes: true,
+                sorts_without_files: true,
             },
         })
     }

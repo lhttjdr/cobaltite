@@ -440,6 +440,49 @@ fn what_declaratives_cannot_do() {
     refused("DX SECTION. USE GLOBAL AFTER ERROR PROCEDURE X. EXIT.", "EXIT.", "USE GLOBAL");
 }
 
+#[test]
+fn sorting_tables() {
+    let data = "01 T.\n 02 E OCCURS 5 ASCENDING KEY K.\n  03 K PIC S9. 03 V PIC X.\n01 U. 02 F PIC X OCCURS 5.\n\
+                01 C PIC 9 VALUE 3.\n01 D. 02 G PIC X OCCURS 1 TO 5 DEPENDING ON C.\n01 M. 02 R OCCURS 2. 03 S PIC X OCCURS 3. 03 S0 PIC X.\n\
+                01 J PIC 9 VALUE 2.";
+    let sorted = |statement: &str, expected: &str| {
+        check(data, &format!("MOVE '3c1a2b1d3e' TO T MOVE -1 TO K(5) {statement} DISPLAY T."), expected);
+    };
+    sorted("SORT E ASCENDING KEY K.", "qe1a1d2b3c\n");
+    sorted("SORT E ON DESCENDING KEY K ASCENDING KEY V DUPLICATES.", "3c2b1a1dqe\n");
+    sorted("SORT E DESCENDING V OF E.", "qe1d3c2b1a\n");
+    // By the key in its description.
+    sorted("SORT E.", "qe1a1d2b3c\n");
+    check(data, "MOVE 'CEABD' TO U SORT F DESCENDING DISPLAY U SORT F ASCENDING F DISPLAY U.", "EDCBA\nABCDE\n");
+    check(data, "MOVE 5 TO C MOVE 'edcba' TO D MOVE 3 TO C SORT G ASCENDING KEY G MOVE 5 TO C DISPLAY D.", "cdeba\n");
+    check(data, "MOVE 'zyx1cba0' TO M SORT S(J) ASCENDING DISPLAY M SORT R ASCENDING S0 DISPLAY M.", "zyx1abc0\nabc0zyx1\n");
+    fails(data, "MOVE 'zzzzzzzzzz' TO T SORT E.", "K does not have a valid number in it, but X\"7A\"");
+    refused(data, "SORT F.", "there are no keys for F");
+    refused(data, "SORT U ASCENDING U.", "U is not a table");
+    refused(data, "SORT S ASCENDING.", "S needs 1 subscripts here, not 0");
+    refused(data, "SORT R ASCENDING S.", "S is not an item of the table, or is in another table in it");
+    refused(data, "SORT F ASCENDING K.", "K is not an item of the table, or is in another table in it");
+}
+
+/// How a program can end a SORT by the rules of IBM.
+#[test]
+fn stopping_a_sort() {
+    let text = format!(
+        "{KEYED} SORT W ASCENDING WK INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN\n\
+         MOVE 1 TO N SORT W ASCENDING WK INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN\n\
+         MOVE 0 TO SORT-RETURN MOVE 2 TO N SORT W ASCENDING WK INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN\n\
+         MOVE 5 TO SORT-RETURN MOVE 0 TO N SORT W ASCENDING WK INPUT PROCEDURE INP GIVING Q DISPLAY SORT-RETURN STOP RUN.\n\
+         INP SECTION. PERFORM INP1 2 TIMES GO TO INP2.\nINP1. MOVE N TO WK RELEASE WR DISPLAY 'REL'\n\
+         IF N = 1 MOVE 16 TO SORT-RETURN.\nINP2. EXIT.\n\
+         OUTP SECTION. RETURN W AT END DISPLAY 'NO' END-RETURN DISPLAY WK IF N = 2 MOVE 16 TO SORT-RETURN END-IF\n\
+         RETURN W AT END DISPLAY 'NO' END-RETURN DISPLAY WK\n"
+    );
+    check_files("sort-stop", &text.replace("DISPLAY WK", "DISPLAY WK(1:)"),
+        "REL\nREL\n0\n0\n+0000\nREL\n+0016\nREL\nREL\n2\n+0016\nREL\nREL\n+0000\n", &[("q", b"0\0\0\0".as_slice())].map(|f| (f.0, b"0\0\0\x000\0\0\0".as_slice())));
+    let unclear = format!("{KEYED} MOVE 16 TO SORT-RETURN SORT W ASCENDING WK USING Q GIVING Q.");
+    check_files("sort-stopped", &unclear, "28:25: it is not known what SORT does with 16 in SORT-RETURN from before", &[]);
+}
+
 /// Several programs, each with its name, its data and its procedure division
 /// from after these words.
 fn programs(all: &[(&str, &str, &str)]) -> Vec<cobaltite_ir::Program> {

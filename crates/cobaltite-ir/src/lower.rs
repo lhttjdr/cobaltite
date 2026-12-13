@@ -44,6 +44,7 @@ pub(crate) struct Lowerer<'a> {
     indexes: Vec<usize>,
     size: usize,
     pub return_code: Place,
+    pub sort_return: Option<Place>,
     pub blocks: Vec<Block>,
     /// The one which operations are added to.
     pub current: BlockId,
@@ -118,6 +119,7 @@ fn program(model: &sem::Model, id: sem::ProgramId, utf8: bool, rules: Rules) -> 
         indexes: Vec::new(),
         size: 0,
         return_code: hidden("RETURN-CODE", 0, rules.return_code.1),
+        sort_return: None,
         blocks: Vec::new(),
         current: 0,
         starts: Vec::new(),
@@ -156,6 +158,7 @@ fn program(model: &sem::Model, id: sem::ProgramId, utf8: bool, rules: Rules) -> 
         entry: 0,
         procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
         return_code: l.return_code,
+        sort_return: l.sort_return,
         rules,
     })
 }
@@ -210,6 +213,13 @@ impl Lowerer<'_> {
         place
     }
 
+    /// A special register.
+    fn register(&mut self, name: &str) -> Place {
+        let (repr, digits) = self.rules.return_code;
+        let number = Number { repr, ..Number::counter(digits) };
+        Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, digits) }
+    }
+
     /// Characters for the program's own use.
     pub fn temporary(&mut self, name: &str, size: usize) -> Place {
         let place = Place { size, kind: Rc::new(Kind::Text), ..hidden(name, self.size, 4) };
@@ -218,10 +228,11 @@ impl Lowerer<'_> {
     }
 
     fn storage(&mut self) {
-        let (repr, digits) = self.rules.return_code;
-        let number = Number { repr, ..Number::counter(digits) };
-        self.return_code = Place { kind: Rc::new(Kind::Number(number)), ..self.counter("RETURN-CODE", digits) };
         let p = self.program;
+        self.return_code = self.register("RETURN-CODE");
+        if p.references.iter().any(|r| r.name == "SORT-RETURN" && r.outcome == Outcome::BuiltIn) {
+            self.sort_return = Some(self.register("SORT-RETURN"));
+        }
         for (i, item) in p.items.iter().enumerate() {
             if item.parent.is_some() || item.section == Section::Other {
                 continue;
@@ -429,6 +440,14 @@ impl Lowerer<'_> {
         if self.varies(table) {
             return no("an OCCURS DEPENDING ON is in another table");
         }
+        self.cut_of(table, id, name)
+    }
+
+    /// What is left out of `table`, which has an OCCURS DEPENDING ON, and is
+    /// in the group `id`.
+    fn cut_of(&self, table: ItemId, id: ItemId, name: &Tree) -> Result<Cut> {
+        let no = |why: &str| error(name, format!("not supported: {}, as {why}", upper(name)));
+        let items = &self.program.items;
         // The name in the clause may be that of another item in the same copy.
         if items[table].copy_of.is_some() {
             return no("an OCCURS DEPENDING ON is in a TYPEDEF");
@@ -537,6 +556,9 @@ impl Lowerer<'_> {
                 return alone(Place { kind, ..hidden(&text, self.indexes[i], 9) });
             }
             None if text == "RETURN-CODE" => return alone(self.return_code.clone()),
+            None if text == "SORT-RETURN" && (self.program.parent.is_none() || self.rules.sorts_without_files) => {
+                return alone(self.sort_return.clone().expect("it is used"));
+            }
             _ => return error(name, format!("not supported: {text} here")),
         };
         let Some(&(area, record)) = self.records.get(&self.program.record_of(id)) else {
@@ -561,6 +583,37 @@ impl Lowerer<'_> {
             part: None,
             item: Some(id),
         })
+    }
+
+    /// All occurrences of a table, with the subscripts for the tables which it
+    /// is in, and the bytes of each.
+    pub fn whole_table(&self, id: ItemId, name: &Tree, subscripts: Vec<Expression>) -> Result<(Place, usize)> {
+        let text = upper(name);
+        let Some(occurs) = self.program.items[id].occurs else { return error(name, format!("{text} is not a table")) };
+        let Some(&(area, record)) = self.records.get(&self.program.record_of(id)) else {
+            return error(name, format!("not supported: {text}, as it does not have storage of its own, nor is it a parameter"));
+        };
+        if self.varies(id) {
+            return error(name, format!("not supported: {text}, as an OCCURS DEPENDING ON is in another table"));
+        }
+        let mut tables = self.tables(id)?;
+        let Some((stride, max)) = tables.pop() else { unreachable!("is a table") };
+        if tables.len() != subscripts.len() {
+            return error(name, format!("{text} needs {} subscripts here, not {}", tables.len(), subscripts.len()));
+        }
+        let one = |((stride, max), value)| Subscript { value, max, stride };
+        let place = Place {
+            name: text,
+            area,
+            address: record + self.layout(id, name)?.offset as usize,
+            size: stride * max as usize,
+            kind: Rc::new(Kind::Text),
+            subscripts: tables.into_iter().zip(subscripts).map(one).collect(),
+            cut: if occurs.variable { Some(Box::new(self.cut_of(id, id, name)?)) } else { None },
+            part: None,
+            item: Some(id),
+        };
+        Ok((place, stride))
     }
 
     /// A whole record.

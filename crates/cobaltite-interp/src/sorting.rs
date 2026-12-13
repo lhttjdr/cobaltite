@@ -2,22 +2,27 @@
 
 use std::cmp::Ordering;
 
-use cobaltite_ir::{File, FileId, Place, SortKey};
+use cobaltite_ir::{BlockId, File, FileId, Place, SortKey};
 use cobaltite_runtime::files::{self, OpenMode};
-use cobaltite_runtime::{compare, Kind, Source};
+use cobaltite_runtime::{compare, Decimal, Kind, Source};
 
 use crate::files::Opened;
 use crate::{not_a_number, Machine, Problem, Result1};
 
 /// The work file of a SORT which is executed.
-#[derive(Default)]
 pub(crate) struct Sort {
     records: Vec<Vec<u8>>,
+    /// Where the program goes on, and how many PERFORMs it was in.
+    after: BlockId,
+    performs: usize,
     /// How many were returned. `None` until they are in order.
     returned: Option<usize>,
     /// RETURN was told that there are no more.
     at_end: bool,
 }
+
+/// What is in SORT-RETURN if a SORT failed, or is to be ended.
+const FAILED: i128 = 16;
 
 fn wrong<T>(text: String) -> Result1<T> {
     Err(Problem::Text(text))
@@ -42,6 +47,13 @@ fn order(keys: &[SortKey], a: &[u8], b: &[u8]) -> Result1<Ordering> {
     Ok(Ordering::Equal)
 }
 
+fn in_order(all: &mut [Vec<u8>], keys: &[SortKey]) -> Result1<()> {
+    // Finds keys which are not valid, so that the others can be compared.
+    all.iter().try_for_each(|r| order(keys, r, r).map(|_| ()))?;
+    all.sort_by(|a, b| order(keys, a, b).unwrap_or(Ordering::Equal));
+    Ok(())
+}
+
 impl<'a> Machine<'a> {
     fn description(&self, id: FileId) -> &'a File {
         let programs = self.programs;
@@ -55,10 +67,65 @@ impl<'a> Machine<'a> {
         }
     }
 
-    pub(crate) fn sort_begin(&mut self, id: FileId) -> Result1<()> {
-        if self.sort(id).replace(Sort::default()).is_some() {
+    fn sort_return(&self) -> Option<&'a Place> {
+        let programs = self.programs;
+        programs[self.current.program].sort_return.as_ref()
+    }
+
+    fn set_sort_return(&mut self, code: i128) -> Result1<()> {
+        match self.sort_return() {
+            Some(place) => self.put(place, Decimal::new(code, 0), false, false),
+            None => Ok(()),
+        }
+    }
+
+    /// The program has put 16 in SORT-RETURN.
+    fn is_stopped(&self) -> Result1<bool> {
+        match self.sort_return() {
+            Some(place) if !self.rules().sorts_without_files => Ok(self.integer(place)? == FAILED),
+            _ => Ok(false),
+        }
+    }
+
+    /// What the manual of IBM does not tell.
+    fn not_stopped(&self, when: &str) -> Result1<()> {
+        if self.is_stopped()? { wrong(format!("it is not known what SORT does with 16 in SORT-RETURN {when}")) } else { Ok(()) }
+    }
+
+    pub(crate) fn sort_begin(&mut self, id: FileId, after: BlockId) -> Result1<()> {
+        self.not_stopped("from before")?;
+        let sort = Sort { records: Vec::new(), after, performs: self.current.performs.len(), returned: None, at_end: false };
+        if self.sort(id).replace(sort).is_some() {
             return wrong(format!("{} is sorted again before that came to its end", self.description(id).name));
         }
+        if self.rules().sorts_without_files { self.set_sort_return(0) } else { Ok(()) }
+    }
+
+    pub(crate) fn sort_end(&mut self, id: FileId) -> Result1<()> {
+        *self.sort(id) = None;
+        if !self.rules().sorts_without_files {
+            self.not_stopped("after the last RETURN")?;
+            self.set_sort_return(0)?;
+        }
+        Ok(())
+    }
+
+    /// Where to go on if the program has ended the SORT. All which is
+    /// performed for it is left.
+    pub(crate) fn stop_sort(&mut self, id: FileId) -> Result1<Option<BlockId>> {
+        if !self.is_stopped()? {
+            return Ok(None);
+        }
+        let Some(sort) = self.sort(id).take() else { unreachable!("RELEASE and RETURN need it") };
+        self.current.performs.truncate(sort.performs);
+        Ok(Some(sort.after))
+    }
+
+    pub(crate) fn sort_table(&mut self, table: &Place, stride: usize, keys: &[SortKey]) -> Result1<()> {
+        let range = self.range(table)?;
+        let mut all: Vec<Vec<u8>> = self.memory[range.clone()].chunks(stride).map(<[u8]>::to_vec).collect();
+        in_order(&mut all, keys)?;
+        self.memory[range].copy_from_slice(&all.concat());
         Ok(())
     }
 
@@ -97,11 +164,23 @@ impl<'a> Machine<'a> {
         wrong(format!("{what} {} for SORT failed with the status {a}{b}", self.description(id).name))
     }
 
+    /// Opens a file of USING or GIVING. `false` if it is left out.
+    fn sort_open(&mut self, id: FileId, path: &std::path::Path, mode: OpenMode) -> Result1<bool> {
+        let status = self.file(id).open(path, mode);
+        if status[0] != b'0' && self.rules().sorts_without_files {
+            self.set_sort_return(FAILED)?;
+            return Ok(false);
+        }
+        self.sort_file_done("opening", id, status)?;
+        Ok(true)
+    }
+
     pub(crate) fn sort_using(&mut self, id: FileId, from: FileId, merges: Option<&[SortKey]>) -> Result1<()> {
         let (file, sorted) = (self.description(from), self.description(id));
         let path = self.path(file)?;
-        let status = self.file(from).open(&path, OpenMode::Input);
-        self.sort_file_done("opening", from, status)?;
+        if !self.sort_open(from, &path, OpenMode::Input)? {
+            return Ok(());
+        }
         let mut last: Option<Vec<u8>> = None;
         loop {
             let mut record = vec![b' '; file.record.size];
@@ -128,9 +207,7 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn sort_records(&mut self, id: FileId, keys: &[SortKey]) -> Result1<()> {
         let Some(sort) = self.sort(id) else { unreachable!("SORT began") };
-        // Finds keys which are not valid, so that the others can be compared.
-        sort.records.iter().try_for_each(|r| order(keys, r, r).map(|_| ()))?;
-        sort.records.sort_by(|a, b| order(keys, a, b).unwrap_or(Ordering::Equal));
+        in_order(&mut sort.records, keys)?;
         sort.returned = Some(0);
         Ok(())
     }
@@ -138,8 +215,10 @@ impl<'a> Machine<'a> {
     pub(crate) fn sort_giving(&mut self, id: FileId, to: FileId) -> Result1<()> {
         let file = self.description(to);
         let path = self.path(file)?;
-        let status = self.file(to).open(&path, OpenMode::Output);
-        self.sort_file_done("opening", to, status)?;
+        self.not_stopped("and GIVING")?;
+        if !self.sort_open(to, &path, OpenMode::Output)? {
+            return Ok(());
+        }
         // They stay for further files.
         let records = self.sort(id).as_mut().map(|s| std::mem::take(&mut s.records)).unwrap_or_default();
         for (i, record) in records.iter().enumerate() {
@@ -177,7 +256,7 @@ impl<'a> Machine<'a> {
         let file = self.description(id);
         let range = self.range(&file.record)?;
         let again = self.rules().has_gnucobol_files;
-        let Some(Sort { records, returned: Some(n), at_end }) = self.sort(id).as_mut().filter(|s| again || !s.at_end) else {
+        let Some(Sort { records, returned: Some(n), at_end, .. }) = self.sort(id).as_mut().filter(|s| again || !s.at_end) else {
             return wrong(format!("RETURN for {} is not in the OUTPUT PROCEDURE of its SORT, or after the end", file.name));
         };
         let record = records.get(*n).cloned();

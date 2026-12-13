@@ -1,9 +1,9 @@
-//! SORT and MERGE, and the statements in their procedures.
+//! SORT and MERGE, and the statements in their procedures. SORT for tables.
 
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::Definition;
+use cobaltite_semantics::{Definition, ItemId};
 
 use crate::lower::Lowerer;
 use crate::statements::{part, Context};
@@ -22,7 +22,7 @@ impl Lowerer<'_> {
 
     pub fn sort(&mut self, s: &Rc<Tree>) -> Result<()> {
         let Some(name) = s.child_named("fileName") else {
-            return error(s, "not supported: SORT for a table");
+            return self.sort_table(s);
         };
         let file = self.sort_file(&name)?;
         let is_merge = s.is_node_named("mergeStatement");
@@ -36,7 +36,8 @@ impl Lowerer<'_> {
             }
         }
         let keys: Rc<[SortKey]> = keys.into();
-        self.add(Operation::SortBegin { file }, s);
+        let after = self.block();
+        self.add(Operation::SortBegin { file, after }, s);
         if let Some(using) = s.child_named("using") {
             for n in using.children_named("fileName") {
                 let from = self.file(&n)?;
@@ -56,7 +57,79 @@ impl Lowerer<'_> {
         }
         self.sort_procedure(s, "output")?;
         self.add(Operation::SortEnd { file }, s);
+        self.end(End::Jump(after), s, after);
         Ok(())
+    }
+
+    /// After RELEASE and RETURN, with which 16 in SORT-RETURN ends the SORT.
+    fn can_stop(&mut self, file: FileId, s: &Tree) {
+        if self.sort_return.is_some() && !self.rules.sorts_without_files {
+            let next = self.block();
+            self.end(End::StopSort { file, next }, s, next);
+        }
+    }
+
+    fn sort_table(&mut self, s: &Rc<Tree>) -> Result<()> {
+        let (mut table, mut phrases) = (None, Vec::new());
+        for n in nodes(s) {
+            match n.name().unwrap_or_default() {
+                "qualifiedDataName" => table = Some(n),
+                "key" => phrases.push(n),
+                // Those with the same keys always stay in order.
+                "duplicates" => {}
+                _ => return unsupported(&n),
+            }
+        }
+        let Some(node) = table else { return unsupported(s) };
+        let name = self.name(&node)?;
+        let Some(Definition::Item(id)) = self.definition(&name.node)? else {
+            return error(&node, format!("{} is not a table", upper(&node)));
+        };
+        let (table, stride) = self.whole_table(id, &name.node, self.subscripts(&name.subscripts)?)?;
+        // Those in the description of the table, if there are none here.
+        if phrases.is_empty() {
+            let clause = self.program.items[id].node.child_named("occursClause");
+            phrases = clause.map_or(Vec::new(), |c| c.children_named("keyIs").to_vec());
+        }
+        if phrases.is_empty() {
+            return error(s, format!("there are no keys for {}", table.name));
+        }
+        let mut keys = Vec::new();
+        for p in phrases {
+            let descends = p.has_child("desc") || p.has_child("descending");
+            let names = p.children_named("qualifiedDataName");
+            if names.is_empty() {
+                let kind = Rc::new(self.kind_of(id)?);
+                keys.push(SortKey { name: table.name.clone(), place: 0..stride, kind, descends });
+            }
+            for n in names.iter() {
+                keys.push(self.key_of_table(id, n, descends)?);
+            }
+        }
+        self.add(Operation::SortTable { table, stride, keys: keys.into() }, s);
+        Ok(())
+    }
+
+    /// A key which is in each occurrence of a table, or is that itself.
+    fn key_of_table(&self, table: ItemId, node: &Rc<Tree>, descends: bool) -> Result<SortKey> {
+        let name = self.name(node)?;
+        let Some(Definition::Item(id)) = self.definition(&name.node)? else { return unsupported(node) };
+        if !name.subscripts.is_empty() || name.modifier.is_some() {
+            return unsupported(node);
+        }
+        let items = &self.program.items;
+        let mut at = id;
+        while at != table {
+            let Some(parent) = items[at].parent.filter(|_| items[at].occurs.is_none() && items[at].renames.is_none()) else {
+                let text = "is not an item of the table, or is in another table in it";
+                return error(node, format!("{} {text}", upper(&name.node)));
+            };
+            at = parent;
+        }
+        let (layout, whole) = (self.layout(id, node)?, self.layout(table, node)?);
+        let start = (layout.offset - whole.offset) as usize;
+        let kind = Rc::new(self.kind_of(id)?);
+        Ok(SortKey { name: upper(&name.node), place: start..start + layout.size as usize, kind, descends })
     }
 
     fn sort_keys(&self, file: FileId, node: &Rc<Tree>, keys: &mut Vec<SortKey>) -> Result<()> {
@@ -105,6 +178,7 @@ impl Lowerer<'_> {
         }
         let (file, record) = self.record_of(s, from, true)?;
         self.add(Operation::Release { file, record }, s);
+        self.can_stop(file, s);
         Ok(())
     }
 
@@ -125,6 +199,7 @@ impl Lowerer<'_> {
             None => None,
         };
         self.add(Operation::Return { file }, s);
+        self.can_stop(file, s);
         self.got_record(file, into, s)?;
         self.either(s, "atEnd", "notAtEnd", context)
     }

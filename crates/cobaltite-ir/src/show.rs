@@ -116,12 +116,15 @@ impl Display for Operation {
             Operation::Start { file, key, length, relation, .. } => {
                 write!(f, "start {file} with key {key}, {length} bytes, {relation:?}")
             }
-            Operation::SortBegin { file } => write!(f, "begin to sort {file}"),
+            Operation::SortBegin { file, .. } => write!(f, "begin to sort {file}"),
             Operation::SortUsing { file, from, .. } => write!(f, "release all of {from} to {file}"),
             Operation::SortRecords { file, keys } => {
                 write!(f, "sort {file} by")?;
-                let order = |k: &SortKey| if k.descends { " down" } else { "" };
-                keys.iter().try_for_each(|k| write!(f, " {}..{}{}", k.place.start, k.place.end, order(k)))
+                keys.iter().try_for_each(|k| write!(f, " {k}"))
+            }
+            Operation::SortTable { table, stride, keys } => {
+                write!(f, "sort each {stride} bytes of {table} by")?;
+                keys.iter().try_for_each(|k| write!(f, " {k}"))
             }
             Operation::SortGiving { file, to } => write!(f, "return all of {file} to {to}"),
             Operation::SortEnd { file } => write!(f, "end of sorting {file}"),
@@ -147,6 +150,12 @@ impl Display for Operation {
 
 fn optional<T: Display>(f: &mut Formatter, word: &str, x: &Option<T>) -> Result {
     x.iter().try_for_each(|x| write!(f, " {word} {x}"))
+}
+
+impl Display for SortKey {
+    fn fmt(&self, f: &mut Formatter) -> Result {
+        write!(f, "{}..{}{}", self.place.start, self.place.end, if self.descends { " down" } else { "" })
+    }
 }
 
 impl Display for Phrase {
@@ -189,6 +198,7 @@ impl Display for End {
             End::Declare { file, then, otherwise } => {
                 write!(f, "perform a declarative of {file}, then {then}; or go to {otherwise}")
             }
+            End::StopSort { file, next } => write!(f, "go to {next}, unless the sorting of {file} is stopped"),
             End::Call { program, arguments, then, otherwise } => {
                 write!(f, "call {program} (")?;
                 for (i, a) in arguments.iter().enumerate() {

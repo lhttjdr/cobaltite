@@ -368,6 +368,7 @@ impl Machine<'_> {
                     first
                 }
             },
+            End::StopSort { file, next } => self.stop_sort(file)?.unwrap_or(next),
             End::Call { ref program, ref arguments, then, otherwise } => {
                 self.call(program, arguments, then, otherwise)?
             }
@@ -485,11 +486,12 @@ impl Machine<'_> {
             Operation::Start { file, key, length, relation, handled } => {
                 self.start_reading(*file, *key, *length, *relation, *handled)?;
             }
-            Operation::SortBegin { file } => self.sort_begin(*file)?,
+            Operation::SortBegin { file, after } => self.sort_begin(*file, *after)?,
             Operation::SortUsing { file, from, merges } => self.sort_using(*file, *from, merges.as_deref())?,
             Operation::SortRecords { file, keys } => self.sort_records(*file, keys)?,
             Operation::SortGiving { file, to } => self.sort_giving(*file, *to)?,
-            Operation::SortEnd { file } => *self.sort(*file) = None,
+            Operation::SortEnd { file } => self.sort_end(*file)?,
+            Operation::SortTable { table, stride, keys } => self.sort_table(table, *stride, keys)?,
             Operation::Release { file, record } => self.release(*file, record)?,
             Operation::Return { file } => self.return_record(*file)?,
             Operation::Cancel { programs } => {

@@ -23,17 +23,17 @@ pub(crate) enum Value {
 }
 
 /// A name with what belongs to it.
-struct Name {
-    node: Rc<Tree>,
-    subscripts: Vec<Rc<Tree>>,
+pub(crate) struct Name {
+    pub node: Rc<Tree>,
+    pub subscripts: Vec<Rc<Tree>>,
     /// Reference modification.
-    modifier: Option<Rc<Tree>>,
+    pub modifier: Option<Rc<Tree>>,
 }
 
 impl Lowerer<'_> {
     // -- names ---------------------------------------------------------------
 
-    fn name(&self, node: &Rc<Tree>) -> Result<Name> {
+    pub fn name(&self, node: &Rc<Tree>) -> Result<Name> {
         let (mut node, mut modifier) = (node.clone(), None);
         loop {
             match node.name().unwrap_or_default() {
@@ -115,7 +115,7 @@ impl Lowerer<'_> {
         Ok(crate::Part { start: start?, length: numbers.next().transpose()? })
     }
 
-    fn subscripts(&self, all: &[Rc<Tree>]) -> Result<Vec<Expression>> {
+    pub fn subscripts(&self, all: &[Rc<Tree>]) -> Result<Vec<Expression>> {
         all.iter().map(|s| self.subscript(s)).collect()
     }
 

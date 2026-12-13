@@ -196,6 +196,7 @@ fn what_is_refused() {
     refused("01 X PIC X(5).", "MOVE FUNCTION TRIM(X) TO X.", "functions");
     refused("01 X PIC X(5).", "IF FUNCTION UPPER-CASE(X) = 'A' DISPLAY X.", "functions");
     refused("01 X PIC X(5).\n01 N PIC 99.", "COMPUTE N = FUNCTION NUMVAL(X) + 1.", "functions");
+    refused("01 T.\n 05 E PIC X OCCURS 3.", "SORT E ASCENDING.", "not supported in Java: SORT");
     refused("01 N PIC 99.", "IF FUNCTION MOD(N 2) = 0 DISPLAY N.", "functions");
     // GnuCOBOL has exact intermediate results: 10, and not 8.
     let model = common::model(&source("T", N, "COMPUTE N = 10 / 4 * 4."));

@@ -65,6 +65,8 @@ pub struct Program {
     pub procedures: Vec<String>,
     /// The special register RETURN-CODE.
     pub return_code: Place,
+    /// The special register SORT-RETURN, if the program uses it.
+    pub sort_return: Option<Place>,
     pub rules: Rules,
 }
 
@@ -120,7 +122,7 @@ pub enum Reading {
     Key(usize),
 }
 
-/// A key of SORT: a part of the record.
+/// A key of SORT: a part of the record, or of an occurrence.
 #[derive(Debug)]
 pub struct SortKey {
     pub name: String,
@@ -189,7 +191,8 @@ pub enum Operation {
     /// Compares the first `length` bytes of a key.
     Start { file: FileId, key: usize, length: usize, relation: Start, handled: bool },
     /// SORT and MERGE: from here on records can be added to the work file.
-    SortBegin { file: FileId },
+    /// `after` is where the program goes on after the statement.
+    SortBegin { file: FileId, after: BlockId },
     /// USING: opens the file `from`, adds its records, and closes it. With
     /// `merges` for MERGE, they have to be in order.
     SortUsing { file: FileId, from: FileId, merges: Option<Rc<[SortKey]>> },
@@ -198,6 +201,9 @@ pub enum Operation {
     /// GIVING: writes all records to the file `to`.
     SortGiving { file: FileId, to: FileId },
     SortEnd { file: FileId },
+    /// SORT for a table: puts its occurrences in order, each of which has
+    /// `stride` bytes. The keys are parts of an occurrence.
+    SortTable { table: Place, stride: usize, keys: Rc<[SortKey]> },
     Release { file: FileId, record: Place },
     /// Fails if there are no more records.
     Return { file: FileId },
@@ -259,6 +265,9 @@ pub enum End {
     /// statement has no phrase, and there is one of [`File::declaratives`] for
     /// it, performs that, and goes to `then`. If not, goes to `otherwise`.
     Declare { file: FileId, then: BlockId, otherwise: BlockId },
+    /// After RELEASE and RETURN: goes to `next`, or if there is 16 in
+    /// SORT-RETURN, ends the SORT and goes on after it.
+    StopSort { file: FileId, next: BlockId },
     /// Goes to `then` when the program comes back, and to `otherwise` if it
     /// cannot be called. Without that it is an error.
     Call { program: Operand, arguments: Vec<Argument>, then: BlockId, otherwise: Option<BlockId> },

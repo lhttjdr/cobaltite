@@ -166,7 +166,11 @@ dialects. Those of IBM are from its manuals; those of GnuCOBOL are what cobc 3.2
 does with its default configuration. Where the two differ is listed in
 [rules.rs](../crates/cobaltite-ir/src/rules.rs). Invalid numbers and subscripts out
 of range end the program with an error for both, and so does a file of `USING` or
-`GIVING` which cannot be read or written.
+`GIVING` which cannot be read or written. Only if it cannot be opened, GnuCOBOL
+leaves it out, and puts 16 in `SORT-RETURN`.
+
+`SORT` always keeps the order of records and of occurrences which have the same
+keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`.
 
 A declarative which is needed again before it has come to its end, as it has an
 error itself, ends the program with an error too. COBOL does not define that;
@@ -193,7 +197,9 @@ file with `ACCESS DYNAMIC`.
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
 | Relative files | ✔ kept as GnuCOBOL does it |
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
-| `SORT` for tables, `COLLATING SEQUENCE`, `SORT-RETURN` | ✘ |
+| `SORT` for tables | ✔ |
+| `SORT-RETURN` | ✔ for IBM not in a nested program, nor with 16 in it where the manual does not tell what happens |
+| `COLLATING SEQUENCE` | ✘ |
 | `OPTIONAL` files, `READ PREVIOUS`, locks | ✘ |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
 | Other declaratives, `GO TO` out of one, reports | ✘ |

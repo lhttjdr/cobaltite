@@ -160,6 +160,33 @@ fn declaratives_of_closed_files() {
     std::fs::remove_file(&file).unwrap();
 }
 
+/// SORT leaves out files which it cannot open. For IBM that is an error.
+#[test]
+fn sorting_without_files() {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-s", std::process::id()));
+    let text = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT A ASSIGN TO '{0}'.\nSELECT B ASSIGN TO '{0}.none' STATUS S.\nSELECT C ASSIGN TO '{0}.none/c'.\nSELECT W ASSIGN TO 'w'.\n\
+        DATA DIVISION.\nFILE SECTION.\nFD A.\n01 AR PIC X.\nFD B.\n01 BR PIC X.\nFD C.\n01 CR PIC X.\nSD W.\n01 WR PIC X.\n\
+        WORKING-STORAGE SECTION.\n01 S PIC XX VALUE '--'.\n01 U. 02 T PIC X OCCURS 2 VALUE 'a'.\n\
+        PROCEDURE DIVISION.\nMAIN SECTION.\n\
+        OPEN OUTPUT A WRITE AR FROM 'b' WRITE AR FROM 'a' CLOSE A MOVE 5 TO SORT-RETURN SORT T ASCENDING DISPLAY SORT-RETURN\n\
+        SORT W ASCENDING WR USING A OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN\n\
+        SORT W ASCENDING WR USING B A OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN S\n\
+        SORT W ASCENDING WR USING A GIVING C A DISPLAY SORT-RETURN\n\
+        SORT W ASCENDING WR INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN STOP RUN.\n\
+        INP SECTION. MOVE 16 TO SORT-RETURN RELEASE WR FROM 'x' RELEASE WR FROM 'y'.\n\
+        OUTP SECTION. PERFORM 2 TIMES RETURN W AT END CONTINUE NOT AT END DISPLAY WR END-RETURN END-PERFORM DISPLAY SORT-RETURN.\n",
+        file.display()
+    );
+    let expected = "+000000005\na\nb\n+000000000\n+000000000\na\nb\n+000000016\n+000000016--\n+000000016\nx\ny\n+000000016\n+000000016\n";
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), expected);
+    assert_eq!(std::fs::read(&file).unwrap(), b"ab");
+    let expected = "+0005\na\nb\n+0005\n+0000\nopening B for SORT failed with the status 35";
+    assert_eq!(outcome(&text, Dialect::Ibm, b""), expected);
+    std::fs::remove_file(&file).unwrap();
+}
+
 #[test]
 fn files() {
     let folder = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}", std::process::id()));
