@@ -257,7 +257,7 @@ program with anything which is not supported. It only follows the rules of
 | Declaratives, `EXTERNAL`, `SORT` for tables, `SORT-RETURN` | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ |
 | Intrinsic functions | ◐ those which `cobaltite run` has, but `ORD` only of a single character, and no part of `TRIM` |
-| `OCCURS DEPENDING ON` for a group used as a whole | ◐ not with `INITIALIZE` or reference modification, and only if the item has no sign |
+| `OCCURS DEPENDING ON` for a group used as a whole | ◐ only if the item has no sign |
 
 Two things are not defined in COBOL, and can differ from `cobaltite run`: what is in
 an item without `VALUE`, and a `PERFORM` which is executed again before it has

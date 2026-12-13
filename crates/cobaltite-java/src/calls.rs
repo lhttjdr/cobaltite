@@ -340,6 +340,9 @@ impl<'a> Translator<'a> {
             self.method.line(format!("{class} {object} = {class}.program;"));
         }
         for (a, p) in &passed {
+            if a.part.is_some() && call.arguments.iter().any(|x| x.place.cut.is_some() && x.place.name == a.name) {
+                return self.no(format!("CALL with a part of {}, whose length depends on an item", a.name));
+            }
             let code = match copy_of(a) {
                 Some(Operand::Item(from)) => self.pass(id, p, from, &object)?,
                 Some(from) => {

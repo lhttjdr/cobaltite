@@ -401,10 +401,21 @@ fn varying() {
         let record = format!(
             "{outside}01 G.\n 05 FILLER PIC X(2) VALUE 'ab'.\n{count} 05 H.\n  10 E OCCURS 0 TO {max} TIMES DEPENDING ON N.\n{more}   15 F PIC X.\n01 X PIC X(30).\n01 Y PIC X(4)."
         );
+        // Sometimes it is an area.
+        let view = if r.below(3) == 0 { " 01 V REDEFINES G.\n 05 V1 PIC X(3).\n" } else { "" };
+        let record = record.replace("01 X PIC", &format!("{view}01 X PIC"));
         let mut s = format!("MOVE {max} TO N. INITIALIZE X Y. PERFORM VARYING N FROM 1 BY 1 UNTIL N > {max} INITIALIZE E(N) END-PERFORM. MOVE 1 TO N.\n");
-        for _ in 0..16 {
+        for _ in 0..24 {
             let group = r.one(&["H", "H", "G"]);
-            s += &match r.below(7) {
+            let start = 1 + r.below(max);
+            let part = r.one(&["(@:1)", "(@:)", "(1:N)", "(N:)", "(N:1)"]).replace('@', &start.to_string());
+            s += &match r.below(13) {
+                7 => format!("INITIALIZE {group}"),
+                8 => format!("MOVE {} TO {group}", r.one(&["ALL 'x'", "ALL 'xyz'", "ALL '1'"])),
+                9 => format!("IF N NOT < {start} MOVE {} TO H{part}", r.one(&["SPACES", "X", "'pqr'", "ALL 'm'", "ALL 'mn'"])),
+                10 => format!("IF N NOT < {start} MOVE {group}{part} TO X DISPLAY X {group}{part} '|' MOVE SPACES TO X"),
+                11 => format!("IF N NOT < {start} IF {group}{part} = {} DISPLAY 'SAME' ELSE DISPLAY 'OTHER'", r.one(&["X", "SPACES", "'x'"])),
+                12 => format!("INSPECT H {}", r.one(&["REPLACING ALL 'x' BY 'y'", "REPLACING ALL ' ' BY '1'", "CONVERTING 'xpt' TO 'ABC'"])),
                 0 | 1 => format!("MOVE {} TO N", r.below(max + 1)),
                 2 => format!("MOVE '{}' TO F({})", r.one(&["p", "q", " "]), 1 + r.below(max)),
                 3 => format!("MOVE {} TO H", r.one(&["SPACES", "X", "'  1'"])),

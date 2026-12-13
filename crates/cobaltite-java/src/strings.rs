@@ -427,7 +427,7 @@ impl Translator<'_> {
     /// Writes the statement which puts a text back into the item it is from.
     fn put_back(&mut self, code: String, can_end_with_space: bool, item: &Place, size: usize) -> Result<()> {
         self.note_numbers(item);
-        let line = if item.part.is_some() {
+        let line = if item.part.is_some() || item.cut.is_some() {
             self.moved_text(Text::known(code, size), item)?
         } else if can_end_with_space && !self.is_group(item) && number_of(item).is_none() {
             self.put_bytes(item, &format!("Cobol.strip({code})"))?

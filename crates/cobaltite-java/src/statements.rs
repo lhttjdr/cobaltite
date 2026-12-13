@@ -302,8 +302,15 @@ impl<'a> Translator<'a> {
         for o in self.operations(s) {
             let Operation::Fill { to, .. } = o else { return unsupported(s) };
             let Some(item) = to.item.filter(|_| to.part.is_none()) else { return unsupported(s) };
-            let path = self.path(to)?;
-            if self.program.items[item].is_group() {
+            let path = self.path(&Place { cut: None, ..to.clone() })?;
+            if let Some(cut) = &to.cut {
+                // What is after its end stays as it is.
+                let count = self.count_in(to, cut)?.code;
+                let is_viewed = self.is_viewed(item);
+                let counted = if is_viewed { &mut self.fields.areas.counted } else { &mut self.fields.counted };
+                counted.insert(item);
+                self.method.line(format!("{path}.initialize({count});"));
+            } else if self.program.items[item].is_group() {
                 if self.is_viewed(item) {
                     self.fields.areas.initialized.insert(item);
                 } else {

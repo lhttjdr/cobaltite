@@ -34,6 +34,8 @@ pub(crate) struct Fields {
     pub read_as_text: HashSet<ItemId>,
     pub set_as_text: HashSet<ItemId>,
     pub initialized: HashSet<ItemId>,
+    /// The same for those with an OCCURS DEPENDING ON which is not all used.
+    pub counted: HashSet<ItemId>,
     /// The names of fields of the program, and of its methods.
     pub top: Scope,
     pub methods: Scope,
@@ -80,6 +82,8 @@ pub(crate) struct Needs {
     set_as_text: HashSet<ItemId>,
     initialized: HashSet<ItemId>,
     views_initialized: HashSet<ItemId>,
+    counted: HashSet<ItemId>,
+    views_counted: HashSet<ItemId>,
     conditions: HashMap<usize, Condition>,
     return_code: bool,
 }
@@ -596,6 +600,8 @@ impl<'a> Translator<'a> {
             set_as_text: others(&self.fields.set_as_text),
             initialized: others(&self.fields.initialized),
             views_initialized: others(&self.fields.areas.initialized),
+            counted: others(&self.fields.counted),
+            views_counted: others(&self.fields.areas.counted),
             conditions: self.conditions.iter().filter(|(c, _)| !self.program.own_conditions.contains(c)).map(|(c, k)| (*c, k.clone())).collect(),
             return_code: self.uses_return_code,
         }
@@ -606,6 +612,8 @@ impl<'a> Translator<'a> {
         self.fields.set_as_text.extend(n.set_as_text);
         self.fields.initialized.extend(n.initialized);
         self.fields.areas.initialized.extend(n.views_initialized);
+        self.fields.counted.extend(n.counted);
+        self.fields.areas.counted.extend(n.views_counted);
         self.conditions.extend(n.conditions);
         self.uses_return_code |= n.return_code;
     }
@@ -631,7 +639,26 @@ impl<'a> Translator<'a> {
         };
         self.fields.read_as_text = below(&self.fields.read_as_text);
         self.fields.set_as_text = below(&self.fields.set_as_text);
+        // Down to the table, which has groups that are cleared as a whole.
+        let mut stack: Vec<ItemId> = self.fields.counted.iter().copied().collect();
+        while let Some(i) = stack.pop() {
+            let (counted, whole): (Vec<ItemId>, Vec<ItemId>) =
+                p.items[i].children.iter().partition(|&&c| self.table_in(c).is_some_and(|t| t != c));
+            self.fields.counted.extend(&counted);
+            stack.extend(counted);
+            self.fields.initialized.extend(whole);
+        }
         self.fields.initialized = below(&self.fields.initialized);
+    }
+
+    /// The table with an OCCURS DEPENDING ON at the end of an item, or which it
+    /// is.
+    pub fn table_in(&self, item: ItemId) -> Option<ItemId> {
+        let i = &self.program.items[item];
+        if i.occurs.is_some() {
+            return i.occurs.filter(|o| o.variable).map(|_| item);
+        }
+        i.children.iter().find_map(|&c| self.table_in(c))
     }
 
     fn declare(&mut self, item: ItemId, indent: &str, access: &str, out: &mut Vec<String>, classes: &mut Vec<String>) {
@@ -812,7 +839,8 @@ impl<'a> Translator<'a> {
         for (is_needed, method) in [
             (self.fields.read_as_text.contains(&group), Self::text_method as fn(&mut Self, ItemId) -> Result<Vec<String>>),
             (self.fields.set_as_text.contains(&group), Self::set_method),
-            (self.fields.initialized.contains(&group), Self::initialize_method),
+            (self.fields.initialized.contains(&group), |t, g| t.initialize_method(g, false)),
+            (self.fields.counted.contains(&group), |t, g| t.initialize_method(g, true)),
         ] {
             if is_needed {
                 fields.push(String::new());
@@ -856,12 +884,17 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// For INITIALIZE.
-    fn initialize_method(&mut self, group: ItemId) -> Result<Vec<String>> {
-        let mut lines = vec!["/** Sets numbers to zero, and text to spaces. */".to_string(), "void initialize() {".into()];
+    /// For INITIALIZE, also of as many occurrences of the last table as are
+    /// used.
+    fn initialize_method(&mut self, group: ItemId, counted: bool) -> Result<Vec<String>> {
+        let mut lines = initialize_head(counted);
         for &c in &self.program.items[group].children {
             let i = &self.program.items[c];
+            let table = self.table_in(c).filter(|_| counted);
             if let Some(id) = self.fields.areas.at(c) {
+                if table.is_some() {
+                    return error(&i.node, "not supported in Java: INITIALIZE of a group with this item");
+                }
                 let area = format!("{}.", self.fields.areas.area(id).name);
                 lines.extend(self.clearing(c, &area)?.into_iter().map(|l| format!("    {l}")));
                 continue;
@@ -872,7 +905,11 @@ impl<'a> Translator<'a> {
             let name = self.fields.names[&c].clone();
             if i.is_group() {
                 lines.push(match i.occurs {
+                    None if table.is_some() => format!("    {name}.initialize(count);"),
                     None => format!("    {name}.initialize();"),
+                    Some(_) if table.is_some() => {
+                        format!("    Arrays.stream({name}, 0, count).forEach({}::initialize);", self.fields.classes[&c])
+                    }
                     Some(_) => format!("    Arrays.stream({name}).forEach({}::initialize);", self.fields.classes[&c]),
                 });
                 continue;
@@ -882,6 +919,7 @@ impl<'a> Translator<'a> {
             };
             lines.push(match i.occurs {
                 None => format!("    {name} = {value};"),
+                Some(_) if table.is_some() => format!("    Arrays.fill({name}, 0, count, {value});"),
                 Some(_) => format!("    Arrays.fill({name}, {value});"),
             });
         }
@@ -900,6 +938,12 @@ impl<'a> Translator<'a> {
         let is_plain = matches!(picture.category, Category::Alphabetic | Category::Alphanumeric) && is_text(i);
         is_plain.then(|| "\"\"".into())
     }
+}
+
+/// The start of a method for INITIALIZE.
+pub(crate) fn initialize_head(counted: bool) -> Vec<String> {
+    let (more, parameter) = if counted { (" Of the table at the end only so many.", "int count") } else { ("", "") };
+    vec![format!("/** Sets numbers to zero, and text to spaces.{more} */"), format!("void initialize({parameter}) {{")]
 }
 
 /// From fields with their values: the fields without them, and the statements

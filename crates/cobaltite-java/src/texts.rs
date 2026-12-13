@@ -127,18 +127,56 @@ impl Translator<'_> {
         p.item.is_some_and(|i| self.program.items[i].is_group())
     }
 
-    /// The length of a group with an OCCURS DEPENDING ON at its end.
-    fn length_of(&mut self, p: &Place, cut: &Cut) -> Result<String> {
-        if p.part.is_some() {
-            return self.no(format!("a part of {}, whose length depends on an item", p.name));
-        }
+    /// How many occurrences a group with an OCCURS DEPENDING ON has.
+    pub fn count_in(&mut self, p: &Place, cut: &Cut) -> Result<Num> {
         let count = self.integer(&cut.count)?;
         if count.can_be_negative {
             return self.no(format!("{}, whose length depends on an item with a sign", p.name));
         }
-        let fixed = p.size - cut.max as usize * cut.stride;
+        Ok(count)
+    }
+
+    /// The length of a group with an OCCURS DEPENDING ON at its end, without
+    /// the first characters.
+    fn length_after(&mut self, first: usize, p: &Place, cut: &Cut) -> Result<String> {
+        let count = self.count_in(p, cut)?;
+        let fixed = self.whole_size(p) - cut.max as usize * cut.stride;
         let rest = if cut.stride == 1 { count.code } else { format!("{} * {}", cut.stride, count.at(UNARY)) };
-        Ok(if fixed == 0 { rest } else { format!("{fixed} + {rest}") })
+        Ok(match fixed.cmp(&first) {
+            std::cmp::Ordering::Equal => rest,
+            std::cmp::Ordering::Greater => format!("{} + {rest}", fixed - first),
+            std::cmp::Ordering::Less => format!("{rest} - {}", first - fixed),
+        })
+    }
+
+    /// The same for the start and length of a part of such a group.
+    fn part_with_cut(&mut self, p: &Place, part: &Part, cut: &Cut) -> Result<(String, String, usize)> {
+        let (start, length, size) = self.part(part, self.whole_size(p))?;
+        Ok(match (&part.length, literal(&part.start).and_then(|n| usize::try_from(n - 1).ok())) {
+            (Some(_), _) => (start, length, size),
+            (None, Some(first)) => (start, self.length_after(first, p, cut)?, size),
+            (None, None) => {
+                let length = format!("{} - ({start}) + 1", self.length_after(0, p, cut)?);
+                (start, length, size)
+            }
+        })
+    }
+
+    /// A figurative constant of a length which is not known before. It can be
+    /// longer.
+    fn repeated(&mut self, f: &Figurative, length: &str, size: usize) -> Result<Text> {
+        let one = match f {
+            Figurative::All(t) => t.clone(),
+            _ => figurative_bytes(f, 1),
+        };
+        if !one.is_ascii() && one != [0xFF] {
+            return self.no("characters other than ASCII in data");
+        }
+        let code = match one.len() {
+            1 => format!("{}.repeat({length})", quoted(&one)),
+            n => format!("{}.repeat(({length}) / {n} + 1)", quoted(&one)),
+        };
+        Ok(Text { full: code.clone(), code, size, is_constant: false, varies: true })
     }
 
     /// The number which a place is, if its bytes are used as they are: in a MOVE
@@ -153,9 +191,17 @@ impl Translator<'_> {
             return self.bytes_of(&Place { kind: std::rc::Rc::new(Kind::Number(n)), ..p.clone() });
         }
         if let Some(cut) = &p.cut {
-            let length = self.length_of(p, cut)?;
-            let all = self.text_of(&Place { cut: None, ..p.clone() })?;
-            let full = format!("{}.substring(0, {length})", all.full);
+            let length = self.length_after(0, p, cut)?;
+            let size = self.whole_size(p);
+            let all = self.text_of(&Place { cut: None, part: None, size, ..p.clone() })?;
+            let mut full = format!("{}.substring(0, {length})", all.full);
+            if let Some(part) = &p.part {
+                let (start, length, size) = self.part(part, size)?;
+                let length = if part.length.is_some() { format!(", {length}") } else { String::new() };
+                full = format!("Cobol.from({full}, {start}{length})");
+                let varies = part.length.as_ref().and_then(literal).is_none();
+                return Ok(Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies });
+            }
             return Ok(Text { code: format!("Cobol.strip({full})"), full, size: p.size, is_constant: false, varies: true });
         }
         let whole = self.whole_size(p);
@@ -210,11 +256,18 @@ impl Translator<'_> {
 
     /// The statement for `MOVE from TO to`.
     pub fn moved(&mut self, from: &Operand, to: &Place) -> Result<String> {
-        if to.cut.is_some() {
-            if matches!(from, Operand::Figurative(f) if *f != Figurative::Space) {
-                return self.no(format!("a constant for {}, whose length depends on an item", to.name));
-            }
-            let text = self.text(from, 1)?;
+        if let Some(cut) = &to.cut {
+            let known = to.part.as_ref().and_then(|p| literal(p.length.as_ref()?)).map(|n| n as usize);
+            let text = match (from, known) {
+                (Operand::Figurative(f), None) if *f != Figurative::Space => {
+                    let length = match &to.part {
+                        Some(part) => self.part_with_cut(to, part, cut)?.1,
+                        None => self.length_after(0, to, cut)?,
+                    };
+                    self.repeated(f, &length, self.whole_size(to))?
+                }
+                _ => self.text(from, known.unwrap_or(1))?,
+            };
             return self.moved_text(text, to);
         }
         if let Some(n) = self.number_as_bytes(to) {
@@ -242,11 +295,11 @@ impl Translator<'_> {
                 return self.no(format!("setting some of the digits of {}", to.name));
             }
             let whole = self.whole_size(to);
-            let (_, _, size) = self.part(part, whole)?;
-            if size == whole && !matches!(from, Operand::Text(_) | Operand::Item(_) | Operand::Figurative(Figurative::Space)) {
-                return self.no("a constant for a part of unknown length");
-            }
-            let text = self.text(from, size)?;
+            let (_, length, size) = self.part(part, whole)?;
+            let text = match from {
+                Operand::Figurative(f) if *f != Figurative::Space && size == whole => self.repeated(f, &length, whole)?,
+                _ => self.text(from, size)?,
+            };
             return self.replaced(text, to);
         }
         if let Operand::Text(t) = from {
@@ -285,10 +338,15 @@ impl Translator<'_> {
         }
         if let Some(cut) = &to.cut {
             // What is after its end stays as it is.
-            let length = self.length_of(to, cut)?;
-            let all = Place { cut: None, ..to.clone() };
+            let length = self.length_after(0, to, cut)?;
+            let all = Place { cut: None, part: None, size: self.whole_size(to), ..to.clone() };
             let (target, old) = (self.path(&all)?, self.text_of(&all)?.full);
             self.note_numbers(&all);
+            if let Some(part) = &to.part {
+                let (start, size, _) = self.part_with_cut(to, part, cut)?;
+                let code = format!("Cobol.replaceUsed({old}, {length}, {start}, {size}, {})", text.code);
+                return Ok(self.set_text(&all, &target, &code));
+            }
             return Ok(self.set_text(&all, &target, &format!("Cobol.replaceStart({old}, {length}, {})", text.code)));
         }
         let target = self.path(to)?;

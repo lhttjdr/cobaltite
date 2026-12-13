@@ -44,6 +44,8 @@ pub(crate) struct Areas {
     pub tested: HashSet<ItemId>,
     /// Groups with INITIALIZE.
     pub initialized: HashSet<ItemId>,
+    /// The same for those with an OCCURS DEPENDING ON which is not all used.
+    pub counted: HashSet<ItemId>,
     /// The methods for the items of the class which is being written.
     pub methods: Vec<String>,
 }
@@ -258,6 +260,25 @@ impl Translator<'_> {
             self.clear_all(item, 0, &mut out)?;
         }
         Ok(out.iter().map(put).collect())
+    }
+
+    /// The same for a group of whose last table only `count` occurrences are
+    /// used.
+    fn clearing_up_to_count(&self, group: ItemId) -> Result<Vec<String>> {
+        let table = self.table_in(group).expect("is why it is needed");
+        let (Some(own), Some(l)) = (self.program.items[group].layout, self.program.items[table].layout) else { return Ok(Vec::new()) };
+        let start = (l.offset - own.offset) as usize;
+        let put = |at: String, bytes: &[u8]| format!("put({at}, {}, {});", bytes.len(), characters(bytes));
+        let mut out = Vec::new();
+        for (at, bytes) in self.cleared(group)?.iter().filter(|(at, _)| *at < start) {
+            out.push(put((at + 1).to_string(), &bytes[..bytes.len().min(start - at)]));
+        }
+        out.push(format!("Objects.checkIndex(count, {});", l.occurrences + 1));
+        out.push("for (int i = 0; i < count; i++) {".into());
+        let one = self.cleared(table)?;
+        out.extend(one.iter().map(|(at, bytes)| format!("    {}", put(format!("{} + {} * i", start + at + 1, l.size), bytes))));
+        out.push("}".into());
+        Ok(out)
     }
 
     /// The characters of an item, with all of its occurrences, as they are
@@ -487,10 +508,15 @@ impl Translator<'_> {
         for c in self.items_in(group) {
             self.condition_methods(c, inner, "", &mut methods);
         }
-        if self.fields.areas.initialized.contains(&group) {
-            methods.extend([String::new(), format!("{inner}/** Sets numbers to zero, and text to spaces. */")]);
-            methods.push(format!("{inner}void initialize() {{"));
-            match self.clearing(group, "") {
+        for counted in [false, true] {
+            let needed = if counted { &self.fields.areas.counted } else { &self.fields.areas.initialized };
+            if !needed.contains(&group) {
+                continue;
+            }
+            methods.push(String::new());
+            methods.extend(crate::data::initialize_head(counted).into_iter().map(|l| format!("{inner}{l}")));
+            let lines = if counted { self.clearing_up_to_count(group) } else { self.clearing(group, "") };
+            match lines {
                 Ok(lines) => methods.extend(lines.into_iter().map(|l| format!("{inner}    {l}"))),
                 Err(e) => self.fail(e),
             }

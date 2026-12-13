@@ -82,7 +82,8 @@ interpreter decides what is right, and the tests compare with it.
   class with methods to get and set its items. All other data stay fields, and
   also a `REDEFINES` of which only one side is used.
 - **A group with OCCURS DEPENDING ON** always has all of its table. Only its text is
-  cut, with `substring`, where the group is used as a whole.
+  cut, with `substring`, where the group is used as a whole. `INITIALIZE` is a method
+  with the number of occurrences.
 - **STRING** is a sum of texts, put into its target by `Cobol.insert`. If the line
   before only clears the target, or the counter of `INSPECT TALLYING`, the
   statement sets it itself (`take_clearing`). What also takes something from its

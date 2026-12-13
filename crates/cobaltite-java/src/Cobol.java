@@ -86,6 +86,22 @@ final class Cobol {
         return strip(all.substring(0, start - 1) + pad(left(part, length), length) + all.substring(start - 1 + length));
     }
 
+    /** What a text has from a position on, with all spaces. */
+    static String from(String text, int start) {
+        return from(text, start, text.length() - start + 1);
+    }
+
+    static String from(String text, int start, int length) {
+        checkPart(text.length(), start, length);
+        return text.substring(start - 1, start - 1 + length);
+    }
+
+    /** With another text in a part of its first characters, which are those in use. */
+    static String replaceUsed(String text, int used, int start, int length, String part) {
+        checkPart(text.length(), 1, used);
+        return replace(text, used, start, length, part);
+    }
+
     /** With another text at the start, which has this length there. */
     static String replaceStart(String text, int length, String start) {
         return pad(left(start, length), length) + text.substring(length);

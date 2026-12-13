@@ -24,6 +24,17 @@ const VALUES: &str = "01 X PIC X(8) VALUE '  aBc d'.\n01 N PIC 9(3) VALUE 17.\n0
                       01 B PIC S9(9) COMP-5 VALUE 5.\n01 W PIC X(30) VALUE SPACES.\n01 V PIC X(12) VALUE ' -1234.50 '.\n01 D PIC 9(8) VALUE 20240229.\n01 R PIC S9(9)V9(4).\n\
                       01 L PIC 9(17) VALUE 12345678901234567.\n01 C PIC X VALUE 'A'.";
 
+/// The number of occurrences is not in the group, which can have a second
+/// description.
+const COUNTED: &str = "01 N PIC 99 VALUE 2.\n01 W PIC X(20).\n01 I PIC 9 VALUE 3.\n01 G.\n 05 A PIC 9(3) VALUE 123.\n 05 H.\n  10 B PIC X VALUE 'b'.\n  10 E OCCURS 0 TO 4 DEPENDING ON N.\n   15 E1 PIC 99 VALUE 45.\n   15 E2 PIC X VALUE 'e'.";
+const COUNTED_VIEW: &str = "01 N PIC 99 VALUE 2.\n01 W PIC X(20).\n01 I PIC 9 VALUE 3.\n01 G.\n 05 A PIC 9(3) VALUE 123.\n 05 H.\n  10 B PIC X VALUE 'b'.\n  10 E OCCURS 0 TO 4 DEPENDING ON N.\n   15 E1 PIC 99 VALUE 45.\n   15 E2 PIC X VALUE 'e'.\n01 V REDEFINES G.\n 05 V1 PIC X(5).";
+const SHORT: &str = "01 N PIC 99 VALUE 2.\n01 I PIC 9 VALUE 0.\n01 G.\n 05 T PIC 99 OCCURS 1 TO 5 DEPENDING ON N VALUE 7.";
+const PARTS: &str = "DISPLAY G(2:3) '|' G(6:) '|' H(I:) '|' G(I + 1:I). IF H(1:1) = 'b' DISPLAY 'B'. MOVE 'xyz' TO H(1:1). MOVE '98' TO H(5:2).
+    DISPLAY G. MOVE '77' TO G(2:I). MOVE 0 TO N. DISPLAY G '|' H '|'. MOVE ZEROS TO G(1:3). DISPLAY G. MOVE 4 TO N. DISPLAY G.
+    MOVE ALL '10' TO H. DISPLAY G. MOVE ZERO TO H(8:). DISPLAY G. MOVE ALL '5' TO H(2:I). DISPLAY G. INSPECT H REPLACING ALL '5' BY '6'. DISPLAY G. MOVE G(3:) TO W. DISPLAY W.";
+const CLEARED: &str = "INITIALIZE H. MOVE 4 TO N. DISPLAY G. MOVE 3 TO N. INITIALIZE G. MOVE 4 TO N. DISPLAY G. MOVE 88 TO E1(1). MOVE 0 TO N. MOVE 'c' TO B. INITIALIZE G. MOVE 4 TO N. DISPLAY G.
+    MOVE 5 TO N. INITIALIZE G. DISPLAY 'NO'.";
+
 /// Data and statements.
 const ORDER: &str = "01 O-ALL.\n 05 O-KIND PIC X VALUE 'K'.\n 05 LINE-COUNT PIC 9 VALUE 2.\n 05 LINES-OF.\n  10 O-LINE OCCURS 0 TO 4 TIMES DEPENDING ON LINE-COUNT.\n   15 O-TEXT PIC X VALUE 'T'.\n   15 O-NO PIC XX VALUE '07'.\n01 X PIC X(20).";
 
@@ -124,6 +135,19 @@ const PROGRAMS: &[(&str, &str)] = &[
              MOVE 0 TO LINE-COUNT. DISPLAY O-ALL '|' LINES-OF '|'. MOVE 'YY' TO LINES-OF. MOVE 2 TO LINE-COUNT. DISPLAY LINES-OF. IF LINES-OF = 'Z  def' DISPLAY 'SAME'."),
     (ORDER, "MOVE 2 TO LINE-COUNT. MOVE 'X3UVWRST000' TO O-ALL. DISPLAY LINE-COUNT O-ALL. MOVE SPACES TO LINES-OF. DISPLAY O-ALL '|'. MOVE ALL 'ab' TO X. MOVE X TO LINES-OF. DISPLAY O-ALL '|'.
              STRING LINES-OF DELIMITED BY SIZE '!' DELIMITED BY SIZE INTO X. DISPLAY X. EVALUATE LINES-OF WHEN 'ababababa' DISPLAY 'AB' WHEN OTHER DISPLAY 'NO' END-EVALUATE. MOVE 5 TO LINE-COUNT. DISPLAY O-ALL. DISPLAY 'NO'."),
+    (COUNTED, PARTS),
+    (COUNTED_VIEW, "IF V1 = SPACES DISPLAY V1. MOVE '12' TO V1(1:2). INITIALIZE H. MOVE 4 TO N. DISPLAY G. MOVE 3 TO N. INITIALIZE G. MOVE 4 TO N. DISPLAY G. MOVE ALL '21' TO H. MOVE ALL '3' TO H(8:). MOVE 4 TO N. DISPLAY G G(4:I). MOVE 0 TO N. INITIALIZE G. MOVE 4 TO N. DISPLAY G H(2:)."),
+    (COUNTED, CLEARED),
+    (COUNTED_VIEW, "DISPLAY V1. MOVE 5 TO N. INITIALIZE G. DISPLAY 'NO'."),
+    (ORDER, "MOVE 3 TO LINE-COUNT. INITIALIZE LINES-OF. MOVE 4 TO LINE-COUNT. DISPLAY O-ALL. INITIALIZE O-ALL. MOVE 4 TO LINE-COUNT. DISPLAY O-ALL. MOVE 'zz' TO O-ALL(3:2). DISPLAY O-ALL(2:4)."),
+    // Not within what is used, though there is storage.
+    (COUNTED, "MOVE 1 TO N. DISPLAY G(7:1). DISPLAY G(8:1). DISPLAY 'NO'."),
+    (COUNTED, "MOVE 1 TO N. MOVE 'q' TO G(7:1). MOVE 'q' TO G(7:2). DISPLAY 'NO'."),
+    (COUNTED, "MOVE 0 TO N. DISPLAY H(1:). DISPLAY H(2:). DISPLAY 'NO'."),
+    (COUNTED, "MOVE 5 TO N. DISPLAY G(1:1). DISPLAY 'NO'."),
+    (COUNTED, "MOVE 5 TO N. MOVE 'a' TO G(1:1). DISPLAY 'NO'."),
+    (SHORT, "INITIALIZE G. MOVE 4 TO N. DISPLAY G. DISPLAY G(1:I). DISPLAY 'NO'."),
+    ("01 I PIC 9 VALUE 3.\n01 X PIC X(8) VALUE 'abcdefgh'.", "MOVE ZEROS TO X(2:I). DISPLAY X. MOVE ALL 'xyz' TO X(I:). DISPLAY X. MOVE HIGH-VALUES TO X(I:1). IF X(3:1) = HIGH-VALUE DISPLAY 'HIGH'."),
     (ORDER, "MOVE 6 TO LINE-COUNT. MOVE 'A' TO LINES-OF. DISPLAY 'NO'."),
     // MOVE and editing.
     (N, "MOVE 42 TO N MOVE N TO X DISPLAY X '|'. MOVE 'ABCDEFG' TO X DISPLAY X. MOVE '12' TO N DISPLAY N. MOVE '123' TO X MOVE X TO N
@@ -397,11 +421,8 @@ fn what_is_refused() {
     refused("01 X PIC X(9).", "MOVE '中文' TO X.", "characters other than ASCII");
     refused(N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY N.", "EXIT SECTION");
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";
-    refused(table, "DISPLAY G(1:2).", "a part of G, whose length depends on an item");
-    refused(table, "MOVE ZERO TO G.", "a constant for G, whose length depends on an item");
     refused(table, "IF G = ZERO DISPLAY N.", "comparing a constant with a text of unknown length");
     refused(&table.replace("N PIC 9", "N PIC S9"), "DISPLAY G.", "whose length depends on an item with a sign");
-    refused(table, "INITIALIZE G.", "whose length depends on an item");
     refused("01 D COMP-2.", "MOVE 1 TO D.", "not supported: D has USAGE Double");
     refused("01 X PIC X(5) EXTERNAL.", "DISPLAY X.", "not supported in Java: EXTERNAL data");
     refused("01 T.\n 05 E PIC X OCCURS 3.", "SORT E ASCENDING.", "not supported in Java: SORT");
