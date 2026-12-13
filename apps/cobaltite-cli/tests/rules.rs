@@ -44,3 +44,37 @@ fn rules_from_files() {
     assert_eq!(out.trim(), "XA", "{error}");
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// Executed by us with the rules of a compiler, the programs of `probe` find these
+/// same rules. For those of GnuCOBOL, cobc displays the same.
+#[test]
+fn probing_ourselves() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-probe-self-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let run = |arguments: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&folder).output().unwrap();
+    assert!(run(&["probe", "-o", "programs"]).status.success());
+    let mut programs: Vec<_> = std::fs::read_dir(folder.join("programs")).unwrap().map(|e| e.unwrap().path()).collect();
+    programs.sort();
+    // COMP-X and pointers; then PIC X with COMP-5, numbers which are too long for IBM,
+    // and hexadecimal floats.
+    let programs_not_supported = ["PROBE04", "PROBE05", "PROBE07", "PROBE08", "PROBE12"];
+    for (dialect, refused) in [("GC", vec![]), ("IBM", vec!["PROBE03", "PROBE10", "PROBE17", "PROBE18", "PROBE21"])] {
+        let (mut displayed, mut not_executed) = (String::new(), Vec::new());
+        for p in &programs {
+            let out = run(&["run", "--dialect", dialect, p.to_str().unwrap()]);
+            let text = String::from_utf8(out.stdout).unwrap();
+            if !text.contains("RULE ") {
+                not_executed.push((p.file_stem().unwrap().to_str().unwrap().to_string(), String::from_utf8(out.stderr).unwrap()));
+            }
+            displayed += &text;
+        }
+        std::fs::write(folder.join("out.txt"), &displayed).unwrap();
+        let file = String::from_utf8(run(&["probe", "out.txt", "--dialect", dialect]).stdout).unwrap();
+        assert!(file.contains("name = ") && !file.contains("\n["), "{dialect}: {file}\n{displayed}");
+        let names: Vec<&str> = not_executed.iter().map(|n| n.0.as_str()).collect();
+        let mut refused: Vec<&str> = programs_not_supported.iter().chain(&refused).copied().collect();
+        refused.sort();
+        assert_eq!(names, refused, "{dialect}: {not_executed:#?}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}

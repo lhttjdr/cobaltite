@@ -1,0 +1,9 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROBE22.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  N PIC S9(3)V99 COMP-5 VALUE 1.5.
+       PROCEDURE DIVISION.
+       MAIN-PARAGRAPH.
+           DISPLAY 'RULE run.display-comp-5 shown:' N.
+           STOP RUN.

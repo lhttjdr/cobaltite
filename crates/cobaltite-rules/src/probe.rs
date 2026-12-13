@@ -4,11 +4,61 @@
 //! There are several programs, as one which uses something the compiler does not
 //! have does not compile. They are in COBOL 85 as far as possible. Each item is in
 //! a group before a `#`, so the place of that tells where the item ends.
+//!
+//! The programs from PROBE13 on each try out how programs are executed, for one
+//! rule in `run`.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
+use toml_edit::Value;
+
+use crate::run::Run;
 use crate::{Alignment, Rules, Sizes};
+
+/// These display `RULE`, the key and its value; or else `other`, if it is neither of
+/// those which we know.
+const RUN_PROGRAMS: [(&str, &str); 18] = [
+    ("PROBE13", include_str!("../probe/PROBE13.cbl")),
+    ("PROBE14", include_str!("../probe/PROBE14.cbl")),
+    ("PROBE15", include_str!("../probe/PROBE15.cbl")),
+    ("PROBE16", include_str!("../probe/PROBE16.cbl")),
+    ("PROBE17", include_str!("../probe/PROBE17.cbl")),
+    ("PROBE18", include_str!("../probe/PROBE18.cbl")),
+    ("PROBE19", include_str!("../probe/PROBE19.cbl")),
+    ("PROBE20", include_str!("../probe/PROBE20.cbl")),
+    ("PROBE21", include_str!("../probe/PROBE21.cbl")),
+    ("PROBE22", include_str!("../probe/PROBE22.cbl")),
+    ("PROBE23", include_str!("../probe/PROBE23.cbl")),
+    ("PROBE24", include_str!("../probe/PROBE24.cbl")),
+    ("PROBE25", include_str!("../probe/PROBE25.cbl")),
+    ("PROBE26", include_str!("../probe/PROBE26.cbl")),
+    ("PROBE27", include_str!("../probe/PROBE27.cbl")),
+    ("PROBE28", include_str!("../probe/PROBE28.cbl")),
+    ("PROBE29", include_str!("../probe/PROBE29.cbl")),
+    ("PROBE30", include_str!("../probe/PROBE30.cbl")),
+];
+
+/// The rules which these find, and what it means if a program says `started` and
+/// nothing after that, as it was ended by an error.
+const RUN_RULES: [(&str, Option<&str>); 16] = [
+    ("arithmetic", None),
+    ("division-by-zero", Some("error")),
+    ("data-without-value", None),
+    ("max-digits", None),
+    ("return-code", None),
+    ("length-digits", None),
+    ("floating-point", None),
+    ("display-comp-5", None),
+    ("whole-groups", None),
+    ("on-exception-after-display", None),
+    ("program-names", None),
+    ("inspect", None),
+    ("external-records", Some("same-length")),
+    ("sort.return-after-end", Some("error")),
+    ("sort.records", None),
+    ("sort.sort-return", None),
+];
 
 /// What an item is measured for, and how it is described.
 struct Item {
@@ -55,7 +105,8 @@ pub fn programs() -> Vec<(&'static str, String)> {
         ("PROBE11", one("SYNC-INDEX", "INDEX", INDEX, true)),
         ("PROBE12", one("SYNC-ADDRESS", "POINTER", NULL, true)),
     ];
-    all.into_iter().map(|(name, items)| (name, program(name, &items))).collect()
+    let sizes = all.into_iter().map(|(name, items)| (name, program(name, &items)));
+    sizes.chain(RUN_PROGRAMS.iter().map(|(name, text)| (*name, text.replace('\r', "")))).collect()
 }
 
 /// In fixed format.
@@ -98,13 +149,21 @@ fn program(name: &str, items: &[Item]) -> String {
 /// or characters.
 type Measured = BTreeMap<String, BTreeMap<u64, u64>>;
 
-fn read(output: &str) -> Result<Measured, String> {
-    let mut all = Measured::new();
+/// What they displayed for the rules in `run`, by key.
+type Executed = BTreeMap<String, Vec<String>>;
+
+fn read(output: &str) -> Result<(Measured, Executed), String> {
+    let (mut all, mut run) = (Measured::new(), Executed::new());
     for line in output.lines() {
         // There can be other text around it, as in the log of a job.
         let Some((_, rest)) = line.split_once("RULE ") else { continue };
         let words: Vec<&str> = rest.split_whitespace().take(3).collect();
         let wrong = || format!("this is not what the programs display: {}", line.trim());
+        if let Some(key) = words.first().and_then(|w| w.strip_prefix("run.")) {
+            let value = words.get(1).filter(|_| RUN_RULES.iter().any(|r| r.0 == key)).ok_or_else(wrong)?;
+            run.entry(key.to_string()).or_default().push(value.to_string());
+            continue;
+        }
         let [kind, n, bytes] = words[..] else { return Err(wrong()) };
         let number = |t: &str| t.parse::<u64>().map_err(|_| wrong());
         let (n, bytes) = (number(n)?, number(bytes)?);
@@ -116,16 +175,40 @@ fn read(output: &str) -> Result<Measured, String> {
             return Err(format!("there are two results for {kind} {n}: {} and {bytes}", before.unwrap()));
         }
     }
-    if all.is_empty() {
+    if all.is_empty() && run.is_empty() {
         return Err("there is no output of the programs in it: no line has RULE in it".into());
     }
-    Ok(all)
+    Ok((all, run))
+}
+
+/// The value of a rule in `run`, or `None` if it is none of those which we know.
+fn run_value(key: &str, ended: Option<&str>, displayed: &[String]) -> Result<Option<Value>, String> {
+    let mut values: Vec<&str> = displayed.iter().map(String::as_str).filter(|v| *v != "started").collect();
+    values.dedup();
+    let number = |v: &str| v.parse::<i64>().map_err(|_| format!("run.{key} cannot be {v}"));
+    if key == "max-digits" {
+        // One program for each number, which is only there if it was compiled.
+        let all = values.iter().map(|v| number(v)).collect::<Result<Vec<_>, _>>()?;
+        return Ok(all.into_iter().max().map(Value::from));
+    }
+    let value = match values[..] {
+        [] => ended.ok_or_else(|| format!("there is no value for run.{key}"))?,
+        [one] => one,
+        _ => return Err(format!("there are different results for run.{key}: {}", values.join(" and "))),
+    };
+    Ok(match (key, value) {
+        (_, "other") => None,
+        // 1.5 as S9(3)V99.
+        ("display-comp-5", v) => Some(if v.contains(['.', ',']) { "as-described" } else { "as-integer" }.into()),
+        ("length-digits", v) if v != "as-needed" => Some(number(v)?.into()),
+        (_, v) => Some(v.into()),
+    })
 }
 
 /// A rule file with what was measured and is different from `base`, which are the
 /// rules with the names in `extends`.
 pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Result<String, String> {
-    let measured = read(output)?;
+    let (measured, executed) = read(output)?;
     let mut sections: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     let (mut same, mut missing) = (Vec::new(), Vec::new());
     let s = &base.storage;
@@ -214,6 +297,27 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
             }
             _ => missing.push(full),
         }
+    }
+
+    // Those for which there is no program are never measured.
+    let all = Run::default().complete().err().unwrap_or_default();
+    let unmeasured = all.iter().filter(|k| !k.strip_prefix("run.").is_some_and(|k| executed.contains_key(k)));
+    missing.extend(unmeasured.map(|k| k.to_string()));
+    for (key, ended) in RUN_RULES {
+        let Some(displayed) = executed.get(key) else { continue };
+        let value = run_value(key, ended, displayed)?;
+        let mut run = base.run;
+        run.set(key, value.as_ref()).map_err(|e| format!("run.{key} {e}"))?;
+        if run == base.run {
+            same.push(format!("run.{key}"));
+            continue;
+        }
+        let (section, key) = match key.split_once('.') {
+            Some(("sort", key)) => ("run.sort", key),
+            _ => ("run", key),
+        };
+        let value = value.map_or("\"unknown\"".into(), |v| v.to_string().trim().to_string());
+        sections.entry(section).or_default().push(format!("{key} = {value}"));
     }
 
     let quoted = |t: &str| format!("\"{}\"", t.replace('\\', "/").replace('"', ""));

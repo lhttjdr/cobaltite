@@ -53,6 +53,8 @@ Still open:
 - `OCCURS DEPENDING ON` is not compared with the compiler.
 - The other `-std` than `ibm` and `mf`, and 32-bit, have no rules. For these two:
   `--rules GC,GC+IBM` and `GC,GC+MF`.
+- `-std=mf` fills data without a `VALUE` with spaces. `data-without-value` has no such value yet, so
+  programs are not executed with `GC,GC+MF`.
 - "GnuCOBOL (64-bit)" is in the compiler list of the desktop application, but nobody
   has selected it there and looked at the layouts yet.
 

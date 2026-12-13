@@ -359,7 +359,7 @@ EBCDIC. GnuCOBOL is the test: the file made with it must be the same as the buil
 one. Whether results may be published depends on the licence of the compiler.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have:
+compilers have. So is the second, for 16 of the 27 rules in `run`:
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on
@@ -372,8 +372,21 @@ have, or not in all the sizes; the rule file says what was not measured. Those r
 then as in the file it extends, so look at them. The rules for `SYNCHRONIZED` on a
 group, `placing`, `bit`, `COMP-X` with `SYNCHRONIZED` and `usage` are not measured.
 
+The programs from `PROBE13` on are for `run`, with one rule each:
+
+- **Some may end with an error**, such as the one which divides by zero. That is a result
+  too, so keep what it displayed before.
+- If the compiler does neither of what we know, the rule is `"unknown"` in the file, and
+  `cobaltite run` refuses to execute programs with it.
+- For `max-digits`, only 18, 31 and 38 are tried.
+- There are none for `accept`, `run.files`, `sort.missing-files` and `sort.file-status`,
+  which need input or files.
+
 With cobc 3.2, the files which are made from the output with `-std=default`, `ibm` and
-`mf` agree with the built-in rules, whichever rules they extend. `PIC X` with `COMP-5`
+`mf` agree with the built-in rules, whichever rules they extend. This also found two
+which were missing: with `-std=ibm` data without a `VALUE` is `LOW-VALUES`, and with
+`-std=mf` it is all spaces, even numbers, for which there is no rule. `cobaltite run`
+finds its own rules as well, with those of `IBM` and `GC`. `PIC X` with `COMP-5`
 or `COMP-X` is only tried with up to 8 characters.
 
 ## Decisions
@@ -401,7 +414,8 @@ Each step is useful without the next:
 1. Storage rules. **Done**, with `names.assign-to-items`, `types.compute-addresses`,
    `calls.numeric-literals`,
    and the program to find them.
-2. Run-time rules (**done**), and programs to find these too.
+2. Run-time rules, and programs to find these too. **Done**, except for those which
+   need files or input.
 3. What can be moved and compared.
 4. Extending grammars and the marks (**done**), then the marks of the built-in
    statements, which is only worth it if the table in Rust gets in the way.

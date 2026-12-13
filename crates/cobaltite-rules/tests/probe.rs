@@ -10,6 +10,9 @@ const MEASURED: [(&str, &str, &[&str]); 3] = [
     ("mf", include_str!("probe/cobc-3.2-mf.txt"), &["GC", "GC+MF"]),
 ];
 
+/// These need files, or input.
+const NO_PROGRAM: [&str; 4] = ["run.files.", "run.accept", "run.sort.missing-files", "run.sort.file-status"];
+
 fn load(names: &[String]) -> Rules {
     Rules::load(names, Path::new("")).unwrap()
 }
@@ -19,7 +22,10 @@ fn file(output: &str, extends: &[String]) -> String {
 }
 
 fn is_all_the_same(file: &str) -> bool {
-    !file.contains("\n[") && !file.contains("Not measured")
+    // Nothing which is measured is missing.
+    let missing = file.split_once("# Not measured:").map_or("", |m| m.1).lines().filter(|l| l.starts_with("#   "));
+    let missing: Vec<&str> = missing.filter(|l| !NO_PROGRAM.iter().any(|n| l.contains(n))).collect();
+    !file.contains("\n[") && missing.is_empty()
 }
 
 #[test]
@@ -49,9 +55,26 @@ fn output_which_cannot_be_right() {
     assert!(of("RULE INDEX 01 0004\nRULE INDEX 01 0008").contains("two results for INDEX 1"));
     assert!(of("RULE COMP-S 01 0002").contains("the output for COMP-S is not complete"));
     assert!(of("RULE ADDRESS 01 0060").contains("could not measure ADDRESS 1"));
+    assert!(of("RULE run.inspect by-phrase\nRULE run.inspect by-position").contains("different results for run.inspect"));
+    assert!(of("RULE run.inspect sideways").contains("run.inspect must be"));
+    assert!(of("RULE run.colour blue").contains("not what the programs display"));
     // There can be more on each line.
     let log = "12.01.07 JOB1 RULE INDEX 01 0008 ";
     assert!(probe::rules(log, "new", &load(&["IBM".into()]), &[]).unwrap().contains("[storage]\nindex = 8\n"));
+}
+
+#[test]
+fn how_programs_are_executed() {
+    let of = |output: &str, base: &str| probe::rules(output, "new", &load(&[base.into()]), &[base.into()]).unwrap();
+    // It ended with an error.
+    assert!(of("RULE run.division-by-zero started", "GC").contains("[run]\ndivision-by-zero = \"error\"\n"));
+    assert!(of("RULE run.division-by-zero started", "IBM").contains("these:\n#   run.division-by-zero\n"));
+    assert!(of("RULE run.sort.return-after-end started", "GC").contains("[run.sort]\nreturn-after-end = \"error\"\n"));
+    // Neither of those which we know.
+    assert!(of("RULE run.inspect other", "GC").contains("[run]\ninspect = \"unknown\"\n"));
+    assert!(of("RULE run.max-digits 18\nRULE run.max-digits 31", "GC").contains("[run]\nmax-digits = 31\n"));
+    assert!(of("RULE run.length-digits 09", "GC").contains("[run]\nlength-digits = 9\n"));
+    assert!(of("RULE run.display-comp-5 shown:001.50", "GC").contains("[run]\ndisplay-comp-5 = \"as-described\"\n"));
 }
 
 /// In fixed format, the text ends in column 72.

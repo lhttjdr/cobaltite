@@ -129,3 +129,24 @@ RULE SYNC-FLOAT 01 0008
 RULE SYNC-DOUBLE 01 0016
 RULE SYNC-INDEX 01 0008
 RULE SYNC-ADDRESS 01 0016
+RULE run.arithmetic exact
+RULE run.division-by-zero started
+RULE run.division-by-zero ignored
+RULE run.data-without-value initialized
+RULE run.max-digits 18
+RULE run.max-digits 31
+RULE run.max-digits 38
+RULE run.return-code s9(9)-comp-5
+RULE run.length-digits as-needed
+RULE run.floating-point binary
+RULE run.display-comp-5 shown:+0000000150
+RULE run.whole-groups only-for-move
+RULE run.program-names same-case
+RULE run.inspect by-phrase
+RULE run.external-records started
+RULE run.external-records can-be-shorter
+RULE run.sort.return-after-end started
+RULE run.sort.return-after-end at-end
+RULE run.sort.records whole-area
+RULE run.sort.sort-return own
+RULE run.on-exception-after-display of-display

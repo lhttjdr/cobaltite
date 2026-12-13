@@ -2,6 +2,9 @@
 # -std=default.
 name = "GC+IBM"
 
+[run]
+data-without-value = "low-values"
+
 [storage.binary]
 signed = { 4 = 2, 9 = 4, 18 = 8 }
 unsigned = { 4 = 2, 9 = 4, 18 = 8 }
