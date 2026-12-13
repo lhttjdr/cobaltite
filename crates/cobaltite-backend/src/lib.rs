@@ -32,7 +32,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
 use cobaltite_api::{
-    ApiError, Backend, BackendInfo, BatchRow, CancelFlag, Dialect, FileIndex, FileStatus, GrammarText, IndexJob,
+    ApiError, Backend, BackendInfo, BatchRow, CancelFlag, CopyEntry, Dialect, FileIndex, FileStatus, GrammarText, IndexJob,
     IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place, QueryHit, QueryResult, Semantics, Severity,
 };
 use cobaltite_semantics::calls::{link_all, summarize, Finding, Settled, Unit};
@@ -154,6 +154,19 @@ impl CobaltiteBackend {
         })
     }
 
+    /// The COPY and EXEC SQL INCLUDE statements of a retained parse, as in the
+    /// index of a project. `settings` are those it was parsed with.
+    pub fn copies(&self, result: &ParseResult, settings: &ParserSettings) -> Result<Vec<CopyEntry>, ApiError> {
+        let (id, settings) = (result.parse_id, settings.clone());
+        let mut copies = self.main.call(move |w| {
+            let retained = w.parses.get(&id).ok_or_else(|| ApiError::new(format!("Unknown parse id {id}.")))?;
+            set_copybook_extensions(&settings);
+            Ok(index::copies(retained, &settings))
+        })?;
+        index::add_sql_includes(result, &mut copies);
+        Ok(copies)
+    }
+
     /// Number of parses currently kept (for tests).
     pub fn retained_count(&self) -> usize {
         self.main.call(|w| Ok(w.parses.len())).unwrap_or(0)
@@ -242,15 +255,20 @@ fn row(file: &str, settings: &ParserSettings, parsed: Result<(ParseResult, Vec<O
     }
 }
 
-fn index_file(w: &mut Worker, job: &IndexJob) -> Result<(FileIndex, Vec<Unit<Place>>), ApiError> {
-    let IndexJob { file, settings } = job;
-    let session::Parsed { result, retained } = w.session.parse_file(file, settings)?;
-    // Parsing only does this when it expands copybooks.
+/// To be done before looking for copybooks. Parsing only does it when it
+/// expands them.
+fn set_copybook_extensions(settings: &ParserSettings) {
     if !settings.preprocessing {
         let extensions: Vec<&str> =
             settings.copybook_extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();
         cobaltite_cobol::CobolFiles::global_mut().set_copybook_extensions(&extensions);
     }
+}
+
+fn index_file(w: &mut Worker, job: &IndexJob) -> Result<(FileIndex, Vec<Unit<Place>>), ApiError> {
+    let IndexJob { file, settings } = job;
+    let session::Parsed { result, retained } = w.session.parse_file(file, settings)?;
+    set_copybook_extensions(settings);
     let model = semantics::model(&retained, settings.dialect);
     let mut copies = index::copies(&retained, settings);
     index::add_sql_includes(&result, &mut copies);
@@ -359,7 +377,7 @@ impl Backend for CobaltiteBackend {
             // Others only matter to a file which is in the same project.
             let programs = {
                 let linked = linked.lock().unwrap();
-                if linked.files.contains(&retained.resource) { linked.programs.clone() } else { Arc::default() }
+                if linked.files.contains(&retained.file.name) { linked.programs.clone() } else { Arc::default() }
             };
             let parse_sql = |sql: &str| session.parse_sql(sql);
             Ok(semantics::semantics(retained, dialect, &Outside { programs: &programs, parse_sql: &parse_sql }))

@@ -227,9 +227,7 @@ pub(crate) fn place(retained: &Retained, node: &Rc<Tree>) -> Place {
         end: span.end,
         line: at.as_ref().map(|p| p.linenumber.max(0) as u32).or(span.line),
         column: at.as_ref().map(|p| p.position_in_line.max(0) as u32).or(span.column),
-        resource: at
-            .and_then(|p| p.resource_name().map(str::to_string))
-            .or_else(|| Some(retained.resource.clone())),
+        resource: Some(at.as_ref().map_or(&*retained.file.name, |p| retained.file.name_at(p)).to_string()),
     }
 }
 

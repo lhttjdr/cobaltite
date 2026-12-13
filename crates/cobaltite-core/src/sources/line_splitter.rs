@@ -241,9 +241,12 @@ impl LineSplitter {
     }
 }
 
-/// Java's `File.getCanonicalPath()`, falling back to the file name.
-fn canonical_name(file: &Path) -> Rc<str> {
-    match std::fs::canonicalize(file) {
+/// Java's `File.getCanonicalPath()`, falling back to the file name. This is
+/// what [`LineSplitter::for_file`] calls a file. The file need not exist, if
+/// its folder does.
+pub fn canonical_name(file: &Path) -> Rc<str> {
+    let in_folder = |_| Ok(std::fs::canonicalize(file.parent().unwrap_or(file))?.join(file.file_name().unwrap_or_default()));
+    match std::fs::canonicalize(file).or_else(in_folder) as std::io::Result<std::path::PathBuf> {
         Ok(p) => {
             let s = p.to_string_lossy().into_owned();
             // Windows verbatim paths: Java never reports these.

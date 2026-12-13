@@ -14,6 +14,7 @@ use std::path::{Component, Path, PathBuf};
 
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use cobaltite_api::{ParserSettings, ProjectFile, ProjectFileKind};
+use cobaltite_core::sources::canonical_name;
 
 pub use config::{update, Config, ConfigError, Copybooks, Override, ParserSection, ProjectSection, Source};
 pub use detect::{detect, looks_fixed, Detected};
@@ -45,7 +46,7 @@ impl Project {
     pub fn new(root: &Path, config: Config) -> Result<Project, ConfigError> {
         let exclude = globs(&config.project.exclude)?;
         let overrides = config.overrides.iter().map(|o| globs(&o.files)).collect::<Result<_, _>>()?;
-        Ok(Project { root: root.to_path_buf(), config, exclude, overrides })
+        Ok(Project { root: canonical(root), config, exclude, overrides })
     }
 
     pub fn root(&self) -> &Path {
@@ -65,7 +66,7 @@ impl Project {
     }
 
     fn resolve(&self, path: &str) -> PathBuf {
-        normalize(&self.root.join(path))
+        canonical(&normalize(&self.root.join(path)))
     }
 
     pub fn copybook_folders(&self) -> Vec<PathBuf> {
@@ -211,6 +212,16 @@ impl Project {
         out.sort_by(|a, b| a.path.cmp(&b.path));
         out.dedup_by(|a, b| a.path == b.path);
         out
+    }
+}
+
+/// The one name of a folder, if it is there. The parser calls files by theirs,
+/// and they are compared.
+fn canonical(folder: &Path) -> PathBuf {
+    if folder.exists() {
+        PathBuf::from(&*canonical_name(folder))
+    } else {
+        folder.to_path_buf()
     }
 }
 

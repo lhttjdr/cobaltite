@@ -3,6 +3,7 @@
 //! outline, messages and metrics. Also maps XPath results onto query hits.
 
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 use std::rc::Rc;
 
 use cobaltite_api::{
@@ -10,6 +11,7 @@ use cobaltite_api::{
     SqlPrecompiler, TokenInfo, TreeNode,
 };
 use cobaltite_core::data::{Data, Position, Replaced, Tag, Token, TokenRef};
+use cobaltite_core::sources::canonical_name;
 use cobaltite_core::targets::all_tokens;
 use cobaltite_core::trees::Tree;
 use cobaltite_xpath::{Mode, Node, Value};
@@ -31,7 +33,7 @@ pub struct Retained {
     pub mode: Mode,
     /// Brings names of its own.
     pub sql: SqlPrecompiler,
-    pub resource: String,
+    pub file: MainFile,
     node_ids: HashMap<*const Tree, u32>,
     spans: Vec<Span>,
 }
@@ -51,19 +53,42 @@ fn key(t: &TokenRef) -> *const Token {
     Rc::as_ptr(t)
 }
 
-fn location(resource: &str, start: &Position, end: &Position) -> Location {
+/// The file which is parsed. Positions have its canonical name, which can be
+/// another one than it was asked for by: with a link, a short name of Windows,
+/// or letters in another case. It is always called what it was asked for by.
+pub struct MainFile {
+    pub name: String,
+    canonical: Rc<str>,
+}
+
+impl MainFile {
+    fn new(name: &str) -> MainFile {
+        MainFile { name: name.to_string(), canonical: canonical_name(Path::new(name)) }
+    }
+
+    /// The name of the file which a position is in.
+    pub fn name_at<'a>(&'a self, at: &'a Position) -> &'a str {
+        at.resource_name().filter(|n| **n != *self.canonical).unwrap_or(&self.name)
+    }
+
+    fn has(&self, at: &Position) -> bool {
+        self.name_at(at) == self.name
+    }
+}
+
+fn location(file: &MainFile, start: &Position, end: &Position) -> Location {
     Location {
-        resource: start.resource_name().unwrap_or(resource).to_string(),
+        resource: file.name_at(start).to_string(),
         start: ApiPosition { line: start.linenumber.max(0) as u32, column: start.position_in_line.max(0) as u32 },
         end: ApiPosition { line: end.linenumber.max(0) as u32, column: end.position_in_line.max(0) as u32 },
     }
 }
 
-fn replacing_chain(resource: &str, replaced: Option<&Rc<Replaced>>) -> Vec<Location> {
+fn replacing_chain(file: &MainFile, replaced: Option<&Rc<Replaced>>) -> Vec<Location> {
     let mut out = Vec::new();
     let mut cur = replaced;
     while let Some(r) = cur {
-        out.push(location(resource, &r.start, &r.end));
+        out.push(location(file, &r.start, &r.end));
         cur = r.context.as_ref();
     }
     out
@@ -125,15 +150,15 @@ fn categories(t: &Token) -> Vec<String> {
 /// An inclusive range of token indices.
 type TokenRange = Option<(usize, usize)>;
 
-struct Builder<'a> {
-    resource: &'a str,
+struct Builder {
+    file: MainFile,
     tokens: Vec<TokenInfo>,
     index: HashMap<*const Token, usize>,
     node_ids: HashMap<*const Tree, u32>,
     spans: Vec<Span>,
 }
 
-impl Builder<'_> {
+impl Builder {
     fn tokens(&mut self, all: &[TokenRef]) {
         let mut previous_end = 0usize;
         for t in all {
@@ -141,7 +166,7 @@ impl Builder<'_> {
                 continue;
             }
             let ranges: Vec<_> =
-                t.ranges().iter().filter(|r| r.start.resource_name().is_none_or(|n| n == self.resource)).collect();
+                t.ranges().iter().filter(|r| self.file.has(&r.start)).collect();
             let from_main = !ranges.is_empty() && !t.is_replacement();
             let (start, end, line, column) = if from_main {
                 let first = &ranges[0].start;
@@ -159,7 +184,7 @@ impl Builder<'_> {
             let start = start.max(previous_end);
             let end = end.max(start);
             previous_end = end;
-            let source = if from_main { None } else { Some(location(self.resource, t.start(), t.end())) };
+            let source = if from_main { None } else { Some(location(&self.file, t.start(), t.end())) };
             self.index.insert(key(t), self.tokens.len());
             self.tokens.push(TokenInfo {
                 start,
@@ -169,7 +194,7 @@ impl Builder<'_> {
                 categories: categories(t),
                 tags: t.tags().iter().map(|g| g.name().to_string()).collect(),
                 source,
-                replacing: replacing_chain(self.resource, t.replaced()),
+                replacing: replacing_chain(&self.file, t.replaced()),
             });
         }
     }
@@ -242,7 +267,7 @@ impl Builder<'_> {
 }
 
 /// The text which came from copybooks.
-fn expansions(all: &[TokenRef], b: &Builder<'_>) -> Vec<Expansion> {
+fn expansions(all: &[TokenRef], b: &Builder) -> Vec<Expansion> {
     let mut out: Vec<Expansion> = Vec::new();
     let mut seen = HashSet::new();
     // Whether the last token was part of an expansion, and of an unfinished
@@ -253,7 +278,7 @@ fn expansions(all: &[TokenRef], b: &Builder<'_>) -> Vec<Expansion> {
         // What REPLACING puts into the text is the very token of that
         // phrase, each time.
         let replaced = !seen.insert(key(t)) || (inside && b.tokens[token].source.is_none() && t.is_replacement());
-        let source = b.tokens[token].source.as_ref().filter(|s| s.resource != b.resource);
+        let source = b.tokens[token].source.as_ref().filter(|s| s.resource != b.file.name);
         if !(replaced && inside) && source.is_none() {
             if inside {
                 out.last_mut().unwrap().at = b.tokens[token].start;
@@ -365,7 +390,7 @@ fn data_item_title(entry: &Rc<Tree>) -> Option<String> {
 /// `CobolOutlineTreeProcessor`, plus the divisions, the sections of the
 /// environment and data divisions, files (FD/SD) with their records, and
 /// level 01/77/78 data items.
-fn outline(tree: &Rc<Tree>, b: &Builder<'_>, out: &mut Vec<OutlineItem>) {
+fn outline(tree: &Rc<Tree>, b: &Builder, out: &mut Vec<OutlineItem>) {
     for c in tree.children() {
         let named = |n: &str| first_descendant(&c, n).map(|t| significant_text(&t)).unwrap_or_default();
         let node = c.name().unwrap_or_default();
@@ -421,18 +446,20 @@ fn records_under_files(items: Vec<OutlineItem>) -> Vec<OutlineItem> {
     out
 }
 
-fn message(severity: Severity, token: Option<&TokenRef>, text: &str, b: &Builder<'_>) -> Message {
+fn message(severity: Severity, token: Option<&TokenRef>, text: &str, b: &Builder) -> Message {
     let info = token.and_then(|t| b.index.get(&key(t))).map(|&i| &b.tokens[i]);
+    // Those of copybooks have the line and column of where they were inserted.
+    let own = info.filter(|t| t.source.is_none());
     Message {
         severity,
         text: text.to_string(),
-        line: info.map(|t| t.line).or_else(|| token.map(|t| t.start().linenumber.max(0) as u32)),
-        column: info.map(|t| t.column).or_else(|| token.map(|t| t.start().position_in_line.max(0) as u32)),
+        line: own.map(|t| t.line).or_else(|| token.map(|t| t.start().linenumber.max(0) as u32)),
+        column: own.map(|t| t.column).or_else(|| token.map(|t| t.start().position_in_line.max(0) as u32)),
         start: info.map(|t| t.start),
         end: info.map(|t| t.end),
         token_text: token.map(|t| t.text().to_string()),
         resource: Some(
-            token.and_then(|t| t.start().resource_name().map(String::from)).unwrap_or_else(|| b.resource.to_string()),
+            token.map_or(&*b.file.name, |t| b.file.name_at(t.start())).to_string(),
         ),
     }
 }
@@ -441,7 +468,7 @@ fn message(severity: Severity, token: Option<&TokenRef>, text: &str, b: &Builder
 /// parser.
 pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, sql: SqlPrecompiler) -> Converted {
     let mut b = Builder {
-        resource,
+        file: MainFile::new(resource),
         tokens: Vec::new(),
         index: HashMap::new(),
         node_ids: HashMap::new(),
@@ -486,7 +513,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, sql: SqlPrecom
         cloc: outcome.loc.comments,
     };
 
-    let Builder { tokens, node_ids, spans, .. } = b;
+    let Builder { file, tokens, node_ids, spans, .. } = b;
     Converted {
         tokens,
         expansions,
@@ -494,7 +521,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, sql: SqlPrecom
         outline: outline_items,
         messages,
         metrics,
-        retained: Retained { tree: outcome.tree, mode, sql, resource: resource.to_string(), node_ids, spans },
+        retained: Retained { tree: outcome.tree, mode, sql, file, node_ids, spans },
     }
 }
 
@@ -571,7 +598,7 @@ impl Retained {
             end: span.end,
             line: span.line,
             column: span.column,
-            resource: Some(self.resource.clone()),
+            resource: Some(self.file.name.clone()),
         }
     }
 }

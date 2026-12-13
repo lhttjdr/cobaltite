@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use cobaltite_api::*;
 use cobaltite_backend::CobaltiteBackend;
+use cobaltite_core::sources::canonical_name;
 use cobaltite_project::Workspace;
 
 struct Folder(PathBuf);
@@ -12,7 +13,9 @@ impl Folder {
     fn new(name: &str, files: &[(&str, &[u8])]) -> Folder {
         let root = std::env::temp_dir().join(format!("cobaltite-index-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        let f = Folder(root);
+        std::fs::create_dir_all(&root).unwrap();
+        // As a project calls it.
+        let f = Folder(PathBuf::from(&*canonical_name(&root)));
         for (p, b) in files {
             f.write(p, b);
         }
@@ -280,6 +283,35 @@ fn text_of_copybooks() {
     ]);
     let replaced = |t: &&cobaltite_api::ExpandedToken| t.replaced;
     assert_eq!(r.expansions[0].lines[1].tokens.iter().filter(replaced).map(|t| t.text.as_str()).collect::<String>(), "XX");
+}
+
+/// A file can be asked for by another name than its canonical one, which the
+/// parser uses: through a link, or by a short name of Windows.
+#[test]
+fn files_with_several_names() {
+    let f = Folder::new("names", &[
+        ("cobaltite.toml", CONFIG.as_bytes()),
+        ("src/PAYCALC.CBL", PAYCALC.as_bytes()),
+        ("copy/REC.cpy", b"       01 REC.\n          05 REC-ID PIC 9.\n          05 REC-NAME PIC X.\n"),
+    ]);
+    let b = CobaltiteBackend::new();
+    let mut w = Workspace::open(&f.0.join("copy").join("..")).unwrap();
+    assert_eq!(w.programs(), [f.path("src/PAYCALC.CBL")]);
+    let all = w.programs();
+    index(&b, &mut w, &all);
+    let copies = |c: &[CopyEntry]| c.iter().map(|c| (c.name.clone(), c.path.clone())).collect::<Vec<_>>();
+    let expected = [("REC".to_string(), Some(f.path("copy/REC.cpy"))), ("GONE".to_string(), None)];
+    assert_eq!(copies(&entry(&w, "PAYCALC.CBL").copies), expected);
+
+    let settings = w.project().settings_for(Path::new(&all[0]));
+    let path = f.path("src/../src/PAYCALC.CBL");
+    assert_ne!(path, all[0]);
+    let r = b.parse(&ParseRequest { path: path.clone(), settings }).unwrap();
+    assert_eq!(r.file, path);
+    assert!(r.tokens[0].source.is_none() && r.tokens[0].end > 0, "{:?}", r.tokens[0]);
+    assert_eq!(r.expansions.iter().map(|e| e.resource.clone()).collect::<Vec<_>>(), [f.path("copy/REC.cpy")]);
+    let missing = r.messages.iter().find(|m| m.text.contains("GONE")).unwrap();
+    assert_eq!(missing.resource, Some(path));
 }
 
 #[test]

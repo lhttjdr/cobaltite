@@ -14,7 +14,8 @@ impl Folder {
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();
             std::fs::write(p, bytes).unwrap();
         }
-        Folder(root)
+        // As a project calls it.
+        Folder(PathBuf::from(&*canonical_name(&root)))
     }
 }
 

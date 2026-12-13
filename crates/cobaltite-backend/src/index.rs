@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use cobaltite_api::{CallEntry, CopyEntry, Message, ParseResult, ParserSettings, Place, ProgramEntry, Severity, SkippedEntry};
 use cobaltite_cobol::copybooks::locate_by_name;
+use cobaltite_core::sources::canonical_name;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::{not_understood, text_of, Model};
 
@@ -91,7 +92,8 @@ pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Vec<Copy
             out.push(CopyEntry {
                 name: unquoted(&name).unwrap_or(&name).to_string(),
                 library,
-                path: path.map(|p| p.to_string_lossy().into_owned()),
+                // As in the positions of its text.
+                path: path.map(|p| canonical_name(&p).to_string()),
                 place: at,
             });
         });
