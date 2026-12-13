@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use crate::storage::{size_of, sync_alignment};
-use crate::syntax::has_text;
+use crate::syntax::{has_text, name_of};
 use crate::*;
 
 pub(crate) fn compute(p: &mut Program, dialect: Dialect) {
@@ -52,7 +52,14 @@ impl Layouter<'_> {
         let node = item.node.clone();
         let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
         // Clauses we do not handle, or text the grammar skipped.
-        let odd = ["typedefClause", "typeNameTypeClause", "sameAsClause", "anyLengthClause", "groupUsageClause"]
+        if let (None, Some(c)) = (item.type_of, ["typeNameTypeClause", "sameAsClause"].iter().find_map(|c| node.child_named(c))) {
+            let other = ["typeName", "dataName"].iter().find_map(|n| c.child_named(n)).map(|n| name_of(&n)).unwrap_or_default();
+            let what = if c.is_node_named("sameAsClause") { "one item" } else { "TYPEDEF" };
+            let text = format!("the length of {name} is not known: there is no {what} {other} before it");
+            self.p.issue(Certainty::Unsure, &node, text);
+            return None;
+        }
+        let odd = ["anyLengthClause", "groupUsageClause"]
             .into_iter()
             .find(|c| node.has_child(c));
         if let Some(c) = odd {
@@ -231,7 +238,7 @@ impl Layouter<'_> {
             return 1;
         }
         // GnuCOBOL ignores the clause of a group.
-        if self.dialect == Dialect::GnuCobol && !item.node.has_child("synchronizedClause") {
+        if self.dialect == Dialect::GnuCobol && !item.synchronized_itself {
             return 1;
         }
         size_of(item.picture.as_ref(), &item.usage, item.sign, self.dialect)

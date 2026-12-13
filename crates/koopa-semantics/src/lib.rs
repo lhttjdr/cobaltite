@@ -119,7 +119,7 @@ pub enum Section {
 
 /// A data description entry, except for levels 88 (see [`Condition`]) and 78
 /// (see [`Constant`]).
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct DataItem {
     pub level: u32,
     /// Upper case; `None` for FILLER.
@@ -141,6 +141,8 @@ pub struct DataItem {
     /// Level 66: the first and last item renamed.
     pub renames: Option<(ItemId, ItemId)>,
     pub synchronized: bool,
+    /// It has the clause itself or by its type, not only a group around it.
+    pub synchronized_itself: bool,
     /// National characters take 4 bytes instead of 2 (ENCODING of Fujitsu).
     pub utf32: bool,
     pub justified: bool,
@@ -149,6 +151,13 @@ pub struct DataItem {
     pub external: bool,
     /// The source text of the VALUE clause's literals.
     pub value: Option<String>,
+    /// The VALUE clause, which may be that of its type.
+    pub value_clause: Option<Rc<Tree>>,
+    /// The TYPEDEF it has by TYPE or USAGE, or the item it is the SAME AS.
+    pub type_of: Option<(ProgramId, ItemId)>,
+    /// What is in such an item is a copy, with the same nodes as this one:
+    /// where it is written in the source.
+    pub copy_of: Option<(ProgramId, ItemId)>,
     /// Something may be missing inside of it (see [`Program::gaps`]).
     pub incomplete: bool,
     /// Something may be missing right before it.
@@ -161,6 +170,11 @@ pub struct DataItem {
 impl DataItem {
     pub fn is_group(&self) -> bool {
         !self.children.is_empty()
+    }
+
+    /// Whether it is a TYPEDEF.
+    pub fn is_type(&self) -> bool {
+        self.node.has_child("typedefClause")
     }
 }
 
@@ -194,7 +208,7 @@ pub struct Occurs {
     pub variable: bool,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Condition {
     pub name: String,
     pub node: Rc<Tree>,
@@ -205,7 +219,7 @@ pub struct Condition {
     pub values: String,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Index {
     pub name: String,
     pub name_node: Rc<Tree>,
@@ -344,6 +358,13 @@ impl Program {
         item
     }
 
+    /// Whether it is in a TYPEDEF. The statements cannot name such items, only
+    /// their copies where the type is used.
+    pub fn is_in_type(&self, item: ItemId) -> bool {
+        let record = self.record_of(item);
+        record != item && self.items[record].is_type()
+    }
+
     /// All items for display, each with its nesting depth: records in source
     /// order, the items of a group below it, and a record's level 66 items
     /// after the others.
@@ -369,9 +390,12 @@ impl Program {
     /// The source text of the clauses which shape an item's storage, and for
     /// a record, the file it belongs to.
     pub fn clauses(&self, item: ItemId) -> String {
-        const CLAUSES: [&str; 7] = [
+        const CLAUSES: [&str; 10] = [
             "redefinesClause",
             "renamesClause",
+            "typedefClause",
+            "typeNameTypeClause",
+            "sameAsClause",
             "pictureClause",
             "usageClause",
             "signClause",

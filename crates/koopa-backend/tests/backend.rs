@@ -500,6 +500,44 @@ fn data_in_and_out_of_a_program() {
     assert_eq!(of(&flow.transfers[0].places[0]), "READ F");
 }
 
+/// What is in an item by TYPE is written elsewhere, but has its own place in
+/// its own record.
+#[test]
+fn semantics_of_types() {
+    let b = KoopaBackend::new();
+    let text = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 S TYPEDEF.
+           05 A PIC X(3).
+              88 C VALUE 'ABC'.
+       01 R.
+           05 FILLER PIC X.
+           05 X TYPE S.
+       PROCEDURE DIVISION.
+           MOVE 'ABC' TO A.
+           IF C STOP RUN.
+";
+    let r = b.parse_text("t.cbl", text.to_string(), &ParserSettings::default()).unwrap();
+    let s = b.semantics(r.parse_id, Dialect::Gc).unwrap();
+    assert!(s.messages.is_empty(), "{:?}", s.messages);
+    let at = |name: &str| s.definitions.iter().position(|d| d.name == name).unwrap();
+    let copies: Vec<_> = s.definitions.iter().filter_map(|d| Some((d.name.as_str(), d.copy_of?))).collect();
+    assert_eq!(copies, [("A OF X OF R", at("A OF S")), ("C OF A OF X OF R", at("C OF A OF S"))]);
+    assert_eq!(s.definitions[at("A OF X OF R")].place, s.definitions[at("A OF S")].place);
+    let rows: Vec<_> = s.layouts[0].rows.iter().map(|r| (r.name.as_str(), r.offset, r.definition)).collect();
+    let expected = [
+        ("S", Some(0), Some(at("S"))),
+        ("A", Some(0), Some(at("A OF S"))),
+        ("R", Some(0), Some(at("R"))),
+        ("FILLER", Some(0), None),
+        ("X", Some(1), Some(at("X OF R"))),
+        ("A", Some(1), Some(at("A OF X OF R"))),
+    ];
+    assert_eq!(rows, expected);
+}
+
 #[test]
 fn semantics_of_a_program_with_a_copybook() {
     let b = KoopaBackend::new();

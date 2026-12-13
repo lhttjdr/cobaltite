@@ -162,6 +162,8 @@ export interface DefinitionInfo {
   name: string;
   detail: string;
   layout: string | null;
+  /** What this is a copy of by TYPE, USAGE or SAME AS: an index into `Semantics.definitions`. */
+  copy_of: number | null;
   place: Place;
 }
 
@@ -182,6 +184,8 @@ export interface LayoutRow {
   occurs: number | null;
   moves: boolean;
   clauses: string;
+  /** Index into `Semantics.definitions`, if it has a name. */
+  definition: number | null;
   place: Place;
 }
 

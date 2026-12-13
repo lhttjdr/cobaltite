@@ -424,6 +424,10 @@ pub struct DefinitionInfo {
     /// Offset and length in bytes, for data items where they are known.
     #[serde(default)]
     pub layout: Option<String>,
+    /// For what is in an item by TYPE, USAGE or SAME AS: what it is a copy of,
+    /// an index into [`Semantics::definitions`]. Both have the same place.
+    #[serde(default)]
+    pub copy_of: Option<usize>,
     pub place: Place,
 }
 
@@ -457,6 +461,9 @@ pub struct LayoutRow {
     pub moves: bool,
     /// The clauses which shape the storage (PICTURE, USAGE, ...).
     pub clauses: String,
+    /// Index into [`Semantics::definitions`], if it has a name.
+    #[serde(default)]
+    pub definition: Option<usize>,
     pub place: Place,
 }
 

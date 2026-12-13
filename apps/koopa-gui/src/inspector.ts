@@ -1,6 +1,6 @@
 // What is at the cursor: the name there and what is known about it, the
 // syntax tree, and the token itself.
-import type { DefinitionInfo, LayoutRow, Location, ParseResult, Place, Semantics, TreeNode } from "./api";
+import type { LayoutRow, Location, ParseResult, Place, Semantics, TreeNode } from "./api";
 import { clear, h, Tabs } from "./dom";
 import type { Copied } from "./expansions";
 import { backendText, kindText, t } from "./i18n";
@@ -25,8 +25,6 @@ export const inText = (p: Place): p is Place & { start: number; end: number } =>
   p.start !== null && p.end !== null && p.end > p.start;
 
 const covers = (p: Place, offset: number): boolean => inText(p) && p.start <= offset && offset <= p.end;
-const samePlace = (a: Place, b: Place): boolean =>
-  a.line !== null && a.line === b.line && samePath(a.resource ?? "", b.resource ?? "");
 const startOf = (file: string): Place => ({ start: null, end: null, line: 1, column: 1, resource: file });
 
 type Item = HTMLElement & { expand?: () => void };
@@ -128,7 +126,7 @@ export class Inspector {
     if (!s) return null;
     const use = s.uses.find((u) => covers(u.place, offset));
     if (use) return use.definitions;
-    const d = s.definitions.findIndex((d) => covers(d.place, offset));
+    const d = s.definitions.findIndex((d) => d.copy_of === null && covers(d.place, offset));
     return d >= 0 ? [d] : null;
   }
 
@@ -140,7 +138,7 @@ export class Inspector {
     const all = s.definitions.map((_, i) => i).filter((i) => s.definitions[i].name.split(" OF ")[0].toUpperCase() === name);
     if (all.length <= 1) return all.length ? all : null;
     const here = (p: Place) => p.line === line && samePath(p.resource ?? "", resource);
-    const defined = all.filter((i) => here(s.definitions[i].place));
+    const defined = all.filter((i) => s.definitions[i].copy_of === null && here(s.definitions[i].place));
     if (defined.length === 1) return defined;
     return s.uses.find((u) => here(u.place) && u.definitions.some((i) => all.includes(i)))?.definitions ?? all;
   }
@@ -182,11 +180,12 @@ export class Inspector {
       ? s.uses.find((u) => covers(u.place, this.offset!))?.built_in ?? null : null;
     if (s && found?.length === 1) {
       const d = s.definitions[found[0]];
-      const here = s.uses.filter((u) => u.definitions.includes(found[0])).map((u) => u.place);
+      const its = (i: number) => i === found[0] || s.definitions[i].copy_of === found[0];
+      const here = s.uses.filter((u) => u.definitions.some(its)).map((u) => u.place);
       uses.push(d.place, ...here);
       el.append(this.heading(d.name, `${kindText(d.kind)} · `, this.definedAt(d.place)));
       if (d.detail) el.append(h("p", { class: "mono detail" }, backendText(d.detail)));
-      el.append(...this.bytes(d), this.usesSection(here));
+      el.append(...this.bytes(found[0]), this.usesSection(here));
     } else if (s && builtIn !== null) {
       el.append(this.heading(text, builtIn.startsWith("CICS") ? t.inspector.fromCics
         : builtIn.startsWith("HiRDB") ? t.inspector.fromHirdb : t.inspector.builtIn));
@@ -214,10 +213,9 @@ export class Inspector {
   }
 
   /** Where a data item is in its record. */
-  private bytes(d: DefinitionInfo): HTMLElement[] {
-    const short = d.name.split(" OF ")[0];
+  private bytes(definition: number): HTMLElement[] {
     for (const { rows } of this.semantics!.layouts) {
-      const i = rows.findIndex((r) => r.name === short && samePlace(r.place, d.place));
+      const i = rows.findIndex((r) => r.definition === definition);
       if (i < 0) continue;
       const row = rows[i];
       let top = i;

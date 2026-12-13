@@ -35,6 +35,42 @@ Still open:
 - "GnuCOBOL (64-bit)" is in the compiler list of the desktop application, but nobody
   has selected it there and looked at the layouts yet.
 
+## TYPEDEF and SAME AS
+
+The rules are in [typedef.md](typedef.md). Still open:
+
+- `SAME AS A OF B`: the grammar only takes one name, and skips the rest.
+- Not reported, although cobc refuses it: `PICTURE` or `USAGE` next to `TYPE`, a
+  `VALUE` both in the type and the item, and entries below an item with `TYPE`.
+- `koopa run` refuses programs with `OCCURS DEPENDING ON` in a type, because the
+  reference does not tell which copy is meant (`cut` in
+  `crates/koopa-ir/src/lower.rs`).
+- What Micro Focus does differently from GnuCOBOL has not been looked up.
+- Nobody has looked at this in the desktop application yet; only its types and
+  what it gets were checked.
+
+## Names which GnuCOBOL knows
+
+`koopa check --dialect GC` still reports these as not defined, in programs of the
+test suite of GnuCOBOL 3.2 which cobc compiles:
+
+- the special register `COB-CRT-STATUS` (56 times);
+- words taken for names where the grammar does not know the syntax: `MODE` and the
+  kinds of `ROUNDED` (`AWAY-FROM-ZERO`, `NEAREST-EVEN`, `TRUNCATION`, ...), `STATIC`
+  in `CALL`, `UNBOUNDED`, `OMITTED`;
+- names defined by `VARYING` in a data description, which is for `VALIDATE`;
+- keys made of several items (`SPLIT-KEY2`), and names of reports.
+
+To repeat it, take the programs out of the `AT_DATA` parts of
+`tests/testsuite.src/*.at` for which `AT_CHECK` expects the compiler to return 0.
+It is not known for each of the names left over why it is reported.
+
+## Calls
+
+- `EXEC CICS LINK` and `XCTL` with a `COMMAREA` are not compared with the
+  `LINKAGE SECTION` of the program which is called.
+- Numeric literals as arguments of `CALL` are not checked.
+
 ## Small gaps of the command line and the desktop application
 
 - Built-in copybooks only work in the desktop application, not in the command line.

@@ -13,7 +13,8 @@ pub(crate) fn programs(tree: &Rc<Tree>, parent: Option<ProgramId>, model: &mut M
     for c in tree.children() {
         if is_unit(&c) {
             let id = model.programs.len();
-            model.programs.push(program(&c, parent));
+            let p = program(&c, parent, &model.programs);
+            model.programs.push(p);
             programs(&c, Some(id), model);
         } else {
             programs(&c, parent, model);
@@ -28,7 +29,8 @@ fn part(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     })
 }
 
-fn program(unit: &Rc<Tree>, parent: Option<ProgramId>) -> Program {
+/// `before`: the programs of the file which come before this one.
+fn program(unit: &Rc<Tree>, parent: Option<ProgramId>, before: &[Program]) -> Program {
     let name = part(unit, "identificationDivision")
         .and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")))
         .map(|n| name_of(&n).trim_matches(['"', '\'']).to_string())
@@ -69,7 +71,8 @@ fn program(unit: &Rc<Tree>, parent: Option<ProgramId>) -> Program {
         p.environment(&d);
     }
     if let Some(d) = part(unit, "dataDivision") {
-        DataBuilder { p: &mut p, section: Section::Other, file: None, open: Vec::new(), last: None, after_gap: false }.walk(&d);
+        let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
+        DataBuilder { p: &mut p, before, section, file, open, last, after_gap: false }.walk(&d);
     }
     if let Some(d) = part(unit, "procedureDivision") {
         p.collect_procedures(&d, None);
@@ -253,6 +256,7 @@ fn token_after(node: &Rc<Tree>) -> Option<TokenRef> {
 
 struct DataBuilder<'a> {
     p: &'a mut Program,
+    before: &'a [Program],
     section: Section,
     file: Option<usize>,
     /// The items which are still open, from the level 01 item inwards.
@@ -425,8 +429,133 @@ impl DataBuilder<'_> {
         }
         self.varying(node, id);
         self.sql_type(node, id);
+        self.typed(node, id);
         self.open.push(id);
         self.last = Some(id);
+    }
+
+    /// TYPE, USAGE with the name of a type, and SAME AS: the item gets what the
+    /// other one has, and copies of all in it.
+    fn typed(&mut self, node: &Rc<Tree>, id: ItemId) {
+        let type_name = node.child_named("typeNameTypeClause").and_then(|c| c.child_named("typeName"));
+        let usage = || first_below(&node.child_named("usageClause")?, "typedefName");
+        let same = || node.child_named("sameAsClause").and_then(|c| c.child_named("dataName"));
+        let (name_node, found) = if let Some(n) = type_name.or_else(usage) {
+            let found = self.type_called(&name_of(&n), id);
+            (n, found)
+        } else if let Some(n) = same() {
+            let found = self.item_called(&name_of(&n), id);
+            (n, found)
+        } else {
+            return;
+        };
+        let Some((program, source)) = found else { return };
+        let outcome = Outcome::Resolved(Target { program, definition: Definition::Item(source) });
+        let name = name_of(&name_node);
+        self.p.references.push(Reference { name, qualifiers: Vec::new(), node: name_node, outcome });
+        self.copy(program, source, id);
+    }
+
+    /// An earlier TYPEDEF, in this program or a global one around it.
+    fn type_called(&self, name: &str, id: ItemId) -> Option<(ProgramId, ItemId)> {
+        let is_type = |x: &DataItem| x.is_type() && x.name.as_deref() == Some(name);
+        if let Some(i) = self.p.items[..id].iter().position(is_type) {
+            return Some((self.before.len(), i));
+        }
+        let mut around = self.p.parent;
+        while let Some(program) = around {
+            let p = &self.before[program];
+            if let Some(i) = p.items.iter().position(|x| is_type(x) && (x.global || p.is_object)) {
+                return Some((program, i));
+            }
+            around = p.parent;
+        }
+        None
+    }
+
+    /// The only earlier item with this name which is already complete.
+    fn item_called(&self, name: &str, id: ItemId) -> Option<(ProgramId, ItemId)> {
+        let is_open = |i: ItemId| self.open.contains(&i) && self.p.items[id].parent.is_some();
+        let mut found = (0..id).filter(|&i| {
+            self.p.items[i].name.as_deref() == Some(name) && self.p.items[i].level != 66 && !self.p.is_in_type(i) && !is_open(i)
+        });
+        let one = found.next()?;
+        found.next().is_none().then_some((self.before.len(), one))
+    }
+
+    fn copy(&mut self, program: ProgramId, source: ItemId, id: ItemId) {
+        let of = if program == self.before.len() { &*self.p } else { &self.before[program] };
+        let mut all = Vec::new();
+        collect(of, source, &mut all);
+        if of.items[source].parent.is_none() {
+            all.extend((0..of.items.len()).filter(|&i| of.items[i].level == 66 && of.items[i].parent == Some(source)));
+        }
+        let first = self.p.items.len();
+        let mut copies: HashMap<ItemId, ItemId> = all.iter().enumerate().map(|(n, &i)| (i, first + n)).collect();
+        copies.insert(source, id);
+
+        let from = of.items[source].clone();
+        let base = |level: u32| if level == 77 { 1 } else { level };
+        let to = &self.p.items[id];
+        let (level, section, sign) = (base(to.level), self.section, from.sign.or(to.sign));
+        let (synchronized, utf32) = (from.synchronized || to.synchronized, from.utf32 || to.utf32);
+        let copied = |i: ItemId| DataItem {
+            level: match of.items[i].level {
+                66 => 66,
+                l => (level + l.saturating_sub(base(from.level))).min(49),
+            },
+            parent: of.items[i].parent.map(|p| copies[&p]),
+            children: of.items[i].children.iter().map(|c| copies[c]).collect(),
+            section,
+            file: None,
+            redefines: of.items[i].redefines.map(|r| copies[&r]),
+            renames: of.items[i].renames.map(|(a, b)| (copies[&a], copies[&b])),
+            synchronized: of.items[i].synchronized || synchronized,
+            utf32: of.items[i].utf32 || utf32,
+            copy_of: Some(of.items[i].copy_of.unwrap_or((program, i))),
+            ..of.items[i].clone()
+        };
+        let items: Vec<DataItem> = all.iter().map(|&i| copied(i)).collect();
+        let conditions: Vec<Condition> =
+            of.conditions.iter().filter_map(|c| Some(Condition { item: *copies.get(&c.item)?, ..c.clone() })).collect();
+        let indexes: Vec<Index> =
+            of.indexes.iter().filter_map(|x| Some(Index { item: *copies.get(&x.item)?, ..x.clone() })).collect();
+
+        let to = &mut self.p.items[id];
+        to.children = from.children.iter().map(|c| copies[c]).collect();
+        to.type_of = Some((program, source));
+        // The USAGE of a group around it does not count, and the SIGN only for
+        // the item itself, not for what is in it.
+        to.usage = from.usage;
+        to.picture = to.picture.take().or(from.picture);
+        to.occurs = to.occurs.or(from.occurs);
+        if to.value_clause.is_none() {
+            (to.value_clause, to.value) = (from.value_clause, from.value);
+        }
+        to.sign = sign;
+        to.synchronized = synchronized;
+        to.synchronized_itself |= from.synchronized_itself;
+        to.utf32 = utf32;
+        to.justified |= from.justified;
+        to.blank_when_zero |= from.blank_when_zero;
+        // Not for SAME AS.
+        to.external |= from.external && from.node.has_child("typedefClause");
+        to.incomplete |= from.incomplete;
+
+        for item in items {
+            if let Some(name) = item.name.clone() {
+                self.p.define(&name, Definition::Item(self.p.items.len()));
+            }
+            self.p.items.push(item);
+        }
+        for c in conditions {
+            self.p.define(&c.name, Definition::Condition(self.p.conditions.len()));
+            self.p.conditions.push(c);
+        }
+        for x in indexes {
+            self.p.define(&x.name, Definition::Index(self.p.indexes.len()));
+            self.p.indexes.push(x);
+        }
     }
 
     /// Pro*COBOL makes a group of `NAME PIC X(n) VARYING`: NAME-LEN, with
@@ -508,12 +637,16 @@ impl DataBuilder<'_> {
             redefines: None,
             renames: None,
             synchronized: false,
+            synchronized_itself: false,
             utf32: false,
             justified: false,
             blank_when_zero: false,
             global: of.global,
             external: of.external,
             value: None,
+            value_clause: None,
+            type_of: None,
+            copy_of: None,
             incomplete: false,
             after_gap: false,
             layout: None,
@@ -578,11 +711,15 @@ impl DataBuilder<'_> {
             },
             synchronized: clause("synchronizedClause").is_some()
                 || parent.is_some_and(|i| self.p.items[i].synchronized),
+            synchronized_itself: clause("synchronizedClause").is_some(),
             justified: clause("justifiedClause").is_some(),
             blank_when_zero: clause("blankWhenZeroClause").is_some(),
             global: clause("globalClause").is_some(),
             external: clause("externalClause").is_some(),
             value: clause("valueClause").map(|v| text_after_keyword(&v)),
+            value_clause: clause("valueClause"),
+            type_of: None,
+            copy_of: None,
             incomplete: false,
             after_gap: std::mem::take(&mut self.after_gap) && parent.is_some(),
             layout: None,
@@ -661,6 +798,14 @@ impl DataBuilder<'_> {
             None => Outcome::Undefined,
         };
         self.p.references.push(Reference { name, qualifiers: Vec::new(), node: node.clone(), outcome });
+    }
+}
+
+/// What is in a group, from the outside to the inside.
+fn collect(p: &Program, id: ItemId, out: &mut Vec<ItemId>) {
+    for &c in &p.items[id].children {
+        out.push(c);
+        collect(p, c, out);
     }
 }
 

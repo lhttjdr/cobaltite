@@ -1,0 +1,156 @@
+//! TYPEDEF, and items which are like others by TYPE, USAGE or SAME AS. The
+//! lengths and which names are found are what GnuCOBOL 3.2 says.
+
+use koopa_parser::{CobolParser, ParserConfig, SourceFormat};
+use koopa_semantics::*;
+
+const T: &str = "01 S IS TYPEDEF.\n 05 A PIC 99 VALUE 7.\n  88 C VALUE 7.\n 05 B PIC X(3) OCCURS 4 INDEXED BY IX.\n\
+    05 R REDEFINES B PIC X(12).\n77 E PIC 9(4) COMP IS TYPEDEF VALUE 5.\n";
+
+fn model_of(source: &str) -> Model {
+    thread_local! {
+        static PARSER: CobolParser =
+            CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    }
+    let results = PARSER.with(|p| p.parse_string(source));
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    analyze(&results.tree.unwrap(), Options { dialect: Dialect::GnuCobol, initialized: true, ..Default::default() })
+}
+
+fn model(data: &str, procedure: &str) -> Model {
+    model_of(&format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
+         PROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n"
+    ))
+}
+
+#[track_caller]
+fn check(data: &str, procedure: &str, expected: &[&str]) {
+    let m = model(data, procedure);
+    let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+    assert_eq!(found, expected, "{data}\n{procedure}");
+}
+
+/// Offset and length of all in a record, with the names of what they are in.
+#[track_caller]
+fn check_layout(data: &str, record: &str, expected: &[&str]) {
+    let m = model(data, "CONTINUE.");
+    let p = &m.programs[0];
+    let shown = |i: usize| match p.items[i].layout {
+        Some(l) => format!("{} {}+{}", p.qualified_name(i), l.offset, l.size),
+        None => format!("{} ?", p.qualified_name(i)),
+    };
+    let is_in = |&(i, _): &(usize, usize)| p.items[p.record_of(i)].name.as_deref() == Some(record);
+    let found: Vec<String> = p.outline().into_iter().filter(is_in).map(|(i, _)| shown(i)).collect();
+    assert_eq!(found, expected, "{data}");
+}
+
+#[test]
+fn names_of_a_type_are_those_of_its_copies() {
+    check(T, "DISPLAY S. DISPLAY E.", &[]);
+    check(T, "DISPLAY A.", &["A is not defined"]);
+    check(T, "DISPLAY A OF S.", &["A OF S is not defined"]);
+    let one = format!("{T}01 X TYPE S.");
+    check(&one, "DISPLAY A. DISPLAY A OF X B(2). IF C DISPLAY 'Y'. SET IX TO 2.", &[]);
+    check(&one, "DISPLAY A OF S.", &["A OF S is not defined"]);
+    let two = format!("{T}01 X TYPE S.\n01 Y USAGE S.");
+    check(&two, "DISPLAY A.", &["A is ambiguous: it has 2 definitions"]);
+    check(&two, "DISPLAY A OF Y. IF C OF X DISPLAY 'Y'. SET IX OF Y TO 2.", &[]);
+    check("01 S TYPEDEF. 05 A PIC 9. 01 G. 05 X TYPE S. 05 Y TYPE S.", "DISPLAY A OF Y.", &[]);
+}
+
+#[test]
+fn layouts() {
+    let data = format!("{T}01 X TYPE S.");
+    check_layout(&data, "X", &["X 0+14", "A OF X 0+2", "B OF X 2+3", "R OF X 2+12"]);
+    let data = format!("{T}01 Z.\n 05 X TYPE S OCCURS 3.\n 05 Y USAGE E.");
+    check_layout(&data, "Z", &["Z 0+44", "X OF Z 0+14", "A OF X OF Z 0+2", "B OF X OF Z 2+3", "R OF X OF Z 2+12", "Y OF Z 42+2"]);
+    let data = format!("{T}01 S2 TYPEDEF. 05 M TYPE S. 05 N TYPE E.\n01 X TYPE S2.");
+    check_layout(
+        &data,
+        "X",
+        &["X 0+16", "M OF X 0+14", "A OF M OF X 0+2", "B OF M OF X 2+3", "R OF M OF X 2+12", "N OF X 14+2"],
+    );
+    check_layout("01 S. 05 A PIC 9(3). 01 X SAME AS S.", "X", &["X 0+3", "A OF X 0+3"]);
+    check_layout("01 S TYPEDEF COMP. 05 A PIC 9(4). 01 X TYPE S.", "X", &["X 0+2", "A OF X 0+2"]);
+    // Not the USAGE of a group around it, but its SIGN.
+    check_layout("01 S TYPEDEF PIC 9(4). 01 X COMP. 05 Y TYPE S.", "X", &["X 0+4", "Y OF X 0+4"]);
+    check_layout("01 S TYPEDEF PIC S9(4). 01 X SIGN LEADING SEPARATE. 05 Y TYPE S.", "X", &["X 0+5", "Y OF X 0+5"]);
+    let data = "01 S TYPEDEF. 05 A PIC S9(3). 01 X SIGN LEADING SEPARATE. 05 Y TYPE S.";
+    check_layout(data, "X", &["X 0+3", "Y OF X 0+3", "A OF Y OF X 0+3"]);
+    let data = "01 S TYPEDEF PIC S9(5) COMP SYNC. 01 X. 05 F PIC X. 05 Y TYPE S.";
+    check_layout(data, "X", &["X 0+8", "F OF X 0+1", "Y OF X 4+4"]);
+    check_layout(
+        "01 S TYPEDEF. 05 A PIC 9. 05 B PIC 99. 66 R RENAMES A THRU B.\n01 X TYPE S.",
+        "X",
+        &["X 0+3", "A OF X 0+1", "B OF X 1+2", "R OF X 0+3"],
+    );
+}
+
+#[test]
+fn values() {
+    let m = model(&format!("{T}01 X TYPE E.\n01 Y TYPE S."), "CONTINUE.");
+    let p = &m.programs[0];
+    let value = |name: &str| p.items.iter().find(|i| i.name.as_deref() == Some(name)).unwrap().value.as_deref();
+    assert_eq!((value("X"), value("A")), (Some("5"), Some("7")));
+    assert!(p.items.iter().all(|i| i.value.is_some() == i.value_clause.is_some()));
+}
+
+#[test]
+fn levels() {
+    let m = model(&format!("{T}01 Z.\n 49 X TYPE S.\n77 Y TYPE S."), "CONTINUE.");
+    let levels: Vec<u32> = m.programs[0].outline().iter().map(|&(i, _)| m.programs[0].items[i].level).collect();
+    // S, E, Z, Y, each with what is in them.
+    assert_eq!(levels, [1, 5, 5, 5, 77, 1, 49, 49, 49, 49, 77, 5, 5, 5]);
+}
+
+#[test]
+fn names_within_a_type() {
+    let data = "01 S TYPEDEF. 05 N PIC 9. 05 B OCCURS 1 TO 5 DEPENDING ON N ASCENDING KEY K INDEXED BY I. 10 K PIC 9.\n\
+        01 X TYPE S.\n01 Y TYPE S.";
+    check(data, "SEARCH ALL B OF X WHEN K OF X(I OF X) = 1 CONTINUE. DISPLAY B OF Y(1).", &[]);
+    // It is the length of the table.
+    check(data, "MOVE 3 TO N OF X.", &[]);
+}
+
+#[test]
+fn types_of_a_containing_program() {
+    let source = |global: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 S IS TYPEDEF {global}.\n 05 A PIC 99.\nPROCEDURE DIVISION.\nCALL 'N'. STOP RUN.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. N.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X TYPE S.\n\
+             PROCEDURE DIVISION.\nDISPLAY A OF X.\nEND PROGRAM N.\nEND PROGRAM M.\n"
+        )
+    };
+    let m = model_of(&source("GLOBAL"));
+    assert!(m.programs.iter().all(|p| p.issues.is_empty()), "{:?}", m.programs[1].issues);
+    let x = &m.programs[1].items[0];
+    assert_eq!((x.layout.unwrap().size, x.type_of), (2, Some((0, 0))));
+    let m = model_of(&source(""));
+    let texts: Vec<&str> = m.programs[1].issues.iter().map(|i| i.text.as_str()).collect();
+    assert_eq!(texts, ["the length of X is not known: there is no TYPEDEF S before it", "A OF X is not defined"]);
+}
+
+#[test]
+fn types_which_are_not_there() {
+    let late = "01 X TYPE S.\n01 S PIC X TYPEDEF.";
+    check(late, "CONTINUE.", &["the length of X is not known: there is no TYPEDEF S before it"]);
+    check("01 X SAME AS S.", "CONTINUE.", &["the length of X is not known: there is no one item S before it"]);
+}
+
+#[test]
+fn subscripts() {
+    let data = format!("{T}01 Z.\n 05 X TYPE S OCCURS 5.");
+    check(&data, "DISPLAY B(5 4) A(5).", &[]);
+    check(&data, "DISPLAY B(5 4 1).", &["B needs 2 subscripts, but has 3"]);
+    check(&data, "DISPLAY B(6 4).", &["B has no occurrence 6, only 1 to 5"]);
+}
+
+#[test]
+fn references_to_the_type() {
+    let m = model(&format!("{T}01 X TYPE S.\n01 Y USAGE E."), "CONTINUE.");
+    let found: Vec<_> = m.programs[0].references.iter().map(|r| (r.name.as_str(), r.outcome.clone())).collect();
+    let item = |i| Outcome::Resolved(Target { program: 0, definition: Definition::Item(i) });
+    assert!(found.contains(&("S", item(0))) && found.contains(&("E", item(4))), "{found:?}");
+}
