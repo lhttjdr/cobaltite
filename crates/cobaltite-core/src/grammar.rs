@@ -597,6 +597,65 @@ impl Grammars {
         r
     }
 
+    /// What there must be in a text for `p` to match it. Asking this first is
+    /// much cheaper than a parse, when most texts will not match.
+    pub fn needed(&self, p: P) -> Needed {
+        self.needed_guarded(p, &mut HashSet::new())
+    }
+
+    fn needed_guarded(&self, p: P, visiting: &mut HashSet<P>) -> Needed {
+        use Node::*;
+        if !visiting.insert(p) {
+            return Needed::Nothing;
+        }
+        let needed = match &self.nodes[p] {
+            Scoped { body, .. } | Future { body } => self.needed_guarded(body.get(), visiting),
+            Sequence(ps) => {
+                let all = ps.iter().map(|&q| self.needed_guarded(q, visiting));
+                let mut all: Vec<Needed> = all.filter(|n| !matches!(n, Needed::Nothing)).collect();
+                match all.len() {
+                    0 => Needed::Nothing,
+                    1 => all.remove(0),
+                    _ => Needed::All(all),
+                }
+            }
+            Choice { alts: ps, .. } | Permuted { alts: ps, .. } => {
+                let mut any = Vec::new();
+                for &q in ps {
+                    match self.needed_guarded(q, visiting) {
+                        Needed::Nothing => {
+                            any.clear();
+                            break;
+                        }
+                        needed => any.push(needed),
+                    }
+                }
+                if any.is_empty() {
+                    Needed::Nothing
+                } else {
+                    Needed::Any(any)
+                }
+            }
+            Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q) | Counting(q) | Once(q) | At(q) => {
+                self.needed_guarded(*q, visiting)
+            }
+            As { body, .. } | Only { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+                self.needed_guarded(*body, visiting)
+            }
+            Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
+                self.needed_guarded(*target, visiting)
+            }
+            Keyword { word: t, .. } | Literal { text: t, .. } | Token { text: t, .. } | Number { text: t, .. } => {
+                Needed::Text(t.to_uppercase())
+            }
+            Dispatched { table, .. } => Needed::Any(table.keys().map(|k| Needed::Text(k.to_uppercase())).collect()),
+            Optional(_) | Star(_) | Not(_) | SkipTo(_) | Tree { .. } | Fail | Any { .. } | Eof { .. }
+            | Tagged { .. } | Ranged { .. } | Native { .. } => Needed::Nothing,
+        };
+        visiting.remove(&p);
+        needed
+    }
+
     /// A short description of a parser, for traces and debugging
     /// (mirrors the Java `toString`s).
     pub fn describe(&self, p: P) -> String {
@@ -648,6 +707,30 @@ impl Grammars {
             },
             Fail => "%%fail%%".into(),
             Native { name, .. } => name.to_string(),
+        }
+    }
+}
+
+/// What there must be in a text for a parser to match it (see
+/// [`Grammars::needed`]). A text may have all of this and still not match.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Needed {
+    /// Nothing that we know of.
+    Nothing,
+    /// This, in upper case, somewhere in the text.
+    Text(String),
+    All(Vec<Needed>),
+    Any(Vec<Needed>),
+}
+
+impl Needed {
+    /// Does the text have what is needed? It must be in upper case.
+    pub fn is_in(&self, text: &str) -> bool {
+        match self {
+            Needed::Nothing => true,
+            Needed::Text(t) => text.contains(t.as_str()),
+            Needed::All(all) => all.iter().all(|n| n.is_in(text)),
+            Needed::Any(any) => any.iter().any(|n| n.is_in(text)),
         }
     }
 }
