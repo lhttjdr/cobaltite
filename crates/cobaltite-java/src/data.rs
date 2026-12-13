@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Area, Condition, End, Expression, Operand, Operation, Place};
+use cobaltite_ir::{Area, Condition, End, Expression, Operand, Operation, Part, Phrase, Place, Region};
 use cobaltite_runtime::{Decimal, Number, Repr, SignPlace};
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Program, Section, Usage};
 
@@ -118,7 +118,40 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
                     place(remainder, &mut out);
                 }
                 Operation::Display { items, .. } => items.iter().for_each(|i| operand(i, &mut out)),
-                Operation::Fill { to, .. } => place(to, &mut out),
+                Operation::Fill { to, .. } | Operation::Accept { to, .. } => place(to, &mut out),
+                Operation::String { items, into, pointer } => {
+                    for (item, delimiter) in items {
+                        operand(item, &mut out);
+                        delimiter.iter().for_each(|d| operand(d, &mut out));
+                    }
+                    std::iter::once(into).chain(pointer).for_each(|p| place(p, &mut out));
+                }
+                Operation::Unstring { from, delimiters, into, pointer, tally } => {
+                    place(from, &mut out);
+                    delimiters.iter().for_each(|d| operand(&d.0, &mut out));
+                    let fields = into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter).chain(&f.count));
+                    fields.chain(pointer).chain(tally).for_each(|p| place(p, &mut out));
+                }
+                Operation::Tally { item, phrases } => {
+                    place(item, &mut out);
+                    for (p, counter) in phrases {
+                        phrase(p, &mut out);
+                        place(counter, &mut out);
+                    }
+                }
+                Operation::Replace { item, phrases } => {
+                    place(item, &mut out);
+                    for (p, by) in phrases {
+                        phrase(p, &mut out);
+                        operand(by, &mut out);
+                    }
+                }
+                Operation::Convert { item, from, to, region: r } => {
+                    place(item, &mut out);
+                    operand(from, &mut out);
+                    operand(to, &mut out);
+                    region(r, &mut out);
+                }
                 Operation::Write { record, advance, .. } => {
                     place(record, &mut out);
                     if let Some(cobaltite_ir::Advance::Lines(n)) = advance {
@@ -140,18 +173,34 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
     out
 }
 
-fn place<'p>(p: &'p Place, out: &mut Vec<&'p Place>) {
-    out.push(p);
-    p.subscripts.iter().for_each(|s| expression(&s.value, out));
-    if let Some(part) = &p.part {
-        expression(&part.start, out);
-        part.length.iter().for_each(|e| expression(e, out));
-    }
+fn phrase<'p>(p: &'p Phrase, out: &mut Vec<&'p Place>) {
+    p.pattern.iter().for_each(|o| operand(o, out));
+    region(&p.region, out);
 }
 
-fn operand<'p>(o: &'p Operand, out: &mut Vec<&'p Place>) {
-    if let Operand::Item(p) = o {
-        place(p, out);
+fn region<'p>(r: &'p Region, out: &mut Vec<&'p Place>) {
+    r.before.iter().chain(&r.after).for_each(|o| operand(o, out));
+}
+
+pub(crate) fn place<'p>(p: &'p Place, out: &mut Vec<&'p Place>) {
+    out.push(p);
+    p.subscripts.iter().for_each(|s| expression(&s.value, out));
+    p.part.iter().for_each(|p| part(p, out));
+}
+
+fn part<'p>(p: &'p Part, out: &mut Vec<&'p Place>) {
+    expression(&p.start, out);
+    p.length.iter().for_each(|e| expression(e, out));
+}
+
+pub(crate) fn operand<'p>(o: &'p Operand, out: &mut Vec<&'p Place>) {
+    match o {
+        Operand::Item(p) => place(p, out),
+        Operand::Function(f) => {
+            f.argument.iter().for_each(|a| operand(a, out));
+            f.part.iter().for_each(|p| part(p, out));
+        }
+        Operand::Text(_) | Operand::Number(..) | Operand::Figurative(_) => {}
     }
 }
 
@@ -163,8 +212,11 @@ fn expression<'p>(e: &'p Expression, out: &mut Vec<&'p Place>) {
             expression(left, out);
             expression(right, out);
         }
-        // Functions are refused where they are used.
-        Expression::Number(_) | Expression::Value(_) | Expression::Function(_) => {}
+        Expression::Function(f) => {
+            f.text.iter().for_each(|t| operand(t, out));
+            f.numbers.iter().for_each(|e| expression(e, out));
+        }
+        Expression::Number(_) | Expression::Value(_) => {}
     }
 }
 

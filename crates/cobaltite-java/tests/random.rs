@@ -140,6 +140,110 @@ fn data() {
     });
 }
 
+// -- strings ------------------------------------------------------------------
+
+const PATTERNS: [&str; 10] = ["'a'", "'b'", "' '", "','", "'ab'", "'b '", "', '", "'aa'", "D1", "D2"];
+const TEXTS: [&str; 6] = ["X0", "X1", "X2", "X3", "GA", "N1"];
+
+/// STRING, UNSTRING, INSPECT and functions. The texts have few different
+/// characters, so that there is often something to find.
+#[test]
+fn strings() {
+    check("strings", |r, name| {
+        let mut data = String::new();
+        let any_text = |r: &mut Random, n: u64| -> String { (0..n).map(|_| r.one(&["a", "b", "c", " ", " ", ","])).collect() };
+        for i in 0..4 {
+            let size = 3 + r.below(14);
+            let value = any_text(r, size);
+            data += &format!("01 X{i} PIC X({size}) VALUE '{value}'.\n");
+        }
+        data += &format!("01 D1 PIC X VALUE '{}'.\n01 D2 PIC XX VALUE '{}'.\n", r.one(&["a", ",", " "]), r.one(&["a ", "bc", " a"]));
+        data += "01 G.\n 05 GA PIC X(4) VALUE 'a,b'.\n 05 GB PIC X(5) VALUE SPACES.\n";
+        data += "01 N1 PIC 9(3) VALUE 102.\n01 P PIC 9(3) VALUE 1.\n01 C1 PIC 9(5) VALUE 0.\n01 C2 PIC S9(5) COMP VALUE 0.\n01 C3 PIC 9(5) COMP-3 VALUE 0.\n";
+        let mut s = String::new();
+        for line in 0..60 {
+            let x = format!("X{}", r.below(4));
+            let region = |r: &mut Random| match r.below(4) {
+                0 => format!(" BEFORE {}", r.one(&PATTERNS)),
+                1 => format!(" AFTER INITIAL {}", r.one(&PATTERNS)),
+                2 if r.below(2) == 0 => format!(" AFTER {} BEFORE {}", r.one(&PATTERNS), r.one(&PATTERNS)),
+                _ => String::new(),
+            };
+            let overflow = r.one(&["", " ON OVERFLOW DISPLAY 'OVER'", " ON OVERFLOW DISPLAY 'OVER' NOT ON OVERFLOW DISPLAY 'ALL'"]);
+            let statement = match r.below(9) {
+                0 | 1 => {
+                    // None of them is the target.
+                    let others: Vec<&str> = TEXTS.iter().copied().filter(|t| *t != x).collect();
+                    let items: String = (0..1 + r.below(3)).map(|_| {
+                        let item = if r.below(3) == 0 { r.one(&PATTERNS) } else { r.one(&others) };
+                        format!(" {item} DELIMITED BY {}", r.one(&["SIZE", "SIZE", "SPACE", "','", "'ab'", "D1"]))
+                    }).collect();
+                    let start = match r.below(4) {
+                        0 => format!("MOVE {} TO P ", r.below(12)),
+                        1 | 2 => format!("MOVE SPACES TO {x} "),
+                        _ => String::new(),
+                    };
+                    let pointer = if start.starts_with("MOVE SPACES") || r.below(2) == 0 { "" } else { " POINTER P" };
+                    format!("{start}STRING{items} INTO {x}{pointer}{overflow} END-STRING")
+                }
+                2 | 3 => {
+                    let delimiters = (0..r.below(3))
+                        .map(|_| format!("{}{}", r.one(&["", "ALL "]), r.one(&PATTERNS)))
+                        .collect::<Vec<_>>();
+                    let delimited = if delimiters.is_empty() { String::new() } else { format!(" DELIMITED BY {}", delimiters.join(" OR ")) };
+                    let fields: String = (0..1 + r.below(3)).map(|_| {
+                        let more = if delimiters.is_empty() { "" } else { r.one(&["", " DELIMITER D2", " COUNT C2", " DELIMITER IN D1 COUNT IN C1"]) };
+                        format!(" {}{more}", r.one(&["X0", "X1", "GA", "GB", "G", "X2(2:2)"]))
+                    }).collect();
+                    let (start, pointer) = if r.below(2) == 0 { (format!("MOVE {} TO P ", r.below(10)), " POINTER P") } else { (String::new(), "") };
+                    format!("{start}UNSTRING {x}{delimited} INTO{fields}{pointer}{}{overflow} END-UNSTRING", r.one(&["", " TALLYING C3"]))
+                }
+                4 => {
+                    let one = |r: &mut Random| {
+                        let what = match r.below(4) {
+                            0 => "CHARACTERS".to_string(),
+                            n => format!("{} {}", if n == 1 { "LEADING" } else { "ALL" }, r.one(&PATTERNS)),
+                        };
+                        format!(" {} FOR {what}{}", r.one(&["C1", "C2"]), region(r))
+                    };
+                    let all: String = (0..1 + r.below(3)).map(|_| one(r)).collect();
+                    format!("{}INSPECT {x} TALLYING{all}", r.one(&["", "MOVE 0 TO C1 ", "MOVE 0 TO C2 "]))
+                }
+                5 => {
+                    let one = |r: &mut Random| {
+                        let (pattern, by) = if r.below(2) == 0 {
+                            (r.one(&["'a'", "'b'", "' '", "D1"]), r.one(&["'c'", "' '", "'a'", "SPACE", "D1"]))
+                        } else {
+                            (r.one(&["'ab'", "'b '", "'  '", "D2"]), r.one(&["'  '", "'ba'", "', '", "SPACES", "D2"]))
+                        };
+                        match r.below(5) {
+                            0 => format!(" CHARACTERS BY 'c'{}", region(r)),
+                            n => format!(" {} {pattern} BY {by}{}", ["FIRST", "LEADING", "ALL", "ALL"][n as usize - 1], region(r)),
+                        }
+                    };
+                    let all: String = (0..1 + r.below(3)).map(|_| one(r)).collect();
+                    format!("INSPECT {} REPLACING{all}", r.one(&["X0", "X1", "GA", "G", "X3(2:2)"]))
+                }
+                6 => format!("INSPECT {x} CONVERTING {}{}", r.one(&["'ab' TO 'ba'", "' ,' TO ', '", "'abc' TO SPACES", "D2 TO 'ca'"]), region(r)),
+                7 => {
+                    let function = r.one(&["UPPER-CASE", "REVERSE", "TRIM", "LOWER-CASE"]);
+                    let side = if function == "TRIM" { r.one(&["", " LEADING", " TRAILING"]) } else { "" };
+                    let from = r.one(&TEXTS);
+                    format!("DISPLAY FUNCTION {function}({from}{side}) '|' MOVE FUNCTION {function}({from}{side}) TO {x}")
+                }
+                _ => format!("COMPUTE C1 = FUNCTION LENGTH(FUNCTION TRIM({x})) + FUNCTION MOD(C1 7)"),
+            };
+            // Upper case is not in what the others look for.
+            s += &format!("  {statement}\n  DISPLAY '{line}:' X0 '|' X1 '|' X2 '|' X3 '|' G '|' D1 D2 '|' P C1 C2 C3\n");
+            if r.below(3) == 0 {
+                let value = any_text(r, 16);
+                s += &format!("  MOVE '{value}' TO {x}\n");
+            }
+        }
+        source(&name, &data, &format!("{s}  STOP RUN."))
+    });
+}
+
 // -- records ------------------------------------------------------------------
 
 /// An item of a record.

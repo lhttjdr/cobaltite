@@ -50,6 +50,16 @@ interpreter decides what is right, and the tests compare with it.
 - **RETURN-CODE** is handed on after each call if any of the programs uses it.
 - **Files:** `read()` gives null at the end. A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field.
+- **STRING** is a sum of texts, put into its target by `Cobol.insert`. If the line
+  before only clears the target, or the counter of `INSPECT TALLYING`, the
+  statement sets it itself (`take_clearing`). What also takes something from its
+  target after the first item is refused.
+- **UNSTRING** takes its pieces from an object, `Cobol.Pieces`. **INSPECT** uses
+  `String.replace`, `Cobol.count` and the like where no phrase takes something
+  away from another one, and otherwise `Cobol.tally` and `Cobol.replacing`.
+- **Counters and pointers** which get too large end the program, with
+  `Cobol.counted`.
+- **The date and time** come from `Cobol.clock`, so that tests can set it.
 - **Spaces in a number** of a group which is set as a whole become zeros. Other
   characters which are not digits end the program. There is a note for each.
 
@@ -57,7 +67,7 @@ interpreter decides what is right, and the tests compare with it.
 
 `programs.rs` and `files_and_calls.rs` have programs for each feature, and also
 compare whole classes as text. `random.rs` makes programs with random data,
-control flow and records; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to
+strings, control flow and records; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to
 start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
 programs with the note `AGAIN` are compared with GnuCOBOL; without it they are
 left out.

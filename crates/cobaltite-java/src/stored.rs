@@ -63,7 +63,7 @@ impl Translator<'_> {
         if let Some(n) = number_of(p).filter(|_| p.part.is_none()) {
             let path = self.path(p)?;
             let Some(code) = encoded(&n, &path) else { return self.no(format!("{} as characters", p.name)) };
-            return Ok(Text { full: code.clone(), code, size: p.size, is_constant: false });
+            return Ok(Text::known(code, p.size));
         }
         self.text_of(p)
     }

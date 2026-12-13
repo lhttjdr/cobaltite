@@ -19,12 +19,14 @@ mod calls;
 mod comments;
 mod data;
 mod files;
+mod functions;
 mod names;
 mod numbers;
 mod places;
 mod procedures;
 mod statements;
 mod stored;
+mod strings;
 mod syntax;
 mod texts;
 mod wrap;
@@ -253,6 +255,7 @@ impl<'a> Translator<'a> {
         let imports = [
             ("BigDecimal", "java.math.BigDecimal"),
             ("RoundingMode", "java.math.RoundingMode"),
+            ("LocalDate", "java.time.LocalDate"),
             ("Arrays", "java.util.Arrays"),
         ];
         let mut lines: Vec<String> =

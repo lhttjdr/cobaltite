@@ -115,7 +115,6 @@ How it works is in [java.md](java.md), and what is supported in
 [compatibility.md](compatibility.md#translating-to-java). Everything else is
 refused with an error. Still missing, with what is probably needed most first:
 
-- `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` and intrinsic functions.
 - More than one record layout in use for a file, as for header and detail lines.
 - Indexed and relative files, and `SORT`. The interpreter has them, or is
   getting them; `cobaltite-java` refuses them by their `SELECT` and `SD`.

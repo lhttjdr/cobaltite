@@ -220,7 +220,8 @@ program with anything which is not supported. It only follows the rules of
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files | ◐ with one record layout in use for each file |
 | `INDEXED` and `RELATIVE` files, `SORT`, `RECORD VARYING ... DEPENDING ON` | ✘ |
 | Nested programs, `LOCAL-STORAGE SECTION` | ✘ |
-| `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, intrinsic functions | ✘ |
+| `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ |
+| Intrinsic functions | ◐ those which `cobaltite run` has, but `ORD` only of a single character, and no part of `TRIM` |
 | `OCCURS DEPENDING ON` for a group used as a whole, `RENAMES` | ✘ |
 
 Two things are not defined in COBOL, and can differ from `cobaltite run`: what is in

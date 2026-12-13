@@ -18,16 +18,23 @@ pub(crate) struct Text {
     /// How many there are at most, with spaces.
     pub size: usize,
     pub is_constant: bool,
+    /// `full` can be shorter than `size`.
+    pub varies: bool,
 }
 
 impl Text {
     pub fn of(code: String, size: usize) -> Text {
-        Text { full: format!("Cobol.pad({code}, {size})"), code, size, is_constant: false }
+        Text { full: format!("Cobol.pad({code}, {size})"), code, size, is_constant: false, varies: false }
+    }
+
+    /// What has all of its characters, and is not only spaces at its end.
+    pub fn known(code: String, size: usize) -> Text {
+        Text { full: code.clone(), code, size, is_constant: false, varies: false }
     }
 
     fn constant(bytes: &[u8]) -> Text {
         let end = bytes.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
-        Text { code: quoted(&bytes[..end]), full: quoted(bytes), size: bytes.len(), is_constant: true }
+        Text { code: quoted(&bytes[..end]), full: quoted(bytes), size: bytes.len(), is_constant: true, varies: false }
     }
 }
 
@@ -100,7 +107,7 @@ impl Translator<'_> {
             }
             Operand::Figurative(f) => Text::constant(&figurative_bytes(f, size)),
             Operand::Item(p) => self.text_of(p)?,
-            Operand::Function(_) => return self.no("functions"),
+            Operand::Function(f) => self.text_function(f)?,
         })
     }
 
@@ -115,7 +122,7 @@ impl Translator<'_> {
         layout.map_or(p.size, |l| l.size as usize)
     }
 
-    fn is_group(&self, p: &Place) -> bool {
+    pub fn is_group(&self, p: &Place) -> bool {
         p.item.is_some_and(|i| self.program.items[i].is_group())
     }
 
@@ -126,22 +133,26 @@ impl Translator<'_> {
         let text = if self.is_group(p) {
             self.fields.read_as_text.insert(p.item.expect("a group"));
             let full = format!("{path}.text()");
-            Text { code: format!("Cobol.strip({full})"), full, size: whole, is_constant: false }
+            Text { code: format!("Cobol.strip({full})"), full, size: whole, is_constant: false, varies: false }
         } else if let Some(n) = number {
             // Only integers can be used like this.
             if n.scale != 0 || (p.part.is_some() && n.signed) {
                 return self.no(format!("the characters of the number {}", p.name));
             }
-            let code = format!("Cobol.digits({path}, {})", n.digits);
-            Text { full: code.clone(), code, size: n.digits as usize, is_constant: false }
+            Text::known(format!("Cobol.digits({path}, {})", n.digits), n.digits as usize)
         } else {
             Text::of(path, whole)
         };
         let Some(part) = &p.part else { return Ok(text) };
+        self.part_of(part, if self.is_group(p) { &text.full } else { &text.code }, whole)
+    }
+
+    /// A part of a text with this size.
+    pub fn part_of(&mut self, part: &Part, source: &str, whole: usize) -> Result<Text> {
         let (start, length, size) = self.part(part, whole)?;
-        let source = if self.is_group(p) { &text.full } else { &text.code };
         let code = format!("Cobol.part({source}, {whole}, {start}, {length})");
-        Ok(Text { full: format!("Cobol.pad({code}, {length})"), code, size, is_constant: false })
+        let varies = literal(part.length.as_ref().unwrap_or(&part.start)).is_none();
+        Ok(Text { full: format!("Cobol.pad({code}, {length})"), code, size, is_constant: false, varies })
     }
 
     /// The start and length of a part of a text, and the most it can be.
@@ -315,7 +326,7 @@ impl Translator<'_> {
                 Some(_) => self.no(format!("the PICTURE of {}", p.name)),
                 None => Ok(self.text_of(p)?.full),
             },
-            Operand::Function(_) => self.no("functions"),
+            Operand::Function(f) => Ok(self.text_function(f)?.full),
             Operand::Number(..) => unreachable!("is displayed as it is written"),
         }
     }
@@ -377,11 +388,9 @@ impl Translator<'_> {
     fn known_size(&mut self, o: &Operand) -> Result<Option<usize>> {
         Ok(match o {
             Operand::Figurative(_) => None,
-            Operand::Function(_) => return self.no("functions"),
-            Operand::Item(p) => {
-                let is_known = p.part.as_ref().is_none_or(|x| literal(x.length.as_ref().unwrap_or(&x.start)).is_some());
-                let size = self.text_of(p)?.size;
-                is_known.then_some(size)
+            Operand::Item(_) | Operand::Function(_) => {
+                let text = self.text(o, 0)?;
+                (!text.varies).then_some(text.size)
             }
             Operand::Text(_) | Operand::Number(..) => Some(self.text(o, 0)?.size),
         })

@@ -202,7 +202,9 @@ impl Translator<'_> {
                 None => Flow::default(),
             },
             _ => {
-                let phrases = ["onSizeError", "notOnSizeError", "atEnd", "notAtEnd", "notOnException"];
+                let phrases = [
+                    "onSizeError", "notOnSizeError", "onOverflow", "notOnOverflow", "atEnd", "notAtEnd", "notOnException",
+                ];
                 let all = phrases.into_iter().map(of).reduce(Flow::or).unwrap_or_default();
                 Flow { stops: false, ..all }
             }

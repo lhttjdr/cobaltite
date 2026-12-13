@@ -4,8 +4,10 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Condition, End, Expression, Operand, Operation, Operator, Place, Relation, Store};
-use cobaltite_runtime::{Decimal, Kind, Repr};
+use cobaltite_ir::{
+    Condition, End, Expression, NumberFunction, Operand, Operation, Operator, Place, Relation, Store,
+};
+use cobaltite_runtime::{Kind, Repr};
 
 use crate::names::Scope;
 use crate::numbers::{field_type, Num, Type, PRIMARY};
@@ -64,6 +66,8 @@ pub(crate) struct Method {
     skips_sentence: bool,
     restarts: bool,
     reach: Option<Reach>,
+    /// What the statement sets was cleared right before, see `take_clearing`.
+    pub is_cleared: bool,
 }
 
 impl Method {
@@ -141,13 +145,15 @@ impl<'a> Translator<'a> {
     }
 
     fn statements(&mut self, all: &[Rc<Tree>]) -> Reach {
+        let first = self.method.lines.len();
         for s in all {
+            self.position = position(s);
+            self.take_clearing(s, first);
             let from = self.method.lines.len();
             for c in self.comments.before(s) {
                 self.method.line(format!("// {c}"));
             }
             let start = self.method.lines.len();
-            self.position = position(s);
             let reach = match self.statement(s) {
                 Ok(r) => r,
                 Err(e) => {
@@ -219,6 +225,10 @@ impl<'a> Translator<'a> {
             "openStatement" | "closeStatement" => self.open_or_close(s)?,
             "readStatement" => return self.read(s),
             "writeStatement" | "rewriteStatement" => self.write(s)?,
+            "stringStatement" => return self.string(s),
+            "unstringStatement" => return self.unstring(s),
+            "inspectStatement" => self.inspect(s)?,
+            "acceptStatement" => self.accept(s)?,
             "callStatement" => return self.call_program(s),
             "cancelStatement" => self.cancel(s)?,
             "gobackStatement" if self.is_called() => return Ok(self.go_back()),
@@ -466,7 +476,7 @@ impl<'a> Translator<'a> {
     // -- conditional statements ----------------------------------------------
 
     /// `test` and `inverse` are the same condition, and its opposite.
-    fn branch(&mut self, test: &str, inverse: &str, yes: Option<&Rc<Tree>>, no: Option<&Rc<Tree>>) -> Result<Reach> {
+    pub fn branch(&mut self, test: &str, inverse: &str, yes: Option<&Rc<Tree>>, no: Option<&Rc<Tree>>) -> Result<Reach> {
         let at = self.method.lines.len();
         self.method.open(&format!("if ({test})"));
         let inside = self.method.lines.len();
@@ -997,13 +1007,21 @@ fn find_divisors<'e>(e: &'e Expression, out: &mut Vec<&'e Expression>) {
         Expression::Binary { operator, left, right, .. } => {
             find_divisors(left, out);
             find_divisors(right, out);
-            let is_not_zero = matches!(&**right, Expression::Number(n) if !Decimal::is_zero(*n));
-            if *operator == Operator::Divide && !is_not_zero {
+            if *operator == Operator::Divide && !is_not_zero(right) {
                 out.push(right);
             }
         }
+        Expression::Function(f) => {
+            f.numbers.iter().for_each(|e| find_divisors(e, out));
+            let divides = matches!(f.function, NumberFunction::Modulo | NumberFunction::Remainder);
+            out.extend(f.numbers.get(1).filter(|e| divides && !is_not_zero(e)));
+        }
         _ => {}
     }
+}
+
+fn is_not_zero(e: &Expression) -> bool {
+    matches!(e, Expression::Number(n) if !n.is_zero())
 }
 
 fn contains_division(e: &Expression) -> bool {

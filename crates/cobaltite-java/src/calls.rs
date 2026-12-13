@@ -180,7 +180,7 @@ impl<'a> Translator<'a> {
             arguments.iter().zip(&to.parameters).map(|(a, p)| (&a.place, p)).filter(|(_, p)| p.name.is_some()).collect();
         for (i, (a, x)) in passed.iter().enumerate() {
             for (b, y) in &passed[i + 1..] {
-                let are_shared = copy_of(a).is_none() && copy_of(b).is_none() && overlaps(&self.extent(a), &self.extent(b));
+                let are_shared = copy_of(a).is_none() && copy_of(b).is_none() && self.can_overlap(a, b);
                 if are_shared && (x.changes || y.changes) {
                     return self.no(format!("CALL with {} and {}, which can be the same storage", a.name, b.name));
                 }
@@ -219,6 +219,12 @@ impl<'a> Translator<'a> {
             self.method.line(format!("{class}.program = new {class}();"));
         }
         Ok(self.phrase(body(s, "notOnException").as_ref()))
+    }
+
+    /// Whether two places can be the same storage, whatever their subscripts
+    /// are.
+    pub fn can_overlap(&self, a: &Place, b: &Place) -> bool {
+        overlaps(&self.extent(a), &self.extent(b))
     }
 
     /// All which it can be, whatever its subscripts are: the whole table.
@@ -363,7 +369,14 @@ pub(crate) fn changed_by(o: &Operation) -> Vec<&Place> {
         Operation::Move { to, .. } => to.iter().collect(),
         Operation::Compute { stores, .. } => stores.iter().map(|s| &s.to).collect(),
         Operation::Divide { quotient, remainder, .. } => vec![&quotient.to, remainder],
-        Operation::Fill { to, .. } => vec![to],
+        Operation::Fill { to, .. } | Operation::Accept { to, .. } => vec![to],
+        Operation::String { into, pointer, .. } => std::iter::once(into).chain(pointer).collect(),
+        Operation::Unstring { into, pointer, tally, .. } => {
+            let fields = into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter).chain(&f.count));
+            fields.chain(pointer).chain(tally).collect()
+        }
+        Operation::Tally { phrases, .. } => phrases.iter().map(|p| &p.1).collect(),
+        Operation::Replace { item, .. } | Operation::Convert { item, .. } => vec![item],
         _ => Vec::new(),
     }
 }
