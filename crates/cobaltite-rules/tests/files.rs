@@ -89,7 +89,8 @@ fn example_in_the_documentation() {
     let text = include_str!("../../../docs/semantic-rules.md").replace("\r\n", "\n");
     let f = Folder::new("documentation");
     let mut names = Vec::new();
-    for block in text.split("```toml\n").skip(1).map(|b| b.split("```").next().unwrap()) {
+    let blocks = text.split("```toml\n").skip(1).map(|b| b.split("```").next().unwrap());
+    for block in blocks.filter(|b| b.starts_with("name = ")) {
         let name = format!("{}.toml", block.split('"').nth(1).unwrap());
         f.write(&name, block);
         names.push(name);

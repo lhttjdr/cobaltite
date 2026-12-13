@@ -264,6 +264,13 @@ VS Code needs an extension which starts it; there is none yet.
 - The whole file is parsed after each change. That is slow for programs of many
   thousand lines.
 
+## Rules of compilers
+
+How much storage items take, and some other rules which differ between compilers, are
+in files as well. For a compiler or an option which is not built in, write a `.toml`
+file with what is different, and pass it with `--rules <file>` or name it in
+`cobaltite.toml`. See [docs/semantic-rules.md](docs/semantic-rules.md).
+
 ## Grammars
 
 The grammars are `.kg` files, which come from Koopa, in
@@ -310,6 +317,7 @@ The programs are in [apps](apps), and the libraries they are made of in
 | `cobaltite-cobol` | COBOL source formats, lexing, text replacement |
 | `cobaltite-parser` | The COBOL parser with preprocessing: start here to use it as a library |
 | `cobaltite-xpath` | XPath 1.0 on syntax trees |
+| `cobaltite-rules` | What compilers do differently, as [rule files](docs/semantic-rules.md) |
 | `cobaltite-semantics` | Data items, record layouts, name resolution |
 | `cobaltite-project` | Projects: `cobaltite.toml`, and the index of their programs |
 | `cobaltite-ir`, `cobaltite-interp`, `cobaltite-runtime` | Executing programs: intermediate representation, interpreter, arithmetic and `MOVE` |

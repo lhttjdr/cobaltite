@@ -2,7 +2,7 @@
 
 How cobc 3.2 lays out records, with its default configuration (`-std=default`),
 64-bit. This is what `--dialect GC` follows: sizes are in
-[storage.rs](../crates/cobaltite-semantics/src/storage.rs), offsets in
+[GC.toml](../crates/cobaltite-rules/rules/GC.toml), offsets in
 [layout.rs](../crates/cobaltite-semantics/src/layout.rs).
 
 ## Rules

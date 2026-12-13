@@ -51,8 +51,8 @@ The rules and how they were checked are in [gnucobol-layout.md](gnucobol-layout.
 Still open:
 
 - `OCCURS DEPENDING ON` is not compared with the compiler.
-- `-std=ibm`, `-std=mf` and others store binary items in other sizes. There is
-  no option for them, nor for 32-bit.
+- The other `-std` than `ibm` and `mf`, and 32-bit, have no rules. For these two:
+  `--rules GC,GC+IBM` and `GC,GC+MF`.
 - "GnuCOBOL (64-bit)" is in the compiler list of the desktop application, but nobody
   has selected it there and looked at the layouts yet.
 
