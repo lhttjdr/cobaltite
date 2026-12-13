@@ -67,7 +67,7 @@ fn whitespace(token: &TokenRef, text: &[char], start: usize, tokens: &mut Vec<To
     while position < text.len() && is_whitespace(text[position]) {
         position += 1;
     }
-    tokens.push(subtoken(token, start, position).with_tags(&[Tag::SEPARATOR, Tag::WHITESPACE]));
+    tokens.push(subtoken(token, start, position).tagged(&[Tag::SEPARATOR, Tag::WHITESPACE]));
     position
 }
 
@@ -83,7 +83,7 @@ fn string(token: &TokenRef, text: &[char], start: usize, tokens: &mut Vec<TokenR
             continue;
         }
         if position + 1 == length {
-            tokens.push(subtoken_from(token, start).with_tags(&[Tag::STRING]));
+            tokens.push(subtoken_from(token, start).tagged(&[Tag::STRING]));
             return position + 1;
         }
         let char_after_quotation = text[position + 1];
@@ -94,25 +94,25 @@ fn string(token: &TokenRef, text: &[char], start: usize, tokens: &mut Vec<TokenR
         }
         // Completed string literal. Check for floating continuation marker.
         if char_after_quotation != '-' {
-            tokens.push(subtoken(token, start, position + 1).with_tags(&[Tag::STRING]));
+            tokens.push(subtoken(token, start, position + 1).tagged(&[Tag::STRING]));
             return position + 1;
         }
         // '-<eoln> or "-<eoln> ?
         if position + 2 == length {
-            tokens.push(subtoken(token, start, position + 2).with_tags(&[Tag::STRING, Tag::INCOMPLETE]));
+            tokens.push(subtoken(token, start, position + 2).tagged(&[Tag::STRING, Tag::INCOMPLETE]));
             return position + 2;
         }
         // '-<ws> or "-<ws> ?
         if is_whitespace(text[position + 2]) {
-            tokens.push(subtoken(token, start, position + 2).with_tags(&[Tag::STRING, Tag::INCOMPLETE]));
+            tokens.push(subtoken(token, start, position + 2).tagged(&[Tag::STRING, Tag::INCOMPLETE]));
             return position + 2;
         }
         // Not a floating continuation marker.
-        tokens.push(subtoken(token, start, position + 1).with_tags(&[Tag::STRING]));
+        tokens.push(subtoken(token, start, position + 1).tagged(&[Tag::STRING]));
         return position + 1;
     }
     // Incomplete string literal.
-    tokens.push(subtoken_from(token, start).with_tags(&[Tag::STRING, Tag::INCOMPLETE]));
+    tokens.push(subtoken_from(token, start).tagged(&[Tag::STRING, Tag::INCOMPLETE]));
     length
 }
 
@@ -127,7 +127,7 @@ fn word(token: &TokenRef, text: &[char], start: usize, tokens: &mut Vec<TokenRef
         }
         position += 1;
     }
-    tokens.push(subtoken(token, start, position).with_tags(&[Tag::WORD]));
+    tokens.push(subtoken(token, start, position).tagged(&[Tag::WORD]));
     position
 }
 
@@ -136,13 +136,13 @@ fn number(token: &TokenRef, text: &[char], start: usize, tokens: &mut Vec<TokenR
     while position < text.len() && java_chars::is_digit(text[position]) {
         position += 1;
     }
-    tokens.push(subtoken(token, start, position).with_tags(&[Tag::NUMBER]));
+    tokens.push(subtoken(token, start, position).tagged(&[Tag::NUMBER]));
     position
 }
 
 fn separator(token: &TokenRef, start: usize, tokens: &mut Vec<TokenRef>) -> usize {
     let position = start + 1;
-    tokens.push(subtoken(token, start, position).with_tags(&[Tag::SEPARATOR]));
+    tokens.push(subtoken(token, start, position).tagged(&[Tag::SEPARATOR]));
     position
 }
 

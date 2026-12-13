@@ -308,7 +308,7 @@ impl Replaced {
 /// content) matters to the parser; tokens are therefore always shared via
 /// [`Rc`] and compared by pointer.
 pub struct Token {
-    text: Box<str>,
+    text: Rc<str>,
     char_len: usize,
     ranges: Rc<[Range]>,
     tags: Tags,
@@ -319,12 +319,12 @@ pub struct Token {
 pub type TokenRef = Rc<Token>;
 
 impl Token {
-    pub fn new(text: impl Into<Box<str>>, start: Position, end: Position, tags: &[Tag]) -> TokenRef {
+    pub fn new(text: impl Into<Rc<str>>, start: Position, end: Position, tags: &[Tag]) -> TokenRef {
         let text = text.into();
         Rc::new(Token {
             char_len: text.chars().count(),
             text,
-            ranges: Rc::from(vec![Range::new(start, end)]),
+            ranges: Rc::from([Range::new(start, end)]),
             tags: Tags::of(tags),
             replaced: None,
             skipped: Cell::new(false),
@@ -332,7 +332,7 @@ impl Token {
     }
 
     pub(crate) fn from_parts(
-        text: impl Into<Box<str>>,
+        text: impl Into<Rc<str>>,
         ranges: Rc<[Range]>,
         tags: Tags,
         replaced: Option<Rc<Replaced>>,
@@ -412,7 +412,26 @@ impl Token {
     }
 
     fn with_tag_set(self: &Rc<Self>, tags: Tags) -> TokenRef {
-        Token::from_parts(self.text.clone(), self.ranges.clone(), tags, self.replaced.clone())
+        Rc::new(Token {
+            text: self.text.clone(),
+            char_len: self.char_len,
+            ranges: self.ranges.clone(),
+            tags,
+            replaced: self.replaced.clone(),
+            skipped: Cell::new(false),
+        })
+    }
+
+    /// As [`Token::with_tags`], for a token which was just made: if nobody else
+    /// has it, there is no need for another one.
+    pub fn tagged(mut self: Rc<Self>, tags: &[Tag]) -> TokenRef {
+        match Rc::get_mut(&mut self) {
+            Some(token) => {
+                token.tags = token.tags.union(Tags::of(tags));
+                self
+            }
+            None => self.with_tags(tags),
+        }
     }
 
     /// Returns a token with the given tags added. Returns `self` when nothing
@@ -476,6 +495,15 @@ pub mod tokens {
         &text[b..e]
     }
 
+    fn slice(token: &Token, begin: usize, end: usize) -> &str {
+        let text = token.text();
+        // Then each character is one byte.
+        if text.len() == token.len() {
+            return &text[begin.min(text.len())..end.min(text.len())];
+        }
+        char_slice(text, begin, end)
+    }
+
     /// Everything from `begin` (a character index) onwards.
     pub fn subtoken_from(token: &TokenRef, begin: usize) -> TokenRef {
         let len = token.len();
@@ -492,8 +520,14 @@ pub mod tokens {
                 token.replaced().cloned(),
             );
         }
-        let text = char_slice(token.text(), begin, len);
+        let text = slice(token, begin, len);
         let mut index = begin as i32;
+        if let [range] = token.ranges() {
+            if index < range.len() {
+                let range = Range::new(range.start.offset_by(index), range.end.clone());
+                return Token::from_parts(text, Rc::from([range]), token.tags(), token.replaced().cloned());
+            }
+        }
         let mut ranges = Vec::new();
         for range in token.ranges() {
             if index == 0 {
@@ -516,9 +550,17 @@ pub mod tokens {
         if begin == 0 && end == token.len() {
             return token.clone();
         }
-        let text = char_slice(token.text(), begin, end);
+        let text = slice(token, begin, end);
         let mut b = begin as i32;
         let mut e = end as i32;
+        if let [range] = token.ranges() {
+            let length = range.len();
+            if b <= length {
+                let start = if b > 0 { range.start.offset_by(b) } else { range.start.clone() };
+                let stop = if e < length { range.start.offset_by(e - 1) } else { range.end.clone() };
+                return Token::from_parts(text, Rc::from([Range::new(start, stop)]), token.tags(), token.replaced().cloned());
+            }
+        }
         let mut ranges = Vec::new();
         for range in token.ranges() {
             if e < 0 {
