@@ -44,6 +44,8 @@ pub(crate) struct Fields {
     pub starts: Vec<String>,
     /// Variables of loops, which nothing else uses.
     pub locals: HashSet<Definition>,
+    /// The method which sets the LOCAL-STORAGE SECTION for each call.
+    pub start_local_storage: Option<String>,
     /// For each file its field, and the record which is used.
     pub files: Vec<String>,
     /// The items which are keys of files, or the first parts of them, by the
@@ -184,7 +186,10 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
         match &b.end {
             End::Branch { condition: c, .. } => condition(c, &mut out),
             End::Switch { on, .. } => expression(on, &mut out),
-            End::Call { arguments, .. } => arguments.iter().for_each(|a| place(&a.place, &mut out)),
+            End::Call { program, arguments, .. } => {
+                operand(program, &mut out);
+                arguments.iter().for_each(|a| place(&a.place, &mut out));
+            }
             _ => {}
         }
     }
@@ -479,7 +484,9 @@ impl Translator<'_> {
             fields.push(format!("    static {class} program = new {class}();"));
             fields.push(String::new());
         }
+        let mut local = Vec::new();
         for (item, _) in self.fields.records.clone() {
+            let from = fields.len();
             if !self.fields.hidden.contains(&item) && !self.fields.locals.contains(&Definition::Item(item)) {
                 // Who calls the program sets its parameters.
                 let access = if self.is_parameter(item) { "" } else { "private " };
@@ -490,6 +497,11 @@ impl Translator<'_> {
                 fields.push("    {".into());
                 fields.extend(starts.into_iter().map(|s| format!("        {s}")));
                 fields.push("    }".into());
+            }
+            if self.fields.start_local_storage.is_some() && self.program.items[item].section == Section::LocalStorage {
+                let (declared, starts) = set_later(fields.split_off(from));
+                fields.extend(declared);
+                local.extend(starts);
             }
         }
         for (i, index) in self.program.indexes.iter().enumerate() {
@@ -506,12 +518,24 @@ impl Translator<'_> {
             fields.push(format!("    {}int returnCode;", if self.is_called() { "" } else { "private " }));
         }
         self.declare_files(&mut fields);
+        if let Some(name) = &self.fields.start_local_storage {
+            fields.push("\n    /** These data are new for each call. */".into());
+            fields.push(format!("    private void {name}() {{"));
+            fields.extend(local);
+            fields.push("    }".into());
+        }
         fields.append(&mut self.fields.areas.methods);
         for (item, _) in self.fields.records.clone() {
             self.condition_methods(item, "    ", "private ", &mut fields);
         }
         fields.push(String::new());
         (fields, classes)
+    }
+
+    /// Whether there are data which are new for each call.
+    pub fn has_local_storage(&self) -> bool {
+        let is_local = |i: ItemId| self.program.items[i].section == Section::LocalStorage;
+        self.is_called() && self.fields.records.iter().any(|r| is_local(r.0) && !self.fields.hidden.contains(&r.0))
     }
 
     /// Groups in groups need the same methods as these.
@@ -543,6 +567,7 @@ impl Translator<'_> {
         if i.name.is_none() && !i.is_group() && !is_needed {
             return;
         }
+        let is_set_later = self.fields.start_local_storage.is_some() && i.section == Section::LocalStorage && i.parent.is_none();
         let name = self.fields.names[&item].clone();
         let mut about = self.comments.before(&i.node);
         let beside = self.comments.beside(i.name_node.as_ref().unwrap_or(&i.node));
@@ -566,7 +591,7 @@ impl Translator<'_> {
             }
         }
         match beside {
-            Some(b) if about.is_empty() && lines.len() == 1 => lines[0].push_str(&format!(" // {b}")),
+            Some(b) if about.is_empty() && lines.len() == 1 && !is_set_later => lines[0].push_str(&format!(" // {b}")),
             other => about.extend(other),
         }
         comments::javadoc(&about, indent, out);
@@ -797,6 +822,46 @@ impl Translator<'_> {
         let is_plain = matches!(picture.category, Category::Alphabetic | Category::Alphanumeric) && is_text(i);
         is_plain.then(|| "\"\"".into())
     }
+}
+
+/// From fields with their values: the fields without them, and the statements
+/// which set them.
+fn set_later(lines: Vec<String>) -> (Vec<String>, Vec<String>) {
+    let (mut fields, mut statements) = (Vec::new(), Vec::new());
+    let mut lines = lines.into_iter().flat_map(|l| l.lines().map(str::to_string).collect::<Vec<_>>());
+    while let Some(line) = lines.next() {
+        let text = line.trim();
+        if text == "{" {
+            statements.extend(lines.by_ref().take_while(|l| l != "    }"));
+        } else if let Some(statement) = text.strip_prefix("{ ").and_then(|t| t.strip_suffix(" }")) {
+            statements.push(format!("        {statement}"));
+        } else if text.starts_with("private ") {
+            let declared = line.replacen(" final ", " ", 1);
+            let (start, value) = match declared.split_once(" = ") {
+                Some((start, value)) => (start.to_string(), value.to_string()),
+                None => {
+                    let (start, rest) = declared.split_once(';').expect("the end of a declaration");
+                    (start.to_string(), format!("0;{rest}"))
+                }
+            };
+            let (kind, name) = start.trim()["private ".len()..].rsplit_once(' ').expect("a type and a name");
+            if value == "{" {
+                statements.push(format!("        {name} = new {kind} {{"));
+                for l in lines.by_ref() {
+                    statements.push(format!("    {l}"));
+                    if l == "    };" {
+                        break;
+                    }
+                }
+            } else {
+                statements.push(format!("        {name} = {value}"));
+            }
+            fields.push(format!("{start};"));
+        } else {
+            fields.push(line);
+        }
+    }
+    (fields, statements)
 }
 
 pub(crate) fn is_inside(node: &Rc<Tree>, other: &Rc<Tree>) -> bool {

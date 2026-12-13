@@ -206,7 +206,9 @@ impl Translator<'_> {
                     "onSizeError", "notOnSizeError", "onOverflow", "notOnOverflow", "atEnd", "notAtEnd", "invalidKey",
                     "notInvalidKey", "notOnException",
                 ];
-                let all = phrases.into_iter().map(of).reduce(Flow::or).unwrap_or_default();
+                // What to do without a program is only needed if its name is in an item.
+                let more = self.is_call_by_item(s).then_some("onException");
+                let all = phrases.into_iter().chain(more).map(of).reduce(Flow::or).unwrap_or_default();
                 Flow { stops: false, ..all }
             }
         }
@@ -335,6 +337,11 @@ impl Translator<'_> {
         let main_jumps = main.iter().any(|&i| self.units[i].jumps);
 
         out.push("    void run() {".to_string());
+        if self.has_local_storage() {
+            let name = self.fields.top.add("startLocalStorage");
+            out.push(format!("        {name}();"));
+            self.fields.start_local_storage = Some(name);
+        }
         let mut start = None;
         if !self.units[0].jumps && !self.units[0].is_empty {
             let lines = self.unit_body(0);

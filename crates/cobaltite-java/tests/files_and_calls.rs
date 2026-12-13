@@ -182,6 +182,19 @@ fn calls() {
                 "DISPLAY X-YEAR '|' X-REST '|' Z2. ADD 1 TO X-YEAR. ADD 1 TO Z2. MOVE 'Z' TO Y(1:1).")],
         vec![main_program("A14", numbers, "CALL 'S14' USING A TX. DISPLAY A TX. MOVE 'AB' TO TX. CALL 'S14' USING A TX."),
             subprogram("S14", "", "01 X PIC 9(3).\n01 Y PIC 9(5).\n01 Y-TEXT REDEFINES Y PIC X(5).", "X Y", "IF X NUMERIC ADD 1 TO X. IF Y NUMERIC ADD 1 TO Y ELSE DISPLAY 'NONE ' Y Y-TEXT.")],
+        // By the name in an item, also one which is not there.
+        vec![main_program("C1", "01 NAME-OF PIC X(8).\n01 A PIC 9(3) VALUE 5.", "A. MOVE 'C1A' TO NAME-OF. CALL NAME-OF USING A. DISPLAY A. MOVE 'c1b' TO NAME-OF. CALL NAME-OF USING A ON EXCEPTION DISPLAY 'NO' END-CALL DISPLAY A.
+                MOVE 'C1X' TO NAME-OF. PERFORM B. CALL NAME-OF ON EXCEPTION GO TO C. DISPLAY 'NO'. B. CALL NAME-OF USING A ON EXCEPTION DISPLAY 'NONE ' NAME-OF. C. DISPLAY 'C'. MOVE 'C1A' TO NAME-OF CALL NAME-OF USING BY CONTENT A NOT ON EXCEPTION DISPLAY 'CALLED ' A END-CALL.
+                MOVE SPACES TO NAME-OF CALL NAME-OF. DISPLAY 'NO'."),
+            subprogram("C1A", "", "01 X PIC 9(3).", "X", "ADD 1 TO X. DISPLAY 'A' X."),
+            subprogram("C1B", "01 N PIC 9 VALUE 0.", "01 X PIC X(2).", "X", "ADD 1 TO N. DISPLAY 'B' X N. MOVE '77' TO X. CALL 'C1C'. GOBACK."),
+            subprogram("C1C", "", "", "", "DISPLAY 'C'.")],
+        vec![main_program("C2", "01 NAME-OF PIC X(8) VALUE 'C2'.", "DISPLAY 'C2'. CALL NAME-OF ON EXCEPTION DISPLAY 'NO' END-CALL DISPLAY 'NO'.")],
+        // LOCAL-STORAGE is new for each call.
+        vec![main_program("C3", numbers, "PERFORM 2 TIMES CALL 'D3' USING A END-PERFORM. DISPLAY A."),
+            subprogram("D3", "01 N PIC 9 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 L PIC 9 VALUE 3.\n01 M PIC S9(3)V9.\n01 LX PIC X(9) VALUE '; // \" = '.\n01 T PIC 9 OCCURS 3 TIMES VALUE 2.\n01 G.\n 05 G1 PIC X(3) VALUE 'ABC'.\n 05 G2 PIC 9 OCCURS 2 TIMES VALUE 4.
+01 H.\n 05 FILLER PIC X(3) VALUE '123'.\n01 HT REDEFINES H.\n 05 H1 PIC 9 OCCURS 3 TIMES.\n01 P PIC X(4) VALUE 'PQRS'.\n01 PP REDEFINES P.\n 05 P1 PIC X.\n 05 P2 PIC X(3).",
+                "01 X PIC 9(3).", "X", "MOVE 1.5 TO M. ADD 1 TO N L M T(2) G2(1) X. MOVE N TO G1 H1(2) P1. DISPLAY N L M T(1) T(2) G H1(1) H1(2) P P2 LX. MOVE 'Z' TO LX P. MOVE 9 TO M.")],
         // The parts of a table, and a part of an item.
         vec![main_program("A12", person, "CALL 'S12' USING P-T(2) P-NAME(2:2). DISPLAY P-T(1) P-T(2)."),
             subprogram("S12", "", "01 K PIC 9.\n01 M PIC XX.", "K M", "DISPLAY K M. MOVE 8 TO K.")],
@@ -206,6 +219,30 @@ fn what_it_looks_like() {
     assert!(java.contains("Tax tax2 = Tax.program;") && java.contains("tax2.run();"), "{expected}\n\n{java}");
     assert!(!java.contains("tax2.price;"), "what it does not change is not taken back:\n{java}");
     assert!(!classes[1].source.contains("main("), "{}", classes[1].source);
+
+    let menu = main_program("MENU", "01 WS-CHOICE PIC X(8) VALUE 'REPORT'.", "CALL WS-CHOICE ON EXCEPTION DISPLAY 'NONE'.");
+    let report = subprogram("REPORT", "LOCAL-STORAGE SECTION.\n01 LS-PAGE PIC 99 VALUE 1.\n01 LS-TOTALS.\n 05 LS-TOTAL PIC 99 VALUE 0.", "", "", "ADD 1 TO LS-PAGE LS-TOTAL.");
+    let classes = translated_together(&[menu, report]).unwrap();
+    let expected = r#"
+        switch (Cobol.upperCase(choice.trim())) {
+            case "REPORT" -> {
+                Report.program.run();
+            }
+            case "MENU" -> throw new IllegalStateException(choice + " cannot be called here");
+            default -> {
+                System.out.println("NONE");
+            }
+        }"#;
+    assert!(classes[0].source.contains(expected), "{}", classes[0].source);
+    let expected = "
+    private void startLocalStorage() {
+        page = 1;
+        totals = new Totals();
+    }
+
+    void run() {
+        startLocalStorage();";
+    assert!(classes[1].source.contains(expected), "{}", classes[1].source);
 }
 
 #[test]
@@ -219,7 +256,8 @@ fn what_is_refused() {
     let main = |procedure: &str| main_program("M", data, procedure);
     let two = "01 X PIC X.\n01 Y PIC X.";
     refused(&[main("CALL 'S'.")], "not among the given programs");
-    refused(&[main("CALL P."), s("", "", "GOBACK.")], "whose name is in an item");
+    refused(&[main("CALL P ON EXCEPTION MOVE 1 TO A NOT ON EXCEPTION DISPLAY 'B' END-CALL."), s("", "", "GOBACK.")], "with both ON EXCEPTION and NOT ON EXCEPTION");
+    refused(&[main("CALL P."), s("01 X PIC X(8).", "X", "CALL X.")], "called again before it came back");
     refused(&[main("CALL 'S' USING G G1."), s(two, "X Y", "MOVE X TO Y.")], "can be the same storage");
     refused(&[main("CALL 'S' USING A."), s(two, "X Y", "MOVE X TO Y.")], "with 1 of the 2 items");
     refused(&[main("CALL 'S' USING A."), s("01 X PIC X(3).", "X", "DISPLAY X.")], "shorter than X");

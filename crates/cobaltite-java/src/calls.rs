@@ -25,6 +25,19 @@ use crate::syntax::{all_named, body, error, position, unsupported, Result};
 use crate::texts::Text;
 use crate::{key, names, Error, Translator};
 
+/// What `CALL` has besides the program.
+struct Call<'a> {
+    /// What BY CONTENT copies.
+    copies: Vec<(&'a Place, &'a Operand)>,
+    arguments: &'a [ir::Argument],
+}
+
+impl<'a> Call<'a> {
+    fn copy_of(&self, p: &Place) -> Option<&'a Operand> {
+        self.copies.iter().find(|c| p.item.is_none() && c.0.address == p.address).map(|c| c.1)
+    }
+}
+
 /// What the programs have to know of each other.
 #[derive(Default)]
 pub(crate) struct World {
@@ -32,8 +45,11 @@ pub(crate) struct World {
     programs: HashMap<String, usize>,
     pub classes: Vec<String>,
     called: HashSet<usize>,
+    names: Vec<String>,
     /// All which each calls, also through others.
     reached: Vec<BTreeSet<usize>>,
+    /// Those which each can call by a name in an item.
+    by_item: Vec<Vec<usize>>,
     /// Some program uses the special register.
     uses_return_code: bool,
 }
@@ -67,6 +83,7 @@ impl World {
             if out.programs.insert(lowered.name.to_uppercase(), i).is_some() {
                 errors.extend(error::<()>(&p.node, format!("there are several programs {}", lowered.name)).err());
             }
+            out.names.push(lowered.name.to_uppercase());
             out.classes.push(classes.add(&names::class_name(&lowered.name)));
             let is_code = |p: &&Place| p.item.is_none() && p.name == "RETURN-CODE";
             out.uses_return_code |= crate::data::places(lowered).iter().any(is_code);
@@ -78,13 +95,21 @@ impl World {
             });
             called.collect()
         };
-        let direct: Vec<BTreeSet<usize>> = all.iter().map(|(_, p)| calls(p)).collect();
+        let mut direct: Vec<BTreeSet<usize>> = all.iter().map(|(_, p)| calls(p)).collect();
+        // An item can have the name of any program, but those which called
+        // this one cannot be called again.
+        let by_item = |i: usize| -> Vec<usize> {
+            let is_by_item = |b: &ir::Block| matches!(&b.end, End::Call { program: Operand::Item(_), .. });
+            if !all[i].1.blocks.iter().any(is_by_item) {
+                return Vec::new();
+            }
+            (0..all.len()).filter(|&j| j != i && !reached_from(j, &direct).contains(&i)).collect()
+        };
+        out.by_item = (0..all.len()).map(by_item).collect();
+        direct.iter_mut().zip(&out.by_item).for_each(|(d, more)| d.extend(more));
         out.called = direct.iter().flatten().copied().collect();
         for (i, (p, lowered)) in all.iter().enumerate() {
-            let (mut reached, mut stack) = (BTreeSet::new(), vec![i]);
-            while let Some(j) = stack.pop() {
-                stack.extend(direct[j].iter().filter(|&&k| reached.insert(k)));
-            }
+            let reached = reached_from(i, &direct);
             if reached.contains(&i) {
                 let text = format!("not supported in Java: {} can be called again before it came back", lowered.name);
                 errors.extend(error::<()>(&p.node, text).err());
@@ -98,6 +123,15 @@ impl World {
         let name = String::from_utf8_lossy(name);
         self.programs.get(&name.trim().to_uppercase()).copied()
     }
+}
+
+/// All programs which this one calls, also through others.
+fn reached_from(i: usize, direct: &[BTreeSet<usize>]) -> BTreeSet<usize> {
+    let (mut reached, mut stack) = (BTreeSet::new(), vec![i]);
+    while let Some(j) = stack.pop() {
+        stack.extend(direct[j].iter().filter(|&&k| reached.insert(k)));
+    }
+    reached
 }
 
 impl<'a> Translator<'a> {
@@ -150,45 +184,113 @@ impl<'a> Translator<'a> {
             _ => None,
         });
         let Some((program, arguments, otherwise)) = found else { return unsupported(s) };
-        let Operand::Text(called) = program else {
-            return self.no("CALL of a program whose name is in an item");
-        };
-        let name = String::from_utf8_lossy(called).trim().to_string();
-        let Some(id) = self.world.find(called) else {
-            return self.no(format!("CALL of {name}, which is not among the given programs"));
-        };
-        let interfaces = self.interfaces.clone();
-        let to = &interfaces[id];
-        if !to.ir.local.is_empty() {
-            return self.no(format!("CALL of {name}, which has a LOCAL-STORAGE SECTION"));
-        }
-        if to.ir.is_initial && !to.ir.files.is_empty() {
-            return self.no(format!("CALL of {name}, which is INITIAL and has files"));
-        }
         if otherwise.is_some() {
             let phrase = s.child_named("onException").or_else(|| s.child_named("onOverflow"));
             if phrase.is_some_and(|p| !all_named(&p, &["notOnException"]).is_empty()) {
                 return self.no("NOT ON EXCEPTION after a DISPLAY");
             }
+        }
+        let copies = self.operations(s).into_iter().filter_map(|o| match o {
+            Operation::Move { from, to } => Some((&to[0], from)),
+            _ => None,
+        });
+        let call = Call { copies: copies.collect(), arguments };
+        let called = match program {
+            Operand::Text(called) => called,
+            Operand::Item(name) => return self.call_by_item(s, name, &call),
+            _ => return unsupported(s),
+        };
+        let Some(id) = self.world.find(called) else {
+            let name = String::from_utf8_lossy(called);
+            return self.no(format!("CALL of {}, which is not among the given programs", name.trim()));
+        };
+        let name = &self.world.names[id];
+        if otherwise.is_some() {
             self.note(format!("what to do if {name} cannot be called is left out, as it is always there"));
         }
-        let needed = to.parameters.iter().rposition(|p| p.name.is_some()).map_or(0, |n| n + 1);
+        let needed = self.needed(id);
         if arguments.len() < needed {
             return self.no(format!("CALL of {name} with {} of the {needed} items which it uses", arguments.len()));
         }
+        self.call_one(id, &call)?;
+        Ok(self.phrase(body(s, "notOnException").as_ref()))
+    }
 
-        // What BY CONTENT copies.
-        let copies: Vec<(&Place, &Operand)> = self
-            .operations(s)
-            .into_iter()
-            .filter_map(|o| match o {
-                Operation::Move { from, to } => Some((&to[0], from)),
-                _ => None,
-            })
-            .collect();
-        let copy_of = |p: &Place| copies.iter().find(|c| p.item.is_none() && c.0.address == p.address).map(|c| c.1);
-        let passed: Vec<(&Place, &Parameter)> =
-            arguments.iter().zip(&to.parameters).map(|(a, p)| (&a.place, p)).filter(|(_, p)| p.name.is_some()).collect();
+    pub fn is_call_by_item(&self, s: &Rc<Tree>) -> bool {
+        let ends = self.ends.get(&key(&position(s)));
+        ends.into_iter().flatten().any(|e| matches!(e, End::Call { program: Operand::Item(_), .. }))
+    }
+
+    /// How many items a program has to get.
+    fn needed(&self, id: usize) -> usize {
+        self.interfaces[id].parameters.iter().rposition(|p| p.name.is_some()).map_or(0, |n| n + 1)
+    }
+
+    /// Whether a program can be called with these items.
+    fn fits(&self, id: usize, call: &Call) -> bool {
+        let parameters = self.interfaces[id].parameters.iter();
+        call.arguments.len() >= self.needed(id)
+            && parameters.zip(call.arguments).all(|(p, a)| p.name.is_none() || p.size <= a.place.size)
+    }
+
+    /// A `switch` with all programs whose name the item can have.
+    fn call_by_item(&mut self, s: &Rc<Tree>, name: &Place, call: &Call) -> Result<Reach> {
+        let other = body(s, "onException").or_else(|| body(s, "onOverflow"));
+        if other.is_some() && s.has_child("notOnException") {
+            return self.no("CALL of a program whose name is in an item, with both ON EXCEPTION and NOT ON EXCEPTION");
+        }
+        let names = &self.world.names;
+        let (here, not_here): (Vec<usize>, Vec<usize>) =
+            (0..names.len()).partition(|i| self.world.by_item[self.id].contains(i) && self.fits(*i, call));
+        let all = |of: &[usize]| of.iter().map(|&i| names[i].as_str()).collect::<Vec<_>>();
+        let mut note = format!("this can call {}", if here.is_empty() { "nothing".into() } else { all(&here).join(", ") });
+        if not_here.len() > 1 {
+            note += &format!("; {} cannot be called from here, or need other items", all(&not_here).join(", "));
+        }
+        self.note(note + ". Programs which were not given are not found");
+
+        let text = self.text_of(name)?.code;
+        self.method.open(&format!("switch (Cobol.upperCase({text}.trim()))"));
+        self.method.switches += 1;
+        for &id in &here {
+            self.method.open(&format!("case \"{}\" ->", self.world.names[id]));
+            // Each has its own variables.
+            let names = self.method.names.clone();
+            self.call_one(id, call)?;
+            self.method.names = names;
+            self.method.close("");
+        }
+        let fail = |why: &str| format!("throw new IllegalStateException({text} + \" {why}\");");
+        let cases = not_here.iter().map(|&i| format!("\"{}\"", self.world.names[i])).collect::<Vec<_>>().join(", ");
+        self.method.line(format!("case {cases} -> {}", fail("cannot be called here")));
+        let reach = match &other {
+            Some(_) => {
+                self.method.open("default ->");
+                let reach = self.phrase(other.as_ref());
+                self.method.close("");
+                reach
+            }
+            None => {
+                self.method.line(format!("default -> {}", fail("is not among the programs")));
+                Reach::Yes
+            }
+        };
+        self.method.switches -= 1;
+        self.method.close("");
+        let after = self.phrase(body(s, "notOnException").as_ref());
+        Ok(if other.is_some() { Reach::Yes.or(reach) } else { after })
+    }
+
+    fn call_one(&mut self, id: usize, call: &Call) -> Result<()> {
+        let interfaces = self.interfaces.clone();
+        let to = &interfaces[id];
+        let name = &self.world.names[id];
+        if to.ir.is_initial && !to.ir.files.is_empty() {
+            return self.no(format!("CALL of {name}, which is INITIAL and has files"));
+        }
+        let copy_of = |p: &Place| call.copy_of(p);
+        let passed = call.arguments.iter().zip(&to.parameters).map(|(a, p)| (&a.place, p));
+        let passed: Vec<(&Place, &Parameter)> = passed.filter(|(_, p)| p.name.is_some()).collect();
         for (i, (a, x)) in passed.iter().enumerate() {
             for (b, y) in &passed[i + 1..] {
                 let are_shared = copy_of(a).is_none() && copy_of(b).is_none() && self.can_overlap(a, b);
@@ -201,7 +303,7 @@ impl<'a> Translator<'a> {
         let class = self.world.classes[id].clone();
         let mut object = format!("{class}.program");
         if !passed.is_empty() || self.world.uses_return_code {
-            object = self.method.names.add(&names::camel(&name));
+            object = self.method.names.add(&names::camel(name));
             self.method.line(format!("{class} {object} = {class}.program;"));
         }
         for (a, p) in &passed {
@@ -229,7 +331,7 @@ impl<'a> Translator<'a> {
         if to.ir.is_initial {
             self.method.line(format!("{class}.program = new {class}();"));
         }
-        Ok(self.phrase(body(s, "notOnException").as_ref()))
+        Ok(())
     }
 
     /// Whether two places can be the same storage, whatever their subscripts

@@ -45,6 +45,9 @@ interpreter decides what is right, and the tests compare with it.
   between calls. Parameters are its fields: the caller sets them, calls `run()`,
   and takes back those which can be changed there. This is copying, not sharing,
   so parameters which overlap are refused.
+- **CALL of a name in an item** is a `switch` with all given programs whose
+  parameters fit, and which cannot be active already. A note names them.
+- **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`.
 - **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
 - **ON EXCEPTION** is left out, with a note: the programs are all there.

@@ -63,7 +63,7 @@ pub(crate) struct Method {
     /// Names of variables, and those of fields.
     pub names: Scope,
     loops: Vec<Loop>,
-    switches: usize,
+    pub switches: usize,
     /// NEXT SENTENCE needs a label on the sentence.
     skips_sentence: bool,
     restarts: bool,
