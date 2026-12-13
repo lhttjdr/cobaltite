@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024">
+  <!-- A crystal of cobaltite, which is a cube, with lines of code on one face. -->
+  <rect x="24" y="24" width="464" height="464" rx="104" fill="#0b3c49"/>
+  <g stroke="#0b3c49" stroke-width="14" stroke-linejoin="round">
+    <path d="M256 70 417 163 256 256 95 163z" fill="#f2f7f7"/>
+    <path d="M95 163 256 256V442L95 349z" fill="#8fd3e6"/>
+    <path d="M417 163 256 256V442L417 349z" fill="#ffdf85"/>
+  </g>
+  <path d="M292 283 381 231.500M292 329 345 298.500M292 375 366 332.500" fill="none" stroke="#0b3c49" stroke-width="19" stroke-linecap="round"/>
+</svg>

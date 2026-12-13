@@ -36,7 +36,7 @@ const KEEP = 10;
 
 const at = (start: number): Place => ({ start, end: start, line: null, column: null, resource: null });
 
-const LOGO = `<svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true"><path d="M4 13a9 9 0 0 1 18 0z" fill="#ffdf85"/><path d="M1 17q3-3 6 0t6 0 6 0 6 0" fill="none" stroke="#8fd3e6" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+const LOGO = `<svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1 20.5 6.5 11 12 1.5 6.5z" fill="#f2f7f7"/><path d="M1 8 10.4 13.4V23.4L1 18z" fill="#8fd3e6"/><path d="M21 8 11.6 13.4V23.4L21 18z" fill="#ffdf85"/></svg>`;
 
 class App {
   private project: Project | null = null;
