@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 use std::cmp::Ordering;
 
+use crate::number::MINUS;
 use crate::{Decimal, Fault, Kind, Number, Repr, SignPlace};
 
 /// As many of them as are needed.
@@ -76,6 +77,16 @@ impl<'a> Source<'a> {
 
 /// `MOVE source TO target`
 pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fault> {
+    if let Source::Item(Kind::Floating(f), bytes) = source {
+        let value = f.get(bytes)?;
+        match kind {
+            Kind::Number(n) => _ = n.put(target, value, false, false),
+            Kind::Floating(f) => f.put(target, &value)?,
+            Kind::Edited(e) if e.is_numeric => _ = e.put(target, value, false, false),
+            _ => unreachable!("is only moved to numbers"),
+        }
+        return Ok(());
+    }
     match kind {
         Kind::Text => {
             let text = source.characters(target.len())?;
@@ -93,6 +104,7 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
         Kind::Number(n) => {
             n.put(target, source.number()?, false, false);
         }
+        Kind::Floating(f) => f.put(target, &source.number()?.into())?,
         Kind::Edited(e) if e.is_numeric => target.copy_from_slice(&e.edit_number(source.number()?)),
         Kind::Edited(e) => {
             let text = e.edit_text(&source.characters(target.len())?);
@@ -139,11 +151,73 @@ pub fn class_test(kind: &Kind, bytes: &[u8], class: Class) -> bool {
     }
 }
 
-/// What DISPLAY shows of an item. Numbers have a sign in front if they can be
-/// negative, and a decimal point: the mainframe would show the sign in the
-/// last digit, and no point.
-pub fn display(kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
-    let Kind::Number(n) = kind else { return Ok(bytes.to_vec()) };
+/// How DISPLAY shows numbers: see `run.display-numbers` in `cobaltite-rules`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Style {
+    Readable,
+    DigitsAndSign,
+    AsStored,
+}
+
+/// How many digits GnuCOBOL shows for a binary number with this many bytes.
+pub fn binary_digits(size: usize) -> usize {
+    [0, 3, 5, 8, 10, 13, 15, 17, 20][size.min(8)]
+}
+
+/// What DISPLAY shows of an item.
+pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
+    let Kind::Number(n) = kind else { return display(kind, bytes) };
+    if style == Style::Readable || matches!(n.repr, Repr::Integer) {
+        return display(kind, bytes);
+    }
+    let zoned = matches!(n.repr, Repr::Zoned(_));
+    let mut digits = if zoned {
+        let digits = n.characters(bytes)?;
+        if !digits.iter().all(u8::is_ascii_digit) {
+            return Ok(bytes.to_vec());
+        }
+        digits
+    } else {
+        let is_binary = matches!(n.repr, Repr::Binary | Repr::Native);
+        let width = if is_binary && style == Style::DigitsAndSign { binary_digits(bytes.len()) } else { n.all_digits(bytes.len()) as usize };
+        format!("{:0width$}", n.get(bytes)?.value.unsigned_abs()).into_bytes()
+    };
+    if !n.signed {
+        return Ok(digits);
+    }
+    if zoned && style == Style::AsStored {
+        // With its own sign it is all characters already.
+        let at = match n.repr {
+            Repr::Zoned(SignPlace::First) => 0,
+            Repr::Zoned(SignPlace::Last) => digits.len() - 1,
+            _ => return Ok(bytes.to_vec()),
+        };
+        let digit = (digits[at] - b'0') as usize;
+        digits[at] = if bytes[at] & MINUS != 0 { b"}JKLMNOPQR"[digit] } else { b"{ABCDEFGHI"[digit] };
+        return Ok(digits);
+    }
+    let negative = n.get(bytes)?.is_negative();
+    let sign = if negative { b'-' } else { b'+' };
+    match n.repr {
+        _ if style == Style::AsStored => {
+            let last = digits.len() - 1;
+            if negative {
+                digits[last] = b"}JKLMNOPQR"[(digits[last] - b'0') as usize];
+            }
+        }
+        Repr::Zoned(SignPlace::Last | SignPlace::Trailing) => digits.push(sign),
+        _ => digits.insert(0, sign),
+    }
+    Ok(digits)
+}
+
+/// The same with a decimal point, and a sign if it can have one.
+fn display(kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
+    let n = match kind {
+        Kind::Number(n) => n,
+        Kind::Floating(f) => return f.display(bytes).map(String::into_bytes),
+        _ => return Ok(bytes.to_vec()),
+    };
     let (digits, negative) = match n.repr {
         Repr::Zoned(_) => {
             let digits = n.characters(bytes)?;
@@ -212,6 +286,28 @@ mod tests {
         assert_eq!(c(Source::Item(&N, b"01r"), Source::Text(b"012")), Ordering::Equal);
         assert_eq!(c(Source::Figurative(&Figurative::Space), Source::Item(&N, b"   ")), Ordering::Equal);
         assert_eq!(c(Source::Figurative(&Figurative::HighValue), Source::Text(b"zz")), Ordering::Greater);
+    }
+
+    #[test]
+    fn displayed_without_a_point() {
+        let show = |style, repr, signed, bytes: &[u8]| {
+            let n = Number { repr, digits: 3, scale: 1, signed };
+            String::from_utf8(display_as(style, &Kind::Number(n), bytes).unwrap()).unwrap()
+        };
+        use {Repr::*, SignPlace::*, Style::*};
+        let all = |repr, signed, bytes: &[u8]| [show(AsStored, repr, signed, bytes), show(DigitsAndSign, repr, signed, bytes)];
+        assert_eq!(all(Zoned(Last), false, b"123"), ["123", "123"]);
+        assert_eq!(all(Zoned(Last), true, b"123"), ["12C", "123+"]);
+        assert_eq!(all(Zoned(Last), true, b"12s"), ["12L", "123-"]);
+        assert_eq!(all(Zoned(First), true, b"023"), ["{23", "+023"]);
+        assert_eq!(all(Zoned(First), true, b"q23"), ["J23", "-123"]);
+        assert_eq!(all(Zoned(Leading), true, b"-123"), ["-123", "-123"]);
+        assert_eq!(all(Zoned(Trailing), true, b"123-"), ["123-", "123-"]);
+        assert_eq!(all(Zoned(Last), true, b"AB0"), ["AB0", "AB0"]);
+        assert_eq!(all(Packed, true, &[0x12, 0x3C]), ["123", "+123"]);
+        assert_eq!(all(Packed, true, &[0x12, 0x0D]), ["12}", "-120"]);
+        assert_eq!(all(Binary, true, &[0xFF, 0xFE]), ["00K", "-00002"]);
+        assert_eq!(all(Binary, false, &[0, 2]), ["002", "00002"]);
     }
 
     #[test]

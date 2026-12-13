@@ -6,7 +6,7 @@ use std::rc::Rc;
 use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, DirectiveParser, InlineComments, ProgramArea};
 use cobaltite_cobol::{column_rule, SourceFormat, TabStops};
 use cobaltite_core::data::{Data, Tag};
-use cobaltite_core::grammar::Grammars;
+use cobaltite_core::grammar::{Grammars, Needed};
 use cobaltite_core::parse::Parse;
 use cobaltite_core::sources::{LineSplitter, ListSource, Source, TagAll, TokenSeparator};
 use cobaltite_core::trees::TreeBuilder;
@@ -16,8 +16,15 @@ use crate::DIRECTIVES;
 /// A [`DirectiveParser`] which runs `directive` of the Directives grammar
 /// (`CompilerDirectives.tryToParseCompilerDirective`).
 pub fn directive_parser(grammars: Rc<Grammars>) -> DirectiveParser {
+    let directive = grammars.rule(DIRECTIVES, "directive");
+    let needed = directive.map_or(Needed::Nothing, |d| grammars.needed(d));
     Box::new(move |line: &[Data], format: SourceFormat| {
-        let directive = grammars.rule(DIRECTIVES, "directive")?;
+        let directive = directive?;
+        // Few lines are directives, so don't parse those which can not be one.
+        let text: String = line.iter().filter_map(|d| d.as_token()).map(|t| t.text()).collect();
+        if !needed.is_in(&text.to_uppercase()) {
+            return None;
+        }
         let source = ListSource::new(line.iter().cloned());
         let tag_all = TagAll::new(Box::new(source), &[format.tag(), Tag::PROGRAM_TEXT_AREA]);
         let tokens = TokenSeparator::new(Box::new(tag_all));

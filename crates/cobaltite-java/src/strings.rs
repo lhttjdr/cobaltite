@@ -1,0 +1,545 @@
+//! STRING, UNSTRING, INSPECT and ACCEPT.
+
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_ir::{Expression, Field, Input, Operand, Operation, Phrase, Place, Region};
+use cobaltite_runtime::text::{self, Search};
+use cobaltite_runtime::{figurative_bytes, Kind, Repr, SignPlace};
+
+use crate::areas::assigned;
+use crate::data::{operand, place};
+use crate::numbers::{power, Num, Type, ADDITIVE, PRIMARY};
+use crate::places::number_of;
+use crate::statements::Reach;
+use crate::syntax::{body, unsupported, Result};
+use crate::texts::{quoted, Text};
+use crate::Translator;
+
+/// The characters of a constant.
+fn constant(o: &Operand, size: usize) -> Option<Vec<u8>> {
+    match o {
+        Operand::Text(t) => Some(t.clone()),
+        Operand::Figurative(f) => Some(figurative_bytes(f, size)),
+        _ => None,
+    }
+}
+
+/// A constant without spaces is found in a text also if that is without those
+/// at its end.
+fn has_no_space(o: &Operand) -> bool {
+    constant(o, 1).is_some_and(|t| !t.is_empty() && !t.contains(&b' '))
+}
+
+fn is_space(o: &Operand) -> bool {
+    constant(o, 1).is_some_and(|t| t == b" ")
+}
+
+/// Whether spaces at the end of the text make no difference for BEFORE and
+/// AFTER, except for spaces in what they leave.
+fn ignores_spaces(r: &Region) -> bool {
+    [&r.before, &r.after].into_iter().flatten().all(|o| has_no_space(o) || is_space(o))
+}
+
+/// Whether each phrase looks for another character. Then none takes something
+/// away from the others.
+fn are_separate<'p>(phrases: impl Iterator<Item = &'p Phrase>) -> bool {
+    let mut seen = Vec::new();
+    let mut characters = phrases.map(|p| p.pattern.as_ref().and_then(|o| constant(o, 1)));
+    characters.all(|c| match c.as_deref() {
+        Some([c]) if !seen.contains(c) => {
+            seen.push(*c);
+            true
+        }
+        _ => false,
+    })
+}
+
+impl Translator<'_> {
+    /// All characters of an operand, also if it is a number with a sign.
+    pub fn characters(&mut self, o: &Operand, size: usize) -> Result<Text> {
+        match o {
+            Operand::Item(p) => self.bytes_of(p),
+            _ => self.text(o, size),
+        }
+    }
+
+    /// How many characters there are in a place.
+    fn size_of_place(&mut self, p: &Place) -> Result<usize> {
+        let text = self.characters(&Operand::Item(p.clone()), 1)?;
+        if text.varies { self.no(format!("a part of {} here, as its length is not known", p.name)) } else { Ok(text.size) }
+    }
+
+    /// For what the program counts with: it ends if there is no room for the
+    /// number.
+    fn counted(&mut self, mut value: Num, to: &Place) -> Result<String> {
+        let target = self.path(to)?;
+        let (_, _, max) = self.type_of(to)?;
+        if value.max > max {
+            let suffix = if max > i32::MAX as u128 { "L" } else { "" };
+            value = Num::new(format!("Cobol.counted({}, {max}{suffix})", value.code), PRIMARY, value.kind, max, 0, value.can_be_negative);
+        }
+        Ok(assigned(&target, &self.stored(value, to, false)?) + ";")
+    }
+
+    /// The same for an item which gets larger.
+    fn counted_on(&mut self, more: &str, at_most: usize, to: &Place) -> Result<String> {
+        let n = self.number(&Expression::Item(to.clone()))?;
+        if n.kind == Type::Big {
+            return self.no(format!("counting with {}, as it has too many digits", to.name));
+        }
+        let code = format!("{} + {more}", n.at(ADDITIVE));
+        self.counted(Num::new(code, ADDITIVE, n.kind, n.max + at_most as u128, 0, n.can_be_negative), to)
+    }
+
+    /// The value of a POINTER.
+    fn pointer(&mut self, p: &Place) -> Result<String> {
+        let n = self.number(&Expression::Item(p.clone()))?;
+        if n.kind == Type::Int { Ok(n.code) } else { self.no(format!("the POINTER {}, as it has too many digits", p.name)) }
+    }
+
+    /// A POINTER gets the position from 1 up to the one after a text of this
+    /// size, or keeps its value.
+    fn set_pointer(&mut self, code: String, size: usize, to: &Place) -> Result<()> {
+        let can_be_negative = number_of(to).is_some_and(|n| n.signed);
+        let line = self.counted(Num::new(code, PRIMARY, Type::Int, size as u128 + 1, 0, can_be_negative), to)?;
+        self.method.line(line);
+        Ok(())
+    }
+
+    /// A line before which only clears the target or the counter of a
+    /// statement is not needed: the statement can set it. `first` is where
+    /// the lines start which are executed right before.
+    pub fn take_clearing(&mut self, s: &Rc<Tree>, first: usize) {
+        self.method.is_cleared = false;
+        let mut sources = Vec::new();
+        let target = match self.operations(s)[..] {
+            [Operation::String { items, into, pointer: None }] => {
+                for (item, delimiter) in items {
+                    operand(item, &mut sources);
+                    delimiter.iter().for_each(|d| operand(d, &mut sources));
+                }
+                into
+            }
+            [Operation::Tally { item, phrases }] => {
+                let counter = &phrases[0].1;
+                if phrases.iter().any(|(_, c)| c.name != counter.name || c.address != counter.address) {
+                    return;
+                }
+                place(item, &mut sources);
+                counter
+            }
+            _ => return,
+        };
+        if target.part.is_some() || !target.subscripts.is_empty() || sources.iter().any(|s| self.can_overlap(s, target)) {
+            return;
+        }
+        let Ok(path) = self.path(target) else { return };
+        let indent = "    ".repeat(self.method.indent);
+        let clearings = [assigned(&path, "\"\""), assigned(&path, "0"), format!("{path}.set(\"\")")];
+        let clearings = clearings.map(|c| format!("{indent}{c};"));
+        let lines = &mut self.method.lines;
+        if lines.len() > first && lines.last().is_some_and(|l| clearings.contains(l)) {
+            lines.pop();
+            self.method.is_cleared = true;
+        }
+    }
+
+    // -- STRING --------------------------------------------------------------
+
+    pub fn string(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        let [Operation::String { items, into, pointer }] = self.operations(s)[..] else { return unsupported(s) };
+        let is_cleared = std::mem::take(&mut self.method.is_cleared);
+        // In COBOL the first items are there already when the next one is
+        // taken.
+        let mut sources = Vec::new();
+        for (item, delimiter) in &items[1..] {
+            operand(item, &mut sources);
+            delimiter.iter().for_each(|d| operand(d, &mut sources));
+        }
+        sources.extend(pointer);
+        if sources.iter().any(|p| self.can_overlap(p, into)) {
+            return self.no(format!("STRING into {}, which is also one of the items it uses", into.name));
+        }
+        let (mut text, size, can_end_with_space) = self.joined(items)?;
+        let room = self.size_of_place(into)?;
+        self.note_numbers(into);
+        let (failed, succeeded) = (body(s, "onOverflow"), body(s, "notOnOverflow"));
+        let has_phrases = failed.is_some() || succeeded.is_some();
+        if has_phrases || pointer.is_some() {
+            let name = self.method.names.add("text");
+            self.method.line(format!("String {name} = {text};"));
+            text = name;
+        }
+        let (mut fits, mut overflows) = (format!("{text}.length() <= {room}"), format!("{text}.length() > {room}"));
+        if is_cleared {
+            let target = self.path(into)?;
+            let code = if self.is_group(into) {
+                text
+            } else if size > room {
+                format!("Cobol.left({text}, {room})")
+            } else if can_end_with_space {
+                format!("Cobol.strip({text})")
+            } else {
+                text
+            };
+            let code = self.set_text(into, &target, &code);
+            self.method.line(code + ";");
+        } else {
+            let position = pointer.as_ref().map_or(Ok("1".into()), |p| self.pointer(p))?;
+            if pointer.is_some() && has_phrases {
+                // The pointer does not stay as it is.
+                fits = self.method.names.add("fits");
+                overflows = format!("!{fits}");
+                self.method.line(format!("boolean {fits} = Cobol.hasRoom({room}, {position}, {text});"));
+            }
+            let old = self.characters(&Operand::Item(into.clone()), 1)?;
+            let old = if self.is_group(into) && into.part.is_none() { old.full } else { old.code };
+            let new = Text::known(format!("Cobol.insert({old}, {room}, {position}, {text})"), room);
+            let code = self.moved_text(new, into)?;
+            self.method.line(code + ";");
+            if let Some(p) = pointer {
+                self.set_pointer(format!("Cobol.positionAfter({room}, {position}, {text})"), room, p)?;
+            }
+        }
+        if !has_phrases {
+            return Ok(Reach::Yes);
+        }
+        self.branch(&overflows, &fits, failed.as_ref(), succeeded.as_ref())
+    }
+
+    /// What STRING puts together, how long that is at most, and whether there
+    /// can be a space at its end.
+    fn joined(&mut self, items: &[(Operand, Option<Operand>)]) -> Result<(String, usize, bool)> {
+        let (mut parts, mut constants): (Vec<String>, Vec<u8>) = (Vec::new(), Vec::new());
+        let (mut size, mut can_end_with_space) = (0, false);
+        for (item, delimiter) in items {
+            let text = self.characters(item, 1)?;
+            let delimited = delimiter.as_ref().map(|d| Ok((self.characters(d, 1)?, d))).transpose()?;
+            let until = delimited.as_ref().map(|(_, d)| constant(d, 1));
+            if let (Some(all), None | Some(Some(_))) = (constant(item, 1), &until) {
+                // Constants next to each other are one.
+                let piece = until.flatten().map_or(all.as_slice(), |d| text::before(&all, &d));
+                can_end_with_space = if piece.is_empty() { can_end_with_space } else { piece.ends_with(b" ") };
+                size += piece.len();
+                constants.extend(piece);
+                continue;
+            }
+            if !constants.is_empty() {
+                parts.push(quoted(&std::mem::take(&mut constants)));
+            }
+            size += text.size;
+            can_end_with_space = true;
+            parts.push(match delimited {
+                None => text.full,
+                Some((_, d)) if is_space(d) => format!("Cobol.before({}, \" \")", text.code),
+                Some((d, _)) => format!("Cobol.before({}, {})", text.full, d.full),
+            });
+        }
+        if !constants.is_empty() || parts.is_empty() {
+            parts.push(quoted(&constants));
+        }
+        Ok((parts.join(" + "), size, can_end_with_space))
+    }
+
+    // -- UNSTRING ------------------------------------------------------------
+
+    pub fn unstring(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        let [Operation::Unstring { from, delimiters, into, pointer, tally }] = self.operations(s)[..] else {
+            return unsupported(s);
+        };
+        let text = self.text_of(from)?;
+        let mut code = format!("Cobol.split({})", text.full);
+        for (d, all) in delimiters {
+            let method = if *all { "atAll" } else { "at" };
+            code += &format!(".{method}({})", self.characters(d, 1)?.full);
+        }
+        if let Some(p) = pointer {
+            code += &format!(".from({})", self.pointer(p)?);
+        }
+        let pieces = self.method.names.add("pieces");
+        self.method.line(format!("Cobol.Pieces {pieces} = {code};"));
+        for f in into {
+            self.piece(f, &pieces, text.size, delimiters.is_empty())?;
+        }
+        if let Some(p) = pointer {
+            self.set_pointer(format!("{pieces}.position()"), text.size, p)?;
+        }
+        if let Some(t) = tally {
+            let line = self.counted_on(&format!("{pieces}.count()"), into.len(), t)?;
+            self.method.line(line);
+        }
+        let (failed, succeeded) = (body(s, "onOverflow"), body(s, "notOnOverflow"));
+        if failed.is_none() && succeeded.is_none() {
+            return Ok(Reach::Yes);
+        }
+        let all = format!("{pieces}.isAtEnd()");
+        self.branch(&format!("!{all}"), &all, failed.as_ref(), succeeded.as_ref())
+    }
+
+    /// One of the items of UNSTRING, which stays as it is if there are no more
+    /// pieces. Without delimiters each gets as much as it has room for.
+    fn piece(&mut self, f: &Field, pieces: &str, size: usize, has_no_delimiters: bool) -> Result<()> {
+        let is_plain = |p: &Place| matches!(&*p.kind, Kind::Text) && p.part.is_none();
+        let piece = |code: String, size: usize, to: &Place| {
+            // If there is not enough room it is cut off and stripped anyway.
+            let stripped = if is_plain(to) && size <= to.size { format!("Cobol.strip({code})") } else { code.clone() };
+            Text { code: stripped, full: code, size, is_constant: false, varies: true }
+        };
+        let to = &f.to;
+        if is_plain(to) && !self.is_group(to) && !has_no_delimiters && f.delimiter.is_none() && f.count.is_none() {
+            let target = self.path(to)?;
+            let code = format!("Cobol.left({pieces}.next({target}), {})", to.size);
+            self.method.line(assigned(&target, &code) + ";");
+            return Ok(());
+        }
+        self.method.open(&format!("if ({pieces}.hasNext())"));
+        let (next, next_size) = if has_no_delimiters {
+            let separate = [Repr::Zoned(SignPlace::Leading), Repr::Zoned(SignPlace::Trailing)];
+            let has_sign = number_of(to).is_some_and(|n| n.signed && separate.contains(&n.repr));
+            let room = if number_of(to).is_some() { to.size - has_sign as usize } else { self.size_of_place(to)? };
+            (format!("{pieces}.next({room})"), room.min(size))
+        } else {
+            (format!("{pieces}.next()"), size)
+        };
+        let code = self.moved_text(piece(next, next_size, to), to)?;
+        self.method.line(code + ";");
+        if let Some(d) = &f.delimiter {
+            let code = self.moved_text(piece(format!("{pieces}.delimiter()"), size, d), d)?;
+            self.method.line(code + ";");
+        }
+        if let Some(c) = &f.count {
+            let length = Num::new(format!("{pieces}.length()"), PRIMARY, Type::Int, size as u128, 0, false);
+            let line = self.counted(length, c)?;
+            self.method.line(line);
+        }
+        self.method.close("");
+        Ok(())
+    }
+
+    // -- INSPECT -------------------------------------------------------------
+
+    pub fn inspect(&mut self, s: &Rc<Tree>) -> Result<()> {
+        for o in self.operations(s) {
+            match o {
+                Operation::Tally { item, phrases } => self.tally(item, phrases)?,
+                Operation::Replace { item, phrases } => self.replace(item, phrases)?,
+                Operation::Convert { item, from, to, region } => self.convert(item, from, to, region)?,
+                _ => return unsupported(s),
+            }
+        }
+        Ok(())
+    }
+
+    /// The part of a text which BEFORE and AFTER leave.
+    fn region(&mut self, text: &str, region: &Region) -> Result<String> {
+        let mut code = text.to_string();
+        for (method, o) in [("before", &region.before), ("after", &region.after)] {
+            if let Some(o) = o {
+                code = format!("Cobol.{method}({code}, {})", self.characters(o, 1)?.full);
+            }
+        }
+        Ok(code)
+    }
+
+    /// `Cobol.all("A").by("B").after(":")`
+    fn searched(&mut self, p: &Phrase, by: Option<&Operand>) -> Result<String> {
+        let (mut code, mut size) = ("Cobol.characters()".to_string(), 1);
+        if let Some(pattern) = &p.pattern {
+            let method = match p.search {
+                Search::Leading => "leading",
+                Search::First => "first",
+                _ => "all",
+            };
+            let pattern = self.characters(pattern, 1)?;
+            if pattern.varies && by.is_some_and(|b| matches!(b, Operand::Figurative(_))) {
+                return self.no("a constant for a text whose length is not known");
+            }
+            size = pattern.size;
+            code = format!("Cobol.{method}({})", pattern.full);
+        }
+        if let Some(by) = by {
+            code += &format!(".by({})", self.characters(by, size)?.full);
+        }
+        code += &self.boundaries(&p.region)?;
+        Ok(code)
+    }
+
+    /// The end of the name of the method for several phrases.
+    fn in_turn(&self) -> &'static str {
+        if self.ir.rules.inspects_by_phrase { "ByPhrase" } else { "" }
+    }
+
+    fn boundaries(&mut self, region: &Region) -> Result<String> {
+        let mut code = String::new();
+        for (method, o) in [("before", &region.before), ("after", &region.after)] {
+            if let Some(o) = o {
+                code += &format!(".{method}({})", self.characters(o, 1)?.full);
+            }
+        }
+        Ok(code)
+    }
+
+    fn tally(&mut self, item: &Place, phrases: &[(Phrase, Place)]) -> Result<()> {
+        let is_cleared = std::mem::take(&mut self.method.is_cleared);
+        let text = self.characters(&Operand::Item(item.clone()), 1)?;
+        let is_simple = phrases.len() == 1
+            || (are_separate(phrases.iter().map(|p| &p.0)) && !phrases.iter().any(|p| self.can_overlap(&p.1, item)));
+        let mut counts: Vec<String> = Vec::new();
+        if is_simple {
+            for (p, _) in phrases {
+                counts.push(self.count(&text, p)?);
+            }
+        } else {
+            let all = phrases.iter().map(|(p, _)| self.searched(p, None)).collect::<Result<Vec<_>>>()?;
+            let name = self.method.names.add("counts");
+            self.method.line(format!("int[] {name} = Cobol.tally{}({}, {});", self.in_turn(), text.full, all.join(", ")));
+            counts.extend((0..phrases.len()).map(|i| format!("{name}[{i}]")));
+        }
+        // Those for the same counter are one sum.
+        let mut sums: Vec<(String, String, &Place)> = Vec::new();
+        for (code, (_, to)) in counts.into_iter().zip(phrases) {
+            let path = self.path(to)?;
+            match sums.last_mut().filter(|l| l.0 == path) {
+                Some(last) => last.1 += &format!(" + {code}"),
+                None => sums.push((path, code, to)),
+            }
+        }
+        for (_, code, to) in sums {
+            let line = if is_cleared {
+                self.counted(Num::new(code, ADDITIVE, Type::Int, text.size as u128, 0, false), to)?
+            } else {
+                self.counted_on(&code, text.size, to)?
+            };
+            self.method.line(line);
+        }
+        Ok(())
+    }
+
+    /// What a single phrase counts.
+    fn count(&mut self, text: &Text, p: &Phrase) -> Result<String> {
+        let Some(pattern) = &p.pattern else {
+            // How far it is to the first space: a usual way to find a length.
+            let is_to_space = p.region.before.as_ref().is_some_and(is_space) && p.region.after.is_none();
+            let source = if is_to_space { &text.code } else { &text.full };
+            return Ok(format!("{}.length()", self.region(source, &p.region)?));
+        };
+        let source = if has_no_space(pattern) && ignores_spaces(&p.region) { &text.code } else { &text.full };
+        let method = if p.search == Search::Leading { "countLeading" } else { "count" };
+        Ok(format!("Cobol.{method}({}, {})", self.region(source, &p.region)?, self.characters(pattern, 1)?.full))
+    }
+
+    /// Writes the statement which puts a text back into the item it is from.
+    fn put_back(&mut self, code: String, can_end_with_space: bool, item: &Place, size: usize) -> Result<()> {
+        self.note_numbers(item);
+        let line = if item.part.is_some() || item.cut.is_some() {
+            self.moved_text(Text::known(code, size), item)?
+        } else if can_end_with_space && !self.is_group(item) && number_of(item).is_none() {
+            self.put_bytes(item, &format!("Cobol.strip({code})"))?
+        } else {
+            self.put_bytes(item, &code)?
+        };
+        self.method.line(line + ";");
+        Ok(())
+    }
+
+    fn replace(&mut self, item: &Place, phrases: &[(Phrase, Operand)]) -> Result<()> {
+        let text = self.characters(&Operand::Item(item.clone()), 1)?;
+        let all = phrases.iter().map(|(p, by)| self.searched(p, Some(by))).collect::<Result<Vec<_>>>()?;
+        let Some(pairs) = constant_pairs(phrases) else {
+            let code = format!("Cobol.replacing{}({}, {})", if phrases.len() > 1 { self.in_turn() } else { "" }, text.full, all.join(", "));
+            return self.put_back(code, true, item, text.size);
+        };
+        // For ALL Java has a method itself.
+        let has_space = |t: &[u8]| t.contains(&b' ');
+        let calls: String = pairs.iter().map(|(p, by)| format!(".replace({}, {})", quoted(p), quoted(by))).collect();
+        let needs_spaces = pairs.iter().any(|(p, _)| has_space(p));
+        let keeps_spaces = needs_spaces && !pairs.iter().any(|(p, _)| p == b" ");
+        let source = if needs_spaces { text.full } else { text.code };
+        self.put_back(source + &calls, keeps_spaces || pairs.iter().any(|(_, by)| has_space(by)), item, text.size)
+    }
+
+    fn convert(&mut self, item: &Place, from: &Operand, to: &Operand, region: &Region) -> Result<()> {
+        let text = self.characters(&Operand::Item(item.clone()), 1)?;
+        let from_text = self.characters(from, 1)?;
+        if from_text.varies && matches!(to, Operand::Figurative(_)) {
+            return self.no("a constant for a text whose length is not known");
+        }
+        let to_text = self.characters(to, from_text.size)?;
+        let (a, b) = (constant(from, 1), constant(to, from_text.size));
+        let needs_spaces = !has_no_space(from) || !ignores_spaces(region);
+        let can_end_with_space = needs_spaces || b.as_ref().is_none_or(|t| t.contains(&b' '));
+        let source = if needs_spaces { text.full } else { text.code };
+        let letters = |first: u8| Some((first..first + 26).collect::<Vec<u8>>());
+        let boundaries = self.boundaries(region)?;
+        let code = if !boundaries.is_empty() {
+            format!("Cobol.convert({source}, {}, {}, Cobol.characters(){boundaries})", from_text.full, to_text.full)
+        } else if (&a, &b) == (&letters(b'a'), &letters(b'A')) {
+            format!("Cobol.upperCase({source})")
+        } else if (&a, &b) == (&letters(b'A'), &letters(b'a')) {
+            format!("Cobol.lowerCase({source})")
+        } else {
+            format!("Cobol.convert({source}, {}, {})", from_text.full, to_text.full)
+        };
+        self.put_back(code, can_end_with_space, item, text.size)
+    }
+
+    // -- ACCEPT --------------------------------------------------------------
+
+    pub fn accept(&mut self, s: &Rc<Tree>) -> Result<()> {
+        let [Operation::Accept { to, from }] = self.operations(s)[..] else { return unsupported(s) };
+        let code = match from {
+            Input::Line => {
+                let size = if number_of(to).is_some() { to.size } else { self.size_of_place(to)? };
+                let line = format!("Cobol.accept({size})");
+                self.note_numbers(to);
+                if number_of(to).is_some() {
+                    let name = &to.name;
+                    self.note(format!("spaces typed for {name} become zeros here, and other characters end the program"));
+                }
+                if to.part.is_some() { self.moved_text(Text::known(line, size), to)? } else { self.put_bytes(to, &line)? }
+            }
+            Input::DayOfWeek => self.clock("LocalDate.now(Cobol.clock).getDayOfWeek().getValue()", 1, to)?,
+            Input::Date => self.clock("Cobol.now(\"yyMMdd\")", 6, to)?,
+            Input::LongDate => self.clock("Cobol.now(\"yyyyMMdd\")", 8, to)?,
+            Input::Day => self.clock("Cobol.now(\"yyDDD\")", 5, to)?,
+            Input::LongDay => self.clock("Cobol.now(\"yyyyDDD\")", 7, to)?,
+            Input::Time => self.clock("Cobol.now(\"HHmmssSS\")", 8, to)?,
+        };
+        self.method.line(code + ";");
+        Ok(())
+    }
+
+    /// The date or time, which in COBOL is an integer. The day of the week is
+    /// one in Java too, and the others are texts.
+    fn clock(&mut self, code: &str, digits: u32, to: &Place) -> Result<String> {
+        let is_text = digits > 1;
+        let number = if is_text { format!("Integer.parseInt({code})") } else { code.to_string() };
+        let number = Num::new(number, PRIMARY, Type::Int, power(digits) - 1, 0, false);
+        let is_edited = matches!(&*to.kind, Kind::Edited(e) if e.is_numeric);
+        if number_of(to).is_some() || is_edited {
+            let target = self.path(to)?;
+            let value = if is_edited { self.edited(number, to) } else { self.stored(number, to, false)? };
+            return Ok(assigned(&target, &value));
+        }
+        let code = if is_text { code.to_string() } else { format!("Integer.toString({code})") };
+        self.moved_text(Text::known(code, digits as usize), to)
+    }
+}
+
+/// What to replace by what, if this can be done with one after the other: ALL
+/// of some constants, of which none looks for what another one takes or puts
+/// there.
+fn constant_pairs(phrases: &[(Phrase, Operand)]) -> Option<Vec<(Vec<u8>, Vec<u8>)>> {
+    let pair = |(p, by): &(Phrase, Operand)| {
+        let is_all = p.search == Search::All && p.region.before.is_none() && p.region.after.is_none();
+        let pattern = constant(p.pattern.as_ref().filter(|_| is_all)?, 1)?;
+        let by = constant(by, pattern.len())?;
+        (!pattern.is_empty()).then_some((pattern, by))
+    };
+    let pairs = phrases.iter().map(pair).collect::<Option<Vec<_>>>()?;
+    let is_put_before = |i: usize| pairs[..i].iter().any(|(_, by)| *by == pairs[i].0);
+    let is_possible = pairs.len() == 1
+        || (are_separate(phrases.iter().map(|p| &p.0)) && !(0..pairs.len()).any(is_put_before));
+    is_possible.then_some(pairs)
+}

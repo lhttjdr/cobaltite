@@ -1,0 +1,45 @@
+# GnuCOBOL with -std=mf. Goes after GC. Measured with cobc 3.2.
+format = 1
+name = "GC+MF"
+
+[run]
+data-without-value = "spaces"
+
+# after-variable-table is not known: items stay after such a table, but move after a
+# group with one in it.
+
+[storage.binary]
+signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
+unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
+
+[storage.comp-5]
+signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
+unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
+characters = "one-byte-each"
+
+# SYNCHRONIZED has no effect.
+[storage.sync]
+binary = 1
+comp-x = 1
+address = 1
+index = 1
+procedure-pointer = 1
+float = 1
+double = 1
+other = 1
+
+[types]
+move-spaces-to-edited = true
+
+[move]
+decimal = { alphanumeric = true, alphanumeric-edited = true, national = true }
+computational-decimal = { alphanumeric = true, alphanumeric-edited = true, national = true }
+floating-point = { alphanumeric = true, alphanumeric-edited = true, national = true }
+
+[evidence]
+"run.data-without-value" = "measured"
+"storage.binary" = "measured"
+"storage.comp-5" = "measured"
+"storage.sync" = "measured"
+move = "measured"
+"types.move-spaces-to-edited" = "measured"

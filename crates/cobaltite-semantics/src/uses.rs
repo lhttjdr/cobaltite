@@ -17,22 +17,7 @@ use crate::picture::Category;
 use crate::syntax::*;
 use crate::*;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Access {
-    /// Its value is used.
-    Read,
-    /// It is given a value, which does not depend on the one before.
-    Write,
-    /// It is given a value which depends on the one before, as by ADD 1 TO.
-    Update,
-    /// Its value is used, and then it is given another one.
-    ReadWrite,
-    /// Only how long it is matters, not its value.
-    Length,
-    /// It depends on something else than the statement, such as the program
-    /// which is called with it; or its address or length is used.
-    Any,
-}
+pub use cobaltite_core::data::Access;
 
 /// A place where a data item is used; by its own name or that of one of its
 /// condition names.
@@ -53,7 +38,7 @@ pub struct Use {
     pub argument: Option<ArgumentId>,
 }
 
-pub(crate) fn analyze(model: &mut Model, options: Options) {
+pub(crate) fn analyze(model: &mut Model, options: &Options) {
     let mut found: Vec<Vec<Use>> = model.programs.iter().map(|_| Vec::new()).collect();
     let mut files = HashMap::new();
     for id in 0..model.programs.len() {
@@ -65,13 +50,15 @@ pub(crate) fn analyze(model: &mut Model, options: Options) {
         p.uses = uses;
     }
     for id in 0..model.programs.len() {
-        let names = calls::names_in_items(model, id);
+        let names = calls::names_in_items(model, id, options);
+        let takes = calls::parcels(model, id);
         let p = &mut model.programs[id];
         p.calls.iter_mut().zip(names).for_each(|(c, to)| c.to = to);
         let headers = calls::headers(p);
         let judge = Judge::new(p, id, all_complete, options);
         let of = |item: ItemId, step: StepId, by_value: bool| judge.effect(item, step, by_value, &headers);
-        let entries = headers.iter().map(|h| calls::entry(p, h, &of)).collect();
+        let mut entries: Vec<calls::Entry> = headers.iter().map(|h| calls::entry(p, h, &of)).collect();
+        entries.iter_mut().filter(|e| e.by_cics).for_each(|e| e.takes = takes.clone());
         let (mut remarks, mut pending) = (Vec::new(), Vec::new());
         if complete[id] && !p.flow.entries.is_empty() {
             (remarks, pending) = judge.remarks();
@@ -582,6 +569,19 @@ fn is_number(item: &DataItem) -> bool {
     }
 }
 
+/// The nodes of which only the value counts.
+const VALUES: [&str; 9] = [
+    "subscript",
+    "referenceModifier",
+    "function",
+    "functionWithoutKeyword",
+    "arithmeticExpression",
+    "booleanExpression",
+    "condition",
+    "subject",
+    "object",
+];
+
 /// How the statement it is in uses a name.
 fn access(node: &Rc<Tree>) -> Access {
     use Access::*;
@@ -593,6 +593,11 @@ fn access(node: &Rc<Tree>) -> Access {
     }
     if within(&["addressOf", "pointedAt"]) {
         return Any;
+    }
+    // What the grammar says, if it does. Not for what is in a subscript and the like.
+    if let Some(i) = path.iter().rposition(|n| n.access().is_some()) {
+        let is_value = names[i + 1..].iter().any(|n| VALUES.contains(n));
+        return if is_value { Read } else { path[i].access().unwrap_or(Any) };
     }
     let [kind, top, ..] = names.as_slice() else { return Any };
     let (kind, top, second) = (*kind, *top, names.get(2).copied().unwrap_or_default());
@@ -619,17 +624,6 @@ fn access(node: &Rc<Tree>) -> Access {
             _ => Write,
         };
     }
-    const VALUES: [&str; 9] = [
-        "subscript",
-        "referenceModifier",
-        "function",
-        "functionWithoutKeyword",
-        "arithmeticExpression",
-        "booleanExpression",
-        "condition",
-        "subject",
-        "object",
-    ];
     if within(&VALUES) {
         return Read;
     }
@@ -776,7 +770,7 @@ struct Judge<'a> {
     p: &'a Program,
     id: ProgramId,
     all_complete: bool,
-    options: Options,
+    options: &'a Options,
     /// For each item, the first one of the records which share its storage.
     roots: Vec<ItemId>,
     items: HashMap<ItemId, Vec<ItemId>>,
@@ -789,7 +783,7 @@ struct Judge<'a> {
 }
 
 impl<'a> Judge<'a> {
-    fn new(p: &'a Program, id: ProgramId, all_complete: bool, options: Options) -> Judge<'a> {
+    fn new(p: &'a Program, id: ProgramId, all_complete: bool, options: &'a Options) -> Judge<'a> {
         let roots: Vec<ItemId> = (0..p.items.len()).map(|i| first_there(p, p.record_of(i))).collect();
         let (mut items, mut uses, mut returns) = (HashMap::new(), HashMap::new(), HashMap::new());
         for (i, &r) in roots.iter().enumerate() {

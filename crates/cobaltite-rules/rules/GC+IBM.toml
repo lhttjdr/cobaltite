@@ -1,0 +1,35 @@
+# GnuCOBOL with -std=ibm. Goes after GC. Measured with cobc 3.2: COMP-5 is as with
+# -std=default.
+format = 1
+name = "GC+IBM"
+
+[run]
+data-without-value = "low-values"
+display-numbers = "digits-and-sign"
+
+[run.files]
+assigned-name = "after-last-hyphen"
+
+[names]
+assign-to-items = false
+
+[storage]
+after-variable-table = "moves"
+
+[storage.binary]
+signed = { 4 = 2, 9 = 4, 18 = 8 }
+unsigned = { 4 = 2, 9 = 4, 18 = 8 }
+
+[move]
+decimal = { alphanumeric = true, alphanumeric-edited = true, national = true }
+computational-decimal = { alphanumeric = true, alphanumeric-edited = true, national = true }
+floating-point = { alphanumeric = true, alphanumeric-edited = true, national = true }
+
+[evidence]
+"storage.after-variable-table" = "measured"
+"storage.binary" = "measured"
+"run.data-without-value" = "measured"
+"run.display-numbers" = "measured"
+"run.files.assigned-name" = "measured"
+"names.assign-to-items" = "measured"
+move = "measured"

@@ -73,14 +73,14 @@ impl Comments {
     }
 
     /// Those up to the first data and statements belong to the program as a
-    /// whole.
-    pub fn heading(&mut self, program: &Rc<Tree>) -> Vec<String> {
+    /// whole. Not those of the programs in it, which are `inner`.
+    pub fn heading(&mut self, program: &Rc<Tree>, inner: &[Rc<Tree>]) -> Vec<String> {
         let mut out = Vec::new();
-        for c in program.children() {
+        for c in program.children().into_iter().filter(|c| !inner.iter().any(|i| Rc::ptr_eq(i, c))) {
             if c.is_node() && !matches!(c.name(), Some("dataDivision" | "procedureDivision")) {
                 out.extend(match c.name() {
                     Some("identificationDivision" | "environmentDivision") => self.inside(&c),
-                    _ => self.heading(&c),
+                    _ => self.heading(&c, inner),
                 });
             } else if c.is_node() {
                 out.extend(self.before(&c));

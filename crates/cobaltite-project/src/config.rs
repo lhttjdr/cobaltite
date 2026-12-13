@@ -1,5 +1,7 @@
 //! The contents of a `cobaltite.toml`.
 
+use std::collections::BTreeMap;
+
 use cobaltite_api::{CustomColumn, Dialect, ParserSettings, SourceFormat, SqlPrecompiler};
 use cobaltite_grammars::dialects::{Dialect as Syntax, DIALECTS};
 use serde::{Deserialize, Serialize};
@@ -45,6 +47,7 @@ pub struct Config {
     pub source: Source,
     pub copybooks: Copybooks,
     pub parser: ParserSection,
+    pub cics: Cics,
     #[serde(rename = "override")]
     pub overrides: Vec<Override>,
     #[serde(rename = "column")]
@@ -74,6 +77,9 @@ impl Default for ProjectSection {
 pub struct Source {
     pub format: SourceFormat,
     pub dialect: Dialect,
+    /// Rules to use instead of those of `dialect`: names of built-in ones, and
+    /// rule files (`.toml`). Later ones win.
+    pub rules: Vec<String>,
     /// Warn about syntax which `syntax` does not have.
     pub strict: bool,
     /// Whose syntax that is: `GC`, `ISO:1985`. That of the dialect if empty.
@@ -93,6 +99,7 @@ impl Default for Source {
         Source {
             format: s.format,
             dialect: s.dialect,
+            rules: s.rules,
             strict: s.strict,
             syntax: s.syntax,
             sql: s.sql,
@@ -152,6 +159,14 @@ impl Default for ParserSection {
     }
 }
 
+/// What is defined in CICS, not in the sources.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Cics {
+    /// The program which each transaction starts: `MENU = "MENUPGM"`.
+    pub transactions: BTreeMap<String, String>,
+}
+
 /// Other options for some of the files.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
@@ -163,6 +178,8 @@ pub struct Override {
     pub format: Option<SourceFormat>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dialect: Option<Dialect>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rules: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub strict: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -235,7 +252,7 @@ pub fn update(text: &str, config: &Config) -> Result<String, ConfigError> {
         text.parse().map_err(|e: toml_edit::TomlError| ConfigError::at(text, e.message(), e.span()))?;
     let write = |c: &Config| toml_edit::ser::to_document(c).map_err(|e| ConfigError::new(e.to_string()));
     let (before, after) = (write(&old)?, write(config)?);
-    for section in ["project", "source", "copybooks", "parser"] {
+    for section in ["project", "source", "copybooks", "parser", "cics"] {
         let was = values(&before, section);
         for (i, (key, new)) in values(&after, section).into_iter().enumerate() {
             if same(&was[i].1, &new) {
@@ -243,6 +260,10 @@ pub fn update(text: &str, config: &Config) -> Result<String, ConfigError> {
             }
             let here = doc.entry(section).or_insert_with(|| Item::Table(Table::new()));
             let Some(here) = here.as_table_like_mut() else { continue };
+            if let (Some(new), Some(old)) = (new.as_inline_table(), here.get_mut(&key).and_then(Item::as_table_like_mut)) {
+                merge(old, new);
+                continue;
+            }
             match here.get_mut(&key).and_then(Item::as_value_mut) {
                 // Keeps a comment behind the value.
                 Some(v) => {
@@ -263,6 +284,24 @@ pub fn update(text: &str, config: &Config) -> Result<String, ConfigError> {
         replace_list(&mut doc, &after, "column");
     }
     Ok(doc.to_string())
+}
+
+/// Changes a table with names of the user, such as `[cics.transactions]`.
+fn merge(here: &mut dyn toml_edit::TableLike, new: &toml_edit::InlineTable) {
+    let gone: Vec<String> = here.iter().map(|(k, _)| k.to_string()).filter(|k| !new.contains_key(k)).collect();
+    gone.iter().for_each(|k| drop(here.remove(k)));
+    for (k, v) in new.iter() {
+        match here.get_mut(k).and_then(Item::as_value_mut) {
+            Some(old) => {
+                let decor = old.decor().clone();
+                *old = v.clone();
+                *old.decor_mut() = decor;
+            }
+            None => {
+                here.insert(k, Item::Value(v.clone().decorated(" ", "")));
+            }
+        }
+    }
 }
 
 /// The sections are written in full, so always have the same keys.

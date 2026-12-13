@@ -16,5 +16,5 @@ pub mod preprocessing;
 pub mod tokens;
 
 pub use cobaltite_cobol::{SourceFormat, TabStops};
-pub use cobaltite_grammars::dialects::{Dialect, DIALECTS};
+pub use cobaltite_grammars::dialects::{Dialect, Words, DIALECTS};
 pub use parser::{CobolParser, ConfigError, LineCounts, Message, ParseResults, ParserConfig};

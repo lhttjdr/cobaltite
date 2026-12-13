@@ -35,25 +35,43 @@ mod texts;
 mod types;
 mod uses;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_core::trees::Tree;
 
 pub use flow::Flow;
 pub use picture::{Category, Picture, PictureSettings};
-pub use storage::{Dialect, Sign, Usage};
+pub use cobaltite_rules::{Dialect, NumericArguments, Rules};
+pub use storage::{Sign, Usage};
 pub use uses::{Access, Use};
 pub use syntax::{not_understood, NotUnderstood, text_of, word_count};
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct Options {
-    pub dialect: Dialect,
+    /// Those of the compiler.
+    pub rules: Arc<Rules>,
     /// Whether the SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
     /// Items without a VALUE clause have a value from the start, as with
     /// GnuCOBOL.
     pub initialized: bool,
+    /// The program which each transaction of CICS starts, upper case. That is
+    /// not in the sources, but in the definitions of CICS.
+    pub transactions: Arc<HashMap<String, String>>,
+}
+
+impl Default for Options {
+    fn default() -> Options {
+        Options::of(Dialect::default())
+    }
+}
+
+impl Options {
+    pub fn of(dialect: Dialect) -> Options {
+        Options { rules: Rules::of(dialect), hirdb: false, initialized: false, transactions: Arc::default() }
+    }
 }
 
 pub type ProgramId = usize;
@@ -89,13 +107,14 @@ pub struct Program {
     pub constants: Vec<Constant>,
     pub files: Vec<File>,
     pub procedures: Vec<Procedure>,
-    /// Names from SPECIAL-NAMES, the report, screen and communication sections.
+    /// Names from SPECIAL-NAMES, the report, screen and communication sections,
+    /// keys of files made of several items, and items which the compiler adds.
     pub others: Vec<OtherName>,
     pub references: Vec<Reference>,
     pub flow: Flow,
     /// Those of the program's items, also in the programs it contains.
     pub uses: Vec<Use>,
-    /// Its CALL statements.
+    /// Its CALL statements, and those commands of CICS which do the same.
     pub calls: Vec<calls::Call>,
     /// Where others can call it.
     pub entries: Vec<calls::Entry>,
@@ -190,6 +209,8 @@ pub struct Layout {
     /// Whether an OCCURS DEPENDING ON before it makes the item move. The
     /// offset is then that for the maximum number of occurrences.
     pub moves: bool,
+    /// Whether it depends on rules which are only assumed.
+    pub assumed: bool,
 }
 
 impl Layout {
@@ -235,6 +256,8 @@ pub struct Constant {
     pub global: bool,
     /// The source text of the value.
     pub value: String,
+    /// It is from a directive, and holds until the next one with its name.
+    pub(crate) by_directive: bool,
 }
 
 #[derive(Debug)]
@@ -268,6 +291,8 @@ pub struct OtherName {
     pub name_node: Rc<Tree>,
     /// E.g. "mnemonic name".
     pub kind: &'static str,
+    /// Whether the contained programs can use it.
+    pub global: bool,
 }
 
 /// Something with a name; indices into the vectors of [`Program`].
@@ -358,6 +383,31 @@ impl Program {
         item
     }
 
+    /// The item a definition belongs to.
+    pub(crate) fn item_of(&self, definition: Definition) -> Option<ItemId> {
+        match definition {
+            Definition::Item(i) => Some(i),
+            Definition::Condition(i) => Some(self.conditions[i].item),
+            Definition::Index(i) => Some(self.indexes[i].item),
+            _ => None,
+        }
+    }
+
+    /// Whether the contained programs can use it.
+    pub(crate) fn is_global(&self, definition: Definition) -> bool {
+        match definition {
+            Definition::Procedure(_) => false,
+            Definition::Other(i) => self.others[i].global,
+            _ if self.is_object => true,
+            Definition::File(i) => self.files[i].global,
+            Definition::Constant(i) => self.constants[i].global,
+            _ => self.item_of(definition).is_some_and(|i| {
+                let record = &self.items[self.record_of(i)];
+                record.global || record.file.is_some_and(|f| self.files[f].global)
+            }),
+        }
+    }
+
     /// Whether it is in a TYPEDEF. The statements cannot name such items, only
     /// their copies where the type is used.
     pub fn is_in_type(&self, item: ItemId) -> bool {
@@ -433,6 +483,33 @@ impl Program {
         }
     }
 
+    /// Marks what is not the same in `other`, which was made of the same tree.
+    fn doubt(&mut self, other: &Program) {
+        for (i, item) in self.items.iter_mut().enumerate() {
+            if let Some(l) = &mut item.layout {
+                l.assumed = other.items.get(i).and_then(|o| o.layout) != Some(*l);
+            }
+        }
+        for (c, o) in self.calls.iter_mut().zip(&other.calls) {
+            for (a, o) in c.arguments.iter_mut().flatten().zip(o.arguments.iter().flatten()) {
+                a.assumed = (a.size, a.room, a.number) != (o.size, o.room, o.number);
+            }
+        }
+        for (e, o) in self.entries.iter_mut().zip(&other.entries) {
+            for (p, o) in e.parameters.iter_mut().flatten().zip(o.parameters.iter().flatten()) {
+                p.assumed = (p.size, p.number) != (o.size, o.number);
+            }
+        }
+        let sure = |i: &&Issue| i.certainty == Certainty::Sure;
+        let others: HashSet<(*const Tree, &str)> = other.issues.iter().filter(sure).map(|i| (Rc::as_ptr(&i.node), i.text.as_str())).collect();
+        for i in self.issues.iter_mut().filter(|i| i.certainty == Certainty::Sure) {
+            if !others.contains(&(Rc::as_ptr(&i.node), i.text.as_str())) {
+                i.certainty = Certainty::Unsure;
+                i.text.push_str(" (if rules hold which are only assumed)");
+            }
+        }
+    }
+
     pub(crate) fn issue(&mut self, certainty: Certainty, node: &Rc<Tree>, text: String) {
         self.issues.push(Issue { certainty, text, node: node.clone() });
     }
@@ -441,19 +518,35 @@ impl Program {
 /// Builds the model for a syntax tree (that of a compilation group, or any
 /// tree with `sourceUnit` nodes in it).
 pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
+    let mut model = analyze_by(tree, &options);
+    // What is different without the rules which are only assumed is not certain.
+    if let Some(rules) = options.rules.without_assumed() {
+        let without = analyze_by(tree, &Options { rules: Arc::new(rules), ..options });
+        model.programs.iter_mut().zip(&without.programs).for_each(|(p, w)| p.doubt(w));
+    }
+    model
+}
+
+fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     let mut model = Model::default();
-    build::programs(tree, None, &mut model);
+    build::programs(tree, None, &mut model, &options.rules);
     for p in &mut model.programs {
-        layout::compute(p, options.dialect);
+        layout::compute(p, &options.rules);
     }
     resolve::references(&mut model, options);
     for p in &mut model.programs {
         flow::analyze(p);
     }
     for id in 0..model.programs.len() {
-        model.programs[id].calls = calls::find(&model, id);
+        model.programs[id].calls = calls::find(&model, id, options);
     }
     uses::analyze(&mut model, options);
-    types::check(&mut model, options.dialect);
+    for id in 0..model.programs.len() {
+        calls::check_data_lengths(&mut model, id);
+    }
+    types::check(&mut model, &options.rules);
+    for p in &mut model.programs {
+        calls::check_literals(p, &options.rules);
+    }
     model
 }

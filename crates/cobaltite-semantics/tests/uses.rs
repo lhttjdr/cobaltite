@@ -112,6 +112,7 @@ fn embedded() {
     check("EXEC SQL SELECT X INTO :A FROM T WHERE Y = :B END-EXEC. DISPLAY A.", &["B is used, but never given a value"]);
     check("EXEC SQL SELECT X INTO :A FROM T END-EXEC.", &[UNUSED]);
     check("EXEC SQL UPDATE T SET X = :A END-EXEC.", &[NEVER]);
+    check("EXEC SQL SET :A = :B END-EXEC. DISPLAY A.", &["B is used, but never given a value"]);
     check("EXEC CICS SEND TEXT FROM(A) LENGTH(LENGTH OF B) END-EXEC.", &[NEVER]);
     check("EXEC CICS RECEIVE INTO(A) RESP(B) END-EXEC. DISPLAY B.", &[UNUSED]);
     check("EXEC CICS RECEIVE INTO(A) LENGTH(B) END-EXEC. DISPLAY A.", &["B is used, but never given a value"]);
@@ -143,7 +144,7 @@ fn files() {
     // For IBM the name in ASSIGN is not one of data.
     let unused = "WS-PATH is given a value, but it is never used";
     for (dialect, expected) in [(Dialect::Ibm, vec![unused]), (Dialect::MicroFocus, vec![])] {
-        let m = analyzed(ITEMS, "MOVE 'X' TO WS-PATH. OPEN INPUT F.", Options { dialect, ..Default::default() });
+        let m = analyzed(ITEMS, "MOVE 'X' TO WS-PATH. OPEN INPUT F.", Options::of(dialect));
         let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
         assert_eq!(found, expected);
     }

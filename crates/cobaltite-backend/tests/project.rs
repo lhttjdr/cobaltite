@@ -147,7 +147,7 @@ fn data_goes_to_programs_in_other_files() {
     let mut w = Workspace::open(&f.0).unwrap();
     let r = b.parse_text(&f.path("MAIN.CBL"), main.to_string(), &ParserSettings::default()).unwrap();
     let ways = || -> Vec<(String, bool, bool, bool)> {
-        let flow = b.semantics(r.parse_id, Dialect::Ibm).unwrap().flows.remove(0);
+        let flow = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Ibm, ..Default::default() }).unwrap().flows.remove(0);
         flow.transfers.iter().map(|t| (flow.stores[t.store].name.clone(), t.reads, t.writes, t.unsure)).collect()
     };
     let table = ("T1".to_string(), false, true, false);
@@ -366,7 +366,7 @@ fn oracle_copybooks_unless_the_project_has_its_own() {
 
     let settings = w.project().settings_for(Path::new(&all[0]));
     let r = b.parse(&ParseRequest { path: all[0].clone(), settings }).unwrap();
-    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let s = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Ibm, ..Default::default() }).unwrap();
     let sizes: Vec<_> = s.layouts[0].rows.iter().filter(|r| r.depth == 0).map(|r| (r.name.as_str(), r.size)).collect();
     assert_eq!(sizes, [("WS-NAME", Some(22)), ("SQLCA", Some(136)), ("ORACA", Some(200))]);
 
@@ -412,9 +412,75 @@ fn cics_names_without_the_files_of_cics() {
 
     let settings = w.project().settings_for(Path::new(&all[0]));
     let r = b.parse(&ParseRequest { path: all[0].clone(), settings }).unwrap();
-    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let s = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Ibm, ..Default::default() }).unwrap();
     let built_in: Vec<_> = s.uses.iter().filter_map(|u| u.built_in.as_deref()).collect();
     assert_eq!(built_in, ["CICS: PIC S9(4) COMP", "CICS: PIC X(1)", "CICS"]);
+}
+
+#[test]
+fn programs_of_transactions() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MENUPGM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  A PIC X(4) VALUE 'A'.
+       LINKAGE SECTION.
+       01  DFHCOMMAREA PIC X(9).
+       PROCEDURE DIVISION.
+           DISPLAY DFHCOMMAREA.
+           EXEC CICS START TRANSID('ELSE') END-EXEC.
+           EXEC CICS RETURN TRANSID('MENU') COMMAREA(A) END-EXEC.
+";
+    let config = b"[cics.transactions]\nmenu = \"menupgm\"\n";
+    let f = Folder::new("transactions", &[("cobaltite.toml", &config[..]), ("M.cbl", program.as_bytes())]);
+    let b = CobaltiteBackend::new();
+    let mut w = Workspace::open(&f.0).unwrap();
+    let all = w.programs();
+    index(&b, &mut w, &all);
+    let e = entry(&w, "M.cbl");
+    let calls: Vec<_> = e.calls.iter().map(|c| (c.text.as_str(), c.program.as_deref())).collect();
+    assert_eq!(calls, [("'MENU'", Some("MENUPGM"))]);
+    let between: Vec<_> = e.between.iter().map(|m| m.text.as_str()).collect();
+    assert_eq!(between, ["MENUPGM uses 9 bytes of DFHCOMMAREA, but gets only 4 bytes of A"]);
+}
+
+/// What is in an editor counts, not what is on disk.
+#[test]
+fn calls_between_files_and_unsaved_text() {
+    let main = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  A PIC X(4) VALUE 'A'.
+       PROCEDURE DIVISION.
+           EXEC CICS XCTL PROGRAM('SUB') COMMAREA(A) END-EXEC.
+";
+    let sub = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SUB.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01  DFHCOMMAREA PIC X(9).
+       PROCEDURE DIVISION.
+           DISPLAY DFHCOMMAREA.
+           EXEC CICS RETURN END-EXEC.
+";
+    let files = [("cobaltite.toml", &b""[..]), ("MAIN.cbl", main.as_bytes()), ("SUB.cbl", sub.as_bytes())];
+    let f = Folder::new("unsaved", &files);
+    let b = CobaltiteBackend::new();
+    let mut w = Workspace::open(&f.0).unwrap();
+    let all = w.programs();
+    index(&b, &mut w, &all);
+    let calls: Vec<_> = entry(&w, "MAIN.cbl").calls.iter().map(|c| (c.program.as_deref(), c.place.line)).collect();
+    assert_eq!(calls, [(Some("SUB"), Some(7))]);
+    let found = b.link(&all);
+    assert_eq!((found.len(), found[0].0.as_str(), found[0].1[0].line), (1, all[0].as_str(), Some(7)));
+    assert_eq!(found[0].1[0].text, "SUB uses 9 bytes of DFHCOMMAREA, but gets only 4 bytes of A");
+
+    let settings = w.project().settings_for(Path::new(&all[1]));
+    let r = b.parse_text(&all[1], sub.replace("X(9)", "X(4)"), &settings).unwrap();
+    let entry = b.index_parsed(&r, &settings).unwrap();
+    assert_eq!((entry.row.file.as_str(), entry.programs[0].name.as_str()), (all[1].as_str(), "SUB"));
+    assert_eq!(b.link(&all), []);
 }
 
 #[test]
@@ -446,7 +512,7 @@ fn db2_copybooks_and_types() {
     assert!(e.row.messages.is_empty() && e.names.is_empty(), "{:?} {:?}", e.row.messages, e.names);
     let settings = w.project().settings_for(Path::new(&all[0]));
     let r = b.parse(&ParseRequest { path: all[0].clone(), settings }).unwrap();
-    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let s = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Ibm, ..Default::default() }).unwrap();
     let sizes: Vec<_> = s.layouts[0].rows.iter().filter(|r| r.depth == 0).map(|r| (r.name.as_str(), r.size)).collect();
     // 16 bytes, and 44 for each of 750 variables.
     assert_eq!(sizes, [("WS-NOTE", Some(1028)), ("SQLCA", Some(136)), ("SQLDA", Some(33016))]);
@@ -504,7 +570,7 @@ fn opentp1_copybooks() {
     let path = all.iter().find(|p| p.ends_with("TP1.CBL")).unwrap();
     let settings = w.project().settings_for(Path::new(path));
     let r = b.parse(&ParseRequest { path: path.clone(), settings }).unwrap();
-    let s = b.semantics(r.parse_id, Dialect::Hitachi).unwrap();
+    let s = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Hitachi, ..Default::default() }).unwrap();
     let sizes: Vec<_> = s.layouts[0].rows.iter().filter(|r| r.depth == 0).map(|r| r.size.unwrap()).collect();
     assert_eq!(sizes, [55, 32, 12, 8, 4, 160, 8]);
 }

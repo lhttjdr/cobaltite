@@ -1,6 +1,6 @@
 //! Items of the wrong type for what is done with them, and constants which do
-//! not fit. What is expected is what GnuCOBOL 3.2 says: problems are rejected
-//! for all of its dialects, remarks for some, or are about lost characters.
+//! not fit. Most are with the rules of Micro Focus, which leave open what not all
+//! compilers do: these are remarks, as are those about lost characters.
 
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::*;
@@ -12,7 +12,7 @@ const ITEMS: &str = "01 A PIC A(4).\n01 X PIC X(4).\n01 XE PIC XXBXX.\n01 N PIC 
 
 /// The problems and the remarks (with `~` before them) about types.
 fn found(data: &str, procedure: &str) -> Vec<String> {
-    found_with(data, procedure, Options::default())
+    found_with(data, procedure, Options::of(Dialect::MicroFocus))
 }
 
 fn found_with(data: &str, procedure: &str, options: Options) -> Vec<String> {
@@ -83,6 +83,52 @@ fn moves_of_constants() {
     check("MOVE 'IT''S' TO X.", &[]);
 }
 
+/// The same statement with the rules of different compilers.
+#[test]
+fn what_differs() {
+    let of = |dialect, procedure| found_with(ITEMS, procedure, Options::of(dialect));
+    let (ibm, gc) = (Dialect::Ibm, Dialect::GnuCobol);
+    for (procedure, for_ibm, for_gc) in [
+        ("MOVE D TO X.", Some("D is a number with decimals, so it cannot be moved to X, which is alphanumeric"), true),
+        ("MOVE 1.5 TO X.", Some("1.5 is a number with decimals, so it cannot be moved to X, which is alphanumeric"), false),
+        ("MOVE SPACES TO NE.", Some("SPACES cannot be moved to NE, which is numeric-edited"), true),
+        ("MOVE PT TO PT.", Some("PT is a pointer, so it cannot be moved to PT, which is a pointer"), false),
+        ("SET PT TO PT.", None, false),
+        ("SET PT TO N.", Some("N is numeric, so it cannot be moved to PT, which is a pointer"), true),
+        ("IF X = P CONTINUE END-IF.", Some("X is alphanumeric, so it cannot be compared with P, which is packed decimal"), false),
+        ("IF X = N CONTINUE END-IF.", None, false),
+        ("IF N = PT CONTINUE END-IF.", Some("N is numeric, so it cannot be compared with PT, which is a pointer"), true),
+        ("STRING P DELIMITED BY SIZE INTO G.", Some("P is packed decimal, so it cannot be used in STRING"), true),
+    ] {
+        assert_eq!(of(ibm, procedure), Vec::from_iter(for_ibm), "{procedure}");
+        assert_eq!(of(gc, procedure).len(), for_gc as usize, "{procedure}: {:?}", of(gc, procedure));
+    }
+}
+
+/// What follows from rules which are only assumed is not certain.
+#[test]
+fn assumed_rules() {
+    let file = std::env::temp_dir().join(format!("cobaltite-assumed-{}.toml", std::process::id()));
+    let evidence = "'storage.binary.signed' = 'assumed'\n'move.decimal' = 'assumed'";
+    std::fs::write(&file, format!("format = 1\nname = 'our'\nextends = ['IBM']\n[evidence]\n{evidence}\n")).unwrap();
+    let rules = Rules::load(&[file.display().to_string()], std::path::Path::new("")).unwrap();
+    std::fs::remove_file(&file).unwrap();
+    let options = Options { rules: rules.into(), ..Options::default() };
+    let data = "01 G.\n 05 A PIC X.\n 05 B PIC S9(4) COMP.\n 05 C PIC X.\n01 D PIC 9V9.\n01 U PIC 9(4) COMP.\n 01 X PIC X(3).";
+    let found = |procedure| found_with(data, procedure, options.clone());
+    assert_eq!(found("DISPLAY X(4:1)."), ["(4:1) is not within X, which has 3 characters"]);
+    let text = "(5:1) is not within G, which has 4 characters (if rules hold which are only assumed)";
+    assert_eq!(found("DISPLAY G(5:1)."), [format!("~{text}")]);
+    let text = "D is a number with decimals, so it cannot be moved to X, which is alphanumeric (if rules hold which are only assumed)";
+    assert_eq!(found("MOVE D TO X."), [format!("~{text}")]);
+
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n");
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let m = analyze(&parser.parse_string(&source).tree.unwrap(), options);
+    let of = |name: &str| m.programs[0].items.iter().find(|i| i.name.as_deref() == Some(name)).unwrap().layout.unwrap().assumed;
+    assert_eq!(["G", "A", "B", "C", "U", "X"].map(of), [true, false, true, true, false, false]);
+}
+
 #[test]
 fn arithmetic() {
     check("ADD 1 N TO P. ADD 1 N GIVING NE. COMPUTE NE = N * 2 ** D. SUBTRACT ZERO FROM F. DIVIDE N BY 2 GIVING N REMAINDER D.", &[]);
@@ -100,9 +146,9 @@ fn arithmetic() {
 
 #[test]
 fn numbers_of_bytes() {
-    let options = Options { dialect: Dialect::MicroFocus, ..Default::default() };
+    let options = Options::of(Dialect::MicroFocus);
     let data = "01 A PIC X(2) COMP-X.\n01 B PIC X(8) COMP-5.\n01 TT.\n 05 T PIC X OCCURS 3.";
-    let found = |procedure| found_with(data, procedure, options);
+    let found = |procedure| found_with(data, procedure, options.clone());
     assert_eq!(found("COMPUTE A = B + 1. DISPLAY T(A). MOVE 65535 TO A. MOVE 1 TO B."), [""; 0]);
     assert_eq!(found("MOVE 65536 TO A."), ["~65536 loses leading digits in A"]);
     assert_eq!(found("IF A = -1 OR B = -1 CONTINUE END-IF."), ["~A can never be equal to -1"]);
@@ -182,16 +228,17 @@ fn characters() {
 
 #[test]
 fn pointers() {
-    check("SET PT TO ADDRESS OF X. SET PT TO NULL. SET ADDRESS OF LK TO PT. SET IX TO N. SET IX UP BY N. SET G TO PT.", &[]);
+    check("SET PT TO ADDRESS OF X. SET PT TO NULL. SET ADDRESS OF LK TO PT. SET IX TO N. SET IX UP BY N.", &[]);
+    check("SET G TO PT.", &["~PT is a pointer, which not all compilers can move to G, which is a group"]);
     check("MOVE ADDRESS OF X TO PT. IF ADDRESS OF LK = PT AND LENGTH OF A = 5 CONTINUE END-IF.", &[]);
     check("SET PT TO X.", &["X is alphanumeric, so it cannot be moved to PT, which is a pointer"]);
     check("SET ADDRESS OF LK TO G.", &["G is a group, so it cannot be moved to ADDRESS OF LK, which is a pointer"]);
     check("SET PT TO N.", &["~N is numeric, which not all compilers can move to PT, which is a pointer"]);
-    let hitachi = Options { dialect: Dialect::Hitachi, ..Default::default() };
+    let hitachi = Options::of(Dialect::Hitachi);
     let data = "01 X PIC X.\n01 PT USAGE ADDRESS.";
-    assert_eq!(found_with(data, "COMPUTE PT = FUNCTION ADDR(X). COMPUTE PT = PT + 4.", hitachi), [""; 0]);
+    assert_eq!(found_with(data, "COMPUTE PT = FUNCTION ADDR(X). COMPUTE PT = PT + 4.", hitachi.clone()), [""; 0]);
     let text = "~PT is a pointer, which not all compilers can calculate with";
-    assert_eq!(found_with(data, "ADD 4 TO PT.", hitachi), [text]);
+    assert_eq!(found_with(data, "ADD 4 TO PT.", hitachi.clone()), [text]);
     check("COMPUTE PT = PT + 4.", &[text, text]);
     check("SET IX UP BY X.", &["X is alphanumeric, so it cannot be used in arithmetic"]);
 }

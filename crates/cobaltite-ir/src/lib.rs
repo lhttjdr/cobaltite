@@ -12,13 +12,18 @@
 
 mod calls;
 mod conditions;
+mod data;
+mod declaratives;
 mod files;
 mod functions;
 mod lower;
+mod nested;
 mod operands;
 mod rules;
+mod searching;
 mod sorting;
 mod show;
+mod sql;
 mod statements;
 mod strings;
 mod syntax;
@@ -30,10 +35,12 @@ use std::rc::Rc;
 use cobaltite_runtime::files::{OpenMode, Organization};
 pub use cobaltite_runtime::keyed::{Access, Key, Start};
 use cobaltite_runtime::text::Search;
-use cobaltite_runtime::{Class, Decimal, Figurative, Form, Kind};
+use cobaltite_runtime::{Class, Decimal, Elementary, Figurative, Form, Kind};
 
+pub use data::Datum;
 pub use lower::{join, lower, Options};
-pub use rules::Rules;
+pub use rules::{style, FirstValue, Rules};
+pub use sql::{Cursor, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlOutcome, SqlText};
 
 pub type BlockId = usize;
 /// Index into [`Program::procedures`].
@@ -53,7 +60,16 @@ pub struct Program {
     pub is_initial: bool,
     /// The names of what it is called with.
     pub parameters: Vec<String>,
+    /// Data which all programs with the same names for it share. Those of the
+    /// program which contains it are first, in the same order.
+    pub externals: Vec<External>,
+    /// Its items, in the order of the source.
+    pub data: Vec<Datum>,
     pub files: Vec<File>,
+    /// Those of SQL.
+    pub cursors: Vec<Cursor>,
+    /// Where SQL statements tell how they ended.
+    pub sql_area: SqlArea,
     /// Its own data, as it is when the program starts.
     pub memory: Vec<u8>,
     /// The parts of the memory which are as at first in every call.
@@ -64,13 +80,30 @@ pub struct Program {
     pub procedures: Vec<String>,
     /// The special register RETURN-CODE.
     pub return_code: Place,
+    /// The special register SORT-RETURN, if the program uses it.
+    pub sort_return: Option<Place>,
     pub rules: Rules,
 }
 
+/// An EXTERNAL record.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct External {
+    pub name: String,
+    pub size: usize,
+    /// It is that of the EXTERNAL file with this name.
+    pub of_file: bool,
+}
+
 /// A file.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct File {
     pub name: String,
+    /// It is that of a program around this one: how many programs further out,
+    /// and which of its files.
+    pub outer: Option<(usize, FileId)>,
+    /// It is the same file in all programs which have an EXTERNAL one with this
+    /// name, as it is written in SELECT.
+    pub external: Option<String>,
     /// What it is assigned to: a text, or an item which has it.
     pub assigned: Operand,
     /// How its records are kept one after the other.
@@ -86,9 +119,23 @@ pub struct File {
     /// Gets the length of a record, and gives it.
     pub length: Option<Place>,
     pub status: Option<Place>,
+    /// Those which can be for it. The first one for its mode is taken.
+    pub declaratives: Vec<Declarative>,
 }
 
-#[derive(Debug)]
+/// USE AFTER ERROR: what is performed if there is an error for which the
+/// statement has no phrase.
+#[derive(Clone, Debug)]
+pub struct Declarative {
+    /// How the file has to be opened for it. `None` if this does not matter.
+    pub mode: Option<OpenMode>,
+    /// How many programs further out it is, if it is GLOBAL.
+    pub outer: usize,
+    pub first: BlockId,
+    pub last: ProcedureId,
+}
+
+#[derive(Clone, Debug)]
 pub struct Keyed {
     pub access: Access,
     /// RECORD KEY, and then those of ALTERNATE RECORD KEY. None if the file is
@@ -106,7 +153,7 @@ pub enum Reading {
     Key(usize),
 }
 
-/// A key of SORT: a part of the record.
+/// A key of SORT: a part of the record, or of an occurrence.
 #[derive(Debug)]
 pub struct SortKey {
     pub name: String,
@@ -175,7 +222,8 @@ pub enum Operation {
     /// Compares the first `length` bytes of a key.
     Start { file: FileId, key: usize, length: usize, relation: Start, handled: bool },
     /// SORT and MERGE: from here on records can be added to the work file.
-    SortBegin { file: FileId },
+    /// `after` is where the program goes on after the statement.
+    SortBegin { file: FileId, after: BlockId },
     /// USING: opens the file `from`, adds its records, and closes it. With
     /// `merges` for MERGE, they have to be in order.
     SortUsing { file: FileId, from: FileId, merges: Option<Rc<[SortKey]>> },
@@ -184,11 +232,16 @@ pub enum Operation {
     /// GIVING: writes all records to the file `to`.
     SortGiving { file: FileId, to: FileId },
     SortEnd { file: FileId },
+    /// SORT for a table: puts its occurrences in order, each of which has
+    /// `stride` bytes. The keys are parts of an occurrence.
+    SortTable { table: Place, stride: usize, keys: Rc<[SortKey]> },
     Release { file: FileId, record: Place },
     /// Fails if there are no more records.
     Return { file: FileId },
     /// The next call of these programs starts them anew.
     Cancel { programs: Vec<Operand> },
+    /// EXEC SQL. Sets [`Program::sql_area`].
+    Sql(Box<Sql>),
 }
 
 /// What UNSTRING puts a piece of the text into.
@@ -241,6 +294,13 @@ pub enum End {
     /// The end of a section or paragraph: back to where it was performed
     /// from, or on to what follows it.
     Return { procedure: ProcedureId, next: BlockId },
+    /// After an operation with a file: if that failed, in a way for which the
+    /// statement has no phrase, and there is one of [`File::declaratives`] for
+    /// it, performs that, and goes to `then`. If not, goes to `otherwise`.
+    Declare { file: FileId, then: BlockId, otherwise: BlockId },
+    /// After RELEASE and RETURN: goes to `next`, or if there is 16 in
+    /// SORT-RETURN, ends the SORT and goes on after it.
+    StopSort { file: FileId, next: BlockId },
     /// Goes to `then` when the program comes back, and to `otherwise` if it
     /// cannot be called. Without that it is an error.
     Call { program: Operand, arguments: Vec<Argument>, then: BlockId, otherwise: Option<BlockId> },
@@ -270,11 +330,40 @@ pub enum Operand {
     Function(Box<TextCall>),
 }
 
+/// Arguments of a function.
+#[derive(Clone, Debug)]
+pub enum Given<T> {
+    One(T),
+    Every(Every),
+}
+
+/// What an item with the subscript ALL stands for: one argument for each
+/// occurrence, where the last table is the fastest to go on.
+#[derive(Clone, Debug)]
+pub struct Every {
+    /// The first one.
+    pub place: Place,
+    /// Those with the subscript, from the outermost.
+    pub tables: Vec<Table>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Table {
+    /// The number of occurrences, from 1 to `max`.
+    pub count: Expression,
+    pub max: u64,
+    /// Bytes from one occurrence to the next.
+    pub stride: usize,
+}
+
 /// An intrinsic function which gives characters.
 #[derive(Clone, Debug)]
 pub struct TextCall {
     pub function: TextFunction,
-    pub argument: Option<Operand>,
+    /// Of characters.
+    pub arguments: Vec<Given<Operand>>,
+    /// Of `Character`.
+    pub number: Option<Expression>,
     /// Reference modification.
     pub part: Option<Part>,
 }
@@ -282,6 +371,13 @@ pub struct TextCall {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TextFunction {
     CurrentDate,
+    WhenCompiled,
+    /// The one with this number in the collating sequence, from 1 on.
+    Character,
+    /// All arguments after each other.
+    Concatenate,
+    /// Has a text, and then pairs of what to replace and by what.
+    Substitute,
     UpperCase,
     LowerCase,
     Reverse,
@@ -293,10 +389,10 @@ pub enum TextFunction {
 #[derive(Clone, Debug)]
 pub struct NumberCall {
     pub function: NumberFunction,
-    /// The argument of those up to `Numval`.
+    /// The argument of those up to `NumvalError`.
     pub text: Option<Operand>,
     /// The arguments of the others.
-    pub numbers: Vec<Expression>,
+    pub numbers: Vec<Given<Expression>>,
     /// The digits it can have, for the precision of what is computed with it.
     pub form: Form,
 }
@@ -307,6 +403,7 @@ pub enum NumberFunction {
     Length,
     Ord,
     Numval { with_currency: bool },
+    NumvalError { with_currency: bool },
     Absolute,
     Integer,
     IntegerPart,
@@ -323,6 +420,53 @@ pub enum NumberFunction {
     DateOfInteger,
     IntegerOfDay,
     DayOfInteger,
+    DateError,
+    DayError,
+    /// Of a number which begins with a year of two digits. `rest` is 10000 if
+    /// MMDD follows, and 1 for nothing.
+    FullYear { rest: u32 },
+    Sign,
+    FractionPart,
+    Elementary(Elementary),
+    Pi,
+    Mean,
+    Median,
+    Midrange,
+    Variance,
+    StandardDeviation,
+    Annuity,
+    PresentValue,
+    /// With the seed, or without.
+    Random,
+}
+
+impl NumberFunction {
+    /// One of those which IBM always has in floating point.
+    fn is_float(self) -> bool {
+        use NumberFunction::*;
+        matches!(
+            self,
+            Elementary(_) | Pi | Mean | Median | Midrange | Variance | StandardDeviation | Annuity | PresentValue | Random
+        )
+    }
+
+    /// One whose result is in floating point if an argument is.
+    fn is_mixed(self) -> bool {
+        use NumberFunction::*;
+        matches!(self, Absolute | FractionPart | Remainder | Maximum | Minimum | Sum | Range)
+    }
+}
+
+impl NumberCall {
+    /// For IBM: whether it is computed in floating point.
+    pub fn computes_float(&self) -> bool {
+        self.function.is_float() || self.numbers.iter().any(|n| matches!(n, Given::One(e) if e.is_float()))
+    }
+
+    /// For IBM: whether the result is in floating point.
+    pub fn is_float(&self) -> bool {
+        self.function.is_float() || self.function.is_mixed() && self.computes_float()
+    }
 }
 
 /// Where ACCEPT gets something from.
@@ -344,6 +488,12 @@ pub enum Area {
     Own,
     /// What the program was called with; an index into [`Program::parameters`].
     Parameter(usize),
+    /// An index into [`Program::externals`].
+    External(usize),
+    /// The memory of a program around this one: so many programs further out.
+    Outer(usize),
+    /// What a program around this one was called with.
+    OuterParameter(usize, usize),
 }
 
 /// A piece of memory.
@@ -359,7 +509,8 @@ pub struct Place {
     pub cut: Option<Box<Cut>>,
     /// Reference modification.
     pub part: Option<Box<Part>>,
-    /// The item it belongs to, in the items of the semantic model's program.
+    /// The item it belongs to, in the items of the semantic model's program
+    /// which has the area.
     /// `None` for indexes and what else is not declared as an item.
     pub item: Option<cobaltite_semantics::ItemId>,
 }
@@ -393,7 +544,7 @@ pub struct Part {
 #[derive(Clone, Debug)]
 pub enum Expression {
     Number(Decimal),
-    /// Is of [`Kind::Number`].
+    /// Is of [`Kind::Number`] or [`Kind::Floating`].
     Item(Place),
     /// In a [`Store`]: what was computed.
     Value(Form),
@@ -402,6 +553,19 @@ pub enum Expression {
     /// The result has the digits of the form at most; further decimals are
     /// cut off.
     Binary { operator: Operator, left: Box<Expression>, right: Box<Expression>, form: Form },
+}
+
+impl Expression {
+    /// For IBM: whether something in it is in floating point. Then all of it is
+    /// computed with that, and the forms do not matter.
+    pub fn is_float(&self) -> bool {
+        match self {
+            Expression::Number(_) | Expression::Item(_) | Expression::Value(_) => false,
+            Expression::Function(f) => f.is_float(),
+            Expression::Negate(e) => e.is_float(),
+            Expression::Binary { left, right, .. } => left.is_float() || right.is_float(),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -429,6 +593,8 @@ pub enum Condition {
     Failed,
     /// After a READ: not the same as not failed, as there can be errors.
     Succeeded,
+    /// How the last SQL statement ended.
+    Sql(SqlOutcome),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1,0 +1,9 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PROBE45.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  N PIC S9V9 COMP-3 VALUE -1.5.
+       PROCEDURE DIVISION.
+       MAIN-PARAGRAPH.
+           DISPLAY 'RULE run.display-numbers shown:' N.
+           STOP RUN.

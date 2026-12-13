@@ -12,6 +12,13 @@ fn lowered(data: &str, procedure: &str) -> Result<Vec<cobaltite_ir::Program>, Ve
     lowered_source(&source)
 }
 
+/// These rules, but DISPLAY shows numbers so that they can be read.
+fn readable(rules: std::sync::Arc<cobaltite_semantics::Rules>) -> std::sync::Arc<cobaltite_semantics::Rules> {
+    let mut rules = (*rules).clone();
+    rules.run.shown = Some(cobaltite_rules::Shown::Readable);
+    rules.into()
+}
+
 fn lowered_source(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     thread_local! {
         static PARSER: CobolParser =
@@ -20,7 +27,7 @@ fn lowered_source(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
-    let options = cobaltite_ir::Options { dialect: Default::default(), utf8: true };
+    let options = cobaltite_ir::Options { rules: readable(cobaltite_semantics::Rules::of(Default::default())), utf8: true };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
@@ -393,6 +400,189 @@ fn sorting() {
         "28:2: WK does not have a valid number in it, but X\"3F\"");
 }
 
+/// [`KEYED`] with sections in the DECLARATIVES.
+fn declaring(sections: &str, statements: &str) -> String {
+    let declaratives = format!("PROCEDURE DIVISION.\nDECLARATIVES.\n{sections}\nEND DECLARATIVES.");
+    format!("{} {statements}", KEYED.replace("PROCEDURE DIVISION.", &declaratives))
+}
+
+#[test]
+fn declaratives() {
+    let sections = "DX SECTION. USE AFTER STANDARD ERROR PROCEDURE ON X.\nDX1. DISPLAY 'X' S PERFORM DX3. GO TO DX4.\n\
+         DX3. ADD 1 TO N.\nDX4. EXIT.\n\
+         DI SECTION. USE AFTER EXCEPTION PROCEDURE INPUT. DISPLAY 'IN'.\n\
+         DO1 SECTION. USE AFTER ERROR PROCEDURE ON OUTPUT. DISPLAY 'OUT'.";
+    // One for the file goes before one for the mode. It is not for what has a
+    // phrase, and after it no phrase is executed.
+    let text = declaring(
+        sections,
+        "MOVE 0 TO N OPEN INPUT X DISPLAY S N OPEN OUTPUT X MOVE 'a1y11' TO XR WRITE XR WRITE XR DISPLAY S N\n\
+         WRITE XR INVALID KEY DISPLAY 'INV' END-WRITE WRITE XR NOT INVALID KEY DISPLAY 'NO' END-WRITE\n\
+         CLOSE X OPEN INPUT X MOVE SPACES TO C READ X NEXT INTO C AT END DISPLAY 'NO' NOT AT END DISPLAY C END-READ\n\
+         READ X NEXT AT END DISPLAY 'END' END-READ READ X NEXT INTO C NOT AT END DISPLAY 'NO' END-READ DISPLAY S C N\n\
+         PERFORM DX3 DISPLAY N OPEN INPUT Q DISPLAY 'ON' OPEN OUTPUT Q WRITE QR FROM 'q' READ Q DISPLAY 'ON'.",
+    );
+    let expected = "X35\n3501\nX22\n2202\nINV\nX22\na1y1\nEND\nX46\n46a1y104\n05\nIN\nON\nOUT\nON\n";
+    check_files("declaratives", &text, expected, &[("q", b"q   ")]);
+    // There is none for Q when it is closed, and neither a FILE STATUS.
+    check_files("declaratives-closed", &declaring(sections, "OPEN INPUT Q CLOSE Q."), "IN\n36:15: closing Q", &[]);
+    let again = "DX SECTION. USE AFTER ERROR PROCEDURE ON X. DISPLAY S. CLOSE X.";
+    let expected = "35\n28:56: the declarative DX is needed again before it has come to its end";
+    check_files("declaratives-again", &declaring(again, "OPEN INPUT X."), expected, &[]);
+}
+
+#[test]
+fn what_declaratives_cannot_do() {
+    let refused = |sections: &str, statements: &str, expected: &str| {
+        let errors = lowered_source(&declaring(sections, statements)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    let one = "DX SECTION. USE AFTER ERROR PROCEDURE ON X.\nDX1. EXIT.";
+    refused(one, "GO TO DX1.", "GO TO into a section of the DECLARATIVES, or out of it");
+    refused(&format!("{one} GO TO MAIN."), "EXIT.", "GO TO into a section of the DECLARATIVES, or out of it");
+    refused(one, "PERFORM DX THRU MAIN.", "PERFORM has to be either for DECLARATIVES");
+    refused(one, "SORT W ASCENDING WK INPUT PROCEDURE DX GIVING Q.", "a section of the DECLARATIVES here");
+    refused(&format!("{one}\nDY SECTION. USE AFTER ERROR PROCEDURE Q X. EXIT."), "EXIT.", "there are several declaratives for X");
+    refused(&format!("{one}\nDY SECTION. USE FOR DEBUGGING ON ALL PROCEDURES. EXIT."), "EXIT.", "USE FOR DEBUGGING");
+}
+
+#[test]
+fn sorting_tables() {
+    let data = "01 T.\n 02 E OCCURS 5 ASCENDING KEY K.\n  03 K PIC S9. 03 V PIC X.\n01 U. 02 F PIC X OCCURS 5.\n\
+                01 C PIC 9 VALUE 3.\n01 D. 02 G PIC X OCCURS 1 TO 5 DEPENDING ON C.\n01 M. 02 R OCCURS 2. 03 S PIC X OCCURS 3. 03 S0 PIC X.\n\
+                01 J PIC 9 VALUE 2.";
+    let sorted = |statement: &str, expected: &str| {
+        check(data, &format!("MOVE '3c1a2b1d3e' TO T MOVE -1 TO K(5) {statement} DISPLAY T."), expected);
+    };
+    sorted("SORT E ASCENDING KEY K.", "qe1a1d2b3c\n");
+    sorted("SORT E ON DESCENDING KEY K ASCENDING KEY V DUPLICATES.", "3c2b1a1dqe\n");
+    sorted("SORT E DESCENDING V OF E.", "qe1d3c2b1a\n");
+    // By the key in its description.
+    sorted("SORT E.", "qe1a1d2b3c\n");
+    check(data, "MOVE 'CEABD' TO U SORT F DESCENDING DISPLAY U SORT F ASCENDING F DISPLAY U.", "EDCBA\nABCDE\n");
+    check(data, "MOVE 5 TO C MOVE 'edcba' TO D MOVE 3 TO C SORT G ASCENDING KEY G MOVE 5 TO C DISPLAY D.", "cdeba\n");
+    check(data, "MOVE 'zyx1cba0' TO M SORT S(J) ASCENDING DISPLAY M SORT R ASCENDING S0 DISPLAY M.", "zyx1abc0\nabc0zyx1\n");
+    fails(data, "MOVE 'zzzzzzzzzz' TO T SORT E.", "K does not have a valid number in it, but X\"7A\"");
+    refused(data, "SORT F.", "there are no keys for F");
+    refused(data, "SORT U ASCENDING U.", "U is not a table");
+    refused(data, "SORT S ASCENDING.", "S needs 1 subscripts here, not 0");
+    refused(data, "SORT R ASCENDING S.", "S is not an item of the table, or is in another table in it");
+    refused(data, "SORT F ASCENDING K.", "K is not an item of the table, or is in another table in it");
+}
+
+#[test]
+fn searching() {
+    let data = "01 T VALUE 'abcde'.\n 02 E PIC X OCCURS 5 INDEXED BY I J.\n01 N PIC 99 VALUE 5.\n\
+                01 D VALUE 'abcdefgh'.\n 02 G PIC X OCCURS 1 TO 8 DEPENDING ON N INDEXED BY L.\n01 C PIC 99.\n01 F. 02 H PIC X OCCURS 3.";
+    let search = |statements: &str, expected: &str| {
+        check(data, &format!("SET I J L TO 1 {statements} SET C TO I DISPLAY C."), expected);
+    };
+    search("SEARCH E AT END DISPLAY 'END' WHEN E(I) = 'c' DISPLAY 'c' END-SEARCH", "c\n03\n");
+    search("SEARCH E AT END DISPLAY 'END' WHEN E(I) = 'x' DISPLAY 'x' END-SEARCH", "END\n06\n");
+    search("SEARCH E WHEN E(I) = 'x' DISPLAY 'x' END-SEARCH", "06\n");
+    // Beyond the table at the start: the index stays.
+    search("SET I TO 9 SEARCH E AT END DISPLAY 'END' WHEN N = 5 DISPLAY 'x' END-SEARCH", "END\n09\n");
+    // The first WHEN which is true.
+    search("SEARCH E WHEN E(I) = 'd' DISPLAY 'd' WHEN E(I) = 'b' DISPLAY 'b' WHEN E(I) < 'c' AND I > 1 DISPLAY '-' END-SEARCH", "b\n02\n");
+    // Another index of the table is the one for it.
+    search("SET I TO 2 SEARCH E VARYING J WHEN E(J) = 'c' SET C TO J DISPLAY C END-SEARCH", "03\n02\n");
+    search("SEARCH E WHEN E(I) = 'c' NEXT SENTENCE WHEN E(I) = 'z' DISPLAY 'z' END-SEARCH DISPLAY 'not here'. DISPLAY 'next'", "next\n03\n");
+    search("SEARCH E AT END NEXT SENTENCE WHEN E(I) = 'z' DISPLAY 'z' END-SEARCH DISPLAY 'not here'. DISPLAY 'next'", "next\n06\n");
+    // As many as there are.
+    search("SEARCH G AT END DISPLAY 'END' WHEN G(L) = 'f' DISPLAY 'f' END-SEARCH", "END\n01\n");
+    search("SEARCH G AT END DISPLAY 'END' WHEN G(L) = 'e' DISPLAY 'e' END-SEARCH", "e\n01\n");
+    search("MOVE 0 TO N SEARCH G AT END DISPLAY 'END' WHEN G(L) = 'a' DISPLAY 'a' END-SEARCH", "END\n01\n");
+    // cobc looks at what is before the table.
+    fails(data, "SET I TO 1 SET I DOWN BY 1 SEARCH E WHEN E(I) = 'b' DISPLAY 'b'.", "a subscript of E is 0, and has to be from 1 to 5");
+    refused(data, "SEARCH H WHEN H(1) = 'b' DISPLAY 'b'.", "H has no index, which SEARCH needs");
+    refused(data, "SEARCH T WHEN H(1) = 'b' DISPLAY 'b'.", "T is not a table");
+    refused(data, "SEARCH E(1) WHEN H(1) = 'b' DISPLAY 'b'.", "without subscripts");
+    refused(data, "SEARCH G VARYING N WHEN G(L) = 'b' DISPLAY 'b'.", "VARYING N, which has the number of occurrences");
+    refused(data, "SEARCH ALL E WHEN E(I) = 'b' DISPLAY 'b'.", "there are no keys for E");
+}
+
+#[test]
+fn searching_by_keys() {
+    let data = "01 A.\n 02 O OCCURS 2 INDEXED BY X.\n  03 E OCCURS 6 ASCENDING KEY K1 DESCENDING K2 ASCENDING K3 INDEXED BY I J.\n\
+                   04 K1 PIC X. 88 IS-B VALUE 'b'. 88 IS-BC VALUE 'b' 'c'.\n   04 K2 PIC S9(3) COMP-3. 88 IS-2 VALUE 2.\n   04 K3 PIC X. 04 Z PIC 9.\n\
+                01 V PIC X(3) VALUE 'b'. 01 N PIC 9(4) VALUE 2. 01 C PIC 99.\n01 D. 02 G PIC 99 OCCURS 0 TO 9 DEPENDING ON N ASCENDING KEY G INDEXED BY L.";
+    let fill = "MOVE ZEROS TO A PERFORM VARYING X FROM 1 BY 1 UNTIL X > 2 MOVE 'a' TO K1(X 1) K1(X 2) MOVE 'b' TO K1(X 3) K1(X 4) K1(X 5) MOVE 'c' TO K1(X 6)\
+                MOVE 1 TO K2(X 1) K2(X 2) MOVE 3 TO K2(X 3) MOVE 2 TO K2(X 4) K2(X 5) MOVE 9 TO K2(X 6)\
+                MOVE 'x' TO K3(X 1) K3(X 3) K3(X 4) K3(X 6) MOVE 'y' TO K3(X 2) K3(X 5) END-PERFORM SET X TO 2";
+    let statement = |when: &str| format!("{fill} SEARCH ALL E AT END DISPLAY 'END' WHEN {when} SET C TO I DISPLAY C.");
+    for (when, expected) in [
+        ("K1(X I) = 'b' AND K2(X I) = 2 AND K3(X I) = 'y'", "05\n"),
+        // The order of the keys is what counts.
+        ("K2(X I) = 9 AND K1(X I) = 'c'", "06\n"),
+        ("K1(X I) = V AND K2(X I) = N + 1", "03\n"),
+        ("('b' = K1(X I) AND (2 = K2(X I))) AND K3(X I) = 'x'", "04\n"),
+        ("IS-B(X I) AND IS-2(X I) AND 'y' = K3(X I)", "05\n"),
+        ("K1(1 I) = 'c'", "06\n"),
+        ("K1(X I) = 'b' AND K2(X I) = 4", "END\n"),
+        ("K1(X I) = 'b' AND K2(X I) = 1", "END\n"),
+    ] {
+        check(data, &statement(when), expected);
+    }
+    let only = "WHEN of SEARCH ALL can only tell which values the keys of E have, with I as the subscript";
+    for when in [
+        "K1(X I) > 'b'", "NOT K1(X I) = 'b'", "IS-BC(X I)", "K1(X I) = 'a' OR 'b'", "Z(X I) = 1", "N = 2",
+        // cobc takes these, and does not find what they are true for.
+        "K1(X J) = 'b'", "K1(X 1) = 'a'", "K1(X I + 1) = 'c'",
+    ] {
+        refused(data, &statement(when), only);
+    }
+    refused(data, &statement("K1(X I) = 'b' AND K3(X I) = 'y'"), "SEARCH ALL needs a value for K2 as well, which is a key before others");
+    refused(data, &statement("K1(X I) = 'b' AND K1(X I) = 'b'"), "there are two values for the key K1");
+    refused(data, "SEARCH ALL E WHEN K1(X I) = 'b' DISPLAY 'b' WHEN K1(X I) = 'c' DISPLAY 'c'.", "SEARCH ALL can have only one WHEN");
+
+    // Which of several is found, and where the index is if none is. The manual
+    // of IBM defines neither.
+    let all = |value: u32| format!(
+        "MOVE 9 TO N PERFORM VARYING L FROM 1 BY 1 UNTIL L > 9 MOVE 1 TO G(L) END-PERFORM\n\
+         PERFORM VARYING N FROM 0 BY 1 UNTIL N > 9 SET L TO 7 SEARCH ALL G WHEN G(L) = {value} CONTINUE END-SEARCH\n\
+         SET C TO L DISPLAY C ' ' NO ADVANCING END-PERFORM."
+    );
+    check(data, &all(1), "07 01 01 02 02 03 03 04 04 05 ");
+    check(data, &all(1).replace(" CONTINUE", ""), "07 01 01 02 02 03 03 04 04 05 ");
+    check(data, &all(0), "07 01 01 01 01 01 01 01 01 01 ");
+    check(data, &all(2), "07 01 02 03 04 05 06 07 08 09 ");
+}
+
+/// The table, its index and the number of its occurrences can be those of a
+/// program around this one, or in a TYPEDEF.
+#[test]
+fn searching_elsewhere() {
+    let text = "IDENTIFICATION DIVISION. PROGRAM-ID. M.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 N PIC 9 GLOBAL VALUE 3.\n\
+        01 T GLOBAL. 02 E PIC X OCCURS 1 TO 5 DEPENDING ON N ASCENDING KEY E INDEXED BY I.\n\
+        PROCEDURE DIVISION. MOVE 5 TO N MOVE 'abcde' TO T MOVE 3 TO N. CALL 'A' STOP RUN.\nIDENTIFICATION DIVISION. PROGRAM-ID. A.\n\
+        PROCEDURE DIVISION. SET I TO 1 SEARCH E WHEN E(I) = 'b' DISPLAY 'b'. SEARCH ALL E AT END DISPLAY 'no d' WHEN E(I) = 'd' DISPLAY 'd'.\n\
+        SEARCH ALL E WHEN E(I) = 'c' DISPLAY 'c'.\nEND PROGRAM A.\nEND PROGRAM M.\n";
+    let mut out = Vec::new();
+    assert!(run(&lowered_source(text).unwrap(), &mut out, &mut Vec::new()).is_ok());
+    assert_eq!(String::from_utf8(out).unwrap(), "b\nno d\nc\n");
+    let data = "01 TY TYPEDEF. 02 E OCCURS 5 DESCENDING KEY K INDEXED BY I. 03 K PIC X.\n01 A TYPE TY.";
+    check(data, "MOVE 'edcba' TO A SEARCH ALL E WHEN K(I) = 'b' DISPLAY K(I).", "b\n");
+}
+
+/// How a program can end a SORT by the rules of IBM.
+#[test]
+fn stopping_a_sort() {
+    let text = format!(
+        "{KEYED} SORT W ASCENDING WK INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN\n\
+         MOVE 1 TO N SORT W ASCENDING WK INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN\n\
+         MOVE 0 TO SORT-RETURN MOVE 2 TO N SORT W ASCENDING WK INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN\n\
+         MOVE 5 TO SORT-RETURN MOVE 0 TO N SORT W ASCENDING WK INPUT PROCEDURE INP GIVING Q DISPLAY SORT-RETURN STOP RUN.\n\
+         INP SECTION. PERFORM INP1 2 TIMES GO TO INP2.\nINP1. MOVE N TO WK RELEASE WR DISPLAY 'REL'\n\
+         IF N = 1 MOVE 16 TO SORT-RETURN.\nINP2. EXIT.\n\
+         OUTP SECTION. RETURN W AT END DISPLAY 'NO' END-RETURN DISPLAY WK IF N = 2 MOVE 16 TO SORT-RETURN END-IF\n\
+         RETURN W AT END DISPLAY 'NO' END-RETURN DISPLAY WK\n"
+    );
+    check_files("sort-stop", &text.replace("DISPLAY WK", "DISPLAY WK(1:)"),
+        "REL\nREL\n0\n0\n+0000\nREL\n+0016\nREL\nREL\n2\n+0016\nREL\nREL\n+0000\n", &[("q", b"0\0\0\0".as_slice())].map(|f| (f.0, b"0\0\0\x000\0\0\0".as_slice())));
+    let unclear = format!("{KEYED} MOVE 16 TO SORT-RETURN SORT W ASCENDING WK USING Q GIVING Q.");
+    check_files("sort-stopped", &unclear, "28:25: it is not known what SORT does with 16 in SORT-RETURN from before", &[]);
+}
+
 /// Several programs, each with its name, its data and its procedure division
 /// from after these words.
 fn programs(all: &[(&str, &str, &str)]) -> Vec<cobaltite_ir::Program> {
@@ -410,7 +600,7 @@ fn outcome(all: &[(&str, &str, &str)]) -> (String, Result<i32, String>) {
     let mut out = Vec::new();
     let result = run(&programs(all), &mut out, &mut Vec::new()).map_err(|e| match e {
         Failure::Program { program, text, .. } => format!("{program}: {text}"),
-        Failure::Output(e) => e.to_string(),
+        e => e.to_string(),
     });
     (String::from_utf8(out).unwrap(), result)
 }
@@ -455,6 +645,81 @@ fn nested_programs() {
     assert_eq!(outcome(&[("M", MAIN, &main)]).0, "A\nC\nB\n-\nB\n-\nB\n-\n");
 }
 
+/// GLOBAL data of two levels, one of it a parameter.
+const GLOBAL: &str = r#"IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G GLOBAL. 02 T PIC 9 OCCURS 3 INDEXED BY I VALUE 7. 88 ONE VALUE 1.
+01 R REDEFINES G GLOBAL PIC X(3).
+01 C PIC 9 GLOBAL VALUE 2.
+01 V GLOBAL. 02 W PIC X OCCURS 1 TO 4 DEPENDING ON C VALUE 'w'.
+01 H PIC X VALUE 'h'.
+01 P PIC 99 VALUE 5.
+01 N PIC 99 GLOBAL VALUE 10.
+PROCEDURE DIVISION.
+SET I TO 2 MOVE 3 TO T(I).
+CALL 'A' USING P.
+DISPLAY G ' ' T(I) ' ' V ' ' H P N.
+STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. A.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 H PIC 9 VALUE 0.
+01 L PIC 9 GLOBAL VALUE 1.
+LINKAGE SECTION.
+01 X PIC 99 GLOBAL.
+PROCEDURE DIVISION USING X.
+DISPLAY G ' ' T(I) T OF G(3) ' ' V '.'.
+SET ONE(1) TO TRUE. IF ONE(1) AND NOT ONE(I) DISPLAY 'one'.
+MOVE 4 TO C. MOVE 'vwxy' TO V. SET I UP BY 1.
+CALL 'B'. DISPLAY L X N.
+CALL 'B'. DISPLAY L X N.
+GOBACK.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. B.
+PROCEDURE DIVISION.
+DISPLAY R ' ' L X '-' V.
+ADD L TO X L. SORT T DESCENDING. SORT W DESCENDING.
+MOVE 3 TO C. STRING 'a' DELIMITED SIZE INTO V.
+CALL 'D' USING N L.
+SET I TO 1.
+END PROGRAM B.
+END PROGRAM A.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. D COMMON.
+DATA DIVISION.
+LINKAGE SECTION.
+01 Y PIC 99. 01 Z PIC 9.
+PROCEDURE DIVISION USING Y Z.
+ADD Z TO Y. MOVE ALL 'i' TO V.
+END PROGRAM D.
+END PROGRAM M.
+"#;
+
+#[test]
+fn global_data() {
+    let run_global = |text: &str| {
+        let mut out = Vec::new();
+        let result = run(&lowered_source(text).unwrap(), &mut out, &mut Vec::new());
+        let wrong = result.err().map(|e| match e {
+            Failure::Program { program, text, .. } => format!("{program}: {text}"),
+            e => e.to_string(),
+        });
+        String::from_utf8(out).unwrap() + &wrong.unwrap_or_default()
+    };
+    let expected = "737 37 ww.\none\n137 105-vwxy\n20612\n731 206-iii\n40816\n731 7 iii h0816\n";
+    assert_eq!(run_global(GLOBAL), expected);
+    let text = GLOBAL.replace("CALL 'A' USING P", "CALL 'A'");
+    assert!(run_global(&text).ends_with("2: X is used, but the program was called without it"));
+    let refused = |text: &str, expected: &str| {
+        let errors = lowered_source(text).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused(&GLOBAL.replace("01 C PIC 9 GLOBAL", "01 C PIC 9"), "C");
+}
+
 #[test]
 fn calls_which_go_wrong() {
     let fails = |main: &str, sub: &str, expected: &str| {
@@ -478,7 +743,7 @@ fn run_with(data: &str, procedure: &str, mut input: &[u8]) -> Result<String, Str
         year: 2024, month: 2, day: 29, hour: 13, minute: 5, second: 9, hundredths: 7, offset_minutes: 60,
     };
     let mut out = Vec::new();
-    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &now };
+    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &now, described: None };
     match run_in(&lowered(data, procedure).unwrap(), world) {
         Ok(_) => Ok(String::from_utf8(out).unwrap()),
         Err(Failure::Program { text, .. }) => Err(text),
@@ -498,7 +763,96 @@ fn functions_of_characters() {
     check(data, "IF FUNCTION UPPER-CASE(X) = ' ABC X' DISPLAY 'Y' END-IF DISPLAY LENGTH OF X.", "Y\n000000008\n");
     fails(data, "DISPLAY FUNCTION UPPER-CASE(S)(I:2).", "the result of the function(2:2) is not within its 2 characters");
     refused(data, "MOVE FUNCTION LENGTH(X) TO X.", "moving the number from a function to X");
-    refused(data, "COMPUTE N = FUNCTION SQRT(4).", "FUNCTION SQRT(4)");
+    refused(data, "COMPUTE N = FUNCTION NUMVAL-F('4').", "FUNCTION NUMVAL-F('4')");
+    check(data, "DISPLAY FUNCTION CHAR(I + 64) FUNCTION CONCATENATE(X 'q' X(2:2)) '|'.", "A abC x  qab|\n");
+    check(data, "DISPLAY FUNCTION SUBSTITUTE('baab' 'ab' 'x' 'a' 'c') FUNCTION SUBSTITUTE('aaaa' 'aa' 'b' 'a' 'c').", "bcxbb\n");
+    refused(data, "DISPLAY FUNCTION SUBSTITUTE('a' 'b').", "SUBSTITUTE needs a text and then pairs of them");
+    fails(data, "DISPLAY FUNCTION CHAR(I - 2).", "0 is not a valid argument of the function");
+    check(data, "COMPUTE N = FUNCTION TEST-NUMVAL(' 1 2') * 10 + FUNCTION TEST-NUMVAL-C('$1,2') DISPLAY N.", "0040\n");
+}
+
+/// As the Language Reference of IBM has it: the same as all elements written out.
+#[test]
+fn subscript_all() {
+    let data = "01 N PIC 99 VALUE 3.\n01 I PIC 9 VALUE 2.\n01 R PIC S9(5)V99.\n\
+        01 G1. 02 T PIC S9(3)V9 OCCURS 4.\n\
+        01 G2. 02 A OCCURS 2. 03 B OCCURS 3. 04 C PIC 99. 04 X PIC XX.\n\
+        01 G3. 02 V PIC 99 OCCURS 1 TO 5 DEPENDING ON N.\n\
+        01 G4. 02 P PIC S9(5)V99 COMP-3 OCCURS 1000 VALUE 99999.99.\n01 L PIC S9(9)V99.\n01 ONE PIC S9(3).";
+    let filled = |rest: &str| {
+        format!(
+            "MOVE 1 TO T(1) MOVE 7.5 TO T(2) MOVE -3 TO T(3) MOVE 4 TO T(4) \
+             MOVE '01aa02bb03cc40dd05ee06ff' TO G2 \
+             MOVE 5 TO N MOVE '1020304050' TO G3 MOVE 3 TO N {rest}"
+        )
+    };
+    let same = |a: &str, b: &str| {
+        let both = format!("COMPUTE R = FUNCTION {a} DISPLAY R COMPUTE R = FUNCTION {b} DISPLAY R.");
+        let mut out = Vec::new();
+        run(&lowered(data, &filled(&both)).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        let out = String::from_utf8(out).unwrap();
+        let lines: Vec<_> = out.lines().collect();
+        assert_eq!(lines[0], lines[1], "{a}");
+    };
+    let t = "T(1) T(2) T(3) T(4)";
+    for f in ["SUM", "MAX", "MIN", "ORD-MAX", "ORD-MIN", "RANGE", "MEAN", "MEDIAN", "MIDRANGE", "VARIANCE", "STANDARD-DEVIATION"] {
+        same(&format!("{f}(T(ALL))"), &format!("{f}({t})"));
+        same(&format!("{f}(9, T(ALL) V(ALL))"), &format!("{f}(9 {t} V(1) V(2) V(3))"));
+    }
+    same("PRESENT-VALUE(0.1 T(ALL))", &format!("PRESENT-VALUE(0.1 {t})"));
+    let shown = |e: &str, expected: &str| check(data, &filled(&format!("COMPUTE R = FUNCTION {e} DISPLAY R.")), expected);
+    shown("SUM(T(ALL))", "+00009.50\n");
+    // The last one goes on first.
+    shown("ORD-MAX(C(ALL, ALL))", "+00004.00\n");
+    shown("SUM(C(I ALL))", "+00051.00\n");
+    shown("SUM(C(ALL 3))", "+00009.00\n");
+    shown("SUM(C(ALL I + 1)) / 3 + 1", "+00004.00\n");
+    // There is room for the sum of all.
+    check(data, "COMPUTE L = FUNCTION SUM(P(ALL)) * 1.00 DISPLAY L.", "+099999990.00\n");
+    check(data, &filled("DISPLAY FUNCTION CONCATENATE(X(ALL ALL) '|' X(ALL 2)(2:1))."), "aabbccddeeff|be\n");
+    fails(data, "MOVE 0 TO N COMPUTE R = FUNCTION SUM(V(ALL) 1).", "V has 0 occurrences for ALL, and has to have 1 to 5");
+    fails(data, "MOVE 6 TO N COMPUTE R = FUNCTION SUM(V(ALL)).", "V has 6 occurrences for ALL, and has to have 1 to 5");
+    let no = "the subscript ALL is only for arguments of functions";
+    for wrong in ["FUNCTION ABS(T(ALL))", "FUNCTION SUM(T(ALL) + 1)", "FUNCTION PRESENT-VALUE(T(ALL))", "T(ALL)", "FUNCTION LENGTH(X(1 ALL))"] {
+        refused(data, &format!("COMPUTE R = {wrong}."), no);
+    }
+    refused(data, "COMPUTE R = FUNCTION SUM(C(ALL)).", "C needs 2 subscripts, not 1");
+    refused(data, "COMPUTE R = FUNCTION SUM(X(ALL ALL)).", "is not a number");
+}
+
+/// The table is in another program, or in a TYPEDEF.
+#[test]
+fn subscript_all_elsewhere() {
+    let text = r#"IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 C PIC 9 GLOBAL VALUE 2.
+01 G GLOBAL. 02 A OCCURS 2. 03 T PIC 9 OCCURS 3.
+01 V GLOBAL. 02 W PIC 9 OCCURS 1 TO 4 DEPENDING ON C.
+PROCEDURE DIVISION.
+MOVE '123456' TO G. MOVE 4 TO C. MOVE '1234' TO V. MOVE 3 TO C.
+CALL 'A'.
+STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. A.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC 99.
+01 Q. 02 Q1 PIC X. 02 Q2 PIC X.
+01 C PIC 9 VALUE 1.
+PROCEDURE DIVISION.
+COMPUTE R = FUNCTION SUM(T(ALL ALL)) DISPLAY R.
+COMPUTE R = FUNCTION SUM(T(ALL, 2)) DISPLAY R.
+COMPUTE R = FUNCTION SUM(W(ALL)) DISPLAY R.
+END PROGRAM A.
+END PROGRAM M.
+"#;
+    let mut out = Vec::new();
+    run(&lowered_source(text).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "21\n07\n06\n");
+    let data = "01 TY TYPEDEF. 02 N PIC 9 VALUE 2. 02 E PIC 9 OCCURS 1 TO 5 DEPENDING ON N VALUE 4.\n01 A TYPE TY.\n01 R PIC 99.";
+    check(data, "COMPUTE R = FUNCTION SUM(E(ALL)) DISPLAY R.", "08\n");
 }
 
 #[test]
@@ -523,6 +877,63 @@ fn functions_of_numbers() {
     fails(data, "COMPUTE N = FUNCTION INTEGER-OF-DATE(20230229).", "20230229 is not a valid argument of the function");
     fails(data, "COMPUTE N = FUNCTION MOD(I, 0).", "division by zero");
     refused(data, "COMPUTE N = FUNCTION MOD(A, 2).", "MOD needs integers");
+}
+
+#[test]
+fn functions_of_dates_and_parts() {
+    let data = "01 N PIC S9(8).\n01 M PIC S9(5)V99.\n01 X PIC X(21).";
+    let whole = |e: &str, expected: &str| check(data, &format!("COMPUTE N = {e} DISPLAY N."), &format!("{expected}\n"));
+    whole("FUNCTION YEAR-TO-YYYY(51, 50, 2000)", "+00001951");
+    whole("FUNCTION DATE-TO-YYYYMMDD(851003, 120, 2002)", "+20851003");
+    whole("FUNCTION DAY-TO-YYYYDDD(85276, -20, 2002)", "+01885276");
+    whole("FUNCTION TEST-DATE-YYYYMMDD(20231301) * 10 + FUNCTION TEST-DAY-YYYYDDD(2023366)", "+00000022");
+    check(data, "COMPUTE M = FUNCTION FRACTION-PART(-3.75) + FUNCTION SIGN(-3.75) DISPLAY M.", "-00001.75\n");
+    fails(data, "COMPUTE N = FUNCTION YEAR-TO-YYYY(100).", "100 is not a valid argument of the function");
+    // This year is 2024, and the program was compiled just before it started.
+    let now = "COMPUTE N = FUNCTION YEAR-TO-YYYY(74) DISPLAY N COMPUTE N = FUNCTION YEAR-TO-YYYY(75) DISPLAY N\n\
+               MOVE FUNCTION WHEN-COMPILED TO X DISPLAY X.";
+    assert_eq!(run_with(data, now, b"").unwrap(), "+00002074\n+00001975\n2024022913050907+0100\n");
+}
+
+/// IBM computes the whole expression in floating point if such a function is
+/// in it, and rounds the result: see "Fixed-point contrasted with
+/// floating-point arithmetic" in the Enterprise COBOL Programming Guide.
+/// There was no such compiler to compare with.
+#[test]
+fn floating_point() {
+    let data = "01 N PIC S9(5)V99.\n01 I PIC 9(4) VALUE 10.\n01 A PIC 9(18) VALUE 999999999999999999.\n01 Z PIC 9 VALUE 0.\n\
+                01 LOAN PIC 9(9)V99 VALUE 15000.\n01 INTEREST PIC 9(9)V99 VALUE .12.";
+    let is = |e: &str, expected: &str| check(data, &format!("COMPUTE N = {e} DISPLAY N."), &format!("{expected}\n"));
+    is("FUNCTION SQRT(2) * FUNCTION SQRT(2)", "+00002.00");
+    // Rounded, also without ROUNDED. And 1 / 3 has all its digits.
+    is("FUNCTION SQRT(3)", "+00001.73");
+    is("FUNCTION EXP(1)", "+00002.72");
+    is("1 / 3 * FUNCTION SQRT(90000)", "+00100.00");
+    is("FUNCTION SQRT(1 / 4)", "+00000.50");
+    is("A * A * FUNCTION SQRT(4) / A / A", "+00002.00");
+    // An example in the same manual.
+    is("LOAN * FUNCTION ANNUITY((INTEREST / 12) 36)", "+00498.21");
+    is("FUNCTION PRESENT-VALUE(.1 100 200 300)", "+00481.59");
+    is("FUNCTION MEAN(1 2 4) + FUNCTION MEDIAN(1 2 4 7)", "+00005.33");
+    // One with an integer as its result is computed on its own.
+    is("FUNCTION INTEGER(FUNCTION SQRT(I)) / 2", "+00001.50");
+    is("FUNCTION MAX(FUNCTION SQRT(I) 3)", "+00003.16");
+    check(data, "MOVE FUNCTION LOG10(I) TO N DISPLAY N ADD FUNCTION PI TO N DISPLAY N.", "+00001.00\n+00004.14\n");
+    check(data, "IF FUNCTION SQRT(16) = 4 AND 4 < FUNCTION SQRT(I + 7) DISPLAY 'Y' ELSE DISPLAY 'N'.", "Y\n");
+    check(data, "COMPUTE N = FUNCTION SQRT(4) / Z ON SIZE ERROR DISPLAY 'SE' END-COMPUTE.", "SE\n");
+    fails(data, "COMPUTE N = FUNCTION SQRT(Z - 1.5).", "-1.5 is not a valid argument of the function");
+    fails(data, "COMPUTE N = FUNCTION LOG(Z).", "0 is not a valid argument of the function");
+    refused(data, "COMPUTE N = FUNCTION MOD(FUNCTION SQRT(I), 2).", "MOD needs integers");
+}
+
+#[test]
+fn random() {
+    let data = "01 A PIC V9(9).\n01 B PIC V9(9).\n01 I PIC 9(3).";
+    let same = "COMPUTE A = FUNCTION RANDOM(7) COMPUTE B = FUNCTION RANDOM IF A = B DISPLAY 'SAME' END-IF\n\
+                COMPUTE B = FUNCTION RANDOM(7) IF A = B DISPLAY 'AGAIN'.";
+    check(data, same, "AGAIN\n");
+    check(data, "COMPUTE A = FUNCTION RANDOM COMPUTE B = FUNCTION RANDOM(0) IF A = B DISPLAY 'ZERO'.", "ZERO\n");
+    fails(data, "COMPUTE A = FUNCTION RANDOM(-1).", "-1 is not a valid argument of the function");
 }
 
 #[test]
@@ -555,6 +966,40 @@ fn variable_tables() {
     fails(data, "MOVE 6 TO C DISPLAY E(C).", "a subscript of E is 6, and has to be from 1 to 5");
     let nested = "01 C PIC 9.\n01 T. 02 R OCCURS 2. 03 E PIC X OCCURS 1 TO 5 DEPENDING ON C.";
     refused(nested, "DISPLAY T.", "OCCURS DEPENDING ON");
+}
+
+/// What is in a TYPEDEF names other items in it, and stands for its copies.
+#[test]
+fn tables_in_types() {
+    let data = "01 TY TYPEDEF. 02 CNT PIC 9 VALUE 2. 02 EL OCCURS 1 TO 5 DEPENDING ON CNT ASCENDING KEY K. 03 K PIC X VALUE 'w'.\n\
+                01 TZ TYPEDEF. 02 H PIC X. 02 I TYPE TY.\n01 A TYPE TZ.";
+    check(data, "MOVE '-3cbaa' TO A DISPLAY A '.' I. SORT EL MOVE 4 TO CNT DISPLAY A.", "-3cba.3cba\n-4abca\n");
+    refused(&format!("{data}\n01 B TYPE TY."), "DISPLAY A.", "it is not clear which copy");
+    // The number is in none of them, or the key is in the table itself.
+    let data = "01 C PIC 9 VALUE 3.\n01 TY TYPEDEF. 02 EL OCCURS 1 TO 5 DEPENDING ON C ASCENDING KEY K. 03 K PIC X VALUE 'w'.\n\
+                01 A TYPE TY.\n01 B TYPE TY.\n01 S SAME AS A.";
+    check(data, "MOVE 'zyx' TO A B SORT EL OF B MOVE 2 TO C DISPLAY A B S.", "zyxyww\n");
+    // It is in the type, but the table is not.
+    let data = "01 TY TYPEDEF. 02 CNT PIC 9 VALUE 3.\n01 A. 02 H TYPE TY. 02 E PIC X OCCURS 1 TO 5 DEPENDING ON CNT VALUE 'q'.";
+    check(data, "DISPLAY A MOVE 2 TO CNT DISPLAY A.", "3qqq\n2qq\n");
+}
+
+/// The names in a type of a program are found there, also by those in it.
+#[test]
+fn tables_in_types_of_other_programs() {
+    let text = |data: &str| format!(
+        "IDENTIFICATION DIVISION. PROGRAM-ID. M.\nDATA DIVISION. WORKING-STORAGE SECTION.\n{data}\n\
+         PROCEDURE DIVISION. CALL 'A' MOVE 3 TO C CALL 'A' STOP RUN.\nIDENTIFICATION DIVISION. PROGRAM-ID. A.\n\
+         DATA DIVISION. WORKING-STORAGE SECTION. 01 C PIC 9 VALUE 1. 01 B TYPE TY.\n\
+         PROCEDURE DIVISION. MOVE 'cba' TO B SORT E DISPLAY B.\nEND PROGRAM A.\nEND PROGRAM M.\n"
+    );
+    let outside = "01 C PIC 9 GLOBAL VALUE 2.\n01 TY TYPEDEF GLOBAL. 02 E OCCURS 1 TO 5 DEPENDING ON C ASCENDING KEY K. 03 K PIC X.";
+    let mut out = Vec::new();
+    assert!(run(&lowered_source(&text(outside)).unwrap(), &mut out, &mut Vec::new()).is_ok());
+    assert_eq!(String::from_utf8(out).unwrap(), "bc\nabc\n");
+    let inside = "01 C PIC 9.\n01 TY TYPEDEF GLOBAL. 02 N PIC 9. 02 E OCCURS 1 TO 5 DEPENDING ON N ASCENDING KEY K. 03 K PIC X.";
+    let errors = lowered_source(&text(inside)).map(|_| ()).unwrap_err();
+    assert!(errors[0].contains("it is not clear which copy"), "{errors:?}");
 }
 
 #[test]
@@ -603,7 +1048,7 @@ fn copybooks() {
         let results = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(results.valid, "{:?}\n{source}", results.errors);
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
-        let options = cobaltite_ir::Options { dialect: Default::default(), utf8: true };
+        let options = cobaltite_ir::Options { rules: readable(cobaltite_semantics::Rules::of(Default::default())), utf8: true };
         cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
     };
     let shown = |procedure: &str| {

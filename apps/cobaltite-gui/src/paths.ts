@@ -4,11 +4,6 @@ export function basename(p: string): string {
   return p.split(/[\\/]/).pop() ?? p;
 }
 
-export function dirname(p: string): string {
-  const i = Math.max(p.lastIndexOf("/"), p.lastIndexOf("\\"));
-  return i < 0 ? "" : p.slice(0, i) || p.slice(0, i + 1);
-}
-
 /** Equal for names of the same file. Windows does not tell cases apart. */
 export function pathKey(p: string): string {
   return /^[a-z]:|^\\\\/i.test(p) ? p.replace(/\//g, "\\").toLowerCase() : p;
@@ -16,7 +11,7 @@ export function pathKey(p: string): string {
 
 export const samePath = (a: string, b: string): boolean => a === b || pathKey(a) === pathKey(b);
 
-/** Whether a copybook came with Cobaltite (see `builtin.rs`). */
+/** Whether a copybook came with Cobaltite (see the crate `cobaltite-copybooks`). */
 export const isBuiltIn = (p: string): boolean => /[\\/]cobaltite-builtin[\\/]/.test(p);
 
 export function isBelow(root: string, p: string): boolean {

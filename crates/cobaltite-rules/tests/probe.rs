@@ -1,0 +1,99 @@
+//! Rule files from what the programs of `probe` displayed with cobc 3.2.
+
+use std::path::Path;
+
+use cobaltite_rules::{probe, Rules};
+
+const MEASURED: [(&str, &str, &[&str]); 3] = [
+    ("default", include_str!("probe/cobc-3.2-default.txt"), &["GC"]),
+    ("ibm", include_str!("probe/cobc-3.2-ibm.txt"), &["GC", "GC+IBM"]),
+    ("mf", include_str!("probe/cobc-3.2-mf.txt"), &["GC", "GC+MF"]),
+];
+
+fn load(names: &[String]) -> Rules {
+    Rules::load(names, Path::new("")).unwrap()
+}
+
+fn file(output: &str, extends: &[String]) -> String {
+    probe::rules(output, "new", &load(extends), extends).unwrap()
+}
+
+fn is_all_the_same(file: &str) -> bool {
+    // Nothing which is measured is missing.
+    // Those which are measured need no values of their own.
+    file.matches("\n[").count() == 1 && file.contains("\n[evidence]") && !file.contains("# Not measured:")
+}
+
+#[test]
+fn agrees_with_the_built_in_rules() {
+    for (name, output, built_in) in MEASURED {
+        let names: Vec<String> = built_in.iter().map(|n| n.to_string()).collect();
+        let text = file(output, &names);
+        assert!(is_all_the_same(&text), "{name}: {text}");
+
+        // From any others, the new file makes all what was measured.
+        for base in ["IBM", "HITACHI"] {
+            let text = file(output, &[base.into()]);
+            assert!(!is_all_the_same(&text), "{text}");
+            let path = std::env::temp_dir().join(format!("cobaltite-probe-{}-{name}-{base}.toml", std::process::id()));
+            std::fs::write(&path, &text).unwrap();
+            let again = file(output, &[path.display().to_string()]);
+            std::fs::remove_file(&path).unwrap();
+            assert!(is_all_the_same(&again), "{name}: {text}\n{again}");
+        }
+    }
+}
+
+#[test]
+fn output_which_cannot_be_right() {
+    let of = |output: &str| probe::rules(output, "new", &load(&["IBM".into()]), &["IBM".into()]).unwrap_err();
+    assert!(of("hello").contains("no line has RULE in it"));
+    assert!(of("RULE INDEX 01 0004\nRULE INDEX 01 0008").contains("two results for INDEX 1"));
+    assert!(of("RULE COMP-S 01 0002").contains("the output for COMP-S is not complete"));
+    assert!(of("RULE ADDRESS 01 0060").contains("could not measure ADDRESS 1"));
+    assert!(of("RULE run.inspect by-phrase\nRULE run.inspect by-position").contains("different results for run.inspect"));
+    assert!(of("RULE run.inspect sideways").contains("run.inspect must be"));
+    assert!(of("RULE run.colour blue").contains("not what the programs display"));
+    // There can be more on each line.
+    let log = "12.01.07 JOB1 RULE INDEX 01 0008 ";
+    assert!(probe::rules(log, "new", &load(&["IBM".into()]), &[]).unwrap().contains("[storage]\nindex = 8\n"));
+}
+
+#[test]
+fn how_programs_are_executed() {
+    let of = |output: &str, base: &str| probe::rules(output, "new", &load(&[base.into()]), &[base.into()]).unwrap();
+    // It ended with an error.
+    assert!(of("RULE run.division-by-zero started", "GC").contains("[run]\ndivision-by-zero = \"error\"\n"));
+    assert!(of("RULE run.division-by-zero started", "IBM").contains("extends.\n[evidence]\n\"run.division-by-zero\" = \"measured\"\n"));
+    assert!(of("RULE run.sort.return-after-end started", "GC").contains("[run.sort]\nreturn-after-end = \"error\"\n"));
+    assert!(of("RULE run.sort.missing-files started", "GC").contains("[run.sort]\nmissing-files = \"error\"\n"));
+    let closed = "RULE run.files.declaratives-after-close started";
+    assert!(of(closed, "GC").contains("[run.files]\ndeclaratives-after-close = \"no\"\n"));
+    // Neither of those which we know.
+    assert!(of("RULE run.files.status other", "GC").contains("[run.files]\nstatus = \"unknown\"\n"));
+    assert!(of("RULE run.inspect other", "GC").ends_with("[run]\ninspect = \"unknown\"\n"));
+    assert!(of("RULE run.max-digits 18\nRULE run.max-digits 31", "GC").contains("[run]\nmax-digits = 31\n"));
+    assert!(of("RULE run.length-digits 09", "GC").contains("[run]\nlength-digits = 9\n"));
+    assert!(of("RULE run.display-comp-5 shown:001.50", "GC").contains("[run]\ndisplay-comp-5 = \"as-described\"\n"));
+    // It cannot be told where DISPLAY has neither points nor signs.
+    assert!(of("RULE run.display-comp-5 shown:0000000150", "IBM").contains("# Not measured:") && !of("RULE run.display-comp-5 shown:0000000150", "IBM").contains("[run]"));
+}
+
+#[test]
+fn what_is_accepted() {
+    let of = |output: &str, base: &str| probe::rules(output, "new", &load(&[base.into()]), &[base.into()]);
+    let text = of("RULE MV0603 accepted\nRULE CM0309 refused\nRULE TY01 accepted", "IBM").unwrap();
+    assert!(text.contains("\n[move.decimal]\nalphanumeric = true\n") && text.contains("\n[types]\nmove-decimal-literals = true\n"), "{text}");
+    assert!(text.contains("\n[compare.alphanumeric]\nfloating-point = false\n") && text.contains("\"move.decimal.alphanumeric\" = \"measured\""));
+    assert!(of("RULE MV0603 accepted\nRULE MV0603 refused", "IBM").unwrap_err().contains("both accepted and refused"));
+    assert!(of("RULE MV0603 perhaps", "IBM").unwrap_err().contains("not what the programs display"));
+}
+
+/// In fixed format, the text ends in column 72.
+#[test]
+fn programs_fit_in_the_lines() {
+    for (name, text) in probe::programs() {
+        assert!(text.lines().all(|l| l.len() <= 72 && l.is_ascii()), "{name}");
+        assert!(text.contains(&format!("PROGRAM-ID. {name}.")));
+    }
+}

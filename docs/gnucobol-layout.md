@@ -2,7 +2,7 @@
 
 How cobc 3.2 lays out records, with its default configuration (`-std=default`),
 64-bit. This is what `--dialect GC` follows: sizes are in
-[storage.rs](../crates/cobaltite-semantics/src/storage.rs), offsets in
+[GC.toml](../crates/cobaltite-rules/rules/GC.toml), offsets in
 [layout.rs](../crates/cobaltite-semantics/src/layout.rs).
 
 ## Rules
@@ -13,6 +13,9 @@ How cobc 3.2 lays out records, with its default configuration (`-std=default`),
 - `COMP-6`: two digits per byte, without a sign.
 - `COMP-5` with `PIC X(n)`, n up to 8: as a number of 2, 4, 7, 9, 12, 14, 16 or 18
   digits, so `PIC X(3) COMP-5` takes 4 bytes.
+- `COMP-9` is the same as `COMP-1`, and `COMP-10` and `COMP-15` the same as `COMP-2`.
+- An item with a literal of characters as its `VALUE` needs no picture.
+- `PIC LX(10) DEPENDING ON N` takes 10 bytes, whatever `N` is.
 - `INDEX` takes 4 bytes, `POINTER` and `PROGRAM-POINTER` 8.
 - `PIC 1` takes a byte per position for `DISPLAY`. With `USAGE BIT` the positions
   are packed, but each item starts at a byte of its own.
@@ -38,4 +41,22 @@ compiles and executes random records, and compares where their items are:
 
 On Windows cobc needs `COB_CONFIG_DIR`, the folder `share/gnucobol/config` of its
 installation, if it is not started from its own shell. There were no differences
-in 12,266 items. `OCCURS DEPENDING ON` is not compared.
+in 12,266 items.
+
+## OCCURS DEPENDING ON
+
+Another 11,509 items were compared, with `-std=default`, `ibm` and `mf`, where a third of
+the records ends with such a table; all were where they should be. But cobc 3.2 has errors in the length of these records, which we do
+not follow:
+
+- With `-std=default` and `ibm`, it adds up the lengths of the items in the record. So
+  slack bytes before the table are missing from the length, and items with `REDEFINES`
+  count twice. `DISPLAY` of such a record shows bytes which are behind it, and `MOVE ALL`
+  overwrites them.
+- With `-std=ibm`, the place of items after the table is worked out the same way, so an
+  item with `REDEFINES` there is behind the one which it redefines.
+
+Otherwise, with `-std=ibm` items after the table move with the number of occurrences, as
+with IBM's compiler. With `-std=mf` they stay behind the room for all of them, which is what
+Micro Focus does by default, but they move after a group with such a table in it. With
+`-std=default` there can be nothing after the table.

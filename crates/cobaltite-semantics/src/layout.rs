@@ -2,27 +2,40 @@
 
 use std::collections::HashMap;
 
-use crate::storage::{size_of, sync_alignment};
+use cobaltite_rules::{AfterTable, Bits, Placing, Rules};
+
+use crate::calls::text_in;
+use crate::picture::PictureSettings;
+use crate::storage::{size_of, sync_alignment, NoSize};
 use crate::syntax::{has_text, name_of};
 use crate::*;
 
-pub(crate) fn compute(p: &mut Program, dialect: Dialect) {
+pub(crate) fn compute(p: &mut Program, rules: &Rules) {
     let records: Vec<ItemId> =
         (0..p.items.len()).filter(|&i| p.items[i].parent.is_none() && p.items[i].level != 66).collect();
-    let mut l = Layouter { p, dialect, bits: HashMap::new(), table_alignment: 1 };
+    let mut l = Layouter { p, rules, bits: HashMap::new(), table_alignment: 1 };
     for r in records {
         l.place(r, Some(0), false);
     }
     l.renamed();
 }
 
+/// The bytes of a literal of characters: `"abc"` or `X"4142"`.
+fn literal_length(text: &str) -> Option<u64> {
+    if let Some(digits) = text.strip_prefix(['X', 'x']) {
+        let digits = text_in(digits)?;
+        return (digits.len() % 2 == 0).then_some(digits.len() as u64 / 2);
+    }
+    text_in(text).filter(|t| t.is_ascii()).map(|t| t.len() as u64)
+}
+
 struct Layouter<'a> {
     p: &'a mut Program,
-    dialect: Dialect,
+    rules: &'a Rules,
     /// Where in their first byte the USAGE BIT items start which do not start
     /// with it.
     bits: HashMap<ItemId, u64>,
-    /// For GnuCOBOL: what the occurrences of the group have to be aligned to.
+    /// For [`Placing::SlackInGroup`]: what the occurrences of the group have to be aligned to.
     table_alignment: u64,
 }
 
@@ -34,26 +47,38 @@ impl Layouter<'_> {
         let occurrences = match self.p.items[id].occurs {
             None => Some(1),
             Some(o) => {
-                if o.max.is_none() {
-                    let node = self.p.items[id].node.clone();
+                let node = self.p.items[id].node.clone();
+                // That of OCCURS UNBOUNDED is only known at run time.
+                let is_unbounded = node.child_named("occursClause").is_some_and(|c| name_of(&c).contains("UNBOUNDED"));
+                if o.max.is_none() && !is_unbounded {
                     self.p.issue(Certainty::Unsure, &node, "the number of occurrences is not known".into());
                 }
                 o.max
             }
         };
         if let (Some(offset), Some(size), Some(occurrences)) = (offset, size, occurrences) {
-            self.p.items[id].layout = Some(Layout { offset, size, occurrences, moves });
+            self.p.items[id].layout = Some(Layout { offset, size, occurrences, moves, assumed: false });
         }
         size
     }
 
     fn elementary(&mut self, id: ItemId) -> Option<u64> {
+        self.picture_from_value(id);
         let item = &self.p.items[id];
         let node = item.node.clone();
+        // A whole page, which is not in the program.
+        if item.picture.is_none() && node.has_child("externalFormClause") {
+            return None;
+        }
+        // It is as long as what the caller passes.
+        if item.parent.is_none() && item.section == Section::Linkage && node.has_child("anyLengthClause") {
+            return None;
+        }
         let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
         // Clauses we do not handle, or text the grammar skipped.
         if let (None, Some(c)) = (item.type_of, ["typeNameTypeClause", "sameAsClause"].iter().find_map(|c| node.child_named(c))) {
-            let other = ["typeName", "dataName"].iter().find_map(|n| c.child_named(n)).map(|n| name_of(&n)).unwrap_or_default();
+            let other: Vec<String> = ["typeName", "dataName", "qualifier"].iter().filter_map(|n| c.child_named(n)).map(|n| name_of(&n)).collect();
+            let other = other.join(" ");
             let what = if c.is_node_named("sameAsClause") { "one item" } else { "TYPEDEF" };
             let text = format!("the length of {name} is not known: there is no {what} {other} before it");
             self.p.issue(Certainty::Unsure, &node, text);
@@ -71,31 +96,46 @@ impl Layouter<'_> {
             self.p.issue(Certainty::Unsure, &node, text);
             return None;
         }
-        if item.picture.is_none() && !item.usage.is_self_describing() && node.has_child("pictureClause") {
+        if item.picture.is_none() && !item.usage.is_self_describing(self.rules) && node.has_child("pictureClause") {
             return None; // Reported when parsing the picture.
         }
-        let known = matches!(self.dialect, Dialect::Ibm | Dialect::GnuCobol) || self.dialect.is_fujitsu();
-        if item.synchronized && !known && sync_alignment(&item.usage, 8, self.dialect) > 1 {
+        if self.boundary(id).is_none() {
             let text = format!("where {name} is aligned depends on compiler settings (SYNCHRONIZED)");
             self.p.issue(Certainty::Unsure, &node, text);
             return None;
         }
         let item = &self.p.items[id];
-        match size_of(item.picture.as_ref(), &item.usage, item.sign, self.dialect) {
+        match size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules) {
             Ok(n) if item.utf32 && item.picture.as_ref().is_some_and(|p| p.is_national()) => Some(2 * n),
             Ok(n) => Some(n),
             Err(e) => {
-                let sure = self.p.gaps.is_empty() && !matches!(item.usage, Usage::Other(_));
+                let (is_wrong, text) = match e {
+                    NoSize::Wrong(t) => (true, t),
+                    NoSize::Unknown(t) => (false, t),
+                };
+                let sure = is_wrong && self.p.gaps.is_empty() && !matches!(item.usage, Usage::Other(_));
                 let certainty = if sure { Certainty::Sure } else { Certainty::Unsure };
-                self.p.issue(certainty, &node, format!("the length of {name} is not known: {e}"));
+                self.p.issue(certainty, &node, format!("the length of {name} is not known: {text}"));
                 None
             }
         }
     }
 
+    /// `01 A VALUE "abc".` has the picture `X(3)` for some compilers.
+    fn picture_from_value(&mut self, id: ItemId) {
+        let item = &mut self.p.items[id];
+        let has_other = item.picture.is_some() || item.usage != Usage::Display || item.node.has_child("pictureClause");
+        if has_other || self.rules.storage.picture_from_value != Some(true) {
+            return;
+        }
+        if let Some(n) = item.value.as_deref().and_then(literal_length).filter(|&n| n > 0) {
+            item.picture = Picture::parse(&format!("X({n})"), &PictureSettings::default()).ok();
+        }
+    }
+
     fn group(&mut self, id: ItemId, start: Option<u64>, moves: bool) -> Option<u64> {
-        if self.dialect == Dialect::GnuCobol {
-            return self.group_of_gnucobol(id, start, moves);
+        if self.rules.storage.placing == Some(Placing::SlackInGroup) {
+            return self.group_with_slack_inside(id, start, moves);
         }
         let children = self.p.items[id].children.clone();
         let mut next = start;
@@ -136,7 +176,7 @@ impl Layouter<'_> {
                 (Some(n), Some(e)) => Some(n.max(e)),
                 _ => None,
             };
-            moves |= self.has_variable_table(c);
+            moves |= self.moves_others(c);
         }
         if self.p.items[id].incomplete {
             return None;
@@ -152,7 +192,7 @@ impl Layouter<'_> {
     /// Slack bytes always go directly before the item which needs them, so
     /// within its group. Items which redefine others are not aligned, and bits
     /// do not share a byte.
-    fn group_of_gnucobol(&mut self, id: ItemId, start: Option<u64>, moves: bool) -> Option<u64> {
+    fn group_with_slack_inside(&mut self, id: ItemId, start: Option<u64>, moves: bool) -> Option<u64> {
         let mut next = start;
         let mut moves = moves;
         self.table_alignment = 1;
@@ -173,7 +213,7 @@ impl Layouter<'_> {
             self.place(c, at, moved);
             let end = self.p.items[c].layout.map(|l| l.offset + l.total());
             next = next.zip(end).map(|(n, e)| n.max(e));
-            moves |= self.has_variable_table(c);
+            moves |= self.moves_others(c);
         }
         if self.p.items[id].incomplete {
             return None;
@@ -199,11 +239,16 @@ impl Layouter<'_> {
     /// byte, i.e. USAGE BIT without SYNCHRONIZED.
     fn packed_bits(&self, id: ItemId) -> Option<u64> {
         let item = &self.p.items[id];
+        let with_tables = match self.rules.storage.bit? {
+            Bits::Packed => true,
+            Bits::PackedExceptTables => false,
+            Bits::OwnBytes => return None,
+        };
         let packs = item.usage == Usage::Bit
             && !item.synchronized
             && !item.is_group()
-            && item.occurs.is_none_or(|o| o.max.is_some() && !o.variable && self.dialect.is_fujitsu())
-            && size_of(item.picture.as_ref(), &item.usage, item.sign, self.dialect).is_ok();
+            && item.occurs.is_none_or(|o| o.max.is_some() && !o.variable && with_tables)
+            && size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).is_ok();
         if packs { item.picture.as_ref().map(|p| p.positions as u64) } else { None }
     }
 
@@ -217,7 +262,7 @@ impl Layouter<'_> {
         let occurrences = item.occurs.and_then(|o| o.max).unwrap_or(1);
         if occurrences == 1 || (first == 0 && length % 8 == 0) {
             let size = (first + length).div_ceil(8);
-            item.layout = offset.map(|offset| Layout { offset, size, occurrences, moves });
+            item.layout = offset.map(|offset| Layout { offset, size, occurrences, moves, assumed: false });
         } else {
             let node = item.node.clone();
             let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
@@ -227,23 +272,38 @@ impl Layouter<'_> {
         length * occurrences
     }
 
+    /// Whether items after this one may move. If the rules do not tell, they may.
+    fn moves_others(&self, id: ItemId) -> bool {
+        self.rules.storage.after_variable_table != Some(AfterTable::Stays) && self.has_variable_table(id)
+    }
+
     fn has_variable_table(&self, id: ItemId) -> bool {
         let item = &self.p.items[id];
         item.occurs.is_some_and(|o| o.variable) || item.children.iter().any(|&c| self.has_variable_table(c))
     }
 
     fn alignment(&self, id: ItemId) -> u64 {
+        self.boundary(id).unwrap_or(1)
+    }
+
+    /// What the item is aligned to; `None` if the rules do not tell.
+    fn boundary(&self, id: ItemId) -> Option<u64> {
         let item = &self.p.items[id];
         if !item.synchronized {
-            return 1;
+            return Some(1);
         }
-        // GnuCOBOL ignores the clause of a group.
-        if self.dialect == Dialect::GnuCobol && !item.synchronized_itself {
-            return 1;
+        if !item.synchronized_itself {
+            match self.rules.storage.sync.inherited {
+                Some(true) => {}
+                Some(false) => return Some(1),
+                None => return None,
+            }
         }
-        size_of(item.picture.as_ref(), &item.usage, item.sign, self.dialect)
-            .map(|s| sync_alignment(&item.usage, s, self.dialect))
-            .unwrap_or(1)
+        match size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules) {
+            // Without slack bytes it does not matter how they are placed.
+            Ok(size) => sync_alignment(&item.usage, size, self.rules).filter(|&a| a == 1 || self.rules.storage.placing.is_some()),
+            Err(_) => Some(1), // That is reported by itself.
+        }
     }
 
     /// Slack bytes needed by the first item of a group go before the group.
@@ -271,7 +331,7 @@ impl Layouter<'_> {
             let end = b.offset + b.total();
             if end >= a.offset {
                 self.p.items[i].layout =
-                    Some(Layout { offset: a.offset, size: end - a.offset, occurrences: 1, moves: a.moves });
+                    Some(Layout { offset: a.offset, size: end - a.offset, occurrences: 1, moves: a.moves, assumed: false });
             }
         }
     }

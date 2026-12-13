@@ -8,7 +8,9 @@ only when you save it.
 
 **Open folder** (Ctrl+O, or drop a folder on the window) opens a project. All
 of its programs are indexed, and again when they change. A folder without a
-`cobaltite.toml` is looked through first; Cobaltite then proposes settings for it.
+`cobaltite.toml` is looked through first; Cobaltite then proposes settings for it. A single file, dropped or given when starting
+`cobaltite-gui`, is opened with the nearest folder around it which has a
+`cobaltite.toml`, or else with its own.
 
 ```toml
 [project]
@@ -73,7 +75,8 @@ in the project, and the copybooks which were not found.
 - **Problems** lists what is wrong. Errors are certain. Warnings may be due to
   a missing copybook or to syntax Cobaltite does not know.
 - **Layout** has the offset and length of every data item, in bytes. `~` marks
-  offsets which vary with an OCCURS DEPENDING ON, `?` what cannot be told.
+  offsets which vary with an OCCURS DEPENDING ON, `?` what cannot be told, `!`
+  what follows from a rule of the compiler which is only assumed.
 - **Flow** draws how control goes between sections and paragraphs: PERFORM to
   the right, GO TO and going on to what is next downwards. What is never
   executed is grey. Click a paragraph or a line to go to its source; Ctrl and

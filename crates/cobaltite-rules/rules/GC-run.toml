@@ -1,0 +1,42 @@
+# How GnuCOBOL executes programs. Found out with cobc 3.2 and -std=default, see
+# docs/compatibility.md.
+format = 1
+name = "GC-run"
+
+[run]
+arithmetic = "exact"
+division-by-zero = "ignored"
+data-without-value = "initialized"
+separate-signs-without-value = "zero"
+max-digits = 38
+return-code = "s9(9)-comp-5"
+length-digits = "as-needed"
+floating-point = "binary"
+display-numbers = "readable"
+display-comp-5 = "as-integer"
+whole-groups = "only-for-move"
+on-exception-after-display = "of-display"
+program-names = "same-case"
+inspect = "by-phrase"
+search-varying = "as-index"
+accept = "numbers"
+external-records = "can-be-shorter"
+
+[run.files]
+assigned-name = "item-or-name"
+length-of-record = "alone"
+rest-of-area = "kept"
+write-without-advancing = "same-line"
+too-large-length = "cut"
+status = "gnucobol"
+declaratives-after-close = "yes"
+first-declarative = "for-the-file"
+external-names = "same-case"
+external-after-cancel = "closed"
+
+[run.sort]
+missing-files = "left-out"
+sort-return = "own"
+records = "whole-area"
+file-status = "kept"
+return-after-end = "at-end"

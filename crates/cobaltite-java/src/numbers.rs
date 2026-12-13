@@ -5,7 +5,9 @@
 use cobaltite_ir::{Expression, Operator, Place};
 use cobaltite_runtime::{Decimal, Number, Repr};
 
+use crate::areas::assigned;
 use crate::places::{literal, number_of};
+use crate::rules::by_rule;
 use crate::syntax::Result;
 use crate::Translator;
 
@@ -94,12 +96,12 @@ impl Num {
             return self;
         }
         let code = format!("{}{}", self.big(), set_scale(scale, rounded));
-        let max = self.max / power(self.scale - scale) + rounded as u128;
+        let max = without(self.max, self.scale - scale).saturating_add(rounded as u128);
         Num::new(code, PRIMARY, Type::Big, max, scale, self.can_be_negative)
     }
 
     /// The largest value, with at least this scale.
-    fn max_at(&self, scale: u32) -> u128 {
+    pub fn max_at(&self, scale: u32) -> u128 {
         self.max.saturating_mul(power(scale.saturating_sub(self.scale)))
     }
 }
@@ -138,6 +140,17 @@ pub(crate) fn constant(n: Decimal, kind: Type) -> String {
     format!("{n}{}", if n.unsigned_abs() > i32::MAX as u128 { "L" } else { "" })
 }
 
+/// A number which can have any value its bytes have room for.
+pub(crate) fn is_native(n: &Number) -> bool {
+    matches!(n.repr, Repr::Native | Repr::Integer)
+}
+
+/// The largest value without so many digits at its end. The largest of all
+/// stands for any number.
+pub(crate) fn without(max: u128, digits: u32) -> u128 {
+    if max == u128::MAX { max } else { max / power(digits) }
+}
+
 /// The type of a field, and the largest value it can have, without its
 /// decimal point. `None` if there is nothing for it in Java yet.
 pub(crate) fn field_type(n: &Number, size: usize) -> Option<(Type, u128)> {
@@ -146,14 +159,14 @@ pub(crate) fn field_type(n: &Number, size: usize) -> Option<(Type, u128)> {
     }
     // There is one more negative number than positive ones.
     let max = match (n.repr, size) {
-        (Repr::Native, 8) if !n.signed => return None,
-        (Repr::Native, _) => (1u128 << (8 * size as u32 - n.signed as u32)) - !n.signed as u128,
+        (Repr::Native | Repr::Integer, 8) if !n.signed => return None,
+        (Repr::Native | Repr::Integer, _) => (1u128 << (8 * size as u32 - n.signed as u32)) - !n.signed as u128,
         _ => power(n.digits) - 1,
     };
     let kind = match n.repr {
         _ if n.scale > 0 => Type::Big,
-        Repr::Native if n.signed && size == 4 => Type::Int,
-        Repr::Native if n.signed && size == 8 => Type::Long,
+        Repr::Native | Repr::Integer if n.signed && size == 4 => Type::Int,
+        Repr::Native | Repr::Integer if n.signed && size == 8 => Type::Long,
         _ => Type::holding(max),
     };
     Some((kind, max))
@@ -175,8 +188,27 @@ pub(crate) fn shown(n: &Number, size: usize) -> String {
     format!("{sign}{}{point}{}", nines(digits - scale), nines(scale))
 }
 
+/// The decimals which are enough for all digits of a quotient, if that is
+/// known: after a division by 100, for example.
+fn decimals_of_quotient(a: &Num, b: &Num) -> Option<u32> {
+    let divisor = b.literal.filter(|n| !n.is_zero())?;
+    let mut rest = divisor.value.unsigned_abs();
+    let mut count = |factor: u128| {
+        let mut n = 0;
+        while rest % factor == 0 {
+            rest /= factor;
+            n += 1;
+        }
+        n
+    };
+    let decimals = count(2).max(count(5));
+    let decimals = (a.scale + decimals).saturating_sub(divisor.scale as u32);
+    // COBOL does not have more of them.
+    (rest == 1 && decimals <= 38).then_some(decimals)
+}
+
 impl Translator<'_> {
-    fn type_of(&self, p: &Place) -> Result<(Number, Type, u128)> {
+    pub fn type_of(&self, p: &Place) -> Result<(Number, Type, u128)> {
         match number_of(p).and_then(|n| Some((n, field_type(&n, p.size)?))) {
             Some((n, (kind, max))) => Ok((n, kind, max)),
             None => self.no(format!("the PICTURE of {}", p.name)),
@@ -184,6 +216,7 @@ impl Translator<'_> {
     }
 
     pub fn number(&mut self, e: &Expression) -> Result<Num> {
+        let quotient = self.quotient.take();
         let (operator, left, right, form) = match e {
             Expression::Number(n) => return Ok(Num::literal(*n)),
             Expression::Item(p) => {
@@ -195,9 +228,12 @@ impl Translator<'_> {
                 return Ok(Num::new(path, PRIMARY, kind, max, n.scale as u32, n.signed));
             }
             Expression::Value(_) => return Ok(self.value.clone().expect("a value in a target only")),
-            Expression::Function(_) => return self.no("functions"),
+            Expression::Function(f) => return self.number_function(f),
             Expression::Negate(e) => {
                 let n = self.number(e)?;
+                if let Some(literal) = n.literal {
+                    return Ok(Num::literal(literal.negated()));
+                }
                 return Ok(match n.kind {
                     Type::Big => Num::new(format!("{}.negate()", n.big()), PRIMARY, n.kind, n.max, n.scale, true),
                     _ => Num::new(format!("-{}", n.primary()), UNARY, n.kind, n.max, n.scale, true),
@@ -206,6 +242,26 @@ impl Translator<'_> {
             Expression::Binary { operator, left, right, form } => (*operator, left, right, form),
         };
         let (a, b) = (self.number(left)?, self.number(right)?);
+        let decimals = match operator {
+            _ if !self.ir.rules.is_exact => form.decimals,
+            Operator::Divide => match quotient.or_else(|| decimals_of_quotient(&a, &b)) {
+                Some(n) => n,
+                None => return self.no(by_rule("a quotient which something else is computed from", "arithmetic", "exact")),
+            },
+            _ => u32::MAX,
+        };
+        Ok(self.computed(operator, a, b, decimals))
+    }
+
+    /// A number to store with so many decimals.
+    pub fn number_for(&mut self, e: &Expression, decimals: u32) -> Result<Num> {
+        // A sum, for example, needs all the decimals of a quotient in it.
+        self.quotient = Some(decimals).filter(|_| matches!(e, Expression::Binary { operator: Operator::Divide, .. }));
+        self.number(e)
+    }
+
+    /// The result has no more decimals than these.
+    pub fn computed(&self, operator: Operator, a: Num, b: Num, decimals: u32) -> Num {
         let negative = a.can_be_negative || b.can_be_negative || operator == Operator::Subtract;
         let (scale, max) = match operator {
             Operator::Add | Operator::Subtract => {
@@ -214,7 +270,7 @@ impl Translator<'_> {
             }
             Operator::Multiply => (a.scale + b.scale, a.max.saturating_mul(b.max)),
             // The divisor has at least a 1 in its last place.
-            Operator::Divide => (form.decimals, a.max.saturating_mul(power(b.scale + form.decimals)) / power(a.scale)),
+            Operator::Divide => (decimals, without(a.max.saturating_mul(power(b.scale + decimals)), a.scale)),
         };
         let are_integers = a.kind.max(b.kind) < Type::Big && scale == 0;
         let is_small = a.kind == Type::Int && b.kind == Type::Int;
@@ -233,7 +289,7 @@ impl Translator<'_> {
             // Otherwise Java would compute it as an int.
             let left = if kind == Type::Long && is_small { format!("(long) {}", a.at(UNARY)) } else { a.at(precedence) };
             let code = format!("{left} {sign} {}", b.at(precedence + 1));
-            return Ok(Num::new(code, precedence, kind, max, 0, negative));
+            return Num::new(code, precedence, kind, max, 0, negative);
         }
         let (a, b) = (a.big(), if b.kind == Type::Big && b.literal.is_none() { b.code } else { b.big() });
         let code = match operator {
@@ -243,7 +299,7 @@ impl Translator<'_> {
             Operator::Divide => format!("{a}.divide({b}, {scale}, RoundingMode.DOWN)"),
         };
         // There are more decimals than in COBOL only with very long numbers.
-        Ok(Num::new(code, PRIMARY, Type::Big, max, scale, negative).with_scale(form.decimals, false))
+        Num::new(code, PRIMARY, Type::Big, max, scale, negative).with_scale(decimals, false)
     }
 
     /// What a number is when it is stored in an item.
@@ -266,19 +322,21 @@ impl Translator<'_> {
             v.code = if v.kind == Type::Big { format!("{}.abs()", v.primary()) } else { format!("Math.abs({})", v.code) };
             v.precedence = PRIMARY;
         }
-        let largest = if v.scale > scale { v.max / power(v.scale - scale) } else { v.max_at(scale) };
+        let largest = if v.scale > scale { without(v.max, v.scale - scale) } else { v.max_at(scale) };
         let overflows = largest > max;
         if overflows {
             self.note(format!("{} can lose the first digits of a large number here", p.name));
         }
-        if overflows && n.repr == Repr::Native {
+        if overflows && is_native(&n) {
             return match (v.kind, p.size) {
                 (Type::Int, 4) | (Type::Long, 8) if n.signed => Ok(v.code),
                 (Type::Long, 4) if n.signed => Ok(format!("(int) {}", v.at(UNARY))),
+                (Type::Int | Type::Long, 1) if n.signed => Ok(format!("(byte) {}", v.at(UNARY))),
                 (Type::Int | Type::Long, 2) if n.signed => Ok(format!("(short) {}", v.at(UNARY))),
                 // These take the last bits as well, and drop decimals.
                 (Type::Big, 4) if n.signed => Ok(format!("{}.intValue()", v.primary())),
                 (Type::Big, 8) if n.signed => Ok(format!("{}.longValue()", v.primary())),
+                (Type::Big, 1) if n.signed => Ok(format!("(byte) {}.intValue()", v.primary())),
                 (Type::Big, 2) if n.signed => Ok(format!("(short) {}.intValue()", v.primary())),
                 _ => self.no(format!("storing a large number in {}, which is COMP-5", p.name)),
             };
@@ -315,9 +373,9 @@ impl Translator<'_> {
         let target = self.path(to)?;
         if number_of(to).is_none() {
             let decimals = self.program.items[to.item.expect("an edited item")].picture.as_ref().map_or(0, |p| p.scale);
-            let value = self.number(e)?;
+            let value = self.number_for(e, decimals.max(0) as u32 + rounded as u32)?;
             let value = if rounded { value.with_scale(decimals.max(0) as u32, true) } else { value };
-            return Ok(format!("{target} = {}", self.edited(value, to)));
+            return Ok(assigned(&target, &self.edited(value, to)));
         }
         let sum = match e {
             Expression::Binary { operator: Operator::Add, left, right, .. } => Some(('+', left, right)),
@@ -327,16 +385,18 @@ impl Translator<'_> {
         // As the result of a sum is the same in this case.
         let is_simple = |e: &Expression| !matches!(e, Expression::Binary { .. } | Expression::Negate(_));
         let (n, kind, _) = self.type_of(to)?;
-        self.wraps = n.repr == Repr::Native
+        let decimals = n.scale as u32 + rounded as u32;
+        self.wraps = is_native(&n)
             && n.signed
             && to.size == 4
             && sum.is_some_and(|(_, left, right)| is_simple(left) && is_simple(right));
-        let value = self.number(e);
+        let value = self.number_for(e, decimals);
         self.wraps = false;
         let value = value?;
         let whole = value.code.clone();
         let code = self.stored(value, to, rounded)?;
-        if let Some((sign, left, right)) = sum.filter(|_| kind != Type::Big && code == whole) {
+        let is_field = !to.item.is_some_and(|i| self.is_accessor(i));
+        if let Some((sign, left, right)) = sum.filter(|_| is_field && kind != Type::Big && code == whole) {
             if matches!(&**left, Expression::Item(p) if p.part.is_none() && self.path(p)? == target) {
                 let more = self.number(right)?;
                 let is_one = literal(right) == Some(1) || more.literal.and_then(Decimal::to_integer) == Some(1);
@@ -344,6 +404,6 @@ impl Translator<'_> {
                 return Ok(target + &update);
             }
         }
-        Ok(format!("{target} = {code}"))
+        Ok(assigned(&target, &code))
     }
 }

@@ -1,0 +1,8 @@
+format = 1
+name = "FUJITSU64"
+extends = ["FUJITSU"]
+
+[storage]
+address = 8
+index = 8
+procedure-pointer = 8

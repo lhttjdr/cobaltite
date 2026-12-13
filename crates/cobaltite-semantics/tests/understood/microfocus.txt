@@ -129,3 +129,4 @@ P|MOVE A TO B ENTER TAL "x" USING A B
 P|set x to size of arr
 P|perform using s = type File::OpenRead("x") continue end-perform
 D|01 A IS EXTERNAL-FORM. 03 B PIC X(5) IDENTIFIED BY "b".
+D|01 T. 02 A PIC X OCCURS 5 INDEXED BY I ASCENDING KEY IS A.

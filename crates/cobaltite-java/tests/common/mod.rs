@@ -6,6 +6,8 @@ use std::process::Command;
 
 use cobaltite_java::Class;
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_runtime::functions::Now;
+use cobaltite_semantics::Dialect;
 
 /// Calls the `main` of each class, with a line before its output.
 const RUNNER: &str = r#"
@@ -18,6 +20,9 @@ public class Runner {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             System.setOut(new PrintStream(bytes, true, "ISO-8859-1"));
             String failure = "";
+            System.setIn(new ByteArrayInputStream("@INPUT".getBytes("ISO-8859-1")));
+            Cobol.clock = java.time.Clock.fixed(
+                    java.time.Instant.parse("2024-02-29T06:34:05.060Z"), java.time.ZoneOffset.ofHoursMinutes(-3, -30));
             try {
                 Class.forName(name).getMethod("main", String[].class).invoke(null, (Object) new String[0]);
             } catch (java.lang.reflect.InvocationTargetException e) {
@@ -32,6 +37,15 @@ public class Runner {
 }
 "#;
 
+/// What ACCEPT gets: the same for each program.
+const INPUT: &str = "Some line\n  12\n00042\n\nthe last line\r\nEND";
+
+/// The time of the [`RUNNER`].
+fn now() -> Now {
+    Now { year: 2024, month: 2, day: 29, hour: 3, minute: 4, second: 5, hundredths: 6, offset_minutes: -210 }
+}
+
+#[allow(dead_code, reason = "Not all tests need it.")]
 pub fn source(name: &str, data: &str, procedure: &str) -> String {
     format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
@@ -39,35 +53,51 @@ pub fn source(name: &str, data: &str, procedure: &str) -> String {
     )
 }
 
+/// The FILE-CONTROL entries, the FILE SECTION, other data, and the statements.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn with_files(name: &str, select: &str, files: &str, data: &str, procedure: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{select}\n\
+         DATA DIVISION.\nFILE SECTION.\n{files}\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n"
+    )
+}
+
 pub fn model(source: &str) -> cobaltite_semantics::Model {
+    model_by(source, Dialect::default())
+}
+
+pub fn model_by(source: &str, dialect: Dialect) -> cobaltite_semantics::Model {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default())
+    cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options::of(dialect))
 }
 
-pub const OPTIONS: cobaltite_java::Options = cobaltite_java::Options { dialect: cobaltite_semantics::Dialect::Ibm, utf8: true };
+pub fn options(dialect: Dialect) -> cobaltite_java::Options {
+    cobaltite_java::Options { rules: cobaltite_semantics::Rules::of(dialect), utf8: true }
+}
 
 #[allow(dead_code, reason = "Not all tests need it.")]
 pub fn translated(source: &str) -> Result<Class, Vec<String>> {
-    let classes = cobaltite_java::translate(&[&model(source)], OPTIONS);
+    let classes = cobaltite_java::translate(&[&model(source)], options(Default::default()));
     classes.map(|mut c| c.remove(0)).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
-pub fn translated_together(sources: &[String]) -> Result<Vec<Class>, Vec<String>> {
-    let models: Vec<_> = sources.iter().map(|s| model(s)).collect();
+pub fn translated_together(sources: &[String], dialect: Dialect) -> Result<Vec<Class>, Vec<String>> {
+    let models: Vec<_> = sources.iter().map(|s| model_by(s, dialect)).collect();
     let all: Vec<_> = models.iter().collect();
-    cobaltite_java::translate(&all, OPTIONS).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    cobaltite_java::translate(&all, options(dialect)).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// What the interpreter displays, and "FAILED" if the program does.
-fn interpreted(sources: &[String]) -> String {
-    let programs = cobaltite_ir::join(sources.iter().map(|s| cobaltite_ir::lower(&model(s), OPTIONS).unwrap()).collect());
+fn interpreted(sources: &[String], dialect: Dialect) -> String {
+    let programs = cobaltite_ir::join(sources.iter().map(|s| cobaltite_ir::lower(&model_by(s, dialect), options(dialect)).unwrap()).collect());
     let mut out = Vec::new();
-    let result = cobaltite_interp::run(&programs, &mut out, &mut Vec::new());
+    let world = cobaltite_interp::World { input: &mut INPUT.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &now, described: None };
+    let result = cobaltite_interp::run_in(&programs, world);
     let mut text: String = out.into_iter().map(char::from).collect();
     if result.is_err() {
         text.push_str("FAILED");
@@ -101,6 +131,11 @@ pub fn check_all(what: &str, sources: &[String]) {
 /// the one to start with. `@` stands for the folder for their files, where
 /// the given ones are. What they write has to be the same as well.
 pub fn check_groups(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])]) {
+    check_groups_by(what, groups, files_there, Dialect::default());
+}
+
+/// The same by the rules of a compiler.
+pub fn check_groups_by(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])], dialect: Dialect) {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
     let data = ["cobol", "java"].map(|n| folder.join(n));
     for d in &data {
@@ -112,19 +147,25 @@ pub fn check_groups(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[
     let mut others: Vec<Class> = Vec::new();
     for g in groups {
         let all: Vec<String> = g.iter().map(|s| with_folder(s, 1)).collect();
-        let mut made = translated_together(&all).unwrap_or_else(|e| panic!("{e:?}\n{}", g.join("\n"))).into_iter();
+        let mut made = translated_together(&all, dialect).unwrap_or_else(|e| panic!("{e:?}\n{}", g.join("\n"))).into_iter();
         classes.extend(made.next());
         others.extend(made);
     }
     let sources: Vec<String> = groups.iter().map(|g| with_folder(&g[0], 0)).collect();
-    let mut files = vec!["Runner.java".to_string(), "Cobol.java".into(), "CobolFile.java".into()];
-    std::fs::write(folder.join(&files[2]), cobaltite_java::FILES).unwrap();
+    let mut files = vec!["Runner.java".to_string()];
+    let mut all: Vec<Class> = classes.into_iter().chain(others).collect();
+    for (name, source) in cobaltite_java::runtime(&all) {
+        files.push(format!("{name}.java"));
+        std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
+    }
+    let others = all.split_off(groups.len());
+    let classes = all;
     for c in &others {
         files.push(format!("{}.java", c.name));
         std::fs::write(folder.join(files.last().unwrap()), &c.source).unwrap();
     }
-    std::fs::write(folder.join(&files[0]), RUNNER).unwrap();
-    std::fs::write(folder.join(&files[1]), cobaltite_java::RUNTIME).unwrap();
+    let input = INPUT.replace('\r', "\\r").replace('\n', "\\n");
+    std::fs::write(folder.join(&files[0]), RUNNER.replace("@INPUT", &input)).unwrap();
     for (c, s) in classes.iter().zip(&sources) {
         std::fs::write(folder.join(format!("{}.cbl", c.name)), s).unwrap();
         files.push(format!("{}.java", c.name));
@@ -150,7 +191,7 @@ pub fn check_groups(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[
     for (c, g) in classes.iter().zip(groups) {
         let start = format!("=== {}\n", c.name);
         let theirs = out.split_once(&start).unwrap().1.split_once("\n=== end\n").unwrap().0;
-        let ours = interpreted(&g.iter().map(|s| with_folder(s, 0)).collect::<Vec<_>>());
+        let ours = interpreted(&g.iter().map(|s| with_folder(s, 0)).collect::<Vec<_>>(), dialect);
         // Here the interpreter does as Enterprise COBOL, and Java as GnuCOBOL.
         if ours != theirs && c.notes.iter().any(|n| n.text == cobaltite_java::AGAIN) {
             match with_cobc(&folder, &c.name) {

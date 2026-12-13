@@ -53,6 +53,11 @@ pub(crate) fn name_of(node: &Tree) -> String {
     text_of(node).to_uppercase()
 }
 
+/// Whether the text can be a name, and not a literal.
+pub(crate) fn is_word(text: &str) -> bool {
+    text.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '#' | '$' | '@')) && text.chars().any(|c| c.is_alphabetic())
+}
+
 pub(crate) fn has_text(node: &Tree) -> bool {
     node.tokens().iter().any(is_text)
 }

@@ -3,10 +3,11 @@
 use std::cmp::Ordering;
 
 use num_bigint::BigInt;
-use num_traits::{ToPrimitive, Zero};
+use num_traits::{Signed, ToPrimitive, Zero};
 
 use crate::decimal::{big_power, Decimal, Form};
-use crate::Fault;
+use crate::elementary::{self, Elementary};
+use crate::{functions, Fault, Float};
 
 /// What the two ways to compute have in common: [`Decimal`] keeps to the
 /// digits of a [`Form`], and [`Exact`] does not.
@@ -20,6 +21,17 @@ pub trait Arithmetic: Clone + From<Decimal> {
     fn digits(&self, scale: i32, rounded: bool) -> BigInt;
     /// `None` if it has too many digits.
     fn decimal(&self) -> Option<Decimal>;
+    /// Cut off, or rounded down.
+    fn integer_part(&self, down: bool) -> Result<Self, Fault>;
+    /// What is left of a division with an integer quotient, which is rounded
+    /// down or cut off.
+    fn remainder(&self, other: &Self, down: bool) -> Result<Self, Fault>;
+    /// `None` if the function has no result for it.
+    fn apply(&self, function: Elementary) -> Result<Option<Self>, Fault>;
+    fn pi() -> Self;
+    fn exact(&self) -> Exact;
+    /// `None` if it has too many digits.
+    fn of_exact(number: Exact) -> Option<Self>;
 }
 
 impl Arithmetic for Decimal {
@@ -50,6 +62,31 @@ impl Arithmetic for Decimal {
     fn decimal(&self) -> Option<Decimal> {
         Some(*self)
     }
+
+    fn integer_part(&self, down: bool) -> Result<Self, Fault> {
+        functions::integer_part(*self, down)
+    }
+
+    fn remainder(&self, other: &Self, down: bool) -> Result<Self, Fault> {
+        functions::remainder(*self, *other, down)
+    }
+
+    /// By way of a [`Float`], as IBM does it.
+    fn apply(&self, function: Elementary) -> Result<Option<Self>, Fault> {
+        Ok(Float::from(*self).apply(function)?.and_then(|f| f.decimal()))
+    }
+
+    fn pi() -> Self {
+        Float::pi().decimal().expect("has few digits")
+    }
+
+    fn exact(&self) -> Exact {
+        (*self).into()
+    }
+
+    fn of_exact(number: Exact) -> Option<Self> {
+        number.decimal()
+    }
 }
 
 /// `value / 10^scale`, with any number of digits.
@@ -66,6 +103,11 @@ const QUOTIENT_DECIMALS: i32 = 38;
 impl Exact {
     pub fn new(value: BigInt, scale: i32) -> Exact {
         Exact { value, scale }
+    }
+
+    /// What it is made of: `value / 10^scale`
+    pub(crate) fn parts(&self) -> (&BigInt, i32) {
+        (&self.value, self.scale)
     }
 
     /// With this scale, which must not be less than its own.
@@ -122,6 +164,40 @@ impl Arithmetic for Exact {
         }
         Some(Decimal::new(value.to_i128()?, scale))
     }
+
+    fn integer_part(&self, down: bool) -> Result<Self, Fault> {
+        let cut = Exact { value: self.digits(0, false), scale: 0 };
+        let is_above = down && self.order(&cut).is_lt();
+        Ok(Exact { value: cut.value - is_above as u8, scale: 0 })
+    }
+
+    fn remainder(&self, other: &Self, down: bool) -> Result<Self, Fault> {
+        if other.value.is_zero() {
+            return Err(Fault::DivisionByZero);
+        }
+        let scale = self.scale.max(other.scale);
+        let (a, b) = (self.at(scale), other.at(scale));
+        let rest = &a % &b;
+        let wrong_sign = down && !rest.is_zero() && rest.is_negative() != b.is_negative();
+        Ok(Exact { value: if wrong_sign { rest + b } else { rest }, scale })
+    }
+
+    fn apply(&self, function: Elementary) -> Result<Option<Self>, Fault> {
+        Ok(elementary::apply(function, &self.value, self.scale).map(|(value, scale)| Exact { value, scale }))
+    }
+
+    fn pi() -> Self {
+        let (value, scale) = elementary::pi_digits();
+        Exact { value, scale }
+    }
+
+    fn exact(&self) -> Exact {
+        self.clone()
+    }
+
+    fn of_exact(number: Exact) -> Option<Self> {
+        Some(number)
+    }
 }
 
 #[cfg(test)]
@@ -153,6 +229,53 @@ mod tests {
         let back = square.quotient(&nines, ANY).unwrap();
         assert!(back.order(&nines).is_eq());
         assert_eq!(back.decimal().unwrap().to_integer(), Some(10i128.pow(38) - 1));
+    }
+
+    /// As cobc 3.2 displays them.
+    #[test]
+    fn elementary_functions() {
+        use Elementary::*;
+        let check = |function, x: &str, expected: &str| {
+            let y = e(x).apply(function).unwrap().unwrap();
+            let decimals = expected.split_once('.').map_or(0, |(_, d)| d.len() as i32);
+            assert_eq!(y.digits(decimals, false).to_string(), expected.replace('.', "").replace("-0", "-").trim_start_matches('0'), "{function:?} {x}");
+            if decimals == 0 || x == "0.0001" {
+                assert!(y.order(&Exact::new(y.digits(decimals, false), decimals)).is_eq(), "{function:?} {x}");
+            }
+        };
+        check(SquareRoot, "2", "1.4142135623730950488016887242096980785696718753769480731766797379907324784621070388503875343276");
+        check(SquareRoot, "16", "4");
+        check(SquareRoot, "0.0001", "0.01");
+        check(Sine, "1", "0.84147098480789650665250232163029899962256306079837106567275170999191040439123966894863");
+        check(Sine, "-1000.5", "-0.995273957");
+        check(Cosine, "1", "0.54030230586813971740093660744297660373231042061792222767009725538110039477447176451795");
+        check(Tangent, "1", "1.5574077246549022305069748074583601730872507723815200383839466056988613971517272895550999");
+        check(Tangent, "100", "-0.587213915");
+        check(ArcSine, "0.5", "0.52359877559829887307710723054658381403286156656251763682915743205130273438103483310467");
+        check(ArcCosine, "-1", "3.14159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534");
+        check(ArcTangent, "1", "0.78539816339744830961566084581987572104929234984377645524373614807695410157155224965700");
+        check(Exponential, "1", "2.71828182845904523536028747135266249775724709369995957496696762772407663035354759457138217852");
+        check(Exponential, "50", "5184705528587072464087.45332293348538482746910058384640190405693380685688479379539848009038");
+        check(Exponential, "0", "1");
+        check(PowerOfTen, "3", "1000");
+        check(PowerOfTen, "0.5", "3.1622776601683793319988935444327185337195551393252168268575048527925944386392382213442481083");
+        check(Logarithm, "2", "0.69314718055994530941723212145817656807550013436025525412068000949339362196969471560586332699");
+        check(Logarithm, "0.5", "-0.693147180");
+        check(DecimalLogarithm, "1000", "3");
+        check(DecimalLogarithm, "0.001", "-3");
+        for (function, x) in [(SquareRoot, "-1"), (Logarithm, "0"), (ArcSine, "1.01"), (Exponential, "999999999999")] {
+            assert!(e(x).apply(function).unwrap().is_none());
+        }
+        assert!(e("-999999999999").apply(Exponential).unwrap().unwrap().digits(38, false).is_zero());
+        assert!(e("1").apply(Exponential).unwrap().unwrap().apply(Logarithm).unwrap().unwrap().digits(90, true) == big_power(90));
+    }
+
+    #[test]
+    fn parts() {
+        let part = |x: &str, down| e(x).integer_part(down).unwrap().digits(0, false).to_string();
+        assert_eq!((part("-1.5", true), part("-1.5", false), part("-2.0", true)), ("-2".into(), "-1".into(), "-2".into()));
+        assert_eq!(e("-11").remainder(&e("5"), true).unwrap().digits(0, false), 4.into());
+        assert_eq!(e("-7.5").remainder(&e("2"), false).unwrap().digits(1, false), (-15).into());
     }
 
     #[test]

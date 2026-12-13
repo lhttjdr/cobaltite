@@ -1,0 +1,329 @@
+//! What compilers do differently with the same program, as files.
+//!
+//! A rule file says how one environment behaves: a compiler with its options.
+//! It can extend others, and then only has what is different. The built-in
+//! dialects are such files as well, in `rules`. See `docs/semantic-rules.md`.
+//!
+//! What no file says is `None` here: not known, and never guessed.
+
+mod file;
+mod kinds;
+pub mod probe;
+mod run;
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::{Arc, OnceLock};
+
+pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
+pub use kinds::{ItemKind, Pairs};
+pub use run::{FirstValue, ReturnCode, Run, RunRules, Shown};
+
+/// How a compiler behaves.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Rules {
+    pub name: String,
+    /// The dialect whose syntax it has, as the grammars name them: `MF:12`.
+    pub syntax: Option<String>,
+    pub storage: Storage,
+    /// ASSIGN TO can have the name of an item with the file's name in it.
+    /// Otherwise such a name is only for the operating system.
+    pub assign_to_items: Option<bool>,
+    /// A name in ASSIGN TO or VALUE OF FILE-ID which is not declared is made an
+    /// item.
+    pub assign_defines_items: Option<bool>,
+    /// RENAMES can have the name of the whole record.
+    pub rename_records: Option<bool>,
+    pub provided: Provided,
+    /// An item with TYPE or SAME AS can also have clauses which describe its
+    /// storage, such as PICTURE, and items in it.
+    pub add_to_types: Option<bool>,
+    /// COMPUTE can set and change addresses.
+    pub compute_addresses: Option<bool>,
+    /// How numeric literals are passed to programs.
+    pub numeric_arguments: Option<NumericArguments>,
+    /// What can be moved to what.
+    pub moves: Pairs,
+    /// What can be compared. The order of the two does not matter.
+    pub comparisons: Pairs,
+    /// Number literals with decimals can be moved to characters.
+    pub move_decimal_literals: Option<bool>,
+    pub move_spaces_to_edited: Option<bool>,
+    /// The VALUE of a numeric-edited item can be a number.
+    pub numbers_for_edited: Option<bool>,
+    /// STRING takes binary, packed and floating point items.
+    pub string_computational: Option<bool>,
+    pub run: Run,
+    /// What was read for each rule which has a value, by its key.
+    pub known: BTreeMap<String, Known>,
+}
+
+/// Names which nobody declares, beside those which all compilers have. In upper
+/// case.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Provided {
+    /// Special registers.
+    pub registers: Vec<String>,
+    /// Those of which each file has one: `FH--FCD OF file`.
+    pub file_registers: Vec<String>,
+    /// For DISPLAY UPON and ACCEPT FROM.
+    pub devices: Vec<String>,
+    /// For CALL, before the name of the program.
+    pub call_conventions: Vec<String>,
+    pub alphabets: Vec<String>,
+}
+
+/// How much storage items take, and where they are.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Storage {
+    pub placing: Option<Placing>,
+    pub after_variable_table: Option<AfterTable>,
+    /// An item can have a literal of characters as its VALUE in place of a PICTURE.
+    pub picture_from_value: Option<bool>,
+    /// The bytes of a pointer or an object reference.
+    pub address: Option<u64>,
+    pub index: Option<u64>,
+    pub procedure_pointer: Option<u64>,
+    pub bit: Option<Bits>,
+    /// The bytes of COMP, COMP-4 and BINARY, by their digits.
+    pub signed_binary: Option<Sizes>,
+    pub unsigned_binary: Option<Sizes>,
+    /// Those of COMP-5, which can have a picture of characters as well.
+    pub signed_native: Option<Sizes>,
+    pub unsigned_native: Option<Sizes>,
+    pub native_characters: Option<Sizes>,
+    pub comp_x_digits: Option<Sizes>,
+    pub comp_x_characters: Option<Sizes>,
+    /// Usages which have no entry of their own above.
+    pub usages: BTreeMap<String, Option<UsageSize>>,
+    pub sync: Sync,
+}
+
+/// The boundaries on which SYNCHRONIZED puts items.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Sync {
+    /// Whether the clause of a group holds for the items in it.
+    pub inherited: Option<bool>,
+    pub binary: Option<Alignment>,
+    pub comp_x: Option<Alignment>,
+    pub address: Option<Alignment>,
+    pub index: Option<Alignment>,
+    pub procedure_pointer: Option<Alignment>,
+    pub float: Option<Alignment>,
+    pub double: Option<Alignment>,
+    /// For other usages with a size, unless they are in `usages`.
+    pub other: Option<Alignment>,
+    pub usages: BTreeMap<String, Option<Alignment>>,
+}
+
+/// Where slack bytes go.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Placing {
+    /// Those for the first item of a group go before the group. The
+    /// occurrences of a table are padded at their end.
+    SlackBeforeGroup,
+    /// Always directly before the item. The last item of a table moves to the
+    /// end of the occurrence. As GnuCOBOL does.
+    SlackInGroup,
+}
+
+/// Where items are which follow a table with OCCURS DEPENDING ON in its record.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AfterTable {
+    /// Directly behind the occurrences which there are, so they move with their number.
+    Moves,
+    /// Always behind the room for all occurrences.
+    Stays,
+}
+
+/// Where USAGE BIT items start.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Bits {
+    /// After the bits of the item before, unless it is SYNCHRONIZED.
+    Packed,
+    /// The same, but tables start with a byte.
+    PackedExceptTables,
+    OwnBytes,
+}
+
+/// What CALL does with numeric literals.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NumericArguments {
+    /// They can only be passed BY VALUE.
+    OnlyByValue,
+    /// As COMP-5 of 4 or 8 bytes.
+    GnuCobol,
+}
+
+/// Bytes by a number of digits or characters.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Sizes {
+    /// There are no such items.
+    None,
+    OneByteEach,
+    /// The most digits for which a size holds, and that size; in ascending
+    /// order. Then the size for more than all of them.
+    Table(Vec<(u64, u64)>, Option<u64>),
+}
+
+impl Sizes {
+    /// `None` if there are no items with so many.
+    pub fn get(&self, n: u64) -> Option<u64> {
+        match self {
+            _ if n == 0 => None,
+            Sizes::None => None,
+            Sizes::OneByteEach => Some(n),
+            Sizes::Table(steps, more) => steps.iter().find(|s| n <= s.0).map(|s| s.1).or(*more),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum UsageSize {
+    Bytes(u64),
+    /// As COMP-X.
+    CompX,
+    /// Packed, without a sign.
+    TwoDigitsPerByte,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Alignment {
+    Bytes(u64),
+    /// By the size of the item.
+    BySize(Sizes),
+    /// The size of the item if that is a power of two, else none.
+    Size,
+}
+
+impl Alignment {
+    pub fn get(&self, size: u64) -> Option<u64> {
+        match self {
+            Alignment::Bytes(n) => Some(*n),
+            Alignment::BySize(s) => s.get(size),
+            Alignment::Size => Some(if size.is_power_of_two() { size } else { 1 }),
+        }
+    }
+}
+
+impl Storage {
+    /// The size of a usage by its name; `None` if it is not known.
+    pub fn usage(&self, name: &str) -> Option<&UsageSize> {
+        self.usages.get(&short(name))?.as_ref()
+    }
+}
+
+impl Sync {
+    pub fn usage(&self, name: &str) -> Option<&Alignment> {
+        match self.usages.get(&short(name)) {
+            Some(a) => a.as_ref(),
+            None => self.other.as_ref(),
+        }
+    }
+}
+
+/// COMPUTATIONAL-6 and COMP-6 are the same.
+fn short(usage: &str) -> String {
+    let usage = usage.to_uppercase();
+    match usage.strip_prefix("COMPUTATIONAL") {
+        Some(rest) => format!("COMP{rest}"),
+        None => usage,
+    }
+}
+
+const BUILT_IN: &[(&str, &str)] = &[
+    ("common", include_str!("../rules/common.toml")),
+    ("IBM-run", include_str!("../rules/IBM-run.toml")),
+    ("GC-run", include_str!("../rules/GC-run.toml")),
+    ("IBM", include_str!("../rules/IBM.toml")),
+    ("MF", include_str!("../rules/MF.toml")),
+    ("FUJITSU", include_str!("../rules/FUJITSU.toml")),
+    ("FUJITSU64", include_str!("../rules/FUJITSU64.toml")),
+    ("HITACHI", include_str!("../rules/HITACHI.toml")),
+    ("HITACHI64", include_str!("../rules/HITACHI64.toml")),
+    ("GC", include_str!("../rules/GC.toml")),
+    ("GC+IBM", include_str!("../rules/GC+IBM.toml")),
+    ("GC+MF", include_str!("../rules/GC+MF.toml")),
+];
+
+/// The names of the built-in rule files, and what is in them.
+pub fn built_in() -> impl Iterator<Item = (&'static str, &'static str)> {
+    BUILT_IN.iter().copied()
+}
+
+impl Rules {
+    /// Those of one of the [`Dialect`]s.
+    pub fn of(dialect: Dialect) -> Arc<Rules> {
+        static ALL: OnceLock<Vec<Arc<Rules>>> = OnceLock::new();
+        let load = |d: &Dialect| Arc::new(Rules::load(&[d.name().into()], Path::new("")).expect("the built-in rules are valid"));
+        ALL.get_or_init(|| Dialect::ALL.iter().map(load).collect())[dialect as usize].clone()
+    }
+
+    /// Puts rules together, where later ones win: names of built-in ones, and
+    /// paths of files ending in `.toml`, relative to `folder`.
+    pub fn load(names: &[String], folder: &Path) -> Result<Rules, RuleError> {
+        file::load(names, folder)
+    }
+
+    /// The keys of the rules which have no value.
+    pub fn missing(&self) -> Vec<&'static str> {
+        file::keys().filter(|k| !self.known.contains_key(*k)).collect()
+    }
+
+    /// The keys of those which are only assumed.
+    pub fn assumed(&self) -> impl Iterator<Item = &str> {
+        self.known.iter().filter(|(_, k)| k.evidence == Some(Evidence::Assumed)).map(|(key, _)| key.as_str())
+    }
+
+    /// These rules as if nothing was known of what is only assumed. `None` if
+    /// there is no such rule. What is different with them is not certain.
+    pub fn without_assumed(&self) -> Option<Rules> {
+        self.assumed().next()?;
+        let mut rules = self.clone();
+        self.assumed().for_each(|key| file::forget(&mut rules, key));
+        Some(rules)
+    }
+}
+
+/// The compilers whose rules are built in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Dialect {
+    /// IBM Enterprise COBOL for z/OS, 31-bit addressing.
+    #[default]
+    Ibm,
+    MicroFocus,
+    /// Fujitsu NetCOBOL, 32-bit.
+    Fujitsu,
+    Fujitsu64,
+    /// Hitachi COBOL2002, 32-bit.
+    Hitachi,
+    Hitachi64,
+    /// GnuCOBOL with `-std=default`, 64-bit.
+    GnuCobol,
+}
+
+impl Dialect {
+    /// In the order of their declaration.
+    pub const ALL: [Dialect; 7] = [
+        Dialect::Ibm,
+        Dialect::MicroFocus,
+        Dialect::Fujitsu,
+        Dialect::Fujitsu64,
+        Dialect::Hitachi,
+        Dialect::Hitachi64,
+        Dialect::GnuCobol,
+    ];
+
+    /// That of its rule file.
+    pub fn name(self) -> &'static str {
+        match self {
+            Dialect::Ibm => "IBM",
+            Dialect::MicroFocus => "MF",
+            Dialect::Fujitsu => "FUJITSU",
+            Dialect::Fujitsu64 => "FUJITSU64",
+            Dialect::Hitachi => "HITACHI",
+            Dialect::Hitachi64 => "HITACHI64",
+            Dialect::GnuCobol => "GC",
+        }
+    }
+}

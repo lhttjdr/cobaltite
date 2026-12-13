@@ -146,9 +146,10 @@ exclude = []
 [source]
 format = "fixed" # fixed, free, variable, tandem or auto
 dialect = "ibm" # whose storage rules apply: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64, gc
+rules = [] # rule files (.toml) to use instead of those of the dialect
 strict = false # warn about syntax which that compiler does not have
 syntax = "" # check for that of another one instead, e.g. GC, IBM:6.2, MF:12, ISO:1985
-sql = "none" # the SQL precompiler: none, oracle (Pro*COBOL) or db2
+sql = "none" # the SQL precompiler: none, oracle (Pro*COBOL), db2 or hirdb
 encoding = "UTF-8"
 extensions = ["cbl", "cob", "cobol", "pco"]
 

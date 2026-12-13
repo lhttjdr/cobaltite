@@ -5,9 +5,10 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_api::{
-    ExpandedLine, ExpandedToken, Expansion, HitKind, Location, Message, Metrics, OutlineItem, OutlineKind, Position as ApiPosition, QueryHit, Severity,
+    ExpandedLine, ExpandedToken, Expansion, HitKind, Location, Message, Metrics, OutlineItem, OutlineKind, ParserSettings, Position as ApiPosition, QueryHit, Severity,
     SqlPrecompiler, TokenInfo, TreeNode,
 };
 use cobaltite_core::data::{Data, Position, Replaced, Tag, Token, TokenRef};
@@ -33,6 +34,7 @@ pub struct Retained {
     pub mode: Mode,
     /// Brings names of its own.
     pub sql: SqlPrecompiler,
+    pub transactions: Arc<HashMap<String, String>>,
     pub file: MainFile,
     node_ids: HashMap<*const Tree, u32>,
     spans: Vec<Span>,
@@ -466,7 +468,9 @@ fn message(severity: Severity, token: Option<&TokenRef>, text: &str, b: &Builder
 
 /// Converts a parse outcome. `resource` is the file's path, as given to the
 /// parser.
-pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, sql: SqlPrecompiler) -> Converted {
+pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &ParserSettings) -> Converted {
+    let upper = |(id, program): (&String, &String)| (id.trim().to_uppercase(), program.trim().to_uppercase());
+    let transactions = Arc::new(settings.transactions.iter().map(upper).collect());
     let mut b = Builder {
         file: MainFile::new(resource),
         tokens: Vec::new(),
@@ -521,7 +525,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, sql: SqlPrecom
         outline: outline_items,
         messages,
         metrics,
-        retained: Retained { tree: outcome.tree, mode, sql, file, node_ids, spans },
+        retained: Retained { tree: outcome.tree, mode, sql: settings.sql, transactions, file, node_ids, spans },
     }
 }
 

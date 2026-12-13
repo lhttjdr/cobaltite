@@ -1,0 +1,99 @@
+# IBM Enterprise COBOL for z/OS, 31-bit addressing. From its Language Reference,
+# "USAGE clause" and "SYNCHRONIZED clause".
+format = 1
+name = "IBM"
+syntax = "IBM"
+extends = ["common", "IBM-run"]
+
+[storage]
+placing = "slack-before-group"
+after-variable-table = "moves"
+address = 4
+index = 4
+procedure-pointer = 8
+
+[storage.binary]
+signed = { 4 = 2, 9 = 4, 18 = 8 }
+unsigned = { 4 = 2, 9 = 4, 18 = 8 }
+
+[storage.comp-5]
+signed = { 4 = 2, 9 = 4, 18 = 8 }
+unsigned = { 4 = 2, 9 = 4, 18 = 8 }
+characters = "none"
+
+[storage.comp-x]
+digits = "none"
+characters = "none"
+
+[storage.sync]
+on-group = "inherited"
+binary = { 2 = 2, 8 = 4 }
+address = 4
+index = 4
+procedure-pointer = 8
+float = 4
+double = 8
+other = 1
+
+[names]
+assign-to-items = false
+assign-defines-items = false
+rename-records = false
+
+[types]
+compute-addresses = false
+move-decimal-literals = false
+move-spaces-to-edited = false
+numbers-for-edited = false
+string-computational = false
+
+[calls]
+# From "CALL statement": a literal passed BY CONTENT cannot be numeric.
+numeric-literals = "only-by-value"
+
+# Language Reference 6.4, "Valid and invalid elementary moves" and the tables of
+# "General relation conditions".
+[move]
+group = { index = false }
+alphanumeric = { index = false }
+integer = { pointer = false, index = false }
+decimal = { alphanumeric = false, alphanumeric-edited = false, national = false, pointer = false, index = false }
+computational-integer = { pointer = false, index = false }
+computational-decimal = { alphanumeric = false, alphanumeric-edited = false, national = false, pointer = false, index = false }
+floating-point = { alphanumeric = false, alphanumeric-edited = false, national = false, index = false }
+numeric-edited = { index = false }
+national = { index = false }
+pointer = { group = false, integer = false, decimal = false, computational-integer = false, computational-decimal = false, pointer = false, index = false }
+index = { group = false, alphanumeric = false, alphanumeric-edited = false, integer = false, decimal = false, computational-integer = false, computational-decimal = false, floating-point = false, numeric-edited = false, national = false, pointer = false, index = false }
+
+[compare]
+group = { decimal = false, computational-integer = false, computational-decimal = false, pointer = false }
+alphabetic = { decimal = false, computational-integer = false, computational-decimal = false, pointer = false }
+alphanumeric = { decimal = false, computational-integer = false, computational-decimal = false, pointer = false }
+alphanumeric-edited = { decimal = false, computational-integer = false, computational-decimal = false, pointer = false }
+integer = { pointer = false }
+decimal = { numeric-edited = false, national = false, pointer = false, index = false }
+computational-integer = { numeric-edited = false, national = false, pointer = false }
+computational-decimal = { numeric-edited = false, national = false, pointer = false, index = false }
+floating-point = { pointer = false, index = false }
+numeric-edited = { pointer = false }
+national = { pointer = false }
+pointer = { index = false }
+
+[evidence]
+"storage.placing" = "manual"
+"storage.after-variable-table" = "manual"
+"storage.address" = "manual"
+"storage.index" = "manual"
+"storage.procedure-pointer" = "manual"
+"storage.binary" = "manual"
+"storage.comp-5" = "manual"
+"storage.comp-x" = "manual"
+"storage.sync" = "manual"
+"types.move-decimal-literals" = "manual"
+"types.move-spaces-to-edited" = "manual"
+"types.numbers-for-edited" = "manual"
+"types.string-computational" = "manual"
+calls = "manual"
+move = "manual"
+compare = "manual"

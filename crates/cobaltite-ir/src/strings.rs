@@ -19,7 +19,11 @@ type Replacing = Vec<(String, Operand, Rc<Tree>)>;
 impl Lowerer<'_> {
     /// An item or literal of which the characters are used.
     pub fn characters(&self, node: &Rc<Tree>) -> Result<Operand> {
-        let operand = self.operand(node)?;
+        self.characters_of(self.operand(node)?, node)
+    }
+
+    /// The same for an operand which is known already.
+    pub fn characters_of(&self, operand: Operand, node: &Tree) -> Result<Operand> {
         match &operand {
             Operand::Number(..) => error(node, format!("{} has to be in quotes here", text_of(node))),
             Operand::Figurative(Figurative::All(_)) => unsupported(node),
@@ -27,6 +31,7 @@ impl Lowerer<'_> {
                 Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_)) || n.scale != 0 => {
                     error(node, format!("{} has to be an integer with USAGE DISPLAY here", p.name))
                 }
+                Kind::Floating(_) => error(node, format!("{} has to be an integer with USAGE DISPLAY here", p.name)),
                 _ => Ok(operand),
             },
             _ => Ok(operand),
@@ -93,12 +98,13 @@ impl Lowerer<'_> {
                 self.add(Operation::Move { from: Operand::Figurative(Figurative::Space), to: vec![place] }, s);
                 continue;
             }
+            let owner = self.owner(&place);
             let item = place.item.filter(|&i| {
-                let item = &self.program.items[i];
+                let item = &owner.program.items[i];
                 place.part.is_none() && item.renames.is_none() && item.usage != Usage::Index
             });
             let Some(item) = item else { return unsupported(&t) };
-            let pieces = self.initial(item, &replacing)?;
+            let pieces = owner.initial(item, &replacing)?;
             if !pieces.is_empty() {
                 self.add(Operation::Fill { to: place, pieces }, s);
             }
@@ -118,7 +124,7 @@ impl Lowerer<'_> {
                 Some(all) => {
                     let is_alphabetic = item.picture.as_ref().is_some_and(|p| p.category == Category::Alphabetic);
                     let category = match &kind {
-                        Kind::Number(_) => "NUMERIC",
+                        Kind::Number(_) | Kind::Floating(_) => "NUMERIC",
                         Kind::Edited(e) if e.is_numeric => "NUMERIC-EDITED",
                         Kind::Edited(_) => "ALPHANUMERIC-EDITED",
                         _ if is_alphabetic => "ALPHABETIC",
@@ -233,7 +239,7 @@ impl Lowerer<'_> {
             }
         }
         let Some(from) = from.filter(|_| !into.is_empty()) else { return unsupported(s) };
-        if matches!(&*from.kind, Kind::Number(_)) {
+        if matches!(&*from.kind, Kind::Number(_) | Kind::Floating(_)) {
             return error(s, format!("{} is a number, which UNSTRING cannot take apart", from.name));
         }
         self.add(Operation::Unstring { from, delimiters, into, pointer, tally }, s);
@@ -248,6 +254,7 @@ impl Lowerer<'_> {
             Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_)) || n.scale < 0 => {
                 error(node, format!("{} has to have USAGE DISPLAY here", place.name))
             }
+            Kind::Floating(_) => error(node, format!("{} has to have USAGE DISPLAY here", place.name)),
             _ => Ok(place),
         }
     }

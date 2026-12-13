@@ -14,7 +14,7 @@ fn model_of(source: &str) -> Model {
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    analyze(&results.tree.unwrap(), Options { dialect: Dialect::GnuCobol, initialized: true, ..Default::default() })
+    analyze(&results.tree.unwrap(), Options { initialized: true, ..Options::of(Dialect::GnuCobol) })
 }
 
 fn model(data: &str, procedure: &str) -> Model {
@@ -153,4 +153,35 @@ fn references_to_the_type() {
     let found: Vec<_> = m.programs[0].references.iter().map(|r| (r.name.as_str(), r.outcome.clone())).collect();
     let item = |i| Outcome::Resolved(Target { program: 0, definition: Definition::Item(i) });
     assert!(found.contains(&("S", item(0))) && found.contains(&("E", item(4))), "{found:?}");
+}
+
+#[test]
+fn same_as_with_qualifiers() {
+    let data = "01 R. 05 G. 10 A PIC X(3). 05 H. 10 A PIC X(5).\n01 X SAME AS A OF ";
+    let size = |qualifiers: &str| {
+        let m = model(&format!("{data}{qualifiers}."), "CONTINUE.");
+        assert!(m.programs[0].issues.is_empty(), "{qualifiers}: {:?}", m.programs[0].issues);
+        let x = m.programs[0].items.iter().find(|i| i.name.as_deref() == Some("X")).unwrap();
+        x.layout.unwrap().size
+    };
+    assert_eq!((size("G"), size("H"), size("H IN R")), (3, 5, 5));
+    let missing = |what: &str| format!("the length of X is not known: there is no one item {what} before it");
+    check(&format!("{data}R."), "CONTINUE.", &[&missing("A OF R")]);
+    check(&format!("{data}Z."), "CONTINUE.", &[&missing("A OF Z")]);
+}
+
+/// cobc does not compile these.
+#[test]
+fn clauses_and_entries_beside_a_type() {
+    let refused = |entry: &str, expected: &str| check(&format!("{T}{entry}"), "CONTINUE.", &[expected]);
+    refused("01 X PIC X TYPE S.", "PIC X cannot be given beside TYPE S");
+    refused("01 X TYPE S USAGE COMP.", "USAGE COMP cannot be given beside TYPE S");
+    refused("01 X PIC 9 USAGE E.", "PIC 9 cannot be given beside USAGE E");
+    refused("01 Q PIC 9.\n01 X SAME AS Q SIGN LEADING.", "SIGN LEADING cannot be given beside SAME AS Q");
+    refused("01 X TYPE E VALUE 6.", "X already has a VALUE by TYPE E");
+    // Once, however many there are.
+    refused("01 X TYPE S.\n 05 Y PIC X.\n 05 Z PIC X.", "Y cannot be in X, which gets all that is in it by TYPE S");
+    // These are fine.
+    check(&format!("{T}01 X.\n 05 Y TYPE E OCCURS 3.\n 05 V REDEFINES Y TYPE E."), "CONTINUE.", &[]);
+    check("01 U PIC 9 TYPEDEF.\n01 X TYPE U VALUE 6.", "CONTINUE.", &[]);
 }

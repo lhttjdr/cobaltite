@@ -1,0 +1,9 @@
+[package]
+name = "cobaltite-rules"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Rule files: what the compilers of COBOL do differently with the same program."
+
+[dependencies]
+toml_edit = "0.25"

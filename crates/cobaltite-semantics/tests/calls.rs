@@ -4,11 +4,23 @@ use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::calls::{link, summarize, Unit};
 use cobaltite_semantics::*;
 
-fn units(source: &str) -> Vec<Unit<()>> {
+fn model(source: &str, dialect: Dialect) -> Model {
+    model_with(source, Options::of(dialect))
+}
+
+fn model_with(source: &str, options: Options) -> Model {
     let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
     let results = CobolParser::new(config).unwrap().parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    summarize(&analyze(&results.tree.unwrap(), Options::default())).iter().map(|u| u.at(&|_| ())).collect()
+    analyze(&results.tree.unwrap(), options)
+}
+
+fn units_of(source: &str, dialect: Dialect) -> Vec<Unit<()>> {
+    summarize(&model(source, dialect)).iter().map(|u| u.at(&|_| ())).collect()
+}
+
+fn units(source: &str) -> Vec<Unit<()>> {
+    units_of(source, Dialect::default())
 }
 
 fn program(name: &str, linkage: &str, using: &str, procedure: &str) -> String {
@@ -22,7 +34,11 @@ fn program(name: &str, linkage: &str, using: &str, procedure: &str) -> String {
 
 /// What is reported of a program, when SUB is the given one.
 fn findings(caller: &str, linkage: &str, using: &str, sub: &str) -> Vec<String> {
-    let files = [units(&program("MAIN", "01 L PIC X.", "", caller)), units(&program("SUB", linkage, using, sub))];
+    findings_of(Dialect::default(), caller, linkage, using, sub)
+}
+
+fn findings_of(dialect: Dialect, caller: &str, linkage: &str, using: &str, sub: &str) -> Vec<String> {
+    let files = [units_of(&program("MAIN", "01 L PIC X.", "", caller), dialect), units_of(&program("SUB", linkage, using, sub), dialect)];
     link(&files)[0].iter().map(|f| format!("{}{}", if f.certainty == Certainty::Sure { "!" } else { "" }, f.text)).collect()
 }
 
@@ -144,4 +160,200 @@ fn entries_and_nested_programs() {
     let sub = || units(&program("SUB", P, " USING P", "DISPLAY P."));
     let files = [units(&program("MAIN", "01 L PIC X.", "", "CALL 'SUB' USING A.")), sub(), sub()];
     assert!(link(&files)[0].is_empty());
+}
+
+#[test]
+fn numeric_literals() {
+    let gnu = |argument: &str, parameter: &str, expected: &[&str]| {
+        let caller = format!("CALL 'SUB' USING {argument}.");
+        let found = findings_of(Dialect::GnuCobol, &caller, &format!("01 P {parameter}."), " USING P", "DISPLAY P.");
+        assert_eq!(found, expected, "{argument} / {parameter}");
+    };
+    gnu("5", "PIC S9(9) COMP-5", &[]);
+    gnu("BY CONTENT -5", "PIC S9(9) COMP-5", &[]);
+    gnu("5", "PIC 9(4)", &["!5 is binary, but P of SUB is DISPLAY"]);
+    gnu("5", "PIC S9(9) COMP-3", &["!SUB uses 5 bytes of P, but 5 has only 4 bytes"]);
+    gnu("5", "PIC S9(7) COMP-3", &["!5 is binary, but P of SUB is packed decimal"]);
+    gnu("5", "PIC S9(18) COMP-5", &["!SUB uses 8 bytes of P, but 5 has only 4 bytes"]);
+    gnu("5", "PIC S9(9) COMP", &["5 is passed as COMP-5, but P of SUB is not, so its bytes may be in another order"]);
+    // Four bytes are enough for the first of these only.
+    gnu("2147483647", "PIC S9(18) COMP-5", &["!SUB uses 8 bytes of P, but 2147483647 has only 4 bytes"]);
+    gnu("2147483648", "PIC S9(18) COMP-5", &[]);
+    gnu("1.5", "PIC S9(16)V9 COMP-5", &[]);
+    gnu("1.5", "PIC S9(9) COMP-5", &["!1.5 has 1 decimal, but P of SUB has 0"]);
+    // How it is passed is only known for GnuCOBOL.
+    for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
+        assert_eq!(findings_of(dialect, "CALL 'SUB' USING 5.", P, " USING P", "DISPLAY P."), Vec::<String>::new());
+    }
+    // It is converted, or that is missing.
+    gnu("BY VALUE 5", "PIC S9(9) COMP-5", &["!5 is passed by value, but SUB expects P by reference"]);
+    let by_value = findings_of(Dialect::GnuCobol, "CALL 'SUB' USING BY VALUE 5.", P, " USING BY VALUE P", "DISPLAY P.");
+    assert_eq!(by_value, Vec::<String>::new());
+}
+
+#[test]
+fn numeric_literals_only_by_value() {
+    let issues = |dialect, procedure: &str| {
+        let m = model(&program("MAIN", "01 L PIC X.", "", procedure), dialect);
+        m.programs[0].issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>()
+    };
+    let call = "CALL 'SUB' USING 5 BY CONTENT -1.5 'A' LENGTH OF V BY VALUE 5.";
+    let text = |n: &str| format!("{n} is a number, which not all compilers can pass other than BY VALUE");
+    assert_eq!(issues(Dialect::Ibm, call), [text("5"), text("-1.5")]);
+    assert_eq!(issues(Dialect::GnuCobol, call), Vec::<String>::new());
+    assert_eq!(issues(Dialect::MicroFocus, call), Vec::<String>::new());
+}
+
+/// What is reported of a program with a command of CICS, when SUB has this
+/// linkage section and procedure.
+#[track_caller]
+fn cics(command: &str, linkage: &str, sub: &str, expected: &[&str]) {
+    let caller = format!("EXEC CICS {command} END-EXEC. EXEC CICS RETURN END-EXEC.");
+    assert_eq!(findings(&caller, linkage, "", &format!("{sub} EXEC CICS RETURN END-EXEC.")), expected, "{command} / {sub}");
+}
+
+const AREA: &str = "01 DFHCOMMAREA. 05 CA-1 PIC X(2). 05 CA-2 PIC X(4).";
+
+#[test]
+fn commareas_which_do_not_fit() {
+    let link = "LINK PROGRAM('SUB') COMMAREA(W)";
+    cics(link, AREA, "DISPLAY CA-2.", &[]);
+    cics(link, "01 DFHCOMMAREA PIC X.", "DISPLAY DFHCOMMAREA.", &[]);
+    let only = |n: &str, of: &str| format!("SUB uses 6 bytes of DFHCOMMAREA, but gets only {n} of {of}");
+    // W is as long as that, but the program is not told so.
+    cics("LINK PROGRAM('SUB') COMMAREA(W) LENGTH(4)", AREA, "DISPLAY CA-2.", &[&only("4 bytes", "W")]);
+    cics("LINK PROGRAM('SUB') COMMAREA(W) LENGTH(LENGTH OF V)", AREA, "DISPLAY CA-2.", &[&only("4 bytes", "W")]);
+    cics("LINK PROGRAM('SUB') COMMAREA(W) LENGTH(V)", AREA, "DISPLAY CA-2.", &[]);
+    for command in ["LINK", "XCTL"] {
+        let v = format!("{command} PROGRAM('SUB') COMMAREA(V)");
+        cics(&v, AREA, "DISPLAY CA-2.", &[&format!("!{}", only("4 bytes", "V"))]);
+        cics(&v, AREA, "DISPLAY CA-1.", &["SUB gets 4 bytes of V, but its DFHCOMMAREA has 6 bytes"]);
+        // It can be told to use less.
+        cics(&v, AREA, "IF EIBCALEN > 4 DISPLAY CA-2.", &[&only("4 bytes", "V")]);
+        cics(&v, AREA, "IF EIBCALEN > 4 MOVE CA-2(1:1) TO W.", &[]);
+    }
+    // What comes after it is there as well.
+    cics("XCTL PROGRAM('SUB') COMMAREA(G1)", "01 DFHCOMMAREA PIC X(4).", "DISPLAY DFHCOMMAREA.", &[
+        "SUB uses 4 bytes of DFHCOMMAREA, but gets only 2 bytes of G1",
+    ]);
+    // How much that is, is not known here.
+    cics("XCTL PROGRAM('SUB') COMMAREA(V(1:2))", AREA, "DISPLAY CA-2.", &[]);
+    cics("XCTL PROGRAM('SUB') COMMAREA(V)", "01 DFHCOMMAREA. 05 C PIC X OCCURS 1 TO 99 DEPENDING ON EIBCALEN.", "DISPLAY C(1).", &[]);
+    cics("XCTL PROGRAM('SUB') COMMAREA(V)", "01 DFHCOMMAREA PIC S9(4) COMP-3.", "DISPLAY DFHCOMMAREA.", &[
+        "!V is DISPLAY, but DFHCOMMAREA of SUB is packed decimal",
+    ]);
+}
+
+/// The same if transaction T1 is SUB, with more items in SUB.
+#[track_caller]
+fn by_transaction(caller: &str, sub: &str, expected: &[&str]) {
+    let unit = |source: &str| {
+        let transactions = std::sync::Arc::new([("T1".to_string(), "SUB".to_string())].into());
+        let m = model_with(source, Options { transactions, ..Options::of(Dialect::default()) });
+        summarize(&m).iter().map(|u| u.at(&|_| ())).collect::<Vec<Unit<()>>>()
+    };
+    let cics = |text: &str| text.replace('{', "EXEC CICS ").replace('}', " END-EXEC.");
+    let files = [
+        unit(&program("MAIN", "01 L PIC X.", "", &cics(&format!("{caller} {{RETURN}}")))),
+        unit(&program("SUB", AREA, "", &cics(&format!("{sub} {{RETURN}}")))),
+    ];
+    assert_eq!(link(&files)[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>(), expected, "{caller} / {sub}");
+}
+
+#[test]
+fn transactions() {
+    let only = "SUB uses 6 bytes of DFHCOMMAREA, but gets only 4 bytes of V";
+    by_transaction("{RETURN TRANSID('T1') COMMAREA(V)}", "DISPLAY CA-2.", &[only]);
+    by_transaction("{RETURN TRANSID('t1') COMMAREA(W)}", "DISPLAY CA-2.", &[]);
+    by_transaction("{RETURN TRANSID('T2') COMMAREA(V)}", "DISPLAY CA-2.", &[]);
+    by_transaction("MOVE 'T1' TO G1. {RETURN TRANSID(G1) COMMAREA(V)}", "DISPLAY CA-2.", &[only]);
+    // How it was started is something which it can find out.
+    by_transaction("{RETURN TRANSID('T1')}", "DISPLAY CA-2.", &[]);
+
+    let less = "SUB has room for only 4 bytes of the data of START, but W has 8 bytes";
+    by_transaction("{START TRANSID('T1') FROM(W)}", "{RETRIEVE INTO(A)}", &[less]);
+    by_transaction("{START TRANSID('T1') FROM(W) LENGTH(4)}", "{RETRIEVE INTO(A)}", &[]);
+    by_transaction("{START TRANSID('T1') FROM(W)}", "{RETRIEVE INTO(W) LENGTH(4)}", &[less]);
+    by_transaction("{START TRANSID('T1') FROM(W)}", "{RETRIEVE SET(ADDRESS OF DFHCOMMAREA) LENGTH(V)}", &[]);
+    by_transaction("{START TRANSID('T1') FROM(W)}", "{RETRIEVE INTO(A)} {RETRIEVE INTO(W)}", &[]);
+    by_transaction("{START TRANSID('T2') FROM(W)}", "{RETRIEVE INTO(A)}", &[]);
+}
+
+#[test]
+fn containers() {
+    let link = "{LINK PROGRAM('SUB') CHANNEL('C')}";
+    let put = format!("{{PUT CONTAINER('X') CHANNEL('C') FROM(W)}} {link}");
+    let less = "SUB has room for only 4 bytes of the container X, but W has 8 bytes";
+    by_transaction(&put, "{GET CONTAINER('X') INTO(A)}", &[less]);
+    by_transaction(&put, "{GET CONTAINER('X') CHANNEL('C') INTO(A)}", &[less]);
+    by_transaction(&put, "{GET CONTAINER('X') INTO(A) FLENGTH(V)}", &[less]);
+    by_transaction(&put.replace("{LINK PROGRAM('SUB')", "{RETURN TRANSID('T1')"), "{GET CONTAINER('X') INTO(A)}", &[less]);
+    by_transaction(&put, "{GET CONTAINER('X') INTO(W)}", &[]);
+    by_transaction(&put, "{GET CONTAINER('Y') INTO(A)}", &[]);
+    by_transaction(&put, "{GET CONTAINER('X') CHANNEL('D') INTO(A)}", &[]);
+    by_transaction(&put, "{GET CONTAINER('X') SET(ADDRESS OF DFHCOMMAREA) FLENGTH(V)}", &[]);
+    by_transaction(&put, "{GET CONTAINER('X') NODATA FLENGTH(V)}", &[]);
+    by_transaction(&put, "{GET CONTAINER('X') INTO(A)} ACCEPT G1. {GET CONTAINER(G1) INTO(W)}", &[]);
+    by_transaction(&put.replace("(W)", "(W) FLENGTH(LENGTH OF V)"), "{GET CONTAINER('X') INTO(A)}", &[]);
+    by_transaction(&put.replace("(W)", "(W) FLENGTH(V)"), "{GET CONTAINER('X') INTO(A)}", &[]);
+    by_transaction(&put.replace("'C') FROM", "'D') FROM"), "{GET CONTAINER('X') INTO(A)}", &[]);
+}
+
+#[test]
+fn data_lengths() {
+    let issues = |options: &str| {
+        let m = model(&program("MAIN", "01 L PIC X.", "", &format!("EXEC CICS LINK PROGRAM('SUB') {options} END-EXEC. GOBACK.")), Dialect::default());
+        m.programs[0].issues.iter().map(|i| i.text.clone()).filter(|t| t.contains("DATALENGTH")).collect::<Vec<_>>()
+    };
+    let text = |n| format!("DATALENGTH is {n}, but the COMMAREA has only 4 bytes");
+    assert_eq!(issues("COMMAREA(V) DATALENGTH(5)"), [text(5)]);
+    assert_eq!(issues("COMMAREA(W) LENGTH(4) DATALENGTH(LENGTH OF W)"), [text(8)]);
+    for fine in ["COMMAREA(V) DATALENGTH(4)", "COMMAREA(V) DATALENGTH(A)", "COMMAREA(V) LENGTH(A) DATALENGTH(5)"] {
+        assert_eq!(issues(fine), Vec::<String>::new());
+    }
+}
+
+#[test]
+fn commareas_which_are_missing() {
+    let none = "SUB uses DFHCOMMAREA, but gets no COMMAREA";
+    cics("LINK PROGRAM('SUB')", AREA, "DISPLAY CA-1.", &[none]);
+    cics("LINK PROGRAM('SUB') CHANNEL('C')", AREA, "DISPLAY CA-1.", &[none]);
+    cics("LINK PROGRAM('SUB')", AREA, "IF EIBCALEN > 0 DISPLAY CA-1.", &[]);
+    cics("LINK PROGRAM('SUB')", AREA, "CONTINUE.", &[]);
+    let unused = "SUB does not use DFHCOMMAREA, but gets V";
+    cics("XCTL PROGRAM('SUB') COMMAREA(V)", P, "CONTINUE.", &[unused]);
+    // It may get it in another way.
+    cics("XCTL PROGRAM('SUB') COMMAREA(V)", P, "SET ADDRESS OF P TO ADDRESS OF DFHCOMMAREA.", &[]);
+    cics("XCTL PROGRAM('SUB') COMMAREA(V)", P, "EXEC CICS ADDRESS COMMAREA(ADDRESS OF P) END-EXEC.", &[]);
+    cics("LINK PROGRAM('SUB')", AREA, "EXEC CICS ADDRESS COMMAREA(ADDRESS OF CA-1) END-EXEC. DISPLAY CA-1.", &[]);
+    // Not a program for CICS, so any parameter can be meant.
+    assert_eq!(findings("EXEC CICS LINK PROGRAM('SUB') COMMAREA(V) END-EXEC.", P, " USING P Q", "DISPLAY Q."), Vec::<String>::new());
+}
+
+#[test]
+fn what_is_done_with_commareas() {
+    let command = "EXEC CICS LINK PROGRAM('SUB') COMMAREA(A) END-EXEC.";
+    let of = |caller: &str, sub: &str| {
+        let sub = format!("{sub} EXEC CICS RETURN END-EXEC.");
+        findings(&format!("{caller} EXEC CICS RETURN END-EXEC."), "01 DFHCOMMAREA PIC 9(4).", "", &sub)
+    };
+    let none = Vec::<String>::new();
+    assert_eq!(of(&format!("MOVE 1 TO A. {command}"), "DISPLAY DFHCOMMAREA."), none);
+    assert_eq!(of(&format!("MOVE 1 TO A. {command}"), "MOVE 1 TO DFHCOMMAREA."), [UNUSED]);
+    assert_eq!(of(&format!("{command} DISPLAY A."), "MOVE 1 TO DFHCOMMAREA."), none);
+    let never = "A is used by SUB, but never given a value";
+    assert_eq!(of(command, "DISPLAY DFHCOMMAREA."), [never]);
+    assert_eq!(of(&format!("{command} DISPLAY A."), "CONTINUE."), ["A is used, but never given a value"]);
+    // By the name in an item.
+    assert_eq!(of("EXEC CICS LINK PROGRAM(W) COMMAREA(A) END-EXEC.", "DISPLAY DFHCOMMAREA."), [never]);
+    // CICS finds neither programs which are in others, nor an ENTRY.
+    let main = program("MAIN", "01 L PIC X.", "", command);
+    let sub = program("SUB", "01 DFHCOMMAREA PIC 9(4).", "", "DISPLAY DFHCOMMAREA.");
+    let texts = |files: &[Vec<Unit<()>>]| link(files)[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>();
+    assert_eq!(texts(&[units(&format!("{main}{sub}END PROGRAM SUB.\nEND PROGRAM MAIN.\n"))]), none);
+    let entry = sub.replace("SUB", "X") + "GOBACK. ENTRY 'SUB'. EXEC CICS RETURN END-EXEC.";
+    assert_eq!(texts(&[units(&main), units(&entry)]), none);
+    // CALL does not pass a COMMAREA.
+    let call = program("MAIN", "01 L PIC X.", "", "CALL 'SUB'.");
+    assert_eq!(texts(&[units(&call), units(&sub)]), none);
 }

@@ -370,10 +370,12 @@ version = "0.1.0"
 dependencies = [
  "cobaltite-api",
  "cobaltite-cobol",
+ "cobaltite-copybooks",
  "cobaltite-core",
  "cobaltite-grammars",
  "cobaltite-parser",
  "cobaltite-project",
+ "cobaltite-rules",
  "cobaltite-semantics",
  "cobaltite-xpath",
 ]
@@ -383,12 +385,14 @@ name = "cobaltite-cli"
 version = "0.1.0"
 dependencies = [
  "cobaltite-cobol",
+ "cobaltite-copybooks",
  "cobaltite-core",
  "cobaltite-grammars",
  "cobaltite-interp",
  "cobaltite-ir",
  "cobaltite-java",
  "cobaltite-parser",
+ "cobaltite-rules",
  "cobaltite-semantics",
  "cobaltite-xpath",
  "sha2 0.10.9",
@@ -398,9 +402,14 @@ dependencies = [
 name = "cobaltite-cobol"
 version = "0.1.0"
 dependencies = [
+ "cobaltite-copybooks",
  "cobaltite-core",
  "cobaltite-grammars",
 ]
+
+[[package]]
+name = "cobaltite-copybooks"
+version = "0.1.0"
 
 [[package]]
 name = "cobaltite-core"
@@ -442,8 +451,10 @@ dependencies = [
  "chrono",
  "cobaltite-ir",
  "cobaltite-parser",
+ "cobaltite-rules",
  "cobaltite-runtime",
  "cobaltite-semantics",
+ "toml_edit 0.25.21+spec-1.1.0",
 ]
 
 [[package]]
@@ -451,6 +462,7 @@ name = "cobaltite-ir"
 version = "0.1.0"
 dependencies = [
  "cobaltite-core",
+ "cobaltite-rules",
  "cobaltite-runtime",
  "cobaltite-semantics",
 ]
@@ -512,6 +524,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "cobaltite-rules"
+version = "0.1.0"
+dependencies = [
+ "toml_edit 0.25.21+spec-1.1.0",
+]
+
+[[package]]
 name = "cobaltite-runtime"
 version = "0.1.0"
 dependencies = [
@@ -526,6 +545,7 @@ dependencies = [
  "cobaltite-cobol",
  "cobaltite-core",
  "cobaltite-parser",
+ "cobaltite-rules",
 ]
 
 [[package]]

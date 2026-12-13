@@ -63,25 +63,31 @@ struct Open {
     in_line: bool,
 }
 
+/// Where compilers differ. The default is as IBM.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FileRules {
+    /// The rest of the area stays as it is when a record is shorter.
+    pub keeps_rest_of_area: bool,
+    /// What is written to a printer without ADVANCING just follows the rest.
+    pub writes_without_line: bool,
+    /// The status codes are those of GnuCOBOL.
+    pub has_gnucobol_statuses: bool,
+}
+
 /// A file of a program.
 pub struct SequentialFile {
     organization: Organization,
-    /// See [`SequentialFile::for_gnucobol`].
-    largest: Option<usize>,
+    largest: usize,
+    rules: FileRules,
     open: Option<Open>,
 }
 
 impl SequentialFile {
-    pub fn new(organization: Organization) -> SequentialFile {
-        SequentialFile { organization, largest: None, open: None }
-    }
-
-    /// One which does as GnuCOBOL: the rest of the area stays as it is when a
-    /// record is shorter, a file which starts with a longer one than the area
-    /// does not fit the program, and what is written without ADVANCING just
-    /// follows the rest.
-    pub fn for_gnucobol(organization: Organization, largest: usize) -> SequentialFile {
-        SequentialFile { organization, largest: Some(largest), open: None }
+    /// `largest`: the length of the longest record. A file which is
+    /// [`Organization::Counted`] and starts with a longer one does not fit the
+    /// program.
+    pub fn new(organization: Organization, largest: usize, rules: FileRules) -> SequentialFile {
+        SequentialFile { organization, largest, rules, open: None }
     }
 
     pub fn is_open(&self) -> bool {
@@ -110,14 +116,14 @@ impl SequentialFile {
                 }
             }
         };
-        if let (Organization::Counted, Some(largest)) = (self.organization, self.largest) {
+        if self.organization == Organization::Counted {
             // Only the first record tells whether it is a file of this kind.
             let mut header = [0; 2];
             let first = match mode {
                 OpenMode::Output => None,
                 _ => File::open(path).ok().filter(|f| matches!(fill(&mut &*f, &mut header), Ok(2))),
             };
-            if first.is_some() && u16::from_be_bytes(header) as usize > largest {
+            if first.is_some() && u16::from_be_bytes(header) as usize > self.largest {
                 return DOES_NOT_FIT;
             }
         }
@@ -177,14 +183,14 @@ impl SequentialFile {
                 Ok(4) if header[2..] == [0, 0] => (u16::from_be_bytes([header[0], header[1]]) as usize).checked_sub(more),
                 _ => None,
             };
-            let Some(size) = size else { return if self.largest.is_some() { DOES_NOT_FIT } else { FAILED } };
+            let Some(size) = size else { return if self.rules.has_gnucobol_statuses { DOES_NOT_FIT } else { FAILED } };
             let mut all = vec![0; size];
             if !matches!(fill(reader, &mut all), Ok(n) if n == size) {
                 return FAILED;
             }
             let n = size.min(record.len());
             record[..n].copy_from_slice(&all[..n]);
-            if self.largest.is_none() {
+            if !self.rules.keeps_rest_of_area {
                 record[n..].fill(b' ');
             }
             open.last_read = Some(size);
@@ -198,11 +204,10 @@ impl SequentialFile {
             return AT_END;
         }
         open.last_read = Some(n);
-        if n < record.len() && self.largest.is_none() {
+        if n < record.len() && !self.rules.keeps_rest_of_area {
             record[n..].fill(b' ');
-            return WRONG_LENGTH;
         }
-        OK
+        if n < record.len() && !self.rules.has_gnucobol_statuses { WRONG_LENGTH } else { OK }
     }
 
     /// `before`: the line is written before advancing, not after.
@@ -219,7 +224,7 @@ impl SequentialFile {
                 let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
                 status(w.write_all(&record[..end]).and_then(|_| w.write_all(b"\n")))
             }
-            Organization::Print if advance.is_none() && self.largest.is_some() => status(w.write_all(record)),
+            Organization::Print if advance.is_none() && self.rules.writes_without_line => status(w.write_all(record)),
             Organization::Print => {
                 let (advance, before) = advance.unwrap_or((Advance::Lines(1), false));
                 let moved = |w: &mut BufWriter<File>| match advance {
@@ -320,7 +325,7 @@ mod tests {
 
     /// Statuses and records, until the end.
     fn read_all(organization: Organization, path: &Path, size: usize) -> Vec<String> {
-        let mut f = SequentialFile::new(organization);
+        let mut f = SequentialFile::new(organization, size, FileRules::default());
         assert_eq!(f.open(path, OpenMode::Input), OK);
         let mut out = Vec::new();
         loop {
@@ -340,7 +345,7 @@ mod tests {
             std::fs::write(path, "ABCDEFGH\r\nM\n\nABCDE\nN").unwrap();
             let expected = ["06 ABCDE", "00 FGH  ", "00 M    ", "00      ", "00 ABCDE", "00 N    "];
             assert_eq!(read_all(Organization::Lines, path, 5), expected);
-            let mut f = SequentialFile::new(Organization::Lines);
+            let mut f = SequentialFile::new(Organization::Lines, 5, FileRules::default());
             f.open(path, OpenMode::Output);
             assert_eq!(f.write(b" A B ", None), OK);
             f.write(b"     ", None);
@@ -352,7 +357,7 @@ mod tests {
     #[test]
     fn fixed() {
         with_file("fixed", |path| {
-            let mut f = SequentialFile::new(Organization::Fixed);
+            let mut f = SequentialFile::new(Organization::Fixed, 2, FileRules::default());
             assert_eq!(f.open(path, OpenMode::Input), *b"35");
             assert_eq!(f.read(&mut [0; 2]).0, *b"47");
             assert_eq!(f.open(path, OpenMode::Output), OK);
@@ -378,7 +383,7 @@ mod tests {
     #[test]
     fn varying() {
         with_file("varying", |path| {
-            let mut f = SequentialFile::new(Organization::Varying);
+            let mut f = SequentialFile::new(Organization::Varying, 4, FileRules::default());
             f.open(path, OpenMode::Output);
             f.write(b"AB", None);
             f.write(b"CDEF", None);
@@ -401,7 +406,7 @@ mod tests {
     #[test]
     fn printing() {
         with_file("print", |path| {
-            let mut f = SequentialFile::new(Organization::Print);
+            let mut f = SequentialFile::new(Organization::Print, 2, FileRules::default());
             f.open(path, OpenMode::Output);
             f.write(b"a ", Some((Advance::Lines(2), false)));
             f.write(b"b ", Some((Advance::Page, false)));

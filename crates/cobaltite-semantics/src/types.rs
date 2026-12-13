@@ -1,18 +1,19 @@
 //! Sixth pass: whether statements can do what they do with items of these
 //! types, and whether constants fit.
 //!
-//! What every dialect rejects is a problem. What only some reject, or what
-//! compiles but loses a part of a constant, is a remark. That an item may
+//! What the dialect rejects is a problem. Where the rules do not tell, it is a
+//! remark, as is what compiles but loses a part of a constant. That an item may
 //! have a value which does not fit another one is not reported, as nearly
 //! every program would be full of it.
 //!
-//! The rules are those of the tables for MOVE and for conditions in the
-//! standard, compared with what GnuCOBOL accepts for each of its dialects.
+//! What can be moved and compared is in the rules of each compiler, see
+//! `cobaltite-rules`.
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::ItemKind;
 
 use crate::calls::{varies, Form};
 use crate::picture::Category;
@@ -90,7 +91,7 @@ enum Lost {
     Digits,
 }
 
-pub(crate) fn check(model: &mut Model, dialect: Dialect) {
+pub(crate) fn check(model: &mut Model, rules: &Rules) {
     for id in 0..model.programs.len() {
         let p = &model.programs[id];
         let resolved = |r: &Reference| match r.outcome {
@@ -98,7 +99,7 @@ pub(crate) fn check(model: &mut Model, dialect: Dialect) {
             _ => None,
         };
         let targets = p.references.iter().filter_map(resolved).collect();
-        let mut c = Checker { model, targets, issues: Vec::new(), seen: HashSet::new(), comma: p.pictures.decimal_point_is_comma, dialect };
+        let mut c = Checker { model, targets, issues: Vec::new(), seen: HashSet::new(), comma: p.pictures.decimal_point_is_comma, rules };
         c.values(p);
         c.procedures(&p.node);
         let issues = c.issues;
@@ -113,7 +114,7 @@ struct Checker<'a> {
     seen: HashSet<(*const Tree, String)>,
     /// DECIMAL-POINT IS COMMA
     comma: bool,
-    dialect: Dialect,
+    rules: &'a Rules,
 }
 
 impl Kind {
@@ -149,33 +150,25 @@ impl Kind {
         self.is_number() || *self == Kind::Index
     }
 
-    /// Whether two can be compared; `None` if that depends on the dialect.
-    fn can_compare(&self, other: &Kind) -> Option<bool> {
-        match (self, other) {
-            (Kind::Pointer, Kind::Pointer | Kind::Numeric(_) | Kind::Index) => Some(true),
-            (Kind::Numeric(_) | Kind::Index, Kind::Pointer) => Some(true),
-            (Kind::Pointer, _) | (_, Kind::Pointer) => None,
-            (Kind::Index, k) | (k, Kind::Index) => Some(k.is_calculable()),
-            _ => Some(true),
+    /// As the rules call it.
+    fn in_rules(&self) -> ItemKind {
+        match self {
+            Kind::Group => ItemKind::Group,
+            Kind::Alphabetic => ItemKind::Alphabetic,
+            Kind::Alphanumeric => ItemKind::Alphanumeric,
+            Kind::AlphanumericEdited => ItemKind::AlphanumericEdited,
+            Kind::Numeric(n) => match (n.form, n.scale > 0) {
+                (Form::Display, false) => ItemKind::Integer,
+                (Form::Display, true) => ItemKind::Decimal,
+                (_, false) => ItemKind::ComputationalInteger,
+                (_, true) => ItemKind::ComputationalDecimal,
+            },
+            Kind::Float => ItemKind::FloatingPoint,
+            Kind::NumericEdited => ItemKind::NumericEdited,
+            Kind::National => ItemKind::National,
+            Kind::Pointer => ItemKind::Pointer,
+            Kind::Index => ItemKind::Index,
         }
-    }
-}
-
-/// Whether a MOVE is possible; `None` if that depends on the dialect.
-fn can_move(from: &Kind, to: &Kind) -> Option<bool> {
-    use Kind::*;
-    match (from, to) {
-        (Pointer, Pointer | Group) => Some(true),
-        // Elsewhere pointers are numbers.
-        (Pointer, Numeric(_) | Index) | (Numeric(_) | Index, Pointer) => None,
-        (Pointer, _) | (_, Pointer) => Some(false),
-        (Group, _) | (_, Group) => Some(true),
-        (Alphabetic | AlphanumericEdited, Numeric(_) | Float | NumericEdited | Index) => Some(false),
-        (Numeric(_) | Float | NumericEdited | Index, Alphabetic) => Some(false),
-        (National, Alphabetic | Alphanumeric | AlphanumericEdited) => Some(false),
-        (Numeric(n), Alphanumeric | AlphanumericEdited | National) if n.scale > 0 => None,
-        (Float, Alphanumeric | AlphanumericEdited | National) => None,
-        _ => Some(true),
     }
 }
 
@@ -225,6 +218,11 @@ impl Constant {
 }
 
 impl Checker<'_> {
+    /// Whether a MOVE is possible; `None` if the rules do not tell.
+    fn can_move(&self, from: &Kind, to: &Kind) -> Option<bool> {
+        self.rules.moves.get(from.in_rules(), to.in_rules())
+    }
+
     fn report(&mut self, certainty: Certainty, node: &Rc<Tree>, text: String) {
         if self.seen.insert((Rc::as_ptr(node), text.clone())) {
             self.issues.push(Issue { certainty, text, node: node.clone() });
@@ -330,10 +328,16 @@ impl Checker<'_> {
                 Some(lost) => self.loses(node, &what, lost, to),
                 None => {}
             },
-            (Literal::Number(_), Kind::NumericEdited) => {
-                let text = format!("Not all compilers can use {what} as VALUE of {}, which is numeric-edited", to.text);
-                self.report(Certainty::Remark, node, text);
-            }
+            (Literal::Number(_), Kind::NumericEdited) => match self.rules.numbers_for_edited {
+                Some(true) => {}
+                Some(false) => {
+                    self.report(Certainty::Sure, node, format!("{} is numeric-edited, so its VALUE cannot be the number {what}", to.text));
+                }
+                None => {
+                    let text = format!("Not all compilers can use {what} as VALUE of {}, which is numeric-edited", to.text);
+                    self.report(Certainty::Remark, node, text);
+                }
+            },
             (Literal::Zero, Kind::Alphabetic) => {
                 self.report(Certainty::Sure, node, format!("{} is alphabetic, so its VALUE cannot be {what}", to.text));
             }
@@ -413,10 +417,12 @@ impl Checker<'_> {
         if let Some(from) = s.child_named("sending").and_then(|n| self.operand(&n.child_named("identifier")?)) {
             for (node, to) in receivers {
                 let (a, b) = (&from.text, &to.text);
-                match can_move(&from.kind, &to.kind) {
+                match self.can_move(&from.kind, &to.kind) {
                     Some(true) => {}
                     Some(false) => {
-                        let text = format!("{a} is {}, so it cannot be moved to {b}, which is {}", from.kind.name(), to.kind.name());
+                        let is_pointer = to.kind == Kind::Pointer;
+                        let what = if is_pointer { from.kind.name() } else { described(&from.kind) };
+                        let text = format!("{a} is {what}, so it cannot be moved to {b}, which is {}", to.kind.name());
                         self.report(Certainty::Sure, &node, text);
                     }
                     None => {
@@ -444,10 +450,14 @@ impl Checker<'_> {
             (Literal::Text(_) | Literal::Repeated(_) | Literal::Figurative, Kind::Pointer) => {
                 self.report(Certainty::Sure, node, format!("{what} cannot be moved to {}, which is a pointer", to.text));
             }
-            (Literal::Number(_) | Literal::Zero, Kind::Pointer) => {
-                let text = format!("Not all compilers can move {what} to {}, which is a pointer", to.text);
-                self.report(Certainty::Remark, node, text);
-            }
+            (Literal::Number(_) | Literal::Zero, Kind::Pointer) => match self.rules.moves.get(ItemKind::Integer, ItemKind::Pointer) {
+                Some(true) => {}
+                Some(false) => self.report(Certainty::Sure, node, format!("{what} cannot be moved to {}, which is a pointer", to.text)),
+                None => {
+                    let text = format!("Not all compilers can move {what} to {}, which is a pointer", to.text);
+                    self.report(Certainty::Remark, node, text);
+                }
+            },
             (Literal::Number(c), Kind::Numeric(n)) => {
                 if let Some(lost) = c.lost_in(n) {
                     self.loses(node, what, lost, to);
@@ -455,9 +465,13 @@ impl Checker<'_> {
             }
             (Literal::Number(c), Kind::Alphanumeric | Kind::AlphanumericEdited | Kind::National) => {
                 if !c.fraction.is_empty() {
-                    let (b, kind) = (&to.text, to.kind.name());
-                    let text = format!("{what} is a number with decimals, which not all compilers can move to {b}, which is {kind}");
-                    self.report(Certainty::Remark, node, text);
+                    let (certainty, how) = match self.rules.move_decimal_literals {
+                        Some(true) => return,
+                        Some(false) => (Certainty::Sure, "so it cannot be moved"),
+                        None => (Certainty::Remark, "which not all compilers can move"),
+                    };
+                    let text = format!("{what} is a number with decimals, {how} to {}, which is {}", to.text, to.kind.name());
+                    self.report(certainty, node, text);
                 } else {
                     self.too_long(node, what, &"9".repeat(c.written), to);
                 }
@@ -468,8 +482,12 @@ impl Checker<'_> {
                 self.report(Certainty::Remark, node, text);
             }
             (Literal::Figurative, Kind::NumericEdited) if what.to_uppercase().contains("SPACE") => {
-                let text = format!("Not all compilers can move {what} to {}, which is numeric-edited", to.text);
-                self.report(Certainty::Remark, node, text);
+                let (certainty, text) = match self.rules.move_spaces_to_edited {
+                    Some(true) => return,
+                    Some(false) => (Certainty::Sure, format!("{what} cannot be moved to {}, which is numeric-edited", to.text)),
+                    None => (Certainty::Remark, format!("Not all compilers can move {what} to {}, which is numeric-edited", to.text)),
+                };
+                self.report(certainty, node, text);
             }
             (Literal::Text(Some(t)), _) => self.too_long(node, what, t, to),
             _ => {}
@@ -512,9 +530,9 @@ impl Checker<'_> {
     }
 
     fn calculated_pointer(&mut self, node: &Rc<Tree>, o: &Operand) {
-        // Hitachi's COMPUTE (no other statement) sets and changes addresses.
+        // Only that statement can do it, if any.
         let is_computed = || std::iter::successors(node.parent(), |n| n.parent()).any(|n| n.is_node_named("computeStatement"));
-        if self.dialect.is_hitachi() && is_computed() {
+        if self.rules.compute_addresses == Some(true) && is_computed() {
             return;
         }
         self.report(Certainty::Remark, node, format!("{} is a pointer, which not all compilers can calculate with", o.text));
@@ -643,12 +661,12 @@ impl Checker<'_> {
             let Some(node) = object.child_named("operand") else { continue };
             match (&subject, &self.sole(&node)) {
                 (Sole::Item(a), Sole::Item(b)) => {
-                    let (certainty, how) = match a.kind.can_compare(&b.kind) {
+                    let (certainty, how) = match self.rules.comparisons.get(a.kind.in_rules(), b.kind.in_rules()) {
                         Some(true) => continue,
                         Some(false) => (Certainty::Sure, "so it cannot be compared"),
                         None => (Certainty::Remark, "which not all compilers can compare"),
                     };
-                    let (x, y) = (a.kind.name(), b.kind.name());
+                    let (x, y) = (compared(&a.kind), compared(&b.kind));
                     self.report(certainty, &node, format!("{} is {x}, {how} with {}, which is {y}", a.text, b.text));
                 }
                 (Sole::Item(item), Sole::Literal(l)) if !l.is_number() && matches!(item.kind, Kind::Index | Kind::Pointer) => {
@@ -671,7 +689,9 @@ impl Checker<'_> {
     /// An index or a pointer compared with a text.
     fn address_compared(&mut self, node: &Rc<Tree>, item: &Operand, what: &str) {
         let (certainty, how) = match item.kind {
-            Kind::Pointer => (Certainty::Remark, "which not all compilers can compare"),
+            Kind::Pointer if self.rules.comparisons.get(ItemKind::Pointer, ItemKind::Alphanumeric).is_none() => {
+                (Certainty::Remark, "which not all compilers can compare")
+            }
             _ => (Certainty::Sure, "so it cannot be compared"),
         };
         self.report(certainty, node, format!("{} is {}, {how} with {what}", item.text, item.kind.name()));
@@ -724,8 +744,12 @@ impl Checker<'_> {
             }
             _ => return,
         };
-        let text = format!("{} is {form}, which not all compilers can use in STRING", o.text);
-        self.report(Certainty::Remark, node, text);
+        let (certainty, how) = match self.rules.string_computational {
+            Some(true) => return,
+            Some(false) => (Certainty::Sure, "so it cannot be used"),
+            None => (Certainty::Remark, "which not all compilers can use"),
+        };
+        self.report(certainty, node, format!("{} is {form}, {how} in STRING", o.text));
     }
 
     fn unstring(&mut self, s: &Rc<Tree>) {
@@ -763,7 +787,8 @@ impl Checker<'_> {
         let is_possible = match (&from.kind, kind) {
             // A group is moved, but not to an address.
             (Kind::Group, _) => Some(false),
-            (a, b) => can_move(a, b),
+            (Kind::Pointer, Kind::Pointer) => Some(true),
+            (a, b) => self.can_move(a, b),
         };
         let (certainty, how) = match is_possible {
             Some(true) => return,
@@ -800,6 +825,15 @@ fn described(kind: &Kind) -> &'static str {
     match kind {
         Kind::Numeric(n) if n.scale > 0 => "a number with decimals",
         k => k.name(),
+    }
+}
+
+/// For comparisons, where it also matters how numbers are kept.
+fn compared(kind: &Kind) -> &'static str {
+    match kind {
+        Kind::Numeric(Numeric { form: Form::Binary, .. }) => "binary",
+        Kind::Numeric(Numeric { form: Form::Packed, .. }) => "packed decimal",
+        k => described(k),
     }
 }
 
@@ -870,6 +904,10 @@ fn kind(item: &DataItem) -> Option<Kind> {
     }
     if item.incomplete || item.level == 66 {
         return None;
+    }
+    if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
+        let bytes = item.layout.map(|l| l.size);
+        return Some(Kind::Numeric(Numeric { form: Form::Binary, scale: 0, signed, digits: digits as i32, bytes, native: true }));
     }
     let form = match item.usage {
         Usage::Display | Usage::National => Form::Display,

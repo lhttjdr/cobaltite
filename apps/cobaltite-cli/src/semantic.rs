@@ -5,12 +5,13 @@ use std::path::Path;
 
 use cobaltite_core::data::{DialectUse, Position};
 use cobaltite_core::trees::Tree;
+use cobaltite_parser::Words;
 use cobaltite_semantics::calls::{link, summarize, Finding, Unit};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{Access, Certainty, Model, Program};
 
 /// `file:line:column`, where the file may be a copybook.
-fn place(source: &Path, node: &Tree) -> String {
+pub fn place(source: &Path, node: &Tree) -> String {
     match node.start_position() {
         None => source.display().to_string(),
         Some(p) => position(source, &p),
@@ -60,9 +61,9 @@ pub fn unknown(source: &Path, what: &cobaltite_semantics::NotUnderstood) -> Stri
 }
 
 /// A line for syntax which not all dialects have: where, who has it, in which
-/// rule of the grammar, and how it starts.
-pub fn dialect_use(source: &Path, u: &DialectUse) -> String {
-    let t = &u.first;
+/// rule of the grammar, and the word it starts with.
+pub fn dialect_use(source: &Path, u: &DialectUse, words: &Words) -> String {
+    let t = words.starting_with(&u.first);
     format!("{}: {}: {}: {}", position(source, t.start()), u.mark, u.mark.rule, t.text())
 }
 
@@ -176,7 +177,7 @@ pub fn layout(p: &Program) -> String {
         let (offset, length, occurs) = match item.layout {
             None => ("?".into(), "?".into(), String::new()),
             Some(l) => (
-                format!("{}{}", l.offset, if l.moves { "~" } else { "" }),
+                format!("{}{}{}", l.offset, if l.moves { "~" } else { "" }, if l.assumed { "!" } else { "" }),
                 l.size.to_string(),
                 if item.occurs.is_some() { l.occurrences.to_string() } else { String::new() },
             ),

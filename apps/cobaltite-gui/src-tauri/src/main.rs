@@ -10,7 +10,7 @@
 
 mod project;
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use cobaltite_api::{ApiError, Backend, BackendInfo, MockBackend, ParseId, QueryResult};
 use cobaltite_backend::CobaltiteBackend;
@@ -19,6 +19,8 @@ use tauri::State;
 struct AppState {
     backend: Arc<dyn Backend>,
     open: project::Open,
+    /// The file or folder it was started with, until that is opened.
+    started_with: Mutex<Option<String>>,
 }
 
 type CmdResult<T> = Result<T, ApiError>;
@@ -44,6 +46,20 @@ fn release_parse(state: State<'_, AppState>, parse_id: ParseId) {
     state.backend.release(parse_id);
 }
 
+/// The file or folder which is to be opened at the start. Only the first call
+/// gets it, as the page can be loaded again.
+#[tauri::command]
+fn started_with(state: State<'_, AppState>) -> Option<String> {
+    state.started_with.lock().unwrap().take()
+}
+
+/// The first argument, as a full path.
+fn argument() -> Option<String> {
+    let path = std::env::args_os().nth(1)?;
+    // It only fails for an empty one.
+    Some(std::path::absolute(path).ok()?.to_string_lossy().into_owned())
+}
+
 /// Whether a path dropped onto the window is a folder.
 #[tauri::command]
 fn is_folder(path: String) -> bool {
@@ -67,13 +83,15 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build())
-        .manage(AppState { backend, open: project::Open::default() })
+        .manage(AppState { backend, open: project::Open::default(), started_with: Mutex::new(argument()) })
         .invoke_handler(tauri::generate_handler![
             backend_info,
             query_xpath,
             release_parse,
+            started_with,
             is_folder,
             write_text_file,
+            project::folder_of,
             project::open_project,
             project::close_project,
             project::index_project,

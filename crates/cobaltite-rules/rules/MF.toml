@@ -1,0 +1,41 @@
+# Micro Focus with its defaults, so binary items are of any number of bytes
+# (NOIBMCOMP). How SYNCHRONIZED aligns depends on directives.
+format = 1
+name = "MF"
+syntax = "MF"
+extends = ["common"]
+
+[storage]
+placing = "slack-before-group"
+# The directive NOODOSLIDE.
+after-variable-table = "stays"
+address = 4
+index = 4
+procedure-pointer = 4
+
+[storage.binary]
+signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
+unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
+
+[storage.comp-5]
+signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
+unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
+characters = "one-byte-each"
+
+[storage.comp-x]
+digits = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
+characters = "one-byte-each"
+
+[storage.sync]
+on-group = "inherited"
+comp-x = 1
+other = 1
+
+[names]
+assign-to-items = true
+
+[types]
+compute-addresses = false
+
+[evidence]
+"storage.after-variable-table" = "manual"

@@ -10,9 +10,9 @@ use cobaltite_core::sources::canonical_name;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::{not_understood, text_of, Model};
 
-use crate::builtin;
 use crate::convert::Retained;
 use crate::semantics::place;
+use crate::session::copybook_paths;
 
 fn visit(node: &Rc<Tree>, f: &mut dyn FnMut(&Rc<Tree>)) {
     f(node);
@@ -40,6 +40,7 @@ pub(crate) fn programs(retained: &Retained, model: &Model) -> Vec<ProgramEntry> 
             let name = first_below(&p.node, "identificationDivision").and_then(|d| first_below(&d, "programName"));
             ProgramEntry {
                 name: unquoted(&p.name).unwrap_or(&p.name).to_uppercase(),
+                is_nested: p.parent.is_some(),
                 place: place(retained, name.as_ref().unwrap_or(&p.node)),
             }
         })
@@ -50,7 +51,11 @@ pub(crate) fn programs(retained: &Retained, model: &Model) -> Vec<ProgramEntry> 
                 if let Some(literal) = n.child_named("literal") {
                     let text = text_of(&literal);
                     if let Some(name) = unquoted(&text) {
-                        out.push(ProgramEntry { name: name.trim().to_uppercase(), place: place(retained, &literal) });
+                        out.push(ProgramEntry {
+                            name: name.trim().to_uppercase(),
+                            is_nested: false,
+                            place: place(retained, &literal),
+                        });
                     }
                 }
             }
@@ -59,26 +64,41 @@ pub(crate) fn programs(retained: &Retained, model: &Model) -> Vec<ProgramEntry> 
     out
 }
 
-pub(crate) fn calls(retained: &Retained) -> Vec<CallEntry> {
+/// The CALL statements, and the commands of CICS which start a program.
+pub(crate) fn calls(retained: &Retained, model: &Model) -> Vec<CallEntry> {
     let mut out = Vec::new();
     if let Some(tree) = &retained.tree {
         visit(tree, &mut |n| {
             if n.is_node_named("callStatement") {
                 if let Some(name) = n.child_named("programName") {
-                    let text = text_of(&name);
-                    let program = unquoted(&text).map(|t| t.trim().to_uppercase());
-                    out.push(CallEntry { program, text, place: place(retained, &name) });
+                    out.push(call(retained, &name));
                 }
             }
         });
     }
+    let by_cics = model.programs.iter().flat_map(|p| &p.calls).filter(|c| c.by_cics);
+    for c in by_cics {
+        let mut entry = call(retained, &c.place);
+        if c.is_transaction {
+            // Not known for all.
+            let [program] = &c.to[..] else { continue };
+            entry.program = Some(program.clone());
+        }
+        out.push(entry);
+    }
     out
+}
+
+fn call(retained: &Retained, name: &Rc<Tree>) -> CallEntry {
+    let text = text_of(name);
+    let program = unquoted(&text).map(|t| t.trim().to_uppercase());
+    CallEntry { program, text, place: place(retained, name) }
 }
 
 /// The COPY statements, also those in copybooks. The extensions of copybooks
 /// must have been set (see `CobolFiles`).
 pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Vec<CopyEntry> {
-    let paths = builtin::copybook_paths(settings);
+    let paths = copybook_paths(settings);
     let mut out = Vec::new();
     if let Some(tree) = &retained.tree {
         visit(tree, &mut |n| {

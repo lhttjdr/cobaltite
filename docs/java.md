@@ -11,8 +11,9 @@ For those who change `crates/cobaltite-java`. What is supported is in
   comments are kept. Where COBOL makes the code ugly, only that place is ugly.
 - The program never does something else silently. Where it can, there is a note;
   what is not supported is refused with an error, never translated roughly.
-- There is as little runtime as possible: `Cobol.java`, and `CobolFile.java` if
-  there are files.
+- There is as little runtime as possible: `Cobol.java`, and those of
+  `CobolFile.java`, `KeyedFile.java` (indexed and relative files) and
+  `CobolSort.java` which the programs need.
 
 ## Where things come from
 
@@ -22,11 +23,15 @@ interpreter decides what is right, and the tests compare with it.
 
 `translate()` gets all programs at once, as they can call each other:
 
-1. All are lowered; nested programs and dialects other than IBM are refused.
+1. All are lowered. What needs a rule of a compiler which Java has nothing for is
+   refused with the name of the rule (`rules.rs`). The items of all programs
+   in a source unit get numbers which none of the others has (`nest.rs`).
 2. `World` (`calls.rs`) has the names, the classes, and who calls whom.
-   Recursion is refused.
-3. The units (`procedures.rs`) and the fields (`data.rs`) of all are found.
-4. The methods are written. Only then it is known which groups are used as a
+   Recursion is refused. It also finds which parameters share storage
+   (`sharing.rs`).
+3. The units (`procedures.rs`) and the fields (`data.rs`) of all are found, those
+   of a nested program after the ones around it.
+4. The methods are written, those of nested programs first. Only then it is known which groups are used as a
    whole, and so need `text()` and `set()` (`stored.rs`).
 5. The declarations and the classes are written.
 
@@ -42,22 +47,75 @@ interpreter decides what is right, and the tests compare with it.
   (`AGAIN`) tells of it.
 - **CALL:** a called class has one object, `program`, as it keeps its data
   between calls. Parameters are its fields: the caller sets them, calls `run()`,
-  and takes back those which can be changed there. This is copying, not sharing,
-  so parameters which overlap are refused.
+  and takes back those which can be changed there. That is a copy, which is as good
+  as the storage itself while nothing else can see it.
+- **Parameters which share storage:** if the same storage is passed twice, or is also
+  GLOBAL for a program which is called, and one of them changes it, then both are
+  a `Cobol.Area`, and the parameter gets the place of the other one with
+  `shareWith`.
+- **Nested programs** are inner classes, with one object in the program around
+  them. So they use GLOBAL data as fields, like that one does. No name is used
+  twice in a source unit, apart from `run` and `closeFiles`.
+- **CANCEL** makes a new object. Files of the program are closed before, with
+  `closeFiles()`. If the name is in an item it is a `switch`, as for `CALL`.
+- **MOVE to several items** takes what is moved again for each of them. It is refused
+  if setting one of them can change that.
+- **CALL of a name in an item** is a `switch` with all given programs whose
+  parameters fit, and which cannot be active already. A note names them.
+- **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`.
 - **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
 - **ON EXCEPTION** is left out, with a note: the programs are all there.
-- **RETURN-CODE** is handed on after each call if any of the programs uses it.
+- **RETURN-CODE** is one field for a program and those in it. Otherwise it is handed
+  on after each call if any of the programs uses it.
 - **Files:** `read()` gives null at the end. A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field.
+- **RECORD VARYING ... DEPENDING ON:** `length()` gives the length of what was read,
+  and `withLength(n)` comes before `write`. What is written is the start of the
+  record area, as in COBOL, so records of several lengths are a `Cobol.Area`.
+- **Files with keys** are a `KeyedFile` (`keyed.rs`), which is told the key and then
+  what to do: `c.at(id).find()`. A method with `try` gives false where COBOL has
+  `INVALID KEY`; the one without it ends the program, or only sets the
+  `FILE STATUS`.
+- **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
+  comparator which takes its part out of the text of the record. If the records
+  have different lengths each keeps the spaces at its end which belong to it.
+- **Storage which is looked at in several ways** is a `Cobol.Area`, which has the
+  characters (`areas.rs`): several records of a file, `REDEFINES` where more than
+  one item is used, `RENAMES`, and numbers which may be none, as with
+  `IS NUMERIC` or after `MOVE HIGH-VALUES` to their group. Each description is a
+  class with methods to get and set its items. All other data stay fields, and
+  also a `REDEFINES` of which only one side is used.
+- **A group with OCCURS DEPENDING ON** always has all of its table. Only its text is
+  cut, with `substring`, where the group is used as a whole. `INITIALIZE` is a method
+  with the number of occurrences.
+- **STRING** is a sum of texts, put into its target by `Cobol.insert`. If the line
+  before only clears the target, or the counter of `INSPECT TALLYING`, the
+  statement sets it itself (`take_clearing`). What also takes something from its
+  target after the first item is refused.
+- **UNSTRING** takes its pieces from an object, `Cobol.Pieces`. **INSPECT** uses
+  `String.replace`, `Cobol.count` and the like where no phrase takes something
+  away from another one, and otherwise `Cobol.tally` and `Cobol.replacing`.
+- **Counters and pointers** which get too large end the program, with
+  `Cobol.counted`.
+- **The rules of compilers** are asked for where they matter, as `self.ir.rules`. With
+  exact arithmetic (GnuCOBOL) a quotient has the decimals which its target needs.
+  That is only right if nothing else is computed from it, or if the divisor is
+  a literal such as 100, so other quotients are refused. Division by zero, which changes
+  nothing there, becomes an `if`.
+- **A fixed-length record which is not complete** at the end of a file ends the program
+  by the rules of GnuCOBOL (`onlyWhole`): the rest of the area would stay
+  as it was, for which each `READ` would have to look at it.
+- **The date and time** come from `Cobol.clock`, so that tests can set it.
 - **Spaces in a number** of a group which is set as a whole become zeros. Other
   characters which are not digits end the program. There is a note for each.
 
 ## Tests
 
-`programs.rs` and `files_and_calls.rs` have programs for each feature, and also
-compare whole classes as text. `random.rs` makes programs with random data,
-control flow and records; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to
-start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
+`programs.rs`, `files_and_calls.rs`, `nested_and_shared.rs` and `keyed_and_sorted.rs` have programs for each
+feature, and also compare whole classes as text. `gnucobol.rs` has those for the rules of
+GnuCOBOL, and the random programs are also compared by them, if they are not refused. `random.rs` makes programs with
+random data, strings, control flow, records, records with several descriptions or
+lengths, nested programs, files whose records have different lengths, and files with keys; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
 programs with the note `AGAIN` are compared with GnuCOBOL; without it they are
 left out.

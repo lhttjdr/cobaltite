@@ -10,7 +10,7 @@ use cobaltite_api::{
     ApiError, Backend, CancelFlag, FileIndex, GrammarText, IndexProgress, ParseId, ParseRequest, ParseResult,
     ParserSettings, Semantics,
 };
-use cobaltite_project::{update, Config, ConfigError, ProjectInfo, Workspace, FILE_NAME};
+use cobaltite_project::{root_of, update, Config, ConfigError, ProjectInfo, Workspace, FILE_NAME};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
@@ -105,6 +105,13 @@ fn watch(app: AppHandle, workspace: &Workspace) -> Option<RecommendedWatcher> {
         }
     });
     Some(watcher)
+}
+
+/// The folder to open for a file: that of its project, or else the one it is in.
+#[tauri::command]
+pub fn folder_of(path: String) -> String {
+    let path = Path::new(&path);
+    root_of(path).or(path.parent()).unwrap_or(path).to_string_lossy().into_owned()
 }
 
 /// Opens a folder as a project, in place of the one which is open.
@@ -250,8 +257,8 @@ pub async fn parse_file(state: State<'_, AppState>, path: String) -> CmdResult<P
 
 #[tauri::command]
 pub async fn semantics(state: State<'_, AppState>, parse_id: ParseId, path: String) -> CmdResult<Semantics> {
-    let (backend, dialect) = (state.backend.clone(), state.open.settings(&path).dialect);
-    blocking(move || backend.semantics(parse_id, dialect)).await
+    let (backend, settings) = (state.backend.clone(), state.open.settings(&path));
+    blocking(move || backend.semantics(parse_id, &settings)).await
 }
 
 #[tauri::command]

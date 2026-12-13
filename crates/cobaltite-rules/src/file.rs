@@ -1,0 +1,440 @@
+//! Reads rule files.
+
+use std::collections::BTreeMap;
+use std::fmt;
+use std::ops::Range;
+use std::path::{Path, PathBuf};
+
+use toml_edit::{Document, Item, Value};
+
+use crate::*;
+
+/// The version of the format of rule files. It goes up when files would mean
+/// something else than before.
+pub const FORMAT: i64 = 1;
+
+/// How a rule is known.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Evidence {
+    /// With the compiler.
+    Measured,
+    /// From the manual of the compiler.
+    Manual,
+    /// What follows from it is not certain.
+    Assumed,
+}
+
+impl Evidence {
+    const ALL: [(&str, Evidence); 3] = [("measured", Evidence::Measured), ("manual", Evidence::Manual), ("assumed", Evidence::Assumed)];
+
+    pub fn name(self) -> &'static str {
+        Evidence::ALL[self as usize].0
+    }
+}
+
+/// A rule as it is in a file.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Known {
+    /// In TOML.
+    pub value: String,
+    /// The name of the built-in rules, or the path of the file.
+    pub file: String,
+    /// `None` if no file tells.
+    pub evidence: Option<Evidence>,
+}
+
+/// Why rules cannot be used.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RuleError {
+    /// The name of built-in rules, or the path of a file. Empty if it is about
+    /// the names which were asked for.
+    pub file: String,
+    pub line: Option<u32>,
+    pub message: String,
+}
+
+impl fmt::Display for RuleError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.line {
+            _ if self.file.is_empty() => f.write_str(&self.message),
+            Some(line) => write!(f, "{}, line {line}: {}", self.file, self.message),
+            None => write!(f, "{}: {}", self.file, self.message),
+        }
+    }
+}
+
+impl std::error::Error for RuleError {}
+
+/// A message, and where in the text it is about.
+pub type Problem = (String, Option<Range<usize>>);
+
+/// The line of a place in a text, from 1.
+pub fn line_at(text: &str, place: &Range<usize>) -> u32 {
+    1 + text.as_bytes()[..place.start.min(text.len())].iter().filter(|b| **b == b'\n').count() as u32
+}
+
+/// Looks at the `format` of a file, which is `what`. This comes before all else,
+/// as nothing else may mean the same in another version.
+pub fn check_format(format: Option<&Item>, what: &str, known: i64) -> Result<(), Problem> {
+    let Some(f) = format else {
+        return Err((format!("{what} must say which format it has: format = {known}"), None));
+    };
+    match f.as_integer() {
+        Some(n) if n == known => Ok(()),
+        Some(n) if n > known => Err((format!("this file has format {n}, for which a newer version of Cobaltite is needed"), f.span())),
+        _ => Err((format!("format must be {known}"), f.span())),
+    }
+}
+
+pub(crate) fn load(names: &[String], folder: &Path) -> Result<Rules, RuleError> {
+    let mut rules = Rules::default();
+    for name in names {
+        let whole = |message| RuleError { file: String::new(), line: None, message };
+        add(&mut rules, name, folder, &mut Vec::new()).map_err(|e| e.unwrap_or_else(whole))?;
+    }
+    Ok(rules)
+}
+
+/// Why rules could not be added: something in a file, or, for whoever named
+/// the file, that there is none.
+enum Failure {
+    In(RuleError),
+    NotThere(String),
+}
+
+impl Failure {
+    fn unwrap_or_else(self, whole: impl FnOnce(String) -> RuleError) -> RuleError {
+        match self {
+            Failure::In(e) => e,
+            Failure::NotThere(message) => whole(message),
+        }
+    }
+}
+
+/// `within`: the files which extend this one, to find circles.
+fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -> Result<(), Failure> {
+    let (id, text, folder) = if name.to_lowercase().ends_with(".toml") {
+        let path = folder.join(name);
+        let path = std::fs::canonicalize(&path).map_err(|e| Failure::NotThere(format!("{}: {e}", path.display())))?;
+        let id = plain(&path);
+        let text = std::fs::read_to_string(&path).map_err(|e| Failure::NotThere(format!("{id}: {e}")))?;
+        (id, text, path.parent().map(PathBuf::from).unwrap_or_default())
+    } else {
+        let Some((id, text)) = built_in().find(|(n, _)| n.eq_ignore_ascii_case(name)) else {
+            let known: Vec<&str> = built_in().map(|(n, _)| n).collect();
+            let known = known.join(", ");
+            return Err(Failure::NotThere(format!("there are no rules {name}; use the path of a .toml file, or one of {known}")));
+        };
+        (id.to_string(), text.to_string(), PathBuf::new())
+    };
+    if within.contains(&id) {
+        return Err(Failure::NotThere(format!("{id} extends itself")));
+    }
+    let failed = |(message, span): Problem| {
+        let line = span.map(|s: Range<usize>| line_at(&text, &s));
+        RuleError { file: id.clone(), line, message }
+    };
+    let in_file = |p: Problem| Failure::In(failed(p));
+    let document = Document::parse(text.as_str()).map_err(|e| in_file((e.message().trim().to_string(), e.span())))?;
+    check_format(document.get("format"), "a rule file", FORMAT).map_err(in_file)?;
+
+    within.push(id.clone());
+    if let Some(extends) = document.get("extends") {
+        let wanted = || in_file(("extends must be a list of names".into(), extends.span()));
+        for e in extends.as_array().ok_or_else(wanted)? {
+            let name = e.as_str().ok_or_else(wanted)?;
+            add(rules, name, &folder, within).map_err(|f| Failure::In(f.unwrap_or_else(|m| failed((m, e.span())))))?;
+        }
+    }
+    within.pop();
+
+    if !document.contains_key("name") {
+        return Err(in_file(("a rule file must have a name".into(), None)));
+    }
+    for (key, item) in document.iter().filter(|(k, _)| !["format", "extends", "evidence"].contains(k)) {
+        entry(rules, &id, key, item).map_err(in_file)?;
+    }
+    // This is also for what this file has inherited.
+    if let Some(item) = document.get("evidence") {
+        evidence(&mut rules.known, item).map_err(in_file)?;
+    }
+    Ok(())
+}
+
+/// For single rules, or all in a section: `"storage.binary" = "measured"`. The
+/// one for the smaller part counts.
+fn evidence(known: &mut BTreeMap<String, Known>, item: &Item) -> Result<(), Problem> {
+    let table = item.as_table_like().ok_or_else(|| ("evidence must be a table".into(), item.span()))?;
+    let mut all: Vec<(&str, &Item)> = table.iter().collect();
+    all.sort_by_key(|(key, _)| key.len());
+    for (key, item) in all {
+        let problem = |message: String| (format!("evidence for {key} {message}"), item.span());
+        let how = item.as_value().ok_or_else(|| problem("must be one value, and the key in quotes".into()))?;
+        let how = choice(how, &Evidence::ALL).map_err(problem)?;
+        let key = known_key(key);
+        let section = format!("{key}.");
+        let mut is_there = false;
+        for (_, k) in known.iter_mut().filter(|(k, _)| **k == key || k.starts_with(&section)) {
+            k.evidence = Some(how);
+            is_there = true;
+        }
+        if !is_there {
+            return Err(problem("is of no use: there is no such rule with a value".into()));
+        }
+    }
+    Ok(())
+}
+
+/// Without the prefix which Windows has for long paths.
+fn plain(path: &Path) -> String {
+    let path = path.to_string_lossy();
+    path.strip_prefix(r"\\?\").unwrap_or(&path).to_string()
+}
+
+/// The keys under which there are others. What is below any other is a value,
+/// which replaces an inherited one as a whole.
+const SECTIONS: [&str; 15] = [
+    "storage", "storage.binary", "storage.comp-5", "storage.comp-x", "storage.usage", "storage.sync", "storage.sync.usage", "names", "types", "calls", "run",
+    "run.files", "run.sort", "move", "compare",
+];
+
+/// Those which have one key, without the ones in `run`.
+const KEYS: [&str; 38] = [
+    "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.binary.signed",
+    "storage.binary.unsigned", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
+    "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
+    "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other",
+    "names.assign-to-items", "names.assign-defines-items", "names.rename-records", "names.registers", "names.file-registers",
+    "names.devices", "names.call-conventions", "names.alphabets", "types.add-to-types", "types.compute-addresses",
+    "types.move-decimal-literals", "types.move-spaces-to-edited", "types.numbers-for-edited", "types.string-computational",
+    "calls.numeric-literals",
+];
+
+/// All keys which are the same in all files: those of usages are not here.
+pub(crate) fn keys() -> impl Iterator<Item = &'static str> {
+    static PAIRS: OnceLock<Vec<String>> = OnceLock::new();
+    let pairs = PAIRS.get_or_init(|| {
+        let all = || ItemKind::ALL.into_iter().flat_map(|a| ItemKind::ALL.into_iter().map(move |b| (a, b)));
+        let moves = all().map(|(a, b)| format!("move.{}.{}", a.name(), b.name()));
+        let comparisons = all().filter(|(a, b)| *a as usize <= *b as usize).map(|(a, b)| format!("compare.{}.{}", a.name(), b.name()));
+        moves.chain(comparisons).collect()
+    });
+    let run = Run::KEYS.iter().copied();
+    KEYS.into_iter().chain(run).chain(pairs.iter().map(String::as_str))
+}
+
+/// The two kinds in what is after `move.` or `compare.`.
+fn pair(key: &str) -> Option<(ItemKind, ItemKind)> {
+    let (a, b) = key.split_once('.')?;
+    Some((ItemKind::named(a)?, ItemKind::named(b)?))
+}
+
+/// The same rule has only one key in [`Rules::known`].
+fn known_key(key: &str) -> String {
+    for section in ["storage.usage.", "storage.sync.usage."] {
+        if let Some(usage) = key.strip_prefix(section) {
+            return format!("{section}{}", short(usage));
+        }
+    }
+    match key.strip_prefix("compare.").and_then(pair) {
+        Some((a, b)) if a as usize > b as usize => format!("compare.{}.{}", b.name(), a.name()),
+        _ => key.to_string(),
+    }
+}
+
+/// Makes a rule unknown.
+pub(crate) fn forget(rules: &mut Rules, key: &str) {
+    set(rules, key, &Value::from("unknown")).expect("it has been set before");
+    rules.known.remove(key);
+}
+
+/// `file`: the one it is in.
+fn entry(rules: &mut Rules, file: &str, key: &str, item: &Item) -> Result<(), Problem> {
+    let is_kind = |name: &str| ItemKind::named(name).is_some();
+    if SECTIONS.contains(&key) || ["move.", "compare."].iter().any(|s| key.strip_prefix(s).is_some_and(is_kind)) {
+        let Some(table) = item.as_table_like() else {
+            return Err((format!("{key} must be a table"), item.span()));
+        };
+        return table.iter().try_for_each(|(k, v)| entry(rules, file, &format!("{key}.{k}"), v));
+    }
+    let Some(value) = item.as_value() else {
+        return Err((format!("there is no section {key}"), item.span()));
+    };
+    let problem = |message: String| (format!("{key} {message}"), value.span());
+    set(rules, key, value).map_err(problem)?;
+    if !["name", "syntax"].contains(&key) {
+        if value.as_str() == Some("unknown") {
+            rules.known.remove(&known_key(key));
+        } else {
+            let text = value.to_string().trim().to_string();
+            rules.known.insert(known_key(key), Known { value: text, file: file.to_string(), evidence: None });
+        }
+    }
+    Ok(())
+}
+
+fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String> {
+    let s = &mut rules.storage;
+    let is_unknown = v.as_str() == Some("unknown");
+    // `None` takes back what was inherited.
+    macro_rules! put {
+        ($to:expr, $read:expr) => {
+            $to = if is_unknown { None } else { Some($read(v)?) }
+        };
+    }
+    match key {
+        "name" => rules.name = text(v)?,
+        "syntax" => put!(rules.syntax, text),
+        "storage.placing" => put!(s.placing, |v| choice(v, &[("slack-before-group", Placing::SlackBeforeGroup), ("slack-in-group", Placing::SlackInGroup)])),
+        "storage.after-variable-table" => put!(s.after_variable_table, |v| choice(v, &[("moves", AfterTable::Moves), ("stays", AfterTable::Stays)])),
+        "storage.picture-from-value" => put!(s.picture_from_value, yes_or_no),
+        "storage.address" => put!(s.address, bytes),
+        "storage.index" => put!(s.index, bytes),
+        "storage.procedure-pointer" => put!(s.procedure_pointer, bytes),
+        "storage.bit" => put!(s.bit, |v| choice(
+            v,
+            &[("packed", Bits::Packed), ("packed-except-tables", Bits::PackedExceptTables), ("own-bytes", Bits::OwnBytes)]
+        )),
+        "storage.binary.signed" => put!(s.signed_binary, sizes),
+        "storage.binary.unsigned" => put!(s.unsigned_binary, sizes),
+        "storage.comp-5.signed" => put!(s.signed_native, sizes),
+        "storage.comp-5.unsigned" => put!(s.unsigned_native, sizes),
+        "storage.comp-5.characters" => put!(s.native_characters, sizes),
+        "storage.comp-x.digits" => put!(s.comp_x_digits, sizes),
+        "storage.comp-x.characters" => put!(s.comp_x_characters, sizes),
+        "storage.sync.on-group" => put!(s.sync.inherited, |v| choice(v, &[("inherited", true), ("ignored", false)])),
+        "storage.sync.binary" => put!(s.sync.binary, alignment),
+        "storage.sync.comp-x" => put!(s.sync.comp_x, alignment),
+        "storage.sync.address" => put!(s.sync.address, alignment),
+        "storage.sync.index" => put!(s.sync.index, alignment),
+        "storage.sync.procedure-pointer" => put!(s.sync.procedure_pointer, alignment),
+        "storage.sync.float" => put!(s.sync.float, alignment),
+        "storage.sync.double" => put!(s.sync.double, alignment),
+        "storage.sync.other" => put!(s.sync.other, alignment),
+        "names.assign-to-items" => put!(rules.assign_to_items, yes_or_no),
+        "names.assign-defines-items" => put!(rules.assign_defines_items, yes_or_no),
+        "names.rename-records" => put!(rules.rename_records, yes_or_no),
+        "names.registers" => rules.provided.registers = words(v)?,
+        "names.file-registers" => rules.provided.file_registers = words(v)?,
+        "names.devices" => rules.provided.devices = words(v)?,
+        "names.call-conventions" => rules.provided.call_conventions = words(v)?,
+        "names.alphabets" => rules.provided.alphabets = words(v)?,
+        "types.add-to-types" => put!(rules.add_to_types, yes_or_no),
+        "types.compute-addresses" => put!(rules.compute_addresses, yes_or_no),
+        "types.move-decimal-literals" => put!(rules.move_decimal_literals, yes_or_no),
+        "types.move-spaces-to-edited" => put!(rules.move_spaces_to_edited, yes_or_no),
+        "types.numbers-for-edited" => put!(rules.numbers_for_edited, yes_or_no),
+        "types.string-computational" => put!(rules.string_computational, yes_or_no),
+        "calls.numeric-literals" => put!(rules.numeric_arguments, |v| choice(
+            v,
+            &[("only-by-value", NumericArguments::OnlyByValue), ("gnucobol", NumericArguments::GnuCobol)]
+        )),
+        _ => {
+            if let Some(key) = key.strip_prefix("run.") {
+                rules.run.set(key, (!is_unknown).then_some(v))?;
+            } else if let Some(usage) = key.strip_prefix("storage.sync.usage.") {
+                let a = if is_unknown { None } else { Some(alignment(v)?) };
+                s.sync.usages.insert(usage_name(usage)?, a);
+            } else if let Some(usage) = key.strip_prefix("storage.usage.") {
+                let size = if is_unknown { None } else { Some(usage_size(v)?) };
+                s.usages.insert(usage_name(usage)?, size);
+            } else if let Some((a, b)) = key.strip_prefix("move.").and_then(pair) {
+                rules.moves.set(a, b, if is_unknown { None } else { Some(yes_or_no(v)?) });
+            } else if let Some((a, b)) = key.strip_prefix("compare.").and_then(pair) {
+                let is_possible = if is_unknown { None } else { Some(yes_or_no(v)?) };
+                rules.comparisons.set(a, b, is_possible);
+                rules.comparisons.set(b, a, is_possible);
+            } else {
+                return Err("is not a rule".into());
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Those with rules of their own must not be given here, where they would have
+/// no effect.
+fn usage_name(name: &str) -> Result<String, String> {
+    let name = short(name);
+    let elsewhere = [
+        "DISPLAY", "DISPLAY-1", "NATIONAL", "BINARY", "COMP", "COMP-1", "COMP-2", "COMP-3", "COMP-4", "COMP-5", "COMP-X",
+        "PACKED-DECIMAL", "INDEX", "POINTER", "ADDRESS", "PROCEDURE-POINTER", "OBJECT", "BIT",
+    ];
+    if elsewhere.contains(&name.as_str()) { Err("cannot be set here: its rules are not among the usages".into()) } else { Ok(name) }
+}
+
+fn text(v: &Value) -> Result<String, String> {
+    v.as_str().map(String::from).ok_or_else(|| "must be a text".into())
+}
+
+/// None if they are unknown.
+fn words(v: &Value) -> Result<Vec<String>, String> {
+    if v.as_str() == Some("unknown") {
+        return Ok(Vec::new());
+    }
+    let words = v.as_array().and_then(|a| a.iter().map(|w| Some(w.as_str()?.to_uppercase())).collect());
+    words.ok_or_else(|| "must be a list of words".into())
+}
+
+fn yes_or_no(v: &Value) -> Result<bool, String> {
+    v.as_bool().ok_or_else(|| "must be true or false".into())
+}
+
+fn bytes(v: &Value) -> Result<u64, String> {
+    v.as_integer().and_then(|n| u64::try_from(n).ok()).filter(|n| (1..=1024).contains(n)).ok_or_else(|| "must be a number of bytes".into())
+}
+
+pub(crate) fn choice<T: Copy>(v: &Value, all: &[(&str, T)]) -> Result<T, String> {
+    let found = v.as_str().and_then(|t| all.iter().find(|(n, _)| *n == t));
+    found.map(|(_, x)| *x).ok_or_else(|| {
+        let names: Vec<String> = all.iter().map(|(n, _)| format!("\"{n}\"")).collect();
+        format!("must be one of {}", names.join(", "))
+    })
+}
+
+fn sizes(v: &Value) -> Result<Sizes, String> {
+    const WANTED: &str = "must be a table such as { 4 = 2, 9 = 4 }, \"one-byte-each\" or \"none\"";
+    match v.as_str() {
+        Some("none") => return Ok(Sizes::None),
+        Some("one-byte-each") => return Ok(Sizes::OneByteEach),
+        _ => {}
+    }
+    let (mut steps, mut more) = (Vec::new(), None);
+    for (key, size) in v.as_inline_table().ok_or(WANTED)?.iter() {
+        let size = bytes(size).map_err(|_| WANTED)?;
+        match key.parse::<u64>() {
+            _ if key == "more" => more = Some(size),
+            Ok(n) if n > 0 => steps.push((n, size)),
+            _ => return Err(format!("has the key {key}, which is neither a number nor \"more\"")),
+        }
+    }
+    steps.sort();
+    if steps.is_empty() || steps.windows(2).any(|w| w[0].0 == w[1].0) {
+        return Err(WANTED.into());
+    }
+    Ok(Sizes::Table(steps, more))
+}
+
+fn alignment(v: &Value) -> Result<Alignment, String> {
+    match v {
+        Value::Integer(_) => bytes(v).map(Alignment::Bytes),
+        Value::InlineTable(_) => sizes(v).map(Alignment::BySize),
+        _ if v.as_str() == Some("size") => Ok(Alignment::Size),
+        _ => Err("must be a number of bytes, a table of them by size, or \"size\"".into()),
+    }
+    .and_then(|a| match &a {
+        Alignment::Bytes(n) if !n.is_power_of_two() => Err("must be a power of two".into()),
+        Alignment::BySize(Sizes::Table(steps, more)) if steps.iter().map(|s| s.1).chain(*more).any(|n| !n.is_power_of_two()) => {
+            Err("must only have powers of two".into())
+        }
+        _ => Ok(a),
+    })
+}
+
+fn usage_size(v: &Value) -> Result<UsageSize, String> {
+    match v.as_str() {
+        Some("comp-x") => Ok(UsageSize::CompX),
+        Some("two-digits-per-byte") => Ok(UsageSize::TwoDigitsPerByte),
+        _ => bytes(v).map(UsageSize::Bytes).map_err(|e| format!("{e}, \"comp-x\" or \"two-digits-per-byte\"")),
+    }
+}

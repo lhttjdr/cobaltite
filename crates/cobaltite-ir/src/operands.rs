@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
-use cobaltite_semantics::Definition;
+use cobaltite_semantics::{Definition, ProgramId, Target};
 
 use crate::lower::Lowerer;
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
@@ -23,17 +23,17 @@ pub(crate) enum Value {
 }
 
 /// A name with what belongs to it.
-struct Name {
-    node: Rc<Tree>,
-    subscripts: Vec<Rc<Tree>>,
+pub(crate) struct Name {
+    pub node: Rc<Tree>,
+    pub subscripts: Vec<Rc<Tree>>,
     /// Reference modification.
-    modifier: Option<Rc<Tree>>,
+    pub modifier: Option<Rc<Tree>>,
 }
 
 impl Lowerer<'_> {
     // -- names ---------------------------------------------------------------
 
-    fn name(&self, node: &Rc<Tree>) -> Result<Name> {
+    pub fn name(&self, node: &Rc<Tree>) -> Result<Name> {
         let (mut node, mut modifier) = (node.clone(), None);
         loop {
             match node.name().unwrap_or_default() {
@@ -61,36 +61,70 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The level 88 which a name stands for, if it does.
-    pub fn condition_name(&self, node: &Rc<Tree>) -> Option<usize> {
-        match self.definition(&self.name(node).ok()?.node) {
-            Ok(Some(Definition::Condition(i))) => Some(i),
+    /// The level 88 which a name stands for, if it does, and its program.
+    pub fn condition_name(&self, node: &Rc<Tree>) -> Option<(ProgramId, usize)> {
+        match self.resolved(&self.name(node).ok()?.node) {
+            Ok(Some(Target { program, definition: Definition::Condition(i) })) => Some((program, i)),
             _ => None,
         }
     }
 
     /// The item which a level 88 is for, with the subscripts given to it.
-    pub fn conditional_variable(&self, node: &Rc<Tree>, condition: usize) -> Result<Place> {
+    pub fn conditional_variable(&self, node: &Rc<Tree>, (program, condition): (ProgramId, usize)) -> Result<Place> {
         let name = self.name(node)?;
         if name.modifier.is_some() {
             return unsupported(node);
         }
-        let item = self.program.conditions[condition].item;
-        self.place_of(Some(Definition::Item(item)), &name.node, self.subscripts(&name.subscripts)?)
+        let Some((_, there)) = self.around(program) else { return unsupported(node) };
+        let definition = Definition::Item(there.program.conditions[condition].item);
+        self.place_in(Some(Target { program, definition }), &name.node, self.subscripts(&name.subscripts)?)
     }
 
     pub fn place(&self, node: &Rc<Tree>) -> Result<Place> {
         let name = self.name(node)?;
         let subscripts = self.subscripts(&name.subscripts)?;
-        let mut place = self.place_of(self.definition(&name.node)?, &name.node, subscripts)?;
+        self.place_with(name, subscripts)
+    }
+
+    fn place_with(&self, name: Name, subscripts: Vec<Expression>) -> Result<Place> {
+        let mut place = self.place_in(self.resolved(&name.node)?, &name.node, subscripts)?;
         if let Some(m) = name.modifier {
-            if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_))) {
+            if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_))) || is_floating(&place) {
                 return error(&m, format!("{} has no characters to take a part of", place.name));
             }
             place.part = Some(Box::new(self.modifier(&m)?));
             place.kind = Rc::new(Kind::Text);
         }
         Ok(place)
+    }
+
+    /// What an argument of a function stands for, if it has the subscript ALL.
+    pub fn every(&self, node: &Rc<Tree>) -> Option<Result<Every>> {
+        let name = self.name(node).ok().filter(|n| n.subscripts.iter().any(is_all))?;
+        Some(self.every_of(name))
+    }
+
+    fn every_of(&self, name: Name) -> Result<Every> {
+        let node = name.node.clone();
+        let all: Vec<bool> = name.subscripts.iter().map(is_all).collect();
+        let first = |s| if is_all(s) { Ok(Expression::Number(Decimal::new(1, 0))) } else { self.subscript(s) };
+        let subscripts = name.subscripts.iter().map(first).collect::<Result<_>>()?;
+        let mut place = self.place_with(name, subscripts)?;
+        let Some(item) = place.item else { return unsupported(&node) };
+        let mut is_all = all.iter();
+        place.subscripts.retain(|_| !is_all.next().expect("there are as many"));
+        // The item can be that of a program around this one.
+        let owner = self.owner(&place);
+        let (up, _) = self.around(owner.id).expect("it is this one or around it");
+        let mut tables = Vec::new();
+        for ((table, stride, max), _) in owner.tables(item)?.into_iter().zip(&all).filter(|(_, all)| **all) {
+            let count = match owner.program.items[table].occurs {
+                Some(o) if o.variable => Expression::Item(self.seen(owner.depending_on(table, &node)?, up)),
+                _ => Expression::Number(Decimal::new(max as i128, 0)),
+            };
+            tables.push(Table { count, max, stride });
+        }
+        Ok(Every { place, tables })
     }
 
     /// What is changed by a statement. A group which has the number of its
@@ -115,12 +149,15 @@ impl Lowerer<'_> {
         Ok(crate::Part { start: start?, length: numbers.next().transpose()? })
     }
 
-    fn subscripts(&self, all: &[Rc<Tree>]) -> Result<Vec<Expression>> {
+    pub fn subscripts(&self, all: &[Rc<Tree>]) -> Result<Vec<Expression>> {
         all.iter().map(|s| self.subscript(s)).collect()
     }
 
     /// `1`, `I` or `I + 1`
     fn subscript(&self, node: &Rc<Tree>) -> Result<Expression> {
+        if is_all(node) {
+            return error(node, "the subscript ALL is only for arguments of functions which can have any number of them");
+        }
         let parts = match parts(node).as_slice() {
             [Part::Node(n)] => parts(n),
             _ => return unsupported(node),
@@ -239,11 +276,10 @@ impl Lowerer<'_> {
 
     fn named(&self, node: &Rc<Tree>) -> Result<Operand> {
         let name = self.name(node)?;
-        if let Some(Definition::Constant(i)) = self.definition(&name.node)? {
-            if !name.subscripts.is_empty() || name.modifier.is_some() {
-                return unsupported(node);
-            }
-            return self.literal_text(&self.program.constants[i].value, node);
+        if let Some(Target { program, definition: Definition::Constant(i) }) = self.resolved(&name.node)? {
+            let is_plain = name.subscripts.is_empty() && name.modifier.is_none();
+            let Some((_, there)) = self.around(program).filter(|_| is_plain) else { return unsupported(node) };
+            return self.literal_text(&there.program.constants[i].value, node);
         }
         Ok(Operand::Item(self.place(node)?))
     }
@@ -291,9 +327,13 @@ impl Lowerer<'_> {
     }
 }
 
+fn is_all(subscript: &Rc<Tree>) -> bool {
+    upper(subscript) == "ALL"
+}
+
 /// What is between the quotes, with double ones for single ones in it. `None`
 /// if it does not start with one, `Some(None)` if it is not right.
-fn unquoted(text: &str) -> Option<Option<String>> {
+pub(crate) fn unquoted(text: &str) -> Option<Option<String>> {
     let quote = text.chars().next().filter(|c| matches!(c, '"' | '\''))?;
     let inner = text[1..].strip_suffix(quote);
     Some(inner.and_then(|inner| {
@@ -307,7 +347,7 @@ pub(crate) fn as_number(value: Value, node: &Tree) -> Result<Expression> {
         Value::Expression(e) => Ok(e),
         Value::Operand(Operand::Number(n, _)) => Ok(Expression::Number(n)),
         Value::Operand(Operand::Figurative(Figurative::Zero)) => Ok(Expression::Number(Decimal::ZERO)),
-        Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_)) => Ok(Expression::Item(p)),
+        Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) => Ok(Expression::Item(p)),
         Value::Operand(_) => error(node, format!("{} is not a number", upper(node))),
     }
 }
@@ -329,6 +369,20 @@ fn power(base: Expression, exponent: Expression, node: &Tree) -> Result<Expressi
     Ok((1..times).fold(base.clone(), |out, _| binary(Operator::Multiply, out, base.clone())))
 }
 
+pub(crate) fn is_floating(place: &Place) -> bool {
+    matches!(&*place.kind, Kind::Floating(_))
+}
+
+/// Whether it is computed with COMP-1 or COMP-2 items.
+pub(crate) fn has_floating(e: &Expression) -> bool {
+    match e {
+        Expression::Item(p) => is_floating(p),
+        Expression::Number(_) | Expression::Value(_) | Expression::Function(_) => false,
+        Expression::Negate(e) => has_floating(e),
+        Expression::Binary { left, right, .. } => has_floating(left) || has_floating(right),
+    }
+}
+
 /// The most decimals of an operand, except for divisors.
 pub(crate) fn decimals(e: &Expression) -> u32 {
     match e {
@@ -345,6 +399,8 @@ pub(crate) fn decimals(e: &Expression) -> u32 {
 fn form_of(place: &Place) -> Form {
     match &*place.kind {
         Kind::Number(n) => n.form(),
+        // All of its digits are used.
+        Kind::Floating(_) => Form { integer: 0, decimals: 0 },
         _ => unreachable!("only made of numbers"),
     }
 }

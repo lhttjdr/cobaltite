@@ -1,0 +1,53 @@
+# Fujitsu NetCOBOL, 32-bit. From the COBOL文法書 (B1WD-1361), 1.3.5 and 5.4.12 to
+# 5.4.15, with its defaults BINARY(WORD) and SYNC(FJ).
+format = 1
+name = "FUJITSU"
+syntax = "FUJITSU"
+extends = ["common"]
+
+[storage]
+placing = "slack-before-group"
+address = 4
+index = 4
+procedure-pointer = 4
+bit = "packed"
+
+[storage.binary]
+signed = { 4 = 2, 9 = 4, 18 = 8 }
+unsigned = { 4 = 2, 9 = 4, 18 = 8 }
+
+[storage.comp-5]
+signed = { 4 = 2, 9 = 4, 18 = 8 }
+unsigned = { 4 = 2, 9 = 4, 18 = 8 }
+characters = "none"
+
+[storage.comp-x]
+digits = "none"
+characters = "none"
+
+[storage.sync]
+on-group = "inherited"
+binary = { 2 = 2, 8 = 4 }
+address = 1                      # the clause has no effect
+index = 4
+procedure-pointer = 8
+float = 4
+double = 8
+other = { 1 = 4, 2 = 2, 16 = 4 }
+
+[names]
+assign-to-items = true
+
+[types]
+compute-addresses = false
+
+[evidence]
+"storage.placing" = "manual"
+"storage.address" = "manual"
+"storage.index" = "manual"
+"storage.procedure-pointer" = "manual"
+"storage.bit" = "manual"
+"storage.binary" = "manual"
+"storage.comp-5" = "manual"
+"storage.comp-x" = "manual"
+"storage.sync" = "manual"

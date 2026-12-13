@@ -1,0 +1,149 @@
+//! `--input`: programs which get their input from a description.
+
+use std::path::PathBuf;
+use std::process::Command;
+
+/// A folder for a test, and how the tool is executed there.
+struct Place(PathBuf);
+
+impl Place {
+    fn new(name: &str) -> Place {
+        let folder = std::env::temp_dir().join(format!("cobaltite-input-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        Place(folder)
+    }
+
+    fn write(&self, name: &str, text: &str) {
+        std::fs::write(self.0.join(name), text).unwrap();
+    }
+
+    /// The exit status, what is displayed, and the messages.
+    fn run(&self, arguments: &[&str]) -> (i32, String, String) {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&self.0).output().unwrap();
+        let text = |b: Vec<u8>| String::from_utf8(b).unwrap().replace("\r\n", "\n");
+        (out.status.code().unwrap(), text(out.stdout), text(out.stderr))
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn running_with_a_description() {
+    let p = Place::new("run");
+    p.write(
+        "p.cob",
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(4).\n01 D PIC 9(6).\n\
+         LINKAGE SECTION.\n01 K PIC X(2).\nPROCEDURE DIVISION USING K.\n    ACCEPT A.\n    ACCEPT D FROM DATE.\n    DISPLAY K A D.\n    ACCEPT A.\n    STOP RUN.\n",
+    );
+    p.write("in.toml", "format = 1\nname = 'first'\naccept = ['one']\nnow = 2024-05-17T10:00:00Z\nparameters = [{ name = 'K', value = 'k' }]\ncalls = [{ program = 'X' }]\n");
+    let (code, out, messages) = p.run(&["run", "--format", "FREE", "--input", "in.toml", "p.cob"]);
+    assert_eq!((code, out.as_str()), (3, "k one 240517\n"), "{messages}");
+    assert!(messages.contains("p.cob:13:5: the description of the input has 1 values for ACCEPT, but this is another one"), "{messages}");
+    assert!(messages.contains("first: not used: the call of X in line 6"), "{messages}");
+
+    let (code, _, messages) = p.run(&["run", "--format", "FREE", "--input", "none.toml", "p.cob"]);
+    assert!(code == 2 && messages.starts_with("none.toml: "), "{messages}");
+    let (code, _, messages) = p.run(&["run", "--format", "FREE", "--input", "in.toml", "--input", "in.toml", "p.cob"]);
+    assert_eq!((code, messages.as_str()), (2, "run takes only one --input.\n"));
+}
+
+const SQL: &str = "IDENTIFICATION DIVISION.
+PROGRAM-ID. Q.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    EXEC SQL INCLUDE SQLCA END-EXEC.
+01 TABNAME PIC X(8).
+01 ID-NO PIC S9(4) COMP VALUE 7.
+01 TXT PIC X(60) VALUE SPACES.
+PROCEDURE DIVISION.
+MAIN SECTION.
+    EXEC SQL SELECT NAME INTO :TABNAME FROM CONFIG END-EXEC.
+    IF SQLCODE NOT = 0
+        PERFORM NONE
+    ELSE
+        STRING 'DELETE FROM ' TABNAME DELIMITED BY SIZE INTO TXT
+        PERFORM CLEAR
+    END-IF.
+    STOP RUN.
+CLEAR SECTION.
+    EXEC SQL EXECUTE IMMEDIATE :TXT END-EXEC.
+    DISPLAY 'CLEARED ' TABNAME.
+NONE SECTION.
+    EXEC SQL PREPARE S1 FROM 'DELETE FROM OLD' END-EXEC.
+    DISPLAY 'NONE'.
+";
+
+#[test]
+fn sql() {
+    let p = Place::new("sql");
+    p.write("q.cob", SQL);
+    p.write("in.toml", "format = 1\nother-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT ... FROM CONFIG'\nrows = [['T24']]\n");
+    let run = ["run", "--format", "FREE", "--preprocess", "--sql", "db2", "--input", "in.toml", "q.cob"];
+    assert_eq!(p.run(&run), (0, "CLEARED T24     \n".into(), String::new()));
+    let (code, out, messages) = p.run(&["run", "--format", "FREE", "--preprocess", "--sql", "db2", "q.cob"]);
+    assert_eq!((code, out.as_str()), (3, ""));
+    assert!(messages.contains("q.cob:11:5: EXEC SQL is only executed with a description of the input"), "{messages}");
+    // Not translated.
+    let (code, _, messages) = p.run(&["java", "--format", "FREE", "--preprocess", "--sql", "db2", "q.cob"]);
+    assert!(code == 1 && messages.contains("not supported"), "{messages}");
+}
+
+/// What was found with an input is told apart from what always holds.
+#[test]
+fn dynamic_sql() {
+    let p = Place::new("dynamic");
+    p.write("q.cob", SQL);
+    let with = |table: &str| format!("format = 1\nother-sql = {{ sqlcode = 0 }}\n[[sql]]\nstatement = 'SELECT ... FROM CONFIG'\nrows = [['{table}']]\n");
+    p.write("a.toml", &with("T24"));
+    p.write("b.toml", &with("T25"));
+    p.write("c.toml", "format = 1\nname = 'nothing'\n");
+    let run = |more: &[&str]| p.run(&[&["sql", "--format", "FREE", "--preprocess", "--sql", "db2", "q.cob"], more].concat());
+    // Without the folder.
+    let short = |text: String| text.replace(&format!("{}{}", p.0.display(), std::path::MAIN_SEPARATOR), "");
+    let (code, out, messages) = run(&["--input", "a.toml", "--input", "b.toml"]);
+    assert_eq!((code, messages.as_str()), (0, ""));
+    let expected = "PROGRAM Q
+  q.cob:20:5: EXECUTE IMMEDIATE :TXT
+      DELETE FROM T24
+          with a.toml
+      DELETE FROM T25
+          with b.toml
+  q.cob:23:5: PREPARE S1 FROM 'DELETE FROM OLD'
+      was not executed
+  Tables, as the program itself tells:
+      MAIN reads CONFIG
+      CLEAR writes SQL which is not known
+  Tables, only known from these inputs:
+      CLEAR writes T24, with a.toml
+      CLEAR writes T25, with b.toml
+
+Other inputs can lead to other SQL.
+";
+    assert_eq!(short(out), expected);
+    // What ends with an error does not hide the others.
+    let (code, out, messages) = run(&["--input", "c.toml", "--input", "a.toml", "--all"]);
+    assert_eq!(code, 3);
+    assert!(messages.contains("the description of the input has no answer for SELECT NAME INTO"), "{messages}");
+    assert!(messages.contains("nothing: what comes after this was not executed"), "{messages}");
+    let all = "nothing
+  q.cob:11:5: SELECT NAME INTO :TABNAME FROM CONFIG
+      ended with an error
+
+a.toml
+  q.cob:11:5: SELECT NAME INTO :TABNAME FROM CONFIG
+      SQLCODE 0
+  q.cob:20:5: EXECUTE IMMEDIATE :TXT
+      is DELETE FROM T24
+      SQLCODE 0
+
+PROGRAM Q
+";
+    let out = short(out);
+    assert!(out.starts_with(all) && out.contains("CLEAR writes T24, with a.toml"), "{out}");
+    let (code, _, messages) = run(&[]);
+    assert_eq!((code, messages.as_str()), (2, "sql needs at least one --input, see docs/input.md.\n"));
+}

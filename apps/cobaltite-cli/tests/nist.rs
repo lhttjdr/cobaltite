@@ -122,12 +122,16 @@ fn is_reel_statement(line: &str) -> bool {
     line.contains("ADD 1 TO REELUNIT-NUMBER") || line.contains("CLOSE SQ-FS")
 }
 
-/// The programs it has a CALL of.
-fn calls(text: &str) -> BTreeSet<String> {
+/// The programs it may call. The name can also be in an item, so these are all its
+/// literals, if it has a CALL. Most are not names of programs. Its own name is in its
+/// report.
+fn calls(program: &str, text: &str) -> BTreeSet<String> {
     let code: Vec<&str> = text.lines().filter(|l| l.as_bytes().get(6) == Some(&b' ')).map(|l| &l[7..]).collect();
     let code = code.join("\n");
-    let names = code.split("CALL").skip(1).filter_map(|rest| rest.trim_start().strip_prefix('"')?.split('"').next());
-    names.map(String::from).collect()
+    if !code.contains("CALL ") {
+        return BTreeSet::new();
+    }
+    code.split('"').filter(|literal| *literal != program).map(String::from).collect()
 }
 
 struct Suite {
@@ -179,7 +183,7 @@ impl Suite {
             };
             fs::write(sources.join(target), &text).unwrap();
             if extension == "CBL" {
-                direct.insert(program.to_string(), calls(&text));
+                direct.insert(program.to_string(), calls(program, &text));
             }
         }
         let mut called = BTreeMap::new();

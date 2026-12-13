@@ -49,7 +49,7 @@ impl FilenameFilter for IsCopybookNamed {
         if eq_ignore_case(&self.file_name, name) {
             return true;
         }
-        let is_copybook = CobolFiles::global().is_copybook(name);
+        let is_copybook = CobolFiles::with_current(|f| f.is_copybook(name));
         let names_match = eq_ignore_case(name_of(name), name_of(&self.file_name));
         is_copybook && names_match
     }
@@ -67,9 +67,19 @@ struct IsSourceNamed(String);
 
 impl FilenameFilter for IsSourceNamed {
     fn accept(&self, dir: &Path, name: &str) -> bool {
-        CobolFiles::global().is_cobol_file_name(name)
+        CobolFiles::with_current(|f| f.is_cobol_file_name(name))
             && eq_ignore_case(name_of(name), name_of(&self.0))
             && !cobaltite_core::util::is_program(dir.join(name))
+    }
+}
+
+/// Accepts those which come with us, whatever the extensions of copybooks are.
+/// Not in Java.
+struct IsBuiltInNamed(String);
+
+impl FilenameFilter for IsBuiltInNamed {
+    fn accept(&self, dir: &Path, name: &str) -> bool {
+        cobaltite_copybooks::is_built_in(dir) && eq_ignore_case(name, &format!("{}.cpy", name_of(&self.0)))
     }
 }
 
@@ -113,9 +123,10 @@ pub fn locate_by_name(
         return found;
     }
     let named_as_source = util::and(vec![util::exclude(source_file), Box::new(IsSourceNamed(text_name.into()))]);
+    let built_in: Box<dyn FilenameFilter> = Box::new(IsBuiltInNamed(text_name.into()));
     util::offset_paths(library_name, copybook_paths).iter().find_map(|folder| {
         let folder = std::slice::from_ref(folder);
-        util::find(folder, &*filter, &util::first).or_else(|| util::find(folder, &*named_as_source, &util::first))
+        [&filter, &named_as_source, &built_in].iter().find_map(|f| util::find(folder, &***f, &util::first))
     })
 }
 

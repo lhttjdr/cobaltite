@@ -136,3 +136,21 @@ fn grammar_errors_name_the_rule_and_line() {
     let e = cobaltite_grammars::build_grammars_from(&sources, Default::default()).err().unwrap().to_string();
     assert!(e.contains("cics") && e.contains("cicsStatement") && e.contains("undefinedRule"), "{}", e);
 }
+
+/// A grammar of a user, which only has what is different.
+#[test]
+fn extending_a_grammar() {
+    let build = |text: &str| {
+        let mut sources = cobaltite_grammars::GrammarSources::default();
+        sources.extensions.push(cobaltite_grammars::GrammarSource { name: "Our.kg".into(), text: text.into() });
+        cobaltite_grammars::build_grammars_from(&sources, Default::default()).map(|(g, _)| g).map_err(|e| e.to_string())
+    };
+    let wrong = |text: &str| build(text).map(|_| ()).unwrap_err();
+    assert!(build("grammar Our extends Cobol.\nextend def verb = 'FETCH-RATE' end\n").is_ok());
+    let e = wrong("grammar Our extends Cobol.\n\nextend def vreb = 'FETCH-RATE' end\n");
+    assert!(e.contains("Our.kg:3") && e.contains("there is no rule vreb in Cobol to extend"), "{e}");
+    let e = wrong("grammar Our extends Cobal.\ndef a = NEXT end\n");
+    assert!(e.contains("Our.kg:1") && e.contains("has to extend SQL"), "{e}");
+    let e = wrong("grammar Our extends Cobol.\nextend private def verb = NEXT end\n");
+    assert!(e.contains("cannot have modifiers"), "{e}");
+}

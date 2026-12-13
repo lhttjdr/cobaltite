@@ -274,13 +274,18 @@ impl ContinuationOfLines {
         // literal into tokens. Then push everything we have, except for the
         // next source line, as the logical line.
 
-        let opening_quote =
-            tokens::subtoken(incomplete, 0, 1).with_tags(&[Tag::SEPARATOR]).without_tags(&[Tag::INCOMPLETE]);
-        logical_line.push_back(Item::token(opening_quote));
+        // If the incomplete literal is itself a continuation with nothing but
+        // a quote, that quote was skipped already, and nothing is left to
+        // split. (Java throws here.)
+        if !incomplete.is_empty() {
+            let opening_quote =
+                tokens::subtoken(incomplete, 0, 1).with_tags(&[Tag::SEPARATOR]).without_tags(&[Tag::INCOMPLETE]);
+            logical_line.push_back(Item::token(opening_quote));
 
-        let rest = tokens::subtoken_from(incomplete, 1).without_tags(&[Tag::INCOMPLETE]);
-        for t in TokenSeparationLogic::apply(&rest) {
-            logical_line.push_back(Item::token(t));
+            let rest = tokens::subtoken_from(incomplete, 1).without_tags(&[Tag::INCOMPLETE]);
+            for t in TokenSeparationLogic::apply(&rest) {
+                logical_line.push_back(Item::token(t));
+            }
         }
 
         // The remainder of the line.

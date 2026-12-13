@@ -25,9 +25,15 @@ pub enum Passing {
     Value,
 }
 
-/// A CALL statement.
+/// A CALL statement, or a command of CICS which starts a program: LINK, XCTL,
+/// RETURN TRANSID or START. The only argument of these is the COMMAREA, if
+/// there is one.
 #[derive(Clone, Debug)]
 pub struct Call<P = Rc<Tree>> {
+    pub by_cics: bool,
+    /// It names a transaction, not a program. Which program that starts is in
+    /// [`Options::transactions`].
+    pub is_transaction: bool,
     /// The programs it can call, upper case. Empty if that is not known.
     pub to: Vec<String>,
     /// As it is written.
@@ -36,7 +42,31 @@ pub struct Call<P = Rc<Tree>> {
     pub place: P,
     /// `None` if these are not known.
     pub arguments: Option<Vec<Argument<P>>>,
+    /// What else the program can get.
+    pub parcels: Vec<Parcel<P>>,
     pub(crate) step: StepId,
+}
+
+/// Data which a program leaves for another one: in a container of the channel
+/// which it passes, or with START.
+#[derive(Clone, Debug)]
+pub struct Parcel<P = Rc<Tree>> {
+    pub place: P,
+    pub text: String,
+    /// The channel and the container. `None` for the data of START.
+    pub container: Option<(String, String)>,
+    /// Bytes.
+    pub size: u64,
+}
+
+/// How much a program can take of such data.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Taken {
+    /// The channel, if it is not just the one which was passed, and the
+    /// container. `None` for the data of START.
+    pub container: Option<(Option<String>, String)>,
+    /// Bytes. `None` if that is not known, or if it takes all.
+    pub size: Option<u64>,
 }
 
 #[derive(Clone, Debug)]
@@ -51,6 +81,10 @@ pub struct Argument<P = Rc<Tree>> {
     /// is not known, as for what the program itself gets as a parameter.
     pub room: Option<u64>,
     pub number: Option<Number>,
+    /// Whether these depend on rules which are only assumed.
+    pub assumed: bool,
+    /// It is a numeric literal.
+    pub is_number: bool,
     /// The name, if it is an item passed by reference.
     pub(crate) name: Option<P>,
 }
@@ -60,6 +94,8 @@ pub struct Argument<P = Rc<Tree>> {
 pub struct Number {
     pub form: Form,
     pub scale: i32,
+    /// COMP-5: the order of its bytes is that of the machine.
+    pub is_native: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -121,10 +157,10 @@ pub struct Done {
 /// For the arguments of a call. `None` if it is not known.
 pub type Passed = Vec<Option<Done>>;
 
-/// The programs which can be called from any file, by name, without what is in
-/// them: each says itself what others do for it. Names which several have are
-/// not in it.
-pub type Settled = HashMap<String, Unit<()>>;
+/// The programs which can be called from any file, without what is in them:
+/// each says itself what others do for it. By whether CICS calls them, and by
+/// name. Names which several have are not in it.
+pub type Settled = HashMap<(bool, String), Unit<()>>;
 
 #[derive(Clone, Debug)]
 pub struct Parameter {
@@ -135,6 +171,8 @@ pub struct Parameter {
     /// `None` if not known, or if it varies.
     pub size: Option<u64>,
     pub number: Option<Number>,
+    /// Whether these depend on rules which are only assumed.
+    pub assumed: bool,
     pub effect: Effect,
 }
 
@@ -142,8 +180,14 @@ pub struct Parameter {
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub name: String,
+    /// It is the start, when CICS calls the program. The only parameter is then
+    /// DFHCOMMAREA; there is none if the program does not use that.
+    pub by_cics: bool,
     /// `None` if these are not known.
     pub parameters: Option<Vec<Parameter>>,
+    /// What it takes of the data which are left for it. `None` if not all is
+    /// known. Only for CICS.
+    pub takes: Option<Vec<Taken>>,
 }
 
 /// A remark about an item which is only right if the programs which are
@@ -188,13 +232,20 @@ impl Unit {
             size: a.size,
             room: a.room,
             number: a.number,
+            assumed: a.assumed,
+            is_number: a.is_number,
             name: None,
         };
+        let parcel =
+            |p: &Parcel| Parcel { place: place(&p.place), text: p.text.clone(), container: p.container.clone(), size: p.size };
         let call = |c: &Call| Call {
+            by_cics: c.by_cics,
+            is_transaction: c.is_transaction,
             to: c.to.clone(),
             text: c.text.clone(),
             place: place(&c.place),
             arguments: c.arguments.as_ref().map(|a| a.iter().map(argument).collect()),
+            parcels: c.parcels.iter().map(parcel).collect(),
             step: c.step,
         };
         let pending = |r: &Pending| Pending {
@@ -224,6 +275,8 @@ impl Unit {
 #[derive(Debug)]
 pub(crate) struct Header {
     pub name: String,
+    /// See [`Entry::by_cics`].
+    pub by_cics: bool,
     pub step: StepId,
     pub parameters: Option<Vec<Declared>>,
 }
@@ -236,18 +289,18 @@ pub(crate) struct Declared {
     pub is_optional: bool,
 }
 
-/// The CALL statements of a program. Which programs these call is only known
-/// for literals yet, see [`names_in_items`].
-pub(crate) fn find(model: &Model, id: ProgramId) -> Vec<Call> {
+/// The calls of a program. Which programs these call is only known for literals
+/// yet, see [`names_in_items`].
+pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call> {
     let p = &model.programs[id];
-    let targets: HashMap<*const Tree, Target> = p
-        .references
-        .iter()
-        .filter_map(|r| if let Outcome::Resolved(t) = r.outcome { Some((Rc::as_ptr(&r.node), t)) } else { None })
-        .collect();
+    let targets = resolved(p);
     let mut out = Vec::new();
     for (step, s) in p.flow.steps.iter().enumerate() {
         let StepKind::Statement(statement) = &s.kind else { continue };
+        if let Some(exec) = statement.child_named("execCICSStatement") {
+            out.extend(command(model, &targets, &exec, step, options));
+            continue;
+        }
         let Some(call) = statement.child_named("callStatement") else { continue };
         let Some(name) = call.child_named("programName") else { continue };
         let literal = name.child_named("alphanumericLiteral").filter(|_| !name.has_child("concatenatedLiteral"));
@@ -255,18 +308,283 @@ pub(crate) fn find(model: &Model, id: ProgramId) -> Vec<Call> {
         let arguments = match call.child_named("using") {
             None => Some(Vec::new()),
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
-            Some(u) => Some(arguments(model, &targets, &u)),
+            Some(u) => Some(arguments(model, &targets, &u, &options.rules)),
         };
-        out.push(Call { to, text: text_of(&name), place: name, arguments, step });
+        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), to, text: text_of(&name), place: name, arguments, step });
     }
     out
+}
+
+/// What the names in a program are.
+fn resolved(p: &Program) -> HashMap<*const Tree, Target> {
+    let target = |r: &Reference| if let Outcome::Resolved(t) = r.outcome { Some((Rc::as_ptr(&r.node), t)) } else { None };
+    p.references.iter().filter_map(target).collect()
 }
 
 fn has_skipped(node: &Rc<Tree>) -> bool {
     node.children().iter().any(|c| is_skipped_text(c) || c.is_node_named("unknown") || (c.is_node() && has_skipped(c)))
 }
 
-fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<Tree>) -> Vec<Argument> {
+/// A command which starts a program.
+fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree>, step: StepId, all: &Options) -> Option<Call> {
+    let s = first_below(exec, "cicsStatement")?;
+    let (passing, is_transaction) = match name_of(&*s.child_named("command")?).as_str() {
+        "LINK" => (Passing::Reference, false),
+        // The program does not come back, so nothing which is changed does.
+        "XCTL" => (Passing::Content, false),
+        "RETURN" | "START" => (Passing::Content, true),
+        _ => return None,
+    };
+    let options = embedded::cics_options(&s);
+    let option = |name: &str| options.iter().find(|(n, _)| n == name);
+    let place = option(if is_transaction { "TRANSID" } else { "PROGRAM" })?.1.clone()?;
+    let arguments = match option("COMMAREA") {
+        _ if !not_understood(exec).is_empty() || first_below(exec, "copyStatement").is_some() => None,
+        // It can tell by how the transaction was started.
+        None if is_transaction => None,
+        None => Some(Vec::new()),
+        Some((_, None)) => None,
+        Some((_, Some(area))) => {
+            let mut a = commarea(model, targets, area, passing);
+            // Without it that is the length of the area.
+            if let Some((_, length)) = option("LENGTH") {
+                a.size = length.as_ref().and_then(|l| stated_length(model, targets, l));
+            }
+            Some(vec![a])
+        }
+    };
+    let name = unquoted(&text_of(&place));
+    let to = if is_transaction { name.and_then(|n| all.transactions.get(&n).cloned()) } else { name };
+    let to = to.into_iter().collect();
+    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), to, text: text_of(&place), place, arguments, step })
+}
+
+fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {
+    let mut a = Argument {
+        text: text_of(area),
+        place: area.clone(),
+        passing,
+        is_omitted: false,
+        size: None,
+        room: None,
+        number: None,
+        assumed: false,
+        is_number: false,
+        name: None,
+    };
+    if let Some((name, owner, i)) = item_in(model, targets, area) {
+        // It can be a part of it.
+        if !a.text.contains('(') {
+            let layout = owner.items[i].layout;
+            a.size = layout.map(|l| l.total());
+            a.room = room(owner, i);
+            a.number = number(&owner.items[i]);
+        }
+        a.name = Some(name).filter(|_| passing == Passing::Reference);
+    }
+    a
+}
+
+/// The item of which the name comes first in the value of an option. Not for
+/// `ADDRESS OF A` and the like.
+fn item_in<'a>(model: &'a Model, targets: &HashMap<*const Tree, Target>, value: &Rc<Tree>) -> Option<(Rc<Tree>, &'a Program, ItemId)> {
+    let name = value.child_named("cobolWord")?;
+    match targets.get(&Rc::as_ptr(&name))? {
+        Target { program, definition: Definition::Item(i) } => Some((name, &model.programs[*program], *i)),
+        _ => None,
+    }
+}
+
+/// What a LENGTH option says, if that is a number or the LENGTH OF an item.
+fn stated_length(model: &Model, targets: &HashMap<*const Tree, Target>, value: &Rc<Tree>) -> Option<u64> {
+    let text = text_of(value);
+    if let Ok(n) = text.parse() {
+        return Some(n);
+    }
+    let words = value.children_named("cobolWord");
+    let of = match &words[..] {
+        [length, of, name, ..] if name_of(length) == "LENGTH" && name_of(of) == "OF" => name,
+        [length, name, ..] if name_of(length) == "LENGTH" => name,
+        _ => return None,
+    };
+    match targets.get(&Rc::as_ptr(of))? {
+        Target { program, definition: Definition::Item(i) } if !text.contains('(') => {
+            let p = &model.programs[*program];
+            p.items[*i].layout.filter(|_| !varies(p, *i)).map(|l| l.total())
+        }
+        _ => None,
+    }
+}
+
+/// What programs of CICS leave for each other without a COMMAREA. Needs
+/// [`Program::uses`].
+struct Parcels<'a> {
+    model: &'a Model,
+    id: ProgramId,
+    targets: HashMap<*const Tree, Target>,
+}
+
+/// The options of a command, by name.
+type CicsOptions = Vec<(String, Option<Rc<Tree>>)>;
+
+impl Parcels<'_> {
+    fn commands(&self) -> impl Iterator<Item = (StepId, String, CicsOptions)> + '_ {
+        self.model.programs[self.id].flow.steps.iter().enumerate().filter_map(|(step, s)| {
+            let StepKind::Statement(statement) = &s.kind else { return None };
+            let s = first_below(&statement.child_named("execCICSStatement")?, "cicsStatement")?;
+            Some((step, name_of(&*s.child_named("command")?), embedded::cics_options(&s)))
+        })
+    }
+
+    /// The names which an option can have. `None` if these are not known.
+    fn names(&self, value: &Rc<Tree>) -> Option<Vec<String>> {
+        let text = text_of(value);
+        let names = match text_in(&text) {
+            Some(name) => vec![name],
+            None if text.contains('(') => return None,
+            None => texts(&self.model.programs, self.id, *self.targets.get(&Rc::as_ptr(&value.child_named("cobolWord")?))?)?,
+        };
+        Some(names.into_iter().map(|n| n.trim_end().to_string()).collect())
+    }
+
+    fn area(&self, value: &Rc<Tree>) -> Option<u64> {
+        let (_, p, i) = item_in(self.model, &self.targets, value)?;
+        p.items[i].layout.filter(|_| !text_of(value).contains('(') && !varies(p, i)).map(|l| l.total())
+    }
+
+    fn length(&self, value: &Rc<Tree>) -> Option<u64> {
+        stated_length(self.model, &self.targets, value)
+    }
+
+    /// What is sent with FROM, if nothing changes how long that is.
+    fn sent(&self, options: &CicsOptions, length: &str) -> Option<(Rc<Tree>, u64)> {
+        let from = option(options, "FROM")?.clone()?;
+        let size = match option(options, length) {
+            Some(l) => self.length(l.as_ref()?)?,
+            None => self.area(&from)?,
+        };
+        (!is_converted(options)).then_some((from, size))
+    }
+
+    /// How much there is room for with INTO. A length in an item is taken to be
+    /// right, so that there is no room for more than the area has.
+    fn room(&self, options: &CicsOptions, length: &str) -> Option<u64> {
+        let into = option(options, "INTO")?.as_ref()?;
+        let stated = option(options, length).and_then(|l| self.length(l.as_ref()?));
+        stated.or_else(|| self.area(into)).filter(|_| !is_converted(options))
+    }
+
+    fn left(&self) -> Vec<(Option<StepId>, Parcel)> {
+        let mut out = Vec::new();
+        for (step, command, options) in self.commands() {
+            let is_start = match command.as_str() {
+                "START" => true,
+                "PUT" if option(&options, "APPEND").is_none() => false,
+                _ => continue,
+            };
+            let Some((place, size)) = self.sent(&options, if is_start { "LENGTH" } else { "FLENGTH" }) else { continue };
+            let parcel = |container| Parcel { text: text_of(&place), place: place.clone(), container, size };
+            if is_start {
+                out.push((Some(step), parcel(None)));
+                continue;
+            }
+            let names = |name: &str| self.names(option(&options, name)?.as_ref()?);
+            let (Some(channels), Some(containers)) = (names("CHANNEL"), names("CONTAINER")) else { continue };
+            for channel in &channels {
+                out.extend(containers.iter().map(|c| (None, parcel(Some((channel.clone(), c.clone()))))));
+            }
+        }
+        out
+    }
+
+    fn taken(&self) -> Option<Vec<Taken>> {
+        let mut out = Vec::new();
+        for (_, command, options) in self.commands() {
+            match command.as_str() {
+                "RETRIEVE" if ["INTO", "SET"].iter().any(|o| option(&options, o).is_some()) => {
+                    out.push(Taken { container: None, size: self.room(&options, "LENGTH") });
+                }
+                // This one only asks for the length.
+                "GET" if option(&options, "CONTAINER").is_some() && option(&options, "NODATA").is_none() => {
+                    let size = self.room(&options, "FLENGTH");
+                    let containers = self.names(option(&options, "CONTAINER")?.as_ref()?)?;
+                    let channels = match option(&options, "CHANNEL") {
+                        None => vec![None],
+                        Some(c) => self.names(c.as_ref()?)?.into_iter().map(Some).collect(),
+                    };
+                    for channel in &channels {
+                        out.extend(containers.iter().map(|c| Taken { container: Some((channel.clone(), c.clone())), size }));
+                    }
+                }
+                _ => {}
+            }
+        }
+        Some(out)
+    }
+
+    /// The channels which each of the calls passes.
+    fn channels(&self) -> HashMap<StepId, Vec<String>> {
+        let channel = |(step, _, options): (StepId, String, CicsOptions)| Some((step, self.names(option(&options, "CHANNEL")?.as_ref()?)?));
+        self.commands().filter_map(channel).collect()
+    }
+}
+
+fn option<'a>(options: &'a CicsOptions, name: &str) -> Option<&'a Option<Rc<Tree>>> {
+    options.iter().find(|(n, _)| n == name).map(|(_, v)| v)
+}
+
+/// The data can get another length, or only a part of it is meant.
+fn is_converted(options: &CicsOptions) -> bool {
+    ["FROMCCSID", "FROMCODEPAGE", "INTOCCSID", "INTOCODEPAGE", "BYTEOFFSET", "FMH"].iter().any(|o| option(options, o).is_some())
+}
+
+/// Finds out what the programs which a program starts with CICS get besides a
+/// COMMAREA, and what it takes itself.
+pub(crate) fn parcels(model: &mut Model, id: ProgramId) -> Option<Vec<Taken>> {
+    if !model.programs[id].calls.iter().any(|c| c.by_cics) && !cics::is_used(&model.programs[id].node) {
+        return Some(Vec::new());
+    }
+    let all = Parcels { model, id, targets: resolved(&model.programs[id]) };
+    let (left, channels, taken) = (all.left(), all.channels(), all.taken());
+    for call in model.programs[id].calls.iter_mut().filter(|c| c.by_cics) {
+        let passed = channels.get(&call.step).map(Vec::as_slice).unwrap_or_default();
+        let is_for = |(step, parcel): &&(Option<StepId>, Parcel)| match &parcel.container {
+            // If it can be one of several, it is not known what is in it.
+            Some((channel, _)) => matches!(passed, [one] if one == channel),
+            None => *step == Some(call.step),
+        };
+        call.parcels = left.iter().filter(is_for).map(|(_, p)| p.clone()).collect();
+    }
+    taken
+}
+
+/// Reports a DATALENGTH which is more than the COMMAREA has. CICS checks that
+/// only if the program is in another region.
+pub(crate) fn check_data_lengths(model: &mut Model, id: ProgramId) {
+    let all = Parcels { model, id, targets: resolved(&model.programs[id]) };
+    let wrong = |(_, command, options): (StepId, String, CicsOptions)| {
+        let length = option(&options, "DATALENGTH").filter(|_| command == "LINK")?.clone()?;
+        let area = option(&options, "COMMAREA")?.as_ref()?;
+        let has = match option(&options, "LENGTH") {
+            Some(l) => all.length(l.as_ref()?)?,
+            None => all.area(area)?,
+        };
+        let says = all.length(&length).filter(|&n| n > has)?;
+        Some((length, format!("DATALENGTH is {says}, but the COMMAREA has only {}", bytes(has))))
+    };
+    let wrong: Vec<_> = all.commands().filter_map(wrong).collect();
+    for (place, text) in wrong {
+        model.programs[id].issue(Certainty::Remark, &place, text);
+    }
+}
+
+/// See [`Argument::room`].
+fn room(p: &Program, item: ItemId) -> Option<u64> {
+    let layout = p.items[item].layout.filter(|l| !l.moves && has_own_storage(p, item))?;
+    Some(end_of_record(p, item)?.saturating_sub(layout.offset))
+}
+
+fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<Tree>, rules: &Rules) -> Vec<Argument> {
     let mut out = Vec::new();
     for group in using.children().into_iter().filter(|c| c.is_node()) {
         let passing = match group.name() {
@@ -283,6 +601,8 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
                 size: None,
                 room: None,
                 number: None,
+                assumed: false,
+                is_number: false,
                 name: None,
             };
             if let Some(identifier) = place.child_named("identifier") {
@@ -294,9 +614,7 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
                         let layout = owner.items[i].layout;
                         a.size = layout.map(|l| if is_element { l.size } else { l.total() });
                         a.room = match passing {
-                            Passing::Reference => layout
-                                .filter(|l| !l.moves && has_own_storage(owner, i))
-                                .and_then(|l| Some(end_of_record(owner, i)?.saturating_sub(l.offset))),
+                            Passing::Reference => room(owner, i),
                             _ => a.size,
                         };
                         a.number = number(&owner.items[i]);
@@ -305,6 +623,10 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
                 }
             } else if let Some(l) = place.child_named("literal").filter(|l| first_below(l, "concatenatedLiteral").is_none()) {
                 a.size = first_below(&l, "alphanumericLiteral").and_then(|l| length(&text_of(&l)));
+                a.is_number = first_below(&l, "numericLiteral").is_some_and(|l| !l.has_child("identifier"));
+                if a.is_number && rules.numeric_arguments == Some(NumericArguments::GnuCobol) {
+                    (a.size, a.number) = numeric_literal(&text_of(&l)).unzip();
+                }
                 a.room = a.size;
             }
             out.push(a);
@@ -349,6 +671,33 @@ fn has_own_storage(p: &Program, item: ItemId) -> bool {
     !matches!(record.section, Section::Linkage | Section::Other) && first_below(&record.node, "basedClause").is_none()
 }
 
+/// The bytes which GnuCOBOL passes for a number, and what they are: COMP-5,
+/// with the digits after the point as if it was not there. `None` for anything
+/// else than digits, a point and a sign. Measured with cobc 3.2.
+fn numeric_literal(text: &str) -> Option<(u64, Number)> {
+    let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let (whole, decimals) = digits.split_once(['.', ',']).unwrap_or((digits, ""));
+    if digits.is_empty() || !whole.chars().chain(decimals.chars()).all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    // Four bytes if it fits; never if it has a point.
+    let size = if text.parse::<i32>().is_ok() { 4 } else { 8 };
+    Some((size, Number { form: Form::Binary, scale: decimals.len() as i32, is_native: true }))
+}
+
+/// Reports numeric literals which the compiler does not know how to pass,
+/// whatever program gets them.
+pub(crate) fn check_literals(p: &mut Program, rules: &Rules) {
+    if rules.numeric_arguments != Some(NumericArguments::OnlyByValue) {
+        return;
+    }
+    let all = p.calls.iter().flat_map(|c| c.arguments.iter().flatten());
+    let wrong: Vec<Argument> = all.filter(|a| a.is_number && a.passing != Passing::Value).cloned().collect();
+    for a in wrong {
+        p.issue(Certainty::Remark, &a.place, format!("{} is a number, which not all compilers can pass other than BY VALUE", a.text));
+    }
+}
+
 /// The characters in a literal.
 fn length(text: &str) -> Option<u64> {
     let quote = text.chars().next().filter(|c| matches!(c, '"' | '\'') && text.is_ascii())?;
@@ -360,6 +709,9 @@ fn number(item: &DataItem) -> Option<Number> {
     if item.is_group() {
         return None;
     }
+    if item.layout.is_some_and(|l| item.usage.as_native(l.size).is_some()) {
+        return Some(Number { form: Form::Binary, scale: 0, is_native: true });
+    }
     let form = match item.usage {
         Usage::Display => Form::Display,
         Usage::Binary | Usage::NativeBinary | Usage::CompX => Form::Binary,
@@ -367,9 +719,10 @@ fn number(item: &DataItem) -> Option<Number> {
         Usage::Float | Usage::Double => Form::Float,
         _ => return None,
     };
+    let is_native = item.usage == Usage::NativeBinary;
     match &item.picture {
-        Some(p) if p.category == Category::Numeric => Some(Number { form, scale: p.scale }),
-        None if form != Form::Display => Some(Number { form, scale: 0 }),
+        Some(p) if p.category == Category::Numeric => Some(Number { form, scale: p.scale, is_native }),
+        None if form != Form::Display => Some(Number { form, scale: 0, is_native }),
         _ => None,
     }
 }
@@ -428,7 +781,11 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
     });
     if let Some(step) = start {
         let name = unquoted(&p.name).unwrap_or_else(|| p.name.clone());
-        out.push(Header { name, step, parameters });
+        out.push(Header { name: name.clone(), by_cics: false, step, parameters });
+        if p.parent.is_none() {
+            let parameters = commarea_parameter(p);
+            out.push(Header { name, by_cics: true, step, parameters });
+        }
     }
     for (step, entry) in entries {
         let Some(entry) = entry else { continue };
@@ -447,9 +804,36 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
                 _ => {}
             }
         }
-        out.push(Header { name, step, parameters: Some(parameters).filter(|_| is_known) });
+        out.push(Header { name, by_cics: false, step, parameters: Some(parameters).filter(|_| is_known) });
     }
     out
+}
+
+/// What CICS gives a program: DFHCOMMAREA, if the program uses it.
+fn commarea_parameter(p: &Program) -> Option<Vec<Declared>> {
+    // With this command it gets the address without naming the item.
+    let asks = |s: &Rc<Tree>| {
+        s.child_named("command").is_some_and(|c| name_of(&c) == "ADDRESS")
+            && embedded::cics_options(s).iter().any(|(n, _)| n == "COMMAREA")
+    };
+    if !p.gaps.is_empty() || all_below(&p.node, "cicsStatement").iter().any(asks) {
+        return None;
+    }
+    let is_it = |x: &DataItem| x.section == Section::Linkage && x.parent.is_none() && x.name.as_deref() == Some("DFHCOMMAREA");
+    if let Some(i) = p.items.iter().position(is_it) {
+        let node = p.items[i].name_node.clone()?;
+        // It knows by its length whether there is one.
+        let is_optional = mentions(&p.node, &["EIBCALEN", "DFHEIBLK"]);
+        return Some(vec![Declared { node, item: Some(i), by_value: false, is_optional }]);
+    }
+    // The translator of CICS declares it then. Without CICS it can be any
+    // parameter.
+    (cics::is_used(&p.node) && !mentions(&p.node, &["DFHCOMMAREA"])).then(Vec::new)
+}
+
+/// Whether one of these words is in a program, or in one which it contains.
+fn mentions(node: &Rc<Tree>, words: &[&str]) -> bool {
+    node.tokens().iter().any(|t| counts(t) && words.iter().any(|w| t.text().eq_ignore_ascii_case(w)))
 }
 
 /// The text of a literal, as the name of a program.
@@ -458,23 +842,27 @@ fn unquoted(text: &str) -> Option<String> {
     Some(text.strip_prefix(quote)?.strip_suffix(quote)?.trim().to_uppercase())
 }
 
-/// For a CALL with an item: the programs which that can name. These are known
+/// For a call with an item: the programs which that can name. These are known
 /// if it only gets literals, from its VALUE clause and MOVE statements.
-pub(crate) fn names_in_items(model: &Model, id: ProgramId) -> Vec<Vec<String>> {
+pub(crate) fn names_in_items(model: &Model, id: ProgramId, options: &Options) -> Vec<Vec<String>> {
     let p = &model.programs[id];
-    let targets: HashMap<*const Tree, Target> = p
-        .references
-        .iter()
-        .filter_map(|r| if let Outcome::Resolved(t) = r.outcome { Some((Rc::as_ptr(&r.node), t)) } else { None })
-        .collect();
+    let targets = resolved(p);
     let name = |text: String| text.trim().to_uppercase();
     let of = |call: &Call| -> Option<Vec<String>> {
-        let identifier = call.place.child_named("identifier")?;
-        if first_below(&identifier, "subscript").is_some() || first_below(&identifier, "referenceModifier").is_some() {
-            return None;
-        }
-        let (_, target) = named(&targets, &identifier)?;
+        let target = if call.by_cics {
+            let name = call.place.child_named("cobolWord").filter(|_| !call.text.contains('('))?;
+            *targets.get(&Rc::as_ptr(&name))?
+        } else {
+            let identifier = call.place.child_named("identifier")?;
+            if first_below(&identifier, "subscript").is_some() || first_below(&identifier, "referenceModifier").is_some() {
+                return None;
+            }
+            named(&targets, &identifier)?.1
+        };
         let mut names: Vec<String> = texts(&model.programs, id, target)?.into_iter().map(name).collect();
+        if call.is_transaction {
+            names = names.iter().map(|n| options.transactions.get(n).cloned()).collect::<Option<_>>()?;
+        }
         names.sort();
         names.dedup();
         Some(names)
@@ -566,10 +954,11 @@ pub(crate) fn entry(p: &Program, header: &Header, effect: &dyn Fn(ItemId, StepId
             is_optional: d.is_optional || is_tested,
             size: item.filter(|_| !varies(p, d.item.unwrap_or_default())).and_then(|x| x.layout).map(|l| l.total()),
             number: item.and_then(number),
+            assumed: false,
             effect,
         }
     };
-    Entry { name: header.name.clone(), parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()) }
+    Entry { name: header.name.clone(), by_cics: header.by_cics, takes: None, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()) }
 }
 
 impl Effect {
@@ -605,8 +994,8 @@ struct Does {
 
 struct Linker<'a, P> {
     files: &'a [Vec<Unit<P>>],
-    /// Those which can be called from everywhere.
-    public: HashMap<&'a str, Vec<EntryId>>,
+    /// Those which can be called from everywhere, by [`Entry::by_cics`] and name.
+    public: HashMap<(bool, &'a str), Vec<EntryId>>,
     does: HashMap<(EntryId, usize), Does>,
 }
 
@@ -620,7 +1009,9 @@ pub fn link<P: Clone>(files: &[Vec<Unit<P>>]) -> Vec<Vec<Finding<P>>> {
 pub fn link_all<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Vec<Finding<P>>>, Settled) {
     let l = Linker::new(files);
     let findings = (0..files.len()).map(|f| (0..files[f].len()).flat_map(|u| l.findings(f, u)).collect()).collect();
-    let one = |(name, ids): (&&str, &Vec<EntryId>)| if let [id] = ids[..] { Some((name.to_string(), l.settled(id))) } else { None };
+    let one = |(&(by_cics, name), ids): (&(bool, &str), &Vec<EntryId>)| {
+        if let [id] = ids[..] { Some(((by_cics, name.to_string()), l.settled(id))) } else { None }
+    };
     let settled = l.public.iter().filter_map(one).collect();
     (findings, settled)
 }
@@ -629,8 +1020,9 @@ pub fn link_all<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Vec<Finding<P>>>, Sett
 /// given what there is in other files.
 pub fn passed(model: &Model, others: &Settled) -> Vec<Vec<Passed>> {
     let own: Vec<Unit<()>> = summarize(model).iter().map(|u| u.at(&|_| ())).collect();
-    let names: HashSet<&String> = own.iter().flat_map(|u| &u.calls).flat_map(|c| &c.to).collect();
-    let others: Vec<Vec<Unit<()>>> = names.into_iter().filter_map(|n| others.get(n)).map(|u| vec![u.clone()]).collect();
+    let names: HashSet<(bool, String)> =
+        own.iter().flat_map(|u| &u.calls).flat_map(|c| c.to.iter().map(|n| (c.by_cics, n.clone()))).collect();
+    let others: Vec<Vec<Unit<()>>> = names.iter().filter_map(|n| others.get(n)).map(|u| vec![u.clone()]).collect();
     let files: Vec<Vec<Unit<()>>> = [own].into_iter().chain(others).collect();
     let l = Linker::new(&files);
     let of = |u: usize, c: usize| -> Passed {
@@ -647,7 +1039,7 @@ impl<'a, P: Clone> Linker<'a, P> {
         for (f, units) in files.iter().enumerate() {
             for (u, unit) in units.iter().enumerate().filter(|(_, unit)| unit.parent.is_none()) {
                 for (e, entry) in unit.entries.iter().enumerate() {
-                    l.public.entry(&entry.name).or_default().push((f, u, e));
+                    l.public.entry((entry.by_cics, &entry.name)).or_default().push((f, u, e));
                 }
             }
         }
@@ -683,13 +1075,14 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     /// The program with a name, as seen from another one. `None` if there is
     /// none, or if it is not known which of several it is.
-    fn find(&self, f: usize, from: usize, name: &str) -> Option<EntryId> {
+    fn find(&self, f: usize, from: usize, by_cics: bool, name: &str) -> Option<EntryId> {
         let units = &self.files[f];
-        let mut scope = Some(from);
+        // CICS does not know the programs which are in others.
+        let mut scope = Some(from).filter(|_| !by_cics);
         while let Some(s) = scope {
             let nested = |u: &Unit<P>| u.parent == Some(s) && (s == from || u.is_common);
             let found = units.iter().enumerate().filter(|(_, u)| nested(u)).find_map(|(i, u)| {
-                let e = u.entries.iter().position(|e| e.name == name)?;
+                let e = u.entries.iter().position(|e| !e.by_cics && e.name == name)?;
                 Some((f, i, e))
             });
             if found.is_some() {
@@ -697,7 +1090,7 @@ impl<'a, P: Clone> Linker<'a, P> {
             }
             scope = units[s].parent;
         }
-        match self.public.get(name)?.as_slice() {
+        match self.public.get(&(by_cics, name))?.as_slice() {
             [one] => Some(*one),
             several => {
                 let mut here = several.iter().filter(|id| id.0 == f);
@@ -708,7 +1101,7 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     /// The entries a call can go to, if all are known.
     fn targets(&self, f: usize, u: usize, call: &Call<P>) -> Option<Vec<EntryId>> {
-        let found: Option<Vec<EntryId>> = call.to.iter().map(|n| self.find(f, u, n)).collect();
+        let found: Option<Vec<EntryId>> = call.to.iter().map(|n| self.find(f, u, call.by_cics, n)).collect();
         found.filter(|t| !t.is_empty())
     }
 
@@ -778,8 +1171,13 @@ impl<'a, P: Clone> Linker<'a, P> {
         let mut out = Vec::new();
         for call in &unit.calls {
             for name in &call.to {
-                if let Some(t) = self.find(f, u, name) {
-                    self.compare(call, t, &mut out);
+                match self.find(f, u, call.by_cics, name) {
+                    Some(t) if call.by_cics => {
+                        self.compare_commarea(call, t, &mut out);
+                        self.compare_parcels(call, t, &mut out);
+                    }
+                    Some(t) => self.compare(call, t, &mut out),
+                    None => {}
                 }
             }
         }
@@ -806,9 +1204,8 @@ impl<'a, P: Clone> Linker<'a, P> {
         let (Some(arguments), Some(parameters)) = (&call.arguments, &entry.parameters) else { return };
         let name = &entry.name;
         let mut report = |place: &P, certainty, text| out.push(Finding { place: place.clone(), certainty, text });
-        let many = |n: usize, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
         if arguments.len() > parameters.len() {
-            let text = format!("{name} has only {}, but gets {}", many(parameters.len(), "parameter"), many(arguments.len(), "argument"));
+            let text = format!("{name} has only {}, but gets {}", many(parameters.len() as u64, "parameter"), many(arguments.len() as u64, "argument"));
             report(&call.place, Certainty::Remark, text);
         }
         let is_complete = self.unit(to).is_complete;
@@ -832,8 +1229,8 @@ impl<'a, P: Clone> Linker<'a, P> {
             if p.by_value {
                 continue; // It is converted.
             }
+            let sure = if a.assumed || p.assumed { Certainty::Unsure } else { Certainty::Sure };
             if let (Some(size), Some(needed)) = (a.size, p.size) {
-                let bytes = |n: u64| many(n as usize, "byte");
                 // That is wrong only if it uses more than there is: it may get
                 // the length in another parameter.
                 let extent = if is_complete { does.extent } else { 0 };
@@ -847,7 +1244,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                         bytes(size),
                         if is_beyond || a.room.is_none() { "" } else { ", so also what comes after it" }
                     );
-                    report(&a.place, if is_beyond { Certainty::Sure } else { Certainty::Remark }, text);
+                    report(&a.place, if is_beyond { sure } else { Certainty::Remark }, text);
                     continue;
                 }
                 if needed > size {
@@ -856,17 +1253,95 @@ impl<'a, P: Clone> Linker<'a, P> {
                     continue;
                 }
             }
-            if let (Some(x), Some(y)) = (a.number, p.number) {
-                let certainty = if is_used && is_complete { Certainty::Sure } else { Certainty::Remark };
-                if x.form != y.form {
-                    let text = format!("{} is {}, but {} of {name} is {}", a.text, x.form.text(), p.name, y.form.text());
-                    report(&a.place, certainty, text);
-                } else if x.scale != y.scale && x.form != Form::Float {
-                    let text =
-                        format!("{} has {}, but {} of {name} has {}", a.text, many(x.scale.max(0) as usize, "decimal"), p.name, y.scale.max(0));
-                    report(&a.place, certainty, text);
-                }
+            let certainty = if is_used && is_complete { sure } else { Certainty::Remark };
+            if let Some((certainty, text)) = compare_numbers(a, p, name, certainty) {
+                report(&a.place, certainty, text);
             }
         }
     }
+
+    /// Whether there is room for what is left for a program.
+    fn compare_parcels(&self, call: &Call<P>, to: EntryId, out: &mut Vec<Finding<P>>) {
+        let entry = self.entry(to);
+        let Some(takes) = entry.takes.as_ref().filter(|_| self.unit(to).is_complete) else { return };
+        for parcel in &call.parcels {
+            let is_it = |t: &&Taken| match (&t.container, &parcel.container) {
+                (Some((channel, name)), Some((c, n))) => name == n && channel.as_ref().is_none_or(|x| x == c),
+                (None, None) => true,
+                _ => false,
+            };
+            let rooms: Option<Vec<u64>> = takes.iter().filter(is_it).map(|t| t.size).collect();
+            // The others can be for something else.
+            let Some(room) = rooms.and_then(|r| r.into_iter().max()).filter(|&r| r < parcel.size) else { continue };
+            let what = parcel.container.as_ref().map_or("data of START".to_string(), |(_, n)| format!("container {n}"));
+            let text = format!("{} has room for only {} of the {what}, but {} has {}", entry.name, bytes(room), parcel.text, bytes(parcel.size));
+            out.push(Finding { place: parcel.place.clone(), certainty: Certainty::Remark, text });
+        }
+    }
+
+    /// The same for what CICS passes.
+    fn compare_commarea(&self, call: &Call<P>, to: EntryId, out: &mut Vec<Finding<P>>) {
+        let entry = self.entry(to);
+        let (Some(arguments), Some(parameters)) = (&call.arguments, &entry.parameters) else { return };
+        let name = &entry.name;
+        let is_complete = self.unit(to).is_complete;
+        let does = self.does.get(&(to, 0)).copied().unwrap_or_default();
+        let is_used = does.reads || does.writes || does.needs;
+        let mut report = |place: &P, certainty, text| out.push(Finding { place: place.clone(), certainty, text });
+        let (a, p) = match (arguments.first(), parameters.first()) {
+            (Some(a), Some(p)) => (a, p),
+            (Some(a), None) => return report(&a.place, Certainty::Remark, format!("{name} does not use DFHCOMMAREA, but gets {}", a.text)),
+            (None, Some(p)) => {
+                // It may know that by something else, such as the transaction.
+                if is_used && is_complete && !p.is_optional {
+                    report(&call.place, Certainty::Remark, format!("{name} uses DFHCOMMAREA, but gets no COMMAREA"));
+                }
+                return;
+            }
+            _ => return,
+        };
+        let sure = if a.assumed || p.assumed { Certainty::Unsure } else { Certainty::Sure };
+        if let Some(size) = a.size {
+            // CICS tells the program how much there is, in EIBCALEN. If it does
+            // not look at that, it takes the length for granted.
+            let extent = if is_complete { does.extent } else { 0 };
+            if extent > size {
+                let is_sure = !p.is_optional && a.room.is_some_and(|r| extent > r);
+                let text = format!("{name} uses {} of DFHCOMMAREA, but gets only {} of {}", bytes(extent), bytes(size), a.text);
+                return report(&a.place, if is_sure { sure } else { Certainty::Remark }, text);
+            }
+            if let Some(needed) = p.size.filter(|&n| n > size && !p.is_optional) {
+                let text = format!("{name} gets {} of {}, but its DFHCOMMAREA has {}", bytes(size), a.text, bytes(needed));
+                return report(&a.place, Certainty::Remark, text);
+            }
+        }
+        let certainty = if is_used && is_complete && !p.is_optional { sure } else { Certainty::Remark };
+        if let Some((certainty, text)) = compare_numbers(a, p, name, certainty) {
+            report(&a.place, certainty, text);
+        }
+    }
+}
+
+/// What is wrong if a number is not stored as the program which gets it expects.
+fn compare_numbers<P>(a: &Argument<P>, p: &Parameter, name: &str, certainty: Certainty) -> Option<(Certainty, String)> {
+    let (x, y) = (a.number?, p.number?);
+    if x.form != y.form {
+        return Some((certainty, format!("{} is {}, but {} of {name} is {}", a.text, x.form.text(), p.name, y.form.text())));
+    }
+    if x.scale != y.scale && x.form != Form::Float {
+        let decimals = many(x.scale.max(0), "decimal");
+        return Some((certainty, format!("{} has {decimals}, but {} of {name} has {}", a.text, p.name, y.scale.max(0))));
+    }
+    // The order is not another one on all machines.
+    let text = || format!("{} is passed as COMP-5, but {} of {name} is not, so its bytes may be in another order", a.text, p.name);
+    (a.is_number && x.is_native && !y.is_native).then(|| (Certainty::Remark, text()))
+}
+
+fn many(n: impl Into<i128>, what: &str) -> String {
+    let n = n.into();
+    format!("{n} {what}{}", if n == 1 { "" } else { "s" })
+}
+
+fn bytes(n: u64) -> String {
+    many(n, "byte")
 }

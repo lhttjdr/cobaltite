@@ -1,10 +1,19 @@
 //! Intrinsic functions, and ACCEPT.
 
-use cobaltite_ir::{Input, NumberCall, NumberFunction, Operand, Place, TextCall, TextFunction};
-use cobaltite_runtime::functions::{self, Now};
-use cobaltite_runtime::{move_to, Decimal, Form, Kind, Repr, Source, MAX_DIGITS};
+use cobaltite_ir::{Every, Given, Input, NumberCall, NumberFunction, Operand, Place, TextCall, TextFunction};
+use cobaltite_runtime::functions;
+use cobaltite_runtime::{move_to, Arithmetic, Decimal, Form, Kind, Repr, Source, MAX_DIGITS};
 
 use crate::{Machine, Problem, Result1};
+
+/// `-0.5`
+pub(crate) fn written(n: Decimal) -> String {
+    let scale = n.scale.max(0) as usize;
+    let digits = format!("{:0>width$}", n.rescaled(scale as i32, false).magnitude(), width = scale + 1);
+    let (before, after) = digits.split_at(digits.len() - scale);
+    let (sign, point) = (if n.is_negative() { "-" } else { "" }, if scale > 0 { "." } else { "" });
+    format!("{sign}{before}{point}{after}")
+}
 
 impl Machine<'_> {
     /// An operand without functions.
@@ -15,13 +24,56 @@ impl Machine<'_> {
         }
     }
 
+    /// Goes through all that the subscript ALL stands for.
+    fn each(&self, every: &Every, mut f: impl FnMut(&Place) -> Result1<()>) -> Result1<()> {
+        let mut offsets = vec![0];
+        for t in &every.tables {
+            let n = self.evaluate(&t.count)?.to_integer().unwrap_or(0);
+            if !(1..=t.max as i128).contains(&n) {
+                let name = &every.place.name;
+                return Err(Problem::Text(format!("{name} has {n} occurrences for ALL, and has to have 1 to {}", t.max)));
+            }
+            offsets = offsets.iter().flat_map(|o| (0..n as usize).map(move |i| o + i * t.stride)).collect();
+        }
+        let mut place = every.place.clone();
+        offsets.into_iter().try_for_each(|offset| {
+            place.address = every.place.address + offset;
+            f(&place)
+        })
+    }
+
     fn text_function(&self, call: &TextCall) -> Result1<Vec<u8>> {
-        let mut text = match &call.argument {
-            Some(a) => self.characters(a, 1)?,
-            None => Vec::new(),
-        };
+        let mut texts = Vec::new();
+        for a in &call.arguments {
+            match a {
+                Given::One(a) => texts.push(self.characters(a, 1)?),
+                Given::Every(e) => self.each(e, |p| {
+                    texts.push(self.memory[self.range(p)?].to_vec());
+                    Ok(())
+                })?,
+            }
+        }
+        let mut texts = texts.into_iter();
+        let mut text = texts.next().unwrap_or_default();
         match call.function {
-            TextFunction::CurrentDate => text = (self.now)().text().into_bytes(),
+            TextFunction::CurrentDate => text = self.time()?.text().into_bytes(),
+            // It was just before it started.
+            TextFunction::WhenCompiled => text = self.started.map_or_else(|| self.time(), Ok)?.text().into_bytes(),
+            TextFunction::Character => {
+                let n = self.evaluate(call.number.as_ref().expect("has a number"))?.to_integer().unwrap_or_default();
+                match u8::try_from(n - 1) {
+                    Ok(byte) => text.push(byte),
+                    Err(_) => return Err(Problem::Text(format!("{n} is not a valid argument of the function"))),
+                }
+            }
+            TextFunction::Concatenate => texts.for_each(|t| text.extend(t)),
+            TextFunction::Substitute => {
+                let mut pairs = Vec::new();
+                while let (Some(old), Some(new)) = (texts.next(), texts.next()) {
+                    pairs.push((old, new));
+                }
+                text = functions::substitute(&text, &pairs);
+            }
             TextFunction::UpperCase => text.make_ascii_uppercase(),
             TextFunction::LowerCase => text.make_ascii_lowercase(),
             TextFunction::Reverse => text.reverse(),
@@ -41,64 +93,110 @@ impl Machine<'_> {
         }
     }
 
-    pub(crate) fn number_function(&self, call: &NumberCall) -> Result1<Decimal> {
-        let numbers = call.numbers.iter().map(|e| self.evaluate(e)).collect::<Result1<Vec<_>>>()?;
-        let of = |n: i128| Decimal::new(n, 0);
-        let first = || numbers[0];
-        let integer = || numbers[0].to_integer().unwrap_or_default();
-        let wide = |decimals: i32| {
-            let decimals = decimals.clamp(0, MAX_DIGITS as i32) as u32;
-            Form { integer: MAX_DIGITS - decimals, decimals }
-        };
-        let sum = |a: Decimal, b: Decimal| a.plus(b, wide(a.scale.max(b.scale)));
+    pub(crate) fn number_function<N: Arithmetic>(&self, call: &NumberCall) -> Result1<N> {
+        let mut numbers = Vec::new();
+        for n in &call.numbers {
+            match n {
+                Given::One(e) => numbers.push(self.value_of::<N>(e, None)?),
+                Given::Every(e) => self.each(e, |p| {
+                    numbers.push(self.number(p)?.into());
+                    Ok(())
+                })?,
+            }
+        }
+        let of = |n: i128| N::from(Decimal::new(n, 0));
+        let first = || &numbers[0];
+        let wrong = |n: &N| Problem::Text(match n.decimal() {
+            Some(n) => format!("{} is not a valid argument of the function", written(n)),
+            None => "an argument of the function is not valid".into(),
+        });
+        let integer = |i: usize| numbers[i].decimal().and_then(Decimal::to_integer).ok_or_else(|| wrong(&numbers[i]));
+        // With the decimals which the arguments can have.
+        let decimals = call.form.decimals.min(MAX_DIGITS);
+        let wide = Form { integer: MAX_DIGITS - decimals, decimals };
         // The first one of those which are the same.
         let place = |order: std::cmp::Ordering| {
-            (1..numbers.len()).fold(0, |best, i| if numbers[i].compare(numbers[best]) == order { i } else { best })
+            (1..numbers.len()).fold(0, |best, i| if numbers[i].order(&numbers[best]) == order { i } else { best })
         };
         let (maximum, minimum) = (|| place(std::cmp::Ordering::Greater), || place(std::cmp::Ordering::Less));
-        let valid = |n: Option<i128>| {
-            n.map(of).ok_or_else(|| Problem::Text(format!("{} is not a valid argument of the function", integer())))
-        };
+        let valid = |n: Option<i128>| n.map(of).ok_or_else(|| wrong(first()));
         // It is not a size error for GnuCOBOL.
-        let remainder = |down: bool| match functions::remainder(numbers[0], numbers[1], down) {
+        let remainder = |down: bool| match numbers[0].remainder(&numbers[1], down) {
             Err(f) if self.rules().is_exact => Err(Problem::Text(f.to_string())),
             other => other.map_err(Problem::from),
         };
+        let text = || self.characters(call.text.as_ref().expect("has a text"), 1);
         Ok(match call.function {
             NumberFunction::Length => of(match call.text.as_ref().expect("has a text") {
                 Operand::Item(p) => self.range(p)?.len(),
                 other => self.characters(other, 1)?.len(),
             } as i128),
             NumberFunction::Ord => {
-                let text = self.characters(call.text.as_ref().expect("has a text"), 1)?;
+                let text = text()?;
                 let [one] = text[..] else {
                     return Err(Problem::Text(format!("ORD needs one character, not {}", text.len())));
                 };
                 of(one as i128 + 1)
             }
             NumberFunction::Numval { with_currency } => {
-                let text = self.characters(call.text.as_ref().expect("has a text"), 1)?;
-                functions::numval(&text, with_currency).ok_or_else(|| {
+                let text = text()?;
+                let number = functions::numval(&text, with_currency).ok_or_else(|| {
                     Problem::Text(format!("NUMVAL cannot get a number from {:?}", String::from_utf8_lossy(&text)))
-                })?
+                })?;
+                number.into()
             }
-            NumberFunction::Absolute if first().is_negative() => first().negated(),
-            NumberFunction::Absolute => first(),
-            NumberFunction::Integer => functions::integer_part(first(), true)?,
-            NumberFunction::IntegerPart => functions::integer_part(first(), false)?,
+            NumberFunction::NumvalError { with_currency } => of(functions::numval_error(&text()?, with_currency) as i128),
+            NumberFunction::Absolute if first().order(&of(0)).is_lt() => first().opposite(),
+            NumberFunction::Absolute => first().clone(),
+            NumberFunction::Sign => of(first().order(&of(0)) as i128),
+            NumberFunction::Integer => first().integer_part(true)?,
+            NumberFunction::IntegerPart => first().integer_part(false)?,
+            NumberFunction::FractionPart => first().sum(&first().integer_part(false)?.opposite(), wide)?,
             NumberFunction::Modulo => remainder(true)?,
             NumberFunction::Remainder => remainder(false)?,
-            NumberFunction::Maximum => numbers[maximum()],
-            NumberFunction::Minimum => numbers[minimum()],
+            NumberFunction::Maximum => numbers[maximum()].clone(),
+            NumberFunction::Minimum => numbers[minimum()].clone(),
             NumberFunction::PlaceOfMaximum => of(maximum() as i128 + 1),
             NumberFunction::PlaceOfMinimum => of(minimum() as i128 + 1),
-            NumberFunction::Sum => numbers[1..].iter().try_fold(first(), |a, b| sum(a, *b))?,
-            NumberFunction::Range => sum(numbers[maximum()], numbers[minimum()].negated())?,
-            NumberFunction::Factorial => valid(functions::factorial(integer()))?,
-            NumberFunction::IntegerOfDate => valid(functions::integer_of_date(integer()))?,
-            NumberFunction::DateOfInteger => valid(functions::date_of_integer(integer()))?,
-            NumberFunction::IntegerOfDay => valid(functions::integer_of_day(integer()))?,
-            NumberFunction::DayOfInteger => valid(functions::day_of_integer(integer()))?,
+            NumberFunction::Sum => numbers[1..].iter().try_fold(first().clone(), |a, b| a.sum(b, wide))?,
+            NumberFunction::Range => numbers[maximum()].sum(&numbers[minimum()].opposite(), wide)?,
+            NumberFunction::Factorial => valid(functions::factorial(integer(0)?))?,
+            NumberFunction::IntegerOfDate => valid(functions::integer_of_date(integer(0)?))?,
+            NumberFunction::DateOfInteger => valid(functions::date_of_integer(integer(0)?))?,
+            NumberFunction::IntegerOfDay => valid(functions::integer_of_day(integer(0)?))?,
+            NumberFunction::DayOfInteger => valid(functions::day_of_integer(integer(0)?))?,
+            NumberFunction::DateError => of(functions::date_error(integer(0)?)),
+            NumberFunction::DayError => of(functions::day_error(integer(0)?)),
+            NumberFunction::FullYear { rest } => {
+                let (number, rest) = (integer(0)?, rest as i128);
+                let later = if numbers.len() > 1 { integer(1)? } else { 50 };
+                let now = if numbers.len() > 2 { integer(2)? } else { self.time()?.year as i128 };
+                let year = functions::full_year(number.div_euclid(rest), later, now);
+                valid(year.map(|y| y * rest + number.rem_euclid(rest)))?
+            }
+            NumberFunction::Elementary(e) => first().apply(e)?.ok_or_else(|| wrong(first()))?,
+            NumberFunction::Pi => N::pi(),
+            NumberFunction::Mean => functions::mean(&numbers)?,
+            NumberFunction::Median => functions::median(&numbers)?,
+            NumberFunction::Midrange => functions::midrange(&numbers)?,
+            NumberFunction::Variance => functions::variance(&numbers)?,
+            NumberFunction::StandardDeviation => functions::standard_deviation(&numbers)?,
+            NumberFunction::Annuity => {
+                let culprit = if first().order(&of(0)).is_lt() { 0 } else { 1 };
+                functions::annuity(first(), integer(1)?)?.ok_or_else(|| wrong(&numbers[culprit]))?
+            }
+            NumberFunction::PresentValue => {
+                functions::present_value(first(), &numbers[1..])?.ok_or_else(|| wrong(first()))?
+            }
+            NumberFunction::Random => {
+                let mut state = self.random.get();
+                if !numbers.is_empty() {
+                    state = integer(0)?.try_into().map_err(|_| wrong(first()))?;
+                }
+                let number = functions::random(&mut state);
+                self.random.set(state);
+                number.into()
+            }
         })
     }
 
@@ -125,11 +223,17 @@ impl Machine<'_> {
         if from == Input::Line {
             // What was displayed before can be a question.
             self.out.flush()?;
-            let mut line = Vec::new();
             let converts = self.rules().accepts_numbers;
-            if self.input.read_until(b'\n', &mut line)? == 0 && !converts {
-                return Err(Problem::Text("there is nothing more to ACCEPT".into()));
-            }
+            let line = match self.described_line()? {
+                Some(line) => line,
+                None => {
+                    let mut line = Vec::new();
+                    if self.input.read_until(b'\n', &mut line)? == 0 && !converts {
+                        return Err(Problem::Text("there is nothing more to ACCEPT".into()));
+                    }
+                    line
+                }
+            };
             let end = line.iter().rposition(|b| !matches!(b, b'\n' | b'\r')).map_or(0, |i| i + 1);
             let n = end.min(range.len());
             if converts && !matches!(&*to.kind, Kind::Text) {
@@ -140,7 +244,7 @@ impl Machine<'_> {
             target[..n].copy_from_slice(&line[..n]);
             return Ok(());
         }
-        let now: Now = (self.now)();
+        let now = self.time()?;
         let (number, digits) = match from {
             Input::Line => unreachable!("is done already"),
             Input::Date => (now.date() % 1_000_000, 6),

@@ -8,17 +8,42 @@ use cobaltite_core::trees::Tree;
 use crate::syntax::*;
 use crate::*;
 
-pub(crate) fn programs(tree: &Rc<Tree>, parent: Option<ProgramId>, model: &mut Model) {
+pub(crate) fn programs(tree: &Rc<Tree>, parent: Option<ProgramId>, model: &mut Model, rules: &Rules) {
+    units(tree, parent, &mut Vec::new(), model, rules);
+}
+
+/// `directives`: those which define constants, in this program or before it.
+fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tree>>, model: &mut Model, rules: &Rules) {
     for c in tree.children() {
-        if is_unit(&c) {
+        if c.is_node_named("directive") && parent.is_none() {
+            directives.extend(constant_of_directive(&c).map(|_| c));
+        } else if is_unit(&c) {
             let id = model.programs.len();
-            let p = program(&c, parent, &model.programs);
+            if parent.is_none() {
+                directives.extend(all_below(&c, "directive").into_iter().filter(|d| constant_of_directive(d).is_some()));
+            }
+            let p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, rules);
             model.programs.push(p);
-            programs(&c, Some(id), model);
+            units(&c, Some(id), directives, model, rules);
         } else {
-            programs(&c, parent, model);
+            units(&c, parent, directives, model, rules);
         }
     }
+}
+
+/// The name and the value in `SET CONSTANT name value`, or `DEFINE` in its place.
+fn constant_of_directive(directive: &Rc<Tree>) -> Option<(Rc<Tree>, String)> {
+    let set = first_below(directive, "set").or_else(|| first_below(directive, "define"))?;
+    if let Some(constant) = set.child_named("constant") {
+        let name = constant.child_named("name")?;
+        let text = constant.all_text();
+        let value = text.split_once(name.all_text().as_str())?.1.trim();
+        let value = value.strip_prefix('(').and_then(|v| v.strip_suffix(')')).unwrap_or(value).trim();
+        return Some((name, value.to_string()));
+    }
+    let is_constant = set.all_text().split_whitespace().nth(1).is_some_and(|w| w.eq_ignore_ascii_case("CONSTANT"));
+    let name = set.child_named("cdfVariable").filter(|_| is_constant)?;
+    Some((name, set.child_named("value")?.all_text().trim().to_string()))
 }
 
 /// Like [`first_below`], but stays out of nested programs.
@@ -29,7 +54,7 @@ fn part(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
 }
 
 /// `before`: the programs of the file which come before this one.
-fn program(unit: &Rc<Tree>, parent: Option<ProgramId>, before: &[Program]) -> Program {
+fn program(unit: &Rc<Tree>, parent: Option<ProgramId>, directives: &[Rc<Tree>], before: &[Program], rules: &Rules) -> Program {
     let name = part(unit, "identificationDivision")
         .and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")))
         .map(|n| name_of(&n).trim_matches(['"', '\'']).to_string())
@@ -44,7 +69,8 @@ fn program(unit: &Rc<Tree>, parent: Option<ProgramId>, before: &[Program]) -> Pr
         is_object,
         is_initial: part(unit, "programIdParagraph").is_some_and(|i| says(&i, "INITIAL")),
         all_intrinsic: false,
-        pictures: PictureSettings::default(),
+        // The configuration section applies to contained programs.
+        pictures: parent.map(|p| before[p].pictures.clone()).unwrap_or_default(),
         items: Vec::new(),
         conditions: Vec::new(),
         indexes: Vec::new(),
@@ -66,15 +92,24 @@ fn program(unit: &Rc<Tree>, parent: Option<ProgramId>, before: &[Program]) -> Pr
     if let Some(n) = part(unit, "classIdParagraph").and_then(|i| first_below(&i, "typeParameterizedName")) {
         p.other(&n, "class");
     }
+    for d in directives {
+        let Some((name_node, value)) = constant_of_directive(d) else { continue };
+        let name = name_node.all_text().trim().to_uppercase();
+        p.constants.push(Constant { name: name.clone(), node: d.clone(), name_node, global: true, value, by_directive: true });
+        p.define(&name, Definition::Constant(p.constants.len() - 1));
+    }
     if let Some(d) = part(unit, "environmentDivision") {
         p.environment(&d);
     }
     if let Some(d) = part(unit, "dataDivision") {
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
-        DataBuilder { p: &mut p, before, section, file, open, last, after_gap: false }.walk(&d);
+        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false }.walk(&d);
     }
     if let Some(d) = part(unit, "procedureDivision") {
         p.collect_procedures(&d, None);
+    }
+    if rules.assign_defines_items == Some(true) {
+        p.names_of_files(before);
     }
     p
 }
@@ -86,8 +121,24 @@ impl Program {
 
     fn other(&mut self, node: &Rc<Tree>, kind: &'static str) {
         let name = name_of(node);
-        self.others.push(OtherName { name: name.clone(), name_node: node.clone(), kind });
+        self.others.push(OtherName { name: name.clone(), name_node: node.clone(), kind, global: true });
         self.define(&name, Definition::Other(self.others.len() - 1));
+    }
+
+    /// Items which are only named where a file gets its name.
+    fn names_of_files(&mut self, before: &[Program]) {
+        for f in 0..self.files.len() {
+            let file = &self.files[f];
+            let assigned = file.select.as_ref().and_then(|s| first_below(s, "assignToClause")).and_then(|a| assigned_item(&a));
+            let id = || first_below(&first_below(file.description.as_ref()?, "valueOfFileId")?, "dataName");
+            for node in [assigned, id()].into_iter().flatten() {
+                let name = name_of(&node);
+                if is_word(&name) && !self.names.contains_key(&name) && !is_global_around(self.parent, before, &name) {
+                    self.others.push(OtherName { name: name.clone(), name_node: node, kind: "name of a file", global: false });
+                    self.define(&name, Definition::Other(self.others.len() - 1));
+                }
+            }
+        }
     }
 
     fn environment(&mut self, node: &Rc<Tree>) {
@@ -110,6 +161,7 @@ impl Program {
                         self.utf32_alphabets.push(name_of(&n));
                     }
                 }
+                "programSpecifier" => self.first(&c, "programName", "program"),
                 "classSpecifier" => self.first(&c, "className", "class"),
                 "interfaceSpecifier" => self.first(&c, "interfaceName", "interface"),
                 "delegateSpecifier" => self.first(&c, "delegateName", "delegate"),
@@ -141,6 +193,10 @@ impl Program {
                     if let Some(n) = first_below(&c, "fileName") {
                         let f = self.file(&n);
                         self.files[f].select = Some(c.clone());
+                    }
+                    // A key made of several items has a name of its own.
+                    for k in all_below(&c, "recordKeyDefinition") {
+                        self.first(&k, "identifier", "record key");
                     }
                 }
                 _ => self.environment(&c),
@@ -225,9 +281,35 @@ impl Program {
     }
 }
 
+/// The name in an ASSIGN clause which can be that of an item. After EXTERNAL it is
+/// only for the operating system, and after DYNAMIC, FROM or USING the item has to
+/// be declared.
+fn assigned_item(assign: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let names = |node: &Rc<Tree>, name| node.children_named(name).last().cloned().filter(|_| !declares_itself(node));
+    match assign.child_named("diskClause") {
+        Some(disk) => names(&disk, "dataName").filter(|_| !declares_itself(assign) && !disk.has_child("qualifier")),
+        None => names(assign, "name"),
+    }
+}
+
+fn declares_itself(node: &Rc<Tree>) -> bool {
+    node.child_tokens().iter().any(|t| ["EXTERNAL", "DYNAMIC", "FROM", "USING", "VARYING"].iter().any(|w| t.text().eq_ignore_ascii_case(w)))
+}
+
+fn is_global_around(mut parent: Option<ProgramId>, before: &[Program], name: &str) -> bool {
+    while let Some(p) = parent.map(|id| &before[id]) {
+        if p.names.get(name).is_some_and(|d| d.iter().any(|d| p.is_global(*d))) {
+            return true;
+        }
+        parent = p.parent;
+    }
+    false
+}
+
 struct DataBuilder<'a> {
     p: &'a mut Program,
     before: &'a [Program],
+    rules: &'a Rules,
     section: Section,
     file: Option<usize>,
     /// The items which are still open, from the level 01 item inwards.
@@ -274,6 +356,7 @@ impl DataBuilder<'_> {
                     if let Some(n) = c.child_named("dataName") {
                         self.p.other(&n, "report group");
                     }
+                    self.counters(&c);
                 }
                 "screenDescriptionEntry" | "windowDescriptionEntry" => {
                     if let Some(n) = c.child_named("screenName") {
@@ -292,6 +375,15 @@ impl DataBuilder<'_> {
                     }
                 }
                 _ => self.walk(&c),
+            }
+        }
+    }
+
+    /// VARYING defines what it counts with. Other entries can have the same one.
+    fn counters(&mut self, entry: &Rc<Tree>) {
+        for n in entry.child_named("varyingClause").iter().flat_map(|v| v.children_named("dataName")) {
+            if !self.p.names.contains_key(&name_of(&n)) {
+                self.p.other(&n, "counter");
             }
         }
     }
@@ -328,6 +420,7 @@ impl DataBuilder<'_> {
             name_node,
             global: node.has_child("globalClause"),
             value,
+            by_directive: false,
         });
         self.p.define(&name, Definition::Constant(self.p.constants.len() - 1));
     }
@@ -370,6 +463,15 @@ impl DataBuilder<'_> {
             }
         }
 
+        if let Some(typed) = parent.filter(|&p| level != 66 && self.p.items[p].type_of.is_some()) {
+            let p = &self.p.items[typed];
+            // Only the first one.
+            if p.children.iter().all(|&c| self.p.items[c].copy_of.is_some()) {
+                let name = name_node.as_ref().map_or("FILLER".into(), |n| name_of(n));
+                let text = format!("{name} cannot be in {}, which gets all that is in it by {}", name_of_item(p), typed_by(&p.node));
+                self.refused_in_types(node, text);
+            }
+        }
         let id = self.p.items.len();
         let item = self.item(node, level, name_node, parent);
         let name = item.name.clone();
@@ -398,6 +500,7 @@ impl DataBuilder<'_> {
         if let Some(clause) = node.child_named("redefinesClause") {
             self.redefines(&clause, id);
         }
+        self.counters(node);
         self.varying(node, id);
         self.sql_type(node, id);
         self.typed(node, id);
@@ -410,21 +513,56 @@ impl DataBuilder<'_> {
     fn typed(&mut self, node: &Rc<Tree>, id: ItemId) {
         let type_name = node.child_named("typeNameTypeClause").and_then(|c| c.child_named("typeName"));
         let usage = || first_below(&node.child_named("usageClause")?, "typedefName");
-        let same = || node.child_named("sameAsClause").and_then(|c| c.child_named("dataName"));
+        let same = node.child_named("sameAsClause");
+        let same = || same.as_ref().and_then(|c| c.child_named("dataName"));
+        let mut qualifiers = Vec::new();
         let (name_node, found) = if let Some(n) = type_name.or_else(usage) {
             let found = self.type_called(&name_of(&n), id);
             (n, found)
         } else if let Some(n) = same() {
-            let found = self.item_called(&name_of(&n), id);
+            let clause = node.child_named("sameAsClause").and_then(|c| c.child_named("qualifier"));
+            qualifiers = clause.map(|q| q.children_named("dataName").to_vec()).unwrap_or_default();
+            let found = self.item_called(&name_of(&n), &qualifiers.iter().map(|q| name_of(q)).collect::<Vec<_>>(), id);
             (n, found)
         } else {
             return;
         };
         let Some((program, source)) = found else { return };
+        const OWN: [&str; 6] = ["pictureClause", "usageClause", "signClause", "synchronizedClause", "justifiedClause", "blankWhenZeroClause"];
+        for c in node.children().iter().filter(|c| OWN.iter().any(|o| c.is_node_named(o)) && first_below(c, "typedefName").is_none()) {
+            self.refused_in_types(c, format!("{} cannot be given beside {}", text_of(c), typed_by(node)));
+        }
+        let inherited = if program == self.before.len() { &*self.p } else { &self.before[program] }.items[source].value_clause.is_some();
+        if let Some(value) = node.child_named("valueClause").filter(|_| inherited) {
+            self.refused_in_types(&value, format!("{} already has a VALUE by {}", name_of_item(&self.p.items[id]), typed_by(node)));
+        }
+        // What the qualifiers of SAME AS stand for, from the inside out.
+        let mut around = self.p.items[source].parent.filter(|_| !qualifiers.is_empty());
+        for q in &qualifiers {
+            let name = name_of(q);
+            while around.is_some_and(|i| self.p.items[i].name.as_ref() != Some(&name)) {
+                around = around.and_then(|i| self.p.items[i].parent);
+            }
+            let file = || self.p.files.iter().position(|f| f.name == name).map(Definition::File);
+            if let Some(definition) = around.map(Definition::Item).or_else(file) {
+                let outcome = Outcome::Resolved(Target { program, definition });
+                self.p.references.push(Reference { name, qualifiers: Vec::new(), node: q.clone(), outcome });
+            }
+            around = around.and_then(|i| self.p.items[i].parent);
+        }
         let outcome = Outcome::Resolved(Target { program, definition: Definition::Item(source) });
         let name = name_of(&name_node);
-        self.p.references.push(Reference { name, qualifiers: Vec::new(), node: name_node, outcome });
+        let qualifiers = qualifiers.iter().map(|q| name_of(q)).collect();
+        self.p.references.push(Reference { name, qualifiers, node: name_node, outcome });
         self.copy(program, source, id);
+    }
+
+    fn refused_in_types(&mut self, node: &Rc<Tree>, text: String) {
+        match self.rules.add_to_types {
+            Some(true) => {}
+            Some(false) => self.p.issue(Certainty::Sure, node, text),
+            None => self.p.issue(Certainty::Unsure, node, format!("{text} (as far as GnuCOBOL is concerned)")),
+        }
     }
 
     /// An earlier TYPEDEF, in this program or a global one around it.
@@ -445,10 +583,11 @@ impl DataBuilder<'_> {
     }
 
     /// The only earlier item with this name which is already complete.
-    fn item_called(&self, name: &str, id: ItemId) -> Option<(ProgramId, ItemId)> {
+    fn item_called(&self, name: &str, qualifiers: &[String], id: ItemId) -> Option<(ProgramId, ItemId)> {
         let is_open = |i: ItemId| self.open.contains(&i) && self.p.items[id].parent.is_some();
         let mut found = (0..id).filter(|&i| {
             self.p.items[i].name.as_deref() == Some(name) && self.p.items[i].level != 66 && !self.p.is_in_type(i) && !is_open(i)
+                && resolve::qualifies(&self.p.containers(i), qualifiers)
         });
         let one = found.next()?;
         found.next().is_none().then_some((self.before.len(), one))
@@ -634,7 +773,7 @@ impl DataBuilder<'_> {
         let clause = |n: &str| node.child_named(n);
         let mut picture = None;
         if let Some(s) = clause("pictureClause").and_then(|c| first_below(&c, "pictureString")) {
-            match Picture::parse(&text_of(&s), &self.p.pictures) {
+            match Picture::parse(&self.with_constants(&text_of(&s)), &self.p.pictures) {
                 Ok(pic) => picture = Some(pic),
                 Err(e) => self.p.issue(Certainty::Unsure, &s, e.to_string()),
             }
@@ -697,11 +836,32 @@ impl DataBuilder<'_> {
         }
     }
 
+    /// A picture with the values of the constants in it: `X(LEN)`.
+    fn with_constants(&self, picture: &str) -> String {
+        let mut out = String::new();
+        let mut rest = picture;
+        while let Some((before, after)) = rest.split_once('(') {
+            let Some((count, after)) = after.split_once(')') else { break };
+            let number = self.number(count.trim()).filter(|_| count.parse::<u64>().is_err());
+            out.push_str(&number.map_or_else(|| format!("{before}({count})"), |n| format!("{before}({n})")));
+            rest = after;
+        }
+        out + rest
+    }
+
     /// An integer literal, or a constant for one.
     fn number(&self, text: &str) -> Option<u64> {
         text.parse().ok().or_else(|| {
             let name = text.to_uppercase();
-            self.p.constants.iter().find(|c| c.name == name).and_then(|c| c.value.parse().ok())
+            let own = self.p.constants.iter().rfind(|c| c.name == name);
+            let mut parent = self.p.parent;
+            let around = std::iter::from_fn(|| {
+                let p = &self.before[parent?];
+                parent = p.parent;
+                Some(p)
+            });
+            let global = |p: &'_ Program| p.constants.iter().rfind(|c| c.global && c.name == name).map(|c| c.value.clone());
+            own.map(|c| c.value.clone()).or_else(|| around.into_iter().find_map(global))?.parse().ok()
         })
     }
 
@@ -745,6 +905,16 @@ impl DataBuilder<'_> {
             let name = name_of(&name_node);
             let qualifiers: Vec<String> =
                 n.child_named("qualifier").map(|q| q.children_named("dataName").iter().map(|d| name_of(d)).collect()).unwrap_or_default();
+            let is_record = self.p.items[record].name.as_ref() == Some(&name) && qualifiers.is_empty();
+            if is_record && self.rules.rename_records != Some(false) {
+                if self.rules.rename_records.is_none() {
+                    let text = format!("{name} is a whole record, which not all compilers can rename");
+                    self.p.issue(Certainty::Unsure, &name_node, text);
+                }
+                self.resolved(&name_node, name, Some(record));
+                found.push(record);
+                continue;
+            }
             let target = (record + 1..id).find(|&i| {
                 let item = &self.p.items[i];
                 item.name.as_ref() == Some(&name)
@@ -770,6 +940,17 @@ impl DataBuilder<'_> {
         };
         self.p.references.push(Reference { name, qualifiers: Vec::new(), node: node.clone(), outcome });
     }
+}
+
+fn name_of_item(item: &DataItem) -> &str {
+    item.name.as_deref().unwrap_or("FILLER")
+}
+
+/// The clause which makes an item like another one: `TYPE S`.
+fn typed_by(entry: &Rc<Tree>) -> String {
+    let clause = ["typeNameTypeClause", "sameAsClause"].iter().find_map(|c| entry.child_named(c));
+    let usage = || entry.children_named("usageClause").iter().find(|u| first_below(u, "typedefName").is_some()).cloned();
+    clause.or_else(usage).map(|c| text_of(&c).to_uppercase()).unwrap_or_default()
 }
 
 /// What is in a group, from the outside to the inside.

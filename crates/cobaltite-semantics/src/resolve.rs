@@ -26,7 +26,16 @@ const BUILT_IN: &[&str] = &[
 /// Those which can be qualified, by a file or a report.
 const COUNTERS: &[&str] = &["LINAGE-COUNTER", "PAGE-COUNTER", "LINE-COUNTER"];
 
-pub(crate) fn references(model: &mut Model, options: Options) {
+/// Where a name can be one of [`cobaltite_rules::Provided`] which would have to be
+/// declared elsewhere.
+#[derive(Clone, Copy, PartialEq)]
+enum Provided {
+    Device,
+    CallConvention,
+    Alphabet,
+}
+
+pub(crate) fn references(model: &mut Model, options: &Options) {
     // Contained programs can use them as well.
     let cics = model.programs.iter().any(|p| p.parent.is_none() && cics::is_used(&p.node));
     let hirdb = options.hirdb && model.programs.iter().any(|p| p.parent.is_none() && hirdb::is_used(&p.node));
@@ -36,7 +45,7 @@ pub(crate) fn references(model: &mut Model, options: Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, dialect: options.dialect, cics, hirdb, entries, in_type: None, references, issues, reported };
+        let mut r = Resolver { model, id, rules: &options.rules, cics, hirdb, entries, in_type: None, provided: None, references, issues, reported };
         r.walk(&unit, Place::default());
         let (references, issues) = (r.references, r.issues);
         let p = &mut model.programs[id];
@@ -64,7 +73,7 @@ struct Place {
 struct Resolver<'a> {
     model: &'a Model,
     id: ProgramId,
-    dialect: Dialect,
+    rules: &'a Rules,
     /// Whether the file is for CICS.
     cics: bool,
     /// Whether the file is for the preprocessor of HiRDB.
@@ -73,6 +82,8 @@ struct Resolver<'a> {
     entries: HashMap<*const Tree, ItemId>,
     /// The TYPEDEF whose description we are in.
     in_type: Option<ItemId>,
+    /// What the name we are at could be, beside those which are declared.
+    provided: Option<Provided>,
     references: Vec<Reference>,
     issues: Vec<Issue>,
     /// Undefined names are reported once.
@@ -123,6 +134,21 @@ impl Resolver<'_> {
                         continue;
                     }
                 }
+                // The name is only for the operating system.
+                "assignToClause" if c.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("EXTERNAL")) => continue,
+                "dataName" if is("recordKeyDefinition") || is("diskClause") => {
+                    let next = node.children().into_iter().skip(c.child_index() as usize + 1).find(|n| !n.is_token());
+                    let qualifier = next.filter(|n| n.is_node_named("qualifier"));
+                    self.data(&c, &qualifier.map(|q| q.children_named("dataName").to_vec()).unwrap_or_default(), None);
+                    continue;
+                }
+                "qualifier" if is("recordKeyDefinition") || is("diskClause") => continue,
+                "mnemonicName" => {
+                    self.provided = Some(if is("callStatement") { Provided::CallConvention } else { Provided::Device });
+                    self.walk(&c, place);
+                    self.provided = None;
+                    continue;
+                }
                 "fileName" if is("fdFileDescriptionEntry") || is("sdFileDescriptionEntry") => continue,
                 "reportName" if is("reportDescriptionEntry") => continue,
                 "dataName" if is("reportGroupDescriptionEntry") => continue,
@@ -161,8 +187,13 @@ impl Resolver<'_> {
                     }
                     continue;
                 }
-                "dataName" | "indexName" | "cdName" | "reportName" | "screenName" | "fileName" | "alphabetName"
-                | "integerConstant" | "alphanumericConstant" => {
+                "alphabetName" => {
+                    self.provided = Some(Provided::Alphabet);
+                    self.data(&c, &[], None);
+                    self.provided = None;
+                    continue;
+                }
+                "dataName" | "indexName" | "cdName" | "reportName" | "screenName" | "fileName" | "integerConstant" | "alphanumericConstant" => {
                     self.data(&c, &[], None);
                     continue;
                 }
@@ -177,8 +208,9 @@ impl Resolver<'_> {
                     continue;
                 }
                 // It can also be a name of the operating system.
+                // If it is not known whether it can be an item, it can.
                 "name" if is("assignToClause") => {
-                    if self.assigns_data_names() && !self.candidates(&name_of(&c), &[]).is_empty() {
+                    if self.rules.assign_to_items != Some(false) && !self.candidates(&name_of(&c), &[]).is_empty() {
                         self.data(&c, &[], None);
                     }
                     continue;
@@ -198,12 +230,6 @@ impl Resolver<'_> {
         }
     }
 
-    /// Whether ASSIGN TO can have the name of an item with the file's name in
-    /// it. With the others such a name is only for the operating system.
-    fn assigns_data_names(&self) -> bool {
-        self.dialect != Dialect::Ibm
-    }
-
     // -- data names ----------------------------------------------------------
 
     /// `key_of`: the table, for names in its KEY phrase.
@@ -212,9 +238,7 @@ impl Resolver<'_> {
     }
 
     fn named(&mut self, name: String, node: &Rc<Tree>, qualifiers: &[Rc<Tree>], key_of: Option<ItemId>) {
-        if !name.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '#' | '$' | '@'))
-            || !name.chars().any(|c| c.is_alphabetic())
-        {
+        if !is_word(&name) {
             return; // A literal.
         }
         let wanted: Vec<String> = qualifiers.iter().map(|q| name_of(q)).collect();
@@ -233,6 +257,12 @@ impl Resolver<'_> {
                 found = exact;
             }
         }
+        if found.len() > 1 {
+            // Each directive replaces the one before.
+            if let Some(last) = self.last_directive(&found, node) {
+                found = vec![last];
+            }
+        }
         let of_cics = self.cics
             && cics::description(&name).is_some()
             && match wanted.as_slice() {
@@ -246,6 +276,7 @@ impl Resolver<'_> {
         let built_in = of_cics
             || of_hirdb
             || (wanted.is_empty() && functions::is_intrinsic(&name) && self.all_intrinsic())
+            || self.is_provided(&name, &wanted)
             || if wanted.is_empty() { BUILT_IN.contains(&name.as_str()) } else { COUNTERS.contains(&name.as_str()) };
         let outcome = match found.as_slice() {
             [one] => {
@@ -272,6 +303,42 @@ impl Resolver<'_> {
             }
         };
         self.add(name, wanted, node, outcome, false);
+    }
+
+    fn is_provided(&self, name: &str, qualifiers: &[String]) -> bool {
+        let provided = &self.rules.provided;
+        let here = match self.provided {
+            Some(Provided::Device) => provided.devices.as_slice(),
+            Some(Provided::CallConvention) => &provided.call_conventions,
+            Some(Provided::Alphabet) => &provided.alphabets,
+            None => &[],
+        };
+        match qualifiers {
+            [] => here.iter().chain(&provided.registers).any(|n| n == name),
+            [file] => {
+                let is_file = |t: &Target| matches!(t.definition, Definition::File(_));
+                provided.file_registers.iter().any(|n| n == name) && self.candidates(file, &[]).iter().any(is_file)
+            }
+            _ => false,
+        }
+    }
+
+    /// If all are constants of directives, the one which holds at `node`.
+    fn last_directive(&self, found: &[Target], node: &Rc<Tree>) -> Option<Target> {
+        let constant = |t: &Target| match t.definition {
+            Definition::Constant(i) => Some(&self.model.programs[t.program].constants[i]).filter(|c| c.by_directive),
+            _ => None,
+        };
+        let here = node.start_position()?;
+        let is_before = |t: &&Target| {
+            constant(t).and_then(|c| c.node.start_position()).is_some_and(|p| {
+                p.resource_name() != here.resource_name() || p.position_in_file < here.position_in_file
+            })
+        };
+        if found.iter().any(|t| constant(t).is_none()) {
+            return None;
+        }
+        found.iter().rfind(is_before).or(found.last()).copied()
     }
 
     /// FUNCTION ALL INTRINSIC is in the repository, also that of a containing
@@ -325,7 +392,7 @@ impl Resolver<'_> {
                 .into_iter()
                 .flatten()
                 .map(|&definition| Target { program: id, definition })
-                .filter(|t| id == self.id || self.is_global(*t))
+                .filter(|t| id == self.id || p.is_global(t.definition))
                 .filter(|t| qualifies(&self.chain(*t), qualifiers))
                 .collect();
             // Within a type, its own names go before others. Elsewhere there
@@ -355,13 +422,7 @@ impl Resolver<'_> {
 
     /// The item a definition belongs to.
     fn item_of(&self, t: Target) -> Option<ItemId> {
-        let p = &self.model.programs[t.program];
-        match t.definition {
-            Definition::Item(i) => Some(i),
-            Definition::Condition(i) => Some(p.conditions[i].item),
-            Definition::Index(i) => Some(p.indexes[i].item),
-            _ => None,
-        }
+        self.model.programs[t.program].item_of(t.definition)
     }
 
     /// The names which can qualify a definition, innermost first.
@@ -375,22 +436,6 @@ impl Resolver<'_> {
             }
         }
         out
-    }
-
-    fn is_global(&self, t: Target) -> bool {
-        let p = &self.model.programs[t.program];
-        match t.definition {
-            Definition::Procedure(_) => false,
-            _ if p.is_object => true,
-            Definition::File(i) => p.files[i].global,
-            Definition::Constant(i) => p.constants[i].global,
-            // The configuration section applies to contained programs.
-            Definition::Other(_) => true,
-            _ => self.item_of(t).is_some_and(|i| {
-                let record = &p.items[p.record_of(i)];
-                record.global || record.file.is_some_and(|f| p.files[f].global)
-            }),
-        }
     }
 
     fn is_in_table(&self, t: Target, table: ItemId) -> bool {

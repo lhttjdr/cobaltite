@@ -146,7 +146,10 @@ def integerLiteral =
 end
 
 def hexadecimal =
-    %except(ISO) 'H' ++ str
+    ( %except(ISO) 'H' ++ str
+      # Numbers of ACUCOBOL-GT: B#101, O#17, H#1F and X#1F.
+    | %only(ACU GC) ('B' | 'O' | 'H' | 'X') ++ '#' ++ (@WORD _ | @NUMBER _) [++ ((@WORD _ | @NUMBER _)+)]
+    )
 end
 
 def alphanumericHexadecimal =

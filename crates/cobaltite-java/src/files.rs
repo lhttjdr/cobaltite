@@ -1,18 +1,21 @@
-//! OPEN, CLOSE, READ, WRITE and REWRITE.
+//! OPEN, CLOSE, READ, WRITE and REWRITE. What only files with keys have is in
+//! `keyed.rs`.
 
 use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Advance, Area, FileId, Operand, Operation, Place};
+use cobaltite_ir::{Advance, Area, Expression, FileId, Operand, Operation, Place, Reading};
 use cobaltite_runtime::files::{OpenMode, Organization};
 use cobaltite_runtime::Kind;
 use cobaltite_semantics::{Definition, ItemId};
 
 use crate::data::{is_inside, is_text, number_of_item, size_of};
+use crate::areas::assigned;
+use crate::numbers::{Num, Type, PRIMARY};
 use crate::places::number_of;
 use crate::statements::Reach;
-use crate::syntax::{all_named, body, error, unsupported, upper, Result};
+use crate::syntax::{body, unsupported, Result};
 use crate::texts::{quoted, Text};
 use crate::{comments, Translator};
 
@@ -22,23 +25,32 @@ impl Translator<'_> {
     pub fn find_passing_records(&mut self) {
         let p = self.program;
         let mut direct: Vec<Rc<Tree>> = Vec::new();
-        for s in all_named(&p.node, &["writeStatement", "rewriteStatement"]) {
+        for s in p.named(&["writeStatement", "rewriteStatement", "releaseStatement"]) {
             let has_from = self.operations(&s).iter().any(|o| matches!(o, Operation::Move { .. }));
             direct.extend(s.child_named("recordName").filter(|_| has_from));
         }
+        // The keys of SORT need no field either.
+        for s in p.named(&["sortStatement", "mergeStatement"]) {
+            direct.extend(s.children_named("key"));
+        }
         let mut others: HashSet<ItemId> = HashSet::new();
-        for r in &p.references {
-            let item = match self.definition(&r.node) {
-                Some(Definition::Item(i)) => i,
-                Some(Definition::Condition(c)) => p.conditions[c].item,
+        let elsewhere = p.references.iter().filter(|(name, _)| !direct.iter().any(|d| is_inside(name, d)));
+        for d in elsewhere.map(|(_, d)| d).chain(&p.used_inside) {
+            let item = match *d {
+                Definition::Item(i) => i,
+                Definition::Condition(c) => p.conditions[c].item,
                 _ => continue,
             };
-            if !direct.iter().any(|d| is_inside(&r.node, d)) {
-                others.insert(self.fields.chain(p, item)[0]);
-            }
+            others.insert(self.fields.chain(p, item)[0]);
         }
-        for &r in p.files.iter().flat_map(|f| &f.records) {
+        // Those with a length of their own are written as they are in storage,
+        // and so are those with an OCCURS DEPENDING ON.
+        let files = p.files.iter().zip(&self.ir.files).filter(|(_, l)| l.length.is_none());
+        for &r in files.flat_map(|(f, _)| &f.records) {
             let i = &p.items[r];
+            if !p.has(r) || self.table_in(r).is_some() {
+                continue;
+            }
             if !others.contains(&r) && (i.is_group() || is_text(i)) {
                 self.fields.passing.insert(r);
             }
@@ -47,35 +59,31 @@ impl Translator<'_> {
 
     /// The fields for the files, and which record each has.
     pub fn find_files(&mut self, used: &HashSet<ItemId>) {
+        self.fields.files.clear();
+        self.fields.file_records.clear();
         for (f, file) in self.program.files.iter().zip(&self.ir.files) {
+            if let Some((up, there)) = file.outer {
+                let (files, records) = &self.outer_files[up - 1];
+                self.fields.files.push(files[there].clone());
+                self.fields.file_records.push(records[there]);
+                continue;
+            }
             let name = self.fields.top.add_item(&file.name);
             self.fields.files.push(name);
             let records: Vec<ItemId> = f.records.iter().copied().filter(|r| used.contains(r)).collect();
-            let node = f.description.as_ref().unwrap_or(&f.name_node);
-            let organization = f.select.as_ref().and_then(|s| s.child_named("organizationClause"));
-            let is_keyed = organization.is_some_and(|o| ["INDEXED", "RELATIVE"].iter().any(|k| upper(&o).contains(k)));
-            let what = if is_keyed || f.is_sort_file {
-                Some(format!("{}, as it is not sequential", file.name))
-            } else if records.len() > 1 {
-                Some(format!("{} has several records which are used", file.name))
-            } else if file.length.is_some() {
-                Some("RECORD VARYING ... DEPENDING ON".into())
-            } else if !matches!(file.assigned, Operand::Text(_)) || file.organization == Organization::Counted {
-                Some(format!("the file {}", file.name))
-            } else {
-                None
-            };
-            if let Some(what) = what {
-                self.fail(error::<()>(node, format!("not supported in Java: {what}")).unwrap_err());
-            }
             self.fields.file_records.push(records.first().copied());
         }
     }
 
     pub fn declare_files(&mut self, out: &mut Vec<String>) {
-        for (id, file) in self.ir.files.iter().enumerate() {
+        for (id, file) in self.ir.files.iter().enumerate().filter(|(_, f)| f.outer.is_none()) {
             let Operand::Text(assigned) = &file.assigned else { continue };
+            let (kind, more) = match &file.keyed {
+                Some(k) => self.keyed_file(id, k),
+                None => ("", String::new()),
+            };
             let kind = match file.organization {
+                _ if file.keyed.is_some() => kind,
                 Organization::Lines => "lines",
                 Organization::Print => "print",
                 Organization::Varying | Organization::Counted => "varying",
@@ -88,19 +96,49 @@ impl Translator<'_> {
                 about.extend(self.comments.beside(n));
             }
             comments::javadoc(&about, "    ", out);
+            let (field, name, size) = (&self.fields.files[id], &file.name, file.record.size);
+            if file.is_for_sort {
+                let lengths = if file.smallest < size { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
+                out.push(format!("    private final CobolSort {field} = new CobolSort(\"{name}\", {size}){lengths};"));
+                continue;
+            }
             let status = if file.status.is_some() { ".withStatus()" } else { "" };
+            let keeps_rest = self.ir.rules.keeps_rest_of_area || self.ir.rules.has_gnucobol_statuses;
+            let whole = if file.organization == Organization::Fixed && keeps_rest { ".onlyWhole()" } else { "" };
+            let needs_lengths = file.smallest < size && (file.length.is_some() || self.is_sorted(id));
+            let lengths = if needs_lengths { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
+            let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             out.push(format!(
-                "    private final CobolFile {} = CobolFile.{kind}(\"{}\", {}, {}){status};",
-                self.fields.files[id],
-                file.name,
+                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{lengths}{whole}{status};",
                 quoted(assigned),
-                file.record.size
             ));
         }
     }
 
+    /// Whether it is for USING or GIVING.
+    fn is_sorted(&self, id: FileId) -> bool {
+        self.programs_below().into_iter().any(|(program, l)| {
+            l.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| match *o {
+                Operation::SortUsing { from: file, .. } | Operation::SortGiving { to: file, .. } => {
+                    self.home_of(program, file) == (self.id, id)
+                }
+                _ => false,
+            })
+        })
+    }
+
+    /// The statement which gives an item the length of what was read.
+    fn length_read(&mut self, file: FileId) -> Result<Option<String>> {
+        let Some(place) = &self.ir.files[file].length else { return Ok(None) };
+        // The header of a record has room for this.
+        let number = Num::new(format!("{}.length()", self.fields.files[file]), PRIMARY, Type::Int, 0xFFFF, 0, false);
+        let value = self.stored(number, place, false)?;
+        let target = self.path(place)?;
+        Ok(Some(assigned(&target, &value) + ";"))
+    }
+
     /// Sets the item with the FILE STATUS, if there is one.
-    fn set_status(&mut self, file: FileId) -> Result<()> {
+    pub fn set_status(&mut self, file: FileId) -> Result<()> {
         let Some(status) = &self.ir.files[file].status else { return Ok(()) };
         let value = format!("{}.status()", self.fields.files[file]);
         let code = self.put_bytes(status, &value)?;
@@ -126,41 +164,71 @@ impl Translator<'_> {
 
     pub fn read(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let operations = self.operations(s);
-        let Some(&Operation::Read { file, handled, .. }) = operations.first().copied() else { return unsupported(s) };
+        let (file, by, handled, of_sort) = match operations.first().copied() {
+            Some(&Operation::Read { file, by, handled }) => (file, by, handled, false),
+            // That there are no more is not an error.
+            Some(&Operation::Return { file }) => (file, Reading::Next, true, true),
+            _ => return unsupported(s),
+        };
         let into = match operations[1..] {
             [] => None,
-            [Operation::Move { to, .. }] if to.len() == 1 => Some(&to[0]),
+            [Operation::Move { from, to }] if to.len() == 1 => Some((from, &to[0])),
             _ => return unsupported(s),
         };
         let name = self.fields.files[file].clone();
         let has_status = self.ir.files[file].status.is_some();
         let has_record = self.fields.file_records[file].is_some() || into.is_some();
-        let (at_end, not_at_end) = (body(s, "atEnd"), body(s, "notAtEnd"));
+        let (at_end, not_at_end) = match by {
+            Reading::Next => (body(s, "atEnd"), body(s, "notAtEnd")),
+            Reading::Key(_) => (body(s, "invalidKey"), body(s, "notInvalidKey")),
+        };
+        // With null if there is none, and with an error.
+        let (read, next) = match by {
+            _ if of_sort => (format!("{name}.next()"), String::new()),
+            Reading::Next => (format!("{name}.read()"), format!("{name}.next()")),
+            Reading::Key(key) => {
+                let at = self.at_key(file, key, None)?;
+                (format!("{name}.{at}find()"), format!("{name}.{at}get()"))
+            }
+        };
+        let is_none_there = match by {
+            Reading::Next => format!("{name}.isAtEnd()"),
+            Reading::Key(_) => format!("{name}.isInvalidKey()"),
+        };
+        // What gets the length and the number of the record.
+        let mut after: Vec<String> = self.length_read(file)?.into_iter().collect();
+        if by == Reading::Next {
+            after.extend(self.number_after(file)?);
+        }
 
         if !handled && !has_status {
             // The end of the file is an error.
             if into.is_some() {
                 let text = self.method.names.add("text");
-                self.method.line(format!("String {text} = {name}.next();"));
-                self.set_record(file, into, &text)?;
+                self.method.line(format!("String {text} = {next};"));
+                self.set_record(file, into, &text, &after)?;
             } else if has_record {
-                self.set_record(file, None, &format!("{name}.next()"))?;
+                self.set_record(file, None, &next, &after)?;
             } else {
-                self.method.line(format!("{name}.next();"));
+                self.method.line(format!("{next};"));
+                after.iter().for_each(|n| self.method.line(n));
             }
             return Ok(self.phrase(not_at_end.as_ref()));
         }
         let mut text = String::new();
         if has_record {
             text = self.method.names.add("text");
-            self.method.line(format!("String {text} = {name}.read();"));
+            self.method.line(format!("String {text} = {read};"));
         } else if has_status {
-            self.method.line(format!("{name}.read();"));
+            self.method.line(format!("{read};"));
         }
         self.set_status(file)?;
-        if !has_record && not_at_end.is_none() {
+        if !has_record && not_at_end.is_none() && after.is_empty() {
+            if !has_status && at_end.is_none() {
+                self.method.line(format!("{read};"));
+            }
             if at_end.is_some() {
-                let is_none = if has_status { format!("{name}.isAtEnd()") } else { format!("{name}.read() == null") };
+                let is_none = if has_status { is_none_there } else { format!("{read} == null") };
                 self.method.open(&format!("if ({is_none})"));
                 self.phrase(at_end.as_ref());
                 self.method.close("");
@@ -170,17 +238,19 @@ impl Translator<'_> {
         let is_there = match (has_record, has_status) {
             (true, _) => format!("{text} != null"),
             (false, true) => format!("{name}.status().startsWith(\"0\")"),
-            (false, false) => format!("{name}.read() != null"),
+            (false, false) => format!("{read} != null"),
         };
         self.method.open(&format!("if ({is_there})"));
         if has_record {
-            self.set_record(file, into, &text)?;
+            self.set_record(file, into, &text, &after)?;
+        } else {
+            after.iter().for_each(|n| self.method.line(n));
         }
         let first = self.phrase(not_at_end.as_ref());
         let mut reach = Reach::Yes;
         if at_end.is_some() {
             // With a FILE STATUS it can also be an error, which is neither.
-            let other = if has_status { format!(" else if ({name}.isAtEnd())") } else { " else".into() };
+            let other = if has_status { format!(" else if ({is_none_there})") } else { " else".into() };
             self.method.close(&format!("{other} {{"));
             self.method.indent += 1;
             let start = self.method.lines.len();
@@ -197,32 +267,49 @@ impl Translator<'_> {
         Ok(reach)
     }
 
-    /// What was read goes to the record, and to the item of INTO.
-    fn set_record(&mut self, file: FileId, into: Option<&Place>, text: &str) -> Result<()> {
-        if let Some(record) = self.fields.file_records[file] {
-            let i = &self.program.items[record];
-            let kind = number_of_item(self.program, record).map_or(Kind::Text, Kind::Number);
-            let place = Place {
-                name: i.name.clone().unwrap_or_default(),
-                area: Area::Own,
-                size: size_of(i),
-                kind: Rc::new(kind),
-                item: Some(record),
-                ..self.ir.return_code.clone()
-            };
+    /// What was read goes to the record, and to the item of INTO. `after` is
+    /// done between them.
+    fn set_record(&mut self, file: FileId, into: Option<(&Operand, &Place)>, text: &str, after: &[String]) -> Result<()> {
+        let area = self.fields.file_records[file].and_then(|r| self.fields.areas.with(r));
+        if let Some(area) = area {
+            let line = format!("{}.set({text});", area.name);
+            self.method.line(line);
+        } else if let Some(record) = self.fields.file_records[file] {
+            let place = self.place_of_item(record);
             self.note_numbers(&place);
             let code = self.put_bytes(&place, text)?;
             self.method.line(code + ";");
         }
-        if let Some(to) = into {
+        after.iter().for_each(|n| self.method.line(n));
+        if let Some((from, to)) = into {
             let size = self.ir.files[file].record.size;
-            let code = self.moved_text(Text::of(text.to_string(), size), to)?;
+            let text = match from {
+                // Only as many occurrences as the record says.
+                Operand::Item(p) if p.cut.is_some() => self.text_of(p)?,
+                _ => Text::of(text.to_string(), size),
+            };
+            let code = self.moved_text(text, to)?;
             self.method.line(code + ";");
         }
         Ok(())
     }
 
-    pub fn write(&mut self, s: &Rc<Tree>) -> Result<()> {
+    /// An item which is not in a table.
+    pub fn place_of_item(&self, item: ItemId) -> Place {
+        let i = &self.program.items[item];
+        let kind = number_of_item(self.program, item).map_or(Kind::Text, Kind::Number);
+        Place {
+            name: i.name.clone().unwrap_or_default(),
+            area: Area::Own,
+            size: size_of(i),
+            kind: Rc::new(kind),
+            item: Some(item),
+            ..self.ir.return_code.clone()
+        }
+    }
+
+    /// WRITE, REWRITE and RELEASE.
+    pub fn write(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let mut from = None;
         for o in self.operations(s) {
             let (file, record) = match o {
@@ -235,7 +322,9 @@ impl Translator<'_> {
                     }
                     continue;
                 }
-                Operation::Write { file, record, .. } | Operation::Rewrite { file, record, .. } => (*file, record),
+                Operation::Write { file, record, .. }
+                | Operation::Rewrite { file, record, .. }
+                | Operation::Release { file, record } => (*file, record),
                 _ => return unsupported(s),
             };
             let mut text = match from {
@@ -247,10 +336,28 @@ impl Translator<'_> {
                 self.note(format!("{} has room for {size} of {} characters", record.name, text.size));
                 text = Text::of(format!("Cobol.left({}, {size})", text.code), size);
             }
+            let description = &self.ir.files[file];
+            // It is the start of the storage, whichever record is named.
+            let length = match &description.length {
+                Some(place) => {
+                    let r = self.fields.file_records[file].expect("has one, as it is written");
+                    text = match self.fields.areas.with(r) {
+                        Some(area) => Text::known(format!("{}.text()", area.name), area.size),
+                        None => self.bytes_of(&self.place_of_item(r))?,
+                    };
+                    let n = self.number(&Expression::Item(place.clone()))?;
+                    let code = if n.kind == Type::Big { format!("{}.longValue()", n.primary()) } else { n.code };
+                    format!("withLength({code}).")
+                }
+                None => String::new(),
+            };
+            // Only those which are in the record itself say how long it is.
+            let is_short = text.size < record.size || (text.varies && from.is_some());
             // The file itself adds the spaces if all records have them.
-            let code = match self.ir.files[file].organization {
+            let code = match description.organization {
+                _ if !length.is_empty() => text.full,
                 Organization::Lines | Organization::Fixed => text.code,
-                _ if text.size < record.size => format!("Cobol.pad({}, {})", text.code, record.size),
+                _ if is_short => format!("Cobol.pad({}, {})", text.code, record.size),
                 _ => text.full,
             };
             let call = match o {
@@ -262,12 +369,16 @@ impl Translator<'_> {
                     }
                 }
                 Operation::Write { .. } => format!("write({code})"),
+                Operation::Release { .. } => format!("add({code})"),
                 _ => format!("rewrite({code})"),
             };
-            self.method.line(format!("{}.{call};", self.fields.files[file]));
+            if self.ir.files[file].keyed.is_some() {
+                return self.write_by_key(s, o, &length, &call);
+            }
+            self.method.line(format!("{}.{length}{call};", self.fields.files[file]));
             self.set_status(file)?;
         }
-        Ok(())
+        Ok(Reach::Yes)
     }
 
     /// For a group which is set from any characters.

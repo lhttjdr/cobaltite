@@ -203,6 +203,20 @@ fn updates_keep_the_rest() {
 }
 
 #[test]
+fn transactions() {
+    let text = "[cics.transactions]\n# The menu.\nMENU = \"MENUPGM\" # first\nACCT = \"ACCTPGM\"\n";
+    let mut c = Config::parse(text).unwrap();
+    assert_eq!(c.cics.transactions["MENU"], "MENUPGM");
+    assert_eq!(update(text, &c).unwrap(), text);
+    c.cics.transactions.remove("ACCT");
+    c.cics.transactions.insert("HELP".into(), "HELPPGM".into());
+    let new = update(text, &c).unwrap();
+    assert_eq!(new, "[cics.transactions]\n# The menu.\nMENU = \"MENUPGM\" # first\nHELP = \"HELPPGM\"\n");
+    assert_eq!(Config::parse(&new).unwrap(), c);
+    assert_eq!(Config::parse(&update("", &c).unwrap()).unwrap(), c);
+}
+
+#[test]
 fn proposals() {
     let gbk =
         encoding_rs::GBK.encode("       IDENTIFICATION DIVISION.\n      * 计算工资，然后打印。\n").0.into_owned();
@@ -259,4 +273,27 @@ fn a_mistake_made_elsewhere_is_shown() {
     assert_eq!(w.programs().len(), 1);
     std::fs::write(&config, "[source]\nformat = \"free\"\n").unwrap();
     assert!(w.refresh(&changed).unwrap().restart);
+}
+
+#[test]
+fn rules_for_some_files() {
+    let text = "[source]\nrules = [\"GC\", \"our.toml\"]\n[[override]]\nfiles = \"ibm/**\"\ndialect = \"ibm\"\n\
+                [[override]]\nfiles = \"mf/**\"\nrules = [\"mf.toml\"]\n";
+    let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
+    let rules = |f: &str| p.settings_for(Path::new(f)).rules;
+    let all = rules("x/A.cbl");
+    assert_eq!(all[0], "GC");
+    assert!(all[1].ends_with("our.toml") && all[1].len() > "our.toml".len(), "{all:?}");
+    assert!(rules("x/ibm/A.cbl").is_empty());
+    assert!(rules("x/mf/A.cbl")[0].ends_with("mf.toml"));
+}
+
+#[test]
+fn project_of_a_file() {
+    let f = Folder::new("root-of", &[("cobaltite.toml", b""), ("a/b/P.cbl", b""), ("c/cobaltite.toml", b""), ("c/d/Q.cbl", b"")]);
+    for (file, root) in [("a/b/P.cbl", ""), ("a/GONE.cbl", ""), ("c/d/Q.cbl", "c"), ("c", "")] {
+        let found = root_of(&f.0.join(file)).map(Path::to_path_buf);
+        assert_eq!(found, Some(f.0.join(root).components().collect()), "{file}");
+    }
+    assert_eq!(root_of(Path::new("P.cbl")), None);
 }

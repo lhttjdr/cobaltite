@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 /// Handle to a parse kept alive by the backend (for XPath queries etc.).
@@ -100,17 +102,23 @@ pub struct ParserSettings {
     /// the built-in grammars of the same name; empty for the built-in ones.
     /// Lets users edit grammars without recompiling.
     pub grammar_dir: String,
-    /// Whose storage rules the record layouts follow.
+    /// Whose rules apply, such as those for record layouts.
     pub dialect: Dialect,
+    /// Rules to use instead of those of `dialect`: names of built-in ones and
+    /// paths of rule files, where later ones win. See `cobaltite_rules`.
+    pub rules: Vec<String>,
     /// Warn about syntax which `syntax` does not have.
     pub strict: bool,
     /// Whose syntax that is, as `cobaltite_grammars::dialects` names them: `GC`,
-    /// `ISO:1985`. That of `dialect` if empty.
+    /// `ISO:1985`. If empty, that of the
+    /// rules, or else of `dialect`.
     pub syntax: String,
     /// Whose copybooks (SQLCA...) to use if the project does not have them.
     pub sql: SqlPrecompiler,
     /// Encoding of the sources, e.g. `GBK` or `Shift_JIS`; empty for UTF-8.
     pub encoding: String,
+    /// The program which each transaction of CICS starts.
+    pub transactions: BTreeMap<String, String>,
 }
 
 impl Default for ParserSettings {
@@ -135,9 +143,11 @@ impl Default for ParserSettings {
             java_xpath: false,
             grammar_dir: String::new(),
             dialect: Dialect::Ibm,
+            rules: Vec::new(),
             strict: false,
             syntax: String::new(),
             sql: SqlPrecompiler::None,
+            transactions: BTreeMap::new(),
             encoding: String::new(),
         }
     }
@@ -463,6 +473,8 @@ pub struct LayoutRow {
     pub occurs: Option<u64>,
     /// The offset varies with an OCCURS DEPENDING ON; it is the maximum.
     pub moves: bool,
+    /// Where it is, or its length, depends on rules which are only assumed.
+    pub assumed: bool,
     /// The clauses which shape the storage (PICTURE, USAGE, ...).
     pub clauses: String,
     /// Index into [`Semantics::definitions`], if it has a name.
@@ -677,6 +689,9 @@ pub struct ProjectFile {
 pub struct ProgramEntry {
     /// Upper case.
     pub name: String,
+    /// It is contained in another program, so other files cannot call it.
+    #[serde(default)]
+    pub is_nested: bool,
     pub place: Place,
 }
 

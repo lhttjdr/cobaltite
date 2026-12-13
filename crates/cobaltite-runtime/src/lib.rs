@@ -13,8 +13,11 @@
 
 mod decimal;
 mod edit;
+mod elementary;
 mod exact;
+mod floating;
 pub mod files;
+mod float;
 pub mod functions;
 pub mod keyed;
 mod moves;
@@ -23,8 +26,11 @@ pub mod text;
 
 pub use decimal::{Decimal, Form, MAX_DIGITS};
 pub use edit::Editing;
+pub use elementary::Elementary;
 pub use exact::{Arithmetic, Exact};
-pub use moves::{class_test, compare, display, figurative_bytes, move_to, Class, Figurative, Source};
+pub use float::Float;
+pub use floating::{compare_floating, nearest_to_zero, Floating};
+pub use moves::{class_test, compare, binary_digits, display_as, figurative_bytes, move_to, Class, Figurative, Source, Style};
 pub use number::{Number, Repr, SignPlace};
 
 use std::fmt;
@@ -37,6 +43,8 @@ pub enum Kind {
     /// JUSTIFIED RIGHT.
     RightText,
     Number(Number),
+    /// COMP-1 and COMP-2.
+    Floating(Floating),
     /// Numeric-edited or alphanumeric-edited.
     Edited(Editing),
 }
@@ -50,6 +58,8 @@ pub enum Fault {
     DivisionByZero,
     /// An intermediate result has too many digits.
     TooLarge,
+    /// A number is too large for floating point.
+    OutOfRange,
 }
 
 impl fmt::Display for Fault {
@@ -57,6 +67,7 @@ impl fmt::Display for Fault {
         match self {
             Fault::NotNumeric => write!(f, "this is not a valid number"),
             Fault::DivisionByZero => write!(f, "division by zero"),
+            Fault::OutOfRange => write!(f, "a number is too large for COMP-1 or COMP-2"),
             Fault::TooLarge => write!(f, "an intermediate result has more than {MAX_DIGITS} digits"),
         }
     }

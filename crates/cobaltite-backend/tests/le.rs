@@ -35,7 +35,7 @@ fn feedback_codes() {
     let r = b.parse(&ParseRequest { path: file.to_string_lossy().into_owned(), settings }).unwrap();
     std::fs::remove_file(&file).unwrap();
     assert!(r.valid_input && r.messages.is_empty(), "{:?}", r.messages);
-    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let s = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Ibm, ..Default::default() }).unwrap();
     let row = |name: &str| s.layouts[0].rows.iter().find(|r| r.name == name).unwrap().size;
     assert_eq!((row("FC"), row("CONDITION-TOKEN-VALUE")), (Some(12), Some(8)));
     assert!(s.messages.is_empty(), "{:?}", s.messages);
@@ -45,8 +45,8 @@ fn feedback_codes() {
 #[test]
 fn codes_fit_their_values() {
     let digit = |c: char| c.to_digit(32).unwrap();
-    let cee = (include_str!("../builtin/le/CEEIGZCT.cpy"), 0xC3C5C5, 697);
-    let igz = (include_str!("../builtin/le/IGZIGZCT.cpy"), 0xC9C7E9, 188);
+    let cee = (include_str!("../../cobaltite-copybooks/builtin/le/CEEIGZCT.cpy"), 0xC3C5C5, 697);
+    let igz = (include_str!("../../cobaltite-copybooks/builtin/le/IGZIGZCT.cpy"), 0xC9C7E9, 188);
     for (text, facility, count) in [cee, igz] {
         let mut n = 0;
         for line in text.lines().filter(|l| l.contains(" 88 ")) {

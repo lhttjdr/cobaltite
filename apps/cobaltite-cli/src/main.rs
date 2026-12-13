@@ -2,16 +2,22 @@
 //! parse statistics. See `cobaltite help`.
 
 mod java;
+mod probe;
+mod run;
+mod sql;
 
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cobaltite_cli::{files, report, semantic};
-use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops};
+use cobaltite_copybooks::Precompiler;
+use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops, Words};
+use cobaltite_rules::{Known, Rules};
 
 const USAGE: &str = "\
 Usage: cobaltite <command> [options] <arguments>
@@ -27,7 +33,8 @@ Commands:
   layout <source>...               Print the offset and length of every data
                                    item. ~ marks offsets which vary with
                                    an OCCURS DEPENDING ON, ? what cannot
-                                   be told.
+                                   be told, and ! what depends on rules which
+                                   are only assumed.
   flow <source>...                 Print what each section and paragraph
                                    performs, goes to and falls through to.
   uses <source>...                 Print the lines where each data item is
@@ -52,25 +59,43 @@ Commands:
                                    variables with the name after ASSIGN, with or
                                    without DD_ before it, or else by that name.
                                    Indexed files are kept as sequential ones.
-                                   ACCEPT reads the standard input. The rules are
+                                   ACCEPT reads the standard input. With --input
+                                   all this comes from a file, and what
+                                   EXEC SQL gives. The rules are
                                    those of --dialect, which can be IBM or GC,
                                    except that characters are not EBCDIC.
                                    Whatever is not supported is reported, and
                                    nothing is executed then. Gives the
                                    RETURN-CODE.
   ir <source>...                   Print the operations which run executes.
+  sql <source>...                  Print the SQL which the programs put
+                                   together, and the tables in it. Executes the
+                                   first program as run does, once for each
+                                   --input, without showing what it displays.
+                                   This does not find what other inputs lead to.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
-                                   each, and the classes Cobol and CobolFile
-                                   which they need;
+                                   each, and the classes which they need, such
+                                   as Cobol and CobolFile;
                                    without -o, the classes go to standard
                                    output. Notes tell where to look, such as
                                    where digits can get lost. Programs with
                                    something which is not supported are
                                    reported, and not translated. There is less
-                                   than for run, such as no indexed files.
+                                   than for run, such as no EXTERNAL data.
                                    Programs which call each other have to be
                                    given together.
+  probe -o <folder>                Write programs which find the storage rules of
+                                   a compiler: compile each with it, execute
+                                   it, and keep what it displays. Some may not
+                                   compile, if the compiler lacks what they use.
+  probe <output>...                Make a rule file from what the programs
+                                   displayed, with what is different from
+                                   --dialect or --rules. Use -o <file.toml> to
+                                   write it to a file.
+  rules                            Show the rules of --dialect or --rules: the
+                                   value of each, how it is known, and the file
+                                   it is from.
   help                             Show this text.
 
 Options for all commands:
@@ -78,7 +103,17 @@ Options for all commands:
                                    VARIABLE or TANDEM (HP NonStop). Also
                                    --free-format, --variable-format.
   --preprocess                     Expand COPY, REPLACE and EXEC SQL INCLUDE.
+                                   Copybooks of CICS, IBM MQ, Language
+                                   Environment and OpenTP1 which are not found
+                                   are replaced by built-in ones.
   -I, --copybook-path <folder>     Where to look for copybooks (repeatable).
+  --sql <precompiler>              The SQL precompiler of the sources: none (the
+                                   default), oracle, db2 or hirdb, as `sql` in a
+                                   cobaltite.toml. Its SQLCA and the like are
+                                   then built in as well.
+  --transaction <id>=<program>     The program which a transaction of CICS starts,
+                                   so that it is checked what it gets
+                                   (repeatable).
   -D, --define <name>[=<value>]    Define a variable for conditional compilation,
                                    i.e. >>IF and $IF (repeatable).
   --tab-length <n>                 Distance between tab stops (default 8).
@@ -106,6 +141,10 @@ Options for all commands:
                                    IBM:4.2 to IBM:6.4, MF:1 to MF:21 (the
                                    levels of MFLEVEL) and FUJITSU:10.2 to :13.
                                    The command dialects lists them.
+  --rules <names>                  Rules to use instead of those of the
+                                   dialect, separated by commas: rule files
+                                   (.toml), or built-in ones such as GC and
+                                   GC+MF. Later ones win.
   --strict                         Warn about syntax which the dialect does not
                                    have, and names which are its reserved
                                    words, as far as known. For check these are
@@ -122,6 +161,17 @@ Options for query:
                                    (Jaxen), quirks included. Default is
                                    standard XPath 1.0.
   --count                          Only print the number of matches per file.
+
+Options for run and sql:
+  --input <file.toml>              A description of what the program gets: ACCEPT,
+                                   files, parameters, date and time, what SQL
+                                   gives, and what programs do which are not
+                                   there. What it does not tell is an error when
+                                   it is needed. See docs/input.md. Repeatable
+                                   for sql, which needs at least one.
+  --all                            For sql: also print every SQL statement which
+                                   was executed, with the values of its host
+                                   variables.
 
 Options for batch:
   --expected <tsv>                 Compare with expected statistics (as made
@@ -145,13 +195,21 @@ struct Options {
     count: bool,
     expected: Option<PathBuf>,
     hash: bool,
-    /// For the storage rules.
-    dialect: cobaltite_semantics::Dialect,
+    /// The names of these rules.
+    extends: Vec<String>,
+    /// Of the compiler, or of the nearest one if its own are not known.
+    rules: Arc<Rules>,
     /// Whether these are those of the compiler itself.
     storage_known: bool,
     /// For the syntax.
     syntax: Dialect,
     strict: bool,
+    sql: Option<Precompiler>,
+    transactions: HashMap<String, String>,
+    /// Descriptions of what a program gets.
+    inputs: Vec<PathBuf>,
+    /// Print all statements.
+    all: bool,
     args: Vec<String>,
 }
 
@@ -167,14 +225,20 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         count: false,
         expected: None,
         hash: true,
-        dialect: Default::default(),
+        extends: Vec::new(),
+        rules: Rules::of(Default::default()),
         storage_known: true,
         syntax: Dialect::from_name("IBM").expect("a known dialect"),
         strict: false,
+        sql: None,
+        transactions: HashMap::new(),
+        inputs: Vec::new(),
+        all: false,
         words: Default::default(),
         args: Vec::new(),
     };
-    let mut storage = Some(o.dialect);
+    let mut storage = Some(cobaltite_semantics::Dialect::default());
+    let (mut rules, mut has_syntax): (Vec<String>, bool) = (Vec::new(), false);
     let mut i = 0;
     let value = |i: &mut usize, name: &str| -> Result<String, String> {
         *i += 1;
@@ -193,6 +257,20 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--fixed-format" => o.config.format = SourceFormat::FIXED,
             "--preprocess" => o.config.preprocessing = true,
             "-I" | "--copybook-path" => o.config.copybook_paths.push(PathBuf::from(value(&mut i, a)?)),
+            "--sql" => {
+                o.sql = match value(&mut i, a)?.to_lowercase().as_str() {
+                    "none" => None,
+                    "oracle" => Some(Precompiler::Oracle),
+                    "db2" => Some(Precompiler::Db2),
+                    "hirdb" => Some(Precompiler::HiRdb),
+                    other => return Err(format!("Unknown SQL precompiler: {other} (use none, oracle, db2 or hirdb).")),
+                };
+            }
+            "--transaction" => {
+                let v = value(&mut i, a)?;
+                let (id, program) = v.split_once('=').ok_or_else(|| format!("Expected <id>=<program> instead of {v}."))?;
+                o.transactions.insert(id.trim().to_uppercase(), program.trim().to_uppercase());
+            }
             "--tab-length" | "-tab-length" => {
                 let v = value(&mut i, a)?;
                 o.config.tab_length = v
@@ -220,6 +298,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--dialect" => {
                 let v = value(&mut i, a)?;
                 let v = v.to_uppercase();
+                has_syntax = true;
                 o.syntax = Dialect::from_name(v.strip_suffix("64").unwrap_or(&v)).ok_or_else(|| {
                     let known = cobaltite_parser::DIALECTS.iter().flat_map(|d| d.all_versions()).map(|d| d.full_name());
                     let known: Vec<String> = known.collect();
@@ -237,6 +316,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     _ => None,
                 };
             }
+            "--input" => o.inputs.push(PathBuf::from(value(&mut i, a)?)),
+            "--all" => o.all = true,
+            "--rules" => rules.extend(value(&mut i, a)?.split(',').map(|r| r.trim().to_string())),
             "--strict" => o.strict = true,
             "--no-hash" => o.hash = false,
             _ if a.starts_with('-') && a.len() > 1 => return Err(format!("Unknown option: {}", a)),
@@ -245,11 +327,21 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         i += 1;
     }
     o.storage_known = storage.is_some();
-    o.dialect = storage.unwrap_or(match o.syntax.name {
+    o.rules = Rules::of(storage.unwrap_or(match o.syntax.name {
         // The nearest: these have COMP-X and the like.
         "ACU" | "RM" => cobaltite_semantics::Dialect::MicroFocus,
         _ => cobaltite_semantics::Dialect::Ibm,
-    });
+    }));
+    o.extends = vec![o.rules.name.clone()];
+    if !rules.is_empty() {
+        let all = Rules::load(&rules, Path::new("")).map_err(|e| e.to_string())?;
+        if let Some(s) = all.syntax.as_ref().filter(|_| !has_syntax) {
+            o.syntax = Dialect::from_name(s).ok_or_else(|| format!("{}: unknown syntax {s}", all.name))?;
+        }
+        o.rules = Arc::new(all);
+        o.extends = rules;
+        o.storage_known = true;
+    }
     Ok(o)
 }
 
@@ -257,6 +349,14 @@ fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
     let mut config = o.config.clone();
     config.keep_tokens = keep_tokens;
     config.strict = o.strict.then_some(o.syntax);
+    if config.preprocessing {
+        // After those which were given, so these win.
+        config.copybook_paths.extend(cobaltite_copybooks::folders(o.sql));
+    }
+    parser_with(o, config)
+}
+
+fn parser_with(o: &Options, config: ParserConfig) -> Result<CobolParser, String> {
     let sources = match &o.grammars {
         None => cobaltite_grammars::GrammarSources::default(),
         Some(dir) => cobaltite_grammars::GrammarSources::from_dir(dir).map_err(|e| e.to_string())?,
@@ -323,9 +423,12 @@ fn main() -> ExitCode {
         "check" => cmd_semantic(&o, Show::Problems),
         "unknown" => cmd_unknown(&o),
         "dialects" => cmd_dialects(&o),
-        "run" => cmd_run(&o, true),
-        "ir" => cmd_run(&o, false),
+        "run" => run::cmd_run(&o),
+        "ir" => run::cmd_ir(&o),
+        "sql" => sql::cmd_sql(&o),
         "java" => java::cmd_java(&o),
+        "probe" => probe::cmd_probe(&o),
+        "rules" => cmd_rules(&o),
         _ => {
             eprintln!("Unknown command: {}\n\n{}", command, USAGE);
             ExitCode::from(2)
@@ -525,6 +628,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     };
     let mut failed = 0;
     let mut units = Vec::new();
+    let transactions = Arc::new(o.transactions.clone());
     let mut out = std::io::stdout().lock();
     for file in &files {
         let results = match parser.parse_file(file) {
@@ -543,7 +647,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 continue;
             }
         };
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { dialect: o.dialect, initialized: o.syntax.name == "GC", ..Default::default() });
+        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), transactions: transactions.clone() });
         let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
         let text = match show {
             Show::Layout => each(semantic::layout),
@@ -654,8 +758,9 @@ fn cmd_dialects(o: &Options) -> ExitCode {
             failed += 1;
             continue;
         }
+        let words = results.tree.as_ref().map(Words::new).unwrap_or_default();
         for u in &results.dialect_uses {
-            if writeln!(out, "{}", semantic::dialect_use(file, u)).is_err() {
+            if writeln!(out, "{}", semantic::dialect_use(file, u, &words)).is_err() {
                 return ExitCode::from(3);
             }
         }
@@ -670,85 +775,22 @@ fn cmd_dialects(o: &Options) -> ExitCode {
     if failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }
 
-fn cmd_run(o: &Options, execute: bool) -> ExitCode {
+fn cmd_rules(o: &Options) -> ExitCode {
     if !o.storage_known {
-        eprintln!("The storage rules of {} are not known.", o.syntax.title);
+        eprintln!("The rules of {} are not known.", o.syntax.title);
         return ExitCode::from(2);
     }
-    let files = match inputs(o, 0) {
-        Ok(f) => f,
-        Err(code) => return code,
-    };
-    let parser = match make_parser(o, false) {
-        Ok(p) => p,
-        Err(e) => {
-            eprintln!("{}", e);
-            return ExitCode::from(2);
-        }
-    };
-    let utf8 = cobaltite_core::util::source_encoding().is_none_or(|e| matches!(e.to_lowercase().as_str(), "utf-8" | "utf8"));
-    let place = |file: &Path, p: &cobaltite_ir::Position| p.file.as_deref().map_or_else(|| file.display().to_string(), str::to_string);
-    // Those of each file, and the file of each program.
-    let (mut lowered, mut sources) = (Vec::new(), Vec::new());
-    let mut code = 0;
-    for file in &files {
-        let results = match parser.parse_file(file) {
-            Ok(r) => r,
-            Err(e) => {
-                eprintln!("{}: {}", file.display(), e);
-                return ExitCode::from(3);
-            }
-        };
-        report_messages(file, &results);
-        let Some(tree) = results.tree.as_ref().filter(|_| results.valid) else {
-            eprintln!("Could not parse {}", file.display());
-            code = 1;
-            continue;
-        };
-        if o.strict && !o.syntax.check(&results.dialect_uses, Some(tree)).is_empty() {
-            code = 1;
-            continue;
-        }
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { dialect: o.dialect, ..Default::default() });
-        match cobaltite_ir::lower(&model, cobaltite_ir::Options { dialect: o.dialect, utf8 }) {
-            Ok(programs) => {
-                sources.extend(programs.iter().map(|_| file));
-                lowered.push(programs);
-            }
-            Err(errors) => {
-                for e in errors {
-                    eprintln!("{}:{}", place(file, &e.position), e);
-                }
-                code = 1;
-            }
-        }
+    let widths = |of: fn((&String, &Known)) -> usize| o.rules.known.iter().map(of).max().unwrap_or_default();
+    let width = widths(|(key, _)| key.len());
+    let files = widths(|(_, k)| k.file.len());
+    let mut text = String::new();
+    for (key, k) in &o.rules.known {
+        text += &format!("{key:<width$}  {:<8}  {:<files$}  {}\n", k.evidence.map_or("-", |e| e.name()), k.file, k.value);
     }
-    if code != 0 {
-        return ExitCode::from(code);
+    for key in o.rules.missing() {
+        text += &format!("{key:<width$}  ?\n");
     }
-    let programs = cobaltite_ir::join(lowered);
-    if !execute {
-        programs.iter().for_each(|p| print!("{p}"));
-        return ExitCode::SUCCESS;
-    }
-    let mut out = std::io::BufWriter::new(std::io::stdout().lock());
-    let mut input = std::io::stdin().lock();
-    let errors = &mut std::io::stderr();
-    let world = cobaltite_interp::World { input: &mut input, out: &mut out, errors, now: &cobaltite_interp::now };
-    match cobaltite_interp::run_in(&programs, world) {
-        Ok(code) => ExitCode::from(code as u8),
-        Err(e) => {
-            // What it displayed before comes first.
-            let _ = out.flush();
-            match &e {
-                cobaltite_interp::Failure::Program { program, position, .. } => {
-                    eprintln!("{}:{}", place(sources[*program], position), e);
-                }
-                cobaltite_interp::Failure::Output(_) => eprintln!("{e}"),
-            }
-            ExitCode::from(3)
-        }
-    }
+    if std::io::stdout().write_all(text.as_bytes()).is_err() { ExitCode::from(3) } else { ExitCode::SUCCESS }
 }
 
 fn load_expected(path: &Path) -> Result<HashMap<String, String>, String> {

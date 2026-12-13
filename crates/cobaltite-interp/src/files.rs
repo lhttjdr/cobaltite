@@ -3,15 +3,70 @@
 use std::io;
 use std::path::PathBuf;
 
-use cobaltite_ir::{Access, Advance, File, FileId, Place, Reading, Rules};
-use cobaltite_runtime::files::{self, OpenMode, SequentialFile, Status};
+use cobaltite_ir::{Access, Advance, Area, Declarative, File, FileId, Operand, Place, Program, Reading, Rules};
+use cobaltite_runtime::files::{self, FileRules, OpenMode, Organization, SequentialFile, Status};
 use cobaltite_runtime::keyed::{KeyedFile, Start};
 use cobaltite_runtime::{Decimal, Kind};
 
 use crate::sorting::Sort;
 use crate::{Machine, Outcome, Problem, Result1};
 
-/// A file of a program which was called.
+/// A file of a program which was called, or of several if it is EXTERNAL.
+pub(crate) struct Connector<'a> {
+    /// The first program which has it, and how it is described there.
+    program: usize,
+    file: &'a File,
+    opened: Opened,
+    /// How it is or should be opened, see [`Rules::closed_files_have_modes`].
+    mode: Option<OpenMode>,
+    /// Some program writes it with ADVANCING.
+    is_print: bool,
+}
+
+impl Connector<'_> {
+    /// As it is when a program is called anew. An EXTERNAL file stays.
+    pub(crate) fn renew(&mut self, rules: &Rules) {
+        if self.file.external.is_none() {
+            (self.opened, self.mode) = (Opened::new(self.file, rules), None);
+        }
+    }
+}
+
+/// What is not the same in two descriptions of an EXTERNAL file, if anything.
+fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'static str> {
+    let is_same = |x: &Place, y: &Place| match (x.area, y.area) {
+        (Area::External(i), Area::External(j)) => {
+            p.externals[i].name.eq_ignore_ascii_case(&q.externals[j].name) && (x.address, x.size, &x.kind) == (y.address, y.size, &y.kind)
+        }
+        _ => false,
+    };
+    let are_same = |x: Option<&Place>, y: Option<&Place>| match (x, y) {
+        (None, None) => true,
+        (Some(x), Some(y)) => is_same(x, y),
+        _ => false,
+    };
+    let assigned = match (&a.assigned, &b.assigned) {
+        (Operand::Text(x), Operand::Text(y)) => x == y,
+        (Operand::Item(x), Operand::Item(y)) => is_same(x, y),
+        _ => false,
+    };
+    // Whether there is ADVANCING is told by the statements.
+    let kept = |f: &File| if f.organization == Organization::Print { None } else { Some(f.organization) };
+    let organization = kept(a).zip(kept(b)).is_none_or(|(x, y)| x == y) && a.keyed.is_some() == b.keyed.is_some();
+    let access = |f: &File| f.keyed.as_ref().map(|k| k.access);
+    let keys = |f: &File| f.keyed.as_ref().map(|k| k.keys.clone());
+    let number = |f: &File| f.keyed.as_ref().and_then(|k| k.number.clone());
+    let checks = [
+        (assigned, "what it is assigned to"),
+        (a.record.size == b.record.size && a.smallest == b.smallest, "the length of its records"),
+        (organization, "its organization"),
+        (access(a) == access(b), "its ACCESS MODE"),
+        (keys(a) == keys(b) && are_same(number(a).as_ref(), number(b).as_ref()), "its keys"),
+        (are_same(a.length.as_ref(), b.length.as_ref()), "the item with the length of its records"),
+    ];
+    checks.into_iter().find(|c| !c.0).map(|c| c.1)
+}
+
 pub(crate) enum Opened {
     Sequential(SequentialFile),
     Keyed(KeyedFile),
@@ -21,18 +76,22 @@ pub(crate) enum Opened {
 
 impl Opened {
     pub(crate) fn new(f: &File, rules: &Rules) -> Opened {
-        let (is_gnucobol, largest) = (rules.has_gnucobol_files, f.record.size);
+        let largest = f.record.size;
+        let rules = FileRules {
+            keeps_rest_of_area: rules.keeps_rest_of_area,
+            writes_without_line: rules.writes_without_line,
+            has_gnucobol_statuses: rules.has_gnucobol_statuses,
+        };
         match &f.keyed {
             _ if f.is_for_sort => Opened::Sort(None),
             Some(k) => {
-                let file = KeyedFile::new(f.organization, k.access, k.keys.clone(), largest, is_gnucobol);
+                let file = KeyedFile::new(f.organization, k.access, k.keys.clone(), largest, rules);
                 Opened::Keyed(match k.number.as_ref().map(|n| &*n.kind) {
                     Some(Kind::Number(n)) => file.with_digits(n.digits),
                     _ => file,
                 })
             }
-            None if is_gnucobol => Opened::Sequential(SequentialFile::for_gnucobol(f.organization, largest)),
-            None => Opened::Sequential(SequentialFile::new(f.organization)),
+            None => Opened::Sequential(SequentialFile::new(f.organization, largest, rules)),
         }
     }
 
@@ -84,9 +143,61 @@ fn path(assigned: &str) -> PathBuf {
     is_name.then(variable).flatten().map_or_else(|| assigned.into(), PathBuf::from)
 }
 
-impl Machine<'_> {
+impl<'a> Machine<'a> {
+    /// The connector for a file of a program which is called for the first
+    /// time. For an EXTERNAL file there can be one already.
+    pub(crate) fn connector(&mut self, program: usize, file: &'a File) -> Result1<usize> {
+        let programs = self.programs;
+        let (p, has_case) = (&programs[program], programs[program].rules.external_files_have_case);
+        // One of a program around it is found there.
+        let name = |f: &'a File| f.external.as_deref().filter(|_| f.outer.is_none());
+        let is_it = |f| name(f).zip(name(file)).is_some_and(|(a, b)| if has_case { a == b } else { a.eq_ignore_ascii_case(b) });
+        if let Some(i) = self.files.iter().position(|c| is_it(c.file)) {
+            let first = &self.files[i];
+            let q = &programs[first.program];
+            return match difference((q, first.file), (p, file)) {
+                None => Ok(i),
+                Some(what) => {
+                    let text = format!("not supported: {what} is not the same for the EXTERNAL file {} in {} and in {}", file.name, q.name, p.name);
+                    Err(Problem::Text(text))
+                }
+            };
+        }
+        let is_print = |f: &File| f.organization == Organization::Print;
+        let is_print = is_print(file) || programs.iter().flat_map(|p| &p.files).any(|f| is_it(f) && is_print(f));
+        let opened = match is_print {
+            true => Opened::new(&File { organization: Organization::Print, ..file.clone() }, &p.rules),
+            false => Opened::new(file, &p.rules),
+        };
+        self.files.push(Connector { program, file, opened, mode: None, is_print });
+        Ok(self.files.len() - 1)
+    }
+
+    /// Of the program which a file is in.
+    fn home(&mut self, id: FileId) -> &mut Connector<'a> {
+        let (up, id) = self.programs[self.current.program].files[id].outer.unwrap_or((0, id));
+        let program = self.outer(up);
+        let i = self.loaded[program].as_ref().expect("it and those around it were called").files[id];
+        &mut self.files[i]
+    }
+
     pub(crate) fn file(&mut self, id: FileId) -> &mut Opened {
-        &mut self.loaded[self.current.program].as_mut().expect("the program is executed").files[id]
+        &mut self.home(id).opened
+    }
+
+    fn mode(&mut self, id: FileId) -> &mut Option<OpenMode> {
+        &mut self.home(id).mode
+    }
+
+    /// If only another program writes an EXTERNAL file with ADVANCING, this one
+    /// can do less with it than it looks like.
+    pub(crate) fn check_print(&mut self, id: FileId, what: &str, is_possible: bool) -> Result1<()> {
+        let c = self.home(id);
+        if c.is_print && !is_possible {
+            let text = format!("not supported: {what} the EXTERNAL file {}, which another program writes with ADVANCING", c.file.name);
+            return Err(Problem::Text(text));
+        }
+        Ok(())
     }
 
     /// An indexed or relative file, with the number in its RELATIVE KEY.
@@ -112,11 +223,18 @@ impl Machine<'_> {
 
     pub(crate) fn path(&self, file: &File) -> Result1<PathBuf> {
         let name = self.characters(&file.assigned, 1)?;
-        Ok(path(String::from_utf8_lossy(&name).trim_end_matches([' ', '\0'])))
+        let name = String::from_utf8_lossy(&name);
+        let name = name.trim_end_matches([' ', '\0']);
+        let described = match &self.described {
+            Some(d) => d.file(name).map_err(Problem::Text)?,
+            None => None,
+        };
+        Ok(described.unwrap_or_else(|| path(name)))
     }
 
-    /// Sets the FILE STATUS. Without one an error ends the program, unless it
-    /// is the end of the file, or an invalid key, and that is `handled`.
+    /// Sets the FILE STATUS, and finds the declarative which is needed, if
+    /// any. An error ends the program without both of them, unless it is the
+    /// end of the file, or an invalid key, and that is `handled`.
     pub(crate) fn done(&mut self, what: &str, id: FileId, status: Status, handled: bool) -> Result1<()> {
         let file = &self.programs[self.current.program].files[id];
         self.outcome = match status[0] {
@@ -124,10 +242,14 @@ impl Machine<'_> {
             b'1' | b'2' => Outcome::Failed,
             _ => Outcome::Error,
         };
+        let is_open = self.outcome != Outcome::Succeeded && !(handled && self.outcome == Outcome::Failed);
+        let mode = self.mode(id);
+        let declarative = |d: &Declarative| d.mode.is_none() || d.mode == *mode;
+        self.declared = file.declaratives.iter().position(declarative).filter(|_| is_open);
         if let Some(place) = &file.status {
             let range = self.range(place)?;
             self.memory[range].copy_from_slice(&status);
-        } else if self.outcome != Outcome::Succeeded && !(handled && self.outcome == Outcome::Failed) {
+        } else if is_open && self.declared.is_none() {
             let [a, b] = status.map(char::from);
             let text = format!("{what} {} ({}) failed with the status {a}{b}", file.name, self.path(file)?.display());
             return Err(Problem::Text(text));
@@ -137,13 +259,26 @@ impl Machine<'_> {
 
     pub(crate) fn open(&mut self, id: FileId, mode: OpenMode) -> Result1<()> {
         let path = self.path(&self.programs[self.current.program].files[id])?;
+        self.check_print(id, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend))?;
+        // It stays open as it was if it is already.
+        if !self.file(id).is_open() {
+            *self.mode(id) = Some(mode);
+        }
         let status = self.file(id).open(&path, mode);
-        self.done("opening", id, status, false)
+        self.done("opening", id, status, false)?;
+        if !self.file(id).is_open() && !self.rules().closed_files_have_modes {
+            *self.mode(id) = None;
+        }
+        Ok(())
     }
 
     pub(crate) fn close(&mut self, id: FileId) -> Result1<()> {
         let status = self.file(id).close();
-        self.done("closing", id, status, false)
+        self.done("closing", id, status, false)?;
+        if !self.rules().closed_files_have_modes {
+            *self.mode(id) = None;
+        }
+        Ok(())
     }
 
     pub(crate) fn read(&mut self, id: FileId, by: Reading, handled: bool) -> Result1<()> {
@@ -189,6 +324,9 @@ impl Machine<'_> {
                 Some(files::Advance::Lines(lines))
             }
         };
+        // For IBM the first byte could then be one which tells how to advance.
+        let is_print = self.programs[self.current.program].files[id].organization == Organization::Print;
+        self.check_print(id, "writing without ADVANCING to", is_print || self.rules().writes_without_line)?;
         let status = match self.record_bytes(id, record)? {
             Some(bytes) => match self.file(id) {
                 Opened::Sequential(f) => f.write(&bytes, advance.map(|a| (a, before))),
@@ -215,8 +353,7 @@ impl Machine<'_> {
         let file = &self.programs[self.current.program].files[id];
         let Some(place) = &file.length else { return Ok(Some(self.memory[self.range(record)?].to_vec())) };
         let length = usize::try_from(self.integer(place)?).ok();
-        // GnuCOBOL writes as much as there is if it is too large.
-        let length = length.map(|n| if self.rules().has_gnucobol_files { n.min(file.record.size) } else { n });
+        let length = length.map(|n| if self.rules().cuts_lengths { n.min(file.record.size) } else { n });
         let length = length.filter(|n| (file.smallest..=file.record.size).contains(n));
         let all = &self.memory[self.range(&file.record)?];
         Ok(length.map(|n| all[..n].to_vec()))
@@ -264,18 +401,20 @@ impl Machine<'_> {
 
     /// Closes the files of a program which it left open.
     pub(crate) fn close_files(&mut self, program: usize) -> io::Result<()> {
-        let names = &self.programs[program].files;
-        let files = self.loaded[program].iter_mut().flat_map(|l| &mut l.files);
-        let mut result = Ok(());
-        for (f, x) in files.zip(names) {
-            if f.is_open() && f.close() != files::OK {
-                result = Err(io::Error::other(format!("{} could not be written", x.name)));
-            }
-        }
-        result
+        let closes_externals = self.programs[program].rules.cancel_closes_externals;
+        let own = self.loaded[program].iter().flat_map(|l| &l.files);
+        let own = own.filter(|&&f| closes_externals || self.files[f].file.external.is_none()).copied().collect::<Vec<_>>();
+        own.into_iter().map(|f| close(&mut self.files[f])).fold(Ok(()), Result::and)
     }
 
     pub(crate) fn close_all(&mut self) -> io::Result<()> {
-        (0..self.programs.len()).map(|i| self.close_files(i)).fold(Ok(()), Result::and)
+        self.files.iter_mut().map(close).fold(Ok(()), Result::and)
+    }
+}
+
+fn close(c: &mut Connector) -> io::Result<()> {
+    match c.opened.is_open() && c.opened.close() != files::OK {
+        true => Err(io::Error::other(format!("{} could not be written", c.file.name))),
+        false => Ok(()),
     }
 }

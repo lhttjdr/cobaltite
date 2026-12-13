@@ -627,6 +627,59 @@ impl fmt::Display for DialectMark {
     }
 }
 
+/// What a statement does with an item.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Access {
+    /// Its value is used.
+    Read,
+    /// It is given a value, which does not depend on the one before.
+    Write,
+    /// It is given a value which depends on the one before, as by ADD 1 TO.
+    Update,
+    /// Its value is used, and then it is given another one.
+    ReadWrite,
+    /// Only how long it is matters, not its value.
+    Length,
+    /// It depends on something else than the statement, such as the program
+    /// which is called with it; or its address or length is used.
+    Any,
+}
+
+impl Access {
+    pub const ALL: [Access; 6] = [Access::Read, Access::Write, Access::Update, Access::ReadWrite, Access::Length, Access::Any];
+
+    /// As a mark in a grammar has it: `read` for `%read`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Access::Read => "read",
+            Access::Write => "write",
+            Access::Update => "update",
+            Access::ReadWrite => "readwrite",
+            Access::Length => "length",
+            Access::Any => "any",
+        }
+    }
+}
+
+/// What a grammar says about a part of a rule, which does not change what
+/// that matches.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Mark {
+    Dialects(Rc<DialectMark>),
+    /// What is done with the items which are named there, e.g. `%read`.
+    /// See [`Tree::access`].
+    Access(Access),
+}
+
+impl fmt::Display for Mark {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Mark::Dialects(m) => fmt::Display::fmt(m, f),
+            Mark::Access(a) => write!(f, "%{}", a.name()),
+        }
+    }
+}
+
 /// Text which only some dialects have.
 #[derive(Debug, Clone)]
 pub struct DialectUse {
@@ -647,10 +700,10 @@ pub enum Data {
     End(Rc<NodeName>),
     InWater,
     OnLand,
-    /// Start and end of text which only some dialects have (`%only` and
-    /// `%except` in a grammar). These do not reach the targets: see [`crate::parse::Parse::dialect_uses`].
-    StartOnly(Rc<DialectMark>),
-    EndOnly(Rc<DialectMark>),
+    /// Start and end of text which has a mark in the grammar. Those about
+    /// dialects do not reach the targets: see [`crate::parse::Parse::dialect_uses`].
+    StartMark(Rc<Mark>),
+    EndMark(Rc<Mark>),
     /// A whole tree, used when parsing over syntax trees.
     Tree(Rc<Tree>),
     /// Any other data (see [`CustomData`]). Not a marker, and not a token:
@@ -662,7 +715,7 @@ impl Data {
     pub fn is_marker(&self) -> bool {
         matches!(
             self,
-            Data::Start(_) | Data::End(_) | Data::InWater | Data::OnLand | Data::StartOnly(_) | Data::EndOnly(_)
+            Data::Start(_) | Data::End(_) | Data::InWater | Data::OnLand | Data::StartMark(_) | Data::EndMark(_)
         )
     }
 
@@ -697,8 +750,8 @@ impl Data {
             (Data::End(a), Data::End(b)) => a == b,
             (Data::InWater, Data::InWater) => true,
             (Data::OnLand, Data::OnLand) => true,
-            (Data::StartOnly(a), Data::StartOnly(b)) => Rc::ptr_eq(a, b),
-            (Data::EndOnly(a), Data::EndOnly(b)) => Rc::ptr_eq(a, b),
+            (Data::StartMark(a), Data::StartMark(b)) => Rc::ptr_eq(a, b),
+            (Data::EndMark(a), Data::EndMark(b)) => Rc::ptr_eq(a, b),
             _ => false,
         }
     }
@@ -714,7 +767,7 @@ impl Data {
             Data::InWater => DataKey::InWater,
             Data::OnLand => DataKey::OnLand,
             // Markers are never looked up by where they are.
-            Data::StartOnly(_) | Data::EndOnly(_) => DataKey::None,
+            Data::StartMark(_) | Data::EndMark(_) => DataKey::None,
         }
     }
 }
@@ -745,8 +798,8 @@ impl fmt::Display for Data {
             Data::End(n) => write!(f, "</{}:{}>", n.namespace, n.name),
             Data::InWater => f.write_str("[WATER["),
             Data::OnLand => f.write_str("]LAND]"),
-            Data::StartOnly(m) => write!(f, "[{}[", m),
-            Data::EndOnly(m) => write!(f, "]{}]", m),
+            Data::StartMark(m) => write!(f, "[{}[", m),
+            Data::EndMark(m) => write!(f, "]{}]", m),
             Data::Tree(t) => write!(f, "{}", t),
             Data::Custom(c) => write!(f, "{:?}", c),
         }

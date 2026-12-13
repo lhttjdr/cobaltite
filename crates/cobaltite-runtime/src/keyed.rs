@@ -17,7 +17,7 @@ use std::io::ErrorKind;
 use std::ops::{Bound, Range};
 use std::path::{Path, PathBuf};
 
-use crate::files::{OpenMode, Organization, Status, AT_END, OK};
+use crate::files::{FileRules, OpenMode, Organization, Status, AT_END, OK};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Access {
@@ -96,15 +96,14 @@ pub struct KeyedFile {
     largest: usize,
     /// The largest number which the RELATIVE KEY can have.
     last_number: u64,
-    is_gnucobol: bool,
+    rules: FileRules,
     open: Option<Open>,
 }
 
 impl KeyedFile {
-    /// `largest`: the length of the longest record. `is_gnucobol`: does as
-    /// GnuCOBOL, also with the status codes.
-    pub fn new(organization: Organization, access: Access, keys: Vec<Key>, largest: usize, is_gnucobol: bool) -> KeyedFile {
-        KeyedFile { organization, access, keys, largest, last_number: u64::MAX, is_gnucobol, open: None }
+    /// `largest`: the length of the longest record.
+    pub fn new(organization: Organization, access: Access, keys: Vec<Key>, largest: usize, rules: FileRules) -> KeyedFile {
+        KeyedFile { organization, access, keys, largest, last_number: u64::MAX, rules, open: None }
     }
 
     /// For a RELATIVE KEY with this many digits.
@@ -114,7 +113,7 @@ impl KeyedFile {
 
     /// Whether what is after a record is kept as well.
     fn keeps_area(&self) -> bool {
-        self.is_gnucobol && self.keys.is_empty()
+        self.rules.keeps_rest_of_area && self.keys.is_empty()
     }
 
     pub fn is_open(&self) -> bool {
@@ -172,7 +171,7 @@ impl KeyedFile {
         if open.others.iter().any(|o| o.len() != open.records.len()) {
             return DOES_NOT_FIT;
         }
-        if mode == OpenMode::Extend && !self.is_gnucobol {
+        if mode == OpenMode::Extend && !self.rules.has_gnucobol_statuses {
             open.last_written = open.records.keys().next_back().cloned();
         }
         self.open = Some(open);
@@ -358,7 +357,7 @@ impl KeyedFile {
 
     /// Whether several records have the value of some key which this one has.
     fn has_duplicates(&self, open: &Open, record: &[u8]) -> bool {
-        !self.is_gnucobol
+        !self.rules.has_gnucobol_statuses
             && self.keys.iter().skip(1).zip(&open.others).any(|(k, o)| same(o, &record[k.place.clone()]).nth(1).is_some())
     }
 
@@ -395,7 +394,7 @@ impl KeyedFile {
         let (key, number) = if self.keys.is_empty() {
             let next = || open.records.keys().next_back().map_or(0, |k| number_of(k)) + 1;
             let n = if is_sequential { next() } else { number.unwrap_or(0) };
-            if n == 0 || n > MAX_NUMBER || (n > self.last_number && !self.is_gnucobol) {
+            if n == 0 || n > MAX_NUMBER || (n > self.last_number && !self.rules.has_gnucobol_statuses) {
                 return (NO_SUCH_NUMBER, None);
             }
             (number_key(n), Some(n))
@@ -431,11 +430,11 @@ impl KeyedFile {
         let Some((at, key)) = found else { return (AT_END, 0, None) };
         if self.keys.is_empty() && number_of(&key) > self.last_number {
             // GnuCOBOL stays there.
-            open.position = self.is_gnucobol.then_some((index, from));
+            open.position = self.rules.has_gnucobol_statuses.then_some((index, from));
             return (NUMBER_TOO_LARGE, 0, None);
         }
         open.position = Some((index, Bound::Excluded(at.clone())));
-        let repeats = index > 0 && !self.is_gnucobol && {
+        let repeats = index > 0 && !self.rules.has_gnucobol_statuses && {
             let length = at.len() - 8;
             let next = open.others[index - 1].range((Bound::Excluded(at.clone()), Bound::Unbounded)).next();
             next.is_some_and(|(k, _)| k[..length] == at[..length])
@@ -462,7 +461,7 @@ impl KeyedFile {
             return self.give(value, area, false);
         }
         let mut found = same(&open.others[index - 1], &value).map(|(k, first)| (k.clone(), first.clone()));
-        let (first, repeats) = (found.next(), found.next().is_some() && !self.is_gnucobol);
+        let (first, repeats) = (found.next(), found.next().is_some() && !self.rules.has_gnucobol_statuses);
         drop(found);
         let Some((at, key)) = first else {
             open.position = None;
@@ -477,7 +476,7 @@ impl KeyedFile {
         let record = &open.records[&key];
         let n = record.bytes.len().min(area.len());
         area[..n].copy_from_slice(&record.bytes[..n]);
-        if !self.is_gnucobol {
+        if !self.rules.keeps_rest_of_area {
             area[n..].fill(b' ');
         }
         let status = if n < record.bytes.len() { WRONG_LENGTH } else if repeats { DUPLICATE_FOLLOWS } else { OK };
@@ -534,7 +533,7 @@ impl KeyedFile {
         let record = &whole.bytes[..];
         let key = match self.current(open, record, number) {
             Ok(key) => key,
-            Err(NOT_FOUND) if self.is_gnucobol && !self.keys.is_empty() => return OUT_OF_ORDER,
+            Err(NOT_FOUND) if self.rules.has_gnucobol_statuses && !self.keys.is_empty() => return OUT_OF_ORDER,
             Err(status) => return status,
         };
         if self.keys.first().is_some_and(|k| record[k.place.clone()] != key[..]) {
@@ -619,7 +618,7 @@ mod tests {
     fn indexed() {
         let path = path("indexed");
         let keys = vec![Key { place: 0..2, duplicates: false }, Key { place: 2..3, duplicates: true }];
-        let file = || KeyedFile::new(Organization::Fixed, Access::Dynamic, keys.clone(), 4, false);
+        let file = || KeyedFile::new(Organization::Fixed, Access::Dynamic, keys.clone(), 4, FileRules::default());
         let mut f = file();
         assert_eq!(f.open(&path, OpenMode::Both), *b"35");
         assert_eq!(f.open(&path, OpenMode::Output), OK);
@@ -662,7 +661,7 @@ mod tests {
         let path = path("orders");
         let key = |place| Key { place, duplicates: true };
         let keys = vec![Key { place: 0..1, duplicates: false }, key(1..2), key(2..3)];
-        let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys, 3, true);
+        let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys, 3, FileRules { keeps_rest_of_area: true, writes_without_line: true, has_gnucobol_statuses: true });
         let order = |f: &mut KeyedFile, index: usize| {
             let mut out = String::new();
             assert_eq!(f.start(b"?xx", index, 1, Start::Equal, None), OK);
@@ -700,7 +699,7 @@ mod tests {
     #[test]
     fn relative() {
         let path = path("relative");
-        let file = |access| KeyedFile::new(Organization::Fixed, access, Vec::new(), 2, false);
+        let file = |access| KeyedFile::new(Organization::Fixed, access, Vec::new(), 2, FileRules::default());
         let mut f = file(Access::Random);
         assert_eq!(f.open(&path, OpenMode::Output), OK);
         assert_eq!(f.write(b"cc", 2, Some(3)), (OK, Some(3)));

@@ -5,8 +5,10 @@
 //! COPY (ignoring case). The Java system properties `koopa.sources`,
 //! `koopa.cobol.sources`, `koopa.copybooks` and `koopa.cobol.copybooks`
 //! become the fields of [`CobolFilesConfig`]. The Java static state becomes a
-//! process-wide instance reachable through [`CobolFiles::global`].
+//! process-wide instance reachable through [`CobolFiles::global`], unless a
+//! thread has its own extensions for copybooks.
 
+use std::cell::RefCell;
 use std::path::Path;
 use std::sync::{OnceLock, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
@@ -42,6 +44,10 @@ impl Default for CobolFiles {
 fn global_cell() -> &'static RwLock<CobolFiles> {
     static GLOBAL: OnceLock<RwLock<CobolFiles>> = OnceLock::new();
     GLOBAL.get_or_init(|| RwLock::new(CobolFiles::default()))
+}
+
+thread_local! {
+    static THREAD: RefCell<Option<CobolFiles>> = const { RefCell::new(None) };
 }
 
 fn add(set: &mut Vec<String>, value: String) {
@@ -97,6 +103,25 @@ impl CobolFiles {
 
     pub fn global_mut() -> RwLockWriteGuard<'static, CobolFiles> {
         global_cell().write().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Calls `f` with the settings of this thread, or else the process-wide ones.
+    pub fn with_current<R>(f: impl FnOnce(&CobolFiles) -> R) -> R {
+        THREAD.with_borrow(|own| match own {
+            Some(files) => f(files),
+            None => f(&CobolFiles::global()),
+        })
+    }
+
+    /// Sets the copybook extensions for this thread only, so that threads can
+    /// parse files of different projects. `None` goes back to those of the
+    /// process.
+    pub fn set_thread_copybook_extensions(extensions: Option<&[&str]>) {
+        THREAD.set(extensions.map(|e| {
+            let mut files = CobolFiles::default();
+            files.set_copybook_extensions(e);
+            files
+        }));
     }
 
     /// Reconfigures the process-wide settings (`CobolFiles.configure`).
@@ -213,6 +238,24 @@ mod tests {
         assert!(f.is_copybook("A.B.cpy"));
         assert!(!f.is_copybook("A.cob"));
         assert!(!f.is_copybook("A"));
+    }
+
+    #[test]
+    fn of_a_thread() {
+        let is_copybook = |name: &'static str| CobolFiles::with_current(move |f| f.is_copybook(name));
+        std::thread::spawn(move || {
+            CobolFiles::set_thread_copybook_extensions(Some(&["inc", "cbl"]));
+            assert!(is_copybook("A.INC") && is_copybook("A.cbl") && !is_copybook("A.cpy"));
+            // Nothing is left of those before.
+            CobolFiles::set_thread_copybook_extensions(Some(&["cpy"]));
+            assert!(CobolFiles::with_current(|f| f.source_extensions() == ["CBL", "COB"]));
+            CobolFiles::set_thread_copybook_extensions(Some(&["inc"]));
+            assert!(std::thread::spawn(move || is_copybook("A.cpy") && !is_copybook("A.inc")).join().unwrap());
+            CobolFiles::set_thread_copybook_extensions(None);
+            assert!(is_copybook("A.cpy"));
+        })
+        .join()
+        .unwrap();
     }
 
     #[test]

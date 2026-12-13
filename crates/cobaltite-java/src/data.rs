@@ -5,30 +5,37 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Area, Condition, End, Expression, Operand, Operation, Place};
+use cobaltite_ir::{Area, Condition, End, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Region};
 use cobaltite_runtime::{Decimal, Number, Repr, SignPlace};
-use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Program, Section, Usage};
+use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
-use crate::names::{class_name, common_prefix, without_prefix, Scope};
+use crate::areas::{first_of, Areas};
+use crate::names::{camel, class_name, common_prefix, without_prefix, Scope, AREA};
+use crate::nest::Program;
 use crate::numbers::{constant, field_type, Type};
 use crate::stored::nothing;
-use crate::syntax::{all_named, error, position, Result};
+use crate::syntax::{error, position, Result};
 use crate::texts::quoted;
 use crate::{comments, Translator};
 
-#[derive(Default)]
+/// A program in another one starts with those of that.
+#[derive(Clone, Default)]
 pub(crate) struct Fields {
     pub names: HashMap<ItemId, String>,
     /// Of groups.
-    classes: HashMap<ItemId, String>,
-    /// By the COBOL name.
-    pub indexes: HashMap<String, String>,
+    pub classes: HashMap<ItemId, String>,
+    /// By the program which has it, and the COBOL name.
+    pub indexes: HashMap<(usize, String), String>,
+    /// The objects of the programs in it.
+    pub programs: HashMap<usize, String>,
     /// The methods for level 88.
     pub condition_names: HashMap<usize, String>,
     /// Groups which need a method for that.
     pub read_as_text: HashSet<ItemId>,
     pub set_as_text: HashSet<ItemId>,
     pub initialized: HashSet<ItemId>,
+    /// The same for those with an OCCURS DEPENDING ON which is not all used.
+    pub counted: HashSet<ItemId>,
     /// The names of fields of the program, and of its methods.
     pub top: Scope,
     pub methods: Scope,
@@ -37,13 +44,19 @@ pub(crate) struct Fields {
     records: Vec<(ItemId, Option<usize>)>,
     /// Other descriptions of the same storage, which are not used.
     pub hidden: HashSet<ItemId>,
+    pub areas: Areas,
     /// What sets the values in tables of groups which do not all start with
     /// the same ones.
-    starts: Vec<String>,
+    pub starts: Vec<String>,
     /// Variables of loops, which nothing else uses.
     pub locals: HashSet<Definition>,
+    /// The method which sets the LOCAL-STORAGE SECTION for each call.
+    pub start_local_storage: Option<String>,
     /// For each file its field, and the record which is used.
     pub files: Vec<String>,
+    /// The items which are keys of files, or the first parts of them, by the
+    /// program with the file, the file, the key and the length.
+    pub keys: HashMap<(usize, FileId, usize, usize), ItemId>,
     pub file_records: Vec<Option<ItemId>>,
     /// Records which have no field, see `find_passing_records`.
     pub passing: HashSet<ItemId>,
@@ -56,13 +69,36 @@ impl Fields {
         out.reverse();
         out
     }
+
+    /// Where a record is in memory, if it is there.
+    pub fn base_of(&self, record: ItemId) -> Option<usize> {
+        self.records.iter().find(|r| r.0 == record)?.1
+    }
+}
+
+/// What programs need of the classes of those around them.
+pub(crate) struct Needs {
+    read_as_text: HashSet<ItemId>,
+    set_as_text: HashSet<ItemId>,
+    initialized: HashSet<ItemId>,
+    views_initialized: HashSet<ItemId>,
+    counted: HashSet<ItemId>,
+    views_counted: HashSet<ItemId>,
+    conditions: HashMap<usize, Condition>,
+    return_code: bool,
 }
 
 /// How a numeric item is stored, if it is one which Java has a type for.
 pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
     let i = &p.items[item];
+    if let Some((first, _)) = i.renames.filter(|(a, b)| a == b) {
+        return number_of_item(p, first);
+    }
     if i.usage == Usage::Index {
         return Some(Number::counter(9));
+    }
+    if let Some((digits, signed)) = i.layout.and_then(|l| i.usage.as_native(l.size)) {
+        return Some(Number { repr: Repr::Native, digits, scale: 0, signed });
     }
     let picture = i.picture.as_ref().filter(|x| x.category == Category::Numeric && !i.blank_when_zero)?;
     let repr = match i.usage {
@@ -93,10 +129,15 @@ pub(crate) fn size_of(i: &DataItem) -> usize {
     i.layout.map_or(0, |l| l.size as usize)
 }
 
+/// What is set for a file: the FILE STATUS and the RELATIVE KEY.
+pub(crate) fn places_of_file(f: &cobaltite_ir::File) -> impl Iterator<Item = &Place> {
+    f.status.iter().chain(&f.length).chain(f.keyed.as_ref().and_then(|k| k.number.as_ref()))
+}
+
 /// The places in the parts of the program which can be translated.
 pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
     let mut out = Vec::new();
-    p.files.iter().filter_map(|f| f.status.as_ref()).for_each(|s| place(s, &mut out));
+    p.files.iter().flat_map(places_of_file).for_each(|s| place(s, &mut out));
     for b in &p.blocks {
         for (o, _) in &b.operations {
             match o {
@@ -117,15 +158,48 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
                     place(&quotient.to, &mut out);
                     place(remainder, &mut out);
                 }
-                Operation::Display { items, .. } => items.iter().for_each(|i| operand(i, &mut out)),
-                Operation::Fill { to, .. } => place(to, &mut out),
+                Operation::Display { items, .. } | Operation::Cancel { programs: items } => items.iter().for_each(|i| operand(i, &mut out)),
+                Operation::Fill { to, .. } | Operation::Accept { to, .. } => place(to, &mut out),
+                Operation::String { items, into, pointer } => {
+                    for (item, delimiter) in items {
+                        operand(item, &mut out);
+                        delimiter.iter().for_each(|d| operand(d, &mut out));
+                    }
+                    std::iter::once(into).chain(pointer).for_each(|p| place(p, &mut out));
+                }
+                Operation::Unstring { from, delimiters, into, pointer, tally } => {
+                    place(from, &mut out);
+                    delimiters.iter().for_each(|d| operand(&d.0, &mut out));
+                    let fields = into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter).chain(&f.count));
+                    fields.chain(pointer).chain(tally).for_each(|p| place(p, &mut out));
+                }
+                Operation::Tally { item, phrases } => {
+                    place(item, &mut out);
+                    for (p, counter) in phrases {
+                        phrase(p, &mut out);
+                        place(counter, &mut out);
+                    }
+                }
+                Operation::Replace { item, phrases } => {
+                    place(item, &mut out);
+                    for (p, by) in phrases {
+                        phrase(p, &mut out);
+                        operand(by, &mut out);
+                    }
+                }
+                Operation::Convert { item, from, to, region: r } => {
+                    place(item, &mut out);
+                    operand(from, &mut out);
+                    operand(to, &mut out);
+                    region(r, &mut out);
+                }
                 Operation::Write { record, advance, .. } => {
                     place(record, &mut out);
                     if let Some(cobaltite_ir::Advance::Lines(n)) = advance {
                         expression(n, &mut out);
                     }
                 }
-                Operation::Rewrite { record, .. } => place(record, &mut out),
+                Operation::Rewrite { record, .. } | Operation::Release { record, .. } => place(record, &mut out),
                 // These are refused where the statement is.
                 _ => {}
             }
@@ -133,29 +207,55 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
         match &b.end {
             End::Branch { condition: c, .. } => condition(c, &mut out),
             End::Switch { on, .. } => expression(on, &mut out),
-            End::Call { arguments, .. } => arguments.iter().for_each(|a| place(&a.place, &mut out)),
+            End::Call { program, arguments, .. } => {
+                operand(program, &mut out);
+                arguments.iter().for_each(|a| place(&a.place, &mut out));
+            }
             _ => {}
         }
     }
     out
 }
 
-fn place<'p>(p: &'p Place, out: &mut Vec<&'p Place>) {
+fn phrase<'p>(p: &'p Phrase, out: &mut Vec<&'p Place>) {
+    p.pattern.iter().for_each(|o| operand(o, out));
+    region(&p.region, out);
+}
+
+fn region<'p>(r: &'p Region, out: &mut Vec<&'p Place>) {
+    r.before.iter().chain(&r.after).for_each(|o| operand(o, out));
+}
+
+pub(crate) fn place<'p>(p: &'p Place, out: &mut Vec<&'p Place>) {
     out.push(p);
     p.subscripts.iter().for_each(|s| expression(&s.value, out));
-    if let Some(part) = &p.part {
-        expression(&part.start, out);
-        part.length.iter().for_each(|e| expression(e, out));
+    p.cut.iter().for_each(|c| expression(&c.count, out));
+    p.part.iter().for_each(|p| part(p, out));
+}
+
+fn part<'p>(p: &'p Part, out: &mut Vec<&'p Place>) {
+    expression(&p.start, out);
+    p.length.iter().for_each(|e| expression(e, out));
+}
+
+pub(crate) fn operand<'p>(o: &'p Operand, out: &mut Vec<&'p Place>) {
+    match o {
+        Operand::Item(p) => place(p, out),
+        Operand::Function(f) => {
+            for a in &f.arguments {
+                match a {
+                    Given::One(a) => operand(a, out),
+                    Given::Every(e) => place(&e.place, out),
+                }
+            }
+            f.number.iter().for_each(|n| expression(n, out));
+            f.part.iter().for_each(|p| part(p, out));
+        }
+        Operand::Text(_) | Operand::Number(..) | Operand::Figurative(_) => {}
     }
 }
 
-fn operand<'p>(o: &'p Operand, out: &mut Vec<&'p Place>) {
-    if let Operand::Item(p) = o {
-        place(p, out);
-    }
-}
-
-fn expression<'p>(e: &'p Expression, out: &mut Vec<&'p Place>) {
+pub(crate) fn expression<'p>(e: &'p Expression, out: &mut Vec<&'p Place>) {
     match e {
         Expression::Item(p) => place(p, out),
         Expression::Negate(e) => expression(e, out),
@@ -163,8 +263,16 @@ fn expression<'p>(e: &'p Expression, out: &mut Vec<&'p Place>) {
             expression(left, out);
             expression(right, out);
         }
-        // Functions are refused where they are used.
-        Expression::Number(_) | Expression::Value(_) | Expression::Function(_) => {}
+        Expression::Function(f) => {
+            f.text.iter().for_each(|t| operand(t, out));
+            for n in &f.numbers {
+                match n {
+                    Given::One(e) => expression(e, out),
+                    Given::Every(e) => place(&e.place, out),
+                }
+            }
+        }
+        Expression::Number(_) | Expression::Value(_) => {}
     }
 }
 
@@ -188,100 +296,137 @@ fn condition<'p>(c: &'p Condition, out: &mut Vec<&'p Place>) {
     }
 }
 
-impl Translator<'_> {
+impl<'a> Translator<'a> {
     // -- what is needed ------------------------------------------------------
 
     pub fn find_fields(&mut self) {
         let p = self.program;
-        let places = places(self.ir);
+        // Those which programs in it use of its own are the same for it.
+        let mut own_places: Vec<&Place> = Vec::new();
+        for (id, l) in self.programs_below() {
+            own_places.extend(places(l).into_iter().filter(|p| self.world.owner(id, p.area) == self.id));
+        }
+        let places = own_places;
+        self.fields.records.clear();
         self.find_passing_records();
         let mut bases: HashMap<ItemId, Option<usize>> = HashMap::new();
         let mut used: HashSet<ItemId> = HashSet::new();
         for place in &places {
             let Some(item) = place.item else { continue };
-            let at = p.items[item].name_node.as_ref().unwrap_or(&p.items[item].node);
-            if p.items[item].renames.is_some() {
-                self.fail(error::<()>(at, format!("not supported in Java: {} RENAMES others", place.name)).unwrap_err());
-                continue;
-            }
             let chain = self.fields.chain(p, item);
             if self.fields.passing.contains(&chain[0]) {
                 continue;
             }
             let offset = p.items[item].layout.map_or(0, |l| l.offset as usize);
-            bases.insert(chain[0], (place.area == Area::Own).then(|| place.address - offset));
+            bases.insert(chain[0], matches!(place.area, Area::Own | Area::Outer(_)).then(|| place.address - offset));
             used.extend(chain);
         }
-        self.find_redefinitions(&used);
+        for (item, address) in self.find_keys(&used) {
+            let chain = self.fields.chain(p, item);
+            bases.insert(chain[0], Some(address));
+            used.extend(chain);
+        }
+        let in_use = self.find_redefinitions(&used);
+        self.find_areas(&used, &in_use);
         self.find_loop_variables();
 
         self.fields.records = (0..p.items.len()).filter_map(|i| Some((i, *bases.get(&i)?))).collect();
         let mut classes = Scope::with(&[
-            "Cobol", "CobolFile", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Integer",
+            "Cobol", "CobolFile", "KeyedFile", "CobolSort", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
         ]);
         self.world.classes.iter().for_each(|c| drop(classes.add(c)));
         self.find_files(&used);
+        for first in self.fields.areas.firsts() {
+            let i = &p.items[first];
+            if i.parent.is_none() && p.has(first) {
+                let several = i.file.filter(|&f| p.files[f].records.iter().filter(|r| used.contains(r)).count() > 1);
+                let cobol = several.map_or(i.name.as_deref().unwrap_or("FILLER"), |f| &self.ir.files[f].name);
+                let name = self.fields.top.add_item(&format!("{cobol}-AREA"));
+                self.fields.areas.name(first, name);
+            }
+        }
         for (record, _) in self.fields.records.clone() {
             let mut top = std::mem::take(&mut self.fields.top);
             self.name_item(record, "", &mut top, &mut classes);
             self.fields.top = top;
         }
         for place in places.iter().filter(|p| p.item.is_none() && p.name != "RETURN-CODE") {
-            if !self.fields.indexes.contains_key(&place.name) && p.indexes.iter().any(|i| i.name == place.name) {
+            let key = (self.id, place.name.clone());
+            let is_index = p.own_indexes.clone().any(|i| p.indexes[i].name == place.name);
+            if is_index && !self.fields.indexes.contains_key(&key) {
                 let name = self.fields.top.add_item(&place.name);
-                self.fields.indexes.insert(place.name.clone(), name);
+                self.fields.indexes.insert(key, name);
             }
         }
         let mut scopes: HashMap<ItemId, Scope> = HashMap::new();
-        for (i, c) in p.conditions.iter().enumerate() {
-            let name = format!("is{}", class_name(without_prefix(&c.name)));
+        for i in p.own_conditions.clone() {
+            let c = &p.conditions[i];
+            let short = without_prefix(&c.name);
+            let name = format!("is{}", class_name(short.strip_prefix("IS-").unwrap_or(short)));
             let scope = match p.items[c.item].parent {
-                Some(g) => scopes.entry(g).or_insert_with(|| Scope::with(&["text", "set", "initialize"])),
+                Some(g) => scopes.entry(g).or_insert_with(|| {
+                    let mut scope = Scope::with(&AREA);
+                    let accessors = p.items[g].children.iter().filter(|&&c| self.is_accessor(c));
+                    let names: Vec<&String> = accessors.filter_map(|c| self.fields.names.get(c)).collect();
+                    names.into_iter().for_each(|n| drop(scope.add(n)));
+                    scope
+                }),
                 None => &mut self.fields.methods,
             };
             self.fields.condition_names.insert(i, scope.add(&name));
+        }
+        for i in (0..self.world.parents.len()).filter(|&i| self.world.parents[i] == Some(self.id)) {
+            let name = self.fields.top.add(&camel(&self.world.all[i].1.name));
+            self.fields.programs.insert(i, name);
         }
     }
 
     fn name_item(&mut self, item: ItemId, prefix: &str, scope: &mut Scope, classes: &mut Scope) {
         let i = &self.program.items[item];
         let cobol = i.name.as_deref().unwrap_or("FILLER");
-        self.fields.names.insert(item, scope.add_item(cobol.strip_prefix(prefix).unwrap_or(cobol)));
+        let short = cobol.strip_prefix(prefix).unwrap_or(cobol);
+        if i.parent.is_some() && self.fields.areas.at(item).is_some() {
+            self.fields.areas.name(item, scope.add_item(&format!("{short}-AREA")));
+        }
+        let name = if self.is_accessor(item) {
+            let has_text = self.fields.areas.tested.contains(&item);
+            if i.parent.is_none() { self.fields.methods.add_method(short, has_text) } else { scope.add_method(short, has_text) }
+        } else {
+            scope.add_item(short)
+        };
+        self.fields.names.insert(item, name);
         if i.is_group() {
             let name = classes.add(&class_name(without_prefix(cobol)));
             self.fields.classes.insert(item, name);
-            let mut inner = Scope::default();
+            let mut inner = if self.is_viewed(item) { Scope::with(&AREA) } else { Scope::default() };
             let names: Vec<&str> = i.children.iter().filter_map(|&c| self.program.items[c].name.as_deref()).collect();
             let prefix = common_prefix(&names);
-            for &c in &i.children {
+            for c in self.items_in(item) {
                 self.name_item(c, prefix, &mut inner, classes);
             }
         }
     }
 
-    /// Of several descriptions of the same storage only one can be used.
-    fn find_redefinitions(&mut self, used: &HashSet<ItemId>) {
+    /// Of several descriptions of the same storage those which are used, by
+    /// the first one. The others are hidden.
+    fn find_redefinitions(&mut self, used: &HashSet<ItemId>) -> HashMap<ItemId, Vec<ItemId>> {
         let p = self.program;
         let mut all: HashMap<ItemId, Vec<ItemId>> = HashMap::new();
-        for (i, item) in p.items.iter().enumerate() {
+        for i in p.own_items.clone() {
+            let item = &p.items[i];
             if item.redefines.is_some() && item.level != 66 {
-                let first = std::iter::successors(Some(i), |&x| p.items[x].redefines).last().expect("at least itself");
+                let first = first_of(p, i);
                 all.entry(first).or_insert_with(|| vec![first]).push(i);
             }
         }
+        let mut out = HashMap::new();
         for (first, others) in all {
             let in_use: Vec<ItemId> = others.iter().copied().filter(|i| used.contains(i)).collect();
-            if let [_, second, ..] = in_use[..] {
-                let text = format!(
-                    "not supported in Java: {} REDEFINES {}, and both are used",
-                    p.items[second].name.as_deref().unwrap_or("FILLER"),
-                    p.items[first].name.as_deref().unwrap_or("FILLER")
-                );
-                self.fail(error::<()>(&p.items[second].node, text).unwrap_err());
-            }
-            let shown = in_use.first().copied().unwrap_or(first);
-            self.fields.hidden.extend(others.into_iter().filter(|&i| i != shown));
+            let is_shown = |i: &ItemId| if in_use.is_empty() { *i == first } else { in_use.contains(i) };
+            self.fields.hidden.extend(others.iter().filter(|i| !is_shown(i)));
+            out.insert(first, in_use);
         }
+        out
     }
 
     /// The variables of PERFORM VARYING which are used only in the loops.
@@ -291,7 +436,7 @@ impl Translator<'_> {
         let mut excluded: HashSet<Definition> = HashSet::new();
         // The variables which one PERFORM has, if there are several.
         let mut together: Vec<Vec<Definition>> = Vec::new();
-        for perform in all_named(&p.node, &["performStatement"]) {
+        for perform in p.named(&["performStatement"]) {
             let Some(phrase) = perform.child_named("varying") else { continue };
             let is_plain = perform.has_child("nestedStatements") && !phrase.has_child("testPosition");
             let afters = phrase.children_named("after");
@@ -303,10 +448,10 @@ impl Translator<'_> {
                 for d in variable {
                     variables.push(d);
                     // An outer loop cannot see what an inner one declares.
-                    let is_seen_outside = p.references.iter().any(|r| {
-                        is_inside(&r.node, &phrase)
-                            && afters.iter().position(|a| is_inside(&r.node, a)).map_or(0, |i| i + 1) < level
-                            && self.definition(&r.node) == Some(d)
+                    let is_seen_outside = p.references.iter().any(|(name, of)| {
+                        *of == d
+                            && is_inside(name, &phrase)
+                            && afters.iter().position(|a| is_inside(name, a)).map_or(0, |i| i + 1) < level
                     });
                     if is_seen_outside {
                         excluded.insert(d);
@@ -323,14 +468,19 @@ impl Translator<'_> {
                 together.push(variables);
             }
         }
-        for r in &p.references {
-            let Some(d) = self.definition(&r.node) else { continue };
-            match (d, loops.get(&d)) {
+        excluded.extend(&p.used_inside);
+        let used_inside = p.used_inside.iter().filter_map(|d| match d {
+            Definition::Condition(c) => Some(Definition::Item(p.conditions[*c].item)),
+            _ => None,
+        });
+        excluded.extend(used_inside);
+        for (name, d) in &p.references {
+            match (*d, loops.get(d)) {
                 (Definition::Condition(c), _) => {
                     excluded.insert(Definition::Item(p.conditions[c].item));
                 }
-                (_, Some(all)) if !all.iter().any(|l| is_inside(&r.node, l)) => {
-                    excluded.insert(d);
+                (_, Some(all)) if !all.iter().any(|l| is_inside(name, l)) => {
+                    excluded.insert(*d);
                 }
                 _ => {}
             }
@@ -348,15 +498,17 @@ impl Translator<'_> {
                 }
             }
         }
-        excluded.extend(p.uses.iter().filter(|u| u.implicit).map(|u| Definition::Item(u.item)));
+        excluded.extend(p.implicit.iter().map(|&i| Definition::Item(i)));
         let is_alone = |d: &Definition| match d {
             Definition::Item(i) => {
-                let shares = p.items.iter().any(|x| x.redefines == Some(*i)) || p.items[*i].redefines.is_some();
+                let shares = p.items.iter().any(|x| x.redefines == Some(*i))
+                    || p.items[*i].redefines.is_some()
+                    || self.fields.areas.is_member(*i);
                 // Others can set those of files and parameters.
                 let is_own = p.items[*i].file.is_none() && p.items[*i].section != Section::Linkage;
-                is_own && p.items[*i].parent.is_none() && !p.items[*i].is_group() && !shares
+                is_own && p.has(*i) && p.items[*i].parent.is_none() && !p.items[*i].is_group() && !shares
             }
-            Definition::Index(_) => true,
+            Definition::Index(i) => p.own_indexes.contains(i),
             _ => false,
         };
         let mut locals: HashSet<Definition> =
@@ -378,13 +530,15 @@ impl Translator<'_> {
     pub fn declarations(&mut self) -> (Vec<String>, Vec<String>) {
         self.spread_texts();
         let (mut fields, mut classes) = (Vec::new(), Vec::new());
-        if self.is_called() {
+        if self.is_called() && self.program.parent.is_none() {
             let class = &self.class;
             fields.push("    /** What others call. It keeps its data from one call to the next. */".into());
             fields.push(format!("    static {class} program = new {class}();"));
             fields.push(String::new());
         }
+        let mut local = Vec::new();
         for (item, _) in self.fields.records.clone() {
+            let from = fields.len();
             if !self.fields.hidden.contains(&item) && !self.fields.locals.contains(&Definition::Item(item)) {
                 // Who calls the program sets its parameters.
                 let access = if self.is_parameter(item) { "" } else { "private " };
@@ -396,26 +550,93 @@ impl Translator<'_> {
                 fields.extend(starts.into_iter().map(|s| format!("        {s}")));
                 fields.push("    }".into());
             }
+            if self.fields.start_local_storage.is_some() && self.program.items[item].section == Section::LocalStorage {
+                let (declared, starts) = set_later(fields.split_off(from));
+                fields.extend(declared);
+                local.extend(starts);
+            }
         }
-        for (i, index) in self.program.indexes.iter().enumerate() {
-            if let Some(name) = self.fields.indexes.get(&index.name) {
+        for i in self.program.own_indexes.clone() {
+            if let Some(name) = self.fields.indexes.get(&(self.id, self.program.indexes[i].name.clone())) {
                 if !self.fields.locals.contains(&Definition::Index(i)) {
-                    fields.push(format!("    private int {name};"));
+                    let first = if self.ir.rules.first_value == FirstValue::Initialized { " = 1" } else { "" };
+                    fields.push(format!("    private int {name}{first};"));
                 }
             }
         }
         for (kind, name) in &self.counters {
             fields.push(format!("    /** Counts for a loop which can come to itself again. */\n    private {kind} {name};"));
         }
-        if self.uses_return_code {
+        if self.uses_return_code && self.program.parent.is_none() {
             fields.push(format!("    {}int returnCode;", if self.is_called() { "" } else { "private " }));
         }
         self.declare_files(&mut fields);
+        let inner = (0..self.world.all.len()).filter(|&i| self.world.parents[i] == Some(self.id));
+        let closing: Vec<usize> = inner.clone().filter(|&i| self.files_of(i)).collect();
+        for (i, class) in self.world.classes.iter().enumerate().filter(|(i, _)| self.world.parents[*i] == Some(self.id)) {
+            fields.push(format!("    private {class} {} = new {class}();", self.fields.programs[&i]));
+        }
+        if let Some(name) = &self.fields.start_local_storage {
+            fields.push("\n    /** These data are new for each call. */".into());
+            fields.push(format!("    private void {name}() {{"));
+            fields.extend(local);
+            fields.push("    }".into());
+        }
+        if self.closes_files {
+            fields.push("\n    /** For CANCEL: the files which are still open. */".into());
+            fields.push("    void closeFiles() {".into());
+            for (name, _) in self.fields.files.iter().zip(&self.ir.files).filter(|(_, f)| f.outer.is_none() && !f.is_for_sort) {
+                fields.push(format!("        if ({name}.isOpen()) {{\n            {name}.close();\n        }}"));
+            }
+            fields.extend(closing.iter().map(|i| format!("        {}.closeFiles();", self.fields.programs[i])));
+            fields.push("    }".into());
+        }
+        fields.append(&mut self.fields.areas.methods);
         for (item, _) in self.fields.records.clone() {
             self.condition_methods(item, "    ", "private ", &mut fields);
         }
         fields.push(String::new());
         (fields, classes)
+    }
+
+    /// This program and those in it, by their numbers.
+    pub fn programs_below(&self) -> Vec<(usize, &'a cobaltite_ir::Program)> {
+        let world = self.world;
+        (0..world.all.len()).filter(|&i| world.is_in(i, self.id)).map(|i| (i, world.all[i].1)).collect()
+    }
+
+    /// What this program needs of those around it, after its statements were
+    /// written.
+    pub fn needs(&self) -> Needs {
+        let is_other = |i: &&ItemId| !self.program.has(**i);
+        let others = |all: &HashSet<ItemId>| all.iter().filter(is_other).copied().collect();
+        Needs {
+            read_as_text: others(&self.fields.read_as_text),
+            set_as_text: others(&self.fields.set_as_text),
+            initialized: others(&self.fields.initialized),
+            views_initialized: others(&self.fields.areas.initialized),
+            counted: others(&self.fields.counted),
+            views_counted: others(&self.fields.areas.counted),
+            conditions: self.conditions.iter().filter(|(c, _)| !self.program.own_conditions.contains(c)).map(|(c, k)| (*c, k.clone())).collect(),
+            return_code: self.uses_return_code,
+        }
+    }
+
+    pub fn add_needs(&mut self, n: Needs) {
+        self.fields.read_as_text.extend(n.read_as_text);
+        self.fields.set_as_text.extend(n.set_as_text);
+        self.fields.initialized.extend(n.initialized);
+        self.fields.areas.initialized.extend(n.views_initialized);
+        self.fields.counted.extend(n.counted);
+        self.fields.areas.counted.extend(n.views_counted);
+        self.conditions.extend(n.conditions);
+        self.uses_return_code |= n.return_code;
+    }
+
+    /// Whether there are data which are new for each call.
+    pub fn has_local_storage(&self) -> bool {
+        let is_local = |i: ItemId| self.program.items[i].section == Section::LocalStorage;
+        self.is_called() && self.fields.records.iter().any(|r| is_local(r.0) && !self.fields.hidden.contains(&r.0))
     }
 
     /// Groups in groups need the same methods as these.
@@ -433,10 +654,32 @@ impl Translator<'_> {
         };
         self.fields.read_as_text = below(&self.fields.read_as_text);
         self.fields.set_as_text = below(&self.fields.set_as_text);
+        // Down to the table, which has groups that are cleared as a whole.
+        let mut stack: Vec<ItemId> = self.fields.counted.iter().copied().collect();
+        while let Some(i) = stack.pop() {
+            let (counted, whole): (Vec<ItemId>, Vec<ItemId>) =
+                p.items[i].children.iter().partition(|&&c| self.table_in(c).is_some_and(|t| t != c));
+            self.fields.counted.extend(&counted);
+            stack.extend(counted);
+            self.fields.initialized.extend(whole);
+        }
         self.fields.initialized = below(&self.fields.initialized);
     }
 
+    /// The table with an OCCURS DEPENDING ON at the end of an item, or which it
+    /// is.
+    pub fn table_in(&self, item: ItemId) -> Option<ItemId> {
+        let i = &self.program.items[item];
+        if i.occurs.is_some() {
+            return i.occurs.filter(|o| o.variable).map(|_| item);
+        }
+        i.children.iter().find_map(|&c| self.table_in(c))
+    }
+
     fn declare(&mut self, item: ItemId, indent: &str, access: &str, out: &mut Vec<String>, classes: &mut Vec<String>) {
+        if self.fields.areas.is_member(item) {
+            return self.declare_member(item, indent, access, out, classes);
+        }
         let i = &self.program.items[item];
         let is_needed = i.parent.is_none_or(|g| {
             self.fields.read_as_text.contains(&g) || self.fields.set_as_text.contains(&g)
@@ -444,6 +687,7 @@ impl Translator<'_> {
         if i.name.is_none() && !i.is_group() && !is_needed {
             return;
         }
+        let is_set_later = self.fields.start_local_storage.is_some() && i.section == Section::LocalStorage && i.parent.is_none();
         let name = self.fields.names[&item].clone();
         let mut about = self.comments.before(&i.node);
         let beside = self.comments.beside(i.name_node.as_ref().unwrap_or(&i.node));
@@ -467,7 +711,7 @@ impl Translator<'_> {
             }
         }
         match beside {
-            Some(b) if about.is_empty() && lines.len() == 1 => lines[0].push_str(&format!(" // {b}")),
+            Some(b) if about.is_empty() && lines.len() == 1 && !is_set_later => lines[0].push_str(&format!(" // {b}")),
             other => about.extend(other),
         }
         comments::javadoc(&about, indent, out);
@@ -483,8 +727,7 @@ impl Translator<'_> {
             Some(t) => t.name(),
             None if is_text(i) => "String",
             None => {
-                self.position = position(&i.node);
-                self.note(format!("{} is left out: there is nothing for its type, and nothing uses it", name));
+                self.leave_out(item, name);
                 return Ok(None);
             }
         };
@@ -513,6 +756,33 @@ impl Translator<'_> {
         Ok(Some(lines))
     }
 
+    pub fn leave_out(&mut self, item: ItemId, name: &str) {
+        self.position = position(&self.program.items[item].node);
+        self.note(format!("{name} is left out: there is nothing for its type, and nothing uses it"));
+    }
+
+    /// Where an item is in each of the tables around it, with the path to it.
+    /// `base` is the place of its record, if that is in memory.
+    pub fn places_of(&self, item: ItemId, base: Option<usize>) -> Vec<(Option<usize>, String)> {
+        let p = self.program;
+        let chain = self.fields.chain(p, item);
+        let offset = p.items[item].layout.map_or(0, |l| l.offset as usize);
+        let mut outer = vec![(base.map(|b| b + offset), String::new())];
+        for &g in &chain[..chain.len() - 1] {
+            let name = &self.fields.names[&g];
+            let Some(l) = p.items[g].layout.filter(|_| p.items[g].occurs.is_some()) else {
+                outer.iter_mut().for_each(|o| o.1.push_str(&format!("{name}.")));
+                continue;
+            };
+            let all = |(a, path): &(Option<usize>, String)| {
+                let one = |n: usize| (a.map(|a| a + n * l.size as usize), format!("{path}{name}[{n}]."));
+                (0..l.occurrences as usize).map(one).collect::<Vec<_>>()
+            };
+            outer = outer.iter().flat_map(all).collect();
+        }
+        outer
+    }
+
     /// Those of all occurrences, as they are in memory when the program
     /// starts.
     fn initial_values(&mut self, item: ItemId, number: Option<(Number, Type)>) -> Result<Vec<String>> {
@@ -525,20 +795,7 @@ impl Translator<'_> {
         let Some(base) = base.1 else {
             return Ok(vec![nothing(number); layout.occurrences as usize]);
         };
-        // Where it is in each of the tables around it, and the path to it.
-        let mut outer = vec![(base + layout.offset as usize, String::new())];
-        for &g in &chain[..chain.len() - 1] {
-            let name = &self.fields.names[&g];
-            let Some(l) = p.items[g].layout.filter(|_| p.items[g].occurs.is_some()) else {
-                outer.iter_mut().for_each(|o| o.1.push_str(&format!("{name}.")));
-                continue;
-            };
-            let all = |(a, path): &(usize, String)| {
-                let one = |n: usize| (a + n * l.size as usize, format!("{path}{name}[{n}]."));
-                (0..l.occurrences as usize).map(one).collect::<Vec<_>>()
-            };
-            outer = outer.iter().flat_map(all).collect();
-        }
+        let outer = self.places_of(item, Some(base));
         let name = &self.fields.names[&item];
         let size = layout.size as usize;
         let values = |start: usize| -> Result<Vec<String>> {
@@ -565,7 +822,7 @@ impl Translator<'_> {
                 })
                 .collect()
         };
-        let all = outer.iter().map(|o| values(o.0)).collect::<Result<Vec<_>>>()?;
+        let all = outer.iter().filter_map(|o| o.0).map(values).collect::<Result<Vec<_>>>()?;
         if all.iter().all(|v| *v == all[0]) {
             return Ok(all.into_iter().next().expect("one at least"));
         }
@@ -584,18 +841,21 @@ impl Translator<'_> {
     fn class_of(&mut self, group: ItemId, classes: &mut Vec<String>) {
         let inner = "        ";
         let (mut fields, mut below) = (Vec::new(), Vec::new());
+        let outer = std::mem::take(&mut self.fields.areas.methods);
         for &c in &self.program.items[group].children {
             if !self.fields.hidden.contains(&c) {
                 self.declare(c, inner, "", &mut fields, &mut below);
             }
         }
+        fields.extend(std::mem::replace(&mut self.fields.areas.methods, outer));
         for &c in &self.program.items[group].children {
             self.condition_methods(c, inner, "", &mut fields);
         }
         for (is_needed, method) in [
             (self.fields.read_as_text.contains(&group), Self::text_method as fn(&mut Self, ItemId) -> Result<Vec<String>>),
             (self.fields.set_as_text.contains(&group), Self::set_method),
-            (self.fields.initialized.contains(&group), Self::initialize_method),
+            (self.fields.initialized.contains(&group), |t, g| t.initialize_method(g, false)),
+            (self.fields.counted.contains(&group), |t, g| t.initialize_method(g, true)),
         ] {
             if is_needed {
                 fields.push(String::new());
@@ -614,12 +874,12 @@ impl Translator<'_> {
     }
 
     /// Whether it is one, or a part of one.
-    fn is_parameter(&self, item: ItemId) -> bool {
+    pub fn is_parameter(&self, item: ItemId) -> bool {
         self.program.items[self.fields.chain(self.program, item)[0]].section == Section::Linkage
     }
 
     /// For the level 88 conditions of an item which are used.
-    fn condition_methods(&mut self, item: ItemId, indent: &str, access: &str, out: &mut Vec<String>) {
+    pub fn condition_methods(&mut self, item: ItemId, indent: &str, access: &str, out: &mut Vec<String>) {
         for (id, c) in self.program.conditions.iter().enumerate().filter(|(_, c)| c.item == item) {
             let Some(condition) = self.conditions.get(&id).cloned() else { continue };
             self.relative = true;
@@ -639,18 +899,32 @@ impl Translator<'_> {
         }
     }
 
-    /// For INITIALIZE.
-    fn initialize_method(&mut self, group: ItemId) -> Result<Vec<String>> {
-        let mut lines = vec!["/** Sets numbers to zero, and text to spaces. */".to_string(), "void initialize() {".into()];
+    /// For INITIALIZE, also of as many occurrences of the last table as are
+    /// used.
+    fn initialize_method(&mut self, group: ItemId, counted: bool) -> Result<Vec<String>> {
+        let mut lines = initialize_head(counted);
         for &c in &self.program.items[group].children {
             let i = &self.program.items[c];
+            let table = self.table_in(c).filter(|_| counted);
+            if let Some(id) = self.fields.areas.at(c) {
+                if table.is_some() {
+                    return error(&i.node, "not supported in Java: INITIALIZE of a group with this item");
+                }
+                let area = format!("{}.", self.fields.areas.area(id).name);
+                lines.extend(self.clearing(c, &area)?.into_iter().map(|l| format!("    {l}")));
+                continue;
+            }
             if self.fields.hidden.contains(&c) || i.redefines.is_some() || (i.name.is_none() && !i.is_group()) {
                 continue;
             }
             let name = self.fields.names[&c].clone();
             if i.is_group() {
                 lines.push(match i.occurs {
+                    None if table.is_some() => format!("    {name}.initialize(count);"),
                     None => format!("    {name}.initialize();"),
+                    Some(_) if table.is_some() => {
+                        format!("    Arrays.stream({name}, 0, count).forEach({}::initialize);", self.fields.classes[&c])
+                    }
                     Some(_) => format!("    Arrays.stream({name}).forEach({}::initialize);", self.fields.classes[&c]),
                 });
                 continue;
@@ -660,6 +934,7 @@ impl Translator<'_> {
             };
             lines.push(match i.occurs {
                 None => format!("    {name} = {value};"),
+                Some(_) if table.is_some() => format!("    Arrays.fill({name}, 0, count, {value});"),
                 Some(_) => format!("    Arrays.fill({name}, {value});"),
             });
         }
@@ -678,6 +953,52 @@ impl Translator<'_> {
         let is_plain = matches!(picture.category, Category::Alphabetic | Category::Alphanumeric) && is_text(i);
         is_plain.then(|| "\"\"".into())
     }
+}
+
+/// The start of a method for INITIALIZE.
+pub(crate) fn initialize_head(counted: bool) -> Vec<String> {
+    let (more, parameter) = if counted { (" Of the table at the end only so many.", "int count") } else { ("", "") };
+    vec![format!("/** Sets numbers to zero, and text to spaces.{more} */"), format!("void initialize({parameter}) {{")]
+}
+
+/// From fields with their values: the fields without them, and the statements
+/// which set them.
+fn set_later(lines: Vec<String>) -> (Vec<String>, Vec<String>) {
+    let (mut fields, mut statements) = (Vec::new(), Vec::new());
+    let mut lines = lines.into_iter().flat_map(|l| l.lines().map(str::to_string).collect::<Vec<_>>());
+    while let Some(line) = lines.next() {
+        let text = line.trim();
+        if text == "{" {
+            statements.extend(lines.by_ref().take_while(|l| l != "    }"));
+        } else if let Some(statement) = text.strip_prefix("{ ").and_then(|t| t.strip_suffix(" }")) {
+            statements.push(format!("        {statement}"));
+        } else if text.starts_with("private ") {
+            let declared = line.replacen(" final ", " ", 1);
+            let (start, value) = match declared.split_once(" = ") {
+                Some((start, value)) => (start.to_string(), value.to_string()),
+                None => {
+                    let (start, rest) = declared.split_once(';').expect("the end of a declaration");
+                    (start.to_string(), format!("0;{rest}"))
+                }
+            };
+            let (kind, name) = start.trim()["private ".len()..].rsplit_once(' ').expect("a type and a name");
+            if value == "{" {
+                statements.push(format!("        {name} = new {kind} {{"));
+                for l in lines.by_ref() {
+                    statements.push(format!("    {l}"));
+                    if l == "    };" {
+                        break;
+                    }
+                }
+            } else {
+                statements.push(format!("        {name} = {value}"));
+            }
+            fields.push(format!("{start};"));
+        } else {
+            fields.push(line);
+        }
+    }
+    (fields, statements)
 }
 
 pub(crate) fn is_inside(node: &Rc<Tree>, other: &Rc<Tree>) -> bool {

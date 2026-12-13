@@ -3,53 +3,70 @@
 
 use cobaltite_ir::Place;
 use cobaltite_runtime::{Decimal, Number, Repr, SignPlace};
-use cobaltite_semantics::{ItemId, Program};
+use cobaltite_semantics::ItemId;
 
+use crate::areas::{assigned, text_of_number};
 use crate::data::{is_text, number_of_item, size_of};
+use crate::nest::Program;
 use crate::numbers::{constant, field_type, shown, Type};
 use crate::places::number_of;
 use crate::syntax::{error, Result};
 use crate::texts::Text;
 use crate::Translator;
 
-/// The method of `Cobol` for such numbers, and their picture.
-fn form(n: &Number) -> Option<(&'static str, String)> {
+/// The method of `Cobol` for such numbers, and what it gets: their picture, and
+/// for some compilers the number of bytes.
+fn form(n: &Number, size: usize) -> Option<(&'static str, String)> {
     if n.scale < 0 || n.scale > n.digits as i32 {
         return None;
     }
+    let usual = if n.digits <= 4 { 2 } else if n.digits <= 9 { 4 } else { 8 };
+    let is_other = matches!(n.repr, Repr::Binary | Repr::Native) && size != usual;
     // The picture has the digits of the PICTURE clause, not those which fit.
     let picture = shown(&Number { repr: Repr::Packed, ..*n }, 0);
-    Some(match n.repr {
+    let (kind, picture) = match n.repr {
         Repr::Zoned(_) if !n.signed => ("Zoned", picture),
         Repr::Zoned(SignPlace::Last) => ("Zoned", picture),
         Repr::Zoned(SignPlace::Leading) => ("Zoned", picture.replace('S', "+")),
         Repr::Zoned(SignPlace::Trailing) => ("Zoned", picture.replace('S', "") + "+"),
+        Repr::Zoned(SignPlace::First) => ("Zoned", picture + " LEADING"),
         Repr::Packed => ("Packed", picture),
         Repr::Binary => ("Binary", picture),
         Repr::Native => ("NativeBinary", picture),
         _ => return None,
-    })
+    };
+    let more = if is_other { format!(", {size}") } else { String::new() };
+    Some((kind, format!("\"{picture}\"{more}")))
+}
+
+/// The picture of a zoned number, as `Cobol` gets it.
+pub(crate) fn picture(n: &Number) -> Option<String> {
+    Some(form(n, 0)?.1)
 }
 
 /// The characters of a number with this value.
-pub(crate) fn encoded(n: &Number, value: &str) -> Option<String> {
+pub(crate) fn encoded(n: &Number, size: usize, value: &str) -> Option<String> {
     if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)) {
         return Some(format!("Cobol.digits({value}, {})", n.digits));
     }
-    let (kind, picture) = form(n)?;
+    let (kind, picture) = form(n, size)?;
     let method = kind[..1].to_lowercase() + &kind[1..];
-    Some(format!("Cobol.{method}({value}, \"{picture}\")"))
+    Some(format!("Cobol.{method}({value}, {picture})"))
 }
 
 /// The value of such a number, from its characters.
 pub(crate) fn decoded(n: &Number, size: usize, text: &str) -> Option<String> {
-    let (kind, picture) = form(n)?;
     let more = match field_type(n, size)?.0 {
         Type::Int => ".intValue()",
         Type::Long => ".longValue()",
         Type::Big => "",
     };
-    Some(format!("Cobol.from{kind}({text}, \"{picture}\"){more}"))
+    Some(decimal(n, size, text)? + more)
+}
+
+/// The value as a `BigDecimal`.
+pub(crate) fn decimal(n: &Number, size: usize, text: &str) -> Option<String> {
+    form(n, size).map(|(kind, picture)| format!("Cobol.from{kind}({text}, {picture})"))
 }
 
 /// The value of an item which does not get one.
@@ -62,8 +79,11 @@ impl Translator<'_> {
     pub fn bytes_of(&mut self, p: &Place) -> Result<Text> {
         if let Some(n) = number_of(p).filter(|_| p.part.is_none()) {
             let path = self.path(p)?;
-            let Some(code) = encoded(&n, &path) else { return self.no(format!("{} as characters", p.name)) };
-            return Ok(Text { full: code.clone(), code, size: p.size, is_constant: false });
+            if let Some(text) = self.tested_text(p, &path) {
+                return Ok(text);
+            }
+            let Some(code) = encoded(&n, p.size, &path) else { return self.no(format!("{} as characters", p.name)) };
+            return Ok(Text::known(code, p.size));
         }
         self.text_of(p)
     }
@@ -76,24 +96,54 @@ impl Translator<'_> {
         }
         if let Some(n) = number_of(to) {
             let Some(code) = decoded(&n, to.size, text) else { return self.no(format!("{} as characters", to.name)) };
-            return Ok(format!("{target} = {code}"));
+            return Ok(assigned(&target, &code));
         }
         Ok(self.set_text(to, &target, text))
     }
 
-    /// Whether an item is a number, or there are some in it.
-    pub fn has_numbers(&self, item: ItemId) -> bool {
-        let i = &self.program.items[item];
-        number_of_item(self.program, item).is_some() || i.children.iter().any(|&c| self.has_numbers(c))
+    /// The characters of a number with IS NUMERIC, which may be none.
+    pub fn tested_text(&self, p: &Place, path: &str) -> Option<Text> {
+        let full = p.item.filter(|i| self.fields.areas.tested.contains(i)).and_then(|_| text_of_number(path))?;
+        Some(Text { code: format!("Cobol.strip({full})"), full, size: p.size, is_constant: false, varies: false })
     }
 
-    /// The items in a group which is also used as a whole, in their order.
+    /// Whether IS NUMERIC is true for such a number, which is not binary.
+    pub fn is_valid(&mut self, n: &Number, p: &Place) -> Result<String> {
+        let path = self.path(p)?;
+        let Some((text, (kind, picture))) = text_of_number(&path).zip(form(n, p.size)) else {
+            return self.no(format!("whether {} is NUMERIC", p.name));
+        };
+        Ok(if n.signed || n.repr == Repr::Packed {
+            format!("Cobol.is{kind}({text}, {picture})")
+        } else {
+            format!("Cobol.isNumeric({text})")
+        })
+    }
+
+    /// What DISPLAY shows of a zoned number which may be none.
+    pub fn shown_field(&mut self, n: &Number, p: &Place) -> Result<Option<String>> {
+        let path = self.path(p)?;
+        let text = self.tested_text(p, &path).filter(|_| matches!(n.repr, Repr::Zoned(_)));
+        Ok(text.zip(form(n, p.size)).map(|(text, (_, picture))| format!("Cobol.showField({}, {picture})", text.full)))
+    }
+
+    /// Whether an item is a number, or there are some in it. Those in an area
+    /// do not count, which can have any characters.
+    pub fn has_numbers(&self, item: ItemId) -> bool {
+        let i = &self.program.items[item];
+        !self.fields.areas.is_member(item)
+            && (number_of_item(self.program, item).is_some() || i.children.iter().any(|&c| self.has_numbers(c)))
+    }
+
+    /// The items in a group which is also used as a whole, in their order. Of
+    /// those in an area only the first one.
     fn parts_of(&self, group: ItemId) -> Result<Vec<ItemId>> {
         let items = &self.program.items;
         let name = items[group].name.as_deref().unwrap_or("FILLER");
         let offset = |i: ItemId| items[i].layout.map_or(0, |l| l.offset);
-        let mut children: Vec<ItemId> =
-            items[group].children.iter().copied().filter(|c| !self.fields.hidden.contains(c)).collect();
+        let is_first = |i: ItemId| self.fields.areas.with(i).is_none_or(|a| a.members[0] == i);
+        let is_part = |i: &ItemId| !self.fields.hidden.contains(i) && is_first(*i);
+        let mut children: Vec<ItemId> = items[group].children.iter().copied().filter(is_part).collect();
         children.sort_by_key(|&c| offset(c));
         let wrong = |item: ItemId| {
             let text = format!(
@@ -104,7 +154,7 @@ impl Translator<'_> {
         let mut next = offset(group);
         for &c in &children {
             let Some(l) = items[c].layout.filter(|l| l.offset == next) else { return wrong(c) };
-            next += l.size * l.occurrences;
+            next += self.fields.areas.with(c).map_or(l.size * l.occurrences, |a| a.size as u64);
         }
         if items[group].layout.is_none_or(|l| l.offset + l.size != next) {
             return wrong(group);
@@ -115,12 +165,16 @@ impl Translator<'_> {
     pub fn text_method(&mut self, group: ItemId) -> Result<Vec<String>> {
         let mut parts = Vec::new();
         for c in self.parts_of(group)? {
+            if let Some(area) = self.fields.areas.with(c) {
+                parts.push(format!("{}.text()", area.name));
+                continue;
+            }
             let i = &self.program.items[c];
             let name = &self.fields.names[&c];
             let one = |name: &str| match number_of_item(self.program, c) {
                 _ if i.is_group() => Some(format!("{name}.text()")),
                 None if is_text(i) => Some(format!("Cobol.pad({name}, {})", size_of(i))),
-                Some(n) => encoded(&n, name),
+                Some(n) => encoded(&n, size_of(i), name),
                 None => None,
             };
             let code = match i.occurs {
@@ -145,8 +199,17 @@ impl Translator<'_> {
         let mut lines = vec!["/** Sets all of it from characters. */".to_string(), "void set(String text) {".into()];
         let mut start = 1;
         for c in self.parts_of(group)? {
+            if let Some(area) = self.fields.areas.with(c) {
+                lines.push(format!("    {}.set(Cobol.part(text, {whole}, {start}, {}));", area.name, area.size));
+                start += area.size;
+                continue;
+            }
             let i = &self.program.items[c];
-            let name = &self.fields.names[&c];
+            // The method has these names itself.
+            let name = match &*self.fields.names[&c] {
+                name @ ("text" | "i") => &format!("this.{name}"),
+                name => name,
+            };
             let size = size_of(i);
             let one = |name: &str, start: &str| {
                 let part = format!("Cobol.part(text, {whole}, {start}, {size})");

@@ -1,0 +1,220 @@
+//! Reading rule files, and what is wrong with them.
+
+use std::path::{Path, PathBuf};
+
+use cobaltite_rules::{built_in, Dialect, Evidence, ItemKind, Rules, Sizes};
+
+struct Folder(PathBuf);
+
+impl Folder {
+    fn new(name: &str) -> Folder {
+        let path = std::env::temp_dir().join(format!("cobaltite-rules-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&path).unwrap();
+        Folder(path)
+    }
+
+    fn write(&self, name: &str, text: &str) {
+        std::fs::write(self.0.join(name), text).unwrap();
+    }
+
+    fn load(&self, names: &[&str]) -> Result<Rules, String> {
+        let names: Vec<String> = names.iter().map(|n| n.to_string()).collect();
+        Rules::load(&names, &self.0).map_err(|e| {
+            // Without the folder, which differs each time.
+            let file = Path::new(&e.file).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            format!("{file}:{}: {}", e.line.unwrap_or(0), e.message)
+        })
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn built_in_rules_are_valid() {
+    for (name, _) in built_in() {
+        let rules = Rules::load(&[name.to_string()], Path::new("")).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(rules.name, name);
+    }
+    for d in Dialect::ALL {
+        let rules = Rules::of(d);
+        assert_eq!(rules.name, d.name());
+        let s = &rules.storage;
+        assert!(rules.syntax.is_some() && s.placing.is_some() && s.address.is_some() && s.signed_binary.is_some(), "{}", d.name());
+    }
+}
+
+#[test]
+fn extending() {
+    let f = Folder::new("extending");
+    f.write("option.toml", "format = 1\nname = 'option'\n[storage.binary]\nsigned = { 4 = 2, 9 = 4 }\n");
+    f.write("our.toml", "format = 1\nname = 'our'\nextends = ['MF', 'option.toml']\n[storage]\naddress = 8\nindex = 'unknown'\n");
+    let r = f.load(&["our.toml"]).unwrap();
+    assert_eq!((r.name.as_str(), r.syntax.as_deref()), ("our", Some("MF")));
+    // As a whole: nothing of the sizes of MF is left.
+    assert_eq!(r.storage.signed_binary, Some(Sizes::Table(vec![(4, 2), (9, 4)], None)));
+    assert_eq!(r.storage.unsigned_binary, Rules::of(Dialect::MicroFocus).storage.unsigned_binary);
+    assert_eq!((r.storage.address, r.storage.index, r.storage.procedure_pointer), (Some(8), None, Some(4)));
+    // Later ones win.
+    assert_eq!(f.load(&["our.toml", "ibm"]).unwrap().storage.signed_binary, Rules::of(Dialect::Ibm).storage.signed_binary);
+}
+
+#[test]
+fn lists_of_names() {
+    let f = Folder::new("names");
+    f.write("our.toml", "format = 1\nname = 'our'\nextends = ['GC']\n[names]\ndevices = ['terminal']\nregisters = 'unknown'\n");
+    let r = f.load(&["our.toml"]).unwrap();
+    assert_eq!(r.provided.devices, ["TERMINAL"]);
+    assert_eq!(r.provided.registers, Vec::<String>::new());
+    assert_eq!(r.provided.alphabets, Rules::of(Dialect::GnuCobol).provided.alphabets);
+    f.write("wrong.toml", "format = 1\nname = 'wrong'\n[names]\ndevices = 'TERMINAL'\n");
+    assert_eq!(f.load(&["wrong.toml"]).unwrap_err(), "wrong.toml:4: names.devices must be a list of words");
+}
+
+#[test]
+fn mistakes() {
+    let f = Folder::new("mistakes");
+    let wrong = |text: &str| {
+        f.write("x.toml", text);
+        f.load(&["x.toml"]).map(|_| ()).unwrap_err()
+    };
+    assert_eq!(wrong("format = 1\n[storage]\naddress = 4\n"), "x.toml:0: a rule file must have a name");
+    assert_eq!(wrong("format = 1\nname = 'x'\n[storage]\nadress = 4\n"), "x.toml:4: storage.adress is not a rule");
+    assert_eq!(wrong("format = 1\nname = 'x'\n[storage]\naddress = 'four'\n"), "x.toml:4: storage.address must be a number of bytes");
+    assert!(wrong("format = 1\nname = 'x'\n[storage.binary]\nsigned = { a = 4 }\n").contains("neither a number nor"));
+    assert!(wrong("format = 1\nname = 'x'\n[storage.sync]\naddress = 3\n").contains("a power of two"));
+    assert!(wrong("format = 1\nname = 'x'\n[storage]\nplacing = 'left'\n").contains("\"slack-before-group\", \"slack-in-group\""));
+    assert!(wrong("format = 1\nname = 'x'\n[storage.usage]\nCOMP-3 = 4\n").starts_with("x.toml:4: storage.usage.COMP-3 cannot be set here"));
+    assert!(wrong("format = 1\nname = 'x'\n[run]\ninspect\n").starts_with("x.toml:4:"));
+    assert_eq!(wrong("format = 1\nname = 'x'\n[run.files]\nstate = 1\n"), "x.toml:4: run.files.state is not a rule");
+    assert!(wrong("format = 1\nname = 'x'\n[run]\nmax-digits = 99\n").contains("must be a number from 1 to 38"));
+    assert!(wrong("format = 1\nname = 'x'\n[sizes]\na = 1\n").starts_with("x.toml:3: there is no section sizes"));
+    assert!(wrong("format = 1\nname = 'x'\nextends = ['VAX']\n").starts_with("x.toml:3: there are no rules VAX"));
+    assert!(wrong("format = 1\nname = 'x'\nextends = ['x.toml']\n").contains("extends itself"));
+    assert!(f.load(&["missing.toml"]).unwrap_err().contains("missing.toml"));
+}
+
+#[test]
+fn rules_for_executing() {
+    let f = Folder::new("run");
+    // The two agree in nothing, or it would not be a rule.
+    let (ibm, gc) = (Rules::of(Dialect::Ibm).run.complete().unwrap(), Rules::of(Dialect::GnuCobol).run.complete().unwrap());
+    let (ibm, gc) = (format!("{ibm:#?}"), format!("{gc:#?}"));
+    let same: Vec<_> = ibm.lines().zip(gc.lines()).filter(|(a, b)| a == b && a.contains(':')).collect();
+    assert!(same.is_empty() && ibm != gc, "{same:?}");
+
+    assert_eq!(Rules::of(Dialect::MicroFocus).run.complete().unwrap_err().len(), 32);
+    f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
+    let run = f.load(&["x.toml"]).unwrap().run;
+    assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
+}
+
+#[test]
+fn formats() {
+    let f = Folder::new("formats");
+    let wrong = |text: &str| {
+        f.write("x.toml", text);
+        f.load(&["x.toml"]).map(|_| ()).unwrap_err()
+    };
+    assert_eq!(wrong("name = 'x'\n"), "x.toml:0: a rule file must say which format it has: format = 1");
+    // What else is in it may be right there.
+    let newer = wrong("format = 2\nname = 'x'\nthings = []\n");
+    assert_eq!(newer, "x.toml:1: this file has format 2, for which a newer version of Cobaltite is needed");
+    assert_eq!(wrong("name = 'x'\nformat = '1'\n"), "x.toml:2: format must be 1");
+}
+
+#[test]
+fn how_rules_are_known() {
+    let f = Folder::new("evidence");
+    f.write(
+        "our.toml",
+        "format = 1\nname = 'our'\nextends = ['IBM']\n[storage]\naddress = 8\n[compare.pointer]\ngroup = true\n[evidence]\n\
+         'storage.sync.index' = 'measured'\n'storage.sync' = 'assumed'\n'compare.pointer.group' = 'assumed'\n",
+    );
+    let r = f.load(&["our.toml"]).unwrap();
+    let how = |key: &str| r.known[key].evidence;
+    // Changed here, so what IBM.toml tells of it is no longer about it.
+    assert_eq!((how("storage.address"), how("storage.index")), (None, Some(Evidence::Manual)));
+    assert_eq!((how("storage.sync.index"), how("storage.sync.float")), (Some(Evidence::Measured), Some(Evidence::Assumed)));
+    assert_eq!(how("compare.group.pointer"), Some(Evidence::Assumed));
+    assert_eq!((r.known["storage.index"].file.as_str(), r.known["storage.index"].value.as_str()), ("IBM", "4"));
+    let without = r.without_assumed().unwrap();
+    assert_eq!((without.storage.sync.float.as_ref(), without.storage.address), (None, Some(8)));
+    assert_eq!(without.comparisons.get(ItemKind::Pointer, ItemKind::Group), None);
+    assert!(without.without_assumed().is_none() && without.missing().contains(&"storage.sync.float"));
+    // Not for those of which nothing is known.
+    let wrong = |evidence: &str| {
+        f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\n[evidence]\n{evidence}\n"));
+        f.load(&["x.toml"]).map(|_| ()).unwrap_err()
+    };
+    assert!(wrong("'storage.bit' = 'manual'").contains("there is no such rule with a value"));
+    assert!(wrong("'storage.address' = 'guessed'").contains("\"measured\", \"manual\", \"assumed\""));
+    assert!(wrong("storage.address = 'manual'").contains("the key in quotes"));
+}
+
+#[test]
+fn keys() {
+    let empty = Rules::default();
+    let all = empty.missing();
+    let f = Folder::new("keys");
+    for key in &all {
+        f.write("x.toml", &format!("format = 1\nname = 'x'\n{key} = 'unknown'\n"));
+        f.load(&["x.toml"]).unwrap_or_else(|e| panic!("{e}"));
+    }
+    // Usages can have any name.
+    for (name, _) in built_in() {
+        let rules = Rules::load(&[name.to_string()], Path::new("")).unwrap();
+        for key in rules.known.keys().filter(|k| !k.contains(".usage.")) {
+            assert!(all.contains(&key.as_str()), "{key}");
+        }
+    }
+}
+
+#[test]
+fn moves_and_comparisons() {
+    use ItemKind::*;
+    let (ibm, gc, mf) = (Rules::of(Dialect::Ibm), Rules::of(Dialect::GnuCobol), Rules::of(Dialect::MicroFocus));
+    let both = Rules::load(&["GC".into(), "GC+MF".into()], Path::new("")).unwrap();
+    for (from, to, expected) in [
+        (Alphanumeric, ComputationalInteger, [Some(true); 4]),
+        (Alphabetic, Integer, [Some(false); 4]),
+        (Decimal, Alphanumeric, [Some(false), Some(false), None, Some(true)]),
+        (Pointer, Pointer, [Some(false), Some(true), None, Some(true)]),
+    ] {
+        assert_eq!([&*ibm, &*gc, &*mf, &both].map(|r| r.moves.get(from, to)), expected, "{from:?} {to:?}");
+    }
+    let compared = |r: &Rules, a, b| (r.comparisons.get(a, b), r.comparisons.get(b, a));
+    assert_eq!(compared(&ibm, ComputationalInteger, Alphanumeric), (Some(false), Some(false)));
+    assert_eq!(compared(&gc, ComputationalInteger, Alphanumeric), (Some(true), Some(true)));
+    assert_eq!(compared(&mf, ComputationalInteger, Alphanumeric), (None, None));
+    for r in [&ibm, &gc] {
+        for (a, b) in ItemKind::ALL.into_iter().flat_map(|a| ItemKind::ALL.map(|b| (a, b))) {
+            assert!(r.moves.get(a, b).is_some(), "{} {a:?} {b:?}", r.name);
+            let is_open = r.name == "IBM" && a != b && (a == FloatingPoint || b == FloatingPoint);
+            assert!(is_open || r.comparisons.get(a, b).is_some(), "{} {a:?} {b:?}", r.name);
+        }
+    }
+}
+
+/// What the documentation shows has to work.
+#[test]
+fn example_in_the_documentation() {
+    let text = include_str!("../../../docs/semantic-rules.md").replace("\r\n", "\n");
+    let f = Folder::new("documentation");
+    let mut names = Vec::new();
+    let blocks = text.split("```toml\n").skip(1).map(|b| b.split("```").next().unwrap());
+    for block in blocks.filter(|b| b.starts_with("format = ")) {
+        let name = format!("{}.toml", block.split('"').nth(1).unwrap());
+        f.write(&name, block);
+        names.push(name);
+    }
+    assert_eq!(names, ["our-mf.toml", "ibmcomp.toml", "our-run.toml"]);
+    let r = f.load(&["our-mf.toml"]).unwrap();
+    assert_eq!(r.storage.signed_binary.as_ref().unwrap().get(3), Some(2));
+    assert_eq!(r.storage.address, Some(8));
+    let run = f.load(&["our-run.toml"]).unwrap().run.complete().unwrap();
+    assert!(run.names_have_case && !run.inspects_by_phrase);
+}

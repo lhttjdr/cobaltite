@@ -2,10 +2,11 @@
 
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Instant;
 
 use cobaltite_api::{
-    DataStore, DataTransfer, DefinitionInfo, Dialect as ApiDialect, FlowKind, FlowLink, FlowNode, LayoutRow, Message, NameUse, Place, ProgramFlow,
+    DataStore, DataTransfer, DefinitionInfo, FlowKind, FlowLink, FlowNode, LayoutRow, Message, NameUse, Place, ProgramFlow,
     ProgramLayout, Semantics, Severity, SqlPrecompiler, StoreKind as ApiStore,
 };
 use cobaltite_core::trees::Tree;
@@ -13,23 +14,15 @@ use cobaltite_semantics::calls::{passed, Passed, Settled};
 use cobaltite_semantics::chart::LinkKind;
 use cobaltite_semantics::dataflow::{self, Context, StoreKind};
 use cobaltite_semantics::{
-    analyze, cics, hirdb, text_of, Certainty, Definition, Dialect, ItemId, Model, Options, Outcome, Procedure, Program, Section, Target,
+    analyze, cics, hirdb, text_of, Certainty, Definition, ItemId, Model, Options, Outcome, Procedure, Program, Rules, Section, Target,
 };
 
 use crate::convert::Retained;
 
-pub fn model(retained: &Retained, dialect: ApiDialect) -> Model {
+pub fn model(retained: &Retained, rules: Arc<Rules>) -> Model {
     let hirdb = retained.sql == SqlPrecompiler::HiRdb;
-    let dialect = match dialect {
-        ApiDialect::Ibm => Dialect::Ibm,
-        ApiDialect::Mf => Dialect::MicroFocus,
-        ApiDialect::Fujitsu => Dialect::Fujitsu,
-        ApiDialect::Fujitsu64 => Dialect::Fujitsu64,
-        ApiDialect::Hitachi => Dialect::Hitachi,
-        ApiDialect::Hitachi64 => Dialect::Hitachi64,
-        ApiDialect::Gc => Dialect::GnuCobol,
-    };
-    retained.tree.as_ref().map(|t| analyze(t, Options { dialect, hirdb, ..Default::default() })).unwrap_or_default()
+    let options = Options { rules, hirdb, initialized: false, transactions: retained.transactions.clone() };
+    retained.tree.as_ref().map(|t| analyze(t, options)).unwrap_or_default()
 }
 
 /// The problems found with names and data descriptions, and code which is
@@ -69,9 +62,9 @@ pub struct Outside<'a> {
     pub parse_sql: &'a dyn Fn(&str) -> Option<Rc<Tree>>,
 }
 
-pub fn semantics(retained: &Retained, dialect: ApiDialect, outside: &Outside) -> Semantics {
+pub fn semantics(retained: &Retained, rules: Arc<Rules>, outside: &Outside) -> Semantics {
     let started = Instant::now();
-    let model = model(retained, dialect);
+    let model = model(retained, rules);
 
     let mut definitions = Vec::new();
     let mut numbers: HashMap<Target, usize> = HashMap::new();
@@ -115,7 +108,7 @@ pub fn semantics(retained: &Retained, dialect: ApiDialect, outside: &Outside) ->
         model.programs.iter().enumerate().map(|(i, p)| ProgramLayout { program: p.name.clone(), rows: rows(i, p) }).collect();
 
     let passed: Vec<Vec<Passed>> = passed(&model, outside.programs);
-    let context = |p: usize| Context { passed: &passed[p], parse_sql: outside.parse_sql };
+    let context = |p: usize| Context { passed: &passed[p], parse_sql: outside.parse_sql, executed: &[] };
     let flows = (0..model.programs.len()).map(|p| flow(retained, &model.programs, p, &context(p))).filter(|f| !f.nodes.is_empty()).collect();
     let messages = messages(retained, &model);
     Semantics { definitions, uses, layouts, flows, messages, elapsed_ms: started.elapsed().as_millis() as u64 }
@@ -239,7 +232,7 @@ fn describe(retained: &Retained, p: &Program, definition: Definition, node: &Rc<
             let item = &p.items[i];
             layout = item.layout.map(|l| {
                 let offset = if l.moves { format!("up to {}", l.offset) } else { l.offset.to_string() };
-                format!("offset {}, length {}", offset, l.size)
+                format!("offset {}, length {}{}", offset, l.size, if l.assumed { " (assumed)" } else { "" })
             });
             let kind = match (item.parent, item.section) {
                 (Some(_), _) if item.level == 66 => "renaming",
@@ -288,6 +281,7 @@ fn layout_row(retained: &Retained, p: &Program, id: ItemId, depth: usize) -> Lay
         size: item.layout.map(|l| l.size),
         occurs: item.occurs.and(item.layout).map(|l| l.occurrences),
         moves: item.layout.is_some_and(|l| l.moves),
+        assumed: item.layout.is_some_and(|l| l.assumed),
         clauses: p.clauses(id),
         definition: None,
         place: place(retained, item.name_node.as_ref().unwrap_or(&item.node)),

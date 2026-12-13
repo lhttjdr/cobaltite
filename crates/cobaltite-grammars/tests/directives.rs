@@ -136,3 +136,34 @@ fn a_set_setting_is_no_directive_node() {
     assert_eq!(tree.descendant(&["mf", "set", "setting"]).unwrap().all_text(), "LINKCOUNT(64)");
     assert!(tree.descendant(&["mf", "set", "directive"]).is_none());
 }
+
+#[test]
+fn values_in_conditional_compilation() {
+    let part = |line: &str, path: &[&str]| {
+        let (_, tree) = directive(&through(&format!("      {line}\n")));
+        assert!(!tree.all_text().is_empty() && tree.descendant(&["iso", "instruction"]).is_some(), "{line}");
+        tree.descendant(path).map(|t| t.all_text())
+    };
+    let value = ["iso", "instruction", "define", "value"];
+    for (text, v) in [("AS 5", "5"), ("5 OVERRIDE", "5"), ("AS -1.5", "-1.5"), ("AS 2 + 3", "2 + 3"), ("'a'", "'a'")] {
+        assert_eq!(part(&format!(">>DEFINE N {text}"), &value).as_deref(), Some(v), "{text}");
+        assert_eq!(part(&format!(">>DEFINE CONSTANT N {text}"), &value).as_deref(), Some(v), "{text}");
+    }
+    let condition = ["iso", "instruction", "if", "condition"];
+    assert_eq!(part(">>IF N > 5 AND M = -1", &condition).as_deref(), Some("N > 5 AND M = -1"));
+}
+
+/// As `>>SOURCE FORMAT IS` does.
+#[test]
+fn source_format_by_set() {
+    let of = |value: &str| {
+        let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+        let text = format!("       >>SET SOURCEFORMAT {value}\nMOVE A TO B\n");
+        let lines = LineSplitter::new(None, &text);
+        let stream = drained(CompilerDirectives::new(Box::new(lines), SourceFormat::FIXED, directive_parser(grammars)));
+        let move_ = stream.iter().filter_map(|d| d.as_token()).find(|t| t.text().contains("MOVE")).unwrap().clone();
+        move_.has_tag(Tag::FREE)
+    };
+    assert!(of("\"FREE\"") && of("'free'"));
+    assert!(!of("\"FIXED\""));
+}
