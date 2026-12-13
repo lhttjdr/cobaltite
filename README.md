@@ -38,9 +38,10 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   done with them, compared with what GnuCOBOL accepts for each of its dialects.
 - Calls between programs: whether the arguments of `CALL` fit the `USING` of the
   program, and what it does with them.
-- Executes programs (`koopa run`), by the rules of IBM but with ASCII instead of
-  EBCDIC characters: arithmetic, `STRING`, `UNSTRING`, `INSPECT`, sequential files,
-  and `CALL` between the given sources. What is [missing](#in-progress) is
+- Executes programs (`koopa run`), by the rules of IBM or GnuCOBOL, with ASCII
+  instead of EBCDIC characters: arithmetic, `STRING`, `UNSTRING`, `INSPECT`,
+  `ACCEPT`, common intrinsic functions, tables of variable length, sequential
+  files, and `CALL` between the given sources. What is [missing](#in-progress) is
   reported, and then nothing is executed.
 
 ### Desktop application
@@ -63,9 +64,9 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 
 Not finished, and may be missing from the version you have:
 
-- Executing programs: indexed and relative files, `SORT`, declaratives, records of
-  variable length, `OCCURS DEPENDING ON`, `ACCEPT`, intrinsic functions, and
-  `EXTERNAL` and `GLOBAL` data are not supported yet.
+- Executing programs: indexed and relative files, `SORT`, declaratives, the less
+  common intrinsic functions, and `EXTERNAL` and `GLOBAL` data are not supported
+  yet.
 - Versions of the ISO standard in strict mode: 1985, 2002, 2014 and 2023.
 
 ### Compared with the Java version

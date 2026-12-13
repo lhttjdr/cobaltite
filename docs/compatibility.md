@@ -86,7 +86,9 @@ others, which store binary items in other sizes.
 
 - Names, flow of control and use of data are found for all dialects.
 - Projects and the desktop application offer the dialects with record layouts.
-- Programs are only executed by the rules of IBM, see [below](#executing-programs).
+
+Programs are executed by the rules of IBM or GnuCOBOL only, see
+[below](#executing-programs).
 
 ### Products which programs use
 
@@ -139,7 +141,12 @@ others, which store binary items in other sizes.
 
 ## Executing programs
 
-`koopa run` refuses a program with anything which is not supported.
+`koopa run` refuses a program with anything which is not supported. It follows the
+rules of `--dialect IBM`, the default, or `--dialect GC`, and refuses the other
+dialects. Those of IBM are from its manuals; those of GnuCOBOL are what cobc 3.2
+does with its default configuration. Where the two differ is listed in
+[rules.rs](../crates/koopa-ir/src/rules.rs). Invalid numbers and subscripts out
+of range end the program with an error for both.
 
 | | State |
 | --- | --- |
@@ -150,14 +157,18 @@ others, which store binary items in other sizes.
 | `DISPLAY` | ✔ |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources |
 | `CALL` with `BY VALUE` or `RETURNING` | ✘ |
-| Sequential and `LINE SEQUENTIAL` files, `FILE STATUS` | ✔ |
-| Indexed and relative files, records of different lengths | ✘ |
+| Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ |
+| Indexed and relative files | ✘ |
 | `SORT`, `MERGE`, declaratives, reports | ✘ |
-| `ACCEPT`, screens | ✘ |
-| Intrinsic functions | ✘ |
+| `ACCEPT` from the standard input, the date and the time | ✔ |
+| Screens, `ACCEPT` from the environment | ✘ |
+| Intrinsic functions for characters, dates, integers, `NUMVAL`, `SUM`, `MAX` and the like | ✔ |
+| Other intrinsic functions, such as `SQRT` | ✘ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items | ✔ |
 | `COMP-1`, `COMP-2`, national items, pointers | ✘ |
-| `OCCURS DEPENDING ON`, `EXTERNAL` and `GLOBAL` data | ✘ |
+| `OCCURS DEPENDING ON` at the end of a group | ✔ |
+| `OCCURS DEPENDING ON` with something after it or within a table | ✘ |
+| `EXTERNAL` and `GLOBAL` data | ✘ |
 | `EXEC SQL`, `EXEC CICS`, `EXEC DLI` | ✘ |
 | `XML` and `JSON` statements, object-oriented COBOL | ✘ |
 
@@ -169,7 +180,8 @@ others, which store binary items in other sizes.
 | Strict mode for `GC` | GnuCOBOL 3.2, on its own test suite | objects to 7 of the programs which it compiles |
 | Record layouts for `GC` | GnuCOBOL 3.2, 12,266 items of random records | no differences |
 | Where items are used | `cobc -Xref`, 423 programs of the NIST suite | about 97 % of 129,223 references the same; the rest was sampled |
-| Executing programs | GnuCOBOL 3.2, random programs | 11,819 lines of output the same, leaving out known differences; before files, strings and `CALL` were added |
+| Executing programs for `GC` | GnuCOBOL 3.2, 160 random programs with arithmetic and strings | 26,319 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../crates/koopa-interp/examples/fuzz_cobc.rs) |
+| Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
 
 ## Platforms
 

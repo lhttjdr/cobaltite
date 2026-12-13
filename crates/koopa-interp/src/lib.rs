@@ -5,18 +5,23 @@
 //! and so are numbers when they are used.
 
 mod files;
+mod functions;
 mod strings;
 
 use std::fmt;
-use std::io::{self, Write};
+use std::io::{self, BufRead, Write};
 use std::ops::Range;
 
 use koopa_ir::{
-    Area, Argument, BlockId, Condition, End, Expression, Operand, Operation, Operator, Place, Position, ProcedureId,
-    Program, Store,
+    Area, Argument, BlockId, Condition, End, Expression, Operand, Operation, Operator, Place, Part, Position, ProcedureId,
+    Program, Rules, Store,
 };
 use koopa_runtime::files::SequentialFile;
-use koopa_runtime::{class_test, compare, display, figurative_bytes, move_to, Decimal, Fault, Figurative, Form, Kind, Source};
+use koopa_runtime::functions::Now;
+use koopa_runtime::{
+    class_test, compare, display, figurative_bytes, move_to, Arithmetic, Decimal, Exact, Fault, Figurative, Form, Kind,
+    Source,
+};
 
 /// Why a program did not come to its end.
 #[derive(Debug)]
@@ -36,13 +41,47 @@ impl fmt::Display for Failure {
     }
 }
 
+/// What programs have around them, besides files.
+pub struct World<'a> {
+    /// For ACCEPT.
+    pub input: &'a mut dyn BufRead,
+    /// For DISPLAY.
+    pub out: &'a mut dyn Write,
+    /// For DISPLAY UPON SYSERR.
+    pub errors: &'a mut dyn Write,
+    pub now: &'a dyn Fn() -> Now,
+}
+
+/// The time of this computer.
+pub fn now() -> Now {
+    use chrono::{Datelike, Timelike};
+    let t = chrono::Local::now();
+    Now {
+        year: t.year(),
+        month: t.month(),
+        day: t.day(),
+        hour: t.hour(),
+        minute: t.minute(),
+        second: t.second(),
+        hundredths: t.timestamp_subsec_millis().min(999) / 10,
+        offset_minutes: t.offset().local_minus_utc() / 60,
+    }
+}
+
+/// Executes the first program, without any input. See [`run_in`].
+pub fn run(programs: &[Program], out: &mut dyn Write, errors: &mut dyn Write) -> Result<i32, Failure> {
+    run_in(programs, World { input: &mut io::empty(), out, errors, now: &now })
+}
+
 /// Executes the first program, which can call the others. Gives the
 /// RETURN-CODE.
-pub fn run(programs: &[Program], out: &mut dyn Write, errors: &mut dyn Write) -> Result<i32, Failure> {
+pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
+    let World { input, out, errors, now } = world;
     let loaded = programs.iter().map(|_| None).collect();
     let current = Frame { program: 0, base: 0, parameters: Vec::new(), performs: Vec::new(), then: 0 };
     let outcome = Outcome::Succeeded;
-    let mut m = Machine { programs, memory: Vec::new(), loaded, current, callers: Vec::new(), outcome, out, errors };
+    let (memory, callers) = (Vec::new(), Vec::new());
+    let mut m = Machine { programs, memory, loaded, current, callers, outcome, input, out, errors, now };
     m.load(0);
     let result = m.run();
     // Also after a failure, so that they have what was written before it.
@@ -98,8 +137,10 @@ struct Machine<'a> {
     current: Frame,
     callers: Vec<Frame>,
     outcome: Outcome,
+    input: &'a mut dyn BufRead,
     out: &'a mut dyn Write,
     errors: &'a mut dyn Write,
+    now: &'a dyn Fn() -> Now,
 }
 
 /// Without the position, which [`Machine::run`] knows.
@@ -155,13 +196,21 @@ impl Machine<'_> {
         Ok(code.value as i32)
     }
 
+    pub(crate) fn rules(&self) -> &Rules {
+        &self.programs[self.current.program].rules
+    }
+
     // -- programs ------------------------------------------------------------
 
     /// Makes the data of a program what it is at the start of a call. Gives
     /// where it is.
     fn load(&mut self, id: usize) -> usize {
         let p = &self.programs[id];
-        let files = || p.files.iter().map(|f| SequentialFile::new(f.organization)).collect();
+        let file = |f: &koopa_ir::File| match p.rules.has_gnucobol_files {
+            true => SequentialFile::for_gnucobol(f.organization, f.record.size),
+            false => SequentialFile::new(f.organization),
+        };
+        let files = || p.files.iter().map(file).collect();
         match &mut self.loaded[id] {
             Some(l) => {
                 let base = l.base;
@@ -187,8 +236,11 @@ impl Machine<'_> {
     /// those around it, or one which is not in another.
     fn find(&self, name: &str) -> Result1<Option<usize>> {
         let programs = self.programs;
+        let has_name = |p: &Program| {
+            if self.rules().names_have_case { p.name == name } else { p.name.eq_ignore_ascii_case(name) }
+        };
         let one = |is_it: &dyn Fn(&Program) -> bool| {
-            let mut found = programs.iter().enumerate().filter(|(_, p)| p.name == name && is_it(p)).map(|(i, _)| i);
+            let mut found = programs.iter().enumerate().filter(|(_, p)| has_name(p) && is_it(p)).map(|(i, _)| i);
             match (found.next(), found.next()) {
                 (_, Some(_)) => Err(Problem::Text(format!("there are several programs {name}"))),
                 (first, None) => Ok(first),
@@ -207,7 +259,7 @@ impl Machine<'_> {
 
     fn name_of_program(&self, name: &Operand) -> Result1<String> {
         let bytes = self.characters(name, 1)?;
-        Ok(String::from_utf8_lossy(&bytes).trim_matches([' ', '\0']).to_uppercase())
+        Ok(String::from_utf8_lossy(&bytes).trim_matches([' ', '\0']).to_string())
     }
 
     fn is_active(&self, id: usize) -> bool {
@@ -282,7 +334,7 @@ impl Machine<'_> {
                 if self.condition(condition)? { yes } else { no }
             }
             End::Switch { ref on, ref targets, otherwise } => {
-                let n = self.evaluate(on, Decimal::ZERO)?.to_integer();
+                let n = self.evaluate(on)?.to_integer();
                 n.and_then(|n| usize::try_from(n - 1).ok()).and_then(|n| targets.get(n)).copied().unwrap_or(otherwise)
             }
             End::Perform { first, last, then } => {
@@ -313,6 +365,8 @@ impl Machine<'_> {
     fn operation(&mut self, operation: &Operation) -> Result1<()> {
         match operation {
             Operation::Move { from, to } => {
+                let settled = self.settled(from)?;
+                let from = settled.as_ref().unwrap_or(from);
                 // A copy, as a target can overlap it.
                 let copy = match from {
                     Operand::Item(p) => self.memory[self.range(p)?].to_vec(),
@@ -329,23 +383,18 @@ impl Machine<'_> {
             }
             Operation::Compute { value, stores, checked } => {
                 self.outcome = Outcome::Succeeded;
-                let Some(value) = self.arithmetic(*checked, |m| m.evaluate(value, Decimal::ZERO))? else {
-                    return Ok(());
-                };
-                for s in stores {
-                    let number = match &s.with {
-                        None => Some(value),
-                        Some(e) => self.arithmetic(*checked, |m| m.evaluate(e, value))?,
-                    };
-                    if let Some(number) = number {
-                        self.store(s, number, *checked)?;
-                    }
+                match self.rules().is_exact {
+                    true => self.compute::<Exact>(value, stores, *checked)?,
+                    false => self.compute::<Decimal>(value, stores, *checked)?,
                 }
             }
             Operation::Divide { dividend, divisor, quotient, remainder, checked } => {
                 self.outcome = Outcome::Succeeded;
+                if self.rules().is_exact {
+                    return self.divide(dividend, divisor, quotient, remainder, *checked);
+                }
                 let values = self.arithmetic(*checked, |m| {
-                    Ok((m.evaluate(dividend, Decimal::ZERO)?, m.evaluate(divisor, Decimal::ZERO)?))
+                    Ok((m.evaluate(dividend)?, m.evaluate(divisor)?))
                 })?;
                 let Some((a, b)) = values else { return Ok(()) };
                 let decimals = match &*quotient.to.kind {
@@ -371,7 +420,9 @@ impl Machine<'_> {
             Operation::Display { items, newline, to_errors } => {
                 let mut text = Vec::new();
                 for i in items {
-                    match i {
+                    let settled = self.settled(i)?;
+                    match settled.as_ref().unwrap_or(i) {
+                        Operand::Function(_) => unreachable!("is settled"),
                         Operand::Item(p) => {
                             let bytes = &self.memory[self.range(p)?];
                             text.extend(display(&p.kind, bytes).map_err(|f| not_valid(f, i, bytes))?);
@@ -387,10 +438,16 @@ impl Machine<'_> {
                 let out = if *to_errors { &mut self.errors } else { &mut self.out };
                 out.write_all(&text)?;
             }
+            Operation::Accept { to, from } => self.accept(to, *from)?,
             Operation::Fill { to, pieces } => {
-                let start = self.range(to)?.start;
+                let range = self.range(to)?;
+                let target = &mut self.memory[range];
                 for (offset, bytes) in pieces {
-                    self.memory[start + offset..start + offset + bytes.len()].copy_from_slice(bytes);
+                    // There is less of a table with fewer occurrences.
+                    let end = target.len().min(offset + bytes.len());
+                    if *offset < end {
+                        target[*offset..end].copy_from_slice(&bytes[..end - offset]);
+                    }
                 }
             }
             Operation::String { items, into, pointer } => self.string(items, into, pointer.as_ref())?,
@@ -417,11 +474,50 @@ impl Machine<'_> {
         Ok(())
     }
 
+    /// Evaluates the value, and sets the targets in turn.
+    fn compute<N: Arithmetic>(&mut self, value: &Expression, stores: &[Store], checked: bool) -> Result1<()> {
+        let Some(value) = self.arithmetic(checked, |m| m.value_of::<N>(value, None))? else { return Ok(()) };
+        for s in stores {
+            let number = match &s.with {
+                None => Some(value.clone()),
+                Some(e) => self.arithmetic(checked, |m| m.value_of(e, Some(&value)))?,
+            };
+            if let Some(number) = number {
+                self.store(s, number, checked)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// DIVIDE with REMAINDER, with all digits.
+    fn divide(&mut self, a: &Expression, b: &Expression, quotient: &Store, rest: &Place, checked: bool) -> Result1<()> {
+        let any = Form { integer: 0, decimals: 0 };
+        let values = self.arithmetic(checked, |m| {
+            let (a, b) = (m.value_of::<Exact>(a, None)?, m.value_of::<Exact>(b, None)?);
+            let all = a.quotient(&b, any)?;
+            Ok((a, b, all))
+        })?;
+        let Some((a, b, all)) = values else { return Ok(()) };
+        let scale = match &*quotient.to.kind {
+            Kind::Number(n) => n.scale,
+            Kind::Edited(e) => e.decimals() as i32,
+            _ => unreachable!("the target is a number"),
+        };
+        // That for the remainder is not rounded.
+        let stored = Exact::new(all.digits(scale, false), scale);
+        let remainder = a.sum(&stored.product(&b, any)?.opposite(), any)?;
+        // GnuCOBOL sets the remainder even if the quotient is too large.
+        self.store(quotient, all, checked)?;
+        self.put(rest, remainder, false, checked)
+    }
+
     /// With `checked`, a problem with the result is a size error.
     fn arithmetic<T>(&mut self, checked: bool, f: impl FnOnce(&Self) -> Result1<T>) -> Result1<Option<T>> {
         match f(self) {
             Ok(x) => Ok(Some(x)),
-            Err(Problem::Fault(Fault::DivisionByZero | Fault::TooLarge)) if checked => {
+            Err(Problem::Fault(Fault::DivisionByZero | Fault::TooLarge))
+                if checked || self.rules().ignores_division_by_zero =>
+            {
                 self.outcome = Outcome::Failed;
                 Ok(None)
             }
@@ -429,11 +525,11 @@ impl Machine<'_> {
         }
     }
 
-    fn store(&mut self, store: &Store, number: Decimal, checked: bool) -> Result1<()> {
+    fn store(&mut self, store: &Store, number: impl Arithmetic, checked: bool) -> Result1<()> {
         self.put(&store.to, number, store.rounded, checked)
     }
 
-    fn put(&mut self, to: &Place, number: Decimal, rounded: bool, checked: bool) -> Result1<()> {
+    fn put(&mut self, to: &Place, number: impl Arithmetic, rounded: bool, checked: bool) -> Result1<()> {
         let range = self.range(to)?;
         let bytes = &mut self.memory[range];
         let fits = match &*to.kind {
@@ -463,7 +559,7 @@ impl Machine<'_> {
         };
         let mut address = start + place.address;
         for s in &place.subscripts {
-            let n = self.evaluate(&s.value, Decimal::ZERO)?.to_integer();
+            let n = self.evaluate(&s.value)?.to_integer();
             let Some(n) = n.filter(|&n| n >= 1 && n <= s.max as i128) else {
                 let n = n.map_or("not an integer".to_string(), |n| n.to_string());
                 return Err(Problem::Text(format!("a subscript of {} is {n}, and has to be from 1 to {}", place.name, s.max)));
@@ -471,20 +567,18 @@ impl Machine<'_> {
             address += (n as usize - 1) * s.stride;
         }
         let mut size = place.size;
-        if let Some(part) = &place.part {
-            let all = size as i128;
-            let integer = |e: &Expression| Ok::<_, Problem>(self.evaluate(e, Decimal::ZERO)?.to_integer().unwrap_or(0));
-            let start = integer(&part.start)?;
-            let length = match &part.length {
-                Some(l) => integer(l)?,
-                None => all - start + 1,
-            };
-            if start < 1 || length < 1 || start > all || length > all - start + 1 {
-                let text = format!("{}({start}:{length}) is not within its {all} characters", place.name);
+        if let Some(cut) = &place.cut {
+            let n = self.evaluate(&cut.count)?.to_integer().unwrap_or(-1);
+            let Some(missing) = (cut.max as i128).checked_sub(n).filter(|m| (0..=cut.max as i128).contains(m)) else {
+                let text = format!("the number of occurrences in {} is {n}, and has to be from 0 to {}", place.name, cut.max);
                 return Err(Problem::Text(text));
-            }
-            address += start as usize - 1;
-            size = length as usize;
+            };
+            size -= missing as usize * cut.stride;
+        }
+        if let Some(part) = &place.part {
+            let range = self.part(part, size, &place.name)?;
+            address += range.start;
+            size = range.len();
         }
         if let Some(end) = end.filter(|&end| address + size > end) {
             let text = format!(
@@ -498,12 +592,31 @@ impl Machine<'_> {
         Ok(address..address + size)
     }
 
+    /// What reference modification takes of `all` bytes.
+    fn part(&self, part: &Part, all: usize, name: &str) -> Result1<Range<usize>> {
+        let all = all as i128;
+        let integer = |e: &Expression| Ok::<_, Problem>(self.evaluate(e)?.to_integer().unwrap_or(0));
+        let start = integer(&part.start)?;
+        let length = match &part.length {
+            Some(l) => integer(l)?,
+            None => all - start + 1,
+        };
+        if start < 1 || length < 1 || start > all || length > all - start + 1 {
+            return Err(Problem::Text(format!("{name}({start}:{length}) is not within its {all} characters")));
+        }
+        Ok(start as usize - 1..(start - 1 + length) as usize)
+    }
+
     /// The bytes of an operand as they are. `length` is for figurative
     /// constants.
     fn characters(&self, operand: &Operand, length: usize) -> Result1<Vec<u8>> {
         Ok(match operand {
             Operand::Item(p) => self.memory[self.range(p)?].to_vec(),
             Operand::Text(t) => t.clone(),
+            Operand::Function(_) => match self.settled(operand)? {
+                Some(Operand::Text(t)) => t,
+                _ => unreachable!("functions give a text"),
+            },
             Operand::Figurative(f) => figurative_bytes(f, length),
             Operand::Number(..) => unreachable!("only those in quotes have characters"),
         })
@@ -517,23 +630,45 @@ impl Machine<'_> {
         }
     }
 
+    /// For what does not need more digits than a [`Decimal`] can have.
+    fn evaluate(&self, e: &Expression) -> Result1<Decimal> {
+        match e {
+            Expression::Number(n) => Ok(*n),
+            Expression::Item(p) => self.number(p),
+            _ if self.rules().is_exact => {
+                let exact = self.value_of::<Exact>(e, None)?;
+                exact.decimal().ok_or_else(|| Problem::Text("a number has more than 38 digits".into()))
+            }
+            _ => self.value_of(e, None),
+        }
+    }
+
     /// `value`: for [`Expression::Value`].
-    fn evaluate(&self, e: &Expression, value: Decimal) -> Result1<Decimal> {
+    fn value_of<N: Arithmetic>(&self, e: &Expression, value: Option<&N>) -> Result1<N> {
         Ok(match e {
-            Expression::Number(n) => *n,
-            Expression::Item(p) => self.number(p)?,
-            Expression::Value(_) => value,
-            Expression::Negate(e) => self.evaluate(e, value)?.negated(),
+            Expression::Number(n) => (*n).into(),
+            Expression::Item(p) => self.number(p)?.into(),
+            Expression::Value(_) => value.expect("is only used after something was computed").clone(),
+            Expression::Function(f) => self.number_function(f)?.into(),
+            Expression::Negate(e) => self.value_of(e, value)?.opposite(),
             Expression::Binary { operator, left, right, form } => {
-                let (a, b) = (self.evaluate(left, value)?, self.evaluate(right, value)?);
+                let (a, b) = (self.value_of(left, value)?, self.value_of(right, value)?);
                 match operator {
-                    Operator::Add => a.plus(b, *form)?,
-                    Operator::Subtract => a.plus(b.negated(), *form)?,
-                    Operator::Multiply => a.times(b, *form)?,
-                    Operator::Divide => a.divided_by(b, *form)?,
+                    Operator::Add => a.sum(&b, *form)?,
+                    Operator::Subtract => a.sum(&b.opposite(), *form)?,
+                    Operator::Multiply => a.product(&b, *form)?,
+                    Operator::Divide => a.quotient(&b, *form)?,
                 }
             }
         })
+    }
+
+    fn order(&self, a: &Expression, b: &Expression) -> Result1<std::cmp::Ordering> {
+        let is_simple = |e: &Expression| matches!(e, Expression::Number(_) | Expression::Item(_));
+        if self.rules().is_exact && !(is_simple(a) && is_simple(b)) {
+            return Ok(self.value_of::<Exact>(a, None)?.order(&self.value_of(b, None)?));
+        }
+        Ok(self.evaluate(a)?.compare(self.evaluate(b)?))
     }
 
     fn condition(&self, c: &Condition) -> Result1<bool> {
@@ -542,11 +677,11 @@ impl Machine<'_> {
             Condition::Not(c) => !self.condition(c)?,
             Condition::And(a, b) => self.condition(a)? && self.condition(b)?,
             Condition::Or(a, b) => self.condition(a)? || self.condition(b)?,
-            Condition::Numbers(a, relation, b) => {
-                let (a, b) = (self.evaluate(a, Decimal::ZERO)?, self.evaluate(b, Decimal::ZERO)?);
-                relation.holds(a.compare(b))
+            Condition::Numbers(a, relation, b) => relation.holds(self.order(a, b)?),
+            Condition::Texts(a, relation, b) => {
+                let (x, y) = (self.settled(a)?, self.settled(b)?);
+                relation.holds(compare(self.source(x.as_ref().unwrap_or(a))?, self.source(y.as_ref().unwrap_or(b))?)?)
             }
-            Condition::Texts(a, relation, b) => relation.holds(compare(self.source(a)?, self.source(b)?)?),
             Condition::Class(p, class) => class_test(&p.kind, &self.memory[self.range(p)?], *class),
             Condition::Failed => self.outcome == Outcome::Failed,
             Condition::Succeeded => self.outcome == Outcome::Succeeded,
@@ -563,7 +698,7 @@ impl Machine<'_> {
 
 fn constant(operand: &Operand) -> Source<'_> {
     match operand {
-        Operand::Item(_) => unreachable!("not a constant"),
+        Operand::Item(_) | Operand::Function(_) => unreachable!("not a constant"),
         Operand::Text(t) => Source::Text(t),
         Operand::Number(n, digits) => Source::Literal(*n, *digits),
         Operand::Figurative(f) => Source::Figurative(f),

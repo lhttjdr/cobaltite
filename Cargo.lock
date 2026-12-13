@@ -1915,6 +1915,7 @@ dependencies = [
 name = "koopa-interp"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "koopa-ir",
  "koopa-parser",
  "koopa-runtime",

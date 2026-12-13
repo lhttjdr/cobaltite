@@ -58,7 +58,7 @@ pub(crate) fn power(n: u32) -> i128 {
     10i128.pow(n)
 }
 
-fn big_power(n: u32) -> BigInt {
+pub(crate) fn big_power(n: u32) -> BigInt {
     BigInt::from(10).pow(n)
 }
 
@@ -160,18 +160,20 @@ impl Decimal {
     /// With this scale, without further digits or rounded: half away from
     /// zero. `None` if it has more digits than can ever be stored.
     pub fn rescaled(self, scale: i32, rounded: bool) -> BigInt {
-        if scale >= self.scale {
-            return self.at(scale);
-        }
-        let drop = (self.scale - scale) as u32;
-        let unit = big_power(drop);
-        let value = BigInt::from(self.value);
-        if rounded {
-            let half = &unit / 2u8 * value.signum();
-            (value + half) / unit
-        } else {
-            value / unit
-        }
+        rescaled(&self.value.into(), self.scale, scale, rounded)
+    }
+}
+
+pub(crate) fn rescaled(value: &BigInt, from: i32, to: i32, rounded: bool) -> BigInt {
+    if to >= from {
+        return value * big_power((to - from) as u32);
+    }
+    let unit = big_power((from - to) as u32);
+    if rounded {
+        let half = &unit / 2u8 * value.signum();
+        (value + half) / unit
+    } else {
+        value / unit
     }
 }
 

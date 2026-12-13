@@ -1,7 +1,7 @@
 //! Executes small programs. What they display is what they also do when
 //! compiled by GnuCOBOL 3.2, unless it says otherwise.
 
-use koopa_interp::{run, Failure};
+use koopa_interp::{run, run_in, Failure, World};
 use koopa_parser::{CobolParser, ParserConfig, SourceFormat};
 
 fn lowered(data: &str, procedure: &str) -> Result<Vec<koopa_ir::Program>, Vec<String>> {
@@ -158,8 +158,8 @@ fn tables_and_parts() {
 fn what_is_wrong_is_not_hidden() {
     fails("01 N PIC 9(3) COMP-3.", "ADD 1 TO N.", "N does not have a valid number in it, but X\"0000\"");
     fails(N, "MOVE 0 TO N DIVIDE 1 BY N GIVING M.", "division by zero");
-    refused(N, "DISPLAY 'A' ACCEPT N DISPLAY Q.", "not supported: ACCEPT N");
-    refused(N, "DISPLAY 'A' ACCEPT N DISPLAY Q.", "Q is not defined");
+    refused(N, "DISPLAY 'A' ACCEPT N FROM YEAR DISPLAY Q.", "not supported: ACCEPT N FROM YEAR");
+    refused(N, "DISPLAY 'A' ACCEPT N FROM YEAR DISPLAY Q.", "Q is not defined");
     refused("01 N PIC 9 VALUE 12.", "DISPLAY N.", "the VALUE does not fit the PICTURE");
     refused(N, "MOVE M TO N MOVE SPACES TO N.", "N is a number");
     refused("01 X PIC X(5).\n01 M PIC 9V9.", "MOVE M TO X.", "X cannot receive a number with decimals");
@@ -385,4 +385,110 @@ fn calls_which_go_wrong() {
     let data = "WORKING-STORAGE SECTION. 01 G. 02 A PIC X(2) VALUE '12'. 02 B PIC X(2) VALUE '34'.";
     let (out, _) = outcome(&[("M", data, ". CALL 'SUB' USING A."), ("SUB", X, " USING X. DISPLAY X.")]);
     assert_eq!(out, "1234\n");
+}
+
+/// With this input, at 2024-02-29 13:05:09.07.
+fn run_with(data: &str, procedure: &str, mut input: &[u8]) -> Result<String, String> {
+    let now = || koopa_runtime::functions::Now {
+        year: 2024, month: 2, day: 29, hour: 13, minute: 5, second: 9, hundredths: 7, offset_minutes: 60,
+    };
+    let mut out = Vec::new();
+    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &now };
+    match run_in(&lowered(data, procedure).unwrap(), world) {
+        Ok(_) => Ok(String::from_utf8(out).unwrap()),
+        Err(Failure::Program { text, .. }) => Err(text),
+        Err(e) => panic!("{e}"),
+    }
+}
+
+#[test]
+fn functions_of_characters() {
+    let data = "01 X PIC X(8) VALUE ' abC x'.\n01 S PIC X(2) VALUE SPACES.\n01 N PIC 9(4).\n01 I PIC 9 VALUE 2.";
+    check(data, "DISPLAY '[' FUNCTION TRIM(X) '][' FUNCTION TRIM(X LEADING) '][' FUNCTION TRIM(X TRAILING) ']'.",
+        "[abC x][abC x  ][ abC x]\n");
+    check(data, "DISPLAY FUNCTION UPPER-CASE(X) FUNCTION LOWER-CASE('AB') FUNCTION REVERSE(X)(I:3).", " ABC X  ab x \n");
+    // Nothing is left.
+    check(data, "DISPLAY '[' FUNCTION TRIM(S) ']' COMPUTE N = FUNCTION LENGTH(FUNCTION TRIM(S)) DISPLAY N.", "[]\n0000\n");
+    check(data, "EVALUATE FUNCTION TRIM(X) WHEN 'abC x' DISPLAY 'Y' WHEN OTHER DISPLAY 'N' END-EVALUATE.", "Y\n");
+    check(data, "IF FUNCTION UPPER-CASE(X) = ' ABC X' DISPLAY 'Y' END-IF DISPLAY LENGTH OF X.", "Y\n000000008\n");
+    fails(data, "DISPLAY FUNCTION UPPER-CASE(S)(I:2).", "the result of the function(2:2) is not within its 2 characters");
+    refused(data, "MOVE FUNCTION LENGTH(X) TO X.", "moving the number from a function to X");
+    refused(data, "COMPUTE N = FUNCTION SQRT(4).", "FUNCTION SQRT(4)");
+}
+
+#[test]
+fn functions_of_numbers() {
+    let data = "01 N PIC S9(8).\n01 M PIC S9(5)V99.\n01 A PIC S9(3)V9 VALUE -7.5.\n01 I PIC 9 VALUE 3.\n01 V PIC X(9) VALUE ' -12.50 '.";
+    let whole = |e: &str, expected: i64| {
+        let sign = if expected < 0 { '-' } else { '+' };
+        check(data, &format!("COMPUTE N = {e} DISPLAY N."), &format!("{sign}{:08}\n", expected.abs()));
+    };
+    whole("FUNCTION MOD(-11, 5) * 10 + FUNCTION REM(-11, 5)", 39);
+    whole("FUNCTION INTEGER(A) * 10 + FUNCTION INTEGER-PART(A)", -87);
+    whole("FUNCTION ORD-MAX(A I 3) * 10 + FUNCTION ORD-MIN(I A 3)", 22);
+    whole("FUNCTION FACTORIAL(I) + FUNCTION ORD('A')", 72);
+    whole("FUNCTION INTEGER-OF-DATE(20240229)", 154557);
+    whole("FUNCTION DATE-OF-INTEGER(154557 + 1)", 20240301);
+    whole("FUNCTION DAY-OF-INTEGER(FUNCTION INTEGER-OF-DAY(2023365) + 1)", 2024001);
+    check(data, "COMPUTE M = FUNCTION SUM(A I 2.25) DISPLAY M COMPUTE M = FUNCTION RANGE(A I) DISPLAY M.", "-00002.25\n+00010.50\n");
+    check(data, "COMPUTE M = FUNCTION ABS(A) + FUNCTION MIN(A I) + FUNCTION MAX(A I) DISPLAY M.", "+00003.00\n");
+    check(data, "MOVE FUNCTION NUMVAL(V) TO M N DISPLAY M N.", "-00012.50-00000012\n");
+    check(data, "COMPUTE M = FUNCTION NUMVAL-C('$1,234.56CR') * 2 DISPLAY M.", "-02469.12\n");
+    fails(data, "MOVE FUNCTION NUMVAL('1X') TO M.", "NUMVAL cannot get a number from \"1X\"");
+    fails(data, "COMPUTE N = FUNCTION INTEGER-OF-DATE(20230229).", "20230229 is not a valid argument of the function");
+    fails(data, "COMPUTE N = FUNCTION MOD(I, 0).", "division by zero");
+    refused(data, "COMPUTE N = FUNCTION MOD(A, 2).", "MOD needs integers");
+}
+
+#[test]
+fn accept() {
+    let data = "01 D PIC X(21).\n01 N PIC 9(8).\n01 A PIC X(4).\n01 B PIC 9(3).";
+    let lines = "ACCEPT A ACCEPT B FROM SYSIN DISPLAY '[' A '][' B(1:3) ']'.";
+    assert_eq!(run_with(data, lines, b"abcdef\r\n12\n").unwrap(), "[abcd][12 ]\n");
+    assert_eq!(run_with(data, lines, b"abc").unwrap_err(), "there is nothing more to ACCEPT");
+    let dates = "ACCEPT N FROM DATE DISPLAY N ACCEPT N FROM DATE YYYYMMDD DISPLAY N ACCEPT N FROM DAY DISPLAY N\n\
+                 ACCEPT N FROM DAY YYYYDDD DISPLAY N ACCEPT N FROM TIME DISPLAY N ACCEPT A FROM DAY-OF-WEEK DISPLAY A\n\
+                 MOVE FUNCTION CURRENT-DATE TO D DISPLAY D DISPLAY FUNCTION CURRENT-DATE(1:4).";
+    let expected = "00240229\n20240229\n00024060\n02024060\n13050907\n4   \n2024022913050907+0100\n2024\n";
+    assert_eq!(run_with(data, dates, b"").unwrap(), expected);
+    refused(data, "ACCEPT A FROM ENVIRONMENT 'X'.", "ACCEPT A FROM ENVIRONMENT");
+}
+
+#[test]
+fn variable_tables() {
+    let data = "01 C PIC 9 VALUE 2.\n01 T.\n 02 E PIC X OCCURS 1 TO 5 DEPENDING ON C.\n01 U.\n 02 N PIC 9.\n 02 F PIC X(2) OCCURS 0 TO 4 DEPENDING ON N.\n\
+                01 Z PIC X(9).";
+    // Only the occurrences which there are get something.
+    let outside = "MOVE 5 TO C MOVE 'abcde' TO T MOVE 2 TO C DISPLAY T MOVE 'XYZW' TO T MOVE 5 TO C DISPLAY T\n\
+                   MOVE 3 TO C INITIALIZE T MOVE 4 TO C DISPLAY '[' T '][' T(3:) ']' DISPLAY LENGTH OF U.";
+    check(data, &outside.replace(" DISPLAY LENGTH OF U", ""), "ab\nXYcde\n[   d][ d]\n");
+    // There are all if the number is in the group. With -std=ibm cobc takes as
+    // many as there were, but that is not what the manual of IBM says.
+    check(data, "MOVE 1 TO N MOVE '2aabbccdd' TO U DISPLAY U MOVE U TO Z MOVE 4 TO N DISPLAY U Z.", "2aabb\n4aabbccdd2aabb    \n");
+    check(data, "MOVE 3 TO N COMPUTE C = FUNCTION LENGTH(U) DISPLAY C MOVE 'xx' TO F(4) DISPLAY F(4).", "7\nxx\n");
+    fails(data, "MOVE 9 TO N DISPLAY U.", "the number of occurrences in U is 9, and has to be from 0 to 4");
+    fails(data, "MOVE 6 TO C DISPLAY E(C).", "a subscript of E is 6, and has to be from 1 to 5");
+    let nested = "01 C PIC 9.\n01 T. 02 R OCCURS 2. 03 E PIC X OCCURS 1 TO 5 DEPENDING ON C.";
+    refused(nested, "DISPLAY T.", "OCCURS DEPENDING ON");
+}
+
+#[test]
+fn records_of_different_lengths() {
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT A ASSIGN TO '@/a' STATUS S.\nSELECT B ASSIGN TO '@/b' STATUS S.\nSELECT C ASSIGN TO '@/c' STATUS S.\n\
+        DATA DIVISION.\nFILE SECTION.\nFD A.\n01 A1 PIC X(2).\n01 A2 PIC X(4).\n\
+        FD B RECORD IS VARYING IN SIZE FROM 1 TO 6 CHARACTERS DEPENDING ON L.\n01 BR PIC X(6).\n\
+        FD C.\n01 CR. 02 N PIC 9. 02 E PIC X OCCURS 1 TO 5 DEPENDING ON N.\n\
+        WORKING-STORAGE SECTION.\n01 S PIC XX. 01 L PIC 99.\nPROCEDURE DIVISION.\n\
+        OPEN OUTPUT A B C WRITE A1 FROM 'ab' WRITE A2 FROM 'cdef'\n\
+        MOVE 3 TO L WRITE BR FROM 'ghijkl' DISPLAY S MOVE 7 TO L WRITE BR DISPLAY S MOVE 6 TO L WRITE BR\n\
+        MOVE '2xyzzz' TO CR WRITE CR CLOSE A B C\n\
+        OPEN INPUT A B READ A DISPLAY A2 S READ A DISPLAY A2 S READ A DISPLAY S\n\
+        READ B DISPLAY BR L READ B DISPLAY BR L.\n";
+    let files: [(&str, &[u8]); 3] = [
+        ("a", b"\0\x06\0\0ab\0\x08\0\0cdef"),
+        ("b", b"\0\x07\0\0ghi\0\x0A\0\0ghijkl"),
+        ("c", b"\0\x07\0\0\x32xy"),
+    ];
+    check_files("varying", text, "00\n44\nab  00\ncdef00\n10\nghi   03\nghijkl06\n", &files);
 }

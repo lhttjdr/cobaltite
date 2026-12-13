@@ -4,7 +4,7 @@ use num_bigint::BigInt;
 use num_traits::{Signed, ToPrimitive};
 
 use crate::decimal::power;
-use crate::{Decimal, Fault, Form};
+use crate::{Arithmetic, Decimal, Fault, Form};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SignPlace {
@@ -25,6 +25,9 @@ pub enum Repr {
     Binary,
     /// COMP-5: little-endian, holds whatever fits its bytes.
     Native,
+    /// What GnuCOBOL has for indexes, lengths and RETURN-CODE: as `Native`,
+    /// but displayed with the digits of the description, or more if needed.
+    Integer,
 }
 
 /// The description of a numeric item.
@@ -89,7 +92,7 @@ impl Number {
                     _ => value,
                 }
             }
-            Repr::Binary | Repr::Native => {
+            Repr::Binary | Repr::Native | Repr::Integer => {
                 let mut all = [0; 16];
                 all[..bytes.len()].copy_from_slice(bytes);
                 if self.repr == Repr::Binary {
@@ -167,18 +170,18 @@ impl Number {
                 let sign = bytes.last().map_or(0, |b| b & 15);
                 self.get(bytes).is_ok() && if self.signed { matches!(sign, 0xC | 0xD | 0xF) } else { sign == 0xF }
             }
-            Repr::Binary | Repr::Native => true,
+            Repr::Binary | Repr::Native | Repr::Integer => true,
         }
     }
 
     /// Stores a number, aligned by the decimal point. If digits are lost at
     /// the front that is a size error: it tells so and does not store
     /// anything if `checked`, and otherwise stores the others.
-    pub fn put(&self, bytes: &mut [u8], number: Decimal, rounded: bool, checked: bool) -> bool {
-        let value = number.rescaled(self.scale, rounded);
+    pub fn put(&self, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool) -> bool {
+        let value = number.digits(self.scale, rounded);
         let value = if self.signed { value } else { value.abs() };
         let bits = 8 * bytes.len() as u32;
-        let value = if self.repr == Repr::Native {
+        let value = if matches!(self.repr, Repr::Native | Repr::Integer) {
             let range = BigInt::from(1) << bits;
             let (low, high) = if self.signed {
                 let half = &range / 2u8;
@@ -210,7 +213,7 @@ impl Number {
     fn write(&self, bytes: &mut [u8], value: i128) {
         let n = bytes.len();
         match self.repr {
-            Repr::Binary | Repr::Native => {
+            Repr::Binary | Repr::Native | Repr::Integer => {
                 bytes.copy_from_slice(&value.to_le_bytes()[..n]);
                 if self.repr == Repr::Binary {
                     bytes.reverse();

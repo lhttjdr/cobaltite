@@ -11,7 +11,7 @@ impl Display for Program {
         let parameters = self.parameters.join(", ");
         writeln!(f, "PROGRAM {}({parameters})  ({} bytes of data)", self.name, self.memory.len())?;
         for (i, x) in self.files.iter().enumerate() {
-            writeln!(f, "file {i}: {} ({:?}) in {:?}, record {}", x.name, x.organization, x.assigned, x.record)?;
+            writeln!(f, "file {i}: {} ({:?}) in {}, record {}", x.name, x.organization, x.assigned, x.record)?;
         }
         for (i, b) in self.blocks.iter().enumerate() {
             writeln!(f, "{i}:")?;
@@ -60,6 +60,7 @@ impl Display for Operation {
                 let check = if *checked { " checked" } else { "" };
                 write!(f, "{quotient}, {remainder} ={check} {dividend} divmod {divisor}")
             }
+            Operation::Accept { to, from } => write!(f, "accept {to} from {from:?}"),
             Operation::Display { items, newline, to_errors } => {
                 write!(f, "display{}{} ", if *to_errors { " error" } else { "" }, if *newline { "" } else { " part" })?;
                 list(f, items)
@@ -178,10 +179,37 @@ impl Display for End {
     }
 }
 
+impl Display for TextCall {
+    fn fmt(&self, f: &mut Formatter) -> Result {
+        write!(f, "{:?}(", self.function)?;
+        self.argument.iter().try_for_each(|a| write!(f, "{a}"))?;
+        write!(f, ")")?;
+        self.part.iter().try_for_each(|p| write!(f, "{p}"))
+    }
+}
+
+impl Display for NumberCall {
+    fn fmt(&self, f: &mut Formatter) -> Result {
+        write!(f, "{:?}[{}.{}](", self.function, self.form.integer, self.form.decimals)?;
+        self.text.iter().try_for_each(|a| write!(f, "{a}"))?;
+        list(f, &self.numbers)?;
+        write!(f, ")")
+    }
+}
+
+impl Display for Part {
+    fn fmt(&self, f: &mut Formatter) -> Result {
+        write!(f, "({}:", self.start)?;
+        self.length.iter().try_for_each(|l| write!(f, "{l}"))?;
+        write!(f, ")")
+    }
+}
+
 impl Display for Operand {
     fn fmt(&self, f: &mut Formatter) -> Result {
         match self {
             Operand::Item(p) => write!(f, "{p}"),
+            Operand::Function(x) => write!(f, "{x}"),
             Operand::Text(t) => write!(f, "{:?}", String::from_utf8_lossy(t)),
             Operand::Number(n, _) => write!(f, "{}", number(*n)),
             Operand::Figurative(Figurative::All(t)) => write!(f, "all {:?}", String::from_utf8_lossy(t)),
@@ -209,18 +237,13 @@ impl Display for Place {
             }
             write!(f, ")")?;
         }
-        if let Some(p) = &self.part {
-            write!(f, "({}:", p.start)?;
-            if let Some(l) = &p.length {
-                write!(f, "{l}")?;
-            }
-            write!(f, ")")?;
-        }
+        self.part.iter().try_for_each(|p| write!(f, "{p}"))?;
         write!(f, "{}", if matches!(&*self.kind, Kind::Number(_)) { "#" } else { "@" })?;
         if let Area::Parameter(n) = self.area {
             write!(f, "p{n}:")?;
         }
-        write!(f, "{}+{}", self.address, self.size)
+        write!(f, "{}+{}", self.address, self.size)?;
+        self.cut.iter().try_for_each(|c| write!(f, "-({} - {})*{}", c.max, c.count, c.stride))
     }
 }
 
@@ -230,6 +253,7 @@ impl Display for Expression {
             Expression::Number(n) => write!(f, "{}", number(*n)),
             Expression::Item(p) => write!(f, "{p}"),
             Expression::Value(_) => write!(f, "value"),
+            Expression::Function(x) => write!(f, "{x}"),
             Expression::Negate(e) => write!(f, "-{e}"),
             Expression::Binary { operator, left, right, form } => {
                 let o = match operator {

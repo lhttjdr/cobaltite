@@ -6,7 +6,7 @@ use koopa_core::trees::Tree;
 use koopa_runtime::{move_to, Repr};
 use koopa_semantics::{Category, ItemId, Usage};
 
-use crate::lower::{source_of, Lowerer};
+use crate::lower::{source_of, zero_or_space, Lowerer};
 use crate::statements::{check_move, part};
 use crate::syntax::{error, nodes, parts, text_of, unsupported, upper, Result};
 use crate::*;
@@ -18,7 +18,7 @@ type Replacing = Vec<(String, Operand, Rc<Tree>)>;
 
 impl Lowerer<'_> {
     /// An item or literal of which the characters are used.
-    fn characters(&self, node: &Rc<Tree>) -> Result<Operand> {
+    pub fn characters(&self, node: &Rc<Tree>) -> Result<Operand> {
         let operand = self.operand(node)?;
         match &operand {
             Operand::Number(..) => error(node, format!("{} has to be in quotes here", text_of(node))),
@@ -88,7 +88,7 @@ impl Lowerer<'_> {
             }
         }
         for t in targets {
-            let place = self.place(&t)?;
+            let place = self.target(&t)?;
             if place.part.is_some() && replacing.is_none() {
                 self.add(Operation::Move { from: Operand::Figurative(Figurative::Space), to: vec![place] }, s);
                 continue;
@@ -114,11 +114,7 @@ impl Lowerer<'_> {
         if !item.is_group() {
             let kind = self.kind_of(id)?;
             let value = match replacing {
-                None => match &kind {
-                    Kind::Number(_) => Operand::Figurative(Figurative::Zero),
-                    Kind::Edited(e) if e.is_numeric => Operand::Figurative(Figurative::Zero),
-                    _ => Operand::Figurative(Figurative::Space),
-                },
+                None => Operand::Figurative(zero_or_space(&kind).clone()),
                 Some(all) => {
                     let is_alphabetic = item.picture.as_ref().is_some_and(|p| p.category == Category::Alphabetic);
                     let category = match &kind {
@@ -178,7 +174,7 @@ impl Lowerer<'_> {
                 },
                 Part::Node(n) if matches!(n.name(), Some("onOverflow" | "notOnOverflow" | "end")) => {}
                 Part::Node(n) => match phrase.as_str() {
-                    "INTO" => into = Some(self.place(&n)?),
+                    "INTO" => into = Some(self.changed(&n)?),
                     "POINTER" => pointer = Some(self.integer_item(&n)?),
                     "DELIMITED" if !waiting.is_empty() => {
                         let delimiter = self.characters(&n)?;
@@ -246,7 +242,7 @@ impl Lowerer<'_> {
 
     /// What can get a piece of a text.
     fn receiver(&self, node: &Rc<Tree>) -> Result<Place> {
-        let place = self.place(node)?;
+        let place = self.changed(node)?;
         match &*place.kind {
             Kind::Edited(_) => error(node, format!("not supported: UNSTRING into the edited {}", place.name)),
             Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_)) || n.scale < 0 => {
@@ -361,7 +357,8 @@ impl Lowerer<'_> {
 fn same_size(a: &Operand, by: &Operand, node: &Tree) -> Result<()> {
     let size = |o: &Operand| match o {
         // Otherwise it is known when the program runs.
-        Operand::Item(p) => Some(p.size).filter(|_| p.part.is_none()),
+        Operand::Item(p) => Some(p.size).filter(|_| p.part.is_none() && p.cut.is_none()),
+        Operand::Function(_) => None,
         Operand::Text(t) => Some(t.len()),
         _ => Some(1),
     };

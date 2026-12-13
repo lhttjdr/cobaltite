@@ -9,6 +9,12 @@ use std::path::Path;
 pub enum Organization {
     /// Records of the same length, one right after the other.
     Fixed,
+    /// Records with a length before each, as IBM has them outside of blocks:
+    /// two bytes, of which the value includes these and the two after them,
+    /// which are zero.
+    Varying,
+    /// The same for GnuCOBOL: the length is that of the record alone.
+    Counted,
     /// LINE SEQUENTIAL: lines, without the spaces at their end. Written with
     /// a line feed; a carriage return before one is ignored when read.
     Lines,
@@ -38,6 +44,7 @@ pub const OK: Status = *b"00";
 pub const AT_END: Status = *b"10";
 const TOO_LONG: Status = *b"06";
 const WRONG_LENGTH: Status = *b"04";
+const DOES_NOT_FIT: Status = *b"39";
 const FAILED: Status = *b"30";
 
 enum Stream {
@@ -59,12 +66,21 @@ struct Open {
 /// A file of a program.
 pub struct SequentialFile {
     organization: Organization,
+    /// See [`SequentialFile::for_gnucobol`].
+    largest: Option<usize>,
     open: Option<Open>,
 }
 
 impl SequentialFile {
     pub fn new(organization: Organization) -> SequentialFile {
-        SequentialFile { organization, open: None }
+        SequentialFile { organization, largest: None, open: None }
+    }
+
+    /// One which does as GnuCOBOL: the rest of the area stays as it is when a
+    /// record is shorter, a file which starts with a longer one than the area
+    /// does not fit the program, and what is written without ADVANCING just follows the rest.
+    pub fn for_gnucobol(organization: Organization, largest: usize) -> SequentialFile {
+        SequentialFile { organization, largest: Some(largest), open: None }
     }
 
     pub fn is_open(&self) -> bool {
@@ -93,11 +109,22 @@ impl SequentialFile {
                 }
             }
         };
+        if let (Organization::Counted, Some(largest)) = (self.organization, self.largest) {
+            // Only the first record tells whether it is a file of this kind.
+            let mut header = [0; 2];
+            let first = match mode {
+                OpenMode::Output => None,
+                _ => File::open(path).ok().filter(|f| matches!(fill(&mut &*f, &mut header), Ok(2))),
+            };
+            if first.is_some() && u16::from_be_bytes(header) as usize > largest {
+                return DOES_NOT_FIT;
+            }
+        }
         let stream = match mode {
             OpenMode::Input => Stream::Reader(BufReader::new(file)),
             OpenMode::Output | OpenMode::Extend => Stream::Writer(BufWriter::new(file)),
             // Records are replaced in place, which lines cannot be.
-            OpenMode::Both if self.organization != Organization::Fixed => return *b"37",
+            OpenMode::Both if matches!(self.organization, Organization::Lines | Organization::Print) => return *b"37",
             OpenMode::Both => Stream::Both(file),
         };
         self.open = Some(Open { stream, at_end: false, last_read: None, in_line: false });
@@ -111,15 +138,22 @@ impl SequentialFile {
         status(ended.and_then(|_| w.flush()))
     }
 
-    /// Reads the next record into `record`, with spaces after it.
-    pub fn read(&mut self, record: &mut [u8]) -> Status {
+    /// Reads the next record into `record`, with spaces after it. Also gives
+    /// the length it has in the file.
+    pub fn read(&mut self, record: &mut [u8]) -> (Status, usize) {
+        let mut length = 0;
+        let status = self.read_record(record, &mut length);
+        (status, length)
+    }
+
+    fn read_record(&mut self, record: &mut [u8], length: &mut usize) -> Status {
         let Some(open) = &mut self.open else { return *b"47" };
         open.last_read = None;
         let reader: &mut dyn Read = match &mut open.stream {
             Stream::Writer(_) => return *b"47",
             _ if open.at_end => return *b"46",
-            Stream::Reader(r) if self.organization != Organization::Fixed => {
-                return match line(r, record) {
+            Stream::Reader(r) if matches!(self.organization, Organization::Lines | Organization::Print) => {
+                return match line(r, record, length) {
                     Ok(Some(s)) => s,
                     Ok(None) => {
                         open.at_end = true;
@@ -131,21 +165,39 @@ impl SequentialFile {
             Stream::Reader(r) => r,
             Stream::Both(f) => f,
         };
-        let mut n = 0;
-        while n < record.len() {
-            match reader.read(&mut record[n..]) {
-                Ok(0) => break,
-                Ok(more) => n += more,
-                Err(e) if e.kind() == ErrorKind::Interrupted => {}
-                Err(_) => return FAILED,
+        if matches!(self.organization, Organization::Varying | Organization::Counted) {
+            let more = if self.organization == Organization::Varying { 4 } else { 0 };
+            let mut header = [0; 4];
+            let size = match fill(reader, &mut header) {
+                Ok(0) => {
+                    open.at_end = true;
+                    return AT_END;
+                }
+                Ok(4) if header[2..] == [0, 0] => (u16::from_be_bytes([header[0], header[1]]) as usize).checked_sub(more),
+                _ => None,
+            };
+            let Some(size) = size else { return if self.largest.is_some() { DOES_NOT_FIT } else { FAILED } };
+            let mut all = vec![0; size];
+            if !matches!(fill(reader, &mut all), Ok(n) if n == size) {
+                return FAILED;
             }
+            let n = size.min(record.len());
+            record[..n].copy_from_slice(&all[..n]);
+            if self.largest.is_none() {
+                record[n..].fill(b' ');
+            }
+            open.last_read = Some(size);
+            *length = size;
+            return if n < size { WRONG_LENGTH } else { OK };
         }
+        let Ok(n) = fill(reader, record) else { return FAILED };
+        *length = n;
         if n == 0 {
             open.at_end = true;
             return AT_END;
         }
         open.last_read = Some(n);
-        if n < record.len() {
+        if n < record.len() && self.largest.is_none() {
             record[n..].fill(b' ');
             return WRONG_LENGTH;
         }
@@ -155,12 +207,18 @@ impl SequentialFile {
     /// `before`: the line is written before advancing, not after.
     pub fn write(&mut self, record: &[u8], advance: Option<(Advance, bool)>) -> Status {
         let Some(Open { stream: Stream::Writer(w), in_line, .. }) = &mut self.open else { return *b"48" };
+        let more = if self.organization == Organization::Varying { 4 } else { 0 };
         match self.organization {
             Organization::Fixed => status(w.write_all(record)),
+            Organization::Varying | Organization::Counted => match u16::try_from(record.len() + more) {
+                Ok(n) => status(w.write_all(&[n.to_be_bytes(), [0, 0]].concat()).and_then(|_| w.write_all(record))),
+                Err(_) => *b"44",
+            },
             Organization::Lines => {
                 let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
                 status(w.write_all(&record[..end]).and_then(|_| w.write_all(b"\n")))
             }
+            Organization::Print if advance.is_none() && self.largest.is_some() => status(w.write_all(record)),
             Organization::Print => {
                 let (advance, before) = advance.unwrap_or((Advance::Lines(1), false));
                 let moved = |w: &mut BufWriter<File>| match advance {
@@ -199,11 +257,26 @@ fn status(done: io::Result<()>) -> Status {
     }
 }
 
+/// Reads until `bytes` is full, or nothing more is there. Gives how many.
+fn fill(r: &mut dyn Read, bytes: &mut [u8]) -> io::Result<usize> {
+    let mut n = 0;
+    while n < bytes.len() {
+        match r.read(&mut bytes[n..]) {
+            Ok(0) => break,
+            Ok(more) => n += more,
+            Err(e) if e.kind() == ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(n)
+}
+
 /// Reads a line. If it is longer than the record the next one gets the rest.
-fn line(r: &mut BufReader<File>, record: &mut [u8]) -> io::Result<Option<Status>> {
+fn line(r: &mut BufReader<File>, record: &mut [u8], length: &mut usize) -> io::Result<Option<Status>> {
     let mut n = 0;
     let mut any = false;
     loop {
+        *length = n;
         let Some(b) = next_byte(r)? else {
             if !any {
                 return Ok(None);
@@ -251,9 +324,9 @@ mod tests {
         let mut out = Vec::new();
         loop {
             let mut record = vec![b'#'; size];
-            let s = f.read(&mut record);
+            let (s, _) = f.read(&mut record);
             if s == AT_END {
-                assert_eq!(f.read(&mut record), *b"46");
+                assert_eq!(f.read(&mut record).0, *b"46");
                 return out;
             }
             out.push(format!("{} {}", String::from_utf8_lossy(&s), String::from_utf8_lossy(&record)));
@@ -280,7 +353,7 @@ mod tests {
         with_file("fixed", |path| {
             let mut f = SequentialFile::new(Organization::Fixed);
             assert_eq!(f.open(path, OpenMode::Input), *b"35");
-            assert_eq!(f.read(&mut [0; 2]), *b"47");
+            assert_eq!(f.read(&mut [0; 2]).0, *b"47");
             assert_eq!(f.open(path, OpenMode::Output), OK);
             assert_eq!(f.open(path, OpenMode::Output), *b"41");
             for r in [b"AA", b"BB"] {
@@ -298,6 +371,29 @@ mod tests {
             assert_eq!(f.rewrite(b"YY"), OK);
             f.close();
             assert_eq!(read_all(Organization::Fixed, path, 2), ["00 AA", "00 YY", "04 C "]);
+        });
+    }
+
+    #[test]
+    fn varying() {
+        with_file("varying", |path| {
+            let mut f = SequentialFile::new(Organization::Varying);
+            f.open(path, OpenMode::Output);
+            f.write(b"AB", None);
+            f.write(b"CDEF", None);
+            f.close();
+            assert_eq!(std::fs::read(path).unwrap(), b"\0\x06\0\0AB\0\x08\0\0CDEF");
+            f.open(path, OpenMode::Both);
+            let mut record = [0; 3];
+            assert_eq!((f.read(&mut record), &record), ((OK, 2), b"AB "));
+            assert_eq!((f.rewrite(b"XYZ"), f.read(&mut record), &record), (*b"44", (WRONG_LENGTH, 4), b"CDE"));
+            assert_eq!(f.rewrite(b"WXYZ"), OK);
+            assert_eq!(f.read(&mut record), (AT_END, 0));
+            f.close();
+            assert_eq!(std::fs::read(path).unwrap(), b"\0\x06\0\0AB\0\x08\0\0WXYZ");
+            std::fs::write(path, "plain text").unwrap();
+            f.open(path, OpenMode::Input);
+            assert_eq!(f.read(&mut record).0, FAILED);
         });
     }
 

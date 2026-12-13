@@ -49,11 +49,12 @@ Commands:
                                    others. Files are sequential or lines; they
                                    are found by environment variables with the
                                    name after ASSIGN, with or without DD_
-                                   before it, or else by that name. The rules
-                                   are those of IBM, except that characters are
-                                   not EBCDIC. Whatever is not supported is
-                                   reported, and nothing is executed then.
-                                   Gives the RETURN-CODE.
+                                   before it, or else by that name. ACCEPT
+                                   reads the standard input. The rules are those
+                                   of --dialect, which can be IBM or GC, except
+                                   that characters are not EBCDIC. Whatever is
+                                   not supported is reported, and nothing is
+                                   executed then. Gives the RETURN-CODE.
   ir <source>...                   Print the operations which run executes.
   help                             Show this text.
 
@@ -708,7 +709,10 @@ fn cmd_run(o: &Options, execute: bool) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let mut out = std::io::BufWriter::new(std::io::stdout().lock());
-    match koopa_interp::run(&programs, &mut out, &mut std::io::stderr()) {
+    let mut input = std::io::stdin().lock();
+    let errors = &mut std::io::stderr();
+    let world = koopa_interp::World { input: &mut input, out: &mut out, errors, now: &koopa_interp::now };
+    match koopa_interp::run_in(&programs, world) {
         Ok(code) => ExitCode::from(code as u8),
         Err(e) => {
             // What it displayed before comes first.

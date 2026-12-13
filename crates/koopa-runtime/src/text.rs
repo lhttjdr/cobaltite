@@ -118,6 +118,34 @@ pub fn inspect(text: &[u8], phrases: &[Phrase]) -> Vec<(usize, usize)> {
     found
 }
 
+/// As [`inspect`], but looks for one phrase after the other, each in what the
+/// others left. This is how GnuCOBOL does it.
+pub fn inspect_by_phrase(text: &[u8], phrases: &[Phrase]) -> Vec<(usize, usize)> {
+    let mut found = Vec::new();
+    let mut taken = vec![false; text.len()];
+    for (i, p) in phrases.iter().enumerate() {
+        let length = if p.search == Search::Characters { 1 } else { p.pattern.len() };
+        let mut at = p.region.start;
+        while length > 0 && at + length <= p.region.end {
+            let here = at..at + length;
+            let is_free = !taken[here.clone()].contains(&true);
+            if is_free && (p.search == Search::Characters || text[here.clone()] == p.pattern[..]) {
+                found.push((i, at));
+                taken[here].fill(true);
+                at += length;
+                if p.search == Search::First {
+                    break;
+                }
+            } else if p.search == Search::Leading {
+                break;
+            } else {
+                at += 1;
+            }
+        }
+    }
+    found
+}
+
 /// INSPECT CONVERTING: each character of `from` becomes the one of `to` at
 /// the same position.
 pub fn convert(text: &mut [u8], from: &[u8], to: &[u8]) {

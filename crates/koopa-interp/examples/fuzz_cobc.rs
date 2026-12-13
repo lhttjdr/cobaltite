@@ -1,19 +1,23 @@
 //! Executes random programs, with arithmetic and with strings in turn, and
 //! compares what they display with what they do when compiled by GnuCOBOL:
 //!
-//!     cargo run --release -p koopa-interp --example fuzz_cobc -- <cobc> <work folder> [programs] [seed]
+//!     cargo run --release -p koopa-interp --example fuzz_cobc -- <cobc> <work folder> [programs] [seed] [GC]
 //!
-//! Besides the values it compares the bytes of the items. It leaves out where
-//! the two are meant to differ: the precision of quotients within expressions
-//! (which follows IBM), the width which COMP-5 is displayed with, and slashes
-//! among suppressed zeros. GnuCOBOL also has COMP-5 items of a single byte,
-//! keeps the sign of unsigned COMP-3 items when they are moved, the sign of
-//! zeros which were negative numbers, and whatever is in the half byte which
-//! COMP-3 items with an even number of digits do not use. It cuts off the wrong
-//! end of numbers for JUSTIFIED items, and takes 0.7 to be less than -103.9.
-//! INSPECT takes one phrase after the other instead of one character after the
-//! other, which shows if patterns overlap, and can count one too many for a
-//! phrase after LEADING.
+//! With `GC` by the rules of GnuCOBOL, and otherwise by those of IBM.
+//!
+//! Besides the values it compares the bytes of the items. For IBM it leaves out
+//! where the two are meant to differ: the precision of quotients within
+//! expressions, how COMP-5 is displayed, COMP-5 items of a single byte, and
+//! INSPECT, for which GnuCOBOL takes one phrase after the other.
+//!
+//! For both it leaves out slashes among suppressed zeros, and what looks like
+//! mistakes of GnuCOBOL, which are not followed. It keeps the sign of unsigned
+//! COMP-3 items when they are moved, the sign of zeros which were negative
+//! numbers, and whatever is in the half byte which COMP-3 items with an even
+//! number of digits do not use. It cuts off the wrong end of numbers for
+//! JUSTIFIED items. It takes 0.7 to be less than -103.9, and unsigned COMP-5
+//! items of 8 bytes to be less than negative numbers. INSPECT TALLYING can count
+//! one too many, or one too few, if a phrase follows LEADING.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -62,7 +66,7 @@ fn number(r: &mut Random, digits: u64, scale: u64, signed: bool) -> String {
     if signed && r.below(2) == 0 { format!("-{text}") } else { text }
 }
 
-fn program(r: &mut Random) -> String {
+fn program(r: &mut Random, gnucobol: bool) -> String {
     let mut s = String::from("IDENTIFICATION DIVISION.\nPROGRAM-ID. FUZZ.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n");
     let mut numbers = Vec::new();
     for i in 0..NUMBERS {
@@ -70,12 +74,14 @@ fn program(r: &mut Random) -> String {
             "", "", "SIGN LEADING", "SIGN LEADING SEPARATE", "SIGN TRAILING SEPARATE", "COMP-3", "COMP-3", "COMP", "COMP", "COMP-5",
         ]);
         let digits = match usage {
+            "COMP-5" if gnucobol => 1 + r.below(18),
             "COMP-5" => 3 + r.below(7),
             "COMP-3" => 1 + 2 * r.below(7),
             _ => 1 + r.below(14),
         };
         let scale = if r.below(2) == 0 { 0 } else { r.below(digits + 1).min(6) };
-        let signed = usage.starts_with("SIGN") || usage == "COMP-3" || r.below(3) > 0;
+        let is_large = usage == "COMP-5" && digits > 9;
+        let signed = usage.starts_with("SIGN") || usage == "COMP-3" || is_large || r.below(3) > 0;
         let n = Number { digits, scale, usage };
         let mut picture = String::from(if signed { "S" } else { "" });
         if digits > scale {
@@ -85,7 +91,9 @@ fn program(r: &mut Random) -> String {
             picture += &format!("V9({scale})");
         }
         let value = number(r, digits, scale, signed);
-        s += &format!("01 G{i}.\n  05 N{i} PIC {picture} {} VALUE {value}.\n", n.usage);
+        // GnuCOBOL has rules for those without.
+        let value = if gnucobol && r.below(4) == 0 { String::new() } else { format!(" VALUE {value}") };
+        s += &format!("01 G{i}.\n  05 N{i} PIC {picture} {}{value}.\n", n.usage);
         numbers.push(n);
     }
     for i in 0..TEXTS {
@@ -111,7 +119,26 @@ fn program(r: &mut Random) -> String {
         // Both do the same if digits are lost, or do not store it at all.
         let error = if r.below(2) == 0 { " ON SIZE ERROR DISPLAY \"SIZE\"" } else { "" };
         let relation = *r.one(&["<", "<=", "=", ">", ">=", "NOT ="]);
-        let (statement, shown) = match r.below(14) {
+        let (statement, shown) = match r.below(if gnucobol { 18 } else { 14 }) {
+            14 | 15 => {
+                let [e, f, g] = [0; 3].map(|_| r.below(NUMBERS as u64));
+                let expression = r.one(&[
+                    "Na / Nb * Nc", "Na / (Nb / Nc)", "(Na - Nb) / Nc + Ne", "Na * Nb * Nc / Ne", "Na / Nb / Nc / Ne * Nf * Ng",
+                    "(Na / Nb - Nc) * (Ne + Nf / Ng)", "- Na ** 3 / Nb", "L / Na * Nb - L",
+                ]);
+                let mut e = expression.replace('e', &e.to_string()).replace('f', &f.to_string()).replace('g', &g.to_string());
+                e = e.replace('a', &a.to_string()).replace('b', &b.to_string()).replace('c', &c.to_string()).replace('L', &literal);
+                (format!("COMPUTE N{t}{rounded} = {e}{error} END-COMPUTE"), format!("G{t}"))
+            }
+            16 => {
+                let e = format!("Na / Nb {relation} Nc * {literal}").replace('a', &a.to_string());
+                let e = e.replace('b', &b.to_string()).replace('c', &c.to_string());
+                (format!("IF N{b} NOT = 0 IF {e} DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF END-IF"), format!("G{t}"))
+            }
+            17 => {
+                let u = (t + 1 + r.below(NUMBERS as u64 - 1) as usize) % NUMBERS;
+                (format!("DIVIDE N{a} BY N{b} GIVING N{u}{rounded} REMAINDER N{t}{error} END-DIVIDE"), format!("G{t}"))
+            }
             0 | 1 => (format!("MOVE N{a} TO N{t}"), format!("G{t}")),
             2 => (format!("MOVE {literal} TO N{t}"), format!("G{t}")),
             3 | 4 => {
@@ -128,6 +155,7 @@ fn program(r: &mut Random) -> String {
             6 => (format!("ADD N{a} N{b} TO N{t}{rounded}{error} END-ADD"), format!("G{t}")),
             7 => (format!("SUBTRACT N{a} FROM N{b} GIVING N{t}{rounded}{error} END-SUBTRACT"), format!("G{t}")),
             8 => (format!("MULTIPLY N{a} BY N{b} GIVING N{t}{rounded}{error} END-MULTIPLY"), format!("G{t}")),
+            9 if gnucobol => (format!("DIVIDE N{a} INTO N{t}{rounded}{error} END-DIVIDE"), format!("G{t}")),
             9 => (
                 format!("DIVIDE N{a} BY N{b} GIVING N{t}{rounded} ON SIZE ERROR DISPLAY \"SIZE\" END-DIVIDE"),
                 format!("G{t}"),
@@ -148,7 +176,7 @@ fn program(r: &mut Random) -> String {
         };
         // COMP-5 is displayed as wide as it is only here.
         let value = match shown.strip_prefix('G') {
-            Some(i) if numbers[i.parse::<usize>().unwrap()].usage != "COMP-5" => format!("N{i} \"|\" "),
+            Some(i) if gnucobol || numbers[i.parse::<usize>().unwrap()].usage != "COMP-5" => format!("N{i} \"|\" "),
             _ => String::new(),
         };
         let zero = match shown.strip_prefix('G') {
@@ -262,14 +290,18 @@ fn text_program(r: &mut Random) -> String {
     s
 }
 
-fn compiled(cobc: &Path, folder: &Path, source: &Path) -> Result<Vec<u8>, String> {
+fn compiled(cobc: &Path, folder: &Path, source: &Path, gnucobol: bool) -> Result<Vec<u8>, String> {
+    let like_ibm = ["-std=ibm", "-fpretty-display", "-fbinary-truncate", "-fno-arithmetic-osvs"];
+    let rules = if gnucobol { &["-std=default"][..] } else { &like_ibm };
     let root = cobc.parent().and_then(Path::parent).ok_or("cobc is in no folder")?;
     let mut path = vec![root.join("bin")];
     path.extend(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()));
     let path = std::env::join_paths(path).map_err(|e| e.to_string())?;
     let exe = folder.join("fuzz.exe");
     let made = Command::new(cobc)
-        .args(["-x", "-free", "-std=ibm", "-fpretty-display", "-fbinary-truncate", "-fno-arithmetic-osvs", "-o"])
+        .args(["-x", "-free"])
+        .args(rules)
+        .arg("-o")
         .args([&exe, source])
         .env("PATH", &path)
         .env("COB_CONFIG_DIR", root.join("share/gnucobol/config"))
@@ -285,12 +317,12 @@ fn compiled(cobc: &Path, folder: &Path, source: &Path) -> Result<Vec<u8>, String
     Ok(run.stdout)
 }
 
-fn interpreted(source: &str) -> Result<Vec<u8>, String> {
+fn interpreted(source: &str, dialect: koopa_semantics::Dialect) -> Result<Vec<u8>, String> {
     let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
     let results = CobolParser::new(config).map_err(|e| e.to_string())?.parse_string(source);
     let tree = results.tree.filter(|_| results.valid).ok_or_else(|| format!("{:?}", results.errors))?;
-    let model = koopa_semantics::analyze(&tree, Default::default());
-    let options = koopa_ir::Options { dialect: Default::default(), utf8: true };
+    let model = koopa_semantics::analyze(&tree, koopa_semantics::Options { dialect, ..Default::default() });
+    let options = koopa_ir::Options { dialect, utf8: true };
     let programs = koopa_ir::lower(&model, options)
         .map_err(|e| e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"))?;
     let mut out = Vec::new();
@@ -301,23 +333,25 @@ fn interpreted(source: &str) -> Result<Vec<u8>, String> {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [cobc, folder, rest @ ..] = args.as_slice() else {
-        eprintln!("Usage: fuzz_cobc <cobc> <work folder> [programs] [seed]");
+        eprintln!("Usage: fuzz_cobc <cobc> <work folder> [programs] [seed] [GC]");
         return ExitCode::from(2);
     };
     let (cobc, folder) = (PathBuf::from(cobc), PathBuf::from(folder));
     let programs: u64 = rest.first().and_then(|n| n.parse().ok()).unwrap_or(20);
     let seed: u64 = rest.get(1).and_then(|n| n.parse().ok()).unwrap_or(1);
+    let gnucobol = rest.get(2).is_some_and(|d| d == "GC");
+    let dialect = if gnucobol { koopa_semantics::Dialect::GnuCobol } else { koopa_semantics::Dialect::Ibm };
     let (mut same, mut different) = (0, 0);
     for seed in seed..seed + programs {
         let has_numbers = seed % 2 == 0;
         let mut random = Random(seed.wrapping_mul(0x1234_5678_9ABC_DEF1));
-        let text = if has_numbers { program(&mut random) } else { text_program(&mut random) };
+        let text = if has_numbers { program(&mut random, gnucobol) } else { text_program(&mut random) };
         let source = folder.join(format!("fuzz{seed}.cob"));
         if let Err(e) = std::fs::write(&source, &text) {
             eprintln!("{}: {e}", source.display());
             return ExitCode::from(3);
         }
-        let (theirs, ours) = match (compiled(&cobc, &folder, &source), interpreted(&text)) {
+        let (theirs, ours) = match (compiled(&cobc, &folder, &source, gnucobol), interpreted(&text, dialect)) {
             (Ok(a), Ok(b)) => (a, b),
             (a, b) => {
                 println!("{}: cobc: {:?}; koopa: {:?}", source.display(), a.err(), b.err());

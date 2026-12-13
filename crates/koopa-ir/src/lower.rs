@@ -14,15 +14,12 @@ use crate::*;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Options {
-    /// The one the model was made for. Only the rules of IBM are known.
+    /// The one the model was made for. See [`Rules::of`] for those known.
     pub dialect: sem::Dialect,
     /// Whether the source is in UTF-8. If not, the bytes of characters other
     /// than ASCII are not known, and they are not accepted in literals.
     pub utf8: bool,
 }
-
-/// The digits of the largest numbers, with ARITH(COMPAT).
-const MAX_ITEM_DIGITS: u32 = 18;
 
 /// More than any compiler allows.
 const MAX_MEMORY: u64 = 1 << 31;
@@ -31,6 +28,7 @@ pub(crate) struct Lowerer<'a> {
     pub program: &'a sem::Program,
     id: sem::ProgramId,
     utf8: bool,
+    pub rules: Rules,
     outcomes: HashMap<*const Tree, &'a Outcome>,
     /// Where level 01 and 77 items start. Not for those of the LINKAGE SECTION
     /// which are not parameters.
@@ -58,15 +56,15 @@ pub(crate) struct Lowerer<'a> {
 /// Makes programs from those of the model: one for each, in the same order.
 pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
-    if options.dialect != sem::Dialect::Ibm {
-        return Err(whole("only the rules of IBM Enterprise COBOL are known"));
-    }
+    let Some(rules) = Rules::of(options.dialect) else {
+        return Err(whole("only the rules of IBM Enterprise COBOL and GnuCOBOL are known"));
+    };
     if model.programs.is_empty() {
         return Err(whole("there is no program"));
     }
     let (mut out, mut errors) = (Vec::new(), Vec::new());
     for id in 0..model.programs.len() {
-        match program(model, id, options.utf8) {
+        match program(model, id, options.utf8, rules) {
             Ok(p) => out.push(p),
             Err(all) => {
                 // What is in a program is in the one which contains it as well.
@@ -91,7 +89,7 @@ pub fn join(files: Vec<Vec<Program>>) -> Vec<Program> {
     out
 }
 
-fn program(model: &sem::Model, id: sem::ProgramId, utf8: bool) -> std::result::Result<Program, Vec<Error>> {
+fn program(model: &sem::Model, id: sem::ProgramId, utf8: bool, rules: Rules) -> std::result::Result<Program, Vec<Error>> {
     let p = &model.programs[id];
     let wrong = |text: String| vec![Error { position: position(&p.node), text }];
     let Some(heading) = below(&p.node, "programIdParagraph").filter(|_| !p.is_object) else {
@@ -108,6 +106,7 @@ fn program(model: &sem::Model, id: sem::ProgramId, utf8: bool) -> std::result::R
         program: p,
         id,
         utf8,
+        rules,
         outcomes: p.references.iter().map(|r| (Rc::as_ptr(&r.node), &r.outcome)).collect(),
         records: HashMap::new(),
         extents: HashMap::new(),
@@ -116,7 +115,7 @@ fn program(model: &sem::Model, id: sem::ProgramId, utf8: bool) -> std::result::R
         files: Vec::new(),
         indexes: Vec::new(),
         size: 0,
-        return_code: hidden("RETURN-CODE", 0, 4),
+        return_code: hidden("RETURN-CODE", 0, rules.return_code.1),
         blocks: Vec::new(),
         current: 0,
         starts: Vec::new(),
@@ -130,7 +129,8 @@ fn program(model: &sem::Model, id: sem::ProgramId, utf8: bool) -> std::result::R
         Vec::new()
     });
     l.storage();
-    let values = l.initial_values();
+    let mut values = if rules.clears_data { l.cleared() } else { Vec::new() };
+    values.extend(l.initial_values());
     l.describe_files();
     l.entry_and_procedures(&division);
     l.check_files();
@@ -142,7 +142,7 @@ fn program(model: &sem::Model, id: sem::ProgramId, utf8: bool) -> std::result::R
         memory[address..address + bytes.len()].copy_from_slice(&bytes);
     }
     Ok(Program {
-        name: program_name(&p.name),
+        name: program_name(&heading, &p.name, rules),
         parent: p.parent,
         is_common: says("COMMON"),
         is_initial: p.is_initial,
@@ -154,18 +154,25 @@ fn program(model: &sem::Model, id: sem::ProgramId, utf8: bool) -> std::result::R
         entry: 0,
         procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
         return_code: l.return_code,
+        rules,
     })
 }
 
 /// It can be written as a literal.
-fn program_name(name: &str) -> String {
-    name.trim_matches(['"', '\'']).trim().to_uppercase()
+fn program_name(heading: &Rc<Tree>, name: &str, rules: Rules) -> String {
+    let clean = |name: &str| name.trim_matches(['"', '\'']).trim().to_string();
+    if rules.names_have_case {
+        if let Some(n) = below(heading, "programName").or_else(|| below(heading, "name")) {
+            return clean(&text_of(&n));
+        }
+    }
+    clean(name).to_uppercase()
 }
 
 fn hidden(name: &str, address: usize, digits: u32) -> Place {
     let kind = Rc::new(Kind::Number(Number::counter(digits)));
     let size = if digits <= 4 { 2 } else if digits <= 9 { 4 } else { 8 };
-    Place { name: name.into(), area: Area::Own, address, size, kind, subscripts: Vec::new(), part: None, item: None }
+    Place { name: name.into(), area: Area::Own, address, size, kind, subscripts: Vec::new(), cut: None, part: None, item: None }
 }
 
 impl Lowerer<'_> {
@@ -209,8 +216,9 @@ impl Lowerer<'_> {
     }
 
     fn storage(&mut self) {
-        let number = Number { repr: Repr::Binary, ..Number::counter(4) };
-        self.return_code = Place { kind: Rc::new(Kind::Number(number)), ..self.counter("RETURN-CODE", 4) };
+        let (repr, digits) = self.rules.return_code;
+        let number = Number { repr, ..Number::counter(digits) };
+        self.return_code = Place { kind: Rc::new(Kind::Number(number)), ..self.counter("RETURN-CODE", digits) };
         let p = self.program;
         for (i, item) in p.items.iter().enumerate() {
             if item.parent.is_some() || item.section == Section::Other {
@@ -255,6 +263,57 @@ impl Lowerer<'_> {
             let address = self.counter(&p.indexes[i].name, 9).address;
             self.indexes.push(address);
         }
+    }
+
+    fn index(&self) -> Number {
+        Number { repr: self.rules.integer, ..Number::counter(9) }
+    }
+
+    /// What items have which are without a VALUE. Those which redefine others
+    /// do not count, nor do the records of files.
+    fn cleared(&mut self) -> Vec<(usize, Vec<u8>)> {
+        let p = self.program;
+        let mut out = Vec::new();
+        for (i, item) in p.items.iter().enumerate() {
+            let record = p.record_of(i);
+            let is_own = self.records.get(&record).is_some_and(|r| r.0 == Area::Own) && p.items[record].file.is_none();
+            if item.is_group() || item.renames.is_some() || item.value.is_some() || !is_own {
+                continue;
+            }
+            let around = std::iter::successors(Some(i), |&i| p.items[i].parent);
+            if around.clone().any(|i| p.items[i].redefines.is_some()) || around.skip(1).any(|i| p.items[i].value.is_some()) {
+                continue;
+            }
+            // What is all zero anyway.
+            if matches!(item.usage, Usage::Float | Usage::Double | Usage::Pointer | Usage::ProcedurePointer | Usage::Index) {
+                continue;
+            }
+            match self.cleared_value(i) {
+                Ok(values) => out.extend(values),
+                Err(e) => self.fail(e),
+            }
+        }
+        out
+    }
+
+    fn cleared_value(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
+        let node = &self.program.items[id].node;
+        let (kind, layout) = (self.kind_of(id)?, self.layout(id, node)?);
+        let mut bytes = vec![0; layout.size as usize];
+        if move_to(&kind, &mut bytes, Source::Figurative(zero_or_space(&kind))).is_err() {
+            return unsupported(node);
+        }
+        self.everywhere(id, bytes)
+    }
+
+    /// The same bytes for all occurrences of an item.
+    fn everywhere(&self, id: ItemId, bytes: Vec<u8>) -> Result<Vec<(usize, Vec<u8>)>> {
+        let layout = self.layout(id, &self.program.items[id].node)?;
+        let mut addresses = vec![self.records[&self.program.record_of(id)].1 + layout.offset as usize];
+        for (stride, max) in self.tables(id)? {
+            addresses = addresses.iter().flat_map(|a| (0..max as usize).map(move |n| a + n * stride)).collect();
+        }
+        Ok(addresses.into_iter().map(|a| (a, bytes.clone())).collect())
     }
 
     fn initial_values(&mut self) -> Vec<(usize, Vec<u8>)> {
@@ -308,11 +367,7 @@ impl Lowerer<'_> {
                 return unsupported(&clause);
             }
         }
-        let mut addresses = vec![self.records[&self.program.record_of(id)].1 + layout.offset as usize];
-        for (stride, max) in self.tables(id)? {
-            addresses = addresses.iter().flat_map(|a| (0..max as usize).map(move |n| a + n * stride)).collect();
-        }
-        Ok(addresses.into_iter().map(|a| (a, bytes.clone())).collect())
+        self.everywhere(id, bytes)
     }
 
     /// The tables an item is in, from the outermost: the size and number of
@@ -348,6 +403,49 @@ impl Lowerer<'_> {
         self.program.items[id].children.iter().any(|&c| varies(c))
     }
 
+    /// How the length of a group follows from the number of occurrences.
+    fn cut(&self, id: ItemId, name: &Tree) -> Result<Cut> {
+        let no = |why: &str| error(name, format!("not supported: {}, as {why}", upper(name)));
+        let items = &self.program.items;
+        // The one table, and the groups on the way to it.
+        let mut at = id;
+        let table = loop {
+            let mut inner = items[at].children.iter().copied().filter(|&c| items[c].redefines.is_none());
+            let Some(last) = inner.by_ref().last() else { return no("it has no items") };
+            let variable = |i: &ItemId| items[*i].occurs.is_some_and(|o| o.variable) || self.varies(*i);
+            if items[at].children.iter().any(|c| *c != last && variable(c)) {
+                return no("there is something after an OCCURS DEPENDING ON");
+            }
+            if items[last].occurs.is_some_and(|o| o.variable) {
+                break last;
+            }
+            if items[last].occurs.is_some() {
+                return no("an OCCURS DEPENDING ON is in another table");
+            }
+            at = last;
+        };
+        if self.varies(table) {
+            return no("an OCCURS DEPENDING ON is in another table");
+        }
+        let on = items[table].node.descendant(&["occursClause", "dependingOn", "qualifiedDataName"]);
+        let Some(on) = on else { return no("the number of occurrences is not known") };
+        let count = self.place(&on)?;
+        if !matches!(&*count.kind, Kind::Number(n) if n.scale == 0) {
+            return error(&on, format!("{} is not an integer", count.name));
+        }
+        let mut around = count.item;
+        while let Some(i) = around.filter(|&i| i != id) {
+            around = items[i].parent;
+        }
+        let layout = self.layout(table, name)?;
+        Ok(Cut {
+            count: Expression::Item(count),
+            max: layout.occurrences,
+            stride: layout.size as usize,
+            is_inside: around.is_some(),
+        })
+    }
+
     fn kind(&self, id: ItemId) -> Result<Rc<Kind>> {
         self.kind_of(id).map(Rc::new)
     }
@@ -363,7 +461,7 @@ impl Lowerer<'_> {
             return Ok(Kind::Text);
         }
         if item.usage == Usage::Index {
-            return Ok(Kind::Number(Number::counter(9)));
+            return Ok(Kind::Number(self.index()));
         }
         let Some(picture) = &item.picture else { return no(format!("has USAGE {:?}", item.usage)) };
         let edited = |e: std::result::Result<Editing, String>| e.map(Kind::Edited).or_else(no);
@@ -389,8 +487,8 @@ impl Lowerer<'_> {
         let numeric =
             || edited(Editing::numeric(&picture.text, picture.digits, picture.scale, comma, item.blank_when_zero));
         Ok(match picture.category {
-            Category::Numeric if picture.digits > MAX_ITEM_DIGITS => {
-                return no(format!("has more than {MAX_ITEM_DIGITS} digits"));
+            Category::Numeric if picture.digits > self.rules.max_digits => {
+                return no(format!("has more than {} digits", self.rules.max_digits));
             }
             // The clause makes it numeric-edited.
             Category::Numeric if item.blank_when_zero => numeric()?,
@@ -428,16 +526,17 @@ impl Lowerer<'_> {
         };
         let id = match definition {
             Some(Definition::Item(i)) => i,
-            Some(Definition::Index(i)) => return alone(hidden(&text, self.indexes[i], 9)),
+            Some(Definition::Index(i)) => {
+                let kind = Rc::new(Kind::Number(self.index()));
+                return alone(Place { kind, ..hidden(&text, self.indexes[i], 9) });
+            }
             None if text == "RETURN-CODE" => return alone(self.return_code.clone()),
             _ => return error(name, format!("not supported: {text} here")),
         };
         let Some(&(area, record)) = self.records.get(&self.program.record_of(id)) else {
             return error(name, format!("not supported: {text}, as it does not have storage of its own, nor is it a parameter"));
         };
-        if self.varies(id) {
-            return error(name, format!("not supported: {text} has an OCCURS DEPENDING ON in it"));
-        }
+        let cut = if self.varies(id) { Some(Box::new(self.cut(id, name)?)) } else { None };
         let tables = self.tables(id)?;
         if tables.len() != subscripts.len() {
             let text = format!("{text} needs {} subscripts, not {}", tables.len(), subscripts.len());
@@ -452,6 +551,7 @@ impl Lowerer<'_> {
             size: layout.size as usize,
             kind: self.kind(id)?,
             subscripts: tables.into_iter().zip(subscripts).map(one).collect(),
+            cut,
             part: None,
             item: Some(id),
         })
@@ -480,9 +580,18 @@ impl Lowerer<'_> {
     }
 }
 
+/// What INITIALIZE puts into an item.
+pub(crate) fn zero_or_space(kind: &Kind) -> &'static koopa_runtime::Figurative {
+    match kind {
+        Kind::Number(_) => &koopa_runtime::Figurative::Zero,
+        Kind::Edited(e) if e.is_numeric => &koopa_runtime::Figurative::Zero,
+        _ => &koopa_runtime::Figurative::Space,
+    }
+}
+
 pub(crate) fn source_of(operand: &Operand) -> Source<'_> {
     match operand {
-        Operand::Item(_) => unreachable!("not a constant"),
+        Operand::Item(_) | Operand::Function(_) => unreachable!("not a constant"),
         Operand::Text(t) => Source::Text(t),
         Operand::Number(n, digits) => Source::Literal(*n, *digits),
         Operand::Figurative(f) => Source::Figurative(f),
