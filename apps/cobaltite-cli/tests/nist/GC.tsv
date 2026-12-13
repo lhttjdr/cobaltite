@@ -64,7 +64,7 @@ IF128A	refused	0	0	0	0
 IF129A	refused	0	0	0	0
 IF130A	ended	21	0	0	0
 IF131A	ended	8	0	0	0
-IF132A	ended	14	1	0	0
+IF132A	ended	15	0	0	0
 IF133A	ended	17	0	0	0
 IF134A	ended	13	0	0	0
 IF135A	ended	32	0	0	0
@@ -144,12 +144,12 @@ NC127A	ended	2	0	0	0
 NC131A	ended	10	0	0	0
 NC132A	ended	25	0	0	0
 NC133A	ended	25	0	0	0
-NC134A	refused	0	0	0	0
+NC134A	ended	20	0	0	0
 NC135A	ended	7	0	0	1
 NC136A	ended	8	0	0	0
 NC137A	ended	8	0	0	0
 NC138A	ended	36	0	0	0
-NC139A	refused	0	0	0	0
+NC139A	ended	41	0	0	0
 NC140A	ended	70	0	0	0
 NC141A	ended	9	0	0	0
 NC170A	ended	96	0	0	0

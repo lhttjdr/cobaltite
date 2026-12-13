@@ -6677,6 +6677,16 @@ def argument =
     )
 end
 
+# Arguments and subscripts need no comma between them, only a space. So a sign
+# with a space before it, and a number right after it, is not an operator there:
+# (A -3) is two of them, and (A - 3) is one. A name does not make a literal with
+# the sign, so (A -B) is one. And in parentheses of its own, as in ((A -3)), it is
+# always an operator, as nothing else can start there. GnuCOBOL takes lists the same
+# way, but does not accept ((A -3)).
+private def signOfNext =
+    spaced ('+' | '-') ++ [. | ','] ++ uintgr ++ (%not ('-' | '_' | (@WORD _))) inList
+end
+
 def qualifier =
     ((IN | OF) (dataName | SELF))+           # SELF: NetCOBOL for .NET
 end
@@ -6704,7 +6714,7 @@ def directSubscript =
 end
 
 def relativeSubscript =
-    identifier ('+' | '-') integer
+    identifier (%not signOfNext) ('+' | '-') integer
 end
 
 def referenceModifier =
@@ -6784,8 +6794,10 @@ end
 
 hiding def expression = 
     term
-    ( add:      '+' term
-    | subtract: '-' term
+    ( (%not signOfNext)
+      ( add:      '+' term
+      | subtract: '-' term
+      )
     )*
 end
 
@@ -6821,7 +6833,8 @@ end
 private def moreArithmeticOp =
     ( B-AND | B-OR | B-XOR | B-EXOR
     | B-SHIFT-L | B-SHIFT-R | B-SHIFT-LC | B-SHIFT-RC
-    | '+' | '-' | ('*' ++ '*') | '*' | '/'
+    | (%not signOfNext) ('+' | '-')
+    | ('*' ++ '*') | '*' | '/'
     )
 end
 

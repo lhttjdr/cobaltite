@@ -118,7 +118,7 @@ refused with an error. Still missing, with what is probably needed most first:
 
 `apps/cobaltite-cli/tests/nist.rs` executes the programs of the suite. How to call it
 is at its top, and the results are in the tables next to it, in `tests/nist`. Of 396
-programs 314 come to their end, 81 are refused, and 1 fails only because the program
+programs 316 come to their end, 79 are refused, and 1 fails only because the program
 which makes its file is refused (OBSQ4A).
 
 Wrong results, without any message. cobc 3.2 does as the tests expect:
@@ -128,10 +128,6 @@ Wrong results, without any message. cobc 3.2 does as the tests expect:
   ST131A).
 - `PIC ABA`, with only `A` and `B`, is not edited: `DEF` is stored as it is, not as
   `D E` (NC114M).
-- A sign with a space before it and none after it starts a new argument or subscript, but
-  is taken for an operator. `FUNCTION RANGE(10.2 -0.2, 5.6, -15.6)` gives 25.6 and not
-  25.8 (IF132A). For `T (I +1)`, with the subscripts `I` and `+1`, there is a message
-  that one is missing, so NC134A and NC139A are refused.
 
 Also wrong without a message, in what the parser does before parsing:
 
@@ -162,6 +158,11 @@ have more than one reason:
 | `LINAGE` | 4 |
 | Reports | 4 |
 | Records of different lengths | 4 |
+
+With `COBALTITE_GOLDEN=full`, the test `golden` finds other syntax trees than those of
+Java for IF117A and IF402M, and that K3IOA, K3IOB, K3SNA and K3SNB, which are copybooks,
+are valid now. The sample which is checked by default does not have them. Review them, and
+add them to `tools/golden-parser/*.corrected.tsv` if they are right.
 
 ## Execute more of COBOL
 

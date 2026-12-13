@@ -1069,3 +1069,38 @@ fn copybooks() {
     assert_eq!(lowered("REPLACE OFF.\nSTOP RUN.", false).map(|_| ()), refused("REPLACE OFF."));
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// A sign with a space before it and a number right after it starts the next
+/// argument or subscript.
+#[test]
+fn signs_in_lists() {
+    let data = "01 A PIC 99 VALUE 10.\n01 B PIC 9 VALUE 3.\n01 C PIC 9 VALUE 2.\n01 R PIC 99V9.\n\
+                01 G VALUE '01020304050607080910111213141516171819202122232425'.\n 02 OCCURS 5.\n  03 T PIC 99 OCCURS 5.\n\
+                01 REDEFINES G.\n 02 V PIC 99 OCCURS 25.";
+    // As cobc 3.2 has it.
+    for (arguments, range) in [
+        ("10.2 -0.2, 5.6, -15.6", "25.8"),
+        ("10 -3", "13.0"),
+        ("10\n-3", "13.0"),
+        ("A -3 1", "13.0"),
+        ("A +.5 1", "09.5"),
+        ("A * 2 -3", "23.0"),
+        ("(A) -3 1", "13.0"),
+        ("T(1 1) -3 1", "04.0"),
+        ("A, -B 1", "13.0"),
+        // Operators.
+        ("10 - 3 1", "06.0"),
+        ("A - 3 1", "06.0"),
+        ("A -B 1", "06.0"),
+        ("A +B 1", "12.0"),
+        ("A -(3) 1", "06.0"),
+    ] {
+        check(data, &format!("COMPUTE R = FUNCTION RANGE({arguments}) DISPLAY R."), &format!("{range}\n"));
+    }
+    check(data, "DISPLAY T(C +1) T(C, +1) T(1 +1) T(C + 1 1) T(C C + 1).", "0606011108\n");
+    check(data, "DISPLAY V(C + 1) V(C - 1) V(C+1).", "030103\n");
+    refused(data, "DISPLAY V(C +1).", "V needs 1 subscripts, not 2");
+    // Only one can be in these.
+    check(data, "COMPUTE R = A -3 DISPLAY R COMPUTE R = FUNCTION MAX((A -3) 1) DISPLAY R.", "07.0\n07.0\n");
+    check(data, "DISPLAY G(A -3:2) T(1 1)(C -1:1) FUNCTION TRIM(G(A -3:2)).", "04004\n");
+}
