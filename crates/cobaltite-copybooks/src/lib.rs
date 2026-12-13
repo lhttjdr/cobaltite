@@ -104,6 +104,12 @@ pub fn folders(sql: Option<Precompiler>) -> Vec<PathBuf> {
     paths
 }
 
+/// Whether it is one of [`folders`]. All copybooks in these end in `.cpy`, whatever
+/// those of the project do.
+pub fn is_built_in(folder: &Path) -> bool {
+    folder.starts_with(cache().join(FOLDER))
+}
+
 /// A folder of the user, as others could put their own files in a shared one.
 fn cache() -> PathBuf {
     let folder = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());

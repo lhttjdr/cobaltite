@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+cobaltite-copybooks = { path = "../cobaltite-copybooks" }
 cobaltite-core = { path = "../cobaltite-core" }
 
 [dev-dependencies]
