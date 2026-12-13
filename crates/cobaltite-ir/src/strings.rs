@@ -93,12 +93,13 @@ impl Lowerer<'_> {
                 self.add(Operation::Move { from: Operand::Figurative(Figurative::Space), to: vec![place] }, s);
                 continue;
             }
+            let owner = self.owner(&place);
             let item = place.item.filter(|&i| {
-                let item = &self.program.items[i];
+                let item = &owner.program.items[i];
                 place.part.is_none() && item.renames.is_none() && item.usage != Usage::Index
             });
             let Some(item) = item else { return unsupported(&t) };
-            let pieces = self.initial(item, &replacing)?;
+            let pieces = owner.initial(item, &replacing)?;
             if !pieces.is_empty() {
                 self.add(Operation::Fill { to: place, pieces }, s);
             }

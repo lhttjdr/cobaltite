@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Class, Figurative, Kind, Repr};
+use cobaltite_semantics::ProgramId;
 
 use crate::lower::Lowerer;
 use crate::operands::{as_number, decimals, shape, Value};
@@ -141,7 +142,7 @@ impl Lowerer<'_> {
     }
 
     /// Whether the item has one of the values of a level 88.
-    fn named_condition(&self, name: &Rc<Tree>, condition: usize) -> Result<Condition> {
+    fn named_condition(&self, name: &Rc<Tree>, condition: (ProgramId, usize)) -> Result<Condition> {
         let item = Value::Operand(Operand::Item(self.conditional_variable(name, condition)?));
         let mut out: Option<Condition> = None;
         for v in self.condition_values(condition)? {
@@ -158,8 +159,9 @@ impl Lowerer<'_> {
         out.map_or_else(|| unsupported(name), Ok)
     }
 
-    pub fn condition_values(&self, condition: usize) -> Result<Vec<ConditionValue>> {
-        let node = &self.program.conditions[condition].node;
+    pub fn condition_values(&self, (program, condition): (ProgramId, usize)) -> Result<Vec<ConditionValue>> {
+        let Some((_, there)) = self.around(program) else { unreachable!("it was found there") };
+        let node = &there.program.conditions[condition].node;
         let Some(clause) = node.child_named("valueClause") else { return unsupported(node) };
         let mut out: Vec<ConditionValue> = Vec::new();
         let mut range = false;
@@ -168,7 +170,7 @@ impl Lowerer<'_> {
                 Part::Word(w) if matches!(w.as_str(), "VALUE" | "VALUES" | "IS" | "ARE") => {}
                 Part::Word(w) if matches!(w.as_str(), "THRU" | "THROUGH") && !out.is_empty() => range = true,
                 Part::Node(node) if node.is_node_named("literal") => {
-                    let value = self.literal(&node)?;
+                    let value = there.literal(&node)?;
                     match out.last_mut() {
                         Some(last) if std::mem::take(&mut range) => last.high = Some(value),
                         _ => out.push(ConditionValue { low: value, high: None, node }),

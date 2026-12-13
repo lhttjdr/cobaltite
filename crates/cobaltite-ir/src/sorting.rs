@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::{Definition, ItemId};
+use cobaltite_semantics::{Definition, ItemId, Target};
 
 use crate::lower::Lowerer;
 use crate::statements::{part, Context};
@@ -82,13 +82,16 @@ impl Lowerer<'_> {
         }
         let Some(node) = table else { return unsupported(s) };
         let name = self.name(&node)?;
-        let Some(Definition::Item(id)) = self.definition(&name.node)? else {
+        let Some(Target { program, definition: Definition::Item(id) }) = self.resolved(&name.node)? else {
             return error(&node, format!("{} is not a table", upper(&node)));
         };
-        let (table, stride) = self.whole_table(id, &name.node, self.subscripts(&name.subscripts)?)?;
+        let Some((up, owner)) = self.around(program) else { return unsupported(&node) };
+        let (table, stride) = owner.whole_table(id, &name.node, self.subscripts(&name.subscripts)?)?;
+        let table = self.seen(table, up);
         // Those in the description of the table, if there are none here.
+        let resolver = if phrases.is_empty() { owner } else { &*self };
         if phrases.is_empty() {
-            let clause = self.program.items[id].node.child_named("occursClause");
+            let clause = owner.program.items[id].node.child_named("occursClause");
             phrases = clause.map_or(Vec::new(), |c| c.children_named("keyIs").to_vec());
         }
         if phrases.is_empty() {
@@ -99,11 +102,20 @@ impl Lowerer<'_> {
             let descends = p.has_child("desc") || p.has_child("descending");
             let names = p.children_named("qualifiedDataName");
             if names.is_empty() {
-                let kind = Rc::new(self.kind_of(id)?);
+                let kind = Rc::new(owner.kind_of(id)?);
                 keys.push(SortKey { name: table.name.clone(), place: 0..stride, kind, descends });
             }
             for n in names.iter() {
-                keys.push(self.key_of_table(id, n, descends)?);
+                let name = resolver.name(n)?;
+                let key = match resolver.resolved(&name.node)? {
+                    Some(Target { program: p, definition: Definition::Item(key) })
+                        if p == program && name.subscripts.is_empty() && name.modifier.is_none() =>
+                    {
+                        key
+                    }
+                    _ => return unsupported(n),
+                };
+                keys.push(owner.key_of_table(id, key, &name.node, descends)?);
             }
         }
         self.add(Operation::SortTable { table, stride, keys: keys.into() }, s);
@@ -111,25 +123,20 @@ impl Lowerer<'_> {
     }
 
     /// A key which is in each occurrence of a table, or is that itself.
-    fn key_of_table(&self, table: ItemId, node: &Rc<Tree>, descends: bool) -> Result<SortKey> {
-        let name = self.name(node)?;
-        let Some(Definition::Item(id)) = self.definition(&name.node)? else { return unsupported(node) };
-        if !name.subscripts.is_empty() || name.modifier.is_some() {
-            return unsupported(node);
-        }
+    fn key_of_table(&self, table: ItemId, id: ItemId, name: &Rc<Tree>, descends: bool) -> Result<SortKey> {
         let items = &self.program.items;
         let mut at = id;
         while at != table {
             let Some(parent) = items[at].parent.filter(|_| items[at].occurs.is_none() && items[at].renames.is_none()) else {
                 let text = "is not an item of the table, or is in another table in it";
-                return error(node, format!("{} {text}", upper(&name.node)));
+                return error(name, format!("{} {text}", upper(name)));
             };
             at = parent;
         }
-        let (layout, whole) = (self.layout(id, node)?, self.layout(table, node)?);
+        let (layout, whole) = (self.layout(id, name)?, self.layout(table, name)?);
         let start = (layout.offset - whole.offset) as usize;
         let kind = Rc::new(self.kind_of(id)?);
-        Ok(SortKey { name: upper(&name.node), place: start..start + layout.size as usize, kind, descends })
+        Ok(SortKey { name: upper(name), place: start..start + layout.size as usize, kind, descends })
     }
 
     fn sort_keys(&self, file: FileId, node: &Rc<Tree>, keys: &mut Vec<SortKey>) -> Result<()> {

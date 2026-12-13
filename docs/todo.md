@@ -141,8 +141,8 @@ What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. `EXTERNAL` and `GLOBAL` data, `COMP-1` and `COMP-2`, the other intrinsic
-   functions.
+1. `COMP-1` and `COMP-2`, the other intrinsic functions.
+2. `SEARCH`, and `EXTERNAL` files.
 
 Rules which differ between compilers go into `crates/cobaltite-ir/src/rules.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of

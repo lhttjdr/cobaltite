@@ -16,6 +16,7 @@ mod declaratives;
 mod files;
 mod functions;
 mod lower;
+mod nested;
 mod operands;
 mod rules;
 mod sorting;
@@ -54,6 +55,9 @@ pub struct Program {
     pub is_initial: bool,
     /// The names of what it is called with.
     pub parameters: Vec<String>,
+    /// Data which all programs with the same names for it share. Those of the
+    /// program which contains it are first, in the same order.
+    pub externals: Vec<External>,
     pub files: Vec<File>,
     /// Its own data, as it is when the program starts.
     pub memory: Vec<u8>,
@@ -70,10 +74,20 @@ pub struct Program {
     pub rules: Rules,
 }
 
+/// An EXTERNAL record.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct External {
+    pub name: String,
+    pub size: usize,
+}
+
 /// A file.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct File {
     pub name: String,
+    /// It is that of a program around this one: how many programs further out,
+    /// and which of its files.
+    pub outer: Option<(usize, FileId)>,
     /// What it is assigned to: a text, or an item which has it.
     pub assigned: Operand,
     /// How its records are kept one after the other.
@@ -89,8 +103,7 @@ pub struct File {
     /// Gets the length of a record, and gives it.
     pub length: Option<Place>,
     pub status: Option<Place>,
-    /// Those which can be for it: either one for this file, or some for
-    /// different modes.
+    /// Those which can be for it. The first one for its mode is taken.
     pub declaratives: Vec<Declarative>,
 }
 
@@ -100,11 +113,13 @@ pub struct File {
 pub struct Declarative {
     /// How the file has to be opened for it. `None` if this does not matter.
     pub mode: Option<OpenMode>,
+    /// How many programs further out it is, if it is GLOBAL.
+    pub outer: usize,
     pub first: BlockId,
     pub last: ProcedureId,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Keyed {
     pub access: Access,
     /// RECORD KEY, and then those of ALTERNATE RECORD KEY. None if the file is
@@ -371,6 +386,12 @@ pub enum Area {
     Own,
     /// What the program was called with; an index into [`Program::parameters`].
     Parameter(usize),
+    /// An index into [`Program::externals`].
+    External(usize),
+    /// The memory of a program around this one: so many programs further out.
+    Outer(usize),
+    /// What a program around this one was called with.
+    OuterParameter(usize, usize),
 }
 
 /// A piece of memory.
@@ -386,7 +407,8 @@ pub struct Place {
     pub cut: Option<Box<Cut>>,
     /// Reference modification.
     pub part: Option<Box<Part>>,
-    /// The item it belongs to, in the items of the semantic model's program.
+    /// The item it belongs to, in the items of the semantic model's program
+    /// which has the area.
     /// `None` for indexes and what else is not declared as an item.
     pub item: Option<cobaltite_semantics::ItemId>,
 }

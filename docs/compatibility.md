@@ -198,7 +198,7 @@ file with `ACCESS DYNAMIC`.
 | Relative files | ✔ kept as GnuCOBOL does it |
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `SORT` for tables | ✔ |
-| `SORT-RETURN` | ✔ for IBM not in a nested program, nor with 16 in it where the manual does not tell what happens |
+| `SORT-RETURN` | ✔ for IBM not with 16 in it where the manual does not tell what happens |
 | `COLLATING SEQUENCE` | ✘ |
 | `OPTIONAL` files, `READ PREVIOUS`, locks | ✘ |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
@@ -211,7 +211,9 @@ file with `ACCESS DYNAMIC`.
 | `COMP-1`, `COMP-2`, national items, pointers | ✘ |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
 | `OCCURS DEPENDING ON` with something after it or within a table | ✘ |
-| `EXTERNAL` and `GLOBAL` data | ✘ |
+| `GLOBAL` data, files and declaratives | ✔ |
+| `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
+| `EXTERNAL` files | ✘ |
 | `EXEC SQL`, `EXEC CICS`, `EXEC DLI` | ✘ |
 | `XML` and `JSON` statements, object-oriented COBOL | ✘ |
 

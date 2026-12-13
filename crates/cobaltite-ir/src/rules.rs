@@ -19,8 +19,9 @@ pub struct Rules {
     /// Without ON SIZE ERROR, division by zero leaves the targets as they
     /// are. Otherwise it ends the program.
     pub ignores_division_by_zero: bool,
-    /// Items without a VALUE start as INITIALIZE makes them. Otherwise they
-    /// are LOW-VALUES.
+    /// Items without a VALUE start as INITIALIZE makes them, the indexes of
+    /// tables with 1, and EXTERNAL records as LOW-VALUES even with a VALUE.
+    /// Otherwise all without one are LOW-VALUES.
     pub clears_data: bool,
     /// The digits which a number can have.
     pub max_digits: u32,
@@ -57,10 +58,19 @@ pub struct Rules {
     /// After CLOSE a declarative for a mode is still for the files which were
     /// opened in it. Otherwise only for those which are open, or should be.
     pub closed_files_have_modes: bool,
+    /// A GLOBAL declarative for a file comes before one for a mode which is in
+    /// a program further in. Otherwise the one further in comes first.
+    pub finds_files_before_modes: bool,
     /// SORT leaves out files which it cannot open, with 16 in SORT-RETURN,
     /// which is only set by it. Otherwise it is an error, and the program can
     /// end a SORT itself with 16 in SORT-RETURN.
     pub sorts_without_files: bool,
+    /// SORT-RETURN is the same in a program and those in it, as RETURN-CODE
+    /// always is. Otherwise each has its own.
+    pub shares_sort_return: bool,
+    /// Programs can describe an EXTERNAL record with fewer bytes than the
+    /// first one did. Otherwise all need the same number.
+    pub externals_can_be_shorter: bool,
 }
 
 impl Rules {
@@ -83,7 +93,10 @@ impl Rules {
                 accepts_numbers: false,
                 has_gnucobol_files: false,
                 closed_files_have_modes: false,
+                finds_files_before_modes: false,
                 sorts_without_files: false,
+                shares_sort_return: true,
+                externals_can_be_shorter: false,
             },
             RunLike::GnuCobol => Rules {
                 is_exact: true,
@@ -101,7 +114,10 @@ impl Rules {
                 accepts_numbers: true,
                 has_gnucobol_files: true,
                 closed_files_have_modes: true,
+                finds_files_before_modes: true,
                 sorts_without_files: true,
+                shares_sort_return: false,
+                externals_can_be_shorter: true,
             },
         })
     }

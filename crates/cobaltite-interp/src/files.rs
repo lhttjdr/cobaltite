@@ -9,7 +9,7 @@ use cobaltite_runtime::keyed::{KeyedFile, Start};
 use cobaltite_runtime::{Decimal, Kind};
 
 use crate::sorting::Sort;
-use crate::{Machine, Outcome, Problem, Result1};
+use crate::{Loaded, Machine, Outcome, Problem, Result1};
 
 /// A file of a program which was called.
 pub(crate) enum Opened {
@@ -85,12 +85,21 @@ fn path(assigned: &str) -> PathBuf {
 }
 
 impl Machine<'_> {
+    /// The program which a file is in, and which one it is there.
+    fn home(&mut self, id: FileId) -> (&mut Loaded, FileId) {
+        let (up, id) = self.programs[self.current.program].files[id].outer.unwrap_or((0, id));
+        let program = self.outer(up);
+        (self.loaded[program].as_mut().expect("it and those around it were called"), id)
+    }
+
     pub(crate) fn file(&mut self, id: FileId) -> &mut Opened {
-        &mut self.loaded[self.current.program].as_mut().expect("the program is executed").files[id]
+        let (program, id) = self.home(id);
+        &mut program.files[id]
     }
 
     fn mode(&mut self, id: FileId) -> &mut Option<OpenMode> {
-        &mut self.loaded[self.current.program].as_mut().expect("the program is executed").modes[id]
+        let (program, id) = self.home(id);
+        &mut program.modes[id]
     }
 
     /// An indexed or relative file, with the number in its RELATIVE KEY.

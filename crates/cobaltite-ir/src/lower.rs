@@ -10,6 +10,8 @@ use cobaltite_runtime::{move_to, Editing, Kind, Number, Repr, SignPlace, Source}
 use cobaltite_semantics as sem;
 use sem::{Category, Certainty, Definition, ItemId, Outcome, Section, Usage};
 
+use crate::files::wrong_files;
+use crate::nested::{agree_on_files, elsewhere, Outer};
 use crate::syntax::*;
 use crate::*;
 
@@ -28,7 +30,9 @@ const MAX_MEMORY: u64 = 1 << 31;
 
 pub(crate) struct Lowerer<'a> {
     pub program: &'a sem::Program,
-    id: sem::ProgramId,
+    pub id: sem::ProgramId,
+    /// The program which contains it.
+    pub outer: Outer<'a>,
     utf8: bool,
     pub rules: Rules,
     outcomes: HashMap<*const Tree, &'a Outcome>,
@@ -37,10 +41,17 @@ pub(crate) struct Lowerer<'a> {
     records: HashMap<ItemId, (Area, usize)>,
     /// Where records of the program itself end, by where they start.
     extents: HashMap<usize, usize>,
+    pub externals: Vec<External>,
     parameters: Vec<ItemId>,
     local: Vec<Range<usize>>,
-    /// For each file of the program; `None` if it is not supported.
+    /// For each file of the program; `None` if it is not supported. Then
+    /// `outer_files`, which are those of programs around it.
     pub files: Vec<Option<File>>,
+    pub outer_files: Vec<(sem::ProgramId, FileId)>,
+    /// Its declaratives for files of these programs, and for modes; with
+    /// whether they are GLOBAL.
+    pub by_file: Vec<((sem::ProgramId, FileId), Declarative, bool)>,
+    pub by_mode: Vec<(Declarative, bool)>,
     indexes: Vec<usize>,
     size: usize,
     pub return_code: Place,
@@ -66,8 +77,14 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
         return Err(whole("there is no program"));
     }
     let (mut out, mut errors) = (Vec::new(), Vec::new());
+    // Those which contain others come before these.
+    let mut known: Vec<Outer> = Vec::new();
     for id in 0..model.programs.len() {
-        match program(model, id, options.utf8, rules) {
+        let outer = model.programs[id].parent.and_then(|p| known[p].clone());
+        let mut lowerer = None;
+        let lowered = program(model, id, options.utf8, rules, outer, &mut lowerer);
+        known.push(lowerer.map(Rc::new));
+        match lowered {
             Ok(p) => out.push(p),
             Err(all) => {
                 // What is in a program is in the one which contains it as well.
@@ -78,6 +95,9 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
                 }
             }
         }
+    }
+    if errors.is_empty() && agree_on_files(&mut out) {
+        errors.extend(out.iter().flat_map(|p| wrong_files(&p.blocks, |f| Some(&p.files[f]))));
     }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
 }
@@ -92,7 +112,15 @@ pub fn join(files: Vec<Vec<Program>>) -> Vec<Program> {
     out
 }
 
-fn program(model: &sem::Model, id: sem::ProgramId, utf8: bool, rules: Rules) -> std::result::Result<Program, Vec<Error>> {
+/// `lowerer` gets what the programs in this one need of it.
+fn program<'a>(
+    model: &'a sem::Model,
+    id: sem::ProgramId,
+    utf8: bool,
+    rules: Rules,
+    outer: Outer<'a>,
+    lowerer: &mut Option<Lowerer<'a>>,
+) -> std::result::Result<Program, Vec<Error>> {
     let p = &model.programs[id];
     let wrong = |text: String| vec![Error { position: position(&p.node), text }];
     let Some(heading) = below(&p.node, "programIdParagraph").filter(|_| !p.is_object) else {
@@ -105,9 +133,14 @@ fn program(model: &sem::Model, id: sem::ProgramId, utf8: bool, rules: Rules) -> 
     if says("RECURSIVE") {
         return Err(wrong(format!("not supported: {} is RECURSIVE", p.name)));
     }
-    let mut l = Lowerer {
+    let l = lowerer.insert(Lowerer {
         program: p,
         id,
+        externals: outer.as_ref().map_or(Vec::new(), |o| o.externals.clone()),
+        outer,
+        outer_files: Vec::new(),
+        by_file: Vec::new(),
+        by_mode: Vec::new(),
         utf8,
         rules,
         outcomes: p.references.iter().map(|r| (Rc::as_ptr(&r.node), &r.outcome)).collect(),
@@ -126,20 +159,23 @@ fn program(model: &sem::Model, id: sem::ProgramId, utf8: bool, rules: Rules) -> 
         ends: Vec::new(),
         taken: Vec::new(),
         errors: Vec::new(),
-    };
+    });
     l.check();
     l.parameters = l.header(&division).unwrap_or_else(|e| {
         l.fail(e);
         Vec::new()
     });
-    l.storage();
+    l.storage(model);
     let mut values = if rules.clears_data { l.cleared() } else { Vec::new() };
     values.extend(l.initial_values());
     l.describe_files();
+    l.describe_outer_files();
     l.entry_and_procedures(&division);
-    l.check_files();
+    for e in wrong_files(&l.blocks, |f| l.files[f].as_ref()) {
+        l.fail(e);
+    }
     if !l.errors.is_empty() {
-        return Err(l.errors);
+        return Err(std::mem::take(&mut l.errors));
     }
     let mut memory = vec![0; l.size];
     for (address, bytes) in values {
@@ -151,14 +187,15 @@ fn program(model: &sem::Model, id: sem::ProgramId, utf8: bool, rules: Rules) -> 
         is_common: says("COMMON"),
         is_initial: p.is_initial,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
-        files: l.files.into_iter().flatten().collect(),
+        externals: l.externals.clone(),
+        files: l.files.iter().flatten().cloned().collect(),
         memory,
-        local: l.local,
-        blocks: l.blocks,
+        local: std::mem::take(&mut l.local),
+        blocks: std::mem::take(&mut l.blocks),
         entry: 0,
         procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
-        return_code: l.return_code,
-        sort_return: l.sort_return,
+        return_code: l.return_code.clone(),
+        sort_return: l.sort_return.clone(),
         rules,
     })
 }
@@ -180,7 +217,7 @@ fn hidden(name: &str, address: usize, digits: u32) -> Place {
     Place { name: name.into(), area: Area::Own, address, size, kind, subscripts: Vec::new(), cut: None, part: None, item: None }
 }
 
-impl Lowerer<'_> {
+impl<'a> Lowerer<'a> {
     pub fn fail(&mut self, e: Error) {
         if !self.errors.iter().any(|x| x.position == e.position && x.text == e.text) {
             self.errors.push(e);
@@ -227,12 +264,23 @@ impl Lowerer<'_> {
         place
     }
 
-    fn storage(&mut self) {
+    fn storage(&mut self, model: &sem::Model) {
         let p = self.program;
-        self.return_code = self.register("RETURN-CODE");
-        if p.references.iter().any(|r| r.name == "SORT-RETURN" && r.outcome == Outcome::BuiltIn) {
-            self.sort_return = Some(self.register("SORT-RETURN"));
-        }
+        self.return_code = match self.shared(|l| Some(l.return_code.clone())) {
+            Some(place) => place,
+            None => self.register("RETURN-CODE"),
+        };
+        let uses = |p: &sem::Program| p.references.iter().any(|r| r.name == "SORT-RETURN" && r.outcome == Outcome::BuiltIn);
+        let is_in = |i: usize| std::iter::successors(Some(i), |&i| model.programs[i].parent).any(|i| i == self.id);
+        let is_used = match self.rules.shares_sort_return {
+            true => p.parent.is_none() && model.programs.iter().enumerate().any(|(i, p)| is_in(i) && uses(p)),
+            false => uses(p),
+        };
+        self.sort_return = match is_used {
+            true => Some(self.register("SORT-RETURN")),
+            false if self.rules.shares_sort_return => self.shared(|l| l.sort_return.clone()),
+            false => None,
+        };
         for (i, item) in p.items.iter().enumerate() {
             if item.parent.is_some() || item.section == Section::Other {
                 continue;
@@ -247,6 +295,13 @@ impl Lowerer<'_> {
                     Some(n) => (Area::Parameter(n), 0),
                     None => continue,
                 },
+                _ if item.external => match self.external(i) {
+                    Ok(n) => (Area::External(n), 0),
+                    Err(e) => {
+                        self.fail(e);
+                        continue;
+                    }
+                },
                 _ => (Area::Own, self.size),
             };
             let Some(layout) = item.layout else {
@@ -254,9 +309,6 @@ impl Lowerer<'_> {
                 self.fail(Error { position: position(&item.node), text });
                 continue;
             };
-            if item.external {
-                self.fail(Error { position: position(&item.node), text: format!("not supported: {name} is EXTERNAL") });
-            }
             if place.1 as u64 + layout.total() > MAX_MEMORY {
                 self.fail(Error { position: position(&item.node), text: "there is too much data".into() });
                 return;
@@ -276,6 +328,25 @@ impl Lowerer<'_> {
             let address = self.counter(&p.indexes[i].name, 9).address;
             self.indexes.push(address);
         }
+    }
+
+    /// Adds an EXTERNAL record to [`Program::externals`].
+    fn external(&mut self, id: ItemId) -> Result<usize> {
+        let item = &self.program.items[id];
+        let Some(name) = item.name.clone().filter(|_| item.section == Section::WorkingStorage) else {
+            return error(&item.node, "not supported: EXTERNAL here");
+        };
+        let name = match item.node.child_named("externalClause").map(|c| nodes(&c)).as_deref() {
+            None | Some([]) => name,
+            Some([literal]) => match self.literal(literal)? {
+                Operand::Text(t) => String::from_utf8_lossy(&t).into_owned(),
+                _ => return unsupported(literal),
+            },
+            _ => return unsupported(&item.node),
+        };
+        let size = self.layout(id, &item.node)?.total() as usize;
+        self.externals.push(External { name, size });
+        Ok(self.externals.len() - 1)
     }
 
     fn index(&self) -> Number {
@@ -332,8 +403,16 @@ impl Lowerer<'_> {
     fn initial_values(&mut self) -> Vec<(usize, Vec<u8>)> {
         let p = self.program;
         let mut out = Vec::new();
+        if self.rules.clears_data {
+            let mut first = [0; 4];
+            self.index().put(&mut first, cobaltite_runtime::Decimal::new(1, 0), false, false);
+            out.extend(self.indexes.iter().map(|&address| (address, first.to_vec())));
+        }
         for (i, item) in p.items.iter().enumerate() {
             let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own);
+            if item.value.is_some() && p.items[p.record_of(i)].external && !self.rules.clears_data {
+                self.fail(Error { position: position(&item.node), text: "not supported: VALUE in an EXTERNAL record".into() });
+            }
             if item.value.is_none() || !is_own {
                 continue;
             }
@@ -458,7 +537,7 @@ impl Lowerer<'_> {
         if !matches!(&*count.kind, Kind::Number(n) if n.scale == 0) {
             return error(&on, format!("{} is not an integer", count.name));
         }
-        let mut around = count.item;
+        let mut around = count.item.filter(|_| std::ptr::eq(self.owner(&count), self));
         while let Some(i) = around.filter(|&i| i != id) {
             around = items[i].parent;
         }
@@ -530,13 +609,15 @@ impl Lowerer<'_> {
 
     // -- names ---------------------------------------------------------------
 
+    pub fn outcome(&self, name: &Tree) -> Option<&'a Outcome> {
+        self.outcomes.get(&std::ptr::from_ref(name)).copied()
+    }
+
     /// What a name stands for, if it is in this program and not built in.
     pub fn definition(&self, name: &Tree) -> Result<Option<Definition>> {
-        match self.outcomes.get(&std::ptr::from_ref(name)) {
+        match self.outcome(name) {
             Some(Outcome::Resolved(t)) if t.program == self.id => Ok(Some(t.definition)),
-            Some(Outcome::Resolved(_)) => {
-                error(name, format!("not supported: {}, which belongs to another program", upper(name)))
-            }
+            Some(Outcome::Resolved(_)) => elsewhere(name),
             Some(Outcome::BuiltIn) => Ok(None),
             Some(Outcome::Ambiguous(_)) => error(name, format!("{} is ambiguous", upper(name))),
             _ => error(name, format!("{} is not defined", upper(name))),
@@ -556,7 +637,7 @@ impl Lowerer<'_> {
                 return alone(Place { kind, ..hidden(&text, self.indexes[i], 9) });
             }
             None if text == "RETURN-CODE" => return alone(self.return_code.clone()),
-            None if text == "SORT-RETURN" && (self.program.parent.is_none() || self.rules.sorts_without_files) => {
+            None if text == "SORT-RETURN" && self.sort_return.is_some() => {
                 return alone(self.sort_return.clone().expect("it is used"));
             }
             _ => return error(name, format!("not supported: {text} here")),
@@ -626,9 +707,14 @@ impl Lowerer<'_> {
 
     /// Where the record ends which a place is in, see [`Argument::end`].
     pub fn end_of(&self, place: &Place) -> Option<usize> {
-        let Area::Own = place.area else { return None };
-        let record = place.item.map(|i| self.records[&self.program.record_of(i)].1);
-        Some(record.map_or(place.address + place.size, |r| self.extents[&r]))
+        match place.area {
+            Area::Own | Area::Outer(_) => {}
+            Area::External(n) => return Some(self.externals[n].size),
+            Area::Parameter(_) | Area::OuterParameter(..) => return None,
+        }
+        let owner = self.owner(place);
+        let record = place.item.map(|i| owner.records[&owner.program.record_of(i)].1);
+        Some(record.map_or(place.address + place.size, |r| owner.extents[&r]))
     }
 
     pub fn bytes_of(&self, text: &str, node: &Tree) -> Result<Vec<u8>> {

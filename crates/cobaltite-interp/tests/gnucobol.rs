@@ -160,6 +160,138 @@ fn declaratives_of_closed_files() {
     std::fs::remove_file(&file).unwrap();
 }
 
+/// GLOBAL files and declaratives, with files whose names start with `@`.
+const GLOBAL_FILES: &str = r#"IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT A ASSIGN TO "@a" STATUS S.
+SELECT B ASSIGN TO "@b".
+DATA DIVISION.
+FILE SECTION.
+FD A GLOBAL.
+01 AR PIC X(3).
+FD B GLOBAL.
+01 BR PIC X(3).
+WORKING-STORAGE SECTION.
+01 S PIC XX GLOBAL VALUE "--".
+PROCEDURE DIVISION.
+DECLARATIVES.
+D1 SECTION. USE GLOBAL AFTER ERROR PROCEDURE ON A. DISPLAY "dA " S.
+D2 SECTION. USE AFTER ERROR PROCEDURE ON B. DISPLAY "dB ".
+D3 SECTION. USE GLOBAL AFTER ERROR PROCEDURE ON INPUT. DISPLAY "dI " S.
+END DECLARATIVES.
+MAIN SECTION.
+  CALL "N1". DISPLAY "back " AR S. 
+  OPEN INPUT A. DISPLAY S. READ A AT END DISPLAY "main end". OPEN INPUT B.
+  STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. N1.
+PROCEDURE DIVISION.
+DECLARATIVES.
+D2 SECTION. USE GLOBAL AFTER ERROR PROCEDURE ON OUTPUT. DISPLAY "n1 dO " S.
+END DECLARATIVES.
+MAIN SECTION.
+  OPEN OUTPUT A. MOVE "abc" TO AR. WRITE AR. CLOSE A.
+  OPEN INPUT A. READ A. DISPLAY AR. READ A AT END DISPLAY "end" END-READ. READ A. CLOSE A. CLOSE A.
+  CALL "N2". DISPLAY "n1". GOBACK.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. N2.
+PROCEDURE DIVISION.
+MAIN SECTION.
+  OPEN OUTPUT B. OPEN OUTPUT B. DISPLAY "after b". CLOSE B. OPEN INPUT B. CLOSE B.
+  READ B. OPEN INPUT A.
+END PROGRAM N2.
+END PROGRAM N1.
+END PROGRAM M.
+"#;
+
+/// A declarative for the file goes before the one for the mode, even if that
+/// is further in. For IBM it is the other way round.
+#[test]
+fn global_files() {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-g", std::process::id()));
+    let text = GLOBAL_FILES.replace('@', &file.display().to_string());
+    let both = "abc\nend\ndA 46\ndA 42\nn1 dO 42\nafter b\n";
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), format!("{both}dI 42\nn1\nback abc00\ndA 41\n41\n"));
+    let ibm = format!("{both}reading B ({}b) failed with the status 47", file.display());
+    assert_eq!(outcome(&text, Dialect::Ibm, b""), ibm);
+    let text = text.replace("ON OUTPUT. DISPLAY", "ON INPUT. DISPLAY").replace("  OPEN OUTPUT A.", "  OPEN INPUT A.");
+    for (dialect, expected) in [(Dialect::GnuCobol, "dA 35\n"), (Dialect::Ibm, "n1 dO 35\n")] {
+        std::fs::remove_file(format!("{}a", file.display())).unwrap();
+        assert!(outcome(&text, dialect, b"").starts_with(expected));
+        std::fs::write(format!("{}a", file.display()), "").unwrap();
+    }
+    for name in ["a", "b"] {
+        std::fs::remove_file(format!("{}{name}", file.display())).unwrap();
+    }
+}
+
+/// Data which is shared by name, and the special registers.
+const EXTERNAL: &str = r#"IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I1. 02 E PIC X OCCURS 3 INDEXED BY IX.
+01 E1 EXTERNAL. 02 F1 PIC 9(2). 02 T1 PIC X OCCURS 2 INDEXED BY J. 88 IS-A VALUE 'a'.
+01 R1 REDEFINES E1 PIC X(4).
+01 E2 EXTERNAL PIC X(4).
+01 OTHR EXTERNAL PIC X(2).
+PROCEDURE DIVISION.
+IF E2 = LOW-VALUES DISPLAY 'low'. SET IX TO IX DISPLAY IX J.
+MOVE 4 TO RETURN-CODE SORT-RETURN. CALL 'IN1'. DISPLAY RETURN-CODE SORT-RETURN.
+MOVE 5 TO F1 MOVE 'a' TO T1(2) MOVE 'z' TO T1(1) MOVE 'wxyz' TO E2 MOVE 'pq' TO OTHR.
+CALL 'S'. CANCEL 'S'. CALL 'S'. DISPLAY R1 E2 OTHR.
+CALL 'S2'.
+STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+PROCEDURE DIVISION.
+DISPLAY RETURN-CODE SORT-RETURN. ADD 1 TO RETURN-CODE SORT-RETURN.
+END PROGRAM IN1.
+END PROGRAM T.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9 VALUE 1.
+01 e1 EXTERNAL. 02 F1 PIC 9(2). 02 T1 PIC X OCCURS 2 INDEXED BY J. 88 IS-A VALUE 'a'.
+01 E2 EXTERNAL. 02 HALF PIC X(2). 02 OTHERHALF PIC X(2).
+01 OTHR PIC X(2) EXTERNAL.
+PROCEDURE DIVISION.
+DISPLAY K F1 HALF OTHR. IF IS-A(2) AND NOT IS-A(1) DISPLAY 'a'. ADD 1 TO K F1. MOVE 'H' TO OTHERHALF.
+MOVE 'ot' TO OTHR.
+END PROGRAM S.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S2.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E2 EXTERNAL PIC X(3).
+PROCEDURE DIVISION.
+DISPLAY E2.
+END PROGRAM S2.
+"#;
+
+#[test]
+fn external_data() {
+    let shared = "105wxpq\na\n106wxot\na\n07zawxH ot\n";
+    let gnucobol = format!("low\n+000000001+000000001\n+000000004+000000000\n+000000005+000000004\n{shared}wxH\n");
+    assert_eq!(outcome(EXTERNAL, Dialect::GnuCobol, b""), gnucobol);
+    // A VALUE is not used, and the case of the names does not matter.
+    let text = EXTERNAL.replace("E2 EXTERNAL PIC X(4)", "E2 EXTERNAL PIC X(4) VALUE 'abcd'");
+    let text = text.replace("01 OTHR PIC X(2) EXTERNAL", "01 OTHR PIC X(2) EXTERNAL AS 'Othr'");
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), gnucobol);
+    assert_eq!(lowered(&text, Dialect::Ibm).unwrap_err()[0], "not supported: VALUE in an EXTERNAL record");
+    let wrong = "the EXTERNAL record E2 has 3 bytes in S2, but 4 bytes in the program before";
+    let ibm = format!("low\n+0000000000+0000000000\n+0004+0004\n+0005+0005\n{shared}{wrong}");
+    assert_eq!(outcome(EXTERNAL, Dialect::Ibm, b""), ibm);
+    let text = EXTERNAL.replace("PIC X(3).", "PIC X(5).");
+    assert!(outcome(&text, Dialect::GnuCobol, b"").ends_with("E2 has 5 bytes in S2, but 4 bytes in the program before"));
+}
+
 /// SORT leaves out files which it cannot open. For IBM that is an error.
 #[test]
 fn sorting_without_files() {

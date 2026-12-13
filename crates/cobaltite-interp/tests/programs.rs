@@ -437,7 +437,6 @@ fn what_declaratives_cannot_do() {
     refused(one, "SORT W ASCENDING WK INPUT PROCEDURE DX GIVING Q.", "a section of the DECLARATIVES here");
     refused(&format!("{one}\nDY SECTION. USE AFTER ERROR PROCEDURE Q X. EXIT."), "EXIT.", "there are several declaratives for X");
     refused(&format!("{one}\nDY SECTION. USE FOR DEBUGGING ON ALL PROCEDURES. EXIT."), "EXIT.", "USE FOR DEBUGGING");
-    refused("DX SECTION. USE GLOBAL AFTER ERROR PROCEDURE X. EXIT.", "EXIT.", "USE GLOBAL");
 }
 
 #[test]
@@ -543,6 +542,84 @@ fn nested_programs() {
     );
     // B cannot call A, which is not COMMON.
     assert_eq!(outcome(&[("M", MAIN, &main)]).0, "A\nC\nB\n-\nB\n-\nB\n-\n");
+}
+
+/// GLOBAL data of two levels, one of it a parameter.
+const GLOBAL: &str = r#"IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G GLOBAL. 02 T PIC 9 OCCURS 3 INDEXED BY I VALUE 7. 88 ONE VALUE 1.
+01 R REDEFINES G GLOBAL PIC X(3).
+01 C PIC 9 GLOBAL VALUE 2.
+01 V GLOBAL. 02 W PIC X OCCURS 1 TO 4 DEPENDING ON C VALUE 'w'.
+01 H PIC X VALUE 'h'.
+01 P PIC 99 VALUE 5.
+01 N PIC 99 GLOBAL VALUE 10.
+PROCEDURE DIVISION.
+SET I TO 2 MOVE 3 TO T(I).
+CALL 'A' USING P.
+DISPLAY G ' ' T(I) ' ' V ' ' H P N.
+STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. A.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 H PIC 9 VALUE 0.
+01 L PIC 9 GLOBAL VALUE 1.
+LINKAGE SECTION.
+01 X PIC 99 GLOBAL.
+PROCEDURE DIVISION USING X.
+DISPLAY G ' ' T(I) T OF G(3) ' ' V '.'.
+SET ONE(1) TO TRUE. IF ONE(1) AND NOT ONE(I) DISPLAY 'one'.
+MOVE 4 TO C. MOVE 'vwxy' TO V. SET I UP BY 1.
+CALL 'B'. DISPLAY L X N.
+CALL 'B'. DISPLAY L X N.
+GOBACK.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. B.
+PROCEDURE DIVISION.
+DISPLAY R ' ' L X '-' V.
+ADD L TO X L. SORT T DESCENDING. SORT W DESCENDING.
+MOVE 3 TO C. STRING 'a' DELIMITED SIZE INTO V.
+CALL 'D' USING N L.
+SET I TO 1.
+END PROGRAM B.
+END PROGRAM A.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. D COMMON.
+DATA DIVISION.
+LINKAGE SECTION.
+01 Y PIC 99. 01 Z PIC 9.
+PROCEDURE DIVISION USING Y Z.
+ADD Z TO Y. MOVE ALL 'i' TO V.
+END PROGRAM D.
+END PROGRAM M.
+"#;
+
+#[test]
+fn global_data() {
+    let run_global = |text: &str| {
+        let mut out = Vec::new();
+        let result = run(&lowered_source(text).unwrap(), &mut out, &mut Vec::new());
+        let wrong = result.err().map(|e| match e {
+            Failure::Program { program, text, .. } => format!("{program}: {text}"),
+            Failure::Output(e) => e.to_string(),
+        });
+        String::from_utf8(out).unwrap() + &wrong.unwrap_or_default()
+    };
+    let expected = "737 37 ww.\none\n137 105-vwxy\n20612\n731 206-iii\n40816\n731 7 iii h0816\n";
+    assert_eq!(run_global(GLOBAL), expected);
+    let text = GLOBAL.replace("CALL 'A' USING P", "CALL 'A'");
+    assert!(run_global(&text).ends_with("2: X is used, but the program was called without it"));
+    let refused = |text: &str, expected: &str| {
+        let errors = lowered_source(text).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused(&GLOBAL.replace("01 C PIC 9 GLOBAL", "01 C PIC 9"), "C");
+    refused("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT A ASSIGN TO 'a'.\nDATA DIVISION.\nFILE SECTION.\nFD A EXTERNAL.\n01 AR PIC X.\n\
+        PROCEDURE DIVISION.\nOPEN INPUT A.", "EXTERNAL");
 }
 
 #[test]

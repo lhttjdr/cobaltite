@@ -89,10 +89,12 @@ impl Lowerer<'_> {
             self.starts.push(start);
             self.ends.push(end);
         }
-        if let Some(declaratives) = division.child_named("declaratives") {
-            if let Err(e) = self.describe_declaratives(&declaratives) {
-                self.fail(e);
-            }
+        let declaratives = division.child_named("declaratives");
+        if let Some(e) = declaratives.as_ref().and_then(|d| self.describe_declaratives(d).err()) {
+            self.fail(e);
+        }
+        self.assign_declaratives();
+        if let Some(declaratives) = declaratives {
             // Nothing gets here but by a PERFORM, or after an error.
             let entry = std::mem::replace(&mut self.current, self.blocks.len());
             self.block();

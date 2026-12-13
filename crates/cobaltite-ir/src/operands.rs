@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
-use cobaltite_semantics::Definition;
+use cobaltite_semantics::{Definition, ProgramId, Target};
 
 use crate::lower::Lowerer;
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
@@ -61,28 +61,29 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The level 88 which a name stands for, if it does.
-    pub fn condition_name(&self, node: &Rc<Tree>) -> Option<usize> {
-        match self.definition(&self.name(node).ok()?.node) {
-            Ok(Some(Definition::Condition(i))) => Some(i),
+    /// The level 88 which a name stands for, if it does, and its program.
+    pub fn condition_name(&self, node: &Rc<Tree>) -> Option<(ProgramId, usize)> {
+        match self.resolved(&self.name(node).ok()?.node) {
+            Ok(Some(Target { program, definition: Definition::Condition(i) })) => Some((program, i)),
             _ => None,
         }
     }
 
     /// The item which a level 88 is for, with the subscripts given to it.
-    pub fn conditional_variable(&self, node: &Rc<Tree>, condition: usize) -> Result<Place> {
+    pub fn conditional_variable(&self, node: &Rc<Tree>, (program, condition): (ProgramId, usize)) -> Result<Place> {
         let name = self.name(node)?;
         if name.modifier.is_some() {
             return unsupported(node);
         }
-        let item = self.program.conditions[condition].item;
-        self.place_of(Some(Definition::Item(item)), &name.node, self.subscripts(&name.subscripts)?)
+        let Some((_, there)) = self.around(program) else { return unsupported(node) };
+        let definition = Definition::Item(there.program.conditions[condition].item);
+        self.place_in(Some(Target { program, definition }), &name.node, self.subscripts(&name.subscripts)?)
     }
 
     pub fn place(&self, node: &Rc<Tree>) -> Result<Place> {
         let name = self.name(node)?;
         let subscripts = self.subscripts(&name.subscripts)?;
-        let mut place = self.place_of(self.definition(&name.node)?, &name.node, subscripts)?;
+        let mut place = self.place_in(self.resolved(&name.node)?, &name.node, subscripts)?;
         if let Some(m) = name.modifier {
             if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_))) {
                 return error(&m, format!("{} has no characters to take a part of", place.name));
@@ -239,11 +240,10 @@ impl Lowerer<'_> {
 
     fn named(&self, node: &Rc<Tree>) -> Result<Operand> {
         let name = self.name(node)?;
-        if let Some(Definition::Constant(i)) = self.definition(&name.node)? {
-            if !name.subscripts.is_empty() || name.modifier.is_some() {
-                return unsupported(node);
-            }
-            return self.literal_text(&self.program.constants[i].value, node);
+        if let Some(Target { program, definition: Definition::Constant(i) }) = self.resolved(&name.node)? {
+            let is_plain = name.subscripts.is_empty() && name.modifier.is_none();
+            let Some((_, there)) = self.around(program).filter(|_| is_plain) else { return unsupported(node) };
+            return self.literal_text(&there.program.constants[i].value, node);
         }
         Ok(Operand::Item(self.place(node)?))
     }

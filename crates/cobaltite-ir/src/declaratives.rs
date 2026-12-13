@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_semantics::{Definition, Target};
 
 use crate::lower::Lowerer;
 use crate::syntax::{error, nodes, only, parts, unsupported, upper, Result};
@@ -13,8 +14,6 @@ type Part = crate::syntax::Part;
 impl Lowerer<'_> {
     /// Finds out which sections are for which files.
     pub fn describe_declaratives(&mut self, declaratives: &Rc<Tree>) -> Result<()> {
-        // With the name of the file, or with a mode for all others.
-        let (mut by_file, mut by_mode): (Vec<(FileId, Declarative)>, Vec<Declarative>) = (Vec::new(), Vec::new());
         for &section in &self.program.flow.declaratives {
             let node = &self.program.procedures[section].node;
             let first = nodes(node).into_iter().find(|n| n.is_node_named("sentence"));
@@ -23,49 +22,72 @@ impl Lowerer<'_> {
             if !clause.is_node_named("errorDeclarative") {
                 return unsupported(&using);
             }
-            let (mut mode, mut files) = (None, Vec::new());
+            let (mut mode, mut files, mut is_global) = (None, Vec::new(), false);
             for p in parts(&clause) {
                 match p {
                     Part::Word(w) => match w.as_str() {
                         "AFTER" | "STANDARD" | "ERROR" | "EXCEPTION" | "PROCEDURE" | "ON" => {}
+                        "GLOBAL" => is_global = true,
                         "INPUT" => mode = Some(OpenMode::Input),
                         "OUTPUT" => mode = Some(OpenMode::Output),
                         "I-O" => mode = Some(OpenMode::Both),
                         "EXTEND" => mode = Some(OpenMode::Extend),
                         _ => return unsupported(&using),
                     },
-                    Part::Node(n) if n.is_node_named("fileName") => files.push((self.file(&n)?, n)),
+                    Part::Node(n) if n.is_node_named("fileName") => {
+                        self.file(&n)?;
+                        files.push(n);
+                    }
                     Part::Node(_) => return unsupported(&using),
                 }
             }
             if files.is_empty() && mode.is_none() {
                 return unsupported(&using);
             }
-            let new = Declarative { mode, first: self.starts[section], last: section };
+            let new = Declarative { mode, outer: 0, first: self.starts[section], last: section };
             if mode.is_some() {
-                if by_mode.iter().any(|d| d.mode == mode) {
+                if self.by_mode.iter().any(|d| d.0.mode == mode) {
                     return error(&using, "there are several declaratives for this mode");
                 }
-                by_mode.push(new.clone());
+                self.by_mode.push((new.clone(), is_global));
             }
-            for (file, name) in files {
-                if by_file.iter().any(|d| d.0 == file) {
+            for name in files {
+                let Some(Target { program, definition: Definition::File(file) }) = self.resolved(&name)? else { continue };
+                if self.by_file.iter().any(|d| d.0 == (program, file)) {
                     return error(&name, format!("there are several declaratives for {}", upper(&name)));
                 }
-                by_file.push((file, new.clone()));
+                self.by_file.push(((program, file), new.clone(), is_global));
             }
         }
         if self.program.flow.declaratives.len() != declaratives.children_named("declarativeSection").len() {
             return unsupported(declaratives);
         }
-        for (i, file) in self.files.iter_mut().enumerate() {
-            let Some(file) = file.as_mut().filter(|f| !f.is_for_sort) else { continue };
-            file.declaratives = match by_file.iter().find(|d| d.0 == i) {
-                Some((_, d)) => vec![d.clone()],
-                None => by_mode.clone(),
-            };
-        }
         Ok(())
+    }
+
+    /// Gives each file those which are for it: one for the file, or else those
+    /// for modes. After these come the GLOBAL ones of the program around this
+    /// one, and so on, unless one for the file is first wherever it is.
+    pub fn assign_declaratives(&mut self) {
+        for i in 0..self.files.len() {
+            let Some(file) = self.files[i].as_ref().filter(|f| !f.is_for_sort) else { continue };
+            let which = (self.described(i).0, file.outer.map_or(i, |o| o.1));
+            let mut all = Vec::new();
+            for (outer, l) in self.outwards().enumerate() {
+                let is_seen = |is_global: bool| is_global || outer == 0;
+                if let Some((_, d, _)) = l.by_file.iter().find(|d| d.0 == which && is_seen(d.2)) {
+                    if self.rules.finds_files_before_modes {
+                        all.clear();
+                    }
+                    all.push(Declarative { mode: None, outer, ..*d });
+                    break;
+                }
+                all.extend(l.by_mode.iter().filter(|d| is_seen(d.1)).map(|(d, _)| Declarative { outer, ..*d }));
+            }
+            if let Some(file) = &mut self.files[i] {
+                file.declaratives = all;
+            }
+        }
     }
 
     /// After an operation with a file: performs a declarative if one is

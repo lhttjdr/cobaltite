@@ -10,15 +10,23 @@ impl Display for Program {
     fn fmt(&self, f: &mut Formatter) -> Result {
         let parameters = self.parameters.join(", ");
         writeln!(f, "PROGRAM {}({parameters})  ({} bytes of data)", self.name, self.memory.len())?;
+        for (i, x) in self.externals.iter().enumerate() {
+            writeln!(f, "external {i}: {} ({} bytes)", x.name, x.size)?;
+        }
         for (i, x) in self.files.iter().enumerate() {
             writeln!(f, "file {i}: {} ({:?}) in {}, record {}", x.name, x.organization, x.assigned, x.record)?;
+            x.outer.iter().try_for_each(|(up, id)| writeln!(f, "    file {id} of the program {up} further out"))?;
             if let Some(k) = &x.keyed {
                 writeln!(f, "    {:?} by {}", k.access, if k.keys.is_empty() { "number" } else { "keys" })?;
                 k.keys.iter().try_for_each(|k| writeln!(f, "    key {}..{}", k.place.start, k.place.end))?;
             }
             for d in &x.declaratives {
                 let mode = d.mode.map_or(String::new(), |m| format!(" of {}", format!("{m:?}").to_lowercase()));
-                writeln!(f, "    after an error{mode}: {} to the end of {}", d.first, self.procedures[d.last])?;
+                write!(f, "    after an error{mode}: {} to the end of ", d.first)?;
+                match d.outer {
+                    0 => writeln!(f, "{}", self.procedures[d.last])?,
+                    up => writeln!(f, "#{}, of the program {up} further out", d.last)?,
+                }
             }
         }
         for (i, b) in self.blocks.iter().enumerate() {
@@ -263,7 +271,8 @@ fn number(n: Decimal) -> String {
 }
 
 /// With the address and the length, and `#` if it is a number. `p0:` is for
-/// those in the first parameter.
+/// those in the first parameter, `x0:` in the first EXTERNAL record, and `o1:`
+/// in the program around this one.
 impl Display for Place {
     fn fmt(&self, f: &mut Formatter) -> Result {
         write!(f, "{}", self.name)?;
@@ -276,8 +285,12 @@ impl Display for Place {
         }
         self.part.iter().try_for_each(|p| write!(f, "{p}"))?;
         write!(f, "{}", if matches!(&*self.kind, Kind::Number(_)) { "#" } else { "@" })?;
-        if let Area::Parameter(n) = self.area {
-            write!(f, "p{n}:")?;
+        match self.area {
+            Area::Own => {}
+            Area::Parameter(n) => write!(f, "p{n}:")?,
+            Area::External(n) => write!(f, "x{n}:")?,
+            Area::Outer(up) => write!(f, "o{up}:")?,
+            Area::OuterParameter(up, n) => write!(f, "o{up}p{n}:")?,
         }
         write!(f, "{}+{}", self.address, self.size)?;
         self.cut.iter().try_for_each(|c| write!(f, "-({} - {})*{}", c.max, c.count, c.stride))
