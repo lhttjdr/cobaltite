@@ -2,19 +2,23 @@
 //! IBM. All of it is what cobc 3.2 makes of them with its default
 //! configuration.
 
-use cobaltite_interp::{run_in, Failure, World};
+use cobaltite_interp::{run, run_in, Failure, World};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::Dialect;
 
 fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_with(source, cobaltite_semantics::Rules::of(dialect))
+}
+
+fn lowered_with(source: &str, rules: std::sync::Arc<cobaltite_semantics::Rules>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options::of(dialect));
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { rules: cobaltite_semantics::Rules::of(dialect), utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(Dialect::GnuCobol) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { rules, utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// What it displays, and then what is wrong, if anything.
@@ -67,6 +71,26 @@ fn data_without_values() {
                  02 V PIC X(2) VALUE 'v'.\n01 H VALUE 'h'.\n 02 H1 PIC 9(2).\n01 X PIC X(2).\n01 Y REDEFINES X PIC 9(2).";
     let zeros = "\0\0\0\0\0\0\0\0\0\0\0\0\0\0v ";
     check(data, "DISPLAY G DISPLAY H '[' X ']'.", "  \0\x0C0\0\x0C0  0 / v \nh [  ]\n", &format!("{zeros}\nh [\0\0]\n"));
+}
+
+/// With -std=mf all is spaces, whatever it is. Only items with SIGN SEPARATE are
+/// zero, and what is EXTERNAL or in a file is LOW-VALUES.
+#[test]
+fn data_without_values_as_spaces() {
+    let data = "01 A. 02 A1 PIC X. 02 A2 PIC S9(3) COMP-3. 02 A3 PIC S9(4) COMP. 02 A4 COMP-2. 02 A5 PIC 9 VALUE 5. 02 A6 INDEX.\n\
+                01 B. 02 B1 OCCURS 2. 03 B2 PIC X. 03 B3 PIC S9 SIGN LEADING SEPARATE. 03 B4 PIC 9 VALUE 7.\n\
+                01 C PIC X(3). 01 C1 REDEFINES C PIC X(5). 01 D PIC X(3). 01 D1 REDEFINES D. 02 D2 PIC S99 SIGN TRAILING SEPARATE.\n\
+                01 V VALUE 'v'. 02 V1 PIC S9 SIGN LEADING SEPARATE. 02 V2 PIC 9.\n\
+                01 E EXTERNAL. 02 E1 PIC 99 VALUE 12. 02 E2 PIC S9 SIGN LEADING SEPARATE.\n\
+                01 T. 02 T1 PIC 9 OCCURS 1 TO 4 DEPENDING ON N INDEXED BY I. 01 N PIC 9 VALUE 4.\n\
+                LOCAL-STORAGE SECTION. 01 L PIC 9(2). 01 M PIC S99 SIGN TRAILING SEPARATE.";
+    let text = source(data, "DISPLAY A '.' B '.' C1 '.' D '.' V '.' E '.' T '.' L '.' M '.' I ' ' RETURN-CODE.");
+    let names = ["GC".to_string(), "GC+MF".to_string()];
+    let rules = std::sync::Arc::new(cobaltite_semantics::Rules::load(&names, std::path::Path::new("")).unwrap());
+    let mut out = Vec::new();
+    run(&lowered_with(&text, rules).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    let expected = format!("{}5    . +07 +07.   \0\0.   .v  .\0\0\0\0.    .  .00+.+538976288 +000000000\n", " ".repeat(13));
+    assert_eq!(String::from_utf8(out).unwrap(), expected);
 }
 
 #[test]

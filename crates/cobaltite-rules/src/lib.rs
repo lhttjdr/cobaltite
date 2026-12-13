@@ -15,7 +15,7 @@ use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 pub use file::RuleError;
-pub use run::{ReturnCode, Run, RunRules};
+pub use run::{FirstValue, ReturnCode, Run, RunRules};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]

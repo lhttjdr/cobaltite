@@ -132,7 +132,7 @@ RULE SYNC-ADDRESS 01 0009
 RULE run.arithmetic exact
 RULE run.division-by-zero started
 RULE run.division-by-zero ignored
-RULE run.data-without-value other
+RULE run.data-without-value spaces
 RULE run.max-digits 18
 RULE run.max-digits 31
 RULE run.max-digits 38

@@ -314,7 +314,7 @@ fn search_program(r: &mut Random, gnucobol: bool) -> String {
         })
         .collect();
     let has_outer = r.below(2) == 0;
-    let most = 1 + r.below(12);
+    let most = 2 + r.below(11);
     s += "01 N PIC 9(3). 01 M PIC 9(3). 01 V PIC 9(3). 01 W PIC 9(3). 01 COUNTED PIC 9(3) VALUE 1.\n01 OTHERS. 02 FILLER PIC XXX OCCURS 20 INDEXED BY K.\n";
     s += match has_outer {
         true => "01 A. 02 O OCCURS 2 INDEXED BY OX.\n",

@@ -710,9 +710,6 @@ fn global_data() {
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
     refused(&GLOBAL.replace("01 C PIC 9 GLOBAL", "01 C PIC 9"), "C");
-    refused("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
-        SELECT A ASSIGN TO 'a'.\nDATA DIVISION.\nFILE SECTION.\nFD A EXTERNAL.\n01 AR PIC X.\n\
-        PROCEDURE DIVISION.\nOPEN INPUT A.", "EXTERNAL");
 }
 
 #[test]

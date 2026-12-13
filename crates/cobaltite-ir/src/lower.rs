@@ -6,6 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::FirstValue;
 use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
 use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, Target, Usage};
@@ -174,7 +175,7 @@ fn program<'a>(
         Vec::new()
     });
     l.storage(model);
-    let mut values = if rules.clears_data { l.cleared() } else { Vec::new() };
+    let mut values = l.cleared();
     values.extend(l.initial_values());
     l.describe_files();
     l.describe_outer_files();
@@ -379,6 +380,18 @@ impl<'a> Lowerer<'a> {
     fn cleared(&mut self) -> Vec<(usize, Vec<u8>)> {
         let p = self.program;
         let mut out = Vec::new();
+        let is_spaces = self.rules.first_value == FirstValue::Spaces;
+        match self.rules.first_value {
+            FirstValue::LowValues => return out,
+            FirstValue::Initialized => {}
+            FirstValue::Spaces => {
+                let records = self.records.iter().filter(|(&i, r)| r.0 == Area::Own && p.items[i].file.is_none() && p.items[i].redefines.is_none());
+                for (&i, r) in records {
+                    out.push((r.1, vec![b' '; p.items[i].layout.map_or(0, |l| l.total() as usize)]));
+                }
+                out.extend(self.indexes.iter().map(|&address| (address, vec![b' '; 4])));
+            }
+        }
         for (i, item) in p.items.iter().enumerate() {
             let record = p.record_of(i);
             let is_own = self.records.get(&record).is_some_and(|r| r.0 == Area::Own) && p.items[record].file.is_none();
@@ -391,6 +404,10 @@ impl<'a> Lowerer<'a> {
             }
             // What is all zero anyway.
             if matches!(item.usage, Usage::Float | Usage::Double | Usage::Pointer | Usage::ProcedurePointer | Usage::Index) {
+                continue;
+            }
+            let is_separate = item.sign.is_some_and(|s| s.separate);
+            if is_spaces && !is_separate {
                 continue;
             }
             match self.cleared_value(i) {
@@ -424,14 +441,14 @@ impl<'a> Lowerer<'a> {
     fn initial_values(&mut self) -> Vec<(usize, Vec<u8>)> {
         let p = self.program;
         let mut out = Vec::new();
-        if self.rules.clears_data {
+        if self.rules.first_value == FirstValue::Initialized {
             let mut first = [0; 4];
             self.index().put(&mut first, cobaltite_runtime::Decimal::new(1, 0), false, false);
             out.extend(self.indexes.iter().map(|&address| (address, first.to_vec())));
         }
         for (i, item) in p.items.iter().enumerate() {
             let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own);
-            if item.value.is_some() && p.items[p.record_of(i)].external && !self.rules.clears_data {
+            if item.value.is_some() && p.items[p.record_of(i)].external && self.rules.first_value == FirstValue::LowValues {
                 self.fail(Error { position: position(&item.node), text: "not supported: VALUE in an EXTERNAL record".into() });
             }
             if item.value.is_none() || !is_own {

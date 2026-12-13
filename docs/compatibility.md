@@ -182,6 +182,13 @@ leaves it out, and puts 16 in `SORT-RETURN`.
 `SORT` always keeps the order of records and of occurrences which have the same
 keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`.
 
+Programs can also be executed as with `-std=mf` of cobc 3.2, by `--rules GC,GC+MF`. All data without
+a `VALUE` starts as spaces then, even numbers of any `USAGE` and indexes. Only items with `SIGN SEPARATE`
+are zero, and `EXTERNAL` and file records are `LOW-VALUES`. Whether Micro Focus itself does the same
+is not known. An item of level 01 or 77 which redefines another one, and has `SIGN SEPARATE`, is
+zero from the start with cobc 3.2, even if the other one has a `VALUE`. This is taken for a mistake, and
+not followed.
+
 `SEARCH ALL` halves what is left of the table each time. The table has to be in order, and
 at most one occurrence can have the keys; otherwise it is not defined which one is found,
 if any. The manual of IBM does not tell where the index is if none is found. Both are

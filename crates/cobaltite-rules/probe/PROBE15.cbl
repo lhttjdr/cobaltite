@@ -11,6 +11,8 @@
                DISPLAY 'RULE run.data-without-value low-values'
            ELSE IF G = '   000'
                DISPLAY 'RULE run.data-without-value initialized'
+           ELSE IF G = SPACES
+               DISPLAY 'RULE run.data-without-value spaces'
            ELSE
                DISPLAY 'RULE run.data-without-value other'.
            STOP RUN.

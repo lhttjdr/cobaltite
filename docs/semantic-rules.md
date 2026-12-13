@@ -385,7 +385,7 @@ The programs from `PROBE13` on are for `run`, with one rule each:
 With cobc 3.2, the files which are made from the output with `-std=default`, `ibm` and
 `mf` agree with the built-in rules, whichever rules they extend. This also found two
 which were missing: with `-std=ibm` data without a `VALUE` is `LOW-VALUES`, and with
-`-std=mf` it is all spaces, even numbers, for which there is no rule. `cobaltite run`
+`-std=mf` it is all spaces, even `COMP` and indexes. `cobaltite run`
 finds its own rules as well, with those of `IBM` and `GC`. `PIC X` with `COMP-5`
 or `COMP-X` is only tried with up to 8 characters.
 

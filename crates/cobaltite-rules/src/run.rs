@@ -14,6 +14,20 @@ pub enum ReturnCode {
     Integer9,
 }
 
+/// What data without a VALUE has in it when a program starts. EXTERNAL records
+/// are LOW-VALUES in any case.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FirstValue {
+    LowValues,
+    /// What INITIALIZE puts there, and 1 in the indexes of tables. A VALUE in
+    /// an EXTERNAL record is not used.
+    Initialized,
+    /// Spaces, also in numbers of any USAGE and in indexes. Only items with
+    /// SIGN SEPARATE are zero, unless they redefine others. A VALUE in an
+    /// EXTERNAL record is not used.
+    Spaces,
+}
+
 /// Makes [`Run`], in which each rule may not be known, and [`RunRules`], in which
 /// all are, from one list: the field, what the key is under `run`, and the values
 /// it can have.
@@ -73,10 +87,9 @@ run_rules! {
     /// Without ON SIZE ERROR, division by zero leaves the targets as they
     /// are. Otherwise it ends the program.
     ignores_division_by_zero: bool = "division-by-zero", |v| choice(v, &[("error", false), ("ignored", true)]);
-    /// Items without a VALUE start as INITIALIZE makes them, the indexes of
-    /// tables with 1, and EXTERNAL records as LOW-VALUES even with a VALUE.
-    /// Otherwise all without one are LOW-VALUES.
-    clears_data: bool = "data-without-value", |v| choice(v, &[("low-values", false), ("initialized", true)]);
+    first_value: FirstValue = "data-without-value", |v| {
+        choice(v, &[("low-values", FirstValue::LowValues), ("initialized", FirstValue::Initialized), ("spaces", FirstValue::Spaces)])
+    };
     /// The digits which a number can have.
     max_digits: u32 = "max-digits", |v| digits(v, 38);
     return_code: ReturnCode = "return-code", |v| choice(v, &[("s9(4)-binary", ReturnCode::Binary4), ("s9(9)-comp-5", ReturnCode::Integer9)]);
