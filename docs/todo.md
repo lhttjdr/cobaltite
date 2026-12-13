@@ -97,7 +97,8 @@ It is not known for each of the names left over why it is reported.
 
 ## Small gaps of the command line and the desktop application
 
-- Built-in copybooks only work in the desktop application, not in the command line.
+- Built-in copybooks end in `.cpy`, so `COPY` does not find them in a project whose
+  `extensions` of copybooks do not have that.
 - The desktop application cannot be started with a file to open. This was the only
   feature of the Java version which seemed worth adding; its debug window and log
   levels did not.

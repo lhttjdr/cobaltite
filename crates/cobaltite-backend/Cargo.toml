@@ -10,6 +10,7 @@ description = "The real cobaltite_api::Backend: parses COBOL with the Koopa gram
 cobaltite-api = { path = "../cobaltite-api" }
 cobaltite-core = { path = "../cobaltite-core" }
 cobaltite-cobol = { path = "../cobaltite-cobol" }
+cobaltite-copybooks = { path = "../cobaltite-copybooks" }
 cobaltite-grammars = { path = "../cobaltite-grammars" }
 cobaltite-xpath = { path = "../cobaltite-xpath" }
 cobaltite-parser = { path = "../cobaltite-parser" }

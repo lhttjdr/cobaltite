@@ -10,9 +10,9 @@ use cobaltite_core::sources::canonical_name;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::{not_understood, text_of, Model};
 
-use crate::builtin;
 use crate::convert::Retained;
 use crate::semantics::place;
+use crate::session::copybook_paths;
 
 fn visit(node: &Rc<Tree>, f: &mut dyn FnMut(&Rc<Tree>)) {
     f(node);
@@ -78,7 +78,7 @@ pub(crate) fn calls(retained: &Retained) -> Vec<CallEntry> {
 /// The COPY statements, also those in copybooks. The extensions of copybooks
 /// must have been set (see `CobolFiles`).
 pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Vec<CopyEntry> {
-    let paths = builtin::copybook_paths(settings);
+    let paths = copybook_paths(settings);
     let mut out = Vec::new();
     if let Some(tree) = &retained.tree {
         visit(tree, &mut |n| {

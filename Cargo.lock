@@ -370,6 +370,7 @@ version = "0.1.0"
 dependencies = [
  "cobaltite-api",
  "cobaltite-cobol",
+ "cobaltite-copybooks",
  "cobaltite-core",
  "cobaltite-grammars",
  "cobaltite-parser",
@@ -384,6 +385,7 @@ name = "cobaltite-cli"
 version = "0.1.0"
 dependencies = [
  "cobaltite-cobol",
+ "cobaltite-copybooks",
  "cobaltite-core",
  "cobaltite-grammars",
  "cobaltite-interp",
@@ -402,6 +404,10 @@ dependencies = [
  "cobaltite-core",
  "cobaltite-grammars",
 ]
+
+[[package]]
+name = "cobaltite-copybooks"
+version = "0.1.0"
 
 [[package]]
 name = "cobaltite-core"

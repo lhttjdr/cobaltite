@@ -140,7 +140,7 @@ They are compared with the parameter only where it is known how they are passed:
 | Strict mode | `--strict` | ✔ |
 | `COPY`, `REPLACE`, `EXEC SQL INCLUDE` | `--preprocess` | ✔ |
 | Variables for conditional compilation | `-D` | ✘ |
-| Built-in copybooks | ✘ | ✔ |
+| Built-in copybooks | `--preprocess`, `--sql` | ✔ |
 | Record layouts | `layout` | ✔ |
 | Undefined and ambiguous names, wrong data descriptions | `check` | ✔ |
 | Code which is never executed | `check` | ✔ |

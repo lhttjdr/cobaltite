@@ -52,6 +52,11 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   [what is supported](docs/compatibility.md#translating-to-java).
   Notes tell where the program can lose digits.
 
+- Built-in copybooks for CICS, Db2, Pro\*COBOL, HiRDB, IBM MQ, OpenTP1 and
+  Language Environment, for when the vendor's are not at hand. Those of a project
+  always come first. The SQL precompiler has to be chosen: `sql` in a
+  `cobaltite.toml`, or `--sql`.
+
 ### Desktop application
 
 - Opens a folder as a project, proposes a `cobaltite.toml` for it, indexes all
@@ -64,8 +69,6 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   search for names in the whole project.
 - Record layouts, problems, XPath, and diagrams of the flow of control and of
   the flow of data: files, tables, CICS resources, IMS segments and programs.
-- Built-in copybooks for CICS, Db2, Pro\*COBOL, HiRDB, IBM MQ, OpenTP1 and
-  Language Environment, for when the vendor's are not at hand.
 - In English, Japanese and Chinese; light and dark.
 
 ### In editors
@@ -309,6 +312,7 @@ The programs are in [apps](apps), and the libraries they are made of in
 | `cobaltite-kg` | Reads `.kg` grammars |
 | `cobaltite-grammars` | The grammars |
 | `cobaltite-cobol` | COBOL source formats, lexing, text replacement |
+| `cobaltite-copybooks` | Copybooks of CICS, MQ, SQL precompilers and others |
 | `cobaltite-parser` | The COBOL parser with preprocessing: start here to use it as a library |
 | `cobaltite-xpath` | XPath 1.0 on syntax trees |
 | `cobaltite-semantics` | Data items, record layouts, name resolution |

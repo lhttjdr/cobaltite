@@ -7,10 +7,20 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use cobaltite_api::{ParserSettings, SqlPrecompiler};
-
 /// The GUI tells our copybooks by this folder (`isBuiltIn` in `paths.ts`).
 const FOLDER: &str = "cobaltite-builtin";
+
+/// An SQL precompiler which brings copybooks of its own. These have the same
+/// names for several, so it has to be said which one is meant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Precompiler {
+    /// Pro*COBOL.
+    Oracle,
+    /// That of Db2 for z/OS.
+    Db2,
+    /// That of Hitachi HiRDB.
+    HiRdb,
+}
 
 const ORACLE: &[(&str, &str)] = &[
     ("SQLCA.cpy", include_str!("../builtin/oracle/SQLCA.cpy")),
@@ -73,16 +83,17 @@ const XOPEN: &[(&str, &str)] = &[
     ("TXSTATUS.cpy", include_str!("../builtin/xopen/TXSTATUS.cpy")),
 ];
 
-/// The folders to search for copybooks. Those of the project come first.
-pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
-    let mut paths: Vec<PathBuf> = settings.copybook_paths.iter().map(PathBuf::from).collect();
+/// The folders with our copybooks. To be searched after those of the project,
+/// so that its own ones are found first.
+pub fn folders(sql: Option<Precompiler>) -> Vec<PathBuf> {
+    let mut paths = Vec::new();
     // If they cannot be written they are missing, which gets reported.
     let mut add = |name: &str, files| paths.extend(write(&cache().join(FOLDER).join(name), files));
-    match settings.sql {
-        SqlPrecompiler::None => {}
-        SqlPrecompiler::Oracle => add("oracle", ORACLE),
-        SqlPrecompiler::Db2 => add("db2", DB2),
-        SqlPrecompiler::HiRdb => add("hirdb", HIRDB),
+    match sql {
+        None => {}
+        Some(Precompiler::Oracle) => add("oracle", ORACLE),
+        Some(Precompiler::Db2) => add("db2", DB2),
+        Some(Precompiler::HiRdb) => add("hirdb", HIRDB),
     }
     // No setting for these: names with DFH are reserved for CICS.
     add("cics", CICS);

@@ -16,7 +16,7 @@ export function pathKey(p: string): string {
 
 export const samePath = (a: string, b: string): boolean => a === b || pathKey(a) === pathKey(b);
 
-/** Whether a copybook came with Cobaltite (see `builtin.rs`). */
+/** Whether a copybook came with Cobaltite (see the crate `cobaltite-copybooks`). */
 export const isBuiltIn = (p: string): boolean => /[\\/]cobaltite-builtin[\\/]/.test(p);
 
 export function isBelow(root: string, p: string): boolean {
