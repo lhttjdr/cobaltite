@@ -288,6 +288,8 @@ fn operation(o: &mut Operation, f: Change) {
         Operation::Start { .. } | Operation::SortBegin { .. } | Operation::SortUsing { .. } => {}
         Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortEnd { .. } => {}
         Operation::Return { .. } => {}
+        // Not supported: it is refused when its statement is translated.
+        Operation::Sql(_) => {}
     }
 }
 
@@ -371,6 +373,6 @@ fn condition(c: &mut Condition, f: Change) {
             operand(b, f);
         }
         Condition::Class(p, _) => place(p, f),
-        Condition::Always(_) | Condition::Failed | Condition::Succeeded => {}
+        Condition::Always(_) | Condition::Failed | Condition::Succeeded | Condition::Sql(_) => {}
     }
 }

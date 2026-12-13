@@ -65,6 +65,9 @@ pub(crate) struct Lowerer<'a> {
     pub ends: Vec<BlockId>,
     /// Phrases which belong to another statement than the one they are in.
     pub taken: Vec<Rc<Tree>>,
+    pub cursors: Vec<Cursor>,
+    /// For each SQL statement.
+    pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
     pub errors: Vec<Error>,
 }
 
@@ -167,6 +170,8 @@ fn program<'a>(
         starts: Vec::new(),
         ends: Vec::new(),
         taken: Vec::new(),
+        cursors: Vec::new(),
+        whenever: HashMap::new(),
         errors: Vec::new(),
     });
     l.check();
@@ -179,7 +184,13 @@ fn program<'a>(
     values.extend(l.initial_values());
     l.describe_files();
     l.describe_outer_files();
+    l.declared_cursors(&p.node);
+    crate::sql::whenever(&division, &mut Vec::new(), &mut l.whenever);
     l.entry_and_procedures(&division);
+    let sql_area = l.sql_area().unwrap_or_else(|e| {
+        l.fail(e);
+        SqlArea::default()
+    });
     for e in wrong_files(&l.blocks, |f| l.files[f].as_ref()) {
         l.fail(e);
     }
@@ -198,6 +209,8 @@ fn program<'a>(
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         externals: l.externals.clone(),
         data: l.data(),
+        cursors: std::mem::take(&mut l.cursors),
+        sql_area,
         files: l.files.iter().flatten().cloned().collect(),
         memory,
         local: std::mem::take(&mut l.local),
@@ -236,7 +249,7 @@ impl<'a> Lowerer<'a> {
 
     /// What was found wrong or not understood before.
     fn check(&mut self) {
-        for n in sem::not_understood(&self.program.node) {
+        for n in sem::not_understood(&self.program.node).iter().filter(|n| !crate::sql::is_only_text(n)) {
             let at = n.tokens.first().map(|t| {
                 let p = t.start();
                 Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line }

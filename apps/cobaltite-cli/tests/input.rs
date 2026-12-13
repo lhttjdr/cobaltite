@@ -50,3 +50,44 @@ fn running_with_a_description() {
     let (code, _, messages) = p.run(&["run", "--format", "FREE", "--input", "in.toml", "--input", "in.toml", "p.cob"]);
     assert_eq!((code, messages.as_str()), (2, "run takes only one --input.\n"));
 }
+
+const SQL: &str = "IDENTIFICATION DIVISION.
+PROGRAM-ID. Q.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    EXEC SQL INCLUDE SQLCA END-EXEC.
+01 TABNAME PIC X(8).
+01 ID-NO PIC S9(4) COMP VALUE 7.
+01 TXT PIC X(60).
+PROCEDURE DIVISION.
+MAIN SECTION.
+    EXEC SQL SELECT NAME INTO :TABNAME FROM CONFIG END-EXEC.
+    IF SQLCODE NOT = 0
+        PERFORM NONE
+    ELSE
+        STRING 'DELETE FROM ' TABNAME DELIMITED BY SIZE INTO TXT
+        PERFORM CLEAR
+    END-IF.
+    STOP RUN.
+CLEAR SECTION.
+    EXEC SQL EXECUTE IMMEDIATE :TXT END-EXEC.
+    DISPLAY 'CLEARED ' TABNAME.
+NONE SECTION.
+    EXEC SQL PREPARE S1 FROM 'DELETE FROM OLD' END-EXEC.
+    DISPLAY 'NONE'.
+";
+
+#[test]
+fn sql() {
+    let p = Place::new("sql");
+    p.write("q.cob", SQL);
+    p.write("in.toml", "format = 1\nother-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT ... FROM CONFIG'\nrows = [['T24']]\n");
+    let run = ["run", "--format", "FREE", "--preprocess", "--sql", "db2", "--input", "in.toml", "q.cob"];
+    assert_eq!(p.run(&run), (0, "CLEARED T24     \n".into(), String::new()));
+    let (code, out, messages) = p.run(&["run", "--format", "FREE", "--preprocess", "--sql", "db2", "q.cob"]);
+    assert_eq!((code, out.as_str()), (3, ""));
+    assert!(messages.contains("q.cob:11:5: EXEC SQL is only executed with a description of the input"), "{messages}");
+    // Not translated.
+    let (code, _, messages) = p.run(&["java", "--format", "FREE", "--preprocess", "--sql", "db2", "q.cob"]);
+    assert!(code == 1 && messages.contains("not supported"), "{messages}");
+}

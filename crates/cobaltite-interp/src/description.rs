@@ -1,6 +1,7 @@
 //! A description of the input of a program, as it is in a `.toml` file: what
 //! ACCEPT gets, where files are, what the first program is called with, the
-//! date and time, and what programs do which are not there.
+//! date and time, what programs do which are not there, and what a database
+//! answers.
 //!
 //! What a description does not tell is an error as soon as a program needs it.
 //! Whatever else should happen has to be chosen in the file.
@@ -9,6 +10,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use cobaltite_rules::{check_format, line_at, Problem};
 use cobaltite_runtime::functions::Now;
@@ -33,6 +35,11 @@ pub struct Description {
     pub(crate) parm: Option<String>,
     pub(crate) parameters: Vec<Parameter>,
     pub(crate) calls: Vec<Call>,
+    pub(crate) sql: Vec<Answer>,
+    /// For SQL statements without an answer, if they do not get anything.
+    pub(crate) other_sql: Option<Ending>,
+    /// The SQLCODE if there are no more rows.
+    pub(crate) not_found: i32,
 }
 
 #[derive(Clone, Debug)]
@@ -108,6 +115,95 @@ pub(crate) enum Does {
     IsMissing,
 }
 
+/// What an SQL statement gives.
+#[derive(Clone, Debug)]
+pub(crate) struct Answer {
+    /// See [`words`].
+    statement: Vec<String>,
+    /// The line in the file.
+    pub line: u32,
+    pub repeats: bool,
+    pub rows: Option<Rc<[Vec<Cell>]>>,
+    /// The host variables which a CALL sets.
+    pub sets: Vec<(ItemName, Value)>,
+    pub ending: Ending,
+}
+
+/// How an SQL statement ends.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Ending {
+    /// SQLCODE
+    pub code: i32,
+    /// SQLSTATE
+    pub state: Option<String>,
+    /// SQLERRMC
+    pub message: Option<String>,
+    /// SQLERRD(3)
+    pub rows: Option<i32>,
+}
+
+/// A value in a row.
+#[derive(Clone, Debug)]
+pub(crate) enum Cell {
+    Null,
+    Value(Value),
+}
+
+/// Stands for any words in the statement of an answer.
+const ANYTHING: &str = "...";
+
+/// The words and signs of an SQL statement. Those outside of quotes are in
+/// upper case, so that statements are the same if these are.
+pub(crate) fn words(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut rest = text;
+    while let Some(c) = rest.chars().next() {
+        let is_word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '#' | '$' | '@');
+        let length = match c {
+            '"' | '\'' => rest[1..].find(c).map_or(rest.len(), |i| i + 2),
+            _ if rest.starts_with(ANYTHING) => ANYTHING.len(),
+            _ if is_word(c) => rest.find(|c| !is_word(c)).unwrap_or(rest.len()),
+            _ => c.len_utf8(),
+        };
+        let (word, after) = rest.split_at(length);
+        match c {
+            _ if c.is_whitespace() => {}
+            '"' | '\'' => out.push(word.to_string()),
+            _ => out.push(word.to_uppercase()),
+        }
+        rest = after;
+    }
+    // Only programs which are not COBOL need it.
+    if out.last().is_some_and(|w| w == ";") {
+        out.pop();
+    }
+    out
+}
+
+impl Answer {
+    /// Whether it is for a statement with these words.
+    pub fn fits(&self, words: &[String]) -> bool {
+        let pattern = &self.statement;
+        let (mut i, mut j) = (0, 0);
+        // Where to go on if what comes after the last `...` is not there yet.
+        let mut again = None;
+        while j < words.len() {
+            if pattern.get(i).is_some_and(|w| w == ANYTHING) {
+                again = Some((i, j));
+                i += 1;
+            } else if pattern.get(i) == Some(&words[j]) {
+                (i, j) = (i + 1, j + 1);
+            } else if let Some((at, from)) = again {
+                again = Some((at, from + 1));
+                (i, j) = (at + 1, from + 1);
+            } else {
+                return false;
+            }
+        }
+        pattern[i..].iter().all(|w| w == ANYTHING)
+    }
+}
+
 /// Why a description cannot be used.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DescriptionError {
@@ -154,6 +250,9 @@ impl Description {
             parm: None,
             parameters: Vec::new(),
             calls: Vec::new(),
+            sql: Vec::new(),
+            other_sql: None,
+            not_found: 100,
         };
         for (key, item) in document.iter().filter(|(k, _)| *k != "format") {
             out.entry(key, item, text, folder).map_err(failed)?;
@@ -199,6 +298,26 @@ impl Description {
             }
             "parameters" => self.parameters = tables(key, item)?.into_iter().map(parameter).collect::<Read<_>>()?,
             "calls" => self.calls = tables(key, item)?.into_iter().map(|t| call(t, source)).collect::<Read<_>>()?,
+            "sql" => self.sql = tables(key, item)?.into_iter().map(|t| answer(t, source)).collect::<Read<_>>()?,
+            "other-sql" => {
+                let (mut ending, mut has_code) = (Ending::default(), false);
+                for (key, item) in table(key, item)?.iter() {
+                    has_code |= key == "sqlcode";
+                    if !ending.set(key, item)? {
+                        return Err(unknown(key, "other-sql", item));
+                    }
+                }
+                if !has_code {
+                    return Err(("other-sql needs sqlcode".into(), item.span()));
+                }
+                self.other_sql = Some(ending);
+            }
+            "not-found" => {
+                self.not_found = integer(key, item)?;
+                if self.not_found <= 0 {
+                    return Err(("not-found must be more than zero".into(), item.span()));
+                }
+            }
             _ => return Err((format!("{key} is not something which a description of the input has"), item.span())),
         }
         Ok(())
@@ -250,6 +369,66 @@ fn call((table, span): Entry, source: &str) -> Read<Call> {
         false => Does::Returns { sets, return_code: Decimal::new(return_code.unwrap_or(0) as i128, 0) },
     };
     Ok(Call { program, line: span.map_or(0, |s| line_at(source, &s)), repeats, does })
+}
+
+impl Ending {
+    /// Gives whether it has such a key.
+    fn set(&mut self, key: &str, item: &Item) -> Read<bool> {
+        match key {
+            "sqlcode" => self.code = integer(key, item)?,
+            "sqlstate" => {
+                let state = text(key, item)?;
+                if state.len() != 5 {
+                    return Err(("sqlstate must have 5 characters".into(), item.span()));
+                }
+                self.state = Some(state);
+            }
+            "message" => self.message = Some(text(key, item)?),
+            "row-count" => self.rows = Some(integer(key, item)?),
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+}
+
+fn answer((table, span): Entry, source: &str) -> Read<Answer> {
+    let (mut statement, mut rows, mut sets, mut repeats, mut has_code) = (None, None, Vec::new(), false, false);
+    let mut ending = Ending::default();
+    for (key, item) in table.iter() {
+        has_code |= key == "sqlcode";
+        match key {
+            "statement" => statement = Some(words(&text(key, item)?)),
+            "rows" => rows = Some(rows_of(item)?),
+            "sets" => sets = items(key, item)?,
+            "repeat" => repeats = yes_or_no(key, item)?,
+            _ if ending.set(key, item)? => {}
+            _ => return Err(unknown(key, "an answer of SQL", item)),
+        }
+    }
+    let Some(statement) = statement.filter(|s| !s.is_empty()) else {
+        return Err(("an answer of SQL must have a statement".into(), span));
+    };
+    if rows.is_none() && !has_code {
+        return Err(("an answer of SQL must have rows or sqlcode".into(), span));
+    }
+    if rows.is_some() && ending.code < 0 {
+        return Err(("there are no rows after an error, but sqlcode is negative".into(), span));
+    }
+    Ok(Answer { statement, line: span.map_or(0, |s| line_at(source, &s)), repeats, rows, sets, ending })
+}
+
+/// `[["A", 1], ["B", { null = true }]]`
+fn rows_of(item: &Item) -> Read<Rc<[Vec<Cell>]>> {
+    let wrong = |span| ("rows must be a list of rows, which are lists of values: [[\"A\", 1], [\"B\", { null = true }]]".to_string(), span);
+    let cell = |v: &Toml| {
+        if let Some(t) = v.as_inline_table().filter(|t| t.len() == 1 && t.contains_key("null")) {
+            return if t.get("null").and_then(Toml::as_bool) == Some(true) { Ok(Cell::Null) } else { Err(wrong(v.span())) };
+        }
+        let problem = || ("a value must be a text, a number, { hex = \"00FF\" } or { null = true }".to_string(), v.span());
+        value_in(v).map(Cell::Value).ok_or_else(problem)
+    };
+    let row = |v: &Toml| v.as_array().ok_or_else(|| wrong(v.span()))?.iter().map(cell).collect::<Read<Vec<_>>>();
+    item.as_array().ok_or_else(|| wrong(item.span()))?.iter().map(row).collect()
 }
 
 /// A table with the names of items, and what they get.

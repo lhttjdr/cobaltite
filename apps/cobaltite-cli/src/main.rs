@@ -59,7 +59,8 @@ Commands:
                                    without DD_ before it, or else by that name.
                                    Indexed files are kept as sequential ones.
                                    ACCEPT reads the standard input. With --input
-                                   all this comes from a file. The rules are
+                                   all this comes from a file, and what
+                                   EXEC SQL gives. The rules are
                                    those of --dialect, which can be IBM or GC,
                                    except that characters are not EBCDIC.
                                    Whatever is not supported is reported, and

@@ -17,7 +17,7 @@ type Part = crate::syntax::Part;
 /// Where statements go to which do not go to the next one.
 #[derive(Clone, Copy)]
 pub(crate) struct Context {
-    procedure: Option<ProcedureId>,
+    pub procedure: Option<ProcedureId>,
     pub next_sentence: BlockId,
     /// For the innermost inline PERFORM: after it, and its next iteration.
     inline: Option<(BlockId, BlockId)>,
@@ -199,6 +199,7 @@ impl Lowerer<'_> {
             "returnStatement" => self.return_statement(&s, context),
             "callStatement" => self.call(&s, context),
             "cancelStatement" => self.cancel(&s),
+            "execSQLStatement" => self.sql(&s, context),
             "stopStatement" if upper(&s) == "STOP RUN" => {
                 self.leave(End::Stop, &s);
                 Ok(())

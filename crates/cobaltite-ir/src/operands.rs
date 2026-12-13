@@ -333,7 +333,7 @@ fn is_all(subscript: &Rc<Tree>) -> bool {
 
 /// What is between the quotes, with double ones for single ones in it. `None`
 /// if it does not start with one, `Some(None)` if it is not right.
-fn unquoted(text: &str) -> Option<Option<String>> {
+pub(crate) fn unquoted(text: &str) -> Option<Option<String>> {
     let quote = text.chars().next().filter(|c| matches!(c, '"' | '\''))?;
     let inner = text[1..].strip_suffix(quote);
     Some(inner.and_then(|inner| {

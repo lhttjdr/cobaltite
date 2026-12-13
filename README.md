@@ -45,8 +45,8 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   `ACCEPT`, common intrinsic functions, tables of variable length, sequential
   files, and `CALL` between the given sources. What is [missing](#in-progress) is
   reported, and then nothing is executed. The input can be
-  [described in a file](docs/input.md): `ACCEPT`, files, parameters, the date, and
-  what programs return which are not there.
+  [described in a file](docs/input.md): `ACCEPT`, files, parameters, the date, what
+  programs return which are not there, and what `EXEC SQL` gives.
 - Translates programs to Java (`cobaltite java`) which is meant to be read and
   maintained: paragraphs become methods, groups classes, and comments are kept.
   This is for calculations, conditions, loops, paragraphs, sequential files and

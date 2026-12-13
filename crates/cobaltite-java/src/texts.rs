@@ -508,7 +508,7 @@ impl Translator<'_> {
                 };
                 Test::simple(format!("Cobol.{name}({})", self.text_of(p)?.full), negated)
             }
-            Condition::Failed | Condition::Succeeded => return self.no("this condition"),
+            Condition::Failed | Condition::Succeeded | Condition::Sql(_) => return self.no("this condition"),
         })
     }
 

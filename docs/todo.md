@@ -11,12 +11,10 @@ With given input the program could be executed up to each PREPARE and EXECUTE
 IMMEDIATE, where the whole text is in the variable.
 
 The interpreter (`cobaltite-interp`) executes a program with the input which a file
-describes, see [input.md](input.md). What is still needed, in this order:
+describes, see [input.md](input.md), also with the rows which SQL gives. It records the
+statements. What is still needed:
 
-1. EXEC SQL: record the statement, and return rows and SQLCODE from the
-   description. Often the name of a table is itself read from a table, so
-   without these rows the program does not get any further.
-2. In the picture, mark what was found this way, with the input which led to
+1. In the picture, mark what was found this way, with the input which led to
    it. It only holds for that input: another one can take another branch. The
    results of several inputs can be put together, but are still not all there
    can be.
@@ -143,6 +141,12 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    for expressions already.
 3. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Find out with a real compiler.
+
+Of `EXEC SQL`, these are refused: `SQLDA` and `DESCRIBE`, `FETCH` of several rows, and tables
+as host variables. With `--sql hirdb` the `SQLCA` which its preprocessor adds is not there. The
+answers in a [description](input.md#sql) cannot depend on what is in host variables.
+`EXEC CICS` is not executed, so a `COMMAREA` can only be given to a program which has it
+after `USING`.
 
 Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of

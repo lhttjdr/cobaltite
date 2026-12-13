@@ -23,6 +23,7 @@ mod rules;
 mod searching;
 mod sorting;
 mod show;
+mod sql;
 mod statements;
 mod strings;
 mod syntax;
@@ -39,6 +40,7 @@ use cobaltite_runtime::{Class, Decimal, Elementary, Figurative, Form, Kind};
 pub use data::Datum;
 pub use lower::{join, lower, Options};
 pub use rules::{FirstValue, Rules};
+pub use sql::{Cursor, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlOutcome, SqlText};
 
 pub type BlockId = usize;
 /// Index into [`Program::procedures`].
@@ -64,6 +66,10 @@ pub struct Program {
     /// Its items, in the order of the source.
     pub data: Vec<Datum>,
     pub files: Vec<File>,
+    /// Those of SQL.
+    pub cursors: Vec<Cursor>,
+    /// Where SQL statements tell how they ended.
+    pub sql_area: SqlArea,
     /// Its own data, as it is when the program starts.
     pub memory: Vec<u8>,
     /// The parts of the memory which are as at first in every call.
@@ -234,6 +240,8 @@ pub enum Operation {
     Return { file: FileId },
     /// The next call of these programs starts them anew.
     Cancel { programs: Vec<Operand> },
+    /// EXEC SQL. Sets [`Program::sql_area`].
+    Sql(Box<Sql>),
 }
 
 /// What UNSTRING puts a piece of the text into.
@@ -585,6 +593,8 @@ pub enum Condition {
     Failed,
     /// After a READ: not the same as not failed, as there can be errors.
     Succeeded,
+    /// How the last SQL statement ended.
+    Sql(SqlOutcome),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

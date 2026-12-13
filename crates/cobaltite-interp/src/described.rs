@@ -10,6 +10,7 @@ use cobaltite_runtime::{move_to, Figurative, Kind, Source};
 
 use crate::description::{Accept, Clock, Description, Does, ItemName, Parameter, Rest, Value};
 use crate::functions::written;
+use crate::sql::Statement;
 use crate::{Failure, Machine, Problem, Result1};
 
 /// A description, and how much of it was used.
@@ -18,11 +19,25 @@ pub struct Described {
     accepted: usize,
     /// How often each of the calls happened.
     calls: Vec<usize>,
+    /// How often each of the answers to SQL statements was given.
+    pub(crate) answers: Vec<usize>,
+    pub(crate) statements: Option<Vec<Statement>>,
 }
 
 impl Described {
     pub fn new(description: Description) -> Described {
-        Described { accepted: 0, calls: vec![0; description.calls.len()], description: Rc::new(description) }
+        let (calls, answers) = (vec![0; description.calls.len()], vec![0; description.sql.len()]);
+        Described { accepted: 0, calls, answers, statements: None, description: Rc::new(description) }
+    }
+
+    /// Also keeps the SQL statements which are executed.
+    pub fn recording(description: Description) -> Described {
+        Described { statements: Some(Vec::new()), ..Described::new(description) }
+    }
+
+    /// The SQL statements which were executed, with [`recording`](Self::recording).
+    pub fn statements(&self) -> &[Statement] {
+        self.statements.as_deref().unwrap_or_default()
     }
 
     pub fn description(&self) -> &Description {
@@ -39,6 +54,9 @@ impl Described {
         }
         for (c, _) in self.description.calls.iter().zip(&self.calls).filter(|(_, n)| **n == 0) {
             out.push(format!("the call of {} in line {}", c.program, c.line));
+        }
+        for (a, _) in self.description.sql.iter().zip(&self.answers).filter(|(_, n)| **n == 0) {
+            out.push(format!("the answer in line {}", a.line));
         }
         out
     }

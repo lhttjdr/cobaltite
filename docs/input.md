@@ -46,6 +46,9 @@ reported, as it can be a mistake.
 | `parm` | | the text of `PARM` in the job control. The program gets its length in two bytes, and then the text |
 | `parameters` | using a parameter is an error | see below; not together with `parm` |
 | `calls` | calling a program which is not there is an error, also with `ON EXCEPTION` | see below |
+| `sql` | executing SQL is an error | see below |
+| `other-sql` | SQL without an answer in `sql` is an error | see below |
+| `not-found` | 100 | the `SQLCODE` if there is no row (left), such as 1403 for Oracle |
 
 Files which the program writes are written. `DISPLAY` is not changed by the description.
 
@@ -78,3 +81,54 @@ call of it, in the order of the file. With `repeat = true` it is for all calls f
 be in what it passes `BY REFERENCE`. What is not in `sets` keeps its value.
 `return-code` goes into `RETURN-CODE`; it is 0 if it is not there, as for a program which does
 not set it. With `missing = true` the program cannot be called, as for `ON EXCEPTION`.
+
+## SQL
+
+There is no database, and nothing here knows what a statement does: `EXEC SQL` gets what the
+file has for its text. Without a description, programs with it are not executed.
+
+```toml
+other-sql = { sqlcode = 0, row-count = 1 }   # for INSERT, COMMIT, PREPARE...
+
+[[sql]]
+statement = "SELECT TABNAME INTO ... FROM CONFIG WHERE ..."
+rows = [["CUST2024"]]
+
+[[sql]]                                      # opens a cursor
+statement = "SELECT NAME, CITY FROM CUST2024"
+rows = [["SMITH", "BERN"], ["MEIER", { null = true }]]
+
+[[sql]]
+statement = "DELETE FROM CUST2024 ..."
+sqlcode = -911
+sqlstate = "40001"
+```
+
+`statement` is compared word by word, without regard to upper and lower case, spaces and line
+ends; `...` stands for any words. It can be the statement as it is in the program, such as
+`OPEN C1` or `EXECUTE S1 ...`, or the one which that executes: the query of the cursor, or the
+text given to `PREPARE` or `EXECUTE IMMEDIATE`. Each entry is for one execution, in the order of
+the file, and with `repeat = true` for all from then on.
+
+| Statement | What it needs |
+| --- | --- |
+| `SELECT ... INTO`, `VALUES ... INTO`, `SET :A = ...` | `rows` with one row, or with none for "not found" |
+| `OPEN` | `rows`, which the `FETCH` statements get one after another |
+| `FETCH`, `CLOSE` | nothing, if the cursor is open; but can have its own entry |
+| `CALL` with host variables | `sqlcode`, and `sets` with those which it changes: `sets = { WS-RATE = 1.08 }` |
+| Any other | `sqlcode`; if it has no entry, what `other-sql` says |
+
+With `rows`, `sqlcode` is 0 if it is not there. A row has a value for each host variable, for a
+structure one for each item in it. `{ null = true }` needs an indicator, and leaves the variable as
+it was. These can be there as well:
+
+- `sqlstate`: without it `00000` or `02000` for 0 and "not found". For any other `SQLCODE` it is
+  an error if it is not there, and one of the programs uses `SQLSTATE`.
+- `row-count`: for `SQLERRD(3)`, with the same rule, after `INSERT`, `UPDATE`, `DELETE` and `MERGE`.
+- `message`: for `SQLERRM`, which is empty without it.
+
+After `COMMIT` a cursor without `WITH HOLD`, and after `ROLLBACK` any, can be closed or not,
+depending on the database. So a `FETCH` needs its own entry then. Opening a cursor which
+is open is an error for the same reason.
+
+The copybook of the `SQLCA` has to be found, with `--preprocess`, or `--sql` for the built-in one.
