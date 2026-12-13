@@ -406,6 +406,91 @@ fn external_data() {
     assert!(outcome(&text, Dialect::GnuCobol, b"").ends_with("E2 has 5 bytes in S2, but 4 bytes in the program before"));
 }
 
+/// A program T and a program S which it calls: for each what is in SELECT, the
+/// FD, the WORKING-STORAGE and what it does. `@` is the file.
+fn two_programs(all: [[&str; 4]; 2]) -> String {
+    let one = |id: &str, [select, fd, data, procedure]: [&str; 4]| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             {select}\nDATA DIVISION.\nFILE SECTION.\n{fd}\nWORKING-STORAGE SECTION.\n01 S PIC XX VALUE '--'. {data}\n\
+             PROCEDURE DIVISION.\n{procedure}\nEND PROGRAM {id}.\n"
+        )
+    };
+    let [t, s] = all;
+    one("T", t) + &one("S", s)
+}
+
+/// They are open for all programs which have them, with the same record.
+#[test]
+fn external_files() {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-x", std::process::id()));
+    let select = "SELECT F ASSIGN TO '@' STATUS S.";
+    let fd = "FD F EXTERNAL.\n01 R PIC X(4).";
+    let run = |all: [[&str; 4]; 2], dialect: Dialect| {
+        let _ = std::fs::remove_file(&file);
+        outcome(&two_programs(all).replace('@', &file.display().to_string()), dialect, b"").replace('\0', "0")
+    };
+    let check = |all: [[&str; 4]; 2], gnucobol: &str, ibm: &str| {
+        assert_eq!(run(all, Dialect::GnuCobol), gnucobol);
+        assert_eq!(run(all, Dialect::Ibm), ibm);
+    };
+    // Each has its own FILE STATUS. For GnuCOBOL, CANCEL closes the file.
+    let t = "DISPLAY R OPEN OUTPUT F MOVE 'abcd' TO R CALL 'S' DISPLAY S R WRITE R DISPLAY S CANCEL 'S' CANCEL 'S' WRITE R DISPLAY S\n\
+        CLOSE F DISPLAY S OPEN INPUT F READ F CALL 'S2' DISPLAY S R STOP RUN.\nIDENTIFICATION DIVISION. PROGRAM-ID. S2.\n\
+        PROCEDURE DIVISION. DISPLAY 'S2'.\nEND PROGRAM S2.";
+    let s = "DISPLAY S Q2 WRITE Q DISPLAY S OPEN OUTPUT F DISPLAY S MOVE 'wxyz' TO Q.";
+    let s = [select, "FD F EXTERNAL.\n01 Q. 02 Q1 PIC XX. 02 Q2 PIC XX.", "", s];
+    check([[select, fd, "", t], s], "0000\n--cd\n00\n41\n00wxyz\n00\n48\n42\nS2\n00abcd\n", "0000\n--cd\n00\n41\n00wxyz\n00\n00\n00\nS2\n00abcd\n");
+    let initial = two_programs([[select, fd, "", "OPEN OUTPUT F CALL 'S' WRITE R DISPLAY S."], [select, fd, "", "MOVE 'abcd' TO R."]]);
+    let initial = initial.replace("PROGRAM-ID. S.", "PROGRAM-ID. S INITIAL.").replace('@', &file.display().to_string());
+    assert_eq!(outcome(&initial, Dialect::GnuCobol, b""), "48\n");
+    assert_eq!(outcome(&initial, Dialect::Ibm, b""), "00\n");
+
+    // The case of the name in SELECT.
+    let t = [select, fd, "", "MOVE 'abcd' TO R CALL 'S'."];
+    check([t, ["SELECT f ASSIGN TO '@' STATUS S.", fd, "", "DISPLAY R."]], "0000\n", "abcd\n");
+    check([t, [select, "FD f EXTERNAL.\n01 R PIC X(4).", "", "DISPLAY R."]], "abcd\n", "abcd\n");
+
+    // The declarative is that of the program with the statement, also for a mode
+    // in which the other one opened the file.
+    let declared = |name: &str, then: &str| format!(
+        "DECLARATIVES. D SECTION. USE AFTER ERROR ON OUTPUT. DISPLAY '{name}'. END DECLARATIVES. MAIN SECTION. {then}"
+    );
+    let (t, s) = (declared("dT", "OPEN OUTPUT F CALL 'S' READ F."), declared("dS", "READ F."));
+    check([["SELECT F ASSIGN TO '@'.", fd, "", &t], ["SELECT F ASSIGN TO '@'.", fd, "", &s]], "dS\ndT\n", "dS\ndT\n");
+
+    // What a key and a length are in has to be EXTERNAL.
+    let select = "SELECT F ASSIGN TO '@' RELATIVE ACCESS DYNAMIC RELATIVE KEY K.";
+    let key = "01 K PIC 9 EXTERNAL.";
+    let t = "MOVE 2 TO K OPEN OUTPUT F MOVE 'two' TO R WRITE R MOVE 3 TO K WRITE R FROM 'thre' CLOSE F OPEN INPUT F MOVE 2 TO K CALL 'S' DISPLAY K.";
+    let s = "READ F DISPLAY R ADD 1 TO K READ F DISPLAY R.";
+    check([[select, fd, key, t], [select, fd, key, s]], "two \nthre\n3\n", "two \nthre\n3\n");
+    let own = two_programs([[select, fd, "01 K PIC 9.", t], [select, fd, key, s]]);
+    assert_eq!(lowered(&own, Dialect::GnuCobol).unwrap_err()[0], "not supported: the file F is EXTERNAL, but K is not");
+
+    // ADVANCING in one of them is for all.
+    let select = "SELECT F ASSIGN TO '@' STATUS S.";
+    let t = [select, fd, "", "OPEN OUTPUT F WRITE R FROM 'aaaa' CALL 'S' WRITE R FROM 'cccc' CLOSE F."];
+    let s = [select, fd, "", "WRITE R FROM 'bbbb' AFTER 1 WRITE R FROM 'eeee'."];
+    assert_eq!(run([t, s], Dialect::GnuCobol), "");
+    assert_eq!(std::fs::read(&file).unwrap(), b"aaaa\nbbbbeeeecccc\n");
+    let no = |what: &str| format!("not supported: {what} the EXTERNAL file F, which another program writes with ADVANCING");
+    assert_eq!(run([t, s], Dialect::Ibm), no("writing without ADVANCING to"));
+    assert_eq!(run([[select, fd, "", "OPEN INPUT F."], s], Dialect::GnuCobol), no("reading"));
+
+    // It has to be described in the same way.
+    let t = [select, fd, "", "CALL 'S'."];
+    for (s, what) in [
+        ([select, "FD F EXTERNAL.\n01 R PIC X(3).", "", "EXIT."], "the length of its records"),
+        (["SELECT F ASSIGN TO 'other'.", fd, "", "EXIT."], "what it is assigned to"),
+        (["SELECT F ASSIGN TO '@' LINE SEQUENTIAL.", fd, "", "EXIT."], "its organization"),
+    ] {
+        let expected = format!("not supported: {what} is not the same for the EXTERNAL file F in T and in S");
+        check([t, s], &expected, &expected);
+    }
+    let _ = std::fs::remove_file(&file);
+}
+
 /// SORT leaves out files which it cannot open. For IBM that is an error.
 #[test]
 fn sorting_without_files() {

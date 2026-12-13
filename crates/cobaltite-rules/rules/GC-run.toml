@@ -28,6 +28,8 @@ too-large-length = "cut"
 status = "gnucobol"
 declaratives-after-close = "yes"
 first-declarative = "for-the-file"
+external-names = "same-case"
+external-after-cancel = "closed"
 
 [run.sort]
 missing-files = "left-out"

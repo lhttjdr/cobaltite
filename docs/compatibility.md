@@ -203,6 +203,15 @@ error itself, ends the program with an error too. COBOL does not define that;
 GnuCOBOL executes it again. For IBM the program goes on after a declarative also if
 the error is what its manual calls a critical one, for which that does not tell.
 
+An `EXTERNAL` file is the same for all programs which have it. Each sets its own
+`FILE STATUS`, and executes its own declaratives. `CANCEL` closes such files with cobc
+3.2, as does the end of an `INITIAL` program; by the manual of IBM it only closes the others.
+That also wants the descriptions to agree, with a `RELATIVE KEY` which is `EXTERNAL`. cobc
+does not check this, and takes the description of the first program, with its item for `DEPENDING ON`,
+but not its `RELATIVE KEY`; this is refused. If a program writes such a file
+with `ADVANCING`, it has lines for all of them. For IBM a program without `ADVANCING`
+cannot write it then, as it is not known what happens.
+
 For indexed and relative files some things of cobc 3.2 are taken for mistakes, and
 not followed: a sequential `DELETE` or `REWRITE` of a relative file goes by the
 `RELATIVE KEY` and not by the record which was read, `REWRITE` makes a relative
@@ -241,7 +250,7 @@ file with `ACCESS DYNAMIC`.
 | `OCCURS DEPENDING ON` with something after it or within a table | ✘ |
 | `GLOBAL` data, files and declaratives | ✔ |
 | `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
-| `EXTERNAL` files | ✘ |
+| `EXTERNAL` files | ✔ if all programs describe them in the same way, and the items with their names, keys and lengths are `EXTERNAL` as well |
 | `EXEC SQL`, `EXEC CICS`, `EXEC DLI` | ✘ |
 | `XML` and `JSON` statements, object-oriented COBOL | ✘ |
 

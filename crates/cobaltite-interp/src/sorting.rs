@@ -165,6 +165,7 @@ impl<'a> Machine<'a> {
 
     /// Opens a file of USING or GIVING. `false` if it is left out.
     fn sort_open(&mut self, id: FileId, path: &std::path::Path, mode: OpenMode) -> Result1<bool> {
+        self.check_print(id, "SORT with", false)?;
         let status = self.file(id).open(path, mode);
         if status[0] != b'0' && self.rules().sorts_without_files {
             self.set_sort_return(FAILED)?;

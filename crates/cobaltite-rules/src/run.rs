@@ -142,6 +142,13 @@ run_rules! {
     /// a program further in. Otherwise the one further in comes first.
     finds_files_before_modes: bool = "files.first-declarative", |v| choice(v, &[("innermost", false), ("for-the-file", true)]);
 
+    /// The names of EXTERNAL files are the same only if their case is. That of
+    /// other EXTERNAL data never matters.
+    external_files_have_case: bool = "files.external-names", |v| choice(v, &[("any-case", false), ("same-case", true)]);
+    /// CANCEL of a program closes the EXTERNAL files which it describes, as does
+    /// the end of an INITIAL one. Otherwise only its own files are closed.
+    cancel_closes_externals: bool = "files.external-after-cancel", |v| choice(v, &[("open", false), ("closed", true)]);
+
     /// SORT leaves out files which it cannot open, with 16 in SORT-RETURN,
     /// which is only set by it. Otherwise it is an error, and the program can
     /// end a SORT itself with 16 in SORT-RETURN.

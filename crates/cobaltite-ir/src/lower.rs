@@ -302,6 +302,13 @@ impl<'a> Lowerer<'a> {
                     Some(n) => (Area::Parameter(n), 0),
                     None => continue,
                 },
+                _ if item.file.is_some_and(|f| self.external_name(f).is_some()) => {
+                    let file = item.file.expect("it has one");
+                    let name = self.external_name(file).expect("it is EXTERNAL");
+                    let size = p.files[file].records.iter().filter_map(|&r| p.items[r].layout).map(|l| l.total() as usize).max();
+                    self.externals.push(External { name, size: size.unwrap_or(0), of_file: true });
+                    (Area::External(self.externals.len() - 1), 0)
+                }
                 _ if item.external => match self.external(i) {
                     Ok(n) => (Area::External(n), 0),
                     Err(e) => {
@@ -352,8 +359,15 @@ impl<'a> Lowerer<'a> {
             _ => return unsupported(&item.node),
         };
         let size = self.layout(id, &item.node)?.total() as usize;
-        self.externals.push(External { name, size });
+        self.externals.push(External { name, size, of_file: false });
         Ok(self.externals.len() - 1)
+    }
+
+    /// If one of the files of the program is EXTERNAL, its name as SELECT has it.
+    pub fn external_name(&self, file: FileId) -> Option<String> {
+        let file = &self.program.files[file];
+        file.description.as_ref().filter(|d| d.has_child("externalClause"))?;
+        Some(text_of(&*file.select.as_ref()?.child_named("selectClause")?.child_named("fileName")?))
     }
 
     fn index(&self) -> Number {

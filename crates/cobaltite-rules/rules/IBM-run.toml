@@ -28,6 +28,8 @@ too-large-length = "error"
 status = "ibm"
 declaratives-after-close = "no"
 first-declarative = "innermost"
+external-names = "any-case"
+external-after-cancel = "open"
 
 [run.sort]
 missing-files = "error"
