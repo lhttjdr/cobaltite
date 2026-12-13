@@ -498,7 +498,12 @@ fn functions_of_characters() {
     check(data, "IF FUNCTION UPPER-CASE(X) = ' ABC X' DISPLAY 'Y' END-IF DISPLAY LENGTH OF X.", "Y\n000000008\n");
     fails(data, "DISPLAY FUNCTION UPPER-CASE(S)(I:2).", "the result of the function(2:2) is not within its 2 characters");
     refused(data, "MOVE FUNCTION LENGTH(X) TO X.", "moving the number from a function to X");
-    refused(data, "COMPUTE N = FUNCTION SQRT(4).", "FUNCTION SQRT(4)");
+    refused(data, "COMPUTE N = FUNCTION NUMVAL-F('4').", "FUNCTION NUMVAL-F('4')");
+    check(data, "DISPLAY FUNCTION CHAR(I + 64) FUNCTION CONCATENATE(X 'q' X(2:2)) '|'.", "A abC x  qab|\n");
+    check(data, "DISPLAY FUNCTION SUBSTITUTE('baab' 'ab' 'x' 'a' 'c') FUNCTION SUBSTITUTE('aaaa' 'aa' 'b' 'a' 'c').", "bcxbb\n");
+    refused(data, "DISPLAY FUNCTION SUBSTITUTE('a' 'b').", "SUBSTITUTE needs a text and then pairs of them");
+    fails(data, "DISPLAY FUNCTION CHAR(I - 2).", "0 is not a valid argument of the function");
+    check(data, "COMPUTE N = FUNCTION TEST-NUMVAL(' 1 2') * 10 + FUNCTION TEST-NUMVAL-C('$1,2') DISPLAY N.", "0040\n");
 }
 
 #[test]
@@ -523,6 +528,63 @@ fn functions_of_numbers() {
     fails(data, "COMPUTE N = FUNCTION INTEGER-OF-DATE(20230229).", "20230229 is not a valid argument of the function");
     fails(data, "COMPUTE N = FUNCTION MOD(I, 0).", "division by zero");
     refused(data, "COMPUTE N = FUNCTION MOD(A, 2).", "MOD needs integers");
+}
+
+#[test]
+fn functions_of_dates_and_parts() {
+    let data = "01 N PIC S9(8).\n01 M PIC S9(5)V99.\n01 X PIC X(21).";
+    let whole = |e: &str, expected: &str| check(data, &format!("COMPUTE N = {e} DISPLAY N."), &format!("{expected}\n"));
+    whole("FUNCTION YEAR-TO-YYYY(51, 50, 2000)", "+00001951");
+    whole("FUNCTION DATE-TO-YYYYMMDD(851003, 120, 2002)", "+20851003");
+    whole("FUNCTION DAY-TO-YYYYDDD(85276, -20, 2002)", "+01885276");
+    whole("FUNCTION TEST-DATE-YYYYMMDD(20231301) * 10 + FUNCTION TEST-DAY-YYYYDDD(2023366)", "+00000022");
+    check(data, "COMPUTE M = FUNCTION FRACTION-PART(-3.75) + FUNCTION SIGN(-3.75) DISPLAY M.", "-00001.75\n");
+    fails(data, "COMPUTE N = FUNCTION YEAR-TO-YYYY(100).", "100 is not a valid argument of the function");
+    // This year is 2024, and the program was compiled just before it started.
+    let now = "COMPUTE N = FUNCTION YEAR-TO-YYYY(74) DISPLAY N COMPUTE N = FUNCTION YEAR-TO-YYYY(75) DISPLAY N\n\
+               MOVE FUNCTION WHEN-COMPILED TO X DISPLAY X.";
+    assert_eq!(run_with(data, now, b"").unwrap(), "+00002074\n+00001975\n2024022913050907+0100\n");
+}
+
+/// IBM computes the whole expression in floating point if such a function is
+/// in it, and rounds the result: see "Fixed-point contrasted with
+/// floating-point arithmetic" in the Enterprise COBOL Programming Guide.
+/// There was no such compiler to compare with.
+#[test]
+fn floating_point() {
+    let data = "01 N PIC S9(5)V99.\n01 I PIC 9(4) VALUE 10.\n01 A PIC 9(18) VALUE 999999999999999999.\n01 Z PIC 9 VALUE 0.\n\
+                01 LOAN PIC 9(9)V99 VALUE 15000.\n01 INTEREST PIC 9(9)V99 VALUE .12.";
+    let is = |e: &str, expected: &str| check(data, &format!("COMPUTE N = {e} DISPLAY N."), &format!("{expected}\n"));
+    is("FUNCTION SQRT(2) * FUNCTION SQRT(2)", "+00002.00");
+    // Rounded, also without ROUNDED. And 1 / 3 has all its digits.
+    is("FUNCTION SQRT(3)", "+00001.73");
+    is("FUNCTION EXP(1)", "+00002.72");
+    is("1 / 3 * FUNCTION SQRT(90000)", "+00100.00");
+    is("FUNCTION SQRT(1 / 4)", "+00000.50");
+    is("A * A * FUNCTION SQRT(4) / A / A", "+00002.00");
+    // An example in the same manual.
+    is("LOAN * FUNCTION ANNUITY((INTEREST / 12) 36)", "+00498.21");
+    is("FUNCTION PRESENT-VALUE(.1 100 200 300)", "+00481.59");
+    is("FUNCTION MEAN(1 2 4) + FUNCTION MEDIAN(1 2 4 7)", "+00005.33");
+    // One with an integer as its result is computed on its own.
+    is("FUNCTION INTEGER(FUNCTION SQRT(I)) / 2", "+00001.50");
+    is("FUNCTION MAX(FUNCTION SQRT(I) 3)", "+00003.16");
+    check(data, "MOVE FUNCTION LOG10(I) TO N DISPLAY N ADD FUNCTION PI TO N DISPLAY N.", "+00001.00\n+00004.14\n");
+    check(data, "IF FUNCTION SQRT(16) = 4 AND 4 < FUNCTION SQRT(I + 7) DISPLAY 'Y' ELSE DISPLAY 'N'.", "Y\n");
+    check(data, "COMPUTE N = FUNCTION SQRT(4) / Z ON SIZE ERROR DISPLAY 'SE' END-COMPUTE.", "SE\n");
+    fails(data, "COMPUTE N = FUNCTION SQRT(Z - 1.5).", "-1.5 is not a valid argument of the function");
+    fails(data, "COMPUTE N = FUNCTION LOG(Z).", "0 is not a valid argument of the function");
+    refused(data, "COMPUTE N = FUNCTION MOD(FUNCTION SQRT(I), 2).", "MOD needs integers");
+}
+
+#[test]
+fn random() {
+    let data = "01 A PIC V9(9).\n01 B PIC V9(9).\n01 I PIC 9(3).";
+    let same = "COMPUTE A = FUNCTION RANDOM(7) COMPUTE B = FUNCTION RANDOM IF A = B DISPLAY 'SAME' END-IF\n\
+                COMPUTE B = FUNCTION RANDOM(7) IF A = B DISPLAY 'AGAIN'.";
+    check(data, same, "AGAIN\n");
+    check(data, "COMPUTE A = FUNCTION RANDOM COMPUTE B = FUNCTION RANDOM(0) IF A = B DISPLAY 'ZERO'.", "ZERO\n");
+    fails(data, "COMPUTE A = FUNCTION RANDOM(-1).", "-1 is not a valid argument of the function");
 }
 
 #[test]

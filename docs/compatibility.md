@@ -168,6 +168,14 @@ does with its default configuration. Where the two differ is listed in
 of range end the program with an error for both, and so does a file of `USING` or
 `GIVING` which cannot be read or written.
 
+By the rules of IBM an expression with a function like `SQRT`, `MEAN` or `ANNUITY`
+in it is computed in floating point as a whole, and the result is rounded, as the
+Programming Guide says. But it is binary floating point and not the hexadecimal
+one of the mainframe, so the 16th digit can differ. By the rules of GnuCOBOL these
+functions have 96 digits. Invalid arguments such as `SQRT(-1)` end the program for
+both, where cobc gives zero. `RANDOM` has numbers of its own, and `WHEN-COMPILED` is
+when the program was started.
+
 For indexed and relative files some things of cobc 3.2 are taken for mistakes, and
 not followed: a sequential `DELETE` or `REWRITE` of a relative file goes by the
 `RELATIVE KEY` and not by the record which was read, `REWRITE` makes a relative
@@ -193,8 +201,9 @@ file with `ACCESS DYNAMIC`.
 | Declaratives, reports | ✘ |
 | `ACCEPT` from the standard input, the date and the time | ✔ |
 | Screens, `ACCEPT` from the environment | ✘ |
-| Intrinsic functions for characters, dates, integers, `NUMVAL`, `SUM`, `MAX` and the like | ✔ |
-| Other intrinsic functions, such as `SQRT` | ✘ |
+| All intrinsic functions of COBOL 85 | ◐ `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` only for numbers |
+| `ABS`, `BYTE-LENGTH`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `E`, `EXP`, `EXP10`, `FRACTION-PART`, `PI`, `SIGN`, `SUBSTITUTE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TRIM`, `YEAR-TO-YYYY` | ✔ |
+| Other intrinsic functions, the subscript `ALL`, `DISPLAY` of a function which gives a number | ✘ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items | ✔ |
 | `COMP-1`, `COMP-2`, national items, pointers | ✘ |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |

@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::Repr;
+use cobaltite_runtime::{Elementary, Repr, MAX_DIGITS};
 
 use crate::lower::Lowerer;
 use crate::operands::{as_number, shape, Value};
@@ -20,6 +20,31 @@ fn function_in(node: &Rc<Tree>) -> Option<Rc<Tree>> {
         node = only(&node).ok()?;
     }
     Some(node).filter(|n| n.is_node_named("identifier_format1"))
+}
+
+/// The functions of numbers, besides those in [`elementary`].
+const OF_NUMBERS: &[&str] = &[
+    "ABS", "ANNUITY", "DATE-OF-INTEGER", "DATE-TO-YYYYMMDD", "DAY-OF-INTEGER", "DAY-TO-YYYYDDD", "E", "FACTORIAL",
+    "FRACTION-PART", "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY", "INTEGER-PART", "MAX", "MEAN", "MEDIAN",
+    "MIDRANGE", "MIN", "MOD", "ORD-MAX", "ORD-MIN", "PI", "PRESENT-VALUE", "RANDOM", "RANGE", "REM", "SIGN",
+    "STANDARD-DEVIATION", "SUM", "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "VARIANCE", "YEAR-TO-YYYY",
+];
+
+fn elementary(name: &str) -> Option<Elementary> {
+    Some(match name {
+        "SQRT" => Elementary::SquareRoot,
+        "EXP" => Elementary::Exponential,
+        "EXP10" => Elementary::PowerOfTen,
+        "LOG" => Elementary::Logarithm,
+        "LOG10" => Elementary::DecimalLogarithm,
+        "SIN" => Elementary::Sine,
+        "COS" => Elementary::Cosine,
+        "TAN" => Elementary::Tangent,
+        "ASIN" => Elementary::ArcSine,
+        "ACOS" => Elementary::ArcCosine,
+        "ATAN" => Elementary::ArcTangent,
+        _ => return None,
+    })
 }
 
 impl Lowerer<'_> {
@@ -42,13 +67,29 @@ impl Lowerer<'_> {
             if arguments.len() == n { Ok(()) } else { error(node, format!("{name} needs {n} arguments")) }
         };
         let text = |function: TextFunction| -> Result<Value> {
-            count((function != TextFunction::CurrentDate) as usize)?;
-            let argument = arguments.first().map(|a| self.characters(a)).transpose()?;
+            let (mut texts, mut number) = (Vec::new(), None);
+            if function == TextFunction::Character {
+                count(1)?;
+                number = Some(self.integer(&arguments[0], &name)?);
+            } else {
+                texts = arguments.iter().map(|a| self.characters(a)).collect::<Result<Vec<_>>>()?;
+            }
+            match function {
+                TextFunction::CurrentDate | TextFunction::WhenCompiled => count(0)?,
+                TextFunction::Concatenate if !texts.is_empty() => {}
+                TextFunction::Substitute if texts.len() >= 3 && texts.len() % 2 == 1 => {}
+                TextFunction::Substitute => return error(node, format!("{name} needs a text and then pairs of them")),
+                _ => count(1)?,
+            }
             let part = node.child_named("referenceModifier").map(|m| self.modifier(&m)).transpose()?;
-            Ok(Value::Operand(Operand::Function(Box::new(TextCall { function, argument, part }))))
+            Ok(Value::Operand(Operand::Function(Box::new(TextCall { function, arguments: texts, number, part }))))
         };
         match (name.as_str(), side.as_deref()) {
             ("CURRENT-DATE", None) => return text(TextFunction::CurrentDate),
+            ("WHEN-COMPILED", None) => return text(TextFunction::WhenCompiled),
+            ("CHAR", None) => return text(TextFunction::Character),
+            ("CONCATENATE" | "CONCAT", None) => return text(TextFunction::Concatenate),
+            ("SUBSTITUTE", None) => return text(TextFunction::Substitute),
             ("UPPER-CASE", None) => return text(TextFunction::UpperCase),
             ("LOWER-CASE", None) => return text(TextFunction::LowerCase),
             ("REVERSE", None) => return text(TextFunction::Reverse),
@@ -59,7 +100,7 @@ impl Lowerer<'_> {
             return unsupported(node);
         }
         // Those with characters.
-        if matches!(name.as_str(), "LENGTH" | "BYTE-LENGTH" | "ORD" | "NUMVAL" | "NUMVAL-C") {
+        if matches!(name.as_str(), "LENGTH" | "BYTE-LENGTH" | "ORD" | "NUMVAL" | "NUMVAL-C" | "TEST-NUMVAL" | "TEST-NUMVAL-C") {
             count(1)?;
             let operand = match name.as_str() {
                 "LENGTH" | "BYTE-LENGTH" => self.operand(&arguments[0])?,
@@ -79,11 +120,20 @@ impl Lowerer<'_> {
                     if self.program.pictures.decimal_point_is_comma {
                         return unsupported(node);
                     }
-                    (NumberFunction::Numval { with_currency: name == "NUMVAL-C" }, form(18, 12))
+                    let with_currency = name.ends_with("-C");
+                    if name.starts_with("TEST") {
+                        (NumberFunction::NumvalError { with_currency }, form(9, 0))
+                    } else {
+                        (NumberFunction::Numval { with_currency }, form(18, 12))
+                    }
                 }
             };
             let call = NumberCall { function, text: Some(operand), numbers: Vec::new(), form };
             return Ok(Value::Expression(Expression::Function(Box::new(call))));
+        }
+        // Before the arguments are found to be no numbers.
+        if !OF_NUMBERS.contains(&name.as_str()) && elementary(&name).is_none() {
+            return unsupported(node);
         }
         let mut numbers = Vec::new();
         let mut forms = Vec::new();
@@ -104,11 +154,14 @@ impl Lowerer<'_> {
         };
         let sum = forms.iter().copied().reduce(|a, b| Form::of_sum(a, b, widest.decimals)).unwrap_or(widest);
         let digits = |integer| Form { integer, decimals: 0 };
+        // There can be more. It matters only for what IBM has in fixed point.
+        let float = Form { integer: 18, decimals: 12 };
+        let has_float = numbers.iter().any(Expression::is_float);
         let some = || if numbers.is_empty() { count(1) } else { Ok(()) };
         let (function, form) = match name.as_str() {
             "ABS" => (NumberFunction::Absolute, count(1).map(|_| widest)?),
-            "INTEGER" => (NumberFunction::Integer, count(1).map(|_| digits(widest.integer + 1))?),
-            "INTEGER-PART" => (NumberFunction::IntegerPart, count(1).map(|_| digits(widest.integer))?),
+            "INTEGER" => (NumberFunction::Integer, count(1).map(|_| digits(if has_float { MAX_DIGITS } else { widest.integer + 1 }))?),
+            "INTEGER-PART" => (NumberFunction::IntegerPart, count(1).map(|_| digits(if has_float { MAX_DIGITS } else { widest.integer }))?),
             "MOD" => (NumberFunction::Modulo, integers(2).map(|_| widest)?),
             "REM" => (NumberFunction::Remainder, count(2).map(|_| widest)?),
             "MAX" => (NumberFunction::Maximum, some().map(|_| widest)?),
@@ -122,9 +175,54 @@ impl Lowerer<'_> {
             "DATE-OF-INTEGER" => (NumberFunction::DateOfInteger, integers(1).map(|_| digits(8))?),
             "INTEGER-OF-DAY" => (NumberFunction::IntegerOfDay, integers(1).map(|_| digits(7))?),
             "DAY-OF-INTEGER" => (NumberFunction::DayOfInteger, integers(1).map(|_| digits(7))?),
-            _ => return unsupported(node),
+            "TEST-DATE-YYYYMMDD" => (NumberFunction::DateError, integers(1).map(|_| digits(1))?),
+            "TEST-DAY-YYYYDDD" => (NumberFunction::DayError, integers(1).map(|_| digits(1))?),
+            "YEAR-TO-YYYY" | "DATE-TO-YYYYMMDD" | "DAY-TO-YYYYDDD" => {
+                if !(1..=3).contains(&numbers.len()) {
+                    return error(node, format!("{name} needs 1 to 3 arguments"));
+                }
+                integers(numbers.len())?;
+                let (rest, n) = match name.as_str() {
+                    "YEAR-TO-YYYY" => (1, 4),
+                    "DATE-TO-YYYYMMDD" => (10000, 8),
+                    _ => (1000, 7),
+                };
+                (NumberFunction::FullYear { rest }, digits(n))
+            }
+            "SIGN" => (NumberFunction::Sign, count(1).map(|_| digits(1))?),
+            "FRACTION-PART" => (NumberFunction::FractionPart, count(1).map(|_| Form { integer: 0, ..widest })?),
+            "PI" => (NumberFunction::Pi, count(0).map(|_| float)?),
+            "E" => {
+                count(0)?;
+                numbers.push(Expression::Number(Decimal::new(1, 0)));
+                (NumberFunction::Elementary(Elementary::Exponential), float)
+            }
+            "MEAN" => (NumberFunction::Mean, some().map(|_| float)?),
+            "MEDIAN" => (NumberFunction::Median, some().map(|_| float)?),
+            "MIDRANGE" => (NumberFunction::Midrange, some().map(|_| float)?),
+            "VARIANCE" => (NumberFunction::Variance, some().map(|_| float)?),
+            "STANDARD-DEVIATION" => (NumberFunction::StandardDeviation, some().map(|_| float)?),
+            "ANNUITY" if forms.get(1).is_some_and(|f| f.decimals > 0) => {
+                return error(node, "ANNUITY needs an integer for the periods");
+            }
+            "ANNUITY" => (NumberFunction::Annuity, count(2).map(|_| float)?),
+            "PRESENT-VALUE" if numbers.len() < 2 => return error(node, "PRESENT-VALUE needs a rate and amounts"),
+            "PRESENT-VALUE" => (NumberFunction::PresentValue, float),
+            "RANDOM" if numbers.is_empty() => (NumberFunction::Random, float),
+            "RANDOM" => (NumberFunction::Random, integers(1).map(|_| float)?),
+            _ => match elementary(&name) {
+                Some(e) => (NumberFunction::Elementary(e), count(1).map(|_| float)?),
+                None => return unsupported(node),
+            },
         };
         Ok(Value::Expression(Expression::Function(Box::new(NumberCall { function, text: None, numbers, form }))))
+    }
+
+    /// An argument which has to be an integer.
+    fn integer(&self, node: &Rc<Tree>, function: &str) -> Result<Expression> {
+        let mut e = as_number(self.value(node)?, node)?;
+        let wanted = crate::operands::decimals(&e);
+        if shape(&mut e, wanted).decimals > 0 { error(node, format!("{function} needs integers")) } else { Ok(e) }
     }
 
     /// The bytes of something, known now if it always has as many.

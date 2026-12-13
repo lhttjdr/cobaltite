@@ -13,8 +13,10 @@
 
 mod decimal;
 mod edit;
+mod elementary;
 mod exact;
 pub mod files;
+mod float;
 pub mod functions;
 pub mod keyed;
 mod moves;
@@ -23,7 +25,9 @@ pub mod text;
 
 pub use decimal::{Decimal, Form, MAX_DIGITS};
 pub use edit::Editing;
+pub use elementary::Elementary;
 pub use exact::{Arithmetic, Exact};
+pub use float::Float;
 pub use moves::{class_test, compare, display, figurative_bytes, move_to, Class, Figurative, Source};
 pub use number::{Number, Repr, SignPlace};
 

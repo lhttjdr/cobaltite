@@ -2,7 +2,7 @@
 
 use std::cmp::Ordering;
 
-use crate::{Decimal, Fault, Form, MAX_DIGITS};
+use crate::{Arithmetic, Decimal, Elementary, Fault, Form, MAX_DIGITS};
 
 /// Local time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -112,6 +112,34 @@ pub fn day_of_integer(n: i128) -> Option<i128> {
     Some(year as i128 * 1000 + n - integer_of(year, 1, 1) + 1)
 }
 
+/// YEAR-TO-YYYY: the year with these last two digits in the 100 years which end
+/// `later` years after this one.
+pub fn full_year(year: i128, later: i128, now: i128) -> Option<i128> {
+    let last = now.checked_add(later)?;
+    let is_valid = (0..=99).contains(&year) && (1601..=9999).contains(&now) && (1700..=9999).contains(&last);
+    is_valid.then(|| last - (last - year).rem_euclid(100))
+}
+
+/// TEST-DATE-YYYYMMDD: 1 if the year is wrong, 2 for the month, 3 for the day.
+pub fn date_error(date: i128) -> i128 {
+    let (year, month) = (date.div_euclid(10000), date.rem_euclid(10000) / 100);
+    match integer_of_date(date) {
+        Some(_) => 0,
+        None if !(1601..=9999).contains(&year) => 1,
+        None if !(1..=12).contains(&month) => 2,
+        None => 3,
+    }
+}
+
+/// TEST-DAY-YYYYDDD: 1 if the year is wrong, 2 for the day.
+pub fn day_error(day: i128) -> i128 {
+    match integer_of_day(day) {
+        Some(_) => 0,
+        None if !(1601..=9999).contains(&day.div_euclid(1000)) => 1,
+        None => 2,
+    }
+}
+
 /// NUMVAL: a number with spaces around it and its sign, which can be after
 /// it, also as CR or DB. `with_currency`: NUMVAL-C, which also allows `$` and
 /// commas.
@@ -151,6 +179,52 @@ pub fn numval(text: &[u8], with_currency: bool) -> Option<Decimal> {
     Some(Decimal::new(if negative == Some(true) { -value } else { value }, decimals.len() as i32))
 }
 
+/// TEST-NUMVAL: 0 if [`numval`] gets a number from it, or else the position of
+/// the first character which is wrong. It is the one after the last if
+/// something is missing.
+pub fn numval_error(text: &[u8], with_currency: bool) -> usize {
+    let at = |i: usize| text.get(i).map(u8::to_ascii_uppercase);
+    let after_spaces = |mut i: usize| {
+        while at(i) == Some(b' ') {
+            i += 1;
+        }
+        i
+    };
+    let mut i = after_spaces(0);
+    let has_sign = matches!(at(i), Some(b'+' | b'-'));
+    if has_sign {
+        i = after_spaces(i + 1);
+    }
+    if with_currency && at(i) == Some(b'$') {
+        i = after_spaces(i + 1);
+    }
+    let (mut digits, mut has_point) = (0, false);
+    loop {
+        match at(i) {
+            Some(b'0'..=b'9') if digits < 18 => digits += 1,
+            Some(b'.') if !has_point && (i == 0 || at(i - 1) != Some(b',')) => has_point = true,
+            Some(b',') if with_currency && digits > 0 && !has_point => {}
+            _ => break,
+        }
+        i += 1;
+    }
+    if digits == 0 || at(i - 1) == Some(b',') {
+        return i + 1;
+    }
+    i = after_spaces(i);
+    if !has_sign {
+        i = match (at(i), at(i + 1)) {
+            (Some(b'+' | b'-'), _) => i + 1,
+            (Some(b'C'), Some(b'R')) | (Some(b'D'), Some(b'B')) => i + 2,
+            // The second letter is wrong.
+            (Some(b'C' | b'D'), _) => return i + 2,
+            _ => i,
+        };
+        i = after_spaces(i);
+    }
+    if i == text.len() { 0 } else { i + 1 }
+}
+
 /// What GnuCOBOL makes of a number which is typed in: spaces and commas do not
 /// matter, and nothing at all is zero.
 pub fn typed_number(text: &[u8]) -> Option<Decimal> {
@@ -183,6 +257,114 @@ pub fn remainder(a: Decimal, b: Decimal, down: bool) -> Result<Decimal, Fault> {
     let rest = x % y;
     let rest = if down && rest != 0 && (rest < 0) != (y < 0) { rest + y } else { rest };
     Ok(Decimal::new(rest, decimals))
+}
+
+/// What follows is for numbers without a limit to their digits, or in floating
+/// point, for which the form does not matter.
+const ANY: Form = Form { integer: 15, decimals: 15 };
+
+fn whole<N: Arithmetic>(n: usize) -> N {
+    Decimal::new(n as i128, 0).into()
+}
+
+pub fn mean<N: Arithmetic>(numbers: &[N]) -> Result<N, Fault> {
+    let sum = numbers.iter().try_fold(whole::<N>(0), |a, b| a.sum(b, ANY))?;
+    sum.quotient(&whole(numbers.len()), ANY)
+}
+
+/// The one in the middle, or the mean of the two there.
+pub fn median<N: Arithmetic>(numbers: &[N]) -> Result<N, Fault> {
+    let mut sorted = numbers.to_vec();
+    sorted.sort_by(N::order);
+    let n = sorted.len();
+    if n % 2 == 1 { Ok(sorted.swap_remove(n / 2)) } else { mean(&sorted[n / 2 - 1..=n / 2]) }
+}
+
+/// The mean of the least and the greatest.
+pub fn midrange<N: Arithmetic>(numbers: &[N]) -> Result<N, Fault> {
+    let mut sorted = numbers.to_vec();
+    sorted.sort_by(N::order);
+    mean(&[sorted[0].clone(), sorted[sorted.len() - 1].clone()])
+}
+
+pub fn variance<N: Arithmetic>(numbers: &[N]) -> Result<N, Fault> {
+    let middle = mean(numbers)?.opposite();
+    let squares = numbers.iter().map(|n| {
+        let distance = n.sum(&middle, ANY)?;
+        distance.product(&distance, ANY)
+    });
+    mean(&squares.collect::<Result<Vec<_>, _>>()?)
+}
+
+pub fn standard_deviation<N: Arithmetic>(numbers: &[N]) -> Result<N, Fault> {
+    Ok(variance(numbers)?.apply(Elementary::SquareRoot)?.expect("squares are not negative"))
+}
+
+/// The most periods for which something is computed.
+const MOST_PERIODS: i128 = 10_000;
+
+/// ANNUITY: what to pay after each period for a loan of 1. `None` for invalid
+/// arguments.
+pub fn annuity<N: Arithmetic>(rate: &N, periods: i128) -> Result<Option<N>, Fault> {
+    let (zero, one) = (whole::<N>(0), whole::<N>(1));
+    if rate.order(&zero).is_lt() || !(1..=MOST_PERIODS).contains(&periods) {
+        return Ok(None);
+    }
+    if rate.order(&zero).is_eq() {
+        return one.quotient(&whole(periods as usize), ANY).map(Some);
+    }
+    let step = one.sum(rate, ANY)?;
+    let mut factor = one.clone();
+    for _ in 0..periods {
+        factor = factor.product(&step, ANY)?;
+    }
+    let rest = one.sum(&one.quotient(&factor, ANY)?.opposite(), ANY)?;
+    rate.quotient(&rest, ANY).map(Some)
+}
+
+/// PRESENT-VALUE: of amounts which are paid after one period each.
+pub fn present_value<N: Arithmetic>(rate: &N, amounts: &[N]) -> Result<Option<N>, Fault> {
+    let step = whole::<N>(1).sum(rate, ANY)?;
+    if !step.order(&whole(0)).is_gt() {
+        return Ok(None);
+    }
+    let (mut sum, mut factor) = (whole::<N>(0), whole::<N>(1));
+    for a in amounts {
+        factor = factor.product(&step, ANY)?;
+        sum = sum.sum(&a.quotient(&factor, ANY)?, ANY)?;
+    }
+    Ok(Some(sum))
+}
+
+/// RANDOM: goes on from the state, which at first is the seed. Between zero
+/// and one, and neither of them. Each compiler has numbers of its own.
+pub fn random(state: &mut u64) -> Decimal {
+    // SplitMix64, which is in the public domain.
+    *state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    let mut x = *state;
+    x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    x ^= x >> 31;
+    const DIGITS: u32 = 15;
+    Decimal::new(1 + (x % (10u64.pow(DIGITS) - 1)) as i128, DIGITS as i32)
+}
+
+/// SUBSTITUTE: at each position the first pair is taken which fits.
+pub fn substitute(text: &[u8], pairs: &[(Vec<u8>, Vec<u8>)]) -> Vec<u8> {
+    let (mut out, mut at) = (Vec::new(), 0);
+    while at < text.len() {
+        match pairs.iter().find(|(old, _)| !old.is_empty() && text[at..].starts_with(old)) {
+            Some((old, new)) => {
+                out.extend(new);
+                at += old.len();
+            }
+            None => {
+                out.push(text[at]);
+                at += 1;
+            }
+        }
+    }
+    out
 }
 
 /// FACTORIAL, as far as there are digits for it.
@@ -218,6 +400,48 @@ mod tests {
         assert_eq!((n("12CR"), n(" 7 -"), n(".5"), n("5.")), (Some((-12, 0)), Some((-7, 0)), Some((5, 1)), Some((5, 0))));
         assert_eq!((n(""), n("."), n("1 2"), n("-1-"), n("1,2"), n("A")), (None, None, None, None, None, None));
         assert_eq!(numval(b" -$1,234.5", true).map(|n| (n.value, n.scale)), Some((-12345, 1)));
+    }
+
+    /// What NUMVAL takes is what TEST-NUMVAL has nothing against.
+    #[test]
+    fn wrong_characters() {
+        let alphabet = b"1 .+-CRD$,";
+        for with_currency in [false, true] {
+            for n in 0..alphabet.len().pow(5) * 2 {
+                let (mut text, mut rest) = (Vec::new(), n);
+                while rest > 0 {
+                    text.push(alphabet[rest % alphabet.len()]);
+                    rest /= alphabet.len();
+                }
+                let is_number = numval(&text, with_currency).is_some();
+                assert_eq!(is_number, numval_error(&text, with_currency) == 0, "{:?}", String::from_utf8_lossy(&text));
+            }
+        }
+        // As cobc 3.2 has them.
+        for (text, at) in [("1 2", 3), (" ", 2), ("+", 2), ("-1-", 3), ("1.2.3", 4), ("12C", 4), ("12A", 3), (" 12 CR ", 0)] {
+            assert_eq!(numval_error(text.as_bytes(), false), at, "{text:?}");
+        }
+        assert_eq!((numval_error(&[b'1'; 18], false), numval_error(&[b'1'; 20], false)), (0, 19));
+    }
+
+    #[test]
+    fn years() {
+        // The examples in the Language Reference of IBM.
+        for (now, year, later, full) in [(2002, 85, 120, 2085), (2002, 85, -20, 1885), (2002, 85, 10, 1985), (1994, 98, -10, 1898)] {
+            assert_eq!(full_year(year, later, now), Some(full));
+        }
+        assert_eq!((full_year(50, 50, 2000), full_year(51, 50, 2000), full_year(100, 50, 2000)), (Some(2050), Some(1951), None));
+        assert_eq!([20230229, 20231301, 15000101, 20230101].map(date_error), [3, 2, 1, 0]);
+        assert_eq!([2023366, 1500001, 2023365, -1].map(day_error), [2, 1, 0, 1]);
+    }
+
+    #[test]
+    fn random_numbers() {
+        let mut state = 1;
+        let numbers: Vec<f64> = (0..1000).map(|_| random(&mut state).value as f64 / 1e15).collect();
+        assert!(numbers.iter().all(|n| *n > 0.0 && *n < 1.0));
+        assert!((numbers.iter().sum::<f64>() / 1000.0 - 0.5).abs() < 0.05);
+        assert_eq!(random(&mut 1).value as f64 / 1e15, numbers[0]);
     }
 
     #[test]

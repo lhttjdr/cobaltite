@@ -202,7 +202,8 @@ impl Display for End {
 impl Display for TextCall {
     fn fmt(&self, f: &mut Formatter) -> Result {
         write!(f, "{:?}(", self.function)?;
-        self.argument.iter().try_for_each(|a| write!(f, "{a}"))?;
+        list(f, &self.arguments)?;
+        self.number.iter().try_for_each(|n| write!(f, "{n}"))?;
         write!(f, ")")?;
         self.part.iter().try_for_each(|p| write!(f, "{p}"))
     }
