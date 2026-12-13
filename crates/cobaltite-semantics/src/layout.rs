@@ -55,7 +55,8 @@ impl Layouter<'_> {
         let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
         // Clauses we do not handle, or text the grammar skipped.
         if let (None, Some(c)) = (item.type_of, ["typeNameTypeClause", "sameAsClause"].iter().find_map(|c| node.child_named(c))) {
-            let other = ["typeName", "dataName"].iter().find_map(|n| c.child_named(n)).map(|n| name_of(&n)).unwrap_or_default();
+            let other: Vec<String> = ["typeName", "dataName", "qualifier"].iter().filter_map(|n| c.child_named(n)).map(|n| name_of(&n)).collect();
+            let other = other.join(" ");
             let what = if c.is_node_named("sameAsClause") { "one item" } else { "TYPEDEF" };
             let text = format!("the length of {name} is not known: there is no {what} {other} before it");
             self.p.issue(Certainty::Unsure, &node, text);

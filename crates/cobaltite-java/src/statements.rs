@@ -4,9 +4,13 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Condition, End, Expression, Operand, Operation, Operator, Place, Relation, Store};
-use cobaltite_runtime::{Decimal, Kind, Repr};
+use cobaltite_ir::{
+    Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Relation, Store,
+};
+use cobaltite_runtime::{Kind, Repr};
 
+use crate::areas::assigned;
+use crate::data::expression;
 use crate::names::Scope;
 use crate::numbers::{field_type, Num, Type, PRIMARY};
 use crate::places::{literal, number_of};
@@ -59,11 +63,13 @@ pub(crate) struct Method {
     /// Names of variables, and those of fields.
     pub names: Scope,
     loops: Vec<Loop>,
-    switches: usize,
+    pub switches: usize,
     /// NEXT SENTENCE needs a label on the sentence.
     skips_sentence: bool,
     restarts: bool,
     reach: Option<Reach>,
+    /// What the statement sets was cleared right before, see `take_clearing`.
+    pub is_cleared: bool,
 }
 
 impl Method {
@@ -141,13 +147,15 @@ impl<'a> Translator<'a> {
     }
 
     fn statements(&mut self, all: &[Rc<Tree>]) -> Reach {
+        let first = self.method.lines.len();
         for s in all {
+            self.position = position(s);
+            self.take_clearing(s, first);
             let from = self.method.lines.len();
             for c in self.comments.before(s) {
                 self.method.line(format!("// {c}"));
             }
             let start = self.method.lines.len();
-            self.position = position(s);
             let reach = match self.statement(s) {
                 Ok(r) => r,
                 Err(e) => {
@@ -218,7 +226,15 @@ impl<'a> Translator<'a> {
             }
             "openStatement" | "closeStatement" => self.open_or_close(s)?,
             "readStatement" => return self.read(s),
-            "writeStatement" | "rewriteStatement" => self.write(s)?,
+            "returnStatement" => return self.read(s),
+            "writeStatement" | "rewriteStatement" => return self.write(s),
+            "releaseStatement" => return self.write(s),
+            "deleteStatement" | "startStatement" => return self.delete_or_start(s),
+            "sortStatement" | "mergeStatement" => self.sort(s)?,
+            "stringStatement" => return self.string(s),
+            "unstringStatement" => return self.unstring(s),
+            "inspectStatement" => self.inspect(s)?,
+            "acceptStatement" => self.accept(s)?,
             "callStatement" => return self.call_program(s),
             "cancelStatement" => self.cancel(s)?,
             "gobackStatement" if self.is_called() => return Ok(self.go_back()),
@@ -281,11 +297,15 @@ impl<'a> Translator<'a> {
             let Some(item) = to.item.filter(|_| to.part.is_none()) else { return unsupported(s) };
             let path = self.path(to)?;
             if self.program.items[item].is_group() {
-                self.fields.initialized.insert(item);
+                if self.is_viewed(item) {
+                    self.fields.areas.initialized.insert(item);
+                } else {
+                    self.fields.initialized.insert(item);
+                }
                 self.method.line(format!("{path}.initialize();"));
             } else {
                 let Some(value) = self.initialized(item) else { return unsupported(s) };
-                self.method.line(format!("{path} = {value};"));
+                self.method.line(assigned(&path, &value) + ";");
             }
         }
         Ok(())
@@ -414,13 +434,16 @@ impl<'a> Translator<'a> {
         let test = format!("Cobol.fits({name}, {})", n.digits as i32 - n.scale);
         let fitting = max / crate::numbers::power(n.scale as u32 - value.scale);
         let result = Num::new(name, PRIMARY, value.kind, value.max.min(fitting), value.scale, value.can_be_negative);
-        let store = format!("{} = {};", self.path(&t.to)?, self.stored(result, &t.to, false)?);
+        let store = assigned(&self.path(&t.to)?, &self.stored(result, &t.to, false)?) + ";";
         Ok((test, store))
     }
 
     /// DIVIDE with REMAINDER
     fn divide(&mut self, a: &'a Expression, b: &'a Expression, quotient: &'a Place, rest: &'a Place) -> Result<()> {
         let Some(q) = number_of(quotient) else { return self.no("REMAINDER with an edited quotient") };
+        let mut sources = Vec::new();
+        [a, b].into_iter().for_each(|e| expression(e, &mut sources));
+        let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_overlap(s, quotient));
         let (a, b) = (self.number(a)?, self.number(b)?);
         let negative = a.can_be_negative || b.can_be_negative;
         if a.kind < Type::Big && b.kind < Type::Big && q.scale == 0 {
@@ -431,17 +454,17 @@ impl<'a> Translator<'a> {
             let (target, rest_target) = (self.path(quotient)?, self.path(rest)?);
             let quotient_code = self.stored(quotient_value, quotient, false)?;
             // It may be one of the numbers.
-            if a.code.contains(&target) || b.code.contains(&target) {
+            if a.code.contains(&target) || b.code.contains(&target) || is_shared {
                 let name = self.method.names.add("remainder");
                 self.method.line(format!("{} {name} = {};", kind.name(), rest_value.code));
                 let rest_value = Num { code: name, precedence: PRIMARY, ..rest_value };
-                self.method.line(format!("{target} = {quotient_code};"));
+                self.method.line(assigned(&target, &quotient_code) + ";");
                 let code = self.stored(rest_value, rest, false)?;
-                self.method.line(format!("{rest_target} = {code};"));
+                self.method.line(assigned(&rest_target, &code) + ";");
             } else {
-                self.method.line(format!("{target} = {quotient_code};"));
+                self.method.line(assigned(&target, &quotient_code) + ";");
                 let code = self.stored(rest_value, rest, false)?;
-                self.method.line(format!("{rest_target} = {code};"));
+                self.method.line(assigned(&rest_target, &code) + ";");
             }
             return Ok(());
         }
@@ -458,7 +481,7 @@ impl<'a> Translator<'a> {
         for (value, place) in [(quotient_value, quotient), (rest_value, rest)] {
             let target = self.path(place)?;
             let code = self.stored(value, place, false)?;
-            self.method.line(format!("{target} = {code};"));
+            self.method.line(assigned(&target, &code) + ";");
         }
         Ok(())
     }
@@ -466,7 +489,7 @@ impl<'a> Translator<'a> {
     // -- conditional statements ----------------------------------------------
 
     /// `test` and `inverse` are the same condition, and its opposite.
-    fn branch(&mut self, test: &str, inverse: &str, yes: Option<&Rc<Tree>>, no: Option<&Rc<Tree>>) -> Result<Reach> {
+    pub fn branch(&mut self, test: &str, inverse: &str, yes: Option<&Rc<Tree>>, no: Option<&Rc<Tree>>) -> Result<Reach> {
         let at = self.method.lines.len();
         self.method.open(&format!("if ({test})"));
         let inside = self.method.lines.len();
@@ -604,7 +627,7 @@ impl<'a> Translator<'a> {
                 };
                 // Not those of a condition name.
                 let is_item = place.item.is_none_or(|i| self.program.items[i].name.as_ref() == Some(&place.name));
-                if !is_item || place.part.is_some() || !seen.insert(constant.clone()) {
+                if !is_item || place.part.is_some() || place.cut.is_some() || !seen.insert(constant.clone()) {
                     return Ok(None);
                 }
                 let path = self.subject(place)?;
@@ -997,13 +1020,22 @@ fn find_divisors<'e>(e: &'e Expression, out: &mut Vec<&'e Expression>) {
         Expression::Binary { operator, left, right, .. } => {
             find_divisors(left, out);
             find_divisors(right, out);
-            let is_not_zero = matches!(&**right, Expression::Number(n) if !Decimal::is_zero(*n));
-            if *operator == Operator::Divide && !is_not_zero {
+            if *operator == Operator::Divide && !is_not_zero(right) {
                 out.push(right);
             }
         }
+        Expression::Function(f) => {
+            let numbers = || f.numbers.iter().filter_map(|n| if let Given::One(e) = n { Some(e) } else { None });
+            numbers().for_each(|e| find_divisors(e, out));
+            let divides = matches!(f.function, NumberFunction::Modulo | NumberFunction::Remainder);
+            out.extend(numbers().nth(1).filter(|e| divides && !is_not_zero(e)));
+        }
         _ => {}
     }
+}
+
+fn is_not_zero(e: &Expression) -> bool {
+    matches!(e, Expression::Number(n) if !n.is_zero())
 }
 
 fn contains_division(e: &Expression) -> bool {

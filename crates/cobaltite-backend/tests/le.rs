@@ -45,8 +45,8 @@ fn feedback_codes() {
 #[test]
 fn codes_fit_their_values() {
     let digit = |c: char| c.to_digit(32).unwrap();
-    let cee = (include_str!("../builtin/le/CEEIGZCT.cpy"), 0xC3C5C5, 697);
-    let igz = (include_str!("../builtin/le/IGZIGZCT.cpy"), 0xC9C7E9, 188);
+    let cee = (include_str!("../../cobaltite-copybooks/builtin/le/CEEIGZCT.cpy"), 0xC3C5C5, 697);
+    let igz = (include_str!("../../cobaltite-copybooks/builtin/le/IGZIGZCT.cpy"), 0xC9C7E9, 188);
     for (text, facility, count) in [cee, igz] {
         let mut n = 0;
         for line in text.lines().filter(|l| l.contains(" 88 ")) {

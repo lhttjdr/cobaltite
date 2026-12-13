@@ -2,9 +2,11 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::Arc;
 
 use cobaltite_api::{
-    ApiError, Backend, CopyEntry, Message, OutlineItem, OutlineKind, ParseResult, ParserSettings, Place, Semantics, Severity,
+    ApiError, Backend, CopyEntry, Expansion, FileIndex, Message, OutlineItem, OutlineKind, ParseId, ParserSettings, Place,
+    Semantics, Severity,
 };
 use cobaltite_backend::{session::read_source, CobaltiteBackend};
 use lsp_types::{
@@ -14,8 +16,10 @@ use lsp_types::{
 use crate::text::Text;
 
 pub struct Analysis {
+    /// Complete after [`Analysis::check`].
     pub diagnostics: Vec<Diagnostic>,
     pub symbols: Vec<DocumentSymbol>,
+    backend: Arc<CobaltiteBackend>,
     text: Text,
     /// What the parser calls the file.
     resource: String,
@@ -25,21 +29,25 @@ pub struct Analysis {
 }
 
 struct Found {
-    semantics: Semantics,
-    copies: Vec<CopyEntry>,
+    /// The backend keeps the parse, as what is found depends on other files.
+    parse: ParseId,
+    messages: Vec<Message>,
+    expansions: Vec<Expansion>,
+    entry: FileIndex,
+    semantics: Option<Semantics>,
     /// The copybooks whose text is in the file.
     copybooks: HashSet<String>,
 }
 
-/// Copybooks as they are on disk, which is how the parser read them.
-struct Copybooks<'a> {
+/// Files as they are on disk, which is how the parser read them.
+pub struct OnDisk<'a> {
     settings: &'a ParserSettings,
     read: HashMap<String, Option<(Url, Text)>>,
 }
 
-impl Copybooks<'_> {
-    fn new(settings: &ParserSettings) -> Copybooks<'_> {
-        Copybooks { settings, read: HashMap::new() }
+impl OnDisk<'_> {
+    pub fn new(settings: &ParserSettings) -> OnDisk<'_> {
+        OnDisk { settings, read: HashMap::new() }
     }
 
     /// The word at a line and column.
@@ -50,36 +58,79 @@ impl Copybooks<'_> {
         let start = text.offset_at(line, column);
         Some(Location::new(uri.clone(), text.range(start, text.word_end(start))))
     }
+
+    pub fn location_of(&mut self, place: &Place) -> Option<Location> {
+        self.location(place.resource.as_ref()?, place.line?, place.column?)
+    }
+}
+
+impl Drop for Analysis {
+    fn drop(&mut self) {
+        if let Some(found) = &self.found {
+            self.backend.release(found.parse);
+        }
+    }
 }
 
 impl Analysis {
     /// `resource` has to be the name which the parser has for the file, see
     /// [`cobaltite_core::sources::canonical_name`].
-    pub fn new(backend: &CobaltiteBackend, resource: String, source: String, settings: ParserSettings) -> Analysis {
+    pub fn new(backend: Arc<CobaltiteBackend>, resource: String, source: String, settings: ParserSettings) -> Analysis {
         let text = Text::new(&source);
-        let mut a = Analysis { diagnostics: Vec::new(), symbols: Vec::new(), text, resource, settings, found: None };
-        if let Err(e) = a.analyze(backend, source) {
-            a.diagnostics.push(diagnostic(Range::default(), Severity::Error, e.message));
+        let mut a =
+            Analysis { diagnostics: Vec::new(), symbols: Vec::new(), backend, text, resource, settings, found: None };
+        if let Err(e) = a.parse(source) {
+            a.diagnostics.push(failure(e));
         }
         a
     }
 
-    fn analyze(&mut self, backend: &CobaltiteBackend, source: String) -> Result<(), ApiError> {
-        let result = backend.parse_text(&self.resource, source, &self.settings)?;
-        let semantics = backend.semantics(result.parse_id, &self.settings);
-        let copies = backend.copies(&result, &self.settings);
-        backend.release(result.parse_id);
-        let (semantics, copies) = (semantics?, copies?);
-
+    fn parse(&mut self, source: String) -> Result<(), ApiError> {
+        let result = self.backend.parse_text(&self.resource, source, &self.settings)?;
+        let entry = match self.backend.index_parsed(&result, &self.settings) {
+            Ok(entry) => entry,
+            Err(e) => {
+                self.backend.release(result.parse_id);
+                return Err(e);
+            }
+        };
         self.symbols = result.outline.iter().map(|i| self.symbol(i)).collect();
-        let mut copybooks = Copybooks::new(&self.settings);
-        let messages = result.messages.iter().chain(&semantics.messages);
-        self.diagnostics = messages.map(|m| self.diagnose(m, &result, &copies, &mut copybooks)).collect();
-
         let lines = result.expansions.iter().flat_map(|e| &e.lines).map(|l| l.resource.clone());
         let copybooks = result.expansions.iter().map(|e| e.resource.clone()).chain(lines).collect();
-        self.found = Some(Found { semantics, copies, copybooks });
+        self.found = Some(Found {
+            parse: result.parse_id,
+            messages: result.messages,
+            expansions: result.expansions,
+            entry,
+            semantics: None,
+            copybooks,
+        });
         Ok(())
+    }
+
+    /// Finds out what there is to report, also about the calls `between` this
+    /// and other files. To be done again when these have changed; tells
+    /// whether that made a difference.
+    pub fn check(&mut self, between: &[Message]) -> bool {
+        let Some(parse) = self.found.as_ref().map(|f| f.parse) else { return false };
+        let semantics = self.backend.semantics(parse, &self.settings);
+        let Some(found) = &self.found else { return false };
+        let mut on_disk = OnDisk::new(&self.settings);
+        let of_names = semantics.iter().flat_map(|s| &s.messages);
+        let messages = found.messages.iter().chain(of_names).chain(between);
+        let mut diagnostics: Vec<Diagnostic> = messages.map(|m| self.diagnose(m, found, &mut on_disk)).collect();
+        diagnostics.extend(semantics.as_ref().err().cloned().map(failure));
+        let is_changed = diagnostics != self.diagnostics;
+        self.diagnostics = diagnostics;
+        if let Some(found) = &mut self.found {
+            found.semantics = semantics.ok();
+        }
+        is_changed
+    }
+
+    /// What the index of the project is to have about the file.
+    pub fn entry(&self) -> Option<&FileIndex> {
+        self.found.as_ref().map(|f| &f.entry)
     }
 
     fn is_own(&self, resource: &Option<String>) -> bool {
@@ -88,21 +139,21 @@ impl Analysis {
 
     /// A problem in a copybook is shown at the COPY statement, with a link to
     /// where it is: the same copybook may be fine in other programs.
-    fn diagnose(&self, m: &Message, parsed: &ParseResult, copies: &[CopyEntry], copybooks: &mut Copybooks) -> Diagnostic {
+    fn diagnose(&self, m: &Message, found: &Found, on_disk: &mut OnDisk) -> Diagnostic {
         if self.is_own(&m.resource) {
             let place = Place { start: m.start, end: m.end, line: m.line, column: m.column, resource: None };
             return diagnostic(self.own_range(&place).unwrap_or_default(), m.severity, m.text.clone());
         }
         let resource = m.resource.as_deref().unwrap_or_default();
         let (line, column) = (m.line.unwrap_or(1), m.column.unwrap_or(1));
-        let within = || parsed.expansions.iter().find(|e| e.lines.iter().any(|l| l.resource == resource && l.line == line));
+        let within = || found.expansions.iter().find(|e| e.lines.iter().any(|l| l.resource == resource && l.line == line));
         let at = m.start.or_else(|| within().map(|e| e.at));
         let name = Path::new(resource).file_name().unwrap_or_default().to_string_lossy();
-        let there = copybooks.location(resource, line, column);
+        let there = on_disk.location(resource, line, column);
         Diagnostic {
             related_information: there.map(|location| vec![DiagnosticRelatedInformation { location, message: "in this copybook".into() }]),
             ..diagnostic(
-                at.map(|at| self.copied_at(at, copies)).unwrap_or_default(),
+                at.map(|at| self.copied_at(at, &found.entry.copies)).unwrap_or_default(),
                 m.severity,
                 format!("{name}, line {line}: {}", m.text),
             )
@@ -157,35 +208,59 @@ impl Analysis {
         }
     }
 
+    /// Whether a place is at an offset, or ends there: that is where the cursor
+    /// is once a name was typed.
+    fn is_at(&self, p: &Place, offset: usize) -> bool {
+        self.is_own(&p.resource) && matches!((p.start, p.end), (Some(s), Some(e)) if s < e && (s..=e).contains(&offset))
+    }
+
     /// Where what is named at a position is defined: several places if the name
     /// is ambiguous. For a COPY statement this is the copybook.
     pub fn definitions(&self, uri: &Url, position: Position) -> Vec<Location> {
         let Some(found) = &self.found else { return Vec::new() };
         let offset = self.text.offset(position);
-        // Also right after a name, where the cursor is once it was typed.
-        let is_at = |p: &Place| {
-            self.is_own(&p.resource) && matches!((p.start, p.end), (Some(s), Some(e)) if s < e && (s..=e).contains(&offset))
-        };
-        let all = &found.semantics.definitions;
-        let used = found.semantics.uses.iter().filter(|u| is_at(&u.place)).flat_map(|u| &u.definitions).map(|&i| &all[i]);
-        let mut copybooks = Copybooks::new(&self.settings);
+        let is_at = |p: &Place| self.is_at(p, offset);
+        let all = found.semantics.as_ref().map_or(&[][..], |s| &s.definitions);
+        let uses = found.semantics.iter().flat_map(|s| &s.uses);
+        let used = uses.filter(|u| is_at(&u.place)).flat_map(|u| &u.definitions).map(|&i| &all[i]);
+        let mut on_disk = OnDisk::new(&self.settings);
         let mut out: Vec<Location> = Vec::new();
         for d in used.chain(all.iter().filter(|d| is_at(&d.place))) {
-            let location = match &d.place {
-                p if self.is_own(&p.resource) => self.own_range(p).map(|range| Location::new(uri.clone(), range)),
-                Place { resource: Some(r), line: Some(line), column: Some(column), .. } => copybooks.location(r, *line, *column),
-                _ => None,
-            };
+            let location = self.location_of(uri, &d.place, &mut on_disk);
             out.extend(location.filter(|l| !out.contains(l)));
         }
         if out.is_empty() {
             // Of an EXEC SQL INCLUDE only the line is known.
             let in_line = |p: &Place| p.start.is_none() && p.line == Some(position.line + 1) && self.is_own(&p.resource);
-            let copy = found.copies.iter().find(|c| is_at(&c.place) || in_line(&c.place));
+            let copy = found.entry.copies.iter().find(|c| is_at(&c.place) || in_line(&c.place));
             let file = copy.and_then(|c| Url::from_file_path(c.path.as_ref()?).ok());
             out.extend(file.map(|f| Location::new(f, Range::default())));
         }
         out
+    }
+
+    /// The place of something in this file or in a copybook.
+    fn location_of(&self, uri: &Url, place: &Place, on_disk: &mut OnDisk) -> Option<Location> {
+        if self.is_own(&place.resource) {
+            return self.own_range(place).map(|range| Location::new(uri.clone(), range));
+        }
+        on_disk.location_of(place)
+    }
+
+    /// The name of the program which the statement at a position calls, if it
+    /// is in a literal.
+    pub fn called_at(&self, position: Position) -> Option<&str> {
+        let offset = self.text.offset(position);
+        self.entry()?.calls.iter().find(|c| self.is_at(&c.place, offset))?.program.as_deref()
+    }
+
+    /// Where the programs and ENTRY statements with a name are, if programs
+    /// `from_outside` can call them, or else those in the file itself.
+    pub fn programs(&self, uri: &Url, name: &str, from_outside: bool) -> Vec<Location> {
+        let all = self.entry().into_iter().flat_map(|e| &e.programs);
+        let named = all.filter(|p| p.name == name && !(from_outside && p.is_nested));
+        let mut on_disk = OnDisk::new(&self.settings);
+        named.filter_map(|p| self.location_of(uri, &p.place, &mut on_disk)).collect()
     }
 
     /// Whether a change to a file can make a difference.
@@ -194,8 +269,12 @@ impl Analysis {
         let stem = |p: &str| Path::new(p).file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
         // It can also be one which was missing, or come before another one.
         resource != self.resource
-            && (found.copybooks.contains(resource) || found.copies.iter().any(|c| stem(&c.name) == stem(resource)))
+            && (found.copybooks.contains(resource) || found.entry.copies.iter().any(|c| stem(&c.name) == stem(resource)))
     }
+}
+
+fn failure(e: ApiError) -> Diagnostic {
+    diagnostic(Range::default(), Severity::Error, e.message)
 }
 
 pub fn diagnostic(range: Range, severity: Severity, message: String) -> Diagnostic {

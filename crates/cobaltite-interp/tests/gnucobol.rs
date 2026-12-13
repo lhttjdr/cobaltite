@@ -96,6 +96,35 @@ fn integers() {
 }
 
 /// The whole of a group is changed by MOVE and INITIALIZE only.
+/// What is moved to and from a group is not converted.
+#[test]
+fn moving_groups() {
+    let data = "01 G4.\n 05 GA PIC X(4) VALUE '1234'.\n01 G8.\n 05 GB PIC X(8) VALUE 'ABCDEFGH'.\n\
+        01 V.\n 05 N5 PIC 9(5).\n 05 S5 PIC S9(3)V99.\n 05 C3 PIC S9(5) COMP-3.\n 05 B4 PIC 9(4) COMP.\n\
+        01 E PIC ZZ9.99.\n01 J PIC X(6) JUSTIFIED RIGHT.\n01 X PIC X/XX.\n01 T.\n 05 TA PIC X(8).\n01 N PIC 9(5).";
+    let procedure = "MOVE G4 TO E J X. DISPLAY '[' E '][' J '][' X ']'.
+        MOVE G8 TO J. DISPLAY '[' J ']'.
+        MOVE G4 TO N5 S5. DISPLAY '[' V(1:10) ']'.
+        MOVE G8 TO C3 B4. DISPLAY '[' V(11:5) ']'.
+        MOVE 1 TO N5. MOVE -1.25 TO S5.
+        MOVE N5 TO T. DISPLAY '[' T ']'. MOVE S5 TO T. DISPLAY '[' T ']'.
+        MOVE C3 TO T. DISPLAY '[' T ']'. MOVE S5 TO T E. DISPLAY '[' T '][' E ']'.
+        MOVE G4(1:2) TO N. DISPLAY N.";
+    let out = "[1234  ][  1234][1234]\n[CDEFGH]\n[1234 1234 ]\n[ABCAB]\n[00001   ]\n[0012u   ]\n[ABC     ]\n[0012u   ][  1.25]\n00012\n";
+    check(data, procedure, out, out);
+}
+
+/// Also if it is in floating point.
+#[test]
+fn moving_groups_and_floating_point() {
+    let data = "01 D COMP-2 VALUE 1.5.\n01 D2 COMP-2 VALUE 7.\n01 G.\n 05 GA PIC X(10).\n\
+        01 H.\n 05 HA PIC X(4) VALUE 'ABCD'.\n01 R REDEFINES H.\n 05 F COMP-1.\n01 F2 COMP-1.";
+    let procedure = "MOVE D TO G MOVE G TO D2 IF D = D2 AND GA(9:2) = SPACES DISPLAY 'SAME' ELSE DISPLAY 'OTHER'.
+        MOVE H TO F2 IF F2 = F DISPLAY 'SAME' ELSE DISPLAY 'OTHER'.";
+    let program = source(data, procedure);
+    assert_eq!(outcome(&program, Dialect::GnuCobol, b""), "SAME\nSAME\n");
+}
+
 #[test]
 fn groups_with_their_own_count() {
     let data = "01 U.\n 02 N PIC 9.\n 02 F PIC X(2) OCCURS 1 TO 4 DEPENDING ON N.";
@@ -232,7 +261,6 @@ fn what_floating_point_cannot_do() {
     };
     refused("MOVE D TO X.", "not supported: this MOVE to X");
     refused("MOVE X TO D.", "not supported: this MOVE to D");
-    refused("MOVE G TO D.", "not supported: this MOVE to D");
     refused("MOVE SPACES TO D.", "not supported: this MOVE to D");
     refused("COMPUTE D ROUNDED = 1 / 3.", "not supported: ROUNDED for D");
     refused("DIVIDE D BY 3 GIVING I REMAINDER J.", "not supported: REMAINDER in floating point");

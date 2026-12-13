@@ -34,7 +34,7 @@ impl BasicCobolProject {
 
 /// `parserFor` as implemented by `BasicCobolProject`.
 pub(crate) fn parser_for(file: Option<&Path>) -> ParserKind {
-    let is_copybook = file.map(|f| CobolFiles::global().is_copybook_file(f)).unwrap_or(false);
+    let is_copybook = file.map(|f| CobolFiles::with_current(|c| c.is_copybook_file(f))).unwrap_or(false);
     if is_copybook {
         ParserKind::Copybook
     } else {

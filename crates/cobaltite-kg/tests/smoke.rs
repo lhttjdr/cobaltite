@@ -48,6 +48,18 @@ fn parses_and_generates_a_small_grammar() {
 }
 
 #[test]
+fn marks_of_access() {
+    let generate = |src: &str| {
+        let tree = cobaltite_kg::parse_tokens(&cobaltite_kg::kg_grammars(), Box::new(ListSource::new(tokens(src)))).ok()?;
+        let code = cobaltite_kg::generator::Generator { source_name: "Demo.kg".into() }.generate(&tree).ok()?;
+        Some(code.split_whitespace().collect::<Vec<_>>().join(" "))
+    };
+    let code = generate("grammar Demo extends DemoBase.\n def top = ALPHA (%readwrite x | %only(MF) %any y) end\n").unwrap();
+    assert!(code.contains("access(Access::ReadWrite, r(") && code.contains("only(&[\"MF\"], access(Access::Any, r("), "{code}");
+    assert_eq!(generate("grammar Demo extends DemoBase.\n def top = ALPHA (%reads x) end\n"), None);
+}
+
+#[test]
 fn marks_of_dialects() {
     let src = "grammar Demo extends DemoBase.\n\
                def top = %only(MF GC) ALPHA [%except(IBM) BETA | x : GAMMA] end\n";

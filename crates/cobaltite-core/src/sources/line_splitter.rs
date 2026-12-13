@@ -27,8 +27,6 @@ pub struct LineSplitter {
     resource: Option<Rc<str>>,
     input: Vec<char>,
     next_index: usize,
-    /// Pushed back characters; the last one is read first.
-    pushback: Vec<char>,
     closed: bool,
 
     line_endings: Vec<LineEnding>,
@@ -75,7 +73,6 @@ impl LineSplitter {
             resource,
             input: text.chars().collect(),
             next_index: 0,
-            pushback: Vec::new(),
             closed: false,
             line_endings,
             sticky_endings: sticky,
@@ -132,60 +129,38 @@ impl LineSplitter {
         self.resource.as_ref()
     }
 
-    // -- reader emulation ---------------------------------------------------
+    // -- reading ------------------------------------------------------------
 
     fn read(&mut self) -> Option<char> {
-        if let Some(c) = self.pushback.pop() {
-            return Some(c);
-        }
         let c = self.input.get(self.next_index).copied()?;
         self.next_index += 1;
         Some(c)
     }
 
-    fn unread(&mut self, chars: &[char]) {
-        self.pushback.extend(chars.iter().rev());
-    }
-
-    fn at_end_of_file(&mut self) -> bool {
-        match self.read() {
-            None => true,
-            Some(c) => {
-                self.unread(&[c]);
-                false
-            }
-        }
+    fn at_end_of_file(&self) -> bool {
+        self.next_index >= self.input.len()
     }
 
     fn at_line_ending(&mut self) -> Option<usize> {
         if let (Some(detected), true) = (self.detected_line_ending, self.sticky_endings) {
-            let ending = self.line_endings[detected].clone();
-            return if self.at_this_line_ending(&ending) { Some(ending.len()) } else { None };
+            let ending = &self.line_endings[detected];
+            return self.at_this_line_ending(ending).then_some(ending.len());
         }
         for i in 0..self.line_endings.len() {
-            let ending = self.line_endings[i].clone();
-            if self.at_this_line_ending(&ending) {
+            let ending = &self.line_endings[i];
+            if self.at_this_line_ending(ending) {
+                let len = ending.len();
                 if self.sticky_endings {
                     self.detected_line_ending = Some(i);
                 }
-                return Some(ending.len());
+                return Some(len);
             }
         }
         None
     }
 
-    fn at_this_line_ending(&mut self, expected: &[char]) -> bool {
-        let mut lookahead = Vec::with_capacity(expected.len());
-        for &e in expected {
-            let c = self.read();
-            lookahead.extend(c);
-            if c != Some(e) {
-                self.unread(&lookahead);
-                return false;
-            }
-        }
-        self.unread(&lookahead);
-        true
+    fn at_this_line_ending(&self, expected: &[char]) -> bool {
+        self.input[self.next_index..].starts_with(expected)
     }
 
     // -- positions ----------------------------------------------------------
@@ -213,7 +188,7 @@ impl LineSplitter {
             Some(len) if len > 0 => {
                 self.mark_start();
                 for _ in 0..len {
-                    // The line ending was just pushed back, so this can't fail.
+                    // We just looked at the line ending, so this can't fail.
                     if let Some(c) = self.read() {
                         buffer.push(c);
                     }
@@ -275,7 +250,7 @@ impl Source for LineSplitter {
     fn close(&mut self) {
         self.closed = true;
         self.input = Vec::new();
-        self.pushback.clear();
+        self.next_index = 0;
     }
 
     fn as_any_mut(&mut self) -> &mut dyn Any {

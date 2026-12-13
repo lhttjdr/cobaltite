@@ -6,15 +6,17 @@
 //! parser from within stream operations (limiters, balancers) work without
 //! shared mutable objects.
 
-use std::cell::RefCell;
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 
-use crate::data::{same_opt, Data, DataKey, DialectMark, DialectUse, Position, TokenRef};
+use crate::data::{same_opt, Data, DataKey, DialectMark, DialectUse, Mark, Position, Tags, TokenRef};
 use crate::grammar::{Gid, Grammars, Node, Opt, Visibility, P};
 use crate::sources::Source;
+use crate::starts::Next;
 use crate::targets::{CompositeTarget, Target, WaterTagger};
 use crate::trees::TreeSource;
+use crate::util::FastMap;
 
 // ---------------------------------------------------------------------------
 // Stack
@@ -46,6 +48,13 @@ fn frames(head: &Head) -> impl Iterator<Item = &Frame> {
         let f = cur?;
         cur = f.up.as_deref();
         Some(f)
+    })
+}
+
+fn find_balancer(head: &Head) -> Option<usize> {
+    frames(head).find_map(|f| match f.item {
+        FrameItem::Balancer(b) => Some(b),
+        _ => None,
     })
 }
 
@@ -83,6 +92,67 @@ struct Match {
     data: Option<Data>,
     kind: Kind,
     pair: usize,
+    number: u64,
+}
+
+/// Matches, the newest one last. Two of these have the same number only if the
+/// same matches are in them.
+struct Matches {
+    list: Vec<Match>,
+    /// The number of the list as it was before each match, and as it is now.
+    numbers: Vec<u64>,
+}
+
+impl Matches {
+    fn new(number: u64) -> Matches {
+        Matches { list: Vec::new(), numbers: vec![number] }
+    }
+
+    fn last(&self) -> Option<&Match> {
+        self.list.last()
+    }
+
+    fn number(&self) -> u64 {
+        self.numbers[self.list.len()]
+    }
+
+    fn push(&mut self, m: Match, numbers: &mut Numbers) {
+        self.numbers.push(numbers.of(self.number(), m.number));
+        self.list.push(m);
+    }
+
+    fn pop(&mut self) -> Option<Match> {
+        let m = self.list.pop()?;
+        self.numbers.pop();
+        Some(m)
+    }
+}
+
+/// Gives out numbers, never the same one for two things.
+#[derive(Default)]
+struct Numbers {
+    newest: u64,
+    of_pairs: FastMap<(u64, u64), u64>,
+}
+
+impl Numbers {
+    fn next(&mut self) -> u64 {
+        self.newest += 1;
+        self.newest
+    }
+
+    /// The number of two numbers together.
+    fn of(&mut self, a: u64, b: u64) -> u64 {
+        if let Some(&number) = self.of_pairs.get(&(a, b)) {
+            return number;
+        }
+        if self.of_pairs.len() > MOST_FINDINGS {
+            self.of_pairs.clear();
+        }
+        let number = self.next();
+        self.of_pairs.insert((a, b), number);
+        number
+    }
 }
 
 struct Balancer {
@@ -90,8 +160,8 @@ struct Balancer {
     /// (open, close) parsers, evaluated as closures over `head`.
     pairs: Vec<(P, P)>,
     head: Head,
-    pushed: Vec<Match>,
-    popped: Vec<Match>,
+    pushed: Matches,
+    popped: Matches,
     open: Vec<usize>,
 }
 
@@ -102,10 +172,105 @@ struct Limiter {
 }
 
 // ---------------------------------------------------------------------------
+// What was found out before
+// ---------------------------------------------------------------------------
+
+/// Everything on which depends what is next in the stream. The parser comes
+/// back to the same place again and again, as it tries alternatives. At the
+/// same `Place` it finds the same things.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Place {
+    /// Counts the times that others may have changed the source.
+    generation: usize,
+    /// The number of things read from the source.
+    position: usize,
+    grammar: Gid,
+    no_skip: bool,
+    /// Which limits there are (see `Parse::limits_key`).
+    limits: u64,
+}
+
+/// The first thing after a place which is not skipped.
+#[derive(Clone)]
+struct Ahead {
+    /// The text in comparable form, if it is a token.
+    text: Option<Rc<str>>,
+    tags: Tags,
+    /// Where it is.
+    place: Place,
+}
+
+/// What the keyword parser of a grammar reads.
+#[derive(Clone)]
+struct Word {
+    /// In comparable form, or "" if there is no word.
+    text: Rc<str>,
+    /// Of how many tokens it is made, if it is made of nothing else.
+    tokens: Option<usize>,
+}
+
+/// What came of matching a rule at a place.
+#[derive(Clone)]
+struct Outcome {
+    place: Place,
+    /// What it put in the stream, or `None` if it did not match.
+    matched: Option<Rc<[Step]>>,
+}
+
+#[derive(Clone)]
+enum Step {
+    /// The next thing from the source, skipped or not.
+    Read { skipped: bool },
+    Marker(Data),
+}
+
+/// Everything on which depends whether the stream is at a limiter.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Limit {
+    generation: usize,
+    position: usize,
+    no_skip: bool,
+    limiter: u64,
+    /// What the balancers remember (see `Parse::balance_number`).
+    balance: u64,
+}
+
+/// Some recent findings, by position. Newer ones take the place of older ones:
+/// the parser seldom goes far back. It starts small, as there are many short
+/// parses.
+struct Recent<T> {
+    findings: Vec<Option<T>>,
+    max_size: usize,
+}
+
+impl<T> Recent<T> {
+    fn new(max_size: usize) -> Recent<T> {
+        Recent { findings: Vec::new(), max_size }
+    }
+
+    fn get(&self, at: usize) -> Option<&T> {
+        if self.findings.is_empty() {
+            return None;
+        }
+        self.findings[at % self.findings.len()].as_ref()
+    }
+
+    fn put(&mut self, at: usize, value: T) {
+        if at >= self.findings.len() && self.findings.len() < self.max_size {
+            let size = (at + 1).next_power_of_two().clamp(16, self.max_size);
+            self.findings.clear();
+            self.findings.resize_with(size, || None);
+        }
+        let size = self.findings.len();
+        self.findings[at % size] = Some(value);
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Parse
 // ---------------------------------------------------------------------------
 
-/// Follows the `StartOnly` and `EndOnly` markers in accepted data.
+/// Follows the markers about dialects in accepted data.
 #[derive(Default)]
 struct DialectUses {
     uses: Vec<DialectUse>,
@@ -153,7 +318,7 @@ pub struct Parse<'g> {
     /// Unshared frames, kept for reuse by `push_frame`.
     frame_pool: Vec<Rc<Frame>>,
     messages: Rc<RefCell<Messages>>,
-    options: HashSet<Opt>,
+    no_skip: bool,
     final_position: Position,
     final_frame: Head,
 
@@ -162,8 +327,8 @@ pub struct Parse<'g> {
     downstream: WaterTagger<CompositeTarget>,
     dialects: DialectUses,
     pending: VecDeque<Data>,
-    delayed: Vec<Data>,
-    bookmarks: Vec<(usize, Vec<Data>)>,
+    delayed: Delayed,
+    bookmarks: Vec<(usize, Delayed)>,
     active_bookmarks: usize,
 
     // LimitedStream
@@ -181,9 +346,66 @@ pub struct Parse<'g> {
     // WithKeyword memo.
     keyword_memo: HashMap<DataKey, Rc<str>>,
     keyword_memo_keep: Vec<Data>,
+
+    // Findings. These never change what the parser does, only how long it takes.
+    generation: usize,
+    /// The number of things read from the source, less those put back.
+    position: usize,
+    aheads: Recent<(Place, Ahead)>,
+    /// The words at places where nothing is left to skip. "" if there is none.
+    words: Recent<(Place, Word)>,
+    outcomes: FastMap<(usize, P), Outcome>,
+    limits: FastMap<Limit, bool>,
+    numbers: Numbers,
+    /// Set when a parser looked at the stack or at what was accepted before,
+    /// and when it looked at the pairs which are open. What it finds may then
+    /// be different the next time.
+    asked_stack: Cell<bool>,
+    asked_balance: bool,
 }
 
 const NO_KEYWORD: &str = "";
+
+/// How many findings of a kind we keep before starting all over.
+const MOST_FINDINGS: usize = 10_000;
+
+/// Rules which put more than this in the stream are not worth remembering:
+/// these seldom get matched twice.
+const MOST_STEPS: usize = 32;
+
+/// Markers which wait for something to come after them. Each bookmark keeps
+/// these, so they share what they have in common.
+#[derive(Clone, Default)]
+struct Delayed(Option<Rc<DelayedMarker>>);
+
+struct DelayedMarker {
+    marker: Data,
+    before: Delayed,
+    /// How many there are up to this one.
+    count: usize,
+}
+
+impl Delayed {
+    fn len(&self) -> usize {
+        self.0.as_ref().map_or(0, |d| d.count)
+    }
+
+    fn last(&self) -> Option<&Data> {
+        self.0.as_ref().map(|d| &d.marker)
+    }
+
+    fn push(&mut self, marker: Data) {
+        let count = self.len() + 1;
+        let before = std::mem::take(self);
+        self.0 = Some(Rc::new(DelayedMarker { marker, before, count }));
+    }
+
+    fn pop(&mut self) {
+        if let Some(last) = self.0.take() {
+            *self = last.before.clone();
+        }
+    }
+}
 
 impl<'g> Parse<'g> {
     pub fn new(grammars: &'g Grammars, source: Box<dyn Source>) -> Parse<'g> {
@@ -196,14 +418,14 @@ impl<'g> Parse<'g> {
             head: None,
             frame_pool: Vec::new(),
             messages,
-            options: HashSet::new(),
+            no_skip: false,
             final_position: Position::zero(),
             final_frame: None,
             source,
             downstream: WaterTagger::new(CompositeTarget::default()),
             dialects: DialectUses::default(),
             pending: VecDeque::new(),
-            delayed: Vec::new(),
+            delayed: Delayed::default(),
             bookmarks: Vec::new(),
             active_bookmarks: 0,
             limiters: Vec::new(),
@@ -215,6 +437,15 @@ impl<'g> Parse<'g> {
             counters: Vec::new(),
             keyword_memo: HashMap::new(),
             keyword_memo_keep: Vec::new(),
+            generation: 0,
+            position: 0,
+            aheads: Recent::new(1024),
+            words: Recent::new(1024),
+            outcomes: FastMap::default(),
+            limits: FastMap::default(),
+            numbers: Numbers::default(),
+            asked_stack: Cell::new(false),
+            asked_balance: false,
         }
     }
 
@@ -246,6 +477,7 @@ impl<'g> Parse<'g> {
     }
 
     pub fn source_mut(&mut self) -> &mut dyn Source {
+        self.generation += 1;
         &mut *self.source
     }
 
@@ -284,20 +516,21 @@ impl<'g> Parse<'g> {
     }
 
     pub fn is_set(&self, opt: Opt) -> bool {
-        self.options.contains(&opt)
+        match opt {
+            Opt::NoSkip => self.no_skip,
+        }
     }
 
     pub fn set(&mut self, opt: Opt, on: bool) {
-        if on {
-            self.options.insert(opt);
-        } else {
-            self.options.remove(&opt);
+        match opt {
+            Opt::NoSkip => self.no_skip = on,
         }
     }
 
     // -- stack --------------------------------------------------------------
 
     pub fn head(&self) -> &Head {
+        self.asked_stack.set(true);
         &self.head
     }
 
@@ -335,6 +568,10 @@ impl<'g> Parse<'g> {
     /// `Stack.isKeyword`.
     pub fn is_keyword(&self, word: &str) -> bool {
         let g = self.grammars;
+        if !g.is_keyword_anywhere(word) {
+            return false;
+        }
+        self.asked_stack.set(true);
         for f in frames(&self.head) {
             if let FrameItem::Parser(mut p) = f.item {
                 loop {
@@ -356,6 +593,7 @@ impl<'g> Parse<'g> {
 
     /// `Stack.isMatching(names...)`.
     pub fn is_matching(&self, names: &[&str]) -> bool {
+        self.asked_stack.set(true);
         let g = self.grammars;
         let mut it = frames(&self.head).peekable();
         for name in names {
@@ -377,20 +615,15 @@ impl<'g> Parse<'g> {
 
     /// The name of the innermost scoped rule.
     pub fn scope_name(&self) -> Option<&str> {
+        self.asked_stack.set(true);
         frames(&self.head).find_map(|f| match f.item {
             FrameItem::Parser(p) => self.grammars.scoped_name(p),
             _ => None,
         })
     }
 
-    fn find_balancer(&self) -> Option<usize> {
-        frames(&self.head).find_map(|f| match f.item {
-            FrameItem::Balancer(b) => Some(b),
-            _ => None,
-        })
-    }
-
     fn find_counter(&self) -> Option<usize> {
+        self.asked_stack.set(true);
         frames(&self.head).find_map(|f| match f.item {
             FrameItem::Counter(c) => Some(c),
             _ => None,
@@ -439,6 +672,7 @@ impl<'g> Parse<'g> {
                 self.insert(d);
                 continue;
             }
+            self.position += 1;
             self.holding_push(d.clone());
             return Some(d);
         }
@@ -451,6 +685,7 @@ impl<'g> Parse<'g> {
                 self.insert(d);
                 continue;
             }
+            self.position += 1;
             if let Data::Token(t) = &d {
                 t.set_skipped(true);
             }
@@ -461,7 +696,7 @@ impl<'g> Parse<'g> {
 
     /// `Stream.insert(marker)`.
     pub fn insert(&mut self, marker: Data) {
-        if matches!(marker, Data::Start(_) | Data::StartOnly(_)) {
+        if matches!(marker, Data::Start(_) | Data::StartMark(_)) {
             self.delayed.push(marker);
         } else {
             self.insert_delayed_markers();
@@ -470,12 +705,14 @@ impl<'g> Parse<'g> {
     }
 
     fn insert_delayed_markers(&mut self) {
-        if self.delayed.is_empty() {
-            return;
-        }
         let delayed = std::mem::take(&mut self.delayed);
-        for m in delayed {
-            self.holding_push(m);
+        self.push_delayed(&delayed);
+    }
+
+    fn push_delayed(&mut self, delayed: &Delayed) {
+        if let Some(last) = &delayed.0 {
+            self.push_delayed(&last.before);
+            self.holding_push(last.marker.clone());
         }
     }
 
@@ -485,13 +722,17 @@ impl<'g> Parse<'g> {
         loop {
             let Some(d) = self.holding_pop() else { return };
             if !d.same(data) {
+                if !d.is_marker() {
+                    // This one is gone.
+                    self.generation += 1;
+                }
                 continue;
             }
             if let Data::Token(t) = &d {
                 t.set_skipped(false);
             }
             if !d.is_marker() {
-                self.source.unshift(d);
+                self.unread(d);
             }
             break;
         }
@@ -516,7 +757,7 @@ impl<'g> Parse<'g> {
             self.delayed = markers;
             self.rewind_to(pos);
         } else {
-            self.delayed.clear();
+            self.delayed = Delayed::default();
             self.rewind_to(0);
         }
     }
@@ -530,7 +771,16 @@ impl<'g> Parse<'g> {
             if let Data::Token(t) = &d {
                 t.set_skipped(false);
             }
-            self.source.unshift(d);
+            self.unread(d);
+        }
+    }
+
+    fn unread(&mut self, d: Data) {
+        self.source.unshift(d);
+        match self.position.checked_sub(1) {
+            Some(position) => self.position = position,
+            // More than was read: somebody else did.
+            None => self.generation += 1,
         }
     }
 
@@ -539,18 +789,25 @@ impl<'g> Parse<'g> {
         if self.active_bookmarks > 0 {
             self.active_bookmarks -= 1;
         } else {
-            debug_assert!(self.delayed.is_empty());
+            debug_assert!(self.delayed.len() == 0);
             while let Some(d) = self.pending.pop_front() {
-                match d {
-                    Data::StartOnly(mark) => self.dialects.start(mark),
-                    Data::EndOnly(_) => self.dialects.end(),
-                    d => {
-                        if let Data::Token(t) = &d {
-                            self.dialects.token(t);
+                match &d {
+                    Data::StartMark(mark) => {
+                        if let Mark::Dialects(mark) = &**mark {
+                            self.dialects.start(mark.clone());
+                            continue;
                         }
-                        self.downstream.push(d)
                     }
+                    Data::EndMark(mark) => {
+                        if let Mark::Dialects(_) = &**mark {
+                            self.dialects.end();
+                            continue;
+                        }
+                    }
+                    Data::Token(t) => self.dialects.token(t),
+                    _ => {}
                 }
+                self.downstream.push(d)
             }
         }
     }
@@ -572,9 +829,13 @@ impl<'g> Parse<'g> {
     /// The program text of everything since the last bookmark
     /// (`Streams.getProgramTextFromBookmark`).
     pub fn program_text_from_bookmark(&self, g: Gid) -> String {
+        self.program_text_from(g, self.bookmark_position().unwrap_or(self.pending.len()))
+    }
+
+    fn program_text_from(&self, g: Gid, position: usize) -> String {
         let b = self.grammars.behavior(g);
         let mut s = String::new();
-        for d in self.since_bookmark() {
+        for d in self.pending.range(position.min(self.pending.len())..) {
             if let Data::Token(t) = d {
                 if b.is_program_text(d) {
                     s.push_str(t.text());
@@ -586,6 +847,11 @@ impl<'g> Parse<'g> {
 
     /// The last token accepted so far (`HoldingTarget.peekAtLastToken`).
     pub fn last_token(&self) -> Option<&TokenRef> {
+        self.asked_stack.set(true);
+        self.last_pushed_token()
+    }
+
+    fn last_pushed_token(&self) -> Option<&TokenRef> {
         self.pending.iter().rev().find_map(|d| d.as_token())
     }
 
@@ -600,8 +866,8 @@ impl<'g> Parse<'g> {
         if let Some(token) = token {
             if !self.notifications_in_progress && !self.observers.is_empty() {
                 self.notifications_in_progress = true;
-                for b in self.observers.clone() {
-                    self.balancer_pushed(b, &token);
+                for i in 0..self.observers.len() {
+                    self.balancer_pushed(self.observers[i], &token);
                 }
                 self.notifications_in_progress = false;
             }
@@ -615,8 +881,8 @@ impl<'g> Parse<'g> {
                 if !t.is_skipped() {
                     let t = t.clone();
                     self.notifications_in_progress = true;
-                    for b in self.observers.clone() {
-                        self.balancer_popping(b, &t);
+                    for i in 0..self.observers.len() {
+                        self.balancer_popping(self.observers[i], &t);
                     }
                     self.notifications_in_progress = false;
                 }
@@ -641,24 +907,200 @@ impl<'g> Parse<'g> {
     fn stream_is_at_a_limiter(&mut self) -> bool {
         self.limits_enabled = false;
         let mut at_limit = false;
-        let ids: Vec<u64> = self.limiters.iter().map(|l| l.id).collect();
-        for id in ids {
-            let Some(idx) = self.limiters.iter().position(|l| l.id == id) else { continue };
-            let (parser, head) = (self.limiters[idx].parser, self.limiters[idx].head.clone());
-            self.bookmark();
-            let hit = self.accepts_closure(parser, head);
-            self.rewind();
-            if hit {
+        // Trying one may add others, but these are gone again afterwards.
+        for idx in 0..self.limiters.len() {
+            if self.is_at_limiter(idx) {
                 at_limit = true;
-                if let Some(idx) = self.limiters.iter().position(|l| l.id == id) {
-                    let l = self.limiters.remove(idx);
-                    self.limiters.insert(0, l);
-                }
+                let l = self.limiters.remove(idx);
+                self.limiters.insert(0, l);
                 break;
             }
         }
         self.limits_enabled = true;
         at_limit
+    }
+
+    fn is_at_limiter(&mut self, idx: usize) -> bool {
+        let Limiter { id: limiter, parser, ref head } = self.limiters[idx];
+        let head = head.clone();
+        let balance = self.balance_number();
+        let (generation, position, no_skip) = (self.generation, self.position, self.is_set(Opt::NoSkip));
+        let limit = Limit { generation, position, no_skip, limiter, balance };
+        if let Some(&hit) = self.limits.get(&limit) {
+            return hit;
+        }
+        self.bookmark();
+        let hit = self.accepts_closure(parser, head);
+        self.rewind();
+        // Balancers may have noticed something. They should do so again the
+        // next time, even if that gives the same answer.
+        if self.balance_number() == balance {
+            if self.limits.len() > MOST_FINDINGS {
+                self.limits.clear();
+            }
+            self.limits.insert(limit, hit);
+        }
+        hit
+    }
+
+    /// A number for all that the balancers remember. 0 if there are none.
+    ///
+    /// They remember what they found at each token which came by, also when the
+    /// parser went back, and what they find depends on the limits at that time.
+    /// So even an attempt which is bound to fail can make a difference.
+    fn balance_number(&mut self) -> u64 {
+        if self.observers.is_empty() {
+            return 0;
+        }
+        let mut number = self.notifications_in_progress as u64;
+        for &b in &self.observers {
+            let balancer = self.balancers[b].as_ref().unwrap();
+            number = self.numbers.of(number, balancer.pushed.number());
+            number = self.numbers.of(number, balancer.popped.number());
+        }
+        number
+    }
+
+    /// Is there a balancer which notices every token that comes by?
+    fn balancers_listen(&self) -> bool {
+        !self.observers.is_empty() && !self.notifications_in_progress
+    }
+
+    /// A number for the limits there are now: 0 if none apply, and `None` if
+    /// these depend on more than where we are.
+    fn limits_key(&self) -> Option<u64> {
+        if self.balancers_listen() {
+            return None;
+        }
+        if !self.limits_active() {
+            return Some(0);
+        }
+        if self.limiters.iter().any(|l| self.grammars.uses_balance(l.parser)) {
+            return None;
+        }
+        // Limiters only come and go in pairs, so the newest one tells what
+        // the others are.
+        self.limiters.iter().map(|l| l.id).max().map(|id| id + 1)
+    }
+
+    fn place(&self, grammar: Gid) -> Option<Place> {
+        Some(Place {
+            generation: self.generation,
+            position: self.position,
+            grammar,
+            no_skip: self.is_set(Opt::NoSkip),
+            limits: self.limits_key()?,
+        })
+    }
+
+    /// Looks at what comes next, after skipping.
+    fn look_ahead(&mut self, g: Gid) -> Option<Ahead> {
+        let from = self.place(g)?;
+        if let Some((_, ahead)) = self.aheads.get(from.position).filter(|(p, _)| *p == from) {
+            return Some(ahead.clone());
+        }
+        let asked_before = self.asked_stack.replace(false);
+        self.bookmark();
+        self.skip_all(g);
+        let place = Place { position: self.position, ..from };
+        let next = self.peek();
+        self.rewind();
+        let ahead = match &next {
+            Some(Data::Token(t)) => {
+                Ahead { text: Some(self.grammars.comparable_text(g, t.text()).into()), tags: t.tags(), place }
+            }
+            _ => Ahead { text: None, tags: Tags::EMPTY, place },
+        };
+        if !self.asked_stack.get() {
+            self.aheads.put(from.position, (from, ahead.clone()));
+        }
+        self.asked_stack.set(self.asked_stack.get() || asked_before);
+        Some(ahead)
+    }
+
+    fn known_word(&self, place: &Place) -> Option<&Word> {
+        self.words.get(place.position).filter(|(p, _)| p == place).map(|(_, w)| w)
+    }
+
+    /// Runs the keyword parser of the grammar, when there is nothing left to
+    /// skip. Gives the word, or "" if there is none.
+    fn read_word(&mut self, g: Gid) -> Rc<str> {
+        let place = self.place(g);
+        if let Some(Word { text, tokens: Some(count) }) = place.and_then(|p| self.known_word(&p)).cloned() {
+            for _ in 0..count {
+                self.forward();
+            }
+            return text;
+        }
+        let asked_before = self.asked_stack.replace(false);
+        let balance_asked_before = std::mem::replace(&mut self.asked_balance, false);
+        // What was delayed comes first.
+        let position = self.pending.len() + self.delayed.len();
+        let text: Rc<str> = if self.accepts(self.grammars.grammar(g).keyword) {
+            self.grammars.comparable_text(g, &self.program_text_from(g, position)).into()
+        } else {
+            NO_KEYWORD.into()
+        };
+        if let Some(place) = place.filter(|_| !self.asked_stack.get() && !self.asked_balance) {
+            let read = self.pending.range(position.min(self.pending.len())..);
+            let only_tokens = read.clone().all(|d| d.as_token().is_some_and(|t| !t.is_skipped()));
+            let tokens = (!text.is_empty() && only_tokens).then_some(read.len());
+            self.words.put(place.position, (place, Word { text: text.clone(), tokens }));
+        }
+        self.asked_stack.set(self.asked_stack.get() || asked_before);
+        self.asked_balance |= balance_asked_before;
+        text
+    }
+
+    /// Is it certain that `p` does not match here, going by the first token?
+    fn rules_out(&mut self, p: P) -> bool {
+        let Some((g, starts)) = self.grammars.must_start(p) else { return false };
+        let Some(ahead) = self.look_ahead(g) else { return false };
+        !starts.fits(&self.next(&ahead))
+    }
+
+    fn next<'a>(&'a self, ahead: &'a Ahead) -> Next<'a> {
+        Next { text: ahead.text.as_deref(), tags: ahead.tags, word: self.known_word(&ahead.place).map(|w| &*w.text) }
+    }
+
+    /// Does what matching a rule did before, at the same place.
+    fn replay(&mut self, steps: &[Step]) {
+        for step in steps {
+            match step {
+                Step::Read { skipped: false } => {
+                    self.forward();
+                }
+                Step::Read { skipped: true } => {
+                    self.skip();
+                }
+                Step::Marker(marker) => self.insert(marker.clone()),
+            }
+        }
+    }
+
+    /// What was put in the stream since there were this many things in it, and
+    /// this many delayed markers. `None` if it is not worth keeping, not
+    /// complete, or not clear.
+    fn steps_since(&self, pending: usize, delayed: usize) -> Option<Rc<[Step]>> {
+        let added = self.pending.range(pending..);
+        if added.len() == 0 && self.delayed.len() == delayed {
+            return Some(Rc::from([]));
+        }
+        if added.len() > delayed + MOST_STEPS || self.delayed.len() > 0 {
+            return None;
+        }
+        // Things other than tokens do not tell whether they were skipped.
+        if added.clone().any(|d| !d.is_marker() && d.as_token().is_none()) {
+            return None;
+        }
+        // The markers which were delayed before are in there too. Only what got
+        // skipped comes before these.
+        let before = added.clone().position(|d| d.is_marker()).unwrap_or(added.len());
+        let step = |d: &Data| match d {
+            d if d.is_marker() => Step::Marker(d.clone()),
+            d => Step::Read { skipped: d.as_token().is_some_and(|t| t.is_skipped()) },
+        };
+        Some(added.clone().take(before).chain(added.skip(before + delayed)).map(step).collect())
     }
 
     fn add_limiter(&mut self, parser: P) -> u64 {
@@ -720,10 +1162,9 @@ impl<'g> Parse<'g> {
             self.commit();
         }
         if accepted && scoped {
-            if let Some(t) = self.last_token() {
-                let start = t.start().clone();
-                if self.final_position.position_in_file < start.position_in_file {
-                    self.final_position = start;
+            if let Some(t) = self.last_pushed_token() {
+                if self.final_position.position_in_file < t.start().position_in_file {
+                    self.final_position = t.start().clone();
                     self.final_frame = self.head.clone();
                 }
             }
@@ -764,15 +1205,24 @@ impl<'g> Parse<'g> {
                 if let Some(o) = gs.optimized[p] {
                     return self.accepts(o);
                 }
-                for &q in alts {
+                let table = gs.choice_table(p);
+                let ahead = table.and_then(|t| self.look_ahead(t.grammar));
+                let mut i = 0;
+                loop {
+                    if let (Some(table), Some(ahead)) = (table, &ahead) {
+                        // The first alternative to read the word here tells
+                        // us about the rest of them.
+                        i = table.next(i, &self.next(ahead)).unwrap_or(alts.len());
+                    }
+                    let Some(&q) = alts.get(i) else { return false };
                     self.bookmark();
                     if self.accepts(q) {
                         self.commit();
                         return true;
                     }
                     self.rewind();
+                    i += 1;
                 }
-                false
             }
             Node::Permuted { alts, .. } => {
                 if let Some(o) = gs.optimized[p] {
@@ -794,6 +1244,9 @@ impl<'g> Parse<'g> {
                 remaining.len() < alts.len()
             }
             Node::Optional(q) => {
+                if self.rules_out(*q) {
+                    return true;
+                }
                 self.bookmark();
                 if self.accepts(*q) {
                     self.commit();
@@ -803,7 +1256,7 @@ impl<'g> Parse<'g> {
                 true
             }
             Node::Star(q) => {
-                loop {
+                while !self.rules_out(*q) {
                     self.bookmark();
                     if !self.accepts(*q) {
                         self.rewind();
@@ -820,7 +1273,7 @@ impl<'g> Parse<'g> {
                     return false;
                 }
                 self.commit();
-                loop {
+                while !self.rules_out(*q) {
                     self.bookmark();
                     if !self.accepts(*q) {
                         self.rewind();
@@ -831,12 +1284,18 @@ impl<'g> Parse<'g> {
                 true
             }
             Node::Not(q) => {
+                if self.rules_out(*q) {
+                    return true;
+                }
                 self.bookmark();
                 let accepted = !self.accepts(*q);
                 self.rewind();
                 accepted
             }
             Node::At(q) => {
+                if self.rules_out(*q) {
+                    return false;
+                }
                 self.bookmark();
                 let accepted = self.accepts(*q);
                 self.rewind();
@@ -850,18 +1309,18 @@ impl<'g> Parse<'g> {
                 self.set(*opt, original);
                 accepted
             }
-            Node::Only { mark, body } => {
+            Node::Marked { mark, body } => {
                 self.bookmark();
-                self.insert(Data::StartOnly(mark.clone()));
+                self.insert(Data::StartMark(mark.clone()));
                 if self.accepts(*body) {
                     // Starts are delayed until there is something to put in
                     // them: this one is still there if there was nothing.
                     // With %at, it is that nothing which gets marked.
-                    let nothing = matches!(self.delayed.last(), Some(Data::StartOnly(m)) if Rc::ptr_eq(m, mark));
+                    let nothing = matches!(self.delayed.last(), Some(Data::StartMark(m)) if Rc::ptr_eq(m, mark));
                     if nothing && !matches!(gs.node(*body), Node::At(_)) {
                         self.delayed.pop();
                     } else {
-                        self.insert(Data::EndOnly(mark.clone()));
+                        self.insert(Data::EndMark(mark.clone()));
                     }
                     self.commit();
                     true
@@ -906,14 +1365,16 @@ impl<'g> Parse<'g> {
             }
             Node::Balancing { grammar, target, pairs } => self.match_balancing(*grammar, *target, pairs),
             Node::Nested(q) => {
-                let balanced = self.find_balancer().map(|b| self.is_balanced(b)).unwrap_or(false);
+                self.asked_balance = true;
+                let balanced = find_balancer(&self.head).map(|b| self.is_balanced(b)).unwrap_or(false);
                 if balanced {
                     return false;
                 }
                 self.accepts(*q)
             }
             Node::NotNested(q) => {
-                let balanced = self.find_balancer().map(|b| self.is_balanced(b)).unwrap_or(true);
+                self.asked_balance = true;
+                let balanced = find_balancer(&self.head).map(|b| self.is_balanced(b)).unwrap_or(true);
                 if !balanced {
                     return false;
                 }
@@ -952,8 +1413,18 @@ impl<'g> Parse<'g> {
             }
             Node::Keyword { grammar, word } => {
                 self.skip_all(*grammar);
-                let kw = gs.grammar(*grammar).keyword;
-                self.match_program_text(*grammar, kw, |gs, _, text| gs.comparable_eq(*grammar, text, word))
+                let known = self.place(*grammar).and_then(|p| self.known_word(&p).map(|w| w.text == *word));
+                if known == Some(false) {
+                    return false;
+                }
+                self.bookmark();
+                if *self.read_word(*grammar) == **word {
+                    self.commit();
+                    true
+                } else {
+                    self.rewind();
+                    false
+                }
             }
             Node::Literal { grammar, text } => {
                 self.skip_other(*grammar, Some(text));
@@ -1004,6 +1475,16 @@ impl<'g> Parse<'g> {
                 self.skip_all(*grammar);
                 let accept = *accept;
                 let g = *grammar;
+                if *body == gs.grammar(g).keyword {
+                    self.bookmark();
+                    let word = self.read_word(g);
+                    if &*word == NO_KEYWORD || self.is_keyword(&word) != accept {
+                        self.rewind();
+                        return false;
+                    }
+                    self.commit();
+                    return true;
+                }
                 self.match_program_text(g, *body, move |gs, parse, text| {
                     parse.is_keyword(&gs.comparable_text(g, text)) == accept
                 })
@@ -1038,7 +1519,35 @@ impl<'g> Parse<'g> {
         }
     }
 
+    /// Matches a rule, or does the same as the last time if that was here.
     fn match_scoped(&mut self, p: P, g: Gid, visibility: Visibility, body: P) -> bool {
+        // Balancers need to see everything which comes by.
+        let place = if self.observers.is_empty() { self.place(g) } else { None };
+        let Some(place) = place else { return self.match_rule(p, g, visibility, body) };
+        if let Some(outcome) = self.outcomes.get(&(place.position, p)).filter(|o| o.place == place) {
+            let Some(steps) = outcome.matched.clone() else { return false };
+            self.replay(&steps);
+            return true;
+        }
+        let (pending, delayed) = (self.pending.len(), self.delayed.len());
+        let asked_before = self.asked_stack.replace(false);
+        let balance_asked_before = std::mem::replace(&mut self.asked_balance, false);
+        let accepted = self.match_rule(p, g, visibility, body);
+        if !self.asked_stack.get() && !self.asked_balance {
+            let matched = accepted.then(|| self.steps_since(pending, delayed));
+            if !matches!(matched, Some(None)) {
+                if self.outcomes.len() > MOST_FINDINGS {
+                    self.outcomes.clear();
+                }
+                self.outcomes.insert((place.position, p), Outcome { place, matched: matched.flatten() });
+            }
+        }
+        self.asked_stack.set(self.asked_stack.get() || asked_before);
+        self.asked_balance |= balance_asked_before;
+        accepted
+    }
+
+    fn match_rule(&mut self, p: P, g: Gid, visibility: Visibility, body: P) -> bool {
         let n = self.grammars.node_name(p).expect("scoped nodes are named").clone();
         self.bookmark();
         if visibility.adds_markers() {
@@ -1174,14 +1683,8 @@ impl<'g> Parse<'g> {
         if let Some(k) = self.keyword_memo.get(&key) {
             return k.clone();
         }
-        let kw = self.grammars.grammar(g).keyword;
         self.bookmark();
-        let keyword: Rc<str> = if self.accepts(kw) {
-            let text = self.program_text_from_bookmark(g);
-            self.grammars.comparable_text(g, &text).into()
-        } else {
-            NO_KEYWORD.into()
-        };
+        let keyword = self.read_word(g);
         self.rewind();
         if let Some(d) = peek {
             self.keyword_memo_keep.push(d);
@@ -1211,14 +1714,17 @@ impl<'g> Parse<'g> {
     // -- balancing ----------------------------------------------------------------
 
     fn match_balancing(&mut self, g: Gid, target: P, pairs: &[(P, P)]) -> bool {
+        self.asked_balance = true;
+        let pushed = Matches::new(self.numbers.next());
+        let popped = Matches::new(self.numbers.next());
         let b = alloc(
             &mut self.balancers,
             Balancer {
                 grammar: g,
                 pairs: pairs.to_vec(),
                 head: self.head.clone(),
-                pushed: Vec::new(),
-                popped: Vec::new(),
+                pushed,
+                popped,
                 open: Vec::new(),
             },
         );
@@ -1226,7 +1732,7 @@ impl<'g> Parse<'g> {
         self.observers.push(b);
         if !self.notifications_in_progress {
             self.notifications_in_progress = true;
-            let last = self.last_token().cloned().map(Data::Token);
+            let last = self.last_pushed_token().cloned().map(Data::Token);
             self.balancer_start(b, last);
             self.notifications_in_progress = false;
         }
@@ -1246,10 +1752,6 @@ impl<'g> Parse<'g> {
 
     fn bal(&self, b: usize) -> &Balancer {
         self.balancers[b].as_ref().unwrap()
-    }
-
-    fn bal_mut(&mut self, b: usize) -> &mut Balancer {
-        self.balancers[b].as_mut().unwrap()
     }
 
     fn balancer_try_closing(&mut self, b: usize) -> bool {
@@ -1274,11 +1776,11 @@ impl<'g> Parse<'g> {
     fn balancer_detect(&mut self, b: usize, data: Option<Data>) {
         if self.balancer_try_closing(b) {
             let pair = *self.bal(b).open.last().unwrap();
-            self.balancer_push(b, Match { data, kind: Kind::Close, pair });
+            self.balancer_push(b, data, Kind::Close, pair);
         } else {
             for pair in 0..self.bal(b).pairs.len() {
                 if self.balancer_try_opening(b, pair) {
-                    self.balancer_push(b, Match { data, kind: Kind::Open, pair });
+                    self.balancer_push(b, data, Kind::Open, pair);
                     break;
                 }
             }
@@ -1316,11 +1818,8 @@ impl<'g> Parse<'g> {
         if !self.is_significant(g, &d) {
             return;
         }
-        let bal = self.bal_mut(b);
-        while let Some(top) = bal.pushed.last() {
-            if !same_opt(top.data.as_ref(), Some(&d)) {
-                break;
-            }
+        let bal = self.balancers[b].as_mut().unwrap();
+        while bal.pushed.last().is_some_and(|top| same_opt(top.data.as_ref(), Some(&d))) {
             let m = bal.pushed.pop().unwrap();
             match m.kind {
                 Kind::Open => {
@@ -1328,16 +1827,13 @@ impl<'g> Parse<'g> {
                 }
                 Kind::Close => bal.open.push(m.pair),
             }
-            bal.popped.push(m);
+            bal.popped.push(m, &mut self.numbers);
         }
     }
 
     fn balancer_recycle(&mut self, b: usize, d: &Data) {
-        let bal = self.bal_mut(b);
-        while let Some(top) = bal.popped.last() {
-            if !same_opt(top.data.as_ref(), Some(d)) {
-                break;
-            }
+        let bal = self.balancers[b].as_mut().unwrap();
+        while bal.popped.last().is_some_and(|top| same_opt(top.data.as_ref(), Some(d))) {
             let m = bal.popped.pop().unwrap();
             match m.kind {
                 Kind::Open => bal.open.push(m.pair),
@@ -1345,20 +1841,21 @@ impl<'g> Parse<'g> {
                     bal.open.pop();
                 }
             }
-            bal.pushed.push(m);
+            bal.pushed.push(m, &mut self.numbers);
         }
     }
 
-    fn balancer_push(&mut self, b: usize, m: Match) {
-        let bal = self.bal_mut(b);
-        match m.kind {
-            Kind::Open => bal.open.push(m.pair),
+    fn balancer_push(&mut self, b: usize, data: Option<Data>, kind: Kind, pair: usize) {
+        let number = self.numbers.next();
+        let bal = self.balancers[b].as_mut().unwrap();
+        match kind {
+            Kind::Open => bal.open.push(pair),
             Kind::Close => {
                 let p = bal.open.pop();
-                debug_assert_eq!(p, Some(m.pair));
+                debug_assert_eq!(p, Some(pair));
             }
         }
-        bal.pushed.push(m);
+        bal.pushed.push(Match { data, kind, pair, number }, &mut self.numbers);
     }
 
     fn was_just_closed(&self, b: usize) -> bool {

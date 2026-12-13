@@ -1,9 +1,19 @@
-# GnuCOBOL with -std=mf. Goes after GC.
+# GnuCOBOL with -std=mf. Goes after GC. Measured with cobc 3.2.
 name = "GC+MF"
+
+# It is all spaces, also in numbers. There is no such rule, so programs are not
+# executed.
+[run]
+data-without-value = "unknown"
 
 [storage.binary]
 signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
 unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
+
+[storage.comp-5]
+signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
+unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
+characters = "one-byte-each"
 
 # SYNCHRONIZED has no effect.
 [storage.sync]

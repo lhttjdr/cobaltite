@@ -17,8 +17,8 @@ use crate::*;
 
 #[derive(Clone, Debug)]
 pub struct Options {
-    /// Those the model was made with. They have to say how programs behave,
-    /// see [`Rules::of`].
+    /// Those the model was made with. They have to say how programs behave, see
+    /// [`Rules`].
     pub rules: Arc<sem::Rules>,
     /// Whether the source is in UTF-8. If not, the bytes of characters other
     /// than ASCII are not known, and they are not accepted in literals.
@@ -70,8 +70,16 @@ pub(crate) struct Lowerer<'a> {
 /// Makes programs from those of the model: one for each, in the same order.
 pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
-    let Some(rules) = Rules::of(&options.rules) else {
-        return Err(whole(&format!("it is not known how {} executes programs, only how IBM Enterprise COBOL and GnuCOBOL do", options.rules.name)));
+    let rules = match options.rules.run.complete() {
+        Ok(rules) => rules,
+        Err(missing) => {
+            let what = match missing.as_slice() {
+                all if all.len() <= 3 => format!("there is no rule for {}", all.join(", ")),
+                [first, second, rest @ ..] => format!("there are no rules for {first}, {second} and {} others", rest.len()),
+                _ => unreachable!("there are more than three"),
+            };
+            return Err(whole(&format!("it is not known how {} executes programs: {what}", options.rules.name)));
+        }
     };
     if model.programs.is_empty() {
         return Err(whole("there is no program"));
@@ -151,7 +159,7 @@ fn program<'a>(
         files: Vec::new(),
         indexes: Vec::new(),
         size: 0,
-        return_code: hidden("RETURN-CODE", 0, rules.return_code.1),
+        return_code: hidden("RETURN-CODE", 0, crate::rules::return_code(&rules).digits),
         sort_return: None,
         blocks: Vec::new(),
         current: 0,
@@ -252,9 +260,8 @@ impl<'a> Lowerer<'a> {
 
     /// A special register.
     fn register(&mut self, name: &str) -> Place {
-        let (repr, digits) = self.rules.return_code;
-        let number = Number { repr, ..Number::counter(digits) };
-        Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, digits) }
+        let number = crate::rules::return_code(&self.rules);
+        Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, number.digits) }
     }
 
     /// Characters for the program's own use.
@@ -350,7 +357,7 @@ impl<'a> Lowerer<'a> {
     }
 
     fn index(&self) -> Number {
-        Number { repr: self.rules.integer, ..Number::counter(9) }
+        crate::rules::index(&self.rules)
     }
 
     /// What items have which are without a VALUE. Those which redefine others

@@ -111,8 +111,9 @@ fn plain(path: &Path) -> String {
 
 /// The keys under which there are others. What is below any other is a value,
 /// which replaces an inherited one as a whole.
-const SECTIONS: [&str; 10] = [
-    "storage", "storage.binary", "storage.comp-5", "storage.comp-x", "storage.usage", "storage.sync", "storage.sync.usage", "names", "types", "run",
+const SECTIONS: [&str; 13] = [
+    "storage", "storage.binary", "storage.comp-5", "storage.comp-x", "storage.usage", "storage.sync", "storage.sync.usage", "names", "types", "calls", "run",
+    "run.files", "run.sort",
 ];
 
 fn entry(rules: &mut Rules, key: &str, item: &Item) -> Result<(), Problem> {
@@ -166,10 +167,23 @@ fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String> {
         "storage.sync.double" => put!(s.sync.double, alignment),
         "storage.sync.other" => put!(s.sync.other, alignment),
         "names.assign-to-items" => put!(rules.assign_to_items, yes_or_no),
+        "names.assign-defines-items" => put!(rules.assign_defines_items, yes_or_no),
+        "names.rename-records" => put!(rules.rename_records, yes_or_no),
+        "names.registers" => rules.provided.registers = words(v)?,
+        "names.file-registers" => rules.provided.file_registers = words(v)?,
+        "names.devices" => rules.provided.devices = words(v)?,
+        "names.call-conventions" => rules.provided.call_conventions = words(v)?,
+        "names.alphabets" => rules.provided.alphabets = words(v)?,
+        "types.add-to-types" => put!(rules.add_to_types, yes_or_no),
         "types.compute-addresses" => put!(rules.compute_addresses, yes_or_no),
-        "run.like" => put!(rules.run_like, |v| choice(v, &[("IBM", RunLike::Ibm), ("GC", RunLike::GnuCobol)])),
+        "calls.numeric-literals" => put!(rules.numeric_arguments, |v| choice(
+            v,
+            &[("only-by-value", NumericArguments::OnlyByValue), ("gnucobol", NumericArguments::GnuCobol)]
+        )),
         _ => {
-            if let Some(usage) = key.strip_prefix("storage.sync.usage.") {
+            if let Some(key) = key.strip_prefix("run.") {
+                rules.run.set(key, (!is_unknown).then_some(v))?;
+            } else if let Some(usage) = key.strip_prefix("storage.sync.usage.") {
                 let a = if is_unknown { None } else { Some(alignment(v)?) };
                 s.sync.usages.insert(usage_name(usage)?, a);
             } else if let Some(usage) = key.strip_prefix("storage.usage.") {
@@ -198,6 +212,15 @@ fn text(v: &Value) -> Result<String, String> {
     v.as_str().map(String::from).ok_or_else(|| "must be a text".into())
 }
 
+/// None if they are unknown.
+fn words(v: &Value) -> Result<Vec<String>, String> {
+    if v.as_str() == Some("unknown") {
+        return Ok(Vec::new());
+    }
+    let words = v.as_array().and_then(|a| a.iter().map(|w| Some(w.as_str()?.to_uppercase())).collect());
+    words.ok_or_else(|| "must be a list of words".into())
+}
+
 fn yes_or_no(v: &Value) -> Result<bool, String> {
     v.as_bool().ok_or_else(|| "must be true or false".into())
 }
@@ -206,7 +229,7 @@ fn bytes(v: &Value) -> Result<u64, String> {
     v.as_integer().and_then(|n| u64::try_from(n).ok()).filter(|n| (1..=1024).contains(n)).ok_or_else(|| "must be a number of bytes".into())
 }
 
-fn choice<T: Copy>(v: &Value, all: &[(&str, T)]) -> Result<T, String> {
+pub(crate) fn choice<T: Copy>(v: &Value, all: &[(&str, T)]) -> Result<T, String> {
     let found = v.as_str().and_then(|t| all.iter().find(|(n, _)| *n == t));
     found.map(|(_, x)| *x).ok_or_else(|| {
         let names: Vec<String> = all.iter().map(|(n, _)| format!("\"{n}\"")).collect();

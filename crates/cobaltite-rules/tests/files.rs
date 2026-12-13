@@ -63,6 +63,18 @@ fn extending() {
 }
 
 #[test]
+fn lists_of_names() {
+    let f = Folder::new("names");
+    f.write("our.toml", "name = 'our'\nextends = ['GC']\n[names]\ndevices = ['terminal']\nregisters = 'unknown'\n");
+    let r = f.load(&["our.toml"]).unwrap();
+    assert_eq!(r.provided.devices, ["TERMINAL"]);
+    assert_eq!(r.provided.registers, Vec::<String>::new());
+    assert_eq!(r.provided.alphabets, Rules::of(Dialect::GnuCobol).provided.alphabets);
+    f.write("wrong.toml", "name = 'wrong'\n[names]\ndevices = 'TERMINAL'\n");
+    assert_eq!(f.load(&["wrong.toml"]).unwrap_err(), "wrong.toml:3: names.devices must be a list of words");
+}
+
+#[test]
 fn mistakes() {
     let f = Folder::new("mistakes");
     let wrong = |text: &str| {
@@ -76,11 +88,28 @@ fn mistakes() {
     assert!(wrong("name = 'x'\n[storage.sync]\naddress = 3\n").contains("a power of two"));
     assert!(wrong("name = 'x'\n[storage]\nplacing = 'left'\n").contains("\"slack-before-group\", \"slack-in-group\""));
     assert!(wrong("name = 'x'\n[storage.usage]\nCOMP-3 = 4\n").starts_with("x.toml:3: storage.usage.COMP-3 cannot be set here"));
-    assert!(wrong("name = 'x'\n[run]\nlike\n").starts_with("x.toml:3:"));
+    assert!(wrong("name = 'x'\n[run]\ninspect\n").starts_with("x.toml:3:"));
+    assert_eq!(wrong("name = 'x'\n[run.files]\nstate = 1\n"), "x.toml:3: run.files.state is not a rule");
+    assert!(wrong("name = 'x'\n[run]\nmax-digits = 99\n").contains("must be a number from 1 to 38"));
     assert!(wrong("name = 'x'\n[sizes]\na = 1\n").starts_with("x.toml:2: there is no section sizes"));
     assert!(wrong("name = 'x'\nextends = ['VAX']\n").starts_with("x.toml:2: there are no rules VAX"));
     assert!(wrong("name = 'x'\nextends = ['x.toml']\n").contains("extends itself"));
     assert!(f.load(&["missing.toml"]).unwrap_err().contains("missing.toml"));
+}
+
+#[test]
+fn rules_for_executing() {
+    let f = Folder::new("run");
+    // The two agree in nothing, or it would not be a rule.
+    let (ibm, gc) = (Rules::of(Dialect::Ibm).run.complete().unwrap(), Rules::of(Dialect::GnuCobol).run.complete().unwrap());
+    let (ibm, gc) = (format!("{ibm:#?}"), format!("{gc:#?}"));
+    let same: Vec<_> = ibm.lines().zip(gc.lines()).filter(|(a, b)| a == b && a.contains(':')).collect();
+    assert!(same.is_empty() && ibm != gc, "{same:?}");
+
+    assert_eq!(Rules::of(Dialect::MicroFocus).run.complete().unwrap_err().len(), 27);
+    f.write("x.toml", "name = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
+    let run = f.load(&["x.toml"]).unwrap().run;
+    assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
 }
 
 /// What the documentation shows has to work.
@@ -89,13 +118,16 @@ fn example_in_the_documentation() {
     let text = include_str!("../../../docs/semantic-rules.md").replace("\r\n", "\n");
     let f = Folder::new("documentation");
     let mut names = Vec::new();
-    for block in text.split("```toml\n").skip(1).map(|b| b.split("```").next().unwrap()) {
+    let blocks = text.split("```toml\n").skip(1).map(|b| b.split("```").next().unwrap());
+    for block in blocks.filter(|b| b.starts_with("name = ")) {
         let name = format!("{}.toml", block.split('"').nth(1).unwrap());
         f.write(&name, block);
         names.push(name);
     }
-    assert_eq!(names, ["our-mf.toml", "ibmcomp.toml"]);
+    assert_eq!(names, ["our-mf.toml", "ibmcomp.toml", "our-run.toml"]);
     let r = f.load(&["our-mf.toml"]).unwrap();
     assert_eq!(r.storage.signed_binary.as_ref().unwrap().get(3), Some(2));
     assert_eq!(r.storage.address, Some(8));
+    let run = f.load(&["our-run.toml"]).unwrap().run.complete().unwrap();
+    assert!(run.names_have_case && !run.inspects_by_phrase);
 }

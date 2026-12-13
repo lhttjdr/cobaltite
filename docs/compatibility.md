@@ -109,6 +109,16 @@ syntax which the standard does not have and strict mode does not report.
 Programs are executed by the rules of IBM or GnuCOBOL only, see
 [below](#executing-programs).
 
+### Numeric literals as arguments of CALL
+
+They are compared with the parameter only where it is known how they are passed:
+
+| Dialect | `CALL 'SUB' USING 5` |
+| --- | --- |
+| IBM | a remark: its Language Reference allows this only `BY VALUE` |
+| GnuCOBOL | `COMP-5` of 4 bytes if it fits, else of 8; always 8 with a decimal point, which is dropped. Measured with cobc 3.2 |
+| the others | not known |
+
 ### Products which programs use
 
 | Product | Version | What comes from it |
@@ -130,12 +140,12 @@ Programs are executed by the rules of IBM or GnuCOBOL only, see
 | Strict mode | `--strict` | ✔ |
 | `COPY`, `REPLACE`, `EXEC SQL INCLUDE` | `--preprocess` | ✔ |
 | Variables for conditional compilation | `-D` | ✘ |
-| Built-in copybooks | ✘ | ✔ |
+| Built-in copybooks | `--preprocess`, `--sql` | ✔ |
 | Record layouts | `layout` | ✔ |
 | Undefined and ambiguous names, wrong data descriptions | `check` | ✔ |
 | Code which is never executed | `check` | ✔ |
 | Values never used, items without a value | `check` | ✔ |
-| Calls between programs | `check` with several files | ✔ in projects |
+| Calls between programs, also by `EXEC CICS LINK` and `XCTL` | `check` with several files | ✔ in projects |
 | Items and constants of the wrong type or length | `check` | ✔ |
 | Flow of control | `flow`, as text | ✔ as a diagram |
 | Where items are set and used | `uses` | ◐ references, without telling which |
@@ -246,14 +256,18 @@ program with anything which is not supported. It only follows the rules of
 | `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ✔ |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY` | ✔ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables | ✔ |
-| `REDEFINES` | ◐ if only one of the items is used, or it gives a table its values |
+| `REDEFINES`, `RENAMES`, `IS NUMERIC` | ✔ |
 | Groups used as a whole | ◐ spaces in a number become zeros, and anything else which is not a number ends the program |
-| `CALL`, `CANCEL`, `LINKAGE SECTION` | ◐ for the programs given together, by literal names, and without recursion; what is passed cannot overlap |
-| `SEQUENTIAL` and `LINE SEQUENTIAL` files | ◐ with one record layout in use for each file |
-| `INDEXED` and `RELATIVE` files, `SORT`, `RECORD VARYING ... DEPENDING ON` | ✘ |
-| Nested programs, `LOCAL-STORAGE SECTION`, declaratives | ✘ |
-| `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, intrinsic functions | ✘ |
-| `OCCURS DEPENDING ON` for a group used as a whole, `RENAMES` | ✘ |
+| `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together, and without recursion; what is passed cannot overlap, and `CANCEL` needs a literal |
+| `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
+| `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run` |
+| `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ◐ if all records of the `SD` have the same length |
+| `RECORD VARYING ... DEPENDING ON` | ✘ |
+| Nested programs, declaratives, `EXTERNAL`, `SORT` for tables, `SORT-RETURN` | ✘ |
+| `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ |
+| `ABS`, `BYTE-LENGTH`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DAY-OF-INTEGER`, `FACTORIAL`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SUM`, `TRIM`, `UPPER-CASE` | ◐ `ORD` only of a single character, and no part of `TRIM` |
+| Other intrinsic functions, the subscript `ALL` | ✘ |
+| `OCCURS DEPENDING ON` for a group used as a whole | ◐ not with `INITIALIZE` or reference modification, and only if the item has no sign |
 
 Two things are not defined in COBOL, and can differ from `cobaltite run`: what is in
 an item without `VALUE`, and a `PERFORM` which is executed again before it has

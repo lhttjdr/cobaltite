@@ -1,0 +1,713 @@
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
+/**
+ * An indexed or relative file of a program which was made from COBOL.
+ *
+ * <p>It is in memory while it is open, and written when it is closed. An indexed file is kept as its records, one after
+ * the other. They can be in any order when it is opened; those with the same value for an alternate key are read in that
+ * order. If no order of the records is right for all keys, the file has these orders in front. A relative file has for
+ * each number the length of the record in 8 bytes, which is zero if there is none, and room for the longest one.
+ *
+ * <p>Which record is meant is told with {@code at}: {@code file.at(key).find()}. What has a {@code try} in its name
+ * returns false if there is no such record, or there is one already; without it that is an error.
+ */
+final class KeyedFile extends CobolFile {
+
+    /** What a file starts with which has the orders of its records for the alternate keys. */
+    private static final String ORDERS = "cobaltite indexed file 1\n" + "\0".repeat(7);
+
+    /** So that a wrong number does not fill the disk. */
+    private static final long LARGEST_NUMBER = 100_000_000;
+
+    private enum Mode {
+        INPUT,
+        OUTPUT,
+        EXTEND,
+        BOTH
+    }
+
+    /** A part of the record. */
+    private record Key(String name, int position, int length, boolean hasDuplicates) {
+        String in(String record) {
+            return record.substring(position - 1, position - 1 + length);
+        }
+    }
+
+    /** The value of a key. Those which are the same are in the order in which the records got it. */
+    private record Entry(String value, long order) implements Comparable<Entry> {
+        @Override
+        public int compareTo(Entry other) {
+            int byValue = value.compareTo(other.value);
+            return byValue != 0 ? byValue : Long.compare(order, other.order);
+        }
+    }
+
+    private final boolean isRelative;
+    private final List<Key> keys = new ArrayList<>();
+    private boolean isVarying;
+    /** The program tells which record it wants, so it does not need to go through all of them in order. */
+    private boolean isDirect;
+    private long largestNumber = LARGEST_NUMBER;
+
+    private Mode mode;
+    private boolean isChanged;
+    /** By the first key, or by the number. */
+    private final TreeMap<String, String> records = new TreeMap<>();
+    /** For each key all of its values, with the first key of the record. */
+    private final List<TreeMap<Entry, String>> orders = new ArrayList<>();
+    private long entries;
+    /** The key which records are read by, and where to go on. Null if that is not known, as after the end. */
+    private int readBy;
+    private Entry position;
+    private boolean isAfterPosition;
+    /** The record which was read last, for what changes or deletes it. */
+    private String lastRead;
+    private String lastWritten;
+    private long number;
+    /** What {@code at} says. */
+    private int wantedKey;
+    private String wanted = "";
+
+    private KeyedFile(String name, String assigned, int size, boolean isRelative) {
+        super(name, assigned, size);
+        this.isRelative = isRelative;
+    }
+
+    static KeyedFile indexed(String name, String assigned, int size) {
+        return new KeyedFile(name, assigned, size, false);
+    }
+
+    static KeyedFile relative(String name, String assigned, int size) {
+        return new KeyedFile(name, assigned, size, true);
+    }
+
+    /** The first one is the key which each record has for itself. */
+    KeyedFile key(String name, int position, int length) {
+        keys.add(new Key(name, position, length, false));
+        return this;
+    }
+
+    /** One which several records can have. */
+    KeyedFile keyWithDuplicates(String name, int position, int length) {
+        keys.add(new Key(name, position, length, true));
+        return this;
+    }
+
+    /** Each record has its own length. */
+    KeyedFile varying() {
+        isVarying = true;
+        return this;
+    }
+
+    /** For a program which tells by the key which record it wants. */
+    KeyedFile direct() {
+        isDirect = true;
+        return this;
+    }
+
+    /** For a program which has no room for larger numbers of records. */
+    KeyedFile numbersUpTo(long largest) {
+        largestNumber = Math.min(largest, LARGEST_NUMBER);
+        return this;
+    }
+
+    @Override
+    KeyedFile withStatus() {
+        super.withStatus();
+        return this;
+    }
+
+    /** Whether there was no such record, or one already. */
+    boolean isInvalidKey() {
+        return status().startsWith("2");
+    }
+
+    /** The number of the record which was read or written last, in a relative file. */
+    long number() {
+        return number;
+    }
+
+    // -- open and close -----------------------------------------------------
+
+    @Override
+    void openInput() {
+        open(Mode.INPUT);
+    }
+
+    @Override
+    void openOutput() {
+        open(Mode.OUTPUT);
+    }
+
+    @Override
+    void openExtend() {
+        open(Mode.EXTEND);
+    }
+
+    @Override
+    void openInputOutput() {
+        open(Mode.BOTH);
+    }
+
+    @Override
+    boolean isOpen() {
+        return mode != null;
+    }
+
+    private void open(Mode newMode) {
+        if (isOpen()) {
+            done("opening", "41");
+            return;
+        }
+        String result = load(newMode);
+        if (result.equals("00")) {
+            mode = newMode;
+            OPEN.add(this);
+        }
+        done("opening", result);
+    }
+
+    private String load(Mode newMode) {
+        Path path = path();
+        String content = "";
+        try {
+            if (Files.isDirectory(path)) {
+                return "37";
+            }
+            if (newMode == Mode.OUTPUT) {
+                Files.write(path, new byte[0]);
+            } else {
+                content = new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1);
+            }
+        } catch (NoSuchFileException e) {
+            return "35";
+        } catch (AccessDeniedException e) {
+            return "37";
+        } catch (IOException e) {
+            return "30";
+        }
+        records.clear();
+        orders.clear();
+        for (int i = 0; i < Math.max(1, keys.size()); i++) {
+            orders.add(new TreeMap<>());
+        }
+        entries = 0;
+        if (!(isRelative ? takeNumbered(content) : takeRecords(content))) {
+            return "39";
+        }
+        isChanged = false;
+        readBy = 0;
+        position = new Entry("", 0);
+        isAfterPosition = false;
+        lastRead = null;
+        lastWritten = newMode == Mode.EXTEND && !records.isEmpty() ? records.lastKey() : null;
+        return "00";
+    }
+
+    /** False if this is not a relative file. */
+    private boolean takeNumbered(String content) {
+        int slot = 8 + size;
+        for (int at = 0; at < content.length(); at += slot) {
+            if (content.length() < at + 8) {
+                return false;
+            }
+            long length = number(new StringBuilder(content.substring(at, at + 8)).reverse().toString(), 0);
+            if (length < 0 || length > size || at + 8 + length > content.length()) {
+                return false;
+            }
+            if (length > 0) {
+                add(numberKey(at / slot + 1), content.substring(at + 8, at + 8 + (int) length));
+            }
+        }
+        return true;
+    }
+
+    /** False if this is not an indexed file with these keys. */
+    private boolean takeRecords(String content) {
+        if (content.startsWith("b1\5\0", 12)) {
+            // A file of Berkeley DB, which GnuCOBOL uses.
+            return false;
+        }
+        int others = keys.size() - 1;
+        boolean hasOrders = content.startsWith(ORDERS);
+        long count = 0;
+        int at = 0;
+        if (hasOrders) {
+            at = ORDERS.length() + 8;
+            count = content.length() < at ? -1 : number(content, ORDERS.length());
+            if (count < 0 || count > (content.length() - at) / 8 || count * others > (content.length() - at) / 8) {
+                return false;
+            }
+            at += (int) count * others * 8;
+        }
+        while (at < content.length()) {
+            int length = size;
+            if (isVarying) {
+                if (content.length() < at + 4 || content.charAt(at + 2) != 0 || content.charAt(at + 3) != 0) {
+                    return false;
+                }
+                length = (content.charAt(at) << 8 | content.charAt(at + 1)) - 4;
+                at += 4;
+            }
+            if (length < 0 || length > size || at + length > content.length()) {
+                return false;
+            }
+            String record = content.substring(at, at + length);
+            at += length;
+            for (Key key : keys) {
+                if (key.position() - 1 + key.length() > length) {
+                    return false;
+                }
+            }
+            String first = keys.get(0).in(record);
+            if (records.containsKey(first) || isTaken(first, record)) {
+                return false;
+            }
+            if (!hasOrders) {
+                add(first, record);
+                continue;
+            }
+            records.put(first, record);
+            orders.get(0).put(new Entry(first, 0), first);
+            for (int i = 1; i <= others; i++) {
+                if (entries == count) {
+                    return false;
+                }
+                long place = number(content, ORDERS.length() + 8 + (int) (((i - 1) * count + entries) * 8));
+                boolean isPlace = place >= 1 && place <= count;
+                if (!isPlace || orders.get(i).put(new Entry(keys.get(i).in(record), place), first) != null) {
+                    return false;
+                }
+            }
+            entries++;
+        }
+        return !hasOrders || entries == count;
+    }
+
+    @Override
+    void close() {
+        if (!isOpen()) {
+            done("closing", "42");
+            return;
+        }
+        mode = null;
+        OPEN.remove(this);
+        done("closing", isChanged ? save() : "00");
+    }
+
+    private String save() {
+        Path path = path();
+        Path next = path.resolveSibling(path.getFileName() + "." + ProcessHandle.current().pid() + ".new");
+        try {
+            // All of it is written before it takes the place of the old one.
+            Files.write(next, (isRelative ? numbered() : inOrder()).getBytes(StandardCharsets.ISO_8859_1));
+            Files.move(next, path, StandardCopyOption.REPLACE_EXISTING);
+            return "00";
+        } catch (IOException e) {
+            next.toFile().delete();
+            return "30";
+        }
+    }
+
+    private String numbered() {
+        StringBuilder out = new StringBuilder();
+        int slot = 8 + size;
+        for (Map.Entry<String, String> r : records.entrySet()) {
+            int at = (Integer.parseInt(r.getKey()) - 1) * slot;
+            out.append("\0".repeat(at - out.length()));
+            out.append(new StringBuilder(bytes(r.getValue().length())).reverse()).append(r.getValue());
+            out.append("\0".repeat(at + slot - out.length()));
+        }
+        return out.toString();
+    }
+
+    private String inOrder() throws IOException {
+        StringBuilder out = new StringBuilder();
+        List<String> order = commonOrder();
+        if (order == null) {
+            out.append(ORDERS).append(bytes(records.size()));
+            for (TreeMap<Entry, String> others : orders.subList(1, orders.size())) {
+                Map<String, Integer> places = new HashMap<>();
+                others.values().forEach(first -> places.put(first, places.size() + 1));
+                records.keySet().forEach(first -> out.append(bytes(places.get(first))));
+            }
+            order = new ArrayList<>(records.keySet());
+        }
+        for (String first : order) {
+            String record = records.get(first);
+            if (isVarying) {
+                int length = record.length() + 4;
+                if (length > 0xFFFF) {
+                    throw new IOException("the record is too long");
+                }
+                out.append((char) (length >> 8)).append((char) (length & 255)).append("\0\0");
+            }
+            out.append(record);
+        }
+        return out.toString();
+    }
+
+    /** The first keys in an order which is right for all alternate keys, or null if there is none. */
+    private List<String> commonOrder() {
+        Map<String, List<String>> next = new HashMap<>();
+        Map<String, Integer> before = new HashMap<>();
+        for (TreeMap<Entry, String> others : orders.subList(1, orders.size())) {
+            String value = null;
+            String last = null;
+            for (Map.Entry<Entry, String> e : others.entrySet()) {
+                if (e.getKey().value().equals(value)) {
+                    next.computeIfAbsent(last, k -> new ArrayList<>()).add(e.getValue());
+                    before.merge(e.getValue(), 1, Integer::sum);
+                }
+                value = e.getKey().value();
+                last = e.getValue();
+            }
+        }
+        TreeSet<String> free = new TreeSet<>(records.keySet());
+        free.removeAll(before.keySet());
+        List<String> out = new ArrayList<>();
+        while (!free.isEmpty()) {
+            String first = free.pollFirst();
+            out.add(first);
+            for (String later : next.getOrDefault(first, List.of())) {
+                if (before.merge(later, -1, Integer::sum) == 0) {
+                    free.add(later);
+                }
+            }
+        }
+        return out.size() == records.size() ? out : null;
+    }
+
+    /** 8 bytes, with the highest one first. */
+    private static String bytes(long number) {
+        StringBuilder out = new StringBuilder();
+        for (int shift = 56; shift >= 0; shift -= 8) {
+            out.append((char) (number >> shift & 255));
+        }
+        return out.toString();
+    }
+
+    private static long number(String content, int at) {
+        long out = 0;
+        for (int i = at; i < at + 8; i++) {
+            out = out << 8 | content.charAt(i);
+        }
+        return out;
+    }
+
+    /** As a text which has the order of the numbers. */
+    private static String numberKey(long number) {
+        String digits = Long.toString(Math.max(0, number));
+        return "0".repeat(19 - digits.length()) + digits;
+    }
+
+    // -- keys ---------------------------------------------------------------
+
+    /** The record with this number is meant. */
+    KeyedFile at(long number) {
+        wanted = numberKey(number);
+        return this;
+    }
+
+    /** The record with this value of the first key is meant. */
+    KeyedFile at(String value) {
+        wantedKey = 0;
+        wanted = value;
+        return this;
+    }
+
+    /** One with this value of another key is meant. */
+    KeyedFile at(String key, String value) {
+        wantedKey = 0;
+        while (!keys.get(wantedKey).name().equals(key)) {
+            wantedKey++;
+        }
+        wanted = value;
+        return this;
+    }
+
+    private String valueOf(int key, String first, String record) {
+        return isRelative ? first : keys.get(key).in(record);
+    }
+
+    /** The entry of a record for a key, or null. */
+    private Entry entry(int key, String value, String first) {
+        for (Map.Entry<Entry, String> e : withValue(key, value).entrySet()) {
+            if (e.getValue().equals(first)) {
+                return e.getKey();
+            }
+        }
+        return null;
+    }
+
+    private Map<Entry, String> withValue(int key, String value) {
+        return orders.get(key).subMap(new Entry(value, 0), true, new Entry(value, Long.MAX_VALUE), true);
+    }
+
+    /** Whether another record has the value of a key which only one can have. */
+    private boolean isTaken(String first, String record) {
+        for (int i = 1; i < keys.size(); i++) {
+            for (String other : withValue(i, keys.get(i).in(record)).values()) {
+                if (!keys.get(i).hasDuplicates() && !other.equals(first)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether several records have the value of some key which this one has. */
+    private boolean hasDuplicates(String record) {
+        for (int i = 1; i < keys.size(); i++) {
+            if (withValue(i, keys.get(i).in(record)).size() > 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Puts a record there. It keeps its place among those with the same value of a key. */
+    private void add(String first, String record) {
+        String old = records.put(first, record);
+        entries++;
+        for (int i = 0; i < orders.size(); i++) {
+            String value = valueOf(i, first, record);
+            if (old != null && !valueOf(i, first, old).equals(value)) {
+                orders.get(i).remove(entry(i, valueOf(i, first, old), first));
+            }
+            if (entry(i, value, first) == null) {
+                orders.get(i).put(new Entry(value, entries), first);
+            }
+        }
+    }
+
+    // -- read ---------------------------------------------------------------
+
+    /** The next record. Null if there is none, or it cannot be read. */
+    @Override
+    String read() {
+        String record = null;
+        String result = isReadable() ? position == null ? "46" : "10" : "47";
+        lastRead = null;
+        if (result.equals("10")) {
+            TreeMap<Entry, String> order = orders.get(readBy);
+            Entry next = isAfterPosition ? order.higherKey(position) : order.ceilingKey(position);
+            position = null;
+            if (next != null && isRelative && Long.parseLong(next.value()) > largestNumber) {
+                result = "14";
+            } else if (next != null) {
+                record = take(readBy, next);
+                Entry after = order.higherKey(next);
+                result = readBy > 0 && after != null && after.value().equals(next.value()) ? "02" : "00";
+            }
+        }
+        done("reading", result, true);
+        return record;
+    }
+
+    /** The record which {@link #at} says, or null if there is none. Reading goes on after it. */
+    String find() {
+        String record = null;
+        String result = "47";
+        lastRead = null;
+        if (isReadable()) {
+            Entry first = orders.get(wantedKey).ceilingKey(new Entry(wanted, 0));
+            position = null;
+            result = "23";
+            if (first != null && first.value().equals(wanted)) {
+                record = take(wantedKey, first);
+                result = wantedKey > 0 && withValue(wantedKey, wanted).size() > 1 ? "02" : "00";
+            }
+        }
+        done("reading", result, true);
+        return record;
+    }
+
+    /** The same for a program which does not expect that there is none. */
+    String get() {
+        String record = find();
+        if (record == null) {
+            fail("reading");
+        }
+        return record;
+    }
+
+    private boolean isReadable() {
+        return mode == Mode.INPUT || mode == Mode.BOTH;
+    }
+
+    private String take(int key, Entry entry) {
+        readBy = key;
+        position = entry;
+        isAfterPosition = true;
+        lastRead = orders.get(key).get(entry);
+        number = isRelative ? Long.parseLong(lastRead) : 0;
+        return Cobol.strip(records.get(lastRead));
+    }
+
+    /**
+     * Reading goes on with the first record whose key is for example ">=" the one which {@link #at} says, or for "&lt;"
+     * with the last one. That can be only the first characters of a key.
+     */
+    void start(String relation) {
+        done("starting", startAt(relation));
+    }
+
+    boolean tryStart(String relation) {
+        return done("starting", startAt(relation), true);
+    }
+
+    private String startAt(String relation) {
+        if (!isReadable()) {
+            return "47";
+        }
+        lastRead = null;
+        readBy = wantedKey;
+        isAfterPosition = false;
+        TreeMap<Entry, String> order = orders.get(wantedKey);
+        Entry start = new Entry(wanted, 0);
+        Entry from = order.ceilingKey(start);
+        Entry after = from;
+        while (after != null && after.value().startsWith(wanted)) {
+            after = order.higherKey(after);
+        }
+        position = switch (relation) {
+            case "=" -> from != null && from.value().startsWith(wanted) ? from : null;
+            case ">=" -> from;
+            case ">" -> after;
+            case "<" -> order.lowerKey(start);
+            case "<=" -> after != null ? order.lowerKey(after) : order.isEmpty() ? null : order.lastKey();
+            default -> throw new IllegalArgumentException(relation);
+        };
+        return position != null ? "00" : "23";
+    }
+
+    // -- write --------------------------------------------------------------
+
+    @Override
+    void write(String record) {
+        done("writing", put(full(record)));
+    }
+
+    boolean tryWrite(String record) {
+        return done("writing", put(full(record)), true);
+    }
+
+    /** Writes one of several records for which nothing says their numbers. */
+    @Override
+    void write(long number, String record) {
+        (isRelative ? at(number) : this).write(record);
+    }
+
+    private String full(String record) {
+        return isVarying ? record : Cobol.pad(record, size);
+    }
+
+    private String put(String record) {
+        boolean isAllowed = mode == Mode.OUTPUT || (mode == Mode.EXTEND && !isDirect) || (mode == Mode.BOTH && isDirect);
+        if (!isAllowed) {
+            return "48";
+        }
+        lastRead = null;
+        String first;
+        if (isRelative) {
+            first = isDirect ? wanted : numberKey(records.isEmpty() ? 1 : Long.parseLong(records.lastKey()) + 1);
+            long next = Long.parseLong(first);
+            if (next == 0 || next > largestNumber) {
+                return "24";
+            }
+        } else {
+            first = keys.get(0).in(record);
+            if (!isDirect && lastWritten != null && lastWritten.compareTo(first) >= 0) {
+                return "21";
+            }
+        }
+        if (records.containsKey(first) || isTaken(first, record)) {
+            return "22";
+        }
+        add(first, record);
+        lastWritten = first;
+        number = isRelative ? Long.parseLong(first) : 0;
+        isChanged = true;
+        return hasDuplicates(record) ? "02" : "00";
+    }
+
+    /** Replaces the record with its key, or the one which was read last if the program only goes through them. */
+    @Override
+    void rewrite(String record) {
+        done("rewriting", replace(full(record)));
+    }
+
+    boolean tryRewrite(String record) {
+        return done("rewriting", replace(full(record)), true);
+    }
+
+    private String replace(String record) {
+        String own = isRelative ? wanted : keys.get(0).in(record);
+        String result = checkCurrent(own);
+        if (!result.equals("00")) {
+            return result;
+        }
+        String first = isDirect ? own : lastRead;
+        lastRead = null;
+        if (!isRelative && !first.equals(own)) {
+            return "21";
+        }
+        if (isTaken(first, record)) {
+            return "22";
+        }
+        add(first, record);
+        isChanged = true;
+        return hasDuplicates(record) ? "02" : "00";
+    }
+
+    /** Whether there is a record which can be changed. */
+    private String checkCurrent(String key) {
+        if (mode != Mode.BOTH) {
+            return "49";
+        }
+        if (!isDirect) {
+            return lastRead == null ? "43" : "00";
+        }
+        boolean isThere = records.containsKey(key);
+        if (!isThere) {
+            lastRead = null;
+        }
+        return isThere ? "00" : "23";
+    }
+
+    /** Deletes the record which {@link #at} says, or the one which was read last if the program only goes through them. */
+    void delete() {
+        done("deleting from", remove());
+    }
+
+    boolean tryDelete() {
+        return done("deleting from", remove(), true);
+    }
+
+    private String remove() {
+        String result = checkCurrent(wanted);
+        if (result.equals("00")) {
+            String first = isDirect ? wanted : lastRead;
+            lastRead = null;
+            String old = records.remove(first);
+            for (int i = 0; i < orders.size(); i++) {
+                orders.get(i).remove(entry(i, valueOf(i, first, old), first));
+            }
+            isChanged = true;
+        }
+        return result;
+    }
+}

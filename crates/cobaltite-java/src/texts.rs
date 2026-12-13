@@ -1,9 +1,10 @@
 //! Text, and conditions.
 
-use cobaltite_ir::{Condition, Expression, Operand, Part, Place, Relation};
-use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Kind, Repr, SignPlace};
+use cobaltite_ir::{Condition, Cut, Expression, Operand, Part, Place, Relation};
+use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Kind, Number, Repr, SignPlace};
 
-use crate::numbers::{field_type, power, shown, Num, Type, PRIMARY};
+use crate::areas::assigned;
+use crate::numbers::{field_type, power, shown, Num, Type, PRIMARY, UNARY};
 use crate::places::{literal, number_of};
 use crate::syntax::Result;
 use crate::Translator;
@@ -18,16 +19,23 @@ pub(crate) struct Text {
     /// How many there are at most, with spaces.
     pub size: usize,
     pub is_constant: bool,
+    /// `full` can be shorter than `size`.
+    pub varies: bool,
 }
 
 impl Text {
     pub fn of(code: String, size: usize) -> Text {
-        Text { full: format!("Cobol.pad({code}, {size})"), code, size, is_constant: false }
+        Text { full: format!("Cobol.pad({code}, {size})"), code, size, is_constant: false, varies: false }
+    }
+
+    /// What has all of its characters, and is not only spaces at its end.
+    pub fn known(code: String, size: usize) -> Text {
+        Text { full: code.clone(), code, size, is_constant: false, varies: false }
     }
 
     fn constant(bytes: &[u8]) -> Text {
         let end = bytes.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
-        Text { code: quoted(&bytes[..end]), full: quoted(bytes), size: bytes.len(), is_constant: true }
+        Text { code: quoted(&bytes[..end]), full: quoted(bytes), size: bytes.len(), is_constant: true, varies: false }
     }
 }
 
@@ -100,7 +108,7 @@ impl Translator<'_> {
             }
             Operand::Figurative(f) => Text::constant(&figurative_bytes(f, size)),
             Operand::Item(p) => self.text_of(p)?,
-            Operand::Function(_) => return self.no("functions"),
+            Operand::Function(f) => self.text_function(f)?,
         })
     }
 
@@ -115,33 +123,72 @@ impl Translator<'_> {
         layout.map_or(p.size, |l| l.size as usize)
     }
 
-    fn is_group(&self, p: &Place) -> bool {
+    pub fn is_group(&self, p: &Place) -> bool {
         p.item.is_some_and(|i| self.program.items[i].is_group())
     }
 
+    /// The length of a group with an OCCURS DEPENDING ON at its end.
+    fn length_of(&mut self, p: &Place, cut: &Cut) -> Result<String> {
+        if p.part.is_some() {
+            return self.no(format!("a part of {}, whose length depends on an item", p.name));
+        }
+        let count = self.integer(&cut.count)?;
+        if count.can_be_negative {
+            return self.no(format!("{}, whose length depends on an item with a sign", p.name));
+        }
+        let fixed = p.size - cut.max as usize * cut.stride;
+        let rest = if cut.stride == 1 { count.code } else { format!("{} * {}", cut.stride, count.at(UNARY)) };
+        Ok(if fixed == 0 { rest } else { format!("{fixed} + {rest}") })
+    }
+
+    /// The number which a place is, if its bytes are used as they are: in a MOVE
+    /// where the other one is a group.
+    fn number_as_bytes(&self, p: &Place) -> Option<Number> {
+        let is_text = matches!(&*p.kind, Kind::Text) && p.part.is_none() && p.cut.is_none() && !self.is_group(p);
+        crate::data::number_of_item(self.program, p.item.filter(|_| is_text)?)
+    }
+
     pub fn text_of(&mut self, p: &Place) -> Result<Text> {
+        if let Some(n) = self.number_as_bytes(p) {
+            return self.bytes_of(&Place { kind: std::rc::Rc::new(Kind::Number(n)), ..p.clone() });
+        }
+        if let Some(cut) = &p.cut {
+            let length = self.length_of(p, cut)?;
+            let all = self.text_of(&Place { cut: None, ..p.clone() })?;
+            let full = format!("{}.substring(0, {length})", all.full);
+            return Ok(Text { code: format!("Cobol.strip({full})"), full, size: p.size, is_constant: false, varies: true });
+        }
         let whole = self.whole_size(p);
         let path = self.path(p)?;
         let number = number_of(p).or_else(|| crate::data::number_of_item(self.program, p.item?));
         let text = if self.is_group(p) {
             self.fields.read_as_text.insert(p.item.expect("a group"));
             let full = format!("{path}.text()");
-            Text { code: format!("Cobol.strip({full})"), full, size: whole, is_constant: false }
+            Text { code: format!("Cobol.strip({full})"), full, size: whole, is_constant: false, varies: false }
         } else if let Some(n) = number {
             // Only integers can be used like this.
             if n.scale != 0 || (p.part.is_some() && n.signed) {
                 return self.no(format!("the characters of the number {}", p.name));
             }
-            let code = format!("Cobol.digits({path}, {})", n.digits);
-            Text { full: code.clone(), code, size: n.digits as usize, is_constant: false }
+            let is_plain = matches!(n.repr, Repr::Zoned(_)) && !n.signed;
+            let all = Place { part: None, size: whole, ..p.clone() };
+            match self.tested_text(&all, &path).filter(|_| is_plain) {
+                Some(text) => text,
+                None => Text::known(format!("Cobol.digits({path}, {})", n.digits), n.digits as usize),
+            }
         } else {
             Text::of(path, whole)
         };
         let Some(part) = &p.part else { return Ok(text) };
+        self.part_of(part, if self.is_group(p) { &text.full } else { &text.code }, whole)
+    }
+
+    /// A part of a text with this size.
+    pub fn part_of(&mut self, part: &Part, source: &str, whole: usize) -> Result<Text> {
         let (start, length, size) = self.part(part, whole)?;
-        let source = if self.is_group(p) { &text.full } else { &text.code };
         let code = format!("Cobol.part({source}, {whole}, {start}, {length})");
-        Ok(Text { full: format!("Cobol.pad({code}, {length})"), code, size, is_constant: false })
+        let varies = literal(part.length.as_ref().unwrap_or(&part.start)).is_none();
+        Ok(Text { full: format!("Cobol.pad({code}, {length})"), code, size, is_constant: false, varies })
     }
 
     /// The start and length of a part of a text, and the most it can be.
@@ -163,10 +210,32 @@ impl Translator<'_> {
 
     /// The statement for `MOVE from TO to`.
     pub fn moved(&mut self, from: &Operand, to: &Place) -> Result<String> {
+        if to.cut.is_some() {
+            if matches!(from, Operand::Figurative(f) if *f != Figurative::Space) {
+                return self.no(format!("a constant for {}, whose length depends on an item", to.name));
+            }
+            let text = self.text(from, 1)?;
+            return self.moved_text(text, to);
+        }
+        if let Some(n) = self.number_as_bytes(to) {
+            let text = self.text(from, to.size)?;
+            let is_plain = n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)) && text.size == to.size;
+            let number = Place { kind: std::rc::Rc::new(Kind::Number(n)), ..to.clone() };
+            if is_plain {
+                return self.moved_text(text, &number);
+            }
+            let size = to.size;
+            let code = match text.size.cmp(&size) {
+                std::cmp::Ordering::Equal if !text.varies => text.full,
+                std::cmp::Ordering::Greater => format!("Cobol.pad(Cobol.left({}, {size}), {size})", text.full),
+                _ => format!("Cobol.pad({}, {size})", text.code),
+            };
+            return self.put_bytes(&number, &code);
+        }
         let target = self.path(to)?;
         if number_of(to).is_some() {
             let value = self.numeric(from)?;
-            return Ok(format!("{target} = {}", self.stored(value, to, false)?));
+            return Ok(assigned(&target, &self.stored(value, to, false)?));
         }
         if let Some(part) = &to.part {
             if to.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some() {
@@ -180,13 +249,6 @@ impl Translator<'_> {
             let text = self.text(from, size)?;
             return self.replaced(text, to);
         }
-        // A few constants are certainly no numbers.
-        if let (true, Operand::Figurative(f)) = (self.is_group(to), from) {
-            let has_digits = figurative_bytes(f, 1).iter().all(|b| b.is_ascii_digit() || matches!(b, 0 | b' '));
-            if !has_digits && to.item.is_some_and(|i| self.has_numbers(i)) {
-                return self.no(format!("this constant for {}, which has numbers in it", to.name));
-            }
-        }
         if let Operand::Text(t) = from {
             if matches!(&*to.kind, Kind::Text) && t.len() > to.size {
                 self.note(format!("{} has room for {} of these {} characters", to.name, to.size, t.len()));
@@ -197,7 +259,7 @@ impl Translator<'_> {
         if let Kind::Edited(e) = &*to.kind {
             if e.is_numeric {
                 let n = self.numeric(from)?;
-                return Ok(format!("{target} = {}", self.edited(n, to)));
+                return Ok(assigned(&target, &self.edited(n, to)));
             }
         }
         let text = self.text(from, to.size)?;
@@ -218,21 +280,29 @@ impl Translator<'_> {
 
     /// The statement for a MOVE of characters.
     pub fn moved_text(&mut self, text: Text, to: &Place) -> Result<String> {
-        if to.part.is_some() {
+        if to.part.is_some() && to.cut.is_none() {
             return self.replaced(text, to);
+        }
+        if let Some(cut) = &to.cut {
+            // What is after its end stays as it is.
+            let length = self.length_of(to, cut)?;
+            let all = Place { cut: None, ..to.clone() };
+            let (target, old) = (self.path(&all)?, self.text_of(&all)?.full);
+            self.note_numbers(&all);
+            return Ok(self.set_text(&all, &target, &format!("Cobol.replaceStart({old}, {length}, {})", text.code)));
         }
         let target = self.path(to)?;
         if number_of(to).is_some() {
             let value = self.number_in(&text);
-            return Ok(format!("{target} = {}", self.stored(value, to, false)?));
+            return Ok(assigned(&target, &self.stored(value, to, false)?));
         }
         Ok(match &*to.kind {
             Kind::Edited(e) if e.is_numeric => {
                 let value = self.number_in(&text);
-                format!("{target} = {}", self.edited(value, to))
+                assigned(&target, &self.edited(value, to))
             }
-            Kind::Edited(_) => format!("{target} = Cobol.editText({}, \"{}\")", text.full, self.picture(to)),
-            Kind::RightText => format!("{target} = Cobol.right({}, {})", text.full, to.size),
+            Kind::Edited(_) => assigned(&target, &format!("Cobol.editText({}, \"{}\")", text.full, self.picture(to))),
+            Kind::RightText => assigned(&target, &format!("Cobol.right({}, {})", text.full, to.size)),
             _ => {
                 if !text.is_constant || text.code == "\"\"" {
                     self.note_numbers(to);
@@ -261,7 +331,7 @@ impl Translator<'_> {
             self.fields.set_as_text.insert(to.item.expect("a group"));
             format!("{target}.set({code})")
         } else {
-            format!("{target} = {code}")
+            assigned(target, code)
         }
     }
 
@@ -306,16 +376,18 @@ impl Translator<'_> {
             },
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
             Operand::Item(p) => match number_of(p) {
-                Some(n) if n.signed && n.repr == Repr::Zoned(SignPlace::Trailing) => {
-                    self.no(format!("DISPLAY of {}, which has its sign at the end", p.name))
-                }
+                Some(n) if self.shown_field(&n, p)?.is_some() => Ok(self.shown_field(&n, p)?.expect("is there")),
                 Some(n) if field_type(&n, p.size).is_some() => {
-                    Ok(format!("Cobol.show({}, \"{}\")", self.path(p)?, shown(&n, p.size)))
+                    let mut picture = shown(&n, p.size);
+                    if n.signed && n.repr == Repr::Zoned(SignPlace::Trailing) {
+                        picture = picture.replace('S', "") + "+";
+                    }
+                    Ok(format!("Cobol.show({}, \"{picture}\")", self.path(p)?))
                 }
                 Some(_) => self.no(format!("the PICTURE of {}", p.name)),
                 None => Ok(self.text_of(p)?.full),
             },
-            Operand::Function(_) => self.no("functions"),
+            Operand::Function(f) => Ok(self.text_function(f)?.full),
             Operand::Number(..) => unreachable!("is displayed as it is written"),
         }
     }
@@ -359,8 +431,8 @@ impl Translator<'_> {
                 compare_texts(a, relation(r), b)
             }
             Condition::Class(p, class) => {
-                if number_of(p).is_some() {
-                    return self.no(format!("whether {} is NUMERIC, as a number always is in Java", p.name));
+                if let Some(n) = number_of(p) {
+                    return Ok(Test::simple(self.is_valid(&n, p)?, negated));
                 }
                 let name = match class {
                     Class::Numeric => "isNumeric",
@@ -377,11 +449,9 @@ impl Translator<'_> {
     fn known_size(&mut self, o: &Operand) -> Result<Option<usize>> {
         Ok(match o {
             Operand::Figurative(_) => None,
-            Operand::Function(_) => return self.no("functions"),
-            Operand::Item(p) => {
-                let is_known = p.part.as_ref().is_none_or(|x| literal(x.length.as_ref().unwrap_or(&x.start)).is_some());
-                let size = self.text_of(p)?.size;
-                is_known.then_some(size)
+            Operand::Item(_) | Operand::Function(_) => {
+                let text = self.text(o, 0)?;
+                (!text.varies).then_some(text.size)
             }
             Operand::Text(_) | Operand::Number(..) => Some(self.text(o, 0)?.size),
         })

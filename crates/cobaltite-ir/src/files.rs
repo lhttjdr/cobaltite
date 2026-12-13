@@ -8,7 +8,7 @@ use cobaltite_semantics::{Definition, Outcome, Target};
 use crate::conditions::relation;
 use crate::lower::Lowerer;
 use crate::operands::as_number;
-use crate::statements::{check_move, part, Context};
+use crate::statements::{part, Context};
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -147,7 +147,7 @@ impl Lowerer<'_> {
             if says_fixed {
                 return error(description, format!("not supported: the records of {name} have different lengths"));
             }
-            organization = if self.rules.has_gnucobol_files { Organization::Counted } else { Organization::Varying };
+            organization = if self.rules.counts_records_alone { Organization::Counted } else { Organization::Varying };
         }
         let first = keys.iter().filter(|k| k.2.is_node_named("recordKeyClause")).count();
         if first != usize::from(is_indexed) || (!is_indexed && !keys.is_empty()) || (number.is_some() && !is_relative) {
@@ -214,7 +214,7 @@ impl Lowerer<'_> {
                 Operand::Text(t) => Ok(Operand::Text(t)),
                 _ => unsupported(clause),
             },
-            "name" if self.rules.has_gnucobol_files => {
+            "name" if self.rules.assigns_to_items => {
                 let word = upper(&name);
                 let items = &self.program.items;
                 let mut found = (0..items.len()).filter(|&i| items[i].name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&word)));
@@ -362,10 +362,9 @@ impl Lowerer<'_> {
                 (_, None) => return Ok(()),
             };
             let from = Operand::Item(from);
-            check_move(&from, &to.name, &to.kind, &node)?;
             let (yes, next) = (self.block(), self.block());
             self.end(End::Branch { condition: Condition::Succeeded, yes, no: next }, s, yes);
-            self.add(Operation::Move { from, to: vec![to] }, s);
+            self.move_to(from, vec![(to, node)], s)?;
             self.end(End::Jump(next), s, next);
         }
         Ok(())
@@ -496,8 +495,7 @@ impl Lowerer<'_> {
         }
         if let Some(from) = from {
             let value = self.operand(&from)?;
-            check_move(&value, &record.name, &record.kind, &from)?;
-            self.add(Operation::Move { from: value, to: vec![record.clone()] }, s);
+            self.move_to(value, vec![(record.clone(), from)], s)?;
         }
         Ok((file, record))
     }

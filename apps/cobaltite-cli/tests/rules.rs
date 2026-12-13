@@ -1,0 +1,80 @@
+//! `--rules`: the rules of a compiler from files.
+
+use std::process::Command;
+
+#[test]
+fn rules_from_files() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-own-rules-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let write = |name: &str, text: &str| std::fs::write(folder.join(name), text).unwrap();
+    write("p.cob", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(3) COMP.\n01 B POINTER.\n");
+    write("our.toml", "name = 'our'\nextends = ['MF']\n[storage]\naddress = 8\n[storage.binary]\nunsigned = { 9 = 4 }\n");
+    write("wrong.toml", "name = 'wrong'\n[storage]\nadress = 8\n");
+    let run = |command: &str, options: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+            .args([command, "--format", "FREE"])
+            .args(options)
+            .arg("p.cob")
+            .current_dir(&folder)
+            .output()
+            .unwrap();
+        (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap())
+    };
+    let sizes = |options: &[&str]| {
+        let (out, err) = run("layout", options);
+        let of = |name: &str| {
+            let line = out.lines().find(|l| l.split_whitespace().any(|w| w == name)).unwrap_or_else(|| panic!("{out}{err}"));
+            line.split_whitespace().filter_map(|w| w.parse::<u64>().ok()).nth(1)
+        };
+        (of("A").unwrap(), of("B").unwrap())
+    };
+    assert_eq!(sizes(&[]), (2, 4));
+    assert_eq!(sizes(&["--rules", "our.toml"]), (4, 8));
+    assert_eq!(sizes(&["--rules", "our.toml,GC"]), (2, 8));
+    let (_, error) = run("layout", &["--rules", "wrong.toml"]);
+    assert!(error.contains("wrong.toml, line 3: storage.adress is not a rule"), "{error}");
+    // It does not say how programs behave.
+    let (_, error) = run("run", &["--rules", "our.toml"]);
+    assert!(error.contains("not known how our executes programs"), "{error}");
+    write("p.cob", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T PIC X(2) VALUE 'AB'.\nPROCEDURE DIVISION.\n    INSPECT T REPLACING ALL 'A' BY 'X' ALL 'B' BY 'A'.\n    DISPLAY T.\n    STOP RUN.\n");
+    write("missing.toml", "name = 'missing'\nextends = ['GC']\n[run]\ninspect = 'unknown'\n");
+    let (_, error) = run("run", &["--rules", "missing.toml"]);
+    assert!(error.contains("not known how missing executes programs: there is no rule for run.inspect"), "{error}");
+    let (out, error) = run("run", &["--rules", "MF,IBM-run"]);
+    assert_eq!(out.trim(), "XA", "{error}");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Executed by us with the rules of a compiler, the programs of `probe` find these
+/// same rules. For those of GnuCOBOL, cobc displays the same.
+#[test]
+fn probing_ourselves() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-probe-self-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let run = |arguments: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&folder).output().unwrap();
+    assert!(run(&["probe", "-o", "programs"]).status.success());
+    let mut programs: Vec<_> = std::fs::read_dir(folder.join("programs")).unwrap().map(|e| e.unwrap().path()).collect();
+    programs.sort();
+    // COMP-X and pointers; then PIC X with COMP-5, numbers which are too long for IBM,
+    // and hexadecimal floats.
+    let programs_not_supported = ["PROBE04", "PROBE05", "PROBE07", "PROBE08", "PROBE12"];
+    for (dialect, refused) in [("GC", vec![]), ("IBM", vec!["PROBE03", "PROBE10", "PROBE17", "PROBE18", "PROBE21"])] {
+        let (mut displayed, mut not_executed) = (String::new(), Vec::new());
+        for p in &programs {
+            let out = run(&["run", "--dialect", dialect, p.to_str().unwrap()]);
+            let text = String::from_utf8(out.stdout).unwrap();
+            if !text.contains("RULE ") {
+                not_executed.push((p.file_stem().unwrap().to_str().unwrap().to_string(), String::from_utf8(out.stderr).unwrap()));
+            }
+            displayed += &text;
+        }
+        std::fs::write(folder.join("out.txt"), &displayed).unwrap();
+        let file = String::from_utf8(run(&["probe", "out.txt", "--dialect", dialect]).stdout).unwrap();
+        assert!(file.contains("name = ") && !file.contains("\n["), "{dialect}: {file}\n{displayed}");
+        let names: Vec<&str> = not_executed.iter().map(|n| n.0.as_str()).collect();
+        let mut refused: Vec<&str> = programs_not_supported.iter().chain(&refused).copied().collect();
+        refused.sort();
+        assert_eq!(names, refused, "{dialect}: {not_executed:#?}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}

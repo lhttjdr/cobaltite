@@ -13,8 +13,10 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::rc::Rc;
 
-use crate::data::{Data, DialectMark, NodeName, Tag};
+use crate::data::{Access, Data, DialectMark, Mark, NodeName, Tag};
 use crate::parse::Parse;
+use crate::starts::StartsCache;
+use crate::util::FastSet;
 
 /// A parser id (index into the node arena).
 pub type P = usize;
@@ -45,6 +47,8 @@ pub enum Opt {
 }
 
 /// A hand written parser. It receives the parse and the grammar it belongs to.
+/// What it does may only depend on what it gets from the parse, as it does not
+/// get called again when the parse knows what came of it the last time.
 pub type NativeFn = Rc<dyn Fn(&mut Parse<'_>, Gid) -> bool>;
 
 // ---------------------------------------------------------------------------
@@ -110,8 +114,8 @@ pub enum Expr {
     At(Box<Expr>),
     SkipTo(Box<Expr>),
     WithOption(Opt, Box<Expr>),
-    /// Syntax which only some dialects have; the rule is yet to be filled in.
-    Only(DialectMark, Box<Expr>),
+    /// With a mark. If that is about dialects, the rule is yet to be filled in.
+    Marked(Mark, Box<Expr>),
     As(Rc<str>, Box<Expr>),
     Limited(Box<Expr>, Box<Expr>),
     UpTo(Box<Expr>, Box<Expr>),
@@ -193,7 +197,11 @@ pub mod dsl {
     }
     fn marked(dialects: &[&str], except: bool, e: Expr) -> Expr {
         let dialects = dialects.iter().map(|d| Rc::from(*d)).collect();
-        Expr::Only(DialectMark { dialects, except, rule: "".into() }, Box::new(e))
+        Expr::Marked(Mark::Dialects(Rc::new(DialectMark { dialects, except, rule: "".into() })), Box::new(e))
+    }
+    /// `e`, and what the statement does with the items named in it.
+    pub fn access(access: Access, e: Expr) -> Expr {
+        Expr::Marked(Mark::Access(access), Box::new(e))
     }
     pub fn as_(name: &str, e: Expr) -> Expr {
         Expr::As(name.into(), Box::new(e))
@@ -285,7 +293,7 @@ pub enum Node {
     At(P),
     SkipTo(P),
     WithOption(Opt, P),
-    Only { mark: Rc<DialectMark>, body: P },
+    Marked { mark: Rc<Mark>, body: P },
     As { grammar: Gid, name: Rc<str>, body: P },
     Limited { target: P, limiter: P },
     UpTo { target: P, limiter: P },
@@ -330,6 +338,9 @@ pub struct Grammars {
     node_names: Vec<Option<Rc<NodeName>>>,
     // Lazily computed caches.
     keywords_in_scope: Vec<OnceCell<HashSet<Rc<str>>>>,
+    /// The texts of all keywords in all scopes.
+    keywords: FastSet<Rc<str>>,
+    pub(crate) starts_cache: StartsCache,
 }
 
 impl Grammars {
@@ -352,7 +363,10 @@ impl Grammars {
     /// All the marks of syntax which only some dialects have.
     pub fn dialect_marks(&self) -> impl Iterator<Item = &DialectMark> {
         self.nodes.iter().filter_map(|n| match n {
-            Node::Only { mark, .. } => Some(&**mark),
+            Node::Marked { mark, .. } => match &**mark {
+                Mark::Dialects(mark) => Some(&**mark),
+                Mark::Access(_) => None,
+            },
             _ => None,
         })
     }
@@ -436,6 +450,11 @@ impl Grammars {
         }
     }
 
+    /// Is this a keyword in any scope at all? Most words are not.
+    pub(crate) fn is_keyword_anywhere(&self, word: &str) -> bool {
+        self.keywords.contains(word)
+    }
+
     pub fn add_all_keywords_in_scope(&self, p: P, kws: &mut HashSet<Rc<str>>, seen: &mut HashSet<Rc<str>>) {
         use Node::*;
         match &self.nodes[p] {
@@ -456,7 +475,7 @@ impl Grammars {
             }
             Optional(q) | Star(q) | Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q)
             | Counting(q) | Once(q) => self.add_all_keywords_in_scope(*q, kws, seen),
-            As { body, .. } | Only { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+            As { body, .. } | Marked { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
                 self.add_all_keywords_in_scope(*body, kws, seen)
             }
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
@@ -503,7 +522,7 @@ impl Grammars {
             }
             Optional(q) | Star(q) | Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q)
             | Counting(q) | Once(q) => self.add_all_leading_keywords(*q, kws, seen),
-            As { body, .. } | Only { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+            As { body, .. } | Marked { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
                 self.add_all_leading_keywords(*body, kws, seen)
             }
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
@@ -552,7 +571,7 @@ impl Grammars {
             }
             Optional(q) | Star(q) | Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q)
             | Counting(q) | Once(q) => self.allows_lookahead_guarded(*q, visiting),
-            As { body, .. } | Only { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+            As { body, .. } | Marked { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
                 self.allows_lookahead_guarded(*body, visiting)
             }
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
@@ -584,7 +603,7 @@ impl Grammars {
             Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | Counting(q) | Once(q) => {
                 self.can_match_empty_guarded(*q, visiting)
             }
-            As { body, .. } | Only { body, .. } => self.can_match_empty_guarded(*body, visiting),
+            As { body, .. } | Marked { body, .. } => self.can_match_empty_guarded(*body, visiting),
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
                 self.can_match_empty_guarded(*target, visiting)
             }
@@ -595,6 +614,65 @@ impl Grammars {
         };
         visiting.remove(&p);
         r
+    }
+
+    /// What there must be in a text for `p` to match it. Asking this first is
+    /// much cheaper than a parse, when most texts will not match.
+    pub fn needed(&self, p: P) -> Needed {
+        self.needed_guarded(p, &mut HashSet::new())
+    }
+
+    fn needed_guarded(&self, p: P, visiting: &mut HashSet<P>) -> Needed {
+        use Node::*;
+        if !visiting.insert(p) {
+            return Needed::Nothing;
+        }
+        let needed = match &self.nodes[p] {
+            Scoped { body, .. } | Future { body } => self.needed_guarded(body.get(), visiting),
+            Sequence(ps) => {
+                let all = ps.iter().map(|&q| self.needed_guarded(q, visiting));
+                let mut all: Vec<Needed> = all.filter(|n| !matches!(n, Needed::Nothing)).collect();
+                match all.len() {
+                    0 => Needed::Nothing,
+                    1 => all.remove(0),
+                    _ => Needed::All(all),
+                }
+            }
+            Choice { alts: ps, .. } | Permuted { alts: ps, .. } => {
+                let mut any = Vec::new();
+                for &q in ps {
+                    match self.needed_guarded(q, visiting) {
+                        Needed::Nothing => {
+                            any.clear();
+                            break;
+                        }
+                        needed => any.push(needed),
+                    }
+                }
+                if any.is_empty() {
+                    Needed::Nothing
+                } else {
+                    Needed::Any(any)
+                }
+            }
+            Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q) | Counting(q) | Once(q) | At(q) => {
+                self.needed_guarded(*q, visiting)
+            }
+            As { body, .. } | Marked { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+                self.needed_guarded(*body, visiting)
+            }
+            Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
+                self.needed_guarded(*target, visiting)
+            }
+            Keyword { word: t, .. } | Literal { text: t, .. } | Token { text: t, .. } | Number { text: t, .. } => {
+                Needed::Text(t.to_uppercase())
+            }
+            Dispatched { table, .. } => Needed::Any(table.keys().map(|k| Needed::Text(k.to_uppercase())).collect()),
+            Optional(_) | Star(_) | Not(_) | SkipTo(_) | Tree { .. } | Fail | Any { .. } | Eof { .. }
+            | Tagged { .. } | Ranged { .. } | Native { .. } => Needed::Nothing,
+        };
+        visiting.remove(&p);
+        needed
     }
 
     /// A short description of a parser, for traces and debugging
@@ -614,7 +692,7 @@ impl Grammars {
             At(q) => format!("%at {}", self.describe(*q)),
             SkipTo(q) => format!("--> {}", self.describe(*q)),
             WithOption(o, _) => format!("option {:?}", o),
-            Only { mark, .. } => format!("{} ...", mark),
+            Marked { mark, .. } => format!("{} ...", mark),
             As { name, .. } => format!("... %as {}", name),
             Limited { target, limiter } => {
                 format!("%limit {} %by {}", self.describe(*target), self.describe(*limiter))
@@ -648,6 +726,30 @@ impl Grammars {
             },
             Fail => "%%fail%%".into(),
             Native { name, .. } => name.to_string(),
+        }
+    }
+}
+
+/// What there must be in a text for a parser to match it (see
+/// [`Grammars::needed`]). A text may have all of this and still not match.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Needed {
+    /// Nothing that we know of.
+    Nothing,
+    /// This, in upper case, somewhere in the text.
+    Text(String),
+    All(Vec<Needed>),
+    Any(Vec<Needed>),
+}
+
+impl Needed {
+    /// Does the text have what is needed? It must be in upper case.
+    pub fn is_in(&self, text: &str) -> bool {
+        match self {
+            Needed::Nothing => true,
+            Needed::Text(t) => text.contains(t.as_str()),
+            Needed::All(all) => all.iter().all(|n| n.is_in(text)),
+            Needed::Any(any) => any.iter().any(|n| n.is_in(text)),
         }
     }
 }
@@ -819,6 +921,8 @@ impl GrammarsBuilder {
             optimized: Vec::new(),
             node_names: Vec::new(),
             keywords_in_scope: Vec::new(),
+            keywords: FastSet::default(),
+            starts_cache: StartsCache::default(),
         };
         gs.optimized = vec![None; n];
         normalise_texts(&mut gs);
@@ -830,6 +934,16 @@ impl GrammarsBuilder {
         let n = gs.nodes.len();
         gs.optimized.resize(n, None);
         gs.keywords_in_scope = (0..n).map(|_| OnceCell::new()).collect();
+        gs.starts_cache = StartsCache::new(n);
+        for node in &gs.nodes {
+            match node {
+                Node::Keyword { word: t, .. } | Node::Number { text: t, .. } | Node::Token { text: t, .. } => {
+                    gs.keywords.insert(t.clone());
+                }
+                Node::Dispatched { table, .. } => gs.keywords.extend(table.keys().cloned()),
+                _ => {}
+            }
+        }
         gs.node_names = gs
             .nodes
             .iter()
@@ -944,10 +1058,13 @@ impl Linker {
                 let q = self.lower(e, g, t)?;
                 self.push(Node::WithOption(*o, q))
             }
-            Expr::Only(mark, e) => {
+            Expr::Marked(mark, e) => {
                 let body = self.lower(e, g, t)?;
-                let mark = DialectMark { rule: self.rule.clone(), ..mark.clone() };
-                self.push(Node::Only { mark: Rc::new(mark), body })
+                let mark = match mark {
+                    Mark::Dialects(m) => Mark::Dialects(Rc::new(DialectMark { rule: self.rule.clone(), ..(**m).clone() })),
+                    Mark::Access(a) => Mark::Access(*a),
+                };
+                self.push(Node::Marked { mark: Rc::new(mark), body })
             }
             Expr::As(name, e) => {
                 let body = self.lower(e, g, t)?;

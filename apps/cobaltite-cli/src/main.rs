@@ -2,6 +2,7 @@
 //! parse statistics. See `cobaltite help`.
 
 mod java;
+mod probe;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -12,7 +13,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cobaltite_cli::{files, report, semantic};
-use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops};
+use cobaltite_copybooks::Precompiler;
+use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops, Words};
 use cobaltite_semantics::Rules;
 
 const USAGE: &str = "\
@@ -63,16 +65,24 @@ Commands:
   ir <source>...                   Print the operations which run executes.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
-                                   each, and the classes Cobol and CobolFile
-                                   which they need;
+                                   each, and the classes which they need, such
+                                   as Cobol and CobolFile;
                                    without -o, the classes go to standard
                                    output. Notes tell where to look, such as
                                    where digits can get lost. Programs with
                                    something which is not supported are
                                    reported, and not translated. There is less
-                                   than for run, such as no indexed files.
+                                   than for run, such as no nested programs.
                                    Programs which call each other have to be
                                    given together.
+  probe -o <folder>                Write programs which find the storage rules of
+                                   a compiler: compile each with it, execute
+                                   it, and keep what it displays. Some may not
+                                   compile, if the compiler lacks what they use.
+  probe <output>...                Make a rule file from what the programs
+                                   displayed, with what is different from
+                                   --dialect or --rules. Use -o <file.toml> to
+                                   write it to a file.
   help                             Show this text.
 
 Options for all commands:
@@ -80,7 +90,14 @@ Options for all commands:
                                    VARIABLE or TANDEM (HP NonStop). Also
                                    --free-format, --variable-format.
   --preprocess                     Expand COPY, REPLACE and EXEC SQL INCLUDE.
+                                   Copybooks of CICS, IBM MQ, Language
+                                   Environment and OpenTP1 which are not found
+                                   are replaced by built-in ones.
   -I, --copybook-path <folder>     Where to look for copybooks (repeatable).
+  --sql <precompiler>              The SQL precompiler of the sources: none (the
+                                   default), oracle, db2 or hirdb, as `sql` in a
+                                   cobaltite.toml. Its SQLCA and the like are
+                                   then built in as well.
   -D, --define <name>[=<value>]    Define a variable for conditional compilation,
                                    i.e. >>IF and $IF (repeatable).
   --tab-length <n>                 Distance between tab stops (default 8).
@@ -151,6 +168,8 @@ struct Options {
     count: bool,
     expected: Option<PathBuf>,
     hash: bool,
+    /// The names of these rules.
+    extends: Vec<String>,
     /// Of the compiler, or of the nearest one if its own are not known.
     rules: Arc<Rules>,
     /// Whether these are those of the compiler itself.
@@ -158,6 +177,7 @@ struct Options {
     /// For the syntax.
     syntax: Dialect,
     strict: bool,
+    sql: Option<Precompiler>,
     args: Vec<String>,
 }
 
@@ -173,10 +193,12 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         count: false,
         expected: None,
         hash: true,
+        extends: Vec::new(),
         rules: Rules::of(Default::default()),
         storage_known: true,
         syntax: Dialect::from_name("IBM").expect("a known dialect"),
         strict: false,
+        sql: None,
         words: Default::default(),
         args: Vec::new(),
     };
@@ -200,6 +222,15 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--fixed-format" => o.config.format = SourceFormat::FIXED,
             "--preprocess" => o.config.preprocessing = true,
             "-I" | "--copybook-path" => o.config.copybook_paths.push(PathBuf::from(value(&mut i, a)?)),
+            "--sql" => {
+                o.sql = match value(&mut i, a)?.to_lowercase().as_str() {
+                    "none" => None,
+                    "oracle" => Some(Precompiler::Oracle),
+                    "db2" => Some(Precompiler::Db2),
+                    "hirdb" => Some(Precompiler::HiRdb),
+                    other => return Err(format!("Unknown SQL precompiler: {other} (use none, oracle, db2 or hirdb).")),
+                };
+            }
             "--tab-length" | "-tab-length" => {
                 let v = value(&mut i, a)?;
                 o.config.tab_length = v
@@ -259,12 +290,14 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         "ACU" | "RM" => cobaltite_semantics::Dialect::MicroFocus,
         _ => cobaltite_semantics::Dialect::Ibm,
     }));
+    o.extends = vec![o.rules.name.clone()];
     if !rules.is_empty() {
         let all = Rules::load(&rules, Path::new("")).map_err(|e| e.to_string())?;
         if let Some(s) = all.syntax.as_ref().filter(|_| !has_syntax) {
             o.syntax = Dialect::from_name(s).ok_or_else(|| format!("{}: unknown syntax {s}", all.name))?;
         }
         o.rules = Arc::new(all);
+        o.extends = rules;
         o.storage_known = true;
     }
     Ok(o)
@@ -274,6 +307,10 @@ fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
     let mut config = o.config.clone();
     config.keep_tokens = keep_tokens;
     config.strict = o.strict.then_some(o.syntax);
+    if config.preprocessing {
+        // After those which were given, so these win.
+        config.copybook_paths.extend(cobaltite_copybooks::folders(o.sql));
+    }
     let sources = match &o.grammars {
         None => cobaltite_grammars::GrammarSources::default(),
         Some(dir) => cobaltite_grammars::GrammarSources::from_dir(dir).map_err(|e| e.to_string())?,
@@ -343,6 +380,7 @@ fn main() -> ExitCode {
         "run" => cmd_run(&o, true),
         "ir" => cmd_run(&o, false),
         "java" => java::cmd_java(&o),
+        "probe" => probe::cmd_probe(&o),
         _ => {
             eprintln!("Unknown command: {}\n\n{}", command, USAGE);
             ExitCode::from(2)
@@ -560,7 +598,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 continue;
             }
         };
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: false });
+        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb) });
         let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
         let text = match show {
             Show::Layout => each(semantic::layout),
@@ -671,8 +709,9 @@ fn cmd_dialects(o: &Options) -> ExitCode {
             failed += 1;
             continue;
         }
+        let words = results.tree.as_ref().map(Words::new).unwrap_or_default();
         for u in &results.dialect_uses {
-            if writeln!(out, "{}", semantic::dialect_use(file, u)).is_err() {
+            if writeln!(out, "{}", semantic::dialect_use(file, u, &words)).is_err() {
                 return ExitCode::from(3);
             }
         }

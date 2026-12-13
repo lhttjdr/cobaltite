@@ -11,7 +11,22 @@ const TABLE: &str = "01 T VALUE 'ABCDEF'.\n 05 R OCCURS 2 INDEXED BY K.\n  10 C 
 const GROUP: &str = "01 G.\n 05 A PIC X(3) VALUE 'AB'.\n 05 FILLER PIC X VALUE '-'.\n 05 D PIC 9(2) VALUE 7.\n\
                      01 H.\n 05 H1 PIC X(2) VALUE 'XY'.\n 05 H2.\n  10 H3 PIC X(4) VALUE 'Z'.";
 
+const STRINGS: &str = "01 A PIC X(8) VALUE 'JOHN'.\n01 B PIC X(10) VALUE 'VAN DYKE'.\n01 L PIC X(20) VALUE ALL '*'.\n01 S PIC X(6) VALUE ALL '*'.\n\
+                       01 P PIC 99 VALUE 1.\n01 N PIC 9(3) VALUE 0.\n01 K PIC 9 VALUE 0.\n01 D PIC X VALUE ','.\n01 M PIC S9(3) VALUE -12.\n\
+                       01 G.\n 05 G1 PIC X(3) VALUE 'A'.\n 05 G2 PIC 99 VALUE 5.\n01 T.\n 05 E PIC X(4) OCCURS 3 VALUE 'ab'.";
+const LINE: &str = "01 L PIC X(24) VALUE 'one,two;;three  4,,-5'.\n01 A PIC X(5) VALUE '****'.\n01 B PIC X(3) VALUE '***'.\n01 C PIC X(8) JUSTIFIED RIGHT.\n\
+                    01 N PIC 9(3) VALUE 7.\n01 M PIC S9(3)V9 VALUE 7.\n01 P PIC 99 VALUE 1.\n01 D PIC X(2).\n01 K PIC 99 VALUE 0.\n01 V PIC X VALUE ';'.\n\
+                    01 G.\n 05 G1 PIC X(2) VALUE SPACES.\n 05 G2 PIC X(2) VALUE SPACES.\n01 DATES PIC X(8) VALUE '20240229'.\n01 O PIC S9(2) SIGN LEADING SEPARATE.";
+const WORDS: &str = "01 X PIC X(12) VALUE 'ABRACADABRA'.\n01 Y PIC X(10) VALUE '  12,50 '.\n01 N PIC 9(3) VALUE 0.\n01 M PIC 99 VALUE 98.\n\
+                     01 C PIC X VALUE 'A'.\n01 AB PIC XX VALUE 'AB'.\n01 Z PIC 9(5) VALUE 120.\n01 G.\n 05 G1 PIC X(3) VALUE 'A-B'.\n 05 G2 PIC 9(3) VALUE 101.\n\
+                     01 LO PIC X(26) VALUE 'abcdefghijklmnopqrstuvwxyz'.";
+const VALUES: &str = "01 X PIC X(8) VALUE '  aBc d'.\n01 N PIC 9(3) VALUE 17.\n01 M PIC S9(5)V99 VALUE -12.75.\n01 I PIC S9(4) COMP VALUE -7.\n\
+                      01 B PIC S9(9) COMP-5 VALUE 5.\n01 W PIC X(30) VALUE SPACES.\n01 V PIC X(12) VALUE ' -1234.50 '.\n01 D PIC 9(8) VALUE 20240229.\n01 R PIC S9(9)V9(4).\n\
+                      01 L PIC 9(17) VALUE 12345678901234567.\n01 C PIC X VALUE 'A'.";
+
 /// Data and statements.
+const ORDER: &str = "01 O-ALL.\n 05 O-KIND PIC X VALUE 'K'.\n 05 LINE-COUNT PIC 9 VALUE 2.\n 05 LINES-OF.\n  10 O-LINE OCCURS 0 TO 4 TIMES DEPENDING ON LINE-COUNT.\n   15 O-TEXT PIC X VALUE 'T'.\n   15 O-NO PIC XX VALUE '07'.\n01 X PIC X(20).";
+
 const PROGRAMS: &[(&str, &str)] = &[
     // Arithmetic.
     (N, "COMPUTE N = 1500 ON SIZE ERROR DISPLAY 'SE' END-COMPUTE DISPLAY N."),
@@ -101,27 +116,191 @@ const PROGRAMS: &[(&str, &str)] = &[
      "DISPLAY LN(2) LV(2) LN(1) LV(1)."),
     ("01 Q VALUE 'JANFEBMAR'.\n 05 FILLER PIC X(9).\n01 R REDEFINES Q.\n 05 MON PIC X(3) OCCURS 3.\n01 W VALUE '010203'.\n 05 V PIC 99 OCCURS 3.",
      "DISPLAY MON(2) V(3). ADD V(1) V(2) TO V(3) DISPLAY V(3)."),
+    // The fields have the names which the methods of a group use.
+    ("01 G.\n 05 TEXT PIC X(3) VALUE 'ABC'.\n 05 I PIC 9 OCCURS 3 TIMES VALUE 4.\n 05 X PIC 9 OCCURS 2 TIMES VALUE 5.\n01 H PIC X(8).", "DISPLAY G. MOVE 'XYZ12367' TO G. DISPLAY G TEXT I(2) X(2). MOVE G TO H DISPLAY H. INITIALIZE G. DISPLAY G."),
+    // Groups whose length depends on an item.
+    (ORDER, "DISPLAY O-ALL '|' LINES-OF '|'. MOVE O-ALL TO X DISPLAY X '|'. MOVE 3 TO LINE-COUNT. DISPLAY O-ALL '|'. MOVE 'abcdefghi' TO LINES-OF. DISPLAY O-ALL '|'.
+             MOVE 1 TO LINE-COUNT. MOVE 'Z' TO LINES-OF. MOVE 4 TO LINE-COUNT. DISPLAY LINES-OF '|'. IF LINES-OF = X DISPLAY 'NO' ELSE DISPLAY 'OTHER'.
+             MOVE 0 TO LINE-COUNT. DISPLAY O-ALL '|' LINES-OF '|'. MOVE 'YY' TO LINES-OF. MOVE 2 TO LINE-COUNT. DISPLAY LINES-OF. IF LINES-OF = 'Z  def' DISPLAY 'SAME'."),
+    (ORDER, "MOVE 2 TO LINE-COUNT. MOVE 'X3UVWRST000' TO O-ALL. DISPLAY LINE-COUNT O-ALL. MOVE SPACES TO LINES-OF. DISPLAY O-ALL '|'. MOVE ALL 'ab' TO X. MOVE X TO LINES-OF. DISPLAY O-ALL '|'.
+             STRING LINES-OF DELIMITED BY SIZE '!' DELIMITED BY SIZE INTO X. DISPLAY X. EVALUATE LINES-OF WHEN 'ababababa' DISPLAY 'AB' WHEN OTHER DISPLAY 'NO' END-EVALUATE. MOVE 5 TO LINE-COUNT. DISPLAY O-ALL. DISPLAY 'NO'."),
+    (ORDER, "MOVE 6 TO LINE-COUNT. MOVE 'A' TO LINES-OF. DISPLAY 'NO'."),
     // MOVE and editing.
     (N, "MOVE 42 TO N MOVE N TO X DISPLAY X '|'. MOVE 'ABCDEFG' TO X DISPLAY X. MOVE '12' TO N DISPLAY N. MOVE '123' TO X MOVE X TO N
          DISPLAY N. MOVE QUOTE TO X DISPLAY X. MOVE ALL 'AB' TO X DISPLAY X. MOVE ZERO TO X DISPLAY X. MOVE 1234.567 TO M DISPLAY M."),
     ("01 E PIC ZZ,ZZ9.99-.\n01 F PIC XXBXX/X.\n01 O PIC $$,$$9.\n01 P PIC 9(4) BLANK ZERO.\n01 R PIC X(6) JUSTIFIED RIGHT.\n01 Y PIC X(3) VALUE 'A'.",
      "MOVE -1234.5 TO E DISPLAY E. ADD 1 2 GIVING E DISPLAY E. MOVE 'ABCDE' TO F DISPLAY F. MOVE 1234 TO O DISPLAY O. MOVE 0 TO P
       DISPLAY P '|'. MOVE 5 TO P DISPLAY P '|'. MOVE 'ABC' TO R DISPLAY R '|'. MOVE Y TO R DISPLAY R '|'. MOVE 'ABCDEFGH' TO R DISPLAY R."),
+    // STRING.
+    (STRINGS, "STRING A DELIMITED BY SPACE ' ' B DELIMITED BY SIZE INTO L DISPLAY L '|'. MOVE SPACES TO L
+               STRING A DELIMITED BY SPACE ' ' B DELIMITED BY SIZE INTO L DISPLAY L '|'. STRING 'x' SPACE INTO L DISPLAY L '|'."),
+    (STRINGS, "MOVE SPACES TO S STRING A B INTO S DISPLAY S '|'. MOVE SPACES TO S STRING A DELIMITED BY 'H' INTO S ON OVERFLOW DISPLAY 'NO'
+               NOT ON OVERFLOW DISPLAY 'FITS' END-STRING DISPLAY S '|'. STRING B A INTO S ON OVERFLOW DISPLAY 'OVER' END-STRING DISPLAY S."),
+    (STRINGS, "MOVE 3 TO P STRING 'ab' D INTO L WITH POINTER P DISPLAY L P. STRING A DELIMITED BY SIZE INTO L POINTER P ON OVERFLOW DISPLAY 'NO'
+               NOT ON OVERFLOW DISPLAY 'FITS' END-STRING DISPLAY L P. STRING B B INTO L POINTER P ON OVERFLOW DISPLAY 'OVER' END-STRING DISPLAY L P.
+               STRING 'Z' INTO L POINTER P ON OVERFLOW DISPLAY 'OVER' END-STRING DISPLAY L P. MOVE 0 TO P STRING 'Z' INTO L POINTER P NOT OVERFLOW DISPLAY 'NO'
+               END-STRING DISPLAY L P."),
+    (STRINGS, "MOVE 1 TO K STRING 'abcdef' 'xyz' INTO L POINTER K DISPLAY L K."),
+    (STRINGS, "MOVE 1 TO K STRING 'abcdef' 'xyzw' INTO L POINTER K DISPLAY 'NO'."),
+    (STRINGS, "STRING N P M G INTO L DISPLAY L '|'. STRING 'Q' DELIMITED BY SIZE 'x y' DELIMITED BY SPACE 'x-y' DELIMITED BY '-' INTO L(3:5) DISPLAY L.
+               MOVE SPACES TO G STRING 'XY' '7' INTO G DISPLAY G1 '|'. STRING 'c' INTO E(2) DISPLAY T. STRING L DELIMITED BY D B DELIMITED BY A INTO S DISPLAY S '|'."),
+    (STRINGS, "MOVE SPACES TO L *> first
+               STRING A DELIMITED BY SPACE INTO L DISPLAY L '|'. MOVE SPACES TO S. STRING S(1:2) 'a' INTO L DISPLAY L '|'. MOVE SPACES TO A STRING A 'a' A INTO L DISPLAY L '|'."),
+    // UNSTRING.
+    (LINE, "UNSTRING L DELIMITED BY ',' OR ';' INTO A B C DISPLAY A '|' B '|' C '|'. UNSTRING L DELIMITED BY ',' OR ALL ';' OR ALL SPACES
+            INTO A DELIMITER IN D COUNT IN N B DELIMITER D C COUNT N POINTER P TALLYING IN K ON OVERFLOW DISPLAY 'MORE' END-UNSTRING
+            DISPLAY A '|' B '|' C '|' D '|' N P K. UNSTRING L DELIMITED BY ',' OR ALL ' ' INTO N DELIMITER G1 M COUNT P G POINTER P TALLYING K
+            ON OVERFLOW DISPLAY 'MORE' NOT ON OVERFLOW DISPLAY 'ALL' END-UNSTRING DISPLAY N M '|' G '|' P K."),
+    (LINE, "UNSTRING L DELIMITED BY V INTO A(2:3) B C DISPLAY A '|' B '|' C '|'. MOVE 99 TO P UNSTRING L INTO A POINTER P OVERFLOW DISPLAY 'OVER' END-UNSTRING DISPLAY A P.
+            UNSTRING DATES INTO B N O ON OVERFLOW DISPLAY 'MORE' NOT ON OVERFLOW DISPLAY 'ALL' END-UNSTRING DISPLAY B '|' N '|' O.
+            UNSTRING DATES(1:4) INTO G1 G2 B N DISPLAY G B N. UNSTRING DATES DELIMITED BY '0' INTO N A DISPLAY N A."),
+    (LINE, "UNSTRING L DELIMITED BY ',' INTO N DISPLAY 'NO'."),
+    (LINE, "MOVE 1 TO P UNSTRING L INTO A B POINTER P TALLYING K DISPLAY A B P K. UNSTRING L DELIMITED BY SPACE INTO A B C DISPLAY A '|' B '|' C '|'."),
+    // INSPECT.
+    (WORDS, "INSPECT X TALLYING N FOR ALL 'A' DISPLAY N. MOVE 0 TO N INSPECT X TALLYING N FOR ALL 'AB' DISPLAY N. MOVE 0 TO N
+             INSPECT Y TALLYING N FOR LEADING SPACES DISPLAY N. MOVE 0 TO N INSPECT Y TALLYING N FOR CHARACTERS BEFORE ',' DISPLAY N.
+             MOVE 0 TO N INSPECT X TALLYING N FOR CHARACTERS BEFORE INITIAL SPACE DISPLAY N. MOVE 0 TO N INSPECT X TALLYING N FOR CHARACTERS DISPLAY N.
+             INSPECT X TALLYING N FOR ALL SPACES M FOR ALL 'D' DISPLAY N M."),
+    (WORDS, "INSPECT X TALLYING N FOR ALL 'A' M FOR ALL 'B' DISPLAY N M. MOVE 0 TO N M INSPECT X TALLYING N FOR ALL 'AB' ALL C LEADING 'R'
+             M FOR CHARACTERS AFTER 'C' BEFORE 'R' DISPLAY N M. INSPECT X TALLYING M FOR LEADING AB 'A' AFTER 'C' DISPLAY M. MOVE 0 TO N
+             INSPECT X TALLYING N FOR ALL 'A' 'B' DISPLAY N. INSPECT Z TALLYING N FOR LEADING ZEROS DISPLAY N. MOVE 0 TO N
+             INSPECT X TALLYING N FOR ALL 'A' BEFORE 'A ' AFTER 'C' DISPLAY N. INSPECT X TALLYING N FOR ALL 'A' AFTER 'Q' DISPLAY N."),
+    (WORDS, "INSPECT X TALLYING M FOR ALL 'A' DISPLAY 'NO'."),
+    (WORDS, "INSPECT X REPLACING ALL 'A' BY 'x' DISPLAY X '|'. INSPECT X REPLACING ALL 'xB' BY '  ' 'C' BY 'D' DISPLAY X '|'. INSPECT X REPLACING ALL ' ' BY '-' DISPLAY X '|'.
+             INSPECT Y REPLACING ALL ',' BY '.' LEADING ' ' BY '*' DISPLAY Y '|'. INSPECT Y REPLACING FIRST '*' BY '$' CHARACTERS BY '9' AFTER '.' DISPLAY Y '|'.
+             INSPECT Y REPLACING ALL '9' BY ' ' DISPLAY Y '|'. INSPECT Y REPLACING CHARACTERS BY ZERO BEFORE ' ' DISPLAY Y '|'."),
+    (WORDS, "INSPECT X REPLACING ALL 'A' BY 'B' 'B' BY 'A' DISPLAY X. INSPECT X REPLACING ALL 'A' BY 'C' ALL 'C' BY 'A' DISPLAY X. INSPECT X REPLACING ALL AB BY SPACES C BY 'z' DISPLAY X.
+             INSPECT X(2:4) REPLACING ALL 'B' BY ' ' DISPLAY X '|'. INSPECT G REPLACING ALL '1' BY '2' DISPLAY G1 G2. INSPECT Z REPLACING LEADING ZEROS BY '3' DISPLAY Z.
+             INSPECT X REPLACING ALL 'D ' BY ' D' DISPLAY X '|'."),
+    (WORDS, "INSPECT X CONVERTING 'ABC' TO 'abc' DISPLAY X. INSPECT X CONVERTING 'ab' TO 'XY' AFTER 'c' BEFORE 'D' DISPLAY X. INSPECT X CONVERTING LO TO SPACES DISPLAY X '|'.
+             INSPECT X CONVERTING ' ' TO '-' DISPLAY X '|'. INSPECT X CONVERTING 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' TO 'abcdefghijklmnopqrstuvwxyz' DISPLAY X.
+             INSPECT X CONVERTING LO TO 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' DISPLAY X. INSPECT G2 CONVERTING '1' TO '4' DISPLAY G2.
+             INSPECT X TALLYING N FOR ALL '-' REPLACING ALL '-' BY '+' DISPLAY N X."),
+    // ACCEPT: the lines and the time are in the tests.
+    ("01 X PIC X(6).\n01 N PIC 9(4).\n01 M PIC 9(5).\n01 E PIC ZZ9.99.", "ACCEPT X DISPLAY X '|'. ACCEPT X(2:4) DISPLAY X '|'. ACCEPT M DISPLAY M. ACCEPT X DISPLAY X '|'. ACCEPT X DISPLAY X '|'.
+      ACCEPT X FROM CONSOLE DISPLAY X '|'. ACCEPT X DISPLAY 'NO'."),
+    ("01 X PIC X(9).\n01 D PIC 9(6).\n01 L PIC 9(8).\n01 S PIC 9(4).\n01 W PIC 9.\n01 E PIC 9999/99/99.\n01 T.\n 05 T1 PIC XX.\n 05 T2 PIC X(6).",
+     "ACCEPT D FROM DATE DISPLAY D. ACCEPT L FROM DATE YYYYMMDD DISPLAY L. ACCEPT X FROM DAY DISPLAY X '|'. ACCEPT X FROM DAY YYYYDDD DISPLAY X '|'.
+      ACCEPT W FROM DAY-OF-WEEK DISPLAY W. ACCEPT X FROM DAY-OF-WEEK DISPLAY X '|'. ACCEPT E FROM DATE YYYYMMDD DISPLAY E. ACCEPT T FROM TIME DISPLAY T1 ':' T2.
+      ACCEPT S FROM TIME DISPLAY S. ACCEPT X(3:4) FROM DATE DISPLAY X."),
+    // Functions.
+    (VALUES, "DISPLAY FUNCTION UPPER-CASE(X) '|' FUNCTION LOWER-CASE(X) '|' FUNCTION REVERSE(X) '|'. DISPLAY FUNCTION TRIM(X) '|' FUNCTION TRIM(X LEADING) '|' FUNCTION TRIM(X TRAILING) '|'.
+              MOVE FUNCTION REVERSE(X) TO W DISPLAY W '|'. MOVE FUNCTION UPPER-CASE(FUNCTION TRIM(X)) TO W(3:5) DISPLAY W '|'. MOVE FUNCTION TRIM(X) TO X DISPLAY X '|'.
+              IF FUNCTION UPPER-CASE(X) = 'ABC D' DISPLAY 1. IF FUNCTION TRIM(W) > X DISPLAY 2. COMPUTE N = FUNCTION LENGTH(FUNCTION TRIM(X)) DISPLAY N.
+              MOVE 3 TO N DISPLAY FUNCTION UPPER-CASE(X)(N:2) '|'. COMPUTE N = FUNCTION LENGTH(X(N:)) DISPLAY N. MOVE SPACES TO X DISPLAY FUNCTION TRIM(X) '|'. DISPLAY FUNCTION UPPER-CASE(N)."),
+    (VALUES, "STRING FUNCTION TRIM(X) '/' FUNCTION TRIM(X LEADING) INTO W DISPLAY W. COMPUTE N = FUNCTION LENGTH(FUNCTION TRIM(X)) + 1 DISPLAY N. MOVE FUNCTION LENGTH(X) TO N DISPLAY N."),
+    (VALUES, "DISPLAY FUNCTION CURRENT-DATE. MOVE FUNCTION CURRENT-DATE TO W DISPLAY W '|'. MOVE FUNCTION CURRENT-DATE(1:8) TO W DISPLAY W. DISPLAY FUNCTION CURRENT-DATE(9:4) FUNCTION CURRENT-DATE(2:3).
+              MOVE FUNCTION CURRENT-DATE(5:2) TO N DISPLAY N. MOVE FUNCTION CURRENT-DATE(17:5) TO W DISPLAY W."),
+    (VALUES, "COMPUTE R = FUNCTION NUMVAL(V) DISPLAY R. COMPUTE R = FUNCTION NUMVAL-C(' $1,234.56CR') * 2 DISPLAY R. MOVE '.5' TO V COMPUTE R ROUNDED = FUNCTION NUMVAL(V) / 3 DISPLAY R.
+              MOVE '12 -' TO V COMPUTE N = FUNCTION NUMVAL(V) DISPLAY N. IF FUNCTION NUMVAL(V) = -12 DISPLAY 'SAME'. MOVE 'x' TO V COMPUTE N = FUNCTION NUMVAL(V) DISPLAY 'NO'."),
+    (VALUES, "COMPUTE R = FUNCTION ABS(M) DISPLAY R. COMPUTE N = FUNCTION ABS(I) DISPLAY N. COMPUTE R = FUNCTION INTEGER(M) DISPLAY R. COMPUTE R = FUNCTION INTEGER-PART(M) DISPLAY R.
+              COMPUTE R = FUNCTION MOD(I 5) DISPLAY R. COMPUTE R = FUNCTION REM(I 5) DISPLAY R. COMPUTE R = FUNCTION REM(M 5) DISPLAY R. COMPUTE R = FUNCTION MOD(L I) DISPLAY R.
+              COMPUTE R = FUNCTION MAX(M I B) DISPLAY R. COMPUTE R = FUNCTION MIN(N I B) DISPLAY R. COMPUTE R = FUNCTION SUM(M I N 0.5) DISPLAY R. COMPUTE R = FUNCTION RANGE(M I N) DISPLAY R.
+              COMPUTE N = FUNCTION ORD-MAX(M I B 5) DISPLAY N. COMPUTE N = FUNCTION ORD-MIN(M I B) DISPLAY N. COMPUTE R = FUNCTION FACTORIAL(B) DISPLAY R. COMPUTE R = FUNCTION INTEGER(5) DISPLAY R.
+              COMPUTE R = FUNCTION MAX(I B 3) * FUNCTION MIN(I B) + FUNCTION MOD(B + 1 4) DISPLAY R. COMPUTE N = FUNCTION ORD(C) DISPLAY N. ADD FUNCTION MOD(B 3) TO B DISPLAY B."),
+    (VALUES, "IF FUNCTION MOD(N 2) = 1 DISPLAY 'ODD'. COMPUTE R = FUNCTION INTEGER-OF-DATE(D) DISPLAY R. COMPUTE D = FUNCTION DATE-OF-INTEGER(FUNCTION INTEGER-OF-DATE(D) + 1) DISPLAY D.
+              COMPUTE R = FUNCTION INTEGER-OF-DAY(2024060) DISPLAY R. COMPUTE R = FUNCTION DAY-OF-INTEGER(154557) DISPLAY R. MOVE 0 TO N COMPUTE N = FUNCTION MOD(5 N) ON SIZE ERROR DISPLAY 'SE' END-COMPUTE.
+              MOVE 20230229 TO D COMPUTE R = FUNCTION INTEGER-OF-DATE(D) DISPLAY 'NO'."),
+    (WORDS, "INSPECT Y CONVERTING ',' TO '.' BEFORE 'x ' COMPUTE N = FUNCTION LENGTH(FUNCTION TRIM(Y)) DISPLAY N."),
+    ("01 L PIC X(6) VALUE 'a  b'.\n01 A PIC X(3) VALUE '*'.\n01 B PIC X(3) VALUE '*'.", "UNSTRING L DELIMITED BY ' ' OR ALL ' ' INTO A B DISPLAY A '|' B '|'."),
+    // Jumps from the phrases.
+    (LINE, "A. UNSTRING L DELIMITED BY ',' INTO A ON OVERFLOW GO TO C. B. DISPLAY 'NO'. C. STRING A B INTO D ON OVERFLOW STOP RUN END-STRING. DISPLAY 'NO'."),
     (N, "DISPLAY 'A\"B\\' ZERO SPACE 12 -3.50 N ' ' M ' ' I. DISPLAY 'x' 'y' NO ADVANCING. DISPLAY '--------------------'."),
+];
+
+/// Storage which is looked at in several ways.
+const VIEWS: &str = "01 TODAY PIC 9(8) VALUE 20241231.
+01 TODAY-PARTS REDEFINES TODAY.
+ 05 TD-YEAR PIC 9(4).
+ 05 TD-MONTH PIC 99.
+  88 DECEMBER VALUE 12.
+ 05 TD-DAY PIC 99.
+01 CUSTOMER.
+ 05 CU-KIND PIC X VALUE 'P'.
+ 05 CU-PERSON.
+  10 CU-FIRST PIC X(5) VALUE 'ANNA'.
+  10 CU-AGE PIC 99 VALUE 31.
+ 05 CU-COMPANY REDEFINES CU-PERSON.
+  10 CU-NAME PIC X(4).
+  10 CU-TAX PIC 9(3).
+ 05 CU-LAST PIC 9 VALUE 7.
+01 CODES.
+ 05 FILLER PIC X(4) VALUE 'A001'.
+ 05 FILLER PIC X(4) VALUE 'B002'.
+ 05 FILLER PIC X(4) VALUE 'C003'.
+01 CODE-TABLE REDEFINES CODES.
+ 05 CODE-LINE OCCURS 3 TIMES INDEXED BY CX.
+  10 CODE-ID PIC X.
+  10 CODE-NO PIC 9(3).
+01 ORDERS.
+ 05 ORDER-LINE OCCURS 3 TIMES.
+  10 O-PRICE PIC 9(3)V99 VALUE 1.5.
+  10 O-TEXT REDEFINES O-PRICE PIC X(5).
+  10 O-PARTS REDEFINES O-PRICE.
+   15 O-BEFORE PIC 9(3).
+   15 O-CENT PIC 9 OCCURS 2 TIMES.
+01 NUMBERS.
+ 05 PACKED PIC S9(5)V99 COMP-3 VALUE -12.5.
+ 05 BINARIES REDEFINES PACKED.
+  10 BI PIC S9(4) COMP OCCURS 2 TIMES.
+ 05 ZONED PIC S9(3) VALUE -5.
+ 05 AFTER-SIGN PIC S9(3) SIGN TRAILING SEPARATE VALUE 5.
+ 05 FIELD-TEXT REDEFINES AFTER-SIGN PIC X(4).
+01 INPUT-NUMBER PIC 9(3)V9 VALUE 1.
+01 COUNTER PIC 9(3) VALUE 12.
+01 SIGNED-NO PIC S9(3) VALUE -12.
+01 PACKED-NO PIC S9(3) COMP-3 VALUE -12.
+01 SIGNED-TABLE.
+ 05 SIGNED-ITEM PIC S9(2) OCCURS 3 TIMES VALUE 4.
+01 I PIC 99.
+01 T PIC X(40).
+01 NAMES-RECORD.
+ 05 N-FIRST PIC X(4) VALUE 'JOHN'.
+ 05 N-MIDDLE PIC 9(2) VALUE 42.
+ 05 N-LAST PIC X(5) VALUE 'SMITH'.
+ 66 N-REST RENAMES N-MIDDLE THRU N-LAST.
+ 66 N-NUMBER RENAMES N-MIDDLE.";
+
+const VIEWED: &[&str] = &[
+    "DISPLAY TD-YEAR '-' TD-MONTH '-' TD-DAY. MOVE 1 TO TD-DAY. ADD 1 TO TD-YEAR. DISPLAY TODAY. IF DECEMBER DISPLAY 'DEC'.
+     MOVE 20000102 TO TODAY. DISPLAY TD-YEAR TD-MONTH TD-DAY TODAY-PARTS. IF NOT DECEMBER DISPLAY 'NOT'.",
+    "DISPLAY CUSTOMER. MOVE 'C' TO CU-KIND. MOVE 'ACME' TO CU-NAME. MOVE 123 TO CU-TAX. DISPLAY CUSTOMER CU-FIRST '|'. MOVE CU-FIRST(5:1) TO I. DISPLAY I.
+     MOVE 'QBOB  229' TO CUSTOMER. DISPLAY CU-KIND '|' CU-FIRST '|' CU-AGE '|' CU-LAST '|' CU-NAME '|'.
+     INITIALIZE CUSTOMER. DISPLAY CUSTOMER '|'. MOVE SPACES TO CU-COMPANY. DISPLAY CUSTOMER '|'.",
+    "PERFORM VARYING CX FROM 1 BY 1 UNTIL CX > 3 DISPLAY CODE-ID(CX) CODE-NO(CX) END-PERFORM. DISPLAY CODES. MOVE 'Z9' TO CODE-LINE(2).
+     DISPLAY CODES '|'. ADD 7 TO CODE-NO(3). DISPLAY CODES. MOVE CODE-LINE(3) TO CODE-LINE(1). DISPLAY CODE-TABLE.",
+    "DISPLAY O-TEXT(1) O-BEFORE(2) O-CENT(3 1). MOVE '01234' TO O-TEXT(2). DISPLAY O-PRICE(2). MOVE 9 TO O-CENT(2 1). DISPLAY ORDERS.
+     ADD 1.11 TO O-PRICE(3). DISPLAY O-TEXT(3). MOVE 2 TO I. MOVE O-TEXT(I) TO O-TEXT(I + 1). INITIALIZE O-PARTS(1). DISPLAY ORDERS.
+     INITIALIZE ORDER-LINE(2). DISPLAY ORDERS. INITIALIZE ORDERS. DISPLAY ORDERS. MOVE ORDERS TO T. DISPLAY T '|'.",
+    "MOVE 3 TO BI(1). MOVE 12 TO BI(2). DISPLAY PACKED. MOVE 1.5 TO PACKED. DISPLAY BI(1) '|' BI(2). MOVE '123-' TO FIELD-TEXT. ADD 1 TO AFTER-SIGN. MOVE AFTER-SIGN TO ZONED. DISPLAY ZONED FIELD-TEXT.",
+    "IF INPUT-NUMBER NUMERIC DISPLAY 'YES' INPUT-NUMBER. MOVE SPACES TO T. IF COUNTER IS NOT NUMERIC DISPLAY 'NO'. MOVE COUNTER TO T. DISPLAY COUNTER T.
+     IF SIGNED-NO NUMERIC AND PACKED-NO NUMERIC DISPLAY 'ALL' SIGNED-NO PACKED-NO. IF SIGNED-ITEM(2) NUMERIC DISPLAY 'ITEM'.
+     MOVE HIGH-VALUES TO SIGNED-TABLE. IF SIGNED-ITEM(2) NOT NUMERIC DISPLAY 'NOT ITEM'. MOVE 5 TO SIGNED-ITEM(2). IF SIGNED-ITEM(2) NUMERIC DISPLAY 'ITEM' SIGNED-ITEM(2).
+     MOVE ALL 'x' TO SIGNED-TABLE. DISPLAY SIGNED-ITEM(1) SIGNED-TABLE. IF SIGNED-TABLE = ALL 'x' DISPLAY 'SAME'.",
+    "DISPLAY N-REST '|' N-NUMBER. MOVE '99JONES' TO N-REST. DISPLAY N-MIDDLE N-LAST NAMES-RECORD. ADD 1 TO N-NUMBER. DISPLAY N-REST. IF N-REST = '00JONES' DISPLAY 'OK'.
+     INITIALIZE NAMES-RECORD. DISPLAY NAMES-RECORD '|'.",
+    // Both statements, and what is in front of them, work on the same storage.
+    "DIVIDE TODAY BY 7 GIVING TD-YEAR REMAINDER TD-DAY. DISPLAY TODAY. MOVE SPACES TO CU-NAME. STRING 'A' 'B' INTO CU-NAME. DISPLAY CU-FIRST.
+     MOVE 0 TO CU-TAX INSPECT CODES TALLYING CU-TAX FOR ALL '0'. DISPLAY CU-TAX CU-PERSON. INSPECT CODE-TABLE REPLACING ALL '0' BY '5'. DISPLAY CODE-NO(2).
+     MOVE '5,6' TO T UNSTRING T DELIMITED BY ',' INTO CODE-NO(1) CODE-NO(2). DISPLAY CODES. ACCEPT TODAY FROM DATE YYYYMMDD. DISPLAY TD-MONTH.",
 ];
 
 #[test]
 fn programs() {
     let named = |(i, (data, procedure)): (usize, &(&str, &str))| source(&format!("T{i}"), data, procedure);
-    check_all("programs", &PROGRAMS.iter().enumerate().map(named).collect::<Vec<_>>());
+    let views = VIEWED.iter().map(|procedure| (VIEWS, *procedure));
+    let all: Vec<_> = PROGRAMS.iter().copied().chain(views).collect();
+    check_all("programs", &all.iter().enumerate().map(named).collect::<Vec<_>>());
 }
 
+/// Checks that the Java code has these parts, and gives it.
 #[track_caller]
-fn has(data: &str, procedure: &str, expected: &[&str]) {
+fn has(data: &str, procedure: &str, expected: &[&str]) -> String {
     let java = translated(&source("T", data, procedure)).unwrap().source;
     for e in expected {
         assert!(java.contains(e), "{e}\n\n{java}");
     }
+    java
 }
 
 #[test]
@@ -134,6 +313,41 @@ fn what_it_looks_like() {
         "01 WS-CUST.\n 05 CUST-ID PIC 9(5) VALUE 1.\n 05 CUST-TYPE PIC X VALUE 'A'.\n  88 VIP VALUE 'V'.",
         "IF VIP OR CUST-ID = 1 DISPLAY 'X'.",
         &["if (cust.isVip() || cust.id == 1) {", "boolean isVip() {", "return type.equals(\"V\");"],
+    );
+    let words = "01 WS-FIRST PIC X(8).\n01 WS-LAST PIC X(8).\n01 WS-LINE PIC X(40).\n01 WS-COUNT PIC 99.\n01 WS-TODAY PIC 9(8).";
+    has(
+        words,
+        "MOVE SPACES TO WS-LINE STRING WS-FIRST DELIMITED BY SPACE ' ' DELIMITED BY SIZE WS-LAST DELIMITED BY SPACE INTO WS-LINE.",
+        &["        line = Cobol.strip(Cobol.before(first, \" \") + \" \" + Cobol.before(last, \" \"));\n    }"],
+    );
+    has(words, "UNSTRING WS-LINE DELIMITED BY ',' INTO WS-FIRST WS-LAST.", &[
+        "Cobol.Pieces pieces = Cobol.split(Cobol.pad(line, 40)).at(\",\");",
+        "first = Cobol.left(pieces.next(first), 8);",
+    ]);
+    has(words, "MOVE 0 TO WS-COUNT INSPECT WS-LINE TALLYING WS-COUNT FOR ALL ','.", &["    void run() {\n        count = Cobol.count(line, \",\");"]);
+    has(words, "INSPECT WS-LINE REPLACING ALL '-' BY '/'.", &["line = line.replace(\"-\", \"/\");"]);
+    has(words, "MOVE FUNCTION CURRENT-DATE(1:8) TO WS-TODAY.", &["Cobol.now(\"yyyyMMdd\")"]);
+    has(words, "ACCEPT WS-TODAY FROM DATE YYYYMMDD.", &["today = Integer.parseInt(Cobol.now(\"yyyyMMdd\"));"]);
+    has(words, "DISPLAY FUNCTION TRIM(WS-FIRST TRAILING) '.'.", &["System.out.println(first + \".\");"]);
+    // Several descriptions of the same storage, of which one can have methods.
+    let all = has(
+        "01 WS-DATE PIC 9(8).\n01 WS-PARTS REDEFINES WS-DATE.\n 05 P-YEAR PIC 9(4).\n 05 P-MONTH PIC 99.\n 05 P-DAY PIC 99 OCCURS 1.",
+        "ACCEPT WS-DATE FROM DATE YYYYMMDD. ADD 1 TO P-YEAR. DISPLAY P-YEAR P-MONTH.",
+        &[
+            "private final Cobol.Area dateArea = new Cobol.Area(8, \"00000000\");",
+            "private final Parts parts = new Parts(dateArea);",
+            "private void setDate(int value) {\n        dateArea.put(1, 8, Cobol.digits(value, 8));",
+            "setDate(Integer.parseInt(Cobol.now(\"yyyyMMdd\")));\n        parts.setYear((parts.year() + 1) % 10000);",
+            "private static class Parts extends Cobol.Area {",
+            "int month() {\n            return Cobol.fromZoned(get(5, 2), \"99\").intValue();",
+        ],
+    );
+    assert!(!all.contains("setMonth"), "nothing sets it:\n{all}");
+    // Only what is redefined is like that.
+    has(
+        "01 G.\n 05 A PIC 9(4).\n 05 B REDEFINES A PIC X(4).\n 05 C PIC 9(4).\n01 D PIC 9(3).",
+        "ADD 1 TO A C D. DISPLAY B. IF D NUMERIC DISPLAY 'D'.",
+        &["g.c = (g.c + 1) % 10000;", "g.setA((g.a() + 1) % 10000);", "if (Cobol.isNumeric(dText())) {"],
     );
     // No machinery for the usual ways to leave a paragraph.
     let java = translated(&source("T", N, "A. PERFORM B THRU B-EXIT. STOP RUN. B. IF N = 0 GO TO B-EXIT. DISPLAY N. B-EXIT. EXIT."));
@@ -179,32 +393,36 @@ fn what_is_refused() {
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
     refused(N, "CALL 'X'.", "CALL of X, which is not among the given programs");
-    refused(N, "IF N IS NUMERIC DISPLAY N.", "whether N is NUMERIC");
-    refused("01 A PIC 9(4) VALUE 0.\n01 B REDEFINES A PIC X(4).", "ADD 1 TO A DISPLAY B.", "B REDEFINES A, and both are used");
-    refused(GROUP, "MOVE HIGH-VALUES TO G.", "this constant for G");
-    refused("01 G.\n 05 A PIC S9(3) SIGN LEADING VALUE 1.", "DISPLAY G.", "a group with this item is used as a whole");
+    refused("01 G.\n 05 A PIC 9(3)PP VALUE 100.", "DISPLAY G.", "a group with this item is used as a whole");
     refused("01 X PIC X(9).", "MOVE '中文' TO X.", "characters other than ASCII");
     refused(N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY N.", "EXIT SECTION");
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";
-    refused(table, "DISPLAY G.", "whose length depends on an item");
-    refused(table, "MOVE G TO X.", "whose length depends on an item");
-    refused(table, "MOVE 'ABC' TO G.", "whose length depends on an item");
+    refused(table, "DISPLAY G(1:2).", "a part of G, whose length depends on an item");
+    refused(table, "MOVE ZERO TO G.", "a constant for G, whose length depends on an item");
+    refused(table, "IF G = ZERO DISPLAY N.", "comparing a constant with a text of unknown length");
+    refused(&table.replace("N PIC 9", "N PIC S9"), "DISPLAY G.", "whose length depends on an item with a sign");
     refused(table, "INITIALIZE G.", "whose length depends on an item");
-    refused(table, "IF G = 'AA' DISPLAY N.", "whose length depends on an item");
-    refused("01 X PIC X(5).", "ACCEPT X.", "not supported in Java: ACCEPT X");
-    refused("01 X PIC X(5).", "DISPLAY FUNCTION UPPER-CASE(X).", "functions");
-    refused("01 X PIC X(5).", "MOVE FUNCTION TRIM(X) TO X.", "functions");
-    refused("01 X PIC X(5).", "IF FUNCTION UPPER-CASE(X) = 'A' DISPLAY X.", "functions");
-    refused("01 X PIC X(5).\n01 N PIC 99.", "COMPUTE N = FUNCTION NUMVAL(X) + 1.", "functions");
     refused("01 D COMP-2.", "MOVE 1 TO D.", "not supported: D has USAGE Double");
     refused("01 X PIC X(5) EXTERNAL.", "DISPLAY X.", "not supported in Java: EXTERNAL data");
     refused("01 T.\n 05 E PIC X OCCURS 3.", "SORT E ASCENDING.", "not supported in Java: SORT");
-    refused("01 N PIC 99.", "IF FUNCTION MOD(N 2) = 0 DISPLAY N.", "functions");
+    refused("01 N PIC 9(4).", "MOVE SORT-RETURN TO N.", "not supported in Java: SORT-RETURN");
+    refused("01 X PIC X(5).", "STRING 'A' X INTO X.", "STRING into X, which is also one of the items it uses");
+    refused("01 X PIC X(5).\n01 N PIC 9(12).", "STRING 'A' INTO X POINTER N.", "the POINTER N");
+    refused("01 X PIC X(5).\n01 N PIC 9.", "STRING 'A' INTO X(N:).", "a part of X here, as its length is not known");
+    refused("01 X PIC X(5).", "DISPLAY FUNCTION TRIM(X)(1:2).", "a part of what a function gives");
+    refused("01 X PIC X(5).\n01 N PIC 999.", "COMPUTE N = FUNCTION ORD(X).", "FUNCTION ORD of something");
+    let table = "01 X PIC X(5).\n01 N PIC 999.\n01 T.\n 05 E PIC 9 OCCURS 3.";
+    refused(table, "COMPUTE N = FUNCTION SUM(E(ALL)).", "not supported in Java: the subscript ALL");
+    refused(table, "COMPUTE N = FUNCTION PI.", "not supported in Java: FUNCTION PI");
+    refused(table, "COMPUTE N = 1 + FUNCTION SQRT(E(1)).", "not supported in Java: FUNCTION SQRT");
+    refused(table, "COMPUTE N = FUNCTION TEST-NUMVAL(X).", "not supported in Java: FUNCTION TEST-NUMVAL");
+    refused(table, "DISPLAY FUNCTION CONCATENATE(X 'a').", "not supported in Java: FUNCTION CONCATENATE");
+    refused(table, "DISPLAY FUNCTION CHAR(N).", "not supported in Java: FUNCTION CHAR");
     // GnuCOBOL has exact intermediate results: 10, and not 8.
     let model = common::model(&source("T", N, "COMPUTE N = 10 / 4 * 4."));
     let options = common::options(cobaltite_semantics::Dialect::GnuCobol);
     let errors = cobaltite_java::translate(&[&model], options).map(|_| ()).unwrap_err();
     assert!(errors[0].text.contains("another compiler"), "{errors:?}");
     // Everything which is not supported is found at once.
-    refused(N, "CALL 'X'. IF N IS NUMERIC DISPLAY N.", "whether N is NUMERIC");
+    refused(N, "CALL 'X'. STRING 'A' X INTO X.", "STRING into X");
 }

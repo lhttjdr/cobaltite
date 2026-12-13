@@ -1,7 +1,8 @@
-# Semantic rules in files (design draft)
+# Semantic rules in files
 
-**Status: proposal. Nothing of this is implemented, and no decision is final.**
-What has to be decided is under [Decisions](#decisions).
+**Status:** rule files exist for storage, and for a few other rules; see
+[Order of work](#order-of-work). The rest is a proposal. What is still to be decided is
+under [Decisions](#decisions).
 
 ## Why
 
@@ -21,7 +22,7 @@ in files, algorithms are in Rust.**
 | What | Where | Today |
 | --- | --- | --- |
 | Which operands a statement reads and writes | marks in `.kg` | `access` in [uses.rs](../crates/cobaltite-semantics/src/uses.rs) |
-| Sizes and alignment | rule file | [storage.rs](../crates/cobaltite-semantics/src/storage.rs), [layout.rs](../crates/cobaltite-semantics/src/layout.rs) |
+| Sizes and alignment | [rule files](../crates/cobaltite-rules/rules) | the same |
 | What can be moved to and compared with what | rule file | `can_move`, `can_compare` in [types.rs](../crates/cobaltite-semantics/src/types.rs) |
 | What happens at run time | rule file | `Rules` in [rules.rs](../crates/cobaltite-ir/src/rules.rs) |
 | Resolving names, placing items, flow of control and data | Rust | Rust |
@@ -45,26 +46,35 @@ it: a fixed set of attributes, and no computation.
 
 ### Example
 
-A user of Micro Focus, whose programs are compiled with `IBMCOMP`:
+A user of Micro Focus, whose programs are compiled with the directive `IBMCOMP`,
+writes `our-mf.toml`:
 
 ```toml
 name = "our-mf"
 syntax = "MF:12"                 # for strict mode
-extends = ["MF", "MF+IBMCOMP"]   # later ones win
+extends = ["MF", "ibmcomp.toml"] # later ones win
 
 [storage]
 address = 8
 ```
 
-`MF+IBMCOMP` is a file like any other, with only what the option changes:
+`ibmcomp.toml` next to it has only what the option changes:
 
 ```toml
-name = "MF+IBMCOMP"
+name = "ibmcomp"
 
 [storage.binary]
 signed = { 4 = 2, 9 = 4, 18 = 8 }     # up to 4 digits: 2 bytes
 unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 ```
+
+The numbers in this example have not been checked with Micro Focus, which is why
+there is no such built-in file.
+
+To use it: `cobaltite layout --rules our-mf.toml PROG.CBL`, or in `cobaltite.toml`
+`rules = ["our-mf.toml"]` under `[source]` or an `[[override]]`. Both also take names of
+built-in files, such as `GC, GC+MF`. All keys are in the
+[built-in files](../crates/cobaltite-rules/rules).
 
 ### Principles
 
@@ -80,7 +90,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
 ### What is a dialect?
 
-Today `Dialect` is a fixed list with variants such as `Fujitsu64`. But what a
+The built-in dialects are a fixed list with variants such as `FUJITSU64`. But what a
 program does depends on the compiler, its version, *and* its options. So a rule file
 describes one environment: "our Micro Focus 12 with `IBMCOMP`". Options are fragments
 to extend.
@@ -89,6 +99,8 @@ Syntax remains a separate choice. `syntax` in a rule file names the dialect for 
 mode, and `syntax` in `cobaltite.toml` still overrides it.
 
 ### Where a rule comes from
+
+Not implemented.
 
 A wrong rule does more harm than a missing one, so a file can say how it is known:
 
@@ -105,15 +117,15 @@ What follows from an `assumed` rule is reported as uncertain (`Certainty::Unsure
 
 | Feature | Without the rule |
 | --- | --- |
-| Layouts | no layout for the item, as today, and the message names the rule |
+| Layouts | no layout for the item, and the message names what is missing |
 | Checking types | a remark instead of a problem, as today |
-| `cobaltite run` | refuses, and lists the missing rules |
-| `cobaltite java` | refuses unless the rules it relies on are those of IBM |
+| `cobaltite run` | refuses unless all rules in `run` are known |
+| `cobaltite java` | refuses unless those in `storage` and `run` are those of IBM |
 
 ## Marks in grammars
 
-`%only(MF GC)` already marks a part of a grammar without changing what is parsed. The
-new marks work the same way, up to the end of the sequence they start:
+`%only(MF GC)` marks a part of a grammar without changing what is parsed. These work the
+same way, up to the end of the sequence they start:
 
 | Mark | `Access` | The statement |
 | --- | --- | --- |
@@ -124,13 +136,18 @@ new marks work the same way, up to the end of the sequence they start:
 | `%length` | `Length` | only uses the length |
 | `%any` | `Any` | may do anything |
 
-- **The innermost mark counts.** In `MOVE A TO B(I)`, `B` is below `%write`, but the
-  rule `subscript` has `%read` of its own, so `I` is read.
-- **No mark means `Any`**, as for unknown statements today.
-- The parser already discards the marks of alternatives which did not match, and
-  records the others next to the tree (`Parse::dialect_uses`). These could go the
-  same way. `cobaltite_semantics::analyze` only gets the tree today, so it would need
-  them as well.
+- **The innermost mark counts.** But in `MOVE A TO B(I)`, `I` is always read, whatever
+  the mark of `B` is. So are items in conditions, calculations and arguments of
+  functions, and below `LENGTH OF` only the length counts.
+- A mark does not reach into other statements, such as those after `ON ERROR`.
+- **No mark means `Any`** in statements which users add.
+- **The statements in `Cobol.kg` have no marks yet.** What these do is told by a table
+  in [uses.rs](../crates/cobaltite-semantics/src/uses.rs). If there is a mark, it
+  counts instead. So a rule which replaces a built-in one only needs marks where it does
+  something else.
+- The syntax tree keeps the mark in its nodes (`Tree::access`), so
+  `cobaltite_semantics::analyze` needs nothing more. They are not in the XML, and
+  queries do not see them.
 
 What stays in Rust, as it is not about the place of an operand:
 
@@ -141,221 +158,65 @@ What stays in Rust, as it is not about the place of an operand:
 
 ## Changing only a part of the grammar
 
-Today `--grammars` takes a copy of the whole folder. Such a copy misses all later
-corrections. Rule files have `extends`; grammars need something like it: a file with
-only the changed rules, laid over the built-in ones.
+A folder for `--grammars` does not need copies of the built-in files, which would miss
+all later corrections. A file with a name of its own extends one of them, and only has
+what is different. With `Our.kg` in the folder, a statement of a preprocessor is known:
 
-Replacing a rule by name is close to what exists, as grammars already inherit that
-way. It is not enough for a new statement: that has to be added to the rule
-`statement`, which lists all of them. So alternatives must be possible to *add*.
+```
+grammar Our extends Cobol.
 
-## Checked on paper
+extend def statement = fetchRateStatement end
+extend def verb = FETCH-RATE end
+
+def fetchRateStatement =
+    FETCH-RATE ( %read identifier | literal ) INTO ( %write identifier )
+end
+```
+
+- `extend def` adds to a rule; it is tried before what the rule has itself. `def` with
+  the name of a built-in rule replaces that.
+- `Our` can extend `Cobol`, `SQL`, `CICS`, `Directives` or `CobolPreprocessing`.
+- **No quotes around a new keyword.** Quoted words are not reserved, so in
+  `MOVE X TO Y FETCH-RATE A INTO B` without a period, `FETCH-RATE` would be one more item
+  which the `MOVE` sets.
+- **A new statement also has to be in `verb`**, or else it is not found after another
+  one without a period.
+- Names in it are looked up as everywhere else. The [marks](#marks-in-grammars) tell
+  whether it sets or uses them.
+
+## Trying it out
 
 ### 1. The storage rules of all dialects
 
-The seven dialects of `storage.rs`, in the proposed format. Keys of tables are the
-most digits (or characters, or bytes) for which the value holds.
+All seven dialects are rule files now. Sizes and alignment were compared with the
+code before, for 144,648 combinations of dialect, usage, picture and sign: no
+differences.
 
-```toml
-name = "common"
-
-[storage.usage]
-BINARY-CHAR = 1
-BINARY-SHORT = 2
-SIGNED-SHORT = 2
-UNSIGNED-SHORT = 2
-NATIVE-2 = 2
-BINARY-LONG = 4
-BINARY-INT = 4
-SIGNED-INT = 4
-UNSIGNED-INT = 4
-NATIVE-4 = 4
-FLOAT = 4
-FLOAT-SHORT = 4
-FLOAT-BINARY-32 = 4
-POINTER-32 = 4
-BINARY-DOUBLE = 8
-BINARY-LONG-LONG = 8
-NATIVE-8 = 8
-DOUBLE = 8
-FLOAT-LONG = 8
-FLOAT-BINARY-64 = 8
-FLOAT-DECIMAL-16 = 8
-FLOAT-BINARY-128 = 16
-FLOAT-DECIMAL-34 = 16
-```
-
-```toml
-name = "IBM"
-extends = ["common"]
-
-[storage]
-placing = "slack-before-group"
-address = 4
-index = 4
-procedure-pointer = 8
-comp-x = "none"
-
-[storage.binary]
-signed = { 4 = 2, 9 = 4, 18 = 8 }
-unsigned = { 4 = 2, 9 = 4, 18 = 8 }
-
-[storage.sync]
-on-group = "inherited"
-binary = { 2 = 2, 8 = 4 }
-address = 4
-index = 4
-procedure-pointer = 8
-float = 4
-double = 8
-```
-
-```toml
-name = "MF"
-extends = ["common"]
-
-[storage]
-placing = "slack-before-group"
-address = 4
-index = 4
-procedure-pointer = 4
-
-[storage.binary]
-signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
-unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
-native-characters = "one-byte-each"
-
-[storage.comp-x]
-digits = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
-characters = "one-byte-each"
-```
-
-```toml
-name = "FUJITSU"
-extends = ["common"]
-
-[storage]
-placing = "slack-before-group"
-address = 4
-index = 4
-procedure-pointer = 4
-comp-x = "none"
-bit = "packed"
-
-[storage.binary]
-signed = { 4 = 2, 9 = 4, 18 = 8 }
-unsigned = { 4 = 2, 9 = 4, 18 = 8 }
-
-[storage.sync]
-on-group = "inherited"
-binary = { 2 = 2, 8 = 4 }
-address = 1
-index = 4
-procedure-pointer = 8
-float = 4
-double = 8
-other = { 1 = 4, 2 = 2, 16 = 4 }
-```
-
-```toml
-name = "FUJITSU64"
-extends = ["FUJITSU"]
-
-[storage]
-address = 8
-index = 8
-procedure-pointer = 8
-```
-
-```toml
-name = "HITACHI"
-extends = ["common"]
-
-[storage]
-placing = "slack-before-group"
-address = 4
-index = 4
-procedure-pointer = 4
-bit = "packed-except-tables"
-
-[storage.binary]
-signed = { 4 = 2, 9 = 4, 18 = 8 }
-unsigned = { 4 = 2, 9 = 4, 18 = 8 }
-
-[storage.comp-x]
-digits = { 2 = 1, 4 = 2, 9 = 4, 18 = 8 }
-```
-
-```toml
-name = "HITACHI64"
-extends = ["HITACHI"]
-
-[storage]
-address = 8
-index = 8
-procedure-pointer = 8
-```
-
-```toml
-name = "GC"
-extends = ["common"]
-
-[storage]
-placing = "slack-in-group"
-address = 8
-index = 4
-procedure-pointer = 8
-bit = "own-bytes"
-
-[storage.binary]
-signed = { 2 = 1, 4 = 2, 9 = 4, 18 = 8 }
-unsigned = { 2 = 1, 4 = 2, 9 = 4, 18 = 8 }
-native-characters = { 1 = 1, 2 = 2, 4 = 4, 8 = 8 }
-
-[storage.comp-x]
-digits = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 19 = 8, 21 = 9, 24 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 36 = 15, 38 = 16 }
-characters = { 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, 6 = 6, 7 = 7, 8 = 8, more = 15 }
-
-[storage.usage]
-COMP-N = "comp-x"
-COMP-6 = "two-digits-per-byte"
-PROGRAM-POINTER = 8
-HANDLE = 4
-FLOAT-EXTENDED = 16
-SIGNED-LONG = "unknown"          # a long of C: 4 bytes on Windows, mostly 8 elsewhere
-UNSIGNED-LONG = "unknown"
-BINARY-C-LONG = "unknown"
-
-[storage.sync]
-on-group = "ignored"
-binary = "size"                  # if that is a power of two, else not aligned
-comp-x = "size"
-address = "size"
-index = "size"
-procedure-pointer = "size"
-float = "size"
-double = "size"
-other = "size"
-COMP-6 = 1
-```
+The real test were `-std=ibm` and `-std=mf` of GnuCOBOL, which we did not have
+before. They are options of a compiler we can run, so they stand for the options
+of those we cannot. They are `GC+IBM` and `GC+MF`, and
+[compare_layouts.rs](../crates/cobaltite-semantics/examples/compare_layouts.rs) compares
+them with cobc.
 
 Findings:
 
-- Digits are few, so tables can say what `storage.rs` calculates ("the fewest bytes
-  which hold the largest value").
+- **Measuring is needed.** The first version of both files was wrong, although it
+  followed the configuration files of cobc. With `-std=ibm` only `COMP` gets other
+  sizes, not `COMP-5`, which the format could not even say. With `-std=mf`
+  `SYNCHRONIZED` has no effect.
+- Digits are few, so tables can say what the code calculated before ("the fewest
+  bytes which hold the largest value").
 - Not everything is a number. Named choices are needed for `PIC X(n) COMP-X`, for
   `USAGE BIT`, for `SYNCHRONIZED` and for how items are placed.
 - **`placing` is the limit in practice.** GnuCOBOL places slack bytes by another
   algorithm, not by other numbers (see [gnucobol-layout.md](gnucobol-layout.md)). A
   compiler with a third way needs Rust.
-- Leaving `sync` out for `MF` and `HITACHI` gives what we do today: where aligned
-  items are is not known.
-- A statement or a usage which the user adds to the grammar needs `storage.usage` for
-  its size. Today it has none.
-
-<!-- CHECK -->
+- Leaving rules of `sync` out for `MF` and `HITACHI` gives what there was before:
+  where aligned items are is not known.
 
 ### 2. The marks of difficult statements
+
+This was only tried on paper. The built-in grammar does not have these marks yet.
 
 `ADD`: what `TO` does depends on `GIVING`. The grammar already has an alternative for
 each, so the marks just follow them:
@@ -435,37 +296,51 @@ Findings:
 Micro Focus with `IBMCOMP`, and a preprocessor with the statement
 `FETCH-RATE currency INTO rate`. They would write:
 
-1. `our-mf.toml`, as in the [example](#example): a few lines.
-2. `our.kg`, with a notation which does not exist yet:
+1. `our-mf.toml`, as in the [example](#example): a few lines. This works now.
+2. `Our.kg`, as [above](#changing-only-a-part-of-the-grammar), which works now, with
+   the marks:
 
    ```
-   grammar Our extends Cobol.
-
-   add to statement = fetchRateStatement end
-
    def fetchRateStatement =
-       'FETCH-RATE' (%read identifier | literal) INTO (%write identifier)
+       FETCH-RATE (%read identifier | literal) INTO (%write identifier)
    end
    ```
-3. In `cobaltite.toml`, the names of both files.
+3. In `cobaltite.toml`, the rule file and the folder of `Our.kg`.
 
 Findings:
 
-- Without adding alternatives (`add to`), step 2 would need a copy of `statement`.
-- Names in the statement are resolved without more work, as that goes by nodes such as
-  `identifier`.
+- The keyword was quoted in the first version, and nothing said why the statement was
+  not found. Trying things with a small program is as needed here as for rules.
 - Control is taken to go on after an unknown statement. One which ends the program,
   or goes to a paragraph, cannot be described. That may need marks as well.
 
 ## Run-time rules
 
-`Rules` in `rules.rs` has the right form already, but was made for two compilers:
+What programs do when they are executed is in the sections `run`, `run.files` and
+`run.sort`: 27 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
+[GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
+extend. What each rule means is told in
+[run.rs](../crates/cobaltite-rules/src/run.rs).
 
-- `has_gnucobol_files` is three rules in one. It has to be split: whether `ASSIGN` can
-  name an item, what a short record leaves in the area, and what `WRITE` without
-  `ADVANCING` adds.
-- Switches whose "no" is the way of IBM should name both ways, for instance
-  `inspect = "by-phrase"` or `"by-position"`.
+There are no such rules for the other dialects. To execute programs for Micro Focus
+which as far as you know do as IBM's, with some differences:
+
+```toml
+name = "our-run"
+extends = ["MF", "IBM-run"]
+
+[run]
+program-names = "same-case"
+```
+
+- Programs are only executed if all rules are known, and the message names those which
+  are missing.
+- We only compared `GC-run` as a whole with a compiler. Other combinations of rules are
+  possible, but some may never have been tried.
+- The rules are the differences between IBM and GnuCOBOL which we know. Another compiler
+  may differ in something for which there is no rule yet. `files.status` is still several
+  in one, as the status codes of keyed files were only found out for these two.
 
 ## Finding out the rules
 
@@ -483,6 +358,37 @@ They have to be in plain COBOL 85 and fixed format, and their output has to surv
 EBCDIC. GnuCOBOL is the test: the file made with it must be the same as the built-in
 one. Whether results may be published depends on the licence of the compiler.
 
+The first kind is **done**, for the sizes and the alignment of the usages which most
+compilers have. So is the second, for 16 of the 27 rules in `run`:
+
+```
+cobaltite probe -o programs                 writes PROBE01.cbl and so on
+cobaltite probe out.txt --dialect MF -o our.toml
+```
+
+In between, compile and execute each program with your compiler, and put all they
+display into `out.txt`. One which does not compile uses something the compiler does not
+have, or not in all the sizes; the rule file says what was not measured. Those rules are
+then as in the file it extends, so look at them. The rules for `SYNCHRONIZED` on a
+group, `placing`, `bit`, `COMP-X` with `SYNCHRONIZED` and `usage` are not measured.
+
+The programs from `PROBE13` on are for `run`, with one rule each:
+
+- **Some may end with an error**, such as the one which divides by zero. That is a result
+  too, so keep what it displayed before.
+- If the compiler does neither of what we know, the rule is `"unknown"` in the file, and
+  `cobaltite run` refuses to execute programs with it.
+- For `max-digits`, only 18, 31 and 38 are tried.
+- There are none for `accept`, `run.files`, `sort.missing-files` and `sort.file-status`,
+  which need input or files.
+
+With cobc 3.2, the files which are made from the output with `-std=default`, `ibm` and
+`mf` agree with the built-in rules, whichever rules they extend. This also found two
+which were missing: with `-std=ibm` data without a `VALUE` is `LOW-VALUES`, and with
+`-std=mf` it is all spaces, even numbers, for which there is no rule. `cobaltite run`
+finds its own rules as well, with those of `IBM` and `GC`. `PIC X` with `COMP-5`
+or `COMP-X` is only tried with up to 8 characters.
+
 ## Decisions
 
 The first two shape everything else.
@@ -492,9 +398,9 @@ The first two shape everything else.
 2. **Is it enough to choose between algorithms we have?** Proposed: yes, and we accept
    that new ones need Rust.
 3. **Marks in `.kg` for reading and writing**, instead of paths in a rule file?
-   Proposed: yes.
-4. **How are grammars extended?** Proposed: replacing rules, and adding alternatives.
-   The notation is open.
+   Proposed: yes. Implemented for what users add.
+4. **How are grammars extended?** Files of their own, where `def` replaces rules and
+   `extend def` adds to them. Implemented; the notation can still change.
 5. **Evidence**: is it worth having, and do `assumed` rules make results uncertain?
    Proposed: yes to both.
 6. **Which features refuse to work** when rules are missing? Proposed: the table
@@ -505,7 +411,11 @@ The first two shape everything else.
 
 Each step is useful without the next:
 
-1. Storage rules. Right and wrong are clear, and `compare_layouts` can check them.
-2. Run-time rules, and the programs to find rules.
+1. Storage rules. **Done**, with `names.assign-to-items`, `types.compute-addresses`,
+   `calls.numeric-literals`,
+   and the program to find them.
+2. Run-time rules, and programs to find these too. **Done**, except for those which
+   need files or input.
 3. What can be moved and compared.
-4. Extending grammars, then the marks.
+4. Extending grammars and the marks (**done**), then the marks of the built-in
+   statements, which is only worth it if the table in Rust gets in the way.

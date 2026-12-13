@@ -1,0 +1,36 @@
+# How IBM Enterprise COBOL executes programs. From its manuals, except for what
+# docs/compatibility.md says is not certain. Not compared with the compiler.
+name = "IBM-run"
+
+[run]
+arithmetic = "limited"
+division-by-zero = "error"
+data-without-value = "low-values"
+max-digits = 18
+return-code = "s9(4)-binary"
+length-digits = 9
+floating-point = "hexadecimal"
+display-comp-5 = "as-described"
+whole-groups = "if-changed"
+on-exception-after-display = "of-call"
+program-names = "any-case"
+inspect = "by-position"
+accept = "characters"
+external-records = "same-length"
+
+[run.files]
+assigned-name = "after-last-hyphen"
+length-of-record = "with-header"
+rest-of-area = "spaces"
+write-without-advancing = "next-line"
+too-large-length = "error"
+status = "ibm"
+declaratives-after-close = "no"
+first-declarative = "innermost"
+
+[run.sort]
+missing-files = "error"
+sort-return = "shared"
+records = "as-released"
+file-status = "set"
+return-after-end = "error"

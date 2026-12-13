@@ -7,12 +7,15 @@
 //! What no file says is `None` here: not known, and never guessed.
 
 mod file;
+pub mod probe;
+mod run;
 
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 pub use file::RuleError;
+pub use run::{ReturnCode, Run, RunRules};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -24,10 +27,35 @@ pub struct Rules {
     /// ASSIGN TO can have the name of an item with the file's name in it.
     /// Otherwise such a name is only for the operating system.
     pub assign_to_items: Option<bool>,
+    /// A name in ASSIGN TO or VALUE OF FILE-ID which is not declared is made an
+    /// item.
+    pub assign_defines_items: Option<bool>,
+    /// RENAMES can have the name of the whole record.
+    pub rename_records: Option<bool>,
+    pub provided: Provided,
+    /// An item with TYPE or SAME AS can also have clauses which describe its
+    /// storage, such as PICTURE, and items in it.
+    pub add_to_types: Option<bool>,
     /// COMPUTE can set and change addresses.
     pub compute_addresses: Option<bool>,
-    /// Whose behaviour programs have when they are executed.
-    pub run_like: Option<RunLike>,
+    /// How numeric literals are passed to programs.
+    pub numeric_arguments: Option<NumericArguments>,
+    pub run: Run,
+}
+
+/// Names which nobody declares, beside those which all compilers have. In upper
+/// case.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Provided {
+    /// Special registers.
+    pub registers: Vec<String>,
+    /// Those of which each file has one: `FH--FCD OF file`.
+    pub file_registers: Vec<String>,
+    /// For DISPLAY UPON and ACCEPT FROM.
+    pub devices: Vec<String>,
+    /// For CALL, before the name of the program.
+    pub call_conventions: Vec<String>,
+    pub alphabets: Vec<String>,
 }
 
 /// How much storage items take, and where they are.
@@ -91,9 +119,12 @@ pub enum Bits {
     OwnBytes,
 }
 
+/// What CALL does with numeric literals.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RunLike {
-    Ibm,
+pub enum NumericArguments {
+    /// They can only be passed BY VALUE.
+    OnlyByValue,
+    /// As COMP-5 of 4 or 8 bytes.
     GnuCobol,
 }
 
@@ -175,6 +206,8 @@ fn short(usage: &str) -> String {
 
 const BUILT_IN: &[(&str, &str)] = &[
     ("common", include_str!("../rules/common.toml")),
+    ("IBM-run", include_str!("../rules/IBM-run.toml")),
+    ("GC-run", include_str!("../rules/GC-run.toml")),
     ("IBM", include_str!("../rules/IBM.toml")),
     ("MF", include_str!("../rules/MF.toml")),
     ("FUJITSU", include_str!("../rules/FUJITSU.toml")),

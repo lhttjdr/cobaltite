@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::{check_all, check_groups, source};
+use common::{check_all, check_groups, source, with_files};
 
 struct Random(u64);
 
@@ -59,7 +59,7 @@ fn data() {
     check("data", |r, name| {
         let (mut data, mut scales) = (String::new(), Vec::new());
         for i in 0..NUMBERS {
-            let usage = r.one(&["", "", "SIGN LEADING SEPARATE", "COMP-3", "COMP-3", "COMP", "COMP-5"]);
+            let usage = r.one(&["", "SIGN LEADING", "SIGN TRAILING SEPARATE", "SIGN LEADING SEPARATE", "COMP-3", "COMP-3", "COMP", "COMP-5"]);
             let digits = if usage == "COMP-5" { 5 + r.below(5) } else { 1 + r.below(14) };
             let scale = if r.below(2) == 0 { 0 } else { r.below(digits + 1).min(6) };
             // Those of the interpreter wrap around in all sizes.
@@ -82,7 +82,7 @@ fn data() {
         for (i, e) in EDITED.iter().enumerate() {
             data += &format!("01 E{i} PIC {e} VALUE SPACES.\n");
         }
-        data += "01 G.\n 05 GA PIC X(4) VALUE 'A B'.\n 05 GB PIC X(3) VALUE SPACES.\n 05 GC PIC XXBX VALUE SPACES.\n";
+        data += "01 H.\n 05 HA PIC X(6) VALUE '12'.\n01 W.\n 05 WA PIC X(20).\n01 G.\n 05 GA PIC X(4) VALUE 'A B'.\n 05 GB PIC X(3) VALUE SPACES.\n 05 GC PIC XXBX VALUE SPACES.\n";
         let mut s = String::new();
         for line in 0..80 {
             let mut any = || r.below(NUMBERS);
@@ -98,7 +98,7 @@ fn data() {
             let size_error = if is_native(t) { "" } else { " ON SIZE ERROR DISPLAY 'SIZE'" };
             let relation = r.one(&["<", "<=", "=", ">", ">=", "NOT ="]);
             let (x, y, e) = (r.below(4), r.below(4), r.below(EDITED.len() as u64));
-            let (statement, shown) = match r.below(18) {
+            let (statement, shown) = match r.below(20) {
                 0 | 1 => (format!("MOVE N{a} TO N{t}"), format!("N{t}")),
                 2 => (format!("MOVE {number} TO N{t}"), format!("N{t}")),
                 3 | 4 => (format!("MOVE N{a} TO E{e}"), format!("E{e}")),
@@ -132,9 +132,116 @@ fn data() {
                         (format!("MOVE {part} TO X{y}"), format!("X{y} '|' {part}"))
                     }
                 }
+                // The digits of those are not the same in a COMP-5.
+                17 if !is_native(a) => (format!("MOVE N{a} TO H MOVE H TO X{x}"), format!("H '|' X{x}")),
+                18 if !is_native(a) && !is_native(t) => (format!("MOVE N{a} TO W MOVE W TO N{a} MOVE N{a} TO N{t}"), format!("N{a} '|' N{t}")),
                 _ => (format!("IF G {relation} X{x} OR GC = 'a' DISPLAY 'YES' ELSE DISPLAY 'NO' END-IF"), "G".into()),
             };
             s += &format!("  {statement}\n  DISPLAY '{line}:' {shown} '|'\n");
+        }
+        source(&name, &data, &format!("{s}  STOP RUN."))
+    });
+}
+
+// -- strings ------------------------------------------------------------------
+
+const PATTERNS: [&str; 10] = ["'a'", "'b'", "' '", "','", "'ab'", "'b '", "', '", "'aa'", "D1", "D2"];
+const TEXTS: [&str; 6] = ["X0", "X1", "X2", "X3", "GA", "N1"];
+
+/// STRING, UNSTRING, INSPECT and functions. The texts have few different
+/// characters, so that there is often something to find.
+#[test]
+fn strings() {
+    check("strings", |r, name| {
+        let mut data = String::new();
+        let any_text = |r: &mut Random, n: u64| -> String { (0..n).map(|_| r.one(&["a", "b", "c", " ", " ", ","])).collect() };
+        for i in 0..4 {
+            let size = 3 + r.below(14);
+            let value = any_text(r, size);
+            data += &format!("01 X{i} PIC X({size}) VALUE '{value}'.\n");
+        }
+        data += &format!("01 D1 PIC X VALUE '{}'.\n01 D2 PIC XX VALUE '{}'.\n", r.one(&["a", ",", " "]), r.one(&["a ", "bc", " a"]));
+        data += "01 G.\n 05 GA PIC X(4) VALUE 'a,b'.\n 05 GB PIC X(5) VALUE SPACES.\n";
+        data += "01 N1 PIC 9(3) VALUE 102.\n01 P PIC 9(3) VALUE 1.\n01 C1 PIC 9(5) VALUE 0.\n01 C2 PIC S9(5) COMP VALUE 0.\n01 C3 PIC 9(5) COMP-3 VALUE 0.\n";
+        let mut s = String::new();
+        for line in 0..60 {
+            let x = format!("X{}", r.below(4));
+            let region = |r: &mut Random| match r.below(4) {
+                0 => format!(" BEFORE {}", r.one(&PATTERNS)),
+                1 => format!(" AFTER INITIAL {}", r.one(&PATTERNS)),
+                2 if r.below(2) == 0 => format!(" AFTER {} BEFORE {}", r.one(&PATTERNS), r.one(&PATTERNS)),
+                _ => String::new(),
+            };
+            let overflow = r.one(&["", " ON OVERFLOW DISPLAY 'OVER'", " ON OVERFLOW DISPLAY 'OVER' NOT ON OVERFLOW DISPLAY 'ALL'"]);
+            let statement = match r.below(9) {
+                0 | 1 => {
+                    // None of them is the target.
+                    let others: Vec<&str> = TEXTS.iter().copied().filter(|t| *t != x).collect();
+                    let items: String = (0..1 + r.below(3)).map(|_| {
+                        let item = if r.below(3) == 0 { r.one(&PATTERNS) } else { r.one(&others) };
+                        format!(" {item} DELIMITED BY {}", r.one(&["SIZE", "SIZE", "SPACE", "','", "'ab'", "D1"]))
+                    }).collect();
+                    let start = match r.below(4) {
+                        0 => format!("MOVE {} TO P ", r.below(12)),
+                        1 | 2 => format!("MOVE SPACES TO {x} "),
+                        _ => String::new(),
+                    };
+                    let pointer = if start.starts_with("MOVE SPACES") || r.below(2) == 0 { "" } else { " POINTER P" };
+                    format!("{start}STRING{items} INTO {x}{pointer}{overflow} END-STRING")
+                }
+                2 | 3 => {
+                    let delimiters = (0..r.below(3))
+                        .map(|_| format!("{}{}", r.one(&["", "ALL "]), r.one(&PATTERNS)))
+                        .collect::<Vec<_>>();
+                    let delimited = if delimiters.is_empty() { String::new() } else { format!(" DELIMITED BY {}", delimiters.join(" OR ")) };
+                    let fields: String = (0..1 + r.below(3)).map(|_| {
+                        let more = if delimiters.is_empty() { "" } else { r.one(&["", " DELIMITER D2", " COUNT C2", " DELIMITER IN D1 COUNT IN C1"]) };
+                        format!(" {}{more}", r.one(&["X0", "X1", "GA", "GB", "G", "X2(2:2)"]))
+                    }).collect();
+                    let (start, pointer) = if r.below(2) == 0 { (format!("MOVE {} TO P ", r.below(10)), " POINTER P") } else { (String::new(), "") };
+                    format!("{start}UNSTRING {x}{delimited} INTO{fields}{pointer}{}{overflow} END-UNSTRING", r.one(&["", " TALLYING C3"]))
+                }
+                4 => {
+                    let one = |r: &mut Random| {
+                        let what = match r.below(4) {
+                            0 => "CHARACTERS".to_string(),
+                            n => format!("{} {}", if n == 1 { "LEADING" } else { "ALL" }, r.one(&PATTERNS)),
+                        };
+                        format!(" {} FOR {what}{}", r.one(&["C1", "C2"]), region(r))
+                    };
+                    let all: String = (0..1 + r.below(3)).map(|_| one(r)).collect();
+                    format!("{}INSPECT {x} TALLYING{all}", r.one(&["", "MOVE 0 TO C1 ", "MOVE 0 TO C2 "]))
+                }
+                5 => {
+                    let one = |r: &mut Random| {
+                        let (pattern, by) = if r.below(2) == 0 {
+                            (r.one(&["'a'", "'b'", "' '", "D1"]), r.one(&["'c'", "' '", "'a'", "SPACE", "D1"]))
+                        } else {
+                            (r.one(&["'ab'", "'b '", "'  '", "D2"]), r.one(&["'  '", "'ba'", "', '", "SPACES", "D2"]))
+                        };
+                        match r.below(5) {
+                            0 => format!(" CHARACTERS BY 'c'{}", region(r)),
+                            n => format!(" {} {pattern} BY {by}{}", ["FIRST", "LEADING", "ALL", "ALL"][n as usize - 1], region(r)),
+                        }
+                    };
+                    let all: String = (0..1 + r.below(3)).map(|_| one(r)).collect();
+                    format!("INSPECT {} REPLACING{all}", r.one(&["X0", "X1", "GA", "G", "X3(2:2)"]))
+                }
+                6 => format!("INSPECT {x} CONVERTING {}{}", r.one(&["'ab' TO 'ba'", "' ,' TO ', '", "'abc' TO SPACES", "D2 TO 'ca'"]), region(r)),
+                7 => {
+                    let function = r.one(&["UPPER-CASE", "REVERSE", "TRIM", "LOWER-CASE"]);
+                    let side = if function == "TRIM" { r.one(&["", " LEADING", " TRAILING"]) } else { "" };
+                    let from = r.one(&TEXTS);
+                    format!("DISPLAY FUNCTION {function}({from}{side}) '|' MOVE FUNCTION {function}({from}{side}) TO {x}")
+                }
+                _ => format!("COMPUTE C1 = FUNCTION LENGTH(FUNCTION TRIM({x})) + FUNCTION MOD(C1 7)"),
+            };
+            // Upper case is not in what the others look for.
+            s += &format!("  {statement}\n  DISPLAY '{line}:' X0 '|' X1 '|' X2 '|' X3 '|' G '|' D1 D2 '|' P C1 C2 C3\n");
+            if r.below(3) == 0 {
+                let value = any_text(r, 16);
+                s += &format!("  MOVE '{value}' TO {x}\n");
+            }
         }
         source(&name, &data, &format!("{s}  STOP RUN."))
     });
@@ -149,8 +256,8 @@ struct Field {
     /// None for characters, or else the digits, those after the point, and
     /// whether it has a sign.
     number: Option<(u64, u64, bool)>,
-    /// It has its sign at the end, so that DISPLAY is not supported.
-    trailing: bool,
+    /// It can have characters which are no number.
+    has_digits: bool,
 }
 
 impl Field {
@@ -171,16 +278,16 @@ impl Field {
 /// The description of an item, where `@` stands for the start of its name.
 fn item(r: &mut Random, level: u32, name: String, times: &str, occurs: u64) -> (String, Field) {
     if r.below(4) == 0 {
-        return (format!(" {level} @{name} PIC X({}){times}.\n", 1 + r.below(6)), Field { name, occurs, number: None, trailing: false });
+        return (format!(" {level} @{name} PIC X({}){times}.\n", 1 + r.below(6)), Field { name, occurs, number: None, has_digits: false });
     }
-    let usages = ["", "", "SIGN LEADING SEPARATE", "SIGN TRAILING SEPARATE", "COMP-3", "COMP-3", "COMP", "COMP-5"];
+    let usages = ["", "", "SIGN LEADING", "SIGN LEADING SEPARATE", "SIGN TRAILING SEPARATE", "COMP-3", "COMP-3", "COMP", "COMP-5"];
     let usage = r.one(&usages);
     let digits = if usage == "COMP-5" { 5 + r.below(5) } else { 1 + r.below(14) };
     let scale = if usage == "COMP-5" { 0 } else { r.below(digits).min(r.below(5)) };
     let signed = usage.starts_with("SIGN") || usage == "COMP-5" || r.below(2) == 0;
     let (sign, after) = (if signed { "S" } else { "" }, if scale > 0 { format!("V9({scale})") } else { String::new() });
     let text = format!(" {level} @{name} PIC {sign}9({}){after} {usage}{times}.\n", digits - scale);
-    (text, Field { name, occurs, number: Some((digits, scale, signed)), trailing: usage.contains("TRAILING") })
+    (text, Field { name, occurs, number: Some((digits, scale, signed)), has_digits: !["COMP", "COMP-5"].contains(&usage) })
 }
 
 fn layout(r: &mut Random) -> (String, Vec<Field>) {
@@ -207,56 +314,158 @@ fn layout(r: &mut Random) -> (String, Vec<Field>) {
 /// Records which are moved, given to another program, written and read.
 #[test]
 fn records() {
-    let groups = made(|r, name| {
-        let (text, fields) = layout(r);
-        let record = |prefix: &str| format!("01 {prefix}REC.\n{}", text.replace('@', prefix));
-        // The numbers of all have a value.
-        let display = |prefix: &str| {
-            let one = |f: &Field| (1..=f.occurs).map(|i| {
-                let index = if f.occurs > 1 { format!("({i})") } else { String::new() };
-                let item = format!("{prefix}{}{index}", f.name);
-                let (before, shown) = if f.trailing { (format!(" MOVE {item} TO SHOWN\n"), "SHOWN") } else { (String::new(), item.as_str()) };
-                format!("{before} DISPLAY '{}{i}:' {shown} '|'\n", f.name)
-            }).collect::<String>();
-            fields.iter().map(one).collect::<String>()
+    check_groups("records", &made(|r, name| with_records(r, name, false)), &[]);
+}
+
+/// The same with other descriptions of the records, so that all are areas.
+#[test]
+fn views() {
+    check_groups("views", &made(|r, name| with_records(r, name, true)), &[]);
+}
+
+fn with_records(r: &mut Random, name: String, has_views: bool) -> Vec<String> {
+    let (text, fields) = layout(r);
+    let record = |prefix: &str| {
+        let chars = |name: &str, n: u32| format!("05 {name}-CHAR PIC X OCCURS {n} TIMES.\n");
+        let more = match prefix {
+            "A-" if has_views => format!("01 V-REC REDEFINES A-REC.\n{}", chars("V", 10)),
+            "L-" if has_views => format!("01 W-REC REDEFINES L-REC.\n{}", chars("W", 1)),
+            "F-" if has_views => format!("01 G-REC.\n{}", chars("G", 10)),
+            _ => String::new(),
         };
-        let change = |r: &mut Random, prefix: &str| {
-            let f = &fields[r.below(fields.len() as u64) as usize];
-            let to = f.of(r, prefix);
-            if f.number.is_some() && r.below(3) == 0 { format!("ADD 1 TO {to}") } else { format!("MOVE {} TO {to}", f.value(r)) }
-        };
-        let mut s = "INITIALIZE A-REC B-REC. OPEN OUTPUT F.\n".to_string();
-        for _ in 0..12 {
-            (0..3).for_each(|_| s += &format!("{}.\n", change(r, "A-")));
-            let more = match r.below(6) {
-                0 => "MOVE A-REC TO B-REC.".into(),
-                1 => "CALL 'SUB' USING A-REC N. DISPLAY N.".into(),
-                2 => "CALL 'SUB' USING B-REC N. DISPLAY N.".into(),
-                3 => "IF A-REC = B-REC DISPLAY 'SAME' ELSE DISPLAY 'OTHER' END-IF.".into(),
-                4 => "MOVE B-REC TO A-REC. PERFORM SHOW-A.".into(),
-                _ => format!("{}.", change(r, "B-")),
-            };
-            s += &format!("{more}\nWRITE F-REC FROM A-REC.\n");
+        format!("01 {prefix}REC.\n{}{more}", text.replace('@', prefix))
+    };
+    // The numbers of all have a value.
+    let display = |prefix: &str| {
+        let one = |f: &Field| (1..=f.occurs).map(|i| {
+            let index = if f.occurs > 1 { format!("({i})") } else { String::new() };
+            let item = format!("{prefix}{}{index}", f.name);
+            format!(" DISPLAY '{}{i}:' {item} '|'\n", f.name)
+        }).collect::<String>();
+        fields.iter().map(one).collect::<String>()
+    };
+    let change = |r: &mut Random, prefix: &str| {
+        let f = &fields[r.below(fields.len() as u64) as usize];
+        let to = f.of(r, prefix);
+        if f.number.is_some() && r.below(3) == 0 { format!("ADD 1 TO {to}") } else { format!("MOVE {} TO {to}", f.value(r)) }
+    };
+    let mut s = "INITIALIZE A-REC B-REC. OPEN OUTPUT F.\n".to_string();
+    for _ in 0..12 {
+        (0..3).for_each(|_| s += &format!("{}.\n", change(r, "A-")));
+        let f = &fields[r.below(fields.len() as u64) as usize];
+        if has_views && f.has_digits {
+            let (item, i, c) = (f.of(r, "A-"), 1 + r.below(10), r.one(&["'5'", "'A'", "SPACE", "LOW-VALUE", "'-'", "HIGH-VALUE"]));
+            s += &format!("MOVE A-REC TO B-REC. MOVE {c} TO V-CHAR({i}). IF {item} NUMERIC DISPLAY 'NUMERIC' ELSE DISPLAY 'NOT' END-IF.\n");
+            s += &format!("IF V-CHAR({}) ALPHABETIC DISPLAY 'LETTER'. MOVE B-REC TO A-REC.\n", 1 + r.below(10));
         }
-        s += "CLOSE F. OPEN INPUT F. PERFORM UNTIL EOF = 1 READ F INTO B-REC AT END MOVE 1 TO EOF NOT AT END PERFORM SHOW-B END-READ END-PERFORM. CLOSE F. STOP RUN.\n";
-        s += &format!("SHOW-A.\n{} CONTINUE.\nSHOW-B.\n{} CONTINUE.\n", display("A-"), display("B-"));
-        let data = format!("{}{}01 SHOWN PIC -(15)9.9(4).\n01 N PIC 9(3) VALUE 0.\n01 EOF PIC 9 VALUE 0.", record("A-"), record("B-"));
-        let files = format!(
-            "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '@/{name}.dat'.\n\
-             DATA DIVISION.\nFILE SECTION.\nFD F.\n{}WORKING-STORAGE",
-            record("F-"),
+        let more = match r.below(6) {
+            0 => "MOVE A-REC TO B-REC.".into(),
+            1 => "CALL 'SUB' USING A-REC N. DISPLAY N.".into(),
+            2 => "CALL 'SUB' USING B-REC N. DISPLAY N.".into(),
+            3 => "IF A-REC = B-REC DISPLAY 'SAME' ELSE DISPLAY 'OTHER' END-IF.".into(),
+            4 => "MOVE B-REC TO A-REC. PERFORM SHOW-A.".into(),
+            _ => format!("{}.", change(r, "B-")),
+        };
+        s += &format!("{more}\nWRITE F-REC FROM A-REC.\n");
+    }
+    let read = if has_views { "READ F AT END MOVE 1 TO EOF NOT AT END MOVE F-REC TO B-REC IF G-CHAR(1) = 'A' DISPLAY 'A' END-IF" } else { "READ F INTO B-REC AT END MOVE 1 TO EOF NOT AT END" };
+    s += &format!("CLOSE F. OPEN INPUT F. PERFORM UNTIL EOF = 1 {read} PERFORM SHOW-B END-READ END-PERFORM. CLOSE F. STOP RUN.\n");
+    s += &format!("SHOW-A.\n{} CONTINUE.\nSHOW-B.\n{} CONTINUE.\n", display("A-"), display("B-"));
+    let data = format!("{}{}01 N PIC 9(3) VALUE 0.\n01 EOF PIC 9 VALUE 0.", record("A-"), record("B-"));
+    let files = format!(
+        "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '@/{name}.dat'.\n\
+         DATA DIVISION.\nFILE SECTION.\nFD F.\n{}WORKING-STORAGE",
+        record("F-"),
+    );
+    let main = source(&name, &data, &s).replace("DATA DIVISION.\nWORKING-STORAGE", &files).replace("'SUB'", &format!("'SUB{name}'"));
+    let changes: String = (0..3).map(|_| format!("{}.\n", change(r, "L-"))).collect();
+    let sub = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB{name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nLINKAGE SECTION.\n{}01 M PIC 9(3).\n\
+         PROCEDURE DIVISION USING L-REC M.\n{}{}ADD 1 TO M.\n{changes}GOBACK.\n",
+        record("L-"),
+        if has_views { "IF W-CHAR(1) NUMERIC DISPLAY 'W'.\n" } else { "" },
+        display("L-"),
+    );
+    vec![main, sub]
+}
+
+/// Groups whose length depends on an item, in them or outside of them.
+#[test]
+fn varying() {
+    check("varying", |r, name| {
+        let (is_inside, max) = (r.below(2) == 0, 2 + r.below(4));
+        let count = if is_inside { " 05 N PIC 9 VALUE 1.\n" } else { "" };
+        let outside = if is_inside { "" } else { "01 N PIC 9 VALUE 1.\n" };
+        // Only text, as spaces are put into it.
+        let more = if r.below(2) == 0 { format!("   15 T PIC X({}) VALUE 'tu'.\n", 2 + r.below(3)) } else { String::new() };
+        let record = format!(
+            "{outside}01 G.\n 05 FILLER PIC X(2) VALUE 'ab'.\n{count} 05 H.\n  10 E OCCURS 0 TO {max} TIMES DEPENDING ON N.\n{more}   15 F PIC X.\n01 X PIC X(30).\n01 Y PIC X(4)."
         );
-        let main = source(&name, &data, &s).replace("DATA DIVISION.\nWORKING-STORAGE", &files).replace("'SUB'", &format!("'SUB{name}'"));
-        let changes: String = (0..3).map(|_| format!("{}.\n", change(r, "L-"))).collect();
-        let sub = format!(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB{name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 SHOWN PIC -(15)9.9(4).\nLINKAGE SECTION.\n{}01 M PIC 9(3).\n\
-             PROCEDURE DIVISION USING L-REC M.\n{}ADD 1 TO M.\n{changes}GOBACK.\n",
-            record("L-"),
-            display("L-"),
-        );
-        vec![main, sub]
+        let mut s = format!("MOVE {max} TO N. INITIALIZE X Y. PERFORM VARYING N FROM 1 BY 1 UNTIL N > {max} INITIALIZE E(N) END-PERFORM. MOVE 1 TO N.\n");
+        for _ in 0..16 {
+            let group = r.one(&["H", "H", "G"]);
+            s += &match r.below(7) {
+                0 | 1 => format!("MOVE {} TO N", r.below(max + 1)),
+                2 => format!("MOVE '{}' TO F({})", r.one(&["p", "q", " "]), 1 + r.below(max)),
+                3 => format!("MOVE {} TO H", r.one(&["SPACES", "X", "'  1'"])),
+                4 => format!("IF {group} = {} DISPLAY 'SAME' ELSE DISPLAY 'OTHER' END-IF", r.one(&["X", "SPACES", "'ab'"])),
+                5 => format!("MOVE {group} TO Y DISPLAY Y '|'"),
+                _ => format!("STRING {group} DELIMITED BY SIZE '!' DELIMITED BY SIZE INTO X END-STRING DISPLAY X MOVE SPACES TO X"),
+            };
+            s += ".\nDISPLAY G '|'.\n";
+        }
+        source(&name, &record, &s)
     });
-    check_groups("records", &groups, &[]);
+}
+
+// -- files with keys ----------------------------------------------------------
+
+/// Statements in any order for a file with keys, and a SORT of what is there.
+#[test]
+fn keyed() {
+    check("keyed", |r, name| {
+        let is_indexed = r.below(3) > 0;
+        let status = if r.below(2) == 0 { " STATUS FS" } else { "" };
+        let organization = match is_indexed {
+            true => format!("INDEXED ACCESS DYNAMIC RECORD KEY K ALTERNATE RECORD KEY A{}", r.one(&["", " WITH DUPLICATES"])),
+            false => "RELATIVE ACCESS DYNAMIC RELATIVE KEY N".into(),
+        };
+        let select = format!("SELECT F ASSIGN TO '@/{name}.dat' ORGANIZATION {organization}{status}.\nSELECT G ASSIGN TO '@/{name}.out'.\nSELECT W ASSIGN TO 'W'.");
+        let record = |p: &str| format!("01 {p}R.\n 05 {p}K PIC X(2).\n 05 {p}A PIC X.\n 05 {p}V PIC S9(3){}.\n", if is_indexed { " COMP-3" } else { "" });
+        let fields = record("").replace("01 R", "01 F-REC");
+        let files = format!("FD F.\n{fields}FD G.\n01 G-REC PIC X({}).\nSD W.\n{}", if is_indexed { 5 } else { 6 }, record("W-"));
+        let mut s = "MAIN SECTION.\nOPEN OUTPUT F.\nCLOSE F.\nOPEN I-O F.\n".to_string();
+        for _ in 0..14 + r.below(10) {
+            let key = format!("MOVE '{}{}' TO K MOVE {} TO N", r.one(&["A", "B"]), r.below(4), 1 + r.below(6));
+            let keys = if is_indexed { r.one(&["K", "A"]) } else { "N" };
+            let invalid = "INVALID KEY DISPLAY 'NO' NOT INVALID KEY DISPLAY 'YES'";
+            let new = format!("MOVE '{}' TO A MOVE {} TO V", r.one(&["x", "y", "z"]), literal(r, 3, 0, true));
+            s += &match r.below(12) {
+                0..=3 => format!("{key} {new} WRITE F-REC {invalid} END-WRITE"),
+                4 => format!("{key} {new} REWRITE F-REC {invalid} END-REWRITE"),
+                5 => format!("{key} DELETE F {invalid} END-DELETE"),
+                6 => format!("{key} READ F {invalid} END-READ"),
+                7 if is_indexed => format!("{new} READ F KEY A {invalid} END-READ"),
+                7 => format!("{key} READ F INTO W-R {invalid} END-READ DISPLAY W-K"),
+                8 | 9 => format!("{key} {new} START F KEY {} {keys} {invalid} END-START", r.one(&["=", ">", "NOT <", "<", "<="])),
+                // After a START or READ which found nothing, this is an error.
+                10 if status.is_empty() => "MOVE LOW-VALUES TO K MOVE 1 TO N START F KEY NOT < ".to_string() + if is_indexed { "K" } else { "N" } + " INVALID KEY DISPLAY 'EMPTY' NOT INVALID KEY READ F NEXT AT END DISPLAY 'END' END-READ END-START",
+                _ if status.is_empty() => "DISPLAY '-'".into(),
+                _ => "READ F NEXT AT END DISPLAY 'END' NOT AT END DISPLAY 'NEXT' END-READ".into(),
+            };
+            s += &format!(".\nDISPLAY K A V N{}.\n", if status.is_empty() { "" } else { " FS" });
+        }
+        let order = r.one(&["ASCENDING W-V", "DESCENDING W-V ASCENDING W-K", "ASCENDING W-A", "DESCENDING W-A W-V"]);
+        s += &match r.below(3) {
+            0 => format!("CLOSE F. SORT W {order} USING F GIVING G. STOP RUN.\n"),
+            1 => format!("CLOSE F. SORT W {order} USING F OUTPUT PROCEDURE TAKE. STOP RUN.\n"),
+            _ => format!("CLOSE F. OPEN INPUT F. SORT W {order} INPUT PROCEDURE GIVE OUTPUT PROCEDURE TAKE. STOP RUN.\n"),
+        };
+        s += "GIVE SECTION.\nG1. READ F NEXT AT END GO TO G2. IF V NOT = 0 RELEASE W-R FROM F-REC. GO TO G1.\nG2. EXIT.\n\
+              TAKE SECTION.\nT1. RETURN W AT END GO TO T2. DISPLAY W-K W-A W-V. GO TO T1.\nT2. EXIT.\n";
+        let fill = "01 FS PIC XX VALUE SPACES.\n01 N PIC 9 VALUE 1.";
+        with_files(&name, &select, &files, fill, &s.replace("OPEN OUTPUT F.", "INITIALIZE F-REC W-R. OPEN OUTPUT F."))
+    });
 }
 
 // -- control ------------------------------------------------------------------

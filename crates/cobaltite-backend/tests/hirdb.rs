@@ -81,7 +81,7 @@ fn only_for_hirdb_and_programs_with_sql() {
 /// The names which are known are those of the copybook, as it describes them.
 #[test]
 fn names_are_those_of_the_copybook() {
-    let text = include_str!("../builtin/hirdb/SQLCA.cpy");
+    let text = include_str!("../../cobaltite-copybooks/builtin/hirdb/SQLCA.cpy");
     let mut n = 0;
     for line in text.lines().filter(|l| !l.contains("*>") && !l.contains("FILLER")) {
         let line = line.trim().trim_end_matches('.').split_once(' ').unwrap().1;

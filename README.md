@@ -38,7 +38,8 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 - Types: items and constants which are of the wrong type or length for what is
   done with them, compared with what GnuCOBOL accepts for each of its dialects.
 - Calls between programs: whether the arguments of `CALL` fit the `USING` of the
-  program, and what it does with them.
+  program, the `COMMAREA` of `EXEC CICS LINK` and `XCTL` its `DFHCOMMAREA`, and what
+  it does with them.
 - Executes programs (`cobaltite run`), by the rules of IBM or GnuCOBOL, with ASCII
   instead of EBCDIC characters: arithmetic, `STRING`, `UNSTRING`, `INSPECT`,
   `ACCEPT`, common intrinsic functions, tables of variable length, sequential
@@ -50,6 +51,11 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   `CALL`, by the rules of IBM;
   [what is supported](docs/compatibility.md#translating-to-java).
   Notes tell where the program can lose digits.
+
+- Built-in copybooks for CICS, Db2, Pro\*COBOL, HiRDB, IBM MQ, OpenTP1 and
+  Language Environment, for when the vendor's are not at hand. Those of a project
+  always come first. The SQL precompiler has to be chosen: `sql` in a
+  `cobaltite.toml`, or `--sql`.
 
 ### Desktop application
 
@@ -63,14 +69,13 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   search for names in the whole project.
 - Record layouts, problems, XPath, and diagrams of the flow of control and of
   the flow of data: files, tables, CICS resources, IMS segments and programs.
-- Built-in copybooks for CICS, Db2, Pro\*COBOL, HiRDB, IBM MQ, OpenTP1 and
-  Language Environment, for when the vendor's are not at hand.
 - In English, Japanese and Chinese; light and dark.
 
 ### In editors
 
 - A language server, `cobaltite-lsp`: problems while typing, the outline, and go
-  to definition, also into copybooks. See [Language server](#language-server).
+  to definition, also into copybooks and from `CALL` to the program. Calls
+  between the programs of a project are checked. See [Language server](#language-server).
 
 ### In progress
 
@@ -95,7 +100,7 @@ Not finished, and may be missing from the version you have:
 | Projects with an index, definitions and references | no | yes |
 | Debug window: a recorded parse with its grammar trace and stack | yes | no |
 | Log levels for parts of the parser | yes | no |
-| Opening the GUI with a file and options from the command line | yes | no |
+| Opening the GUI with a file from the command line | yes, with options | yes; options are in `cobaltite.toml` |
 
 Results are compared with those of the Java version, see [Tests](#tests).
 
@@ -230,7 +235,8 @@ npm run tauri dev      # run it
 npm run tauri build    # make installers, in target/release/bundle
 ```
 
-The Help button in the application explains its features. How they compare with
+`cobaltite-gui PROG.CBL` opens a file with its project, and `cobaltite-gui <folder>`
+a folder. The Help button in the application explains its features. How they compare with
 those of the Java application is listed in [docs/gui-features.md](docs/gui-features.md).
 
 ## Language server
@@ -252,24 +258,40 @@ vim.lsp.config("cobaltite", {
 vim.lsp.enable("cobaltite")
 ```
 
-VS Code needs an extension which starts it; there is none yet.
+For VS Code there is an extension which starts it, in
+[apps/cobaltite-vscode](apps/cobaltite-vscode). It is not published, and has to be
+packed and installed as described there.
 
 - Settings come from the nearest `cobaltite.toml` around a file. Without one they
   are guessed from the files in the folder which is open, as in the application.
 - A problem in a copybook is shown at the `COPY` statement, with a link to it.
 - Go to definition works for data, files, sections and paragraphs, and from
-  `COPY` and `EXEC SQL INCLUDE` to the copybook, but not from `CALL` to a program
-  in another file.
+  `COPY` and `EXEC SQL INCLUDE` to the copybook. From a literal in `CALL`, or in
+  `EXEC CICS LINK` and `XCTL`, it goes to the program in the same project.
+- Calls are checked as in the application. The programs of the project are read in
+  the background once one of them is opened, so what is wrong between them shows a
+  little later. Those which are open count as they are in the editor.
 - Programs see changes to a copybook once it is saved.
 - The whole file is parsed after each change. That is slow for programs of many
   thousand lines.
+
+## Rules of compilers
+
+How much storage items take, and some other rules which differ between compilers, are
+in files as well. For a compiler or an option which is not built in, write a `.toml`
+file with what is different, and pass it with `--rules <file>` or name it in
+`cobaltite.toml`. The command `probe` writes programs which find out the rules of
+your compiler, and makes such a file from what they display. See
+[docs/semantic-rules.md](docs/semantic-rules.md).
 
 ## Grammars
 
 The grammars are `.kg` files, which come from Koopa, in
 [crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg). They are read at run time:
 to change them, copy the folder and pass it with `--grammars <folder>`, or set
-it as the grammar folder in the application. No compilation is needed.
+it as the grammar folder in the application. No compilation is needed. To add a
+statement or change a rule, a small file which extends the built-in ones is enough, see
+[docs/semantic-rules.md](docs/semantic-rules.md#changing-only-a-part-of-the-grammar).
 
 They are in step with Koopa's own as of 31 October 2026
 ([4fa7939](https://github.com/krisds/koopa/commit/4fa7939)), plus fixes for
@@ -308,8 +330,10 @@ The programs are in [apps](apps), and the libraries they are made of in
 | `cobaltite-kg` | Reads `.kg` grammars |
 | `cobaltite-grammars` | The grammars |
 | `cobaltite-cobol` | COBOL source formats, lexing, text replacement |
+| `cobaltite-copybooks` | Copybooks of CICS, MQ, SQL precompilers and others |
 | `cobaltite-parser` | The COBOL parser with preprocessing: start here to use it as a library |
 | `cobaltite-xpath` | XPath 1.0 on syntax trees |
+| `cobaltite-rules` | What compilers do differently, as [rule files](docs/semantic-rules.md) |
 | `cobaltite-semantics` | Data items, record layouts, name resolution |
 | `cobaltite-project` | Projects: `cobaltite.toml`, and the index of their programs |
 | `cobaltite-ir`, `cobaltite-interp`, `cobaltite-runtime` | Executing programs: intermediate representation, interpreter, arithmetic and `MOVE` |
@@ -319,6 +343,7 @@ The programs are in [apps](apps), and the libraries they are made of in
 | `cobaltite-cli` | The `cobaltite` command |
 | `cobaltite-gui` | The desktop application |
 | `cobaltite-lsp` | The language server |
+| `cobaltite-vscode` | The extension for VS Code, in JavaScript |
 
 ## Tests
 

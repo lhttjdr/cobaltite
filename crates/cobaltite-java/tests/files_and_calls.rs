@@ -3,15 +3,7 @@
 
 mod common;
 
-use common::{check_groups, translated_together};
-
-/// The FILE-CONTROL entries, the FILE SECTION, other data, and the statements.
-fn with_files(name: &str, select: &str, files: &str, data: &str, procedure: &str) -> String {
-    format!(
-        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{select}\n\
-         DATA DIVISION.\nFILE SECTION.\n{files}\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n"
-    )
-}
+use common::{check_groups, translated_together, with_files};
 
 fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
     let using = if using.is_empty() { String::new() } else { format!(" USING {using}") };
@@ -38,6 +30,7 @@ const ALL: &str = "01 ALL-KINDS.
  05 F1 PIC S9(9) COMP-5 VALUE 123456.
  05 G PIC S9(3) SIGN LEADING SEPARATE VALUE -7.
  05 H PIC S9(3)V9 SIGN TRAILING SEPARATE VALUE 7.5.
+ 05 H2 PIC S9(3) SIGN LEADING VALUE -42.
  05 T OCCURS 2 TIMES.
   10 T-NAME PIC X(3) VALUE 'AB'.
   10 T-NUMBER PIC 9(2) OCCURS 3 TIMES VALUE 5.
@@ -45,6 +38,11 @@ const ALL: &str = "01 ALL-KINDS.
  05 I1 PIC S9(11) COMP VALUE -12345678901.
  05 J1 PIC ZZ9.99- VALUE ' 12.50-'.
  05 K PIC X(4) VALUE 'END'.";
+
+const ODO: &str = "FD F.\n01 R.\n 05 K PIC X.\n 05 M PIC 9.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON M.";
+const ODO_USED: &str = "OPEN OUTPUT F. MOVE 'a' TO K MOVE 5 TO M MOVE ALL 'x' TO T(1) T(2) T(3) T(4) T(5) WRITE R. MOVE 'b' TO K MOVE 2 TO M MOVE 'y' TO T(2) WRITE R.
+    MOVE 'c3z' TO W MOVE 4 TO M WRITE R FROM W. CLOSE F. OPEN I-O F. READ F. MOVE 'w' TO T(1). REWRITE R. CLOSE F.
+    OPEN INPUT F. PERFORM 4 TIMES READ F AT END DISPLAY 'END' NOT AT END DISPLAY R '|' END-READ END-PERFORM. CLOSE F.";
 
 #[test]
 fn files() {
@@ -78,6 +76,11 @@ fn files() {
         one(IN, CUSTOMER, eof, "OPEN INPUT F. READ F INTO W. DISPLAY W1 '|' W2 '|'. READ F INTO W1 AT END DISPLAY 'NO' END-READ DISPLAY W1 '|' W2 '|'."),
         one(IN, CUSTOMER, eof, "OPEN INPUT F. READ F INTO W. DISPLAY W1 '|' W2 '|' R-NAME '|' R-AGE."),
         one(IN, CUSTOMER, eof, "OPEN INPUT F. PERFORM 9 TIMES READ F AT END DISPLAY 'END' STOP RUN NOT AT END ADD 1 TO N DISPLAY N END-READ END-PERFORM."),
+        // Records whose length depends on an item.
+        one(&out("odo.txt", " ORGANIZATION LINE SEQUENTIAL"), ODO, eof, &ODO_USED.replace("OPEN I-O F. READ F. MOVE 'w' TO T(1). REWRITE R. CLOSE F.", "")),
+        one(&out("odo.dat", ""), ODO, eof, ODO_USED),
+        one(&out("odo.rel", " ORGANIZATION RELATIVE"), ODO, eof, ODO_USED),
+        one(&out("odo.idx", " ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K"), ODO, eof, &ODO_USED.replace("READ F", "READ F NEXT")),
         // Lines which are too long, empty, or have no end.
         one("SELECT F ASSIGN TO '@/odd.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.", "FD F.\n01 R PIC X(5).", eof,
             "OPEN INPUT F. PERFORM UNTIL FS = '10' READ F NOT AT END DISPLAY FS '<' R '>' END-READ END-PERFORM."),
@@ -99,6 +102,19 @@ fn files() {
         // Records of different lengths.
         one(&out("f.txt", " FILE STATUS FS"), "FD F RECORDING MODE V.\n01 R PIC X(3).\n01 S PIC X(6).", &eof.replace("01 N ", "01 X PIC X(6).\n01 N "),
             "OPEN OUTPUT F. WRITE R FROM 'AB'. WRITE S FROM 'CDEFGH'. CLOSE F. OPEN INPUT F. PERFORM UNTIL FS NOT = '00' READ F INTO X DISPLAY FS X '|' END-PERFORM."),
+        // Several descriptions of a record: with a header and a trailer, and
+        // of different lengths.
+        one(IN, "FD F.\n01 R.\n 05 R-KIND PIC X.\n 05 FILLER PIC X(12).\n01 CUSTOMER.\n 05 C-NAME PIC X(6).\n 05 C-AGE PIC 99.\n 05 C-PAY PIC S9(3)V99.", eof,
+            "OPEN INPUT F. PERFORM UNTIL AT-END READ F AT END MOVE 'Y' TO EOF NOT AT END IF R-KIND = 'B' DISPLAY R ELSE ADD C-AGE TO N DISPLAY C-NAME C-PAY END-IF END-READ END-PERFORM.
+            CLOSE F. DISPLAY N."),
+        one(&out("h.txt", " ORGANIZATION LINE SEQUENTIAL"), "FD F.\n01 HEAD.\n 05 H-KIND PIC X.\n 05 H-DATE PIC 9(8).\n01 LINE-RECORD.\n 05 L-KIND PIC X.\n 05 L-ITEM PIC X(10).\n 05 L-COUNT PIC 9(3) OCCURS 2 TIMES.\n01 FOOT.\n 05 F-KIND PIC X.\n  88 IS-FOOT VALUE 'F'.\n 05 F-TOTAL PIC 9(5).", eof,
+            "OPEN OUTPUT F. MOVE 'H' TO H-KIND. MOVE 20240229 TO H-DATE. WRITE HEAD. MOVE SPACES TO LINE-RECORD. MOVE 'L' TO L-KIND MOVE 'SCREW' TO L-ITEM MOVE 5 TO L-COUNT(1) MOVE 7 TO L-COUNT(2).
+            WRITE LINE-RECORD. MOVE 'F' TO F-KIND MOVE 12 TO F-TOTAL. WRITE FOOT. CLOSE F. OPEN INPUT F. PERFORM UNTIL AT-END READ F AT END MOVE 'Y' TO EOF NOT AT END
+            EVALUATE TRUE WHEN H-KIND = 'H' DISPLAY 'DATE ' H-DATE WHEN IS-FOOT DISPLAY 'TOTAL ' F-TOTAL WHEN OTHER DISPLAY L-ITEM L-COUNT(1) L-COUNT(2) END-EVALUATE END-READ END-PERFORM."),
+        one(&out("i.bin", " FILE STATUS FS"), "FD F.\n01 SHORT.\n 05 S-KIND PIC X.\n 05 S-NUMBER PIC S9(5) COMP-3.\n01 LONGER.\n 05 L-KIND PIC X.\n 05 L-NUMBER PIC S9(9) COMP.\n 05 L-TEXT PIC X(9).", eof,
+            "OPEN OUTPUT F. MOVE 'S' TO S-KIND MOVE -77 TO S-NUMBER WRITE SHORT. MOVE 'L' TO L-KIND MOVE -5 TO L-NUMBER MOVE 'TEXT' TO L-TEXT WRITE LONGER. CLOSE F.
+            OPEN I-O F. READ F. DISPLAY S-KIND S-NUMBER. ADD 1 TO S-NUMBER. REWRITE SHORT. DISPLAY FS. READ F INTO W. DISPLAY L-KIND L-NUMBER L-TEXT W1(1:1). CLOSE F.
+            OPEN INPUT F. READ F. DISPLAY S-NUMBER."),
         // All kinds of items in a record.
         one(&out("g.bin", ""), &format!("FD F.\n{}", ALL.replace(" VALUE -12345678901", "").replace(" VALUE ' 12.50-'", "").replace("01 ALL-KINDS", "01 R").split(" VALUE").map(strip_value).collect::<String>()),
             &ALL.replace("05 ", "05 W-").replace("10 ", "10 W-"),
@@ -169,6 +185,29 @@ fn calls() {
         vec![main_program("A11", numbers, "CALL 'S11' USING TX. CALL 'S11' USING LONGER. STOP RUN."),
             with_files("S11", "SELECT F ASSIGN TO '@/log.txt' ORGANIZATION LINE SEQUENTIAL.", "FD F.\n01 R PIC X(9).", "01 OPENED PIC 9 VALUE 0.\nLINKAGE SECTION.\n01 M PIC X(5).",
                 "IF OPENED = 0 OPEN OUTPUT F MOVE 1 TO OPENED. WRITE R FROM M.").replace("PROCEDURE DIVISION.", "PROCEDURE DIVISION USING M.")],
+        // A parameter with several descriptions, of which the first one need not be used.
+        vec![main_program("A13", "01 D PIC 9(8) VALUE 20240229.\n01 E.\n 05 E1 PIC X(3) VALUE 'ABC'.\n 05 E2 PIC 9(2) VALUE 12.",
+            "CALL 'S13' USING D E. DISPLAY D E. CALL 'S13' USING BY CONTENT D BY REFERENCE E. DISPLAY D E."),
+            subprogram("S13", "", "01 X PIC 9(8).\n01 X-PARTS REDEFINES X.\n 05 X-YEAR PIC 9(4).\n 05 X-REST PIC X(4).\n01 Y PIC X(5).\n01 Z REDEFINES Y.\n 05 Z1 PIC X(3).\n 05 Z2 PIC 99.", "X Y",
+                "DISPLAY X-YEAR '|' X-REST '|' Z2. ADD 1 TO X-YEAR. ADD 1 TO Z2. MOVE 'Z' TO Y(1:1).")],
+        vec![main_program("A14", numbers, "CALL 'S14' USING A TX. DISPLAY A TX. MOVE 'AB' TO TX. CALL 'S14' USING A TX."),
+            subprogram("S14", "", "01 X PIC 9(3).\n01 Y PIC 9(5).\n01 Y-TEXT REDEFINES Y PIC X(5).", "X Y", "IF X NUMERIC ADD 1 TO X. IF Y NUMERIC ADD 1 TO Y ELSE DISPLAY 'NONE ' Y Y-TEXT.")],
+        // By the name in an item, also one which is not there.
+        vec![main_program("C1", "01 NAME-OF PIC X(8).\n01 A PIC 9(3) VALUE 5.", "A. MOVE 'C1A' TO NAME-OF. CALL NAME-OF USING A. DISPLAY A. MOVE 'c1b' TO NAME-OF. CALL NAME-OF USING A ON EXCEPTION DISPLAY 'NO' END-CALL DISPLAY A.
+                MOVE 'C1X' TO NAME-OF. PERFORM B. CALL NAME-OF ON EXCEPTION GO TO C. DISPLAY 'NO'. B. CALL NAME-OF USING A ON EXCEPTION DISPLAY 'NONE ' NAME-OF. C. DISPLAY 'C'. MOVE 'C1A' TO NAME-OF CALL NAME-OF USING BY CONTENT A NOT ON EXCEPTION DISPLAY 'CALLED ' A END-CALL.
+                MOVE SPACES TO NAME-OF CALL NAME-OF. DISPLAY 'NO'."),
+            subprogram("C1A", "", "01 X PIC 9(3).", "X", "ADD 1 TO X. DISPLAY 'A' X."),
+            subprogram("C1B", "01 N PIC 9 VALUE 0.", "01 X PIC X(2).", "X", "ADD 1 TO N. DISPLAY 'B' X N. MOVE '77' TO X. CALL 'C1C'. GOBACK."),
+            subprogram("C1C", "", "", "", "DISPLAY 'C'.")],
+        vec![main_program("C2", "01 NAME-OF PIC X(8) VALUE 'C2'.", "DISPLAY 'C2'. CALL NAME-OF ON EXCEPTION DISPLAY 'NO' END-CALL DISPLAY 'NO'.")],
+        // LOCAL-STORAGE is new for each call.
+        vec![main_program("C3", numbers, "PERFORM 2 TIMES CALL 'D3' USING A END-PERFORM. DISPLAY A."),
+            subprogram("D3", "01 N PIC 9 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 L PIC 9 VALUE 3.\n01 M PIC S9(3)V9.\n01 LX PIC X(9) VALUE '; // \" = '.\n01 T PIC 9 OCCURS 3 TIMES VALUE 2.\n01 G.\n 05 G1 PIC X(3) VALUE 'ABC'.\n 05 G2 PIC 9 OCCURS 2 TIMES VALUE 4.
+01 H.\n 05 FILLER PIC X(3) VALUE '123'.\n01 HT REDEFINES H.\n 05 H1 PIC 9 OCCURS 3 TIMES.\n01 P PIC X(4) VALUE 'PQRS'.\n01 PP REDEFINES P.\n 05 P1 PIC X.\n 05 P2 PIC X(3).",
+                "01 X PIC 9(3).", "X", "MOVE 1.5 TO M. ADD 1 TO N L M T(2) G2(1) X. MOVE N TO G1 H1(2) P1. DISPLAY N L M T(1) T(2) G H1(1) H1(2) P P2 LX. MOVE 'Z' TO LX P. MOVE 9 TO M.")],
+        // All of a table, also what its group does not have at the moment.
+        vec![main_program("E1", "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC 9 OCCURS 1 TO 5 DEPENDING ON N VALUE 1.", "CALL 'E2' USING G. DISPLAY G. MOVE 5 TO N. DISPLAY G. MOVE 3 TO N. CALL 'E2' USING BY CONTENT G. DISPLAY G."),
+            subprogram("E2", "", "01 X.\n 05 Y PIC 9 OCCURS 5 TIMES.", "X", "DISPLAY Y(1) Y(3). MOVE 7 TO Y(2) Y(4).")],
         // The parts of a table, and a part of an item.
         vec![main_program("A12", person, "CALL 'S12' USING P-T(2) P-NAME(2:2). DISPLAY P-T(1) P-T(2)."),
             subprogram("S12", "", "01 K PIC 9.\n01 M PIC XX.", "K M", "DISPLAY K M. MOVE 8 TO K.")],
@@ -193,6 +232,30 @@ fn what_it_looks_like() {
     assert!(java.contains("Tax tax2 = Tax.program;") && java.contains("tax2.run();"), "{expected}\n\n{java}");
     assert!(!java.contains("tax2.price;"), "what it does not change is not taken back:\n{java}");
     assert!(!classes[1].source.contains("main("), "{}", classes[1].source);
+
+    let menu = main_program("MENU", "01 WS-CHOICE PIC X(8) VALUE 'REPORT'.", "CALL WS-CHOICE ON EXCEPTION DISPLAY 'NONE'.");
+    let report = subprogram("REPORT", "LOCAL-STORAGE SECTION.\n01 LS-PAGE PIC 99 VALUE 1.\n01 LS-TOTALS.\n 05 LS-TOTAL PIC 99 VALUE 0.", "", "", "ADD 1 TO LS-PAGE LS-TOTAL.");
+    let classes = translated_together(&[menu, report]).unwrap();
+    let expected = r#"
+        switch (Cobol.upperCase(choice.trim())) {
+            case "REPORT" -> {
+                Report.program.run();
+            }
+            case "MENU" -> throw new IllegalStateException(choice + " cannot be called here");
+            default -> {
+                System.out.println("NONE");
+            }
+        }"#;
+    assert!(classes[0].source.contains(expected), "{}", classes[0].source);
+    let expected = "
+    private void startLocalStorage() {
+        page = 1;
+        totals = new Totals();
+    }
+
+    void run() {
+        startLocalStorage();";
+    assert!(classes[1].source.contains(expected), "{}", classes[1].source);
 }
 
 #[test]
@@ -206,15 +269,15 @@ fn what_is_refused() {
     let main = |procedure: &str| main_program("M", data, procedure);
     let two = "01 X PIC X.\n01 Y PIC X.";
     refused(&[main("CALL 'S'.")], "not among the given programs");
-    refused(&[main("CALL P."), s("", "", "GOBACK.")], "whose name is in an item");
+    refused(&[main("CALL P ON EXCEPTION MOVE 1 TO A NOT ON EXCEPTION DISPLAY 'B' END-CALL."), s("", "", "GOBACK.")], "with both ON EXCEPTION and NOT ON EXCEPTION");
+    refused(&[main("CALL P."), s("01 X PIC X(8).", "X", "CALL X.")], "called again before it came back");
     refused(&[main("CALL 'S' USING G G1."), s(two, "X Y", "MOVE X TO Y.")], "can be the same storage");
     refused(&[main("CALL 'S' USING A."), s(two, "X Y", "MOVE X TO Y.")], "with 1 of the 2 items");
     refused(&[main("CALL 'S' USING A."), s("01 X PIC X(3).", "X", "DISPLAY X.")], "shorter than X");
     refused(&[main("CALL 'S'."), s("", "", "CALL 'M'.")], "called again before it came back");
     let file = |files: &str, procedure: &str| with_files("F", IN, files, "01 N PIC 9.", procedure);
-    refused(&[file("FD F.\n01 R PIC X.\n01 S PIC X.", "OPEN INPUT F. READ F. DISPLAY R S.")], "several records which are used");
-    let keyed = file("FD F.\n01 R PIC X.", "OPEN INPUT F.").replace("LINE SEQUENTIAL", "RELATIVE");
-    refused(&[keyed], "");
     let declaring = file("FD F.\n01 R PIC X.", "DECLARATIVES.\nD SECTION. USE AFTER ERROR PROCEDURE ON F. EXIT.\nEND DECLARATIVES.\nM SECTION. OPEN INPUT F.");
     refused(&[declaring], "not supported in Java: DECLARATIVES");
+    let sort = file("SD F.\n01 R PIC X.\n01 S PIC X(2).", "SORT F ASCENDING R INPUT PROCEDURE A OUTPUT PROCEDURE A. A. EXIT.").replace("ORGANIZATION LINE SEQUENTIAL", "");
+    refused(&[sort], "whose records have different lengths");
 }

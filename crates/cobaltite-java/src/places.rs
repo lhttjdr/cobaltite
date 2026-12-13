@@ -29,7 +29,8 @@ impl Translator<'_> {
             };
         };
         if self.relative {
-            return Ok(self.fields.names[&item].clone());
+            let end = if self.is_accessor(item) { "()" } else { "" };
+            return Ok(format!("{}{end}", self.fields.names[&item]));
         }
         let mut subscripts = p.subscripts.iter();
         let mut out = String::new();
@@ -38,10 +39,16 @@ impl Translator<'_> {
                 out.push('.');
             }
             out.push_str(&self.fields.names[&i]);
+            let mut index = None;
             if self.program.items[i].occurs.is_some() {
                 if let Some(s) = subscripts.next() {
-                    out.push_str(&format!("[{}]", self.index(&s.value)?));
+                    index = Some(self.index(&s.value)?);
                 }
+            }
+            if self.is_accessor(i) {
+                out.push_str(&format!("({})", index.unwrap_or_default()));
+            } else if let Some(index) = index {
+                out.push_str(&format!("[{index}]"));
             }
         }
         Ok(out)

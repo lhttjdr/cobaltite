@@ -130,9 +130,9 @@ impl<'a> Machine<'a> {
     }
 
     /// Shorter records get spaces if all have the same length, which those for
-    /// SORT always have in GnuCOBOL.
+    /// SORT always have by some rules.
     fn lengthened(&self, mut record: Vec<u8>, to: &File) -> Vec<u8> {
-        if (to.smallest == to.record.size || self.rules().has_gnucobol_files) && record.len() < to.record.size {
+        if (to.smallest == to.record.size || self.rules().sorts_whole_area) && record.len() < to.record.size {
             record.resize(to.record.size, b' ');
         }
         record
@@ -152,9 +152,8 @@ impl<'a> Machine<'a> {
     }
 
     /// For what SORT does with a file itself. There is no phrase for errors.
-    /// GnuCOBOL does not set the FILE STATUS.
     fn sort_file_done(&mut self, what: &str, id: FileId, status: files::Status) -> Result1<()> {
-        if !self.rules().has_gnucobol_files {
+        if self.rules().sort_sets_status {
             self.done(what, id, status, false)?;
         }
         if status[0] == b'0' {
@@ -224,7 +223,7 @@ impl<'a> Machine<'a> {
         for (i, record) in records.iter().enumerate() {
             let mut bytes = self.lengthened(record.clone(), file);
             let mut length = bytes.len();
-            if let (Some(place), true) = (&file.length, self.rules().has_gnucobol_files) {
+            if let (Some(place), true) = (&file.length, self.rules().sorts_whole_area) {
                 // It is as long as the program says, as with WRITE.
                 length = usize::try_from(self.integer(place)?).map_or(0, |n| n.min(length));
             } else {
@@ -246,8 +245,7 @@ impl<'a> Machine<'a> {
     }
 
     pub(crate) fn release(&mut self, id: FileId, record: &Place) -> Result1<()> {
-        // GnuCOBOL takes all of the area.
-        let place = if self.rules().has_gnucobol_files { &self.description(id).record } else { record };
+        let place = if self.rules().sorts_whole_area { &self.description(id).record } else { record };
         let bytes = self.memory[self.range(place)?].to_vec();
         self.add(id, bytes)
     }
@@ -255,7 +253,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn return_record(&mut self, id: FileId) -> Result1<()> {
         let file = self.description(id);
         let range = self.range(&file.record)?;
-        let again = self.rules().has_gnucobol_files;
+        let again = self.rules().returns_after_end;
         let Some(Sort { records, returned: Some(n), at_end, .. }) = self.sort(id).as_mut().filter(|s| again || !s.at_end) else {
             return wrong(format!("RETURN for {} is not in the OUTPUT PROCEDURE of its SORT, or after the end", file.name));
         };

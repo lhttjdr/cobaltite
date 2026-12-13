@@ -17,22 +17,7 @@ use crate::picture::Category;
 use crate::syntax::*;
 use crate::*;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Access {
-    /// Its value is used.
-    Read,
-    /// It is given a value, which does not depend on the one before.
-    Write,
-    /// It is given a value which depends on the one before, as by ADD 1 TO.
-    Update,
-    /// Its value is used, and then it is given another one.
-    ReadWrite,
-    /// Only how long it is matters, not its value.
-    Length,
-    /// It depends on something else than the statement, such as the program
-    /// which is called with it; or its address or length is used.
-    Any,
-}
+pub use cobaltite_core::data::Access;
 
 /// A place where a data item is used; by its own name or that of one of its
 /// condition names.
@@ -582,6 +567,19 @@ fn is_number(item: &DataItem) -> bool {
     }
 }
 
+/// The nodes of which only the value counts.
+const VALUES: [&str; 9] = [
+    "subscript",
+    "referenceModifier",
+    "function",
+    "functionWithoutKeyword",
+    "arithmeticExpression",
+    "booleanExpression",
+    "condition",
+    "subject",
+    "object",
+];
+
 /// How the statement it is in uses a name.
 fn access(node: &Rc<Tree>) -> Access {
     use Access::*;
@@ -593,6 +591,11 @@ fn access(node: &Rc<Tree>) -> Access {
     }
     if within(&["addressOf", "pointedAt"]) {
         return Any;
+    }
+    // What the grammar says, if it does. Not for what is in a subscript and the like.
+    if let Some(i) = path.iter().rposition(|n| n.access().is_some()) {
+        let is_value = names[i + 1..].iter().any(|n| VALUES.contains(n));
+        return if is_value { Read } else { path[i].access().unwrap_or(Any) };
     }
     let [kind, top, ..] = names.as_slice() else { return Any };
     let (kind, top, second) = (*kind, *top, names.get(2).copied().unwrap_or_default());
@@ -619,17 +622,6 @@ fn access(node: &Rc<Tree>) -> Access {
             _ => Write,
         };
     }
-    const VALUES: [&str; 9] = [
-        "subscript",
-        "referenceModifier",
-        "function",
-        "functionWithoutKeyword",
-        "arithmeticExpression",
-        "booleanExpression",
-        "condition",
-        "subject",
-        "object",
-    ];
     if within(&VALUES) {
         return Read;
     }

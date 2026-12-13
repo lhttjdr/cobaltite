@@ -12,11 +12,13 @@ path = "src/main.rs"
 [dependencies]
 cobaltite-core = { path = "../../crates/cobaltite-core" }
 cobaltite-cobol = { path = "../../crates/cobaltite-cobol" }
+cobaltite-copybooks = { path = "../../crates/cobaltite-copybooks" }
 cobaltite-grammars = { path = "../../crates/cobaltite-grammars" }
 cobaltite-interp = { path = "../../crates/cobaltite-interp" }
 cobaltite-ir = { path = "../../crates/cobaltite-ir" }
 cobaltite-java = { path = "../../crates/cobaltite-java" }
 cobaltite-parser = { path = "../../crates/cobaltite-parser" }
+cobaltite-rules = { path = "../../crates/cobaltite-rules" }
 cobaltite-semantics = { path = "../../crates/cobaltite-semantics" }
 cobaltite-xpath = { path = "../../crates/cobaltite-xpath" }
 sha2 = "0.10"

@@ -49,7 +49,7 @@ impl FilenameFilter for IsCopybookNamed {
         if eq_ignore_case(&self.file_name, name) {
             return true;
         }
-        let is_copybook = CobolFiles::global().is_copybook(name);
+        let is_copybook = CobolFiles::with_current(|f| f.is_copybook(name));
         let names_match = eq_ignore_case(name_of(name), name_of(&self.file_name));
         is_copybook && names_match
     }
@@ -67,7 +67,7 @@ struct IsSourceNamed(String);
 
 impl FilenameFilter for IsSourceNamed {
     fn accept(&self, dir: &Path, name: &str) -> bool {
-        CobolFiles::global().is_cobol_file_name(name)
+        CobolFiles::with_current(|f| f.is_cobol_file_name(name))
             && eq_ignore_case(name_of(name), name_of(&self.0))
             && !cobaltite_core::util::is_program(dir.join(name))
     }

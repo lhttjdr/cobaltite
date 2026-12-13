@@ -330,3 +330,162 @@ fn asks_to_watch_files_and_refuses_what_it_does_not_know() {
     e.tell("textDocument/didOpen", json!({ "wrong": 1 }));
     e.stop();
 }
+
+/// `CALL 'HELPER'` is to one which only OTHER has, in itself.
+const CALLER: &str = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CALLER.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  REC PIC X(4) VALUE 'A'.
+       01  ITS-NAME PIC X(8) VALUE 'CALLED'.
+       PROCEDURE DIVISION.
+           CALL 'CALLED' USING REC.
+           CALL 'HELPER'.
+           CALL 'ENTERED'.
+           CALL ITS-NAME.
+           EXEC CICS LINK PROGRAM('OTHER') END-EXEC.
+           GOBACK.
+";
+
+const CALLED: &str = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CALLED.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01  PARM PIC X(9).
+       PROCEDURE DIVISION USING PARM.
+           DISPLAY PARM.
+           GOBACK.
+           ENTRY 'ENTERED'.
+           GOBACK.
+";
+
+const OTHER: &str = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. OTHER.
+       PROCEDURE DIVISION.
+           CALL 'HELPER'.
+           GOBACK.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HELPER.
+       PROCEDURE DIVISION.
+           GOBACK.
+       END PROGRAM HELPER.
+       END PROGRAM OTHER.
+";
+
+const TOO_SHORT: &str = "CALLED uses 9 bytes of PARM, but REC has only 4 bytes";
+
+fn calls(name: &str) -> Folder {
+    let files = [("cobaltite.toml", ""), ("CALLER.cbl", CALLER), ("CALLED.cbl", CALLED), ("sub/OTHER.cbl", OTHER)];
+    Folder::new(name, &files)
+}
+
+fn too_short(found: &[Value]) -> Vec<String> {
+    let of_call = found.iter().filter(|d| d["message"].as_str().unwrap().contains(TOO_SHORT));
+    of_call.map(|d| show(&d["range"])).collect()
+}
+
+fn changed(e: &Editor, f: &Folder, file: &str) {
+    e.tell("workspace/didChangeWatchedFiles", json!({ "changes": [{ "uri": f.uri(file), "type": 2 }] }));
+}
+
+#[test]
+fn calls_lead_to_programs_in_other_files() {
+    let f = calls("programs");
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("CALLER.cbl");
+    e.open(&uri, CALLER);
+    // The others are read after it.
+    assert_eq!(too_short(&e.diagnostics(&uri).1), Vec::<String>::new());
+    let (version, found) = e.diagnostics(&uri);
+    assert_eq!((version, too_short(&found)), (json!(1), vec!["7:31-7:34".to_string()]));
+
+    for (of, file, range) in [
+        ("'CALLED' USING", "CALLED.cbl", "1:19-1:25"),
+        ("'ENTERED'", "CALLED.cbl", "8:17-8:18"),
+        ("'OTHER'", "sub/OTHER.cbl", "1:19-1:24"),
+        ("ITS-NAME.", "CALLER.cbl", "5:11-5:19"),
+    ] {
+        let found = e.definition(&uri, CALLER, of);
+        assert_eq!(found.len(), 1, "{of}");
+        assert!(same_file(&found[0].0, &f.0.join(file)), "{of}");
+        assert_eq!(found[0].1, range, "{of}");
+    }
+    assert_eq!(e.definition(&uri, CALLER, "'HELPER'"), []);
+
+    // In an open file it is where it is in the editor; also the one within it.
+    let (other, text) = (f.uri("sub/OTHER.cbl"), format!("\n{OTHER}"));
+    e.open(&other, &text);
+    assert_eq!(e.definition(&uri, CALLER, "'OTHER'"), [(other.clone(), "2:19-2:24".to_string())]);
+    assert_eq!(e.definition(&other, &text, "'HELPER'"), [(other.clone(), "7:19-7:25".to_string())]);
+    e.stop();
+}
+
+#[test]
+fn calls_are_checked_with_what_is_open_else_on_disk() {
+    let f = calls("checked");
+    let mut e = Editor::new(Some(&f), json!({}));
+    let (caller, called) = (f.uri("CALLER.cbl"), f.uri("CALLED.cbl"));
+    let next = |e: &Editor| too_short(&e.diagnostics(&caller).1).len();
+    e.open(&caller, CALLER);
+    assert_eq!((next(&e), next(&e)), (0, 1));
+
+    // Not saved, then given up.
+    let shorter = CALLED.replace("X(9)", "X(4)");
+    e.open(&called, CALLED);
+    e.change(&called, 2, &shorter);
+    assert_eq!(next(&e), 0);
+    e.tell("textDocument/didClose", json!({ "textDocument": { "uri": called } }));
+    assert_eq!(next(&e), 1);
+
+    // Changed outside of the editor, removed and added.
+    f.write("CALLED.cbl", &shorter);
+    changed(&e, &f, "CALLED.cbl");
+    assert_eq!(next(&e), 0);
+    f.write("CALLED.cbl", CALLED);
+    changed(&e, &f, "CALLED.cbl");
+    assert_eq!(next(&e), 1);
+    std::fs::remove_file(f.0.join("CALLED.cbl")).unwrap();
+    changed(&e, &f, "CALLED.cbl");
+    assert_eq!(next(&e), 0);
+    assert_eq!(e.definition(&caller, CALLER, "'CALLED' USING"), []);
+    f.write("sub/NEW.cbl", CALLED);
+    changed(&e, &f, "sub/NEW.cbl");
+    assert_eq!(next(&e), 1);
+    assert!(same_file(&e.definition(&caller, CALLER, "'CALLED' USING")[0].0, &f.0.join("sub/NEW.cbl")));
+    e.stop();
+}
+
+#[test]
+fn calls_follow_the_configuration() {
+    let f = calls("excluded");
+    let e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("CALLER.cbl");
+    let until = |count: usize| while too_short(&e.diagnostics(&uri).1).len() != count {};
+    e.open(&uri, CALLER);
+    until(1);
+    // With a mistake in it, it stays as it was.
+    f.write("cobaltite.toml", "[project]\nexclude = 1\n");
+    changed(&e, &f, "cobaltite.toml");
+    assert_eq!(e.diagnostics(&f.uri("cobaltite.toml")).1.len(), 1);
+    assert_eq!(too_short(&e.diagnostics(&uri).1).len(), 1);
+    f.write("cobaltite.toml", "[project]\nexclude = [\"CALLED.cbl\"]\n");
+    changed(&e, &f, "cobaltite.toml");
+    until(0);
+    f.write("cobaltite.toml", "");
+    changed(&e, &f, "cobaltite.toml");
+    until(1);
+    e.stop();
+}
+
+#[test]
+fn calls_within_a_file_without_a_project() {
+    let f = Folder::new("within", &[]);
+    let mut e = Editor::new(None, json!({}));
+    let uri = f.uri("BOTH.cbl");
+    let both = format!("{CALLER}       END PROGRAM CALLER.\n{CALLED}       END PROGRAM CALLED.\n");
+    e.open(&uri, &both);
+    let found = e.diagnostics(&uri).1;
+    assert_eq!(too_short(&found), ["7:31-7:34"], "{found:#?}");
+    assert_eq!(e.definition(&uri, &both, "'CALLED' USING"), [(uri.clone(), "15:19-15:25".to_string())]);
+    e.stop();
+}

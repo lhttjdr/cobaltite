@@ -1,0 +1,129 @@
+//! Indexed and relative files, SORT and MERGE: they have to display and write
+//! the same in Java as with the interpreter.
+
+mod common;
+
+use common::{check_groups, translated, with_files};
+
+/// `#` stands for the number of the program, so that each has its own files.
+fn check(what: &str, select: &str, files: &str, data: &str, programs: &[&str], files_there: &[(&str, &[u8])]) {
+    let one = |(i, p): (usize, &&str)| {
+        vec![with_files(&format!("{}{i}", what.to_uppercase()), select, files, data, p).replace('#', &i.to_string())]
+    };
+    check_groups(what, &programs.iter().enumerate().map(one).collect::<Vec<_>>(), files_there);
+}
+
+const CUSTOMERS: &str = "SELECT C ASSIGN TO '@/c#' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY C-ID ALTERNATE RECORD KEY C-CITY WITH DUPLICATES.";
+const CUSTOMER: &str = "FD C.\n01 CUSTOMER.\n 05 C-ID.\n  10 C-AREA PIC X.\n  10 C-NO PIC 9(2).\n 05 C-CITY PIC X(4).\n 05 C-PAY PIC S9(3)V99 COMP-3.";
+const DATA: &str = "01 FS PIC XX VALUE SPACES.\n01 EOF PIC X VALUE 'N'.\n01 N PIC 99 VALUE 0.\n01 PARTS.\n 05 P1 PIC X(3).\n 05 P2 PIC X(8).";
+const FILL: &str = "OPEN OUTPUT C. MOVE 'B' TO C-AREA MOVE 1 TO C-NO MOVE 'ROME' TO C-CITY MOVE 1.5 TO C-PAY WRITE CUSTOMER.
+    MOVE 'A' TO C-AREA MOVE 7 TO C-NO MOVE 'OSLO' TO C-CITY MOVE -2 TO C-PAY WRITE CUSTOMER. MOVE 3 TO C-NO MOVE 'ROME' TO C-CITY WRITE CUSTOMER. CLOSE C.";
+const SHOW: &str = "SHOW SECTION. S1. MOVE 'N' TO EOF. PERFORM 9 TIMES READ C NEXT AT END MOVE 'Y' TO EOF NOT AT END DISPLAY C-ID C-CITY C-PAY END-READ END-PERFORM.";
+
+#[test]
+fn indexed() {
+    let with_fill = |p: &str| format!("MAIN SECTION. M1. {} {p} STOP RUN. {SHOW}", FILL);
+    let programs = [
+        // In the order of each key.
+        "OPEN INPUT C. PERFORM SHOW. MOVE LOW-VALUES TO C-CITY. START C KEY NOT < C-CITY. PERFORM SHOW. CLOSE C.",
+        // By a key.
+        "OPEN I-O C. MOVE 'A07' TO C-ID. READ C INVALID KEY DISPLAY 'NO' NOT INVALID KEY DISPLAY C-CITY END-READ. MOVE 9 TO C-NO. READ C INVALID KEY DISPLAY 'NONE ' C-NO C-CITY.
+         MOVE 'ROME' TO C-CITY. READ C INTO PARTS KEY C-CITY INVALID KEY DISPLAY 'NO' END-READ. DISPLAY P1 C-ID. READ C NEXT. DISPLAY C-ID.
+         MOVE 'PARI' TO C-CITY. READ C KEY IS C-CITY INVALID KEY DISPLAY 'NO PARIS'. MOVE 'B01' TO C-ID. READ C. DISPLAY C-PAY. CLOSE C.",
+        // Changes.
+        "OPEN I-O C. MOVE 'B01' TO C-ID. READ C. ADD 1 TO C-PAY. MOVE 'OSLO' TO C-CITY. REWRITE CUSTOMER INVALID KEY DISPLAY 'NO' END-REWRITE. MOVE 'A03' TO C-ID. DELETE C INVALID KEY DISPLAY 'NO' NOT INVALID KEY DISPLAY 'GONE' END-DELETE.
+         DELETE C INVALID KEY DISPLAY 'NOT THERE'. REWRITE CUSTOMER INVALID KEY DISPLAY 'NOT THERE'. MOVE 'B01' TO C-ID. WRITE CUSTOMER INVALID KEY DISPLAY 'TWICE' NOT INVALID KEY DISPLAY 'NO'.
+         MOVE 'C01' TO C-ID. WRITE CUSTOMER NOT INVALID KEY DISPLAY 'NEW'. MOVE LOW-VALUES TO C-ID. START C KEY > C-ID. PERFORM SHOW. CLOSE C.",
+        // By the first part of a key.
+        "OPEN INPUT C. MOVE 'A' TO C-AREA. START C KEY > C-AREA INVALID KEY DISPLAY 'NO' END-START. PERFORM SHOW. MOVE 'Z' TO C-AREA. START C KEY = C-AREA INVALID KEY DISPLAY 'NO Z' NOT INVALID KEY DISPLAY 'Z'.
+         START C KEY <= C-AREA. PERFORM SHOW. START C KEY < C-AREA. READ C NEXT RECORD AT END DISPLAY 'END' END-READ. DISPLAY C-ID. CLOSE C.",
+        // What ends the program.
+        "OPEN I-O C. MOVE 'X01' TO C-ID. DISPLAY 'BEFORE'. READ C. DISPLAY 'NO'.",
+        "OPEN I-O C. MOVE 'A07' TO C-ID. WRITE CUSTOMER. DISPLAY 'NO'.",
+        "OPEN INPUT C. DELETE C INVALID KEY DISPLAY 'NO'. DISPLAY 'NO'.",
+        "OPEN I-O C. MOVE 'X01' TO C-ID. START C. DISPLAY 'NO'.",
+        "OPEN INPUT C. MOVE 'B01' TO C-ID. READ C. READ C NEXT. DISPLAY 'NO'.",
+        "OPEN I-O C. MOVE 'X01' TO C-ID. READ C INVALID KEY GO TO M2. DISPLAY 'NO'. M2. DISPLAY 'JUMPED'.",
+    ];
+    let programs: Vec<String> = programs.iter().map(|p| with_fill(p)).collect();
+    let all: Vec<&str> = programs.iter().map(String::as_str).collect();
+    check("idx", CUSTOMERS, CUSTOMER, DATA, &all, &[]);
+    // With a FILE STATUS nothing ends it.
+    let programs: Vec<String> = programs.iter().map(|p| p.replace("END-REWRITE.", "END-REWRITE DISPLAY FS.").replace("DISPLAY 'N", "DISPLAY FS 'N")).collect();
+    let all: Vec<&str> = programs.iter().map(String::as_str).collect();
+    check("idxs", &CUSTOMERS.replace("DUPLICATES.", "DUPLICATES FILE STATUS FS."), CUSTOMER, DATA, &all, &[]);
+    // Other files with the records in any order, and what is no such file.
+    let read = format!("OPEN INPUT C. DISPLAY FS. IF FS = '00' PERFORM SHOW END-IF. STOP RUN. {SHOW}");
+    let file: &[u8] = b"Z01ROME\0\x15\x0CA01OSLO\x00\x25\x0D";
+    check("idxf", &CUSTOMERS.replace("DUPLICATES.", "DUPLICATES STATUS FS."), CUSTOMER, DATA, &[&read, &read], &[("c0", file), ("c1", b"Z01")]);
+}
+
+#[test]
+fn relative() {
+    let select = |access: &str, status: &str| format!("SELECT C ASSIGN TO '@/r#' ORGANIZATION RELATIVE ACCESS {access} RELATIVE KEY N{status}.");
+    let files = "FD C.\n01 R.\n 05 R1 PIC X(2).\n 05 R2 PIC 9.";
+    let direct = [
+        "OPEN OUTPUT C. MOVE 3 TO N MOVE 'cc' TO R1 MOVE 1 TO R2 WRITE R. MOVE 1 TO N WRITE R FROM 'aa2'. WRITE R INVALID KEY DISPLAY 'TWICE'. MOVE 0 TO N. WRITE R INVALID KEY DISPLAY 'ZERO' NOT INVALID KEY DISPLAY 'NO'. CLOSE C.
+         OPEN I-O C. READ C NEXT. DISPLAY R N. READ C NEXT. DISPLAY R N. READ C NEXT AT END DISPLAY 'END ' N END-READ. MOVE 2 TO N. READ C INVALID KEY DISPLAY 'NONE' END-READ.
+         START C KEY > N. READ C NEXT AT END DISPLAY 'NO' NOT AT END DISPLAY R N END-READ. MOVE 1 TO N. ADD 5 TO R2. REWRITE R. READ C. DISPLAY R. DELETE C. DELETE C INVALID KEY DISPLAY 'GONE'. CLOSE C.",
+        "OPEN OUTPUT C. PERFORM VARYING N FROM 1 BY 2 UNTIL N > 9 MOVE N TO R1 MOVE 7 TO R2 WRITE R END-PERFORM. CLOSE C. OPEN INPUT C. PERFORM VARYING N FROM 1 BY 1 UNTIL N > 9 READ C NOT INVALID KEY DISPLAY R END-READ END-PERFORM.",
+    ];
+    check("rel", &select("DYNAMIC", ""), files, DATA, &direct, &[]);
+    check("rels", &select("DYNAMIC", " STATUS FS"), files, DATA, &direct, &[]);
+    let in_order = [
+        "OPEN OUTPUT C. MOVE 50 TO N. WRITE R FROM 'aa1'. DISPLAY N. WRITE R FROM 'bb2'. DISPLAY N. WRITE R FROM 'cc3' NOT INVALID KEY DISPLAY 'OK' N. CLOSE C. OPEN I-O C. READ C. READ C. DISPLAY N. DELETE C. READ C. ADD 1 TO R2. REWRITE R. CLOSE C.
+         OPEN EXTEND C. WRITE R FROM 'dd4'. DISPLAY N. CLOSE C. OPEN INPUT C. READ C. DISPLAY R N. READ C. DISPLAY R N. MOVE 4 TO N. START C KEY = N INVALID KEY DISPLAY 'NO' END-START. READ C AT END DISPLAY 'NO' NOT AT END DISPLAY R END-READ. READ C AT END DISPLAY N.",
+        "OPEN OUTPUT C. PERFORM 101 TIMES WRITE R FROM 'xx0' INVALID KEY DISPLAY 'FULL ' N END-WRITE END-PERFORM. CLOSE C.",
+    ];
+    check("relo", &select("SEQUENTIAL", ""), files, DATA, &in_order, &[]);
+    check("relos", &select("SEQUENTIAL", " STATUS FS"), files, DATA, &in_order, &[]);
+}
+
+#[test]
+fn sorted() {
+    let select = "SELECT F ASSIGN TO '@/in'.\nSELECT G ASSIGN TO '@/out#' STATUS FS.\nSELECT L ASSIGN TO '@/lines#' ORGANIZATION LINE SEQUENTIAL.\nSELECT K ASSIGN TO '@/keys#' ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N.\nSELECT W ASSIGN TO 'w'.\nSELECT V ASSIGN TO 'v'.";
+    let files = "FD F.\n01 F-REC PIC X(6).\nFD G.\n01 G-REC PIC X(6).\nFD L.\n01 L-REC PIC X(8).\nFD K.\n01 K-REC PIC X(7).\n\
+                 SD W.\n01 W-REC.\n 05 W-NAME PIC X(3).\n 05 W-NO PIC S9(2).\n 05 W-KIND PIC X.\n\
+                 SD V.\n01 V-REC.\n 05 V-NAME PIC X(3).\n 05 V-REST PIC X(3).";
+    let procedures = "STOP RUN. GIVE SECTION. G1. MOVE 'ANN' TO W-NAME MOVE 5 TO W-NO MOVE 'A' TO W-KIND. RELEASE W-REC. MOVE -7 TO W-NO. RELEASE W-REC. RELEASE W-REC FROM 'ABE05B'. MOVE 'ANN' TO W-NAME MOVE 5 TO W-NO MOVE 'C' TO W-KIND. RELEASE W-REC.
+        TAKE SECTION. T1. MOVE 'N' TO EOF. PERFORM T2 UNTIL EOF = 'Y'. GO TO T3. T2. RETURN W AT END MOVE 'Y' TO EOF NOT AT END DISPLAY W-NAME W-NO W-KIND. T3. EXIT.
+        TAKE-ALL SECTION. A1. RETURN V INTO PARTS AT END GO TO A2. DISPLAY V-NAME '|' V-REST '|' P1. GO TO A1. A2. DISPLAY 'ALL'.";
+    let programs = [
+        "SORT W ASCENDING KEY W-NAME USING F GIVING G. DISPLAY FS. SORT W DESCENDING KEY W-NO ASCENDING W-NAME USING F G GIVING L.",
+        "SORT W ON ASCENDING KEY W-NAME W-NO INPUT PROCEDURE GIVE OUTPUT PROCEDURE IS TAKE. SORT W DESCENDING W-KIND INPUT PROCEDURE GIVE GIVING G L K.",
+        "SORT V ASCENDING V-REST USING F OUTPUT PROCEDURE TAKE-ALL. SORT V DESCENDING V-NAME USING F GIVING G. MERGE V DESCENDING V-NAME USING G G OUTPUT PROCEDURE TAKE-ALL.",
+        "MERGE V ASCENDING V-NAME USING F G GIVING L. DISPLAY 'NO'.",
+        "SORT V ASCENDING V-NAME USING F GIVING G. MERGE V DESCENDING V-NAME USING G G GIVING L. DISPLAY 'NO'.",
+        "RETURN W AT END DISPLAY 'NO'. DISPLAY 'NO'.",
+        "RELEASE W-REC FROM 'x'. DISPLAY 'NO'.",
+        "SORT W ASCENDING W-NAME INPUT PROCEDURE GIVE OUTPUT PROCEDURE TAKE. RETURN W AT END DISPLAY 'NO'.",
+        "SORT V ASCENDING V-NAME USING G GIVING L. DISPLAY FS.",
+    ];
+    let programs: Vec<String> = programs.iter().map(|p| format!("MAIN SECTION. M1. {p} {procedures}")).collect();
+    let all: Vec<&str> = programs.iter().map(String::as_str).collect();
+    check("sort", select, files, DATA, &all, &[("in", b"CAT05xBOB1rxANN05yCAT00aBOB99b")]);
+}
+
+#[test]
+fn what_it_looks_like() {
+    let has = |procedure: &str, expected: &[&str]| {
+        let select = CUSTOMERS.to_string() + "\nSELECT S ASSIGN TO 'STOCK' ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY N.\nSELECT W ASSIGN TO 'W'.";
+        let files = format!("{CUSTOMER}\nFD S.\n01 STOCK PIC X(8).\nSD W.\n01 W-REC.\n 05 W-KEY PIC 9(3).\n 05 W-NAME PIC X(5).");
+        let java = translated(&with_files("T", &select, &files, DATA, procedure)).unwrap().source;
+        for e in expected {
+            assert!(java.contains(e), "{e}\n\n{java}");
+        }
+    };
+    has("MOVE 'A01' TO C-ID. READ C INVALID KEY DISPLAY 'NONE' NOT INVALID KEY DISPLAY C-CITY.", &[
+        "KeyedFile.indexed(\"C\", \"@/c#\", 10)",
+        ".key(\"C-ID\", 1, 3)",
+        ".keyWithDuplicates(\"C-CITY\", 4, 4)",
+        "String text = c.at(customer.id.text()).find();\n        if (text != null) {\n            customer.set(text);",
+    ]);
+    has("DELETE C INVALID KEY DISPLAY 'NONE'.", &["if (!c.at(customer.id.text()).tryDelete()) {"]);
+    has("WRITE STOCK FROM 'X'.", &["s.at(n).write(\"X\");", "KeyedFile.relative(\"S\", \"STOCK\", 8).direct().numbersUpTo(99);"]);
+    has("SORT W DESCENDING W-KEY ASCENDING W-NAME USING S GIVING C.", &[
+        "w.begin(CobolSort.number(1, 3, x -> Cobol.fromZoned(x, \"999\")).reversed(), CobolSort.text(4, 5));",
+        "w.addAll(s);\n        w.sort();\n        w.writeTo(c);\n        w.end();",
+    ]);
+}

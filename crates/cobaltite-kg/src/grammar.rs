@@ -21,6 +21,8 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
     def(
         "rule",
         els![
+            // Adds to a rule of the grammar which this one extends.
+            optional(els!["extend"]),
             optional(els!["modifier"]),
             "++def++",
             optional(els!["nokeywords"]),
@@ -31,6 +33,7 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
             "++end++"
         ],
     );
+    def("extend", els!["++extend++"]);
     def(
         "nested_rule",
         els![
@@ -55,7 +58,7 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
     );
     def(
         "sequence",
-        els![one_of(els!["only", "except", with("as", els!["identifier", "==:==", "sequence"]), one_or_more(els!["part"])])],
+        els![one_of(els!["only", "except", "access", with("as", els!["identifier", "==:==", "sequence"]), one_or_more(els!["part"])])],
     );
     // `%only(MF GC) ...`: the rest of the sequence is not for all dialects.
     def(
@@ -66,6 +69,19 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
     def(
         "except",
         els!["==%==", noskip(els!["==except==", "==(=="]), one_or_more(els!["dialect"]), "==)==", "sequence"],
+    );
+    // `%read ...`: what the statement does with the items named in the rest of
+    // the sequence.
+    def(
+        "access",
+        els![
+            "==%==",
+            noskip(els![with(
+                "mode",
+                els![one_of(els!["==read==", "==write==", "==update==", "==readwrite==", "==length==", "==any=="])]
+            )]),
+            "sequence"
+        ],
     );
     // `ISO`, or some of its versions: `ISO<2002`, `IBM>=6.1`.
     def(

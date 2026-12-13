@@ -1,7 +1,17 @@
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.LongFunction;
@@ -53,9 +63,9 @@ final class Cobol {
         return text.substring(0, end);
     }
 
-    /** What fits into a shorter field. */
+    /** What fits into a shorter field, without the spaces at the end. */
     static String left(String text, int size) {
-        return text.length() <= size ? text : strip(text.substring(0, size));
+        return strip(text.length() <= size ? text : text.substring(0, size));
     }
 
     /** For a field with JUSTIFIED RIGHT. */
@@ -76,6 +86,11 @@ final class Cobol {
         return strip(all.substring(0, start - 1) + pad(left(part, length), length) + all.substring(start - 1 + length));
     }
 
+    /** With another text at the start, which has this length there. */
+    static String replaceStart(String text, int length, String start) {
+        return pad(left(start, length), length) + text.substring(length);
+    }
+
     private static void checkPart(int size, int start, int length) {
         if (start < 1 || length < 1 || start - 1 + length > size) {
             throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");
@@ -93,8 +108,88 @@ final class Cobol {
         return 0;
     }
 
+    /** Without the spaces at the start. */
+    static String trimStart(String text) {
+        int start = 0;
+        while (start < text.length() && text.charAt(start) == ' ') {
+            start++;
+        }
+        return text.substring(start);
+    }
+
+    static String reverse(String text) {
+        return new StringBuilder(text).reverse().toString();
+    }
+
+    /** Only the letters from a to z: others can have several bytes, or become longer in Java. */
+    static String upperCase(String text) {
+        return convert(text, LOWER, UPPER);
+    }
+
+    static String lowerCase(String text) {
+        return convert(text, UPPER, LOWER);
+    }
+
+    private static final String LOWER = "abcdefghijklmnopqrstuvwxyz";
+    private static final String UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
     static boolean isNumeric(String field) {
         return field.chars().allMatch(c -> c >= '0' && c <= '9');
+    }
+
+    /** Whether a number with a sign is one. */
+    static boolean isZoned(String field, String picture) {
+        boolean hasSign = !picture.contains("+")
+                || "+-".indexOf(field.charAt(picture.startsWith("+") ? 0 : field.length() - 1)) >= 0;
+        return hasSign && isNumeric(digitsOf(field, picture));
+    }
+
+    /** Whether the bytes are digits with a sign after them. */
+    static boolean isPacked(String field, String picture) {
+        int last = field.length() - 1;
+        int sign = field.charAt(last) & 15;
+        boolean hasSign = sign == 0xF || (picture.startsWith("S") && (sign == 0xC || sign == 0xD));
+        return hasSign
+                && field.charAt(last) >> 4 <= 9
+                && field.substring(0, last).chars().allMatch(c -> c >> 4 <= 9 && (c & 15) <= 9);
+    }
+
+    /** The digits of a number without its sign, even if they are none. */
+    private static String digitsOf(String field, String picture) {
+        int last = field.length() - 1;
+        if (picture.startsWith("+")) {
+            return field.substring(1);
+        }
+        if (picture.endsWith("+")) {
+            return field.substring(0, last);
+        }
+        return hasMinus(field, picture) ? withSign(field, picture, -0x40) : field;
+    }
+
+    /** Whether the digit with the sign tells that the number is negative. */
+    private static boolean hasMinus(String field, String picture) {
+        char c = field.charAt(picture.endsWith(" LEADING") ? 0 : field.length() - 1);
+        return picture.startsWith("S") && c >= 'p' && c <= 'y';
+    }
+
+    /** With another character for the digit which has the sign. */
+    private static String withSign(String digits, String picture, int difference) {
+        int at = picture.endsWith(" LEADING") ? 0 : digits.length() - 1;
+        return digits.substring(0, at) + (char) (digits.charAt(at) + difference) + digits.substring(at + 1);
+    }
+
+    /** The picture without what tells about the sign. */
+    private static String withoutSign(String picture) {
+        return picture.replace("S", "").replace("+", "").replace(" LEADING", "");
+    }
+
+    /** What DISPLAY shows of a field with a number: if it is none, the field as it is. */
+    static String showField(String field, String picture) {
+        if (!isNumeric(digitsOf(field, picture))) {
+            return field;
+        }
+        String shown = picture.startsWith("+") ? "S" + picture.substring(1) : picture.replace(" LEADING", "");
+        return show(fromZoned(field, picture), shown);
     }
 
     static boolean isAlphabetic(String field) {
@@ -109,7 +204,449 @@ final class Cobol {
         return field.chars().allMatch(c -> c == ' ' || (c >= 'a' && c <= 'z'));
     }
 
+    // -- STRING and UNSTRING ------------------------------------------------
+
+    /** What comes before another text, or all if that is not there. */
+    static String before(String text, String delimiter) {
+        int end = find(text, delimiter, 0);
+        return end < 0 ? text : text.substring(0, end);
+    }
+
+    /** What comes after another text, or nothing if that is not there. */
+    static String after(String text, String delimiter) {
+        int start = find(text, delimiter, 0);
+        return start < 0 ? "" : text.substring(start + delimiter.length());
+    }
+
+    /** Nothing is never found. */
+    private static int find(String text, String what, int from) {
+        return what.isEmpty() ? -1 : text.indexOf(what, from);
+    }
+
+    /**
+     * The field with a text in it, from a position on which is counted from 1. The rest of the field stays as it is, and so
+     * does all of it if the position is not in it.
+     */
+    static String insert(String field, int size, int position, String text) {
+        if (position < 1 || position > size || text.isEmpty()) {
+            return field;
+        }
+        int length = Math.min(text.length(), size + 1 - position);
+        return replace(field, size, position, length, text.substring(0, length));
+    }
+
+    /** Whether the position is in a field, and the text fits into it from there on. */
+    static boolean hasRoom(int size, int position, String text) {
+        return position >= 1 && position <= size && position - 1 + text.length() <= size;
+    }
+
+    /** Where a text ends which was put into a field, so that another one can follow it. */
+    static int positionAfter(int size, int position, String text) {
+        return position < 1 || position > size ? position : Math.min(position + text.length(), size + 1);
+    }
+
+    /** To take a text apart: {@code split(text).at(",").atAll(" ")}. */
+    static Pieces split(String text) {
+        return new Pieces(text);
+    }
+
+    /** The pieces of a text, one after the other. */
+    static final class Pieces {
+        private final String text;
+        private final List<Delimiter> delimiters = new ArrayList<>();
+        private int next;
+        private String delimiter = "";
+        private int length;
+        private int count;
+
+        private record Delimiter(String text, boolean canRepeat) {
+        }
+
+        private Pieces(String text) {
+            this.text = text;
+        }
+
+        Pieces at(String text) {
+            delimiters.add(new Delimiter(text, false));
+            return this;
+        }
+
+        /** Several of them, one after the other, count as one. */
+        Pieces atAll(String text) {
+            delimiters.add(new Delimiter(text, true));
+            return this;
+        }
+
+        /** Starts at this position, which is counted from 1. There are no pieces if it is not in the text. */
+        Pieces from(int position) {
+            next = position - 1;
+            return this;
+        }
+
+        boolean hasNext() {
+            return next >= 0 && next < text.length();
+        }
+
+        /** The next piece, with all of its spaces. */
+        String next() {
+            if (!hasNext()) {
+                throw new NoSuchElementException("there is nothing after " + next + " characters");
+            }
+            for (int end = next; end < text.length(); end++) {
+                for (Delimiter d : delimiters) {
+                    if (!d.text.isEmpty() && text.startsWith(d.text, end)) {
+                        int after = end + d.text.length();
+                        while (d.canRepeat && text.startsWith(d.text, after)) {
+                            after += d.text.length();
+                        }
+                        return take(end, d.text, after);
+                    }
+                }
+            }
+            return take(text.length(), "", text.length());
+        }
+
+        /** The next piece, or something else if there is none. */
+        String next(String otherwise) {
+            return hasNext() ? next() : otherwise;
+        }
+
+        /** Up to this many characters, whatever they are. */
+        String next(int size) {
+            int end = Math.min(next + size, text.length());
+            return take(end, "", end);
+        }
+
+        private String take(int end, String at, int after) {
+            String piece = text.substring(next, end);
+            delimiter = at;
+            length = piece.length();
+            next = after;
+            count++;
+            return piece;
+        }
+
+        /** What was after the last piece. Nothing if that was the end of the text. */
+        String delimiter() {
+            return delimiter;
+        }
+
+        /** The length of the last piece, with its spaces. */
+        int length() {
+            return length;
+        }
+
+        /** Where the next piece starts, counted from 1. */
+        int position() {
+            return next + 1;
+        }
+
+        /** How many pieces there were. */
+        int count() {
+            return count;
+        }
+
+        /** Whether all of the text was taken. */
+        boolean isAtEnd() {
+            return next >= text.length() && count > 0;
+        }
+    }
+
+    // -- INSPECT ------------------------------------------------------------
+
+    /** How often there is another text in a text. */
+    static int count(String text, String what) {
+        int count = 0;
+        for (int at = find(text, what, 0); at >= 0; at = find(text, what, at + what.length())) {
+            count++;
+        }
+        return count;
+    }
+
+    /** How often a text starts with another one. */
+    static int countLeading(String text, String what) {
+        int count = 0;
+        while (!what.isEmpty() && text.startsWith(what, count * what.length())) {
+            count++;
+        }
+        return count;
+    }
+
+    /** Each character which is in {@code from} becomes the one at the same place in {@code to}. */
+    static String convert(String text, String from, String to) {
+        return convert(text, from, to, characters());
+    }
+
+    /** The same only for a part of the text, as {@code characters().before(" ")}. */
+    static String convert(String text, String from, String to, Search part) {
+        checkLengths(from, to);
+        StringBuilder out = new StringBuilder(text);
+        for (int i = part.start(text); i < part.end(text); i++) {
+            int at = from.indexOf(text.charAt(i));
+            if (at >= 0) {
+                out.setCharAt(i, to.charAt(at));
+            }
+        }
+        return out.toString();
+    }
+
+    private static void checkLengths(String from, String to) {
+        if (from.length() != to.length()) {
+            throw new IllegalArgumentException(from.length() + " characters cannot be replaced by " + to.length());
+        }
+    }
+
+    /** Each single character. */
+    static Search characters() {
+        return new Search(Search.Kind.CHARACTERS, "");
+    }
+
+    static Search all(String text) {
+        return new Search(Search.Kind.ALL, text);
+    }
+
+    /** Only at the start, also several times. */
+    static Search leading(String text) {
+        return new Search(Search.Kind.LEADING, text);
+    }
+
+    static Search first(String text) {
+        return new Search(Search.Kind.FIRST, text);
+    }
+
+    /** What {@link #tally} and {@link #replacing} look for. */
+    static final class Search {
+        private enum Kind { CHARACTERS, ALL, LEADING, FIRST }
+
+        private final Kind kind;
+        private final String what;
+        private String replacement = "";
+        private String before = "";
+        private String after;
+
+        private Search(Kind kind, String what) {
+            this.kind = kind;
+            this.what = what;
+        }
+
+        /** To replace it by something of the same length. */
+        Search by(String text) {
+            checkLengths(kind == Kind.CHARACTERS ? " " : what, text);
+            replacement = text;
+            return this;
+        }
+
+        /** Only looks before this one, if it is there. */
+        Search before(String text) {
+            before = text;
+            return this;
+        }
+
+        /** Only looks after this one. */
+        Search after(String text) {
+            after = text;
+            return this;
+        }
+
+        private int end(String text) {
+            int at = find(text, before, 0);
+            return at < 0 ? text.length() : at;
+        }
+
+        private int start(String text) {
+            int at = after == null ? 0 : find(text, after, 0);
+            return Math.min(at < 0 ? text.length() : at + (after == null ? 0 : after.length()), end(text));
+        }
+    }
+
+    /** How often each of them is in a text. What one takes is not there for those after it. */
+    static int[] tally(String text, Search... all) {
+        int[] counts = new int[all.length];
+        inspect(text, all, (i, at) -> counts[i]++);
+        return counts;
+    }
+
+    /** The text with other characters for what is found. */
+    static String replacing(String text, Search... all) {
+        StringBuilder out = new StringBuilder(text);
+        inspect(text, all, (i, at) -> out.replace(at, at + all[i].replacement.length(), all[i].replacement));
+        return out.toString();
+    }
+
+    private interface Found {
+        void found(int which, int at);
+    }
+
+    /** At each place the first one which is there takes its characters. */
+    private static void inspect(String text, Search[] all, Found found) {
+        int[] counts = new int[all.length];
+        // Where the next one has to be if it is a leading one.
+        int[] leading = Arrays.stream(all).mapToInt(s -> s.start(text)).toArray();
+        int at = 0;
+        while (at < text.length()) {
+            int taken = 0;
+            for (int i = 0; i < all.length && taken == 0; i++) {
+                Search s = all[i];
+                int length = s.kind == Search.Kind.CHARACTERS ? 1 : s.what.length();
+                boolean isHere = at >= s.start(text) && at + length <= s.end(text) && text.startsWith(s.what, at)
+                        && (s.kind != Search.Kind.LEADING || leading[i] == at)
+                        && (s.kind != Search.Kind.FIRST || counts[i] == 0);
+                if (isHere && length > 0) {
+                    found.found(i, at);
+                    counts[i]++;
+                    taken = length;
+                    leading[i] = at + length;
+                }
+            }
+            at += Math.max(taken, 1);
+        }
+    }
+
+    // -- ACCEPT, and the date and time --------------------------------------
+
+    /** What the date and time come from. A test can set another one. */
+    static Clock clock = Clock.systemDefaultZone();
+
+    /** The date or time as digits, such as {@code now("yyyyMMdd")}. */
+    static String now(String pattern) {
+        return ZonedDateTime.now(clock).format(DateTimeFormatter.ofPattern(pattern));
+    }
+
+    /** The next line which is typed, as much as fits into a field. */
+    static String accept(int size) {
+        // What was displayed before can be a question.
+        System.out.flush();
+        StringBuilder line = new StringBuilder();
+        try {
+            int c = System.in.read();
+            if (c < 0) {
+                throw new NoSuchElementException("there is nothing more to ACCEPT");
+            }
+            while (c >= 0 && c != '\n') {
+                line.append((char) c);
+                c = System.in.read();
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        while (line.length() > 0 && line.charAt(line.length() - 1) == '\r') {
+            line.setLength(line.length() - 1);
+        }
+        return left(line.toString(), size);
+    }
+
+    /** The day before the first one which COBOL counts. */
+    private static final LocalDate DAY_ZERO = LocalDate.of(1600, 12, 31);
+
+    /** The number of the day YYYYMMDD. 1 is the first of January of 1601. */
+    static int integerOfDate(long date) {
+        return checkedDay(LocalDate.of((int) (date / 10000), (int) (date / 100 % 100), (int) (date % 100)));
+    }
+
+    /** The number of the day YYYYDDD. */
+    static int integerOfDay(long day) {
+        return checkedDay(LocalDate.ofYearDay((int) (day / 1000), (int) (day % 1000)));
+    }
+
+    private static int checkedDay(LocalDate day) {
+        if (!day.isAfter(DAY_ZERO) || day.getYear() > 9999) {
+            throw new IllegalArgumentException(day + " is not from 1601 to 9999");
+        }
+        return (int) ChronoUnit.DAYS.between(DAY_ZERO, day);
+    }
+
+    /** The day with this number as YYYYMMDD. */
+    static int dateOfInteger(long number) {
+        LocalDate day = dayOf(number);
+        return (day.getYear() * 100 + day.getMonthValue()) * 100 + day.getDayOfMonth();
+    }
+
+    /** The day with this number as YYYYDDD. */
+    static int dayOfInteger(long number) {
+        LocalDate day = dayOf(number);
+        return day.getYear() * 1000 + day.getDayOfYear();
+    }
+
+    private static LocalDate dayOf(long number) {
+        LocalDate day = DAY_ZERO.plusDays(number);
+        checkedDay(day);
+        return day;
+    }
+
     // -- numbers ------------------------------------------------------------
+
+    /** A number which the program counts with, and which has to fit into its field. */
+    static int counted(int value, long max) {
+        return (int) counted((long) value, max);
+    }
+
+    static long counted(long value, long max) {
+        if (Math.abs(value) > max) {
+            throw new ArithmeticException("there is no room for " + value);
+        }
+        return value;
+    }
+
+    /** What is left of a division which is rounded down, so that it has the sign of the divisor. */
+    static BigDecimal modulo(BigDecimal value, BigDecimal divisor) {
+        BigDecimal rest = value.remainder(divisor);
+        return rest.signum() != 0 && rest.signum() != divisor.signum() ? rest.add(divisor) : rest;
+    }
+
+    static BigDecimal factorial(long n) {
+        if (n < 0 || n > 28) {
+            throw new IllegalArgumentException("there is no room for the factorial of " + n);
+        }
+        BigDecimal out = BigDecimal.ONE;
+        for (long i = 2; i <= n; i++) {
+            out = out.multiply(BigDecimal.valueOf(i));
+        }
+        return out;
+    }
+
+    /** Which of the numbers is the largest, counted from 1. The first one if there are several. */
+    static int placeOfMaximum(BigDecimal... all) {
+        int best = 0;
+        for (int i = 1; i < all.length; i++) {
+            best = all[i].compareTo(all[best]) > 0 ? i : best;
+        }
+        return best + 1;
+    }
+
+    static int placeOfMinimum(BigDecimal... all) {
+        return placeOfMaximum(Arrays.stream(all).map(BigDecimal::negate).toArray(BigDecimal[]::new));
+    }
+
+    /** A number as people write it, such as {@code " -12.50"} or {@code "12.50 CR"}. */
+    static BigDecimal numval(String text) {
+        String number = strip(trimStart(upperCase(text)));
+        boolean isNegative = false;
+        if (number.startsWith("+") || number.startsWith("-")) {
+            isNegative = number.startsWith("-");
+            number = trimStart(number.substring(1));
+        } else {
+            for (String sign : new String[] {"+", "-", "CR", "DB"}) {
+                if (number.endsWith(sign)) {
+                    isNegative = !sign.equals("+");
+                    number = strip(number.substring(0, number.length() - sign.length()));
+                    break;
+                }
+            }
+        }
+        if (!number.matches("[0-9]+\\.?[0-9]*|\\.[0-9]+") || number.replace(".", "").length() > 18) {
+            throw new NumberFormatException("'" + text + "' is not a number");
+        }
+        BigDecimal value = new BigDecimal(number);
+        return isNegative ? value.negate() : value;
+    }
+
+    /** The same, also with a dollar sign and commas. */
+    static BigDecimal numvalC(String text) {
+        if (!text.matches(" *[+-]? *\\$? *([0-9]+(,+[0-9]+)*(\\.[0-9]*)?|\\.[0-9]+) *([+-]|[cC][rR]|[dD][bB])? *")) {
+            throw new NumberFormatException("'" + text + "' is not an amount");
+        }
+        return numval(text.replaceFirst("\\$ *", "").replace(",", ""));
+    }
 
     /** Whether there are no more digits than this before the decimal point. */
     static boolean fits(long value, int digits) {
@@ -143,36 +680,39 @@ final class Cobol {
         return new BigDecimal(digits.toString());
     }
 
-    /** As DISPLAY shows a number with a picture such as S9(5)V99. */
+    /** As DISPLAY shows a number with a picture such as S9(5)V99, or 9(5)+ with the sign at the end. */
     static String show(long value, String picture) {
         return show(BigDecimal.valueOf(value), picture);
     }
 
     static String show(BigDecimal value, String picture) {
-        boolean isSigned = picture.startsWith("S");
-        String all = expand(isSigned ? picture.substring(1) : picture);
+        String all = expand(withoutSign(picture));
         int point = all.indexOf('V');
         int decimals = point < 0 ? 0 : all.length() - point - 1;
         int count = point < 0 ? all.length() : all.length() - 1;
         BigInteger unscaled = value.setScale(decimals, RoundingMode.DOWN).unscaledValue();
         String digits = unscaled.abs().toString();
         digits = "0".repeat(Math.max(0, count - digits.length())) + digits;
-        String sign = !isSigned ? "" : unscaled.signum() < 0 ? "-" : "+";
+        String sign = unscaled.signum() < 0 ? "-" : "+";
         int before = digits.length() - decimals;
-        return sign + digits.substring(0, before) + (decimals > 0 ? "." + digits.substring(before) : "");
+        String shown = digits.substring(0, before) + (decimals > 0 ? "." + digits.substring(before) : "");
+        return picture.startsWith("S") ? sign + shown : picture.endsWith("+") ? shown + sign : shown;
     }
 
     // -- numbers as they are stored in COBOL --------------------------------
     // Each byte is one character. Pictures are such as S9(5)V99.
 
-    /** As digits. The last one tells with another character that the number is negative. */
+    /**
+     * As digits. The last one, or the first one with a picture such as S9(5) LEADING, tells with another character
+     * that the number is negative.
+     */
     static String zoned(long value, String picture) {
         return zoned(BigDecimal.valueOf(value), picture);
     }
 
     /** With + before or after the digits of the picture there is a sign of its own. */
     static String zoned(BigDecimal value, String picture) {
-        String plain = picture.replace("+", "").replace("S", "");
+        String plain = withoutSign(picture);
         BigInteger number = unscaled(value, plain);
         String digits = digits(number, plain);
         String sign = number.signum() < 0 ? "-" : "+";
@@ -182,13 +722,12 @@ final class Cobol {
         if (picture.endsWith("+")) {
             return digits + sign;
         }
-        int last = digits.length() - 1;
-        return number.signum() < 0 ? digits.substring(0, last) + (char) (digits.charAt(last) + 0x40) : digits;
+        return number.signum() < 0 ? withSign(digits, picture, 0x40) : digits;
     }
 
     /** Spaces count as zeros. */
     static BigDecimal fromZoned(String text, String picture) {
-        String plain = picture.replace("+", "").replace("S", "");
+        String plain = withoutSign(picture);
         int count = expand(plain).replace("V", "").length();
         String field = pad(text, count + (picture.contains("+") ? 1 : 0));
         boolean isNegative = false;
@@ -199,9 +738,9 @@ final class Cobol {
         } else if (picture.endsWith("+")) {
             isNegative = field.endsWith("-");
             all = field.substring(0, count);
-        } else if (picture.startsWith("S") && field.charAt(count - 1) >= 'p' && field.charAt(count - 1) <= 'y') {
+        } else if (hasMinus(field, picture)) {
             isNegative = true;
-            all = field.substring(0, count - 1) + (char) (field.charAt(count - 1) - 0x40);
+            all = withSign(field, picture, -0x40);
         }
         all = all.replace(' ', '0').replace('\0', '0');
         if (!isNumeric(all)) {
@@ -477,6 +1016,64 @@ final class Cobol {
     }
 
     /** Puts a new object into each place of an array. */
+    /**
+     * Storage which is looked at in several ways. It has the characters which
+     * the items are in COBOL. Classes for one of these ways have methods to
+     * get and set items in it. Positions are from 1.
+     */
+    static class Area {
+        private final char[] all;
+        private final int start;
+        private final int size;
+
+        Area(int size) {
+            this(size, "");
+        }
+
+        Area(int size, String text) {
+            this.all = new char[size];
+            this.start = 0;
+            this.size = size;
+            put(1, size, text);
+        }
+
+        /** The same storage. */
+        Area(Area other) {
+            this(other, 1, other.size);
+        }
+
+        private Area(Area other, int position, int size) {
+            checkPart(other.size, position, size);
+            this.all = other.all;
+            this.start = other.start + position - 1;
+            this.size = size;
+        }
+
+        /** A part of it, which is still the same storage. */
+        final Area part(int position, int size) {
+            return new Area(this, position, size);
+        }
+
+        /** All of it. */
+        final String text() {
+            return new String(all, start, size);
+        }
+
+        final void set(String text) {
+            put(1, size, text);
+        }
+
+        /** Some of its characters, without the spaces at the end. */
+        final String get(int position, int size) {
+            return strip(part(position, size).text());
+        }
+
+        final void put(int position, int size, String text) {
+            checkPart(this.size, position, size);
+            pad(text, size).getChars(0, size, all, start + position - 1);
+        }
+    }
+
     static <T> T[] table(T[] array, Supplier<T> make) {
         for (int i = 0; i < array.length; i++) {
             array[i] = make.get();

@@ -5,7 +5,7 @@ use std::cell::{Cell, RefCell};
 use std::fmt;
 use std::rc::{Rc, Weak};
 
-use crate::data::{Data, NodeName, Position, Tag, TokenRef};
+use crate::data::{Access, Data, Mark, NodeName, Position, Tag, TokenRef};
 use crate::targets::Target;
 
 /// A node in a syntax tree. A tree node holds either a node marker
@@ -15,6 +15,7 @@ pub struct Tree {
     children: RefCell<Vec<Rc<Tree>>>,
     parent: RefCell<Weak<Tree>>,
     child_index: Cell<isize>,
+    access: Cell<Option<Access>>,
 }
 
 impl Tree {
@@ -24,11 +25,19 @@ impl Tree {
             children: RefCell::new(Vec::new()),
             parent: RefCell::new(Weak::new()),
             child_index: Cell::new(-1),
+            access: Cell::new(None),
         })
     }
 
     pub fn data(&self) -> &Data {
         &self.data
+    }
+
+    /// What the grammar says that the statement does with the items named in
+    /// this node. That goes for the nodes in it as well, unless one has a mark
+    /// of its own.
+    pub fn access(&self) -> Option<Access> {
+        self.access.get()
     }
 
     pub fn token(&self) -> Option<&TokenRef> {
@@ -318,6 +327,8 @@ pub struct TreeBuilder {
     leading: Vec<Rc<Tree>>,
     parts: Vec<Rc<Tree>>,
     trees: Vec<Rc<Tree>>,
+    /// The marks which we are in, each with the number of `parts` before it.
+    marks: Vec<(Access, usize)>,
 }
 
 impl TreeBuilder {
@@ -335,6 +346,8 @@ impl TreeBuilder {
 
     fn down(&mut self, data: Data) {
         let tree = Tree::new(data);
+        // Only for the outermost ones: what is below finds it there.
+        tree.access.set(self.marks.last().filter(|m| m.1 == self.parts.len()).map(|m| m.0));
         if let Some(top) = self.parts.last() {
             top.add_child(tree.clone());
         } else {
@@ -376,6 +389,21 @@ impl TreeBuilder {
 
 impl Target for TreeBuilder {
     fn push(&mut self, data: Data) {
+        match &data {
+            Data::StartMark(mark) => {
+                if let Mark::Access(access) = &**mark {
+                    self.marks.push((*access, self.parts.len()));
+                }
+                return;
+            }
+            Data::EndMark(mark) => {
+                if matches!(&**mark, Mark::Access(_)) {
+                    self.marks.pop();
+                }
+                return;
+            }
+            _ => {}
+        }
         if self.in_water && matches!(data, Data::OnLand) {
             self.in_water = false;
             if !self.hide_water {

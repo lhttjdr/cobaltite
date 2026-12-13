@@ -200,7 +200,8 @@ impl CompilerDirectives {
     fn handle_compiler_directive(&mut self, directive: Rc<Tree>, line: Vec<Data>) -> Vec<Data> {
         self.handled.push(directive.clone());
 
-        if let Some(iso_source_format) = directive.descendant(&["iso", "instruction", "source", "format"]) {
+        let by_set = || directive.descendant(&["iso", "instruction", "set", "source", "format"]);
+        if let Some(iso_source_format) = directive.descendant(&["iso", "instruction", "source", "format"]).or_else(by_set) {
             let value = iso_source_format.all_text().trim_matches(['"', '\'']).to_uppercase();
             return match SourceFormat::from_name(&value) {
                 Some(declared) => self.source_format_directive(line, declared),

@@ -16,7 +16,7 @@ import { help } from "./help";
 import { LANGUAGES, language, setLanguage, t, type Language } from "./i18n";
 import { Overview } from "./overview";
 import { Palette, type Entry, type Group } from "./palette";
-import { basename, dirname, isBelow, samePath } from "./paths";
+import { basename, isBelow, samePath } from "./paths";
 import { applyTheme, loadPrefs, prefs, savePrefs, type Theme } from "./prefs";
 import { Project, target, type At } from "./project";
 import { ProjectSettings } from "./projectsettings";
@@ -82,7 +82,7 @@ class App {
     this.shortcuts();
     void getCurrentWebview().onDragDropEvent(({ payload }) => {
       document.body.classList.toggle("dropping", payload.type === "enter" || payload.type === "over");
-      if (payload.type === "drop") void this.drop(payload.paths);
+      if (payload.type === "drop" && payload.paths[0]) void this.openPath(payload.paths[0]);
     });
     document.body.dataset.drop = t.dropHint;
   }
@@ -101,7 +101,9 @@ class App {
     }
     const reopen = sessionStorage.getItem(REOPEN);
     sessionStorage.removeItem(REOPEN);
-    if (reopen) await this.openFolder(reopen);
+    if (reopen) return void (await this.openFolder(reopen));
+    const path = await api.startedWith();
+    if (path) await this.openPath(path);
   }
 
   // --- projects ---------------------------------------------------------------
@@ -174,16 +176,14 @@ class App {
     this.show();
   }
 
-  /** A folder is opened; a file too, with its folder unless it is in the project. */
-  private async drop(paths: string[]): Promise<void> {
-    const path = paths[0];
-    if (!path) return;
+  /** Opens a folder, or a file; with its own project unless it is in the open one. */
+  private async openPath(path: string): Promise<void> {
     if (await api.isFolder(path)) {
       await this.openFolder(path);
       return;
     }
     const inProject = this.project && (isBelow(this.project.info.root, path) || this.project.fileAt(path));
-    if (inProject || (await this.openFolder(dirname(path)))) this.go({ view: "file", file: path });
+    if (inProject || (await this.openFolder(await api.folderOf(path)))) this.go({ view: "file", file: this.project?.fileAt(path)?.path ?? path });
   }
 
   private projectChanged(project: Project): void {

@@ -1,0 +1,87 @@
+//! Rule files from what the programs of `probe` displayed with cobc 3.2.
+
+use std::path::Path;
+
+use cobaltite_rules::{probe, Rules};
+
+const MEASURED: [(&str, &str, &[&str]); 3] = [
+    ("default", include_str!("probe/cobc-3.2-default.txt"), &["GC"]),
+    ("ibm", include_str!("probe/cobc-3.2-ibm.txt"), &["GC", "GC+IBM"]),
+    ("mf", include_str!("probe/cobc-3.2-mf.txt"), &["GC", "GC+MF"]),
+];
+
+/// These need files, or input.
+const NO_PROGRAM: [&str; 4] = ["run.files.", "run.accept", "run.sort.missing-files", "run.sort.file-status"];
+
+fn load(names: &[String]) -> Rules {
+    Rules::load(names, Path::new("")).unwrap()
+}
+
+fn file(output: &str, extends: &[String]) -> String {
+    probe::rules(output, "new", &load(extends), extends).unwrap()
+}
+
+fn is_all_the_same(file: &str) -> bool {
+    // Nothing which is measured is missing.
+    let missing = file.split_once("# Not measured:").map_or("", |m| m.1).lines().filter(|l| l.starts_with("#   "));
+    let missing: Vec<&str> = missing.filter(|l| !NO_PROGRAM.iter().any(|n| l.contains(n))).collect();
+    !file.contains("\n[") && missing.is_empty()
+}
+
+#[test]
+fn agrees_with_the_built_in_rules() {
+    for (name, output, built_in) in MEASURED {
+        let names: Vec<String> = built_in.iter().map(|n| n.to_string()).collect();
+        let text = file(output, &names);
+        assert!(is_all_the_same(&text), "{name}: {text}");
+
+        // From any others, the new file makes all what was measured.
+        for base in ["IBM", "HITACHI"] {
+            let text = file(output, &[base.into()]);
+            assert!(!is_all_the_same(&text), "{text}");
+            let path = std::env::temp_dir().join(format!("cobaltite-probe-{}-{name}-{base}.toml", std::process::id()));
+            std::fs::write(&path, &text).unwrap();
+            let again = file(output, &[path.display().to_string()]);
+            std::fs::remove_file(&path).unwrap();
+            assert!(is_all_the_same(&again), "{name}: {text}\n{again}");
+        }
+    }
+}
+
+#[test]
+fn output_which_cannot_be_right() {
+    let of = |output: &str| probe::rules(output, "new", &load(&["IBM".into()]), &["IBM".into()]).unwrap_err();
+    assert!(of("hello").contains("no line has RULE in it"));
+    assert!(of("RULE INDEX 01 0004\nRULE INDEX 01 0008").contains("two results for INDEX 1"));
+    assert!(of("RULE COMP-S 01 0002").contains("the output for COMP-S is not complete"));
+    assert!(of("RULE ADDRESS 01 0060").contains("could not measure ADDRESS 1"));
+    assert!(of("RULE run.inspect by-phrase\nRULE run.inspect by-position").contains("different results for run.inspect"));
+    assert!(of("RULE run.inspect sideways").contains("run.inspect must be"));
+    assert!(of("RULE run.colour blue").contains("not what the programs display"));
+    // There can be more on each line.
+    let log = "12.01.07 JOB1 RULE INDEX 01 0008 ";
+    assert!(probe::rules(log, "new", &load(&["IBM".into()]), &[]).unwrap().contains("[storage]\nindex = 8\n"));
+}
+
+#[test]
+fn how_programs_are_executed() {
+    let of = |output: &str, base: &str| probe::rules(output, "new", &load(&[base.into()]), &[base.into()]).unwrap();
+    // It ended with an error.
+    assert!(of("RULE run.division-by-zero started", "GC").contains("[run]\ndivision-by-zero = \"error\"\n"));
+    assert!(of("RULE run.division-by-zero started", "IBM").contains("these:\n#   run.division-by-zero\n"));
+    assert!(of("RULE run.sort.return-after-end started", "GC").contains("[run.sort]\nreturn-after-end = \"error\"\n"));
+    // Neither of those which we know.
+    assert!(of("RULE run.inspect other", "GC").contains("[run]\ninspect = \"unknown\"\n"));
+    assert!(of("RULE run.max-digits 18\nRULE run.max-digits 31", "GC").contains("[run]\nmax-digits = 31\n"));
+    assert!(of("RULE run.length-digits 09", "GC").contains("[run]\nlength-digits = 9\n"));
+    assert!(of("RULE run.display-comp-5 shown:001.50", "GC").contains("[run]\ndisplay-comp-5 = \"as-described\"\n"));
+}
+
+/// In fixed format, the text ends in column 72.
+#[test]
+fn programs_fit_in_the_lines() {
+    for (name, text) in probe::programs() {
+        assert!(text.lines().all(|l| l.len() <= 72 && l.is_ascii()), "{name}");
+        assert!(text.contains(&format!("PROGRAM-ID. {name}.")));
+    }
+}

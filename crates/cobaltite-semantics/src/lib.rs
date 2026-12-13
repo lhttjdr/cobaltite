@@ -43,7 +43,7 @@ use cobaltite_core::trees::Tree;
 
 pub use flow::Flow;
 pub use picture::{Category, Picture, PictureSettings};
-pub use cobaltite_rules::{Dialect, Rules};
+pub use cobaltite_rules::{Dialect, NumericArguments, Rules};
 pub use storage::{Sign, Usage};
 pub use uses::{Access, Use};
 pub use syntax::{not_understood, NotUnderstood, text_of, word_count};
@@ -104,13 +104,14 @@ pub struct Program {
     pub constants: Vec<Constant>,
     pub files: Vec<File>,
     pub procedures: Vec<Procedure>,
-    /// Names from SPECIAL-NAMES, the report, screen and communication sections.
+    /// Names from SPECIAL-NAMES, the report, screen and communication sections,
+    /// keys of files made of several items, and items which the compiler adds.
     pub others: Vec<OtherName>,
     pub references: Vec<Reference>,
     pub flow: Flow,
     /// Those of the program's items, also in the programs it contains.
     pub uses: Vec<Use>,
-    /// Its CALL statements.
+    /// Its CALL statements, and those commands of CICS which do the same.
     pub calls: Vec<calls::Call>,
     /// Where others can call it.
     pub entries: Vec<calls::Entry>,
@@ -250,6 +251,8 @@ pub struct Constant {
     pub global: bool,
     /// The source text of the value.
     pub value: String,
+    /// It is from a directive, and holds until the next one with its name.
+    pub(crate) by_directive: bool,
 }
 
 #[derive(Debug)]
@@ -283,6 +286,8 @@ pub struct OtherName {
     pub name_node: Rc<Tree>,
     /// E.g. "mnemonic name".
     pub kind: &'static str,
+    /// Whether the contained programs can use it.
+    pub global: bool,
 }
 
 /// Something with a name; indices into the vectors of [`Program`].
@@ -373,6 +378,31 @@ impl Program {
         item
     }
 
+    /// The item a definition belongs to.
+    pub(crate) fn item_of(&self, definition: Definition) -> Option<ItemId> {
+        match definition {
+            Definition::Item(i) => Some(i),
+            Definition::Condition(i) => Some(self.conditions[i].item),
+            Definition::Index(i) => Some(self.indexes[i].item),
+            _ => None,
+        }
+    }
+
+    /// Whether the contained programs can use it.
+    pub(crate) fn is_global(&self, definition: Definition) -> bool {
+        match definition {
+            Definition::Procedure(_) => false,
+            Definition::Other(i) => self.others[i].global,
+            _ if self.is_object => true,
+            Definition::File(i) => self.files[i].global,
+            Definition::Constant(i) => self.constants[i].global,
+            _ => self.item_of(definition).is_some_and(|i| {
+                let record = &self.items[self.record_of(i)];
+                record.global || record.file.is_some_and(|f| self.files[f].global)
+            }),
+        }
+    }
+
     /// Whether it is in a TYPEDEF. The statements cannot name such items, only
     /// their copies where the type is used.
     pub fn is_in_type(&self, item: ItemId) -> bool {
@@ -457,7 +487,7 @@ impl Program {
 /// tree with `sourceUnit` nodes in it).
 pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
     let mut model = Model::default();
-    build::programs(tree, None, &mut model);
+    build::programs(tree, None, &mut model, &options.rules);
     for p in &mut model.programs {
         layout::compute(p, &options.rules);
     }
@@ -466,9 +496,12 @@ pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
         flow::analyze(p);
     }
     for id in 0..model.programs.len() {
-        model.programs[id].calls = calls::find(&model, id);
+        model.programs[id].calls = calls::find(&model, id, &options.rules);
     }
     uses::analyze(&mut model, &options);
     types::check(&mut model, &options.rules);
+    for p in &mut model.programs {
+        calls::check_literals(p, &options.rules);
+    }
     model
 }
