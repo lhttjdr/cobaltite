@@ -1,10 +1,10 @@
 //! Text, and conditions.
 
-use cobaltite_ir::{Condition, Expression, Operand, Part, Place, Relation};
+use cobaltite_ir::{Condition, Cut, Expression, Operand, Part, Place, Relation};
 use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Kind, Repr, SignPlace};
 
 use crate::areas::assigned;
-use crate::numbers::{field_type, power, shown, Num, Type, PRIMARY};
+use crate::numbers::{field_type, power, shown, Num, Type, PRIMARY, UNARY};
 use crate::places::{literal, number_of};
 use crate::syntax::Result;
 use crate::Translator;
@@ -127,7 +127,27 @@ impl Translator<'_> {
         p.item.is_some_and(|i| self.program.items[i].is_group())
     }
 
+    /// The length of a group with an OCCURS DEPENDING ON at its end.
+    fn length_of(&mut self, p: &Place, cut: &Cut) -> Result<String> {
+        if p.part.is_some() {
+            return self.no(format!("a part of {}, whose length depends on an item", p.name));
+        }
+        let count = self.integer(&cut.count)?;
+        if count.can_be_negative {
+            return self.no(format!("{}, whose length depends on an item with a sign", p.name));
+        }
+        let fixed = p.size - cut.max as usize * cut.stride;
+        let rest = if cut.stride == 1 { count.code } else { format!("{} * {}", cut.stride, count.at(UNARY)) };
+        Ok(if fixed == 0 { rest } else { format!("{fixed} + {rest}") })
+    }
+
     pub fn text_of(&mut self, p: &Place) -> Result<Text> {
+        if let Some(cut) = &p.cut {
+            let length = self.length_of(p, cut)?;
+            let all = self.text_of(&Place { cut: None, ..p.clone() })?;
+            let full = format!("{}.substring(0, {length})", all.full);
+            return Ok(Text { code: format!("Cobol.strip({full})"), full, size: p.size, is_constant: false, varies: true });
+        }
         let whole = self.whole_size(p);
         let path = self.path(p)?;
         let number = number_of(p).or_else(|| crate::data::number_of_item(self.program, p.item?));
@@ -180,6 +200,13 @@ impl Translator<'_> {
 
     /// The statement for `MOVE from TO to`.
     pub fn moved(&mut self, from: &Operand, to: &Place) -> Result<String> {
+        if to.cut.is_some() {
+            if matches!(from, Operand::Figurative(f) if *f != Figurative::Space) {
+                return self.no(format!("a constant for {}, whose length depends on an item", to.name));
+            }
+            let text = self.text(from, 1)?;
+            return self.moved_text(text, to);
+        }
         let target = self.path(to)?;
         if number_of(to).is_some() {
             let value = self.numeric(from)?;
@@ -228,8 +255,16 @@ impl Translator<'_> {
 
     /// The statement for a MOVE of characters.
     pub fn moved_text(&mut self, text: Text, to: &Place) -> Result<String> {
-        if to.part.is_some() {
+        if to.part.is_some() && to.cut.is_none() {
             return self.replaced(text, to);
+        }
+        if let Some(cut) = &to.cut {
+            // What is after its end stays as it is.
+            let length = self.length_of(to, cut)?;
+            let all = Place { cut: None, ..to.clone() };
+            let (target, old) = (self.path(&all)?, self.text_of(&all)?.full);
+            self.note_numbers(&all);
+            return Ok(self.set_text(&all, &target, &format!("Cobol.replaceStart({old}, {length}, {})", text.code)));
         }
         let target = self.path(to)?;
         if number_of(to).is_some() {

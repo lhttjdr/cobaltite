@@ -25,6 +25,8 @@ const VALUES: &str = "01 X PIC X(8) VALUE '  aBc d'.\n01 N PIC 9(3) VALUE 17.\n0
                       01 L PIC 9(17) VALUE 12345678901234567.\n01 C PIC X VALUE 'A'.";
 
 /// Data and statements.
+const ORDER: &str = "01 O-ALL.\n 05 O-KIND PIC X VALUE 'K'.\n 05 LINE-COUNT PIC 9 VALUE 2.\n 05 LINES-OF.\n  10 O-LINE OCCURS 0 TO 4 TIMES DEPENDING ON LINE-COUNT.\n   15 O-TEXT PIC X VALUE 'T'.\n   15 O-NO PIC XX VALUE '07'.\n01 X PIC X(20).";
+
 const PROGRAMS: &[(&str, &str)] = &[
     // Arithmetic.
     (N, "COMPUTE N = 1500 ON SIZE ERROR DISPLAY 'SE' END-COMPUTE DISPLAY N."),
@@ -114,6 +116,15 @@ const PROGRAMS: &[(&str, &str)] = &[
      "DISPLAY LN(2) LV(2) LN(1) LV(1)."),
     ("01 Q VALUE 'JANFEBMAR'.\n 05 FILLER PIC X(9).\n01 R REDEFINES Q.\n 05 MON PIC X(3) OCCURS 3.\n01 W VALUE '010203'.\n 05 V PIC 99 OCCURS 3.",
      "DISPLAY MON(2) V(3). ADD V(1) V(2) TO V(3) DISPLAY V(3)."),
+    // The fields have the names which the methods of a group use.
+    ("01 G.\n 05 TEXT PIC X(3) VALUE 'ABC'.\n 05 I PIC 9 OCCURS 3 TIMES VALUE 4.\n 05 X PIC 9 OCCURS 2 TIMES VALUE 5.\n01 H PIC X(8).", "DISPLAY G. MOVE 'XYZ12367' TO G. DISPLAY G TEXT I(2) X(2). MOVE G TO H DISPLAY H. INITIALIZE G. DISPLAY G."),
+    // Groups whose length depends on an item.
+    (ORDER, "DISPLAY O-ALL '|' LINES-OF '|'. MOVE O-ALL TO X DISPLAY X '|'. MOVE 3 TO LINE-COUNT. DISPLAY O-ALL '|'. MOVE 'abcdefghi' TO LINES-OF. DISPLAY O-ALL '|'.
+             MOVE 1 TO LINE-COUNT. MOVE 'Z' TO LINES-OF. MOVE 4 TO LINE-COUNT. DISPLAY LINES-OF '|'. IF LINES-OF = X DISPLAY 'NO' ELSE DISPLAY 'OTHER'.
+             MOVE 0 TO LINE-COUNT. DISPLAY O-ALL '|' LINES-OF '|'. MOVE 'YY' TO LINES-OF. MOVE 2 TO LINE-COUNT. DISPLAY LINES-OF. IF LINES-OF = 'Z  def' DISPLAY 'SAME'."),
+    (ORDER, "MOVE 2 TO LINE-COUNT. MOVE 'X3UVWRST000' TO O-ALL. DISPLAY LINE-COUNT O-ALL. MOVE SPACES TO LINES-OF. DISPLAY O-ALL '|'. MOVE ALL 'ab' TO X. MOVE X TO LINES-OF. DISPLAY O-ALL '|'.
+             STRING LINES-OF DELIMITED BY SIZE '!' DELIMITED BY SIZE INTO X. DISPLAY X. EVALUATE LINES-OF WHEN 'ababababa' DISPLAY 'AB' WHEN OTHER DISPLAY 'NO' END-EVALUATE. MOVE 5 TO LINE-COUNT. DISPLAY O-ALL. DISPLAY 'NO'."),
+    (ORDER, "MOVE 6 TO LINE-COUNT. MOVE 'A' TO LINES-OF. DISPLAY 'NO'."),
     // MOVE and editing.
     (N, "MOVE 42 TO N MOVE N TO X DISPLAY X '|'. MOVE 'ABCDEFG' TO X DISPLAY X. MOVE '12' TO N DISPLAY N. MOVE '123' TO X MOVE X TO N
          DISPLAY N. MOVE QUOTE TO X DISPLAY X. MOVE ALL 'AB' TO X DISPLAY X. MOVE ZERO TO X DISPLAY X. MOVE 1234.567 TO M DISPLAY M."),
@@ -386,11 +397,11 @@ fn what_is_refused() {
     refused("01 X PIC X(9).", "MOVE '中文' TO X.", "characters other than ASCII");
     refused(N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY N.", "EXIT SECTION");
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";
-    refused(table, "DISPLAY G.", "whose length depends on an item");
-    refused(table, "MOVE G TO X.", "whose length depends on an item");
-    refused(table, "MOVE 'ABC' TO G.", "whose length depends on an item");
+    refused(table, "DISPLAY G(1:2).", "a part of G, whose length depends on an item");
+    refused(table, "MOVE ZERO TO G.", "a constant for G, whose length depends on an item");
+    refused(table, "IF G = ZERO DISPLAY N.", "comparing a constant with a text of unknown length");
+    refused(&table.replace("N PIC 9", "N PIC S9"), "DISPLAY G.", "whose length depends on an item with a sign");
     refused(table, "INITIALIZE G.", "whose length depends on an item");
-    refused(table, "IF G = 'AA' DISPLAY N.", "whose length depends on an item");
     refused("01 X PIC X(5).", "STRING 'A' X INTO X.", "STRING into X, which is also one of the items it uses");
     refused("01 X PIC X(5).\n01 N PIC 9(12).", "STRING 'A' INTO X POINTER N.", "the POINTER N");
     refused("01 X PIC X(5).\n01 N PIC 9.", "STRING 'A' INTO X(N:).", "a part of X here, as its length is not known");

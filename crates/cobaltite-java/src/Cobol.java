@@ -86,6 +86,11 @@ final class Cobol {
         return strip(all.substring(0, start - 1) + pad(left(part, length), length) + all.substring(start - 1 + length));
     }
 
+    /** With another text at the start, which has this length there. */
+    static String replaceStart(String text, int length, String start) {
+        return pad(left(start, length), length) + text.substring(length);
+    }
+
     private static void checkPart(int size, int start, int length) {
         if (start < 1 || length < 1 || start - 1 + length > size) {
             throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");

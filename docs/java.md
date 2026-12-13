@@ -66,6 +66,8 @@ interpreter decides what is right, and the tests compare with it.
   `IS NUMERIC` or after `MOVE HIGH-VALUES` to their group. Each description is a
   class with methods to get and set its items. All other data stay fields, and
   also a `REDEFINES` of which only one side is used.
+- **A group with OCCURS DEPENDING ON** always has all of its table. Only its text is
+  cut, with `substring`, where the group is used as a whole.
 - **STRING** is a sum of texts, put into its target by `Cobol.insert`. If the line
   before only clears the target, or the counter of `INSPECT TALLYING`, the
   statement sets it itself (`take_clearing`). What also takes something from its
@@ -83,7 +85,7 @@ interpreter decides what is right, and the tests compare with it.
 
 `programs.rs`, `files_and_calls.rs` and `keyed_and_sorted.rs` have programs for each
 feature, and also compare whole classes as text. `random.rs` makes programs with
-random data, strings, control flow, records, records with several descriptions, and
-files with keys; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
+random data, strings, control flow, records, records with several descriptions or
+lengths, and files with keys; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
 programs with the note `AGAIN` are compared with GnuCOBOL; without it they are
 left out.

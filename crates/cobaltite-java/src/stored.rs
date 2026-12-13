@@ -194,7 +194,11 @@ impl Translator<'_> {
                 continue;
             }
             let i = &self.program.items[c];
-            let name = &self.fields.names[&c];
+            // The method has these names itself.
+            let name = match &*self.fields.names[&c] {
+                name @ ("text" | "i") => &format!("this.{name}"),
+                name => name,
+            };
             let size = size_of(i);
             let one = |name: &str, start: &str| {
                 let part = format!("Cobol.part(text, {whole}, {start}, {size})");

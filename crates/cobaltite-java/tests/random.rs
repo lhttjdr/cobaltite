@@ -386,6 +386,35 @@ fn with_records(r: &mut Random, name: String, has_views: bool) -> Vec<String> {
     vec![main, sub]
 }
 
+/// Groups whose length depends on an item, in them or outside of them.
+#[test]
+fn varying() {
+    check("varying", |r, name| {
+        let (is_inside, max) = (r.below(2) == 0, 2 + r.below(4));
+        let count = if is_inside { " 05 N PIC 9 VALUE 1.\n" } else { "" };
+        let outside = if is_inside { "" } else { "01 N PIC 9 VALUE 1.\n" };
+        // Only text, as spaces are put into it.
+        let more = if r.below(2) == 0 { format!("   15 T PIC X({}) VALUE 'tu'.\n", 2 + r.below(3)) } else { String::new() };
+        let record = format!(
+            "{outside}01 G.\n 05 FILLER PIC X(2) VALUE 'ab'.\n{count} 05 H.\n  10 E OCCURS 0 TO {max} TIMES DEPENDING ON N.\n{more}   15 F PIC X.\n01 X PIC X(30).\n01 Y PIC X(4)."
+        );
+        let mut s = format!("MOVE {max} TO N. INITIALIZE X Y. PERFORM VARYING N FROM 1 BY 1 UNTIL N > {max} INITIALIZE E(N) END-PERFORM. MOVE 1 TO N.\n");
+        for _ in 0..16 {
+            let group = r.one(&["H", "H", "G"]);
+            s += &match r.below(7) {
+                0 | 1 => format!("MOVE {} TO N", r.below(max + 1)),
+                2 => format!("MOVE '{}' TO F({})", r.one(&["p", "q", " "]), 1 + r.below(max)),
+                3 => format!("MOVE {} TO H", r.one(&["SPACES", "X", "'  1'"])),
+                4 => format!("IF {group} = {} DISPLAY 'SAME' ELSE DISPLAY 'OTHER' END-IF", r.one(&["X", "SPACES", "'ab'"])),
+                5 => format!("MOVE {group} TO Y DISPLAY Y '|'"),
+                _ => format!("STRING {group} DELIMITED BY SIZE '!' DELIMITED BY SIZE INTO X END-STRING DISPLAY X MOVE SPACES TO X"),
+            };
+            s += ".\nDISPLAY G '|'.\n";
+        }
+        source(&name, &record, &s)
+    });
+}
+
 // -- files with keys ----------------------------------------------------------
 
 /// Statements in any order for a file with keys, and a SORT of what is there.

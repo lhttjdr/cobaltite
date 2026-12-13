@@ -39,6 +39,11 @@ const ALL: &str = "01 ALL-KINDS.
  05 J1 PIC ZZ9.99- VALUE ' 12.50-'.
  05 K PIC X(4) VALUE 'END'.";
 
+const ODO: &str = "FD F.\n01 R.\n 05 K PIC X.\n 05 M PIC 9.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON M.";
+const ODO_USED: &str = "OPEN OUTPUT F. MOVE 'a' TO K MOVE 5 TO M MOVE ALL 'x' TO T(1) T(2) T(3) T(4) T(5) WRITE R. MOVE 'b' TO K MOVE 2 TO M MOVE 'y' TO T(2) WRITE R.
+    MOVE 'c3z' TO W MOVE 4 TO M WRITE R FROM W. CLOSE F. OPEN I-O F. READ F. MOVE 'w' TO T(1). REWRITE R. CLOSE F.
+    OPEN INPUT F. PERFORM 4 TIMES READ F AT END DISPLAY 'END' NOT AT END DISPLAY R '|' END-READ END-PERFORM. CLOSE F.";
+
 #[test]
 fn files() {
     let mut n = 0;
@@ -71,6 +76,11 @@ fn files() {
         one(IN, CUSTOMER, eof, "OPEN INPUT F. READ F INTO W. DISPLAY W1 '|' W2 '|'. READ F INTO W1 AT END DISPLAY 'NO' END-READ DISPLAY W1 '|' W2 '|'."),
         one(IN, CUSTOMER, eof, "OPEN INPUT F. READ F INTO W. DISPLAY W1 '|' W2 '|' R-NAME '|' R-AGE."),
         one(IN, CUSTOMER, eof, "OPEN INPUT F. PERFORM 9 TIMES READ F AT END DISPLAY 'END' STOP RUN NOT AT END ADD 1 TO N DISPLAY N END-READ END-PERFORM."),
+        // Records whose length depends on an item.
+        one(&out("odo.txt", " ORGANIZATION LINE SEQUENTIAL"), ODO, eof, &ODO_USED.replace("OPEN I-O F. READ F. MOVE 'w' TO T(1). REWRITE R. CLOSE F.", "")),
+        one(&out("odo.dat", ""), ODO, eof, ODO_USED),
+        one(&out("odo.rel", " ORGANIZATION RELATIVE"), ODO, eof, ODO_USED),
+        one(&out("odo.idx", " ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K"), ODO, eof, &ODO_USED.replace("READ F", "READ F NEXT")),
         // Lines which are too long, empty, or have no end.
         one("SELECT F ASSIGN TO '@/odd.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.", "FD F.\n01 R PIC X(5).", eof,
             "OPEN INPUT F. PERFORM UNTIL FS = '10' READ F NOT AT END DISPLAY FS '<' R '>' END-READ END-PERFORM."),
@@ -195,6 +205,9 @@ fn calls() {
             subprogram("D3", "01 N PIC 9 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 L PIC 9 VALUE 3.\n01 M PIC S9(3)V9.\n01 LX PIC X(9) VALUE '; // \" = '.\n01 T PIC 9 OCCURS 3 TIMES VALUE 2.\n01 G.\n 05 G1 PIC X(3) VALUE 'ABC'.\n 05 G2 PIC 9 OCCURS 2 TIMES VALUE 4.
 01 H.\n 05 FILLER PIC X(3) VALUE '123'.\n01 HT REDEFINES H.\n 05 H1 PIC 9 OCCURS 3 TIMES.\n01 P PIC X(4) VALUE 'PQRS'.\n01 PP REDEFINES P.\n 05 P1 PIC X.\n 05 P2 PIC X(3).",
                 "01 X PIC 9(3).", "X", "MOVE 1.5 TO M. ADD 1 TO N L M T(2) G2(1) X. MOVE N TO G1 H1(2) P1. DISPLAY N L M T(1) T(2) G H1(1) H1(2) P P2 LX. MOVE 'Z' TO LX P. MOVE 9 TO M.")],
+        // All of a table, also what its group does not have at the moment.
+        vec![main_program("E1", "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC 9 OCCURS 1 TO 5 DEPENDING ON N VALUE 1.", "CALL 'E2' USING G. DISPLAY G. MOVE 5 TO N. DISPLAY G. MOVE 3 TO N. CALL 'E2' USING BY CONTENT G. DISPLAY G."),
+            subprogram("E2", "", "01 X.\n 05 Y PIC 9 OCCURS 5 TIMES.", "X", "DISPLAY Y(1) Y(3). MOVE 7 TO Y(2) Y(4).")],
         // The parts of a table, and a part of an item.
         vec![main_program("A12", person, "CALL 'S12' USING P-T(2) P-NAME(2:2). DISPLAY P-T(1) P-T(2)."),
             subprogram("S12", "", "01 K PIC 9.\n01 M PIC XX.", "K M", "DISPLAY K M. MOVE 8 TO K.")],

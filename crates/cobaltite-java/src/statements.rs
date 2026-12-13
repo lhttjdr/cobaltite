@@ -627,7 +627,7 @@ impl<'a> Translator<'a> {
                 };
                 // Not those of a condition name.
                 let is_item = place.item.is_none_or(|i| self.program.items[i].name.as_ref() == Some(&place.name));
-                if !is_item || place.part.is_some() || !seen.insert(constant.clone()) {
+                if !is_item || place.part.is_some() || place.cut.is_some() || !seen.insert(constant.clone()) {
                     return Ok(None);
                 }
                 let path = self.subject(place)?;

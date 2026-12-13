@@ -208,6 +208,7 @@ fn region<'p>(r: &'p Region, out: &mut Vec<&'p Place>) {
 pub(crate) fn place<'p>(p: &'p Place, out: &mut Vec<&'p Place>) {
     out.push(p);
     p.subscripts.iter().for_each(|s| expression(&s.value, out));
+    p.cut.iter().for_each(|c| expression(&c.count, out));
     p.part.iter().for_each(|p| part(p, out));
 }
 

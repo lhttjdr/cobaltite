@@ -306,6 +306,9 @@ impl<'a> Translator<'a> {
             object = self.method.names.add(&names::camel(name));
             self.method.line(format!("{class} {object} = {class}.program;"));
         }
+        // The program gets the storage, and so also what is after the last
+        // occurrence of an OCCURS DEPENDING ON.
+        let passed: Vec<(Place, &Parameter)> = passed.into_iter().map(|(a, p)| (Place { cut: None, ..a.clone() }, p)).collect();
         for (a, p) in &passed {
             let code = match copy_of(a) {
                 Some(Operand::Item(from)) => self.pass(id, p, from, &object)?,
