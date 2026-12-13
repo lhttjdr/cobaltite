@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::Decimal;
+use cobaltite_semantics::flow::{StepId, StepKind};
 use cobaltite_semantics::{Definition, ItemId, NotUnderstood, Target};
 
 use crate::lower::Lowerer;
@@ -24,6 +25,8 @@ pub struct Sql {
     pub uses: Vec<Host>,
     /// What it puts a row into.
     pub into: Vec<Host>,
+    /// Its step in the flow of the program, see [`cobaltite_semantics::Flow`].
+    pub step: StepId,
 }
 
 #[derive(Clone, Debug)]
@@ -189,7 +192,11 @@ impl Lowerer<'_> {
         if let SqlAction::Prepare { from: SqlText::Host(h), .. } | SqlAction::ExecuteImmediate { from: SqlText::Host(h) } = &action {
             uses.retain(|u| u.name != h.name);
         }
-        self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into })), exec);
+        let is_this = |k: &StepKind| matches!(k, StepKind::Statement(s) if s.child_named("execSQLStatement").is_some_and(|e| Rc::ptr_eq(&e, exec)));
+        let Some(step) = self.program.flow.steps.iter().position(|s| is_this(&s.kind)) else {
+            return error(exec, "the flow of the program does not have this statement");
+        };
+        self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into, step })), exec);
         for (outcome, label) in self.whenever.get(&Rc::as_ptr(exec)).cloned().unwrap_or_default() {
             let Some(Definition::Procedure(to)) = self.definition(&label)? else { return unsupported(&label) };
             if self.declarative_of(Some(to)) != self.declarative_of(context.procedure) {

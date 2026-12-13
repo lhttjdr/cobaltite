@@ -16,15 +16,20 @@ pub struct Statement {
     /// The index of the program.
     pub program: usize,
     pub position: Position,
+    /// Its step in the flow of the program.
+    pub step: usize,
     /// As it is in the program.
     pub text: String,
     /// If it is a PREPARE or EXECUTE IMMEDIATE: the statement which the program
     /// has put together.
     pub dynamic: Option<String>,
+    /// If it is an EXECUTE, EXECUTE IMMEDIATE or FETCH: the dynamic statement
+    /// which is executed, or the one which the row comes from.
+    pub executes: Option<String>,
     /// The host variables which it uses, and what was in them. `None` for NULL.
     pub values: Vec<(String, Option<String>)>,
-    /// `None` if the description does not have an answer, so that the program
-    /// did not get any further.
+    /// `None` if the description does not have what it needs, so that the
+    /// program did not get any further.
     pub code: Option<i32>,
 }
 
@@ -40,6 +45,8 @@ pub(crate) struct Session {
 }
 
 struct Open {
+    /// Of the prepared statement, if it is for one.
+    text: Option<String>,
     rows: Rc<[Vec<Cell>]>,
     next: usize,
     /// It can have been closed by this.
@@ -86,8 +93,14 @@ impl Machine<'_> {
             },
             _ => {}
         }
+        let executes = match &s.action {
+            SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => other.clone(),
+            SqlAction::Fetch { cursor } => self.sql.open.get(&(id, *cursor)).and_then(|o| o.text.clone()),
+            _ => None,
+        };
         if let Some(all) = self.described.as_mut().and_then(|d| d.statements.as_mut()) {
-            all.push(Statement { program: id, position: position.clone(), text: s.text.clone(), dynamic: dynamic.clone(), values, code: None });
+            let (position, text, dynamic) = (position.clone(), s.text.clone(), dynamic.clone());
+            all.push(Statement { program: id, position, step: s.step, text, dynamic, executes, values, code: None });
         }
         let result = self.answered(s, other.as_deref(), &description)?;
         let code = result.ending.code;
@@ -163,7 +176,9 @@ impl Machine<'_> {
                     return only(&a.ending);
                 }
                 let Some(rows) = &a.rows else { return self.lacks(a, "rows", "a cursor is opened") };
-                self.sql.open.insert((id, cursor), Open { rows: rows.clone(), next: 0, ended_by: None });
+                let is_prepared = matches!(self.programs[id].cursors[cursor].query, Query::Prepared(_));
+                let text = other.filter(|_| is_prepared).map(str::to_string);
+                self.sql.open.insert((id, cursor), Open { text, rows: rows.clone(), next: 0, ended_by: None });
                 only(&a.ending)
             }
             SqlAction::Fetch { cursor } => {

@@ -184,13 +184,16 @@ fn dynamic_statements() {
     let dynamic: Vec<_> = d.statements().iter().filter_map(|s| s.dynamic.as_deref()).collect();
     // Without the spaces at the end of the item.
     assert_eq!(dynamic, ["SELECT NAME FROM T24 WHERE N = ?"]);
+    let executes: Vec<_> = d.statements().iter().filter_map(|s| Some((s.text.as_str(), s.executes.as_deref()?))).collect();
+    assert_eq!(executes, [("FETCH C2 INTO :NAME", "SELECT NAME FROM T24 WHERE N = ?")]);
     assert_eq!(d.unused(), Vec::<String>::new());
 
     let immediate = "MOVE 'DELETE FROM T1' TO V-T MOVE 14 TO V-L. SQL{EXECUTE IMMEDIATE :V}. DISPLAY SQLCODE.";
     let d = check(&answer("DELETE FROM T1", "sqlcode = 100"), immediate, "+0000000100\n");
     assert_eq!(d.statements()[0].dynamic.as_deref(), Some("DELETE FROM T1"));
     let execute = "SQL{PREPARE S1 FROM 'INSERT INTO T1 VALUES (?)'}. SQL{EXECUTE S1 USING :N}. DISPLAY SQLCODE.";
-    check(&format!("{other}{}", answer("insert into t1 values(?)", "sqlcode = -530")), execute, "-0000000530\n");
+    let d = check(&format!("{other}{}", answer("insert into t1 values(?)", "sqlcode = -530")), execute, "-0000000530\n");
+    assert_eq!(d.statements()[1].executes.as_deref(), Some("INSERT INTO T1 VALUES (?)"));
     check(&format!("{other}{}", answer("EXECUTE S1 ...", "sqlcode = -530")), execute, "-0000000530\n");
     fails(other, "SQL{EXECUTE S1}.", "the statement S1 is not prepared");
     // It is not, as it was wrong.

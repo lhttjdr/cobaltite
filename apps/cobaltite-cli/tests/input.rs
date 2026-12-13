@@ -58,7 +58,7 @@ WORKING-STORAGE SECTION.
     EXEC SQL INCLUDE SQLCA END-EXEC.
 01 TABNAME PIC X(8).
 01 ID-NO PIC S9(4) COMP VALUE 7.
-01 TXT PIC X(60).
+01 TXT PIC X(60) VALUE SPACES.
 PROCEDURE DIVISION.
 MAIN SECTION.
     EXEC SQL SELECT NAME INTO :TABNAME FROM CONFIG END-EXEC.
@@ -90,4 +90,60 @@ fn sql() {
     // Not translated.
     let (code, _, messages) = p.run(&["java", "--format", "FREE", "--preprocess", "--sql", "db2", "q.cob"]);
     assert!(code == 1 && messages.contains("not supported"), "{messages}");
+}
+
+/// What was found with an input is told apart from what always holds.
+#[test]
+fn dynamic_sql() {
+    let p = Place::new("dynamic");
+    p.write("q.cob", SQL);
+    let with = |table: &str| format!("format = 1\nother-sql = {{ sqlcode = 0 }}\n[[sql]]\nstatement = 'SELECT ... FROM CONFIG'\nrows = [['{table}']]\n");
+    p.write("a.toml", &with("T24"));
+    p.write("b.toml", &with("T25"));
+    p.write("c.toml", "format = 1\nname = 'nothing'\n");
+    let run = |more: &[&str]| p.run(&[&["sql", "--format", "FREE", "--preprocess", "--sql", "db2", "q.cob"], more].concat());
+    // Without the folder.
+    let short = |text: String| text.replace(&format!("{}{}", p.0.display(), std::path::MAIN_SEPARATOR), "");
+    let (code, out, messages) = run(&["--input", "a.toml", "--input", "b.toml"]);
+    assert_eq!((code, messages.as_str()), (0, ""));
+    let expected = "PROGRAM Q
+  q.cob:20:5: EXECUTE IMMEDIATE :TXT
+      DELETE FROM T24
+          with a.toml
+      DELETE FROM T25
+          with b.toml
+  q.cob:23:5: PREPARE S1 FROM 'DELETE FROM OLD'
+      was not executed
+  Tables, as the program itself tells:
+      MAIN reads CONFIG
+      CLEAR writes SQL which is not known
+  Tables, only known from these inputs:
+      CLEAR writes T24, with a.toml
+      CLEAR writes T25, with b.toml
+
+Other inputs can lead to other SQL.
+";
+    assert_eq!(short(out), expected);
+    // What ends with an error does not hide the others.
+    let (code, out, messages) = run(&["--input", "c.toml", "--input", "a.toml", "--all"]);
+    assert_eq!(code, 3);
+    assert!(messages.contains("the description of the input has no answer for SELECT NAME INTO"), "{messages}");
+    assert!(messages.contains("nothing: what comes after this was not executed"), "{messages}");
+    let all = "nothing
+  q.cob:11:5: SELECT NAME INTO :TABNAME FROM CONFIG
+      ended with an error
+
+a.toml
+  q.cob:11:5: SELECT NAME INTO :TABNAME FROM CONFIG
+      SQLCODE 0
+  q.cob:20:5: EXECUTE IMMEDIATE :TXT
+      is DELETE FROM T24
+      SQLCODE 0
+
+PROGRAM Q
+";
+    let out = short(out);
+    assert!(out.starts_with(all) && out.contains("CLEAR writes T24, with a.toml"), "{out}");
+    let (code, _, messages) = run(&[]);
+    assert_eq!((code, messages.as_str()), (2, "sql needs at least one --input, see docs/input.md.\n"));
 }

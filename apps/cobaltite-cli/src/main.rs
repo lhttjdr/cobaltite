@@ -4,6 +4,7 @@
 mod java;
 mod probe;
 mod run;
+mod sql;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -67,6 +68,11 @@ Commands:
                                    nothing is executed then. Gives the
                                    RETURN-CODE.
   ir <source>...                   Print the operations which run executes.
+  sql <source>...                  Print the SQL which the programs put
+                                   together, and the tables in it. Executes the
+                                   first program as run does, once for each
+                                   --input, without showing what it displays.
+                                   This does not find what other inputs lead to.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
                                    each, and the classes which they need, such
@@ -153,12 +159,16 @@ Options for query:
                                    standard XPath 1.0.
   --count                          Only print the number of matches per file.
 
-Options for run:
+Options for run and sql:
   --input <file.toml>              A description of what the program gets: ACCEPT,
-                                   files, parameters, date and time, and what
-                                   programs do which are not there. What it does
-                                   not tell is an error when it is needed. See
-                                   docs/input.md.
+                                   files, parameters, date and time, what SQL
+                                   gives, and what programs do which are not
+                                   there. What it does not tell is an error when
+                                   it is needed. See docs/input.md. Repeatable
+                                   for sql, which needs at least one.
+  --all                            For sql: also print every SQL statement which
+                                   was executed, with the values of its host
+                                   variables.
 
 Options for batch:
   --expected <tsv>                 Compare with expected statistics (as made
@@ -194,6 +204,8 @@ struct Options {
     sql: Option<Precompiler>,
     /// Descriptions of what a program gets.
     inputs: Vec<PathBuf>,
+    /// Print all statements.
+    all: bool,
     args: Vec<String>,
 }
 
@@ -216,6 +228,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         strict: false,
         sql: None,
         inputs: Vec::new(),
+        all: false,
         words: Default::default(),
         args: Vec::new(),
     };
@@ -294,6 +307,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 };
             }
             "--input" => o.inputs.push(PathBuf::from(value(&mut i, a)?)),
+            "--all" => o.all = true,
             "--rules" => rules.extend(value(&mut i, a)?.split(',').map(|r| r.trim().to_string())),
             "--strict" => o.strict = true,
             "--no-hash" => o.hash = false,
@@ -329,6 +343,10 @@ fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
         // After those which were given, so these win.
         config.copybook_paths.extend(cobaltite_copybooks::folders(o.sql));
     }
+    parser_with(o, config)
+}
+
+fn parser_with(o: &Options, config: ParserConfig) -> Result<CobolParser, String> {
     let sources = match &o.grammars {
         None => cobaltite_grammars::GrammarSources::default(),
         Some(dir) => cobaltite_grammars::GrammarSources::from_dir(dir).map_err(|e| e.to_string())?,
@@ -397,6 +415,7 @@ fn main() -> ExitCode {
         "dialects" => cmd_dialects(&o),
         "run" => run::cmd_run(&o),
         "ir" => run::cmd_ir(&o),
+        "sql" => sql::cmd_sql(&o),
         "java" => java::cmd_java(&o),
         "probe" => probe::cmd_probe(&o),
         "rules" => cmd_rules(&o),

@@ -11,7 +11,7 @@ use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{Access, Certainty, Model, Program};
 
 /// `file:line:column`, where the file may be a copybook.
-fn place(source: &Path, node: &Tree) -> String {
+pub fn place(source: &Path, node: &Tree) -> String {
     match node.start_position() {
         None => source.display().to_string(),
         Some(p) => position(source, &p),

@@ -131,4 +131,35 @@ After `COMMIT` a cursor without `WITH HOLD`, and after `ROLLBACK` any, can be cl
 depending on the database. So a `FETCH` needs its own entry then. Opening a cursor which
 is open is an error for the same reason.
 
-The copybook of the `SQLCA` has to be found, with `--preprocess`, or `--sql` for the built-in one.
+The copybook of the `SQLCA` has to be found, with `--preprocess`, and `--sql` for the built-in one.
+
+## Finding dynamic SQL
+
+`cobaltite sql --input a.toml --input b.toml PROG.cbl` executes the program once for each
+description, and prints the statements which it has put together, and their tables:
+
+```
+PROGRAM PROG
+  PROG.cbl:21:5: EXECUTE IMMEDIATE :TXT
+      DELETE FROM CUST2023
+          with a.toml
+      DELETE FROM CUST2024
+          with b.toml
+  PROG.cbl:28:5: PREPARE S1 FROM :TXT
+      was not executed
+  Tables, as the program itself tells:
+      MAIN reads CONFIG
+      CLEAR writes SQL which is not known
+  Tables, only known from these inputs:
+      CLEAR writes CUST2023, with a.toml
+      CLEAR writes CUST2024, with b.toml
+```
+
+The first tables always hold. The last ones are only what these inputs lead to: others can lead
+to other SQL, so what is not known stays there as such. What the program displays is
+not shown. Files which it writes are written, and are there for the next input.
+
+If a description lacks something, the program ends there with an error. What was found up to
+that is still printed, and the exit status is 3. Often that is the way to write a description: the
+error tells what it needs next. With `--all` every SQL statement is printed as well, in the
+order in which they were executed, with the values of its host variables.
