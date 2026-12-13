@@ -1,5 +1,8 @@
 //! Small helpers (`koopa.core.util`).
 
+use std::collections::{HashMap, HashSet};
+use std::hash::{BuildHasherDefault, Hasher};
+
 /// The file name part of a path (after the last `/` or `\`).
 pub fn file_name(path: &str) -> &str {
     match path.rfind(['/', '\\']) {
@@ -162,5 +165,45 @@ mod tests {
         assert_ne!(std::thread::spawn(|| decode_bytes(b"\xd6\xd0")).join().unwrap(), "中");
         set_thread_source_encoding(None).unwrap();
         assert_eq!(decode_bytes_with("\u{FEFF}全".as_bytes(), Some("UTF-8")), "\u{FEFF}全");
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Hashing
+// ---------------------------------------------------------------------------
+
+/// A hasher for small keys which the parser looks up all the time. Nobody
+/// gets to pick these in order to slow us down, so it need not be a good one.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct FastHasher(u64);
+
+pub(crate) type FastMap<K, V> = HashMap<K, V, BuildHasherDefault<FastHasher>>;
+pub(crate) type FastSet<K> = HashSet<K, BuildHasherDefault<FastHasher>>;
+
+impl Hasher for FastHasher {
+    fn write(&mut self, bytes: &[u8]) {
+        for chunk in bytes.chunks(8) {
+            let mut word = [0; 8];
+            word[..chunk.len()].copy_from_slice(chunk);
+            self.write_u64(u64::from_le_bytes(word));
+        }
+    }
+
+    fn write_u8(&mut self, n: u8) {
+        self.write_u64(n.into())
+    }
+
+    fn write_u64(&mut self, n: u64) {
+        self.0 = (self.0.rotate_left(5) ^ n).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+
+    fn write_usize(&mut self, n: usize) {
+        self.write_u64(n as u64)
+    }
+
+    fn finish(&self) -> u64 {
+        // The map picks a bucket by the lowest bits, and the best ones are the
+        // highest.
+        self.0.rotate_left(26)
     }
 }

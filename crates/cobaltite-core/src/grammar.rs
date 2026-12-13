@@ -15,6 +15,8 @@ use std::rc::Rc;
 
 use crate::data::{Data, DialectMark, NodeName, Tag};
 use crate::parse::Parse;
+use crate::starts::StartsCache;
+use crate::util::FastSet;
 
 /// A parser id (index into the node arena).
 pub type P = usize;
@@ -45,6 +47,8 @@ pub enum Opt {
 }
 
 /// A hand written parser. It receives the parse and the grammar it belongs to.
+/// What it does may only depend on what it gets from the parse, as it does not
+/// get called again when the parse knows what came of it the last time.
 pub type NativeFn = Rc<dyn Fn(&mut Parse<'_>, Gid) -> bool>;
 
 // ---------------------------------------------------------------------------
@@ -330,6 +334,9 @@ pub struct Grammars {
     node_names: Vec<Option<Rc<NodeName>>>,
     // Lazily computed caches.
     keywords_in_scope: Vec<OnceCell<HashSet<Rc<str>>>>,
+    /// The texts of all keywords in all scopes.
+    keywords: FastSet<Rc<str>>,
+    pub(crate) starts_cache: StartsCache,
 }
 
 impl Grammars {
@@ -434,6 +441,11 @@ impl Grammars {
                 .contains(word),
             _ => false,
         }
+    }
+
+    /// Is this a keyword in any scope at all? Most words are not.
+    pub(crate) fn is_keyword_anywhere(&self, word: &str) -> bool {
+        self.keywords.contains(word)
     }
 
     pub fn add_all_keywords_in_scope(&self, p: P, kws: &mut HashSet<Rc<str>>, seen: &mut HashSet<Rc<str>>) {
@@ -902,6 +914,8 @@ impl GrammarsBuilder {
             optimized: Vec::new(),
             node_names: Vec::new(),
             keywords_in_scope: Vec::new(),
+            keywords: FastSet::default(),
+            starts_cache: StartsCache::default(),
         };
         gs.optimized = vec![None; n];
         normalise_texts(&mut gs);
@@ -913,6 +927,16 @@ impl GrammarsBuilder {
         let n = gs.nodes.len();
         gs.optimized.resize(n, None);
         gs.keywords_in_scope = (0..n).map(|_| OnceCell::new()).collect();
+        gs.starts_cache = StartsCache::new(n);
+        for node in &gs.nodes {
+            match node {
+                Node::Keyword { word: t, .. } | Node::Number { text: t, .. } | Node::Token { text: t, .. } => {
+                    gs.keywords.insert(t.clone());
+                }
+                Node::Dispatched { table, .. } => gs.keywords.extend(table.keys().cloned()),
+                _ => {}
+            }
+        }
         gs.node_names = gs
             .nodes
             .iter()
