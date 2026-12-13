@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cobaltite_cli::{files, report, semantic};
-use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops};
+use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops, Words};
 use cobaltite_semantics::Rules;
 
 const USAGE: &str = "\
@@ -671,8 +671,9 @@ fn cmd_dialects(o: &Options) -> ExitCode {
             failed += 1;
             continue;
         }
+        let words = results.tree.as_ref().map(Words::new).unwrap_or_default();
         for u in &results.dialect_uses {
-            if writeln!(out, "{}", semantic::dialect_use(file, u)).is_err() {
+            if writeln!(out, "{}", semantic::dialect_use(file, u, &words)).is_err() {
                 return ExitCode::from(3);
             }
         }

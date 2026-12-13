@@ -5,6 +5,7 @@ use std::path::Path;
 
 use cobaltite_core::data::{DialectUse, Position};
 use cobaltite_core::trees::Tree;
+use cobaltite_parser::Words;
 use cobaltite_semantics::calls::{link, summarize, Finding, Unit};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{Access, Certainty, Model, Program};
@@ -60,9 +61,9 @@ pub fn unknown(source: &Path, what: &cobaltite_semantics::NotUnderstood) -> Stri
 }
 
 /// A line for syntax which not all dialects have: where, who has it, in which
-/// rule of the grammar, and how it starts.
-pub fn dialect_use(source: &Path, u: &DialectUse) -> String {
-    let t = &u.first;
+/// rule of the grammar, and the word it starts with.
+pub fn dialect_use(source: &Path, u: &DialectUse, words: &Words) -> String {
+    let t = words.starting_with(&u.first);
     format!("{}: {}: {}: {}", position(source, t.start()), u.mark, u.mark.rule, t.text())
 }
 
