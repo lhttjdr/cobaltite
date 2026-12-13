@@ -8,7 +8,7 @@ use std::sync::Arc;
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{move_to, Editing, Kind, Number, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
-use sem::{Category, Certainty, Definition, ItemId, Outcome, Section, Usage};
+use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, Target, Usage};
 
 use crate::files::wrong_files;
 use crate::nested::{agree_on_files, elsewhere, Outer};
@@ -527,13 +527,11 @@ impl<'a> Lowerer<'a> {
     fn cut_of(&self, table: ItemId, id: ItemId, name: &Tree) -> Result<Cut> {
         let no = |why: &str| error(name, format!("not supported: {}, as {why}", upper(name)));
         let items = &self.program.items;
-        // The name in the clause may be that of another item in the same copy.
-        if items[table].copy_of.is_some() {
-            return no("an OCCURS DEPENDING ON is in a TYPEDEF");
-        }
         let on = items[table].node.descendant(&["occursClause", "dependingOn", "qualifiedDataName"]);
         let Some(on) = on else { return no("the number of occurrences is not known") };
-        let count = self.place(&on)?;
+        let Some(count) = self.count_of(table, &on)? else {
+            return no("it is not clear which copy of what is in a TYPEDEF has the number of occurrences");
+        };
         if !matches!(&*count.kind, Kind::Number(n) if n.scale == 0) {
             return error(&on, format!("{} is not an integer", count.name));
         }
@@ -550,6 +548,44 @@ impl<'a> Lowerer<'a> {
         })
     }
 
+    /// The item with the number of occurrences. In a TYPEDEF the clause names
+    /// the one which is written there, which only stands for a copy if there
+    /// is no other one.
+    fn count_of(&self, table: ItemId, on: &Rc<Tree>) -> Result<Option<Place>> {
+        let items = &self.program.items;
+        let written = items[table].copy_of.map_or(self.id, |c| c.0);
+        let Some((_, there)) = self.around(written) else { return Ok(None) };
+        let name = there.name(on)?;
+        let target = there.resolved(&name.node)?;
+        let Some(Target { program, definition: Definition::Item(id) }) = target else {
+            return self.place(on).map(Some);
+        };
+        let (_, owner) = self.around(program).expect("it is this one or around it");
+        let is_copied = items[table].copy_of.is_some() || owner.program.is_in_type(id);
+        if !is_copied {
+            return self.place(on).map(Some);
+        }
+        if !name.subscripts.is_empty() || name.modifier.is_some() {
+            return unsupported(on);
+        }
+        if program != self.id {
+            let is_clear = !owner.program.is_in_type(id) && owner.copies(owner.origin(id)).count() == 1;
+            return if is_clear { self.place_in(target, &name.node, Vec::new()).map(Some) } else { Ok(None) };
+        }
+        let mut all = self.copies(self.origin(id));
+        match (all.next(), all.next()) {
+            (Some(one), None) => self.place_of(Some(Definition::Item(one)), &name.node, Vec::new()).map(Some),
+            _ => Ok(None),
+        }
+    }
+    /// Where an item is written: somewhere else if it is in a TYPE.
+    pub fn origin(&self, id: ItemId) -> (ProgramId, ItemId) {
+        self.program.items[id].copy_of.unwrap_or((self.id, id))
+    }
+    /// The items which are written there, and are not only part of a TYPEDEF.
+    pub fn copies(&self, origin: (ProgramId, ItemId)) -> impl Iterator<Item = ItemId> + '_ {
+        (0..self.program.items.len()).filter(move |&i| self.origin(i) == origin && !self.program.is_in_type(i))
+    }
     fn kind(&self, id: ItemId) -> Result<Rc<Kind>> {
         self.kind_of(id).map(Rc::new)
     }

@@ -88,8 +88,10 @@ impl Lowerer<'_> {
         let Some((up, owner)) = self.around(program) else { return unsupported(&node) };
         let (table, stride) = owner.whole_table(id, &name.node, self.subscripts(&name.subscripts)?)?;
         let table = self.seen(table, up);
-        // Those in the description of the table, if there are none here.
-        let resolver = if phrases.is_empty() { owner } else { &*self };
+        // Those in the description of the table, if there are none here. That
+        // can be in a TYPEDEF, also of another program.
+        let written = phrases.is_empty().then(|| self.around(owner.origin(id).0)).flatten();
+        let resolver = written.map_or(&*self, |w| w.1);
         if phrases.is_empty() {
             let clause = owner.program.items[id].node.child_named("occursClause");
             phrases = clause.map_or(Vec::new(), |c| c.children_named("keyIs").to_vec());
@@ -108,6 +110,12 @@ impl Lowerer<'_> {
             for n in names.iter() {
                 let name = resolver.name(n)?;
                 let key = match resolver.resolved(&name.node)? {
+                    Some(Target { program: p, definition: Definition::Item(key) }) if written.is_some() => {
+                        let origin = self.around(p).map(|a| a.1.origin(key));
+                        let is_it = |&i: &ItemId| Some(owner.origin(i)) == origin && owner.is_below(i, id);
+                        let Some(key) = (0..owner.program.items.len()).find(is_it) else { return unsupported(n) };
+                        key
+                    }
                     Some(Target { program: p, definition: Definition::Item(key) })
                         if p == program && name.subscripts.is_empty() && name.modifier.is_none() =>
                     {
@@ -120,6 +128,11 @@ impl Lowerer<'_> {
         }
         self.add(Operation::SortTable { table, stride, keys: keys.into() }, s);
         Ok(())
+    }
+
+    /// Whether an item is the group `around` or in it.
+    fn is_below(&self, id: ItemId, around: ItemId) -> bool {
+        std::iter::successors(Some(id), |&i| self.program.items[i].parent).any(|i| i == around)
     }
 
     /// A key which is in each occurrence of a table, or is that itself.

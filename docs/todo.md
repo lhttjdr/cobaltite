@@ -63,9 +63,6 @@ The rules are in [typedef.md](typedef.md). Still open:
 - `SAME AS A OF B`: the grammar only takes one name, and skips the rest.
 - Not reported, although cobc refuses it: `PICTURE` or `USAGE` next to `TYPE`, a
   `VALUE` both in the type and the item, and entries below an item with `TYPE`.
-- `cobaltite run` refuses programs with `OCCURS DEPENDING ON` in a type, because the
-  reference does not tell which copy is meant (`cut` in
-  `crates/cobaltite-ir/src/lower.rs`).
 - What Micro Focus does differently from GnuCOBOL has not been looked up.
 - Nobody has looked at this in the desktop application yet; only its types and
   what it gets were checked.

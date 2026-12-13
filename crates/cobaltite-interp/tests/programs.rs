@@ -724,6 +724,40 @@ fn variable_tables() {
     refused(nested, "DISPLAY T.", "OCCURS DEPENDING ON");
 }
 
+/// What is in a TYPEDEF names other items in it, and stands for its copies.
+#[test]
+fn tables_in_types() {
+    let data = "01 TY TYPEDEF. 02 CNT PIC 9 VALUE 2. 02 EL OCCURS 1 TO 5 DEPENDING ON CNT ASCENDING KEY K. 03 K PIC X VALUE 'w'.\n\
+                01 TZ TYPEDEF. 02 H PIC X. 02 I TYPE TY.\n01 A TYPE TZ.";
+    check(data, "MOVE '-3cbaa' TO A DISPLAY A '.' I. SORT EL MOVE 4 TO CNT DISPLAY A.", "-3cba.3cba\n-4abca\n");
+    refused(&format!("{data}\n01 B TYPE TY."), "DISPLAY A.", "it is not clear which copy");
+    // The number is in none of them, or the key is in the table itself.
+    let data = "01 C PIC 9 VALUE 3.\n01 TY TYPEDEF. 02 EL OCCURS 1 TO 5 DEPENDING ON C ASCENDING KEY K. 03 K PIC X VALUE 'w'.\n\
+                01 A TYPE TY.\n01 B TYPE TY.\n01 S SAME AS A.";
+    check(data, "MOVE 'zyx' TO A B SORT EL OF B MOVE 2 TO C DISPLAY A B S.", "zyxyww\n");
+    // It is in the type, but the table is not.
+    let data = "01 TY TYPEDEF. 02 CNT PIC 9 VALUE 3.\n01 A. 02 H TYPE TY. 02 E PIC X OCCURS 1 TO 5 DEPENDING ON CNT VALUE 'q'.";
+    check(data, "DISPLAY A MOVE 2 TO CNT DISPLAY A.", "3qqq\n2qq\n");
+}
+
+/// The names in a type of a program are found there, also by those in it.
+#[test]
+fn tables_in_types_of_other_programs() {
+    let text = |data: &str| format!(
+        "IDENTIFICATION DIVISION. PROGRAM-ID. M.\nDATA DIVISION. WORKING-STORAGE SECTION.\n{data}\n\
+         PROCEDURE DIVISION. CALL 'A' MOVE 3 TO C CALL 'A' STOP RUN.\nIDENTIFICATION DIVISION. PROGRAM-ID. A.\n\
+         DATA DIVISION. WORKING-STORAGE SECTION. 01 C PIC 9 VALUE 1. 01 B TYPE TY.\n\
+         PROCEDURE DIVISION. MOVE 'cba' TO B SORT E DISPLAY B.\nEND PROGRAM A.\nEND PROGRAM M.\n"
+    );
+    let outside = "01 C PIC 9 GLOBAL VALUE 2.\n01 TY TYPEDEF GLOBAL. 02 E OCCURS 1 TO 5 DEPENDING ON C ASCENDING KEY K. 03 K PIC X.";
+    let mut out = Vec::new();
+    assert!(run(&lowered_source(&text(outside)).unwrap(), &mut out, &mut Vec::new()).is_ok());
+    assert_eq!(String::from_utf8(out).unwrap(), "bc\nabc\n");
+    let inside = "01 C PIC 9.\n01 TY TYPEDEF GLOBAL. 02 N PIC 9. 02 E OCCURS 1 TO 5 DEPENDING ON N ASCENDING KEY K. 03 K PIC X.";
+    let errors = lowered_source(&text(inside)).map(|_| ()).unwrap_err();
+    assert!(errors[0].contains("it is not clear which copy"), "{errors:?}");
+}
+
 #[test]
 fn records_of_different_lengths() {
     let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
