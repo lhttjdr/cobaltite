@@ -3,11 +3,9 @@
 // Columns go from left to right with each PERFORM. What is reached by GO TO,
 // or by going on to what is next, is in the same column, further down.
 import type { FlowLink, FlowNode, ProgramFlow } from "./api";
+import { BOX_HEIGHT, type Box } from "./graph";
 
-export interface Box {
-  x: number;
-  y: number;
-  width: number;
+interface InColumn extends Box {
   column: number;
 }
 
@@ -19,8 +17,8 @@ export interface FlowLayout {
   height: number;
 }
 
-export const BOX_HEIGHT = 26;
-const [GAP_X, GAP_Y, MARGIN] = [76, 16, 28];
+export const MARGIN = 28;
+const [GAP_X, GAP_Y] = [76, 16];
 
 export function layoutFlow(flow: ProgramFlow, widths: number[]): FlowLayout {
   const { nodes, links } = flow;
@@ -28,7 +26,7 @@ export function layoutFlow(flow: ProgramFlow, widths: number[]): FlowLayout {
 
   const byColumn: number[][] = [];
   for (const n of order) (byColumn[columns[n]] ??= []).push(n);
-  const boxes: Box[] = nodes.map((_, n) => ({ x: 0, y: 0, width: widths[n], column: columns[n] }));
+  const boxes: InColumn[] = nodes.map((_, n) => ({ x: 0, y: 0, width: widths[n], column: columns[n] }));
   let x = MARGIN;
   for (const column of byColumn) {
     for (const n of column) boxes[n].x = x;
@@ -39,7 +37,8 @@ export function layoutFlow(flow: ProgramFlow, widths: number[]): FlowLayout {
   for (const part of [order.slice(0, dead), order.slice(dead)]) {
     if (!part.length) continue;
     const inPart = new Set(part);
-    straighten(byColumn.map((c) => c.filter((n) => inPart.has(n))), boxes, links.filter((l) => inPart.has(l.from) && inPart.has(l.to)));
+    const beside = links.filter((l) => inPart.has(l.from) && inPart.has(l.to) && Math.abs(columns[l.from] - columns[l.to]) === 1);
+    stack(byColumn.map((c) => c.filter((n) => inPart.has(n))), boxes, beside);
     const top = Math.min(...part.map((n) => boxes[n].y));
     for (const n of part) boxes[n].y += y - top;
     y = Math.max(...part.map((n) => boxes[n].y)) + BOX_HEIGHT + 2 * MARGIN;
@@ -120,11 +119,10 @@ function arrange(nodes: FlowNode[], links: FlowLink[]): { columns: number[]; ord
   return { columns, order, dead };
 }
 
-/** Stacks the nodes of each column, close to those they are linked to. */
-function straighten(byColumn: number[][], boxes: Box[], links: FlowLink[]): void {
+/** Stacks the nodes of each column, close to those in the columns beside it. */
+export function stack(byColumn: number[][], boxes: Box[], links: { from: number; to: number }[]): void {
   const beside: number[][] = boxes.map(() => []);
   for (const l of links) {
-    if (Math.abs(boxes[l.from].column - boxes[l.to].column) !== 1) continue;
     beside[l.from].push(l.to);
     beside[l.to].push(l.from);
   }
@@ -161,7 +159,7 @@ function straighten(byColumn: number[][], boxes: Box[], links: FlowLink[]): void
   }
 }
 
-function path(link: FlowLink, boxes: Box[], below: Map<number, number>): string {
+function path(link: FlowLink, boxes: InColumn[], below: Map<number, number>): string {
   const [a, b] = [boxes[link.from], boxes[link.to]];
   const [ay, by] = [a.y + BOX_HEIGHT / 2, b.y + BOX_HEIGHT / 2];
   const points = (...p: number[]) => p.map((n) => n.toFixed(1)).join(" ");

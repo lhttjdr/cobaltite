@@ -100,6 +100,7 @@ export const en = {
     tabProblems: "Problems",
     tabLayout: "Layout",
     tabFlow: "Flow",
+    tabData: "Data",
     tabXPath: "XPath",
     enlarge: "Enlarge",
     showSource: "Show source",
@@ -147,6 +148,19 @@ export const en = {
     smaller: "Zoom out (Ctrl+wheel)",
     fit: "Fit",
     fitHint: "Show all of it",
+  },
+
+  data: {
+    flow: "Data",
+    control: "Only called or started",
+    unsure: "It is not known what the program does with its arguments",
+    whole: "Whole program",
+    wholeHint: "Show the program as one box instead of its paragraphs",
+    none: "No files, tables, screens or other programs are used.",
+    kinds: {
+      file: "File", sortfile: "Sort file", cicsfile: "CICS file", table: "Table", cursor: "Cursor", dynamicsql: "Dynamic SQL",
+      queue: "Queue", container: "Container", segment: "Segment", map: "Map", terminal: "ACCEPT / DISPLAY", program: "Program", sqlprocedure: "Stored procedure", transaction: "Transaction",
+    },
   },
 
   xpath: {
@@ -274,6 +288,7 @@ export const en = {
     xpath: "Query with XPath",
     layout: "Show record layouts",
     flow: "Show the flow of control",
+    data: "Show the flow of data",
     tree: "Show the syntax tree",
     start: "Start page",
     closeProject: "Close the project",

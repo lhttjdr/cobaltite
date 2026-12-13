@@ -85,7 +85,7 @@ pub(crate) fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
 
 /// Whether a word is in the node's text.
 pub(crate) fn says(node: &Tree, word: &str) -> bool {
-    text_of(node).split_whitespace().any(|w| w.eq_ignore_ascii_case(word))
+    text_of(node).split_whitespace().any(|w| w.trim_end_matches('.').eq_ignore_ascii_case(word))
 }
 
 /// Text which the grammar skipped without giving it a node.

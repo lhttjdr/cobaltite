@@ -4,19 +4,25 @@
 //! same results. Subscripts and reference modification are always checked,
 //! and so are numbers when they are used.
 
+mod files;
+mod strings;
+
 use std::fmt;
 use std::io::{self, Write};
+use std::ops::Range;
 
 use koopa_ir::{
-    BlockId, Condition, End, Expression, Operand, Operation, Operator, Place, Position, ProcedureId, Program, Store,
+    Area, Argument, BlockId, Condition, End, Expression, Operand, Operation, Operator, Place, Position, ProcedureId,
+    Program, Store,
 };
+use koopa_runtime::files::SequentialFile;
 use koopa_runtime::{class_test, compare, display, figurative_bytes, move_to, Decimal, Fault, Figurative, Form, Kind, Source};
 
 /// Why a program did not come to its end.
 #[derive(Debug)]
 pub enum Failure {
-    /// Something which the program did wrong.
-    Program { position: Position, text: String },
+    /// Something which a program did wrong; `program` is its index.
+    Program { program: usize, position: Position, text: String },
     /// What it displays could not be written.
     Output(io::Error),
 }
@@ -24,15 +30,26 @@ pub enum Failure {
 impl fmt::Display for Failure {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            Failure::Program { position, text } => write!(f, "{}:{}: {text}", position.line, position.column),
+            Failure::Program { position, text, .. } => write!(f, "{}:{}: {text}", position.line, position.column),
             Failure::Output(e) => write!(f, "{e}"),
         }
     }
 }
 
-/// Executes a program. Gives its RETURN-CODE.
-pub fn run(program: &Program, out: &mut dyn Write, errors: &mut dyn Write) -> Result<i32, Failure> {
-    Machine { program, memory: program.memory.clone(), performs: Vec::new(), size_error: false, out, errors }.run()
+/// Executes the first program, which can call the others. Gives the
+/// RETURN-CODE.
+pub fn run(programs: &[Program], out: &mut dyn Write, errors: &mut dyn Write) -> Result<i32, Failure> {
+    let loaded = programs.iter().map(|_| None).collect();
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), performs: Vec::new(), then: 0 };
+    let outcome = Outcome::Succeeded;
+    let mut m = Machine { programs, memory: Vec::new(), loaded, current, callers: Vec::new(), outcome, out, errors };
+    m.load(0);
+    let result = m.run();
+    // Also after a failure, so that they have what was written before it.
+    let closed = m.close_all();
+    let code = result?;
+    closed.map_err(Failure::Output)?;
+    Ok(code)
 }
 
 /// A PERFORM which has not come back yet.
@@ -43,11 +60,44 @@ struct Performed {
     then: BlockId,
 }
 
-struct Machine<'a> {
-    program: &'a Program,
-    memory: Vec<u8>,
+/// A program which was called at least once.
+struct Loaded {
+    /// Where its data starts in the memory.
+    base: usize,
+    files: Vec<SequentialFile>,
+    /// The next call starts it anew.
+    is_cancelled: bool,
+}
+
+/// A program which is executed, and has not come back yet.
+struct Frame {
+    program: usize,
+    base: usize,
+    /// Where they are in the memory, up to the end of the record.
+    parameters: Vec<Range<usize>>,
     performs: Vec<Performed>,
-    size_error: bool,
+    /// Where the program which called it goes on.
+    then: BlockId,
+}
+
+/// Of the last operation which can fail.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Outcome {
+    Succeeded,
+    /// With a size error, an overflow, or the end of a file.
+    Failed,
+    /// Something else was wrong with a file.
+    Error,
+}
+
+struct Machine<'a> {
+    programs: &'a [Program],
+    /// The data of all programs.
+    memory: Vec<u8>,
+    loaded: Vec<Option<Loaded>>,
+    current: Frame,
+    callers: Vec<Frame>,
+    outcome: Outcome,
     out: &'a mut dyn Write,
     errors: &'a mut dyn Write,
 }
@@ -75,32 +125,154 @@ impl From<io::Error> for Problem {
 type Result1<T> = Result<T, Problem>;
 
 impl Problem {
-    fn at(self, position: &Position) -> Failure {
+    fn at(self, program: usize, position: &Position) -> Failure {
         let text = match self {
             Problem::Output(e) => return Failure::Output(e),
             Problem::Text(text) => text,
             Problem::Fault(f) => f.to_string(),
         };
-        Failure::Program { position: position.clone(), text }
+        Failure::Program { program, position: position.clone(), text }
     }
 }
 
 impl Machine<'_> {
-    fn run(mut self) -> Result<i32, Failure> {
-        let mut at = self.program.entry;
+    fn run(&mut self) -> Result<i32, Failure> {
+        let mut at = self.programs[0].entry;
         loop {
-            let block = &self.program.blocks[at];
+            let id = self.current.program;
+            let block = &self.programs[id].blocks[at];
             for (operation, position) in &block.operations {
-                self.operation(operation).map_err(|p| p.at(position))?;
+                self.operation(operation).map_err(|p| p.at(id, position))?;
             }
-            match self.next(at, &block.end).map_err(|p| p.at(&block.end_position))? {
+            match self.next(at, &block.end).map_err(|p| p.at(id, &block.end_position))? {
                 Some(next) => at = next,
                 None => break,
             }
         }
         self.out.flush().and_then(|_| self.errors.flush()).map_err(Failure::Output)?;
-        let code = self.number(&self.program.return_code).map_err(|p| p.at(&Position::default()))?;
+        let id = self.current.program;
+        let code = self.number(&self.programs[id].return_code).map_err(|p| p.at(id, &Position::default()))?;
         Ok(code.value as i32)
+    }
+
+    // -- programs ------------------------------------------------------------
+
+    /// Makes the data of a program what it is at the start of a call. Gives
+    /// where it is.
+    fn load(&mut self, id: usize) -> usize {
+        let p = &self.programs[id];
+        let files = || p.files.iter().map(|f| SequentialFile::new(f.organization)).collect();
+        match &mut self.loaded[id] {
+            Some(l) => {
+                let base = l.base;
+                if std::mem::take(&mut l.is_cancelled) {
+                    l.files = files();
+                    self.memory[base..base + p.memory.len()].copy_from_slice(&p.memory);
+                }
+                for part in &p.local {
+                    self.memory[base + part.start..base + part.end].copy_from_slice(&p.memory[part.clone()]);
+                }
+                base
+            }
+            none => {
+                let base = self.memory.len();
+                self.memory.extend(&p.memory);
+                *none = Some(Loaded { base, files: files(), is_cancelled: false });
+                base
+            }
+        }
+    }
+
+    /// Which program a name stands for: one in this program, a COMMON one in
+    /// those around it, or one which is not in another.
+    fn find(&self, name: &str) -> Result1<Option<usize>> {
+        let programs = self.programs;
+        let one = |is_it: &dyn Fn(&Program) -> bool| {
+            let mut found = programs.iter().enumerate().filter(|(_, p)| p.name == name && is_it(p)).map(|(i, _)| i);
+            match (found.next(), found.next()) {
+                (_, Some(_)) => Err(Problem::Text(format!("there are several programs {name}"))),
+                (first, None) => Ok(first),
+            }
+        };
+        let mut around = Some(self.current.program);
+        while let Some(i) = around {
+            let inside = one(&|p| p.parent == Some(i) && (i == self.current.program || p.is_common))?;
+            if inside.is_some() {
+                return Ok(inside);
+            }
+            around = programs[i].parent;
+        }
+        one(&|p| p.parent.is_none())
+    }
+
+    fn name_of_program(&self, name: &Operand) -> Result1<String> {
+        let bytes = self.characters(name, 1)?;
+        Ok(String::from_utf8_lossy(&bytes).trim_matches([' ', '\0']).to_uppercase())
+    }
+
+    fn is_active(&self, id: usize) -> bool {
+        self.current.program == id || self.callers.iter().any(|f| f.program == id)
+    }
+
+    /// Where to go on. `then` and `otherwise` are in the program which calls.
+    fn call(
+        &mut self,
+        program: &Operand,
+        arguments: &[Argument],
+        then: BlockId,
+        otherwise: Option<BlockId>,
+    ) -> Result1<BlockId> {
+        let name = self.name_of_program(program)?;
+        let Some(id) = self.find(&name)? else {
+            return otherwise.ok_or_else(|| Problem::Text(format!("there is no program {name:?}")));
+        };
+        if self.is_active(id) {
+            return Err(Problem::Text(format!("{name} is called again before it came back, but it is not RECURSIVE")));
+        }
+        let mut parameters = Vec::new();
+        for a in arguments {
+            let range = self.range(&a.place)?;
+            let end = match (a.end, a.place.area) {
+                (Some(end), _) => self.current.base + end,
+                (None, Area::Parameter(n)) => self.current.parameters[n].end,
+                (None, Area::Own) => range.end,
+            };
+            parameters.push(range.start..end);
+        }
+        let base = self.load(id);
+        let frame = Frame { program: id, base, parameters, performs: Vec::new(), then };
+        self.callers.push(std::mem::replace(&mut self.current, frame));
+        Ok(self.programs[id].entry)
+    }
+
+    /// Back to the program which called this one.
+    fn leave(&mut self) -> Result1<Option<BlockId>> {
+        let Some(caller) = self.callers.pop() else { return Ok(None) };
+        let code = self.range(&self.programs[self.current.program].return_code)?;
+        let left = std::mem::replace(&mut self.current, caller);
+        let to = self.range(&self.programs[self.current.program].return_code)?;
+        self.memory.copy_within(code, to.start);
+        if self.programs[left.program].is_initial {
+            self.unload(left.program)?;
+        }
+        Ok(Some(left.then))
+    }
+
+    /// The next call of a program starts it anew, and those in it.
+    fn unload(&mut self, id: usize) -> Result1<()> {
+        if self.is_active(id) {
+            return Err(Problem::Text(format!("{} is cancelled before it came back", self.programs[id].name)));
+        }
+        if let Some(l) = &mut self.loaded[id] {
+            l.is_cancelled = true;
+            self.close_files(id)?;
+        }
+        for i in 0..self.programs.len() {
+            if self.programs[i].parent == Some(id) {
+                self.unload(i)?;
+            }
+        }
+        Ok(())
     }
 
     fn next(&mut self, at: BlockId, end: &End) -> Result1<Option<BlockId>> {
@@ -117,16 +289,21 @@ impl Machine<'_> {
                 // If this one is still active it was left by a GO TO, as a
                 // PERFORM must not be executed within itself. So all since
                 // then were left as well.
-                if let Some(i) = self.performs.iter().position(|p| p.by == at) {
-                    self.performs.truncate(i);
+                if let Some(i) = self.current.performs.iter().position(|p| p.by == at) {
+                    self.current.performs.truncate(i);
                 }
-                self.performs.push(Performed { by: at, last, then });
+                self.current.performs.push(Performed { by: at, last, then });
                 first
             }
-            End::Return { procedure, next } => match self.performs.pop_if(|p| p.last == procedure) {
+            End::Return { procedure, next } => match self.current.performs.pop_if(|p| p.last == procedure) {
                 Some(p) => p.then,
                 None => next,
             },
+            End::Call { ref program, ref arguments, then, otherwise } => {
+                self.call(program, arguments, then, otherwise)?
+            }
+            End::Leave { or: Some(or) } if self.callers.is_empty() => or,
+            End::Leave { .. } => return self.leave(),
             End::Stop => return Ok(None),
         }))
     }
@@ -151,7 +328,7 @@ impl Machine<'_> {
                 }
             }
             Operation::Compute { value, stores, checked } => {
-                self.size_error = false;
+                self.outcome = Outcome::Succeeded;
                 let Some(value) = self.arithmetic(*checked, |m| m.evaluate(value, Decimal::ZERO))? else {
                     return Ok(());
                 };
@@ -166,7 +343,7 @@ impl Machine<'_> {
                 }
             }
             Operation::Divide { dividend, divisor, quotient, remainder, checked } => {
-                self.size_error = false;
+                self.outcome = Outcome::Succeeded;
                 let values = self.arithmetic(*checked, |m| {
                     Ok((m.evaluate(dividend, Decimal::ZERO)?, m.evaluate(divisor, Decimal::ZERO)?))
                 })?;
@@ -187,7 +364,7 @@ impl Machine<'_> {
                 })?;
                 let Some((rounding, rest)) = result else { return Ok(()) };
                 self.store(quotient, rounding, *checked)?;
-                if !self.size_error {
+                if self.outcome == Outcome::Succeeded {
                     self.put(remainder, rest, false, *checked)?;
                 }
             }
@@ -210,6 +387,32 @@ impl Machine<'_> {
                 let out = if *to_errors { &mut self.errors } else { &mut self.out };
                 out.write_all(&text)?;
             }
+            Operation::Fill { to, pieces } => {
+                let start = self.range(to)?.start;
+                for (offset, bytes) in pieces {
+                    self.memory[start + offset..start + offset + bytes.len()].copy_from_slice(bytes);
+                }
+            }
+            Operation::String { items, into, pointer } => self.string(items, into, pointer.as_ref())?,
+            Operation::Unstring { from, delimiters, into, pointer, tally } => {
+                self.unstring(from, delimiters, into, pointer.as_ref(), tally.as_ref())?;
+            }
+            Operation::Tally { item, phrases } => self.tally(item, phrases)?,
+            Operation::Replace { item, phrases } => self.replace(item, phrases)?,
+            Operation::Convert { item, from, to, region } => self.convert(item, from, to, region)?,
+            Operation::Open { file, mode } => self.open(*file, *mode)?,
+            Operation::Close { file } => self.close(*file)?,
+            Operation::Read { file, handled } => self.read(*file, *handled)?,
+            Operation::Write { file, record, advance, before } => self.write(*file, record, advance.as_ref(), *before)?,
+            Operation::Rewrite { file, record } => self.rewrite(*file, record)?,
+            Operation::Cancel { programs } => {
+                for p in programs {
+                    let name = self.name_of_program(p)?;
+                    if let Some(id) = self.find(&name)? {
+                        self.unload(id)?;
+                    }
+                }
+            }
         }
         Ok(())
     }
@@ -219,7 +422,7 @@ impl Machine<'_> {
         match f(self) {
             Ok(x) => Ok(Some(x)),
             Err(Problem::Fault(Fault::DivisionByZero | Fault::TooLarge)) if checked => {
-                self.size_error = true;
+                self.outcome = Outcome::Failed;
                 Ok(None)
             }
             Err(p) => Err(p),
@@ -238,15 +441,27 @@ impl Machine<'_> {
             Kind::Edited(e) => e.put(bytes, number, rounded, checked),
             _ => unreachable!("the target is a number"),
         };
-        self.size_error |= !fits;
+        if !fits {
+            self.outcome = Outcome::Failed;
+        }
         Ok(())
     }
 
     // -- values --------------------------------------------------------------
 
     /// The bytes of a place.
-    fn range(&self, place: &Place) -> Result1<std::ops::Range<usize>> {
-        let mut address = place.address;
+    fn range(&self, place: &Place) -> Result1<Range<usize>> {
+        let (start, end) = match place.area {
+            Area::Own => (self.current.base, None),
+            Area::Parameter(n) => match self.current.parameters.get(n) {
+                Some(p) => (p.start, Some(p.end)),
+                None => {
+                    let name = &self.programs[self.current.program].parameters[n];
+                    return Err(Problem::Text(format!("{name} is used, but the program was called without it")));
+                }
+            },
+        };
+        let mut address = start + place.address;
         for s in &place.subscripts {
             let n = self.evaluate(&s.value, Decimal::ZERO)?.to_integer();
             let Some(n) = n.filter(|&n| n >= 1 && n <= s.max as i128) else {
@@ -271,7 +486,27 @@ impl Machine<'_> {
             address += start as usize - 1;
             size = length as usize;
         }
+        if let Some(end) = end.filter(|&end| address + size > end) {
+            let text = format!(
+                "{} goes up to byte {}, but the program was called with something of {} bytes",
+                place.name,
+                address + size - start,
+                end - start
+            );
+            return Err(Problem::Text(text));
+        }
         Ok(address..address + size)
+    }
+
+    /// The bytes of an operand as they are. `length` is for figurative
+    /// constants.
+    fn characters(&self, operand: &Operand, length: usize) -> Result1<Vec<u8>> {
+        Ok(match operand {
+            Operand::Item(p) => self.memory[self.range(p)?].to_vec(),
+            Operand::Text(t) => t.clone(),
+            Operand::Figurative(f) => figurative_bytes(f, length),
+            Operand::Number(..) => unreachable!("only those in quotes have characters"),
+        })
     }
 
     fn number(&self, place: &Place) -> Result1<Decimal> {
@@ -313,7 +548,8 @@ impl Machine<'_> {
             }
             Condition::Texts(a, relation, b) => relation.holds(compare(self.source(a)?, self.source(b)?)?),
             Condition::Class(p, class) => class_test(&p.kind, &self.memory[self.range(p)?], *class),
-            Condition::SizeError => self.size_error,
+            Condition::Failed => self.outcome == Outcome::Failed,
+            Condition::Succeeded => self.outcome == Outcome::Succeeded,
         })
     }
 

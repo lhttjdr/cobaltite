@@ -7,6 +7,7 @@ import { clear, escapeXml, h, Tabs } from "./dom";
 import { createSourceView, loadDocument, revealLine, revealRange, showHits, showMessages, showSelectedNode, showUses } from "./editor";
 import { clearPicked, showExpansions } from "./expansions";
 import { fileMap } from "./filemap";
+import { DataView } from "./dataview";
 import { FlowView } from "./flowview";
 import { backendText, t } from "./i18n";
 import { Inspector, inText } from "./inspector";
@@ -33,6 +34,8 @@ export class FileView {
   readonly outline = h("section", { class: "outline" });
   result!: ParseResult;
   semantics: Semantics | null = null;
+  /** `Project.checks` when the flows were worked out. */
+  private checks = 0;
   /** The file or its settings changed after it was parsed. */
   stale = false;
 
@@ -48,6 +51,7 @@ export class FileView {
   private layoutFilter = h("input", { type: "search", placeholder: t.layout.filter, "aria-label": t.layout.filter, spellcheck: "false" });
   private layoutDrawn = false;
   private flow = new FlowView((place) => this.jump(place, this.result.file, true));
+  private data = new DataView((place) => this.jump(place, this.result.file, true));
   /** The source above the panels. */
   private stack: HTMLElement;
   private enlarge = h("button", { class: "tab enlarge", "aria-pressed": "false", onclick: () => this.setEnlarged(!this.enlarged) }, t.file.enlarge);
@@ -103,6 +107,7 @@ export class FileView {
       h("div", { class: "tools" }, this.layoutFilter, h("span", { class: "hint" }, t.layout.hint)), this.layoutRows),
       () => { if (!this.layoutDrawn) this.drawLayout(); });
     this.bottom.add("flow", t.file.tabFlow, this.flow.el, () => this.flow.show());
+    this.bottom.add("data", t.file.tabData, this.data.el, () => this.data.show());
     this.bottom.add("xpath", t.file.tabXPath, h("div", { class: "column" },
       h("form", { class: "tools", onsubmit: (e: Event) => { e.preventDefault(); void this.query(); } },
         this.xpathInput, h("button", { type: "submit", class: "primary" }, t.xpath.run), this.xpathStatus),
@@ -134,6 +139,7 @@ export class FileView {
     }
     this.inspector.load(result);
     this.flow.load([]);
+    this.data.load([]);
     clear(this.layoutRows);
     clear(this.xpathRows);
     this.xpathStatus.textContent = "";
@@ -151,21 +157,51 @@ export class FileView {
   /** Call this when the index of the project changed. */
   indexChanged(): void {
     if (this.host.project.entry(this.result.file) !== this.entry) this.drawProblems();
+    this.updateFlows();
+  }
+
+  private updateFlows(): void {
+    if (this.semantics && this.checks !== this.host.project.checks) void this.analyseFlows();
+  }
+
+  /** Other programs tell what a CALL does with its arguments. */
+  private async analyseFlows(): Promise<void> {
+    const current = this.analysis;
+    this.checks = this.host.project.checks;
+    if (!this.semantics!.flows.some((f) => f.stores.some((s) => s.kind === "program"))) return;
+    try {
+      const { flows } = await api.semantics(this.result.parse_id, this.result.file);
+      if (this.analysis !== current || JSON.stringify(flows) === JSON.stringify(this.semantics!.flows)) return;
+      this.semantics!.flows = flows;
+      this.loadFlows();
+    } catch (e) {
+      if (this.analysis === current) this.problemsEl.append(h("p", { class: "bad pad" }, errorText(e)));
+    }
+  }
+
+  private loadFlows(): void {
+    const flows = this.semantics!.flows;
+    this.flow.load(flows);
+    this.data.load(flows);
+    if (this.bottom.current === "flow") this.flow.show();
+    if (this.bottom.current === "data") this.data.show();
   }
 
   /** Resolves names and works out the layouts, in the background. */
   private async analyse(): Promise<void> {
     const current = ++this.analysis;
+    const { checks } = this.host.project;
     try {
       const s = await api.semantics(this.result.parse_id, this.result.file);
       if (this.analysis !== current) return;
       this.semantics = s;
+      this.checks = checks;
       this.inspector.setSemantics(s);
       showMessages(this.view, [...this.result.messages, ...s.messages], this.map);
       this.drawProblems();
       if (this.bottom.current === "layout") this.drawLayout();
-      this.flow.load(s.flows);
-      if (this.bottom.current === "flow") this.flow.show();
+      this.loadFlows();
+      this.updateFlows();
     } catch (e) {
       if (this.analysis !== current) return;
       this.problemsEl.append(h("p", { class: "bad pad" }, errorText(e)));
@@ -223,7 +259,7 @@ export class FileView {
     this.view.focus();
   }
 
-  show(panel: "problems" | "layout" | "flow" | "xpath" | "tree"): void {
+  show(panel: "problems" | "layout" | "flow" | "data" | "xpath" | "tree"): void {
     if (panel === "tree") this.inspector.show("tree");
     else this.bottom.show(panel);
     if (panel === "xpath") {
@@ -250,6 +286,7 @@ export class FileView {
     showSelectedNode(this.view, null);
     this.inspector.inspect(offset);
     this.flow.cursor(offset);
+    this.data.cursor(offset);
     let inside: HTMLElement | null = null;
     for (const { item, row } of this.outlineItems) {
       row.classList.remove("selected");

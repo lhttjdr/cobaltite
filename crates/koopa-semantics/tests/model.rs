@@ -311,6 +311,27 @@ fn currency_signs() {
     assert_eq!(sized("DECIMAL-POINT IS COMMA", "\\\\\\9"), Some(4));
 }
 
+/// All as cobc 3.2 has them, see the example `compare_layouts`.
+#[test]
+fn gnucobol() {
+    let gnu = |data| layouts_for(data, Dialect::GnuCobol);
+    assert_eq!(gnu("01 A PIC 99 COMP. 01 B PIC 9(5) COMP-X. 01 C PIC 9(5) COMP-6. 01 D PIC X(3) COMP-5. 01 E INDEX. 01 F POINTER."), [
+        "A 0+1", "B 0+3", "C 0+3", "D 0+4", "E 0+4", "F 0+8",
+    ]);
+    assert_eq!(gnu("01 R. 02 A PIC 1(9). 02 B PIC 1(9) BIT. 02 C PIC 1 BIT."), ["R 0+12", "A 0+9", "B 9+2", "C 11+1"]);
+    // Slack bytes are in the group of the item, and not before it as with IBM.
+    let data = "01 R. 02 A PIC X. 02 G. 03 B PIC S9(9) COMP SYNC.";
+    assert_eq!(gnu(data), ["R 0+8", "A 0+1", "G 1+7", "B 4+4"]);
+    assert_eq!(layouts(data), ["R 0+8", "A 0+1", "G 4+4", "B 4+4"]);
+    // It is ignored for a group.
+    assert_eq!(gnu("01 R SYNC. 02 A PIC X. 02 B PIC S9(9) COMP."), ["R 0+5", "A 0+1", "B 1+4"]);
+    // The last item of a table goes to the end.
+    let data = "01 R. 02 T OCCURS 2. 03 A PIC S9(9) COMP SYNC. 03 B PIC X. 03 C PIC X.";
+    assert_eq!(gnu(data), ["R 0+16", "T 0+8 x2", "A 0+4", "B 4+1", "C 7+1"]);
+    // As long as a long of C.
+    assert_eq!(gnu("01 R. 02 A PIC X. 02 B SIGNED-LONG."), ["R ?", "A 0+1", "B ?"]);
+}
+
 #[test]
 fn fujitsu_and_hitachi_boundaries() {
     assert_eq!(layouts_for("01 R. 05 A PIC X. 05 B BINARY-LONG SYNC.", Dialect::Fujitsu), ["R 0+8", "A 0+1", "B 4+4"]);

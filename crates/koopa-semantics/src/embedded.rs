@@ -136,7 +136,7 @@ fn html(exec: &Rc<Tree>, out: &mut Vec<HostName>) {
 // -- CICS --------------------------------------------------------------------
 
 /// An option of a CICS command: its name, and the node with its value.
-fn cics_options(command: &Rc<Tree>) -> Vec<(String, Option<Rc<Tree>>)> {
+pub(crate) fn cics_options(command: &Rc<Tree>) -> Vec<(String, Option<Rc<Tree>>)> {
     let options = command.children_named("option");
     let read = options.iter().filter_map(|o| {
         let name = o.children().into_iter().find(|c| c.is_node())?;

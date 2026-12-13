@@ -1,5 +1,5 @@
-//! Executes random programs, and compares what they display with what they do
-//! when compiled by GnuCOBOL:
+//! Executes random programs, with arithmetic and with strings in turn, and
+//! compares what they display with what they do when compiled by GnuCOBOL:
 //!
 //!     cargo run --release -p koopa-interp --example fuzz_cobc -- <cobc> <work folder> [programs] [seed]
 //!
@@ -11,6 +11,9 @@
 //! zeros which were negative numbers, and whatever is in the half byte which
 //! COMP-3 items with an even number of digits do not use. It cuts off the wrong
 //! end of numbers for JUSTIFIED items, and takes 0.7 to be less than -103.9.
+//! INSPECT takes one phrase after the other instead of one character after the
+//! other, which shows if patterns overlap, and can count one too many for a
+//! phrase after LEADING.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -158,6 +161,107 @@ fn program(r: &mut Random) -> String {
     s
 }
 
+/// `"AB"`, of this length.
+fn literal(r: &mut Random, length: u64) -> String {
+    let text: String = (0..length).map(|_| *r.one(&['A', 'A', 'B', 'C', ',', ' '])).collect();
+    format!("\"{text}\"")
+}
+
+/// Up to one BEFORE and one AFTER.
+fn region(r: &mut Random) -> String {
+    let mut s = String::new();
+    for word in ["BEFORE", "AFTER"] {
+        if r.below(4) == 0 {
+            let length = 1 + r.below(2);
+            s += &format!(" {word} INITIAL {}", literal(r, length));
+        }
+    }
+    s
+}
+
+/// One with STRING, UNSTRING and INSPECT. All of the data is shown after each
+/// of them.
+fn text_program(r: &mut Random) -> String {
+    let mut s = String::from("IDENTIFICATION DIVISION.\nPROGRAM-ID. FUZZ.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n");
+    let sizes: Vec<u64> = (0..TEXTS).map(|_| 1 + r.below(14)).collect();
+    for (i, size) in sizes.iter().enumerate() {
+        s += &format!("01 X{i} PIC X({size}) VALUE SPACES.\n");
+    }
+    s += "01 J PIC X(5) JUSTIFIED RIGHT VALUE SPACES.\n01 D PIC X(2) VALUE SPACES.\n01 N PIC 9(3) VALUE 12.\n";
+    s += "01 P PIC 99 VALUE 1.\n01 C PIC 99 VALUE 0.\n01 K PIC 99 VALUE 0.\n01 L PIC 99 VALUE 0.\nPROCEDURE DIVISION.\nMAIN-PARA.\n";
+    let overflow = "ON OVERFLOW DISPLAY \"OVER\" NOT ON OVERFLOW DISPLAY \"FINE\"";
+    for line in 0..120 {
+        let x = r.below(TEXTS as u64) as usize;
+        let length = 1 + r.below(2);
+        let statement = match r.below(8) {
+            0 | 1 => format!("MOVE {} TO X{x}", literal(r, sizes[x])),
+            2 | 3 => {
+                let mut items = String::new();
+                for _ in 0..1 + r.below(3) {
+                    let y = (x as u64 + 1 + r.below(TEXTS as u64 - 1)) % TEXTS as u64;
+                    let item = r.one(&["X", "X", "N", "SPACE"]).replace('X', &format!("X{y}"));
+                    let delimiter = if r.below(2) == 0 { "SIZE".into() } else { literal(r, length) };
+                    items += &format!(" {item} DELIMITED BY {delimiter}");
+                }
+                let pointer = if r.below(2) == 0 { " WITH POINTER P" } else { "" };
+                format!("MOVE {} TO P STRING{items} INTO X{x}{pointer} {overflow} END-STRING", r.below(8))
+            }
+            4 | 5 => {
+                let mut delimiters: Vec<String> = Vec::new();
+                for _ in 0..r.below(4) {
+                    delimiters.push(format!("{}{}", r.one(&["", "ALL "]), literal(r, length)));
+                }
+                let by = if delimiters.is_empty() { String::new() } else { format!(" DELIMITED BY {}", delimiters.join(" OR ")) };
+                let mut into = String::new();
+                for _ in 0..1 + r.below(4) {
+                    into += &match r.below(5) {
+                        0 => " J".into(),
+                        _ => format!(" X{}", (x as u64 + 1 + r.below(TEXTS as u64 - 1)) % TEXTS as u64),
+                    };
+                    if !by.is_empty() && r.below(3) == 0 {
+                        into += " DELIMITER IN D COUNT IN C";
+                    }
+                }
+                let pointer = if r.below(2) == 0 { " WITH POINTER P" } else { "" };
+                format!("MOVE {} TO P UNSTRING X{x}{by} INTO{into}{pointer} TALLYING IN K {overflow} END-UNSTRING", r.below(8))
+            }
+            6 => {
+                let mut phrases = String::new();
+                for _ in 0..1 + r.below(3) {
+                    phrases += &match r.below(5) {
+                        0 => format!(" CHARACTERS BY \"*\"{}", region(r)),
+                        _ => {
+                            let (a, b) = (literal(r, length), literal(r, length));
+                            format!(" {} {a} BY {b}{}", r.one(&["ALL", "LEADING", "FIRST"]), region(r))
+                        }
+                    };
+                }
+                format!("INSPECT X{x} REPLACING{phrases}")
+            }
+            _ if r.below(3) == 0 => {
+                format!("INSPECT X{x} CONVERTING \"ABC, \" TO \"BA ,C\"{}", region(r))
+            }
+            _ => {
+                let mut phrases = String::new();
+                for counter in ["K", "L"].iter().take(1 + r.below(2) as usize) {
+                    if phrases.contains("LEADING") {
+                        break;
+                    }
+                    phrases += &match r.below(5) {
+                        0 => format!(" {counter} FOR CHARACTERS{}", region(r)),
+                        _ => format!(" {counter} FOR {} {}{}", r.one(&["ALL", "LEADING"]), literal(r, length), region(r)),
+                    };
+                }
+                format!("INSPECT X{x} TALLYING{phrases}")
+            }
+        };
+        s += &format!("  {statement}\n  DISPLAY \"{line}:\" X0 \"|\" X1 \"|\" X2 \"|\" X3 \"|\" J \"|\" D \"|\" N P C K L\n");
+        s += "  MOVE 0 TO K L\n";
+    }
+    s += "  STOP RUN.\n";
+    s
+}
+
 fn compiled(cobc: &Path, folder: &Path, source: &Path) -> Result<Vec<u8>, String> {
     let root = cobc.parent().and_then(Path::parent).ok_or("cobc is in no folder")?;
     let mut path = vec![root.join("bin")];
@@ -187,10 +291,10 @@ fn interpreted(source: &str) -> Result<Vec<u8>, String> {
     let tree = results.tree.filter(|_| results.valid).ok_or_else(|| format!("{:?}", results.errors))?;
     let model = koopa_semantics::analyze(&tree, Default::default());
     let options = koopa_ir::Options { dialect: Default::default(), utf8: true };
-    let program = koopa_ir::lower(&model, options)
+    let programs = koopa_ir::lower(&model, options)
         .map_err(|e| e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"))?;
     let mut out = Vec::new();
-    koopa_interp::run(&program, &mut out, &mut std::io::stderr()).map_err(|e| e.to_string())?;
+    koopa_interp::run(&programs, &mut out, &mut std::io::stderr()).map_err(|e| e.to_string())?;
     Ok(out)
 }
 
@@ -205,7 +309,9 @@ fn main() -> ExitCode {
     let seed: u64 = rest.get(1).and_then(|n| n.parse().ok()).unwrap_or(1);
     let (mut same, mut different) = (0, 0);
     for seed in seed..seed + programs {
-        let text = program(&mut Random(seed.wrapping_mul(0x1234_5678_9ABC_DEF1)));
+        let has_numbers = seed % 2 == 0;
+        let mut random = Random(seed.wrapping_mul(0x1234_5678_9ABC_DEF1));
+        let text = if has_numbers { program(&mut random) } else { text_program(&mut random) };
         let source = folder.join(format!("fuzz{seed}.cob"));
         if let Err(e) = std::fs::write(&source, &text) {
             eprintln!("{}: {e}", source.display());
@@ -230,7 +336,7 @@ fn main() -> ExitCode {
             if line.contains(|c: char| ('1'..='9').contains(&c)) { return line.into() }
             line.replace(['+', '-', 'C', 'R', 'D', 'B', ' '], "")
         };
-        let is_same = |a: &str, b: &str| a == b || no_sign(a.split_once(':').unwrap_or(("", a)).1) == no_sign(b.split_once(':').unwrap_or(("", b)).1);
+        let is_same = |a: &str, b: &str| a == b || has_numbers && no_sign(a.split_once(':').unwrap_or(("", a)).1) == no_sign(b.split_once(':').unwrap_or(("", b)).1);
         // Both have the same marks in them, also if bytes look like a line feed.
         let split = |out: &[u8]| -> Vec<String> { clean(out).split(|b| *b == b'\n').map(|l| l.escape_ascii().to_string()).collect() };
         let (theirs, ours) = (split(&theirs), split(&ours));

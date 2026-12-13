@@ -329,21 +329,24 @@ tr.selected .in-record span { background: var(--here); }
 .flow-node rect { fill: var(--side); stroke: var(--dim); }
 .flow-node.section rect { stroke-width: 2; }
 .flow-node text { font: 12px var(--mono); font-variant-ligatures: none; fill: var(--ink); }
-.flow-node .flow-section { fill: var(--dim); }
+.flow-node .flow-aside { fill: var(--dim); }
+.flow-node.store rect { fill: color-mix(in srgb, var(--land) 45%, var(--bg)); }
+.flow-node.store.dead rect { fill: var(--bg); }
 .flow-node .flow-mark { font-size: 10px; fill: var(--keyword); }
 .flow-node.dead rect { fill: var(--bg); stroke-dasharray: 4 3; }
 .flow-node.dead text { fill: var(--dim); }
 .flow-node.here rect { fill: var(--sand); stroke: var(--focus); }
-.flow-node.here text, .flow-node.here .flow-section, .flow-node.here .flow-mark { fill: var(--sand-ink); }
+.flow-node.here text, .flow-node.here .flow-aside, .flow-node.here .flow-mark { fill: var(--sand-ink); }
 .flow-node:focus-visible rect { stroke: var(--focus); stroke-width: 2.5; }
 .flow-link { --flow: var(--dim); }
-.flow-link.perform, marker.perform { --flow: var(--keyword); }
+.flow-link.perform, marker.perform, .flow-link.data, marker.data { --flow: var(--keyword); }
 .flow-link.goto, marker.goto { --flow: var(--bad); }
 marker.next { --flow: var(--dim); }
 marker path { fill: var(--flow); }
 .flow-link path { fill: none; }
 .flow-link .line { stroke: var(--flow); stroke-width: 1.3; }
 .flow-link.goto .line { stroke-dasharray: 7 3; }
+.flow-link.control .line { stroke-dasharray: 2 3; }
 .flow-link.next .line { stroke-dasharray: 2 3; stroke-width: 1.6; }
 .flow-link .target { stroke: transparent; stroke-width: 10; }
 .flow-link.goes { cursor: pointer; }

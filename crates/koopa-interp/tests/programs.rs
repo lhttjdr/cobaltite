@@ -4,16 +4,20 @@
 use koopa_interp::{run, Failure};
 use koopa_parser::{CobolParser, ParserConfig, SourceFormat};
 
-fn lowered(data: &str, procedure: &str) -> Result<koopa_ir::Program, Vec<String>> {
+fn lowered(data: &str, procedure: &str) -> Result<Vec<koopa_ir::Program>, Vec<String>> {
     let source = format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
          PROCEDURE DIVISION.\n{procedure}\n"
     );
+    lowered_source(&source)
+}
+
+fn lowered_source(source: &str) -> Result<Vec<koopa_ir::Program>, Vec<String>> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     }
-    let results = PARSER.with(|p| p.parse_string(&source));
+    let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let model = koopa_semantics::analyze(&results.tree.unwrap(), Default::default());
     let options = koopa_ir::Options { dialect: Default::default(), utf8: true };
@@ -37,7 +41,7 @@ fn fails(data: &str, procedure: &str, expected: &str) {
 
 #[track_caller]
 fn refused(data: &str, procedure: &str, expected: &str) {
-    let errors = lowered(data, procedure).map(|p| p.to_string()).unwrap_err();
+    let errors = lowered(data, procedure).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
 }
 
@@ -154,8 +158,8 @@ fn tables_and_parts() {
 fn what_is_wrong_is_not_hidden() {
     fails("01 N PIC 9(3) COMP-3.", "ADD 1 TO N.", "N does not have a valid number in it, but X\"0000\"");
     fails(N, "MOVE 0 TO N DIVIDE 1 BY N GIVING M.", "division by zero");
-    refused(N, "DISPLAY 'A' CALL 'X' DISPLAY Q.", "not supported: CALL 'X'");
-    refused(N, "DISPLAY 'A' CALL 'X' DISPLAY Q.", "Q is not defined");
+    refused(N, "DISPLAY 'A' ACCEPT N DISPLAY Q.", "not supported: ACCEPT N");
+    refused(N, "DISPLAY 'A' ACCEPT N DISPLAY Q.", "Q is not defined");
     refused("01 N PIC 9 VALUE 12.", "DISPLAY N.", "the VALUE does not fit the PICTURE");
     refused(N, "MOVE M TO N MOVE SPACES TO N.", "N is a number");
     refused("01 X PIC X(5).\n01 M PIC 9V9.", "MOVE M TO X.", "X cannot receive a number with decimals");
@@ -166,4 +170,219 @@ fn what_is_wrong_is_not_hidden() {
 fn return_code() {
     let p = lowered(N, "MOVE 12 TO RETURN-CODE STOP RUN.").unwrap();
     assert_eq!(run(&p, &mut Vec::new(), &mut Vec::new()).unwrap(), 12);
+}
+
+const T: &str = "01 T PIC X(10).\n01 P PIC 99.\n01 K PIC 99 VALUE 0.\n01 L PIC 99 VALUE 0.\n01 N PIC S9(3) VALUE -12.\n\
+                 01 A PIC X(3).\n01 B PIC X(3).\n01 D PIC X.\n01 C PIC 9.";
+
+#[test]
+fn string() {
+    let over = "ON OVERFLOW DISPLAY 'OVER' NOT ON OVERFLOW DISPLAY 'FINE' END-STRING DISPLAY T P";
+    let test = |statement: &str, expected: &str| {
+        check(T, &format!("MOVE ALL '-' TO T MOVE 2 TO P STRING {statement} {over}."), expected);
+    };
+    test("'A:B' 'C' DELIMITED BY ':' SPACE DELIMITED BY SIZE 'D' DELIMITED BY SIZE INTO T", "FINE\nAC D------02\n");
+    test("'AB' DELIMITED BY SIZE INTO T POINTER P", "FINE\n-AB-------04\n");
+    test("'ABCDEFGHIJ' DELIMITED BY SIZE INTO T POINTER P", "OVER\n-ABCDEFGHI11\n");
+    // The characters of a number are those it is stored as.
+    test("N DELIMITED BY SIZE INTO T", "FINE\n01r-------02\n");
+    check(T, "MOVE 11 TO P MOVE 'X' TO T STRING 'A' DELIMITED BY SIZE INTO T POINTER P DISPLAY T P.", "X         11\n");
+    refused("01 N PIC 9V9.\n01 T PIC X.", "STRING N DELIMITED BY SIZE INTO T.", "N has to be an integer");
+}
+
+#[test]
+fn unstring() {
+    let over = "ON OVERFLOW DISPLAY 'OVER' NOT ON OVERFLOW DISPLAY 'FINE' END-UNSTRING DISPLAY A '|' B '|' D C P K";
+    let test = |text: &str, rest: &str, expected: &str| {
+        let data = format!("MOVE ALL '-' TO A B D MOVE 0 TO C MOVE 1 TO P MOVE '{text}' TO T UNSTRING T {rest} {over}.");
+        check(T, &data, expected);
+    };
+    test("A,,B  C", "DELIMITED BY ',' OR ALL SPACE INTO A B TALLYING K", "OVER\nA  |   |-00102\n");
+    test("A,,B  C", "DELIMITED BY ALL ',' OR ALL SPACE INTO A DELIMITER D COUNT C B POINTER P", "OVER\nA  |B  |,10700\n");
+    test("ABCDEF", "INTO A B D", "OVER\nABC|DEF| 00100\n");
+    test("ABCDEF    ", "DELIMITED BY SPACES INTO A", "OVER\nABC|---|-00100\n");
+    test("ABCDEFGHI,", "DELIMITED BY ',' INTO A DELIMITER D B", "FINE\nABC|---|,00100\n");
+}
+
+#[test]
+fn inspect() {
+    let test = |statement: &str, expected: &str| {
+        check(T, &format!("MOVE 'AABBAACB' TO T INSPECT T {statement} DISPLAY T K L."), &format!("{expected}\n"));
+    };
+    test("TALLYING K FOR ALL 'AA' L FOR LEADING 'B' AFTER 'AA'", "AABBAACB  0202");
+    test("TALLYING K FOR ALL 'A' 'B' BEFORE 'C' L FOR CHARACTERS", "AABBAACB  0604");
+    // GnuCOBOL 3.2 has 09 here.
+    test("TALLYING K FOR LEADING 'A' L FOR CHARACTERS", "AABBAACB  0208");
+    test("REPLACING LEADING 'A' BY 'x' ALL 'B' BY 'y' AFTER 'AAC' FIRST 'B' BY 'z'", "xxzBAACy  0000");
+    test("REPLACING CHARACTERS BY ZERO BEFORE INITIAL 'C'", "000000CB  0000");
+    test("CONVERTING 'ABC ' TO 'abc.' AFTER INITIAL 'BB'", "AABBaacb..0000");
+    test("TALLYING K FOR ALL 'A' REPLACING ALL 'AA' BY SPACES", "  BB  CB  0400");
+    refused(T, "INSPECT T REPLACING ALL 'AB' BY 'C'.", "2 characters cannot be replaced by 1");
+    refused(T, "INSPECT N REPLACING ALL '0' BY '1'.", "N, which has a sign");
+}
+
+#[test]
+fn initialize() {
+    let data = "01 G.\n 02 A PIC X(2).\n 02 N PIC 9(3) COMP-3.\n 02 FILLER PIC X.\n 02 T OCCURS 2.\n  03 E PIC Z9.\n  \
+                03 B PIC X.\n 02 R REDEFINES T PIC X(6).\n 02 L PIC A.";
+    check(data, "MOVE ALL '7' TO G INITIALIZE G DISPLAY A N G(5:).", "  0007 0  0  \n");
+    check(data, "MOVE ALL '7' TO G INITIALIZE T(2) DISPLAY G(5:).", "7777 0 7\n");
+    let replacing = "INITIALIZE G REPLACING NUMERIC DATA BY 5 ALPHANUMERIC BY 'ab'";
+    check(data, &format!("MOVE ALL '7' TO G {replacing} DISPLAY A N G(5:)."), "ab005777a77a7\n");
+    refused(data, "INITIALIZE G REPLACING NUMERIC DATA BY SPACE.", "N is a number");
+}
+
+/// A program with sequential files. `@` is the folder in it.
+fn check_files(name: &str, text: &str, expected: &str, files: &[(&str, &[u8])]) {
+    let folder = std::env::temp_dir().join(format!("koopa-interp-{}-{name}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let source = text.replace('@', folder.to_str().unwrap());
+    let mut out = Vec::new();
+    let result = run(&lowered_source(&source).unwrap(), &mut out, &mut Vec::new());
+    if let Err(e) = result {
+        out.extend(e.to_string().split(" (").next().unwrap().bytes());
+    }
+    let found: Vec<_> = files.iter().map(|(n, _)| std::fs::read(folder.join(n)).unwrap()).collect();
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), expected);
+    for ((n, expected), found) in files.iter().zip(found) {
+        assert_eq!(String::from_utf8_lossy(&found), String::from_utf8_lossy(expected), "{n}");
+    }
+}
+
+const FILES: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+    SELECT L ASSIGN TO '@/l' ORGANIZATION IS LINE SEQUENTIAL STATUS S.\n\
+    SELECT Q ASSIGN TO '@/q' FILE STATUS IS S.\nSELECT R ASSIGN TO '@/r'.\n\
+    DATA DIVISION.\nFILE SECTION.\nFD L.\n01 LR. 02 LA PIC X(3). 02 LN PIC 99.\n\
+    FD Q RECORD CONTAINS 3 CHARACTERS.\n01 QR.\n 02 QA PIC X. 02 QN PIC 9(3) COMP-3.\nFD R.\n01 RR PIC X(4).\n\
+    WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 I PIC 99.\n01 W PIC X(6).\nPROCEDURE DIVISION.\nMAIN.\n";
+
+#[test]
+fn lines_of_a_file() {
+    let text = format!(
+        "{FILES} OPEN INPUT L DISPLAY S OPEN OUTPUT L\n\
+         PERFORM VARYING I FROM 1 BY 1 UNTIL I > 2 MOVE 'a' TO LA MOVE I TO LN WRITE LR END-PERFORM\n\
+         MOVE SPACES TO LR WRITE LR WRITE LR FROM 'xy' DISPLAY S CLOSE L OPEN INPUT L\n\
+         PERFORM UNTIL S = '10' READ L INTO W AT END DISPLAY 'END' NOT AT END DISPLAY '[' W ']' END-READ END-PERFORM\n\
+         READ L AT END DISPLAY 'NO' NOT AT END DISPLAY 'NO' END-READ DISPLAY S."
+    );
+    let expected = "35\n00\n[a  01 ]\n[a  02 ]\n[      ]\n[xy    ]\nEND\n46\n";
+    check_files("lines", &text, expected, &[("l", b"a  01\na  02\n\nxy\n")]);
+}
+
+#[test]
+fn records_of_a_file() {
+    let text = format!(
+        "{FILES} OPEN OUTPUT Q PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 MOVE I TO QN MOVE 'a' TO QA WRITE QR END-PERFORM\n\
+         CLOSE Q OPEN I-O Q READ Q READ Q MOVE 'b' TO QA REWRITE QR DISPLAY S REWRITE QR DISPLAY S CLOSE Q\n\
+         OPEN EXTEND Q MOVE 'c' TO QA WRITE QR. P. CLOSE Q DISPLAY S."
+    );
+    check_files("records", &text, "00\n43\n00\n", &[("q", b"a\x00\x1Fa\x00\x3Fb\x00\x2Fc\x00\x2F")].map(|(n, _)| {
+        (n, &b"a\x00\x1Fb\x00\x2Fa\x00\x3Fc\x00\x2F"[..])
+    }));
+}
+
+#[test]
+fn pages_and_what_goes_wrong() {
+    // What was written is there, also without a CLOSE.
+    let text = format!(
+        "{FILES} OPEN OUTPUT R WRITE RR FROM 'A' AFTER PAGE WRITE RR FROM 'B' AFTER ADVANCING 2 LINES\n\
+         WRITE RR FROM 'C' MOVE 'D' TO RR WRITE RR BEFORE 1 LINE DISPLAY 'X' OPEN INPUT Q DISPLAY S OPEN OUTPUT R."
+    );
+    let expected = "X\n35\n25:92: opening R";
+    check_files("pages", &text, expected, &[("r", b"\x0CA   \n\nB   \nC   D   \n")]);
+    // The end of a file is an error if nothing is there for it.
+    let text = format!("{FILES} OPEN OUTPUT R CLOSE R OPEN INPUT R READ R AT END DISPLAY 'E' END-READ\nCLOSE R OPEN INPUT R READ R.");
+    check_files("end", &text, "E\n25:22: reading R", &[]);
+}
+
+#[test]
+fn what_files_cannot_do() {
+    let refused = |text: String, expected: &str| {
+        let errors = lowered_source(&text).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused(format!("{FILES} OPEN INPUT R WRITE RR AFTER PAGE."), "reading a file which is written with ADVANCING");
+    refused(format!("{FILES} OPEN I-O L."), "I-O for a file which is LINE SEQUENTIAL");
+    refused(FILES.replace("STATUS S.", "STATUS S ACCESS RANDOM.") + " STOP RUN.", "ACCESS RANDOM");
+    refused(FILES.replace("ORGANIZATION IS LINE SEQUENTIAL", "ORGANIZATION INDEXED RECORD KEY LA") + " STOP RUN.", "INDEXED");
+}
+
+/// Several programs, each with its name, its data and its procedure division
+/// from after these words.
+fn programs(all: &[(&str, &str, &str)]) -> Vec<koopa_ir::Program> {
+    let source = |(name, data, code): &(&str, &str, &str)| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\n{data}\nPROCEDURE DIVISION{code}\n\
+             END PROGRAM {}.\n",
+            name.split(' ').next().unwrap()
+        )
+    };
+    koopa_ir::join(all.iter().map(|p| lowered_source(&source(p)).unwrap()).collect())
+}
+
+fn outcome(all: &[(&str, &str, &str)]) -> (String, Result<i32, String>) {
+    let mut out = Vec::new();
+    let result = run(&programs(all), &mut out, &mut Vec::new()).map_err(|e| match e {
+        Failure::Program { program, text, .. } => format!("{program}: {text}"),
+        Failure::Output(e) => e.to_string(),
+    });
+    (String::from_utf8(out).unwrap(), result)
+}
+
+const X: &str = "LINKAGE SECTION. 01 X PIC 9(4).";
+const MAIN: &str = "WORKING-STORAGE SECTION. 01 N PIC 9(4) VALUE 10. 01 NAME PIC X(8) VALUE 'sub'. 01 C PIC X.";
+
+#[test]
+fn calls() {
+    let adds = ("SUB", X, " USING X. ADD 1 TO X MOVE 4 TO RETURN-CODE.");
+    let code = ". CALL 'SUB' USING N CALL NAME USING BY CONTENT N DISPLAY N RETURN-CODE STOP RUN.";
+    assert_eq!(outcome(&[("M", MAIN, code), adds]), ("0011+0004\n".into(), Ok(4)));
+    // EXIT PROGRAM does nothing in the main program. For GnuCOBOL the NOT
+    // belongs to the first DISPLAY, which IBM does not have it for.
+    let code = ". CALL 'NONE' ON EXCEPTION DISPLAY 'E' NOT ON EXCEPTION DISPLAY 'C' END-CALL EXIT PROGRAM DISPLAY 'M'\n\
+                CALL 'SUB' USING N ON EXCEPTION DISPLAY 'E' NOT ON EXCEPTION DISPLAY 'C' END-CALL.";
+    assert_eq!(outcome(&[("M", MAIN, code), adds]), ("E\nM\nC\n".into(), Ok(4)));
+    let stops = ("SUB", X, " USING X. MOVE 3 TO RETURN-CODE STOP RUN.");
+    assert_eq!(outcome(&[("M", MAIN, ". CALL 'SUB' USING N DISPLAY 'NO'."), stops]), (String::new(), Ok(3)));
+}
+
+#[test]
+fn data_between_calls() {
+    let data = format!("WORKING-STORAGE SECTION. 01 W PIC 9 VALUE 0. LOCAL-STORAGE SECTION. 01 L PIC 9 VALUE 0. {X}");
+    let code = " USING X. ADD 1 TO W L DISPLAY W L NO ADVANCING.";
+    let main = ". CALL 'SUB' USING N CALL 'SUB' USING N CANCEL 'SUB' 'NONE' CALL 'SUB' USING N.";
+    assert_eq!(outcome(&[("M", MAIN, main), ("SUB", &data, code)]).0, "112111");
+    assert_eq!(outcome(&[("M", MAIN, main), ("SUB INITIAL", &data, code)]).0, "111111");
+}
+
+#[test]
+fn nested_programs() {
+    let inner = |name: &str, body: &str| format!("IDENTIFICATION DIVISION. PROGRAM-ID. {name}.\nPROCEDURE DIVISION. {body}");
+    let main = format!(
+        ". CALL 'A'. CALL 'B'.\n{} DISPLAY 'A'. CALL 'C'. CALL 'B'.\n{} DISPLAY 'C'. CALL 'B'.\nEND PROGRAM C.\nEND PROGRAM A.\n\
+         {} DISPLAY 'B'. CALL 'A' ON EXCEPTION DISPLAY '-' END-CALL.\nEND PROGRAM B.",
+        inner("A", ""),
+        inner("C", ""),
+        inner("B COMMON", "")
+    );
+    // B cannot call A, which is not COMMON.
+    assert_eq!(outcome(&[("M", MAIN, &main)]).0, "A\nC\nB\n-\nB\n-\nB\n-\n");
+}
+
+#[test]
+fn calls_which_go_wrong() {
+    let fails = |main: &str, sub: &str, expected: &str| {
+        let (_, result) = outcome(&[("M", MAIN, main), ("SUB", X, sub)]);
+        assert_eq!(result.unwrap_err(), expected);
+    };
+    fails(". CALL 'NONE'.", " USING X. EXIT.", "0: there is no program \"NONE\"");
+    fails(". CALL 'SUB'.", " USING X. ADD 1 TO X.", "1: X is used, but the program was called without it");
+    let short = "1: X goes up to byte 4, but the program was called with something of 1 bytes";
+    fails(". CALL 'SUB' USING C.", " USING X. ADD 1 TO X.", short);
+    fails(". CALL 'SUB' USING N.", " USING X. CALL 'M'.", "1: M is called again before it came back, but it is not RECURSIVE");
+    // The rest of the record can be used as well.
+    let data = "WORKING-STORAGE SECTION. 01 G. 02 A PIC X(2) VALUE '12'. 02 B PIC X(2) VALUE '34'.";
+    let (out, _) = outcome(&[("M", data, ". CALL 'SUB' USING A."), ("SUB", X, " USING X. DISPLAY X.")]);
+    assert_eq!(out, "1234\n");
 }

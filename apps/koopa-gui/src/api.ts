@@ -7,7 +7,7 @@ export type ParseId = number;
 export type SourceFormat = "fixed" | "free" | "variable" | "tandem" | "auto";
 
 /** The compiler whose storage rules apply. */
-export type Dialect = "ibm" | "mf" | "fujitsu" | "fujitsu64" | "hitachi" | "hitachi64";
+export type Dialect = "ibm" | "mf" | "fujitsu" | "fujitsu64" | "hitachi" | "hitachi64" | "gc";
 
 /** Their names, which are the same in all languages. */
 export const DIALECTS: [Dialect, string][] = [
@@ -17,6 +17,7 @@ export const DIALECTS: [Dialect, string][] = [
   ["fujitsu64", "Fujitsu NetCOBOL (64-bit)"],
   ["hitachi", "Hitachi COBOL2002 (32-bit)"],
   ["hitachi64", "Hitachi COBOL2002 (64-bit)"],
+  ["gc", "GnuCOBOL (64-bit)"],
 ];
 /** Whose syntax to check, if not that of the compiler. The names are those in
  * crates/koopa-grammars/src/dialects.rs. */
@@ -244,10 +245,38 @@ export interface FlowLink {
   reached: boolean;
 }
 
+export type StoreKind = "file" | "sortfile" | "cicsfile" | "table" | "cursor" | "dynamicsql" | "queue" | "container"
+  | "segment" | "map" | "terminal" | "program" | "sqlprocedure" | "transaction";
+
+/** Something outside of a program which holds or takes data. */
+export interface DataStore {
+  kind: StoreKind;
+  /** May be empty. */
+  name: string;
+  /** What a file is assigned to, or the channel of a container. */
+  detail: string;
+  place: Place | null;
+}
+
+/** Between a section or paragraph and a store. Neither way if only control goes there. */
+export interface DataTransfer {
+  /** In `ProgramFlow.nodes` and `stores`. */
+  node: number;
+  store: number;
+  reads: boolean;
+  writes: boolean;
+  /** It is not known what the program which is called does: it may be less. */
+  unsure: boolean;
+  places: Place[];
+  reached: boolean;
+}
+
 export interface ProgramFlow {
   program: string;
   nodes: FlowNode[];
   links: FlowLink[];
+  stores: DataStore[];
+  transfers: DataTransfer[];
   /** If not, there may be more links. */
   complete: boolean;
 }

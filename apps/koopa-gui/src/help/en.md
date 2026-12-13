@@ -17,8 +17,9 @@ exclude = ["src/old/**"]
 
 [source]
 format = "fixed"       # fixed, free, variable, tandem or auto
-dialect = "ibm"        # whose storage rules apply: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64
+dialect = "ibm"        # whose storage rules apply: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64, gc
 strict = false         # true: warn about syntax which that compiler does not have
+syntax = ""            # for strict, if not the dialect above: ISO:1985, IBM:6.2, MF:12, ACU, ...
 sql = "none"           # the SQL precompiler: none, oracle, db2 or hirdb
 encoding = "UTF-8"     # or GBK, Shift_JIS, ...
 
@@ -77,6 +78,15 @@ in the project, and the copybooks which were not found.
   the right, GO TO and going on to what is next downwards. What is never
   executed is grey. Click a paragraph or a line to go to its source; Ctrl and
   the wheel zoom, dragging moves the picture, **Enlarge** hides the source.
+- **Data** draws where data comes from and goes to: files, also by way of
+  reports, SQL tables, CICS files, queues, containers and maps, segments of
+  IMS, ACCEPT and DISPLAY, and other programs. What is only read is at the
+  left, the rest at the right. **Whole program** puts all paragraphs into one
+  box. What a program which is called does with its arguments is known if it is
+  in the project; otherwise the lines go both ways, and say so when pointed at.
+  The tables of dynamic SQL are shown if its text is a literal, or an item
+  which only gets literals by VALUE and MOVE. Segments are only shown for EXEC
+  DLI, not for calls of CBLTDLI.
 - **XPath** queries the syntax tree, for example `//paragraph/paragraphName`
   or `count(//dataDescriptionEntry)`.
 

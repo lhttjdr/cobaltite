@@ -59,6 +59,9 @@ export class Project {
     return isBuiltIn(path) ? `${basename(path)} (${t.file.builtIn})` : this.fileAt(path)?.relative ?? path;
   }
 
+  /** How often the calls between programs were checked. */
+  checks = 0;
+
   // --- indexing ---------------------------------------------------------------
 
   start(): void {
@@ -74,6 +77,7 @@ export class Project {
 
   /** Takes in what there is to report about calls between programs. */
   callsChecked(found: [string, Message[]][]): void {
+    this.checks++;
     const of = new Map(found);
     for (const [file, e] of this.index) {
       const between = of.get(file) ?? [];

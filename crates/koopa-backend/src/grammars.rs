@@ -36,6 +36,13 @@ pub struct GrammarCache {
     current: Option<(Key, Rc<GrammarSet>)>,
 }
 
+impl GrammarCache {
+    /// The grammars which were used last.
+    pub fn latest(&self) -> Option<Rc<GrammarSet>> {
+        self.current.as_ref().map(|(_, set)| set.clone())
+    }
+}
+
 /// The grammar folder of the settings, if any.
 pub fn grammar_dir(settings: &ParserSettings) -> Option<PathBuf> {
     let dir = settings.grammar_dir.trim();

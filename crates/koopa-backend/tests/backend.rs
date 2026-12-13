@@ -452,6 +452,55 @@ fn whole_cobol85_suite() {
 }
 
 #[test]
+fn data_in_and_out_of_a_program() {
+    let b = KoopaBackend::new();
+    let text = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO INDD.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R PIC X(80).
+       PROCEDURE DIVISION.
+       MAIN SECTION.
+       P1.
+           READ F.
+           CALL 'SUB' USING R.
+           STOP RUN.
+       P2.
+           DISPLAY R.
+";
+    let r = b.parse_text("t.cbl", text.to_string(), &ParserSettings::default()).unwrap();
+    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let flow = &s.flows[0];
+    let of = |p: &Place| r.text.chars().skip(p.start.unwrap()).take(p.end.unwrap() - p.start.unwrap()).collect::<String>();
+    let found: Vec<_> = flow
+        .transfers
+        .iter()
+        .map(|t| {
+            let store = &flow.stores[t.store];
+            let node = flow.nodes[t.node].name.as_deref().unwrap();
+            (node, store.kind, store.name.as_str(), t.reads, t.writes, t.reached, t.places[0].line.unwrap())
+        })
+        .collect();
+    use koopa_api::StoreKind::*;
+    assert_eq!(
+        found,
+        [
+            ("P1", File, "F", true, false, true, 14),
+            ("P1", Program, "SUB", true, true, true, 15),
+            ("P2", Terminal, "", false, true, false, 18),
+        ]
+    );
+    assert_eq!(flow.stores[0].detail, "INDD");
+    assert!(of(flow.stores[0].place.as_ref().unwrap()).contains('F'));
+    assert_eq!(of(&flow.transfers[0].places[0]), "READ F");
+}
+
+#[test]
 fn semantics_of_a_program_with_a_copybook() {
     let b = KoopaBackend::new();
     let dir = temp_dir("semantics");

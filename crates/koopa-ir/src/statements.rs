@@ -16,7 +16,7 @@ type Part = crate::syntax::Part;
 
 /// Where statements go to which do not go to the next one.
 #[derive(Clone, Copy)]
-struct Context {
+pub(crate) struct Context {
     procedure: Option<ProcedureId>,
     next_sentence: BlockId,
     /// For the innermost inline PERFORM: after it, and its next iteration.
@@ -64,17 +64,17 @@ struct Varying {
 impl Lowerer<'_> {
     // -- blocks --------------------------------------------------------------
 
-    fn block(&mut self) -> BlockId {
+    pub fn block(&mut self) -> BlockId {
         self.blocks.push(Block { operations: Vec::new(), end: End::Stop, end_position: Position::default() });
         self.blocks.len() - 1
     }
 
-    fn add(&mut self, operation: Operation, node: &Tree) {
+    pub fn add(&mut self, operation: Operation, node: &Tree) {
         self.blocks[self.current].operations.push((operation, position(node)));
     }
 
     /// Ends the current block, and goes on with another one.
-    fn end(&mut self, end: End, node: &Tree, next: BlockId) {
+    pub fn end(&mut self, end: End, node: &Tree, next: BlockId) {
         let block = &mut self.blocks[self.current];
         (block.end, block.end_position) = (end, position(node));
         self.current = next;
@@ -89,12 +89,8 @@ impl Lowerer<'_> {
             self.starts.push(start);
             self.ends.push(end);
         }
-        for h in division.children_named("header") {
-            if upper(&h).trim_end_matches(['.', ' ']) != "PROCEDURE DIVISION" {
-                self.fail(unsupported::<()>(&h).unwrap_err());
-            }
-        }
         self.contents(division, None);
+        self.blocks[self.current].end = End::Leave { or: None };
     }
 
     /// The sentences, paragraphs and sections which are in a node. All are in
@@ -162,13 +158,31 @@ impl Lowerer<'_> {
                 self.leave(End::Jump(context.next_sentence), &s);
                 Ok(())
             }
+            "initializeStatement" => self.initialize(&s),
+            "stringStatement" => {
+                self.string(&s)?;
+                self.phrases(&s, "onOverflow", "notOnOverflow", context);
+                Ok(())
+            }
+            "unstringStatement" => {
+                self.unstring(&s)?;
+                self.phrases(&s, "onOverflow", "notOnOverflow", context);
+                Ok(())
+            }
+            "inspectStatement" => self.inspect(&s),
+            "openStatement" => self.open(&s),
+            "closeStatement" => self.close(&s),
+            "readStatement" => self.read(&s, context),
+            "writeStatement" => self.write(&s),
+            "rewriteStatement" => self.rewrite(&s),
+            "callStatement" => self.call(&s, context),
+            "cancelStatement" => self.cancel(&s),
             "stopStatement" if upper(&s) == "STOP RUN" => {
                 self.leave(End::Stop, &s);
                 Ok(())
             }
-            // There are no parameters, so this is a main program.
             "gobackStatement" if upper(&s) == "GOBACK" => {
-                self.leave(End::Stop, &s);
+                self.leave(End::Leave { or: None }, &s);
                 Ok(())
             }
             _ => unsupported(&s),
@@ -190,7 +204,7 @@ impl Lowerer<'_> {
         let mut to = Vec::new();
         for n in all {
             let place = self.place(&n)?;
-            check_move(&from, &place, &n)?;
+            check_move(&from, &place.name, &place.kind, &n)?;
             to.push(place);
         }
         self.add(Operation::Move { from, to }, s);
@@ -229,7 +243,7 @@ impl Lowerer<'_> {
             let first = self.condition_values(i)?.into_iter().next();
             let (Some(first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
             let place = self.conditional_variable(target, i)?;
-            check_move(&first.low, &place, target)?;
+            check_move(&first.low, &place.name, &place.kind, target)?;
             self.add(Operation::Move { from: first.low, to: vec![place] }, s);
             return Ok(());
         }
@@ -264,6 +278,7 @@ impl Lowerer<'_> {
                     _ => return unsupported(&n),
                 },
                 "end" => {}
+                "notOnException" if self.taken.iter().any(|t| Rc::ptr_eq(t, &n)) => {}
                 _ => return unsupported(s),
             }
         }
@@ -420,12 +435,16 @@ impl Lowerer<'_> {
     }
 
     fn on_size_error(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
-        if !has_size_error(s) {
-            return Ok(());
-        }
-        let body = |n: &str| s.child_named(n).and_then(|p| p.child_named("nestedStatements"));
-        self.branch(Condition::SizeError, body("onSizeError"), body("notOnSizeError"), s, context);
+        self.phrases(s, "onSizeError", "notOnSizeError", context);
         Ok(())
+    }
+
+    /// What is done if the statement failed, and if not.
+    fn phrases(&mut self, s: &Rc<Tree>, failed: &str, succeeded: &str, context: Context) {
+        let body = |n: &str| s.child_named(n).and_then(|p| p.child_named("nestedStatements"));
+        if s.has_child(failed) || s.has_child(succeeded) {
+            self.branch(Condition::Failed, body(failed), body(succeeded), s, context);
+        }
     }
 
     // -- conditional statements ----------------------------------------------
@@ -436,11 +455,17 @@ impl Lowerer<'_> {
         let (yes_start, no_start) = (start_of(self, &yes), start_of(self, &no));
         self.end(End::Branch { condition, yes: yes_start, no: no_start }, s, after);
         for (start, body) in [(yes_start, yes), (no_start, no)] {
-            if let Some(body) = body {
-                self.current = start;
-                self.statements(&body, context);
-                self.end(End::Jump(after), s, after);
-            }
+            self.body(start, body, after, s, context);
+        }
+    }
+
+    /// The statements of a phrase, if there are any: from `start`, and then on
+    /// to `after`.
+    pub fn body(&mut self, start: BlockId, body: Option<Rc<Tree>>, after: BlockId, s: &Tree, context: Context) {
+        if let Some(body) = body {
+            self.current = start;
+            self.statements(&body, context);
+            self.end(End::Jump(after), s, after);
         }
     }
 
@@ -683,8 +708,12 @@ impl Lowerer<'_> {
     fn exit(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let is_section = |p: ProcedureId| self.program.procedures[p].is_section;
         let target = match upper(s).as_str() {
-            // It does nothing in a program which was not called.
-            "EXIT" | "EXIT PROGRAM" => return Ok(()),
+            "EXIT" => return Ok(()),
+            "EXIT PROGRAM" => {
+                let next = self.block();
+                self.end(End::Leave { or: Some(next) }, s, next);
+                return Ok(());
+            }
             "EXIT PARAGRAPH" => context.procedure.filter(|&p| !is_section(p)).map(|p| self.ends[p]),
             "EXIT SECTION" => {
                 let section = context.procedure.map(|p| self.program.procedures[p].section.unwrap_or(p));
@@ -700,7 +729,7 @@ impl Lowerer<'_> {
     }
 }
 
-fn part(node: &Rc<Tree>, name: &str) -> Result<Rc<Tree>> {
+pub(crate) fn part(node: &Rc<Tree>, name: &str) -> Result<Rc<Tree>> {
     node.child_named(name).map_or_else(|| unsupported(node), Ok)
 }
 
@@ -713,8 +742,8 @@ fn sum(all: Vec<Expression>, node: &Tree) -> Result<Expression> {
 }
 
 /// Whether the sending item or literal can be moved to the receiving item.
-fn check_move(from: &Operand, to: &Place, node: &Tree) -> Result<()> {
-    let target_is_number = match &*to.kind {
+pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -> Result<()> {
+    let target_is_number = match kind {
         Kind::Number(_) => true,
         Kind::Edited(e) => e.is_numeric,
         _ => false,
@@ -723,7 +752,7 @@ fn check_move(from: &Operand, to: &Place, node: &Tree) -> Result<()> {
         if target_is_number || scale <= 0 {
             Ok(())
         } else {
-            error(node, format!("{} cannot receive a number with decimals", to.name))
+            error(node, format!("{name} cannot receive a number with decimals"))
         }
     };
     match from {
@@ -737,7 +766,7 @@ fn check_move(from: &Operand, to: &Place, node: &Tree) -> Result<()> {
         },
         Operand::Figurative(Figurative::Zero) | Operand::Text(_) => Ok(()),
         Operand::Figurative(_) if target_is_number => {
-            error(node, format!("{} is a number, which cannot receive this constant", to.name))
+            error(node, format!("{name} is a number, which cannot receive this constant"))
         }
         Operand::Figurative(_) => Ok(()),
     }

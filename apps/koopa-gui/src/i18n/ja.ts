@@ -96,6 +96,7 @@ export const ja: Messages = {
     tabProblems: "問題",
     tabLayout: "レイアウト",
     tabFlow: "フロー",
+    tabData: "データフロー",
     tabXPath: "XPath",
     enlarge: "拡大",
     showSource: "ソースを表示",
@@ -143,6 +144,19 @@ export const ja: Messages = {
     smaller: "縮小（Ctrl+ホイール）",
     fit: "全体",
     fitHint: "全体を表示",
+  },
+
+  data: {
+    flow: "データ",
+    control: "呼び出し・起動のみ",
+    unsure: "呼び出し先が引数をどう使うかは不明",
+    whole: "プログラム全体",
+    wholeHint: "段落に分けず、プログラムを 1 つの箱で表示",
+    none: "ファイル、表、画面、ほかのプログラムは使われていません。",
+    kinds: {
+      file: "ファイル", sortfile: "整列ファイル", cicsfile: "CICS ファイル", table: "表", cursor: "カーソル", dynamicsql: "動的 SQL",
+      queue: "キュー", container: "コンテナー", segment: "セグメント", map: "マップ", terminal: "ACCEPT / DISPLAY", program: "プログラム", sqlprocedure: "ストアドプロシージャ", transaction: "トランザクション",
+    },
   },
 
   xpath: {
@@ -285,6 +299,7 @@ export const ja: Messages = {
     xpath: "XPath で検索",
     layout: "レコードレイアウトを表示",
     flow: "制御フローを表示",
+    data: "データフローを表示",
     tree: "構文木を表示",
     start: "スタートページ",
     closeProject: "プロジェクトを閉じる",

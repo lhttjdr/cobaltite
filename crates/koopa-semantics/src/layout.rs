@@ -9,7 +9,7 @@ use crate::*;
 pub(crate) fn compute(p: &mut Program, dialect: Dialect) {
     let records: Vec<ItemId> =
         (0..p.items.len()).filter(|&i| p.items[i].parent.is_none() && p.items[i].level != 66).collect();
-    let mut l = Layouter { p, dialect, bits: HashMap::new() };
+    let mut l = Layouter { p, dialect, bits: HashMap::new(), table_alignment: 1 };
     for r in records {
         l.place(r, Some(0), false);
     }
@@ -22,6 +22,8 @@ struct Layouter<'a> {
     /// Where in their first byte the USAGE BIT items start which do not start
     /// with it.
     bits: HashMap<ItemId, u64>,
+    /// For GnuCOBOL: what the occurrences of the group have to be aligned to.
+    table_alignment: u64,
 }
 
 impl Layouter<'_> {
@@ -65,7 +67,7 @@ impl Layouter<'_> {
         if item.picture.is_none() && !item.usage.is_self_describing() && node.has_child("pictureClause") {
             return None; // Reported when parsing the picture.
         }
-        let known = self.dialect == Dialect::Ibm || self.dialect.is_fujitsu();
+        let known = matches!(self.dialect, Dialect::Ibm | Dialect::GnuCobol) || self.dialect.is_fujitsu();
         if item.synchronized && !known && sync_alignment(&item.usage, 8, self.dialect) > 1 {
             let text = format!("where {name} is aligned depends on compiler settings (SYNCHRONIZED)");
             self.p.issue(Certainty::Unsure, &node, text);
@@ -85,6 +87,9 @@ impl Layouter<'_> {
     }
 
     fn group(&mut self, id: ItemId, start: Option<u64>, moves: bool) -> Option<u64> {
+        if self.dialect == Dialect::GnuCobol {
+            return self.group_of_gnucobol(id, start, moves);
+        }
         let children = self.p.items[id].children.clone();
         let mut next = start;
         let mut moves = moves;
@@ -137,6 +142,52 @@ impl Layouter<'_> {
         Some(size)
     }
 
+    /// Slack bytes always go directly before the item which needs them, so
+    /// within its group. Items which redefine others are not aligned, and bits
+    /// do not share a byte.
+    fn group_of_gnucobol(&mut self, id: ItemId, start: Option<u64>, moves: bool) -> Option<u64> {
+        let mut next = start;
+        let mut moves = moves;
+        self.table_alignment = 1;
+        for c in self.p.items[id].children.clone() {
+            let (at, moved) = match self.p.items[c].redefines {
+                Some(t) => {
+                    let l = self.p.items[t].layout;
+                    (l.map(|l| l.offset), l.is_some_and(|l| l.moves))
+                }
+                None if self.p.items[c].after_gap => (None, moves),
+                None if self.p.items[c].is_group() => (next, moves),
+                None => {
+                    let alignment = self.alignment(c);
+                    self.table_alignment = self.table_alignment.max(alignment);
+                    (next.map(|n| n.next_multiple_of(alignment)), moves)
+                }
+            };
+            self.place(c, at, moved);
+            let end = self.p.items[c].layout.map(|l| l.offset + l.total());
+            next = next.zip(end).map(|(n, e)| n.max(e));
+            moves |= self.has_variable_table(c);
+        }
+        if self.p.items[id].incomplete {
+            return None;
+        }
+        let size = next? - start?;
+        // This only knows what is in the last group within this one and after
+        // it, and it moves the last item to the end.
+        let slack = size.next_multiple_of(self.table_alignment) - size;
+        if slack > 0 && self.p.items[id].occurs.is_some_and(|o| o.max.is_some_and(|m| m > 1)) {
+            let mut last = id;
+            while let Some(&c) = self.p.items[last].children.last() {
+                last = c;
+            }
+            if let Some(l) = &mut self.p.items[last].layout {
+                l.offset += slack;
+            }
+            return Some(size + slack);
+        }
+        Some(size)
+    }
+
     /// The bits of an item which follows others without going to the next
     /// byte, i.e. USAGE BIT without SYNCHRONIZED.
     fn packed_bits(&self, id: ItemId) -> Option<u64> {
@@ -177,6 +228,10 @@ impl Layouter<'_> {
     fn alignment(&self, id: ItemId) -> u64 {
         let item = &self.p.items[id];
         if !item.synchronized {
+            return 1;
+        }
+        // GnuCOBOL ignores the clause of a group.
+        if self.dialect == Dialect::GnuCobol && !item.node.has_child("synchronizedClause") {
             return 1;
         }
         size_of(item.picture.as_ref(), &item.usage, item.sign, self.dialect)
