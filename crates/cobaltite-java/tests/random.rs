@@ -59,7 +59,7 @@ fn data() {
     check("data", |r, name| {
         let (mut data, mut scales) = (String::new(), Vec::new());
         for i in 0..NUMBERS {
-            let usage = r.one(&["", "", "SIGN LEADING SEPARATE", "COMP-3", "COMP-3", "COMP", "COMP-5"]);
+            let usage = r.one(&["", "SIGN LEADING", "SIGN TRAILING SEPARATE", "SIGN LEADING SEPARATE", "COMP-3", "COMP-3", "COMP", "COMP-5"]);
             let digits = if usage == "COMP-5" { 5 + r.below(5) } else { 1 + r.below(14) };
             let scale = if r.below(2) == 0 { 0 } else { r.below(digits + 1).min(6) };
             // Those of the interpreter wrap around in all sizes.
@@ -253,8 +253,6 @@ struct Field {
     /// None for characters, or else the digits, those after the point, and
     /// whether it has a sign.
     number: Option<(u64, u64, bool)>,
-    /// It has its sign at the end, so that DISPLAY is not supported.
-    trailing: bool,
     /// It can have characters which are no number.
     has_digits: bool,
 }
@@ -277,16 +275,16 @@ impl Field {
 /// The description of an item, where `@` stands for the start of its name.
 fn item(r: &mut Random, level: u32, name: String, times: &str, occurs: u64) -> (String, Field) {
     if r.below(4) == 0 {
-        return (format!(" {level} @{name} PIC X({}){times}.\n", 1 + r.below(6)), Field { name, occurs, number: None, trailing: false, has_digits: false });
+        return (format!(" {level} @{name} PIC X({}){times}.\n", 1 + r.below(6)), Field { name, occurs, number: None, has_digits: false });
     }
-    let usages = ["", "", "SIGN LEADING SEPARATE", "SIGN TRAILING SEPARATE", "COMP-3", "COMP-3", "COMP", "COMP-5"];
+    let usages = ["", "", "SIGN LEADING", "SIGN LEADING SEPARATE", "SIGN TRAILING SEPARATE", "COMP-3", "COMP-3", "COMP", "COMP-5"];
     let usage = r.one(&usages);
     let digits = if usage == "COMP-5" { 5 + r.below(5) } else { 1 + r.below(14) };
     let scale = if usage == "COMP-5" { 0 } else { r.below(digits).min(r.below(5)) };
     let signed = usage.starts_with("SIGN") || usage == "COMP-5" || r.below(2) == 0;
     let (sign, after) = (if signed { "S" } else { "" }, if scale > 0 { format!("V9({scale})") } else { String::new() });
     let text = format!(" {level} @{name} PIC {sign}9({}){after} {usage}{times}.\n", digits - scale);
-    (text, Field { name, occurs, number: Some((digits, scale, signed)), trailing: usage.contains("TRAILING"), has_digits: !["COMP", "COMP-5"].contains(&usage) })
+    (text, Field { name, occurs, number: Some((digits, scale, signed)), has_digits: !["COMP", "COMP-5"].contains(&usage) })
 }
 
 fn layout(r: &mut Random) -> (String, Vec<Field>) {
@@ -339,8 +337,7 @@ fn with_records(r: &mut Random, name: String, has_views: bool) -> Vec<String> {
         let one = |f: &Field| (1..=f.occurs).map(|i| {
             let index = if f.occurs > 1 { format!("({i})") } else { String::new() };
             let item = format!("{prefix}{}{index}", f.name);
-            let (before, shown) = if f.trailing { (format!(" MOVE {item} TO SHOWN\n"), "SHOWN") } else { (String::new(), item.as_str()) };
-            format!("{before} DISPLAY '{}{i}:' {shown} '|'\n", f.name)
+            format!(" DISPLAY '{}{i}:' {item} '|'\n", f.name)
         }).collect::<String>();
         fields.iter().map(one).collect::<String>()
     };
@@ -371,7 +368,7 @@ fn with_records(r: &mut Random, name: String, has_views: bool) -> Vec<String> {
     let read = if has_views { "READ F AT END MOVE 1 TO EOF NOT AT END MOVE F-REC TO B-REC IF G-CHAR(1) = 'A' DISPLAY 'A' END-IF" } else { "READ F INTO B-REC AT END MOVE 1 TO EOF NOT AT END" };
     s += &format!("CLOSE F. OPEN INPUT F. PERFORM UNTIL EOF = 1 {read} PERFORM SHOW-B END-READ END-PERFORM. CLOSE F. STOP RUN.\n");
     s += &format!("SHOW-A.\n{} CONTINUE.\nSHOW-B.\n{} CONTINUE.\n", display("A-"), display("B-"));
-    let data = format!("{}{}01 SHOWN PIC -(15)9.9(4).\n01 N PIC 9(3) VALUE 0.\n01 EOF PIC 9 VALUE 0.", record("A-"), record("B-"));
+    let data = format!("{}{}01 N PIC 9(3) VALUE 0.\n01 EOF PIC 9 VALUE 0.", record("A-"), record("B-"));
     let files = format!(
         "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '@/{name}.dat'.\n\
          DATA DIVISION.\nFILE SECTION.\nFD F.\n{}WORKING-STORAGE",
@@ -380,7 +377,7 @@ fn with_records(r: &mut Random, name: String, has_views: bool) -> Vec<String> {
     let main = source(&name, &data, &s).replace("DATA DIVISION.\nWORKING-STORAGE", &files).replace("'SUB'", &format!("'SUB{name}'"));
     let changes: String = (0..3).map(|_| format!("{}.\n", change(r, "L-"))).collect();
     let sub = format!(
-        "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB{name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 SHOWN PIC -(15)9.9(4).\nLINKAGE SECTION.\n{}01 M PIC 9(3).\n\
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB{name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nLINKAGE SECTION.\n{}01 M PIC 9(3).\n\
          PROCEDURE DIVISION USING L-REC M.\n{}{}ADD 1 TO M.\n{changes}GOBACK.\n",
         record("L-"),
         if has_views { "IF W-CHAR(1) NUMERIC DISPLAY 'W'.\n" } else { "" },

@@ -382,7 +382,7 @@ fn what_is_refused() {
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
     refused(N, "CALL 'X'.", "CALL of X, which is not among the given programs");
-    refused("01 G.\n 05 A PIC S9(3) SIGN LEADING VALUE 1.", "DISPLAY G.", "a group with this item is used as a whole");
+    refused("01 G.\n 05 A PIC 9(3)PP VALUE 100.", "DISPLAY G.", "a group with this item is used as a whole");
     refused("01 X PIC X(9).", "MOVE '中文' TO X.", "characters other than ASCII");
     refused(N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY N.", "EXIT SECTION");
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";

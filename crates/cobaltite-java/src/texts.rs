@@ -317,11 +317,12 @@ impl Translator<'_> {
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
             Operand::Item(p) => match number_of(p) {
                 Some(n) if self.shown_field(&n, p)?.is_some() => Ok(self.shown_field(&n, p)?.expect("is there")),
-                Some(n) if n.signed && n.repr == Repr::Zoned(SignPlace::Trailing) => {
-                    self.no(format!("DISPLAY of {}, which has its sign at the end", p.name))
-                }
                 Some(n) if field_type(&n, p.size).is_some() => {
-                    Ok(format!("Cobol.show({}, \"{}\")", self.path(p)?, shown(&n, p.size)))
+                    let mut picture = shown(&n, p.size);
+                    if n.signed && n.repr == Repr::Zoned(SignPlace::Trailing) {
+                        picture = picture.replace('S', "") + "+";
+                    }
+                    Ok(format!("Cobol.show({}, \"{picture}\")", self.path(p)?))
                 }
                 Some(_) => self.no(format!("the PICTURE of {}", p.name)),
                 None => Ok(self.text_of(p)?.full),

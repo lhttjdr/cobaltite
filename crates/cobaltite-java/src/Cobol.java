@@ -158,8 +158,24 @@ final class Cobol {
         if (picture.endsWith("+")) {
             return field.substring(0, last);
         }
-        boolean isNegative = picture.startsWith("S") && field.charAt(last) >= 'p' && field.charAt(last) <= 'y';
-        return isNegative ? field.substring(0, last) + (char) (field.charAt(last) - 0x40) : field;
+        return hasMinus(field, picture) ? withSign(field, picture, -0x40) : field;
+    }
+
+    /** Whether the digit with the sign tells that the number is negative. */
+    private static boolean hasMinus(String field, String picture) {
+        char c = field.charAt(picture.endsWith(" LEADING") ? 0 : field.length() - 1);
+        return picture.startsWith("S") && c >= 'p' && c <= 'y';
+    }
+
+    /** With another character for the digit which has the sign. */
+    private static String withSign(String digits, String picture, int difference) {
+        int at = picture.endsWith(" LEADING") ? 0 : digits.length() - 1;
+        return digits.substring(0, at) + (char) (digits.charAt(at) + difference) + digits.substring(at + 1);
+    }
+
+    /** The picture without what tells about the sign. */
+    private static String withoutSign(String picture) {
+        return picture.replace("S", "").replace("+", "").replace(" LEADING", "");
     }
 
     /** What DISPLAY shows of a field with a number: if it is none, the field as it is. */
@@ -167,7 +183,8 @@ final class Cobol {
         if (!isNumeric(digitsOf(field, picture))) {
             return field;
         }
-        return show(fromZoned(field, picture), picture.contains("+") ? "S" + picture.replace("+", "") : picture);
+        String shown = picture.startsWith("+") ? "S" + picture.substring(1) : picture.replace(" LEADING", "");
+        return show(fromZoned(field, picture), shown);
     }
 
     static boolean isAlphabetic(String field) {
@@ -658,36 +675,39 @@ final class Cobol {
         return new BigDecimal(digits.toString());
     }
 
-    /** As DISPLAY shows a number with a picture such as S9(5)V99. */
+    /** As DISPLAY shows a number with a picture such as S9(5)V99, or 9(5)+ with the sign at the end. */
     static String show(long value, String picture) {
         return show(BigDecimal.valueOf(value), picture);
     }
 
     static String show(BigDecimal value, String picture) {
-        boolean isSigned = picture.startsWith("S");
-        String all = expand(isSigned ? picture.substring(1) : picture);
+        String all = expand(withoutSign(picture));
         int point = all.indexOf('V');
         int decimals = point < 0 ? 0 : all.length() - point - 1;
         int count = point < 0 ? all.length() : all.length() - 1;
         BigInteger unscaled = value.setScale(decimals, RoundingMode.DOWN).unscaledValue();
         String digits = unscaled.abs().toString();
         digits = "0".repeat(Math.max(0, count - digits.length())) + digits;
-        String sign = !isSigned ? "" : unscaled.signum() < 0 ? "-" : "+";
+        String sign = unscaled.signum() < 0 ? "-" : "+";
         int before = digits.length() - decimals;
-        return sign + digits.substring(0, before) + (decimals > 0 ? "." + digits.substring(before) : "");
+        String shown = digits.substring(0, before) + (decimals > 0 ? "." + digits.substring(before) : "");
+        return picture.startsWith("S") ? sign + shown : picture.endsWith("+") ? shown + sign : shown;
     }
 
     // -- numbers as they are stored in COBOL --------------------------------
     // Each byte is one character. Pictures are such as S9(5)V99.
 
-    /** As digits. The last one tells with another character that the number is negative. */
+    /**
+     * As digits. The last one, or the first one with a picture such as S9(5) LEADING, tells with another character
+     * that the number is negative.
+     */
     static String zoned(long value, String picture) {
         return zoned(BigDecimal.valueOf(value), picture);
     }
 
     /** With + before or after the digits of the picture there is a sign of its own. */
     static String zoned(BigDecimal value, String picture) {
-        String plain = picture.replace("+", "").replace("S", "");
+        String plain = withoutSign(picture);
         BigInteger number = unscaled(value, plain);
         String digits = digits(number, plain);
         String sign = number.signum() < 0 ? "-" : "+";
@@ -697,13 +717,12 @@ final class Cobol {
         if (picture.endsWith("+")) {
             return digits + sign;
         }
-        int last = digits.length() - 1;
-        return number.signum() < 0 ? digits.substring(0, last) + (char) (digits.charAt(last) + 0x40) : digits;
+        return number.signum() < 0 ? withSign(digits, picture, 0x40) : digits;
     }
 
     /** Spaces count as zeros. */
     static BigDecimal fromZoned(String text, String picture) {
-        String plain = picture.replace("+", "").replace("S", "");
+        String plain = withoutSign(picture);
         int count = expand(plain).replace("V", "").length();
         String field = pad(text, count + (picture.contains("+") ? 1 : 0));
         boolean isNegative = false;
@@ -714,9 +733,9 @@ final class Cobol {
         } else if (picture.endsWith("+")) {
             isNegative = field.endsWith("-");
             all = field.substring(0, count);
-        } else if (picture.startsWith("S") && field.charAt(count - 1) >= 'p' && field.charAt(count - 1) <= 'y') {
+        } else if (hasMinus(field, picture)) {
             isNegative = true;
-            all = field.substring(0, count - 1) + (char) (field.charAt(count - 1) - 0x40);
+            all = withSign(field, picture, -0x40);
         }
         all = all.replace(' ', '0').replace('\0', '0');
         if (!isNumeric(all)) {

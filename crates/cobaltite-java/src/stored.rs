@@ -25,6 +25,7 @@ fn form(n: &Number) -> Option<(&'static str, String)> {
         Repr::Zoned(SignPlace::Last) => ("Zoned", picture),
         Repr::Zoned(SignPlace::Leading) => ("Zoned", picture.replace('S', "+")),
         Repr::Zoned(SignPlace::Trailing) => ("Zoned", picture.replace('S', "") + "+"),
+        Repr::Zoned(SignPlace::First) => ("Zoned", picture + " LEADING"),
         Repr::Packed => ("Packed", picture),
         Repr::Binary => ("Binary", picture),
         Repr::Native => ("NativeBinary", picture),
