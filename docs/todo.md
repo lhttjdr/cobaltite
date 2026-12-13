@@ -130,7 +130,7 @@ refused with an error. Still missing, with what is probably needed most first:
 
 `apps/cobaltite-cli/tests/nist.rs` executes the programs of the suite. How to call it
 is at its top, and the results are in the tables next to it, in `tests/nist`. Of 396
-programs 316 come to their end, 79 are refused, and 1 fails only because the program
+programs 320 come to their end, 75 are refused, and 1 fails only because the program
 which makes its file is refused (OBSQ4A).
 
 Wrong results, without any message. cobc 3.2 does as the tests expect:
@@ -165,7 +165,7 @@ have more than one reason:
 | `USE FOR DEBUGGING` and `DEBUG-ITEM` | 10 |
 | `CORRESPONDING` | 6 |
 | `SELECT OPTIONAL` | 6 |
-| Intrinsic functions, or arguments of them | 5 |
+| Intrinsic functions, or arguments of them | 1 |
 | Switches, such as `UPSI-0` | 4 |
 | `LINAGE` | 4 |
 | Reports | 4 |
