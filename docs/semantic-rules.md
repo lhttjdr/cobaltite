@@ -339,6 +339,24 @@ They have to be in plain COBOL 85 and fixed format, and their output has to surv
 EBCDIC. GnuCOBOL is the test: the file made with it must be the same as the built-in
 one. Whether results may be published depends on the licence of the compiler.
 
+The first kind is **done**, for the sizes and the alignment of the usages which most
+compilers have:
+
+```
+cobaltite probe -o programs                 writes PROBE01.cbl and so on
+cobaltite probe out.txt --dialect MF -o our.toml
+```
+
+In between, compile and execute each program with your compiler, and put all they
+display into `out.txt`. One which does not compile uses something the compiler does not
+have, or not in all the sizes; the rule file says what was not measured. Those rules are
+then as in the file it extends, so look at them. The rules for `SYNCHRONIZED` on a
+group, `placing`, `bit`, `COMP-X` with `SYNCHRONIZED` and `usage` are not measured.
+
+With cobc 3.2, the files which are made from the output with `-std=default`, `ibm` and
+`mf` agree with the built-in rules, whichever rules they extend. `PIC X` with `COMP-5`
+or `COMP-X` is only tried with up to 8 characters.
+
 ## Decisions
 
 The first two shape everything else.

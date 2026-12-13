@@ -7,6 +7,7 @@
 //! What no file says is `None` here: not known, and never guessed.
 
 mod file;
+pub mod probe;
 
 use std::collections::BTreeMap;
 use std::path::Path;

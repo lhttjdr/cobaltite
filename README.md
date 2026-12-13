@@ -280,7 +280,9 @@ packed and installed as described there.
 How much storage items take, and some other rules which differ between compilers, are
 in files as well. For a compiler or an option which is not built in, write a `.toml`
 file with what is different, and pass it with `--rules <file>` or name it in
-`cobaltite.toml`. See [docs/semantic-rules.md](docs/semantic-rules.md).
+`cobaltite.toml`. The command `probe` writes programs which find out the storage rules of
+your compiler, and makes such a file from what they display. See
+[docs/semantic-rules.md](docs/semantic-rules.md).
 
 ## Grammars
 

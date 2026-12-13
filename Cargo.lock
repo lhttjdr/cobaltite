@@ -392,6 +392,7 @@ dependencies = [
  "cobaltite-ir",
  "cobaltite-java",
  "cobaltite-parser",
+ "cobaltite-rules",
  "cobaltite-semantics",
  "cobaltite-xpath",
  "sha2 0.10.9",

@@ -2,6 +2,7 @@
 //! parse statistics. See `cobaltite help`.
 
 mod java;
+mod probe;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -74,6 +75,14 @@ Commands:
                                    than for run, such as no indexed files.
                                    Programs which call each other have to be
                                    given together.
+  probe -o <folder>                Write programs which find the storage rules of
+                                   a compiler: compile each with it, execute
+                                   it, and keep what it displays. Some may not
+                                   compile, if the compiler lacks what they use.
+  probe <output>...                Make a rule file from what the programs
+                                   displayed, with what is different from
+                                   --dialect or --rules. Use -o <file.toml> to
+                                   write it to a file.
   help                             Show this text.
 
 Options for all commands:
@@ -159,6 +168,8 @@ struct Options {
     count: bool,
     expected: Option<PathBuf>,
     hash: bool,
+    /// The names of these rules.
+    extends: Vec<String>,
     /// Of the compiler, or of the nearest one if its own are not known.
     rules: Arc<Rules>,
     /// Whether these are those of the compiler itself.
@@ -182,6 +193,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         count: false,
         expected: None,
         hash: true,
+        extends: Vec::new(),
         rules: Rules::of(Default::default()),
         storage_known: true,
         syntax: Dialect::from_name("IBM").expect("a known dialect"),
@@ -278,12 +290,14 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         "ACU" | "RM" => cobaltite_semantics::Dialect::MicroFocus,
         _ => cobaltite_semantics::Dialect::Ibm,
     }));
+    o.extends = vec![o.rules.name.clone()];
     if !rules.is_empty() {
         let all = Rules::load(&rules, Path::new("")).map_err(|e| e.to_string())?;
         if let Some(s) = all.syntax.as_ref().filter(|_| !has_syntax) {
             o.syntax = Dialect::from_name(s).ok_or_else(|| format!("{}: unknown syntax {s}", all.name))?;
         }
         o.rules = Arc::new(all);
+        o.extends = rules;
         o.storage_known = true;
     }
     Ok(o)
@@ -366,6 +380,7 @@ fn main() -> ExitCode {
         "run" => cmd_run(&o, true),
         "ir" => cmd_run(&o, false),
         "java" => java::cmd_java(&o),
+        "probe" => probe::cmd_probe(&o),
         _ => {
             eprintln!("Unknown command: {}\n\n{}", command, USAGE);
             ExitCode::from(2)
