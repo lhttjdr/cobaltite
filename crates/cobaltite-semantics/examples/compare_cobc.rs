@@ -123,7 +123,7 @@ fn cases_of_testsuite(name: &str, text: &str) -> Vec<Case> {
                 title: format!("{title} ({file})"),
                 source: content.clone(),
                 free: ["-free", "-F ", "-fformat=free"].iter().any(|o| command.contains(o)),
-                options: command.split(|c: char| c.is_whitespace() || "[]()".contains(c)).filter(|o| is_about_language(o)).map(String::from).collect(),
+                options: command.replace("-I ", "-I").split(|c: char| c.is_whitespace() || "[]()".contains(c)).filter(|o| is_about_language(o)).map(String::from).collect(),
                 files: files.iter().filter(|f| f.0 != *file).cloned().collect(),
             });
         }
@@ -135,8 +135,9 @@ fn write_files(case: &Case, folder: &Path) {
     let _ = std::fs::remove_dir_all(folder);
     std::fs::create_dir_all(folder).expect("a folder for the source");
     for (name, content) in &case.files {
-        // Some are in subfolders, which do not matter.
-        let _ = std::fs::write(folder.join(name), content);
+        let path = folder.join(name);
+        std::fs::create_dir_all(path.parent().unwrap_or(folder)).expect("a folder for a copybook");
+        std::fs::write(path, content).expect("to write a copybook");
     }
     std::fs::write(folder.join("source.cob"), &case.source).expect("to write the source");
 }
@@ -191,12 +192,9 @@ fn cobc(program: &Path, options: &[String], case: &Case, folder: &Path) -> Cobc 
         .args(options)
         .arg("source.cob");
     // MSYS2's cobc only finds these by itself in a shell of MSYS2.
-    if let Some(root) = program.parent().and_then(Path::parent) {
-        let share = root.join("share").join("gnucobol");
-        for (variable, sub) in [("COB_CONFIG_DIR", "config"), ("COB_COPY_DIR", "copy")] {
-            if std::env::var_os(variable).is_none() && share.join(sub).is_dir() {
-                command.env(variable, share.join(sub));
-            }
+    for (variable, sub) in [("COB_CONFIG_DIR", "config"), ("COB_COPY_DIR", "copy")] {
+        if let Some(folder) = folder_of(program, sub).filter(|_| std::env::var_os(variable).is_none()) {
+            command.env(variable, folder);
         }
     }
     let output = command.output().unwrap_or_else(|e| panic!("cannot run {}: {e}", program.display()));
@@ -212,6 +210,11 @@ fn cobc(program: &Path, options: &[String], case: &Case, folder: &Path) -> Cobc 
         return Cobc::Unclear(text.lines().next().unwrap_or("no message").to_string());
     }
     Cobc::Fine
+}
+
+/// The folder of cobc for its configurations or copybooks.
+fn folder_of(program: &Path, sub: &str) -> Option<PathBuf> {
+    Some(program.parent()?.parent()?.join("share").join("gnucobol").join(sub)).filter(|f| f.is_dir())
 }
 
 fn find_cobc() -> Option<PathBuf> {
@@ -255,11 +258,25 @@ fn issues(parser: &CobolParser, case: &Case, folder: &Path) -> Vec<String> {
 }
 
 fn report_names(program: &Path, cases: &[Case], scratch: &Path) {
-    let parser = |format| CobolParser::new(ParserConfig { format, preprocessing: true, ..Default::default() }).expect("a parser");
-    let both = || (parser(SourceFormat::FREE), parser(SourceFormat::FIXED));
-    let found = for_each(cases, scratch, both, |(free, fixed), case, folder| {
+    let parser = |case: &Case, folder: &Path| {
+        let format = if case.free { SourceFormat::FREE } else { SourceFormat::FIXED };
+        let given = case.options.iter().filter_map(|o| o.strip_prefix("-I")).map(|f| folder.join(f));
+        let copybook_paths: Vec<PathBuf> = given.chain(folder_of(program, "copy")).collect();
+        (copybook_paths.clone(), ParserConfig { format, preprocessing: true, copybook_paths, ..Default::default() })
+    };
+    // Making one takes time, so each thread keeps the last one of each format.
+    type Parsers = std::cell::RefCell<[Option<(Vec<PathBuf>, CobolParser)>; 2]>;
+    let found = for_each(cases, scratch, Parsers::default, |parsers, case, folder| {
         let compiles = matches!(cobc(program, &case.options, case, folder), Cobc::Compiles);
-        compiles.then(|| issues(if case.free { free } else { fixed }, case, folder))
+        compiles.then(|| {
+            let (paths, config) = parser(case, folder);
+            let kept = &mut parsers.borrow_mut()[usize::from(case.free)];
+            let is_kept = kept.as_ref().is_some_and(|k| k.0 == paths);
+            if !is_kept {
+                *kept = Some((paths, CobolParser::new(config).expect("a parser")));
+            }
+            issues(&kept.as_ref().expect("it was just made").1, case, folder)
+        })
     });
     let (mut reported, mut reports) = (0, 0);
     for (case, issues) in cases.iter().zip(&found).filter_map(|(c, i)| Some((c, i.as_ref()?))).filter(|(_, i)| !i.is_empty()) {
