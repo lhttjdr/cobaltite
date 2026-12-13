@@ -78,7 +78,8 @@ impl SequentialFile {
 
     /// One which does as GnuCOBOL: the rest of the area stays as it is when a
     /// record is shorter, a file which starts with a longer one than the area
-    /// does not fit the program, and what is written without ADVANCING just follows the rest.
+    /// does not fit the program, and what is written without ADVANCING just
+    /// follows the rest.
     pub fn for_gnucobol(organization: Organization, largest: usize) -> SequentialFile {
         SequentialFile { organization, largest: Some(largest), open: None }
     }

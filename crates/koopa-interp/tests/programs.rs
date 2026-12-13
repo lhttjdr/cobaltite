@@ -232,7 +232,7 @@ fn initialize() {
     refused(data, "INITIALIZE G REPLACING NUMERIC DATA BY SPACE.", "N is a number");
 }
 
-/// A program with sequential files. `@` is the folder in it.
+/// A program with files. `@` is the folder in it.
 fn check_files(name: &str, text: &str, expected: &str, files: &[(&str, &[u8])]) {
     let folder = std::env::temp_dir().join(format!("koopa-interp-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
@@ -304,8 +304,93 @@ fn what_files_cannot_do() {
     };
     refused(format!("{FILES} OPEN INPUT R WRITE RR AFTER PAGE."), "reading a file which is written with ADVANCING");
     refused(format!("{FILES} OPEN I-O L."), "I-O for a file which is LINE SEQUENTIAL");
-    refused(FILES.replace("STATUS S.", "STATUS S ACCESS RANDOM.") + " STOP RUN.", "ACCESS RANDOM");
-    refused(FILES.replace("ORGANIZATION IS LINE SEQUENTIAL", "ORGANIZATION INDEXED RECORD KEY LA") + " STOP RUN.", "INDEXED");
+    refused(FILES.replace("STATUS S.", "STATUS S ACCESS RANDOM.") + " STOP RUN.", "L has no key for this ACCESS MODE");
+    refused(FILES.replace("LINE SEQUENTIAL", "INDEXED") + " STOP RUN.", "the keys of L do not fit its ORGANIZATION");
+    refused(FILES.replace("LINE SEQUENTIAL", "INDEXED RECORD KEY S") + " STOP RUN.", "S is not in the records of L");
+    refused(format!("{KEYED} READ X AT END STOP RUN."), "AT END is only for reading the next record");
+    refused(format!("{KEYED} READ X NEXT INVALID KEY STOP RUN."), "INVALID KEY is only for reading by a key");
+    refused(format!("{KEYED} READ X KEY IS XV."), "XV is not a key of X");
+    refused(format!("{KEYED} START X KEY = XV."), "XV is not a key of X");
+    refused(format!("{KEYED} WRITE XR AFTER PAGE."), "ADVANCING is not possible for X");
+    refused(format!("{KEYED} DELETE Q."), "Q is not an indexed or relative file");
+    refused(format!("{KEYED} OPEN EXTEND X."), "EXTEND if the ACCESS MODE is not SEQUENTIAL");
+    refused(format!("{KEYED} OPEN INPUT W."), "W is only for SORT and MERGE");
+    refused(format!("{KEYED} WRITE WR."), "W is only for SORT and MERGE");
+    refused(format!("{KEYED} RELEASE XR."), "X is not for SORT");
+    refused(format!("{KEYED} SORT W ASCENDING WK USING X GIVING Q."), "the records of X are longer than those of W");
+    refused(format!("{KEYED} SORT W ASCENDING XK USING Q GIVING Q."), "XK is not in all records of W");
+}
+
+const KEYED: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. K.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+    SELECT X ASSIGN TO '@/x' ORGANIZATION IS INDEXED ACCESS MODE IS DYNAMIC RECORD KEY IS XK\n\
+     ALTERNATE RECORD KEY IS XA WITH DUPLICATES FILE STATUS IS S.\n\
+    SELECT R ASSIGN TO '@/r' ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N STATUS S.\n\
+    SELECT Q ASSIGN TO '@/q'.\nSELECT W ASSIGN TO '@/w'.\n\
+    DATA DIVISION.\nFILE SECTION.\nFD X.\n01 XR. 02 XK. 03 XK1 PIC X. 03 XK2 PIC X. 02 XA PIC X. 02 XV PIC X(2).\n\
+    FD R.\n01 RR PIC X(2).\nFD Q.\n01 QR PIC X(4).\nSD W.\n01 WR. 02 WK PIC S9. 02 WV PIC X(3).\n\
+    WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 N PIC 99.\n01 E PIC X.\n01 C PIC X(4).\nPROCEDURE DIVISION.\nMAIN SECTION.\n";
+
+/// The status codes for duplicates, and for REWRITE without such a record, are
+/// those of IBM.
+#[test]
+fn indexed_files() {
+    let text = format!(
+        "{KEYED} OPEN INPUT X DISPLAY S OPEN OUTPUT X WRITE XR FROM 'b1x00' WRITE XR FROM 'a1y11' DISPLAY S\n\
+         WRITE XR FROM 'a2x22' DISPLAY S WRITE XR FROM 'a1z33' INVALID KEY DISPLAY 'INV ' S END-WRITE CLOSE X\n\
+         OPEN I-O X PERFORM SHOW. MOVE 'x' TO XA START X KEY = XA PERFORM SHOW.\n\
+         MOVE 'a' TO XK1 START X KEY > XK1 NOT INVALID KEY PERFORM SHOW END-START\n\
+         MOVE 'zz' TO XK READ X INTO C INVALID KEY DISPLAY 'INV ' S NOT INVALID KEY DISPLAY 'NO' END-READ\n\
+         MOVE 'a1' TO XK READ X INTO C NOT INVALID KEY DISPLAY C END-READ MOVE '99' TO XV REWRITE XR DISPLAY S\n\
+         MOVE 'zz' TO XK REWRITE XR DISPLAY S DELETE X INVALID KEY DISPLAY 'INV' END-DELETE\n\
+         MOVE 'a2' TO XK DELETE X INVALID KEY DISPLAY 'NO' NOT INVALID KEY DISPLAY S END-DELETE CLOSE X STOP RUN.\n\
+         SHOW SECTION. MOVE 'N' TO E PERFORM UNTIL E = 'Y' READ X NEXT AT END MOVE 'Y' TO E DISPLAY S\n\
+         NOT AT END DISPLAY XR END-READ END-PERFORM."
+    );
+    let expected = "35\n00\n02\nINV 22\na1y11\na2x22\nb1x00\n10\nb1x00\na2x22\na1y11\n10\nb1x00\n10\nINV 23\na1y1\n00\n23\nINV\n00\n";
+    check_files("indexed", &text, expected, &[("x", b"a1y99b1x00")]);
+    // Without a FILE STATUS it is an error if no phrase is there.
+    let text = text.replace(" FILE STATUS IS S", "").replace("OPEN INPUT X DISPLAY S", "");
+    let text = text.split("CLOSE X").next().unwrap().replace("INVALID KEY DISPLAY 'INV ' S END-WRITE", ".");
+    check_files("indexed-error", &text, "\0\0\n\0\0\n29:33: writing X", &[]);
+}
+
+#[test]
+fn relative_files() {
+    let text = format!(
+        "{KEYED} OPEN OUTPUT R MOVE 3 TO N WRITE RR FROM 'cc' MOVE 1 TO N WRITE RR FROM 'aa' DISPLAY S\n\
+         WRITE RR FROM 'bb' INVALID KEY DISPLAY 'INV ' S END-WRITE CLOSE R OPEN I-O R\n\
+         READ R NEXT DISPLAY RR N READ R NEXT DISPLAY RR N READ R NEXT AT END DISPLAY 'END' END-READ\n\
+         MOVE 2 TO N READ R INVALID KEY DISPLAY S END-READ START R KEY > N READ R NEXT DISPLAY RR N\n\
+         MOVE 1 TO N DELETE R DISPLAY S CLOSE R."
+    );
+    let file = b"\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x02\0\0\0\0\0\0\0cc";
+    check_files("relative", &text, "00\nINV 22\naa01\ncc03\nEND\n23\ncc03\n00\n", &[("r", file)]);
+}
+
+#[test]
+fn sorting() {
+    let procedures = "MOVE 5 TO N. GO TO DONE.\nINP SECTION.\n\
+         MOVE 1 TO WK MOVE 'a' TO WV RELEASE WR MOVE -2 TO WK MOVE 'b' TO WV RELEASE WR MOVE 1 TO WK MOVE 'c' TO WV RELEASE WR\n\
+         RELEASE WR FROM '0d'.\nOUTP SECTION.\nMOVE 'N' TO E PERFORM UNTIL E = 'Y' RETURN W INTO C AT END MOVE 'Y' TO E\n\
+         NOT AT END DISPLAY WV C(2:1) END-RETURN END-PERFORM.\n";
+    let text = format!(
+        "{KEYED} SORT W ON ASCENDING KEY WK INPUT PROCEDURE INP OUTPUT PROCEDURE IS OUTP\n\
+         SORT W DESCENDING WK WV INPUT PROCEDURE IS INP GIVING Q\n\
+         SORT W ASCENDING WV USING Q OUTPUT PROCEDURE OUTP\n\
+         MERGE W DESCENDING WK USING Q Q OUTPUT PROCEDURE OUTP {procedures} DONE SECTION. STOP RUN."
+    );
+    let expected = "b  b\nd  d\na  a\nc  c\na  a\nb  b\nc  c\nd  d\nc  c\na  a\nc  c\na  a\nd  d\nd  d\nb  b\nb  b\n";
+    check_files("sort", &text, expected, &[("q", b"1c  1a  0d  rb  ")]);
+    let fails = |name: &str, statements: &str, expected: &str| {
+        check_files(name, &format!("{KEYED} {statements} {procedures} DONE SECTION. STOP RUN."), expected, &[]);
+    };
+    fails("sort-order", "SORT W DESCENDING WK INPUT PROCEDURE INP GIVING Q MERGE W ASCENDING WK USING Q Q GIVING Q.",
+        "28:79: the records of Q are not in the order of the keys of MERGE");
+    fails("sort-none", "SORT W ASCENDING WK USING Q GIVING Q.", "28:28: opening Q");
+    fails("sort-return", "RETURN W AT END STOP RUN.",
+        "28:2: RETURN for W is not in the OUTPUT PROCEDURE of its SORT, or after the end");
+    fails("sort-number", "SORT W ASCENDING WK INPUT PROCEDURE WRONG GIVING Q. WRONG SECTION. MOVE ALL '?' TO WR RELEASE WR. AFTER-IT SECTION.",
+        "28:2: WK does not have a valid number in it, but X\"3F\"");
 }
 
 /// Several programs, each with its name, its data and its procedure division

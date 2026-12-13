@@ -5,6 +5,7 @@
 //! and so are numbers when they are used.
 
 mod files;
+mod sorting;
 mod functions;
 mod strings;
 
@@ -16,7 +17,6 @@ use koopa_ir::{
     Area, Argument, BlockId, Condition, End, Expression, Operand, Operation, Operator, Place, Part, Position, ProcedureId,
     Program, Rules, Store,
 };
-use koopa_runtime::files::SequentialFile;
 use koopa_runtime::functions::Now;
 use koopa_runtime::{
     class_test, compare, display, figurative_bytes, move_to, Arithmetic, Decimal, Exact, Fault, Figurative, Form, Kind,
@@ -103,7 +103,7 @@ struct Performed {
 struct Loaded {
     /// Where its data starts in the memory.
     base: usize,
-    files: Vec<SequentialFile>,
+    files: Vec<files::Opened>,
     /// The next call starts it anew.
     is_cancelled: bool,
 }
@@ -123,7 +123,7 @@ struct Frame {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Outcome {
     Succeeded,
-    /// With a size error, an overflow, or the end of a file.
+    /// With a size error, an overflow, the end of a file, or an invalid key.
     Failed,
     /// Something else was wrong with a file.
     Error,
@@ -206,11 +206,7 @@ impl Machine<'_> {
     /// where it is.
     fn load(&mut self, id: usize) -> usize {
         let p = &self.programs[id];
-        let file = |f: &koopa_ir::File| match p.rules.has_gnucobol_files {
-            true => SequentialFile::for_gnucobol(f.organization, f.record.size),
-            false => SequentialFile::new(f.organization),
-        };
-        let files = || p.files.iter().map(file).collect();
+        let files = || p.files.iter().map(|f| files::Opened::new(f, &p.rules)).collect();
         match &mut self.loaded[id] {
             Some(l) => {
                 let base = l.base;
@@ -459,9 +455,22 @@ impl Machine<'_> {
             Operation::Convert { item, from, to, region } => self.convert(item, from, to, region)?,
             Operation::Open { file, mode } => self.open(*file, *mode)?,
             Operation::Close { file } => self.close(*file)?,
-            Operation::Read { file, handled } => self.read(*file, *handled)?,
-            Operation::Write { file, record, advance, before } => self.write(*file, record, advance.as_ref(), *before)?,
-            Operation::Rewrite { file, record } => self.rewrite(*file, record)?,
+            Operation::Read { file, by, handled } => self.read(*file, *by, *handled)?,
+            Operation::Write { file, record, advance, before, handled } => {
+                self.write(*file, record, advance.as_ref(), *before, *handled)?;
+            }
+            Operation::Rewrite { file, record, handled } => self.rewrite(*file, record, *handled)?,
+            Operation::Delete { file, handled } => self.delete(*file, *handled)?,
+            Operation::Start { file, key, length, relation, handled } => {
+                self.start_reading(*file, *key, *length, *relation, *handled)?;
+            }
+            Operation::SortBegin { file } => self.sort_begin(*file)?,
+            Operation::SortUsing { file, from, merges } => self.sort_using(*file, *from, merges.as_deref())?,
+            Operation::SortRecords { file, keys } => self.sort_records(*file, keys)?,
+            Operation::SortGiving { file, to } => self.sort_giving(*file, *to)?,
+            Operation::SortEnd { file } => *self.sort(*file) = None,
+            Operation::Release { file, record } => self.release(*file, record)?,
+            Operation::Return { file } => self.return_record(*file)?,
             Operation::Cancel { programs } => {
                 for p in programs {
                     let name = self.name_of_program(p)?;

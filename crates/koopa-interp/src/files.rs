@@ -3,10 +3,75 @@
 use std::io;
 use std::path::PathBuf;
 
-use koopa_ir::{Advance, File, FileId, Place};
+use koopa_ir::{Access, Advance, File, FileId, Place, Reading, Rules};
 use koopa_runtime::files::{self, OpenMode, SequentialFile, Status};
+use koopa_runtime::keyed::{KeyedFile, Start};
+use koopa_runtime::{Decimal, Kind};
 
+use crate::sorting::Sort;
 use crate::{Machine, Outcome, Problem, Result1};
+
+/// A file of a program which was called.
+pub(crate) enum Opened {
+    Sequential(SequentialFile),
+    Keyed(KeyedFile),
+    /// The work file of a SORT, while that is executed.
+    Sort(Option<Sort>),
+}
+
+impl Opened {
+    pub(crate) fn new(f: &File, rules: &Rules) -> Opened {
+        let (is_gnucobol, largest) = (rules.has_gnucobol_files, f.record.size);
+        match &f.keyed {
+            _ if f.is_for_sort => Opened::Sort(None),
+            Some(k) => {
+                let file = KeyedFile::new(f.organization, k.access, k.keys.clone(), largest, is_gnucobol);
+                Opened::Keyed(match k.number.as_ref().map(|n| &*n.kind) {
+                    Some(Kind::Number(n)) => file.with_digits(n.digits),
+                    _ => file,
+                })
+            }
+            None if is_gnucobol => Opened::Sequential(SequentialFile::for_gnucobol(f.organization, largest)),
+            None => Opened::Sequential(SequentialFile::new(f.organization)),
+        }
+    }
+
+    pub(crate) fn open(&mut self, path: &std::path::Path, mode: OpenMode) -> Status {
+        match self {
+            Opened::Sequential(f) => f.open(path, mode),
+            Opened::Keyed(f) => f.open(path, mode),
+            Opened::Sort(_) => unreachable!("is not opened"),
+        }
+    }
+
+    pub(crate) fn is_open(&self) -> bool {
+        match self {
+            Opened::Sequential(f) => f.is_open(),
+            Opened::Keyed(f) => f.is_open(),
+            Opened::Sort(_) => false,
+        }
+    }
+
+    pub(crate) fn close(&mut self) -> Status {
+        match self {
+            Opened::Sequential(f) => f.close(),
+            Opened::Keyed(f) => f.close(),
+            Opened::Sort(_) => unreachable!("is not opened"),
+        }
+    }
+
+    /// The next record, its length, and its number in a relative file.
+    pub(crate) fn read_next(&mut self, record: &mut [u8]) -> (Status, usize, Option<u64>) {
+        match self {
+            Opened::Sequential(f) => {
+                let (status, length) = f.read(record);
+                (status, length, None)
+            }
+            Opened::Keyed(f) => f.read_next(record),
+            Opened::Sort(_) => unreachable!("is not read"),
+        }
+    }
+}
 
 /// Where a file is: as an environment variable says, which has the name with
 /// or without `DD_` before it. If there is none it has that name itself.
@@ -20,28 +85,49 @@ fn path(assigned: &str) -> PathBuf {
 }
 
 impl Machine<'_> {
-    fn file(&mut self, id: FileId) -> &mut SequentialFile {
+    pub(crate) fn file(&mut self, id: FileId) -> &mut Opened {
         &mut self.loaded[self.current.program].as_mut().expect("the program is executed").files[id]
     }
 
-    fn path(&self, file: &File) -> Result1<PathBuf> {
+    /// An indexed or relative file, with the number in its RELATIVE KEY.
+    fn keyed(&mut self, id: FileId) -> Result1<(&mut KeyedFile, Option<u64>)> {
+        let place = self.programs[self.current.program].files[id].keyed.as_ref().and_then(|k| k.number.as_ref());
+        // Those which are not valid are for no record, as 0.
+        let number = place.map(|p| self.integer(p)).transpose()?.map(|n| u64::try_from(n).unwrap_or(0));
+        match self.file(id) {
+            Opened::Keyed(f) => Ok((f, number)),
+            _ => unreachable!("has keys"),
+        }
+    }
+
+    /// Sets the RELATIVE KEY.
+    fn set_number(&mut self, id: FileId, number: Option<u64>) -> Result1<()> {
+        let keyed = &self.programs[self.current.program].files[id].keyed;
+        match (keyed.as_ref().and_then(|k| k.number.as_ref()), number) {
+            // Only GnuCOBOL goes on writing if this is too large.
+            (Some(place), Some(n)) => self.put(place, Decimal::new(n as i128, 0), false, false),
+            _ => Ok(()),
+        }
+    }
+
+    pub(crate) fn path(&self, file: &File) -> Result1<PathBuf> {
         let name = self.characters(&file.assigned, 1)?;
         Ok(path(String::from_utf8_lossy(&name).trim_end_matches([' ', '\0'])))
     }
 
     /// Sets the FILE STATUS. Without one an error ends the program, unless it
-    /// is the end of the file and that is `handled`.
-    fn done(&mut self, what: &str, id: FileId, status: Status, handled: bool) -> Result1<()> {
+    /// is the end of the file, or an invalid key, and that is `handled`.
+    pub(crate) fn done(&mut self, what: &str, id: FileId, status: Status, handled: bool) -> Result1<()> {
         let file = &self.programs[self.current.program].files[id];
         self.outcome = match status[0] {
             b'0' => Outcome::Succeeded,
-            b'1' => Outcome::Failed,
+            b'1' | b'2' => Outcome::Failed,
             _ => Outcome::Error,
         };
         if let Some(place) = &file.status {
             let range = self.range(place)?;
             self.memory[range].copy_from_slice(&status);
-        } else if self.outcome != Outcome::Succeeded && !(handled && status == files::AT_END) {
+        } else if self.outcome != Outcome::Succeeded && !(handled && self.outcome == Outcome::Failed) {
             let [a, b] = status.map(char::from);
             let text = format!("{what} {} ({}) failed with the status {a}{b}", file.name, self.path(file)?.display());
             return Err(Problem::Text(text));
@@ -60,22 +146,38 @@ impl Machine<'_> {
         self.done("closing", id, status, false)
     }
 
-    pub(crate) fn read(&mut self, id: FileId, handled: bool) -> Result1<()> {
+    pub(crate) fn read(&mut self, id: FileId, by: Reading, handled: bool) -> Result1<()> {
         let file = &self.programs[self.current.program].files[id];
         let range = self.range(&file.record)?;
         let mut record = self.memory[range.clone()].to_vec();
-        let (status, length) = self.file(id).read(&mut record);
+        let (status, length, number) = match by {
+            Reading::Next => self.file(id).read_next(&mut record),
+            Reading::Key(key) => {
+                let (file, number) = self.keyed(id)?;
+                file.read_key(&mut record, key, number)
+            }
+        };
         // Otherwise the record stays as it is.
         if status[0] == b'0' {
             self.memory[range].copy_from_slice(&record);
             if let Some(place) = &file.length {
                 self.set_integer(place, length as i128)?;
             }
+            if by == Reading::Next {
+                self.set_number(id, number)?;
+            }
         }
         self.done("reading", id, status, handled)
     }
 
-    pub(crate) fn write(&mut self, id: FileId, record: &Place, advance: Option<&Advance>, before: bool) -> Result1<()> {
+    pub(crate) fn write(
+        &mut self,
+        id: FileId,
+        record: &Place,
+        advance: Option<&Advance>,
+        before: bool,
+        handled: bool,
+    ) -> Result1<()> {
         let advance = match advance {
             None => None,
             Some(Advance::Page) => Some(files::Advance::Page),
@@ -88,14 +190,28 @@ impl Machine<'_> {
             }
         };
         let status = match self.record_bytes(id, record)? {
-            Some(bytes) => self.file(id).write(&bytes, advance.map(|a| (a, before))),
+            Some(bytes) => match self.file(id) {
+                Opened::Sequential(f) => f.write(&bytes, advance.map(|a| (a, before))),
+                _ => self.write_keyed(id, bytes.len())?,
+            },
             None => *b"44",
         };
-        self.done("writing", id, status, false)
+        self.done("writing", id, status, handled)
+    }
+
+    fn write_keyed(&mut self, id: FileId, length: usize) -> Result1<Status> {
+        let area = self.area(id)?;
+        let (file, number) = self.keyed(id)?;
+        let (status, number) = file.write(&area, length, number);
+        let keyed = &self.programs[self.current.program].files[id].keyed;
+        if keyed.as_ref().is_some_and(|k| k.access == Access::Sequential) {
+            self.set_number(id, number)?;
+        }
+        Ok(status)
     }
 
     /// What is written. `None` if the length given for it is not valid.
-    fn record_bytes(&self, id: FileId, record: &Place) -> Result1<Option<Vec<u8>>> {
+    pub(crate) fn record_bytes(&self, id: FileId, record: &Place) -> Result1<Option<Vec<u8>>> {
         let file = &self.programs[self.current.program].files[id];
         let Some(place) = &file.length else { return Ok(Some(self.memory[self.range(record)?].to_vec())) };
         let length = usize::try_from(self.integer(place)?).ok();
@@ -106,12 +222,44 @@ impl Machine<'_> {
         Ok(length.map(|n| all[..n].to_vec()))
     }
 
-    pub(crate) fn rewrite(&mut self, id: FileId, record: &Place) -> Result1<()> {
+    pub(crate) fn rewrite(&mut self, id: FileId, record: &Place, handled: bool) -> Result1<()> {
         let status = match self.record_bytes(id, record)? {
-            Some(bytes) => self.file(id).rewrite(&bytes),
+            Some(bytes) => match self.file(id) {
+                Opened::Sequential(f) => f.rewrite(&bytes),
+                _ => {
+                    let area = self.area(id)?;
+                    let (file, number) = self.keyed(id)?;
+                    file.rewrite(&area, bytes.len(), number)
+                }
+            },
             None => *b"44",
         };
-        self.done("rewriting", id, status, false)
+        self.done("rewriting", id, status, handled)
+    }
+
+    fn area(&self, id: FileId) -> Result1<Vec<u8>> {
+        Ok(self.memory[self.range(&self.programs[self.current.program].files[id].record)?].to_vec())
+    }
+
+    pub(crate) fn delete(&mut self, id: FileId, handled: bool) -> Result1<()> {
+        let area = self.area(id)?;
+        let (file, number) = self.keyed(id)?;
+        let status = file.delete(&area, number);
+        self.done("deleting from", id, status, handled)
+    }
+
+    pub(crate) fn start_reading(
+        &mut self,
+        id: FileId,
+        key: usize,
+        length: usize,
+        relation: Start,
+        handled: bool,
+    ) -> Result1<()> {
+        let area = self.area(id)?;
+        let (file, number) = self.keyed(id)?;
+        let status = file.start(&area, key, length, relation, number);
+        self.done("starting", id, status, handled)
     }
 
     /// Closes the files of a program which it left open.

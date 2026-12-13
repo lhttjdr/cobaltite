@@ -12,6 +12,10 @@ impl Display for Program {
         writeln!(f, "PROGRAM {}({parameters})  ({} bytes of data)", self.name, self.memory.len())?;
         for (i, x) in self.files.iter().enumerate() {
             writeln!(f, "file {i}: {} ({:?}) in {}, record {}", x.name, x.organization, x.assigned, x.record)?;
+            if let Some(k) = &x.keyed {
+                writeln!(f, "    {:?} by {}", k.access, if k.keys.is_empty() { "number" } else { "keys" })?;
+                k.keys.iter().try_for_each(|k| writeln!(f, "    key {}..{}", k.place.start, k.place.end))?;
+            }
         }
         for (i, b) in self.blocks.iter().enumerate() {
             writeln!(f, "{i}:")?;
@@ -102,8 +106,24 @@ impl Display for Operation {
             Operation::Convert { item, from, to, region } => write!(f, "inspect {item} convert {from} to {to}{region}"),
             Operation::Open { file, mode } => write!(f, "open {file} {}", format!("{mode:?}").to_lowercase()),
             Operation::Close { file } => write!(f, "close {file}"),
-            Operation::Read { file, .. } => write!(f, "read {file}"),
-            Operation::Write { file, record, advance, before } => {
+            Operation::Read { file, by: Reading::Next, .. } => write!(f, "read {file}"),
+            Operation::Read { file, by: Reading::Key(k), .. } => write!(f, "read {file} by key {k}"),
+            Operation::Delete { file, .. } => write!(f, "delete from {file}"),
+            Operation::Start { file, key, length, relation, .. } => {
+                write!(f, "start {file} with key {key}, {length} bytes, {relation:?}")
+            }
+            Operation::SortBegin { file } => write!(f, "begin to sort {file}"),
+            Operation::SortUsing { file, from, .. } => write!(f, "release all of {from} to {file}"),
+            Operation::SortRecords { file, keys } => {
+                write!(f, "sort {file} by")?;
+                let order = |k: &SortKey| if k.descends { " down" } else { "" };
+                keys.iter().try_for_each(|k| write!(f, " {}..{}{}", k.place.start, k.place.end, order(k)))
+            }
+            Operation::SortGiving { file, to } => write!(f, "return all of {file} to {to}"),
+            Operation::SortEnd { file } => write!(f, "end of sorting {file}"),
+            Operation::Release { file, record } => write!(f, "release {record} to {file}"),
+            Operation::Return { file } => write!(f, "return from {file}"),
+            Operation::Write { file, record, advance, before, .. } => {
                 write!(f, "write {file} {record}")?;
                 let when = if *before { "before" } else { "after" };
                 match advance {
@@ -112,7 +132,7 @@ impl Display for Operation {
                     Some(Advance::Lines(n)) => write!(f, " {when} {n} lines"),
                 }
             }
-            Operation::Rewrite { file, record } => write!(f, "rewrite {file} {record}"),
+            Operation::Rewrite { file, record, .. } => write!(f, "rewrite {file} {record}"),
             Operation::Cancel { programs } => {
                 write!(f, "cancel ")?;
                 list(f, programs)

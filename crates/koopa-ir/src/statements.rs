@@ -174,8 +174,13 @@ impl Lowerer<'_> {
             "openStatement" => self.open(&s),
             "closeStatement" => self.close(&s),
             "readStatement" => self.read(&s, context),
-            "writeStatement" => self.write(&s),
-            "rewriteStatement" => self.rewrite(&s),
+            "writeStatement" => self.write(&s, context),
+            "rewriteStatement" => self.rewrite(&s, context),
+            "deleteStatement" => self.delete(&s, context),
+            "startStatement" => self.start(&s, context),
+            "sortStatement" | "mergeStatement" => self.sort(&s),
+            "releaseStatement" => self.release(&s),
+            "returnStatement" => self.return_statement(&s, context),
             "callStatement" => self.call(&s, context),
             "cancelStatement" => self.cancel(&s),
             "stopStatement" if upper(&s) == "STOP RUN" => {
@@ -580,7 +585,7 @@ impl Lowerer<'_> {
 
     // -- PERFORM and jumps ---------------------------------------------------
 
-    fn procedure(&self, node: &Rc<Tree>) -> Result<ProcedureId> {
+    pub fn procedure(&self, node: &Rc<Tree>) -> Result<ProcedureId> {
         match self.definition(&*part(node, "name")?)? {
             Some(Definition::Procedure(i)) => Ok(i),
             _ => error(node, format!("{} is not a section or paragraph", text_of(node))),

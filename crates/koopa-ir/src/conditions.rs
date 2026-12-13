@@ -327,7 +327,7 @@ pub(crate) fn or(a: Condition, b: Condition) -> Condition {
     Condition::Or(Box::new(a), Box::new(b))
 }
 
-fn relation(relop: &Rc<Tree>) -> Result<Relation> {
+pub(crate) fn relation(relop: &Rc<Tree>) -> Result<Relation> {
     let Some(operator) = nodes(relop).into_iter().find(|n| !n.is_node_named("not")) else { return unsupported(relop) };
     let r = match operator.name().unwrap_or_default() {
         "greaterThanOp" | "exceedsOp" => Relation::Greater,

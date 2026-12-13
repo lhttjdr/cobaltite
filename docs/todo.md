@@ -104,3 +104,29 @@ refused with an error. Still missing, with what is probably needed most first:
 - Find out whether the test data may be distributed: the licence of the COBOL 85
   test suite is not clear. The same for the built-in copybooks.
 - Keep the attribution to Koopa and its licence.
+
+## Execute more of COBOL
+
+What `koopa run` does not support is in the table of
+[compatibility.md](compatibility.md#executing-programs), and is refused when the
+program is lowered (`crates/koopa-ir`). Next could be, in this order:
+
+1. Declaratives (`USE AFTER ERROR`): `done` in `crates/koopa-interp/src/files.rs`
+   is where every error of a file ends up.
+2. `SORT` for tables, and `SORT-RETURN`: GnuCOBOL sets it to 16 if a file of
+   `USING` is not there, and goes on; we end the program.
+3. `EXTERNAL` and `GLOBAL` data, `COMP-1` and `COMP-2`, the other intrinsic
+   functions.
+
+Rules which differ between compilers go into `crates/koopa-ir/src/rules.rs`. What
+GnuCOBOL does is found out by running cobc, never by reading the source of
+libcob, which is under the LGPL. `crates/koopa-interp/examples/fuzz_cobc.rs`
+compares random programs; it does not make any with files yet.
+
+## Compile programs
+
+The intermediate representation (`crates/koopa-ir`) was made so that a compiler
+can be put behind it, such as LLVM: the types, the precision of each result and
+the flow of control are explicit in it. `koopa-runtime` does not know the syntax
+tree, so compiled programs can use it. They have to do the same as
+`koopa-interp`. Nothing of this has been started.

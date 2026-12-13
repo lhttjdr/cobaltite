@@ -5,6 +5,7 @@ use std::rc::Rc;
 use koopa_core::trees::Tree;
 use koopa_semantics::Definition;
 
+use crate::conditions::relation;
 use crate::lower::Lowerer;
 use crate::operands::as_number;
 use crate::statements::{check_move, part, Context};
@@ -12,6 +13,11 @@ use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Resu
 use crate::*;
 
 type Part = crate::syntax::Part;
+
+fn has_duplicates(key: &Tree) -> bool {
+    let text = upper(key);
+    text.ends_with(" DUPLICATES") && !text.ends_with(" NO DUPLICATES")
+}
 
 impl Lowerer<'_> {
     pub fn describe_files(&mut self) {
@@ -27,10 +33,9 @@ impl Lowerer<'_> {
         let (Some(select), Some(description)) = (&file.select, &file.description) else {
             return error(&file.name_node, format!("{name} needs both a SELECT and an FD"));
         };
-        if file.is_sort_file {
-            return error(description, format!("not supported: {name} is a file for SORT"));
-        }
         let (mut assigned, mut organization, mut status) = (None, Organization::Fixed, None);
+        let (mut access, mut is_indexed, mut is_relative) = (Access::Sequential, false, false);
+        let (mut number, mut keys) = (None, Vec::new());
         for c in nodes(select) {
             match c.name().unwrap_or_default() {
                 "selectClause" if upper(&c).starts_with("SELECT OPTIONAL ") => return unsupported(&c),
@@ -39,9 +44,19 @@ impl Lowerer<'_> {
                 "organizationClause" => match upper(&c).trim_start_matches("ORGANIZATION ").trim_start_matches("IS ") {
                     "SEQUENTIAL" => {}
                     "LINE SEQUENTIAL" => organization = Organization::Lines,
+                    "INDEXED" => is_indexed = true,
+                    "RELATIVE" => is_relative = true,
                     _ => return unsupported(&c),
                 },
-                "accessModeClause" if upper(&c).ends_with(" SEQUENTIAL") => {}
+                "accessModeClause" => match upper(&c).split(' ').next_back() {
+                    Some("SEQUENTIAL") => {}
+                    Some("RANDOM") => access = Access::Random,
+                    Some("DYNAMIC") => access = Access::Dynamic,
+                    _ => return unsupported(&c),
+                },
+                "relativeKeyClause" => number = Some(self.number_of_bytes(&self.key_name(&c)?)?),
+                "recordKeyClause" => keys.insert(0, (self.key_name(&c)?, has_duplicates(&c), c)),
+                "alternateRecordKeyClause" => keys.push((self.key_name(&c)?, has_duplicates(&c), c)),
                 "fileStatusClause" => {
                     let place = self.place(&only(&c)?)?;
                     if place.size != 2 {
@@ -107,7 +122,45 @@ impl Lowerer<'_> {
             }
             organization = if self.rules.has_gnucobol_files { Organization::Counted } else { Organization::Varying };
         }
-        Ok(File { name: name.clone(), assigned, organization, record, smallest, length, status })
+        let first = keys.iter().filter(|k| k.2.is_node_named("recordKeyClause")).count();
+        if first != usize::from(is_indexed) || (!is_indexed && !keys.is_empty()) || (number.is_some() && !is_relative) {
+            return error(select, format!("the keys of {name} do not fit its ORGANIZATION"));
+        }
+        if access != Access::Sequential && !is_indexed && (!is_relative || number.is_none()) {
+            return error(select, format!("{name} has no key for this ACCESS MODE"));
+        }
+        let place_of = |(node, duplicates, clause): (Rc<Tree>, bool, Rc<Tree>)| {
+            if clause.has_child("suppressClause") || clause.has_child("passwordClause") {
+                return unsupported(&clause);
+            }
+            if duplicates && clause.is_node_named("recordKeyClause") {
+                return unsupported(&clause);
+            }
+            let key = self.place(&node)?;
+            match self.within(&key, &record) {
+                Some(place) if place.end <= smallest => Ok(Key { place, duplicates }),
+                Some(_) => error(&node, format!("{} is not in all records of {name}", key.name)),
+                None => error(&node, format!("{} is not in the records of {name}", key.name)),
+            }
+        };
+        let keys = keys.into_iter().map(place_of).collect::<Result<Vec<_>>>()?;
+        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number });
+        if keyed.is_some() && organization == Organization::Lines || file.is_sort_file && (keyed.is_some() || length.is_some()) {
+            return unsupported(select);
+        }
+        let is_for_sort = file.is_sort_file;
+        Ok(File { name: name.clone(), assigned, organization, keyed, is_for_sort, record, smallest, length, status })
+    }
+
+    fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
+        only(&*part(clause, "recordKeyDefinition")?)
+    }
+
+    /// Where an item is in a record, if it is always at the same place in it.
+    pub fn within(&self, item: &Place, record: &Place) -> Option<std::ops::Range<usize>> {
+        let start = item.address.checked_sub(record.address).filter(|_| item.area == record.area)?;
+        let is_fixed = item.subscripts.is_empty() && item.part.is_none() && item.cut.is_none();
+        (is_fixed && start + item.size <= record.size).then_some(start..start + item.size)
     }
 
     fn number_of_bytes(&self, name: &Rc<Tree>) -> Result<Place> {
@@ -155,11 +208,22 @@ impl Lowerer<'_> {
     pub fn check_files(&mut self) {
         let mut errors = Vec::new();
         for (operation, at) in self.blocks.iter().flat_map(|b| &b.operations) {
-            let Operation::Open { file, mode } = operation else { continue };
+            let (file, mode) = match operation {
+                Operation::Open { file, mode } => (file, mode),
+                Operation::SortUsing { from, .. } => (from, &OpenMode::Input),
+                Operation::SortGiving { to, .. } => (to, &OpenMode::Output),
+                _ => continue,
+            };
             let Some(f) = &self.files[*file] else { continue };
             let text = match (f.organization, mode) {
+                (Organization::Print, _) if matches!(operation, Operation::SortGiving { .. }) => {
+                    "GIVING for a file which is written with ADVANCING"
+                }
                 (Organization::Print, OpenMode::Input | OpenMode::Both) => "reading a file which is written with ADVANCING",
                 (Organization::Lines, OpenMode::Both) => "I-O for a file which is LINE SEQUENTIAL",
+                _ if *mode == OpenMode::Extend && f.keyed.as_ref().is_some_and(|k| k.access != Access::Sequential) => {
+                    "EXTEND if the ACCESS MODE is not SEQUENTIAL"
+                }
                 _ => continue,
             };
             errors.push(Error { position: at.clone(), text: format!("not supported: {text}") });
@@ -169,10 +233,23 @@ impl Lowerer<'_> {
 
     // -- statements ----------------------------------------------------------
 
-    fn file(&self, name: &Rc<Tree>) -> Result<FileId> {
+    /// A file which can be opened.
+    pub fn file(&self, name: &Rc<Tree>) -> Result<FileId> {
         match self.definition(name)? {
+            Some(Definition::File(i)) if self.program.files[i].is_sort_file => {
+                error(name, format!("{} is only for SORT and MERGE", upper(name)))
+            }
             Some(Definition::File(i)) => Ok(i),
             _ => error(name, format!("{} is not a file", upper(name))),
+        }
+    }
+
+    /// An indexed or relative file. `None` if it has errors already.
+    fn keyed(&self, file: FileId, s: &Tree) -> Result<Option<&Keyed>> {
+        match &self.files[file] {
+            Some(File { keyed: None, name, .. }) => error(s, format!("{name} is not an indexed or relative file")),
+            Some(f) => Ok(f.keyed.as_ref()),
+            None => Ok(None),
         }
     }
 
@@ -213,23 +290,50 @@ impl Lowerer<'_> {
     }
 
     pub fn read(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
-        let (mut file, mut into) = (None, None);
+        let (mut file, mut into, mut next, mut key) = (None, None, false, None);
         for p in parts(s) {
             match p {
-                Part::Word(w) if matches!(w.as_str(), "READ" | "NEXT" | "RECORD" | "INTO") => {}
+                Part::Word(w) if w == "NEXT" => next = true,
+                Part::Word(w) if matches!(w.as_str(), "READ" | "RECORD" | "INTO" | "KEY" | "IS") => {}
                 Part::Node(n) => match n.name().unwrap_or_default() {
                     "fileName" => file = Some(self.file(&n)?),
                     "identifier_format2" => into = Some((self.target(&n)?, n)),
-                    "atEnd" | "notAtEnd" | "end" => {}
+                    "qualifiedDataName" => key = Some(n),
+                    "atEnd" | "notAtEnd" | "invalidKey" | "notInvalidKey" | "end" => {}
                     _ => return unsupported(s),
                 },
                 _ => return unsupported(s),
             }
         }
         let Some(file) = file else { return unsupported(s) };
-        let body = |n: &str| s.child_named(n).and_then(|p| p.child_named("nestedStatements"));
-        let (at_end, not_at_end) = (body("atEnd"), body("notAtEnd"));
-        self.add(Operation::Read { file, handled: at_end.is_some() }, s);
+        let access = self.files[file].as_ref().and_then(|f| f.keyed.as_ref()).map(|k| k.access);
+        let by = match access {
+            Some(Access::Random) if next => return error(s, "NEXT is not possible with ACCESS MODE RANDOM"),
+            Some(Access::Random | Access::Dynamic) if !next => Reading::Key(match &key {
+                Some(k) => self.key_for(file, k, false)?.0,
+                None => 0,
+            }),
+            _ if key.is_some() => return error(s, "KEY is only for reading by a key"),
+            _ => Reading::Next,
+        };
+        let (failed, succeeded, others) = match by {
+            Reading::Next => ("atEnd", "notAtEnd", ["invalidKey", "notInvalidKey"]),
+            Reading::Key(_) => ("invalidKey", "notInvalidKey", ["atEnd", "notAtEnd"]),
+        };
+        if others.iter().any(|o| s.has_child(o)) && self.files[file].is_some() {
+            let text = match by {
+                Reading::Next => "INVALID KEY is only for reading by a key",
+                Reading::Key(_) => "AT END is only for reading the next record",
+            };
+            return error(s, text);
+        }
+        self.add(Operation::Read { file, by, handled: s.has_child(failed) }, s);
+        self.got_record(file, into, s)?;
+        self.either(s, failed, succeeded, context)
+    }
+
+    /// The INTO phrase of READ and RETURN.
+    pub fn got_record(&mut self, file: FileId, into: Option<(Place, Rc<Tree>)>, s: &Rc<Tree>) -> Result<()> {
         if let Some((to, node)) = into {
             let from = match (self.program.files[file].records.as_slice(), &self.files[file]) {
                 (&[one], _) => self.record(one, &node)?,
@@ -244,27 +348,121 @@ impl Lowerer<'_> {
             self.add(Operation::Move { from, to: vec![to] }, s);
             self.end(End::Jump(next), s, next);
         }
-        if at_end.is_none() && not_at_end.is_none() {
+        Ok(())
+    }
+
+    /// The phrases for what can happen with a record.
+    pub fn either(&mut self, s: &Rc<Tree>, failed: &str, succeeded: &str, context: Context) -> Result<()> {
+        let body = |n: &str| s.child_named(n).and_then(|p| p.child_named("nestedStatements"));
+        let (failed, succeeded) = (body(failed), body(succeeded));
+        if failed.is_none() && succeeded.is_none() {
             return Ok(());
         }
-        // With an error other than the end of the file none is executed.
+        // With any other error none is executed.
         let (after, otherwise) = (self.block(), self.block());
         let start = |l: &mut Self, body: &Option<Rc<Tree>>| if body.is_some() { l.block() } else { after };
-        let starts = (start(self, &at_end), start(self, &not_at_end));
+        let starts = (start(self, &failed), start(self, &succeeded));
         self.end(End::Branch { condition: Condition::Failed, yes: starts.0, no: otherwise }, s, otherwise);
         self.end(End::Branch { condition: Condition::Succeeded, yes: starts.1, no: after }, s, after);
-        for (start, body) in [(starts.0, at_end), (starts.1, not_at_end)] {
+        for (start, body) in [(starts.0, failed), (starts.1, succeeded)] {
             self.body(start, body, after, s, context);
         }
         Ok(())
     }
 
-    /// The record of WRITE and REWRITE, after the MOVE of a FROM phrase.
-    fn record_of(&mut self, s: &Rc<Tree>, from: Option<Rc<Tree>>) -> Result<(FileId, Place)> {
+    /// Whether there is an INVALID KEY, which only some files can have.
+    fn handles_key(&self, file: FileId, s: &Rc<Tree>) -> Result<bool> {
+        if s.has_child("invalidKey") || s.has_child("notInvalidKey") {
+            self.keyed(file, s)?;
+        }
+        Ok(s.has_child("invalidKey"))
+    }
+
+    /// Which key of a file this is, and its length. With `or_part` it can also
+    /// be the first part of one.
+    fn key_for(&self, file: FileId, name: &Rc<Tree>, or_part: bool) -> Result<(usize, usize)> {
+        let place = self.place(name)?;
+        let Some(f) = &self.files[file] else { return Ok((0, 0)) };
+        let Some(keyed) = &f.keyed else { return error(name, format!("{} has no keys", f.name)) };
+        if let Some(number) = &keyed.number {
+            if (number.area, number.address, number.size) == (place.area, place.address, place.size) {
+                return Ok((0, place.size));
+            }
+        }
+        if let Some(at) = self.within(&place, &f.record) {
+            if let Some(i) = keyed.keys.iter().position(|k| k.place == at) {
+                return Ok((i, at.len()));
+            }
+            let fits = |k: &&(usize, &Key)| or_part && k.1.place.start == at.start && at.end <= k.1.place.end;
+            let found: Vec<_> = keyed.keys.iter().enumerate().filter(|k| fits(&k)).collect();
+            if let &[(i, _)] = &found[..] {
+                return Ok((i, at.len()));
+            }
+        }
+        error(name, format!("{} is not a key of {}", place.name, f.name))
+    }
+
+    pub fn delete(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        for p in parts(s) {
+            match p {
+                Part::Word(w) if matches!(w.as_str(), "DELETE" | "RECORD") => {}
+                Part::Node(n) if matches!(n.name(), Some("fileName" | "invalidKey" | "notInvalidKey" | "end")) => {}
+                _ => return unsupported(s),
+            }
+        }
+        let file = self.file(&part(s, "fileName")?)?;
+        self.keyed(file, s)?;
+        self.add(Operation::Delete { file, handled: s.has_child("invalidKey") }, s);
+        self.either(s, "invalidKey", "notInvalidKey", context)
+    }
+
+    pub fn start(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let (mut by, mut key) = (Relation::Equal, None);
+        for p in parts(s) {
+            match p {
+                Part::Word(w) if matches!(w.as_str(), "START" | "KEY") => {}
+                Part::Node(n) => match n.name().unwrap_or_default() {
+                    "fileName" | "invalidKey" | "notInvalidKey" | "end" => {}
+                    "relop" => by = relation(&n)?,
+                    "identifier" => key = Some(n),
+                    _ => return unsupported(s),
+                },
+                _ => return unsupported(s),
+            }
+        }
+        let file = self.file(&part(s, "fileName")?)?;
+        let Some(keyed) = self.keyed(file, s)? else { return Ok(()) };
+        if keyed.access == Access::Random {
+            return error(s, "START is not possible with ACCESS MODE RANDOM");
+        }
+        if keyed.keys.is_empty() && keyed.number.is_none() {
+            return error(s, "START needs a RELATIVE KEY");
+        }
+        let first = keyed.keys.first().map_or(0, |k| k.place.len());
+        let (key, length) = key.map_or(Ok((0, first)), |k| self.key_for(file, &k, true))?;
+        let relation = match by {
+            Relation::Less => Start::Less,
+            Relation::LessOrEqual => Start::LessOrEqual,
+            Relation::Equal => Start::Equal,
+            Relation::GreaterOrEqual => Start::GreaterOrEqual,
+            Relation::Greater => Start::Greater,
+            Relation::NotEqual => return unsupported(s),
+        };
+        self.add(Operation::Start { file, key, length, relation, handled: s.has_child("invalidKey") }, s);
+        self.either(s, "invalidKey", "notInvalidKey", context)
+    }
+
+    /// The record of WRITE, REWRITE and RELEASE, after the MOVE of a FROM
+    /// phrase.
+    pub fn record_of(&mut self, s: &Rc<Tree>, from: Option<Rc<Tree>>, for_sort: bool) -> Result<(FileId, Place)> {
         let name = part(s, "recordName")?;
         let record = self.place(&only(&name)?)?;
         let file = record.item.map(|i| &self.program.items[i]).filter(|i| i.parent.is_none()).and_then(|i| i.file);
         let Some(file) = file else { return error(&name, format!("{} is not the record of a file", record.name)) };
+        if self.program.files[file].is_sort_file != for_sort {
+            let text = if for_sort { "is not for SORT" } else { "is only for SORT and MERGE" };
+            return error(&name, format!("{} {text}", self.program.files[file].name));
+        }
         if let Some(from) = from {
             let value = self.operand(&from)?;
             check_move(&value, &record.name, &record.kind, &from)?;
@@ -273,7 +471,7 @@ impl Lowerer<'_> {
         Ok((file, record))
     }
 
-    pub fn write(&mut self, s: &Rc<Tree>) -> Result<()> {
+    pub fn write(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let (mut from, mut advance, mut before) = (None, None, None);
         for p in parts(s) {
             match p {
@@ -284,7 +482,7 @@ impl Lowerer<'_> {
                     _ => return unsupported(s),
                 },
                 Part::Node(n) => match n.name().unwrap_or_default() {
-                    "recordName" | "end" => {}
+                    "recordName" | "invalidKey" | "notInvalidKey" | "end" => {}
                     "identifier" | "literal" if before.is_none() => from = Some(n),
                     "identifier" | "integer" | "zero" if before.is_some() => {
                         advance = Some(Advance::Lines(as_number(self.value(&n)?, &n)?));
@@ -296,29 +494,34 @@ impl Lowerer<'_> {
         if before.is_some() != advance.is_some() {
             return unsupported(s);
         }
-        let (file, record) = self.record_of(s, from)?;
+        let (file, record) = self.record_of(s, from, false)?;
+        let handled = self.handles_key(file, s)?;
         if let (Some(_), Some(f)) = (&advance, &mut self.files[file]) {
             if f.organization == Organization::Lines {
                 return error(s, "not supported: ADVANCING for a file which is LINE SEQUENTIAL");
             }
+            if f.keyed.is_some() {
+                return error(s, format!("ADVANCING is not possible for {}", f.name));
+            }
             f.organization = Organization::Print;
         }
-        self.add(Operation::Write { file, record, advance, before: before == Some(true) }, s);
-        Ok(())
+        self.add(Operation::Write { file, record, advance, before: before == Some(true), handled }, s);
+        self.either(s, "invalidKey", "notInvalidKey", context)
     }
 
-    pub fn rewrite(&mut self, s: &Rc<Tree>) -> Result<()> {
+    pub fn rewrite(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let mut from = None;
         for p in parts(s) {
             match p {
                 Part::Word(w) if matches!(w.as_str(), "REWRITE" | "FROM") => {}
-                Part::Node(n) if matches!(n.name(), Some("recordName" | "end")) => {}
+                Part::Node(n) if matches!(n.name(), Some("recordName" | "invalidKey" | "notInvalidKey" | "end")) => {}
                 Part::Node(n) if matches!(n.name(), Some("identifier" | "literal")) => from = Some(n),
                 _ => return unsupported(s),
             }
         }
-        let (file, record) = self.record_of(s, from)?;
-        self.add(Operation::Rewrite { file, record }, s);
-        Ok(())
+        let (file, record) = self.record_of(s, from, false)?;
+        let handled = self.handles_key(file, s)?;
+        self.add(Operation::Rewrite { file, record, handled }, s);
+        self.either(s, "invalidKey", "notInvalidKey", context)
     }
 }

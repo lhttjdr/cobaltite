@@ -146,7 +146,15 @@ rules of `--dialect IBM`, the default, or `--dialect GC`, and refuses the other
 dialects. Those of IBM are from its manuals; those of GnuCOBOL are what cobc 3.2
 does with its default configuration. Where the two differ is listed in
 [rules.rs](../crates/koopa-ir/src/rules.rs). Invalid numbers and subscripts out
-of range end the program with an error for both.
+of range end the program with an error for both, and so does a file of `USING` or
+`GIVING` which cannot be read or written.
+
+For indexed and relative files some things of cobc 3.2 are taken for mistakes, and
+not followed: a sequential `DELETE` or `REWRITE` of a relative file goes by the
+`RELATIVE KEY` and not by the record which was read, `REWRITE` makes a relative
+record which is not there, a sequential `REWRITE` fails with 22 if the file has
+alternate keys, and `GIVING` writes all records to the same number of a relative
+file with `ACCESS DYNAMIC`.
 
 | | State |
 | --- | --- |
@@ -158,8 +166,12 @@ of range end the program with an error for both.
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources |
 | `CALL` with `BY VALUE` or `RETURNING` | ✘ |
 | Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ |
-| Indexed and relative files | ✘ |
-| `SORT`, `MERGE`, declaratives, reports | ✘ |
+| Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
+| Relative files | ✔ kept as GnuCOBOL does it |
+| `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
+| `SORT` for tables, `COLLATING SEQUENCE`, `SORT-RETURN` | ✘ |
+| `OPTIONAL` files, `READ PREVIOUS`, locks | ✘ |
+| Declaratives, reports | ✘ |
 | `ACCEPT` from the standard input, the date and the time | ✔ |
 | Screens, `ACCEPT` from the environment | ✘ |
 | Intrinsic functions for characters, dates, integers, `NUMVAL`, `SUM`, `MAX` and the like | ✔ |
@@ -205,6 +217,7 @@ come back. A note tells of the second.
 | Record layouts for `GC` | GnuCOBOL 3.2, 12,266 items of random records | no differences |
 | Where items are used | `cobc -Xref`, 423 programs of the NIST suite | about 97 % of 129,223 references the same; the rest was sampled |
 | Executing programs for `GC` | GnuCOBOL 3.2, 160 random programs with arithmetic and strings | 26,319 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../crates/koopa-interp/examples/fuzz_cobc.rs) |
+| Indexed and relative files, `SORT` and `MERGE` for `GC` | GnuCOBOL 3.2, 8 programs written for it | the same, except for the mistakes named above and what is not defined |
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
 | Translating to Java | `koopa run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
 

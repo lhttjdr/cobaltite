@@ -70,9 +70,8 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 
 Not finished, and may be missing from the version you have:
 
-- Executing programs: indexed and relative files, `SORT`, declaratives, the less
-  common intrinsic functions, and `EXTERNAL` and `GLOBAL` data are not supported
-  yet.
+- Executing programs: declaratives, `SORT` for tables, the less common intrinsic
+  functions, and `EXTERNAL` and `GLOBAL` data are not supported yet.
 - Versions of the ISO standard in strict mode: 1985, 2002, 2014 and 2023.
 
 ### Compared with the Java version
