@@ -238,7 +238,7 @@ fn calls() {
 fn what_it_looks_like() {
     let main = main_program("MAIN-PROGRAM", "01 WS-PRICE PIC 9(5)V99 VALUE 10.\n01 WS-TAX PIC 9(5)V99.", "CALL 'TAX' USING WS-PRICE WS-TAX. DISPLAY WS-TAX.");
     let tax = subprogram("TAX", "", "01 PRICE PIC 9(5)V99.\n01 TAX-AMOUNT PIC 9(5)V99.", "PRICE TAX-AMOUNT", "COMPUTE TAX-AMOUNT = PRICE * 0.19.");
-    let classes = translated_together(&[main, tax]).unwrap();
+    let classes = translated_together(&[main, tax], Default::default()).unwrap();
     let expected = "
         Tax tax = Tax.program;
         tax.price = price;
@@ -254,7 +254,7 @@ fn what_it_looks_like() {
 
     let menu = main_program("MENU", "01 WS-CHOICE PIC X(8) VALUE 'REPORT'.", "CALL WS-CHOICE ON EXCEPTION DISPLAY 'NONE'.");
     let report = subprogram("REPORT", "LOCAL-STORAGE SECTION.\n01 LS-PAGE PIC 99 VALUE 1.\n01 LS-TOTALS.\n 05 LS-TOTAL PIC 99 VALUE 0.", "", "", "ADD 1 TO LS-PAGE LS-TOTAL.");
-    let classes = translated_together(&[menu, report]).unwrap();
+    let classes = translated_together(&[menu, report], Default::default()).unwrap();
     let expected = r#"
         switch (Cobol.upperCase(choice.trim())) {
             case "REPORT" -> {
@@ -280,7 +280,7 @@ fn what_it_looks_like() {
 #[test]
 fn what_is_refused() {
     let refused = |sources: &[String], expected: &str| {
-        let errors = translated_together(sources).map(|_| ()).unwrap_err();
+        let errors = translated_together(sources, Default::default()).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
     let data = "01 A PIC 9 VALUE 1.\n01 P PIC X(8) VALUE 'S'.\n01 G.\n 05 G1 PIC X.\n 05 G2 PIC X(9).";

@@ -34,7 +34,7 @@ impl Translator<'_> {
         let (position, length) = (k.place.start + 1, k.place.len());
         let x = self.method.names.clone().add("x");
         let code = match &*k.kind {
-            Kind::Number(n) => match decimal(n, &x) {
+            Kind::Number(n) => match decimal(n, length, &x) {
                 Some(value) => format!("CobolSort.number({position}, {length}, {x} -> {value})"),
                 None => return self.no(format!("SORT by {}", k.name)),
             },

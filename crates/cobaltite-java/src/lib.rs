@@ -27,6 +27,7 @@ mod nest;
 mod numbers;
 mod places;
 mod procedures;
+mod rules;
 mod sharing;
 mod sorting;
 mod statements;
@@ -104,9 +105,6 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         programs.extend(nest::programs(m, l, first));
     }
     let lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
-    // Others compute in another way, for example, or have items of other sizes.
-    let ibm = sem::Rules::of(sem::Dialect::Ibm);
-    let is_ibm = options.rules.run == ibm.run && options.rules.storage == ibm.storage;
     for (program, lowered) in programs.iter().zip(&lowered) {
         if !lowered.externals.is_empty() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: EXTERNAL data").err());
@@ -114,10 +112,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         if lowered.sort_return.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: SORT-RETURN").err());
         }
-        if !is_ibm {
-            let text = "not supported in Java: the rules of another compiler than IBM Enterprise COBOL";
-            errors.extend(syntax::error::<()>(&program.node, text).err());
-        }
+        errors.extend(rules::unsupported(program, lowered));
     }
     if !errors.is_empty() {
         return Err(errors);
@@ -237,6 +232,9 @@ struct Translator<'a> {
     counters: Vec<(&'static str, String)>,
     /// What a [`ir::Expression::Value`] stands for.
     value: Option<numbers::Num>,
+    /// The decimals which are needed of the next quotient, if it is the whole
+    /// of what is stored and has more of them than that.
+    quotient: Option<u32>,
     /// Sums are for a 4-byte COMP-5 item, where they wrap around as in Java.
     wraps: bool,
     /// The path of the item of a loop, and the largest value it can have while
@@ -292,6 +290,7 @@ impl<'a> Translator<'a> {
             uses_return_code: world.uses_return_code && world.is_called(id),
             counters: Vec::new(),
             value: None,
+            quotient: None,
             wraps: false,
             limit: None,
             relative: false,

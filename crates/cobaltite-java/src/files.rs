@@ -15,7 +15,7 @@ use crate::areas::assigned;
 use crate::numbers::{Num, Type, PRIMARY};
 use crate::places::number_of;
 use crate::statements::Reach;
-use crate::syntax::{body, error, unsupported, Result};
+use crate::syntax::{body, unsupported, Result};
 use crate::texts::{quoted, Text};
 use crate::{comments, Translator};
 
@@ -71,15 +71,6 @@ impl Translator<'_> {
             let name = self.fields.top.add_item(&file.name);
             self.fields.files.push(name);
             let records: Vec<ItemId> = f.records.iter().copied().filter(|r| used.contains(r)).collect();
-            let node = f.description.as_ref().unwrap_or(&f.name_node);
-            let what = if !matches!(file.assigned, Operand::Text(_)) || file.organization == Organization::Counted {
-                Some(format!("the file {}", file.name))
-            } else {
-                None
-            };
-            if let Some(what) = what {
-                self.fail(error::<()>(node, format!("not supported in Java: {what}")).unwrap_err());
-            }
             self.fields.file_records.push(records.first().copied());
         }
     }
@@ -112,11 +103,13 @@ impl Translator<'_> {
                 continue;
             }
             let status = if file.status.is_some() { ".withStatus()" } else { "" };
+            let keeps_rest = self.ir.rules.keeps_rest_of_area || self.ir.rules.has_gnucobol_statuses;
+            let whole = if file.organization == Organization::Fixed && keeps_rest { ".onlyWhole()" } else { "" };
             let needs_lengths = file.smallest < size && (file.length.is_some() || self.is_sorted(id));
             let lengths = if needs_lengths { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             out.push(format!(
-                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{lengths}{status};",
+                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{lengths}{whole}{status};",
                 quoted(assigned),
             ));
         }

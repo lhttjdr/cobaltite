@@ -365,6 +365,11 @@ impl Translator<'_> {
         Ok(code)
     }
 
+    /// The end of the name of the method for several phrases.
+    fn in_turn(&self) -> &'static str {
+        if self.ir.rules.inspects_by_phrase { "ByPhrase" } else { "" }
+    }
+
     fn boundaries(&mut self, region: &Region) -> Result<String> {
         let mut code = String::new();
         for (method, o) in [("before", &region.before), ("after", &region.after)] {
@@ -388,7 +393,7 @@ impl Translator<'_> {
         } else {
             let all = phrases.iter().map(|(p, _)| self.searched(p, None)).collect::<Result<Vec<_>>>()?;
             let name = self.method.names.add("counts");
-            self.method.line(format!("int[] {name} = Cobol.tally({}, {});", text.full, all.join(", ")));
+            self.method.line(format!("int[] {name} = Cobol.tally{}({}, {});", self.in_turn(), text.full, all.join(", ")));
             counts.extend((0..phrases.len()).map(|i| format!("{name}[{i}]")));
         }
         // Those for the same counter are one sum.
@@ -442,7 +447,7 @@ impl Translator<'_> {
         let text = self.characters(&Operand::Item(item.clone()), 1)?;
         let all = phrases.iter().map(|(p, by)| self.searched(p, Some(by))).collect::<Result<Vec<_>>>()?;
         let Some(pairs) = constant_pairs(phrases) else {
-            let code = format!("Cobol.replacing({}, {})", text.full, all.join(", "));
+            let code = format!("Cobol.replacing{}({}, {})", if phrases.len() > 1 { self.in_turn() } else { "" }, text.full, all.join(", "));
             return self.put_back(code, true, item, text.size);
         };
         // For ALL Java has a method itself.

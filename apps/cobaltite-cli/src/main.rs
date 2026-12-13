@@ -72,7 +72,7 @@ Commands:
                                    where digits can get lost. Programs with
                                    something which is not supported are
                                    reported, and not translated. There is less
-                                   than for run, such as no nested programs.
+                                   than for run, such as no EXTERNAL data.
                                    Programs which call each other have to be
                                    given together.
   probe -o <folder>                Write programs which find the storage rules of

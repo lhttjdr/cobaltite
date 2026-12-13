@@ -14,14 +14,17 @@ use crate::syntax::{error, Result};
 use crate::texts::Text;
 use crate::Translator;
 
-/// The method of `Cobol` for such numbers, and their picture.
-fn form(n: &Number) -> Option<(&'static str, String)> {
+/// The method of `Cobol` for such numbers, and what it gets: their picture, and
+/// for some compilers the number of bytes.
+fn form(n: &Number, size: usize) -> Option<(&'static str, String)> {
     if n.scale < 0 || n.scale > n.digits as i32 {
         return None;
     }
+    let usual = if n.digits <= 4 { 2 } else if n.digits <= 9 { 4 } else { 8 };
+    let is_other = matches!(n.repr, Repr::Binary | Repr::Native) && size != usual;
     // The picture has the digits of the PICTURE clause, not those which fit.
     let picture = shown(&Number { repr: Repr::Packed, ..*n }, 0);
-    Some(match n.repr {
+    let (kind, picture) = match n.repr {
         Repr::Zoned(_) if !n.signed => ("Zoned", picture),
         Repr::Zoned(SignPlace::Last) => ("Zoned", picture),
         Repr::Zoned(SignPlace::Leading) => ("Zoned", picture.replace('S', "+")),
@@ -31,17 +34,19 @@ fn form(n: &Number) -> Option<(&'static str, String)> {
         Repr::Binary => ("Binary", picture),
         Repr::Native => ("NativeBinary", picture),
         _ => return None,
-    })
+    };
+    let more = if is_other { format!(", {size}") } else { String::new() };
+    Some((kind, format!("\"{picture}\"{more}")))
 }
 
 /// The characters of a number with this value.
-pub(crate) fn encoded(n: &Number, value: &str) -> Option<String> {
+pub(crate) fn encoded(n: &Number, size: usize, value: &str) -> Option<String> {
     if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)) {
         return Some(format!("Cobol.digits({value}, {})", n.digits));
     }
-    let (kind, picture) = form(n)?;
+    let (kind, picture) = form(n, size)?;
     let method = kind[..1].to_lowercase() + &kind[1..];
-    Some(format!("Cobol.{method}({value}, \"{picture}\")"))
+    Some(format!("Cobol.{method}({value}, {picture})"))
 }
 
 /// The value of such a number, from its characters.
@@ -51,12 +56,12 @@ pub(crate) fn decoded(n: &Number, size: usize, text: &str) -> Option<String> {
         Type::Long => ".longValue()",
         Type::Big => "",
     };
-    Some(decimal(n, text)? + more)
+    Some(decimal(n, size, text)? + more)
 }
 
 /// The value as a `BigDecimal`.
-pub(crate) fn decimal(n: &Number, text: &str) -> Option<String> {
-    form(n).map(|(kind, picture)| format!("Cobol.from{kind}({text}, \"{picture}\")"))
+pub(crate) fn decimal(n: &Number, size: usize, text: &str) -> Option<String> {
+    form(n, size).map(|(kind, picture)| format!("Cobol.from{kind}({text}, {picture})"))
 }
 
 /// The value of an item which does not get one.
@@ -72,7 +77,7 @@ impl Translator<'_> {
             if let Some(text) = self.tested_text(p, &path) {
                 return Ok(text);
             }
-            let Some(code) = encoded(&n, &path) else { return self.no(format!("{} as characters", p.name)) };
+            let Some(code) = encoded(&n, p.size, &path) else { return self.no(format!("{} as characters", p.name)) };
             return Ok(Text::known(code, p.size));
         }
         self.text_of(p)
@@ -100,11 +105,11 @@ impl Translator<'_> {
     /// Whether IS NUMERIC is true for such a number, which is not binary.
     pub fn is_valid(&mut self, n: &Number, p: &Place) -> Result<String> {
         let path = self.path(p)?;
-        let Some((text, (kind, picture))) = text_of_number(&path).zip(form(n)) else {
+        let Some((text, (kind, picture))) = text_of_number(&path).zip(form(n, p.size)) else {
             return self.no(format!("whether {} is NUMERIC", p.name));
         };
         Ok(if n.signed || n.repr == Repr::Packed {
-            format!("Cobol.is{kind}({text}, \"{picture}\")")
+            format!("Cobol.is{kind}({text}, {picture})")
         } else {
             format!("Cobol.isNumeric({text})")
         })
@@ -114,7 +119,7 @@ impl Translator<'_> {
     pub fn shown_field(&mut self, n: &Number, p: &Place) -> Result<Option<String>> {
         let path = self.path(p)?;
         let text = self.tested_text(p, &path).filter(|_| matches!(n.repr, Repr::Zoned(_)));
-        Ok(text.zip(form(n)).map(|(text, (_, picture))| format!("Cobol.showField({}, \"{picture}\")", text.full)))
+        Ok(text.zip(form(n, p.size)).map(|(text, (_, picture))| format!("Cobol.showField({}, {picture})", text.full)))
     }
 
     /// Whether an item is a number, or there are some in it. Those in an area
@@ -164,7 +169,7 @@ impl Translator<'_> {
             let one = |name: &str| match number_of_item(self.program, c) {
                 _ if i.is_group() => Some(format!("{name}.text()")),
                 None if is_text(i) => Some(format!("Cobol.pad({name}, {})", size_of(i))),
-                Some(n) => encoded(&n, name),
+                Some(n) => encoded(&n, size_of(i), name),
                 None => None,
             };
             let code = match i.occurs {

@@ -3,7 +3,7 @@
 use cobaltite_ir::{NumberCall, NumberFunction, Operand, Operator, TextCall, TextFunction};
 use cobaltite_runtime::Decimal;
 
-use crate::numbers::{power, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY};
+use crate::numbers::{power, without, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY};
 use crate::places::literal;
 use crate::syntax::Result;
 use crate::texts::Text;
@@ -111,7 +111,7 @@ impl Translator<'_> {
             }
             NumberFunction::Integer if first.scale > 0 => {
                 let code = format!("{}.setScale(0, RoundingMode.FLOOR)", first.big());
-                Num::new(code, PRIMARY, Type::Big, first.max / power(first.scale) + 1, 0, first.can_be_negative)
+                Num::new(code, PRIMARY, Type::Big, without(first.max, first.scale).saturating_add(1), 0, first.can_be_negative)
             }
             NumberFunction::Integer | NumberFunction::IntegerPart => first.with_scale(0, false),
             NumberFunction::Modulo => {

@@ -23,7 +23,8 @@ interpreter decides what is right, and the tests compare with it.
 
 `translate()` gets all programs at once, as they can call each other:
 
-1. All are lowered; dialects other than IBM are refused. The items of all programs
+1. All are lowered. What needs a rule of a compiler which Java has nothing for is
+   refused with the name of the rule (`rules.rs`). The items of all programs
    in a source unit get numbers which none of the others has (`nest.rs`).
 2. `World` (`calls.rs`) has the names, the classes, and who calls whom.
    Recursion is refused. It also finds which parameters share storage
@@ -97,6 +98,14 @@ interpreter decides what is right, and the tests compare with it.
   away from another one, and otherwise `Cobol.tally` and `Cobol.replacing`.
 - **Counters and pointers** which get too large end the program, with
   `Cobol.counted`.
+- **The rules of compilers** are asked for where they matter, as `self.ir.rules`. With
+  exact arithmetic (GnuCOBOL) a quotient has the decimals which its target needs.
+  That is only right if nothing else is computed from it, or if the divisor is
+  a literal such as 100, so other quotients are refused. Division by zero, which changes
+  nothing there, becomes an `if`.
+- **A fixed-length record which is not complete** at the end of a file ends the program
+  by the rules of GnuCOBOL (`onlyWhole`): the rest of the area would stay
+  as it was, for which each `READ` would have to look at it.
 - **The date and time** come from `Cobol.clock`, so that tests can set it.
 - **Spaces in a number** of a group which is set as a whole become zeros. Other
   characters which are not digits end the program. There is a note for each.
@@ -104,7 +113,8 @@ interpreter decides what is right, and the tests compare with it.
 ## Tests
 
 `programs.rs`, `files_and_calls.rs`, `nested_and_shared.rs` and `keyed_and_sorted.rs` have programs for each
-feature, and also compare whole classes as text. `random.rs` makes programs with
+feature, and also compare whole classes as text. `gnucobol.rs` has those for the rules of
+GnuCOBOL, and the random programs are also compared by them, if they are not refused. `random.rs` makes programs with
 random data, strings, control flow, records, records with several descriptions or
 lengths, nested programs, files whose records have different lengths, and files with keys; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
 programs with the note `AGAIN` are compared with GnuCOBOL; without it they are

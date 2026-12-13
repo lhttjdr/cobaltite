@@ -1,0 +1,129 @@
+//! Programs by the rules of GnuCOBOL: they do the same in Java as with the
+//! interpreter, and what Java has nothing for is refused by the name of the
+//! rule.
+
+mod common;
+
+use cobaltite_semantics::Dialect;
+use common::{check_groups_by, source, translated_together, with_files};
+
+fn java(source: String) -> String {
+    let classes = translated_together(&[source], Dialect::GnuCobol).unwrap();
+    classes.into_iter().map(|c| c.source).collect()
+}
+
+#[test]
+fn arithmetic() {
+    let data = "01 A PIC S9(5)V99 VALUE 123.45.\n01 B PIC S9(3) VALUE 7.\n01 Z PIC S9(3) VALUE 0.\n01 R PIC S9(7)V9(4) VALUE 1.\n\
+                01 S PIC S9(7) VALUE 2.\n01 Q PIC 9(4) VALUE 3.\n01 E PIC -(6)9.99.\n01 C PIC S99 COMP VALUE 12.\n01 D PIC S99 COMP-5 VALUE 100.\n\
+                01 L PIC S9(18) VALUE 999999999999999999.\n01 V PIC S9(9)V9(9) VALUE 999999999.999999999.";
+    let procedure = "
+        COMPUTE R = A * B / 3. DISPLAY R.
+        COMPUTE R ROUNDED = A / B. DISPLAY R.
+        COMPUTE R S ROUNDED = A / B. DISPLAY R S.
+        COMPUTE E = A / B. DISPLAY E.
+        COMPUTE E ROUNDED = A / B. DISPLAY E.
+        COMPUTE S ROUNDED = 10 / 4 * 3 + A * 15 / 100. DISPLAY S.
+        IF A / 100 > 1.234 DISPLAY 'MORE'.
+        COMPUTE R = V * V * V. DISPLAY R.
+        COMPUTE S = V * V * L. DISPLAY S.
+        MOVE 5 TO R S Q.
+        DIVIDE B BY Z GIVING R. DISPLAY R.
+        DIVIDE Z INTO R S. DISPLAY R S.
+        DIVIDE B INTO R S. DISPLAY R S.
+        COMPUTE R S = A / Z. DISPLAY R S.
+        DIVIDE B BY Z GIVING S REMAINDER Q. DISPLAY S Q.
+        DIVIDE 100 BY B GIVING S REMAINDER Q. DISPLAY S Q.
+        DIVIDE A BY B GIVING R REMAINDER Q. DISPLAY R Q.
+        DIVIDE A BY B GIVING S REMAINDER R. DISPLAY S R.
+        DIVIDE B BY Z GIVING S ON SIZE ERROR DISPLAY 'ZERO' NOT ON SIZE ERROR DISPLAY S END-DIVIDE.
+        COMPUTE S = A / B ON SIZE ERROR DISPLAY 'ZERO' NOT ON SIZE ERROR DISPLAY S END-COMPUTE.
+        COMPUTE C = A. DISPLAY C. ADD 100 TO D. DISPLAY D.
+        MOVE 70000 TO RETURN-CODE. DISPLAY RETURN-CODE. MOVE 0 TO RETURN-CODE.
+        DISPLAY LENGTH OF A FUNCTION LENGTH(A) D.
+        STOP RUN.";
+    check_groups_by("gc-arithmetic", &[vec![source("ARITH", data, procedure)]], &[], Dialect::GnuCobol);
+    let java = java(source("T", data, "DIVIDE B INTO S. COMPUTE R = A * B / 3."));
+    assert!(java.contains("if (b != 0) {\n            s = s / b;"), "{java}");
+    assert!(java.contains("a.multiply(BigDecimal.valueOf(b)).divide(BigDecimal.valueOf(3), 4, RoundingMode.DOWN)"), "{java}");
+}
+
+#[test]
+fn data_and_texts() {
+    let data = "01 N PIC 9(3).\n01 X PIC X(3).\n01 G.\n 05 A PIC 99 COMP.\n 05 B PIC S99 COMP-5.\n 05 C PIC S9(5) COMP.\n 05 T PIC X OCCURS 3 TIMES INDEXED BY IX.\n\
+                01 H PIC X(9).\n01 Y PIC X(12) VALUE 'ABABCABCAABB'.\n01 K1 PIC 99.\n01 K2 PIC 99.";
+    let procedure = "
+        DISPLAY N '[' X ']' A B C K1. MOVE 'x' TO T(IX). DISPLAY IX T(1). SET IX UP BY 1. DISPLAY IX.
+        MOVE 12 TO A MOVE -5 TO B MOVE -77777 TO C MOVE G TO H. MOVE 0 TO A B C. MOVE H TO G. DISPLAY A B C T(1).
+        INSPECT Y TALLYING K1 FOR ALL 'AB' K2 FOR ALL 'B' 'BC'. DISPLAY K1 K2.
+        INSPECT Y REPLACING ALL 'BC' BY 'xy' FIRST 'AB' BY 'zz' LEADING 'A' BY '1' CHARACTERS BY '-' BEFORE 'C'. DISPLAY Y.
+        STOP RUN.";
+    check_groups_by("gc-data", &[vec![source("DATATEXT", data, procedure)]], &[], Dialect::GnuCobol);
+}
+
+/// Their names are the same only if their case is.
+#[test]
+fn programs() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. Main.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 NAME PIC X(8) VALUE 'sub'.\n\
+                PROCEDURE DIVISION.\nCALL 'sub'. CALL NAME. MOVE 'SUB' TO NAME. CALL NAME ON EXCEPTION DISPLAY 'NONE' END-CALL.\n\
+                MOVE 'sub' TO NAME. CANCEL NAME. CALL NAME. STOP RUN.\n";
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. sub.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9.\n\
+               PROCEDURE DIVISION.\nADD 1 TO N. DISPLAY N. GOBACK.\n";
+    check_groups_by("gc-programs", &[vec![main.into(), sub.into()]], &[], Dialect::GnuCobol);
+    let errors = translated_together(&[main.replace("CALL 'sub'", "CALL 'Sub'"), sub.into()], Dialect::GnuCobol).map(|_| ()).unwrap_err();
+    assert!(errors[0].contains("CALL of Sub, which is not among"), "{errors:?}");
+}
+
+#[test]
+fn records() {
+    let copy = with_files(
+        "COPYING",
+        "SELECT F ASSIGN TO '@/in.dat'.\nSELECT G ASSIGN TO '@/out.txt' ORGANIZATION LINE SEQUENTIAL.",
+        "FD F.\n01 R.\n 05 R1 PIC X(3).\n 05 R2 PIC 99.\nFD G.\n01 S PIC X(8).",
+        "01 DONE PIC X VALUE 'N'.",
+        "OPEN INPUT F OUTPUT G. PERFORM UNTIL DONE = 'Y' READ F AT END MOVE 'Y' TO DONE NOT AT END DISPLAY R1 R2 MOVE R TO S WRITE S END-READ\n\
+         END-PERFORM. CLOSE F G. STOP RUN.",
+    );
+    check_groups_by("gc-records", &[vec![copy.clone()]], &[("in.dat", b"abc01def02")], Dialect::GnuCobol);
+    assert!(java(copy).contains("CobolFile.fixed(\"F\", \"@/in.dat\", 5).onlyWhole();"));
+}
+
+#[test]
+fn what_is_refused() {
+    let refused = |source: String, expected: &str| {
+        let errors = translated_together(&[source], Dialect::GnuCobol).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == &format!("not supported in Java: {expected}")), "{errors:?}");
+    };
+    let numbers = "01 N PIC 9(4).\n01 M PIC 9(4) VALUE 3.\n01 P PIC 9(4)V99 COMP-5.";
+    refused(source("T", numbers, "COMPUTE N = 10 / M * 4."), "a quotient which something else is computed from by the rule run.arithmetic = \"exact\"");
+    refused(source("T", numbers, "IF N / M = 2 DISPLAY N."), "a quotient which something else is computed from by the rule run.arithmetic = \"exact\"");
+    refused(source("T", numbers, "DISPLAY P."), "DISPLAY of P, which has decimals, by the rule run.display-comp-5 = \"as-integer\"");
+    refused(source("T", numbers, "ACCEPT N."), "ACCEPT from the console by the rule run.accept = \"numbers\"");
+    refused(source("T", "01 D COMP-2.", "MOVE 1 TO D."), "D by the rule run.floating-point = \"binary\"");
+    let file = |select: &str, records: &str, procedure: &str| {
+        with_files("T", &format!("SELECT F ASSIGN TO {select}."), &format!("FD F {records}"), "01 PATH PIC X(8).\n01 L PIC 99.", procedure)
+    };
+    let one = ".\n01 R PIC X(5).";
+    refused(file("PATH", one, "OPEN OUTPUT F."), "the file F, whose name is in an item, by the rule run.files.assigned-name = \"item-or-name\"");
+    refused(
+        file("'F'", "RECORD VARYING FROM 2 TO 5 DEPENDING ON L.\n01 R PIC X(5).", "OPEN OUTPUT F. WRITE R."),
+        "the file F by the rule run.files.length-of-record = \"alone\"",
+    );
+    refused(
+        file("'F' ORGANIZATION LINE SEQUENTIAL", "RECORD VARYING FROM 2 TO 5 DEPENDING ON L.\n01 R PIC X(5).", "OPEN OUTPUT F. WRITE R."),
+        "the length in an item for F by the rule run.files.too-large-length = \"cut\"",
+    );
+    refused(file("'F' ORGANIZATION RELATIVE", one, "OPEN OUTPUT F. WRITE R."), "the file F by the rule run.files.status = \"gnucobol\"");
+    refused(
+        file("'F'", one, "OPEN OUTPUT F. WRITE R AFTER ADVANCING 1 LINE. WRITE R."),
+        "WRITE without ADVANCING by the rule run.files.write-without-advancing = \"same-line\"",
+    );
+    let sort = with_files(
+        "T",
+        "SELECT F ASSIGN TO 'F'.\nSELECT G ASSIGN TO 'G'.\nSELECT W ASSIGN TO 'W'.",
+        "FD F.\n01 R PIC X(5).\nFD G.\n01 S PIC X(5).\nSD W.\n01 K PIC X(5).",
+        "",
+        "SORT W ASCENDING K USING F GIVING G.",
+    );
+    refused(sort, "SORT by the rule run.sort.missing-files = \"left-out\"");
+}

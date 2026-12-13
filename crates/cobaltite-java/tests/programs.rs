@@ -432,11 +432,6 @@ fn what_is_refused() {
     refused("01 X PIC X(5).\n01 N PIC 9.", "STRING 'A' INTO X(N:).", "a part of X here, as its length is not known");
     refused("01 X PIC X(5).", "DISPLAY FUNCTION TRIM(X)(1:2).", "a part of what a function gives");
     refused("01 X PIC X(5).\n01 N PIC 999.", "COMPUTE N = FUNCTION ORD(X).", "FUNCTION ORD of something");
-    // GnuCOBOL has exact intermediate results: 10, and not 8.
-    let model = common::model(&source("T", N, "COMPUTE N = 10 / 4 * 4."));
-    let options = common::options(cobaltite_semantics::Dialect::GnuCobol);
-    let errors = cobaltite_java::translate(&[&model], options).map(|_| ()).unwrap_err();
-    assert!(errors[0].text.contains("another compiler"), "{errors:?}");
     // Everything which is not supported is found at once.
     refused(N, "CALL 'X'. STRING 'A' X INTO X.", "STRING into X");
 }

@@ -472,7 +472,7 @@ impl Translator<'_> {
         };
         let get = format!("{area}get({at}, {size})");
         let (java, value, code) = match kind {
-            Some((n, kind)) => match (decoded(&n, size as usize, &get), encoded(&n, "value")) {
+            Some((n, kind)) => match (decoded(&n, size as usize, &get), encoded(&n, size as usize, "value")) {
                 (Some(value), Some(code)) => (kind.name(), value, code),
                 _ => return self.leave_out(item, &name),
             },

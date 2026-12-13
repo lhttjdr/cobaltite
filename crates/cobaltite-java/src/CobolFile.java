@@ -45,6 +45,7 @@ class CobolFile {
     /** The length of the shortest record. */
     int smallest;
     private boolean hasStatus;
+    private boolean hasOnlyWhole;
 
     private InputStream input;
     private OutputStream output;
@@ -93,6 +94,15 @@ class CobolFile {
     /** For a program which looks at {@link #status}. */
     CobolFile withStatus() {
         hasStatus = true;
+        return this;
+    }
+
+    /**
+     * If the last record is not complete the program ends. Compiled by GnuCOBOL it would go on, with what there was
+     * before in the rest of the record.
+     */
+    CobolFile onlyWhole() {
+        hasOnlyWhole = true;
         return this;
     }
 
@@ -276,6 +286,9 @@ class CobolFile {
         lastRead = bytes.length;
         lengthRead = lastRead;
         status = bytes.length < size ? "04" : "00";
+        if (hasOnlyWhole && bytes.length < size) {
+            fail("reading a whole record of");
+        }
         if (kind == Kind.VARYING) {
             status = bytes.length > size ? "04" : "00";
         }

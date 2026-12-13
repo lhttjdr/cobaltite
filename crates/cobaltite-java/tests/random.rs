@@ -4,7 +4,8 @@
 
 mod common;
 
-use common::{check_all, check_groups, source, with_files};
+use cobaltite_semantics::Dialect;
+use common::{check_groups, check_groups_by, source, translated_together, with_files};
 
 struct Random(u64);
 
@@ -23,7 +24,26 @@ impl Random {
 }
 
 fn check(what: &str, one: fn(&mut Random, String) -> String) {
-    check_all(what, &made(one));
+    check_both(what, &made(one).into_iter().map(|s| vec![s]).collect::<Vec<_>>());
+}
+
+/// By the rules of IBM, and by those of GnuCOBOL as far as they are supported.
+fn check_both(what: &str, groups: &[Vec<String>]) {
+    check_groups(what, groups, &[]);
+    let is_supported = |g: &&Vec<String>| match translated_together(g, Dialect::GnuCobol) {
+        Ok(_) => true,
+        Err(errors) => {
+            errors.iter().for_each(|e| assert!(e.contains(" by the rule run."), "{e}\n{}", g.join("\n")));
+            false
+        }
+    };
+    let groups: Vec<Vec<String>> = groups.iter().filter(is_supported).cloned().collect();
+    if groups.is_empty() {
+        // All of them have such files.
+        assert!(["lengths", "keyed", "views"].contains(&what), "none of {what} by the rules of GnuCOBOL");
+        return;
+    }
+    check_groups_by(&format!("{what}-gnucobol"), &groups, &[], Dialect::GnuCobol);
 }
 
 fn made<T>(one: fn(&mut Random, String) -> T) -> Vec<T> {
@@ -141,6 +161,54 @@ fn data() {
         }
         source(&name, &data, &format!("{s}  STOP RUN."))
     });
+}
+
+/// What only GnuCOBOL does: quotients with all digits which are needed, and
+/// division by zero which changes nothing.
+#[test]
+fn quotients() {
+    let groups = made(|r, name| {
+        let mut data = String::new();
+        for i in 0..8 {
+            let usage = r.one(&["", "", "COMP-3", "COMP", "COMP", "SIGN TRAILING SEPARATE"]);
+            let digits = 1 + r.below(if i == 0 { 18 } else { 9 });
+            let scale = r.below(digits + 1).min(r.below(6));
+            let (before, after) = (digits - scale, if scale > 0 { format!("V9({scale})") } else { String::new() });
+            let before = if before > 0 { format!("9({before})") } else { String::new() };
+            data += &format!("01 N{i} PIC S{before}{after} {usage} VALUE {}.\n", literal(r, digits, scale, true));
+        }
+        data += "01 E PIC -(9)9.99.\n01 F PIC Z(6)9.\n01 G.\n 05 GA PIC S9 COMP VALUE 3.\n 05 GB PIC S9(2) COMP-5 VALUE -4.\n01 H REDEFINES G.\n 05 HA PIC X(2).\n01 X PIC X(2).\n";
+        let mut s = String::new();
+        for line in 0..60 {
+            let [a, b, c, t, u] = [0; 5].map(|_| format!("N{}", r.below(8)));
+            let rounded = r.one(&["", "", " ROUNDED"]);
+            let digits = 1 + r.below(5);
+            let scale = r.below(digits.min(3) + 1);
+            let number = literal(r, digits, scale, true);
+            let exact = r.one(&["2", "100", "-8", "0.5", "1.25", "1000", "1"]);
+            let relation = r.one(&["<", "=", ">="]);
+            let error = r.one(&["", "", " ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY 'FINE'"]);
+            let (statement, shown) = match r.below(14) {
+                0 => (format!("DIVIDE {a} BY {b} GIVING {t}{rounded}{error} END-DIVIDE"), t),
+                1 => (format!("DIVIDE {a} INTO {t}{rounded}{error} END-DIVIDE"), t),
+                2 => (format!("DIVIDE {a} INTO {t}{rounded} {u}"), format!("{t} {u}")),
+                3 => (format!("COMPUTE {t}{rounded} {u} = {a} * {b} / {c}"), format!("{t} {u}")),
+                4 => (format!("COMPUTE {t}{rounded} = ({a} + {number}) / ({b} - {c}){error} END-COMPUTE"), t),
+                5 => (format!("COMPUTE {t}{rounded} = {a} / {exact} * {b} - {c} * {number} / {exact}{error} END-COMPUTE"), t),
+                6 => (format!("COMPUTE {t}{rounded} = {a} * {b} * {c} * {number}{error} END-COMPUTE"), t),
+                7 => (format!("DIVIDE {a} BY {b} GIVING {t} REMAINDER {u}"), format!("{t} {u}")),
+                8 => (format!("COMPUTE E{rounded} = {a} / {b}"), "E".into()),
+                9 => (format!("COMPUTE F{rounded} = {a} * {b} / 7"), "F".into()),
+                10 => (format!("IF {a} / {exact} {relation} {b} * {number} DISPLAY 'YES' ELSE DISPLAY 'NO' END-IF"), a),
+                11 => (format!("MULTIPLY {number} BY {t}{rounded}{error} END-MULTIPLY"), t),
+                12 => (format!("COMPUTE GA GB = {a} / {exact} MOVE HA TO X"), "GA GB".into()),
+                _ => (format!("MOVE {number} TO {t} MOVE {a} TO GB MOVE HA TO X MOVE ZERO TO GA GB MOVE X TO HA"), format!("{t} GA GB")),
+            };
+            s += &format!("  {statement}\n  DISPLAY '{line}:' {shown}\n");
+        }
+        vec![source(&name, &data, &format!("{s}  STOP RUN."))]
+    });
+    check_groups_by("quotients", &groups, &[], Dialect::GnuCobol);
 }
 
 // -- strings ------------------------------------------------------------------
@@ -314,13 +382,13 @@ fn layout(r: &mut Random) -> (String, Vec<Field>) {
 /// Records which are moved, given to another program, written and read.
 #[test]
 fn records() {
-    check_groups("records", &made(|r, name| with_records(r, name, false)), &[]);
+    check_both("records", &made(|r, name| with_records(r, name, false)));
 }
 
 /// The same with other descriptions of the records, so that all are areas.
 #[test]
 fn views() {
-    check_groups("views", &made(|r, name| with_records(r, name, true)), &[]);
+    check_both("views", &made(|r, name| with_records(r, name, true)));
 }
 
 fn with_records(r: &mut Random, name: String, has_views: bool) -> Vec<String> {
@@ -536,7 +604,7 @@ fn nested() {
         let c_text = program(c, "", "WORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 0.\nLINKAGE SECTION.\n01 P PIC 9(3).\nPROCEDURE DIVISION USING P.\n", "ADD 1 TO K P. DISPLAY 'C' K P.", "");
         vec![program(&name, "", &format!("{main_data}PROCEDURE DIVISION.\n"), &main, &format!("{a_text}{b_text}")), c_text]
     });
-    check_groups("nested-random", &groups, &[]);
+    check_both("nested-random", &groups);
 }
 
 // -- files with keys ----------------------------------------------------------

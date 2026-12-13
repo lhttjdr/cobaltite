@@ -545,7 +545,8 @@ impl<'a> Translator<'a> {
         for i in self.program.own_indexes.clone() {
             if let Some(name) = self.fields.indexes.get(&(self.id, self.program.indexes[i].name.clone())) {
                 if !self.fields.locals.contains(&Definition::Index(i)) {
-                    fields.push(format!("    private int {name};"));
+                    let first = if self.ir.rules.clears_data { " = 1" } else { "" };
+                    fields.push(format!("    private int {name}{first};"));
                 }
             }
         }

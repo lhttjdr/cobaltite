@@ -7,13 +7,14 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir::{Reading, 
     Condition, End, Expression, NumberFunction, Operand, Operation, Operator, Place, Relation, Store,
 };
-use cobaltite_runtime::{Kind, Repr};
+use cobaltite_runtime::Kind;
 
 use crate::areas::assigned;
 use crate::data::{expression, operand};
 use crate::names::Scope;
-use crate::numbers::{field_type, Num, Type, PRIMARY};
+use crate::numbers::{field_type, is_native, without, Num, Type, PRIMARY};
 use crate::places::{literal, number_of};
+use crate::rules::by_rule;
 use crate::procedures::Jump;
 use crate::syntax::{body, nodes, position, statements, unsupported, upper, Result};
 use crate::{key, Translator};
@@ -337,7 +338,11 @@ impl<'a> Translator<'a> {
                     reach = self.compute_checked(value, stores, s, failed.as_ref(), succeeded.as_ref())?;
                 }
                 Operation::Divide { dividend, divisor, quotient, remainder, checked: false } if !quotient.rounded => {
+                    let from = self.method.lines.len();
                     self.divide(dividend, divisor, &quotient.to, remainder)?;
+                    if self.ir.rules.ignores_division_by_zero && !is_not_zero(divisor) {
+                        self.unless_these_are_zero(&[divisor], from)?;
+                    }
                 }
                 _ => return unsupported(s),
             }
@@ -347,8 +352,16 @@ impl<'a> Translator<'a> {
 
     /// The value which several targets need, if it is not a literal, as a
     /// variable.
-    fn set_value(&mut self, value: &Expression, is_shared: bool) -> Result<()> {
-        let mut n = self.number(value)?;
+    fn set_value(&mut self, value: &Expression, stores: &[Store]) -> Result<()> {
+        let is_shared = stores.len() > 1;
+        // Each store takes those which it needs.
+        let decimals = |t: &Store| match &*t.to.kind {
+            Kind::Number(n) => n.scale.max(0) as u32 + t.rounded as u32,
+            Kind::Edited(e) => e.decimals() + t.rounded as u32,
+            _ => 0,
+        };
+        let decimals = stores.iter().map(decimals).max().unwrap_or(0);
+        let mut n = if stores.iter().all(|t| t.with.is_none()) { self.number_for(value, decimals)? } else { self.number(value)? };
         if is_shared && n.literal.is_none() {
             let name = self.method.names.add("value");
             self.method.line(format!("{} {name} = {};", n.kind.name(), n.code));
@@ -361,15 +374,47 @@ impl<'a> Translator<'a> {
     fn compute(&mut self, value: &'a Expression, stores: &'a [Store]) -> Result<()> {
         if let [Store { to, rounded, with: None }] = stores {
             let code = self.assignment(to, value, *rounded)?;
+            let from = self.method.lines.len();
             self.method.line(code + ";");
-            return Ok(());
+            return self.unless_zero(&[value], from);
         }
-        self.set_value(value, stores.len() > 1)?;
+        let from = self.method.lines.len();
+        self.set_value(value, stores)?;
         let same = self.value.as_ref().map(|n| Expression::Value(cobaltite_runtime::Form { integer: 0, decimals: n.scale }));
         let same = same.expect("just set");
         for t in stores {
             let code = self.assignment(&t.to, t.with.as_ref().unwrap_or(&same), t.rounded)?;
+            let at = self.method.lines.len();
             self.method.line(code + ";");
+            if let Some(e) = &t.with {
+                self.unless_zero(&[e], at)?;
+            }
+        }
+        self.unless_zero(&[value], from)
+    }
+
+    /// Where division by zero changes nothing: puts the lines from this one on
+    /// into an `if` for what they divide by.
+    fn unless_zero(&mut self, values: &[&Expression], from: usize) -> Result<()> {
+        if !self.ir.rules.ignores_division_by_zero {
+            return Ok(());
+        }
+        let mut divisors = Vec::new();
+        values.iter().for_each(|e| find_divisors(e, false, &mut divisors));
+        self.unless_these_are_zero(&divisors, from)
+    }
+
+    fn unless_these_are_zero(&mut self, divisors: &[&Expression], from: usize) -> Result<()> {
+        if divisors.iter().any(|d| contains_division(d)) {
+            return self.no(by_rule("division by a quotient", "division-by-zero", "ignored"));
+        }
+        let mut tests = Vec::new();
+        for d in divisors {
+            let d = self.number(d)?;
+            tests.push(if d.kind == Type::Big { format!("{}.signum() != 0", d.big()) } else { format!("{} != 0", d.code) });
+        }
+        if !tests.is_empty() {
+            self.method.wrap(from, &format!("if ({})", tests.join(" && ")));
         }
         Ok(())
     }
@@ -383,10 +428,16 @@ impl<'a> Translator<'a> {
         failed: Option<&Rc<Tree>>,
         succeeded: Option<&Rc<Tree>>,
     ) -> Result<Reach> {
-        self.set_value(value, stores.len() > 1)?;
-        let mut divisors = Vec::new();
-        find_divisors(value, &mut divisors);
-        stores.iter().filter_map(|t| t.with.as_ref()).for_each(|e| find_divisors(e, &mut divisors));
+        self.set_value(value, stores)?;
+        let all = || std::iter::once(value).chain(stores.iter().filter_map(|t| t.with.as_ref()));
+        let (mut divisors, mut with_functions) = (Vec::new(), Vec::new());
+        all().for_each(|e| find_divisors(e, false, &mut divisors));
+        all().for_each(|e| find_divisors(e, true, &mut with_functions));
+        if with_functions.len() > divisors.len() && self.ir.rules.is_exact {
+            // Those end the program, even with ON SIZE ERROR.
+            return self.no(by_rule("a remainder by FUNCTION with ON SIZE ERROR", "arithmetic", "exact"));
+        }
+        let divisors = with_functions;
         if divisors.iter().any(|d| contains_division(d)) || (!divisors.is_empty() && stores.len() > 1) {
             return unsupported(s);
         }
@@ -440,9 +491,10 @@ impl<'a> Translator<'a> {
     /// Writes what computes a result. Gives the test whether it fits, and the
     /// statement to store it.
     fn checked_store(&mut self, t: &'a Store, same: &Expression, s: &Rc<Tree>) -> Result<(String, String)> {
-        let Some(n) = number_of(&t.to).filter(|n| n.repr != Repr::Native) else { return unsupported(s) };
+        let Some(n) = number_of(&t.to).filter(|n| !is_native(n)) else { return unsupported(s) };
         let Some((_, max)) = field_type(&n, t.to.size) else { return unsupported(s) };
-        let value = self.number(t.with.as_ref().unwrap_or(same))?.with_scale(n.scale as u32, t.rounded);
+        let decimals = n.scale.max(0) as u32 + t.rounded as u32;
+        let value = self.number_for(t.with.as_ref().unwrap_or(same), decimals)?.with_scale(n.scale as u32, t.rounded);
         let name = self.method.names.add("result");
         self.method.line(format!("{} {name} = {};", value.kind.name(), value.code));
         let test = format!("Cobol.fits({name}, {})", n.digits as i32 - n.scale);
@@ -484,7 +536,7 @@ impl<'a> Translator<'a> {
         }
         let scale = q.scale.max(0) as u32;
         let names = ["quotient", "remainder"].map(|n| self.method.names.add(n));
-        let max = a.max.saturating_mul(crate::numbers::power(b.scale + scale)) / crate::numbers::power(a.scale);
+        let max = without(a.max.saturating_mul(crate::numbers::power(b.scale + scale)), a.scale);
         self.method.line(format!("BigDecimal {} = {}.divide({}, {scale}, RoundingMode.DOWN);", names[0], a.big(), b.big()));
         self.method.line(format!("BigDecimal {} = {}.subtract({}.multiply({}));", names[1], a.big(), names[0], b.big()));
         let quotient_value = Num::new(names[0].clone(), PRIMARY, Type::Big, max, scale, negative);
@@ -1039,19 +1091,20 @@ pub(crate) fn overlaps(a: &Place, b: &Place) -> bool {
         || (a.address < b.address + b.size && b.address < a.address + a.size)
 }
 
-fn find_divisors<'e>(e: &'e Expression, out: &mut Vec<&'e Expression>) {
+/// What can be zero. `in_functions`: also in MOD and REM.
+fn find_divisors<'e>(e: &'e Expression, in_functions: bool, out: &mut Vec<&'e Expression>) {
     match e {
-        Expression::Negate(e) => find_divisors(e, out),
+        Expression::Negate(e) => find_divisors(e, in_functions, out),
         Expression::Binary { operator, left, right, .. } => {
-            find_divisors(left, out);
-            find_divisors(right, out);
+            find_divisors(left, in_functions, out);
+            find_divisors(right, in_functions, out);
             if *operator == Operator::Divide && !is_not_zero(right) {
                 out.push(right);
             }
         }
         Expression::Function(f) => {
-            f.numbers.iter().for_each(|e| find_divisors(e, out));
-            let divides = matches!(f.function, NumberFunction::Modulo | NumberFunction::Remainder);
+            f.numbers.iter().for_each(|e| find_divisors(e, in_functions, out));
+            let divides = in_functions && matches!(f.function, NumberFunction::Modulo | NumberFunction::Remainder);
             out.extend(f.numbers.get(1).filter(|e| divides && !is_not_zero(e)));
         }
         _ => {}
@@ -1059,11 +1112,14 @@ fn find_divisors<'e>(e: &'e Expression, out: &mut Vec<&'e Expression>) {
 }
 
 fn is_not_zero(e: &Expression) -> bool {
-    matches!(e, Expression::Number(n) if !n.is_zero())
+    match e {
+        Expression::Negate(e) => is_not_zero(e),
+        _ => matches!(e, Expression::Number(n) if !n.is_zero()),
+    }
 }
 
 fn contains_division(e: &Expression) -> bool {
     let mut all = Vec::new();
-    find_divisors(e, &mut all);
+    find_divisors(e, true, &mut all);
     !all.is_empty()
 }

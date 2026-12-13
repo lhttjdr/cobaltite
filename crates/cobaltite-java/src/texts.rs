@@ -6,6 +6,7 @@ use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Kind, Numb
 use crate::areas::assigned;
 use crate::numbers::{field_type, power, shown, Num, Type, PRIMARY, UNARY};
 use crate::places::{literal, number_of};
+use crate::rules::by_rule;
 use crate::syntax::Result;
 use crate::Translator;
 
@@ -426,6 +427,10 @@ impl Translator<'_> {
     }
 
     /// What DISPLAY shows.
+    fn has_decimals(&self, p: &Place) -> bool {
+        p.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some_and(|n| n.scale != 0)
+    }
+
     pub fn displayed(&mut self, o: &Operand) -> Result<String> {
         match o {
             Operand::Text(t) | Operand::Figurative(Figurative::All(t)) => match std::str::from_utf8(t) {
@@ -434,6 +439,9 @@ impl Translator<'_> {
             },
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
             Operand::Item(p) => match number_of(p) {
+                Some(n) if n.repr == Repr::Integer && self.has_decimals(p) => {
+                    self.no(by_rule(&format!("DISPLAY of {}, which has decimals,", p.name), "display-comp-5", "as-integer"))
+                }
                 Some(n) if self.shown_field(&n, p)?.is_some() => Ok(self.shown_field(&n, p)?.expect("is there")),
                 Some(n) if field_type(&n, p.size).is_some() => {
                     let mut picture = shown(&n, p.size);

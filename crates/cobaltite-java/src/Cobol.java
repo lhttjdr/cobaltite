@@ -489,6 +489,20 @@ final class Cobol {
         return out.toString();
     }
 
+    /** As {@link #tally}, but each looks at all of the text, before the next one gets what is left. */
+    static int[] tallyByPhrase(String text, Search... all) {
+        int[] counts = new int[all.length];
+        inspectByPhrase(text, all, (i, at) -> counts[i]++);
+        return counts;
+    }
+
+    /** As {@link #replacing}, but each looks at all of the text, before the next one gets what is left. */
+    static String replacingByPhrase(String text, Search... all) {
+        StringBuilder out = new StringBuilder(text);
+        inspectByPhrase(text, all, (i, at) -> out.replace(at, at + all[i].replacement.length(), all[i].replacement));
+        return out.toString();
+    }
+
     private interface Found {
         void found(int which, int at);
     }
@@ -515,6 +529,31 @@ final class Cobol {
                 }
             }
             at += Math.max(taken, 1);
+        }
+    }
+
+    private static void inspectByPhrase(String text, Search[] all, Found found) {
+        boolean[] isTaken = new boolean[text.length()];
+        for (int i = 0; i < all.length; i++) {
+            Search s = all[i];
+            int length = s.kind == Search.Kind.CHARACTERS ? 1 : s.what.length();
+            int at = s.start(text);
+            while (length > 0 && at + length <= s.end(text)) {
+                boolean isHere = text.startsWith(s.what, at);
+                for (int j = at; j < at + length; j++) {
+                    isHere &= !isTaken[j];
+                }
+                if (isHere) {
+                    found.found(i, at);
+                    Arrays.fill(isTaken, at, at + length, true);
+                    at += length;
+                } else {
+                    at++;
+                }
+                if (s.kind == (isHere ? Search.Kind.FIRST : Search.Kind.LEADING)) {
+                    break;
+                }
+            }
         }
     }
 
@@ -806,16 +845,29 @@ final class Cobol {
     }
 
     static String binary(BigDecimal value, String picture) {
+        return binary(value, picture, binarySize(picture));
+    }
+
+    /** For compilers which have other sizes: in so many bytes. */
+    static String binary(long value, String picture, int size) {
+        return binary(BigDecimal.valueOf(value), picture, size);
+    }
+
+    static String binary(BigDecimal value, String picture, int size) {
         BigInteger number = value.setScale(decimals(picture), RoundingMode.DOWN).unscaledValue();
         StringBuilder out = new StringBuilder();
-        for (int i = binarySize(picture) - 1; i >= 0; i--) {
+        for (int i = size - 1; i >= 0; i--) {
             out.append((char) (number.shiftRight(8 * i).intValue() & 255));
         }
         return out.toString();
     }
 
     static BigDecimal fromBinary(String text, String picture) {
-        BigDecimal value = fromBytes(text, picture);
+        return fromBinary(text, picture, binarySize(picture));
+    }
+
+    static BigDecimal fromBinary(String text, String picture, int size) {
+        BigDecimal value = fromBytes(text, picture, size);
         checked(value.unscaledValue().abs(), expand(picture.replace("S", "")).replace("V", "").length());
         return value;
     }
@@ -826,15 +878,26 @@ final class Cobol {
     }
 
     static String nativeBinary(BigDecimal value, String picture) {
-        return new StringBuilder(binary(value, picture)).reverse().toString();
+        return nativeBinary(value, picture, binarySize(picture));
+    }
+
+    static String nativeBinary(long value, String picture, int size) {
+        return nativeBinary(BigDecimal.valueOf(value), picture, size);
+    }
+
+    static String nativeBinary(BigDecimal value, String picture, int size) {
+        return new StringBuilder(binary(value, picture, size)).reverse().toString();
     }
 
     static BigDecimal fromNativeBinary(String text, String picture) {
-        return fromBytes(new StringBuilder(pad(text, binarySize(picture))).reverse().toString(), picture);
+        return fromNativeBinary(text, picture, binarySize(picture));
     }
 
-    private static BigDecimal fromBytes(String text, String picture) {
-        int size = binarySize(picture);
+    static BigDecimal fromNativeBinary(String text, String picture, int size) {
+        return fromBytes(new StringBuilder(pad(text, size)).reverse().toString(), picture, size);
+    }
+
+    private static BigDecimal fromBytes(String text, String picture, int size) {
         BigInteger number = BigInteger.ZERO;
         for (char c : pad(text, size).toCharArray()) {
             number = number.shiftLeft(8).or(BigInteger.valueOf(c & 255));

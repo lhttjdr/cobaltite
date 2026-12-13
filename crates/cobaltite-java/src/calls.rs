@@ -87,7 +87,7 @@ impl<'a> World<'a> {
         let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), ..World::default() };
         let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "String", "Math", "System", "Object", "Arrays"]);
         for (i, (p, lowered)) in all.iter().enumerate() {
-            let name = lowered.name.to_uppercase();
+            let name = if lowered.rules.names_have_case { lowered.name.clone() } else { lowered.name.to_uppercase() };
             if (0..i).any(|j| out.names[j] == name && out.parents[j] == p.parent) {
                 errors.extend(error::<()>(&p.node, format!("there are several programs {}", lowered.name)).err());
             }
@@ -141,7 +141,10 @@ impl<'a> World<'a> {
     /// Which program a name stands for in another one: one in that, a COMMON
     /// one in those around it, or one which is not in another.
     fn find(&self, from: usize, name: &[u8]) -> Option<usize> {
-        let name = String::from_utf8_lossy(name).trim().to_uppercase();
+        let mut name = String::from_utf8_lossy(name).trim().to_string();
+        if !self.all[from].1.rules.names_have_case {
+            name = name.to_uppercase();
+        }
         let one = |around: Option<usize>| {
             let is_seen = |i: &usize| around.is_none_or(|a| a == from) || self.all[*i].1.is_common;
             (0..self.all.len()).filter(|&i| self.names[i] == name && self.parents[i] == around).find(is_seen)
@@ -289,7 +292,8 @@ impl<'a> Translator<'a> {
         self.note(note + ". Programs which were not given are not found");
 
         let text = self.text_of(name)?.code;
-        self.method.open(&format!("switch (Cobol.upperCase({text}.trim()))"));
+        let named = self.as_called(&text);
+        self.method.open(&format!("switch ({named})"));
         self.method.switches += 1;
         for &id in &here {
             self.method.open(&format!("case \"{}\" ->", self.world.names[id]));
@@ -320,6 +324,11 @@ impl<'a> Translator<'a> {
         self.method.close("");
         let after = self.phrase(body(s, "notOnException").as_ref());
         Ok(if other.is_some() { Reach::Yes.or(reach) } else { after })
+    }
+
+    /// The name of a program in an item, as it is in the cases for it.
+    fn as_called(&self, text: &str) -> String {
+        if self.ir.rules.names_have_case { format!("{text}.trim()") } else { format!("Cobol.upperCase({text}.trim())") }
     }
 
     fn call_one(&mut self, id: usize, call: &Call) -> Result<()> {
@@ -468,7 +477,7 @@ impl<'a> Translator<'a> {
         } else {
             match number_of_item(there, p.item) {
                 None => source,
-                Some(n) => match encoded(&n, &source) {
+                Some(n) => match encoded(&n, p.size, &source) {
                     Some(code) => code,
                     None => return self.no(format!("{} as a parameter", i.name.as_deref().unwrap_or_default())),
                 },
@@ -514,7 +523,8 @@ impl<'a> Translator<'a> {
         let (active, others): (Vec<usize>, Vec<usize>) =
             self.world.seen_from(self.id).into_iter().partition(|&i| self.can_be_active(i));
         let text = self.text_of(name)?.code;
-        self.method.open(&format!("switch (Cobol.upperCase({text}.trim()))"));
+        let named = self.as_called(&text);
+        self.method.open(&format!("switch ({named})"));
         for &id in &others {
             self.method.open(&format!("case \"{}\" ->", names[id]));
             self.start_anew(id);

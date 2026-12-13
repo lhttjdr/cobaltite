@@ -153,7 +153,7 @@ fn shared() {
 
 #[test]
 fn what_is_taken_only_once() {
-    let several = |statement: &str| translated_together(&[source("M", "01 T PIC 9 OCCURS 3 TIMES VALUE 1.\n01 I PIC 9 VALUE 2.\n01 B PIC 9.", statement)]);
+    let several = |statement: &str| translated_together(&[source("M", "01 T PIC 9 OCCURS 3 TIMES VALUE 1.\n01 I PIC 9 VALUE 2.\n01 B PIC 9.", statement)], Default::default());
     let errors = several("MOVE T(I) TO I B.").map(|_| ()).unwrap_err();
     assert!(errors[0].contains("setting I can change what is moved"), "{errors:?}");
     assert!(several("MOVE T(1) TO T(2) T(3). MOVE I TO I B.").is_ok());
