@@ -44,7 +44,11 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   instead of EBCDIC characters: arithmetic, `STRING`, `UNSTRING`, `INSPECT`,
   `ACCEPT`, common intrinsic functions, tables of variable length, sequential
   files, and `CALL` between the given sources. What is [missing](#in-progress) is
-  reported, and then nothing is executed.
+  reported, and then nothing is executed. The input can be
+  [described in a file](docs/input.md): `ACCEPT`, files, parameters, the date, what
+  programs return which are not there, and what `EXEC SQL` gives.
+- Finds dynamic SQL by [executing a program](docs/input.md#finding-dynamic-sql) with such
+  inputs (`cobaltite sql`), and tells it apart from what the program itself tells.
 - Translates programs to Java (`cobaltite java`) which is meant to be read and
   maintained: paragraphs become methods, groups classes, and comments are kept.
   This is for calculations, conditions, loops, paragraphs, sequential files and
@@ -211,6 +215,7 @@ cobaltite check --preprocess -I copy PROG.CBL  # wrong names, dead code, unused 
 cobaltite check -r src/                        # also calls between these programs
 cobaltite flow --preprocess -I copy PROG.CBL   # PERFORM, GO TO, what falls through
 cobaltite uses --preprocess -I copy PROG.CBL   # where data items are set and used
+cobaltite sql --input in.toml PROG.CBL         # SQL which is put together, by executing it
 cobaltite unknown -r src/                      # text the grammar does not know
 cobaltite dialects -r src/                     # syntax which not all dialects have
 cobaltite check --strict --dialect GC PROG.CBL # also what GnuCOBOL does not have

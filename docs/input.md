@@ -1,0 +1,165 @@
+# Describing the input of a program
+
+`cobaltite run --input case.toml PROG.cbl` executes a program with what a file
+describes: what `ACCEPT` gets, where files are, what the program is called with, the
+date and time, and what programs do which are not there.
+
+**What the file does not tell is an error as soon as the program needs it.** Nothing is
+made up. If something else should happen, the file has to say so, as below.
+
+```toml
+format = 1                            # has to be there
+name = "a customer with one order"    # for reports; else the path of this file
+
+accept = ["4711", "Y"]                # one for each ACCEPT
+now = 2024-12-31T08:30:00+01:00       # stays the same while the program runs
+
+[files]                               # by the name after ASSIGN, from the folder of this file
+CUSTIN = "data/customers.dat"
+REPORT = "out/report.txt"
+
+[[parameters]]                        # in the order of PROCEDURE DIVISION USING
+name = "LK-REQUEST"
+rest = "initialized"
+[parameters.values]
+LK-FUNCTION = "READ"
+"LK-KEY OF LK-CUSTOMER" = 4711
+"LK-PRICE(2)" = -12.50
+
+[[calls]]                             # of a program which is not there
+program = "GETRATE"
+return-code = 0
+[calls.sets]
+WS-RATE = 1.0825
+```
+
+The key `format` is the version of the format, as in [rule files](semantic-rules.md). Any key
+which is not known is an error. After the program, what was in the file but not needed is
+reported, as it can be a mistake.
+
+| Key | Without it | What can be there |
+| --- | --- | --- |
+| `accept` | an `ACCEPT` is an error | a list of texts, or `"standard-input"` |
+| `now` | asking for the date or time is an error | a date and time with the difference to Greenwich, or `"computer"` |
+| `files` | opening a file which is not in it is an error | the paths |
+| `other-files` | | `"environment"`: files which are not in `files` are found as without a description |
+| `parm` | | the text of `PARM` in the job control. The program gets its length in two bytes, and then the text |
+| `parameters` | using a parameter is an error | see below; not together with `parm` |
+| `calls` | calling a program which is not there is an error, also with `ON EXCEPTION` | see below |
+| `sql` | executing SQL is an error | see below |
+| `other-sql` | SQL without an answer in `sql` is an error | see below |
+| `not-found` | 100 | the `SQLCODE` if there is no row (left), such as 1403 for Oracle |
+
+Files which the program writes are written. `DISPLAY` is not changed by the description.
+
+## Values
+
+Items are named as in COBOL: `A`, `"A OF B"`, `"A(1, 2)"`. TOML needs the quotes if there is
+more than one word. A number needs a number, and all others need a text. A text gets spaces
+after it as with `MOVE`. An edited item gets its characters as they are.
+
+A value has to fit: it is an error if characters or digits would be lost. `{ hex = "000C" }`
+gives the bytes as they are for any item, and needs exactly as many as that has.
+
+## Parameters
+
+Each has the name of a parameter, and either `value` for all of it, or `values` for the items
+in it. If these are not all of it, `rest` tells what is in the rest: `"spaces"`,
+`"low-values"`, or `"initialized"` for zeros in numbers and spaces in all others. Without
+that it is an error. Parameters at the end can be left out; then the program is called
+without them.
+
+A `COMMAREA` is described in the same way, if the program has it after `USING`.
+`EXEC CICS` is not executed yet, so there is no way to give it without that.
+
+## Calls
+
+Programs which are among the given sources are executed. Each entry for another one is for one
+call of it, in the order of the file. With `repeat = true` it is for all calls from then on.
+
+`sets` has items of the program which calls, or `GLOBAL` ones of those around it. They have to
+be in what it passes `BY REFERENCE`. What is not in `sets` keeps its value.
+`return-code` goes into `RETURN-CODE`; it is 0 if it is not there, as for a program which does
+not set it. With `missing = true` the program cannot be called, as for `ON EXCEPTION`.
+
+## SQL
+
+There is no database, and nothing here knows what a statement does: `EXEC SQL` gets what the
+file has for its text. Without a description, programs with it are not executed.
+
+```toml
+other-sql = { sqlcode = 0, row-count = 1 }   # for INSERT, COMMIT, PREPARE...
+
+[[sql]]
+statement = "SELECT TABNAME INTO ... FROM CONFIG WHERE ..."
+rows = [["CUST2024"]]
+
+[[sql]]                                      # opens a cursor
+statement = "SELECT NAME, CITY FROM CUST2024"
+rows = [["SMITH", "BERN"], ["MEIER", { null = true }]]
+
+[[sql]]
+statement = "DELETE FROM CUST2024 ..."
+sqlcode = -911
+sqlstate = "40001"
+```
+
+`statement` is compared word by word, without regard to upper and lower case, spaces and line
+ends; `...` stands for any words. It can be the statement as it is in the program, such as
+`OPEN C1` or `EXECUTE S1 ...`, or the one which that executes: the query of the cursor, or the
+text given to `PREPARE` or `EXECUTE IMMEDIATE`. Each entry is for one execution, in the order of
+the file, and with `repeat = true` for all from then on.
+
+| Statement | What it needs |
+| --- | --- |
+| `SELECT ... INTO`, `VALUES ... INTO`, `SET :A = ...` | `rows` with one row, or with none for "not found" |
+| `OPEN` | `rows`, which the `FETCH` statements get one after another |
+| `FETCH`, `CLOSE` | nothing, if the cursor is open; but can have its own entry |
+| `CALL` with host variables | `sqlcode`, and `sets` with those which it changes: `sets = { WS-RATE = 1.08 }` |
+| Any other | `sqlcode`; if it has no entry, what `other-sql` says |
+
+With `rows`, `sqlcode` is 0 if it is not there. A row has a value for each host variable, for a
+structure one for each item in it. `{ null = true }` needs an indicator, and leaves the variable as
+it was. These can be there as well:
+
+- `sqlstate`: without it `00000` or `02000` for 0 and "not found". For any other `SQLCODE` it is
+  an error if it is not there, and one of the programs uses `SQLSTATE`.
+- `row-count`: for `SQLERRD(3)`, with the same rule, after `INSERT`, `UPDATE`, `DELETE` and `MERGE`.
+- `message`: for `SQLERRM`, which is empty without it.
+
+After `COMMIT` a cursor without `WITH HOLD`, and after `ROLLBACK` any, can be closed or not,
+depending on the database. So a `FETCH` needs its own entry then. Opening a cursor which
+is open is an error for the same reason.
+
+The copybook of the `SQLCA` has to be found, with `--preprocess`, and `--sql` for the built-in one.
+
+## Finding dynamic SQL
+
+`cobaltite sql --input a.toml --input b.toml PROG.cbl` executes the program once for each
+description, and prints the statements which it has put together, and their tables:
+
+```
+PROGRAM PROG
+  PROG.cbl:21:5: EXECUTE IMMEDIATE :TXT
+      DELETE FROM CUST2023
+          with a.toml
+      DELETE FROM CUST2024
+          with b.toml
+  PROG.cbl:28:5: PREPARE S1 FROM :TXT
+      was not executed
+  Tables, as the program itself tells:
+      MAIN reads CONFIG
+      CLEAR writes SQL which is not known
+  Tables, only known from these inputs:
+      CLEAR writes CUST2023, with a.toml
+      CLEAR writes CUST2024, with b.toml
+```
+
+The first tables always hold. The last ones are only what these inputs lead to: others can lead
+to other SQL, so what is not known stays there as such. What the program displays is
+not shown. Files which it writes are written, and are there for the next input.
+
+If a description lacks something, the program ends there with an error. What was found up to
+that is still printed, and the exit status is 3. Often that is the way to write a description: the
+error tells what it needs next. With `--all` every SQL statement is printed as well, in the
+order in which they were executed, with the values of its host variables.

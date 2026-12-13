@@ -1,0 +1,195 @@
+//! `cobaltite sql`: finds the SQL which programs put together, by executing
+//! them.
+
+use std::io::sink;
+use std::path::Path;
+use std::process::ExitCode;
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_interp::{Described, Statement, World};
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_semantics::dataflow::{self, Context, DataFlow, Executed, StoreKind, Transfer};
+use cobaltite_semantics::flow::StepKind;
+use cobaltite_semantics::{text_of, Model, Program};
+
+use crate::run::{description, lowered, report_assumed, report_unused, Lowered};
+use crate::{parser_with, semantic, Options};
+
+pub fn cmd_sql(o: &Options) -> ExitCode {
+    sql(o).unwrap_or_else(|code| code)
+}
+
+/// What happened with an input.
+struct Run {
+    name: String,
+    statements: Vec<Statement>,
+}
+
+fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
+    if o.inputs.is_empty() {
+        eprintln!("sql needs at least one --input, see docs/input.md.");
+        return Err(ExitCode::from(2));
+    }
+    let mut descriptions = o.inputs.iter().map(|p| description(p)).collect::<Result<Vec<_>, _>>()?;
+    // They are told apart by their names.
+    let names: Vec<String> = descriptions.iter().map(|d| d.name.clone()).collect();
+    for (d, path) in descriptions.iter_mut().zip(&o.inputs) {
+        if names.iter().filter(|n| **n == d.name).count() > 1 {
+            d.name = path.display().to_string();
+        }
+    }
+    let all = lowered(o)?;
+    let parser = parser_with(o, ParserConfig { format: SourceFormat::FREE, ..Default::default() }).map_err(|e| {
+        eprintln!("{e}");
+        ExitCode::from(2)
+    })?;
+    report_assumed(&o.rules);
+
+    let mut code = ExitCode::SUCCESS;
+    let mut runs = Vec::new();
+    for d in descriptions {
+        let name = d.name.clone();
+        let mut d = Described::recording(d);
+        let mut input = std::io::stdin().lock();
+        let world = World { input: &mut input, out: &mut sink(), errors: &mut sink(), now: &cobaltite_interp::now, described: Some(&mut d) };
+        if let Err(e) = cobaltite_interp::run_in(&all.programs, world) {
+            eprintln!("{name}: {}", all.explained(&e));
+            eprintln!("{name}: what comes after this was not executed");
+            code = ExitCode::from(3);
+        }
+        report_unused(&d);
+        runs.push(Run { name, statements: d.statements().to_vec() });
+    }
+
+    if o.all {
+        runs.iter().for_each(|r| print_all(&all, r));
+    }
+    // The number of the first program of each file.
+    let mut first = 0;
+    for (file, model) in &all.models {
+        for (id, p) in model.programs.iter().enumerate() {
+            print_program(file, model, id, p, &of_program(&runs, first + id), &parser);
+        }
+        first += model.programs.len();
+    }
+    println!("Other inputs can lead to other SQL.");
+    Ok(code)
+}
+
+/// The statements of a program, with the name of the input which led to each.
+fn of_program(runs: &[Run], program: usize) -> Vec<(&str, &Statement)> {
+    runs.iter().flat_map(|r| r.statements.iter().filter(move |s| s.program == program).map(|s| (r.name.as_str(), s))).collect()
+}
+
+/// Characters which cannot be seen would be a riddle.
+fn shown(text: &str) -> String {
+    text.chars().map(|c| if c.is_control() { c.escape_unicode().to_string() } else { c.to_string() }).collect()
+}
+
+fn print_all(all: &Lowered, run: &Run) {
+    println!("{}", run.name);
+    for s in &run.statements {
+        println!("  {}: {}", all.place(s.program, &s.position), shown(&s.text));
+        if let Some(text) = s.dynamic.as_ref().or(s.executes.as_ref()) {
+            println!("      is {}", shown(text));
+        }
+        for (name, value) in &s.values {
+            println!("      {name} = {}", value.as_ref().map_or("NULL".into(), |v| format!("'{}'", shown(v))));
+        }
+        match s.code {
+            Some(code) => println!("      SQLCODE {code}"),
+            None => println!("      ended with an error"),
+        }
+    }
+    println!();
+}
+
+/// Adds to what is already there for the same text.
+fn add<'a>(found: &mut Vec<(&'a str, Vec<&'a str>)>, text: &'a str, input: &'a str) {
+    match found.iter_mut().find(|(t, _)| *t == text) {
+        Some((_, inputs)) if inputs.contains(&input) => {}
+        Some((_, inputs)) => inputs.push(input),
+        None => found.push((text, vec![input])),
+    }
+}
+
+fn print_program(file: &Path, model: &Model, id: usize, p: &Program, executed: &[(&str, &Statement)], parser: &CobolParser) {
+    let mut lines = Vec::new();
+    for (step, s) in p.flow.steps.iter().enumerate() {
+        let StepKind::Statement(node) = &s.kind else { continue };
+        let kinds = ["prepareStatement", "executeImmediateStatement"];
+        let Some(s) = kinds.iter().find_map(|k| node.descendant(&["execSQLStatement", "sqlStatement", k])) else { continue };
+        lines.push(format!("  {}: {}", semantic::place(file, node), text_of(&s)));
+        let mut found = Vec::new();
+        for (input, s) in executed.iter().filter(|(_, s)| s.step == step) {
+            s.dynamic.iter().for_each(|text| add(&mut found, text, input));
+        }
+        if found.is_empty() {
+            lines.push("      was not executed".into());
+        }
+        for (text, inputs) in found {
+            lines.push(format!("      {}", shown(text)));
+            lines.push(format!("          with {}", inputs.join(", ")));
+        }
+    }
+
+    let mut seen: Vec<Executed> = Vec::new();
+    for (input, s) in executed {
+        let Some(text) = &s.executes else { continue };
+        let e = Executed { step: s.step, text: text.clone(), input: input.to_string() };
+        if !seen.contains(&e) {
+            seen.push(e);
+        }
+    }
+    let parse_sql = |sql: &str| parse(parser, sql);
+    // What calls do with their arguments is not shown here.
+    let passed = vec![Vec::new(); p.calls.len()];
+    let data = dataflow::analyze(&model.programs, id, &Context { passed: &passed, parse_sql: &parse_sql, executed: &seen });
+    let of_sql = |t: &&Transfer| {
+        use StoreKind::*;
+        matches!(data.stores[t.store].kind, Table | Cursor | DynamicSql | SqlProcedure)
+    };
+    let (told, found): (Vec<_>, Vec<_>) = data.transfers.iter().filter(of_sql).partition(|t| t.inputs.is_empty());
+    if lines.is_empty() && told.is_empty() {
+        return;
+    }
+    println!("PROGRAM {}", p.name);
+    lines.iter().for_each(|l| println!("{l}"));
+    for (title, transfers) in [("as the program itself tells", told), ("only known from these inputs", found)] {
+        if !transfers.is_empty() {
+            println!("  Tables, {title}:");
+            transfers.iter().for_each(|t| println!("      {}", transfer(p, &data, t)));
+        }
+    }
+    println!();
+}
+
+fn transfer(p: &Program, data: &DataFlow, t: &Transfer) -> String {
+    let store = &data.stores[t.store];
+    let what = match (t.reads, t.writes) {
+        (true, true) => "reads and writes",
+        (true, false) => "reads",
+        (false, true) => "writes",
+        (false, false) => "executes",
+    };
+    let name = match store.kind {
+        StoreKind::DynamicSql => "SQL which is not known".to_string(),
+        StoreKind::Cursor => format!("the cursor {}, of which the tables are not known", store.name),
+        StoreKind::SqlProcedure => format!("the procedure {}", store.name),
+        _ => store.name.clone(),
+    };
+    let from = t.procedure.map_or("(start)", |i| p.procedures[i].name.as_str());
+    let never = if t.reached { "" } else { "  (never executed)" };
+    let with = if t.inputs.is_empty() { String::new() } else { format!(", with {}", t.inputs.join(", ")) };
+    format!("{from} {what} {name}{with}{never}")
+}
+
+/// The `execSQLStatement` for the text of an SQL statement.
+fn parse(parser: &CobolParser, sql: &str) -> Option<Rc<Tree>> {
+    fn first(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+        node.children().iter().find_map(|c| if c.is_node_named("execSQLStatement") { Some(c.clone()) } else { first(c) })
+    }
+    let text = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nPROCEDURE DIVISION.\nEXEC SQL\n{sql}\nEND-EXEC.\n");
+    first(&parser.parse_string(&text).tree?)
+}

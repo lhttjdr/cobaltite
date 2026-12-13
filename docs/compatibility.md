@@ -180,6 +180,10 @@ of range end the program with an error for both, and so does a file of `USING` o
 `GIVING` which cannot be read or written. Only if it cannot be opened, GnuCOBOL
 leaves it out, and puts 16 in `SORT-RETURN`.
 
+With `--input` the input comes from a file which describes it, see [input.md](input.md). What
+that does not tell is an error. Without it, a `CALL` of a program which is not among
+the given sources is one as well, unless there is `ON EXCEPTION`.
+
 `SORT` always keeps the order of records and of occurrences which have the same
 keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`.
 
@@ -263,7 +267,8 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `STRING`, `UNSTRING`, `INSPECT` | ✔ |
 | `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
 | `DISPLAY` | ✔ |
-| `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources |
+| `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |
+| Parameters of the first program | ✔ as described by `--input`, also as `PARM` |
 | `CALL` with `BY VALUE` or `RETURNING` | ✘ |
 | Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
@@ -275,7 +280,7 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `OPTIONAL` files, `READ PREVIOUS`, locks | ✘ |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
 | Other declaratives, `GO TO` out of one, reports | ✘ |
-| `ACCEPT` from the standard input, the date and the time | ✔ |
+| `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input` |
 | Screens, `ACCEPT` from the environment | ✘ |
 | All intrinsic functions of COBOL 85 | ◐ `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` only for numbers |
 | `ABS`, `BYTE-LENGTH`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `E`, `EXP`, `EXP10`, `FRACTION-PART`, `PI`, `SIGN`, `SUBSTITUTE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TRIM`, `YEAR-TO-YYYY` | ✔ |
@@ -289,7 +294,9 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `GLOBAL` data, files and declaratives | ✔ |
 | `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
 | `EXTERNAL` files | ✔ if all programs describe them in the same way, and the items with their names, keys and lengths are `EXTERNAL` as well |
-| `EXEC SQL`, `EXEC CICS`, `EXEC DLI` | ✘ |
+| `EXEC SQL`, also `PREPARE`, `EXECUTE` and cursors | ◐ only with `--input`, which has [what it gives](input.md#sql) |
+| `SQLDA`, `DESCRIBE`, `FETCH` of several rows or not of the next one, tables as host variables | ✘ |
+| `EXEC CICS`, `EXEC DLI` | ✘ |
 | `XML` and `JSON` statements, object-oriented COBOL | ✘ |
 
 ## Translating to Java

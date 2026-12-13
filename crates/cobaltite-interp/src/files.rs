@@ -223,7 +223,13 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn path(&self, file: &File) -> Result1<PathBuf> {
         let name = self.characters(&file.assigned, 1)?;
-        Ok(path(String::from_utf8_lossy(&name).trim_end_matches([' ', '\0'])))
+        let name = String::from_utf8_lossy(&name);
+        let name = name.trim_end_matches([' ', '\0']);
+        let described = match &self.described {
+            Some(d) => d.file(name).map_err(Problem::Text)?,
+            None => None,
+        };
+        Ok(described.unwrap_or_else(|| path(name)))
     }
 
     /// Sets the FILE STATUS, and finds the declarative which is needed, if

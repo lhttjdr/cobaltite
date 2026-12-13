@@ -112,6 +112,7 @@ fn embedded() {
     check("EXEC SQL SELECT X INTO :A FROM T WHERE Y = :B END-EXEC. DISPLAY A.", &["B is used, but never given a value"]);
     check("EXEC SQL SELECT X INTO :A FROM T END-EXEC.", &[UNUSED]);
     check("EXEC SQL UPDATE T SET X = :A END-EXEC.", &[NEVER]);
+    check("EXEC SQL SET :A = :B END-EXEC. DISPLAY A.", &["B is used, but never given a value"]);
     check("EXEC CICS SEND TEXT FROM(A) LENGTH(LENGTH OF B) END-EXEC.", &[NEVER]);
     check("EXEC CICS RECEIVE INTO(A) RESP(B) END-EXEC. DISPLAY B.", &[UNUSED]);
     check("EXEC CICS RECEIVE INTO(A) LENGTH(B) END-EXEC. DISPLAY A.", &["B is used, but never given a value"]);

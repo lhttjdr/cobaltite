@@ -4,9 +4,12 @@
 //! same results. Subscripts and reference modification are always checked,
 //! and so are numbers when they are used.
 
+mod described;
+pub mod description;
 mod files;
 mod sorting;
 mod functions;
+mod sql;
 mod strings;
 
 use std::cell::Cell;
@@ -24,11 +27,17 @@ use cobaltite_runtime::{
     Exact, Fault, Figurative, Float, Form, Kind, Source,
 };
 
+pub use described::Described;
+pub use sql::Statement;
+
 /// Why a program did not come to its end.
 #[derive(Debug)]
 pub enum Failure {
     /// Something which a program did wrong; `program` is its index.
     Program { program: usize, position: Position, text: String },
+    /// The description of the input does not fit the programs. Nothing was
+    /// executed.
+    Input(String),
     /// What it displays could not be written.
     Output(io::Error),
 }
@@ -37,6 +46,7 @@ impl fmt::Display for Failure {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
             Failure::Program { position, text, .. } => write!(f, "{}:{}: {text}", position.line, position.column),
+            Failure::Input(text) => write!(f, "{text}"),
             Failure::Output(e) => write!(f, "{e}"),
         }
     }
@@ -51,6 +61,8 @@ pub struct World<'a> {
     /// For DISPLAY UPON SYSERR.
     pub errors: &'a mut dyn Write,
     pub now: &'a dyn Fn() -> Now,
+    /// With this, `input` and `now` are only for what it leaves to them.
+    pub described: Option<&'a mut Described>,
 }
 
 /// The time of this computer.
@@ -71,21 +83,33 @@ pub fn now() -> Now {
 
 /// Executes the first program, without any input. See [`run_in`].
 pub fn run(programs: &[Program], out: &mut dyn Write, errors: &mut dyn Write) -> Result<i32, Failure> {
-    run_in(programs, World { input: &mut io::empty(), out, errors, now: &now })
+    run_in(programs, World { input: &mut io::empty(), out, errors, now: &now, described: None })
 }
 
 /// Executes the first program, which can call the others. Gives the
-/// RETURN-CODE.
+/// RETURN-CODE. With EXEC SQL in one of them nothing is executed without a
+/// description.
 pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
-    let World { input, out, errors, now } = world;
+    let World { input, out, errors, now, described } = world;
+    if described.is_none() {
+        for (program, p) in programs.iter().enumerate() {
+            let mut all = p.blocks.iter().flat_map(|b| &b.operations);
+            if let Some((_, position)) = all.find(|(o, _)| matches!(o, Operation::Sql(_))) {
+                let text = "EXEC SQL is only executed with a description of the input, which has what it gives".into();
+                return Err(Failure::Program { program, position: position.clone(), text });
+            }
+        }
+    }
     let loaded = programs.iter().map(|_| None).collect();
     let current = Frame { program: 0, base: 0, parameters: Vec::new(), performs: Vec::new(), then: 0, declarative: None };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Vec::new(), Vec::new());
-    let (started, random) = (now(), Cell::new(0));
+    let (started, random) = (None, Cell::new(0));
     let declared = None;
-    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, started, random };
+    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, described, started, random, sql: Default::default() };
+    m.started = m.time().ok();
     m.load(0).map_err(|p| p.at(0, &Position::default()))?;
+    m.main_parameters()?;
     let result = m.run();
     // Also after a failure, so that they have what was written before it.
     let closed = m.close_all();
@@ -156,9 +180,12 @@ struct Machine<'a> {
     out: &'a mut dyn Write,
     errors: &'a mut dyn Write,
     now: &'a dyn Fn() -> Now,
-    started: Now,
+    described: Option<&'a mut Described>,
+    /// `None` if the description does not tell the time.
+    started: Option<Now>,
     /// What FUNCTION RANDOM goes on from.
     random: Cell<u64>,
+    sql: sql::Session,
 }
 
 /// Without the position, which [`Machine::run`] knows.
@@ -201,7 +228,7 @@ impl<'a> Machine<'a> {
             let id = self.current.program;
             let block = &self.programs[id].blocks[at];
             for (operation, position) in &block.operations {
-                self.operation(operation).map_err(|p| p.at(id, position))?;
+                self.operation(operation, position).map_err(|p| p.at(id, position))?;
             }
             match self.next(at, &block.end).map_err(|p| p.at(id, &block.end_position))? {
                 Some(next) => at = next,
@@ -339,22 +366,27 @@ impl<'a> Machine<'a> {
     ) -> Result1<BlockId> {
         let name = self.name_of_program(program)?;
         let Some(id) = self.find(&name)? else {
+            if self.described.is_some() && self.call_described(&name, arguments)? {
+                return Ok(then);
+            }
             return otherwise.ok_or_else(|| Problem::Text(format!("there is no program {name:?}")));
         };
         if self.is_active(id) {
             return Err(Problem::Text(format!("{name} is called again before it came back, but it is not RECURSIVE")));
         }
-        let mut parameters = Vec::new();
-        for a in arguments {
-            let range = self.range(&a.place)?;
-            let (start, known) = self.area_of(a.place.area)?;
-            let end = a.end.map(|end| start + end).or(known).unwrap_or(range.end);
-            parameters.push(range.start..end);
-        }
+        let parameters = arguments.iter().map(|a| self.argument_range(a)).collect::<Result1<Vec<_>>>()?;
         let base = self.load(id)?;
         let frame = Frame { program: id, base, parameters, performs: Vec::new(), then, declarative: None };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         Ok(self.programs[id].entry)
+    }
+
+    /// What a program can use of an argument.
+    fn argument_range(&self, a: &Argument) -> Result1<Range<usize>> {
+        let range = self.range(&a.place)?;
+        let (start, known) = self.area_of(a.place.area)?;
+        let end = a.end.map(|end| start + end).or(known).unwrap_or(range.end);
+        Ok(range.start..end)
     }
 
     /// Back to the program which called this one.
@@ -452,7 +484,7 @@ impl<'a> Machine<'a> {
 
     // -- operations ----------------------------------------------------------
 
-    fn operation(&mut self, operation: &Operation) -> Result1<()> {
+    fn operation(&mut self, operation: &Operation, position: &Position) -> Result1<()> {
         match operation {
             Operation::Move { from, to } => {
                 let settled = self.settled(from)?;
@@ -568,6 +600,7 @@ impl<'a> Machine<'a> {
             Operation::SortGiving { file, to } => self.sort_giving(*file, *to)?,
             Operation::SortEnd { file } => self.sort_end(*file)?,
             Operation::SortTable { table, stride, keys } => self.sort_table(table, *stride, keys)?,
+            Operation::Sql(s) => self.sql(s, position)?,
             Operation::Release { file, record } => self.release(*file, record)?,
             Operation::Return { file } => self.return_record(*file)?,
             Operation::Cancel { programs } => {
@@ -834,6 +867,7 @@ impl<'a> Machine<'a> {
             Condition::Class(p, class) => class_test(&p.kind, &self.memory[self.range(p)?], *class),
             Condition::Failed => self.outcome == Outcome::Failed,
             Condition::Succeeded => self.outcome == Outcome::Succeeded,
+            Condition::Sql(outcome) => self.sql.outcome == Some(*outcome),
         })
     }
 

@@ -149,6 +149,10 @@ impl Display for Operation {
                 }
             }
             Operation::Rewrite { file, record, .. } => write!(f, "rewrite {file} {record}"),
+            Operation::Sql(s) => {
+                write!(f, "sql {}", s.text)?;
+                s.into.iter().try_for_each(|h| write!(f, ", sets {}", h.name))
+            }
             Operation::Cancel { programs } => {
                 write!(f, "cancel ")?;
                 list(f, programs)
@@ -344,6 +348,7 @@ impl Display for Condition {
             Condition::Class(p, c) => write!(f, "{p} is {c:?}"),
             Condition::Failed => write!(f, "failed"),
             Condition::Succeeded => write!(f, "succeeded"),
+            Condition::Sql(outcome) => write!(f, "sql {outcome:?}"),
         }
     }
 }

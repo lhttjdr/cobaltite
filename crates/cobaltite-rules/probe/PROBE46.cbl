@@ -7,7 +7,7 @@
        PROCEDURE DIVISION.
        MAIN-PARAGRAPH.
            IF G = '+000'
-               DISPLAY 'RULE run.separate-signs-without-value zero'
+             DISPLAY 'RULE run.separate-signs-without-value zero'
            ELSE
-               DISPLAY 'RULE run.separate-signs-without-value as-others'.
+             DISPLAY 'RULE run.separate-signs-without-value as-others'.
            STOP RUN.

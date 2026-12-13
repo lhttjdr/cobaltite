@@ -2,27 +2,16 @@
 
 ## Find dynamic SQL by executing the program
 
-The picture of the data flow finds the tables of dynamic SQL from the program
-text alone (`crates/cobaltite-semantics/src/texts.rs`): from literals, MOVE, STRING
-and groups. What comes from elsewhere stays a `?`, so a table of which the name
-is read from a file or a table is not known.
+`cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).
+Still open:
 
-With given input the program could be executed up to each PREPARE and EXECUTE
-IMMEDIATE, where the whole text is in the variable.
-
-The interpreter (`cobaltite-interp`) already supports STRING, reading files, and
-CALL between the programs of a project. What is still needed, in this order:
-
-1. A description of the input: what ACCEPT gets, files, the parameters of the
-   program (PARM, COMMAREA), date and time, and what programs which are not
-   there return.
-2. EXEC SQL: record the statement, and return rows and SQLCODE from the
-   description. Often the name of a table is itself read from a table, so
-   without these rows the program does not get any further.
-3. In the picture, mark what was found this way, with the input which led to
-   it. It only holds for that input: another one can take another branch. The
-   results of several inputs can be put together, but are still not all there
-   can be.
+- The picture in the desktop application does not show what was found. The data for it has
+  the inputs of each arrow (`Transfer::inputs` in `crates/cobaltite-semantics/src/dataflow.rs`),
+  but the application cannot execute programs, so there are none yet.
+- It was only tried on programs written for the tests, on none from practice. These
+  often need something which the interpreter refuses, such as `EXEC CICS`.
+- Cursors and prepared statements are those of one program. Whether another one in the same
+  source can use them has not been looked up for each precompiler.
 
 ## Versions of dialects
 
@@ -137,6 +126,12 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    for expressions already.
 3. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Find out with a real compiler.
+
+Of `EXEC SQL`, these are refused: `SQLDA` and `DESCRIBE`, `FETCH` of several rows, and tables
+as host variables. With `--sql hirdb` the `SQLCA` which its preprocessor adds is not there. The
+answers in a [description](input.md#sql) cannot depend on what is in host variables.
+`EXEC CICS` is not executed, so a `COMMAREA` can only be given to a program which has it
+after `USING`.
 
 Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of

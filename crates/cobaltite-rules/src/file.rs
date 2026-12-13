@@ -66,7 +66,25 @@ impl fmt::Display for RuleError {
 impl std::error::Error for RuleError {}
 
 /// A message, and where in the text it is about.
-type Problem = (String, Option<Range<usize>>);
+pub type Problem = (String, Option<Range<usize>>);
+
+/// The line of a place in a text, from 1.
+pub fn line_at(text: &str, place: &Range<usize>) -> u32 {
+    1 + text.as_bytes()[..place.start.min(text.len())].iter().filter(|b| **b == b'\n').count() as u32
+}
+
+/// Looks at the `format` of a file, which is `what`. This comes before all else,
+/// as nothing else may mean the same in another version.
+pub fn check_format(format: Option<&Item>, what: &str, known: i64) -> Result<(), Problem> {
+    let Some(f) = format else {
+        return Err((format!("{what} must say which format it has: format = {known}"), None));
+    };
+    match f.as_integer() {
+        Some(n) if n == known => Ok(()),
+        Some(n) if n > known => Err((format!("this file has format {n}, for which a newer version of Cobaltite is needed"), f.span())),
+        _ => Err((format!("format must be {known}"), f.span())),
+    }
+}
 
 pub(crate) fn load(names: &[String], folder: &Path) -> Result<Rules, RuleError> {
     let mut rules = Rules::default();
@@ -113,24 +131,12 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
         return Err(Failure::NotThere(format!("{id} extends itself")));
     }
     let failed = |(message, span): Problem| {
-        let line = span.map(|s: Range<usize>| 1 + text.as_bytes()[..s.start.min(text.len())].iter().filter(|b| **b == b'\n').count() as u32);
+        let line = span.map(|s: Range<usize>| line_at(&text, &s));
         RuleError { file: id.clone(), line, message }
     };
     let in_file = |p: Problem| Failure::In(failed(p));
     let document = Document::parse(text.as_str()).map_err(|e| in_file((e.message().trim().to_string(), e.span())))?;
-
-    // Before all else, as nothing else may mean the same in another version.
-    match document.get("format") {
-        None => return Err(in_file((format!("a rule file must say which format it has: format = {FORMAT}"), None))),
-        Some(f) if f.as_integer() == Some(FORMAT) => {}
-        Some(f) => {
-            let text = match f.as_integer() {
-                Some(n) if n > FORMAT => format!("this file has format {n}, for which a newer version of Cobaltite is needed"),
-                _ => format!("format must be {FORMAT}"),
-            };
-            return Err(in_file((text, f.span())));
-        }
-    }
+    check_format(document.get("format"), "a rule file", FORMAT).map_err(in_file)?;
 
     within.push(id.clone());
     if let Some(extends) = document.get("extends") {
