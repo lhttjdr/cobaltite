@@ -15,6 +15,12 @@ const RESERVED: [&str; 61] = [
 /// reader of Java.
 const PREFIXES: [&str; 4] = ["WS-", "LS-", "WK-", "W-"];
 
+/// The methods which a `Cobol.Area` has.
+pub(crate) const AREA: [&str; 15] = [
+    "text", "set", "get", "put", "part", "initialize", "getClass", "hashCode", "equals", "toString", "clone", "finalize",
+    "notify", "notifyAll", "wait",
+];
+
 /// The words of a name. Numbers in front, as in `1000-INIT`, go to the end.
 fn words(name: &str) -> Vec<String> {
     let clean: String = name.chars().map(|c| if c.is_alphanumeric() { c } else { '-' }).collect();
@@ -85,6 +91,23 @@ impl Scope {
             .find(|n| self.is_free(n))
             .expect("there is always another number");
         self.0.insert(free.clone());
+        free
+    }
+
+    /// The name of a method for an item in a `Cobol.Area`, with the one which
+    /// sets it, and the one for its characters.
+    pub fn add_method(&mut self, name: &str, has_text: bool) -> String {
+        let full = camel(name);
+        let all = |n: &String| {
+            let more = has_text.then(|| format!("{n}Text"));
+            [n.clone(), crate::areas::setter(n)].into_iter().chain(more).collect::<Vec<_>>()
+        };
+        let free = [camel(without_prefix(name)), full.clone()]
+            .into_iter()
+            .chain((2..).map(|i| format!("{full}{i}")))
+            .find(|n| !AREA.contains(&&**n) && all(n).iter().all(|n| self.is_free(n)))
+            .expect("there is always another number");
+        self.0.extend(all(&free));
         free
     }
 

@@ -65,14 +65,14 @@ Commands:
   ir <source>...                   Print the operations which run executes.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
-                                   each, and the classes Cobol and CobolFile
-                                   which they need;
+                                   each, and the classes which they need, such
+                                   as Cobol and CobolFile;
                                    without -o, the classes go to standard
                                    output. Notes tell where to look, such as
                                    where digits can get lost. Programs with
                                    something which is not supported are
                                    reported, and not translated. There is less
-                                   than for run, such as no indexed files.
+                                   than for run, such as no nested programs.
                                    Programs which call each other have to be
                                    given together.
   probe -o <folder>                Write programs which find the storage rules of

@@ -246,14 +246,17 @@ program with anything which is not supported. It only follows the rules of
 | `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ✔ |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY` | ✔ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables | ✔ |
-| `REDEFINES` | ◐ if only one of the items is used, or it gives a table its values |
+| `REDEFINES`, `RENAMES`, `IS NUMERIC` | ✔ |
 | Groups used as a whole | ◐ spaces in a number become zeros, and anything else which is not a number ends the program |
-| `CALL`, `CANCEL`, `LINKAGE SECTION` | ◐ for the programs given together, by literal names, and without recursion; what is passed cannot overlap |
-| `SEQUENTIAL` and `LINE SEQUENTIAL` files | ◐ with one record layout in use for each file |
-| `INDEXED` and `RELATIVE` files, `SORT`, `RECORD VARYING ... DEPENDING ON` | ✘ |
-| Nested programs, `LOCAL-STORAGE SECTION`, declaratives | ✘ |
-| `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, intrinsic functions | ✘ |
-| `OCCURS DEPENDING ON` for a group used as a whole, `RENAMES` | ✘ |
+| `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together, and without recursion; what is passed cannot overlap, and `CANCEL` needs a literal |
+| `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
+| `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run` |
+| `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ◐ if all records of the `SD` have the same length |
+| `RECORD VARYING ... DEPENDING ON` | ✘ |
+| Nested programs, declaratives, `EXTERNAL`, `SORT` for tables, `SORT-RETURN` | ✘ |
+| `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ |
+| Intrinsic functions | ◐ those which `cobaltite run` has, but `ORD` only of a single character, and no part of `TRIM` |
+| `OCCURS DEPENDING ON` for a group used as a whole | ◐ not with `INITIALIZE` or reference modification, and only if the item has no sign |
 
 Two things are not defined in COBOL, and can differ from `cobaltite run`: what is in
 an item without `VALUE`, and a `PERFORM` which is executed again before it has

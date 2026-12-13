@@ -5,6 +5,7 @@
 use cobaltite_ir::{Expression, Operator, Place};
 use cobaltite_runtime::{Decimal, Number, Repr};
 
+use crate::areas::assigned;
 use crate::places::{literal, number_of};
 use crate::syntax::Result;
 use crate::Translator;
@@ -99,7 +100,7 @@ impl Num {
     }
 
     /// The largest value, with at least this scale.
-    fn max_at(&self, scale: u32) -> u128 {
+    pub fn max_at(&self, scale: u32) -> u128 {
         self.max.saturating_mul(power(scale.saturating_sub(self.scale)))
     }
 }
@@ -176,7 +177,7 @@ pub(crate) fn shown(n: &Number, size: usize) -> String {
 }
 
 impl Translator<'_> {
-    fn type_of(&self, p: &Place) -> Result<(Number, Type, u128)> {
+    pub fn type_of(&self, p: &Place) -> Result<(Number, Type, u128)> {
         match number_of(p).and_then(|n| Some((n, field_type(&n, p.size)?))) {
             Some((n, (kind, max))) => Ok((n, kind, max)),
             None => self.no(format!("the PICTURE of {}", p.name)),
@@ -195,7 +196,7 @@ impl Translator<'_> {
                 return Ok(Num::new(path, PRIMARY, kind, max, n.scale as u32, n.signed));
             }
             Expression::Value(_) => return Ok(self.value.clone().expect("a value in a target only")),
-            Expression::Function(_) => return self.no("functions"),
+            Expression::Function(f) => return self.number_function(f),
             Expression::Negate(e) => {
                 let n = self.number(e)?;
                 return Ok(match n.kind {
@@ -206,6 +207,11 @@ impl Translator<'_> {
             Expression::Binary { operator, left, right, form } => (*operator, left, right, form),
         };
         let (a, b) = (self.number(left)?, self.number(right)?);
+        Ok(self.computed(operator, a, b, form.decimals))
+    }
+
+    /// The result has no more decimals than these.
+    pub fn computed(&self, operator: Operator, a: Num, b: Num, decimals: u32) -> Num {
         let negative = a.can_be_negative || b.can_be_negative || operator == Operator::Subtract;
         let (scale, max) = match operator {
             Operator::Add | Operator::Subtract => {
@@ -214,7 +220,7 @@ impl Translator<'_> {
             }
             Operator::Multiply => (a.scale + b.scale, a.max.saturating_mul(b.max)),
             // The divisor has at least a 1 in its last place.
-            Operator::Divide => (form.decimals, a.max.saturating_mul(power(b.scale + form.decimals)) / power(a.scale)),
+            Operator::Divide => (decimals, a.max.saturating_mul(power(b.scale + decimals)) / power(a.scale)),
         };
         let are_integers = a.kind.max(b.kind) < Type::Big && scale == 0;
         let is_small = a.kind == Type::Int && b.kind == Type::Int;
@@ -233,7 +239,7 @@ impl Translator<'_> {
             // Otherwise Java would compute it as an int.
             let left = if kind == Type::Long && is_small { format!("(long) {}", a.at(UNARY)) } else { a.at(precedence) };
             let code = format!("{left} {sign} {}", b.at(precedence + 1));
-            return Ok(Num::new(code, precedence, kind, max, 0, negative));
+            return Num::new(code, precedence, kind, max, 0, negative);
         }
         let (a, b) = (a.big(), if b.kind == Type::Big && b.literal.is_none() { b.code } else { b.big() });
         let code = match operator {
@@ -243,7 +249,7 @@ impl Translator<'_> {
             Operator::Divide => format!("{a}.divide({b}, {scale}, RoundingMode.DOWN)"),
         };
         // There are more decimals than in COBOL only with very long numbers.
-        Ok(Num::new(code, PRIMARY, Type::Big, max, scale, negative).with_scale(form.decimals, false))
+        Num::new(code, PRIMARY, Type::Big, max, scale, negative).with_scale(decimals, false)
     }
 
     /// What a number is when it is stored in an item.
@@ -317,7 +323,7 @@ impl Translator<'_> {
             let decimals = self.program.items[to.item.expect("an edited item")].picture.as_ref().map_or(0, |p| p.scale);
             let value = self.number(e)?;
             let value = if rounded { value.with_scale(decimals.max(0) as u32, true) } else { value };
-            return Ok(format!("{target} = {}", self.edited(value, to)));
+            return Ok(assigned(&target, &self.edited(value, to)));
         }
         let sum = match e {
             Expression::Binary { operator: Operator::Add, left, right, .. } => Some(('+', left, right)),
@@ -336,7 +342,8 @@ impl Translator<'_> {
         let value = value?;
         let whole = value.code.clone();
         let code = self.stored(value, to, rounded)?;
-        if let Some((sign, left, right)) = sum.filter(|_| kind != Type::Big && code == whole) {
+        let is_field = !to.item.is_some_and(|i| self.is_accessor(i));
+        if let Some((sign, left, right)) = sum.filter(|_| is_field && kind != Type::Big && code == whole) {
             if matches!(&**left, Expression::Item(p) if p.part.is_none() && self.path(p)? == target) {
                 let more = self.number(right)?;
                 let is_one = literal(right) == Some(1) || more.literal.and_then(Decimal::to_integer) == Some(1);
@@ -344,6 +351,6 @@ impl Translator<'_> {
                 return Ok(target + &update);
             }
         }
-        Ok(format!("{target} = {code}"))
+        Ok(assigned(&target, &code))
     }
 }

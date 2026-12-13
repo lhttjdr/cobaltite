@@ -71,7 +71,7 @@ impl Translator<'_> {
             self.units[i].method = if i == 0 { "start".into() } else { self.fields.methods.add(&camel(&method)) };
             self.units[i].constant = names.add(&constant(&name));
         }
-        for s in all_named(&division, &["performStatement"]) {
+        for s in performing(&division) {
             match self.performed_by(&s) {
                 Ok(range) => self.performed.extend(range),
                 Err(e) => self.fail(e),
@@ -205,8 +205,13 @@ impl Translator<'_> {
                 None => Flow::default(),
             },
             _ => {
-                let phrases = ["onSizeError", "notOnSizeError", "atEnd", "notAtEnd", "notOnException"];
-                let all = phrases.into_iter().map(of).reduce(Flow::or).unwrap_or_default();
+                let phrases = [
+                    "onSizeError", "notOnSizeError", "onOverflow", "notOnOverflow", "atEnd", "notAtEnd", "invalidKey",
+                    "notInvalidKey", "notOnException",
+                ];
+                // What to do without a program is only needed if its name is in an item.
+                let more = self.is_call_by_item(s).then_some("onException");
+                let all = phrases.into_iter().chain(more).map(of).reduce(Flow::or).unwrap_or_default();
                 Flow { stops: false, ..all }
             }
         }
@@ -289,7 +294,8 @@ impl Translator<'_> {
         let mut stack = vec![(node.clone(), unit)];
         while let Some((node, from)) = stack.pop() {
             let itself = Some(node.clone()).filter(|n| n.is_node_named("performStatement"));
-            for s in itself.into_iter().chain(all_named(&node, &["performStatement", "goToStatement"])) {
+            let jumps = all_named(&node, &["goToStatement"]);
+            for s in itself.into_iter().chain(performing(&node)).chain(jumps) {
                 let mut found: Vec<usize> = Vec::new();
                 if let Ok(Some((first, last))) = self.performed_by(&s) {
                     found.extend(first.min(last)..=last.max(first));
@@ -334,6 +340,11 @@ impl Translator<'_> {
         let main_jumps = main.iter().any(|&i| self.units[i].jumps);
 
         out.push("    void run() {".to_string());
+        if self.has_local_storage() {
+            let name = self.fields.top.add("startLocalStorage");
+            out.push(format!("        {name}();"));
+            self.fields.start_local_storage = Some(name);
+        }
         let mut start = None;
         if !self.units[0].jumps && !self.units[0].is_empty {
             let lines = self.unit_body(0);
@@ -494,6 +505,19 @@ impl Translator<'_> {
         }
         out.push("    }".into());
     }
+}
+
+/// What executes other units and comes back: PERFORM, and the INPUT and OUTPUT
+/// PROCEDURE of SORT.
+fn performing(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    let mut out = Vec::new();
+    for s in all_named(node, &["performStatement", "sortStatement", "mergeStatement"]) {
+        match s.name() {
+            Some("performStatement") => out.push(s),
+            _ => out.extend(["input", "output"].iter().filter_map(|n| s.child_named(n))),
+        }
+    }
+    out
 }
 
 /// Puts what catches a GOBACK from other methods into `run`, if there is any.

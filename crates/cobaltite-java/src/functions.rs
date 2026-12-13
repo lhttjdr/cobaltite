@@ -1,0 +1,174 @@
+//! Intrinsic functions.
+
+use cobaltite_ir::{NumberCall, NumberFunction, Operand, Operator, TextCall, TextFunction};
+use cobaltite_runtime::Decimal;
+
+use crate::numbers::{power, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY};
+use crate::places::literal;
+use crate::syntax::Result;
+use crate::texts::Text;
+use crate::Translator;
+
+/// What CURRENT-DATE gives, as a pattern of Java. Up to the offset it has as
+/// many characters as the result.
+const NOW: &str = "yyyyMMddHHmmssSSxx";
+const SIZE_OF_NOW: usize = 21;
+/// Where its parts end.
+const ENDS: [i128; 8] = [0, 4, 6, 8, 10, 12, 14, 16];
+
+impl Translator<'_> {
+    /// A function which gives characters.
+    pub fn text_function(&mut self, call: &TextCall) -> Result<Text> {
+        if call.function == TextFunction::CurrentDate {
+            return self.current_date(call);
+        }
+        let text = self.characters(call.argument.as_ref().expect("all others have an argument"), 1)?;
+        let of = |method: &str, text: &str| format!("Cobol.{method}({text})");
+        let (code, full, varies) = match call.function {
+            TextFunction::CurrentDate => unreachable!("is done already"),
+            TextFunction::UpperCase => (of("upperCase", &text.code), of("upperCase", &text.full), text.varies),
+            TextFunction::LowerCase => (of("lowerCase", &text.code), of("lowerCase", &text.full), text.varies),
+            TextFunction::Reverse => {
+                let full = of("reverse", &text.full);
+                (of("strip", &full), full, text.varies)
+            }
+            // In Java there are no spaces at the end anyway.
+            TextFunction::Trim { start: false, .. } => (text.code.clone(), text.code, true),
+            TextFunction::Trim { end: true, .. } => (of("trimStart", &text.code), of("trimStart", &text.code), true),
+            TextFunction::Trim { .. } => (of("trimStart", &text.code), of("trimStart", &text.full), true),
+        };
+        let text = Text { code, full, size: text.size, is_constant: false, varies };
+        match &call.part {
+            None => Ok(text),
+            Some(_) if text.varies => self.no("a part of what a function gives, if its length is not known"),
+            Some(part) => self.part_of(part, &text.code, text.size),
+        }
+    }
+
+    fn current_date(&mut self, call: &TextCall) -> Result<Text> {
+        let now = |pattern: &str, size: usize| Text::known(format!("Cobol.now(\"{pattern}\")"), size);
+        let Some(part) = &call.part else { return Ok(now(NOW, SIZE_OF_NOW)) };
+        // Mostly it is only the date or the time.
+        if let (Some(start), Some(length)) = (literal(&part.start), part.length.as_ref().and_then(literal)) {
+            let (start, end) = (start - 1, start - 1 + length);
+            if ENDS.contains(&start) && ENDS.contains(&end) && start < end {
+                return Ok(now(&NOW[start as usize..end as usize], length as usize));
+            }
+        }
+        self.part_of(part, &now(NOW, SIZE_OF_NOW).code, SIZE_OF_NOW)
+    }
+
+    /// A function which gives a number.
+    pub fn number_function(&mut self, call: &NumberCall) -> Result<Num> {
+        // Only the sum around it may wrap around.
+        let wraps = std::mem::take(&mut self.wraps);
+        let number = match &call.text {
+            Some(text) => self.number_of_text(call.function, text),
+            None => self.number_of_numbers(call),
+        };
+        self.wraps = wraps;
+        number
+    }
+
+    fn number_of_text(&mut self, function: NumberFunction, text: &Operand) -> Result<Num> {
+        let text = self.characters(text, 1)?;
+        Ok(match function {
+            NumberFunction::Length if text.varies => {
+                Num::new(format!("{}.length()", text.full), PRIMARY, Type::Int, text.size as u128, 0, false)
+            }
+            NumberFunction::Length => Num::literal(Decimal::new(text.size as i128, 0)),
+            NumberFunction::Ord if text.varies || text.size != 1 => {
+                return self.no("FUNCTION ORD of something which is not always one character");
+            }
+            NumberFunction::Ord => Num::new(format!("{}.charAt(0) + 1", text.full), ADDITIVE, Type::Int, 256, 0, false),
+            NumberFunction::Numval { with_currency } => {
+                let method = if with_currency { "numvalC" } else { "numval" };
+                // It has at most 18 digits, and all of them can be decimals.
+                let max = power(text.size.min(18) as u32 + 18);
+                Num::new(format!("Cobol.{method}({})", text.code), PRIMARY, Type::Big, max, 18, true)
+            }
+            _ => unreachable!("has no text"),
+        })
+    }
+
+    fn number_of_numbers(&mut self, call: &NumberCall) -> Result<Num> {
+        let all = call.numbers.iter().map(|e| self.number(e)).collect::<Result<Vec<_>>>()?;
+        let first = all[0].clone();
+        let decimals = all.iter().map(|n| n.scale).max().unwrap_or(0);
+        let bigs = || all.iter().map(Num::big).collect::<Vec<_>>().join(", ");
+        let integer = |code: String, max: u128| Num::new(code, PRIMARY, Type::Int, max, 0, false);
+        // A date can be in a number with more digits.
+        let date = |method: &str| {
+            let n = if first.kind == Type::Big { format!("{}.longValueExact()", first.big()) } else { first.code.clone() };
+            integer(format!("Cobol.{method}({n})"), power(call.form.integer) - 1)
+        };
+        Ok(match call.function {
+            NumberFunction::Absolute if first.kind == Type::Big => {
+                Num::new(format!("{}.abs()", first.big()), PRIMARY, Type::Big, first.max, first.scale, false)
+            }
+            NumberFunction::Absolute => {
+                Num::new(format!("Math.abs({})", first.code), PRIMARY, first.kind, first.max, 0, false)
+            }
+            NumberFunction::Integer if first.scale > 0 => {
+                let code = format!("{}.setScale(0, RoundingMode.FLOOR)", first.big());
+                Num::new(code, PRIMARY, Type::Big, first.max / power(first.scale) + 1, 0, first.can_be_negative)
+            }
+            NumberFunction::Integer | NumberFunction::IntegerPart => first.with_scale(0, false),
+            NumberFunction::Modulo => {
+                let second = &all[1];
+                let negative = first.can_be_negative || second.can_be_negative;
+                let (kind, code) = match first.kind.max(second.kind) {
+                    Type::Big => (Type::Big, format!("Cobol.modulo({}, {})", first.big(), second.big())),
+                    _ => (second.kind, format!("Math.floorMod({}, {})", first.code, second.code)),
+                };
+                Num::new(code, PRIMARY, kind, second.max, 0, negative)
+            }
+            NumberFunction::Remainder => {
+                let second = &all[1];
+                let max = first.max_at(decimals).min(second.max_at(decimals));
+                let (precedence, code) = match first.kind.max(second.kind) {
+                    Type::Big => (PRIMARY, format!("{}.remainder({})", first.big(), second.big())),
+                    _ => {
+                        let code = format!("{} % {}", first.at(MULTIPLICATIVE), second.at(MULTIPLICATIVE + 1));
+                        (MULTIPLICATIVE, code)
+                    }
+                };
+                Num::new(code, precedence, first.kind.max(second.kind), max, decimals, first.can_be_negative)
+            }
+            NumberFunction::Maximum => extreme("max", &all),
+            NumberFunction::Minimum => extreme("min", &all),
+            NumberFunction::Sum => {
+                let add = |a: Num, b: Num| self.computed(Operator::Add, a, b, decimals);
+                all.into_iter().reduce(add).expect("at least one")
+            }
+            NumberFunction::Range => {
+                self.computed(Operator::Subtract, extreme("max", &all), extreme("min", &all), decimals)
+            }
+            NumberFunction::PlaceOfMaximum => integer(format!("Cobol.placeOfMaximum({})", bigs()), all.len() as u128),
+            NumberFunction::PlaceOfMinimum => integer(format!("Cobol.placeOfMinimum({})", bigs()), all.len() as u128),
+            NumberFunction::Factorial => Num { kind: Type::Big, ..date("factorial") },
+            NumberFunction::IntegerOfDate => date("integerOfDate"),
+            NumberFunction::DateOfInteger => date("dateOfInteger"),
+            NumberFunction::IntegerOfDay => date("integerOfDay"),
+            NumberFunction::DayOfInteger => date("dayOfInteger"),
+            NumberFunction::Length | NumberFunction::Ord | NumberFunction::Numval { .. } => {
+                unreachable!("these have a text")
+            }
+        })
+    }
+}
+
+/// `Math.max(a, b)`, or the same for more of them.
+fn extreme(method: &str, all: &[Num]) -> Num {
+    let kind = all.iter().map(|n| n.kind).max().expect("at least one");
+    let scale = all.iter().map(|n| n.scale).max().unwrap_or(0);
+    let one = |a: Num, b: Num| {
+        let (max, negative) = (a.max_at(scale).max(b.max_at(scale)), a.can_be_negative || b.can_be_negative);
+        let code = match kind {
+            Type::Big => format!("{}.{method}({})", a.big(), b.big()),
+            _ => format!("Math.{method}({}, {})", a.code, b.code),
+        };
+        Num::new(code, PRIMARY, kind, max, scale, negative)
+    };
+    all.iter().cloned().reduce(one).expect("at least one")
+}

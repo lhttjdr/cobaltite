@@ -11,8 +11,9 @@ For those who change `crates/cobaltite-java`. What is supported is in
   comments are kept. Where COBOL makes the code ugly, only that place is ugly.
 - The program never does something else silently. Where it can, there is a note;
   what is not supported is refused with an error, never translated roughly.
-- There is as little runtime as possible: `Cobol.java`, and `CobolFile.java` if
-  there are files.
+- There is as little runtime as possible: `Cobol.java`, and those of
+  `CobolFile.java`, `KeyedFile.java` (indexed and relative files) and
+  `CobolSort.java` which the programs need.
 
 ## Where things come from
 
@@ -44,20 +45,47 @@ interpreter decides what is right, and the tests compare with it.
   between calls. Parameters are its fields: the caller sets them, calls `run()`,
   and takes back those which can be changed there. This is copying, not sharing,
   so parameters which overlap are refused.
+- **CALL of a name in an item** is a `switch` with all given programs whose
+  parameters fit, and which cannot be active already. A note names them.
+- **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`.
 - **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
 - **ON EXCEPTION** is left out, with a note: the programs are all there.
 - **RETURN-CODE** is handed on after each call if any of the programs uses it.
 - **Files:** `read()` gives null at the end. A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field.
+- **Files with keys** are a `KeyedFile` (`keyed.rs`), which is told the key and then
+  what to do: `c.at(id).find()`. A method with `try` gives false where COBOL has
+  `INVALID KEY`; the one without it ends the program, or only sets the
+  `FILE STATUS`.
+- **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
+  comparator which takes its part out of the text of the record.
+- **Storage which is looked at in several ways** is a `Cobol.Area`, which has the
+  characters (`areas.rs`): several records of a file, `REDEFINES` where more than
+  one item is used, `RENAMES`, and numbers which may be none, as with
+  `IS NUMERIC` or after `MOVE HIGH-VALUES` to their group. Each description is a
+  class with methods to get and set its items. All other data stay fields, and
+  also a `REDEFINES` of which only one side is used.
+- **A group with OCCURS DEPENDING ON** always has all of its table. Only its text is
+  cut, with `substring`, where the group is used as a whole.
+- **STRING** is a sum of texts, put into its target by `Cobol.insert`. If the line
+  before only clears the target, or the counter of `INSPECT TALLYING`, the
+  statement sets it itself (`take_clearing`). What also takes something from its
+  target after the first item is refused.
+- **UNSTRING** takes its pieces from an object, `Cobol.Pieces`. **INSPECT** uses
+  `String.replace`, `Cobol.count` and the like where no phrase takes something
+  away from another one, and otherwise `Cobol.tally` and `Cobol.replacing`.
+- **Counters and pointers** which get too large end the program, with
+  `Cobol.counted`.
+- **The date and time** come from `Cobol.clock`, so that tests can set it.
 - **Spaces in a number** of a group which is set as a whole become zeros. Other
   characters which are not digits end the program. There is a note for each.
 
 ## Tests
 
-`programs.rs` and `files_and_calls.rs` have programs for each feature, and also
-compare whole classes as text. `random.rs` makes programs with random data,
-control flow and records; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to
-start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
+`programs.rs`, `files_and_calls.rs` and `keyed_and_sorted.rs` have programs for each
+feature, and also compare whole classes as text. `random.rs` makes programs with
+random data, strings, control flow, records, records with several descriptions or
+lengths, and files with keys; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
 programs with the note `AGAIN` are compared with GnuCOBOL; without it they are
 left out.

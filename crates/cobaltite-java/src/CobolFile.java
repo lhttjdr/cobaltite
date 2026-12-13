@@ -22,7 +22,7 @@ import java.util.Set;
  *
  * <p>If the program looks at the FILE STATUS it has to find errors by itself. Otherwise an error is an exception.
  */
-final class CobolFile {
+class CobolFile {
 
     private enum Kind {
         /** Lines of text, without the spaces at their end. */
@@ -35,12 +35,13 @@ final class CobolFile {
         PRINT
     }
 
-    private static final Set<CobolFile> OPEN = new LinkedHashSet<>();
+    static final Set<CobolFile> OPEN = new LinkedHashSet<>();
 
     private final Kind kind;
     private final String name;
     private final String assigned;
-    private final int size;
+    /** The length of the longest record. */
+    final int size;
     private boolean hasStatus;
 
     private InputStream input;
@@ -58,6 +59,11 @@ final class CobolFile {
         this.name = name;
         this.assigned = assigned;
         this.size = size;
+    }
+
+    /** For a class which reads and writes the records itself. */
+    CobolFile(String name, String assigned, int size) {
+        this(Kind.FIXED, name, assigned, size);
     }
 
     static CobolFile lines(String name, String assigned, int size) {
@@ -121,7 +127,7 @@ final class CobolFile {
         void open(Path path) throws IOException;
     }
 
-    private boolean isOpen() {
+    boolean isOpen() {
         return input != null || output != null || both != null;
     }
 
@@ -152,7 +158,7 @@ final class CobolFile {
         done("opening", result);
     }
 
-    private Path path() {
+    final Path path() {
         if (!assigned.isEmpty() && assigned.chars().noneMatch(c -> c == '/' || c == '\\' || c == '=')) {
             for (String variable : new String[] {"DD_" + assigned, assigned}) {
                 String value = System.getenv(variable);
@@ -343,6 +349,11 @@ final class CobolFile {
         });
     }
 
+    /** Writes one of the records of a SORT, which is the first one, the second one and so on. */
+    void write(long number, String record) {
+        write(record);
+    }
+
     /** Advances by some lines, and then writes the record. */
     void writeAfter(int lines, String record) {
         write(() -> {
@@ -442,14 +453,32 @@ final class CobolFile {
 
     // -- errors -------------------------------------------------------------
 
-    private void done(String what, String result) {
+    final void done(String what, String result) {
+        done(what, result, false);
+    }
+
+    /**
+     * Sets the status. An error ends the program if that does not look at the status, except for the end of the file or
+     * an invalid key if this is handled. Gives whether there is no error.
+     */
+    final boolean done(String what, String result, boolean isHandled) {
         status = result;
-        if (!hasStatus && !result.startsWith("0")) {
+        boolean isGood = result.startsWith("0");
+        boolean isExpected = isHandled && (result.startsWith("1") || result.startsWith("2"));
+        if (!hasStatus && !isGood && !isExpected) {
+            fail(what);
+        }
+        return isGood;
+    }
+
+    /** For what does not go on after an error, whether the program looks at the status or not. */
+    final void check(String what) {
+        if (!status.startsWith("0")) {
             fail(what);
         }
     }
 
-    private void fail(String what) {
+    final void fail(String what) {
         throw new IllegalStateException(what + " " + name + " (" + path() + ") failed with the status " + status);
     }
 }
