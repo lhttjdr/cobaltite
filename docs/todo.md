@@ -26,7 +26,11 @@ Open:
 4. Words which the dialect does not reserve can be names of data and files, but not of
    paragraphs and sections if they start a statement elsewhere, such as `ERASE`. Not
    in dialects whose reserved words we do not know either. And `DEFAULT` is not
-   understood in `INITIALIZE DEFAULT OF G`.
+   understood in `INITIALIZE DEFAULT OF G`. For GnuCOBOL about 45 words which it
+   does not reserve cannot be names in some statements, such as `AUTO`, `BELL`, `ERASE`,
+   `EXAMINE` and `TAB`: it has some of that syntax itself, so see with cobc where they are
+   names. `words_which_are_names_elsewhere` in the tests of `cobaltite-parser` lists
+   them if it is given `GC` instead of `IBM`.
 5. Not checked for the standards: `OCCURS` at level 01, and debugging lines, which
    2014 may have removed.
 6. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.

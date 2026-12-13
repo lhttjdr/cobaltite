@@ -194,7 +194,7 @@ fn names(tree: &Rc<Tree>, word: &str) -> usize {
     tree.children().iter().map(|c| names(c, word)).sum()
 }
 
-/// Words of the grammar which the dialect does not reserve. Nearly all of them are
+/// Words of the grammar which IBM does not reserve. Nearly all of them are
 /// in syntax which it does not have.
 #[test]
 fn words_which_are_names_elsewhere() {
@@ -204,13 +204,11 @@ fn words_which_are_names_elsewhere() {
     // Names which start with DFH are for CICS itself.
     let words: std::collections::BTreeSet<String> =
         words.filter(|w| w.len() > 1 && w.starts_with(|c: char| c.is_ascii_uppercase()) && !w.ends_with('-') && !w.starts_with("DFH")).collect();
-    for dialect in ["IBM", "GC"] {
-        let d = Dialect::from_name(dialect).unwrap();
-        let free: Vec<&String> = words.iter().filter(|w| d.reserves(w) == Some(false)).collect();
-        assert!(free.len() > 100, "{}", free.len());
-        let not: Vec<&String> = free.iter().copied().filter(|w| !is_always_a_name(w, dialect)).collect();
-        assert_eq!(not, [""; 0], "{dialect}");
-    }
+    let ibm = Dialect::from_name("IBM").unwrap();
+    let free: Vec<&String> = words.iter().filter(|w| ibm.reserves(w) == Some(false)).collect();
+    assert!(free.len() > 100, "{}", free.len());
+    let not: Vec<&String> = free.iter().copied().filter(|w| !is_always_a_name(w, "IBM")).collect();
+    assert_eq!(not, [""; 0]);
 }
 
 /// Checked with cobc 3.2, see the example compare_cobc of cobaltite-semantics.

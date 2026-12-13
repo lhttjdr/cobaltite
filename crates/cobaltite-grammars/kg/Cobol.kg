@@ -2095,7 +2095,7 @@ private def dataDescriptionEntry_format1 =
     [ entryName :
       ( FILLER
       | (%not ('VOLATILE' .)) dataName
-      | CURSOR                             # If it is not reserved, it is a name like any other.
+      | %except(IBM ISO<2002) CURSOR       # If it is not reserved, it is a name like any other.
       | dataName: (cobolWord: ('TYPE' | 'COL')) (%at (PIC | PICTURE))
       # Words which start a clause, but not all dialects reserve them: FORMAT, SCREEN.
       | (%not clauseOfOneWord) anyDataName (%at (PIC | PICTURE | . | REDEFINES | OCCURS))

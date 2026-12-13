@@ -1955,7 +1955,13 @@ impl<'g> Parse<'g> {
     /// Whether there is a name where this syntax would start with a keyword.
     fn is_name_instead(&mut self, p: P) -> bool {
         let Some(names) = self.names.clone() else { return false };
-        names.starts_of(p).is_some_and(|words| words.contains(&self.get_keyword(names.grammar)))
+        let Some(words) = names.starts_of(p) else { return false };
+        // It can come after a space which nothing skipped yet.
+        self.bookmark();
+        self.skip_all(names.grammar);
+        let keyword = self.get_keyword(names.grammar);
+        self.rewind();
+        words.contains(&keyword)
     }
 
     fn get_keyword(&mut self, g: Gid) -> Rc<str> {
