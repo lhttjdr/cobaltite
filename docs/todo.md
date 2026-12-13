@@ -115,8 +115,6 @@ The others are not about names:
   between one and two seconds (it was more than 10). What is left is spread all over the
   parser, so much better needs parsing only what changed. `parse_speed`, an
   example of `cobaltite-parser`, measures the parser and compares its results.
-- Some damaged programs make the parser panic: "Start position (1) falls outside
-  the token's bounds". It comes from `subtoken` in `data.rs`.
 
 ## Translating to Java
 

@@ -563,3 +563,20 @@ fn parts_of_words() {
     // No word is left without anything.
     check("LEADING 'TAG-A1' BY SPACE", ["TAG-A1", "TAG-A-12-END", "TAG-A2-3-END"]);
 }
+
+/// A literal of which the last continuation has nothing but a quote, and which
+/// is not continued after that.
+#[test]
+fn continuations_without_text() {
+    for next in ["", "           STOP RUN.\n", "      -    STOP RUN.\n"] {
+        for more in 1..4 {
+            let source = format!(
+                "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n       P.\n           DISPLAY 'A\n{}{next}",
+                "      -    '\n".repeat(more)
+            );
+            let r = parse(&source, ParserConfig { format: SourceFormat::FIXED, ..Default::default() });
+            let tree = r.tree.unwrap_or_else(|| panic!("no tree for {source}"));
+            assert_eq!(next.is_empty(), !tree.program_text().contains("RUN"), "{source}\n{}", tree.program_text());
+        }
+    }
+}
