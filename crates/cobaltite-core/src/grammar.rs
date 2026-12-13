@@ -340,7 +340,18 @@ pub struct Grammars {
     keywords_in_scope: Vec<OnceCell<HashSet<Rc<str>>>>,
     /// The texts of all keywords in all scopes.
     keywords: FastSet<Rc<str>>,
+    /// For [`Grammars::has_word`].
+    words: OnceCell<FastSet<Rc<str>>>,
     pub(crate) starts_cache: StartsCache,
+}
+
+/// Which words to collect from a rule.
+#[derive(Default)]
+pub(crate) struct Collect<'a> {
+    /// What is in these nodes does not count.
+    pub without: Option<&'a dyn Fn(P) -> bool>,
+    /// Also those which are only compared as text, and are no keywords.
+    pub literals: bool,
 }
 
 impl Grammars {
@@ -442,7 +453,7 @@ impl Grammars {
                     let body = self.future_body(p).unwrap();
                     // Note: FutureParser asks its *body*, so a Scoped node's
                     // own scope check is bypassed here, as in Java.
-                    self.add_all_keywords_in_scope(body, &mut kws, &mut HashSet::new());
+                    self.add_all_keywords_in_scope(body, &mut kws, &mut HashSet::new(), &Collect::default());
                     kws
                 })
                 .contains(word),
@@ -450,13 +461,35 @@ impl Grammars {
         }
     }
 
+    /// Whether some syntax has this word, as a keyword or just by its text.
+    pub fn has_word(&self, word: &str) -> bool {
+        let all = self.words.get_or_init(|| {
+            let text = |n: &Node| match n {
+                Node::Keyword { word: t, .. } | Node::Token { text: t, .. } | Node::Literal { text: t, .. } => Some(t.clone()),
+                _ => None,
+            };
+            let of_tables = self.nodes.iter().filter_map(|n| if let Node::Dispatched { table, .. } = n { Some(table) } else { None });
+            self.nodes.iter().filter_map(text).chain(of_tables.flat_map(|t| t.keys().cloned())).collect()
+        });
+        all.contains(word)
+    }
+
     /// Is this a keyword in any scope at all? Most words are not.
     pub(crate) fn is_keyword_anywhere(&self, word: &str) -> bool {
         self.keywords.contains(word)
     }
 
-    pub fn add_all_keywords_in_scope(&self, p: P, kws: &mut HashSet<Rc<str>>, seen: &mut HashSet<Rc<str>>) {
+    pub(crate) fn add_all_keywords_in_scope(
+        &self,
+        p: P,
+        kws: &mut HashSet<Rc<str>>,
+        seen: &mut HashSet<Rc<str>>,
+        what: &Collect,
+    ) {
         use Node::*;
+        if what.without.is_some_and(|without| without(p)) {
+            return;
+        }
         match &self.nodes[p] {
             Scoped { name, allow_keywords, body, .. } => {
                 if seen.contains(name) {
@@ -464,29 +497,29 @@ impl Grammars {
                 }
                 seen.insert(name.clone());
                 if *allow_keywords {
-                    self.add_all_leading_keywords(body.get(), kws, seen);
+                    self.add_all_leading_keywords(body.get(), kws, seen, what);
                 }
             }
-            Future { body } => self.add_all_keywords_in_scope(body.get(), kws, seen),
+            Future { body } => self.add_all_keywords_in_scope(body.get(), kws, seen, what),
             Sequence(ps) | Choice { alts: ps, .. } | Permuted { alts: ps, .. } => {
                 for &q in ps {
-                    self.add_all_keywords_in_scope(q, kws, seen);
+                    self.add_all_keywords_in_scope(q, kws, seen, what);
                 }
             }
             Optional(q) | Star(q) | Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q)
-            | Counting(q) | Once(q) => self.add_all_keywords_in_scope(*q, kws, seen),
+            | Counting(q) | Once(q) => self.add_all_keywords_in_scope(*q, kws, seen, what),
             As { body, .. } | Marked { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
-                self.add_all_keywords_in_scope(*body, kws, seen)
+                self.add_all_keywords_in_scope(*body, kws, seen, what)
             }
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
-                self.add_all_keywords_in_scope(*target, kws, seen)
+                self.add_all_keywords_in_scope(*target, kws, seen, what)
             }
             Keyword { word: t, .. } | Number { text: t, .. } | Token { text: t, .. } => {
                 kws.insert(t.clone());
             }
             Dispatched { table, .. } => {
                 for &q in table.values() {
-                    self.add_all_keywords_in_scope(q, kws, seen);
+                    self.add_all_keywords_in_scope(q, kws, seen, what);
                 }
             }
             Not(_) | At(_) | SkipTo(_) | Tree { .. } | Fail | Literal { .. } | Any { .. } | Eof { .. }
@@ -494,8 +527,17 @@ impl Grammars {
         }
     }
 
-    pub fn add_all_leading_keywords(&self, p: P, kws: &mut HashSet<Rc<str>>, seen: &mut HashSet<Rc<str>>) {
+    pub(crate) fn add_all_leading_keywords(
+        &self,
+        p: P,
+        kws: &mut HashSet<Rc<str>>,
+        seen: &mut HashSet<Rc<str>>,
+        what: &Collect,
+    ) {
         use Node::*;
+        if what.without.is_some_and(|without| without(p)) {
+            return;
+        }
         match &self.nodes[p] {
             Scoped { name, allow_keywords, body, .. } => {
                 if seen.contains(name) {
@@ -503,13 +545,13 @@ impl Grammars {
                 }
                 seen.insert(name.clone());
                 if *allow_keywords {
-                    self.add_all_leading_keywords(body.get(), kws, seen);
+                    self.add_all_leading_keywords(body.get(), kws, seen, what);
                 }
             }
-            Future { body } => self.add_all_leading_keywords(body.get(), kws, seen),
+            Future { body } => self.add_all_leading_keywords(body.get(), kws, seen, what),
             Sequence(ps) => {
                 for &q in ps {
-                    self.add_all_leading_keywords(q, kws, seen);
+                    self.add_all_leading_keywords(q, kws, seen, what);
                     if !self.can_match_empty_inputs(q) {
                         break;
                     }
@@ -517,26 +559,39 @@ impl Grammars {
             }
             Choice { alts: ps, .. } | Permuted { alts: ps, .. } => {
                 for &q in ps {
-                    self.add_all_leading_keywords(q, kws, seen);
+                    self.add_all_leading_keywords(q, kws, seen, what);
                 }
             }
             Optional(q) | Star(q) | Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q)
-            | Counting(q) | Once(q) => self.add_all_leading_keywords(*q, kws, seen),
+            | Counting(q) | Once(q) => self.add_all_leading_keywords(*q, kws, seen, what),
             As { body, .. } | Marked { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
-                self.add_all_leading_keywords(*body, kws, seen)
+                self.add_all_leading_keywords(*body, kws, seen, what)
             }
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
-                self.add_all_leading_keywords(*target, kws, seen)
+                self.add_all_leading_keywords(*target, kws, seen, what)
             }
             Keyword { word: t, .. } | Number { text: t, .. } | Token { text: t, .. } => {
                 kws.insert(t.clone());
             }
             Dispatched { table, .. } => {
-                for k in table.keys() {
-                    kws.insert(k.clone());
+                for (k, &q) in table {
+                    // The syntax after it can be left out further on.
+                    let is_left_out = what.without.is_some() && {
+                        let mut own = HashSet::new();
+                        self.add_all_leading_keywords(q, &mut own, &mut seen.clone(), what);
+                        !own.contains(k)
+                    };
+                    if !is_left_out {
+                        kws.insert(k.clone());
+                    }
                 }
             }
-            Not(_) | At(_) | SkipTo(_) | Tree { .. } | Fail | Literal { .. } | Any { .. } | Eof { .. }
+            Literal { text, .. } => {
+                if what.literals {
+                    kws.insert(text.clone());
+                }
+            }
+            Not(_) | At(_) | SkipTo(_) | Tree { .. } | Fail | Any { .. } | Eof { .. }
             | Tagged { .. } | Ranged { .. } | Native { .. } => {}
         }
     }
@@ -922,6 +977,7 @@ impl GrammarsBuilder {
             node_names: Vec::new(),
             keywords_in_scope: Vec::new(),
             keywords: FastSet::default(),
+            words: OnceCell::new(),
             starts_cache: StartsCache::default(),
         };
         gs.optimized = vec![None; n];
@@ -1187,7 +1243,7 @@ fn dispatch_table(gs: &mut Grammars, g: Gid, ps: &[P]) -> P {
     let mut mapping: HashMap<Rc<str>, Vec<P>> = HashMap::new();
     for &p in ps {
         let mut kws = HashSet::new();
-        gs.add_all_leading_keywords(p, &mut kws, &mut HashSet::new());
+        gs.add_all_leading_keywords(p, &mut kws, &mut HashSet::new(), &Collect::default());
         for kw in kws {
             let entry = mapping.entry(kw.clone()).or_insert_with(|| {
                 order.push(kw.clone());

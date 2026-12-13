@@ -13,6 +13,7 @@ use std::rc::Rc;
 use crate::data::{same_opt, Data, DataKey, DialectMark, DialectUse, Mark, Position, Tags, TokenRef};
 use crate::grammar::{Gid, Grammars, Node, Opt, Visibility, P};
 pub use crate::kept::Kept;
+use crate::names::Names;
 use crate::kept::{repeated, Furthest, Inside, Items, Step, Unit};
 use crate::sources::{NullSource, Source};
 use crate::starts::Next;
@@ -407,6 +408,7 @@ pub struct Parse<'g> {
     /// How much of the source was looked at. The end counts as one.
     seen: usize,
     keeper: Option<Keeper>,
+    names: Option<Rc<Names>>,
     /// Where the parse got to if nothing was matched at all.
     nowhere: Position,
 }
@@ -497,6 +499,7 @@ impl<'g> Parse<'g> {
             losses: 0,
             seen: 0,
             keeper: None,
+            names: None,
             nowhere: Position::zero(),
         }
     }
@@ -516,21 +519,40 @@ impl<'g> Parse<'g> {
         self
     }
 
+    /// Takes some words for names wherever only syntax of other dialects has them
+    /// as keywords. `find` is given the whole source, which this reads. To be
+    /// called before anything gets parsed.
+    pub fn with_names(mut self, find: impl FnOnce(&[Data]) -> Option<Names>) -> Self {
+        let items = self.read_all();
+        self.names = find(&items).map(Rc::new);
+        let source = std::mem::replace(&mut self.source, Box::new(NullSource::default()));
+        self.source = Box::new(Items::new(Rc::new(items), source));
+        self
+    }
+
+    fn read_all(&mut self) -> Vec<Data> {
+        std::iter::from_fn(|| self.source.next()).collect()
+    }
+
     /// Keeps what comes of matching the units, for [`Parse::take_kept`], and uses
     /// what was kept by an earlier parse with the same grammars. To be called
-    /// before anything gets parsed; reads the whole source.
+    /// before anything gets parsed, but after [`Parse::with_names`]; reads the whole
+    /// source.
     pub fn keeping(mut self, before: Option<Kept>) -> Self {
-        let mut items = Vec::new();
-        while let Some(d) = self.source.next() {
-            items.push(d);
-        }
+        let items = self.read_all();
         if items.iter().any(Data::is_marker) {
             // The parser does not count these, so it does not know where it is.
             self.losses += 1;
         }
         let source = std::mem::replace(&mut self.source, Box::new(NullSource::default()));
         let repeated = repeated(&items);
-        let kept = before.unwrap_or_default().moved_to(items.clone());
+        let is_same = |k: &Kept| match (&k.names, &self.names) {
+            (None, None) => true,
+            (Some(a), Some(b)) => a.is_same(b),
+            _ => false,
+        };
+        let mut kept = before.filter(is_same).unwrap_or_default().moved_to(items.clone());
+        kept.names = self.names.clone();
         let items = Rc::new(items);
         self.source = Box::new(Items::new(items.clone(), source));
         self.keeper = Some(Keeper { kept, items, repeated, stack: Rc::from([]) });
@@ -661,13 +683,14 @@ impl<'g> Parse<'g> {
             return false;
         }
         self.asked_stack.set(true);
+        let names = self.names.as_deref().filter(|n| n.has(word));
         for f in frames(&self.head) {
             if let FrameItem::Parser(mut p) = f.item {
                 loop {
                     if !g.allows_keywords(p) {
                         return false;
                     }
-                    if g.is_keyword_in_scope(p, word) {
+                    if names.map_or_else(|| g.is_keyword_in_scope(p, word), |n| n.is_keyword_in_scope(g, p, word)) {
                         return true;
                     }
                     match g.future_body(p) {
@@ -1439,6 +1462,9 @@ impl<'g> Parse<'g> {
                 accepted
             }
             Node::Marked { mark, body } => {
+                if self.is_name_instead(p) {
+                    return false;
+                }
                 self.bookmark();
                 self.insert(Data::StartMark(mark.clone()));
                 if self.accepts(*body) {
@@ -1924,6 +1950,12 @@ impl<'g> Parse<'g> {
         let goes_on = matches!(self.peek(), Some(Data::Token(t))
             if t.has_tag(crate::data::Tag::WORD) || t.has_tag(crate::data::Tag::NUMBER) || matches!(t.text(), "-" | "_"));
         seen == *text && !goes_on
+    }
+
+    /// Whether there is a name where this syntax would start with a keyword.
+    fn is_name_instead(&mut self, p: P) -> bool {
+        let Some(names) = self.names.clone() else { return false };
+        names.starts_of(p).is_some_and(|words| words.contains(&self.get_keyword(names.grammar)))
     }
 
     fn get_keyword(&mut self, g: Gid) -> Rc<str> {

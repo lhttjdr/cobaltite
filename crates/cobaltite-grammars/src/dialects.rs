@@ -5,16 +5,18 @@
 //! these have it. `ISO<2002` in a mark are the versions before that one, and
 //! `ISO>=2002` that one and later. The parser accepts everything, whatever the dialect, and
 //! keeps track of what it met (`cobaltite_core::parse::Parse::dialect_uses`), so
-//! that others can object to it.
+//! that others can object to it. Only words which the source defines as names are not
+//! taken for the start of such syntax, see [`Dialect::names`].
 //!
 //! Syntax without a mark is syntax which all dialects have, or of which we do
 //! not know who lacks it.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
 
-use cobaltite_core::data::{self, tokens, DialectMark, DialectUse, Tag, TokenRef};
+use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
+use cobaltite_core::names::Names;
 use cobaltite_core::trees::Tree;
 
 /// A dialect, or a version of one: the name it has in grammar files, and what
@@ -143,6 +145,16 @@ impl Dialect {
             let (w, since) = line.split_once(' ').unwrap_or((line, ""));
             w.eq_ignore_ascii_case(word) && (since.is_empty() || self.age(since) <= self.version.and_then(|v| self.age(v)))
         }))
+    }
+
+    /// Words which the source defines as names of data, files or indexes, and which this
+    /// dialect does not reserve, though some syntax starts with them. If that is syntax
+    /// of other dialects, the names are meant.
+    pub fn names(&self, grammars: &Grammars, source: &[Data]) -> Option<Names> {
+        let grammar = grammars.grammar_id(crate::COBOL)?;
+        let is_one = |w: &String| grammars.has_word(w) && self.reserves(w) == Some(false);
+        let words: BTreeSet<Rc<str>> = declared(source).into_iter().filter(is_one).map(Rc::from).collect();
+        (!words.is_empty()).then(|| Names::new(grammars, grammar, words, &|m| !self.allows(m)))
     }
 
     /// All which this dialect does not have: the syntax, and names which are
@@ -278,6 +290,36 @@ fn words(rule: &str) -> String {
         before = Some(c);
     }
     out
+}
+
+/// Words which are after a level number, FD, SD, SELECT or INDEXED BY, upper case. This
+/// has to be found out before anything is parsed.
+fn declared(source: &[Data]) -> Vec<String> {
+    // What is in one piece. Words with digits are several tokens.
+    let mut pieces: Vec<String> = Vec::new();
+    let mut goes_on = false;
+    for d in source {
+        let Some(t) = d.as_token().filter(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.text().trim().is_empty()) else {
+            goes_on = false;
+            continue;
+        };
+        let is_word = t.text().chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'));
+        match pieces.last_mut() {
+            Some(last) if goes_on && is_word => last.push_str(&t.text().to_uppercase()),
+            _ => pieces.push(t.text().to_uppercase()),
+        }
+        goes_on = is_word;
+    }
+    let is_level = |w: &str| matches!(w.parse(), Ok(1..=49 | 66 | 77 | 78 | 88)) && w.len() <= 2;
+    let at = |i: usize, back: usize| i.checked_sub(back).map_or(".", |i| pieces[i].as_str());
+    let is_declared = |&i: &usize| match at(i, 1) {
+        "FD" | "SD" | "SELECT" => true,
+        "OPTIONAL" => at(i, 2) == "SELECT",
+        "INDEXED" => i > 0,
+        "BY" => at(i, 2) == "INDEXED",
+        level => i > 0 && is_level(level) && at(i, 2) == ".",
+    };
+    (0..pieces.len()).filter(is_declared).map(|i| pieces[i].clone()).collect()
 }
 
 /// The names which the program itself defines.

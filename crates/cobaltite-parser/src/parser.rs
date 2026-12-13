@@ -44,6 +44,8 @@ pub struct ParserConfig {
     /// Warn about syntax which this dialect does not have, and (if trees get
     /// built) about names which are reserved words. It all gets parsed.
     pub strict: Option<Dialect>,
+    /// The dialect of the sources. What its words mean is up to [`Dialect::names`].
+    pub dialect: Option<Dialect>,
 }
 
 impl Default for ParserConfig {
@@ -58,6 +60,7 @@ impl Default for ParserConfig {
             build_trees: true,
             keep_tokens: false,
             strict: None,
+            dialect: None,
         }
     }
 }
@@ -245,6 +248,7 @@ pub struct CobolParser {
     build_trees: bool,
     keep_tokens: bool,
     strict: Option<Dialect>,
+    dialect: Option<Dialect>,
 }
 
 impl CobolParser {
@@ -272,12 +276,13 @@ impl CobolParser {
             build_trees: config.build_trees,
             keep_tokens: config.keep_tokens,
             strict: config.strict,
+            dialect: config.dialect,
         })
     }
 
     /// A parser for any project, building trees but not keeping tokens.
     pub fn with_project(project: Box<dyn CobolProject>, grammars: Rc<Grammars>) -> CobolParser {
-        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None }
+        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None, dialect: None }
     }
 
     pub fn set_build_trees(&mut self, on: bool) {
@@ -287,6 +292,11 @@ impl CobolParser {
     /// See [`ParserConfig::strict`].
     pub fn set_strict(&mut self, dialect: Option<Dialect>) {
         self.strict = dialect;
+    }
+
+    /// See [`ParserConfig::dialect`].
+    pub fn set_dialect(&mut self, dialect: Option<Dialect>) {
+        self.dialect = dialect;
     }
 
     pub fn set_keep_tokens(&mut self, on: bool) {
@@ -350,6 +360,9 @@ impl CobolParser {
 
         let source = Box::new(LOCCount::new(cobol_tokens(file, text, &self.project, &self.grammars)));
         let mut parse = Parse::new(grammars, source).with_units(&cobaltite_grammars::units(grammars));
+        if let Some(dialect) = self.dialect {
+            parse = parse.with_names(|source| dialect.names(grammars, source));
+        }
         let is_copybook = matches!(kind, ParserKind::Copybook);
         let mut kept = kept;
         if let Some(kept) = &mut kept {

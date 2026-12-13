@@ -23,13 +23,10 @@ Open:
 2. NetCOBOL: reserved words after V10.2, and what V13 added. Needs a later
    COBOL文法書.
 3. ISO 2023: reserved words, and checking the marks; needs the standard.
-4. Of the keywords of the grammar which IBM does not reserve, these cannot be names
-   in some statements: `B-NOT`, `CHAIN`, `COMMIT`, `END-ACCEPT`, `END-CHAIN`,
-   `END-WAIT`, `EQUALS`, `ERASE`, `EXAMINE`, `EXCEEDS`, `EXHIBIT`, `IDENTIFIED`,
-   `INITIALISE`, `RAISE`, `ROLLBACK`, `THREAD-LOCAL-STORAGE`, `TRANSFORM`, `UNEQUAL`,
-   `UNLOCK`, `VALIDATE`, `WAIT` and `XOR`. Most start a statement or are an operator,
-   so the parser would have to know which dialect it reads. Also `FLOAT` and `DOUBLE`
-   as names of groups, and `INITIALIZE DEFAULT OF G`.
+4. Words which the dialect does not reserve can be names of data and files, but not of
+   paragraphs and sections if they start a statement elsewhere, such as `ERASE`. Not
+   in dialects whose reserved words we do not know either. And `DEFAULT` is not
+   understood in `INITIALIZE DEFAULT OF G`.
 5. Not checked for the standards: `OCCURS` at level 01, and debugging lines, which
    2014 may have removed.
 6. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.

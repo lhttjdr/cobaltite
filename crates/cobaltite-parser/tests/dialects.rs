@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::grammar::Grammars;
+use cobaltite_core::trees::Tree;
 use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, DIALECTS};
 
 thread_local! {
@@ -168,6 +169,48 @@ fn unmarked_mode_is_silent() {
     assert!(r.valid && r.warnings.is_empty());
     let rules: Vec<&str> = r.dialect_uses.iter().map(|u| &*u.mark.rule).collect();
     assert_eq!(rules, ["usageOperand", "unlockStatement"]);
+}
+
+/// Whether each place with the word has it as a name.
+fn is_always_a_name(word: &str, dialect: &str) -> bool {
+    let data = format!("01 {word} PIC X. 01 B PIC X. 01 T. 05 E OCCURS 5 PIC X.");
+    let statements = format!(
+        "DISPLAY 'X' {word} 'Y'. DISPLAY {word}. MOVE 'A' TO {word} DISPLAY B {word} B. MOVE {word} TO B {word}\n\
+         IF {word} = 'A' OR {word} DISPLAY {word} ELSE MOVE B TO {word}. MOVE B TO B {word} E ({word}).\n\
+         ADD 1 TO {word} B. COMPUTE B = {word} + 1. PERFORM UNTIL {word} = B CALL 'X' USING {word} B {word} END-PERFORM.\n\
+         STRING {word} DELIMITED BY SIZE B DELIMITED {word} INTO {word}. ACCEPT {word}. STOP RUN."
+    );
+    let dialect = Dialect::from_name(dialect);
+    let config = ParserConfig { format: SourceFormat::FREE, dialect, strict: dialect, ..Default::default() };
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&program(&data, &statements));
+    let written = format!("{data} {statements}").split([' ', '.', '(', ')', '\n']).filter(|w| *w == word).count();
+    r.valid && r.warnings.is_empty() && r.tree.is_some_and(|t| names(&t, word) == written)
+}
+
+fn names(tree: &Rc<Tree>, word: &str) -> usize {
+    if tree.name() == Some("cobolWord") && tree.program_text() == word {
+        return 1;
+    }
+    tree.children().iter().map(|c| names(c, word)).sum()
+}
+
+/// Words of the grammar which the dialect does not reserve. Nearly all of them are
+/// in syntax which it does not have.
+#[test]
+fn words_which_are_names_elsewhere() {
+    let text = cobaltite_grammars::GrammarSources::default().cobol.text;
+    let code = text.lines().map(|l| l.split('#').next().unwrap());
+    let words = code.flat_map(|l| l.split(|c: char| !(c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-')).map(str::to_string));
+    // Names which start with DFH are for CICS itself.
+    let words: std::collections::BTreeSet<String> =
+        words.filter(|w| w.len() > 1 && w.starts_with(|c: char| c.is_ascii_uppercase()) && !w.ends_with('-') && !w.starts_with("DFH")).collect();
+    for dialect in ["IBM", "GC"] {
+        let d = Dialect::from_name(dialect).unwrap();
+        let free: Vec<&String> = words.iter().filter(|w| d.reserves(w) == Some(false)).collect();
+        assert!(free.len() > 100, "{}", free.len());
+        let not: Vec<&String> = free.iter().copied().filter(|w| !is_always_a_name(w, dialect)).collect();
+        assert_eq!(not, [""; 0], "{dialect}");
+    }
 }
 
 /// Checked with cobc 3.2, see the example compare_cobc of cobaltite-semantics.

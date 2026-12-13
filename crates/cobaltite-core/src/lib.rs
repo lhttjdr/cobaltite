@@ -11,5 +11,6 @@ pub use data::{Data, NodeName, Position, Range, Replaced, Tag, Tags, Token, Toke
 pub mod grammar;
 pub mod parse;
 pub mod fluent;
+pub mod names;
 mod kept;
 mod starts;

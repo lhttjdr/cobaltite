@@ -20,6 +20,7 @@ use std::rc::Rc;
 
 use crate::data::{Data, TokenRef};
 use crate::grammar::P;
+use crate::names::Names;
 use crate::sources::{Source, Unseen};
 use crate::trees::Tree;
 use crate::util::{FastMap, FastSet};
@@ -69,6 +70,8 @@ pub struct Kept {
     pub(crate) units: FastMap<(usize, P), Vec<Rc<Unit>>>,
     /// Those which were used again in the last parse.
     pub(crate) reused: usize,
+    /// See [`Parse::with_names`](crate::parse::Parse::with_names).
+    pub(crate) names: Option<Rc<Names>>,
 }
 
 impl Kept {
@@ -111,7 +114,7 @@ impl Kept {
                 units.entry((place, p)).or_default().push(unit);
             }
         }
-        Kept { items, units, reused: 0 }
+        Kept { items, units, reused: 0, names: self.names }
     }
 }
 

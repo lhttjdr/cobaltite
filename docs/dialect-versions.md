@@ -19,6 +19,16 @@ what is supported in [compatibility.md](compatibility.md).
 Everything is parsed whatever the version; versions only matter for strict mode. A
 warning names the version only where versions of that dialect differ.
 
+The grammar has syntax of all dialects, so a word can be a keyword of one and a name
+of another: `COLOR` for IBM, for example. A word is taken for a name if
+
+- the source declares it, after a level number, `FD`, `SD`, `SELECT` or `INDEXED BY`, and
+- the dialect is known not to reserve it.
+
+Syntax which is marked as that of other dialects cannot start with such a word then. So
+`WAIT` is still a statement in sources which have no item of that name, and strict mode
+warns about it. A copybook counts only if it is expanded.
+
 ## Sources
 
 | Dialect | Source | What it does not tell |

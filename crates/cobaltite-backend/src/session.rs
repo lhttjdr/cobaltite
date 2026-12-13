@@ -90,6 +90,8 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         copybook_paths: copybook_paths(settings),
         copybook_extensions: settings.copybook_extensions.clone(),
         strict: if settings.strict { Some(syntax_of(settings)?) } else { None },
+        // Without strict mode it does not have to be known.
+        dialect: syntax_of(settings).ok(),
     })
 }
 

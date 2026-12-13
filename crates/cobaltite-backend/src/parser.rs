@@ -21,6 +21,7 @@ use cobaltite_core::targets::{Target, TokenTracker};
 use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_grammars::dialects::Dialect;
 use cobaltite_parser::KeptParse;
+
 /// How to parse one file.
 #[derive(Clone, Debug)]
 pub struct ParseOptions {
@@ -39,6 +40,8 @@ pub struct ParseOptions {
     pub copybook_extensions: Vec<String>,
     /// Warn about what this dialect does not have.
     pub strict: Option<Dialect>,
+    /// The dialect of the file, see [`Dialect::names`].
+    pub dialect: Option<Dialect>,
 }
 
 /// Lines of code, as counted by `LOCCount`.
@@ -118,6 +121,9 @@ impl Parser for GrammarParser {
             .with_units(&cobaltite_grammars::units(grammars))
             .to(Box::new(TokenTracker::default()))
             .to(Box::new(TreeBuilder::new(false)));
+        if let Some(dialect) = opts.dialect {
+            parse = parse.with_names(|source| dialect.names(grammars, source));
+        }
         let mut kept = kept;
         if let Some(kept) = &mut kept {
             parse = parse.keeping(kept.take(&self.grammars, opts.copybook));
@@ -229,6 +235,7 @@ impl Parser for PreprocessingParser {
             build_trees: true,
             keep_tokens: true,
             strict: opts.strict,
+            dialect: opts.dialect,
             ..Default::default()
         };
         let parser = match cobaltite_parser::CobolParser::with_grammars(config, self.grammars.clone()) {
