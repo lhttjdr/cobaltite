@@ -300,6 +300,11 @@ impl Projects {
         out
     }
 
+    /// Whether there are programs of a project which have not been read yet.
+    pub fn is_reading(&self, root: &Option<PathBuf>) -> bool {
+        self.get(root).is_some_and(|o| o.run.is_some() || o.has_to_start())
+    }
+
     /// Closes the projects whose `cobaltite.toml` is gone, or whose folder is no
     /// longer open.
     pub fn close_unused(&mut self) {
