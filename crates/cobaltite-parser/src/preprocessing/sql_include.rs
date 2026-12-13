@@ -190,6 +190,7 @@ impl SqlInclude {
             .with_column_rule(columns_for(&self.project, Some(&include_file)));
         stack.push(Box::new(AsReplacing::new(Box::new(splitter), replaced)));
 
+        sql_include.set_applied();
         self.handled.push(sql_include.clone());
         true
     }

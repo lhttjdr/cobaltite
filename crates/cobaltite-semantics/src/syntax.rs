@@ -12,7 +12,7 @@ pub(crate) fn counts(t: &TokenRef) -> bool {
 /// The program text of a node, with comments and runs of whitespace as
 /// single spaces. Words continued on a next line are put together.
 pub fn text_of(node: &Tree) -> String {
-    join(&node.tokens())
+    join(&node.tokens_after_preprocessing())
 }
 
 fn join(tokens: &[TokenRef]) -> String {

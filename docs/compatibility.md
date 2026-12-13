@@ -161,7 +161,7 @@ Programs are executed by the rules of IBM or GnuCOBOL only, see
 ## Executing programs
 
 `cobaltite run` refuses a program with anything which is not supported, except that
-it still ignores [three things](todo.md#the-cobol-85-test-suite) without saying so. It follows the
+it still does [some things](todo.md#the-cobol-85-test-suite) wrong without saying so. It follows the
 rules of `--dialect IBM`, the default, or `--dialect GC`, and refuses the other
 dialects. Those of IBM are from its manuals; those of GnuCOBOL are what cobc 3.2
 does with its default configuration. Where the two differ is listed in
@@ -239,7 +239,7 @@ come back. A note tells of the second.
 | Executing programs for `GC` | GnuCOBOL 3.2, 160 random programs with arithmetic and strings | 26,319 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../crates/cobaltite-interp/examples/fuzz_cobc.rs) |
 | Indexed and relative files, `SORT` and `MERGE` for `GC` | GnuCOBOL 3.2, 8 programs written for it | the same, except for the mistakes named above and what is not defined |
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
-| Executing programs for `IBM` and `GC` | COBOL 85 test suite (NIST), 397 programs which test themselves | 209 are executed to the end, with 5,500 tests passed and 17 failed for `IBM`, 5,501 and 16 for `GC`; 185 are refused; [why](todo.md#the-cobol-85-test-suite) |
+| Executing programs for `IBM` and `GC` | COBOL 85 test suite (NIST), 397 programs which test themselves | 220 are executed to the end, with 5,775 tests passed and 20 failed for `IBM`, 5,776 and 19 for `GC`; 176 are refused; [why](todo.md#the-cobol-85-test-suite) |
 | Translating to Java | `cobaltite run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
 
 ## Platforms

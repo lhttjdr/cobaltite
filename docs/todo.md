@@ -140,8 +140,8 @@ refused with an error. Still missing, with what is probably needed most first:
 
 `apps/cobaltite-cli/tests/nist.rs` executes the programs of the suite. How to call it
 is at its top, and the results are in the tables next to it, in `tests/nist`. Of 397
-programs 209 come to their end, 185 are refused, and 3 fail only because the program
-which makes their file is refused.
+programs 220 come to their end, 176 are refused, and 1 fails only because the program
+which makes its file is refused.
 
 Wrong results, without any message. cobc 3.2 does as the tests expect:
 
@@ -150,6 +150,15 @@ Wrong results, without any message. cobc 3.2 does as the tests expect:
   ST131A).
 - `PIC ABA`, with only `A` and `B`, is not edited: `DEF` is stored as it is, not as
   `D E` (NC114M).
+
+Also wrong without a message, in what the parser does before parsing:
+
+- `REPLACING` does not see a word which is continued on the next line as one word, and
+  replaces its parts (SM206A, PST-TEST-006).
+- `REPLACING` does not take the words of debugging lines into account when it looks for
+  a text (SM206A, PST-TEST-009).
+- A literal which is continued by a line with only a quote loses the spaces of that line
+  (SM201A, COPY-TEST-11; also without `COPY`).
 
 Not clear: `FUNCTION REM(3 / 2, .75)` gives 0.25 by the rules of IBM, as 3 / 2 has no
 decimals there, and the test expects 0 (IF133A). Look up whether that rule holds for
@@ -165,21 +174,14 @@ have more than one reason:
 | `ALTER` | 12 |
 | `CLOSE` with `REEL`, `UNIT`, `LOCK` or `NO REWIND` | 12 |
 | `SEARCH` | 11 |
-| `COPY`, see below | 10 |
 | `CORRESPONDING` | 6 |
 | `SELECT OPTIONAL` | 6 |
 | `EXTERNAL` and `GLOBAL` | 5 |
 | Switches, such as `UPSI-0` | 4 |
 | `LINAGE` | 4 |
 
-Two of them are mistakes rather than something missing:
-
-- `COPY` in the procedure division or an `FD` is refused even if `--preprocess` has put
-  the text in its place, and so is `REPLACE` (SM208A). The semantic model passes over
-  such a `COPY` elsewhere in the data division (`was_expanded` in
-  `crates/cobaltite-semantics/src/build.rs`), `cobaltite-ir` does not.
-- `T (I +1)` has two subscripts, `I` and `+1`, as there is no space after the sign. It is
-  taken for `I + 1` (NC134A, NC139A).
+One is a mistake rather than something missing: `T (I +1)` has two subscripts, `I` and
+`+1`, as there is no space after the sign. It is taken for `I + 1` (NC134A, NC139A).
 
 ## Execute more of COBOL
 

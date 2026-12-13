@@ -577,3 +577,50 @@ fn records_of_different_lengths() {
     ];
     check_files("varying", text, "00\n44\nab  00\ncdef00\n10\nghi   03\nghijkl06\n", &files);
 }
+
+/// COPY and REPLACE are still in the tree after preprocessing.
+#[test]
+fn copybooks() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-copybooks-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let copybooks = [("SHOWS.cpy", "DISPLAY 'copied'.\n"), ("EIGHT.cpy", "8\n"), ("EMPTY.cpy", ""), ("REC.cpy", "RECORD CONTAINS 3.\n")];
+    for (name, text) in copybooks {
+        std::fs::write(folder.join(name), text).unwrap();
+    }
+    let lowered = |procedure: &str, preprocessing: bool| {
+        let config = ParserConfig {
+            format: SourceFormat::FREE,
+            preprocessing,
+            copybook_paths: vec![folder.clone()],
+            ..Default::default()
+        };
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO 'f'.\nDATA DIVISION.\nFILE SECTION.\nFD F\n{}\n01 R PIC X(3).\n\
+             WORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 8.\nPROCEDURE DIVISION.\n{procedure}\n",
+            if preprocessing { "COPY REC." } else { "." }
+        );
+        let results = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
+        let options = cobaltite_ir::Options { dialect: Default::default(), utf8: true };
+        cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+    };
+    let shown = |procedure: &str| {
+        let mut out = Vec::new();
+        run(&lowered(procedure, true).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        String::from_utf8(out).unwrap()
+    };
+    assert_eq!(shown("COPY SHOWS.\nSTOP RUN."), "copied\n");
+    assert_eq!(shown("P1.\nCOPY SHOWS.\nP2.\nCOPY EMPTY.\nDISPLAY 'x'."), "copied\nx\n");
+    assert_eq!(shown("IF N = COPY EIGHT. DISPLAY 'eight' ELSE DISPLAY 'other'."), "eight\n");
+    // The statement ends up inside of GOBACK.
+    assert_eq!(shown("DISPLAY 'x' GOBACK\nCOPY EMPTY.\n."), "x\n");
+    assert_eq!(shown("REPLACE ==SHOW== BY ==DISPLAY==.\nSHOW 'x'.\nREPLACE OFF.\nDISPLAY 'y'."), "x\ny\n");
+
+    let refused = |text: &str| Err(vec![format!("not supported: {text}")]);
+    assert_eq!(lowered("COPY MISSING.\nSTOP RUN.", true).map(|_| ()), refused("COPY MISSING."));
+    assert_eq!(lowered("COPY SHOWS.\nSTOP RUN.", false).map(|_| ()), refused("COPY SHOWS."));
+    assert_eq!(lowered("REPLACE OFF.\nSTOP RUN.", false).map(|_| ()), refused("REPLACE OFF."));
+    std::fs::remove_dir_all(&folder).unwrap();
+}

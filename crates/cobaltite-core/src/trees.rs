@@ -15,6 +15,7 @@ pub struct Tree {
     children: RefCell<Vec<Rc<Tree>>>,
     parent: RefCell<Weak<Tree>>,
     child_index: Cell<isize>,
+    is_applied: Cell<bool>,
 }
 
 impl Tree {
@@ -24,7 +25,20 @@ impl Tree {
             children: RefCell::new(Vec::new()),
             parent: RefCell::new(Weak::new()),
             child_index: Cell::new(-1),
+            is_applied: Cell::new(false),
         })
+    }
+
+    /// Notes that the preprocessor did what this statement says, such as a COPY
+    /// of which the text follows. It then has no meaning of its own any more.
+    pub fn set_applied(&self) {
+        self.is_applied.set(true);
+    }
+
+    /// Whether the preprocessor did what this statement says. Not if a copybook is
+    /// missing, or without preprocessing.
+    pub fn is_applied(&self) -> bool {
+        self.is_applied.get()
     }
 
     pub fn data(&self) -> &Data {
@@ -212,6 +226,20 @@ impl Tree {
     pub fn tokens_filtered(&self, filter: &dyn Fn(&TokenRef) -> bool) -> Vec<TokenRef> {
         let mut out = Vec::new();
         self.collect_tokens(&mut out, filter);
+        out
+    }
+
+    /// All tokens in this tree, without those of statements in it which the
+    /// preprocessor has applied.
+    pub fn tokens_after_preprocessing(&self) -> Vec<TokenRef> {
+        fn collect(tree: &Tree, out: &mut Vec<TokenRef>) {
+            out.extend(tree.token().cloned());
+            for c in tree.children.borrow().iter().filter(|c| !c.is_applied()) {
+                collect(c, out);
+            }
+        }
+        let mut out = Vec::new();
+        collect(self, &mut out);
         out
     }
 
