@@ -1,7 +1,7 @@
 //! Intrinsic functions.
 
-use cobaltite_ir::{NumberCall, NumberFunction, Operand, Operator, TextCall, TextFunction};
-use cobaltite_runtime::Decimal;
+use cobaltite_ir::{Given, NumberCall, NumberFunction, Operand, Operator, TextCall, TextFunction};
+use cobaltite_runtime::{Decimal, Elementary};
 
 use crate::numbers::{power, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY};
 use crate::places::literal;
@@ -22,10 +22,22 @@ impl Translator<'_> {
         if call.function == TextFunction::CurrentDate {
             return self.current_date(call);
         }
-        let text = self.characters(call.argument.as_ref().expect("all others have an argument"), 1)?;
+        let argument = match (call.function, &call.arguments[..]) {
+            (TextFunction::WhenCompiled, _) => return self.no("FUNCTION WHEN-COMPILED"),
+            (TextFunction::Character, _) => return self.no("FUNCTION CHAR"),
+            (TextFunction::Concatenate, _) => return self.no("FUNCTION CONCATENATE"),
+            (TextFunction::Substitute, _) => return self.no("FUNCTION SUBSTITUTE"),
+            (_, [Given::One(argument)]) => argument,
+            _ => unreachable!("all others have one argument"),
+        };
+        let text = self.characters(argument, 1)?;
         let of = |method: &str, text: &str| format!("Cobol.{method}({text})");
         let (code, full, varies) = match call.function {
-            TextFunction::CurrentDate => unreachable!("is done already"),
+            TextFunction::CurrentDate
+            | TextFunction::WhenCompiled
+            | TextFunction::Character
+            | TextFunction::Concatenate
+            | TextFunction::Substitute => unreachable!("is done already"),
             TextFunction::UpperCase => (of("upperCase", &text.code), of("upperCase", &text.full), text.varies),
             TextFunction::LowerCase => (of("lowerCase", &text.code), of("lowerCase", &text.full), text.varies),
             TextFunction::Reverse => {
@@ -87,12 +99,22 @@ impl Translator<'_> {
                 let max = power(text.size.min(18) as u32 + 18);
                 Num::new(format!("Cobol.{method}({})", text.code), PRIMARY, Type::Big, max, 18, true)
             }
+            NumberFunction::NumvalError { .. } => return self.no("FUNCTION TEST-NUMVAL"),
             _ => unreachable!("has no text"),
         })
     }
 
     fn number_of_numbers(&mut self, call: &NumberCall) -> Result<Num> {
-        let all = call.numbers.iter().map(|e| self.number(e)).collect::<Result<Vec<_>>>()?;
+        if let Some(name) = not_translated(call.function) {
+            return self.no(&format!("FUNCTION {name}"));
+        }
+        let mut all = Vec::new();
+        for n in &call.numbers {
+            match n {
+                Given::One(e) => all.push(self.number(e)?),
+                Given::Every(_) => return self.no("the subscript ALL"),
+            }
+        }
         let first = all[0].clone();
         let decimals = all.iter().map(|n| n.scale).max().unwrap_or(0);
         let bigs = || all.iter().map(Num::big).collect::<Vec<_>>().join(", ");
@@ -151,11 +173,45 @@ impl Translator<'_> {
             NumberFunction::DateOfInteger => date("dateOfInteger"),
             NumberFunction::IntegerOfDay => date("integerOfDay"),
             NumberFunction::DayOfInteger => date("dayOfInteger"),
-            NumberFunction::Length | NumberFunction::Ord | NumberFunction::Numval { .. } => {
-                unreachable!("these have a text")
-            }
+            _ => unreachable!("these have a text, or are not translated"),
         })
     }
+}
+
+/// The name of a function of numbers for which there is no Java yet.
+fn not_translated(function: NumberFunction) -> Option<&'static str> {
+    Some(match function {
+        NumberFunction::DateError => "TEST-DATE-YYYYMMDD",
+        NumberFunction::DayError => "TEST-DAY-YYYYDDD",
+        NumberFunction::FullYear { rest: 1 } => "YEAR-TO-YYYY",
+        NumberFunction::FullYear { rest: 1000 } => "DAY-TO-YYYYDDD",
+        NumberFunction::FullYear { .. } => "DATE-TO-YYYYMMDD",
+        NumberFunction::Sign => "SIGN",
+        NumberFunction::FractionPart => "FRACTION-PART",
+        NumberFunction::Elementary(e) => match e {
+            Elementary::SquareRoot => "SQRT",
+            Elementary::Exponential => "EXP",
+            Elementary::PowerOfTen => "EXP10",
+            Elementary::Logarithm => "LOG",
+            Elementary::DecimalLogarithm => "LOG10",
+            Elementary::Sine => "SIN",
+            Elementary::Cosine => "COS",
+            Elementary::Tangent => "TAN",
+            Elementary::ArcSine => "ASIN",
+            Elementary::ArcCosine => "ACOS",
+            Elementary::ArcTangent => "ATAN",
+        },
+        NumberFunction::Pi => "PI",
+        NumberFunction::Mean => "MEAN",
+        NumberFunction::Median => "MEDIAN",
+        NumberFunction::Midrange => "MIDRANGE",
+        NumberFunction::Variance => "VARIANCE",
+        NumberFunction::StandardDeviation => "STANDARD-DEVIATION",
+        NumberFunction::Annuity => "ANNUITY",
+        NumberFunction::PresentValue => "PRESENT-VALUE",
+        NumberFunction::Random => "RANDOM",
+        _ => return None,
+    })
 }
 
 /// `Math.max(a, b)`, or the same for more of them.

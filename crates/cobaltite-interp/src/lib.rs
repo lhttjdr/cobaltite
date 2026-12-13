@@ -9,6 +9,7 @@ mod sorting;
 mod functions;
 mod strings;
 
+use std::cell::Cell;
 use std::fmt;
 use std::io::{self, BufRead, Write};
 use std::ops::Range;
@@ -21,7 +22,7 @@ use cobaltite_runtime::files::OpenMode;
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{
     class_test, compare, compare_floating, display, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Decimal,
-    Exact, Fault, Figurative, Form, Kind, Source,
+    Exact, Fault, Figurative, Float, Form, Kind, Source,
 };
 
 /// Why a program did not come to its end.
@@ -82,8 +83,9 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let current = Frame { program: 0, base: 0, parameters: Vec::new(), performs: Vec::new(), then: 0, declarative: None };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Vec::new(), Vec::new());
+    let (started, random) = (now(), Cell::new(0));
     let declared = None;
-    let mut m = Machine { programs, memory, loaded, externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now };
+    let mut m = Machine { programs, memory, loaded, externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, started, random };
     m.load(0).map_err(|p| p.at(0, &Position::default()))?;
     let result = m.run();
     // Also after a failure, so that they have what was written before it.
@@ -155,6 +157,9 @@ struct Machine<'a> {
     out: &'a mut dyn Write,
     errors: &'a mut dyn Write,
     now: &'a dyn Fn() -> Now,
+    started: Now,
+    /// What FUNCTION RANDOM goes on from.
+    random: Cell<u64>,
 }
 
 /// Without the position, which [`Machine::run`] knows.
@@ -465,9 +470,12 @@ impl<'a> Machine<'a> {
             }
             Operation::Compute { value, stores, checked } => {
                 self.outcome = Outcome::Succeeded;
-                match self.rules().is_exact {
-                    true => self.compute::<Exact>(value, stores, *checked)?,
-                    false => self.compute::<Decimal>(value, stores, *checked)?,
+                if self.rules().is_exact {
+                    self.compute::<Exact>(value, stores, *checked)?;
+                } else if value.is_float() {
+                    self.compute::<Float>(value, stores, *checked)?;
+                } else {
+                    self.compute::<Decimal>(value, stores, *checked)?;
                 }
             }
             Operation::Divide { dividend, divisor, quotient, remainder, checked } => {
@@ -730,6 +738,7 @@ impl<'a> Machine<'a> {
                 let exact = self.value_of::<Exact>(e, None)?;
                 exact.decimal().ok_or_else(|| Problem::Text("a number has more than 38 digits".into()))
             }
+            _ if e.is_float() => Ok(self.value_of::<Float>(e, None)?.decimal().expect("has few digits")),
             _ => self.value_of(e, None),
         }
     }
@@ -747,7 +756,12 @@ impl<'a> Machine<'a> {
                 _ => self.number(p)?.into(),
             },
             Expression::Value(_) => value.expect("is only used after something was computed").clone(),
-            Expression::Function(f) => self.number_function(f)?.into(),
+            Expression::Function(f) if self.rules().is_exact => self.number_function(f)?,
+            // How it is computed does not depend on what it is used in.
+            Expression::Function(f) if f.computes_float() => {
+                self.number_function::<Float>(f)?.decimal().expect("has few digits").into()
+            }
+            Expression::Function(f) => self.number_function::<Decimal>(f)?.into(),
             Expression::Negate(e) => self.value_of(e, value)?.opposite(),
             Expression::Binary { operator, left, right, form } => {
                 let (a, b) = (self.value_of(left, value)?, self.value_of(right, value)?);
@@ -771,6 +785,9 @@ impl<'a> Machine<'a> {
         };
         if self.rules().is_exact && !(is_simple(a) && is_simple(b)) {
             return Ok(self.value_of::<Exact>(a, None)?.order(&self.value_of(b, None)?));
+        }
+        if !self.rules().is_exact && (a.is_float() || b.is_float()) {
+            return Ok(self.value_of::<Float>(a, None)?.order(&self.value_of(b, None)?));
         }
         Ok(self.evaluate(a)?.compare(self.evaluate(b)?))
     }

@@ -401,7 +401,7 @@ impl<'a> Lowerer<'a> {
     fn everywhere(&self, id: ItemId, bytes: Vec<u8>) -> Result<Vec<(usize, Vec<u8>)>> {
         let layout = self.layout(id, &self.program.items[id].node)?;
         let mut addresses = vec![self.records[&self.program.record_of(id)].1 + layout.offset as usize];
-        for (stride, max) in self.tables(id)? {
+        for (_, stride, max) in self.tables(id)? {
             addresses = addresses.iter().flat_map(|a| (0..max as usize).map(move |n| a + n * stride)).collect();
         }
         Ok(addresses.into_iter().map(|a| (a, bytes.clone())).collect())
@@ -473,16 +473,16 @@ impl<'a> Lowerer<'a> {
         self.everywhere(id, bytes)
     }
 
-    /// The tables an item is in, from the outermost: the size and number of
+    /// The tables an item is in, from the outermost, with the size and number of
     /// occurrences.
-    fn tables(&self, id: ItemId) -> Result<Vec<(usize, u64)>> {
+    pub fn tables(&self, id: ItemId) -> Result<Vec<(ItemId, usize, u64)>> {
         let items = &self.program.items;
         let mut out = Vec::new();
         let mut at = Some(id);
         while let Some(i) = at {
             if items[i].occurs.is_some() {
                 let l = self.layout(i, &items[i].node)?;
-                out.push((l.size as usize, l.occurrences));
+                out.push((i, l.size as usize, l.occurrences));
             }
             at = items[i].parent;
         }
@@ -539,16 +539,8 @@ impl<'a> Lowerer<'a> {
     /// What is left out of `table`, which has an OCCURS DEPENDING ON, and is
     /// in the group `id`.
     fn cut_of(&self, table: ItemId, id: ItemId, name: &Tree) -> Result<Cut> {
-        let no = |why: &str| error(name, format!("not supported: {}, as {why}", upper(name)));
         let items = &self.program.items;
-        let on = items[table].node.descendant(&["occursClause", "dependingOn", "qualifiedDataName"]);
-        let Some(on) = on else { return no("the number of occurrences is not known") };
-        let Some(count) = self.count_of(table, &on)? else {
-            return no("it is not clear which copy of what is in a TYPEDEF has the number of occurrences");
-        };
-        if !matches!(&*count.kind, Kind::Number(n) if n.scale == 0) {
-            return error(&on, format!("{} is not an integer", count.name));
-        }
+        let count = self.depending_on(table, name)?;
         let mut around = count.item.filter(|_| std::ptr::eq(self.owner(&count), self));
         while let Some(i) = around.filter(|&i| i != id) {
             around = items[i].parent;
@@ -560,6 +552,20 @@ impl<'a> Lowerer<'a> {
             stride: layout.size as usize,
             is_inside: around.is_some(),
         })
+    }
+
+    /// What the number of occurrences of a table depends on.
+    pub fn depending_on(&self, table: ItemId, name: &Tree) -> Result<Place> {
+        let no = |why: &str| error(name, format!("not supported: {}, as {why}", upper(name)));
+        let on = self.program.items[table].node.descendant(&["occursClause", "dependingOn", "qualifiedDataName"]);
+        let Some(on) = on else { return no("the number of occurrences is not known") };
+        let Some(count) = self.count_of(table, &on)? else {
+            return no("it is not clear which copy of what is in a TYPEDEF has the number of occurrences");
+        };
+        if !matches!(&*count.kind, Kind::Number(n) if n.scale == 0) {
+            return error(&on, format!("{} is not an integer", count.name));
+        }
+        Ok(count)
     }
 
     /// The item with the number of occurrences. In a TYPEDEF the clause names
@@ -592,14 +598,17 @@ impl<'a> Lowerer<'a> {
             _ => Ok(None),
         }
     }
+
     /// Where an item is written: somewhere else if it is in a TYPE.
     pub fn origin(&self, id: ItemId) -> (ProgramId, ItemId) {
         self.program.items[id].copy_of.unwrap_or((self.id, id))
     }
+
     /// The items which are written there, and are not only part of a TYPEDEF.
     pub fn copies(&self, origin: (ProgramId, ItemId)) -> impl Iterator<Item = ItemId> + '_ {
         (0..self.program.items.len()).filter(move |&i| self.origin(i) == origin && !self.program.is_in_type(i))
     }
+
     fn kind(&self, id: ItemId) -> Result<Rc<Kind>> {
         self.kind_of(id).map(Rc::new)
     }
@@ -707,7 +716,7 @@ impl<'a> Lowerer<'a> {
             return error(name, text);
         }
         let layout = self.layout(id, name)?;
-        let one = |((stride, max), value)| Subscript { value, max, stride };
+        let one = |((_, stride, max), value)| Subscript { value, max, stride };
         Ok(Place {
             name: text,
             area,
@@ -733,11 +742,11 @@ impl<'a> Lowerer<'a> {
             return error(name, format!("not supported: {text}, as an OCCURS DEPENDING ON is in another table"));
         }
         let mut tables = self.tables(id)?;
-        let Some((stride, max)) = tables.pop() else { unreachable!("is a table") };
+        let Some((_, stride, max)) = tables.pop() else { unreachable!("is a table") };
         if tables.len() != subscripts.len() {
             return error(name, format!("{text} needs {} subscripts here, not {}", tables.len(), subscripts.len()));
         }
-        let one = |((stride, max), value)| Subscript { value, max, stride };
+        let one = |((_, stride, max), value)| Subscript { value, max, stride };
         let place = Place {
             name: text,
             area,

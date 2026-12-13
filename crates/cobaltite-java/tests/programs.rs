@@ -411,6 +411,13 @@ fn what_is_refused() {
     refused("01 X PIC X(5).\n01 N PIC 9.", "STRING 'A' INTO X(N:).", "a part of X here, as its length is not known");
     refused("01 X PIC X(5).", "DISPLAY FUNCTION TRIM(X)(1:2).", "a part of what a function gives");
     refused("01 X PIC X(5).\n01 N PIC 999.", "COMPUTE N = FUNCTION ORD(X).", "FUNCTION ORD of something");
+    let table = "01 X PIC X(5).\n01 N PIC 999.\n01 T.\n 05 E PIC 9 OCCURS 3.";
+    refused(table, "COMPUTE N = FUNCTION SUM(E(ALL)).", "not supported in Java: the subscript ALL");
+    refused(table, "COMPUTE N = FUNCTION PI.", "not supported in Java: FUNCTION PI");
+    refused(table, "COMPUTE N = 1 + FUNCTION SQRT(E(1)).", "not supported in Java: FUNCTION SQRT");
+    refused(table, "COMPUTE N = FUNCTION TEST-NUMVAL(X).", "not supported in Java: FUNCTION TEST-NUMVAL");
+    refused(table, "DISPLAY FUNCTION CONCATENATE(X 'a').", "not supported in Java: FUNCTION CONCATENATE");
+    refused(table, "DISPLAY FUNCTION CHAR(N).", "not supported in Java: FUNCTION CHAR");
     // GnuCOBOL has exact intermediate results: 10, and not 8.
     let model = common::model(&source("T", N, "COMPUTE N = 10 / 4 * 4."));
     let options = common::options(cobaltite_semantics::Dialect::GnuCobol);

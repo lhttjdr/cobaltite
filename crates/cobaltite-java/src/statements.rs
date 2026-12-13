@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{
-    Condition, End, Expression, NumberFunction, Operand, Operation, Operator, Place, Relation, Store,
+    Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Relation, Store,
 };
 use cobaltite_runtime::{Kind, Repr};
 
@@ -1025,9 +1025,10 @@ fn find_divisors<'e>(e: &'e Expression, out: &mut Vec<&'e Expression>) {
             }
         }
         Expression::Function(f) => {
-            f.numbers.iter().for_each(|e| find_divisors(e, out));
+            let numbers = || f.numbers.iter().filter_map(|n| if let Given::One(e) = n { Some(e) } else { None });
+            numbers().for_each(|e| find_divisors(e, out));
             let divides = matches!(f.function, NumberFunction::Modulo | NumberFunction::Remainder);
-            out.extend(f.numbers.get(1).filter(|e| divides && !is_not_zero(e)));
+            out.extend(numbers().nth(1).filter(|e| divides && !is_not_zero(e)));
         }
         _ => {}
     }

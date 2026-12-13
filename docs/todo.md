@@ -139,10 +139,14 @@ What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. The other intrinsic functions, and those of `COMP-1` and `COMP-2` items.
+1. `DISPLAY` of a function which gives a number, `MAX` and `MIN` for characters, the
+   other intrinsic functions, and those of `COMP-1` and `COMP-2` items.
 2. `SEARCH`, and `EXTERNAL` files.
 3. `COMP-1` and `COMP-2` for IBM: hexadecimal floating point, with the rules for
-   precision of its Programming Guide.
+   precision of its Programming Guide. `Float` in `crates/cobaltite-runtime` is there
+   for expressions already.
+4. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
+   among the functions which are. Find out with a real compiler.
 
 Rules which differ between compilers go into `crates/cobaltite-ir/src/rules.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of

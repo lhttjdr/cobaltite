@@ -62,6 +62,22 @@ fn intermediate_results() {
 }
 
 #[test]
+fn approximations() {
+    let data = "01 N PIC S9(2)V9(5).\n01 L PIC 9V9(35).";
+    let both = |e: &str, gnucobol: &str, ibm: &str| {
+        check("01 N PIC S9(2)V9(5).", &format!("COMPUTE N = {e} DISPLAY N."), &format!("{gnucobol}\n"), &format!("{ibm}\n"));
+    };
+    both("FUNCTION SQRT(2) * FUNCTION SQRT(2)", "+01.99999", "+02.00000");
+    both("FUNCTION MEAN(1 2 4) * 3", "+06.99999", "+07.00000");
+    both("FUNCTION VARIANCE(1 2 4) * 9", "+14.00000", "+14.00000");
+    both("FUNCTION EXP(1)", "+02.71828", "+02.71828");
+    both("FUNCTION LOG(2)", "+00.69314", "+00.69315");
+    let text = source(data, "COMPUTE L = FUNCTION PI DISPLAY L COMPUTE L = FUNCTION STANDARD-DEVIATION(1 2 4) DISPLAY L.");
+    let expected = "3.14159265358979323846264338327950288\n1.24721912892464712852791624410551643\n";
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), expected);
+}
+
+#[test]
 fn data_without_values() {
     let data = "01 G.\n 02 A PIC X(2).\n 02 T OCCURS 2.\n  03 B PIC S9(2) COMP-3.\n  03 C PIC 9.\n 02 FILLER PIC ZZ9.\n 02 D PIC X/X.\n\
                  02 V PIC X(2) VALUE 'v'.\n01 H VALUE 'h'.\n 02 H1 PIC 9(2).\n01 X PIC X(2).\n01 Y REDEFINES X PIC 9(2).";
@@ -444,4 +460,16 @@ fn files() {
     assert_eq!(c, b"aa\nbbcc\n");
     // "aa\n", "bbc", and "c\n" with what was in its place before.
     assert_eq!(shown, "44\nabcz3\nabcd4\n39\n00c\nc\n");
+}
+
+#[test]
+fn functions_of_floats() {
+    for wrong in ["SUM(F(ALL))", "SQRT(F(1) + 1)", "ORD(FUNCTION CHAR(F(1)))"] {
+        let text = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 G. 02 F COMP-2 OCCURS 3 VALUE 1.5.\n01 N PIC 9.\nPROCEDURE DIVISION.\nCOMPUTE N = FUNCTION {wrong}.\n"
+        );
+        let errors = lowered(&text, Dialect::GnuCobol).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("in floating point")), "{errors:?}");
+    }
 }
