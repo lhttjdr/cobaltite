@@ -7,6 +7,7 @@ extends = ["common", "IBM-run"]
 
 [storage]
 placing = "slack-before-group"
+after-variable-table = "moves"
 address = 4
 index = 4
 procedure-pointer = 8
@@ -81,6 +82,7 @@ pointer = { index = false }
 
 [evidence]
 "storage.placing" = "manual"
+"storage.after-variable-table" = "manual"
 "storage.address" = "manual"
 "storage.index" = "manual"
 "storage.procedure-pointer" = "manual"

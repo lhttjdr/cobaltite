@@ -7,6 +7,9 @@ name = "GC+MF"
 [run]
 data-without-value = "unknown"
 
+# after-variable-table is not known: items stay after such a table, but move after a
+# group with one in it.
+
 [storage.binary]
 signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
 unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }

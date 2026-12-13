@@ -31,6 +31,9 @@ pub struct Picture {
     /// `9(3)PP` has scale -2.
     pub scale: i32,
     pub signed: bool,
+    /// `LX(10) DEPENDING ON N` of GCOS and GnuCOBOL: only as many characters are used as
+    /// another item says. It takes the room for all of them.
+    pub variable: bool,
 }
 
 /// SPECIAL-NAMES settings which change the meaning of pictures.
@@ -58,7 +61,14 @@ impl Picture {
         let (point, comma) = if settings.decimal_point_is_comma { (',', '.') } else { ('.', ',') };
 
         // (symbol, repetitions). CR and DB become the symbols 'C' and 'D'.
-        let runs = runs(&text, &currency)?;
+        let (variable, symbols) = match text.strip_prefix('L') {
+            Some(rest) if rest.starts_with(['X', 'A']) => (true, rest),
+            _ => (false, text.as_str()),
+        };
+        let runs = runs(symbols, &currency)?;
+        if variable && runs.len() > 1 {
+            return Err(format!("picture {text} must only have X or A after the L"));
+        }
         if runs.is_empty() {
             return Err("empty picture".into());
         }
@@ -104,7 +114,7 @@ impl Picture {
             return Err(format!("picture {text} has no character positions"));
         };
 
-        let mut p = Picture { text: text.clone(), category, positions: 0, digits: 0, scale: 0, signed: false };
+        let mut p = Picture { text: text.clone(), category, positions: 0, digits: 0, scale: 0, signed: false, variable };
         let positions: usize =
             runs.iter().map(|&(c, n)| match c { 'S' | 'V' | 'P' => 0, 'C' | 'D' => 2 * n, _ => n }).sum();
         p.positions = positions as u32;
@@ -221,6 +231,14 @@ mod tests {
     fn pic(text: &str) -> (Category, u32, u32, i32, bool) {
         let p = Picture::parse(text, &PictureSettings::default()).unwrap();
         (p.category, p.positions, p.digits, p.scale, p.signed)
+    }
+
+    #[test]
+    fn variable_pictures() {
+        let p = Picture::parse("LX(10)", &PictureSettings::default()).unwrap();
+        assert_eq!((p.category, p.positions, p.variable), (Category::Alphanumeric, 10, true));
+        assert!(Picture::parse("LX(3)9", &PictureSettings::default()).is_err());
+        assert!(Picture::parse("L9", &PictureSettings::default()).is_err());
     }
 
     #[test]

@@ -7,6 +7,9 @@ extends = ["common", "GC-run"]
 
 [storage]
 placing = "slack-in-group"
+picture-from-value = true
+# There is no after-variable-table, as nothing can follow such a table without the
+# option -fcomplex-odo.
 address = 8
 index = 4
 procedure-pointer = 8

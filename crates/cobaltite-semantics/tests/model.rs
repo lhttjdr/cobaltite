@@ -152,6 +152,12 @@ fn variable_tables_move_what_follows() {
 }
 
 #[test]
+fn variable_tables_of_micro_focus_have_room_for_all() {
+    let data = "01 REC. 05 N PIC 99. 05 G. 10 T OCCURS 1 TO 5 TIMES DEPENDING ON N PIC XX. 05 Z PIC X.";
+    assert_eq!(layouts_for(data, Dialect::MicroFocus), ["REC 0+13", "N 0+2", "G 2+10", "T 2+2 x5", "Z 12+1"]);
+}
+
+#[test]
 fn constants_as_table_sizes() {
     assert_eq!(layouts("78 MAX-N VALUE 3. 01 REC. 05 T PIC XX OCCURS MAX-N TIMES."), ["REC 0+6", "T 0+2 x3"]);
 }
@@ -328,6 +334,11 @@ fn gnucobol() {
     // The last item of a table goes to the end.
     let data = "01 R. 02 T OCCURS 2. 03 A PIC S9(9) COMP SYNC. 03 B PIC X. 03 C PIC X.";
     assert_eq!(gnu(data), ["R 0+16", "T 0+8 x2", "A 0+4", "B 4+1", "C 7+1"]);
+    // Those of GCOS, which are floating point.
+    assert_eq!(gnu("01 A COMP-9. 01 B COMP-10. 01 C COMPUTATIONAL-15."), ["A 0+4", "B 0+8", "C 0+8"]);
+    // Their VALUE is in place of the picture.
+    assert_eq!(gnu("01 R. 02 A VALUE 'a''b'. 02 B VALUE X'4142'."), ["R 0+5", "A 0+3", "B 3+2"]);
+    assert_eq!(layouts("01 A VALUE 'abc'."), ["A ?"]);
     // As long as a long of C.
     assert_eq!(gnu("01 R. 02 A PIC X. 02 B SIGNED-LONG."), ["R ?", "A 0+1", "B ?"]);
 }

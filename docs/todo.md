@@ -50,7 +50,6 @@ Open:
 The rules and how they were checked are in [gnucobol-layout.md](gnucobol-layout.md).
 Still open:
 
-- `OCCURS DEPENDING ON` is not compared with the compiler.
 - The other `-std` than `ibm` and `mf`, and 32-bit, have no rules. For these two:
   `--rules GC,GC+IBM` and `GC,GC+MF`.
 - `-std=mf` fills data without a `VALUE` with spaces. `data-without-value` has no such value yet, so
@@ -68,23 +67,21 @@ The rules are in [typedef.md](typedef.md). Still open:
 
 ## Data of GnuCOBOL's test suite
 
-`cobaltite check --dialect GC` reports 87 things in 55 of the 1255 programs of the test
-suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
-[corpus.md](corpus.md). 7 of them are about names, and stay for now:
+`cobaltite check --dialect GC` reports some things in about 35 of the 1255 programs of the
+test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
+[corpus.md](corpus.md). What is left is mostly about options of cobc which we do not have:
 
 - `PI` and `E` are functions without `FUNCTION`, by the option `-fintrinsics`.
 - `TEST-VAR` is in a copybook which is only found with the option `-ext=inc`.
+- `ID` is a name with `-fnot-reserved=ID`, `COMP-1` a verb with `-freserved`, and `%47` an
+  octal literal with `-fhp-octal-literals`.
+- `BINARY-C-LONG`, `SIGNED-LONG` and `UNSIGNED-LONG` have no length, as it depends on the
+  system cobc was made for. It can be given in a rule file.
 - `NOTDEFINED` is below a condition on constants which is never true, where cobc does
   not look at names.
-
-The others are not about names:
-
-- Lengths which are not known: `ANY LENGTH`, `BINARY-C-LONG`, `SIGNED-LONG`, `COMP-9`,
-  `COMP-10`, `COMP-15`, `EXTERNAL-FORM`, `PICTURE L`, `OCCURS UNBOUNDED`, items which
-  get their picture from `VALUE`, and after octal literals of HP.
-- 19 programs are not parsed, among them: `CONTROL DIVISION` of GCOS, the `COBOLX` format, literals
-  of ACUCOBOL such as `B#101`, its graphical controls, `B-OR` in parentheses, words
-  changed by `-freserved`, superfluous and missing periods.
+- A dozen programs have a `CONTROL DIVISION` of GCOS. Others which are not parsed have
+  the `COBOLX` format, the graphical controls of ACUCOBOL, and superfluous or missing
+  periods.
 
 ## Calls
 

@@ -6,6 +6,9 @@ name = "GC+IBM"
 [run]
 data-without-value = "low-values"
 
+[storage]
+after-variable-table = "moves"
+
 [storage.binary]
 signed = { 4 = 2, 9 = 4, 18 = 8 }
 unsigned = { 4 = 2, 9 = 4, 18 = 8 }
@@ -16,6 +19,7 @@ computational-decimal = { alphanumeric = true, alphanumeric-edited = true, natio
 floating-point = { alphanumeric = true, alphanumeric-edited = true, national = true }
 
 [evidence]
+"storage.after-variable-table" = "measured"
 "storage.binary" = "measured"
 "run.data-without-value" = "measured"
 move = "measured"

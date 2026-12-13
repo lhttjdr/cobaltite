@@ -46,8 +46,9 @@ impl Usage {
             "COMP-5" | "COMPUTATIONAL-5" => Usage::NativeBinary,
             "COMP-X" | "COMPUTATIONAL-X" => Usage::CompX,
             "COMP-3" | "COMPUTATIONAL-3" | "PACKED-DECIMAL" => Usage::Packed,
-            "COMP-1" | "COMPUTATIONAL-1" => Usage::Float,
-            "COMP-2" | "COMPUTATIONAL-2" => Usage::Double,
+            // GnuCOBOL has those of GCOS, for both of its formats.
+            "COMP-1" | "COMPUTATIONAL-1" | "COMP-9" | "COMPUTATIONAL-9" => Usage::Float,
+            "COMP-2" | "COMPUTATIONAL-2" | "COMP-10" | "COMPUTATIONAL-10" | "COMP-15" | "COMPUTATIONAL-15" => Usage::Double,
             "INDEX" => Usage::Index,
             "POINTER" | "ADDRESS" => Usage::Pointer,
             "PROCEDURE-POINTER" => Usage::ProcedurePointer,

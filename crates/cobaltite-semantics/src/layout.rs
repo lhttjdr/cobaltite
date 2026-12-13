@@ -2,8 +2,10 @@
 
 use std::collections::HashMap;
 
-use cobaltite_rules::{Bits, Placing, Rules};
+use cobaltite_rules::{AfterTable, Bits, Placing, Rules};
 
+use crate::calls::text_in;
+use crate::picture::PictureSettings;
 use crate::storage::{size_of, sync_alignment, NoSize};
 use crate::syntax::{has_text, name_of};
 use crate::*;
@@ -16,6 +18,15 @@ pub(crate) fn compute(p: &mut Program, rules: &Rules) {
         l.place(r, Some(0), false);
     }
     l.renamed();
+}
+
+/// The bytes of a literal of characters: `"abc"` or `X"4142"`.
+fn literal_length(text: &str) -> Option<u64> {
+    if let Some(digits) = text.strip_prefix(['X', 'x']) {
+        let digits = text_in(digits)?;
+        return (digits.len() % 2 == 0).then_some(digits.len() as u64 / 2);
+    }
+    text_in(text).filter(|t| t.is_ascii()).map(|t| t.len() as u64)
 }
 
 struct Layouter<'a> {
@@ -36,8 +47,10 @@ impl Layouter<'_> {
         let occurrences = match self.p.items[id].occurs {
             None => Some(1),
             Some(o) => {
-                if o.max.is_none() {
-                    let node = self.p.items[id].node.clone();
+                let node = self.p.items[id].node.clone();
+                // That of OCCURS UNBOUNDED is only known at run time.
+                let is_unbounded = node.child_named("occursClause").is_some_and(|c| name_of(&c).contains("UNBOUNDED"));
+                if o.max.is_none() && !is_unbounded {
                     self.p.issue(Certainty::Unsure, &node, "the number of occurrences is not known".into());
                 }
                 o.max
@@ -50,8 +63,17 @@ impl Layouter<'_> {
     }
 
     fn elementary(&mut self, id: ItemId) -> Option<u64> {
+        self.picture_from_value(id);
         let item = &self.p.items[id];
         let node = item.node.clone();
+        // A whole page, which is not in the program.
+        if item.picture.is_none() && node.has_child("externalFormClause") {
+            return None;
+        }
+        // It is as long as what the caller passes.
+        if item.parent.is_none() && item.section == Section::Linkage && node.has_child("anyLengthClause") {
+            return None;
+        }
         let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
         // Clauses we do not handle, or text the grammar skipped.
         if let (None, Some(c)) = (item.type_of, ["typeNameTypeClause", "sameAsClause"].iter().find_map(|c| node.child_named(c))) {
@@ -99,6 +121,18 @@ impl Layouter<'_> {
         }
     }
 
+    /// `01 A VALUE "abc".` has the picture `X(3)` for some compilers.
+    fn picture_from_value(&mut self, id: ItemId) {
+        let item = &mut self.p.items[id];
+        let has_other = item.picture.is_some() || item.usage != Usage::Display || item.node.has_child("pictureClause");
+        if has_other || self.rules.storage.picture_from_value != Some(true) {
+            return;
+        }
+        if let Some(n) = item.value.as_deref().and_then(literal_length).filter(|&n| n > 0) {
+            item.picture = Picture::parse(&format!("X({n})"), &PictureSettings::default()).ok();
+        }
+    }
+
     fn group(&mut self, id: ItemId, start: Option<u64>, moves: bool) -> Option<u64> {
         if self.rules.storage.placing == Some(Placing::SlackInGroup) {
             return self.group_with_slack_inside(id, start, moves);
@@ -142,7 +176,7 @@ impl Layouter<'_> {
                 (Some(n), Some(e)) => Some(n.max(e)),
                 _ => None,
             };
-            moves |= self.has_variable_table(c);
+            moves |= self.moves_others(c);
         }
         if self.p.items[id].incomplete {
             return None;
@@ -179,7 +213,7 @@ impl Layouter<'_> {
             self.place(c, at, moved);
             let end = self.p.items[c].layout.map(|l| l.offset + l.total());
             next = next.zip(end).map(|(n, e)| n.max(e));
-            moves |= self.has_variable_table(c);
+            moves |= self.moves_others(c);
         }
         if self.p.items[id].incomplete {
             return None;
@@ -236,6 +270,11 @@ impl Layouter<'_> {
             self.p.issue(Certainty::Unsure, &node, text);
         }
         length * occurrences
+    }
+
+    /// Whether items after this one may move. If the rules do not tell, they may.
+    fn moves_others(&self, id: ItemId) -> bool {
+        self.rules.storage.after_variable_table != Some(AfterTable::Stays) && self.has_variable_table(id)
     }
 
     fn has_variable_table(&self, id: ItemId) -> bool {

@@ -193,8 +193,8 @@ const SECTIONS: [&str; 15] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 36] = [
-    "storage.placing", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.binary.signed",
+const KEYS: [&str; 38] = [
+    "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.binary.signed",
     "storage.binary.unsigned", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
     "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other",
@@ -280,6 +280,8 @@ fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String> {
         "name" => rules.name = text(v)?,
         "syntax" => put!(rules.syntax, text),
         "storage.placing" => put!(s.placing, |v| choice(v, &[("slack-before-group", Placing::SlackBeforeGroup), ("slack-in-group", Placing::SlackInGroup)])),
+        "storage.after-variable-table" => put!(s.after_variable_table, |v| choice(v, &[("moves", AfterTable::Moves), ("stays", AfterTable::Stays)])),
+        "storage.picture-from-value" => put!(s.picture_from_value, yes_or_no),
         "storage.address" => put!(s.address, bytes),
         "storage.index" => put!(s.index, bytes),
         "storage.procedure-pointer" => put!(s.procedure_pointer, bytes),

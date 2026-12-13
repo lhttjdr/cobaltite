@@ -2833,6 +2833,7 @@ private def usageOfOneWord =
     | COMPUTATIONAL-1 | COMPUTATIONAL-2 | COMPUTATIONAL-3 | COMPUTATIONAL-4 | COMPUTATIONAL-5 | COMPUTATIONAL-6
     | COMPUTATIONAL-X | COMPUTATIONAL-N
     | COMP-1 | COMP-2 | COMP-3 | COMP-4 | COMP-5 | COMP-6 | COMP-X | COMP-N
+    | 'COMP-9' | 'COMP-10' | 'COMP-15' | 'COMPUTATIONAL-9' | 'COMPUTATIONAL-10' | 'COMPUTATIONAL-15'
     | CONDITION-VALUE | DECIMAL | DISPLAY | DISPLAY-1 | DOUBLE | INDEX | FLOAT
     | 'FLOAT-BINARY-32' | 'FLOAT-BINARY-64' | 'FLOAT-BINARY-128' | 'FLOAT-DECIMAL-16' | 'FLOAT-DECIMAL-34'
     | FLOAT-EXTENDED | FLOAT-LONG | FLOAT-SHORT | HANDLE | MONITOR-POINTER | MUTEX-POINTER
@@ -2874,6 +2875,7 @@ def usageOperand =
     | %except(IBM ILE TANDEM FUJITSU MF<2 ISO) COMP-X                                # *MF
     | %except(IBM ILE TANDEM FUJITSU ISO) COMPUTATIONAL-N                       # *ACUCOBOL-GT
     | %except(IBM ILE TANDEM FUJITSU ISO) COMP-N                                # *ACUCOBOL-GT
+    | %only(GC) ('COMP-9' | 'COMP-10' | 'COMP-15' | 'COMPUTATIONAL-9' | 'COMPUTATIONAL-10' | 'COMPUTATIONAL-15')  # *GCOS
     | %only(MF) CONDITION-VALUE                       # *.NET *JVM
     | %only(MF) 'CURSOR'                              # *MF
     | %only(MF) DECIMAL                               # *.NET *JVM

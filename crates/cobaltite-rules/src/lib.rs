@@ -77,6 +77,9 @@ pub struct Provided {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Storage {
     pub placing: Option<Placing>,
+    pub after_variable_table: Option<AfterTable>,
+    /// An item can have a literal of characters as its VALUE in place of a PICTURE.
+    pub picture_from_value: Option<bool>,
     /// The bytes of a pointer or an object reference.
     pub address: Option<u64>,
     pub index: Option<u64>,
@@ -122,6 +125,15 @@ pub enum Placing {
     /// Always directly before the item. The last item of a table moves to the
     /// end of the occurrence. As GnuCOBOL does.
     SlackInGroup,
+}
+
+/// Where items are which follow a table with OCCURS DEPENDING ON in its record.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AfterTable {
+    /// Directly behind the occurrences which there are, so they move with their number.
+    Moves,
+    /// Always behind the room for all occurrences.
+    Stays,
 }
 
 /// Where USAGE BIT items start.

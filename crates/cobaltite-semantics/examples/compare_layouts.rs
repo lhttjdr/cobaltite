@@ -4,8 +4,9 @@
 //!         [--cobc <path>] [--seed <n>] [--programs <n>] [--std <name>] [--rules <names>]
 //!
 //! The first program has an item of each kind in a record of its own. The others
-//! have random records with groups, tables, REDEFINES and SYNCHRONIZED. Each is
-//! compiled and executed, and tells the address and length of all its items.
+//! have random records with groups, tables, REDEFINES and SYNCHRONIZED. Some end with
+//! an OCCURS DEPENDING ON; of those only the places are compared, as cobc has errors in
+//! their length, see docs/gnucobol-layout.md. Each is compiled and executed, and tells the address and length of all its items.
 //!
 //! `--std ibm --rules GC,GC+IBM` compares other rules with what cobc does with
 //! `-std=ibm`.
@@ -56,11 +57,13 @@ struct Records<'a> {
     data: String,
     /// Each with its record, and the number of subscripts it needs.
     items: Vec<(String, String, usize)>,
+    /// Those which end with an OCCURS DEPENDING ON.
+    of_any_length: Vec<String>,
 }
 
 impl<'a> Records<'a> {
     fn new(all: &'a [&'static str]) -> Records<'a> {
-        Records { all, data: String::new(), items: Vec::new() }
+        Records { all, data: String::new(), items: Vec::new(), of_any_length: Vec::new() }
     }
 
     fn name(&mut self, record: Option<&str>, subscripts: usize) -> String {
@@ -83,6 +86,13 @@ impl<'a> Records<'a> {
         let record = self.name(None, 0);
         writeln!(self.data, "01 {record}{}.", if r.one_in(6) { " SYNC" } else { "" }).unwrap();
         self.children(r, &record, 2, 0);
+        if r.one_in(3) {
+            let name = self.name(Some(&record), 1);
+            let kind = self.all[r.below(self.all.len() as u64) as usize];
+            let sync = if r.one_in(2) { " SYNC" } else { "" };
+            writeln!(self.data, "02 {name} {kind}{sync} OCCURS 1 TO 4 DEPENDING ON N.").unwrap();
+            self.of_any_length.push(record);
+        }
     }
 
     fn children(&mut self, r: &mut Random, record: &str, level: usize, subscripts: usize) {
@@ -121,7 +131,7 @@ impl<'a> Records<'a> {
         let mut s = format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
              01 PTR POINTER.\n01 ADDR REDEFINES PTR PIC 9(18) COMP-5.\n01 START-ADDR PIC 9(18) COMP-5.\n\
-             01 D PIC 9(9).\n01 L PIC 9(9).\n{}PROCEDURE DIVISION.\n",
+             01 D PIC 9(9).\n01 L PIC 9(9).\n01 N PIC 9 VALUE 4.\n{}PROCEDURE DIVISION.\n",
             self.data
         );
         for (name, record, subscripts) in &self.items {
@@ -229,8 +239,10 @@ fn main() -> ExitCode {
             let id = (0..program.items.len()).find(|&i| program.items[i].name.as_deref() == Some(name.as_str()));
             let id = id.unwrap_or_else(|| panic!("{name} is not in the model"));
             let ours = program.items[id].layout.map(|l| (l.offset, l.size));
+            let only_place = records.of_any_length.contains(name);
             compared += 1;
-            if ours != theirs.get(name).copied() {
+            let is_same = |(a, b): ((u64, u64), &(u64, u64))| a.0 == b.0 && (only_place || a.1 == b.1);
+            if !ours.zip(theirs.get(name)).is_some_and(is_same) {
                 different += 1;
                 println!("program {n}: {name} {} in {record}: {ours:?}, cobc {:?}", program.clauses(id), theirs.get(name));
             }

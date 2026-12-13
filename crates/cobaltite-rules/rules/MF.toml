@@ -7,6 +7,8 @@ extends = ["common"]
 
 [storage]
 placing = "slack-before-group"
+# The directive NOODOSLIDE.
+after-variable-table = "stays"
 address = 4
 index = 4
 procedure-pointer = 4
@@ -34,3 +36,6 @@ assign-to-items = true
 
 [types]
 compute-addresses = false
+
+[evidence]
+"storage.after-variable-table" = "manual"

@@ -495,6 +495,9 @@ impl<'a> Lowerer<'a> {
         let name = item.name.as_deref().unwrap_or("FILLER");
         match item.layout {
             None => error(node, format!("the length of {name} is not known")),
+            Some(_) if item.picture.as_ref().is_some_and(|p| p.variable) => {
+                error(node, format!("not supported: the picture of {name}, which is of variable length"))
+            }
             Some(l) if l.moves => error(node, format!("not supported: {name} is after an OCCURS DEPENDING ON")),
             Some(l) => Ok(l),
         }
