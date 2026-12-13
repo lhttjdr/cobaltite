@@ -97,8 +97,6 @@ The others are not about names:
 
 ## Small gaps of the command line and the desktop application
 
-- Built-in copybooks end in `.cpy`, so `COPY` does not find them in a project whose
-  `extensions` of copybooks do not have that.
 - Nobody has started the desktop application with a file to open yet: it was only
   compiled. It also does not take over a file if it is already running, but
   starts once more.
@@ -107,12 +105,11 @@ The others are not about names:
 
 ## Language server
 
-- It was only tried with a client in its tests, not in an editor. The extension for
-  VS Code (`apps/cobaltite-vscode`) was never run in it, nor packed.
+- The extension for VS Code (`apps/cobaltite-vscode`) was run in VS Code 1.150 on
+  Windows, by a script: problems, the outline, definitions, changes, and starting the
+  server again. It can be packed and installed. It was not tried on other systems.
 - Names for publishing the extension are to be chosen: its `publisher` is only
   there because it cannot be packed without one.
-- Right after a file was opened, `CALL` does not lead to programs in other files
-  which were not read yet, and the editor is not told so.
 - Each change parses the whole file again. A generated program of 15,000 lines takes
   between one and two seconds (it was more than 10). What is left is spread all over the
   parser, so much better needs parsing only what changed. `parse_speed`, an

@@ -1,6 +1,6 @@
 //! Items of the wrong type for what is done with them, and constants which do
-//! not fit. What is expected is what GnuCOBOL 3.2 says: problems are rejected
-//! for all of its dialects, remarks for some, or are about lost characters.
+//! not fit. Most are with the rules of Micro Focus, which leave open what not all
+//! compilers do: these are remarks, as are those about lost characters.
 
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::*;
@@ -12,7 +12,7 @@ const ITEMS: &str = "01 A PIC A(4).\n01 X PIC X(4).\n01 XE PIC XXBXX.\n01 N PIC 
 
 /// The problems and the remarks (with `~` before them) about types.
 fn found(data: &str, procedure: &str) -> Vec<String> {
-    found_with(data, procedure, Options::default())
+    found_with(data, procedure, Options::of(Dialect::MicroFocus))
 }
 
 fn found_with(data: &str, procedure: &str, options: Options) -> Vec<String> {
@@ -81,6 +81,52 @@ fn moves_of_constants() {
     check("MOVE 'ABCD' TO X(2:3).", &["~'ABCD' does not fit in X(2:3), which has 3 characters"]);
     check("MOVE 'A' TO PT.", &["'A' cannot be moved to PT, which is a pointer"]);
     check("MOVE 'IT''S' TO X.", &[]);
+}
+
+/// The same statement with the rules of different compilers.
+#[test]
+fn what_differs() {
+    let of = |dialect, procedure| found_with(ITEMS, procedure, Options::of(dialect));
+    let (ibm, gc) = (Dialect::Ibm, Dialect::GnuCobol);
+    for (procedure, for_ibm, for_gc) in [
+        ("MOVE D TO X.", Some("D is a number with decimals, so it cannot be moved to X, which is alphanumeric"), true),
+        ("MOVE 1.5 TO X.", Some("1.5 is a number with decimals, so it cannot be moved to X, which is alphanumeric"), false),
+        ("MOVE SPACES TO NE.", Some("SPACES cannot be moved to NE, which is numeric-edited"), true),
+        ("MOVE PT TO PT.", Some("PT is a pointer, so it cannot be moved to PT, which is a pointer"), false),
+        ("SET PT TO PT.", None, false),
+        ("SET PT TO N.", Some("N is numeric, so it cannot be moved to PT, which is a pointer"), true),
+        ("IF X = P CONTINUE END-IF.", Some("X is alphanumeric, so it cannot be compared with P, which is packed decimal"), false),
+        ("IF X = N CONTINUE END-IF.", None, false),
+        ("IF N = PT CONTINUE END-IF.", Some("N is numeric, so it cannot be compared with PT, which is a pointer"), true),
+        ("STRING P DELIMITED BY SIZE INTO G.", Some("P is packed decimal, so it cannot be used in STRING"), true),
+    ] {
+        assert_eq!(of(ibm, procedure), Vec::from_iter(for_ibm), "{procedure}");
+        assert_eq!(of(gc, procedure).len(), for_gc as usize, "{procedure}: {:?}", of(gc, procedure));
+    }
+}
+
+/// What follows from rules which are only assumed is not certain.
+#[test]
+fn assumed_rules() {
+    let file = std::env::temp_dir().join(format!("cobaltite-assumed-{}.toml", std::process::id()));
+    let evidence = "'storage.binary.signed' = 'assumed'\n'move.decimal' = 'assumed'";
+    std::fs::write(&file, format!("format = 1\nname = 'our'\nextends = ['IBM']\n[evidence]\n{evidence}\n")).unwrap();
+    let rules = Rules::load(&[file.display().to_string()], std::path::Path::new("")).unwrap();
+    std::fs::remove_file(&file).unwrap();
+    let options = Options { rules: rules.into(), ..Options::default() };
+    let data = "01 G.\n 05 A PIC X.\n 05 B PIC S9(4) COMP.\n 05 C PIC X.\n01 D PIC 9V9.\n01 U PIC 9(4) COMP.\n 01 X PIC X(3).";
+    let found = |procedure| found_with(data, procedure, options.clone());
+    assert_eq!(found("DISPLAY X(4:1)."), ["(4:1) is not within X, which has 3 characters"]);
+    let text = "(5:1) is not within G, which has 4 characters (if rules hold which are only assumed)";
+    assert_eq!(found("DISPLAY G(5:1)."), [format!("~{text}")]);
+    let text = "D is a number with decimals, so it cannot be moved to X, which is alphanumeric (if rules hold which are only assumed)";
+    assert_eq!(found("MOVE D TO X."), [format!("~{text}")]);
+
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n");
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let m = analyze(&parser.parse_string(&source).tree.unwrap(), options);
+    let of = |name: &str| m.programs[0].items.iter().find(|i| i.name.as_deref() == Some(name)).unwrap().layout.unwrap().assumed;
+    assert_eq!(["G", "A", "B", "C", "U", "X"].map(of), [true, false, true, true, false, false]);
 }
 
 #[test]
@@ -182,7 +228,8 @@ fn characters() {
 
 #[test]
 fn pointers() {
-    check("SET PT TO ADDRESS OF X. SET PT TO NULL. SET ADDRESS OF LK TO PT. SET IX TO N. SET IX UP BY N. SET G TO PT.", &[]);
+    check("SET PT TO ADDRESS OF X. SET PT TO NULL. SET ADDRESS OF LK TO PT. SET IX TO N. SET IX UP BY N.", &[]);
+    check("SET G TO PT.", &["~PT is a pointer, which not all compilers can move to G, which is a group"]);
     check("MOVE ADDRESS OF X TO PT. IF ADDRESS OF LK = PT AND LENGTH OF A = 5 CONTINUE END-IF.", &[]);
     check("SET PT TO X.", &["X is alphanumeric, so it cannot be moved to PT, which is a pointer"]);
     check("SET ADDRESS OF LK TO G.", &["G is a group, so it cannot be moved to ADDRESS OF LK, which is a pointer"]);

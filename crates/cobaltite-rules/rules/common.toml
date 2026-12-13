@@ -1,4 +1,5 @@
 # What all compilers which have these usages agree on.
+format = 1
 name = "common"
 
 [storage.usage]
@@ -25,3 +26,36 @@ FLOAT-BINARY-64 = 8
 FLOAT-DECIMAL-16 = 8
 FLOAT-BINARY-128 = 16
 FLOAT-DECIMAL-34 = 16
+
+# What can be moved to what. Those on which IBM and GnuCOBOL differ are left out, and
+# those with pointers, which are numbers elsewhere.
+[move]
+group = { group = true, alphabetic = true, alphanumeric = true, alphanumeric-edited = true, integer = true, decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, numeric-edited = true, national = true, pointer = false }
+alphabetic = { group = true, alphabetic = true, alphanumeric = true, alphanumeric-edited = true, national = true, integer = false, decimal = false, computational-integer = false, computational-decimal = false, floating-point = false, numeric-edited = false, pointer = false, index = false }
+alphanumeric = { group = true, alphabetic = true, alphanumeric = true, alphanumeric-edited = true, integer = true, decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, numeric-edited = true, national = true, pointer = false }
+alphanumeric-edited = { group = true, alphabetic = true, alphanumeric = true, alphanumeric-edited = true, national = true, integer = false, decimal = false, computational-integer = false, computational-decimal = false, floating-point = false, numeric-edited = false, pointer = false, index = false }
+integer = { group = true, alphanumeric = true, alphanumeric-edited = true, integer = true, decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, numeric-edited = true, national = true, alphabetic = false }
+decimal = { group = true, integer = true, decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, numeric-edited = true, alphabetic = false }
+computational-integer = { group = true, alphanumeric = true, alphanumeric-edited = true, integer = true, decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, numeric-edited = true, national = true, alphabetic = false }
+computational-decimal = { group = true, integer = true, decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, numeric-edited = true, alphabetic = false }
+floating-point = { group = true, integer = true, decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, numeric-edited = true, alphabetic = false, pointer = false }
+numeric-edited = { group = true, alphanumeric = true, alphanumeric-edited = true, integer = true, decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, numeric-edited = true, national = true, alphabetic = false, pointer = false }
+national = { group = true, integer = true, decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, numeric-edited = true, national = true, alphabetic = false, alphanumeric = false, alphanumeric-edited = false, pointer = false }
+pointer = { alphabetic = false, alphanumeric = false, alphanumeric-edited = false, floating-point = false, numeric-edited = false, national = false }
+index = { alphabetic = false }
+
+# The order does not matter.
+[compare]
+group = { group = true, alphabetic = true, alphanumeric = true, alphanumeric-edited = true, integer = true, numeric-edited = true, national = true, index = false }
+alphabetic = { alphabetic = true, alphanumeric = true, alphanumeric-edited = true, integer = true, numeric-edited = true, national = true, index = false }
+alphanumeric = { alphanumeric = true, alphanumeric-edited = true, integer = true, numeric-edited = true, national = true, index = false }
+alphanumeric-edited = { alphanumeric-edited = true, integer = true, numeric-edited = true, national = true, index = false }
+integer = { integer = true, decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, numeric-edited = true, national = true, index = true }
+decimal = { decimal = true, computational-integer = true, computational-decimal = true, floating-point = true }
+computational-integer = { computational-integer = true, computational-decimal = true, floating-point = true, index = true }
+computational-decimal = { computational-decimal = true, floating-point = true }
+floating-point = { floating-point = true }
+numeric-edited = { numeric-edited = true, national = true, index = false }
+national = { national = true, index = false }
+pointer = { pointer = true }
+index = { index = true }

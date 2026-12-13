@@ -1,5 +1,6 @@
 # Micro Focus with its defaults, so binary items are of any number of bytes
 # (NOIBMCOMP). How SYNCHRONIZED aligns depends on directives.
+format = 1
 name = "MF"
 syntax = "MF"
 extends = ["common"]

@@ -25,7 +25,8 @@ fn is_all_the_same(file: &str) -> bool {
     // Nothing which is measured is missing.
     let missing = file.split_once("# Not measured:").map_or("", |m| m.1).lines().filter(|l| l.starts_with("#   "));
     let missing: Vec<&str> = missing.filter(|l| !NO_PROGRAM.iter().any(|n| l.contains(n))).collect();
-    !file.contains("\n[") && missing.is_empty()
+    // Those which are measured need no values of their own.
+    file.matches("\n[").count() == 1 && file.contains("\n[evidence]") && missing.is_empty()
 }
 
 #[test]
@@ -68,13 +69,23 @@ fn how_programs_are_executed() {
     let of = |output: &str, base: &str| probe::rules(output, "new", &load(&[base.into()]), &[base.into()]).unwrap();
     // It ended with an error.
     assert!(of("RULE run.division-by-zero started", "GC").contains("[run]\ndivision-by-zero = \"error\"\n"));
-    assert!(of("RULE run.division-by-zero started", "IBM").contains("these:\n#   run.division-by-zero\n"));
+    assert!(of("RULE run.division-by-zero started", "IBM").contains("extends.\n[evidence]\n\"run.division-by-zero\" = \"measured\"\n"));
     assert!(of("RULE run.sort.return-after-end started", "GC").contains("[run.sort]\nreturn-after-end = \"error\"\n"));
     // Neither of those which we know.
-    assert!(of("RULE run.inspect other", "GC").contains("[run]\ninspect = \"unknown\"\n"));
+    assert!(of("RULE run.inspect other", "GC").ends_with("[run]\ninspect = \"unknown\"\n"));
     assert!(of("RULE run.max-digits 18\nRULE run.max-digits 31", "GC").contains("[run]\nmax-digits = 31\n"));
     assert!(of("RULE run.length-digits 09", "GC").contains("[run]\nlength-digits = 9\n"));
     assert!(of("RULE run.display-comp-5 shown:001.50", "GC").contains("[run]\ndisplay-comp-5 = \"as-described\"\n"));
+}
+
+#[test]
+fn what_is_accepted() {
+    let of = |output: &str, base: &str| probe::rules(output, "new", &load(&[base.into()]), &[base.into()]);
+    let text = of("RULE MV0603 accepted\nRULE CM0309 refused\nRULE TY01 accepted", "IBM").unwrap();
+    assert!(text.contains("\n[move.decimal]\nalphanumeric = true\n") && text.contains("\n[types]\nmove-decimal-literals = true\n"), "{text}");
+    assert!(text.contains("\n[compare.alphanumeric]\nfloating-point = false\n") && text.contains("\"move.decimal.alphanumeric\" = \"measured\""));
+    assert!(of("RULE MV0603 accepted\nRULE MV0603 refused", "IBM").unwrap_err().contains("both accepted and refused"));
+    assert!(of("RULE MV0603 perhaps", "IBM").unwrap_err().contains("not what the programs display"));
 }
 
 /// In fixed format, the text ends in column 72.

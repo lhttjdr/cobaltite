@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use cobaltite_cli::{files, report, semantic};
 use cobaltite_copybooks::Precompiler;
 use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops, Words};
-use cobaltite_semantics::Rules;
+use cobaltite_rules::{Known, Rules};
 
 const USAGE: &str = "\
 Usage: cobaltite <command> [options] <arguments>
@@ -31,7 +31,8 @@ Commands:
   layout <source>...               Print the offset and length of every data
                                    item. ~ marks offsets which vary with
                                    an OCCURS DEPENDING ON, ? what cannot
-                                   be told.
+                                   be told, and ! what depends on rules which
+                                   are only assumed.
   flow <source>...                 Print what each section and paragraph
                                    performs, goes to and falls through to.
   uses <source>...                 Print the lines where each data item is
@@ -83,6 +84,9 @@ Commands:
                                    displayed, with what is different from
                                    --dialect or --rules. Use -o <file.toml> to
                                    write it to a file.
+  rules                            Show the rules of --dialect or --rules: the
+                                   value of each, how it is known, and the file
+                                   it is from.
   help                             Show this text.
 
 Options for all commands:
@@ -381,6 +385,7 @@ fn main() -> ExitCode {
         "ir" => cmd_run(&o, false),
         "java" => java::cmd_java(&o),
         "probe" => probe::cmd_probe(&o),
+        "rules" => cmd_rules(&o),
         _ => {
             eprintln!("Unknown command: {}\n\n{}", command, USAGE);
             ExitCode::from(2)
@@ -726,6 +731,32 @@ fn cmd_dialects(o: &Options) -> ExitCode {
     if failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }
 
+fn cmd_rules(o: &Options) -> ExitCode {
+    if !o.storage_known {
+        eprintln!("The rules of {} are not known.", o.syntax.title);
+        return ExitCode::from(2);
+    }
+    let widths = |of: fn((&String, &Known)) -> usize| o.rules.known.iter().map(of).max().unwrap_or_default();
+    let width = widths(|(key, _)| key.len());
+    let files = widths(|(_, k)| k.file.len());
+    let mut text = String::new();
+    for (key, k) in &o.rules.known {
+        text += &format!("{key:<width$}  {:<8}  {:<files$}  {}\n", k.evidence.map_or("-", |e| e.name()), k.file, k.value);
+    }
+    for key in o.rules.missing() {
+        text += &format!("{key:<width$}  ?\n");
+    }
+    if std::io::stdout().write_all(text.as_bytes()).is_err() { ExitCode::from(3) } else { ExitCode::SUCCESS }
+}
+
+/// Tells on which rules it depends what the program does.
+fn report_assumed(rules: &Rules) {
+    let all: Vec<&str> = rules.assumed().filter(|k| k.starts_with("run.") || k.starts_with("storage.")).collect();
+    if !all.is_empty() {
+        eprintln!("What the program does may depend on rules which are only assumed: {}", all.join(", "));
+    }
+}
+
 fn cmd_run(o: &Options, execute: bool) -> ExitCode {
     if !o.storage_known {
         eprintln!("The storage rules of {} are not known.", o.syntax.title);
@@ -787,6 +818,7 @@ fn cmd_run(o: &Options, execute: bool) -> ExitCode {
         programs.iter().for_each(|p| print!("{p}"));
         return ExitCode::SUCCESS;
     }
+    report_assumed(&o.rules);
     let mut out = std::io::BufWriter::new(std::io::stdout().lock());
     let mut input = std::io::stdin().lock();
     let errors = &mut std::io::stderr();

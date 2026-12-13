@@ -177,7 +177,7 @@ pub fn layout(p: &Program) -> String {
         let (offset, length, occurs) = match item.layout {
             None => ("?".into(), "?".into(), String::new()),
             Some(l) => (
-                format!("{}{}", l.offset, if l.moves { "~" } else { "" }),
+                format!("{}{}{}", l.offset, if l.moves { "~" } else { "" }, if l.assumed { "!" } else { "" }),
                 l.size.to_string(),
                 if item.occurs.is_some() { l.occurrences.to_string() } else { String::new() },
             ),

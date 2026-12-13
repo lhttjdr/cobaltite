@@ -75,7 +75,8 @@ in the project, and the copybooks which were not found.
 - **Problems** lists what is wrong. Errors are certain. Warnings may be due to
   a missing copybook or to syntax Cobaltite does not know.
 - **Layout** has the offset and length of every data item, in bytes. `~` marks
-  offsets which vary with an OCCURS DEPENDING ON, `?` what cannot be told.
+  offsets which vary with an OCCURS DEPENDING ON, `?` what cannot be told, `!`
+  what follows from a rule of the compiler which is only assumed.
 - **Flow** draws how control goes between sections and paragraphs: PERFORM to
   the right, GO TO and going on to what is next downwards. What is never
   executed is grey. Click a paragraph or a line to go to its source; Ctrl and

@@ -1,4 +1,5 @@
 # GnuCOBOL with -std=mf. Goes after GC. Measured with cobc 3.2.
+format = 1
 name = "GC+MF"
 
 # It is all spaces, also in numbers. There is no such rule, so programs are not
@@ -25,3 +26,18 @@ procedure-pointer = 1
 float = 1
 double = 1
 other = 1
+
+[types]
+move-spaces-to-edited = true
+
+[move]
+decimal = { alphanumeric = true, alphanumeric-edited = true, national = true }
+computational-decimal = { alphanumeric = true, alphanumeric-edited = true, national = true }
+floating-point = { alphanumeric = true, alphanumeric-edited = true, national = true }
+
+[evidence]
+"storage.binary" = "measured"
+"storage.comp-5" = "measured"
+"storage.sync" = "measured"
+move = "measured"
+"types.move-spaces-to-edited" = "measured"

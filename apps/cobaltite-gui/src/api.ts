@@ -218,6 +218,7 @@ export interface LayoutRow {
   size: number | null;
   occurs: number | null;
   moves: boolean;
+  assumed: boolean;
   clauses: string;
   /** Index into `Semantics.definitions`, if it has a name. */
   definition: number | null;

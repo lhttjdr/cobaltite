@@ -36,7 +36,7 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 - Use of data: where items are set and used, values which are never used, and
   items which are used without having a value.
 - Types: items and constants which are of the wrong type or length for what is
-  done with them, compared with what GnuCOBOL accepts for each of its dialects.
+  done with them, by what each compiler accepts.
 - Calls between programs: whether the arguments of `CALL` fit the `USING` of the
   program, the `COMMAREA` of `EXEC CICS LINK` and `XCTL` its `DFHCOMMAREA`, and what
   it does with them.
@@ -281,7 +281,9 @@ How much storage items take, and some other rules which differ between compilers
 in files as well. For a compiler or an option which is not built in, write a `.toml`
 file with what is different, and pass it with `--rules <file>` or name it in
 `cobaltite.toml`. The command `probe` writes programs which find out the rules of
-your compiler, and makes such a file from what they display. See
+your compiler, and makes such a file from what they display. The command `rules` lists
+the rules of a dialect, and whether each was measured with a compiler, is from its
+manual, or is only assumed. See
 [docs/semantic-rules.md](docs/semantic-rules.md).
 
 ## Grammars

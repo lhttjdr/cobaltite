@@ -1,5 +1,6 @@
 # How IBM Enterprise COBOL executes programs. From its manuals, except for what
 # docs/compatibility.md says is not certain. Not compared with the compiler.
+format = 1
 name = "IBM-run"
 
 [run]
@@ -34,3 +35,28 @@ sort-return = "shared"
 records = "as-released"
 file-status = "set"
 return-after-end = "error"
+
+[evidence]
+# The manual leaves the others open, such as what is in data without a VALUE.
+"run.arithmetic" = "manual"
+"run.division-by-zero" = "manual"
+"run.max-digits" = "manual"
+"run.return-code" = "manual"
+"run.length-digits" = "manual"
+"run.floating-point" = "manual"
+"run.display-comp-5" = "manual"
+"run.whole-groups" = "manual"
+"run.on-exception-after-display" = "manual"
+"run.program-names" = "manual"
+"run.inspect" = "manual"
+"run.accept" = "manual"
+"run.files.assigned-name" = "manual"
+"run.files.length-of-record" = "manual"
+"run.files.rest-of-area" = "manual"
+"run.files.write-without-advancing" = "manual"
+"run.files.too-large-length" = "manual"
+"run.files.status" = "manual"
+"run.files.first-declarative" = "manual"
+"run.sort.missing-files" = "manual"
+"run.sort.sort-return" = "manual"
+"run.sort.records" = "manual"

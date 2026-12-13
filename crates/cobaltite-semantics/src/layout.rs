@@ -44,7 +44,7 @@ impl Layouter<'_> {
             }
         };
         if let (Some(offset), Some(size), Some(occurrences)) = (offset, size, occurrences) {
-            self.p.items[id].layout = Some(Layout { offset, size, occurrences, moves });
+            self.p.items[id].layout = Some(Layout { offset, size, occurrences, moves, assumed: false });
         }
         size
     }
@@ -228,7 +228,7 @@ impl Layouter<'_> {
         let occurrences = item.occurs.and_then(|o| o.max).unwrap_or(1);
         if occurrences == 1 || (first == 0 && length % 8 == 0) {
             let size = (first + length).div_ceil(8);
-            item.layout = offset.map(|offset| Layout { offset, size, occurrences, moves });
+            item.layout = offset.map(|offset| Layout { offset, size, occurrences, moves, assumed: false });
         } else {
             let node = item.node.clone();
             let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
@@ -292,7 +292,7 @@ impl Layouter<'_> {
             let end = b.offset + b.total();
             if end >= a.offset {
                 self.p.items[i].layout =
-                    Some(Layout { offset: a.offset, size: end - a.offset, occurrences: 1, moves: a.moves });
+                    Some(Layout { offset: a.offset, size: end - a.offset, occurrences: 1, moves: a.moves, assumed: false });
             }
         }
     }

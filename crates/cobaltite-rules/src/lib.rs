@@ -7,6 +7,7 @@
 //! What no file says is `None` here: not known, and never guessed.
 
 mod file;
+mod kinds;
 pub mod probe;
 mod run;
 
@@ -14,7 +15,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
-pub use file::RuleError;
+pub use file::{Evidence, Known, RuleError, FORMAT};
+pub use kinds::{ItemKind, Pairs};
 pub use run::{ReturnCode, Run, RunRules};
 
 /// How a compiler behaves.
@@ -40,7 +42,20 @@ pub struct Rules {
     pub compute_addresses: Option<bool>,
     /// How numeric literals are passed to programs.
     pub numeric_arguments: Option<NumericArguments>,
+    /// What can be moved to what.
+    pub moves: Pairs,
+    /// What can be compared. The order of the two does not matter.
+    pub comparisons: Pairs,
+    /// Number literals with decimals can be moved to characters.
+    pub move_decimal_literals: Option<bool>,
+    pub move_spaces_to_edited: Option<bool>,
+    /// The VALUE of a numeric-edited item can be a number.
+    pub numbers_for_edited: Option<bool>,
+    /// STRING takes binary, packed and floating point items.
+    pub string_computational: Option<bool>,
     pub run: Run,
+    /// What was read for each rule which has a value, by its key.
+    pub known: BTreeMap<String, Known>,
 }
 
 /// Names which nobody declares, beside those which all compilers have. In upper
@@ -236,6 +251,25 @@ impl Rules {
     /// paths of files ending in `.toml`, relative to `folder`.
     pub fn load(names: &[String], folder: &Path) -> Result<Rules, RuleError> {
         file::load(names, folder)
+    }
+
+    /// The keys of the rules which have no value.
+    pub fn missing(&self) -> Vec<&'static str> {
+        file::keys().filter(|k| !self.known.contains_key(*k)).collect()
+    }
+
+    /// The keys of those which are only assumed.
+    pub fn assumed(&self) -> impl Iterator<Item = &str> {
+        self.known.iter().filter(|(_, k)| k.evidence == Some(Evidence::Assumed)).map(|(key, _)| key.as_str())
+    }
+
+    /// These rules as if nothing was known of what is only assumed. `None` if
+    /// there is no such rule. What is different with them is not certain.
+    pub fn without_assumed(&self) -> Option<Rules> {
+        self.assumed().next()?;
+        let mut rules = self.clone();
+        self.assumed().for_each(|key| file::forget(&mut rules, key));
+        Some(rules)
     }
 }
 

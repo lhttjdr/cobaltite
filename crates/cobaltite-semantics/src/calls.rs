@@ -53,6 +53,8 @@ pub struct Argument<P = Rc<Tree>> {
     /// is not known, as for what the program itself gets as a parameter.
     pub room: Option<u64>,
     pub number: Option<Number>,
+    /// Whether these depend on rules which are only assumed.
+    pub assumed: bool,
     /// It is a numeric literal.
     pub is_number: bool,
     /// The name, if it is an item passed by reference.
@@ -141,6 +143,8 @@ pub struct Parameter {
     /// `None` if not known, or if it varies.
     pub size: Option<u64>,
     pub number: Option<Number>,
+    /// Whether these depend on rules which are only assumed.
+    pub assumed: bool,
     pub effect: Effect,
 }
 
@@ -197,6 +201,7 @@ impl Unit {
             size: a.size,
             room: a.room,
             number: a.number,
+            assumed: a.assumed,
             is_number: a.is_number,
             name: None,
         };
@@ -321,6 +326,7 @@ fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tre
         size: None,
         room: None,
         number: None,
+        assumed: false,
         is_number: false,
         name: None,
     };
@@ -391,6 +397,7 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
                 size: None,
                 room: None,
                 number: None,
+                assumed: false,
                 is_number: false,
                 name: None,
             };
@@ -741,6 +748,7 @@ pub(crate) fn entry(p: &Program, header: &Header, effect: &dyn Fn(ItemId, StepId
             is_optional: d.is_optional || is_tested,
             size: item.filter(|_| !varies(p, d.item.unwrap_or_default())).and_then(|x| x.layout).map(|l| l.total()),
             number: item.and_then(number),
+            assumed: false,
             effect,
         }
     };
@@ -1012,6 +1020,7 @@ impl<'a, P: Clone> Linker<'a, P> {
             if p.by_value {
                 continue; // It is converted.
             }
+            let sure = if a.assumed || p.assumed { Certainty::Unsure } else { Certainty::Sure };
             if let (Some(size), Some(needed)) = (a.size, p.size) {
                 // That is wrong only if it uses more than there is: it may get
                 // the length in another parameter.
@@ -1026,7 +1035,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                         bytes(size),
                         if is_beyond || a.room.is_none() { "" } else { ", so also what comes after it" }
                     );
-                    report(&a.place, if is_beyond { Certainty::Sure } else { Certainty::Remark }, text);
+                    report(&a.place, if is_beyond { sure } else { Certainty::Remark }, text);
                     continue;
                 }
                 if needed > size {
@@ -1035,7 +1044,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                     continue;
                 }
             }
-            let certainty = if is_used && is_complete { Certainty::Sure } else { Certainty::Remark };
+            let certainty = if is_used && is_complete { sure } else { Certainty::Remark };
             if let Some((certainty, text)) = compare_numbers(a, p, name, certainty) {
                 report(&a.place, certainty, text);
             }
@@ -1063,6 +1072,7 @@ impl<'a, P: Clone> Linker<'a, P> {
             }
             _ => return,
         };
+        let sure = if a.assumed || p.assumed { Certainty::Unsure } else { Certainty::Sure };
         if let Some(size) = a.size {
             // CICS tells the program how much there is, in EIBCALEN. If it does
             // not look at that, it takes the length for granted.
@@ -1070,14 +1080,14 @@ impl<'a, P: Clone> Linker<'a, P> {
             if extent > size {
                 let is_sure = !p.is_optional && a.room.is_some_and(|r| extent > r);
                 let text = format!("{name} uses {} of DFHCOMMAREA, but gets only {} of {}", bytes(extent), bytes(size), a.text);
-                return report(&a.place, if is_sure { Certainty::Sure } else { Certainty::Remark }, text);
+                return report(&a.place, if is_sure { sure } else { Certainty::Remark }, text);
             }
             if let Some(needed) = p.size.filter(|&n| n > size && !p.is_optional) {
                 let text = format!("{name} gets {} of {}, but its DFHCOMMAREA has {}", bytes(size), a.text, bytes(needed));
                 return report(&a.place, Certainty::Remark, text);
             }
         }
-        let certainty = if is_used && is_complete && !p.is_optional { Certainty::Sure } else { Certainty::Remark };
+        let certainty = if is_used && is_complete && !p.is_optional { sure } else { Certainty::Remark };
         if let Some((certainty, text)) = compare_numbers(a, p, name, certainty) {
             report(&a.place, certainty, text);
         }

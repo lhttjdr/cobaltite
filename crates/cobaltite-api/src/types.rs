@@ -468,6 +468,8 @@ pub struct LayoutRow {
     pub occurs: Option<u64>,
     /// The offset varies with an OCCURS DEPENDING ON; it is the maximum.
     pub moves: bool,
+    /// Where it is, or its length, depends on rules which are only assumed.
+    pub assumed: bool,
     /// The clauses which shape the storage (PICTURE, USAGE, ...).
     pub clauses: String,
     /// Index into [`Semantics::definitions`], if it has a name.

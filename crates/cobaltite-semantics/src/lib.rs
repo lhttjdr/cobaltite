@@ -35,7 +35,7 @@ mod texts;
 mod types;
 mod uses;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -206,6 +206,8 @@ pub struct Layout {
     /// Whether an OCCURS DEPENDING ON before it makes the item move. The
     /// offset is then that for the maximum number of occurrences.
     pub moves: bool,
+    /// Whether it depends on rules which are only assumed.
+    pub assumed: bool,
 }
 
 impl Layout {
@@ -478,6 +480,33 @@ impl Program {
         }
     }
 
+    /// Marks what is not the same in `other`, which was made of the same tree.
+    fn doubt(&mut self, other: &Program) {
+        for (i, item) in self.items.iter_mut().enumerate() {
+            if let Some(l) = &mut item.layout {
+                l.assumed = other.items.get(i).and_then(|o| o.layout) != Some(*l);
+            }
+        }
+        for (c, o) in self.calls.iter_mut().zip(&other.calls) {
+            for (a, o) in c.arguments.iter_mut().flatten().zip(o.arguments.iter().flatten()) {
+                a.assumed = (a.size, a.room, a.number) != (o.size, o.room, o.number);
+            }
+        }
+        for (e, o) in self.entries.iter_mut().zip(&other.entries) {
+            for (p, o) in e.parameters.iter_mut().flatten().zip(o.parameters.iter().flatten()) {
+                p.assumed = (p.size, p.number) != (o.size, o.number);
+            }
+        }
+        let sure = |i: &&Issue| i.certainty == Certainty::Sure;
+        let others: HashSet<(*const Tree, &str)> = other.issues.iter().filter(sure).map(|i| (Rc::as_ptr(&i.node), i.text.as_str())).collect();
+        for i in self.issues.iter_mut().filter(|i| i.certainty == Certainty::Sure) {
+            if !others.contains(&(Rc::as_ptr(&i.node), i.text.as_str())) {
+                i.certainty = Certainty::Unsure;
+                i.text.push_str(" (if rules hold which are only assumed)");
+            }
+        }
+    }
+
     pub(crate) fn issue(&mut self, certainty: Certainty, node: &Rc<Tree>, text: String) {
         self.issues.push(Issue { certainty, text, node: node.clone() });
     }
@@ -486,19 +515,29 @@ impl Program {
 /// Builds the model for a syntax tree (that of a compilation group, or any
 /// tree with `sourceUnit` nodes in it).
 pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
+    let mut model = analyze_by(tree, &options);
+    // What is different without the rules which are only assumed is not certain.
+    if let Some(rules) = options.rules.without_assumed() {
+        let without = analyze_by(tree, &Options { rules: Arc::new(rules), ..options });
+        model.programs.iter_mut().zip(&without.programs).for_each(|(p, w)| p.doubt(w));
+    }
+    model
+}
+
+fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     let mut model = Model::default();
     build::programs(tree, None, &mut model, &options.rules);
     for p in &mut model.programs {
         layout::compute(p, &options.rules);
     }
-    resolve::references(&mut model, &options);
+    resolve::references(&mut model, options);
     for p in &mut model.programs {
         flow::analyze(p);
     }
     for id in 0..model.programs.len() {
         model.programs[id].calls = calls::find(&model, id, &options.rules);
     }
-    uses::analyze(&mut model, &options);
+    uses::analyze(&mut model, options);
     types::check(&mut model, &options.rules);
     for p in &mut model.programs {
         calls::check_literals(p, &options.rules);

@@ -8,8 +8,8 @@ fn rules_from_files() {
     std::fs::create_dir_all(&folder).unwrap();
     let write = |name: &str, text: &str| std::fs::write(folder.join(name), text).unwrap();
     write("p.cob", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(3) COMP.\n01 B POINTER.\n");
-    write("our.toml", "name = 'our'\nextends = ['MF']\n[storage]\naddress = 8\n[storage.binary]\nunsigned = { 9 = 4 }\n");
-    write("wrong.toml", "name = 'wrong'\n[storage]\nadress = 8\n");
+    write("our.toml", "format = 1\nname = 'our'\nextends = ['MF']\n[storage]\naddress = 8\n[storage.binary]\nunsigned = { 9 = 4 }\n");
+    write("wrong.toml", "format = 1\nname = 'wrong'\n[storage]\nadress = 8\n");
     let run = |command: &str, options: &[&str]| {
         let out = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
             .args([command, "--format", "FREE"])
@@ -32,12 +32,12 @@ fn rules_from_files() {
     assert_eq!(sizes(&["--rules", "our.toml"]), (4, 8));
     assert_eq!(sizes(&["--rules", "our.toml,GC"]), (2, 8));
     let (_, error) = run("layout", &["--rules", "wrong.toml"]);
-    assert!(error.contains("wrong.toml, line 3: storage.adress is not a rule"), "{error}");
+    assert!(error.contains("wrong.toml, line 4: storage.adress is not a rule"), "{error}");
     // It does not say how programs behave.
     let (_, error) = run("run", &["--rules", "our.toml"]);
     assert!(error.contains("not known how our executes programs"), "{error}");
     write("p.cob", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T PIC X(2) VALUE 'AB'.\nPROCEDURE DIVISION.\n    INSPECT T REPLACING ALL 'A' BY 'X' ALL 'B' BY 'A'.\n    DISPLAY T.\n    STOP RUN.\n");
-    write("missing.toml", "name = 'missing'\nextends = ['GC']\n[run]\ninspect = 'unknown'\n");
+    write("missing.toml", "format = 1\nname = 'missing'\nextends = ['GC']\n[run]\ninspect = 'unknown'\n");
     let (_, error) = run("run", &["--rules", "missing.toml"]);
     assert!(error.contains("not known how missing executes programs: there is no rule for run.inspect"), "{error}");
     let (out, error) = run("run", &["--rules", "MF,IBM-run"]);
@@ -54,6 +54,8 @@ fn probing_ourselves() {
     let run = |arguments: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&folder).output().unwrap();
     assert!(run(&["probe", "-o", "programs"]).status.success());
     let mut programs: Vec<_> = std::fs::read_dir(folder.join("programs")).unwrap().map(|e| e.unwrap().path()).collect();
+    // The others only tell what a compiler accepts.
+    programs.retain(|p| p.file_name().unwrap().to_str().unwrap().starts_with("PROBE"));
     programs.sort();
     // COMP-X and pointers; then PIC X with COMP-5, numbers which are too long for IBM,
     // and hexadecimal floats.
@@ -70,11 +72,38 @@ fn probing_ourselves() {
         }
         std::fs::write(folder.join("out.txt"), &displayed).unwrap();
         let file = String::from_utf8(run(&["probe", "out.txt", "--dialect", dialect]).stdout).unwrap();
-        assert!(file.contains("name = ") && !file.contains("\n["), "{dialect}: {file}\n{displayed}");
+        assert!(file.contains("name = ") && file.matches("\n[").count() == 1 && file.contains("\n[evidence]"), "{dialect}: {file}\n{displayed}");
         let names: Vec<&str> = not_executed.iter().map(|n| n.0.as_str()).collect();
         let mut refused: Vec<&str> = programs_not_supported.iter().chain(&refused).copied().collect();
         refused.sort();
         assert_eq!(names, refused, "{dialect}: {not_executed:#?}");
     }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn showing_rules() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-show-rules-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let evidence = "[evidence]\n'storage.address' = 'assumed'\n'run.max-digits' = 'assumed'\n";
+    std::fs::write(folder.join("our.toml"), format!("format = 1\nname = 'our'\nextends = ['GC']\n[storage]\naddress = 4\n{evidence}")).unwrap();
+    std::fs::write(folder.join("p.cob"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n 05 A PIC X.\n 05 B POINTER.\nPROCEDURE DIVISION.\n    DISPLAY 'X'.\n    STOP RUN.\n").unwrap();
+    let run = |arguments: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&folder).output().unwrap();
+        (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap())
+    };
+    let (shown, _) = run(&["rules", "--rules", "our.toml"]);
+    let line = |key: &str| shown.lines().find(|l| l.starts_with(&format!("{key} "))).unwrap().split_whitespace().collect::<Vec<_>>();
+    let address = line("storage.address");
+    assert!(address[1] == "assumed" && address[2].ends_with("our.toml") && address[3] == "4", "{address:?}");
+    assert_eq!(line("storage.index")[1..], ["measured", "GC", "4"]);
+    let (layout, _) = run(&["layout", "--format", "FREE", "--rules", "our.toml", "p.cob"]);
+    let items: Vec<&str> = layout.lines().skip(2).map(|l| l.split_whitespace().next().unwrap()).collect();
+    assert_eq!(items, ["0!", "0", "1!"], "{layout}");
+
+    let (mf, _) = run(&["rules", "--dialect", "MF"]);
+    assert!(mf.lines().any(|l| l.starts_with("run.inspect ") && l.ends_with(" ?")), "{mf}");
+    let (out, warning) = run(&["run", "--format", "FREE", "--rules", "our.toml", "p.cob"]);
+    assert_eq!((out.trim(), warning.trim().rsplit(": ").next()), ("X", Some("run.max-digits, storage.address")));
     std::fs::remove_dir_all(&folder).unwrap();
 }

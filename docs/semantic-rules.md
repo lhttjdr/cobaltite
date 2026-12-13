@@ -1,7 +1,8 @@
 # Semantic rules in files
 
-**Status:** rule files exist for storage, and for a few other rules; see
-[Order of work](#order-of-work). The rest is a proposal. What is still to be decided is
+**Status:** rule files exist for storage, for moves and comparisons, for what happens at
+run time, and for a few other things; see [Order of work](#order-of-work). The rest is a
+proposal. What is still to be decided is
 under [Decisions](#decisions).
 
 ## Why
@@ -23,8 +24,8 @@ in files, algorithms are in Rust.**
 | --- | --- | --- |
 | Which operands a statement reads and writes | marks in `.kg` | `access` in [uses.rs](../crates/cobaltite-semantics/src/uses.rs) |
 | Sizes and alignment | [rule files](../crates/cobaltite-rules/rules) | the same |
-| What can be moved to and compared with what | rule file | `can_move`, `can_compare` in [types.rs](../crates/cobaltite-semantics/src/types.rs) |
-| What happens at run time | rule file | `Rules` in [rules.rs](../crates/cobaltite-ir/src/rules.rs) |
+| What can be moved to and compared with what | rule files | the same |
+| What happens at run time | rule files | the same |
 | Resolving names, placing items, flow of control and data | Rust | Rust |
 
 Reading and writing belongs in the grammar, because it follows from the place of an
@@ -50,6 +51,7 @@ A user of Micro Focus, whose programs are compiled with the directive `IBMCOMP`,
 writes `our-mf.toml`:
 
 ```toml
+format = 1
 name = "our-mf"
 syntax = "MF:12"                 # for strict mode
 extends = ["MF", "ibmcomp.toml"] # later ones win
@@ -61,6 +63,7 @@ address = 8
 `ibmcomp.toml` next to it has only what the option changes:
 
 ```toml
+format = 1
 name = "ibmcomp"
 
 [storage.binary]
@@ -73,8 +76,13 @@ there is no such built-in file.
 
 To use it: `cobaltite layout --rules our-mf.toml PROG.CBL`, or in `cobaltite.toml`
 `rules = ["our-mf.toml"]` under `[source]` or an `[[override]]`. Both also take names of
-built-in files, such as `GC, GC+MF`. All keys are in the
-[built-in files](../crates/cobaltite-rules/rules).
+built-in files, such as `GC, GC+MF`. `cobaltite rules --rules our-mf.toml` shows all rules
+which are then in force: the value of each, how it is known, the file it is from, and
+which have no value.
+
+`format = 1` is needed in each file. The number goes up if files would mean something
+else than before, so that an old file is never read wrongly. A file with a higher number
+is refused, with the message that a newer version of Cobaltite is needed.
 
 ### Principles
 
@@ -86,7 +94,8 @@ built-in files, such as `GC, GC+MF`. All keys are in the
 3. **Mistakes are errors.** An unknown key or value is reported with its line, as in
    `cobaltite.toml`.
 4. **A value is replaced as a whole.** Tables such as `signed` above are one value.
-   If they were merged, sizes of the parent would remain between the new ones.
+   If they were merged, sizes of the parent would remain between the new ones. The rows
+   in [`move` and `compare`](#moves-and-comparisons) are no values: each pair is a rule.
 
 ### What is a dialect?
 
@@ -100,9 +109,7 @@ mode, and `syntax` in `cobaltite.toml` still overrides it.
 
 ### Where a rule comes from
 
-Not implemented.
-
-A wrong rule does more harm than a missing one, so a file can say how it is known:
+A wrong rule does more harm than a missing one, so a file can say how its rules are known:
 
 ```toml
 [evidence]
@@ -111,7 +118,24 @@ A wrong rule does more harm than a missing one, so a file can say how it is know
 "move" = "assumed"
 ```
 
-What follows from an `assumed` rule is reported as uncertain (`Certainty::Unsure`).
+- The key is a rule, or a section for all in it. The smaller one counts.
+- **It is also for what is inherited**, so a file can say that a rule of the parent was
+  measured for this environment. If a file changes a rule, what its parent said of that
+  no longer counts.
+- Evidence for something which has no value is an error.
+- What is not mentioned is shown as `-` by `cobaltite rules`, and is used as if it was
+  known. So are some rules of the built-in files of which we have not noted the source.
+
+What follows from an `assumed` rule is not certain:
+
+| Command | With assumed rules |
+| --- | --- |
+| `layout` | `!` after the offset of items whose place or length depends on them |
+| `check` | problems which depend on them are uncertain, and say so |
+| `run` | names those in `storage` and `run`, as each can change what the program does |
+
+To find out what depends on them, the program is analysed once more as if they were not
+known. What is different then depends on them. So no rule needs code of its own for this.
 
 ### When rules are missing
 
@@ -121,6 +145,34 @@ What follows from an `assumed` rule is reported as uncertain (`Certainty::Unsure
 | Checking types | a remark instead of a problem, as today |
 | `cobaltite run` | refuses unless all rules in `run` are known |
 | `cobaltite java` | refuses unless those in `storage` and `run` are those of IBM |
+
+## Moves and comparisons
+
+Each pair of kinds is a rule, which is `true`, `false` or not known:
+
+```toml
+[move]                            # from, then to
+decimal = { alphanumeric = true, national = false }
+
+[compare]                         # the order does not matter
+pointer = { integer = true }
+```
+
+The kinds are `group`, `alphabetic`, `alphanumeric`, `alphanumeric-edited`, `integer`,
+`decimal`, `computational-integer`, `computational-decimal`, `floating-point`,
+`numeric-edited`, `national`, `pointer` and `index`. The computational ones are binary or
+packed: IBM compares numbers of characters with texts, but not these. `decimal` is a number
+with decimals.
+
+`false` is a problem. If it is not known, there is a remark that not all compilers can do
+it. Four rules in `types` are about literals and `STRING`, see
+[IBM.toml](../crates/cobaltite-rules/rules/IBM.toml).
+
+Those for IBM are from the tables of its Language Reference 6.4. Those for GnuCOBOL were
+measured, each pair with `-std=default`, `ibm` and `mf`. The other dialects only have what
+these two agree on. Two things were wrong before: a pointer compared with a number was
+accepted for all dialects, though neither allows it; and packed numbers compared with texts
+were not reported for IBM.
 
 ## Marks in grammars
 
@@ -327,6 +379,7 @@ There are no such rules for the other dialects. To execute programs for Micro Fo
 which as far as you know do as IBM's, with some differences:
 
 ```toml
+format = 1
 name = "our-run"
 extends = ["MF", "IBM-run"]
 
@@ -359,7 +412,8 @@ EBCDIC. GnuCOBOL is the test: the file made with it must be the same as the buil
 one. Whether results may be published depends on the licence of the compiler.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 16 of the 27 rules in `run`:
+compilers have. So is the second, for most of the rules in `run`, and the third, for
+moves and comparisons:
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on
@@ -367,10 +421,16 @@ cobaltite probe out.txt --dialect MF -o our.toml
 ```
 
 In between, compile and execute each program with your compiler, and put all they
-display into `out.txt`. One which does not compile uses something the compiler does not
+display into `out.txt`. The file which is made has `measured` as evidence for all that was
+measured, also where it is the same in what it extends. One which does not compile uses something the compiler does not
 have, or not in all the sizes; the rule file says what was not measured. Those rules are
 then as in the file it extends, so look at them. The rules for `SYNCHRONIZED` on a
 group, `placing`, `bit`, `COMP-X` with `SYNCHRONIZED` and `usage` are not measured.
+
+The programs which are not called `PROBE` are for what is accepted. They cover the pairs
+which the rules for all compilers leave open. Such a program displays that it was accepted.
+**If it does not compile, put `RULE MV0603 refused` into `out.txt`**, with its name, as
+only you can tell that from a program which was not tried.
 
 The programs from `PROBE13` on are for `run`, with one rule each:
 
@@ -402,10 +462,11 @@ The first two shape everything else.
 4. **How are grammars extended?** Files of their own, where `def` replaces rules and
    `extend def` adds to them. Implemented; the notation can still change.
 5. **Evidence**: is it worth having, and do `assumed` rules make results uncertain?
-   Proposed: yes to both.
+   Decided: yes to both. Implemented.
 6. **Which features refuse to work** when rules are missing? Proposed: the table
    [above](#when-rules-are-missing).
-7. **Compatibility**: do files get a version number for their format? Not discussed yet.
+7. **Compatibility**: do files get a version number for their format? Decided: yes.
+   Implemented: `format = 1`, which is needed.
 
 ## Order of work
 
@@ -416,6 +477,6 @@ Each step is useful without the next:
    and the program to find them.
 2. Run-time rules, and programs to find these too. **Done**, except for those which
    need files or input.
-3. What can be moved and compared.
+3. What can be moved and compared. **Done**.
 4. Extending grammars and the marks (**done**), then the marks of the built-in
    statements, which is only worth it if the table in Rust gets in the way.

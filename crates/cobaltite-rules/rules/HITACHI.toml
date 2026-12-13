@@ -1,5 +1,6 @@
 # Hitachi COBOL2002, 32-bit. From 言語 拡張仕様編 (address items, COMP-X, USAGE BIT).
 # How SYNCHRONIZED aligns depends on options.
+format = 1
 name = "HITACHI"
 syntax = "HITACHI"
 extends = ["common"]

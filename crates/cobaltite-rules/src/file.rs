@@ -1,5 +1,6 @@
 //! Reads rule files.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -7,6 +8,40 @@ use std::path::{Path, PathBuf};
 use toml_edit::{Document, Item, Value};
 
 use crate::*;
+
+/// The version of the format of rule files. It goes up when files would mean
+/// something else than before.
+pub const FORMAT: i64 = 1;
+
+/// How a rule is known.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Evidence {
+    /// With the compiler.
+    Measured,
+    /// From the manual of the compiler.
+    Manual,
+    /// What follows from it is not certain.
+    Assumed,
+}
+
+impl Evidence {
+    const ALL: [(&str, Evidence); 3] = [("measured", Evidence::Measured), ("manual", Evidence::Manual), ("assumed", Evidence::Assumed)];
+
+    pub fn name(self) -> &'static str {
+        Evidence::ALL[self as usize].0
+    }
+}
+
+/// A rule as it is in a file.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Known {
+    /// In TOML.
+    pub value: String,
+    /// The name of the built-in rules, or the path of the file.
+    pub file: String,
+    /// `None` if no file tells.
+    pub evidence: Option<Evidence>,
+}
 
 /// Why rules cannot be used.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -84,6 +119,19 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
     let in_file = |p: Problem| Failure::In(failed(p));
     let document = Document::parse(text.as_str()).map_err(|e| in_file((e.message().trim().to_string(), e.span())))?;
 
+    // Before all else, as nothing else may mean the same in another version.
+    match document.get("format") {
+        None => return Err(in_file((format!("a rule file must say which format it has: format = {FORMAT}"), None))),
+        Some(f) if f.as_integer() == Some(FORMAT) => {}
+        Some(f) => {
+            let text = match f.as_integer() {
+                Some(n) if n > FORMAT => format!("this file has format {n}, for which a newer version of Cobaltite is needed"),
+                _ => format!("format must be {FORMAT}"),
+            };
+            return Err(in_file((text, f.span())));
+        }
+    }
+
     within.push(id.clone());
     if let Some(extends) = document.get("extends") {
         let wanted = || in_file(("extends must be a list of names".into(), extends.span()));
@@ -97,8 +145,36 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
     if !document.contains_key("name") {
         return Err(in_file(("a rule file must have a name".into(), None)));
     }
-    for (key, item) in document.iter().filter(|(k, _)| *k != "extends") {
-        entry(rules, key, item).map_err(in_file)?;
+    for (key, item) in document.iter().filter(|(k, _)| !["format", "extends", "evidence"].contains(k)) {
+        entry(rules, &id, key, item).map_err(in_file)?;
+    }
+    // This is also for what this file has inherited.
+    if let Some(item) = document.get("evidence") {
+        evidence(&mut rules.known, item).map_err(in_file)?;
+    }
+    Ok(())
+}
+
+/// For single rules, or all in a section: `"storage.binary" = "measured"`. The
+/// one for the smaller part counts.
+fn evidence(known: &mut BTreeMap<String, Known>, item: &Item) -> Result<(), Problem> {
+    let table = item.as_table_like().ok_or_else(|| ("evidence must be a table".into(), item.span()))?;
+    let mut all: Vec<(&str, &Item)> = table.iter().collect();
+    all.sort_by_key(|(key, _)| key.len());
+    for (key, item) in all {
+        let problem = |message: String| (format!("evidence for {key} {message}"), item.span());
+        let how = item.as_value().ok_or_else(|| problem("must be one value, and the key in quotes".into()))?;
+        let how = choice(how, &Evidence::ALL).map_err(problem)?;
+        let key = known_key(key);
+        let section = format!("{key}.");
+        let mut is_there = false;
+        for (_, k) in known.iter_mut().filter(|(k, _)| **k == key || k.starts_with(&section)) {
+            k.evidence = Some(how);
+            is_there = true;
+        }
+        if !is_there {
+            return Err(problem("is of no use: there is no such rule with a value".into()));
+        }
     }
     Ok(())
 }
@@ -111,23 +187,84 @@ fn plain(path: &Path) -> String {
 
 /// The keys under which there are others. What is below any other is a value,
 /// which replaces an inherited one as a whole.
-const SECTIONS: [&str; 13] = [
+const SECTIONS: [&str; 15] = [
     "storage", "storage.binary", "storage.comp-5", "storage.comp-x", "storage.usage", "storage.sync", "storage.sync.usage", "names", "types", "calls", "run",
-    "run.files", "run.sort",
+    "run.files", "run.sort", "move", "compare",
 ];
 
-fn entry(rules: &mut Rules, key: &str, item: &Item) -> Result<(), Problem> {
-    if SECTIONS.contains(&key) {
+/// Those which have one key, without the ones in `run`.
+const KEYS: [&str; 36] = [
+    "storage.placing", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.binary.signed",
+    "storage.binary.unsigned", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
+    "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
+    "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other",
+    "names.assign-to-items", "names.assign-defines-items", "names.rename-records", "names.registers", "names.file-registers",
+    "names.devices", "names.call-conventions", "names.alphabets", "types.add-to-types", "types.compute-addresses",
+    "types.move-decimal-literals", "types.move-spaces-to-edited", "types.numbers-for-edited", "types.string-computational",
+    "calls.numeric-literals",
+];
+
+/// All keys which are the same in all files: those of usages are not here.
+pub(crate) fn keys() -> impl Iterator<Item = &'static str> {
+    static PAIRS: OnceLock<Vec<String>> = OnceLock::new();
+    let pairs = PAIRS.get_or_init(|| {
+        let all = || ItemKind::ALL.into_iter().flat_map(|a| ItemKind::ALL.into_iter().map(move |b| (a, b)));
+        let moves = all().map(|(a, b)| format!("move.{}.{}", a.name(), b.name()));
+        let comparisons = all().filter(|(a, b)| *a as usize <= *b as usize).map(|(a, b)| format!("compare.{}.{}", a.name(), b.name()));
+        moves.chain(comparisons).collect()
+    });
+    let run = Run::KEYS.iter().copied();
+    KEYS.into_iter().chain(run).chain(pairs.iter().map(String::as_str))
+}
+
+/// The two kinds in what is after `move.` or `compare.`.
+fn pair(key: &str) -> Option<(ItemKind, ItemKind)> {
+    let (a, b) = key.split_once('.')?;
+    Some((ItemKind::named(a)?, ItemKind::named(b)?))
+}
+
+/// The same rule has only one key in [`Rules::known`].
+fn known_key(key: &str) -> String {
+    for section in ["storage.usage.", "storage.sync.usage."] {
+        if let Some(usage) = key.strip_prefix(section) {
+            return format!("{section}{}", short(usage));
+        }
+    }
+    match key.strip_prefix("compare.").and_then(pair) {
+        Some((a, b)) if a as usize > b as usize => format!("compare.{}.{}", b.name(), a.name()),
+        _ => key.to_string(),
+    }
+}
+
+/// Makes a rule unknown.
+pub(crate) fn forget(rules: &mut Rules, key: &str) {
+    set(rules, key, &Value::from("unknown")).expect("it has been set before");
+    rules.known.remove(key);
+}
+
+/// `file`: the one it is in.
+fn entry(rules: &mut Rules, file: &str, key: &str, item: &Item) -> Result<(), Problem> {
+    let is_kind = |name: &str| ItemKind::named(name).is_some();
+    if SECTIONS.contains(&key) || ["move.", "compare."].iter().any(|s| key.strip_prefix(s).is_some_and(is_kind)) {
         let Some(table) = item.as_table_like() else {
             return Err((format!("{key} must be a table"), item.span()));
         };
-        return table.iter().try_for_each(|(k, v)| entry(rules, &format!("{key}.{k}"), v));
+        return table.iter().try_for_each(|(k, v)| entry(rules, file, &format!("{key}.{k}"), v));
     }
     let Some(value) = item.as_value() else {
         return Err((format!("there is no section {key}"), item.span()));
     };
     let problem = |message: String| (format!("{key} {message}"), value.span());
-    set(rules, key, value).map_err(problem)
+    set(rules, key, value).map_err(problem)?;
+    if !["name", "syntax"].contains(&key) {
+        if value.as_str() == Some("unknown") {
+            rules.known.remove(&known_key(key));
+        } else {
+            let text = value.to_string().trim().to_string();
+            rules.known.insert(known_key(key), Known { value: text, file: file.to_string(), evidence: None });
+        }
+    }
+    Ok(())
 }
 
 fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String> {
@@ -176,6 +313,10 @@ fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String> {
         "names.alphabets" => rules.provided.alphabets = words(v)?,
         "types.add-to-types" => put!(rules.add_to_types, yes_or_no),
         "types.compute-addresses" => put!(rules.compute_addresses, yes_or_no),
+        "types.move-decimal-literals" => put!(rules.move_decimal_literals, yes_or_no),
+        "types.move-spaces-to-edited" => put!(rules.move_spaces_to_edited, yes_or_no),
+        "types.numbers-for-edited" => put!(rules.numbers_for_edited, yes_or_no),
+        "types.string-computational" => put!(rules.string_computational, yes_or_no),
         "calls.numeric-literals" => put!(rules.numeric_arguments, |v| choice(
             v,
             &[("only-by-value", NumericArguments::OnlyByValue), ("gnucobol", NumericArguments::GnuCobol)]
@@ -189,6 +330,12 @@ fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String> {
             } else if let Some(usage) = key.strip_prefix("storage.usage.") {
                 let size = if is_unknown { None } else { Some(usage_size(v)?) };
                 s.usages.insert(usage_name(usage)?, size);
+            } else if let Some((a, b)) = key.strip_prefix("move.").and_then(pair) {
+                rules.moves.set(a, b, if is_unknown { None } else { Some(yes_or_no(v)?) });
+            } else if let Some((a, b)) = key.strip_prefix("compare.").and_then(pair) {
+                let is_possible = if is_unknown { None } else { Some(yes_or_no(v)?) };
+                rules.comparisons.set(a, b, is_possible);
+                rules.comparisons.set(b, a, is_possible);
             } else {
                 return Err("is not a rule".into());
             }

@@ -1,3 +1,4 @@
+format = 1
 name = "FUJITSU64"
 extends = ["FUJITSU"]
 

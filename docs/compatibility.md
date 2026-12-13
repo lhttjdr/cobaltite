@@ -142,6 +142,7 @@ They are compared with the parameter only where it is known how they are passed:
 | Variables for conditional compilation | `-D` | ✘ |
 | Built-in copybooks | `--preprocess`, `--sql` | ✔ |
 | Record layouts | `layout` | ✔ |
+| The rules of a dialect, and where each is from | `rules` | ✘ |
 | Undefined and ambiguous names, wrong data descriptions | `check` | ✔ |
 | Code which is never executed | `check` | ✔ |
 | Values never used, items without a value | `check` | ✔ |

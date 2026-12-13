@@ -1,5 +1,6 @@
 # GnuCOBOL with -std=default, 64-bit. Measured with cobc 3.2, see
 # docs/gnucobol-layout.md.
+format = 1
 name = "GC"
 syntax = "GC"
 extends = ["common", "GC-run"]
@@ -64,8 +65,52 @@ alphabets = ["NATIVE", "STANDARD-1", "STANDARD-2", "ASCII", "EBCDIC"]
 [types]
 add-to-types = false
 compute-addresses = false
+move-decimal-literals = true
+move-spaces-to-edited = false
+numbers-for-edited = true
+string-computational = false
 
 [calls]
 # COMP-5 of 4 bytes if it fits, else of 8; always 8 with a decimal point, which
 # is dropped. The same with -std=ibm and -std=mf.
 numeric-literals = "gnucobol"
+
+# Measured with each pair, as cobc -fsyntax-only does it.
+[move]
+group = { index = true }
+alphanumeric = { index = true }
+integer = { index = true, pointer = false }
+decimal = { index = true, alphanumeric = false, alphanumeric-edited = false, national = false, pointer = false }
+computational-integer = { index = true, pointer = false }
+computational-decimal = { index = true, alphanumeric = false, alphanumeric-edited = false, national = false, pointer = false }
+floating-point = { index = true, alphanumeric = false, alphanumeric-edited = false, national = false }
+numeric-edited = { index = true }
+national = { index = true }
+# cobc accepts a pointer to a group, but the C which it makes of that has errors.
+pointer = { group = false, pointer = true, integer = false, decimal = false, computational-integer = false, computational-decimal = false, index = false }
+index = { group = true, alphanumeric = true, alphanumeric-edited = true, integer = true, decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, numeric-edited = true, national = true, index = true, pointer = false }
+
+[compare]
+group = { decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, pointer = false }
+alphabetic = { decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, pointer = false }
+alphanumeric = { decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, pointer = false }
+alphanumeric-edited = { decimal = true, computational-integer = true, computational-decimal = true, floating-point = true, pointer = false }
+integer = { pointer = false }
+decimal = { numeric-edited = true, national = true, index = true, pointer = false }
+computational-integer = { numeric-edited = true, national = true, pointer = false }
+computational-decimal = { numeric-edited = true, national = true, index = true, pointer = false }
+floating-point = { numeric-edited = true, national = true, index = true, pointer = false }
+numeric-edited = { pointer = false }
+national = { pointer = false }
+pointer = { index = false }
+
+[evidence]
+storage = "measured"
+names = "measured"
+"types.move-decimal-literals" = "measured"
+"types.move-spaces-to-edited" = "measured"
+"types.numbers-for-edited" = "measured"
+"types.string-computational" = "measured"
+run = "measured"
+move = "measured"
+compare = "measured"
