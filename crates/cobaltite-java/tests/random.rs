@@ -418,6 +418,116 @@ fn varying() {
     });
 }
 
+// -- programs in others ---------------------------------------------------------
+
+/// What a program can use: its own data, parameters, and what is GLOBAL.
+#[derive(Clone, Default)]
+struct Scope {
+    numbers: Vec<String>,
+    /// Texts of 4 characters.
+    texts: Vec<String>,
+    /// Texts of 2 characters.
+    short: Vec<String>,
+    /// How to call other programs: with a number, or with all three.
+    calls: Vec<(String, bool)>,
+}
+
+impl Scope {
+    fn any(&self, r: &mut Random, of: fn(&Scope) -> &Vec<String>) -> String {
+        let all = of(self);
+        all[r.below(all.len() as u64) as usize].clone()
+    }
+
+    fn statement(&self, r: &mut Random) -> String {
+        let (n, t, s) = (self.any(r, |s| &s.numbers), self.any(r, |s| &s.texts), self.any(r, |s| &s.short));
+        match r.below(12) {
+            0 => format!("ADD {} TO {n}", 1 + r.below(9)),
+            1 => format!("ADD {} TO {n}", self.any(r, |s| &s.numbers)),
+            2 => format!("MOVE {n} TO {}", self.any(r, |s| &s.numbers)),
+            3 => format!("MOVE '{}' TO {t}", r.one(&["abcd", "x", "pq r", " yz"])),
+            4 => format!("MOVE {s} TO {t}"),
+            5 => format!("MOVE '{}' TO {s}", r.one(&["12", "", "k", " m"]).replace("''", "' '")).replace("MOVE '' ", "MOVE SPACES "),
+            6 => format!("IF {n} > {} DISPLAY 'MORE' ELSE DISPLAY 'LESS' {t} '|' END-IF", self.any(r, |s| &s.numbers)),
+            7 => format!("PERFORM VARYING {n} FROM 1 BY 1 UNTIL {n} > 3 DISPLAY {t} '|' {} END-PERFORM", self.any(r, |s| &s.numbers)),
+            _ if self.calls.is_empty() => format!("DISPLAY {n} {t} {s} '|'"),
+            _ => {
+                let (name, has_all) = &self.calls[r.below(self.calls.len() as u64) as usize];
+                let mut by = || r.one(&["", "", "", "BY CONTENT "]);
+                let (a, b, c) = (by(), by(), by());
+                match has_all {
+                    true => format!("CALL '{name}' USING {a} {n} BY REFERENCE {b} {t} BY REFERENCE {c} {s} {}", self.any(r, |s| &s.numbers)),
+                    false => format!("CALL '{name}' USING {a} {n}"),
+                }
+                .replace("BY REFERENCE BY CONTENT", "BY CONTENT")
+            }
+        }
+    }
+
+    fn statements(&self, r: &mut Random, count: u64) -> String {
+        let show = |all: &[String]| all.iter().map(|x| format!(" DISPLAY '{}:' {x} '|'\n", x.replace(' ', ""))).collect::<String>();
+        let all: String = (0..count).map(|_| format!(" {}.\n", self.statement(r))).collect();
+        format!("{all}{}{}{}", show(&self.numbers), show(&self.texts), show(&self.short))
+    }
+
+    fn with(&self, letter: char, calls: &[(&str, bool)]) -> Scope {
+        let mut out = self.clone();
+        out.numbers.extend([format!("{letter}-N"), format!("{letter}-M"), format!("{letter}-T(2)")]);
+        out.texts.push(format!("{letter}-X"));
+        out.short.push(format!("{letter}-Y"));
+        out.calls = calls.iter().map(|(n, a)| (n.to_string(), *a)).collect();
+        out
+    }
+}
+
+/// Programs in others, which call each other with items of which some are
+/// GLOBAL or passed twice.
+#[test]
+fn nested() {
+    let groups = made(|r, name| {
+        let program = |name: &str, more: &str, data: &str, s: &str, inside: &str| {
+            format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}{more}.\nDATA DIVISION.\n{data}\n{s} GOBACK.\n{inside}END PROGRAM {name}.\n")
+        };
+        let own = |r: &mut Random, letter: char| {
+            let is_global = if r.below(2) == 0 { " GLOBAL" } else { "" };
+            let text = format!(
+                "WORKING-STORAGE SECTION.\n01 {letter}-N PIC 9(3){is_global} VALUE {}.\n01 {letter}-G{is_global}.\n 05 {letter}-M PIC 9(3) VALUE 4.\n 05 {letter}-T PIC 9(3) OCCURS 3 TIMES VALUE 2.\n 05 {letter}-X PIC X(4) VALUE 'wxyz'.\n\
+                 01 {letter}-R{is_global} REDEFINES {letter}-G.\n 05 FILLER PIC X(12).\n 05 {letter}-Z PIC X(2).\n 05 {letter}-Y PIC X(2).\n",
+                r.below(99)
+            );
+            (text, !is_global.is_empty())
+        };
+        let using = "LINKAGE SECTION.\n01 P1 PIC 9(3).\n01 P2 PIC X(4).\n01 P3 PIC X(2).\n01 P4 PIC 9(3).\nPROCEDURE DIVISION USING P1 P2 P3 P4.\n";
+        let with_parameters = |mut s: Scope| {
+            s.numbers.extend(["P1".to_string(), "P4".to_string()]);
+            s.texts.push("P2".into());
+            s.short.push("P3".into());
+            s
+        };
+        let names = ["", "A", "B", "C", "D"].map(|n| format!("{name}{n}"));
+        let [_, a, b, c, d] = [0, 1, 2, 3, 4].map(|i| names[i].as_str());
+        let (main_data, is_global) = own(r, 'M');
+        let outer = if is_global { Scope::default().with('M', &[]) } else { Scope::default() };
+        let main = Scope::default().with('M', &[(a, true), (b, true), (c, false)]).statements(r, 8);
+        // A is in the first one, and C in A.
+        let (data, is_global) = own(r, 'A');
+        let in_a = outer.with('A', &[(b, true), (c, false), (d, true)]);
+        let in_a_text = with_parameters(in_a.clone()).statements(r, 6);
+        let seen = if is_global { &in_a } else { &outer };
+        let (d_data, _) = own(r, 'D');
+        let in_d = with_parameters(seen.with('D', &[(b, true), (c, false)])).statements(r, 4);
+        let d_text = program(d, "", &format!("{d_data}{using}"), &in_d, "");
+        let a_text = program(a, "", &format!("{data}{using}"), &in_a_text, &d_text);
+        let (b_data, _) = own(r, 'B');
+        let in_b = with_parameters(outer.with('B', &[(c, false)])).statements(r, 4);
+        let is_initial = r.one(&[" COMMON", " COMMON INITIAL"]);
+        let b_text = program(b, is_initial, &format!("{b_data}{using}"), &in_b, "");
+        // One outside of them.
+        let c_text = program(c, "", "WORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 0.\nLINKAGE SECTION.\n01 P PIC 9(3).\nPROCEDURE DIVISION USING P.\n", "ADD 1 TO K P. DISPLAY 'C' K P.", "");
+        vec![program(&name, "", &format!("{main_data}PROCEDURE DIVISION.\n"), &main, &format!("{a_text}{b_text}")), c_text]
+    });
+    check_groups("nested-random", &groups, &[]);
+}
+
 // -- files with keys ----------------------------------------------------------
 
 /// Statements in any order for a file with keys, and a SORT of what is there.

@@ -7,23 +7,27 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{Area, Condition, End, Expression, FileId, Operand, Operation, Part, Phrase, Place, Region};
 use cobaltite_runtime::{Decimal, Number, Repr, SignPlace};
-use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Program, Section, Usage};
+use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
 use crate::areas::{first_of, Areas};
-use crate::names::{class_name, common_prefix, without_prefix, Scope, AREA};
+use crate::names::{camel, class_name, common_prefix, without_prefix, Scope, AREA};
+use crate::nest::Program;
 use crate::numbers::{constant, field_type, Type};
 use crate::stored::nothing;
-use crate::syntax::{all_named, error, position, Result};
+use crate::syntax::{error, position, Result};
 use crate::texts::quoted;
 use crate::{comments, Translator};
 
-#[derive(Default)]
+/// A program in another one starts with those of that.
+#[derive(Clone, Default)]
 pub(crate) struct Fields {
     pub names: HashMap<ItemId, String>,
     /// Of groups.
     pub classes: HashMap<ItemId, String>,
-    /// By the COBOL name.
-    pub indexes: HashMap<String, String>,
+    /// By the program which has it, and the COBOL name.
+    pub indexes: HashMap<(usize, String), String>,
+    /// The objects of the programs in it.
+    pub programs: HashMap<usize, String>,
     /// The methods for level 88.
     pub condition_names: HashMap<usize, String>,
     /// Groups which need a method for that.
@@ -49,8 +53,8 @@ pub(crate) struct Fields {
     /// For each file its field, and the record which is used.
     pub files: Vec<String>,
     /// The items which are keys of files, or the first parts of them, by the
-    /// key and the length.
-    pub keys: HashMap<(FileId, usize, usize), ItemId>,
+    /// program with the file, the file, the key and the length.
+    pub keys: HashMap<(usize, FileId, usize, usize), ItemId>,
     pub file_records: Vec<Option<ItemId>>,
     /// Records which have no field, see `find_passing_records`.
     pub passing: HashSet<ItemId>,
@@ -68,6 +72,16 @@ impl Fields {
     pub fn base_of(&self, record: ItemId) -> Option<usize> {
         self.records.iter().find(|r| r.0 == record)?.1
     }
+}
+
+/// What programs need of the classes of those around them.
+pub(crate) struct Needs {
+    read_as_text: HashSet<ItemId>,
+    set_as_text: HashSet<ItemId>,
+    initialized: HashSet<ItemId>,
+    views_initialized: HashSet<ItemId>,
+    conditions: HashMap<usize, Condition>,
+    return_code: bool,
 }
 
 /// How a numeric item is stored, if it is one which Java has a type for.
@@ -137,7 +151,7 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
                     place(&quotient.to, &mut out);
                     place(remainder, &mut out);
                 }
-                Operation::Display { items, .. } => items.iter().for_each(|i| operand(i, &mut out)),
+                Operation::Display { items, .. } | Operation::Cancel { programs: items } => items.iter().for_each(|i| operand(i, &mut out)),
                 Operation::Fill { to, .. } | Operation::Accept { to, .. } => place(to, &mut out),
                 Operation::String { items, into, pointer } => {
                     for (item, delimiter) in items {
@@ -264,12 +278,18 @@ fn condition<'p>(c: &'p Condition, out: &mut Vec<&'p Place>) {
     }
 }
 
-impl Translator<'_> {
+impl<'a> Translator<'a> {
     // -- what is needed ------------------------------------------------------
 
     pub fn find_fields(&mut self) {
         let p = self.program;
-        let places = places(self.ir);
+        // Those which programs in it use of its own are the same for it.
+        let mut own_places: Vec<&Place> = Vec::new();
+        for (id, l) in self.programs_below() {
+            own_places.extend(places(l).into_iter().filter(|p| self.world.owner(id, p.area) == self.id));
+        }
+        let places = own_places;
+        self.fields.records.clear();
         self.find_passing_records();
         let mut bases: HashMap<ItemId, Option<usize>> = HashMap::new();
         let mut used: HashSet<ItemId> = HashSet::new();
@@ -280,7 +300,7 @@ impl Translator<'_> {
                 continue;
             }
             let offset = p.items[item].layout.map_or(0, |l| l.offset as usize);
-            bases.insert(chain[0], (place.area == Area::Own).then(|| place.address - offset));
+            bases.insert(chain[0], matches!(place.area, Area::Own | Area::Outer(_)).then(|| place.address - offset));
             used.extend(chain);
         }
         for (item, address) in self.find_keys(&used) {
@@ -300,7 +320,7 @@ impl Translator<'_> {
         self.find_files(&used);
         for first in self.fields.areas.firsts() {
             let i = &p.items[first];
-            if i.parent.is_none() {
+            if i.parent.is_none() && p.has(first) {
                 let several = i.file.filter(|&f| p.files[f].records.iter().filter(|r| used.contains(r)).count() > 1);
                 let cobol = several.map_or(i.name.as_deref().unwrap_or("FILLER"), |f| &self.ir.files[f].name);
                 let name = self.fields.top.add_item(&format!("{cobol}-AREA"));
@@ -313,13 +333,16 @@ impl Translator<'_> {
             self.fields.top = top;
         }
         for place in places.iter().filter(|p| p.item.is_none() && p.name != "RETURN-CODE") {
-            if !self.fields.indexes.contains_key(&place.name) && p.indexes.iter().any(|i| i.name == place.name) {
+            let key = (self.id, place.name.clone());
+            let is_index = p.own_indexes.clone().any(|i| p.indexes[i].name == place.name);
+            if is_index && !self.fields.indexes.contains_key(&key) {
                 let name = self.fields.top.add_item(&place.name);
-                self.fields.indexes.insert(place.name.clone(), name);
+                self.fields.indexes.insert(key, name);
             }
         }
         let mut scopes: HashMap<ItemId, Scope> = HashMap::new();
-        for (i, c) in p.conditions.iter().enumerate() {
+        for i in p.own_conditions.clone() {
+            let c = &p.conditions[i];
             let short = without_prefix(&c.name);
             let name = format!("is{}", class_name(short.strip_prefix("IS-").unwrap_or(short)));
             let scope = match p.items[c.item].parent {
@@ -333,6 +356,10 @@ impl Translator<'_> {
                 None => &mut self.fields.methods,
             };
             self.fields.condition_names.insert(i, scope.add(&name));
+        }
+        for i in (0..self.world.parents.len()).filter(|&i| self.world.parents[i] == Some(self.id)) {
+            let name = self.fields.top.add(&camel(&self.world.all[i].1.name));
+            self.fields.programs.insert(i, name);
         }
     }
 
@@ -367,7 +394,8 @@ impl Translator<'_> {
     fn find_redefinitions(&mut self, used: &HashSet<ItemId>) -> HashMap<ItemId, Vec<ItemId>> {
         let p = self.program;
         let mut all: HashMap<ItemId, Vec<ItemId>> = HashMap::new();
-        for (i, item) in p.items.iter().enumerate() {
+        for i in p.own_items.clone() {
+            let item = &p.items[i];
             if item.redefines.is_some() && item.level != 66 {
                 let first = first_of(p, i);
                 all.entry(first).or_insert_with(|| vec![first]).push(i);
@@ -390,7 +418,7 @@ impl Translator<'_> {
         let mut excluded: HashSet<Definition> = HashSet::new();
         // The variables which one PERFORM has, if there are several.
         let mut together: Vec<Vec<Definition>> = Vec::new();
-        for perform in all_named(&p.node, &["performStatement"]) {
+        for perform in p.named(&["performStatement"]) {
             let Some(phrase) = perform.child_named("varying") else { continue };
             let is_plain = perform.has_child("nestedStatements") && !phrase.has_child("testPosition");
             let afters = phrase.children_named("after");
@@ -402,10 +430,10 @@ impl Translator<'_> {
                 for d in variable {
                     variables.push(d);
                     // An outer loop cannot see what an inner one declares.
-                    let is_seen_outside = p.references.iter().any(|r| {
-                        is_inside(&r.node, &phrase)
-                            && afters.iter().position(|a| is_inside(&r.node, a)).map_or(0, |i| i + 1) < level
-                            && self.definition(&r.node) == Some(d)
+                    let is_seen_outside = p.references.iter().any(|(name, of)| {
+                        *of == d
+                            && is_inside(name, &phrase)
+                            && afters.iter().position(|a| is_inside(name, a)).map_or(0, |i| i + 1) < level
                     });
                     if is_seen_outside {
                         excluded.insert(d);
@@ -422,14 +450,19 @@ impl Translator<'_> {
                 together.push(variables);
             }
         }
-        for r in &p.references {
-            let Some(d) = self.definition(&r.node) else { continue };
-            match (d, loops.get(&d)) {
+        excluded.extend(&p.used_inside);
+        let used_inside = p.used_inside.iter().filter_map(|d| match d {
+            Definition::Condition(c) => Some(Definition::Item(p.conditions[*c].item)),
+            _ => None,
+        });
+        excluded.extend(used_inside);
+        for (name, d) in &p.references {
+            match (*d, loops.get(d)) {
                 (Definition::Condition(c), _) => {
                     excluded.insert(Definition::Item(p.conditions[c].item));
                 }
-                (_, Some(all)) if !all.iter().any(|l| is_inside(&r.node, l)) => {
-                    excluded.insert(d);
+                (_, Some(all)) if !all.iter().any(|l| is_inside(name, l)) => {
+                    excluded.insert(*d);
                 }
                 _ => {}
             }
@@ -447,7 +480,7 @@ impl Translator<'_> {
                 }
             }
         }
-        excluded.extend(p.uses.iter().filter(|u| u.implicit).map(|u| Definition::Item(u.item)));
+        excluded.extend(p.implicit.iter().map(|&i| Definition::Item(i)));
         let is_alone = |d: &Definition| match d {
             Definition::Item(i) => {
                 let shares = p.items.iter().any(|x| x.redefines == Some(*i))
@@ -455,9 +488,9 @@ impl Translator<'_> {
                     || self.fields.areas.is_member(*i);
                 // Others can set those of files and parameters.
                 let is_own = p.items[*i].file.is_none() && p.items[*i].section != Section::Linkage;
-                is_own && p.items[*i].parent.is_none() && !p.items[*i].is_group() && !shares
+                is_own && p.has(*i) && p.items[*i].parent.is_none() && !p.items[*i].is_group() && !shares
             }
-            Definition::Index(_) => true,
+            Definition::Index(i) => p.own_indexes.contains(i),
             _ => false,
         };
         let mut locals: HashSet<Definition> =
@@ -479,7 +512,7 @@ impl Translator<'_> {
     pub fn declarations(&mut self) -> (Vec<String>, Vec<String>) {
         self.spread_texts();
         let (mut fields, mut classes) = (Vec::new(), Vec::new());
-        if self.is_called() {
+        if self.is_called() && self.program.parent.is_none() {
             let class = &self.class;
             fields.push("    /** What others call. It keeps its data from one call to the next. */".into());
             fields.push(format!("    static {class} program = new {class}();"));
@@ -505,8 +538,8 @@ impl Translator<'_> {
                 local.extend(starts);
             }
         }
-        for (i, index) in self.program.indexes.iter().enumerate() {
-            if let Some(name) = self.fields.indexes.get(&index.name) {
+        for i in self.program.own_indexes.clone() {
+            if let Some(name) = self.fields.indexes.get(&(self.id, self.program.indexes[i].name.clone())) {
                 if !self.fields.locals.contains(&Definition::Index(i)) {
                     fields.push(format!("    private int {name};"));
                 }
@@ -515,14 +548,28 @@ impl Translator<'_> {
         for (kind, name) in &self.counters {
             fields.push(format!("    /** Counts for a loop which can come to itself again. */\n    private {kind} {name};"));
         }
-        if self.uses_return_code {
+        if self.uses_return_code && self.program.parent.is_none() {
             fields.push(format!("    {}int returnCode;", if self.is_called() { "" } else { "private " }));
         }
         self.declare_files(&mut fields);
+        let inner = (0..self.world.all.len()).filter(|&i| self.world.parents[i] == Some(self.id));
+        let closing: Vec<usize> = inner.clone().filter(|&i| self.files_of(i)).collect();
+        for (i, class) in self.world.classes.iter().enumerate().filter(|(i, _)| self.world.parents[*i] == Some(self.id)) {
+            fields.push(format!("    private {class} {} = new {class}();", self.fields.programs[&i]));
+        }
         if let Some(name) = &self.fields.start_local_storage {
             fields.push("\n    /** These data are new for each call. */".into());
             fields.push(format!("    private void {name}() {{"));
             fields.extend(local);
+            fields.push("    }".into());
+        }
+        if self.closes_files {
+            fields.push("\n    /** For CANCEL: the files which are still open. */".into());
+            fields.push("    void closeFiles() {".into());
+            for (name, _) in self.fields.files.iter().zip(&self.ir.files).filter(|(_, f)| f.outer.is_none() && !f.is_for_sort) {
+                fields.push(format!("        if ({name}.isOpen()) {{\n            {name}.close();\n        }}"));
+            }
+            fields.extend(closing.iter().map(|i| format!("        {}.closeFiles();", self.fields.programs[i])));
             fields.push("    }".into());
         }
         fields.append(&mut self.fields.areas.methods);
@@ -531,6 +578,36 @@ impl Translator<'_> {
         }
         fields.push(String::new());
         (fields, classes)
+    }
+
+    /// This program and those in it, by their numbers.
+    pub fn programs_below(&self) -> Vec<(usize, &'a cobaltite_ir::Program)> {
+        let world = self.world;
+        (0..world.all.len()).filter(|&i| world.is_in(i, self.id)).map(|i| (i, world.all[i].1)).collect()
+    }
+
+    /// What this program needs of those around it, after its statements were
+    /// written.
+    pub fn needs(&self) -> Needs {
+        let is_other = |i: &&ItemId| !self.program.has(**i);
+        let others = |all: &HashSet<ItemId>| all.iter().filter(is_other).copied().collect();
+        Needs {
+            read_as_text: others(&self.fields.read_as_text),
+            set_as_text: others(&self.fields.set_as_text),
+            initialized: others(&self.fields.initialized),
+            views_initialized: others(&self.fields.areas.initialized),
+            conditions: self.conditions.iter().filter(|(c, _)| !self.program.own_conditions.contains(c)).map(|(c, k)| (*c, k.clone())).collect(),
+            return_code: self.uses_return_code,
+        }
+    }
+
+    pub fn add_needs(&mut self, n: Needs) {
+        self.fields.read_as_text.extend(n.read_as_text);
+        self.fields.set_as_text.extend(n.set_as_text);
+        self.fields.initialized.extend(n.initialized);
+        self.fields.areas.initialized.extend(n.views_initialized);
+        self.conditions.extend(n.conditions);
+        self.uses_return_code |= n.return_code;
     }
 
     /// Whether there are data which are new for each call.

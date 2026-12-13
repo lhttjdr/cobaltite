@@ -10,10 +10,11 @@ use std::collections::{HashMap, HashSet};
 
 use cobaltite_ir::{Condition, End, Operand, Operation, Place};
 use cobaltite_runtime::{figurative_bytes, Class, Decimal};
-use cobaltite_semantics::{ItemId, Program, Section};
+use cobaltite_semantics::{ItemId, Section};
 
 use crate::calls::changed_places;
 use crate::data::{is_text, number_of_item, size_of};
+use crate::nest::Program;
 use crate::numbers::field_type;
 use crate::places::number_of;
 use crate::stored::{decoded, encoded};
@@ -21,6 +22,7 @@ use crate::syntax::{error, Result};
 use crate::texts::quoted;
 use crate::{comments, Translator};
 
+#[derive(Clone)]
 pub(crate) struct Area {
     /// What the others redefine: the area is at its place.
     pub first: ItemId,
@@ -31,7 +33,7 @@ pub(crate) struct Area {
     pub size: usize,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct Areas {
     all: Vec<Area>,
     /// By their members.
@@ -56,9 +58,9 @@ impl Areas {
         self.all.iter().position(|a| a.first == first && !a.members.is_empty())
     }
 
-    /// What is first in each of them.
+    /// What is first in each of those which have no name yet.
     pub fn firsts(&self) -> Vec<ItemId> {
-        self.all.iter().filter(|a| !a.members.is_empty()).map(|a| a.first).collect()
+        self.all.iter().filter(|a| !a.members.is_empty() && a.name.is_empty()).map(|a| a.first).collect()
     }
 
     pub fn area(&self, id: usize) -> &Area {
@@ -105,9 +107,11 @@ impl Translator<'_> {
     /// descriptions which are used, by the first one.
     pub fn find_areas(&mut self, used: &HashSet<ItemId>, in_use: &HashMap<ItemId, Vec<ItemId>>) {
         let p = self.program;
-        for (f, file) in p.files.iter().zip(&self.ir.files) {
+        let shared = &self.world.sharing.areas[self.id];
+        for (f, file) in p.files.iter().zip(&self.ir.files).filter(|(_, l)| l.outer.is_none()) {
             let records: Vec<ItemId> = f.records.iter().copied().filter(|r| used.contains(r)).collect();
-            if records.len() > 1 {
+            let is_shared = !records.is_empty() && shared.contains(&f.records[0]);
+            if records.len() > 1 || is_shared {
                 self.add_area(f.records[0], records, file.record.size);
             }
         }
@@ -118,14 +122,16 @@ impl Translator<'_> {
                 self.add_views(first, members.clone());
             }
         }
-        let renamed: Vec<ItemId> =
-            used.iter().filter(|&&i| p.items[i].renames.is_some()).map(|&i| self.fields.chain(p, i)[0]).collect();
-        for item in renamed.into_iter().chain(self.items_with_any_characters()) {
+        let renamed = used.iter().filter(|&&i| p.items[i].renames.is_some()).map(|&i| self.fields.chain(p, i)[0]);
+        // Of the records of a file the first one may not be used.
+        let is_record = |i: &ItemId| p.files.iter().any(|f| f.records.contains(i));
+        let others: Vec<ItemId> = renamed.chain(shared.iter().copied().filter(|i| !is_record(i))).collect();
+        for item in others.into_iter().chain(self.items_with_any_characters()) {
             let first = first_of(p, item);
             self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
         }
         // INITIALIZE of a group is for the first description of a storage.
-        for b in &self.ir.blocks {
+        for b in self.lowered_below().flat_map(|l| &l.blocks) {
             for (o, _) in &b.operations {
                 if let Operation::Fill { to: Place { item: Some(group), .. }, .. } = o {
                     for (&first, members) in in_use {
@@ -145,7 +151,7 @@ impl Translator<'_> {
             let a = self.fields.areas.by_member.remove(&i).expect("a member");
             self.fields.areas.all[a].members.clear();
         }
-        self.fields.areas.set = changed_places(self.ir).into_iter().filter_map(|p| p.item).collect();
+        self.fields.areas.set = self.lowered_below().flat_map(changed_places).filter_map(|p| p.item).collect();
     }
 
     fn add_views(&mut self, first: ItemId, members: Vec<ItemId>) {
@@ -179,7 +185,7 @@ impl Translator<'_> {
         }
         let mut out = Vec::new();
         let mut numbers = HashSet::new();
-        for b in &self.ir.blocks {
+        for b in self.lowered_below().flat_map(|l| &l.blocks) {
             for (o, _) in &b.operations {
                 let Operation::Move { from: Operand::Figurative(f), to } = o else { continue };
                 let is_number = figurative_bytes(f, 1).iter().all(|b| b.is_ascii_digit() || matches!(b, 0 | b' '));
@@ -191,7 +197,8 @@ impl Translator<'_> {
             }
         }
         out.extend(&numbers);
-        self.fields.areas.tested = numbers;
+        self.fields.areas.tested.extend(numbers);
+        out.retain(|&i| self.program.has(i));
         out
     }
 
@@ -351,6 +358,49 @@ impl Translator<'_> {
         let mut about = self.comments.before(&i.node);
         about.extend(self.comments.beside(i.name_node.as_ref().unwrap_or(&i.node)));
         about
+    }
+
+    /// The `Cobol.Area` which has an item, and nothing else.
+    pub fn area_of(&mut self, item: ItemId, p: &Place) -> Result<String> {
+        let items = &self.program.items;
+        let i = &items[item];
+        let (Some(own), None) = (i.layout, i.renames) else { return self.no(format!("CALL with {}", p.name)) };
+        let code = if i.is_group() {
+            self.path(&Place { part: None, ..p.clone() })?
+        } else {
+            let is_member = self.fields.areas.is_member(item);
+            // What it is in, without the subscript of its own.
+            let around = i.parent.map(|g| {
+                let count = self.fields.chain(self.program, g).iter().filter(|&&g| items[g].occurs.is_some()).count();
+                Place { item: Some(g), part: None, subscripts: p.subscripts.iter().take(count).cloned().collect(), ..p.clone() }
+            });
+            let (area, start, size) = if is_member {
+                let area = self.fields.areas.with(item).expect("a member");
+                (area.name.clone(), own.offset, area.size)
+            } else {
+                let layout = i.parent.and_then(|g| items[g].layout).expect("it is in a group of the area");
+                (String::new(), layout.offset, 0)
+            };
+            let mut code = around.map(|g| self.path(&g)).transpose()?.unwrap_or_default();
+            if !code.is_empty() && !area.is_empty() {
+                code.push('.');
+            }
+            code += &area;
+            let position = own.offset - start + 1;
+            let last = if i.occurs.is_some() { p.subscripts.last() } else { None };
+            match last {
+                Some(s) => {
+                    let index = self.index(&s.value)?;
+                    let index = if index.contains(' ') { format!("({index})") } else { index };
+                    format!("{code}.part({position} + {} * {index}, {})", own.size, own.size)
+                }
+                None if is_member && size == own.size as usize => code,
+                None => format!("{code}.part({position}, {})", own.size),
+            }
+        };
+        let Some(part) = &p.part else { return Ok(code) };
+        let (start, length, _) = self.part(part, own.size as usize)?;
+        Ok(format!("{code}.part({start}, {length})"))
     }
 
     /// The methods for an item in an area. `start` is the offset of the area,

@@ -23,9 +23,11 @@ mod files;
 mod functions;
 mod keyed;
 mod names;
+mod nest;
 mod numbers;
 mod places;
 mod procedures;
+mod sharing;
 mod sorting;
 mod statements;
 mod stored;
@@ -96,12 +98,16 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     if !errors.is_empty() {
         return Err(errors);
     }
-    let all: Vec<(&sem::Program, &ir::Program)> =
-        models.iter().zip(&lowered).flat_map(|(m, l)| m.programs.iter().zip(l)).collect();
+    let mut programs = Vec::new();
+    for (m, l) in models.iter().zip(&mut lowered) {
+        let first = programs.len();
+        programs.extend(nest::programs(m, l, first));
+    }
+    let lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
     // Others compute in another way, for example, or have items of other sizes.
     let ibm = sem::Rules::of(sem::Dialect::Ibm);
     let is_ibm = options.rules.run == ibm.run && options.rules.storage == ibm.storage;
-    for (program, lowered) in &all {
+    for (program, lowered) in programs.iter().zip(&lowered) {
         if !lowered.externals.is_empty() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: EXTERNAL data").err());
         }
@@ -111,22 +117,25 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         if !is_ibm {
             let text = "not supported in Java: the rules of another compiler than IBM Enterprise COBOL";
             errors.extend(syntax::error::<()>(&program.node, text).err());
-            continue;
-        }
-        if program.parent.is_some() {
-            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: a program in another one").err());
-            continue;
         }
     }
     if !errors.is_empty() {
         return Err(errors);
     }
 
-    let world = calls::World::of(&all)?;
-    let mut translators: Vec<Translator> =
-        all.iter().enumerate().map(|(i, (program, lowered))| Translator::new(i, program, lowered, &world)).collect();
+    let world = calls::World::of(programs.iter().zip(&lowered).collect())?;
+    let mut translators: Vec<Translator> = (0..programs.len()).map(|i| Translator::new(i, &world)).collect();
     let errors_of = |all: &mut [Translator]| -> Vec<Error> { all.iter_mut().flat_map(|t| std::mem::take(&mut t.errors)).collect() };
-    for t in &mut translators {
+    // Programs in others come after these, and use their names.
+    for i in 0..translators.len() {
+        let (before, rest) = translators.split_at_mut(i);
+        let t = &mut rest[0];
+        if let Some(outer) = t.program.parent {
+            let outer = &before[outer];
+            t.fields = outer.fields.clone();
+            let files = (outer.fields.files.clone(), outer.fields.file_records.clone());
+            t.outer_files = std::iter::once(files).chain(outer.outer_files.iter().cloned()).collect();
+        }
         t.find_units();
         t.find_fields();
     }
@@ -136,10 +145,16 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     }
     let interfaces = Rc::new(translators.iter().map(|t| t.interface()).collect::<Vec<_>>());
     let mut written = Vec::new();
-    for t in &mut translators {
+    // The inner ones first, to know what they need of those around them.
+    for i in (0..translators.len()).rev() {
+        let t = &mut translators[i];
         t.interfaces = interfaces.clone();
         let about = t.about();
         written.push((about, t.procedures()));
+        if let Some(outer) = t.program.parent {
+            let needs = t.needs();
+            translators[outer].add_needs(needs);
+        }
     }
     // What callers need of the parameters.
     let demands: Vec<_> = translators.iter_mut().flat_map(|t| std::mem::take(&mut t.demands)).collect();
@@ -147,16 +162,33 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         let fields = &mut translators[id].fields;
         if is_set { fields.set_as_text.insert(item) } else { fields.read_as_text.insert(item) };
     }
+    let closed: Vec<usize> = translators.iter().flat_map(|t| t.closed.iter().copied()).collect();
+    for t in &mut translators {
+        t.closes_files = t.files_of(t.id) && closed.iter().any(|&c| world.is_in(t.id, c));
+    }
     let mut errors = errors_of(&mut translators);
     let mut out = Vec::new();
-    for (mut t, (about, procedures)) in translators.into_iter().zip(written) {
+    // The classes of inner programs, for those around them.
+    let mut inner: HashMap<usize, Vec<Vec<String>>> = HashMap::new();
+    let mut notes_inside = Vec::new();
+    for (mut t, (about, procedures)) in translators.into_iter().rev().zip(written) {
         let declarations = t.declarations();
-        if t.errors.is_empty() {
-            out.push(t.class(about, declarations, procedures));
-        } else {
+        if !t.errors.is_empty() {
             errors.extend(t.errors);
+            continue;
+        }
+        let mut classes = inner.remove(&t.id).unwrap_or_default();
+        classes.reverse();
+        let body = [declarations.0, procedures, declarations.1, classes.concat()].concat();
+        notes_inside.append(&mut t.notes);
+        match t.program.parent {
+            Some(outer) => {
+                inner.entry(outer).or_default().push(t.inner_class(&about, body));
+            }
+            None => out.push(t.class(&about, body, std::mem::take(&mut notes_inside))),
         }
     }
+    out.reverse();
     if errors.is_empty() { Ok(out) } else { Err(errors) }
 }
 
@@ -170,12 +202,16 @@ fn key(p: &Position) -> At {
 struct Translator<'a> {
     /// Its index in what knows about all programs.
     id: usize,
-    world: &'a calls::World,
+    world: &'a calls::World<'a>,
     interfaces: Rc<Vec<calls::Interface<'a>>>,
     /// Parameters of other programs which this one sets (`true`) or reads as
     /// a whole.
     demands: Vec<(usize, sem::ItemId, bool)>,
-    program: &'a sem::Program,
+    /// Those which this one cancels, and which have files.
+    closed: Vec<usize>,
+    /// The method `closeFiles` is needed.
+    closes_files: bool,
+    program: &'a nest::Program,
     ir: &'a ir::Program,
     class: String,
     /// The operations of each statement, by its position, in order.
@@ -186,6 +222,9 @@ struct Translator<'a> {
     definitions: HashMap<*const Tree, sem::Definition>,
     comments: comments::Comments,
     fields: data::Fields,
+    /// The names and records of the files of the programs around it, the
+    /// closest one first.
+    outer_files: Vec<(Vec<String>, Vec<Option<sem::ItemId>>)>,
     units: Vec<procedures::Unit>,
     /// The first and last unit of each range which is performed.
     performed: BTreeSet<(usize, usize)>,
@@ -219,7 +258,8 @@ pub const AGAIN: &str = "This PERFORM can be executed again before it has come b
     In Java each one comes back, as with GnuCOBOL; Enterprise COBOL forgets the first one";
 
 impl<'a> Translator<'a> {
-    fn new(id: usize, program: &'a sem::Program, lowered: &'a ir::Program, world: &'a calls::World) -> Translator<'a> {
+    fn new(id: usize, world: &'a calls::World<'a>) -> Translator<'a> {
+        let (program, lowered) = world.all[id];
         let mut operations: HashMap<At, Vec<&ir::Operation>> = HashMap::new();
         let mut ends: HashMap<At, Vec<&ir::End>> = HashMap::new();
         for b in &lowered.blocks {
@@ -228,28 +268,28 @@ impl<'a> Translator<'a> {
             }
             ends.entry(key(&b.end_position)).or_default().push(&b.end);
         }
-        let definition = |r: &sem::Reference| match r.outcome {
-            sem::Outcome::Resolved(t) => Some((Rc::as_ptr(&r.node), t.definition)),
-            _ => None,
-        };
         Translator {
             id,
             world,
             interfaces: Rc::default(),
             demands: Vec::new(),
+            closed: Vec::new(),
+            closes_files: false,
             program,
             ir: lowered,
             class: world.classes[id].clone(),
             operations,
             ends,
-            definitions: program.references.iter().filter_map(definition).collect(),
+            definitions: program.references.iter().map(|(node, d)| (Rc::as_ptr(node), *d)).collect(),
             comments: comments::Comments::of(&program.node),
             fields: data::Fields::default(),
+            outer_files: Vec::new(),
             units: Vec::new(),
             performed: BTreeSet::new(),
             ranges: Vec::new(),
             follows_jumps: false,
-            uses_return_code: false,
+            // Who calls it looks at it.
+            uses_return_code: world.uses_return_code && world.is_called(id),
             counters: Vec::new(),
             value: None,
             wraps: false,
@@ -277,8 +317,17 @@ impl<'a> Translator<'a> {
         }
     }
 
-    fn class(mut self, about: Vec<String>, (fields, classes): (Vec<String>, Vec<String>), procedures: Vec<String>) -> Class {
-        let body: Vec<String> = [fields, procedures, classes].concat();
+    /// The class of a program in another one. It can use the data of that.
+    fn inner_class(&self, about: &[String], body: Vec<String>) -> Vec<String> {
+        let mut lines = vec![String::new()];
+        comments::javadoc(about, "", &mut lines);
+        lines.push(format!("private class {} {{", self.class));
+        lines.extend(without_gaps(body));
+        lines.push("}".into());
+        lines.into_iter().map(|l| if l.is_empty() { l } else { format!("    {l}") }).collect()
+    }
+
+    fn class(self, about: &[String], body: Vec<String>, mut notes: Vec<Error>) -> Class {
         let is_part = |c: char| c.is_alphanumeric() || c == '"';
         let uses = |word: &str| {
             body.iter().any(|l| l.match_indices(word).any(|(i, _)| !l[..i].ends_with(is_part)))
@@ -295,33 +344,31 @@ impl<'a> Translator<'a> {
         if !lines.is_empty() {
             lines.push(String::new());
         }
-        comments::javadoc(&about, "", &mut lines);
+        comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {} {{", self.class));
-        for l in body {
-            // Neither several empty lines, nor any at the start.
-            if !l.is_empty() || lines.last().is_some_and(|l| !l.is_empty() && !l.ends_with('{')) {
-                lines.extend(wrap::wrapped(l));
-            }
-        }
-        while lines.last().is_some_and(String::is_empty) {
-            lines.pop();
-        }
+        lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
         lines.push("}\n".into());
-        self.notes.sort_by_key(|n| (n.position.file.clone(), n.position.line, n.position.column));
-        let files = &self.ir.files;
+        notes.sort_by_key(|n| (n.position.file.clone(), n.position.line, n.position.column));
+        let files = self.lowered_below().flat_map(|l| &l.files);
         Class {
-            name: self.class,
             source: lines.join("\n"),
-            uses_files: !files.is_empty(),
-            uses_keys: files.iter().any(|f| f.keyed.is_some()),
-            uses_sort: files.iter().any(|f| f.is_for_sort),
-            notes: self.notes,
+            uses_files: files.clone().next().is_some(),
+            uses_keys: files.clone().any(|f| f.keyed.is_some()),
+            uses_sort: files.clone().any(|f| f.is_for_sort),
+            notes,
+            name: self.class,
         }
+    }
+
+    /// The intermediate representation of this program, and of those in it.
+    fn lowered_below(&self) -> impl Iterator<Item = &'a ir::Program> + Clone + use<'a> {
+        let (world, id) = (self.world, self.id);
+        (id..world.all.len()).filter(move |&i| world.is_in(i, id)).map(move |i| world.all[i].1)
     }
 
     /// The comment on the class.
     fn about(&mut self) -> Vec<String> {
-        let mut out = self.comments.heading(&self.program.node);
+        let mut out = self.comments.heading(&self.program.node, &self.program.inner);
         if !out.is_empty() {
             out.push(String::new());
         }
@@ -344,4 +391,19 @@ impl<'a> Translator<'a> {
         }
         out
     }
+}
+
+/// Neither several empty lines, nor any at the start or the end. Each line is
+/// one of its own.
+fn without_gaps(body: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for l in body.iter().flat_map(|l| l.split('\n')) {
+        if !l.is_empty() || out.last().is_some_and(|l| !l.is_empty() && !l.ends_with('{')) {
+            out.push(l.to_string());
+        }
+    }
+    while out.last().is_some_and(String::is_empty) {
+        out.pop();
+    }
+    out
 }

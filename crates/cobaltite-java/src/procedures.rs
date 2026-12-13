@@ -50,14 +50,17 @@ pub(crate) enum Jump {
 
 impl Translator<'_> {
     pub fn find_units(&mut self) {
-        let Some(division) = crate::syntax::all_named(&self.program.node, &["procedureDivision"]).into_iter().next()
+        let Some(division) = self.program.named(&["procedureDivision"]).into_iter().next()
         else {
             return;
         };
         if let Some(d) = division.child_named("declaratives") {
             return self.fail(error::<()>(&d, "not supported in Java: DECLARATIVES").unwrap_err());
         }
-        self.fields.methods = Scope::with(&["main", "run", "start", "perform", "execute"]);
+        ["main", "run", "start", "perform", "execute"].iter().for_each(|m| self.fields.methods.reserve(m));
+        if self.files_of(self.id) {
+            self.fields.methods.reserve("closeFiles");
+        }
         self.check_positions(&division);
         self.add_unit(None, &division);
         let mut names = Scope::default();

@@ -10,7 +10,7 @@ use cobaltite_ir::{
 use cobaltite_runtime::{Kind, Repr};
 
 use crate::areas::assigned;
-use crate::data::expression;
+use crate::data::{expression, operand};
 use crate::names::Scope;
 use crate::numbers::{field_type, Num, Type, PRIMARY};
 use crate::places::{literal, number_of};
@@ -251,7 +251,14 @@ impl<'a> Translator<'a> {
     fn operation(&mut self, o: &'a Operation, s: &Rc<Tree>) -> Result<()> {
         match o {
             Operation::Move { from, to } => {
-                for t in to {
+                let mut sources = Vec::new();
+                operand(from, &mut sources);
+                for (i, t) in to.iter().enumerate() {
+                    // COBOL takes what is moved only once.
+                    let is_itself = matches!(from, Operand::Item(p) if t.item == p.item && self.path(p)? == self.path(t)?);
+                    if i + 1 < to.len() && !is_itself && sources.iter().any(|s| self.can_overlap(s, t)) {
+                        return self.no(format!("MOVE to several items, if setting {} can change what is moved", t.name));
+                    }
                     let code = self.moved(from, t)?;
                     self.method.line(code + ";");
                 }
@@ -969,6 +976,9 @@ impl<'a> Translator<'a> {
 
     /// Whether something else than the loop itself can set its item.
     fn is_set_in_loop(&self, item: &Place, s: &Rc<Tree>, v: &Rc<Tree>) -> bool {
+        if self.world.has_aliases(self.id, item) {
+            return true;
+        }
         let is_it = |p: &Place| p.name == item.name && p.address == item.address;
         let own = key(&position(v));
         let setting: HashSet<_> = self
@@ -984,7 +994,9 @@ impl<'a> Translator<'a> {
             .map(|(at, _)| at)
             .chain(self.ends.iter().filter_map(|(at, all)| {
                 let is_passed = |e: &&End| match e {
-                    End::Call { arguments, .. } => arguments.iter().any(|a| overlaps(&a.place, item)),
+                    End::Call { program, arguments, .. } => {
+                        arguments.iter().any(|a| overlaps(&a.place, item)) || self.world.is_changed_by_call(self.id, program, item)
+                    }
                     _ => false,
                 };
                 all.iter().any(is_passed).then_some(at)

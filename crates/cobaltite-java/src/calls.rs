@@ -1,25 +1,27 @@
 //! CALL, and the programs which are called.
 //!
 //! A program which is called is a class with one object, which keeps its data
-//! from one call to the next. Its parameters are fields: who calls it sets
-//! them, and takes back those which the program can change. This is the same
-//! as sharing the storage as long as no two parameters are the same storage,
-//! and no program is called again before it came back; both are refused.
+//! from one call to the next. That of a program in another one is in the object
+//! of the outer one. Its parameters are fields: who calls it sets them, and
+//! takes back those which the program can change. Where that is not the same as
+//! sharing the storage, they do share it: see `sharing.rs`. No program can be
+//! called again before it came back.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
-use cobaltite_ir::{Area, End, Operand, Operation, Place};
+use cobaltite_ir::{End, Operand, Operation, Place};
 use cobaltite_runtime::Kind;
-use cobaltite_semantics as sem;
-use cobaltite_semantics::{ItemId, Section};
+use cobaltite_semantics::ItemId;
 
 use crate::areas::assigned;
 use crate::data::{number_of_item, size_of};
+use crate::nest::Program;
 use crate::places::number_of;
-use crate::statements::{overlaps, Reach};
+use crate::sharing::{parameter_of, Sharing};
+use crate::statements::Reach;
 use crate::stored::{decoded, encoded};
 use crate::syntax::{all_named, body, error, position, unsupported, Result};
 use crate::texts::Text;
@@ -40,18 +42,21 @@ impl<'a> Call<'a> {
 
 /// What the programs have to know of each other.
 #[derive(Default)]
-pub(crate) struct World {
-    /// By the name in upper case.
-    programs: HashMap<String, usize>,
+pub(crate) struct World<'a> {
+    pub all: Vec<(&'a Program, &'a ir::Program)>,
+    /// The program which contains each, if there is one.
+    pub parents: Vec<Option<usize>>,
     pub classes: Vec<String>,
     called: HashSet<usize>,
+    /// In upper case.
     names: Vec<String>,
     /// All which each calls, also through others.
-    reached: Vec<BTreeSet<usize>>,
+    pub reached: Vec<BTreeSet<usize>>,
     /// Those which each can call by a name in an item.
     by_item: Vec<Vec<usize>>,
     /// Some program uses the special register.
-    uses_return_code: bool,
+    pub uses_return_code: bool,
+    pub sharing: Sharing,
 }
 
 /// A parameter of a program.
@@ -62,6 +67,8 @@ struct Parameter {
     name: Option<String>,
     /// It is a `Cobol.Area`.
     is_area: bool,
+    /// It is at the place of what the program is called with.
+    is_shared: bool,
     size: usize,
     /// The program can change it.
     changes: bool,
@@ -69,59 +76,91 @@ struct Parameter {
 
 /// How to call a program.
 pub(crate) struct Interface<'a> {
-    program: &'a sem::Program,
+    program: &'a Program,
     ir: &'a ir::Program,
     parameters: Vec<Parameter>,
 }
 
-impl World {
-    pub fn of(all: &[(&sem::Program, &ir::Program)]) -> std::result::Result<World, Vec<Error>> {
-        let mut out = World::default();
+impl<'a> World<'a> {
+    pub fn of(all: Vec<(&'a Program, &'a ir::Program)>) -> std::result::Result<World<'a>, Vec<Error>> {
         let mut errors = Vec::new();
+        let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), ..World::default() };
         let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "String", "Math", "System", "Object", "Arrays"]);
         for (i, (p, lowered)) in all.iter().enumerate() {
-            if out.programs.insert(lowered.name.to_uppercase(), i).is_some() {
+            let name = lowered.name.to_uppercase();
+            if (0..i).any(|j| out.names[j] == name && out.parents[j] == p.parent) {
                 errors.extend(error::<()>(&p.node, format!("there are several programs {}", lowered.name)).err());
             }
-            out.names.push(lowered.name.to_uppercase());
+            out.names.push(name);
             out.classes.push(classes.add(&names::class_name(&lowered.name)));
             let is_code = |p: &&Place| p.item.is_none() && p.name == "RETURN-CODE";
             out.uses_return_code |= crate::data::places(lowered).iter().any(is_code);
         }
-        let calls = |p: &ir::Program| -> BTreeSet<usize> {
-            let called = p.blocks.iter().filter_map(|b| match &b.end {
-                End::Call { program: Operand::Text(name), .. } => out.find(name),
+        out.all = all;
+        let calls = |i: usize| -> BTreeSet<usize> {
+            let called = out.all[i].1.blocks.iter().filter_map(|b| match &b.end {
+                End::Call { program: Operand::Text(name), .. } => out.find(i, name),
                 _ => None,
             });
             called.collect()
         };
-        let mut direct: Vec<BTreeSet<usize>> = all.iter().map(|(_, p)| calls(p)).collect();
+        let mut direct: Vec<BTreeSet<usize>> = (0..out.all.len()).map(calls).collect();
         // An item can have the name of any program, but those which called
         // this one cannot be called again.
         let by_item = |i: usize| -> Vec<usize> {
             let is_by_item = |b: &ir::Block| matches!(&b.end, End::Call { program: Operand::Item(_), .. });
-            if !all[i].1.blocks.iter().any(is_by_item) {
+            if !out.all[i].1.blocks.iter().any(is_by_item) {
                 return Vec::new();
             }
-            (0..all.len()).filter(|&j| j != i && !reached_from(j, &direct).contains(&i)).collect()
+            out.seen_from(i).into_iter().filter(|&j| !out.is_in(i, j) && !reached_from(j, &direct).contains(&i)).collect()
         };
-        out.by_item = (0..all.len()).map(by_item).collect();
-        direct.iter_mut().zip(&out.by_item).for_each(|(d, more)| d.extend(more));
+        let by_item: Vec<Vec<usize>> = (0..out.all.len()).map(by_item).collect();
+        direct.iter_mut().zip(&by_item).for_each(|(d, more)| d.extend(more));
+        out.by_item = by_item;
         out.called = direct.iter().flatten().copied().collect();
-        for (i, (p, lowered)) in all.iter().enumerate() {
+        for (i, (p, lowered)) in out.all.iter().enumerate() {
             let reached = reached_from(i, &direct);
-            if reached.contains(&i) {
+            // The programs around one are executed as well.
+            if reached.iter().any(|&j| out.is_in(i, j)) {
                 let text = format!("not supported in Java: {} can be called again before it came back", lowered.name);
                 errors.extend(error::<()>(&p.node, text).err());
             }
             out.reached.push(reached);
         }
-        if errors.is_empty() { Ok(out) } else { Err(errors) }
+        if !errors.is_empty() {
+            return Err(errors);
+        }
+        out.find_sharing(&direct);
+        Ok(out)
     }
 
-    fn find(&self, name: &[u8]) -> Option<usize> {
-        let name = String::from_utf8_lossy(name);
-        self.programs.get(&name.trim().to_uppercase()).copied()
+    pub fn is_called(&self, program: usize) -> bool {
+        self.called.contains(&program)
+    }
+
+    /// Which program a name stands for in another one: one in that, a COMMON
+    /// one in those around it, or one which is not in another.
+    fn find(&self, from: usize, name: &[u8]) -> Option<usize> {
+        let name = String::from_utf8_lossy(name).trim().to_uppercase();
+        let one = |around: Option<usize>| {
+            let is_seen = |i: &usize| around.is_none_or(|a| a == from) || self.all[*i].1.is_common;
+            (0..self.all.len()).filter(|&i| self.names[i] == name && self.parents[i] == around).find(is_seen)
+        };
+        let around = std::iter::successors(Some(from), |&i| self.parents[i]);
+        around.map(Some).chain([None]).find_map(one)
+    }
+
+    /// All programs which can be called by their names in another one.
+    fn seen_from(&self, program: usize) -> Vec<usize> {
+        (0..self.all.len()).filter(|&i| self.find(program, self.names[i].as_bytes()) == Some(i)).collect()
+    }
+
+    /// Those which a CALL in a program can be for.
+    pub fn programs_called(&self, program: usize, name: &Operand) -> Vec<usize> {
+        match name {
+            Operand::Text(name) => self.find(program, name).into_iter().collect(),
+            _ => self.by_item[program].clone(),
+        }
     }
 }
 
@@ -137,7 +176,7 @@ fn reached_from(i: usize, direct: &[BTreeSet<usize>]) -> BTreeSet<usize> {
 impl<'a> Translator<'a> {
     /// Whether it is for other programs to call, and not one to start with.
     pub fn is_called(&self) -> bool {
-        self.world.called.contains(&self.id) || !self.ir.parameters.is_empty()
+        self.world.is_called(self.id) || !self.ir.parameters.is_empty() || self.program.parent.is_some()
     }
 
     pub fn calls_others(&self) -> bool {
@@ -152,29 +191,28 @@ impl<'a> Translator<'a> {
 
     pub fn interface(&self) -> Interface<'a> {
         let p = self.program;
-        let mut changed: HashSet<usize> = HashSet::new();
-        for place in changed_places(self.ir) {
-            if let Area::Parameter(n) = place.area {
-                changed.insert(n);
-            }
-        }
-        let parameter = |(n, name): (usize, &String)| {
-            let is_it = |i: &sem::DataItem| {
-                i.section == Section::Linkage
-                    && i.parent.is_none()
-                    && i.name.as_ref().is_some_and(|x| x.eq_ignore_ascii_case(name))
-            };
-            let item = p.items.iter().position(is_it).expect("was found for the header");
+        let sharing = &self.world.sharing;
+        let parameter = |(n, &(_, changes)): (usize, &(bool, bool))| {
+            let item = parameter_of(p, self.ir, n).expect("was found for the header");
             let area = self.fields.areas.at(item).map(|a| self.fields.areas.area(a));
             Parameter {
                 item,
                 name: area.map(|a| &a.name).or(self.fields.names.get(&item)).cloned(),
                 is_area: area.is_some(),
+                is_shared: sharing.shared[self.id].contains(&n),
                 size: area.map_or(size_of(&p.items[item]), |a| a.size),
-                changes: changed.contains(&n),
+                changes,
             }
         };
-        Interface { program: p, ir: self.ir, parameters: self.ir.parameters.iter().enumerate().map(parameter).collect() }
+        Interface { program: p, ir: self.ir, parameters: sharing.parameters[self.id].iter().enumerate().map(parameter).collect() }
+    }
+
+    /// The object of a program, as this one finds it.
+    fn object_of(&self, id: usize) -> String {
+        match self.world.parents[id] {
+            Some(_) => self.fields.programs[&id].clone(),
+            None => format!("{}.program", self.world.classes[id]),
+        }
     }
 
     pub fn call_program(&mut self, s: &Rc<Tree>) -> Result<Reach> {
@@ -200,7 +238,7 @@ impl<'a> Translator<'a> {
             Operand::Item(name) => return self.call_by_item(s, name, &call),
             _ => return unsupported(s),
         };
-        let Some(id) = self.world.find(called) else {
+        let Some(id) = self.world.find(self.id, called) else {
             let name = String::from_utf8_lossy(called);
             return self.no(format!("CALL of {}, which is not among the given programs", name.trim()));
         };
@@ -240,11 +278,12 @@ impl<'a> Translator<'a> {
             return self.no("CALL of a program whose name is in an item, with both ON EXCEPTION and NOT ON EXCEPTION");
         }
         let names = &self.world.names;
+        let seen = self.world.seen_from(self.id);
         let (here, not_here): (Vec<usize>, Vec<usize>) =
-            (0..names.len()).partition(|i| self.world.by_item[self.id].contains(i) && self.fits(*i, call));
+            seen.into_iter().partition(|i| self.world.by_item[self.id].contains(i) && self.fits(*i, call));
         let all = |of: &[usize]| of.iter().map(|&i| names[i].as_str()).collect::<Vec<_>>();
         let mut note = format!("this can call {}", if here.is_empty() { "nothing".into() } else { all(&here).join(", ") });
-        if not_here.len() > 1 {
+        if not_here.iter().any(|&i| !self.world.is_in(self.id, i)) {
             note += &format!("; {} cannot be called from here, or need other items", all(&not_here).join(", "));
         }
         self.note(note + ". Programs which were not given are not found");
@@ -262,7 +301,9 @@ impl<'a> Translator<'a> {
         }
         let fail = |why: &str| format!("throw new IllegalStateException({text} + \" {why}\");");
         let cases = not_here.iter().map(|&i| format!("\"{}\"", self.world.names[i])).collect::<Vec<_>>().join(", ");
-        self.method.line(format!("case {cases} -> {}", fail("cannot be called here")));
+        if !cases.is_empty() {
+            self.method.line(format!("case {cases} -> {}", fail("cannot be called here")));
+        }
         let reach = match &other {
             Some(_) => {
                 self.method.open("default ->");
@@ -285,30 +326,19 @@ impl<'a> Translator<'a> {
         let interfaces = self.interfaces.clone();
         let to = &interfaces[id];
         let name = &self.world.names[id];
-        if to.ir.is_initial && !to.ir.files.is_empty() {
-            return self.no(format!("CALL of {name}, which is INITIAL and has files"));
-        }
         let copy_of = |p: &Place| call.copy_of(p);
-        let passed = call.arguments.iter().zip(&to.parameters).map(|(a, p)| (&a.place, p));
-        let passed: Vec<(&Place, &Parameter)> = passed.filter(|(_, p)| p.name.is_some()).collect();
-        for (i, (a, x)) in passed.iter().enumerate() {
-            for (b, y) in &passed[i + 1..] {
-                let are_shared = copy_of(a).is_none() && copy_of(b).is_none() && self.can_overlap(a, b);
-                if are_shared && (x.changes || y.changes) {
-                    return self.no(format!("CALL with {} and {}, which can be the same storage", a.name, b.name));
-                }
-            }
-        }
+        // The program gets the storage, and so also what is after the last
+        // occurrence of an OCCURS DEPENDING ON.
+        let passed = call.arguments.iter().zip(&to.parameters).filter(|(_, p)| p.name.is_some());
+        let passed: Vec<(Place, &Parameter)> = passed.map(|(a, p)| (Place { cut: None, ..a.place.clone() }, p)).collect();
 
         let class = self.world.classes[id].clone();
-        let mut object = format!("{class}.program");
-        if !passed.is_empty() || self.world.uses_return_code {
+        let mut object = self.object_of(id);
+        let is_outer = self.world.parents[id].is_none();
+        if is_outer && (!passed.is_empty() || self.world.uses_return_code) {
             object = self.method.names.add(&names::camel(name));
             self.method.line(format!("{class} {object} = {class}.program;"));
         }
-        // The program gets the storage, and so also what is after the last
-        // occurrence of an OCCURS DEPENDING ON.
-        let passed: Vec<(Place, &Parameter)> = passed.into_iter().map(|(a, p)| (Place { cut: None, ..a.clone() }, p)).collect();
         for (a, p) in &passed {
             let code = match copy_of(a) {
                 Some(Operand::Item(from)) => self.pass(id, p, from, &object)?,
@@ -316,44 +346,53 @@ impl<'a> Translator<'a> {
                     let text = self.text(from, 1)?;
                     self.give(id, p, a, text, &object)?
                 }
-                None => self.pass(id, p, a, &object)?,
+                None => match self.shared_storage(p, a)? {
+                    Some(area) => format!("{object}.{}.shareWith({area})", p.name.as_ref().expect("a parameter which is used")),
+                    None => self.pass(id, p, a, &object)?,
+                },
             };
             self.method.line(code + ";");
         }
         self.method.line(format!("{object}.run();"));
-        if self.world.uses_return_code {
+        if self.world.uses_return_code && is_outer {
             self.uses_return_code = true;
             self.method.line(format!("returnCode = {object}.returnCode;"));
         }
         for (a, p) in &passed {
-            if p.changes && copy_of(a).is_none() {
+            if p.changes && copy_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
                 let code = self.take_back(id, p, a, &object)?;
                 self.method.line(code + ";");
             }
         }
         if to.ir.is_initial {
-            self.method.line(format!("{class}.program = new {class}();"));
+            self.start_anew(id);
         }
         Ok(())
+    }
+
+    /// The next call of a program starts with its data as they were at first.
+    fn start_anew(&mut self, id: usize) {
+        let object = self.object_of(id);
+        if self.files_of(id) {
+            self.closed.push(id);
+            self.method.line(format!("{object}.closeFiles();"));
+        }
+        self.method.line(format!("{object} = new {}();", self.world.classes[id]));
     }
 
     /// Whether two places can be the same storage, whatever their subscripts
     /// are.
     pub fn can_overlap(&self, a: &Place, b: &Place) -> bool {
-        overlaps(&self.extent(a), &self.extent(b))
+        self.world.can_overlap(self.id, a, b)
     }
 
-    /// All which it can be, whatever its subscripts are: the whole table.
-    fn extent(&self, p: &Place) -> Place {
-        let mut out = Place { subscripts: Vec::new(), ..p.clone() };
-        let Some(item) = p.item.filter(|_| !p.subscripts.is_empty()) else { return out };
-        let items = &self.program.items;
-        let table = self.fields.chain(self.program, item).into_iter().find(|&i| items[i].occurs.is_some());
-        if let (Some(table), Some(inner)) = (table.and_then(|t| items[t].layout), items[item].layout) {
-            out.address = p.address + table.offset as usize - inner.offset as usize;
-            out.size = (table.size * table.occurrences) as usize;
+    /// The `Cobol.Area` with an item, if the parameter is to be the same.
+    fn shared_storage(&mut self, p: &Parameter, a: &Place) -> Result<Option<String>> {
+        let Some(item) = a.item.filter(|&i| p.is_shared && self.is_viewed(i)) else { return Ok(None) };
+        if p.size > a.size {
+            return self.no(format!("CALL with {}, which is shorter than the parameter", a.name));
         }
-        out
+        self.area_of(item, a).map(Some)
     }
 
     /// Gives the parameter what is in an item.
@@ -385,7 +424,10 @@ impl<'a> Translator<'a> {
         let code = if size < text.size { format!("Cobol.part({}, {}, 1, {size})", text.code, text.size) } else { text.code };
         let target = format!("{object}.{}", p.name.as_ref().expect("a parameter which is used"));
         if p.is_area {
-            return Ok(format!("{target}.set({code})"));
+            return Ok(match p.is_shared {
+                true => format!("{target}.shareWith(new Cobol.Area({size}, {code}))"),
+                false => format!("{target}.set({code})"),
+            });
         }
         if i.is_group() {
             self.demands.push((id, p.item, true));
@@ -438,28 +480,64 @@ impl<'a> Translator<'a> {
     }
 
     pub fn cancel(&mut self, s: &Rc<Tree>) -> Result<()> {
-        let interfaces = self.interfaces.clone();
         for o in self.operations(s) {
             let Operation::Cancel { programs } = o else { return unsupported(s) };
             for p in programs {
-                let id = match p {
-                    Operand::Text(name) => self.world.find(name),
-                    _ => None,
+                let name = match p {
+                    Operand::Text(name) => name,
+                    Operand::Item(name) => {
+                        self.cancel_by_item(name)?;
+                        continue;
+                    }
+                    _ => return unsupported(s),
                 };
-                let Some(id) = id else { return unsupported(s) };
-                let name = &interfaces[id].ir.name;
-                if id == self.id || self.world.reached[id].contains(&self.id) {
-                    return self.no(format!("CANCEL of {name}, which can be active here"));
+                let Some(id) = self.world.find(self.id, name) else {
+                    let name = String::from_utf8_lossy(name);
+                    self.note(format!("CANCEL of {} is left out, as it is not among the given programs", name.trim()));
+                    continue;
+                };
+                if self.can_be_active(id) {
+                    return self.no(format!("CANCEL of {}, which can be active here", self.world.names[id]));
                 }
-                if !interfaces[id].ir.files.is_empty() {
-                    return self.no(format!("CANCEL of {name}, which has files"));
-                }
-                let class = &self.world.classes[id];
-                let line = format!("{class}.program = new {class}();");
-                self.method.line(line);
+                self.start_anew(id);
             }
         }
         Ok(())
+    }
+
+    /// A `switch` with all programs whose name the item can have.
+    fn cancel_by_item(&mut self, name: &Place) -> Result<()> {
+        let names = &self.world.names;
+        let (active, others): (Vec<usize>, Vec<usize>) =
+            self.world.seen_from(self.id).into_iter().partition(|&i| self.can_be_active(i));
+        let text = self.text_of(name)?.code;
+        self.method.open(&format!("switch (Cobol.upperCase({text}.trim()))"));
+        for &id in &others {
+            self.method.open(&format!("case \"{}\" ->", names[id]));
+            self.start_anew(id);
+            self.method.close("");
+        }
+        let cases = active.iter().map(|&i| format!("\"{}\"", names[i])).collect::<Vec<_>>().join(", ");
+        if !cases.is_empty() {
+            self.method.line(format!("case {cases} -> throw new IllegalStateException({text} + \" cannot be cancelled here\");"));
+        }
+        self.method.line("default -> { }");
+        self.method.close("");
+        self.note("CANCEL of programs which were not given does nothing".into());
+        Ok(())
+    }
+
+    /// Whether a program can be one which is executed while this one is.
+    fn can_be_active(&self, id: usize) -> bool {
+        let world = self.world;
+        let is_around = |i: usize| world.is_in(self.id, i) || world.reached[i].contains(&self.id);
+        (0..world.all.len()).any(|i| world.is_in(i, id) && is_around(i))
+    }
+
+    /// Whether a program, or one in it, has files.
+    pub fn files_of(&self, id: usize) -> bool {
+        let world = self.world;
+        (0..world.all.len()).any(|i| world.is_in(i, id) && world.all[i].1.files.iter().any(|f| f.outer.is_none()))
     }
 }
 

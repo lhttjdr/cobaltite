@@ -3,10 +3,11 @@
 
 use cobaltite_ir::Place;
 use cobaltite_runtime::{Decimal, Number, Repr, SignPlace};
-use cobaltite_semantics::{ItemId, Program};
+use cobaltite_semantics::ItemId;
 
 use crate::areas::{assigned, text_of_number};
 use crate::data::{is_text, number_of_item, size_of};
+use crate::nest::Program;
 use crate::numbers::{constant, field_type, shown, Type};
 use crate::places::number_of;
 use crate::syntax::{error, Result};

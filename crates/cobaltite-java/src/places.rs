@@ -23,7 +23,8 @@ impl Translator<'_> {
                 self.uses_return_code = true;
                 return Ok("returnCode".into());
             }
-            return match self.fields.indexes.get(&p.name) {
+            let owner = self.world.owner(self.id, p.area);
+            return match self.fields.indexes.get(&(owner, p.name.clone())) {
                 Some(n) => Ok(n.clone()),
                 None => self.no(&p.name),
             };
@@ -55,7 +56,7 @@ impl Translator<'_> {
     }
 
     /// From 1 in COBOL, and from 0 in Java.
-    fn index(&mut self, e: &Expression) -> Result<String> {
+    pub fn index(&mut self, e: &Expression) -> Result<String> {
         let (base, offset) = match e {
             Expression::Binary { operator: Operator::Add, left, right, .. } => (&**left, literal(right)),
             Expression::Binary { operator: Operator::Subtract, left, right, .. } => (&**left, literal(right).map(|n| -n)),

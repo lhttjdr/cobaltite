@@ -13,7 +13,7 @@ use cobaltite_semantics::{Definition, ItemId};
 use crate::data::{is_inside, is_text, number_of_item, size_of};
 use crate::places::number_of;
 use crate::statements::Reach;
-use crate::syntax::{all_named, body, error, unsupported, Result};
+use crate::syntax::{body, error, unsupported, Result};
 use crate::texts::{quoted, Text};
 use crate::{comments, Translator};
 
@@ -23,26 +23,25 @@ impl Translator<'_> {
     pub fn find_passing_records(&mut self) {
         let p = self.program;
         let mut direct: Vec<Rc<Tree>> = Vec::new();
-        for s in all_named(&p.node, &["writeStatement", "rewriteStatement", "releaseStatement"]) {
+        for s in p.named(&["writeStatement", "rewriteStatement", "releaseStatement"]) {
             let has_from = self.operations(&s).iter().any(|o| matches!(o, Operation::Move { .. }));
             direct.extend(s.child_named("recordName").filter(|_| has_from));
         }
         // The keys of SORT need no field either.
-        for s in all_named(&p.node, &["sortStatement", "mergeStatement"]) {
+        for s in p.named(&["sortStatement", "mergeStatement"]) {
             direct.extend(s.children_named("key"));
         }
         let mut others: HashSet<ItemId> = HashSet::new();
-        for r in &p.references {
-            let item = match self.definition(&r.node) {
-                Some(Definition::Item(i)) => i,
-                Some(Definition::Condition(c)) => p.conditions[c].item,
+        let elsewhere = p.references.iter().filter(|(name, _)| !direct.iter().any(|d| is_inside(name, d)));
+        for d in elsewhere.map(|(_, d)| d).chain(&p.used_inside) {
+            let item = match *d {
+                Definition::Item(i) => i,
+                Definition::Condition(c) => p.conditions[c].item,
                 _ => continue,
             };
-            if !direct.iter().any(|d| is_inside(&r.node, d)) {
-                others.insert(self.fields.chain(p, item)[0]);
-            }
+            others.insert(self.fields.chain(p, item)[0]);
         }
-        for &r in p.files.iter().flat_map(|f| &f.records) {
+        for &r in p.files.iter().flat_map(|f| &f.records).filter(|&&r| p.has(r)) {
             let i = &p.items[r];
             if !others.contains(&r) && (i.is_group() || is_text(i)) {
                 self.fields.passing.insert(r);
@@ -52,7 +51,15 @@ impl Translator<'_> {
 
     /// The fields for the files, and which record each has.
     pub fn find_files(&mut self, used: &HashSet<ItemId>) {
+        self.fields.files.clear();
+        self.fields.file_records.clear();
         for (f, file) in self.program.files.iter().zip(&self.ir.files) {
+            if let Some((up, there)) = file.outer {
+                let (files, records) = &self.outer_files[up - 1];
+                self.fields.files.push(files[there].clone());
+                self.fields.file_records.push(records[there]);
+                continue;
+            }
             let name = self.fields.top.add_item(&file.name);
             self.fields.files.push(name);
             let records: Vec<ItemId> = f.records.iter().copied().filter(|r| used.contains(r)).collect();
@@ -74,7 +81,7 @@ impl Translator<'_> {
     }
 
     pub fn declare_files(&mut self, out: &mut Vec<String>) {
-        for (id, file) in self.ir.files.iter().enumerate() {
+        for (id, file) in self.ir.files.iter().enumerate().filter(|(_, f)| f.outer.is_none()) {
             let Operand::Text(assigned) = &file.assigned else { continue };
             let (kind, more) = match &file.keyed {
                 Some(k) => self.keyed_file(id, k),

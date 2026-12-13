@@ -23,11 +23,14 @@ interpreter decides what is right, and the tests compare with it.
 
 `translate()` gets all programs at once, as they can call each other:
 
-1. All are lowered; nested programs and dialects other than IBM are refused.
+1. All are lowered; dialects other than IBM are refused. The items of all programs
+   in a source unit get numbers which none of the others has (`nest.rs`).
 2. `World` (`calls.rs`) has the names, the classes, and who calls whom.
-   Recursion is refused.
-3. The units (`procedures.rs`) and the fields (`data.rs`) of all are found.
-4. The methods are written. Only then it is known which groups are used as a
+   Recursion is refused. It also finds which parameters share storage
+   (`sharing.rs`).
+3. The units (`procedures.rs`) and the fields (`data.rs`) of all are found, those
+   of a nested program after the ones around it.
+4. The methods are written, those of nested programs first. Only then it is known which groups are used as a
    whole, and so need `text()` and `set()` (`stored.rs`).
 5. The declarations and the classes are written.
 
@@ -43,15 +46,27 @@ interpreter decides what is right, and the tests compare with it.
   (`AGAIN`) tells of it.
 - **CALL:** a called class has one object, `program`, as it keeps its data
   between calls. Parameters are its fields: the caller sets them, calls `run()`,
-  and takes back those which can be changed there. This is copying, not sharing,
-  so parameters which overlap are refused.
+  and takes back those which can be changed there. That is a copy, which is as good
+  as the storage itself while nothing else can see it.
+- **Parameters which share storage:** if the same storage is passed twice, or is also
+  GLOBAL for a program which is called, and one of them changes it, then both are
+  a `Cobol.Area`, and the parameter gets the place of the other one with
+  `shareWith`.
+- **Nested programs** are inner classes, with one object in the program around
+  them. So they use GLOBAL data as fields, like that one does. No name is used
+  twice in a source unit, apart from `run` and `closeFiles`.
+- **CANCEL** makes a new object. Files of the program are closed before, with
+  `closeFiles()`. If the name is in an item it is a `switch`, as for `CALL`.
+- **MOVE to several items** takes what is moved again for each of them. It is refused
+  if setting one of them can change that.
 - **CALL of a name in an item** is a `switch` with all given programs whose
   parameters fit, and which cannot be active already. A note names them.
 - **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`.
 - **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
 - **ON EXCEPTION** is left out, with a note: the programs are all there.
-- **RETURN-CODE** is handed on after each call if any of the programs uses it.
+- **RETURN-CODE** is one field for a program and those in it. Otherwise it is handed
+  on after each call if any of the programs uses it.
 - **Files:** `read()` gives null at the end. A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field.
 - **Files with keys** are a `KeyedFile` (`keyed.rs`), which is told the key and then
@@ -83,9 +98,9 @@ interpreter decides what is right, and the tests compare with it.
 
 ## Tests
 
-`programs.rs`, `files_and_calls.rs` and `keyed_and_sorted.rs` have programs for each
+`programs.rs`, `files_and_calls.rs`, `nested_and_shared.rs` and `keyed_and_sorted.rs` have programs for each
 feature, and also compare whole classes as text. `random.rs` makes programs with
 random data, strings, control flow, records, records with several descriptions or
-lengths, and files with keys; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
+lengths, nested programs, and files with keys; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
 programs with the note `AGAIN` are compared with GnuCOBOL; without it they are
 left out.

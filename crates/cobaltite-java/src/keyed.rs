@@ -1,11 +1,11 @@
 //! Indexed and relative files. `KeyedFile.at` tells by a key, or by a number,
 //! which record is meant.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Access, Expression, FileId, Keyed, Operation, Reading, Start};
+use cobaltite_ir::{Access, Area, Expression, FileId, Keyed, Operation, Reading, Start};
 use cobaltite_runtime::files::Organization;
 use cobaltite_semantics::ItemId;
 
@@ -20,31 +20,45 @@ impl<'a> Translator<'a> {
     /// The items which have the values of keys by which a file is read, with
     /// the address of their record.
     pub fn find_keys(&mut self, used: &HashSet<ItemId>) -> Vec<(ItemId, usize)> {
-        let mut out = Vec::new();
-        for b in &self.ir.blocks {
-            for (o, _) in &b.operations {
-                let (file, key, length) = match o {
-                    Operation::Read { file, by: Reading::Key(key), .. } => (*file, *key, None),
-                    Operation::Start { file, key, length, .. } => (*file, *key, Some(*length)),
-                    Operation::Delete { file, .. } if self.is_direct(*file) => (*file, 0, None),
+        let (mut out, mut keys, mut errors) = (Vec::new(), HashMap::new(), Vec::new());
+        for (id, l) in self.programs_below() {
+            for (o, _) in l.blocks.iter().flat_map(|b| &b.operations) {
+                let (file, key, length) = match *o {
+                    Operation::Read { file, by: Reading::Key(key), .. } => (file, key, None),
+                    Operation::Start { file, key, length, .. } => (file, key, Some(length)),
+                    Operation::Delete { file, .. } => (file, 0, None),
                     _ => continue,
                 };
+                let (owner, file) = self.home_of(id, file);
+                if owner != self.id || (matches!(o, Operation::Delete { .. }) && !self.is_direct(file)) {
+                    continue;
+                }
                 let description = &self.ir.files[file];
                 let Some(place) = description.keyed.as_ref().and_then(|k| k.keys.get(key)).map(|k| &k.place) else { continue };
                 let length = length.unwrap_or(place.len());
                 match self.item_at(file, place.start, length, used) {
                     Some(item) => {
-                        self.fields.keys.insert((file, key, length), item);
+                        keys.insert((self.id, file, key, length), item);
                         out.push((item, description.record.address));
                     }
                     None => {
                         let text = format!("not supported in Java: the key of {}, which no item has", description.name);
-                        self.fail(error::<()>(&self.program.files[file].name_node, text).unwrap_err());
+                        errors.extend(error::<()>(&self.program.files[file].name_node, text).err());
                     }
                 }
             }
         }
+        self.fields.keys.extend(keys);
+        errors.into_iter().for_each(|e| self.fail(e));
         out
+    }
+
+    /// The program which has a file, and which one it is there.
+    fn home_of(&self, program: usize, file: FileId) -> (usize, FileId) {
+        match self.world.all[program].1.files[file].outer {
+            Some((up, there)) => (self.world.owner(program, Area::Outer(up)), there),
+            None => (program, file),
+        }
     }
 
     /// An item in the records of a file, if possible one which is used anyway.
@@ -103,7 +117,8 @@ impl<'a> Translator<'a> {
     pub fn at_key(&mut self, file: FileId, key: usize, length: Option<usize>) -> Result<String> {
         let keyed = self.keyed(file).expect("has keys");
         let Some(k) = keyed.keys.get(key) else { return self.at_number(file) };
-        let item = self.fields.keys[&(file, key, length.unwrap_or(k.place.len()))];
+        let (owner, there) = self.home_of(self.id, file);
+        let item = self.fields.keys[&(owner, there, key, length.unwrap_or(k.place.len()))];
         let value = self.bytes_of(&self.place_of_item(item))?.full;
         Ok(if key == 0 { format!("at({value}).") } else { format!("at(\"{}\", {value}).", self.key_name(file, key)) })
     }

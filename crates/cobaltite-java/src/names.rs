@@ -80,6 +80,11 @@ impl Scope {
         Scope(names.iter().map(|n| n.to_string()).collect())
     }
 
+    /// For a name which nothing else can have.
+    pub fn reserve(&mut self, name: &str) {
+        self.0.insert(name.to_string());
+    }
+
     fn is_free(&self, name: &str) -> bool {
         !self.0.contains(name) && !RESERVED.contains(&name)
     }

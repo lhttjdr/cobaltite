@@ -1015,15 +1015,18 @@ final class Cobol {
         return Arrays.stream(array).mapToObj(text).collect(Collectors.joining());
     }
 
-    /** Puts a new object into each place of an array. */
     /**
      * Storage which is looked at in several ways. It has the characters which
      * the items are in COBOL. Classes for one of these ways have methods to
      * get and set items in it. Positions are from 1.
      */
     static class Area {
+        /** What it is a part of. If that is at another place then this is too. */
+        private Area of;
+        /** Where it starts in that. */
+        private int start;
+        /** Only if it is not a part of another one. */
         private final char[] all;
-        private final int start;
         private final int size;
 
         Area(int size) {
@@ -1032,7 +1035,6 @@ final class Cobol {
 
         Area(int size, String text) {
             this.all = new char[size];
-            this.start = 0;
             this.size = size;
             put(1, size, text);
         }
@@ -1044,9 +1046,19 @@ final class Cobol {
 
         private Area(Area other, int position, int size) {
             checkPart(other.size, position, size);
-            this.all = other.all;
-            this.start = other.start + position - 1;
+            this.all = null;
+            this.of = other;
+            this.start = position - 1;
             this.size = size;
+        }
+
+        /**
+         * From now on this is the same storage as the start of another one,
+         * which can be longer. It is for parameters.
+         */
+        final void shareWith(Area other) {
+            checkPart(other.size, 1, size);
+            of = other;
         }
 
         /** A part of it, which is still the same storage. */
@@ -1056,7 +1068,12 @@ final class Cobol {
 
         /** All of it. */
         final String text() {
-            return new String(all, start, size);
+            int at = 0;
+            Area a = this;
+            for (; a.of != null; a = a.of) {
+                at += a.start;
+            }
+            return new String(a.all, at, size);
         }
 
         final void set(String text) {
@@ -1070,10 +1087,16 @@ final class Cobol {
 
         final void put(int position, int size, String text) {
             checkPart(this.size, position, size);
-            pad(text, size).getChars(0, size, all, start + position - 1);
+            int at = position - 1;
+            Area a = this;
+            for (; a.of != null; a = a.of) {
+                at += a.start;
+            }
+            pad(text, size).getChars(0, size, a.all, at);
         }
     }
 
+    /** Puts a new object into each place of an array. */
     static <T> T[] table(T[] array, Supplier<T> make) {
         for (int i = 0; i < array.length; i++) {
             array[i] = make.get();
