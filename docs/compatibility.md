@@ -115,7 +115,7 @@ others, which store binary items in other sizes.
 | Code which is never executed | `check` | ✔ |
 | Values never used, items without a value | `check` | ✔ |
 | Calls between programs | `check` with several files | ✔ in projects |
-| Types of operands | ⏳ | ⏳ |
+| Items and constants of the wrong type or length | `check` | ✔ |
 | Flow of control | `flow`, as text | ✔ as a diagram |
 | Where items are set and used | `uses` | ◐ references, without telling which |
 | Flow of data to files, tables, screens and programs | ✘ | ✔ as a diagram |

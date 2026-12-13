@@ -33,7 +33,9 @@ Commands:
   check <source>...                Report names which are not defined or
                                    ambiguous, wrong data descriptions, code
                                    which is never executed, values which are
-                                   never used, and items without a value;
+                                   never used, items without a value, and
+                                   items and constants of the wrong type or
+                                   length for what is done with them;
                                    also calls between the given files with
                                    arguments which do not fit.
                                    Uncertain ones may be due to missing

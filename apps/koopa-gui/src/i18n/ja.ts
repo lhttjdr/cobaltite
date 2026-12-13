@@ -1,5 +1,24 @@
 import type { Messages } from "./en";
 
+/** What the backend calls the types of items. */
+const types: Record<string, string> = {
+  "a group": "集団項目",
+  alphabetic: "英字項目",
+  alphanumeric: "英数字項目",
+  "alphanumeric-edited": "英数字編集項目",
+  numeric: "数字項目",
+  "floating point": "浮動小数点項目",
+  "numeric-edited": "数字編集項目",
+  national: "日本語項目",
+  "a pointer": "ポインター",
+  "an index": "指標",
+  "a number with decimals": "小数部のある数字項目",
+  binary: "2 進項目",
+  "packed decimal": "パック 10 進項目",
+};
+const type = (name: string): string => types[name] ?? name;
+const lost: Record<string, string> = { "its sign": "符号", decimals: "小数部", "leading digits": "上位の桁" };
+
 export const ja: Messages = {
   languageName: "日本語",
 
@@ -351,6 +370,36 @@ export const ja: Messages = {
       const form: Record<string, string> = { DISPLAY: "DISPLAY", binary: "2 進", "packed decimal": "パック 10 進", "floating point": "浮動小数点" };
       return `${a} の格納形式は${form[x]}ですが、${p} の ${q} は${form[y]}です`;
     }],
+    [/^(.+) is (.+), so it cannot be moved to (.+), which is (.+)$/, (a, x, b, y) => `${a} は${type(x)}なので、${b}(${type(y)})に転記できません`],
+    [/^(.+) is (.+), which not all compilers can move to (.+), which is (.+)$/, (a, x, b, y) => `${a} は${type(x)}です。${b}(${type(y)})に転記できないコンパイラーがあります`],
+    [/^(.+) cannot be moved to (.+), which is a pointer$/, (a, b) => `${a} はポインター ${b} に転記できません`],
+    [/^Not all compilers can move (.+) to (.+), which is (.+)$/, (a, b, y) => `${a} を ${b}(${type(y)})に転記できないコンパイラーがあります`],
+    [/^(.+) is not a number, but it is moved to (.+), which is (.+)$/, (a, b, y) => `${a} は数値ではありませんが、${b}(${type(y)})に転記されています`],
+    [/^(.+) loses (its sign|decimals|leading digits) in (.+)$/, (a, what, b) => `${a} を ${b} に入れると${lost[what]}が失われます`],
+    [/^(.+) does not fit in (.+), which has (\d+) characters?$/, (a, b, n) => `${a} は ${b} に収まりません(${n} 文字まで)`],
+    [/^(.+) is not a number, so it cannot be used in arithmetic$/, (a) => `${a} は数値ではないため、演算に使用できません`],
+    [/^(.+) is (.+), so it cannot be used in (arithmetic|STRING)$/, (a, x, where) => `${a} は${type(x)}なので、${where === "STRING" ? "STRING" : "演算"}に使用できません`],
+    [/^(.+) is (.+), so it cannot get the result of arithmetic$/, (a, x) => `${a} は${type(x)}なので、演算結果を格納できません`],
+    [/^(.+) is a pointer, which not all compilers can calculate with$/, (a) => `${a} はポインターです。ポインターで演算できないコンパイラーがあります`],
+    [/^(.+) is (.+), which not all compilers can use in STRING$/, (a, x) => `${a} は${type(x)}です。STRING に使用できないコンパイラーがあります`],
+    [/^(.+) is (.+), but has to be an integer$/, (a, x) => `${a} は${type(x)}ですが、ここでは整数でなければなりません`],
+    [/^(.+) is not in a table, so it cannot have subscripts$/, (a) => `${a} は表の要素ではないため、添字を付けられません`],
+    [/^(.+) needs (\d+) subscripts?, but has (none|\d+)$/, (a, n, m) => `${a} には添字が ${n} 個必要ですが、${m === "none" ? "指定されていません" : `${m} 個指定されています`}`],
+    [/^(.+) has no occurrence (\d+), only 1 to (\d+)$/, (a, n, m) => `${a} に ${n} 番目の要素はありません(1 から ${m} まで)`],
+    [/^the length of a part of (.+) cannot be 0$/, (a) => `${a} の部分参照の長さを 0 にすることはできません`],
+    [/^(.+) is not within (.+), which has (\d+) characters?$/, (p, a, n) => `${p} は ${a} の範囲(${n} 文字)を超えています`],
+    [/^(.+) is (.+), so it cannot be compared with (.+), which is (.+)$/, (a, x, b, y) => `${a} は${type(x)}なので、${b}(${type(y)})と比較できません`],
+    [/^(.+) is (.+), which not all compilers can compare with (.+), which is (.+)$/, (a, x, b, y) => `${a} は${type(x)}です。${b}(${type(y)})と比較できないコンパイラーがあります`],
+    [/^(.+) is (.+), so it cannot be compared with (.+)$/, (a, x, b) => `${a} は${type(x)}なので、${b} と比較できません`],
+    [/^(.+) is (.+), which not all compilers can compare with (.+)$/, (a, x, b) => `${a} は${type(x)}です。${b} と比較できないコンパイラーがあります`],
+    [/^(.+) can never be equal to (.+)$/, (a, b) => `${a} が ${b} と等しくなることはありません`],
+    [/^(.+) and (.+) have to be of the same length, not (\d+) and (\d+)$/, (a, b, n, m) => `${a} と ${b} は同じ長さでなければなりませんが、${n} と ${m} です`],
+    [/^(.+) is numeric, but (.+), a value of (.+), is not a number$/, (a, v, c) => `${a} は数字項目ですが、${c} の値 ${v} は数値ではありません`],
+    [/^(.+) is numeric, but its VALUE (.+) is not a number$/, (a, v) => `${a} は数字項目ですが、VALUE の ${v} は数値ではありません`],
+    [/^(.+) cannot have the value (.+) of (.+)$/, (a, v, c) => `${a} が ${c} の値 ${v} になることはありません`],
+    [/^(.+) is not signed, so its VALUE cannot be (.+)$/, (a, v) => `${a} には符号がないため、VALUE を ${v} にすることはできません`],
+    [/^(.+) is alphabetic, so its VALUE cannot be (.+)$/, (a, v) => `${a} は英字項目なので、VALUE を ${v} にすることはできません`],
+    [/^Not all compilers can use (.+) as VALUE of (.+), which is numeric-edited$/, (v, a) => `${a} は数字編集項目です。VALUE に ${v} を指定できないコンパイラーがあります`],
     [/^of table (.+)$/, (n) => `表 ${n} の指標`],
     [/^(?:Missing copybook (.+) in null|The copybook (.+) was not found)$/, (a, b) => `コピー句 ${a ?? b} が見つかりません`],
     [/^Missing SQL include file (.+)$/, (n) => `SQL INCLUDE ファイル ${n} が見つかりません`],

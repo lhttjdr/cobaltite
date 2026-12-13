@@ -10,7 +10,8 @@
 //! * where data items are given a value, and where that is used
 //!   ([`Program::uses`]);
 //! * what it calls other programs with ([`Program::calls`]), and what it
-//!   does when called itself ([`Program::entries`]). See [`calls`].
+//!   does when called itself ([`Program::entries`]). See [`calls`];
+//! * whether items are of the right type for what is done with them.
 //!
 //! Koopa is an island parser, and copybooks may be missing. What cannot be
 //! known for sure is left out (a `None` layout) or reported as uncertain
@@ -30,6 +31,7 @@ pub mod picture;
 mod resolve;
 pub mod storage;
 mod syntax;
+mod types;
 mod uses;
 
 use std::collections::HashMap;
@@ -427,5 +429,6 @@ pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
         model.programs[id].calls = calls::find(&model, id);
     }
     uses::analyze(&mut model, options);
+    types::check(&mut model, options.dialect);
     model
 }

@@ -167,6 +167,7 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, dia
             let digits = [2, 4, 7, 9, 12, 14, 16, 18].get(p.positions as usize - 1);
             binary_size(*digits.ok_or("COMP-5 is at most X(8)")?, false, dialect)?
         }
+        Usage::NativeBinary if dialect == Dialect::MicroFocus && p.category == Category::Alphanumeric => p.positions as u64,
         Usage::Binary | Usage::NativeBinary => binary_size(needs_numeric("COMP")?, p.signed, dialect)?,
         Usage::CompX => match dialect {
             Dialect::Ibm => return Err("COMP-X is not an IBM usage".into()),
@@ -307,6 +308,8 @@ mod tests {
             assert_eq!(size(&format!("9({d})"), "COMP", Dialect::MicroFocus), Ok(unsigned[d - 1]), "9({d})");
         }
         assert_eq!(size("X(2)", "COMP-X", Dialect::MicroFocus), Ok(2));
+        assert_eq!(size("X(8)", "COMP-5", Dialect::MicroFocus), Ok(8));
+        assert!(size("X(8)", "COMP", Dialect::MicroFocus).is_err());
     }
 
     #[test]
