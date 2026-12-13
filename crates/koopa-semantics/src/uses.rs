@@ -280,7 +280,13 @@ impl<'a> Finder<'a> {
             let named = (t, node.clone());
             match (place.clause, place.file) {
                 // The table's length is taken from it wherever the table is used.
-                ("occursClause" | "reportSection", _) => self.add(t, Access::Read, node, None),
+                ("occursClause" | "reportSection", _) => {
+                    self.add(t, Access::Read, node, None);
+                    // The clause also counts in the copies of the table.
+                    for copy in self.copies(t) {
+                        self.add(copy, Access::Read, node, None);
+                    }
+                }
                 ("crtStatusIs", _) => self.behind.accept.push((named, Access::Write)),
                 ("cursorIs", _) => self.behind.accept.push((named, Access::ReadWrite)),
                 (clause, Some(f)) => {
@@ -294,6 +300,19 @@ impl<'a> Finder<'a> {
                 _ => self.add(t, Access::Any, node, None),
             }
         }
+    }
+
+    /// Where a type with this item is used.
+    fn copies(&self, t: Target) -> Vec<Target> {
+        let Definition::Item(item) = t.definition else { return Vec::new() };
+        let of = Some((t.program, item));
+        let programs = self.model.programs.iter().enumerate();
+        programs
+            .flat_map(|(program, p)| {
+                let items = p.items.iter().enumerate().filter(move |(_, x)| x.copy_of == of);
+                items.map(move |(i, _)| Target { program, definition: Definition::Item(i) })
+            })
+            .collect()
     }
 
     /// For a group of which a CORRESPONDING phrase uses only the items which

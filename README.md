@@ -45,8 +45,9 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   reported, and then nothing is executed.
 - Translates programs to Java (`koopa java`) which is meant to be read and
   maintained: paragraphs become methods, groups classes, and comments are kept.
-  This is for calculations, conditions, loops, paragraphs and `DISPLAY`, by the
-  rules of IBM; [what is supported](docs/compatibility.md#translating-to-java).
+  This is for calculations, conditions, loops, paragraphs, sequential files and
+  `CALL`, by the rules of IBM;
+  [what is supported](docs/compatibility.md#translating-to-java).
   Notes tell where the program can lose digits.
 
 ### Desktop application
@@ -69,9 +70,8 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 
 Not finished, and may be missing from the version you have:
 
-- Executing programs: indexed and relative files, `SORT`, declaratives, the less
-  common intrinsic functions, and `EXTERNAL` and `GLOBAL` data are not supported
-  yet.
+- Executing programs: declaratives, `SORT` for tables, the less common intrinsic
+  functions, and `EXTERNAL` and `GLOBAL` data are not supported yet.
 
 ### Compared with the Java version
 

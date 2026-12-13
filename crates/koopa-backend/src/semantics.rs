@@ -75,11 +75,15 @@ pub fn semantics(retained: &Retained, dialect: ApiDialect, outside: &Outside) ->
 
     let mut definitions = Vec::new();
     let mut numbers: HashMap<Target, usize> = HashMap::new();
+    // Copies have the same nodes as what they are made of, which comes first.
+    let mut originals: HashMap<*const Tree, usize> = HashMap::new();
     for (program, p) in model.programs.iter().enumerate() {
         for definition in all(p) {
             if let Some(node) = p.name_node(definition) {
                 numbers.insert(Target { program, definition }, definitions.len());
-                definitions.push(describe(retained, p, definition, node));
+                let original = *originals.entry(Rc::as_ptr(node)).or_insert(definitions.len());
+                let copy_of = (original != definitions.len()).then_some(original);
+                definitions.push(DefinitionInfo { copy_of, ..describe(retained, p, definition, node) });
             }
         }
     }
@@ -100,14 +104,15 @@ pub fn semantics(retained: &Retained, dialect: ApiDialect, outside: &Outside) ->
         })
         .collect();
 
-    let layouts = model
-        .programs
-        .iter()
-        .map(|p| ProgramLayout {
-            program: p.name.clone(),
-            rows: p.outline().into_iter().map(|(id, depth)| layout_row(retained, p, id, depth)).collect(),
-        })
-        .collect();
+    let rows = |program: usize, p: &Program| {
+        let row = |(id, depth)| LayoutRow {
+            definition: number(&Target { program, definition: Definition::Item(id) }),
+            ..layout_row(retained, p, id, depth)
+        };
+        p.outline().into_iter().map(row).collect()
+    };
+    let layouts =
+        model.programs.iter().enumerate().map(|(i, p)| ProgramLayout { program: p.name.clone(), rows: rows(i, p) }).collect();
 
     let passed: Vec<Vec<Passed>> = passed(&model, outside.programs);
     let context = |p: usize| Context { passed: &passed[p], parse_sql: outside.parse_sql };
@@ -272,7 +277,7 @@ fn describe(retained: &Retained, p: &Program, definition: Definition, node: &Rc<
         }
         Definition::Other(i) => (p.others[i].kind, p.others[i].name.clone(), String::new()),
     };
-    DefinitionInfo { kind: kind.to_string(), name, detail, layout, place: place(retained, node) }
+    DefinitionInfo { kind: kind.to_string(), name, detail, layout, copy_of: None, place: place(retained, node) }
 }
 
 fn layout_row(retained: &Retained, p: &Program, id: ItemId, depth: usize) -> LayoutRow {
@@ -286,6 +291,7 @@ fn layout_row(retained: &Retained, p: &Program, id: ItemId, depth: usize) -> Lay
         occurs: item.occurs.and(item.layout).map(|l| l.occurrences),
         moves: item.layout.is_some_and(|l| l.moves),
         clauses: p.clauses(id),
+        definition: None,
         place: place(retained, item.name_node.as_ref().unwrap_or(&item.node)),
     }
 }

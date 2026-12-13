@@ -15,13 +15,16 @@
 //! As with the intermediate representation this is all or nothing. Whatever
 //! is not supported is an [`Error`]; nothing is left out of the Java code.
 
+mod calls;
 mod comments;
 mod data;
+mod files;
 mod names;
 mod numbers;
 mod places;
 mod procedures;
 mod statements;
+mod stored;
 mod syntax;
 mod texts;
 mod wrap;
@@ -38,6 +41,9 @@ pub use koopa_ir::{Error, Options, Position};
 /// The source of the class `Cobol`, which the generated classes need.
 pub const RUNTIME: &str = include_str!("Cobol.java");
 
+/// The source of the class `CobolFile`, for those which use files.
+pub const FILES: &str = include_str!("CobolFile.java");
+
 /// A Java class made from a program.
 #[derive(Debug)]
 pub struct Class {
@@ -46,13 +52,26 @@ pub struct Class {
     /// What somebody should look at: places where the program can lose digits
     /// or a sign, for example.
     pub notes: Vec<Error>,
+    /// Whether [`FILES`] is needed.
+    pub uses_files: bool,
 }
 
-/// Makes a class from each program of a source file.
-pub fn translate(model: &sem::Model, options: Options) -> Result<Vec<Class>, Vec<Error>> {
-    let programs = ir::lower(model, options)?;
-    let (mut out, mut errors) = (Vec::new(), Vec::new());
-    for (program, lowered) in model.programs.iter().zip(&programs) {
+/// Makes a class from each program of some source files, which can call each
+/// other.
+pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>, Vec<Error>> {
+    let (mut lowered, mut errors) = (Vec::new(), Vec::new());
+    for m in models {
+        match ir::lower(m, options) {
+            Ok(programs) => lowered.push(programs),
+            Err(e) => errors.extend(e),
+        }
+    }
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    let all: Vec<(&sem::Program, &ir::Program)> =
+        models.iter().zip(&lowered).flat_map(|(m, l)| m.programs.iter().zip(l)).collect();
+    for (program, _) in &all {
         // Others compute in another way, for example.
         if options.dialect != sem::Dialect::Ibm {
             let text = "not supported in Java: the rules of another compiler than IBM Enterprise COBOL";
@@ -63,9 +82,44 @@ pub fn translate(model: &sem::Model, options: Options) -> Result<Vec<Class>, Vec
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: a program in another one").err());
             continue;
         }
-        match Translator::new(program, lowered).class() {
-            Ok(c) => out.push(c),
-            Err(e) => errors.extend(e),
+    }
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
+    let world = calls::World::of(&all)?;
+    let mut translators: Vec<Translator> =
+        all.iter().enumerate().map(|(i, (program, lowered))| Translator::new(i, program, lowered, &world)).collect();
+    let errors_of = |all: &mut [Translator]| -> Vec<Error> { all.iter_mut().flat_map(|t| std::mem::take(&mut t.errors)).collect() };
+    for t in &mut translators {
+        t.find_units();
+        t.find_fields();
+    }
+    let errors = errors_of(&mut translators);
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    let interfaces = Rc::new(translators.iter().map(|t| t.interface()).collect::<Vec<_>>());
+    let mut written = Vec::new();
+    for t in &mut translators {
+        t.interfaces = interfaces.clone();
+        let about = t.about();
+        written.push((about, t.procedures()));
+    }
+    // What callers need of the parameters.
+    let demands: Vec<_> = translators.iter_mut().flat_map(|t| std::mem::take(&mut t.demands)).collect();
+    for (id, item, is_set) in demands {
+        let fields = &mut translators[id].fields;
+        if is_set { fields.set_as_text.insert(item) } else { fields.read_as_text.insert(item) };
+    }
+    let mut errors = errors_of(&mut translators);
+    let mut out = Vec::new();
+    for (mut t, (about, procedures)) in translators.into_iter().zip(written) {
+        let declarations = t.declarations();
+        if t.errors.is_empty() {
+            out.push(t.class(about, declarations, procedures));
+        } else {
+            errors.extend(t.errors);
         }
     }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
@@ -79,6 +133,13 @@ fn key(p: &Position) -> At {
 }
 
 struct Translator<'a> {
+    /// Its index in what knows about all programs.
+    id: usize,
+    world: &'a calls::World,
+    interfaces: Rc<Vec<calls::Interface<'a>>>,
+    /// Parameters of other programs which this one sets (`true`) or reads as
+    /// a whole.
+    demands: Vec<(usize, sem::ItemId, bool)>,
     program: &'a sem::Program,
     ir: &'a ir::Program,
     class: String,
@@ -123,7 +184,7 @@ pub const AGAIN: &str = "This PERFORM can be executed again before it has come b
     In Java each one comes back, as with GnuCOBOL; Enterprise COBOL forgets the first one";
 
 impl<'a> Translator<'a> {
-    fn new(program: &'a sem::Program, lowered: &'a ir::Program) -> Translator<'a> {
+    fn new(id: usize, program: &'a sem::Program, lowered: &'a ir::Program, world: &'a calls::World) -> Translator<'a> {
         let mut operations: HashMap<At, Vec<&ir::Operation>> = HashMap::new();
         let mut ends: HashMap<At, Vec<&ir::End>> = HashMap::new();
         for b in &lowered.blocks {
@@ -137,9 +198,13 @@ impl<'a> Translator<'a> {
             _ => None,
         };
         Translator {
+            id,
+            world,
+            interfaces: Rc::default(),
+            demands: Vec::new(),
             program,
             ir: lowered,
-            class: names::class_name(&lowered.name),
+            class: world.classes[id].clone(),
             operations,
             ends,
             definitions: program.references.iter().filter_map(definition).collect(),
@@ -177,22 +242,7 @@ impl<'a> Translator<'a> {
         }
     }
 
-    fn class(mut self) -> Result<Class, Vec<Error>> {
-        let about = self.about();
-        self.find_units();
-        self.find_fields();
-        if !self.errors.is_empty() {
-            return Err(self.errors);
-        }
-        let procedures = self.procedures();
-        if !self.errors.is_empty() {
-            return Err(self.errors);
-        }
-        let (fields, classes) = self.declarations();
-        if !self.errors.is_empty() {
-            return Err(self.errors);
-        }
-
+    fn class(mut self, about: Vec<String>, (fields, classes): (Vec<String>, Vec<String>), procedures: Vec<String>) -> Class {
         let body: Vec<String> = [fields, procedures, classes].concat();
         let is_part = |c: char| c.is_alphanumeric() || c == '"';
         let uses = |word: &str| {
@@ -221,7 +271,8 @@ impl<'a> Translator<'a> {
         }
         lines.push("}\n".into());
         self.notes.sort_by_key(|n| (n.position.file.clone(), n.position.line, n.position.column));
-        Ok(Class { name: self.class, source: lines.join("\n"), notes: self.notes })
+        let uses_files = !self.ir.files.is_empty();
+        Class { name: self.class, source: lines.join("\n"), uses_files, notes: self.notes }
     }
 
     /// The comment on the class.

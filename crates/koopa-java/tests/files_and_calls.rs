@@ -1,0 +1,218 @@
+//! Programs with files, and programs which call each other: they have to
+//! display and write the same in Java as with the interpreter.
+
+mod common;
+
+use common::{check_groups, translated_together};
+
+/// The FILE-CONTROL entries, the FILE SECTION, other data, and the statements.
+fn with_files(name: &str, select: &str, files: &str, data: &str, procedure: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{select}\n\
+         DATA DIVISION.\nFILE SECTION.\n{files}\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n"
+    )
+}
+
+fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
+    let using = if using.is_empty() { String::new() } else { format!(" USING {using}") };
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
+         LINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION{using}.\n{procedure}\n"
+    )
+}
+
+fn main_program(name: &str, data: &str, procedure: &str) -> String {
+    common::source(name, data, procedure)
+}
+
+const IN: &str = "SELECT F ASSIGN TO '@/in.txt' ORGANIZATION LINE SEQUENTIAL.";
+const CUSTOMER: &str = "FD F.\n01 R.\n 05 R-NAME PIC X(6).\n 05 R-AGE PIC 99.\n 05 R-PAY PIC S9(3)V99.";
+
+/// All kinds of numbers, tables and groups.
+const ALL: &str = "01 ALL-KINDS.
+ 05 A PIC 9(3) VALUE 12.
+ 05 B PIC S9(3)V9 VALUE -1.5.
+ 05 C PIC S9(5)V99 COMP-3 VALUE -123.45.
+ 05 D PIC 9(4) COMP-3 VALUE 77.
+ 05 E PIC S9(4) COMP VALUE -2.
+ 05 F1 PIC S9(9) COMP-5 VALUE 123456.
+ 05 G PIC S9(3) SIGN LEADING SEPARATE VALUE -7.
+ 05 H PIC S9(3)V9 SIGN TRAILING SEPARATE VALUE 7.5.
+ 05 T OCCURS 2 TIMES.
+  10 T-NAME PIC X(3) VALUE 'AB'.
+  10 T-NUMBER PIC 9(2) OCCURS 3 TIMES VALUE 5.
+ 05 U PIC S9(3) COMP-3 OCCURS 2 TIMES VALUE 9.
+ 05 I1 PIC S9(11) COMP VALUE -12345678901.
+ 05 J1 PIC ZZ9.99- VALUE ' 12.50-'.
+ 05 K PIC X(4) VALUE 'END'.";
+
+#[test]
+fn files() {
+    let mut n = 0;
+    let mut one = |select: &str, files: &str, data: &str, procedure: &str| {
+        n += 1;
+        vec![with_files(&format!("F{n}"), select, files, data, procedure)]
+    };
+    let status = "SELECT F ASSIGN TO '@/in.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.";
+    let none = "SELECT F ASSIGN TO '@/none.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.";
+    let eof = "01 EOF PIC X VALUE 'N'.\n 88 AT-END VALUE 'Y'.\n01 N PIC 9(3) VALUE 0.\n01 FS PIC XX.\n01 W VALUE SPACES.\n 05 W1 PIC X(4).\n 05 W2 PIC X(12).";
+    let out = |name: &str, more: &str| format!("SELECT F ASSIGN TO '@/{name}'{more}.");
+    let groups = [
+        // The usual loop.
+        one(IN, CUSTOMER, eof, "A. OPEN INPUT F. PERFORM UNTIL AT-END READ F AT END MOVE 'Y' TO EOF NOT AT END PERFORM B END-READ END-PERFORM.
+            CLOSE F. DISPLAY 'READ ' N. STOP RUN. B. ADD 1 TO N. DISPLAY R-NAME '|' R-AGE. IF R-PAY > 1 DISPLAY 'PAID ' R-NAME."),
+        one(IN, CUSTOMER, eof, "A. OPEN INPUT F. B. READ F AT END GO TO C. ADD R-AGE TO N. GO TO B. C. CLOSE F. DISPLAY N."),
+        // The FILE STATUS tells about the end and about errors.
+        one(status, CUSTOMER, eof, "OPEN INPUT F. DISPLAY FS. PERFORM UNTIL FS NOT = '00' READ F IF FS = '00' ADD 1 TO N DISPLAY R-NAME END-IF END-PERFORM.
+            DISPLAY N FS. READ F. DISPLAY FS. CLOSE F. DISPLAY FS. CLOSE F. DISPLAY FS."),
+        one(none, CUSTOMER, eof, "OPEN INPUT F. DISPLAY FS. READ F AT END DISPLAY 'END' NOT AT END DISPLAY 'NO' END-READ DISPLAY FS."),
+        one(none, "FD F.\n01 R PIC X(9).", "01 FS.\n 05 FS1 PIC 9.\n 05 FS2 PIC 9.", "OPEN INPUT F. IF FS1 = 3 DISPLAY 'NONE ' FS2. READ F AT END DISPLAY 'END'. DISPLAY FS1 FS2."),
+        // Without one they end the program.
+        one(&out("none.txt", ""), CUSTOMER, eof, "DISPLAY 1. OPEN INPUT F. DISPLAY 2."),
+        one(IN, CUSTOMER, eof, "READ F AT END DISPLAY 'NO'. DISPLAY 2."),
+        one(IN, CUSTOMER, eof, "OPEN INPUT F. PERFORM 9 TIMES READ F DISPLAY R-NAME END-PERFORM."),
+        one(IN, CUSTOMER, eof, "OPEN INPUT F. PERFORM 9 TIMES READ F NOT AT END DISPLAY R-NAME END-READ END-PERFORM."),
+        one(IN, CUSTOMER, eof, "OPEN INPUT F. PERFORM 9 TIMES READ F AT END DISPLAY 'END' END-READ END-PERFORM."),
+        one(IN, CUSTOMER, eof, "OPEN INPUT F. OPEN INPUT F."),
+        // READ ... INTO, also if nothing else uses the record.
+        one(IN, CUSTOMER, eof, "OPEN INPUT F. READ F INTO W. DISPLAY W1 '|' W2 '|'. READ F INTO W1 AT END DISPLAY 'NO' END-READ DISPLAY W1 '|' W2 '|'."),
+        one(IN, CUSTOMER, eof, "OPEN INPUT F. READ F INTO W. DISPLAY W1 '|' W2 '|' R-NAME '|' R-AGE."),
+        one(IN, CUSTOMER, eof, "OPEN INPUT F. PERFORM 9 TIMES READ F AT END DISPLAY 'END' STOP RUN NOT AT END ADD 1 TO N DISPLAY N END-READ END-PERFORM."),
+        // Lines which are too long, empty, or have no end.
+        one("SELECT F ASSIGN TO '@/odd.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.", "FD F.\n01 R PIC X(5).", eof,
+            "OPEN INPUT F. PERFORM UNTIL FS = '10' READ F NOT AT END DISPLAY FS '<' R '>' END-READ END-PERFORM."),
+        // Writing, and reading it again.
+        one(&out("a.txt", " ORGANIZATION LINE SEQUENTIAL"), "FD F.\n01 R PIC X(10).", eof, "OPEN OUTPUT F. MOVE 'ONE' TO R. WRITE R. MOVE SPACES TO R. WRITE R.
+            WRITE R FROM 'TWO'. WRITE R FROM W. DISPLAY R '|'. CLOSE F. OPEN EXTEND F. WRITE R FROM 'THREE'. CLOSE F.
+            OPEN INPUT F. PERFORM 5 TIMES READ F DISPLAY R '|' END-PERFORM. CLOSE F."),
+        one(&out("b.txt", ""), "FD F.\n01 R.\n 05 R1 PIC X(5).\n 05 R2 PIC 9(3).", eof, "OPEN OUTPUT F. MOVE 'ONE' TO R1 MOVE 7 TO R2 WRITE R. WRITE R FROM 'TWO  008'. CLOSE F.
+            OPEN I-O F. READ F. ADD 1 TO R2. REWRITE R. READ F. DISPLAY R1 R2. MOVE 'X' TO R1. REWRITE R. CLOSE F. OPEN INPUT F. PERFORM 2 TIMES READ F DISPLAY R END-PERFORM."),
+        // Nothing closes it.
+        one(&out("c.txt", " ORGANIZATION LINE SEQUENTIAL"), "FD F.\n01 R PIC X(10).", eof, "A. OPEN OUTPUT F. PERFORM B. B. WRITE R FROM 'LEFT OPEN'. STOP RUN."),
+        // A record which nothing else uses, and one of several.
+        one(&out("d.txt", " ORGANIZATION LINE SEQUENTIAL"), "FD F.\n01 R PIC X(10).\n01 S PIC X(20).\n01 T.\n 05 T1 PIC X.\n 05 T2 PIC 9.", eof,
+            "OPEN OUTPUT F. MOVE 'ABCDEFGHIJKL' TO W. WRITE R FROM W. WRITE S FROM W. WRITE S FROM 'HEADING'. MOVE 'A' TO T1 MOVE 2 TO T2 WRITE T. CLOSE F."),
+        // For a printer.
+        one(&out("e.txt", " ORGANIZATION LINE SEQUENTIAL").replace(" ORGANIZATION LINE SEQUENTIAL", ""), "FD F.\n01 R PIC X(8).", eof,
+            "OPEN OUTPUT F. WRITE R FROM 'TITLE' AFTER ADVANCING PAGE. WRITE R FROM 'A' AFTER 2 LINES. WRITE R FROM 'B'. MOVE 3 TO N.
+            WRITE R FROM 'C' BEFORE ADVANCING N LINES. WRITE R FROM 'D' AFTER 0 LINES. WRITE R FROM 'E' BEFORE PAGE. CLOSE F."),
+        // Records of different lengths.
+        one(&out("f.txt", " FILE STATUS FS"), "FD F RECORDING MODE V.\n01 R PIC X(3).\n01 S PIC X(6).", &eof.replace("01 N ", "01 X PIC X(6).\n01 N "),
+            "OPEN OUTPUT F. WRITE R FROM 'AB'. WRITE S FROM 'CDEFGH'. CLOSE F. OPEN INPUT F. PERFORM UNTIL FS NOT = '00' READ F INTO X DISPLAY FS X '|' END-PERFORM."),
+        // All kinds of items in a record.
+        one(&out("g.bin", ""), &format!("FD F.\n{}", ALL.replace(" VALUE -12345678901", "").replace(" VALUE ' 12.50-'", "").replace("01 ALL-KINDS", "01 R").split(" VALUE").map(strip_value).collect::<String>()),
+            &ALL.replace("05 ", "05 W-").replace("10 ", "10 W-"),
+            "OPEN OUTPUT F. WRITE R FROM ALL-KINDS. MOVE 1 TO W-A W-T-NUMBER(2 3) W-U(2). MOVE -5 TO W-B W-C W-E W-F1 W-G W-H. WRITE R FROM ALL-KINDS. CLOSE F.
+            OPEN INPUT F. PERFORM 2 TIMES READ F PERFORM SHOW END-PERFORM. STOP RUN.
+            SHOW. DISPLAY A D E F1 G C '|' T-NAME(2) T-NUMBER(1 2) T-NUMBER(2 3) U(1) U(2) I1 J1 K. ADD B TO C. ADD H TO C. DISPLAY C."),
+    ];
+    let files: [(&str, &[u8]); 2] = [
+        ("in.txt", b"ANNA  3112345\r\nBOB   07000\nCARLOS4500150\n"),
+        ("odd.txt", b"ABCDEFGH\n\nX\r\nABCDE\r\nLAST"),
+    ];
+    check_groups("files", &groups, &files);
+}
+
+/// What is after the literal of a VALUE clause.
+fn strip_value(text: &str) -> &str {
+    if text.starts_with(" '") || text.starts_with(' ') && text[1..].starts_with(|c: char| c == '-' || c.is_ascii_digit()) {
+        let end = text.find(".\n").or_else(|| text.rfind('.')).unwrap_or(text.len());
+        &text[end..]
+    } else {
+        text
+    }
+}
+
+#[test]
+fn calls() {
+    let add = |name: &str| {
+        subprogram(name, "01 TIMES-CALLED PIC 9 VALUE 0.", "01 X PIC 9(3).\n01 Y PIC 9(3).\n01 Z PIC 9(5).", "X Y Z",
+            "ADD 1 TO TIMES-CALLED. COMPUTE Z = X + Y. DISPLAY 'CALL ' TIMES-CALLED. GOBACK.")
+    };
+    let numbers = "01 A PIC 9(3) VALUE 5.\n01 B PIC 9(3) VALUE 7.\n01 R PIC 9(5) VALUE 0.\n01 I PIC 9(3).\n01 TX PIC X(5) VALUE '00042'.\n01 LONGER PIC X(8) VALUE '123  xyz'.";
+    let person = "01 P.\n 05 P-NAME PIC X(5) VALUE 'ANN'.\n 05 P-AGE PIC 99 VALUE 31.\n 05 P-PAY PIC S9(5)V99 COMP-3 VALUE -1.25.\n 05 P-T PIC 9 OCCURS 3 TIMES VALUE 1.";
+    let linkage = "01 Q.\n 05 Q-NAME PIC X(5).\n 05 Q-AGE PIC 99.\n 05 Q-PAY PIC S9(5)V99 COMP-3.\n 05 Q-T PIC 9 OCCURS 3 TIMES.";
+    let groups = vec![
+        vec![main_program("A1", numbers, "CALL 'S1' USING A B R. DISPLAY R. MOVE 10 TO A. CALL 'S1' USING A B R. DISPLAY R A B."), add("S1")],
+        // Jumps from the phrases of a statement.
+        vec![main_program("B1", numbers, "A0. CALL 'Z1' NOT ON EXCEPTION GO TO C. DISPLAY 'NO'. B0. DISPLAY 'NO'. C. DISPLAY 'C'."), subprogram("Z1", "", "", "", "GOBACK.")],
+        // It does not change what it gets BY CONTENT.
+        vec![main_program("A2", numbers, "CALL 'S2' USING BY CONTENT A BY REFERENCE B R. DISPLAY A B R. CALL 'S2' USING BY CONTENT '012' B BY REFERENCE R. DISPLAY R B."),
+            subprogram("S2", "", "01 X PIC 9(3).\n01 Y PIC 9(3).\n01 Z PIC 9(5).", "X Y Z", "ADD 1 TO X Y. ADD X Y TO Z.")],
+        // Groups.
+        vec![main_program("A3", person, "CALL 'S3' USING P. DISPLAY P-NAME P-AGE P-T(1) P-T(2) P-T(3). IF P-PAY = 9.75 DISPLAY 'PAID'. DISPLAY P-PAY."),
+            subprogram("S3", "", linkage, "Q", "DISPLAY Q-NAME '|' Q-AGE '|' Q-PAY. MOVE 'BOB' TO Q-NAME. ADD 1 TO Q-AGE. ADD 11 TO Q-PAY. MOVE 7 TO Q-T(2). EXIT PROGRAM.")],
+        // As other kinds of items, and only a part of it.
+        vec![main_program("A4", numbers, "CALL 'S4' USING TX LONGER. DISPLAY TX '|' LONGER '|'."),
+            subprogram("S4", "", "01 X PIC 9(5).\n01 Y PIC X(3).", "X Y", "ADD 1 TO X. DISPLAY Y. MOVE 'Z' TO Y.")],
+        // It comes back from inside, and stops all.
+        vec![main_program("A5", numbers, "MOVE 1 TO I. CALL 'S5' USING I. MOVE 2 TO I. CALL 'S5' USING I. MOVE 3 TO I. CALL 'S5' USING I. DISPLAY 'NO'."),
+            subprogram("S5", "01 N PIC 9 VALUE 0.", "01 K PIC 9(3).", "K", "A. ADD 1 TO N. PERFORM B. DISPLAY 'AFTER B ' N. B. DISPLAY 'B ' K. IF K = 2 GOBACK. IF K = 3 STOP RUN.")],
+        // Jumps in it, and it ends after the last paragraph.
+        vec![main_program("A6", numbers, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 CALL 'S6' USING I END-PERFORM DISPLAY I."),
+            subprogram("S6", "", "01 K PIC 9(3).", "K", "A. PERFORM B THRU C. DISPLAY 'A'. GO TO D. B. IF K = 2 GO TO D. C. DISPLAY 'C'. D. DISPLAY 'D' K.")],
+        // Called by several, and through others.
+        vec![main_program("A7", numbers, "CALL 'S7' USING A. CALL 'T7' USING A. CALL 'S7' USING A. DISPLAY A."),
+            subprogram("S7", "01 N PIC 9(3) VALUE 0.", "01 K PIC 9(3).", "K", "ADD 1 TO N. ADD N TO K. DISPLAY N K."),
+            subprogram("T7", "", "01 L PIC 9(3).", "L", "DISPLAY 'T' L. CALL 'S7' USING L. DISPLAY 'T' L.")],
+        // Anew with CANCEL and INITIAL.
+        vec![main_program("A8", numbers, "CALL 'S8'. CALL 'S8'. CANCEL 'S8'. CALL 'S8'. CALL 'T8'. CALL 'T8' NOT ON EXCEPTION DISPLAY 'CALLED' END-CALL."),
+            subprogram("S8", "01 N PIC 9 VALUE 0.", "", "", "ADD 1 TO N. DISPLAY 'S' N."),
+            subprogram("T8", "01 N PIC 9 VALUE 0.", "", "", "ADD 1 TO N. DISPLAY 'T' N.").replace("PROGRAM-ID. T8", "PROGRAM-ID. T8 INITIAL")],
+        // RETURN-CODE comes back.
+        vec![main_program("A9", numbers, "CALL 'S9' USING A. DISPLAY RETURN-CODE. MOVE 0 TO A. CALL 'S9' USING A. DISPLAY RETURN-CODE. MOVE 0 TO RETURN-CODE."),
+            subprogram("S9", "", "01 K PIC 9(3).", "K", "MOVE K TO RETURN-CODE.")],
+        // A variable of a loop, which the program changes.
+        vec![main_program("A10", numbers, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 5 CALL 'S10' USING I DISPLAY I END-PERFORM."),
+            subprogram("S10", "", "01 K PIC 9(3).", "K", "IF K = 2 MOVE 4 TO K.")],
+        // Files in the one which is called, and left open.
+        vec![main_program("A11", numbers, "CALL 'S11' USING TX. CALL 'S11' USING LONGER. STOP RUN."),
+            with_files("S11", "SELECT F ASSIGN TO '@/log.txt' ORGANIZATION LINE SEQUENTIAL.", "FD F.\n01 R PIC X(9).", "01 OPENED PIC 9 VALUE 0.\nLINKAGE SECTION.\n01 M PIC X(5).",
+                "IF OPENED = 0 OPEN OUTPUT F MOVE 1 TO OPENED. WRITE R FROM M.").replace("PROCEDURE DIVISION.", "PROCEDURE DIVISION USING M.")],
+        // The parts of a table, and a part of an item.
+        vec![main_program("A12", person, "CALL 'S12' USING P-T(2) P-NAME(2:2). DISPLAY P-T(1) P-T(2)."),
+            subprogram("S12", "", "01 K PIC 9.\n01 M PIC XX.", "K M", "DISPLAY K M. MOVE 8 TO K.")],
+    ];
+    check_groups("calls", &groups, &[]);
+}
+
+#[test]
+fn what_it_looks_like() {
+    let main = main_program("MAIN-PROGRAM", "01 WS-PRICE PIC 9(5)V99 VALUE 10.\n01 WS-TAX PIC 9(5)V99.", "CALL 'TAX' USING WS-PRICE WS-TAX. DISPLAY WS-TAX.");
+    let tax = subprogram("TAX", "", "01 PRICE PIC 9(5)V99.\n01 TAX-AMOUNT PIC 9(5)V99.", "PRICE TAX-AMOUNT", "COMPUTE TAX-AMOUNT = PRICE * 0.19.");
+    let classes = translated_together(&[main, tax]).unwrap();
+    let expected = "
+        Tax tax = Tax.program;
+        tax.price = price;
+        tax.taxAmount = this_tax;
+        tax.run();
+        this_tax = tax.taxAmount;"
+        .replace("this_tax", "tax");
+    let java = &classes[0].source;
+    // The program and its item have the same name, so one of them gets another.
+    assert!(java.contains("Tax tax2 = Tax.program;") && java.contains("tax2.run();"), "{expected}\n\n{java}");
+    assert!(!java.contains("tax2.price;"), "what it does not change is not taken back:\n{java}");
+    assert!(!classes[1].source.contains("main("), "{}", classes[1].source);
+}
+
+#[test]
+fn what_is_refused() {
+    let refused = |sources: &[String], expected: &str| {
+        let errors = translated_together(sources).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    let data = "01 A PIC 9 VALUE 1.\n01 P PIC X(8) VALUE 'S'.\n01 G.\n 05 G1 PIC X.\n 05 G2 PIC X(9).";
+    let s = |linkage: &str, using: &str, procedure: &str| subprogram("S", "", linkage, using, procedure);
+    let main = |procedure: &str| main_program("M", data, procedure);
+    let two = "01 X PIC X.\n01 Y PIC X.";
+    refused(&[main("CALL 'S'.")], "not among the given programs");
+    refused(&[main("CALL P."), s("", "", "GOBACK.")], "whose name is in an item");
+    refused(&[main("CALL 'S' USING G G1."), s(two, "X Y", "MOVE X TO Y.")], "can be the same storage");
+    refused(&[main("CALL 'S' USING A."), s(two, "X Y", "MOVE X TO Y.")], "with 1 of the 2 items");
+    refused(&[main("CALL 'S' USING A."), s("01 X PIC X(3).", "X", "DISPLAY X.")], "shorter than X");
+    refused(&[main("CALL 'S'."), s("", "", "CALL 'M'.")], "called again before it came back");
+    let file = |files: &str, procedure: &str| with_files("F", IN, files, "01 N PIC 9.", procedure);
+    refused(&[file("FD F.\n01 R PIC X.\n01 S PIC X.", "OPEN INPUT F. READ F. DISPLAY R S.")], "several records which are used");
+    let keyed = file("FD F.\n01 R PIC X.", "OPEN INPUT F.").replace("LINE SEQUENTIAL", "RELATIVE");
+    refused(&[keyed], "");
+}

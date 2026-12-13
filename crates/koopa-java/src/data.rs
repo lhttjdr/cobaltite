@@ -7,10 +7,11 @@ use std::rc::Rc;
 use koopa_core::trees::Tree;
 use koopa_ir::{Area, Condition, End, Expression, Operand, Operation, Place};
 use koopa_runtime::{Decimal, Number, Repr, SignPlace};
-use koopa_semantics::{Category, DataItem, Definition, ItemId, Program, Usage};
+use koopa_semantics::{Category, DataItem, Definition, ItemId, Program, Section, Usage};
 
 use crate::names::{class_name, common_prefix, without_prefix, Scope};
 use crate::numbers::{constant, field_type, Type};
+use crate::stored::nothing;
 use crate::syntax::{all_named, error, position, Result};
 use crate::texts::quoted;
 use crate::{comments, Translator};
@@ -31,15 +32,21 @@ pub(crate) struct Fields {
     /// The names of fields of the program, and of its methods.
     pub top: Scope,
     pub methods: Scope,
-    /// Records which are used, and where they are in memory.
-    records: Vec<(ItemId, usize)>,
+    /// Records which are used, and where they are in memory. Parameters are
+    /// elsewhere.
+    records: Vec<(ItemId, Option<usize>)>,
     /// Other descriptions of the same storage, which are not used.
-    hidden: HashSet<ItemId>,
+    pub hidden: HashSet<ItemId>,
     /// What sets the values in tables of groups which do not all start with
     /// the same ones.
     starts: Vec<String>,
     /// Variables of loops, which nothing else uses.
     pub locals: HashSet<Definition>,
+    /// For each file its field, and the record which is used.
+    pub files: Vec<String>,
+    pub file_records: Vec<Option<ItemId>>,
+    /// Records which have no field, see `find_passing_records`.
+    pub passing: HashSet<ItemId>,
 }
 
 impl Fields {
@@ -73,7 +80,7 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
     Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed })
 }
 
-fn is_text(i: &DataItem) -> bool {
+pub(crate) fn is_text(i: &DataItem) -> bool {
     i.usage == Usage::Display
         && i.picture.as_ref().is_some_and(|p| {
             use Category::*;
@@ -82,13 +89,14 @@ fn is_text(i: &DataItem) -> bool {
         })
 }
 
-fn size_of(i: &DataItem) -> usize {
+pub(crate) fn size_of(i: &DataItem) -> usize {
     i.layout.map_or(0, |l| l.size as usize)
 }
 
 /// The places in the parts of the program which can be translated.
-fn places(p: &koopa_ir::Program) -> Vec<&Place> {
+pub(crate) fn places(p: &koopa_ir::Program) -> Vec<&Place> {
     let mut out = Vec::new();
+    p.files.iter().filter_map(|f| f.status.as_ref()).for_each(|s| place(s, &mut out));
     for b in &p.blocks {
         for (o, _) in &b.operations {
             match o {
@@ -111,6 +119,13 @@ fn places(p: &koopa_ir::Program) -> Vec<&Place> {
                 }
                 Operation::Display { items, .. } => items.iter().for_each(|i| operand(i, &mut out)),
                 Operation::Fill { to, .. } => place(to, &mut out),
+                Operation::Write { record, advance, .. } => {
+                    place(record, &mut out);
+                    if let Some(koopa_ir::Advance::Lines(n)) = advance {
+                        expression(n, &mut out);
+                    }
+                }
+                Operation::Rewrite { record, .. } => place(record, &mut out),
                 // These are refused where the statement is.
                 _ => {}
             }
@@ -118,6 +133,7 @@ fn places(p: &koopa_ir::Program) -> Vec<&Place> {
         match &b.end {
             End::Branch { condition: c, .. } => condition(c, &mut out),
             End::Switch { on, .. } => expression(on, &mut out),
+            End::Call { arguments, .. } => arguments.iter().for_each(|a| place(&a.place, &mut out)),
             _ => {}
         }
     }
@@ -178,22 +194,22 @@ impl Translator<'_> {
     pub fn find_fields(&mut self) {
         let p = self.program;
         let places = places(self.ir);
-        let mut bases: HashMap<ItemId, usize> = HashMap::new();
+        self.find_passing_records();
+        let mut bases: HashMap<ItemId, Option<usize>> = HashMap::new();
         let mut used: HashSet<ItemId> = HashSet::new();
         for place in &places {
             let Some(item) = place.item else { continue };
             let at = p.items[item].name_node.as_ref().unwrap_or(&p.items[item].node);
-            if place.area != Area::Own {
-                self.fail(error::<()>(at, format!("not supported in Java: the parameter {}", place.name)).unwrap_err());
-                continue;
-            }
             if p.items[item].renames.is_some() {
                 self.fail(error::<()>(at, format!("not supported in Java: {} RENAMES others", place.name)).unwrap_err());
                 continue;
             }
             let chain = self.fields.chain(p, item);
+            if self.fields.passing.contains(&chain[0]) {
+                continue;
+            }
             let offset = p.items[item].layout.map_or(0, |l| l.offset as usize);
-            bases.insert(chain[0], place.address - offset);
+            bases.insert(chain[0], (place.area == Area::Own).then(|| place.address - offset));
             used.extend(chain);
         }
         self.find_redefinitions(&used);
@@ -201,9 +217,10 @@ impl Translator<'_> {
 
         self.fields.records = (0..p.items.len()).filter_map(|i| Some((i, *bases.get(&i)?))).collect();
         let mut classes = Scope::with(&[
-            "Cobol", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Integer",
+            "Cobol", "CobolFile", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Integer",
         ]);
-        classes.add(&self.class);
+        self.world.classes.iter().for_each(|c| drop(classes.add(c)));
+        self.find_files(&used);
         for (record, _) in self.fields.records.clone() {
             let mut top = std::mem::take(&mut self.fields.top);
             self.name_item(record, "", &mut top, &mut classes);
@@ -335,7 +352,9 @@ impl Translator<'_> {
         let is_alone = |d: &Definition| match d {
             Definition::Item(i) => {
                 let shares = p.items.iter().any(|x| x.redefines == Some(*i)) || p.items[*i].redefines.is_some();
-                p.items[*i].parent.is_none() && !p.items[*i].is_group() && !shares
+                // Others can set those of files and parameters.
+                let is_own = p.items[*i].file.is_none() && p.items[*i].section != Section::Linkage;
+                is_own && p.items[*i].parent.is_none() && !p.items[*i].is_group() && !shares
             }
             Definition::Index(_) => true,
             _ => false,
@@ -359,9 +378,17 @@ impl Translator<'_> {
     pub fn declarations(&mut self) -> (Vec<String>, Vec<String>) {
         self.spread_texts();
         let (mut fields, mut classes) = (Vec::new(), Vec::new());
+        if self.is_called() {
+            let class = &self.class;
+            fields.push("    /** What others call. It keeps its data from one call to the next. */".into());
+            fields.push(format!("    static {class} program = new {class}();"));
+            fields.push(String::new());
+        }
         for (item, _) in self.fields.records.clone() {
             if !self.fields.hidden.contains(&item) && !self.fields.locals.contains(&Definition::Item(item)) {
-                self.declare(item, "    ", "private ", &mut fields, &mut classes);
+                // Who calls the program sets its parameters.
+                let access = if self.is_parameter(item) { "" } else { "private " };
+                self.declare(item, "    ", access, &mut fields, &mut classes);
             }
             let starts = std::mem::take(&mut self.fields.starts);
             if !starts.is_empty() {
@@ -381,8 +408,9 @@ impl Translator<'_> {
             fields.push(format!("    /** Counts for a loop which can come to itself again. */\n    private {kind} {name};"));
         }
         if self.uses_return_code {
-            fields.push("    private int returnCode;".into());
+            fields.push(format!("    {}int returnCode;", if self.is_called() { "" } else { "private " }));
         }
+        self.declare_files(&mut fields);
         for (item, _) in self.fields.records.clone() {
             self.condition_methods(item, "    ", "private ", &mut fields);
         }
@@ -494,8 +522,11 @@ impl Translator<'_> {
         let (Some(layout), Some(base)) = (i.layout, self.fields.records.iter().find(|r| r.0 == chain[0])) else {
             return error(&i.node, "the place of this item is not known");
         };
+        let Some(base) = base.1 else {
+            return Ok(vec![nothing(number); layout.occurrences as usize]);
+        };
         // Where it is in each of the tables around it, and the path to it.
-        let mut outer = vec![(base.1 + layout.offset as usize, String::new())];
+        let mut outer = vec![(base + layout.offset as usize, String::new())];
         for &g in &chain[..chain.len() - 1] {
             let name = &self.fields.names[&g];
             let Some(l) = p.items[g].layout.filter(|_| p.items[g].occurs.is_some()) else {
@@ -538,7 +569,7 @@ impl Translator<'_> {
         if all.iter().all(|v| *v == all[0]) {
             return Ok(all.into_iter().next().expect("one at least"));
         }
-        let none = number.map_or("\"\"".to_string(), |(_, kind)| constant(Decimal::ZERO, kind));
+        let none = nothing(number);
         let mut starts = Vec::new();
         for ((_, path), values) in outer.iter().zip(&all) {
             for (n, value) in values.iter().enumerate().filter(|(_, v)| **v != none) {
@@ -575,10 +606,16 @@ impl Translator<'_> {
             }
         }
         classes.push(String::new());
-        classes.push(format!("    private static class {} {{", self.fields.classes[&group]));
+        let access = if self.is_parameter(group) { "" } else { "private " };
+        classes.push(format!("    {access}static class {} {{", self.fields.classes[&group]));
         classes.extend(fields);
         classes.push("    }".into());
         classes.extend(below);
+    }
+
+    /// Whether it is one, or a part of one.
+    fn is_parameter(&self, item: ItemId) -> bool {
+        self.program.items[self.fields.chain(self.program, item)[0]].section == Section::Linkage
     }
 
     /// For the level 88 conditions of an item which are used.
@@ -600,74 +637,6 @@ impl Translator<'_> {
             out.push(format!("{indent}    return {};", test.code));
             out.push(format!("{indent}}}"));
         }
-    }
-
-    /// The items in a group which is also used as a whole.
-    fn parts_of(&self, group: ItemId, how: &str) -> Result<Vec<ItemId>> {
-        let items = &self.program.items;
-        let children = &items[group].children;
-        let name = items[group].name.as_deref().unwrap_or("FILLER");
-        for &c in children {
-            let what = if items[c].occurs.is_some() {
-                "a table"
-            } else if self.fields.hidden.contains(&c) || items[c].redefines.is_some() {
-                "a REDEFINES"
-            } else {
-                continue;
-            };
-            let text = format!("not supported in Java: {name} is {how} as a whole, and has {what} in it");
-            return error(&items[c].node, text);
-        }
-        Ok(children.clone())
-    }
-
-    fn text_method(&mut self, group: ItemId) -> Result<Vec<String>> {
-        let mut parts = Vec::new();
-        for c in self.parts_of(group, "read")? {
-            let i = &self.program.items[c];
-            let name = &self.fields.names[&c];
-            parts.push(match number_of_item(self.program, c) {
-                _ if i.is_group() => format!("{name}.text()"),
-                None if is_text(i) => format!("Cobol.pad({name}, {})", size_of(i)),
-                Some(n) if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)) => {
-                    format!("Cobol.digits({name}, {})", n.digits)
-                }
-                _ => {
-                    let text = "not supported in Java: a group with this item is read as a whole, but it is not stored as plain digits";
-                    return error(&i.node, text);
-                }
-            });
-        }
-        let mut lines = vec!["/** All of it as characters. */".to_string(), "String text() {".into()];
-        let last = parts.len() - 1;
-        for (n, part) in parts.iter().enumerate() {
-            let (before, after) = (if n == 0 { "    return " } else { "        + " }, if n == last { ";" } else { "" });
-            lines.push(format!("{before}{part}{after}"));
-        }
-        lines.push("}".into());
-        Ok(lines)
-    }
-
-    fn set_method(&mut self, group: ItemId) -> Result<Vec<String>> {
-        let whole = size_of(&self.program.items[group]);
-        let mut lines = vec!["/** Sets all of it from characters. */".to_string(), "void set(String text) {".into()];
-        let mut start = 1;
-        for c in self.parts_of(group, "set")? {
-            let i = &self.program.items[c];
-            let name = &self.fields.names[&c];
-            let part = format!("Cobol.part(text, {whole}, {start}, {})", size_of(i));
-            if i.is_group() {
-                lines.push(format!("    {name}.set({part});"));
-            } else if is_text(i) {
-                lines.push(format!("    {name} = {part};"));
-            } else {
-                let text = "not supported in Java: a group with this number is set as a whole, which can put anything in it";
-                return error(&i.node, text);
-            }
-            start += size_of(i);
-        }
-        lines.push("}".into());
-        Ok(lines)
     }
 
     /// For INITIALIZE.

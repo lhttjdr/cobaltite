@@ -117,6 +117,31 @@ fn calls() {
     assert_eq!(outcome(two, Dialect::Ibm, b""), "in Sub\nfine\nin Sub\nfine\n");
 }
 
+/// Relative files keep all of the area, and so do the records for SORT.
+#[test]
+fn areas_of_relative_files_and_sort() {
+    let file = std::env::temp_dir().join(format!("koopa-gnucobol-{}-r", std::process::id()));
+    let text = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT R ASSIGN TO '{}' ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N STATUS S.\nSELECT W ASSIGN TO 'w'.\n\
+        DATA DIVISION.\nFILE SECTION.\nFD R.\n01 R1 PIC X(2).\n01 R2 PIC X(4).\n\
+        SD W.\n01 W1 PIC X(2).\n01 W2 PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 N PIC 9.\n\
+        PROCEDURE DIVISION.\nMAIN SECTION.\nOPEN OUTPUT R MOVE 1 TO N MOVE 'qqqq' TO R2 MOVE 'aa' TO R1 WRITE R1 CLOSE R\n\
+        OPEN I-O R MOVE 'wwww' TO R2 READ R DISPLAY R2 MOVE 'cccc' TO R2 REWRITE R2 DISPLAY S MOVE 'wwww' TO R2\n\
+        READ R DISPLAY R2 CLOSE R\n\
+        SORT W ASCENDING W1 INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP STOP RUN.\n\
+        INP SECTION. MOVE 'pppp' TO W2 MOVE 'bb' TO W1 RELEASE W1.\n\
+        OUTP SECTION. MOVE SPACES TO W2 RETURN W AT END DISPLAY 'no' END-RETURN DISPLAY W2\n\
+        RETURN W AT END DISPLAY 'end' END-RETURN RETURN W AT END DISPLAY 'end' END-RETURN.\n",
+        file.display()
+    );
+    let shown = outcome(&text, Dialect::GnuCobol, b"");
+    let bytes = std::fs::read(&file).unwrap();
+    std::fs::remove_file(&file).unwrap();
+    assert_eq!(bytes, b"\x02\0\0\0\0\0\0\0cccc");
+    assert_eq!(shown, "aaqq\n00\ncccc\nbbpp\nend\nend\n");
+}
+
 #[test]
 fn files() {
     let folder = std::env::temp_dir().join(format!("koopa-gnucobol-{}", std::process::id()));

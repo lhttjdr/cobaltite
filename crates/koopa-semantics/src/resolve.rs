@@ -33,14 +33,15 @@ pub(crate) fn references(model: &mut Model, options: Options) {
     for id in 0..model.programs.len() {
         let unit = model.programs[id].node.clone();
         let items = &model.programs[id].items;
-        let entries = items.iter().enumerate().map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
+        let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
+        let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, dialect: options.dialect, cics, hirdb, entries, references, issues, reported };
+        let mut r = Resolver { model, id, dialect: options.dialect, cics, hirdb, entries, in_type: None, references, issues, reported };
         r.walk(&unit, Place::default());
         let (references, issues) = (r.references, r.issues);
         let p = &mut model.programs[id];
         for old in &mut p.references {
-            if let Outcome::Resolved(t) = &mut old.outcome {
+            if let Outcome::Resolved(t @ Target { program: usize::MAX, .. }) = &mut old.outcome {
                 t.program = id;
             }
         }
@@ -70,6 +71,8 @@ struct Resolver<'a> {
     hirdb: bool,
     /// The items by their node.
     entries: HashMap<*const Tree, ItemId>,
+    /// The TYPEDEF whose description we are in.
+    in_type: Option<ItemId>,
     references: Vec<Reference>,
     issues: Vec<Issue>,
     /// Undefined names are reported once.
@@ -130,6 +133,11 @@ impl Resolver<'_> {
                 }
                 "dataDescriptionEntry" => {
                     place.item = self.entries.get(&Rc::as_ptr(&c)).copied();
+                    let p = self.program();
+                    self.in_type = place.item.map(|i| p.record_of(i)).filter(|&r| p.items[r].is_type());
+                    self.walk(&c, place);
+                    self.in_type = None;
+                    continue;
                 }
                 "procedureName" => {
                     if let Some(name) = c.child_named("name") {
@@ -320,6 +328,17 @@ impl Resolver<'_> {
                 .filter(|t| id == self.id || self.is_global(*t))
                 .filter(|t| qualifies(&self.chain(*t), qualifiers))
                 .collect();
+            // Within a type, its own names go before others. Elsewhere there
+            // are only those of their copies.
+            let (hidden, found): (Vec<Target>, Vec<Target>) =
+                found.into_iter().partition(|t| self.item_of(*t).is_some_and(|i| p.is_in_type(i)));
+            if let Some(record) = self.in_type.filter(|_| id == self.id) {
+                let own: Vec<Target> =
+                    hidden.into_iter().filter(|t| self.item_of(*t).is_some_and(|i| p.record_of(i) == record)).collect();
+                if !own.is_empty() {
+                    return own;
+                }
+            }
             if !found.is_empty() {
                 return found;
             }

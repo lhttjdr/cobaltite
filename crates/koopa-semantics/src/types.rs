@@ -577,9 +577,7 @@ impl Checker<'_> {
             _ => return,
         };
         let record = &p.items[p.record_of(item)];
-        // Those of a TYPEDEF may be in more tables, where the type is used.
-        let is_typedef = record.node.has_child("typedefClause");
-        if p.items[item].level == 66 || record.incomplete || is_typedef {
+        if p.items[item].level == 66 || record.incomplete {
             return;
         }
         // How many occurrences there are, from the outermost table.

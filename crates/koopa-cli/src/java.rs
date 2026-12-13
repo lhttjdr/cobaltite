@@ -22,11 +22,12 @@ pub fn cmd_java(o: &Options) -> ExitCode {
         }
     };
     let utf8 = koopa_core::util::source_encoding().is_none_or(|e| matches!(e.to_lowercase().as_str(), "utf-8" | "utf8"));
-    let report = |file: &Path, e: &koopa_java::Error, kind: &str| {
-        let place = e.position.file.as_deref().map_or_else(|| file.display().to_string(), str::to_string);
+    let report = |e: &koopa_java::Error, kind: &str| {
+        let first: &Path = files[0].as_ref();
+        let place = e.position.file.as_deref().map_or_else(|| first.display().to_string(), str::to_string);
         eprintln!("{place}:{}:{}: {kind}{}", e.position.line, e.position.column, e.text);
     };
-    let (mut classes, mut code) = (Vec::new(), 0);
+    let (mut models, mut code) = (Vec::new(), 0);
     for file in &files {
         let results = match parser.parse_file(file) {
             Ok(r) => r,
@@ -46,32 +47,29 @@ pub fn cmd_java(o: &Options) -> ExitCode {
             continue;
         }
         let model = koopa_semantics::analyze(tree, koopa_semantics::Options { dialect: o.dialect, ..Default::default() });
-        match koopa_java::translate(&model, koopa_java::Options { dialect: o.dialect, utf8 }) {
-            Ok(all) => {
-                for c in all {
-                    c.notes.iter().for_each(|n| report(file, n, "note: "));
-                    classes.push(c);
-                }
-            }
-            Err(errors) => {
-                errors.iter().for_each(|e| report(file, e, ""));
-                code = 1;
-            }
+        models.push(model);
+    }
+    if code != 0 {
+        return ExitCode::from(code);
+    }
+    // All together, as they can call each other.
+    let all: Vec<&koopa_semantics::Model> = models.iter().collect();
+    let classes = match koopa_java::translate(&all, koopa_java::Options { dialect: o.dialect, utf8 }) {
+        Ok(classes) => classes,
+        Err(errors) => {
+            errors.iter().for_each(|e| report(e, ""));
+            return ExitCode::from(1);
         }
-    }
-    let mut names: Vec<&str> = classes.iter().map(|c| c.name.as_str()).collect();
-    names.sort_unstable();
-    if let Some(two) = names.windows(2).find(|w| w[0].eq_ignore_ascii_case(w[1])) {
-        eprintln!("There are several programs for the class {}.", two[0]);
-        return ExitCode::from(1);
-    }
+    };
+    classes.iter().flat_map(|c| &c.notes).for_each(|n| report(n, "note: "));
     let Some(folder) = &o.output else {
         classes.iter().for_each(|c| print!("{}", c.source));
-        return ExitCode::from(code);
+        return ExitCode::SUCCESS;
     };
     let mut written = std::fs::create_dir_all(folder);
-    let runtime = ("Cobol", koopa_java::RUNTIME);
-    let all = classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain((!classes.is_empty()).then_some(runtime));
+    let runtime = (!classes.is_empty()).then_some(("Cobol", koopa_java::RUNTIME));
+    let files = classes.iter().any(|c| c.uses_files).then_some(("CobolFile", koopa_java::FILES));
+    let all = classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(runtime).chain(files);
     for (name, source) in all {
         written = written.and_then(|()| std::fs::write(folder.join(format!("{name}.java")), source));
     }
@@ -79,5 +77,5 @@ pub fn cmd_java(o: &Options) -> ExitCode {
         eprintln!("{}: {e}", folder.display());
         return ExitCode::from(3);
     }
-    ExitCode::from(code)
+    ExitCode::SUCCESS
 }

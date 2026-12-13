@@ -48,25 +48,29 @@ Commands:
   dialects <source>...             List the syntax which not all dialects have,
                                    and tell how much of it each lacks.
   run <source>...                  Execute the first program, which can call the
-                                   others. Files are sequential or lines; they
-                                   are found by environment variables with the
-                                   name after ASSIGN, with or without DD_
-                                   before it, or else by that name. ACCEPT
-                                   reads the standard input. The rules are those
-                                   of --dialect, which can be IBM or GC, except
-                                   that characters are not EBCDIC. Whatever is
-                                   not supported is reported, and nothing is
-                                   executed then. Gives the RETURN-CODE.
+                                   others. Files are found by environment
+                                   variables with the name after ASSIGN, with or
+                                   without DD_ before it, or else by that name.
+                                   Indexed files are kept as sequential ones.
+                                   ACCEPT reads the standard input. The rules are
+                                   those of --dialect, which can be IBM or GC,
+                                   except that characters are not EBCDIC.
+                                   Whatever is not supported is reported, and
+                                   nothing is executed then. Gives the
+                                   RETURN-CODE.
   ir <source>...                   Print the operations which run executes.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
-                                   each, and the class Cobol which they need;
+                                   each, and the classes Cobol and CobolFile
+                                   which they need;
                                    without -o, the classes go to standard
                                    output. Notes tell where to look, such as
                                    where digits can get lost. Programs with
                                    something which is not supported are
                                    reported, and not translated. There is less
-                                   than for run: no files, and no CALL.
+                                   than for run, such as no indexed files.
+                                   Programs which call each other have to be
+                                   given together.
   help                             Show this text.
 
 Options for all commands:

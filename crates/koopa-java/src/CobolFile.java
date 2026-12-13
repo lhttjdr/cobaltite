@@ -1,0 +1,455 @@
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/**
+ * A sequential file of a program which was made from COBOL.
+ *
+ * <p>A record is a text with one character for each byte, without the spaces at its end. The file is the one which an
+ * environment variable names, {@code DD_} and the name in the program or that name alone. Without one the name itself is
+ * the path.
+ *
+ * <p>If the program looks at the FILE STATUS it has to find errors by itself. Otherwise an error is an exception.
+ */
+final class CobolFile {
+
+    private enum Kind {
+        /** Lines of text, without the spaces at their end. */
+        LINES,
+        /** Records of the same length, one right after the other. */
+        FIXED,
+        /** Records with their length in front: two bytes, which count the four bytes before the record as well. */
+        VARYING,
+        /** Lines and pages for a printer. */
+        PRINT
+    }
+
+    private static final Set<CobolFile> OPEN = new LinkedHashSet<>();
+
+    private final Kind kind;
+    private final String name;
+    private final String assigned;
+    private final int size;
+    private boolean hasStatus;
+
+    private InputStream input;
+    private OutputStream output;
+    /** To read and replace records. */
+    private RandomAccessFile both;
+    private String status = "00";
+    private boolean isAtEnd;
+    /** The length of the record which was read last, or -1. */
+    private int lastRead = -1;
+    private boolean isInLine;
+
+    private CobolFile(Kind kind, String name, String assigned, int size) {
+        this.kind = kind;
+        this.name = name;
+        this.assigned = assigned;
+        this.size = size;
+    }
+
+    static CobolFile lines(String name, String assigned, int size) {
+        return new CobolFile(Kind.LINES, name, assigned, size);
+    }
+
+    static CobolFile fixed(String name, String assigned, int size) {
+        return new CobolFile(Kind.FIXED, name, assigned, size);
+    }
+
+    static CobolFile varying(String name, String assigned, int size) {
+        return new CobolFile(Kind.VARYING, name, assigned, size);
+    }
+
+    static CobolFile print(String name, String assigned, int size) {
+        return new CobolFile(Kind.PRINT, name, assigned, size);
+    }
+
+    /** For a program which looks at {@link #status}. */
+    CobolFile withStatus() {
+        hasStatus = true;
+        return this;
+    }
+
+    /** The FILE STATUS of what was done last. "00" is success, and "10" the end of the file. */
+    String status() {
+        return status;
+    }
+
+    /** Whether there was nothing more to read. */
+    boolean isAtEnd() {
+        return status.startsWith("1");
+    }
+
+    // -- open and close -----------------------------------------------------
+
+    void openInput() {
+        open(path -> input = new BufferedInputStream(Files.newInputStream(path)));
+    }
+
+    void openOutput() {
+        open(path -> output = new BufferedOutputStream(Files.newOutputStream(path)));
+    }
+
+    /** To write after what is there. */
+    void openExtend() {
+        open(path -> output = new BufferedOutputStream(Files.newOutputStream(path, StandardOpenOption.APPEND)));
+    }
+
+    /** To read records and replace them. */
+    void openInputOutput() {
+        open(path -> {
+            if (!Files.exists(path)) {
+                throw new NoSuchFileException(path.toString());
+            }
+            both = new RandomAccessFile(path.toFile(), "rw");
+        });
+    }
+
+    private interface Opener {
+        void open(Path path) throws IOException;
+    }
+
+    private boolean isOpen() {
+        return input != null || output != null || both != null;
+    }
+
+    private void open(Opener opener) {
+        if (isOpen()) {
+            done("opening", "41");
+            return;
+        }
+        Path path = path();
+        String result;
+        try {
+            if (Files.isDirectory(path)) {
+                throw new AccessDeniedException(path.toString());
+            }
+            opener.open(path);
+            isAtEnd = false;
+            lastRead = -1;
+            isInLine = false;
+            OPEN.add(this);
+            result = "00";
+        } catch (NoSuchFileException e) {
+            result = "35";
+        } catch (AccessDeniedException e) {
+            result = "37";
+        } catch (IOException e) {
+            result = "30";
+        }
+        done("opening", result);
+    }
+
+    private Path path() {
+        if (!assigned.isEmpty() && assigned.chars().noneMatch(c -> c == '/' || c == '\\' || c == '=')) {
+            for (String variable : new String[] {"DD_" + assigned, assigned}) {
+                String value = System.getenv(variable);
+                if (value != null && !value.isEmpty()) {
+                    return Path.of(value);
+                }
+            }
+        }
+        return Path.of(assigned);
+    }
+
+    void close() {
+        if (!isOpen()) {
+            done("closing", "42");
+            return;
+        }
+        String result = "00";
+        try {
+            if (output != null) {
+                if (isInLine) {
+                    output.write('\n');
+                }
+                output.close();
+            } else {
+                (input != null ? input : both).close();
+            }
+        } catch (IOException e) {
+            result = "30";
+        }
+        input = null;
+        output = null;
+        both = null;
+        OPEN.remove(this);
+        done("closing", result);
+    }
+
+    /** At the end of the program: for the files which it left open. */
+    static void closeAll() {
+        for (CobolFile file : OPEN.toArray(new CobolFile[0])) {
+            file.close();
+        }
+    }
+
+    // -- read ---------------------------------------------------------------
+
+    /** The next record. Null if there is none, or it cannot be read. */
+    String read() {
+        String record = null;
+        try {
+            record = readRecord();
+        } catch (IOException e) {
+            status = "30";
+        }
+        if (!isAtEnd()) {
+            done("reading", status);
+        }
+        return record;
+    }
+
+    /** The next record, for a program which does not expect the end of the file. */
+    String next() {
+        String record = read();
+        if (record == null) {
+            fail("reading");
+        }
+        return record;
+    }
+
+    /** Sets the status. */
+    private String readRecord() throws IOException {
+        lastRead = -1;
+        if (input == null && both == null) {
+            status = "47";
+            return null;
+        }
+        if (isAtEnd) {
+            status = "46";
+            return null;
+        }
+        if (both == null && (kind == Kind.LINES || kind == Kind.PRINT)) {
+            return readLine();
+        }
+        int length = size;
+        if (kind == Kind.VARYING) {
+            byte[] header = readBytes(4);
+            if (header.length == 0) {
+                return atEnd();
+            }
+            length = header.length < 4 ? -1 : ((header[0] & 255) << 8 | header[1] & 255) - 4;
+            if (length < 0 || header[2] != 0 || header[3] != 0) {
+                throw new IOException("there is no record");
+            }
+        }
+        byte[] bytes = readBytes(length);
+        if (kind == Kind.VARYING && bytes.length < length) {
+            throw new IOException("the record is not complete");
+        }
+        if (kind == Kind.FIXED && bytes.length == 0) {
+            return atEnd();
+        }
+        lastRead = bytes.length;
+        status = bytes.length < size ? "04" : "00";
+        if (kind == Kind.VARYING) {
+            status = bytes.length > size ? "04" : "00";
+        }
+        String text = new String(bytes, StandardCharsets.ISO_8859_1);
+        return Cobol.left(Cobol.strip(text), size);
+    }
+
+    private String atEnd() {
+        isAtEnd = true;
+        status = "10";
+        return null;
+    }
+
+    private byte[] readBytes(int count) throws IOException {
+        if (both == null) {
+            return input.readNBytes(count);
+        }
+        byte[] bytes = new byte[(int) Math.min(count, both.length() - both.getFilePointer())];
+        both.readFully(bytes);
+        return bytes;
+    }
+
+    /** If a line is longer than the record the next one gets the rest. */
+    private String readLine() throws IOException {
+        StringBuilder line = new StringBuilder();
+        boolean isEmpty = true;
+        while (true) {
+            input.mark(2);
+            int c = input.read();
+            if (c < 0) {
+                if (isEmpty) {
+                    return atEnd();
+                }
+                break;
+            }
+            isEmpty = false;
+            if (c == '\n') {
+                break;
+            }
+            if (c == '\r') {
+                int after = input.read();
+                if (after == '\n') {
+                    break;
+                }
+                input.reset();
+                input.read();
+                input.mark(1);
+            }
+            if (line.length() == size) {
+                // It stays for the next one.
+                if (c == '\r') {
+                    pushBack(c);
+                } else {
+                    input.reset();
+                }
+                status = "06";
+                return Cobol.strip(line.toString());
+            }
+            line.append((char) c);
+        }
+        status = "00";
+        return Cobol.strip(line.toString());
+    }
+
+    private void pushBack(int c) {
+        input = new java.io.SequenceInputStream(new java.io.ByteArrayInputStream(new byte[] {(byte) c}), input);
+        input = new BufferedInputStream(input);
+    }
+
+    // -- write --------------------------------------------------------------
+
+    void write(String record) {
+        if (kind == Kind.PRINT) {
+            writeAfter(1, record);
+            return;
+        }
+        write(() -> {
+            byte[] bytes = bytes(record);
+            if (kind == Kind.VARYING) {
+                output.write(new byte[] {(byte) (bytes.length + 4 >> 8), (byte) (bytes.length + 4), 0, 0});
+            }
+            output.write(bytes);
+            if (kind == Kind.LINES) {
+                output.write('\n');
+            }
+        });
+    }
+
+    /** Advances by some lines, and then writes the record. */
+    void writeAfter(int lines, String record) {
+        write(() -> {
+            advance(lines);
+            output.write(bytes(record));
+            isInLine = true;
+        });
+    }
+
+    /** Writes the record, and then advances by some lines. */
+    void writeBefore(int lines, String record) {
+        write(() -> {
+            output.write(bytes(record));
+            advance(lines);
+            isInLine = lines == 0;
+        });
+    }
+
+    /** Writes the record at the top of a new page. */
+    void writeAfterPage(String record) {
+        write(() -> {
+            output.write('\f');
+            output.write(bytes(record));
+            isInLine = true;
+        });
+    }
+
+    /** Writes the record, and then starts a new page. */
+    void writeBeforePage(String record) {
+        write(() -> {
+            output.write(bytes(record));
+            output.write('\f');
+            isInLine = false;
+        });
+    }
+
+    /** Replaces the record which was read last. */
+    void rewrite(String record) {
+        if (both == null) {
+            done("rewriting", "49");
+            return;
+        }
+        byte[] bytes = bytes(record);
+        int length = lastRead;
+        lastRead = -1;
+        String result = length < 0 ? "43" : length != bytes.length ? "44" : "00";
+        if (result.equals("00")) {
+            try {
+                both.seek(both.getFilePointer() - length);
+                both.write(bytes);
+            } catch (IOException e) {
+                result = "30";
+            }
+        }
+        done("rewriting", result);
+    }
+
+    private interface Writer {
+        void write() throws IOException;
+    }
+
+    private void write(Writer writer) {
+        if (output == null) {
+            done("writing", "48");
+            return;
+        }
+        try {
+            writer.write();
+            done("writing", "00");
+        } catch (IOException e) {
+            done("writing", "30");
+        }
+    }
+
+    private void advance(int lines) throws IOException {
+        if (lines < 0) {
+            throw new IllegalArgumentException("the number of lines to advance is " + lines);
+        }
+        if (lines == 0) {
+            // Over what is on the line.
+            output.write('\r');
+        }
+        for (int i = 0; i < lines; i++) {
+            output.write('\n');
+        }
+    }
+
+    /** Those of a fixed length have spaces at their end. */
+    private byte[] bytes(String record) {
+        String text = switch (kind) {
+            case LINES -> Cobol.strip(record);
+            case FIXED -> Cobol.pad(record, size);
+            case VARYING, PRINT -> record;
+        };
+        return text.getBytes(StandardCharsets.ISO_8859_1);
+    }
+
+    // -- errors -------------------------------------------------------------
+
+    private void done(String what, String result) {
+        status = result;
+        if (!hasStatus && !result.startsWith("0")) {
+            fail(what);
+        }
+    }
+
+    private void fail(String what) {
+        throw new IllegalStateException(what + " " + name + " (" + path() + ") failed with the status " + status);
+    }
+}

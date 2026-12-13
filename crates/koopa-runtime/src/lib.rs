@@ -16,6 +16,7 @@ mod edit;
 mod exact;
 pub mod files;
 pub mod functions;
+pub mod keyed;
 mod moves;
 mod number;
 pub mod text;

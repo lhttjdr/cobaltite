@@ -335,7 +335,7 @@ impl Lowerer<'_> {
     /// The bytes of all occurrences.
     fn initial_value(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
         let item = &self.program.items[id];
-        let clause = item.node.child_named("valueClause").expect("the clause of the value");
+        let clause = item.value_clause.clone().expect("the clause of the value");
         let literal = match nodes(&clause).as_slice() {
             [one] => self.literal(one)?,
             _ => return unsupported(&clause),
@@ -426,6 +426,10 @@ impl Lowerer<'_> {
         };
         if self.varies(table) {
             return no("an OCCURS DEPENDING ON is in another table");
+        }
+        // The name in the clause may be that of another item in the same copy.
+        if items[table].copy_of.is_some() {
+            return no("an OCCURS DEPENDING ON is in a TYPEDEF");
         }
         let on = items[table].node.descendant(&["occursClause", "dependingOn", "qualifiedDataName"]);
         let Some(on) = on else { return no("the number of occurrences is not known") };

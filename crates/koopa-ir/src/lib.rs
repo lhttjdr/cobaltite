@@ -17,6 +17,7 @@ mod functions;
 mod lower;
 mod operands;
 mod rules;
+mod sorting;
 mod show;
 mod statements;
 mod strings;
@@ -27,6 +28,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use koopa_runtime::files::{OpenMode, Organization};
+pub use koopa_runtime::keyed::{Access, Key, Start};
 use koopa_runtime::text::Search;
 use koopa_runtime::{Class, Decimal, Figurative, Form, Kind};
 
@@ -65,13 +67,18 @@ pub struct Program {
     pub rules: Rules,
 }
 
-/// A sequential file.
+/// A file.
 #[derive(Debug)]
 pub struct File {
     pub name: String,
     /// What it is assigned to: a text, or an item which has it.
     pub assigned: Operand,
+    /// How its records are kept one after the other.
     pub organization: Organization,
+    /// If it is indexed or relative.
+    pub keyed: Option<Keyed>,
+    /// It is the work file of SORT or MERGE.
+    pub is_for_sort: bool,
     /// Where records are read to, with the length of the longest.
     pub record: Place,
     /// The length of the shortest.
@@ -79,6 +86,33 @@ pub struct File {
     /// Gets the length of a record, and gives it.
     pub length: Option<Place>,
     pub status: Option<Place>,
+}
+
+#[derive(Debug)]
+pub struct Keyed {
+    pub access: Access,
+    /// RECORD KEY, and then those of ALTERNATE RECORD KEY. None if the file is
+    /// relative.
+    pub keys: Vec<Key>,
+    /// RELATIVE KEY
+    pub number: Option<Place>,
+}
+
+/// How READ finds a record.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reading {
+    Next,
+    /// By this one of [`Keyed::keys`], or by the number.
+    Key(usize),
+}
+
+/// A key of SORT: a part of the record.
+#[derive(Debug)]
+pub struct SortKey {
+    pub name: String,
+    pub place: Range<usize>,
+    pub kind: Rc<Kind>,
+    pub descends: bool,
 }
 
 /// Operations which are executed one after the other.
@@ -131,11 +165,28 @@ pub enum Operation {
     Convert { item: Place, from: Operand, to: Operand, region: Region },
     Open { file: FileId, mode: OpenMode },
     Close { file: FileId },
-    /// Fails at the end of the file. `handled`: there is an AT END phrase.
-    Read { file: FileId, handled: bool },
+    /// Fails at the end of the file, or if there is no such record. `handled`:
+    /// there is a phrase for it, AT END or INVALID KEY; so in what follows.
+    Read { file: FileId, by: Reading, handled: bool },
     /// `before`: advances after the line is written, not before.
-    Write { file: FileId, record: Place, advance: Option<Advance>, before: bool },
-    Rewrite { file: FileId, record: Place },
+    Write { file: FileId, record: Place, advance: Option<Advance>, before: bool, handled: bool },
+    Rewrite { file: FileId, record: Place, handled: bool },
+    Delete { file: FileId, handled: bool },
+    /// Compares the first `length` bytes of a key.
+    Start { file: FileId, key: usize, length: usize, relation: Start, handled: bool },
+    /// SORT and MERGE: from here on records can be added to the work file.
+    SortBegin { file: FileId },
+    /// USING: opens the file `from`, adds its records, and closes it. With
+    /// `merges` for MERGE, they have to be in order.
+    SortUsing { file: FileId, from: FileId, merges: Option<Rc<[SortKey]>> },
+    /// All records are there, and can be returned.
+    SortRecords { file: FileId, keys: Rc<[SortKey]> },
+    /// GIVING: writes all records to the file `to`.
+    SortGiving { file: FileId, to: FileId },
+    SortEnd { file: FileId },
+    Release { file: FileId, record: Place },
+    /// Fails if there are no more records.
+    Return { file: FileId },
     /// The next call of these programs starts them anew.
     Cancel { programs: Vec<Operand> },
 }
@@ -373,8 +424,8 @@ pub enum Condition {
     Texts(Operand, Relation, Operand),
     Class(Place, Class),
     /// Whether the last [`Operation`] which can fail did so, in the way which
-    /// the statement has a phrase for: a size error, an overflow, or the end
-    /// of the file.
+    /// the statement has a phrase for: a size error, an overflow, the end of
+    /// the file, or an invalid key.
     Failed,
     /// After a READ: not the same as not failed, as there can be errors.
     Succeeded,

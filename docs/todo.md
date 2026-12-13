@@ -44,3 +44,110 @@ Open:
 7. 21 of the 510 files of the NIST suite are not parsed completely. Look into why.
 8. Run the NIST suite again with `--strict --dialect MF:12`: nothing should be left.
 9. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
+
+## Record layouts of GnuCOBOL
+
+The rules and how they were checked are in [gnucobol-layout.md](gnucobol-layout.md).
+Still open:
+
+- `OCCURS DEPENDING ON` is not compared with the compiler.
+- `-std=ibm`, `-std=mf` and others store binary items in other sizes. There is
+  no option for them, nor for 32-bit.
+- "GnuCOBOL (64-bit)" is in the compiler list of the desktop application, but nobody
+  has selected it there and looked at the layouts yet.
+
+## TYPEDEF and SAME AS
+
+The rules are in [typedef.md](typedef.md). Still open:
+
+- `SAME AS A OF B`: the grammar only takes one name, and skips the rest.
+- Not reported, although cobc refuses it: `PICTURE` or `USAGE` next to `TYPE`, a
+  `VALUE` both in the type and the item, and entries below an item with `TYPE`.
+- `koopa run` refuses programs with `OCCURS DEPENDING ON` in a type, because the
+  reference does not tell which copy is meant (`cut` in
+  `crates/koopa-ir/src/lower.rs`).
+- What Micro Focus does differently from GnuCOBOL has not been looked up.
+- Nobody has looked at this in the desktop application yet; only its types and
+  what it gets were checked.
+
+## Names which GnuCOBOL knows
+
+`koopa check --dialect GC` still reports these as not defined, in programs of the
+test suite of GnuCOBOL 3.2 which cobc compiles:
+
+- the special register `COB-CRT-STATUS` (56 times);
+- words taken for names where the grammar does not know the syntax: `MODE` and the
+  kinds of `ROUNDED` (`AWAY-FROM-ZERO`, `NEAREST-EVEN`, `TRUNCATION`, ...), `STATIC`
+  in `CALL`, `OMITTED`;
+- names defined by `VARYING` in a data description, which is for `VALIDATE`;
+- keys made of several items (`SPLIT-KEY2`), and names of reports.
+
+To repeat it, take the programs out of the `AT_DATA` parts of
+`tests/testsuite.src/*.at` for which `AT_CHECK` expects the compiler to return 0.
+It is not known for each of the names left over why it is reported.
+
+## Calls
+
+- `EXEC CICS LINK` and `XCTL` with a `COMMAREA` are not compared with the
+  `LINKAGE SECTION` of the program which is called.
+- Numeric literals as arguments of `CALL` are not checked.
+
+## Small gaps of the command line and the desktop application
+
+- Built-in copybooks only work in the desktop application, not in the command line.
+- The desktop application cannot be started with a file to open. This was the only
+  feature of the Java version which seemed worth adding; its debug window and log
+  levels did not.
+- [gui-features.md](gui-features.md) is out of date.
+
+## Translating to Java
+
+How it works is in [java.md](java.md), and what is supported in
+[compatibility.md](compatibility.md#translating-to-java). Everything else is
+refused with an error. Still missing, with what is probably needed most first:
+
+- `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` and intrinsic functions.
+- More than one record layout in use for a file, as for header and detail lines.
+- Indexed and relative files, and `SORT`. The interpreter has them, or is
+  getting them; `koopa-java` refuses them by their `SELECT` and `SD`.
+- `REDEFINES` where both items are used, `RENAMES`, and `OCCURS DEPENDING ON`
+  in a group which is used as a whole.
+- `CALL` of the program named in an item, nested programs, `LOCAL-STORAGE`, and
+  parameters which share storage.
+- `IS NUMERIC` for numbers, `DISPLAY` of a number with `SIGN TRAILING SEPARATE`,
+  groups with `SIGN LEADING` without `SEPARATE`.
+- The rules of GnuCOBOL (`--dialect GC`): only those of IBM are followed.
+- It was only tried on programs written for the tests, on none from practice.
+- The desktop application does not have it, only the command line.
+
+## Before publishing
+
+- Find out whether the test data may be distributed: the licence of the COBOL 85
+  test suite is not clear. The same for the built-in copybooks.
+- Keep the attribution to Koopa and its licence.
+
+## Execute more of COBOL
+
+What `koopa run` does not support is in the table of
+[compatibility.md](compatibility.md#executing-programs), and is refused when the
+program is lowered (`crates/koopa-ir`). Next could be, in this order:
+
+1. Declaratives (`USE AFTER ERROR`): `done` in `crates/koopa-interp/src/files.rs`
+   is where every error of a file ends up.
+2. `SORT` for tables, and `SORT-RETURN`: GnuCOBOL sets it to 16 if a file of
+   `USING` is not there, and goes on; we end the program.
+3. `EXTERNAL` and `GLOBAL` data, `COMP-1` and `COMP-2`, the other intrinsic
+   functions.
+
+Rules which differ between compilers go into `crates/koopa-ir/src/rules.rs`. What
+GnuCOBOL does is found out by running cobc, never by reading the source of
+libcob, which is under the LGPL. `crates/koopa-interp/examples/fuzz_cobc.rs`
+compares random programs; it does not make any with files yet.
+
+## Compile programs
+
+The intermediate representation (`crates/koopa-ir`) was made so that a compiler
+can be put behind it, such as LLVM: the types, the precision of each result and
+the flow of control are explicit in it. `koopa-runtime` does not know the syntax
+tree, so compiled programs can use it. They have to do the same as
+`koopa-interp`. Nothing of this has been started.
