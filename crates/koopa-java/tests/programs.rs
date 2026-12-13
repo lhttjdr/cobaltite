@@ -178,11 +178,11 @@ fn what_is_refused() {
         let errors = translated(&source("T", data, procedure)).map(|c| c.source).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
-    refused(N, "CALL 'X'.", "not supported in Java: CALL 'X'");
+    refused(N, "CALL 'X'.", "CALL of X, which is not among the given programs");
     refused(N, "IF N IS NUMERIC DISPLAY N.", "whether N is NUMERIC");
     refused("01 A PIC 9(4) VALUE 0.\n01 B REDEFINES A PIC X(4).", "ADD 1 TO A DISPLAY B.", "B REDEFINES A, and both are used");
-    refused(GROUP, "MOVE SPACES TO G.", "set as a whole");
-    refused("01 G.\n 05 A PIC S9(3) COMP-3 VALUE 1.", "DISPLAY G.", "not stored as plain digits");
+    refused(GROUP, "MOVE HIGH-VALUES TO G.", "this constant for G");
+    refused("01 G.\n 05 A PIC S9(3) SIGN LEADING VALUE 1.", "DISPLAY G.", "a group with this item is used as a whole");
     refused("01 X PIC X(9).", "MOVE '中文' TO X.", "characters other than ASCII");
     refused(N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY N.", "EXIT SECTION");
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";
@@ -200,7 +200,7 @@ fn what_is_refused() {
     // GnuCOBOL has exact intermediate results: 10, and not 8.
     let model = common::model(&source("T", N, "COMPUTE N = 10 / 4 * 4."));
     let options = koopa_java::Options { dialect: koopa_semantics::Dialect::GnuCobol, ..common::OPTIONS };
-    let errors = koopa_java::translate(&model, options).map(|_| ()).unwrap_err();
+    let errors = koopa_java::translate(&[&model], options).map(|_| ()).unwrap_err();
     assert!(errors[0].text.contains("another compiler"), "{errors:?}");
     // Everything which is not supported is found at once.
     refused(N, "CALL 'X'. IF N IS NUMERIC DISPLAY N.", "whether N is NUMERIC");

@@ -60,13 +60,16 @@ Commands:
   ir <source>...                   Print the operations which run executes.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
-                                   each, and the class Cobol which they need;
+                                   each, and the classes Cobol and CobolFile
+                                   which they need;
                                    without -o, the classes go to standard
                                    output. Notes tell where to look, such as
                                    where digits can get lost. Programs with
                                    something which is not supported are
                                    reported, and not translated. There is less
-                                   than for run: no files, and no CALL.
+                                   than for run, such as no indexed files.
+                                   Programs which call each other have to be
+                                   given together.
   help                             Show this text.
 
 Options for all commands:

@@ -173,6 +173,7 @@ impl Translator<'_> {
         let stops = Flow { stops: true, ..Flow::default() };
         match s.name().unwrap_or_default() {
             "stopStatement" | "gobackStatement" => stops,
+            "exitStatement" if upper(s) == "EXIT PROGRAM" && self.is_called() => stops,
             "exitStatement" if matches!(upper(s).as_str(), "EXIT PARAGRAPH" | "EXIT SECTION") => {
                 Flow { returns: true, ..stops }
             }
@@ -201,8 +202,9 @@ impl Translator<'_> {
                 None => Flow::default(),
             },
             _ => {
-                let all = ["onSizeError", "notOnSizeError"].map(of);
-                Flow { stops: false, ..all[0].or(all[1]) }
+                let phrases = ["onSizeError", "notOnSizeError", "atEnd", "notAtEnd", "notOnException"];
+                let all = phrases.into_iter().map(of).reduce(Flow::or).unwrap_or_default();
+                Flow { stops: false, ..all }
             }
         }
     }
@@ -385,7 +387,11 @@ impl Translator<'_> {
         if self.follows_jumps {
             self.following_jumps(&mut out);
         }
-        self.main_method(&mut out);
+        if self.is_called() {
+            catch_go_back(&mut out);
+        } else {
+            self.main_method(&mut out);
+        }
         out
     }
 
@@ -432,6 +438,7 @@ impl Translator<'_> {
     /** Executes one paragraph, and tells where it jumps to: null if control comes to its end. */
     private Paragraph execute(Paragraph paragraph) {
         switch (paragraph) {"#;
+        let text = if self.is_called() { text.replace("Cobol.StopRun", "Cobol.GoBack") } else { text.to_string() };
         out.extend(text.lines().map(str::to_string));
         for u in units.iter().filter(|u| !u.is_empty) {
             out.push(format!("            case {} -> {{", u.constant));
@@ -451,30 +458,51 @@ impl Translator<'_> {
     }
 
     fn main_method(&self, out: &mut Vec<String>) {
-        let stops = self.follows_jumps || out.iter().any(|l| l.contains("Cobol.StopRun"));
+        let stops = self.follows_jumps || self.calls_others() || out.iter().any(|l| l.contains("Cobol.StopRun"));
         out.push(String::new());
         out.push("    public static void main(String[] args) {".into());
         let class = &self.class;
-        if !stops && !self.uses_return_code {
+        let has_files = self.has_files();
+        if !stops && !self.uses_return_code && !has_files {
             out.push(format!("        new {class}().run();"));
             out.push("    }".into());
             return;
         }
         out.push(format!("        {class} program = new {class}();"));
-        if stops {
+        if stops || has_files {
             out.push("        try {".into());
             out.push("            program.run();".into());
-            out.push("        } catch (Cobol.StopRun stop) {".into());
-            out.push("            // This is how the program ends.".into());
+            if stops {
+                out.push("        } catch (Cobol.StopRun stop) {".into());
+                out.push("            // This is how the program ends.".into());
+            }
+            if has_files {
+                out.push("        } finally {".into());
+                out.push("            CobolFile.closeAll();".into());
+            }
             out.push("        }".into());
         } else {
             out.push("        program.run();".into());
         }
         if self.uses_return_code {
-            out.push("        System.exit(program.returnCode);".into());
+            out.push("        if (program.returnCode != 0) {".into());
+            out.push("            System.exit(program.returnCode);".into());
+            out.push("        }".into());
         }
         out.push("    }".into());
     }
+}
+
+/// Puts what catches a GOBACK from other methods into `run`, if there is any.
+fn catch_go_back(out: &mut Vec<String>) {
+    if !out.iter().any(|l| l.contains("new Cobol.GoBack()")) {
+        return;
+    }
+    let end = out.iter().position(|l| l == "    }").expect("the end of the first method");
+    out[1..end].iter_mut().filter(|l| !l.is_empty()).for_each(|l| l.insert_str(0, "    "));
+    let after = ["        } catch (Cobol.GoBack back) {", "            // This is how it returns from its other methods.", "        }"];
+    out.splice(end..end, after.map(String::from));
+    out.insert(1, "        try {".into());
 }
 
 /// Where control can go from some statements.

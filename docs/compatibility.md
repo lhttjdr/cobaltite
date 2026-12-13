@@ -184,8 +184,11 @@ program with anything which is not supported. It only follows the rules of
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY` | ✔ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables | ✔ |
 | `REDEFINES` | ◐ if only one of the items is used, or it gives a table its values |
-| Groups used as a whole | ◐ without tables, and packed or signed numbers |
-| `CALL`, files, nested programs, `LINKAGE SECTION` | ✘ |
+| Groups used as a whole | ◐ spaces in a number become zeros, and anything else which is not a number ends the program |
+| `CALL`, `CANCEL`, `LINKAGE SECTION` | ◐ for the programs given together, by literal names, and without recursion; what is passed cannot overlap |
+| `SEQUENTIAL` and `LINE SEQUENTIAL` files | ◐ with one record layout in use for each file |
+| `INDEXED` and `RELATIVE` files, `SORT`, `RECORD VARYING ... DEPENDING ON` | ✘ |
+| Nested programs, `LOCAL-STORAGE SECTION` | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, intrinsic functions | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole, `RENAMES` | ✘ |
 
@@ -203,7 +206,7 @@ come back. A note tells of the second.
 | Where items are used | `cobc -Xref`, 423 programs of the NIST suite | about 97 % of 129,223 references the same; the rest was sampled |
 | Executing programs for `GC` | GnuCOBOL 3.2, 160 random programs with arithmetic and strings | 26,319 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../crates/koopa-interp/examples/fuzz_cobc.rs) |
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
-| Translating to Java | `koopa run`, 1,100 random programs with arithmetic and `MOVE`, 1,700 with `PERFORM` and `GO TO` | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
+| Translating to Java | `koopa run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
 
 ## Platforms
 

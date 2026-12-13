@@ -43,6 +43,26 @@ Still open:
   levels did not.
 - [gui-features.md](gui-features.md) is out of date.
 
+## Translating to Java
+
+How it works is in [java.md](java.md), and what is supported in
+[compatibility.md](compatibility.md#translating-to-java). Everything else is
+refused with an error. Still missing, with what is probably needed most first:
+
+- `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` and intrinsic functions.
+- More than one record layout in use for a file, as for header and detail lines.
+- Indexed and relative files, and `SORT`. The interpreter has them, or is
+  getting them; `koopa-java` refuses them by their `SELECT` and `SD`.
+- `REDEFINES` where both items are used, `RENAMES`, and `OCCURS DEPENDING ON`
+  in a group which is used as a whole.
+- `CALL` of the program named in an item, nested programs, `LOCAL-STORAGE`, and
+  parameters which share storage.
+- `IS NUMERIC` for numbers, `DISPLAY` of a number with `SIGN TRAILING SEPARATE`,
+  groups with `SIGN LEADING` without `SEPARATE`.
+- The rules of GnuCOBOL (`--dialect GC`): only those of IBM are followed.
+- It was only tried on programs written for the tests, on none from practice.
+- The desktop application does not have it, only the command line.
+
 ## Before publishing
 
 - Find out whether the test data may be distributed: the licence of the COBOL 85

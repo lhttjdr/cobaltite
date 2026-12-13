@@ -1,7 +1,12 @@
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
+import java.util.Arrays;
+import java.util.function.Function;
+import java.util.function.IntFunction;
+import java.util.function.LongFunction;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * What COBOL does differently from Java, for programs which were made from COBOL.
@@ -20,6 +25,15 @@ final class Cobol {
 
         StopRun() {
             super("STOP RUN", null, false, false);
+        }
+    }
+
+    /** Goes back to the program which called this one. */
+    static final class GoBack extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        GoBack() {
+            super("GOBACK", null, false, false);
         }
     }
 
@@ -146,6 +160,161 @@ final class Cobol {
         String sign = !isSigned ? "" : unscaled.signum() < 0 ? "-" : "+";
         int before = digits.length() - decimals;
         return sign + digits.substring(0, before) + (decimals > 0 ? "." + digits.substring(before) : "");
+    }
+
+    // -- numbers as they are stored in COBOL --------------------------------
+    // Each byte is one character. Pictures are such as S9(5)V99.
+
+    /** As digits. The last one tells with another character that the number is negative. */
+    static String zoned(long value, String picture) {
+        return zoned(BigDecimal.valueOf(value), picture);
+    }
+
+    /** With + before or after the digits of the picture there is a sign of its own. */
+    static String zoned(BigDecimal value, String picture) {
+        String plain = picture.replace("+", "").replace("S", "");
+        BigInteger number = unscaled(value, plain);
+        String digits = digits(number, plain);
+        String sign = number.signum() < 0 ? "-" : "+";
+        if (picture.startsWith("+")) {
+            return sign + digits;
+        }
+        if (picture.endsWith("+")) {
+            return digits + sign;
+        }
+        int last = digits.length() - 1;
+        return number.signum() < 0 ? digits.substring(0, last) + (char) (digits.charAt(last) + 0x40) : digits;
+    }
+
+    /** Spaces count as zeros. */
+    static BigDecimal fromZoned(String text, String picture) {
+        String plain = picture.replace("+", "").replace("S", "");
+        int count = expand(plain).replace("V", "").length();
+        String field = pad(text, count + (picture.contains("+") ? 1 : 0));
+        boolean isNegative = false;
+        String all = field;
+        if (picture.startsWith("+")) {
+            isNegative = field.startsWith("-");
+            all = field.substring(1);
+        } else if (picture.endsWith("+")) {
+            isNegative = field.endsWith("-");
+            all = field.substring(0, count);
+        } else if (picture.startsWith("S") && field.charAt(count - 1) >= 'p' && field.charAt(count - 1) <= 'y') {
+            isNegative = true;
+            all = field.substring(0, count - 1) + (char) (field.charAt(count - 1) - 0x40);
+        }
+        all = all.replace(' ', '0').replace('\0', '0');
+        if (!isNumeric(all)) {
+            throw new NumberFormatException("'" + field + "' is not a number");
+        }
+        BigInteger number = new BigInteger(all);
+        return new BigDecimal(isNegative ? number.negate() : number, decimals(plain));
+    }
+
+    /** COMP-3: two digits in each byte, and a sign after them. */
+    static String packed(long value, String picture) {
+        return packed(BigDecimal.valueOf(value), picture);
+    }
+
+    static String packed(BigDecimal value, String picture) {
+        String plain = picture.replace("S", "");
+        BigInteger number = unscaled(value, plain);
+        String all = digits(number, plain) + (plain.equals(picture) ? "f" : number.signum() < 0 ? "d" : "c");
+        all = all.length() % 2 == 0 ? all : "0" + all;
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < all.length(); i += 2) {
+            out.append((char) Integer.parseInt(all.substring(i, i + 2), 16));
+        }
+        return out.toString();
+    }
+
+    static BigDecimal fromPacked(String text, String picture) {
+        String plain = picture.replace("S", "");
+        int count = expand(plain).replace("V", "").length();
+        StringBuilder all = new StringBuilder();
+        for (char c : pad(text, count / 2 + 1).toCharArray()) {
+            all.append(Character.forDigit(c >> 4 & 15, 16)).append(Character.forDigit(c & 15, 16));
+        }
+        char sign = all.charAt(all.length() - 1);
+        String digits = all.substring(0, all.length() - 1);
+        if (!isNumeric(digits) || Character.isDigit(sign)) {
+            throw new NumberFormatException("0x" + all + " is not a packed number");
+        }
+        BigInteger number = checked(new BigInteger(digits), count);
+        boolean isNegative = !plain.equals(picture) && (sign == 'd' || sign == 'b');
+        return new BigDecimal(isNegative ? number.negate() : number, decimals(plain));
+    }
+
+    /** COMP: binary, with the highest byte first. */
+    static String binary(long value, String picture) {
+        return binary(BigDecimal.valueOf(value), picture);
+    }
+
+    static String binary(BigDecimal value, String picture) {
+        BigInteger number = value.setScale(decimals(picture), RoundingMode.DOWN).unscaledValue();
+        StringBuilder out = new StringBuilder();
+        for (int i = binarySize(picture) - 1; i >= 0; i--) {
+            out.append((char) (number.shiftRight(8 * i).intValue() & 255));
+        }
+        return out.toString();
+    }
+
+    static BigDecimal fromBinary(String text, String picture) {
+        BigDecimal value = fromBytes(text, picture);
+        checked(value.unscaledValue().abs(), expand(picture.replace("S", "")).replace("V", "").length());
+        return value;
+    }
+
+    /** COMP-5: the same with the lowest byte first, and no limit but the number of bytes. */
+    static String nativeBinary(long value, String picture) {
+        return nativeBinary(BigDecimal.valueOf(value), picture);
+    }
+
+    static String nativeBinary(BigDecimal value, String picture) {
+        return new StringBuilder(binary(value, picture)).reverse().toString();
+    }
+
+    static BigDecimal fromNativeBinary(String text, String picture) {
+        return fromBytes(new StringBuilder(pad(text, binarySize(picture))).reverse().toString(), picture);
+    }
+
+    private static BigDecimal fromBytes(String text, String picture) {
+        int size = binarySize(picture);
+        BigInteger number = BigInteger.ZERO;
+        for (char c : pad(text, size).toCharArray()) {
+            number = number.shiftLeft(8).or(BigInteger.valueOf(c & 255));
+        }
+        if (picture.startsWith("S") && number.testBit(8 * size - 1)) {
+            number = number.subtract(BigInteger.ONE.shiftLeft(8 * size));
+        }
+        return new BigDecimal(number, decimals(picture));
+    }
+
+    private static int binarySize(String picture) {
+        int count = expand(picture.replace("S", "")).replace("V", "").length();
+        return count <= 4 ? 2 : count <= 9 ? 4 : 8;
+    }
+
+    private static int decimals(String picture) {
+        String all = expand(picture);
+        return all.indexOf('V') < 0 ? 0 : all.length() - all.indexOf('V') - 1;
+    }
+
+    private static BigInteger unscaled(BigDecimal value, String picture) {
+        return value.setScale(decimals(picture), RoundingMode.DOWN).unscaledValue();
+    }
+
+    private static String digits(BigInteger number, String picture) {
+        int count = expand(picture).replace("V", "").length();
+        String all = number.abs().toString();
+        return all.length() >= count ? all.substring(all.length() - count) : "0".repeat(count - all.length()) + all;
+    }
+
+    private static BigInteger checked(BigInteger number, int digits) {
+        if (number.compareTo(BigInteger.TEN.pow(digits)) >= 0) {
+            throw new NumberFormatException(number + " has more than " + digits + " digits");
+        }
+        return number;
     }
 
     // -- edited fields ------------------------------------------------------
@@ -293,6 +462,19 @@ final class Cobol {
     }
 
     // -- tables -------------------------------------------------------------
+
+    /** The characters of all elements, one after the other. */
+    static <T> String join(T[] array, Function<T, String> text) {
+        return Arrays.stream(array).map(text).collect(Collectors.joining());
+    }
+
+    static String join(int[] array, IntFunction<String> text) {
+        return Arrays.stream(array).mapToObj(text).collect(Collectors.joining());
+    }
+
+    static String join(long[] array, LongFunction<String> text) {
+        return Arrays.stream(array).mapToObj(text).collect(Collectors.joining());
+    }
 
     /** Puts a new object into each place of an array. */
     static <T> T[] table(T[] array, Supplier<T> make) {

@@ -26,7 +26,7 @@ pub(crate) enum Reach {
 
 impl Reach {
     /// For two branches.
-    fn or(self, other: Reach) -> Reach {
+    pub fn or(self, other: Reach) -> Reach {
         match (self, other) {
             (Reach::Yes, _) | (_, Reach::Yes) => Reach::Yes,
             (Reach::No, Reach::No) => Reach::No,
@@ -54,10 +54,10 @@ struct Loop {
 #[derive(Default)]
 pub(crate) struct Method {
     unit: usize,
-    lines: Vec<String>,
-    indent: usize,
+    pub lines: Vec<String>,
+    pub indent: usize,
     /// Names of variables, and those of fields.
-    names: Scope,
+    pub names: Scope,
     loops: Vec<Loop>,
     switches: usize,
     /// NEXT SENTENCE needs a label on the sentence.
@@ -71,16 +71,16 @@ impl Method {
         Method { unit, names, indent: 2, ..Default::default() }
     }
 
-    fn line(&mut self, text: impl AsRef<str>) {
+    pub fn line(&mut self, text: impl AsRef<str>) {
         self.lines.push(format!("{}{}", "    ".repeat(self.indent), text.as_ref()));
     }
 
-    fn open(&mut self, text: &str) {
+    pub fn open(&mut self, text: &str) {
         self.line(format!("{text} {{"));
         self.indent += 1;
     }
 
-    fn close(&mut self, text: &str) {
+    pub fn close(&mut self, text: &str) {
         self.indent -= 1;
         self.line(format!("}}{text}"));
     }
@@ -176,11 +176,11 @@ impl<'a> Translator<'a> {
     }
 
     /// Those of a phrase, in a block which was opened.
-    fn phrase(&mut self, body: Option<&Rc<Tree>>) -> Reach {
+    pub fn phrase(&mut self, body: Option<&Rc<Tree>>) -> Reach {
         body.map_or(Reach::Yes, |b| self.statements(&statements(b)))
     }
 
-    fn operations(&self, node: &Rc<Tree>) -> Vec<&'a Operation> {
+    pub fn operations(&self, node: &Rc<Tree>) -> Vec<&'a Operation> {
         self.operations.get(&key(&position(node))).cloned().unwrap_or_default()
     }
 
@@ -216,8 +216,14 @@ impl<'a> Translator<'a> {
                 self.method.line("break sentence;");
                 return Ok(Reach::No);
             }
+            "openStatement" | "closeStatement" => self.open_or_close(s)?,
+            "readStatement" => return self.read(s),
+            "writeStatement" | "rewriteStatement" => self.write(s)?,
+            "callStatement" => return self.call_program(s),
+            "cancelStatement" => self.cancel(s)?,
+            "gobackStatement" if self.is_called() => return Ok(self.go_back()),
             "stopStatement" | "gobackStatement" => {
-                let is_last = self.units[self.method.unit].is_last;
+                let is_last = self.units[self.method.unit].is_last && !self.is_called();
                 self.method.line(if is_last { "return;" } else { "throw new Cobol.StopRun();" });
                 return Ok(Reach::No);
             }
@@ -701,9 +707,17 @@ impl<'a> Translator<'a> {
         Reach::No
     }
 
+    /// Back to the program which called this one.
+    fn go_back(&mut self) -> Reach {
+        let is_last = self.units[self.method.unit].is_last;
+        self.method.line(if is_last { "return;" } else { "throw new Cobol.GoBack();" });
+        Reach::No
+    }
+
     fn exit(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let what = upper(s);
         match what.as_str() {
+            "EXIT PROGRAM" if self.is_called() => return Ok(self.go_back()),
             // The main program is not left by EXIT PROGRAM.
             "EXIT" | "EXIT PROGRAM" => return Ok(Reach::Yes),
             "EXIT PARAGRAPH" => return Ok(self.return_from_unit()),
@@ -940,16 +954,18 @@ impl<'a> Translator<'a> {
             .filter(|(at, _)| **at != own)
             .filter(|(_, all)| {
                 all.iter().any(|o| match o {
-                    Operation::Move { to, .. } => to.iter().any(|t| overlaps(t, item) || is_it(t)),
-                    Operation::Compute { stores, .. } => stores.iter().any(|t| overlaps(&t.to, item)),
-                    Operation::Divide { quotient, remainder, .. } => {
-                        overlaps(&quotient.to, item) || overlaps(remainder, item)
-                    }
-                    Operation::Fill { to, .. } => overlaps(to, item),
-                    _ => false,
+                    Operation::Read { file, .. } => overlaps(&self.ir.files[*file].record, item),
+                    _ => crate::calls::changed_by(o).into_iter().any(|t| overlaps(t, item) || is_it(t)),
                 })
             })
             .map(|(at, _)| at)
+            .chain(self.ends.iter().filter_map(|(at, all)| {
+                let is_passed = |e: &&End| match e {
+                    End::Call { arguments, .. } => arguments.iter().any(|a| overlaps(&a.place, item)),
+                    _ => false,
+                };
+                all.iter().any(is_passed).then_some(at)
+            }))
             .collect();
         if setting.is_empty() {
             return false;
@@ -966,7 +982,10 @@ impl<'a> Translator<'a> {
 
 /// Whether two places can have storage in common. For items in tables only
 /// the first occurrence is looked at, so they are taken to do so.
-fn overlaps(a: &Place, b: &Place) -> bool {
+pub(crate) fn overlaps(a: &Place, b: &Place) -> bool {
+    if a.area != b.area {
+        return false;
+    }
     !a.subscripts.is_empty()
         || !b.subscripts.is_empty()
         || (a.address < b.address + b.size && b.address < a.address + a.size)

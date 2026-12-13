@@ -51,14 +51,21 @@ pub fn model(source: &str) -> koopa_semantics::Model {
 
 pub const OPTIONS: koopa_java::Options = koopa_java::Options { dialect: koopa_semantics::Dialect::Ibm, utf8: true };
 
+#[allow(dead_code, reason = "Not all tests need it.")]
 pub fn translated(source: &str) -> Result<Class, Vec<String>> {
-    let classes = koopa_java::translate(&model(source), OPTIONS);
+    let classes = koopa_java::translate(&[&model(source)], OPTIONS);
     classes.map(|mut c| c.remove(0)).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
+pub fn translated_together(sources: &[String]) -> Result<Vec<Class>, Vec<String>> {
+    let models: Vec<_> = sources.iter().map(|s| model(s)).collect();
+    let all: Vec<_> = models.iter().collect();
+    koopa_java::translate(&all, OPTIONS).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
 /// What the interpreter displays, and "FAILED" if the program does.
-fn interpreted(source: &str) -> String {
-    let programs = koopa_ir::lower(&model(source), OPTIONS).unwrap();
+fn interpreted(sources: &[String]) -> String {
+    let programs = koopa_ir::join(sources.iter().map(|s| koopa_ir::lower(&model(s), OPTIONS).unwrap()).collect());
     let mut out = Vec::new();
     let result = koopa_interp::run(&programs, &mut out, &mut Vec::new());
     let mut text: String = out.into_iter().map(char::from).collect();
@@ -85,17 +92,40 @@ fn with_cobc(folder: &Path, name: &str) -> Option<String> {
 }
 
 /// Checks that all do the same in Java. The programs have different names.
+#[allow(dead_code, reason = "Not all tests need it.")]
 pub fn check_all(what: &str, sources: &[String]) {
+    check_groups(what, &sources.iter().map(|s| vec![s.clone()]).collect::<Vec<_>>(), &[]);
+}
+
+/// The same for programs which call each other. The first of each group is
+/// the one to start with. `@` stands for the folder for their files, where
+/// the given ones are. What they write has to be the same as well.
+pub fn check_groups(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])]) {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
-    std::fs::create_dir_all(&folder).unwrap();
-    let classes: Vec<Class> = sources
-        .iter()
-        .map(|s| translated(s).unwrap_or_else(|e| panic!("{e:?}\n{s}")))
-        .collect();
-    let mut files = vec!["Runner.java".to_string(), "Cobol.java".into()];
+    let data = ["cobol", "java"].map(|n| folder.join(n));
+    for d in &data {
+        std::fs::create_dir_all(d).unwrap();
+        files_there.iter().for_each(|(name, bytes)| std::fs::write(d.join(name), bytes).unwrap());
+    }
+    let with_folder = |s: &String, n: usize| s.replace('@', &data[n].display().to_string().replace('\\', "/"));
+    let mut classes: Vec<Class> = Vec::new();
+    let mut others: Vec<Class> = Vec::new();
+    for g in groups {
+        let all: Vec<String> = g.iter().map(|s| with_folder(s, 1)).collect();
+        let mut made = translated_together(&all).unwrap_or_else(|e| panic!("{e:?}\n{}", g.join("\n"))).into_iter();
+        classes.extend(made.next());
+        others.extend(made);
+    }
+    let sources: Vec<String> = groups.iter().map(|g| with_folder(&g[0], 0)).collect();
+    let mut files = vec!["Runner.java".to_string(), "Cobol.java".into(), "CobolFile.java".into()];
+    std::fs::write(folder.join(&files[2]), koopa_java::FILES).unwrap();
+    for c in &others {
+        files.push(format!("{}.java", c.name));
+        std::fs::write(folder.join(files.last().unwrap()), &c.source).unwrap();
+    }
     std::fs::write(folder.join(&files[0]), RUNNER).unwrap();
     std::fs::write(folder.join(&files[1]), koopa_java::RUNTIME).unwrap();
-    for (c, s) in classes.iter().zip(sources) {
+    for (c, s) in classes.iter().zip(&sources) {
         std::fs::write(folder.join(format!("{}.cbl", c.name)), s).unwrap();
         files.push(format!("{}.java", c.name));
         std::fs::write(folder.join(files.last().unwrap()), &c.source).unwrap();
@@ -117,10 +147,10 @@ pub fn check_all(what: &str, sources: &[String]) {
     let out: String = ran.stdout.iter().map(|b| *b as char).collect();
 
     let mut different = Vec::new();
-    for (c, s) in classes.iter().zip(sources) {
+    for (c, g) in classes.iter().zip(groups) {
         let start = format!("=== {}\n", c.name);
         let theirs = out.split_once(&start).unwrap().1.split_once("\n=== end\n").unwrap().0;
-        let ours = interpreted(s);
+        let ours = interpreted(&g.iter().map(|s| with_folder(s, 0)).collect::<Vec<_>>());
         // Here the interpreter does as Enterprise COBOL, and Java as GnuCOBOL.
         if ours != theirs && c.notes.iter().any(|n| n.text == koopa_java::AGAIN) {
             match with_cobc(&folder, &c.name) {
@@ -136,6 +166,16 @@ pub fn check_all(what: &str, sources: &[String]) {
             let at = ours.lines().zip(theirs.lines()).position(|(a, b)| a != b);
             let line = |t: &str| at.map_or(t.to_string(), |n| t.lines().nth(n).unwrap_or_default().to_string());
             different.push(format!("{}: {:?}, but in Java {:?}", c.name, line(&ours), line(theirs)));
+        }
+    }
+    let bytes = |n: usize, name: &std::ffi::OsStr| std::fs::read(data[n].join(name)).ok();
+    for n in [0, 1] {
+        for f in std::fs::read_dir(&data[n]).unwrap().map(|f| f.unwrap().file_name()) {
+            let (a, b) = (bytes(0, &f), bytes(1, &f));
+            if a != b && (n == 0 || a.is_none()) {
+                let show = |x: Option<Vec<u8>>| x.map(|x| String::from_utf8_lossy(&x).into_owned());
+                different.push(format!("file {f:?}: {:?}, but in Java {:?}", show(a), show(b)));
+            }
         }
     }
     assert!(different.is_empty(), "in {}:\n{}\n{failures}", folder.display(), different.join("\n"));

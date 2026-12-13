@@ -1,0 +1,63 @@
+# Translating to Java: how it works
+
+For those who change `crates/koopa-java`. What is supported is in
+[compatibility.md](compatibility.md#translating-to-java).
+
+## Aims
+
+- The Java code is to be read and maintained by people. It is not a way to run
+  COBOL: that is what `koopa run` is for.
+- Paragraphs become methods, groups classes, level 88 a method `isXxx()`, and
+  comments are kept. Where COBOL makes the code ugly, only that place is ugly.
+- The program never does something else silently. Where it can, there is a note;
+  what is not supported is refused with an error, never translated roughly.
+- There is as little runtime as possible: `Cobol.java`, and `CobolFile.java` if
+  there are files.
+
+## Where things come from
+
+The structure comes from the syntax tree, and the meaning from
+`koopa_ir::lower()`; the two are matched by their positions in the source. The
+interpreter decides what is right, and the tests compare with it.
+
+`translate()` gets all programs at once, as they can call each other:
+
+1. All are lowered; nested programs and dialects other than IBM are refused.
+2. `World` (`calls.rs`) has the names, the classes, and who calls whom.
+   Recursion is refused.
+3. The units (`procedures.rs`) and the fields (`data.rs`) of all are found.
+4. The methods are written. Only then it is known which groups are used as a
+   whole, and so need `text()` and `set()` (`stored.rs`).
+5. The declarations and the classes are written.
+
+## Decisions
+
+- **Numbers** are `int`, `long` or `BigDecimal` by the range of their values.
+  Text is kept without spaces at the end.
+- **PERFORM and GO TO:** a paragraph which is only performed is a method. If
+  there are jumps which are not just an early return, a method gives the next
+  paragraph, and a loop goes on with it.
+- **PERFORM which is executed again before it has come back** does in Java what
+  it does with GnuCOBOL. The interpreter does as Enterprise COBOL does. A note
+  (`AGAIN`) tells of it.
+- **CALL:** a called class has one object, `program`, as it keeps its data
+  between calls. Parameters are its fields: the caller sets them, calls `run()`,
+  and takes back those which can be changed there. This is copying, not sharing,
+  so parameters which overlap are refused.
+- **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
+  `return`, or the exception `GoBack` if it is inside of a performed paragraph.
+- **ON EXCEPTION** is left out, with a note: the programs are all there.
+- **RETURN-CODE** is handed on after each call if any of the programs uses it.
+- **Files:** `read()` gives null at the end. A record which is only used by
+  `WRITE ... FROM` and `READ ... INTO` gets no field.
+- **Spaces in a number** of a group which is set as a whole become zeros. Other
+  characters which are not digits end the program. There is a note for each.
+
+## Tests
+
+`programs.rs` and `files_and_calls.rs` have programs for each feature, and also
+compare whole classes as text. `random.rs` makes programs with random data,
+control flow and records; `KOOPA_FUZZ` is how many, and `KOOPA_SEED` where to
+start. They need a JDK (17 or later). With `KOOPA_COBC` as the path of `cobc`,
+programs with the note `AGAIN` are compared with GnuCOBOL; without it they are
+left out.
