@@ -21,6 +21,8 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
     def(
         "rule",
         els![
+            // Adds to a rule of the grammar which this one extends.
+            optional(els!["extend"]),
             optional(els!["modifier"]),
             "++def++",
             optional(els!["nokeywords"]),
@@ -31,6 +33,7 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
             "++end++"
         ],
     );
+    def("extend", els!["++extend++"]);
     def(
         "nested_rule",
         els![

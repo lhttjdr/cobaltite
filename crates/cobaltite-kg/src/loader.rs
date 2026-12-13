@@ -103,6 +103,9 @@ pub struct RuleDef {
     pub name: String,
     pub visibility: Visibility,
     pub allow_keywords: bool,
+    /// Its body is another choice for the rule which is already there.
+    pub adds: bool,
+    pub line: u32,
     pub body: Expr,
 }
 
@@ -114,6 +117,28 @@ pub struct GrammarDef {
 }
 
 impl GrammarDef {
+    /// Lays another grammar over this one: its rules replace those of the same
+    /// name, and what they add to a rule is tried before what that has itself.
+    /// `source` is the name of its file.
+    pub fn lay_over(&mut self, source: &str, over: GrammarDef) -> Result<(), LoadError> {
+        for r in over.rules {
+            let old = self.rules.iter_mut().find(|o| o.qualified == r.qualified);
+            match old {
+                Some(old) if r.adds => {
+                    let before = std::mem::replace(&mut old.body, Expr::Eof);
+                    old.body = choice(vec![r.body, before]);
+                }
+                Some(old) => *old = r,
+                None if r.adds => {
+                    let message = format!("there is no rule {} in {} to extend", r.qualified, self.name);
+                    return Err(LoadError { source: source.into(), line: r.line as _, rule: Some(r.qualified), message });
+                }
+                None => self.rules.push(r),
+            }
+        }
+        Ok(())
+    }
+
     /// Adds (or overrides) all rules in grammar `g`.
     pub fn define(&self, b: &mut GrammarsBuilder, g: Gid) {
         for r in &self.rules {
@@ -164,9 +189,13 @@ impl Walker<'_> {
         } else {
             Visibility::Public
         };
+        let adds = rule.child_named("extend").is_some();
+        if adds && (rule.child_named("modifier").is_some() || !allow_keywords) {
+            return Err(self.err(rule, "a rule which extends another one cannot have modifiers: it keeps those of that one"));
+        }
         let seq = rule.child_named("sequence").ok_or_else(|| self.err(rule, "rule has no body"))?;
         let body = self.part(&seq)?;
-        Ok(RuleDef { qualified, name, visibility, allow_keywords, body })
+        Ok(RuleDef { qualified, name, visibility, allow_keywords, adds, line: rule.line() as u32, body })
     }
 
     /// `addPart`.

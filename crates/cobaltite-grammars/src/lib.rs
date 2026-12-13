@@ -67,6 +67,9 @@ pub struct GrammarSources {
     pub directives: GrammarSource,
     pub cobol_preprocessing: GrammarSource,
     pub cobol: GrammarSource,
+    /// Those of users, which extend one of the others: `grammar Our extends
+    /// Cobol.` They only have what is different.
+    pub extensions: Vec<GrammarSource>,
 }
 
 /// File names of the grammars, as in the Java project.
@@ -88,6 +91,7 @@ impl Default for GrammarSources {
                 include_str!("../kg/CobolPreprocessing.kg"),
             ),
             cobol: GrammarSource::embedded(COBOL_FILE, include_str!("../kg/Cobol.kg")),
+            extensions: Vec::new(),
         }
     }
 }
@@ -101,6 +105,8 @@ impl GrammarSources {
     /// name (`SQL.kg`, `CICS.kg`, `Directives.kg`, `CobolPreprocessing.kg`,
     /// `Cobol.kg`) found in `dir`, if any. Files are looked up directly in
     /// `dir`, and also in its subfolders (so the Java `src` folder works).
+    /// Files with other names extend these grammars, in the order of their
+    /// names.
     pub fn from_dir(dir: impl AsRef<Path>) -> Result<GrammarSources, Error> {
         let dir = dir.as_ref();
         if !dir.is_dir() {
@@ -113,6 +119,12 @@ impl GrammarSources {
             if let Some(path) = files.iter().find(|p| p.file_name().map(|n| n == source.name.as_str()).unwrap_or(false)) {
                 source.replace_from(path)?;
             }
+        }
+        let known = [SQL_FILE, CICS_FILE, DIRECTIVES_FILE, COBOL_PREPROCESSING_FILE, COBOL_FILE];
+        for path in files.iter().filter(|p| !p.file_name().is_some_and(|n| known.iter().any(|k| n == *k))) {
+            let mut source = GrammarSource::embedded("", "");
+            source.replace_from(path)?;
+            sources.extensions.push(source);
         }
         Ok(sources)
     }
@@ -203,11 +215,20 @@ pub fn define_grammars(
 ) -> Result<GrammarIds, Error> {
     let kg = cobaltite_kg::kg_grammars();
     let parse = |s: &GrammarSource| cobaltite_kg::parse_grammar(&kg, &s.name, &s.text);
-    let sql_def = parse(&sources.sql)?;
-    let cics_def = parse(&sources.cics)?;
-    let directives_def = parse(&sources.directives)?;
-    let pp_def = parse(&sources.cobol_preprocessing)?;
-    let cobol_def = parse(&sources.cobol)?;
+    let mut sql_def = parse(&sources.sql)?;
+    let mut cics_def = parse(&sources.cics)?;
+    let mut directives_def = parse(&sources.directives)?;
+    let mut pp_def = parse(&sources.cobol_preprocessing)?;
+    let mut cobol_def = parse(&sources.cobol)?;
+    for source in &sources.extensions {
+        let over = parse(source)?;
+        let all = [&mut sql_def, &mut cics_def, &mut directives_def, &mut pp_def, &mut cobol_def];
+        let Some(def) = all.into_iter().find(|d| over.extends.as_ref() == Some(&d.name)) else {
+            let message = "has to extend SQL, CICS, Directives, CobolPreprocessing or Cobol".to_string();
+            return Err(LoadError { source: source.name.clone(), line: 1, rule: None, message }.into());
+        };
+        def.lay_over(&source.name, over)?;
+    }
 
     // SQLGrammar extends SQLBaseGrammar.
     let sql = b.grammar(SQL, Box::new(CaseInsensitive { namespace: "sql" }));

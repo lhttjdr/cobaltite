@@ -155,15 +155,31 @@ What stays in Rust, as it is not about the place of an operand:
 
 ## Changing only a part of the grammar
 
-Not implemented.
+A folder for `--grammars` does not need copies of the built-in files, which would miss
+all later corrections. A file with a name of its own extends one of them, and only has
+what is different. With `Our.kg` in the folder, a statement of a preprocessor is known:
 
-Today `--grammars` takes a copy of the whole folder. Such a copy misses all later
-corrections. Rule files have `extends`; grammars need something like it: a file with
-only the changed rules, laid over the built-in ones.
+```
+grammar Our extends Cobol.
 
-Replacing a rule by name is close to what exists, as grammars already inherit that
-way. It is not enough for a new statement: that has to be added to the rule
-`statement`, which lists all of them. So alternatives must be possible to *add*.
+extend def statement = fetchRateStatement end
+extend def verb = FETCH-RATE end
+
+def fetchRateStatement =
+    FETCH-RATE ( identifier | literal ) INTO identifier
+end
+```
+
+- `extend def` adds to a rule; it is tried before what the rule has itself. `def` with
+  the name of a built-in rule replaces that.
+- `Our` can extend `Cobol`, `SQL`, `CICS`, `Directives` or `CobolPreprocessing`.
+- **No quotes around a new keyword.** Quoted words are not reserved, so in
+  `MOVE X TO Y FETCH-RATE A INTO B` without a period, `FETCH-RATE` would be one more item
+  which the `MOVE` sets.
+- **A new statement also has to be in `verb`**, or else it is not found after another
+  one without a period.
+- Names in it are looked up as everywhere else. Whether it sets or uses them is not
+  known until there are [marks](#marks-in-grammars).
 
 ## Trying it out
 
@@ -278,24 +294,20 @@ Micro Focus with `IBMCOMP`, and a preprocessor with the statement
 `FETCH-RATE currency INTO rate`. They would write:
 
 1. `our-mf.toml`, as in the [example](#example): a few lines. This works now.
-2. `our.kg`, with a notation which does not exist yet:
+2. `Our.kg`, as [above](#changing-only-a-part-of-the-grammar), which works now, with
+   the marks, which do not exist yet:
 
    ```
-   grammar Our extends Cobol.
-
-   add to statement = fetchRateStatement end
-
    def fetchRateStatement =
-       'FETCH-RATE' (%read identifier | literal) INTO (%write identifier)
+       FETCH-RATE (%read identifier | literal) INTO (%write identifier)
    end
    ```
-3. In `cobaltite.toml`, the names of both files.
+3. In `cobaltite.toml`, the rule file and the folder of `Our.kg`.
 
 Findings:
 
-- Without adding alternatives (`add to`), step 2 would need a copy of `statement`.
-- Names in the statement are resolved without more work, as that goes by nodes such as
-  `identifier`.
+- The keyword was quoted in the first version, and nothing said why the statement was
+  not found. Trying things with a small program is as needed here as for rules.
 - Control is taken to go on after an unknown statement. One which ends the program,
   or goes to a paragraph, cannot be described. That may need marks as well.
 
@@ -337,8 +349,8 @@ The first two shape everything else.
    that new ones need Rust.
 3. **Marks in `.kg` for reading and writing**, instead of paths in a rule file?
    Proposed: yes.
-4. **How are grammars extended?** Proposed: replacing rules, and adding alternatives.
-   The notation is open.
+4. **How are grammars extended?** Files of their own, where `def` replaces rules and
+   `extend def` adds to them. Implemented; the notation can still change.
 5. **Evidence**: is it worth having, and do `assumed` rules make results uncertain?
    Proposed: yes to both.
 6. **Which features refuse to work** when rules are missing? Proposed: the table
@@ -353,4 +365,4 @@ Each step is useful without the next:
    `run.like`.
 2. Run-time rules, and the programs to find rules.
 3. What can be moved and compared.
-4. Extending grammars, then the marks.
+4. Extending grammars (**done**), then the marks.

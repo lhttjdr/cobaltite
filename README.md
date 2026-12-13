@@ -276,7 +276,9 @@ file with what is different, and pass it with `--rules <file>` or name it in
 The grammars are `.kg` files, which come from Koopa, in
 [crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg). They are read at run time:
 to change them, copy the folder and pass it with `--grammars <folder>`, or set
-it as the grammar folder in the application. No compilation is needed.
+it as the grammar folder in the application. No compilation is needed. To add a
+statement or change a rule, a small file which extends the built-in ones is enough, see
+[docs/semantic-rules.md](docs/semantic-rules.md#changing-only-a-part-of-the-grammar).
 
 They are in step with Koopa's own as of 31 October 2026
 ([4fa7939](https://github.com/krisds/koopa/commit/4fa7939)), plus fixes for
