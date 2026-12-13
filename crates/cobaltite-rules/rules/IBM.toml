@@ -35,6 +35,8 @@ other = 1
 
 [names]
 assign-to-items = false
+assign-defines-items = false
+rename-records = false
 
 [types]
 compute-addresses = false

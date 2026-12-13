@@ -24,10 +24,34 @@ pub struct Rules {
     /// ASSIGN TO can have the name of an item with the file's name in it.
     /// Otherwise such a name is only for the operating system.
     pub assign_to_items: Option<bool>,
+    /// A name in ASSIGN TO or VALUE OF FILE-ID which is not declared is made an
+    /// item.
+    pub assign_defines_items: Option<bool>,
+    /// RENAMES can have the name of the whole record.
+    pub rename_records: Option<bool>,
+    pub provided: Provided,
+    /// An item with TYPE or SAME AS can also have clauses which describe its
+    /// storage, such as PICTURE, and items in it.
+    pub add_to_types: Option<bool>,
     /// COMPUTE can set and change addresses.
     pub compute_addresses: Option<bool>,
     /// Whose behaviour programs have when they are executed.
     pub run_like: Option<RunLike>,
+}
+
+/// Names which nobody declares, beside those which all compilers have. In upper
+/// case.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Provided {
+    /// Special registers.
+    pub registers: Vec<String>,
+    /// Those of which each file has one: `FH--FCD OF file`.
+    pub file_registers: Vec<String>,
+    /// For DISPLAY UPON and ACCEPT FROM.
+    pub devices: Vec<String>,
+    /// For CALL, before the name of the program.
+    pub call_conventions: Vec<String>,
+    pub alphabets: Vec<String>,
 }
 
 /// How much storage items take, and where they are.

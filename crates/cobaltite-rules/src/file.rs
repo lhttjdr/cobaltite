@@ -166,6 +166,14 @@ fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String> {
         "storage.sync.double" => put!(s.sync.double, alignment),
         "storage.sync.other" => put!(s.sync.other, alignment),
         "names.assign-to-items" => put!(rules.assign_to_items, yes_or_no),
+        "names.assign-defines-items" => put!(rules.assign_defines_items, yes_or_no),
+        "names.rename-records" => put!(rules.rename_records, yes_or_no),
+        "names.registers" => rules.provided.registers = words(v)?,
+        "names.file-registers" => rules.provided.file_registers = words(v)?,
+        "names.devices" => rules.provided.devices = words(v)?,
+        "names.call-conventions" => rules.provided.call_conventions = words(v)?,
+        "names.alphabets" => rules.provided.alphabets = words(v)?,
+        "types.add-to-types" => put!(rules.add_to_types, yes_or_no),
         "types.compute-addresses" => put!(rules.compute_addresses, yes_or_no),
         "run.like" => put!(rules.run_like, |v| choice(v, &[("IBM", RunLike::Ibm), ("GC", RunLike::GnuCobol)])),
         _ => {
@@ -196,6 +204,15 @@ fn usage_name(name: &str) -> Result<String, String> {
 
 fn text(v: &Value) -> Result<String, String> {
     v.as_str().map(String::from).ok_or_else(|| "must be a text".into())
+}
+
+/// None if they are unknown.
+fn words(v: &Value) -> Result<Vec<String>, String> {
+    if v.as_str() == Some("unknown") {
+        return Ok(Vec::new());
+    }
+    let words = v.as_array().and_then(|a| a.iter().map(|w| Some(w.as_str()?.to_uppercase())).collect());
+    words.ok_or_else(|| "must be a list of words".into())
 }
 
 fn yes_or_no(v: &Value) -> Result<bool, String> {
