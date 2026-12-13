@@ -179,7 +179,7 @@ impl Grammars {
         match &self.nodes[p] {
             // These leave a trace when they succeed.
             Scoped { body, .. } => self.starts_guarded(body.get(), visiting).and_then(not_empty),
-            As { body, .. } | Only { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+            As { body, .. } | Marked { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
                 self.starts_guarded(*body, visiting).and_then(not_empty)
             }
             Nested(q) | NotNested(q) | Once(q) => self.starts_guarded(*q, visiting).and_then(not_empty),
@@ -273,7 +273,7 @@ impl Grammars {
             }
             Optional(q) | Star(q) | Plus(q) | Not(q) | At(q) | SkipTo(q) | WithOption(_, q) | NotEmpty(q)
             | Counting(q) | Once(q) => self.reaches_balance(*q, seen),
-            As { body, .. } | Only { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+            As { body, .. } | Marked { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
                 self.reaches_balance(*body, seen)
             }
             Limited { target, limiter } | UpTo { target, limiter } => {

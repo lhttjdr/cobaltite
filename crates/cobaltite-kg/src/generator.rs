@@ -7,6 +7,7 @@
 use std::fmt::Write;
 use std::rc::Rc;
 
+use cobaltite_core::data::Mark;
 use cobaltite_core::grammar::{Expr, Opt, Visibility};
 use cobaltite_core::trees::Tree;
 
@@ -102,7 +103,8 @@ fn code(e: &Expr) -> Code {
         Expr::NotNested(e) => one("not_nested", e),
         Expr::NotEmpty(e) => one("not_empty", e),
         Expr::NotAKeyword(e) => one("not_a_keyword", e),
-        Expr::Only(mark, e) => {
+        Expr::Marked(Mark::Access(a), e) => Code::call("access", vec![Code::atom(format!("Access::{a:?}")), code(e)]),
+        Expr::Marked(Mark::Dialects(mark), e) => {
             let names = mark.dialects.iter().map(|d| rust_str(d)).collect::<Vec<_>>().join(", ");
             Code::call(if mark.except { "except" } else { "only" }, vec![Code::atom(format!("&[{}]", names)), code(e)])
         }
@@ -157,7 +159,7 @@ impl Generator {
         writeln!(out).unwrap();
         writeln!(out, "#![allow(unused_imports)]").unwrap();
         writeln!(out).unwrap();
-        writeln!(out, "use cobaltite_core::data::Tag;").unwrap();
+        writeln!(out, "use cobaltite_core::data::{{Access, Tag}};").unwrap();
         writeln!(out, "use cobaltite_core::grammar::dsl::*;").unwrap();
         writeln!(out, "use cobaltite_core::grammar::{{Gid, GrammarsBuilder, Visibility}};").unwrap();
         writeln!(out).unwrap();

@@ -8,7 +8,7 @@
 
 use std::rc::Rc;
 
-use cobaltite_core::data::Tag;
+use cobaltite_core::data::{Access, Tag};
 use cobaltite_core::grammar::dsl::*;
 use cobaltite_core::grammar::{Expr, Gid, GrammarsBuilder, Visibility};
 use cobaltite_core::trees::Tree;
@@ -19,6 +19,7 @@ const PART_NAMES: &[&str] = &[
     "sequence",
     "only",
     "except",
+    "access",
     "as",
     "star",
     "plus",
@@ -211,6 +212,11 @@ impl Walker<'_> {
                 let dialects: Vec<&str> = dialects.iter().map(String::as_str).collect();
                 let mark = if name == "only" { only } else { except };
                 mark(&dialects, self.last_part(part)?)
+            }
+            "access" => {
+                let mode = part.child_named("mode").map(|m| m.all_text()).unwrap_or_default();
+                let mode = Access::ALL.into_iter().find(|a| a.name() == mode).ok_or_else(|| self.err(part, "unknown mark"))?;
+                access(mode, self.last_part(part)?)
             }
             "star" => star(self.first_part(part)?),
             "plus" => plus(self.first_part(part)?),

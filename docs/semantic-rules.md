@@ -124,10 +124,8 @@ What follows from an `assumed` rule is reported as uncertain (`Certainty::Unsure
 
 ## Marks in grammars
 
-Not implemented.
-
-`%only(MF GC)` already marks a part of a grammar without changing what is parsed. The
-new marks work the same way, up to the end of the sequence they start:
+`%only(MF GC)` marks a part of a grammar without changing what is parsed. These work the
+same way, up to the end of the sequence they start:
 
 | Mark | `Access` | The statement |
 | --- | --- | --- |
@@ -138,13 +136,18 @@ new marks work the same way, up to the end of the sequence they start:
 | `%length` | `Length` | only uses the length |
 | `%any` | `Any` | may do anything |
 
-- **The innermost mark counts.** In `MOVE A TO B(I)`, `B` is below `%write`, but the
-  rule `subscript` has `%read` of its own, so `I` is read.
-- **No mark means `Any`**, as for unknown statements today.
-- The parser already discards the marks of alternatives which did not match, and
-  records the others next to the tree (`Parse::dialect_uses`). These could go the
-  same way. `cobaltite_semantics::analyze` only gets the tree today, so it would need
-  them as well.
+- **The innermost mark counts.** But in `MOVE A TO B(I)`, `I` is always read, whatever
+  the mark of `B` is. So are items in conditions, calculations and arguments of
+  functions, and below `LENGTH OF` only the length counts.
+- A mark does not reach into other statements, such as those after `ON ERROR`.
+- **No mark means `Any`** in statements which users add.
+- **The statements in `Cobol.kg` have no marks yet.** What these do is told by a table
+  in [uses.rs](../crates/cobaltite-semantics/src/uses.rs). If there is a mark, it
+  counts instead. So a rule which replaces a built-in one only needs marks where it does
+  something else.
+- The syntax tree keeps the mark in its nodes (`Tree::access`), so
+  `cobaltite_semantics::analyze` needs nothing more. They are not in the XML, and
+  queries do not see them.
 
 What stays in Rust, as it is not about the place of an operand:
 
@@ -166,7 +169,7 @@ extend def statement = fetchRateStatement end
 extend def verb = FETCH-RATE end
 
 def fetchRateStatement =
-    FETCH-RATE ( identifier | literal ) INTO identifier
+    FETCH-RATE ( %read identifier | literal ) INTO ( %write identifier )
 end
 ```
 
@@ -178,8 +181,8 @@ end
   which the `MOVE` sets.
 - **A new statement also has to be in `verb`**, or else it is not found after another
   one without a period.
-- Names in it are looked up as everywhere else. Whether it sets or uses them is not
-  known until there are [marks](#marks-in-grammars).
+- Names in it are looked up as everywhere else. The [marks](#marks-in-grammars) tell
+  whether it sets or uses them.
 
 ## Trying it out
 
@@ -213,7 +216,7 @@ Findings:
 
 ### 2. The marks of difficult statements
 
-This was only tried on paper.
+This was only tried on paper. The built-in grammar does not have these marks yet.
 
 `ADD`: what `TO` does depends on `GIVING`. The grammar already has an alternative for
 each, so the marks just follow them:
@@ -295,7 +298,7 @@ Micro Focus with `IBMCOMP`, and a preprocessor with the statement
 
 1. `our-mf.toml`, as in the [example](#example): a few lines. This works now.
 2. `Our.kg`, as [above](#changing-only-a-part-of-the-grammar), which works now, with
-   the marks, which do not exist yet:
+   the marks:
 
    ```
    def fetchRateStatement =
@@ -382,7 +385,7 @@ The first two shape everything else.
 2. **Is it enough to choose between algorithms we have?** Proposed: yes, and we accept
    that new ones need Rust.
 3. **Marks in `.kg` for reading and writing**, instead of paths in a rule file?
-   Proposed: yes.
+   Proposed: yes. Implemented for what users add.
 4. **How are grammars extended?** Files of their own, where `def` replaces rules and
    `extend def` adds to them. Implemented; the notation can still change.
 5. **Evidence**: is it worth having, and do `assumed` rules make results uncertain?
@@ -400,4 +403,5 @@ Each step is useful without the next:
    and the program to find them.
 2. Run-time rules (**done**), and programs to find these too.
 3. What can be moved and compared.
-4. Extending grammars (**done**), then the marks.
+4. Extending grammars and the marks (**done**), then the marks of the built-in
+   statements, which is only worth it if the table in Rust gets in the way.

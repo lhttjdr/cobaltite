@@ -10,7 +10,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 
-use crate::data::{same_opt, Data, DataKey, DialectMark, DialectUse, Position, Tags, TokenRef};
+use crate::data::{same_opt, Data, DataKey, DialectMark, DialectUse, Mark, Position, Tags, TokenRef};
 use crate::grammar::{Gid, Grammars, Node, Opt, Visibility, P};
 use crate::sources::Source;
 use crate::starts::Next;
@@ -270,7 +270,7 @@ impl<T> Recent<T> {
 // Parse
 // ---------------------------------------------------------------------------
 
-/// Follows the `StartOnly` and `EndOnly` markers in accepted data.
+/// Follows the markers about dialects in accepted data.
 #[derive(Default)]
 struct DialectUses {
     uses: Vec<DialectUse>,
@@ -696,7 +696,7 @@ impl<'g> Parse<'g> {
 
     /// `Stream.insert(marker)`.
     pub fn insert(&mut self, marker: Data) {
-        if matches!(marker, Data::Start(_) | Data::StartOnly(_)) {
+        if matches!(marker, Data::Start(_) | Data::StartMark(_)) {
             self.delayed.push(marker);
         } else {
             self.insert_delayed_markers();
@@ -791,16 +791,23 @@ impl<'g> Parse<'g> {
         } else {
             debug_assert!(self.delayed.len() == 0);
             while let Some(d) = self.pending.pop_front() {
-                match d {
-                    Data::StartOnly(mark) => self.dialects.start(mark),
-                    Data::EndOnly(_) => self.dialects.end(),
-                    d => {
-                        if let Data::Token(t) = &d {
-                            self.dialects.token(t);
+                match &d {
+                    Data::StartMark(mark) => {
+                        if let Mark::Dialects(mark) = &**mark {
+                            self.dialects.start(mark.clone());
+                            continue;
                         }
-                        self.downstream.push(d)
                     }
+                    Data::EndMark(mark) => {
+                        if let Mark::Dialects(_) = &**mark {
+                            self.dialects.end();
+                            continue;
+                        }
+                    }
+                    Data::Token(t) => self.dialects.token(t),
+                    _ => {}
                 }
+                self.downstream.push(d)
             }
         }
     }
@@ -1302,18 +1309,18 @@ impl<'g> Parse<'g> {
                 self.set(*opt, original);
                 accepted
             }
-            Node::Only { mark, body } => {
+            Node::Marked { mark, body } => {
                 self.bookmark();
-                self.insert(Data::StartOnly(mark.clone()));
+                self.insert(Data::StartMark(mark.clone()));
                 if self.accepts(*body) {
                     // Starts are delayed until there is something to put in
                     // them: this one is still there if there was nothing.
                     // With %at, it is that nothing which gets marked.
-                    let nothing = matches!(self.delayed.last(), Some(Data::StartOnly(m)) if Rc::ptr_eq(m, mark));
+                    let nothing = matches!(self.delayed.last(), Some(Data::StartMark(m)) if Rc::ptr_eq(m, mark));
                     if nothing && !matches!(gs.node(*body), Node::At(_)) {
                         self.delayed.pop();
                     } else {
-                        self.insert(Data::EndOnly(mark.clone()));
+                        self.insert(Data::EndMark(mark.clone()));
                     }
                     self.commit();
                     true

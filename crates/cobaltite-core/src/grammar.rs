@@ -13,7 +13,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::rc::Rc;
 
-use crate::data::{Data, DialectMark, NodeName, Tag};
+use crate::data::{Access, Data, DialectMark, Mark, NodeName, Tag};
 use crate::parse::Parse;
 use crate::starts::StartsCache;
 use crate::util::FastSet;
@@ -114,8 +114,8 @@ pub enum Expr {
     At(Box<Expr>),
     SkipTo(Box<Expr>),
     WithOption(Opt, Box<Expr>),
-    /// Syntax which only some dialects have; the rule is yet to be filled in.
-    Only(DialectMark, Box<Expr>),
+    /// With a mark. If that is about dialects, the rule is yet to be filled in.
+    Marked(Mark, Box<Expr>),
     As(Rc<str>, Box<Expr>),
     Limited(Box<Expr>, Box<Expr>),
     UpTo(Box<Expr>, Box<Expr>),
@@ -197,7 +197,11 @@ pub mod dsl {
     }
     fn marked(dialects: &[&str], except: bool, e: Expr) -> Expr {
         let dialects = dialects.iter().map(|d| Rc::from(*d)).collect();
-        Expr::Only(DialectMark { dialects, except, rule: "".into() }, Box::new(e))
+        Expr::Marked(Mark::Dialects(Rc::new(DialectMark { dialects, except, rule: "".into() })), Box::new(e))
+    }
+    /// `e`, and what the statement does with the items named in it.
+    pub fn access(access: Access, e: Expr) -> Expr {
+        Expr::Marked(Mark::Access(access), Box::new(e))
     }
     pub fn as_(name: &str, e: Expr) -> Expr {
         Expr::As(name.into(), Box::new(e))
@@ -289,7 +293,7 @@ pub enum Node {
     At(P),
     SkipTo(P),
     WithOption(Opt, P),
-    Only { mark: Rc<DialectMark>, body: P },
+    Marked { mark: Rc<Mark>, body: P },
     As { grammar: Gid, name: Rc<str>, body: P },
     Limited { target: P, limiter: P },
     UpTo { target: P, limiter: P },
@@ -359,7 +363,10 @@ impl Grammars {
     /// All the marks of syntax which only some dialects have.
     pub fn dialect_marks(&self) -> impl Iterator<Item = &DialectMark> {
         self.nodes.iter().filter_map(|n| match n {
-            Node::Only { mark, .. } => Some(&**mark),
+            Node::Marked { mark, .. } => match &**mark {
+                Mark::Dialects(mark) => Some(&**mark),
+                Mark::Access(_) => None,
+            },
             _ => None,
         })
     }
@@ -468,7 +475,7 @@ impl Grammars {
             }
             Optional(q) | Star(q) | Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q)
             | Counting(q) | Once(q) => self.add_all_keywords_in_scope(*q, kws, seen),
-            As { body, .. } | Only { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+            As { body, .. } | Marked { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
                 self.add_all_keywords_in_scope(*body, kws, seen)
             }
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
@@ -515,7 +522,7 @@ impl Grammars {
             }
             Optional(q) | Star(q) | Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q)
             | Counting(q) | Once(q) => self.add_all_leading_keywords(*q, kws, seen),
-            As { body, .. } | Only { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+            As { body, .. } | Marked { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
                 self.add_all_leading_keywords(*body, kws, seen)
             }
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
@@ -564,7 +571,7 @@ impl Grammars {
             }
             Optional(q) | Star(q) | Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q)
             | Counting(q) | Once(q) => self.allows_lookahead_guarded(*q, visiting),
-            As { body, .. } | Only { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+            As { body, .. } | Marked { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
                 self.allows_lookahead_guarded(*body, visiting)
             }
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
@@ -596,7 +603,7 @@ impl Grammars {
             Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | Counting(q) | Once(q) => {
                 self.can_match_empty_guarded(*q, visiting)
             }
-            As { body, .. } | Only { body, .. } => self.can_match_empty_guarded(*body, visiting),
+            As { body, .. } | Marked { body, .. } => self.can_match_empty_guarded(*body, visiting),
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
                 self.can_match_empty_guarded(*target, visiting)
             }
@@ -651,7 +658,7 @@ impl Grammars {
             Plus(q) | WithOption(_, q) | Nested(q) | NotNested(q) | NotEmpty(q) | Counting(q) | Once(q) | At(q) => {
                 self.needed_guarded(*q, visiting)
             }
-            As { body, .. } | Only { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
+            As { body, .. } | Marked { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
                 self.needed_guarded(*body, visiting)
             }
             Limited { target, .. } | UpTo { target, .. } | Balancing { target, .. } => {
@@ -685,7 +692,7 @@ impl Grammars {
             At(q) => format!("%at {}", self.describe(*q)),
             SkipTo(q) => format!("--> {}", self.describe(*q)),
             WithOption(o, _) => format!("option {:?}", o),
-            Only { mark, .. } => format!("{} ...", mark),
+            Marked { mark, .. } => format!("{} ...", mark),
             As { name, .. } => format!("... %as {}", name),
             Limited { target, limiter } => {
                 format!("%limit {} %by {}", self.describe(*target), self.describe(*limiter))
@@ -1051,10 +1058,13 @@ impl Linker {
                 let q = self.lower(e, g, t)?;
                 self.push(Node::WithOption(*o, q))
             }
-            Expr::Only(mark, e) => {
+            Expr::Marked(mark, e) => {
                 let body = self.lower(e, g, t)?;
-                let mark = DialectMark { rule: self.rule.clone(), ..mark.clone() };
-                self.push(Node::Only { mark: Rc::new(mark), body })
+                let mark = match mark {
+                    Mark::Dialects(m) => Mark::Dialects(Rc::new(DialectMark { rule: self.rule.clone(), ..(**m).clone() })),
+                    Mark::Access(a) => Mark::Access(*a),
+                };
+                self.push(Node::Marked { mark: Rc::new(mark), body })
             }
             Expr::As(name, e) => {
                 let body = self.lower(e, g, t)?;
