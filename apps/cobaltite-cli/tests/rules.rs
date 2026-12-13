@@ -60,14 +60,24 @@ fn probing_ourselves() {
     let programs_not_supported = ["PROBE04", "PROBE05", "PROBE07", "PROBE08", "PROBE12"];
     for (dialect, refused) in [("GC", vec![]), ("IBM", vec!["PROBE03", "PROBE10", "PROBE17", "PROBE18", "PROBE21"])] {
         let (mut displayed, mut not_executed) = (String::new(), Vec::new());
+        // Some make files where they are executed, and one reads a line.
+        let place = folder.join(dialect);
+        std::fs::create_dir_all(&place).unwrap();
+        std::fs::write(folder.join("input.txt"), "5\n").unwrap();
         for p in &programs {
-            let out = run(&["run", "--dialect", dialect, p.to_str().unwrap()]);
+            let out = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+                .args(["run", "--dialect", dialect, p.to_str().unwrap()])
+                .current_dir(&place)
+                .stdin(std::fs::File::open(folder.join("input.txt")).unwrap())
+                .output()
+                .unwrap();
             let text = String::from_utf8(out.stdout).unwrap();
             if !text.contains("RULE ") {
                 not_executed.push((p.file_stem().unwrap().to_str().unwrap().to_string(), String::from_utf8(out.stderr).unwrap()));
             }
             displayed += &text;
         }
+        assert!(!displayed.contains("NOT MEASURED"), "{dialect}: {displayed}");
         std::fs::write(folder.join("out.txt"), &displayed).unwrap();
         let file = String::from_utf8(run(&["probe", "out.txt", "--dialect", dialect]).stdout).unwrap();
         assert!(file.contains("name = ") && !file.contains("\n["), "{dialect}: {file}\n{displayed}");
