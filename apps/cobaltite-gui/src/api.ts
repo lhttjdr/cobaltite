@@ -474,6 +474,8 @@ export const api = {
   isFolder: (path: string) => invoke<boolean>("is_folder", { path }),
   grammar: () => invoke<GrammarText>("grammar"),
   writeTextFile: (path: string, contents: string) => invoke<void>("write_text_file", { path, contents }),
+  /** Now there is something in `startedWith` again. */
+  onStartedAgain: (cb: () => void): Promise<UnlistenFn> => listen("started-again", () => cb()),
   onIndexProgress: (cb: (p: IndexProgress) => void): Promise<UnlistenFn> =>
     listen<IndexProgress>("index-progress", (e) => cb(e.payload)),
   onCallsChecked: (cb: (found: [string, Message[]][]) => void): Promise<UnlistenFn> =>

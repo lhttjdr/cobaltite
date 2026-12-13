@@ -28,7 +28,7 @@ pub enum Elementary {
 /// This is enough to take an angle of 38 digits apart.
 const WORKING: u32 = 200;
 const RIGHT: u32 = 190;
-/// The digits of a result; the others are cut off.
+/// The digits of a result, which is rounded.
 const SIGNIFICANT: usize = 96;
 /// Results with more digits than this before the point are refused.
 const MOST: i64 = 1000;
@@ -142,7 +142,7 @@ fn finished(x: BigInt, scale: i64) -> Option<(BigInt, i32)> {
     let mut value = crate::decimal::rescaled(&x, drop as i32, 0, true);
     let mut scale = scale - drop as i64;
     let more = digits(&value).saturating_sub(SIGNIFICANT);
-    value /= big_power(more as u32);
+    value = crate::decimal::rescaled(&value, more as i32, 0, true);
     scale -= more as i64;
     while !value.is_zero() && (&value % 10u8).is_zero() {
         value /= 10u8;

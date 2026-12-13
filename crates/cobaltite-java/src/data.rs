@@ -248,7 +248,7 @@ pub(crate) fn operand<'p>(o: &'p Operand, out: &mut Vec<&'p Place>) {
                     Given::Every(e) => place(&e.place, out),
                 }
             }
-            f.number.iter().for_each(|n| expression(n, out));
+            f.numbers.iter().for_each(|n| expression(n, out));
             f.part.iter().for_each(|p| part(p, out));
         }
         Operand::Text(_) | Operand::Number(..) | Operand::Figurative(_) => {}
@@ -268,6 +268,12 @@ pub(crate) fn expression<'p>(e: &'p Expression, out: &mut Vec<&'p Place>) {
             for n in &f.numbers {
                 match n {
                     Given::One(e) => expression(e, out),
+                    Given::Every(e) => place(&e.place, out),
+                }
+            }
+            for t in &f.texts {
+                match t {
+                    Given::One(t) => operand(t, out),
                     Given::Every(e) => place(&e.place, out),
                 }
             }

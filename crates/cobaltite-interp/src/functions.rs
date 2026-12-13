@@ -1,8 +1,12 @@
 //! Intrinsic functions, and ACCEPT.
 
-use cobaltite_ir::{Every, Given, Input, NumberCall, NumberFunction, Operand, Place, TextCall, TextFunction};
+use std::cmp::Ordering;
+
+use cobaltite_ir::{Every, Expression, Given, Input, NumberCall, NumberFunction, Operand, Place, TextCall, TextFunction};
 use cobaltite_runtime::functions;
-use cobaltite_runtime::{move_to, Arithmetic, Decimal, Form, Kind, Repr, Source, MAX_DIGITS};
+use cobaltite_runtime::{
+    compare, display_as, display_computed, move_to, Arithmetic, Decimal, Exact, Floating, Form, Kind, Repr, Source, MAX_DIGITS,
+};
 
 use crate::{Machine, Problem, Result1};
 
@@ -42,41 +46,151 @@ impl Machine<'_> {
         })
     }
 
-    fn text_function(&self, call: &TextCall) -> Result1<Vec<u8>> {
+    /// All arguments which are characters.
+    fn texts(&self, arguments: &[Given<Operand>], of: impl Fn(&Operand) -> Result1<Vec<u8>>) -> Result1<Vec<Vec<u8>>> {
         let mut texts = Vec::new();
-        for a in &call.arguments {
+        for a in arguments {
             match a {
-                Given::One(a) => texts.push(self.characters(a, 1)?),
+                Given::One(a) => texts.push(of(a)?),
                 Given::Every(e) => self.each(e, |p| {
-                    texts.push(self.memory[self.range(p)?].to_vec());
+                    texts.push(of(&Operand::Item(p.clone()))?);
                     Ok(())
                 })?,
             }
         }
-        let mut texts = texts.into_iter();
+        Ok(texts)
+    }
+
+    /// Which one is the first of the largest, or of the smallest.
+    fn place_of_text(texts: &[Vec<u8>], order: Ordering) -> Result1<usize> {
+        let mut best = 0;
+        for i in 1..texts.len() {
+            if compare(Source::Text(&texts[i]), Source::Text(&texts[best]))? == order {
+                best = i;
+            }
+        }
+        Ok(best)
+    }
+
+    /// How DISPLAY shows what a function of numbers gives.
+    fn shown_number(&self, call: &TextCall) -> Result1<Vec<u8>> {
+        let style = cobaltite_ir::style(self.rules());
+        let number = call.numbers.first();
+        if call.function == TextFunction::ShownNumber {
+            let number = number.expect("has a number");
+            let value = self.value_of::<Exact>(number, None)?;
+            if matches!(number, Expression::Function(f) if f.function == NumberFunction::Random) {
+                let mut bytes = [0; 8];
+                Floating::Long.put(&mut bytes, &value)?;
+                return Ok(display_as(style, &Kind::Floating(Floating::Long), &bytes)?);
+            }
+            let digits = match number {
+                Expression::Function(f) => match f.function {
+                    NumberFunction::DateOfInteger => Some(8),
+                    NumberFunction::DayOfInteger => Some(7),
+                    _ => None,
+                },
+                _ => None,
+            };
+            return Ok(display_computed(style, &value, digits));
+        }
+        // The arguments are computed twice, which has to give the same.
+        let random = self.random.get();
+        let place = match number {
+            Some(Expression::Function(f)) if f.function == NumberFunction::Median => {
+                let median = self.number_function::<Exact>(f)?;
+                self.random.set(random);
+                let numbers = self.numbers::<Exact>(&f.numbers)?;
+                let is_it = |n: &Exact| n.order(&median).is_eq();
+                let Some(place) = numbers.iter().position(is_it).filter(|_| numbers.len() % 2 == 1) else {
+                    return Ok(display_computed(style, &median, None));
+                };
+                Some(place)
+            }
+            Some(n) => Some(self.evaluate(n)?.to_integer().expect("is an integer") as usize - 1),
+            None => None,
+        };
+        self.random.set(random);
+        let mut texts = self.texts(&call.arguments, |a| self.displayed(a))?;
+        Ok(match place {
+            Some(place) => texts.swap_remove(place),
+            None => {
+                let mut text = texts.swap_remove(0);
+                if let Some(at) = text.iter().position(|b| *b == b'-') {
+                    let is_floating = matches!(&call.arguments[0], Given::One(Operand::Item(p)) if p.is_float());
+                    if is_floating {
+                        text.remove(at);
+                    } else {
+                        text[at] = b'+';
+                    }
+                }
+                text
+            }
+        })
+    }
+
+    pub(crate) fn text_function(&self, call: &TextCall) -> Result1<Vec<u8>> {
+        use TextFunction::{ShownAbsolute, ShownArgument, ShownNumber};
+        if matches!(call.function, ShownNumber | ShownArgument | ShownAbsolute) {
+            return self.shown_number(call);
+        }
+        let mut all = self.texts(&call.arguments, |a| self.characters(a, 1))?;
+        if matches!(call.function, TextFunction::Maximum | TextFunction::Minimum) {
+            let order = if call.function == TextFunction::Maximum { Ordering::Greater } else { Ordering::Less };
+            let best = Self::place_of_text(&all, order)?;
+            all = vec![all.swap_remove(best)];
+        }
+        let mut texts = all.into_iter();
         let mut text = texts.next().unwrap_or_default();
         match call.function {
             TextFunction::CurrentDate => text = self.time()?.text().into_bytes(),
             // It was just before it started.
             TextFunction::WhenCompiled => text = self.started.map_or_else(|| self.time(), Ok)?.text().into_bytes(),
             TextFunction::Character => {
-                let n = self.evaluate(call.number.as_ref().expect("has a number"))?.to_integer().unwrap_or_default();
+                let n = self.evaluate(&call.numbers[0])?.to_integer().unwrap_or_default();
                 match u8::try_from(n - 1) {
                     Ok(byte) => text.push(byte),
                     Err(_) => return Err(Problem::Text(format!("{n} is not a valid argument of the function"))),
                 }
             }
             TextFunction::Concatenate => texts.for_each(|t| text.extend(t)),
-            TextFunction::Substitute => {
+            TextFunction::Substitute { any_case } => {
                 let mut pairs = Vec::new();
                 while let (Some(old), Some(new)) = (texts.next(), texts.next()) {
                     pairs.push((old, new));
                 }
-                text = functions::substitute(&text, &pairs);
+                text = functions::substitute(&text, &pairs, any_case);
             }
+            // It is the only one which is left.
+            TextFunction::Maximum | TextFunction::Minimum => {}
+            ShownNumber | ShownArgument | ShownAbsolute => unreachable!("is done already"),
             TextFunction::UpperCase => text.make_ascii_uppercase(),
             TextFunction::LowerCase => text.make_ascii_lowercase(),
             TextFunction::Reverse => text.reverse(),
+            TextFunction::Hexadecimal => text = functions::hexadecimal(&text),
+            TextFunction::Bits => text = functions::bits(&text),
+            TextFunction::OfHexadecimal | TextFunction::OfBits => {
+                let digits = if call.function == TextFunction::OfBits { 8 } else { 2 };
+                text = functions::bytes_of_digits(&text, digits).ok_or_else(|| {
+                    Problem::Text(format!("there are no bytes in {:?}", String::from_utf8_lossy(&text)))
+                })?;
+            }
+            TextFunction::Formatted(format) => {
+                let (day, seconds, offset) = match &call.numbers[..] {
+                    [day, seconds, offset] => {
+                        let seconds = self.value_of::<Exact>(seconds, None)?;
+                        let integer = |e| Ok::<_, Problem>(self.evaluate(e)?.to_integer().unwrap_or_default());
+                        (integer(day)?, seconds.decimal(), integer(offset)?)
+                    }
+                    _ => {
+                        let now = self.time()?;
+                        let day = functions::integer_of_date(now.date()).unwrap_or_default();
+                        (day, Some(now.seconds()), now.offset_minutes as i128)
+                    }
+                };
+                let written = seconds.and_then(|s| format.write(day, s, offset));
+                text = written.ok_or_else(|| Problem::Text("there is no such date or time".into()))?.into_bytes();
+            }
             TextFunction::Trim { start, end } => {
                 let is_text = |b: &u8| *b != b' ';
                 let first = if start { text.iter().position(is_text).unwrap_or(text.len()) } else { 0 };
@@ -93,17 +207,28 @@ impl Machine<'_> {
         }
     }
 
-    pub(crate) fn number_function<N: Arithmetic>(&self, call: &NumberCall) -> Result1<N> {
+    /// All arguments which are numbers.
+    fn numbers<N: Arithmetic>(&self, arguments: &[Given<Expression>]) -> Result1<Vec<N>> {
         let mut numbers = Vec::new();
-        for n in &call.numbers {
+        for n in arguments {
             match n {
                 Given::One(e) => numbers.push(self.value_of::<N>(e, None)?),
                 Given::Every(e) => self.each(e, |p| {
-                    numbers.push(self.number(p)?.into());
+                    numbers.push(self.value_of(&Expression::Item(p.clone()), None)?);
                     Ok(())
                 })?,
             }
         }
+        Ok(numbers)
+    }
+
+    pub(crate) fn number_function<N: Arithmetic>(&self, call: &NumberCall) -> Result1<N> {
+        if !call.texts.is_empty() {
+            let order = if call.function == NumberFunction::PlaceOfMaximum { Ordering::Greater } else { Ordering::Less };
+            let texts = self.texts(&call.texts, |a| self.characters(a, 1))?;
+            return Ok(N::from(Decimal::new(Self::place_of_text(&texts, order)? as i128 + 1, 0)));
+        }
+        let numbers = self.numbers::<N>(&call.numbers)?;
         let of = |n: i128| N::from(Decimal::new(n, 0));
         let first = || &numbers[0];
         let wrong = |n: &N| Problem::Text(match n.decimal() {
@@ -146,6 +271,47 @@ impl Machine<'_> {
                 number.into()
             }
             NumberFunction::NumvalError { with_currency } => of(functions::numval_error(&text()?, with_currency) as i128),
+            NumberFunction::NumvalFloat => {
+                let text = text()?;
+                let cannot = || Problem::Text(format!("NUMVAL-F cannot get a number from {:?}", String::from_utf8_lossy(&text)));
+                let number = functions::numval_float(&text, self.digits_of_numval()).ok_or_else(cannot)?;
+                let size = number.value.to_string().trim_start_matches('-').len() as i32 - number.scale;
+                // Where floating point on the mainframe ends.
+                if !self.rules().is_exact && !number.is_zero() && !(-77..=75).contains(&size) {
+                    return Err(cannot());
+                }
+                number.into()
+            }
+            NumberFunction::NumvalFloatError => {
+                of(functions::numval_float_error(&text()?, self.digits_of_numval(), self.rules().is_exact) as i128)
+            }
+            NumberFunction::StoredLength => of(text()?.iter().rposition(|b| *b != b' ').map_or(0, |i| i as i128 + 1)),
+            NumberFunction::FormattedError(format) => of(format.read(&text()?).err().unwrap_or(0) as i128),
+            NumberFunction::IntegerOfFormatted(format) | NumberFunction::SecondsOfFormatted(format) => {
+                let text = text()?;
+                let moment = format.read(&text).map_err(|at| {
+                    let text = String::from_utf8_lossy(&text);
+                    Problem::Text(format!("{text:?} does not have the format of the function: character {at} is wrong"))
+                })?;
+                match call.function {
+                    NumberFunction::IntegerOfFormatted(_) => of(moment.day.expect("has a date")),
+                    _ => moment.seconds.expect("has a time").into(),
+                }
+            }
+            NumberFunction::Seconds => {
+                let now = self.time()?.seconds();
+                if self.rules().is_exact { of(now.value / 100) } else { now.into() }
+            }
+            NumberFunction::CombinedDateTime => {
+                let seconds = numbers[1].decimal().filter(|s| {
+                    let to_midnight = s.compare(Decimal::new(86400, 0));
+                    !s.is_negative() && (to_midnight.is_lt() || to_midnight.is_eq() && self.rules().is_exact)
+                });
+                let seconds = seconds.ok_or_else(|| wrong(&numbers[1]))?;
+                let day = integer(0)?;
+                functions::date_of_integer(day).ok_or_else(|| wrong(first()))?;
+                first().sum(&N::from(Decimal::new(seconds.value, seconds.scale + 5)), wide)?
+            }
             NumberFunction::Absolute if first().order(&of(0)).is_lt() => first().opposite(),
             NumberFunction::Absolute => first().clone(),
             NumberFunction::Sign => of(first().order(&of(0)) as i128),
@@ -198,6 +364,11 @@ impl Machine<'_> {
                 number.into()
             }
         })
+    }
+
+    /// How many digits NUMVAL-F can take.
+    fn digits_of_numval(&self) -> usize {
+        if self.rules().is_exact { 38 } else { 18 }
     }
 
     /// What GnuCOBOL makes of a line for an item which is not just text.

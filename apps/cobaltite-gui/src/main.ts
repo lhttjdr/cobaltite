@@ -101,7 +101,13 @@ class App {
     }
     const reopen = sessionStorage.getItem(REOPEN);
     sessionStorage.removeItem(REOPEN);
-    if (reopen) return void (await this.openFolder(reopen));
+    if (reopen) await this.openFolder(reopen);
+    await api.onStartedAgain(() => void this.openGiven());
+    await this.openGiven();
+  }
+
+  /** Opens what Cobaltite was started with, also if it was running already. */
+  private async openGiven(): Promise<void> {
     const path = await api.startedWith();
     if (path) await this.openPath(path);
   }

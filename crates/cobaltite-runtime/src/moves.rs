@@ -3,8 +3,10 @@
 use std::borrow::Cow;
 use std::cmp::Ordering;
 
+use num_traits::{Signed, ToPrimitive};
+
 use crate::number::MINUS;
-use crate::{Decimal, Fault, Kind, Number, Repr, SignPlace};
+use crate::{Decimal, Exact, Fault, Kind, Number, Repr, SignPlace};
 
 /// As many of them as are needed.
 #[derive(Clone, Debug, PartialEq)]
@@ -209,6 +211,38 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
         _ => digits.insert(0, sign),
     }
     Ok(digits)
+}
+
+/// What GnuCOBOL shows of a number which was computed: in 4 bytes, in 8 or in
+/// as many digits as it needs, and without zeros at the end.
+///
+/// `digits`: for a function with a result of as many digits.
+pub fn display_computed(style: Style, number: &Exact, digits: Option<usize>) -> Vec<u8> {
+    if let Some(digits) = digits {
+        return format!("{:0>digits$}", number.parts().0.to_string()).into_bytes();
+    }
+    let number = number.without_zeros();
+    let (value, scale) = number.parts();
+    let (is_negative, scale) = (value.is_negative(), scale.max(0) as usize);
+    // Of the numbers in 4 bytes only 9 digits are shown. More are lost there
+    // in cobc 3.2, which is taken for a mistake.
+    let short = if style == Style::Readable { 9 } else { 10 };
+    let (width, is_binary) = match (value.to_i32(), value.to_i64()) {
+        (Some(_), _) if scale < 10 => (short, true),
+        (_, Some(_)) if scale < 19 => (20, true),
+        // It is not known without computing them, so there can be a zero before.
+        _ => (scale.max((value.bits() as f64 * std::f64::consts::LOG10_2) as usize + 1), false),
+    };
+    let mut text = format!("{:0>width$}", value.magnitude().to_string()).into_bytes();
+    if style == Style::Readable && scale > 0 {
+        text.insert(text.len() - scale, b'.');
+    }
+    match is_negative {
+        true if style == Style::Readable || is_binary => text.insert(0, b'-'),
+        true => text.push(b'-'),
+        false => {}
+    }
+    text
 }
 
 /// The same with a decimal point, and a sign if it can have one.

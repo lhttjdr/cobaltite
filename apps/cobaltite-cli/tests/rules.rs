@@ -59,7 +59,7 @@ fn probing_ourselves() {
     programs.sort();
     // COMP-X and pointers; then PIC X with COMP-5, and numbers which are too long for IBM.
     let programs_not_supported = ["PROBE04", "PROBE05", "PROBE07", "PROBE08", "PROBE12"];
-    for (dialect, refused) in [("GC", vec![]), ("IBM", vec!["PROBE03", "PROBE10", "PROBE17", "PROBE18"])] {
+    for (dialect, refused) in [("GC", vec![]), ("IBM", vec!["PROBE03", "PROBE17", "PROBE18"])] {
         let (mut displayed, mut not_executed) = (String::new(), Vec::new());
         // Some make files where they are executed, and one reads a line.
         let place = folder.join(dialect);

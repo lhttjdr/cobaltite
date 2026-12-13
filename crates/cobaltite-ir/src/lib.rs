@@ -35,7 +35,7 @@ use std::rc::Rc;
 use cobaltite_runtime::files::{OpenMode, Organization};
 pub use cobaltite_runtime::keyed::{Access, Key, Start};
 use cobaltite_runtime::text::Search;
-use cobaltite_runtime::{Class, Decimal, Elementary, Figurative, Form, Kind};
+use cobaltite_runtime::{Class, DateTimeFormat, Decimal, Elementary, Figurative, Form, Kind};
 
 pub use data::Datum;
 pub use lower::{join, lower, Options};
@@ -362,8 +362,10 @@ pub struct TextCall {
     pub function: TextFunction,
     /// Of characters.
     pub arguments: Vec<Given<Operand>>,
-    /// Of `Character`.
-    pub number: Option<Expression>,
+    /// One of `Character`, `ShownNumber` and `ShownArgument`. Those of `Formatted` are
+    /// the date, the seconds and the minutes of the offset. If there are none, it is
+    /// the time now.
+    pub numbers: Vec<Expression>,
     /// Reference modification.
     pub part: Option<Part>,
 }
@@ -377,22 +379,43 @@ pub enum TextFunction {
     /// All arguments after each other.
     Concatenate,
     /// Has a text, and then pairs of what to replace and by what.
-    Substitute,
+    Substitute { any_case: bool },
     UpperCase,
     LowerCase,
     Reverse,
+    /// The bytes as digits, HEX-OF and BIT-OF, and the other way round.
+    Hexadecimal,
+    Bits,
+    OfHexadecimal,
+    OfBits,
+    /// A date, a time or both.
+    Formatted(DateTimeFormat),
     /// Takes away spaces on these sides. It can leave nothing.
     Trim { start: bool, end: bool },
+    /// The first one of the largest, or of the smallest.
+    Maximum,
+    Minimum,
+    /// For GnuCOBOL, how DISPLAY shows what a function of numbers gives. Here
+    /// the number itself.
+    ShownNumber,
+    /// The argument with the number, where they count from 1, or the median of
+    /// them. And the argument without a minus. These are shown as that argument
+    /// is.
+    ShownArgument,
+    ShownAbsolute,
 }
 
 /// An intrinsic function which gives a number.
 #[derive(Clone, Debug)]
 pub struct NumberCall {
     pub function: NumberFunction,
-    /// The argument of those up to `NumvalError`.
+    /// The argument of those up to `FormattedError`.
     pub text: Option<Operand>,
     /// The arguments of the others.
     pub numbers: Vec<Given<Expression>>,
+    /// The same for `PlaceOfMaximum` and `PlaceOfMinimum` if they are not
+    /// numbers.
+    pub texts: Vec<Given<Operand>>,
     /// The digits it can have, for the precision of what is computed with it.
     pub form: Form,
 }
@@ -404,6 +427,15 @@ pub enum NumberFunction {
     Ord,
     Numval { with_currency: bool },
     NumvalError { with_currency: bool },
+    /// With an exponent.
+    NumvalFloat,
+    NumvalFloatError,
+    /// Without spaces at the end.
+    StoredLength,
+    /// Of a date, or a time, in this format.
+    IntegerOfFormatted(DateTimeFormat),
+    SecondsOfFormatted(DateTimeFormat),
+    FormattedError(DateTimeFormat),
     Absolute,
     Integer,
     IntegerPart,
@@ -438,6 +470,10 @@ pub enum NumberFunction {
     PresentValue,
     /// With the seed, or without.
     Random,
+    /// Since midnight.
+    Seconds,
+    /// A date, and seconds as the decimals.
+    CombinedDateTime,
 }
 
 impl NumberFunction {
@@ -447,6 +483,7 @@ impl NumberFunction {
         matches!(
             self,
             Elementary(_) | Pi | Mean | Median | Midrange | Variance | StandardDeviation | Annuity | PresentValue | Random
+                | NumvalFloat
         )
     }
 
@@ -460,7 +497,11 @@ impl NumberFunction {
 impl NumberCall {
     /// For IBM: whether it is computed in floating point.
     pub fn computes_float(&self) -> bool {
-        self.function.is_float() || self.numbers.iter().any(|n| matches!(n, Given::One(e) if e.is_float()))
+        self.function.is_float()
+            || self.numbers.iter().any(|n| match n {
+                Given::One(e) => e.is_float(),
+                Given::Every(e) => e.place.is_float(),
+            })
     }
 
     /// For IBM: whether the result is in floating point.

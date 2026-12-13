@@ -543,20 +543,9 @@ impl<'a> Machine<'a> {
                 }
             }
             Operation::Display { items, newline, to_errors } => {
-                let style = cobaltite_ir::style(self.rules());
                 let mut text = Vec::new();
                 for i in items {
-                    let settled = self.settled(i)?;
-                    match settled.as_ref().unwrap_or(i) {
-                        Operand::Function(_) => unreachable!("is settled"),
-                        Operand::Item(p) => {
-                            let bytes = &self.memory[self.range(p)?];
-                            text.extend(display_as(style, &p.kind, bytes).map_err(|f| not_valid(f, i, bytes))?);
-                        }
-                        Operand::Figurative(Figurative::All(t)) | Operand::Text(t) => text.extend(t),
-                        Operand::Figurative(f) => text.extend(figurative_bytes(f, 1)),
-                        Operand::Number(..) => unreachable!("is displayed as it is written"),
-                    }
+                    text.extend(self.displayed(i)?);
                 }
                 if *newline {
                     text.push(b'\n');
@@ -664,6 +653,20 @@ impl<'a> Machine<'a> {
             }
             Err(p) => Err(p),
         }
+    }
+
+    /// What DISPLAY shows.
+    fn displayed(&self, operand: &Operand) -> Result1<Vec<u8>> {
+        Ok(match operand {
+            Operand::Function(f) => self.text_function(f)?,
+            Operand::Item(p) => {
+                let bytes = &self.memory[self.range(p)?];
+                display_as(cobaltite_ir::style(self.rules()), &p.kind, bytes).map_err(|f| not_valid(f, operand, bytes))?
+            }
+            Operand::Figurative(Figurative::All(t)) | Operand::Text(t) => t.clone(),
+            Operand::Figurative(f) => figurative_bytes(f, 1),
+            Operand::Number(..) => unreachable!("is displayed as it is written"),
+        })
     }
 
     fn store(&mut self, store: &Store, number: impl Arithmetic, checked: bool) -> Result1<()> {

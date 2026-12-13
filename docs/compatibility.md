@@ -239,7 +239,9 @@ the error is what its manual calls a critical one, for which that does not tell.
 By the rules of IBM an expression with a function like `SQRT`, `MEAN` or `ANNUITY`
 in it is computed in floating point as a whole, and the result is rounded, as the
 Programming Guide says, with 14 hexadecimal digits. The functions of the mainframe
-may have other ones at the end. By the rules of GnuCOBOL these functions have 96 digits. Invalid arguments such as `SQRT(-1)` end the program for
+may have other ones at the end. By the rules of GnuCOBOL these functions have 96 digits.
+`DISPLAY` shows all of them, as cobc does. A result from 1000000000 to 2147483647 is shown
+with all its digits, where cobc 3.2 loses the first one. Invalid arguments such as `SQRT(-1)` end the program for
 both, where cobc gives zero. `RANDOM` has numbers of its own, and `WHEN-COMPILED` is
 when the program was started.
 
@@ -286,12 +288,13 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | Other declaratives, `GO TO` out of one, reports | ✘ |
 | `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input` |
 | Screens, `ACCEPT` from the environment | ✘ |
-| All intrinsic functions of COBOL 85 | ◐ `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` only for numbers |
-| `ABS`, `BYTE-LENGTH`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `E`, `EXP`, `EXP10`, `FRACTION-PART`, `PI`, `SIGN`, `SUBSTITUTE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TRIM`, `YEAR-TO-YYYY` | ✔ |
+| All intrinsic functions of COBOL 85 | ✔ |
+| `ABS`, `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `COMBINED-DATETIME`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `E`, `EXP`, `EXP10`, `FORMATTED-CURRENT-DATE`, `FORMATTED-DATE`, `FORMATTED-DATETIME`, `FORMATTED-TIME`, `FRACTION-PART`, `HEX-OF`, `HEX-TO-CHAR`, `HIGHEST-ALGEBRAIC`, `INTEGER-OF-FORMATTED-DATE`, `LOWEST-ALGEBRAIC`, `NUMVAL-F`, `PI`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `SIGN`, `STORED-CHAR-LENGTH`, `SUBSTITUTE`, `SUBSTITUTE-CASE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-FORMATTED-DATETIME`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F`, `TRIM`, `YEAR-TO-YYYY` | ✔ for dates, times and digits which are not valid the program ends with an error, where GnuCOBOL gives spaces or 0 |
 | The subscript `ALL` for functions with any number of arguments, such as `SUM(T(ALL))` | ✔ also with `--dialect GC`, though cobc 3.2 does not have it |
-| Other intrinsic functions, `DISPLAY` of a function which gives a number | ✘ |
+| `DISPLAY` of a function which gives a number | ✔ for GnuCOBOL; the manual of IBM does not have it |
+| Other intrinsic functions | ✘ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items | ✔ |
-| `COMP-1`, `COMP-2` | ✔, but not in functions, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
+| `COMP-1`, `COMP-2` | ✔, but not where a function needs an integer, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
 | National items, pointers | ✘ |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
 | `OCCURS DEPENDING ON` with something after it or within a table | ✘ |

@@ -45,6 +45,12 @@ impl Now {
         ((self.hour * 100 + self.minute) * 10000 + self.second * 100 + self.hundredths) as i128
     }
 
+    /// Since midnight.
+    pub fn seconds(&self) -> Decimal {
+        let whole = (self.hour * 60 + self.minute) * 60 + self.second;
+        Decimal::new((whole * 100 + self.hundredths) as i128, 2)
+    }
+
     /// FUNCTION CURRENT-DATE
     pub fn text(&self) -> String {
         let sign = if self.offset_minutes < 0 { '-' } else { '+' };
@@ -144,6 +150,10 @@ pub fn day_error(day: i128) -> i128 {
 /// it, also as CR or DB. `with_currency`: NUMVAL-C, which also allows `$` and
 /// commas.
 pub fn numval(text: &[u8], with_currency: bool) -> Option<Decimal> {
+    numval_with(text, with_currency, 18)
+}
+
+fn numval_with(text: &[u8], with_currency: bool, most: usize) -> Option<Decimal> {
     let text = std::str::from_utf8(text).ok()?.trim_matches(' ').to_uppercase();
     let mut rest = text.as_str();
     let mut negative = None;
@@ -172,7 +182,7 @@ pub fn numval(text: &[u8], with_currency: bool) -> Option<Decimal> {
     }
     let (whole, decimals) = digits.split_once('.').unwrap_or((&digits, ""));
     let count = whole.len() + decimals.len();
-    if count == 0 || count > 18 || !whole.bytes().chain(decimals.bytes()).all(|b| b.is_ascii_digit()) {
+    if count == 0 || count > most || !whole.bytes().chain(decimals.bytes()).all(|b| b.is_ascii_digit()) {
         return None;
     }
     let value: i128 = format!("{whole}{decimals}").parse().ok()?;
@@ -183,6 +193,10 @@ pub fn numval(text: &[u8], with_currency: bool) -> Option<Decimal> {
 /// the first character which is wrong. It is the one after the last if
 /// something is missing.
 pub fn numval_error(text: &[u8], with_currency: bool) -> usize {
+    numval_error_with(text, with_currency, 18)
+}
+
+fn numval_error_with(text: &[u8], with_currency: bool, most: usize) -> usize {
     let at = |i: usize| text.get(i).map(u8::to_ascii_uppercase);
     let after_spaces = |mut i: usize| {
         while at(i) == Some(b' ') {
@@ -201,7 +215,7 @@ pub fn numval_error(text: &[u8], with_currency: bool) -> usize {
     let (mut digits, mut has_point) = (0, false);
     loop {
         match at(i) {
-            Some(b'0'..=b'9') if digits < 18 => digits += 1,
+            Some(b'0'..=b'9') if digits < most => digits += 1,
             Some(b'.') if !has_point && (i == 0 || at(i - 1) != Some(b',')) => has_point = true,
             Some(b',') if with_currency && digits > 0 && !has_point => {}
             _ => break,
@@ -223,6 +237,59 @@ pub fn numval_error(text: &[u8], with_currency: bool) -> usize {
         i = after_spaces(i);
     }
     if i == text.len() { 0 } else { i + 1 }
+}
+
+/// NUMVAL-F: as [`numval`], but an exponent can come after it. `most`: how many digits
+/// there can be.
+pub fn numval_float(text: &[u8], most: usize) -> Option<Decimal> {
+    let text = std::str::from_utf8(text).ok()?.to_ascii_uppercase();
+    let (mantissa, exponent) = text.split_once('E').map_or((text.as_str(), None), |(m, e)| (m, Some(e)));
+    let number = numval_with(mantissa.as_bytes(), false, most)?;
+    let Some(exponent) = exponent else { return Some(number) };
+    if mantissa.trim_end_matches(' ').ends_with(|c: char| !c.is_ascii_digit() && c != '.') {
+        return None; // The sign has to come first.
+    }
+    let exponent = exponent.trim_matches(' ');
+    let digits = exponent.strip_prefix(['+', '-']).unwrap_or(exponent).trim_start_matches(' ');
+    if !(1..=4).contains(&digits.len()) || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let n: i32 = digits.parse().ok()?;
+    let n = if exponent.starts_with('-') { -n } else { n };
+    Some(Decimal::new(number.value, number.scale - n))
+}
+
+/// TEST-NUMVAL-F, as [`numval_error`]. GnuCOBOL wants a sign in the exponent here,
+/// though it can do without in NUMVAL-F.
+pub fn numval_float_error(text: &[u8], most: usize, needs_sign: bool) -> usize {
+    let at = |i: usize| text.get(i).map(u8::to_ascii_uppercase);
+    let after_spaces = |i: usize| i + text[i.min(text.len())..].iter().take_while(|b| **b == b' ').count();
+    let start = after_spaces(0);
+    let first = after_spaces(start + usize::from(matches!(at(start), Some(b'+' | b'-'))));
+    let is_part = |b: Option<u8>| matches!(b, Some(b'0'..=b'9' | b'.'));
+    let end = first + (first..).take_while(|&i| is_part(at(i))).count();
+    let e = after_spaces(end);
+    if at(e) != Some(b'E') {
+        return numval_error_with(text, false, most);
+    }
+    // All before it has to be right, and have no sign at its end.
+    match numval_error_with(&text[..e], false, most) {
+        0 => {}
+        wrong => return wrong,
+    }
+    let mut i = after_spaces(e + 1);
+    if matches!(at(i), Some(b'+' | b'-')) {
+        i = after_spaces(i + 1);
+    } else if needs_sign {
+        return i + 1;
+    }
+    let digits = (i..i + 4).take_while(|&i| matches!(at(i), Some(b'0'..=b'9'))).count();
+    let end = after_spaces(i + digits);
+    match digits {
+        0 => end + 1,
+        _ if end >= text.len() => 0,
+        _ => end + 1,
+    }
 }
 
 /// What GnuCOBOL makes of a number which is typed in: spaces and commas do not
@@ -349,11 +416,16 @@ pub fn random(state: &mut u64) -> Decimal {
     Decimal::new(1 + (x % (10u64.pow(DIGITS) - 1)) as i128, DIGITS as i32)
 }
 
-/// SUBSTITUTE: at each position the first pair is taken which fits.
-pub fn substitute(text: &[u8], pairs: &[(Vec<u8>, Vec<u8>)]) -> Vec<u8> {
+/// SUBSTITUTE: at each position the first pair is taken which fits. Or
+/// SUBSTITUTE-CASE, where small and capital letters are the same.
+pub fn substitute(text: &[u8], pairs: &[(Vec<u8>, Vec<u8>)], any_case: bool) -> Vec<u8> {
+    let fits = |at: usize, old: &[u8]| {
+        let part = text[at..].get(..old.len());
+        part.is_some_and(|p| if any_case { p.eq_ignore_ascii_case(old) } else { p == old })
+    };
     let (mut out, mut at) = (Vec::new(), 0);
     while at < text.len() {
-        match pairs.iter().find(|(old, _)| !old.is_empty() && text[at..].starts_with(old)) {
+        match pairs.iter().find(|(old, _)| !old.is_empty() && fits(at, old)) {
             Some((old, new)) => {
                 out.extend(new);
                 at += old.len();
@@ -365,6 +437,25 @@ pub fn substitute(text: &[u8], pairs: &[(Vec<u8>, Vec<u8>)]) -> Vec<u8> {
         }
     }
     out
+}
+
+/// HEX-OF
+pub fn hexadecimal(bytes: &[u8]) -> Vec<u8> {
+    bytes.iter().flat_map(|b| format!("{b:02X}").into_bytes()).collect()
+}
+
+/// BIT-OF
+pub fn bits(bytes: &[u8]) -> Vec<u8> {
+    bytes.iter().flat_map(|b| format!("{b:08b}").into_bytes()).collect()
+}
+
+/// HEX-TO-CHAR and BIT-TO-CHAR: so many characters are one byte. `None` if there are
+/// not enough, or wrong ones.
+pub fn bytes_of_digits(text: &[u8], digits: usize) -> Option<Vec<u8>> {
+    let radix = if digits == 2 { 16 } else { 2 };
+    let value = |byte: &[u8]| byte.iter().try_fold(0, |n, b| Some(n * radix + char::from(*b).to_digit(radix)?));
+    let is_whole = text.len().is_multiple_of(digits);
+    text.chunks(digits).map(|byte| value(byte).map(|n| n as u8)).collect::<Option<_>>().filter(|_| is_whole)
 }
 
 /// FACTORIAL, as far as there are digits for it.

@@ -18,6 +18,7 @@ mod exact;
 mod floating;
 pub mod files;
 mod float;
+mod formatted;
 pub mod functions;
 pub mod keyed;
 mod moves;
@@ -29,8 +30,9 @@ pub use edit::Editing;
 pub use elementary::Elementary;
 pub use exact::{Arithmetic, Exact};
 pub use float::Float;
+pub use formatted::{DateForm, DateTimeFormat, Moment, TimeForm, Zone};
 pub use floating::{compare_floating, nearest_to_zero, Floating};
-pub use moves::{class_test, compare, binary_digits, display_as, figurative_bytes, move_to, Class, Figurative, Source, Style};
+pub use moves::{class_test, compare, binary_digits, display_as, display_computed, figurative_bytes, move_to, Class, Figurative, Source, Style};
 pub use number::{Number, Repr, SignPlace};
 
 use std::fmt;

@@ -763,9 +763,20 @@ fn functions_of_characters() {
     check(data, "IF FUNCTION UPPER-CASE(X) = ' ABC X' DISPLAY 'Y' END-IF DISPLAY LENGTH OF X.", "Y\n000000008\n");
     fails(data, "DISPLAY FUNCTION UPPER-CASE(S)(I:2).", "the result of the function(2:2) is not within its 2 characters");
     refused(data, "MOVE FUNCTION LENGTH(X) TO X.", "moving the number from a function to X");
-    refused(data, "COMPUTE N = FUNCTION NUMVAL-F('4').", "FUNCTION NUMVAL-F('4')");
+    refused(data, "MOVE FUNCTION EXCEPTION-STATUS TO X.", "FUNCTION EXCEPTION-STATUS");
+    check(data, "DISPLAY FUNCTION HEX-OF(X(2:2)) FUNCTION HEX-TO-CHAR('4142') FUNCTION BIT-OF('A') FUNCTION BIT-TO-CHAR('01000010').",
+        "6162AB01000001B\n");
+    let dates = "DISPLAY FUNCTION FORMATTED-DATE('YYYY-MM-DD' 143951) ' ' FUNCTION FORMATTED-TIME('hh:mm:ss' 45296).";
+    check(data, dates, "1995-02-15 12:34:56\n");
+    fails(data, "DISPLAY FUNCTION HEX-TO-CHAR('4g').", "there are no bytes in \"4g\"");
+    fails(data, "DISPLAY FUNCTION FORMATTED-DATE('YYYYMMDD' 0).", "there is no such date or time");
+    let float = "01 F COMP-2.\n01 N PIC 9(5)V99.\n01 M PIC 9(9) COMP.";
+    check(float, "COMPUTE N = FUNCTION NUMVAL-F(' 1.25 E+03') DISPLAY N COMPUTE F = FUNCTION NUMVAL-F('5E40') / 1.0E38 COMPUTE N = F DISPLAY N.", "01250.00\n00500.00\n");
+    check(float, "COMPUTE M = FUNCTION TEST-NUMVAL-F('1.5E3') DISPLAY M COMPUTE M = FUNCTION TEST-NUMVAL-F('1.5EX') DISPLAY M.", "000000000\n000000005\n");
+    fails(float, "COMPUTE F = FUNCTION NUMVAL-F('1E99').", "NUMVAL-F cannot get a number from \"1E99\"");
     check(data, "DISPLAY FUNCTION CHAR(I + 64) FUNCTION CONCATENATE(X 'q' X(2:2)) '|'.", "A abC x  qab|\n");
     check(data, "DISPLAY FUNCTION SUBSTITUTE('baab' 'ab' 'x' 'a' 'c') FUNCTION SUBSTITUTE('aaaa' 'aa' 'b' 'a' 'c').", "bcxbb\n");
+    check(data, "DISPLAY FUNCTION MAX(X 'b' ' ') FUNCTION MIN('b ' 'a' X) COMPUTE N = FUNCTION ORD-MAX('a' 'b' 'b ') DISPLAY N.", "b abC x  \n0002\n");
     refused(data, "DISPLAY FUNCTION SUBSTITUTE('a' 'b').", "SUBSTITUTE needs a text and then pairs of them");
     fails(data, "DISPLAY FUNCTION CHAR(I - 2).", "0 is not a valid argument of the function");
     check(data, "COMPUTE N = FUNCTION TEST-NUMVAL(' 1 2') * 10 + FUNCTION TEST-NUMVAL-C('$1,2') DISPLAY N.", "0040\n");
@@ -947,6 +958,7 @@ fn hexadecimal_floats() {
     is("MOVE 0.1 TO F D IF F = D OR F = 0.1 OR D NOT = .1E0 DISPLAY 'Y' ELSE DISPLAY 'N'.", "N");
     is("COMPUTE I = 3.0E0 * 2.5 DISPLAY I IF 1.5E1 = 15 DISPLAY 'Y'.", "08\nY");
     is("COMPUTE D = FUNCTION SQRT(2) DISPLAY D INITIALIZE T DISPLAY TF TD.", " .14142135623730951E 01\n .00000000E 00 .00000000000000000E 00");
+    is("MOVE 2.5 TO D COMPUTE N = FUNCTION MAX(D 1) DISPLAY N COMPUTE N = FUNCTION INTEGER(D) + FUNCTION SUM(D -1) DISPLAY N.", "+00002.5000\n+00003.5000");
     is("MOVE 7.0E75 TO D COMPUTE D = D * D ON SIZE ERROR DISPLAY 'SE' END-COMPUTE COMPUTE D = 1 / D / D DISPLAY D.", "SE\n .00000000000000000E 00");
 }
 
@@ -959,7 +971,8 @@ fn what_hexadecimal_floats_cannot_do() {
     refused(data, "MOVE 1.00000000000000001E0 TO D.", "has 16 digits");
     refused(data, "DISPLAY 1.0E0.", "not supported: DISPLAY of a floating-point literal");
     refused(data, "DIVIDE D BY 3 GIVING N REMAINDER N.", "not supported: REMAINDER in floating point");
-    refused(data, "COMPUTE N = FUNCTION MAX(D 1).", "not supported: a function of D");
+    refused(data, "COMPUTE N = FUNCTION MOD(D 2).", "MOD needs integers");
+    refused(data, "DISPLAY FUNCTION MAX(1 2).", "not supported: DISPLAY of a function which gives a number, for IBM");
 }
 
 #[test]

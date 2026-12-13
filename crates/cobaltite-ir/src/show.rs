@@ -245,7 +245,7 @@ impl Display for TextCall {
     fn fmt(&self, f: &mut Formatter) -> Result {
         write!(f, "{:?}(", self.function)?;
         list(f, &self.arguments)?;
-        self.number.iter().try_for_each(|n| write!(f, "{n}"))?;
+        list(f, &self.numbers)?;
         write!(f, ")")?;
         self.part.iter().try_for_each(|p| write!(f, "{p}"))
     }
@@ -256,6 +256,7 @@ impl Display for NumberCall {
         write!(f, "{:?}[{}.{}](", self.function, self.form.integer, self.form.decimals)?;
         self.text.iter().try_for_each(|a| write!(f, "{a}"))?;
         list(f, &self.numbers)?;
+        list(f, &self.texts)?;
         write!(f, ")")
     }
 }
