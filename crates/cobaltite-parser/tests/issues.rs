@@ -285,6 +285,18 @@ fn recursive_copybooks_do_not_expand_forever() {
     }
 }
 
+/// Those of the NIST suite have clauses with a period after them.
+#[test]
+fn copybooks_with_clauses_of_paragraphs() {
+    for text in ["DECIMAL-POINT IS COMMA.", "SW-1 IS S ON STATUS IS S-ON OFF STATUS IS S-OFF.", "SAME RECORD AREA FOR F, G."] {
+        let dir = Folder::new("clauses", &[("CLAUSES.CPY", text)]);
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let parser = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap());
+        let r = parser.parse_file(&dir.path().join("CLAUSES.CPY")).unwrap();
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{text}");
+    }
+}
+
 /// ISO: the format set in a copybook ends with it.
 #[test]
 fn formats_of_copybooks_end_with_them() {
@@ -307,13 +319,13 @@ fn formats_of_copybooks_end_with_them() {
 /// GnuCOBOL: a literal which is part of a word.
 #[test]
 fn literals_within_words_are_replaced() {
-    let folder = Folder::new("literals", &[("A.cpy", "01 WS-'XX' PIC X VALUE X\"41\".\n01 'XX'-WS PIC X.\n01 'yy-'WS PIC X.\n")]);
+    let folder = Folder::new("before-names", &[("A.cpy", "01 WS-'XX' PIC X VALUE X\"41\".\n01 'XX'-WS PIC X.\n01 'yy-'WS PIC X.\n01 'YY-'WS-2 PIC X.\n")]);
     let r = folder.parse(
         "ID DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nCOPY A REPLACING 'XX' BY IN 'yy-' BY Z-.\nPROCEDURE DIVISION.\nSTOP RUN.\n",
     );
     assert_eq!(complaints(&r), Vec::<String>::new());
     let found = entries(&r).join(" ");
-    for name in ["WS-IN", "IN-WS", "Z-WS"] {
+    for name in ["WS-IN", "IN-WS", "Z-WS", "Z-WS-2"] {
         assert!(found.contains(name), "{name}: {found}");
     }
 }
@@ -532,4 +544,22 @@ fn copy_joining() {
     assert_eq!(prefix, ["NEW-REC", "NEW-YY", "XXXA", "YY-XXX", "NEW-Z"]);
     let suffix = names("COPY CPS DISJOINING XXX JOINING NEW AS SUFFIX.");
     assert_eq!(suffix, ["XXX-REC", "XXX-YY", "XXXA", "YY-NEW", "OLD-Z"]);
+}
+
+/// What GnuCOBOL makes of LEADING and TRAILING in words with numbers, and with
+/// something else than pseudo-text.
+#[test]
+fn parts_of_words() {
+    let dir = Folder::new("parts", &[("PARTS.CPY", "01 TAG-A1 PIC X.\n01 TAG-A-12-END PIC X.\n01 TAG-A2-3-END PIC X.\n")]);
+    let check = |phrases: &str, want: [&str; 3]| {
+        let r = dir.parse(&data(&format!("COPY PARTS REPLACING {phrases}.")));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{phrases}");
+        assert_eq!(entries(&r), want.map(|n| format!("01 {n} PIC X.")), "{phrases}");
+    };
+    check("TRAILING ==-END== BY ==-E==", ["TAG-A1", "TAG-A-12-E", "TAG-A2-3-E"]);
+    check("TRAILING '-END' BY SPACE", ["TAG-A1", "TAG-A-12", "TAG-A2-3"]);
+    check("LEADING 'TAG-' BY 'X-'", ["X-A1", "X-A-12-END", "X-A2-3-END"]);
+    check("LEADING \"TAG-\" BY SPACES", ["A1", "A-12-END", "A2-3-END"]);
+    // No word is left without anything.
+    check("LEADING 'TAG-A1' BY SPACE", ["TAG-A1", "TAG-A-12-END", "TAG-A2-3-END"]);
 }
