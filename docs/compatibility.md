@@ -176,7 +176,23 @@ dialects. Those of IBM are from its manuals; those of GnuCOBOL are what cobc 3.2
 does with its default configuration. Where the two differ is listed in
 [rules.rs](../crates/cobaltite-ir/src/rules.rs). Invalid numbers and subscripts out
 of range end the program with an error for both, and so does a file of `USING` or
-`GIVING` which cannot be read or written.
+`GIVING` which cannot be read or written. Only if it cannot be opened, GnuCOBOL
+leaves it out, and puts 16 in `SORT-RETURN`.
+
+`SORT` always keeps the order of records and of occurrences which have the same
+keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`.
+
+`COMP-1` and `COMP-2` are the binary numbers of GnuCOBOL. Those of the mainframe are
+hexadecimal: other numbers can be kept in them, and the bytes are not the same. So
+programs with them are refused for IBM. cobc 3.2 also takes two of them for the same
+if they differ by less than a ten millionth, as does a number with decimals, but not
+an integer or an expression; this is followed. What `ROUNDED` does to them there is
+not: it makes 1 / 1000 a little more than 0.001.
+
+A declarative which is needed again before it has come to its end, as it has an
+error itself, ends the program with an error too. COBOL does not define that;
+GnuCOBOL executes it again. For IBM the program goes on after a declarative also if
+the error is what its manual calls a critical one, for which that does not tell.
 
 For indexed and relative files some things of cobc 3.2 are taken for mistakes, and
 not followed: a sequential `DELETE` or `REWRITE` of a relative file goes by the
@@ -198,18 +214,24 @@ file with `ACCESS DYNAMIC`.
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
 | Relative files | ✔ kept as GnuCOBOL does it |
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
-| `SORT` for tables, `COLLATING SEQUENCE`, `SORT-RETURN` | ✘ |
+| `SORT` for tables | ✔ |
+| `SORT-RETURN` | ✔ for IBM not with 16 in it where the manual does not tell what happens |
+| `COLLATING SEQUENCE` | ✘ |
 | `OPTIONAL` files, `READ PREVIOUS`, locks | ✘ |
-| Declaratives, reports | ✘ |
+| Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
+| Other declaratives, `GO TO` out of one, reports | ✘ |
 | `ACCEPT` from the standard input, the date and the time | ✔ |
 | Screens, `ACCEPT` from the environment | ✘ |
 | Intrinsic functions for characters, dates, integers, `NUMVAL`, `SUM`, `MAX` and the like | ✔ |
 | Other intrinsic functions, such as `SQRT` | ✘ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items | ✔ |
-| `COMP-1`, `COMP-2`, national items, pointers | ✘ |
+| `COMP-1`, `COMP-2` | ✔ for GnuCOBOL, but not in functions, nor with `ROUNDED` or `REMAINDER` |
+| National items, pointers | ✘ |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
 | `OCCURS DEPENDING ON` with something after it or within a table | ✘ |
-| `EXTERNAL` and `GLOBAL` data | ✘ |
+| `GLOBAL` data, files and declaratives | ✔ |
+| `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
+| `EXTERNAL` files | ✘ |
 | `EXEC SQL`, `EXEC CICS`, `EXEC DLI` | ✘ |
 | `XML` and `JSON` statements, object-oriented COBOL | ✘ |
 
@@ -229,7 +251,7 @@ program with anything which is not supported. It only follows the rules of
 | `CALL`, `CANCEL`, `LINKAGE SECTION` | ◐ for the programs given together, by literal names, and without recursion; what is passed cannot overlap |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files | ◐ with one record layout in use for each file |
 | `INDEXED` and `RELATIVE` files, `SORT`, `RECORD VARYING ... DEPENDING ON` | ✘ |
-| Nested programs, `LOCAL-STORAGE SECTION` | ✘ |
+| Nested programs, `LOCAL-STORAGE SECTION`, declaratives | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, intrinsic functions | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole, `RENAMES` | ✘ |
 

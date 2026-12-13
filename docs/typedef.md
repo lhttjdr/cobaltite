@@ -21,6 +21,9 @@ Measured with cobc 3.2 (`-std=default`). Other compilers have not been tried.
 - `USAGE` of a group around the item does not count. `SIGN` counts if the type is
   elementary, but not for the items in a type which is a group.
 - `DEPENDING ON` a name in the type works while there is one item of that type.
+  With more of them cobc says that the name is ambiguous, and `cobaltite run`
+  refuses the program. A name outside of the type is always fine, and so are the
+  keys of a table.
 
 ## In the model
 

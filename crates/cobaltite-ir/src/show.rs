@@ -10,11 +10,23 @@ impl Display for Program {
     fn fmt(&self, f: &mut Formatter) -> Result {
         let parameters = self.parameters.join(", ");
         writeln!(f, "PROGRAM {}({parameters})  ({} bytes of data)", self.name, self.memory.len())?;
+        for (i, x) in self.externals.iter().enumerate() {
+            writeln!(f, "external {i}: {} ({} bytes)", x.name, x.size)?;
+        }
         for (i, x) in self.files.iter().enumerate() {
             writeln!(f, "file {i}: {} ({:?}) in {}, record {}", x.name, x.organization, x.assigned, x.record)?;
+            x.outer.iter().try_for_each(|(up, id)| writeln!(f, "    file {id} of the program {up} further out"))?;
             if let Some(k) = &x.keyed {
                 writeln!(f, "    {:?} by {}", k.access, if k.keys.is_empty() { "number" } else { "keys" })?;
                 k.keys.iter().try_for_each(|k| writeln!(f, "    key {}..{}", k.place.start, k.place.end))?;
+            }
+            for d in &x.declaratives {
+                let mode = d.mode.map_or(String::new(), |m| format!(" of {}", format!("{m:?}").to_lowercase()));
+                write!(f, "    after an error{mode}: {} to the end of ", d.first)?;
+                match d.outer {
+                    0 => writeln!(f, "{}", self.procedures[d.last])?,
+                    up => writeln!(f, "#{}, of the program {up} further out", d.last)?,
+                }
             }
         }
         for (i, b) in self.blocks.iter().enumerate() {
@@ -112,12 +124,15 @@ impl Display for Operation {
             Operation::Start { file, key, length, relation, .. } => {
                 write!(f, "start {file} with key {key}, {length} bytes, {relation:?}")
             }
-            Operation::SortBegin { file } => write!(f, "begin to sort {file}"),
+            Operation::SortBegin { file, .. } => write!(f, "begin to sort {file}"),
             Operation::SortUsing { file, from, .. } => write!(f, "release all of {from} to {file}"),
             Operation::SortRecords { file, keys } => {
                 write!(f, "sort {file} by")?;
-                let order = |k: &SortKey| if k.descends { " down" } else { "" };
-                keys.iter().try_for_each(|k| write!(f, " {}..{}{}", k.place.start, k.place.end, order(k)))
+                keys.iter().try_for_each(|k| write!(f, " {k}"))
+            }
+            Operation::SortTable { table, stride, keys } => {
+                write!(f, "sort each {stride} bytes of {table} by")?;
+                keys.iter().try_for_each(|k| write!(f, " {k}"))
             }
             Operation::SortGiving { file, to } => write!(f, "return all of {file} to {to}"),
             Operation::SortEnd { file } => write!(f, "end of sorting {file}"),
@@ -143,6 +158,12 @@ impl Display for Operation {
 
 fn optional<T: Display>(f: &mut Formatter, word: &str, x: &Option<T>) -> Result {
     x.iter().try_for_each(|x| write!(f, " {word} {x}"))
+}
+
+impl Display for SortKey {
+    fn fmt(&self, f: &mut Formatter) -> Result {
+        write!(f, "{}..{}{}", self.place.start, self.place.end, if self.descends { " down" } else { "" })
+    }
 }
 
 impl Display for Phrase {
@@ -182,6 +203,10 @@ impl Display for End {
             }
             End::Perform { first, last, then } => write!(f, "perform {first} to the end of #{last}, then {then}"),
             End::Return { procedure, next } => write!(f, "return from #{procedure}, or go to {next}"),
+            End::Declare { file, then, otherwise } => {
+                write!(f, "perform a declarative of {file}, then {then}; or go to {otherwise}")
+            }
+            End::StopSort { file, next } => write!(f, "go to {next}, unless the sorting of {file} is stopped"),
             End::Call { program, arguments, then, otherwise } => {
                 write!(f, "call {program} (")?;
                 for (i, a) in arguments.iter().enumerate() {
@@ -246,7 +271,8 @@ fn number(n: Decimal) -> String {
 }
 
 /// With the address and the length, and `#` if it is a number. `p0:` is for
-/// those in the first parameter.
+/// those in the first parameter, `x0:` in the first EXTERNAL record, and `o1:`
+/// in the program around this one.
 impl Display for Place {
     fn fmt(&self, f: &mut Formatter) -> Result {
         write!(f, "{}", self.name)?;
@@ -258,9 +284,13 @@ impl Display for Place {
             write!(f, ")")?;
         }
         self.part.iter().try_for_each(|p| write!(f, "{p}"))?;
-        write!(f, "{}", if matches!(&*self.kind, Kind::Number(_)) { "#" } else { "@" })?;
-        if let Area::Parameter(n) = self.area {
-            write!(f, "p{n}:")?;
+        write!(f, "{}", if matches!(&*self.kind, Kind::Number(_) | Kind::Floating(_)) { "#" } else { "@" })?;
+        match self.area {
+            Area::Own => {}
+            Area::Parameter(n) => write!(f, "p{n}:")?,
+            Area::External(n) => write!(f, "x{n}:")?,
+            Area::Outer(up) => write!(f, "o{up}:")?,
+            Area::OuterParameter(up, n) => write!(f, "o{up}p{n}:")?,
         }
         write!(f, "{}+{}", self.address, self.size)?;
         self.cut.iter().try_for_each(|c| write!(f, "-({} - {})*{}", c.max, c.count, c.stride))

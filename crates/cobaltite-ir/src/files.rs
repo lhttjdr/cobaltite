@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::Definition;
+use cobaltite_semantics::{Definition, Outcome, Target};
 
 use crate::conditions::relation;
 use crate::lower::Lowerer;
@@ -13,6 +13,33 @@ use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Resu
 use crate::*;
 
 type Part = crate::syntax::Part;
+
+/// What can only be told when all statements are known.
+pub(crate) fn wrong_files<'a>(blocks: &[Block], files: impl Fn(FileId) -> Option<&'a File>) -> Vec<Error> {
+    let mut errors = Vec::new();
+    for (operation, at) in blocks.iter().flat_map(|b| &b.operations) {
+        let (file, mode) = match operation {
+            Operation::Open { file, mode } => (file, mode),
+            Operation::SortUsing { from, .. } => (from, &OpenMode::Input),
+            Operation::SortGiving { to, .. } => (to, &OpenMode::Output),
+            _ => continue,
+        };
+        let Some(f) = files(*file) else { continue };
+        let text = match (f.organization, mode) {
+            (Organization::Print, _) if matches!(operation, Operation::SortGiving { .. }) => {
+                "GIVING for a file which is written with ADVANCING"
+            }
+            (Organization::Print, OpenMode::Input | OpenMode::Both) => "reading a file which is written with ADVANCING",
+            (Organization::Lines, OpenMode::Both) => "I-O for a file which is LINE SEQUENTIAL",
+            _ if *mode == OpenMode::Extend && f.keyed.as_ref().is_some_and(|k| k.access != Access::Sequential) => {
+                "EXTEND if the ACCESS MODE is not SEQUENTIAL"
+            }
+            _ => continue,
+        };
+        errors.push(Error { position: at.clone(), text: format!("not supported: {text}") });
+    }
+    errors
+}
 
 fn has_duplicates(key: &Tree) -> bool {
     let text = upper(key);
@@ -81,7 +108,7 @@ impl Lowerer<'_> {
         let (mut varies, mut says_fixed, mut length) = (smallest != largest, false, None);
         for c in nodes(description) {
             match c.name().unwrap_or_default() {
-                "fileName" | "blockContainsClause" | "labelRecords" | "dataRecords" => {}
+                "fileName" | "globalClause" | "blockContainsClause" | "labelRecords" | "dataRecords" => {}
                 "recordingMode" => match upper(&c).split(' ').next_back() {
                     Some("F" | "FIXED") => says_fixed = true,
                     Some("V" | "VARIABLE") => varies = true,
@@ -149,7 +176,8 @@ impl Lowerer<'_> {
             return unsupported(select);
         }
         let is_for_sort = file.is_sort_file;
-        Ok(File { name: name.clone(), assigned, organization, keyed, is_for_sort, record, smallest, length, status })
+        let declaratives = Vec::new();
+        Ok(File { name: name.clone(), assigned, organization, keyed, is_for_sort, record, smallest, length, status, declaratives, outer: None })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -164,7 +192,7 @@ impl Lowerer<'_> {
     }
 
     fn number_of_bytes(&self, name: &Rc<Tree>) -> Result<Place> {
-        let place = self.place_of(self.definition(name)?, name, Vec::new())?;
+        let place = self.place_in(self.resolved(name)?, name, Vec::new())?;
         match &*place.kind {
             Kind::Number(n) if n.scale == 0 => Ok(place),
             _ => error(name, format!("{} is not an integer", place.name)),
@@ -190,13 +218,21 @@ impl Lowerer<'_> {
                 let word = upper(&name);
                 let items = &self.program.items;
                 let mut found = (0..items.len()).filter(|&i| items[i].name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&word)));
-                match (found.next(), found.next()) {
-                    (None, _) => text(&text_of(&name)),
-                    (Some(i), None) => match self.place_of(Some(Definition::Item(i)), &name, Vec::new())? {
+                let own = match (found.next(), found.next()) {
+                    (Some(_), Some(_)) => return error(&name, format!("{word} is ambiguous")),
+                    (found, _) => found.map(|i| Target { program: self.id, definition: Definition::Item(i) }),
+                };
+                // It can be GLOBAL in a program around this one.
+                let outer = match self.outcome(&name) {
+                    Some(&Outcome::Resolved(t)) if t.program != self.id => Some(t),
+                    _ => None,
+                };
+                match own.or(outer) {
+                    None => text(&text_of(&name)),
+                    item => match self.place_in(item, &name, Vec::new())? {
                         p if matches!(&*p.kind, Kind::Text) => Ok(Operand::Item(p)),
                         _ => unsupported(clause),
                     },
-                    _ => error(&name, format!("{word} is ambiguous")),
                 }
             }
             "name" => text(upper(&name).rsplit('-').next().unwrap_or_default()),
@@ -204,42 +240,18 @@ impl Lowerer<'_> {
         }
     }
 
-    /// What can only be told when all statements are known.
-    pub fn check_files(&mut self) {
-        let mut errors = Vec::new();
-        for (operation, at) in self.blocks.iter().flat_map(|b| &b.operations) {
-            let (file, mode) = match operation {
-                Operation::Open { file, mode } => (file, mode),
-                Operation::SortUsing { from, .. } => (from, &OpenMode::Input),
-                Operation::SortGiving { to, .. } => (to, &OpenMode::Output),
-                _ => continue,
-            };
-            let Some(f) = &self.files[*file] else { continue };
-            let text = match (f.organization, mode) {
-                (Organization::Print, _) if matches!(operation, Operation::SortGiving { .. }) => {
-                    "GIVING for a file which is written with ADVANCING"
-                }
-                (Organization::Print, OpenMode::Input | OpenMode::Both) => "reading a file which is written with ADVANCING",
-                (Organization::Lines, OpenMode::Both) => "I-O for a file which is LINE SEQUENTIAL",
-                _ if *mode == OpenMode::Extend && f.keyed.as_ref().is_some_and(|k| k.access != Access::Sequential) => {
-                    "EXTEND if the ACCESS MODE is not SEQUENTIAL"
-                }
-                _ => continue,
-            };
-            errors.push(Error { position: at.clone(), text: format!("not supported: {text}") });
-        }
-        errors.into_iter().for_each(|e| self.fail(e));
-    }
-
     // -- statements ----------------------------------------------------------
 
     /// A file which can be opened.
     pub fn file(&self, name: &Rc<Tree>) -> Result<FileId> {
-        match self.definition(name)? {
-            Some(Definition::File(i)) if self.program.files[i].is_sort_file => {
-                error(name, format!("{} is only for SORT and MERGE", upper(name)))
+        match self.resolved(name)? {
+            Some(Target { program, definition: Definition::File(i) }) => {
+                let file = self.file_in(program, i);
+                if self.described(file).1.is_sort_file {
+                    return error(name, format!("{} is only for SORT and MERGE", upper(name)));
+                }
+                Ok(file)
             }
-            Some(Definition::File(i)) => Ok(i),
             _ => error(name, format!("{} is not a file", upper(name))),
         }
     }
@@ -269,6 +281,8 @@ impl Lowerer<'_> {
                     let (Some(mode), "fileName") = (mode, n.name().unwrap_or_default()) else { return unsupported(s) };
                     let file = self.file(&n)?;
                     self.add(Operation::Open { file, mode }, s);
+                    let done = self.declare(file, s);
+                    self.declared(done, s);
                 }
             }
         }
@@ -282,6 +296,8 @@ impl Lowerer<'_> {
                 Part::Node(n) if n.is_node_named("fileName") => {
                     let file = self.file(&n)?;
                     self.add(Operation::Close { file }, s);
+                    let done = self.declare(file, s);
+                    self.declared(done, s);
                 }
                 _ => return unsupported(s),
             }
@@ -328,15 +344,19 @@ impl Lowerer<'_> {
             return error(s, text);
         }
         self.add(Operation::Read { file, by, handled: s.has_child(failed) }, s);
+        let done = self.declare(file, s);
         self.got_record(file, into, s)?;
-        self.either(s, failed, succeeded, context)
+        self.either(s, failed, succeeded, context)?;
+        self.declared(done, s);
+        Ok(())
     }
 
     /// The INTO phrase of READ and RETURN.
     pub fn got_record(&mut self, file: FileId, into: Option<(Place, Rc<Tree>)>, s: &Rc<Tree>) -> Result<()> {
         if let Some((to, node)) = into {
-            let from = match (self.program.files[file].records.as_slice(), &self.files[file]) {
-                (&[one], _) => self.record(one, &node)?,
+            let (program, description) = self.described(file);
+            let from = match (description.records.as_slice(), &self.files[file]) {
+                (&[one], _) => self.place_in(Some(Target { program, definition: Definition::Item(one) }), &node, Vec::new())?,
                 (_, Some(f)) => f.record.clone(),
                 // That is an error already.
                 (_, None) => return Ok(()),
@@ -413,7 +433,7 @@ impl Lowerer<'_> {
         let file = self.file(&part(s, "fileName")?)?;
         self.keyed(file, s)?;
         self.add(Operation::Delete { file, handled: s.has_child("invalidKey") }, s);
-        self.either(s, "invalidKey", "notInvalidKey", context)
+        self.either_key(file, s, context)
     }
 
     pub fn start(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
@@ -449,7 +469,15 @@ impl Lowerer<'_> {
             Relation::NotEqual => return unsupported(s),
         };
         self.add(Operation::Start { file, key, length, relation, handled: s.has_child("invalidKey") }, s);
-        self.either(s, "invalidKey", "notInvalidKey", context)
+        self.either_key(file, s, context)
+    }
+
+    /// The declarative, and the phrases for what can happen with a key.
+    fn either_key(&mut self, file: FileId, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let done = self.declare(file, s);
+        self.either(s, "invalidKey", "notInvalidKey", context)?;
+        self.declared(done, s);
+        Ok(())
     }
 
     /// The record of WRITE, REWRITE and RELEASE, after the MOVE of a FROM
@@ -457,11 +485,14 @@ impl Lowerer<'_> {
     pub fn record_of(&mut self, s: &Rc<Tree>, from: Option<Rc<Tree>>, for_sort: bool) -> Result<(FileId, Place)> {
         let name = part(s, "recordName")?;
         let record = self.place(&only(&name)?)?;
-        let file = record.item.map(|i| &self.program.items[i]).filter(|i| i.parent.is_none()).and_then(|i| i.file);
+        let owner = self.owner(&record);
+        let file = record.item.map(|i| &owner.program.items[i]).filter(|i| i.parent.is_none()).and_then(|i| i.file);
         let Some(file) = file else { return error(&name, format!("{} is not the record of a file", record.name)) };
-        if self.program.files[file].is_sort_file != for_sort {
+        let file = self.file_in(owner.id, file);
+        let description = self.described(file).1;
+        if description.is_sort_file != for_sort {
             let text = if for_sort { "is not for SORT" } else { "is only for SORT and MERGE" };
-            return error(&name, format!("{} {text}", self.program.files[file].name));
+            return error(&name, format!("{} {text}", description.name));
         }
         if let Some(from) = from {
             let value = self.operand(&from)?;
@@ -506,7 +537,7 @@ impl Lowerer<'_> {
             f.organization = Organization::Print;
         }
         self.add(Operation::Write { file, record, advance, before: before == Some(true), handled }, s);
-        self.either(s, "invalidKey", "notInvalidKey", context)
+        self.either_key(file, s, context)
     }
 
     pub fn rewrite(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
@@ -522,6 +553,6 @@ impl Lowerer<'_> {
         let (file, record) = self.record_of(s, from, false)?;
         let handled = self.handles_key(file, s)?;
         self.add(Operation::Rewrite { file, record, handled }, s);
-        self.either(s, "invalidKey", "notInvalidKey", context)
+        self.either_key(file, s, context)
     }
 }

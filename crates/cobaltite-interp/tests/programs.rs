@@ -393,6 +393,95 @@ fn sorting() {
         "28:2: WK does not have a valid number in it, but X\"3F\"");
 }
 
+/// [`KEYED`] with sections in the DECLARATIVES.
+fn declaring(sections: &str, statements: &str) -> String {
+    let declaratives = format!("PROCEDURE DIVISION.\nDECLARATIVES.\n{sections}\nEND DECLARATIVES.");
+    format!("{} {statements}", KEYED.replace("PROCEDURE DIVISION.", &declaratives))
+}
+
+#[test]
+fn declaratives() {
+    let sections = "DX SECTION. USE AFTER STANDARD ERROR PROCEDURE ON X.\nDX1. DISPLAY 'X' S PERFORM DX3. GO TO DX4.\n\
+         DX3. ADD 1 TO N.\nDX4. EXIT.\n\
+         DI SECTION. USE AFTER EXCEPTION PROCEDURE INPUT. DISPLAY 'IN'.\n\
+         DO1 SECTION. USE AFTER ERROR PROCEDURE ON OUTPUT. DISPLAY 'OUT'.";
+    // One for the file goes before one for the mode. It is not for what has a
+    // phrase, and after it no phrase is executed.
+    let text = declaring(
+        sections,
+        "MOVE 0 TO N OPEN INPUT X DISPLAY S N OPEN OUTPUT X MOVE 'a1y11' TO XR WRITE XR WRITE XR DISPLAY S N\n\
+         WRITE XR INVALID KEY DISPLAY 'INV' END-WRITE WRITE XR NOT INVALID KEY DISPLAY 'NO' END-WRITE\n\
+         CLOSE X OPEN INPUT X MOVE SPACES TO C READ X NEXT INTO C AT END DISPLAY 'NO' NOT AT END DISPLAY C END-READ\n\
+         READ X NEXT AT END DISPLAY 'END' END-READ READ X NEXT INTO C NOT AT END DISPLAY 'NO' END-READ DISPLAY S C N\n\
+         PERFORM DX3 DISPLAY N OPEN INPUT Q DISPLAY 'ON' OPEN OUTPUT Q WRITE QR FROM 'q' READ Q DISPLAY 'ON'.",
+    );
+    let expected = "X35\n3501\nX22\n2202\nINV\nX22\na1y1\nEND\nX46\n46a1y104\n05\nIN\nON\nOUT\nON\n";
+    check_files("declaratives", &text, expected, &[("q", b"q   ")]);
+    // There is none for Q when it is closed, and neither a FILE STATUS.
+    check_files("declaratives-closed", &declaring(sections, "OPEN INPUT Q CLOSE Q."), "IN\n36:15: closing Q", &[]);
+    let again = "DX SECTION. USE AFTER ERROR PROCEDURE ON X. DISPLAY S. CLOSE X.";
+    let expected = "35\n28:56: the declarative DX is needed again before it has come to its end";
+    check_files("declaratives-again", &declaring(again, "OPEN INPUT X."), expected, &[]);
+}
+
+#[test]
+fn what_declaratives_cannot_do() {
+    let refused = |sections: &str, statements: &str, expected: &str| {
+        let errors = lowered_source(&declaring(sections, statements)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    let one = "DX SECTION. USE AFTER ERROR PROCEDURE ON X.\nDX1. EXIT.";
+    refused(one, "GO TO DX1.", "GO TO into a section of the DECLARATIVES, or out of it");
+    refused(&format!("{one} GO TO MAIN."), "EXIT.", "GO TO into a section of the DECLARATIVES, or out of it");
+    refused(one, "PERFORM DX THRU MAIN.", "PERFORM has to be either for DECLARATIVES");
+    refused(one, "SORT W ASCENDING WK INPUT PROCEDURE DX GIVING Q.", "a section of the DECLARATIVES here");
+    refused(&format!("{one}\nDY SECTION. USE AFTER ERROR PROCEDURE Q X. EXIT."), "EXIT.", "there are several declaratives for X");
+    refused(&format!("{one}\nDY SECTION. USE FOR DEBUGGING ON ALL PROCEDURES. EXIT."), "EXIT.", "USE FOR DEBUGGING");
+}
+
+#[test]
+fn sorting_tables() {
+    let data = "01 T.\n 02 E OCCURS 5 ASCENDING KEY K.\n  03 K PIC S9. 03 V PIC X.\n01 U. 02 F PIC X OCCURS 5.\n\
+                01 C PIC 9 VALUE 3.\n01 D. 02 G PIC X OCCURS 1 TO 5 DEPENDING ON C.\n01 M. 02 R OCCURS 2. 03 S PIC X OCCURS 3. 03 S0 PIC X.\n\
+                01 J PIC 9 VALUE 2.";
+    let sorted = |statement: &str, expected: &str| {
+        check(data, &format!("MOVE '3c1a2b1d3e' TO T MOVE -1 TO K(5) {statement} DISPLAY T."), expected);
+    };
+    sorted("SORT E ASCENDING KEY K.", "qe1a1d2b3c\n");
+    sorted("SORT E ON DESCENDING KEY K ASCENDING KEY V DUPLICATES.", "3c2b1a1dqe\n");
+    sorted("SORT E DESCENDING V OF E.", "qe1d3c2b1a\n");
+    // By the key in its description.
+    sorted("SORT E.", "qe1a1d2b3c\n");
+    check(data, "MOVE 'CEABD' TO U SORT F DESCENDING DISPLAY U SORT F ASCENDING F DISPLAY U.", "EDCBA\nABCDE\n");
+    check(data, "MOVE 5 TO C MOVE 'edcba' TO D MOVE 3 TO C SORT G ASCENDING KEY G MOVE 5 TO C DISPLAY D.", "cdeba\n");
+    check(data, "MOVE 'zyx1cba0' TO M SORT S(J) ASCENDING DISPLAY M SORT R ASCENDING S0 DISPLAY M.", "zyx1abc0\nabc0zyx1\n");
+    fails(data, "MOVE 'zzzzzzzzzz' TO T SORT E.", "K does not have a valid number in it, but X\"7A\"");
+    refused(data, "SORT F.", "there are no keys for F");
+    refused(data, "SORT U ASCENDING U.", "U is not a table");
+    refused(data, "SORT S ASCENDING.", "S needs 1 subscripts here, not 0");
+    refused(data, "SORT R ASCENDING S.", "S is not an item of the table, or is in another table in it");
+    refused(data, "SORT F ASCENDING K.", "K is not an item of the table, or is in another table in it");
+}
+
+/// How a program can end a SORT by the rules of IBM.
+#[test]
+fn stopping_a_sort() {
+    let text = format!(
+        "{KEYED} SORT W ASCENDING WK INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN\n\
+         MOVE 1 TO N SORT W ASCENDING WK INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN\n\
+         MOVE 0 TO SORT-RETURN MOVE 2 TO N SORT W ASCENDING WK INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN\n\
+         MOVE 5 TO SORT-RETURN MOVE 0 TO N SORT W ASCENDING WK INPUT PROCEDURE INP GIVING Q DISPLAY SORT-RETURN STOP RUN.\n\
+         INP SECTION. PERFORM INP1 2 TIMES GO TO INP2.\nINP1. MOVE N TO WK RELEASE WR DISPLAY 'REL'\n\
+         IF N = 1 MOVE 16 TO SORT-RETURN.\nINP2. EXIT.\n\
+         OUTP SECTION. RETURN W AT END DISPLAY 'NO' END-RETURN DISPLAY WK IF N = 2 MOVE 16 TO SORT-RETURN END-IF\n\
+         RETURN W AT END DISPLAY 'NO' END-RETURN DISPLAY WK\n"
+    );
+    check_files("sort-stop", &text.replace("DISPLAY WK", "DISPLAY WK(1:)"),
+        "REL\nREL\n0\n0\n+0000\nREL\n+0016\nREL\nREL\n2\n+0016\nREL\nREL\n+0000\n", &[("q", b"0\0\0\0".as_slice())].map(|f| (f.0, b"0\0\0\x000\0\0\0".as_slice())));
+    let unclear = format!("{KEYED} MOVE 16 TO SORT-RETURN SORT W ASCENDING WK USING Q GIVING Q.");
+    check_files("sort-stopped", &unclear, "28:25: it is not known what SORT does with 16 in SORT-RETURN from before", &[]);
+}
+
 /// Several programs, each with its name, its data and its procedure division
 /// from after these words.
 fn programs(all: &[(&str, &str, &str)]) -> Vec<cobaltite_ir::Program> {
@@ -453,6 +542,84 @@ fn nested_programs() {
     );
     // B cannot call A, which is not COMMON.
     assert_eq!(outcome(&[("M", MAIN, &main)]).0, "A\nC\nB\n-\nB\n-\nB\n-\n");
+}
+
+/// GLOBAL data of two levels, one of it a parameter.
+const GLOBAL: &str = r#"IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G GLOBAL. 02 T PIC 9 OCCURS 3 INDEXED BY I VALUE 7. 88 ONE VALUE 1.
+01 R REDEFINES G GLOBAL PIC X(3).
+01 C PIC 9 GLOBAL VALUE 2.
+01 V GLOBAL. 02 W PIC X OCCURS 1 TO 4 DEPENDING ON C VALUE 'w'.
+01 H PIC X VALUE 'h'.
+01 P PIC 99 VALUE 5.
+01 N PIC 99 GLOBAL VALUE 10.
+PROCEDURE DIVISION.
+SET I TO 2 MOVE 3 TO T(I).
+CALL 'A' USING P.
+DISPLAY G ' ' T(I) ' ' V ' ' H P N.
+STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. A.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 H PIC 9 VALUE 0.
+01 L PIC 9 GLOBAL VALUE 1.
+LINKAGE SECTION.
+01 X PIC 99 GLOBAL.
+PROCEDURE DIVISION USING X.
+DISPLAY G ' ' T(I) T OF G(3) ' ' V '.'.
+SET ONE(1) TO TRUE. IF ONE(1) AND NOT ONE(I) DISPLAY 'one'.
+MOVE 4 TO C. MOVE 'vwxy' TO V. SET I UP BY 1.
+CALL 'B'. DISPLAY L X N.
+CALL 'B'. DISPLAY L X N.
+GOBACK.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. B.
+PROCEDURE DIVISION.
+DISPLAY R ' ' L X '-' V.
+ADD L TO X L. SORT T DESCENDING. SORT W DESCENDING.
+MOVE 3 TO C. STRING 'a' DELIMITED SIZE INTO V.
+CALL 'D' USING N L.
+SET I TO 1.
+END PROGRAM B.
+END PROGRAM A.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. D COMMON.
+DATA DIVISION.
+LINKAGE SECTION.
+01 Y PIC 99. 01 Z PIC 9.
+PROCEDURE DIVISION USING Y Z.
+ADD Z TO Y. MOVE ALL 'i' TO V.
+END PROGRAM D.
+END PROGRAM M.
+"#;
+
+#[test]
+fn global_data() {
+    let run_global = |text: &str| {
+        let mut out = Vec::new();
+        let result = run(&lowered_source(text).unwrap(), &mut out, &mut Vec::new());
+        let wrong = result.err().map(|e| match e {
+            Failure::Program { program, text, .. } => format!("{program}: {text}"),
+            Failure::Output(e) => e.to_string(),
+        });
+        String::from_utf8(out).unwrap() + &wrong.unwrap_or_default()
+    };
+    let expected = "737 37 ww.\none\n137 105-vwxy\n20612\n731 206-iii\n40816\n731 7 iii h0816\n";
+    assert_eq!(run_global(GLOBAL), expected);
+    let text = GLOBAL.replace("CALL 'A' USING P", "CALL 'A'");
+    assert!(run_global(&text).ends_with("2: X is used, but the program was called without it"));
+    let refused = |text: &str, expected: &str| {
+        let errors = lowered_source(text).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused(&GLOBAL.replace("01 C PIC 9 GLOBAL", "01 C PIC 9"), "C");
+    refused("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT A ASSIGN TO 'a'.\nDATA DIVISION.\nFILE SECTION.\nFD A EXTERNAL.\n01 AR PIC X.\n\
+        PROCEDURE DIVISION.\nOPEN INPUT A.", "EXTERNAL");
 }
 
 #[test]
@@ -555,6 +722,40 @@ fn variable_tables() {
     fails(data, "MOVE 6 TO C DISPLAY E(C).", "a subscript of E is 6, and has to be from 1 to 5");
     let nested = "01 C PIC 9.\n01 T. 02 R OCCURS 2. 03 E PIC X OCCURS 1 TO 5 DEPENDING ON C.";
     refused(nested, "DISPLAY T.", "OCCURS DEPENDING ON");
+}
+
+/// What is in a TYPEDEF names other items in it, and stands for its copies.
+#[test]
+fn tables_in_types() {
+    let data = "01 TY TYPEDEF. 02 CNT PIC 9 VALUE 2. 02 EL OCCURS 1 TO 5 DEPENDING ON CNT ASCENDING KEY K. 03 K PIC X VALUE 'w'.\n\
+                01 TZ TYPEDEF. 02 H PIC X. 02 I TYPE TY.\n01 A TYPE TZ.";
+    check(data, "MOVE '-3cbaa' TO A DISPLAY A '.' I. SORT EL MOVE 4 TO CNT DISPLAY A.", "-3cba.3cba\n-4abca\n");
+    refused(&format!("{data}\n01 B TYPE TY."), "DISPLAY A.", "it is not clear which copy");
+    // The number is in none of them, or the key is in the table itself.
+    let data = "01 C PIC 9 VALUE 3.\n01 TY TYPEDEF. 02 EL OCCURS 1 TO 5 DEPENDING ON C ASCENDING KEY K. 03 K PIC X VALUE 'w'.\n\
+                01 A TYPE TY.\n01 B TYPE TY.\n01 S SAME AS A.";
+    check(data, "MOVE 'zyx' TO A B SORT EL OF B MOVE 2 TO C DISPLAY A B S.", "zyxyww\n");
+    // It is in the type, but the table is not.
+    let data = "01 TY TYPEDEF. 02 CNT PIC 9 VALUE 3.\n01 A. 02 H TYPE TY. 02 E PIC X OCCURS 1 TO 5 DEPENDING ON CNT VALUE 'q'.";
+    check(data, "DISPLAY A MOVE 2 TO CNT DISPLAY A.", "3qqq\n2qq\n");
+}
+
+/// The names in a type of a program are found there, also by those in it.
+#[test]
+fn tables_in_types_of_other_programs() {
+    let text = |data: &str| format!(
+        "IDENTIFICATION DIVISION. PROGRAM-ID. M.\nDATA DIVISION. WORKING-STORAGE SECTION.\n{data}\n\
+         PROCEDURE DIVISION. CALL 'A' MOVE 3 TO C CALL 'A' STOP RUN.\nIDENTIFICATION DIVISION. PROGRAM-ID. A.\n\
+         DATA DIVISION. WORKING-STORAGE SECTION. 01 C PIC 9 VALUE 1. 01 B TYPE TY.\n\
+         PROCEDURE DIVISION. MOVE 'cba' TO B SORT E DISPLAY B.\nEND PROGRAM A.\nEND PROGRAM M.\n"
+    );
+    let outside = "01 C PIC 9 GLOBAL VALUE 2.\n01 TY TYPEDEF GLOBAL. 02 E OCCURS 1 TO 5 DEPENDING ON C ASCENDING KEY K. 03 K PIC X.";
+    let mut out = Vec::new();
+    assert!(run(&lowered_source(&text(outside)).unwrap(), &mut out, &mut Vec::new()).is_ok());
+    assert_eq!(String::from_utf8(out).unwrap(), "bc\nabc\n");
+    let inside = "01 C PIC 9.\n01 TY TYPEDEF GLOBAL. 02 N PIC 9. 02 E OCCURS 1 TO 5 DEPENDING ON N ASCENDING KEY K. 03 K PIC X.";
+    let errors = lowered_source(&text(inside)).map(|_| ()).unwrap_err();
+    assert!(errors[0].contains("it is not clear which copy"), "{errors:?}");
 }
 
 #[test]

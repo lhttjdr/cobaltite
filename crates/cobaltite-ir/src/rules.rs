@@ -19,17 +19,22 @@ pub struct Rules {
     /// Without ON SIZE ERROR, division by zero leaves the targets as they
     /// are. Otherwise it ends the program.
     pub ignores_division_by_zero: bool,
-    /// Items without a VALUE start as INITIALIZE makes them. Otherwise they
-    /// are LOW-VALUES.
+    /// Items without a VALUE start as INITIALIZE makes them, the indexes of
+    /// tables with 1, and EXTERNAL records as LOW-VALUES even with a VALUE.
+    /// Otherwise all without one are LOW-VALUES.
     pub clears_data: bool,
     /// The digits which a number can have.
     pub max_digits: u32,
     /// How an index and RETURN-CODE are kept, and the digits of the latter.
+    /// SORT-RETURN is the same.
     pub integer: Repr,
     pub return_code: (Repr, u32),
     /// LENGTH OF is like a literal with this many digits, or else with those
     /// it needs. So is FUNCTION LENGTH in the latter case.
     pub length_digits: Option<u32>,
+    /// COMP-1 and COMP-2 are binary. Otherwise they are the hexadecimal ones
+    /// of the mainframe, which are not supported.
+    pub has_binary_floats: bool,
     /// DISPLAY shows COMP-5 items as the integers they are kept as, with the
     /// digits which fit in as many bytes. Otherwise with a decimal point.
     pub shows_native_integers: bool,
@@ -53,6 +58,22 @@ pub struct Rules {
     /// record which is shorter leaves the rest of the area as it was, and
     /// WRITE without ADVANCING adds no line.
     pub has_gnucobol_files: bool,
+    /// After CLOSE a declarative for a mode is still for the files which were
+    /// opened in it. Otherwise only for those which are open, or should be.
+    pub closed_files_have_modes: bool,
+    /// A GLOBAL declarative for a file comes before one for a mode which is in
+    /// a program further in. Otherwise the one further in comes first.
+    pub finds_files_before_modes: bool,
+    /// SORT leaves out files which it cannot open, with 16 in SORT-RETURN,
+    /// which is only set by it. Otherwise it is an error, and the program can
+    /// end a SORT itself with 16 in SORT-RETURN.
+    pub sorts_without_files: bool,
+    /// SORT-RETURN is the same in a program and those in it, as RETURN-CODE
+    /// always is. Otherwise each has its own.
+    pub shares_sort_return: bool,
+    /// Programs can describe an EXTERNAL record with fewer bytes than the
+    /// first one did. Otherwise all need the same number.
+    pub externals_can_be_shorter: bool,
 }
 
 impl Rules {
@@ -67,6 +88,7 @@ impl Rules {
                 integer: Repr::Native,
                 return_code: (Repr::Binary, 4),
                 length_digits: Some(9),
+                has_binary_floats: false,
                 shows_native_integers: false,
                 only_moves_fill_groups: false,
                 display_has_exceptions: false,
@@ -74,6 +96,11 @@ impl Rules {
                 inspects_by_phrase: false,
                 accepts_numbers: false,
                 has_gnucobol_files: false,
+                closed_files_have_modes: false,
+                finds_files_before_modes: false,
+                sorts_without_files: false,
+                shares_sort_return: true,
+                externals_can_be_shorter: false,
             },
             RunLike::GnuCobol => Rules {
                 is_exact: true,
@@ -83,6 +110,7 @@ impl Rules {
                 integer: Repr::Integer,
                 return_code: (Repr::Integer, 9),
                 length_digits: None,
+                has_binary_floats: true,
                 shows_native_integers: true,
                 only_moves_fill_groups: true,
                 display_has_exceptions: true,
@@ -90,6 +118,11 @@ impl Rules {
                 inspects_by_phrase: true,
                 accepts_numbers: true,
                 has_gnucobol_files: true,
+                closed_files_have_modes: true,
+                finds_files_before_modes: true,
+                sorts_without_files: true,
+                shares_sort_return: false,
+                externals_can_be_shorter: true,
             },
         })
     }

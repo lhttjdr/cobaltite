@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
-use cobaltite_semantics::Definition;
+use cobaltite_semantics::{Definition, ProgramId, Target};
 
 use crate::lower::Lowerer;
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
@@ -23,17 +23,17 @@ pub(crate) enum Value {
 }
 
 /// A name with what belongs to it.
-struct Name {
-    node: Rc<Tree>,
-    subscripts: Vec<Rc<Tree>>,
+pub(crate) struct Name {
+    pub node: Rc<Tree>,
+    pub subscripts: Vec<Rc<Tree>>,
     /// Reference modification.
-    modifier: Option<Rc<Tree>>,
+    pub modifier: Option<Rc<Tree>>,
 }
 
 impl Lowerer<'_> {
     // -- names ---------------------------------------------------------------
 
-    fn name(&self, node: &Rc<Tree>) -> Result<Name> {
+    pub fn name(&self, node: &Rc<Tree>) -> Result<Name> {
         let (mut node, mut modifier) = (node.clone(), None);
         loop {
             match node.name().unwrap_or_default() {
@@ -61,30 +61,31 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The level 88 which a name stands for, if it does.
-    pub fn condition_name(&self, node: &Rc<Tree>) -> Option<usize> {
-        match self.definition(&self.name(node).ok()?.node) {
-            Ok(Some(Definition::Condition(i))) => Some(i),
+    /// The level 88 which a name stands for, if it does, and its program.
+    pub fn condition_name(&self, node: &Rc<Tree>) -> Option<(ProgramId, usize)> {
+        match self.resolved(&self.name(node).ok()?.node) {
+            Ok(Some(Target { program, definition: Definition::Condition(i) })) => Some((program, i)),
             _ => None,
         }
     }
 
     /// The item which a level 88 is for, with the subscripts given to it.
-    pub fn conditional_variable(&self, node: &Rc<Tree>, condition: usize) -> Result<Place> {
+    pub fn conditional_variable(&self, node: &Rc<Tree>, (program, condition): (ProgramId, usize)) -> Result<Place> {
         let name = self.name(node)?;
         if name.modifier.is_some() {
             return unsupported(node);
         }
-        let item = self.program.conditions[condition].item;
-        self.place_of(Some(Definition::Item(item)), &name.node, self.subscripts(&name.subscripts)?)
+        let Some((_, there)) = self.around(program) else { return unsupported(node) };
+        let definition = Definition::Item(there.program.conditions[condition].item);
+        self.place_in(Some(Target { program, definition }), &name.node, self.subscripts(&name.subscripts)?)
     }
 
     pub fn place(&self, node: &Rc<Tree>) -> Result<Place> {
         let name = self.name(node)?;
         let subscripts = self.subscripts(&name.subscripts)?;
-        let mut place = self.place_of(self.definition(&name.node)?, &name.node, subscripts)?;
+        let mut place = self.place_in(self.resolved(&name.node)?, &name.node, subscripts)?;
         if let Some(m) = name.modifier {
-            if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_))) {
+            if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_))) || is_floating(&place) {
                 return error(&m, format!("{} has no characters to take a part of", place.name));
             }
             place.part = Some(Box::new(self.modifier(&m)?));
@@ -115,7 +116,7 @@ impl Lowerer<'_> {
         Ok(crate::Part { start: start?, length: numbers.next().transpose()? })
     }
 
-    fn subscripts(&self, all: &[Rc<Tree>]) -> Result<Vec<Expression>> {
+    pub fn subscripts(&self, all: &[Rc<Tree>]) -> Result<Vec<Expression>> {
         all.iter().map(|s| self.subscript(s)).collect()
     }
 
@@ -239,11 +240,10 @@ impl Lowerer<'_> {
 
     fn named(&self, node: &Rc<Tree>) -> Result<Operand> {
         let name = self.name(node)?;
-        if let Some(Definition::Constant(i)) = self.definition(&name.node)? {
-            if !name.subscripts.is_empty() || name.modifier.is_some() {
-                return unsupported(node);
-            }
-            return self.literal_text(&self.program.constants[i].value, node);
+        if let Some(Target { program, definition: Definition::Constant(i) }) = self.resolved(&name.node)? {
+            let is_plain = name.subscripts.is_empty() && name.modifier.is_none();
+            let Some((_, there)) = self.around(program).filter(|_| is_plain) else { return unsupported(node) };
+            return self.literal_text(&there.program.constants[i].value, node);
         }
         Ok(Operand::Item(self.place(node)?))
     }
@@ -307,7 +307,7 @@ pub(crate) fn as_number(value: Value, node: &Tree) -> Result<Expression> {
         Value::Expression(e) => Ok(e),
         Value::Operand(Operand::Number(n, _)) => Ok(Expression::Number(n)),
         Value::Operand(Operand::Figurative(Figurative::Zero)) => Ok(Expression::Number(Decimal::ZERO)),
-        Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_)) => Ok(Expression::Item(p)),
+        Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) => Ok(Expression::Item(p)),
         Value::Operand(_) => error(node, format!("{} is not a number", upper(node))),
     }
 }
@@ -329,6 +329,20 @@ fn power(base: Expression, exponent: Expression, node: &Tree) -> Result<Expressi
     Ok((1..times).fold(base.clone(), |out, _| binary(Operator::Multiply, out, base.clone())))
 }
 
+pub(crate) fn is_floating(place: &Place) -> bool {
+    matches!(&*place.kind, Kind::Floating(_))
+}
+
+/// Whether it is computed with COMP-1 or COMP-2 items.
+pub(crate) fn has_floating(e: &Expression) -> bool {
+    match e {
+        Expression::Item(p) => is_floating(p),
+        Expression::Number(_) | Expression::Value(_) | Expression::Function(_) => false,
+        Expression::Negate(e) => has_floating(e),
+        Expression::Binary { left, right, .. } => has_floating(left) || has_floating(right),
+    }
+}
+
 /// The most decimals of an operand, except for divisors.
 pub(crate) fn decimals(e: &Expression) -> u32 {
     match e {
@@ -345,6 +359,8 @@ pub(crate) fn decimals(e: &Expression) -> u32 {
 fn form_of(place: &Place) -> Form {
     match &*place.kind {
         Kind::Number(n) => n.form(),
+        // All of its digits are used.
+        Kind::Floating(_) => Form { integer: 0, decimals: 0 },
         _ => unreachable!("only made of numbers"),
     }
 }
