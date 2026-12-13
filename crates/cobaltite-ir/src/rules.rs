@@ -3,7 +3,7 @@
 use cobaltite_rules::ReturnCode;
 use cobaltite_runtime::{Number, Repr};
 
-pub use cobaltite_rules::RunRules as Rules;
+pub use cobaltite_rules::{FirstValue, RunRules as Rules};
 
 /// How RETURN-CODE is kept.
 pub(crate) fn return_code(rules: &Rules) -> Number {

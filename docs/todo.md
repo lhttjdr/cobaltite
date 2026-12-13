@@ -52,8 +52,10 @@ Still open:
 
 - The other `-std` than `ibm` and `mf`, and 32-bit, have no rules. For these two:
   `--rules GC,GC+IBM` and `GC,GC+MF`.
-- `-std=mf` fills data without a `VALUE` with spaces. `data-without-value` has no such value yet, so
-  programs are not executed with `GC,GC+MF`.
+- Without a `VALUE`, items with `SIGN SEPARATE` start as zero with `-std=ibm` as well. With
+  `GC,GC+IBM` they are `LOW-VALUES`, like all others.
+- The bytes which `SYNCHRONIZED` leaves free are filled by cobc like what is next to them, such as with
+  spaces. `cobaltite run` has zeros there.
 - "GnuCOBOL (64-bit)" is in the compiler list of the desktop application, but nobody
   has selected it there and looked at the layouts yet.
 
@@ -139,14 +141,13 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. `DISPLAY` of a function which gives a number, `MAX` and `MIN` for characters, the
    other intrinsic functions, and those of `COMP-1` and `COMP-2` items.
-2. `SEARCH`, and `EXTERNAL` files.
-3. `COMP-1` and `COMP-2` for IBM: hexadecimal floating point, with the rules for
+2. `COMP-1` and `COMP-2` for IBM: hexadecimal floating point, with the rules for
    precision of its Programming Guide. `Float` in `crates/cobaltite-runtime` is there
    for expressions already.
-4. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
+3. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Find out with a real compiler.
 
-Rules which differ between compilers go into `crates/cobaltite-ir/src/rules.rs`. What
+Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of
 libcob, which is under the LGPL. `crates/cobaltite-interp/examples/fuzz_cobc.rs`
 compares random programs; it does not make any with files yet.

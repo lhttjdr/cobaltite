@@ -175,13 +175,29 @@ They are compared with the parameter only where it is known how they are passed:
 rules of `--dialect IBM`, the default, or `--dialect GC`, and refuses the other
 dialects. Those of IBM are from its manuals; those of GnuCOBOL are what cobc 3.2
 does with its default configuration. Where the two differ is listed in
-[rules.rs](../crates/cobaltite-ir/src/rules.rs). Invalid numbers and subscripts out
+[run.rs](../crates/cobaltite-rules/src/run.rs). Invalid numbers and subscripts out
 of range end the program with an error for both, and so does a file of `USING` or
 `GIVING` which cannot be read or written. Only if it cannot be opened, GnuCOBOL
 leaves it out, and puts 16 in `SORT-RETURN`.
 
 `SORT` always keeps the order of records and of occurrences which have the same
 keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`.
+
+Programs can also be executed as with `-std=mf` of cobc 3.2, by `--rules GC,GC+MF`. All data without
+a `VALUE` starts as spaces then, even numbers of any `USAGE` and indexes. Only items with `SIGN SEPARATE`
+are zero, and `EXTERNAL` and file records are `LOW-VALUES`. Whether Micro Focus itself does the same
+is not known. An item of level 01 or 77 which redefines another one, and has `SIGN SEPARATE`, is
+zero from the start with cobc 3.2, even if the other one has a `VALUE`. This is taken for a mistake, and
+not followed.
+
+`SEARCH ALL` halves what is left of the table each time. The table has to be in order, and
+at most one occurrence can have the keys; otherwise it is not defined which one is found,
+if any. The manual of IBM does not tell where the index is if none is found. Both are
+as with cobc 3.2, for which the index is at the last one which was looked at. `WHEN` has to
+be as the manual of IBM wants it, also for GnuCOBOL: cobc takes other subscripts
+than the index as well, and does not need the keys which come before others. The item
+after `VARYING` gets the value of the index for GnuCOBOL, each time that this goes on.
+For IBM it goes up by one.
 
 `COMP-1` and `COMP-2` are the binary numbers of GnuCOBOL. Those of the mainframe are
 hexadecimal: other numbers can be kept in them, and the bytes are not the same. So
@@ -203,6 +219,15 @@ functions have 96 digits. Invalid arguments such as `SQRT(-1)` end the program f
 both, where cobc gives zero. `RANDOM` has numbers of its own, and `WHEN-COMPILED` is
 when the program was started.
 
+An `EXTERNAL` file is the same for all programs which have it. Each sets its own
+`FILE STATUS`, and executes its own declaratives. `CANCEL` closes such files with cobc
+3.2, as does the end of an `INITIAL` program; by the manual of IBM it only closes the others.
+That also wants the descriptions to agree, with a `RELATIVE KEY` which is `EXTERNAL`. cobc
+does not check this, and takes the description of the first program, with its item for `DEPENDING ON`,
+but not its `RELATIVE KEY`; this is refused. If a program writes such a file
+with `ADVANCING`, it has lines for all of them. For IBM a program without `ADVANCING`
+cannot write it then, as it is not known what happens.
+
 For indexed and relative files some things of cobc 3.2 are taken for mistakes, and
 not followed: a sequential `DELETE` or `REWRITE` of a relative file goes by the
 `RELATIVE KEY` and not by the record which was read, `REWRITE` makes a relative
@@ -210,12 +235,17 @@ record which is not there, a sequential `REWRITE` fails with 22 if the file has
 alternate keys, and `GIVING` writes all records to the same number of a relative
 file with `ACCESS DYNAMIC`.
 
+The same goes for a number which is too long for a picture with floating signs. cobc 3.2
+moves -10156.00 to `PIC +(4)9.99` as `-0156.00`: the digit which is lost still ends the
+suppression of zeros. `cobaltite run` makes ` -156.00` of it.
+
 | | State |
 | --- | --- |
 | `MOVE`, `INITIALIZE`, `SET` | ✔ |
 | `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED`, `ON SIZE ERROR` | ✔ |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `GOBACK` | ✔ |
 | `STRING`, `UNSTRING`, `INSPECT` | ✔ |
+| `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
 | `DISPLAY` | ✔ |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources |
 | `CALL` with `BY VALUE` or `RETURNING` | ✘ |
@@ -242,7 +272,7 @@ file with `ACCESS DYNAMIC`.
 | `OCCURS DEPENDING ON` with something after it or within a table | ✘ |
 | `GLOBAL` data, files and declaratives | ✔ |
 | `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
-| `EXTERNAL` files | ✘ |
+| `EXTERNAL` files | ✔ if all programs describe them in the same way, and the items with their names, keys and lengths are `EXTERNAL` as well |
 | `EXEC SQL`, `EXEC CICS`, `EXEC DLI` | ✘ |
 | `XML` and `JSON` statements, object-oriented COBOL | ✘ |
 
@@ -285,7 +315,7 @@ come back. A note tells of the second.
 | Strict mode for `GC` | GnuCOBOL 3.2, on its own test suite | objects to 7 of the programs which it compiles |
 | Record layouts for `GC` | GnuCOBOL 3.2, 12,266 items of random records | no differences |
 | Where items are used | `cobc -Xref`, 423 programs of the NIST suite | about 97 % of 129,223 references the same; the rest was sampled |
-| Executing programs for `GC` | GnuCOBOL 3.2, 160 random programs with arithmetic and strings | 26,319 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../crates/cobaltite-interp/examples/fuzz_cobc.rs) |
+| Executing programs for `GC` | GnuCOBOL 3.2, 179 random programs with arithmetic, strings and `SEARCH` | 39,402 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../crates/cobaltite-interp/examples/fuzz_cobc.rs) |
 | Indexed and relative files, `SORT` and `MERGE` for `GC` | GnuCOBOL 3.2, 8 programs written for it | the same, except for the mistakes named above and what is not defined |
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
 | Translating to Java | `cobaltite run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files, 300 with nested programs and shared parameters, 300 with `OCCURS DEPENDING ON`, 300 with records of different lengths; by the rules of `GC` 250 with quotients, and about 100 each with arithmetic, texts, control flow, records and nested programs | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |

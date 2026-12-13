@@ -10,9 +10,6 @@ const MEASURED: [(&str, &str, &[&str]); 3] = [
     ("mf", include_str!("probe/cobc-3.2-mf.txt"), &["GC", "GC+MF"]),
 ];
 
-/// These need files, or input.
-const NO_PROGRAM: [&str; 4] = ["run.files.", "run.accept", "run.sort.missing-files", "run.sort.file-status"];
-
 fn load(names: &[String]) -> Rules {
     Rules::load(names, Path::new("")).unwrap()
 }
@@ -23,10 +20,8 @@ fn file(output: &str, extends: &[String]) -> String {
 
 fn is_all_the_same(file: &str) -> bool {
     // Nothing which is measured is missing.
-    let missing = file.split_once("# Not measured:").map_or("", |m| m.1).lines().filter(|l| l.starts_with("#   "));
-    let missing: Vec<&str> = missing.filter(|l| !NO_PROGRAM.iter().any(|n| l.contains(n))).collect();
     // Those which are measured need no values of their own.
-    file.matches("\n[").count() == 1 && file.contains("\n[evidence]") && missing.is_empty()
+    file.matches("\n[").count() == 1 && file.contains("\n[evidence]") && !file.contains("# Not measured:")
 }
 
 #[test]
@@ -71,7 +66,11 @@ fn how_programs_are_executed() {
     assert!(of("RULE run.division-by-zero started", "GC").contains("[run]\ndivision-by-zero = \"error\"\n"));
     assert!(of("RULE run.division-by-zero started", "IBM").contains("extends.\n[evidence]\n\"run.division-by-zero\" = \"measured\"\n"));
     assert!(of("RULE run.sort.return-after-end started", "GC").contains("[run.sort]\nreturn-after-end = \"error\"\n"));
+    assert!(of("RULE run.sort.missing-files started", "GC").contains("[run.sort]\nmissing-files = \"error\"\n"));
+    let closed = "RULE run.files.declaratives-after-close started";
+    assert!(of(closed, "GC").contains("[run.files]\ndeclaratives-after-close = \"no\"\n"));
     // Neither of those which we know.
+    assert!(of("RULE run.files.status other", "GC").contains("[run.files]\nstatus = \"unknown\"\n"));
     assert!(of("RULE run.inspect other", "GC").ends_with("[run]\ninspect = \"unknown\"\n"));
     assert!(of("RULE run.max-digits 18\nRULE run.max-digits 31", "GC").contains("[run]\nmax-digits = 31\n"));
     assert!(of("RULE run.length-digits 09", "GC").contains("[run]\nlength-digits = 9\n"));

@@ -14,6 +14,20 @@ pub enum ReturnCode {
     Integer9,
 }
 
+/// What data without a VALUE has in it when a program starts. EXTERNAL records
+/// are LOW-VALUES in any case.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FirstValue {
+    LowValues,
+    /// What INITIALIZE puts there, and 1 in the indexes of tables. A VALUE in
+    /// an EXTERNAL record is not used.
+    Initialized,
+    /// Spaces, also in numbers of any USAGE and in indexes. Only items with
+    /// SIGN SEPARATE are zero, unless they redefine others. A VALUE in an
+    /// EXTERNAL record is not used.
+    Spaces,
+}
+
 /// Makes [`Run`], in which each rule may not be known, and [`RunRules`], in which
 /// all are, from one list: the field, what the key is under `run`, and the values
 /// it can have.
@@ -75,10 +89,9 @@ run_rules! {
     /// Without ON SIZE ERROR, division by zero leaves the targets as they
     /// are. Otherwise it ends the program.
     ignores_division_by_zero: bool = "division-by-zero", |v| choice(v, &[("error", false), ("ignored", true)]);
-    /// Items without a VALUE start as INITIALIZE makes them, the indexes of
-    /// tables with 1, and EXTERNAL records as LOW-VALUES even with a VALUE.
-    /// Otherwise all without one are LOW-VALUES.
-    clears_data: bool = "data-without-value", |v| choice(v, &[("low-values", false), ("initialized", true)]);
+    first_value: FirstValue = "data-without-value", |v| {
+        choice(v, &[("low-values", FirstValue::LowValues), ("initialized", FirstValue::Initialized), ("spaces", FirstValue::Spaces)])
+    };
     /// The digits which a number can have.
     max_digits: u32 = "max-digits", |v| digits(v, 38);
     return_code: ReturnCode = "return-code", |v| choice(v, &[("s9(4)-binary", ReturnCode::Binary4), ("s9(9)-comp-5", ReturnCode::Integer9)]);
@@ -107,6 +120,9 @@ run_rules! {
     /// for the next one. Otherwise all phrases are tried at a position before
     /// it goes on to the next one.
     inspects_by_phrase: bool = "inspect", |v| choice(v, &[("by-position", false), ("by-phrase", true)]);
+    /// The item which SEARCH has after VARYING gets what the index has, each
+    /// time that this goes on. Otherwise it goes up by one as well.
+    sets_varying_to_index: bool = "search-varying", |v| choice(v, &[("by-one", false), ("as-index", true)]);
     /// ACCEPT from the console converts numbers, and gets nothing at the end
     /// of the input. Otherwise the characters are taken as they are.
     accepts_numbers: bool = "accept", |v| choice(v, &[("characters", false), ("numbers", true)]);
@@ -140,6 +156,13 @@ run_rules! {
     /// A GLOBAL declarative for a file comes before one for a mode which is in
     /// a program further in. Otherwise the one further in comes first.
     finds_files_before_modes: bool = "files.first-declarative", |v| choice(v, &[("innermost", false), ("for-the-file", true)]);
+
+    /// The names of EXTERNAL files are the same only if their case is. That of
+    /// other EXTERNAL data never matters.
+    external_files_have_case: bool = "files.external-names", |v| choice(v, &[("any-case", false), ("same-case", true)]);
+    /// CANCEL of a program closes the EXTERNAL files which it describes, as does
+    /// the end of an INITIAL one. Otherwise only its own files are closed.
+    cancel_closes_externals: bool = "files.external-after-cancel", |v| choice(v, &[("open", false), ("closed", true)]);
 
     /// SORT leaves out files which it cannot open, with 16 in SORT-RETURN,
     /// which is only set by it. Otherwise it is an error, and the program can

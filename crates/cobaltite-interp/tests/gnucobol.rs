@@ -2,19 +2,23 @@
 //! IBM. All of it is what cobc 3.2 makes of them with its default
 //! configuration.
 
-use cobaltite_interp::{run_in, Failure, World};
+use cobaltite_interp::{run, run_in, Failure, World};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::Dialect;
 
 fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_with(source, cobaltite_semantics::Rules::of(dialect))
+}
+
+fn lowered_with(source: &str, rules: std::sync::Arc<cobaltite_semantics::Rules>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options::of(dialect));
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { rules: cobaltite_semantics::Rules::of(dialect), utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(Dialect::GnuCobol) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { rules, utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// What it displays, and then what is wrong, if anything.
@@ -85,6 +89,26 @@ fn data_without_values() {
     check(data, "DISPLAY G DISPLAY H '[' X ']'.", "  \0\x0C0\0\x0C0  0 / v \nh [  ]\n", &format!("{zeros}\nh [\0\0]\n"));
 }
 
+/// With -std=mf all is spaces, whatever it is. Only items with SIGN SEPARATE are
+/// zero, and what is EXTERNAL or in a file is LOW-VALUES.
+#[test]
+fn data_without_values_as_spaces() {
+    let data = "01 A. 02 A1 PIC X. 02 A2 PIC S9(3) COMP-3. 02 A3 PIC S9(4) COMP. 02 A4 COMP-2. 02 A5 PIC 9 VALUE 5. 02 A6 INDEX.\n\
+                01 B. 02 B1 OCCURS 2. 03 B2 PIC X. 03 B3 PIC S9 SIGN LEADING SEPARATE. 03 B4 PIC 9 VALUE 7.\n\
+                01 C PIC X(3). 01 C1 REDEFINES C PIC X(5). 01 D PIC X(3). 01 D1 REDEFINES D. 02 D2 PIC S99 SIGN TRAILING SEPARATE.\n\
+                01 V VALUE 'v'. 02 V1 PIC S9 SIGN LEADING SEPARATE. 02 V2 PIC 9.\n\
+                01 E EXTERNAL. 02 E1 PIC 99 VALUE 12. 02 E2 PIC S9 SIGN LEADING SEPARATE.\n\
+                01 T. 02 T1 PIC 9 OCCURS 1 TO 4 DEPENDING ON N INDEXED BY I. 01 N PIC 9 VALUE 4.\n\
+                LOCAL-STORAGE SECTION. 01 L PIC 9(2). 01 M PIC S99 SIGN TRAILING SEPARATE.";
+    let text = source(data, "DISPLAY A '.' B '.' C1 '.' D '.' V '.' E '.' T '.' L '.' M '.' I ' ' RETURN-CODE.");
+    let names = ["GC".to_string(), "GC+MF".to_string()];
+    let rules = std::sync::Arc::new(cobaltite_semantics::Rules::load(&names, std::path::Path::new("")).unwrap());
+    let mut out = Vec::new();
+    run(&lowered_with(&text, rules).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    let expected = format!("{}5    . +07 +07.   \0\0.   .v  .\0\0\0\0.    .  .00+.+538976288 +000000000\n", " ".repeat(13));
+    assert_eq!(String::from_utf8(out).unwrap(), expected);
+}
+
 #[test]
 fn integers() {
     let data = "01 X PIC X(12).\n01 N PIC 9(2).\n01 A PIC S9(2)V9 COMP-5 VALUE -1.5.\n01 I INDEX.\n01 L PIC 9(38) VALUE 1.";
@@ -139,6 +163,22 @@ fn inspecting_one_phrase_after_the_other() {
     check(data, "INSPECT X TALLYING A FOR ALL 'BA' B FOR ALL 'AB' DISPLAY A B.", "20\n", "12\n");
     check(data, "INSPECT X REPLACING ALL 'BB' BY 'xy' ALL 'AB' BY 'pq' DISPLAY X.", "ApqAxyAA\n", "ApqpqBAA\n");
     check(data, "INSPECT X REPLACING FIRST 'BB' BY 'xy' LEADING 'A' BY 'p' CHARACTERS BY '.'  DISPLAY X.", "pp..xy..\n", "pp..xy..\n");
+}
+
+/// What SEARCH has after VARYING becomes the same as the index.
+#[test]
+fn searching_with_another_item() {
+    let data = "01 T VALUE 'abcde'. 02 E PIC X OCCURS 5 INDEXED BY I. 01 V PIC 99 VALUE 7. 01 X INDEX. 01 C PIC 99.\n\
+                01 U. 02 F PIC X(3) OCCURS 20 INDEXED BY K.";
+    let search = |before: &str, when: &str| {
+        format!("SET I TO 2 SET K TO 4 SET X TO 5 {before} SEARCH E VARYING {when} END-SEARCH SET C TO I DISPLAY C V NO ADVANCING SET C TO K DISPLAY C.")
+    };
+    check(data, &search("", "V AT END DISPLAY 'END' WHEN E(I) = 'd' CONTINUE"), "040404\n", "040904\n");
+    check(data, &search("", "K AT END DISPLAY 'END' WHEN E(I) = 'x' CONTINUE"), "END\n060706\n", "END\n060708\n");
+    check(data, &search("", "V WHEN E(I) = 'b' CONTINUE"), "020704\n", "020704\n");
+    check(data, &search("SET I TO 6", "V WHEN E(I) = 'b' CONTINUE"), "060704\n", "060704\n");
+    check(data, &search("", "X WHEN E(I) = 'd' SET V TO X"), "040404\n", "040704\n");
+    check(data, &search("", "V WHEN V = 9 CONTINUE WHEN V = 4 CONTINUE"), "040404\n", "040904\n");
 }
 
 #[test]
@@ -404,6 +444,91 @@ fn external_data() {
     assert_eq!(outcome(EXTERNAL, Dialect::Ibm, b""), ibm);
     let text = EXTERNAL.replace("PIC X(3).", "PIC X(5).");
     assert!(outcome(&text, Dialect::GnuCobol, b"").ends_with("E2 has 5 bytes in S2, but 4 bytes in the program before"));
+}
+
+/// A program T and a program S which it calls: for each what is in SELECT, the
+/// FD, the WORKING-STORAGE and what it does. `@` is the file.
+fn two_programs(all: [[&str; 4]; 2]) -> String {
+    let one = |id: &str, [select, fd, data, procedure]: [&str; 4]| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             {select}\nDATA DIVISION.\nFILE SECTION.\n{fd}\nWORKING-STORAGE SECTION.\n01 S PIC XX VALUE '--'. {data}\n\
+             PROCEDURE DIVISION.\n{procedure}\nEND PROGRAM {id}.\n"
+        )
+    };
+    let [t, s] = all;
+    one("T", t) + &one("S", s)
+}
+
+/// They are open for all programs which have them, with the same record.
+#[test]
+fn external_files() {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-x", std::process::id()));
+    let select = "SELECT F ASSIGN TO '@' STATUS S.";
+    let fd = "FD F EXTERNAL.\n01 R PIC X(4).";
+    let run = |all: [[&str; 4]; 2], dialect: Dialect| {
+        let _ = std::fs::remove_file(&file);
+        outcome(&two_programs(all).replace('@', &file.display().to_string()), dialect, b"").replace('\0', "0")
+    };
+    let check = |all: [[&str; 4]; 2], gnucobol: &str, ibm: &str| {
+        assert_eq!(run(all, Dialect::GnuCobol), gnucobol);
+        assert_eq!(run(all, Dialect::Ibm), ibm);
+    };
+    // Each has its own FILE STATUS. For GnuCOBOL, CANCEL closes the file.
+    let t = "DISPLAY R OPEN OUTPUT F MOVE 'abcd' TO R CALL 'S' DISPLAY S R WRITE R DISPLAY S CANCEL 'S' CANCEL 'S' WRITE R DISPLAY S\n\
+        CLOSE F DISPLAY S OPEN INPUT F READ F CALL 'S2' DISPLAY S R STOP RUN.\nIDENTIFICATION DIVISION. PROGRAM-ID. S2.\n\
+        PROCEDURE DIVISION. DISPLAY 'S2'.\nEND PROGRAM S2.";
+    let s = "DISPLAY S Q2 WRITE Q DISPLAY S OPEN OUTPUT F DISPLAY S MOVE 'wxyz' TO Q.";
+    let s = [select, "FD F EXTERNAL.\n01 Q. 02 Q1 PIC XX. 02 Q2 PIC XX.", "", s];
+    check([[select, fd, "", t], s], "0000\n--cd\n00\n41\n00wxyz\n00\n48\n42\nS2\n00abcd\n", "0000\n--cd\n00\n41\n00wxyz\n00\n00\n00\nS2\n00abcd\n");
+    let initial = two_programs([[select, fd, "", "OPEN OUTPUT F CALL 'S' WRITE R DISPLAY S."], [select, fd, "", "MOVE 'abcd' TO R."]]);
+    let initial = initial.replace("PROGRAM-ID. S.", "PROGRAM-ID. S INITIAL.").replace('@', &file.display().to_string());
+    assert_eq!(outcome(&initial, Dialect::GnuCobol, b""), "48\n");
+    assert_eq!(outcome(&initial, Dialect::Ibm, b""), "00\n");
+
+    // The case of the name in SELECT.
+    let t = [select, fd, "", "MOVE 'abcd' TO R CALL 'S'."];
+    check([t, ["SELECT f ASSIGN TO '@' STATUS S.", fd, "", "DISPLAY R."]], "0000\n", "abcd\n");
+    check([t, [select, "FD f EXTERNAL.\n01 R PIC X(4).", "", "DISPLAY R."]], "abcd\n", "abcd\n");
+
+    // The declarative is that of the program with the statement, also for a mode
+    // in which the other one opened the file.
+    let declared = |name: &str, then: &str| format!(
+        "DECLARATIVES. D SECTION. USE AFTER ERROR ON OUTPUT. DISPLAY '{name}'. END DECLARATIVES. MAIN SECTION. {then}"
+    );
+    let (t, s) = (declared("dT", "OPEN OUTPUT F CALL 'S' READ F."), declared("dS", "READ F."));
+    check([["SELECT F ASSIGN TO '@'.", fd, "", &t], ["SELECT F ASSIGN TO '@'.", fd, "", &s]], "dS\ndT\n", "dS\ndT\n");
+
+    // What a key and a length are in has to be EXTERNAL.
+    let select = "SELECT F ASSIGN TO '@' RELATIVE ACCESS DYNAMIC RELATIVE KEY K.";
+    let key = "01 K PIC 9 EXTERNAL.";
+    let t = "MOVE 2 TO K OPEN OUTPUT F MOVE 'two' TO R WRITE R MOVE 3 TO K WRITE R FROM 'thre' CLOSE F OPEN INPUT F MOVE 2 TO K CALL 'S' DISPLAY K.";
+    let s = "READ F DISPLAY R ADD 1 TO K READ F DISPLAY R.";
+    check([[select, fd, key, t], [select, fd, key, s]], "two \nthre\n3\n", "two \nthre\n3\n");
+    let own = two_programs([[select, fd, "01 K PIC 9.", t], [select, fd, key, s]]);
+    assert_eq!(lowered(&own, Dialect::GnuCobol).unwrap_err()[0], "not supported: the file F is EXTERNAL, but K is not");
+
+    // ADVANCING in one of them is for all.
+    let select = "SELECT F ASSIGN TO '@' STATUS S.";
+    let t = [select, fd, "", "OPEN OUTPUT F WRITE R FROM 'aaaa' CALL 'S' WRITE R FROM 'cccc' CLOSE F."];
+    let s = [select, fd, "", "WRITE R FROM 'bbbb' AFTER 1 WRITE R FROM 'eeee'."];
+    assert_eq!(run([t, s], Dialect::GnuCobol), "");
+    assert_eq!(std::fs::read(&file).unwrap(), b"aaaa\nbbbbeeeecccc\n");
+    let no = |what: &str| format!("not supported: {what} the EXTERNAL file F, which another program writes with ADVANCING");
+    assert_eq!(run([t, s], Dialect::Ibm), no("writing without ADVANCING to"));
+    assert_eq!(run([[select, fd, "", "OPEN INPUT F."], s], Dialect::GnuCobol), no("reading"));
+
+    // It has to be described in the same way.
+    let t = [select, fd, "", "CALL 'S'."];
+    for (s, what) in [
+        ([select, "FD F EXTERNAL.\n01 R PIC X(3).", "", "EXIT."], "the length of its records"),
+        (["SELECT F ASSIGN TO 'other'.", fd, "", "EXIT."], "what it is assigned to"),
+        (["SELECT F ASSIGN TO '@' LINE SEQUENTIAL.", fd, "", "EXIT."], "its organization"),
+    ] {
+        let expected = format!("not supported: {what} is not the same for the EXTERNAL file F in T and in S");
+        check([t, s], &expected, &expected);
+    }
+    let _ = std::fs::remove_file(&file);
 }
 
 /// SORT leaves out files which it cannot open. For IBM that is an error.

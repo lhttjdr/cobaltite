@@ -109,6 +109,7 @@ impl Lowerer<'_> {
         for c in nodes(description) {
             match c.name().unwrap_or_default() {
                 "fileName" | "globalClause" | "blockContainsClause" | "labelRecords" | "dataRecords" => {}
+                "externalClause" if !file.is_sort_file && nodes(&c).is_empty() => {}
                 "recordingMode" => match upper(&c).split(' ').next_back() {
                     Some("F" | "FIXED") => says_fixed = true,
                     Some("V" | "VARIABLE") => varies = true,
@@ -175,9 +176,20 @@ impl Lowerer<'_> {
         if keyed.is_some() && organization == Organization::Lines || file.is_sort_file && (keyed.is_some() || length.is_some()) {
             return unsupported(select);
         }
+        let external = self.external_name(id);
+        // IBM wants this for the RELATIVE KEY. For the others it is not known which
+        // of the items counts, or it is that of the program which was first.
+        let number = keyed.as_ref().and_then(|k| k.number.as_ref());
+        let name_in = if let Operand::Item(p) = &assigned { Some(p) } else { None };
+        for place in [number, length.as_ref(), name_in].into_iter().flatten().filter(|_| external.is_some()) {
+            if !matches!(place.area, Area::External(_)) {
+                return error(select, format!("not supported: the file {name} is EXTERNAL, but {} is not", place.name));
+            }
+        }
         let is_for_sort = file.is_sort_file;
         let declaratives = Vec::new();
-        Ok(File { name: name.clone(), assigned, organization, keyed, is_for_sort, record, smallest, length, status, declaratives, outer: None })
+        let name = name.clone();
+        Ok(File { name, outer: None, external, assigned, organization, keyed, is_for_sort, record, smallest, length, status, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {

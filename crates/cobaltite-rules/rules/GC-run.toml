@@ -16,6 +16,7 @@ whole-groups = "only-for-move"
 on-exception-after-display = "of-display"
 program-names = "same-case"
 inspect = "by-phrase"
+search-varying = "as-index"
 accept = "numbers"
 external-records = "can-be-shorter"
 
@@ -28,6 +29,8 @@ too-large-length = "cut"
 status = "gnucobol"
 declaratives-after-close = "yes"
 first-declarative = "for-the-file"
+external-names = "same-case"
+external-after-cancel = "closed"
 
 [run.sort]
 missing-files = "left-out"

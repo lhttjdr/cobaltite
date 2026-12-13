@@ -45,8 +45,8 @@ in 12,266 items.
 
 ## OCCURS DEPENDING ON
 
-Another 12,000 items or so were compared in records which end with such a table; all were
-where they should be. But cobc 3.2 has errors in the length of these records, which we do
+Another 11,509 items were compared, with `-std=default`, `ibm` and `mf`, where a third of
+the records ends with such a table; all were where they should be. But cobc 3.2 has errors in the length of these records, which we do
 not follow:
 
 - With `-std=default` and `ibm`, it adds up the lengths of the items in the record. So

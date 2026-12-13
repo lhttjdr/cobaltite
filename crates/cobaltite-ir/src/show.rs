@@ -11,10 +11,11 @@ impl Display for Program {
         let parameters = self.parameters.join(", ");
         writeln!(f, "PROGRAM {}({parameters})  ({} bytes of data)", self.name, self.memory.len())?;
         for (i, x) in self.externals.iter().enumerate() {
-            writeln!(f, "external {i}: {} ({} bytes)", x.name, x.size)?;
+            writeln!(f, "external {i}: {}{} ({} bytes)", if x.of_file { "file " } else { "" }, x.name, x.size)?;
         }
         for (i, x) in self.files.iter().enumerate() {
-            writeln!(f, "file {i}: {} ({:?}) in {}, record {}", x.name, x.organization, x.assigned, x.record)?;
+            let external = if x.external.is_some() { "external " } else { "" };
+            writeln!(f, "{external}file {i}: {} ({:?}) in {}, record {}", x.name, x.organization, x.assigned, x.record)?;
             x.outer.iter().try_for_each(|(up, id)| writeln!(f, "    file {id} of the program {up} further out"))?;
             if let Some(k) = &x.keyed {
                 writeln!(f, "    {:?} by {}", k.access, if k.keys.is_empty() { "number" } else { "keys" })?;

@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Area, Condition, End, Expression, FileId, Given, Operand, Operation, Part, Phrase, Place, Region};
+use cobaltite_ir::{Area, Condition, End, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Region};
 use cobaltite_runtime::{Decimal, Number, Repr, SignPlace};
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
@@ -556,7 +556,7 @@ impl<'a> Translator<'a> {
         for i in self.program.own_indexes.clone() {
             if let Some(name) = self.fields.indexes.get(&(self.id, self.program.indexes[i].name.clone())) {
                 if !self.fields.locals.contains(&Definition::Index(i)) {
-                    let first = if self.ir.rules.clears_data { " = 1" } else { "" };
+                    let first = if self.ir.rules.first_value == FirstValue::Initialized { " = 1" } else { "" };
                     fields.push(format!("    private int {name}{first};"));
                 }
             }

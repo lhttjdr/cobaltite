@@ -18,7 +18,7 @@ type Part = crate::syntax::Part;
 #[derive(Clone, Copy)]
 pub(crate) struct Context {
     procedure: Option<ProcedureId>,
-    next_sentence: BlockId,
+    pub next_sentence: BlockId,
     /// For the innermost inline PERFORM: after it, and its next iteration.
     inline: Option<(BlockId, BlockId)>,
 }
@@ -194,6 +194,7 @@ impl Lowerer<'_> {
             "deleteStatement" => self.delete(&s, context),
             "startStatement" => self.start(&s, context),
             "sortStatement" | "mergeStatement" => self.sort(&s),
+            "searchStatement" => self.search(&s, context),
             "releaseStatement" => self.release(&s),
             "returnStatement" => self.return_statement(&s, context),
             "callStatement" => self.call(&s, context),
@@ -527,7 +528,7 @@ impl Lowerer<'_> {
     }
 
     /// For the program's own assignments, and those without other phrases.
-    fn assign(&mut self, to: Place, mut value: Expression, node: &Tree) {
+    pub fn assign(&mut self, to: Place, mut value: Expression, node: &Tree) {
         let target = Target { place: to, rounded: false };
         let wanted = target.decimals().max(decimals(&value));
         shape(&mut value, wanted);

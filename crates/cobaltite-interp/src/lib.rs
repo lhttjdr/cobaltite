@@ -18,7 +18,6 @@ use cobaltite_ir::{
     Area, Argument, BlockId, Condition, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, ProcedureId,
     Program, Rules, Store,
 };
-use cobaltite_runtime::files::OpenMode;
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{
     class_test, compare, compare_floating, display, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Decimal,
@@ -85,7 +84,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (now(), Cell::new(0));
     let declared = None;
-    let mut m = Machine { programs, memory, loaded, externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, started, random };
+    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, started, random };
     m.load(0).map_err(|p| p.at(0, &Position::default()))?;
     let result = m.run();
     // Also after a failure, so that they have what was written before it.
@@ -107,10 +106,8 @@ struct Performed {
 struct Loaded {
     /// Where its data starts in the memory.
     base: usize,
-    files: Vec<files::Opened>,
-    /// For each file, how it is or should be opened, see
-    /// [`Rules::closed_files_have_modes`].
-    modes: Vec<Option<OpenMode>>,
+    /// Which of [`Machine::files`] its files are.
+    files: Vec<usize>,
     /// Where its EXTERNAL records are in the memory.
     externals: Vec<usize>,
     /// The next call starts it anew.
@@ -146,6 +143,8 @@ struct Machine<'a> {
     /// The data of all programs.
     memory: Vec<u8>,
     loaded: Vec<Option<Loaded>>,
+    /// The files of all programs.
+    files: Vec<files::Connector<'a>>,
     /// The EXTERNAL records of all programs, and where they are.
     externals: Vec<(&'a External, usize)>,
     current: Frame,
@@ -226,13 +225,13 @@ impl<'a> Machine<'a> {
     fn load(&mut self, id: usize) -> Result1<usize> {
         let programs = self.programs;
         let p = &programs[id];
-        let files = || p.files.iter().map(|f| files::Opened::new(f, &p.rules)).collect();
         match &mut self.loaded[id] {
             Some(l) => {
                 let base = l.base;
                 if std::mem::take(&mut l.is_cancelled) {
-                    l.files = files();
-                    l.modes.fill(None);
+                    for &f in &l.files {
+                        self.files[f].renew(&p.rules);
+                    }
                     self.memory[base..base + p.memory.len()].copy_from_slice(&p.memory);
                 }
                 for part in &p.local {
@@ -243,8 +242,10 @@ impl<'a> Machine<'a> {
             None => {
                 let base = self.memory.len();
                 self.memory.extend(&p.memory);
+                // This tells if an EXTERNAL file is not described as before.
+                let files = p.files.iter().map(|f| self.connector(id, f)).collect::<Result1<_>>()?;
                 let externals = p.externals.iter().map(|e| self.external(p, e)).collect::<Result1<_>>()?;
-                self.loaded[id] = Some(Loaded { base, files: files(), modes: vec![None; p.files.len()], externals, is_cancelled: false });
+                self.loaded[id] = Some(Loaded { base, files, externals, is_cancelled: false });
                 Ok(base)
             }
         }
@@ -252,7 +253,9 @@ impl<'a> Machine<'a> {
 
     /// Where an EXTERNAL record is. The first program which has it makes it.
     fn external(&mut self, program: &Program, e: &'a External) -> Result1<usize> {
-        let Some((first, base)) = self.externals.iter().find(|x| x.0.name.eq_ignore_ascii_case(&e.name)) else {
+        let has_case = e.of_file && program.rules.external_files_have_case;
+        let is_it = |x: &External| x.of_file == e.of_file && if has_case { x.name == e.name } else { x.name.eq_ignore_ascii_case(&e.name) };
+        let Some((first, base)) = self.externals.iter().find(|x| is_it(x.0)) else {
             let base = self.memory.len();
             self.memory.resize(base + e.size, 0);
             self.externals.push((e, base));
@@ -375,7 +378,7 @@ impl<'a> Machine<'a> {
         if self.is_active(id) {
             return Err(Problem::Text(format!("{} is cancelled before it came back", self.programs[id].name)));
         }
-        if let Some(l) = &mut self.loaded[id] {
+        if let Some(l) = self.loaded[id].as_mut().filter(|l| !l.is_cancelled) {
             l.is_cancelled = true;
             self.close_files(id)?;
         }

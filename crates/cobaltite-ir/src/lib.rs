@@ -19,6 +19,7 @@ mod lower;
 mod nested;
 mod operands;
 mod rules;
+mod searching;
 mod sorting;
 mod show;
 mod statements;
@@ -35,7 +36,7 @@ use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Decimal, Elementary, Figurative, Form, Kind};
 
 pub use lower::{join, lower, Options};
-pub use rules::Rules;
+pub use rules::{FirstValue, Rules};
 
 pub type BlockId = usize;
 /// Index into [`Program::procedures`].
@@ -79,6 +80,8 @@ pub struct Program {
 pub struct External {
     pub name: String,
     pub size: usize,
+    /// It is that of the EXTERNAL file with this name.
+    pub of_file: bool,
 }
 
 /// A file.
@@ -88,6 +91,9 @@ pub struct File {
     /// It is that of a program around this one: how many programs further out,
     /// and which of its files.
     pub outer: Option<(usize, FileId)>,
+    /// It is the same file in all programs which have an EXTERNAL one with this
+    /// name, as it is written in SELECT.
+    pub external: Option<String>,
     /// What it is assigned to: a text, or an item which has it.
     pub assigned: Operand,
     /// How its records are kept one after the other.

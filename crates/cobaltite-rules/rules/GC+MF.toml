@@ -2,10 +2,8 @@
 format = 1
 name = "GC+MF"
 
-# It is all spaces, also in numbers. There is no such rule, so programs are not
-# executed.
 [run]
-data-without-value = "unknown"
+data-without-value = "spaces"
 
 # after-variable-table is not known: items stay after such a table, but move after a
 # group with one in it.
@@ -39,6 +37,7 @@ computational-decimal = { alphanumeric = true, alphanumeric-edited = true, natio
 floating-point = { alphanumeric = true, alphanumeric-edited = true, national = true }
 
 [evidence]
+"run.data-without-value" = "measured"
 "storage.binary" = "measured"
 "storage.comp-5" = "measured"
 "storage.sync" = "measured"
