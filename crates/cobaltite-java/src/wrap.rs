@@ -39,11 +39,13 @@ fn piece(text: &str, start: usize, indent: usize) -> String {
 }
 
 /// Where a line can be broken, and in how many parentheses that is: before
-/// operators, and before calls after the first one.
+/// operators and arguments, and before calls after the first one.
 fn breaks(line: &str) -> Vec<(usize, usize)> {
     let bytes = line.as_bytes();
     let (mut out, mut depth, mut is_text, mut escaped) = (Vec::new(), 0usize, false, false);
-    for (i, &c) in bytes.iter().enumerate() {
+    let start = line.len() - line.trim_start().len();
+    // It can already start with an operator.
+    for (i, &c) in bytes.iter().enumerate().skip(start) {
         if is_text {
             (is_text, escaped) = (escaped || c != b'"', !escaped && c == b'\\');
             continue;
@@ -53,6 +55,7 @@ fn breaks(line: &str) -> Vec<(usize, usize)> {
             b'(' => depth += 1,
             b')' => depth = depth.saturating_sub(1),
             b'.' if i > 0 && bytes[i - 1] == b')' => out.push((i, depth)),
+            b' ' if bytes[i - 1] == b',' => out.push((i + 1, depth)),
             b' ' if [" + ", " && ", " || "].iter().any(|o| line[i..].starts_with(o)) => out.push((i + 1, depth)),
             _ => {}
         }
@@ -70,5 +73,12 @@ mod tests {
         let a = "a".repeat(50);
         let line = format!("    if (\"{a} && \\\"\" == {a} && x) {{");
         assert_eq!(wrapped(line), [format!("    if (\"{a} && \\\"\" == {a}"), "            && x) {".into()]);
+        // A piece which starts with an operator, and is still too long.
+        let line = format!("    n = {a} + f({a}, {a}, {a});");
+        assert_eq!(wrapped(line), [
+            format!("    n = {a}"),
+            format!("            + f({a}, {a},"),
+            format!("                    {a});"),
+        ]);
     }
 }
