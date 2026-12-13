@@ -900,7 +900,7 @@ fn sum(all: Vec<Expression>, node: &Tree) -> Result<Expression> {
 }
 
 fn shown_by(function: TextFunction, arguments: Vec<Given<Operand>>, number: Option<Expression>) -> Operand {
-    Operand::Function(Box::new(TextCall { function, arguments, number, part: None }))
+    Operand::Function(Box::new(TextCall { function, arguments, numbers: number.into_iter().collect(), part: None }))
 }
 
 /// Whether the sending item or literal can be moved to the receiving item.

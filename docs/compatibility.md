@@ -289,7 +289,7 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input` |
 | Screens, `ACCEPT` from the environment | ✘ |
 | All intrinsic functions of COBOL 85 | ✔ |
-| `ABS`, `BYTE-LENGTH`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `E`, `EXP`, `EXP10`, `FRACTION-PART`, `PI`, `SIGN`, `SUBSTITUTE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TRIM`, `YEAR-TO-YYYY` | ✔ |
+| `ABS`, `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `COMBINED-DATETIME`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `E`, `EXP`, `EXP10`, `FORMATTED-CURRENT-DATE`, `FORMATTED-DATE`, `FORMATTED-DATETIME`, `FORMATTED-TIME`, `FRACTION-PART`, `HEX-OF`, `HEX-TO-CHAR`, `HIGHEST-ALGEBRAIC`, `INTEGER-OF-FORMATTED-DATE`, `LOWEST-ALGEBRAIC`, `NUMVAL-F`, `PI`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `SIGN`, `STORED-CHAR-LENGTH`, `SUBSTITUTE`, `SUBSTITUTE-CASE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-FORMATTED-DATETIME`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F`, `TRIM`, `YEAR-TO-YYYY` | ✔ for dates, times and digits which are not valid the program ends with an error, where GnuCOBOL gives spaces or 0 |
 | The subscript `ALL` for functions with any number of arguments, such as `SUM(T(ALL))` | ✔ also with `--dialect GC`, though cobc 3.2 does not have it |
 | `DISPLAY` of a function which gives a number | ✔ for GnuCOBOL; the manual of IBM does not have it |
 | Other intrinsic functions | ✘ |

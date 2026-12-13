@@ -763,7 +763,17 @@ fn functions_of_characters() {
     check(data, "IF FUNCTION UPPER-CASE(X) = ' ABC X' DISPLAY 'Y' END-IF DISPLAY LENGTH OF X.", "Y\n000000008\n");
     fails(data, "DISPLAY FUNCTION UPPER-CASE(S)(I:2).", "the result of the function(2:2) is not within its 2 characters");
     refused(data, "MOVE FUNCTION LENGTH(X) TO X.", "moving the number from a function to X");
-    refused(data, "COMPUTE N = FUNCTION NUMVAL-F('4').", "FUNCTION NUMVAL-F('4')");
+    refused(data, "MOVE FUNCTION EXCEPTION-STATUS TO X.", "FUNCTION EXCEPTION-STATUS");
+    check(data, "DISPLAY FUNCTION HEX-OF(X(2:2)) FUNCTION HEX-TO-CHAR('4142') FUNCTION BIT-OF('A') FUNCTION BIT-TO-CHAR('01000010').",
+        "6162AB01000001B\n");
+    let dates = "DISPLAY FUNCTION FORMATTED-DATE('YYYY-MM-DD' 143951) ' ' FUNCTION FORMATTED-TIME('hh:mm:ss' 45296).";
+    check(data, dates, "1995-02-15 12:34:56\n");
+    fails(data, "DISPLAY FUNCTION HEX-TO-CHAR('4g').", "there are no bytes in \"4g\"");
+    fails(data, "DISPLAY FUNCTION FORMATTED-DATE('YYYYMMDD' 0).", "there is no such date or time");
+    let float = "01 F COMP-2.\n01 N PIC 9(5)V99.\n01 M PIC 9(9) COMP.";
+    check(float, "COMPUTE N = FUNCTION NUMVAL-F(' 1.25 E+03') DISPLAY N COMPUTE F = FUNCTION NUMVAL-F('5E40') / 1.0E38 COMPUTE N = F DISPLAY N.", "01250.00\n00500.00\n");
+    check(float, "COMPUTE M = FUNCTION TEST-NUMVAL-F('1.5E3') DISPLAY M COMPUTE M = FUNCTION TEST-NUMVAL-F('1.5EX') DISPLAY M.", "000000000\n000000005\n");
+    fails(float, "COMPUTE F = FUNCTION NUMVAL-F('1E99').", "NUMVAL-F cannot get a number from \"1E99\"");
     check(data, "DISPLAY FUNCTION CHAR(I + 64) FUNCTION CONCATENATE(X 'q' X(2:2)) '|'.", "A abC x  qab|\n");
     check(data, "DISPLAY FUNCTION SUBSTITUTE('baab' 'ab' 'x' 'a' 'c') FUNCTION SUBSTITUTE('aaaa' 'aa' 'b' 'a' 'c').", "bcxbb\n");
     check(data, "DISPLAY FUNCTION MAX(X 'b' ' ') FUNCTION MIN('b ' 'a' X) COMPUTE N = FUNCTION ORD-MAX('a' 'b' 'b ') DISPLAY N.", "b abC x  \n0002\n");

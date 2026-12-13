@@ -26,7 +26,12 @@ impl Translator<'_> {
             (TextFunction::WhenCompiled, _) => return self.no("FUNCTION WHEN-COMPILED"),
             (TextFunction::Character, _) => return self.no("FUNCTION CHAR"),
             (TextFunction::Concatenate, _) => return self.no("FUNCTION CONCATENATE"),
-            (TextFunction::Substitute, _) => return self.no("FUNCTION SUBSTITUTE"),
+            (TextFunction::Substitute { .. }, _) => return self.no("FUNCTION SUBSTITUTE"),
+            (TextFunction::Hexadecimal, _) => return self.no("FUNCTION HEX-OF"),
+            (TextFunction::Bits, _) => return self.no("FUNCTION BIT-OF"),
+            (TextFunction::OfHexadecimal, _) => return self.no("FUNCTION HEX-TO-CHAR"),
+            (TextFunction::OfBits, _) => return self.no("FUNCTION BIT-TO-CHAR"),
+            (TextFunction::Formatted(_), _) => return self.no("a function which formats a date or a time"),
             (TextFunction::Maximum, _) => return self.no("FUNCTION MAX of characters"),
             (TextFunction::Minimum, _) => return self.no("FUNCTION MIN of characters"),
             (TextFunction::ShownNumber | TextFunction::ShownArgument | TextFunction::ShownAbsolute, _) => {
@@ -42,7 +47,12 @@ impl Translator<'_> {
             | TextFunction::WhenCompiled
             | TextFunction::Character
             | TextFunction::Concatenate
-            | TextFunction::Substitute
+            | TextFunction::Substitute { .. }
+            | TextFunction::Hexadecimal
+            | TextFunction::Bits
+            | TextFunction::OfHexadecimal
+            | TextFunction::OfBits
+            | TextFunction::Formatted(_)
             | TextFunction::Maximum
             | TextFunction::Minimum
             | TextFunction::ShownNumber
@@ -110,6 +120,12 @@ impl Translator<'_> {
                 Num::new(format!("Cobol.{method}({})", text.code), PRIMARY, Type::Big, max, 18, true)
             }
             NumberFunction::NumvalError { .. } => return self.no("FUNCTION TEST-NUMVAL"),
+            NumberFunction::NumvalFloat => return self.no("FUNCTION NUMVAL-F"),
+            NumberFunction::NumvalFloatError => return self.no("FUNCTION TEST-NUMVAL-F"),
+            NumberFunction::StoredLength => return self.no("FUNCTION STORED-CHAR-LENGTH"),
+            NumberFunction::IntegerOfFormatted(_) | NumberFunction::SecondsOfFormatted(_) | NumberFunction::FormattedError(_) => {
+                return self.no("a function which reads a formatted date or time");
+            }
             _ => unreachable!("has no text"),
         })
     }
@@ -223,6 +239,8 @@ fn not_translated(function: NumberFunction) -> Option<&'static str> {
         NumberFunction::Annuity => "ANNUITY",
         NumberFunction::PresentValue => "PRESENT-VALUE",
         NumberFunction::Random => "RANDOM",
+        NumberFunction::Seconds => "SECONDS-PAST-MIDNIGHT",
+        NumberFunction::CombinedDateTime => "COMBINED-DATETIME",
         _ => return None,
     })
 }

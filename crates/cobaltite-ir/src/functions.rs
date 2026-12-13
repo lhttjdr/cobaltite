@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{Elementary, Repr, MAX_DIGITS};
+use cobaltite_runtime::{Elementary, Number, Repr, Zone, MAX_DIGITS};
 
 use crate::lower::Lowerer;
 use crate::operands::{as_number, has_floating, shape, Value};
@@ -24,9 +24,9 @@ fn function_in(node: &Rc<Tree>) -> Option<Rc<Tree>> {
 
 /// The functions of numbers, besides those in [`elementary`].
 const OF_NUMBERS: &[&str] = &[
-    "ABS", "ANNUITY", "DATE-OF-INTEGER", "DATE-TO-YYYYMMDD", "DAY-OF-INTEGER", "DAY-TO-YYYYDDD", "E", "FACTORIAL",
+    "ABS", "ANNUITY", "COMBINED-DATETIME", "DATE-OF-INTEGER", "DATE-TO-YYYYMMDD", "DAY-OF-INTEGER", "DAY-TO-YYYYDDD", "E", "FACTORIAL",
     "FRACTION-PART", "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY", "INTEGER-PART", "MAX", "MEAN", "MEDIAN",
-    "MIDRANGE", "MIN", "MOD", "ORD-MAX", "ORD-MIN", "PI", "PRESENT-VALUE", "RANDOM", "RANGE", "REM", "SIGN",
+    "MIDRANGE", "MIN", "MOD", "ORD-MAX", "ORD-MIN", "PI", "PRESENT-VALUE", "RANDOM", "RANGE", "REM", "SECONDS-PAST-MIDNIGHT", "SIGN",
     "STANDARD-DEVIATION", "SUM", "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "VARIANCE", "YEAR-TO-YYYY",
 ];
 
@@ -103,10 +103,10 @@ impl Lowerer<'_> {
             if arguments.len() == n { Ok(()) } else { error(node, format!("{name} needs {n} arguments")) }
         };
         let text = |function: TextFunction| -> Result<Value> {
-            let (mut texts, mut number) = (Vec::new(), None);
+            let (mut texts, mut numbers) = (Vec::new(), Vec::new());
             if function == TextFunction::Character {
                 count(1)?;
-                number = Some(self.integer(&arguments[0], &name)?);
+                numbers.push(self.integer(&arguments[0], &name)?);
             } else {
                 for (i, a) in arguments.iter().enumerate() {
                     texts.push(match self.every(a).filter(|_| repeats(&name, i)) {
@@ -123,20 +123,32 @@ impl Lowerer<'_> {
             match function {
                 TextFunction::CurrentDate | TextFunction::WhenCompiled => count(0)?,
                 TextFunction::Concatenate if !texts.is_empty() => {}
-                TextFunction::Substitute if texts.len() >= 3 && texts.len() % 2 == 1 => {}
-                TextFunction::Substitute => return error(node, format!("{name} needs a text and then pairs of them")),
+                TextFunction::Substitute { .. } if texts.len() >= 3 && texts.len() % 2 == 1 => {}
+                TextFunction::Substitute { .. } => return error(node, format!("{name} needs a text and then pairs of them")),
                 TextFunction::Maximum | TextFunction::Minimum => {}
                 _ => count(1)?,
             }
             let part = node.child_named("referenceModifier").map(|m| self.modifier(&m)).transpose()?;
-            Ok(Value::Operand(Operand::Function(Box::new(TextCall { function, arguments: texts, number, part }))))
+            Ok(Value::Operand(Operand::Function(Box::new(TextCall { function, arguments: texts, numbers, part }))))
         };
         match (name.as_str(), side.as_deref()) {
             ("CURRENT-DATE", None) => return text(TextFunction::CurrentDate),
             ("WHEN-COMPILED", None) => return text(TextFunction::WhenCompiled),
             ("CHAR", None) => return text(TextFunction::Character),
             ("CONCATENATE" | "CONCAT", None) => return text(TextFunction::Concatenate),
-            ("SUBSTITUTE", None) => return text(TextFunction::Substitute),
+            ("SUBSTITUTE", None) => return text(TextFunction::Substitute { any_case: false }),
+            ("SUBSTITUTE-CASE", None) => return text(TextFunction::Substitute { any_case: true }),
+            ("HEX-TO-CHAR", None) => return text(TextFunction::OfHexadecimal),
+            ("BIT-TO-CHAR", None) => return text(TextFunction::OfBits),
+            ("HEX-OF" | "BIT-OF", None) => {
+                count(1)?;
+                let function = if name == "HEX-OF" { TextFunction::Hexadecimal } else { TextFunction::Bits };
+                let bytes = self.stored_bytes(&arguments[0])?;
+                return self.text_call(node, function, vec![Given::One(bytes)], Vec::new());
+            }
+            ("FORMATTED-DATE" | "FORMATTED-TIME" | "FORMATTED-DATETIME" | "FORMATTED-CURRENT-DATE", None) => {
+                return self.formatted(node, &name, &arguments);
+            }
             ("UPPER-CASE", None) => return text(TextFunction::UpperCase),
             ("LOWER-CASE", None) => return text(TextFunction::LowerCase),
             ("REVERSE", None) => return text(TextFunction::Reverse),
@@ -146,8 +158,30 @@ impl Lowerer<'_> {
         if side.is_some() || node.has_child("referenceModifier") {
             return unsupported(node);
         }
+        if let "INTEGER-OF-FORMATTED-DATE" | "SECONDS-FROM-FORMATTED-TIME" | "TEST-FORMATTED-DATETIME" = name.as_str() {
+            count(2)?;
+            let format = self.format(&arguments[0])?;
+            let (function, is_possible, digits) = match name.as_str() {
+                "INTEGER-OF-FORMATTED-DATE" => (NumberFunction::IntegerOfFormatted(format), format.date.is_some(), (7, 0)),
+                "SECONDS-FROM-FORMATTED-TIME" => (NumberFunction::SecondsOfFormatted(format), format.time.is_some(), (5, 9)),
+                _ => (NumberFunction::FormattedError(format), true, (2, 0)),
+            };
+            if !is_possible {
+                return error(&arguments[0], format!("this is not a format for {name}"));
+            }
+            let text = Some(self.characters(&arguments[1])?);
+            let form = Form { integer: digits.0, decimals: digits.1 };
+            let call = NumberCall { function, text, numbers: Vec::new(), texts: Vec::new(), form };
+            return Ok(Value::Expression(Expression::Function(Box::new(call))));
+        }
+        if let "HIGHEST-ALGEBRAIC" | "LOWEST-ALGEBRAIC" = name.as_str() {
+            count(1)?;
+            return self.extreme_value(&arguments[0], name == "LOWEST-ALGEBRAIC").map(|n| Value::Expression(Expression::Number(n)));
+        }
         // Those with characters.
-        if matches!(name.as_str(), "LENGTH" | "BYTE-LENGTH" | "ORD" | "NUMVAL" | "NUMVAL-C" | "TEST-NUMVAL" | "TEST-NUMVAL-C") {
+        if matches!(name.as_str(), "LENGTH" | "BYTE-LENGTH" | "ORD" | "NUMVAL" | "NUMVAL-C" | "TEST-NUMVAL" | "TEST-NUMVAL-C")
+            || matches!(name.as_str(), "NUMVAL-F" | "TEST-NUMVAL-F" | "STORED-CHAR-LENGTH")
+        {
             count(1)?;
             let operand = match name.as_str() {
                 "LENGTH" | "BYTE-LENGTH" => self.operand(&arguments[0])?,
@@ -162,13 +196,18 @@ impl Lowerer<'_> {
                     });
                 }
                 "ORD" => (NumberFunction::Ord, form(3, 0)),
+                "STORED-CHAR-LENGTH" => (NumberFunction::StoredLength, form(9, 0)),
                 // What it can have at most.
                 _ => {
                     if self.program.pictures.decimal_point_is_comma {
                         return unsupported(node);
                     }
                     let with_currency = name.ends_with("-C");
-                    if name.starts_with("TEST") {
+                    if name == "NUMVAL-F" {
+                        (NumberFunction::NumvalFloat, form(18, 12))
+                    } else if name == "TEST-NUMVAL-F" {
+                        (NumberFunction::NumvalFloatError, form(9, 0))
+                    } else if name.starts_with("TEST") {
                         (NumberFunction::NumvalError { with_currency }, form(9, 0))
                     } else {
                         (NumberFunction::Numval { with_currency }, form(18, 12))
@@ -272,6 +311,13 @@ impl Lowerer<'_> {
             }
             "SIGN" => (NumberFunction::Sign, count(1).map(|_| digits(1))?),
             "FRACTION-PART" => (NumberFunction::FractionPart, count(1).map(|_| Form { integer: 0, ..widest })?),
+            "SECONDS-PAST-MIDNIGHT" => (NumberFunction::Seconds, count(0).map(|_| Form { integer: 5, decimals: 2 })?),
+            "COMBINED-DATETIME" if forms.first().is_some_and(|f| f.decimals > 0) => {
+                return error(node, "COMBINED-DATETIME needs an integer for the date");
+            }
+            "COMBINED-DATETIME" => {
+                (NumberFunction::CombinedDateTime, count(2).map(|_| Form { integer: 7, decimals: forms[1].decimals + 5 })?)
+            }
             "PI" => (NumberFunction::Pi, count(0).map(|_| float)?),
             "E" => {
                 count(0)?;
@@ -297,6 +343,86 @@ impl Lowerer<'_> {
             },
         };
         Ok(Value::Expression(Expression::Function(Box::new(NumberCall { function, text: None, numbers, texts: Vec::new(), form }))))
+    }
+
+    fn text_call(&self, node: &Rc<Tree>, function: TextFunction, arguments: Vec<Given<Operand>>, numbers: Vec<Expression>) -> Result<Value> {
+        let part = node.child_named("referenceModifier").map(|m| self.modifier(&m)).transpose()?;
+        Ok(Value::Operand(Operand::Function(Box::new(TextCall { function, arguments, numbers, part }))))
+    }
+
+    /// The argument of HEX-OF and BIT-OF, whatever it is.
+    fn stored_bytes(&self, node: &Rc<Tree>) -> Result<Operand> {
+        match self.operand(node)? {
+            Operand::Number(n, digits) if n.scale == 0 && !n.is_negative() => {
+                Ok(Operand::Text(format!("{:0width$}", n.value, width = digits as usize).into_bytes()))
+            }
+            // These have the last byte first, not as on the mainframe.
+            Operand::Item(Place { kind, .. })
+                if !self.rules.is_exact && matches!(&*kind, Kind::Number(Number { repr: Repr::Native | Repr::Integer, .. })) =>
+            {
+                error(node, "not supported: the bytes of COMP-5 for IBM")
+            }
+            Operand::Number(..) | Operand::Figurative(_) => unsupported(node),
+            operand => Ok(operand),
+        }
+    }
+
+    /// The literal with the format of a date or time.
+    fn format(&self, node: &Rc<Tree>) -> Result<DateTimeFormat> {
+        let Operand::Text(text) = self.operand(node)? else {
+            return error(node, "the format has to be a literal");
+        };
+        let format = std::str::from_utf8(&text).ok().and_then(DateTimeFormat::new);
+        format.map_or_else(|| error(node, "this is not a format of dates and times"), Ok)
+    }
+
+    fn formatted(&self, node: &Rc<Tree>, name: &str, arguments: &[Rc<Tree>]) -> Result<Value> {
+        let needs = |what: &str| error(node, format!("{name} needs {what}"));
+        let Some((first, arguments)) = arguments.split_first() else { return needs("a format") };
+        let format = self.format(first)?;
+        let (has_date, has_time) = (name != "FORMATTED-TIME", name != "FORMATTED-DATE");
+        if format.date.is_some() != has_date || format.time.is_some() != has_time {
+            return error(first, format!("this is not a format for {name}"));
+        }
+        if name == "FORMATTED-CURRENT-DATE" {
+            return if arguments.is_empty() {
+                self.text_call(node, TextFunction::Formatted(format), Vec::new(), Vec::new())
+            } else {
+                needs("only a format")
+            };
+        }
+        let least = usize::from(has_date) + usize::from(has_time);
+        if arguments.len() < least || arguments.len() > least + usize::from(has_time) {
+            return needs("a format, then the date, the seconds or both, and then at most an offset");
+        }
+        // IBM does not allow it, for GnuCOBOL it does not matter.
+        if arguments.len() > least && format.time.is_some_and(|t| t.zone == Zone::Local) && !self.rules.is_exact {
+            return error(&arguments[least], "the format has no offset");
+        }
+        let zero = || Expression::Number(Decimal::ZERO);
+        let mut arguments = arguments.iter();
+        let mut next = || arguments.next().expect("is there");
+        let day = if has_date { self.integer(next(), name)? } else { zero() };
+        let seconds = if has_time { as_number(self.value(next())?, first)? } else { zero() };
+        let offset = arguments.next().map_or_else(|| Ok(zero()), |a| self.integer(a, name))?;
+        self.text_call(node, TextFunction::Formatted(format), Vec::new(), vec![day, seconds, offset])
+    }
+
+    /// The largest or smallest number which an item can have.
+    fn extreme_value(&self, node: &Rc<Tree>, smallest: bool) -> Result<Decimal> {
+        let Operand::Item(p) = self.operand(node)? else { return unsupported(node) };
+        let Kind::Number(n) = &*p.kind else { return unsupported(node) };
+        let largest = match n.repr {
+            Repr::Native | Repr::Integer => (1i128 << (p.size * 8 - usize::from(n.signed))) - 1,
+            _ => 10i128.pow(n.digits) - 1,
+        };
+        let value = match (smallest, n.repr) {
+            (false, _) => largest,
+            (true, _) if !n.signed => 0,
+            (true, Repr::Native | Repr::Integer) => -largest - 1,
+            (true, _) => -largest,
+        };
+        Ok(Decimal::new(value, n.scale))
     }
 
     /// Whether an argument is characters. What is wrong with it is found later.

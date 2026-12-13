@@ -41,6 +41,13 @@ Still open:
 
 - The other `-std` than `ibm` and `mf`, and 32-bit, have no rules. For these two:
   `--rules GC,GC+IBM` and `GC,GC+MF`.
+- With these two, cobc does not cut numbers in `BINARY` and `COMP` to the digits of the
+  `PICTURE` (`binary-truncate: no`), but we do, so results are wrong: after
+  `MOVE 20000 TO B` with `PIC S9(4) COMP` it has 20000 and we have 0. Such an item holds
+  what its bytes can, like `COMP-5`: 70000 in an unsigned one gives 4464, and 32767 + 1
+  gives -32768, or a size error with `ON SIZE ERROR`. `-std=mf` still displays only the
+  digits of the `PICTURE`. It needs a rule under `[run]`, and has to be in `Number` of
+  `cobaltite-runtime`, where `Repr::Binary` is cut, and in `HIGHEST-ALGEBRAIC`.
 
 ## TYPEDEF and SAME AS
 
@@ -117,7 +124,7 @@ What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. The other intrinsic functions. In an expression as an argument, the `-5` of
+1. The functions `EXCEPTION-…`, `MODULE-…` and `LOCALE-…`. In an expression as an argument, the `-5` of
    `MAX(A + 1 -5)` is still subtracted, where cobc takes it for another argument. It is
    right after an item or a literal.
 2. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it

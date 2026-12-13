@@ -334,7 +334,7 @@ fn operand(o: &mut Operand, f: Change) {
         Operand::Item(p) => place(p, f),
         Operand::Function(c) => {
             c.arguments.iter_mut().for_each(|a| given(a, f, operand));
-            c.number.iter_mut().for_each(|e| expression(e, f));
+            c.numbers.iter_mut().for_each(|e| expression(e, f));
             c.part.iter_mut().for_each(|p| part(p, f));
         }
         Operand::Text(_) | Operand::Number(..) | Operand::Figurative(_) => {}
