@@ -359,7 +359,7 @@ EBCDIC. GnuCOBOL is the test: the file made with it must be the same as the buil
 one. Whether results may be published depends on the licence of the compiler.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 17 of the 30 rules in `run`:
+compilers have. So is the second, for all 30 rules in `run`:
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on
@@ -379,13 +379,30 @@ The programs from `PROBE13` on are for `run`, with one rule each:
 - If the compiler does neither of what we know, the rule is `"unknown"` in the file, and
   `cobaltite run` refuses to execute programs with it.
 - For `max-digits`, only 18, 31 and 38 are tried.
-- There are none for `accept`, `run.files`, `sort.missing-files` and `sort.file-status`,
-  which need input or files.
+- `PROBE32`, for `accept`, reads one line of input, which has to be `5`.
+- `PROBE33` to `PROBE44` are for `run.files` and for `SORT` with files. They make the files
+  they need, `PROBEF1`, `PROBEF2` and `PROBEX1`, so execute them in an empty folder.
+  `PROBENO` must not exist. Where names have to be assigned to files outside of the
+  program, as on z/OS, all but `PROBENO` need that. `PROBEX1` is indexed, with an alternate
+  key.
+- A program which cannot open its files displays `NOT MEASURED` and the `FILE STATUS`, and
+  the rule is then among those which were not measured. This is to be expected of
+  `files.length-of-record` and `files.write-without-advancing` on z/OS: their programs read
+  a file again as records of one byte, which only works where files are just bytes.
+- `files.status` is found from three cases, though it decides more of them: a duplicate
+  alternate key when writing and when reading, and `REWRITE` of a record which is not
+  there. Codes for records which are too large, or for files which are missing, are not
+  tried. `files.external-after-cancel` tries `CANCEL`, and not the end of an `INITIAL` program.
+
+None of this was tried with a compiler other than GnuCOBOL, so what the built-in files for
+IBM say about `run` still comes from its manuals.
 
 With cobc 3.2, the files which are made from the output with `-std=default`, `ibm` and
 `mf` agree with the built-in rules, whichever rules they extend. This also found two
 which were missing: with `-std=ibm` data without a `VALUE` is `LOW-VALUES`, and with
-`-std=mf` it is all spaces, even `COMP` and indexes. `cobaltite run`
+`-std=mf` it is all spaces, even `COMP` and indexes. Later it found a third one: with
+`-std=ibm` names in `ASSIGN` are never those of items, and only what follows the last hyphen
+counts. `cobaltite run`
 finds its own rules as well, with those of `IBM` and `GC`. `PIC X` with `COMP-5`
 or `COMP-X` is only tried with up to 8 characters.
 
@@ -414,8 +431,7 @@ Each step is useful without the next:
 1. Storage rules. **Done**, with `names.assign-to-items`, `types.compute-addresses`,
    `calls.numeric-literals`,
    and the program to find them.
-2. Run-time rules, and programs to find these too. **Done**, except for those which
-   need files or input.
+2. Run-time rules, and programs to find these too. **Done**.
 3. What can be moved and compared.
 4. Extending grammars and the marks (**done**), then the marks of the built-in
    statements, which is only worth it if the table in Rust gets in the way.

@@ -226,6 +226,10 @@ record which is not there, a sequential `REWRITE` fails with 22 if the file has
 alternate keys, and `GIVING` writes all records to the same number of a relative
 file with `ACCESS DYNAMIC`.
 
+The same goes for a number which is too long for a picture with floating signs. cobc 3.2
+moves -10156.00 to `PIC +(4)9.99` as `-0156.00`: the digit which is lost still ends the
+suppression of zeros. `cobaltite run` makes ` -156.00` of it.
+
 | | State |
 | --- | --- |
 | `MOVE`, `INITIALIZE`, `SET` | ✔ |
@@ -296,7 +300,7 @@ come back. A note tells of the second.
 | Strict mode for `GC` | GnuCOBOL 3.2, on its own test suite | objects to 7 of the programs which it compiles |
 | Record layouts for `GC` | GnuCOBOL 3.2, 12,266 items of random records | no differences |
 | Where items are used | `cobc -Xref`, 423 programs of the NIST suite | about 97 % of 129,223 references the same; the rest was sampled |
-| Executing programs for `GC` | GnuCOBOL 3.2, 160 random programs with arithmetic and strings | 26,319 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../crates/cobaltite-interp/examples/fuzz_cobc.rs) |
+| Executing programs for `GC` | GnuCOBOL 3.2, 179 random programs with arithmetic, strings and `SEARCH` | 39,402 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../crates/cobaltite-interp/examples/fuzz_cobc.rs) |
 | Indexed and relative files, `SORT` and `MERGE` for `GC` | GnuCOBOL 3.2, 8 programs written for it | the same, except for the mistakes named above and what is not defined |
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
 | Translating to Java | `cobaltite run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |

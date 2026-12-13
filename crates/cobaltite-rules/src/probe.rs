@@ -6,7 +6,8 @@
 //! a group before a `#`, so the place of that tells where the item ends.
 //!
 //! The programs from PROBE13 on each try out how programs are executed, for one
-//! rule in `run`.
+//! rule in `run`. PROBE32 reads a line of input, and those after it make files in the
+//! folder where they are executed.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -18,7 +19,7 @@ use crate::{Alignment, Rules, Sizes};
 
 /// These display `RULE`, the key and its value; or else `other`, if it is neither of
 /// those which we know.
-const RUN_PROGRAMS: [(&str, &str); 19] = [
+const RUN_PROGRAMS: [(&str, &str); 32] = [
     ("PROBE13", include_str!("../probe/PROBE13.cbl")),
     ("PROBE14", include_str!("../probe/PROBE14.cbl")),
     ("PROBE15", include_str!("../probe/PROBE15.cbl")),
@@ -38,11 +39,24 @@ const RUN_PROGRAMS: [(&str, &str); 19] = [
     ("PROBE29", include_str!("../probe/PROBE29.cbl")),
     ("PROBE30", include_str!("../probe/PROBE30.cbl")),
     ("PROBE31", include_str!("../probe/PROBE31.cbl")),
+    ("PROBE32", include_str!("../probe/PROBE32.cbl")),
+    ("PROBE33", include_str!("../probe/PROBE33.cbl")),
+    ("PROBE34", include_str!("../probe/PROBE34.cbl")),
+    ("PROBE35", include_str!("../probe/PROBE35.cbl")),
+    ("PROBE36", include_str!("../probe/PROBE36.cbl")),
+    ("PROBE37", include_str!("../probe/PROBE37.cbl")),
+    ("PROBE38", include_str!("../probe/PROBE38.cbl")),
+    ("PROBE39", include_str!("../probe/PROBE39.cbl")),
+    ("PROBE40", include_str!("../probe/PROBE40.cbl")),
+    ("PROBE41", include_str!("../probe/PROBE41.cbl")),
+    ("PROBE42", include_str!("../probe/PROBE42.cbl")),
+    ("PROBE43", include_str!("../probe/PROBE43.cbl")),
+    ("PROBE44", include_str!("../probe/PROBE44.cbl")),
 ];
 
 /// The rules which these find, and what it means if a program says `started` and
 /// nothing after that, as it was ended by an error.
-const RUN_RULES: [(&str, Option<&str>); 17] = [
+const RUN_RULES: [(&str, Option<&str>); 30] = [
     ("arithmetic", None),
     ("division-by-zero", Some("error")),
     ("data-without-value", None),
@@ -60,6 +74,19 @@ const RUN_RULES: [(&str, Option<&str>); 17] = [
     ("sort.return-after-end", Some("error")),
     ("sort.records", None),
     ("sort.sort-return", None),
+    ("accept", None),
+    ("files.assigned-name", None),
+    ("files.length-of-record", None),
+    ("files.rest-of-area", None),
+    ("files.write-without-advancing", None),
+    ("files.too-large-length", Some("error")),
+    ("files.status", None),
+    ("files.declaratives-after-close", Some("no")),
+    ("files.first-declarative", None),
+    ("files.external-names", None),
+    ("files.external-after-cancel", None),
+    ("sort.missing-files", Some("error")),
+    ("sort.file-status", None),
 ];
 
 /// What an item is measured for, and how it is described.
@@ -316,6 +343,7 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
         }
         let (section, key) = match key.split_once('.') {
             Some(("sort", key)) => ("run.sort", key),
+            Some(("files", key)) => ("run.files", key),
             _ => ("run", key),
         };
         let value = value.map_or("\"unknown\"".into(), |v| v.to_string().trim().to_string());
