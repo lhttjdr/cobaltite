@@ -4,7 +4,7 @@ Cobaltite 读取 COBOL 程序，展示其中的内容，并指出哪些部分没
 
 ## 项目
 
-点击**打开文件夹**（Ctrl+O，或把文件夹拖到窗口上）即可打开项目。Cobaltite 会为所有程序建立索引，文件改动后自动更新。如果文件夹里没有 `cobaltite.toml`，Cobaltite 会先检测一遍，再给出建议的设置。
+点击**打开文件夹**（Ctrl+O，或把文件夹拖到窗口上）即可打开项目。Cobaltite 会为所有程序建立索引，文件改动后自动更新。如果文件夹里没有 `cobaltite.toml`，Cobaltite 会先检测一遍，再给出建议的设置。拖入单个文件，或在启动 `cobaltite-gui` 时指定文件，会连同离它最近且含有 `cobaltite.toml` 的上级文件夹一起打开；没有的话就打开文件所在的文件夹。
 
 ```toml
 [project]

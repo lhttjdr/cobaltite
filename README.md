@@ -100,7 +100,7 @@ Not finished, and may be missing from the version you have:
 | Projects with an index, definitions and references | no | yes |
 | Debug window: a recorded parse with its grammar trace and stack | yes | no |
 | Log levels for parts of the parser | yes | no |
-| Opening the GUI with a file and options from the command line | yes | no |
+| Opening the GUI with a file from the command line | yes, with options | yes; options are in `cobaltite.toml` |
 
 Results are compared with those of the Java version, see [Tests](#tests).
 
@@ -235,7 +235,8 @@ npm run tauri dev      # run it
 npm run tauri build    # make installers, in target/release/bundle
 ```
 
-The Help button in the application explains its features. How they compare with
+`cobaltite-gui PROG.CBL` opens a file with its project, and `cobaltite-gui <folder>`
+a folder. The Help button in the application explains its features. How they compare with
 those of the Java application is listed in [docs/gui-features.md](docs/gui-features.md).
 
 ## Language server

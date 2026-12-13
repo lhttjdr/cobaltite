@@ -99,10 +99,11 @@ It is not known for each of the names left over why it is reported.
 
 - Built-in copybooks end in `.cpy`, so `COPY` does not find them in a project whose
   `extensions` of copybooks do not have that.
-- The desktop application cannot be started with a file to open. This was the only
-  feature of the Java version which seemed worth adding; its debug window and log
-  levels did not.
-- [gui-features.md](gui-features.md) is out of date.
+- Nobody has started the desktop application with a file to open yet: it was only
+  compiled. It also does not take over a file if it is already running, but
+  starts once more.
+- The debug window and the log levels of the Java version did not seem worth adding,
+  see [gui-features.md](gui-features.md).
 
 ## Language server
 

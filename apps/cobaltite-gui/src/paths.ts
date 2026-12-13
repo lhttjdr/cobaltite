@@ -4,11 +4,6 @@ export function basename(p: string): string {
   return p.split(/[\\/]/).pop() ?? p;
 }
 
-export function dirname(p: string): string {
-  const i = Math.max(p.lastIndexOf("/"), p.lastIndexOf("\\"));
-  return i < 0 ? "" : p.slice(0, i) || p.slice(0, i + 1);
-}
-
 /** Equal for names of the same file. Windows does not tell cases apart. */
 export function pathKey(p: string): string {
   return /^[a-z]:|^\\\\/i.test(p) ? p.replace(/\//g, "\\").toLowerCase() : p;

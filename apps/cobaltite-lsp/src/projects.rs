@@ -11,7 +11,7 @@ use std::sync::Arc;
 use cobaltite_api::{Backend, CancelFlag, FileIndex, Message, ParserSettings, SourceFormat};
 use cobaltite_backend::CobaltiteBackend;
 use cobaltite_core::sources::canonical_name;
-use cobaltite_project::{ConfigError, Workspace, FILE_NAME};
+use cobaltite_project::{root_of, ConfigError, Workspace, FILE_NAME};
 use crossbeam_channel::Sender;
 use lsp_types::Location;
 
@@ -151,11 +151,9 @@ impl Projects {
     /// folder around it with a `cobaltite.toml`, else the folder which is open in
     /// the editor.
     pub fn root(&mut self, file: &Path) -> Option<PathBuf> {
-        let around = || file.ancestors().skip(1).filter(|p| !p.as_os_str().is_empty());
-        let root = around()
-            .find(|p| p.join(FILE_NAME).is_file())
-            .or_else(|| around().find(|p| self.folders.iter().any(|f| same(f, p))))?
-            .to_path_buf();
+        let mut around = file.ancestors().skip(1).filter(|p| !p.as_os_str().is_empty());
+        let root =
+            root_of(file).or_else(|| around.find(|p| self.folders.iter().any(|f| same(f, p))))?.to_path_buf();
         if !self.open.contains_key(&root) {
             self.open.insert(root.clone(), Opened::load(&root)?);
         }
