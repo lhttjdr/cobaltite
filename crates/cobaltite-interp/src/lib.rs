@@ -20,7 +20,7 @@ use cobaltite_ir::{
 };
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{
-    class_test, compare, compare_floating, display, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Decimal,
+    class_test, compare, compare_floating, display_as, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Decimal,
     Exact, Fault, Figurative, Float, Form, Kind, Source,
 };
 
@@ -511,6 +511,7 @@ impl<'a> Machine<'a> {
                 }
             }
             Operation::Display { items, newline, to_errors } => {
+                let style = cobaltite_ir::style(self.rules());
                 let mut text = Vec::new();
                 for i in items {
                     let settled = self.settled(i)?;
@@ -518,7 +519,7 @@ impl<'a> Machine<'a> {
                         Operand::Function(_) => unreachable!("is settled"),
                         Operand::Item(p) => {
                             let bytes = &self.memory[self.range(p)?];
-                            text.extend(display(&p.kind, bytes).map_err(|f| not_valid(f, i, bytes))?);
+                            text.extend(display_as(style, &p.kind, bytes).map_err(|f| not_valid(f, i, bytes))?);
                         }
                         Operand::Figurative(Figurative::All(t)) | Operand::Text(t) => text.extend(t),
                         Operand::Figurative(f) => text.extend(figurative_bytes(f, 1)),

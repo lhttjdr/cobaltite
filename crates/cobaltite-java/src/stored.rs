@@ -39,6 +39,11 @@ fn form(n: &Number, size: usize) -> Option<(&'static str, String)> {
     Some((kind, format!("\"{picture}\"{more}")))
 }
 
+/// The picture of a zoned number, as `Cobol` gets it.
+pub(crate) fn picture(n: &Number) -> Option<String> {
+    Some(form(n, 0)?.1)
+}
+
 /// The characters of a number with this value.
 pub(crate) fn encoded(n: &Number, size: usize, value: &str) -> Option<String> {
     if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)) {

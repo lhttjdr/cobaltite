@@ -183,6 +183,22 @@ leaves it out, and puts 16 in `SORT-RETURN`.
 `SORT` always keeps the order of records and of occurrences which have the same
 keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`.
 
+`DISPLAY` shows signed numbers of IBM as with `DISPSIGN(COMPAT)`, the default of its compiler:
+without a decimal point, and with the sign in the last digit, so that `-12.2` is `12K`. Positive
+numbers have such a letter only if they are zoned (`12B`). Here a zoned number always has it, on the
+mainframe not after digits without a sign were moved to its group. To read them more easily, set
+`display-numbers = "readable"` under `[run]` in a rule file. This is what GnuCOBOL does. With
+`-std=ibm` (`--rules GC,GC+IBM`) it shows `122-`.
+
+`BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG`, `BINARY-DOUBLE` and the like are the same as `COMP-5`
+items with 2, 4, 9 and 18 digits, also with cobc 3.2. If `ADD` or `SUBTRACT` gives an unsigned one of
+these, or of `COMP-5`, a number below zero, cobc keeps the bits, so that -1 is 255 in one byte. `cobaltite run` drops the
+sign, as cobc does for `COMPUTE` and `MOVE`.
+
+By the rules of GnuCOBOL, the bytes which `SYNCHRONIZED` leaves free after data without a `VALUE` are
+filled like these: with spaces or `0`. In tables of groups cobc 3.2 fills a few of them differently in
+the first occurrence, which is not followed.
+
 Programs can also be executed as with `-std=mf` of cobc 3.2, by `--rules GC,GC+MF`. All data without
 a `VALUE` starts as spaces then, even numbers of any `USAGE` and indexes. Only items with `SIGN SEPARATE`
 are zero, and `EXTERNAL` and file records are `LOW-VALUES`. Whether Micro Focus itself does the same

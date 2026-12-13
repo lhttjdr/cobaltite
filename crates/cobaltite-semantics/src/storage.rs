@@ -58,6 +58,28 @@ impl Usage {
         }
     }
 
+    /// For BINARY-LONG and the like, given their size: the digits of the COMP-5
+    /// item which is the same, and whether it has a sign. GnuCOBOL 3.2 does not
+    /// make any difference between these.
+    pub fn as_native(&self, size: u64) -> Option<(u32, bool)> {
+        const NAMES: [&str; 11] = [
+            "BINARY-CHAR", "BINARY-SHORT", "BINARY-INT", "BINARY-LONG", "BINARY-LONG-LONG", "BINARY-DOUBLE", "SIGNED-SHORT",
+            "SIGNED-INT", "UNSIGNED-CHAR", "UNSIGNED-SHORT", "UNSIGNED-INT",
+        ];
+        let Usage::Other(text) = self else { return None };
+        if !NAMES.contains(&first_word(text)) {
+            return None;
+        }
+        let digits = match size {
+            1 => 2,
+            2 => 4,
+            4 => 9,
+            8 => 18,
+            _ => return None,
+        };
+        Some((digits, !text.contains("UNSIGNED")))
+    }
+
     /// Whether it goes without a picture.
     pub fn is_self_describing(&self, rules: &Rules) -> bool {
         match self {

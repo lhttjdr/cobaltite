@@ -905,6 +905,10 @@ fn kind(item: &DataItem) -> Option<Kind> {
     if item.incomplete || item.level == 66 {
         return None;
     }
+    if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
+        let bytes = item.layout.map(|l| l.size);
+        return Some(Kind::Numeric(Numeric { form: Form::Binary, scale: 0, signed, digits: digits as i32, bytes, native: true }));
+    }
     let form = match item.usage {
         Usage::Display | Usage::National => Form::Display,
         Usage::Binary | Usage::NativeBinary | Usage::CompX => Form::Binary,

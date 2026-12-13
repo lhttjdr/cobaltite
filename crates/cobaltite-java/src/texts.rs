@@ -1,7 +1,7 @@
 //! Text, and conditions.
 
-use cobaltite_ir::{Condition, Cut, Expression, Operand, Part, Place, Relation};
-use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Kind, Number, Repr, SignPlace};
+use cobaltite_ir::{style, Condition, Cut, Expression, Operand, Part, Place, Relation};
+use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Kind, Number, Repr, SignPlace, Style};
 
 use crate::areas::assigned;
 use crate::numbers::{field_type, power, shown, Num, Type, PRIMARY, UNARY};
@@ -431,6 +431,24 @@ impl Translator<'_> {
         p.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some_and(|n| n.scale != 0)
     }
 
+    /// What DISPLAY shows of a number without making it readable.
+    fn shown_as_stored(&mut self, n: &Number, p: &Place) -> Result<String> {
+        if style(&self.ir.rules) == Style::DigitsAndSign {
+            return self.no(by_rule(&format!("DISPLAY of {}", p.name), "display-numbers", "digits-and-sign"));
+        }
+        if let Some(field) = self.shown_field(n, p)? {
+            return Ok(field.replacen("showField", "displayField", 1));
+        }
+        if field_type(n, p.size).is_none() {
+            return self.no(format!("the PICTURE of {}", p.name));
+        }
+        let path = self.path(p)?;
+        Ok(match n.repr {
+            Repr::Zoned(_) => format!("Cobol.display({path}, {})", crate::stored::picture(n).expect("has a type")),
+            _ => format!("Cobol.displayBinary({path}, \"{}\")", shown(n, p.size)),
+        })
+    }
+
     pub fn displayed(&mut self, o: &Operand) -> Result<String> {
         match o {
             Operand::Text(t) | Operand::Figurative(Figurative::All(t)) => match std::str::from_utf8(t) {
@@ -441,6 +459,9 @@ impl Translator<'_> {
             Operand::Item(p) => match number_of(p) {
                 Some(n) if n.repr == Repr::Integer && self.has_decimals(p) => {
                     self.no(by_rule(&format!("DISPLAY of {}, which has decimals,", p.name), "display-comp-5", "as-integer"))
+                }
+                Some(n) if style(&self.ir.rules) != Style::Readable && (n.signed || n.scale != 0 || style(&self.ir.rules) == Style::DigitsAndSign) => {
+                    self.shown_as_stored(&n, p)
                 }
                 Some(n) if self.shown_field(&n, p)?.is_some() => Ok(self.shown_field(&n, p)?.expect("is there")),
                 Some(n) if field_type(&n, p.size).is_some() => {

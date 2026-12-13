@@ -20,7 +20,7 @@ use crate::{Alignment, ItemKind, Rules, Sizes, FORMAT};
 
 /// These display `RULE`, the key and its value; or else `other`, if it is neither of
 /// those which we know.
-const RUN_PROGRAMS: [(&str, &str); 32] = [
+const RUN_PROGRAMS: [(&str, &str); 34] = [
     ("PROBE13", include_str!("../probe/PROBE13.cbl")),
     ("PROBE14", include_str!("../probe/PROBE14.cbl")),
     ("PROBE15", include_str!("../probe/PROBE15.cbl")),
@@ -53,18 +53,22 @@ const RUN_PROGRAMS: [(&str, &str); 32] = [
     ("PROBE42", include_str!("../probe/PROBE42.cbl")),
     ("PROBE43", include_str!("../probe/PROBE43.cbl")),
     ("PROBE44", include_str!("../probe/PROBE44.cbl")),
+    ("PROBE45", include_str!("../probe/PROBE45.cbl")),
+    ("PROBE46", include_str!("../probe/PROBE46.cbl")),
 ];
 
 /// The rules which these find, and what it means if a program says `started` and
 /// nothing after that, as it was ended by an error.
-const RUN_RULES: [(&str, Option<&str>); 30] = [
+const RUN_RULES: [(&str, Option<&str>); 32] = [
     ("arithmetic", None),
     ("division-by-zero", Some("error")),
     ("data-without-value", None),
+    ("separate-signs-without-value", None),
     ("max-digits", None),
     ("return-code", None),
     ("length-digits", None),
     ("floating-point", None),
+    ("display-numbers", None),
     ("display-comp-5", None),
     ("whole-groups", None),
     ("on-exception-after-display", None),
@@ -321,8 +325,17 @@ fn run_value(key: &str, ended: Option<&str>, displayed: &[String]) -> Result<Opt
     };
     Ok(match (key, value) {
         (_, "other") => None,
+        // -1.5 as S9V9.
+        ("display-numbers", v) => match v.strip_prefix("shown:") {
+            Some("-1.5") => Some("readable".into()),
+            Some("-15") => Some("digits-and-sign".into()),
+            Some("1N") => Some("as-stored".into()),
+            _ => None,
+        },
         // 1.5 as S9(3)V99.
-        ("display-comp-5", v) => Some(if v.contains(['.', ',']) { "as-described" } else { "as-integer" }.into()),
+        ("display-comp-5", v) if v.contains(['.', ',']) => Some("as-described".into()),
+        // Where no number has a point, it does not matter.
+        ("display-comp-5", v) => v.contains('+').then(|| "as-integer".into()),
         ("length-digits", v) if v != "as-needed" => Some(number(v)?.into()),
         (_, v) => Some(v.into()),
     })

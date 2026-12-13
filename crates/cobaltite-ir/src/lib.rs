@@ -36,7 +36,7 @@ use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Decimal, Elementary, Figurative, Form, Kind};
 
 pub use lower::{join, lower, Options};
-pub use rules::{FirstValue, Rules};
+pub use rules::{style, FirstValue, Rules};
 
 pub type BlockId = usize;
 /// Index into [`Program::procedures`].

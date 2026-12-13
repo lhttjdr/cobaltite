@@ -361,7 +361,13 @@ impl Lowerer<'_> {
                 Operand::Text(format!("{:0width$}", n.value, width = digits as usize).into_bytes())
             }
             // As it is written.
-            Value::Operand(Operand::Number(..)) => Operand::Text(text_of(node).into_bytes()),
+            Value::Operand(Operand::Number(n, _)) => {
+                let mut text = text_of(node);
+                if crate::style(&self.rules) == cobaltite_runtime::Style::DigitsAndSign && n.scale > 0 {
+                    text.retain(|c| !matches!(c, '.' | ','));
+                }
+                Operand::Text(text.into_bytes())
+            }
             Value::Operand(o) => o,
             Value::Expression(_) => return unsupported(node),
         })

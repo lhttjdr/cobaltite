@@ -709,6 +709,9 @@ fn number(item: &DataItem) -> Option<Number> {
     if item.is_group() {
         return None;
     }
+    if item.layout.is_some_and(|l| item.usage.as_native(l.size).is_some()) {
+        return Some(Number { form: Form::Binary, scale: 0, is_native: true });
+    }
     let form = match item.usage {
         Usage::Display => Form::Display,
         Usage::Binary | Usage::NativeBinary | Usage::CompX => Form::Binary,

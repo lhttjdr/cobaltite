@@ -5,6 +5,7 @@ name = "GC+IBM"
 
 [run]
 data-without-value = "low-values"
+display-numbers = "digits-and-sign"
 
 [run.files]
 assigned-name = "after-last-hyphen"
@@ -28,6 +29,7 @@ floating-point = { alphanumeric = true, alphanumeric-edited = true, national = t
 "storage.after-variable-table" = "measured"
 "storage.binary" = "measured"
 "run.data-without-value" = "measured"
+"run.display-numbers" = "measured"
 "run.files.assigned-name" = "measured"
 "names.assign-to-items" = "measured"
 move = "measured"

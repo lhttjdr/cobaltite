@@ -22,10 +22,23 @@ pub enum FirstValue {
     /// What INITIALIZE puts there, and 1 in the indexes of tables. A VALUE in
     /// an EXTERNAL record is not used.
     Initialized,
-    /// Spaces, also in numbers of any USAGE and in indexes. Only items with
-    /// SIGN SEPARATE are zero, unless they redefine others. A VALUE in an
+    /// Spaces, also in numbers of any USAGE and in indexes. A VALUE in an
     /// EXTERNAL record is not used.
     Spaces,
+}
+
+/// How DISPLAY shows numbers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shown {
+    /// With a decimal point, and a sign in front if the item can have one; after
+    /// it only for SIGN TRAILING SEPARATE.
+    Readable,
+    /// Only digits and a sign, which is in front except for zoned items with
+    /// the sign at the end. COMP has as many digits as fit in its bytes.
+    DigitsAndSign,
+    /// Only digits, where one tells the sign as on the mainframe: `12K` is -122.
+    /// Positive numbers have it only if they are zoned: `12B`.
+    AsStored,
 }
 
 /// Makes [`Run`], in which each rule may not be known, and [`RunRules`], in which
@@ -92,6 +105,9 @@ run_rules! {
     first_value: FirstValue = "data-without-value", |v| {
         choice(v, &[("low-values", FirstValue::LowValues), ("initialized", FirstValue::Initialized), ("spaces", FirstValue::Spaces)])
     };
+    /// Items with SIGN SEPARATE and without a VALUE are zero, unless they redefine
+    /// others. Otherwise they have what other data have.
+    separate_signs_are_zero: bool = "separate-signs-without-value", |v| choice(v, &[("as-others", false), ("zero", true)]);
     /// The digits which a number can have.
     max_digits: u32 = "max-digits", |v| digits(v, 38);
     return_code: ReturnCode = "return-code", |v| choice(v, &[("s9(4)-binary", ReturnCode::Binary4), ("s9(9)-comp-5", ReturnCode::Integer9)]);
@@ -104,6 +120,9 @@ run_rules! {
     /// COMP-1 and COMP-2 are binary. Otherwise they are the hexadecimal ones
     /// of the mainframe, which are not supported.
     has_binary_floats: bool = "floating-point", |v| choice(v, &[("hexadecimal", false), ("binary", true)]);
+    shown: Shown = "display-numbers", |v| {
+        choice(v, &[("readable", Shown::Readable), ("digits-and-sign", Shown::DigitsAndSign), ("as-stored", Shown::AsStored)])
+    };
     /// DISPLAY shows COMP-5 items as the integers they are kept as, with the
     /// digits which fit in as many bytes. Otherwise with a decimal point.
     shows_native_integers: bool = "display-comp-5", |v| choice(v, &[("as-described", false), ("as-integer", true)]);

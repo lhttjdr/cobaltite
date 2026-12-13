@@ -52,10 +52,6 @@ Still open:
 
 - The other `-std` than `ibm` and `mf`, and 32-bit, have no rules. For these two:
   `--rules GC,GC+IBM` and `GC,GC+MF`.
-- Without a `VALUE`, items with `SIGN SEPARATE` start as zero with `-std=ibm` as well. With
-  `GC,GC+IBM` they are `LOW-VALUES`, like all others.
-- The bytes which `SYNCHRONIZED` leaves free are filled by cobc like what is next to them, such as with
-  spaces. `cobaltite run` has zeros there.
 
 ## TYPEDEF and SAME AS
 

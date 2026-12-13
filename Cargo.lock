@@ -451,6 +451,7 @@ dependencies = [
  "chrono",
  "cobaltite-ir",
  "cobaltite-parser",
+ "cobaltite-rules",
  "cobaltite-runtime",
  "cobaltite-semantics",
 ]

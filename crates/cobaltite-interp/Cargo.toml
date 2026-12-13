@@ -11,5 +11,6 @@ cobaltite-ir = { path = "../cobaltite-ir" }
 cobaltite-runtime = { path = "../cobaltite-runtime" }
 
 [dev-dependencies]
+cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-parser = { path = "../cobaltite-parser" }
 cobaltite-semantics = { path = "../cobaltite-semantics" }
