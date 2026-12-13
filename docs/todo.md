@@ -32,8 +32,8 @@ Still open:
 - `OCCURS DEPENDING ON` is not compared with the compiler.
 - `-std=ibm`, `-std=mf` and others store binary items in other sizes. There is
   no option for them, nor for 32-bit.
-- Nobody has looked at the choice "GnuCOBOL (64-bit)" in the desktop application
-  yet; only its types were checked.
+- "GnuCOBOL (64-bit)" is in the compiler list of the desktop application, but nobody
+  has selected it there and looked at the layouts yet.
 
 ## Small gaps of the command line and the desktop application
 
