@@ -7,25 +7,168 @@ Being an *island* parser, Koopa parses what its grammar knows ("land") and
 skips what it does not ("water"). It reads single source files without needing
 their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 
-## What it does
+## Features
 
-- Parses fixed, free, variable and TANDEM (HP NonStop) format COBOL into syntax
-  trees; writes them as XML; queries them with XPath 1.0.
-- Knows the syntax of IBM Enterprise COBOL, ISO 2002, GnuCOBOL, Micro Focus
-  (managed code included) and HP NonStop COBOL, all in one grammar.
+### Parsing
+
+- Fixed, free, variable and TANDEM (HP NonStop) format, to syntax trees, XML
+  and XPath 1.0 queries.
+- One grammar for IBM Enterprise COBOL, ILE, Micro Focus (managed code
+  included), GnuCOBOL, ACUCOBOL-GT, RM/COBOL, Fujitsu NetCOBOL, Hitachi
+  COBOL2002, HP NonStop and ISO COBOL.
+- Expands `COPY` (with `REPLACING`), `REPLACE` and `EXEC SQL INCLUDE`, if asked,
+  and follows conditional compilation.
 - Tells which text it had to skip because the grammar does not know it.
-- Expands `COPY` (with `REPLACING`), `REPLACE` and `EXEC SQL INCLUDE`, if asked.
-- Works out record layouts: the offset and length of every data item, following
-  the storage rules of IBM Enterprise COBOL (default), Micro Focus COBOL,
-  Fujitsu NetCOBOL or Hitachi COBOL2002.
-- Resolves names: what every data, file, section and paragraph name stands for,
-  and which are undefined or ambiguous.
-- Desktop application: source with outline and parse tree, go to definition,
-  find references, layouts, XPath, and an overview of whole folders.
+- Strict mode: warns about syntax which the chosen dialect does not have. See
+  [Dialects](#dialects).
+- Sources in UTF-8, GBK, Shift_JIS and other encodings.
+
+### Analysis
+
+- Record layouts: the offset and length of every data item, by the storage rules
+  of IBM Enterprise COBOL (default), Micro Focus, Fujitsu NetCOBOL, Hitachi
+  COBOL2002 or GnuCOBOL.
+- Names: what every data, file, section and paragraph name stands for, and which
+  are undefined or ambiguous.
+- Flow of control: `PERFORM`, `GO TO`, falling through, and code which is never
+  executed.
+- Use of data: where items are set and used, values which are never used, and
+  items which are used without having a value.
+- Calls between programs: whether the arguments of `CALL` fit the `USING` of the
+  program, and what it does with them.
+- Executes programs (`koopa run`), by the rules of IBM but with ASCII instead of
+  EBCDIC characters: arithmetic, `STRING`, `UNSTRING`, `INSPECT`, sequential files,
+  and `CALL` between the given sources. What is [missing](#in-progress) is
+  reported, and then nothing is executed.
+
+### Desktop application
+
+- Opens a folder as a project, proposes a `koopa.toml` for it, indexes all
+  programs, and does so again when they change.
+- Overview of the project: problems, skipped code, missing copybooks, columns of
+  your own by XPath, export to CSV.
+- Source with the text of copybooks in place, COBOL's columns and areas, outline,
+  syntax tree, tokens and grammar rules.
+- Go to definition, references, callers of a program, users of a copybook, and
+  search for names in the whole project.
+- Record layouts, problems, XPath, and diagrams of the flow of control and of
+  the flow of data: files, tables, CICS resources, IMS segments and programs.
+- Built-in copybooks for CICS, Db2, Pro\*COBOL, HiRDB, IBM MQ, OpenTP1 and
+  Language Environment, for when the vendor's are not at hand.
+- In English, Japanese and Chinese; light and dark.
+
+### In progress
+
+Not finished, and may be missing from the version you have:
+
+- Executing programs: indexed and relative files, `SORT`, declaratives, records of
+  variable length, `OCCURS DEPENDING ON`, `ACCEPT`, intrinsic functions, and
+  `EXTERNAL` and `GLOBAL` data are not supported yet.
+- Versions of the ISO standard in strict mode: 1985, 2002, 2014 and 2023.
+
+### Compared with the Java version
+
+| | Java Koopa | This port |
+| --- | --- | --- |
+| Island parser, grammars in `.kg` files | yes | yes, also with changed grammars without compiling |
+| Formats | fixed, free, variable | also TANDEM |
+| `COPY`, `REPLACE`, `EXEC SQL INCLUDE` | yes | yes |
+| Conditional compilation | no | yes |
+| XML and XPath | yes; XPath in the GUI | yes, also on the command line |
+| Viewer with outline, syntax tree, batch overview, CSV | yes | yes |
+| Dialects told apart, strict mode | no | yes |
+| Record layouts, names, flow of control, use of data | no | yes |
+| Built-in copybooks | no | yes |
+| Projects with an index, definitions and references | no | yes |
+| Debug window: a recorded parse with its grammar trace and stack | yes | no |
+| Log levels for parts of the parser | yes | no |
+| Opening the GUI with a file and options from the command line | yes | no |
+
+Results are compared with those of the Java version, see [Tests](#tests).
+
+All features, with what is supported of each and where, are listed in
+[docs/compatibility.md](docs/compatibility.md).
+
+### What to rely on
 
 What cannot be known for sure, for instance because a copybook is missing, is
 reported as uncertain rather than guessed. The layouts follow the compilers'
-documentation; they have not been compared with the output of the compilers.
+documentation; only those of GnuCOBOL were compared with its compiler.
+What is known of each dialect, and from where, is under [Dialects](#dialects).
+The desktop application has only been run on Windows 11.
+
+## Dialects
+
+Sources of all dialects are parsed, whatever dialect is chosen. The choice
+matters for strict mode and for record layouts:
+
+| Dialect ([versions](#versions)) | `--dialect` | Strict mode | Reserved words | Record layouts |
+| --- | --- | --- | --- | --- |
+| IBM Enterprise COBOL for z/OS | `IBM` (default) | yes | yes | yes |
+| IBM ILE COBOL | `ILE` | yes | yes | no |
+| Micro Focus | `MF` | yes | no | yes |
+| GnuCOBOL | `GC` | yes | yes | yes, 64-bit |
+| ACUCOBOL-GT | `ACU` | yes | no | no |
+| RM/COBOL | `RM` | yes | no | no |
+| Fujitsu NetCOBOL | `FUJITSU`, `FUJITSU64` | yes | no | yes, 32 and 64-bit |
+| Hitachi COBOL2002 | `HITACHI`, `HITACHI64` | yes | no | yes, 32 and 64-bit |
+| HP NonStop COBOL | `TANDEM` | yes | yes | no |
+| ISO standard COBOL | `ISO` | yes | no | no |
+
+- **Strict mode** objects only to syntax which is known to be missing from a
+  dialect, so no warning does not prove that a program compiles. Little is known
+  of what only RM/COBOL and ACUCOBOL-GT have or lack.
+- **Reserved words**: whether strict mode also reports names which the dialect
+  reserves.
+- **Record layouts**: `koopa layout` refuses dialects without storage rules.
+  `koopa check` then uses the nearest ones: those of Micro Focus for ACUCOBOL-GT
+  and RM/COBOL, and those of IBM for the others.
+- Projects (`koopa.toml`) and the desktop application only offer the dialects
+  with record layouts.
+
+### Syntax beyond common COBOL
+
+Some of what the grammar knows of each. Other dialects may have some of it too:
+
+| Dialect | Examples |
+| --- | --- |
+| IBM Enterprise COBOL | `VOLATILE`, `POINTER-31` and `POINTER-32`, UTF-8 items (`PIC U`) |
+| IBM ILE COBOL | `LIKE`, `INDICATORS`, `FORMAT` and `STARTING AT LINE` for displays, null maps, commitment control |
+| Micro Focus | managed COBOL: classes, methods, enums, `TRY`; `START ... WHILE LIKE` |
+| GnuCOBOL | `SWITCH`es, `CALL-CONVENTION`, `FLOAT-DECIMAL` and `FLOAT-BINARY` items |
+| ACUCOBOL-GT | `DISPLAY MESSAGE BOX`, handles, threads, `MASS-UPDATE` |
+| Fujitsu NetCOBOL | `BASED-STORAGE` and `CONSTANT SECTION`, `P->X`, `CHARACTER TYPE`, `NC"..."` |
+| Hitachi COBOL2002 | `WINDOW` and `SUBSCHEMA SECTION`, CSV and RDB files, OLE objects, `ND"..."` |
+| HP NonStop | TANDEM format, `RECEIVE-CONTROL`, `CHECKPOINT`, `EXTENDED-STORAGE SECTION`, `NATIVE-2`, `-4`, `-8` |
+
+Many more are in `crates/koopa-semantics/tests/understood`.
+
+### SQL, CICS and other products
+
+| Product | What is known | Setting |
+| --- | --- | --- |
+| CICS | `EXEC CICS`; the EIB fields and `DFHCOMMAREA`; copybooks `DFHAID`, `DFHBMSCA` | none needed |
+| Db2 for z/OS | `EXEC SQL`; items with `SQL TYPE IS`; copybooks `SQLCA`, `SQLDA` | `sql = "db2"` |
+| Oracle Pro\*COBOL | `EXEC SQL`; `VARYING` strings; copybooks `SQLCA`, `ORACA` | `sql = "oracle"` |
+| Hitachi HiRDB | `EXEC SQL`; the SQLCA which its preprocessor adds; copybooks `SQLDA`, `SQLCSNA` | `sql = "hirdb"` |
+| IBM MQ | copybooks `CMQV`, `CMQMD`, `CMQOD`, `CMQGMO`, `CMQPMO` and others | none needed |
+| Language Environment, COBOL run-time | copybooks `CEEIGZCT`, `IGZIGZCT` | none needed |
+| OpenTP1 | copybooks of XATMI and TX, such as `TPSTATUS` and `TXINFDEF` | none needed |
+
+The copybooks and settings belong to projects in the desktop application; the
+command line does not have them. They were written after the vendors' public
+documentation, and those in a project's own folders always come first.
+
+### Versions
+
+There is no choice of a version or standard yet: there is one set of syntax for
+each dialect, put together from its manuals, so strict mode does not tell whether
+an older release already had something. Which versions these are, what was
+compared with a compiler, and what is supported of each feature is listed in
+[docs/compatibility.md](docs/compatibility.md).
+
+The layouts of GnuCOBOL are those of version 3.2 with its default configuration;
+`-std=ibm`, `-std=mf` and others store binary items in other sizes.
 
 ## Command line
 
@@ -80,8 +223,8 @@ a `COPY` statement) and [issue 15](https://github.com/krisds/koopa/issues/15)
 (`XML GENERATE` phrases, and subscripts in function arguments), and for the
 issues in `crates/koopa-parser/tests/issues.rs`. Much syntax was added which
 Koopa skips as water; `crates/koopa-semantics/tests/understood` has examples of
-it. The syntax of the dialects was taken from their manuals, and has not been
-compared with what the compilers accept.
+it. The syntax of the dialects was taken from their manuals. Only for GnuCOBOL was
+it compared with what the compiler accepts.
 
 All dialects share the grammar, and everything gets parsed whatever the dialect.
 The grammar marks what not all of them have: `%only(MF GC)` or `%except(IBM)`
@@ -107,6 +250,8 @@ Sources are read as UTF-8. For others pass `--encoding` (`GBK`, `Shift_JIS`,
 | `koopa-parser` | The COBOL parser with preprocessing: start here to use Koopa as a library |
 | `koopa-xpath` | XPath 1.0 on syntax trees |
 | `koopa-semantics` | Data items, record layouts, name resolution |
+| `koopa-project` | Projects: `koopa.toml`, and the index of their programs |
+| `koopa-ir`, `koopa-interp`, `koopa-runtime` | Executing programs: intermediate representation, interpreter, arithmetic and `MOVE` |
 | `koopa-stage` | Runs the grammar tests (`.stage` files) |
 | `koopa-cli` | The `koopa` command |
 | `koopa-api`, `koopa-backend` | What the desktop application talks to |
