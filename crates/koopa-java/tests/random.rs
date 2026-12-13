@@ -1,0 +1,258 @@
+//! Random programs, which have to do the same in Java as with the interpreter.
+//! KOOPA_FUZZ says how many of each kind there are, and KOOPA_SEED where to
+//! start.
+
+mod common;
+
+use common::{check_all, source};
+
+struct Random(u64);
+
+impl Random {
+    fn below(&mut self, n: u64) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut x = self.0;
+        x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        (x ^ (x >> 31)) % n
+    }
+
+    fn one<'a>(&mut self, all: &[&'a str]) -> &'a str {
+        all[self.below(all.len() as u64) as usize]
+    }
+}
+
+fn check(what: &str, one: fn(&mut Random, String) -> String) {
+    let number = |name: &str, otherwise| std::env::var(name).ok().and_then(|n| n.parse().ok()).unwrap_or(otherwise);
+    let (count, seed) = (number("KOOPA_FUZZ", 8), number("KOOPA_SEED", 1));
+    let make = |i: u64| one(&mut Random(i.wrapping_mul(0x1234_5678_9ABC_DEF1)), format!("F{i}"));
+    check_all(what, &(seed..seed + count).map(make).collect::<Vec<_>>());
+}
+
+// -- data ---------------------------------------------------------------------
+
+const NUMBERS: u64 = 12;
+const EDITED: [&str; 15] = [
+    "ZZZ9", "-(5)9", "+(4)9.99", "$$,$$9.99", "ZZ,ZZ9.99CR", "***,**9.9-", "Z(5)", "9(3).99", "ZZ.99DB", "+++,+++",
+    "$ZZ,ZZZ.ZZ", "**.**", "9B9B9", "-9(4)", "ZZ9/99",
+];
+
+fn literal(r: &mut Random, digits: u64, scale: u64, signed: bool) -> String {
+    let used = 1 + r.below(digits);
+    let digit = |i| if i < digits - used { '0' } else { (b'0' + r.below(10) as u8) as char };
+    let mut text: String = (0..digits).map(digit).collect();
+    if scale > 0 {
+        text.insert(text.len() - scale as usize, '.');
+        if text.starts_with('.') {
+            text.insert(0, '0');
+        }
+    }
+    if signed && r.below(2) == 0 { format!("-{text}") } else { text }
+}
+
+#[test]
+fn data() {
+    check("data", |r, name| {
+        let (mut data, mut scales) = (String::new(), Vec::new());
+        for i in 0..NUMBERS {
+            let usage = r.one(&["", "", "SIGN LEADING SEPARATE", "COMP-3", "COMP-3", "COMP", "COMP-5"]);
+            let digits = if usage == "COMP-5" { 5 + r.below(5) } else { 1 + r.below(14) };
+            let scale = if r.below(2) == 0 { 0 } else { r.below(digits + 1).min(6) };
+            // Those of the interpreter wrap around in all sizes.
+            let signed = usage == "COMP-5" || usage.starts_with("SIGN") || r.below(3) > 0;
+            let sign = if signed { "S" } else { "" };
+            let before = if digits > scale { format!("9({})", digits - scale) } else { String::new() };
+            let after = if scale > 0 { format!("V9({scale})") } else { String::new() };
+            let scale = if usage == "COMP-5" { 0 } else { scale };
+            let after = if usage == "COMP-5" { String::new() } else { after };
+            let before = if usage == "COMP-5" { format!("9({digits})") } else { before };
+            let value = literal(r, digits, scale, signed);
+            data += &format!("01 N{i} PIC {sign}{before}{after} {usage} VALUE {value}.\n");
+            scales.push(scale);
+        }
+        let sizes: Vec<u64> = (0..4).map(|_| 1 + r.below(12)).collect();
+        for (i, size) in sizes.iter().enumerate() {
+            let right = if i == 3 { " JUSTIFIED RIGHT" } else { "" };
+            data += &format!("01 X{i} PIC X({size}){right} VALUE SPACES.\n");
+        }
+        for (i, e) in EDITED.iter().enumerate() {
+            data += &format!("01 E{i} PIC {e} VALUE SPACES.\n");
+        }
+        data += "01 G.\n 05 GA PIC X(4) VALUE 'A B'.\n 05 GB PIC X(3) VALUE SPACES.\n 05 GC PIC XXBX VALUE SPACES.\n";
+        let mut s = String::new();
+        for line in 0..80 {
+            let mut any = || r.below(NUMBERS);
+            let (a, b, c, t) = (any(), any(), any(), any());
+            let rounded = r.one(&["", " ROUNDED"]);
+            let digits = 1 + r.below(6);
+            let scale = r.below(digits.min(3) + 1);
+            let number = literal(r, digits, scale, true);
+            let error = r.one(&["", "", " ON SIZE ERROR DISPLAY 'SIZE'", " ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY 'FINE'"]);
+            // Not for COMP-5.
+            let is_native = |i: u64| data.contains(&format!("01 N{i} PIC S9(")) && data.lines().any(|l| l.starts_with(&format!("01 N{i} ")) && l.contains("COMP-5"));
+            let error = if is_native(t) { "" } else { error };
+            let size_error = if is_native(t) { "" } else { " ON SIZE ERROR DISPLAY 'SIZE'" };
+            let relation = r.one(&["<", "<=", "=", ">", ">=", "NOT ="]);
+            let (x, y, e) = (r.below(4), r.below(4), r.below(EDITED.len() as u64));
+            let (statement, shown) = match r.below(18) {
+                0 | 1 => (format!("MOVE N{a} TO N{t}"), format!("N{t}")),
+                2 => (format!("MOVE {number} TO N{t}"), format!("N{t}")),
+                3 | 4 => (format!("MOVE N{a} TO E{e}"), format!("E{e}")),
+                5 => {
+                    let n = format!("N{a}");
+                    let texts = ["'AbC'", "'123'", "X1", "X3", "ZERO", "ALL 'xy'", "GC", "E4", "GA(2:2)"];
+                    let from = if scales[a as usize] == 0 { n.as_str() } else { r.one(&texts) };
+                    (format!("MOVE {from} TO X{x}"), format!("X{x}"))
+                }
+                6 => (format!("ADD N{a} N{b} TO N{t}{rounded}{error} END-ADD"), format!("N{t}")),
+                7 => (format!("SUBTRACT N{a} FROM N{b} GIVING N{t}{rounded}{error} END-SUBTRACT"), format!("N{t}")),
+                8 => (format!("MULTIPLY N{a} BY N{b} GIVING N{t}{rounded}{error} END-MULTIPLY"), format!("N{t}")),
+                9 if size_error.is_empty() => ("CONTINUE".into(), format!("N{t}")),
+                9 => (format!("DIVIDE N{a} BY N{b} GIVING N{t}{rounded}{size_error} END-DIVIDE"), format!("N{t}")),
+                10 => (format!("COMPUTE N{t}{rounded} = N{a} + N{b} - {number}{error} END-COMPUTE"), format!("N{t}")),
+                11 => (format!("COMPUTE N{t}{rounded} = (N{a} - {number}) * 3 / 7{error} END-COMPUTE"), format!("N{t}")),
+                12 => (format!("ADD N{a} N{b} GIVING E{e}{rounded}"), format!("E{e}")),
+                13 => {
+                    (format!("IF N{a} {relation} N{b} OR N{c} AND N{t} > N{a} DISPLAY 'YES' ELSE DISPLAY 'NO' END-IF"), format!("N{t}"))
+                }
+                14 => (format!("IF X{x} {relation} X{y} DISPLAY 'YES' ELSE DISPLAY 'NO' END-IF"), format!("X{x}")),
+                15 => (format!("MOVE {} TO {}", r.one(&["G", "X1", "SPACES", "'abcdefghijklm'"]), r.one(&["G", "X2", "GC", "GB"])), "G '|' X2".into()),
+                16 => {
+                    let size = sizes[x as usize];
+                    let start = 1 + r.below(size);
+                    let length = 1 + r.below(size - start + 1);
+                    let part = format!("X{x}({start}:{length})");
+                    if r.below(2) == 0 {
+                        (format!("MOVE {} TO {part}", r.one(&["'ab'", "X1", "G", "'z'"])), format!("X{x}"))
+                    } else {
+                        (format!("MOVE {part} TO X{y}"), format!("X{y} '|' {part}"))
+                    }
+                }
+                _ => (format!("IF G {relation} X{x} OR GC = 'a' DISPLAY 'YES' ELSE DISPLAY 'NO' END-IF"), "G".into()),
+            };
+            s += &format!("  {statement}\n  DISPLAY '{line}:' {shown} '|'\n");
+        }
+        source(&name, &data, &format!("{s}  STOP RUN."))
+    });
+}
+
+// -- control ------------------------------------------------------------------
+
+struct Control<'r> {
+    r: &'r mut Random,
+    /// How many paragraphs there are.
+    count: u64,
+    /// The inline PERFORMs we are in.
+    loops: u32,
+    shown: u32,
+}
+
+impl Control<'_> {
+    fn paragraph(&mut self) -> String {
+        format!("P{}", self.r.below(self.count))
+    }
+
+    fn condition(&mut self) -> String {
+        let n = self.r.below(5);
+        let item = self.r.one(&["I", "J", "A", "C"]);
+        match self.r.below(5) {
+            0 => format!("{item} > {n} AND C < 40"),
+            1 => "ODD".into(),
+            2 => format!("NOT ODD OR {item} = {n}"),
+            _ => format!("{item} {} {n}", self.r.one(&["=", "<", ">", "NOT ="])),
+        }
+    }
+
+    fn statements(&mut self, depth: u32) -> String {
+        (0..1 + self.r.below(3)).map(|_| self.statement(depth) + "\n").collect()
+    }
+
+    fn statement(&mut self, depth: u32) -> String {
+        self.shown += 1;
+        let show = format!("DISPLAY '{}:' I J A", self.shown);
+        let limit = "ADD 1 TO C IF C > 60 DISPLAY 'LIMIT' STOP RUN END-IF";
+        let kind = if depth == 0 { self.r.below(9) } else { self.r.below(17) };
+        match kind {
+            0 | 1 => show,
+            2 => format!("ADD {} TO A", 1 + self.r.below(3)),
+            3 => format!("PERFORM {}", self.paragraph()),
+            4 => {
+                let (a, b) = (self.r.below(self.count), self.r.below(self.count));
+                format!("PERFORM P{} THRU P{}", a.min(b), a.max(b))
+            }
+            5 => format!("IF {} GO TO {} END-IF", self.condition(), self.paragraph()),
+            6 if self.loops > 0 => format!("IF {} {} END-IF", self.condition(), self.r.one(&["EXIT PERFORM", "EXIT PERFORM CYCLE"])),
+            6 => format!("IF {} EXIT PARAGRAPH END-IF", self.condition()),
+            7 => format!("IF {} NEXT SENTENCE END-IF", self.condition()),
+            8 => format!("PERFORM {} {} TIMES", self.paragraph(), 1 + self.r.below(2)),
+            9 | 10 => {
+                let (c, yes) = (self.condition(), self.statements(depth - 1));
+                if self.r.below(2) == 0 {
+                    format!("IF {c} {yes} END-IF")
+                } else {
+                    format!("IF {c} {yes} ELSE {} END-IF", self.statements(depth - 1))
+                }
+            }
+            11 => {
+                let (one, two, other) = (self.statements(depth - 1), self.statements(depth - 1), self.statements(depth - 1));
+                match self.r.below(2) {
+                    0 => format!("EVALUATE A WHEN 1 WHEN 3 {one} WHEN 4 {two} WHEN OTHER {other} END-EVALUATE"),
+                    _ => format!("EVALUATE TRUE WHEN ODD {one} WHEN A > 4 AND J < 3 {two} END-EVALUATE"),
+                }
+            }
+            12 => {
+                let targets: Vec<String> = (0..2 + self.r.below(2)).map(|_| self.paragraph()).collect();
+                format!("GO TO {} DEPENDING ON {}", targets.join(" "), self.r.one(&["I", "J", "A"]))
+            }
+            _ => {
+                self.loops += 1;
+                let body = format!("{limit} {}", self.statements(depth - 1));
+                self.loops -= 1;
+                let (a, b) = if self.r.below(2) == 0 { ("I", "J") } else { ("J", "I") };
+                let n = 1 + self.r.below(4);
+                let phrase = match self.r.below(6) {
+                    0 => format!("{n} TIMES"),
+                    1 => format!("WITH TEST AFTER UNTIL A > {n}"),
+                    2 => format!("UNTIL A > {n}"),
+                    3 => format!("VARYING {a} FROM 1 BY 1 UNTIL {a} > {n} AFTER {b} FROM {a} BY 1 UNTIL {b} > 2"),
+                    _ => format!("VARYING {a} FROM {} BY {} UNTIL {a} > {n}", self.r.one(&["0", "1", b]), 1 + self.r.below(2)),
+                };
+                format!("PERFORM {phrase} {body} END-PERFORM")
+            }
+        }
+    }
+}
+
+#[test]
+fn control() {
+    check("control", |r, name| {
+        let data = "01 I PIC 9 VALUE 0.\n01 J PIC 9 VALUE 0.\n01 A PIC 99 VALUE 0.\n 88 ODD VALUES 1 3 5 7 9 11 13 15.\n01 C PIC 9(3) VALUE 0.";
+        let count = 2 + r.below(6);
+        let has_sections = r.below(3) == 0;
+        let mut s = Control { r, count, loops: 0, shown: 0 };
+        let mut text = if s.r.below(3) == 0 { s.statements(1).replace("EXIT PARAGRAPH", "NEXT SENTENCE") + ".\n" } else { String::new() };
+        for p in 0..count {
+            if has_sections && (p == 0 || s.r.below(3) == 0) {
+                text += &format!("S{p} SECTION.\n");
+            }
+            text += &format!("P{p}.\n");
+            // Often there is nothing in the paragraph at the end of a range.
+            if s.r.below(5) == 0 {
+                text += "EXIT.\n";
+                continue;
+            }
+            text += &format!("ADD 1 TO C IF C > 60 DISPLAY 'LIMIT' STOP RUN END-IF DISPLAY 'P{p}'.\n");
+            for _ in 0..1 + s.r.below(3) {
+                text += &format!("{}.\n", s.statements(2));
+            }
+            if s.r.below(4) == 0 {
+                let end = match s.r.below(3) {
+                    0 => format!("GO TO {}.\n", s.paragraph()),
+                    _ => "STOP RUN.\n".into(),
+                };
+                text += &end;
+            }
+        }
+        source(&name, data, &text)
+    });
+}

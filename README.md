@@ -43,6 +43,11 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   `ACCEPT`, common intrinsic functions, tables of variable length, sequential
   files, and `CALL` between the given sources. What is [missing](#in-progress) is
   reported, and then nothing is executed.
+- Translates programs to Java (`koopa java`) which is meant to be read and
+  maintained: paragraphs become methods, groups classes, and comments are kept.
+  This is for calculations, conditions, loops, paragraphs and `DISPLAY`, by the
+  rules of IBM; [what is supported](docs/compatibility.md#translating-to-java).
+  Notes tell where the program can lose digits.
 
 ### Desktop application
 
@@ -255,6 +260,7 @@ Sources are read as UTF-8. For others pass `--encoding` (`GBK`, `Shift_JIS`,
 | `koopa-semantics` | Data items, record layouts, name resolution |
 | `koopa-project` | Projects: `koopa.toml`, and the index of their programs |
 | `koopa-ir`, `koopa-interp`, `koopa-runtime` | Executing programs: intermediate representation, interpreter, arithmetic and `MOVE` |
+| `koopa-java` | Translating programs to Java |
 | `koopa-stage` | Runs the grammar tests (`.stage` files) |
 | `koopa-cli` | The `koopa` command |
 | `koopa-api`, `koopa-backend` | What the desktop application talks to |

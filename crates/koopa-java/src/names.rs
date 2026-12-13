@@ -1,0 +1,114 @@
+//! Names for Java.
+
+use std::collections::HashSet;
+
+const RESERVED: [&str; 61] = [
+    "abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class", "const", "continue", "default",
+    "do", "double", "else", "enum", "extends", "false", "final", "finally", "float", "for", "goto", "if", "implements",
+    "import", "instanceof", "int", "interface", "long", "native", "new", "null", "package", "private", "protected",
+    "public", "record", "return", "short", "static", "strictfp", "super", "switch", "synchronized", "this", "throw",
+    "throws", "transient", "true", "try", "var", "void", "volatile", "while", "yield", "args", "program", "_", "sealed",
+    "permits",
+];
+
+/// Prefixes which only tell that it is working storage, and nothing to a
+/// reader of Java.
+const PREFIXES: [&str; 4] = ["WS-", "LS-", "WK-", "W-"];
+
+/// The words of a name. Numbers in front, as in `1000-INIT`, go to the end.
+fn words(name: &str) -> Vec<String> {
+    let clean: String = name.chars().map(|c| if c.is_alphanumeric() { c } else { '-' }).collect();
+    let mut words: Vec<String> = clean.split('-').filter(|w| !w.is_empty()).map(str::to_lowercase).collect();
+    let is_number = |w: &String| w.starts_with(|c: char| c.is_ascii_digit());
+    if let Some(n) = words.iter().position(|w| !is_number(w)) {
+        words.rotate_left(n);
+    }
+    words
+}
+
+fn capital(word: &str) -> String {
+    let mut chars = word.chars();
+    chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default()
+}
+
+fn with_letter(name: String, letter: &str) -> String {
+    if name.starts_with(char::is_alphabetic) { name } else { format!("{letter}{name}") }
+}
+
+/// `CustomerRecord`
+pub(crate) fn class_name(name: &str) -> String {
+    with_letter(words(name).iter().map(|w| capital(w)).collect(), "P")
+}
+
+/// `customerRecord`
+pub(crate) fn camel(name: &str) -> String {
+    let words = words(name);
+    let out = words.iter().enumerate().map(|(i, w)| if i == 0 { w.clone() } else { capital(w) }).collect();
+    with_letter(out, "p")
+}
+
+/// `CUSTOMER_RECORD`
+pub(crate) fn constant(name: &str) -> String {
+    with_letter(words(name).join("_").to_uppercase(), "P_")
+}
+
+pub(crate) fn without_prefix(name: &str) -> &str {
+    PREFIXES.iter().find_map(|p| name.strip_prefix(p)).filter(|n| !n.is_empty()).unwrap_or(name)
+}
+
+/// The first word which all of several names have, with the hyphen: the fields
+/// of a class do not need it. Nothing if there would not be a name any more.
+pub(crate) fn common_prefix<'n>(names: &[&'n str]) -> &'n str {
+    let Some(end) = names.first().filter(|_| names.len() > 1).and_then(|n| n.find('-')) else { return "" };
+    let prefix = &names[0][..=end];
+    let is_common = |n: &&str| n.strip_prefix(prefix).is_some_and(|rest| rest.starts_with(|c: char| c.is_alphabetic()));
+    if names.iter().all(is_common) { prefix } else { "" }
+}
+
+/// Names which have to be different from each other.
+#[derive(Clone, Default, Debug)]
+pub(crate) struct Scope(HashSet<String>);
+
+impl Scope {
+    pub fn with(names: &[&str]) -> Scope {
+        Scope(names.iter().map(|n| n.to_string()).collect())
+    }
+
+    fn is_free(&self, name: &str) -> bool {
+        !self.0.contains(name) && !RESERVED.contains(&name)
+    }
+
+    /// The name, or one like it if it is taken.
+    pub fn add(&mut self, name: &str) -> String {
+        let free = std::iter::once(name.to_string())
+            .chain((2..).map(|i| format!("{name}{i}")))
+            .find(|n| self.is_free(n))
+            .expect("there is always another number");
+        self.0.insert(free.clone());
+        free
+    }
+
+    /// The name of an item, if possible without its prefix.
+    pub fn add_item(&mut self, name: &str) -> String {
+        let short = camel(without_prefix(name));
+        if self.is_free(&short) { self.add(&short) } else { self.add(&camel(name)) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names() {
+        assert_eq!(camel("CALC-TOTAL"), "calcTotal");
+        assert_eq!(camel("1000-INIT-FILES"), "initFiles1000");
+        assert_eq!(camel("100"), "p100");
+        assert_eq!(class_name("PAY01"), "Pay01");
+        assert_eq!(constant("2000-READ"), "READ_2000");
+        let mut s = Scope::default();
+        assert_eq!(s.add_item("WS-COUNT"), "count");
+        assert_eq!(s.add_item("COUNT"), "count2");
+        assert_eq!(s.add_item("WS-CLASS"), "wsClass");
+    }
+}

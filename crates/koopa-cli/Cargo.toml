@@ -15,6 +15,7 @@ koopa-cobol = { path = "../koopa-cobol" }
 koopa-grammars = { path = "../koopa-grammars" }
 koopa-interp = { path = "../koopa-interp" }
 koopa-ir = { path = "../koopa-ir" }
+koopa-java = { path = "../koopa-java" }
 koopa-parser = { path = "../koopa-parser" }
 koopa-semantics = { path = "../koopa-semantics" }
 koopa-xpath = { path = "../koopa-xpath" }
