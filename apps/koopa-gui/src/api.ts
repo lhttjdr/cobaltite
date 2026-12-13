@@ -209,10 +209,38 @@ export interface FlowLink {
   reached: boolean;
 }
 
+export type StoreKind = "file" | "sortfile" | "cicsfile" | "table" | "cursor" | "dynamicsql" | "queue" | "container"
+  | "segment" | "map" | "terminal" | "program" | "sqlprocedure" | "transaction";
+
+/** Something outside of a program which holds or takes data. */
+export interface DataStore {
+  kind: StoreKind;
+  /** May be empty. */
+  name: string;
+  /** What a file is assigned to, or the channel of a container. */
+  detail: string;
+  place: Place | null;
+}
+
+/** Between a section or paragraph and a store. Neither way if only control goes there. */
+export interface DataTransfer {
+  /** In `ProgramFlow.nodes` and `stores`. */
+  node: number;
+  store: number;
+  reads: boolean;
+  writes: boolean;
+  /** It is not known what the program which is called does: it may be less. */
+  unsure: boolean;
+  places: Place[];
+  reached: boolean;
+}
+
 export interface ProgramFlow {
   program: string;
   nodes: FlowNode[];
   links: FlowLink[];
+  stores: DataStore[];
+  transfers: DataTransfer[];
   /** If not, there may be more links. */
   complete: boolean;
 }

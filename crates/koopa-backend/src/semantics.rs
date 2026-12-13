@@ -5,11 +5,13 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use koopa_api::{
-    DefinitionInfo, Dialect as ApiDialect, FlowKind, FlowLink, FlowNode, LayoutRow, Message, NameUse, Place, ProgramFlow,
-    ProgramLayout, Semantics, Severity, SqlPrecompiler,
+    DataStore, DataTransfer, DefinitionInfo, Dialect as ApiDialect, FlowKind, FlowLink, FlowNode, LayoutRow, Message, NameUse, Place, ProgramFlow,
+    ProgramLayout, Semantics, Severity, SqlPrecompiler, StoreKind as ApiStore,
 };
 use koopa_core::trees::Tree;
+use koopa_semantics::calls::{passed, Passed, Settled};
 use koopa_semantics::chart::LinkKind;
+use koopa_semantics::dataflow::{self, Context, StoreKind};
 use koopa_semantics::{
     analyze, cics, hirdb, text_of, Certainty, Definition, Dialect, ItemId, Model, Options, Outcome, Procedure, Program, Section, Target,
 };
@@ -58,7 +60,15 @@ pub(crate) fn message(at: Place, certainty: Certainty, text: String) -> Message 
     }
 }
 
-pub fn semantics(retained: &Retained, dialect: ApiDialect) -> Semantics {
+/// What is needed for a file beside its syntax tree.
+pub struct Outside<'a> {
+    /// The programs in other files.
+    pub programs: &'a Settled,
+    /// See [`Context::parse_sql`].
+    pub parse_sql: &'a dyn Fn(&str) -> Option<Rc<Tree>>,
+}
+
+pub fn semantics(retained: &Retained, dialect: ApiDialect, outside: &Outside) -> Semantics {
     let started = Instant::now();
     let model = model(retained, dialect);
 
@@ -98,12 +108,15 @@ pub fn semantics(retained: &Retained, dialect: ApiDialect) -> Semantics {
         })
         .collect();
 
-    let flows = model.programs.iter().map(|p| flow(retained, p)).filter(|f| !f.nodes.is_empty()).collect();
+    let passed: Vec<Vec<Passed>> = passed(&model, outside.programs);
+    let context = |p: usize| Context { passed: &passed[p], parse_sql: outside.parse_sql };
+    let flows = (0..model.programs.len()).map(|p| flow(retained, &model.programs, p, &context(p))).filter(|f| !f.nodes.is_empty()).collect();
     let messages = messages(retained, &model);
     Semantics { definitions, uses, layouts, flows, messages, elapsed_ms: started.elapsed().as_millis() as u64 }
 }
 
-fn flow(retained: &Retained, p: &Program) -> ProgramFlow {
+fn flow(retained: &Retained, programs: &[Program], id: usize, context: &Context) -> ProgramFlow {
+    let p = &programs[id];
     let chart = p.chart();
     let nodes = chart.nodes.iter().map(|n| {
         let procedure = n.procedure.map(|i| &p.procedures[i]);
@@ -138,7 +151,47 @@ fn flow(retained: &Retained, p: &Program) -> ProgramFlow {
         places: l.statements.iter().map(|s| place(retained, s)).collect(),
         reached: l.reached,
     });
-    ProgramFlow { program: p.name.clone(), nodes, links: links.collect(), complete: p.flow.complete }
+    let data = dataflow::analyze(programs, id, context);
+    let stores = data.stores.iter().map(|s| DataStore {
+        kind: match s.kind {
+            StoreKind::File => ApiStore::File,
+            StoreKind::SortFile => ApiStore::SortFile,
+            StoreKind::CicsFile => ApiStore::CicsFile,
+            StoreKind::Table => ApiStore::Table,
+            StoreKind::Cursor => ApiStore::Cursor,
+            StoreKind::DynamicSql => ApiStore::DynamicSql,
+            StoreKind::Queue => ApiStore::Queue,
+            StoreKind::Container => ApiStore::Container,
+            StoreKind::Segment => ApiStore::Segment,
+            StoreKind::Map => ApiStore::Map,
+            StoreKind::Terminal => ApiStore::Terminal,
+            StoreKind::Program => ApiStore::Program,
+            StoreKind::SqlProcedure => ApiStore::SqlProcedure,
+            StoreKind::Transaction => ApiStore::Transaction,
+        },
+        name: s.name.clone(),
+        detail: s.detail.clone(),
+        place: s.node.as_ref().map(|n| place(retained, n)),
+    });
+    let transfers = data.transfers.iter().filter_map(|t| {
+        Some(DataTransfer {
+            node: chart.nodes.iter().position(|n| n.procedure == t.procedure)?,
+            store: t.store,
+            reads: t.reads,
+            writes: t.writes,
+            unsure: t.unsure,
+            places: t.statements.iter().map(|s| place(retained, s)).collect(),
+            reached: t.reached,
+        })
+    });
+    ProgramFlow {
+        program: p.name.clone(),
+        links: links.collect(),
+        stores: stores.collect(),
+        transfers: transfers.collect(),
+        nodes,
+        complete: p.flow.complete,
+    }
 }
 
 /// What is known about a name which is not declared, and who brings it.

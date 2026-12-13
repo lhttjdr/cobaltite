@@ -106,7 +106,25 @@ pub struct Effect {
     /// The same for the arguments it, or a part of it, is passed on as; with
     /// where in the parameter they start.
     pub extent_on: Vec<(ArgumentId, u64)>,
+    /// That it reads and writes is only what is possible: what it does is not
+    /// known.
+    pub is_guess: bool,
 }
+
+/// What other programs, or those they call, do with an argument.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Done {
+    pub reads: bool,
+    pub writes: bool,
+}
+
+/// For the arguments of a call. `None` if it is not known.
+pub type Passed = Vec<Option<Done>>;
+
+/// The programs which can be called from any file, by name, without what is in
+/// them: each says itself what others do for it. Names which several have are
+/// not in it.
+pub type Settled = HashMap<String, Unit<()>>;
 
 #[derive(Clone, Debug)]
 pub struct Parameter {
@@ -449,20 +467,40 @@ pub(crate) fn names_in_items(model: &Model, id: ProgramId) -> Vec<Vec<String>> {
         .iter()
         .filter_map(|r| if let Outcome::Resolved(t) = r.outcome { Some((Rc::as_ptr(&r.node), t)) } else { None })
         .collect();
+    let name = |text: String| text.trim().to_uppercase();
     let of = |call: &Call| -> Option<Vec<String>> {
         let identifier = call.place.child_named("identifier")?;
         if first_below(&identifier, "subscript").is_some() || first_below(&identifier, "referenceModifier").is_some() {
             return None;
         }
-        let (_, Target { program, definition }) = named(&targets, &identifier)?;
-        let owner = &model.programs[program];
-        match definition {
-            Definition::Constant(c) => Some(vec![unquoted(&owner.constants[c].value)?]),
-            Definition::Item(i) if program == id && p.flow.complete && p.gaps.is_empty() => literals(p, i),
-            _ => None,
-        }
+        let (_, target) = named(&targets, &identifier)?;
+        let mut names: Vec<String> = texts(&model.programs, id, target)?.into_iter().map(name).collect();
+        names.sort();
+        names.dedup();
+        Some(names)
     };
     p.calls.iter().map(|c| if c.to.is_empty() { of(c).unwrap_or_default() } else { c.to.clone() }).collect()
+}
+
+/// What is in a literal, as it is written.
+pub(crate) fn text_in(literal: &str) -> Option<String> {
+    let quote = literal.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+    let inner = literal.strip_prefix(quote)?.strip_suffix(quote)?;
+    let twice: String = [quote, quote].iter().collect();
+    let rest = inner.replace(&twice, "");
+    // More than one literal, as in 'A' & 'B'.
+    (!rest.contains(quote)).then(|| inner.replace(&twice, &quote.to_string()))
+}
+
+/// The texts which something can stand for in a program. `None` if these are
+/// not all known. Needs [`Program::uses`].
+pub(crate) fn texts(programs: &[Program], id: ProgramId, of: Target) -> Option<Vec<String>> {
+    let (owner, p) = (&programs[of.program], &programs[id]);
+    match of.definition {
+        Definition::Constant(c) => Some(vec![text_in(&owner.constants[c].value)?]),
+        Definition::Item(i) if of.program == id && p.flow.complete && p.gaps.is_empty() => literals(p, i),
+        _ => None,
+    }
 }
 
 /// The values an item can have, if all are literals.
@@ -473,7 +511,7 @@ fn literals(p: &Program, item: ItemId) -> Option<Vec<String>> {
         return None;
     }
     let mut out: Vec<String> = match &x.value {
-        Some(v) if !matches!(v.to_uppercase().as_str(), "SPACE" | "SPACES") => vec![unquoted(v)?],
+        Some(v) if !matches!(v.to_uppercase().as_str(), "SPACE" | "SPACES") => vec![text_in(v)?],
         _ => Vec::new(),
     };
     for u in uses::of_storage(p, item) {
@@ -484,15 +522,15 @@ fn literals(p: &Program, item: ItemId) -> Option<Vec<String>> {
                 let literal = s.child_named("moveStatement")?.child_named("literal")?;
                 let text = text_of(&literal);
                 if !matches!(text.to_uppercase().as_str(), "SPACE" | "SPACES") {
-                    out.push(unquoted(&text)?);
+                    out.push(text_in(&text)?);
                 }
             }
             _ => return None,
         }
     }
-    // A shorter item cuts the name off.
+    // A shorter item cuts the text off.
     let size = x.layout?.size as usize;
-    out.iter_mut().for_each(|n| *n = n.chars().take(size).collect::<String>().trim().to_string());
+    out.iter_mut().for_each(|n| *n = n.chars().take(size).collect::<String>().trim_end().to_string());
     out.sort();
     out.dedup();
     Some(out)
@@ -537,7 +575,7 @@ pub(crate) fn entry(p: &Program, header: &Header, effect: &dyn Fn(ItemId, StepId
 impl Effect {
     fn unknown() -> Effect {
         let yes = || Depends { always: true, on: Vec::new() };
-        Effect { reads: yes(), writes: yes(), ..Default::default() }
+        Effect { reads: yes(), writes: yes(), is_guess: true, ..Default::default() }
     }
 }
 
@@ -561,6 +599,8 @@ struct Does {
     needs: bool,
     /// See [`Effect::extent`].
     extent: u64,
+    /// See [`Effect::is_guess`].
+    is_guess: bool,
 }
 
 struct Linker<'a, P> {
@@ -573,19 +613,66 @@ struct Linker<'a, P> {
 /// Checks the calls between the programs of some files, each with its units.
 /// Gives what there is to report for each of the files.
 pub fn link<P: Clone>(files: &[Vec<Unit<P>>]) -> Vec<Vec<Finding<P>>> {
-    let mut l = Linker { files, public: HashMap::new(), does: HashMap::new() };
-    for (f, units) in files.iter().enumerate() {
-        for (u, unit) in units.iter().enumerate().filter(|(_, unit)| unit.parent.is_none()) {
-            for (e, entry) in unit.entries.iter().enumerate() {
-                l.public.entry(&entry.name).or_default().push((f, u, e));
-            }
-        }
-    }
-    l.settle();
-    (0..files.len()).map(|f| (0..files[f].len()).flat_map(|u| l.findings(f, u)).collect()).collect()
+    link_all(files).0
+}
+
+/// As [`link`], and gives what is needed for [`passed`].
+pub fn link_all<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Vec<Finding<P>>>, Settled) {
+    let l = Linker::new(files);
+    let findings = (0..files.len()).map(|f| (0..files[f].len()).flat_map(|u| l.findings(f, u)).collect()).collect();
+    let one = |(name, ids): (&&str, &Vec<EntryId>)| if let [id] = ids[..] { Some((name.to_string(), l.settled(id))) } else { None };
+    let settled = l.public.iter().filter_map(one).collect();
+    (findings, settled)
+}
+
+/// What is done with the arguments of each call in each program of a model,
+/// given what there is in other files.
+pub fn passed(model: &Model, others: &Settled) -> Vec<Vec<Passed>> {
+    let own: Vec<Unit<()>> = summarize(model).iter().map(|u| u.at(&|_| ())).collect();
+    let names: HashSet<&String> = own.iter().flat_map(|u| &u.calls).flat_map(|c| &c.to).collect();
+    let others: Vec<Vec<Unit<()>>> = names.into_iter().filter_map(|n| others.get(n)).map(|u| vec![u.clone()]).collect();
+    let files: Vec<Vec<Unit<()>>> = [own].into_iter().chain(others).collect();
+    let l = Linker::new(&files);
+    let of = |u: usize, c: usize| -> Passed {
+        let arguments = files[0][u].calls[c].arguments.iter().flatten().enumerate();
+        let effects = arguments.map(|(a, _)| l.effect(0, u, (c, a)));
+        effects.map(|d| (!d.is_guess).then_some(Done { reads: d.reads || d.needs, writes: d.writes })).collect()
+    };
+    files[0].iter().enumerate().map(|(u, unit)| (0..unit.calls.len()).map(|c| of(u, c)).collect()).collect()
 }
 
 impl<'a, P: Clone> Linker<'a, P> {
+    fn new(files: &'a [Vec<Unit<P>>]) -> Self {
+        let mut l = Linker { files, public: HashMap::new(), does: HashMap::new() };
+        for (f, units) in files.iter().enumerate() {
+            for (u, unit) in units.iter().enumerate().filter(|(_, unit)| unit.parent.is_none()) {
+                for (e, entry) in unit.entries.iter().enumerate() {
+                    l.public.entry(&entry.name).or_default().push((f, u, e));
+                }
+            }
+        }
+        l.settle();
+        l
+    }
+
+    fn settled(&self, id: EntryId) -> Unit<()> {
+        let mut entry = self.entry(id).clone();
+        for (i, p) in entry.parameters.iter_mut().flatten().enumerate() {
+            let does = self.does.get(&(id, i)).copied().unwrap_or_default();
+            let so = |always: bool| Depends { always, on: Vec::new() };
+            p.effect = Effect {
+                reads: so(does.reads),
+                writes: so(does.writes),
+                needs: so(does.needs),
+                extent: does.extent,
+                extent_on: Vec::new(),
+                is_guess: does.is_guess,
+            };
+        }
+        let unit = self.unit(id);
+        Unit { parent: None, is_common: unit.is_common, is_complete: unit.is_complete, entries: vec![entry], calls: Vec::new(), pending: Vec::new() }
+    }
+
     fn unit(&self, (f, u, _): EntryId) -> &'a Unit<P> {
         &self.files[f][u]
     }
@@ -627,10 +714,10 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     /// What is done with an argument by the programs it is passed to.
     fn effect(&self, f: usize, u: usize, (c, a): ArgumentId) -> Does {
-        const UNKNOWN: Does = Does { reads: true, writes: true, needs: false, extent: 0 };
+        const UNKNOWN: Does = Does { reads: true, writes: true, needs: false, extent: 0, is_guess: true };
         let call = &self.files[f][u].calls[c];
         let Some(targets) = self.targets(f, u, call) else { return UNKNOWN };
-        let mut out = Does { reads: false, writes: false, needs: true, extent: u64::MAX };
+        let mut out = Does { reads: false, writes: false, needs: true, extent: u64::MAX, is_guess: false };
         for t in targets {
             let does = match &self.entry(t).parameters {
                 Some(p) if self.unit(t).is_complete => match p.get(a) {
@@ -645,6 +732,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                 writes: out.writes | does.writes,
                 needs: out.needs & does.needs,
                 extent: out.extent.min(does.extent),
+                is_guess: out.is_guess | does.is_guess,
             };
         }
         out
@@ -659,6 +747,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                     for (e, entry) in unit.entries.iter().enumerate() {
                         for (i, p) in entry.parameters.iter().flatten().enumerate() {
                             let is = |d: &Depends, of: fn(Does) -> bool| d.always || d.on.iter().any(|&a| of(self.effect(f, u, a)));
+                            let unknown = |d: &Depends| !d.always && d.on.iter().any(|&a| self.effect(f, u, a).is_guess);
                             // More than it has itself is up to the one it is passed on to.
                             let limit = p.size.unwrap_or(0);
                             let passed_on = p.effect.extent_on.iter().filter_map(|&(a, start)| {
@@ -670,6 +759,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                                 writes: is(&p.effect.writes, |d| d.writes),
                                 needs: is(&p.effect.needs, |d| d.needs),
                                 extent: passed_on.chain([p.effect.extent]).max().unwrap_or(0),
+                                is_guess: p.effect.is_guess || unknown(&p.effect.reads) || unknown(&p.effect.writes),
                             };
                             next.insert(((f, u, e), i), does);
                         }

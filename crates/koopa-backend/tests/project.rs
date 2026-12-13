@@ -129,6 +129,37 @@ fn calls_between_files() {
 }
 
 #[test]
+fn data_goes_to_programs_in_other_files() {
+    let sub = |statement: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SUB.\n       DATA DIVISION.\n       LINKAGE SECTION.\n\
+             \x20      01 P PIC X(4).\n       PROCEDURE DIVISION USING P.\n           {statement}\n           GOBACK.\n"
+        )
+    };
+    let main = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MAIN.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+         \x20      01 A PIC X(4) VALUE 'A'.\n       01 Q PIC X(40) VALUE 'DELETE FROM T1'.\n       PROCEDURE DIVISION.\n\
+         \x20          CALL 'SUB' USING A.\n           EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.\n           STOP RUN.\n";
+    let f = Folder::new("data", &[("koopa.toml", b""), ("MAIN.CBL", main.as_bytes()), ("SUB.CBL", sub("DISPLAY P.").as_bytes())]);
+    let b = KoopaBackend::new();
+    let mut w = Workspace::open(&f.0).unwrap();
+    let r = b.parse_text(&f.path("MAIN.CBL"), main.to_string(), &ParserSettings::default()).unwrap();
+    let ways = || -> Vec<(String, bool, bool, bool)> {
+        let flow = b.semantics(r.parse_id, Dialect::Ibm).unwrap().flows.remove(0);
+        flow.transfers.iter().map(|t| (flow.stores[t.store].name.clone(), t.reads, t.writes, t.unsure)).collect()
+    };
+    let table = ("T1".to_string(), false, true, false);
+    assert_eq!(ways(), [("SUB".to_string(), true, true, true), table.clone()]);
+    let all = w.programs();
+    index(&b, &mut w, &all);
+    b.link(&w.indexed());
+    assert_eq!(ways(), [("SUB".to_string(), false, true, false), table.clone()]);
+    let stale = w.refresh(&[f.write("SUB.CBL", sub("MOVE 'B' TO P.").as_bytes())]).unwrap().stale;
+    index(&b, &mut w, &stale);
+    b.link(&w.indexed());
+    assert_eq!(ways(), [("SUB".to_string(), true, false, false), table]);
+}
+
+#[test]
 fn indexes_and_refreshes() {
     let f = Folder::new(
         "refresh",

@@ -20,6 +20,7 @@ mod build;
 pub mod calls;
 pub mod chart;
 pub mod cics;
+pub mod dataflow;
 mod embedded;
 pub mod flow;
 mod functions;

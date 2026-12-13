@@ -96,6 +96,7 @@ export const zh: Messages = {
     tabProblems: "问题",
     tabLayout: "布局",
     tabFlow: "流程",
+    tabData: "数据流",
     tabXPath: "XPath",
     enlarge: "放大",
     showSource: "显示源代码",
@@ -143,6 +144,19 @@ export const zh: Messages = {
     smaller: "缩小（Ctrl+滚轮）",
     fit: "适合窗口",
     fitHint: "显示整张图",
+  },
+
+  data: {
+    flow: "数据",
+    control: "仅调用或启动",
+    unsure: "不知道被调用的程序怎样使用参数",
+    whole: "整个程序",
+    wholeHint: "把整个程序画成一个框，不分段落",
+    none: "没有用到文件、表、画面或其他程序。",
+    kinds: {
+      file: "文件", sortfile: "排序文件", cicsfile: "CICS 文件", table: "表", cursor: "游标", dynamicsql: "动态 SQL",
+      queue: "队列", container: "容器", segment: "IMS 段", map: "画面", terminal: "ACCEPT / DISPLAY", program: "程序", sqlprocedure: "存储过程", transaction: "事务",
+    },
   },
 
   xpath: {
@@ -283,6 +297,7 @@ export const zh: Messages = {
     xpath: "用 XPath 查询",
     layout: "显示记录布局",
     flow: "显示控制流程图",
+    data: "显示数据流图",
     tree: "显示语法树",
     start: "启动页",
     closeProject: "关闭项目",

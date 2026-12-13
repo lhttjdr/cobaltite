@@ -506,13 +506,71 @@ pub struct FlowLink {
     pub reached: bool,
 }
 
-/// The flow of control between the sections and paragraphs of a program.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StoreKind {
+    File,
+    /// Sorts what it is given.
+    SortFile,
+    CicsFile,
+    Table,
+    /// An SQL cursor of which the tables are not known.
+    Cursor,
+    DynamicSql,
+    /// Of CICS.
+    Queue,
+    /// Of CICS.
+    Container,
+    /// Of an IMS database.
+    Segment,
+    /// Of BMS.
+    Map,
+    /// ACCEPT, DISPLAY, and CICS commands without a map. Has no name.
+    Terminal,
+    Program,
+    SqlProcedure,
+    Transaction,
+}
+
+/// Something outside of a program which holds or takes data.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataStore {
+    pub kind: StoreKind,
+    pub name: String,
+    /// What a file is assigned to, or the channel of a container.
+    pub detail: String,
+    /// Where it is declared, if it is.
+    pub place: Option<Place>,
+}
+
+/// Data which goes between a section or paragraph and a store. For a CALL
+/// without arguments it goes neither way.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataTransfer {
+    /// Index into [`ProgramFlow::nodes`].
+    pub node: usize,
+    /// Index into [`ProgramFlow::stores`].
+    pub store: usize,
+    pub reads: bool,
+    pub writes: bool,
+    /// It is not known what the program which is called does with its
+    /// arguments, so these are only the ways which are possible.
+    pub unsure: bool,
+    /// The statements.
+    pub places: Vec<Place>,
+    pub reached: bool,
+}
+
+/// The flow of control between the sections and paragraphs of a program, and
+/// that of data into it and out of it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProgramFlow {
     pub program: String,
     /// In source order.
     pub nodes: Vec<FlowNode>,
     pub links: Vec<FlowLink>,
+    pub stores: Vec<DataStore>,
+    pub transfers: Vec<DataTransfer>,
     /// If not, some text or names are missing, or were not understood: there
     /// may be more links.
     pub complete: bool,

@@ -2,11 +2,13 @@
 //! the (non-`Send`) grammars, so it lives on a single thread.
 
 use std::path::Path;
+use std::rc::Rc;
 use std::time::Instant;
 
 use koopa_api::{ApiError, Dialect, ParseResult, ParserSettings, SourceFormat as ApiFormat};
 use koopa_cobol::{SourceFormat, TabStops};
 use koopa_core::sources::line_endings;
+use koopa_core::trees::Tree;
 use koopa_xpath::Mode;
 
 use crate::builtin;
@@ -88,6 +90,13 @@ fn syntax_of(dialect: Dialect) -> koopa_grammars::dialects::Dialect {
     koopa_grammars::dialects::Dialect::from_name(name).expect("one of DIALECTS")
 }
 
+fn first(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+    if node.is_node_named(name) {
+        return Some(node.clone());
+    }
+    node.children().iter().find_map(|c| first(c, name))
+}
+
 impl Session {
     /// The parser to use for the given settings: the full `CobolParser` port
     /// when preprocessing is on, the plain grammar parser otherwise.
@@ -135,6 +144,17 @@ impl Session {
             elapsed_ms: started.elapsed().as_millis() as u64,
         };
         Ok(Parsed { result, retained: c.retained })
+    }
+
+    /// Parses an SQL statement, as it would be in a program. Gives the tree of
+    /// the `execSQLStatement`.
+    pub fn parse_sql(&self, sql: &str) -> Option<Rc<Tree>> {
+        let text = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nPROCEDURE DIVISION.\nEXEC SQL\n{sql}\nEND-EXEC.\n");
+        let settings = ParserSettings { format: ApiFormat::Free, preprocessing: false, ..Default::default() };
+        let opts = options("", &text, &settings).ok()?;
+        let set = self.grammars.latest()?;
+        let outcome = GrammarParser { grammars: set.grammars.clone(), cobol: set.ids.cobol }.parse(&text, "", &opts);
+        first(&outcome.tree?, "execSQLStatement")
     }
 
     pub fn parse_file(&mut self, path: &str, settings: &ParserSettings) -> Result<Parsed, ApiError> {

@@ -24,7 +24,7 @@ pub mod parser;
 mod semantics;
 pub mod session;
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::Path;
 use std::sync::mpsc::{channel, Sender};
@@ -35,9 +35,10 @@ use koopa_api::{
     ApiError, Backend, BackendInfo, BatchRow, CancelFlag, Dialect, FileIndex, FileStatus, GrammarText, IndexJob,
     IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place, QueryHit, QueryResult, Semantics, Severity,
 };
-use koopa_semantics::calls::{link, summarize, Finding, Unit};
+use koopa_semantics::calls::{link_all, summarize, Finding, Settled, Unit};
 
 use crate::convert::Retained;
+use crate::semantics::Outside;
 use crate::session::Session;
 
 type Job = Box<dyn FnOnce(&mut Worker) + Send>;
@@ -113,6 +114,14 @@ pub struct KoopaBackend {
     /// For the files indexed so far: what other programs need to know of those
     /// in it. Empty for what could not be parsed.
     units: Arc<Mutex<HashMap<String, Vec<Unit<Place>>>>>,
+    /// What came of the last [`Backend::link`].
+    linked: Arc<Mutex<Linked>>,
+}
+
+#[derive(Default)]
+struct Linked {
+    files: HashSet<String>,
+    programs: Arc<Settled>,
 }
 
 impl Default for KoopaBackend {
@@ -128,6 +137,7 @@ impl KoopaBackend {
             batch: WorkerThread::spawn("koopa-batch"),
             indexers: OnceLock::new(),
             units: Arc::default(),
+            linked: Arc::default(),
         }
     }
 
@@ -315,7 +325,9 @@ impl Backend for KoopaBackend {
             out.sort_by_key(|m| m.severity == Severity::Warning);
             out
         };
-        files.iter().cloned().zip(link(&units).into_iter().map(messages)).filter(|(_, m)| !m.is_empty()).collect()
+        let (found, programs) = link_all(&units);
+        *self.linked.lock().unwrap() = Linked { files: files.iter().cloned().collect(), programs: Arc::new(programs) };
+        files.iter().cloned().zip(found.into_iter().map(messages)).filter(|(_, m)| !m.is_empty()).collect()
     }
 
     fn info(&self) -> BackendInfo {
@@ -339,10 +351,18 @@ impl Backend for KoopaBackend {
     }
 
     fn semantics(&self, parse_id: ParseId, dialect: Dialect) -> Result<Semantics, ApiError> {
+        let linked = self.linked.clone();
         self.main.call(move |w| {
+            let Worker { session, parses, .. } = w;
             let retained =
-                w.parses.get(&parse_id).ok_or_else(|| ApiError::new(format!("Unknown parse id {parse_id}.")))?;
-            Ok(semantics::semantics(retained, dialect))
+                parses.get(&parse_id).ok_or_else(|| ApiError::new(format!("Unknown parse id {parse_id}.")))?;
+            // Others only matter to a file which is in the same project.
+            let programs = {
+                let linked = linked.lock().unwrap();
+                if linked.files.contains(&retained.resource) { linked.programs.clone() } else { Arc::default() }
+            };
+            let parse_sql = |sql: &str| session.parse_sql(sql);
+            Ok(semantics::semantics(retained, dialect, &Outside { programs: &programs, parse_sql: &parse_sql }))
         })
     }
 
