@@ -77,8 +77,6 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
 
 ## Small gaps of the command line and the desktop application
 
-- The desktop application does not take over a file if it is already running, but
-  starts once more.
 - The debug window and the log levels of the Java version did not seem worth adding,
   see [gui-features.md](gui-features.md).
 
