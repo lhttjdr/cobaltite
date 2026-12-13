@@ -72,8 +72,9 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
   in our rules (`numeric-literals` in `crates/cobaltite-rules/rules`), so it is not
   compared with the parameter. The documentation of Visual COBOL has to be read
   with a browser.
-- Containers are only compared with the program to which a command passes the
-  channel, not with those which that calls in turn.
+- A container is also compared with the programs to which it is passed on, but only if
+  these commands name the channel with a literal or an item with a known value, not if
+  its name is from `ASSIGN CHANNEL`.
 
 ## Small gaps of the command line and the desktop application
 

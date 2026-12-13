@@ -44,6 +44,8 @@ pub struct Call<P = Rc<Tree>> {
     pub arguments: Option<Vec<Argument<P>>>,
     /// What else the program can get.
     pub parcels: Vec<Parcel<P>>,
+    /// The channel which it passes, if it is always the same one.
+    pub channel: Option<String>,
     pub(crate) step: StepId,
 }
 
@@ -188,6 +190,9 @@ pub struct Entry {
     /// What it takes of the data which are left for it. `None` if not all is
     /// known. Only for CICS.
     pub takes: Option<Vec<Taken>>,
+    /// The containers which it changes, as in [`Taken`], so that what it passes on is
+    /// not what it got. `None` if not all are known. Only for CICS.
+    pub changes: Option<Vec<(Option<String>, String)>>,
 }
 
 /// A remark about an item which is only right if the programs which are
@@ -246,6 +251,7 @@ impl Unit {
             place: place(&c.place),
             arguments: c.arguments.as_ref().map(|a| a.iter().map(argument).collect()),
             parcels: c.parcels.iter().map(parcel).collect(),
+            channel: c.channel.clone(),
             step: c.step,
         };
         let pending = |r: &Pending| Pending {
@@ -310,7 +316,7 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
             Some(u) => Some(arguments(model, &targets, &u, &options.rules)),
         };
-        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), to, text: text_of(&name), place: name, arguments, step });
+        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, to, text: text_of(&name), place: name, arguments, step });
     }
     out
 }
@@ -356,7 +362,7 @@ fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree
     let name = unquoted(&text_of(&place));
     let to = if is_transaction { name.and_then(|n| all.transactions.get(&n).cloned()) } else { name };
     let to = to.into_iter().collect();
-    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), to, text: text_of(&place), place, arguments, step })
+    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, to, text: text_of(&place), place, arguments, step })
 }
 
 fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {
@@ -522,6 +528,26 @@ impl Parcels<'_> {
         Some(out)
     }
 
+    fn changed(&self) -> Option<Vec<(Option<String>, String)>> {
+        let mut out = Vec::new();
+        for (_, command, options) in self.commands() {
+            if !matches!(command.as_str(), "PUT" | "MOVE" | "DELETE") {
+                continue;
+            }
+            let names = |names: [&str; 2]| -> Option<Vec<String>> {
+                let values = names.iter().filter_map(|n| option(&options, n));
+                values.map(|v| self.names(v.as_ref()?)).collect::<Option<Vec<_>>>().map(|n| n.concat())
+            };
+            let (containers, channels) = (names(["CONTAINER", "AS"])?, names(["CHANNEL", "TOCHANNEL"])?);
+            if containers.is_empty() && !channels.is_empty() {
+                return None; // All which are in there.
+            }
+            let channels: Vec<_> = if channels.is_empty() { vec![None] } else { channels.into_iter().map(Some).collect() };
+            out.extend(channels.iter().flat_map(|h| containers.iter().map(|c| (h.clone(), c.clone()))));
+        }
+        Some(out)
+    }
+
     /// The channels which each of the calls passes.
     fn channels(&self) -> HashMap<StepId, Vec<String>> {
         let channel = |(step, _, options): (StepId, String, CicsOptions)| Some((step, self.names(option(&options, "CHANNEL")?.as_ref()?)?));
@@ -539,13 +565,14 @@ fn is_converted(options: &CicsOptions) -> bool {
 }
 
 /// Finds out what the programs which a program starts with CICS get besides a
-/// COMMAREA, and what it takes itself.
-pub(crate) fn parcels(model: &mut Model, id: ProgramId) -> Option<Vec<Taken>> {
+/// COMMAREA. Gives [`Entry::takes`] and [`Entry::changes`].
+#[allow(clippy::type_complexity)]
+pub(crate) fn parcels(model: &mut Model, id: ProgramId) -> (Option<Vec<Taken>>, Option<Vec<(Option<String>, String)>>) {
     if !model.programs[id].calls.iter().any(|c| c.by_cics) && !cics::is_used(&model.programs[id].node) {
-        return Some(Vec::new());
+        return (Some(Vec::new()), Some(Vec::new()));
     }
     let all = Parcels { model, id, targets: resolved(&model.programs[id]) };
-    let (left, channels, taken) = (all.left(), all.channels(), all.taken());
+    let (left, channels, taken, changed) = (all.left(), all.channels(), all.taken(), all.changed());
     for call in model.programs[id].calls.iter_mut().filter(|c| c.by_cics) {
         let passed = channels.get(&call.step).map(Vec::as_slice).unwrap_or_default();
         let is_for = |(step, parcel): &&(Option<StepId>, Parcel)| match &parcel.container {
@@ -554,8 +581,11 @@ pub(crate) fn parcels(model: &mut Model, id: ProgramId) -> Option<Vec<Taken>> {
             None => *step == Some(call.step),
         };
         call.parcels = left.iter().filter(is_for).map(|(_, p)| p.clone()).collect();
+        if let [one] = passed {
+            call.channel = Some(one.clone());
+        }
     }
-    taken
+    (taken, changed)
 }
 
 /// Reports a DATALENGTH which is more than the COMMAREA has. CICS checks that
@@ -958,7 +988,7 @@ pub(crate) fn entry(p: &Program, header: &Header, effect: &dyn Fn(ItemId, StepId
             effect,
         }
     };
-    Entry { name: header.name.clone(), by_cics: header.by_cics, takes: None, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()) }
+    Entry { name: header.name.clone(), by_cics: header.by_cics, takes: None, changes: None, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()) }
 }
 
 impl Effect {
@@ -1174,7 +1204,10 @@ impl<'a, P: Clone> Linker<'a, P> {
                 match self.find(f, u, call.by_cics, name) {
                     Some(t) if call.by_cics => {
                         self.compare_commarea(call, t, &mut out);
-                        self.compare_parcels(call, t, &mut out);
+                        for parcel in &call.parcels {
+                            self.compare_parcel(parcel, t, None, &mut out);
+                            self.follow(parcel, t, &mut out);
+                        }
                     }
                     Some(t) => self.compare(call, t, &mut out),
                     None => {}
@@ -1260,22 +1293,47 @@ impl<'a, P: Clone> Linker<'a, P> {
         }
     }
 
-    /// Whether there is room for what is left for a program.
-    fn compare_parcels(&self, call: &Call<P>, to: EntryId, out: &mut Vec<Finding<P>>) {
+    /// Whether there is room for what is left for a program. It can get that
+    /// through another one.
+    fn compare_parcel(&self, parcel: &Parcel<P>, to: EntryId, through: Option<EntryId>, out: &mut Vec<Finding<P>>) {
         let entry = self.entry(to);
         let Some(takes) = entry.takes.as_ref().filter(|_| self.unit(to).is_complete) else { return };
-        for parcel in &call.parcels {
-            let is_it = |t: &&Taken| match (&t.container, &parcel.container) {
-                (Some((channel, name)), Some((c, n))) => name == n && channel.as_ref().is_none_or(|x| x == c),
-                (None, None) => true,
-                _ => false,
-            };
-            let rooms: Option<Vec<u64>> = takes.iter().filter(is_it).map(|t| t.size).collect();
-            // The others can be for something else.
-            let Some(room) = rooms.and_then(|r| r.into_iter().max()).filter(|&r| r < parcel.size) else { continue };
-            let what = parcel.container.as_ref().map_or("data of START".to_string(), |(_, n)| format!("container {n}"));
-            let text = format!("{} has room for only {} of the {what}, but {} has {}", entry.name, bytes(room), parcel.text, bytes(parcel.size));
-            out.push(Finding { place: parcel.place.clone(), certainty: Certainty::Remark, text });
+        let is_it = |t: &&Taken| match (&t.container, &parcel.container) {
+            (Some((channel, name)), Some((c, n))) => name == n && channel.as_ref().is_none_or(|x| x == c),
+            (None, None) => true,
+            _ => false,
+        };
+        let rooms: Option<Vec<u64>> = takes.iter().filter(is_it).map(|t| t.size).collect();
+        // The others can be for something else.
+        let Some(room) = rooms.and_then(|r| r.into_iter().max()).filter(|&r| r < parcel.size) else { return };
+        let what = parcel.container.as_ref().map_or("data of START".to_string(), |(_, n)| format!("container {n}"));
+        let through = through.map_or(String::new(), |t| format!(", which it gets through {}", self.entry(t).name));
+        let text = format!("{} has room for only {} of the {what}{through}, but {} has {}", entry.name, bytes(room), parcel.text, bytes(parcel.size));
+        out.push(Finding { place: parcel.place.clone(), certainty: Certainty::Remark, text });
+    }
+
+    /// Compares a container with the programs to which the one which gets it passes
+    /// it on, and so forth. For that, they have to name the channel, as a command
+    /// without one passes none.
+    fn follow(&self, parcel: &Parcel<P>, to: EntryId, out: &mut Vec<Finding<P>>) {
+        let Some((channel, name)) = &parcel.container else { return };
+        let mut seen = HashSet::from([to]);
+        let mut open = vec![to];
+        while let Some(id) = open.pop() {
+            let unit = self.unit(id);
+            let changes = self.entry(id).changes.as_ref().filter(|_| unit.is_complete);
+            let is_it = |(h, c): &(Option<String>, String)| c == name && h.as_ref().is_none_or(|h| h == channel);
+            if changes.is_none_or(|c| c.iter().any(is_it)) {
+                continue; // It may be something else from here on.
+            }
+            for call in unit.calls.iter().filter(|c| c.channel.as_ref() == Some(channel)) {
+                for next in call.to.iter().filter_map(|n| self.find(id.0, id.1, call.by_cics, n)) {
+                    if seen.insert(next) {
+                        self.compare_parcel(parcel, next, Some(id), out);
+                        open.push(next);
+                    }
+                }
+            }
         }
     }
 
