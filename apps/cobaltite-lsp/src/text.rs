@@ -1,0 +1,123 @@
+//! Positions in a text. The parser counts characters, from the start of the
+//! file or as a line and column from 1; LSP counts lines from 0 and, within a
+//! line, UTF-16 code units.
+
+use lsp_types::{Position, Range};
+
+pub struct Text {
+    chars: Vec<char>,
+    /// Where each line starts.
+    lines: Vec<usize>,
+}
+
+impl Text {
+    pub fn new(text: &str) -> Text {
+        let chars: Vec<char> = text.chars().collect();
+        let ends_line = |i: usize| chars[i] == '\n' || (chars[i] == '\r' && chars.get(i + 1) != Some(&'\n'));
+        let lines = std::iter::once(0).chain((0..chars.len()).filter(|&i| ends_line(i)).map(|i| i + 1)).collect();
+        Text { chars, lines }
+    }
+
+    /// A line, counted from 0, without its end.
+    fn line(&self, line: usize) -> std::ops::Range<usize> {
+        let Some(&start) = self.lines.get(line) else { return self.chars.len()..self.chars.len() };
+        let mut end = self.lines.get(line + 1).copied().unwrap_or(self.chars.len());
+        while end > start && matches!(self.chars[end - 1], '\r' | '\n') {
+            end -= 1;
+        }
+        start..end
+    }
+
+    fn line_of(&self, offset: usize) -> usize {
+        self.lines.partition_point(|&start| start <= offset) - 1
+    }
+
+    pub fn position(&self, offset: usize) -> Position {
+        let number = self.line_of(offset.min(self.chars.len()));
+        let line = self.line(number);
+        let before = &self.chars[line.start..offset.clamp(line.start, line.end)];
+        Position::new(number as u32, before.iter().map(|c| c.len_utf16() as u32).sum())
+    }
+
+    pub fn range(&self, start: usize, end: usize) -> Range {
+        Range::new(self.position(start), self.position(end.max(start)))
+    }
+
+    pub fn offset(&self, position: Position) -> usize {
+        let line = self.line(position.line as usize);
+        let mut units = 0;
+        for i in line.clone() {
+            units += self.chars[i].len_utf16() as u32;
+            if units > position.character {
+                return i;
+            }
+        }
+        line.end
+    }
+
+    /// The offset of a line and column which count from 1.
+    pub fn offset_at(&self, line: u32, column: u32) -> usize {
+        let line = self.line(line.saturating_sub(1) as usize);
+        (line.start + column.saturating_sub(1) as usize).min(line.end)
+    }
+
+    /// The end of the word at an offset, or of the one character there.
+    pub fn word_end(&self, start: usize) -> usize {
+        let end = self.line(self.line_of(start)).end.max(start);
+        let is_word = |c: &char| c.is_alphanumeric() || matches!(c, '-' | '_');
+        let length = self.chars[start..end].iter().take_while(|c| is_word(c)).count();
+        (start + length.max(1)).min(end)
+    }
+
+    /// What is in a line up to an offset, without the spaces around it.
+    pub fn line_before(&self, offset: usize) -> (usize, usize) {
+        let offset = offset.min(self.chars.len());
+        let line = self.line(self.line_of(offset));
+        let end = offset.min(line.end);
+        let start = (line.start..end).find(|&i| !self.chars[i].is_whitespace()).unwrap_or(line.start);
+        (start, self.trim_end(start, end))
+    }
+
+    /// The end of the line of an offset, without spaces, but not beyond `end`.
+    pub fn line_end(&self, start: usize, end: usize) -> usize {
+        self.trim_end(start, end.min(self.line(self.line_of(start)).end).max(start))
+    }
+
+    fn trim_end(&self, start: usize, end: usize) -> usize {
+        (start..end).rev().find(|&i| !self.chars[i].is_whitespace()).map_or(start, |i| i + 1)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counts_utf_16_and_all_line_ends() {
+        // 𠮷 takes two code units.
+        let t = Text::new("a𠮷b\r\n日本 X\rlast\n");
+        for (offset, line, character) in [(0, 0, 0), (2, 0, 3), (3, 0, 4), (5, 1, 0), (8, 1, 3), (10, 2, 0), (15, 3, 0)] {
+            let p = Position::new(line, character);
+            assert_eq!(t.position(offset), p);
+            assert_eq!(t.offset(p), offset);
+        }
+        // Within the surrogates, and beyond the end of a line and of the text.
+        assert_eq!(t.offset(Position::new(0, 2)), 1);
+        assert_eq!(t.offset(Position::new(0, 99)), 3);
+        assert_eq!(t.offset(Position::new(99, 0)), 15);
+        assert_eq!(t.position(4), Position::new(0, 4));
+        assert_eq!(t.position(99), Position::new(3, 0));
+        assert_eq!(t.offset_at(2, 4), 8);
+    }
+
+    #[test]
+    fn words_and_lines() {
+        let t = Text::new("  MOVE A-1 TO B.  \nX");
+        assert_eq!(t.word_end(7), 10);
+        assert_eq!(t.word_end(15), 16);
+        assert_eq!(t.word_end(20), 20);
+        assert_eq!(t.line_before(17), (2, 16));
+        assert_eq!(t.line_end(2, 99), 16);
+        assert_eq!(Text::new("").position(0), Position::new(0, 0));
+    }
+}

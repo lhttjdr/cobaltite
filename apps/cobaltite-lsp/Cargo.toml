@@ -1,0 +1,18 @@
+[package]
+name = "cobaltite-lsp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version = "1.91"
+description = "Language server for COBOL: diagnostics, outline and go to definition in editors"
+
+[dependencies]
+cobaltite-api = { path = "../../crates/cobaltite-api" }
+cobaltite-backend = { path = "../../crates/cobaltite-backend" }
+cobaltite-core = { path = "../../crates/cobaltite-core" }
+cobaltite-project = { path = "../../crates/cobaltite-project" }
+crossbeam-channel = "0.5"
+lsp-server = "0.10"
+# Later versions have a type for URIs which does not convert to paths.
+lsp-types = "0.95"
+serde_json = "1"

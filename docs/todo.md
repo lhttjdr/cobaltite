@@ -100,6 +100,15 @@ It is not known for each of the names left over why it is reported.
   levels did not.
 - [gui-features.md](gui-features.md) is out of date.
 
+## Language server
+
+- It was only tried with a client in its tests, not in an editor.
+- There is no extension for VS Code.
+- `CALL` does not lead to the program, nor are calls between programs checked:
+  that needs the index of the project, which the desktop application has.
+- Each change parses the whole file again. A generated program of 15,000 lines took
+  more than 10 seconds, nearly all of it in the parser.
+
 ## Translating to Java
 
 How it works is in [java.md](java.md), and what is supported in
