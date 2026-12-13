@@ -21,7 +21,8 @@ use crate::convert::Retained;
 
 pub fn model(retained: &Retained, rules: Arc<Rules>) -> Model {
     let hirdb = retained.sql == SqlPrecompiler::HiRdb;
-    retained.tree.as_ref().map(|t| analyze(t, Options { rules: rules.clone(), hirdb, initialized: false })).unwrap_or_default()
+    let options = Options { rules, hirdb, initialized: false, transactions: retained.transactions.clone() };
+    retained.tree.as_ref().map(|t| analyze(t, options)).unwrap_or_default()
 }
 
 /// The problems found with names and data descriptions, and code which is

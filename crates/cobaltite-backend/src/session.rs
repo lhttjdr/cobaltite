@@ -157,7 +157,7 @@ impl Session {
         let outcome = parser.parse(&text, path, &opts);
         let accepted = outcome.accepted;
         let mode = if settings.java_xpath { Mode::Java } else { Mode::Standard };
-        let mut c = convert::convert(outcome, path, mode, settings.sql);
+        let mut c = convert::convert(outcome, path, mode, settings);
         index::place_missing_copybooks(&c.retained, settings, &mut c.messages);
         let result = ParseResult {
             parse_id: 0,

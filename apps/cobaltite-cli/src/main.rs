@@ -102,6 +102,9 @@ Options for all commands:
                                    default), oracle, db2 or hirdb, as `sql` in a
                                    cobaltite.toml. Its SQLCA and the like are
                                    then built in as well.
+  --transaction <id>=<program>     The program which a transaction of CICS starts,
+                                   so that it is checked what it gets
+                                   (repeatable).
   -D, --define <name>[=<value>]    Define a variable for conditional compilation,
                                    i.e. >>IF and $IF (repeatable).
   --tab-length <n>                 Distance between tab stops (default 8).
@@ -182,6 +185,7 @@ struct Options {
     syntax: Dialect,
     strict: bool,
     sql: Option<Precompiler>,
+    transactions: HashMap<String, String>,
     args: Vec<String>,
 }
 
@@ -203,6 +207,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         syntax: Dialect::from_name("IBM").expect("a known dialect"),
         strict: false,
         sql: None,
+        transactions: HashMap::new(),
         words: Default::default(),
         args: Vec::new(),
     };
@@ -234,6 +239,11 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     "hirdb" => Some(Precompiler::HiRdb),
                     other => return Err(format!("Unknown SQL precompiler: {other} (use none, oracle, db2 or hirdb).")),
                 };
+            }
+            "--transaction" => {
+                let v = value(&mut i, a)?;
+                let (id, program) = v.split_once('=').ok_or_else(|| format!("Expected <id>=<program> instead of {v}."))?;
+                o.transactions.insert(id.trim().to_uppercase(), program.trim().to_uppercase());
             }
             "--tab-length" | "-tab-length" => {
                 let v = value(&mut i, a)?;
@@ -585,6 +595,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     };
     let mut failed = 0;
     let mut units = Vec::new();
+    let transactions = Arc::new(o.transactions.clone());
     let mut out = std::io::stdout().lock();
     for file in &files {
         let results = match parser.parse_file(file) {
@@ -603,7 +614,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 continue;
             }
         };
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb) });
+        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), transactions: transactions.clone() });
         let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
         let text = match show {
             Show::Layout => each(semantic::layout),

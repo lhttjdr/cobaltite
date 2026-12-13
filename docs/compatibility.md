@@ -146,7 +146,7 @@ They are compared with the parameter only where it is known how they are passed:
 | Undefined and ambiguous names, wrong data descriptions | `check` | ✔ |
 | Code which is never executed | `check` | ✔ |
 | Values never used, items without a value | `check` | ✔ |
-| Calls between programs, also by `EXEC CICS LINK` and `XCTL` | `check` with several files | ✔ in projects |
+| Calls between programs, also by `EXEC CICS LINK` and `XCTL`, and by `RETURN TRANSID` and `START` if `[cics.transactions]` in `cobaltite.toml` (or `--transaction`) says which program a transaction starts; with containers and the data of `START` | `check` with several files | ✔ in projects |
 | Items and constants of the wrong type or length | `check` | ✔ |
 | Flow of control | `flow`, as text | ✔ as a diagram |
 | Where items are set and used | `uses` | ◐ references, without telling which |

@@ -203,6 +203,20 @@ fn updates_keep_the_rest() {
 }
 
 #[test]
+fn transactions() {
+    let text = "[cics.transactions]\n# The menu.\nMENU = \"MENUPGM\" # first\nACCT = \"ACCTPGM\"\n";
+    let mut c = Config::parse(text).unwrap();
+    assert_eq!(c.cics.transactions["MENU"], "MENUPGM");
+    assert_eq!(update(text, &c).unwrap(), text);
+    c.cics.transactions.remove("ACCT");
+    c.cics.transactions.insert("HELP".into(), "HELPPGM".into());
+    let new = update(text, &c).unwrap();
+    assert_eq!(new, "[cics.transactions]\n# The menu.\nMENU = \"MENUPGM\" # first\nHELP = \"HELPPGM\"\n");
+    assert_eq!(Config::parse(&new).unwrap(), c);
+    assert_eq!(Config::parse(&update("", &c).unwrap()).unwrap(), c);
+}
+
+#[test]
 fn proposals() {
     let gbk =
         encoding_rs::GBK.encode("       IDENTIFICATION DIVISION.\n      * 计算工资，然后打印。\n").0.into_owned();

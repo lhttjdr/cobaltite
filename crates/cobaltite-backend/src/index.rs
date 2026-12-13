@@ -64,7 +64,7 @@ pub(crate) fn programs(retained: &Retained, model: &Model) -> Vec<ProgramEntry> 
     out
 }
 
-/// The CALL statements, and the LINK and XCTL commands of CICS.
+/// The CALL statements, and the commands of CICS which start a program.
 pub(crate) fn calls(retained: &Retained, model: &Model) -> Vec<CallEntry> {
     let mut out = Vec::new();
     if let Some(tree) = &retained.tree {
@@ -77,7 +77,15 @@ pub(crate) fn calls(retained: &Retained, model: &Model) -> Vec<CallEntry> {
         });
     }
     let by_cics = model.programs.iter().flat_map(|p| &p.calls).filter(|c| c.by_cics);
-    out.extend(by_cics.map(|c| call(retained, &c.place)));
+    for c in by_cics {
+        let mut entry = call(retained, &c.place);
+        if c.is_transaction {
+            // Not known for all.
+            let [program] = &c.to[..] else { continue };
+            entry.program = Some(program.clone());
+        }
+        out.push(entry);
+    }
     out
 }
 

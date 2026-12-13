@@ -412,6 +412,8 @@ export interface Config {
     "sticky-line-endings": boolean;
     "java-xpath": boolean;
   };
+  /** The program which each transaction starts. */
+  cics: { transactions: Record<string, string> };
   override: Override[];
   column: CustomColumn[];
 }

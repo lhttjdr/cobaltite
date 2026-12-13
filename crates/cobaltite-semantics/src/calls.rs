@@ -25,11 +25,15 @@ pub enum Passing {
     Value,
 }
 
-/// A CALL statement, or a LINK or XCTL command of CICS. The only argument of
-/// the latter is the COMMAREA, if there is one.
+/// A CALL statement, or a command of CICS which starts a program: LINK, XCTL,
+/// RETURN TRANSID or START. The only argument of these is the COMMAREA, if
+/// there is one.
 #[derive(Clone, Debug)]
 pub struct Call<P = Rc<Tree>> {
     pub by_cics: bool,
+    /// It names a transaction, not a program. Which program that starts is in
+    /// [`Options::transactions`].
+    pub is_transaction: bool,
     /// The programs it can call, upper case. Empty if that is not known.
     pub to: Vec<String>,
     /// As it is written.
@@ -38,7 +42,31 @@ pub struct Call<P = Rc<Tree>> {
     pub place: P,
     /// `None` if these are not known.
     pub arguments: Option<Vec<Argument<P>>>,
+    /// What else the program can get.
+    pub parcels: Vec<Parcel<P>>,
     pub(crate) step: StepId,
+}
+
+/// Data which a program leaves for another one: in a container of the channel
+/// which it passes, or with START.
+#[derive(Clone, Debug)]
+pub struct Parcel<P = Rc<Tree>> {
+    pub place: P,
+    pub text: String,
+    /// The channel and the container. `None` for the data of START.
+    pub container: Option<(String, String)>,
+    /// Bytes.
+    pub size: u64,
+}
+
+/// How much a program can take of such data.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Taken {
+    /// The channel, if it is not just the one which was passed, and the
+    /// container. `None` for the data of START.
+    pub container: Option<(Option<String>, String)>,
+    /// Bytes. `None` if that is not known, or if it takes all.
+    pub size: Option<u64>,
 }
 
 #[derive(Clone, Debug)]
@@ -157,6 +185,9 @@ pub struct Entry {
     pub by_cics: bool,
     /// `None` if these are not known.
     pub parameters: Option<Vec<Parameter>>,
+    /// What it takes of the data which are left for it. `None` if not all is
+    /// known. Only for CICS.
+    pub takes: Option<Vec<Taken>>,
 }
 
 /// A remark about an item which is only right if the programs which are
@@ -205,12 +236,16 @@ impl Unit {
             is_number: a.is_number,
             name: None,
         };
+        let parcel =
+            |p: &Parcel| Parcel { place: place(&p.place), text: p.text.clone(), container: p.container.clone(), size: p.size };
         let call = |c: &Call| Call {
             by_cics: c.by_cics,
+            is_transaction: c.is_transaction,
             to: c.to.clone(),
             text: c.text.clone(),
             place: place(&c.place),
             arguments: c.arguments.as_ref().map(|a| a.iter().map(argument).collect()),
+            parcels: c.parcels.iter().map(parcel).collect(),
             step: c.step,
         };
         let pending = |r: &Pending| Pending {
@@ -256,18 +291,14 @@ pub(crate) struct Declared {
 
 /// The calls of a program. Which programs these call is only known for literals
 /// yet, see [`names_in_items`].
-pub(crate) fn find(model: &Model, id: ProgramId, rules: &Rules) -> Vec<Call> {
+pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call> {
     let p = &model.programs[id];
-    let targets: HashMap<*const Tree, Target> = p
-        .references
-        .iter()
-        .filter_map(|r| if let Outcome::Resolved(t) = r.outcome { Some((Rc::as_ptr(&r.node), t)) } else { None })
-        .collect();
+    let targets = resolved(p);
     let mut out = Vec::new();
     for (step, s) in p.flow.steps.iter().enumerate() {
         let StepKind::Statement(statement) = &s.kind else { continue };
         if let Some(exec) = statement.child_named("execCICSStatement") {
-            out.extend(command(model, &targets, &exec, step));
+            out.extend(command(model, &targets, &exec, step, options));
             continue;
         }
         let Some(call) = statement.child_named("callStatement") else { continue };
@@ -277,31 +308,40 @@ pub(crate) fn find(model: &Model, id: ProgramId, rules: &Rules) -> Vec<Call> {
         let arguments = match call.child_named("using") {
             None => Some(Vec::new()),
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
-            Some(u) => Some(arguments(model, &targets, &u, rules)),
+            Some(u) => Some(arguments(model, &targets, &u, &options.rules)),
         };
-        out.push(Call { by_cics: false, to, text: text_of(&name), place: name, arguments, step });
+        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), to, text: text_of(&name), place: name, arguments, step });
     }
     out
+}
+
+/// What the names in a program are.
+fn resolved(p: &Program) -> HashMap<*const Tree, Target> {
+    let target = |r: &Reference| if let Outcome::Resolved(t) = r.outcome { Some((Rc::as_ptr(&r.node), t)) } else { None };
+    p.references.iter().filter_map(target).collect()
 }
 
 fn has_skipped(node: &Rc<Tree>) -> bool {
     node.children().iter().any(|c| is_skipped_text(c) || c.is_node_named("unknown") || (c.is_node() && has_skipped(c)))
 }
 
-/// A LINK or XCTL command.
-fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree>, step: StepId) -> Option<Call> {
+/// A command which starts a program.
+fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree>, step: StepId, all: &Options) -> Option<Call> {
     let s = first_below(exec, "cicsStatement")?;
-    let passing = match name_of(&*s.child_named("command")?).as_str() {
-        "LINK" => Passing::Reference,
+    let (passing, is_transaction) = match name_of(&*s.child_named("command")?).as_str() {
+        "LINK" => (Passing::Reference, false),
         // The program does not come back, so nothing which is changed does.
-        "XCTL" => Passing::Content,
+        "XCTL" => (Passing::Content, false),
+        "RETURN" | "START" => (Passing::Content, true),
         _ => return None,
     };
     let options = embedded::cics_options(&s);
     let option = |name: &str| options.iter().find(|(n, _)| n == name);
-    let place = option("PROGRAM")?.1.clone()?;
+    let place = option(if is_transaction { "TRANSID" } else { "PROGRAM" })?.1.clone()?;
     let arguments = match option("COMMAREA") {
         _ if !not_understood(exec).is_empty() || first_below(exec, "copyStatement").is_some() => None,
+        // It can tell by how the transaction was started.
+        None if is_transaction => None,
         None => Some(Vec::new()),
         Some((_, None)) => None,
         Some((_, Some(area))) => {
@@ -313,8 +353,10 @@ fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree
             Some(vec![a])
         }
     };
-    let to = unquoted(&text_of(&place)).into_iter().collect();
-    Some(Call { by_cics: true, to, text: text_of(&place), place, arguments, step })
+    let name = unquoted(&text_of(&place));
+    let to = if is_transaction { name.and_then(|n| all.transactions.get(&n).cloned()) } else { name };
+    let to = to.into_iter().collect();
+    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), to, text: text_of(&place), place, arguments, step })
 }
 
 fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {
@@ -371,6 +413,168 @@ fn stated_length(model: &Model, targets: &HashMap<*const Tree, Target>, value: &
             p.items[*i].layout.filter(|_| !varies(p, *i)).map(|l| l.total())
         }
         _ => None,
+    }
+}
+
+/// What programs of CICS leave for each other without a COMMAREA. Needs
+/// [`Program::uses`].
+struct Parcels<'a> {
+    model: &'a Model,
+    id: ProgramId,
+    targets: HashMap<*const Tree, Target>,
+}
+
+/// The options of a command, by name.
+type CicsOptions = Vec<(String, Option<Rc<Tree>>)>;
+
+impl Parcels<'_> {
+    fn commands(&self) -> impl Iterator<Item = (StepId, String, CicsOptions)> + '_ {
+        self.model.programs[self.id].flow.steps.iter().enumerate().filter_map(|(step, s)| {
+            let StepKind::Statement(statement) = &s.kind else { return None };
+            let s = first_below(&statement.child_named("execCICSStatement")?, "cicsStatement")?;
+            Some((step, name_of(&*s.child_named("command")?), embedded::cics_options(&s)))
+        })
+    }
+
+    /// The names which an option can have. `None` if these are not known.
+    fn names(&self, value: &Rc<Tree>) -> Option<Vec<String>> {
+        let text = text_of(value);
+        let names = match text_in(&text) {
+            Some(name) => vec![name],
+            None if text.contains('(') => return None,
+            None => texts(&self.model.programs, self.id, *self.targets.get(&Rc::as_ptr(&value.child_named("cobolWord")?))?)?,
+        };
+        Some(names.into_iter().map(|n| n.trim_end().to_string()).collect())
+    }
+
+    fn area(&self, value: &Rc<Tree>) -> Option<u64> {
+        let (_, p, i) = item_in(self.model, &self.targets, value)?;
+        p.items[i].layout.filter(|_| !text_of(value).contains('(') && !varies(p, i)).map(|l| l.total())
+    }
+
+    fn length(&self, value: &Rc<Tree>) -> Option<u64> {
+        stated_length(self.model, &self.targets, value)
+    }
+
+    /// What is sent with FROM, if nothing changes how long that is.
+    fn sent(&self, options: &CicsOptions, length: &str) -> Option<(Rc<Tree>, u64)> {
+        let from = option(options, "FROM")?.clone()?;
+        let size = match option(options, length) {
+            Some(l) => self.length(l.as_ref()?)?,
+            None => self.area(&from)?,
+        };
+        (!is_converted(options)).then_some((from, size))
+    }
+
+    /// How much there is room for with INTO. A length in an item is taken to be
+    /// right, so that there is no room for more than the area has.
+    fn room(&self, options: &CicsOptions, length: &str) -> Option<u64> {
+        let into = option(options, "INTO")?.as_ref()?;
+        let stated = option(options, length).and_then(|l| self.length(l.as_ref()?));
+        stated.or_else(|| self.area(into)).filter(|_| !is_converted(options))
+    }
+
+    fn left(&self) -> Vec<(Option<StepId>, Parcel)> {
+        let mut out = Vec::new();
+        for (step, command, options) in self.commands() {
+            let is_start = match command.as_str() {
+                "START" => true,
+                "PUT" if option(&options, "APPEND").is_none() => false,
+                _ => continue,
+            };
+            let Some((place, size)) = self.sent(&options, if is_start { "LENGTH" } else { "FLENGTH" }) else { continue };
+            let parcel = |container| Parcel { text: text_of(&place), place: place.clone(), container, size };
+            if is_start {
+                out.push((Some(step), parcel(None)));
+                continue;
+            }
+            let names = |name: &str| self.names(option(&options, name)?.as_ref()?);
+            let (Some(channels), Some(containers)) = (names("CHANNEL"), names("CONTAINER")) else { continue };
+            for channel in &channels {
+                out.extend(containers.iter().map(|c| (None, parcel(Some((channel.clone(), c.clone()))))));
+            }
+        }
+        out
+    }
+
+    fn taken(&self) -> Option<Vec<Taken>> {
+        let mut out = Vec::new();
+        for (_, command, options) in self.commands() {
+            match command.as_str() {
+                "RETRIEVE" if ["INTO", "SET"].iter().any(|o| option(&options, o).is_some()) => {
+                    out.push(Taken { container: None, size: self.room(&options, "LENGTH") });
+                }
+                // This one only asks for the length.
+                "GET" if option(&options, "CONTAINER").is_some() && option(&options, "NODATA").is_none() => {
+                    let size = self.room(&options, "FLENGTH");
+                    let containers = self.names(option(&options, "CONTAINER")?.as_ref()?)?;
+                    let channels = match option(&options, "CHANNEL") {
+                        None => vec![None],
+                        Some(c) => self.names(c.as_ref()?)?.into_iter().map(Some).collect(),
+                    };
+                    for channel in &channels {
+                        out.extend(containers.iter().map(|c| Taken { container: Some((channel.clone(), c.clone())), size }));
+                    }
+                }
+                _ => {}
+            }
+        }
+        Some(out)
+    }
+
+    /// The channels which each of the calls passes.
+    fn channels(&self) -> HashMap<StepId, Vec<String>> {
+        let channel = |(step, _, options): (StepId, String, CicsOptions)| Some((step, self.names(option(&options, "CHANNEL")?.as_ref()?)?));
+        self.commands().filter_map(channel).collect()
+    }
+}
+
+fn option<'a>(options: &'a CicsOptions, name: &str) -> Option<&'a Option<Rc<Tree>>> {
+    options.iter().find(|(n, _)| n == name).map(|(_, v)| v)
+}
+
+/// The data can get another length, or only a part of it is meant.
+fn is_converted(options: &CicsOptions) -> bool {
+    ["FROMCCSID", "FROMCODEPAGE", "INTOCCSID", "INTOCODEPAGE", "BYTEOFFSET", "FMH"].iter().any(|o| option(options, o).is_some())
+}
+
+/// Finds out what the programs which a program starts with CICS get besides a
+/// COMMAREA, and what it takes itself.
+pub(crate) fn parcels(model: &mut Model, id: ProgramId) -> Option<Vec<Taken>> {
+    if !model.programs[id].calls.iter().any(|c| c.by_cics) && !cics::is_used(&model.programs[id].node) {
+        return Some(Vec::new());
+    }
+    let all = Parcels { model, id, targets: resolved(&model.programs[id]) };
+    let (left, channels, taken) = (all.left(), all.channels(), all.taken());
+    for call in model.programs[id].calls.iter_mut().filter(|c| c.by_cics) {
+        let passed = channels.get(&call.step).map(Vec::as_slice).unwrap_or_default();
+        let is_for = |(step, parcel): &&(Option<StepId>, Parcel)| match &parcel.container {
+            // If it can be one of several, it is not known what is in it.
+            Some((channel, _)) => matches!(passed, [one] if one == channel),
+            None => *step == Some(call.step),
+        };
+        call.parcels = left.iter().filter(is_for).map(|(_, p)| p.clone()).collect();
+    }
+    taken
+}
+
+/// Reports a DATALENGTH which is more than the COMMAREA has. CICS checks that
+/// only if the program is in another region.
+pub(crate) fn check_data_lengths(model: &mut Model, id: ProgramId) {
+    let all = Parcels { model, id, targets: resolved(&model.programs[id]) };
+    let wrong = |(_, command, options): (StepId, String, CicsOptions)| {
+        let length = option(&options, "DATALENGTH").filter(|_| command == "LINK")?.clone()?;
+        let area = option(&options, "COMMAREA")?.as_ref()?;
+        let has = match option(&options, "LENGTH") {
+            Some(l) => all.length(l.as_ref()?)?,
+            None => all.area(area)?,
+        };
+        let says = all.length(&length).filter(|&n| n > has)?;
+        Some((length, format!("DATALENGTH is {says}, but the COMMAREA has only {}", bytes(has))))
+    };
+    let wrong: Vec<_> = all.commands().filter_map(wrong).collect();
+    for (place, text) in wrong {
+        model.programs[id].issue(Certainty::Remark, &place, text);
     }
 }
 
@@ -637,13 +841,9 @@ fn unquoted(text: &str) -> Option<String> {
 
 /// For a call with an item: the programs which that can name. These are known
 /// if it only gets literals, from its VALUE clause and MOVE statements.
-pub(crate) fn names_in_items(model: &Model, id: ProgramId) -> Vec<Vec<String>> {
+pub(crate) fn names_in_items(model: &Model, id: ProgramId, options: &Options) -> Vec<Vec<String>> {
     let p = &model.programs[id];
-    let targets: HashMap<*const Tree, Target> = p
-        .references
-        .iter()
-        .filter_map(|r| if let Outcome::Resolved(t) = r.outcome { Some((Rc::as_ptr(&r.node), t)) } else { None })
-        .collect();
+    let targets = resolved(p);
     let name = |text: String| text.trim().to_uppercase();
     let of = |call: &Call| -> Option<Vec<String>> {
         let target = if call.by_cics {
@@ -657,6 +857,9 @@ pub(crate) fn names_in_items(model: &Model, id: ProgramId) -> Vec<Vec<String>> {
             named(&targets, &identifier)?.1
         };
         let mut names: Vec<String> = texts(&model.programs, id, target)?.into_iter().map(name).collect();
+        if call.is_transaction {
+            names = names.iter().map(|n| options.transactions.get(n).cloned()).collect::<Option<_>>()?;
+        }
         names.sort();
         names.dedup();
         Some(names)
@@ -752,7 +955,7 @@ pub(crate) fn entry(p: &Program, header: &Header, effect: &dyn Fn(ItemId, StepId
             effect,
         }
     };
-    Entry { name: header.name.clone(), by_cics: header.by_cics, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()) }
+    Entry { name: header.name.clone(), by_cics: header.by_cics, takes: None, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()) }
 }
 
 impl Effect {
@@ -966,7 +1169,10 @@ impl<'a, P: Clone> Linker<'a, P> {
         for call in &unit.calls {
             for name in &call.to {
                 match self.find(f, u, call.by_cics, name) {
-                    Some(t) if call.by_cics => self.compare_commarea(call, t, &mut out),
+                    Some(t) if call.by_cics => {
+                        self.compare_commarea(call, t, &mut out);
+                        self.compare_parcels(call, t, &mut out);
+                    }
                     Some(t) => self.compare(call, t, &mut out),
                     None => {}
                 }
@@ -1048,6 +1254,25 @@ impl<'a, P: Clone> Linker<'a, P> {
             if let Some((certainty, text)) = compare_numbers(a, p, name, certainty) {
                 report(&a.place, certainty, text);
             }
+        }
+    }
+
+    /// Whether there is room for what is left for a program.
+    fn compare_parcels(&self, call: &Call<P>, to: EntryId, out: &mut Vec<Finding<P>>) {
+        let entry = self.entry(to);
+        let Some(takes) = entry.takes.as_ref().filter(|_| self.unit(to).is_complete) else { return };
+        for parcel in &call.parcels {
+            let is_it = |t: &&Taken| match (&t.container, &parcel.container) {
+                (Some((channel, name)), Some((c, n))) => name == n && channel.as_ref().is_none_or(|x| x == c),
+                (None, None) => true,
+                _ => false,
+            };
+            let rooms: Option<Vec<u64>> = takes.iter().filter(is_it).map(|t| t.size).collect();
+            // The others can be for something else.
+            let Some(room) = rooms.and_then(|r| r.into_iter().max()).filter(|&r| r < parcel.size) else { continue };
+            let what = parcel.container.as_ref().map_or("data of START".to_string(), |(_, n)| format!("container {n}"));
+            let text = format!("{} has room for only {} of the {what}, but {} has {}", entry.name, bytes(room), parcel.text, bytes(parcel.size));
+            out.push(Finding { place: parcel.place.clone(), certainty: Certainty::Remark, text });
         }
     }
 

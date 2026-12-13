@@ -50,13 +50,15 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         p.uses = uses;
     }
     for id in 0..model.programs.len() {
-        let names = calls::names_in_items(model, id);
+        let names = calls::names_in_items(model, id, options);
+        let takes = calls::parcels(model, id);
         let p = &mut model.programs[id];
         p.calls.iter_mut().zip(names).for_each(|(c, to)| c.to = to);
         let headers = calls::headers(p);
         let judge = Judge::new(p, id, all_complete, options);
         let of = |item: ItemId, step: StepId, by_value: bool| judge.effect(item, step, by_value, &headers);
-        let entries = headers.iter().map(|h| calls::entry(p, h, &of)).collect();
+        let mut entries: Vec<calls::Entry> = headers.iter().map(|h| calls::entry(p, h, &of)).collect();
+        entries.iter_mut().filter(|e| e.by_cics).for_each(|e| e.takes = takes.clone());
         let (mut remarks, mut pending) = (Vec::new(), Vec::new());
         if complete[id] && !p.flow.entries.is_empty() {
             (remarks, pending) = judge.remarks();

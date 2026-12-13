@@ -512,7 +512,7 @@ impl Finder<'_> {
         };
         // As for CALL, it can be known what the program does with its COMMAREA.
         let calls = self.programs[self.id].calls.iter().enumerate();
-        let own = calls.filter(|(_, c)| c.by_cics && c.step == self.step).find(|_| has(&["COMMAREA"]));
+        let own = calls.filter(|(_, c)| c.by_cics && c.step == self.step).find(|(_, c)| has(&["COMMAREA"]) && (!c.is_transaction || !c.to.is_empty()));
         let (way, unsure) = own.map_or((way, false), |(i, c)| passed_on(c, self.passed.get(i), exec));
         let names = value(names);
         self.unsure = unsure;

@@ -115,6 +115,7 @@ impl Project {
             strict: c.source.strict,
             syntax: c.source.syntax.clone(),
             sql: c.source.sql,
+            transactions: c.cics.transactions.clone(),
             encoding: c.source.encoding.clone(),
             tab_length: c.source.tab_length,
             tab_stops: c.source.tab_stops.clone(),
