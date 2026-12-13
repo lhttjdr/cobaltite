@@ -13,7 +13,7 @@ exclude = ["src/old/**"]
 
 [source]
 format = "fixed"       # fixed、free、variable、tandem、auto
-dialect = "ibm"        # 記憶域の規則: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64
+dialect = "ibm"        # 記憶域の規則: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64, gc
 strict = false         # true: そのコンパイラーにない構文を警告する
 sql = "none"           # SQL プリコンパイラー: none、oracle、db2 または hirdb
 encoding = "UTF-8"     # または GBK、Shift_JIS など

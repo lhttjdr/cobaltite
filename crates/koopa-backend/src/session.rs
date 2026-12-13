@@ -86,6 +86,7 @@ fn syntax_of(dialect: Dialect) -> koopa_grammars::dialects::Dialect {
         Dialect::Mf => "MF",
         Dialect::Fujitsu | Dialect::Fujitsu64 => "FUJITSU",
         Dialect::Hitachi | Dialect::Hitachi64 => "HITACHI",
+        Dialect::Gc => "GC",
     };
     koopa_grammars::dialects::Dialect::from_name(name).expect("one of DIALECTS")
 }

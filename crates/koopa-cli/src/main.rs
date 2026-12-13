@@ -78,11 +78,11 @@ Options for all commands:
 
   --dialect <name>                 The compiler: IBM (Enterprise COBOL, the
                                    default), MF (Micro Focus), FUJITSU,
-                                   FUJITSU64 (NetCOBOL), HITACHI or HITACHI64
-                                   (COBOL2002). Layout and check follow its
-                                   storage rules. Also, but not for layout,
-                                   ILE, GC (GnuCOBOL), ACU (ACUCOBOL-GT), RM
-                                   (RM/COBOL), TANDEM (HP NonStop) and ISO.
+                                   FUJITSU64 (NetCOBOL), HITACHI, HITACHI64
+                                   (COBOL2002) or GC (GnuCOBOL, 64-bit). Layout
+                                   and check follow its storage rules. Also,
+                                   but not for layout, ILE, ACU (ACUCOBOL-GT),
+                                   RM (RM/COBOL), TANDEM (HP NonStop) and ISO.
   --strict                         Warn about syntax which the dialect does not
                                    have, and names which are its reserved
                                    words, as far as known. For check these are
@@ -208,6 +208,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     "FUJITSU64" => Some(koopa_semantics::Dialect::Fujitsu64),
                     "HITACHI" => Some(koopa_semantics::Dialect::Hitachi),
                     "HITACHI64" => Some(koopa_semantics::Dialect::Hitachi64),
+                    "GC" => Some(koopa_semantics::Dialect::GnuCobol),
                     other if other.ends_with("64") => return Err(format!("Unknown dialect: {v}.")),
                     _ => None,
                 };
@@ -222,7 +223,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     o.storage_known = storage.is_some();
     o.dialect = storage.unwrap_or(match o.syntax.name {
         // The nearest: these have COMP-X and the like.
-        "GC" | "ACU" | "RM" => koopa_semantics::Dialect::MicroFocus,
+        "ACU" | "RM" => koopa_semantics::Dialect::MicroFocus,
         _ => koopa_semantics::Dialect::Ibm,
     });
     Ok(o)

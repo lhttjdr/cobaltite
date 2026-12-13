@@ -36,6 +36,8 @@ pub enum Dialect {
     /// Hitachi COBOL2002, 32-bit.
     Hitachi,
     Hitachi64,
+    /// GnuCOBOL, 64-bit.
+    Gc,
 }
 
 /// The SQL precompiler the sources are written for, which brings copybooks

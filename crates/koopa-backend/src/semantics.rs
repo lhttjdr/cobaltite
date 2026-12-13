@@ -27,6 +27,7 @@ pub fn model(retained: &Retained, dialect: ApiDialect) -> Model {
         ApiDialect::Fujitsu64 => Dialect::Fujitsu64,
         ApiDialect::Hitachi => Dialect::Hitachi,
         ApiDialect::Hitachi64 => Dialect::Hitachi64,
+        ApiDialect::Gc => Dialect::GnuCobol,
     };
     retained.tree.as_ref().map(|t| analyze(t, Options { dialect, hirdb, ..Default::default() })).unwrap_or_default()
 }

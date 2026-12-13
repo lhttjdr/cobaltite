@@ -7,7 +7,7 @@ export type ParseId = number;
 export type SourceFormat = "fixed" | "free" | "variable" | "tandem" | "auto";
 
 /** The compiler whose storage rules apply. */
-export type Dialect = "ibm" | "mf" | "fujitsu" | "fujitsu64" | "hitachi" | "hitachi64";
+export type Dialect = "ibm" | "mf" | "fujitsu" | "fujitsu64" | "hitachi" | "hitachi64" | "gc";
 
 /** Their names, which are the same in all languages. */
 export const DIALECTS: [Dialect, string][] = [
@@ -17,6 +17,7 @@ export const DIALECTS: [Dialect, string][] = [
   ["fujitsu64", "Fujitsu NetCOBOL (64-bit)"],
   ["hitachi", "Hitachi COBOL2002 (32-bit)"],
   ["hitachi64", "Hitachi COBOL2002 (64-bit)"],
+  ["gc", "GnuCOBOL (64-bit)"],
 ];
 export type SqlPrecompiler = "none" | "oracle" | "db2" | "hirdb";
 
