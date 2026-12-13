@@ -507,7 +507,7 @@ impl<'a> Machine<'a> {
                 self.outcome = Outcome::Succeeded;
                 if self.rules().is_exact {
                     self.compute::<Exact>(value, stores, *checked)?;
-                } else if value.is_float() {
+                } else if value.is_float() || stores.iter().any(|s| s.to.is_float()) {
                     self.compute::<Float>(value, stores, *checked)?;
                 } else {
                     self.compute::<Decimal>(value, stores, *checked)?;
@@ -543,20 +543,9 @@ impl<'a> Machine<'a> {
                 }
             }
             Operation::Display { items, newline, to_errors } => {
-                let style = cobaltite_ir::style(self.rules());
                 let mut text = Vec::new();
                 for i in items {
-                    let settled = self.settled(i)?;
-                    match settled.as_ref().unwrap_or(i) {
-                        Operand::Function(_) => unreachable!("is settled"),
-                        Operand::Item(p) => {
-                            let bytes = &self.memory[self.range(p)?];
-                            text.extend(display_as(style, &p.kind, bytes).map_err(|f| not_valid(f, i, bytes))?);
-                        }
-                        Operand::Figurative(Figurative::All(t)) | Operand::Text(t) => text.extend(t),
-                        Operand::Figurative(f) => text.extend(figurative_bytes(f, 1)),
-                        Operand::Number(..) => unreachable!("is displayed as it is written"),
-                    }
+                    text.extend(self.displayed(i)?);
                 }
                 if *newline {
                     text.push(b'\n');
@@ -666,6 +655,20 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// What DISPLAY shows.
+    fn displayed(&self, operand: &Operand) -> Result1<Vec<u8>> {
+        Ok(match operand {
+            Operand::Function(f) => self.text_function(f)?,
+            Operand::Item(p) => {
+                let bytes = &self.memory[self.range(p)?];
+                display_as(cobaltite_ir::style(self.rules()), &p.kind, bytes).map_err(|f| not_valid(f, operand, bytes))?
+            }
+            Operand::Figurative(Figurative::All(t)) | Operand::Text(t) => t.clone(),
+            Operand::Figurative(f) => figurative_bytes(f, 1),
+            Operand::Number(..) => unreachable!("is displayed as it is written"),
+        })
+    }
+
     fn store(&mut self, store: &Store, number: impl Arithmetic, checked: bool) -> Result1<()> {
         self.put(&store.to, number, store.rounded, checked)
     }
@@ -769,7 +772,7 @@ impl<'a> Machine<'a> {
     /// For what does not need more digits than a [`Decimal`] can have.
     fn evaluate(&self, e: &Expression) -> Result1<Decimal> {
         match e {
-            Expression::Number(n) => Ok(*n),
+            Expression::Number(n) | Expression::Float(n) => Ok(*n),
             Expression::Item(p) if !matches!(&*p.kind, Kind::Floating(_)) => self.number(p),
             _ if self.rules().is_exact => {
                 let exact = self.value_of::<Exact>(e, None)?;
@@ -783,7 +786,7 @@ impl<'a> Machine<'a> {
     /// `value`: for [`Expression::Value`].
     fn value_of<N: Arithmetic>(&self, e: &Expression, value: Option<&N>) -> Result1<N> {
         Ok(match e {
-            Expression::Number(n) => (*n).into(),
+            Expression::Number(n) | Expression::Float(n) => (*n).into(),
             Expression::Item(p) => match &*p.kind {
                 Kind::Floating(f) => {
                     let bytes = &self.memory[self.range(p)?];
@@ -834,7 +837,11 @@ impl<'a> Machine<'a> {
     /// decimals. Those with none are compared as usual, and so is all which
     /// is computed.
     fn floating_order(&self, a: &Expression, b: &Expression) -> Result1<Option<std::cmp::Ordering>> {
-        let is_floating = |e: &Expression| matches!(e, Expression::Item(p) if matches!(&*p.kind, Kind::Floating(_)));
+        // Those of IBM are compared as they are.
+        if !self.rules().is_exact {
+            return Ok(None);
+        }
+        let is_floating = |e: &Expression| matches!(e, Expression::Item(p) if p.is_float());
         let has_decimals = |e: &Expression| match e {
             Expression::Number(n) => n.scale > 0,
             Expression::Item(p) => matches!(&*p.kind, Kind::Number(n) if n.scale > 0),

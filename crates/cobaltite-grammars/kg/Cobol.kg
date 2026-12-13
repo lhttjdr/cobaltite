@@ -2094,8 +2094,8 @@ private def dataDescriptionEntry_format1 =
     levelNumber
     [ entryName :
       ( FILLER
-      | CURSOR
       | (%not ('VOLATILE' .)) dataName
+      | %except(IBM ISO<2002) CURSOR       # If it is not reserved, it is a name like any other.
       | dataName: (cobolWord: ('TYPE' | 'COL')) (%at (PIC | PICTURE))
       # Words which start a clause, but not all dialects reserve them: FORMAT, SCREEN.
       | (%not clauseOfOneWord) anyDataName (%at (PIC | PICTURE | . | REDEFINES | OCCURS))
@@ -3425,10 +3425,10 @@ def retryPhrase = %except(IBM ILE ISO<2002)
 end
 
 private def endOfStatementMarker =
-    ( END-ACCEPT
+    ( %except(IBM TANDEM ISO<2002) END-ACCEPT
     | END-ADD
     | END-CALL
-    | END-CHAIN       # *MF
+    | %only(MF>=3 GC ACU RM) END-CHAIN
     | END-COMPUTE
     | END-DELETE
     | END-DIVIDE
@@ -3445,7 +3445,7 @@ private def endOfStatementMarker =
     | END-STRING
     | END-SUBTRACT
     | END-UNSTRING
-    | END-WAIT        # *MF
+    | %only(MF ACU GC) END-WAIT
     | END-WRITE
     )
 end
@@ -3460,10 +3460,10 @@ private def somethingFollowingAStatement =
     | ELSE 
     | WHEN
     
-    | END-ACCEPT
+    | %except(IBM TANDEM ISO<2002) END-ACCEPT
     | END-ADD
     | END-CALL
-    | END-CHAIN        # *MF
+    | %only(MF>=3 GC ACU RM) END-CHAIN
     | END-COMPUTE
     | END-DELETE
     | END-DISPLAY
@@ -3482,7 +3482,7 @@ private def somethingFollowingAStatement =
     | END-STRING
     | END-SUBTRACT
     | END-UNSTRING
-    | END-WAIT          # *MF
+    | %only(MF ACU GC) END-WAIT
     | END-WRITE
     | END-XML           # *MF
     | END-JSON
@@ -3498,27 +3498,28 @@ private def somethingFollowingAStatement =
 end
 
 def verb =
+    # The marks are those of the statements.
     ( ADD
     | ALTER
     | CALL
     | CANCEL
-    | CHAIN         # *MF
+    | %only(MF>=3 GC ACU RM) CHAIN
     | CLOSE
-    | COMMIT        # *MF
+    | %except(IBM TANDEM ISO) COMMIT
     | CONTINUE
     | DELETE
     | DIVIDE
     | EJECT
     | ENTRY
     | EVALUATE
-    | EXAMINE       # *MF
+    | %except(IBM ILE TANDEM ISO) EXAMINE
     | EXEC
-    | EXHIBIT       # *MF
+    | %except(IBM ILE TANDEM MF<3 ISO) EXHIBIT
     | EXIT
     | GENERATE
     | GOBACK
     | GO
-    | IDENTIFIED    # *MF
+    | %only(MF ACU GC) IDENTIFIED
     | IF
     | INITIATE
     | INVOKE        # *MF
@@ -3528,7 +3529,7 @@ def verb =
     | NEXT SENTENCE # *MF
     | OPEN
     | PERFORM
-    | RAISE         # *.NET
+    | %except(IBM GC ACU RM TANDEM ILE ISO<2002) RAISE
     | READ
     | READY TRACE
     | RELEASE
@@ -3536,7 +3537,7 @@ def verb =
     | RESET TRACE
     | RETURN
     | REWRITE
-    | ROLLBACK      # *MF
+    | %except(IBM TANDEM ISO) ROLLBACK
     | SEARCH
     | SERVICE
     | SET
@@ -3550,17 +3551,17 @@ def verb =
     | SUPPRESS
     | TERMINATE
     | TITLE
-    | TRANSFORM     # *MF
-    | UNLOCK        # *MF
+    | %except(IBM ILE TANDEM ISO) TRANSFORM
+    | %except(IBM ILE ISO<2002) UNLOCK
     | UNSTRING
-    | VALIDATE
-    | WAIT
+    | %except(IBM ACU RM TANDEM ILE ISO<2002) VALIDATE
+    | %only(MF ACU GC HITACHI) WAIT
     | WRITE
     | XML GENERATE  # *MF
     | XML PARSE     # *MF
     | SET
     | INITIALIZE
-    | INITIALISE    # GNU Cobol
+    | %only(GC) INITIALISE
     | DISPLAY
     | COMPUTE
     | INSPECT
@@ -6478,7 +6479,7 @@ end
 
 # Only there to find out quickly that something is not a managedExpression.
 private def managedStart =
-    ( '(' | 'NEW' | 'TYPE' | 'SIZE' | 'TABLE'
+    ( '(' | %only(MF) 'NEW' | 'TYPE' | 'SIZE' | 'TABLE'
     | alphanumericLiteral memberStart
     | anyWord (memberStart | '(' | OF | IN | ++ '.')
     )
@@ -6540,7 +6541,7 @@ private def memberStart =
 end
 
 private def creationStart =
-    ( 'NEW' ( 'TYPE' anyWord | qualifiedWord ('(' | '[') )
+    ( %only(MF) 'NEW' ( 'TYPE' anyWord | qualifiedWord ('(' | '[') )
     | 'TYPE' ['OF'] qualifiedWord [typeArguments] ':' ++ ':'
     | 'TYPE' 'OF' cobolWord typeNameGoesOn
     )
@@ -6647,7 +6648,7 @@ end
 # Cfr. ISO/IEC 1989:20xx FCD 1.0 (E), 8.4.2.1.1
 
 def identifier_format6 =
-    ( EXCEPTION-OBJECT
+    ( %except(IBM ILE TANDEM ISO<2002) EXCEPTION-OBJECT
     | NULL
     | SELF
     | [ className OF ] SUPER
@@ -6677,6 +6678,16 @@ def argument =
     )
 end
 
+# Arguments and subscripts need no comma between them, only a space. So a sign
+# with a space before it, and a number right after it, is not an operator there:
+# (A -3) is two of them, and (A - 3) is one. A name does not make a literal with
+# the sign, so (A -B) is one. And in parentheses of its own, as in ((A -3)), it is
+# always an operator, as nothing else can start there. GnuCOBOL takes lists the same
+# way, but does not accept ((A -3)).
+private def signOfNext =
+    spaced ('+' | '-') ++ [. | ','] ++ uintgr ++ (%not ('-' | '_' | (@WORD _))) inList
+end
+
 def qualifier =
     ((IN | OF) (dataName | SELF))+           # SELF: NetCOBOL for .NET
 end
@@ -6704,7 +6715,7 @@ def directSubscript =
 end
 
 def relativeSubscript =
-    identifier ('+' | '-') integer
+    identifier (%not signOfNext) ('+' | '-') integer
 end
 
 def referenceModifier =
@@ -6784,8 +6795,10 @@ end
 
 hiding def expression = 
     term
-    ( add:      '+' term
-    | subtract: '-' term
+    ( (%not signOfNext)
+      ( add:      '+' term
+      | subtract: '-' term
+      )
     )*
 end
 
@@ -6821,7 +6834,8 @@ end
 private def moreArithmeticOp =
     ( B-AND | B-OR | B-XOR | B-EXOR
     | B-SHIFT-L | B-SHIFT-R | B-SHIFT-LC | B-SHIFT-RC
-    | '+' | '-' | ('*' ++ '*') | '*' | '/'
+    | (%not signOfNext) ('+' | '-')
+    | ('*' ++ '*') | '*' | '/'
     )
 end
 
@@ -7177,11 +7191,10 @@ private def verbPhrase =
     ( 'JSON' ('GENERATE' | 'PARSE')
     | 'RESUME' 'AT'
     | 'ENTER' ('C' | 'TAL') (%not (USING | .))
-    | 'DECLARE' cobolWord ('AS' | '=')
-    | ('TRY' | 'CATCH' | 'FINALLY' | 'SYNC') (%at (--> ('END-TRY' | 'END-SYNC')))
-    | 'END-TRY'
-    | 'END-SYNC'
-    | ('ATTACH' | 'DETACH') ('METHOD' | 'DELEGATE' | 'NEW')
+    | %only(MF) 'DECLARE' cobolWord ('AS' | '=')
+    | %only(MF) ('TRY' | 'CATCH' | 'FINALLY' | 'SYNC') (%at (--> ('END-TRY' | 'END-SYNC')))
+    | %only(MF) ('END-TRY' | 'END-SYNC')
+    | %only(MF) ('ATTACH' | 'DETACH') ('METHOD' | 'DELEGATE' | 'NEW')
     | 'TRANSCEIVE' cobolWord FROM
     | ('CONNECT' | 'DISCONNECT' | 'RECONNECT' | 'NULLIFY') 'CURRENT'
     | ('FETCH' | 'FIND')

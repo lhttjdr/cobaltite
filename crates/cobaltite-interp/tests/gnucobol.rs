@@ -270,6 +270,7 @@ fn floating_point() {
     check("PERFORM VARYING D FROM 0 BY 0.1 UNTIL D > 0.3 DISPLAY D END-PERFORM.", "0\n0.09999999999999999\n0.2\n0.2999999999999999\n");
     check("MOVE -2.5 TO D MOVE D TO J DISPLAY J COMPUTE J ROUNDED = D DISPLAY J SUBTRACT D FROM 1 GIVING D2 DISPLAY D2.", "-02\n-03\n3.5\n");
     check("INITIALIZE G REPLACING NUMERIC BY 2.5 DISPLAY GF GD INITIALIZE G DISPLAY GF GD.", "2.52.5\n00\n");
+    check("MOVE 1.25E2 TO N DISPLAY N MOVE 1.25E-2 TO N DISPLAY N COMPUTE N = 1.5E1 / 4.0E0 DISPLAY N.", "+00125.000\n+00000.012\n+00003.750\n");
     // What is too large.
     check("MOVE 150 TO D MOVE 7 TO J COMPUTE J = D ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY J.", "SIZE\n+07\n");
     check("MOVE 7 TO F COMPUTE F = BIG * BIG ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY F.", "SIZE\n7\n");
@@ -311,14 +312,12 @@ fn what_floating_point_cannot_do() {
     refused("MOVE SPACES TO D.", "not supported: this MOVE to D");
     refused("COMPUTE D ROUNDED = 1 / 3.", "not supported: ROUNDED for D");
     refused("DIVIDE D BY 3 GIVING I REMAINDER J.", "not supported: REMAINDER in floating point");
-    refused("COMPUTE I = FUNCTION MAX(D 1).", "not supported: a function of D");
+    refused("COMPUTE I = FUNCTION MOD(D 2).", "MOD needs integers");
     refused("IF D NUMERIC DISPLAY 'NO'.", "not supported: a class condition for D");
     refused("IF D = X DISPLAY 'NO'.", "only an integer with USAGE DISPLAY can be compared with characters");
     refused("ACCEPT D.", "not supported: ACCEPT for D");
     refused("STRING D DELIMITED SIZE INTO X.", "D has to be an integer with USAGE DISPLAY here");
     refused("DISPLAY D(1:2).", "D has no characters to take a part of");
-    let errors = lowered(&source(FLOATS, "DISPLAY D."), Dialect::Ibm).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("not supported: D has USAGE Double")), "{errors:?}");
 }
 
 /// GLOBAL files and declaratives, with files whose names start with `@`.
@@ -635,12 +634,241 @@ fn first_values() {
 
 #[test]
 fn functions_of_floats() {
-    for wrong in ["SUM(F(ALL))", "SQRT(F(1) + 1)", "ORD(FUNCTION CHAR(F(1)))"] {
-        let text = format!(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
-             01 G. 02 F COMP-2 OCCURS 3 VALUE 1.5.\n01 N PIC 9.\nPROCEDURE DIVISION.\nCOMPUTE N = FUNCTION {wrong}.\n"
-        );
-        let errors = lowered(&text, Dialect::GnuCobol).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains("in floating point")), "{errors:?}");
+    let data = "01 G. 02 F COMP-2 OCCURS 3 VALUE 1.5.\n01 N PIC 9.9.\n01 D COMP-2 VALUE 2.1.\n01 S COMP-1 VALUE 2.1.";
+    let is = |function: &str, expected: &str| {
+        assert_eq!(outcome(&source(data, &format!("DISPLAY FUNCTION {function}.")), Dialect::GnuCobol, b""), format!("{expected}\n"), "{function}");
+    };
+    // As cobc 3.2 has it, but for the subscript ALL.
+    is("SUM(F(ALL))", "00000004.5");
+    is("SQRT(F(1) + 0.75)", "00000001.5");
+    is("SUM(D D)", "4.199999999999999289457264239899814128875732421875");
+    is("SUM(S 1)", "3.099999904632568359375");
+    is("INTEGER(D)", "000000002");
+    is("SQRT(D)", "1.44913767461894373479159881848194019512076979155605771197379556868041094460575282768754059586491");
+    // One of the arguments itself.
+    is("MAX(D 1)", "2.1");
+    is("MAX(S 1)", "2.0999999");
+    let text = source(data, "COMPUTE N = FUNCTION ORD(FUNCTION CHAR(F(1))).");
+    let errors = lowered(&text, Dialect::GnuCobol).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("in floating point")), "{errors:?}");
+}
+
+/// What cobc 3.2 shows, by default and with -std=ibm.
+#[test]
+fn displaying_functions() {
+    let data = "01 N PIC 9(3) VALUE 12.\n01 M PIC S9(3)V99 VALUE -2.5.\n01 P PIC S9(5)V9 COMP-3 VALUE 3.5.\n01 C PIC S9(4) COMP-5 VALUE -3.\n\
+        01 L PIC 9(18) VALUE 999999999999999999.\n01 B PIC 9(30) VALUE 123456789012345678901234567890.\n01 X PIC X(3) VALUE 'A'.";
+    let all = [
+        ("PI", "3.14159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534212",
+            "314159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534212"),
+        ("SIN(1)", "0.841470984807896506652502321630298999622563060798371065672751709991910404391239668948639743543053",
+            "0841470984807896506652502321630298999622563060798371065672751709991910404391239668948639743543053"),
+        // In 4 bytes, in 8, and in as many as are needed.
+        ("SUM(N 1.25)", "0000013.25", "0000001325"),
+        ("SUM(1.50 1.50)", "000000003", "0000000003"),
+        ("INTEGER(M)", "-000000003", "-0000000003"),
+        ("SUM(L 1)", "01000000000000000000", "01000000000000000000"),
+        ("SUM(0.1234567891 0)", "0000000000.1234567891", "00000000001234567891"),
+        ("SUM(0 - L -0.1)", "-0999999999999999999.1", "09999999999999999991-"),
+        ("FACTORIAL(25)", "15511210043330985984000000", "15511210043330985984000000"),
+        ("SUM(B 0.5)", "123456789012345678901234567890.5", "1234567890123456789012345678905"),
+        ("PRESENT-VALUE(.1 100)", "090.9090909090909090909090909090909090909", "0909090909090909090909090909090909090909"),
+        ("DATE-OF-INTEGER(154558)", "20240301", "20240301"),
+        ("DAY-OF-INTEGER(154558)", "2024061", "2024061"),
+        // These are one of their arguments.
+        ("MAX(N M)", "012", "012"),
+        ("MIN(N M)", "-002.50", "00250-"),
+        ("MAX(P C)", "+00003.5", "+000035"),
+        ("MAX(007 1)", "007", "007"),
+        ("MAX(1 N + 1)", "000000013", "0000000013"),
+        ("MEDIAN(1 4.50 N M 9)", "4.50", "450"),
+        ("MEDIAN(1 2 4 7)", "000000003", "0000000003"),
+        ("ABS(M)", "+002.50", "00250+"),
+        ("ABS(N)", "012", "012"),
+        ("ABS(-3)", "+3", "+3"),
+        ("ABS(M - 1)", "+00000003.5", "+0000000035"),
+        ("ABS(FUNCTION MAX(M -5))", "+002.50", "00250+"),
+        // The minus is that of another argument, or of a difference.
+        ("MAX(N -5)", "012", "012"),
+        ("MAX(N - 5)", "000000007", "0000000007"),
+        ("MAX(N, -5)", "012", "012"),
+        // Characters.
+        ("MAX('abc' 'abd  ')", "abd  ", "abd  "),
+        ("MAX('ab' 'ab  ')", "ab", "ab"),
+        ("MIN(X 'A ')", "A  ", "A  "),
+        ("MAX(X FUNCTION UPPER-CASE('b'))", "B", "B"),
+        ("ORD-MIN('ab' 'ab  ' 'aa')", "000000003", "0000000003"),
+    ];
+    for (function, default, ibm) in all {
+        let code = format!("DISPLAY FUNCTION {function}.");
+        assert_eq!(shown_by(&["GC"], data, &code), format!("{default}\n"), "{function}");
+        assert_eq!(shown_by(&["GC", "GC+IBM"], data, &code), format!("{ibm}\n"), "{function}");
+    }
+    // cobc 3.2 loses the first digit of this one: 000000000.
+    assert_eq!(shown_by(&["GC"], data, "DISPLAY FUNCTION SUM(999999999 1)."), "1000000000\n");
+    let errors = lowered(&source(data, "DISPLAY FUNCTION MAX(X 1)."), Dialect::GnuCobol).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("have to be all numbers or all characters")), "{errors:?}");
+}
+
+/// The same for functions of characters, dates and times.
+#[test]
+fn displaying_more_functions() {
+    let data = "01 X PIC X(3) VALUE 'AB'. 01 N PIC 99 VALUE 5. 01 S PIC S9(3)V99 VALUE -12.5. 01 B PIC S9(4) COMP VALUE 258.\n\
+        01 P PIC S9(3) COMP-3 VALUE -12. 01 C5 PIC 9(4) COMP-5 VALUE 7. 01 LP PIC S9(3)PP.";
+    let all = [
+        ("HEX-OF(X)", "414220", "414220"),
+        ("HEX-OF('ab1 ')", "61623120", "61623120"),
+        ("HEX-OF(N)", "3035", "3035"),
+        ("HEX-OF(S)", "3031323570", "3031323570"),
+        ("HEX-OF(B)", "0102", "0102"),
+        ("HEX-OF(P)", "012D", "012D"),
+        ("HEX-OF(12)", "3132", "3132"),
+        ("HEX-OF(X(1:1))", "41", "41"),
+        ("HEX-OF(C5)", "0700", "0700"),
+        ("HEX-TO-CHAR('4142')", "AB", "AB"),
+        ("HEX-TO-CHAR('4a4B')", "JK", "JK"),
+        ("BIT-OF(X)", "010000010100001000100000", "010000010100001000100000"),
+        ("BIT-OF(B)", "0000000100000010", "0000000100000010"),
+        ("BIT-OF(12)", "0011000100110010", "0011000100110010"),
+        ("BIT-TO-CHAR('0100000101000010')", "AB", "AB"),
+        ("COMBINED-DATETIME(1 1)", "0001.00001", "0000100001"),
+        ("COMBINED-DATETIME(143951 18867)", "000000000143951.18867", "00000000014395118867"),
+        ("COMBINED-DATETIME(143951 18867.5)", "00000000143951.188675", "00000000143951188675"),
+        ("COMBINED-DATETIME(1 86400)", "000001.864", "0000001864"),
+        ("NUMVAL-F('1.5E3')", "000001500", "0000001500"),
+        ("NUMVAL-F(' - 1.5 E - 3 ')", "-00000.0015", "-0000000015"),
+        ("NUMVAL-F('+12')", "000000012", "0000000012"),
+        ("NUMVAL-F('1.5E+03')", "000001500", "0000001500"),
+        ("NUMVAL-F('12E-40')", ".0000000000000000000000000000000000000012", "0000000000000000000000000000000000000012"),
+        ("NUMVAL-F('1.5e3')", "000001500", "0000001500"),
+        ("NUMVAL-F('0E5')", "000000000", "0000000000"),
+        ("TEST-NUMVAL-F('1.5E3')", "000000005", "0000000005"),
+        ("TEST-NUMVAL-F(' - 1.5 E - 3 ')", "000000000", "0000000000"),
+        ("TEST-NUMVAL-F('1E')", "000000003", "0000000003"),
+        ("TEST-NUMVAL-F('ABC')", "000000001", "0000000001"),
+        ("TEST-NUMVAL-F(' ')", "000000002", "0000000002"),
+        ("TEST-NUMVAL-F('1.5E1234')", "000000005", "0000000005"),
+        ("TEST-NUMVAL-F('1.5E 3')", "000000006", "0000000006"),
+        ("TEST-NUMVAL-F('1.5E3X')", "000000005", "0000000005"),
+        ("TEST-NUMVAL-F('1.5-')", "000000000", "0000000000"),
+        ("TEST-NUMVAL-F('12')", "000000000", "0000000000"),
+        ("TEST-NUMVAL-F('.5E1')", "000000004", "0000000004"),
+        ("TEST-NUMVAL-F('5.E1')", "000000004", "0000000004"),
+        ("STORED-CHAR-LENGTH(X)", "000000002", "0000000002"),
+        ("STORED-CHAR-LENGTH('   ')", "000000000", "0000000000"),
+        ("STORED-CHAR-LENGTH('  A  ')", "000000003", "0000000003"),
+        ("STORED-CHAR-LENGTH(N)", "000000002", "0000000002"),
+        ("SUBSTITUTE-CASE('abcABC' 'Ab' 'xyz')", "xyzcxyzC", "xyzcxyzC"),
+        ("HIGHEST-ALGEBRAIC(N)", "000000099", "0000000099"),
+        ("HIGHEST-ALGEBRAIC(S)", "0000999.99", "0000099999"),
+        ("LOWEST-ALGEBRAIC(S)", "-0000999.99", "-0000099999"),
+        ("LOWEST-ALGEBRAIC(N)", "000000000", "0000000000"),
+        ("HIGHEST-ALGEBRAIC(C5)", "000065535", "0000065535"),
+        ("HIGHEST-ALGEBRAIC(P)", "000000999", "0000000999"),
+        ("BYTE-LENGTH(N)", "2", "2"),
+    ];
+    let more = [
+        ("HIGHEST-ALGEBRAIC(B)", "000009999"),
+        ("LOWEST-ALGEBRAIC(B)", "-000009999"),
+        ("TEST-NUMVAL-F('1.5E+3')", "000000000"),
+        ("TEST-NUMVAL-F('1.5E+ 3')", "000000000"),
+        ("TEST-NUMVAL-F('1.5E+')", "000000006"),
+        ("TEST-NUMVAL-F('1.5E+  ')", "000000008"),
+        ("TEST-NUMVAL-F('1.5 E+3 X')", "000000009"),
+        ("TEST-NUMVAL-F('1..5')", "000000003"),
+        ("TEST-NUMVAL-F('+')", "000000002"),
+        ("TEST-NUMVAL-F('+ .')", "000000004"),
+        ("TEST-NUMVAL-F('.')", "000000002"),
+        ("TEST-NUMVAL-F('1.5E+12345')", "000000010"),
+        ("TEST-NUMVAL-F('1.5E+1234')", "000000000"),
+        ("TEST-NUMVAL-F('1.5E+03 ')", "000000000"),
+        ("TEST-NUMVAL-F('1 2')", "000000003"),
+        ("TEST-NUMVAL-F('-+1')", "000000002"),
+        ("TEST-NUMVAL-F('1.5 +')", "000000000"),
+        ("TEST-NUMVAL-F('1.5e+3')", "000000000"),
+        ("TEST-NUMVAL-F('123456789012345678901234567890123456789012')", "000000039"),
+        ("TEST-NUMVAL-F('1.E+3')", "000000000"),
+        ("TEST-NUMVAL-F('1.')", "000000000"),
+        ("TEST-NUMVAL-F('E+3')", "000000001"),
+        ("TEST-NUMVAL-F('0E+3')", "000000000"),
+        ("TEST-NUMVAL-F('0E+0')", "000000000"),
+        ("TEST-NUMVAL-F('-0')", "000000000"),
+        ("TEST-NUMVAL-F('1.5E+3.0')", "000000007"),
+        ("NUMVAL-F('-.5E2')", "-000000050"),
+        ("NUMVAL-F('5.E2')", "000000500"),
+        ("NUMVAL-F('1.5E 3')", "000001500"),
+        ("NUMVAL-F('1.5 E3')", "000001500"),
+        ("NUMVAL-F('1.5E-0')", "00000001.5"),
+        ("FORMATTED-DATE('YYYYMMDD' 143951)", "19950215"),
+        ("FORMATTED-DATE('YYYY-MM-DD' 143951)", "1995-02-15"),
+        ("FORMATTED-DATE('YYYYDDD' 143951)", "1995046"),
+        ("FORMATTED-DATE('YYYY-DDD' 143951)", "1995-046"),
+        ("FORMATTED-DATE('YYYYWwwD' 143951)", "1995W073"),
+        ("FORMATTED-DATE('YYYY-Www-D' 143951)", "1995-W07-3"),
+        ("FORMATTED-DATE('YYYY-Www-D' 150115)", "2011-W52-7"),
+        ("FORMATTED-DATE('YYYY-Www-D' 1)", "1601-W01-1"),
+        ("FORMATTED-DATE('YYYYMMDD' 3067671)", "99991231"),
+        ("FORMATTED-TIME('hhmmss' 45296)", "123456"),
+        ("FORMATTED-TIME('hh:mm:ss' 45296)", "12:34:56"),
+        ("FORMATTED-TIME('hh:mm:ssZ' 45296)", "12:34:56Z"),
+        ("FORMATTED-TIME('hh:mm:ssZ' 45296 60)", "11:34:56Z"),
+        ("FORMATTED-TIME('hh:mm:ss+hh:mm' 45296 60)", "12:34:56+01:00"),
+        ("FORMATTED-TIME('hh:mm:ss+hh:mm' 45296 -90)", "12:34:56-01:30"),
+        ("FORMATTED-TIME('hhmmss+hhmm' 45296 -90)", "123456-0130"),
+        ("FORMATTED-TIME('hh:mm:ss+hh:mm' 45296)", "12:34:56+00:00"),
+        ("FORMATTED-TIME('hh:mm:ss+hh:mm' 45296 0)", "12:34:56+00:00"),
+        ("FORMATTED-TIME('hh:mm:ss.ss' 45296.789)", "12:34:56.78"),
+        ("FORMATTED-TIME('hhmmss.sss' 45296.5)", "123456.500"),
+        ("FORMATTED-TIME('hh:mm:ss.sssssssss' 45296.123456789)", "12:34:56.123456789"),
+        ("FORMATTED-TIME('hhmmss' 86399)", "235959"),
+        ("FORMATTED-TIME('hhmmss' 45296.9)", "123456"),
+        ("FORMATTED-TIME('hh:mm:ssZ' 100 60)", "23:01:40Z"),
+        ("FORMATTED-TIME('hh:mm:ssZ' 86399 -60)", "00:59:59Z"),
+        ("FORMATTED-TIME('hhmmss' 45296 60)", "123456"),
+        ("FORMATTED-DATETIME('YYYYMMDDThhmmss' 143951 45296)", "19950215T123456"),
+        ("FORMATTED-DATETIME('YYYY-MM-DDThh:mm:ss' 143951 45296)", "1995-02-15T12:34:56"),
+        ("FORMATTED-DATETIME('YYYY-MM-DDThh:mm:ssZ' 143951 100 60)", "1995-02-14T23:01:40Z"),
+        ("FORMATTED-DATETIME('YYYY-MM-DDThh:mm:ss+hh:mm' 143951 100 60)", "1995-02-15T00:01:40+01:00"),
+        ("FORMATTED-DATETIME('YYYY-DDDThh:mm:ss.sss' 143951 100.5)", "1995-046T00:01:40.500"),
+        ("FORMATTED-DATETIME('YYYY-Www-DThh:mm:ss' 143951 100)", "1995-W07-3T00:01:40"),
+        ("INTEGER-OF-FORMATTED-DATE('YYYYMMDD' '19950215')", "000143951"),
+        ("INTEGER-OF-FORMATTED-DATE('YYYY-MM-DD' '1995-02-15')", "000143951"),
+        ("INTEGER-OF-FORMATTED-DATE('YYYY-Www-D' '1995-W07-3')", "000143951"),
+        ("INTEGER-OF-FORMATTED-DATE('YYYYDDD' '1995046')", "000143951"),
+        ("INTEGER-OF-FORMATTED-DATE('YYYY-MM-DDThh:mm:ss' '1995-02-15T01:02:03')", "000143951"),
+        ("INTEGER-OF-FORMATTED-DATE('YYYYMMDD' '19950215 ')", "000143951"),
+        ("SECONDS-FROM-FORMATTED-TIME('hhmmss' '123456')", "000045296"),
+        ("SECONDS-FROM-FORMATTED-TIME('hh:mm:ss.ss' '12:34:56.78')", "0045296.78"),
+        ("SECONDS-FROM-FORMATTED-TIME('hh:mm:ssZ' '12:34:56Z')", "000045296"),
+        ("SECONDS-FROM-FORMATTED-TIME('hh:mm:ss+hh:mm' '12:34:56+01:00')", "000045296"),
+        ("SECONDS-FROM-FORMATTED-TIME('YYYY-MM-DDThh:mm:ss' '1995-02-15T01:02:03')", "000003723"),
+        ("TEST-FORMATTED-DATETIME('YYYYMMDD' '19950215')", "000000000"),
+        ("TEST-FORMATTED-DATETIME('YYYYMMDD' '19950230')", "000000007"),
+        ("TEST-FORMATTED-DATETIME('YYYYMMDD' '19951315')", "000000006"),
+        ("TEST-FORMATTED-DATETIME('YYYYMMDD' '1995A215')", "000000005"),
+        ("TEST-FORMATTED-DATETIME('YYYYMMDD' '15001215')", "000000002"),
+        ("TEST-FORMATTED-DATETIME('YYYY-MM-DD' '1995/02-15')", "000000005"),
+        ("TEST-FORMATTED-DATETIME('YYYY-MM-DD' '1995-02-1')", "000000010"),
+        ("TEST-FORMATTED-DATETIME('YYYY-Www-D' '1995-W07-8')", "000000010"),
+        ("TEST-FORMATTED-DATETIME('YYYY-Www-D' '1995-W53-1')", "000000008"),
+        ("TEST-FORMATTED-DATETIME('YYYYDDD' '1995366')", "000000007"),
+        ("TEST-FORMATTED-DATETIME('hh:mm:ss' '24:00:00')", "000000002"),
+        ("TEST-FORMATTED-DATETIME('hh:mm:ss' '12:60:00')", "000000004"),
+        ("TEST-FORMATTED-DATETIME('hh:mm:ss' '12:00:60')", "000000007"),
+        ("TEST-FORMATTED-DATETIME('hh:mm:ssZ' '12:00:00')", "000000009"),
+        ("TEST-FORMATTED-DATETIME('hh:mm:ss+hh:mm' '12:00:00-25:00')", "000000011"),
+        ("TEST-FORMATTED-DATETIME('hh:mm:ss.ss' '12:00:00,00')", "000000009"),
+        ("TEST-FORMATTED-DATETIME('YYYY-MM-DDThh:mm:ss' '1995-02-15 01:02:03')", "000000011"),
+        ("TEST-FORMATTED-DATETIME('YYYY-MM-DDThh:mm:ss' '1995-02-15T01:02:03')", "000000000"),
+    ];
+    for (function, default, ibm) in all {
+        let code = format!("DISPLAY FUNCTION {function}.");
+        assert_eq!(shown_by(&["GC"], data, &code), format!("{default}\n"), "{function}");
+        assert_eq!(shown_by(&["GC", "GC+IBM"], data, &code), format!("{ibm}\n"), "{function}");
+    }
+    // cobc 3.2 has 9999900 here, and 99999 with -std=ibm.
+    assert_eq!(shown_by(&["GC"], data, "DISPLAY FUNCTION HIGHEST-ALGEBRAIC(LP)."), "000099900\n");
+    for (function, default) in more {
+        assert_eq!(shown_by(&["GC"], data, &format!("DISPLAY FUNCTION {function}.")), format!("{default}\n"), "{function}");
     }
 }

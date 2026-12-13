@@ -110,6 +110,19 @@ impl Exact {
         (&self.value, self.scale)
     }
 
+    /// The same number with the smallest scale which is not negative.
+    pub(crate) fn without_zeros(&self) -> Exact {
+        let (mut value, mut scale) = (self.value.clone(), self.scale);
+        if scale < 0 {
+            return Exact { value: self.at(0), scale: 0 };
+        }
+        while scale > 0 && (&value % 10u8).is_zero() {
+            value /= 10u8;
+            scale -= 1;
+        }
+        Exact { value, scale }
+    }
+
     /// With this scale, which must not be less than its own.
     fn at(&self, scale: i32) -> BigInt {
         &self.value * big_power((scale - self.scale) as u32)

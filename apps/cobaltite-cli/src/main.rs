@@ -376,6 +376,7 @@ fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
     let mut config = o.config.clone();
     config.keep_tokens = keep_tokens;
     config.strict = o.strict.then_some(o.syntax);
+    config.dialect = Some(o.syntax);
     if config.preprocessing {
         // After those which were given, so these win.
         config.copybook_paths.extend(cobaltite_copybooks::folders(o.sql));

@@ -326,6 +326,54 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    /// What DISPLAY shows of an item, or of what a function gives.
+    fn displayed(&self, node: &Rc<Tree>) -> Result<Operand> {
+        match self.value(node)? {
+            Value::Operand(o) => Ok(self.shown(o)),
+            // Its Language Reference only has those with characters there.
+            Value::Expression(_) if !self.rules.is_exact => {
+                error(node, "not supported: DISPLAY of a function which gives a number, for IBM")
+            }
+            Value::Expression(e) => self.displayed_number(e, node),
+        }
+    }
+
+    /// MAX and the like are one of their arguments, and shown like that.
+    fn displayed_number(&self, mut value: Expression, node: &Rc<Tree>) -> Result<Operand> {
+        let wanted = decimals(&value);
+        shape(&mut value, wanted);
+        let call = match value {
+            Expression::Function(call) => call,
+            value => return Ok(shown_by(TextFunction::ShownNumber, Vec::new(), Some(value))),
+        };
+        let place = match call.function {
+            NumberFunction::Maximum => Some(NumberFunction::PlaceOfMaximum),
+            NumberFunction::Minimum => Some(NumberFunction::PlaceOfMinimum),
+            NumberFunction::Absolute => None,
+            // It is one of them if there is not an even number.
+            NumberFunction::Median => Some(NumberFunction::Median),
+            _ => return Ok(shown_by(TextFunction::ShownNumber, Vec::new(), Some(Expression::Function(call)))),
+        };
+        let mut arguments = Vec::new();
+        for (n, node) in call.numbers.iter().zip(self.arguments_in(node)?) {
+            arguments.push(match n {
+                Given::Every(every) => Given::Every(every.clone()),
+                Given::One(_) => Given::One(match self.value(&node)? {
+                    Value::Operand(Operand::Number(..)) => self.shown_literal(&node)?,
+                    Value::Operand(o) => self.shown(o),
+                    Value::Expression(e) => self.displayed_number(e, &node)?,
+                }),
+            });
+        }
+        Ok(match place {
+            None => shown_by(TextFunction::ShownAbsolute, arguments, None),
+            Some(function) => {
+                let number = Expression::Function(Box::new(NumberCall { function, ..*call }));
+                shown_by(TextFunction::ShownArgument, arguments, Some(number))
+            }
+        })
+    }
+
     /// What DISPLAY shows of an item.
     fn shown(&self, operand: Operand) -> Operand {
         match operand {
@@ -355,7 +403,7 @@ impl Lowerer<'_> {
                 Part::Node(n) => n,
             };
             match n.name().unwrap_or_default() {
-                "identifier" => items.push(self.shown(self.operand(&n)?)),
+                "identifier" => items.push(self.displayed(&n)?),
                 "literal" => items.push(self.shown_literal(&n)?),
                 "withNoAdvancing" => newline = false,
                 "uponClause" => match upper(&*only(&n)?).as_str() {
@@ -393,6 +441,8 @@ impl Lowerer<'_> {
                     out.push(Target { place, rounded: false });
                 }
                 Part::Word(w) if w == "ROUNDED" => match out.last_mut() {
+                    // It has no effect then.
+                    Some(last) if last.place.is_float() && !self.rules.is_exact => {}
                     Some(last) if is_floating(&last.place) => {
                         return error(node, format!("not supported: ROUNDED for {}, which is in floating point", last.place.name));
                     }
@@ -847,6 +897,10 @@ fn has_size_error(s: &Tree) -> bool {
 
 fn sum(all: Vec<Expression>, node: &Tree) -> Result<Expression> {
     all.into_iter().reduce(|a, b| binary(Operator::Add, a, b)).map_or_else(|| unsupported(node), Ok)
+}
+
+fn shown_by(function: TextFunction, arguments: Vec<Given<Operand>>, number: Option<Expression>) -> Operand {
+    Operand::Function(Box::new(TextCall { function, arguments, numbers: number.into_iter().collect(), part: None }))
 }
 
 /// Whether the sending item or literal can be moved to the receiving item.

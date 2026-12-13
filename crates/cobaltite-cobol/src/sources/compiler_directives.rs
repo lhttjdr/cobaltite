@@ -261,9 +261,9 @@ impl CompilerDirectives {
             .map(|d| match d {
                 Data::Token(t) => {
                     if t.has_tag(Tag::END_OF_LINE) {
-                        Data::Token(t.with_tags(&[new_format.tag()]))
+                        Data::Token(t.tagged(&[new_format.tag()]))
                     } else {
-                        Data::Token(t.with_tags(&[current]).with_tags(tags))
+                        Data::Token(t.tagged(&[current]).tagged(tags))
                     }
                 }
                 other => other,

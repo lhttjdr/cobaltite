@@ -763,9 +763,20 @@ fn functions_of_characters() {
     check(data, "IF FUNCTION UPPER-CASE(X) = ' ABC X' DISPLAY 'Y' END-IF DISPLAY LENGTH OF X.", "Y\n000000008\n");
     fails(data, "DISPLAY FUNCTION UPPER-CASE(S)(I:2).", "the result of the function(2:2) is not within its 2 characters");
     refused(data, "MOVE FUNCTION LENGTH(X) TO X.", "moving the number from a function to X");
-    refused(data, "COMPUTE N = FUNCTION NUMVAL-F('4').", "FUNCTION NUMVAL-F('4')");
+    refused(data, "MOVE FUNCTION EXCEPTION-STATUS TO X.", "FUNCTION EXCEPTION-STATUS");
+    check(data, "DISPLAY FUNCTION HEX-OF(X(2:2)) FUNCTION HEX-TO-CHAR('4142') FUNCTION BIT-OF('A') FUNCTION BIT-TO-CHAR('01000010').",
+        "6162AB01000001B\n");
+    let dates = "DISPLAY FUNCTION FORMATTED-DATE('YYYY-MM-DD' 143951) ' ' FUNCTION FORMATTED-TIME('hh:mm:ss' 45296).";
+    check(data, dates, "1995-02-15 12:34:56\n");
+    fails(data, "DISPLAY FUNCTION HEX-TO-CHAR('4g').", "there are no bytes in \"4g\"");
+    fails(data, "DISPLAY FUNCTION FORMATTED-DATE('YYYYMMDD' 0).", "there is no such date or time");
+    let float = "01 F COMP-2.\n01 N PIC 9(5)V99.\n01 M PIC 9(9) COMP.";
+    check(float, "COMPUTE N = FUNCTION NUMVAL-F(' 1.25 E+03') DISPLAY N COMPUTE F = FUNCTION NUMVAL-F('5E40') / 1.0E38 COMPUTE N = F DISPLAY N.", "01250.00\n00500.00\n");
+    check(float, "COMPUTE M = FUNCTION TEST-NUMVAL-F('1.5E3') DISPLAY M COMPUTE M = FUNCTION TEST-NUMVAL-F('1.5EX') DISPLAY M.", "000000000\n000000005\n");
+    fails(float, "COMPUTE F = FUNCTION NUMVAL-F('1E99').", "NUMVAL-F cannot get a number from \"1E99\"");
     check(data, "DISPLAY FUNCTION CHAR(I + 64) FUNCTION CONCATENATE(X 'q' X(2:2)) '|'.", "A abC x  qab|\n");
     check(data, "DISPLAY FUNCTION SUBSTITUTE('baab' 'ab' 'x' 'a' 'c') FUNCTION SUBSTITUTE('aaaa' 'aa' 'b' 'a' 'c').", "bcxbb\n");
+    check(data, "DISPLAY FUNCTION MAX(X 'b' ' ') FUNCTION MIN('b ' 'a' X) COMPUTE N = FUNCTION ORD-MAX('a' 'b' 'b ') DISPLAY N.", "b abC x  \n0002\n");
     refused(data, "DISPLAY FUNCTION SUBSTITUTE('a' 'b').", "SUBSTITUTE needs a text and then pairs of them");
     fails(data, "DISPLAY FUNCTION CHAR(I - 2).", "0 is not a valid argument of the function");
     check(data, "COMPUTE N = FUNCTION TEST-NUMVAL(' 1 2') * 10 + FUNCTION TEST-NUMVAL-C('$1,2') DISPLAY N.", "0040\n");
@@ -926,6 +937,44 @@ fn floating_point() {
     refused(data, "COMPUTE N = FUNCTION MOD(FUNCTION SQRT(I), 2).", "MOD needs integers");
 }
 
+/// COMP-1 and COMP-2 of the mainframe, as its manuals say. The bytes are from
+/// the definition of their format.
+#[test]
+fn hexadecimal_floats() {
+    let data = "01 F COMP-1.\n01 D COMP-2.\n01 B REDEFINES D PIC X(8).\n01 E COMP-2 VALUE -1.25E-2.\n01 N PIC S9(5)V9(4).\n\
+                01 L PIC V9(12).\n01 I PIC 99.\n01 Z PIC -9.99.\n01 T. 02 TF COMP-1 VALUE ZERO. 02 TD COMP-2.";
+    let is = |procedure: &str, expected: &str| check(data, procedure, &format!("{expected}\n"));
+    is("MOVE 1 TO D IF B = X'4110000000000000' DISPLAY 'Y'.", "Y");
+    is("MOVE 0.1 TO D IF B = X'401999999999999A' DISPLAY 'Y'.", "Y");
+    is("MOVE 0.1 TO F D DISPLAY F '/' D '/' E.", " .10000002E 00/ .10000000000000001E 00/-.12500000000000000E-01");
+    is("MOVE 1.5E3 TO F MOVE F TO N I Z DISPLAY N I MOVE -1.256E0 TO D MOVE D TO Z DISPLAY Z.", "+01500.000000\n-1.26");
+    // 9 digits of a short one, and 18 of a long one.
+    is("MOVE 0.1 TO F MOVE F TO L DISPLAY L COMPUTE D = 1 / 3 MOVE D TO L DISPLAY L.", ".100000024000\n.333333333333");
+    // It is rounded in any case, also without ROUNDED.
+    is("COMPUTE D = 2 / 3 COMPUTE N = D DISPLAY N COMPUTE D ROUNDED = D * 3 DISPLAY D.", "+00000.6667\n .20000000000000000E 01");
+    is("MOVE 5 TO F D ADD 0.5 TO F D SUBTRACT 1 FROM D MULTIPLY 2 BY D DIVIDE 4 INTO F DISPLAY F D.", " .13750000E 01 .90000000000000000E 01");
+    // Three times .1 is a little more than .3, as .1 is a little too large.
+    is("PERFORM VARYING D FROM 0 BY 0.1 UNTIL D > 0.3 MOVE D TO N DISPLAY N END-PERFORM.", "+00000.0000\n+00000.1000\n+00000.2000");
+    is("MOVE 0.1 TO F D IF F = D OR F = 0.1 OR D NOT = .1E0 DISPLAY 'Y' ELSE DISPLAY 'N'.", "N");
+    is("COMPUTE I = 3.0E0 * 2.5 DISPLAY I IF 1.5E1 = 15 DISPLAY 'Y'.", "08\nY");
+    is("COMPUTE D = FUNCTION SQRT(2) DISPLAY D INITIALIZE T DISPLAY TF TD.", " .14142135623730951E 01\n .00000000E 00 .00000000000000000E 00");
+    is("MOVE 2.5 TO D COMPUTE N = FUNCTION MAX(D 1) DISPLAY N COMPUTE N = FUNCTION INTEGER(D) + FUNCTION SUM(D -1) DISPLAY N.", "+00002.5000\n+00003.5000");
+    is("MOVE 7.0E75 TO D COMPUTE D = D * D ON SIZE ERROR DISPLAY 'SE' END-COMPUTE COMPUTE D = 1 / D / D DISPLAY D.", "SE\n .00000000000000000E 00");
+}
+
+#[test]
+fn what_hexadecimal_floats_cannot_do() {
+    refused("01 D COMP-2 VALUE 1.", "DISPLAY D.", "COMP-1 and COMP-2 need a floating-point literal");
+    refused("01 N PIC 9 VALUE 1.0E0.", "DISPLAY N.", "only COMP-1 and COMP-2 can have a floating-point literal");
+    let data = "01 D COMP-2.\n01 N PIC 9.";
+    refused(data, "MOVE 1.0E76 TO D.", "has to be from .54E-78 to .72E+76");
+    refused(data, "MOVE 1.00000000000000001E0 TO D.", "has 16 digits");
+    refused(data, "DISPLAY 1.0E0.", "not supported: DISPLAY of a floating-point literal");
+    refused(data, "DIVIDE D BY 3 GIVING N REMAINDER N.", "not supported: REMAINDER in floating point");
+    refused(data, "COMPUTE N = FUNCTION MOD(D 2).", "MOD needs integers");
+    refused(data, "DISPLAY FUNCTION MAX(1 2).", "not supported: DISPLAY of a function which gives a number, for IBM");
+}
+
 #[test]
 fn random() {
     let data = "01 A PIC V9(9).\n01 B PIC V9(9).\n01 I PIC 9(3).";
@@ -1021,4 +1070,86 @@ fn records_of_different_lengths() {
         ("c", b"\0\x07\0\0\x32xy"),
     ];
     check_files("varying", text, "00\n44\nab  00\ncdef00\n10\nghi   03\nghijkl06\n", &files);
+}
+
+/// COPY and REPLACE are still in the tree after preprocessing.
+#[test]
+fn copybooks() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-copybooks-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let copybooks = [("SHOWS.cpy", "DISPLAY 'copied'.\n"), ("EIGHT.cpy", "8\n"), ("EMPTY.cpy", ""), ("REC.cpy", "RECORD CONTAINS 3.\n")];
+    for (name, text) in copybooks {
+        std::fs::write(folder.join(name), text).unwrap();
+    }
+    let lowered = |procedure: &str, preprocessing: bool| {
+        let config = ParserConfig {
+            format: SourceFormat::FREE,
+            preprocessing,
+            copybook_paths: vec![folder.clone()],
+            ..Default::default()
+        };
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO 'f'.\nDATA DIVISION.\nFILE SECTION.\nFD F\n{}\n01 R PIC X(3).\n\
+             WORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 8.\nPROCEDURE DIVISION.\n{procedure}\n",
+            if preprocessing { "COPY REC." } else { "." }
+        );
+        let results = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
+        let options = cobaltite_ir::Options { rules: readable(cobaltite_semantics::Rules::of(Default::default())), utf8: true };
+        cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+    };
+    let shown = |procedure: &str| {
+        let mut out = Vec::new();
+        run(&lowered(procedure, true).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        String::from_utf8(out).unwrap()
+    };
+    assert_eq!(shown("COPY SHOWS.\nSTOP RUN."), "copied\n");
+    assert_eq!(shown("P1.\nCOPY SHOWS.\nP2.\nCOPY EMPTY.\nDISPLAY 'x'."), "copied\nx\n");
+    assert_eq!(shown("IF N = COPY EIGHT. DISPLAY 'eight' ELSE DISPLAY 'other'."), "eight\n");
+    // The statement ends up inside of GOBACK.
+    assert_eq!(shown("DISPLAY 'x' GOBACK\nCOPY EMPTY.\n."), "x\n");
+    assert_eq!(shown("REPLACE ==SHOW== BY ==DISPLAY==.\nSHOW 'x'.\nREPLACE OFF.\nDISPLAY 'y'."), "x\ny\n");
+
+    let refused = |text: &str| Err(vec![format!("not supported: {text}")]);
+    assert_eq!(lowered("COPY MISSING.\nSTOP RUN.", true).map(|_| ()), refused("COPY MISSING."));
+    assert_eq!(lowered("COPY SHOWS.\nSTOP RUN.", false).map(|_| ()), refused("COPY SHOWS."));
+    assert_eq!(lowered("REPLACE OFF.\nSTOP RUN.", false).map(|_| ()), refused("REPLACE OFF."));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// A sign with a space before it and a number right after it starts the next
+/// argument or subscript.
+#[test]
+fn signs_in_lists() {
+    let data = "01 A PIC 99 VALUE 10.\n01 B PIC 9 VALUE 3.\n01 C PIC 9 VALUE 2.\n01 R PIC 99V9.\n\
+                01 G VALUE '01020304050607080910111213141516171819202122232425'.\n 02 OCCURS 5.\n  03 T PIC 99 OCCURS 5.\n\
+                01 REDEFINES G.\n 02 V PIC 99 OCCURS 25.";
+    // As cobc 3.2 has it.
+    for (arguments, range) in [
+        ("10.2 -0.2, 5.6, -15.6", "25.8"),
+        ("10 -3", "13.0"),
+        ("10\n-3", "13.0"),
+        ("A -3 1", "13.0"),
+        ("A +.5 1", "09.5"),
+        ("A * 2 -3", "23.0"),
+        ("(A) -3 1", "13.0"),
+        ("T(1 1) -3 1", "04.0"),
+        ("A, -B 1", "13.0"),
+        // Operators.
+        ("10 - 3 1", "06.0"),
+        ("A - 3 1", "06.0"),
+        ("A -B 1", "06.0"),
+        ("A +B 1", "12.0"),
+        ("A -(3) 1", "06.0"),
+    ] {
+        check(data, &format!("COMPUTE R = FUNCTION RANGE({arguments}) DISPLAY R."), &format!("{range}\n"));
+    }
+    check(data, "DISPLAY T(C +1) T(C, +1) T(1 +1) T(C + 1 1) T(C C + 1).", "0606011108\n");
+    check(data, "DISPLAY V(C + 1) V(C - 1) V(C+1).", "030103\n");
+    refused(data, "DISPLAY V(C +1).", "V needs 1 subscripts, not 2");
+    // Only one can be in these.
+    check(data, "COMPUTE R = A -3 DISPLAY R COMPUTE R = FUNCTION MAX((A -3) 1) DISPLAY R.", "07.0\n07.0\n");
+    check(data, "DISPLAY G(A -3:2) T(1 1)(C -1:1) FUNCTION TRIM(G(A -3:2)).", "04004\n");
 }

@@ -1,5 +1,5 @@
-//! COMP-1 and COMP-2 as GnuCOBOL has them: binary floating-point numbers.
-//! Those of the mainframe are hexadecimal, and are not supported.
+//! COMP-1 and COMP-2: the binary floating-point numbers of GnuCOBOL, and the
+//! hexadecimal ones of the mainframe.
 
 use std::cmp::Ordering;
 
@@ -7,7 +7,8 @@ use num_bigint::{BigInt, Sign};
 use num_traits::{Signed, ToPrimitive, Zero};
 
 use crate::decimal::big_power;
-use crate::{Exact, Fault};
+use crate::float::{significant, LONG, SHORT};
+use crate::{Exact, Fault, Float};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Floating {
@@ -15,6 +16,9 @@ pub enum Floating {
     Short,
     /// COMP-2, with 8 bytes.
     Long,
+    /// The same for the mainframe, with the first byte first.
+    HexadecimalShort,
+    HexadecimalLong,
 }
 
 /// Two numbers are the same if they differ by less than this part of the
@@ -22,25 +26,40 @@ pub enum Floating {
 const TOLERANCE: f64 = 1e-7;
 
 impl Floating {
-    fn read(self, bytes: &[u8]) -> f64 {
-        match self {
+    pub fn is_hexadecimal(self) -> bool {
+        matches!(self, Floating::HexadecimalShort | Floating::HexadecimalLong)
+    }
+
+    /// All of its decimals. Infinity, and what is not a number, are not valid.
+    pub fn get(self, bytes: &[u8]) -> Result<Exact, Fault> {
+        let value = match self {
             Floating::Short => f32::from_le_bytes(bytes.try_into().expect("4 bytes")).into(),
             Floating::Long => f64::from_le_bytes(bytes.try_into().expect("8 bytes")),
-        }
+            Floating::HexadecimalShort | Floating::HexadecimalLong => return Ok(Float::exact_of_bytes(bytes)),
+        };
+        if value.is_finite() { Ok(exact(value)) } else { Err(Fault::NotNumeric) }
     }
 
-    /// Infinity, and what is not a number, are not valid.
-    pub fn value(self, bytes: &[u8]) -> Result<f64, Fault> {
-        Some(self.read(bytes)).filter(|v| v.is_finite()).ok_or(Fault::NotNumeric)
-    }
-
-    /// All of its decimals.
-    pub fn get(self, bytes: &[u8]) -> Result<Exact, Fault> {
-        self.value(bytes).map(exact)
+    /// What is moved to an item in fixed point, and whether it is rounded
+    /// there. For IBM see "Conversions and precision" in the Enterprise COBOL
+    /// Programming Guide.
+    pub(crate) fn fixed(self, bytes: &[u8]) -> Result<(Exact, bool), Fault> {
+        let value = self.get(bytes)?;
+        Ok(match self {
+            Floating::Short | Floating::Long => (value, false),
+            Floating::HexadecimalShort => (significant(&value, 9).into(), true),
+            Floating::HexadecimalLong => (significant(&value, 18).into(), true),
+        })
     }
 
     /// Does not store anything if the number is too large.
     pub fn put(self, bytes: &mut [u8], number: &Exact) -> Result<(), Fault> {
+        if self.is_hexadecimal() {
+            let digits = if self == Floating::HexadecimalShort { SHORT } else { LONG };
+            let value = Float::nearest(number, digits).map_err(|_| Fault::OutOfRange)?;
+            bytes.copy_from_slice(&value.to_bytes()[..bytes.len()]);
+            return Ok(());
+        }
         let value = nearest_to_zero(number);
         match self {
             // This one is rounded.
@@ -52,12 +71,16 @@ impl Floating {
     }
 
     /// With as many digits as are certain, and an exponent if it needs one.
+    /// Those of IBM are like `PIC -.9(8)E-99` and `PIC -.9(17)E-99`.
     pub(crate) fn display(self, bytes: &[u8]) -> Result<String, Fault> {
-        let value = self.value(bytes)?;
+        let value = self.get(bytes)?;
         let digits = match self {
             Floating::Short => 8,
             Floating::Long => 16,
+            Floating::HexadecimalShort => return Ok(with_exponent(&value, 8)),
+            Floating::HexadecimalLong => return Ok(with_exponent(&value, 17)),
         };
+        let value = nearest_to_zero(&value);
         let text = format!("{value:.*e}", digits - 1);
         let (number, exponent) = text.split_once('e').expect("has an exponent");
         let exponent: i32 = exponent.parse().expect("is a small number");
@@ -71,6 +94,15 @@ impl Floating {
         let sign = if exponent < 0 { '-' } else { '+' };
         Ok(format!("{}E{sign}{:02}", without_zeros(number), exponent.abs()))
     }
+}
+
+/// With as many digits after the point, where the first one is not zero.
+fn with_exponent(value: &Exact, digits: usize) -> String {
+    let number = significant(value, digits);
+    let text = number.value.unsigned_abs().to_string();
+    let exponent = if number.is_zero() { 0 } else { text.len() as i32 - number.scale };
+    let sign = |is_negative| if is_negative { '-' } else { ' ' };
+    format!("{}.{text:0<digits$}E{}{:02}", sign(number.is_negative()), sign(exponent < 0), exponent.abs())
 }
 
 /// Compares two numbers if one is in floating point, and the other one is
@@ -89,10 +121,13 @@ fn exact(value: f64) -> Exact {
     let bits = value.to_bits();
     let (field, fraction) = ((bits >> 52 & 0x7FF) as i32, bits & ((1 << 52) - 1));
     let (digits, power) = if field == 0 { (fraction, -1074) } else { (fraction | 1 << 52, field - 1075) };
-    let zeros = digits.trailing_zeros();
-    let (digits, power) = (digits >> zeros, power + zeros as i32);
-    let sign = if value < 0.0 { -1 } else { 1 };
-    let digits = BigInt::from(digits) * sign;
+    of_power(if value < 0.0 { -(digits as i64) } else { digits as i64 }, power)
+}
+
+/// `digits * 2^power`
+pub(crate) fn of_power(digits: i64, power: i32) -> Exact {
+    let zeros = if digits == 0 { 0 } else { digits.trailing_zeros().min(power.min(0).unsigned_abs()) };
+    let (digits, power) = (BigInt::from(digits >> zeros), power + zeros as i32);
     match u32::try_from(power) {
         Ok(power) => Exact::new(digits << power, 0),
         // With as many fives it is divided by a power of ten.
@@ -122,7 +157,7 @@ pub fn nearest_to_zero(number: &Exact) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Decimal;
+    use crate::{Arithmetic, Decimal};
 
     fn stored(f: Floating, text: &str) -> Vec<u8> {
         let mut bytes = vec![0; if f == Floating::Short { 4 } else { 8 }];
@@ -163,6 +198,26 @@ mod tests {
         assert!(Floating::Long.put(&mut [0; 8], &Exact::new(big_power(309), 0)).is_err());
         assert!(Floating::Long.put(&mut [0; 8], &Exact::new(BigInt::from(1), 400)).is_ok());
         assert_eq!(Floating::Long.get(&f64::NAN.to_le_bytes()).unwrap_err(), Fault::NotNumeric);
+    }
+
+    #[test]
+    fn those_of_ibm() {
+        let long = |text: &str| {
+            let mut bytes = [0; 8];
+            Floating::HexadecimalLong.put(&mut bytes, &Decimal::parse(text).unwrap().into()).unwrap();
+            Floating::HexadecimalLong.display(&bytes).unwrap()
+        };
+        assert_eq!(long("1.5"), " .15000000000000000E 01");
+        assert_eq!(long("-0.00123"), "-.12300000000000000E-02");
+        assert_eq!(long("0"), " .00000000000000000E 00");
+        let mut bytes = [0; 4];
+        let short = Floating::HexadecimalShort;
+        short.put(&mut bytes, &Decimal::parse("0.1").unwrap().into()).unwrap();
+        assert_eq!((bytes, short.display(&bytes).unwrap().as_str()), ([0x40, 0x19, 0x99, 0x9A], " .10000002E 00"));
+        assert_eq!(short.fixed(&bytes).unwrap().0.decimal().map(|d| (d.value, d.scale)), Some((100000024, 9)));
+        short.put(&mut bytes, &Decimal::parse("99999999.9").unwrap().into()).unwrap();
+        assert_eq!(short.display(&bytes).unwrap(), " .10000000E 09");
+        assert_eq!(short.put(&mut bytes, &Exact::new(big_power(76), 0)), Err(Fault::OutOfRange));
     }
 
     #[test]

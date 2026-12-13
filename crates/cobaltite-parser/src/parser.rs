@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use cobaltite_cobol::sources::LOCCount;
 use cobaltite_cobol::{CobolProject, CopybookPaths, ParserKind, SourceFormat, StandardCobolProject, TabStops};
 use cobaltite_core::grammar::Grammars;
-use cobaltite_core::parse::Parse;
+use cobaltite_core::parse::{Kept, Parse};
 use cobaltite_core::targets::{Target, TokenTracker};
 use cobaltite_core::data::DialectUse;
 use cobaltite_core::trees::{Tree, TreeBuilder};
@@ -44,6 +44,8 @@ pub struct ParserConfig {
     /// Warn about syntax which this dialect does not have, and (if trees get
     /// built) about names which are reserved words. It all gets parsed.
     pub strict: Option<Dialect>,
+    /// The dialect of the sources. What its words mean is up to [`Dialect::names`].
+    pub dialect: Option<Dialect>,
 }
 
 impl Default for ParserConfig {
@@ -58,6 +60,7 @@ impl Default for ParserConfig {
             build_trees: true,
             keep_tokens: false,
             strict: None,
+            dialect: None,
         }
     }
 }
@@ -198,6 +201,36 @@ fn is_significant_token(t: &TokenRef) -> bool {
         && !(t.has_tag(Tag::SEPARATOR) && t.text().chars().all(|c| c <= ' '))
 }
 
+/// What is kept of a parse, to parse the same file again after a change. See
+/// [`CobolParser::parse_again`].
+#[derive(Default)]
+pub struct KeptParse {
+    /// Those it was made with.
+    grammars: Option<Rc<Grammars>>,
+    /// As a compilation group, and as a copybook.
+    kept: [Option<Kept>; 2],
+}
+
+impl KeptParse {
+    /// What is kept for a grammar rule, if it was made with these grammars.
+    pub fn take(&mut self, grammars: &Rc<Grammars>, is_copybook: bool) -> Option<Kept> {
+        if !self.grammars.as_ref().is_some_and(|g| Rc::ptr_eq(g, grammars)) {
+            *self = KeptParse { grammars: Some(grammars.clone()), ..Default::default() };
+        }
+        self.kept[usize::from(is_copybook)].take()
+    }
+
+    /// To be called after [`KeptParse::take`].
+    pub fn put(&mut self, kept: Option<Kept>, is_copybook: bool) {
+        self.kept[usize::from(is_copybook)] = kept;
+    }
+
+    /// How many units the last parse took over, and how many there are.
+    pub fn counts(&self) -> (usize, usize) {
+        self.kept.iter().flatten().map(Kept::counts).fold((0, 0), |(a, b), (c, d)| (a + c, b + d))
+    }
+}
+
 /// Parses COBOL files (`CobolParser`).
 ///
 /// ```no_run
@@ -215,6 +248,7 @@ pub struct CobolParser {
     build_trees: bool,
     keep_tokens: bool,
     strict: Option<Dialect>,
+    dialect: Option<Dialect>,
 }
 
 impl CobolParser {
@@ -242,12 +276,13 @@ impl CobolParser {
             build_trees: config.build_trees,
             keep_tokens: config.keep_tokens,
             strict: config.strict,
+            dialect: config.dialect,
         })
     }
 
     /// A parser for any project, building trees but not keeping tokens.
     pub fn with_project(project: Box<dyn CobolProject>, grammars: Rc<Grammars>) -> CobolParser {
-        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None }
+        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None, dialect: None }
     }
 
     pub fn set_build_trees(&mut self, on: bool) {
@@ -257,6 +292,11 @@ impl CobolParser {
     /// See [`ParserConfig::strict`].
     pub fn set_strict(&mut self, dialect: Option<Dialect>) {
         self.strict = dialect;
+    }
+
+    /// See [`ParserConfig::dialect`].
+    pub fn set_dialect(&mut self, dialect: Option<Dialect>) {
+        self.dialect = dialect;
     }
 
     pub fn set_keep_tokens(&mut self, on: bool) {
@@ -286,11 +326,21 @@ impl CobolParser {
     /// The file's extension does not always tell a copybook from a program:
     /// a file which is not a program is also tried as a copybook.
     pub fn parse_text(&self, file: Option<&Path>, text: &str) -> ParseResults {
+        self.parse(file, text, None)
+    }
+
+    /// As [`CobolParser::parse_text`], but faster if only a few things changed
+    /// since the last time with the same `kept`. Gives exactly the same.
+    pub fn parse_again(&self, file: Option<&Path>, text: &str, kept: &mut KeptParse) -> ParseResults {
+        self.parse(file, text, Some(kept))
+    }
+
+    fn parse(&self, file: Option<&Path>, text: &str, mut kept: Option<&mut KeptParse>) -> ParseResults {
         let start = Instant::now();
         let kind = self.project.parser_for(file);
-        let mut results = self.do_parse(file, text, kind);
+        let mut results = self.do_parse(file, text, kind, kept.as_deref_mut());
         if !results.valid && file.is_some() && matches!(kind, ParserKind::CompilationGroup) {
-            let copybook = self.do_parse(file, text, ParserKind::Copybook);
+            let copybook = self.do_parse(file, text, ParserKind::Copybook, kept);
             if copybook.valid {
                 results = copybook;
             }
@@ -304,12 +354,20 @@ impl CobolParser {
         self.parse_text(None, text)
     }
 
-    fn do_parse(&self, file: Option<&Path>, text: &str, kind: ParserKind) -> ParseResults {
+    fn do_parse(&self, file: Option<&Path>, text: &str, kind: ParserKind, kept: Option<&mut KeptParse>) -> ParseResults {
         let grammars = &*self.grammars;
         let cobol = grammars.grammar_id(cobaltite_grammars::COBOL).expect("the COBOL grammar");
 
         let source = Box::new(LOCCount::new(cobol_tokens(file, text, &self.project, &self.grammars)));
-        let mut parse = Parse::new(grammars, source);
+        let mut parse = Parse::new(grammars, source).with_units(&cobaltite_grammars::units(grammars));
+        if let Some(dialect) = self.dialect {
+            parse = parse.with_names(|source| dialect.names(grammars, source));
+        }
+        let is_copybook = matches!(kind, ParserKind::Copybook);
+        let mut kept = kept;
+        if let Some(kept) = &mut kept {
+            parse = parse.keeping(kept.take(&self.grammars, is_copybook));
+        }
         if self.keep_tokens {
             parse.add_target(Box::new(TokenTracker::default()));
         }
@@ -323,6 +381,9 @@ impl CobolParser {
         };
         let p = grammars.rule(cobaltite_grammars::COBOL, rule).expect("the top level COBOL rule");
         let mut accepts = parse.accepts(p);
+        if let Some(kept) = kept {
+            kept.put(parse.take_kept(), is_copybook);
+        }
 
         // Have we seen all program text ? This also passes the remaining
         // tokens to the token tracker, if there is one.

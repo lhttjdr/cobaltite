@@ -280,6 +280,9 @@ impl Machine<'_> {
             HostValue::Varying { .. } => self.host_text(&h.value).map(Some),
             HostValue::Item(p) => match &*p.kind {
                 Kind::Number(_) => Ok(Some(crate::functions::written(self.number(p)?))),
+                Kind::Floating(f) if f.is_hexadecimal() => {
+                    Ok(Some(crate::functions::written(self.evaluate(&cobaltite_ir::Expression::Item(p.clone()))?)))
+                }
                 Kind::Floating(_) => {
                     let shown = display_as(Style::Readable, &p.kind, &self.memory[self.range(p)?])?;
                     Ok(Some(String::from_utf8_lossy(&shown).trim().to_string()))

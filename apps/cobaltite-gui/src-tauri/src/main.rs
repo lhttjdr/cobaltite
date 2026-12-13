@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 
 use cobaltite_api::{ApiError, Backend, BackendInfo, MockBackend, ParseId, QueryResult};
 use cobaltite_backend::CobaltiteBackend;
-use tauri::State;
+use tauri::{AppHandle, Emitter, Manager, State};
 
 struct AppState {
     backend: Arc<dyn Backend>,
@@ -48,8 +48,8 @@ fn release_parse(state: State<'_, AppState>, parse_id: ParseId) {
     state.backend.release(parse_id);
 }
 
-/// The file or folder which is to be opened at the start. Only the first call
-/// gets it, as the page can be loaded again.
+/// The file or folder which is to be opened at the start, or as it was started
+/// again. Only the first call gets it, as the page can be loaded again.
 #[tauri::command]
 fn started_with(state: State<'_, AppState>) -> Option<String> {
     state.started_with.lock().unwrap().take()
@@ -60,6 +60,28 @@ fn argument() -> Option<String> {
     let path = std::env::args_os().nth(1)?;
     // It only fails for an empty one.
     Some(std::path::absolute(path).ok()?.to_string_lossy().into_owned())
+}
+
+/// The same for another process, which was started in `folder`.
+fn argument_of(arguments: &[String], folder: &str) -> Option<String> {
+    let path = arguments.get(1).filter(|p| !p.is_empty())?;
+    let path = std::path::absolute(std::path::Path::new(folder).join(path)).ok()?;
+    Some(path.to_string_lossy().into_owned())
+}
+
+/// It was started while it is running already: that process only leaves its
+/// arguments here.
+fn started_again(app: &AppHandle, arguments: Vec<String>, folder: String) {
+    if let Some(window) = app.get_webview_window("main") {
+        // It is no harm if the system does not allow it.
+        _ = window.unminimize();
+        _ = window.set_focus();
+    }
+    if let Some(path) = argument_of(&arguments, &folder) {
+        *app.state::<AppState>().started_with.lock().unwrap() = Some(path);
+        // If the page is not there yet, it asks for it when it is.
+        app.emit("started-again", ()).expect("has nothing which cannot be written");
+    }
 }
 
 /// Whether a path dropped onto the window is a folder.
@@ -83,6 +105,8 @@ fn main() {
     };
 
     tauri::Builder::default()
+        // The first one, so that nothing else is started for nothing.
+        .plugin(tauri_plugin_single_instance::init(started_again))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build())
         .manage(AppState { backend, open: project::Open::default(), running: run::Running::default(), started_with: Mutex::new(argument()) })
@@ -113,4 +137,19 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running the Cobaltite GUI");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::argument_of;
+
+    #[test]
+    fn arguments_of_another_process() {
+        let folder = std::env::temp_dir();
+        let of = |path: &str| argument_of(&["cobaltite-gui".into(), path.into()], folder.to_str().unwrap());
+        assert_eq!(of("A.cbl"), Some(folder.join("A.cbl").to_string_lossy().into_owned()));
+        let full = folder.join("other").join("B.cbl").to_string_lossy().into_owned();
+        assert_eq!(of(&full), Some(full));
+        assert_eq!((of(""), argument_of(&["cobaltite-gui".into()], "")), (None, None));
+    }
 }

@@ -3,9 +3,11 @@
 //! of `cobaltite.toml` as in the desktop application.
 //!
 //! Files are analyzed as they are in the editor, once no message has come for
-//! a moment, or earlier if the editor asks about them. Copybooks are read from
-//! disk, so changes to these show in programs when they are saved. The other
-//! programs of a project are read in the background, see [`projects`].
+//! a moment, or earlier if the editor asks about them. After a change, only the
+//! sentences and records around it are parsed again, see
+//! [`cobaltite_core::parse::Parse::keeping`]. Copybooks are read from disk, so
+//! changes to these show in programs when they are saved. The other programs of
+//! a project are read in the background, see [`projects`].
 
 mod analysis;
 mod projects;

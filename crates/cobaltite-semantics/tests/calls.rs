@@ -300,6 +300,43 @@ fn containers() {
 }
 
 #[test]
+fn containers_which_are_passed_on() {
+    let unit = |name: &str, text: &str| {
+        let text = text.replace('{', "EXEC CICS ").replace('}', " END-EXEC.");
+        let m = model(&program(name, "01 L PIC X.", "", &format!("{text} EXEC CICS RETURN END-EXEC.")), Dialect::default());
+        summarize(&m).iter().map(|u| u.at(&|_| ())).collect::<Vec<Unit<()>>>()
+    };
+    let check = |between: &str, expected: &[&str]| {
+        let files = [
+            unit("MAIN", "{PUT CONTAINER('X') CHANNEL('C') FROM(W)} {LINK PROGRAM('SUB') CHANNEL('C')}"),
+            unit("SUB", between),
+            unit("LAST", "{GET CONTAINER('X') INTO(A)} {LINK PROGRAM('SUB') CHANNEL('C')}"),
+        ];
+        assert_eq!(link(&files)[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>(), expected, "{between}");
+    };
+    let less = "LAST has room for only 4 bytes of the container X, which it gets through SUB, but W has 8 bytes";
+    let on = "{LINK PROGRAM('LAST') CHANNEL('C')}";
+    check(on, &[less]);
+    check(&format!("{{GET CONTAINER('X') INTO(W)}} {on}"), &[less]);
+    check(&format!("{{PUT CONTAINER('Y') FROM(A)}} {on}"), &[less]);
+    check(&format!("{{PUT CONTAINER('X') CHANNEL('D') FROM(A)}} {on}"), &[less]);
+    check(&on.replace("LINK", "XCTL"), &[less]);
+    // Without a channel it passes none.
+    check("{LINK PROGRAM('LAST')}", &[]);
+    check("{LINK PROGRAM('LAST') CHANNEL('D')}", &[]);
+    for change in [
+        "{PUT CONTAINER('X') FROM(A)}",
+        "{PUT CONTAINER('X') CHANNEL('C') FROM(A)}",
+        "{DELETE CONTAINER('X')}",
+        "{DELETE CHANNEL('C')}",
+        "{MOVE CONTAINER('Y') AS('X')}",
+        "ACCEPT G1. {PUT CONTAINER(G1) FROM(A)}",
+    ] {
+        check(&format!("{change} {on}"), &[]);
+    }
+}
+
+#[test]
 fn data_lengths() {
     let issues = |options: &str| {
         let m = model(&program("MAIN", "01 L PIC X.", "", &format!("EXEC CICS LINK PROGRAM('SUB') {options} END-EXEC. GOBACK.")), Dialect::default());

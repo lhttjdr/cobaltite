@@ -236,7 +236,7 @@ const END_OF_COMMENT_ENTRY_MARKERS: &[&str] = &[
 ];
 
 /// Rules of `CobolBaseGrammar`: `pictureString`, `levelNumber` and
-/// `commentEntry`.
+/// `commentEntry`. `exponent`, `spaced` and `inList` are not from there.
 pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
     b.simple_rule(
         g,
@@ -307,6 +307,31 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
             let Some(digits) = text.strip_prefix(['E', 'e']) else { return false };
             let digits = digits.strip_prefix(['+', '-']).unwrap_or(digits);
             !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
+        }),
+    );
+    // Whether there is a space, or the end of a line, before what comes next.
+    b.rule(
+        g,
+        "spaced",
+        "spaced",
+        Visibility::Private,
+        true,
+        native("spaced", |parse, g| {
+            let next = parse.peek();
+            next.is_some_and(|d| !parse.grammars.is_program_text(g, &d) || parse.grammars.behavior(g).can_be_skipped(&d, Some(parse)))
+        }),
+    );
+    // Whether what comes next is in a list of arguments or subscripts, and not in
+    // parentheses within one.
+    b.rule(
+        g,
+        "inList",
+        "inList",
+        Visibility::Private,
+        true,
+        native("inList", |parse, _g| {
+            let within = parse.innermost(&["argument", "subscript", "nested", "referenceModifier"]);
+            matches!(within, Some("argument" | "subscript"))
         }),
     );
     b.simple_rule(

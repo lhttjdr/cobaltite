@@ -11,6 +11,7 @@ use cobaltite_cobol::{SourceFormat, TabStops};
 use cobaltite_copybooks::Precompiler;
 use cobaltite_core::sources::line_endings;
 use cobaltite_core::trees::Tree;
+use cobaltite_parser::KeptParse;
 use cobaltite_rules::{self as rules, Rules};
 use cobaltite_xpath::Mode;
 
@@ -89,6 +90,8 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         copybook_paths: copybook_paths(settings),
         copybook_extensions: settings.copybook_extensions.clone(),
         strict: if settings.strict { Some(syntax_of(settings)?) } else { None },
+        // Without strict mode it does not have to be known.
+        dialect: syntax_of(settings).ok(),
     })
 }
 
@@ -143,6 +146,29 @@ impl Session {
 
     /// Parses `text` as the contents of `path`.
     pub fn parse_text(&mut self, path: &str, text: String, settings: &ParserSettings) -> Result<Parsed, ApiError> {
+        self.parse(path, text, settings, None)
+    }
+
+    /// As [`Session::parse_text`], but for a file which is being changed: what is
+    /// `kept` makes it faster the next time. What is only there to be shown is
+    /// left out: the tree, and the categories and tags of the tokens.
+    pub fn parse_again(
+        &mut self,
+        path: &str,
+        text: String,
+        settings: &ParserSettings,
+        kept: &mut KeptParse,
+    ) -> Result<Parsed, ApiError> {
+        self.parse(path, text, settings, Some(kept))
+    }
+
+    fn parse(
+        &mut self,
+        path: &str,
+        text: String,
+        settings: &ParserSettings,
+        kept: Option<&mut KeptParse>,
+    ) -> Result<Parsed, ApiError> {
         let started = Instant::now();
         // Copybooks get read while parsing.
         cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
@@ -154,10 +180,11 @@ impl Session {
             SourceFormat::TANDEM => ApiFormat::Tandem,
         };
         let parser = self.parser(settings)?;
-        let outcome = parser.parse(&text, path, &opts);
+        let is_shown = kept.is_none();
+        let outcome = parser.parse(&text, path, &opts, kept);
         let accepted = outcome.accepted;
         let mode = if settings.java_xpath { Mode::Java } else { Mode::Standard };
-        let mut c = convert::convert(outcome, path, mode, settings);
+        let mut c = convert::convert(outcome, path, mode, settings, is_shown);
         index::place_missing_copybooks(&c.retained, settings, &mut c.messages);
         let result = ParseResult {
             parse_id: 0,
@@ -184,7 +211,7 @@ impl Session {
         // Copybooks are read with the same encoding, which this sets.
         let text = read_source(path, settings)?;
         let opts = options(path, &text, settings)?;
-        Ok(self.parser(settings)?.parse(&text, path, &opts))
+        Ok(self.parser(settings)?.parse(&text, path, &opts, None))
     }
 
     /// Parses an SQL statement, as it would be in a program. Gives the tree of
@@ -194,7 +221,7 @@ impl Session {
         let settings = ParserSettings { format: ApiFormat::Free, preprocessing: false, ..Default::default() };
         let opts = options("", &text, &settings).ok()?;
         let set = self.grammars.latest()?;
-        let outcome = GrammarParser { grammars: set.grammars.clone(), cobol: set.ids.cobol }.parse(&text, "", &opts);
+        let outcome = GrammarParser { grammars: set.grammars.clone(), cobol: set.ids.cobol }.parse(&text, "", &opts, None);
         first(&outcome.tree?, "execSQLStatement")
     }
 

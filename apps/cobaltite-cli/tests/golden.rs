@@ -49,6 +49,8 @@ fn grammars() -> Rc<Grammars> {
 ///   are kept, which Java loses;
 /// * NC216A, NC221A: in INSPECT ... REPLACING, `ALL x` after another phrase is
 ///   the next phrase, not a figurative constant in the one before;
+/// * IF132A, NC134A, NC139A: `(I +1)` has two subscripts or arguments, which Java
+///   takes for one with an operator;
 /// * all others: text which Java skips as water is understood now. Only the
 ///   tokens' kind differs (land, not water) or the added nodes; what is valid
 ///   did not change. For some invalid files only the error differs. K3SNB is a copybook which parses only in part.

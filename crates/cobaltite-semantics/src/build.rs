@@ -3,7 +3,6 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use cobaltite_core::data::TokenRef;
 use cobaltite_core::trees::Tree;
 
 use crate::syntax::*;
@@ -150,7 +149,7 @@ impl Program {
         }
         for c in node.children() {
             match c.name().unwrap_or_default() {
-                "copyStatement" if was_expanded(&c) => {}
+                "copyStatement" if c.is_applied() => {}
                 "copyStatement" => self.gaps.push(c.clone()),
                 _ if is_skipped_text(&c) => self.gaps.push(c.clone()),
                 "decimalIsComma" => self.pictures.decimal_point_is_comma = true,
@@ -257,7 +256,7 @@ impl Program {
                 "sentence" => continue,
                 _ if is_unit(&c) => continue,
                 "copyStatement" => {
-                    if !was_expanded(&c) {
+                    if !c.is_applied() {
                         self.gaps.push(c.clone());
                     }
                     continue;
@@ -280,34 +279,6 @@ impl Program {
             }
         }
     }
-}
-
-/// Did the preprocessor put the text of the copybook after this statement ?
-/// (An empty copybook looks like a missing one.)
-pub(crate) fn was_expanded(copy: &Rc<Tree>) -> bool {
-    let Some(start) = copy.start_position() else { return false };
-    let Some(next) = token_after(copy) else { return false };
-    let mut replaced = next.replaced();
-    while let Some(r) = replaced {
-        if r.start.position_in_file == start.position_in_file && r.start.resource_name() == start.resource_name() {
-            return true;
-        }
-        replaced = r.context.as_ref();
-    }
-    false
-}
-
-/// The first token after a node.
-fn token_after(node: &Rc<Tree>) -> Option<TokenRef> {
-    let mut node = node.clone();
-    while let Some(parent) = node.parent() {
-        let siblings = parent.children().into_iter().skip(node.child_index() as usize + 1);
-        if let Some(t) = siblings.into_iter().find_map(|s| s.raw_start_token()) {
-            return Some(t);
-        }
-        node = parent;
-    }
-    None
 }
 
 /// The name in an ASSIGN clause which can be that of an item. After EXTERNAL it is
@@ -392,7 +363,7 @@ impl DataBuilder<'_> {
                         self.p.other(&n, "screen item");
                     }
                 }
-                "copyStatement" if was_expanded(&c) => {}
+                "copyStatement" if c.is_applied() => {}
                 "copyStatement" => self.gap(&c),
                 _ if is_skipped_text(&c) => self.gap(&c),
                 "execSQLStatement" => {

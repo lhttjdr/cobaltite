@@ -203,6 +203,7 @@ impl CopyInclude {
             stack.push(Box::new(ListSource::new([Data::from(ReplacementData::new(true, false, r.clone()))])));
         }
 
+        copy.set_applied();
         self.handled.push(copy.clone());
         true
     }

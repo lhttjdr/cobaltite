@@ -30,8 +30,16 @@ pub fn indicates_comment(c: char) -> bool {
     matches!(c, '*' | '/' | '$' | 'D' | 'd')
 }
 
+/// Whether each character is one byte, and takes one column.
+fn is_plain(text: &str) -> bool {
+    text.bytes().all(|b| (b' '..=b'~').contains(&b))
+}
+
 /// Where the `>>D` starting a line ends, if there is one.
 fn debugging_indicator_end(text: &str, program_text_from: usize) -> Option<usize> {
+    if !text.contains(">>") {
+        return None;
+    }
     let chars: Vec<char> = text.chars().collect();
     let start = chars.windows(2).position(|w| w == ['>', '>'])?;
     let blank_before = chars.get(program_text_from..start)?.iter().all(|c| c.is_whitespace());
@@ -203,7 +211,7 @@ impl ProgramArea {
         if end_index <= start_index {
             return None;
         }
-        let extracted = tokens::subtoken(line, start_index, end_index).with_tags(&[tag, format.tag()]);
+        let extracted = tokens::subtoken(line, start_index, end_index).tagged(&[tag, format.tag()]);
         self.pending.push_back(Data::Token(extracted.clone()));
         Some(extracted)
     }
@@ -216,6 +224,9 @@ impl ProgramArea {
     /// to tab characters ? Tab stops take precedence.
     fn width_in_columns(&self, line: &TokenRef) -> i32 {
         let text = line.text();
+        if is_plain(text) {
+            return text.len() as i32;
+        }
         if self.cheap_tabs {
             return width_in_columns(text);
         }
@@ -235,6 +246,9 @@ impl ProgramArea {
             return 0;
         }
         let text = line.text();
+        if is_plain(text) {
+            return (column as usize).min(text.len());
+        }
         if self.cheap_tabs {
             return if column < width_in_columns(text) { char_index_for_column(text, column) } else { line.len() };
         }
