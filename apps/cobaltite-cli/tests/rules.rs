@@ -36,5 +36,11 @@ fn rules_from_files() {
     // It does not say how programs behave.
     let (_, error) = run("run", &["--rules", "our.toml"]);
     assert!(error.contains("not known how our executes programs"), "{error}");
+    write("p.cob", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T PIC X(2) VALUE 'AB'.\nPROCEDURE DIVISION.\n    INSPECT T REPLACING ALL 'A' BY 'X' ALL 'B' BY 'A'.\n    DISPLAY T.\n    STOP RUN.\n");
+    write("missing.toml", "name = 'missing'\nextends = ['GC']\n[run]\ninspect = 'unknown'\n");
+    let (_, error) = run("run", &["--rules", "missing.toml"]);
+    assert!(error.contains("not known how missing executes programs: there is no rule for run.inspect"), "{error}");
+    let (out, error) = run("run", &["--rules", "MF,IBM-run"]);
+    assert_eq!(out.trim(), "XA", "{error}");
     std::fs::remove_dir_all(&folder).unwrap();
 }

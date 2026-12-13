@@ -8,12 +8,14 @@
 
 mod file;
 pub mod probe;
+mod run;
 
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 pub use file::RuleError;
+pub use run::{ReturnCode, Run, RunRules};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -29,8 +31,7 @@ pub struct Rules {
     pub compute_addresses: Option<bool>,
     /// How numeric literals are passed to programs.
     pub numeric_arguments: Option<NumericArguments>,
-    /// Whose behaviour programs have when they are executed.
-    pub run_like: Option<RunLike>,
+    pub run: Run,
 }
 
 /// How much storage items take, and where they are.
@@ -100,12 +101,6 @@ pub enum NumericArguments {
     /// They can only be passed BY VALUE.
     OnlyByValue,
     /// As COMP-5 of 4 or 8 bytes.
-    GnuCobol,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RunLike {
-    Ibm,
     GnuCobol,
 }
 
@@ -187,6 +182,8 @@ fn short(usage: &str) -> String {
 
 const BUILT_IN: &[(&str, &str)] = &[
     ("common", include_str!("../rules/common.toml")),
+    ("IBM-run", include_str!("../rules/IBM-run.toml")),
+    ("GC-run", include_str!("../rules/GC-run.toml")),
     ("IBM", include_str!("../rules/IBM.toml")),
     ("MF", include_str!("../rules/MF.toml")),
     ("FUJITSU", include_str!("../rules/FUJITSU.toml")),

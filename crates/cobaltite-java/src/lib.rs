@@ -73,7 +73,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         models.iter().zip(&lowered).flat_map(|(m, l)| m.programs.iter().zip(l)).collect();
     // Others compute in another way, for example, or have items of other sizes.
     let ibm = sem::Rules::of(sem::Dialect::Ibm);
-    let is_ibm = options.rules.run_like == ibm.run_like && options.rules.storage == ibm.storage;
+    let is_ibm = options.rules.run == ibm.run && options.rules.storage == ibm.storage;
     for (program, lowered) in &all {
         if !lowered.externals.is_empty() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: EXTERNAL data").err());

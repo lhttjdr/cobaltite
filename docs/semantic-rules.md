@@ -119,8 +119,8 @@ What follows from an `assumed` rule is reported as uncertain (`Certainty::Unsure
 | --- | --- |
 | Layouts | no layout for the item, and the message names what is missing |
 | Checking types | a remark instead of a problem, as today |
-| `cobaltite run` | refuses without `run.like` |
-| `cobaltite java` | refuses unless storage and `run.like` are those of IBM |
+| `cobaltite run` | refuses unless all rules in `run` are known |
+| `cobaltite java` | refuses unless those in `storage` and `run` are those of IBM |
 
 ## Marks in grammars
 
@@ -313,15 +313,31 @@ Findings:
 
 ## Run-time rules
 
-A rule file only says whose behaviour programs have: `run.like` is `"IBM"` or `"GC"`.
-To choose each rule by itself, `Rules` in `rules.rs` has the right form already, but was
-made for two compilers:
+What programs do when they are executed is in the sections `run`, `run.files` and
+`run.sort`: 27 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
+[GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
+extend. What each rule means is told in
+[run.rs](../crates/cobaltite-rules/src/run.rs).
 
-- `has_gnucobol_files` is many rules in one: whether `ASSIGN` can name an item, how
-  records of different lengths are stored, what a short record leaves in the area,
-  what `SORT` does with records and errors, and more. It has to be split.
-- Switches whose "no" is the way of IBM should name both ways, for instance
-  `inspect = "by-phrase"` or `"by-position"`.
+There are no such rules for the other dialects. To execute programs for Micro Focus
+which as far as you know do as IBM's, with some differences:
+
+```toml
+name = "our-run"
+extends = ["MF", "IBM-run"]
+
+[run]
+program-names = "same-case"
+```
+
+- Programs are only executed if all rules are known, and the message names those which
+  are missing.
+- We only compared `GC-run` as a whole with a compiler. Other combinations of rules are
+  possible, but some may never have been tried.
+- The rules are the differences between IBM and GnuCOBOL which we know. Another compiler
+  may differ in something for which there is no rule yet. `files.status` is still several
+  in one, as the status codes of keyed files were only found out for these two.
 
 ## Finding out the rules
 
@@ -380,8 +396,8 @@ The first two shape everything else.
 Each step is useful without the next:
 
 1. Storage rules. **Done**, with `names.assign-to-items`, `types.compute-addresses`,
-   `calls.numeric-literals` and
-   `run.like`.
-2. Run-time rules, and the programs to find rules.
+   `calls.numeric-literals`,
+   and the program to find them.
+2. Run-time rules (**done**), and programs to find these too.
 3. What can be moved and compared.
 4. Extending grammars (**done**), then the marks.

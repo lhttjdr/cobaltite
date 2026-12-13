@@ -4,7 +4,7 @@ use std::io;
 use std::path::PathBuf;
 
 use cobaltite_ir::{Access, Advance, Declarative, File, FileId, Place, Reading, Rules};
-use cobaltite_runtime::files::{self, OpenMode, SequentialFile, Status};
+use cobaltite_runtime::files::{self, FileRules, OpenMode, SequentialFile, Status};
 use cobaltite_runtime::keyed::{KeyedFile, Start};
 use cobaltite_runtime::{Decimal, Kind};
 
@@ -21,18 +21,22 @@ pub(crate) enum Opened {
 
 impl Opened {
     pub(crate) fn new(f: &File, rules: &Rules) -> Opened {
-        let (is_gnucobol, largest) = (rules.has_gnucobol_files, f.record.size);
+        let largest = f.record.size;
+        let rules = FileRules {
+            keeps_rest_of_area: rules.keeps_rest_of_area,
+            writes_without_line: rules.writes_without_line,
+            has_gnucobol_statuses: rules.has_gnucobol_statuses,
+        };
         match &f.keyed {
             _ if f.is_for_sort => Opened::Sort(None),
             Some(k) => {
-                let file = KeyedFile::new(f.organization, k.access, k.keys.clone(), largest, is_gnucobol);
+                let file = KeyedFile::new(f.organization, k.access, k.keys.clone(), largest, rules);
                 Opened::Keyed(match k.number.as_ref().map(|n| &*n.kind) {
                     Some(Kind::Number(n)) => file.with_digits(n.digits),
                     _ => file,
                 })
             }
-            None if is_gnucobol => Opened::Sequential(SequentialFile::for_gnucobol(f.organization, largest)),
-            None => Opened::Sequential(SequentialFile::new(f.organization)),
+            None => Opened::Sequential(SequentialFile::new(f.organization, largest, rules)),
         }
     }
 
@@ -245,8 +249,7 @@ impl Machine<'_> {
         let file = &self.programs[self.current.program].files[id];
         let Some(place) = &file.length else { return Ok(Some(self.memory[self.range(record)?].to_vec())) };
         let length = usize::try_from(self.integer(place)?).ok();
-        // GnuCOBOL writes as much as there is if it is too large.
-        let length = length.map(|n| if self.rules().has_gnucobol_files { n.min(file.record.size) } else { n });
+        let length = length.map(|n| if self.rules().cuts_lengths { n.min(file.record.size) } else { n });
         let length = length.filter(|n| (file.smallest..=file.record.size).contains(n));
         let all = &self.memory[self.range(&file.record)?];
         Ok(length.map(|n| all[..n].to_vec()))

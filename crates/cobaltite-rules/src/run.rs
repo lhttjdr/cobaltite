@@ -1,0 +1,161 @@
+//! What programs do when they are executed.
+
+use toml_edit::Value;
+
+use crate::file::choice;
+
+/// How an index and RETURN-CODE are kept. SORT-RETURN is the same.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReturnCode {
+    /// S9(4) BINARY, and an index as COMP-5.
+    Binary4,
+    /// S9(9) as a COMP-5, but displayed with the digits of its description, or
+    /// more if needed. The same for indexes.
+    Integer9,
+}
+
+/// Makes [`Run`], in which each rule may not be known, and [`RunRules`], in which
+/// all are, from one list: the field, what the key is under `run`, and the values
+/// it can have.
+macro_rules! run_rules {
+    ($($(#[$doc:meta])* $field:ident: $type:ty = $key:literal, $read:expr;)*) => {
+        /// The rules for executing programs. `None` if one is not known.
+        #[derive(Clone, Copy, Debug, Default, PartialEq)]
+        pub struct Run {
+            $($(#[$doc])* pub $field: Option<$type>,)*
+        }
+
+        /// The rules for executing programs. All of them are here, so that it is
+        /// clear what a dialect means for a program. How items are stored is not:
+        /// see [`Storage`](crate::Storage).
+        ///
+        /// Those of IBM are in the manuals of Enterprise COBOL. Those of GnuCOBOL are
+        /// what programs do when compiled by cobc 3.2 with its default configuration.
+        /// Where that is undefined, such as for items with invalid numbers or
+        /// subscripts which are out of range, the program ends with an error.
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        pub struct RunRules {
+            $($(#[$doc])* pub $field: $type,)*
+        }
+
+        impl Run {
+            /// The keys of those which are not known, if there are any.
+            pub fn complete(&self) -> Result<RunRules, Vec<&'static str>> {
+                let mut missing = Vec::new();
+                $(if self.$field.is_none() {
+                    missing.push(concat!("run.", $key));
+                })*
+                match *self {
+                    Run { $($field: Some($field),)* } => Ok(RunRules { $($field,)* }),
+                    _ => Err(missing),
+                }
+            }
+
+            /// `key` is without `run.`. `None` takes back what was inherited.
+            pub(crate) fn set(&mut self, key: &str, v: Option<&Value>) -> Result<(), String> {
+                match key {
+                    $($key => {
+                        let read: fn(&Value) -> Result<$type, String> = $read;
+                        self.$field = v.map(read).transpose()?;
+                    })*
+                    _ => return Err("is not a rule".into()),
+                }
+                Ok(())
+            }
+        }
+    };
+}
+
+run_rules! {
+    /// Intermediate results have all their digits, and quotients 38 decimals.
+    /// Otherwise they have the digits which the pictures give them.
+    is_exact: bool = "arithmetic", |v| choice(v, &[("limited", false), ("exact", true)]);
+    /// Without ON SIZE ERROR, division by zero leaves the targets as they
+    /// are. Otherwise it ends the program.
+    ignores_division_by_zero: bool = "division-by-zero", |v| choice(v, &[("error", false), ("ignored", true)]);
+    /// Items without a VALUE start as INITIALIZE makes them, the indexes of
+    /// tables with 1, and EXTERNAL records as LOW-VALUES even with a VALUE.
+    /// Otherwise all without one are LOW-VALUES.
+    clears_data: bool = "data-without-value", |v| choice(v, &[("low-values", false), ("initialized", true)]);
+    /// The digits which a number can have.
+    max_digits: u32 = "max-digits", |v| digits(v, 38);
+    return_code: ReturnCode = "return-code", |v| choice(v, &[("s9(4)-binary", ReturnCode::Binary4), ("s9(9)-comp-5", ReturnCode::Integer9)]);
+    /// LENGTH OF is like a literal with this many digits, or else with those
+    /// it needs. So is FUNCTION LENGTH in the latter case.
+    length_digits: Option<u32> = "length-digits", |v| match v.as_str() {
+        Some("as-needed") => Ok(None),
+        _ => digits(v, 18).map(Some).map_err(|e| format!("{e}, or \"as-needed\"")),
+    };
+    /// COMP-1 and COMP-2 are binary. Otherwise they are the hexadecimal ones
+    /// of the mainframe, which are not supported.
+    has_binary_floats: bool = "floating-point", |v| choice(v, &[("hexadecimal", false), ("binary", true)]);
+    /// DISPLAY shows COMP-5 items as the integers they are kept as, with the
+    /// digits which fit in as many bytes. Otherwise with a decimal point.
+    shows_native_integers: bool = "display-comp-5", |v| choice(v, &[("as-described", false), ("as-integer", true)]);
+    /// Only MOVE and INITIALIZE change the whole of a group which has the
+    /// number of its occurrences in it. For other statements it ends where it
+    /// does before them. Otherwise it is the whole for all.
+    only_moves_fill_groups: bool = "whole-groups", |v| choice(v, &[("if-changed", false), ("only-for-move", true)]);
+    /// DISPLAY can have ON EXCEPTION. Otherwise one after a DISPLAY belongs to
+    /// the CALL which that is in.
+    display_has_exceptions: bool = "on-exception-after-display", |v| choice(v, &[("of-call", false), ("of-display", true)]);
+    /// The names of programs are the same only if their case is.
+    names_have_case: bool = "program-names", |v| choice(v, &[("any-case", false), ("same-case", true)]);
+    /// INSPECT looks for what one phrase wants in all of the text, and then
+    /// for the next one. Otherwise all phrases are tried at a position before
+    /// it goes on to the next one.
+    inspects_by_phrase: bool = "inspect", |v| choice(v, &[("by-position", false), ("by-phrase", true)]);
+    /// ACCEPT from the console converts numbers, and gets nothing at the end
+    /// of the input. Otherwise the characters are taken as they are.
+    accepts_numbers: bool = "accept", |v| choice(v, &[("characters", false), ("numbers", true)]);
+    /// Programs can describe an EXTERNAL record with fewer bytes than the
+    /// first one did. Otherwise all need the same number.
+    externals_can_be_shorter: bool = "external-records", |v| choice(v, &[("same-length", false), ("can-be-shorter", true)]);
+
+    /// ASSIGN can have the name of an item which has the name of the file, and
+    /// is the name itself if there is none. Otherwise what is after its last
+    /// hyphen is the name.
+    assigns_to_items: bool = "files.assigned-name", |v| choice(v, &[("after-last-hyphen", false), ("item-or-name", true)]);
+    /// The length before a record which can have different ones is that of the
+    /// record alone. Otherwise it includes the four bytes it is in.
+    counts_records_alone: bool = "files.length-of-record", |v| choice(v, &[("with-header", false), ("alone", true)]);
+    /// A record which is shorter leaves the rest of the area as it was.
+    /// Otherwise there are spaces.
+    keeps_rest_of_area: bool = "files.rest-of-area", |v| choice(v, &[("spaces", false), ("kept", true)]);
+    /// WRITE without ADVANCING to a file for which others have it just adds the
+    /// text. Otherwise it is on the next line.
+    writes_without_line: bool = "files.write-without-advancing", |v| choice(v, &[("next-line", false), ("same-line", true)]);
+    /// If the length for WRITE in an item is more than that of the area, all of
+    /// the area is written. Otherwise this is an error with a FILE STATUS.
+    cuts_lengths: bool = "files.too-large-length", |v| choice(v, &[("error", false), ("cut", true)]);
+    /// When keyed files are successful, or which FILE STATUS they give, as in
+    /// GnuCOBOL: none for duplicates which follow, and others for what is
+    /// missing or too large.
+    has_gnucobol_statuses: bool = "files.status", |v| choice(v, &[("ibm", false), ("gnucobol", true)]);
+    /// After CLOSE a declarative for a mode is still for the files which were
+    /// opened in it. Otherwise only for those which are open, or should be.
+    closed_files_have_modes: bool = "files.declaratives-after-close", |v| choice(v, &[("no", false), ("yes", true)]);
+    /// A GLOBAL declarative for a file comes before one for a mode which is in
+    /// a program further in. Otherwise the one further in comes first.
+    finds_files_before_modes: bool = "files.first-declarative", |v| choice(v, &[("innermost", false), ("for-the-file", true)]);
+
+    /// SORT leaves out files which it cannot open, with 16 in SORT-RETURN,
+    /// which is only set by it. Otherwise it is an error, and the program can
+    /// end a SORT itself with 16 in SORT-RETURN.
+    sorts_without_files: bool = "sort.missing-files", |v| choice(v, &[("error", false), ("left-out", true)]);
+    /// SORT-RETURN is the same in a program and those in it, as RETURN-CODE
+    /// always is. Otherwise each has its own.
+    shares_sort_return: bool = "sort.sort-return", |v| choice(v, &[("own", false), ("shared", true)]);
+    /// The records of a SORT have the length of the area, and RELEASE takes all
+    /// of it. Otherwise they have the length of what is released.
+    sorts_whole_area: bool = "sort.records", |v| choice(v, &[("as-released", false), ("whole-area", true)]);
+    /// SORT sets the FILE STATUS of the files of USING and GIVING.
+    sort_sets_status: bool = "sort.file-status", |v| choice(v, &[("kept", false), ("set", true)]);
+    /// RETURN after the end is at the end again. Otherwise it is an error.
+    returns_after_end: bool = "sort.return-after-end", |v| choice(v, &[("error", false), ("at-end", true)]);
+}
+
+fn digits(v: &Value, most: i64) -> Result<u32, String> {
+    let n = v.as_integer().filter(|n| (1..=most).contains(n));
+    n.map(|n| n as u32).ok_or_else(|| format!("must be a number from 1 to {most}"))
+}

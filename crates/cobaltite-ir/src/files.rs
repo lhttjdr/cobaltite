@@ -147,7 +147,7 @@ impl Lowerer<'_> {
             if says_fixed {
                 return error(description, format!("not supported: the records of {name} have different lengths"));
             }
-            organization = if self.rules.has_gnucobol_files { Organization::Counted } else { Organization::Varying };
+            organization = if self.rules.counts_records_alone { Organization::Counted } else { Organization::Varying };
         }
         let first = keys.iter().filter(|k| k.2.is_node_named("recordKeyClause")).count();
         if first != usize::from(is_indexed) || (!is_indexed && !keys.is_empty()) || (number.is_some() && !is_relative) {
@@ -214,7 +214,7 @@ impl Lowerer<'_> {
                 Operand::Text(t) => Ok(Operand::Text(t)),
                 _ => unsupported(clause),
             },
-            "name" if self.rules.has_gnucobol_files => {
+            "name" if self.rules.assigns_to_items => {
                 let word = upper(&name);
                 let items = &self.program.items;
                 let mut found = (0..items.len()).filter(|&i| items[i].name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&word)));
