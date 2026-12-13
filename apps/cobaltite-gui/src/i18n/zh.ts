@@ -325,6 +325,7 @@ export const zh: Messages = {
     indexing: "项目仍在索引中，可能找不到被调用的程序。",
     command: (name) => `运行 ${name}`,
     show: "显示终端",
+    leave: "程序仍在运行。要停止它吗？",
   },
 
   commands: {

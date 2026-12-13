@@ -127,9 +127,10 @@ class App {
     if (typeof root === "string") await this.openFolder(root);
   }
 
-  /** False if the changes to the open project's cobaltite.toml are to be kept. */
+  /** False if the changes to the open project's cobaltite.toml are to be kept, or what runs is to go on. */
   private async mayLeave(): Promise<boolean> {
-    return !this.settings?.dirty || (await ask(t.project.discard, { title: t.projectSettings, kind: "warning" }));
+    if (this.settings?.dirty && !(await ask(t.project.discard, { title: t.projectSettings, kind: "warning" }))) return false;
+    return !this.terminal.running || (await ask(t.run.leave, { title: t.run.title, kind: "warning" }));
   }
 
   private async openFolder(root: string): Promise<boolean> {

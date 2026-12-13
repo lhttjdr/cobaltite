@@ -325,6 +325,7 @@ export const ja: Messages = {
     indexing: "索引を作成中のため、呼び出し先のプログラムが見つからないことがあります。",
     command: (name) => `${name} を実行`,
     show: "ターミナルを表示",
+    leave: "プログラムがまだ実行中です。停止しますか？",
   },
 
   commands: {

@@ -295,6 +295,7 @@ export const en = {
     indexing: "The project is still being indexed, so programs which are called may not be found.",
     command: (name: string) => `Run ${name}`,
     show: "Show the terminal",
+    leave: "A program is still running. Stop it?",
   },
 
   commands: {

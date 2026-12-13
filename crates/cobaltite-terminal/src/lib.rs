@@ -12,9 +12,9 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
 use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, ExitStatus, MasterPty, PtySize};
 
-/// What may be under way to whoever shows it. The program has to wait then, so
-/// one which displays without end cannot fill up the memory.
-const UNSEEN: usize = 256 * 1024;
+/// What may wait to be shown. Then the program has to wait, so one which
+/// displays without end cannot fill up the memory.
+const WAITING: usize = 64 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Size {
@@ -56,14 +56,28 @@ pub enum End {
 
 #[derive(Default)]
 struct Flow {
+    /// What is to be shown next.
+    waiting: Vec<u8>,
+    /// How much was handed over, but not shown yet. Nothing else is handed over
+    /// until then: many small pieces would take whoever shows them much longer,
+    /// and anything else which is asked of it would have to wait for all of them.
     unseen: usize,
+    /// Nobody wants to see more.
     stopped: bool,
+    /// Nothing else will come.
+    complete: bool,
 }
 
 #[derive(Default)]
 struct Shared {
     flow: Mutex<Flow>,
     changed: Condvar,
+}
+
+impl Shared {
+    fn wait_while(&self, condition: impl Fn(&Flow) -> bool) -> MutexGuard<'_, Flow> {
+        self.changed.wait_while(locked(&self.flow), |f| condition(f)).unwrap_or_else(|e| e.into_inner())
+    }
 }
 
 fn locked<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -109,28 +123,38 @@ impl Terminal {
 
         let (flow, terminal) = (shared.clone(), open.clone());
         std::thread::spawn(move || {
-            let showing = flow.clone();
+            let reading = flow.clone();
             let output = std::thread::spawn(move || {
                 let mut buffer = [0; 16 * 1024];
                 // An error is how Linux tells that the program has ended.
                 while let Ok(n @ 1..) = reader.read(&mut buffer) {
-                    let waits = showing.changed.wait_while(locked(&showing.flow), |f| !f.stopped && f.unseen >= UNSEEN);
-                    let mut f = waits.unwrap_or_else(|e| e.into_inner());
+                    let mut f = reading.wait_while(|f| !f.stopped && f.waiting.len() >= WAITING);
                     // Still has to be read: Windows waits for that.
-                    if f.stopped {
-                        continue;
+                    if !f.stopped {
+                        f.waiting.extend_from_slice(&buffer[..n]);
+                        reading.changed.notify_all();
                     }
-                    f.unseen += n;
-                    drop(f);
-                    on_event(Event::Output(buffer[..n].to_vec()));
                 }
-                on_event
+                locked(&reading.flow).complete = true;
+                reading.changed.notify_all();
+            });
+            let showing = flow.clone();
+            let shown = std::thread::spawn(move || loop {
+                let mut f = showing.wait_while(|f| !f.stopped && (f.unseen > 0 || f.waiting.is_empty() && !f.complete));
+                if f.stopped || f.waiting.is_empty() {
+                    return on_event;
+                }
+                let output = std::mem::take(&mut f.waiting);
+                f.unseen = output.len();
+                drop(f);
+                on_event(Event::Output(output));
             });
             let status = child.wait();
             // ConPTY tells the rest, and then ends the output.
             let last = locked(&terminal).take();
             drop(last);
-            let Ok(mut on_event) = output.join() else { return };
+            let _ = output.join();
+            let Ok(mut on_event) = shown.join() else { return };
             let stopped = locked(&flow.flow).stopped;
             on_event(Event::Ended(match status {
                 _ if stopped => End::Stopped,
@@ -165,13 +189,12 @@ impl Terminal {
 
     /// Ends the program, whatever it is doing. [`Event::Ended`] follows.
     pub fn stop(&self) {
-        if locked(&self.open).is_none() {
-            return;
-        }
         locked(&self.shared.flow).stopped = true;
         self.shared.changed.notify_all();
-        // It fails if the program has just ended.
-        let _ = locked(&self.killer).kill();
+        // If it has ended, its number can be that of another one by now.
+        if locked(&self.open).is_some() {
+            let _ = locked(&self.killer).kill();
+        }
     }
 }
 
