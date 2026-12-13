@@ -103,14 +103,16 @@ jobs:
         shell: bash
         run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
 
-  # Each system has a pseudoterminal of its own. The job above has Windows.
+  # Each system has a pseudoterminal of its own. The job above has Windows. macOS
+  # is only tested when the workflow is started by hand, as its minutes count
+  # ten times in a private repository.
   terminal:
     needs: check
     if: ${{ !cancelled() && needs.check.outputs.tested != 'true' }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -131,7 +133,8 @@ jobs:
 
       - run: cargo test --locked -p cobaltite-cli --test terminal
 
-  # For the check at the start: only if the tests passed on all systems.
+  # For the check at the start: only if the tests passed on all systems
+  # which were tested.
   note:
     needs: [test, terminal]
     # Without `!cancelled()` it would be skipped along with the check.

@@ -87,8 +87,8 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
 - `npm run bundle`, which puts `cobaltite` into the installers, was not run yet. On macOS
   that has to be signed as well before it is published.
 - The window was only tried on Windows, with typed text but not with an input method
-  for Chinese or Japanese. The workflow tests the terminal on Linux and macOS, but has
-  not run since that was added.
+  for Chinese or Japanese. The workflow tests the terminal on Linux, and on macOS
+  only when it is started by hand. It has not run since that was added.
 - There is no choice of a description (`--input`) yet, which programs with `EXEC SQL` need.
 - Programs which are called by a name in a data item are not found: the index does not
   have their names.

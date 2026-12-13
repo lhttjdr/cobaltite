@@ -39,7 +39,7 @@ which xterm.js shows. So `ACCEPT` works as in any terminal. The page tells how m
 output it has shown, and the program waits if that is too far behind.
 
 Only Windows was tried by hand. The terminal, without the window, is also tested on
-Linux and macOS by the workflow.
+Linux by the workflow, and on macOS when that is started by hand.
 
 Legend: **Yes** = it has that. **Other** = there is something else for it.
 **No** = it does not have it.
