@@ -197,18 +197,99 @@ const PROGRAMS: &[(&str, &str)] = &[
     (N, "DISPLAY 'A\"B\\' ZERO SPACE 12 -3.50 N ' ' M ' ' I. DISPLAY 'x' 'y' NO ADVANCING. DISPLAY '--------------------'."),
 ];
 
+/// Storage which is looked at in several ways.
+const VIEWS: &str = "01 TODAY PIC 9(8) VALUE 20241231.
+01 TODAY-PARTS REDEFINES TODAY.
+ 05 TD-YEAR PIC 9(4).
+ 05 TD-MONTH PIC 99.
+  88 DECEMBER VALUE 12.
+ 05 TD-DAY PIC 99.
+01 CUSTOMER.
+ 05 CU-KIND PIC X VALUE 'P'.
+ 05 CU-PERSON.
+  10 CU-FIRST PIC X(5) VALUE 'ANNA'.
+  10 CU-AGE PIC 99 VALUE 31.
+ 05 CU-COMPANY REDEFINES CU-PERSON.
+  10 CU-NAME PIC X(4).
+  10 CU-TAX PIC 9(3).
+ 05 CU-LAST PIC 9 VALUE 7.
+01 CODES.
+ 05 FILLER PIC X(4) VALUE 'A001'.
+ 05 FILLER PIC X(4) VALUE 'B002'.
+ 05 FILLER PIC X(4) VALUE 'C003'.
+01 CODE-TABLE REDEFINES CODES.
+ 05 CODE-LINE OCCURS 3 TIMES INDEXED BY CX.
+  10 CODE-ID PIC X.
+  10 CODE-NO PIC 9(3).
+01 ORDERS.
+ 05 ORDER-LINE OCCURS 3 TIMES.
+  10 O-PRICE PIC 9(3)V99 VALUE 1.5.
+  10 O-TEXT REDEFINES O-PRICE PIC X(5).
+  10 O-PARTS REDEFINES O-PRICE.
+   15 O-BEFORE PIC 9(3).
+   15 O-CENT PIC 9 OCCURS 2 TIMES.
+01 NUMBERS.
+ 05 PACKED PIC S9(5)V99 COMP-3 VALUE -12.5.
+ 05 BINARIES REDEFINES PACKED.
+  10 BI PIC S9(4) COMP OCCURS 2 TIMES.
+ 05 ZONED PIC S9(3) VALUE -5.
+ 05 AFTER-SIGN PIC S9(3) SIGN TRAILING SEPARATE VALUE 5.
+ 05 FIELD-TEXT REDEFINES AFTER-SIGN PIC X(4).
+01 INPUT-NUMBER PIC 9(3)V9 VALUE 1.
+01 COUNTER PIC 9(3) VALUE 12.
+01 SIGNED-NO PIC S9(3) VALUE -12.
+01 PACKED-NO PIC S9(3) COMP-3 VALUE -12.
+01 SIGNED-TABLE.
+ 05 SIGNED-ITEM PIC S9(2) OCCURS 3 TIMES VALUE 4.
+01 I PIC 99.
+01 T PIC X(40).
+01 NAMES-RECORD.
+ 05 N-FIRST PIC X(4) VALUE 'JOHN'.
+ 05 N-MIDDLE PIC 9(2) VALUE 42.
+ 05 N-LAST PIC X(5) VALUE 'SMITH'.
+ 66 N-REST RENAMES N-MIDDLE THRU N-LAST.
+ 66 N-NUMBER RENAMES N-MIDDLE.";
+
+const VIEWED: &[&str] = &[
+    "DISPLAY TD-YEAR '-' TD-MONTH '-' TD-DAY. MOVE 1 TO TD-DAY. ADD 1 TO TD-YEAR. DISPLAY TODAY. IF DECEMBER DISPLAY 'DEC'.
+     MOVE 20000102 TO TODAY. DISPLAY TD-YEAR TD-MONTH TD-DAY TODAY-PARTS. IF NOT DECEMBER DISPLAY 'NOT'.",
+    "DISPLAY CUSTOMER. MOVE 'C' TO CU-KIND. MOVE 'ACME' TO CU-NAME. MOVE 123 TO CU-TAX. DISPLAY CUSTOMER CU-FIRST '|'. MOVE CU-FIRST(5:1) TO I. DISPLAY I.
+     MOVE 'QBOB  229' TO CUSTOMER. DISPLAY CU-KIND '|' CU-FIRST '|' CU-AGE '|' CU-LAST '|' CU-NAME '|'.
+     INITIALIZE CUSTOMER. DISPLAY CUSTOMER '|'. MOVE SPACES TO CU-COMPANY. DISPLAY CUSTOMER '|'.",
+    "PERFORM VARYING CX FROM 1 BY 1 UNTIL CX > 3 DISPLAY CODE-ID(CX) CODE-NO(CX) END-PERFORM. DISPLAY CODES. MOVE 'Z9' TO CODE-LINE(2).
+     DISPLAY CODES '|'. ADD 7 TO CODE-NO(3). DISPLAY CODES. MOVE CODE-LINE(3) TO CODE-LINE(1). DISPLAY CODE-TABLE.",
+    "DISPLAY O-TEXT(1) O-BEFORE(2) O-CENT(3 1). MOVE '01234' TO O-TEXT(2). DISPLAY O-PRICE(2). MOVE 9 TO O-CENT(2 1). DISPLAY ORDERS.
+     ADD 1.11 TO O-PRICE(3). DISPLAY O-TEXT(3). MOVE 2 TO I. MOVE O-TEXT(I) TO O-TEXT(I + 1). INITIALIZE O-PARTS(1). DISPLAY ORDERS.
+     INITIALIZE ORDER-LINE(2). DISPLAY ORDERS. INITIALIZE ORDERS. DISPLAY ORDERS. MOVE ORDERS TO T. DISPLAY T '|'.",
+    "MOVE 3 TO BI(1). MOVE 12 TO BI(2). DISPLAY PACKED. MOVE 1.5 TO PACKED. DISPLAY BI(1) '|' BI(2). MOVE '123-' TO FIELD-TEXT. ADD 1 TO AFTER-SIGN. MOVE AFTER-SIGN TO ZONED. DISPLAY ZONED FIELD-TEXT.",
+    "IF INPUT-NUMBER NUMERIC DISPLAY 'YES' INPUT-NUMBER. MOVE SPACES TO T. IF COUNTER IS NOT NUMERIC DISPLAY 'NO'. MOVE COUNTER TO T. DISPLAY COUNTER T.
+     IF SIGNED-NO NUMERIC AND PACKED-NO NUMERIC DISPLAY 'ALL' SIGNED-NO PACKED-NO. IF SIGNED-ITEM(2) NUMERIC DISPLAY 'ITEM'.
+     MOVE HIGH-VALUES TO SIGNED-TABLE. IF SIGNED-ITEM(2) NOT NUMERIC DISPLAY 'NOT ITEM'. MOVE 5 TO SIGNED-ITEM(2). IF SIGNED-ITEM(2) NUMERIC DISPLAY 'ITEM' SIGNED-ITEM(2).
+     MOVE ALL 'x' TO SIGNED-TABLE. DISPLAY SIGNED-ITEM(1) SIGNED-TABLE. IF SIGNED-TABLE = ALL 'x' DISPLAY 'SAME'.",
+    "DISPLAY N-REST '|' N-NUMBER. MOVE '99JONES' TO N-REST. DISPLAY N-MIDDLE N-LAST NAMES-RECORD. ADD 1 TO N-NUMBER. DISPLAY N-REST. IF N-REST = '00JONES' DISPLAY 'OK'.
+     INITIALIZE NAMES-RECORD. DISPLAY NAMES-RECORD '|'.",
+    // Both statements, and what is in front of them, work on the same storage.
+    "DIVIDE TODAY BY 7 GIVING TD-YEAR REMAINDER TD-DAY. DISPLAY TODAY. MOVE SPACES TO CU-NAME. STRING 'A' 'B' INTO CU-NAME. DISPLAY CU-FIRST.
+     MOVE 0 TO CU-TAX INSPECT CODES TALLYING CU-TAX FOR ALL '0'. DISPLAY CU-TAX CU-PERSON. INSPECT CODE-TABLE REPLACING ALL '0' BY '5'. DISPLAY CODE-NO(2).
+     MOVE '5,6' TO T UNSTRING T DELIMITED BY ',' INTO CODE-NO(1) CODE-NO(2). DISPLAY CODES. ACCEPT TODAY FROM DATE YYYYMMDD. DISPLAY TD-MONTH.",
+];
+
 #[test]
 fn programs() {
     let named = |(i, (data, procedure)): (usize, &(&str, &str))| source(&format!("T{i}"), data, procedure);
-    check_all("programs", &PROGRAMS.iter().enumerate().map(named).collect::<Vec<_>>());
+    let views = VIEWED.iter().map(|procedure| (VIEWS, *procedure));
+    let all: Vec<_> = PROGRAMS.iter().copied().chain(views).collect();
+    check_all("programs", &all.iter().enumerate().map(named).collect::<Vec<_>>());
 }
 
+/// Checks that the Java code has these parts, and gives it.
 #[track_caller]
-fn has(data: &str, procedure: &str, expected: &[&str]) {
+fn has(data: &str, procedure: &str, expected: &[&str]) -> String {
     let java = translated(&source("T", data, procedure)).unwrap().source;
     for e in expected {
         assert!(java.contains(e), "{e}\n\n{java}");
     }
+    java
 }
 
 #[test]
@@ -237,6 +318,26 @@ fn what_it_looks_like() {
     has(words, "MOVE FUNCTION CURRENT-DATE(1:8) TO WS-TODAY.", &["Cobol.now(\"yyyyMMdd\")"]);
     has(words, "ACCEPT WS-TODAY FROM DATE YYYYMMDD.", &["today = Integer.parseInt(Cobol.now(\"yyyyMMdd\"));"]);
     has(words, "DISPLAY FUNCTION TRIM(WS-FIRST TRAILING) '.'.", &["System.out.println(first + \".\");"]);
+    // Several descriptions of the same storage, of which one can have methods.
+    let all = has(
+        "01 WS-DATE PIC 9(8).\n01 WS-PARTS REDEFINES WS-DATE.\n 05 P-YEAR PIC 9(4).\n 05 P-MONTH PIC 99.\n 05 P-DAY PIC 99 OCCURS 1.",
+        "ACCEPT WS-DATE FROM DATE YYYYMMDD. ADD 1 TO P-YEAR. DISPLAY P-YEAR P-MONTH.",
+        &[
+            "private final Cobol.Area dateArea = new Cobol.Area(8, \"00000000\");",
+            "private final Parts parts = new Parts(dateArea);",
+            "private void setDate(int value) {\n        dateArea.put(1, 8, Cobol.digits(value, 8));",
+            "setDate(Integer.parseInt(Cobol.now(\"yyyyMMdd\")));\n        parts.setYear((parts.year() + 1) % 10000);",
+            "private static class Parts extends Cobol.Area {",
+            "int month() {\n            return Cobol.fromZoned(get(5, 2), \"99\").intValue();",
+        ],
+    );
+    assert!(!all.contains("setMonth"), "nothing sets it:\n{all}");
+    // Only what is redefined is like that.
+    has(
+        "01 G.\n 05 A PIC 9(4).\n 05 B REDEFINES A PIC X(4).\n 05 C PIC 9(4).\n01 D PIC 9(3).",
+        "ADD 1 TO A C D. DISPLAY B. IF D NUMERIC DISPLAY 'D'.",
+        &["g.c = (g.c + 1) % 10000;", "g.setA((g.a() + 1) % 10000);", "if (Cobol.isNumeric(dText())) {"],
+    );
     // No machinery for the usual ways to leave a paragraph.
     let java = translated(&source("T", N, "A. PERFORM B THRU B-EXIT. STOP RUN. B. IF N = 0 GO TO B-EXIT. DISPLAY N. B-EXIT. EXIT."));
     let java = java.unwrap().source;
@@ -281,9 +382,6 @@ fn what_is_refused() {
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
     refused(N, "CALL 'X'.", "CALL of X, which is not among the given programs");
-    refused(N, "IF N IS NUMERIC DISPLAY N.", "whether N is NUMERIC");
-    refused("01 A PIC 9(4) VALUE 0.\n01 B REDEFINES A PIC X(4).", "ADD 1 TO A DISPLAY B.", "B REDEFINES A, and both are used");
-    refused(GROUP, "MOVE HIGH-VALUES TO G.", "this constant for G");
     refused("01 G.\n 05 A PIC S9(3) SIGN LEADING VALUE 1.", "DISPLAY G.", "a group with this item is used as a whole");
     refused("01 X PIC X(9).", "MOVE '中文' TO X.", "characters other than ASCII");
     refused(N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY N.", "EXIT SECTION");
@@ -304,5 +402,5 @@ fn what_is_refused() {
     let errors = cobaltite_java::translate(&[&model], options).map(|_| ()).unwrap_err();
     assert!(errors[0].text.contains("another compiler"), "{errors:?}");
     // Everything which is not supported is found at once.
-    refused(N, "CALL 'X'. IF N IS NUMERIC DISPLAY N.", "whether N is NUMERIC");
+    refused(N, "CALL 'X'. STRING 'A' X INTO X.", "STRING into X");
 }

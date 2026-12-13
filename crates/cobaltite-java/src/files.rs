@@ -56,8 +56,6 @@ impl Translator<'_> {
             let is_keyed = organization.is_some_and(|o| ["INDEXED", "RELATIVE"].iter().any(|k| upper(&o).contains(k)));
             let what = if is_keyed || f.is_sort_file {
                 Some(format!("{}, as it is not sequential", file.name))
-            } else if records.len() > 1 {
-                Some(format!("{} has several records which are used", file.name))
             } else if file.length.is_some() {
                 Some("RECORD VARYING ... DEPENDING ON".into())
             } else if !matches!(file.assigned, Operand::Text(_)) || file.organization == Organization::Counted {
@@ -199,7 +197,11 @@ impl Translator<'_> {
 
     /// What was read goes to the record, and to the item of INTO.
     fn set_record(&mut self, file: FileId, into: Option<&Place>, text: &str) -> Result<()> {
-        if let Some(record) = self.fields.file_records[file] {
+        let area = self.fields.file_records[file].and_then(|r| self.fields.areas.with(r));
+        if let Some(area) = area {
+            let line = format!("{}.set({text});", area.name);
+            self.method.line(line);
+        } else if let Some(record) = self.fields.file_records[file] {
             let i = &self.program.items[record];
             let kind = number_of_item(self.program, record).map_or(Kind::Text, Kind::Number);
             let place = Place {

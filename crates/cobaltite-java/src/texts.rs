@@ -3,6 +3,7 @@
 use cobaltite_ir::{Condition, Expression, Operand, Part, Place, Relation};
 use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Kind, Repr, SignPlace};
 
+use crate::areas::assigned;
 use crate::numbers::{field_type, power, shown, Num, Type, PRIMARY};
 use crate::places::{literal, number_of};
 use crate::syntax::Result;
@@ -139,7 +140,12 @@ impl Translator<'_> {
             if n.scale != 0 || (p.part.is_some() && n.signed) {
                 return self.no(format!("the characters of the number {}", p.name));
             }
-            Text::known(format!("Cobol.digits({path}, {})", n.digits), n.digits as usize)
+            let is_plain = matches!(n.repr, Repr::Zoned(_)) && !n.signed;
+            let all = Place { part: None, size: whole, ..p.clone() };
+            match self.tested_text(&all, &path).filter(|_| is_plain) {
+                Some(text) => text,
+                None => Text::known(format!("Cobol.digits({path}, {})", n.digits), n.digits as usize),
+            }
         } else {
             Text::of(path, whole)
         };
@@ -177,7 +183,7 @@ impl Translator<'_> {
         let target = self.path(to)?;
         if number_of(to).is_some() {
             let value = self.numeric(from)?;
-            return Ok(format!("{target} = {}", self.stored(value, to, false)?));
+            return Ok(assigned(&target, &self.stored(value, to, false)?));
         }
         if let Some(part) = &to.part {
             if to.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some() {
@@ -191,13 +197,6 @@ impl Translator<'_> {
             let text = self.text(from, size)?;
             return self.replaced(text, to);
         }
-        // A few constants are certainly no numbers.
-        if let (true, Operand::Figurative(f)) = (self.is_group(to), from) {
-            let has_digits = figurative_bytes(f, 1).iter().all(|b| b.is_ascii_digit() || matches!(b, 0 | b' '));
-            if !has_digits && to.item.is_some_and(|i| self.has_numbers(i)) {
-                return self.no(format!("this constant for {}, which has numbers in it", to.name));
-            }
-        }
         if let Operand::Text(t) = from {
             if matches!(&*to.kind, Kind::Text) && t.len() > to.size {
                 self.note(format!("{} has room for {} of these {} characters", to.name, to.size, t.len()));
@@ -208,7 +207,7 @@ impl Translator<'_> {
         if let Kind::Edited(e) = &*to.kind {
             if e.is_numeric {
                 let n = self.numeric(from)?;
-                return Ok(format!("{target} = {}", self.edited(n, to)));
+                return Ok(assigned(&target, &self.edited(n, to)));
             }
         }
         let text = self.text(from, to.size)?;
@@ -235,15 +234,15 @@ impl Translator<'_> {
         let target = self.path(to)?;
         if number_of(to).is_some() {
             let value = self.number_in(&text);
-            return Ok(format!("{target} = {}", self.stored(value, to, false)?));
+            return Ok(assigned(&target, &self.stored(value, to, false)?));
         }
         Ok(match &*to.kind {
             Kind::Edited(e) if e.is_numeric => {
                 let value = self.number_in(&text);
-                format!("{target} = {}", self.edited(value, to))
+                assigned(&target, &self.edited(value, to))
             }
-            Kind::Edited(_) => format!("{target} = Cobol.editText({}, \"{}\")", text.full, self.picture(to)),
-            Kind::RightText => format!("{target} = Cobol.right({}, {})", text.full, to.size),
+            Kind::Edited(_) => assigned(&target, &format!("Cobol.editText({}, \"{}\")", text.full, self.picture(to))),
+            Kind::RightText => assigned(&target, &format!("Cobol.right({}, {})", text.full, to.size)),
             _ => {
                 if !text.is_constant || text.code == "\"\"" {
                     self.note_numbers(to);
@@ -272,7 +271,7 @@ impl Translator<'_> {
             self.fields.set_as_text.insert(to.item.expect("a group"));
             format!("{target}.set({code})")
         } else {
-            format!("{target} = {code}")
+            assigned(target, code)
         }
     }
 
@@ -317,6 +316,7 @@ impl Translator<'_> {
             },
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
             Operand::Item(p) => match number_of(p) {
+                Some(n) if self.shown_field(&n, p)?.is_some() => Ok(self.shown_field(&n, p)?.expect("is there")),
                 Some(n) if n.signed && n.repr == Repr::Zoned(SignPlace::Trailing) => {
                     self.no(format!("DISPLAY of {}, which has its sign at the end", p.name))
                 }
@@ -370,8 +370,8 @@ impl Translator<'_> {
                 compare_texts(a, relation(r), b)
             }
             Condition::Class(p, class) => {
-                if number_of(p).is_some() {
-                    return self.no(format!("whether {} is NUMERIC, as a number always is in Java", p.name));
+                if let Some(n) = number_of(p) {
+                    return Ok(Test::simple(self.is_valid(&n, p)?, negated));
                 }
                 let name = match class {
                     Class::Numeric => "isNumeric",

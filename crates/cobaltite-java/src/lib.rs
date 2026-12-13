@@ -15,6 +15,7 @@
 //! As with the intermediate representation this is all or nothing. Whatever
 //! is not supported is an [`Error`]; nothing is left out of the Java code.
 
+mod areas;
 mod calls;
 mod comments;
 mod data;
@@ -257,6 +258,7 @@ impl<'a> Translator<'a> {
             ("RoundingMode", "java.math.RoundingMode"),
             ("LocalDate", "java.time.LocalDate"),
             ("Arrays", "java.util.Arrays"),
+            ("Objects", "java.util.Objects"),
         ];
         let mut lines: Vec<String> =
             imports.iter().filter(|i| uses(i.0)).map(|i| format!("import {};", i.1)).collect();

@@ -9,6 +9,8 @@ use cobaltite_ir::{
 };
 use cobaltite_runtime::{Kind, Repr};
 
+use crate::areas::assigned;
+use crate::data::expression;
 use crate::names::Scope;
 use crate::numbers::{field_type, Num, Type, PRIMARY};
 use crate::places::{literal, number_of};
@@ -291,11 +293,15 @@ impl<'a> Translator<'a> {
             let Some(item) = to.item.filter(|_| to.part.is_none()) else { return unsupported(s) };
             let path = self.path(to)?;
             if self.program.items[item].is_group() {
-                self.fields.initialized.insert(item);
+                if self.is_viewed(item) {
+                    self.fields.areas.initialized.insert(item);
+                } else {
+                    self.fields.initialized.insert(item);
+                }
                 self.method.line(format!("{path}.initialize();"));
             } else {
                 let Some(value) = self.initialized(item) else { return unsupported(s) };
-                self.method.line(format!("{path} = {value};"));
+                self.method.line(assigned(&path, &value) + ";");
             }
         }
         Ok(())
@@ -424,13 +430,16 @@ impl<'a> Translator<'a> {
         let test = format!("Cobol.fits({name}, {})", n.digits as i32 - n.scale);
         let fitting = max / crate::numbers::power(n.scale as u32 - value.scale);
         let result = Num::new(name, PRIMARY, value.kind, value.max.min(fitting), value.scale, value.can_be_negative);
-        let store = format!("{} = {};", self.path(&t.to)?, self.stored(result, &t.to, false)?);
+        let store = assigned(&self.path(&t.to)?, &self.stored(result, &t.to, false)?) + ";";
         Ok((test, store))
     }
 
     /// DIVIDE with REMAINDER
     fn divide(&mut self, a: &'a Expression, b: &'a Expression, quotient: &'a Place, rest: &'a Place) -> Result<()> {
         let Some(q) = number_of(quotient) else { return self.no("REMAINDER with an edited quotient") };
+        let mut sources = Vec::new();
+        [a, b].into_iter().for_each(|e| expression(e, &mut sources));
+        let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_overlap(s, quotient));
         let (a, b) = (self.number(a)?, self.number(b)?);
         let negative = a.can_be_negative || b.can_be_negative;
         if a.kind < Type::Big && b.kind < Type::Big && q.scale == 0 {
@@ -441,17 +450,17 @@ impl<'a> Translator<'a> {
             let (target, rest_target) = (self.path(quotient)?, self.path(rest)?);
             let quotient_code = self.stored(quotient_value, quotient, false)?;
             // It may be one of the numbers.
-            if a.code.contains(&target) || b.code.contains(&target) {
+            if a.code.contains(&target) || b.code.contains(&target) || is_shared {
                 let name = self.method.names.add("remainder");
                 self.method.line(format!("{} {name} = {};", kind.name(), rest_value.code));
                 let rest_value = Num { code: name, precedence: PRIMARY, ..rest_value };
-                self.method.line(format!("{target} = {quotient_code};"));
+                self.method.line(assigned(&target, &quotient_code) + ";");
                 let code = self.stored(rest_value, rest, false)?;
-                self.method.line(format!("{rest_target} = {code};"));
+                self.method.line(assigned(&rest_target, &code) + ";");
             } else {
-                self.method.line(format!("{target} = {quotient_code};"));
+                self.method.line(assigned(&target, &quotient_code) + ";");
                 let code = self.stored(rest_value, rest, false)?;
-                self.method.line(format!("{rest_target} = {code};"));
+                self.method.line(assigned(&rest_target, &code) + ";");
             }
             return Ok(());
         }
@@ -468,7 +477,7 @@ impl<'a> Translator<'a> {
         for (value, place) in [(quotient_value, quotient), (rest_value, rest)] {
             let target = self.path(place)?;
             let code = self.stored(value, place, false)?;
-            self.method.line(format!("{target} = {code};"));
+            self.method.line(assigned(&target, &code) + ";");
         }
         Ok(())
     }

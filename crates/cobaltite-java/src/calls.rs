@@ -16,6 +16,7 @@ use cobaltite_runtime::Kind;
 use cobaltite_semantics as sem;
 use cobaltite_semantics::{ItemId, Section};
 
+use crate::areas::assigned;
 use crate::data::{number_of_item, size_of};
 use crate::places::number_of;
 use crate::statements::{overlaps, Reach};
@@ -41,8 +42,11 @@ pub(crate) struct World {
 #[derive(Clone)]
 struct Parameter {
     item: ItemId,
-    /// The field for it, if the program uses it.
+    /// The field for it, or what gets it, if the program uses it.
     name: Option<String>,
+    /// It is a `Cobol.Area`.
+    is_area: bool,
+    size: usize,
     /// The program can change it.
     changes: bool,
 }
@@ -127,7 +131,14 @@ impl<'a> Translator<'a> {
                     && i.name.as_ref().is_some_and(|x| x.eq_ignore_ascii_case(name))
             };
             let item = p.items.iter().position(is_it).expect("was found for the header");
-            Parameter { item, name: self.fields.names.get(&item).cloned(), changes: changed.contains(&n) }
+            let area = self.fields.areas.at(item).map(|a| self.fields.areas.area(a));
+            Parameter {
+                item,
+                name: area.map(|a| &a.name).or(self.fields.names.get(&item)).cloned(),
+                is_area: area.is_some(),
+                size: area.map_or(size_of(&p.items[item]), |a| a.size),
+                changes: changed.contains(&n),
+            }
         };
         Interface { program: p, ir: self.ir, parameters: self.ir.parameters.iter().enumerate().map(parameter).collect() }
     }
@@ -250,7 +261,7 @@ impl<'a> Translator<'a> {
         };
         if is_same_number(&self.interfaces[id], p, a) {
             let name = p.name.as_ref().expect("a parameter which is used");
-            return Ok(format!("{object}.{name} = {}", self.path(a)?));
+            return Ok(assigned(&format!("{object}.{name}"), &self.path(a)?));
         }
         let text = self.bytes_of(a)?;
         self.give(id, p, a, text, object)
@@ -261,13 +272,16 @@ impl<'a> Translator<'a> {
         let interfaces = self.interfaces.clone();
         let there = interfaces[id].program;
         let i = &there.items[p.item];
-        let size = size_of(i);
+        let size = p.size;
         let cobol = i.name.as_deref().unwrap_or_default();
         if size > text.size {
             return self.no(format!("CALL with {}, which is shorter than {cobol}", a.name));
         }
         let code = if size < text.size { format!("Cobol.part({}, {}, 1, {size})", text.code, text.size) } else { text.code };
         let target = format!("{object}.{}", p.name.as_ref().expect("a parameter which is used"));
+        if p.is_area {
+            return Ok(format!("{target}.set({code})"));
+        }
         if i.is_group() {
             self.demands.push((id, p.item, true));
             return Ok(format!("{target}.set({code})"));
@@ -276,7 +290,7 @@ impl<'a> Translator<'a> {
             None => Some(code),
             Some(n) => decoded(&n, size, &code),
         };
-        code.map_or_else(|| self.no(format!("{cobol} as a parameter")), |code| Ok(format!("{target} = {code}")))
+        code.map_or_else(|| self.no(format!("{cobol} as a parameter")), |code| Ok(assigned(&target, &code)))
     }
 
     /// Gives an item what the program left in the parameter.
@@ -284,10 +298,10 @@ impl<'a> Translator<'a> {
         let interfaces = self.interfaces.clone();
         let there = interfaces[id].program;
         let i = &there.items[p.item];
-        let size = size_of(i);
+        let size = p.size;
         let source = format!("{object}.{}", p.name.as_ref().expect("a parameter which is used"));
         if is_same_number(&interfaces[id], p, a) {
-            return Ok(format!("{} = {source}", self.path(a)?));
+            return Ok(assigned(&self.path(a)?, &source));
         }
         if a.part.is_some() {
             return self.no(format!("CALL with a part of {}, which the program changes", a.name));
@@ -295,8 +309,10 @@ impl<'a> Translator<'a> {
         // As for other texts, the spaces at the end are only for groups.
         let is_group = a.item.is_some_and(|i| self.program.items[i].is_group());
         let keeps_all = size < a.size || is_group || number_of(a).is_some();
-        let code = if i.is_group() {
-            self.demands.push((id, p.item, false));
+        let code = if i.is_group() || p.is_area {
+            if !p.is_area {
+                self.demands.push((id, p.item, false));
+            }
             let full = format!("{source}.text()");
             if keeps_all { full } else { format!("Cobol.strip({full})") }
         } else {
@@ -345,7 +361,7 @@ impl<'a> Translator<'a> {
 /// Whether both are stored in the same way, so that the value is enough.
 fn is_same_number(to: &Interface, p: &Parameter, a: &Place) -> bool {
     let there = number_of_item(to.program, p.item);
-    a.part.is_none() && there.is_some() && there == number_of(a) && size_of(&to.program.items[p.item]) == a.size
+    a.part.is_none() && !p.is_area && there.is_some() && there == number_of(a) && p.size == a.size
 }
 
 /// What the program sets, or what others can set for it.

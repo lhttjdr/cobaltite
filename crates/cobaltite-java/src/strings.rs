@@ -7,6 +7,7 @@ use cobaltite_ir::{Expression, Field, Input, Operand, Operation, Phrase, Place, 
 use cobaltite_runtime::text::{self, Search};
 use cobaltite_runtime::{figurative_bytes, Kind, Repr, SignPlace};
 
+use crate::areas::assigned;
 use crate::data::{operand, place};
 use crate::numbers::{power, Num, Type, ADDITIVE, PRIMARY};
 use crate::places::number_of;
@@ -78,7 +79,7 @@ impl Translator<'_> {
             let suffix = if max > i32::MAX as u128 { "L" } else { "" };
             value = Num::new(format!("Cobol.counted({}, {max}{suffix})", value.code), PRIMARY, value.kind, max, 0, value.can_be_negative);
         }
-        Ok(format!("{target} = {};", self.stored(value, to, false)?))
+        Ok(assigned(&target, &self.stored(value, to, false)?) + ";")
     }
 
     /// The same for an item which gets larger.
@@ -135,7 +136,8 @@ impl Translator<'_> {
         }
         let Ok(path) = self.path(target) else { return };
         let indent = "    ".repeat(self.method.indent);
-        let clearings = [" = \"\"", " = 0", ".set(\"\")"].map(|c| format!("{indent}{path}{c};"));
+        let clearings = [assigned(&path, "\"\""), assigned(&path, "0"), format!("{path}.set(\"\")")];
+        let clearings = clearings.map(|c| format!("{indent}{c};"));
         let lines = &mut self.method.lines;
         if lines.len() > first && lines.last().is_some_and(|l| clearings.contains(l)) {
             lines.pop();
@@ -288,7 +290,7 @@ impl Translator<'_> {
         if is_plain(to) && !self.is_group(to) && !has_no_delimiters && f.delimiter.is_none() && f.count.is_none() {
             let target = self.path(to)?;
             let code = format!("Cobol.left({pieces}.next({target}), {})", to.size);
-            self.method.line(format!("{target} = {code};"));
+            self.method.line(assigned(&target, &code) + ";");
             return Ok(());
         }
         self.method.open(&format!("if ({pieces}.hasNext())"));
@@ -513,7 +515,7 @@ impl Translator<'_> {
         if number_of(to).is_some() || is_edited {
             let target = self.path(to)?;
             let value = if is_edited { self.edited(number, to) } else { self.stored(number, to, false)? };
-            return Ok(format!("{target} = {value}"));
+            return Ok(assigned(&target, &value));
         }
         let code = if is_text { code.to_string() } else { format!("Integer.toString({code})") };
         self.moved_text(Text::known(code, digits as usize), to)

@@ -99,6 +99,19 @@ fn files() {
         // Records of different lengths.
         one(&out("f.txt", " FILE STATUS FS"), "FD F RECORDING MODE V.\n01 R PIC X(3).\n01 S PIC X(6).", &eof.replace("01 N ", "01 X PIC X(6).\n01 N "),
             "OPEN OUTPUT F. WRITE R FROM 'AB'. WRITE S FROM 'CDEFGH'. CLOSE F. OPEN INPUT F. PERFORM UNTIL FS NOT = '00' READ F INTO X DISPLAY FS X '|' END-PERFORM."),
+        // Several descriptions of a record: with a header and a trailer, and
+        // of different lengths.
+        one(IN, "FD F.\n01 R.\n 05 R-KIND PIC X.\n 05 FILLER PIC X(12).\n01 CUSTOMER.\n 05 C-NAME PIC X(6).\n 05 C-AGE PIC 99.\n 05 C-PAY PIC S9(3)V99.", eof,
+            "OPEN INPUT F. PERFORM UNTIL AT-END READ F AT END MOVE 'Y' TO EOF NOT AT END IF R-KIND = 'B' DISPLAY R ELSE ADD C-AGE TO N DISPLAY C-NAME C-PAY END-IF END-READ END-PERFORM.
+            CLOSE F. DISPLAY N."),
+        one(&out("h.txt", " ORGANIZATION LINE SEQUENTIAL"), "FD F.\n01 HEAD.\n 05 H-KIND PIC X.\n 05 H-DATE PIC 9(8).\n01 LINE-RECORD.\n 05 L-KIND PIC X.\n 05 L-ITEM PIC X(10).\n 05 L-COUNT PIC 9(3) OCCURS 2 TIMES.\n01 FOOT.\n 05 F-KIND PIC X.\n  88 IS-FOOT VALUE 'F'.\n 05 F-TOTAL PIC 9(5).", eof,
+            "OPEN OUTPUT F. MOVE 'H' TO H-KIND. MOVE 20240229 TO H-DATE. WRITE HEAD. MOVE SPACES TO LINE-RECORD. MOVE 'L' TO L-KIND MOVE 'SCREW' TO L-ITEM MOVE 5 TO L-COUNT(1) MOVE 7 TO L-COUNT(2).
+            WRITE LINE-RECORD. MOVE 'F' TO F-KIND MOVE 12 TO F-TOTAL. WRITE FOOT. CLOSE F. OPEN INPUT F. PERFORM UNTIL AT-END READ F AT END MOVE 'Y' TO EOF NOT AT END
+            EVALUATE TRUE WHEN H-KIND = 'H' DISPLAY 'DATE ' H-DATE WHEN IS-FOOT DISPLAY 'TOTAL ' F-TOTAL WHEN OTHER DISPLAY L-ITEM L-COUNT(1) L-COUNT(2) END-EVALUATE END-READ END-PERFORM."),
+        one(&out("i.bin", " FILE STATUS FS"), "FD F.\n01 SHORT.\n 05 S-KIND PIC X.\n 05 S-NUMBER PIC S9(5) COMP-3.\n01 LONGER.\n 05 L-KIND PIC X.\n 05 L-NUMBER PIC S9(9) COMP.\n 05 L-TEXT PIC X(9).", eof,
+            "OPEN OUTPUT F. MOVE 'S' TO S-KIND MOVE -77 TO S-NUMBER WRITE SHORT. MOVE 'L' TO L-KIND MOVE -5 TO L-NUMBER MOVE 'TEXT' TO L-TEXT WRITE LONGER. CLOSE F.
+            OPEN I-O F. READ F. DISPLAY S-KIND S-NUMBER. ADD 1 TO S-NUMBER. REWRITE SHORT. DISPLAY FS. READ F INTO W. DISPLAY L-KIND L-NUMBER L-TEXT W1(1:1). CLOSE F.
+            OPEN INPUT F. READ F. DISPLAY S-NUMBER."),
         // All kinds of items in a record.
         one(&out("g.bin", ""), &format!("FD F.\n{}", ALL.replace(" VALUE -12345678901", "").replace(" VALUE ' 12.50-'", "").replace("01 ALL-KINDS", "01 R").split(" VALUE").map(strip_value).collect::<String>()),
             &ALL.replace("05 ", "05 W-").replace("10 ", "10 W-"),
@@ -169,6 +182,13 @@ fn calls() {
         vec![main_program("A11", numbers, "CALL 'S11' USING TX. CALL 'S11' USING LONGER. STOP RUN."),
             with_files("S11", "SELECT F ASSIGN TO '@/log.txt' ORGANIZATION LINE SEQUENTIAL.", "FD F.\n01 R PIC X(9).", "01 OPENED PIC 9 VALUE 0.\nLINKAGE SECTION.\n01 M PIC X(5).",
                 "IF OPENED = 0 OPEN OUTPUT F MOVE 1 TO OPENED. WRITE R FROM M.").replace("PROCEDURE DIVISION.", "PROCEDURE DIVISION USING M.")],
+        // A parameter with several descriptions, of which the first one need not be used.
+        vec![main_program("A13", "01 D PIC 9(8) VALUE 20240229.\n01 E.\n 05 E1 PIC X(3) VALUE 'ABC'.\n 05 E2 PIC 9(2) VALUE 12.",
+            "CALL 'S13' USING D E. DISPLAY D E. CALL 'S13' USING BY CONTENT D BY REFERENCE E. DISPLAY D E."),
+            subprogram("S13", "", "01 X PIC 9(8).\n01 X-PARTS REDEFINES X.\n 05 X-YEAR PIC 9(4).\n 05 X-REST PIC X(4).\n01 Y PIC X(5).\n01 Z REDEFINES Y.\n 05 Z1 PIC X(3).\n 05 Z2 PIC 99.", "X Y",
+                "DISPLAY X-YEAR '|' X-REST '|' Z2. ADD 1 TO X-YEAR. ADD 1 TO Z2. MOVE 'Z' TO Y(1:1).")],
+        vec![main_program("A14", numbers, "CALL 'S14' USING A TX. DISPLAY A TX. MOVE 'AB' TO TX. CALL 'S14' USING A TX."),
+            subprogram("S14", "", "01 X PIC 9(3).\n01 Y PIC 9(5).\n01 Y-TEXT REDEFINES Y PIC X(5).", "X Y", "IF X NUMERIC ADD 1 TO X. IF Y NUMERIC ADD 1 TO Y ELSE DISPLAY 'NONE ' Y Y-TEXT.")],
         // The parts of a table, and a part of an item.
         vec![main_program("A12", person, "CALL 'S12' USING P-T(2) P-NAME(2:2). DISPLAY P-T(1) P-T(2)."),
             subprogram("S12", "", "01 K PIC 9.\n01 M PIC XX.", "K M", "DISPLAY K M. MOVE 8 TO K.")],
@@ -212,7 +232,6 @@ fn what_is_refused() {
     refused(&[main("CALL 'S' USING A."), s("01 X PIC X(3).", "X", "DISPLAY X.")], "shorter than X");
     refused(&[main("CALL 'S'."), s("", "", "CALL 'M'.")], "called again before it came back");
     let file = |files: &str, procedure: &str| with_files("F", IN, files, "01 N PIC 9.", procedure);
-    refused(&[file("FD F.\n01 R PIC X.\n01 S PIC X.", "OPEN INPUT F. READ F. DISPLAY R S.")], "several records which are used");
     let keyed = file("FD F.\n01 R PIC X.", "OPEN INPUT F.").replace("LINE SEQUENTIAL", "RELATIVE");
     refused(&[keyed], "");
 }

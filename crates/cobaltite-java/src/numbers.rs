@@ -5,6 +5,7 @@
 use cobaltite_ir::{Expression, Operator, Place};
 use cobaltite_runtime::{Decimal, Number, Repr};
 
+use crate::areas::assigned;
 use crate::places::{literal, number_of};
 use crate::syntax::Result;
 use crate::Translator;
@@ -322,7 +323,7 @@ impl Translator<'_> {
             let decimals = self.program.items[to.item.expect("an edited item")].picture.as_ref().map_or(0, |p| p.scale);
             let value = self.number(e)?;
             let value = if rounded { value.with_scale(decimals.max(0) as u32, true) } else { value };
-            return Ok(format!("{target} = {}", self.edited(value, to)));
+            return Ok(assigned(&target, &self.edited(value, to)));
         }
         let sum = match e {
             Expression::Binary { operator: Operator::Add, left, right, .. } => Some(('+', left, right)),
@@ -341,7 +342,8 @@ impl Translator<'_> {
         let value = value?;
         let whole = value.code.clone();
         let code = self.stored(value, to, rounded)?;
-        if let Some((sign, left, right)) = sum.filter(|_| kind != Type::Big && code == whole) {
+        let is_field = !to.item.is_some_and(|i| self.is_accessor(i));
+        if let Some((sign, left, right)) = sum.filter(|_| is_field && kind != Type::Big && code == whole) {
             if matches!(&**left, Expression::Item(p) if p.part.is_none() && self.path(p)? == target) {
                 let more = self.number(right)?;
                 let is_one = literal(right) == Some(1) || more.literal.and_then(Decimal::to_integer) == Some(1);
@@ -349,6 +351,6 @@ impl Translator<'_> {
                 return Ok(target + &update);
             }
         }
-        Ok(format!("{target} = {code}"))
+        Ok(assigned(&target, &code))
     }
 }

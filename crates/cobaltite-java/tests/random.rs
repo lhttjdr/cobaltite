@@ -255,6 +255,8 @@ struct Field {
     number: Option<(u64, u64, bool)>,
     /// It has its sign at the end, so that DISPLAY is not supported.
     trailing: bool,
+    /// It can have characters which are no number.
+    has_digits: bool,
 }
 
 impl Field {
@@ -275,7 +277,7 @@ impl Field {
 /// The description of an item, where `@` stands for the start of its name.
 fn item(r: &mut Random, level: u32, name: String, times: &str, occurs: u64) -> (String, Field) {
     if r.below(4) == 0 {
-        return (format!(" {level} @{name} PIC X({}){times}.\n", 1 + r.below(6)), Field { name, occurs, number: None, trailing: false });
+        return (format!(" {level} @{name} PIC X({}){times}.\n", 1 + r.below(6)), Field { name, occurs, number: None, trailing: false, has_digits: false });
     }
     let usages = ["", "", "SIGN LEADING SEPARATE", "SIGN TRAILING SEPARATE", "COMP-3", "COMP-3", "COMP", "COMP-5"];
     let usage = r.one(&usages);
@@ -284,7 +286,7 @@ fn item(r: &mut Random, level: u32, name: String, times: &str, occurs: u64) -> (
     let signed = usage.starts_with("SIGN") || usage == "COMP-5" || r.below(2) == 0;
     let (sign, after) = (if signed { "S" } else { "" }, if scale > 0 { format!("V9({scale})") } else { String::new() });
     let text = format!(" {level} @{name} PIC {sign}9({}){after} {usage}{times}.\n", digits - scale);
-    (text, Field { name, occurs, number: Some((digits, scale, signed)), trailing: usage.contains("TRAILING") })
+    (text, Field { name, occurs, number: Some((digits, scale, signed)), trailing: usage.contains("TRAILING"), has_digits: !["COMP", "COMP-5"].contains(&usage) })
 }
 
 fn layout(r: &mut Random) -> (String, Vec<Field>) {
@@ -311,56 +313,80 @@ fn layout(r: &mut Random) -> (String, Vec<Field>) {
 /// Records which are moved, given to another program, written and read.
 #[test]
 fn records() {
-    let groups = made(|r, name| {
-        let (text, fields) = layout(r);
-        let record = |prefix: &str| format!("01 {prefix}REC.\n{}", text.replace('@', prefix));
-        // The numbers of all have a value.
-        let display = |prefix: &str| {
-            let one = |f: &Field| (1..=f.occurs).map(|i| {
-                let index = if f.occurs > 1 { format!("({i})") } else { String::new() };
-                let item = format!("{prefix}{}{index}", f.name);
-                let (before, shown) = if f.trailing { (format!(" MOVE {item} TO SHOWN\n"), "SHOWN") } else { (String::new(), item.as_str()) };
-                format!("{before} DISPLAY '{}{i}:' {shown} '|'\n", f.name)
-            }).collect::<String>();
-            fields.iter().map(one).collect::<String>()
+    check_groups("records", &made(|r, name| with_records(r, name, false)), &[]);
+}
+
+/// The same with other descriptions of the records, so that all are areas.
+#[test]
+fn views() {
+    check_groups("views", &made(|r, name| with_records(r, name, true)), &[]);
+}
+
+fn with_records(r: &mut Random, name: String, has_views: bool) -> Vec<String> {
+    let (text, fields) = layout(r);
+    let record = |prefix: &str| {
+        let chars = |name: &str, n: u32| format!("05 {name}-CHAR PIC X OCCURS {n} TIMES.\n");
+        let more = match prefix {
+            "A-" if has_views => format!("01 V-REC REDEFINES A-REC.\n{}", chars("V", 10)),
+            "L-" if has_views => format!("01 W-REC REDEFINES L-REC.\n{}", chars("W", 1)),
+            "F-" if has_views => format!("01 G-REC.\n{}", chars("G", 10)),
+            _ => String::new(),
         };
-        let change = |r: &mut Random, prefix: &str| {
-            let f = &fields[r.below(fields.len() as u64) as usize];
-            let to = f.of(r, prefix);
-            if f.number.is_some() && r.below(3) == 0 { format!("ADD 1 TO {to}") } else { format!("MOVE {} TO {to}", f.value(r)) }
-        };
-        let mut s = "INITIALIZE A-REC B-REC. OPEN OUTPUT F.\n".to_string();
-        for _ in 0..12 {
-            (0..3).for_each(|_| s += &format!("{}.\n", change(r, "A-")));
-            let more = match r.below(6) {
-                0 => "MOVE A-REC TO B-REC.".into(),
-                1 => "CALL 'SUB' USING A-REC N. DISPLAY N.".into(),
-                2 => "CALL 'SUB' USING B-REC N. DISPLAY N.".into(),
-                3 => "IF A-REC = B-REC DISPLAY 'SAME' ELSE DISPLAY 'OTHER' END-IF.".into(),
-                4 => "MOVE B-REC TO A-REC. PERFORM SHOW-A.".into(),
-                _ => format!("{}.", change(r, "B-")),
-            };
-            s += &format!("{more}\nWRITE F-REC FROM A-REC.\n");
+        format!("01 {prefix}REC.\n{}{more}", text.replace('@', prefix))
+    };
+    // The numbers of all have a value.
+    let display = |prefix: &str| {
+        let one = |f: &Field| (1..=f.occurs).map(|i| {
+            let index = if f.occurs > 1 { format!("({i})") } else { String::new() };
+            let item = format!("{prefix}{}{index}", f.name);
+            let (before, shown) = if f.trailing { (format!(" MOVE {item} TO SHOWN\n"), "SHOWN") } else { (String::new(), item.as_str()) };
+            format!("{before} DISPLAY '{}{i}:' {shown} '|'\n", f.name)
+        }).collect::<String>();
+        fields.iter().map(one).collect::<String>()
+    };
+    let change = |r: &mut Random, prefix: &str| {
+        let f = &fields[r.below(fields.len() as u64) as usize];
+        let to = f.of(r, prefix);
+        if f.number.is_some() && r.below(3) == 0 { format!("ADD 1 TO {to}") } else { format!("MOVE {} TO {to}", f.value(r)) }
+    };
+    let mut s = "INITIALIZE A-REC B-REC. OPEN OUTPUT F.\n".to_string();
+    for _ in 0..12 {
+        (0..3).for_each(|_| s += &format!("{}.\n", change(r, "A-")));
+        let f = &fields[r.below(fields.len() as u64) as usize];
+        if has_views && f.has_digits {
+            let (item, i, c) = (f.of(r, "A-"), 1 + r.below(10), r.one(&["'5'", "'A'", "SPACE", "LOW-VALUE", "'-'", "HIGH-VALUE"]));
+            s += &format!("MOVE A-REC TO B-REC. MOVE {c} TO V-CHAR({i}). IF {item} NUMERIC DISPLAY 'NUMERIC' ELSE DISPLAY 'NOT' END-IF.\n");
+            s += &format!("IF V-CHAR({}) ALPHABETIC DISPLAY 'LETTER'. MOVE B-REC TO A-REC.\n", 1 + r.below(10));
         }
-        s += "CLOSE F. OPEN INPUT F. PERFORM UNTIL EOF = 1 READ F INTO B-REC AT END MOVE 1 TO EOF NOT AT END PERFORM SHOW-B END-READ END-PERFORM. CLOSE F. STOP RUN.\n";
-        s += &format!("SHOW-A.\n{} CONTINUE.\nSHOW-B.\n{} CONTINUE.\n", display("A-"), display("B-"));
-        let data = format!("{}{}01 SHOWN PIC -(15)9.9(4).\n01 N PIC 9(3) VALUE 0.\n01 EOF PIC 9 VALUE 0.", record("A-"), record("B-"));
-        let files = format!(
-            "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '@/{name}.dat'.\n\
-             DATA DIVISION.\nFILE SECTION.\nFD F.\n{}WORKING-STORAGE",
-            record("F-"),
-        );
-        let main = source(&name, &data, &s).replace("DATA DIVISION.\nWORKING-STORAGE", &files).replace("'SUB'", &format!("'SUB{name}'"));
-        let changes: String = (0..3).map(|_| format!("{}.\n", change(r, "L-"))).collect();
-        let sub = format!(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB{name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 SHOWN PIC -(15)9.9(4).\nLINKAGE SECTION.\n{}01 M PIC 9(3).\n\
-             PROCEDURE DIVISION USING L-REC M.\n{}ADD 1 TO M.\n{changes}GOBACK.\n",
-            record("L-"),
-            display("L-"),
-        );
-        vec![main, sub]
-    });
-    check_groups("records", &groups, &[]);
+        let more = match r.below(6) {
+            0 => "MOVE A-REC TO B-REC.".into(),
+            1 => "CALL 'SUB' USING A-REC N. DISPLAY N.".into(),
+            2 => "CALL 'SUB' USING B-REC N. DISPLAY N.".into(),
+            3 => "IF A-REC = B-REC DISPLAY 'SAME' ELSE DISPLAY 'OTHER' END-IF.".into(),
+            4 => "MOVE B-REC TO A-REC. PERFORM SHOW-A.".into(),
+            _ => format!("{}.", change(r, "B-")),
+        };
+        s += &format!("{more}\nWRITE F-REC FROM A-REC.\n");
+    }
+    let read = if has_views { "READ F AT END MOVE 1 TO EOF NOT AT END MOVE F-REC TO B-REC IF G-CHAR(1) = 'A' DISPLAY 'A' END-IF" } else { "READ F INTO B-REC AT END MOVE 1 TO EOF NOT AT END" };
+    s += &format!("CLOSE F. OPEN INPUT F. PERFORM UNTIL EOF = 1 {read} PERFORM SHOW-B END-READ END-PERFORM. CLOSE F. STOP RUN.\n");
+    s += &format!("SHOW-A.\n{} CONTINUE.\nSHOW-B.\n{} CONTINUE.\n", display("A-"), display("B-"));
+    let data = format!("{}{}01 SHOWN PIC -(15)9.9(4).\n01 N PIC 9(3) VALUE 0.\n01 EOF PIC 9 VALUE 0.", record("A-"), record("B-"));
+    let files = format!(
+        "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '@/{name}.dat'.\n\
+         DATA DIVISION.\nFILE SECTION.\nFD F.\n{}WORKING-STORAGE",
+        record("F-"),
+    );
+    let main = source(&name, &data, &s).replace("DATA DIVISION.\nWORKING-STORAGE", &files).replace("'SUB'", &format!("'SUB{name}'"));
+    let changes: String = (0..3).map(|_| format!("{}.\n", change(r, "L-"))).collect();
+    let sub = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB{name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 SHOWN PIC -(15)9.9(4).\nLINKAGE SECTION.\n{}01 M PIC 9(3).\n\
+         PROCEDURE DIVISION USING L-REC M.\n{}{}ADD 1 TO M.\n{changes}GOBACK.\n",
+        record("L-"),
+        if has_views { "IF W-CHAR(1) NUMERIC DISPLAY 'W'.\n" } else { "" },
+        display("L-"),
+    );
+    vec![main, sub]
 }
 
 // -- control ------------------------------------------------------------------

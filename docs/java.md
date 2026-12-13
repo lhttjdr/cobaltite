@@ -50,6 +50,12 @@ interpreter decides what is right, and the tests compare with it.
 - **RETURN-CODE** is handed on after each call if any of the programs uses it.
 - **Files:** `read()` gives null at the end. A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field.
+- **Storage which is looked at in several ways** is a `Cobol.Area`, which has the
+  characters (`areas.rs`): several records of a file, `REDEFINES` where more than
+  one item is used, `RENAMES`, and numbers which may be none, as with
+  `IS NUMERIC` or after `MOVE HIGH-VALUES` to their group. Each description is a
+  class with methods to get and set its items. All other data stay fields, and
+  also a `REDEFINES` of which only one side is used.
 - **STRING** is a sum of texts, put into its target by `Cobol.insert`. If the line
   before only clears the target, or the counter of `INSPECT TALLYING`, the
   statement sets it itself (`take_clearing`). What also takes something from its
@@ -67,7 +73,7 @@ interpreter decides what is right, and the tests compare with it.
 
 `programs.rs` and `files_and_calls.rs` have programs for each feature, and also
 compare whole classes as text. `random.rs` makes programs with random data,
-strings, control flow and records; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to
+strings, control flow, records, and records with several descriptions; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to
 start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
 programs with the note `AGAIN` are compared with GnuCOBOL; without it they are
 left out.

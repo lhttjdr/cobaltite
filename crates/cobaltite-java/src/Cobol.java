@@ -132,6 +132,44 @@ final class Cobol {
         return field.chars().allMatch(c -> c >= '0' && c <= '9');
     }
 
+    /** Whether a number with a sign is one. */
+    static boolean isZoned(String field, String picture) {
+        boolean hasSign = !picture.contains("+")
+                || "+-".indexOf(field.charAt(picture.startsWith("+") ? 0 : field.length() - 1)) >= 0;
+        return hasSign && isNumeric(digitsOf(field, picture));
+    }
+
+    /** Whether the bytes are digits with a sign after them. */
+    static boolean isPacked(String field, String picture) {
+        int last = field.length() - 1;
+        int sign = field.charAt(last) & 15;
+        boolean hasSign = sign == 0xF || (picture.startsWith("S") && (sign == 0xC || sign == 0xD));
+        return hasSign
+                && field.charAt(last) >> 4 <= 9
+                && field.substring(0, last).chars().allMatch(c -> c >> 4 <= 9 && (c & 15) <= 9);
+    }
+
+    /** The digits of a number without its sign, even if they are none. */
+    private static String digitsOf(String field, String picture) {
+        int last = field.length() - 1;
+        if (picture.startsWith("+")) {
+            return field.substring(1);
+        }
+        if (picture.endsWith("+")) {
+            return field.substring(0, last);
+        }
+        boolean isNegative = picture.startsWith("S") && field.charAt(last) >= 'p' && field.charAt(last) <= 'y';
+        return isNegative ? field.substring(0, last) + (char) (field.charAt(last) - 0x40) : field;
+    }
+
+    /** What DISPLAY shows of a field with a number: if it is none, the field as it is. */
+    static String showField(String field, String picture) {
+        if (!isNumeric(digitsOf(field, picture))) {
+            return field;
+        }
+        return show(fromZoned(field, picture), picture.contains("+") ? "S" + picture.replace("+", "") : picture);
+    }
+
     static boolean isAlphabetic(String field) {
         return field.chars().allMatch(c -> c == ' ' || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'));
     }
@@ -954,6 +992,64 @@ final class Cobol {
     }
 
     /** Puts a new object into each place of an array. */
+    /**
+     * Storage which is looked at in several ways. It has the characters which
+     * the items are in COBOL. Classes for one of these ways have methods to
+     * get and set items in it. Positions are from 1.
+     */
+    static class Area {
+        private final char[] all;
+        private final int start;
+        private final int size;
+
+        Area(int size) {
+            this(size, "");
+        }
+
+        Area(int size, String text) {
+            this.all = new char[size];
+            this.start = 0;
+            this.size = size;
+            put(1, size, text);
+        }
+
+        /** The same storage. */
+        Area(Area other) {
+            this(other, 1, other.size);
+        }
+
+        private Area(Area other, int position, int size) {
+            checkPart(other.size, position, size);
+            this.all = other.all;
+            this.start = other.start + position - 1;
+            this.size = size;
+        }
+
+        /** A part of it, which is still the same storage. */
+        final Area part(int position, int size) {
+            return new Area(this, position, size);
+        }
+
+        /** All of it. */
+        final String text() {
+            return new String(all, start, size);
+        }
+
+        final void set(String text) {
+            put(1, size, text);
+        }
+
+        /** Some of its characters, without the spaces at the end. */
+        final String get(int position, int size) {
+            return strip(part(position, size).text());
+        }
+
+        final void put(int position, int size, String text) {
+            checkPart(this.size, position, size);
+            pad(text, size).getChars(0, size, all, start + position - 1);
+        }
+    }
+
     static <T> T[] table(T[] array, Supplier<T> make) {
         for (int i = 0; i < array.length; i++) {
             array[i] = make.get();
