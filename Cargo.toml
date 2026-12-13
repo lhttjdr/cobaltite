@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "apps/cobaltite-gui/src-tauri"]
+members = ["crates/*", "apps/cobaltite-cli", "apps/cobaltite-gui/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"

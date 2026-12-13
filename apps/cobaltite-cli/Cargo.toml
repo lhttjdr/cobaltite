@@ -1,0 +1,22 @@
+[package]
+name = "cobaltite-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The cobaltite command line tool: parse COBOL to XML, query with XPath, batch statistics"
+
+[[bin]]
+name = "cobaltite"
+path = "src/main.rs"
+
+[dependencies]
+cobaltite-core = { path = "../../crates/cobaltite-core" }
+cobaltite-cobol = { path = "../../crates/cobaltite-cobol" }
+cobaltite-grammars = { path = "../../crates/cobaltite-grammars" }
+cobaltite-interp = { path = "../../crates/cobaltite-interp" }
+cobaltite-ir = { path = "../../crates/cobaltite-ir" }
+cobaltite-java = { path = "../../crates/cobaltite-java" }
+cobaltite-parser = { path = "../../crates/cobaltite-parser" }
+cobaltite-semantics = { path = "../../crates/cobaltite-semantics" }
+cobaltite-xpath = { path = "../../crates/cobaltite-xpath" }
+sha2 = "0.10"

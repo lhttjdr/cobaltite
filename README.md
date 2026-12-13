@@ -263,6 +263,9 @@ Sources are read as UTF-8. For others pass `--encoding` (`GBK`, `Shift_JIS`,
 
 ## Crates
 
+The programs are in [apps](apps), and the libraries they are made of in
+[crates](crates).
+
 | Crate | Contents |
 | --- | --- |
 | `cobaltite-core` | Tokens, sources, trees, the parsing machinery |
@@ -276,8 +279,9 @@ Sources are read as UTF-8. For others pass `--encoding` (`GBK`, `Shift_JIS`,
 | `cobaltite-ir`, `cobaltite-interp`, `cobaltite-runtime` | Executing programs: intermediate representation, interpreter, arithmetic and `MOVE` |
 | `cobaltite-java` | Translating programs to Java |
 | `cobaltite-stage` | Runs the grammar tests (`.stage` files) |
-| `cobaltite-cli` | The `cobaltite` command |
 | `cobaltite-api`, `cobaltite-backend` | What the desktop application talks to |
+| `cobaltite-cli` | The `cobaltite` command |
+| `cobaltite-gui` | The desktop application |
 
 ## Tests
 
