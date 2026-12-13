@@ -273,3 +273,13 @@ fn rules_for_some_files() {
     assert!(rules("x/ibm/A.cbl").is_empty());
     assert!(rules("x/mf/A.cbl")[0].ends_with("mf.toml"));
 }
+
+#[test]
+fn project_of_a_file() {
+    let f = Folder::new("root-of", &[("cobaltite.toml", b""), ("a/b/P.cbl", b""), ("c/cobaltite.toml", b""), ("c/d/Q.cbl", b"")]);
+    for (file, root) in [("a/b/P.cbl", ""), ("a/GONE.cbl", ""), ("c/d/Q.cbl", "c"), ("c", "")] {
+        let found = root_of(&f.0.join(file)).map(Path::to_path_buf);
+        assert_eq!(found, Some(f.0.join(root).components().collect()), "{file}");
+    }
+    assert_eq!(root_of(Path::new("P.cbl")), None);
+}

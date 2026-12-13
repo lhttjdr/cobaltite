@@ -55,5 +55,10 @@ assign-to-items = true
 [types]
 compute-addresses = false
 
+[calls]
+# COMP-5 of 4 bytes if it fits, else of 8; always 8 with a decimal point, which
+# is dropped. The same with -std=ibm and -std=mf.
+numeric-literals = "gnucobol"
+
 [run]
 like = "GC"

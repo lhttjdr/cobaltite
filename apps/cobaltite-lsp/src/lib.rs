@@ -1,10 +1,11 @@
 //! A language server for COBOL: diagnostics, the outline, and go to
-//! definition. All analysis is that of `cobaltite-backend`, with the settings
+//! definition, also from a CALL to the program. All analysis is that of `cobaltite-backend`, with the settings
 //! of `cobaltite.toml` as in the desktop application.
 //!
 //! Files are analyzed as they are in the editor, once no message has come for
 //! a moment, or earlier if the editor asks about them. Copybooks are read from
-//! disk, so changes to these show in programs when they are saved.
+//! disk, so changes to these show in programs when they are saved. The other
+//! programs of a project are read in the background, see [`projects`].
 
 mod analysis;
 mod projects;
@@ -12,14 +13,13 @@ mod text;
 
 use std::collections::BTreeMap;
 use std::error::Error;
-use std::path::PathBuf;
-use std::time::Duration;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use cobaltite_api::Severity;
-use cobaltite_backend::CobaltiteBackend;
 use cobaltite_core::sources::canonical_name;
 use cobaltite_project::{ConfigError, FILE_NAME};
-use crossbeam_channel::RecvTimeoutError;
+use crossbeam_channel::{select, unbounded, Receiver};
 use lsp_server::{Connection, ErrorCode, Message, Notification, Request, Response};
 use lsp_types::notification::{self as note, Notification as _};
 use lsp_types::request::{self, Request as _};
@@ -27,14 +27,14 @@ use lsp_types::{
     Diagnostic, DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidChangeWatchedFilesRegistrationOptions,
     DidChangeWorkspaceFoldersParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams, DidSaveTextDocumentParams,
     DocumentSymbolParams, DocumentSymbolResponse, FileSystemWatcher, GlobPattern, GotoDefinitionParams, GotoDefinitionResponse,
-    InitializeParams, InitializeResult, OneOf, Position, PublishDiagnosticsParams, Range, Registration, RegistrationParams,
+    InitializeParams, InitializeResult, Location, OneOf, Position, PublishDiagnosticsParams, Range, Registration, RegistrationParams,
     ServerCapabilities, ServerInfo, TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Url,
     WorkspaceFolder, WorkspaceFoldersServerCapabilities, WorkspaceServerCapabilities,
 };
 use serde_json::{from_value, to_value, Value};
 
 use analysis::{diagnostic, Analysis};
-use projects::Projects;
+use projects::{Event, Projects};
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
@@ -42,16 +42,22 @@ type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 const PAUSE: Duration = Duration::from_millis(250);
 
 struct Document {
+    /// What the parser calls the file.
+    file: String,
     text: String,
     version: i32,
+    /// The project it was analyzed in.
+    root: Option<PathBuf>,
     /// `None` if it has to be done (again).
     analysis: Option<Analysis>,
+    /// The calls between the programs were checked since the analysis.
+    is_outdated: bool,
 }
 
 struct Server {
     connection: Connection,
-    backend: CobaltiteBackend,
     projects: Projects,
+    events: Receiver<Event>,
     documents: BTreeMap<Url, Document>,
     /// The mistakes in `cobaltite.toml` files which the editor shows.
     config_errors: BTreeMap<PathBuf, ConfigError>,
@@ -71,10 +77,11 @@ pub fn run(connection: Connection) -> Result<()> {
         Some(all) => all.into_iter().map(|f| f.uri).collect(),
         None => Vec::from_iter(root),
     };
+    let (sender, events) = unbounded();
     let mut server = Server {
         connection,
-        backend: CobaltiteBackend::new(),
-        projects: Projects::new(folders.iter().filter_map(|u| u.to_file_path().ok()).collect()),
+        projects: Projects::new(folders.iter().filter_map(|u| u.to_file_path().ok()).collect(), sender),
+        events,
         documents: BTreeMap::new(),
         config_errors: BTreeMap::new(),
     };
@@ -111,15 +118,31 @@ fn path_of(uri: &Url) -> PathBuf {
     uri.to_file_path().unwrap_or_else(|()| PathBuf::from(uri.path()))
 }
 
+/// Whether the index has a file as it is in the editor.
+fn is_open(documents: &BTreeMap<Url, Document>) -> impl Fn(&Path, &str) -> bool + '_ {
+    |root, file| documents.values().any(|d| d.file == file && d.root.as_deref() == Some(root))
+}
+
 impl Server {
     fn serve(&mut self) -> Result<()> {
+        let (messages, events) = (self.connection.receiver.clone(), self.events.clone());
+        let mut last = Instant::now();
         loop {
-            let waiting = self.documents.values().any(|d| d.analysis.is_none());
-            let message = if waiting {
-                self.connection.receiver.recv_timeout(PAUSE)
-            } else {
-                self.connection.receiver.recv().map_err(|_| RecvTimeoutError::Disconnected)
+            let pause = if self.is_waiting() { PAUSE.saturating_sub(last.elapsed()) } else { Duration::MAX };
+            // Events may come all the time, so these do not count.
+            if pause.is_zero() && messages.is_empty() {
+                self.catch_up()?;
+                continue;
+            }
+            let message = select! {
+                recv(messages) -> m => m,
+                recv(events) -> e => {
+                    self.indexed(e?);
+                    continue;
+                }
+                default(pause) => continue,
             };
+            last = Instant::now();
             match message {
                 Ok(Message::Request(r)) => {
                     if self.connection.handle_shutdown(&r)? {
@@ -137,10 +160,13 @@ impl Server {
                 // Only to the request to watch files; without that, files
                 // which are saved in the editor are still noticed.
                 Ok(Message::Response(_)) => {}
-                Err(RecvTimeoutError::Timeout) => self.catch_up()?,
-                Err(RecvTimeoutError::Disconnected) => return Ok(()),
+                Err(_) => return Ok(()),
             }
         }
+    }
+
+    fn is_waiting(&self) -> bool {
+        self.documents.values().any(|d| d.analysis.is_none() || d.is_outdated) || self.projects.is_waiting()
     }
 
     /// Analyzes what has changed, as long as the editor has nothing new.
@@ -148,9 +174,36 @@ impl Server {
         let waiting = self.documents.iter().filter(|(_, d)| d.analysis.is_none());
         for uri in waiting.map(|(uri, _)| uri.clone()).collect::<Vec<_>>() {
             if !self.connection.receiver.is_empty() {
-                break;
+                return Ok(());
             }
             self.analysis(&uri)?;
+        }
+        for root in self.projects.catch_up() {
+            self.outdate(&Some(root));
+        }
+        let outdated = self.documents.iter().filter(|(_, d)| d.is_outdated);
+        for uri in outdated.map(|(uri, _)| uri.clone()).collect::<Vec<_>>() {
+            if !self.connection.receiver.is_empty() {
+                return Ok(());
+            }
+            self.check_again(&uri)?;
+        }
+        Ok(())
+    }
+
+    fn outdate(&mut self, root: &Option<PathBuf>) {
+        let of_project = self.documents.values_mut().filter(|d| d.root == *root && d.analysis.is_some());
+        of_project.for_each(|d| d.is_outdated = true);
+    }
+
+    /// Takes in what the calls between the programs say about a document.
+    fn check_again(&mut self, uri: &Url) -> Result<()> {
+        let Some(document) = self.documents.get_mut(uri) else { return Ok(()) };
+        document.is_outdated = false;
+        let Some(analysis) = &mut document.analysis else { return Ok(()) };
+        if analysis.check(self.projects.between(&document.root, &document.file)) {
+            let (diagnostics, version) = (analysis.diagnostics.clone(), document.version);
+            self.publish(uri.clone(), diagnostics, Some(version))?;
         }
         Ok(())
     }
@@ -159,15 +212,41 @@ impl Server {
     fn analysis(&mut self, uri: &Url) -> Result<Option<&Analysis>> {
         let Some(document) = self.documents.get_mut(uri) else { return Ok(None) };
         if document.analysis.is_none() {
-            let path = path_of(uri);
-            let settings = self.projects.settings(&path);
-            let new = Analysis::new(&self.backend, canonical_name(&path).to_string(), document.text.clone(), settings);
+            let (path, file) = (path_of(uri), document.file.clone());
+            let root = self.projects.root(&path);
+            if root != document.root {
+                let before = std::mem::replace(&mut document.root, root.clone());
+                self.projects.close(&before, &file);
+            }
+            let settings = self.projects.settings(&root, &path);
+            let backend = self.projects.backend(&root, &file);
+            let mut new = Analysis::new(backend, file.clone(), document.text.clone(), settings);
+            let (between, are_all_checked) = self.projects.add(&root, &file, new.entry().cloned());
+            new.check(&between);
             let (diagnostics, version) = (new.diagnostics.clone(), document.version);
             document.analysis = Some(new);
+            if are_all_checked {
+                self.outdate(&root);
+            }
+            if let Some(document) = self.documents.get_mut(uri) {
+                document.is_outdated = false;
+            }
             self.publish(uri.clone(), diagnostics, Some(version))?;
             self.publish_config_errors()?;
         }
         Ok(self.documents.get(uri).and_then(|d| d.analysis.as_ref()))
+    }
+
+    /// Takes in what was read of a project.
+    fn indexed(&mut self, event: Event) {
+        let documents = &self.documents;
+        if let Some(file) = self.projects.take(event, is_open(documents)) {
+            self.analyze_again(&[file]);
+        }
+    }
+
+    fn analyze_again(&mut self, files: &[String]) {
+        self.documents.values_mut().filter(|d| files.contains(&d.file)).for_each(|d| d.analysis = None);
     }
 
     fn publish(&self, uri: Url, diagnostics: Vec<Diagnostic>, version: Option<i32>) -> Result<()> {
@@ -235,26 +314,58 @@ impl Server {
         let at = from_value::<GotoDefinitionParams>(params)?.text_document_position_params;
         let uri = at.text_document.uri;
         let Some(a) = self.analysis(&uri)? else { return Ok(Value::Null) };
-        Ok(to_value(GotoDefinitionResponse::Array(a.definitions(&uri, at.position)))?)
+        let mut found = a.definitions(&uri, at.position);
+        if let (true, Some(name)) = (found.is_empty(), a.called_at(at.position)) {
+            let name = name.to_string();
+            found = a.programs(&uri, &name, false);
+            if found.is_empty() {
+                found = self.programs(&uri, &name)?;
+            }
+        }
+        Ok(to_value(GotoDefinitionResponse::Array(found))?)
+    }
+
+    /// Where the programs are which a document calls by a name, in other files
+    /// of its project.
+    fn programs(&mut self, uri: &Url, name: &str) -> Result<Vec<Location>> {
+        // Any of those which were just opened or changed may have it.
+        for uri in self.documents.keys().cloned().collect::<Vec<_>>() {
+            self.analysis(&uri)?;
+        }
+        let root = self.documents.get(uri).and_then(|d| d.root.clone());
+        let mut out = Vec::new();
+        for (file, on_disk) in self.projects.programs(&root, name) {
+            let open = self.documents.iter().find(|(_, d)| d.file == file && d.root == root);
+            match open.and_then(|(uri, d)| Some((uri, d.analysis.as_ref()?))) {
+                Some((uri, a)) => out.extend(a.programs(uri, name, true)),
+                None => out.extend(on_disk),
+            }
+        }
+        Ok(out)
     }
 
     fn take(&mut self, n: Notification) -> Result<()> {
         match n.method.as_str() {
             note::DidOpenTextDocument::METHOD => {
                 let d = from_value::<DidOpenTextDocumentParams>(n.params)?.text_document;
-                self.documents.insert(d.uri, Document { text: d.text, version: d.version, analysis: None });
+                let file = canonical_name(&path_of(&d.uri)).to_string();
+                let (text, version) = (d.text, d.version);
+                let new = Document { file, text, version, root: None, analysis: None, is_outdated: false };
+                self.documents.insert(d.uri, new);
             }
             note::DidChangeTextDocument::METHOD => {
                 let p: DidChangeTextDocumentParams = from_value(n.params)?;
                 // Each change is the whole text.
                 let change = p.content_changes.into_iter().next_back();
                 if let (Some(d), Some(change)) = (self.documents.get_mut(&p.text_document.uri), change) {
-                    *d = Document { text: change.text, version: p.text_document.version, analysis: None };
+                    (d.text, d.version, d.analysis) = (change.text, p.text_document.version, None);
                 }
             }
             note::DidCloseTextDocument::METHOD => {
                 let uri = from_value::<DidCloseTextDocumentParams>(n.params)?.text_document.uri;
-                self.documents.remove(&uri);
+                if let Some(d) = self.documents.remove(&uri) {
+                    self.projects.close(&d.root, &d.file);
+                }
                 self.publish(uri, Vec::new(), None)?;
             }
             note::DidSaveTextDocument::METHOD => {
@@ -280,8 +391,9 @@ impl Server {
         Ok(())
     }
 
+    /// The settings may be others now.
     fn reload(&mut self) -> Result<()> {
-        self.projects.reload();
+        self.projects.close_unused();
         self.documents.values_mut().for_each(|d| d.analysis = None);
         self.publish_config_errors()
     }
@@ -289,15 +401,17 @@ impl Server {
     /// Files on disk were changed, added or removed.
     fn files_changed(&mut self, files: &[Url]) -> Result<()> {
         let paths: Vec<PathBuf> = files.iter().filter_map(|u| u.to_file_path().ok()).collect();
+        let names: Vec<String> = paths.iter().map(|p| canonical_name(p).to_string()).collect();
+        let again = self.projects.refresh(&names, is_open(&self.documents));
+        self.analyze_again(&again);
         if paths.iter().any(|p| p.file_name().is_some_and(|n| n == FILE_NAME)) {
             return self.reload();
         }
-        let names: Vec<_> = paths.iter().map(|p| canonical_name(p)).collect();
         for d in self.documents.values_mut() {
             if d.analysis.as_ref().is_some_and(|a| names.iter().any(|n| a.depends_on(n))) {
                 d.analysis = None;
             }
         }
-        Ok(())
+        self.publish_config_errors()
     }
 }

@@ -43,7 +43,7 @@ use cobaltite_core::trees::Tree;
 
 pub use flow::Flow;
 pub use picture::{Category, Picture, PictureSettings};
-pub use cobaltite_rules::{Dialect, Rules};
+pub use cobaltite_rules::{Dialect, NumericArguments, Rules};
 pub use storage::{Sign, Usage};
 pub use uses::{Access, Use};
 pub use syntax::{not_understood, NotUnderstood, text_of, word_count};
@@ -110,7 +110,7 @@ pub struct Program {
     pub flow: Flow,
     /// Those of the program's items, also in the programs it contains.
     pub uses: Vec<Use>,
-    /// Its CALL statements.
+    /// Its CALL statements, and those commands of CICS which do the same.
     pub calls: Vec<calls::Call>,
     /// Where others can call it.
     pub entries: Vec<calls::Entry>,
@@ -466,9 +466,12 @@ pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
         flow::analyze(p);
     }
     for id in 0..model.programs.len() {
-        model.programs[id].calls = calls::find(&model, id);
+        model.programs[id].calls = calls::find(&model, id, &options.rules);
     }
     uses::analyze(&mut model, &options);
     types::check(&mut model, &options.rules);
+    for p in &mut model.programs {
+        calls::check_literals(p, &options.rules);
+    }
     model
 }

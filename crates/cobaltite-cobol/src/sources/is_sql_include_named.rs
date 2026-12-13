@@ -47,7 +47,7 @@ impl FilenameFilter for IsSqlIncludeNamed {
         }
 
         // ... or recognized as a copybook extension.
-        CobolFiles::global().is_copybook(name)
+        CobolFiles::with_current(|f| f.is_copybook(name))
     }
 }
 

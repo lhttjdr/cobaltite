@@ -361,7 +361,8 @@ The first two shape everything else.
 
 Each step is useful without the next:
 
-1. Storage rules. **Done**, with `names.assign-to-items`, `types.compute-addresses` and
+1. Storage rules. **Done**, with `names.assign-to-items`, `types.compute-addresses`,
+   `calls.numeric-literals` and
    `run.like`.
 2. Run-time rules, and the programs to find rules.
 3. What can be moved and compared.

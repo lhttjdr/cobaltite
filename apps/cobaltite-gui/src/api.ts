@@ -341,6 +341,8 @@ export interface ProjectFile {
 
 export interface ProgramEntry {
   name: string;
+  /** It is contained in another program, so other files cannot call it. */
+  is_nested: boolean;
   place: Place;
 }
 
@@ -464,6 +466,8 @@ export const api = {
   queryXPath: (parseId: ParseId, xpath: string) => invoke<QueryResult>("query_xpath", { parseId, xpath }),
   semantics: (parseId: ParseId, path: string) => invoke<Semantics>("semantics", { parseId, path }),
   releaseParse: (parseId: ParseId) => invoke<void>("release_parse", { parseId }),
+  startedWith: () => invoke<string | null>("started_with"),
+  folderOf: (path: string) => invoke<string>("folder_of", { path }),
   isFolder: (path: string) => invoke<boolean>("is_folder", { path }),
   grammar: () => invoke<GrammarText>("grammar"),
   writeTextFile: (path: string, contents: string) => invoke<void>("write_text_file", { path, contents }),

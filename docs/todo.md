@@ -88,24 +88,31 @@ It is not known for each of the names left over why it is reported.
 
 ## Calls
 
-- `EXEC CICS LINK` and `XCTL` with a `COMMAREA` are not compared with the
-  `LINKAGE SECTION` of the program which is called.
-- Numeric literals as arguments of `CALL` are not checked.
+- How Micro Focus, Fujitsu and Hitachi pass a numeric literal to `CALL` is not
+  in our rules (`numeric-literals` in `crates/cobaltite-rules/rules`), so it is not
+  compared with the parameter. The documentation of Visual COBOL has to be read
+  with a browser.
+- `DATALENGTH` of `EXEC CICS LINK`, `RETURN` and `START` with data for the next
+  transaction, and containers are not compared with the program which gets them.
 
 ## Small gaps of the command line and the desktop application
 
-- Built-in copybooks only work in the desktop application, not in the command line.
-- The desktop application cannot be started with a file to open. This was the only
-  feature of the Java version which seemed worth adding; its debug window and log
-  levels did not.
-- [gui-features.md](gui-features.md) is out of date.
+- Built-in copybooks end in `.cpy`, so `COPY` does not find them in a project whose
+  `extensions` of copybooks do not have that.
+- Nobody has started the desktop application with a file to open yet: it was only
+  compiled. It also does not take over a file if it is already running, but
+  starts once more.
+- The debug window and the log levels of the Java version did not seem worth adding,
+  see [gui-features.md](gui-features.md).
 
 ## Language server
 
-- It was only tried with a client in its tests, not in an editor.
-- There is no extension for VS Code.
-- `CALL` does not lead to the program, nor are calls between programs checked:
-  that needs the index of the project, which the desktop application has.
+- It was only tried with a client in its tests, not in an editor. The extension for
+  VS Code (`apps/cobaltite-vscode`) was never run in it, nor packed.
+- Names for publishing the extension are to be chosen: its `publisher` is only
+  there because it cannot be packed without one.
+- Right after a file was opened, `CALL` does not lead to programs in other files
+  which were not read yet, and the editor is not told so.
 - Each change parses the whole file again. A generated program of 15,000 lines took
   more than 10 seconds, nearly all of it in the parser.
 

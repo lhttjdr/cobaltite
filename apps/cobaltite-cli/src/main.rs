@@ -12,6 +12,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cobaltite_cli::{files, report, semantic};
+use cobaltite_copybooks::Precompiler;
 use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops};
 use cobaltite_semantics::Rules;
 
@@ -80,7 +81,14 @@ Options for all commands:
                                    VARIABLE or TANDEM (HP NonStop). Also
                                    --free-format, --variable-format.
   --preprocess                     Expand COPY, REPLACE and EXEC SQL INCLUDE.
+                                   Copybooks of CICS, IBM MQ, Language
+                                   Environment and OpenTP1 which are not found
+                                   are replaced by built-in ones.
   -I, --copybook-path <folder>     Where to look for copybooks (repeatable).
+  --sql <precompiler>              The SQL precompiler of the sources: none (the
+                                   default), oracle, db2 or hirdb, as `sql` in a
+                                   cobaltite.toml. Its SQLCA and the like are
+                                   then built in as well.
   -D, --define <name>[=<value>]    Define a variable for conditional compilation,
                                    i.e. >>IF and $IF (repeatable).
   --tab-length <n>                 Distance between tab stops (default 8).
@@ -158,6 +166,7 @@ struct Options {
     /// For the syntax.
     syntax: Dialect,
     strict: bool,
+    sql: Option<Precompiler>,
     args: Vec<String>,
 }
 
@@ -177,6 +186,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         storage_known: true,
         syntax: Dialect::from_name("IBM").expect("a known dialect"),
         strict: false,
+        sql: None,
         words: Default::default(),
         args: Vec::new(),
     };
@@ -200,6 +210,15 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--fixed-format" => o.config.format = SourceFormat::FIXED,
             "--preprocess" => o.config.preprocessing = true,
             "-I" | "--copybook-path" => o.config.copybook_paths.push(PathBuf::from(value(&mut i, a)?)),
+            "--sql" => {
+                o.sql = match value(&mut i, a)?.to_lowercase().as_str() {
+                    "none" => None,
+                    "oracle" => Some(Precompiler::Oracle),
+                    "db2" => Some(Precompiler::Db2),
+                    "hirdb" => Some(Precompiler::HiRdb),
+                    other => return Err(format!("Unknown SQL precompiler: {other} (use none, oracle, db2 or hirdb).")),
+                };
+            }
             "--tab-length" | "-tab-length" => {
                 let v = value(&mut i, a)?;
                 o.config.tab_length = v
@@ -274,6 +293,10 @@ fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
     let mut config = o.config.clone();
     config.keep_tokens = keep_tokens;
     config.strict = o.strict.then_some(o.syntax);
+    if config.preprocessing {
+        // After those which were given, so these win.
+        config.copybook_paths.extend(cobaltite_copybooks::folders(o.sql));
+    }
     let sources = match &o.grammars {
         None => cobaltite_grammars::GrammarSources::default(),
         Some(dir) => cobaltite_grammars::GrammarSources::from_dir(dir).map_err(|e| e.to_string())?,
@@ -560,7 +583,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 continue;
             }
         };
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: false });
+        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb) });
         let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
         let text = match show {
             Show::Layout => each(semantic::layout),

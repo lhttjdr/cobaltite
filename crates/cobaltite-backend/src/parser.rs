@@ -206,11 +206,9 @@ pub struct PreprocessingParser {
 
 impl Parser for PreprocessingParser {
     fn parse(&self, text: &str, path: &str, opts: &ParseOptions) -> ParseOutcome {
-        // `CobolParser` consults process-wide extensions, as Java does. The GUI
-        // has one set of settings, so its worker threads agree on them.
         let extensions: Vec<&str> =
             opts.copybook_extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();
-        CobolFiles::global_mut().set_copybook_extensions(&extensions);
+        CobolFiles::set_thread_copybook_extensions(Some(&extensions));
 
         let config = cobaltite_parser::ParserConfig {
             format: opts.format,

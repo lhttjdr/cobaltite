@@ -39,5 +39,9 @@ assign-to-items = false
 [types]
 compute-addresses = false
 
+[calls]
+# From "CALL statement": a literal passed BY CONTENT cannot be numeric.
+numeric-literals = "only-by-value"
+
 [run]
 like = "IBM"

@@ -106,6 +106,7 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
     let mut f = Finder {
         programs,
         id,
+        passed: context.passed,
         parse_sql: context.parse_sql,
         texts: Texts::new(programs, id),
         cursors: HashMap::new(),
@@ -123,7 +124,7 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
         let StepKind::Statement(statement) = &step.kind else { continue };
         f.step = id;
         f.statement(statement);
-        for (number, call) in p.calls.iter().enumerate().filter(|(_, c)| c.step == id) {
+        for (number, call) in p.calls.iter().enumerate().filter(|(_, c)| c.step == id && !c.by_cics) {
             let (way, unsure) = passed_on(call, context.passed.get(number), statement);
             f.unsure = unsure;
             if call.to.is_empty() {
@@ -190,6 +191,7 @@ fn passed_on(call: &calls::Call, passed: Option<&Passed>, statement: &Rc<Tree>) 
 struct Finder<'a> {
     programs: &'a [Program],
     id: ProgramId,
+    passed: &'a [Passed],
     parse_sql: &'a dyn Fn(&str) -> Option<Rc<Tree>>,
     texts: Texts<'a>,
     /// The declarations of SQL cursors.
@@ -508,9 +510,16 @@ impl Finder<'_> {
             "START" | "RETURN" => (Transaction, &["TRANSID"], if has(&data) { Way::Out } else { Way::None }),
             _ => return,
         };
-        for name in value(names) {
+        // As for CALL, it can be known what the program does with its COMMAREA.
+        let calls = self.programs[self.id].calls.iter().enumerate();
+        let own = calls.filter(|(_, c)| c.by_cics && c.step == self.step).find(|_| has(&["COMMAREA"]));
+        let (way, unsure) = own.map_or((way, false), |(i, c)| passed_on(c, self.passed.get(i), exec));
+        let names = value(names);
+        self.unsure = unsure;
+        for name in names {
             self.add(kind, name, way);
         }
+        self.unsure = false;
     }
 
     // -- IMS -----------------------------------------------------------------

@@ -1,19 +1,19 @@
 //! Parsing one file, from settings to `cobaltite_api` results. A session owns
 //! the (non-`Send`) grammars, so it lives on a single thread.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
-use cobaltite_api::{ApiError, Dialect, ParseResult, ParserSettings, SourceFormat as ApiFormat};
+use cobaltite_api::{ApiError, Dialect, ParseResult, ParserSettings, SourceFormat as ApiFormat, SqlPrecompiler};
 use cobaltite_cobol::{SourceFormat, TabStops};
+use cobaltite_copybooks::Precompiler;
 use cobaltite_core::sources::line_endings;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{self as rules, Rules};
 use cobaltite_xpath::Mode;
 
-use crate::builtin;
 use crate::convert::{self, Retained};
 use crate::grammars::GrammarCache;
 use crate::index;
@@ -50,6 +50,17 @@ pub fn guess_format(text: &str) -> SourceFormat {
     }
 }
 
+/// The folders to search for copybooks. Those of the project come first.
+pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
+    let sql = match settings.sql {
+        SqlPrecompiler::None => None,
+        SqlPrecompiler::Oracle => Some(Precompiler::Oracle),
+        SqlPrecompiler::Db2 => Some(Precompiler::Db2),
+        SqlPrecompiler::HiRdb => Some(Precompiler::HiRdb),
+    };
+    settings.copybook_paths.iter().map(PathBuf::from).chain(cobaltite_copybooks::folders(sql)).collect()
+}
+
 /// The parse options for a file.
 pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<ParseOptions, ApiError> {
     let format = match settings.format {
@@ -75,7 +86,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         line_endings,
         sticky_line_endings: settings.sticky_line_endings,
         preprocessing: settings.preprocessing,
-        copybook_paths: builtin::copybook_paths(settings),
+        copybook_paths: copybook_paths(settings),
         copybook_extensions: settings.copybook_extensions.clone(),
         strict: if settings.strict { Some(syntax_of(settings)?) } else { None },
     })

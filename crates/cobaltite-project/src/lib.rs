@@ -23,6 +23,11 @@ pub use workspace::{ProjectInfo, Refresh, Workspace};
 /// The name of the file which defines a project.
 pub const FILE_NAME: &str = "cobaltite.toml";
 
+/// The nearest folder around a file which has a `cobaltite.toml`.
+pub fn root_of(file: &Path) -> Option<&Path> {
+    file.ancestors().skip(1).find(|p| !p.as_os_str().is_empty() && p.join(FILE_NAME).is_file())
+}
+
 /// A project folder with its configuration.
 #[derive(Debug, Clone)]
 pub struct Project {

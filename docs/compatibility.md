@@ -109,6 +109,16 @@ syntax which the standard does not have and strict mode does not report.
 Programs are executed by the rules of IBM or GnuCOBOL only, see
 [below](#executing-programs).
 
+### Numeric literals as arguments of CALL
+
+They are compared with the parameter only where it is known how they are passed:
+
+| Dialect | `CALL 'SUB' USING 5` |
+| --- | --- |
+| IBM | a remark: its Language Reference allows this only `BY VALUE` |
+| GnuCOBOL | `COMP-5` of 4 bytes if it fits, else of 8; always 8 with a decimal point, which is dropped. Measured with cobc 3.2 |
+| the others | not known |
+
 ### Products which programs use
 
 | Product | Version | What comes from it |
@@ -130,12 +140,12 @@ Programs are executed by the rules of IBM or GnuCOBOL only, see
 | Strict mode | `--strict` | ✔ |
 | `COPY`, `REPLACE`, `EXEC SQL INCLUDE` | `--preprocess` | ✔ |
 | Variables for conditional compilation | `-D` | ✘ |
-| Built-in copybooks | ✘ | ✔ |
+| Built-in copybooks | `--preprocess`, `--sql` | ✔ |
 | Record layouts | `layout` | ✔ |
 | Undefined and ambiguous names, wrong data descriptions | `check` | ✔ |
 | Code which is never executed | `check` | ✔ |
 | Values never used, items without a value | `check` | ✔ |
-| Calls between programs | `check` with several files | ✔ in projects |
+| Calls between programs, also by `EXEC CICS LINK` and `XCTL` | `check` with several files | ✔ in projects |
 | Items and constants of the wrong type or length | `check` | ✔ |
 | Flow of control | `flow`, as text | ✔ as a diagram |
 | Where items are set and used | `uses` | ◐ references, without telling which |

@@ -8,7 +8,9 @@ only when you save it.
 
 **Open folder** (Ctrl+O, or drop a folder on the window) opens a project. All
 of its programs are indexed, and again when they change. A folder without a
-`cobaltite.toml` is looked through first; Cobaltite then proposes settings for it.
+`cobaltite.toml` is looked through first; Cobaltite then proposes settings for it. A single file, dropped or given when starting
+`cobaltite-gui`, is opened with the nearest folder around it which has a
+`cobaltite.toml`, or else with its own.
 
 ```toml
 [project]

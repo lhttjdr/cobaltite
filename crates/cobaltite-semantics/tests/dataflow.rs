@@ -30,13 +30,21 @@ fn others() -> &'static calls::Settled {
 
 fn link_others() -> calls::Settled {
     let program = |name: &str, statement: &str| {
-        let source = format!(
+        format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X.\n\
              LINKAGE SECTION.\n01 P PIC X.\nPROCEDURE DIVISION USING P.\n{statement}\nGOBACK.\n"
-        );
+        )
+    };
+    let online = |name: &str, statement: &str| {
+        program(name, &format!("{statement} EXEC CICS RETURN END-EXEC.")).replace("01 P", "01 DFHCOMMAREA").replace(" USING P", "")
+    };
+    let units = |source: String| {
         calls::summarize(&analyze(&parse(&source), Options::default())).iter().map(|u| u.at(&|_| ())).collect::<Vec<_>>()
     };
+    let program = |name: &str, statement: &str| units(program(name, statement));
     let files = [
+        units(online("SHOWS", "DISPLAY DFHCOMMAREA.")),
+        units(online("SETS", "MOVE 'A' TO DFHCOMMAREA.")),
         program("READS", "DISPLAY P."),
         program("WRITES", "MOVE 'A' TO P."),
         program("NEITHER", "DISPLAY W."),
@@ -164,7 +172,12 @@ fn cics() {
     check(&format!("A. {} {}", exec("READ FILE('CUST') INTO(X) RIDFLD(N) UPDATE"), exec("REWRITE FILE('CUST') FROM(X)")), "A<>CicsFile:CUST");
     check(&format!("A. {}\nB. {}", exec("SEND MAP('M1') MAPSET('MS')"), exec("RECEIVE MAP('M1') MAPSET('MS')")), "A>Map:M1 B<Map:M1");
     check(&format!("A. {}", exec("WRITEQ TS QUEUE(X) FROM(X)")), "A>Queue:X");
-    check(&format!("A. {} {}", exec("LINK PROGRAM('SUB') COMMAREA(X)"), exec("RETURN TRANSID('T1') COMMAREA(X)")), "A<>SUB A>Transaction:T1");
+    check(&format!("A. {} {}", exec("LINK PROGRAM('SUB') COMMAREA(X)"), exec("RETURN TRANSID('T1') COMMAREA(X)")), "A<>SUB* A>Transaction:T1");
+    // What the program does with it counts, if that is known.
+    let link = |name: &str| exec(&format!("LINK PROGRAM('{name}') COMMAREA(X)"));
+    check(&format!("A. {} {}", link("SHOWS"), link("SETS")), "A>SHOWS A<SETS");
+    check(&format!("A. {}", exec("XCTL PROGRAM('SETS') COMMAREA(X)")), "A-SETS");
+    check(&format!("A. {} {}", exec("LINK PROGRAM('SUB') CHANNEL('C')"), exec("LINK PROGRAM('SUB2')")), "A<>SUB A-SUB2");
 }
 
 #[test]
