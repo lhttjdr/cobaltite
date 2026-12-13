@@ -187,6 +187,41 @@ impl Lowerer<'_> {
         self.literal_text(&text_of(node), node)
     }
 
+    /// One with an exponent, such as `1.5E-3`.
+    pub fn floating_literal(&self, node: &Tree) -> Option<Result<Decimal>> {
+        let text = text_of(node).to_uppercase();
+        if !text.starts_with(|c: char| c.is_ascii_digit() || "+-.,".contains(c)) {
+            return None;
+        }
+        let (number, exponent) = text.split_once('E')?;
+        Some(self.mantissa(number, exponent, node))
+    }
+
+    fn mantissa(&self, number: &str, exponent: &str, node: &Tree) -> Result<Decimal> {
+        let point = if self.program.pictures.decimal_point_is_comma { ',' } else { '.' };
+        let digits = number.bytes().filter(u8::is_ascii_digit).count();
+        // Those of the mainframe, as it is not known what others do.
+        if digits > 16 || exponent.trim_start_matches(['+', '-']).len() > 2 || !number.contains(point) {
+            return error(node, "a floating-point literal needs a point, and has 16 digits and 2 for the exponent at most");
+        }
+        let value = Decimal::parse(&number.replace(point, "."));
+        let (Some(mut value), Ok(exponent)) = (value, exponent.parse::<i32>()) else { return unsupported(node) };
+        value.scale -= exponent;
+        let size = if value.is_negative() { value.negated() } else { value };
+        if !size.is_zero() && (size.compare(Decimal::new(54, 80)).is_lt() || size.compare(Decimal::new(72, -74)).is_gt()) {
+            return error(node, "the size of a floating-point literal has to be from .54E-78 to .72E+76");
+        }
+        Ok(value)
+    }
+
+    /// For GnuCOBOL it is the same as a literal in fixed point.
+    fn without_exponent(&self, n: Decimal, node: &Tree) -> Result<Operand> {
+        let more = 10i128.checked_pow((-n.scale).max(0) as u32).and_then(|p| n.value.checked_mul(p));
+        let Some(value) = more else { return error(node, "not supported: a floating-point literal which is so large") };
+        let n = Decimal::new(value, n.scale.max(0));
+        Ok(Operand::Number(n, (value.unsigned_abs().to_string().len() as u32).max(n.scale as u32)))
+    }
+
     /// Literals are known by their text; that of constants is all there is.
     fn literal_text(&self, text: &str, node: &Tree) -> Result<Operand> {
         let upper = text.to_uppercase();
@@ -254,8 +289,12 @@ impl Lowerer<'_> {
             "operand" | "sending" | "numericAtom" | "identifierAtom" | "zeroAtom" => return self.value(&only(node)?),
             "identifier" | "identifier_format2" | "qualifiedDataName" | "conditionName" | "dataName"
             | "integerConstant" | "alphanumericConstant" => self.named(node)?,
-            "literal" | "literalValue" | "figurativeConstant" | "zero" | "integerLiteral" | "decimal" => {
-                self.literal(node)?
+            "literal" | "literalValue" | "figurativeConstant" | "zero" | "integerLiteral" | "decimal" | "floatingPoint" => {
+                match self.floating_literal(node) {
+                    Some(number) if self.rules.is_exact => self.without_exponent(number?, node)?,
+                    Some(number) => return Ok(Value::Expression(Expression::Float(number?))),
+                    None => self.literal(node)?,
+                }
             }
             // These can be names as well.
             "integer" | "numeric" | "name" => match only(node)? {
@@ -377,6 +416,7 @@ pub(crate) fn is_floating(place: &Place) -> bool {
 pub(crate) fn has_floating(e: &Expression) -> bool {
     match e {
         Expression::Item(p) => is_floating(p),
+        Expression::Float(_) => true,
         Expression::Number(_) | Expression::Value(_) | Expression::Function(_) => false,
         Expression::Negate(e) => has_floating(e),
         Expression::Binary { left, right, .. } => has_floating(left) || has_floating(right),
@@ -387,6 +427,8 @@ pub(crate) fn has_floating(e: &Expression) -> bool {
 pub(crate) fn decimals(e: &Expression) -> u32 {
     match e {
         Expression::Number(n) => n.scale.max(0) as u32,
+        // All of its digits are used.
+        Expression::Float(_) => 0,
         Expression::Item(p) => form_of(p).decimals,
         Expression::Value(form) => form.decimals,
         Expression::Function(f) => f.form.decimals,
@@ -412,6 +454,7 @@ pub(crate) fn shape(e: &mut Expression, wanted: u32) -> Form {
             let digits = n.value.unsigned_abs().to_string().len() as i32;
             Form { integer: (digits - n.scale).max(0) as u32, decimals: n.scale.max(0) as u32 }
         }
+        Expression::Float(_) => Form { integer: 0, decimals: 0 },
         Expression::Item(p) => form_of(p),
         Expression::Value(form) => *form,
         Expression::Function(f) => f.form,

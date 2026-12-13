@@ -496,6 +496,12 @@ pub enum Area {
     OuterParameter(usize, usize),
 }
 
+impl Place {
+    pub fn is_float(&self) -> bool {
+        matches!(&*self.kind, Kind::Floating(_))
+    }
+}
+
 /// A piece of memory.
 #[derive(Clone, Debug)]
 pub struct Place {
@@ -544,6 +550,8 @@ pub struct Part {
 #[derive(Clone, Debug)]
 pub enum Expression {
     Number(Decimal),
+    /// For IBM: a literal in floating point.
+    Float(Decimal),
     /// Is of [`Kind::Number`] or [`Kind::Floating`].
     Item(Place),
     /// In a [`Store`]: what was computed.
@@ -560,7 +568,9 @@ impl Expression {
     /// computed with that, and the forms do not matter.
     pub fn is_float(&self) -> bool {
         match self {
-            Expression::Number(_) | Expression::Item(_) | Expression::Value(_) => false,
+            Expression::Number(_) | Expression::Value(_) => false,
+            Expression::Float(_) => true,
+            Expression::Item(p) => p.is_float(),
             Expression::Function(f) => f.is_float(),
             Expression::Negate(e) => e.is_float(),
             Expression::Binary { left, right, .. } => left.is_float() || right.is_float(),

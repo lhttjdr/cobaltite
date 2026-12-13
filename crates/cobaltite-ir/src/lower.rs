@@ -530,11 +530,22 @@ impl<'a> Lowerer<'a> {
     fn initial_value(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
         let item = &self.program.items[id];
         let clause = item.value_clause.clone().expect("the clause of the value");
-        let literal = match nodes(&clause).as_slice() {
-            [one] => self.literal(one)?,
-            _ => return unsupported(&clause),
-        };
+        let [one] = &nodes(&clause)[..] else { return unsupported(&clause) };
         let (kind, layout) = (self.kind(id)?, self.layout(id, &item.node)?);
+        let literal = match (self.floating_literal(one), &*kind) {
+            (Some(number), Kind::Floating(_)) => Operand::Number(number?, 1),
+            (Some(_), _) if !self.rules.is_exact => {
+                return error(&clause, "only COMP-1 and COMP-2 can have a floating-point literal as their VALUE");
+            }
+            (Some(_), _) => self.operand(one)?,
+            (None, Kind::Floating(_)) if !self.rules.is_exact => match self.literal(one)? {
+                Operand::Number(n, _) if !n.is_zero() => {
+                    return error(&clause, "COMP-1 and COMP-2 need a floating-point literal as their VALUE, such as 1.5E0");
+                }
+                other => other,
+            },
+            _ => self.literal(one)?,
+        };
         let mut bytes = vec![0; layout.size as usize];
         // It is not edited, nor put to the right.
         let kind = match &*kind {
@@ -727,6 +738,8 @@ impl<'a> Lowerer<'a> {
         match item.usage {
             Usage::Float if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Short)),
             Usage::Double if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Long)),
+            Usage::Float => return Ok(Kind::Floating(Floating::HexadecimalShort)),
+            Usage::Double => return Ok(Kind::Floating(Floating::HexadecimalLong)),
             _ => {}
         }
         let Some(picture) = &item.picture else { return no(format!("has USAGE {:?}", item.usage)) };

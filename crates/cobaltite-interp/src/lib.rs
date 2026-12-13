@@ -507,7 +507,7 @@ impl<'a> Machine<'a> {
                 self.outcome = Outcome::Succeeded;
                 if self.rules().is_exact {
                     self.compute::<Exact>(value, stores, *checked)?;
-                } else if value.is_float() {
+                } else if value.is_float() || stores.iter().any(|s| s.to.is_float()) {
                     self.compute::<Float>(value, stores, *checked)?;
                 } else {
                     self.compute::<Decimal>(value, stores, *checked)?;
@@ -769,7 +769,7 @@ impl<'a> Machine<'a> {
     /// For what does not need more digits than a [`Decimal`] can have.
     fn evaluate(&self, e: &Expression) -> Result1<Decimal> {
         match e {
-            Expression::Number(n) => Ok(*n),
+            Expression::Number(n) | Expression::Float(n) => Ok(*n),
             Expression::Item(p) if !matches!(&*p.kind, Kind::Floating(_)) => self.number(p),
             _ if self.rules().is_exact => {
                 let exact = self.value_of::<Exact>(e, None)?;
@@ -783,7 +783,7 @@ impl<'a> Machine<'a> {
     /// `value`: for [`Expression::Value`].
     fn value_of<N: Arithmetic>(&self, e: &Expression, value: Option<&N>) -> Result1<N> {
         Ok(match e {
-            Expression::Number(n) => (*n).into(),
+            Expression::Number(n) | Expression::Float(n) => (*n).into(),
             Expression::Item(p) => match &*p.kind {
                 Kind::Floating(f) => {
                     let bytes = &self.memory[self.range(p)?];
@@ -834,7 +834,11 @@ impl<'a> Machine<'a> {
     /// decimals. Those with none are compared as usual, and so is all which
     /// is computed.
     fn floating_order(&self, a: &Expression, b: &Expression) -> Result1<Option<std::cmp::Ordering>> {
-        let is_floating = |e: &Expression| matches!(e, Expression::Item(p) if matches!(&*p.kind, Kind::Floating(_)));
+        // Those of IBM are compared as they are.
+        if !self.rules().is_exact {
+            return Ok(None);
+        }
+        let is_floating = |e: &Expression| matches!(e, Expression::Item(p) if p.is_float());
         let has_decimals = |e: &Expression| match e {
             Expression::Number(n) => n.scale > 0,
             Expression::Item(p) => matches!(&*p.kind, Kind::Number(n) if n.scale > 0),

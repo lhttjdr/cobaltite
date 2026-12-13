@@ -272,7 +272,7 @@ pub(crate) fn expression<'p>(e: &'p Expression, out: &mut Vec<&'p Place>) {
                 }
             }
         }
-        Expression::Number(_) | Expression::Value(_) => {}
+        Expression::Number(_) | Expression::Float(_) | Expression::Value(_) => {}
     }
 }
 

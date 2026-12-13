@@ -219,6 +219,7 @@ impl Translator<'_> {
         let quotient = self.quotient.take();
         let (operator, left, right, form) = match e {
             Expression::Number(n) => return Ok(Num::literal(*n)),
+            Expression::Float(_) => return self.no("a floating-point literal"),
             Expression::Item(p) => {
                 let (n, kind, mut max) = self.type_of(p)?;
                 let path = self.path(p)?;

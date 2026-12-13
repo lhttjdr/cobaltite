@@ -78,11 +78,11 @@ impl<'a> Source<'a> {
 /// `MOVE source TO target`
 pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fault> {
     if let Source::Item(Kind::Floating(f), bytes) = source {
-        let value = f.get(bytes)?;
+        let (value, rounded) = f.fixed(bytes)?;
         match kind {
-            Kind::Number(n) => _ = n.put(target, value, false, false),
-            Kind::Floating(f) => f.put(target, &value)?,
-            Kind::Edited(e) if e.is_numeric => _ = e.put(target, value, false, false),
+            Kind::Number(n) => _ = n.put(target, value, rounded, false),
+            Kind::Floating(to) => to.put(target, &f.get(bytes)?)?,
+            Kind::Edited(e) if e.is_numeric => _ = e.put(target, value, rounded, false),
             _ => unreachable!("is only moved to numbers"),
         }
         return Ok(());

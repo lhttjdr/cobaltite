@@ -270,6 +270,7 @@ fn floating_point() {
     check("PERFORM VARYING D FROM 0 BY 0.1 UNTIL D > 0.3 DISPLAY D END-PERFORM.", "0\n0.09999999999999999\n0.2\n0.2999999999999999\n");
     check("MOVE -2.5 TO D MOVE D TO J DISPLAY J COMPUTE J ROUNDED = D DISPLAY J SUBTRACT D FROM 1 GIVING D2 DISPLAY D2.", "-02\n-03\n3.5\n");
     check("INITIALIZE G REPLACING NUMERIC BY 2.5 DISPLAY GF GD INITIALIZE G DISPLAY GF GD.", "2.52.5\n00\n");
+    check("MOVE 1.25E2 TO N DISPLAY N MOVE 1.25E-2 TO N DISPLAY N COMPUTE N = 1.5E1 / 4.0E0 DISPLAY N.", "+00125.000\n+00000.012\n+00003.750\n");
     // What is too large.
     check("MOVE 150 TO D MOVE 7 TO J COMPUTE J = D ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY J.", "SIZE\n+07\n");
     check("MOVE 7 TO F COMPUTE F = BIG * BIG ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY F.", "SIZE\n7\n");
@@ -317,8 +318,6 @@ fn what_floating_point_cannot_do() {
     refused("ACCEPT D.", "not supported: ACCEPT for D");
     refused("STRING D DELIMITED SIZE INTO X.", "D has to be an integer with USAGE DISPLAY here");
     refused("DISPLAY D(1:2).", "D has no characters to take a part of");
-    let errors = lowered(&source(FLOATS, "DISPLAY D."), Dialect::Ibm).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("not supported: D has USAGE Double")), "{errors:?}");
 }
 
 /// GLOBAL files and declaratives, with files whose names start with `@`.

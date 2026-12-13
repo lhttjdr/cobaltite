@@ -219,12 +219,17 @@ than the index as well, and does not need the keys which come before others. The
 after `VARYING` gets the value of the index for GnuCOBOL, each time that this goes on.
 For IBM it goes up by one.
 
-`COMP-1` and `COMP-2` are the binary numbers of GnuCOBOL. Those of the mainframe are
-hexadecimal: other numbers can be kept in them, and the bytes are not the same. So
-programs with them are refused for IBM. cobc 3.2 also takes two of them for the same
-if they differ by less than a ten millionth, as does a number with decimals, but not
-an integer or an expression; this is followed. What `ROUNDED` does to them there is
-not: it makes 1 / 1000 a little more than 0.001.
+`COMP-1` and `COMP-2` are binary for GnuCOBOL, and hexadecimal for IBM: other numbers can
+be kept in them, and the bytes are not the same. By the rules of GnuCOBOL two of them are
+the same if they differ by less than a ten millionth, and so is a number with decimals, but not
+an integer or an expression. This is as with cobc 3.2. What `ROUNDED` does to them there is
+not followed: it makes 1 / 1000 a little more than 0.001.
+
+Those of IBM are as its manuals say, and were not compared with a mainframe. `ROUNDED` does
+nothing to them, as results are always rounded. The manuals do not tell how; here they are the
+nearest number there is, so the last hexadecimal digit can differ. A number in fixed point gets
+9 digits of a `COMP-1`, and 18 of a `COMP-2`. `VALUE` has to be a floating-point literal, such
+as `1.5E0`, or zero.
 
 A declarative which is needed again before it has come to its end, as it has an
 error itself, ends the program with an error too. COBOL does not define that;
@@ -233,9 +238,8 @@ the error is what its manual calls a critical one, for which that does not tell.
 
 By the rules of IBM an expression with a function like `SQRT`, `MEAN` or `ANNUITY`
 in it is computed in floating point as a whole, and the result is rounded, as the
-Programming Guide says. But it is binary floating point and not the hexadecimal
-one of the mainframe, so the 16th digit can differ. By the rules of GnuCOBOL these
-functions have 96 digits. Invalid arguments such as `SQRT(-1)` end the program for
+Programming Guide says, with 14 hexadecimal digits. The functions of the mainframe
+may have other ones at the end. By the rules of GnuCOBOL these functions have 96 digits. Invalid arguments such as `SQRT(-1)` end the program for
 both, where cobc gives zero. `RANDOM` has numbers of its own, and `WHEN-COMPILED` is
 when the program was started.
 
@@ -287,7 +291,7 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | The subscript `ALL` for functions with any number of arguments, such as `SUM(T(ALL))` | ✔ also with `--dialect GC`, though cobc 3.2 does not have it |
 | Other intrinsic functions, `DISPLAY` of a function which gives a number | ✘ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items | ✔ |
-| `COMP-1`, `COMP-2` | ✔ for GnuCOBOL, but not in functions, nor with `ROUNDED` or `REMAINDER` |
+| `COMP-1`, `COMP-2` | ✔, but not in functions, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
 | National items, pointers | ✘ |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
 | `OCCURS DEPENDING ON` with something after it or within a table | ✘ |

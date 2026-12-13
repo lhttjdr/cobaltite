@@ -356,6 +356,9 @@ impl Lowerer<'_> {
 
     /// What DISPLAY shows of a literal.
     pub fn shown_literal(&self, node: &Rc<Tree>) -> Result<Operand> {
+        if self.floating_literal(node).is_some() {
+            return error(node, "not supported: DISPLAY of a floating-point literal");
+        }
         Ok(match self.value(node)? {
             Value::Operand(Operand::Number(n, digits)) if self.length_of(node).is_some() => {
                 Operand::Text(format!("{:0width$}", n.value, width = digits as usize).into_bytes())

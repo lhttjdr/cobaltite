@@ -319,6 +319,7 @@ impl Display for Expression {
     fn fmt(&self, f: &mut Formatter) -> Result {
         match self {
             Expression::Number(n) => write!(f, "{}", number(*n)),
+            Expression::Float(n) => write!(f, "{}E0", number(*n)),
             Expression::Item(p) => write!(f, "{p}"),
             Expression::Value(_) => write!(f, "value"),
             Expression::Function(x) => write!(f, "{x}"),

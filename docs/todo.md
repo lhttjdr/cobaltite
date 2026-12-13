@@ -121,10 +121,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. `DISPLAY` of a function which gives a number, `MAX` and `MIN` for characters, the
    other intrinsic functions, and those of `COMP-1` and `COMP-2` items.
-2. `COMP-1` and `COMP-2` for IBM: hexadecimal floating point, with the rules for
-   precision of its Programming Guide. `Float` in `crates/cobaltite-runtime` is there
-   for expressions already.
-3. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
+2. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Find out with a real compiler.
 
 Of `EXEC SQL`, these are refused: `SQLDA` and `DESCRIBE`, `FETCH` of several rows, and tables

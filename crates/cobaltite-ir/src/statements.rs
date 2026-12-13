@@ -393,6 +393,8 @@ impl Lowerer<'_> {
                     out.push(Target { place, rounded: false });
                 }
                 Part::Word(w) if w == "ROUNDED" => match out.last_mut() {
+                    // It has no effect then.
+                    Some(last) if last.place.is_float() && !self.rules.is_exact => {}
                     Some(last) if is_floating(&last.place) => {
                         return error(node, format!("not supported: ROUNDED for {}, which is in floating point", last.place.name));
                     }
