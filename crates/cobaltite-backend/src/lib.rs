@@ -35,9 +35,13 @@ use cobaltite_api::{
     IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place,
     ProgramEntry, QueryHit, QueryResult, Semantics, Severity, SkippedEntry,
 };
+use cobaltite_parser::KeptParse;
+use cobaltite_rules::Rules;
 use cobaltite_semantics::calls::{link_all, summarize, Finding, Settled, Unit};
+use cobaltite_semantics::Model;
 
 use crate::convert::Retained;
+pub use crate::semantics::Names;
 use crate::semantics::Outside;
 use crate::session::Session;
 
@@ -49,6 +53,29 @@ struct Worker {
     session: Session,
     next_id: ParseId,
     parses: HashMap<ParseId, Retained>,
+    /// Of files which are being changed, what makes the next parse faster.
+    kept: HashMap<String, KeptParse>,
+    /// Those which were made for [`CobaltiteBackend::index_parsed`], by the rules
+    /// which apply to them.
+    models: HashMap<ParseId, (Arc<Rules>, Model)>,
+}
+
+impl Worker {
+    /// The model of a parse. It takes as long to make as a small change takes to
+    /// parse, so it is kept as long as the parse is.
+    fn model(&mut self, id: ParseId, settings: &ParserSettings) -> Result<(&Retained, &Model), ApiError> {
+        let retained = self.parses.get(&id).ok_or_else(|| unknown(id))?;
+        let rules = session::rules(settings)?;
+        if !self.models.get(&id).is_some_and(|(r, _)| *r == rules) {
+            let model = semantics::model(retained, rules.clone());
+            self.models.insert(id, (rules, model));
+        }
+        Ok((retained, &self.models[&id].1))
+    }
+}
+
+fn unknown(id: ParseId) -> ApiError {
+    ApiError::new(format!("Unknown parse id {id}."))
 }
 
 /// Stack size of the worker threads: parsing COBOL recurses deeply.
@@ -154,14 +181,49 @@ impl CobaltiteBackend {
         })
     }
 
+    /// As [`CobaltiteBackend::parse_text`], for a file which is being changed in
+    /// an editor: only what is not the same as the last time gets parsed. To be
+    /// ended by [`CobaltiteBackend::forget`]. The result has no tree, and no
+    /// categories and tags of the tokens.
+    pub fn parse_again(&self, path: &str, text: String, settings: &ParserSettings) -> Result<ParseResult, ApiError> {
+        let path = path.to_string();
+        let settings = settings.clone();
+        self.main.call(move |w| {
+            let mut kept = w.kept.remove(&path).unwrap_or_default();
+            let parsed = w.session.parse_again(&path, text, &settings, &mut kept);
+            w.kept.insert(path, kept);
+            let parsed = parsed?;
+            w.next_id += 1;
+            let id = w.next_id;
+            w.parses.insert(id, parsed.retained);
+            Ok(ParseResult { parse_id: id, ..parsed.result })
+        })
+    }
+
+    /// A file is not being changed any more.
+    pub fn forget(&self, path: &str) {
+        let path = path.to_string();
+        let _ = self.main.send(Box::new(move |w| drop(w.kept.remove(&path))));
+    }
+
+    /// What the names in a parse stand for. The same as in [`Backend::semantics`],
+    /// without all the rest.
+    pub fn names(&self, parse_id: ParseId, settings: &ParserSettings) -> Result<Names, ApiError> {
+        let settings = settings.clone();
+        self.main.call(move |w| {
+            let (retained, model) = w.model(parse_id, &settings)?;
+            Ok(semantics::names(retained, model))
+        })
+    }
+
     /// Takes a retained parse into the index, in place of the file on disk: for
     /// what is being changed in an editor. `settings` are those it was parsed
     /// with.
     pub fn index_parsed(&self, result: &ParseResult, settings: &ParserSettings) -> Result<FileIndex, ApiError> {
         let (id, own) = (result.parse_id, settings.clone());
         let found = self.main.call(move |w| {
-            let retained = w.parses.get(&id).ok_or_else(|| ApiError::new(format!("Unknown parse id {id}.")))?;
-            find(retained, &own)
+            let (retained, model) = w.model(id, &own)?;
+            find(retained, model, &own)
         })?;
         let (entry, units) = found.entry(result, settings);
         self.units.lock().unwrap().insert(result.file.clone(), units);
@@ -277,17 +339,16 @@ struct Found {
     units: Vec<Unit<Place>>,
 }
 
-fn find(retained: &Retained, settings: &ParserSettings) -> Result<Found, ApiError> {
+fn find(retained: &Retained, model: &Model, settings: &ParserSettings) -> Result<Found, ApiError> {
     set_copybook_extensions(settings);
-    let model = semantics::model(retained, session::rules(settings)?);
     Ok(Found {
-        programs: index::programs(retained, &model),
-        calls: index::calls(retained, &model),
+        programs: index::programs(retained, model),
+        calls: index::calls(retained, model),
         copies: index::copies(retained, settings),
         skipped: index::skipped(retained),
-        names: semantics::messages(retained, &model),
+        names: semantics::messages(retained, model),
         custom: values(retained, settings),
-        units: summarize(&model).iter().map(|u| u.at(&|n| semantics::place(retained, n))).collect(),
+        units: summarize(model).iter().map(|u| u.at(&|n| semantics::place(retained, n))).collect(),
     })
 }
 
@@ -310,7 +371,8 @@ impl Found {
 
 fn index_file(w: &mut Worker, job: &IndexJob) -> Result<(FileIndex, Vec<Unit<Place>>), ApiError> {
     let session::Parsed { result, retained } = w.session.parse_file(&job.file, &job.settings)?;
-    Ok(find(&retained, &job.settings)?.entry(&result, &job.settings))
+    let model = semantics::model(&retained, session::rules(&job.settings)?);
+    Ok(find(&retained, &model, &job.settings)?.entry(&result, &job.settings))
 }
 
 /// As [`index_file`]; a file which cannot be parsed still gets an entry.
@@ -389,7 +451,7 @@ impl Backend for CobaltiteBackend {
         self.main.call(move |w| {
             let started = Instant::now();
             let retained =
-                w.parses.get(&parse_id).ok_or_else(|| ApiError::new(format!("Unknown parse id {parse_id}.")))?;
+                w.parses.get(&parse_id).ok_or_else(|| unknown(parse_id))?;
             let hits = retained.query(&xpath).map_err(ApiError::new)?;
             Ok(QueryResult { hits, elapsed_ms: started.elapsed().as_millis() as u64 })
         })
@@ -401,7 +463,7 @@ impl Backend for CobaltiteBackend {
         self.main.call(move |w| {
             let Worker { session, parses, .. } = w;
             let retained =
-                parses.get(&parse_id).ok_or_else(|| ApiError::new(format!("Unknown parse id {parse_id}.")))?;
+                parses.get(&parse_id).ok_or_else(|| unknown(parse_id))?;
             // Others only matter to a file which is in the same project.
             let programs = {
                 let linked = linked.lock().unwrap();
@@ -415,6 +477,7 @@ impl Backend for CobaltiteBackend {
     fn release(&self, parse_id: ParseId) {
         let _ = self.main.send(Box::new(move |w| {
             w.parses.remove(&parse_id);
+            w.models.remove(&parse_id);
         }));
     }
 

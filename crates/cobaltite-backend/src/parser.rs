@@ -20,7 +20,7 @@ use cobaltite_core::sources::{LineEnding, LineSplitter, Source, TokenSeparator};
 use cobaltite_core::targets::{Target, TokenTracker};
 use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_grammars::dialects::Dialect;
-
+use cobaltite_parser::KeptParse;
 /// How to parse one file.
 #[derive(Clone, Debug)]
 pub struct ParseOptions {
@@ -70,7 +70,9 @@ pub struct ParseOutcome {
 
 /// Turns COBOL text into a [`ParseOutcome`].
 pub trait Parser {
-    fn parse(&self, text: &str, path: &str, opts: &ParseOptions) -> ParseOutcome;
+    /// With what was `kept` of the last parse of a file it is faster if only a few
+    /// things changed since then. It always gives the same as without.
+    fn parse(&self, text: &str, path: &str, opts: &ParseOptions, kept: Option<&mut KeptParse>) -> ParseOutcome;
 }
 
 /// Parses with the COBOL grammar directly, without preprocessing: the
@@ -102,7 +104,7 @@ impl GrammarParser {
 }
 
 impl Parser for GrammarParser {
-    fn parse(&self, text: &str, path: &str, opts: &ParseOptions) -> ParseOutcome {
+    fn parse(&self, text: &str, path: &str, opts: &ParseOptions, kept: Option<&mut KeptParse>) -> ParseOutcome {
         let grammars = &*self.grammars;
         let rule_name = if opts.copybook { "copybook" } else { "compilationGroup" };
         let Some(rule) = grammars.rule(cobaltite_grammars::COBOL, rule_name) else {
@@ -113,9 +115,17 @@ impl Parser for GrammarParser {
         };
 
         let mut parse = Parse::new(grammars, self.source(text, path, opts))
+            .with_units(&cobaltite_grammars::units(grammars))
             .to(Box::new(TokenTracker::default()))
             .to(Box::new(TreeBuilder::new(false)));
+        let mut kept = kept;
+        if let Some(kept) = &mut kept {
+            parse = parse.keeping(kept.take(&self.grammars, opts.copybook));
+        }
         let mut accepted = parse.accepts(rule);
+        if let Some(kept) = kept {
+            kept.put(parse.take_kept(), opts.copybook);
+        }
 
         // Grab the remaining data, noting whether there was more program
         // text (`CobolParser.grabRemainingProgramText`).
@@ -205,7 +215,7 @@ pub struct PreprocessingParser {
 }
 
 impl Parser for PreprocessingParser {
-    fn parse(&self, text: &str, path: &str, opts: &ParseOptions) -> ParseOutcome {
+    fn parse(&self, text: &str, path: &str, opts: &ParseOptions, kept: Option<&mut KeptParse>) -> ParseOutcome {
         let extensions: Vec<&str> =
             opts.copybook_extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();
         CobolFiles::set_thread_copybook_extensions(Some(&extensions));
@@ -227,7 +237,11 @@ impl Parser for PreprocessingParser {
                 return ParseOutcome { errors: vec![(None, format!("Invalid parser settings: {e}"))], ..Default::default() }
             }
         };
-        let r = parser.parse_text(Some(std::path::Path::new(path)), text);
+        let file = Some(std::path::Path::new(path));
+        let r = match kept {
+            Some(kept) => parser.parse_again(file, text, kept),
+            None => parser.parse_text(file, text),
+        };
         let mut warnings: Vec<(Option<TokenRef>, String)> =
             r.warnings.into_iter().map(|m| (m.token, m.text)).collect();
         warnings.extend(r.preprocessing_problems.into_iter().map(|p| (None, p)));

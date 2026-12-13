@@ -61,10 +61,21 @@ pub struct Outside<'a> {
     pub parse_sql: &'a dyn Fn(&str) -> Option<Rc<Tree>>,
 }
 
-pub fn semantics(retained: &Retained, rules: Arc<Rules>, outside: &Outside) -> Semantics {
-    let started = Instant::now();
-    let model = model(retained, rules);
+/// What the names in a file stand for.
+pub struct Names {
+    pub definitions: Vec<DefinitionInfo>,
+    pub uses: Vec<NameUse>,
+    /// As in [`Semantics`].
+    pub messages: Vec<Message>,
+}
 
+pub fn names(retained: &Retained, model: &Model) -> Names {
+    let (definitions, uses, _) = definitions_and_uses(retained, model);
+    Names { definitions, uses, messages: messages(retained, model) }
+}
+
+/// Also gives the index of each definition.
+fn definitions_and_uses(retained: &Retained, model: &Model) -> (Vec<DefinitionInfo>, Vec<NameUse>, HashMap<Target, usize>) {
     let mut definitions = Vec::new();
     let mut numbers: HashMap<Target, usize> = HashMap::new();
     // Copies have the same nodes as what they are made of, which comes first.
@@ -95,6 +106,14 @@ pub fn semantics(retained: &Retained, rules: Arc<Rules>, outside: &Outside) -> S
             built_in: (r.outcome == Outcome::BuiltIn).then(|| provided(&r.name)),
         })
         .collect();
+    (definitions, uses, numbers)
+}
+
+pub fn semantics(retained: &Retained, rules: Arc<Rules>, outside: &Outside) -> Semantics {
+    let started = Instant::now();
+    let model = model(retained, rules);
+    let (definitions, uses, numbers) = definitions_and_uses(retained, &model);
+    let number = |t: &Target| numbers.get(t).copied();
 
     let rows = |program: usize, p: &Program| {
         let row = |(id, depth)| LayoutRow {

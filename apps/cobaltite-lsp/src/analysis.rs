@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use cobaltite_api::{
     ApiError, Backend, CopyEntry, Expansion, FileIndex, Message, OutlineItem, OutlineKind, ParseId, ParserSettings, Place,
-    Semantics, Severity,
+    Severity,
 };
-use cobaltite_backend::{session::read_source, CobaltiteBackend};
+use cobaltite_backend::{session::read_source, CobaltiteBackend, Names};
 use lsp_types::{
     Diagnostic, DiagnosticRelatedInformation, DiagnosticSeverity, DocumentSymbol, Location, Position, Range, SymbolKind, Url,
 };
@@ -34,7 +34,7 @@ struct Found {
     messages: Vec<Message>,
     expansions: Vec<Expansion>,
     entry: FileIndex,
-    semantics: Option<Semantics>,
+    names: Option<Names>,
     /// The copybooks whose text is in the file.
     copybooks: HashSet<String>,
 }
@@ -86,7 +86,7 @@ impl Analysis {
     }
 
     fn parse(&mut self, source: String) -> Result<(), ApiError> {
-        let result = self.backend.parse_text(&self.resource, source, &self.settings)?;
+        let result = self.backend.parse_again(&self.resource, source, &self.settings)?;
         let entry = match self.backend.index_parsed(&result, &self.settings) {
             Ok(entry) => entry,
             Err(e) => {
@@ -102,7 +102,7 @@ impl Analysis {
             messages: result.messages,
             expansions: result.expansions,
             entry,
-            semantics: None,
+            names: None,
             copybooks,
         });
         Ok(())
@@ -113,17 +113,17 @@ impl Analysis {
     /// whether that made a difference.
     pub fn check(&mut self, between: &[Message]) -> bool {
         let Some(parse) = self.found.as_ref().map(|f| f.parse) else { return false };
-        let semantics = self.backend.semantics(parse, &self.settings);
+        let names = self.backend.names(parse, &self.settings);
         let Some(found) = &self.found else { return false };
         let mut on_disk = OnDisk::new(&self.settings);
-        let of_names = semantics.iter().flat_map(|s| &s.messages);
+        let of_names = names.iter().flat_map(|n| &n.messages);
         let messages = found.messages.iter().chain(of_names).chain(between);
         let mut diagnostics: Vec<Diagnostic> = messages.map(|m| self.diagnose(m, found, &mut on_disk)).collect();
-        diagnostics.extend(semantics.as_ref().err().cloned().map(failure));
+        diagnostics.extend(names.as_ref().err().cloned().map(failure));
         let is_changed = diagnostics != self.diagnostics;
         self.diagnostics = diagnostics;
         if let Some(found) = &mut self.found {
-            found.semantics = semantics.ok();
+            found.names = names.ok();
         }
         is_changed
     }
@@ -220,8 +220,8 @@ impl Analysis {
         let Some(found) = &self.found else { return Vec::new() };
         let offset = self.text.offset(position);
         let is_at = |p: &Place| self.is_at(p, offset);
-        let all = found.semantics.as_ref().map_or(&[][..], |s| &s.definitions);
-        let uses = found.semantics.iter().flat_map(|s| &s.uses);
+        let all = found.names.as_ref().map_or(&[][..], |n| &n.definitions);
+        let uses = found.names.iter().flat_map(|n| &n.uses);
         let used = uses.filter(|u| is_at(&u.place)).flat_map(|u| &u.definitions).map(|&i| &all[i]);
         let mut on_disk = OnDisk::new(&self.settings);
         let mut out: Vec<Location> = Vec::new();

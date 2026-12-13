@@ -197,7 +197,11 @@ impl Projects {
 
     /// A file is no longer open, so what is on disk counts.
     pub fn close(&mut self, root: &Option<PathBuf>, file: &str) {
+        self.others.forget(file);
         let opened = root.as_ref().and_then(|r| self.open.get_mut(r));
+        if let Some(o) = &opened {
+            o.backend.forget(file);
+        }
         if let Some(o) = opened.filter(|o| o.programs.contains(file)) {
             o.from_disk(file.to_string());
         }

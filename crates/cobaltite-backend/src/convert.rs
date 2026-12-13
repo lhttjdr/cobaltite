@@ -2,7 +2,6 @@
 //! with char offsets and highlighting categories, the syntax tree, the
 //! outline, messages and metrics. Also maps XPath results onto query hits.
 
-use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
 
@@ -14,6 +13,7 @@ use cobaltite_core::data::{Data, Position, Replaced, Tag, Token, TokenRef};
 use cobaltite_core::sources::canonical_name;
 use cobaltite_core::targets::all_tokens;
 use cobaltite_core::trees::Tree;
+use cobaltite_core::util::{FastMap, FastSet};
 use cobaltite_xpath::{Mode, Node, Value};
 
 use crate::parser::ParseOutcome;
@@ -34,7 +34,7 @@ pub struct Retained {
     /// Brings names of its own.
     pub sql: SqlPrecompiler,
     pub file: MainFile,
-    node_ids: HashMap<*const Tree, u32>,
+    node_ids: FastMap<*const Tree, u32>,
     spans: Vec<Span>,
 }
 
@@ -153,9 +153,11 @@ type TokenRange = Option<(usize, usize)>;
 struct Builder {
     file: MainFile,
     tokens: Vec<TokenInfo>,
-    index: HashMap<*const Token, usize>,
-    node_ids: HashMap<*const Tree, u32>,
+    index: FastMap<*const Token, usize>,
+    node_ids: FastMap<*const Tree, u32>,
     spans: Vec<Span>,
+    /// Whether to make what is only there to be shown.
+    is_shown: bool,
 }
 
 impl Builder {
@@ -191,28 +193,23 @@ impl Builder {
                 end,
                 line,
                 column,
-                categories: categories(t),
-                tags: t.tags().iter().map(|g| g.name().to_string()).collect(),
+                categories: if self.is_shown { categories(t) } else { Vec::new() },
+                tags: if self.is_shown { t.tags().iter().map(|g| g.name().to_string()).collect() } else { Vec::new() },
                 source,
                 replacing: replacing_chain(&self.file, t.replaced()),
             });
         }
     }
 
-    /// Pre-order conversion. Returns the node and its (first, last) token,
+    /// Pre-order conversion. Returns the node, if it is to be shown, and its (first, last) token,
     /// preferring tokens which are not whitespace or comments. Words which
     /// the grammar matched outside a `cobolWord` are marked as keywords.
-    fn tree(&mut self, tree: &Rc<Tree>, in_word: bool) -> (TreeNode, TokenRange, TokenRange) {
+    fn tree(&mut self, tree: &Rc<Tree>, in_word: bool) -> (Option<TreeNode>, TokenRange, TokenRange) {
         let id = self.spans.len() as u32;
         self.spans.push(Span::default());
         self.node_ids.insert(Rc::as_ptr(tree), id);
 
-        let (name, token) = match tree.data() {
-            Data::Token(t) => (t.text().to_string(), self.index.get(&key(t)).copied()),
-            Data::Start(n) => (n.name.to_string(), None),
-            Data::InWater => ("water".to_string(), None),
-            other => (other.to_string(), None),
-        };
+        let token = tree.token().and_then(|t| self.index.get(&key(t)).copied());
 
         let mut raw: TokenRange = None;
         let mut solid: TokenRange = None;
@@ -230,7 +227,7 @@ impl Builder {
                 if !is_filler(t) {
                     solid = Some((i, i));
                 }
-                if !in_word && t.has_tag(Tag::WORD) && !t.has_tag(Tag::WATER) {
+                if self.is_shown && !in_word && t.has_tag(Tag::WORD) && !t.has_tag(Tag::WATER) {
                     self.tokens[i].categories.push("keyword".into());
                 }
             }
@@ -241,7 +238,7 @@ impl Builder {
             let (node, r, s) = self.tree(&c, in_word);
             merge(&mut raw, r);
             merge(&mut solid, s);
-            children.push(node);
+            children.extend(node);
         }
 
         let (first, last) = match solid.or(raw) {
@@ -258,18 +255,24 @@ impl Builder {
         self.spans[id as usize] =
             Span { start, end, line: start_pos.map(|p| p.line), column: start_pos.map(|p| p.column) };
 
-        (
-            TreeNode { id, name, token, first_token: first, last_token: last, start, end, start_pos, end_pos, children },
-            raw,
-            solid,
-        )
+        if !self.is_shown {
+            return (None, raw, solid);
+        }
+        let name = match tree.data() {
+            Data::Token(t) => t.text().to_string(),
+            Data::Start(n) => n.name.to_string(),
+            Data::InWater => "water".to_string(),
+            other => other.to_string(),
+        };
+        let node = TreeNode { id, name, token, first_token: first, last_token: last, start, end, start_pos, end_pos, children };
+        (Some(node), raw, solid)
     }
 }
 
 /// The text which came from copybooks.
 fn expansions(all: &[TokenRef], b: &Builder) -> Vec<Expansion> {
     let mut out: Vec<Expansion> = Vec::new();
-    let mut seen = HashSet::new();
+    let mut seen = FastSet::default();
     // Whether the last token was part of an expansion, and of an unfinished
     // line in it.
     let (mut inside, mut in_line) = (false, false);
@@ -465,19 +468,21 @@ fn message(severity: Severity, token: Option<&TokenRef>, text: &str, b: &Builder
 }
 
 /// Converts a parse outcome. `resource` is the file's path, as given to the
-/// parser.
-pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, sql: SqlPrecompiler) -> Converted {
+/// parser. Without `is_shown`, the tree and the categories and tags of the
+/// tokens are left out.
+pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, sql: SqlPrecompiler, is_shown: bool) -> Converted {
     let mut b = Builder {
         file: MainFile::new(resource),
         tokens: Vec::new(),
-        index: HashMap::new(),
-        node_ids: HashMap::new(),
+        index: FastMap::default(),
+        node_ids: FastMap::default(),
         spans: Vec::new(),
+        is_shown,
     };
     let all = all_tokens(&outcome.tokens, &outcome.token_trees);
     b.tokens(&all);
     let expansions = expansions(&all, &b);
-    let tree = outcome.tree.as_ref().map(|t| b.tree(t, false).0);
+    let tree = outcome.tree.as_ref().and_then(|t| b.tree(t, false).0);
     let mut outline_items = Vec::new();
     if let Some(t) = &outcome.tree {
         outline(t, &b, &mut outline_items);
