@@ -1,7 +1,11 @@
 //! Compares what cobaltite takes for valid, in strict mode, with GnuCOBOL's `cobc`.
 //!
 //!     cargo run --release -p cobaltite-semantics --example compare_cobc -- \
-//!         [--cobc <path>] [--dialect <name>]... [<file>...]
+//!         [--cobc <path>] [--dialect <name>]... [--names] [<file>...]
+//!
+//! With `--names` it lists instead what our check with the rules of GnuCOBOL says
+//! about the names and data of those programs which cobc compiles, with the options
+//! which they have in the test suite.
 //!
 //! The files are lists of constructs like those in `tests/understood/` (the
 //! default), `.at` files of GnuCOBOL's own test suite, or COBOL sources in fixed
@@ -17,7 +21,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use cobaltite_parser::{CobolParser, Dialect, ParserConfig, SourceFormat};
-use cobaltite_semantics::not_understood;
+use cobaltite_semantics::{analyze, not_understood, Certainty, Options};
 
 #[path = "../tests/understood/source.rs"]
 mod source;
@@ -42,6 +46,8 @@ struct Case {
     title: String,
     source: String,
     free: bool,
+    /// What the test suite gives to cobc with it.
+    options: Vec<String>,
     /// Further files, i.e. copybooks.
     files: Vec<(String, String)>,
 }
@@ -55,6 +61,7 @@ fn cases_of_list(name: &str, text: &str) -> Vec<Case> {
             title: l.to_string(),
             source: source::source_for(l),
             free: true,
+            options: Vec::new(),
             files: Vec::new(),
         })
         .collect()
@@ -75,6 +82,11 @@ fn m4_argument(text: &str) -> Option<(&str, usize)> {
         }
     }
     None
+}
+
+/// Whether an option of cobc changes what is valid, and not what is made of it.
+fn is_about_language(option: &str) -> bool {
+    ["-std=", "-f", "-D", "-I"].iter().any(|o| option.starts_with(o)) && !option.starts_with("-fformat") && option != "-free"
 }
 
 /// The programs in a file of GnuCOBOL's test suite.
@@ -101,7 +113,8 @@ fn cases_of_testsuite(name: &str, text: &str) -> Vec<Case> {
             if !(file.ends_with(".cob") || file.ends_with(".cbl")) {
                 continue;
             }
-            let command = group.lines().find(|l| l.contains("COMPILE") && l.contains(file.as_str())).unwrap_or("");
+            let joined = group.replace("\\\n", " ");
+            let command = joined.lines().find(|l| l.contains("COMPILE") && l.contains(file.as_str())).unwrap_or("");
             if command.contains("-fformat=") && !command.contains("-fformat=free") {
                 continue;
             }
@@ -110,6 +123,7 @@ fn cases_of_testsuite(name: &str, text: &str) -> Vec<Case> {
                 title: format!("{title} ({file})"),
                 source: content.clone(),
                 free: ["-free", "-F ", "-fformat=free"].iter().any(|o| command.contains(o)),
+                options: command.split(|c: char| c.is_whitespace() || "[]()".contains(c)).filter(|o| is_about_language(o)).map(String::from).collect(),
                 files: files.iter().filter(|f| f.0 != *file).cloned().collect(),
             });
         }
@@ -165,7 +179,7 @@ fn is_about_syntax(error: &str) -> bool {
         .any(|m| error.contains(m))
 }
 
-fn cobc(program: &Path, config: &str, case: &Case, folder: &Path) -> Cobc {
+fn cobc(program: &Path, options: &[String], case: &Case, folder: &Path) -> Cobc {
     write_files(case, folder);
     let mut command = Command::new(program);
     command
@@ -174,7 +188,7 @@ fn cobc(program: &Path, config: &str, case: &Case, folder: &Path) -> Cobc {
         .env("LANG", "C")
         .args(["-fsyntax-only", "-fdiagnostics-plain-output", "-w"])
         .arg(if case.free { "-fformat=free" } else { "-fformat=fixed" })
-        .arg(format!("-std={config}"))
+        .args(options)
         .arg("source.cob");
     // MSYS2's cobc only finds these by itself in a shell of MSYS2.
     if let Some(root) = program.parent().and_then(Path::parent) {
@@ -205,13 +219,67 @@ fn find_cobc() -> Option<PathBuf> {
     std::env::split_paths(&std::env::var_os("PATH")?).map(|p| p.join(&name)).find(|p| p.is_file())
 }
 
+/// What `f` gives for each of the programs. It gets a folder of its own, and what
+/// `start` makes for each thread.
+fn for_each<C, T: Send>(cases: &[Case], scratch: &Path, start: impl Fn() -> C + Sync, f: impl Fn(&C, &Case, &Path) -> T + Sync) -> Vec<T> {
+    let next = AtomicUsize::new(0);
+    let found = Mutex::new(Vec::new());
+    std::thread::scope(|s| {
+        for t in 0..std::thread::available_parallelism().map_or(4, |n| n.get()) {
+            let (next, found, start, f) = (&next, &found, &start, &f);
+            let folder = scratch.join(t.to_string());
+            s.spawn(move || {
+                let own = start();
+                loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(case) = cases.get(i) else { break };
+                    let result = f(&own, case, &folder);
+                    found.lock().unwrap().push((i, result));
+                }
+            });
+        }
+    });
+    let mut found = found.into_inner().unwrap();
+    found.sort_by_key(|v| v.0);
+    found.into_iter().map(|v| v.1).collect()
+}
+
+/// What we say about the names and data of a program.
+fn issues(parser: &CobolParser, case: &Case, folder: &Path) -> Vec<String> {
+    write_files(case, folder);
+    let results = parser.parse_file(folder.join("source.cob")).expect("to read the source");
+    let Some(tree) = results.tree.filter(|_| results.valid) else { return vec!["does not parse".into()] };
+    let model = analyze(&tree, Options { initialized: true, ..Options::of(cobaltite_semantics::Dialect::GnuCobol) });
+    let issues = model.programs.iter().flat_map(|p| &p.issues).filter(|i| i.certainty != Certainty::Remark);
+    issues.map(|i| format!("{}: {}", i.node.start_position().map_or(0, |p| p.linenumber), i.text)).collect()
+}
+
+fn report_names(program: &Path, cases: &[Case], scratch: &Path) {
+    let parser = |format| CobolParser::new(ParserConfig { format, preprocessing: true, ..Default::default() }).expect("a parser");
+    let both = || (parser(SourceFormat::FREE), parser(SourceFormat::FIXED));
+    let found = for_each(cases, scratch, both, |(free, fixed), case, folder| {
+        let compiles = matches!(cobc(program, &case.options, case, folder), Cobc::Compiles);
+        compiles.then(|| issues(if case.free { free } else { fixed }, case, folder))
+    });
+    let (mut reported, mut reports) = (0, 0);
+    for (case, issues) in cases.iter().zip(&found).filter_map(|(c, i)| Some((c, i.as_ref()?))).filter(|(_, i)| !i.is_empty()) {
+        reported += 1;
+        reports += issues.len();
+        println!("{} {}\n    {}", case.origin, case.title, issues.join("\n    "));
+    }
+    let compiled = found.iter().flatten().count();
+    println!("===== {reports} reports in {reported} of {compiled} programs which compile, of {}", cases.len());
+}
+
 fn main() {
+    let mut names = false;
     let mut program = None;
     let mut dialects: Vec<String> = Vec::new();
     let mut files: Vec<PathBuf> = Vec::new();
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
+            "--names" => names = true,
             "--cobc" => program = args.next().map(PathBuf::from),
             "--dialect" => dialects.extend(args.next().map(|d| d.to_uppercase())),
             _ => files.push(a.into()),
@@ -237,31 +305,21 @@ fn main() {
         match file.extension().and_then(|e| e.to_str()) {
             Some("txt") => cases.extend(cases_of_list(&name, &text)),
             Some("at") => cases.extend(cases_of_testsuite(&name, &text)),
-            _ => cases.push(Case { origin: name, title: String::new(), source: text, free: false, files: Vec::new() }),
+            _ => cases.push(Case { origin: name, title: String::new(), source: text, free: false, options: Vec::new(), files: Vec::new() }),
         }
     }
 
     let scratch = std::env::temp_dir().join(format!("cobaltite-cobc-{}", std::process::id()));
+    if names {
+        report_names(&program, &cases, &scratch);
+        let _ = std::fs::remove_dir_all(&scratch);
+        return;
+    }
     for (dialect, config) in CONFIGURATIONS {
         if !dialects.is_empty() && !dialects.iter().any(|d| d == dialect) {
             continue;
         }
-        let next = AtomicUsize::new(0);
-        let verdicts = Mutex::new(Vec::new());
-        std::thread::scope(|s| {
-            for t in 0..std::thread::available_parallelism().map_or(4, |n| n.get()) {
-                let (next, verdicts, cases, program) = (&next, &verdicts, &cases, &program);
-                let folder = scratch.join(t.to_string());
-                s.spawn(move || loop {
-                    let i = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(case) = cases.get(i) else { break };
-                    let verdict = cobc(program, config, case, &folder);
-                    verdicts.lock().unwrap().push((i, verdict));
-                });
-            }
-        });
-        let mut verdicts = verdicts.into_inner().unwrap();
-        verdicts.sort_by_key(|v| v.0);
+        let verdicts = for_each(&cases, &scratch, || (), |_, case, folder| cobc(&program, &[format!("-std={config}")], case, folder));
 
         let parser = |format| {
             let strict = Dialect::from_name(dialect);
@@ -270,8 +328,7 @@ fn main() {
         let (free, fixed) = (parser(SourceFormat::FREE), parser(SourceFormat::FIXED));
         let (mut both_fine, mut both_object) = (0, 0);
         let (mut surely, mut only_cobaltite, mut only_cobc, mut unclear) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        for (i, verdict) in verdicts {
-            let case = &cases[i];
+        for (case, verdict) in cases.iter().zip(verdicts) {
             let what = format!("{} {}", case.origin, case.title);
             let ours = cobaltite(if case.free { &free } else { &fixed }, case, &scratch.join("cobaltite"));
             match (ours, verdict) {
