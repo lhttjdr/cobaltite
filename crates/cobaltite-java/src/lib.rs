@@ -21,10 +21,12 @@ mod comments;
 mod data;
 mod files;
 mod functions;
+mod keyed;
 mod names;
 mod numbers;
 mod places;
 mod procedures;
+mod sorting;
 mod statements;
 mod stored;
 mod strings;
@@ -47,6 +49,24 @@ pub const RUNTIME: &str = include_str!("Cobol.java");
 /// The source of the class `CobolFile`, for those which use files.
 pub const FILES: &str = include_str!("CobolFile.java");
 
+/// The source of the class `KeyedFile`, for indexed and relative files.
+pub const KEYED_FILES: &str = include_str!("KeyedFile.java");
+
+/// The source of the class `CobolSort`, for SORT and MERGE.
+pub const SORT: &str = include_str!("CobolSort.java");
+
+/// The names and sources of the classes which these ones need.
+pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
+    let uses = |f: fn(&Class) -> bool| classes.iter().any(f);
+    let all = [
+        (!classes.is_empty(), "Cobol", RUNTIME),
+        (uses(|c| c.uses_files), "CobolFile", FILES),
+        (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),
+        (uses(|c| c.uses_sort), "CobolSort", SORT),
+    ];
+    all.into_iter().filter(|a| a.0).map(|(_, name, source)| (name, source)).collect()
+}
+
 /// A Java class made from a program.
 #[derive(Debug)]
 pub struct Class {
@@ -57,6 +77,10 @@ pub struct Class {
     pub notes: Vec<Error>,
     /// Whether [`FILES`] is needed.
     pub uses_files: bool,
+    /// Whether [`KEYED_FILES`] is needed.
+    pub uses_keys: bool,
+    /// Whether [`SORT`] is needed.
+    pub uses_sort: bool,
 }
 
 /// Makes a class from each program of some source files, which can call each
@@ -278,8 +302,15 @@ impl<'a> Translator<'a> {
         }
         lines.push("}\n".into());
         self.notes.sort_by_key(|n| (n.position.file.clone(), n.position.line, n.position.column));
-        let uses_files = !self.ir.files.is_empty();
-        Class { name: self.class, source: lines.join("\n"), uses_files, notes: self.notes }
+        let files = &self.ir.files;
+        Class {
+            name: self.class,
+            source: lines.join("\n"),
+            uses_files: !files.is_empty(),
+            uses_keys: files.iter().any(|f| f.keyed.is_some()),
+            uses_sort: files.iter().any(|f| f.is_for_sort),
+            notes: self.notes,
+        }
     }
 
     /// The comment on the class.

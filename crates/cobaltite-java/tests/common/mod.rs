@@ -44,10 +44,20 @@ fn now() -> Now {
     Now { year: 2024, month: 2, day: 29, hour: 3, minute: 4, second: 5, hundredths: 6, offset_minutes: -210 }
 }
 
+#[allow(dead_code, reason = "Not all tests need it.")]
 pub fn source(name: &str, data: &str, procedure: &str) -> String {
     format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
          PROCEDURE DIVISION.\n{procedure}\n"
+    )
+}
+
+/// The FILE-CONTROL entries, the FILE SECTION, other data, and the statements.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn with_files(name: &str, select: &str, files: &str, data: &str, procedure: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{select}\n\
+         DATA DIVISION.\nFILE SECTION.\n{files}\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n"
     )
 }
 
@@ -132,15 +142,20 @@ pub fn check_groups(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[
         others.extend(made);
     }
     let sources: Vec<String> = groups.iter().map(|g| with_folder(&g[0], 0)).collect();
-    let mut files = vec!["Runner.java".to_string(), "Cobol.java".into(), "CobolFile.java".into()];
-    std::fs::write(folder.join(&files[2]), cobaltite_java::FILES).unwrap();
+    let mut files = vec!["Runner.java".to_string()];
+    let mut all: Vec<Class> = classes.into_iter().chain(others).collect();
+    for (name, source) in cobaltite_java::runtime(&all) {
+        files.push(format!("{name}.java"));
+        std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
+    }
+    let others = all.split_off(groups.len());
+    let classes = all;
     for c in &others {
         files.push(format!("{}.java", c.name));
         std::fs::write(folder.join(files.last().unwrap()), &c.source).unwrap();
     }
     let input = INPUT.replace('\r', "\\r").replace('\n', "\\n");
     std::fs::write(folder.join(&files[0]), RUNNER.replace("@INPUT", &input)).unwrap();
-    std::fs::write(folder.join(&files[1]), cobaltite_java::RUNTIME).unwrap();
     for (c, s) in classes.iter().zip(&sources) {
         std::fs::write(folder.join(format!("{}.cbl", c.name)), s).unwrap();
         files.push(format!("{}.java", c.name));

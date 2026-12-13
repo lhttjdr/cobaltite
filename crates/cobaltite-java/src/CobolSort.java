@@ -1,0 +1,122 @@
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.List;
+import java.util.function.Function;
+
+/**
+ * The work file of SORT and MERGE in a program which was made from COBOL: it gets records, sorts them, and gives them
+ * back. Those with the same keys stay in their order.
+ */
+final class CobolSort {
+
+    private final String name;
+    private final int size;
+    private final List<String> records = new ArrayList<>();
+    /** Null if nothing is sorted. */
+    private Comparator<String> order;
+    private boolean isSorted;
+    /** Those which were not given back yet. Null if nothing is sorted, or after the end. */
+    private Iterator<String> rest;
+
+    CobolSort(String name, int size) {
+        this.name = name;
+        this.size = size;
+    }
+
+    /** Orders by the characters in this part of the record. Positions are from 1. */
+    static Comparator<String> text(int position, int length) {
+        return Comparator.comparing(record -> record.substring(position - 1, position - 1 + length));
+    }
+
+    /** Orders by the number in this part of the record. */
+    static Comparator<String> number(int position, int length, Function<String, BigDecimal> value) {
+        return Comparator.comparing(record -> value.apply(record.substring(position - 1, position - 1 + length)));
+    }
+
+    /** From here on it gets records, which the first key orders, and the next one those which have the same. */
+    @SafeVarargs
+    final void begin(Comparator<String>... keys) {
+        if (order != null) {
+            throw new IllegalStateException(name + " is sorted again before that came to its end");
+        }
+        order = keys[0];
+        for (int i = 1; i < keys.length; i++) {
+            order = order.thenComparing(keys[i]);
+        }
+    }
+
+    void add(String record) {
+        if (order == null || isSorted) {
+            throw new IllegalStateException("there is no SORT to which a record for " + name + " can be given");
+        }
+        records.add(Cobol.pad(record, size));
+    }
+
+    /** Adds all records of a file. */
+    void addAll(CobolFile file) {
+        file.openInput();
+        file.check("opening");
+        for (String record = file.read(); record != null; record = file.read()) {
+            add(record);
+        }
+        if (!file.isAtEnd()) {
+            file.check("reading");
+        }
+        file.close();
+        file.check("closing");
+    }
+
+    /** The same for a file which has to be in order. */
+    void merge(CobolFile file) {
+        int first = records.size();
+        addAll(file);
+        for (int i = first + 1; i < records.size(); i++) {
+            if (order.compare(records.get(i - 1), records.get(i)) > 0) {
+                throw new IllegalStateException("the records for " + name + " are not in the order of the keys of MERGE");
+            }
+        }
+    }
+
+    void sort() {
+        // Also finds keys which are no numbers if there is only one record.
+        records.forEach(r -> order.compare(r, r));
+        records.sort(order);
+        isSorted = true;
+        rest = records.iterator();
+    }
+
+    /** The next record, or null if there are no more. */
+    String next() {
+        if (rest == null) {
+            throw new IllegalStateException("there is no SORT which can give a record of " + name + ", or that is at its end");
+        }
+        if (rest.hasNext()) {
+            return Cobol.strip(rest.next());
+        }
+        rest = null;
+        return null;
+    }
+
+    /** Writes all records to a file. */
+    void writeTo(CobolFile file) {
+        file.openOutput();
+        file.check("opening");
+        long number = 0;
+        for (String record : records) {
+            number++;
+            file.write(number, record);
+            file.check("writing");
+        }
+        file.close();
+        file.check("closing");
+    }
+
+    void end() {
+        order = null;
+        isSorted = false;
+        rest = null;
+        records.clear();
+    }
+}

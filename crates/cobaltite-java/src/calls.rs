@@ -62,7 +62,7 @@ impl World {
     pub fn of(all: &[(&sem::Program, &ir::Program)]) -> std::result::Result<World, Vec<Error>> {
         let mut out = World::default();
         let mut errors = Vec::new();
-        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "String", "Math", "System", "Object", "Arrays"]);
+        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "String", "Math", "System", "Object", "Arrays"]);
         for (i, (p, lowered)) in all.iter().enumerate() {
             if out.programs.insert(lowered.name.to_uppercase(), i).is_some() {
                 errors.extend(error::<()>(&p.node, format!("there are several programs {}", lowered.name)).err());
@@ -366,7 +366,7 @@ fn is_same_number(to: &Interface, p: &Parameter, a: &Place) -> bool {
 
 /// What the program sets, or what others can set for it.
 pub(crate) fn changed_places(p: &ir::Program) -> Vec<&Place> {
-    let mut out: Vec<&Place> = p.files.iter().filter_map(|f| f.status.as_ref()).collect();
+    let mut out: Vec<&Place> = p.files.iter().flat_map(crate::data::places_of_file).collect();
     for b in &p.blocks {
         for (o, _) in &b.operations {
             out.extend(changed_by(o));

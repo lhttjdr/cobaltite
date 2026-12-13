@@ -226,7 +226,11 @@ impl<'a> Translator<'a> {
             }
             "openStatement" | "closeStatement" => self.open_or_close(s)?,
             "readStatement" => return self.read(s),
-            "writeStatement" | "rewriteStatement" => self.write(s)?,
+            "returnStatement" => return self.read(s),
+            "writeStatement" | "rewriteStatement" => return self.write(s),
+            "releaseStatement" => return self.write(s),
+            "deleteStatement" | "startStatement" => return self.delete_or_start(s),
+            "sortStatement" | "mergeStatement" => self.sort(s)?,
             "stringStatement" => return self.string(s),
             "unstringStatement" => return self.unstring(s),
             "inspectStatement" => self.inspect(s)?,

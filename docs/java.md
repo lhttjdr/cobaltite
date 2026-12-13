@@ -11,8 +11,9 @@ For those who change `crates/cobaltite-java`. What is supported is in
   comments are kept. Where COBOL makes the code ugly, only that place is ugly.
 - The program never does something else silently. Where it can, there is a note;
   what is not supported is refused with an error, never translated roughly.
-- There is as little runtime as possible: `Cobol.java`, and `CobolFile.java` if
-  there are files.
+- There is as little runtime as possible: `Cobol.java`, and those of
+  `CobolFile.java`, `KeyedFile.java` (indexed and relative files) and
+  `CobolSort.java` which the programs need.
 
 ## Where things come from
 
@@ -50,6 +51,12 @@ interpreter decides what is right, and the tests compare with it.
 - **RETURN-CODE** is handed on after each call if any of the programs uses it.
 - **Files:** `read()` gives null at the end. A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field.
+- **Files with keys** are a `KeyedFile` (`keyed.rs`), which is told the key and then
+  what to do: `c.at(id).find()`. A method with `try` gives false where COBOL has
+  `INVALID KEY`; the one without it ends the program, or only sets the
+  `FILE STATUS`.
+- **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
+  comparator which takes its part out of the text of the record.
 - **Storage which is looked at in several ways** is a `Cobol.Area`, which has the
   characters (`areas.rs`): several records of a file, `REDEFINES` where more than
   one item is used, `RENAMES`, and numbers which may be none, as with
@@ -71,9 +78,9 @@ interpreter decides what is right, and the tests compare with it.
 
 ## Tests
 
-`programs.rs` and `files_and_calls.rs` have programs for each feature, and also
-compare whole classes as text. `random.rs` makes programs with random data,
-strings, control flow, records, and records with several descriptions; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to
-start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
+`programs.rs`, `files_and_calls.rs` and `keyed_and_sorted.rs` have programs for each
+feature, and also compare whole classes as text. `random.rs` makes programs with
+random data, strings, control flow, records, records with several descriptions, and
+files with keys; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
 programs with the note `AGAIN` are compared with GnuCOBOL; without it they are
 left out.

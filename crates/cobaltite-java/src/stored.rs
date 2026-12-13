@@ -44,13 +44,17 @@ pub(crate) fn encoded(n: &Number, value: &str) -> Option<String> {
 
 /// The value of such a number, from its characters.
 pub(crate) fn decoded(n: &Number, size: usize, text: &str) -> Option<String> {
-    let (kind, picture) = form(n)?;
     let more = match field_type(n, size)?.0 {
         Type::Int => ".intValue()",
         Type::Long => ".longValue()",
         Type::Big => "",
     };
-    Some(format!("Cobol.from{kind}({text}, \"{picture}\"){more}"))
+    Some(decimal(n, text)? + more)
+}
+
+/// The value as a `BigDecimal`.
+pub(crate) fn decimal(n: &Number, text: &str) -> Option<String> {
+    form(n).map(|(kind, picture)| format!("Cobol.from{kind}({text}, \"{picture}\")"))
 }
 
 /// The value of an item which does not get one.

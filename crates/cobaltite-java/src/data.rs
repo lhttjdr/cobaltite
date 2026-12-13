@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Area, Condition, End, Expression, Operand, Operation, Part, Phrase, Place, Region};
+use cobaltite_ir::{Area, Condition, End, Expression, FileId, Operand, Operation, Part, Phrase, Place, Region};
 use cobaltite_runtime::{Decimal, Number, Repr, SignPlace};
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Program, Section, Usage};
 
@@ -46,6 +46,9 @@ pub(crate) struct Fields {
     pub locals: HashSet<Definition>,
     /// For each file its field, and the record which is used.
     pub files: Vec<String>,
+    /// The items which are keys of files, or the first parts of them, by the
+    /// key and the length.
+    pub keys: HashMap<(FileId, usize, usize), ItemId>,
     pub file_records: Vec<Option<ItemId>>,
     /// Records which have no field, see `find_passing_records`.
     pub passing: HashSet<ItemId>,
@@ -103,10 +106,15 @@ pub(crate) fn size_of(i: &DataItem) -> usize {
     i.layout.map_or(0, |l| l.size as usize)
 }
 
+/// What is set for a file: the FILE STATUS and the RELATIVE KEY.
+pub(crate) fn places_of_file(f: &cobaltite_ir::File) -> impl Iterator<Item = &Place> {
+    f.status.iter().chain(f.keyed.as_ref().and_then(|k| k.number.as_ref()))
+}
+
 /// The places in the parts of the program which can be translated.
 pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
     let mut out = Vec::new();
-    p.files.iter().filter_map(|f| f.status.as_ref()).for_each(|s| place(s, &mut out));
+    p.files.iter().flat_map(places_of_file).for_each(|s| place(s, &mut out));
     for b in &p.blocks {
         for (o, _) in &b.operations {
             match o {
@@ -168,7 +176,7 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
                         expression(n, &mut out);
                     }
                 }
-                Operation::Rewrite { record, .. } => place(record, &mut out),
+                Operation::Rewrite { record, .. } | Operation::Release { record, .. } => place(record, &mut out),
                 // These are refused where the statement is.
                 _ => {}
             }
@@ -269,13 +277,18 @@ impl Translator<'_> {
             bases.insert(chain[0], (place.area == Area::Own).then(|| place.address - offset));
             used.extend(chain);
         }
+        for (item, address) in self.find_keys(&used) {
+            let chain = self.fields.chain(p, item);
+            bases.insert(chain[0], Some(address));
+            used.extend(chain);
+        }
         let in_use = self.find_redefinitions(&used);
         self.find_areas(&used, &in_use);
         self.find_loop_variables();
 
         self.fields.records = (0..p.items.len()).filter_map(|i| Some((i, *bases.get(&i)?))).collect();
         let mut classes = Scope::with(&[
-            "Cobol", "CobolFile", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
+            "Cobol", "CobolFile", "KeyedFile", "CobolSort", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
         ]);
         self.world.classes.iter().for_each(|c| drop(classes.add(c)));
         self.find_files(&used);

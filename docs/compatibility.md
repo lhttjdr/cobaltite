@@ -218,7 +218,9 @@ program with anything which is not supported. It only follows the rules of
 | Groups used as a whole | ◐ spaces in a number become zeros, and anything else which is not a number ends the program |
 | `CALL`, `CANCEL`, `LINKAGE SECTION` | ◐ for the programs given together, by literal names, and without recursion; what is passed cannot overlap |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
-| `INDEXED` and `RELATIVE` files, `SORT`, `RECORD VARYING ... DEPENDING ON` | ✘ |
+| `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run` |
+| `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ◐ if all records of the `SD` have the same length |
+| `RECORD VARYING ... DEPENDING ON` | ✘ |
 | Nested programs, `LOCAL-STORAGE SECTION` | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ |
 | Intrinsic functions | ◐ those which `cobaltite run` has, but `ORD` only of a single character, and no part of `TRIM` |

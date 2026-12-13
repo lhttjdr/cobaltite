@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::{check_all, check_groups, source};
+use common::{check_all, check_groups, source, with_files};
 
 struct Random(u64);
 
@@ -387,6 +387,56 @@ fn with_records(r: &mut Random, name: String, has_views: bool) -> Vec<String> {
         display("L-"),
     );
     vec![main, sub]
+}
+
+// -- files with keys ----------------------------------------------------------
+
+/// Statements in any order for a file with keys, and a SORT of what is there.
+#[test]
+fn keyed() {
+    check("keyed", |r, name| {
+        let is_indexed = r.below(3) > 0;
+        let status = if r.below(2) == 0 { " STATUS FS" } else { "" };
+        let organization = match is_indexed {
+            true => format!("INDEXED ACCESS DYNAMIC RECORD KEY K ALTERNATE RECORD KEY A{}", r.one(&["", " WITH DUPLICATES"])),
+            false => "RELATIVE ACCESS DYNAMIC RELATIVE KEY N".into(),
+        };
+        let select = format!("SELECT F ASSIGN TO '@/{name}.dat' ORGANIZATION {organization}{status}.\nSELECT G ASSIGN TO '@/{name}.out'.\nSELECT W ASSIGN TO 'W'.");
+        let record = |p: &str| format!("01 {p}R.\n 05 {p}K PIC X(2).\n 05 {p}A PIC X.\n 05 {p}V PIC S9(3){}.\n", if is_indexed { " COMP-3" } else { "" });
+        let fields = record("").replace("01 R", "01 F-REC");
+        let files = format!("FD F.\n{fields}FD G.\n01 G-REC PIC X({}).\nSD W.\n{}", if is_indexed { 5 } else { 6 }, record("W-"));
+        let mut s = "MAIN SECTION.\nOPEN OUTPUT F.\nCLOSE F.\nOPEN I-O F.\n".to_string();
+        for _ in 0..14 + r.below(10) {
+            let key = format!("MOVE '{}{}' TO K MOVE {} TO N", r.one(&["A", "B"]), r.below(4), 1 + r.below(6));
+            let keys = if is_indexed { r.one(&["K", "A"]) } else { "N" };
+            let invalid = "INVALID KEY DISPLAY 'NO' NOT INVALID KEY DISPLAY 'YES'";
+            let new = format!("MOVE '{}' TO A MOVE {} TO V", r.one(&["x", "y", "z"]), literal(r, 3, 0, true));
+            s += &match r.below(12) {
+                0..=3 => format!("{key} {new} WRITE F-REC {invalid} END-WRITE"),
+                4 => format!("{key} {new} REWRITE F-REC {invalid} END-REWRITE"),
+                5 => format!("{key} DELETE F {invalid} END-DELETE"),
+                6 => format!("{key} READ F {invalid} END-READ"),
+                7 if is_indexed => format!("{new} READ F KEY A {invalid} END-READ"),
+                7 => format!("{key} READ F INTO W-R {invalid} END-READ DISPLAY W-K"),
+                8 | 9 => format!("{key} {new} START F KEY {} {keys} {invalid} END-START", r.one(&["=", ">", "NOT <", "<", "<="])),
+                // After a START or READ which found nothing, this is an error.
+                10 if status.is_empty() => "MOVE LOW-VALUES TO K MOVE 1 TO N START F KEY NOT < ".to_string() + if is_indexed { "K" } else { "N" } + " INVALID KEY DISPLAY 'EMPTY' NOT INVALID KEY READ F NEXT AT END DISPLAY 'END' END-READ END-START",
+                _ if status.is_empty() => "DISPLAY '-'".into(),
+                _ => "READ F NEXT AT END DISPLAY 'END' NOT AT END DISPLAY 'NEXT' END-READ".into(),
+            };
+            s += &format!(".\nDISPLAY K A V N{}.\n", if status.is_empty() { "" } else { " FS" });
+        }
+        let order = r.one(&["ASCENDING W-V", "DESCENDING W-V ASCENDING W-K", "ASCENDING W-A", "DESCENDING W-A W-V"]);
+        s += &match r.below(3) {
+            0 => format!("CLOSE F. SORT W {order} USING F GIVING G. STOP RUN.\n"),
+            1 => format!("CLOSE F. SORT W {order} USING F OUTPUT PROCEDURE TAKE. STOP RUN.\n"),
+            _ => format!("CLOSE F. OPEN INPUT F. SORT W {order} INPUT PROCEDURE GIVE OUTPUT PROCEDURE TAKE. STOP RUN.\n"),
+        };
+        s += "GIVE SECTION.\nG1. READ F NEXT AT END GO TO G2. IF V NOT = 0 RELEASE W-R FROM F-REC. GO TO G1.\nG2. EXIT.\n\
+              TAKE SECTION.\nT1. RETURN W AT END GO TO T2. DISPLAY W-K W-A W-V. GO TO T1.\nT2. EXIT.\n";
+        let fill = "01 FS PIC XX VALUE SPACES.\n01 N PIC 9 VALUE 1.";
+        with_files(&name, &select, &files, fill, &s.replace("OPEN OUTPUT F.", "INITIALIZE F-REC W-R. OPEN OUTPUT F."))
+    });
 }
 
 // -- control ------------------------------------------------------------------

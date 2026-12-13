@@ -67,9 +67,8 @@ pub fn cmd_java(o: &Options) -> ExitCode {
         return ExitCode::SUCCESS;
     };
     let mut written = std::fs::create_dir_all(folder);
-    let runtime = (!classes.is_empty()).then_some(("Cobol", cobaltite_java::RUNTIME));
-    let files = classes.iter().any(|c| c.uses_files).then_some(("CobolFile", cobaltite_java::FILES));
-    let all = classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(runtime).chain(files);
+    let runtime = cobaltite_java::runtime(&classes);
+    let all = classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(runtime);
     for (name, source) in all {
         written = written.and_then(|()| std::fs::write(folder.join(format!("{name}.java")), source));
     }

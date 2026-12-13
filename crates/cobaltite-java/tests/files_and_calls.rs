@@ -3,15 +3,7 @@
 
 mod common;
 
-use common::{check_groups, translated_together};
-
-/// The FILE-CONTROL entries, the FILE SECTION, other data, and the statements.
-fn with_files(name: &str, select: &str, files: &str, data: &str, procedure: &str) -> String {
-    format!(
-        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{select}\n\
-         DATA DIVISION.\nFILE SECTION.\n{files}\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n"
-    )
-}
+use common::{check_groups, translated_together, with_files};
 
 fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
     let using = if using.is_empty() { String::new() } else { format!(" USING {using}") };
@@ -232,6 +224,6 @@ fn what_is_refused() {
     refused(&[main("CALL 'S' USING A."), s("01 X PIC X(3).", "X", "DISPLAY X.")], "shorter than X");
     refused(&[main("CALL 'S'."), s("", "", "CALL 'M'.")], "called again before it came back");
     let file = |files: &str, procedure: &str| with_files("F", IN, files, "01 N PIC 9.", procedure);
-    let keyed = file("FD F.\n01 R PIC X.", "OPEN INPUT F.").replace("LINE SEQUENTIAL", "RELATIVE");
-    refused(&[keyed], "");
+    let sort = file("SD F.\n01 R PIC X.\n01 S PIC X(2).", "SORT F ASCENDING R INPUT PROCEDURE A OUTPUT PROCEDURE A. A. EXIT.").replace("ORGANIZATION LINE SEQUENTIAL", "");
+    refused(&[sort], "whose records have different lengths");
 }
