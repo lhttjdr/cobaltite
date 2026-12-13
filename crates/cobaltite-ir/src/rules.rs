@@ -32,6 +32,9 @@ pub struct Rules {
     /// LENGTH OF is like a literal with this many digits, or else with those
     /// it needs. So is FUNCTION LENGTH in the latter case.
     pub length_digits: Option<u32>,
+    /// COMP-1 and COMP-2 are binary. Otherwise they are the hexadecimal ones
+    /// of the mainframe, which are not supported.
+    pub has_binary_floats: bool,
     /// DISPLAY shows COMP-5 items as the integers they are kept as, with the
     /// digits which fit in as many bytes. Otherwise with a decimal point.
     pub shows_native_integers: bool,
@@ -85,6 +88,7 @@ impl Rules {
                 integer: Repr::Native,
                 return_code: (Repr::Binary, 4),
                 length_digits: Some(9),
+                has_binary_floats: false,
                 shows_native_integers: false,
                 only_moves_fill_groups: false,
                 display_has_exceptions: false,
@@ -106,6 +110,7 @@ impl Rules {
                 integer: Repr::Integer,
                 return_code: (Repr::Integer, 9),
                 length_digits: None,
+                has_binary_floats: true,
                 shows_native_integers: true,
                 only_moves_fill_groups: true,
                 display_has_exceptions: true,

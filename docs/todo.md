@@ -138,8 +138,14 @@ What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. `COMP-1` and `COMP-2`, the other intrinsic functions.
+1. The other intrinsic functions, and those of `COMP-1` and `COMP-2` items.
 2. `SEARCH`, and `EXTERNAL` files.
+3. `COMP-1` and `COMP-2` for IBM: hexadecimal floating point, with the rules for
+   precision of its Programming Guide.
+
+A mistake: a `MOVE` to or from a group should copy the bytes as they are. If the other
+item is a number which is not unsigned with `USAGE DISPLAY` and as long as the group,
+it is converted instead. `cobaltite java` has to be changed with it.
 
 Rules which differ between compilers go into `crates/cobaltite-ir/src/rules.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of

@@ -1,0 +1,176 @@
+//! COMP-1 and COMP-2 as GnuCOBOL has them: binary floating-point numbers.
+//! Those of the mainframe are hexadecimal, and are not supported.
+
+use std::cmp::Ordering;
+
+use num_bigint::{BigInt, Sign};
+use num_traits::{Signed, ToPrimitive, Zero};
+
+use crate::decimal::big_power;
+use crate::{Exact, Fault};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Floating {
+    /// COMP-1, with 4 bytes.
+    Short,
+    /// COMP-2, with 8 bytes.
+    Long,
+}
+
+/// Two numbers are the same if they differ by less than this part of the
+/// first one.
+const TOLERANCE: f64 = 1e-7;
+
+impl Floating {
+    fn read(self, bytes: &[u8]) -> f64 {
+        match self {
+            Floating::Short => f32::from_le_bytes(bytes.try_into().expect("4 bytes")).into(),
+            Floating::Long => f64::from_le_bytes(bytes.try_into().expect("8 bytes")),
+        }
+    }
+
+    /// Infinity, and what is not a number, are not valid.
+    pub fn value(self, bytes: &[u8]) -> Result<f64, Fault> {
+        Some(self.read(bytes)).filter(|v| v.is_finite()).ok_or(Fault::NotNumeric)
+    }
+
+    /// All of its decimals.
+    pub fn get(self, bytes: &[u8]) -> Result<Exact, Fault> {
+        self.value(bytes).map(exact)
+    }
+
+    /// Does not store anything if the number is too large.
+    pub fn put(self, bytes: &mut [u8], number: &Exact) -> Result<(), Fault> {
+        let value = nearest_to_zero(number);
+        match self {
+            // This one is rounded.
+            Floating::Short if (value as f32).is_finite() => bytes.copy_from_slice(&(value as f32).to_le_bytes()),
+            Floating::Long if value.is_finite() => bytes.copy_from_slice(&value.to_le_bytes()),
+            _ => return Err(Fault::OutOfRange),
+        }
+        Ok(())
+    }
+
+    /// With as many digits as are certain, and an exponent if it needs one.
+    pub(crate) fn display(self, bytes: &[u8]) -> Result<String, Fault> {
+        let value = self.value(bytes)?;
+        let digits = match self {
+            Floating::Short => 8,
+            Floating::Long => 16,
+        };
+        let text = format!("{value:.*e}", digits - 1);
+        let (number, exponent) = text.split_once('e').expect("has an exponent");
+        let exponent: i32 = exponent.parse().expect("is a small number");
+        let without_zeros = |n: &str| match n.contains('.') {
+            true => n.trim_end_matches('0').trim_end_matches('.').to_string(),
+            false => n.to_string(),
+        };
+        if (-4..digits as i32).contains(&exponent) {
+            return Ok(without_zeros(&format!("{value:.*}", (digits as i32 - 1 - exponent) as usize)));
+        }
+        let sign = if exponent < 0 { '-' } else { '+' };
+        Ok(format!("{}E{sign}{:02}", without_zeros(number), exponent.abs()))
+    }
+}
+
+/// Compares two numbers if one is in floating point, and the other one is
+/// too, or has decimals.
+pub fn compare_floating(a: f64, b: f64) -> Ordering {
+    if a == b || (a - b).abs() < TOLERANCE * a.abs() {
+        return Ordering::Equal;
+    }
+    a.total_cmp(&b)
+}
+
+fn exact(value: f64) -> Exact {
+    if value == 0.0 {
+        return Exact::new(BigInt::ZERO, 0);
+    }
+    let bits = value.to_bits();
+    let (field, fraction) = ((bits >> 52 & 0x7FF) as i32, bits & ((1 << 52) - 1));
+    let (digits, power) = if field == 0 { (fraction, -1074) } else { (fraction | 1 << 52, field - 1075) };
+    let zeros = digits.trailing_zeros();
+    let (digits, power) = (digits >> zeros, power + zeros as i32);
+    let sign = if value < 0.0 { -1 } else { 1 };
+    let digits = BigInt::from(digits) * sign;
+    match u32::try_from(power) {
+        Ok(power) => Exact::new(digits << power, 0),
+        // With as many fives it is divided by a power of ten.
+        Err(_) => Exact::new(digits * BigInt::from(5).pow(power.unsigned_abs()), -power),
+    }
+}
+
+/// The next number to it which is not further from zero, or infinity.
+pub fn nearest_to_zero(number: &Exact) -> f64 {
+    let (value, scale) = number.parts();
+    if value.is_zero() {
+        return 0.0;
+    }
+    let ten = big_power(scale.unsigned_abs());
+    let (above, below) = if scale < 0 { (value.abs() * ten, BigInt::from(1)) } else { (value.abs(), ten) };
+    // So that the quotient has 54 or 55 bits.
+    let shift = 54 - (above.bits() as i64 - below.bits() as i64);
+    let quotient = if shift >= 0 { (above << shift) / below } else { above / (below << -shift) };
+    let extra = quotient.bits() as i64 - 53;
+    let digits = (quotient >> extra).to_u64().expect("has 53 bits") as f64;
+    let power = (extra - shift).clamp(-2200, 2200) as i32;
+    // In two steps, as the power alone can be too small.
+    let size = digits * 2f64.powi(power / 2) * 2f64.powi(power - power / 2);
+    if value.sign() == Sign::Minus { -size } else { size }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Decimal;
+
+    fn stored(f: Floating, text: &str) -> Vec<u8> {
+        let mut bytes = vec![0; if f == Floating::Short { 4 } else { 8 }];
+        f.put(&mut bytes, &Decimal::parse(text).unwrap().into()).unwrap();
+        bytes
+    }
+
+    /// The bytes and the texts are those of cobc 3.2.
+    #[test]
+    fn as_gnucobol_has_them() {
+        let all: [(&str, u64, u32, &str, &str); 10] = [
+            ("0.1", 4591870180066957721, 1036831949, "0.09999999999999999", "0.1"),
+            ("0.7", 4604480259023595110, 1060320051, "0.7", "0.69999999"),
+            ("-1.1", 13831004815617530265, 3213675725, "-1.1", "-1.1"),
+            ("0.00001", 4532020583610935536, 925353388, "9.999999999999999E-06", "9.9999997E-06"),
+            ("99999.99999", 4681608360883487653, 1203982336, "99999.99999", "100000"),
+            ("16777217", 4715268810125344768, 1266679808, "16777217", "16777216"),
+            ("9007199254740993", 4845873199050653696, 1509949440, "9007199254740992", "9.0071993E+15"),
+            ("0.000000000000000123", 4368977511684508934, 621662001, "1.23E-16", "1.23E-16"),
+            ("976162274012822867488286928", 5010601701338903262, 1816780186, "9.761622740128228E+26", "9.7616229E+26"),
+            ("0", 0, 0, "0", "0"),
+        ];
+        for (text, long, short, shown, shown_short) in all {
+            let (a, b) = (stored(Floating::Long, text), stored(Floating::Short, text));
+            assert_eq!((a.as_slice(), b.as_slice()), (&long.to_le_bytes()[..], &short.to_le_bytes()[..]), "{text}");
+            assert_eq!(Floating::Long.display(&a).unwrap(), shown);
+            assert_eq!(Floating::Short.display(&b).unwrap(), shown_short);
+        }
+    }
+
+    #[test]
+    fn exact_values() {
+        for value in [1.0, -0.1, 1e300, 1e-300, f64::MAX, f64::MIN_POSITIVE, 123456.789, 5e-324] {
+            assert_eq!(nearest_to_zero(&exact(value)), value);
+        }
+        let huge = Exact::new(big_power(300), 0);
+        assert_eq!(Floating::Short.put(&mut [0; 4], &huge), Err(Fault::OutOfRange));
+        assert!(Floating::Long.put(&mut [0; 8], &Exact::new(big_power(309), 0)).is_err());
+        assert!(Floating::Long.put(&mut [0; 8], &Exact::new(BigInt::from(1), 400)).is_ok());
+        assert_eq!(Floating::Long.get(&f64::NAN.to_le_bytes()).unwrap_err(), Fault::NotNumeric);
+    }
+
+    #[test]
+    fn comparison() {
+        assert!(compare_floating(1.0, 1.0 + 0.99e-7).is_eq());
+        assert!(compare_floating(1.0, 1.0 + 1.01e-7).is_lt());
+        assert!(compare_floating(0.0, 1e-30).is_lt());
+        assert!(compare_floating(0.0, -0.0).is_eq());
+        assert!(compare_floating(-2.0, -2.1).is_gt());
+    }
+}

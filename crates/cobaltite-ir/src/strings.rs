@@ -27,6 +27,7 @@ impl Lowerer<'_> {
                 Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_)) || n.scale != 0 => {
                     error(node, format!("{} has to be an integer with USAGE DISPLAY here", p.name))
                 }
+                Kind::Floating(_) => error(node, format!("{} has to be an integer with USAGE DISPLAY here", p.name)),
                 _ => Ok(operand),
             },
             _ => Ok(operand),
@@ -119,7 +120,7 @@ impl Lowerer<'_> {
                 Some(all) => {
                     let is_alphabetic = item.picture.as_ref().is_some_and(|p| p.category == Category::Alphabetic);
                     let category = match &kind {
-                        Kind::Number(_) => "NUMERIC",
+                        Kind::Number(_) | Kind::Floating(_) => "NUMERIC",
                         Kind::Edited(e) if e.is_numeric => "NUMERIC-EDITED",
                         Kind::Edited(_) => "ALPHANUMERIC-EDITED",
                         _ if is_alphabetic => "ALPHABETIC",
@@ -234,7 +235,7 @@ impl Lowerer<'_> {
             }
         }
         let Some(from) = from.filter(|_| !into.is_empty()) else { return unsupported(s) };
-        if matches!(&*from.kind, Kind::Number(_)) {
+        if matches!(&*from.kind, Kind::Number(_) | Kind::Floating(_)) {
             return error(s, format!("{} is a number, which UNSTRING cannot take apart", from.name));
         }
         self.add(Operation::Unstring { from, delimiters, into, pointer, tally }, s);
@@ -249,6 +250,7 @@ impl Lowerer<'_> {
             Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_)) || n.scale < 0 => {
                 error(node, format!("{} has to have USAGE DISPLAY here", place.name))
             }
+            Kind::Floating(_) => error(node, format!("{} has to have USAGE DISPLAY here", place.name)),
             _ => Ok(place),
         }
     }

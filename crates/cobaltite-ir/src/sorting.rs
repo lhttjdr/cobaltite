@@ -149,12 +149,18 @@ impl Lowerer<'_> {
         let (layout, whole) = (self.layout(id, name)?, self.layout(table, name)?);
         let start = (layout.offset - whole.offset) as usize;
         let kind = Rc::new(self.kind_of(id)?);
+        if matches!(&*kind, Kind::Floating(_)) {
+            return floating_key(name);
+        }
         Ok(SortKey { name: upper(name), place: start..start + layout.size as usize, kind, descends })
     }
 
     fn sort_keys(&self, file: FileId, node: &Rc<Tree>, keys: &mut Vec<SortKey>) -> Result<()> {
         for n in node.children_named("qualifiedDataName") {
             let key = self.place(&n)?;
+            if matches!(&*key.kind, Kind::Floating(_)) {
+                return floating_key(&n);
+            }
             let Some(f) = &self.files[file] else { continue };
             let Some(place) = self.within(&key, &f.record).filter(|p| p.end <= f.smallest) else {
                 return error(&n, format!("{} is not in all records of {}", key.name, f.name));
@@ -223,4 +229,8 @@ impl Lowerer<'_> {
         self.got_record(file, into, s)?;
         self.either(s, "atEnd", "notAtEnd", context)
     }
+}
+
+fn floating_key<T>(name: &Tree) -> Result<T> {
+    error(name, format!("not supported: the key {}, which is in floating point", upper(name)))
 }

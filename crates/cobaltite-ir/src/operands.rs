@@ -85,7 +85,7 @@ impl Lowerer<'_> {
         let subscripts = self.subscripts(&name.subscripts)?;
         let mut place = self.place_in(self.resolved(&name.node)?, &name.node, subscripts)?;
         if let Some(m) = name.modifier {
-            if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_))) {
+            if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_))) || is_floating(&place) {
                 return error(&m, format!("{} has no characters to take a part of", place.name));
             }
             place.part = Some(Box::new(self.modifier(&m)?));
@@ -307,7 +307,7 @@ pub(crate) fn as_number(value: Value, node: &Tree) -> Result<Expression> {
         Value::Expression(e) => Ok(e),
         Value::Operand(Operand::Number(n, _)) => Ok(Expression::Number(n)),
         Value::Operand(Operand::Figurative(Figurative::Zero)) => Ok(Expression::Number(Decimal::ZERO)),
-        Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_)) => Ok(Expression::Item(p)),
+        Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) => Ok(Expression::Item(p)),
         Value::Operand(_) => error(node, format!("{} is not a number", upper(node))),
     }
 }
@@ -329,6 +329,20 @@ fn power(base: Expression, exponent: Expression, node: &Tree) -> Result<Expressi
     Ok((1..times).fold(base.clone(), |out, _| binary(Operator::Multiply, out, base.clone())))
 }
 
+pub(crate) fn is_floating(place: &Place) -> bool {
+    matches!(&*place.kind, Kind::Floating(_))
+}
+
+/// Whether it is computed with COMP-1 or COMP-2 items.
+pub(crate) fn has_floating(e: &Expression) -> bool {
+    match e {
+        Expression::Item(p) => is_floating(p),
+        Expression::Number(_) | Expression::Value(_) | Expression::Function(_) => false,
+        Expression::Negate(e) => has_floating(e),
+        Expression::Binary { left, right, .. } => has_floating(left) || has_floating(right),
+    }
+}
+
 /// The most decimals of an operand, except for divisors.
 pub(crate) fn decimals(e: &Expression) -> u32 {
     match e {
@@ -345,6 +359,8 @@ pub(crate) fn decimals(e: &Expression) -> u32 {
 fn form_of(place: &Place) -> Form {
     match &*place.kind {
         Kind::Number(n) => n.form(),
+        // All of its digits are used.
+        Kind::Floating(_) => Form { integer: 0, decimals: 0 },
         _ => unreachable!("only made of numbers"),
     }
 }

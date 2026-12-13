@@ -76,6 +76,16 @@ impl<'a> Source<'a> {
 
 /// `MOVE source TO target`
 pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fault> {
+    if let Source::Item(Kind::Floating(f), bytes) = source {
+        let value = f.get(bytes)?;
+        match kind {
+            Kind::Number(n) => _ = n.put(target, value, false, false),
+            Kind::Floating(f) => f.put(target, &value)?,
+            Kind::Edited(e) if e.is_numeric => _ = e.put(target, value, false, false),
+            _ => unreachable!("is only moved to numbers"),
+        }
+        return Ok(());
+    }
     match kind {
         Kind::Text => {
             let text = source.characters(target.len())?;
@@ -93,6 +103,7 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
         Kind::Number(n) => {
             n.put(target, source.number()?, false, false);
         }
+        Kind::Floating(f) => f.put(target, &source.number()?.into())?,
         Kind::Edited(e) if e.is_numeric => target.copy_from_slice(&e.edit_number(source.number()?)),
         Kind::Edited(e) => {
             let text = e.edit_text(&source.characters(target.len())?);
@@ -143,7 +154,11 @@ pub fn class_test(kind: &Kind, bytes: &[u8], class: Class) -> bool {
 /// negative, and a decimal point: the mainframe would show the sign in the
 /// last digit, and no point.
 pub fn display(kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
-    let Kind::Number(n) = kind else { return Ok(bytes.to_vec()) };
+    let n = match kind {
+        Kind::Number(n) => n,
+        Kind::Floating(f) => return f.display(bytes).map(String::into_bytes),
+        _ => return Ok(bytes.to_vec()),
+    };
     let (digits, negative) = match n.repr {
         Repr::Zoned(_) => {
             let digits = n.characters(bytes)?;

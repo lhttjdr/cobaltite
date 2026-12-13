@@ -20,6 +20,9 @@ pub trait Arithmetic: Clone + From<Decimal> {
     fn digits(&self, scale: i32, rounded: bool) -> BigInt;
     /// `None` if it has too many digits.
     fn decimal(&self) -> Option<Decimal>;
+    fn exact(&self) -> Exact;
+    /// `None` if it has too many digits.
+    fn of_exact(number: Exact) -> Option<Self>;
 }
 
 impl Arithmetic for Decimal {
@@ -50,6 +53,14 @@ impl Arithmetic for Decimal {
     fn decimal(&self) -> Option<Decimal> {
         Some(*self)
     }
+
+    fn exact(&self) -> Exact {
+        (*self).into()
+    }
+
+    fn of_exact(number: Exact) -> Option<Self> {
+        number.decimal()
+    }
 }
 
 /// `value / 10^scale`, with any number of digits.
@@ -66,6 +77,11 @@ const QUOTIENT_DECIMALS: i32 = 38;
 impl Exact {
     pub fn new(value: BigInt, scale: i32) -> Exact {
         Exact { value, scale }
+    }
+
+    /// What it is made of: `value / 10^scale`
+    pub(crate) fn parts(&self) -> (&BigInt, i32) {
+        (&self.value, self.scale)
     }
 
     /// With this scale, which must not be less than its own.
@@ -121,6 +137,14 @@ impl Arithmetic for Exact {
             scale -= 1;
         }
         Some(Decimal::new(value.to_i128()?, scale))
+    }
+
+    fn exact(&self) -> Exact {
+        self.clone()
+    }
+
+    fn of_exact(number: Exact) -> Option<Self> {
+        Some(number)
     }
 }
 

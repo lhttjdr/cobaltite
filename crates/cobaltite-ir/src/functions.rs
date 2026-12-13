@@ -6,7 +6,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_runtime::Repr;
 
 use crate::lower::Lowerer;
-use crate::operands::{as_number, shape, Value};
+use crate::operands::{as_number, has_floating, shape, Value};
 use crate::statements::{check_move, part};
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
@@ -89,6 +89,9 @@ impl Lowerer<'_> {
         let mut forms = Vec::new();
         for a in &arguments {
             let mut e = as_number(self.value(a)?, a)?;
+            if has_floating(&e) {
+                return error(a, format!("not supported: a function of {}, which is in floating point", upper(a)));
+            }
             let wanted = crate::operands::decimals(&e);
             forms.push(shape(&mut e, wanted));
             numbers.push(e);
@@ -198,6 +201,9 @@ impl Lowerer<'_> {
             Kind::Number(_) if from == Input::Line && self.rules.accepts_numbers => {}
             Kind::Number(n) if from == Input::Line && !matches!(n.repr, Repr::Zoned(_)) => {
                 return error(s, format!("{} has to have USAGE DISPLAY here", to.name));
+            }
+            Kind::Floating(_) if from == Input::Line => {
+                return error(s, format!("not supported: ACCEPT for {}, which is in floating point", to.name));
             }
             kind => check_move(&Operand::Number(Decimal::ZERO, 1), &to.name, kind, target)?,
         }

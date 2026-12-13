@@ -8,7 +8,7 @@ use cobaltite_semantics::Definition;
 
 use crate::conditions::{and, or};
 use crate::lower::Lowerer;
-use crate::operands::{as_number, binary, decimals, shape, Value};
+use crate::operands::{as_number, binary, decimals, has_floating, is_floating, shape, Value};
 use crate::syntax::{error, nodes, only, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -228,7 +228,7 @@ impl Lowerer<'_> {
                 let mut stores = Vec::new();
                 for n in all {
                     let to = self.target(&n)?;
-                    if !matches!(&*to.kind, Kind::Number(_)) && !matches!(&*to.kind, Kind::Edited(e) if e.is_numeric) {
+                    if !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) && !matches!(&*to.kind, Kind::Edited(e) if e.is_numeric) {
                         return error(&n, format!("not supported: moving the number from a function to {}", to.name));
                     }
                     stores.push(Store { to, rounded: false, with: None });
@@ -360,12 +360,15 @@ impl Lowerer<'_> {
             match p {
                 Part::Node(n) if matches!(n.name(), Some("identifier" | "qualifiedDataName")) => {
                     let place = self.place(&n)?;
-                    if !matches!(&*place.kind, Kind::Number(_)) && !matches!(&*place.kind, Kind::Edited(e) if e.is_numeric) {
+                    if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && !matches!(&*place.kind, Kind::Edited(e) if e.is_numeric) {
                         return error(&n, format!("{} is not a number", place.name));
                     }
                     out.push(Target { place, rounded: false });
                 }
                 Part::Word(w) if w == "ROUNDED" => match out.last_mut() {
+                    Some(last) if is_floating(&last.place) => {
+                        return error(node, format!("not supported: ROUNDED for {}, which is in floating point", last.place.name));
+                    }
                     Some(last) => last.rounded = true,
                     None => return unsupported(node),
                 },
@@ -449,6 +452,9 @@ impl Lowerer<'_> {
         let (Some(t), Some(remainder), true) = (targets.pop(), remainder, targets.is_empty()) else {
             return unsupported(s);
         };
+        if [&dividend, &divisor].into_iter().any(has_floating) || is_floating(&t.place) || is_floating(&remainder.place) {
+            return error(s, "not supported: REMAINDER in floating point");
+        }
         let checked = has_size_error(s);
         let quotient = Store { to: t.place, rounded: t.rounded, with: None };
         self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, checked }, s);
@@ -690,7 +696,7 @@ impl Lowerer<'_> {
         for node in std::iter::once(phrase.clone()).chain(phrase.children_named("after")) {
             let target = part(&node, "identifier")?;
             let item = self.place(&target)?;
-            if !matches!(&*item.kind, Kind::Number(_)) {
+            if !matches!(&*item.kind, Kind::Number(_) | Kind::Floating(_)) {
                 return error(&target, format!("{} is not a number", item.name));
             }
             let value = |n: &str| -> Result<Expression> {
@@ -823,6 +829,18 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
         Kind::Edited(e) => e.is_numeric,
         _ => false,
     };
+    let is_floating = |k: &Kind| matches!(k, Kind::Floating(_));
+    if is_floating(kind) || matches!(from, Operand::Item(p) if is_floating(&p.kind)) {
+        let is_number = match from {
+            Operand::Number(..) | Operand::Figurative(Figurative::Zero) => true,
+            Operand::Item(p) => matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)),
+            _ => false,
+        };
+        return match is_number && (target_is_number || is_floating(kind)) {
+            true => Ok(()),
+            false => error(node, format!("not supported: this MOVE to {name}, as only numbers are moved to and from floating point")),
+        };
+    }
     let integer = |scale: i32| {
         if target_is_number || scale <= 0 {
             Ok(())

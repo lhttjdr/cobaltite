@@ -284,7 +284,7 @@ impl Display for Place {
             write!(f, ")")?;
         }
         self.part.iter().try_for_each(|p| write!(f, "{p}"))?;
-        write!(f, "{}", if matches!(&*self.kind, Kind::Number(_)) { "#" } else { "@" })?;
+        write!(f, "{}", if matches!(&*self.kind, Kind::Number(_) | Kind::Floating(_)) { "#" } else { "@" })?;
         match self.area {
             Area::Own => {}
             Area::Parameter(n) => write!(f, "p{n}:")?,

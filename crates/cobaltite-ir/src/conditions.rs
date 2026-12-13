@@ -12,7 +12,7 @@ use cobaltite_runtime::{Class, Figurative, Kind, Repr};
 use cobaltite_semantics::ProgramId;
 
 use crate::lower::Lowerer;
-use crate::operands::{as_number, decimals, shape, Value};
+use crate::operands::{as_number, decimals, is_floating, shape, Value};
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -132,6 +132,9 @@ impl Lowerer<'_> {
             "ALPHABETIC-UPPER" => Class::AlphabeticUpper,
             _ => return unsupported(node),
         };
+        if is_floating(&place) {
+            return error(node, format!("not supported: a class condition for {}, which is in floating point", place.name));
+        }
         if let Kind::Number(n) = &*place.kind {
             if class != Class::Numeric || matches!(n.repr, Repr::Binary | Repr::Native) {
                 return error(node, format!("{} cannot have this class condition", place.name));
@@ -347,7 +350,7 @@ pub(crate) fn relation(relop: &Rc<Tree>) -> Result<Relation> {
 fn compared(a: Value, relation: Relation, b: Value, node: &Rc<Tree>) -> Result<Condition> {
     let is_number = |v: &Value| match v {
         Value::Expression(_) | Value::Operand(Operand::Number(..)) => true,
-        Value::Operand(Operand::Item(p)) => matches!(&*p.kind, Kind::Number(_)),
+        Value::Operand(Operand::Item(p)) => matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)),
         _ => false,
     };
     let is_zero = |v: &Value| matches!(v, Value::Operand(Operand::Figurative(Figurative::Zero)));
@@ -367,6 +370,7 @@ fn compared(a: Value, relation: Relation, b: Value, node: &Rc<Tree>) -> Result<C
             let allowed = match &o {
                 Operand::Item(p) => match &*p.kind {
                     Kind::Number(n) => n.scale <= 0 && matches!(n.repr, Repr::Zoned(_)),
+                    Kind::Floating(_) => false,
                     _ => true,
                 },
                 Operand::Number(n, _) => n.scale <= 0,

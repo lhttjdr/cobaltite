@@ -442,7 +442,7 @@ pub struct Part {
 #[derive(Clone, Debug)]
 pub enum Expression {
     Number(Decimal),
-    /// Is of [`Kind::Number`].
+    /// Is of [`Kind::Number`] or [`Kind::Floating`].
     Item(Place),
     /// In a [`Store`]: what was computed.
     Value(Form),

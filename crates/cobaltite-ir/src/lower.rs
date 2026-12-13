@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{move_to, Editing, Kind, Number, Repr, SignPlace, Source};
+use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
 use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, Target, Usage};
 
@@ -436,6 +436,10 @@ impl<'a> Lowerer<'a> {
         let mut bytes = vec![0; layout.size as usize];
         // It is not edited, nor put to the right.
         let kind = match &*kind {
+            Kind::Floating(_) if matches!(literal, Operand::Number(..) | Operand::Figurative(cobaltite_runtime::Figurative::Zero)) => {
+                Some((*kind).clone())
+            }
+            Kind::Floating(_) => return error(&clause, "a number needs a numeric VALUE"),
             Kind::Number(n) => {
                 let number = match &literal {
                     Operand::Number(n, _) => *n,
@@ -451,7 +455,7 @@ impl<'a> Lowerer<'a> {
         };
         if let Some(kind) = kind {
             match &literal {
-                Operand::Number(..) => return error(&clause, "only a number can have a numeric VALUE"),
+                Operand::Number(..) if kind == Kind::Text => return error(&clause, "only a number can have a numeric VALUE"),
                 Operand::Text(t) if t.len() > bytes.len() => return error(&clause, "the VALUE is longer than the item"),
                 _ => {}
             }
@@ -602,6 +606,11 @@ impl<'a> Lowerer<'a> {
         }
         if item.usage == Usage::Index {
             return Ok(Kind::Number(self.index()));
+        }
+        match item.usage {
+            Usage::Float if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Short)),
+            Usage::Double if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Long)),
+            _ => {}
         }
         let Some(picture) = &item.picture else { return no(format!("has USAGE {:?}", item.usage)) };
         let edited = |e: std::result::Result<Editing, String>| e.map(Kind::Edited).or_else(no);
@@ -764,7 +773,7 @@ impl<'a> Lowerer<'a> {
 /// What INITIALIZE puts into an item.
 pub(crate) fn zero_or_space(kind: &Kind) -> &'static cobaltite_runtime::Figurative {
     match kind {
-        Kind::Number(_) => &cobaltite_runtime::Figurative::Zero,
+        Kind::Number(_) | Kind::Floating(_) => &cobaltite_runtime::Figurative::Zero,
         Kind::Edited(e) if e.is_numeric => &cobaltite_runtime::Figurative::Zero,
         _ => &cobaltite_runtime::Figurative::Space,
     }

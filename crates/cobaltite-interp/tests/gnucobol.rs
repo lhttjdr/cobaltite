@@ -160,6 +160,76 @@ fn declaratives_of_closed_files() {
     std::fs::remove_file(&file).unwrap();
 }
 
+const FLOATS: &str = "01 F COMP-1.\n01 F2 COMP-1 VALUE 1.1.\n01 D COMP-2.\n01 B REDEFINES D PIC 9(18) COMP-5.\n01 D2 COMP-2.\n\
+    01 N PIC S9(5)V999.\n01 I PIC 9(3).\n01 E PIC -(5)9.99.\n01 J PIC S99.\n01 BIG PIC 9(30) VALUE 1000000000000000000000000000.\n\
+    01 X PIC X(8).\n01 G. 02 GF COMP-1. 02 GD COMP-2 VALUE 1.5.";
+
+/// Binary floating point. Nearly all of these numbers are a little less than
+/// what they should be, as a decimal number is not rounded for them.
+#[test]
+fn floating_point() {
+    let check = |statements: &str, expected: &str| {
+        assert_eq!(outcome(&source(FLOATS, statements), Dialect::GnuCobol, b""), expected, "{statements}");
+    };
+    check("DISPLAY F ' ' D ' ' F2 ' ' GD.", "0 0 1.1 1.5\n");
+    check("MOVE 0.1 TO F D DISPLAY F ' ' D MOVE 123456789 TO F D DISPLAY F ' ' D.", "0.1 0.09999999999999999\n1.2345679E+08 123456789\n");
+    check("COMPUTE D = 2 / 3 MOVE D TO N I E DISPLAY N I E COMPUTE N ROUNDED = D DISPLAY N.", "+00000.666000     0.66\n+00000.667\n");
+    check("MOVE F2 TO D DISPLAY D ADD 1 TO F2 DISPLAY F2 COMPUTE D = D + 0.1 DISPLAY D.", "1.100000023841858\n2.0999999\n1.200000023841858\n");
+    check("PERFORM VARYING D FROM 0 BY 0.1 UNTIL D > 0.3 DISPLAY D END-PERFORM.", "0\n0.09999999999999999\n0.2\n0.2999999999999999\n");
+    check("MOVE -2.5 TO D MOVE D TO J DISPLAY J COMPUTE J ROUNDED = D DISPLAY J SUBTRACT D FROM 1 GIVING D2 DISPLAY D2.", "-02\n-03\n3.5\n");
+    check("INITIALIZE G REPLACING NUMERIC BY 2.5 DISPLAY GF GD INITIALIZE G DISPLAY GF GD.", "2.52.5\n00\n");
+    // What is too large.
+    check("MOVE 150 TO D MOVE 7 TO J COMPUTE J = D ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY J.", "SIZE\n+07\n");
+    check("MOVE 7 TO F COMPUTE F = BIG * BIG ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY F.", "SIZE\n7\n");
+    check("COMPUTE F = BIG * BIG.", "a number is too large for COMP-1 or COMP-2");
+    check("COMPUTE F = 1 / BIG / BIG DISPLAY F.", "0\n");
+    check("MOVE HIGH-VALUES TO G DISPLAY GD.", "GD does not have a valid number in it, but X\"FFFFFFFFFFFFFFFF\"");
+}
+
+/// A number in floating point does not have to be the same as another one.
+/// It has to if that has no decimals, or is computed.
+#[test]
+fn comparing_floating_point() {
+    let is = |condition: &str, expected: bool| {
+        let text = format!(
+            "MOVE 1 TO D D2 N I MOVE 1.1 TO F ADD 100000000 TO B IF {condition} DISPLAY 'YES' ELSE DISPLAY 'NO'."
+        );
+        assert_eq!(outcome(&source(FLOATS, &text), Dialect::GnuCobol, b""), if expected { "YES\n" } else { "NO\n" }, "{condition}");
+    };
+    for (other, is_same) in [("D2", true), ("N", true), ("1.0", true), ("1", false), ("I", false), ("(D2 + 0)", false)] {
+        is(&format!("D = {other}"), is_same);
+        is(&format!("{other} = D"), is_same);
+        is(&format!("D > {other}"), !is_same);
+        is(&format!("D < {other}"), false);
+        is(&format!("{other} < D"), !is_same);
+    }
+    is("F = 1.1", true);
+    is("F = F2", true);
+    is("F POSITIVE AND D NOT NEGATIVE AND GF = ZERO", true);
+}
+
+#[test]
+fn what_floating_point_cannot_do() {
+    let refused = |statement: &str, expected: &str| {
+        let errors = lowered(&source(FLOATS, statement), Dialect::GnuCobol).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{statement}: {errors:?}");
+    };
+    refused("MOVE D TO X.", "not supported: this MOVE to X");
+    refused("MOVE X TO D.", "not supported: this MOVE to D");
+    refused("MOVE G TO D.", "not supported: this MOVE to D");
+    refused("MOVE SPACES TO D.", "not supported: this MOVE to D");
+    refused("COMPUTE D ROUNDED = 1 / 3.", "not supported: ROUNDED for D");
+    refused("DIVIDE D BY 3 GIVING I REMAINDER J.", "not supported: REMAINDER in floating point");
+    refused("COMPUTE I = FUNCTION MAX(D 1).", "not supported: a function of D");
+    refused("IF D NUMERIC DISPLAY 'NO'.", "not supported: a class condition for D");
+    refused("IF D = X DISPLAY 'NO'.", "only an integer with USAGE DISPLAY can be compared with characters");
+    refused("ACCEPT D.", "not supported: ACCEPT for D");
+    refused("STRING D DELIMITED SIZE INTO X.", "D has to be an integer with USAGE DISPLAY here");
+    refused("DISPLAY D(1:2).", "D has no characters to take a part of");
+    let errors = lowered(&source(FLOATS, "DISPLAY D."), Dialect::Ibm).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: D has USAGE Double")), "{errors:?}");
+}
+
 /// GLOBAL files and declaratives, with files whose names start with `@`.
 const GLOBAL_FILES: &str = r#"IDENTIFICATION DIVISION.
 PROGRAM-ID. M.

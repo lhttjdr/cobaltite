@@ -20,8 +20,8 @@ use cobaltite_ir::{
 use cobaltite_runtime::files::OpenMode;
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{
-    class_test, compare, display, figurative_bytes, move_to, Arithmetic, Decimal, Exact, Fault, Figurative, Form, Kind,
-    Source,
+    class_test, compare, compare_floating, display, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Decimal,
+    Exact, Fault, Figurative, Form, Kind, Source,
 };
 
 /// Why a program did not come to its end.
@@ -630,6 +630,10 @@ impl<'a> Machine<'a> {
         let bytes = &mut self.memory[range];
         let fits = match &*to.kind {
             Kind::Number(n) => n.put(bytes, number, rounded, checked),
+            Kind::Floating(f) => match f.put(bytes, &number.exact()) {
+                Err(fault) if !checked => return Err(fault.into()),
+                result => result.is_ok(),
+            },
             Kind::Edited(e) => e.put(bytes, number, rounded, checked),
             _ => unreachable!("the target is a number"),
         };
@@ -721,7 +725,7 @@ impl<'a> Machine<'a> {
     fn evaluate(&self, e: &Expression) -> Result1<Decimal> {
         match e {
             Expression::Number(n) => Ok(*n),
-            Expression::Item(p) => self.number(p),
+            Expression::Item(p) if !matches!(&*p.kind, Kind::Floating(_)) => self.number(p),
             _ if self.rules().is_exact => {
                 let exact = self.value_of::<Exact>(e, None)?;
                 exact.decimal().ok_or_else(|| Problem::Text("a number has more than 38 digits".into()))
@@ -734,7 +738,14 @@ impl<'a> Machine<'a> {
     fn value_of<N: Arithmetic>(&self, e: &Expression, value: Option<&N>) -> Result1<N> {
         Ok(match e {
             Expression::Number(n) => (*n).into(),
-            Expression::Item(p) => self.number(p)?.into(),
+            Expression::Item(p) => match &*p.kind {
+                Kind::Floating(f) => {
+                    let bytes = &self.memory[self.range(p)?];
+                    let number = f.get(bytes).map_err(|_| not_a_number(&p.name, bytes))?;
+                    N::of_exact(number).ok_or(Problem::Fault(Fault::TooLarge))?
+                }
+                _ => self.number(p)?.into(),
+            },
             Expression::Value(_) => value.expect("is only used after something was computed").clone(),
             Expression::Function(f) => self.number_function(f)?.into(),
             Expression::Negate(e) => self.value_of(e, value)?.opposite(),
@@ -751,11 +762,41 @@ impl<'a> Machine<'a> {
     }
 
     fn order(&self, a: &Expression, b: &Expression) -> Result1<std::cmp::Ordering> {
-        let is_simple = |e: &Expression| matches!(e, Expression::Number(_) | Expression::Item(_));
+        if let Some(order) = self.floating_order(a, b)? {
+            return Ok(order);
+        }
+        let is_simple = |e: &Expression| match e {
+            Expression::Item(p) => !matches!(&*p.kind, Kind::Floating(_)),
+            _ => matches!(e, Expression::Number(_)),
+        };
         if self.rules().is_exact && !(is_simple(a) && is_simple(b)) {
             return Ok(self.value_of::<Exact>(a, None)?.order(&self.value_of(b, None)?));
         }
         Ok(self.evaluate(a)?.compare(self.evaluate(b)?))
+    }
+
+    /// How two items or literals compare if one of them is in floating point.
+    /// It does not have to be the same as another one, nor as a number with
+    /// decimals. Those with none are compared as usual, and so is all which
+    /// is computed.
+    fn floating_order(&self, a: &Expression, b: &Expression) -> Result1<Option<std::cmp::Ordering>> {
+        let is_floating = |e: &Expression| matches!(e, Expression::Item(p) if matches!(&*p.kind, Kind::Floating(_)));
+        let has_decimals = |e: &Expression| match e {
+            Expression::Number(n) => n.scale > 0,
+            Expression::Item(p) => matches!(&*p.kind, Kind::Number(n) if n.scale > 0),
+            _ => false,
+        };
+        let is_meant = |e| is_floating(e) || has_decimals(e);
+        if !(is_floating(a) || is_floating(b)) || !is_meant(a) || !is_meant(b) {
+            return Ok(None);
+        }
+        let value = |e| Ok::<_, Problem>(nearest_to_zero(&self.value_of::<Exact>(e, None)?));
+        let (x, y) = (value(a)?, value(b)?);
+        // A literal is always the second one.
+        Ok(Some(match a {
+            Expression::Number(_) => compare_floating(y, x).reverse(),
+            _ => compare_floating(x, y),
+        }))
     }
 
     fn condition(&self, c: &Condition) -> Result1<bool> {

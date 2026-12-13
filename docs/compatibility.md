@@ -172,6 +172,13 @@ leaves it out, and puts 16 in `SORT-RETURN`.
 `SORT` always keeps the order of records and of occurrences which have the same
 keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`.
 
+`COMP-1` and `COMP-2` are the binary numbers of GnuCOBOL. Those of the mainframe are
+hexadecimal: other numbers can be kept in them, and the bytes are not the same. So
+programs with them are refused for IBM. cobc 3.2 also takes two of them for the same
+if they differ by less than a ten millionth, as does a number with decimals, but not
+an integer or an expression; this is followed. What `ROUNDED` does to them there is
+not: it makes 1 / 1000 a little more than 0.001.
+
 A declarative which is needed again before it has come to its end, as it has an
 error itself, ends the program with an error too. COBOL does not define that;
 GnuCOBOL executes it again. For IBM the program goes on after a declarative also if
@@ -208,7 +215,8 @@ file with `ACCESS DYNAMIC`.
 | Intrinsic functions for characters, dates, integers, `NUMVAL`, `SUM`, `MAX` and the like | ✔ |
 | Other intrinsic functions, such as `SQRT` | ✘ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items | ✔ |
-| `COMP-1`, `COMP-2`, national items, pointers | ✘ |
+| `COMP-1`, `COMP-2` | ✔ for GnuCOBOL, but not in functions, nor with `ROUNDED` or `REMAINDER` |
+| National items, pointers | ✘ |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
 | `OCCURS DEPENDING ON` with something after it or within a table | ✘ |
 | `GLOBAL` data, files and declaratives | ✔ |
