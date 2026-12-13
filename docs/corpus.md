@@ -47,4 +47,9 @@ Files which are not whole programs were left out.
 
 The rules of GnuCOBOL are also tried on the programs in its test suite
 (`tests/testsuite.src/*.at` in the source of GnuCOBOL 3.2): the parts `AT_DATA`
-for which `AT_CHECK` expects the compiler to return 0, 1257 programs.
+for which `AT_CHECK` expects the compiler to return 0, 1257 programs. With cobc on
+the path, this lists what `check` reports in those which it does compile:
+
+    cargo run -p cobaltite-semantics --example compare_cobc -- --names <folder>/*.at
+
+The programs get the options and copybooks which they have in the test suite.

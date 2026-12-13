@@ -21,6 +21,15 @@ Measured with cobc 3.2 (`-std=default`). Other compilers have not been tried.
 - `USAGE` of a group around the item does not count. `SIGN` counts if the type is
   elementary, but not for the items in a type which is a group.
 - `DEPENDING ON` a name in the type works while there is one item of that type.
+- `SAME AS A OF B` is needed where `A` alone is ambiguous.
+- Refused, and reported by `cobaltite check`: `PICTURE`, `USAGE`, `SIGN`,
+  `SYNCHRONIZED`, `JUSTIFIED` and `BLANK WHEN ZERO` next to one of these clauses, a
+  `VALUE` if the type itself has one, and entries below such an item. `OCCURS`,
+  `REDEFINES`, `GLOBAL` and `EXTERNAL` are allowed, and a `VALUE` if only an item in
+  the type has one. Where the rules are not those of GnuCOBOL (`types.add-to-types`
+  in a rule file), these reports are uncertain.
+- Not reported: cobc also refuses a level 66 or 88 right after such an item, with a
+  message about a missing `PICTURE`.
 
 ## In the model
 
