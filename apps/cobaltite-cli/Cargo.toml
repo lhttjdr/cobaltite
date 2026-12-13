@@ -10,6 +10,10 @@ name = "cobaltite"
 path = "src/main.rs"
 
 [dependencies]
+anstream = "1"
+anstyle = "1"
+cobaltite-api = { path = "../../crates/cobaltite-api" }
+cobaltite-backend = { path = "../../crates/cobaltite-backend" }
 cobaltite-core = { path = "../../crates/cobaltite-core" }
 cobaltite-cobol = { path = "../../crates/cobaltite-cobol" }
 cobaltite-copybooks = { path = "../../crates/cobaltite-copybooks" }
@@ -18,7 +22,11 @@ cobaltite-interp = { path = "../../crates/cobaltite-interp" }
 cobaltite-ir = { path = "../../crates/cobaltite-ir" }
 cobaltite-java = { path = "../../crates/cobaltite-java" }
 cobaltite-parser = { path = "../../crates/cobaltite-parser" }
+cobaltite-project = { path = "../../crates/cobaltite-project" }
 cobaltite-rules = { path = "../../crates/cobaltite-rules" }
 cobaltite-semantics = { path = "../../crates/cobaltite-semantics" }
 cobaltite-xpath = { path = "../../crates/cobaltite-xpath" }
 sha2 = "0.10"
+
+[dev-dependencies]
+cobaltite-terminal = { path = "../../crates/cobaltite-terminal" }

@@ -17,7 +17,7 @@ use cobaltite_xpath::Mode;
 use crate::convert::{self, Retained};
 use crate::grammars::GrammarCache;
 use crate::index;
-use crate::parser::{GrammarParser, ParseOptions, Parser, PreprocessingParser};
+use crate::parser::{GrammarParser, ParseOptions, ParseOutcome, Parser, PreprocessingParser};
 
 #[derive(Default)]
 pub struct Session {
@@ -93,7 +93,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
 }
 
 /// The rules which the settings ask for.
-pub(crate) fn rules(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
+pub fn rules(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
     if settings.rules.is_empty() {
         return Ok(Rules::of(match settings.dialect {
             Dialect::Ibm => rules::Dialect::Ibm,
@@ -177,6 +177,14 @@ impl Session {
             elapsed_ms: started.elapsed().as_millis() as u64,
         };
         Ok(Parsed { result, retained: c.retained })
+    }
+
+    /// Parses a file, without preparing anything to show it.
+    pub fn outcome(&mut self, path: &str, settings: &ParserSettings) -> Result<ParseOutcome, ApiError> {
+        // Copybooks are read with the same encoding, which this sets.
+        let text = read_source(path, settings)?;
+        let opts = options(path, &text, settings)?;
+        Ok(self.parser(settings)?.parse(&text, path, &opts))
     }
 
     /// Parses an SQL statement, as it would be in a program. Gives the tree of

@@ -5,6 +5,7 @@ mod java;
 mod probe;
 mod run;
 mod sql;
+mod terminal;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -97,6 +98,13 @@ Commands:
                                    value of each, how it is known, and the file
                                    it is from.
   help                             Show this text.
+
+Options for run, ir and sql:
+  --project <folder>               Read the sources as the cobaltite.toml in the
+                                   folder says, also where it has other settings
+                                   for some of the files. Without one, settings
+                                   are found by a look at the files. Not together
+                                   with the options which tell the same.
 
 Options for all commands:
   --format <format>                Source format: FIXED (default), FREE,
@@ -210,8 +218,17 @@ struct Options {
     inputs: Vec<PathBuf>,
     /// Print all statements.
     all: bool,
+    /// The folder of the project whose settings are for the sources.
+    project: Option<PathBuf>,
     args: Vec<String>,
 }
+
+/// The options which a project has settings for.
+const READING: &[&str] = &[
+    "--format", "--free-format", "--variable-format", "--fixed-format", "--preprocess", "-I", "--copybook-path", "--sql",
+    "--transaction", "-D", "--define", "--tab-length", "-tab-length", "--tab-stops", "-tab-stops", "--encoding",
+    "--word-length", "--grammars", "--dialect", "--rules", "--strict",
+];
 
 fn parse_args(args: &[String]) -> Result<Options, String> {
     let mut o = Options {
@@ -234,11 +251,14 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         transactions: HashMap::new(),
         inputs: Vec::new(),
         all: false,
+        project: None,
         words: Default::default(),
         args: Vec::new(),
     };
     let mut storage = Some(cobaltite_semantics::Dialect::default());
     let (mut rules, mut has_syntax): (Vec<String>, bool) = (Vec::new(), false);
+    // What --project tells as well.
+    let mut reading: Option<&str> = None;
     let mut i = 0;
     let value = |i: &mut usize, name: &str| -> Result<String, String> {
         *i += 1;
@@ -246,6 +266,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     };
     while i < args.len() {
         let a = args[i].as_str();
+        if READING.contains(&a) {
+            reading = Some(a);
+        }
         match a {
             "--format" => {
                 let v = value(&mut i, a)?;
@@ -318,6 +341,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             }
             "--input" => o.inputs.push(PathBuf::from(value(&mut i, a)?)),
             "--all" => o.all = true,
+            "--project" => o.project = Some(PathBuf::from(value(&mut i, a)?)),
             "--rules" => rules.extend(value(&mut i, a)?.split(',').map(|r| r.trim().to_string())),
             "--strict" => o.strict = true,
             "--no-hash" => o.hash = false,
@@ -325,6 +349,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             _ => o.args.push(a.to_string()),
         }
         i += 1;
+    }
+    if let Some(a) = reading.filter(|_| o.project.is_some()) {
+        return Err(format!("{a} cannot be used together with --project, which tells how to read the sources."));
     }
     o.storage_known = storage.is_some();
     o.rules = Rules::of(storage.unwrap_or(match o.syntax.name {
@@ -413,6 +440,10 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql") {
+        eprintln!("--project is only for run, ir and sql.");
+        return ExitCode::from(2);
+    }
     match command.as_str() {
         "parse" => cmd_parse(&o),
         "query" => cmd_query(&o),

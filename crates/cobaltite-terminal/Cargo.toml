@@ -1,0 +1,10 @@
+[package]
+name = "cobaltite-terminal"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version = "1.91"
+description = "Runs a program in a pseudoterminal: ConPTY on Windows, a PTY elsewhere."
+
+[dependencies]
+portable-pty = "0.9"

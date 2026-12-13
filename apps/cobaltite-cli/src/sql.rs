@@ -44,7 +44,7 @@ fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
         eprintln!("{e}");
         ExitCode::from(2)
     })?;
-    report_assumed(&o.rules);
+    report_assumed(&all);
 
     let mut code = ExitCode::SUCCESS;
     let mut runs = Vec::new();
