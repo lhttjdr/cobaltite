@@ -1,0 +1,407 @@
+//! Executes the programs of the COBOL 85 test suite (CCVS85, by NIST) with
+//! `cobaltite run`. They test themselves, and write a report with how many of
+//! their tests passed. That is compared with the tables in `tests/nist`, so
+//! that nothing gets worse unnoticed. A table tells what happens now, not what
+//! should: that is no failed tests, and no program which is refused.
+//!
+//! By default only a few programs are executed, as debug builds are slow:
+//!
+//!     COBALTITE_GOLDEN=full cargo test --release -p cobaltite-cli --test nist -- --nocapture
+//!
+//! executes all of them. `COBALTITE_NIST=NC,IC101A` executes those whose names
+//! start like that. With `COBALTITE_NIST_UPDATE=1` the rows of what is executed
+//! are written to the tables instead of compared.
+//!
+//! The reports, and why programs were refused, are left in
+//! `target/tmp/nist/<dialect>`.
+//!
+//! The suite is not part of this repository, because its licence is not clear. It
+//! is taken from the Java project, found via `KOOPA_JAVA` or as a `koopa` folder
+//! next to one of this crate's ancestors.
+//!
+//! Left out are the communication facility (CM), which later standards do not
+//! have, and the programs numbered 300 and 400, which test whether a compiler
+//! flags something and have no results.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+/// What is executed by default: small programs of several modules.
+const SAMPLE: &[&str] = &["IC101A", "IC103A", "IF105A", "IF124A", "NC110M", "NC113M", "NC136A", "SQ103A", "SQ104A"];
+
+/// These use files which the program before them has made. All others start
+/// without any.
+const CONTINUE: &[&str] = &[
+    "IX102A", "IX103A", "IX110A", "IX111A", "IX114A", "IX115A", "IX116A", "IX117A", "IX118A", "IX119A", "IX120A", "IX202A",
+    "IX203A", "OBSQ4A", "OBSQ5A", "RL102A", "RL103A", "RL109A", "RL110A", "RL202A", "RL203A", "RL207A", "RL208A", "RL213A",
+    "SM102A", "SM104A", "SM202A", "SM204A", "SQ203A", "ST102A", "ST103A", "ST105A", "ST107A", "ST110A", "ST111A", "ST113M",
+    "ST114M", "ST116A", "ST117A", "ST120A", "ST121A", "ST123A", "ST124A", "ST126A",
+];
+
+/// How long a program may take, and how much it may write. One which goes wrong
+/// can go on for ever.
+const MOST_TIME: Duration = Duration::from_secs(if cfg!(debug_assertions) { 600 } else { 120 });
+const MOST_BYTES: u64 = 64 << 20;
+
+const HEADER: &str = "program\toutcome\tpassed\tfailed\tdeleted\tinspect";
+
+/// The text for a placeholder such as `XXXXX055`, by its number. What is not listed is the
+/// name of a file.
+fn replacement(number: &str, dialect: &str) -> String {
+    let text = match number {
+        "047" => "LIB1",
+        "048" => "LIB2",
+        "051" if dialect == "IBM" => "UPSI-0",
+        "052" if dialect == "IBM" => "UPSI-1",
+        "051" => "SWITCH-1",
+        "052" => "SWITCH-2",
+        "055" => "\"REPORT\"",
+        "056" => "SYSOUT",
+        "057" => "SYSIN",
+        // The characters of COBOL in the order of ASCII, with $ for the quote.
+        "063" => "\" $$()*+,-./0123456789;<=>ABCDEFGHIJKLMNOPQRSTUVWXYZ\"",
+        "064" => "\"ZYXWVUTSRQPONMLKJIHGFEDCBA>=<;9876543210/.-,+*)($$ \"",
+        "065" => "1000",
+        "067" => "64000",
+        "070" => "STANDARD-1",
+        "073" => "C01",
+        // For VALUE OF.
+        "074" => "FILE-LABEL",
+        "081" => "\"12345678\"",
+        "082" | "083" => "COBALTITE",
+        "084" => "OMITTED",
+        "090" => "\"A\"",
+        "091" => "\"D\"",
+        _ => return format!("\"XXXXX{number}\""),
+    };
+    text.to_string()
+}
+
+/// A source as the suite's own program, EXEC85, extracts it. A letter in column 7
+/// marks optional code: A is for compilers which have switches, and B for those
+/// which do not. C is for clauses which have no effect, such as `VALUE OF`,
+/// and is left out, as it is by default. D are debugging lines.
+///
+/// In the copy of the Java project the statements of an IF in SQ109M and SQ110M
+/// are comments. The next IF then belongs to it, and the program does not end.
+fn extracted(program: &str, text: &str, dialect: &str) -> String {
+    let mut result = String::with_capacity(text.len());
+    for line in text.lines() {
+        // The last columns are only an identification.
+        let line = line.get(..72).unwrap_or(line);
+        let line = match line.as_bytes().get(6) {
+            Some(b'B' | b'C') => continue,
+            Some(b'A') => format!("{} {}", &line[..6], &line[7..]),
+            Some(b'*') if matches!(program, "SQ109M" | "SQ110M") && is_reel_statement(line) => {
+                format!("{} {}", &line[..6], &line[7..])
+            }
+            _ => line.to_string(),
+        };
+        // The letter before the number tells whether the file is needed later.
+        let number = line.get(11..19).and_then(|t| t.strip_prefix("XXXX")?.get(1..));
+        let number = number.filter(|n| n.bytes().all(|b| b.is_ascii_digit()));
+        match number {
+            Some(number) if line.as_bytes()[6] == b' ' => {
+                let stop = if line[19..].starts_with('.') { "." } else { "" };
+                let line = format!("{}{}{stop}", &line[..11], replacement(number, dialect));
+                assert!(line.len() <= 72, "too long: {line}");
+                result += &line;
+            }
+            _ => result += &line,
+        }
+        result.push('\n');
+    }
+    result
+}
+
+fn is_reel_statement(line: &str) -> bool {
+    line.contains("ADD 1 TO REELUNIT-NUMBER") || line.contains("CLOSE SQ-FS")
+}
+
+/// The programs it has a CALL of.
+fn calls(text: &str) -> BTreeSet<String> {
+    let code: Vec<&str> = text.lines().filter(|l| l.as_bytes().get(6) == Some(&b' ')).map(|l| &l[7..]).collect();
+    let code = code.join("\n");
+    let names = code.split("CALL").skip(1).filter_map(|rest| rest.trim_start().strip_prefix('"')?.split('"').next());
+    names.map(String::from).collect()
+}
+
+struct Suite {
+    /// The folder with the extracted sources.
+    sources: PathBuf,
+    /// The programs to execute, those which use the same files together.
+    chains: Vec<Vec<String>>,
+    /// All programs, with those which each calls, directly or not.
+    called: BTreeMap<String, Vec<String>>,
+    dialect: &'static str,
+}
+
+fn suite_folder() -> PathBuf {
+    let bases = match std::env::var("KOOPA_JAVA") {
+        Ok(base) => vec![PathBuf::from(base)],
+        Err(_) => Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().map(|d| d.join("koopa")).collect(),
+    };
+    let mut folders = bases.into_iter().map(|b| b.join("testsuite/cobol85"));
+    folders.find(|d| d.is_dir()).expect("cannot find the Java koopa project; set KOOPA_JAVA")
+}
+
+impl Suite {
+    fn extract(work: &Path, dialect: &'static str) -> Suite {
+        let sources = work.join("sources");
+        for library in ["LIB1", "LIB2"] {
+            fs::create_dir_all(sources.join(library)).unwrap();
+        }
+        let mut direct = BTreeMap::new();
+        for entry in fs::read_dir(suite_folder()).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_str().unwrap().to_uppercase();
+            let Some((program, extension)) = name.split_once('.') else { continue };
+            if extension == "DAT" {
+                // Without the lines which the suite marks its parts with.
+                let text = fs::read_to_string(&path).unwrap();
+                let lines = text.lines().filter(|l| !l.starts_with("      *"));
+                fs::write(sources.join(&name), lines.map(|l| format!("{l}\n")).collect::<String>()).unwrap();
+                continue;
+            }
+            if !matches!(extension, "CBL" | "CPY") {
+                continue;
+            }
+            let text = extracted(program, &fs::read_to_string(&path).unwrap(), dialect);
+            // Two libraries have a text of the same name.
+            let target = match name.as_str() {
+                "ALTLB.CPY" => "LIB1/ALTLB.CPY",
+                "ALTL1.CPY" => "LIB2/ALTLB.CPY",
+                name => name,
+            };
+            fs::write(sources.join(target), &text).unwrap();
+            if extension == "CBL" {
+                direct.insert(program.to_string(), calls(&text));
+            }
+        }
+        let mut called = BTreeMap::new();
+        for program in direct.keys() {
+            let mut all = vec![program.clone()];
+            let mut i = 0;
+            while i < all.len() {
+                for name in &direct[&all[i]] {
+                    if direct.contains_key(name) && !all.contains(name) {
+                        all.push(name.clone());
+                    }
+                }
+                i += 1;
+            }
+            called.insert(program.clone(), all.split_off(1));
+        }
+        let subprograms: BTreeSet<&String> = called.values().flatten().collect();
+        let mut chains: Vec<Vec<String>> = Vec::new();
+        for program in called.keys().filter(|p| !subprograms.contains(p)) {
+            if program == "EXEC85" || program.starts_with("CM") || matches!(program.as_bytes()[2], b'3' | b'4') {
+                continue;
+            }
+            match chains.last_mut() {
+                Some(chain) if CONTINUE.contains(&program.as_str()) => chain.push(program.clone()),
+                _ => chains.push(vec![program.clone()]),
+            }
+        }
+        Suite { sources, chains, called, dialect }
+    }
+
+    /// Executes it in the folder. Gives its row, and what it was refused for.
+    fn execute(&self, program: &str, folder: &Path) -> (String, String) {
+        let file = |name: &str, extension: &str| folder.join(format!("{name}.{extension}"));
+        let source = |name: &str| self.sources.join(format!("{name}.CBL"));
+        let input = File::open(self.sources.join(format!("{program}.DAT"))).map_or_else(|_| Stdio::null(), Stdio::from);
+        let mut child = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+            .args(["run", "--dialect", self.dialect, "--preprocess", "-I"])
+            .arg(&self.sources)
+            .arg(source(program))
+            .args(self.called[program].iter().map(|p| source(p)))
+            .current_dir(folder)
+            .stdin(input)
+            .stdout(File::create(file(program, "out")).unwrap())
+            .stderr(File::create(file(program, "err")).unwrap())
+            .spawn()
+            .unwrap();
+        let start = Instant::now();
+        let status = loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                break Some(status);
+            }
+            let size: u64 = fs::read_dir(folder).unwrap().flatten().filter_map(|e| Some(e.metadata().ok()?.len())).sum();
+            if start.elapsed() > MOST_TIME || size > MOST_BYTES {
+                child.kill().unwrap();
+                child.wait().unwrap();
+                break None;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        let outcome = match status.map(|s| s.code()) {
+            Some(Some(0)) => "ended",
+            Some(Some(1)) => "refused",
+            Some(_) => "failed",
+            None => "endless",
+        };
+        let report = folder.join("REPORT");
+        let text = fs::read(&report).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+        if report.exists() {
+            fs::rename(&report, file(program, "report")).unwrap();
+        }
+        let errors = String::from_utf8_lossy(&fs::read(file(program, "err")).unwrap()).into_owned();
+        let [passed, failed, deleted, inspect] = counts(&text);
+        (format!("{program}\t{outcome}\t{passed}\t{failed}\t{deleted}\t{inspect}"), errors)
+    }
+}
+
+/// How many tests passed, failed, were left out, and have to be looked at.
+fn counts(report: &str) -> [usize; 4] {
+    let mut counts = [0; 4];
+    for line in report.lines() {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let (n, i) = match words[..] {
+            [n, "OF", _, "TESTS", "WERE", ..] => (n, 0),
+            [n, "TEST(S)", "FAILED", ..] => (n, 1),
+            [n, "TEST(S)", "DELETED", ..] => (n, 2),
+            [n, "TEST(S)" | "TESTS", "REQUIRE", ..] => (n, 3),
+            _ => continue,
+        };
+        // Or else "NO".
+        counts[i] += n.parse().unwrap_or(0);
+    }
+    counts
+}
+
+/// The messages without where they are, and with N for numbers, so that they
+/// can be counted.
+fn summary(errors: &BTreeMap<String, String>) -> String {
+    let mut programs: BTreeMap<String, BTreeSet<&str>> = BTreeMap::new();
+    for (program, text) in errors {
+        for line in text.lines() {
+            let message = line.split_once(": ").map_or(line, |(_, m)| m);
+            let mut general = String::new();
+            for c in message.chars() {
+                match c {
+                    '0'..='9' if general.ends_with('N') => {}
+                    '0'..='9' => general.push('N'),
+                    c => general.push(c),
+                }
+            }
+            programs.entry(general).or_default().insert(program);
+        }
+    }
+    let mut all: Vec<_> = programs.into_iter().collect();
+    all.sort_by_key(|(_, p)| std::cmp::Reverse(p.len()));
+    let line = |(message, p): (String, BTreeSet<&str>)| {
+        let some: Vec<&str> = p.iter().take(5).copied().collect();
+        format!("{}\t{message}\t{}\n", p.len(), some.join(" "))
+    };
+    all.into_iter().map(line).collect()
+}
+
+/// The sums for each module.
+fn print_totals(dialect: &str, rows: &BTreeMap<String, String>) {
+    let mut modules: BTreeMap<&str, [usize; 9]> = BTreeMap::new();
+    for (program, row) in rows {
+        let columns: Vec<&str> = row.split('\t').collect();
+        let outcome = ["ended", "refused", "failed", "endless"].iter().position(|o| *o == columns[1]).unwrap();
+        for module in [&program[..2], "all"] {
+            let sums = modules.entry(module).or_default();
+            sums[0] += 1;
+            sums[1 + outcome] += 1;
+            for (sum, n) in sums[5..].iter_mut().zip(&columns[2..]) {
+                *sum += n.parse::<usize>().unwrap();
+            }
+        }
+    }
+    println!("{dialect:8}| programs  ended refused  failed endless | passed failed deleted inspect");
+    for (module, s) in modules {
+        println!(
+            "{module:8}| {:8} {:6} {:7} {:7} {:7} | {:6} {:6} {:7} {:7}",
+            s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8]
+        );
+    }
+}
+
+fn check(dialect: &'static str) {
+    let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join("nist").join(dialect);
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let suite = Suite::extract(&work, dialect);
+
+    let full = std::env::var("COBALTITE_GOLDEN").is_ok_and(|v| v == "full");
+    let chosen = std::env::var("COBALTITE_NIST").ok();
+    let is_chosen = |program: &String| match &chosen {
+        Some(names) => names.split(',').any(|n| program.starts_with(n)),
+        None => full || SAMPLE.contains(&program.as_str()),
+    };
+    // The earlier programs of a chain are needed too, for their files.
+    let chains: Vec<&[String]> =
+        suite.chains.iter().filter_map(|c| Some(&c[..=c.iter().rposition(is_chosen)?])).collect();
+    assert!(!chains.is_empty(), "there are no such programs");
+
+    let next = Mutex::new(chains.iter());
+    let results = Mutex::new((BTreeMap::new(), BTreeMap::new()));
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
+            scope.spawn(|| loop {
+                let Some(chain) = next.lock().unwrap().next() else { break };
+                let folder = work.join(&chain[0]);
+                fs::create_dir(&folder).unwrap();
+                for program in *chain {
+                    let (row, errors) = suite.execute(program, &folder);
+                    let mut results = results.lock().unwrap();
+                    results.0.insert(program.clone(), row);
+                    results.1.insert(program.clone(), errors);
+                }
+                for entry in fs::read_dir(&folder).unwrap().flatten() {
+                    if entry.file_name().to_string_lossy().starts_with("XXXXX") {
+                        let _ = fs::remove_file(entry.path());
+                    }
+                }
+            });
+        }
+    });
+    let (rows, errors) = results.into_inner().unwrap();
+    fs::write(work.join("messages.tsv"), summary(&errors)).unwrap();
+    print_totals(dialect, &rows);
+
+    let table = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/nist/{dialect}.tsv"));
+    let text = fs::read_to_string(&table).unwrap_or_default();
+    let mut expected: BTreeMap<String, String> =
+        text.lines().skip(1).map(|l| (l.split('\t').next().unwrap().to_string(), l.to_string())).collect();
+    if std::env::var("COBALTITE_NIST_UPDATE").is_ok_and(|v| v == "1") {
+        expected.extend(rows);
+        expected.retain(|program, _| suite.chains.iter().flatten().any(|p| p == program));
+        let lines: String = expected.values().map(|r| format!("{r}\n")).collect();
+        fs::write(&table, format!("{HEADER}\n{lines}")).unwrap();
+        return;
+    }
+    let none = String::from("nothing");
+    let differences: Vec<String> = rows
+        .iter()
+        .map(|(program, row)| (expected.get(program).unwrap_or(&none), row))
+        .filter(|(expected, row)| expected != row)
+        .map(|(expected, row)| format!("expected {expected}\n     got {row}"))
+        .collect();
+    assert!(
+        differences.is_empty(),
+        "{} of {} programs differ ({HEADER}):\n{}\nSee {}. If this is better than before, update the table with COBALTITE_NIST_UPDATE=1.",
+        differences.len(),
+        rows.len(),
+        differences.join("\n"),
+        work.display()
+    );
+}
+
+#[test]
+fn by_the_rules_of_ibm() {
+    check("IBM");
+}
+
+#[test]
+fn by_the_rules_of_gnucobol() {
+    check("GC");
+}

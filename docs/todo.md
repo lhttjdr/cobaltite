@@ -132,8 +132,54 @@ refused with an error. Still missing, with what is probably needed most first:
 ## Before publishing
 
 - Find out whether the test data may be distributed: the licence of the COBOL 85
-  test suite is not clear. The same for the built-in copybooks.
+  test suite is not clear, and its reports say "NOT FOR DISTRIBUTION" and "COPYRIGHT
+  1985". Two of its programs are in `crates/cobaltite-cobol/tests/data`. The same for the built-in copybooks.
 - Keep the attribution to Koopa and its licence.
+
+## The COBOL 85 test suite
+
+`apps/cobaltite-cli/tests/nist.rs` executes the programs of the suite. How to call it
+is at its top, and the results are in the tables next to it, in `tests/nist`. Of 397
+programs 209 come to their end, 185 are refused, and 3 fail only because the program
+which makes their file is refused.
+
+Wrong results, without any message. cobc 3.2 does as the tests expect:
+
+- `PROGRAM COLLATING SEQUENCE` is ignored (NC215A, NC219A).
+- `SAME RECORD AREA` is ignored, the files do not share their record (IX205A, IX206A,
+  ST131A).
+- `PIC ABA`, with only `A` and `B`, is not edited: `DEF` is stored as it is, not as
+  `D E` (NC114M).
+
+Not clear: `FUNCTION REM(3 / 2, .75)` gives 0.25 by the rules of IBM, as 3 / 2 has no
+decimals there, and the test expects 0 (IF133A). Look up whether that rule holds for
+arguments of functions.
+
+What programs are refused for most. The numbers are of programs with `IBM`, and many
+have more than one reason:
+
+| Reason | Programs |
+| --- | --- |
+| Declaratives | 82 |
+| Intrinsic functions, or arguments of them | 19 |
+| `ALTER` | 12 |
+| `CLOSE` with `REEL`, `UNIT`, `LOCK` or `NO REWIND` | 12 |
+| `SEARCH` | 11 |
+| `COPY`, see below | 10 |
+| `CORRESPONDING` | 6 |
+| `SELECT OPTIONAL` | 6 |
+| `EXTERNAL` and `GLOBAL` | 5 |
+| Switches, such as `UPSI-0` | 4 |
+| `LINAGE` | 4 |
+
+Two of them are mistakes rather than something missing:
+
+- `COPY` in the procedure division or an `FD` is refused even if `--preprocess` has put
+  the text in its place, and so is `REPLACE` (SM208A). The semantic model passes over
+  such a `COPY` elsewhere in the data division (`was_expanded` in
+  `crates/cobaltite-semantics/src/build.rs`), `cobaltite-ir` does not.
+- `T (I +1)` has two subscripts, `I` and `+1`, as there is no space after the sign. It is
+  taken for `I + 1` (NC134A, NC139A).
 
 ## Execute more of COBOL
 
