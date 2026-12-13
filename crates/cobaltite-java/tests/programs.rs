@@ -443,3 +443,28 @@ fn what_is_refused() {
     // Everything which is not supported is found at once.
     refused(N, "CALL 'X'. STRING 'A' X INTO X.", "STRING into X");
 }
+
+/// COPY is still in the tree after preprocessing.
+#[test]
+fn copybooks() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-java-copybooks-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("SHOWS.cpy"), "DISPLAY 'copied'.\n").unwrap();
+    let config = cobaltite_parser::ParserConfig {
+        format: cobaltite_parser::SourceFormat::FREE,
+        preprocessing: true,
+        copybook_paths: vec![folder.clone()],
+        ..Default::default()
+    };
+    let parser = cobaltite_parser::CobolParser::new(config).unwrap();
+    let translated = |copybook: &str| {
+        let results = parser.parse_string(&common::source("COPIES", "", &format!("COPY {copybook}.\nSTOP RUN.")));
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
+        let classes = cobaltite_java::translate(&[&model], common::options(Default::default()));
+        classes.map(|c| c[0].source.clone()).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+    };
+    let shows = translated("SHOWS").unwrap();
+    assert!(shows.contains("copied"), "{shows}");
+    assert!(translated("MISSING").is_err_and(|e| e[0].contains("COPY MISSING")));
+    std::fs::remove_dir_all(&folder).unwrap();
+}

@@ -35,9 +35,10 @@ pub(crate) fn is_text(t: &TokenRef) -> bool {
         && !matches!(t.text().trim(), "" | "," | ";" | ".")
 }
 
-/// The child nodes which have some text.
+/// The child nodes which have some text, without statements which the
+/// preprocessor has applied, such as COPY.
 pub(crate) fn nodes(node: &Tree) -> Vec<Rc<Tree>> {
-    node.children().into_iter().filter(|c| c.is_node() && !text_of(c).is_empty()).collect()
+    node.children().into_iter().filter(|c| c.is_node() && !c.is_applied() && !text_of(c).is_empty()).collect()
 }
 
 pub(crate) fn upper(node: &Tree) -> String {

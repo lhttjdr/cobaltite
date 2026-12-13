@@ -725,6 +725,15 @@ impl<'g> Parse<'g> {
         true
     }
 
+    /// Which of these rules, or names given with `name: ..`, is the innermost one.
+    pub fn innermost<'n>(&self, names: &[&'n str]) -> Option<&'n str> {
+        self.asked_stack.set(true);
+        frames(&self.head).find_map(|f| match f.item {
+            FrameItem::Parser(p) => names.iter().copied().find(|n| self.grammars.is_matching(p, n)),
+            _ => None,
+        })
+    }
+
     /// The name of the innermost scoped rule.
     pub fn scope_name(&self) -> Option<&str> {
         self.asked_stack.set(true);

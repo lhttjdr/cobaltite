@@ -111,6 +111,7 @@ impl Replace {
             // grammar.
             return false;
         };
+        replace.set_applied();
         self.pending.push_back(Data::Tree(replace.clone()));
         self.pending.push_back(Data::from(data));
         self.pending.extend(line.drain(..));

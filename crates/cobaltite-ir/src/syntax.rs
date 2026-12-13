@@ -35,9 +35,10 @@ pub(crate) enum Part {
     Word(String),
 }
 
+/// Without statements which the preprocessor has applied, such as COPY.
 pub(crate) fn parts(node: &Tree) -> Vec<Part> {
     let mut out = Vec::new();
-    for c in node.children() {
+    for c in node.children().into_iter().filter(|c| !c.is_applied()) {
         if let Some(t) = c.token() {
             if is_text(t) {
                 out.push(Part::Word(t.text().to_uppercase()));

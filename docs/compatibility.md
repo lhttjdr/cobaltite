@@ -171,7 +171,8 @@ They are compared with the parameter only where it is known how they are passed:
 
 ## Executing programs
 
-`cobaltite run` refuses a program with anything which is not supported. It follows the
+`cobaltite run` refuses a program with anything which is not supported, except that
+it still does [some things](todo.md#the-cobol-85-test-suite) wrong without saying so. It follows the
 rules of `--dialect IBM`, the default, or `--dialect GC`, and refuses the other
 dialects. Those of IBM are from its manuals; those of GnuCOBOL are what cobc 3.2
 does with its default configuration. Where the two differ is listed in
@@ -348,6 +349,7 @@ come back. A note tells of the second.
 | Executing programs for `GC` | GnuCOBOL 3.2, 179 random programs with arithmetic, strings and `SEARCH` | 39,402 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../crates/cobaltite-interp/examples/fuzz_cobc.rs) |
 | Indexed and relative files, `SORT` and `MERGE` for `GC` | GnuCOBOL 3.2, 8 programs written for it | the same, except for the mistakes named above and what is not defined |
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
+| Executing programs for `IBM` and `GC` | COBOL 85 test suite (NIST), 396 programs which test themselves | 316 are executed to the end, with 7,063 tests passed and 21 failed for `IBM`, 7,065 and 19 for `GC`; 79 are refused; [why](todo.md#the-cobol-85-test-suite) |
 | Translating to Java | `cobaltite run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files, 300 with nested programs and shared parameters, 300 with `OCCURS DEPENDING ON`, 300 with records of different lengths; by the rules of `GC` 250 with quotients, and about 100 each with arithmetic, texts, control flow, records and nested programs | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
 
 ## Platforms

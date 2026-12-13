@@ -122,8 +122,59 @@ refused with an error. Still missing, with what is probably needed most first:
 ## Before publishing
 
 - Find out whether the test data may be distributed: the licence of the COBOL 85
-  test suite is not clear. The same for the built-in copybooks.
+  test suite is not clear, and its reports say "NOT FOR DISTRIBUTION" and "COPYRIGHT
+  1985". Two of its programs are in `crates/cobaltite-cobol/tests/data`. The same for the built-in copybooks.
 - Keep the attribution to Koopa and its licence.
+
+## The COBOL 85 test suite
+
+`apps/cobaltite-cli/tests/nist.rs` executes the programs of the suite. How to call it
+is at its top, and the results are in the tables next to it, in `tests/nist`. Of 396
+programs 316 come to their end, 79 are refused, and 1 fails only because the program
+which makes its file is refused (OBSQ4A).
+
+Wrong results, without any message. cobc 3.2 does as the tests expect:
+
+- `PROGRAM COLLATING SEQUENCE` is ignored (NC215A, NC219A).
+- `SAME RECORD AREA` is ignored, the files do not share their record (IX205A, IX206A,
+  ST131A).
+- `PIC ABA`, with only `A` and `B`, is not edited: `DEF` is stored as it is, not as
+  `D E` (NC114M).
+
+Also wrong without a message, in what the parser does before parsing:
+
+- `REPLACING` does not see a word which is continued on the next line as one word, and
+  replaces its parts (SM206A, PST-TEST-006).
+- `REPLACING` does not take the words of debugging lines into account when it looks for
+  a text (SM206A, PST-TEST-009).
+- A literal which is continued by a line with only a quote loses the spaces of that line
+  (SM201A, COPY-TEST-11; also without `COPY`).
+
+Not clear: `FUNCTION REM(3 / 2, .75)` gives 0.25 by the rules of IBM, as 3 / 2 has no
+decimals there, and the test expects 0 (IF133A). In the same way `B / 2` as an argument
+of `SUM` loses its decimals (IF138A). Look up whether that rule holds for
+arguments of functions.
+
+What programs are refused for most. The numbers are of programs with `IBM`, and many
+have more than one reason:
+
+| Reason | Programs |
+| --- | --- |
+| `ALTER` | 12 |
+| `CLOSE` with `REEL`, `UNIT`, `LOCK` or `NO REWIND` | 12 |
+| `USE FOR DEBUGGING` and `DEBUG-ITEM` | 10 |
+| `CORRESPONDING` | 6 |
+| `SELECT OPTIONAL` | 6 |
+| Intrinsic functions, or arguments of them | 5 |
+| Switches, such as `UPSI-0` | 4 |
+| `LINAGE` | 4 |
+| Reports | 4 |
+| Records of different lengths | 4 |
+
+With `COBALTITE_GOLDEN=full`, the test `golden` finds other syntax trees than those of
+Java for IF117A and IF402M, and that K3IOA, K3IOB, K3SNA and K3SNB, which are copybooks,
+are valid now. The sample which is checked by default does not have them. Review them, and
+add them to `tools/golden-parser/*.corrected.tsv` if they are right.
 
 ## Execute more of COBOL
 
@@ -131,9 +182,7 @@ What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. The functions `EXCEPTION-…`, `MODULE-…` and `LOCALE-…`. In an expression as an argument, the `-5` of
-   `MAX(A + 1 -5)` is still subtracted, where cobc takes it for another argument. It is
-   right after an item or a literal.
+1. The functions `EXCEPTION-…`, `MODULE-…` and `LOCALE-…`.
 2. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Find out with a real compiler.
 
