@@ -67,6 +67,11 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   Language Environment, for when the vendor's are not at hand.
 - In English, Japanese and Chinese; light and dark.
 
+### In editors
+
+- A language server, `cobaltite-lsp`: problems while typing, the outline, and go
+  to definition, also into copybooks. See [Language server](#language-server).
+
 ### In progress
 
 Not finished, and may be missing from the version you have:
@@ -228,6 +233,37 @@ npm run tauri build    # make installers, in target/release/bundle
 The Help button in the application explains its features. How they compare with
 those of the Java application is listed in [docs/gui-features.md](docs/gui-features.md).
 
+## Language server
+
+```
+cargo build --release -p cobaltite-lsp
+```
+
+This makes `target/release/cobaltite-lsp`, for editors which support the Language
+Server Protocol. They start it and talk to it on standard input and output. For
+Neovim 0.11 or later, for instance:
+
+```lua
+vim.lsp.config("cobaltite", {
+  cmd = { "/path/to/cobaltite-lsp" },
+  filetypes = { "cobol" },
+  root_markers = { "cobaltite.toml", ".git" },
+})
+vim.lsp.enable("cobaltite")
+```
+
+VS Code needs an extension which starts it; there is none yet.
+
+- Settings come from the nearest `cobaltite.toml` around a file. Without one they
+  are guessed from the files in the folder which is open, as in the application.
+- A problem in a copybook is shown at the `COPY` statement, with a link to it.
+- Go to definition works for data, files, sections and paragraphs, and from
+  `COPY` and `EXEC SQL INCLUDE` to the copybook, but not from `CALL` to a program
+  in another file.
+- Programs see changes to a copybook once it is saved.
+- The whole file is parsed after each change. That is slow for programs of many
+  thousand lines.
+
 ## Grammars
 
 The grammars are `.kg` files, which come from Koopa, in
@@ -279,9 +315,10 @@ The programs are in [apps](apps), and the libraries they are made of in
 | `cobaltite-ir`, `cobaltite-interp`, `cobaltite-runtime` | Executing programs: intermediate representation, interpreter, arithmetic and `MOVE` |
 | `cobaltite-java` | Translating programs to Java |
 | `cobaltite-stage` | Runs the grammar tests (`.stage` files) |
-| `cobaltite-api`, `cobaltite-backend` | What the desktop application talks to |
+| `cobaltite-api`, `cobaltite-backend` | What the desktop application and the language server talk to |
 | `cobaltite-cli` | The `cobaltite` command |
 | `cobaltite-gui` | The desktop application |
+| `cobaltite-lsp` | The language server |
 
 ## Tests
 
