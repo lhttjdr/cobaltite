@@ -1,0 +1,364 @@
+//! Conditional compilation: which lines does a compiler get to see, given the
+//! `>>IF` and `>>EVALUATE` directives of ISO COBOL, and the `$IF` of Micro
+//! Focus?
+//!
+//! Java did not look at this; it parsed the text of all branches. That fails
+//! when these hold things like alternative headers or documentation.
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+
+/// A compilation variable: defined without a value, or with one.
+type Value = Option<String>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Branch {
+    /// The lines of this branch count.
+    Taken,
+    /// No branch was taken so far.
+    Waiting,
+    /// An earlier branch was taken.
+    Done,
+    /// We can't tell which branch counts, and so all of them do.
+    Unclear,
+}
+
+struct Block {
+    branch: Branch,
+    /// What `>>EVALUATE` compares with; `None` for `TRUE`, and for `>>IF`.
+    subject: Option<String>,
+}
+
+#[derive(Default)]
+pub struct ConditionalCompilation {
+    variables: HashMap<String, Value>,
+    blocks: Vec<Block>,
+}
+
+impl ConditionalCompilation {
+    /// Defines a variable, as the command line of a compiler would.
+    pub fn define(&mut self, name: &str, value: Value) {
+        self.variables.insert(name.to_uppercase(), value);
+    }
+
+    /// Do lines count at this point?
+    pub fn is_active(&self) -> bool {
+        self.blocks.iter().all(|b| matches!(b.branch, Branch::Taken | Branch::Unclear))
+    }
+
+    /// Takes note of a directive. Tells whether it is one which splits the
+    /// text into branches; these always count.
+    pub fn saw(&mut self, directive: &Rc<Tree>) -> bool {
+        let Some(instruction) = directive.descendant(&["iso", "instruction"]).or_else(|| directive.child_named("mf"))
+        else {
+            return false;
+        };
+        let Some(kind) = instruction.children().into_iter().find(|c| c.is_node()) else { return false };
+        match kind.name().unwrap_or_default() {
+            "if" => {
+                let holds = self.condition_of(&kind);
+                self.open(holds, None);
+            }
+            "elseIf" => {
+                let holds = self.condition_of(&kind);
+                self.next_branch(holds);
+            }
+            "else" => self.next_branch(Some(true)),
+            "endIf" | "end" | "endEvaluate" => {
+                self.blocks.pop();
+            }
+            "evaluate" => {
+                let subject = kind.child_named("condition").map(|c| c.all_text());
+                let clear = subject.is_some() || kind.has_child("true");
+                self.blocks.push(Block { branch: if clear { Branch::Waiting } else { Branch::Unclear }, subject });
+            }
+            "when" => {
+                let holds = self.when(&kind);
+                self.next_branch(holds);
+            }
+            "define" if self.is_active() => self.define_from(&kind),
+            "set" if self.is_active() => {
+                self.define_from(&kind);
+                self.define_constants(&kind);
+            }
+            _ => return false,
+        }
+        !matches!(kind.name(), Some("define" | "set"))
+    }
+
+    fn open(&mut self, holds: Option<bool>, subject: Option<String>) {
+        let branch = match holds {
+            Some(true) => Branch::Taken,
+            Some(false) => Branch::Waiting,
+            None => Branch::Unclear,
+        };
+        self.blocks.push(Block { branch, subject });
+    }
+
+    fn next_branch(&mut self, holds: Option<bool>) {
+        let Some(block) = self.blocks.last_mut() else { return };
+        block.branch = match (block.branch, holds) {
+            (Branch::Unclear, _) | (Branch::Waiting, None) => Branch::Unclear,
+            (Branch::Taken | Branch::Done, _) => Branch::Done,
+            (Branch::Waiting, Some(true)) => Branch::Taken,
+            (Branch::Waiting, Some(false)) => Branch::Waiting,
+        };
+    }
+
+    fn define_from(&mut self, node: &Rc<Tree>) {
+        let Some(name) = node.child_named("cdfVariable").map(|n| n.all_text()) else { return };
+        if node.has_child("off") {
+            self.variables.remove(&name.to_uppercase());
+        } else if node.has_child("parameter") {
+            // Its value comes from outside, if it has one.
+        } else {
+            let value = node.child_named("value").map(|v| self.value_of(&v.all_text()));
+            self.define(&name, value);
+        }
+    }
+
+    /// `$SET CONSTANT NAME(value)`
+    fn define_constants(&mut self, node: &Rc<Tree>) {
+        let settings: Vec<String> = node.children_named("setting").iter().map(|s| s.all_text()).collect();
+        for pair in settings.windows(2) {
+            if !pair[0].trim().eq_ignore_ascii_case("CONSTANT") {
+                continue;
+            }
+            if let Some((name, value)) = pair[1].split_once(['(', '"', '\'']) {
+                let value = value.trim_end_matches([')', '"', '\'']);
+                self.define(name.trim(), Some(unquoted(value)));
+            }
+        }
+    }
+
+    fn value_of(&self, text: &str) -> String {
+        match self.variables.get(&text.trim().to_uppercase()) {
+            Some(Some(value)) => value.clone(),
+            _ => unquoted(text),
+        }
+    }
+
+    fn condition_of(&self, node: &Rc<Tree>) -> Option<bool> {
+        let text = node.child_named("condition")?.all_text();
+        Condition::new(self, &text).holds()
+    }
+
+    fn when(&self, node: &Rc<Tree>) -> Option<bool> {
+        if node.has_child("other") {
+            return Some(true);
+        }
+        let text = node.child_named("condition")?.all_text();
+        let Some(subject) = self.blocks.last().and_then(|b| b.subject.as_ref()) else {
+            return Condition::new(self, &text).holds();
+        };
+        let words = words(&text);
+        match words.iter().position(|w| w == "THROUGH" || w == "THRU") {
+            Some(at) => {
+                let (from, to) = (words[..at].join(" "), words[at + 1..].join(" "));
+                let from = Condition::new(self, &format!("{subject} >= {from}")).holds()?;
+                let to = Condition::new(self, &format!("{subject} <= {to}")).holds()?;
+                Some(from && to)
+            }
+            None => Condition::new(self, &format!("{subject} = {text}")).holds(),
+        }
+    }
+}
+
+fn unquoted(text: &str) -> String {
+    text.trim().trim_matches(['"', '\'']).to_string()
+}
+
+/// The words of a condition: names in uppercase, literals with their quotes.
+fn words(text: &str) -> Vec<String> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut words = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        let start = i;
+        if c.is_whitespace() {
+            i += 1;
+            continue;
+        }
+        if c == '"' || c == '\'' {
+            i += 1;
+            while i < chars.len() && chars[i] != c {
+                i += 1;
+            }
+            i = (i + 1).min(chars.len());
+            words.push(chars[start..i].iter().collect());
+        } else if c.is_alphanumeric() || c == '_' {
+            while i < chars.len() && (chars[i].is_alphanumeric() || matches!(chars[i], '_' | '-' | '.')) {
+                i += 1;
+            }
+            words.push(chars[start..i].iter().collect::<String>().to_uppercase());
+        } else {
+            i += 1;
+            if matches!(c, '<' | '>') && i < chars.len() && matches!(chars[i], '=' | '>') {
+                i += 1;
+            }
+            words.push(chars[start..i].iter().collect());
+        }
+    }
+    words
+}
+
+/// Works out a condition. All of its methods give nothing if it is not clear
+/// what the outcome is.
+struct Condition<'a> {
+    of: &'a ConditionalCompilation,
+    words: Vec<String>,
+    at: usize,
+}
+
+impl<'a> Condition<'a> {
+    fn new(of: &'a ConditionalCompilation, text: &str) -> Condition<'a> {
+        Condition { of, words: words(text), at: 0 }
+    }
+
+    fn holds(mut self) -> Option<bool> {
+        let holds = self.disjunction()?;
+        (self.at == self.words.len()).then_some(holds)
+    }
+
+    fn take(&mut self, word: &str) -> bool {
+        let is = self.words.get(self.at).is_some_and(|w| w == word);
+        self.at += is as usize;
+        is
+    }
+
+    fn disjunction(&mut self) -> Option<bool> {
+        let mut holds = self.conjunction()?;
+        while self.take("OR") {
+            holds |= self.conjunction()?;
+        }
+        Some(holds)
+    }
+
+    fn conjunction(&mut self) -> Option<bool> {
+        let mut holds = self.term()?;
+        while self.take("AND") {
+            holds &= self.term()?;
+        }
+        Some(holds)
+    }
+
+    fn term(&mut self) -> Option<bool> {
+        if self.take("NOT") {
+            return self.term().map(|t| !t);
+        }
+        if self.take("(") {
+            let holds = self.disjunction()?;
+            return self.take(")").then_some(holds);
+        }
+        let left = self.words.get(self.at)?.clone();
+        self.at += 1;
+        self.take("IS");
+        let negated = self.take("NOT");
+        let known = self.of.variables.get(&left);
+        let holds = if self.take("DEFINED") || self.take("SET") {
+            known.is_some()
+        } else {
+            let compare = self.comparison()?;
+            let right = self.words.get(self.at)?.clone();
+            self.at += 1;
+            // Anything but a single value is a calculation, which is too rare
+            // to bother.
+            if self.words.get(self.at).is_some_and(|w| matches!(w.as_str(), "+" | "-" | "*" | "/")) {
+                return None;
+            }
+            match (self.operand(&left), self.operand(&right)) {
+                (Some(l), Some(r)) => compare(order(&l, &r)),
+                // Without a value there is nothing to compare with.
+                _ => return Some(false),
+            }
+        };
+        Some(holds != negated)
+    }
+
+    fn operand(&self, word: &str) -> Option<String> {
+        if word.starts_with(['"', '\'']) || word.starts_with(|c: char| c.is_ascii_digit()) {
+            return Some(unquoted(word));
+        }
+        self.of.variables.get(word)?.clone()
+    }
+
+    fn comparison(&mut self) -> Option<fn(std::cmp::Ordering) -> bool> {
+        use std::cmp::Ordering;
+        let word = self.words.get(self.at)?.clone();
+        self.at += 1;
+        let or_equal = |this: &mut Self| {
+            this.take("THAN");
+            let found = this.take("OR") && this.take("EQUAL");
+            if found {
+                this.take("TO");
+            }
+            found
+        };
+        Some(match word.as_str() {
+            "=" => Ordering::is_eq,
+            "<>" => Ordering::is_ne,
+            "<" => Ordering::is_lt,
+            ">" => Ordering::is_gt,
+            "<=" => Ordering::is_le,
+            ">=" => Ordering::is_ge,
+            "EQUAL" | "EQUALS" => {
+                self.take("TO");
+                Ordering::is_eq
+            }
+            "GREATER" if or_equal(self) => Ordering::is_ge,
+            "GREATER" => Ordering::is_gt,
+            "LESS" if or_equal(self) => Ordering::is_le,
+            "LESS" => Ordering::is_lt,
+            _ => return None,
+        })
+    }
+}
+
+fn order(left: &str, right: &str) -> std::cmp::Ordering {
+    match (left.parse::<f64>(), right.parse::<f64>()) {
+        (Ok(l), Ok(r)) => l.total_cmp(&r),
+        _ => left.cmp(right),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn holds(text: &str) -> Option<bool> {
+        let mut c = ConditionalCompilation::default();
+        c.define("OS", Some("UNIX".into()));
+        c.define("LEVEL", Some("5".into()));
+        c.define("DEBUG", None);
+        Condition::new(&c, text).holds()
+    }
+
+    #[test]
+    fn conditions() {
+        for text in [
+            "OS DEFINED",
+            "os is defined",
+            "WIN NOT DEFINED",
+            "WIN IS NOT SET",
+            "DEBUG SET",
+            "OS = \"UNIX\"",
+            "OS = 'UNIX' AND LEVEL > 4",
+            "LEVEL IS GREATER THAN OR EQUAL TO 5",
+            "LEVEL < 10",
+            "LEVEL NOT EQUAL TO 4",
+            "NOT (LEVEL = 4 OR OS = 'WIN')",
+            "LEVEL <> 4",
+        ] {
+            assert_eq!(holds(text), Some(true), "{text}");
+        }
+        for text in ["WIN DEFINED", "OS = 'WIN'", "WIN = 'X'", "LEVEL = 4 OR LEVEL < 2"] {
+            assert_eq!(holds(text), Some(false), "{text}");
+        }
+        for text in ["", "OS LIKE 'U'", "LEVEL = 4 + 1"] {
+            assert_eq!(holds(text), None, "{text}");
+        }
+    }
+}

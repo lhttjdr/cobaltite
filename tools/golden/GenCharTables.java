@@ -1,11 +1,11 @@
 import java.util.function.IntPredicate;
 
 /**
- * Generates crates/koopa-core/src/sources/java_chars.rs: exact tables for
+ * Generates crates/cobaltite-core/src/sources/java_chars.rs: exact tables for
  * Java's Character.isLetter(char) and Character.isDigit(char) over the BMP,
  * as implemented by the running JVM (Java 17: Unicode 13.0).
  *
- * Usage: java tools/golden/GenCharTables.java > crates/koopa-core/src/sources/java_chars.rs
+ * Usage: java tools/golden/GenCharTables.java > crates/cobaltite-core/src/sources/java_chars.rs
  */
 public class GenCharTables {
 	public static void main(String[] args) {

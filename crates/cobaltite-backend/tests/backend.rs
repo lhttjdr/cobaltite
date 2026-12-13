@@ -1,0 +1,653 @@
+//! Tests of `CobaltiteBackend` on samples from the Java project (found via
+//! `KOOPA_JAVA`, or as a `koopa` folder next to one of this crate's
+//! ancestors) and on small inline samples.
+
+use std::path::{Path, PathBuf};
+
+use cobaltite_api::*;
+use cobaltite_backend::CobaltiteBackend;
+
+fn java_root() -> PathBuf {
+    if let Ok(base) = std::env::var("KOOPA_JAVA") {
+        return PathBuf::from(base);
+    }
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for dir in here.ancestors() {
+        let candidate = dir.join("koopa");
+        if candidate.join("test").is_dir() && candidate.join("src").is_dir() {
+            return candidate;
+        }
+    }
+    panic!("cannot find the Java koopa project; set KOOPA_JAVA");
+}
+
+fn cobol85(name: &str) -> String {
+    java_root().join("testsuite").join("cobol85").join(name).to_string_lossy().into_owned()
+}
+
+/// The expected (valid, tokens, coverage, errors) of a file, from the Java
+/// batch results in `testsuite/cobol85.csv` (no preprocessing).
+fn expected(name: &str) -> (bool, usize, f32, usize) {
+    let csv = std::fs::read_to_string(java_root().join("testsuite").join("cobol85.csv")).unwrap();
+    let line = csv.lines().find(|l| l.starts_with(&format!("\"{name}\""))).unwrap();
+    let cols: Vec<&str> = line.split(',').map(|c| c.trim_matches('"')).collect();
+    (cols[1] == "true", cols[2].parse().unwrap(), cols[3].parse().unwrap(), cols[4].parse().unwrap())
+}
+
+fn parse(b: &CobaltiteBackend, path: &str, settings: &ParserSettings) -> ParseResult {
+    b.parse(&ParseRequest { path: path.to_string(), settings: settings.clone() }).unwrap()
+}
+
+fn walk<'a>(n: &'a TreeNode, out: &mut Vec<&'a TreeNode>) {
+    out.push(n);
+    for c in &n.children {
+        walk(c, out);
+    }
+}
+
+/// Checks the invariants the frontend relies on.
+fn check_consistency(r: &ParseResult) {
+    let chars: Vec<char> = r.text.chars().collect();
+    let mut prev = 0;
+    for t in &r.tokens {
+        assert!(t.start >= prev && t.end >= t.start && t.end <= chars.len(), "token out of order: {t:?}");
+        prev = t.end;
+    }
+    if let Some(tree) = &r.tree {
+        let mut nodes = Vec::new();
+        walk(tree, &mut nodes);
+        for (i, n) in nodes.iter().enumerate() {
+            assert_eq!(n.id as usize, i, "pre-order ids");
+            if let Some(t) = n.token {
+                let tok = &r.tokens[t];
+                // Tokens from copybooks or replacements have an empty range
+                // in the main file and point to their origin instead.
+                if tok.source.is_none() {
+                    let text: String = chars[tok.start..tok.end].iter().collect();
+                    assert_eq!(text, n.name, "leaf text matches the source");
+                } else {
+                    assert_eq!(tok.start, tok.end, "copied tokens have an empty range");
+                }
+            }
+            if let (Some(a), Some(b)) = (n.first_token, n.last_token) {
+                assert!(a <= b);
+                assert_eq!(n.start, Some(r.tokens[a].start));
+                assert_eq!(n.end, Some(r.tokens[b].end));
+            }
+        }
+    }
+}
+
+#[test]
+fn matches_the_java_batch_results() {
+    let b = CobaltiteBackend::new();
+    let settings = ParserSettings::default();
+    for name in ["SG302M.CBL", "SM401M.CBL", "NC303M.CBL", "CM303M.CBL", "KP005.CPY", "K3SML.CPY", "K1P01.CPY"] {
+        let r = parse(&b, &cobol85(name), &settings);
+        let (valid, tokens, coverage, errors) = expected(name);
+        assert_eq!(r.valid_input, valid, "{name}: {:?}", r.messages);
+        assert_eq!(r.metrics.tokens, tokens, "{name}: tokens");
+        assert!((r.metrics.coverage - coverage).abs() < 0.01, "{name}: coverage {}", r.metrics.coverage);
+        assert_eq!(r.messages.iter().filter(|m| m.severity == Severity::Error).count(), errors, "{name}");
+        assert_eq!(r.tree.is_some(), valid, "{name}");
+        check_consistency(&r);
+        b.release(r.parse_id);
+    }
+    assert_eq!(b.retained_count(), 0);
+}
+
+#[test]
+fn tokens_tree_outline_and_metrics() {
+    let b = CobaltiteBackend::new();
+    let r = parse(&b, &cobol85("SM401M.CBL"), &ParserSettings::default());
+    check_consistency(&r);
+    assert_eq!(r.name, "SM401M.CBL");
+    assert!(r.messages.is_empty(), "{:?}", r.messages);
+    assert_eq!((r.metrics.loc, r.metrics.sloc, r.metrics.cloc), (33, 24, 8));
+
+    let tree = r.tree.as_ref().unwrap();
+    assert_eq!(tree.name, "compilationGroup");
+
+    // Highlighting categories.
+    let chars: Vec<char> = r.text.chars().collect();
+    let text_of = |t: &TokenInfo| chars[t.start..t.end].iter().collect::<String>();
+    let find = |s: &str| r.tokens.iter().find(|t| text_of(t) == s).unwrap_or_else(|| panic!("no token {s}"));
+    let has = |t: &TokenInfo, c: &str| t.categories.iter().any(|x| x == c);
+    assert!(has(find("PROGRAM-ID"), "keyword") && has(find("PROGRAM-ID"), "land"));
+    assert!(has(find("SM4014.2"), "skipped"));
+    assert!(r.tokens.iter().any(|t| has(t, "comment")));
+    // Words are split into several tokens; user words are not keywords.
+    assert!(!has(find("SM"), "keyword") && has(find("SM"), "word"));
+    assert_eq!((find("SM").line, find("SM").column), (4, 12));
+
+    // Outline: the program with its divisions and paragraphs.
+    assert_eq!(r.outline.len(), 1);
+    let program = &r.outline[0];
+    assert_eq!((program.kind, program.name.as_str()), (OutlineKind::Program, "SM401M"));
+    let names = |items: &[OutlineItem]| items.iter().map(|i| i.name.clone()).collect::<Vec<_>>();
+    assert_eq!(
+        names(&program.children),
+        ["IDENTIFICATION DIVISION", "ENVIRONMENT DIVISION", "DATA DIVISION", "PROCEDURE DIVISION"]
+    );
+    assert!(program.children.iter().all(|d| d.kind == OutlineKind::Division));
+    let procedure = &program.children[3];
+    assert!(!procedure.children.is_empty());
+    assert!(procedure.children.iter().all(|p| p.kind == OutlineKind::Paragraph && !p.name.is_empty()));
+    let para = &procedure.children[0];
+    let para_text: String = chars[para.start..para.end].iter().collect();
+    assert!(para_text.starts_with(&para.name), "{para_text}");
+    assert!(para.node_id.is_some());
+}
+
+#[test]
+fn xpath_queries() {
+    let b = CobaltiteBackend::new();
+    let r = parse(&b, &cobol85("SM401M.CBL"), &ParserSettings::default());
+    let chars: Vec<char> = r.text.chars().collect();
+
+    let q = b.query_xpath(r.parse_id, "//paragraphName").unwrap();
+    assert_eq!(q.hits.len(), r.outline[0].children[3].children.len());
+    for h in &q.hits {
+        assert_eq!(h.kind, HitKind::Node);
+        assert_eq!(h.label, "paragraphName");
+        let (s, e) = (h.start.unwrap(), h.end.unwrap());
+        assert_eq!(chars[s..e].iter().collect::<String>(), h.text);
+        assert!(h.node_id.is_some() && h.line.is_some());
+    }
+
+    let q = b.query_xpath(r.parse_id, "count(//sourceUnit)").unwrap();
+    assert_eq!((q.hits[0].kind, q.hits[0].text.as_str()), (HitKind::Value, "1"));
+
+    let q = b.query_xpath(r.parse_id, "//programName//text()").unwrap();
+    assert_eq!((q.hits[0].kind, q.hits[0].text.as_str()), (HitKind::Token, "SM"));
+
+    let q = b.query_xpath(r.parse_id, "//programName/@line").unwrap();
+    assert_eq!((q.hits[0].label.as_str(), q.hits[0].text.as_str()), ("@line", "4"));
+
+    // Standard XPath: elements have a string-value.
+    let q = b.query_xpath(r.parse_id, "concat(//programName, '!')").unwrap();
+    assert_eq!(q.hits[0].text, "SM401M!");
+
+    assert!(b.query_xpath(r.parse_id, "//[").is_err());
+    assert!(b.query_xpath(12345, "/").is_err());
+
+    // Java (Jaxen) compatible XPath: elements have no string-value.
+    let java = ParserSettings { java_xpath: true, ..Default::default() };
+    let r = parse(&b, &cobol85("SM401M.CBL"), &java);
+    let q = b.query_xpath(r.parse_id, "concat(//programName, '!')").unwrap();
+    assert_eq!(q.hits[0].text, "null!");
+}
+
+#[test]
+fn outline_of_the_data_division() {
+    let text = "\
+IDENTIFICATION DIVISION.
+PROGRAM-ID. DATA-ITEMS.
+DATA DIVISION.
+FILE SECTION.
+FD IN-FILE.
+01 IN-REC.
+   05 IN-KEY PIC X.
+01 IN-REC-2 PIC X.
+SD SORT-FILE.
+01 SORT-REC PIC X.
+WORKING-STORAGE SECTION.
+77 COUNTER PIC 9.
+1 GROUP-1.
+  05 PART PIC X.
+     88 IS-SET VALUE 'Y'.
+01 PIC X.
+01 FILLER PIC X.
+78 LIMIT-1 VALUE 10.
+LINKAGE SECTION.
+PROCEDURE DIVISION.
+MAIN-PARA.
+    STOP RUN.
+";
+    let settings = ParserSettings { format: SourceFormat::Free, ..Default::default() };
+    let r = CobaltiteBackend::new().parse_text("data.cbl", text.to_string(), &settings).unwrap();
+    assert!(r.valid_input, "{:?}", r.messages);
+
+    fn dump(items: &[OutlineItem], depth: usize, out: &mut Vec<String>) {
+        for i in items {
+            out.push(format!("{}{}:{}", "  ".repeat(depth), i.line, i.name));
+            dump(&i.children, depth + 1, out);
+        }
+    }
+    let mut lines = Vec::new();
+    dump(&r.outline[0].children, 0, &mut lines);
+    assert_eq!(
+        lines,
+        [
+            "1:IDENTIFICATION DIVISION",
+            "3:DATA DIVISION",
+            "  4:FILE SECTION",
+            "    5:FD IN-FILE",
+            "      6:01 IN-REC",
+            "      8:01 IN-REC-2",
+            "    9:SD SORT-FILE",
+            "      10:01 SORT-REC",
+            "  11:WORKING-STORAGE SECTION",
+            "    12:77 COUNTER",
+            "    13:01 GROUP-1",
+            "    16:01 FILLER",
+            "    17:01 FILLER",
+            "    18:78 LIMIT-1",
+            "  19:LINKAGE SECTION",
+            "20:PROCEDURE DIVISION",
+            "  21:MAIN-PARA",
+        ]
+    );
+}
+
+const FREE_SAMPLE: &str = "\
+IDENTIFICATION DIVISION.
+PROGRAM-ID. HELLO.
+PROCEDURE DIVISION.
+MAIN SECTION.
+FIRST-PARA.
+    DISPLAY \"Hello\".
+SECOND-PARA.
+    STOP RUN.
+";
+
+#[test]
+fn free_format_and_auto_detection() {
+    let b = CobaltiteBackend::new();
+    for format in [SourceFormat::Free, SourceFormat::Auto] {
+        let settings = ParserSettings { format, ..Default::default() };
+        let r = b.parse_text("hello.cbl", FREE_SAMPLE.to_string(), &settings).unwrap();
+        assert!(r.valid_input, "{:?}", r.messages);
+        check_consistency(&r);
+        let program = &r.outline[0];
+        assert_eq!(program.name, "HELLO");
+        let procedure = &program.children[1];
+        assert_eq!((procedure.kind, procedure.name.as_str()), (OutlineKind::Division, "PROCEDURE DIVISION"));
+        let section = &procedure.children[0];
+        assert_eq!((section.kind, section.name.as_str()), (OutlineKind::Section, "MAIN"));
+        let names: Vec<&str> = section.children.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["FIRST-PARA", "SECOND-PARA"]);
+        assert_eq!(section.children[1].line, 7);
+        let string = r.tokens.iter().find(|t| t.categories.iter().any(|c| c == "string")).unwrap();
+        assert_eq!((string.line, string.column), (6, 13));
+    }
+}
+
+#[test]
+fn errors_point_at_the_offending_token() {
+    let b = CobaltiteBackend::new();
+    let settings = ParserSettings { format: SourceFormat::Free, ..Default::default() };
+    // Junk after the program, which island parsing cannot absorb.
+    let text = format!("{FREE_SAMPLE})\n");
+    let r = b.parse_text("bad.cbl", text, &settings).unwrap();
+    assert!(!r.valid_input);
+    assert!(r.tree.is_none());
+    assert_eq!(r.metrics.coverage, 0.0);
+    let e = &r.messages[0];
+    assert_eq!(e.severity, Severity::Error);
+    assert!(e.text.starts_with("Incomplete parse") || e.text.starts_with("Failed to parse"), "{}", e.text);
+    assert!(e.start.is_some() && e.line.is_some());
+    assert_eq!(e.resource.as_deref(), Some("bad.cbl"));
+    check_consistency(&r);
+}
+
+#[test]
+fn preprocessing_expands_copybooks() {
+    let b = CobaltiteBackend::new();
+    let dir = java_root().join("testsuite").join("cobol85").to_string_lossy().into_owned();
+    let plain = parse(&b, &cobol85("SM101A.CBL"), &ParserSettings::default());
+    let settings = ParserSettings { preprocessing: true, copybook_paths: vec![dir], ..Default::default() };
+    let r = parse(&b, &cobol85("SM101A.CBL"), &settings);
+    assert!(r.valid_input, "{:?}", r.messages);
+    assert!(!r.messages.iter().any(|m| m.text.contains("Preprocessing")));
+    // The copied text adds tokens which have no range in the main file.
+    assert!(r.tokens.len() > plain.tokens.len(), "{} vs {}", r.tokens.len(), plain.tokens.len());
+    check_consistency(&r);
+
+    // The copybook extensions from the settings are used to find copybooks.
+    // (In this test rather than its own, as these are process-wide.)
+    let dir = temp_dir("extensions");
+    std::fs::write(dir.join("GREETING.INC"), "           DISPLAY 'HI'.\n").unwrap();
+    let text = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n       P.\n           COPY GREETING.\n";
+    let mut settings = ParserSettings {
+        preprocessing: true,
+        copybook_paths: vec![dir.to_string_lossy().into_owned()],
+        ..Default::default()
+    };
+    let copied = |r: &ParseResult| r.tokens.iter().any(|t| t.source.is_some());
+    let r = b.parse_text("a.cbl", text.to_string(), &settings).unwrap();
+    assert!(!copied(&r));
+    assert!(r.messages.iter().any(|m| m.severity == Severity::Warning), "missing copybook: {:?}", r.messages);
+    settings.copybook_extensions = vec![".inc".into()];
+    let r = b.parse_text("a.cbl", text.to_string(), &settings).unwrap();
+    assert!(r.valid_input && copied(&r), "{:?}", r.messages);
+    let _ = std::fs::remove_dir_all(&dir);
+
+    // Free format text without COPY still parses with preprocessing on.
+    let settings = ParserSettings { format: SourceFormat::Free, preprocessing: true, ..Default::default() };
+    let r = b.parse_text("hello.cbl", FREE_SAMPLE.to_string(), &settings).unwrap();
+    assert!(r.valid_input, "{:?}", r.messages);
+}
+
+fn temp_dir(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("cobaltite-backend-{}-{}", name, std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn grammars_from_a_folder() {
+    let b = CobaltiteBackend::new();
+    let dir = temp_dir("grammars");
+    let embedded = cobaltite_grammars::GrammarSources::default().cobol.text;
+    let kg = dir.join("Cobol.kg");
+
+    // A modified copy of the grammar is used, and shown in the grammar view.
+    let renamed = {
+        let nl = if embedded.contains("\r\n") { "\r\n" } else { "\n" };
+        embedded.replace("def paragraphName =", &format!("# edited{nl}def paragraphName ="))
+    };
+    assert_ne!(renamed, embedded);
+    std::fs::write(&kg, &renamed).unwrap();
+    let settings =
+        ParserSettings { format: SourceFormat::Free, grammar_dir: dir.to_string_lossy().into_owned(), ..Default::default() };
+    let r = b.parse_text("hello.cbl", FREE_SAMPLE.to_string(), &settings).unwrap();
+    assert!(r.valid_input, "{:?}", r.messages);
+    let g = b.grammar(&settings).unwrap();
+    assert!(g.name.ends_with("Cobol.kg") && g.text.contains("# edited"));
+    assert!(g.rules.iter().any(|(n, _)| n == "compilationGroup"));
+
+    // Editing the file is picked up by the next parse.
+    std::fs::write(&kg, embedded.replace("def compilationGroup =", "def compilationGroup = noSuchRule")).unwrap();
+    let e = b.parse_text("hello.cbl", FREE_SAMPLE.to_string(), &settings).unwrap_err();
+    assert!(e.message.contains("noSuchRule"), "{}", e.message);
+
+    // A folder which does not exist.
+    let missing = ParserSettings { grammar_dir: dir.join("nope").to_string_lossy().into_owned(), ..Default::default() };
+    assert!(b.parse_text("hello.cbl", FREE_SAMPLE.to_string(), &missing).is_err());
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn batch_parsing_with_custom_columns() {
+    let b = CobaltiteBackend::new();
+    let dir = temp_dir("batch");
+    for name in ["SM401M.CBL", "KP005.CPY", "K3SML.CPY"] {
+        std::fs::copy(cobol85(name), dir.join(name)).unwrap();
+    }
+    std::fs::write(dir.join("notes.txt"), "not COBOL").unwrap();
+    let settings = ParserSettings {
+        custom_columns: vec![
+            CustomColumn { title: "Program".into(), xpath: "//programName".into() },
+            CustomColumn { title: "Paragraphs".into(), xpath: "count(//paragraph)".into() },
+        ],
+        ..Default::default()
+    };
+    let mut rows = Vec::new();
+    let summary = b
+        .batch_parse(
+            &BatchRequest { path: dir.to_string_lossy().into_owned(), settings },
+            &mut |p| rows.push(p.row),
+            &CancelFlag::new(),
+        )
+        .unwrap();
+    assert_eq!((summary.total, summary.ok, summary.errors), (3, 2, 1));
+    let sm = rows.iter().find(|r| r.name == "SM401M.CBL").unwrap();
+    assert_eq!(sm.custom, vec![Some("SM401M".to_string()), Some("3".to_string())]);
+    assert_eq!(sm.metrics.tokens, 66);
+    let bad = rows.iter().find(|r| r.name == "K3SML.CPY").unwrap();
+    assert_eq!((bad.status, bad.errors), (FileStatus::Error, 1));
+    // Batch parses are not kept.
+    assert_eq!(b.retained_count(), 0);
+
+    let cancel = CancelFlag::new();
+    cancel.cancel();
+    let s = b
+        .batch_parse(
+            &BatchRequest { path: dir.to_string_lossy().into_owned(), settings: Default::default() },
+            &mut |_| {},
+            &cancel,
+        )
+        .unwrap();
+    assert!(s.cancelled);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn unreadable_files_are_errors() {
+    let b = CobaltiteBackend::new();
+    assert!(b.parse(&ParseRequest { path: "no/such/file.cbl".into(), settings: Default::default() }).is_err());
+    assert!(!b.info().mock);
+}
+
+/// Every file of the COBOL 85 test suite against the Java batch results
+/// (slow in debug builds: `cargo test -p cobaltite-backend -- --ignored`).
+#[test]
+#[ignore]
+fn whole_cobol85_suite() {
+    let b = CobaltiteBackend::new();
+    let csv = std::fs::read_to_string(java_root().join("testsuite").join("cobol85.csv")).unwrap();
+    let mut failures = Vec::new();
+    for line in csv.lines().skip(1) {
+        let name = line.split(',').next().unwrap().trim_matches('"');
+        let (valid, tokens, coverage, errors) = expected(name);
+        let r = parse(&b, &cobol85(name), &ParserSettings::default());
+        let got_errors = r.messages.iter().filter(|m| m.severity == Severity::Error).count();
+        if r.valid_input != valid
+            || r.metrics.tokens != tokens
+            || (r.metrics.coverage - coverage).abs() > 0.01
+            || got_errors != errors
+        {
+            failures.push(format!(
+                "{name}: valid {} tokens {} coverage {} errors {}",
+                r.valid_input, r.metrics.tokens, r.metrics.coverage, got_errors
+            ));
+        }
+        check_consistency(&r);
+        b.release(r.parse_id);
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn data_in_and_out_of_a_program() {
+    let b = CobaltiteBackend::new();
+    let text = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO INDD.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R PIC X(80).
+       PROCEDURE DIVISION.
+       MAIN SECTION.
+       P1.
+           READ F.
+           CALL 'SUB' USING R.
+           STOP RUN.
+       P2.
+           DISPLAY R.
+";
+    let r = b.parse_text("t.cbl", text.to_string(), &ParserSettings::default()).unwrap();
+    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let flow = &s.flows[0];
+    let of = |p: &Place| r.text.chars().skip(p.start.unwrap()).take(p.end.unwrap() - p.start.unwrap()).collect::<String>();
+    let found: Vec<_> = flow
+        .transfers
+        .iter()
+        .map(|t| {
+            let store = &flow.stores[t.store];
+            let node = flow.nodes[t.node].name.as_deref().unwrap();
+            (node, store.kind, store.name.as_str(), t.reads, t.writes, t.reached, t.places[0].line.unwrap())
+        })
+        .collect();
+    use cobaltite_api::StoreKind::*;
+    assert_eq!(
+        found,
+        [
+            ("P1", File, "F", true, false, true, 14),
+            ("P1", Program, "SUB", true, true, true, 15),
+            ("P2", Terminal, "", false, true, false, 18),
+        ]
+    );
+    assert_eq!(flow.stores[0].detail, "INDD");
+    assert!(of(flow.stores[0].place.as_ref().unwrap()).contains('F'));
+    assert_eq!(of(&flow.transfers[0].places[0]), "READ F");
+}
+
+/// What is in an item by TYPE is written elsewhere, but has its own place in
+/// its own record.
+#[test]
+fn semantics_of_types() {
+    let b = CobaltiteBackend::new();
+    let text = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 S TYPEDEF.
+           05 A PIC X(3).
+              88 C VALUE 'ABC'.
+       01 R.
+           05 FILLER PIC X.
+           05 X TYPE S.
+       PROCEDURE DIVISION.
+           MOVE 'ABC' TO A.
+           IF C STOP RUN.
+";
+    let r = b.parse_text("t.cbl", text.to_string(), &ParserSettings::default()).unwrap();
+    let s = b.semantics(r.parse_id, Dialect::Gc).unwrap();
+    assert!(s.messages.is_empty(), "{:?}", s.messages);
+    let at = |name: &str| s.definitions.iter().position(|d| d.name == name).unwrap();
+    let copies: Vec<_> = s.definitions.iter().filter_map(|d| Some((d.name.as_str(), d.copy_of?))).collect();
+    assert_eq!(copies, [("A OF X OF R", at("A OF S")), ("C OF A OF X OF R", at("C OF A OF S"))]);
+    assert_eq!(s.definitions[at("A OF X OF R")].place, s.definitions[at("A OF S")].place);
+    let rows: Vec<_> = s.layouts[0].rows.iter().map(|r| (r.name.as_str(), r.offset, r.definition)).collect();
+    let expected = [
+        ("S", Some(0), Some(at("S"))),
+        ("A", Some(0), Some(at("A OF S"))),
+        ("R", Some(0), Some(at("R"))),
+        ("FILLER", Some(0), None),
+        ("X", Some(1), Some(at("X OF R"))),
+        ("A", Some(1), Some(at("A OF X OF R"))),
+    ];
+    assert_eq!(rows, expected);
+}
+
+#[test]
+fn semantics_of_a_program_with_a_copybook() {
+    let b = CobaltiteBackend::new();
+    let dir = temp_dir("semantics");
+    std::fs::write(dir.join("REC.CPY"), "           05 A PIC X(3).\n           05 B PIC S9(5) COMP-3.\n").unwrap();
+    let text = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 R.
+           COPY REC.
+           05 C PIC 9(4) COMP OCCURS 3.
+       PROCEDURE DIVISION.
+       MAIN.
+           MOVE B TO C (1).
+           MOVE C (2) TO NOWHERE.
+           PERFORM MAIN.
+";
+    let settings = ParserSettings {
+        preprocessing: true,
+        copybook_paths: vec![dir.to_string_lossy().into_owned()],
+        ..Default::default()
+    };
+    let r = b.parse_text("t.cbl", text.to_string(), &settings).unwrap();
+    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+
+    let rows: Vec<_> =
+        s.layouts[0].rows.iter().map(|r| (r.depth, r.name.as_str(), r.offset, r.size, r.occurs)).collect();
+
+    let flow = &s.flows[0];
+    let main = &flow.nodes[0];
+    assert_eq!((main.name.as_deref(), main.entry, main.reached), (Some("MAIN"), true, true));
+    let of = |p: &cobaltite_api::Place| r.text.chars().skip(p.start.unwrap()).take(p.end.unwrap() - p.start.unwrap()).collect::<String>();
+    assert_eq!(of(&main.place), "MAIN");
+    assert!(of(&main.extent).ends_with("PERFORM MAIN."));
+    assert_eq!((flow.links.len(), flow.links[0].kind), (1, cobaltite_api::FlowKind::Perform));
+    assert_eq!(of(&flow.links[0].places[0]), "PERFORM MAIN");
+    assert_eq!(
+        rows,
+        [
+            (0, "R", Some(0), Some(12), None),
+            (1, "A", Some(0), Some(3), None),
+            (1, "B", Some(3), Some(3), None),
+            (1, "C", Some(6), Some(2), Some(3)),
+        ]
+    );
+    let source = |p: &Place| r.text.chars().skip(p.start.unwrap()).take(p.end.unwrap() - p.start.unwrap()).collect();
+    let uses: Vec<(String, u32, Vec<&str>)> = s
+        .uses
+        .iter()
+        .map(|u| {
+            let names = u.definitions.iter().map(|&d| s.definitions[d].name.as_str()).collect();
+            (source(&u.place), u.place.line.unwrap(), names)
+        })
+        .collect();
+    assert_eq!(
+        uses,
+        [
+            ("B".to_string(), 10, vec!["B OF R"]),
+            ("C".to_string(), 10, vec!["C OF R"]),
+            ("C".to_string(), 11, vec!["C OF R"]),
+            ("NOWHERE".to_string(), 11, vec![]),
+            ("MAIN".to_string(), 12, vec!["MAIN"]),
+        ]
+    );
+    // B is defined in the copybook: no text in this file, but a place there.
+    let b_def = &s.definitions[s.uses[0].definitions[0]];
+    assert_eq!(b_def.place.start, b_def.place.end);
+    assert_eq!(b_def.place.line, Some(2));
+    assert!(b_def.place.resource.as_ref().unwrap().ends_with("REC.CPY"), "{:?}", b_def.place);
+    assert!(Path::new(b_def.place.resource.as_ref().unwrap()).is_file());
+    assert_eq!(b_def.layout.as_deref(), Some("offset 3, length 3"));
+
+    let messages: Vec<_> = s.messages.iter().map(|m| (m.severity, m.line, m.text.as_str())).collect();
+    assert_eq!(
+        messages,
+        [
+            (Severity::Error, Some(11), "NOWHERE is not defined"),
+            (Severity::Warning, Some(10), "B is used, but never given a value"),
+        ]
+    );
+
+    b.release(r.parse_id);
+    assert!(b.semantics(r.parse_id, Dialect::Ibm).is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Directives, and statements of the preprocessor, are trees of their own in
+/// the stream of tokens. They need tokens all the same.
+#[test]
+fn directives_and_copy_statements_have_tokens() {
+    let b = CobaltiteBackend::new();
+    let dir = temp_dir("tokens");
+    std::fs::write(dir.join("ITEM.CPY"), "       01  ITEM PIC X.\n").unwrap();
+    let eject = format!("{:<72}00101700", "001317     EJECT");
+    let text = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{eject}\n           COPY ITEM.\n       PROCEDURE DIVISION.\n       P.\n           GOBACK.\n");
+    for preprocessing in [false, true] {
+        let settings =
+            ParserSettings { preprocessing, copybook_paths: vec![dir.to_string_lossy().into_owned()], ..Default::default() };
+        let r = b.parse_text("a.cbl", text.clone(), &settings).unwrap();
+        assert!(r.valid_input, "{:?}", r.messages);
+        // All of the text is covered, in order.
+        let covered: String = r.tokens.iter().map(|t| &text[t.start..t.end]).collect();
+        assert_eq!(covered, text);
+        let has = |word: &str, category: &str| {
+            r.tokens.iter().any(|t| &text[t.start..t.end] == word && t.categories.iter().any(|c| c == category))
+        };
+        assert!(has("EJECT", "directive") && has("001317", "skipped") && has("00101700", "skipped"));
+        assert!(has("COPY", "keyword"), "{preprocessing}");
+        assert_eq!(r.metrics.coverage, 100.0);
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

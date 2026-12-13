@@ -1,0 +1,63 @@
+//! What COBOL programs need when they run: decimal numbers and how they are
+//! stored, MOVE with its conversions and editing, comparison, strings and files.
+//!
+//! It works on bytes and descriptions of them ([`Kind`]), and knows nothing
+//! of syntax trees, so that an interpreter and compiled code can share it.
+//!
+//! The rules are those of IBM Enterprise COBOL with TRUNC(STD), except where
+//! something is for GnuCOBOL, see `cobaltite_ir::Rules`. But the
+//! characters are ASCII (or UTF-8), not EBCDIC. So is the sign in the last
+//! digit of a zoned number: as with other compilers on such machines a
+//! negative one has `p` to `y` there. COMP is big-endian as on the mainframe,
+//! COMP-5 little-endian.
+
+mod decimal;
+mod edit;
+mod exact;
+pub mod files;
+pub mod functions;
+pub mod keyed;
+mod moves;
+mod number;
+pub mod text;
+
+pub use decimal::{Decimal, Form, MAX_DIGITS};
+pub use edit::Editing;
+pub use exact::{Arithmetic, Exact};
+pub use moves::{class_test, compare, display, figurative_bytes, move_to, Class, Figurative, Source};
+pub use number::{Number, Repr, SignPlace};
+
+use std::fmt;
+
+/// How the bytes of an item are to be understood.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Kind {
+    /// Characters, also those of a group.
+    Text,
+    /// JUSTIFIED RIGHT.
+    RightText,
+    Number(Number),
+    /// Numeric-edited or alphanumeric-edited.
+    Edited(Editing),
+}
+
+/// What makes a program fail.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fault {
+    /// A number with something else than digits in it, or without a valid
+    /// sign. On the mainframe this is an S0C7.
+    NotNumeric,
+    DivisionByZero,
+    /// An intermediate result has too many digits.
+    TooLarge,
+}
+
+impl fmt::Display for Fault {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Fault::NotNumeric => write!(f, "this is not a valid number"),
+            Fault::DivisionByZero => write!(f, "division by zero"),
+            Fault::TooLarge => write!(f, "an intermediate result has more than {MAX_DIGITS} digits"),
+        }
+    }
+}

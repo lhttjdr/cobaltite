@@ -2,8 +2,8 @@
 
 How cobc 3.2 lays out records, with its default configuration (`-std=default`),
 64-bit. This is what `--dialect GC` follows: sizes are in
-[storage.rs](../crates/koopa-semantics/src/storage.rs), offsets in
-[layout.rs](../crates/koopa-semantics/src/layout.rs).
+[storage.rs](../crates/cobaltite-semantics/src/storage.rs), offsets in
+[layout.rs](../crates/cobaltite-semantics/src/layout.rs).
 
 ## Rules
 
@@ -30,10 +30,10 @@ measured.
 
 ## Comparing with the compiler
 
-[compare_layouts.rs](../crates/koopa-semantics/examples/compare_layouts.rs)
+[compare_layouts.rs](../crates/cobaltite-semantics/examples/compare_layouts.rs)
 compiles and executes random records, and compares where their items are:
 
-    cargo run --release -p koopa-semantics --example compare_layouts -- \
+    cargo run --release -p cobaltite-semantics --example compare_layouts -- \
         --cobc <path of cobc> --seed 77 --programs 25
 
 On Windows cobc needs `COB_CONFIG_DIR`, the folder `share/gnucobol/config` of its

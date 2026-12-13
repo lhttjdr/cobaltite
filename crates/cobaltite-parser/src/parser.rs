@@ -1,0 +1,462 @@
+//! `koopa.cobol.parser.CobolParser` and `ParseResults`.
+
+use std::fmt;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+use cobaltite_cobol::sources::LOCCount;
+use cobaltite_cobol::{CobolProject, CopybookPaths, ParserKind, SourceFormat, StandardCobolProject, TabStops};
+use cobaltite_core::grammar::Grammars;
+use cobaltite_core::parse::Parse;
+use cobaltite_core::targets::{Target, TokenTracker};
+use cobaltite_core::data::DialectUse;
+use cobaltite_core::trees::{Tree, TreeBuilder};
+use cobaltite_core::{Data, Position, Tag, TokenRef};
+use cobaltite_grammars::dialects::Dialect;
+
+use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
+use crate::tokens::cobol_tokens;
+
+/// How files get parsed. Turned into a [`StandardCobolProject`] by
+/// [`CobolParser::new`]; use [`CobolParser::with_project`] for other
+/// projects.
+#[derive(Clone, Debug)]
+pub struct ParserConfig {
+    /// The default source format (`FIXED` unless set otherwise).
+    pub format: SourceFormat,
+    /// Expand COPY, REPLACE and EXEC SQL INCLUDE statements.
+    pub preprocessing: bool,
+    /// Where to look for copybooks (after the folder of the file being
+    /// parsed). Must be folders.
+    pub copybook_paths: Vec<PathBuf>,
+    /// Variables for conditional compilation, as `NAME` or `NAME=value`.
+    pub defines: Vec<String>,
+    /// Tab length, as a number of spaces (at least 1). The default is 8, as it
+    /// is for compilers. (It was 1 in Java.)
+    pub tab_length: i32,
+    pub tab_stops: TabStops,
+    /// Build the syntax tree (needed for XML and XPath).
+    pub build_trees: bool,
+    /// Keep all tokens which passed through the parser (needed for
+    /// [`ParseResults::coverage`] and [`ParseResults::significant_token_count`]).
+    pub keep_tokens: bool,
+    /// Warn about syntax which this dialect does not have, and (if trees get
+    /// built) about names which are reserved words. It all gets parsed.
+    pub strict: Option<Dialect>,
+}
+
+impl Default for ParserConfig {
+    fn default() -> Self {
+        ParserConfig {
+            format: SourceFormat::FIXED,
+            preprocessing: false,
+            copybook_paths: Vec::new(),
+            defines: Vec::new(),
+            tab_length: 8,
+            tab_stops: TabStops::new(),
+            build_trees: true,
+            keep_tokens: false,
+            strict: None,
+        }
+    }
+}
+
+/// Invalid parser configuration.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConfigError(pub String);
+
+impl fmt::Display for ConfigError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for ConfigError {}
+
+/// An error or warning from the parse.
+#[derive(Clone, Debug)]
+pub struct Message {
+    /// The token the message is about, if any.
+    pub token: Option<TokenRef>,
+    pub text: String,
+}
+
+impl Message {
+    /// Where the message applies: the start of its token.
+    pub fn position(&self) -> Option<&Position> {
+        self.token.as_ref().map(|t| t.start())
+    }
+}
+
+impl fmt::Display for Message {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.position() {
+            Some(p) => write!(f, "{}:{}: {}", p.linenumber, p.position_in_line, self.text),
+            None => f.write_str(&self.text),
+        }
+    }
+}
+
+/// Line counts (`LOCCount`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LineCounts {
+    pub lines: i32,
+    pub lines_with_code: i32,
+    pub lines_with_comments: i32,
+}
+
+/// The outcome of parsing one file (`ParseResults`, plus what Java kept in
+/// the `Parse`).
+#[derive(Debug)]
+pub struct ParseResults {
+    pub file: Option<PathBuf>,
+    /// Did the parse succeed, consuming all program text ?
+    pub valid: bool,
+    /// The syntax tree, if trees were built. Also set for invalid input
+    /// (holding whatever was matched).
+    pub tree: Option<Rc<Tree>>,
+    /// All tokens, if they were kept. Tokens which were parsed are tagged
+    /// `LAND` or `WATER`.
+    pub tokens: Option<Vec<TokenRef>>,
+    /// The directives, and COPY and REPLACE statements found between these
+    /// tokens (see [`TokenTracker::trees`]).
+    pub token_trees: Vec<(usize, Rc<Tree>)>,
+    pub errors: Vec<Message>,
+    pub warnings: Vec<Message>,
+    /// The syntax met which not all dialects have, in order. Empty for
+    /// invalid input.
+    pub dialect_uses: Vec<DialectUse>,
+    /// The start of the last token of the furthest successful rule match.
+    pub final_position: Position,
+    /// The rules being matched at the final position, innermost first.
+    pub final_rule_stack: Vec<String>,
+    /// Line counts; only for valid input (as in Java).
+    pub line_counts: Option<LineCounts>,
+    /// Number of COPY and REPLACE statements handled by preprocessing.
+    pub preprocessed_directives: usize,
+    /// Number of EXEC SQL INCLUDE statements handled by preprocessing.
+    pub sql_includes: usize,
+    /// Problems met while preprocessing (e.g. missing copybooks). These do
+    /// not affect the outcome; Java only logged them.
+    pub preprocessing_problems: Vec<String>,
+    pub time: Duration,
+}
+
+impl ParseResults {
+    pub fn success(&self) -> bool {
+        self.valid
+    }
+
+    /// The syntax tree as XML (`XMLSerializer`), optionally with position
+    /// attributes. An empty document if there is no tree.
+    pub fn to_xml(&self, include_positioning: bool) -> String {
+        cobaltite_core::xml::serialize(self.tree.as_deref(), include_positioning)
+    }
+
+    fn significant_tokens(&self) -> impl Iterator<Item = &TokenRef> {
+        self.tokens.iter().flatten().filter(|t| is_significant_token(t))
+    }
+
+    /// Program text tokens, excluding comments and whitespace
+    /// (`Metrics.getSignificantTokenCount`). 0 if tokens were not kept.
+    pub fn significant_token_count(&self) -> usize {
+        self.significant_tokens().count()
+    }
+
+    /// Significant tokens which were parsed as land and as water.
+    pub fn land_and_water(&self) -> (usize, usize) {
+        let (mut land, mut water) = (0, 0);
+        for t in self.significant_tokens() {
+            if t.has_tag(Tag::LAND) {
+                land += 1;
+            } else if t.has_tag(Tag::WATER) {
+                water += 1;
+            }
+        }
+        (land, water)
+    }
+
+    /// Percentage of significant tokens parsed as land
+    /// (`Metrics.getCoverage`). 0 for invalid input or if tokens were not
+    /// kept.
+    pub fn coverage(&self) -> f32 {
+        if !self.valid || self.tokens.is_none() {
+            return 0.0;
+        }
+        let (land, water) = self.land_and_water();
+        if land == 0 && water == 0 {
+            return 100.0;
+        }
+        100.0 * land as f32 / (land as f32 + water as f32)
+    }
+}
+
+fn is_significant_token(t: &TokenRef) -> bool {
+    t.has_tag(Tag::PROGRAM_TEXT_AREA)
+        && !t.has_tag(Tag::COMMENT)
+        && !(t.has_tag(Tag::SEPARATOR) && t.text().chars().all(|c| c <= ' '))
+}
+
+/// Parses COBOL files (`CobolParser`).
+///
+/// ```no_run
+/// use cobaltite_parser::{CobolParser, ParserConfig};
+///
+/// let parser = CobolParser::new(ParserConfig::default()).unwrap();
+/// let results = parser.parse_file("HELLO.CBL").unwrap();
+/// if results.success() {
+///     println!("{}", results.to_xml(false));
+/// }
+/// ```
+pub struct CobolParser {
+    grammars: Rc<Grammars>,
+    project: Rc<dyn CobolProject>,
+    build_trees: bool,
+    keep_tokens: bool,
+    strict: Option<Dialect>,
+}
+
+impl CobolParser {
+    /// A parser for a [`StandardCobolProject`] set up from `config`, using
+    /// the embedded grammars.
+    pub fn new(config: ParserConfig) -> Result<CobolParser, ConfigError> {
+        CobolParser::with_grammars(config, Rc::new(cobaltite_grammars::build_grammars().0))
+    }
+
+    /// As [`CobolParser::new`], with grammars from
+    /// [`cobaltite_grammars::build_grammars_from`] (e.g. edited `.kg` files).
+    pub fn with_grammars(config: ParserConfig, grammars: Rc<Grammars>) -> Result<CobolParser, ConfigError> {
+        let mut project = StandardCobolProject::new();
+        project.set_default_format(config.format);
+        project.set_default_preprocessing(config.preprocessing);
+        project.set_default_tab_length(config.tab_length).map_err(ConfigError)?;
+        project.set_default_tab_stops(config.tab_stops);
+        project.set_defines(config.defines);
+        for path in config.copybook_paths {
+            project.add_copybook_path(path).map_err(ConfigError)?;
+        }
+        Ok(CobolParser {
+            grammars,
+            project: Rc::new(project),
+            build_trees: config.build_trees,
+            keep_tokens: config.keep_tokens,
+            strict: config.strict,
+        })
+    }
+
+    /// A parser for any project, building trees but not keeping tokens.
+    pub fn with_project(project: Box<dyn CobolProject>, grammars: Rc<Grammars>) -> CobolParser {
+        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None }
+    }
+
+    pub fn set_build_trees(&mut self, on: bool) {
+        self.build_trees = on;
+    }
+
+    /// See [`ParserConfig::strict`].
+    pub fn set_strict(&mut self, dialect: Option<Dialect>) {
+        self.strict = dialect;
+    }
+
+    pub fn set_keep_tokens(&mut self, on: bool) {
+        self.keep_tokens = on;
+    }
+
+    pub fn project(&self) -> &dyn CobolProject {
+        &*self.project
+    }
+
+    pub fn grammars(&self) -> &Rc<Grammars> {
+        &self.grammars
+    }
+
+    /// Reads and parses a file. The encoding is UTF-8 unless set otherwise
+    /// with `COBALTITE_ENCODING` (see [`cobaltite_core::util::read_source_file`]).
+    pub fn parse_file(&self, path: impl AsRef<Path>) -> std::io::Result<ParseResults> {
+        let path = path.as_ref();
+        let text = cobaltite_core::util::read_source_file(path)?;
+        Ok(self.parse_text(Some(path), &text))
+    }
+
+    /// Parses text. `file`, if given, is used to pick the grammar rule
+    /// (copybook or compilation group), to find copybooks, and to name
+    /// positions; it is not read.
+    ///
+    /// The file's extension does not always tell a copybook from a program:
+    /// a file which is not a program is also tried as a copybook.
+    pub fn parse_text(&self, file: Option<&Path>, text: &str) -> ParseResults {
+        let start = Instant::now();
+        let kind = self.project.parser_for(file);
+        let mut results = self.do_parse(file, text, kind);
+        if !results.valid && file.is_some() && matches!(kind, ParserKind::CompilationGroup) {
+            let copybook = self.do_parse(file, text, ParserKind::Copybook);
+            if copybook.valid {
+                results = copybook;
+            }
+        }
+        results.time = start.elapsed();
+        results
+    }
+
+    /// Parses text which does not come from a file, as a compilation group.
+    pub fn parse_string(&self, text: &str) -> ParseResults {
+        self.parse_text(None, text)
+    }
+
+    fn do_parse(&self, file: Option<&Path>, text: &str, kind: ParserKind) -> ParseResults {
+        let grammars = &*self.grammars;
+        let cobol = grammars.grammar_id(cobaltite_grammars::COBOL).expect("the COBOL grammar");
+
+        let source = Box::new(LOCCount::new(cobol_tokens(file, text, &self.project, &self.grammars)));
+        let mut parse = Parse::new(grammars, source);
+        if self.keep_tokens {
+            parse.add_target(Box::new(TokenTracker::default()));
+        }
+        if self.build_trees {
+            parse.add_target(Box::new(TreeBuilder::new(false)));
+        }
+
+        let rule = match kind {
+            ParserKind::Copybook => "copybook",
+            ParserKind::CompilationGroup => "compilationGroup",
+        };
+        let p = grammars.rule(cobaltite_grammars::COBOL, rule).expect("the top level COBOL rule");
+        let mut accepts = parse.accepts(p);
+
+        // Have we seen all program text ? This also passes the remaining
+        // tokens to the token tracker, if there is one.
+        let mut remaining: Vec<Data> = Vec::new();
+        let mut saw_more_program_text = false;
+        while let Some(d) = parse.source_mut().next() {
+            if let Some(tracker) = parse.target_mut::<TokenTracker>() {
+                tracker.push(d.clone());
+            }
+            if !saw_more_program_text
+                && matches!(d, Data::Token(_))
+                && grammars.is_program_text(cobol, &d)
+                && !grammars.behavior(cobol).can_be_skipped(&d, None)
+            {
+                saw_more_program_text = true;
+            }
+            remaining.push(d);
+            if saw_more_program_text && !self.keep_tokens {
+                break;
+            }
+        }
+
+        let final_position = parse.final_position().clone();
+        let final_rule_stack = parse.final_rule_stack();
+        // Java only has a final frame once a rule matched a token.
+        let has_final_frame = final_position.position_in_file > 0;
+        let trace = || format!(" Last successful match: {}.", final_rule_stack.join(" < "));
+
+        // Did the parser consume all input ? If not, flag the point of
+        // failure as best we can.
+        if accepts && saw_more_program_text {
+            accepts = false;
+            let mut msg = String::from("Incomplete parse.");
+            if has_final_frame {
+                msg.push_str(&trace());
+            }
+            let token = find_token_at(&remaining, &final_position);
+            parse.messages().error(token, msg);
+        }
+
+        // Put the tail back, so the sources see the same data as in Java.
+        for d in remaining.into_iter().rev() {
+            parse.source_mut().unshift(d);
+        }
+        parse.done();
+
+        if !accepts && parse.messages().errors.is_empty() {
+            let mut msg = String::from("Failed to parse.");
+            if has_final_frame {
+                msg.push_str(&trace());
+            }
+            parse.messages().error(None, msg);
+        }
+
+        let dialect_uses = if accepts { parse.dialect_uses().to_vec() } else { Vec::new() };
+        if let Some(dialect) = self.strict {
+            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree()).filter(|_| accepts);
+            for (token, text) in dialect.check(&dialect_uses, tree.as_ref()) {
+                parse.messages().warn(Some(token), text);
+            }
+        }
+
+        let source = parse.source_mut();
+        let line_counts = if accepts {
+            source.find_source::<LOCCount>().map(|loc| LineCounts {
+                lines: loc.number_of_lines(),
+                lines_with_code: loc.number_of_lines_with_code(),
+                lines_with_comments: loc.number_of_lines_with_comments(),
+            })
+        } else {
+            None
+        };
+
+        let mut preprocessed_directives = 0;
+        let mut sql_includes = 0;
+        let mut preprocessing_problems = Vec::new();
+        if let Some(copy) = source.find_source::<CopyInclude>() {
+            preprocessed_directives += copy.handled_directives().len();
+            preprocessing_problems.extend(copy.problems().iter().cloned());
+        }
+        if let Some(sql) = source.find_source::<SqlInclude>() {
+            sql_includes += sql.handled_directives().len();
+            preprocessing_problems.extend(sql.problems().iter().cloned());
+        }
+        if let Some(replace) = source.find_source::<Replace>() {
+            preprocessed_directives += replace.handled_directives().len();
+            preprocessing_problems.extend(replace.problems().iter().cloned());
+        }
+
+        let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+        let (tokens, token_trees) = match parse.take_target::<TokenTracker>() {
+            Some(t) => (Some(t.tokens), t.trees),
+            None => (None, Vec::new()),
+        };
+        let (errors, warnings) = {
+            let mut m = parse.messages();
+            let to_messages = |v: &mut Vec<(Option<TokenRef>, String)>| {
+                std::mem::take(v).into_iter().map(|(token, text)| Message { token, text }).collect::<Vec<_>>()
+            };
+            (to_messages(&mut m.errors), to_messages(&mut m.warnings))
+        };
+
+        ParseResults {
+            file: file.map(Path::to_path_buf),
+            valid: accepts,
+            tree,
+            tokens,
+            token_trees,
+            errors,
+            warnings,
+            dialect_uses,
+            final_position,
+            final_rule_stack,
+            line_counts,
+            preprocessed_directives,
+            sql_includes,
+            preprocessing_problems,
+            time: Duration::ZERO,
+        }
+    }
+}
+
+/// The first token at or after `best`, else the first token.
+fn find_token_at(data: &[Data], best: &Position) -> Option<TokenRef> {
+    let mut first: Option<&TokenRef> = None;
+    for d in data {
+        if let Data::Token(t) = d {
+            if first.is_none() {
+                first = Some(t);
+            }
+            if t.start().position_in_file >= best.position_in_file {
+                return Some(t.clone());
+            }
+        }
+    }
+    first.cloned()
+}

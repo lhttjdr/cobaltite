@@ -1,0 +1,247 @@
+//! Values which are never used, and items which are used without one.
+
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_semantics::*;
+
+fn analyzed(data: &str, procedure: &str, options: Options) -> Model {
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT F ASSIGN TO WS-PATH FILE STATUS IS WS-FS.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 F-REC PIC X(9).\n\
+         WORKING-STORAGE SECTION.\n01 WS-PATH PIC X(9).\n01 WS-FS PIC XX.\n{data}\n\
+         LINKAGE SECTION.\n01 LK PIC 9.\nPROCEDURE DIVISION.\n{procedure}\n"
+    );
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    analyze(&results.tree.unwrap(), options)
+}
+
+const ITEMS: &str = "01 A PIC 9.\n01 B PIC 9.\n01 V PIC 9 VALUE 1.";
+
+#[track_caller]
+fn check_with(data: &str, procedure: &str, expected: &[&str]) {
+    let m = analyzed(data, procedure, Options::default());
+    let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+    assert_eq!(found, expected, "{procedure}");
+}
+
+#[track_caller]
+fn check(procedure: &str, expected: &[&str]) {
+    check_with(ITEMS, procedure, expected);
+}
+
+const UNUSED: &str = "A is given a value, but it is never used";
+const NEVER: &str = "A is used, but never given a value";
+const EARLY: &str = "A is used before it is given a value";
+
+#[test]
+fn values_never_used() {
+    check("MOVE 1 TO A.", &[UNUSED]);
+    check("MOVE 1 TO A. DISPLAY A.", &[]);
+    check("MOVE 1 TO V.", &["V is given a value, but it is never used"]);
+    // To count is not to use.
+    check("MOVE 0 TO A. ADD 1 TO A.", &[UNUSED]);
+    check("MOVE 0 TO A. COMPUTE A = A + 1.", &[UNUSED]);
+    check("MOVE 0 TO A. COMPUTE A LK = A + 1.", &[]);
+    check("ACCEPT A FROM DATE.", &[UNUSED]);
+    // Others can see these.
+    check("MOVE 1 TO LK. MOVE 'X' TO F-REC.", &[]);
+    check("MOVE 1 TO A. CALL 'X' USING A.", &[]);
+}
+
+#[test]
+fn items_never_given_a_value() {
+    check("DISPLAY A.", &[NEVER]);
+    check("DISPLAY V.", &[]);
+    check("ADD 1 TO A. DISPLAY A.", &[NEVER]);
+    check("IF A = 1 DISPLAY 'X'.", &[NEVER]);
+    check("CALL 'X' USING A. DISPLAY A.", &[]);
+    check("READ F INTO A. DISPLAY A.", &[]);
+    check("SET ADDRESS OF LK TO ADDRESS OF A. DISPLAY A.", &[]);
+    check("INSPECT V TALLYING A FOR ALL '1'. DISPLAY A.", &[NEVER]);
+    check("SET V TO A.", &["V is given a value, but it is never used", NEVER]);
+    // Nobody gets there.
+    check("STOP RUN.\nP. DISPLAY A.", &["paragraph P is never executed"]);
+}
+
+#[test]
+fn items_used_too_early() {
+    check("DISPLAY A. MOVE 1 TO A. STOP RUN.", &[EARLY]);
+    // In the next call it has the value from the one before.
+    check("DISPLAY A. MOVE 1 TO A.", &[]);
+    check("DISPLAY A. MOVE 1 TO A. GOBACK.", &[]);
+    check("IF V = 2 DISPLAY A GOBACK. ENTRY 'E'. MOVE 1 TO A. GOBACK.", &[]);
+    check("COMPUTE A = A + 1. DISPLAY A.", &[NEVER]);
+    check("IF V = 1 MOVE 1 TO A. DISPLAY A.", &[]);
+    check("PERFORM 2 TIMES DISPLAY A MOVE 1 TO A END-PERFORM.", &[]);
+    check("M. PERFORM P. MOVE 1 TO A. STOP RUN.\nP. DISPLAY A.", &[EARLY]);
+    check("M. PERFORM Q. PERFORM P. STOP RUN.\nP. DISPLAY A.\nQ. MOVE 1 TO A.", &[]);
+    check("M. PERFORM P. PERFORM Q. PERFORM P. STOP RUN.\nP. DISPLAY A.\nQ. MOVE 1 TO A.", &[]);
+    check("PERFORM VARYING A FROM 1 BY 1 UNTIL A > 5 CONTINUE END-PERFORM.", &[]);
+    check("PERFORM UNTIL A = 5 MOVE 5 TO A END-PERFORM.", &[]);
+    check("PERFORM P WITH TEST AFTER UNTIL A = 5. STOP RUN.\nP. MOVE 5 TO A.", &[]);
+    check("STRING V DELIMITED BY SIZE INTO WS-PATH WITH POINTER A.", &["WS-PATH is given a value, but it is never used", NEVER]);
+    check("UNSTRING WS-PATH DELIMITED BY ',' INTO A B. DISPLAY A B.", &["WS-PATH is used, but never given a value"]);
+}
+
+#[test]
+fn groups() {
+    let data = "01 G.\n  05 A PIC 9.\n  05 B PIC 9.\n01 R REDEFINES G PIC XX.\n01 T.\n  05 E PIC 9 OCCURS 3.\n  05 N PIC 9.";
+    check_with(data, "MOVE 1 TO A. DISPLAY G.", &[]);
+    check_with(data, "MOVE 1 TO A. DISPLAY R.", &[]);
+    check_with(data, "MOVE 1 TO A. DISPLAY B.", &[UNUSED, "B is used, but never given a value"]);
+    // Once for the group.
+    check_with(data, "MOVE '11' TO G. MOVE 1 TO A.", &["G is given a value, but it is never used"]);
+    check_with(data, "INITIALIZE G. DISPLAY A.", &[]);
+    check_with(data, "MOVE 1 TO E (2). DISPLAY E (1). DISPLAY N.", &["N is used, but never given a value"]);
+    // The qualifier does not use the group.
+    check_with(data, "MOVE 1 TO A OF G.", &[UNUSED]);
+}
+
+#[test]
+fn condition_names() {
+    let data = "01 A PIC 9.\n  88 C VALUE 1.";
+    check_with(data, "SET C TO TRUE.", &[UNUSED]);
+    check_with(data, "SET C TO TRUE. IF C DISPLAY 'X'.", &[]);
+    check_with(data, "IF C DISPLAY 'X'.", &[NEVER]);
+}
+
+#[test]
+fn embedded() {
+    check("EXEC SQL SELECT X INTO :A FROM T WHERE Y = :B END-EXEC. DISPLAY A. MOVE 1 TO B. STOP RUN.", &["B is used before it is given a value"]);
+    check("EXEC SQL SELECT X INTO :A FROM T WHERE Y = :B END-EXEC. DISPLAY A.", &["B is used, but never given a value"]);
+    check("EXEC SQL SELECT X INTO :A FROM T END-EXEC.", &[UNUSED]);
+    check("EXEC SQL UPDATE T SET X = :A END-EXEC.", &[NEVER]);
+    check("EXEC CICS SEND TEXT FROM(A) LENGTH(LENGTH OF B) END-EXEC.", &[NEVER]);
+    check("EXEC CICS RECEIVE INTO(A) RESP(B) END-EXEC. DISPLAY B.", &[UNUSED]);
+    check("EXEC CICS RECEIVE INTO(A) LENGTH(B) END-EXEC. DISPLAY A.", &["B is used, but never given a value"]);
+    check("EXEC DLI GU USING PCB(V) SEGMENT (SEG) INTO (A) WHERE (K = B) END-EXEC.", &[UNUSED, "B is used, but never given a value"]);
+    check("EXEC HTML <b>:A</b> END-EXEC.", &[NEVER]);
+    check("MOVE 1 TO A B. EXEC HTML <input name=x value=\":A,:B\" style=\"color:red\"> END-EXEC.", &[]);
+    check("EXEC CICS LINK PROGRAM('X') COMMAREA(A) END-EXEC. DISPLAY A.", &[]);
+    check_with("01 MAP1O.\n  05 A PIC 9.", "MOVE 1 TO A. EXEC CICS SEND MAP('MAP1') END-EXEC.", &[]);
+    check_with("01 MAP1O.\n  05 A PIC 9.", "MOVE 1 TO A. EXEC CICS SEND MAP('MAP1') MAPONLY END-EXEC.", &[UNUSED]);
+    // It may go to P from any later command.
+    check("M. EXEC CICS HANDLE CONDITION ERROR(P) END-EXEC. MOVE 1 TO A. EXEC CICS SYNCPOINT END-EXEC. GOBACK.\nP. DISPLAY A.", &[]);
+}
+
+/// The variables in the declaration of a cursor are used by OPEN.
+#[test]
+fn cursors() {
+    let declare = "EXEC SQL DECLARE C CURSOR FOR SELECT X FROM T WHERE Y = :A END-EXEC.";
+    check(&format!("{declare} MOVE 1 TO A. EXEC SQL OPEN C END-EXEC."), &[]);
+    check(&format!("{declare} EXEC SQL OPEN C END-EXEC. MOVE 1 TO A. STOP RUN."), &[EARLY]);
+    check(&format!("{declare} MOVE 1 TO A."), &[UNUSED]);
+}
+
+/// What the statements for a file set and use.
+#[test]
+fn files() {
+    check("OPEN INPUT F. DISPLAY WS-FS.", &[]);
+    check("DISPLAY WS-FS. OPEN INPUT F. STOP RUN.", &["WS-FS is used before it is given a value"]);
+    check("DISPLAY WS-FS.", &["WS-FS is used, but never given a value"]);
+    // For IBM the name in ASSIGN is not one of data.
+    let unused = "WS-PATH is given a value, but it is never used";
+    for (dialect, expected) in [(Dialect::Ibm, vec![unused]), (Dialect::MicroFocus, vec![])] {
+        let m = analyzed(ITEMS, "MOVE 'X' TO WS-PATH. OPEN INPUT F.", Options { dialect, ..Default::default() });
+        let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+        assert_eq!(found, expected);
+    }
+}
+
+#[test]
+fn gnucobol_initializes() {
+    let m = analyzed(ITEMS, "DISPLAY A.", Options { initialized: true, ..Default::default() });
+    assert!(m.programs[0].issues.is_empty());
+}
+
+/// Functions of the user get their arguments by reference.
+#[test]
+fn functions() {
+    let of = |repository: &str, text: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY. {repository}.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n{ITEMS}\nPROCEDURE DIVISION.\n{text}\n"
+        );
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let m = analyze(&results.tree.unwrap(), Options::default());
+        m.programs[0].issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>()
+    };
+    assert!(of("FUNCTION F", "DISPLAY F(A). DISPLAY A.").is_empty());
+    assert!(of("FUNCTION F", "DISPLAY FUNCTION F(A). DISPLAY A.").is_empty());
+    assert_eq!(of("FUNCTION F", "DISPLAY F(A + 1)."), [NEVER]);
+    assert_eq!(of("FUNCTION ALL INTRINSIC", "DISPLAY TRIM(A)."), [NEVER]);
+    assert_eq!(of("FUNCTION TRIM INTRINSIC", "DISPLAY TRIM(A)."), [NEVER]);
+    assert_eq!(of("FUNCTION F", "DISPLAY FUNCTION MAX(A, 1)."), [NEVER]);
+}
+
+#[test]
+fn condition_of_filler() {
+    let data = "01 G.\n  05 FILLER PIC 9.\n    88 C VALUE 1.";
+    check_with(data, "SET C TO TRUE.", &["C is given a value, but it is never used"]);
+}
+
+#[test]
+fn incomplete() {
+    let m = analyzed(ITEMS, "COPY MISSING. DISPLAY A. MOVE 1 TO B.", Options::default());
+    assert!(m.programs[0].issues.iter().all(|i| i.certainty != Certainty::Remark));
+}
+
+#[test]
+fn what_a_loop_evaluates_later() {
+    const B: &str = "B is used before it is given a value";
+    // Never set is never set, even if the loop could do so in time.
+    check("PERFORM VARYING V FROM 1 BY A UNTIL V = 5 CONTINUE END-PERFORM.", &[NEVER]);
+    check("PERFORM VARYING V FROM 1 BY B UNTIL V = 5 MOVE 1 TO B END-PERFORM.", &[]);
+    check("PERFORM VARYING V FROM B BY 1 UNTIL V = 5 MOVE 1 TO B END-PERFORM.", &[]);
+    check("PERFORM VARYING V FROM 1 BY B UNTIL V = 5 CONTINUE END-PERFORM. MOVE 1 TO B. STOP RUN.", &[B]);
+    check("PERFORM P VARYING V FROM 1 BY B UNTIL V = 5. STOP RUN.\nP. MOVE 1 TO B.", &[]);
+    check("PERFORM P VARYING V FROM 1 BY B UNTIL V = 5. MOVE 1 TO B. STOP RUN.\nP. CONTINUE.", &[B]);
+    check("PERFORM WITH TEST AFTER UNTIL B = 5 MOVE 5 TO B END-PERFORM.", &[]);
+    check("PERFORM WITH TEST AFTER UNTIL B = 5 CONTINUE END-PERFORM. MOVE 5 TO B. STOP RUN.", &[B]);
+    check("PERFORM P WITH TEST AFTER UNTIL B = 5. MOVE 5 TO B. STOP RUN.\nP. CONTINUE.", &[B]);
+}
+
+#[test]
+fn corresponding_items() {
+    const GROUPS: &str = "01 G.\n 02 A PIC 9.\n 02 B PIC 9.\n 02 N PIC X.\n01 H.\n 02 A PIC 9.\n 02 C PIC 9.\n 02 N PIC X.";
+    let accesses = |procedure: &str| {
+        let m = analyzed(GROUPS, procedure, Options::default());
+        let p = &m.programs[0];
+        let name = |u: &Use| format!("{} {:?}", p.qualified_name(u.item), u.access);
+        p.uses.iter().filter(|u| !u.implicit && u.step.is_some()).map(name).collect::<Vec<_>>()
+    };
+    assert_eq!(
+        accesses("MOVE CORRESPONDING G TO H."),
+        ["A OF G Read", "N OF G Read", "A OF H Write", "N OF H Write"]
+    );
+    // Only numbers.
+    assert_eq!(accesses("ADD CORR G TO H."), ["A OF G Read", "A OF H Update"]);
+    assert_eq!(accesses("SUBTRACT CORR G FROM H."), ["A OF G Read", "A OF H Update"]);
+    check_with(GROUPS, "MOVE SPACES TO G. MOVE CORR G TO H. DISPLAY C A OF H.", &["N is given a value, but it is never used", "C is used, but never given a value"]);
+}
+
+#[test]
+fn how_statements_use_names() {
+    const TABLE: &str = "01 TB.\n 02 E PIC 9 OCCURS 5 INDEXED BY I.\n01 A PIC 9.\n01 B PIC 9 VALUE 1.";
+    check_with(TABLE, "SEARCH E VARYING A WHEN E(I) = 1 CONTINUE END-SEARCH.", &[
+        "E is used, but never given a value",
+        UNUSED,
+    ]);
+    check("XML GENERATE A FROM B COUNT IN V. DISPLAY A.", &["B is used, but never given a value", "V is given a value, but it is never used"]);
+    check("JSON PARSE V INTO A NAME OF A IS 'a'.", &[UNUSED]);
+    check("DISPLAY V AT A. CANCEL B.", &[NEVER, "B is used, but never given a value"]);
+    // Its length is not its value.
+    check("MOVE 1 TO A. MOVE LENGTH OF A TO V. DISPLAY V.", &[UNUSED]);
+    check("MOVE LENGTH OF A TO V. DISPLAY V A.", &[NEVER]);
+    check("EXEC CICS SEND TEXT FROM(V) LENGTH(LENGTH OF A) END-EXEC. DISPLAY A.", &[NEVER]);
+    check("EXEC CICS READ FILE('X') INTO(WS-PATH) RIDFLD(V) RESP2(A) END-EXEC. DISPLAY WS-PATH.", &[UNUSED]);
+    check("CALL 'X' USING BY CONTENT LENGTH OF A.", &[]);
+    // A phrase after another one.
+    check(
+        "MOVE 1 TO A. INSPECT V REPLACING FIRST '1' BY B ALL A BY '2'. DISPLAY V.",
+        &["B is used, but never given a value"],
+    );
+}

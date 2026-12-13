@@ -1,0 +1,46 @@
+//! COBOL token sources (`koopa.cobol.sources`).
+//!
+//! All sources here are chainable: they wrap a `Box<dyn Source>`, expose it
+//! through [`Source::inner`] (so `find_source` works across the chain), and
+//! forward `close`.
+
+pub mod compiler_directives;
+pub mod conditional_compilation;
+pub mod continuation_of_lines;
+pub mod inline_comments;
+pub mod is_sql_include_named;
+pub mod loc_count;
+pub mod program_area;
+pub mod replacement_data;
+pub mod replacing;
+mod source_format;
+
+pub use compiler_directives::{CompilerDirectives, DirectiveParser};
+pub use continuation_of_lines::ContinuationOfLines;
+pub use inline_comments::InlineComments;
+pub use is_sql_include_named::{locate_sql_include_file, IsSqlIncludeNamed};
+pub use loc_count::LOCCount;
+pub use program_area::ProgramArea;
+pub use replacement_data::{ReplacementData, ReplacingPhrase, ReplacingPhrases};
+pub use replacing::{splits_word, Replacing};
+pub use source_format::SourceFormat;
+
+use std::collections::VecDeque;
+
+use cobaltite_core::sources::Source;
+use cobaltite_core::{Data, Tag};
+
+/// Reads data up to and including the next END_OF_LINE token
+/// (`koopa.core.sources.Sources.getLine`). Returns `None` if the source is
+/// exhausted before anything was read.
+pub(crate) fn get_line(source: &mut dyn Source) -> Option<VecDeque<Data>> {
+    let mut line: Option<VecDeque<Data>> = None;
+    loop {
+        let Some(d) = source.next() else { return line };
+        let eol = matches!(&d, Data::Token(t) if t.has_tag(Tag::END_OF_LINE));
+        line.get_or_insert_with(VecDeque::new).push_back(d);
+        if eol {
+            return line;
+        }
+    }
+}

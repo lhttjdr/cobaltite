@@ -2,7 +2,7 @@
 
 An item with `TYPE name`, `USAGE name` or `SAME AS name` gets copies of all that
 is in the other item. `typed` and `copy` in
-[build.rs](../crates/koopa-semantics/src/build.rs) make them, so everything after
+[build.rs](../crates/cobaltite-semantics/src/build.rs) make them, so everything after
 that (names, layouts, types, use of data) sees ordinary items.
 
 ## Rules
@@ -36,12 +36,12 @@ Measured with cobc 3.2 (`-std=default`). Other compilers have not been tried.
 
 In the desktop application, the name in the type shows the uses of all its copies,
 and each copy its place in its own record (`copy_of` and `definition` in
-[types.rs](../crates/koopa-api/src/types.rs)).
+[types.rs](../crates/cobaltite-api/src/types.rs)).
 
 ## How it was checked
 
-- Tests: [typedef.rs](../crates/koopa-semantics/tests/typedef.rs).
+- Tests: [typedef.rs](../crates/cobaltite-semantics/tests/typedef.rs).
 - Programs which print the address and length of each item, for 15 types in up to
-  3 places, compiled with cobc: the same offsets and lengths as `koopa layout`.
+  3 places, compiled with cobc: the same offsets and lengths as `cobaltite layout`.
 - The programs of GnuCOBOL's own test suite which use types: no name of a type is
   reported as undefined any more.

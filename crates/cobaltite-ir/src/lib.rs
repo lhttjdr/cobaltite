@@ -1,0 +1,488 @@
+//! An intermediate representation of COBOL programs.
+//!
+//! [`lower`] makes it from the semantic model. What the program does is made
+//! explicit: names are places in memory, conditions and expressions are trees
+//! of operations with the precision of each, and control flow is a graph of
+//! [`Block`]s. It can be interpreted (`cobaltite-interp`), and has what is needed
+//! to compile it.
+//!
+//! Unlike the semantic model this is all or nothing. Whatever is not
+//! supported, or not understood by the grammar, is an [`Error`]; a program is
+//! never executed without some of its parts.
+
+mod calls;
+mod conditions;
+mod files;
+mod functions;
+mod lower;
+mod operands;
+mod rules;
+mod sorting;
+mod show;
+mod statements;
+mod strings;
+mod syntax;
+
+use std::fmt;
+use std::ops::Range;
+use std::rc::Rc;
+
+use cobaltite_runtime::files::{OpenMode, Organization};
+pub use cobaltite_runtime::keyed::{Access, Key, Start};
+use cobaltite_runtime::text::Search;
+use cobaltite_runtime::{Class, Decimal, Figurative, Form, Kind};
+
+pub use lower::{join, lower, Options};
+pub use rules::Rules;
+
+pub type BlockId = usize;
+/// Index into [`Program::procedures`].
+pub type ProcedureId = usize;
+/// Index into [`Program::files`].
+pub type FileId = usize;
+
+#[derive(Debug)]
+pub struct Program {
+    /// As CALL finds it, see [`Rules::names_have_case`].
+    pub name: String,
+    /// The program which contains it: an index into what [`lower`] gives.
+    pub parent: Option<usize>,
+    /// Programs next to it, and in these, can call it as well.
+    pub is_common: bool,
+    /// Every call starts with the data as it was at first.
+    pub is_initial: bool,
+    /// The names of what it is called with.
+    pub parameters: Vec<String>,
+    pub files: Vec<File>,
+    /// Its own data, as it is when the program starts.
+    pub memory: Vec<u8>,
+    /// The parts of the memory which are as at first in every call.
+    pub local: Vec<Range<usize>>,
+    pub blocks: Vec<Block>,
+    pub entry: BlockId,
+    /// The names of the sections and paragraphs.
+    pub procedures: Vec<String>,
+    /// The special register RETURN-CODE.
+    pub return_code: Place,
+    pub rules: Rules,
+}
+
+/// A file.
+#[derive(Debug)]
+pub struct File {
+    pub name: String,
+    /// What it is assigned to: a text, or an item which has it.
+    pub assigned: Operand,
+    /// How its records are kept one after the other.
+    pub organization: Organization,
+    /// If it is indexed or relative.
+    pub keyed: Option<Keyed>,
+    /// It is the work file of SORT or MERGE.
+    pub is_for_sort: bool,
+    /// Where records are read to, with the length of the longest.
+    pub record: Place,
+    /// The length of the shortest.
+    pub smallest: usize,
+    /// Gets the length of a record, and gives it.
+    pub length: Option<Place>,
+    pub status: Option<Place>,
+}
+
+#[derive(Debug)]
+pub struct Keyed {
+    pub access: Access,
+    /// RECORD KEY, and then those of ALTERNATE RECORD KEY. None if the file is
+    /// relative.
+    pub keys: Vec<Key>,
+    /// RELATIVE KEY
+    pub number: Option<Place>,
+}
+
+/// How READ finds a record.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reading {
+    Next,
+    /// By this one of [`Keyed::keys`], or by the number.
+    Key(usize),
+}
+
+/// A key of SORT: a part of the record.
+#[derive(Debug)]
+pub struct SortKey {
+    pub name: String,
+    pub place: Range<usize>,
+    pub kind: Rc<Kind>,
+    pub descends: bool,
+}
+
+/// Operations which are executed one after the other.
+#[derive(Debug)]
+pub struct Block {
+    pub operations: Vec<(Operation, Position)>,
+    pub end: End,
+    /// Of the statement which `end` comes from.
+    pub end_position: Position,
+}
+
+#[derive(Debug)]
+#[allow(clippy::large_enum_variant)]
+pub enum Operation {
+    /// The source is evaluated once, and each target right before it is set.
+    Move { from: Operand, to: Vec<Place> },
+    /// Evaluates `value`, and then sets the targets in turn. Tells whether
+    /// there was a size error, see [`Condition::Failed`].
+    Compute {
+        value: Expression,
+        stores: Vec<Store>,
+        /// On a size error targets keep their values. Otherwise they lose
+        /// their first digits, and division by zero ends the program.
+        checked: bool,
+    },
+    /// DIVIDE with REMAINDER.
+    Divide { dividend: Expression, divisor: Expression, quotient: Store, remainder: Place, checked: bool },
+    /// Goes to the standard input for a line, or gets the date or time.
+    Accept { to: Place, from: Input },
+    Display { items: Vec<Operand>, newline: bool, to_errors: bool },
+    /// INITIALIZE: puts constant bytes at these offsets.
+    Fill { to: Place, pieces: Vec<(usize, Vec<u8>)> },
+    /// STRING. Each item is taken up to its delimiter, or all of it. Fails on
+    /// an overflow.
+    String { items: Vec<(Operand, Option<Operand>)>, into: Place, pointer: Option<Place> },
+    /// UNSTRING. Fails on an overflow.
+    Unstring {
+        from: Place,
+        /// With ALL or not.
+        delimiters: Vec<(Operand, bool)>,
+        into: Vec<Field>,
+        pointer: Option<Place>,
+        tally: Option<Place>,
+    },
+    /// INSPECT TALLYING: adds to a counter for each phrase.
+    Tally { item: Place, phrases: Vec<(Phrase, Place)> },
+    /// INSPECT REPLACING
+    Replace { item: Place, phrases: Vec<(Phrase, Operand)> },
+    /// INSPECT CONVERTING
+    Convert { item: Place, from: Operand, to: Operand, region: Region },
+    Open { file: FileId, mode: OpenMode },
+    Close { file: FileId },
+    /// Fails at the end of the file, or if there is no such record. `handled`:
+    /// there is a phrase for it, AT END or INVALID KEY; so in what follows.
+    Read { file: FileId, by: Reading, handled: bool },
+    /// `before`: advances after the line is written, not before.
+    Write { file: FileId, record: Place, advance: Option<Advance>, before: bool, handled: bool },
+    Rewrite { file: FileId, record: Place, handled: bool },
+    Delete { file: FileId, handled: bool },
+    /// Compares the first `length` bytes of a key.
+    Start { file: FileId, key: usize, length: usize, relation: Start, handled: bool },
+    /// SORT and MERGE: from here on records can be added to the work file.
+    SortBegin { file: FileId },
+    /// USING: opens the file `from`, adds its records, and closes it. With
+    /// `merges` for MERGE, they have to be in order.
+    SortUsing { file: FileId, from: FileId, merges: Option<Rc<[SortKey]>> },
+    /// All records are there, and can be returned.
+    SortRecords { file: FileId, keys: Rc<[SortKey]> },
+    /// GIVING: writes all records to the file `to`.
+    SortGiving { file: FileId, to: FileId },
+    SortEnd { file: FileId },
+    Release { file: FileId, record: Place },
+    /// Fails if there are no more records.
+    Return { file: FileId },
+    /// The next call of these programs starts them anew.
+    Cancel { programs: Vec<Operand> },
+}
+
+/// What UNSTRING puts a piece of the text into.
+#[derive(Debug)]
+pub struct Field {
+    pub to: Place,
+    pub delimiter: Option<Place>,
+    pub count: Option<Place>,
+}
+
+/// What INSPECT looks for.
+#[derive(Debug)]
+pub struct Phrase {
+    pub search: Search,
+    /// `None` for CHARACTERS.
+    pub pattern: Option<Operand>,
+    pub region: Region,
+}
+
+/// BEFORE and AFTER
+#[derive(Debug, Default)]
+pub struct Region {
+    pub before: Option<Operand>,
+    pub after: Option<Operand>,
+}
+
+#[derive(Debug)]
+pub enum Advance {
+    Page,
+    Lines(Expression),
+}
+
+#[derive(Debug)]
+pub struct Store {
+    pub to: Place,
+    pub rounded: bool,
+    /// If not simply the value: has [`Expression::Value`] in it.
+    pub with: Option<Expression>,
+}
+
+/// Where control goes at the end of a block.
+#[derive(Clone, Debug)]
+pub enum End {
+    Jump(BlockId),
+    Branch { condition: Condition, yes: BlockId, no: BlockId },
+    /// GO TO ... DEPENDING ON: to the first target for 1.
+    Switch { on: Expression, targets: Vec<BlockId>, otherwise: BlockId },
+    /// Goes to `first`, and to `then` from the end of the procedure `last`.
+    Perform { first: BlockId, last: ProcedureId, then: BlockId },
+    /// The end of a section or paragraph: back to where it was performed
+    /// from, or on to what follows it.
+    Return { procedure: ProcedureId, next: BlockId },
+    /// Goes to `then` when the program comes back, and to `otherwise` if it
+    /// cannot be called. Without that it is an error.
+    Call { program: Operand, arguments: Vec<Argument>, then: BlockId, otherwise: Option<BlockId> },
+    /// Back to the program which called this one. A main program stops, or
+    /// with `or` goes there.
+    Leave { or: Option<BlockId> },
+    /// Ends all programs.
+    Stop,
+}
+
+/// What a program is called with. BY CONTENT is a copy, made before.
+#[derive(Clone, Debug)]
+pub struct Argument {
+    pub place: Place,
+    /// Where the record ends which it is in: the program which is called can
+    /// go that far. Not set for parameters, which know it themselves.
+    pub end: Option<usize>,
+}
+
+#[derive(Clone, Debug)]
+pub enum Operand {
+    Item(Place),
+    Text(Vec<u8>),
+    /// A numeric literal, and the number of its digits.
+    Number(Decimal, u32),
+    Figurative(Figurative),
+    Function(Box<TextCall>),
+}
+
+/// An intrinsic function which gives characters.
+#[derive(Clone, Debug)]
+pub struct TextCall {
+    pub function: TextFunction,
+    pub argument: Option<Operand>,
+    /// Reference modification.
+    pub part: Option<Part>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextFunction {
+    CurrentDate,
+    UpperCase,
+    LowerCase,
+    Reverse,
+    /// Takes away spaces on these sides. It can leave nothing.
+    Trim { start: bool, end: bool },
+}
+
+/// An intrinsic function which gives a number.
+#[derive(Clone, Debug)]
+pub struct NumberCall {
+    pub function: NumberFunction,
+    /// The argument of those up to `Numval`.
+    pub text: Option<Operand>,
+    /// The arguments of the others.
+    pub numbers: Vec<Expression>,
+    /// The digits it can have, for the precision of what is computed with it.
+    pub form: Form,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NumberFunction {
+    /// In bytes.
+    Length,
+    Ord,
+    Numval { with_currency: bool },
+    Absolute,
+    Integer,
+    IntegerPart,
+    Modulo,
+    Remainder,
+    Maximum,
+    Minimum,
+    PlaceOfMaximum,
+    PlaceOfMinimum,
+    Sum,
+    Range,
+    Factorial,
+    IntegerOfDate,
+    DateOfInteger,
+    IntegerOfDay,
+    DayOfInteger,
+}
+
+/// Where ACCEPT gets something from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Input {
+    Line,
+    Date,
+    LongDate,
+    Day,
+    LongDay,
+    DayOfWeek,
+    Time,
+}
+
+/// What addresses count from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Area {
+    /// [`Program::memory`]
+    Own,
+    /// What the program was called with; an index into [`Program::parameters`].
+    Parameter(usize),
+}
+
+/// A piece of memory.
+#[derive(Clone, Debug)]
+pub struct Place {
+    pub name: String,
+    pub area: Area,
+    pub address: usize,
+    pub size: usize,
+    pub kind: Rc<Kind>,
+    pub subscripts: Vec<Subscript>,
+    /// For a group with an OCCURS DEPENDING ON: `size` is the longest.
+    pub cut: Option<Box<Cut>>,
+    /// Reference modification.
+    pub part: Option<Box<Part>>,
+    /// The item it belongs to, in the items of the semantic model's program.
+    /// `None` for indexes and what else is not declared as an item.
+    pub item: Option<cobaltite_semantics::ItemId>,
+}
+
+/// What a table at the end of a group leaves out of it: all occurrences after
+/// `count`, which is from 0 to `max`.
+#[derive(Clone, Debug)]
+pub struct Cut {
+    pub count: Expression,
+    pub max: u64,
+    pub stride: usize,
+    /// The count is in the group itself.
+    pub is_inside: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct Subscript {
+    /// From 1 to `max`.
+    pub value: Expression,
+    pub max: u64,
+    /// Bytes from one occurrence to the next.
+    pub stride: usize,
+}
+
+#[derive(Clone, Debug)]
+pub struct Part {
+    pub start: Expression,
+    pub length: Option<Expression>,
+}
+
+#[derive(Clone, Debug)]
+pub enum Expression {
+    Number(Decimal),
+    /// Is of [`Kind::Number`].
+    Item(Place),
+    /// In a [`Store`]: what was computed.
+    Value(Form),
+    Function(Box<NumberCall>),
+    Negate(Box<Expression>),
+    /// The result has the digits of the form at most; further decimals are
+    /// cut off.
+    Binary { operator: Operator, left: Box<Expression>, right: Box<Expression>, form: Form },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Operator {
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+}
+
+#[derive(Clone, Debug)]
+pub enum Condition {
+    Always(bool),
+    Not(Box<Condition>),
+    /// The second one is evaluated only if it matters.
+    And(Box<Condition>, Box<Condition>),
+    Or(Box<Condition>, Box<Condition>),
+    Numbers(Expression, Relation, Expression),
+    /// Compares characters.
+    Texts(Operand, Relation, Operand),
+    Class(Place, Class),
+    /// Whether the last [`Operation`] which can fail did so, in the way which
+    /// the statement has a phrase for: a size error, an overflow, the end of
+    /// the file, or an invalid key.
+    Failed,
+    /// After a READ: not the same as not failed, as there can be errors.
+    Succeeded,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Relation {
+    Less,
+    LessOrEqual,
+    Equal,
+    NotEqual,
+    GreaterOrEqual,
+    Greater,
+}
+
+impl Relation {
+    pub fn holds(self, order: std::cmp::Ordering) -> bool {
+        match self {
+            Relation::Less => order.is_lt(),
+            Relation::LessOrEqual => order.is_le(),
+            Relation::Equal => order.is_eq(),
+            Relation::NotEqual => order.is_ne(),
+            Relation::GreaterOrEqual => order.is_ge(),
+            Relation::Greater => order.is_gt(),
+        }
+    }
+
+    pub fn inverse(self) -> Relation {
+        match self {
+            Relation::Less => Relation::GreaterOrEqual,
+            Relation::LessOrEqual => Relation::Greater,
+            Relation::Equal => Relation::NotEqual,
+            Relation::NotEqual => Relation::Equal,
+            Relation::GreaterOrEqual => Relation::Less,
+            Relation::Greater => Relation::LessOrEqual,
+        }
+    }
+}
+
+/// A place in the source.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Position {
+    /// If it is in a copybook, for example.
+    pub file: Option<Rc<str>>,
+    pub line: i32,
+    pub column: i32,
+}
+
+/// Why a program cannot be executed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Error {
+    pub position: Position,
+    pub text: String,
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}:{}: {}", self.position.line, self.position.column, self.text)
+    }
+}

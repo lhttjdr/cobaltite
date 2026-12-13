@@ -1,12 +1,12 @@
 # Translating to Java: how it works
 
-For those who change `crates/koopa-java`. What is supported is in
+For those who change `crates/cobaltite-java`. What is supported is in
 [compatibility.md](compatibility.md#translating-to-java).
 
 ## Aims
 
 - The Java code is to be read and maintained by people. It is not a way to run
-  COBOL: that is what `koopa run` is for.
+  COBOL: that is what `cobaltite run` is for.
 - Paragraphs become methods, groups classes, level 88 a method `isXxx()`, and
   comments are kept. Where COBOL makes the code ugly, only that place is ugly.
 - The program never does something else silently. Where it can, there is a note;
@@ -17,7 +17,7 @@ For those who change `crates/koopa-java`. What is supported is in
 ## Where things come from
 
 The structure comes from the syntax tree, and the meaning from
-`koopa_ir::lower()`; the two are matched by their positions in the source. The
+`cobaltite_ir::lower()`; the two are matched by their positions in the source. The
 interpreter decides what is right, and the tests compare with it.
 
 `translate()` gets all programs at once, as they can call each other:
@@ -57,7 +57,7 @@ interpreter decides what is right, and the tests compare with it.
 
 `programs.rs` and `files_and_calls.rs` have programs for each feature, and also
 compare whole classes as text. `random.rs` makes programs with random data,
-control flow and records; `KOOPA_FUZZ` is how many, and `KOOPA_SEED` where to
-start. They need a JDK (17 or later). With `KOOPA_COBC` as the path of `cobc`,
+control flow and records; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to
+start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
 programs with the note `AGAIN` are compared with GnuCOBOL; without it they are
 left out.

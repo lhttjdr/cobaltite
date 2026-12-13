@@ -1,0 +1,11 @@
+[package]
+name = "cobaltite-ir"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "An intermediate representation of COBOL programs, to be executed or compiled"
+
+[dependencies]
+cobaltite-core = { path = "../cobaltite-core" }
+cobaltite-runtime = { path = "../cobaltite-runtime" }
+cobaltite-semantics = { path = "../cobaltite-semantics" }

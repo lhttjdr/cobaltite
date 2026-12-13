@@ -1,28 +1,28 @@
-# Koopa GUI: feature inventory and port status
+# Desktop application: compared with the Java version
 
-This file compares the Swing GUI (`koopa/src/apps/koopa/app`) with the Tauri 2
-port in `apps/koopa-gui`. The port talks to a parsing backend through the
-`koopa_api::Backend` trait (`crates/koopa-api`). The backend is
-`KoopaBackend` (`crates/koopa-backend`): the real Koopa grammars, without
-preprocessing for now. Set `KOOPA_MOCK=1` to use `MockBackend`, a heuristic
+This file compares the Swing GUI of Koopa (`koopa/src/apps/koopa/app`) with the Tauri 2
+port in `apps/cobaltite-gui`. The port talks to a parsing backend through the
+`cobaltite_api::Backend` trait (`crates/cobaltite-api`). The backend is
+`CobaltiteBackend` (`crates/cobaltite-backend`): the real grammars, without
+preprocessing for now. Set `COBALTITE_MOCK=1` to use `MockBackend`, a heuristic
 tokenizer, instead.
 
 ## Running
 
 ```sh
-cd apps/koopa-gui
+cd apps/cobaltite-gui
 npm install
 npm run tauri dev                          # dev window with hot reload (Vite on :1420)
 npm run build                              # frontend only (tsc + vite -> dist/)
 npx tauri build --debug --no-bundle        # standalone debug exe, no installer
-cargo build -p koopa-gui                   # from the workspace root; dist/ must exist first
+cargo build -p cobaltite-gui                   # from the workspace root; dist/ must exist first
 ```
 
 A plain `cargo build` of the debug binary loads the UI from `devUrl`, so start
 `npm run dev` alongside it, or use `npm run tauri dev`. The workspace uses
 `resolver = "3"` with `rust-version = "1.91"`, so Cargo picks Tauri crate
 versions that work with Rust 1.91. The backend is chosen in `main` of
-`apps/koopa-gui/src-tauri/src/main.rs`.
+`apps/cobaltite-gui/src-tauri/src/main.rs`.
 
 Legend: **Done** = implemented in the port. **Partial** = implemented with
 limitations. **TODO** = not implemented yet.
@@ -60,7 +60,7 @@ from `ParserSettings::default()` through the `default_settings` command.
 | Swing feature | Status | Notes |
 | --- | --- | --- |
 | Source format: Fixed / Free / Variable | Done | Also **Auto**, an extension (the mock guesses the format). |
-| Preprocessing enabled/disabled | Yes | With preprocessing on, `KoopaBackend` parses with `koopa_parser::CobolParser` (copybook paths from the settings); the line ending settings only apply with it off. The mock only marks COPY statements as directives. |
+| Preprocessing enabled/disabled | Yes | With preprocessing on, `CobaltiteBackend` parses with `cobaltite_parser::CobolParser` (copybook paths from the settings); the line ending settings only apply with it off. The mock only marks COPY statements as directives. |
 | Copybook paths selector | Done | Add a folder with the dialog plugin; remove from a list. |
 | Encoding of the sources | Done | UTF-8, GBK, Big5, Shift_JIS and others. Java only had the `koopa.encoding` system property. |
 | File extensions (sources / copybooks) | Done | Used by `list_sources` and by the open-file filter. |
@@ -69,7 +69,7 @@ from `ParserSettings::default()` through the `default_settings` command.
 | COBOL words: max length, extra characters allowed in copybooks | Done | The mock warns on overlong words. The extra characters are ignored. |
 | Custom overview columns (`koopa.properties`: `koopa.customColumn.<key>.title/xpath`) | Done | Edited in the Settings dialog instead of a properties file. |
 | Grammar folder (extension) | Done | `.kg` files in a folder replace the built-in grammars of the same name (`GrammarSources::from_dir`); they are re-read when they change, so grammars can be edited without recompiling. The grammar view shows that folder's `Cobol.kg`. |
-| Java (Jaxen) compatible XPath (extension) | Done | Standard XPath 1.0 by default (`koopa-xpath`); this switches to `Mode::Java` for files parsed afterwards. |
+| Java (Jaxen) compatible XPath (extension) | Done | Standard XPath 1.0 by default (`cobaltite-xpath`); this switches to `Mode::Java` for files parsed afterwards. |
 | Per-file factory/settings (each Detail held its own copy) | TODO | The port uses one global settings object. |
 
 ## Navigation menu
@@ -86,7 +86,7 @@ from `ParserSettings::default()` through the `default_settings` command.
 | Show grammar (grammar view with rule lookup) | Done | Grammar tab: filterable rule list and read-only source with simple highlighting. Rule names in the token path, and double-clicked tree nodes, jump to the rule. The text comes from `Backend::grammar(settings)` (the grammar folder's `Cobol.kg`, or the built-in one); the mock serves a small fake excerpt. |
 | Show AST (separate tree window following the token selection) | Done | A "Parse tree" panel next to the outline, rendered lazily. It follows the cursor, and clicking a node selects its source range. |
 | Export AST to XML | Done | Built in the frontend from `TreeNode`. Tokens become `<t line col>` elements. The format is not identical to Java's `ToXml`. |
-| Query using XPath (Ctrl+K): query field, results table (type, text, line, column, resource), double-click scrolls to the hit, all hits highlighted | Done | XPath panel per file, with all hits highlighted in the source. Full XPath 1.0 with `KoopaBackend`; the mock supports only a subset: `/`, `//`, names, `*`, `text()`, `node()`, `.`, `[n]`, `[childName]`, `count(...)`. |
+| Query using XPath (Ctrl+K): query field, results table (type, text, line, column, resource), double-click scrolls to the hit, all hits highlighted | Done | XPath panel per file, with all hits highlighted in the source. Full XPath 1.0 with `CobaltiteBackend`; the mock supports only a subset: `/`, `//`, names, `*`, `text()`, `node()`, `.`, `[n]`, `[childName]`, `count(...)`. |
 
 ## Logging menu
 
@@ -119,7 +119,7 @@ from `ParserSettings::default()` through the `default_settings` command.
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Go to definition (F12, Ctrl+click), also into copybooks | Done | `Backend::semantics`, from `koopa-semantics`. Not supported by the mock. |
+| Go to definition (F12, Ctrl+click), also into copybooks | Done | `Backend::semantics`, from `cobaltite-semantics`. Not supported by the mock. |
 | Find references (Shift+F12) | Done | Within one source file. The References panel also lists the candidates for an ambiguous name. |
 | Layout panel: offset, length and clauses of every data item | Done | The Compiler setting picks the storage rules of IBM Enterprise COBOL, Micro Focus, Fujitsu NetCOBOL or Hitachi COBOL2002. |
 | Check panel: undefined and ambiguous names, wrong data descriptions | Done | Certain problems are errors, others warnings. |

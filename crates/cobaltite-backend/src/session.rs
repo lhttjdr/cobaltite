@@ -1,0 +1,167 @@
+//! Parsing one file, from settings to `cobaltite_api` results. A session owns
+//! the (non-`Send`) grammars, so it lives on a single thread.
+
+use std::path::Path;
+use std::rc::Rc;
+use std::time::Instant;
+
+use cobaltite_api::{ApiError, Dialect, ParseResult, ParserSettings, SourceFormat as ApiFormat};
+use cobaltite_cobol::{SourceFormat, TabStops};
+use cobaltite_core::sources::line_endings;
+use cobaltite_core::trees::Tree;
+use cobaltite_xpath::Mode;
+
+use crate::builtin;
+use crate::convert::{self, Retained};
+use crate::grammars::GrammarCache;
+use crate::index;
+use crate::parser::{GrammarParser, ParseOptions, Parser, PreprocessingParser};
+
+#[derive(Default)]
+pub struct Session {
+    grammars: GrammarCache,
+}
+
+/// A parse result (with `parse_id` 0) and what is kept for queries.
+pub struct Parsed {
+    pub result: ParseResult,
+    pub retained: Retained,
+}
+
+/// Reads a source file the way Koopa does (`Files.getReader`).
+pub fn read_source(path: &str, settings: &ParserSettings) -> Result<String, ApiError> {
+    cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
+    cobaltite_core::util::read_source_file(path).map_err(|e| ApiError::new(format!("{path}: {e}")))
+}
+
+fn has_extension(path: &str, extensions: &[String]) -> bool {
+    let ext = Path::new(path).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    extensions.iter().any(|e| e.trim().trim_start_matches('.').to_lowercase() == ext)
+}
+
+/// Guesses the source format.
+pub fn guess_format(text: &str) -> SourceFormat {
+    if cobaltite_project::looks_fixed(text) {
+        SourceFormat::FIXED
+    } else {
+        SourceFormat::FREE
+    }
+}
+
+/// The parse options for a file.
+pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<ParseOptions, ApiError> {
+    let format = match settings.format {
+        ApiFormat::Fixed => SourceFormat::FIXED,
+        ApiFormat::Free => SourceFormat::FREE,
+        ApiFormat::Variable => SourceFormat::VARIABLE,
+        ApiFormat::Tandem => SourceFormat::TANDEM,
+        ApiFormat::Auto => guess_format(text),
+    };
+    let stops = settings.tab_stops.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(",");
+    let tab_stops = TabStops::from_csv(&stops).map_err(ApiError::new)?;
+    let line_endings = match settings.line_endings.trim() {
+        "" => line_endings::defaults(),
+        def => line_endings::decode_choices(def)
+            .filter(|c| c.iter().any(|l| !l.is_empty()))
+            .ok_or_else(|| ApiError::new(format!("Invalid line endings: {def}")))?,
+    };
+    Ok(ParseOptions {
+        format,
+        copybook: has_extension(path, &settings.copybook_extensions),
+        tab_length: settings.tab_length.max(1) as i32,
+        tab_stops,
+        line_endings,
+        sticky_line_endings: settings.sticky_line_endings,
+        preprocessing: settings.preprocessing,
+        copybook_paths: builtin::copybook_paths(settings),
+        copybook_extensions: settings.copybook_extensions.clone(),
+        strict: if settings.strict { Some(syntax_of(settings)?) } else { None },
+    })
+}
+
+/// The dialect of the grammars whose syntax the settings ask for.
+fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::Dialect, ApiError> {
+    let name = match settings.dialect {
+        _ if !settings.syntax.is_empty() => &*settings.syntax,
+        Dialect::Ibm => "IBM",
+        Dialect::Mf => "MF",
+        Dialect::Fujitsu | Dialect::Fujitsu64 => "FUJITSU",
+        Dialect::Hitachi | Dialect::Hitachi64 => "HITACHI",
+        Dialect::Gc => "GC",
+    };
+    cobaltite_grammars::dialects::Dialect::from_name(name)
+        .ok_or_else(|| ApiError::new(format!("Unknown dialect: {name}")))
+}
+
+fn first(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+    if node.is_node_named(name) {
+        return Some(node.clone());
+    }
+    node.children().iter().find_map(|c| first(c, name))
+}
+
+impl Session {
+    /// The parser to use for the given settings: the full `CobolParser` port
+    /// when preprocessing is on, the plain grammar parser otherwise.
+    fn parser(&mut self, settings: &ParserSettings) -> Result<Box<dyn Parser>, ApiError> {
+        let set = self.grammars.get(settings)?;
+        if settings.preprocessing {
+            return Ok(Box::new(PreprocessingParser { grammars: set.grammars.clone() }));
+        }
+        Ok(Box::new(GrammarParser { grammars: set.grammars.clone(), cobol: set.ids.cobol }))
+    }
+
+    /// Parses `text` as the contents of `path`.
+    pub fn parse_text(&mut self, path: &str, text: String, settings: &ParserSettings) -> Result<Parsed, ApiError> {
+        let started = Instant::now();
+        // Copybooks get read while parsing.
+        cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
+        let opts = options(path, &text, settings)?;
+        let format = match opts.format {
+            SourceFormat::FIXED => ApiFormat::Fixed,
+            SourceFormat::FREE => ApiFormat::Free,
+            SourceFormat::VARIABLE => ApiFormat::Variable,
+            SourceFormat::TANDEM => ApiFormat::Tandem,
+        };
+        let parser = self.parser(settings)?;
+        let outcome = parser.parse(&text, path, &opts);
+        let accepted = outcome.accepted;
+        let mode = if settings.java_xpath { Mode::Java } else { Mode::Standard };
+        let mut c = convert::convert(outcome, path, mode, settings.sql);
+        index::place_missing_copybooks(&c.retained, settings, &mut c.messages);
+        let result = ParseResult {
+            parse_id: 0,
+            file: path.to_string(),
+            name: Path::new(path).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(),
+            text,
+            format,
+            tab_length: settings.tab_length.max(1),
+            tab_stops: settings.tab_stops.clone(),
+            valid_input: accepted,
+            tokens: c.tokens,
+            expansions: c.expansions,
+            tree: c.tree,
+            outline: c.outline,
+            messages: c.messages,
+            metrics: c.metrics,
+            elapsed_ms: started.elapsed().as_millis() as u64,
+        };
+        Ok(Parsed { result, retained: c.retained })
+    }
+
+    /// Parses an SQL statement, as it would be in a program. Gives the tree of
+    /// the `execSQLStatement`.
+    pub fn parse_sql(&self, sql: &str) -> Option<Rc<Tree>> {
+        let text = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nPROCEDURE DIVISION.\nEXEC SQL\n{sql}\nEND-EXEC.\n");
+        let settings = ParserSettings { format: ApiFormat::Free, preprocessing: false, ..Default::default() };
+        let opts = options("", &text, &settings).ok()?;
+        let set = self.grammars.latest()?;
+        let outcome = GrammarParser { grammars: set.grammars.clone(), cobol: set.ids.cobol }.parse(&text, "", &opts);
+        first(&outcome.tree?, "execSQLStatement")
+    }
+
+    pub fn parse_file(&mut self, path: &str, settings: &ParserSettings) -> Result<Parsed, ApiError> {
+        let text = read_source(path, settings)?;
+        self.parse_text(path, text, settings)
+    }
+}

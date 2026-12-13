@@ -1,0 +1,534 @@
+//! Sections and paragraphs, which become methods.
+//!
+//! A *unit* is a paragraph, or the sentences before the first paragraph of a
+//! section or of the program. Where control only falls from one unit to the
+//! next, and a PERFORM comes back from the last one, calls of methods do the
+//! same. A GO TO the next unit is a `return`, and one to the start of its own
+//! unit a loop. Only if there are other jumps in a range which is performed is
+//! that done by the method `perform`, which follows them.
+
+use std::collections::{BTreeSet, HashSet};
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_semantics::Definition;
+
+use crate::comments::javadoc;
+use crate::names::{camel, constant, Scope};
+use crate::statements::Method;
+use crate::syntax::{all_named, body, error, nodes, position, statements, unsupported, upper, Result};
+use crate::{key, Translator};
+
+pub(crate) struct Unit {
+    /// `None` for the statements before any section or paragraph.
+    pub procedure: Option<usize>,
+    pub node: Rc<Tree>,
+    pub sentences: Vec<Rc<Tree>>,
+    /// The names of its method, and of its constant if jumps are followed.
+    pub method: String,
+    pub constant: String,
+    /// It does nothing.
+    pub is_empty: bool,
+    /// It has a GO TO for which its method tells where to go on.
+    pub jumps: bool,
+    /// Control can come to its end.
+    pub completes: bool,
+    /// It has a jump to its end.
+    pub returns: bool,
+    /// The last one which the program executes, and only there: to stop is to
+    /// return.
+    pub is_last: bool,
+}
+
+/// What a GO TO means for its unit.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Jump {
+    Restart,
+    Return,
+    To(usize),
+}
+
+impl Translator<'_> {
+    pub fn find_units(&mut self) {
+        let Some(division) = crate::syntax::all_named(&self.program.node, &["procedureDivision"]).into_iter().next()
+        else {
+            return;
+        };
+        self.fields.methods = Scope::with(&["main", "run", "start", "perform", "execute"]);
+        self.check_positions(&division);
+        self.add_unit(None, &division);
+        let mut names = Scope::default();
+        for i in 0..self.units.len() {
+            let name = match self.units[i].procedure {
+                Some(p) => self.program.procedures[p].name.clone(),
+                None => "START".into(),
+            };
+            let has_paragraphs = self.units[i].node.has_child("paragraph");
+            let method = if self.units[i].procedure.is_some() && has_paragraphs { name.clone() + "-START" } else { name.clone() };
+            self.units[i].method = if i == 0 { "start".into() } else { self.fields.methods.add(&camel(&method)) };
+            self.units[i].constant = names.add(&constant(&name));
+        }
+        for s in all_named(&division, &["performStatement"]) {
+            match self.performed_by(&s) {
+                Ok(range) => self.performed.extend(range),
+                Err(e) => self.fail(e),
+            }
+        }
+        for i in 0..self.units.len() {
+            let sentences = self.units[i].sentences.clone();
+            let flow = sentences.iter().fold(Flow::default(), |f, s| f.then(self.flow(i, &statements(s))));
+            (self.units[i].completes, self.units[i].jumps) = (!flow.stops || flow.returns, flow.jumps);
+            self.units[i].returns = flow.returns;
+        }
+        self.find_ranges();
+    }
+
+    /// What a statement means is found by its position.
+    fn check_positions(&mut self, division: &Rc<Tree>) {
+        let mut seen = HashSet::new();
+        for s in all_named(division, &["statement"]) {
+            if !seen.insert(key(&position(&s))) {
+                let text = "not supported in Java: the same copybook several times in the PROCEDURE DIVISION";
+                return self.fail(error::<()>(&s, text).unwrap_err());
+            }
+        }
+    }
+
+    fn add_unit(&mut self, procedure: Option<usize>, node: &Rc<Tree>) {
+        let sentences = node.children_named("sentence");
+        let does_nothing = |s: &Rc<Tree>| matches!(upper(s).as_str(), "EXIT" | "CONTINUE");
+        self.units.push(Unit {
+            procedure,
+            node: node.clone(),
+            is_empty: sentences.iter().flat_map(|s| statements(s)).all(|s| does_nothing(&s)),
+            sentences,
+            method: String::new(),
+            constant: String::new(),
+            jumps: false,
+            completes: true,
+            returns: false,
+            is_last: false,
+        });
+        for c in nodes(node).iter().filter(|c| c.is_node_named("paragraph") || c.is_node_named("section")) {
+            let id = self.program.procedures.iter().position(|p| Rc::ptr_eq(&p.node, c));
+            self.add_unit(id, c);
+        }
+    }
+
+    /// The first and last unit of a section or paragraph.
+    fn span(&self, procedure: usize) -> (usize, usize) {
+        let first = self.units.iter().position(|u| u.procedure == Some(procedure)).expect("a unit for each procedure");
+        let is_in = |u: &Unit| u.procedure.is_some_and(|p| self.program.procedures[p].section == Some(procedure));
+        (first, first + self.units[first + 1..].iter().take_while(|u| is_in(u)).count())
+    }
+
+    fn procedure(&self, name: &Rc<Tree>) -> Result<usize> {
+        let found = name.child_named("name").and_then(|n| self.definition(&n));
+        match found {
+            Some(Definition::Procedure(p)) => Ok(p),
+            _ => unsupported(name),
+        }
+    }
+
+    /// The units a PERFORM goes through; `None` if it has its statements in
+    /// itself.
+    pub fn performed_by(&self, s: &Rc<Tree>) -> Result<Option<(usize, usize)>> {
+        let names = s.children_named("procedureName");
+        let (Some(first), Some(last)) = (names.first(), names.last()) else { return Ok(None) };
+        Ok(Some((self.span(self.procedure(first)?).0, self.span(self.procedure(last)?).1)))
+    }
+
+    /// Whether some PERFORM comes back from the end of one of these units.
+    fn comes_back(&self, mut units: std::ops::Range<usize>) -> bool {
+        units.any(|u| self.performed.iter().any(|r| r.1 == u))
+    }
+
+    pub fn jump(&self, from: usize, name: &Rc<Tree>) -> Result<Jump> {
+        let to = self.span(self.procedure(name)?).0;
+        let is_next = to > from && self.units[from + 1..to].iter().all(|u| u.is_empty);
+        Ok(if to == from {
+            Jump::Restart
+        } else if is_next && !self.comes_back(from..to) {
+            Jump::Return
+        } else {
+            Jump::To(to)
+        })
+    }
+
+    /// Whether EXIT SECTION in a unit is the same as a return.
+    pub fn ends_section(&self, unit: usize) -> bool {
+        let Some(p) = self.units[unit].procedure else { return false };
+        let last = self.span(self.program.procedures[p].section.unwrap_or(p)).1;
+        self.units[unit + 1..=last].iter().all(|u| u.is_empty) && !self.comes_back(unit..last)
+    }
+
+    // -- where control goes --------------------------------------------------
+
+    fn flow(&self, unit: usize, all: &[Rc<Tree>]) -> Flow {
+        all.iter().fold(Flow::default(), |f, s| f.then(self.flow_of(unit, s)))
+    }
+
+    fn flow_of(&self, unit: usize, s: &Rc<Tree>) -> Flow {
+        let of = |phrase: &str| body(s, phrase).map_or(Flow::default(), |b| self.flow(unit, &statements(&b)));
+        let stops = Flow { stops: true, ..Flow::default() };
+        match s.name().unwrap_or_default() {
+            "stopStatement" | "gobackStatement" => stops,
+            "exitStatement" if upper(s) == "EXIT PROGRAM" && self.is_called() => stops,
+            "exitStatement" if matches!(upper(s).as_str(), "EXIT PARAGRAPH" | "EXIT SECTION") => {
+                Flow { returns: true, ..stops }
+            }
+            "goToStatement" => {
+                let mut out = Flow { stops: !s.has_child("dependingOn"), ..Flow::default() };
+                for n in s.children_named("procedureName") {
+                    match self.jump(unit, &n) {
+                        Ok(Jump::Return) => out.returns = true,
+                        Ok(Jump::To(t)) if !self.ends_there(t) => out.jumps = true,
+                        _ => {}
+                    }
+                }
+                out
+            }
+            "ifStatement" => of("thenBranch").or(of("elseBranch")),
+            "evaluateStatement" => {
+                let whens = s.children_named("when").into_iter().filter(|w| w.has_child("nestedStatements"));
+                let other = s.child_named("whenOther");
+                let bodies = whens.chain(other.clone()).filter_map(|w| w.child_named("nestedStatements"));
+                let all = bodies.map(|b| self.flow(unit, &statements(&b))).reduce(Flow::or).unwrap_or_default();
+                Flow { stops: all.stops && other.is_some(), ..all }
+            }
+            // It may not be executed, or be left.
+            "performStatement" => match s.child_named("nestedStatements") {
+                Some(b) => Flow { stops: false, ..self.flow(unit, &statements(&b)) },
+                None => Flow::default(),
+            },
+            _ => {
+                let phrases = ["onSizeError", "notOnSizeError", "atEnd", "notAtEnd", "notOnException"];
+                let all = phrases.into_iter().map(of).reduce(Flow::or).unwrap_or_default();
+                Flow { stops: false, ..all }
+            }
+        }
+    }
+
+    /// Whether a unit always ends the program, without going anywhere else: to
+    /// jump there is the same as to call it.
+    pub fn ends_there(&self, unit: usize) -> bool {
+        let u = &self.units[unit];
+        let last = u.sentences.iter().flat_map(|s| statements(s)).last();
+        let has_jumps = !all_named(&u.node, &["goToStatement", "exitStatement"]).is_empty();
+        !has_jumps
+            && !u.node.has_child("paragraph")
+            && last.is_some_and(|s| matches!(s.name(), Some("stopStatement" | "gobackStatement")))
+    }
+
+    /// The units which the program itself goes through from its start.
+    fn main_units(&self) -> Vec<usize> {
+        let end = self.units.iter().position(|u| !u.completes && !u.jumps).map_or(self.units.len(), |i| i + 1);
+        (0..end).filter(|&i| !self.units[i].is_empty).collect()
+    }
+
+    fn find_ranges(&mut self) {
+        let main = self.main_units();
+        let main_jumps = main.iter().any(|&i| self.units[i].jumps);
+        // Also if nothing executes the one with the jump: it is translated too.
+        self.follows_jumps = self.units.iter().any(|u| u.jumps);
+        for &(first, last) in &self.performed.clone() {
+            if self.is_range_with_jumps(first, last) {
+                self.follows_jumps = true;
+                continue;
+            }
+            let used: Vec<usize> = (first..=last).filter(|&i| !self.units[i].is_empty).collect();
+            if used.len() > 1 {
+                let name_of = |u: &Unit| self.program.procedures[u.procedure.expect("not the start")].name.clone();
+                let (from, to) = (&self.units[first], &self.units[last]);
+                let is_section = self.span(from.procedure.expect("not the start")) == (first, last);
+                let name = if is_section { name_of(from) } else { format!("{}-THRU-{}", name_of(from), name_of(to)) };
+                let name = self.fields.methods.add(&camel(&name));
+                self.ranges.push((name, (first, last)));
+            }
+        }
+        // Where the program ends, if nothing else goes there.
+        if let Some(&last) = main.last().filter(|_| !main_jumps) {
+            let is_performed = self.performed.iter().any(|r| r.0 <= last && last <= r.1);
+            self.units[last].is_last = !is_performed && !self.jump_targets().contains(&last);
+        }
+        self.units[0].is_last = self.is_start_in_run();
+    }
+
+    /// Whether the statements before the first paragraph are in `run` itself.
+    /// If they return early, that must not skip what follows them.
+    fn is_start_in_run(&self) -> bool {
+        !self.units[0].jumps && (!self.units[0].returns || self.main_units().len() == 1)
+    }
+
+    fn is_range_with_jumps(&self, first: usize, last: usize) -> bool {
+        last < first || self.units[first..=last].iter().any(|u| u.jumps)
+    }
+
+    fn jump_targets(&self) -> BTreeSet<usize> {
+        let mut out = BTreeSet::new();
+        for (i, u) in self.units.iter().enumerate() {
+            for s in u.sentences.iter().flat_map(|s| all_named(s, &["goToStatement"])) {
+                for n in s.children_named("procedureName") {
+                    out.extend(match self.jump(i, &n) {
+                        Ok(Jump::To(t)) => Some(t),
+                        _ => None,
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    /// The units which can be executed by the statements in a node, also
+    /// indirectly.
+    pub fn reached_from(&self, node: &Rc<Tree>, unit: usize) -> BTreeSet<usize> {
+        let mut out = BTreeSet::new();
+        let mut stack = vec![(node.clone(), unit)];
+        while let Some((node, from)) = stack.pop() {
+            let itself = Some(node.clone()).filter(|n| n.is_node_named("performStatement"));
+            for s in itself.into_iter().chain(all_named(&node, &["performStatement", "goToStatement"])) {
+                let mut found: Vec<usize> = Vec::new();
+                if let Ok(Some((first, last))) = self.performed_by(&s) {
+                    found.extend(first.min(last)..=last.max(first));
+                }
+                for n in s.children_named("procedureName").iter().filter(|_| s.is_node_named("goToStatement")) {
+                    match self.jump(from, n) {
+                        Ok(Jump::Restart) => found.push(from),
+                        // It goes on from there.
+                        Ok(Jump::To(t)) => found.extend(t..self.units.len()),
+                        _ => {}
+                    }
+                }
+                for u in found {
+                    if out.insert(u) {
+                        stack.extend(self.units[u].sentences.iter().map(|s| (s.clone(), u)));
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    // -- methods -------------------------------------------------------------
+
+    /// The call for a PERFORM without its other phrases; `None` if what it
+    /// performs is empty.
+    pub fn call(&self, (first, last): (usize, usize)) -> Option<String> {
+        if self.is_range_with_jumps(first, last) {
+            let (a, b) = (&self.units[first].constant, &self.units[last].constant);
+            return Some(format!("perform(Paragraph.{a}, Paragraph.{b});"));
+        }
+        if let Some((name, _)) = self.ranges.iter().find(|r| r.1 == (first, last)) {
+            return Some(format!("{name}();"));
+        }
+        let only = self.units[first..=last].iter().find(|u| !u.is_empty)?;
+        Some(format!("{}();", only.method))
+    }
+
+    pub fn procedures(&mut self) -> Vec<String> {
+        let mut out = Vec::new();
+        let main = self.main_units();
+        let main_jumps = main.iter().any(|&i| self.units[i].jumps);
+
+        out.push("    void run() {".to_string());
+        let mut start = None;
+        if !self.units[0].jumps && !self.units[0].is_empty {
+            let lines = self.unit_body(0);
+            if self.is_start_in_run() {
+                out.extend(lines);
+            } else {
+                out.push(format!("        {}();", self.units[0].method));
+                start = Some(lines);
+            }
+        }
+        if main_jumps {
+            let first = main.iter().find(|&&i| i > 0 || self.units[0].jumps).expect("the one with the jump");
+            out.push(format!("        perform(Paragraph.{}, null);", self.units[*first].constant));
+        } else {
+            out.extend(main.iter().filter(|&&i| i > 0).map(|&i| format!("        {}();", self.units[i].method)));
+        }
+        out.push("    }".into());
+        if let Some(lines) = start {
+            out.push(String::new());
+            out.push(format!("    private void {}() {{", self.units[0].method));
+            out.extend(lines);
+            out.push("    }".into());
+        }
+
+        let mut called: BTreeSet<usize> = main.into_iter().collect();
+        called.extend(self.performed.iter().flat_map(|r| r.0..=r.1));
+        called.extend(self.jump_targets());
+        for i in 0..self.units.len() {
+            for (name, (first, last)) in self.ranges.iter().filter(|r| r.1 .0 == i) {
+                out.push(String::new());
+                out.push(format!("    private void {name}() {{"));
+                let used = self.units[*first..=*last].iter().filter(|u| !u.is_empty);
+                out.extend(used.map(|u| format!("        {}();", u.method)));
+                out.push("    }".into());
+            }
+            if self.units[i].is_empty || (i == 0 && !self.units[0].jumps) {
+                continue;
+            }
+            let mut about = if i == 0 { Vec::new() } else { self.comments.before(&self.units[i].node.clone()) };
+            let lines = self.unit_body(i);
+            if i > 0 && !self.units[i].node.has_child("paragraph") {
+                about.extend(self.comments.inside(&self.units[i].node.clone()));
+            }
+            if !called.contains(&i) {
+                about.push("Nothing performs this.".into());
+            }
+            out.push(String::new());
+            javadoc(&about, "    ", &mut out);
+            let result = if self.units[i].jumps { "Paragraph" } else { "void" };
+            out.push(format!("    private {result} {}() {{", self.units[i].method));
+            out.extend(lines);
+            out.push("    }".into());
+        }
+        if self.follows_jumps {
+            self.following_jumps(&mut out);
+        }
+        if self.is_called() {
+            catch_go_back(&mut out);
+        } else {
+            self.main_method(&mut out);
+        }
+        out
+    }
+
+    fn unit_body(&mut self, unit: usize) -> Vec<String> {
+        self.method = Method::new(unit, self.fields.top.clone());
+        for s in self.units[unit].sentences.clone() {
+            if !self.sentence(&s) {
+                break;
+            }
+        }
+        self.finish_method()
+    }
+
+    /// The paragraphs as constants, and methods which go from one to another.
+    fn following_jumps(&self, out: &mut Vec<String>) {
+        let units: Vec<&Unit> = self.units.iter().enumerate().filter(|(i, u)| *i > 0 || u.jumps).map(|(_, u)| u).collect();
+        out.push(String::new());
+        out.push("    /** Where control can jump to, in the order in which it goes on from one to the next. */".into());
+        out.push("    private enum Paragraph {".into());
+        let last = units.len() - 1;
+        out.extend(units.iter().enumerate().map(|(i, u)| format!("        {}{}", u.constant, if i == last { "" } else { "," })));
+        out.push("    }".into());
+        let text = r#"
+    /**
+     * Executes the paragraphs from the first to the last one. Follows jumps, also out of these: it only returns from the
+     * end of the last one.
+     */
+    private void perform(Paragraph first, Paragraph last) {
+        Paragraph current = first;
+        while (true) {
+            Paragraph target = execute(current);
+            if (target != null) {
+                current = target;
+            } else if (current == last) {
+                return;
+            } else if (current.ordinal() + 1 < Paragraph.values().length) {
+                current = Paragraph.values()[current.ordinal() + 1];
+            } else {
+                throw new Cobol.StopRun();
+            }
+        }
+    }
+
+    /** Executes one paragraph, and tells where it jumps to: null if control comes to its end. */
+    private Paragraph execute(Paragraph paragraph) {
+        switch (paragraph) {"#;
+        let text = if self.is_called() { text.replace("Cobol.StopRun", "Cobol.GoBack") } else { text.to_string() };
+        out.extend(text.lines().map(str::to_string));
+        for u in units.iter().filter(|u| !u.is_empty) {
+            out.push(format!("            case {} -> {{", u.constant));
+            if u.jumps {
+                out.push(format!("                return {}();", u.method));
+            } else {
+                out.push(format!("                {}();", u.method));
+            }
+            out.push("            }".into());
+        }
+        out.push("            default -> {".into());
+        out.push("                // There is nothing in the others.".into());
+        out.push("            }".into());
+        out.push("        }".into());
+        out.push("        return null;".into());
+        out.push("    }".into());
+    }
+
+    fn main_method(&self, out: &mut Vec<String>) {
+        let stops = self.follows_jumps || self.calls_others() || out.iter().any(|l| l.contains("Cobol.StopRun"));
+        out.push(String::new());
+        out.push("    public static void main(String[] args) {".into());
+        let class = &self.class;
+        let has_files = self.has_files();
+        if !stops && !self.uses_return_code && !has_files {
+            out.push(format!("        new {class}().run();"));
+            out.push("    }".into());
+            return;
+        }
+        out.push(format!("        {class} program = new {class}();"));
+        if stops || has_files {
+            out.push("        try {".into());
+            out.push("            program.run();".into());
+            if stops {
+                out.push("        } catch (Cobol.StopRun stop) {".into());
+                out.push("            // This is how the program ends.".into());
+            }
+            if has_files {
+                out.push("        } finally {".into());
+                out.push("            CobolFile.closeAll();".into());
+            }
+            out.push("        }".into());
+        } else {
+            out.push("        program.run();".into());
+        }
+        if self.uses_return_code {
+            out.push("        if (program.returnCode != 0) {".into());
+            out.push("            System.exit(program.returnCode);".into());
+            out.push("        }".into());
+        }
+        out.push("    }".into());
+    }
+}
+
+/// Puts what catches a GOBACK from other methods into `run`, if there is any.
+fn catch_go_back(out: &mut Vec<String>) {
+    if !out.iter().any(|l| l.contains("new Cobol.GoBack()")) {
+        return;
+    }
+    let end = out.iter().position(|l| l == "    }").expect("the end of the first method");
+    out[1..end].iter_mut().filter(|l| !l.is_empty()).for_each(|l| l.insert_str(0, "    "));
+    let after = ["        } catch (Cobol.GoBack back) {", "            // This is how it returns from its other methods.", "        }"];
+    out.splice(end..end, after.map(String::from));
+    out.insert(1, "        try {".into());
+}
+
+/// Where control can go from some statements.
+#[derive(Clone, Copy, Default)]
+struct Flow {
+    /// It cannot go on to what follows.
+    stops: bool,
+    /// It can go to the end of the unit.
+    returns: bool,
+    /// It can go to another one.
+    jumps: bool,
+}
+
+impl Flow {
+    fn then(self, next: Flow) -> Flow {
+        if self.stops {
+            return self;
+        }
+        Flow { stops: next.stops, returns: self.returns || next.returns, jumps: self.jumps || next.jumps }
+    }
+
+    fn or(self, other: Flow) -> Flow {
+        Flow {
+            stops: self.stops && other.stops,
+            returns: self.returns || other.returns,
+            jumps: self.jumps || other.jumps,
+        }
+    }
+}

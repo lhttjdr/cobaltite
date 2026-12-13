@@ -1,0 +1,285 @@
+//! Cobaltite projects: a folder with COBOL sources, and the `cobaltite.toml` in it
+//! which says where the sources and copybooks are and how to read them.
+//!
+//! A folder without a `cobaltite.toml` is a project too: [`detect`] finds settings
+//! for it, and proposes a `cobaltite.toml`.
+//!
+//! All paths in a `cobaltite.toml` are relative to the folder it is in.
+
+mod config;
+mod detect;
+mod workspace;
+
+use std::path::{Component, Path, PathBuf};
+
+use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use cobaltite_api::{ParserSettings, ProjectFile, ProjectFileKind};
+
+pub use config::{update, Config, ConfigError, Copybooks, Override, ParserSection, ProjectSection, Source};
+pub use detect::{detect, looks_fixed, Detected};
+pub use workspace::{ProjectInfo, Refresh, Workspace};
+
+/// The name of the file which defines a project.
+pub const FILE_NAME: &str = "cobaltite.toml";
+
+/// A project folder with its configuration.
+#[derive(Debug, Clone)]
+pub struct Project {
+    root: PathBuf,
+    config: Config,
+    exclude: GlobSet,
+    overrides: Vec<GlobSet>,
+}
+
+impl Project {
+    /// Reads the `cobaltite.toml` of a folder. Without one, the settings are those
+    /// which [`detect`] finds.
+    pub fn open(root: &Path) -> Result<Project, ConfigError> {
+        match std::fs::read_to_string(root.join(FILE_NAME)) {
+            Ok(text) => Project::new(root, Config::parse(&text)?),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Project::new(root, detect(root).config),
+            Err(e) => Err(ConfigError::new(format!("Cannot read {FILE_NAME}: {e}"))),
+        }
+    }
+
+    pub fn new(root: &Path, config: Config) -> Result<Project, ConfigError> {
+        let exclude = globs(&config.project.exclude)?;
+        let overrides = config.overrides.iter().map(|o| globs(&o.files)).collect::<Result<_, _>>()?;
+        Ok(Project { root: root.to_path_buf(), config, exclude, overrides })
+    }
+
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    pub fn config(&self) -> &Config {
+        &self.config
+    }
+
+    /// The name from the configuration, else that of the folder.
+    pub fn name(&self) -> String {
+        if !self.config.project.name.trim().is_empty() {
+            return self.config.project.name.trim().to_string();
+        }
+        self.root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "COBOL".into())
+    }
+
+    fn resolve(&self, path: &str) -> PathBuf {
+        normalize(&self.root.join(path))
+    }
+
+    pub fn copybook_folders(&self) -> Vec<PathBuf> {
+        self.config.copybooks.paths.iter().map(|p| self.resolve(p)).collect()
+    }
+
+    /// Folders which the configuration names but which are not there, as
+    /// they are written in it.
+    pub fn missing_folders(&self) -> Vec<String> {
+        let mut named: Vec<&String> = self.config.project.sources.iter().chain(&self.config.copybooks.paths).collect();
+        if !self.config.parser.grammars.is_empty() {
+            named.push(&self.config.parser.grammars);
+        }
+        named.into_iter().filter(|p| !self.resolve(p).is_dir()).cloned().collect()
+    }
+
+    /// A path relative to the project folder, with forward slashes. `None`
+    /// if it is outside of it.
+    pub fn relative(&self, path: &Path) -> Option<String> {
+        let rest = path.strip_prefix(&self.root).ok()?;
+        Some(rest.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/"))
+    }
+
+    /// The settings for a file. The last exception which has something to
+    /// say about it wins.
+    pub fn settings_for(&self, path: &Path) -> ParserSettings {
+        let c = &self.config;
+        let mut s = ParserSettings {
+            format: c.source.format,
+            dialect: c.source.dialect,
+            strict: c.source.strict,
+            syntax: c.source.syntax.clone(),
+            sql: c.source.sql,
+            encoding: c.source.encoding.clone(),
+            tab_length: c.source.tab_length,
+            tab_stops: c.source.tab_stops.clone(),
+            source_extensions: c.source.extensions.clone(),
+            preprocessing: c.copybooks.expand,
+            // A folder which is not there would fail every parse.
+            copybook_paths: self
+                .copybook_folders()
+                .into_iter()
+                .filter(|p| p.is_dir())
+                .map(|p| p.to_string_lossy().into_owned())
+                .collect(),
+            copybook_extensions: c.copybooks.extensions.clone(),
+            extended_word_chars_in_copybooks: !c.copybooks.extra_word_characters.is_empty(),
+            extended_word_chars: c.copybooks.extra_word_characters.clone(),
+            cobol_word_length: c.parser.word_length,
+            line_endings: c.parser.line_endings.clone(),
+            sticky_line_endings: c.parser.sticky_line_endings,
+            java_xpath: c.parser.java_xpath,
+            grammar_dir: match c.parser.grammars.as_str() {
+                "" => String::new(),
+                g => self.resolve(g).to_string_lossy().into_owned(),
+            },
+            custom_columns: c.columns.clone(),
+        };
+        let relative = self.relative(path);
+        for (o, globs) in c.overrides.iter().zip(&self.overrides) {
+            if !relative.as_ref().is_some_and(|r| globs.is_match(r)) {
+                continue;
+            }
+            if let Some(x) = o.format {
+                s.format = x;
+            }
+            if let Some(x) = o.dialect {
+                s.dialect = x;
+            }
+            if let Some(x) = o.strict {
+                s.strict = x;
+            }
+            if let Some(x) = &o.syntax {
+                s.syntax = x.clone();
+            }
+            if let Some(x) = o.sql {
+                s.sql = x;
+            }
+            if let Some(x) = &o.encoding {
+                s.encoding = x.clone();
+            }
+            if let Some(x) = o.tab_length {
+                s.tab_length = x;
+            }
+            if let Some(x) = &o.tab_stops {
+                s.tab_stops = x.clone();
+            }
+            if let Some(x) = o.expand {
+                s.preprocessing = x;
+            }
+        }
+        s
+    }
+
+    /// The programs below the source folders, and the copybooks there and in
+    /// the copybook folders; sorted by path. Folders whose name starts with
+    /// a dot are left out, as is what cannot be read.
+    pub fn files(&self) -> Vec<ProjectFile> {
+        let sources = Extensions::new(&self.config.source.extensions);
+        let copybooks = Extensions::new(&self.config.copybooks.extensions);
+        let folders = self.copybook_folders();
+        // Those of OpenTP1 are named like programs. The same as the parser
+        // accepts (see `locate_by_name`).
+        let is_copybook = |p: &Path| {
+            let like_source = || p.extension().is_some_and(|e| ["cbl", "cob"].iter().any(|x| e.eq_ignore_ascii_case(x)));
+            copybooks.has(p)
+                || p.parent().is_some_and(|f| folders.iter().any(|x| x == f))
+                    && like_source()
+                    && !cobaltite_core::util::is_program(p)
+        };
+        let mut found: Vec<(PathBuf, ProjectFileKind)> = Vec::new();
+        for folder in &self.config.project.sources {
+            walk(&self.resolve(folder), &mut |p| {
+                // As for the parser, an extension in both lists makes a copybook.
+                let kind = if is_copybook(p) {
+                    ProjectFileKind::Copybook
+                } else if sources.has(p) {
+                    ProjectFileKind::Program
+                } else {
+                    return;
+                };
+                found.push((p.to_path_buf(), kind));
+            });
+        }
+        // The parser does not look into the subfolders of these.
+        for folder in &folders {
+            for p in entries(folder).0 {
+                if is_copybook(&p) {
+                    found.push((p, ProjectFileKind::Copybook));
+                }
+            }
+        }
+        let mut out: Vec<ProjectFile> = found
+            .into_iter()
+            .filter_map(|(path, kind)| {
+                let relative = self.relative(&path);
+                if relative.as_ref().is_some_and(|r| self.exclude.is_match(r)) {
+                    return None;
+                }
+                Some(ProjectFile { path: path.to_string_lossy().into_owned(), relative, kind })
+            })
+            .collect();
+        out.sort_by(|a, b| a.path.cmp(&b.path));
+        out.dedup_by(|a, b| a.path == b.path);
+        out
+    }
+}
+
+/// Removes `.` and resolves `..`, without looking at the disk.
+fn normalize(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for c in path.components() {
+        match c {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !out.pop() {
+                    out.push("..");
+                }
+            }
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+fn globs(patterns: &[String]) -> Result<GlobSet, ConfigError> {
+    let mut set = GlobSetBuilder::new();
+    for p in patterns {
+        let glob = GlobBuilder::new(p.trim_start_matches("./"))
+            .literal_separator(true)
+            .case_insensitive(cfg!(windows))
+            .build()
+            .map_err(|e| ConfigError::new(format!("Invalid file pattern: {e}")))?;
+        set.add(glob);
+    }
+    set.build().map_err(|e| ConfigError::new(e.to_string()))
+}
+
+/// File name extensions, without dot, in any case. An empty one stands for
+/// files without extension.
+struct Extensions(Vec<String>);
+
+impl Extensions {
+    fn new(list: &[String]) -> Extensions {
+        Extensions(list.iter().map(|e| e.trim().trim_start_matches('.').to_lowercase()).collect())
+    }
+
+    fn has(&self, path: &Path) -> bool {
+        let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+        self.0.contains(&ext)
+    }
+}
+
+/// The files and the folders in a folder. Links to folders are not
+/// followed, as they can go in circles.
+fn entries(folder: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
+    let (mut files, mut folders) = (Vec::new(), Vec::new());
+    for e in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let hidden = e.file_name().to_string_lossy().starts_with('.');
+        match e.file_type() {
+            _ if hidden => {}
+            Ok(t) if t.is_dir() => folders.push(e.path()),
+            Ok(_) if e.path().is_file() => files.push(e.path()),
+            _ => {}
+        }
+    }
+    (files, folders)
+}
+
+fn walk(folder: &Path, visit: &mut dyn FnMut(&Path)) {
+    let (files, folders) = entries(folder);
+    files.iter().for_each(|f| visit(f));
+    folders.iter().for_each(|f| walk(f, visit));
+}
+
+#[cfg(test)]
+mod tests;

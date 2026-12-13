@@ -357,6 +357,178 @@ dependencies = [
 ]
 
 [[package]]
+name = "cobaltite-api"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "cobaltite-backend"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-api",
+ "cobaltite-cobol",
+ "cobaltite-core",
+ "cobaltite-grammars",
+ "cobaltite-parser",
+ "cobaltite-project",
+ "cobaltite-semantics",
+ "cobaltite-xpath",
+]
+
+[[package]]
+name = "cobaltite-cli"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-cobol",
+ "cobaltite-core",
+ "cobaltite-grammars",
+ "cobaltite-interp",
+ "cobaltite-ir",
+ "cobaltite-java",
+ "cobaltite-parser",
+ "cobaltite-semantics",
+ "cobaltite-xpath",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "cobaltite-cobol"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-core",
+ "cobaltite-grammars",
+]
+
+[[package]]
+name = "cobaltite-core"
+version = "0.1.0"
+dependencies = [
+ "encoding_rs",
+]
+
+[[package]]
+name = "cobaltite-grammars"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-cobol",
+ "cobaltite-core",
+ "cobaltite-kg",
+ "cobaltite-stage",
+]
+
+[[package]]
+name = "cobaltite-gui"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-api",
+ "cobaltite-backend",
+ "cobaltite-project",
+ "notify",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-store",
+]
+
+[[package]]
+name = "cobaltite-interp"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "cobaltite-ir",
+ "cobaltite-parser",
+ "cobaltite-runtime",
+ "cobaltite-semantics",
+]
+
+[[package]]
+name = "cobaltite-ir"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-core",
+ "cobaltite-runtime",
+ "cobaltite-semantics",
+]
+
+[[package]]
+name = "cobaltite-java"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-core",
+ "cobaltite-interp",
+ "cobaltite-ir",
+ "cobaltite-parser",
+ "cobaltite-runtime",
+ "cobaltite-semantics",
+]
+
+[[package]]
+name = "cobaltite-kg"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-core",
+ "cobaltite-stage",
+]
+
+[[package]]
+name = "cobaltite-parser"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-cobol",
+ "cobaltite-core",
+ "cobaltite-grammars",
+]
+
+[[package]]
+name = "cobaltite-project"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-api",
+ "cobaltite-core",
+ "cobaltite-grammars",
+ "encoding_rs",
+ "globset",
+ "serde",
+ "toml_edit 0.25.21+spec-1.1.0",
+]
+
+[[package]]
+name = "cobaltite-runtime"
+version = "0.1.0"
+dependencies = [
+ "num-bigint",
+ "num-traits",
+]
+
+[[package]]
+name = "cobaltite-semantics"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-cobol",
+ "cobaltite-core",
+ "cobaltite-parser",
+]
+
+[[package]]
+name = "cobaltite-stage"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-core",
+]
+
+[[package]]
+name = "cobaltite-xpath"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-core",
+]
+
+[[package]]
 name = "combine"
 version = "4.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1831,178 +2003,6 @@ checksum = "0fbe853b403ae61a04233030ae8a79d94975281ed9770a1f9e246732b534b28d"
 dependencies = [
  "bitflags 2.13.2",
  "serde",
-]
-
-[[package]]
-name = "koopa-api"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "koopa-backend"
-version = "0.1.0"
-dependencies = [
- "koopa-api",
- "koopa-cobol",
- "koopa-core",
- "koopa-grammars",
- "koopa-parser",
- "koopa-project",
- "koopa-semantics",
- "koopa-xpath",
-]
-
-[[package]]
-name = "koopa-cli"
-version = "0.1.0"
-dependencies = [
- "koopa-cobol",
- "koopa-core",
- "koopa-grammars",
- "koopa-interp",
- "koopa-ir",
- "koopa-java",
- "koopa-parser",
- "koopa-semantics",
- "koopa-xpath",
- "sha2 0.10.9",
-]
-
-[[package]]
-name = "koopa-cobol"
-version = "0.1.0"
-dependencies = [
- "koopa-core",
- "koopa-grammars",
-]
-
-[[package]]
-name = "koopa-core"
-version = "0.1.0"
-dependencies = [
- "encoding_rs",
-]
-
-[[package]]
-name = "koopa-grammars"
-version = "0.1.0"
-dependencies = [
- "koopa-cobol",
- "koopa-core",
- "koopa-kg",
- "koopa-stage",
-]
-
-[[package]]
-name = "koopa-gui"
-version = "0.1.0"
-dependencies = [
- "koopa-api",
- "koopa-backend",
- "koopa-project",
- "notify",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-store",
-]
-
-[[package]]
-name = "koopa-interp"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "koopa-ir",
- "koopa-parser",
- "koopa-runtime",
- "koopa-semantics",
-]
-
-[[package]]
-name = "koopa-ir"
-version = "0.1.0"
-dependencies = [
- "koopa-core",
- "koopa-runtime",
- "koopa-semantics",
-]
-
-[[package]]
-name = "koopa-java"
-version = "0.1.0"
-dependencies = [
- "koopa-core",
- "koopa-interp",
- "koopa-ir",
- "koopa-parser",
- "koopa-runtime",
- "koopa-semantics",
-]
-
-[[package]]
-name = "koopa-kg"
-version = "0.1.0"
-dependencies = [
- "koopa-core",
- "koopa-stage",
-]
-
-[[package]]
-name = "koopa-parser"
-version = "0.1.0"
-dependencies = [
- "koopa-cobol",
- "koopa-core",
- "koopa-grammars",
-]
-
-[[package]]
-name = "koopa-project"
-version = "0.1.0"
-dependencies = [
- "encoding_rs",
- "globset",
- "koopa-api",
- "koopa-core",
- "koopa-grammars",
- "serde",
- "toml_edit 0.25.21+spec-1.1.0",
-]
-
-[[package]]
-name = "koopa-runtime"
-version = "0.1.0"
-dependencies = [
- "num-bigint",
- "num-traits",
-]
-
-[[package]]
-name = "koopa-semantics"
-version = "0.1.0"
-dependencies = [
- "koopa-cobol",
- "koopa-core",
- "koopa-parser",
-]
-
-[[package]]
-name = "koopa-stage"
-version = "0.1.0"
-dependencies = [
- "koopa-core",
-]
-
-[[package]]
-name = "koopa-xpath"
-version = "0.1.0"
-dependencies = [
- "koopa-core",
 ]
 
 [[package]]

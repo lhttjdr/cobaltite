@@ -1,0 +1,12 @@
+[package]
+name = "cobaltite-parser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The COBOL parser: preprocessing (COPY, REPLACE, EXEC SQL INCLUDE), token pipeline and parse results"
+
+[dependencies]
+cobaltite-core = { path = "../cobaltite-core" }
+cobaltite-cobol = { path = "../cobaltite-cobol" }
+cobaltite-grammars = { path = "../cobaltite-grammars" }
+

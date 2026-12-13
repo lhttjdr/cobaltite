@@ -1,0 +1,723 @@
+//! Indexed and relative files.
+//!
+//! They are in memory while open, and written when closed. An indexed file is
+//! kept as a sequential one, which is also what one gets from the mainframe by
+//! copying it. Its records can be in any order when it is opened; those with
+//! the same value for an alternate key are read in that order. So they are
+//! written in the order of the first key, except where that would not be
+//! right for another one. If no order is right for all alternate keys, the
+//! file has them before the records, see [`ORDERS`].
+//!
+//! A relative file is kept as GnuCOBOL does it: for each number the length of
+//! the record in 8 bytes, zero if there is none, and then room for the
+//! longest.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::ErrorKind;
+use std::ops::{Bound, Range};
+use std::path::{Path, PathBuf};
+
+use crate::files::{OpenMode, Organization, Status, AT_END, OK};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Access {
+    Sequential,
+    Random,
+    Dynamic,
+}
+
+/// A key of an indexed file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Key {
+    /// Where it is in the records.
+    pub place: Range<usize>,
+    pub duplicates: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Start {
+    Less,
+    LessOrEqual,
+    Equal,
+    GreaterOrEqual,
+    Greater,
+}
+
+const DUPLICATE_FOLLOWS: Status = *b"02";
+const WRONG_LENGTH: Status = *b"04";
+const NOT_FOUND: Status = *b"23";
+const EXISTS: Status = *b"22";
+const OUT_OF_ORDER: Status = *b"21";
+const NO_SUCH_NUMBER: Status = *b"24";
+const DOES_NOT_FIT: Status = *b"39";
+const FAILED: Status = *b"30";
+const NUMBER_TOO_LARGE: Status = *b"14";
+
+/// The largest number of a record, so that a wrong one does not fill the disk.
+const MAX_NUMBER: u64 = 100_000_000;
+
+/// What a file starts with which has the orders for its alternate keys. After
+/// it there are 8 bytes for each record and alternate key: where the record is
+/// among all by that key. The records follow, in the order of the first key.
+const ORDERS: &[u8] = b"cobaltite indexed file 1\n\0\0\0\0\0\0\0";
+
+/// `bytes` are all of the area if a relative file is for GnuCOBOL, which keeps
+/// also what is after the record.
+#[derive(Clone)]
+struct Record {
+    bytes: Vec<u8>,
+    length: usize,
+}
+
+struct Open {
+    path: PathBuf,
+    mode: OpenMode,
+    changed: bool,
+    /// By the first key, or by the number, with its first byte first.
+    records: BTreeMap<Vec<u8>, Record>,
+    /// For each other key: by its value, and then a number which is larger
+    /// for later ones. Gives the first key.
+    others: Vec<BTreeMap<Vec<u8>, Vec<u8>>>,
+    written: u64,
+    /// The key which records are read by, and where to go on. `None` if that
+    /// is not known, as after the end.
+    position: Option<(usize, Bound<Vec<u8>>)>,
+    /// The record which was read last, for REWRITE and DELETE.
+    last_read: Option<Vec<u8>>,
+    last_written: Option<Vec<u8>>,
+}
+
+pub struct KeyedFile {
+    /// How the records of an indexed file are kept.
+    organization: Organization,
+    access: Access,
+    /// None for a relative file.
+    keys: Vec<Key>,
+    largest: usize,
+    /// The largest number which the RELATIVE KEY can have.
+    last_number: u64,
+    is_gnucobol: bool,
+    open: Option<Open>,
+}
+
+impl KeyedFile {
+    /// `largest`: the length of the longest record. `is_gnucobol`: does as
+    /// GnuCOBOL, also with the status codes.
+    pub fn new(organization: Organization, access: Access, keys: Vec<Key>, largest: usize, is_gnucobol: bool) -> KeyedFile {
+        KeyedFile { organization, access, keys, largest, last_number: u64::MAX, is_gnucobol, open: None }
+    }
+
+    /// For a RELATIVE KEY with this many digits.
+    pub fn with_digits(self, digits: u32) -> KeyedFile {
+        KeyedFile { last_number: 10u64.checked_pow(digits).map_or(u64::MAX, |n| n - 1), ..self }
+    }
+
+    /// Whether what is after a record is kept as well.
+    fn keeps_area(&self) -> bool {
+        self.is_gnucobol && self.keys.is_empty()
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.open.is_some()
+    }
+
+    pub fn open(&mut self, path: &Path, mode: OpenMode) -> Status {
+        if self.open.is_some() {
+            return *b"41";
+        }
+        let content = match mode {
+            OpenMode::Output => std::fs::write(path, []).map(|_| Vec::new()),
+            _ if path.is_dir() => return *b"37",
+            _ => std::fs::read(path),
+        };
+        let content = match content {
+            Ok(c) => c,
+            Err(e) if e.kind() == ErrorKind::NotFound => return *b"35",
+            Err(e) if e.kind() == ErrorKind::PermissionDenied => return *b"37",
+            Err(_) => return FAILED,
+        };
+        let mut open = Open {
+            path: path.into(),
+            mode,
+            changed: false,
+            records: BTreeMap::new(),
+            others: vec![BTreeMap::new(); self.keys.len().saturating_sub(1)],
+            written: 0,
+            position: Some((0, Bound::Unbounded)),
+            last_read: None,
+            last_written: None,
+        };
+        let (orders, content) = match content.strip_prefix(ORDERS).filter(|_| !self.keys.is_empty()) {
+            Some(rest) => (true, rest),
+            None => (false, &content[..]),
+        };
+        let Some((places, records)) = self.records_in(content, orders) else { return DOES_NOT_FIT };
+        for (i, (key, record)) in records.into_iter().enumerate() {
+            if self.conflict(&open, &key, &record.bytes) {
+                return DOES_NOT_FIT;
+            }
+            if orders {
+                for ((k, others), place) in self.keys.iter().skip(1).zip(&mut open.others).zip(&places) {
+                    others.insert([&record.bytes[k.place.clone()], &place[i].to_be_bytes()].concat(), key.clone());
+                }
+                open.written += 1;
+            } else {
+                self.add_others(&mut open, &key, &record.bytes);
+            }
+            if open.records.insert(key, record).is_some() {
+                return DOES_NOT_FIT;
+            }
+        }
+        // Two with the same place took the place of each other.
+        if open.others.iter().any(|o| o.len() != open.records.len()) {
+            return DOES_NOT_FIT;
+        }
+        if mode == OpenMode::Extend && !self.is_gnucobol {
+            open.last_written = open.records.keys().next_back().cloned();
+        }
+        self.open = Some(open);
+        OK
+    }
+
+    /// The records with their keys, and for each alternate key their places if
+    /// the content has `orders`. `None` if this is not such a file.
+    #[allow(clippy::type_complexity)]
+    fn records_in(&self, content: &[u8], orders: bool) -> Option<(Vec<Vec<u64>>, Vec<(Vec<u8>, Record)>)> {
+        let mut out = Vec::new();
+        if self.keys.is_empty() {
+            let slots = content.chunks(8 + self.largest);
+            for (i, slot) in slots.enumerate() {
+                let (length, record) = slot.split_first_chunk::<8>()?;
+                let length = u64::from_le_bytes(*length) as usize;
+                if length > 0 {
+                    let mut bytes = record.get(..length)?.to_vec();
+                    if self.keeps_area() {
+                        bytes = record.to_vec();
+                        bytes.resize(self.largest, b' ');
+                    }
+                    out.push((number_key(i as u64 + 1), Record { bytes, length }));
+                }
+            }
+            return Some((Vec::new(), out));
+        }
+        // A file of Berkeley DB, which GnuCOBOL uses.
+        if content.get(12..16) == Some(&[0x62, 0x31, 5, 0]) {
+            return None;
+        }
+        let key_of = |r: &[u8]| r.get(self.keys[0].place.clone()).map(<[u8]>::to_vec);
+        let mut rest = content;
+        let mut places = Vec::new();
+        if orders {
+            let (count, after) = rest.split_first_chunk::<8>()?;
+            let size = usize::try_from(u64::from_be_bytes(*count)).ok()?.checked_mul(8)?;
+            rest = after;
+            for _ in 1..self.keys.len() {
+                let (all, after) = rest.split_at_checked(size)?;
+                places.push(all.chunks_exact(8).map(number_of).collect::<Vec<_>>());
+                // Those which are written later come after these.
+                if places.last()?.iter().any(|&p| p == 0 || p > u64::from_be_bytes(*count)) {
+                    return None;
+                }
+                rest = after;
+            }
+        }
+        while !rest.is_empty() {
+            let (length, header) = match self.organization {
+                Organization::Fixed => (self.largest, 0),
+                _ => {
+                    let (h, _) = rest.split_first_chunk::<4>()?;
+                    let more = if self.organization == Organization::Varying { 4 } else { 0 };
+                    ((u16::from_be_bytes([h[0], h[1]]) as usize).checked_sub(more).filter(|_| h[2..] == [0, 0])?, 4)
+                }
+            };
+            let record = rest.get(header..header + length).filter(|r| r.len() <= self.largest)?;
+            if self.keys.iter().any(|k| k.place.end > length) {
+                return None;
+            }
+            out.push((key_of(record)?, Record { bytes: record.to_vec(), length }));
+            rest = &rest[header + length..];
+        }
+        if places.iter().any(|p| p.len() != out.len()) {
+            return None;
+        }
+        Some((places, out))
+    }
+
+    /// The keys of the records in an order which is right for all alternate
+    /// keys. `None` if there is none.
+    fn common_order<'a>(&self, open: &'a Open) -> Option<Vec<&'a Vec<u8>>> {
+        let mut next: BTreeMap<&Vec<u8>, Vec<&Vec<u8>>> = BTreeMap::new();
+        let mut before: BTreeMap<&Vec<u8>, usize> = open.records.keys().map(|k| (k, 0)).collect();
+        for others in &open.others {
+            let same_value = |a: &[u8], b: &[u8]| a[..a.len() - 8] == b[..b.len() - 8];
+            for ((a, first), (b, second)) in others.iter().zip(others.iter().skip(1)) {
+                if same_value(a, b) {
+                    next.entry(first).or_default().push(second);
+                    *before.get_mut(second)? += 1;
+                }
+            }
+        }
+        let mut free: BTreeSet<&Vec<u8>> = before.iter().filter(|(_, n)| **n == 0).map(|(k, _)| *k).collect();
+        let mut out = Vec::new();
+        while let Some(key) = free.pop_first() {
+            out.push(key);
+            for &k in next.get(key).into_iter().flatten() {
+                let n = before.get_mut(k)?;
+                *n -= 1;
+                if *n == 0 {
+                    free.insert(k);
+                }
+            }
+        }
+        (out.len() == open.records.len()).then_some(out)
+    }
+
+    fn content(&self, open: &Open) -> Option<Vec<u8>> {
+        let mut out = Vec::new();
+        let order = self.common_order(open).unwrap_or_else(|| {
+            out.extend(ORDERS);
+            out.extend((open.records.len() as u64).to_be_bytes());
+            for others in &open.others {
+                let places: BTreeMap<_, _> = others.values().zip(1u64..).collect();
+                places.values().for_each(|p| out.extend(p.to_be_bytes()));
+            }
+            open.records.keys().collect()
+        });
+        for (key, record) in order.into_iter().map(|k| (k, &open.records[k])) {
+            let (length, record) = (record.length, &record.bytes);
+            if self.keys.is_empty() {
+                let slot = 8 + self.largest;
+                out.resize((number_of(key) as usize - 1) * slot, 0);
+                out.extend((length as u64).to_le_bytes());
+                out.extend(record);
+                out.resize(number_of(key) as usize * slot, 0);
+                continue;
+            }
+            if self.organization != Organization::Fixed {
+                let more = if self.organization == Organization::Varying { 4 } else { 0 };
+                out.extend(u16::try_from(record.len() + more).ok()?.to_be_bytes());
+                out.extend([0, 0]);
+            }
+            out.extend(record);
+        }
+        Some(out)
+    }
+
+    pub fn close(&mut self) -> Status {
+        let Some(open) = self.open.take() else { return *b"42" };
+        if !open.changed {
+            return OK;
+        }
+        let Some(content) = self.content(&open) else { return FAILED };
+        // All of it is written before it takes the place of the old one.
+        let mut name = open.path.file_name().unwrap_or_default().to_os_string();
+        name.push(format!(".{}.new", std::process::id()));
+        let new = open.path.with_file_name(name);
+        let written = std::fs::write(&new, content).and_then(|_| std::fs::rename(&new, &open.path));
+        match written {
+            Ok(()) => OK,
+            Err(e) => {
+                let _ = std::fs::remove_file(&new);
+                if e.kind() == ErrorKind::StorageFull { *b"34" } else { FAILED }
+            }
+        }
+    }
+
+    // -- keys ----------------------------------------------------------------
+
+    /// Whether another record has the value of a key which has no duplicates.
+    fn conflict(&self, open: &Open, key: &[u8], record: &[u8]) -> bool {
+        self.keys.iter().skip(1).zip(&open.others).any(|(k, others)| {
+            !k.duplicates && same(others, &record[k.place.clone()]).any(|(_, first)| first != key)
+        })
+    }
+
+    fn add_others(&self, open: &mut Open, key: &[u8], record: &[u8]) {
+        open.written += 1;
+        for (k, others) in self.keys.iter().skip(1).zip(&mut open.others) {
+            let value = &record[k.place.clone()];
+            let old = same(others, value).any(|(_, first)| *first == key);
+            // It keeps its place among those with the same value.
+            if !old {
+                others.insert([value, &open.written.to_be_bytes()].concat(), key.to_vec());
+            }
+        }
+    }
+
+    /// `except`: values which stay.
+    fn remove_others(&self, open: &mut Open, key: &[u8], record: &[u8], except: Option<&[u8]>) {
+        for (k, others) in self.keys.iter().skip(1).zip(&mut open.others) {
+            let value = &record[k.place.clone()];
+            if except.is_some_and(|e| &e[k.place.clone()] == value) {
+                continue;
+            }
+            let old = same(others, value).find(|(_, first)| *first == key).map(|(k, _)| k.clone());
+            old.map(|k| others.remove(&k));
+        }
+    }
+
+    /// Whether several records have the value of some key which this one has.
+    fn has_duplicates(&self, open: &Open, record: &[u8]) -> bool {
+        !self.is_gnucobol
+            && self.keys.iter().skip(1).zip(&open.others).any(|(k, o)| same(o, &record[k.place.clone()]).nth(1).is_some())
+    }
+
+    // -- statements ----------------------------------------------------------
+
+    /// The record is at the start of the area. `number` is for a relative file
+    /// the one which it is to get if the access is not sequential. Gives the
+    /// one it got.
+    pub fn write(&mut self, area: &[u8], length: usize, number: Option<u64>) -> (Status, Option<u64>) {
+        let Some(mut open) = self.open.take() else { return (*b"48", None) };
+        let out = self.write_to(&mut open, self.record(area, length), number);
+        self.open = Some(open);
+        out
+    }
+
+    fn record(&self, area: &[u8], length: usize) -> Record {
+        let all = if self.keeps_area() { area } else { &area[..length] };
+        Record { bytes: all.to_vec(), length }
+    }
+
+    fn write_to(&self, open: &mut Open, whole: Record, number: Option<u64>) -> (Status, Option<u64>) {
+        let record = &whole.bytes[..];
+        let is_sequential = self.access == Access::Sequential;
+        let allowed = match open.mode {
+            OpenMode::Output => true,
+            OpenMode::Extend => is_sequential,
+            OpenMode::Both => !is_sequential,
+            OpenMode::Input => false,
+        };
+        if !allowed {
+            return (*b"48", None);
+        }
+        open.last_read = None;
+        let (key, number) = if self.keys.is_empty() {
+            let next = || open.records.keys().next_back().map_or(0, |k| number_of(k)) + 1;
+            let n = if is_sequential { next() } else { number.unwrap_or(0) };
+            if n == 0 || n > MAX_NUMBER || (n > self.last_number && !self.is_gnucobol) {
+                return (NO_SUCH_NUMBER, None);
+            }
+            (number_key(n), Some(n))
+        } else {
+            (record[self.keys[0].place.clone()].to_vec(), None)
+        };
+        if is_sequential && !self.keys.is_empty() && open.last_written.as_ref().is_some_and(|last| *last >= key) {
+            return (OUT_OF_ORDER, None);
+        }
+        if open.records.contains_key(&key) || self.conflict(open, &key, record) {
+            return (EXISTS, None);
+        }
+        self.add_others(open, &key, record);
+        let status = if self.has_duplicates(open, record) { DUPLICATE_FOLLOWS } else { OK };
+        open.records.insert(key.clone(), whole);
+        open.last_written = Some(key);
+        open.changed = true;
+        (status, number)
+    }
+
+    /// The next record. Gives its length and number as well.
+    pub fn read_next(&mut self, area: &mut [u8]) -> (Status, usize, Option<u64>) {
+        let Some(open) = self.open.as_mut().filter(|o| matches!(o.mode, OpenMode::Input | OpenMode::Both)) else {
+            return (*b"47", 0, None);
+        };
+        open.last_read = None;
+        let Some((index, from)) = open.position.take() else { return (*b"46", 0, None) };
+        let range = (from.clone(), Bound::Unbounded);
+        let found = match index {
+            0 => open.records.range(range).next().map(|(k, _)| (k.clone(), k.clone())),
+            _ => open.others[index - 1].range(range).next().map(|(k, v)| (k.clone(), v.clone())),
+        };
+        let Some((at, key)) = found else { return (AT_END, 0, None) };
+        if self.keys.is_empty() && number_of(&key) > self.last_number {
+            // GnuCOBOL stays there.
+            open.position = self.is_gnucobol.then_some((index, from));
+            return (NUMBER_TOO_LARGE, 0, None);
+        }
+        open.position = Some((index, Bound::Excluded(at.clone())));
+        let repeats = index > 0 && !self.is_gnucobol && {
+            let length = at.len() - 8;
+            let next = open.others[index - 1].range((Bound::Excluded(at.clone()), Bound::Unbounded)).next();
+            next.is_some_and(|(k, _)| k[..length] == at[..length])
+        };
+        self.give(key, area, repeats)
+    }
+
+    /// The record with the value which the area has for a key, or with this
+    /// number.
+    pub fn read_key(&mut self, area: &mut [u8], index: usize, number: Option<u64>) -> (Status, usize, Option<u64>) {
+        let Some(open) = self.open.as_mut().filter(|o| matches!(o.mode, OpenMode::Input | OpenMode::Both)) else {
+            return (*b"47", 0, None);
+        };
+        open.last_read = None;
+        let value = match self.keys.get(index) {
+            Some(k) => area[k.place.clone()].to_vec(),
+            None => number_key(number.unwrap_or(0)),
+        };
+        if index == 0 {
+            open.position = open.records.contains_key(&value).then(|| (0, Bound::Excluded(value.clone())));
+            if open.position.is_none() {
+                return (NOT_FOUND, 0, None);
+            }
+            return self.give(value, area, false);
+        }
+        let mut found = same(&open.others[index - 1], &value).map(|(k, first)| (k.clone(), first.clone()));
+        let (first, repeats) = (found.next(), found.next().is_some() && !self.is_gnucobol);
+        drop(found);
+        let Some((at, key)) = first else {
+            open.position = None;
+            return (NOT_FOUND, 0, None);
+        };
+        open.position = Some((index, Bound::Excluded(at)));
+        self.give(key, area, repeats)
+    }
+
+    fn give(&mut self, key: Vec<u8>, area: &mut [u8], repeats: bool) -> (Status, usize, Option<u64>) {
+        let open = self.open.as_mut().expect("is open");
+        let record = &open.records[&key];
+        let n = record.bytes.len().min(area.len());
+        area[..n].copy_from_slice(&record.bytes[..n]);
+        if !self.is_gnucobol {
+            area[n..].fill(b' ');
+        }
+        let status = if n < record.bytes.len() { WRONG_LENGTH } else if repeats { DUPLICATE_FOLLOWS } else { OK };
+        let out = (status, record.length, self.keys.is_empty().then(|| number_of(&key)));
+        open.last_read = Some(key);
+        out
+    }
+
+    /// START: reading goes on with the first record of which the first `length`
+    /// bytes of the key compare with those of the area, or the last one for
+    /// less.
+    pub fn start(&mut self, area: &[u8], index: usize, length: usize, relation: Start, number: Option<u64>) -> Status {
+        let Some(open) = self.open.as_mut().filter(|o| matches!(o.mode, OpenMode::Input | OpenMode::Both)) else {
+            return *b"47";
+        };
+        open.last_read = None;
+        let value = match self.keys.get(index) {
+            Some(k) => area[k.place.start..k.place.start + length].to_vec(),
+            None => number_key(number.unwrap_or(0)),
+        };
+        let found = match index {
+            0 => position(&open.records, &value, relation),
+            _ => position(&open.others[index - 1], &value, relation),
+        };
+        open.position = found.map(|k| (index, Bound::Included(k)));
+        if open.position.is_some() { OK } else { NOT_FOUND }
+    }
+
+    /// Which record REWRITE and DELETE are for.
+    fn current(&self, open: &mut Open, area: &[u8], number: Option<u64>) -> Result<Vec<u8>, Status> {
+        if open.mode != OpenMode::Both {
+            return Err(*b"49");
+        }
+        let last = open.last_read.take();
+        if self.access == Access::Sequential {
+            return last.ok_or(*b"43");
+        }
+        let key = match self.keys.first() {
+            Some(k) => area[k.place.clone()].to_vec(),
+            None => number_key(number.unwrap_or(0)),
+        };
+        if open.records.contains_key(&key) { Ok(key) } else { Err(NOT_FOUND) }
+    }
+
+    /// The record is at the start of the area.
+    pub fn rewrite(&mut self, area: &[u8], length: usize, number: Option<u64>) -> Status {
+        let Some(mut open) = self.open.take() else { return *b"49" };
+        let status = self.rewrite_in(&mut open, self.record(area, length), number);
+        self.open = Some(open);
+        status
+    }
+
+    fn rewrite_in(&self, open: &mut Open, whole: Record, number: Option<u64>) -> Status {
+        let record = &whole.bytes[..];
+        let key = match self.current(open, record, number) {
+            Ok(key) => key,
+            Err(NOT_FOUND) if self.is_gnucobol && !self.keys.is_empty() => return OUT_OF_ORDER,
+            Err(status) => return status,
+        };
+        if self.keys.first().is_some_and(|k| record[k.place.clone()] != key[..]) {
+            return OUT_OF_ORDER;
+        }
+        if self.conflict(open, &key, record) {
+            return EXISTS;
+        }
+        let old = open.records.insert(key.clone(), whole.clone()).expect("the record exists");
+        if self.keeps_area() {
+            open.records.entry(key.clone()).and_modify(|r| r.length = old.length);
+        }
+        self.remove_others(open, &key, &old.bytes, Some(record));
+        self.add_others(open, &key, record);
+        open.changed = true;
+        if self.has_duplicates(open, record) { DUPLICATE_FOLLOWS } else { OK }
+    }
+
+    /// `area`: what has the key.
+    pub fn delete(&mut self, area: &[u8], number: Option<u64>) -> Status {
+        let Some(mut open) = self.open.take() else { return *b"49" };
+        let status = match self.current(&mut open, area, number) {
+            Ok(key) => {
+                let old = open.records.remove(&key).expect("the record exists");
+                self.remove_others(&mut open, &key, &old.bytes, None);
+                open.changed = true;
+                OK
+            }
+            Err(status) => status,
+        };
+        self.open = Some(open);
+        status
+    }
+}
+
+/// Where START finds the first bytes of a key.
+fn position<T>(all: &BTreeMap<Vec<u8>, T>, value: &[u8], relation: Start) -> Option<Vec<u8>> {
+    let from = || all.range(value.to_vec()..).map(|r| r.0);
+    let after = || from().find(|k| k[..value.len()] > *value);
+    let found = match relation {
+        Start::Equal => from().next().filter(|k| k.starts_with(value)),
+        Start::GreaterOrEqual => from().next(),
+        Start::Greater => after(),
+        Start::Less => all.range(..value.to_vec()).next_back().map(|r| r.0),
+        Start::LessOrEqual => match after() {
+            Some(end) => all.range(..end.clone()).next_back().map(|r| r.0),
+            None => all.keys().next_back(),
+        },
+    };
+    found.cloned()
+}
+
+/// Those with this value of a key, in the order in which they were written.
+fn same<'a>(others: &'a BTreeMap<Vec<u8>, Vec<u8>>, value: &[u8]) -> impl Iterator<Item = (&'a Vec<u8>, &'a Vec<u8>)> {
+    let end = [value, &[0xFF; 8]].concat();
+    others.range(value.to_vec()..=end)
+}
+
+fn number_key(n: u64) -> Vec<u8> {
+    n.to_be_bytes().to_vec()
+}
+
+fn number_of(key: &[u8]) -> u64 {
+    u64::from_be_bytes(key.try_into().expect("the key is a number"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn path(name: &str) -> PathBuf {
+        std::env::temp_dir().join(format!("cobaltite-{}-{name}", std::process::id()))
+    }
+
+    fn next(f: &mut KeyedFile) -> String {
+        let mut area = *b"????";
+        let (status, ..) = f.read_next(&mut area);
+        String::from_utf8([&status[..], &area[..]].concat()).unwrap()
+    }
+
+    #[test]
+    fn indexed() {
+        let path = path("indexed");
+        let keys = vec![Key { place: 0..2, duplicates: false }, Key { place: 2..3, duplicates: true }];
+        let file = || KeyedFile::new(Organization::Fixed, Access::Dynamic, keys.clone(), 4, false);
+        let mut f = file();
+        assert_eq!(f.open(&path, OpenMode::Both), *b"35");
+        assert_eq!(f.open(&path, OpenMode::Output), OK);
+        for (record, status) in [(b"b1x1", b"00"), (b"a1y2", b"00"), (b"a2x3", b"02"), (b"b1z4", b"22")] {
+            assert_eq!(f.write(record, 4, None).0, *status);
+        }
+        assert_eq!(f.close(), OK);
+        assert_eq!(std::fs::read(&path).unwrap(), b"a1y2b1x1a2x3");
+        assert_eq!(f.open(&path, OpenMode::Both), OK);
+        assert_eq!([next(&mut f), next(&mut f)], ["00a1y2", "00a2x3"]);
+        let mut area = *b"??x?";
+        assert_eq!(f.read_key(&mut area, 1, None).0, *b"02");
+        assert_eq!((&area, next(&mut f), next(&mut f), next(&mut f)), (b"b1x1", "00a2x3".into(), "00a1y2".into(), "10????".into()));
+        assert_eq!(next(&mut f), "46????");
+        // By a part of the key.
+        let starts = [
+            (Start::Equal, "00a1y2"), (Start::Greater, "00b1x1"), (Start::GreaterOrEqual, "00a1y2"),
+            (Start::LessOrEqual, "00a2x3"), (Start::Less, "46????"),
+        ];
+        for (relation, expected) in starts {
+            f.start(b"a???", 0, 1, relation, None);
+            assert_eq!(next(&mut f), expected, "{relation:?}");
+        }
+        assert_eq!(f.rewrite(b"b1y9", 4, None), *b"02");
+        assert_eq!(f.delete(b"a1??", None), OK);
+        assert_eq!(f.rewrite(b"a1y9", 4, None), *b"23");
+        f.start(b"??y?", 1, 1, Start::Equal, None);
+        assert_eq!([next(&mut f), next(&mut f)], ["00b1y9", "10????"]);
+        assert_eq!(f.close(), OK);
+        assert_eq!(std::fs::read(&path).unwrap(), b"a2x3b1y9");
+        std::fs::write(&path, b"a2x3a2x4").unwrap();
+        assert_eq!(file().open(&path, OpenMode::Input), *b"39");
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// Records with the same value of an alternate key stay in the order in
+    /// which they got it.
+    #[test]
+    fn orders() {
+        let path = path("orders");
+        let key = |place| Key { place, duplicates: true };
+        let keys = vec![Key { place: 0..1, duplicates: false }, key(1..2), key(2..3)];
+        let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys, 3, true);
+        let order = |f: &mut KeyedFile, index: usize| {
+            let mut out = String::new();
+            assert_eq!(f.start(b"?xx", index, 1, Start::Equal, None), OK);
+            let mut area = [0; 3];
+            while f.read_next(&mut area).0 == OK {
+                out.push(area[0] as char);
+            }
+            out
+        };
+        f.open(&path, OpenMode::Output);
+        for record in [b"cxx", b"axx", b"bxx"] {
+            assert_eq!(f.write(record, 3, None).0, OK);
+        }
+        f.close();
+        assert_eq!(std::fs::read(&path).unwrap(), b"cxxaxxbxx");
+        f.open(&path, OpenMode::Both);
+        assert_eq!([order(&mut f, 1), order(&mut f, 2)], ["cab", "cab"]);
+        // It becomes the last one, but only for the key which changes.
+        f.rewrite(b"c?x", 3, None);
+        f.rewrite(b"cxx", 3, None);
+        f.close();
+        assert!(std::fs::read(&path).unwrap().starts_with(ORDERS));
+        f.open(&path, OpenMode::Both);
+        assert_eq!([order(&mut f, 1), order(&mut f, 2)], ["abc", "cab"]);
+        f.write(b"0xx", 3, None);
+        f.delete(b"a??", None);
+        assert_eq!([order(&mut f, 1), order(&mut f, 2)], ["bc0", "cb0"]);
+        f.close();
+        let content = std::fs::read(&path).unwrap();
+        std::fs::write(&path, &content[..content.len() - 3]).unwrap();
+        assert_eq!(f.open(&path, OpenMode::Input), *b"39");
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn relative() {
+        let path = path("relative");
+        let file = |access| KeyedFile::new(Organization::Fixed, access, Vec::new(), 2, false);
+        let mut f = file(Access::Random);
+        assert_eq!(f.open(&path, OpenMode::Output), OK);
+        assert_eq!(f.write(b"cc", 2, Some(3)), (OK, Some(3)));
+        assert_eq!(f.write(b"aa", 2, Some(1)), (OK, Some(1)));
+        assert_eq!([f.write(b"aa", 2, Some(1)).0, f.write(b"aa", 2, Some(0)).0], [*b"22", *b"24"]);
+        assert_eq!(f.close(), OK);
+        assert_eq!(std::fs::read(&path).unwrap(), b"\x02\0\0\0\0\0\0\0aa\0\0\0\0\0\0\0\0\0\0\x02\0\0\0\0\0\0\0cc");
+        let mut f = file(Access::Sequential);
+        assert_eq!(f.open(&path, OpenMode::Both), OK);
+        let mut area = [0; 2];
+        assert_eq!(f.read_next(&mut area), (OK, 2, Some(1)));
+        assert_eq!(f.read_next(&mut area), (OK, 2, Some(3)));
+        assert_eq!([f.delete(&area, None), f.delete(&area, None)], [OK, *b"43"]);
+        assert_eq!(f.close(), OK);
+        assert_eq!(f.open(&path, OpenMode::Extend), OK);
+        assert_eq!(f.write(b"bb", 2, None), (OK, Some(2)));
+        assert_eq!(f.close(), OK);
+        std::fs::remove_file(&path).unwrap();
+    }
+}

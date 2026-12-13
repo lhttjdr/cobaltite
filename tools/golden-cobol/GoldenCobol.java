@@ -23,7 +23,7 @@ import koopa.core.trees.Tree;
 import koopa.core.util.TabStops;
 
 /**
- * Golden output generator for the koopa-cobol Rust port.
+ * Golden output generator for the cobaltite-cobol Rust port.
  * <p>
  * Usage: GoldenCobol FILE FORMAT STAGE [TABLENGTH [TABSTOPS]]
  * <p>

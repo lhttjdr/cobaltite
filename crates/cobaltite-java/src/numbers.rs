@@ -1,0 +1,349 @@
+//! Arithmetic. Integers are `int` or `long` if they certainly fit, anything
+//! else is a `BigDecimal`. Digits are cut off only where the value can have
+//! too many of them.
+
+use cobaltite_ir::{Expression, Operator, Place};
+use cobaltite_runtime::{Decimal, Number, Repr};
+
+use crate::places::{literal, number_of};
+use crate::syntax::Result;
+use crate::Translator;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Type {
+    Int,
+    Long,
+    Big,
+}
+
+impl Type {
+    pub fn name(self) -> &'static str {
+        match self {
+            Type::Int => "int",
+            Type::Long => "long",
+            Type::Big => "BigDecimal",
+        }
+    }
+
+    fn holding(max: u128) -> Type {
+        if max <= i32::MAX as u128 {
+            Type::Int
+        } else if max <= i64::MAX as u128 {
+            Type::Long
+        } else {
+            Type::Big
+        }
+    }
+}
+
+// How tightly operators bind in Java.
+pub(crate) const ADDITIVE: u8 = 0;
+pub(crate) const MULTIPLICATIVE: u8 = 1;
+pub(crate) const UNARY: u8 = 2;
+pub(crate) const PRIMARY: u8 = 3;
+
+/// A number in Java.
+#[derive(Clone, Debug)]
+pub(crate) struct Num {
+    pub code: String,
+    pub precedence: u8,
+    pub kind: Type,
+    /// No value is larger than this, without its sign and decimal point.
+    pub max: u128,
+    pub scale: u32,
+    pub can_be_negative: bool,
+    pub literal: Option<Decimal>,
+}
+
+impl Num {
+    pub fn new(code: String, precedence: u8, kind: Type, max: u128, scale: u32, can_be_negative: bool) -> Num {
+        Num { code, precedence, kind, max, scale, can_be_negative, literal: None }
+    }
+
+    pub fn literal(n: Decimal) -> Num {
+        let n = if n.scale < 0 { Decimal::new(n.value * 10i128.pow(n.scale.unsigned_abs()), 0) } else { n };
+        let max = n.value.unsigned_abs();
+        let kind = if n.scale > 0 { Type::Big } else { Type::holding(max) };
+        let precedence = if n.value < 0 && kind != Type::Big { UNARY } else { PRIMARY };
+        let mut out = Num::new(constant(n, kind), precedence, kind, max, n.scale as u32, n.value < 0);
+        out.literal = Some(n);
+        out
+    }
+
+    /// The code, in parentheses if an operator which binds like this needs it.
+    pub fn at(&self, precedence: u8) -> String {
+        if self.precedence >= precedence { self.code.clone() } else { format!("({})", self.code) }
+    }
+
+    pub fn primary(&self) -> String {
+        self.at(PRIMARY)
+    }
+
+    /// As a `BigDecimal`.
+    pub fn big(&self) -> String {
+        match (self.kind, self.literal) {
+            (_, Some(n)) => big_literal(n),
+            (Type::Big, _) => self.primary(),
+            _ => format!("BigDecimal.valueOf({})", self.code),
+        }
+    }
+
+    /// With no more decimals than this.
+    pub fn with_scale(self, scale: u32, rounded: bool) -> Num {
+        if self.scale <= scale {
+            return self;
+        }
+        let code = format!("{}{}", self.big(), set_scale(scale, rounded));
+        let max = self.max / power(self.scale - scale) + rounded as u128;
+        Num::new(code, PRIMARY, Type::Big, max, scale, self.can_be_negative)
+    }
+
+    /// The largest value, with at least this scale.
+    fn max_at(&self, scale: u32) -> u128 {
+        self.max.saturating_mul(power(scale.saturating_sub(self.scale)))
+    }
+}
+
+fn set_scale(scale: u32, rounded: bool) -> String {
+    format!(".setScale({scale}, RoundingMode.{})", if rounded { "HALF_UP" } else { "DOWN" })
+}
+
+pub(crate) fn power(n: u32) -> u128 {
+    10u128.checked_pow(n).unwrap_or(u128::MAX)
+}
+
+fn big_literal(n: Decimal) -> String {
+    match (n.value, n.scale) {
+        (0, _) => "BigDecimal.ZERO".into(),
+        (1, 0) => "BigDecimal.ONE".into(),
+        (10, 0) => "BigDecimal.TEN".into(),
+        (n, 0) if i32::try_from(n).is_ok() => format!("BigDecimal.valueOf({n})"),
+        _ => format!("new BigDecimal(\"{}\")", plain(n)),
+    }
+}
+
+fn plain(n: Decimal) -> String {
+    let scale = n.scale.max(0) as usize;
+    let digits = format!("{:0width$}", n.value.unsigned_abs(), width = scale + 1);
+    let (before, after) = digits.split_at(digits.len() - scale);
+    format!("{}{before}{}{after}", if n.value < 0 { "-" } else { "" }, if after.is_empty() { "" } else { "." })
+}
+
+/// A literal of this type.
+pub(crate) fn constant(n: Decimal, kind: Type) -> String {
+    if kind == Type::Big {
+        return big_literal(n);
+    }
+    let n = n.to_integer().expect("an integer for an integer field");
+    format!("{n}{}", if n.unsigned_abs() > i32::MAX as u128 { "L" } else { "" })
+}
+
+/// The type of a field, and the largest value it can have, without its
+/// decimal point. `None` if there is nothing for it in Java yet.
+pub(crate) fn field_type(n: &Number, size: usize) -> Option<(Type, u128)> {
+    if n.scale < 0 || n.scale > n.digits as i32 {
+        return None;
+    }
+    // There is one more negative number than positive ones.
+    let max = match (n.repr, size) {
+        (Repr::Native, 8) if !n.signed => return None,
+        (Repr::Native, _) => (1u128 << (8 * size as u32 - n.signed as u32)) - !n.signed as u128,
+        _ => power(n.digits) - 1,
+    };
+    let kind = match n.repr {
+        _ if n.scale > 0 => Type::Big,
+        Repr::Native if n.signed && size == 4 => Type::Int,
+        Repr::Native if n.signed && size == 8 => Type::Long,
+        _ => Type::holding(max),
+    };
+    Some((kind, max))
+}
+
+/// The picture to show a number with.
+pub(crate) fn shown(n: &Number, size: usize) -> String {
+    let digits = match (n.repr, size) {
+        (Repr::Native, 1) => 3,
+        (Repr::Native, 2) => 5,
+        (Repr::Native, 4) => 10,
+        (Repr::Native, 8) => 19,
+        _ => n.digits,
+    };
+    let nines = |n: u32| if n > 3 { format!("9({n})") } else { "9".repeat(n as usize) };
+    let scale = n.scale as u32;
+    let sign = if n.signed { "S" } else { "" };
+    let point = if scale > 0 { "V" } else { "" };
+    format!("{sign}{}{point}{}", nines(digits - scale), nines(scale))
+}
+
+impl Translator<'_> {
+    fn type_of(&self, p: &Place) -> Result<(Number, Type, u128)> {
+        match number_of(p).and_then(|n| Some((n, field_type(&n, p.size)?))) {
+            Some((n, (kind, max))) => Ok((n, kind, max)),
+            None => self.no(format!("the PICTURE of {}", p.name)),
+        }
+    }
+
+    pub fn number(&mut self, e: &Expression) -> Result<Num> {
+        let (operator, left, right, form) = match e {
+            Expression::Number(n) => return Ok(Num::literal(*n)),
+            Expression::Item(p) => {
+                let (n, kind, mut max) = self.type_of(p)?;
+                let path = self.path(p)?;
+                if let Some((_, limit)) = self.limit.as_ref().filter(|l| l.0 == path) {
+                    max = max.min(*limit);
+                }
+                return Ok(Num::new(path, PRIMARY, kind, max, n.scale as u32, n.signed));
+            }
+            Expression::Value(_) => return Ok(self.value.clone().expect("a value in a target only")),
+            Expression::Function(_) => return self.no("functions"),
+            Expression::Negate(e) => {
+                let n = self.number(e)?;
+                return Ok(match n.kind {
+                    Type::Big => Num::new(format!("{}.negate()", n.big()), PRIMARY, n.kind, n.max, n.scale, true),
+                    _ => Num::new(format!("-{}", n.primary()), UNARY, n.kind, n.max, n.scale, true),
+                });
+            }
+            Expression::Binary { operator, left, right, form } => (*operator, left, right, form),
+        };
+        let (a, b) = (self.number(left)?, self.number(right)?);
+        let negative = a.can_be_negative || b.can_be_negative || operator == Operator::Subtract;
+        let (scale, max) = match operator {
+            Operator::Add | Operator::Subtract => {
+                let scale = a.scale.max(b.scale);
+                (scale, a.max_at(scale).saturating_add(b.max_at(scale)))
+            }
+            Operator::Multiply => (a.scale + b.scale, a.max.saturating_mul(b.max)),
+            // The divisor has at least a 1 in its last place.
+            Operator::Divide => (form.decimals, a.max.saturating_mul(power(b.scale + form.decimals)) / power(a.scale)),
+        };
+        let are_integers = a.kind.max(b.kind) < Type::Big && scale == 0;
+        let is_small = a.kind == Type::Int && b.kind == Type::Int;
+        let (kind, max) = if self.wraps && is_small && operator != Operator::Divide {
+            (Type::Int, max.min(i32::MAX as u128))
+        } else {
+            (Type::holding(max).max(a.kind).max(b.kind), max)
+        };
+        if are_integers && kind < Type::Big {
+            let (sign, precedence) = match operator {
+                Operator::Add => ('+', ADDITIVE),
+                Operator::Subtract => ('-', ADDITIVE),
+                Operator::Multiply => ('*', MULTIPLICATIVE),
+                Operator::Divide => ('/', MULTIPLICATIVE),
+            };
+            // Otherwise Java would compute it as an int.
+            let left = if kind == Type::Long && is_small { format!("(long) {}", a.at(UNARY)) } else { a.at(precedence) };
+            let code = format!("{left} {sign} {}", b.at(precedence + 1));
+            return Ok(Num::new(code, precedence, kind, max, 0, negative));
+        }
+        let (a, b) = (a.big(), if b.kind == Type::Big && b.literal.is_none() { b.code } else { b.big() });
+        let code = match operator {
+            Operator::Add => format!("{a}.add({b})"),
+            Operator::Subtract => format!("{a}.subtract({b})"),
+            Operator::Multiply => format!("{a}.multiply({b})"),
+            Operator::Divide => format!("{a}.divide({b}, {scale}, RoundingMode.DOWN)"),
+        };
+        // There are more decimals than in COBOL only with very long numbers.
+        Ok(Num::new(code, PRIMARY, Type::Big, max, scale, negative).with_scale(form.decimals, false))
+    }
+
+    /// What a number is when it is stored in an item.
+    pub fn stored(&mut self, value: Num, p: &Place, rounded: bool) -> Result<String> {
+        let (n, kind, max) = self.type_of(p)?;
+        if let Some(literal) = value.literal {
+            let mut bytes = vec![0; p.size];
+            n.put(&mut bytes, literal, rounded, false);
+            let stored = n.get(&bytes).expect("what was stored");
+            if stored.compare(literal).is_eq() {
+                return Ok(constant(literal, kind));
+            }
+            self.note(format!("{} becomes {} in {}", plain(literal), plain(stored), p.name));
+            return Ok(constant(stored, kind));
+        }
+        let scale = n.scale as u32;
+        let mut v = if rounded { value.with_scale(scale, true) } else { value };
+        if v.can_be_negative && !n.signed {
+            self.note(format!("{} has no sign, so a negative number loses it here", p.name));
+            v.code = if v.kind == Type::Big { format!("{}.abs()", v.primary()) } else { format!("Math.abs({})", v.code) };
+            v.precedence = PRIMARY;
+        }
+        let largest = if v.scale > scale { v.max / power(v.scale - scale) } else { v.max_at(scale) };
+        let overflows = largest > max;
+        if overflows {
+            self.note(format!("{} can lose the first digits of a large number here", p.name));
+        }
+        if overflows && n.repr == Repr::Native {
+            return match (v.kind, p.size) {
+                (Type::Int, 4) | (Type::Long, 8) if n.signed => Ok(v.code),
+                (Type::Long, 4) if n.signed => Ok(format!("(int) {}", v.at(UNARY))),
+                (Type::Int | Type::Long, 2) if n.signed => Ok(format!("(short) {}", v.at(UNARY))),
+                // These take the last bits as well, and drop decimals.
+                (Type::Big, 4) if n.signed => Ok(format!("{}.intValue()", v.primary())),
+                (Type::Big, 8) if n.signed => Ok(format!("{}.longValue()", v.primary())),
+                (Type::Big, 2) if n.signed => Ok(format!("(short) {}.intValue()", v.primary())),
+                _ => self.no(format!("storing a large number in {}, which is COMP-5", p.name)),
+            };
+        }
+        if v.kind == Type::Big {
+            if overflows {
+                // This drops decimals as well.
+                v.code = format!("Cobol.truncate({}, {}, {scale})", v.code, n.digits - scale);
+            } else if kind == Type::Big {
+                v = v.with_scale(scale, false);
+            }
+            return Ok(match kind {
+                Type::Int => format!("{}.intValue()", v.primary()),
+                Type::Long => format!("{}.longValue()", v.primary()),
+                Type::Big => v.code,
+            });
+        }
+        if overflows {
+            // It is an integer, whatever the item is.
+            let limit = power(n.digits - scale);
+            let suffix = if limit > i32::MAX as u128 { "L" } else { "" };
+            v.code = format!("{} % {limit}{suffix}", v.at(MULTIPLICATIVE));
+            v.precedence = MULTIPLICATIVE;
+        }
+        Ok(match (v.kind, kind) {
+            (_, Type::Big) => v.big(),
+            (Type::Long, Type::Int) => format!("(int) {}", v.at(UNARY)),
+            _ => v.code,
+        })
+    }
+
+    /// `to = value`, or a shorter way to write that.
+    pub fn assignment(&mut self, to: &Place, e: &Expression, rounded: bool) -> Result<String> {
+        let target = self.path(to)?;
+        if number_of(to).is_none() {
+            let decimals = self.program.items[to.item.expect("an edited item")].picture.as_ref().map_or(0, |p| p.scale);
+            let value = self.number(e)?;
+            let value = if rounded { value.with_scale(decimals.max(0) as u32, true) } else { value };
+            return Ok(format!("{target} = {}", self.edited(value, to)));
+        }
+        let sum = match e {
+            Expression::Binary { operator: Operator::Add, left, right, .. } => Some(('+', left, right)),
+            Expression::Binary { operator: Operator::Subtract, left, right, .. } => Some(('-', left, right)),
+            _ => None,
+        };
+        // As the result of a sum is the same in this case.
+        let is_simple = |e: &Expression| !matches!(e, Expression::Binary { .. } | Expression::Negate(_));
+        let (n, kind, _) = self.type_of(to)?;
+        self.wraps = n.repr == Repr::Native
+            && n.signed
+            && to.size == 4
+            && sum.is_some_and(|(_, left, right)| is_simple(left) && is_simple(right));
+        let value = self.number(e);
+        self.wraps = false;
+        let value = value?;
+        let whole = value.code.clone();
+        let code = self.stored(value, to, rounded)?;
+        if let Some((sign, left, right)) = sum.filter(|_| kind != Type::Big && code == whole) {
+            if matches!(&**left, Expression::Item(p) if p.part.is_none() && self.path(p)? == target) {
+                let more = self.number(right)?;
+                let is_one = literal(right) == Some(1) || more.literal.and_then(Decimal::to_integer) == Some(1);
+                let update = if is_one { format!("{sign}{sign}") } else { format!(" {sign}= {}", more.code) };
+                return Ok(target + &update);
+            }
+        }
+        Ok(format!("{target} = {code}"))
+    }
+}

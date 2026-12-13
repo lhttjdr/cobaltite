@@ -1,0 +1,411 @@
+//! The real [`Backend`] for the desktop application.
+//!
+//! [`CobaltiteBackend`] parses COBOL with the Koopa grammars (built-in, or loaded
+//! from a folder of `.kg` files, see [`ParserSettings::grammar_dir`]), maps
+//! tokens, syntax trees, outlines, messages and metrics onto the
+//! `cobaltite_api` model, and answers XPath queries with `cobaltite-xpath`
+//! (standard XPath 1.0, or Java/Jaxen compatible when
+//! [`ParserSettings::java_xpath`] is set).
+//!
+//! The grammars and trees use `Rc`, so they cannot cross threads. Parses
+//! which are kept for queries therefore live on a worker thread, which the
+//! backend talks to through a channel. Batch parses run on a second worker
+//! thread, so a batch does not hold up the files open in the GUI. Projects are
+//! indexed on several more.
+//!
+//! The parsing itself sits behind [`parser::Parser`]: the plain grammar
+//! parser, or `cobaltite_parser::CobolParser` when preprocessing is on.
+
+mod builtin;
+pub mod convert;
+pub mod grammars;
+mod index;
+pub mod parser;
+mod semantics;
+pub mod session;
+
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::path::Path;
+use std::sync::mpsc::{channel, Sender};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Instant;
+
+use cobaltite_api::{
+    ApiError, Backend, BackendInfo, BatchRow, CancelFlag, Dialect, FileIndex, FileStatus, GrammarText, IndexJob,
+    IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place, QueryHit, QueryResult, Semantics, Severity,
+};
+use cobaltite_semantics::calls::{link_all, summarize, Finding, Settled, Unit};
+
+use crate::convert::Retained;
+use crate::semantics::Outside;
+use crate::session::Session;
+
+type Job = Box<dyn FnOnce(&mut Worker) + Send>;
+
+/// State of the worker thread.
+#[derive(Default)]
+struct Worker {
+    session: Session,
+    next_id: ParseId,
+    parses: HashMap<ParseId, Retained>,
+}
+
+/// Stack size of the worker threads: parsing COBOL recurses deeply.
+const STACK_SIZE: usize = 64 * 1024 * 1024;
+
+/// A thread running [`Job`]s on its own [`Worker`].
+struct WorkerThread {
+    jobs: Mutex<Sender<Job>>,
+}
+
+fn panic_text(e: Box<dyn std::any::Any + Send>) -> String {
+    e.downcast_ref::<&str>()
+        .map(|s| s.to_string())
+        .or_else(|| e.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "unknown error".into())
+}
+
+impl WorkerThread {
+    fn spawn(name: &str) -> WorkerThread {
+        let (tx, rx) = channel::<Job>();
+        std::thread::Builder::new()
+            .name(name.into())
+            .stack_size(STACK_SIZE)
+            .spawn(move || {
+                let mut worker = Worker::default();
+                while let Ok(job) = rx.recv() {
+                    job(&mut worker);
+                }
+            })
+            .expect("cannot start a parser thread");
+        WorkerThread { jobs: Mutex::new(tx) }
+    }
+
+    fn send(&self, job: Job) -> Result<(), ApiError> {
+        self.jobs.lock().unwrap().send(job).map_err(|_| ApiError::new("The parser thread has stopped."))
+    }
+
+    /// Runs `f` on the thread and waits for its result. Panics in `f`
+    /// become errors (the thread survives them).
+    fn call<R: Send + 'static>(
+        &self,
+        f: impl FnOnce(&mut Worker) -> Result<R, ApiError> + Send + 'static,
+    ) -> Result<R, ApiError> {
+        let (tx, rx) = channel();
+        self.send(Box::new(move |w| {
+            let r = catch_unwind(AssertUnwindSafe(|| f(w)))
+                .unwrap_or_else(|e| Err(ApiError::new(format!("Internal parser error: {}", panic_text(e)))));
+            let _ = tx.send(r);
+        }))?;
+        rx.recv().map_err(|_| ApiError::new("The parser thread has stopped."))?
+    }
+}
+
+/// See the crate documentation.
+pub struct CobaltiteBackend {
+    /// Parses files opened in the GUI and keeps them for queries.
+    main: WorkerThread,
+    /// Batch parses (not kept), so that a batch does not hold up the files
+    /// open in the GUI.
+    batch: WorkerThread,
+    /// These index projects; started when first needed.
+    indexers: OnceLock<Vec<WorkerThread>>,
+    /// For the files indexed so far: what other programs need to know of those
+    /// in it. Empty for what could not be parsed.
+    units: Arc<Mutex<HashMap<String, Vec<Unit<Place>>>>>,
+    /// What came of the last [`Backend::link`].
+    linked: Arc<Mutex<Linked>>,
+}
+
+#[derive(Default)]
+struct Linked {
+    files: HashSet<String>,
+    programs: Arc<Settled>,
+}
+
+impl Default for CobaltiteBackend {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl CobaltiteBackend {
+    pub fn new() -> Self {
+        CobaltiteBackend {
+            main: WorkerThread::spawn("cobaltite-parser"),
+            batch: WorkerThread::spawn("cobaltite-batch"),
+            indexers: OnceLock::new(),
+            units: Arc::default(),
+            linked: Arc::default(),
+        }
+    }
+
+    /// Parses text as the contents of `path` and keeps the parse.
+    pub fn parse_text(&self, path: &str, text: String, settings: &ParserSettings) -> Result<ParseResult, ApiError> {
+        let path = path.to_string();
+        let settings = settings.clone();
+        self.main.call(move |w| {
+            let parsed = w.session.parse_text(&path, text, &settings)?;
+            w.next_id += 1;
+            let id = w.next_id;
+            w.parses.insert(id, parsed.retained);
+            Ok(ParseResult { parse_id: id, ..parsed.result })
+        })
+    }
+
+    /// Number of parses currently kept (for tests).
+    pub fn retained_count(&self) -> usize {
+        self.main.call(|w| Ok(w.parses.len())).unwrap_or(0)
+    }
+}
+
+fn collect_sources(dir: &Path, exts: &[String], out: &mut Vec<String>) -> Result<(), ApiError> {
+    for entry in std::fs::read_dir(dir)? {
+        let p = entry?.path();
+        if p.is_dir() {
+            collect_sources(&p, exts, out)?;
+        } else if let Some(ext) = p.extension() {
+            if exts.iter().any(|e| *e == ext.to_string_lossy().to_lowercase()) {
+                out.push(p.to_string_lossy().into_owned());
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The value of a custom overview column (as the default `batch_row`).
+fn column_value(hits: Result<Vec<QueryHit>, String>) -> Option<String> {
+    match hits {
+        Ok(hits) => match hits.len() {
+            0 => None,
+            1 => Some(hits[0].text.clone()),
+            _ => Some(format!("[{}]", hits.iter().map(|h| h.text.as_str()).collect::<Vec<_>>().join(", "))),
+        },
+        Err(e) => Some(e),
+    }
+}
+
+fn values(retained: &Retained, settings: &ParserSettings) -> Vec<Option<String>> {
+    settings.custom_columns.iter().map(|c| column_value(retained.query(&c.xpath))).collect()
+}
+
+/// The overview row for a file.
+fn row(file: &str, settings: &ParserSettings, parsed: Result<(ParseResult, Vec<Option<String>>), ApiError>) -> BatchRow {
+    let path = Path::new(file);
+    let name = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let dir = path.parent().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    match parsed {
+        Ok((result, custom)) => {
+            let errors = result.messages.iter().filter(|m| m.severity == Severity::Error).count();
+            let warnings = result.messages.len() - errors;
+            BatchRow {
+                file: file.to_string(),
+                name,
+                dir,
+                status: if errors > 0 || !result.valid_input {
+                    FileStatus::Error
+                } else if warnings > 0 {
+                    FileStatus::Warning
+                } else {
+                    FileStatus::Ok
+                },
+                errors,
+                warnings,
+                metrics: result.metrics,
+                elapsed_ms: result.elapsed_ms,
+                custom,
+                messages: result.messages,
+            }
+        }
+        Err(e) => BatchRow {
+            file: file.to_string(),
+            name,
+            dir,
+            status: FileStatus::Error,
+            errors: 1,
+            warnings: 0,
+            metrics: Metrics::default(),
+            elapsed_ms: 0,
+            custom: settings.custom_columns.iter().map(|_| None).collect(),
+            messages: vec![Message {
+                severity: Severity::Error,
+                text: e.message,
+                line: None,
+                column: None,
+                start: None,
+                end: None,
+                token_text: None,
+                resource: Some(file.to_string()),
+            }],
+        },
+    }
+}
+
+fn index_file(w: &mut Worker, job: &IndexJob) -> Result<(FileIndex, Vec<Unit<Place>>), ApiError> {
+    let IndexJob { file, settings } = job;
+    let session::Parsed { result, retained } = w.session.parse_file(file, settings)?;
+    // Parsing only does this when it expands copybooks.
+    if !settings.preprocessing {
+        let extensions: Vec<&str> =
+            settings.copybook_extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();
+        cobaltite_cobol::CobolFiles::global_mut().set_copybook_extensions(&extensions);
+    }
+    let model = semantics::model(&retained, settings.dialect);
+    let mut copies = index::copies(&retained, settings);
+    index::add_sql_includes(&result, &mut copies);
+    let units = summarize(&model).iter().map(|u| u.at(&|n| semantics::place(&retained, n))).collect();
+    let entry = FileIndex {
+        lines: result.text.lines().count(),
+        programs: index::programs(&retained, &model),
+        calls: index::calls(&retained),
+        copies,
+        skipped: index::skipped(&retained),
+        names: semantics::messages(&retained, &model),
+        between: Vec::new(),
+        row: row(file, settings, Ok((result, values(&retained, settings)))),
+    };
+    Ok((entry, units))
+}
+
+/// As [`index_file`]; a file which cannot be parsed still gets an entry.
+fn index_or_error(w: &mut Worker, job: &IndexJob) -> (FileIndex, Vec<Unit<Place>>) {
+    let parsed = catch_unwind(AssertUnwindSafe(|| index_file(w, job)))
+        .unwrap_or_else(|e| Err(ApiError::new(format!("Internal parser error: {}", panic_text(e)))));
+    parsed.unwrap_or_else(|e| {
+        let entry = FileIndex {
+            row: row(&job.file, &job.settings, Err(e)),
+            lines: 0,
+            programs: Vec::new(),
+            calls: Vec::new(),
+            copies: Vec::new(),
+            skipped: Vec::new(),
+            names: Vec::new(),
+            between: Vec::new(),
+        };
+        (entry, Vec::new())
+    })
+}
+
+impl Backend for CobaltiteBackend {
+    /// Parses on several threads, so the entries come in any order.
+    fn index(&self, jobs: Vec<IndexJob>, progress: &mut dyn FnMut(IndexProgress), cancel: &CancelFlag) {
+        let workers = self.indexers.get_or_init(|| {
+            let n = std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).clamp(1, 8));
+            (0..n).map(|i| WorkerThread::spawn(&format!("cobaltite-index-{i}"))).collect()
+        });
+        let total = jobs.len();
+        let queue = Arc::new(Mutex::new(VecDeque::from(jobs)));
+        let (tx, rx) = channel();
+        for worker in workers {
+            let (queue, tx, cancel, all) = (queue.clone(), tx.clone(), cancel.clone(), self.units.clone());
+            let _ = worker.send(Box::new(move |w| {
+                while !cancel.is_cancelled() {
+                    let Some(job) = queue.lock().unwrap().pop_front() else { break };
+                    let (entry, units) = index_or_error(w, &job);
+                    all.lock().unwrap().insert(job.file, units);
+                    if tx.send(entry).is_err() {
+                        break;
+                    }
+                }
+            }));
+        }
+        drop(tx);
+        for (i, entry) in rx.into_iter().enumerate() {
+            progress(IndexProgress { done: i + 1, total, entry });
+        }
+    }
+
+    fn link(&self, files: &[String]) -> Vec<(String, Vec<Message>)> {
+        let all = self.units.lock().unwrap();
+        let units: Vec<Vec<Unit<Place>>> = files.iter().map(|f| all.get(f).cloned().unwrap_or_default()).collect();
+        drop(all);
+        let messages = |found: Vec<Finding<Place>>| {
+            let mut out: Vec<Message> = found.into_iter().map(|f| semantics::message(f.place, f.certainty, f.text)).collect();
+            out.sort_by_key(|m| m.severity == Severity::Warning);
+            out
+        };
+        let (found, programs) = link_all(&units);
+        *self.linked.lock().unwrap() = Linked { files: files.iter().cloned().collect(), programs: Arc::new(programs) };
+        files.iter().cloned().zip(found.into_iter().map(messages)).filter(|(_, m)| !m.is_empty()).collect()
+    }
+
+    fn info(&self) -> BackendInfo {
+        BackendInfo { name: "Cobaltite".into(), version: env!("CARGO_PKG_VERSION").into(), mock: false }
+    }
+
+    fn parse(&self, request: &ParseRequest) -> Result<ParseResult, ApiError> {
+        let text = session::read_source(&request.path, &request.settings)?;
+        self.parse_text(&request.path, text, &request.settings)
+    }
+
+    fn query_xpath(&self, parse_id: ParseId, xpath: &str) -> Result<QueryResult, ApiError> {
+        let xpath = xpath.to_string();
+        self.main.call(move |w| {
+            let started = Instant::now();
+            let retained =
+                w.parses.get(&parse_id).ok_or_else(|| ApiError::new(format!("Unknown parse id {parse_id}.")))?;
+            let hits = retained.query(&xpath).map_err(ApiError::new)?;
+            Ok(QueryResult { hits, elapsed_ms: started.elapsed().as_millis() as u64 })
+        })
+    }
+
+    fn semantics(&self, parse_id: ParseId, dialect: Dialect) -> Result<Semantics, ApiError> {
+        let linked = self.linked.clone();
+        self.main.call(move |w| {
+            let Worker { session, parses, .. } = w;
+            let retained =
+                parses.get(&parse_id).ok_or_else(|| ApiError::new(format!("Unknown parse id {parse_id}.")))?;
+            // Others only matter to a file which is in the same project.
+            let programs = {
+                let linked = linked.lock().unwrap();
+                if linked.files.contains(&retained.resource) { linked.programs.clone() } else { Arc::default() }
+            };
+            let parse_sql = |sql: &str| session.parse_sql(sql);
+            Ok(semantics::semantics(retained, dialect, &Outside { programs: &programs, parse_sql: &parse_sql }))
+        })
+    }
+
+    fn release(&self, parse_id: ParseId) {
+        let _ = self.main.send(Box::new(move |w| {
+            w.parses.remove(&parse_id);
+        }));
+    }
+
+    fn list_sources(&self, path: &str, settings: &ParserSettings) -> Result<Vec<String>, ApiError> {
+        let root = Path::new(path);
+        if root.is_file() {
+            return Ok(vec![path.to_string()]);
+        }
+        if !root.is_dir() {
+            return Err(ApiError::new(format!("{path}: not a file or folder")));
+        }
+        let exts: Vec<String> =
+            settings.source_extensions.iter().map(|e| e.trim().trim_start_matches('.').to_lowercase()).collect();
+        let mut out = Vec::new();
+        collect_sources(root, &exts, &mut out)?;
+        out.sort();
+        Ok(out)
+    }
+
+    /// Parses on the batch thread; the parse is not kept.
+    fn batch_row(&self, file: &str, settings: &ParserSettings) -> BatchRow {
+        let parsed = {
+            let (file, settings) = (file.to_string(), settings.clone());
+            self.batch.call(move |w| {
+                let parsed = w.session.parse_file(&file, &settings)?;
+                let custom = values(&parsed.retained, &settings);
+                Ok((parsed.result, custom))
+            })
+        };
+        row(file, settings, parsed)
+    }
+
+    /// The COBOL grammar (`Cobol.kg`) for the settings: the built-in one, or
+    /// the one in the grammar folder.
+    fn grammar(&self, settings: &ParserSettings) -> Result<GrammarText, ApiError> {
+        let sources = grammars::sources(settings)?;
+        let cobol = sources.cobol;
+        Ok(GrammarText { rules: grammars::rule_lines(&cobol.text), name: cobol.name, text: cobol.text })
+    }
+}

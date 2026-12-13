@@ -3,14 +3,14 @@
 ## Find dynamic SQL by executing the program
 
 The picture of the data flow finds the tables of dynamic SQL from the program
-text alone (`crates/koopa-semantics/src/texts.rs`): from literals, MOVE, STRING
+text alone (`crates/cobaltite-semantics/src/texts.rs`): from literals, MOVE, STRING
 and groups. What comes from elsewhere stays a `?`, so a table of which the name
 is read from a file or a table is not known.
 
 With given input the program could be executed up to each PREPARE and EXECUTE
 IMMEDIATE, where the whole text is in the variable.
 
-The interpreter (`koopa-interp`) already supports STRING, reading files, and
+The interpreter (`cobaltite-interp`) already supports STRING, reading files, and
 CALL between the programs of a project. What is still needed, in this order:
 
 1. A description of the input: what ACCEPT gets, files, the parameters of the
@@ -63,16 +63,16 @@ The rules are in [typedef.md](typedef.md). Still open:
 - `SAME AS A OF B`: the grammar only takes one name, and skips the rest.
 - Not reported, although cobc refuses it: `PICTURE` or `USAGE` next to `TYPE`, a
   `VALUE` both in the type and the item, and entries below an item with `TYPE`.
-- `koopa run` refuses programs with `OCCURS DEPENDING ON` in a type, because the
+- `cobaltite run` refuses programs with `OCCURS DEPENDING ON` in a type, because the
   reference does not tell which copy is meant (`cut` in
-  `crates/koopa-ir/src/lower.rs`).
+  `crates/cobaltite-ir/src/lower.rs`).
 - What Micro Focus does differently from GnuCOBOL has not been looked up.
 - Nobody has looked at this in the desktop application yet; only its types and
   what it gets were checked.
 
 ## Names which GnuCOBOL knows
 
-`koopa check --dialect GC` still reports these as not defined, in programs of the
+`cobaltite check --dialect GC` still reports these as not defined, in programs of the
 test suite of GnuCOBOL 3.2 which cobc compiles:
 
 - the special register `COB-CRT-STATUS` (56 times);
@@ -109,7 +109,7 @@ refused with an error. Still missing, with what is probably needed most first:
 - `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` and intrinsic functions.
 - More than one record layout in use for a file, as for header and detail lines.
 - Indexed and relative files, and `SORT`. The interpreter has them, or is
-  getting them; `koopa-java` refuses them by their `SELECT` and `SD`.
+  getting them; `cobaltite-java` refuses them by their `SELECT` and `SD`.
 - `REDEFINES` where both items are used, `RENAMES`, and `OCCURS DEPENDING ON`
   in a group which is used as a whole.
 - `CALL` of the program named in an item, nested programs, `LOCAL-STORAGE`, and
@@ -128,26 +128,26 @@ refused with an error. Still missing, with what is probably needed most first:
 
 ## Execute more of COBOL
 
-What `koopa run` does not support is in the table of
+What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
-program is lowered (`crates/koopa-ir`). Next could be, in this order:
+program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. Declaratives (`USE AFTER ERROR`): `done` in `crates/koopa-interp/src/files.rs`
+1. Declaratives (`USE AFTER ERROR`): `done` in `crates/cobaltite-interp/src/files.rs`
    is where every error of a file ends up.
 2. `SORT` for tables, and `SORT-RETURN`: GnuCOBOL sets it to 16 if a file of
    `USING` is not there, and goes on; we end the program.
 3. `EXTERNAL` and `GLOBAL` data, `COMP-1` and `COMP-2`, the other intrinsic
    functions.
 
-Rules which differ between compilers go into `crates/koopa-ir/src/rules.rs`. What
+Rules which differ between compilers go into `crates/cobaltite-ir/src/rules.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of
-libcob, which is under the LGPL. `crates/koopa-interp/examples/fuzz_cobc.rs`
+libcob, which is under the LGPL. `crates/cobaltite-interp/examples/fuzz_cobc.rs`
 compares random programs; it does not make any with files yet.
 
 ## Compile programs
 
-The intermediate representation (`crates/koopa-ir`) was made so that a compiler
+The intermediate representation (`crates/cobaltite-ir`) was made so that a compiler
 can be put behind it, such as LLVM: the types, the precision of each result and
-the flow of control are explicit in it. `koopa-runtime` does not know the syntax
+the flow of control are explicit in it. `cobaltite-runtime` does not know the syntax
 tree, so compiled programs can use it. They have to do the same as
-`koopa-interp`. Nothing of this has been started.
+`cobaltite-interp`. Nothing of this has been started.

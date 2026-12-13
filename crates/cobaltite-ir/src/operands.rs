@@ -1,0 +1,373 @@
+//! Names, literals and arithmetic expressions.
+
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
+use cobaltite_semantics::Definition;
+
+use crate::lower::Lowerer;
+use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
+use crate::*;
+
+type Part = crate::syntax::Part;
+
+/// Repeated multiplication is as far as `**` goes.
+const MAX_EXPONENT: i128 = 100;
+
+/// An operand, or what has to be computed first.
+#[derive(Clone, Debug)]
+pub(crate) enum Value {
+    Operand(Operand),
+    Expression(Expression),
+}
+
+/// A name with what belongs to it.
+struct Name {
+    node: Rc<Tree>,
+    subscripts: Vec<Rc<Tree>>,
+    /// Reference modification.
+    modifier: Option<Rc<Tree>>,
+}
+
+impl Lowerer<'_> {
+    // -- names ---------------------------------------------------------------
+
+    fn name(&self, node: &Rc<Tree>) -> Result<Name> {
+        let (mut node, mut modifier) = (node.clone(), None);
+        loop {
+            match node.name().unwrap_or_default() {
+                "identifier" | "conditionName" => node = only(&node)?,
+                "identifier_format2" => {
+                    let inner = nodes(&node);
+                    modifier = match inner.as_slice() {
+                        [_] => None,
+                        [_, m] if m.is_node_named("referenceModifier") => Some(m.clone()),
+                        _ => return unsupported(&node),
+                    };
+                    node = inner[0].clone();
+                }
+                "qualifiedDataName" => {
+                    let subscripts = node.children_named("subscript");
+                    let Some(name) = node.child_named("dataName") else { return unsupported(&node) };
+                    return Ok(Name { node: name, subscripts, modifier });
+                }
+                // SET ... TO name, or where only a constant was expected.
+                "dataName" | "name" | "integerConstant" | "alphanumericConstant" => {
+                    return Ok(Name { node, subscripts: Vec::new(), modifier });
+                }
+                _ => return unsupported(&node),
+            }
+        }
+    }
+
+    /// The level 88 which a name stands for, if it does.
+    pub fn condition_name(&self, node: &Rc<Tree>) -> Option<usize> {
+        match self.definition(&self.name(node).ok()?.node) {
+            Ok(Some(Definition::Condition(i))) => Some(i),
+            _ => None,
+        }
+    }
+
+    /// The item which a level 88 is for, with the subscripts given to it.
+    pub fn conditional_variable(&self, node: &Rc<Tree>, condition: usize) -> Result<Place> {
+        let name = self.name(node)?;
+        if name.modifier.is_some() {
+            return unsupported(node);
+        }
+        let item = self.program.conditions[condition].item;
+        self.place_of(Some(Definition::Item(item)), &name.node, self.subscripts(&name.subscripts)?)
+    }
+
+    pub fn place(&self, node: &Rc<Tree>) -> Result<Place> {
+        let name = self.name(node)?;
+        let subscripts = self.subscripts(&name.subscripts)?;
+        let mut place = self.place_of(self.definition(&name.node)?, &name.node, subscripts)?;
+        if let Some(m) = name.modifier {
+            if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_))) {
+                return error(&m, format!("{} has no characters to take a part of", place.name));
+            }
+            place.part = Some(Box::new(self.modifier(&m)?));
+            place.kind = Rc::new(Kind::Text);
+        }
+        Ok(place)
+    }
+
+    /// What is changed by a statement. A group which has the number of its
+    /// occurrences in it gets all it has room for.
+    pub fn target(&self, node: &Rc<Tree>) -> Result<Place> {
+        let mut place = self.place(node)?;
+        if place.cut.as_ref().is_some_and(|c| c.is_inside) {
+            place.cut = None;
+        }
+        Ok(place)
+    }
+
+    /// What is changed by a statement other than MOVE and INITIALIZE.
+    pub fn changed(&self, node: &Rc<Tree>) -> Result<Place> {
+        if self.rules.only_moves_fill_groups { self.place(node) } else { self.target(node) }
+    }
+
+    /// `(1:8)`
+    pub fn modifier(&self, node: &Rc<Tree>) -> Result<crate::Part> {
+        let mut numbers = nodes(node).into_iter().map(|n| self.expression(&n, 0));
+        let Some(start) = numbers.next() else { return unsupported(node) };
+        Ok(crate::Part { start: start?, length: numbers.next().transpose()? })
+    }
+
+    fn subscripts(&self, all: &[Rc<Tree>]) -> Result<Vec<Expression>> {
+        all.iter().map(|s| self.subscript(s)).collect()
+    }
+
+    /// `1`, `I` or `I + 1`
+    fn subscript(&self, node: &Rc<Tree>) -> Result<Expression> {
+        let parts = match parts(node).as_slice() {
+            [Part::Node(n)] => parts(n),
+            _ => return unsupported(node),
+        };
+        match parts.as_slice() {
+            [Part::Node(n)] => self.raw(n),
+            [Part::Node(a), Part::Word(w), Part::Node(b)] => {
+                let operator = match w.as_str() {
+                    "+" => Operator::Add,
+                    "-" => Operator::Subtract,
+                    _ => return unsupported(node),
+                };
+                let mut e = binary(operator, self.raw(a)?, self.raw(b)?);
+                shape(&mut e, 0);
+                Ok(e)
+            }
+            _ => unsupported(node),
+        }
+    }
+
+    // -- literals ------------------------------------------------------------
+
+    pub fn literal(&self, node: &Rc<Tree>) -> Result<Operand> {
+        if node.has_child("concatenatedLiteral") {
+            return unsupported(node);
+        }
+        self.literal_text(&text_of(node), node)
+    }
+
+    /// Literals are known by their text; that of constants is all there is.
+    fn literal_text(&self, text: &str, node: &Tree) -> Result<Operand> {
+        let upper = text.to_uppercase();
+        let figurative = |f| Ok(Operand::Figurative(f));
+        match upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start() {
+            "ZERO" | "ZEROS" | "ZEROES" => return figurative(Figurative::Zero),
+            "SPACE" | "SPACES" => return figurative(Figurative::Space),
+            "HIGH-VALUE" | "HIGH-VALUES" => return figurative(Figurative::HighValue),
+            "LOW-VALUE" | "LOW-VALUES" => return figurative(Figurative::LowValue),
+            "QUOTE" | "QUOTES" => return figurative(Figurative::Quote),
+            _ => {}
+        }
+        if upper.starts_with("ALL ") {
+            return match self.literal_text(text[4..].trim_start(), node)? {
+                Operand::Text(t) => figurative(Figurative::All(t)),
+                _ => unsupported(node),
+            };
+        }
+        if let Some(quoted) = unquoted(text) {
+            return match quoted {
+                Some(t) if !t.is_empty() => Ok(Operand::Text(self.bytes_of(&t, node)?)),
+                // Such as one which is continued on the next line.
+                _ => error(node, format!("not supported: the literal {text}")),
+            };
+        }
+        if let Some(hex) = upper.strip_prefix('X').and_then(unquoted).flatten() {
+            let digits: Option<Vec<u8>> = hex.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect();
+            return match digits {
+                Some(d) if !d.is_empty() && d.len() % 2 == 0 => {
+                    Ok(Operand::Text(d.chunks(2).map(|x| x[0] << 4 | x[1]).collect()))
+                }
+                _ => error(node, format!("{text} is not a hexadecimal literal")),
+            };
+        }
+        let point = if self.program.pictures.decimal_point_is_comma { ',' } else { '.' };
+        let other = if point == ',' { '.' } else { ',' };
+        let number: String = text.chars().filter(|c| *c != ' ').collect();
+        match Decimal::parse(&number.replace(point, ".")).filter(|_| !number.contains(other)) {
+            Some(n) => {
+                let digits = number.bytes().filter(u8::is_ascii_digit).count() as u32;
+                let most = self.rules.max_digits;
+                if digits > most {
+                    return error(node, format!("a number can have {most} digits at most"));
+                }
+                Ok(Operand::Number(n, digits))
+            }
+            None => unsupported(node),
+        }
+    }
+
+    // -- values --------------------------------------------------------------
+
+    pub fn operand(&self, node: &Rc<Tree>) -> Result<Operand> {
+        match self.value(node)? {
+            Value::Operand(o) => Ok(o),
+            Value::Expression(_) => unsupported(node),
+        }
+    }
+
+    pub fn value(&self, node: &Rc<Tree>) -> Result<Value> {
+        if let Some(special) = self.function_value(node).or_else(|| self.length_of(node)) {
+            return special;
+        }
+        let operand = match node.name().unwrap_or_default() {
+            "operand" | "sending" | "numericAtom" | "identifierAtom" | "zeroAtom" => return self.value(&only(node)?),
+            "identifier" | "identifier_format2" | "qualifiedDataName" | "conditionName" | "dataName"
+            | "integerConstant" | "alphanumericConstant" => self.named(node)?,
+            "literal" | "literalValue" | "figurativeConstant" | "zero" | "integerLiteral" | "decimal" => {
+                self.literal(node)?
+            }
+            // These can be names as well.
+            "integer" | "numeric" | "name" => match only(node)? {
+                n if n.is_node_named("cobolWord") => self.named(node)?,
+                n => return self.value(&n),
+            },
+            "arithmeticExpression" => {
+                let inner = only(node)?;
+                if matches!(inner.name(), Some("identifierAtom" | "numericAtom" | "zeroAtom")) {
+                    return self.value(&inner);
+                }
+                return Ok(Value::Expression(self.raw(&inner)?));
+            }
+            _ => return unsupported(node),
+        };
+        Ok(Value::Operand(operand))
+    }
+
+    fn named(&self, node: &Rc<Tree>) -> Result<Operand> {
+        let name = self.name(node)?;
+        if let Some(Definition::Constant(i)) = self.definition(&name.node)? {
+            if !name.subscripts.is_empty() || name.modifier.is_some() {
+                return unsupported(node);
+            }
+            return self.literal_text(&self.program.constants[i].value, node);
+        }
+        Ok(Operand::Item(self.place(node)?))
+    }
+
+    // -- expressions ---------------------------------------------------------
+
+    /// With the decimals which the statement needs at least.
+    pub fn expression(&self, node: &Rc<Tree>, wanted: u32) -> Result<Expression> {
+        let mut e = self.raw(node)?;
+        let wanted = wanted.max(decimals(&e));
+        shape(&mut e, wanted);
+        Ok(e)
+    }
+
+    /// An expression which does not have its precision yet, see [`shape`].
+    pub fn raw(&self, node: &Rc<Tree>) -> Result<Expression> {
+        match node.name().unwrap_or_default() {
+            "arithmeticExpression" | "nested" | "add" | "subtract" | "multiply" | "divide" | "power" => {
+                self.raw(&only(node)?)
+            }
+            "expression" | "term" | "factor" => {
+                let mut all = nodes(node).into_iter();
+                let Some(first) = all.next() else { return unsupported(node) };
+                let mut out = self.raw(&first)?;
+                for n in all {
+                    let right = self.raw(&n)?;
+                    out = match n.name().unwrap_or_default() {
+                        "add" => binary(Operator::Add, out, right),
+                        "subtract" => binary(Operator::Subtract, out, right),
+                        "multiply" => binary(Operator::Multiply, out, right),
+                        "divide" => binary(Operator::Divide, out, right),
+                        "power" => power(out, right, &n)?,
+                        _ => return unsupported(node),
+                    };
+                }
+                Ok(out)
+            }
+            "base" => match nodes(node).as_slice() {
+                [sign, atom] if sign.is_node_named("neg") => Ok(Expression::Negate(Box::new(self.raw(atom)?))),
+                [sign, atom] if sign.is_node_named("pos") => self.raw(atom),
+                _ => unsupported(node),
+            },
+            _ => as_number(self.value(node)?, node),
+        }
+    }
+}
+
+/// What is between the quotes, with double ones for single ones in it. `None`
+/// if it does not start with one, `Some(None)` if it is not right.
+fn unquoted(text: &str) -> Option<Option<String>> {
+    let quote = text.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+    let inner = text[1..].strip_suffix(quote);
+    Some(inner.and_then(|inner| {
+        let pieces: Vec<&str> = inner.split(&format!("{quote}{quote}")).collect();
+        (!pieces.iter().any(|p| p.contains(quote))).then(|| pieces.join(&quote.to_string()))
+    }))
+}
+
+pub(crate) fn as_number(value: Value, node: &Tree) -> Result<Expression> {
+    match value {
+        Value::Expression(e) => Ok(e),
+        Value::Operand(Operand::Number(n, _)) => Ok(Expression::Number(n)),
+        Value::Operand(Operand::Figurative(Figurative::Zero)) => Ok(Expression::Number(Decimal::ZERO)),
+        Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_)) => Ok(Expression::Item(p)),
+        Value::Operand(_) => error(node, format!("{} is not a number", upper(node))),
+    }
+}
+
+/// `form` is to be found by [`shape`].
+pub(crate) fn binary(operator: Operator, left: Expression, right: Expression) -> Expression {
+    let form = Form { integer: 0, decimals: 0 };
+    Expression::Binary { operator, left: Box::new(left), right: Box::new(right), form }
+}
+
+fn power(base: Expression, exponent: Expression, node: &Tree) -> Result<Expression> {
+    let times = match exponent {
+        Expression::Number(n) => n.to_integer().filter(|n| (1..=MAX_EXPONENT).contains(n)),
+        _ => None,
+    };
+    let Some(times) = times else {
+        return error(node, format!("not supported: an exponent which is not an integer from 1 to {MAX_EXPONENT}"));
+    };
+    Ok((1..times).fold(base.clone(), |out, _| binary(Operator::Multiply, out, base.clone())))
+}
+
+/// The most decimals of an operand, except for divisors.
+pub(crate) fn decimals(e: &Expression) -> u32 {
+    match e {
+        Expression::Number(n) => n.scale.max(0) as u32,
+        Expression::Item(p) => form_of(p).decimals,
+        Expression::Value(form) => form.decimals,
+        Expression::Function(f) => f.form.decimals,
+        Expression::Negate(e) => decimals(e),
+        Expression::Binary { operator: Operator::Divide, left, .. } => decimals(left),
+        Expression::Binary { left, right, .. } => decimals(left).max(decimals(right)),
+    }
+}
+
+fn form_of(place: &Place) -> Form {
+    match &*place.kind {
+        Kind::Number(n) => n.form(),
+        _ => unreachable!("only made of numbers"),
+    }
+}
+
+/// Decides on the precision of every intermediate result.
+pub(crate) fn shape(e: &mut Expression, wanted: u32) -> Form {
+    match e {
+        Expression::Number(n) => {
+            let digits = n.value.unsigned_abs().to_string().len() as i32;
+            Form { integer: (digits - n.scale).max(0) as u32, decimals: n.scale.max(0) as u32 }
+        }
+        Expression::Item(p) => form_of(p),
+        Expression::Value(form) => *form,
+        Expression::Function(f) => f.form,
+        Expression::Negate(e) => shape(e, wanted),
+        Expression::Binary { operator, left, right, form } => {
+            let (a, b) = (shape(left, wanted), shape(right, wanted));
+            *form = match operator {
+                Operator::Add | Operator::Subtract => Form::of_sum(a, b, wanted),
+                Operator::Multiply => Form::of_product(a, b, wanted),
+                Operator::Divide => Form::of_quotient(a, b, wanted),
+            };
+            *form
+        }
+    }
+}

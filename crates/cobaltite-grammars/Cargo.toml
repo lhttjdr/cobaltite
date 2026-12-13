@@ -1,0 +1,14 @@
+[package]
+name = "cobaltite-grammars"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The COBOL, COBOL preprocessing, compiler directive, SQL and CICS grammars"
+
+[dependencies]
+cobaltite-core = { path = "../cobaltite-core" }
+cobaltite-cobol = { path = "../cobaltite-cobol" }
+cobaltite-kg = { path = "../cobaltite-kg" }
+
+[dev-dependencies]
+cobaltite-stage = { path = "../cobaltite-stage" }

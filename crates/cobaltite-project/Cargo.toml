@@ -1,0 +1,16 @@
+[package]
+name = "cobaltite-project"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version = "1.91"
+description = "Cobaltite projects: cobaltite.toml, and the files which belong to a project."
+
+[dependencies]
+cobaltite-api = { path = "../cobaltite-api" }
+cobaltite-core = { path = "../cobaltite-core" }
+cobaltite-grammars = { path = "../cobaltite-grammars" }
+encoding_rs = "0.8"
+globset = "0.4"
+serde = { version = "1", features = ["derive"] }
+toml_edit = { version = "0.25", features = ["serde"] }

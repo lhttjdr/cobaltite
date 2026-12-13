@@ -1,0 +1,9 @@
+[package]
+name = "cobaltite-stage"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Runner for Koopa's .stage grammar unit tests"
+
+[dependencies]
+cobaltite-core = { path = "../cobaltite-core" }

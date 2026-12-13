@@ -37,11 +37,11 @@ each has its own licence. Clone them again when they are needed:
 
 How to repeat it:
 
-    koopa check --preprocess -I <folder of the file> -I <folders with copybooks> \
+    cobaltite check --preprocess -I <folder of the file> -I <folders with copybooks> \
         --encoding windows-1252 --format FIXED|VARIABLE|FREE <file>
 
 The format differs from file to file: take the one which leaves the least text
-unknown (`koopa unknown`). Folders with copybooks are mostly called `cpy`, `copy`,
+unknown (`cobaltite unknown`). Folders with copybooks are mostly called `cpy`, `copy`,
 `copybooks`, `cpy-bms` or `copylib` and are next to the one with the program.
 Files which are not whole programs were left out.
 

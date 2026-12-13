@@ -1,0 +1,16 @@
+[package]
+name = "cobaltite-java"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Translates COBOL programs to Java which is meant to be read and maintained"
+
+[dependencies]
+cobaltite-core = { path = "../cobaltite-core" }
+cobaltite-ir = { path = "../cobaltite-ir" }
+cobaltite-runtime = { path = "../cobaltite-runtime" }
+cobaltite-semantics = { path = "../cobaltite-semantics" }
+
+[dev-dependencies]
+cobaltite-interp = { path = "../cobaltite-interp" }
+cobaltite-parser = { path = "../cobaltite-parser" }

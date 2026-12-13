@@ -1,0 +1,106 @@
+# Cobaltite
+
+Cobaltite reads COBOL programs, shows what is in them and tells what it did not
+understand. It only ever writes one file to your folder, `cobaltite.toml`, and
+only when you save it.
+
+## Projects
+
+**Open folder** (Ctrl+O, or drop a folder on the window) opens a project. All
+of its programs are indexed, and again when they change. A folder without a
+`cobaltite.toml` is looked through first; Cobaltite then proposes settings for it.
+
+```toml
+[project]
+sources = ["src"]
+exclude = ["src/old/**"]
+
+[source]
+format = "fixed"       # fixed, free, variable, tandem or auto
+dialect = "ibm"        # whose storage rules apply: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64, gc
+strict = false         # true: warn about syntax which that compiler does not have
+syntax = ""            # for strict, if not the dialect above: ISO:1985, IBM:6.2, MF:12, ACU, ...
+sql = "none"           # the SQL precompiler: none, oracle, db2 or hirdb
+encoding = "UTF-8"     # or GBK, Shift_JIS, ...
+
+[copybooks]
+paths = ["copy", "../shared/copy"]
+
+[[override]]           # other options for some files; the last one wins
+files = "src/online/**"
+format = "free"
+
+[[column]]             # an extra column in the overview
+title = "Paragraphs"
+xpath = "count(//paragraph)"
+```
+
+Paths are relative to the file. **Project settings** has a form for all
+options. The form and the text change each other, and comments stay.
+
+## Overview
+
+One row for each program. The strip shows the program from its first line to
+its last: skipped code is blue, problems are red or yellow. Click a mark to go
+there, or double-click a row to open the program. At the right are the
+problems of the selected program, the statements which were skipped anywhere
+in the project, and the copybooks which were not found.
+
+## Files
+
+- The **ruler** above the source has the column numbers, and vertical lines
+  separate the areas of COBOL. In fixed format these are the sequence number
+  (columns 1-6), the indicator (7), area A (8-11), area B (12-72) and the
+  identification (73-80). At the top right are the line, column and area of
+  the cursor. A tab goes to the next tab stop, and full width characters
+  take two columns. Free format has no areas, only column numbers.
+- The **text of copybooks** is shown below the COPY or EXEC SQL INCLUDE
+  statement, with a violet background, which is darker for nested copybooks.
+  The line numbers are those of the copybook, and what REPLACING put there is
+  underlined. Click the title to close or open one; those of more than 300
+  lines are closed at first. A command under Ctrl+P hides them all. Find
+  (Ctrl+F) only searches the file itself.
+- With `sql = "oracle"` (Pro*COBOL) or `sql = "db2"` (Db2 for z/OS), a program which includes **SQLCA**, **ORACA** (Oracle) or **SQLDA** (Db2) gets a built-in version if the project has none. It is marked "built in". Copybooks in the project's own folders always come first.
+- With `sql = "hirdb"` (Hitachi HiRDB) the names of SQLCA (`SQLCODE`, `SQLERRMC`, …) are known in programs which have EXEC SQL, as its preprocessor adds them. `SQLDA` and `SQLCSNA` are built in, and so are `SQLDA64` and `SQLCSNA64` for 64-bit UNIX.
+- For **CICS** programs no setting is needed. `DFHAID` and `DFHBMSCA` are built in as well, and the EIB fields (`EIBAID`, `EIBCALEN`, …) and `DFHCOMMAREA` are known in programs which have EXEC CICS or copy a `DFH…` copybook.
+- For the date and other services of **Language Environment** (`CEEDAYS`, …) the feedback codes `CEEIGZCT` are built in, and so are those of the COBOL run-time, `IGZIGZCT`.
+- For **IBM MQ** programs no setting is needed. Built in are the constants (`CMQV`) and, with and without initial values (`…V` and `…L`), `CMQMD`, `CMQOD`, `CMQGMO`, `CMQPMO`, `CMQTM`, `CMQTMC2` and `CMQDLH`. The constants for PCF commands are not.
+- For **OpenTP1** programs no setting is needed either. The copybooks of its XATMI and TX interfaces are built in: `TPSTATUS`, `TPSVCDEF`, `TPSVCRET`, `TPTYPE`, `TXSTATUS` and `TXINFDEF`. The templates `DCTRN`, `DCRPC`, `DCMCF` and the other `DC…` are not, as each site completes its own: add their folder (or `examples/COBOL` of OpenTP1) to the copybook folders.
+- Code with a blue background was **skipped**: the grammar does not know it.
+- Click a **name** to see what it is, where it is defined and used, and which
+  bytes of its record it takes. On a program name or a CALL you see where it
+  is called from, on a COPY statement which programs use the copybook.
+- **Problems** lists what is wrong. Errors are certain. Warnings may be due to
+  a missing copybook or to syntax Cobaltite does not know.
+- **Layout** has the offset and length of every data item, in bytes. `~` marks
+  offsets which vary with an OCCURS DEPENDING ON, `?` what cannot be told.
+- **Flow** draws how control goes between sections and paragraphs: PERFORM to
+  the right, GO TO and going on to what is next downwards. What is never
+  executed is grey. Click a paragraph or a line to go to its source; Ctrl and
+  the wheel zoom, dragging moves the picture, **Enlarge** hides the source.
+- **Data** draws where data comes from and goes to: files, also by way of
+  reports, SQL tables, CICS files, queues, containers and maps, segments of
+  IMS, ACCEPT and DISPLAY, and other programs. What is only read is at the
+  left, the rest at the right. **Whole program** puts all paragraphs into one
+  box. What a program which is called does with its arguments is known if it is
+  in the project; otherwise the lines go both ways, and say so when pointed at.
+  The tables of dynamic SQL are shown as far as its text can be told from
+  literals, MOVE, STRING and groups. A part which is not known, as it comes from
+  a file or the user, is a `?`, such as `ORDERS_?`; what is put in there may
+  name further tables. Segments are only shown for EXEC
+  DLI, not for calls of CBLTDLI.
+- **XPath** queries the syntax tree, for example `//paragraph/paragraphName`
+  or `count(//dataDescriptionEntry)`.
+
+## Keyboard
+
+| | |
+| --- | --- |
+| Go to a file, name or command | Ctrl+P |
+| Open folder | Ctrl+O |
+| Back, forward | Alt+←, Alt+→ |
+| Go to definition | F12 or Ctrl+click |
+| Find, find next | Ctrl+F, F3 |
+| Go to line | Ctrl+L, or a number after Ctrl+P |
+| XPath query | Ctrl+K |
+| Parse the file or index the project again | F5 |

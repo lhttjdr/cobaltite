@@ -1,0 +1,9 @@
+[package]
+name = "cobaltite-xpath"
+description = "XPath 1.0 over Koopa syntax trees, matching koopa.core.trees.jaxen (Jaxen + KoopaNavigator)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cobaltite-core = { path = "../cobaltite-core" }

@@ -18,7 +18,7 @@ import koopa.core.util.LineEndings;
  * Input files are always read as UTF-8. Output is written as UTF-8 to stdout.
  * Each token is printed on its own line in a stable format (tags sorted,
  * ranges spelled out, control and non-ASCII chars escaped); the Rust side
- * (crates/koopa-core/tests/golden.rs) prints the exact same format.
+ * (crates/cobaltite-core/tests/golden.rs) prints the exact same format.
  */
 public class GoldenTokens {
 	public static void main(String[] args) throws Exception {

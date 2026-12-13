@@ -1,0 +1,82 @@
+//! Helpers for reading the syntax tree.
+
+use std::rc::Rc;
+
+use cobaltite_core::data::{Tag, TokenRef};
+use cobaltite_core::trees::Tree;
+pub(crate) use cobaltite_semantics::text_of;
+
+use crate::{Error, Position};
+
+pub(crate) type Result<T> = std::result::Result<T, Error>;
+
+pub(crate) fn position(node: &Tree) -> Position {
+    match node.start_position() {
+        None => Position::default(),
+        Some(p) => Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line },
+    }
+}
+
+pub(crate) fn error<T>(node: &Tree, text: impl Into<String>) -> Result<T> {
+    Err(Error { position: position(node), text: text.into() })
+}
+
+/// For what we know, but cannot do yet.
+pub(crate) fn unsupported<T>(node: &Tree) -> Result<T> {
+    let text = text_of(node);
+    let short: String = text.chars().take(60).collect();
+    let dots = if short.len() < text.len() { "..." } else { "" };
+    error(node, format!("not supported: {short}{dots}"))
+}
+
+/// A part of a node which matters: a node, or a word in upper case.
+pub(crate) enum Part {
+    Node(Rc<Tree>),
+    Word(String),
+}
+
+pub(crate) fn parts(node: &Tree) -> Vec<Part> {
+    let mut out = Vec::new();
+    for c in node.children() {
+        if let Some(t) = c.token() {
+            if is_text(t) {
+                out.push(Part::Word(t.text().to_uppercase()));
+            }
+        } else if c.is_node() && !(c.is_node_named("unknown") && text_of(&c).is_empty()) {
+            out.push(Part::Node(c));
+        }
+    }
+    out
+}
+
+fn is_text(t: &TokenRef) -> bool {
+    t.has_tag(Tag::PROGRAM_TEXT_AREA)
+        && !t.has_any_tag(&[Tag::COMMENT, Tag::SKIPPED])
+        && !matches!(t.text().trim(), "" | "," | ";" | ".")
+}
+
+/// The child nodes, without empty ones.
+pub(crate) fn nodes(node: &Tree) -> Vec<Rc<Tree>> {
+    parts(node).into_iter().filter_map(|p| if let Part::Node(n) = p { Some(n) } else { None }).collect()
+}
+
+/// The only child node.
+pub(crate) fn only(node: &Tree) -> Result<Rc<Tree>> {
+    match nodes(node).as_slice() {
+        [one] => Ok(one.clone()),
+        _ => unsupported(node),
+    }
+}
+
+pub(crate) fn upper(node: &Tree) -> String {
+    text_of(node).to_uppercase()
+}
+
+/// The part of a program with this name, not one of a program which it contains.
+pub(crate) fn below(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+    unit.children().iter().find_map(|c| match c.name()? {
+        n if n == name => Some(c.clone()),
+        "sourceUnit" => None,
+        _ => below(c, name),
+    })
+}

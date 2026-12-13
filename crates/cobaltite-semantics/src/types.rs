@@ -1,0 +1,969 @@
+//! Sixth pass: whether statements can do what they do with items of these
+//! types, and whether constants fit.
+//!
+//! What every dialect rejects is a problem. What only some reject, or what
+//! compiles but loses a part of a constant, is a remark. That an item may
+//! have a value which does not fit another one is not reported, as nearly
+//! every program would be full of it.
+//!
+//! The rules are those of the tables for MOVE and for conditions in the
+//! standard, compared with what GnuCOBOL accepts for each of its dialects.
+
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+
+use crate::calls::{varies, Form};
+use crate::picture::Category;
+use crate::syntax::*;
+use crate::uses::keywords_before;
+use crate::*;
+
+/// What an operand holds.
+#[derive(Clone, Debug, PartialEq)]
+enum Kind {
+    Group,
+    Alphabetic,
+    Alphanumeric,
+    AlphanumericEdited,
+    Numeric(Numeric),
+    Float,
+    NumericEdited,
+    National,
+    Pointer,
+    Index,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Numeric {
+    form: Form,
+    scale: i32,
+    signed: bool,
+    /// The digits before the decimal point.
+    digits: i32,
+    /// For binary ones, which may hold more than their picture says.
+    bytes: Option<u64>,
+    /// COMP-5
+    native: bool,
+}
+
+/// An item, or a part of it.
+#[derive(Clone, Debug)]
+struct Operand {
+    /// As it is written.
+    text: String,
+    kind: Kind,
+    /// How many characters it has, if that is always the same.
+    length: Option<u64>,
+    justified: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum Literal {
+    /// `None` if we cannot tell what its characters are.
+    Text(Option<String>),
+    /// ALL and a text.
+    Repeated(Option<String>),
+    Number(Constant),
+    Zero,
+    /// SPACE, HIGH-VALUE, LOW-VALUE or QUOTE.
+    Figurative,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct Constant {
+    negative: bool,
+    /// Without leading zeros.
+    whole: String,
+    /// Without trailing zeros.
+    fraction: String,
+    /// How many digits are written before the decimal point.
+    written: usize,
+}
+
+/// What cannot be kept of a constant.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Lost {
+    Sign,
+    Decimals,
+    Digits,
+}
+
+pub(crate) fn check(model: &mut Model, dialect: Dialect) {
+    for id in 0..model.programs.len() {
+        let p = &model.programs[id];
+        let resolved = |r: &Reference| match r.outcome {
+            Outcome::Resolved(t) => Some((Rc::as_ptr(&r.node), t)),
+            _ => None,
+        };
+        let targets = p.references.iter().filter_map(resolved).collect();
+        let mut c = Checker { model, targets, issues: Vec::new(), seen: HashSet::new(), comma: p.pictures.decimal_point_is_comma, dialect };
+        c.values(p);
+        c.procedures(&p.node);
+        let issues = c.issues;
+        model.programs[id].issues.extend(issues);
+    }
+}
+
+struct Checker<'a> {
+    model: &'a Model,
+    targets: HashMap<*const Tree, Target>,
+    issues: Vec<Issue>,
+    seen: HashSet<(*const Tree, String)>,
+    /// DECIMAL-POINT IS COMMA
+    comma: bool,
+    dialect: Dialect,
+}
+
+impl Kind {
+    fn name(&self) -> &'static str {
+        match self {
+            Kind::Group => "a group",
+            Kind::Alphabetic => "alphabetic",
+            Kind::Alphanumeric => "alphanumeric",
+            Kind::AlphanumericEdited => "alphanumeric-edited",
+            Kind::Numeric(_) => "numeric",
+            Kind::Float => "floating point",
+            Kind::NumericEdited => "numeric-edited",
+            Kind::National => "national",
+            Kind::Pointer => "a pointer",
+            Kind::Index => "an index",
+        }
+    }
+
+    fn is_number(&self) -> bool {
+        matches!(self, Kind::Numeric(_) | Kind::Float)
+    }
+
+    fn is_integer(&self) -> bool {
+        match self {
+            Kind::Numeric(n) => n.scale <= 0,
+            Kind::Index => true,
+            _ => false,
+        }
+    }
+
+    /// Whether arithmetic can use it.
+    fn is_calculable(&self) -> bool {
+        self.is_number() || *self == Kind::Index
+    }
+
+    /// Whether two can be compared; `None` if that depends on the dialect.
+    fn can_compare(&self, other: &Kind) -> Option<bool> {
+        match (self, other) {
+            (Kind::Pointer, Kind::Pointer | Kind::Numeric(_) | Kind::Index) => Some(true),
+            (Kind::Numeric(_) | Kind::Index, Kind::Pointer) => Some(true),
+            (Kind::Pointer, _) | (_, Kind::Pointer) => None,
+            (Kind::Index, k) | (k, Kind::Index) => Some(k.is_calculable()),
+            _ => Some(true),
+        }
+    }
+}
+
+/// Whether a MOVE is possible; `None` if that depends on the dialect.
+fn can_move(from: &Kind, to: &Kind) -> Option<bool> {
+    use Kind::*;
+    match (from, to) {
+        (Pointer, Pointer | Group) => Some(true),
+        // Elsewhere pointers are numbers.
+        (Pointer, Numeric(_) | Index) | (Numeric(_) | Index, Pointer) => None,
+        (Pointer, _) | (_, Pointer) => Some(false),
+        (Group, _) | (_, Group) => Some(true),
+        (Alphabetic | AlphanumericEdited, Numeric(_) | Float | NumericEdited | Index) => Some(false),
+        (Numeric(_) | Float | NumericEdited | Index, Alphabetic) => Some(false),
+        (National, Alphabetic | Alphanumeric | AlphanumericEdited) => Some(false),
+        (Numeric(n), Alphanumeric | AlphanumericEdited | National) if n.scale > 0 => None,
+        (Float, Alphanumeric | AlphanumericEdited | National) => None,
+        _ => Some(true),
+    }
+}
+
+impl Literal {
+    fn is_number(&self) -> bool {
+        matches!(self, Literal::Number(_) | Literal::Zero)
+    }
+}
+
+impl Constant {
+    fn parse(text: &str, point: char) -> Option<Constant> {
+        let digits = text.trim_start_matches(['+', '-']).trim();
+        let (whole, fraction) = digits.split_once(point).unwrap_or((digits, ""));
+        let are_digits = |s: &str| s.chars().all(|c| c.is_ascii_digit());
+        if !are_digits(whole) || !are_digits(fraction) || whole.is_empty() && fraction.is_empty() {
+            return None;
+        }
+        Some(Constant {
+            negative: text.starts_with('-'),
+            whole: whole.trim_start_matches('0').to_string(),
+            fraction: fraction.trim_end_matches('0').to_string(),
+            written: whole.len(),
+        })
+    }
+
+    fn lost_in(&self, n: &Numeric) -> Option<Lost> {
+        let is_zero = self.whole.is_empty() && self.fraction.is_empty();
+        if self.negative && !n.signed && !is_zero {
+            return Some(Lost::Sign);
+        }
+        if n.scale >= 0 && self.fraction.len() as i32 > n.scale {
+            return Some(Lost::Decimals);
+        }
+        let is_too_big = match (n.form, n.bytes) {
+            (Form::Binary, Some(bytes @ 1..=8)) if n.scale >= 0 => {
+                let zeros = "0".repeat(n.scale as usize - self.fraction.len());
+                let value = format!("0{}{}{zeros}", self.whole, self.fraction).parse::<u128>().unwrap_or(u128::MAX);
+                let limit = 1u128 << (bytes * 8 - u64::from(n.signed));
+                // The lowest one has no positive counterpart.
+                value > limit - u128::from(!self.negative)
+            }
+            (Form::Binary, _) => false,
+            _ => self.whole.len() as i32 > n.digits.max(0),
+        };
+        is_too_big.then_some(Lost::Digits)
+    }
+}
+
+impl Checker<'_> {
+    fn report(&mut self, certainty: Certainty, node: &Rc<Tree>, text: String) {
+        if self.seen.insert((Rc::as_ptr(node), text.clone())) {
+            self.issues.push(Issue { certainty, text, node: node.clone() });
+        }
+    }
+
+    // -- operands ------------------------------------------------------------
+
+    /// The definition a node names, and the node of the name.
+    fn target(&self, node: &Rc<Tree>) -> Option<(Target, Rc<Tree>)> {
+        let mut at = node.clone();
+        loop {
+            if let Some(&t) = self.targets.get(&Rc::as_ptr(&at)) {
+                return Some((t, at));
+            }
+            // Others, such as functions, LENGTH OF and ADDRESS OF, are not the item.
+            const NAMES: [&str; 4] = ["identifier", "identifier_format2", "qualifiedDataName", "dataName"];
+            if !NAMES.iter().any(|n| at.is_node_named(n)) {
+                return None;
+            }
+            at = NAMES.iter().find_map(|n| at.child_named(n))?;
+        }
+    }
+
+    fn operand(&self, node: &Rc<Tree>) -> Option<Operand> {
+        let (target, _) = self.target(node)?;
+        let text = text_of(node);
+        let p = &self.model.programs[target.program];
+        let i = match target.definition {
+            Definition::Item(i) => i,
+            Definition::Index(_) => return Some(Operand { text, kind: Kind::Index, length: None, justified: false }),
+            _ => return None,
+        };
+        let kind = kind(&p.items[i])?;
+        if let Some(part) = first_below(node, "referenceModifier") {
+            let kind = if kind == Kind::National { kind } else { Kind::Alphanumeric };
+            let length = part.children_named("arithmeticExpression").get(1).and_then(integer);
+            return Some(Operand { text, kind, length, justified: false });
+        }
+        Some(Operand { text, length: length(p, i, &kind), justified: p.items[i].justified, kind })
+    }
+
+    /// The item or the literal which is all there is in a node.
+    fn sole(&self, node: &Rc<Tree>) -> Sole {
+        if node.is_node_named("literal") {
+            return literal(node, self.comma).map_or(Sole::Other, Sole::Literal);
+        }
+        if let Some(o) = self.operand(node) {
+            return Sole::Item(o);
+        }
+        let nodes: Vec<Rc<Tree>> = node.children().into_iter().filter(|c| c.is_node()).collect();
+        match nodes.as_slice() {
+            [one] if !has_own_text(node) => self.sole(one),
+            _ => Sole::Other,
+        }
+    }
+
+    // -- the data division ---------------------------------------------------
+
+    fn values(&mut self, p: &Program) {
+        for (i, item) in p.items.iter().enumerate() {
+            let Some(kind) = kind(item) else { continue };
+            let Some(clause) = first_below(&item.node, "valueClause") else { continue };
+            let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
+            let to = Operand { text: name, length: length(p, i, &kind), justified: item.justified, kind };
+            for node in clause.children_named("literal") {
+                let Some(l) = literal(&node, self.comma) else { continue };
+                self.value(&node, &l, &to);
+            }
+        }
+        for c in &p.conditions {
+            let item = &p.items[c.item];
+            let Some(kind) = kind(item) else { continue };
+            let Some(clause) = first_below(&c.node, "valueClause") else { continue };
+            let is_range = says(&clause, "THRU") || says(&clause, "THROUGH");
+            let of = item.name.clone().unwrap_or_else(|| "FILLER".into());
+            let length = length(p, c.item, &kind);
+            let comma = self.comma;
+            let all = clause.children_named("literal").into_iter();
+            for (node, (what, l)) in all.flat_map(|n| literals(&n, comma).into_iter().map(move |l| (n.clone(), l))) {
+                let is_possible = match (&l, &kind) {
+                    (Literal::Figurative | Literal::Text(_) | Literal::Repeated(_), Kind::Numeric(_)) => {
+                        let text = format!("{of} is numeric, but {what}, a value of {}, is not a number", c.name);
+                        self.report(Certainty::Sure, &node, text);
+                        continue;
+                    }
+                    _ => is_range || can_be(&l, &kind, length),
+                };
+                if !is_possible {
+                    self.report(Certainty::Remark, &node, format!("{of} cannot have the value {what} of {}", c.name));
+                }
+            }
+        }
+    }
+
+    fn value(&mut self, node: &Rc<Tree>, l: &Literal, to: &Operand) {
+        let what = text_of(node);
+        match (l, &to.kind) {
+            (Literal::Number(c), Kind::Numeric(n)) => match c.lost_in(n) {
+                Some(Lost::Sign) => {
+                    self.report(Certainty::Sure, node, format!("{} is not signed, so its VALUE cannot be {what}", to.text));
+                }
+                Some(lost) => self.loses(node, &what, lost, to),
+                None => {}
+            },
+            (Literal::Number(_), Kind::NumericEdited) => {
+                let text = format!("Not all compilers can use {what} as VALUE of {}, which is numeric-edited", to.text);
+                self.report(Certainty::Remark, node, text);
+            }
+            (Literal::Zero, Kind::Alphabetic) => {
+                self.report(Certainty::Sure, node, format!("{} is alphabetic, so its VALUE cannot be {what}", to.text));
+            }
+            (Literal::Figurative | Literal::Text(_) | Literal::Repeated(_), Kind::Numeric(_)) => {
+                let is_space = *l == Literal::Figurative && what.to_uppercase().contains("SPACE");
+                let certainty = if is_space { Certainty::Sure } else { Certainty::Remark };
+                self.report(certainty, node, format!("{} is numeric, but its VALUE {what} is not a number", to.text));
+            }
+            (Literal::Text(Some(t)), _) => self.too_long(node, &what, t, to),
+            _ => {}
+        }
+    }
+
+    fn loses(&mut self, node: &Rc<Tree>, what: &str, lost: Lost, to: &Operand) {
+        let lost = match lost {
+            Lost::Sign => "its sign",
+            Lost::Decimals => "decimals",
+            Lost::Digits => "leading digits",
+        };
+        self.report(Certainty::Remark, node, format!("{what} loses {lost} in {}", to.text));
+    }
+
+    fn too_long(&mut self, node: &Rc<Tree>, what: &str, text: &str, to: &Operand) {
+        let Some(n) = to.length.filter(|_| !to.kind.is_number()) else { return };
+        let chars: Vec<char> = text.chars().collect();
+        let Some(over) = chars.len().checked_sub(n as usize) else { return };
+        let lost = if to.justified { &chars[..over] } else { &chars[n as usize..] };
+        if lost.iter().any(|&c| c != ' ') {
+            let text = format!("{what} does not fit in {}, which has {}", to.text, characters(n));
+            self.report(Certainty::Remark, node, text);
+        }
+    }
+
+    // -- the procedure division ----------------------------------------------
+
+    /// Those of the program itself, not of those it contains.
+    fn procedures(&mut self, node: &Rc<Tree>) {
+        for c in node.children().iter().filter(|c| c.is_node() && !is_unit(c)) {
+            if c.is_node_named("procedureDivision") {
+                self.walk(c);
+            } else {
+                self.procedures(c);
+            }
+        }
+    }
+
+    fn walk(&mut self, node: &Rc<Tree>) {
+        for c in node.children().iter().filter(|c| c.is_node() && !is_unit(c)) {
+            match c.name().unwrap_or_default() {
+                "moveStatement" => self.move_statement(c),
+                "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" => self.arithmetic(c),
+                "computeStatement" => c.children_named("qualifiedDataName").iter().for_each(|to| self.result(to, true)),
+                "arithmeticExpression" => self.expression(c),
+                "qualifiedDataName" => self.subscripts(c),
+                "referenceModifier" => self.part(c),
+                "performStatement" => self.perform(c),
+                "dependingOn" if node.is_node_named("goToStatement") => {
+                    c.children_named("identifier").iter().for_each(|i| self.integer(i));
+                }
+                "relationCondition" => self.relation(c),
+                "inspectStatement" => self.inspect(c),
+                "stringStatement" => self.string(c),
+                "unstringStatement" => self.unstring(c),
+                "setStatement" => self.set(c),
+                _ => {}
+            }
+            self.walk(c);
+        }
+    }
+
+    fn move_statement(&mut self, s: &Rc<Tree>) {
+        if s.has_child("corresponding") {
+            return;
+        }
+        let receivers: Vec<(Rc<Tree>, Operand)> =
+            s.children_named("identifier").into_iter().filter_map(|n| self.operand(&n).map(|o| (n, o))).collect();
+        if let Some(from) = s.child_named("sending").and_then(|n| self.operand(&n.child_named("identifier")?)) {
+            for (node, to) in receivers {
+                let (a, b) = (&from.text, &to.text);
+                match can_move(&from.kind, &to.kind) {
+                    Some(true) => {}
+                    Some(false) => {
+                        let text = format!("{a} is {}, so it cannot be moved to {b}, which is {}", from.kind.name(), to.kind.name());
+                        self.report(Certainty::Sure, &node, text);
+                    }
+                    None => {
+                        let is_pointer = to.kind == Kind::Pointer;
+                        let what = if is_pointer { from.kind.name() } else { described(&from.kind) };
+                        let text = format!("{a} is {what}, which not all compilers can move to {b}, which is {}", to.kind.name());
+                        self.report(Certainty::Remark, &node, text);
+                    }
+                }
+            }
+        } else if let Some(node) = s.child_named("literal") {
+            let Some(l) = literal(&node, self.comma) else { return };
+            for (at, to) in receivers {
+                self.move_literal(&at, &text_of(&node), &l, &to);
+            }
+        }
+    }
+
+    fn move_literal(&mut self, node: &Rc<Tree>, what: &str, l: &Literal, to: &Operand) {
+        match (l, &to.kind) {
+            (Literal::Number(_) | Literal::Zero, Kind::Alphabetic) => {
+                let text = format!("{what} is numeric, so it cannot be moved to {}, which is alphabetic", to.text);
+                self.report(Certainty::Sure, node, text);
+            }
+            (Literal::Text(_) | Literal::Repeated(_) | Literal::Figurative, Kind::Pointer) => {
+                self.report(Certainty::Sure, node, format!("{what} cannot be moved to {}, which is a pointer", to.text));
+            }
+            (Literal::Number(_) | Literal::Zero, Kind::Pointer) => {
+                let text = format!("Not all compilers can move {what} to {}, which is a pointer", to.text);
+                self.report(Certainty::Remark, node, text);
+            }
+            (Literal::Number(c), Kind::Numeric(n)) => {
+                if let Some(lost) = c.lost_in(n) {
+                    self.loses(node, what, lost, to);
+                }
+            }
+            (Literal::Number(c), Kind::Alphanumeric | Kind::AlphanumericEdited | Kind::National) => {
+                if !c.fraction.is_empty() {
+                    let (b, kind) = (&to.text, to.kind.name());
+                    let text = format!("{what} is a number with decimals, which not all compilers can move to {b}, which is {kind}");
+                    self.report(Certainty::Remark, node, text);
+                } else {
+                    self.too_long(node, what, &"9".repeat(c.written), to);
+                }
+            }
+            (Literal::Text(Some(t)) | Literal::Repeated(Some(t)), k) if k.is_calculable() && t.chars().all(|c| c.is_ascii_digit()) => {}
+            (Literal::Text(Some(_)) | Literal::Repeated(Some(_)) | Literal::Figurative, k) if k.is_calculable() => {
+                let text = format!("{what} is not a number, but it is moved to {}, which is {}", to.text, k.name());
+                self.report(Certainty::Remark, node, text);
+            }
+            (Literal::Figurative, Kind::NumericEdited) if what.to_uppercase().contains("SPACE") => {
+                let text = format!("Not all compilers can move {what} to {}, which is numeric-edited", to.text);
+                self.report(Certainty::Remark, node, text);
+            }
+            (Literal::Text(Some(t)), _) => self.too_long(node, what, t, to),
+            _ => {}
+        }
+    }
+
+    /// For ADD, SUBTRACT, MULTIPLY and DIVIDE.
+    fn arithmetic(&mut self, s: &Rc<Tree>) {
+        if s.has_child("corresponding") {
+            return;
+        }
+        let has_giving = s.has_child("giving");
+        let operands = |n: &Rc<Tree>| {
+            let is = |c: &Rc<Tree>| ["identifier", "literal", "qualifiedDataName"].iter().any(|k| c.is_node_named(k));
+            n.children().into_iter().filter(is).collect::<Vec<_>>()
+        };
+        operands(s).iter().for_each(|n| self.number(n));
+        for part in s.children().into_iter().filter(|c| c.is_node()) {
+            match part.name().unwrap_or_default() {
+                "to" | "from" | "by" | "into" if has_giving => operands(&part).iter().for_each(|n| self.number(n)),
+                "to" | "from" | "by" | "into" => operands(&part).iter().for_each(|n| self.result(n, false)),
+                "giving" | "remainder" => operands(&part).iter().for_each(|n| self.result(n, true)),
+                _ => {}
+            }
+        }
+    }
+
+    /// Something to calculate with.
+    fn number(&mut self, node: &Rc<Tree>) {
+        match self.sole(node) {
+            Sole::Item(o) if o.kind == Kind::Pointer => self.calculated_pointer(node, &o),
+            Sole::Item(o) if !o.kind.is_calculable() => {
+                self.report(Certainty::Sure, node, format!("{} is {}, so it cannot be used in arithmetic", o.text, o.kind.name()));
+            }
+            Sole::Literal(Literal::Text(_) | Literal::Repeated(_) | Literal::Figurative) => {
+                self.report(Certainty::Sure, node, format!("{} is not a number, so it cannot be used in arithmetic", text_of(node)));
+            }
+            _ => {}
+        }
+    }
+
+    fn calculated_pointer(&mut self, node: &Rc<Tree>, o: &Operand) {
+        // Hitachi's COMPUTE (no other statement) sets and changes addresses.
+        let is_computed = || std::iter::successors(node.parent(), |n| n.parent()).any(|n| n.is_node_named("computeStatement"));
+        if self.dialect.is_hitachi() && is_computed() {
+            return;
+        }
+        self.report(Certainty::Remark, node, format!("{} is a pointer, which not all compilers can calculate with", o.text));
+    }
+
+    /// Something which gets the result.
+    fn result(&mut self, node: &Rc<Tree>, can_be_edited: bool) {
+        let Some(o) = self.operand(node) else { return };
+        if o.kind == Kind::Pointer {
+            return self.calculated_pointer(node, &o);
+        }
+        if !o.kind.is_calculable() && !(can_be_edited && o.kind == Kind::NumericEdited) {
+            let what = if can_be_edited { "get the result of" } else { "be used in" };
+            self.report(Certainty::Sure, node, format!("{} is {}, so it cannot {what} arithmetic", o.text, o.kind.name()));
+        }
+    }
+
+    fn expression(&mut self, node: &Rc<Tree>) {
+        const OPERATIONS: [&str; 7] = ["add", "subtract", "multiply", "divide", "power", "pos", "neg"];
+        // Those of bits are also for boolean items.
+        if text_of(node).to_uppercase().split_whitespace().any(|w| w.trim_matches(['(', ')']).starts_with("B-")) {
+            return;
+        }
+        let is_compute = node.parent().is_some_and(|p| p.is_node_named("computeStatement"));
+        if is_compute || OPERATIONS.iter().any(|o| has_below(node, o)) {
+            let mut operands = Vec::new();
+            collect_operands(node, &mut operands);
+            operands.iter().for_each(|o| self.number(o));
+        }
+    }
+
+    /// Something which has to be an integer.
+    fn integer(&mut self, node: &Rc<Tree>) {
+        if let Some(o) = self.operand(node).filter(|o| !o.kind.is_integer()) {
+            self.report(Certainty::Sure, node, format!("{} is {}, but has to be an integer", o.text, described(&o.kind)));
+        }
+    }
+
+    fn perform(&mut self, s: &Rc<Tree>) {
+        for n in s.child_named("times").iter().flat_map(|t| t.children_named("identifier")) {
+            self.integer(&n);
+        }
+        let Some(varying) = s.child_named("varying") else { return };
+        for part in std::iter::once(varying.clone()).chain(varying.children_named("after")) {
+            if let Some(n) = part.child_named("identifier") {
+                self.result(&n, false);
+            }
+            for n in ["from", "by"].iter().filter_map(|k| part.child_named(k)) {
+                n.children().iter().filter(|c| c.is_node_named("identifier") || c.is_node_named("literal")).for_each(|c| self.number(c));
+            }
+        }
+    }
+
+    fn subscripts(&mut self, name: &Rc<Tree>) {
+        let Some((target, _)) = self.target(name) else { return };
+        let p = &self.model.programs[target.program];
+        let item = match target.definition {
+            Definition::Item(i) => i,
+            Definition::Condition(c) => p.conditions[c].item,
+            _ => return,
+        };
+        let record = &p.items[p.record_of(item)];
+        if p.items[item].level == 66 || record.incomplete {
+            return;
+        }
+        // How many occurrences there are, from the outermost table.
+        let mut tables: Vec<Option<u64>> = std::iter::successors(Some(item), |&i| p.items[i].parent)
+            .filter_map(|i| p.items[i].occurs.as_ref().map(|o| o.max))
+            .collect();
+        tables.reverse();
+        let given = name.children_named("subscript");
+        let text = name.child_named("dataName").map(|d| text_of(&d)).unwrap_or_default();
+        if tables.is_empty() && !given.is_empty() {
+            return self.report(Certainty::Sure, name, format!("{text} is not in a table, so it cannot have subscripts"));
+        }
+        if given.len() != tables.len() {
+            let many = if tables.len() == 1 { "1 subscript".into() } else { format!("{} subscripts", tables.len()) };
+            let has = if given.is_empty() { "none".into() } else { given.len().to_string() };
+            // Some use the first occurrence if it is not given.
+            let is_more = given.len() > tables.len();
+            if is_more || !is_whole_table(name) {
+                let certainty = if is_more { Certainty::Sure } else { Certainty::Remark };
+                self.report(certainty, name, format!("{text} needs {many}, but has {has}"));
+            }
+            return;
+        }
+        for (s, max) in given.iter().zip(tables) {
+            let Some(s) = s.child_named("directSubscript").or_else(|| s.child_named("relativeSubscript")) else { continue };
+            if let Some(n) = s.child_named("identifier") {
+                self.integer(&n);
+            } else if let (Some(n), Some(max)) = (integer(&s), max) {
+                if n == 0 || n > max {
+                    self.report(Certainty::Sure, &s, format!("{text} has no occurrence {n}, only 1 to {max}"));
+                }
+            }
+        }
+    }
+
+    /// A reference modifier.
+    fn part(&mut self, node: &Rc<Tree>) {
+        let Some(of) = node.parent().filter(|p| p.is_node_named("identifier_format2")) else { return };
+        let Some((Target { program, definition: Definition::Item(i) }, name)) = self.target(&of) else { return };
+        let p = &self.model.programs[program];
+        let Some(size) = kind(&p.items[i]).and_then(|k| length(p, i, &k)) else { return };
+        let bounds: Vec<Option<u64>> = node.children_named("arithmeticExpression").iter().map(integer).collect();
+        let name = text_of(&name);
+        if bounds.get(1) == Some(&Some(0)) {
+            return self.report(Certainty::Sure, node, format!("the length of a part of {name} cannot be 0"));
+        }
+        let Some(Some(start)) = bounds.first().copied() else { return };
+        let end = start + bounds.get(1).copied().flatten().unwrap_or(1) - 1;
+        if start == 0 || end > size {
+            let text = format!("{} is not within {name}, which has {}", text_of(node), characters(size));
+            self.report(Certainty::Sure, node, text);
+        }
+    }
+
+    fn relation(&mut self, node: &Rc<Tree>) {
+        let Some(subject_node) = node.child_named("relationSubject") else { return };
+        let subject = self.sole(&subject_node);
+        let mut is_equality = false;
+        for object in all_objects(node) {
+            if let Some(r) = object.child_named("relop") {
+                is_equality = ["equalToOp", "equalsOp", "unequalToOp"].iter().any(|n| r.has_child(n));
+            }
+            let Some(node) = object.child_named("operand") else { continue };
+            match (&subject, &self.sole(&node)) {
+                (Sole::Item(a), Sole::Item(b)) => {
+                    let (certainty, how) = match a.kind.can_compare(&b.kind) {
+                        Some(true) => continue,
+                        Some(false) => (Certainty::Sure, "so it cannot be compared"),
+                        None => (Certainty::Remark, "which not all compilers can compare"),
+                    };
+                    let (x, y) = (a.kind.name(), b.kind.name());
+                    self.report(certainty, &node, format!("{} is {x}, {how} with {}, which is {y}", a.text, b.text));
+                }
+                (Sole::Item(item), Sole::Literal(l)) if !l.is_number() && matches!(item.kind, Kind::Index | Kind::Pointer) => {
+                    self.address_compared(&node, item, &text_of(&node));
+                }
+                (Sole::Literal(l), Sole::Item(item)) if !l.is_number() && matches!(item.kind, Kind::Index | Kind::Pointer) => {
+                    self.address_compared(&node, item, &text_of(&subject_node));
+                }
+                (Sole::Item(item), Sole::Literal(l)) if is_equality && !can_be(l, &item.kind, item.length) => {
+                    self.report(Certainty::Remark, &node, format!("{} can never be equal to {}", item.text, text_of(&node)));
+                }
+                (Sole::Literal(l), Sole::Item(item)) if is_equality && !can_be(l, &item.kind, item.length) => {
+                    self.report(Certainty::Remark, &node, format!("{} can never be equal to {}", item.text, text_of(&subject_node)));
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// An index or a pointer compared with a text.
+    fn address_compared(&mut self, node: &Rc<Tree>, item: &Operand, what: &str) {
+        let (certainty, how) = match item.kind {
+            Kind::Pointer => (Certainty::Remark, "which not all compilers can compare"),
+            _ => (Certainty::Sure, "so it cannot be compared"),
+        };
+        self.report(certainty, node, format!("{} is {}, {how} with {what}", item.text, item.kind.name()));
+    }
+
+    fn inspect(&mut self, s: &Rc<Tree>) {
+        for n in s.child_named("tallyingPhrase").iter().flat_map(|t| t.children_named("qualifiedDataName")) {
+            self.result(&n, false);
+        }
+        let mut pairs = all_below(s, "replacingAllLeadingFirstOrTrailingPhrase");
+        pairs.extend(s.child_named("convertingPhrase"));
+        for p in pairs {
+            let is_side = |c: &Rc<Tree>| c.is_node_named("literal") || c.is_node_named("identifier");
+            let sides: Vec<Rc<Tree>> = p.children().into_iter().filter(is_side).collect();
+            let [from, to] = sides.as_slice() else { continue };
+            let length = |n: &Rc<Tree>| match self.sole(n) {
+                Sole::Item(o) => o.length,
+                Sole::Literal(Literal::Text(Some(t))) => Some(t.len() as u64),
+                _ => None,
+            };
+            if let (Some(a), Some(b)) = (length(from), length(to)) {
+                if a != b {
+                    let text = format!("{} and {} have to be of the same length, not {a} and {b}", text_of(from), text_of(to));
+                    self.report(Certainty::Sure, to, text);
+                }
+            }
+        }
+    }
+
+    fn string(&mut self, s: &Rc<Tree>) {
+        for n in s.children_named("identifier") {
+            match keyword_of(s, &n).as_str() {
+                "POINTER" => self.integer(&n),
+                "INTO" => {}
+                _ => self.characters_of(&n),
+            }
+        }
+    }
+
+    /// Something STRING takes the characters of.
+    fn characters_of(&mut self, node: &Rc<Tree>) {
+        let Some(o) = self.operand(node) else { return };
+        let form = match &o.kind {
+            Kind::Numeric(Numeric { form: Form::Binary, .. }) => "binary",
+            Kind::Numeric(Numeric { form: Form::Packed, .. }) => "packed decimal",
+            Kind::Float => o.kind.name(),
+            Kind::Index | Kind::Pointer => {
+                let text = format!("{} is {}, so it cannot be used in STRING", o.text, o.kind.name());
+                return self.report(Certainty::Sure, node, text);
+            }
+            _ => return,
+        };
+        let text = format!("{} is {form}, which not all compilers can use in STRING", o.text);
+        self.report(Certainty::Remark, node, text);
+    }
+
+    fn unstring(&mut self, s: &Rc<Tree>) {
+        for n in s.children_named("identifier") {
+            if matches!(keyword_of(s, &n).as_str(), "POINTER" | "COUNT") {
+                self.integer(&n);
+            }
+        }
+    }
+
+    fn set(&mut self, s: &Rc<Tree>) {
+        for by in ["up", "down"].iter().filter_map(|n| s.child_named(n)) {
+            by.children_named("identifier").iter().for_each(|n| self.number(n));
+        }
+        let Some(to) = s.child_named("to") else { return };
+        let Some(node) = to.children().into_iter().find(|c| c.is_node()) else { return };
+        let from = self.sole(&node);
+        let what = text_of(&node);
+        for receiver in s.children().into_iter().filter(|c| c.is_node()) {
+            if ["qualifiedDataName", "identifier"].iter().any(|n| receiver.is_node_named(n)) {
+                let Some(o) = self.operand(&receiver) else { continue };
+                match &from {
+                    Sole::Item(f) if f.kind == Kind::Pointer || o.kind == Kind::Pointer => self.set_pointer(&receiver, f, &o.text, &o.kind),
+                    Sole::Literal(l) if o.kind == Kind::Pointer => self.move_literal(&receiver, &what, l, &o),
+                    _ => {}
+                }
+            } else if let (true, Sole::Item(f)) = (receiver.is_node_named("addressOf"), &from) {
+                self.set_pointer(&receiver, f, &text_of(&receiver), &Kind::Pointer);
+            }
+        }
+    }
+
+    /// What is set to a pointer, or the other way round.
+    fn set_pointer(&mut self, node: &Rc<Tree>, from: &Operand, to: &str, kind: &Kind) {
+        let is_possible = match (&from.kind, kind) {
+            // A group is moved, but not to an address.
+            (Kind::Group, _) => Some(false),
+            (a, b) => can_move(a, b),
+        };
+        let (certainty, how) = match is_possible {
+            Some(true) => return,
+            Some(false) => (Certainty::Sure, "so it cannot be moved"),
+            None => (Certainty::Remark, "which not all compilers can move"),
+        };
+        self.report(certainty, node, format!("{} is {}, {how} to {to}, which is {}", from.text, from.kind.name(), kind.name()));
+    }
+}
+
+enum Sole {
+    Item(Operand),
+    Literal(Literal),
+    Other,
+}
+
+/// Whether an item can have a value. Spaces at the end do not matter.
+fn can_be(l: &Literal, kind: &Kind, length: Option<u64>) -> bool {
+    match (l, kind) {
+        // GnuCOBOL compares these as if they were signed, so -1 is found.
+        (Literal::Number(c), Kind::Numeric(Numeric { native: true, bytes: Some(8), .. })) if c.negative => true,
+        (Literal::Number(c), Kind::Numeric(n)) => c.lost_in(n).is_none(),
+        (_, Kind::Numeric(_) | Kind::Float | Kind::NumericEdited | Kind::Pointer | Kind::Index) => true,
+        (Literal::Text(Some(t)), _) => length.is_none_or(|n| t.trim_end().len() as u64 <= n),
+        _ => true,
+    }
+}
+
+fn characters(n: u64) -> String {
+    format!("{n} character{}", if n == 1 { "" } else { "s" })
+}
+
+fn described(kind: &Kind) -> &'static str {
+    match kind {
+        Kind::Numeric(n) if n.scale > 0 => "a number with decimals",
+        k => k.name(),
+    }
+}
+
+/// All in a condition, also in nested parentheses, in their order.
+fn all_objects(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    let mut out = Vec::new();
+    for c in node.children().into_iter().filter(|c| c.is_node() && !c.is_node_named("operand")) {
+        if c.is_node_named("relationObject") {
+            out.push(c.clone());
+        }
+        out.extend(all_objects(&c));
+    }
+    out
+}
+
+/// Whether an expression has an operation, not counting those in subscripts.
+fn has_below(node: &Rc<Tree>, name: &str) -> bool {
+    node.children().iter().filter(|c| c.is_node() && !c.is_node_named("identifier")).any(|c| c.is_node_named(name) || has_below(c, name))
+}
+
+/// The word right before a node, if there is no other node between them.
+fn keyword_of(s: &Rc<Tree>, node: &Rc<Tree>) -> String {
+    let before = s.children().into_iter().take_while(|c| !Rc::ptr_eq(c, node)).filter(|c| c.is_node()).last();
+    let words = keywords_before(s, node);
+    let earlier = before.map(|b| keywords_before(s, &b)).unwrap_or_default();
+    words[earlier.len()..].split_whitespace().rfind(|w| *w != "IN").unwrap_or_default().to_string()
+}
+
+/// The identifiers an expression calculates with.
+fn collect_operands(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+    for c in node.children() {
+        if c.is_node_named("identifierAtom") {
+            out.extend(c.child_named("identifier"));
+        } else if c.is_node() {
+            collect_operands(&c, out);
+        }
+    }
+}
+
+/// Whether a table can be named here without saying which occurrence.
+fn is_whole_table(name: &Rc<Tree>) -> bool {
+    const PLACES: [&str; 10] = [
+        "lengthOf",
+        "byteLengthOf",
+        "numericLiteral", // Has LENGTH OF as well.
+        "function",
+        "functionWithoutKeyword",
+        "searchStatement",
+        "sortStatement",
+        "mergeStatement",
+        "unknown",
+        "debugDeclarative",
+    ];
+    let mut at = name.clone();
+    while let Some(parent) = at.parent().filter(|p| !p.is_node_named("statement")) {
+        if PLACES.iter().any(|n| parent.is_node_named(n)) || parent.has_child("corresponding") {
+            return true;
+        }
+        at = parent;
+    }
+    false
+}
+
+/// `None` for what we do not know enough about.
+fn kind(item: &DataItem) -> Option<Kind> {
+    if item.is_group() {
+        return Some(Kind::Group);
+    }
+    if item.incomplete || item.level == 66 {
+        return None;
+    }
+    let form = match item.usage {
+        Usage::Display | Usage::National => Form::Display,
+        Usage::Binary | Usage::NativeBinary | Usage::CompX => Form::Binary,
+        Usage::Packed => Form::Packed,
+        Usage::Float | Usage::Double => return Some(Kind::Float),
+        Usage::Pointer => return Some(Kind::Pointer),
+        Usage::Index => return Some(Kind::Index),
+        _ => return None,
+    };
+    let p = item.picture.as_ref()?;
+    let native = item.usage == Usage::NativeBinary;
+    Some(match p.category {
+        Category::Alphabetic => Kind::Alphabetic,
+        // With COMP-X and COMP-5, PIC X(n) is a number of n bytes.
+        // Where the storage rules do not know it, it is wrong.
+        Category::Alphanumeric if form == Form::Binary => {
+            let bytes = Some(item.layout?.size);
+            Kind::Numeric(Numeric { form, scale: 0, signed: false, digits: 0, bytes, native })
+        }
+        Category::Alphanumeric => Kind::Alphanumeric,
+        Category::AlphanumericEdited => Kind::AlphanumericEdited,
+        Category::NumericEdited => Kind::NumericEdited,
+        Category::ExternalFloat => Kind::Float,
+        Category::National => Kind::National,
+        Category::Numeric => Kind::Numeric(Numeric {
+            form,
+            scale: p.scale,
+            signed: p.signed,
+            digits: p.digits as i32 - p.scale,
+            bytes: item.layout.map(|l| l.size).filter(|_| form == Form::Binary),
+            native,
+        }),
+        Category::NationalEdited | Category::Dbcs | Category::Boolean => return None,
+    })
+}
+
+/// How many characters an item has; of a table, one occurrence.
+fn length(p: &Program, i: ItemId, kind: &Kind) -> Option<u64> {
+    let item = &p.items[i];
+    if *kind == Kind::National || item.usage == Usage::National && !item.is_group() {
+        return item.picture.as_ref().map(|p| p.positions as u64);
+    }
+    item.layout.map(|l| l.size).filter(|_| !item.children.iter().any(|&c| varies(p, c)))
+}
+
+/// The value of something which is only an integer.
+fn integer(node: &Rc<Tree>) -> Option<u64> {
+    let text = text_of(node);
+    text.chars().all(|c| c.is_ascii_digit()).then(|| text.parse().ok())?
+}
+
+/// Without DECIMAL-POINT IS COMMA, `1,2` is two numbers, while the grammar has
+/// one node for it.
+fn literals(node: &Rc<Tree>, comma: bool) -> Vec<(String, Literal)> {
+    if let Some(l) = literal(node, comma) {
+        return vec![(text_of(node), l)];
+    }
+    let text = text_of(node);
+    let parts: Option<Vec<_>> =
+        text.split(',').map(|t| Some((t.to_string(), Literal::Number(Constant::parse(t, '.')?)))).collect();
+    parts.filter(|_| !comma).unwrap_or_default()
+}
+
+/// `None` for constants and others we do not know the value of.
+fn literal(node: &Rc<Tree>, comma: bool) -> Option<Literal> {
+    if node.has_child("concatenatedLiteral") {
+        return None;
+    }
+    let value = node.child_named("literalValue")?;
+    let plain = |l: &Rc<Tree>| {
+        let text = text_of(l);
+        let quote = text.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+        let inner = text.strip_prefix(quote)?.strip_suffix(quote)?;
+        // Other characters may take more than one byte.
+        inner.is_ascii().then(|| inner.replace(&format!("{quote}{quote}"), &quote.to_string()))
+    };
+    if let Some(l) = value.child_named("alphanumericLiteral") {
+        return Some(Literal::Text(plain(&l)));
+    }
+    if let Some(n) = value.child_named("numericLiteral") {
+        let n = n.child_named("integerLiteral").or_else(|| n.child_named("decimal"))?;
+        return Constant::parse(&text_of(&n), if comma { ',' } else { '.' }).map(Literal::Number);
+    }
+    let f = value.child_named("figurativeConstant")?;
+    if f.has_child("zero") {
+        return Some(Literal::Zero);
+    }
+    if let Some(l) = f.child_named("literal") {
+        return match literal(&l, comma)? {
+            Literal::Text(t) => Some(Literal::Repeated(t)),
+            _ => None,
+        };
+    }
+    let text = text_of(&f).to_uppercase();
+    ["SPACE", "HIGH-VALUE", "LOW-VALUE", "QUOTE"].iter().any(|w| text.contains(w)).then_some(Literal::Figurative)
+}

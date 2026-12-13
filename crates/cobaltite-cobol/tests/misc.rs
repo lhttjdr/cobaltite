@@ -1,0 +1,108 @@
+//! Tests for copybook lookup and Replacing (with a custom in-band extractor).
+
+use std::collections::VecDeque;
+use std::fmt;
+use std::rc::Rc;
+
+use cobaltite_cobol::sources::{locate_sql_include_file, ReplacementData, Replacing, ReplacingPhrase};
+use cobaltite_cobol::{CobolProject, CopybookPaths, Copybooks, ParserKind, StandardCobolProject};
+use cobaltite_core::sources::{ListSource, Source};
+use cobaltite_core::{Data, Position, Token};
+
+#[test]
+fn copybook_lookup() {
+    let root = std::env::temp_dir().join(format!("cobaltite-cobol-test-{}", std::process::id()));
+    let src = root.join("src");
+    let lib = root.join("lib");
+    let sub = lib.join("SUB");
+    std::fs::create_dir_all(&src).unwrap();
+    std::fs::create_dir_all(&sub).unwrap();
+    std::fs::write(src.join("PROG.cbl"), "").unwrap();
+    std::fs::write(src.join("LOCAL.cpy"), "").unwrap();
+    std::fs::write(lib.join("Shared.CPY"), "").unwrap();
+    std::fs::write(lib.join("SQLCA"), "").unwrap();
+    std::fs::write(lib.join("NOTCOPY.txt"), "").unwrap();
+    std::fs::write(sub.join("INLIB.cpy"), "").unwrap();
+    std::fs::write(lib.join("DCTRN.cbl"), "01 A PIC X.").unwrap();
+    std::fs::write(lib.join("OTHER.cbl"), "Program-Id. OTHER.").unwrap();
+    let last = root.join("last");
+    std::fs::create_dir_all(&last).unwrap();
+    std::fs::write(last.join("DCTRN.cpy"), "").unwrap();
+
+    let prog = src.join("PROG.cbl");
+    let mut project = StandardCobolProject::new();
+    project.add_copybook_path(lib.clone()).unwrap();
+    project.add_copybook_path(last).unwrap();
+    assert!(project.add_copybook_path(root.join("missing")).is_err());
+
+    assert_eq!(project.locate_copybook("LOCAL", None, Some(&prog)), Some(src.join("LOCAL.cpy")));
+    assert_eq!(project.locate_copybook("\"shared\"", None, Some(&prog)), Some(lib.join("Shared.CPY")));
+    assert_eq!(project.locate_copybook("INLIB", Some("'SUB'"), Some(&prog)), Some(sub.join("INLIB.cpy")));
+    assert_eq!(project.locate_copybook("NOTCOPY", None, Some(&prog)), None);
+    // The earlier folder wins, whatever the extension. Programs do not count.
+    assert_eq!(project.locate_copybook("DCTRN", None, Some(&prog)), Some(lib.join("DCTRN.cbl")));
+    assert_eq!(project.locate_copybook("OTHER", None, Some(&prog)), None);
+    // The source file itself is excluded.
+    assert_eq!(project.locate_copybook("PROG.cbl", None, Some(&prog)), None);
+    assert_eq!(project.parser_for(Some(&src.join("LOCAL.cpy"))), ParserKind::Copybook);
+    assert_eq!(project.parser_for(Some(&prog)), ParserKind::CompilationGroup);
+
+    let mut copybooks = Copybooks::new();
+    copybooks.add_path(lib.clone());
+    assert_eq!(copybooks.locate("Shared", None, None), Some(lib.join("Shared.CPY")));
+
+    assert_eq!(locate_sql_include_file("SQLCA", Some(&prog), project.copybook_paths()), Some(lib.join("SQLCA")));
+    assert_eq!(locate_sql_include_file("SQLCA", Some(&prog), None), None);
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+fn tok(text: &str, pos: i32) -> Data {
+    let p = Position::new(None, pos, 1, pos);
+    Data::Token(Token::new(text, p.clone(), p, &[]))
+}
+
+/// Replaces a single word by another.
+struct Word(&'static str, &'static str);
+
+impl fmt::Display for Word {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} BY {}", self.0, self.1)
+    }
+}
+
+impl ReplacingPhrase for Word {
+    fn applied_to(&self, source: &mut dyn Source, replacement: &mut VecDeque<Data>) -> bool {
+        let d = source.next().unwrap();
+        if d.as_token().map(|t| t.text() == self.0).unwrap_or(false) {
+            replacement.push_back(tok(self.1, 0));
+            true
+        } else {
+            source.unshift(d);
+            false
+        }
+    }
+}
+
+#[test]
+fn replacing_applies_in_band_instructions() {
+    let phrases: Rc<Vec<Rc<dyn ReplacingPhrase>>> = Rc::new(vec![Rc::new(Word("A", "X"))]);
+    let on = Data::from(ReplacementData::new(true, false, phrases.clone()));
+    assert!(on.as_custom::<ReplacementData>().is_some_and(|r| r.activates()));
+    let input = vec![
+        tok("A", 1),
+        on,
+        tok("A", 2),
+        tok(",", 3),
+        tok("B", 4),
+        tok("A", 5),
+        Data::from(ReplacementData::new(false, false, phrases)),
+        tok("A", 6),
+    ];
+    let mut r = Replacing::new(Box::new(ListSource::new(input)));
+    let mut out = Vec::new();
+    while let Some(d) = r.next() {
+        out.push(d.as_token().unwrap().text().to_string());
+    }
+    assert_eq!(out, vec!["A", "X", ",", "B", "X", "A"]);
+}

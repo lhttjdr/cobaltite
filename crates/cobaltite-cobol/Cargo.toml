@@ -1,0 +1,11 @@
+[package]
+name = "cobaltite-cobol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cobaltite-core = { path = "../cobaltite-core" }
+
+[dev-dependencies]
+cobaltite-grammars = { path = "../cobaltite-grammars" }

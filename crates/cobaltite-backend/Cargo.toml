@@ -1,0 +1,20 @@
+[package]
+name = "cobaltite-backend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version = "1.91"
+description = "The real cobaltite_api::Backend: parses COBOL with the Koopa grammars and answers XPath queries."
+
+[dependencies]
+cobaltite-api = { path = "../cobaltite-api" }
+cobaltite-core = { path = "../cobaltite-core" }
+cobaltite-cobol = { path = "../cobaltite-cobol" }
+cobaltite-grammars = { path = "../cobaltite-grammars" }
+cobaltite-xpath = { path = "../cobaltite-xpath" }
+cobaltite-parser = { path = "../cobaltite-parser" }
+cobaltite-semantics = { path = "../cobaltite-semantics" }
+cobaltite-project = { path = "../cobaltite-project" }
+
+[dev-dependencies]
+cobaltite-grammars = { path = "../cobaltite-grammars" }

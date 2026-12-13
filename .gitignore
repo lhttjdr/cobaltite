@@ -1,5 +1,5 @@
 /target
 /.claude/
 node_modules/
-apps/koopa-gui/dist/
-apps/koopa-gui/src-tauri/gen/schemas/
+apps/cobaltite-gui/dist/
+apps/cobaltite-gui/src-tauri/gen/schemas/

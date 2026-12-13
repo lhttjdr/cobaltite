@@ -1,0 +1,685 @@
+//! The data: which items are needed, what they are called in Java, and the
+//! fields and classes for them.
+
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_ir::{Area, Condition, End, Expression, Operand, Operation, Place};
+use cobaltite_runtime::{Decimal, Number, Repr, SignPlace};
+use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Program, Section, Usage};
+
+use crate::names::{class_name, common_prefix, without_prefix, Scope};
+use crate::numbers::{constant, field_type, Type};
+use crate::stored::nothing;
+use crate::syntax::{all_named, error, position, Result};
+use crate::texts::quoted;
+use crate::{comments, Translator};
+
+#[derive(Default)]
+pub(crate) struct Fields {
+    pub names: HashMap<ItemId, String>,
+    /// Of groups.
+    classes: HashMap<ItemId, String>,
+    /// By the COBOL name.
+    pub indexes: HashMap<String, String>,
+    /// The methods for level 88.
+    pub condition_names: HashMap<usize, String>,
+    /// Groups which need a method for that.
+    pub read_as_text: HashSet<ItemId>,
+    pub set_as_text: HashSet<ItemId>,
+    pub initialized: HashSet<ItemId>,
+    /// The names of fields of the program, and of its methods.
+    pub top: Scope,
+    pub methods: Scope,
+    /// Records which are used, and where they are in memory. Parameters are
+    /// elsewhere.
+    records: Vec<(ItemId, Option<usize>)>,
+    /// Other descriptions of the same storage, which are not used.
+    pub hidden: HashSet<ItemId>,
+    /// What sets the values in tables of groups which do not all start with
+    /// the same ones.
+    starts: Vec<String>,
+    /// Variables of loops, which nothing else uses.
+    pub locals: HashSet<Definition>,
+    /// For each file its field, and the record which is used.
+    pub files: Vec<String>,
+    pub file_records: Vec<Option<ItemId>>,
+    /// Records which have no field, see `find_passing_records`.
+    pub passing: HashSet<ItemId>,
+}
+
+impl Fields {
+    /// An item with all it is in, from the outside.
+    pub fn chain(&self, p: &Program, item: ItemId) -> Vec<ItemId> {
+        let mut out: Vec<ItemId> = std::iter::successors(Some(item), |&i| p.items[i].parent).collect();
+        out.reverse();
+        out
+    }
+}
+
+/// How a numeric item is stored, if it is one which Java has a type for.
+pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
+    let i = &p.items[item];
+    if i.usage == Usage::Index {
+        return Some(Number::counter(9));
+    }
+    let picture = i.picture.as_ref().filter(|x| x.category == Category::Numeric && !i.blank_when_zero)?;
+    let repr = match i.usage {
+        Usage::Display => Repr::Zoned(match i.sign.map(|s| (s.leading, s.separate)) {
+            None | Some((false, false)) => SignPlace::Last,
+            Some((true, true)) => SignPlace::Leading,
+            Some((false, true)) => SignPlace::Trailing,
+            Some((true, false)) => SignPlace::First,
+        }),
+        Usage::Packed => Repr::Packed,
+        Usage::Binary => Repr::Binary,
+        Usage::NativeBinary => Repr::Native,
+        _ => return None,
+    };
+    Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed })
+}
+
+pub(crate) fn is_text(i: &DataItem) -> bool {
+    i.usage == Usage::Display
+        && i.picture.as_ref().is_some_and(|p| {
+            use Category::*;
+            matches!(p.category, Alphabetic | Alphanumeric | AlphanumericEdited | NumericEdited)
+                || (p.category == Numeric && i.blank_when_zero)
+        })
+}
+
+pub(crate) fn size_of(i: &DataItem) -> usize {
+    i.layout.map_or(0, |l| l.size as usize)
+}
+
+/// The places in the parts of the program which can be translated.
+pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
+    let mut out = Vec::new();
+    p.files.iter().filter_map(|f| f.status.as_ref()).for_each(|s| place(s, &mut out));
+    for b in &p.blocks {
+        for (o, _) in &b.operations {
+            match o {
+                Operation::Move { from, to } => {
+                    operand(from, &mut out);
+                    to.iter().for_each(|t| place(t, &mut out));
+                }
+                Operation::Compute { value, stores, .. } => {
+                    expression(value, &mut out);
+                    for s in stores {
+                        place(&s.to, &mut out);
+                        s.with.iter().for_each(|e| expression(e, &mut out));
+                    }
+                }
+                Operation::Divide { dividend, divisor, quotient, remainder, .. } => {
+                    expression(dividend, &mut out);
+                    expression(divisor, &mut out);
+                    place(&quotient.to, &mut out);
+                    place(remainder, &mut out);
+                }
+                Operation::Display { items, .. } => items.iter().for_each(|i| operand(i, &mut out)),
+                Operation::Fill { to, .. } => place(to, &mut out),
+                Operation::Write { record, advance, .. } => {
+                    place(record, &mut out);
+                    if let Some(cobaltite_ir::Advance::Lines(n)) = advance {
+                        expression(n, &mut out);
+                    }
+                }
+                Operation::Rewrite { record, .. } => place(record, &mut out),
+                // These are refused where the statement is.
+                _ => {}
+            }
+        }
+        match &b.end {
+            End::Branch { condition: c, .. } => condition(c, &mut out),
+            End::Switch { on, .. } => expression(on, &mut out),
+            End::Call { arguments, .. } => arguments.iter().for_each(|a| place(&a.place, &mut out)),
+            _ => {}
+        }
+    }
+    out
+}
+
+fn place<'p>(p: &'p Place, out: &mut Vec<&'p Place>) {
+    out.push(p);
+    p.subscripts.iter().for_each(|s| expression(&s.value, out));
+    if let Some(part) = &p.part {
+        expression(&part.start, out);
+        part.length.iter().for_each(|e| expression(e, out));
+    }
+}
+
+fn operand<'p>(o: &'p Operand, out: &mut Vec<&'p Place>) {
+    if let Operand::Item(p) = o {
+        place(p, out);
+    }
+}
+
+fn expression<'p>(e: &'p Expression, out: &mut Vec<&'p Place>) {
+    match e {
+        Expression::Item(p) => place(p, out),
+        Expression::Negate(e) => expression(e, out),
+        Expression::Binary { left, right, .. } => {
+            expression(left, out);
+            expression(right, out);
+        }
+        // Functions are refused where they are used.
+        Expression::Number(_) | Expression::Value(_) | Expression::Function(_) => {}
+    }
+}
+
+fn condition<'p>(c: &'p Condition, out: &mut Vec<&'p Place>) {
+    match c {
+        Condition::Not(c) => condition(c, out),
+        Condition::And(a, b) | Condition::Or(a, b) => {
+            condition(a, out);
+            condition(b, out);
+        }
+        Condition::Numbers(a, _, b) => {
+            expression(a, out);
+            expression(b, out);
+        }
+        Condition::Texts(a, _, b) => {
+            operand(a, out);
+            operand(b, out);
+        }
+        Condition::Class(p, _) => place(p, out),
+        _ => {}
+    }
+}
+
+impl Translator<'_> {
+    // -- what is needed ------------------------------------------------------
+
+    pub fn find_fields(&mut self) {
+        let p = self.program;
+        let places = places(self.ir);
+        self.find_passing_records();
+        let mut bases: HashMap<ItemId, Option<usize>> = HashMap::new();
+        let mut used: HashSet<ItemId> = HashSet::new();
+        for place in &places {
+            let Some(item) = place.item else { continue };
+            let at = p.items[item].name_node.as_ref().unwrap_or(&p.items[item].node);
+            if p.items[item].renames.is_some() {
+                self.fail(error::<()>(at, format!("not supported in Java: {} RENAMES others", place.name)).unwrap_err());
+                continue;
+            }
+            let chain = self.fields.chain(p, item);
+            if self.fields.passing.contains(&chain[0]) {
+                continue;
+            }
+            let offset = p.items[item].layout.map_or(0, |l| l.offset as usize);
+            bases.insert(chain[0], (place.area == Area::Own).then(|| place.address - offset));
+            used.extend(chain);
+        }
+        self.find_redefinitions(&used);
+        self.find_loop_variables();
+
+        self.fields.records = (0..p.items.len()).filter_map(|i| Some((i, *bases.get(&i)?))).collect();
+        let mut classes = Scope::with(&[
+            "Cobol", "CobolFile", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Integer",
+        ]);
+        self.world.classes.iter().for_each(|c| drop(classes.add(c)));
+        self.find_files(&used);
+        for (record, _) in self.fields.records.clone() {
+            let mut top = std::mem::take(&mut self.fields.top);
+            self.name_item(record, "", &mut top, &mut classes);
+            self.fields.top = top;
+        }
+        for place in places.iter().filter(|p| p.item.is_none() && p.name != "RETURN-CODE") {
+            if !self.fields.indexes.contains_key(&place.name) && p.indexes.iter().any(|i| i.name == place.name) {
+                let name = self.fields.top.add_item(&place.name);
+                self.fields.indexes.insert(place.name.clone(), name);
+            }
+        }
+        let mut scopes: HashMap<ItemId, Scope> = HashMap::new();
+        for (i, c) in p.conditions.iter().enumerate() {
+            let name = format!("is{}", class_name(without_prefix(&c.name)));
+            let scope = match p.items[c.item].parent {
+                Some(g) => scopes.entry(g).or_insert_with(|| Scope::with(&["text", "set", "initialize"])),
+                None => &mut self.fields.methods,
+            };
+            self.fields.condition_names.insert(i, scope.add(&name));
+        }
+    }
+
+    fn name_item(&mut self, item: ItemId, prefix: &str, scope: &mut Scope, classes: &mut Scope) {
+        let i = &self.program.items[item];
+        let cobol = i.name.as_deref().unwrap_or("FILLER");
+        self.fields.names.insert(item, scope.add_item(cobol.strip_prefix(prefix).unwrap_or(cobol)));
+        if i.is_group() {
+            let name = classes.add(&class_name(without_prefix(cobol)));
+            self.fields.classes.insert(item, name);
+            let mut inner = Scope::default();
+            let names: Vec<&str> = i.children.iter().filter_map(|&c| self.program.items[c].name.as_deref()).collect();
+            let prefix = common_prefix(&names);
+            for &c in &i.children {
+                self.name_item(c, prefix, &mut inner, classes);
+            }
+        }
+    }
+
+    /// Of several descriptions of the same storage only one can be used.
+    fn find_redefinitions(&mut self, used: &HashSet<ItemId>) {
+        let p = self.program;
+        let mut all: HashMap<ItemId, Vec<ItemId>> = HashMap::new();
+        for (i, item) in p.items.iter().enumerate() {
+            if item.redefines.is_some() && item.level != 66 {
+                let first = std::iter::successors(Some(i), |&x| p.items[x].redefines).last().expect("at least itself");
+                all.entry(first).or_insert_with(|| vec![first]).push(i);
+            }
+        }
+        for (first, others) in all {
+            let in_use: Vec<ItemId> = others.iter().copied().filter(|i| used.contains(i)).collect();
+            if let [_, second, ..] = in_use[..] {
+                let text = format!(
+                    "not supported in Java: {} REDEFINES {}, and both are used",
+                    p.items[second].name.as_deref().unwrap_or("FILLER"),
+                    p.items[first].name.as_deref().unwrap_or("FILLER")
+                );
+                self.fail(error::<()>(&p.items[second].node, text).unwrap_err());
+            }
+            let shown = in_use.first().copied().unwrap_or(first);
+            self.fields.hidden.extend(others.into_iter().filter(|&i| i != shown));
+        }
+    }
+
+    /// The variables of PERFORM VARYING which are used only in the loops.
+    fn find_loop_variables(&mut self) {
+        let p = self.program;
+        let mut loops: HashMap<Definition, Vec<Rc<Tree>>> = HashMap::new();
+        let mut excluded: HashSet<Definition> = HashSet::new();
+        // The variables which one PERFORM has, if there are several.
+        let mut together: Vec<Vec<Definition>> = Vec::new();
+        for perform in all_named(&p.node, &["performStatement"]) {
+            let Some(phrase) = perform.child_named("varying") else { continue };
+            let is_plain = perform.has_child("nestedStatements") && !phrase.has_child("testPosition");
+            let afters = phrase.children_named("after");
+            let mut variables = Vec::new();
+            for (level, v) in std::iter::once(&phrase).chain(&afters).enumerate() {
+                let Some(target) = v.child_named("identifier") else { continue };
+                let variable = self.defined_in(&target);
+                let from = v.child_named("from").map(|f| self.defined_in(&f)).unwrap_or_default();
+                for d in variable {
+                    variables.push(d);
+                    // An outer loop cannot see what an inner one declares.
+                    let is_seen_outside = p.references.iter().any(|r| {
+                        is_inside(&r.node, &phrase)
+                            && afters.iter().position(|a| is_inside(&r.node, a)).map_or(0, |i| i + 1) < level
+                            && self.definition(&r.node) == Some(d)
+                    });
+                    if is_seen_outside {
+                        excluded.insert(d);
+                    }
+                    let all = loops.entry(d).or_default();
+                    let is_nested = all.iter().any(|l| is_inside(&perform, l));
+                    if !is_plain || is_nested || from.contains(&d) {
+                        excluded.insert(d);
+                    }
+                    all.push(perform.clone());
+                }
+            }
+            if !afters.is_empty() {
+                together.push(variables);
+            }
+        }
+        for r in &p.references {
+            let Some(d) = self.definition(&r.node) else { continue };
+            match (d, loops.get(&d)) {
+                (Definition::Condition(c), _) => {
+                    excluded.insert(Definition::Item(p.conditions[c].item));
+                }
+                (_, Some(all)) if !all.iter().any(|l| is_inside(&r.node, l)) => {
+                    excluded.insert(d);
+                }
+                _ => {}
+            }
+        }
+        // In COBOL a loop which is performed by another one changes its item.
+        for (d, all) in &loops {
+            let units: Vec<Option<usize>> = all
+                .iter()
+                .map(|l| self.units.iter().position(|u| u.sentences.iter().any(|s| is_inside(l, s))))
+                .collect();
+            for (l, unit) in all.iter().zip(&units) {
+                let reached = self.reached_from(l, unit.unwrap_or(0));
+                if units.iter().flatten().any(|u| reached.contains(u)) {
+                    excluded.insert(*d);
+                }
+            }
+        }
+        excluded.extend(p.uses.iter().filter(|u| u.implicit).map(|u| Definition::Item(u.item)));
+        let is_alone = |d: &Definition| match d {
+            Definition::Item(i) => {
+                let shares = p.items.iter().any(|x| x.redefines == Some(*i)) || p.items[*i].redefines.is_some();
+                // Others can set those of files and parameters.
+                let is_own = p.items[*i].file.is_none() && p.items[*i].section != Section::Linkage;
+                is_own && p.items[*i].parent.is_none() && !p.items[*i].is_group() && !shares
+            }
+            Definition::Index(_) => true,
+            _ => false,
+        };
+        let mut locals: HashSet<Definition> =
+            loops.into_keys().filter(|d| !excluded.contains(d) && is_alone(d)).collect();
+        // One `for` either declares all of its variables or sets fields.
+        while let Some(mixed) = together
+            .iter()
+            .find(|all| all.iter().any(|d| locals.contains(d)) && !all.iter().all(|d| locals.contains(d)))
+        {
+            locals.retain(|d| !mixed.contains(d));
+        }
+        self.fields.locals = locals;
+    }
+
+    // -- fields and classes --------------------------------------------------
+
+    /// The fields of the program, with what belongs to them, and the classes
+    /// for groups.
+    pub fn declarations(&mut self) -> (Vec<String>, Vec<String>) {
+        self.spread_texts();
+        let (mut fields, mut classes) = (Vec::new(), Vec::new());
+        if self.is_called() {
+            let class = &self.class;
+            fields.push("    /** What others call. It keeps its data from one call to the next. */".into());
+            fields.push(format!("    static {class} program = new {class}();"));
+            fields.push(String::new());
+        }
+        for (item, _) in self.fields.records.clone() {
+            if !self.fields.hidden.contains(&item) && !self.fields.locals.contains(&Definition::Item(item)) {
+                // Who calls the program sets its parameters.
+                let access = if self.is_parameter(item) { "" } else { "private " };
+                self.declare(item, "    ", access, &mut fields, &mut classes);
+            }
+            let starts = std::mem::take(&mut self.fields.starts);
+            if !starts.is_empty() {
+                fields.push("    {".into());
+                fields.extend(starts.into_iter().map(|s| format!("        {s}")));
+                fields.push("    }".into());
+            }
+        }
+        for (i, index) in self.program.indexes.iter().enumerate() {
+            if let Some(name) = self.fields.indexes.get(&index.name) {
+                if !self.fields.locals.contains(&Definition::Index(i)) {
+                    fields.push(format!("    private int {name};"));
+                }
+            }
+        }
+        for (kind, name) in &self.counters {
+            fields.push(format!("    /** Counts for a loop which can come to itself again. */\n    private {kind} {name};"));
+        }
+        if self.uses_return_code {
+            fields.push(format!("    {}int returnCode;", if self.is_called() { "" } else { "private " }));
+        }
+        self.declare_files(&mut fields);
+        for (item, _) in self.fields.records.clone() {
+            self.condition_methods(item, "    ", "private ", &mut fields);
+        }
+        fields.push(String::new());
+        (fields, classes)
+    }
+
+    /// Groups in groups need the same methods as these.
+    fn spread_texts(&mut self) {
+        let p = self.program;
+        let below = |all: &HashSet<ItemId>| -> HashSet<ItemId> {
+            let mut stack: Vec<ItemId> = all.iter().copied().collect();
+            let mut out = HashSet::new();
+            while let Some(i) = stack.pop() {
+                if p.items[i].is_group() && out.insert(i) {
+                    stack.extend(&p.items[i].children);
+                }
+            }
+            out
+        };
+        self.fields.read_as_text = below(&self.fields.read_as_text);
+        self.fields.set_as_text = below(&self.fields.set_as_text);
+        self.fields.initialized = below(&self.fields.initialized);
+    }
+
+    fn declare(&mut self, item: ItemId, indent: &str, access: &str, out: &mut Vec<String>, classes: &mut Vec<String>) {
+        let i = &self.program.items[item];
+        let is_needed = i.parent.is_none_or(|g| {
+            self.fields.read_as_text.contains(&g) || self.fields.set_as_text.contains(&g)
+        });
+        if i.name.is_none() && !i.is_group() && !is_needed {
+            return;
+        }
+        let name = self.fields.names[&item].clone();
+        let mut about = self.comments.before(&i.node);
+        let beside = self.comments.beside(i.name_node.as_ref().unwrap_or(&i.node));
+        let mut lines = Vec::new();
+        if i.is_group() {
+            let class = self.fields.classes[&item].clone();
+            lines.push(match i.occurs.and_then(|o| o.max) {
+                None => format!("{access}final {class} {name} = new {class}();"),
+                Some(n) => {
+                    format!("{access}final {class}[] {name} = Cobol.table(new {class}[{n}], {class}::new);")
+                }
+            });
+            self.class_of(item, classes);
+        } else {
+            match self.elementary(item, &name) {
+                Ok(Some(all)) => lines.extend(all.into_iter().enumerate().map(|(n, l)| {
+                    if n == 0 { format!("{access}{l}") } else { l }
+                })),
+                Ok(None) => return,
+                Err(e) => return self.fail(e),
+            }
+        }
+        match beside {
+            Some(b) if about.is_empty() && lines.len() == 1 => lines[0].push_str(&format!(" // {b}")),
+            other => about.extend(other),
+        }
+        comments::javadoc(&about, indent, out);
+        out.extend(lines.into_iter().map(|l| format!("{indent}{l}")));
+    }
+
+    /// `None` if Java has nothing for it, and it is not used.
+    fn elementary(&mut self, item: ItemId, name: &str) -> Result<Option<Vec<String>>> {
+        let i = &self.program.items[item];
+        let number = number_of_item(self.program, item);
+        let kind = number.and_then(|n| field_type(&n, size_of(i)).map(|t| t.0));
+        let java = match kind {
+            Some(t) => t.name(),
+            None if is_text(i) => "String",
+            None => {
+                self.position = position(&i.node);
+                self.note(format!("{} is left out: there is nothing for its type, and nothing uses it", name));
+                return Ok(None);
+            }
+        };
+        let all = self.initial_values(item, number.zip(kind))?;
+        let Some(count) = i.occurs.and_then(|o| o.max) else {
+            let value = if all[0] == "0" { String::new() } else { format!(" = {}", all[0]) };
+            return Ok(Some(vec![format!("{java} {name}{value};")]));
+        };
+        if all.iter().any(|v| *v != all[0]) {
+            let mut lines = vec![format!("final {java}[] {name} = {{")];
+            let mut line = String::from("   ");
+            for v in &all {
+                if line.len() + v.len() > 96 {
+                    lines.push(std::mem::replace(&mut line, "   ".into()));
+                }
+                line.push_str(&format!(" {v},"));
+            }
+            lines.push(line);
+            lines.push("};".into());
+            return Ok(Some(lines));
+        }
+        let mut lines = vec![format!("final {java}[] {name} = new {java}[{count}];")];
+        if all[0] != "0" {
+            lines.push(format!("{{ Arrays.fill({name}, {}); }}", all[0]));
+        }
+        Ok(Some(lines))
+    }
+
+    /// Those of all occurrences, as they are in memory when the program
+    /// starts.
+    fn initial_values(&mut self, item: ItemId, number: Option<(Number, Type)>) -> Result<Vec<String>> {
+        let p = self.program;
+        let i = &p.items[item];
+        let chain = self.fields.chain(p, item);
+        let (Some(layout), Some(base)) = (i.layout, self.fields.records.iter().find(|r| r.0 == chain[0])) else {
+            return error(&i.node, "the place of this item is not known");
+        };
+        let Some(base) = base.1 else {
+            return Ok(vec![nothing(number); layout.occurrences as usize]);
+        };
+        // Where it is in each of the tables around it, and the path to it.
+        let mut outer = vec![(base + layout.offset as usize, String::new())];
+        for &g in &chain[..chain.len() - 1] {
+            let name = &self.fields.names[&g];
+            let Some(l) = p.items[g].layout.filter(|_| p.items[g].occurs.is_some()) else {
+                outer.iter_mut().for_each(|o| o.1.push_str(&format!("{name}.")));
+                continue;
+            };
+            let all = |(a, path): &(usize, String)| {
+                let one = |n: usize| (a + n * l.size as usize, format!("{path}{name}[{n}]."));
+                (0..l.occurrences as usize).map(one).collect::<Vec<_>>()
+            };
+            outer = outer.iter().flat_map(all).collect();
+        }
+        let name = &self.fields.names[&item];
+        let size = layout.size as usize;
+        let values = |start: usize| -> Result<Vec<String>> {
+            (0..layout.occurrences as usize)
+                .map(|n| {
+                    let bytes = &self.ir.memory[start + n * size..][..size];
+                    // In COBOL it can be anything.
+                    let has_none = i.value.is_none() && bytes.iter().all(|b| *b == 0);
+                    match number {
+                        Some((_, kind)) if has_none => Ok(constant(Decimal::ZERO, kind)),
+                        Some((n, kind)) => match n.get(bytes) {
+                            Ok(value) => Ok(constant(value, kind)),
+                            Err(_) => error(&i.node, "its VALUE is not a valid number"),
+                        },
+                        None if has_none => Ok("\"\"".into()),
+                        None if !bytes.is_ascii() && !bytes.iter().all(|b| *b == 0xFF) => {
+                            error(&i.node, "not supported in Java: characters other than ASCII in data")
+                        }
+                        None => {
+                            let end = bytes.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
+                            Ok(quoted(&bytes[..end]))
+                        }
+                    }
+                })
+                .collect()
+        };
+        let all = outer.iter().map(|o| values(o.0)).collect::<Result<Vec<_>>>()?;
+        if all.iter().all(|v| *v == all[0]) {
+            return Ok(all.into_iter().next().expect("one at least"));
+        }
+        let none = nothing(number);
+        let mut starts = Vec::new();
+        for ((_, path), values) in outer.iter().zip(&all) {
+            for (n, value) in values.iter().enumerate().filter(|(_, v)| **v != none) {
+                let index = if i.occurs.is_some() { format!("[{n}]") } else { String::new() };
+                starts.push(format!("{path}{name}{index} = {value};"));
+            }
+        }
+        self.fields.starts.extend(starts);
+        Ok(vec![none; all[0].len()])
+    }
+
+    fn class_of(&mut self, group: ItemId, classes: &mut Vec<String>) {
+        let inner = "        ";
+        let (mut fields, mut below) = (Vec::new(), Vec::new());
+        for &c in &self.program.items[group].children {
+            if !self.fields.hidden.contains(&c) {
+                self.declare(c, inner, "", &mut fields, &mut below);
+            }
+        }
+        for &c in &self.program.items[group].children {
+            self.condition_methods(c, inner, "", &mut fields);
+        }
+        for (is_needed, method) in [
+            (self.fields.read_as_text.contains(&group), Self::text_method as fn(&mut Self, ItemId) -> Result<Vec<String>>),
+            (self.fields.set_as_text.contains(&group), Self::set_method),
+            (self.fields.initialized.contains(&group), Self::initialize_method),
+        ] {
+            if is_needed {
+                fields.push(String::new());
+                match method(self, group) {
+                    Ok(lines) => fields.extend(lines.into_iter().map(|l| format!("{inner}{l}"))),
+                    Err(e) => self.fail(e),
+                }
+            }
+        }
+        classes.push(String::new());
+        let access = if self.is_parameter(group) { "" } else { "private " };
+        classes.push(format!("    {access}static class {} {{", self.fields.classes[&group]));
+        classes.extend(fields);
+        classes.push("    }".into());
+        classes.extend(below);
+    }
+
+    /// Whether it is one, or a part of one.
+    fn is_parameter(&self, item: ItemId) -> bool {
+        self.program.items[self.fields.chain(self.program, item)[0]].section == Section::Linkage
+    }
+
+    /// For the level 88 conditions of an item which are used.
+    fn condition_methods(&mut self, item: ItemId, indent: &str, access: &str, out: &mut Vec<String>) {
+        for (id, c) in self.program.conditions.iter().enumerate().filter(|(_, c)| c.item == item) {
+            let Some(condition) = self.conditions.get(&id).cloned() else { continue };
+            self.relative = true;
+            let test = self.test(&condition, false);
+            self.relative = false;
+            let test = match test {
+                Ok(t) => t,
+                Err(e) => return self.fail(e),
+            };
+            let mut about = self.comments.before(&c.node);
+            about.extend(self.comments.beside(&c.node));
+            out.push(String::new());
+            comments::javadoc(&about, indent, out);
+            out.push(format!("{indent}{access}boolean {}() {{", self.fields.condition_names[&id]));
+            out.push(format!("{indent}    return {};", test.code));
+            out.push(format!("{indent}}}"));
+        }
+    }
+
+    /// For INITIALIZE.
+    fn initialize_method(&mut self, group: ItemId) -> Result<Vec<String>> {
+        let mut lines = vec!["/** Sets numbers to zero, and text to spaces. */".to_string(), "void initialize() {".into()];
+        for &c in &self.program.items[group].children {
+            let i = &self.program.items[c];
+            if self.fields.hidden.contains(&c) || i.redefines.is_some() || (i.name.is_none() && !i.is_group()) {
+                continue;
+            }
+            let name = self.fields.names[&c].clone();
+            if i.is_group() {
+                lines.push(match i.occurs {
+                    None => format!("    {name}.initialize();"),
+                    Some(_) => format!("    Arrays.stream({name}).forEach({}::initialize);", self.fields.classes[&c]),
+                });
+                continue;
+            }
+            let Some(value) = self.initialized(c) else {
+                return error(&i.node, "not supported in Java: INITIALIZE of a group with this item");
+            };
+            lines.push(match i.occurs {
+                None => format!("    {name} = {value};"),
+                Some(_) => format!("    Arrays.fill({name}, {value});"),
+            });
+        }
+        lines.push("}".into());
+        Ok(lines)
+    }
+
+    /// What INITIALIZE gives an item.
+    pub fn initialized(&self, item: ItemId) -> Option<String> {
+        let i = &self.program.items[item];
+        let picture = i.picture.as_ref()?;
+        if let Some(n) = number_of_item(self.program, item) {
+            return Some(constant(Decimal::ZERO, field_type(&n, size_of(i))?.0));
+        }
+        // An edited zero, or spaces with slashes in them.
+        let is_plain = matches!(picture.category, Category::Alphabetic | Category::Alphanumeric) && is_text(i);
+        is_plain.then(|| "\"\"".into())
+    }
+}
+
+pub(crate) fn is_inside(node: &Rc<Tree>, other: &Rc<Tree>) -> bool {
+    std::iter::successors(Some(node.clone()), |n| n.parent()).any(|n| Rc::ptr_eq(&n, other))
+}

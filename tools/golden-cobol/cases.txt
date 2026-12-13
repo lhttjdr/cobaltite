@@ -1,5 +1,5 @@
 # NAME FILE FORMAT STAGE [TABLENGTH [TABSTOPS]]
-# Read by tools/golden-cobol/generate.sh and crates/koopa-cobol/tests/golden.rs.
+# Read by tools/golden-cobol/generate.sh and crates/cobaltite-cobol/tests/golden.rs.
 continuation_all continuation.cbl FIXED all
 continuation_area continuation.cbl FIXED area
 continuation_crlf_all continuation_crlf.cbl FIXED all

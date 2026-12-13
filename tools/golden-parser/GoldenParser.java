@@ -31,7 +31,7 @@ import koopa.core.trees.XMLSerializer;
 import koopa.core.util.Tuple;
 
 /**
- * Golden output generator for the koopa-parser Rust port.
+ * Golden output generator for the cobaltite-parser Rust port.
  * <p>
  * Usage: GoldenParser [options] OUT.tsv FILE_OR_FOLDER...
  * <p>

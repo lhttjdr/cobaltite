@@ -5,14 +5,14 @@ what is supported in [compatibility.md](compatibility.md).
 
 ## In the code
 
-- `crates/koopa-grammars/src/dialects.rs`: the dialects and their versions, oldest
+- `crates/cobaltite-grammars/src/dialects.rs`: the dialects and their versions, oldest
   first. Without a version a name means the latest.
-- `crates/koopa-grammars/kg/Cobol.kg`: marks before a part of a rule, such as
+- `crates/cobaltite-grammars/kg/Cobol.kg`: marks before a part of a rule, such as
   `%only(MF GC)`, `%except(ISO<2002)`, `%only(IBM>=6.1)`. A version after a
   comparison has to be one of the list in `dialects.rs`.
-- `crates/koopa-grammars/words/*.txt`: reserved words. `WORD 6.1` is reserved since
+- `crates/cobaltite-grammars/words/*.txt`: reserved words. `WORD 6.1` is reserved since
   that version, `WORD` in all. ISO has a file for each standard.
-- `crates/koopa-parser/tests/dialects.rs`: tests, such as `versions_of_compilers`.
+- `crates/cobaltite-parser/tests/dialects.rs`: tests, such as `versions_of_compilers`.
 - Projects: `dialect` chooses the record layouts, and `syntax` the dialect of strict
   mode if it is another one. Layouts do not depend on the version.
 
@@ -50,7 +50,7 @@ Worth knowing before doing more:
 With GnuCOBOL 3.2 on the programs of its test suite, before the versions of the
 other dialects were added. The numbers are programs.
 
-| Standard | Both accept | Both refuse | Only Koopa accepts | Only GnuCOBOL accepts |
+| Standard | Both accept | Both refuse | Only Cobaltite accepts | Only GnuCOBOL accepts |
 | --- | --- | --- | --- | --- |
 | 1985 | 364 | 1004 | 191 | 30 |
 | 2002 | 811 | 485 | 243 | 48 |

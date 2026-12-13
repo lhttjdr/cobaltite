@@ -1,0 +1,281 @@
+//! Files.
+
+use std::io;
+use std::path::PathBuf;
+
+use cobaltite_ir::{Access, Advance, File, FileId, Place, Reading, Rules};
+use cobaltite_runtime::files::{self, OpenMode, SequentialFile, Status};
+use cobaltite_runtime::keyed::{KeyedFile, Start};
+use cobaltite_runtime::{Decimal, Kind};
+
+use crate::sorting::Sort;
+use crate::{Machine, Outcome, Problem, Result1};
+
+/// A file of a program which was called.
+pub(crate) enum Opened {
+    Sequential(SequentialFile),
+    Keyed(KeyedFile),
+    /// The work file of a SORT, while that is executed.
+    Sort(Option<Sort>),
+}
+
+impl Opened {
+    pub(crate) fn new(f: &File, rules: &Rules) -> Opened {
+        let (is_gnucobol, largest) = (rules.has_gnucobol_files, f.record.size);
+        match &f.keyed {
+            _ if f.is_for_sort => Opened::Sort(None),
+            Some(k) => {
+                let file = KeyedFile::new(f.organization, k.access, k.keys.clone(), largest, is_gnucobol);
+                Opened::Keyed(match k.number.as_ref().map(|n| &*n.kind) {
+                    Some(Kind::Number(n)) => file.with_digits(n.digits),
+                    _ => file,
+                })
+            }
+            None if is_gnucobol => Opened::Sequential(SequentialFile::for_gnucobol(f.organization, largest)),
+            None => Opened::Sequential(SequentialFile::new(f.organization)),
+        }
+    }
+
+    pub(crate) fn open(&mut self, path: &std::path::Path, mode: OpenMode) -> Status {
+        match self {
+            Opened::Sequential(f) => f.open(path, mode),
+            Opened::Keyed(f) => f.open(path, mode),
+            Opened::Sort(_) => unreachable!("is not opened"),
+        }
+    }
+
+    pub(crate) fn is_open(&self) -> bool {
+        match self {
+            Opened::Sequential(f) => f.is_open(),
+            Opened::Keyed(f) => f.is_open(),
+            Opened::Sort(_) => false,
+        }
+    }
+
+    pub(crate) fn close(&mut self) -> Status {
+        match self {
+            Opened::Sequential(f) => f.close(),
+            Opened::Keyed(f) => f.close(),
+            Opened::Sort(_) => unreachable!("is not opened"),
+        }
+    }
+
+    /// The next record, its length, and its number in a relative file.
+    pub(crate) fn read_next(&mut self, record: &mut [u8]) -> (Status, usize, Option<u64>) {
+        match self {
+            Opened::Sequential(f) => {
+                let (status, length) = f.read(record);
+                (status, length, None)
+            }
+            Opened::Keyed(f) => f.read_next(record),
+            Opened::Sort(_) => unreachable!("is not read"),
+        }
+    }
+}
+
+/// Where a file is: as an environment variable says, which has the name with
+/// or without `DD_` before it. If there is none it has that name itself.
+fn path(assigned: &str) -> PathBuf {
+    let variable = || {
+        let names = [format!("DD_{assigned}"), assigned.to_string()];
+        names.into_iter().find_map(std::env::var_os).filter(|v| !v.is_empty())
+    };
+    let is_name = !assigned.is_empty() && !assigned.contains(['/', '\\', '=', '\0']);
+    is_name.then(variable).flatten().map_or_else(|| assigned.into(), PathBuf::from)
+}
+
+impl Machine<'_> {
+    pub(crate) fn file(&mut self, id: FileId) -> &mut Opened {
+        &mut self.loaded[self.current.program].as_mut().expect("the program is executed").files[id]
+    }
+
+    /// An indexed or relative file, with the number in its RELATIVE KEY.
+    fn keyed(&mut self, id: FileId) -> Result1<(&mut KeyedFile, Option<u64>)> {
+        let place = self.programs[self.current.program].files[id].keyed.as_ref().and_then(|k| k.number.as_ref());
+        // Those which are not valid are for no record, as 0.
+        let number = place.map(|p| self.integer(p)).transpose()?.map(|n| u64::try_from(n).unwrap_or(0));
+        match self.file(id) {
+            Opened::Keyed(f) => Ok((f, number)),
+            _ => unreachable!("has keys"),
+        }
+    }
+
+    /// Sets the RELATIVE KEY.
+    fn set_number(&mut self, id: FileId, number: Option<u64>) -> Result1<()> {
+        let keyed = &self.programs[self.current.program].files[id].keyed;
+        match (keyed.as_ref().and_then(|k| k.number.as_ref()), number) {
+            // Only GnuCOBOL goes on writing if this is too large.
+            (Some(place), Some(n)) => self.put(place, Decimal::new(n as i128, 0), false, false),
+            _ => Ok(()),
+        }
+    }
+
+    pub(crate) fn path(&self, file: &File) -> Result1<PathBuf> {
+        let name = self.characters(&file.assigned, 1)?;
+        Ok(path(String::from_utf8_lossy(&name).trim_end_matches([' ', '\0'])))
+    }
+
+    /// Sets the FILE STATUS. Without one an error ends the program, unless it
+    /// is the end of the file, or an invalid key, and that is `handled`.
+    pub(crate) fn done(&mut self, what: &str, id: FileId, status: Status, handled: bool) -> Result1<()> {
+        let file = &self.programs[self.current.program].files[id];
+        self.outcome = match status[0] {
+            b'0' => Outcome::Succeeded,
+            b'1' | b'2' => Outcome::Failed,
+            _ => Outcome::Error,
+        };
+        if let Some(place) = &file.status {
+            let range = self.range(place)?;
+            self.memory[range].copy_from_slice(&status);
+        } else if self.outcome != Outcome::Succeeded && !(handled && self.outcome == Outcome::Failed) {
+            let [a, b] = status.map(char::from);
+            let text = format!("{what} {} ({}) failed with the status {a}{b}", file.name, self.path(file)?.display());
+            return Err(Problem::Text(text));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn open(&mut self, id: FileId, mode: OpenMode) -> Result1<()> {
+        let path = self.path(&self.programs[self.current.program].files[id])?;
+        let status = self.file(id).open(&path, mode);
+        self.done("opening", id, status, false)
+    }
+
+    pub(crate) fn close(&mut self, id: FileId) -> Result1<()> {
+        let status = self.file(id).close();
+        self.done("closing", id, status, false)
+    }
+
+    pub(crate) fn read(&mut self, id: FileId, by: Reading, handled: bool) -> Result1<()> {
+        let file = &self.programs[self.current.program].files[id];
+        let range = self.range(&file.record)?;
+        let mut record = self.memory[range.clone()].to_vec();
+        let (status, length, number) = match by {
+            Reading::Next => self.file(id).read_next(&mut record),
+            Reading::Key(key) => {
+                let (file, number) = self.keyed(id)?;
+                file.read_key(&mut record, key, number)
+            }
+        };
+        // Otherwise the record stays as it is.
+        if status[0] == b'0' {
+            self.memory[range].copy_from_slice(&record);
+            if let Some(place) = &file.length {
+                self.set_integer(place, length as i128)?;
+            }
+            if by == Reading::Next {
+                self.set_number(id, number)?;
+            }
+        }
+        self.done("reading", id, status, handled)
+    }
+
+    pub(crate) fn write(
+        &mut self,
+        id: FileId,
+        record: &Place,
+        advance: Option<&Advance>,
+        before: bool,
+        handled: bool,
+    ) -> Result1<()> {
+        let advance = match advance {
+            None => None,
+            Some(Advance::Page) => Some(files::Advance::Page),
+            Some(Advance::Lines(e)) => {
+                let n = self.evaluate(e)?.to_integer();
+                let Some(lines) = n.and_then(|n| usize::try_from(n).ok()) else {
+                    return Err(Problem::Text("the number of lines to advance is not valid".into()));
+                };
+                Some(files::Advance::Lines(lines))
+            }
+        };
+        let status = match self.record_bytes(id, record)? {
+            Some(bytes) => match self.file(id) {
+                Opened::Sequential(f) => f.write(&bytes, advance.map(|a| (a, before))),
+                _ => self.write_keyed(id, bytes.len())?,
+            },
+            None => *b"44",
+        };
+        self.done("writing", id, status, handled)
+    }
+
+    fn write_keyed(&mut self, id: FileId, length: usize) -> Result1<Status> {
+        let area = self.area(id)?;
+        let (file, number) = self.keyed(id)?;
+        let (status, number) = file.write(&area, length, number);
+        let keyed = &self.programs[self.current.program].files[id].keyed;
+        if keyed.as_ref().is_some_and(|k| k.access == Access::Sequential) {
+            self.set_number(id, number)?;
+        }
+        Ok(status)
+    }
+
+    /// What is written. `None` if the length given for it is not valid.
+    pub(crate) fn record_bytes(&self, id: FileId, record: &Place) -> Result1<Option<Vec<u8>>> {
+        let file = &self.programs[self.current.program].files[id];
+        let Some(place) = &file.length else { return Ok(Some(self.memory[self.range(record)?].to_vec())) };
+        let length = usize::try_from(self.integer(place)?).ok();
+        // GnuCOBOL writes as much as there is if it is too large.
+        let length = length.map(|n| if self.rules().has_gnucobol_files { n.min(file.record.size) } else { n });
+        let length = length.filter(|n| (file.smallest..=file.record.size).contains(n));
+        let all = &self.memory[self.range(&file.record)?];
+        Ok(length.map(|n| all[..n].to_vec()))
+    }
+
+    pub(crate) fn rewrite(&mut self, id: FileId, record: &Place, handled: bool) -> Result1<()> {
+        let status = match self.record_bytes(id, record)? {
+            Some(bytes) => match self.file(id) {
+                Opened::Sequential(f) => f.rewrite(&bytes),
+                _ => {
+                    let area = self.area(id)?;
+                    let (file, number) = self.keyed(id)?;
+                    file.rewrite(&area, bytes.len(), number)
+                }
+            },
+            None => *b"44",
+        };
+        self.done("rewriting", id, status, handled)
+    }
+
+    fn area(&self, id: FileId) -> Result1<Vec<u8>> {
+        Ok(self.memory[self.range(&self.programs[self.current.program].files[id].record)?].to_vec())
+    }
+
+    pub(crate) fn delete(&mut self, id: FileId, handled: bool) -> Result1<()> {
+        let area = self.area(id)?;
+        let (file, number) = self.keyed(id)?;
+        let status = file.delete(&area, number);
+        self.done("deleting from", id, status, handled)
+    }
+
+    pub(crate) fn start_reading(
+        &mut self,
+        id: FileId,
+        key: usize,
+        length: usize,
+        relation: Start,
+        handled: bool,
+    ) -> Result1<()> {
+        let area = self.area(id)?;
+        let (file, number) = self.keyed(id)?;
+        let status = file.start(&area, key, length, relation, number);
+        self.done("starting", id, status, handled)
+    }
+
+    /// Closes the files of a program which it left open.
+    pub(crate) fn close_files(&mut self, program: usize) -> io::Result<()> {
+        let names = &self.programs[program].files;
+        let files = self.loaded[program].iter_mut().flat_map(|l| &mut l.files);
+        let mut result = Ok(());
+        for (f, x) in files.zip(names) {
+            if f.is_open() && f.close() != files::OK {
+                result = Err(io::Error::other(format!("{} could not be written", x.name)));
+            }
+        }
+        result
+    }
+
+    pub(crate) fn close_all(&mut self) -> io::Result<()> {
+        (0..self.programs.len()).map(|i| self.close_files(i)).fold(Ok(()), Result::and)
+    }
+}

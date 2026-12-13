@@ -1,10 +1,11 @@
-# Koopa COBOL parser, in Rust
+# Cobaltite
 
-A Rust port of [Koopa](https://sourceforge.net/projects/koopa/), an island
-parser for COBOL, with a desktop application and a semantic layer on top.
+Reads, analyses, executes and translates COBOL programs, on the command line and
+in a desktop application. The parser began as a Rust port of
+[Koopa](https://sourceforge.net/projects/koopa/); the rest is built on top of it.
 
-Being an *island* parser, Koopa parses what its grammar knows ("land") and
-skips what it does not ("water"). It reads single source files without needing
+It is an *island* parser: it parses what its grammar knows ("land") and skips
+what it does not ("water"). It reads single source files without needing
 their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 
 ## Features
@@ -38,12 +39,12 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   done with them, compared with what GnuCOBOL accepts for each of its dialects.
 - Calls between programs: whether the arguments of `CALL` fit the `USING` of the
   program, and what it does with them.
-- Executes programs (`koopa run`), by the rules of IBM or GnuCOBOL, with ASCII
+- Executes programs (`cobaltite run`), by the rules of IBM or GnuCOBOL, with ASCII
   instead of EBCDIC characters: arithmetic, `STRING`, `UNSTRING`, `INSPECT`,
   `ACCEPT`, common intrinsic functions, tables of variable length, sequential
   files, and `CALL` between the given sources. What is [missing](#in-progress) is
   reported, and then nothing is executed.
-- Translates programs to Java (`koopa java`) which is meant to be read and
+- Translates programs to Java (`cobaltite java`) which is meant to be read and
   maintained: paragraphs become methods, groups classes, and comments are kept.
   This is for calculations, conditions, loops, paragraphs, sequential files and
   `CALL`, by the rules of IBM;
@@ -52,7 +53,7 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 
 ### Desktop application
 
-- Opens a folder as a project, proposes a `koopa.toml` for it, indexes all
+- Opens a folder as a project, proposes a `cobaltite.toml` for it, indexes all
   programs, and does so again when they change.
 - Overview of the project: problems, skipped code, missing copybooks, columns of
   your own by XPath, export to CSV.
@@ -75,7 +76,7 @@ Not finished, and may be missing from the version you have:
 
 ### Compared with the Java version
 
-| | Java Koopa | This port |
+| | Java Koopa | Cobaltite |
 | --- | --- | --- |
 | Island parser, grammars in `.kg` files | yes | yes, also with changed grammars without compiling |
 | Formats | fixed, free, variable | also TANDEM |
@@ -127,10 +128,10 @@ matters for strict mode and for record layouts:
   of what only RM/COBOL and ACUCOBOL-GT have or lack.
 - **Reserved words**: whether strict mode also reports names which the dialect
   reserves.
-- **Record layouts**: `koopa layout` refuses dialects without storage rules.
-  `koopa check` then uses the nearest ones: those of Micro Focus for ACUCOBOL-GT
+- **Record layouts**: `cobaltite layout` refuses dialects without storage rules.
+  `cobaltite check` then uses the nearest ones: those of Micro Focus for ACUCOBOL-GT
   and RM/COBOL, and those of IBM for the others.
-- In projects (`koopa.toml`) and the desktop application, `dialect` chooses the
+- In projects (`cobaltite.toml`) and the desktop application, `dialect` chooses the
   record layouts, and `syntax` the dialect and version for strict mode if it is
   another one.
 
@@ -149,7 +150,7 @@ Some of what the grammar knows of each. Other dialects may have some of it too:
 | Hitachi COBOL2002 | `WINDOW` and `SUBSCHEMA SECTION`, CSV and RDB files, OLE objects, `ND"..."` |
 | HP NonStop | TANDEM format, `RECEIVE-CONTROL`, `CHECKPOINT`, `EXTENDED-STORAGE SECTION`, `NATIVE-2`, `-4`, `-8` |
 
-Many more are in `crates/koopa-semantics/tests/understood`.
+Many more are in `crates/cobaltite-semantics/tests/understood`.
 
 ### SQL, CICS and other products
 
@@ -190,21 +191,21 @@ The layouts of GnuCOBOL are those of version 3.2 with its default configuration;
 ## Command line
 
 ```
-cargo build --release -p koopa-cli
+cargo build --release -p cobaltite-cli
 
-koopa parse PROG.CBL                       # syntax tree as XML
-koopa query "//paragraphName" PROG.CBL     # XPath
-koopa batch -r src/                        # statistics per file
-koopa layout --preprocess -I copy PROG.CBL # record layouts
-koopa check --preprocess -I copy PROG.CBL  # wrong names, dead code, unused values
-koopa check -r src/                        # also calls between these programs
-koopa flow --preprocess -I copy PROG.CBL   # PERFORM, GO TO, what falls through
-koopa uses --preprocess -I copy PROG.CBL   # where data items are set and used
-koopa unknown -r src/                      # text the grammar does not know
-koopa dialects -r src/                     # syntax which not all dialects have
-koopa check --strict --dialect GC PROG.CBL # also what GnuCOBOL does not have
-koopa check --strict --dialect ISO:1985 PROG.CBL # ... or the standard of 1985
-koopa help                                 # all options
+cobaltite parse PROG.CBL                       # syntax tree as XML
+cobaltite query "//paragraphName" PROG.CBL     # XPath
+cobaltite batch -r src/                        # statistics per file
+cobaltite layout --preprocess -I copy PROG.CBL # record layouts
+cobaltite check --preprocess -I copy PROG.CBL  # wrong names, dead code, unused values
+cobaltite check -r src/                        # also calls between these programs
+cobaltite flow --preprocess -I copy PROG.CBL   # PERFORM, GO TO, what falls through
+cobaltite uses --preprocess -I copy PROG.CBL   # where data items are set and used
+cobaltite unknown -r src/                      # text the grammar does not know
+cobaltite dialects -r src/                     # syntax which not all dialects have
+cobaltite check --strict --dialect GC PROG.CBL # also what GnuCOBOL does not have
+cobaltite check --strict --dialect ISO:1985 PROG.CBL # ... or the standard of 1985
+cobaltite help                                 # all options
 ```
 
 Lines which conditional compilation (`>>IF`, `$IF`) leaves out are skipped;
@@ -218,7 +219,7 @@ past column 72.
 Built with [Tauri 2](https://tauri.app/); needs Node.js 20 or later.
 
 ```
-cd apps/koopa-gui
+cd apps/cobaltite-gui
 npm install
 npm run tauri dev      # run it
 npm run tauri build    # make installers, in target/release/bundle
@@ -229,8 +230,8 @@ those of the Java application is listed in [docs/gui-features.md](docs/gui-featu
 
 ## Grammars
 
-The grammars are Koopa's `.kg` files, in
-[crates/koopa-grammars/kg](crates/koopa-grammars/kg). They are read at run time:
+The grammars are `.kg` files, which come from Koopa, in
+[crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg). They are read at run time:
 to change them, copy the folder and pass it with `--grammars <folder>`, or set
 it as the grammar folder in the application. No compilation is needed.
 
@@ -239,8 +240,8 @@ They are in step with Koopa's own as of 31 October 2026
 [issue 8](https://github.com/krisds/koopa/issues/8) (`PROCEDURE DIVISION USING`
 a `COPY` statement) and [issue 15](https://github.com/krisds/koopa/issues/15)
 (`XML GENERATE` phrases, and subscripts in function arguments), and for the
-issues in `crates/koopa-parser/tests/issues.rs`. Much syntax was added which
-Koopa skips as water; `crates/koopa-semantics/tests/understood` has examples of
+issues in `crates/cobaltite-parser/tests/issues.rs`. Much syntax was added which
+Koopa skips as water; `crates/cobaltite-semantics/tests/understood` has examples of
 it. The syntax of the dialects was taken from their manuals. Only for GnuCOBOL was
 it compared with what the compiler accepts.
 
@@ -253,7 +254,7 @@ reserved words (known for all but ACUCOBOL-GT, RM/COBOL, Hitachi and the
 standard of 2023). This is not complete: syntax without a mark may be missing
 from some dialects too.
 
-The names of the dialects and their [versions](#versions) are in `crates/koopa-grammars/src/dialects.rs`.
+The names of the dialects and their [versions](#versions) are in `crates/cobaltite-grammars/src/dialects.rs`.
 
 ## Source encoding
 
@@ -264,25 +265,25 @@ Sources are read as UTF-8. For others pass `--encoding` (`GBK`, `Shift_JIS`,
 
 | Crate | Contents |
 | --- | --- |
-| `koopa-core` | Tokens, sources, trees, the parsing machinery |
-| `koopa-kg` | Reads `.kg` grammars |
-| `koopa-grammars` | The grammars |
-| `koopa-cobol` | COBOL source formats, lexing, text replacement |
-| `koopa-parser` | The COBOL parser with preprocessing: start here to use Koopa as a library |
-| `koopa-xpath` | XPath 1.0 on syntax trees |
-| `koopa-semantics` | Data items, record layouts, name resolution |
-| `koopa-project` | Projects: `koopa.toml`, and the index of their programs |
-| `koopa-ir`, `koopa-interp`, `koopa-runtime` | Executing programs: intermediate representation, interpreter, arithmetic and `MOVE` |
-| `koopa-java` | Translating programs to Java |
-| `koopa-stage` | Runs the grammar tests (`.stage` files) |
-| `koopa-cli` | The `koopa` command |
-| `koopa-api`, `koopa-backend` | What the desktop application talks to |
+| `cobaltite-core` | Tokens, sources, trees, the parsing machinery |
+| `cobaltite-kg` | Reads `.kg` grammars |
+| `cobaltite-grammars` | The grammars |
+| `cobaltite-cobol` | COBOL source formats, lexing, text replacement |
+| `cobaltite-parser` | The COBOL parser with preprocessing: start here to use it as a library |
+| `cobaltite-xpath` | XPath 1.0 on syntax trees |
+| `cobaltite-semantics` | Data items, record layouts, name resolution |
+| `cobaltite-project` | Projects: `cobaltite.toml`, and the index of their programs |
+| `cobaltite-ir`, `cobaltite-interp`, `cobaltite-runtime` | Executing programs: intermediate representation, interpreter, arithmetic and `MOVE` |
+| `cobaltite-java` | Translating programs to Java |
+| `cobaltite-stage` | Runs the grammar tests (`.stage` files) |
+| `cobaltite-cli` | The `cobaltite` command |
+| `cobaltite-api`, `cobaltite-backend` | What the desktop application talks to |
 
 ## Tests
 
 ```
 cargo test
-KOOPA_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
+COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 ```
 
 Many tests compare results with the Java version, and need its sources: in a
@@ -292,4 +293,4 @@ grammar tests are in `testdata/koopa`.
 
 ## License
 
-BSD, as the original: see [LICENSE.md](LICENSE.md).
+BSD, as Koopa, which the parser comes from: see [LICENSE.md](LICENSE.md).
