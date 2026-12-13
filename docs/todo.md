@@ -109,10 +109,15 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
   server again. It can be packed and installed. It was not tried on other systems.
 - Names for publishing the extension are to be chosen: its `publisher` is only
   there because it cannot be packed without one.
-- Each change parses the whole file again. A generated program of 15,000 lines takes
-  between one and two seconds (it was more than 10). What is left is spread all over the
-  parser, so much better needs parsing only what changed. `parse_speed`, an
-  example of `cobaltite-parser`, measures the parser and compares its results.
+- After a change only the sentences and the descriptions of data which the change can
+  reach are parsed again (`cobaltite_core::kept`). Still done for the whole file: reading
+  it into tokens, making the tree from what was kept, the index, and the semantic model.
+  For a generated program of 15,000 lines that is about a second altogether.
+  `parse_speed`, an example of `cobaltite-parser`, measures the parser and compares its
+  results; `change_speed`, an example of `cobaltite-backend`, measures all of it.
+- Always parsed again are the sentences with tokens which `REPLACING` puts in more than
+  once, and those with text from both the file and a copybook after the change. How much
+  memory is needed for what is kept of an open file was not measured.
 
 ## Translating to Java
 
