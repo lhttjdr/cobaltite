@@ -34,6 +34,8 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   executed.
 - Use of data: where items are set and used, values which are never used, and
   items which are used without having a value.
+- Types: items and constants which are of the wrong type or length for what is
+  done with them, compared with what GnuCOBOL accepts for each of its dialects.
 - Calls between programs: whether the arguments of `CALL` fit the `USING` of the
   program, and what it does with them.
 - Executes programs (`koopa run`), by the rules of IBM but with ASCII instead of

@@ -729,7 +729,7 @@ fn has_keyword(statement: &Rc<Tree>, word: &str) -> bool {
 }
 
 /// The words of a statement itself which come before one of its nodes.
-fn keywords_before(statement: &Rc<Tree>, node: &Rc<Tree>) -> String {
+pub(crate) fn keywords_before(statement: &Rc<Tree>, node: &Rc<Tree>) -> String {
     let mut out = String::new();
     for c in statement.children() {
         if Rc::ptr_eq(&c, node) {

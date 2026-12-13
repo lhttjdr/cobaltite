@@ -1,5 +1,24 @@
 import type { Messages } from "./en";
 
+/** What the backend calls the types of items. */
+const types: Record<string, string> = {
+  "a group": "集团项",
+  alphabetic: "字母型",
+  alphanumeric: "字母数字型",
+  "alphanumeric-edited": "字母数字编辑型",
+  numeric: "数值型",
+  "floating point": "浮点型",
+  "numeric-edited": "数值编辑型",
+  national: "国家字符型（NATIONAL）",
+  "a pointer": "指针",
+  "an index": "索引",
+  "a number with decimals": "带小数的数值",
+  binary: "二进制",
+  "packed decimal": "压缩十进制",
+};
+const type = (name: string): string => types[name] ?? name;
+const lost: Record<string, string> = { "its sign": "正负号", decimals: "小数部分", "leading digits": "高位数字" };
+
 export const zh: Messages = {
   languageName: "简体中文",
 
@@ -353,6 +372,36 @@ export const zh: Messages = {
       const form: Record<string, string> = { DISPLAY: "DISPLAY", binary: "二进制", "packed decimal": "压缩十进制", "floating point": "浮点" };
       return `${a} 的存储形式是${form[x]}，但 ${p} 的 ${q} 是${form[y]}`;
     }],
+    [/^(.+) is (.+), so it cannot be moved to (.+), which is (.+)$/, (a, x, b, y) => `${a} 是${type(x)}，不能传送给 ${b}（${type(y)}）`],
+    [/^(.+) is (.+), which not all compilers can move to (.+), which is (.+)$/, (a, x, b, y) => `${a} 是${type(x)}，不是所有编译器都能把它传送给 ${b}（${type(y)}）`],
+    [/^(.+) cannot be moved to (.+), which is a pointer$/, (a, b) => `${a} 不能传送给指针 ${b}`],
+    [/^Not all compilers can move (.+) to (.+), which is (.+)$/, (a, b, y) => `不是所有编译器都能把 ${a} 传送给 ${b}（${type(y)}）`],
+    [/^(.+) is not a number, but it is moved to (.+), which is (.+)$/, (a, b, y) => `${a} 不是数字，却传送给 ${b}（${type(y)}）`],
+    [/^(.+) loses (its sign|decimals|leading digits) in (.+)$/, (a, what, b) => `${a} 放入 ${b} 时会丢失${lost[what]}`],
+    [/^(.+) does not fit in (.+), which has (\d+) characters?$/, (a, b, n) => `${a} 放不进 ${b}，后者只有 ${n} 个字符`],
+    [/^(.+) is not a number, so it cannot be used in arithmetic$/, (a) => `${a} 不是数字，不能参与运算`],
+    [/^(.+) is (.+), so it cannot be used in (arithmetic|STRING)$/, (a, x, where) => `${a} 是${type(x)}，不能${where === "STRING" ? "用于 STRING" : "参与运算"}`],
+    [/^(.+) is (.+), so it cannot get the result of arithmetic$/, (a, x) => `${a} 是${type(x)}，不能存放运算结果`],
+    [/^(.+) is a pointer, which not all compilers can calculate with$/, (a) => `${a} 是指针，不是所有编译器都能用它运算`],
+    [/^(.+) is (.+), which not all compilers can use in STRING$/, (a, x) => `${a} 是${type(x)}，不是所有编译器都能把它用于 STRING`],
+    [/^(.+) is (.+), but has to be an integer$/, (a, x) => `${a} 是${type(x)}，但这里必须是整数`],
+    [/^(.+) is not in a table, so it cannot have subscripts$/, (a) => `${a} 不在表中，不能有下标`],
+    [/^(.+) needs (\d+) subscripts?, but has (none|\d+)$/, (a, n, m) => `${a} 需要 ${n} 个下标，但${m === "none" ? "没有给出" : `给了 ${m} 个`}`],
+    [/^(.+) has no occurrence (\d+), only 1 to (\d+)$/, (a, n, m) => `${a} 没有第 ${n} 个元素，只有 1 到 ${m}`],
+    [/^the length of a part of (.+) cannot be 0$/, (a) => `${a} 的部分引用长度不能是 0`],
+    [/^(.+) is not within (.+), which has (\d+) characters?$/, (p, a, n) => `${p} 超出了 ${a} 的范围，后者只有 ${n} 个字符`],
+    [/^(.+) is (.+), so it cannot be compared with (.+), which is (.+)$/, (a, x, b, y) => `${a} 是${type(x)}，不能与 ${b}（${type(y)}）比较`],
+    [/^(.+) is (.+), which not all compilers can compare with (.+), which is (.+)$/, (a, x, b, y) => `${a} 是${type(x)}，不是所有编译器都能把它与 ${b}（${type(y)}）比较`],
+    [/^(.+) is (.+), so it cannot be compared with (.+)$/, (a, x, b) => `${a} 是${type(x)}，不能与 ${b} 比较`],
+    [/^(.+) is (.+), which not all compilers can compare with (.+)$/, (a, x, b) => `${a} 是${type(x)}，不是所有编译器都能把它与 ${b} 比较`],
+    [/^(.+) can never be equal to (.+)$/, (a, b) => `${a} 永远不可能等于 ${b}`],
+    [/^(.+) and (.+) have to be of the same length, not (\d+) and (\d+)$/, (a, b, n, m) => `${a} 和 ${b} 的长度必须相同，现在分别是 ${n} 和 ${m}`],
+    [/^(.+) is numeric, but (.+), a value of (.+), is not a number$/, (a, v, c) => `${a} 是数值型，但 ${c} 的值 ${v} 不是数字`],
+    [/^(.+) is numeric, but its VALUE (.+) is not a number$/, (a, v) => `${a} 是数值型，但它的 VALUE ${v} 不是数字`],
+    [/^(.+) cannot have the value (.+) of (.+)$/, (a, v, c) => `${a} 不可能取到 ${c} 的值 ${v}`],
+    [/^(.+) is not signed, so its VALUE cannot be (.+)$/, (a, v) => `${a} 没有符号位，VALUE 不能是 ${v}`],
+    [/^(.+) is alphabetic, so its VALUE cannot be (.+)$/, (a, v) => `${a} 是字母型，VALUE 不能是 ${v}`],
+    [/^Not all compilers can use (.+) as VALUE of (.+), which is numeric-edited$/, (v, a) => `${a} 是数值编辑型，不是所有编译器都允许它的 VALUE 是 ${v}`],
     [/^of table (.+)$/, (n) => `属于表 ${n}`],
     [/^(?:Missing copybook (.+) in null|The copybook (.+) was not found)$/, (a, b) => `找不到 copybook ${a ?? b}`],
     [/^Missing SQL include file (.+)$/, (n) => `找不到 SQL INCLUDE 文件 ${n}`],
