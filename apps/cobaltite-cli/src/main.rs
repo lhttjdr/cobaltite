@@ -3,6 +3,7 @@
 
 mod java;
 mod probe;
+mod run;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -57,7 +58,8 @@ Commands:
                                    variables with the name after ASSIGN, with or
                                    without DD_ before it, or else by that name.
                                    Indexed files are kept as sequential ones.
-                                   ACCEPT reads the standard input. The rules are
+                                   ACCEPT reads the standard input. With --input
+                                   all this comes from a file. The rules are
                                    those of --dialect, which can be IBM or GC,
                                    except that characters are not EBCDIC.
                                    Whatever is not supported is reported, and
@@ -150,6 +152,13 @@ Options for query:
                                    standard XPath 1.0.
   --count                          Only print the number of matches per file.
 
+Options for run:
+  --input <file.toml>              A description of what the program gets: ACCEPT,
+                                   files, parameters, date and time, and what
+                                   programs do which are not there. What it does
+                                   not tell is an error when it is needed. See
+                                   docs/input.md.
+
 Options for batch:
   --expected <tsv>                 Compare with expected statistics (as made
                                    by tools/golden-parser) and report
@@ -182,6 +191,8 @@ struct Options {
     syntax: Dialect,
     strict: bool,
     sql: Option<Precompiler>,
+    /// Descriptions of what a program gets.
+    inputs: Vec<PathBuf>,
     args: Vec<String>,
 }
 
@@ -203,6 +214,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         syntax: Dialect::from_name("IBM").expect("a known dialect"),
         strict: false,
         sql: None,
+        inputs: Vec::new(),
         words: Default::default(),
         args: Vec::new(),
     };
@@ -280,6 +292,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     _ => None,
                 };
             }
+            "--input" => o.inputs.push(PathBuf::from(value(&mut i, a)?)),
             "--rules" => rules.extend(value(&mut i, a)?.split(',').map(|r| r.trim().to_string())),
             "--strict" => o.strict = true,
             "--no-hash" => o.hash = false,
@@ -381,8 +394,8 @@ fn main() -> ExitCode {
         "check" => cmd_semantic(&o, Show::Problems),
         "unknown" => cmd_unknown(&o),
         "dialects" => cmd_dialects(&o),
-        "run" => cmd_run(&o, true),
-        "ir" => cmd_run(&o, false),
+        "run" => run::cmd_run(&o),
+        "ir" => run::cmd_ir(&o),
         "java" => java::cmd_java(&o),
         "probe" => probe::cmd_probe(&o),
         "rules" => cmd_rules(&o),
@@ -747,96 +760,6 @@ fn cmd_rules(o: &Options) -> ExitCode {
         text += &format!("{key:<width$}  ?\n");
     }
     if std::io::stdout().write_all(text.as_bytes()).is_err() { ExitCode::from(3) } else { ExitCode::SUCCESS }
-}
-
-/// Tells on which rules it depends what the program does.
-fn report_assumed(rules: &Rules) {
-    let all: Vec<&str> = rules.assumed().filter(|k| k.starts_with("run.") || k.starts_with("storage.")).collect();
-    if !all.is_empty() {
-        eprintln!("What the program does may depend on rules which are only assumed: {}", all.join(", "));
-    }
-}
-
-fn cmd_run(o: &Options, execute: bool) -> ExitCode {
-    if !o.storage_known {
-        eprintln!("The storage rules of {} are not known.", o.syntax.title);
-        return ExitCode::from(2);
-    }
-    let files = match inputs(o, 0) {
-        Ok(f) => f,
-        Err(code) => return code,
-    };
-    let parser = match make_parser(o, false) {
-        Ok(p) => p,
-        Err(e) => {
-            eprintln!("{}", e);
-            return ExitCode::from(2);
-        }
-    };
-    let utf8 = cobaltite_core::util::source_encoding().is_none_or(|e| matches!(e.to_lowercase().as_str(), "utf-8" | "utf8"));
-    let place = |file: &Path, p: &cobaltite_ir::Position| p.file.as_deref().map_or_else(|| file.display().to_string(), str::to_string);
-    // Those of each file, and the file of each program.
-    let (mut lowered, mut sources) = (Vec::new(), Vec::new());
-    let mut code = 0;
-    for file in &files {
-        let results = match parser.parse_file(file) {
-            Ok(r) => r,
-            Err(e) => {
-                eprintln!("{}: {}", file.display(), e);
-                return ExitCode::from(3);
-            }
-        };
-        report_messages(file, &results);
-        let Some(tree) = results.tree.as_ref().filter(|_| results.valid) else {
-            eprintln!("Could not parse {}", file.display());
-            code = 1;
-            continue;
-        };
-        if o.strict && !o.syntax.check(&results.dialect_uses, Some(tree)).is_empty() {
-            code = 1;
-            continue;
-        }
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), ..Default::default() });
-        match cobaltite_ir::lower(&model, cobaltite_ir::Options { rules: o.rules.clone(), utf8 }) {
-            Ok(programs) => {
-                sources.extend(programs.iter().map(|_| file));
-                lowered.push(programs);
-            }
-            Err(errors) => {
-                for e in errors {
-                    eprintln!("{}:{}", place(file, &e.position), e);
-                }
-                code = 1;
-            }
-        }
-    }
-    if code != 0 {
-        return ExitCode::from(code);
-    }
-    let programs = cobaltite_ir::join(lowered);
-    if !execute {
-        programs.iter().for_each(|p| print!("{p}"));
-        return ExitCode::SUCCESS;
-    }
-    report_assumed(&o.rules);
-    let mut out = std::io::BufWriter::new(std::io::stdout().lock());
-    let mut input = std::io::stdin().lock();
-    let errors = &mut std::io::stderr();
-    let world = cobaltite_interp::World { input: &mut input, out: &mut out, errors, now: &cobaltite_interp::now };
-    match cobaltite_interp::run_in(&programs, world) {
-        Ok(code) => ExitCode::from(code as u8),
-        Err(e) => {
-            // What it displayed before comes first.
-            let _ = out.flush();
-            match &e {
-                cobaltite_interp::Failure::Program { program, position, .. } => {
-                    eprintln!("{}:{}", place(sources[*program], position), e);
-                }
-                cobaltite_interp::Failure::Output(_) => eprintln!("{e}"),
-            }
-            ExitCode::from(3)
-        }
-    }
 }
 
 fn load_expected(path: &Path) -> Result<HashMap<String, String>, String> {

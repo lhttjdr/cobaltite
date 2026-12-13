@@ -197,6 +197,7 @@ fn program<'a>(
         is_initial: p.is_initial,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         externals: l.externals.clone(),
+        data: l.data(),
         files: l.files.iter().flatten().cloned().collect(),
         memory,
         local: std::mem::take(&mut l.local),
@@ -369,6 +370,11 @@ impl<'a> Lowerer<'a> {
         let file = &self.program.files[file];
         file.description.as_ref().filter(|d| d.has_child("externalClause"))?;
         Some(text_of(&*file.select.as_ref()?.child_named("selectClause")?.child_named("fileName")?))
+    }
+
+    /// Where the record of an item starts, if it has storage.
+    pub fn record_at(&self, id: ItemId) -> Option<(Area, usize)> {
+        self.records.get(&self.program.record_of(id)).copied()
     }
 
     fn index(&self) -> Number {

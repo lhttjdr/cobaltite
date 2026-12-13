@@ -12,6 +12,7 @@
 
 mod calls;
 mod conditions;
+mod data;
 mod declaratives;
 mod files;
 mod functions;
@@ -35,6 +36,7 @@ pub use cobaltite_runtime::keyed::{Access, Key, Start};
 use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Decimal, Elementary, Figurative, Form, Kind};
 
+pub use data::Datum;
 pub use lower::{join, lower, Options};
 pub use rules::{FirstValue, Rules};
 
@@ -59,6 +61,8 @@ pub struct Program {
     /// Data which all programs with the same names for it share. Those of the
     /// program which contains it are first, in the same order.
     pub externals: Vec<External>,
+    /// Its items, in the order of the source.
+    pub data: Vec<Datum>,
     pub files: Vec<File>,
     /// Its own data, as it is when the program starts.
     pub memory: Vec<u8>,

@@ -24,7 +24,7 @@ fn lowered_with(source: &str, rules: std::sync::Arc<cobaltite_semantics::Rules>)
 /// What it displays, and then what is wrong, if anything.
 fn outcome(source: &str, dialect: Dialect, mut input: &[u8]) -> String {
     let mut out = Vec::new();
-    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now };
+    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, described: None };
     let programs = lowered(source, dialect).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
     let result = run_in(&programs, world);
     let mut text = String::from_utf8(out).unwrap();

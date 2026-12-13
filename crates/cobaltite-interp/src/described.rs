@@ -1,0 +1,277 @@
+//! What programs get from a [`Description`] of their input.
+
+use std::ops::Range;
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use cobaltite_ir::{Area, Argument, Datum};
+use cobaltite_runtime::functions::Now;
+use cobaltite_runtime::{move_to, Figurative, Kind, Source};
+
+use crate::description::{Accept, Clock, Description, Does, ItemName, Parameter, Rest, Value};
+use crate::functions::written;
+use crate::{Failure, Machine, Problem, Result1};
+
+/// A description, and how much of it was used.
+pub struct Described {
+    pub(crate) description: Rc<Description>,
+    accepted: usize,
+    /// How often each of the calls happened.
+    calls: Vec<usize>,
+}
+
+impl Described {
+    pub fn new(description: Description) -> Described {
+        Described { accepted: 0, calls: vec![0; description.calls.len()], description: Rc::new(description) }
+    }
+
+    pub fn description(&self) -> &Description {
+        &self.description
+    }
+
+    /// What is in the description, but was not needed. It can be a mistake.
+    pub fn unused(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if let Some(Accept::Lines(all)) = &self.description.accept {
+            if self.accepted < all.len() {
+                out.push(format!("{} of the {} values for ACCEPT", all.len() - self.accepted, all.len()));
+            }
+        }
+        for (c, _) in self.description.calls.iter().zip(&self.calls).filter(|(_, n)| **n == 0) {
+            out.push(format!("the call of {} in line {}", c.program, c.line));
+        }
+        out
+    }
+
+    /// Where a file is. `None` if the environment tells that.
+    pub(crate) fn file(&self, assigned: &str) -> Result<Option<PathBuf>, String> {
+        let files = &self.description.files;
+        let other_case = || files.iter().find(|(name, _)| name.eq_ignore_ascii_case(assigned)).map(|(_, path)| path);
+        match files.get(assigned).or_else(other_case) {
+            None if !self.description.has_other_files => {
+                Err(format!("the description of the input does not tell where the file {assigned} is"))
+            }
+            path => Ok(path.cloned()),
+        }
+    }
+}
+
+/// An area as a program sees it which is so many further in.
+fn seen_from(area: Area, inside: usize) -> Area {
+    match area {
+        _ if inside == 0 => area,
+        Area::Own => Area::Outer(inside),
+        Area::Parameter(n) => Area::OuterParameter(inside, n),
+        other => other,
+    }
+}
+
+impl Machine<'_> {
+    pub(crate) fn time(&self) -> Result1<Now> {
+        match self.described.as_ref().map(|d| d.description.now) {
+            Some(Some(Clock::Stopped(now))) => Ok(now),
+            None | Some(Some(Clock::Computer)) => Ok((self.now)()),
+            Some(None) => {
+                Err(Problem::Text("the program needs the date or time, but there is no `now` in the description of the input".into()))
+            }
+        }
+    }
+
+    /// What ACCEPT gets. `None` if it reads the standard input.
+    pub(crate) fn described_line(&mut self) -> Result1<Option<Vec<u8>>> {
+        let Some(d) = &mut self.described else { return Ok(None) };
+        match &d.description.accept {
+            Some(Accept::Standard) => Ok(None),
+            None => Err(Problem::Text("there is no `accept` in the description of the input".into())),
+            Some(Accept::Lines(all)) => match all.get(d.accepted) {
+                Some(line) => {
+                    d.accepted += 1;
+                    Ok(Some(line.clone().into_bytes()))
+                }
+                None => {
+                    let text = format!("the description of the input has {} values for ACCEPT, but this is another one", all.len());
+                    Err(Problem::Text(text))
+                }
+            },
+        }
+    }
+
+    // -- items ---------------------------------------------------------------
+
+    /// An item of the current program, or of one around it, and where it is.
+    fn named(&self, name: &ItemName) -> Result1<(Area, &Datum, Range<usize>)> {
+        let wrong = |text: String| Err(Problem::Text(format!("in the description of the input, {text}")));
+        let programs = std::iter::successors(Some(self.current.program), |&i| self.programs[i].parent);
+        for (inside, id) in programs.enumerate() {
+            let is_it = |d: &&Datum| {
+                let mut around = d.groups.iter();
+                d.name == name.name && name.groups.iter().all(|g| around.any(|x| x == g))
+            };
+            let mut found = self.programs[id].data.iter().filter(is_it);
+            let Some(d) = found.next() else { continue };
+            if found.next().is_some() {
+                return wrong(format!("{} can be several items: name a group with OF", name.text));
+            }
+            if d.tables.len() != name.subscripts.len() {
+                return wrong(format!("{} needs {} subscripts, not {}", name.text, d.tables.len(), name.subscripts.len()));
+            }
+            let area = seen_from(d.area, inside);
+            let mut start = self.area_of(area)?.0 + d.address;
+            for (&(stride, max), &n) in d.tables.iter().zip(&name.subscripts) {
+                if n < 1 || n > max {
+                    return wrong(format!("a subscript of {} has to be from 1 to {max}", name.text));
+                }
+                start += (n as usize - 1) * stride;
+            }
+            return Ok((area, d, start..start + d.size));
+        }
+        let program = &self.programs[self.current.program].name;
+        wrong(format!("{} is not an item of {program}, or one which is not supported", name.text))
+    }
+
+    /// Puts a value into an item. It has to fit as it is.
+    pub(crate) fn give(&mut self, name: &str, kind: &Kind, range: Range<usize>, value: &Value) -> Result1<()> {
+        let target = &mut self.memory[range];
+        let size = target.len();
+        let wrong = |why: String| Err(Problem::Text(format!("in the description of the input, {why}")));
+        match (value, kind) {
+            (Value::Bytes(b), _) if b.len() == size => target.copy_from_slice(b),
+            (Value::Bytes(b), _) => return wrong(format!("{name} has {size} bytes, not {}", b.len())),
+            (Value::Text(_), Kind::Number(_) | Kind::Floating(_)) => return wrong(format!("{name} needs a number, not a text")),
+            (Value::Text(t), _) if t.len() > size => return wrong(format!("{t:?} is too long for {name}, which has {size} bytes")),
+            (Value::Text(t), Kind::RightText) => move_to(kind, target, Source::Text(t.as_bytes()))?,
+            // That of an edited item is given as it is.
+            (Value::Text(t), _) => move_to(&Kind::Text, target, Source::Text(t.as_bytes()))?,
+            (Value::Number(n), Kind::Number(k)) => {
+                if !k.put(target, *n, false, true) || k.get(target)?.compare(*n).is_ne() {
+                    return wrong(format!("{} does not fit into {name}", written(*n)));
+                }
+            }
+            (Value::Number(n), Kind::Floating(_)) => move_to(kind, target, Source::Literal(*n, 1))?,
+            (Value::Number(_), _) => return wrong(format!("{name} needs a text, not a number")),
+        }
+        Ok(())
+    }
+
+    // -- the first program ---------------------------------------------------
+
+    /// Makes what the first program is called with.
+    pub(crate) fn main_parameters(&mut self) -> Result<(), Failure> {
+        let Some(description) = self.described.as_ref().map(|d| d.description.clone()) else { return Ok(()) };
+        self.make_parameters(&description).map_err(|p| match p {
+            Problem::Output(e) => Failure::Output(e),
+            Problem::Text(text) => Failure::Input(text),
+            Problem::Fault(f) => Failure::Input(f.to_string()),
+        })
+    }
+
+    fn make_parameters(&mut self, description: &Description) -> Result1<()> {
+        let program = &self.programs[0];
+        let names = &program.parameters;
+        if let Some(parm) = &description.parm {
+            if names.len() != 1 {
+                let text = format!("there is a `parm` in the description of the input, but {} has {} parameters, not one", program.name, names.len());
+                return Err(Problem::Text(text));
+            }
+            // Its length comes first, in two bytes.
+            let start = self.memory.len();
+            self.memory.extend((parm.len() as u16).to_be_bytes());
+            self.memory.extend(parm.as_bytes());
+            self.current.parameters = vec![start..self.memory.len()];
+            return Ok(());
+        }
+        let given = description.parameters.iter().map(|p| &p.name);
+        if !given.clone().zip(names).all(|(a, b)| a.eq_ignore_ascii_case(b)) || given.len() > names.len() {
+            let all = if names.is_empty() { "none".to_string() } else { names.join(", ") };
+            let text = format!("the parameters in the description of the input are not those of {} in their order: {all}", program.name);
+            return Err(Problem::Text(text));
+        }
+        for (i, p) in description.parameters.iter().enumerate() {
+            let is_it = |d: &&Datum| d.area == Area::Parameter(i) && d.groups.is_empty() && !d.redefines;
+            let Some(record) = program.data.iter().find(is_it) else {
+                return Err(Problem::Text(format!("not supported: a value for the parameter {}", p.name)));
+            };
+            let start = self.memory.len();
+            self.memory.resize(start + record.size, 0);
+            self.current.parameters.push(start..self.memory.len());
+            self.fill_parameter(i, p, record, start)?;
+        }
+        Ok(())
+    }
+
+    fn fill_parameter(&mut self, number: usize, p: &Parameter, record: &Datum, start: usize) -> Result1<()> {
+        let all = start..start + record.size;
+        if let Some(value) = &p.value {
+            return self.give(&p.name, &record.kind, all, value);
+        }
+        if matches!(p.rest, Some(Rest::Spaces | Rest::Initialized)) {
+            self.memory[all].fill(b' ');
+        }
+        if p.rest == Some(Rest::Initialized) {
+            let is_number = |k: &Kind| matches!(k, Kind::Number(_) | Kind::Floating(_)) || matches!(k, Kind::Edited(e) if e.is_numeric);
+            let items = self.programs[0].data.iter().filter(|d| d.area == Area::Parameter(number) && !d.is_group && !d.redefines);
+            for d in items.filter(|d| is_number(&d.kind)) {
+                let mut places = vec![start + d.address];
+                for &(stride, max) in &d.tables {
+                    places = places.iter().flat_map(|a| (0..max as usize).map(move |n| a + n * stride)).collect();
+                }
+                for a in places {
+                    move_to(&d.kind, &mut self.memory[a..a + d.size], Source::Figurative(&Figurative::Zero))?;
+                }
+            }
+        }
+        let mut is_told = vec![p.rest.is_some(); record.size];
+        for (name, value) in &p.values {
+            let (area, d, range) = self.named(name)?;
+            if area != Area::Parameter(number) {
+                return Err(Problem::Text(format!("in the description of the input, {} is not in the parameter {}", name.text, p.name)));
+            }
+            is_told[range.start - start..range.end - start].fill(true);
+            let kind = d.kind.clone();
+            self.give(&name.text, &kind, range, value)?;
+        }
+        if let Some(i) = is_told.iter().position(|t| !t) {
+            let text = format!(
+                "the description of the input does not tell what is in {} from byte {} on: it needs more values, or `rest`",
+                p.name,
+                i + 1
+            );
+            return Err(Problem::Text(text));
+        }
+        Ok(())
+    }
+
+    // -- programs which are not there ----------------------------------------
+
+    /// Does what a program is described to do. Gives whether it can be called.
+    pub(crate) fn call_described(&mut self, name: &str, arguments: &[Argument]) -> Result1<bool> {
+        let has_case = self.rules().names_have_case;
+        let Some(d) = &mut self.described else { return Ok(false) };
+        let description = d.description.clone();
+        let is_it = |p: &str| if has_case { p == name } else { p.eq_ignore_ascii_case(name) };
+        let all = || description.calls.iter().enumerate().filter(|(_, c)| is_it(&c.program));
+        let Some((i, call)) = all().find(|(i, c)| c.repeats || d.calls[*i] == 0) else {
+            let text = match all().count() {
+                0 => format!("there is no program {name:?}, and nothing about it in the description of the input"),
+                n => format!("the description of the input tells what {name:?} does {n} times, but this is another call"),
+            };
+            return Err(Problem::Text(text));
+        };
+        d.calls[i] += 1;
+        let Does::Returns { sets, return_code } = &call.does else { return Ok(false) };
+        let reached = arguments.iter().map(|a| self.argument_range(a)).collect::<Result1<Vec<_>>>()?;
+        for (item, value) in sets {
+            let (_, d, range) = self.named(item)?;
+            if !reached.iter().any(|r| r.start <= range.start && range.end <= r.end) {
+                let text = format!("{name} cannot set {}, as it is not called with that BY REFERENCE", item.text);
+                return Err(Problem::Text(text));
+            }
+            let kind = d.kind.clone();
+            self.give(&item.text, &kind, range, value)?;
+        }
+        let code = &self.programs[self.current.program].return_code;
+        let range = self.range(code)?;
+        self.give("RETURN-CODE", &code.kind, range, &Value::Number(*return_code))?;
+        Ok(true)
+    }
+}

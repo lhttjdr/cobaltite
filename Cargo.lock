@@ -451,8 +451,10 @@ dependencies = [
  "chrono",
  "cobaltite-ir",
  "cobaltite-parser",
+ "cobaltite-rules",
  "cobaltite-runtime",
  "cobaltite-semantics",
+ "toml_edit 0.25.21+spec-1.1.0",
 ]
 
 [[package]]
