@@ -56,16 +56,12 @@ Still open:
   `GC,GC+IBM` they are `LOW-VALUES`, like all others.
 - The bytes which `SYNCHRONIZED` leaves free are filled by cobc like what is next to them, such as with
   spaces. `cobaltite run` has zeros there.
-- "GnuCOBOL (64-bit)" is in the compiler list of the desktop application, but nobody
-  has selected it there and looked at the layouts yet.
 
 ## TYPEDEF and SAME AS
 
 The rules are in [typedef.md](typedef.md). Still open:
 
 - What Micro Focus does differently from GnuCOBOL has not been looked up.
-- Nobody has looked at this in the desktop application yet; only its types and
-  what it gets were checked.
 
 ## Data of GnuCOBOL's test suite
 
@@ -96,8 +92,7 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
 
 ## Small gaps of the command line and the desktop application
 
-- Nobody has started the desktop application with a file to open yet: it was only
-  compiled. It also does not take over a file if it is already running, but
+- The desktop application does not take over a file if it is already running, but
   starts once more.
 - The debug window and the log levels of the Java version did not seem worth adding,
   see [gui-features.md](gui-features.md).

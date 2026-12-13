@@ -562,7 +562,11 @@ impl Builder<'_> {
             "searchStatement" => {
                 for c in s.children() {
                     match c.name().unwrap_or_default() {
-                        "when" if !c.has_child("nestedStatements") => self.link(step, context.next_sentence),
+                        "when" if !c.has_child("nestedStatements") => {
+                            // SEARCH ALL can have neither statements nor NEXT SENTENCE.
+                            let goes_on = !text_of(&c).to_uppercase().ends_with("SENTENCE");
+                            self.link(step, if goes_on { after } else { context.next_sentence });
+                        }
                         "when" | "atEnd" => self.branches(&c, step, after, context),
                         _ => {}
                     }

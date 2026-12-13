@@ -172,10 +172,14 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// The statements of a WHEN, or NEXT SENTENCE.
+    /// The statements of a WHEN, or NEXT SENTENCE, or nothing, so that only the index
+    /// is set.
     fn found(&mut self, when: &Rc<Tree>, after: BlockId, context: Context) {
         match when.child_named("nestedStatements") {
-            None => self.end(End::Jump(context.next_sentence), when, after),
+            None => {
+                let to = if upper(when).ends_with("SENTENCE") { context.next_sentence } else { after };
+                self.end(End::Jump(to), when, after);
+            }
             body => self.body(self.current, body, after, when, context),
         }
     }

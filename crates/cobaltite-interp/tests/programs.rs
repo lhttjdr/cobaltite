@@ -536,6 +536,7 @@ fn searching_by_keys() {
          SET C TO L DISPLAY C ' ' NO ADVANCING END-PERFORM."
     );
     check(data, &all(1), "07 01 01 02 02 03 03 04 04 05 ");
+    check(data, &all(1).replace(" CONTINUE", ""), "07 01 01 02 02 03 03 04 04 05 ");
     check(data, &all(0), "07 01 01 01 01 01 01 01 01 01 ");
     check(data, &all(2), "07 01 02 03 04 05 06 07 08 09 ");
 }

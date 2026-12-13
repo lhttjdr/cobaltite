@@ -223,7 +223,7 @@ impl<'a> Machine<'a> {
         let records = self.sort(id).as_mut().map(|s| std::mem::take(&mut s.records)).unwrap_or_default();
         for (i, record) in records.iter().enumerate() {
             let mut bytes = self.lengthened(record.clone(), file);
-            let mut length = bytes.len();
+            let mut length = bytes.len().min(file.record.size);
             if let (Some(place), true) = (&file.length, self.rules().sorts_whole_area) {
                 // It is as long as the program says, as with WRITE.
                 length = usize::try_from(self.integer(place)?).map_or(0, |n| n.min(length));
