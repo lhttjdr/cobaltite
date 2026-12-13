@@ -105,6 +105,9 @@ run_rules! {
     /// for the next one. Otherwise all phrases are tried at a position before
     /// it goes on to the next one.
     inspects_by_phrase: bool = "inspect", |v| choice(v, &[("by-position", false), ("by-phrase", true)]);
+    /// The item which SEARCH has after VARYING gets what the index has, each
+    /// time that this goes on. Otherwise it goes up by one as well.
+    sets_varying_to_index: bool = "search-varying", |v| choice(v, &[("by-one", false), ("as-index", true)]);
     /// ACCEPT from the console converts numbers, and gets nothing at the end
     /// of the input. Otherwise the characters are taken as they are.
     accepts_numbers: bool = "accept", |v| choice(v, &[("characters", false), ("numbers", true)]);

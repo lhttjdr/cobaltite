@@ -15,6 +15,7 @@ whole-groups = "if-changed"
 on-exception-after-display = "of-call"
 program-names = "any-case"
 inspect = "by-position"
+search-varying = "by-one"
 accept = "characters"
 external-records = "same-length"
 

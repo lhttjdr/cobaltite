@@ -125,6 +125,22 @@ fn inspecting_one_phrase_after_the_other() {
     check(data, "INSPECT X REPLACING FIRST 'BB' BY 'xy' LEADING 'A' BY 'p' CHARACTERS BY '.'  DISPLAY X.", "pp..xy..\n", "pp..xy..\n");
 }
 
+/// What SEARCH has after VARYING becomes the same as the index.
+#[test]
+fn searching_with_another_item() {
+    let data = "01 T VALUE 'abcde'. 02 E PIC X OCCURS 5 INDEXED BY I. 01 V PIC 99 VALUE 7. 01 X INDEX. 01 C PIC 99.\n\
+                01 U. 02 F PIC X(3) OCCURS 20 INDEXED BY K.";
+    let search = |before: &str, when: &str| {
+        format!("SET I TO 2 SET K TO 4 SET X TO 5 {before} SEARCH E VARYING {when} END-SEARCH SET C TO I DISPLAY C V NO ADVANCING SET C TO K DISPLAY C.")
+    };
+    check(data, &search("", "V AT END DISPLAY 'END' WHEN E(I) = 'd' CONTINUE"), "040404\n", "040904\n");
+    check(data, &search("", "K AT END DISPLAY 'END' WHEN E(I) = 'x' CONTINUE"), "END\n060706\n", "END\n060708\n");
+    check(data, &search("", "V WHEN E(I) = 'b' CONTINUE"), "020704\n", "020704\n");
+    check(data, &search("SET I TO 6", "V WHEN E(I) = 'b' CONTINUE"), "060704\n", "060704\n");
+    check(data, &search("", "X WHEN E(I) = 'd' SET V TO X"), "040404\n", "040704\n");
+    check(data, &search("", "V WHEN V = 9 CONTINUE WHEN V = 4 CONTINUE"), "040404\n", "040904\n");
+}
+
 #[test]
 fn accepting_numbers() {
     let data = "01 N PIC 9(3).\n01 S PIC S9(3)V9.\n01 P PIC S9(5) COMP-3.\n01 E PIC ZZ9.9.\n01 X PIC X(3).";

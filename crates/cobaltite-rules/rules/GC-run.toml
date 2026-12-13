@@ -15,6 +15,7 @@ whole-groups = "only-for-move"
 on-exception-after-display = "of-display"
 program-names = "same-case"
 inspect = "by-phrase"
+search-varying = "as-index"
 accept = "numbers"
 external-records = "can-be-shorter"
 

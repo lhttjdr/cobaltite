@@ -146,11 +146,11 @@ What `cobaltite run` does not support is in the table of
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. The other intrinsic functions, and those of `COMP-1` and `COMP-2` items.
-2. `SEARCH`, and `EXTERNAL` files.
+2. `EXTERNAL` files.
 3. `COMP-1` and `COMP-2` for IBM: hexadecimal floating point, with the rules for
    precision of its Programming Guide.
 
-Rules which differ between compilers go into `crates/cobaltite-ir/src/rules.rs`. What
+Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of
 libcob, which is under the LGPL. `crates/cobaltite-interp/examples/fuzz_cobc.rs`
 compares random programs; it does not make any with files yet.

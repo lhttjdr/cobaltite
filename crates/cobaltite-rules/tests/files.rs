@@ -106,7 +106,7 @@ fn rules_for_executing() {
     let same: Vec<_> = ibm.lines().zip(gc.lines()).filter(|(a, b)| a == b && a.contains(':')).collect();
     assert!(same.is_empty() && ibm != gc, "{same:?}");
 
-    assert_eq!(Rules::of(Dialect::MicroFocus).run.complete().unwrap_err().len(), 27);
+    assert_eq!(Rules::of(Dialect::MicroFocus).run.complete().unwrap_err().len(), 28);
     f.write("x.toml", "name = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));

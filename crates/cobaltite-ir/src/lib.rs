@@ -19,6 +19,7 @@ mod lower;
 mod nested;
 mod operands;
 mod rules;
+mod searching;
 mod sorting;
 mod show;
 mod statements;

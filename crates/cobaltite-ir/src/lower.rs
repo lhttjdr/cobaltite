@@ -535,7 +535,7 @@ impl<'a> Lowerer<'a> {
 
     /// What is left out of `table`, which has an OCCURS DEPENDING ON, and is
     /// in the group `id`.
-    fn cut_of(&self, table: ItemId, id: ItemId, name: &Tree) -> Result<Cut> {
+    pub fn cut_of(&self, table: ItemId, id: ItemId, name: &Tree) -> Result<Cut> {
         let no = |why: &str| error(name, format!("not supported: {}, as {why}", upper(name)));
         let items = &self.program.items;
         let on = items[table].node.descendant(&["occursClause", "dependingOn", "qualifiedDataName"]);

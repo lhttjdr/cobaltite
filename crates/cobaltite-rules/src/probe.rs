@@ -18,7 +18,7 @@ use crate::{Alignment, Rules, Sizes};
 
 /// These display `RULE`, the key and its value; or else `other`, if it is neither of
 /// those which we know.
-const RUN_PROGRAMS: [(&str, &str); 18] = [
+const RUN_PROGRAMS: [(&str, &str); 19] = [
     ("PROBE13", include_str!("../probe/PROBE13.cbl")),
     ("PROBE14", include_str!("../probe/PROBE14.cbl")),
     ("PROBE15", include_str!("../probe/PROBE15.cbl")),
@@ -37,11 +37,12 @@ const RUN_PROGRAMS: [(&str, &str); 18] = [
     ("PROBE28", include_str!("../probe/PROBE28.cbl")),
     ("PROBE29", include_str!("../probe/PROBE29.cbl")),
     ("PROBE30", include_str!("../probe/PROBE30.cbl")),
+    ("PROBE31", include_str!("../probe/PROBE31.cbl")),
 ];
 
 /// The rules which these find, and what it means if a program says `started` and
 /// nothing after that, as it was ended by an error.
-const RUN_RULES: [(&str, Option<&str>); 16] = [
+const RUN_RULES: [(&str, Option<&str>); 17] = [
     ("arithmetic", None),
     ("division-by-zero", Some("error")),
     ("data-without-value", None),
@@ -54,6 +55,7 @@ const RUN_RULES: [(&str, Option<&str>); 16] = [
     ("on-exception-after-display", None),
     ("program-names", None),
     ("inspect", None),
+    ("search-varying", None),
     ("external-records", Some("same-length")),
     ("sort.return-after-end", Some("error")),
     ("sort.records", None),

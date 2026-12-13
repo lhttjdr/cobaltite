@@ -174,13 +174,22 @@ They are compared with the parameter only where it is known how they are passed:
 rules of `--dialect IBM`, the default, or `--dialect GC`, and refuses the other
 dialects. Those of IBM are from its manuals; those of GnuCOBOL are what cobc 3.2
 does with its default configuration. Where the two differ is listed in
-[rules.rs](../crates/cobaltite-ir/src/rules.rs). Invalid numbers and subscripts out
+[run.rs](../crates/cobaltite-rules/src/run.rs). Invalid numbers and subscripts out
 of range end the program with an error for both, and so does a file of `USING` or
 `GIVING` which cannot be read or written. Only if it cannot be opened, GnuCOBOL
 leaves it out, and puts 16 in `SORT-RETURN`.
 
 `SORT` always keeps the order of records and of occurrences which have the same
 keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`.
+
+`SEARCH ALL` halves what is left of the table each time. The table has to be in order, and
+at most one occurrence can have the keys; otherwise it is not defined which one is found,
+if any. The manual of IBM does not tell where the index is if none is found. Both are
+as with cobc 3.2, for which the index is at the last one which was looked at. `WHEN` has to
+be as the manual of IBM wants it, also for GnuCOBOL: cobc takes other subscripts
+than the index as well, and does not need the keys which come before others. The item
+after `VARYING` gets the value of the index for GnuCOBOL, each time that this goes on.
+For IBM it goes up by one.
 
 `COMP-1` and `COMP-2` are the binary numbers of GnuCOBOL. Those of the mainframe are
 hexadecimal: other numbers can be kept in them, and the bytes are not the same. So
@@ -207,6 +216,7 @@ file with `ACCESS DYNAMIC`.
 | `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED`, `ON SIZE ERROR` | ✔ |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `GOBACK` | ✔ |
 | `STRING`, `UNSTRING`, `INSPECT` | ✔ |
+| `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
 | `DISPLAY` | ✔ |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources |
 | `CALL` with `BY VALUE` or `RETURNING` | ✘ |
