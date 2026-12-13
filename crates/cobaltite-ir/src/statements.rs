@@ -8,7 +8,7 @@ use cobaltite_semantics::Definition;
 
 use crate::conditions::{and, or};
 use crate::lower::Lowerer;
-use crate::operands::{as_number, binary, decimals, shape, Value};
+use crate::operands::{as_number, binary, decimals, has_floating, is_floating, shape, Value};
 use crate::syntax::{error, nodes, only, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -89,6 +89,19 @@ impl Lowerer<'_> {
             self.starts.push(start);
             self.ends.push(end);
         }
+        let declaratives = division.child_named("declaratives");
+        if let Some(e) = declaratives.as_ref().and_then(|d| self.describe_declaratives(d).err()) {
+            self.fail(e);
+        }
+        self.assign_declaratives();
+        if let Some(declaratives) = declaratives {
+            // Nothing gets here but by a PERFORM, or after an error.
+            let entry = std::mem::replace(&mut self.current, self.blocks.len());
+            self.block();
+            self.contents(&declaratives, None);
+            self.blocks[self.current].end = End::Leave { or: None };
+            self.current = entry;
+        }
         self.contents(division, None);
         self.blocks[self.current].end = End::Leave { or: None };
     }
@@ -98,9 +111,9 @@ impl Lowerer<'_> {
     fn contents(&mut self, node: &Rc<Tree>, procedure: Option<ProcedureId>) {
         for c in nodes(node) {
             match c.name().unwrap_or_default() {
-                "header" | "paragraphName" | "sectionName" | "segmentNumber" => {}
+                "header" | "paragraphName" | "sectionName" | "segmentNumber" | "declaratives" => {}
                 "sentence" => self.sentence(&c, procedure),
-                "paragraph" | "section" => {
+                "paragraph" | "section" | "declarativeSection" => {
                     let Some(i) = self.program.procedures.iter().position(|p| Rc::ptr_eq(&p.node, &c)) else {
                         self.fail(unsupported::<()>(&c).unwrap_err());
                         continue;
@@ -152,8 +165,10 @@ impl Lowerer<'_> {
             "evaluateStatement" => self.evaluate(&s, context),
             "performStatement" => self.perform(&s, context),
             "setStatement" => self.set(&s),
-            "goToStatement" => self.go_to(&s),
+            "goToStatement" => self.go_to(&s, context),
             "exitStatement" => self.exit(&s, context),
+            // See `describe_declaratives`.
+            "useStatement" => Ok(()),
             "continueStatement" if upper(&s) == "CONTINUE" => Ok(()),
             "nextSentenceStatement" => {
                 self.leave(End::Jump(context.next_sentence), &s);
@@ -213,7 +228,7 @@ impl Lowerer<'_> {
                 let mut stores = Vec::new();
                 for n in all {
                     let to = self.target(&n)?;
-                    if !matches!(&*to.kind, Kind::Number(_)) && !matches!(&*to.kind, Kind::Edited(e) if e.is_numeric) {
+                    if !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) && !matches!(&*to.kind, Kind::Edited(e) if e.is_numeric) {
                         return error(&n, format!("not supported: moving the number from a function to {}", to.name));
                     }
                     stores.push(Store { to, rounded: false, with: None });
@@ -345,12 +360,15 @@ impl Lowerer<'_> {
             match p {
                 Part::Node(n) if matches!(n.name(), Some("identifier" | "qualifiedDataName")) => {
                     let place = self.place(&n)?;
-                    if !matches!(&*place.kind, Kind::Number(_)) && !matches!(&*place.kind, Kind::Edited(e) if e.is_numeric) {
+                    if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && !matches!(&*place.kind, Kind::Edited(e) if e.is_numeric) {
                         return error(&n, format!("{} is not a number", place.name));
                     }
                     out.push(Target { place, rounded: false });
                 }
                 Part::Word(w) if w == "ROUNDED" => match out.last_mut() {
+                    Some(last) if is_floating(&last.place) => {
+                        return error(node, format!("not supported: ROUNDED for {}, which is in floating point", last.place.name));
+                    }
                     Some(last) => last.rounded = true,
                     None => return unsupported(node),
                 },
@@ -434,6 +452,9 @@ impl Lowerer<'_> {
         let (Some(t), Some(remainder), true) = (targets.pop(), remainder, targets.is_empty()) else {
             return unsupported(s);
         };
+        if [&dividend, &divisor].into_iter().any(has_floating) || is_floating(&t.place) || is_floating(&remainder.place) {
+            return error(s, "not supported: REMAINDER in floating point");
+        }
         let checked = has_size_error(s);
         let quotient = Store { to: t.place, rounded: t.rounded, with: None };
         self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, checked }, s);
@@ -597,7 +618,12 @@ impl Lowerer<'_> {
         let (mut phrase, mut body) = (None, None);
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
-                "procedureName" => names.push(self.procedure(&n)?),
+                "procedureName" => {
+                    names.push(self.procedure(&n)?);
+                    if self.declarative_of(names.first().copied()).is_some() != self.declarative_of(names.last().copied()).is_some() {
+                        return error(s, "PERFORM has to be either for DECLARATIVES or for what follows them");
+                    }
+                }
                 "times" | "until" | "varying" => phrase = Some(n),
                 "nestedStatements" => body = Some(n),
                 "end" => {}
@@ -670,7 +696,7 @@ impl Lowerer<'_> {
         for node in std::iter::once(phrase.clone()).chain(phrase.children_named("after")) {
             let target = part(&node, "identifier")?;
             let item = self.place(&target)?;
-            if !matches!(&*item.kind, Kind::Number(_)) {
+            if !matches!(&*item.kind, Kind::Number(_) | Kind::Floating(_)) {
                 return error(&target, format!("{} is not a number", item.name));
             }
             let value = |n: &str| -> Result<Expression> {
@@ -739,8 +765,13 @@ impl Lowerer<'_> {
         }
     }
 
-    fn go_to(&mut self, s: &Rc<Tree>) -> Result<()> {
+    fn go_to(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let names = s.children_named("procedureName");
+        for n in names.iter() {
+            if self.declarative_of(Some(self.procedure(n)?)) != self.declarative_of(context.procedure) {
+                return error(s, "not supported: GO TO into a section of the DECLARATIVES, or out of it");
+            }
+        }
         let targets = names.iter().map(|n| Ok(self.starts[self.procedure(n)?])).collect::<Result<Vec<_>>>()?;
         match (s.child_named("dependingOn"), targets.as_slice()) {
             (Some(on), [_, ..]) => {
@@ -798,6 +829,18 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
         Kind::Edited(e) => e.is_numeric,
         _ => false,
     };
+    let is_floating = |k: &Kind| matches!(k, Kind::Floating(_));
+    if is_floating(kind) || matches!(from, Operand::Item(p) if is_floating(&p.kind)) {
+        let is_number = match from {
+            Operand::Number(..) | Operand::Figurative(Figurative::Zero) => true,
+            Operand::Item(p) => matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)),
+            _ => false,
+        };
+        return match is_number && (target_is_number || is_floating(kind)) {
+            true => Ok(()),
+            false => error(node, format!("not supported: this MOVE to {name}, as only numbers are moved to and from floating point")),
+        };
+    }
     let integer = |scale: i32| {
         if target_is_number || scale <= 0 {
             Ok(())

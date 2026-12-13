@@ -11,7 +11,7 @@ fn analysed(name: &str, program: &str, sql: SqlPrecompiler, dialect: Dialect) ->
     let r = b.parse(&ParseRequest { path: file.to_string_lossy().into_owned(), settings }).unwrap();
     std::fs::remove_file(&file).unwrap();
     assert!(r.valid_input && r.messages.is_empty(), "{:?}", r.messages);
-    b.semantics(r.parse_id, dialect).unwrap()
+    b.semantics(r.parse_id, &ParserSettings { dialect, ..Default::default() }).unwrap()
 }
 
 fn sizes(s: &Semantics) -> Vec<(&str, Option<u64>)> {

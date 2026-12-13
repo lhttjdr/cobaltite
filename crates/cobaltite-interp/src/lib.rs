@@ -15,13 +15,14 @@ use std::io::{self, BufRead, Write};
 use std::ops::Range;
 
 use cobaltite_ir::{
-    Area, Argument, BlockId, Condition, End, Expression, Operand, Operation, Operator, Place, Part, Position, ProcedureId,
+    Area, Argument, BlockId, Condition, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, ProcedureId,
     Program, Rules, Store,
 };
+use cobaltite_runtime::files::OpenMode;
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{
-    class_test, compare, display, figurative_bytes, move_to, Arithmetic, Decimal, Exact, Fault, Figurative, Float, Form,
-    Kind, Source,
+    class_test, compare, compare_floating, display, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Decimal,
+    Exact, Fault, Figurative, Float, Form, Kind, Source,
 };
 
 /// Why a program did not come to its end.
@@ -79,12 +80,13 @@ pub fn run(programs: &[Program], out: &mut dyn Write, errors: &mut dyn Write) ->
 pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let World { input, out, errors, now } = world;
     let loaded = programs.iter().map(|_| None).collect();
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), performs: Vec::new(), then: 0 };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), performs: Vec::new(), then: 0, declarative: None };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (now(), Cell::new(0));
-    let mut m = Machine { programs, memory, loaded, current, callers, outcome, input, out, errors, now, started, random };
-    m.load(0);
+    let declared = None;
+    let mut m = Machine { programs, memory, loaded, externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, started, random };
+    m.load(0).map_err(|p| p.at(0, &Position::default()))?;
     let result = m.run();
     // Also after a failure, so that they have what was written before it.
     let closed = m.close_all();
@@ -106,6 +108,11 @@ struct Loaded {
     /// Where its data starts in the memory.
     base: usize,
     files: Vec<files::Opened>,
+    /// For each file, how it is or should be opened, see
+    /// [`Rules::closed_files_have_modes`].
+    modes: Vec<Option<OpenMode>>,
+    /// Where its EXTERNAL records are in the memory.
+    externals: Vec<usize>,
     /// The next call starts it anew.
     is_cancelled: bool,
 }
@@ -119,6 +126,9 @@ struct Frame {
     performs: Vec<Performed>,
     /// Where the program which called it goes on.
     then: BlockId,
+    /// It was not called, but only executes this GLOBAL declarative for a
+    /// program in it.
+    declarative: Option<ProcedureId>,
 }
 
 /// Of the last operation which can fail.
@@ -136,9 +146,13 @@ struct Machine<'a> {
     /// The data of all programs.
     memory: Vec<u8>,
     loaded: Vec<Option<Loaded>>,
+    /// The EXTERNAL records of all programs, and where they are.
+    externals: Vec<(&'a External, usize)>,
     current: Frame,
     callers: Vec<Frame>,
     outcome: Outcome,
+    /// Which declarative of its file the last operation needs.
+    declared: Option<usize>,
     input: &'a mut dyn BufRead,
     out: &'a mut dyn Write,
     errors: &'a mut dyn Write,
@@ -181,7 +195,7 @@ impl Problem {
     }
 }
 
-impl Machine<'_> {
+impl<'a> Machine<'a> {
     fn run(&mut self) -> Result<i32, Failure> {
         let mut at = self.programs[0].entry;
         loop {
@@ -209,26 +223,71 @@ impl Machine<'_> {
 
     /// Makes the data of a program what it is at the start of a call. Gives
     /// where it is.
-    fn load(&mut self, id: usize) -> usize {
-        let p = &self.programs[id];
+    fn load(&mut self, id: usize) -> Result1<usize> {
+        let programs = self.programs;
+        let p = &programs[id];
         let files = || p.files.iter().map(|f| files::Opened::new(f, &p.rules)).collect();
         match &mut self.loaded[id] {
             Some(l) => {
                 let base = l.base;
                 if std::mem::take(&mut l.is_cancelled) {
                     l.files = files();
+                    l.modes.fill(None);
                     self.memory[base..base + p.memory.len()].copy_from_slice(&p.memory);
                 }
                 for part in &p.local {
                     self.memory[base + part.start..base + part.end].copy_from_slice(&p.memory[part.clone()]);
                 }
-                base
+                Ok(base)
             }
-            none => {
+            None => {
                 let base = self.memory.len();
                 self.memory.extend(&p.memory);
-                *none = Some(Loaded { base, files: files(), is_cancelled: false });
-                base
+                let externals = p.externals.iter().map(|e| self.external(p, e)).collect::<Result1<_>>()?;
+                self.loaded[id] = Some(Loaded { base, files: files(), modes: vec![None; p.files.len()], externals, is_cancelled: false });
+                Ok(base)
+            }
+        }
+    }
+
+    /// Where an EXTERNAL record is. The first program which has it makes it.
+    fn external(&mut self, program: &Program, e: &'a External) -> Result1<usize> {
+        let Some((first, base)) = self.externals.iter().find(|x| x.0.name.eq_ignore_ascii_case(&e.name)) else {
+            let base = self.memory.len();
+            self.memory.resize(base + e.size, 0);
+            self.externals.push((e, base));
+            return Ok(base);
+        };
+        if e.size > first.size || (e.size < first.size && !program.rules.externals_can_be_shorter) {
+            return Err(Problem::Text(format!(
+                "the EXTERNAL record {} has {} bytes in {}, but {} bytes in the program before",
+                e.name, e.size, program.name, first.size
+            )));
+        }
+        Ok(*base)
+    }
+
+    /// The program which is so many further out than the current one.
+    fn outer(&self, up: usize) -> usize {
+        (0..up).fold(self.current.program, |i, _| self.programs[i].parent.expect("there are as many"))
+    }
+
+    /// Where an area starts, and if it is known, where it ends.
+    fn area_of(&self, area: Area) -> Result1<(usize, Option<usize>)> {
+        let loaded = |id: usize| self.loaded[id].as_ref().expect("it and those around it were called");
+        let (id, n) = match area {
+            Area::Own => return Ok((self.current.base, None)),
+            Area::Outer(up) => return Ok((loaded(self.outer(up)).base, None)),
+            Area::External(n) => return Ok((loaded(self.current.program).externals[n], None)),
+            Area::Parameter(n) => (self.current.program, n),
+            Area::OuterParameter(up, n) => (self.outer(up), n),
+        };
+        let mut frames = std::iter::once(&self.current).chain(self.callers.iter().rev());
+        match frames.find(|f| f.program == id).and_then(|f| f.parameters.get(n)) {
+            Some(p) => Ok((p.start, Some(p.end))),
+            None => {
+                let name = &self.programs[id].parameters[n];
+                Err(Problem::Text(format!("{name} is used, but the program was called without it")))
             }
         }
     }
@@ -285,21 +344,21 @@ impl Machine<'_> {
         let mut parameters = Vec::new();
         for a in arguments {
             let range = self.range(&a.place)?;
-            let end = match (a.end, a.place.area) {
-                (Some(end), _) => self.current.base + end,
-                (None, Area::Parameter(n)) => self.current.parameters[n].end,
-                (None, Area::Own) => range.end,
-            };
+            let (start, known) = self.area_of(a.place.area)?;
+            let end = a.end.map(|end| start + end).or(known).unwrap_or(range.end);
             parameters.push(range.start..end);
         }
-        let base = self.load(id);
-        let frame = Frame { program: id, base, parameters, performs: Vec::new(), then };
+        let base = self.load(id)?;
+        let frame = Frame { program: id, base, parameters, performs: Vec::new(), then, declarative: None };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         Ok(self.programs[id].entry)
     }
 
     /// Back to the program which called this one.
     fn leave(&mut self) -> Result1<Option<BlockId>> {
+        if self.current.declarative.is_some() {
+            return Err(Problem::Text("the program cannot come back while it executes a GLOBAL declarative for another one".into()));
+        }
         let Some(caller) = self.callers.pop() else { return Ok(None) };
         let code = self.range(&self.programs[self.current.program].return_code)?;
         let left = std::mem::replace(&mut self.current, caller);
@@ -350,8 +409,35 @@ impl Machine<'_> {
             }
             End::Return { procedure, next } => match self.current.performs.pop_if(|p| p.last == procedure) {
                 Some(p) => p.then,
+                None if self.current.declarative == Some(procedure) => {
+                    let needed_by = self.callers.pop().expect("the program which had the error");
+                    std::mem::replace(&mut self.current, needed_by).then
+                }
                 None => next,
             },
+            End::Declare { file, then, otherwise } => match self.declared.take() {
+                None => otherwise,
+                Some(i) => {
+                    let Declarative { outer, first, last, .. } = self.programs[self.current.program].files[file].declaratives[i];
+                    let program = self.outer(outer);
+                    let is_it = |f: &Frame| f.declarative == Some(last) || f.performs.iter().any(|p| p.last == last);
+                    if self.callers.iter().chain([&self.current]).any(|f| f.program == program && is_it(f)) {
+                        let name = &self.programs[program].procedures[last];
+                        return Err(Problem::Text(format!("the declarative {name} is needed again before it has come to its end")));
+                    }
+                    if outer == 0 {
+                        self.current.performs.push(Performed { by: at, last, then });
+                        return Ok(Some(first));
+                    }
+                    let (base, _) = self.area_of(Area::Outer(outer))?;
+                    let around = self.callers.iter().rev().find(|f| f.program == program);
+                    let parameters = around.map_or(Vec::new(), |f| f.parameters.clone());
+                    let frame = Frame { program, base, parameters, performs: Vec::new(), then, declarative: Some(last) };
+                    self.callers.push(std::mem::replace(&mut self.current, frame));
+                    first
+                }
+            },
+            End::StopSort { file, next } => self.stop_sort(file)?.unwrap_or(next),
             End::Call { ref program, ref arguments, then, otherwise } => {
                 self.call(program, arguments, then, otherwise)?
             }
@@ -472,11 +558,12 @@ impl Machine<'_> {
             Operation::Start { file, key, length, relation, handled } => {
                 self.start_reading(*file, *key, *length, *relation, *handled)?;
             }
-            Operation::SortBegin { file } => self.sort_begin(*file)?,
+            Operation::SortBegin { file, after } => self.sort_begin(*file, *after)?,
             Operation::SortUsing { file, from, merges } => self.sort_using(*file, *from, merges.as_deref())?,
             Operation::SortRecords { file, keys } => self.sort_records(*file, keys)?,
             Operation::SortGiving { file, to } => self.sort_giving(*file, *to)?,
-            Operation::SortEnd { file } => *self.sort(*file) = None,
+            Operation::SortEnd { file } => self.sort_end(*file)?,
+            Operation::SortTable { table, stride, keys } => self.sort_table(table, *stride, keys)?,
             Operation::Release { file, record } => self.release(*file, record)?,
             Operation::Return { file } => self.return_record(*file)?,
             Operation::Cancel { programs } => {
@@ -551,6 +638,10 @@ impl Machine<'_> {
         let bytes = &mut self.memory[range];
         let fits = match &*to.kind {
             Kind::Number(n) => n.put(bytes, number, rounded, checked),
+            Kind::Floating(f) => match f.put(bytes, &number.exact()) {
+                Err(fault) if !checked => return Err(fault.into()),
+                result => result.is_ok(),
+            },
             Kind::Edited(e) => e.put(bytes, number, rounded, checked),
             _ => unreachable!("the target is a number"),
         };
@@ -564,16 +655,7 @@ impl Machine<'_> {
 
     /// The bytes of a place.
     fn range(&self, place: &Place) -> Result1<Range<usize>> {
-        let (start, end) = match place.area {
-            Area::Own => (self.current.base, None),
-            Area::Parameter(n) => match self.current.parameters.get(n) {
-                Some(p) => (p.start, Some(p.end)),
-                None => {
-                    let name = &self.programs[self.current.program].parameters[n];
-                    return Err(Problem::Text(format!("{name} is used, but the program was called without it")));
-                }
-            },
-        };
+        let (start, end) = self.area_of(place.area)?;
         let mut address = start + place.address;
         for s in &place.subscripts {
             let n = self.evaluate(&s.value)?.to_integer();
@@ -651,7 +733,7 @@ impl Machine<'_> {
     fn evaluate(&self, e: &Expression) -> Result1<Decimal> {
         match e {
             Expression::Number(n) => Ok(*n),
-            Expression::Item(p) => self.number(p),
+            Expression::Item(p) if !matches!(&*p.kind, Kind::Floating(_)) => self.number(p),
             _ if self.rules().is_exact => {
                 let exact = self.value_of::<Exact>(e, None)?;
                 exact.decimal().ok_or_else(|| Problem::Text("a number has more than 38 digits".into()))
@@ -665,7 +747,14 @@ impl Machine<'_> {
     fn value_of<N: Arithmetic>(&self, e: &Expression, value: Option<&N>) -> Result1<N> {
         Ok(match e {
             Expression::Number(n) => (*n).into(),
-            Expression::Item(p) => self.number(p)?.into(),
+            Expression::Item(p) => match &*p.kind {
+                Kind::Floating(f) => {
+                    let bytes = &self.memory[self.range(p)?];
+                    let number = f.get(bytes).map_err(|_| not_a_number(&p.name, bytes))?;
+                    N::of_exact(number).ok_or(Problem::Fault(Fault::TooLarge))?
+                }
+                _ => self.number(p)?.into(),
+            },
             Expression::Value(_) => value.expect("is only used after something was computed").clone(),
             Expression::Function(f) if self.rules().is_exact => self.number_function(f)?,
             // How it is computed does not depend on what it is used in.
@@ -687,7 +776,13 @@ impl Machine<'_> {
     }
 
     fn order(&self, a: &Expression, b: &Expression) -> Result1<std::cmp::Ordering> {
-        let is_simple = |e: &Expression| matches!(e, Expression::Number(_) | Expression::Item(_));
+        if let Some(order) = self.floating_order(a, b)? {
+            return Ok(order);
+        }
+        let is_simple = |e: &Expression| match e {
+            Expression::Item(p) => !matches!(&*p.kind, Kind::Floating(_)),
+            _ => matches!(e, Expression::Number(_)),
+        };
         if self.rules().is_exact && !(is_simple(a) && is_simple(b)) {
             return Ok(self.value_of::<Exact>(a, None)?.order(&self.value_of(b, None)?));
         }
@@ -695,6 +790,30 @@ impl Machine<'_> {
             return Ok(self.value_of::<Float>(a, None)?.order(&self.value_of(b, None)?));
         }
         Ok(self.evaluate(a)?.compare(self.evaluate(b)?))
+    }
+
+    /// How two items or literals compare if one of them is in floating point.
+    /// It does not have to be the same as another one, nor as a number with
+    /// decimals. Those with none are compared as usual, and so is all which
+    /// is computed.
+    fn floating_order(&self, a: &Expression, b: &Expression) -> Result1<Option<std::cmp::Ordering>> {
+        let is_floating = |e: &Expression| matches!(e, Expression::Item(p) if matches!(&*p.kind, Kind::Floating(_)));
+        let has_decimals = |e: &Expression| match e {
+            Expression::Number(n) => n.scale > 0,
+            Expression::Item(p) => matches!(&*p.kind, Kind::Number(n) if n.scale > 0),
+            _ => false,
+        };
+        let is_meant = |e| is_floating(e) || has_decimals(e);
+        if !(is_floating(a) || is_floating(b)) || !is_meant(a) || !is_meant(b) {
+            return Ok(None);
+        }
+        let value = |e| Ok::<_, Problem>(nearest_to_zero(&self.value_of::<Exact>(e, None)?));
+        let (x, y) = (value(a)?, value(b)?);
+        // A literal is always the second one.
+        Ok(Some(match a {
+            Expression::Number(_) => compare_floating(y, x).reverse(),
+            _ => compare_floating(x, y),
+        }))
     }
 
     fn condition(&self, c: &Condition) -> Result1<bool> {
@@ -714,7 +833,7 @@ impl Machine<'_> {
         })
     }
 
-    fn source<'a>(&'a self, operand: &'a Operand) -> Result1<Source<'a>> {
+    fn source<'b>(&'b self, operand: &'b Operand) -> Result1<Source<'b>> {
         Ok(match operand {
             Operand::Item(p) => Source::Item(&p.kind, &self.memory[self.range(p)?]),
             other => constant(other),

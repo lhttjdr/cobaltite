@@ -100,9 +100,9 @@ fn arithmetic() {
 
 #[test]
 fn numbers_of_bytes() {
-    let options = Options { dialect: Dialect::MicroFocus, ..Default::default() };
+    let options = Options::of(Dialect::MicroFocus);
     let data = "01 A PIC X(2) COMP-X.\n01 B PIC X(8) COMP-5.\n01 TT.\n 05 T PIC X OCCURS 3.";
-    let found = |procedure| found_with(data, procedure, options);
+    let found = |procedure| found_with(data, procedure, options.clone());
     assert_eq!(found("COMPUTE A = B + 1. DISPLAY T(A). MOVE 65535 TO A. MOVE 1 TO B."), [""; 0]);
     assert_eq!(found("MOVE 65536 TO A."), ["~65536 loses leading digits in A"]);
     assert_eq!(found("IF A = -1 OR B = -1 CONTINUE END-IF."), ["~A can never be equal to -1"]);
@@ -187,11 +187,11 @@ fn pointers() {
     check("SET PT TO X.", &["X is alphanumeric, so it cannot be moved to PT, which is a pointer"]);
     check("SET ADDRESS OF LK TO G.", &["G is a group, so it cannot be moved to ADDRESS OF LK, which is a pointer"]);
     check("SET PT TO N.", &["~N is numeric, which not all compilers can move to PT, which is a pointer"]);
-    let hitachi = Options { dialect: Dialect::Hitachi, ..Default::default() };
+    let hitachi = Options::of(Dialect::Hitachi);
     let data = "01 X PIC X.\n01 PT USAGE ADDRESS.";
-    assert_eq!(found_with(data, "COMPUTE PT = FUNCTION ADDR(X). COMPUTE PT = PT + 4.", hitachi), [""; 0]);
+    assert_eq!(found_with(data, "COMPUTE PT = FUNCTION ADDR(X). COMPUTE PT = PT + 4.", hitachi.clone()), [""; 0]);
     let text = "~PT is a pointer, which not all compilers can calculate with";
-    assert_eq!(found_with(data, "ADD 4 TO PT.", hitachi), [text]);
+    assert_eq!(found_with(data, "ADD 4 TO PT.", hitachi.clone()), [text]);
     check("COMPUTE PT = PT + 4.", &[text, text]);
     check("SET IX UP BY X.", &["X is alphanumeric, so it cannot be used in arithmetic"]);
 }

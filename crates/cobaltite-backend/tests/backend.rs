@@ -474,7 +474,7 @@ fn data_in_and_out_of_a_program() {
            DISPLAY R.
 ";
     let r = b.parse_text("t.cbl", text.to_string(), &ParserSettings::default()).unwrap();
-    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let s = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Ibm, ..Default::default() }).unwrap();
     let flow = &s.flows[0];
     let of = |p: &Place| r.text.chars().skip(p.start.unwrap()).take(p.end.unwrap() - p.start.unwrap()).collect::<String>();
     let found: Vec<_> = flow
@@ -520,7 +520,7 @@ fn semantics_of_types() {
            IF C STOP RUN.
 ";
     let r = b.parse_text("t.cbl", text.to_string(), &ParserSettings::default()).unwrap();
-    let s = b.semantics(r.parse_id, Dialect::Gc).unwrap();
+    let s = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Gc, ..Default::default() }).unwrap();
     assert!(s.messages.is_empty(), "{:?}", s.messages);
     let at = |name: &str| s.definitions.iter().position(|d| d.name == name).unwrap();
     let copies: Vec<_> = s.definitions.iter().filter_map(|d| Some((d.name.as_str(), d.copy_of?))).collect();
@@ -562,7 +562,7 @@ fn semantics_of_a_program_with_a_copybook() {
         ..Default::default()
     };
     let r = b.parse_text("t.cbl", text.to_string(), &settings).unwrap();
-    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let s = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Ibm, ..Default::default() }).unwrap();
 
     let rows: Vec<_> =
         s.layouts[0].rows.iter().map(|r| (r.depth, r.name.as_str(), r.offset, r.size, r.occurs)).collect();
@@ -621,7 +621,7 @@ fn semantics_of_a_program_with_a_copybook() {
     );
 
     b.release(r.parse_id);
-    assert!(b.semantics(r.parse_id, Dialect::Ibm).is_err());
+    assert!(b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Ibm, ..Default::default() }).is_err());
     let _ = std::fs::remove_dir_all(&dir);
 }
 

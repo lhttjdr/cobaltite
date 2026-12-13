@@ -1,0 +1,8 @@
+# What is different with 64 bits is in 使用の手引.
+name = "HITACHI64"
+extends = ["HITACHI"]
+
+[storage]
+address = 8
+index = 8
+procedure-pointer = 8

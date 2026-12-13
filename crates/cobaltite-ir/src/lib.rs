@@ -12,9 +12,11 @@
 
 mod calls;
 mod conditions;
+mod declaratives;
 mod files;
 mod functions;
 mod lower;
+mod nested;
 mod operands;
 mod rules;
 mod sorting;
@@ -53,6 +55,9 @@ pub struct Program {
     pub is_initial: bool,
     /// The names of what it is called with.
     pub parameters: Vec<String>,
+    /// Data which all programs with the same names for it share. Those of the
+    /// program which contains it are first, in the same order.
+    pub externals: Vec<External>,
     pub files: Vec<File>,
     /// Its own data, as it is when the program starts.
     pub memory: Vec<u8>,
@@ -64,13 +69,25 @@ pub struct Program {
     pub procedures: Vec<String>,
     /// The special register RETURN-CODE.
     pub return_code: Place,
+    /// The special register SORT-RETURN, if the program uses it.
+    pub sort_return: Option<Place>,
     pub rules: Rules,
 }
 
+/// An EXTERNAL record.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct External {
+    pub name: String,
+    pub size: usize,
+}
+
 /// A file.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct File {
     pub name: String,
+    /// It is that of a program around this one: how many programs further out,
+    /// and which of its files.
+    pub outer: Option<(usize, FileId)>,
     /// What it is assigned to: a text, or an item which has it.
     pub assigned: Operand,
     /// How its records are kept one after the other.
@@ -86,9 +103,23 @@ pub struct File {
     /// Gets the length of a record, and gives it.
     pub length: Option<Place>,
     pub status: Option<Place>,
+    /// Those which can be for it. The first one for its mode is taken.
+    pub declaratives: Vec<Declarative>,
 }
 
-#[derive(Debug)]
+/// USE AFTER ERROR: what is performed if there is an error for which the
+/// statement has no phrase.
+#[derive(Clone, Debug)]
+pub struct Declarative {
+    /// How the file has to be opened for it. `None` if this does not matter.
+    pub mode: Option<OpenMode>,
+    /// How many programs further out it is, if it is GLOBAL.
+    pub outer: usize,
+    pub first: BlockId,
+    pub last: ProcedureId,
+}
+
+#[derive(Clone, Debug)]
 pub struct Keyed {
     pub access: Access,
     /// RECORD KEY, and then those of ALTERNATE RECORD KEY. None if the file is
@@ -106,7 +137,7 @@ pub enum Reading {
     Key(usize),
 }
 
-/// A key of SORT: a part of the record.
+/// A key of SORT: a part of the record, or of an occurrence.
 #[derive(Debug)]
 pub struct SortKey {
     pub name: String,
@@ -175,7 +206,8 @@ pub enum Operation {
     /// Compares the first `length` bytes of a key.
     Start { file: FileId, key: usize, length: usize, relation: Start, handled: bool },
     /// SORT and MERGE: from here on records can be added to the work file.
-    SortBegin { file: FileId },
+    /// `after` is where the program goes on after the statement.
+    SortBegin { file: FileId, after: BlockId },
     /// USING: opens the file `from`, adds its records, and closes it. With
     /// `merges` for MERGE, they have to be in order.
     SortUsing { file: FileId, from: FileId, merges: Option<Rc<[SortKey]>> },
@@ -184,6 +216,9 @@ pub enum Operation {
     /// GIVING: writes all records to the file `to`.
     SortGiving { file: FileId, to: FileId },
     SortEnd { file: FileId },
+    /// SORT for a table: puts its occurrences in order, each of which has
+    /// `stride` bytes. The keys are parts of an occurrence.
+    SortTable { table: Place, stride: usize, keys: Rc<[SortKey]> },
     Release { file: FileId, record: Place },
     /// Fails if there are no more records.
     Return { file: FileId },
@@ -241,6 +276,13 @@ pub enum End {
     /// The end of a section or paragraph: back to where it was performed
     /// from, or on to what follows it.
     Return { procedure: ProcedureId, next: BlockId },
+    /// After an operation with a file: if that failed, in a way for which the
+    /// statement has no phrase, and there is one of [`File::declaratives`] for
+    /// it, performs that, and goes to `then`. If not, goes to `otherwise`.
+    Declare { file: FileId, then: BlockId, otherwise: BlockId },
+    /// After RELEASE and RETURN: goes to `next`, or if there is 16 in
+    /// SORT-RETURN, ends the SORT and goes on after it.
+    StopSort { file: FileId, next: BlockId },
     /// Goes to `then` when the program comes back, and to `otherwise` if it
     /// cannot be called. Without that it is an error.
     Call { program: Operand, arguments: Vec<Argument>, then: BlockId, otherwise: Option<BlockId> },
@@ -428,6 +470,12 @@ pub enum Area {
     Own,
     /// What the program was called with; an index into [`Program::parameters`].
     Parameter(usize),
+    /// An index into [`Program::externals`].
+    External(usize),
+    /// The memory of a program around this one: so many programs further out.
+    Outer(usize),
+    /// What a program around this one was called with.
+    OuterParameter(usize, usize),
 }
 
 /// A piece of memory.
@@ -443,7 +491,8 @@ pub struct Place {
     pub cut: Option<Box<Cut>>,
     /// Reference modification.
     pub part: Option<Box<Part>>,
-    /// The item it belongs to, in the items of the semantic model's program.
+    /// The item it belongs to, in the items of the semantic model's program
+    /// which has the area.
     /// `None` for indexes and what else is not declared as an item.
     pub item: Option<cobaltite_semantics::ItemId>,
 }
@@ -477,7 +526,7 @@ pub struct Part {
 #[derive(Clone, Debug)]
 pub enum Expression {
     Number(Decimal),
-    /// Is of [`Kind::Number`].
+    /// Is of [`Kind::Number`] or [`Kind::Floating`].
     Item(Place),
     /// In a [`Store`]: what was computed.
     Value(Form),

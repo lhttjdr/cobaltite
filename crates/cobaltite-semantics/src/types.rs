@@ -90,7 +90,7 @@ enum Lost {
     Digits,
 }
 
-pub(crate) fn check(model: &mut Model, dialect: Dialect) {
+pub(crate) fn check(model: &mut Model, rules: &Rules) {
     for id in 0..model.programs.len() {
         let p = &model.programs[id];
         let resolved = |r: &Reference| match r.outcome {
@@ -98,7 +98,7 @@ pub(crate) fn check(model: &mut Model, dialect: Dialect) {
             _ => None,
         };
         let targets = p.references.iter().filter_map(resolved).collect();
-        let mut c = Checker { model, targets, issues: Vec::new(), seen: HashSet::new(), comma: p.pictures.decimal_point_is_comma, dialect };
+        let mut c = Checker { model, targets, issues: Vec::new(), seen: HashSet::new(), comma: p.pictures.decimal_point_is_comma, rules };
         c.values(p);
         c.procedures(&p.node);
         let issues = c.issues;
@@ -113,7 +113,7 @@ struct Checker<'a> {
     seen: HashSet<(*const Tree, String)>,
     /// DECIMAL-POINT IS COMMA
     comma: bool,
-    dialect: Dialect,
+    rules: &'a Rules,
 }
 
 impl Kind {
@@ -512,9 +512,9 @@ impl Checker<'_> {
     }
 
     fn calculated_pointer(&mut self, node: &Rc<Tree>, o: &Operand) {
-        // Hitachi's COMPUTE (no other statement) sets and changes addresses.
+        // Only that statement can do it, if any.
         let is_computed = || std::iter::successors(node.parent(), |n| n.parent()).any(|n| n.is_node_named("computeStatement"));
-        if self.dialect.is_hitachi() && is_computed() {
+        if self.rules.compute_addresses == Some(true) && is_computed() {
             return;
         }
         self.report(Certainty::Remark, node, format!("{} is a pointer, which not all compilers can calculate with", o.text));

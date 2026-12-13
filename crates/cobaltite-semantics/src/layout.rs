@@ -2,14 +2,16 @@
 
 use std::collections::HashMap;
 
-use crate::storage::{size_of, sync_alignment};
+use cobaltite_rules::{Bits, Placing, Rules};
+
+use crate::storage::{size_of, sync_alignment, NoSize};
 use crate::syntax::{has_text, name_of};
 use crate::*;
 
-pub(crate) fn compute(p: &mut Program, dialect: Dialect) {
+pub(crate) fn compute(p: &mut Program, rules: &Rules) {
     let records: Vec<ItemId> =
         (0..p.items.len()).filter(|&i| p.items[i].parent.is_none() && p.items[i].level != 66).collect();
-    let mut l = Layouter { p, dialect, bits: HashMap::new(), table_alignment: 1 };
+    let mut l = Layouter { p, rules, bits: HashMap::new(), table_alignment: 1 };
     for r in records {
         l.place(r, Some(0), false);
     }
@@ -18,11 +20,11 @@ pub(crate) fn compute(p: &mut Program, dialect: Dialect) {
 
 struct Layouter<'a> {
     p: &'a mut Program,
-    dialect: Dialect,
+    rules: &'a Rules,
     /// Where in their first byte the USAGE BIT items start which do not start
     /// with it.
     bits: HashMap<ItemId, u64>,
-    /// For GnuCOBOL: what the occurrences of the group have to be aligned to.
+    /// For [`Placing::SlackInGroup`]: what the occurrences of the group have to be aligned to.
     table_alignment: u64,
 }
 
@@ -71,31 +73,34 @@ impl Layouter<'_> {
             self.p.issue(Certainty::Unsure, &node, text);
             return None;
         }
-        if item.picture.is_none() && !item.usage.is_self_describing() && node.has_child("pictureClause") {
+        if item.picture.is_none() && !item.usage.is_self_describing(self.rules) && node.has_child("pictureClause") {
             return None; // Reported when parsing the picture.
         }
-        let known = matches!(self.dialect, Dialect::Ibm | Dialect::GnuCobol) || self.dialect.is_fujitsu();
-        if item.synchronized && !known && sync_alignment(&item.usage, 8, self.dialect) > 1 {
+        if self.boundary(id).is_none() {
             let text = format!("where {name} is aligned depends on compiler settings (SYNCHRONIZED)");
             self.p.issue(Certainty::Unsure, &node, text);
             return None;
         }
         let item = &self.p.items[id];
-        match size_of(item.picture.as_ref(), &item.usage, item.sign, self.dialect) {
+        match size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules) {
             Ok(n) if item.utf32 && item.picture.as_ref().is_some_and(|p| p.is_national()) => Some(2 * n),
             Ok(n) => Some(n),
             Err(e) => {
-                let sure = self.p.gaps.is_empty() && !matches!(item.usage, Usage::Other(_));
+                let (is_wrong, text) = match e {
+                    NoSize::Wrong(t) => (true, t),
+                    NoSize::Unknown(t) => (false, t),
+                };
+                let sure = is_wrong && self.p.gaps.is_empty() && !matches!(item.usage, Usage::Other(_));
                 let certainty = if sure { Certainty::Sure } else { Certainty::Unsure };
-                self.p.issue(certainty, &node, format!("the length of {name} is not known: {e}"));
+                self.p.issue(certainty, &node, format!("the length of {name} is not known: {text}"));
                 None
             }
         }
     }
 
     fn group(&mut self, id: ItemId, start: Option<u64>, moves: bool) -> Option<u64> {
-        if self.dialect == Dialect::GnuCobol {
-            return self.group_of_gnucobol(id, start, moves);
+        if self.rules.storage.placing == Some(Placing::SlackInGroup) {
+            return self.group_with_slack_inside(id, start, moves);
         }
         let children = self.p.items[id].children.clone();
         let mut next = start;
@@ -152,7 +157,7 @@ impl Layouter<'_> {
     /// Slack bytes always go directly before the item which needs them, so
     /// within its group. Items which redefine others are not aligned, and bits
     /// do not share a byte.
-    fn group_of_gnucobol(&mut self, id: ItemId, start: Option<u64>, moves: bool) -> Option<u64> {
+    fn group_with_slack_inside(&mut self, id: ItemId, start: Option<u64>, moves: bool) -> Option<u64> {
         let mut next = start;
         let mut moves = moves;
         self.table_alignment = 1;
@@ -199,11 +204,16 @@ impl Layouter<'_> {
     /// byte, i.e. USAGE BIT without SYNCHRONIZED.
     fn packed_bits(&self, id: ItemId) -> Option<u64> {
         let item = &self.p.items[id];
+        let with_tables = match self.rules.storage.bit? {
+            Bits::Packed => true,
+            Bits::PackedExceptTables => false,
+            Bits::OwnBytes => return None,
+        };
         let packs = item.usage == Usage::Bit
             && !item.synchronized
             && !item.is_group()
-            && item.occurs.is_none_or(|o| o.max.is_some() && !o.variable && self.dialect.is_fujitsu())
-            && size_of(item.picture.as_ref(), &item.usage, item.sign, self.dialect).is_ok();
+            && item.occurs.is_none_or(|o| o.max.is_some() && !o.variable && with_tables)
+            && size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).is_ok();
         if packs { item.picture.as_ref().map(|p| p.positions as u64) } else { None }
     }
 
@@ -233,17 +243,27 @@ impl Layouter<'_> {
     }
 
     fn alignment(&self, id: ItemId) -> u64 {
+        self.boundary(id).unwrap_or(1)
+    }
+
+    /// What the item is aligned to; `None` if the rules do not tell.
+    fn boundary(&self, id: ItemId) -> Option<u64> {
         let item = &self.p.items[id];
         if !item.synchronized {
-            return 1;
+            return Some(1);
         }
-        // GnuCOBOL ignores the clause of a group.
-        if self.dialect == Dialect::GnuCobol && !item.synchronized_itself {
-            return 1;
+        if !item.synchronized_itself {
+            match self.rules.storage.sync.inherited {
+                Some(true) => {}
+                Some(false) => return Some(1),
+                None => return None,
+            }
         }
-        size_of(item.picture.as_ref(), &item.usage, item.sign, self.dialect)
-            .map(|s| sync_alignment(&item.usage, s, self.dialect))
-            .unwrap_or(1)
+        match size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules) {
+            // Without slack bytes it does not matter how they are placed.
+            Ok(size) => sync_alignment(&item.usage, size, self.rules).filter(|&a| a == 1 || self.rules.storage.placing.is_some()),
+            Err(_) => Some(1), // That is reported by itself.
+        }
     }
 
     /// Slack bytes needed by the first item of a group go before the group.

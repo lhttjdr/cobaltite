@@ -13,8 +13,8 @@ fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>,
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { dialect, ..Default::default() });
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { dialect, utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options::of(dialect));
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { rules: cobaltite_semantics::Rules::of(dialect), utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// What it displays, and then what is wrong, if anything.
@@ -158,6 +158,253 @@ fn areas_of_relative_files_and_sort() {
     assert_eq!(shown, "aaqq\n00\ncccc\nbbpp\nend\nend\n");
 }
 
+/// After CLOSE the declarative for the mode is still for the file. For IBM
+/// there is none, so the program ends with an error.
+#[test]
+fn declaratives_of_closed_files() {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-d", std::process::id()));
+    let text = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT A ASSIGN TO '{}'.\nDATA DIVISION.\nFILE SECTION.\nFD A.\n01 AR PIC X(4).\nPROCEDURE DIVISION.\n\
+        DECLARATIVES.\nDI SECTION. USE AFTER ERROR PROCEDURE ON INPUT. DISPLAY 'INPUT'.\n\
+        DO1 SECTION. USE AFTER ERROR PROCEDURE ON OUTPUT. DISPLAY 'OUTPUT'.\nEND DECLARATIVES.\nMAIN SECTION.\n\
+        OPEN OUTPUT A OPEN INPUT A WRITE AR FROM 'a' DISPLAY 'ON' CLOSE A CLOSE A.",
+        file.display()
+    );
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), "OUTPUT\nON\nOUTPUT\n");
+    assert_eq!(outcome(&text, Dialect::Ibm, b""), format!("OUTPUT\nON\nclosing A ({}) failed with the status 42", file.display()));
+    std::fs::remove_file(&file).unwrap();
+}
+
+const FLOATS: &str = "01 F COMP-1.\n01 F2 COMP-1 VALUE 1.1.\n01 D COMP-2.\n01 B REDEFINES D PIC 9(18) COMP-5.\n01 D2 COMP-2.\n\
+    01 N PIC S9(5)V999.\n01 I PIC 9(3).\n01 E PIC -(5)9.99.\n01 J PIC S99.\n01 BIG PIC 9(30) VALUE 1000000000000000000000000000.\n\
+    01 X PIC X(8).\n01 G. 02 GF COMP-1. 02 GD COMP-2 VALUE 1.5.";
+
+/// Binary floating point. Nearly all of these numbers are a little less than
+/// what they should be, as a decimal number is not rounded for them.
+#[test]
+fn floating_point() {
+    let check = |statements: &str, expected: &str| {
+        assert_eq!(outcome(&source(FLOATS, statements), Dialect::GnuCobol, b""), expected, "{statements}");
+    };
+    check("DISPLAY F ' ' D ' ' F2 ' ' GD.", "0 0 1.1 1.5\n");
+    check("MOVE 0.1 TO F D DISPLAY F ' ' D MOVE 123456789 TO F D DISPLAY F ' ' D.", "0.1 0.09999999999999999\n1.2345679E+08 123456789\n");
+    check("COMPUTE D = 2 / 3 MOVE D TO N I E DISPLAY N I E COMPUTE N ROUNDED = D DISPLAY N.", "+00000.666000     0.66\n+00000.667\n");
+    check("MOVE F2 TO D DISPLAY D ADD 1 TO F2 DISPLAY F2 COMPUTE D = D + 0.1 DISPLAY D.", "1.100000023841858\n2.0999999\n1.200000023841858\n");
+    check("PERFORM VARYING D FROM 0 BY 0.1 UNTIL D > 0.3 DISPLAY D END-PERFORM.", "0\n0.09999999999999999\n0.2\n0.2999999999999999\n");
+    check("MOVE -2.5 TO D MOVE D TO J DISPLAY J COMPUTE J ROUNDED = D DISPLAY J SUBTRACT D FROM 1 GIVING D2 DISPLAY D2.", "-02\n-03\n3.5\n");
+    check("INITIALIZE G REPLACING NUMERIC BY 2.5 DISPLAY GF GD INITIALIZE G DISPLAY GF GD.", "2.52.5\n00\n");
+    // What is too large.
+    check("MOVE 150 TO D MOVE 7 TO J COMPUTE J = D ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY J.", "SIZE\n+07\n");
+    check("MOVE 7 TO F COMPUTE F = BIG * BIG ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY F.", "SIZE\n7\n");
+    check("COMPUTE F = BIG * BIG.", "a number is too large for COMP-1 or COMP-2");
+    check("COMPUTE F = 1 / BIG / BIG DISPLAY F.", "0\n");
+    check("MOVE HIGH-VALUES TO G DISPLAY GD.", "GD does not have a valid number in it, but X\"FFFFFFFFFFFFFFFF\"");
+}
+
+/// A number in floating point does not have to be the same as another one.
+/// It has to if that has no decimals, or is computed.
+#[test]
+fn comparing_floating_point() {
+    let is = |condition: &str, expected: bool| {
+        let text = format!(
+            "MOVE 1 TO D D2 N I MOVE 1.1 TO F ADD 100000000 TO B IF {condition} DISPLAY 'YES' ELSE DISPLAY 'NO'."
+        );
+        assert_eq!(outcome(&source(FLOATS, &text), Dialect::GnuCobol, b""), if expected { "YES\n" } else { "NO\n" }, "{condition}");
+    };
+    for (other, is_same) in [("D2", true), ("N", true), ("1.0", true), ("1", false), ("I", false), ("(D2 + 0)", false)] {
+        is(&format!("D = {other}"), is_same);
+        is(&format!("{other} = D"), is_same);
+        is(&format!("D > {other}"), !is_same);
+        is(&format!("D < {other}"), false);
+        is(&format!("{other} < D"), !is_same);
+    }
+    is("F = 1.1", true);
+    is("F = F2", true);
+    is("F POSITIVE AND D NOT NEGATIVE AND GF = ZERO", true);
+}
+
+#[test]
+fn what_floating_point_cannot_do() {
+    let refused = |statement: &str, expected: &str| {
+        let errors = lowered(&source(FLOATS, statement), Dialect::GnuCobol).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{statement}: {errors:?}");
+    };
+    refused("MOVE D TO X.", "not supported: this MOVE to X");
+    refused("MOVE X TO D.", "not supported: this MOVE to D");
+    refused("MOVE G TO D.", "not supported: this MOVE to D");
+    refused("MOVE SPACES TO D.", "not supported: this MOVE to D");
+    refused("COMPUTE D ROUNDED = 1 / 3.", "not supported: ROUNDED for D");
+    refused("DIVIDE D BY 3 GIVING I REMAINDER J.", "not supported: REMAINDER in floating point");
+    refused("COMPUTE I = FUNCTION MAX(D 1).", "not supported: a function of D");
+    refused("IF D NUMERIC DISPLAY 'NO'.", "not supported: a class condition for D");
+    refused("IF D = X DISPLAY 'NO'.", "only an integer with USAGE DISPLAY can be compared with characters");
+    refused("ACCEPT D.", "not supported: ACCEPT for D");
+    refused("STRING D DELIMITED SIZE INTO X.", "D has to be an integer with USAGE DISPLAY here");
+    refused("DISPLAY D(1:2).", "D has no characters to take a part of");
+    let errors = lowered(&source(FLOATS, "DISPLAY D."), Dialect::Ibm).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: D has USAGE Double")), "{errors:?}");
+}
+
+/// GLOBAL files and declaratives, with files whose names start with `@`.
+const GLOBAL_FILES: &str = r#"IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT A ASSIGN TO "@a" STATUS S.
+SELECT B ASSIGN TO "@b".
+DATA DIVISION.
+FILE SECTION.
+FD A GLOBAL.
+01 AR PIC X(3).
+FD B GLOBAL.
+01 BR PIC X(3).
+WORKING-STORAGE SECTION.
+01 S PIC XX GLOBAL VALUE "--".
+PROCEDURE DIVISION.
+DECLARATIVES.
+D1 SECTION. USE GLOBAL AFTER ERROR PROCEDURE ON A. DISPLAY "dA " S.
+D2 SECTION. USE AFTER ERROR PROCEDURE ON B. DISPLAY "dB ".
+D3 SECTION. USE GLOBAL AFTER ERROR PROCEDURE ON INPUT. DISPLAY "dI " S.
+END DECLARATIVES.
+MAIN SECTION.
+  CALL "N1". DISPLAY "back " AR S. 
+  OPEN INPUT A. DISPLAY S. READ A AT END DISPLAY "main end". OPEN INPUT B.
+  STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. N1.
+PROCEDURE DIVISION.
+DECLARATIVES.
+D2 SECTION. USE GLOBAL AFTER ERROR PROCEDURE ON OUTPUT. DISPLAY "n1 dO " S.
+END DECLARATIVES.
+MAIN SECTION.
+  OPEN OUTPUT A. MOVE "abc" TO AR. WRITE AR. CLOSE A.
+  OPEN INPUT A. READ A. DISPLAY AR. READ A AT END DISPLAY "end" END-READ. READ A. CLOSE A. CLOSE A.
+  CALL "N2". DISPLAY "n1". GOBACK.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. N2.
+PROCEDURE DIVISION.
+MAIN SECTION.
+  OPEN OUTPUT B. OPEN OUTPUT B. DISPLAY "after b". CLOSE B. OPEN INPUT B. CLOSE B.
+  READ B. OPEN INPUT A.
+END PROGRAM N2.
+END PROGRAM N1.
+END PROGRAM M.
+"#;
+
+/// A declarative for the file goes before the one for the mode, even if that
+/// is further in. For IBM it is the other way round.
+#[test]
+fn global_files() {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-g", std::process::id()));
+    let text = GLOBAL_FILES.replace('@', &file.display().to_string());
+    let both = "abc\nend\ndA 46\ndA 42\nn1 dO 42\nafter b\n";
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), format!("{both}dI 42\nn1\nback abc00\ndA 41\n41\n"));
+    let ibm = format!("{both}reading B ({}b) failed with the status 47", file.display());
+    assert_eq!(outcome(&text, Dialect::Ibm, b""), ibm);
+    let text = text.replace("ON OUTPUT. DISPLAY", "ON INPUT. DISPLAY").replace("  OPEN OUTPUT A.", "  OPEN INPUT A.");
+    for (dialect, expected) in [(Dialect::GnuCobol, "dA 35\n"), (Dialect::Ibm, "n1 dO 35\n")] {
+        std::fs::remove_file(format!("{}a", file.display())).unwrap();
+        assert!(outcome(&text, dialect, b"").starts_with(expected));
+        std::fs::write(format!("{}a", file.display()), "").unwrap();
+    }
+    for name in ["a", "b"] {
+        std::fs::remove_file(format!("{}{name}", file.display())).unwrap();
+    }
+}
+
+/// Data which is shared by name, and the special registers.
+const EXTERNAL: &str = r#"IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I1. 02 E PIC X OCCURS 3 INDEXED BY IX.
+01 E1 EXTERNAL. 02 F1 PIC 9(2). 02 T1 PIC X OCCURS 2 INDEXED BY J. 88 IS-A VALUE 'a'.
+01 R1 REDEFINES E1 PIC X(4).
+01 E2 EXTERNAL PIC X(4).
+01 OTHR EXTERNAL PIC X(2).
+PROCEDURE DIVISION.
+IF E2 = LOW-VALUES DISPLAY 'low'. SET IX TO IX DISPLAY IX J.
+MOVE 4 TO RETURN-CODE SORT-RETURN. CALL 'IN1'. DISPLAY RETURN-CODE SORT-RETURN.
+MOVE 5 TO F1 MOVE 'a' TO T1(2) MOVE 'z' TO T1(1) MOVE 'wxyz' TO E2 MOVE 'pq' TO OTHR.
+CALL 'S'. CANCEL 'S'. CALL 'S'. DISPLAY R1 E2 OTHR.
+CALL 'S2'.
+STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+PROCEDURE DIVISION.
+DISPLAY RETURN-CODE SORT-RETURN. ADD 1 TO RETURN-CODE SORT-RETURN.
+END PROGRAM IN1.
+END PROGRAM T.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9 VALUE 1.
+01 e1 EXTERNAL. 02 F1 PIC 9(2). 02 T1 PIC X OCCURS 2 INDEXED BY J. 88 IS-A VALUE 'a'.
+01 E2 EXTERNAL. 02 HALF PIC X(2). 02 OTHERHALF PIC X(2).
+01 OTHR PIC X(2) EXTERNAL.
+PROCEDURE DIVISION.
+DISPLAY K F1 HALF OTHR. IF IS-A(2) AND NOT IS-A(1) DISPLAY 'a'. ADD 1 TO K F1. MOVE 'H' TO OTHERHALF.
+MOVE 'ot' TO OTHR.
+END PROGRAM S.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S2.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E2 EXTERNAL PIC X(3).
+PROCEDURE DIVISION.
+DISPLAY E2.
+END PROGRAM S2.
+"#;
+
+#[test]
+fn external_data() {
+    let shared = "105wxpq\na\n106wxot\na\n07zawxH ot\n";
+    let gnucobol = format!("low\n+000000001+000000001\n+000000004+000000000\n+000000005+000000004\n{shared}wxH\n");
+    assert_eq!(outcome(EXTERNAL, Dialect::GnuCobol, b""), gnucobol);
+    // A VALUE is not used, and the case of the names does not matter.
+    let text = EXTERNAL.replace("E2 EXTERNAL PIC X(4)", "E2 EXTERNAL PIC X(4) VALUE 'abcd'");
+    let text = text.replace("01 OTHR PIC X(2) EXTERNAL", "01 OTHR PIC X(2) EXTERNAL AS 'Othr'");
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), gnucobol);
+    assert_eq!(lowered(&text, Dialect::Ibm).unwrap_err()[0], "not supported: VALUE in an EXTERNAL record");
+    let wrong = "the EXTERNAL record E2 has 3 bytes in S2, but 4 bytes in the program before";
+    let ibm = format!("low\n+0000000000+0000000000\n+0004+0004\n+0005+0005\n{shared}{wrong}");
+    assert_eq!(outcome(EXTERNAL, Dialect::Ibm, b""), ibm);
+    let text = EXTERNAL.replace("PIC X(3).", "PIC X(5).");
+    assert!(outcome(&text, Dialect::GnuCobol, b"").ends_with("E2 has 5 bytes in S2, but 4 bytes in the program before"));
+}
+
+/// SORT leaves out files which it cannot open. For IBM that is an error.
+#[test]
+fn sorting_without_files() {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-s", std::process::id()));
+    let text = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT A ASSIGN TO '{0}'.\nSELECT B ASSIGN TO '{0}.none' STATUS S.\nSELECT C ASSIGN TO '{0}.none/c'.\nSELECT W ASSIGN TO 'w'.\n\
+        DATA DIVISION.\nFILE SECTION.\nFD A.\n01 AR PIC X.\nFD B.\n01 BR PIC X.\nFD C.\n01 CR PIC X.\nSD W.\n01 WR PIC X.\n\
+        WORKING-STORAGE SECTION.\n01 S PIC XX VALUE '--'.\n01 U. 02 T PIC X OCCURS 2 VALUE 'a'.\n\
+        PROCEDURE DIVISION.\nMAIN SECTION.\n\
+        OPEN OUTPUT A WRITE AR FROM 'b' WRITE AR FROM 'a' CLOSE A MOVE 5 TO SORT-RETURN SORT T ASCENDING DISPLAY SORT-RETURN\n\
+        SORT W ASCENDING WR USING A OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN\n\
+        SORT W ASCENDING WR USING B A OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN S\n\
+        SORT W ASCENDING WR USING A GIVING C A DISPLAY SORT-RETURN\n\
+        SORT W ASCENDING WR INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP DISPLAY SORT-RETURN STOP RUN.\n\
+        INP SECTION. MOVE 16 TO SORT-RETURN RELEASE WR FROM 'x' RELEASE WR FROM 'y'.\n\
+        OUTP SECTION. PERFORM 2 TIMES RETURN W AT END CONTINUE NOT AT END DISPLAY WR END-RETURN END-PERFORM DISPLAY SORT-RETURN.\n",
+        file.display()
+    );
+    let expected = "+000000005\na\nb\n+000000000\n+000000000\na\nb\n+000000016\n+000000016--\n+000000016\nx\ny\n+000000016\n+000000016\n";
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), expected);
+    assert_eq!(std::fs::read(&file).unwrap(), b"ab");
+    let expected = "+0005\na\nb\n+0005\n+0000\nopening B for SORT failed with the status 35";
+    assert_eq!(outcome(&text, Dialect::Ibm, b""), expected);
+    std::fs::remove_file(&file).unwrap();
+}
+
 #[test]
 fn files() {
     let folder = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}", std::process::id()));
@@ -185,4 +432,16 @@ fn files() {
     assert_eq!(c, b"aa\nbbcc\n");
     // "aa\n", "bbc", and "c\n" with what was in its place before.
     assert_eq!(shown, "44\nabcz3\nabcd4\n39\n00c\nc\n");
+}
+
+#[test]
+fn functions_of_floats() {
+    for wrong in ["SUM(F(ALL))", "SQRT(F(1) + 1)", "ORD(FUNCTION CHAR(F(1)))"] {
+        let text = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 G. 02 F COMP-2 OCCURS 3 VALUE 1.5.\n01 N PIC 9.\nPROCEDURE DIVISION.\nCOMPUTE N = FUNCTION {wrong}.\n"
+        );
+        let errors = lowered(&text, Dialect::GnuCobol).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("in floating point")), "{errors:?}");
+    }
 }

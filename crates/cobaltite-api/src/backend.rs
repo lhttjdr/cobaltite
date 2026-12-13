@@ -37,7 +37,7 @@ pub trait Backend: Send + Sync {
     fn query_xpath(&self, parse_id: ParseId, xpath: &str) -> Result<QueryResult, ApiError>;
 
     /// Resolve the names and work out the record layouts of a retained parse.
-    fn semantics(&self, _parse_id: ParseId, _dialect: Dialect) -> Result<Semantics, ApiError> {
+    fn semantics(&self, _parse_id: ParseId, _settings: &ParserSettings) -> Result<Semantics, ApiError> {
         Err(ApiError::new("semantic analysis is not supported by this backend"))
     }
 

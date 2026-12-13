@@ -8,10 +8,12 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cobaltite_cli::{files, report, semantic};
 use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops};
+use cobaltite_semantics::Rules;
 
 const USAGE: &str = "\
 Usage: cobaltite <command> [options] <arguments>
@@ -106,6 +108,10 @@ Options for all commands:
                                    IBM:4.2 to IBM:6.4, MF:1 to MF:21 (the
                                    levels of MFLEVEL) and FUJITSU:10.2 to :13.
                                    The command dialects lists them.
+  --rules <names>                  Rules to use instead of those of the
+                                   dialect, separated by commas: rule files
+                                   (.toml), or built-in ones such as GC and
+                                   GC+MF. Later ones win.
   --strict                         Warn about syntax which the dialect does not
                                    have, and names which are its reserved
                                    words, as far as known. For check these are
@@ -145,8 +151,8 @@ struct Options {
     count: bool,
     expected: Option<PathBuf>,
     hash: bool,
-    /// For the storage rules.
-    dialect: cobaltite_semantics::Dialect,
+    /// Of the compiler, or of the nearest one if its own are not known.
+    rules: Arc<Rules>,
     /// Whether these are those of the compiler itself.
     storage_known: bool,
     /// For the syntax.
@@ -167,14 +173,15 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         count: false,
         expected: None,
         hash: true,
-        dialect: Default::default(),
+        rules: Rules::of(Default::default()),
         storage_known: true,
         syntax: Dialect::from_name("IBM").expect("a known dialect"),
         strict: false,
         words: Default::default(),
         args: Vec::new(),
     };
-    let mut storage = Some(o.dialect);
+    let mut storage = Some(cobaltite_semantics::Dialect::default());
+    let (mut rules, mut has_syntax): (Vec<String>, bool) = (Vec::new(), false);
     let mut i = 0;
     let value = |i: &mut usize, name: &str| -> Result<String, String> {
         *i += 1;
@@ -220,6 +227,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--dialect" => {
                 let v = value(&mut i, a)?;
                 let v = v.to_uppercase();
+                has_syntax = true;
                 o.syntax = Dialect::from_name(v.strip_suffix("64").unwrap_or(&v)).ok_or_else(|| {
                     let known = cobaltite_parser::DIALECTS.iter().flat_map(|d| d.all_versions()).map(|d| d.full_name());
                     let known: Vec<String> = known.collect();
@@ -237,6 +245,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     _ => None,
                 };
             }
+            "--rules" => rules.extend(value(&mut i, a)?.split(',').map(|r| r.trim().to_string())),
             "--strict" => o.strict = true,
             "--no-hash" => o.hash = false,
             _ if a.starts_with('-') && a.len() > 1 => return Err(format!("Unknown option: {}", a)),
@@ -245,11 +254,19 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         i += 1;
     }
     o.storage_known = storage.is_some();
-    o.dialect = storage.unwrap_or(match o.syntax.name {
+    o.rules = Rules::of(storage.unwrap_or(match o.syntax.name {
         // The nearest: these have COMP-X and the like.
         "ACU" | "RM" => cobaltite_semantics::Dialect::MicroFocus,
         _ => cobaltite_semantics::Dialect::Ibm,
-    });
+    }));
+    if !rules.is_empty() {
+        let all = Rules::load(&rules, Path::new("")).map_err(|e| e.to_string())?;
+        if let Some(s) = all.syntax.as_ref().filter(|_| !has_syntax) {
+            o.syntax = Dialect::from_name(s).ok_or_else(|| format!("{}: unknown syntax {s}", all.name))?;
+        }
+        o.rules = Arc::new(all);
+        o.storage_known = true;
+    }
     Ok(o)
 }
 
@@ -543,7 +560,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 continue;
             }
         };
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { dialect: o.dialect, initialized: o.syntax.name == "GC", ..Default::default() });
+        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: false });
         let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
         let text = match show {
             Show::Layout => each(semantic::layout),
@@ -709,8 +726,8 @@ fn cmd_run(o: &Options, execute: bool) -> ExitCode {
             code = 1;
             continue;
         }
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { dialect: o.dialect, ..Default::default() });
-        match cobaltite_ir::lower(&model, cobaltite_ir::Options { dialect: o.dialect, utf8 }) {
+        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), ..Default::default() });
+        match cobaltite_ir::lower(&model, cobaltite_ir::Options { rules: o.rules.clone(), utf8 }) {
             Ok(programs) => {
                 sources.extend(programs.iter().map(|_| file));
                 lowered.push(programs);

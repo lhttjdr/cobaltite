@@ -1,11 +1,14 @@
 //! Compares record layouts for GnuCOBOL with where its programs have the data.
 //!
 //!     cargo run --release -p cobaltite-semantics --example compare_layouts -- \
-//!         [--cobc <path>] [--seed <n>] [--programs <n>]
+//!         [--cobc <path>] [--seed <n>] [--programs <n>] [--std <name>] [--rules <names>]
 //!
 //! The first program has an item of each kind in a record of its own. The others
 //! have random records with groups, tables, REDEFINES and SYNCHRONIZED. Each is
 //! compiled and executed, and tells the address and length of all its items.
+//!
+//! `--std ibm --rules GC,GC+IBM` compares other rules with what cobc does with
+//! `-std=ibm`.
 //!
 //! Without `--cobc`, `cobc` has to be on the path. On Windows it may need
 //! `COB_CONFIG_DIR` as well.
@@ -14,9 +17,10 @@ use std::collections::HashMap;
 use std::fmt::Write;
 use std::path::Path;
 use std::process::{Command, ExitCode};
+use std::sync::Arc;
 
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
-use cobaltite_semantics::{analyze, Dialect, Options};
+use cobaltite_semantics::{analyze, Options, Rules};
 
 const KINDS: &[&str] = &[
     "PIC X", "PIC X(3)", "PIC 9(5)", "PIC S9(5) SIGN LEADING SEPARATE", "PIC ZZ,ZZ9.99", "PIC N(3)", "PIC 1(9)",
@@ -46,14 +50,19 @@ impl Random {
     }
 }
 
-#[derive(Default)]
-struct Records {
+struct Records<'a> {
+    /// Those of [`KINDS`] which the compiler has.
+    all: &'a [&'static str],
     data: String,
     /// Each with its record, and the number of subscripts it needs.
     items: Vec<(String, String, usize)>,
 }
 
-impl Records {
+impl<'a> Records<'a> {
+    fn new(all: &'a [&'static str]) -> Records<'a> {
+        Records { all, data: String::new(), items: Vec::new() }
+    }
+
     fn name(&mut self, record: Option<&str>, subscripts: usize) -> String {
         let name = format!("I{}", self.items.len());
         self.items.push((name.clone(), record.unwrap_or(&name).to_string(), subscripts));
@@ -61,7 +70,7 @@ impl Records {
     }
 
     fn kinds(&mut self) {
-        for kind in KINDS {
+        for kind in self.all {
             for sync in ["", " SYNC"] {
                 let record = self.name(None, 0);
                 let [a, b, c] = [(); 3].map(|_| self.name(Some(&record), 0));
@@ -90,7 +99,7 @@ impl Records {
             }
             let group = level < 5 && r.one_in(3);
             if !group {
-                write!(self.data, " {}", KINDS[r.below(KINDS.len() as u64) as usize]).unwrap();
+                write!(self.data, " {}", self.all[r.below(self.all.len() as u64) as usize]).unwrap();
             }
             if r.one_in(if group { 8 } else { 2 }) {
                 self.data.push_str(" SYNC");
@@ -132,11 +141,11 @@ impl Records {
 }
 
 /// The offset and length of each item, by its name.
-fn run(cobc: &str, folder: &Path, source: &str) -> Result<HashMap<String, (u64, u64)>, String> {
+fn run(cobc: &str, std: &str, folder: &Path, source: &str) -> Result<HashMap<String, (u64, u64)>, String> {
     std::fs::write(folder.join("p.cob"), source).map_err(|e| e.to_string())?;
     let program = folder.join(format!("p{}", std::env::consts::EXE_SUFFIX));
     let compiled = Command::new(cobc)
-        .args(["-x", "-free", "-w", "-flarger-redefines=ok", "-o"])
+        .args(["-x", "-free", "-w", "-flarger-redefines=ok", &format!("-std={std}"), "-o"])
         .arg(&program)
         .arg("p.cob")
         .current_dir(folder)
@@ -163,30 +172,49 @@ fn run(cobc: &str, folder: &Path, source: &str) -> Result<HashMap<String, (u64, 
 fn main() -> ExitCode {
     let mut cobc = "cobc".to_string();
     let (mut seed, mut programs) = (1u64, 10u64);
+    let (mut std, mut rules) = ("default".to_string(), "GC".to_string());
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         let v = args.next().unwrap_or_else(|| panic!("missing value for {a}"));
         match a.as_str() {
             "--cobc" => cobc = v,
             "--seed" => seed = v.parse().expect("a number"),
+            "--std" => std = v,
+            "--rules" => rules = v,
             "--programs" => programs = v.parse().expect("a number"),
             _ => panic!("unknown option: {a}"),
         }
     }
+    let names: Vec<String> = rules.split(',').map(String::from).collect();
+    let options = Options { rules: Arc::new(Rules::load(&names, Path::new("")).unwrap()), ..Default::default() };
     let folder = std::env::temp_dir().join(format!("cobaltite-layouts-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("a folder for the programs");
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     let mut random = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+    // With another -std, cobc does not have all usages.
+    let mut kinds = Vec::new();
+    for &kind in KINDS {
+        let mut one = Records::new(&[]);
+        one.data = format!("01 X {kind}.\n");
+        match run(&cobc, &std, &folder, &one.program()) {
+            Ok(_) => kinds.push(kind),
+            Err(_) => println!("left out, as it does not compile: {kind}"),
+        }
+    }
+    if kinds.is_empty() {
+        println!("nothing compiles with {cobc}");
+        return ExitCode::from(2);
+    }
     let (mut compared, mut different) = (0, 0);
     for n in 0..=programs {
-        let mut records = Records::default();
+        let mut records = Records::new(&kinds);
         if n == 0 {
             records.kinds();
         } else {
             (0..40).for_each(|_| records.record(&mut random));
         }
         let source = records.program();
-        let theirs = match run(&cobc, &folder, &source) {
+        let theirs = match run(&cobc, &std, &folder, &source) {
             Ok(t) => t,
             Err(e) => {
                 println!("program {n}: {e}\n{source}");
@@ -195,7 +223,7 @@ fn main() -> ExitCode {
         };
         let results = parser.parse_string(&source);
         assert!(results.valid, "program {n}: {:?}", results.errors);
-        let model = analyze(&results.tree.unwrap(), Options { dialect: Dialect::GnuCobol, ..Default::default() });
+        let model = analyze(&results.tree.unwrap(), options.clone());
         let program = &model.programs[0];
         for (name, record, _) in &records.items {
             let id = (0..program.items.len()).find(|&i| program.items[i].name.as_deref() == Some(name.as_str()));

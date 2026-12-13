@@ -1,46 +1,9 @@
-//! How much storage elementary items take, per compiler.
-//!
-//! IBM: Enterprise COBOL for z/OS Language Reference, "USAGE clause" and
-//! "SYNCHRONIZED clause". Micro Focus: its defaults, i.e. byte-granular
-//! binary items (NOIBMCOMP). Fujitsu: NetCOBOL's COBOL文法書 (B1WD-1361),
-//! 1.3.5 and 5.4.12 to 5.4.15, with its defaults BINARY(WORD) and SYNC(FJ).
-//! Hitachi: COBOL2002 言語 拡張仕様編 (address items, COMP-X, USAGE BIT) and
-//! 使用の手引 (what is different with 64 bits). GnuCOBOL: what cobc 3.2 does with
-//! its default configuration, see the example `compare_layouts`.
+//! How much storage elementary items take. The numbers are in the rules of each
+//! compiler, see `cobaltite-rules`.
+
+use cobaltite_rules::{Alignment, Rules, Sizes, UsageSize};
 
 use crate::picture::{Category, Picture};
-
-/// The compiler whose rules apply.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Dialect {
-    /// IBM Enterprise COBOL for z/OS, 31-bit addressing.
-    #[default]
-    Ibm,
-    MicroFocus,
-    /// Fujitsu NetCOBOL, 32-bit.
-    Fujitsu,
-    Fujitsu64,
-    /// Hitachi COBOL2002, 32-bit.
-    Hitachi,
-    Hitachi64,
-    /// GnuCOBOL with `-std=default`, 64-bit.
-    GnuCobol,
-}
-
-impl Dialect {
-    pub fn is_fujitsu(self) -> bool {
-        matches!(self, Dialect::Fujitsu | Dialect::Fujitsu64)
-    }
-
-    pub fn is_hitachi(self) -> bool {
-        matches!(self, Dialect::Hitachi | Dialect::Hitachi64)
-    }
-
-    /// The bytes of pointers, index items and the like.
-    fn address_size(self) -> u64 {
-        if matches!(self, Dialect::Fujitsu64 | Dialect::Hitachi64 | Dialect::GnuCobol) { 8 } else { 4 }
-    }
-}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Usage {
@@ -94,32 +57,18 @@ impl Usage {
         }
     }
 
-    /// Usages which go without a picture.
-    pub fn is_self_describing(&self) -> bool {
-        matches!(
-            self,
+    /// Whether it goes without a picture.
+    pub fn is_self_describing(&self, rules: &Rules) -> bool {
+        match self {
             Usage::Float
-                | Usage::Double
-                | Usage::Index
-                | Usage::Pointer
-                | Usage::ProcedurePointer
-                | Usage::ObjectReference
-        ) || self.fixed_size().is_some()
-    }
-
-    /// The bytes of the less common usages whose name tells their size.
-    fn fixed_size(&self) -> Option<u64> {
-        let Usage::Other(text) = self else { return None };
-        Some(match text.split_whitespace().next()? {
-            "BINARY-CHAR" => 1,
-            "BINARY-SHORT" | "SIGNED-SHORT" | "UNSIGNED-SHORT" | "NATIVE-2" => 2,
-            "BINARY-LONG" | "BINARY-INT" | "SIGNED-INT" | "UNSIGNED-INT" | "NATIVE-4" => 4,
-            "FLOAT" | "FLOAT-SHORT" | "FLOAT-BINARY-32" | "POINTER-32" => 4,
-            "BINARY-DOUBLE" | "BINARY-LONG-LONG" | "NATIVE-8" => 8,
-            "DOUBLE" | "FLOAT-LONG" | "FLOAT-BINARY-64" | "FLOAT-DECIMAL-16" => 8,
-            "FLOAT-BINARY-128" | "FLOAT-DECIMAL-34" => 16,
-            _ => return None,
-        })
+            | Usage::Double
+            | Usage::Index
+            | Usage::Pointer
+            | Usage::ProcedurePointer
+            | Usage::ObjectReference => true,
+            Usage::Other(text) => matches!(rules.storage.usage(first_word(text)), Some(UsageSize::Bytes(_))),
+            _ => false,
+        }
     }
 }
 
@@ -129,156 +78,123 @@ pub struct Sign {
     pub separate: bool,
 }
 
+fn first_word(text: &str) -> &str {
+    text.split_whitespace().next().unwrap_or_default()
+}
+
+/// Why an item has no size.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum NoSize {
+    /// The compiler does not have such items.
+    Wrong(String),
+    /// The rules do not tell.
+    Unknown(String),
+}
+
 /// Bytes taken by one elementary item, or why that cannot be told.
-pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, dialect: Dialect) -> Result<u64, String> {
-    let gnu = dialect == Dialect::GnuCobol;
+pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rules: &Rules) -> Result<u64, NoSize> {
+    let s = &rules.storage;
+    let unknown = |what: &str| NoSize::Unknown(format!("the rules of {} do not tell the size of {what}", rules.name));
+    let wrong = |text: String| Err(NoSize::Wrong(text));
+    let mut special = None;
     match usage {
         Usage::Float => return Ok(4),
         Usage::Double => return Ok(8),
-        Usage::Index if gnu => return Ok(4),
-        Usage::Index | Usage::Pointer | Usage::ObjectReference => return Ok(dialect.address_size()),
-        Usage::ProcedurePointer => return Ok(if dialect == Dialect::Ibm { 8 } else { dialect.address_size() }),
-        Usage::Bit if !dialect.is_fujitsu() && !dialect.is_hitachi() && !gnu => {
-            return Err("no storage rules for USAGE BIT".into())
-        }
+        Usage::Index => return s.index.ok_or_else(|| unknown("USAGE INDEX")),
+        Usage::Pointer | Usage::ObjectReference => return s.address.ok_or_else(|| unknown("addresses")),
+        Usage::ProcedurePointer => return s.procedure_pointer.ok_or_else(|| unknown("USAGE PROCEDURE-POINTER")),
+        Usage::Bit if s.bit.is_none() => return Err(unknown("USAGE BIT")),
         // Pro*COBOL's: SQL-CURSOR, SQL-CONTEXT, SQL-ROWID, SQL-CLOB...
         Usage::Other(u) if u.starts_with("SQL-") => {
-            return Err(format!("{u} is replaced by the precompiler, and its manual does not tell by what"))
+            return Err(NoSize::Unknown(format!("{u} is replaced by the precompiler, and its manual does not tell by what")))
         }
-        Usage::Other(u) if gnu && gnucobol_size(u, picture).is_some() => return gnucobol_size(u, picture).unwrap(),
-        Usage::Other(u) => return usage.fixed_size().ok_or_else(|| format!("no storage rules for USAGE {u}")),
+        Usage::Other(u) => match s.usage(first_word(u)) {
+            None => return Err(unknown(&format!("USAGE {u}"))),
+            Some(UsageSize::Bytes(n)) => return Ok(*n),
+            Some(other) => special = Some((other, u)),
+        },
         _ => {}
     }
-    let p = picture.ok_or("no PICTURE")?;
+    let p = picture.ok_or_else(|| NoSize::Wrong("no PICTURE".into()))?;
+    let (digits, positions) = (p.digits as u64, p.positions as u64);
+    let cannot_have = |u: &str| NoSize::Wrong(format!("{u} cannot have the picture {}", p.text));
+    let comp_x = |u: &str| {
+        let (sizes, n) = match p.category {
+            Category::Numeric => (&s.comp_x_digits, digits),
+            Category::Alphanumeric => (&s.comp_x_characters, positions),
+            _ => return Err(cannot_have(u)),
+        };
+        sizes.as_ref().ok_or_else(|| unknown(u))?.get(n).ok_or_else(|| cannot_have(u))
+    };
+    if let Some((size, name)) = special {
+        return match size {
+            UsageSize::CompX => comp_x(&format!("USAGE {name}")),
+            _ if p.is_numeric() => Ok(digits.div_ceil(2)),
+            _ => Err(cannot_have(&format!("USAGE {name}"))),
+        };
+    }
     let wide = matches!(p.category, Category::National | Category::NationalEdited | Category::Dbcs);
     let needs_numeric = |u: &str| {
-        if p.is_numeric() { Ok(p.digits as u64) } else { Err(format!("USAGE {u} needs a numeric picture, not {}", p.text)) }
+        if p.is_numeric() { Ok(digits) } else { Err(NoSize::Wrong(format!("USAGE {u} needs a numeric picture, not {}", p.text))) }
     };
+    let with_sign = || positions + (p.is_numeric() && p.signed && sign.is_some_and(|s| s.separate)) as u64;
     Ok(match usage {
-        Usage::Display if wide => 2 * p.positions as u64,
-        Usage::Display => p.positions as u64 + (p.is_numeric() && p.signed && sign.is_some_and(|s| s.separate)) as u64,
-        Usage::Display1 => 2 * p.positions as u64,
-        Usage::National => {
-            2 * (p.positions as u64 + (p.is_numeric() && p.signed && sign.is_some_and(|s| s.separate)) as u64)
-        }
+        Usage::Display if wide => 2 * positions,
+        Usage::Display => with_sign(),
+        Usage::Display1 => 2 * positions,
+        Usage::National => 2 * with_sign(),
         Usage::Packed => needs_numeric("COMP-3")? / 2 + 1,
-        Usage::NativeBinary if gnu && p.category == Category::Alphanumeric => {
-            // The digits which fit in as many bytes, and then the size for these.
-            let digits = [2, 4, 7, 9, 12, 14, 16, 18].get(p.positions as usize - 1);
-            binary_size(*digits.ok_or("COMP-5 is at most X(8)")?, false, dialect)?
+        Usage::NativeBinary if p.category == Category::Alphanumeric && s.native_characters != Some(Sizes::None) => {
+            let sizes = s.native_characters.as_ref().ok_or_else(|| unknown("COMP-5 with characters"))?;
+            // Those between the sizes of the table take the next one.
+            sizes.get(positions).ok_or_else(|| cannot_have("COMP-5"))?
         }
-        Usage::NativeBinary if dialect == Dialect::MicroFocus && p.category == Category::Alphanumeric => p.positions as u64,
-        Usage::Binary | Usage::NativeBinary => binary_size(needs_numeric("COMP")?, p.signed, dialect)?,
-        Usage::CompX => match dialect {
-            Dialect::Ibm => return Err("COMP-X is not an IBM usage".into()),
-            Dialect::Fujitsu | Dialect::Fujitsu64 => return Err("COMP-X is not a Fujitsu usage".into()),
-            Dialect::Hitachi | Dialect::Hitachi64 => match needs_numeric("COMP-X")? {
-                1..=2 => 1,
-                digits => binary_size(digits, false, dialect)?,
-            },
-            Dialect::GnuCobol => comp_x_size(p).ok_or_else(|| format!("COMP-X cannot have the picture {}", p.text))?,
-            Dialect::MicroFocus if p.category == Category::Alphanumeric => p.positions as u64,
-            Dialect::MicroFocus => binary_size(needs_numeric("COMP-X")?, false, dialect)?,
-        },
-        Usage::Bit if p.category == Category::Boolean => p.positions.div_ceil(8) as u64,
-        Usage::Bit => return Err(format!("USAGE BIT needs a boolean picture, not {}", p.text)),
+        Usage::Binary | Usage::NativeBinary => {
+            let digits = needs_numeric("COMP")?;
+            let sizes = match (usage, p.signed) {
+                (Usage::NativeBinary, true) => &s.signed_native,
+                (Usage::NativeBinary, false) => &s.unsigned_native,
+                (_, true) => &s.signed_binary,
+                (_, false) => &s.unsigned_binary,
+            };
+            let sizes = sizes.as_ref().ok_or_else(|| unknown("binary items"))?;
+            sizes.get(digits).ok_or_else(|| NoSize::Wrong(format!("a binary item cannot have {digits} digits")))?
+        }
+        Usage::CompX if s.comp_x_digits == Some(Sizes::None) => return wrong(format!("{} has no COMP-X", rules.name)),
+        Usage::CompX => comp_x("COMP-X")?,
+        Usage::Bit if p.category == Category::Boolean => positions.div_ceil(8),
+        Usage::Bit => return wrong(format!("USAGE BIT needs a boolean picture, not {}", p.text)),
         _ => unreachable!("handled above"),
     })
 }
 
-/// COMP-X and COMP-N of GnuCOBOL.
-fn comp_x_size(p: &Picture) -> Option<u64> {
-    match p.category {
-        // Taken for 9(36) if longer.
-        Category::Alphanumeric => Some(if p.positions > 8 { 15 } else { p.positions as u64 }),
-        Category::Numeric if p.digits <= 38 => {
-            let largest = 10u128.pow(p.digits) - 1;
-            Some((1..16).find(|b| largest < 1u128 << (8 * b)).unwrap_or(16))
-        }
-        _ => None,
-    }
-}
-
-/// The usages which only GnuCOBOL has, or has another size for. `None` if it
-/// is none of these.
-fn gnucobol_size(usage: &str, picture: Option<&Picture>) -> Option<Result<u64, String>> {
-    let needs = |size: fn(&Picture) -> Option<u64>| {
-        let p = picture.ok_or("no PICTURE")?;
-        size(p).ok_or_else(|| format!("USAGE {usage} cannot have the picture {}", p.text))
+/// The boundary a SYNCHRONIZED item of this size is put on; `None` if it is
+/// not known.
+pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {
+    let s = &rules.storage.sync;
+    let alignment: Option<&Alignment> = match usage {
+        Usage::Display | Usage::Display1 | Usage::National | Usage::Packed | Usage::Bit => return Some(1),
+        Usage::Binary | Usage::NativeBinary => s.binary.as_ref(),
+        Usage::CompX => s.comp_x.as_ref(),
+        Usage::Float => s.float.as_ref(),
+        Usage::Double => s.double.as_ref(),
+        Usage::Index => s.index.as_ref(),
+        Usage::Pointer | Usage::ObjectReference => s.address.as_ref(),
+        Usage::ProcedurePointer => s.procedure_pointer.as_ref(),
+        Usage::Other(u) => s.usage(first_word(u)),
     };
-    Some(match usage.split_whitespace().next()? {
-        "COMP-6" | "COMPUTATIONAL-6" => needs(|p| p.is_numeric().then(|| (p.digits as u64).div_ceil(2))),
-        "COMP-N" | "COMPUTATIONAL-N" => needs(comp_x_size),
-        "PROGRAM-POINTER" => Ok(8),
-        "SIGNED-LONG" | "UNSIGNED-LONG" | "BINARY-C-LONG" => {
-            Err(format!("{usage} is a long of C: 4 bytes on Windows, mostly 8 elsewhere"))
-        }
-        "HANDLE" => Ok(4),
-        "FLOAT-EXTENDED" => Ok(16),
-        _ => return None,
-    })
-}
-
-fn binary_size(digits: u64, signed: bool, dialect: Dialect) -> Result<u64, String> {
-    match dialect {
-        Dialect::Ibm | Dialect::Fujitsu | Dialect::Fujitsu64 | Dialect::Hitachi | Dialect::Hitachi64 => match digits {
-            1..=4 => Ok(2),
-            5..=9 => Ok(4),
-            10..=18 => Ok(8),
-            _ => Err(format!("a binary item cannot have {digits} digits")),
-        },
-        Dialect::GnuCobol => match digits {
-            1..=2 => Ok(1),
-            3..=4 => Ok(2),
-            5..=9 => Ok(4),
-            10..=18 => Ok(8),
-            _ => Err(format!("a binary item cannot have {digits} digits")),
-        },
-        Dialect::MicroFocus => {
-            if digits > 18 {
-                return Err(format!("a binary item cannot have {digits} digits"));
-            }
-            // The fewest bytes which hold the largest value.
-            let largest = 10u128.pow(digits as u32) - 1;
-            Ok((1..=8).find(|b| largest < 1u128 << (8 * b - signed as u32)).unwrap_or(8) as u64)
-        }
-    }
-}
-
-/// The boundary a SYNCHRONIZED item is put on.
-pub fn sync_alignment(usage: &Usage, size: u64, dialect: Dialect) -> u64 {
-    if dialect == Dialect::GnuCobol {
-        return match usage {
-            Usage::Other(u) if u.starts_with("COMP-6") || u.starts_with("COMPUTATIONAL-6") => 1,
-            Usage::Display | Usage::Display1 | Usage::National | Usage::Packed | Usage::Bit => 1,
-            // COMP-X can have any size.
-            _ if size.is_power_of_two() => size,
-            _ => 1,
-        };
-    }
-    match usage {
-        // The clause has no effect on these.
-        Usage::Pointer | Usage::ObjectReference if dialect.is_fujitsu() => 1,
-        // BINARY-SHORT and the like.
-        Usage::Other(_) if dialect.is_fujitsu() && usage.fixed_size() == Some(2) => 2,
-        Usage::Other(_) if dialect.is_fujitsu() && usage.fixed_size().is_some() => 4,
-        Usage::Index if dialect.is_fujitsu() => 4,
-        Usage::Binary | Usage::NativeBinary if size == 2 => 2,
-        Usage::Binary | Usage::NativeBinary => 4,
-        Usage::Float | Usage::Index | Usage::Pointer | Usage::ObjectReference => 4,
-        Usage::Double | Usage::ProcedurePointer => 8,
-        _ => 1,
-    }
+    alignment?.get(size)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cobaltite_rules::Dialect;
     use crate::picture::PictureSettings;
 
-    fn size(pic: &str, usage: &str, dialect: Dialect) -> Result<u64, String> {
+    fn size(pic: &str, usage: &str, dialect: Dialect) -> Result<u64, NoSize> {
         let p = Picture::parse(pic, &PictureSettings::default()).unwrap();
-        size_of(Some(&p), &Usage::from_text(usage), None, dialect)
+        size_of(Some(&p), &Usage::from_text(usage), None, &Rules::of(dialect))
     }
 
     #[test]
@@ -321,7 +237,7 @@ mod tests {
             assert_eq!((of("1(9)", "DISPLAY"), of("1(9)", "BIT"), of("1(8)", "BIT")), (Ok(9), Ok(2), Ok(1)));
             let address = if matches!(d, Dialect::Fujitsu | Dialect::Hitachi) { 4 } else { 8 };
             for u in ["INDEX", "POINTER"] {
-                assert_eq!(size_of(None, &Usage::from_text(u), None, d), Ok(address));
+                assert_eq!(size_of(None, &Usage::from_text(u), None, &Rules::of(d)), Ok(address));
             }
         }
         let x = |p| size(p, "COMP-X", Dialect::Hitachi);

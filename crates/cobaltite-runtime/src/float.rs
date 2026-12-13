@@ -5,7 +5,7 @@ use std::cmp::Ordering;
 use num_bigint::BigInt;
 
 use crate::decimal::{Decimal, Form};
-use crate::{Arithmetic, Elementary, Fault};
+use crate::{Arithmetic, Elementary, Exact, Fault};
 
 /// A long floating-point number. Those of the mainframe are hexadecimal, and
 /// have up to 3 bits more or less, so the last digits can differ.
@@ -70,6 +70,14 @@ impl Arithmetic for Float {
 
     fn decimal(&self) -> Option<Decimal> {
         Some(self.to_decimal())
+    }
+
+    fn exact(&self) -> Exact {
+        self.to_decimal().into()
+    }
+
+    fn of_exact(number: Exact) -> Option<Self> {
+        number.decimal().map(Float::from)
     }
 
     fn integer_part(&self, down: bool) -> Result<Self, Fault> {

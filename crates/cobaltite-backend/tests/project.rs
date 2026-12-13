@@ -147,7 +147,7 @@ fn data_goes_to_programs_in_other_files() {
     let mut w = Workspace::open(&f.0).unwrap();
     let r = b.parse_text(&f.path("MAIN.CBL"), main.to_string(), &ParserSettings::default()).unwrap();
     let ways = || -> Vec<(String, bool, bool, bool)> {
-        let flow = b.semantics(r.parse_id, Dialect::Ibm).unwrap().flows.remove(0);
+        let flow = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Ibm, ..Default::default() }).unwrap().flows.remove(0);
         flow.transfers.iter().map(|t| (flow.stores[t.store].name.clone(), t.reads, t.writes, t.unsure)).collect()
     };
     let table = ("T1".to_string(), false, true, false);
@@ -366,7 +366,7 @@ fn oracle_copybooks_unless_the_project_has_its_own() {
 
     let settings = w.project().settings_for(Path::new(&all[0]));
     let r = b.parse(&ParseRequest { path: all[0].clone(), settings }).unwrap();
-    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let s = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Ibm, ..Default::default() }).unwrap();
     let sizes: Vec<_> = s.layouts[0].rows.iter().filter(|r| r.depth == 0).map(|r| (r.name.as_str(), r.size)).collect();
     assert_eq!(sizes, [("WS-NAME", Some(22)), ("SQLCA", Some(136)), ("ORACA", Some(200))]);
 
@@ -412,7 +412,7 @@ fn cics_names_without_the_files_of_cics() {
 
     let settings = w.project().settings_for(Path::new(&all[0]));
     let r = b.parse(&ParseRequest { path: all[0].clone(), settings }).unwrap();
-    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let s = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Ibm, ..Default::default() }).unwrap();
     let built_in: Vec<_> = s.uses.iter().filter_map(|u| u.built_in.as_deref()).collect();
     assert_eq!(built_in, ["CICS: PIC S9(4) COMP", "CICS: PIC X(1)", "CICS"]);
 }
@@ -446,7 +446,7 @@ fn db2_copybooks_and_types() {
     assert!(e.row.messages.is_empty() && e.names.is_empty(), "{:?} {:?}", e.row.messages, e.names);
     let settings = w.project().settings_for(Path::new(&all[0]));
     let r = b.parse(&ParseRequest { path: all[0].clone(), settings }).unwrap();
-    let s = b.semantics(r.parse_id, Dialect::Ibm).unwrap();
+    let s = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Ibm, ..Default::default() }).unwrap();
     let sizes: Vec<_> = s.layouts[0].rows.iter().filter(|r| r.depth == 0).map(|r| (r.name.as_str(), r.size)).collect();
     // 16 bytes, and 44 for each of 750 variables.
     assert_eq!(sizes, [("WS-NOTE", Some(1028)), ("SQLCA", Some(136)), ("SQLDA", Some(33016))]);
@@ -504,7 +504,7 @@ fn opentp1_copybooks() {
     let path = all.iter().find(|p| p.ends_with("TP1.CBL")).unwrap();
     let settings = w.project().settings_for(Path::new(path));
     let r = b.parse(&ParseRequest { path: path.clone(), settings }).unwrap();
-    let s = b.semantics(r.parse_id, Dialect::Hitachi).unwrap();
+    let s = b.semantics(r.parse_id, &ParserSettings { dialect: Dialect::Hitachi, ..Default::default() }).unwrap();
     let sizes: Vec<_> = s.layouts[0].rows.iter().filter(|r| r.depth == 0).map(|r| r.size.unwrap()).collect();
     assert_eq!(sizes, [55, 32, 12, 8, 4, 160, 8]);
 }

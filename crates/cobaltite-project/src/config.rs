@@ -74,6 +74,9 @@ impl Default for ProjectSection {
 pub struct Source {
     pub format: SourceFormat,
     pub dialect: Dialect,
+    /// Rules to use instead of those of `dialect`: names of built-in ones, and
+    /// rule files (`.toml`). Later ones win.
+    pub rules: Vec<String>,
     /// Warn about syntax which `syntax` does not have.
     pub strict: bool,
     /// Whose syntax that is: `GC`, `ISO:1985`. That of the dialect if empty.
@@ -93,6 +96,7 @@ impl Default for Source {
         Source {
             format: s.format,
             dialect: s.dialect,
+            rules: s.rules,
             strict: s.strict,
             syntax: s.syntax,
             sql: s.sql,
@@ -163,6 +167,8 @@ pub struct Override {
     pub format: Option<SourceFormat>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dialect: Option<Dialect>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rules: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub strict: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]

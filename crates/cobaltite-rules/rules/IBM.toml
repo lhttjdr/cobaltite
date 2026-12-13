@@ -1,0 +1,43 @@
+# IBM Enterprise COBOL for z/OS, 31-bit addressing. From its Language Reference,
+# "USAGE clause" and "SYNCHRONIZED clause".
+name = "IBM"
+syntax = "IBM"
+extends = ["common"]
+
+[storage]
+placing = "slack-before-group"
+address = 4
+index = 4
+procedure-pointer = 8
+
+[storage.binary]
+signed = { 4 = 2, 9 = 4, 18 = 8 }
+unsigned = { 4 = 2, 9 = 4, 18 = 8 }
+
+[storage.comp-5]
+signed = { 4 = 2, 9 = 4, 18 = 8 }
+unsigned = { 4 = 2, 9 = 4, 18 = 8 }
+characters = "none"
+
+[storage.comp-x]
+digits = "none"
+characters = "none"
+
+[storage.sync]
+on-group = "inherited"
+binary = { 2 = 2, 8 = 4 }
+address = 4
+index = 4
+procedure-pointer = 8
+float = 4
+double = 8
+other = 1
+
+[names]
+assign-to-items = false
+
+[types]
+compute-addresses = false
+
+[run]
+like = "IBM"

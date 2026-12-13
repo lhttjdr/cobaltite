@@ -66,7 +66,7 @@ impl Analysis {
 
     fn analyze(&mut self, backend: &CobaltiteBackend, source: String) -> Result<(), ApiError> {
         let result = backend.parse_text(&self.resource, source, &self.settings)?;
-        let semantics = backend.semantics(result.parse_id, self.settings.dialect);
+        let semantics = backend.semantics(result.parse_id, &self.settings);
         let copies = backend.copies(&result, &self.settings);
         backend.release(result.parse_id);
         let (semantics, copies) = (semantics?, copies?);

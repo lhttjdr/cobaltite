@@ -13,6 +13,7 @@ cobaltite-cobol = { path = "../cobaltite-cobol" }
 cobaltite-grammars = { path = "../cobaltite-grammars" }
 cobaltite-xpath = { path = "../cobaltite-xpath" }
 cobaltite-parser = { path = "../cobaltite-parser" }
+cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-semantics = { path = "../cobaltite-semantics" }
 cobaltite-project = { path = "../cobaltite-project" }
 

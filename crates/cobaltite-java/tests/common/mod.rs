@@ -49,23 +49,25 @@ pub fn model(source: &str) -> cobaltite_semantics::Model {
     cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default())
 }
 
-pub const OPTIONS: cobaltite_java::Options = cobaltite_java::Options { dialect: cobaltite_semantics::Dialect::Ibm, utf8: true };
+pub fn options(dialect: cobaltite_semantics::Dialect) -> cobaltite_java::Options {
+    cobaltite_java::Options { rules: cobaltite_semantics::Rules::of(dialect), utf8: true }
+}
 
 #[allow(dead_code, reason = "Not all tests need it.")]
 pub fn translated(source: &str) -> Result<Class, Vec<String>> {
-    let classes = cobaltite_java::translate(&[&model(source)], OPTIONS);
+    let classes = cobaltite_java::translate(&[&model(source)], options(Default::default()));
     classes.map(|mut c| c.remove(0)).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 pub fn translated_together(sources: &[String]) -> Result<Vec<Class>, Vec<String>> {
     let models: Vec<_> = sources.iter().map(|s| model(s)).collect();
     let all: Vec<_> = models.iter().collect();
-    cobaltite_java::translate(&all, OPTIONS).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    cobaltite_java::translate(&all, options(Default::default())).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// What the interpreter displays, and "FAILED" if the program does.
 fn interpreted(sources: &[String]) -> String {
-    let programs = cobaltite_ir::join(sources.iter().map(|s| cobaltite_ir::lower(&model(s), OPTIONS).unwrap()).collect());
+    let programs = cobaltite_ir::join(sources.iter().map(|s| cobaltite_ir::lower(&model(s), options(Default::default())).unwrap()).collect());
     let mut out = Vec::new();
     let result = cobaltite_interp::run(&programs, &mut out, &mut Vec::new());
     let mut text: String = out.into_iter().map(char::from).collect();

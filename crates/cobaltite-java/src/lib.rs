@@ -61,7 +61,7 @@ pub struct Class {
 pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>, Vec<Error>> {
     let (mut lowered, mut errors) = (Vec::new(), Vec::new());
     for m in models {
-        match ir::lower(m, options) {
+        match ir::lower(m, options.clone()) {
             Ok(programs) => lowered.push(programs),
             Err(e) => errors.extend(e),
         }
@@ -71,9 +71,14 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     }
     let all: Vec<(&sem::Program, &ir::Program)> =
         models.iter().zip(&lowered).flat_map(|(m, l)| m.programs.iter().zip(l)).collect();
-    for (program, _) in &all {
-        // Others compute in another way, for example.
-        if options.dialect != sem::Dialect::Ibm {
+    // Others compute in another way, for example, or have items of other sizes.
+    let ibm = sem::Rules::of(sem::Dialect::Ibm);
+    let is_ibm = options.rules.run_like == ibm.run_like && options.rules.storage == ibm.storage;
+    for (program, lowered) in &all {
+        if !lowered.externals.is_empty() {
+            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: EXTERNAL data").err());
+        }
+        if !is_ibm {
             let text = "not supported in Java: the rules of another compiler than IBM Enterprise COBOL";
             errors.extend(syntax::error::<()>(&program.node, text).err());
             continue;

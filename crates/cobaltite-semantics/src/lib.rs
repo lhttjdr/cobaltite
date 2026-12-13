@@ -37,23 +37,38 @@ mod uses;
 
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_core::trees::Tree;
 
 pub use flow::Flow;
 pub use picture::{Category, Picture, PictureSettings};
-pub use storage::{Dialect, Sign, Usage};
+pub use cobaltite_rules::{Dialect, Rules};
+pub use storage::{Sign, Usage};
 pub use uses::{Access, Use};
 pub use syntax::{not_understood, NotUnderstood, text_of, word_count};
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct Options {
-    pub dialect: Dialect,
+    /// Those of the compiler.
+    pub rules: Arc<Rules>,
     /// Whether the SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
     /// Items without a VALUE clause have a value from the start, as with
     /// GnuCOBOL.
     pub initialized: bool,
+}
+
+impl Default for Options {
+    fn default() -> Options {
+        Options::of(Dialect::default())
+    }
+}
+
+impl Options {
+    pub fn of(dialect: Dialect) -> Options {
+        Options { rules: Rules::of(dialect), hirdb: false, initialized: false }
+    }
 }
 
 pub type ProgramId = usize;
@@ -444,16 +459,16 @@ pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
     let mut model = Model::default();
     build::programs(tree, None, &mut model);
     for p in &mut model.programs {
-        layout::compute(p, options.dialect);
+        layout::compute(p, &options.rules);
     }
-    resolve::references(&mut model, options);
+    resolve::references(&mut model, &options);
     for p in &mut model.programs {
         flow::analyze(p);
     }
     for id in 0..model.programs.len() {
         model.programs[id].calls = calls::find(&model, id);
     }
-    uses::analyze(&mut model, options);
-    types::check(&mut model, options.dialect);
+    uses::analyze(&mut model, &options);
+    types::check(&mut model, &options.rules);
     model
 }

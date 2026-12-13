@@ -53,7 +53,7 @@ pub struct Use {
     pub argument: Option<ArgumentId>,
 }
 
-pub(crate) fn analyze(model: &mut Model, options: Options) {
+pub(crate) fn analyze(model: &mut Model, options: &Options) {
     let mut found: Vec<Vec<Use>> = model.programs.iter().map(|_| Vec::new()).collect();
     let mut files = HashMap::new();
     for id in 0..model.programs.len() {
@@ -776,7 +776,7 @@ struct Judge<'a> {
     p: &'a Program,
     id: ProgramId,
     all_complete: bool,
-    options: Options,
+    options: &'a Options,
     /// For each item, the first one of the records which share its storage.
     roots: Vec<ItemId>,
     items: HashMap<ItemId, Vec<ItemId>>,
@@ -789,7 +789,7 @@ struct Judge<'a> {
 }
 
 impl<'a> Judge<'a> {
-    fn new(p: &'a Program, id: ProgramId, all_complete: bool, options: Options) -> Judge<'a> {
+    fn new(p: &'a Program, id: ProgramId, all_complete: bool, options: &'a Options) -> Judge<'a> {
         let roots: Vec<ItemId> = (0..p.items.len()).map(|i| first_there(p, p.record_of(i))).collect();
         let (mut items, mut uses, mut returns) = (HashMap::new(), HashMap::new(), HashMap::new());
         for (i, &r) in roots.iter().enumerate() {

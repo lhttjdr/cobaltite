@@ -46,7 +46,7 @@ pub fn cmd_java(o: &Options) -> ExitCode {
             code = 1;
             continue;
         }
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { dialect: o.dialect, ..Default::default() });
+        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), ..Default::default() });
         models.push(model);
     }
     if code != 0 {
@@ -54,7 +54,7 @@ pub fn cmd_java(o: &Options) -> ExitCode {
     }
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();
-    let classes = match cobaltite_java::translate(&all, cobaltite_java::Options { dialect: o.dialect, utf8 }) {
+    let classes = match cobaltite_java::translate(&all, cobaltite_java::Options { rules: o.rules.clone(), utf8 }) {
         Ok(classes) => classes,
         Err(errors) => {
             errors.iter().for_each(|e| report(e, ""));

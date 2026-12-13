@@ -143,7 +143,7 @@ fn files() {
     // For IBM the name in ASSIGN is not one of data.
     let unused = "WS-PATH is given a value, but it is never used";
     for (dialect, expected) in [(Dialect::Ibm, vec![unused]), (Dialect::MicroFocus, vec![])] {
-        let m = analyzed(ITEMS, "MOVE 'X' TO WS-PATH. OPEN INPUT F.", Options { dialect, ..Default::default() });
+        let m = analyzed(ITEMS, "MOVE 'X' TO WS-PATH. OPEN INPUT F.", Options::of(dialect));
         let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
         assert_eq!(found, expected);
     }

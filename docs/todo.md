@@ -63,9 +63,6 @@ The rules are in [typedef.md](typedef.md). Still open:
 - `SAME AS A OF B`: the grammar only takes one name, and skips the rest.
 - Not reported, although cobc refuses it: `PICTURE` or `USAGE` next to `TYPE`, a
   `VALUE` both in the type and the item, and entries below an item with `TYPE`.
-- `cobaltite run` refuses programs with `OCCURS DEPENDING ON` in a type, because the
-  reference does not tell which copy is meant (`cut` in
-  `crates/cobaltite-ir/src/lower.rs`).
 - What Micro Focus does differently from GnuCOBOL has not been looked up.
 - Nobody has looked at this in the desktop application yet; only its types and
   what it gets were checked.
@@ -141,16 +138,18 @@ What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. Declaratives (`USE AFTER ERROR`): `done` in `crates/cobaltite-interp/src/files.rs`
-   is where every error of a file ends up.
-2. `SORT` for tables, and `SORT-RETURN`: GnuCOBOL sets it to 16 if a file of
-   `USING` is not there, and goes on; we end the program.
-3. `EXTERNAL` and `GLOBAL` data, `COMP-1` and `COMP-2` (`Float` in
-   `crates/cobaltite-runtime` is there for expressions already).
-4. `DISPLAY` of a function which gives a number, `MAX` and `MIN` for characters, and
-   the other intrinsic functions.
-5. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
+1. `DISPLAY` of a function which gives a number, `MAX` and `MIN` for characters, the
+   other intrinsic functions, and those of `COMP-1` and `COMP-2` items.
+2. `SEARCH`, and `EXTERNAL` files.
+3. `COMP-1` and `COMP-2` for IBM: hexadecimal floating point, with the rules for
+   precision of its Programming Guide. `Float` in `crates/cobaltite-runtime` is there
+   for expressions already.
+4. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Find out with a real compiler.
+
+A mistake: a `MOVE` to or from a group should copy the bytes as they are. If the other
+item is a number which is not unsigned with `USAGE DISPLAY` and as long as the group,
+it is converted instead. `cobaltite java` has to be changed with it.
 
 Rules which differ between compilers go into `crates/cobaltite-ir/src/rules.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of

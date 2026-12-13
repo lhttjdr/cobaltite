@@ -392,6 +392,7 @@ export interface Config {
   source: {
     format: SourceFormat;
     dialect: Dialect;
+    rules: string[];
     strict: boolean;
     syntax: string;
     sql: SqlPrecompiler;
@@ -416,6 +417,7 @@ export interface Override {
   files: string[];
   format?: SourceFormat;
   dialect?: Dialect;
+  rules?: string[];
   strict?: boolean;
   syntax?: string;
   sql?: SqlPrecompiler;
