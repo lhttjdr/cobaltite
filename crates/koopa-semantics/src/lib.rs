@@ -31,6 +31,7 @@ pub mod picture;
 mod resolve;
 pub mod storage;
 mod syntax;
+mod texts;
 mod types;
 mod uses;
 
