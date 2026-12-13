@@ -1,0 +1,138 @@
+//! A parse which takes over what it can from the one before a change gives
+//! exactly the same as one which starts from nothing.
+//!
+//! `COBALTITE_CHANGES` is the number of changes to make to each program, and
+//! `COBALTITE_CHANGES_START` picks others than the usual ones. With
+//! `COBALTITE_CHANGES_ALL`, each program of the COBOL 85 test suite gets changed.
+
+#[path = "common/dump.rs"]
+mod dump;
+#[path = "common/edits.rs"]
+mod edits;
+#[path = "common/made_up.rs"]
+mod made_up;
+#[path = "common/programs.rs"]
+mod programs;
+
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use cobaltite_core::grammar::Grammars;
+use cobaltite_parser::{CobolParser, KeptParse, ParserConfig, SourceFormat, DIALECTS};
+use dump::dump;
+use edits::Editor;
+use programs::{FREE, PREPROCESSED};
+
+fn folder(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(name)
+}
+
+/// The COBOL 85 test suite, in the Java project.
+fn test_suite() -> PathBuf {
+    let java = std::env::var("KOOPA_JAVA").map(PathBuf::from).unwrap_or_else(|_| folder("../../../koopa"));
+    java.join("testsuite/cobol85")
+}
+
+fn number(variable: &str, usual: u64) -> u64 {
+    std::env::var(variable).map_or(usual, |n| n.parse().expect("a number"))
+}
+
+fn configs() -> Vec<ParserConfig> {
+    let all = || ParserConfig { keep_tokens: true, ..ParserConfig::default() };
+    let preprocessing = ParserConfig { preprocessing: true, copybook_paths: vec![folder("tests/copybooks"), test_suite()], ..all() };
+    vec![
+        ParserConfig { strict: DIALECTS.first().copied(), ..preprocessing.clone() },
+        all(),
+        ParserConfig { format: SourceFormat::VARIABLE, ..preprocessing.clone() },
+        ParserConfig { format: SourceFormat::FREE, ..preprocessing },
+    ]
+}
+
+/// The first lines which differ.
+fn difference(a: &str, b: &str) -> String {
+    let pairs = a.lines().map(Some).chain([None]).zip(b.lines().map(Some).chain([None]));
+    pairs.enumerate().find(|(_, (a, b))| a != b).map_or("the length".into(), |(i, (a, b))| format!("line {i}:\n  {a:?}\n  {b:?}"))
+}
+
+#[derive(Default, Debug)]
+struct Counts {
+    changes: usize,
+    valid: usize,
+    reused: usize,
+    units: usize,
+}
+
+/// Changes a program many times, and compares both parses each time.
+fn change(grammars: &Rc<Grammars>, config: ParserConfig, file: Option<&Path>, program: &str, changes: u64, start: u64, counts: &mut Counts) {
+    let parser = CobolParser::with_grammars(config, grammars.clone()).unwrap();
+    let mut kept = KeptParse::default();
+    let mut editor = Editor::new(program, start);
+    parser.parse_again(file, &editor.text, &mut kept);
+    let mut is_valid = true;
+    for i in 0..changes {
+        let before = editor.text.clone();
+        let text = editor.edit(is_valid);
+        let whole = parser.parse_text(file, text);
+        let again = parser.parse_again(file, text, &mut kept);
+        let (a, b) = (dump(&whole), dump(&again));
+        if a != b {
+            let folder = std::env::temp_dir();
+            std::fs::write(folder.join("before.cbl"), &before).unwrap();
+            std::fs::write(folder.join("after.cbl"), text).unwrap();
+            panic!("change {i} from {start} of {file:?} ({}), {}", folder.display(), difference(&a, &b));
+        }
+        is_valid = whole.valid;
+        let (reused, units) = kept.counts();
+        counts.changes += 1;
+        counts.valid += usize::from(is_valid);
+        counts.reused += reused;
+        counts.units += units;
+    }
+}
+
+/// The parser recurses deeply.
+fn with_large_stack(f: impl FnOnce() + Send + 'static) {
+    std::thread::Builder::new().stack_size(64 << 20).spawn(f).unwrap().join().unwrap();
+}
+
+#[test]
+fn changes_to_small_programs() {
+    with_large_stack(|| {
+        let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+        let (changes, start) = (number("COBALTITE_CHANGES", 150), number("COBALTITE_CHANGES_START", 1));
+        let made_up = made_up::generate(150);
+        let copybook = made_up.split_inclusive('\n').skip(20).take(30).collect::<String>();
+        let mut counts = Counts::default();
+        for (i, config) in configs().into_iter().enumerate() {
+            let free = config.format == SourceFormat::FREE;
+            let programs = if free { [FREE, FREE, FREE] } else { [PREPROCESSED, &made_up, &copybook] };
+            for (j, (program, name)) in programs.iter().zip([None, Some("X.CBL"), Some("X.CPY")]).enumerate() {
+                let start = start * 100 + (10 * i + j) as u64;
+                change(&grammars, config.clone(), name.map(Path::new), program, changes, start, &mut counts);
+            }
+        }
+        println!("{counts:?}");
+        assert!(counts.valid * 4 > counts.changes, "{counts:?}");
+        assert!(counts.reused * 2 > counts.units, "{counts:?}");
+    });
+}
+
+#[test]
+fn changes_to_the_test_suite() {
+    with_large_stack(|| {
+        let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+        let (changes, start) = (number("COBALTITE_CHANGES", 8), number("COBALTITE_CHANGES_START", 1));
+        let mut files: Vec<PathBuf> = std::fs::read_dir(test_suite()).unwrap().map(|f| f.unwrap().path()).collect();
+        files.retain(|f| f.extension().is_some_and(|e| e.eq_ignore_ascii_case("cbl")));
+        files.sort();
+        let step = if std::env::var("COBALTITE_CHANGES_ALL").is_ok() { 1 } else { 23 };
+        let mut counts = Counts::default();
+        for (i, file) in files.iter().enumerate().step_by(step) {
+            let text = cobaltite_core::util::read_source_file(file).unwrap();
+            let config = configs().swap_remove(i % 2);
+            change(&grammars, config, Some(file), &text, changes, start * 1000 + i as u64, &mut counts);
+        }
+        println!("{counts:?}");
+        assert!(counts.reused * 2 > counts.units, "{counts:?}");
+    });
+}

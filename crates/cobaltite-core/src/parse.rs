@@ -12,7 +12,9 @@ use std::rc::Rc;
 
 use crate::data::{same_opt, Data, DataKey, DialectMark, DialectUse, Mark, Position, Tags, TokenRef};
 use crate::grammar::{Gid, Grammars, Node, Opt, Visibility, P};
-use crate::sources::Source;
+pub use crate::kept::Kept;
+use crate::kept::{repeated, Furthest, Inside, Items, Step, Unit};
+use crate::sources::{NullSource, Source};
 use crate::starts::Next;
 use crate::targets::{CompositeTarget, Target, WaterTagger};
 use crate::trees::TreeSource;
@@ -217,13 +219,6 @@ struct Outcome {
     matched: Option<Rc<[Step]>>,
 }
 
-#[derive(Clone)]
-enum Step {
-    /// The next thing from the source, skipped or not.
-    Read { skipped: bool },
-    Marker(Data),
-}
-
 /// Everything on which depends whether the stream is at a limiter.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Limit {
@@ -264,6 +259,48 @@ impl<T> Recent<T> {
         let size = self.findings.len();
         self.findings[at % size] = Some(value);
     }
+}
+
+// ---------------------------------------------------------------------------
+// Units
+// ---------------------------------------------------------------------------
+
+/// The rules which matched something so far, in the whole parse or in the unit
+/// we are in.
+#[derive(Default)]
+struct Reached {
+    /// What is in `pending` before this was there before the unit.
+    from: usize,
+    /// See [`Furthest`].
+    before: Option<Around>,
+    is_before_first: bool,
+    /// The last token of the rule which came furthest, and which one it is in
+    /// the stream.
+    last: Option<(TokenRef, usize, Around)>,
+}
+
+/// The rules around one which matched.
+#[derive(Clone, Default)]
+struct Around {
+    head: Head,
+    /// Those in the unit which is at that head, if any.
+    inside: Option<Inside>,
+}
+
+impl Reached {
+    fn position(&self) -> i32 {
+        self.last.as_ref().map_or(0, |(t, _, _)| t.start().position_in_file)
+    }
+}
+
+/// For the next parse of the same file.
+struct Keeper {
+    kept: Kept,
+    items: Rc<Vec<Data>>,
+    /// See [`repeated`].
+    repeated: Vec<u32>,
+    /// The stack of the last unit: there are few different ones.
+    stack: Rc<[P]>,
 }
 
 // ---------------------------------------------------------------------------
@@ -319,8 +356,7 @@ pub struct Parse<'g> {
     frame_pool: Vec<Rc<Frame>>,
     messages: Rc<RefCell<Messages>>,
     no_skip: bool,
-    final_position: Position,
-    final_frame: Head,
+    reached: Reached,
 
     // Flow / BaseStream
     source: Box<dyn Source>,
@@ -362,6 +398,17 @@ pub struct Parse<'g> {
     /// be different the next time.
     asked_stack: Cell<bool>,
     asked_balance: bool,
+
+    // Units
+    units: Vec<bool>,
+    newest_generation: usize,
+    /// How often something was lost from the source, or may have been.
+    losses: usize,
+    /// How much of the source was looked at. The end counts as one.
+    seen: usize,
+    keeper: Option<Keeper>,
+    /// Where the parse got to if nothing was matched at all.
+    nowhere: Position,
 }
 
 const NO_KEYWORD: &str = "";
@@ -419,8 +466,7 @@ impl<'g> Parse<'g> {
             frame_pool: Vec::new(),
             messages,
             no_skip: false,
-            final_position: Position::zero(),
-            final_frame: None,
+            reached: Reached::default(),
             source,
             downstream: WaterTagger::new(CompositeTarget::default()),
             dialects: DialectUses::default(),
@@ -446,7 +492,53 @@ impl<'g> Parse<'g> {
             numbers: Numbers::default(),
             asked_stack: Cell::new(false),
             asked_balance: false,
+            units: Vec::new(),
+            newest_generation: 0,
+            losses: 0,
+            seen: 0,
+            keeper: None,
+            nowhere: Position::zero(),
         }
+    }
+
+    /// Matches these rules by themselves: what was found out before about the
+    /// tokens which they match, is not used in them. So what they match is sure
+    /// to be the same each time, which [`Parse::keeping`] needs.
+    ///
+    /// Whoever compares two parses has to do this for both.
+    pub fn with_units(mut self, rules: &[P]) -> Self {
+        for &p in rules {
+            if self.units.len() <= p {
+                self.units.resize(p + 1, false);
+            }
+            self.units[p] = true;
+        }
+        self
+    }
+
+    /// Keeps what comes of matching the units, for [`Parse::take_kept`], and uses
+    /// what was kept by an earlier parse with the same grammars. To be called
+    /// before anything gets parsed; reads the whole source.
+    pub fn keeping(mut self, before: Option<Kept>) -> Self {
+        let mut items = Vec::new();
+        while let Some(d) = self.source.next() {
+            items.push(d);
+        }
+        if items.iter().any(Data::is_marker) {
+            // The parser does not count these, so it does not know where it is.
+            self.losses += 1;
+        }
+        let source = std::mem::replace(&mut self.source, Box::new(NullSource::default()));
+        let repeated = repeated(&items);
+        let kept = before.unwrap_or_default().moved_to(items.clone());
+        let items = Rc::new(items);
+        self.source = Box::new(Items::new(items.clone(), source));
+        self.keeper = Some(Keeper { kept, items, repeated, stack: Rc::from([]) });
+        self
+    }
+
+    pub fn take_kept(&mut self) -> Option<Kept> {
+        self.keeper.take().map(|k| k.kept)
     }
 
     /// A parse over another source sharing this parse's messages.
@@ -477,7 +569,7 @@ impl<'g> Parse<'g> {
     }
 
     pub fn source_mut(&mut self) -> &mut dyn Source {
-        self.generation += 1;
+        self.lose();
         &mut *self.source
     }
 
@@ -490,7 +582,7 @@ impl<'g> Parse<'g> {
     }
 
     pub fn final_position(&self) -> &Position {
-        &self.final_position
+        self.reached.last.as_ref().map_or(&self.nowhere, |(t, _, _)| t.start())
     }
 
     /// The accepted text which only some dialects have, in order.
@@ -501,12 +593,9 @@ impl<'g> Parse<'g> {
     /// The stack at the point of the furthest successful match, as rule
     /// names from innermost to outermost.
     pub fn final_rule_stack(&self) -> Vec<String> {
-        frames(&self.final_frame)
-            .filter_map(|f| match f.item {
-                FrameItem::Parser(p) => self.grammars.scoped_name(p).map(String::from),
-                _ => None,
-            })
-            .collect()
+        let Some((_, _, around)) = &self.reached.last else { return Vec::new() };
+        let inside = around.inside.iter().flat_map(|i| i.iter().copied());
+        inside.chain(rules(&around.head)).filter_map(|p| self.grammars.scoped_name(p).map(String::from)).collect()
     }
 
     /// Finishes the parse: closes the source and notifies targets.
@@ -658,16 +747,32 @@ impl<'g> Parse<'g> {
             self.rewind();
             d
         } else {
-            let d = self.source.next()?;
+            let d = self.read()?;
             self.source.unshift(d.clone());
             Some(d)
         }
     }
 
+    fn read(&mut self) -> Option<Data> {
+        self.seen = self.seen.max(self.position + 1);
+        self.source.next()
+    }
+
+    /// Others may have changed the source, or the parser itself did.
+    fn lose(&mut self) {
+        self.losses += 1;
+        self.start_generation();
+    }
+
+    fn start_generation(&mut self) {
+        self.newest_generation += 1;
+        self.generation = self.newest_generation;
+    }
+
     fn base_forward(&mut self) -> Option<Data> {
         self.insert_delayed_markers();
         loop {
-            let d = self.source.next()?;
+            let d = self.read()?;
             if d.is_marker() {
                 self.insert(d);
                 continue;
@@ -680,7 +785,7 @@ impl<'g> Parse<'g> {
 
     fn base_skip(&mut self) -> Option<Data> {
         loop {
-            let d = self.source.next()?;
+            let d = self.read()?;
             if d.is_marker() {
                 self.insert(d);
                 continue;
@@ -724,7 +829,7 @@ impl<'g> Parse<'g> {
             if !d.same(data) {
                 if !d.is_marker() {
                     // This one is gone.
-                    self.generation += 1;
+                    self.lose();
                 }
                 continue;
             }
@@ -780,7 +885,7 @@ impl<'g> Parse<'g> {
         match self.position.checked_sub(1) {
             Some(position) => self.position = position,
             // More than was read: somebody else did.
-            None => self.generation += 1,
+            None => self.lose(),
         }
     }
 
@@ -1162,14 +1267,38 @@ impl<'g> Parse<'g> {
             self.commit();
         }
         if accepted && scoped {
-            if let Some(t) = self.last_pushed_token() {
-                if self.final_position.position_in_file < t.start().position_in_file {
-                    self.final_position = t.start().clone();
-                    self.final_frame = self.head.clone();
-                }
+            if let Some(i) = self.pending.iter().rposition(|d| d.as_token().is_some()) {
+                self.reach(i, None);
             }
         }
         accepted
+    }
+
+    /// Takes note of a rule which matched, with the last token at `i` in
+    /// `pending`. It is in the rules on the stack, and in others `inside` of
+    /// these.
+    fn reach(&mut self, i: usize, inside: Option<&Inside>) {
+        let around = || Around { head: self.head.clone(), inside: inside.cloned() };
+        if i < self.reached.from {
+            if self.reached.before.is_none() {
+                self.reached.before = Some(around());
+                self.reached.is_before_first = self.reached.last.is_none();
+            }
+            return;
+        }
+        let Data::Token(t) = &self.pending[i] else { return };
+        if self.reached.position() < t.start().position_in_file {
+            let after = self.pending.range(i + 1..).filter(|d| !d.is_marker()).count();
+            self.reached.last = Some((t.clone(), self.position.saturating_sub(after + 1), around()));
+        }
+    }
+
+    /// As [`Parse::reach`], for a token which is not in `pending` any more.
+    fn reach_item(&mut self, t: &TokenRef, item: usize, inside: &Inside) {
+        if self.reached.position() < t.start().position_in_file {
+            let around = Around { head: self.head.clone(), inside: Some(inside.clone()) };
+            self.reached.last = Some((t.clone(), item, around));
+        }
     }
 
     /// `Closure.accepts`: runs `p` with the stack as it was when the closure
@@ -1548,6 +1677,126 @@ impl<'g> Parse<'g> {
     }
 
     fn match_rule(&mut self, p: P, g: Gid, visibility: Visibility, body: P) -> bool {
+        let is_unit = self.units.get(p) == Some(&true);
+        // What others do with the tokens must not matter to a unit.
+        let is_alone = || self.limiters.is_empty() && self.observers.is_empty() && !self.notifications_in_progress;
+        if is_unit && is_alone() && frames(&self.head).all(|f| matches!(f.item, FrameItem::Parser(_))) {
+            return self.match_unit(p, g, visibility, body);
+        }
+        self.match_body(p, g, visibility, body)
+    }
+
+    /// Matches a unit, or takes what came of it in the parse before.
+    fn match_unit(&mut self, p: P, g: Gid, visibility: Visibility, body: P) -> bool {
+        let start = self.position;
+        let last_before = self.pending.iter().rposition(|d| d.as_token().is_some());
+        let stack = self.keeper.as_mut().map(|k| {
+            if !k.stack.iter().copied().eq(rules(&self.head)) {
+                k.stack = rules(&self.head).collect();
+            }
+            k.stack.clone()
+        });
+        let no_skip = self.no_skip;
+        if let (Some(stack), Some(k), 0) = (&stack, &mut self.keeper, self.losses) {
+            let mut known = k.kept.units.get(&(start, p)).into_iter().flatten();
+            if let Some(unit) = known.find(|u| u.no_skip == no_skip && u.stack == *stack).cloned() {
+                k.kept.reused += 1;
+                self.redo(&unit, start, last_before);
+                return unit.matched.is_some();
+            }
+        }
+
+        let (pending, delayed) = (self.pending.len(), self.delayed.len());
+        let (generation, losses) = (self.generation, self.losses);
+        self.start_generation();
+        let keyword_memo = std::mem::take(&mut self.keyword_memo);
+        let seen_before = std::mem::replace(&mut self.seen, start);
+        let reached = std::mem::replace(&mut self.reached, Reached { from: pending, ..Reached::default() });
+        let asked_stack_before = self.asked_stack.replace(false);
+        let asked_balance_before = std::mem::replace(&mut self.asked_balance, false);
+
+        let accepted = self.match_body(p, g, visibility, body);
+
+        let found = std::mem::replace(&mut self.reached, reached);
+        let seen = self.seen - start;
+        self.seen = self.seen.max(seen_before);
+        self.keyword_memo = keyword_memo;
+        if self.losses == losses {
+            self.generation = generation;
+        } else {
+            self.start_generation();
+        }
+        let furthest = Furthest {
+            before: found.before.map(|a| inside(&a, &self.head)),
+            item: found.last.as_ref().map(|(_, item, a)| (item.saturating_sub(start), inside(a, &self.head))),
+            is_before_first: found.is_before_first,
+        };
+        self.reach_furthest(&furthest, start, last_before, found.last.map(|(t, _, _)| t));
+        if let Some(stack) = stack.filter(|_| self.losses == 0) {
+            let matched = if accepted { self.steps_of_unit(pending, delayed).map(Some) } else { Some(None) };
+            let k = self.keeper.as_mut().expect("there is a stack");
+            // How many of these come before a place.
+            let last = k.repeated.len().saturating_sub(1);
+            let repeated = |i: usize| i.checked_sub(1).and_then(|i| k.repeated.get(i.min(last)).copied()).unwrap_or(0);
+            if let Some(matched) = matched.filter(|_| repeated(start) == repeated(start + seen)) {
+                let (asked_stack, asked_balance) = (self.asked_stack.get(), self.asked_balance);
+                let unit = Unit { stack, no_skip, seen, matched, asked_stack, asked_balance, furthest };
+                k.kept.units.entry((start, p)).or_default().push(Rc::new(unit));
+            }
+        }
+        self.asked_stack.set(self.asked_stack.get() || asked_stack_before);
+        self.asked_balance |= asked_balance_before;
+        accepted
+    }
+
+    /// Does all that matching a unit would do.
+    fn redo(&mut self, unit: &Unit, start: usize, last_before: Option<usize>) {
+        self.replay(unit.matched.as_deref().unwrap_or_default());
+        self.seen = self.seen.max(start + unit.seen);
+        let last = unit.furthest.item.as_ref().and_then(|(i, _)| {
+            let items = &self.keeper.as_ref()?.items;
+            items.get(start + i)?.as_token().cloned()
+        });
+        self.reach_furthest(&unit.furthest, start, last_before, last);
+        self.asked_stack.set(self.asked_stack.get() || unit.asked_stack);
+        self.asked_balance |= unit.asked_balance;
+    }
+
+    /// What the rules in a unit reached, seen from outside.
+    fn reach_furthest(&mut self, f: &Furthest, start: usize, last_before: Option<usize>, last: Option<TokenRef>) {
+        let before = last_before.zip(f.before.as_ref());
+        if let (Some((i, inside)), true) = (before, f.is_before_first) {
+            self.reach(i, Some(inside));
+        }
+        if let (Some((i, inside)), Some(t)) = (&f.item, &last) {
+            self.reach_item(t, start + i, inside);
+        }
+        if let (Some((i, inside)), false) = (before, f.is_before_first) {
+            self.reach(i, Some(inside));
+        }
+    }
+
+    /// As [`Parse::steps_since`], but for a unit, however much it is.
+    fn steps_of_unit(&self, pending: usize, delayed: usize) -> Option<Box<[Step]>> {
+        let added = self.pending.range(pending..);
+        if added.len() == 0 {
+            return (self.delayed.len() == delayed).then(Box::default);
+        }
+        if self.delayed.len() > 0 {
+            return None;
+        }
+        let before = added.clone().position(|d| d.is_marker()).unwrap_or(added.len());
+        // Trees do not tell whether they were skipped. But only what was
+        // skipped can be before the markers which were delayed.
+        let step = |(i, d): (usize, &Data)| match d {
+            d if d.is_marker() => Step::Marker(d.clone()),
+            d => Step::Read { skipped: d.as_token().map_or(i < before, |t| t.is_skipped()) },
+        };
+        let mark = |&(i, _): &(usize, &Data)| !(before..before + delayed).contains(&i);
+        Some(added.enumerate().filter(mark).map(step).collect())
+    }
+
+    fn match_body(&mut self, p: P, g: Gid, visibility: Visibility, body: P) -> bool {
         let n = self.grammars.node_name(p).expect("scoped nodes are named").clone();
         self.bookmark();
         if visibility.adds_markers() {
@@ -1885,6 +2134,26 @@ impl<'g> Parse<'g> {
     fn is_balanced(&self, b: usize) -> bool {
         self.bal(b).open.is_empty() && !self.was_just_closed(b)
     }
+}
+
+/// The rules on a stack.
+fn rules(head: &Head) -> impl Iterator<Item = P> + '_ {
+    frames(head).filter_map(|f| match f.item {
+        FrameItem::Parser(p) => Some(p),
+        _ => None,
+    })
+}
+
+/// The rules around something in a unit, up to the unit itself, which is at
+/// `head`.
+fn inside(around: &Around, head: &Head) -> Inside {
+    let unit = head.as_deref().map(|f| f as *const Frame);
+    let up_to_unit = frames(&around.head).take_while(|f| Some(*f as *const Frame) != unit);
+    let of_rules = up_to_unit.filter_map(|f| match f.item {
+        FrameItem::Parser(p) => Some(p),
+        _ => None,
+    });
+    around.inside.iter().flat_map(|i| i.iter().copied()).chain(of_rules).collect()
 }
 
 /// Allocates a slot in a slab-like vector.

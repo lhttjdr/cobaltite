@@ -175,10 +175,10 @@ mod tests {
 /// A hasher for small keys which the parser looks up all the time. Nobody
 /// gets to pick these in order to slow us down, so it need not be a good one.
 #[derive(Clone, Copy, Default)]
-pub(crate) struct FastHasher(u64);
+pub struct FastHasher(u64);
 
-pub(crate) type FastMap<K, V> = HashMap<K, V, BuildHasherDefault<FastHasher>>;
-pub(crate) type FastSet<K> = HashSet<K, BuildHasherDefault<FastHasher>>;
+pub type FastMap<K, V> = HashMap<K, V, BuildHasherDefault<FastHasher>>;
+pub type FastSet<K> = HashSet<K, BuildHasherDefault<FastHasher>>;
 
 impl Hasher for FastHasher {
     fn write(&mut self, bytes: &[u8]) {

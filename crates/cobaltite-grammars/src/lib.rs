@@ -258,6 +258,16 @@ pub fn define_grammars(
     Ok(GrammarIds { cobol_pp, cobol, sql, cics, directives })
 }
 
+/// The rules to give to [`Parse::with_units`], so that what they matched can be
+/// used again after a change to the file. Both small enough for a change not to
+/// matter to many lines, and large enough for it to be worthwhile.
+///
+/// [`Parse::with_units`]: cobaltite_core::parse::Parse::with_units
+pub fn units(grammars: &Grammars) -> Vec<usize> {
+    // A grammar of somebody else may not have them all.
+    ["sentence", "recordDescriptionEntry"].iter().filter_map(|name| grammars.rule(COBOL, name)).collect()
+}
+
 /// Builds and links all grammars from the embedded grammar files, with the
 /// default word rules.
 pub fn build_grammars() -> (Grammars, GrammarIds) {
