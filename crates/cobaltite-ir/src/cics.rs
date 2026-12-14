@@ -458,7 +458,7 @@ impl<'l> Reader<'l, '_> {
 
     fn compute(&self, operator: Operator, a: Value, b: Value) -> Result<Value> {
         let mut e = binary(operator, self.as_expression(a)?, self.as_expression(b)?);
-        shape(&mut e, 0);
+        shape(&mut e, 0, crate::rules::most_digits(&self.l.rules));
         Ok(Value::Expression(e))
     }
 
