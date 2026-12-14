@@ -534,7 +534,8 @@ impl<'a> Machine<'a> {
                     move_to(&t.kind, &mut self.memory[range], source).map_err(|f| not_valid(f, from, &copy))?;
                 }
             }
-            Operation::Compute { value, stores, checked } => {
+            Operation::Compute { value, stores, checked, continues } => {
+                let failed = *continues && self.outcome == Outcome::Failed;
                 self.outcome = Outcome::Succeeded;
                 if self.rules().is_exact {
                     self.compute::<Exact>(value, stores, *checked)?;
@@ -542,6 +543,9 @@ impl<'a> Machine<'a> {
                     self.compute::<Float>(value, stores, *checked)?;
                 } else {
                     self.compute::<Decimal>(value, stores, *checked)?;
+                }
+                if failed {
+                    self.outcome = Outcome::Failed;
                 }
             }
             Operation::Divide { dividend, divisor, quotient, remainder, checked } => {

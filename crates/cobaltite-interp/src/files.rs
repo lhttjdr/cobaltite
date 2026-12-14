@@ -62,6 +62,7 @@ fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'
         (assigned, "what it is assigned to"),
         (a.record.size == b.record.size && a.smallest == b.smallest, "the length of its records"),
         (organization, "its organization"),
+        (a.is_optional == b.is_optional, "whether it is OPTIONAL"),
         (access(a) == access(b), "its ACCESS MODE"),
         (keys(a) == keys(b) && are_same(number(a).as_ref(), number(b).as_ref()), "its keys"),
         (are_same(a.length.as_ref(), b.length.as_ref()), "the item with the length of its records"),
@@ -87,13 +88,13 @@ impl Opened {
         match &f.keyed {
             _ if f.is_for_sort => Opened::Sort(None),
             Some(k) => {
-                let file = KeyedFile::new(f.organization, k.access, k.keys.clone(), largest, rules);
+                let file = KeyedFile::new(f.organization, k.access, k.keys.clone(), largest, rules).optional(f.is_optional);
                 Opened::Keyed(match k.number.as_ref().map(|n| &*n.kind) {
                     Some(Kind::Number(n)) => file.with_digits(n.digits),
                     _ => file,
                 })
             }
-            None => Opened::Sequential(SequentialFile::new(f.organization, largest, rules)),
+            None => Opened::Sequential(SequentialFile::new(f.organization, largest, rules).optional(f.is_optional)),
         }
     }
 
@@ -109,6 +110,15 @@ impl Opened {
         match self {
             Opened::Sequential(f) => f.is_open(),
             Opened::Keyed(f) => f.is_open(),
+            Opened::Sort(_) => false,
+        }
+    }
+
+    /// It is open, but not there, as it is OPTIONAL.
+    fn is_missing(&self) -> bool {
+        match self {
+            Opened::Sequential(f) => f.is_missing(),
+            Opened::Keyed(f) => f.is_missing(),
             Opened::Sort(_) => false,
         }
     }
@@ -288,6 +298,11 @@ impl<'a> Machine<'a> {
     pub(crate) fn close(&mut self, id: FileId, how: Closing) -> Result1<()> {
         let forgives_locked = self.rules().has_gnucobol_statuses;
         let c = self.home(id);
+        let how = match how {
+            // GnuCOBOL does not look for a tape then.
+            Closing::Reel | Closing::NoRewind if forgives_locked && c.opened.is_missing() => Closing::Simple,
+            _ => how,
+        };
         let closed = match how {
             Closing::Reel if c.opened.is_open() => files::OK,
             // With GnuCOBOL one which is locked can be closed again, and is not
@@ -327,7 +342,14 @@ impl<'a> Machine<'a> {
                 self.set_number(id, number)?;
             }
         }
-        self.done("reading", id, status, handled)
+        // With GnuCOBOL this is the end of a file which is not there. INVALID KEY
+        // is not for that.
+        let is_end = status == files::AT_END && by != Reading::Next;
+        self.done("reading", id, status, handled && !is_end)?;
+        if is_end {
+            self.outcome = Outcome::Error;
+        }
+        Ok(())
     }
 
     pub(crate) fn write(

@@ -285,6 +285,7 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `MOVE`, `INITIALIZE`, `SET` | ✔ |
 | `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED`, `ON SIZE ERROR` | ✔ |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `GOBACK` | ✔ |
+| `CORRESPONDING` for `MOVE`, `ADD` and `SUBTRACT` | ✔ not if one of the items has a name which is there more than once, nor if one of the moves is not permitted |
 | `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. Sections from 50 are as at first each time control comes from a section with another number, for IBM but not for GnuCOBOL |
 | `STRING`, `UNSTRING`, `INSPECT` | ✔ |
 | `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
@@ -301,7 +302,8 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `COLLATING SEQUENCE` of the program, `SORT` and `MERGE` | ✔ not `EBCDIC`, and not for indexed files |
 | `SAME RECORD AREA` | ✔ |
 | `CLOSE` with `LOCK`, `REEL`, `UNIT` and `NO REWIND`, `OPEN` with `NO REWIND` | ✔ there are no tapes, so `REEL` and `UNIT` leave the file open, and the `FILE STATUS` is 07 |
-| `OPTIONAL` files, `READ PREVIOUS`, locks | ✘ |
+| `OPTIONAL` files | ✔ |
+| `READ PREVIOUS`, locks | ✘ |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
 | Other declaratives, `GO TO` out of one, reports | ✘ |
 | `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input` |
@@ -335,6 +337,7 @@ is refused with the name of the rule, such as `run.arithmetic = "exact"`: see
 | | State |
 | --- | --- |
 | `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ✔ |
+| `CORRESPONDING` | ◐ `ADD` and `SUBTRACT` with `ON SIZE ERROR` only for a single pair of items |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY` | ✔ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables | ✔ |
 | `REDEFINES`, `RENAMES`, `IS NUMERIC` | ✔ |
@@ -345,7 +348,7 @@ is refused with the name of the rule, such as `run.arithmetic = "exact"`: see
 | `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run` |
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
-| `ALTER`, `CLOSE` with more than the name of the file, declaratives, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA` | ✘ |
+| `ALTER`, `CLOSE` with more than the name of the file, declaratives, `OPTIONAL` files, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA` | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ |
 | `ABS`, `BYTE-LENGTH`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DAY-OF-INTEGER`, `FACTORIAL`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SUM`, `TRIM`, `UPPER-CASE` | ◐ `ORD` only of a single character, and no part of `TRIM` |
 | Other intrinsic functions, the subscript `ALL` | ✘ |
@@ -366,7 +369,7 @@ come back. A note tells of the second.
 | Executing programs for `GC` | GnuCOBOL 3.2, 179 random programs with arithmetic, strings and `SEARCH` | 39,402 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../crates/cobaltite-interp/examples/fuzz_cobc.rs) |
 | Indexed and relative files, `SORT` and `MERGE` for `GC` | GnuCOBOL 3.2, 8 programs written for it | the same, except for the mistakes named above and what is not defined |
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
-| Executing programs for `IBM` and `GC` | COBOL 85 test suite (NIST), 396 programs which test themselves | 316 are executed to the end, with 7,063 tests passed and 21 failed for `IBM`, 7,065 and 19 for `GC`; 79 are refused; [why](todo.md#the-cobol-85-test-suite) |
+| Executing programs for `IBM` and `GC` | COBOL 85 test suite (NIST), 396 programs which test themselves | 351 are executed to the end, with 8,234 tests passed and 2 failed for `IBM`, 8,203 and 32 for `GC`; 45 are refused; [why](todo.md#the-cobol-85-test-suite) |
 | Translating to Java | `cobaltite run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files, 300 with nested programs and shared parameters, 300 with `OCCURS DEPENDING ON`, 300 with records of different lengths; by the rules of `GC` 250 with quotients, and about 100 each with arithmetic, texts, control flow, records and nested programs | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
 
 ## Platforms

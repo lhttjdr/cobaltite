@@ -66,8 +66,12 @@ impl Display for Operation {
                 list(f, to)?;
                 write!(f, " := {from}")
             }
-            Operation::Compute { value, stores, checked } => {
-                let check = if *checked { " checked" } else { "" };
+            Operation::Compute { value, stores, checked, continues } => {
+                let check = match (checked, continues) {
+                    (true, true) => " checked as well",
+                    (true, false) => " checked",
+                    _ => "",
+                };
                 match stores.as_slice() {
                     [one] if one.with.is_none() => write!(f, "{one} ={check} {value}"),
                     all => {

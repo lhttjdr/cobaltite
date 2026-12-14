@@ -136,7 +136,7 @@ refused with an error. Still missing, with what is probably needed most first:
 
 `apps/cobaltite-cli/tests/nist.rs` executes the programs of the suite. How to call it
 is at its top, and the results are in the tables next to it, in `tests/nist`. Of 396
-programs 340 come to their end, and 56 are refused.
+programs 351 come to their end, and 45 are refused.
 
 With `GC` one test of SM206A (PST-TEST-009) fails, as it does with cobc 3.2: `REPLACING`
 does not see the words of debugging lines there. So do 31 tests of SG102A, SG103A, SG201A
@@ -153,13 +153,15 @@ have more than one reason:
 | Reason | Programs |
 | --- | --- |
 | `USE FOR DEBUGGING` and `DEBUG-ITEM` | 10 |
-| `CORRESPONDING` | 6 |
-| `SELECT OPTIONAL` | 6 |
-| Intrinsic functions, or arguments of them | 1 |
 | Switches, such as `UPSI-0` | 4 |
 | `LINAGE` | 4 |
 | Reports | 4 |
-| Records of different lengths | 4 |
+| `RECORD CONTAINS` with another length than the records have | 4 |
+| Names for devices, after `UPON`, `FROM` and `ADVANCING` | 3 |
+| `PADDING CHARACTER` | 2 |
+| `RECORD DELIMITER` | 2 |
+| Exponents which are not an integer from 1 to 100 | 2 |
+| Something which no other program has, such as `CODE-SET` or `STOP` with a literal | 10 |
 
 ## Execute more of COBOL
 

@@ -264,7 +264,7 @@ impl<'a> Translator<'a> {
                     self.method.line(code + ";");
                 }
             }
-            Operation::Compute { value, stores, checked: false } => self.compute(value, stores)?,
+            Operation::Compute { value, stores, checked: false, .. } => self.compute(value, stores)?,
             _ => return unsupported(s),
         }
         Ok(())
@@ -333,8 +333,8 @@ impl<'a> Translator<'a> {
         let mut reach = Reach::Yes;
         for o in self.operations(s) {
             match o {
-                Operation::Compute { value, stores, checked: false } => self.compute(value, stores)?,
-                Operation::Compute { value, stores, checked: true } => {
+                Operation::Compute { value, stores, checked: false, .. } => self.compute(value, stores)?,
+                Operation::Compute { value, stores, checked: true, continues: false } => {
                     reach = self.compute_checked(value, stores, s, failed.as_ref(), succeeded.as_ref())?;
                 }
                 Operation::Divide { dividend, divisor, quotient, remainder, checked: false } if !quotient.rounded => {

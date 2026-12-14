@@ -29,7 +29,7 @@ IC225A	ended	36	0	0	0
 IC226A	ended	4	0	0	0
 IC227A	ended	19	0	4	0
 IC228A	ended	4	0	0	0
-IC233A	refused	0	0	0	0
+IC233A	ended	1	0	0	0
 IC234A	ended	1	0	0	0
 IC235A	ended	12	0	0	0
 IC237A	ended	1	0	0	0
@@ -111,9 +111,9 @@ IX212A	ended	24	0	0	0
 IX213A	ended	21	0	0	0
 IX214A	ended	39	0	0	0
 IX215A	ended	33	0	0	0
-IX216A	refused	0	0	0	0
-IX217A	refused	0	0	0	0
-IX218A	refused	0	0	0	0
+IX216A	ended	14	0	1	0
+IX217A	ended	6	0	0	0
+IX218A	ended	6	0	0	0
 NC101A	ended	93	0	0	0
 NC102A	ended	42	0	0	0
 NC103A	ended	102	0	0	0
@@ -161,14 +161,14 @@ NC175A	ended	97	0	0	0
 NC176A	ended	124	0	0	0
 NC177A	ended	108	0	0	0
 NC201A	ended	59	0	0	0
-NC202A	refused	0	0	0	0
+NC202A	ended	77	0	0	0
 NC203A	ended	57	0	0	0
 NC204M	refused	0	0	0	0
 NC205A	refused	0	0	0	0
 NC206A	ended	53	0	0	0
-NC207A	refused	0	0	0	0
-NC208A	refused	0	0	0	0
-NC209A	refused	0	0	0	0
+NC207A	ended	85	0	0	0
+NC208A	ended	24	0	0	0
+NC209A	ended	32	0	0	0
 NC210A	ended	85	0	0	0
 NC211A	refused	0	0	0	0
 NC214M	ended	0	0	0	0
@@ -204,7 +204,7 @@ NC248A	ended	11	0	0	0
 NC250A	refused	0	0	0	0
 NC251A	ended	59	0	0	0
 NC252A	refused	0	0	0	0
-NC253A	refused	0	0	0	0
+NC253A	ended	61	0	0	0
 NC254A	refused	0	0	0	0
 OBIC1A	ended	1	0	0	0
 OBNC1M	refused	0	0	0	0
@@ -244,7 +244,7 @@ RL209A	ended	1	0	0	0
 RL210A	ended	1	0	0	0
 RL211A	ended	501	0	0	0
 RL212A	ended	1	0	0	0
-RL213A	refused	0	0	0	0
+RL213A	ended	521	0	0	0
 RW101A	refused	0	0	0	0
 RW102A	refused	0	0	0	0
 RW103A	refused	0	0	0	0
@@ -328,7 +328,7 @@ SQ155A	ended	1	0	0	0
 SQ156A	ended	1	0	0	0
 SQ201M	refused	0	0	0	0
 SQ202A	ended	1	0	0	0
-SQ203A	refused	0	0	0	0
+SQ203A	ended	4	0	0	0
 SQ204A	ended	2	0	0	0
 SQ205A	ended	2	0	0	0
 SQ206A	ended	4	0	0	0

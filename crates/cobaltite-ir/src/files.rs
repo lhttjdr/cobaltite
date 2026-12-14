@@ -62,11 +62,11 @@ impl Lowerer<'_> {
         };
         let (mut assigned, mut organization, mut status) = (None, Organization::Fixed, None);
         let (mut access, mut is_indexed, mut is_relative) = (Access::Sequential, false, false);
-        let (mut number, mut keys) = (None, Vec::new());
+        let (mut number, mut keys, mut is_optional) = (None, Vec::new(), false);
         for c in nodes(select) {
             match c.name().unwrap_or_default() {
-                "selectClause" if upper(&c).starts_with("SELECT OPTIONAL ") => return unsupported(&c),
-                "selectClause" | "reserveClause" => {}
+                "selectClause" => is_optional = upper(&c).starts_with("SELECT OPTIONAL "),
+                "reserveClause" => {}
                 "assignClause" => assigned = Some(self.assigned(&c)?),
                 "organizationClause" => match upper(&c).trim_start_matches("ORGANIZATION ").trim_start_matches("IS ") {
                     "SEQUENTIAL" => {}
@@ -190,7 +190,7 @@ impl Lowerer<'_> {
         let declaratives = Vec::new();
         let shares_record = self.shares_record(id);
         let name = name.clone();
-        Ok(File { name, outer: None, external, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, status, declaratives })
+        Ok(File { name, outer: None, external, is_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, status, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {

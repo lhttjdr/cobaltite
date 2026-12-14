@@ -108,6 +108,8 @@ pub struct File {
     /// It is the same file in all programs which have an EXTERNAL one with this
     /// name, as it is written in SELECT.
     pub external: Option<String>,
+    /// OPTIONAL: it does not have to be there.
+    pub is_optional: bool,
     /// What it is assigned to: a text, or an item which has it.
     pub assigned: Operand,
     /// How its records are kept one after the other.
@@ -195,6 +197,9 @@ pub enum Operation {
         /// On a size error targets keep their values. Otherwise they lose
         /// their first digits, and division by zero ends the program.
         checked: bool,
+        /// It is one of several of the same statement, and fails if one of those
+        /// before it has, see [`Condition::Failed`].
+        continues: bool,
     },
     /// DIVIDE with REMAINDER.
     Divide { dividend: Expression, divisor: Expression, quotient: Store, remainder: Place, checked: bool },

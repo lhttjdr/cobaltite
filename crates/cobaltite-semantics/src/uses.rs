@@ -327,7 +327,7 @@ impl<'a> Finder<'a> {
             let (own, its) = (&self.model.programs[t.program], &self.model.programs[program]);
             let mut pairs = Vec::new();
             correspond((own, group), (its, i), is_move, &mut pairs);
-            for item in pairs {
+            for (item, _) in pairs {
                 let access = match (is_sending, is_move) {
                     (true, _) => Access::Read,
                     (false, true) => Access::Write,
@@ -534,8 +534,9 @@ fn is_corresponding(path: &[Rc<Tree>]) -> bool {
 
 /// The items in the first group which correspond to those in the second one:
 /// with the same name, and those of the groups they are in up to these. Of
-/// the two at least one is not a group; for arithmetic both are numbers.
-fn correspond(own: (&Program, ItemId), its: (&Program, ItemId), is_move: bool, out: &mut Vec<ItemId>) {
+/// the two at least one is not a group; for arithmetic both are numbers. Each
+/// with the other one, in the order of the first group.
+pub fn correspond(own: (&Program, ItemId), its: (&Program, ItemId), is_move: bool, out: &mut Vec<(ItemId, ItemId)>) {
     let takes_part = |p: &Program, i: ItemId| {
         let x = &p.items[i];
         x.name.is_some()
@@ -553,8 +554,8 @@ fn correspond(own: (&Program, ItemId), its: (&Program, ItemId), is_move: bool, o
             }
             match (x.is_group(), y.is_group()) {
                 (true, true) => correspond((own.0, a), (its.0, b), is_move, out),
-                (false, false) if is_move || is_number(x) && is_number(y) => out.push(a),
-                (true, false) | (false, true) if is_move => out.push(a),
+                (false, false) if is_move || is_number(x) && is_number(y) => out.push((a, b)),
+                (true, false) | (false, true) if is_move => out.push((a, b)),
                 _ => {}
             }
         }

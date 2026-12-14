@@ -45,7 +45,7 @@ pub use flow::Flow;
 pub use picture::{Category, Picture, PictureSettings};
 pub use cobaltite_rules::{Dialect, NumericArguments, Rules};
 pub use storage::{Sign, Usage};
-pub use uses::{Access, Use};
+pub use uses::{correspond, Access, Use};
 pub use syntax::{not_understood, NotUnderstood, text_of, word_count};
 
 #[derive(Clone, Debug)]

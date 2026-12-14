@@ -19,6 +19,9 @@ pub(crate) fn by_rule(what: &str, key: &str, value: &str) -> String {
 /// What a program has which is not translated by its rules.
 pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
     let mut out: Vec<Error> = Vec::new();
+    for f in p.files.iter().filter(|f| f.is_optional) {
+        out.push(Error { position: position(&program.node), text: format!("not supported in Java: the OPTIONAL file {}", f.name) });
+    }
     let mut add = |position: &Position, what: &str, key: &str, value: &str| {
         let error = Error { position: position.clone(), text: format!("not supported in Java: {}", by_rule(what, key, value)) };
         if !out.contains(&error) {

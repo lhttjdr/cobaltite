@@ -4,12 +4,13 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Repr};
-use cobaltite_semantics::Definition;
+use cobaltite_semantics as sem;
+use sem::Definition;
 
 use crate::conditions::{and, or};
 use crate::environment::all_below;
 use crate::lower::Lowerer;
-use crate::operands::{as_number, binary, decimals, has_floating, is_floating, shape, Value};
+use crate::operands::{Name, as_number, binary, decimals, has_floating, is_floating, shape, Value};
 use crate::syntax::{error, nodes, only, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -240,6 +241,14 @@ impl Lowerer<'_> {
     fn move_statement(&mut self, s: &Rc<Tree>) -> Result<()> {
         let mut all = nodes(s).into_iter();
         let Some(from) = all.next() else { return unsupported(s) };
+        if from.is_node_named("corresponding") {
+            for to in all {
+                for (a, b) in self.corresponding(&only(&from)?, &to, s)? {
+                    self.move_to(Operand::Item(a), vec![(b, to.clone())], s)?;
+                }
+            }
+            return Ok(());
+        }
         let from = match self.value(&from)? {
             Value::Operand(o) => o,
             // A function, which is like an assignment for numbers.
@@ -254,7 +263,7 @@ impl Lowerer<'_> {
                 }
                 let wanted = decimals(&value);
                 shape(&mut value, wanted);
-                self.add(Operation::Compute { value, stores, checked: false }, s);
+                self.add(Operation::Compute { value, stores, checked: false, continues: false }, s);
                 return Ok(());
             }
         };
@@ -445,6 +454,18 @@ impl Lowerer<'_> {
 
     // -- arithmetic ----------------------------------------------------------
 
+    fn round(&self, target: &mut Target, node: &Tree) -> Result<()> {
+        // It has no effect then.
+        if target.place.is_float() && !self.rules.is_exact {
+            return Ok(());
+        }
+        if is_floating(&target.place) {
+            return error(node, format!("not supported: ROUNDED for {}, which is in floating point", target.place.name));
+        }
+        target.rounded = true;
+        Ok(())
+    }
+
     /// The targets in `node`, with their ROUNDED.
     fn targets(&self, node: &Rc<Tree>) -> Result<Vec<Target>> {
         let mut out: Vec<Target> = Vec::new();
@@ -458,12 +479,7 @@ impl Lowerer<'_> {
                     out.push(Target { place, rounded: false });
                 }
                 Part::Word(w) if w == "ROUNDED" => match out.last_mut() {
-                    // It has no effect then.
-                    Some(last) if last.place.is_float() && !self.rules.is_exact => {}
-                    Some(last) if is_floating(&last.place) => {
-                        return error(node, format!("not supported: ROUNDED for {}, which is in floating point", last.place.name));
-                    }
-                    Some(last) => last.rounded = true,
+                    Some(last) => self.round(last, node)?,
                     None => return unsupported(node),
                 },
                 Part::Word(_) => {}
@@ -480,9 +496,78 @@ impl Lowerer<'_> {
         nodes(node).iter().filter(|n| is_operand(n)).map(|n| as_number(self.value(n)?, n)).collect()
     }
 
+    /// The items of two groups which have the same names, as the program sees
+    /// them. Their subscripts count each time, as if each had its own statement.
+    fn corresponding(&self, from: &Rc<Tree>, to: &Rc<Tree>, s: &Tree) -> Result<Vec<(Place, Place)>> {
+        let group = |node: &Rc<Tree>| {
+            let name = self.name(node)?;
+            let target = self.resolved(&name.node)?;
+            match target {
+                Some(sem::Target { program, definition: Definition::Item(i) }) if name.modifier.is_none() => {
+                    let Some((_, l)) = self.around(program) else { return unsupported(node) };
+                    if !l.program.items[i].is_group() {
+                        return error(node, format!("{} is not a group", text_of(node)));
+                    }
+                    Ok((name, l.program, program, i))
+                }
+                _ => unsupported(node),
+            }
+        };
+        let ((a, a_in, a_id, x), (b, b_in, b_id, y)) = (group(from)?, group(to)?);
+        let mut pairs = Vec::new();
+        sem::correspond((a_in, x), (b_in, y), s.is_node_named("moveStatement"), &mut pairs);
+        for (i, p) in pairs.iter().enumerate() {
+            if pairs[..i].iter().any(|q| q.0 == p.0 || q.1 == p.1) {
+                let name = a_in.items[p.0].name.as_deref().unwrap_or_default();
+                return error(s, format!("not supported: CORRESPONDING with {name}, as one of the groups has it more than once"));
+            }
+        }
+        // IBM leaves these out, and for cobc they are errors.
+        let category = |p: &sem::Program, i: sem::ItemId| p.items[i].picture.as_ref().map(|p| p.category);
+        for &(i, j) in &pairs {
+            use sem::Category::*;
+            let is_wrong = match (category(a_in, i), category(b_in, j)) {
+                (Some(Alphabetic | AlphanumericEdited), Some(Numeric | NumericEdited | ExternalFloat)) => true,
+                (Some(Numeric | NumericEdited | ExternalFloat), Some(Alphabetic)) => true,
+                _ => false,
+            };
+            if is_wrong {
+                let name = a_in.items[i].name.as_deref().unwrap_or_default();
+                return error(s, format!("not supported: CORRESPONDING with {name}, which cannot be moved to the other one"));
+            }
+        }
+        // None of them is in a table which the group is not in.
+        let place = |name: &Name, program, item| {
+            let target = sem::Target { program, definition: Definition::Item(item) };
+            self.place_in(Some(target), &name.node, self.subscripts(&name.subscripts)?)
+        };
+        pairs.into_iter().map(|(i, j)| Ok((place(&a, a_id, i)?, place(&b, b_id, j)?))).collect()
+    }
+
+    /// ADD and SUBTRACT with CORRESPONDING. All are computed, also if one of them
+    /// has a size error.
+    fn each_corresponding(&mut self, s: &Rc<Tree>, operator: Operator, context: Context) -> Result<()> {
+        let (from, to) = (part(s, "corresponding")?, part(s, if operator == Operator::Add { "to" } else { "from" })?);
+        let Some(group) = nodes(&to).into_iter().next() else { return unsupported(s) };
+        let rounded = parts(&to).iter().any(|p| matches!(p, Part::Word(w) if w == "ROUNDED"));
+        let pairs = self.corresponding(&only(&from)?, &group, s)?;
+        if pairs.is_empty() {
+            self.compute_for(s, Expression::Number(Decimal::new(0, 0)), Vec::new(), Update::Replace, false)?;
+        }
+        for (i, (from, place)) in pairs.into_iter().enumerate() {
+            let value = as_number(Value::Operand(Operand::Item(from)), &group)?;
+            let mut target = Target { place, rounded: false };
+            if rounded {
+                self.round(&mut target, &to)?;
+            }
+            self.compute_for(s, value, vec![target], Update::With(operator), i > 0)?;
+        }
+        self.on_size_error(s, context)
+    }
+
     fn add_statement(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         if s.has_child("corresponding") {
-            return unsupported(s);
+            return self.each_corresponding(s, Operator::Add, context);
         }
         let mut all = self.addends(s)?;
         match s.child_named("giving") {
@@ -501,7 +586,7 @@ impl Lowerer<'_> {
 
     fn subtract(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         if s.has_child("corresponding") {
-            return unsupported(s);
+            return self.each_corresponding(s, Operator::Subtract, context);
         }
         let all = sum(self.addends(s)?, s)?;
         match s.child_named("giving") {
@@ -563,7 +648,7 @@ impl Lowerer<'_> {
     fn arithmetic(
         &mut self,
         s: &Rc<Tree>,
-        mut value: Expression,
+        value: Expression,
         targets: Vec<Target>,
         update: Update,
         context: Context,
@@ -571,6 +656,12 @@ impl Lowerer<'_> {
         if targets.is_empty() {
             return unsupported(s);
         }
+        self.compute_for(s, value, targets, update, false)?;
+        self.on_size_error(s, context)
+    }
+
+    /// `continues`: see [`Operation::Compute`].
+    fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
         let wanted = targets.iter().map(Target::decimals).max().unwrap_or(0).max(decimals(&value));
         let form = shape(&mut value, wanted);
         let mut stores = Vec::new();
@@ -586,8 +677,8 @@ impl Lowerer<'_> {
             };
             stores.push(Store { to: t.place, rounded: t.rounded, with });
         }
-        self.add(Operation::Compute { value, stores, checked: has_size_error(s) }, s);
-        self.on_size_error(s, context)
+        self.add(Operation::Compute { value, stores, checked: has_size_error(s), continues }, s);
+        Ok(())
     }
 
     /// For the program's own assignments, and those without other phrases.
@@ -596,7 +687,7 @@ impl Lowerer<'_> {
         let wanted = target.decimals().max(decimals(&value));
         shape(&mut value, wanted);
         let stores = vec![Store { to: target.place, rounded: false, with: None }];
-        self.add(Operation::Compute { value, stores, checked: false }, node);
+        self.add(Operation::Compute { value, stores, checked: false, continues: false }, node);
     }
 
     fn on_size_error(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {

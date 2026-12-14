@@ -1108,3 +1108,90 @@ fn closing_for_good_and_tapes() {
     }
     let _ = std::fs::remove_file(&file);
 }
+
+#[test]
+fn corresponding() {
+    // The same names at all levels. FILLER, tables and REDEFINES do not count.
+    let data = "01 A.\n05 X PIC X(3) VALUE 'abc'.\n05 N PIC 9(3) VALUE 123.\n05 G.\n10 P PIC X VALUE 'p'.\n10 Q PIC 99V9 VALUE 45.6.\n\
+        05 E PIC X(4) VALUE 'wxyz'.\n05 FILLER.\n10 F PIC X VALUE 'f'.\n05 T PIC 9 OCCURS 2 VALUE 7.\n05 D PIC S9(3)V99 COMP-3 VALUE -12.34.\n\
+        01 B.\n05 N PIC Z(4)9.\n05 X PIC X(5).\n05 G.\n10 Q PIC 9V99.\n10 R PIC X.\n10 P PIC XX.\n05 E.\n10 E1 PIC XX.\n10 E2 PIC XXX.\n\
+        05 F PIC X.\n05 T PIC 9 OCCURS 2.\n05 D PIC -(4)9.9.\n05 N2 REDEFINES D PIC X.";
+    let expected = "  123abc  560*p wxyz ***  -12.3\n";
+    check(data, "MOVE ALL '*' TO B MOVE CORRESPONDING A TO B DISPLAY B.", expected, expected);
+
+    // Subscripts count again for each of them.
+    let data = "01 T.\n03 V OCCURS 3.\n05 J PIC 9.\n05 P PIC X.\n01 K.\n05 J PIC 9 VALUE 1.\n05 P PIC X.";
+    check(data, "MOVE '3a2b1c' TO T MOVE CORR V(J OF K) TO K DISPLAY K.", "3c\n", "3c\n");
+
+    // All are computed, whether one has a size error or not. Edited items are not numbers.
+    let data = "01 A.\n05 P PIC 9(3) VALUE 500.\n05 Q PIC 9V9 VALUE 1.5.\n05 R PIC 9 VALUE 3.\n05 S PIC X VALUE '5'.\n05 E PIC Z9.\n\
+        01 B.\n05 R PIC 99 VALUE 10.\n05 P PIC 9(3) VALUE 400.\n05 Q PIC 9 VALUE 1.\n05 S PIC 9 VALUE 1.\n05 E PIC 99 VALUE 20.\n01 C.\n05 X PIC 9.";
+    let phrases = "ON SIZE ERROR DISPLAY 'SE' NOT ON SIZE ERROR DISPLAY 'OK' END-ADD";
+    let add = format!("ADD CORR A TO B ROUNDED {phrases} DISPLAY B ADD CORR A TO B {phrases} DISPLAY B ADD CORR A TO C {phrases}.");
+    let expected = "OK\n139003120\nSE\n169004120\nOK\n";
+    check(data, &add, expected, expected);
+    check(data, "SUBTRACT CORRESPONDING A FROM B DISPLAY B ADD 600 TO P OF A.", "071000120\n", "071000120\n");
+    let floats = "01 A.\n05 F COMP-2 VALUE 1.5E0.\n05 N PIC 9 VALUE 2.\n01 B.\n05 F PIC 9V99 VALUE 1.\n05 N PIC 99 VALUE 5.";
+    check(floats, "ADD CORR A TO B DISPLAY B.", "25007\n", "25007\n");
+
+    for (data, why) in [
+        ("01 A.\n05 P PIC X.\n01 B.\n05 P PIC X.\n05 P PIC X.", "not supported: CORRESPONDING with P, as one of the groups has it more than once"),
+        ("01 A.\n05 P PIC A.\n01 B.\n05 P PIC 9.", "not supported: CORRESPONDING with P, which cannot be moved to the other one"),
+        ("01 A.\n05 P PIC X.\n01 B PIC X.", "B is not a group"),
+    ] {
+        assert_eq!(lowered(&source(data, "MOVE CORR A TO B."), Dialect::Ibm).unwrap_err(), [why]);
+    }
+}
+
+#[test]
+fn optional_files() {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-o", std::process::id()));
+    let text = |kind: &str, procedure: &str| format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT OPTIONAL A ASSIGN TO '{}' {kind} STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD A.\n01 R.\n05 K PIC X.\n05 L PIC X.\n\
+         WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 N PIC 9 VALUE 1.\nPROCEDURE DIVISION.\n{procedure}",
+        file.display()
+    )
+    .replace('!', " DISPLAY S ");
+    let check = |kind: &str, procedure: &str, gnucobol: &str, ibm: &str, is_made: bool| {
+        for (dialect, expected) in [(Dialect::GnuCobol, gnucobol), (Dialect::Ibm, ibm)] {
+            let _ = std::fs::remove_file(&file);
+            assert_eq!(outcome(&text(kind, procedure), dialect, b"").replace('\n', " "), expected, "{kind} {procedure}");
+            assert_eq!(file.exists(), is_made, "{kind} {procedure}");
+        }
+    };
+    let keys = "ACCESS DYNAMIC RELATIVE KEY N";
+    for kind in ["", "LINE SEQUENTIAL", "RELATIVE", "INDEXED RECORD KEY K"] {
+        let read = "OPEN INPUT A! READ A AT END DISPLAY 'END' END-READ! READ A! CLOSE A! CLOSE A!";
+        check(kind, read, "05 END 10 46 00 42 ", "05 END 10 46 00 42 ", false);
+        let extend = "OPEN EXTEND A! WRITE R FROM 'ab'! CLOSE A! OPEN EXTEND A! CLOSE A! OPEN INPUT A! READ A! DISPLAY R.";
+        check(kind, extend, "05 00 00 00 00 00 00 ab ", "05 00 00 00 00 00 00 ab ", true);
+        let new = if kind == "LINE SEQUENTIAL" { "05 00 " } else { "00 00 " };
+        check(kind, "OPEN OUTPUT A! CLOSE A! .", new, "00 00 ", true);
+    }
+    check("", "OPEN I-O A! READ A! CLOSE A! OPEN I-O A! .", "05 10 00 00 ", "05 10 00 00 ", true);
+    // For GnuCOBOL the first READ by a key finds the end. INVALID KEY is not for that.
+    let read = "READ A INVALID KEY DISPLAY 'INV' NOT INVALID KEY DISPLAY 'OK' END-READ!";
+    let start = "START A KEY = N INVALID KEY DISPLAY 'INV' END-START!";
+    for (kind, start) in [(format!("RELATIVE {keys}"), start.to_string()), ("INDEXED ACCESS DYNAMIC RECORD KEY K".to_string(), start.replace("= N", "= K"))] {
+        check(&kind, &format!("OPEN INPUT A! {read} {read} {start}"), "05 10 INV 23 INV 23 ", "05 INV 23 INV 23 INV 23 ", false);
+        check(&kind, &format!("OPEN INPUT A! {start} {read}"), "05 INV 23 INV 23 ", "05 INV 23 INV 23 ", false);
+        check(&kind, &format!("OPEN I-O A! {read} WRITE R FROM 'ab'!"), "05 INV 23 00 ", "05 INV 23 00 ", true);
+    }
+    // There is no tape to look for, so GnuCOBOL just closes it.
+    let reel = "OPEN INPUT A CLOSE A REEL! CLOSE A! OPEN INPUT A CLOSE A NO REWIND!";
+    check("", reel, "00 42 00 ", "07 00 07 ", false);
+
+    let sort = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT OPTIONAL A ASSIGN TO '{0}'.\nSELECT B ASSIGN TO '{0}b'.\nSELECT W ASSIGN TO 'w'.\nDATA DIVISION.\nFILE SECTION.\n\
+         FD A.\n01 R PIC X.\nFD B.\n01 Q PIC X.\nSD W.\n01 V PIC X.\nPROCEDURE DIVISION.\nOPEN OUTPUT B WRITE Q FROM 'b' WRITE Q FROM 'a' CLOSE B\n\
+         SORT W ASCENDING KEY V USING A B GIVING B OPEN INPUT B READ B DISPLAY Q READ B DISPLAY Q.",
+        file.display()
+    );
+    let _ = std::fs::remove_file(&file);
+    for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
+        assert_eq!(outcome(&sort, dialect, b""), "a\nb\n");
+    }
+    std::fs::remove_file(format!("{}b", file.display())).unwrap();
+}

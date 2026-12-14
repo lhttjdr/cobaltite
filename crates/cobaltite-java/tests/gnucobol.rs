@@ -127,3 +127,20 @@ fn what_is_refused() {
     );
     refused(sort, "SORT by the rule run.sort.missing-files = \"left-out\"");
 }
+
+#[test]
+fn corresponding() {
+    let data = "01 A.\n 05 X PIC X(3) VALUE 'abc'.\n 05 N PIC 9(3) VALUE 123.\n 05 G.\n  10 P PIC X VALUE 'p'.\n  10 Q PIC 99V9 VALUE 45.6.\n 05 Z PIC X.\n\
+                01 B.\n 05 N PIC 9(5) VALUE 1.\n 05 X PIC X(5).\n 05 G.\n  10 Q PIC 99V99 VALUE 2.\n  10 P PIC XX.\n01 C.\n 05 Y PIC X.";
+    let procedure = "ADD CORR A TO B ROUNDED. DISPLAY N OF B ' ' Q OF B. SUBTRACT CORR A FROM B. DISPLAY N OF B ' ' Q OF B.\n\
+                     MOVE CORR A TO B. DISPLAY N OF B X OF B Q OF B P OF B. MOVE CORR G OF B TO G OF A. DISPLAY G OF A. STOP RUN.";
+    for (i, dialect) in [Dialect::GnuCobol, Dialect::Ibm].into_iter().enumerate() {
+        check_groups_by(&format!("corresponding-{i}"), &[vec![source("CORRESP", data, procedure)]], &[], dialect);
+    }
+    let checked = "ADD CORR A TO B ON SIZE ERROR DISPLAY 'SE'.";
+    let errors = translated_together(&[source("T", data, checked)], Dialect::Ibm).map(|_| ()).unwrap_err();
+    assert!(errors[0].contains("not supported in Java: ADD CORR"), "{errors:?}");
+    let optional = with_files("T", "SELECT OPTIONAL F ASSIGN TO 'f'.", "FD F.\n01 R PIC X.", "01 N PIC 9.", "OPEN INPUT F.");
+    let errors = translated_together(&[optional], Dialect::Ibm).map(|_| ()).unwrap_err();
+    assert!(errors[0].contains("not supported in Java: the OPTIONAL file F"), "{errors:?}");
+}

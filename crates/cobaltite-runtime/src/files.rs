@@ -42,6 +42,8 @@ pub type Status = [u8; 2];
 
 pub const OK: Status = *b"00";
 pub const AT_END: Status = *b"10";
+/// An OPTIONAL file was not there when it was opened.
+pub(crate) const WAS_MISSING: Status = *b"05";
 const TOO_LONG: Status = *b"06";
 const WRONG_LENGTH: Status = *b"04";
 const DOES_NOT_FIT: Status = *b"39";
@@ -51,6 +53,8 @@ enum Stream {
     Reader(BufReader<File>),
     Writer(BufWriter<File>),
     Both(File),
+    /// For an OPTIONAL file which is not there: it has no records.
+    Missing,
 }
 
 struct Open {
@@ -79,6 +83,7 @@ pub struct SequentialFile {
     organization: Organization,
     largest: usize,
     rules: FileRules,
+    is_optional: bool,
     open: Option<Open>,
 }
 
@@ -87,7 +92,18 @@ impl SequentialFile {
     /// [`Organization::Counted`] and starts with a longer one does not fit the
     /// program.
     pub fn new(organization: Organization, largest: usize, rules: FileRules) -> SequentialFile {
-        SequentialFile { organization, largest, rules, open: None }
+        SequentialFile { organization, largest, rules, is_optional: false, open: None }
+    }
+
+    /// For OPTIONAL: one which is not there is opened as if it had no records,
+    /// or made.
+    pub fn optional(self, is_optional: bool) -> SequentialFile {
+        SequentialFile { is_optional, ..self }
+    }
+
+    /// It is open, but not there.
+    pub fn is_missing(&self) -> bool {
+        matches!(self.open, Some(Open { stream: Stream::Missing, .. }))
     }
 
     pub fn is_open(&self) -> bool {
@@ -98,12 +114,17 @@ impl SequentialFile {
         if self.open.is_some() {
             return *b"41";
         }
+        let is_missing = self.is_optional && matches!(path.try_exists(), Ok(false));
+        if is_missing && mode == OpenMode::Input {
+            self.open = Some(Open { stream: Stream::Missing, at_end: false, last_read: None, in_line: false });
+            return WAS_MISSING;
+        }
         let mut options = OpenOptions::new();
         let file = match mode {
             OpenMode::Input => options.read(true),
             OpenMode::Output => options.write(true).create(true).truncate(true),
-            OpenMode::Both => options.read(true).write(true),
-            OpenMode::Extend => options.append(true),
+            OpenMode::Both => options.read(true).write(true).create(is_missing),
+            OpenMode::Extend => options.append(true).create(is_missing),
         };
         let file = match file.open(path) {
             Ok(f) if f.metadata().is_ok_and(|m| m.is_dir()) => return *b"37",
@@ -135,7 +156,9 @@ impl SequentialFile {
             OpenMode::Both => Stream::Both(file),
         };
         self.open = Some(Open { stream, at_end: false, last_read: None, in_line: false });
-        OK
+        // GnuCOBOL says it for new files with lines as well.
+        let tells = mode != OpenMode::Output || self.organization == Organization::Lines && self.rules.has_gnucobol_statuses;
+        if is_missing && tells { WAS_MISSING } else { OK }
     }
 
     pub fn close(&mut self) -> Status {
@@ -159,6 +182,10 @@ impl SequentialFile {
         let reader: &mut dyn Read = match &mut open.stream {
             Stream::Writer(_) => return *b"47",
             _ if open.at_end => return *b"46",
+            Stream::Missing => {
+                open.at_end = true;
+                return AT_END;
+            }
             Stream::Reader(r) if matches!(self.organization, Organization::Lines | Organization::Print) => {
                 return match line(r, record, length) {
                     Ok(Some(s)) => s,

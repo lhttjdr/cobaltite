@@ -17,7 +17,7 @@ use std::io::ErrorKind;
 use std::ops::{Bound, Range};
 use std::path::{Path, PathBuf};
 
-use crate::files::{FileRules, OpenMode, Organization, Status, AT_END, OK};
+use crate::files::{FileRules, OpenMode, Organization, Status, AT_END, OK, WAS_MISSING};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Access {
@@ -85,6 +85,10 @@ struct Open {
     /// The record which was read last, for REWRITE and DELETE.
     last_read: Option<Vec<u8>>,
     last_written: Option<Vec<u8>>,
+    /// An OPTIONAL file which is not there.
+    is_missing: bool,
+    /// No record was looked for yet.
+    is_new: bool,
 }
 
 pub struct KeyedFile {
@@ -97,13 +101,24 @@ pub struct KeyedFile {
     /// The largest number which the RELATIVE KEY can have.
     last_number: u64,
     rules: FileRules,
+    is_optional: bool,
     open: Option<Open>,
 }
 
 impl KeyedFile {
     /// `largest`: the length of the longest record.
     pub fn new(organization: Organization, access: Access, keys: Vec<Key>, largest: usize, rules: FileRules) -> KeyedFile {
-        KeyedFile { organization, access, keys, largest, last_number: u64::MAX, rules, open: None }
+        KeyedFile { organization, access, keys, largest, last_number: u64::MAX, rules, is_optional: false, open: None }
+    }
+
+    /// See [`SequentialFile::optional`](crate::files::SequentialFile::optional).
+    pub fn optional(self, is_optional: bool) -> KeyedFile {
+        KeyedFile { is_optional, ..self }
+    }
+
+    /// It is open, but not there.
+    pub fn is_missing(&self) -> bool {
+        self.open.as_ref().is_some_and(|o| o.is_missing)
     }
 
     /// For a RELATIVE KEY with this many digits.
@@ -124,7 +139,11 @@ impl KeyedFile {
         if self.open.is_some() {
             return *b"41";
         }
+        let was_missing = self.is_optional && mode != OpenMode::Output && matches!(path.try_exists(), Ok(false));
+        let is_missing = was_missing && mode == OpenMode::Input;
         let content = match mode {
+            _ if is_missing => Ok(Vec::new()),
+            _ if was_missing => std::fs::write(path, []).map(|_| Vec::new()),
             OpenMode::Output => std::fs::write(path, []).map(|_| Vec::new()),
             _ if path.is_dir() => return *b"37",
             _ => std::fs::read(path),
@@ -145,6 +164,8 @@ impl KeyedFile {
             position: Some((0, Bound::Unbounded)),
             last_read: None,
             last_written: None,
+            is_missing,
+            is_new: true,
         };
         let (orders, content) = match content.strip_prefix(ORDERS).filter(|_| !self.keys.is_empty()) {
             Some(rest) => (true, rest),
@@ -175,7 +196,7 @@ impl KeyedFile {
             open.last_written = open.records.keys().next_back().cloned();
         }
         self.open = Some(open);
-        OK
+        if was_missing { WAS_MISSING } else { OK }
     }
 
     /// The records with their keys, and for each alternate key their places if
@@ -421,6 +442,7 @@ impl KeyedFile {
             return (*b"47", 0, None);
         };
         open.last_read = None;
+        open.is_new = false;
         let Some((index, from)) = open.position.take() else { return (*b"46", 0, None) };
         let range = (from.clone(), Bound::Unbounded);
         let found = match index {
@@ -449,6 +471,11 @@ impl KeyedFile {
             return (*b"47", 0, None);
         };
         open.last_read = None;
+        if std::mem::take(&mut open.is_new) && open.is_missing && self.rules.has_gnucobol_statuses {
+            // Only the first time.
+            open.position = None;
+            return (AT_END, 0, None);
+        }
         let value = match self.keys.get(index) {
             Some(k) => area[k.place.clone()].to_vec(),
             None => number_key(number.unwrap_or(0)),
@@ -493,6 +520,7 @@ impl KeyedFile {
             return *b"47";
         };
         open.last_read = None;
+        open.is_new = false;
         let value = match self.keys.get(index) {
             Some(k) => area[k.place.start..k.place.start + length].to_vec(),
             None => number_key(number.unwrap_or(0)),
