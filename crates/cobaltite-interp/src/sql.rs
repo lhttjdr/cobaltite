@@ -131,16 +131,26 @@ impl Machine<'_> {
             _ => None,
         };
         if let Some(by) = ended_by {
-            for (&(program, cursor), open) in &mut self.sql.open {
-                if by == "ROLLBACK" || !self.programs[program].cursors[cursor].holds {
-                    open.ended_by.get_or_insert(by);
-                }
-            }
+            self.closes_cursors(by, by == "ROLLBACK");
         }
         if let Some(last) = self.described.as_mut().and_then(|d| d.statements.as_mut()).and_then(|all| all.last_mut()) {
             last.code = Some(code);
         }
         Ok(())
+    }
+
+    /// After a unit of work, which ended by this.
+    fn closes_cursors(&mut self, by: &'static str, all: bool) {
+        for (&(program, cursor), open) in &mut self.sql.open {
+            if all || !self.programs[program].cursors[cursor].holds {
+                open.ended_by.get_or_insert(by);
+            }
+        }
+    }
+
+    /// EXEC CICS SYNCPOINT is for the database as well.
+    pub(crate) fn ends_unit(&mut self, rolls_back: bool) {
+        self.closes_cursors(if rolls_back { "SYNCPOINT ROLLBACK" } else { "SYNCPOINT" }, rolls_back);
     }
 
     /// The text of a prepared statement.

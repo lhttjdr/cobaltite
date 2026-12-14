@@ -299,4 +299,5 @@ fn what_is_refused() {
     let debugging = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X WITH DEBUGGING MODE.\n\
                      PROCEDURE DIVISION.\nDECLARATIVES.\nDX SECTION. USE FOR DEBUGGING ON ALL PROCEDURES.\nD1. EXIT.\nEND DECLARATIVES.\nM SECTION. STOP RUN.\n";
     refused(&[debugging.into()], "not supported in Java: USE FOR DEBUGGING");
+    refused(&[main("EXEC CICS RETURN END-EXEC.")], "not supported in Java: EXEC CICS");
 }

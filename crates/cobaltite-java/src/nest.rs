@@ -216,6 +216,8 @@ fn for_each_place(p: &mut ir::Program, f: Change) {
                 arguments.iter_mut().for_each(|a| place(&mut a.place, f));
             }
             End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } => {}
+            // Refused before.
+            End::Cics { .. } => {}
             End::Leave { .. } | End::Stop | End::Debug { .. } => {}
         }
     }

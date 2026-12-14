@@ -6,6 +6,8 @@
 //! What a description does not tell is an error as soon as a program needs it.
 //! Whatever else should happen has to be chosen in the file.
 
+mod cics;
+
 use std::collections::BTreeMap;
 use std::fmt;
 use std::ops::Range;
@@ -17,6 +19,7 @@ use cobaltite_rules::{check_format, line_at, Problem};
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::screen::Key;
 use cobaltite_runtime::Decimal;
+pub(crate) use cics::{Cics, DataSet, Entered, Forced, Input, Queue};
 use toml_edit::{Document, Item, TableLike, Value as Toml};
 
 /// The version of the format of descriptions. It goes up when files would mean
@@ -34,6 +37,8 @@ pub struct Description {
     /// The seconds which pass each time the program asks for the time.
     pub(crate) tick: u32,
     pub(crate) communication: Option<Messages>,
+    /// What CICS gives.
+    pub(crate) cics: Option<Cics>,
     /// What the program is called with.
     pub(crate) arguments: Option<Vec<String>>,
     /// The environment variables. `None` for one which is not there.
@@ -212,25 +217,29 @@ pub(crate) fn words(text: &str) -> Vec<String> {
 impl Answer {
     /// Whether it is for a statement with these words.
     pub fn fits(&self, words: &[String]) -> bool {
-        let pattern = &self.statement;
-        let (mut i, mut j) = (0, 0);
-        // Where to go on if what comes after the last `...` is not there yet.
-        let mut again = None;
-        while j < words.len() {
-            if pattern.get(i).is_some_and(|w| w == ANYTHING) {
-                again = Some((i, j));
-                i += 1;
-            } else if pattern.get(i) == Some(&words[j]) {
-                (i, j) = (i + 1, j + 1);
-            } else if let Some((at, from)) = again {
-                again = Some((at, from + 1));
-                (i, j) = (at + 1, from + 1);
-            } else {
-                return false;
-            }
-        }
-        pattern[i..].iter().all(|w| w == ANYTHING)
+        fits(&self.statement, words)
     }
+}
+
+/// Whether a pattern, which can have [`ANYTHING`] in it, is for these words.
+pub(crate) fn fits(pattern: &[String], words: &[String]) -> bool {
+    let (mut i, mut j) = (0, 0);
+    // Where to go on if what comes after the last `...` is not there yet.
+    let mut again = None;
+    while j < words.len() {
+        if pattern.get(i).is_some_and(|w| w == ANYTHING) {
+            again = Some((i, j));
+            i += 1;
+        } else if pattern.get(i) == Some(&words[j]) {
+            (i, j) = (i + 1, j + 1);
+        } else if let Some((at, from)) = again {
+            again = Some((at, from + 1));
+            (i, j) = (at + 1, from + 1);
+        } else {
+            return false;
+        }
+    }
+    pattern[i..].iter().all(|w| w == ANYTHING)
 }
 
 /// Why a description cannot be used.
@@ -277,6 +286,7 @@ impl Description {
             now: None,
             tick: 0,
             communication: None,
+            cics: None,
             switches: None,
             debugging: None,
             files: BTreeMap::new(),
@@ -370,6 +380,7 @@ impl Description {
                 self.tick = n.ok_or_else(|| ("tick must be a number of seconds from 1 to 86400".to_string(), item.span()))?;
             }
             "communication" => self.communication = Some(messages(table(key, item)?, item.span(), folder)?),
+            "cics" => self.cics = Some(cics::cics(table(key, item)?, source)?),
             "switches" => {
                 let switches = switches(&text(key, item)?).map_err(|e| (format!("switches: {e}"), item.span()))?;
                 self.switches = Some(switches);

@@ -98,6 +98,7 @@ pub(crate) struct Lowerer<'a> {
     pub screens: Vec<crate::screens::Entry>,
     pub cursors: Vec<Cursor>,
     pub communications: Vec<Communication>,
+    pub cics_area: Option<CicsArea>,
     /// For each SQL statement.
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
     pub errors: Vec<Error>,
@@ -218,6 +219,7 @@ fn program<'a>(
         screens: Vec::new(),
         cursors: Vec::new(),
         communications: Vec::new(),
+        cics_area: None,
         whenever: HashMap::new(),
         errors: Vec::new(),
     });
@@ -237,7 +239,11 @@ fn program<'a>(
         l.fail(e);
         Vec::new()
     });
+    (l.cics_area, l.parameters) = l.cics_header(&division, l.parameters.clone());
     l.storage(model);
+    if l.cics_area.is_some() {
+        l.describe_eib();
+    }
     let mut values = l.cleared();
     values.extend(l.initial_values());
     l.describe_files();
@@ -275,6 +281,7 @@ fn program<'a>(
         data: l.data(),
         cursors: std::mem::take(&mut l.cursors),
         communications: std::mem::take(&mut l.communications),
+        cics: l.cics_area.take(),
         sql_area,
         files: l.files.iter().flatten().cloned().collect(),
         memory,
@@ -943,6 +950,8 @@ impl<'a> Lowerer<'a> {
             None if text == "SORT-RETURN" && self.sort_return.is_some() => {
                 return alone(self.sort_return.clone().expect("it is used"));
             }
+            None if self.eib(&text).is_some() => return alone(self.eib(&text).expect("it is there")),
+            None if text == "DFHCOMMAREA" => return error(name, "not supported: DFHCOMMAREA, which the program does not declare"),
             None if self.debug_item(&text).is_some() => return alone(self.debug_item(&text).expect("it is there")),
             Some(Definition::Other(i)) => match self.sum_counter(i, name)? {
                 Some(counter) => return alone(counter),

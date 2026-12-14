@@ -4,6 +4,7 @@
 //! same results. Subscripts and reference modification are always checked,
 //! and so are numbers when they are used.
 
+mod cics;
 mod communication;
 mod described;
 pub mod description;
@@ -121,6 +122,12 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     }
     if described.is_none() {
         for (program, p) in programs.iter().enumerate() {
+            if let Some(b) = p.blocks.iter().find(|b| matches!(b.end, End::Cics { .. })) {
+                let text = "EXEC CICS is only executed with a description of the input, which has what it gives".into();
+                return Err(Failure::Program { program, position: b.end_position.clone(), text });
+            }
+        }
+        for (program, p) in programs.iter().enumerate() {
             let mut all = p.blocks.iter().flat_map(|b| &b.operations);
             if let Some((_, position)) = all.find(|(o, _)| matches!(o, Operation::Sql(_))) {
                 let text = "EXEC SQL is only executed with a description of the input, which has what it gives".into();
@@ -134,10 +141,13 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
-    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default() };
+    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), cics: Default::default(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
+    m.prepare_cics();
+    // What CICS has is before the storage of the first program.
+    m.current.base = m.memory.len();
     m.load(0).map_err(|p| p.at(0, &Position::default()))?;
     m.main_parameters()?;
     let result = m.run();
@@ -232,6 +242,7 @@ struct Machine<'a> {
     /// Whether it had zero to the power of zero, for GnuCOBOL.
     zero_power: Cell<bool>,
     sql: sql::Session,
+    cics: cics::Session<'a>,
     mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
     /// The terminal of a CD for input and output, by the program and which of its
     /// CDs it is, after the first statement.
@@ -368,6 +379,9 @@ impl<'a> Machine<'a> {
 
     /// Where an EXTERNAL record is. The first program which has it makes it.
     fn external(&mut self, program: &Program, e: &'a External) -> Result1<usize> {
+        if e.name == cobaltite_ir::EIB {
+            return self.eib();
+        }
         let has_case = e.of_file && program.rules.external_files_have_case;
         let is_it = |x: &External| x.of_file == e.of_file && if has_case { x.name == e.name } else { x.name.eq_ignore_ascii_case(&e.name) };
         let Some((first, base)) = self.externals.iter().find(|x| is_it(x.0)) else {
@@ -401,7 +415,7 @@ impl<'a> Machine<'a> {
             Area::OuterParameter(up, n) => (self.outer(up), n),
         };
         let mut frames = std::iter::once(&self.current).chain(self.callers.iter().rev());
-        match frames.find(|f| f.program == id).and_then(|f| f.parameters.get(n)) {
+        match frames.find(|f| f.program == id).and_then(|f| f.parameters.get(n)).filter(|p| **p != cics::MISSING) {
             Some(p) => Ok((p.start, Some(p.end))),
             None => {
                 let name = &self.programs[id].parameters[n];
@@ -449,7 +463,7 @@ impl<'a> Machine<'a> {
     }
 
     fn is_active(&self, id: usize) -> bool {
-        self.current.program == id || self.callers.iter().any(|f| f.program == id)
+        self.current.program == id || self.callers.iter().skip(self.cics.depth()).any(|f| f.program == id)
     }
 
     /// Where to go on. `then` and `otherwise` are in the program which calls.
@@ -470,7 +484,7 @@ impl<'a> Machine<'a> {
         if self.is_active(id) {
             return Err(Problem::Text(format!("{name} is called again before it came back, but it is not RECURSIVE")));
         }
-        let parameters = arguments.iter().map(|a| self.argument_range(a)).collect::<Result1<Vec<_>>>()?;
+        let parameters = self.passed(id, arguments)?;
         let base = self.load(id)?;
         let frame = Frame { program: id, base, parameters, performs: Vec::new(), then, declarative: None };
         self.callers.push(std::mem::replace(&mut self.current, frame));
@@ -490,7 +504,11 @@ impl<'a> Machine<'a> {
         if self.current.declarative.is_some() {
             return Err(Problem::Text("the program cannot come back while it executes a GLOBAL declarative for another one".into()));
         }
+        if let Some(then) = self.leaves_level()? {
+            return Ok(Some(then));
+        }
         let Some(caller) = self.callers.pop() else { return Ok(None) };
+        self.cics.left(self.callers.len());
         let code = self.range(&self.programs[self.current.program].return_code)?;
         let left = std::mem::replace(&mut self.current, caller);
         let to = self.range(&self.programs[self.current.program].return_code)?;
@@ -518,7 +536,7 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
-    fn next(&mut self, at: BlockId, end: &End) -> Result1<Option<BlockId>> {
+    fn next(&mut self, at: BlockId, end: &'a End) -> Result1<Option<BlockId>> {
         Ok(Some(match *end {
             End::Jump(b) => b,
             End::Branch { ref condition, yes, no } => {
@@ -596,7 +614,8 @@ impl<'a> Machine<'a> {
             End::Call { ref program, ref arguments, then, otherwise } => {
                 self.call(program, arguments, then, otherwise)?
             }
-            End::Leave { or: Some(or) } if self.callers.is_empty() => or,
+            End::Cics { ref command, then } => return self.cics(command, then),
+            End::Leave { or: Some(or) } if self.callers.len() == self.cics.depth() => or,
             End::Leave { .. } => return self.leave(),
             End::Stop => return Ok(None),
         }))

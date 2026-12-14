@@ -11,6 +11,7 @@
 //! never executed without some of its parts.
 
 mod calls;
+mod cics;
 mod communication;
 mod conditions;
 mod data;
@@ -50,6 +51,7 @@ pub use cobaltite_rules::Surroundings;
 pub use outside::Outside;
 pub use rules::{style, FirstValue, Precision, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
+pub use cics::{Cics, CicsArea, CicsCommand, CicsValue, EibKind, ANY_KEY, CONDITIONS, EIB, EIB_FIELDS, EIB_SIZE, KEYS};
 pub use sql::{Cursor, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlOutcome, SqlText};
 
 /// The highest number of a switch.
@@ -81,6 +83,8 @@ pub struct Program {
     pub files: Vec<File>,
     /// Those of the communication module.
     pub communications: Vec<Communication>,
+    /// For CICS, if the program has to go through its translator.
+    pub cics: Option<CicsArea>,
     /// Those of SQL.
     pub cursors: Vec<Cursor>,
     /// Where SQL statements tell how they ended.
@@ -406,6 +410,8 @@ pub enum End {
     /// Goes to `then` when the program comes back, and to `otherwise` if it
     /// cannot be called. Without that it is an error.
     Call { program: Operand, arguments: Vec<Argument>, then: BlockId, otherwise: Option<BlockId> },
+    /// EXEC CICS. Goes to `then` if it does not go elsewhere.
+    Cics { command: Box<Cics>, then: BlockId },
     /// Back to the program which called this one. A main program stops, or
     /// with `or` goes there.
     Leave { or: Option<BlockId> },

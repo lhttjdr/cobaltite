@@ -1,0 +1,131 @@
+//! ASKTIME, FORMATTIME and DELAY.
+
+use chrono::{Datelike, Days, NaiveDate, NaiveTime, Timelike};
+use cobaltite_ir::{Cics, CicsCommand, CicsValue};
+use cobaltite_runtime::functions::Now;
+use cobaltite_runtime::{Decimal, Kind, Repr};
+
+use super::{has, option, raised, wrong, Done};
+use crate::{Machine, Result1};
+
+/// In milliseconds, as ABSTIME has them.
+const DAY: i128 = 86_400_000;
+
+/// Where ABSTIME starts.
+fn start() -> NaiveDate {
+    NaiveDate::from_ymd_opt(1900, 1, 1).expect("is a date")
+}
+
+/// The seconds of a time, unless it is out of range. If there is only one of
+/// the three it can be larger.
+pub(super) fn checked(h: i128, m: i128, s: i128, is_alone: bool) -> Done<u64> {
+    match () {
+        _ if !(0..=99).contains(&h) => raised("INVREQ", 4),
+        _ if !(0..=if is_alone { 5999 } else { 59 }).contains(&m) => raised("INVREQ", 5),
+        _ if !(0..=if is_alone { 359_999 } else { 59 }).contains(&s) => raised("INVREQ", 6),
+        _ => Ok((h * 3600 + m * 60 + s) as u64),
+    }
+}
+
+impl Machine<'_> {
+    /// EIBDATE and EIBTIME
+    pub(super) fn eib_time(&mut self, now: &Now) {
+        let day = NaiveDate::from_ymd_opt(now.year, now.month, now.day).map_or(0, |d| d.ordinal());
+        self.eib_number("EIBDATE", (now.year as i128 - 1900) * 1000 + day as i128);
+        self.eib_number("EIBTIME", now.hour as i128 * 10000 + now.minute as i128 * 100 + now.second as i128);
+    }
+
+    pub(super) fn time_command(&mut self, c: &Cics) -> Done<()> {
+        match c.command {
+            CicsCommand::AskTime => {
+                let now = self.time()?;
+                self.eib_time(&now);
+                let Some(CicsValue::Target(p)) = option(c, "ABSTIME") else { return Ok(()) };
+                if !matches!(&*p.kind, Kind::Number(n) if n.repr == Repr::Packed && n.scale == 0 && p.size == 8) {
+                    return wrong(format!("ABSTIME needs PIC S9(15) COMP-3, not {}", p.name));
+                }
+                let date = NaiveDate::from_ymd_opt(now.year, now.month, now.day);
+                let days = date.map_or(0, |d| (d - start()).num_days()) as i128;
+                let seconds = now.hour as i128 * 3600 + now.minute as i128 * 60 + now.second as i128;
+                let n = days * DAY + seconds * 1000 + now.hundredths as i128 * 10;
+                self.put(p, Decimal::new(n, 0), false, false)?;
+                Ok(())
+            }
+            CicsCommand::Delay => {
+                let seconds = self.seconds(c, "INTERVAL")?;
+                if let Some(d) = &self.described {
+                    d.delayed.set(d.delayed.get() + seconds);
+                }
+                Ok(())
+            }
+            _ => self.format_time(c),
+        }
+    }
+
+    /// The text of DATESEP or TIMESEP.
+    fn separator(&self, c: &Cics, name: &str, usual: &str) -> Result1<String> {
+        Ok(match option(c, name) {
+            None => String::new(),
+            Some(CicsValue::Area(_)) => char::from(self.memory[self.part_of(c, name, 1)?.start]).to_string(),
+            Some(_) => usual.to_string(),
+        })
+    }
+
+    fn format_time(&mut self, c: &Cics) -> Done<()> {
+        let all = self.count(c, "ABSTIME")?.unwrap_or(0);
+        let date = u64::try_from(all / DAY).ok().and_then(|n| start().checked_add_days(Days::new(n)));
+        let Some(date) = date.filter(|d| all >= 0 && d.year() <= 9999) else { return raised("INVREQ", 1) };
+        let ms = (all % DAY) as u32;
+        let time = NaiveTime::from_num_seconds_from_midnight_opt(ms / 1000, 0).expect("is less than a day");
+        let separator = self.separator(c, "DATESEP", "/")?;
+        let (yyyy, mm, dd) = (format!("{:04}", date.year()), format!("{:02}", date.month()), format!("{:02}", date.day()));
+        let (yy, ddd) = (yyyy[2..].to_string(), format!("{:03}", date.ordinal()));
+        // That of the system, which is only needed for these.
+        let format = self.described.as_ref().and_then(|d| d.description.cics.as_ref()).and_then(|c| c.date_format);
+        if format.is_none() && ["DATE", "FULLDATE", "DATEFORM"].iter().any(|o| has(c, o)) {
+            return wrong(format!("the description of the input needs `cics.date-format`: {}", c.text));
+        }
+        let format = format.unwrap_or_default();
+        let full = format.replace("YY", "YYYY");
+        for (option, _) in &c.options {
+            let (parts, size) = match *option {
+                "DATEFORM" => {
+                    self.puts_text(c, option, format.as_bytes(), 6)?;
+                    continue;
+                }
+                "TIME" => {
+                    let s = self.separator(c, "TIMESEP", ":")?;
+                    let text = format!("{:02}{s}{:02}{s}{:02}", time.hour(), time.minute(), time.second());
+                    self.puts_text(c, option, text.as_bytes(), 8)?;
+                    continue;
+                }
+                "DATE" => (format, 8),
+                "FULLDATE" => (full.as_str(), 10),
+                "YYDDD" => (*option, 6),
+                "YYYYDDD" | "DDMMYY" | "MMDDYY" | "YYDDMM" | "YYMMDD" => (*option, 8),
+                "DDMMYYYY" | "MMDDYYYY" | "YYYYDDMM" | "YYYYMMDD" => (*option, 10),
+                _ => continue,
+            };
+            let mut rest = parts;
+            let mut texts = Vec::new();
+            while !rest.is_empty() {
+                let of = [("YYYY", &yyyy), ("YY", &yy), ("DDD", &ddd), ("DD", &dd), ("MM", &mm)];
+                let (word, text) = of.iter().find(|(w, _)| rest.starts_with(w)).expect("is made of these");
+                texts.push(text.as_str());
+                rest = &rest[word.len()..];
+            }
+            self.puts_text(c, option, texts.join(&separator).as_bytes(), size)?;
+        }
+        let numbers = [
+            ("DAYOFMONTH", date.day() as i128),
+            ("DAYOFWEEK", date.weekday().num_days_from_sunday() as i128),
+            ("MONTHOFYEAR", date.month() as i128),
+            ("YEAR", date.year() as i128),
+            ("MILLISECONDS", (ms % 1000) as i128),
+        ];
+        for (name, n) in numbers {
+            self.puts_number(c, name, n, 4)?;
+        }
+        Ok(())
+    }
+}

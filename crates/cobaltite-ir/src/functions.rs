@@ -495,7 +495,7 @@ impl Lowerer<'_> {
     }
 
     /// The bytes of something, known now if it always has as many.
-    fn length(&self, of: Operand, node: &Tree) -> Result<Expression> {
+    pub fn length(&self, of: Operand, node: &Tree) -> Result<Expression> {
         let known = match &of {
             Operand::Item(p) if p.part.is_none() && p.cut.is_none() => p.size,
             Operand::Text(t) => t.len(),
