@@ -11,4 +11,6 @@ license = "BSD-3-Clause"
 debug = 1
 
 [profile.dev]
+# The tests parse a lot: they take a third of the time with this.
+opt-level = 1
 debug = "line-tables-only"
