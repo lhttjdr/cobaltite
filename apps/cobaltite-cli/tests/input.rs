@@ -10,7 +10,8 @@ impl Place {
     fn new(name: &str) -> Place {
         let folder = std::env::temp_dir().join(format!("cobaltite-input-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
-        Place(folder)
+        // As the tool shows it. The folder for temporary files can have a short name.
+        Place(PathBuf::from(&*cobaltite_core::sources::canonical_name(&folder)))
     }
 
     fn write(&self, name: &str, text: &str) {
