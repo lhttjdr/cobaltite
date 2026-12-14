@@ -29,6 +29,7 @@ cobaltite-runtime = { path = "../../crates/cobaltite-runtime" }
 cobaltite-semantics = { path = "../../crates/cobaltite-semantics" }
 cobaltite-xpath = { path = "../../crates/cobaltite-xpath" }
 crossterm = "0.29"
+serde_json = "1"
 sha2 = "0.10"
 
 [dev-dependencies]

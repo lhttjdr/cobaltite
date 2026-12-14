@@ -142,6 +142,15 @@ fn dynamic_sql() {
 Other inputs can lead to other SQL.
 ";
     assert_eq!(short(out), expected);
+    // The same for programs, also where one program has it twice.
+    let (code, _, messages) = run(&["--input", "a.toml", "--input", "b.toml", "-o", "found.json"]);
+    assert_eq!((code, messages.as_str()), (0, ""));
+    let text = std::fs::read_to_string(p.0.join("found.json")).unwrap();
+    let found: Vec<cobaltite_api::ExecutedSql> = serde_json::from_str(&text).unwrap();
+    let file = p.0.join("q.cob").to_string_lossy().into_owned();
+    let one = |table: &str, input: &str| (file.clone(), file.clone(), 20, 5, 0, format!("DELETE FROM {table}"), input.to_string());
+    let found: Vec<_> = found.into_iter().map(|e| (e.file, e.resource, e.line, e.column, e.nth, e.text, e.input)).collect();
+    assert_eq!(found, [one("T24", "a.toml"), one("T25", "b.toml")]);
     // What ends with an error does not hide the others.
     let (code, out, messages) = run(&["--input", "c.toml", "--input", "a.toml", "--all"]);
     assert_eq!(code, 3);

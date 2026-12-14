@@ -20,6 +20,8 @@ import { split } from "./split";
 export interface FileHost {
   project: Project;
   showRule(name: string): void;
+  /** Executes the program to find its dynamic SQL. */
+  findSql(): void;
   /** Opens another file at a place. */
   open(file: string, place: Place): void;
   /** Called before the cursor jumps, so that one can go back. */
@@ -51,7 +53,7 @@ export class FileView {
   private layoutFilter = h("input", { type: "search", placeholder: t.layout.filter, "aria-label": t.layout.filter, spellcheck: "false" });
   private layoutDrawn = false;
   private flow = new FlowView((place) => this.jump(place, this.result.file, true));
-  private data = new DataView((place) => this.jump(place, this.result.file, true));
+  private data = new DataView((place) => this.jump(place, this.result.file, true), () => this.host.findSql());
   /** The source above the panels. */
   private stack: HTMLElement;
   private enlarge = h("button", { class: "tab enlarge", "aria-pressed": "false", onclick: () => this.setEnlarged(!this.enlarged) }, t.file.enlarge);
@@ -160,15 +162,20 @@ export class FileView {
     this.updateFlows();
   }
 
+  /** Its SQL was found by executing it. */
+  sqlFound(): void {
+    if (this.semantics) void this.analyseFlows(true);
+  }
+
   private updateFlows(): void {
     if (this.semantics && this.checks !== this.host.project.checks) void this.analyseFlows();
   }
 
   /** Other programs tell what a CALL does with its arguments. */
-  private async analyseFlows(): Promise<void> {
+  private async analyseFlows(always = false): Promise<void> {
     const current = this.analysis;
     this.checks = this.host.project.checks;
-    if (!this.semantics!.flows.some((f) => f.stores.some((s) => s.kind === "program"))) return;
+    if (!always && !this.semantics!.flows.some((f) => f.stores.some((s) => s.kind === "program"))) return;
     try {
       const { flows } = await api.semantics(this.result.parse_id, this.result.file);
       if (this.analysis !== current || JSON.stringify(flows) === JSON.stringify(this.semantics!.flows)) return;

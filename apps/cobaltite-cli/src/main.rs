@@ -86,6 +86,8 @@ Commands:
                                    first program as run does, once for each
                                    --input, without showing what it displays.
                                    This does not find what other inputs lead to.
+                                   With -o <file.json> it also writes the SQL
+                                   which was found to a file, for programs.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
                                    each, and the classes which they need, such
@@ -111,7 +113,7 @@ Commands:
                                    it is from.
   help                             Show this text.
 
-Options for run, ir and sql:
+Options for run, ir, sql and java:
   --project <folder>               Read the sources as the cobaltite.toml in the
                                    folder says, also where it has other settings
                                    for some of the files. Without one, settings
@@ -554,8 +556,8 @@ fn start() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql") {
-        eprintln!("--project is only for run, ir and sql.");
+    if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql" | "java") {
+        eprintln!("--project is only for run, ir, sql and java.");
         return ExitCode::from(2);
     }
     match command.as_str() {

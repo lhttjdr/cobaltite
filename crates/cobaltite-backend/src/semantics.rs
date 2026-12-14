@@ -6,13 +6,14 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use cobaltite_api::{
-    DataStore, DataTransfer, DefinitionInfo, FlowKind, FlowLink, FlowNode, LayoutRow, Message, NameUse, Place, ProgramFlow,
+    ApiError, DataStore, DataTransfer, DefinitionInfo, ExecutedSql, FlowKind, FlowLink, FlowNode, LayoutRow, Message, NameUse, Place, ProgramFlow,
     ProgramLayout, Semantics, Severity, SqlPrecompiler, StoreKind as ApiStore,
 };
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::calls::{passed, Passed, Settled};
 use cobaltite_semantics::chart::LinkKind;
-use cobaltite_semantics::dataflow::{self, Context, StoreKind};
+use cobaltite_semantics::dataflow::{self, Context, Executed, StoreKind};
+use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{
     analyze, cics, hirdb, text_of, Certainty, Definition, ItemId, Model, Options, Outcome, Procedure, Program, Rules, Section, Target,
 };
@@ -60,6 +61,8 @@ pub struct Outside<'a> {
     pub programs: &'a Settled,
     /// See [`Context::parse_sql`].
     pub parse_sql: &'a dyn Fn(&str) -> Option<Rc<Tree>>,
+    /// What was seen when the programs of the file were executed.
+    pub executed: &'a [ExecutedSql],
 }
 
 /// What the names in a file stand for.
@@ -110,7 +113,26 @@ fn definitions_and_uses(retained: &Retained, model: &Model) -> (Vec<DefinitionIn
     (definitions, uses, numbers)
 }
 
-pub fn semantics(retained: &Retained, rules: Arc<Rules>, outside: &Outside) -> Semantics {
+/// The step of each statement which was executed.
+fn steps(retained: &Retained, model: &Model, executed: &[ExecutedSql]) -> Result<Vec<Vec<Executed>>, ApiError> {
+    let mut out = vec![Vec::new(); model.programs.len()];
+    for e in executed {
+        let is_there = |node: &Rc<Tree>| {
+            let at = node.start_position();
+            at.is_some_and(|p| (p.linenumber, p.position_in_line) == (e.line, e.column) && *retained.file.name_at(&p) == *e.resource)
+        };
+        let statements = model.programs.get(e.program).into_iter().flat_map(|p| p.flow.steps.iter().enumerate());
+        let mut here = statements.filter(|(_, s)| matches!(&s.kind, StepKind::Statement(node) if is_there(node)));
+        let Some((step, _)) = here.nth(e.nth) else {
+            let what = format!("{}:{}:{}: there is no such SQL statement any more. Execute the program again.", e.resource, e.line, e.column);
+            return Err(ApiError::new(what));
+        };
+        out[e.program].push(Executed { step, text: e.text.clone(), input: e.input.clone() });
+    }
+    Ok(out)
+}
+
+pub fn semantics(retained: &Retained, rules: Arc<Rules>, outside: &Outside) -> Result<Semantics, ApiError> {
     let started = Instant::now();
     let model = model(retained, rules);
     let (definitions, uses, numbers) = definitions_and_uses(retained, &model);
@@ -127,10 +149,11 @@ pub fn semantics(retained: &Retained, rules: Arc<Rules>, outside: &Outside) -> S
         model.programs.iter().enumerate().map(|(i, p)| ProgramLayout { program: p.name.clone(), rows: rows(i, p) }).collect();
 
     let passed: Vec<Vec<Passed>> = passed(&model, outside.programs);
-    let context = |p: usize| Context { passed: &passed[p], parse_sql: outside.parse_sql, executed: &[] };
+    let executed = steps(retained, &model, outside.executed)?;
+    let context = |p: usize| Context { passed: &passed[p], parse_sql: outside.parse_sql, executed: &executed[p] };
     let flows = (0..model.programs.len()).map(|p| flow(retained, &model.programs, p, &context(p))).filter(|f| !f.nodes.is_empty()).collect();
     let messages = messages(retained, &model);
-    Semantics { definitions, uses, layouts, flows, messages, elapsed_ms: started.elapsed().as_millis() as u64 }
+    Ok(Semantics { definitions, uses, layouts, flows, messages, elapsed_ms: started.elapsed().as_millis() as u64 })
 }
 
 fn flow(retained: &Retained, programs: &[Program], id: usize, context: &Context) -> ProgramFlow {
@@ -200,6 +223,7 @@ fn flow(retained: &Retained, programs: &[Program], id: usize, context: &Context)
             unsure: t.unsure,
             places: t.statements.iter().map(|s| place(retained, s)).collect(),
             reached: t.reached,
+            inputs: t.inputs.clone(),
         })
     });
     ProgramFlow {

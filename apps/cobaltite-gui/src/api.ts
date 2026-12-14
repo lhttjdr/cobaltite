@@ -7,7 +7,7 @@ export type ParseId = number;
 export type SourceFormat = "fixed" | "free" | "variable" | "tandem" | "auto";
 
 /** The compiler whose storage rules apply. */
-export type Dialect = "ibm" | "mf" | "fujitsu" | "fujitsu64" | "hitachi" | "hitachi64" | "gc";
+export type Dialect = "ibm" | "mf" | "fujitsu" | "fujitsu64" | "hitachi" | "hitachi64" | "gc" | "iso:1985";
 
 /** Their names, which are the same in all languages. */
 export const DIALECTS: [Dialect, string][] = [
@@ -18,6 +18,7 @@ export const DIALECTS: [Dialect, string][] = [
   ["hitachi", "Hitachi COBOL2002 (32-bit)"],
   ["hitachi64", "Hitachi COBOL2002 (64-bit)"],
   ["gc", "GnuCOBOL (64-bit)"],
+  ["iso:1985", "ISO COBOL 1985"],
 ];
 /** Whose syntax to check, if not that of the compiler. The names are those in
  * crates/cobaltite-grammars/src/dialects.rs. */
@@ -283,6 +284,8 @@ export interface DataTransfer {
   unsure: boolean;
   places: Place[];
   reached: boolean;
+  /** Only seen when the program was executed with these. Empty if its text tells it. */
+  inputs: string[];
 }
 
 export interface ProgramFlow {
@@ -357,8 +360,8 @@ export interface ProgramEntry {
 }
 
 export interface CallEntry {
-  /** Null if only known at run time. */
-  program: string | null;
+  /** Several if it depends on what was moved to an item. None if only known at run time. */
+  programs: string[];
   text: string;
   place: Place;
 }
@@ -472,21 +475,50 @@ export interface Started {
   folder: string;
   /** The files of the programs it calls. */
   called: string[];
+  /** Where it calls programs of which only the run tells the name. */
+  unknown: string[];
 }
 
-/** How it ended: `code` is null if it was stopped, or broke for `reason`. */
+export interface RunOptions {
+  /** The file which describes what the program gets. */
+  input: string | null;
+  /** Not used with `input`, which has them. */
+  arguments: string[];
+  /** Files with programs it calls, for what the index does not know. */
+  also: string[];
+}
+
+/** The size of the terminal, and who gets what comes from the tool. */
+export interface Screen {
+  columns: number;
+  rows: number;
+  /** Gets bytes, which have to be acknowledged with `terminalSeen`. */
+  onOutput(bytes: Uint8Array): void;
+  onEnd(e: Ended): void;
+}
+
+/** How it ended: `code` is null if it was stopped, or broke for `reason`. `found` counts the SQL of `findSql`. */
 export interface Ended {
   code: number | null;
   reason: string | null;
+  found: number | null;
+}
+
+/** Starts the tool in the terminal. */
+function start(command: string, args: Record<string, unknown>, { columns, rows, onOutput, onEnd }: Screen): Promise<Started> {
+  const events = new Channel<ArrayBuffer | Ended>();
+  events.onmessage = (e) => (e instanceof ArrayBuffer ? onOutput(new Uint8Array(e)) : onEnd(e));
+  return invoke<Started>(command, { ...args, size: [columns, rows], events });
 }
 
 export const api = {
-  /** `onOutput` gets bytes, which have to be acknowledged with `terminalSeen`. */
-  runProgram: (path: string, columns: number, rows: number, onOutput: (bytes: Uint8Array) => void, onEnd: (e: Ended) => void) => {
-    const events = new Channel<ArrayBuffer | Ended>();
-    events.onmessage = (e) => (e instanceof ArrayBuffer ? onOutput(new Uint8Array(e)) : onEnd(e));
-    return invoke<Started>("run_program", { path, columns, rows, events });
-  },
+  runProgram: (path: string, options: RunOptions, screen: Screen) =>
+    start("run_program", { path, options: options.input === null ? options : { ...options, arguments: [] } }, screen),
+  /** To Java, into a folder. */
+  translateProgram: (path: string, also: string[], folder: string, screen: Screen) => start("translate_program", { path, also, folder }, screen),
+  /** Executes it with each description. `semantics` then has what was found. */
+  findSql: (path: string, also: string[], inputs: string[], screen: Screen) => start("find_sql", { path, also, inputs }, screen),
+  hasJava: (folder: string) => invoke<boolean>("has_java", { folder }),
   terminalInput: (id: number, text: string) => invoke<void>("terminal_input", { id, text }),
   terminalResize: (id: number, columns: number, rows: number) => invoke<void>("terminal_resize", { id, columns, rows }),
   terminalSeen: (id: number, bytes: number) => invoke<void>("terminal_seen", { id, bytes }),

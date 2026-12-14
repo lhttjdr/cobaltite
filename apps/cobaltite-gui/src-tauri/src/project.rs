@@ -258,7 +258,8 @@ pub async fn parse_file(state: State<'_, AppState>, path: String) -> CmdResult<P
 #[tauri::command]
 pub async fn semantics(state: State<'_, AppState>, parse_id: ParseId, path: String) -> CmdResult<Semantics> {
     let (backend, settings) = (state.backend.clone(), state.open.settings(&path));
-    blocking(move || backend.semantics(parse_id, &settings)).await
+    let executed = state.open.with(|o| o.workspace.executed(&path)).unwrap_or_default();
+    blocking(move || backend.semantics_with(parse_id, &settings, &executed)).await
 }
 
 #[tauri::command]

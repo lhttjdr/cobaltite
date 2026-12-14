@@ -347,6 +347,8 @@ marker path { fill: var(--flow); }
 .flow-link .line { stroke: var(--flow); stroke-width: 1.3; }
 .flow-link.goto .line { stroke-dasharray: 7 3; }
 .flow-link.control .line { stroke-dasharray: 2 3; }
+.flow-link.seen, marker.seen { --flow: var(--copied); }
+.flow-link.seen .line { stroke-dasharray: 9 3 2 3; }
 .flow-link.next .line { stroke-dasharray: 2 3; stroke-width: 1.6; }
 .flow-link .target { stroke: transparent; stroke-width: 10; }
 .flow-link.goes { cursor: pointer; }
@@ -505,6 +507,15 @@ button.big { min-height: 42px; padding: 0 22px; font-size: 15px; margin-top: 6px
   .palette > kbd { display: none; }
   .palette > input { padding-right: 10px; }
 }
+
+/* dialogs */
+.dialog { width: min(600px, calc(100vw - 40px)); padding: 24px 26px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); box-shadow: 0 10px 30px rgb(0 0 0 / 0.25); }
+.dialog::backdrop { background: rgb(0 0 0 / 0.35); }
+.dialog .settings-form { gap: 18px; }
+.dialog-part { display: flex; flex-direction: column; gap: 5px; }
+.dialog textarea { font: 13px/1.5 var(--mono); color: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); resize: vertical; }
+.dialog textarea:disabled { opacity: 0.5; }
+.dialog .folder-list { max-height: 200px; overflow: auto; }
 
 /* the terminal */
 .terminal { display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--side); }

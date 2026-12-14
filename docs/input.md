@@ -186,6 +186,8 @@ The copybook of the `SQLCA` has to be found, with `--preprocess`, and `--sql` fo
 
 ## Finding dynamic SQL
 
+The desktop application does the same with **Execute to find SQL…** under **Data**, and
+shows the tables in its picture. On the command line,
 `cobaltite sql --input a.toml --input b.toml PROG.cbl` executes the program once for each
 description, and prints the statements which it has put together, and their tables:
 

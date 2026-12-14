@@ -20,9 +20,10 @@ import { basename, isBelow, resolve, samePath } from "./paths";
 import { applyTheme, loadPrefs, prefs, savePrefs, type Theme } from "./prefs";
 import { Project, target, type At } from "./project";
 import { ProjectSettings } from "./projectsettings";
+import { chooseRunOptions, pickDescriptions, runOptionsOf } from "./runoptions";
 import { split } from "./split";
 import { startPage } from "./start";
-import { Terminal } from "./terminal";
+import { Terminal, type Task } from "./terminal";
 import { FileTree } from "./tree";
 
 /** What can be shown, and gone back to. */
@@ -59,6 +60,7 @@ class App {
   private forwardButton = h("button", { title: `${t.forward} (Alt+→)`, "aria-label": t.forward, onclick: () => this.forward() }, "→");
   private settingsButton = h("button", { onclick: () => this.go({ view: "settings" }) }, t.projectSettings);
   private runButton = h("button", { class: "run", onclick: () => this.runOrStop() });
+  private optionsButton = h("button", { title: t.run.options, "aria-label": t.run.options, onclick: () => void this.runWithOptions() }, "…");
   private terminal = new Terminal({
     open: (folder, file, line) => this.goTo({ file: resolve(folder, file), place: { ...at(0), start: null, end: null, line, column: 1 } }),
     changed: () => { this.layOut(this.body.classList.contains("with-side")); this.drawRun(); },
@@ -80,7 +82,7 @@ class App {
     logo.innerHTML = LOGO;
     logo.append("Cobaltite");
     root.append(
-      h("header", { class: "bar" }, logo, h("div", { class: "history" }, this.backButton, this.forwardButton), this.crumbs, this.palette.el, this.runButton,
+      h("header", { class: "bar" }, logo, h("div", { class: "history" }, this.backButton, this.forwardButton), this.crumbs, this.palette.el, this.runButton, this.optionsButton,
         h("button", { title: "Ctrl+O", onclick: () => void this.pickFolder() }, t.openFolder), this.settingsButton),
       this.body,
       h("footer", {}, this.configStatus, this.note, this.indexStatus));
@@ -297,11 +299,59 @@ class App {
     this.runButton.hidden = !this.project || (!running && this.runnable === null);
     this.runButton.textContent = running ? `■ ${t.run.stop}` : `▶ ${t.run.run}`;
     this.runButton.title = running ? t.run.stop : t.run.hint;
+    this.optionsButton.hidden = !this.project || running || this.runnable === null;
+  }
+
+  /** Starts something for the file which is shown, if nothing runs yet. */
+  private start(task: (file: string, name: string) => Task): void {
+    const file = this.runnable;
+    if (file && !this.terminal.running) void this.terminal.run(task(file, basename(file)), this.project!.progress !== null);
   }
 
   private run(): void {
+    this.start((file, name) => ({
+      name,
+      running: t.run.running(name),
+      ended: ({ code }) => t.run.ended(name, code),
+      start: (screen) => api.runProgram(file, runOptionsOf(file), screen),
+    }));
+  }
+
+  private async runWithOptions(): Promise<void> {
     const file = this.runnable;
-    if (file && !this.terminal.running) void this.terminal.run(file, this.project!.progress !== null);
+    if (file && !this.terminal.running && (await chooseRunOptions(this.project!, file, basename(file))) && this.runnable === file) this.run();
+  }
+
+  private async translate(): Promise<void> {
+    const folder = await open({ directory: true, title: t.java.pick });
+    if (typeof folder !== "string") return;
+    try {
+      if ((await api.hasJava(folder)) && !(await ask(t.java.replace(folder), { title: t.java.title, kind: "warning" }))) return;
+    } catch (e) {
+      this.say(t.failed(folder, errorText(e)), true);
+      return;
+    }
+    this.start((file, name) => ({
+      name,
+      running: t.java.running(name),
+      ended: ({ code }) => (code === 0 ? t.java.done(name, folder) : t.java.failed(name)),
+      start: (screen) => api.translateProgram(file, runOptionsOf(file).also, folder, screen),
+    }));
+  }
+
+  private async findSql(): Promise<void> {
+    const inputs = await pickDescriptions(this.project!.info.root, true);
+    if (!inputs.length) return;
+    this.start((file, name) => ({
+      name,
+      running: t.run.running(name),
+      ended: ({ code, found }) => (found === null ? t.run.ended(name, code) : t.data.found(name, found, code === 0)),
+      start: (screen) => api.findSql(file, runOptionsOf(file).also, inputs, screen),
+      done: ({ found }) => {
+        // Those it calls can have some as well.
+        if (found !== null) for (const f of this.files.values()) f.sqlFound();
+      },
+    }));
   }
 
   private runOrStop(): void {
@@ -377,6 +427,7 @@ class App {
             showRule: (name) => this.showRule(name),
             open: (f, p) => this.goTo({ file: f, place: p }),
             beforeJump: () => this.remember(),
+            findSql: () => void this.findSql(),
           }, result);
         }
         this.log(`Parsed ${file}: ${result.metrics.tokens} tokens, ${result.metrics.coverage.toFixed(1)}% understood, ${result.elapsed_ms} ms`);
@@ -538,6 +589,9 @@ class App {
     const p = this.project;
     const f = this.file;
     add(this.runnable && !this.terminal.running, t.run.command(basename(this.runnable ?? "")), () => this.run(), "F9");
+    add(this.runnable && !this.terminal.running, t.run.optionsCommand, () => void this.runWithOptions());
+    add(this.runnable && !this.terminal.running, t.java.command, () => void this.translate());
+    add(this.runnable && !this.terminal.running, t.data.executeCommand, () => void this.findSql());
     add(this.terminal.running, t.run.stop, () => this.terminal.stop());
     add(p && this.here.view !== "start" && !this.terminal.visible, t.run.show, () => this.terminal.show());
     add(f, c.xpath, () => f!.show("xpath"), "Ctrl+K");

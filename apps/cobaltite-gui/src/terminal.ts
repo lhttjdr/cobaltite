@@ -2,16 +2,27 @@
 import "@xterm/xterm/css/xterm.css";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal as XTerm, type IBufferRange, type ITheme } from "@xterm/xterm";
-import { api, errorText, type Ended, type Started } from "./api";
+import { api, errorText, type Ended, type Screen, type Started } from "./api";
 import { h, soon } from "./dom";
 import { t } from "./i18n";
-import { basename } from "./paths";
 
 export interface TerminalHost {
   /** Goes to a place which a message names; `file` can be relative to `folder`. */
   open(folder: string, file: string, line: number): void;
   /** It runs or has ended, or is shown or hidden. */
   changed(): void;
+}
+
+/** What runs in it. */
+export interface Task {
+  /** Of the program. */
+  name: string;
+  /** What is shown meanwhile, and after it has come to its end. */
+  running: string;
+  ended(end: Ended & { code: number }): string;
+  start(screen: Screen): Promise<Started>;
+  /** Called when it has ended, however that was. */
+  done?(end: Ended): void;
 }
 
 /** How messages of `cobaltite` start: with the file, line and column. */
@@ -74,15 +85,15 @@ export class Terminal {
       .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   }
 
-  async run(file: string, indexing: boolean): Promise<void> {
+  async run(task: Task, indexing: boolean): Promise<void> {
     const run = ++this.runs;
-    const name = basename(file);
+    const { name } = task;
     this.show();
     this.resize();
     this.term.reset();
     this.started = null;
     this.setRunning(true);
-    this.status.textContent = t.run.running(name);
+    this.status.textContent = task.running;
     this.details.textContent = "";
     this.details.title = "";
     if (indexing) this.term.writeln(`\x1b[33m${t.run.indexing}\x1b[0m`);
@@ -96,11 +107,16 @@ export class Terminal {
     };
     const { cols, rows } = this.term;
     try {
-      const started = await api.runProgram(file, cols, rows, (bytes) => {
-        if (this.runs !== run) return;
-        this.term.write(bytes, () => { seen += bytes.length; acknowledge(); });
-      }, (end) => {
-        if (this.runs === run) this.term.write("", () => { if (this.runs === run) this.ended(name, end); });
+      const started = await task.start({
+        columns: cols,
+        rows,
+        onOutput: (bytes) => {
+          if (this.runs !== run) return;
+          this.term.write(bytes, () => { seen += bytes.length; acknowledge(); });
+        },
+        onEnd: (end) => {
+          if (this.runs === run) this.term.write("", () => { if (this.runs === run) this.ended(task, end); });
+        },
       });
       if (this.runs !== run) return;
       this.started = started;
@@ -108,9 +124,10 @@ export class Terminal {
       // It may have changed in the meantime.
       if (this.term.cols !== cols || this.term.rows !== rows) void api.terminalResize(started.id, this.term.cols, this.term.rows);
       this.details.textContent = [
-        t.run.folder(started.folder), started.called.length ? t.run.called(started.called.length) : "", t.run.endOfInput(END_OF_INPUT),
+        t.run.folder(started.folder), started.called.length ? t.run.called(started.called.length) : "",
+        started.unknown.length ? t.run.unknown(started.unknown.length) : "", t.run.endOfInput(END_OF_INPUT),
       ].filter(Boolean).join(" · ");
-      this.details.title = started.called.join("\n");
+      this.details.title = [...started.called, ...started.unknown].join("\n");
     } catch (e) {
       if (this.runs !== run) return;
       this.setRunning(false);
@@ -150,9 +167,11 @@ export class Terminal {
     this.host.changed();
   }
 
-  private ended(name: string, { code, reason }: Ended): void {
+  private ended(task: Task, end: Ended): void {
+    const { code, reason } = end;
     this.setRunning(false);
-    this.status.textContent = code !== null ? t.run.ended(name, code) : reason !== null ? t.run.broken(name, reason) : t.run.stopped(name);
+    this.status.textContent = reason !== null ? t.run.broken(task.name, reason) : code !== null ? task.ended({ ...end, code }) : t.run.stopped(task.name);
+    task.done?.(end);
   }
 
   private setRunning(running: boolean): void {

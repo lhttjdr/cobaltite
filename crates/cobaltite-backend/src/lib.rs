@@ -31,7 +31,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
 use cobaltite_api::{
-    ApiError, Backend, BackendInfo, BatchRow, CallEntry, CancelFlag, CopyEntry, FileIndex, FileStatus, GrammarText, IndexJob,
+    ApiError, Backend, BackendInfo, BatchRow, CallEntry, CancelFlag, CopyEntry, ExecutedSql, FileIndex, FileStatus, GrammarText, IndexJob,
     IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place,
     ProgramEntry, QueryHit, QueryResult, Semantics, Severity, SkippedEntry,
 };
@@ -457,8 +457,9 @@ impl Backend for CobaltiteBackend {
         })
     }
 
-    fn semantics(&self, parse_id: ParseId, settings: &ParserSettings) -> Result<Semantics, ApiError> {
+    fn semantics_with(&self, parse_id: ParseId, settings: &ParserSettings, executed: &[ExecutedSql]) -> Result<Semantics, ApiError> {
         let rules = session::rules(settings)?;
+        let executed = executed.to_vec();
         let linked = self.linked.clone();
         self.main.call(move |w| {
             let Worker { session, parses, .. } = w;
@@ -470,7 +471,7 @@ impl Backend for CobaltiteBackend {
                 if linked.files.contains(&retained.file.name) { linked.programs.clone() } else { Arc::default() }
             };
             let parse_sql = |sql: &str| session.parse_sql(sql);
-            Ok(semantics::semantics(retained, rules, &Outside { programs: &programs, parse_sql: &parse_sql }))
+            semantics::semantics(retained, rules, &Outside { programs: &programs, parse_sql: &parse_sql, executed: &executed })
         })
     }
 

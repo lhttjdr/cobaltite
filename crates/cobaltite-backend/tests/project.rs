@@ -187,8 +187,8 @@ fn indexes_and_refreshes() {
         ("PAYCALC", Some(2)),
         ("PAYALT", Some(16))
     ]);
-    let calls: Vec<_> = e.calls.iter().map(|c| (c.program.as_deref(), c.text.as_str(), c.place.line)).collect();
-    assert_eq!(calls, [(Some("TAXES"), "'Taxes'", Some(10)), (None, "REC-NAME", Some(11))]);
+    let calls: Vec<_> = e.calls.iter().map(|c| (c.programs.join(" "), c.text.as_str(), c.place.line)).collect();
+    assert_eq!(calls, [("TAXES".into(), "'Taxes'", Some(10)), (String::new(), "REC-NAME", Some(11))]);
     let copies: Vec<_> = e.copies.iter().map(|c| (c.name.as_str(), c.path.clone(), c.place.line)).collect();
     assert_eq!(copies, [("REC", Some(f.path("copy/REC.cpy")), Some(5)), ("GONE", None, Some(6))]);
     let s = &e.skipped[..];
@@ -438,8 +438,8 @@ fn programs_of_transactions() {
     let all = w.programs();
     index(&b, &mut w, &all);
     let e = entry(&w, "M.cbl");
-    let calls: Vec<_> = e.calls.iter().map(|c| (c.text.as_str(), c.program.as_deref())).collect();
-    assert_eq!(calls, [("'MENU'", Some("MENUPGM"))]);
+    let calls: Vec<_> = e.calls.iter().map(|c| (c.text.as_str(), c.programs.join(" "))).collect();
+    assert_eq!(calls, [("'MENU'", "MENUPGM".into())]);
     let between: Vec<_> = e.between.iter().map(|m| m.text.as_str()).collect();
     assert_eq!(between, ["MENUPGM uses 9 bytes of DFHCOMMAREA, but gets only 4 bytes of A"]);
 }
@@ -470,8 +470,8 @@ fn calls_between_files_and_unsaved_text() {
     let mut w = Workspace::open(&f.0).unwrap();
     let all = w.programs();
     index(&b, &mut w, &all);
-    let calls: Vec<_> = entry(&w, "MAIN.cbl").calls.iter().map(|c| (c.program.as_deref(), c.place.line)).collect();
-    assert_eq!(calls, [(Some("SUB"), Some(7))]);
+    let calls: Vec<_> = entry(&w, "MAIN.cbl").calls.iter().map(|c| (c.programs.join(" "), c.place.line)).collect();
+    assert_eq!(calls, [("SUB".into(), Some(7))]);
     let found = b.link(&all);
     assert_eq!((found.len(), found[0].0.as_str(), found[0].1[0].line), (1, all[0].as_str(), Some(7)));
     assert_eq!(found[0].1[0].text, "SUB uses 9 bytes of DFHCOMMAREA, but gets only 4 bytes of A");
@@ -604,4 +604,67 @@ fn strict_warns_about_the_syntax_of_others() {
     assert_eq!(warnings(true, Dialect::Ibm, false), [(7, false)]);
     assert_eq!(warnings(true, Dialect::Fujitsu64, true), []);
     assert_eq!(warnings(false, Dialect::Ibm, true), []);
+}
+
+/// Calls by the name in an item, as far as the program itself tells the name.
+#[test]
+fn names_of_programs_in_items() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                01 K PIC X(8) VALUE 'one'.\n01 V PIC X(8).\nPROCEDURE DIVISION.\n    IF V = 'A' MOVE 'TWO' TO K.\n    CALL K.\n    ACCEPT V.\n    CALL V.\n    STOP RUN.\n";
+    let other = |name: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nPROCEDURE DIVISION.\n    GOBACK.\n");
+    let files = [("ONE", other("ONE")), ("TWO", other("TWO")), ("THREE", other("THREE"))].map(|(n, t)| (format!("{n}.cbl"), t));
+    let config = ("cobaltite.toml", "[source]\nformat = \"free\"\ndialect = \"iso:1985\"\n".as_bytes());
+    let all: Vec<(&str, &[u8])> = [config, ("MAIN.cbl", main.as_bytes())].into_iter().chain(files.iter().map(|(n, t)| (n.as_str(), t.as_bytes()))).collect();
+    let f = Folder::new("items", &all);
+    let b = CobaltiteBackend::new();
+    let mut w = Workspace::open(&f.0).unwrap();
+    assert_eq!(w.project().config().source.dialect, Dialect::Iso1985);
+    let programs = w.programs();
+    index(&b, &mut w, &programs);
+    let calls: Vec<_> = entry(&w, "MAIN.cbl").calls.iter().map(|c| (c.text.as_str(), c.programs.join(" "))).collect();
+    assert_eq!(calls, [("K", "ONE TWO".to_string()), ("V", String::new())]);
+    let main = f.path("MAIN.cbl");
+    assert_eq!(w.called_from(&main, &[]), [f.path("ONE.cbl"), f.path("TWO.cbl")]);
+    assert_eq!(w.called_from(&main, &[f.path("THREE.cbl")]), [f.path("THREE.cbl"), f.path("ONE.cbl"), f.path("TWO.cbl")]);
+    assert_eq!(w.unknown_calls(&[main]).iter().map(|(_, c)| c.place.line).collect::<Vec<_>>(), [Some(11)]);
+}
+
+/// What was seen when a program was executed is in its flow of data.
+#[test]
+fn executed_sql() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T PIC X(60).\nPROCEDURE DIVISION.\nA.\n    ACCEPT T.\n    COPY EXEC.\n    COPY EXEC.\n    STOP RUN.\n";
+    let copied = "EXEC SQL EXECUTE IMMEDIATE :T END-EXEC.\n";
+    let f = Folder::new("executed", &[("cobaltite.toml", b"[source]\nformat = \"free\"\n[copybooks]\npaths = [\"copy\"]\n"), ("MAIN.cbl", main.as_bytes()), ("copy/EXEC.cpy", copied.as_bytes())]);
+    let b = CobaltiteBackend::new();
+    let mut w = Workspace::open(&f.0).unwrap();
+    let file = f.path("MAIN.cbl");
+    index(&b, &mut w, std::slice::from_ref(&file));
+    let settings = w.project().settings_for(Path::new(&file));
+    let id = b.parse(&ParseRequest { path: file.clone(), settings: settings.clone() }).unwrap().parse_id;
+    let seen = |line: i32, nth: usize, table: &str| ExecutedSql {
+        file: file.clone(),
+        program: 0,
+        resource: f.path("copy/EXEC.cpy"),
+        line,
+        column: 1,
+        nth,
+        text: format!("DELETE FROM {table}"),
+        input: "a.toml".into(),
+    };
+    let tables = |w: &Workspace| {
+        let flow = b.semantics_with(id, &settings, &w.executed(&file)).unwrap().flows.remove(0);
+        let found = flow.transfers.iter().filter(|t| !t.inputs.is_empty());
+        found.map(|t| (flow.stores[t.store].name.clone(), t.inputs.join(" "), t.writes)).collect::<Vec<_>>()
+    };
+    assert!(tables(&w).is_empty());
+    w.set_executed(std::slice::from_ref(&file), vec![seen(1, 0, "ONE"), seen(1, 1, "TWO")]);
+    assert_eq!(tables(&w), [("ONE".into(), "a.toml".into(), true), ("TWO".into(), "a.toml".into(), true)]);
+    // It is for this text only.
+    for wrong in [seen(2, 0, "ONE"), seen(1, 2, "ONE")] {
+        let e = b.semantics_with(id, &settings, &[wrong]).unwrap_err();
+        assert!(e.message.contains("there is no such SQL statement any more"), "{e}");
+    }
+    let before = w.changes();
+    w.refresh(&[f.write("copy/EXEC.cpy", copied.as_bytes())]).unwrap();
+    assert!(w.executed(&file).is_empty() && w.changes() > before);
 }

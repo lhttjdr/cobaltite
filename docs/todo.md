@@ -5,9 +5,8 @@
 `cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).
 Still open:
 
-- The picture in the desktop application does not show what was found. The data for it has
-  the inputs of each arrow (`Transfer::inputs` in `crates/cobaltite-semantics/src/dataflow.rs`),
-  but the application cannot execute programs, so there are none yet.
+- The picture in the desktop application shows the tables, but not the text of each
+  statement; the terminal has that. It was not tried in the window.
 - It was only tried on programs written for the tests, on none from practice. These
   often need something which the interpreter refuses, such as `EXEC CICS`.
 - Cursors and prepared statements are those of one program. Whether another one in the same
@@ -92,11 +91,12 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
 - The window was only tried on Windows, there also with an input method.
   The workflow tests the terminal on Linux, and on macOS
   only when it is started by hand. It has not run since that was added.
-- The settings only offer the dialects `ibm` and `gc` for this, not the COBOL 85 standard.
-- There is no choice of a description (`--input`) yet, which programs with `EXEC SQL` need.
-- Programs which are called by a name in a data item are not found: the index does not
-  have their names.
-- `SCREEN SECTION` is executed for Micro Focus, but the settings do not offer that dialect. It was not tried in the window.
+- The options for a run, finding SQL and translating to Java were not tried in the window,
+  only their parts: the command line tool, the index, and building the pages.
+- The options have no switches (`--switches`), no message control system (`--mcs`) and no
+  `--debugging`. A description can have all of these.
+- Programs which are called by a name that is read or put together have to be added by hand.
+- `SCREEN SECTION` for Micro Focus was not tried in the window.
 
 ## Language server
 
@@ -126,7 +126,7 @@ refused with an error. Still missing, with what is probably needed most first:
   result of a function, and a remainder by a function with `ON SIZE ERROR`.
 - It was only tried on programs written for the tests, on none from practice. With
   `--dialect ISO:1985` hardly anything was tried.
-- The desktop application does not have it, only the command line.
+- All files which are translated together need the same dialect, rules and encoding in the project.
 
 ## Before publishing
 

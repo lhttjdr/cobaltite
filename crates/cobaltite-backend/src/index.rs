@@ -71,28 +71,30 @@ pub(crate) fn calls(retained: &Retained, model: &Model) -> Vec<CallEntry> {
         visit(tree, &mut |n| {
             if n.is_node_named("callStatement") {
                 if let Some(name) = n.child_named("programName") {
-                    out.push(call(retained, &name));
+                    out.push(call(retained, model, &name));
                 }
             }
         });
     }
     let by_cics = model.programs.iter().flat_map(|p| &p.calls).filter(|c| c.by_cics);
     for c in by_cics {
-        let mut entry = call(retained, &c.place);
-        if c.is_transaction {
-            // Not known for all.
-            let [program] = &c.to[..] else { continue };
-            entry.program = Some(program.clone());
+        // Which program a transaction starts is not known for all.
+        if !c.is_transaction || !c.to.is_empty() {
+            out.push(call(retained, model, &c.place));
         }
-        out.push(entry);
     }
     out
 }
 
-fn call(retained: &Retained, name: &Rc<Tree>) -> CallEntry {
+fn call(retained: &Retained, model: &Model, name: &Rc<Tree>) -> CallEntry {
     let text = text_of(name);
-    let program = unquoted(&text).map(|t| t.trim().to_uppercase());
-    CallEntry { program, text, place: place(retained, name) }
+    // For an item, the model knows what was moved to it.
+    let known = model.programs.iter().flat_map(|p| &p.calls).find(|c| Rc::ptr_eq(&c.place, name));
+    let programs = match known {
+        Some(c) => c.to.clone(),
+        None => unquoted(&text).map(|t| t.trim().to_uppercase()).into_iter().collect(),
+    };
+    CallEntry { programs, text, place: place(retained, name) }
 }
 
 /// The COPY statements, also those in copybooks. The extensions of copybooks
