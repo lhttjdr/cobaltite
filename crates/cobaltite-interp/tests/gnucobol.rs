@@ -1456,3 +1456,37 @@ fn lengths_by_record_contains() {
         assert_eq!(wrong(fd, Dialect::GnuCobol), Ok(()), "{fd}");
     }
 }
+
+#[test]
+fn currency_signs_for_functions() {
+    let data = "01 N PIC S9(5)V99.\n01 T PIC 99.\n01 F PIC X(3) VALUE 'F'.\n01 CHF PIC X(3) VALUE 'CHF'.";
+    let show = |arguments: &str| format!("COMPUTE N = FUNCTION NUMVAL-C({arguments}) COMPUTE T = FUNCTION TEST-NUMVAL-C({arguments}) DISPLAY N ' ' T.");
+    let both = |arguments: &str, shown: &str| check(data, &show(arguments), &format!("{shown}\n"), &format!("{shown}\n"));
+    both("' - $ 1,234.5' '$'", "-01234.50 00");
+    both("'CHF 12.50-' CHF", "-00012.50 00");
+    both("'F5CR' 'F'", "-00005.00 00");
+    both("'12' 'F'", "+00012.00 00");
+    // cobc gets a number from these as well, though its TEST-NUMVAL-C objects.
+    check(data, &show("'$5' 'F'"), "NUMVAL cannot get a number from \"$5\"", "NUMVAL cannot get a number from \"$5\"");
+    let test = "COMPUTE T = FUNCTION TEST-NUMVAL-C('chf 5' CHF) DISPLAY T COMPUTE T = FUNCTION TEST-NUMVAL-C('5 F' 'F') DISPLAY T.";
+    check(data, test, "01\n03\n", "01\n03\n");
+    // Spaces around the sign are not allowed for IBM.
+    check(data, &show("'F5' F"), "+00005.00 00\n", "\"F  \" cannot be a currency sign");
+    check(data, &show("'-5' '-'"), "\"-\" cannot be a currency sign", "\"-\" cannot be a currency sign");
+
+    let with_clause = |clause: &str, arguments: &str| {
+        source(data, &show(arguments)).replace("DATA DIVISION", &format!("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n{clause}.\nDATA DIVISION"))
+    };
+    for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
+        let clause = "CURRENCY SIGN IS 'F'";
+        assert_eq!(outcome(&with_clause(clause, "'F5'"), dialect, b""), "+00005.00 00\n");
+        assert_eq!(outcome(&with_clause(clause, "'$5' '$'"), dialect, b""), "+00005.00 00\n");
+        assert_eq!(outcome(&with_clause(clause, "'$5'"), dialect, b""), "NUMVAL cannot get a number from \"$5\"");
+        let refused = |clause: &str, why: &str| {
+            let errors = lowered(&with_clause(clause, "'F5'"), dialect).map(|_| ()).unwrap_err();
+            assert!(errors.iter().all(|e| e.contains(why)), "{errors:?}");
+        };
+        refused("CURRENCY SIGN IS 'EUR' PICTURE SYMBOL 'E'", "PICTURE SYMBOL");
+        refused("CURRENCY 'F' CURRENCY 'G'", "more than one");
+    }
+}

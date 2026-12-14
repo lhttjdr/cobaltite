@@ -147,22 +147,22 @@ pub fn day_error(day: i128) -> i128 {
 }
 
 /// NUMVAL: a number with spaces around it and its sign, which can be after
-/// it, also as CR or DB. `with_currency`: NUMVAL-C, which also allows `$` and
+/// it, also as CR or DB. `currency`: NUMVAL-C, which also allows this sign and
 /// commas.
-pub fn numval(text: &[u8], with_currency: bool) -> Option<Decimal> {
-    numval_with(text, with_currency, 18)
+pub fn numval(text: &[u8], currency: Option<&[u8]>) -> Option<Decimal> {
+    numval_with(text, currency, 18)
 }
 
-fn numval_with(text: &[u8], with_currency: bool, most: usize) -> Option<Decimal> {
-    let text = std::str::from_utf8(text).ok()?.trim_matches(' ').to_uppercase();
-    let mut rest = text.as_str();
+fn numval_with(text: &[u8], currency: Option<&[u8]>, most: usize) -> Option<Decimal> {
+    let mut rest = std::str::from_utf8(text).ok()?.trim_matches(' ');
     let mut negative = None;
     if let Some(r) = rest.strip_prefix(['+', '-']) {
         negative = Some(rest.starts_with('-'));
         rest = r.trim_start_matches(' ');
     }
     for (sign, is_negative) in [("+", false), ("-", true), ("CR", true), ("DB", true)] {
-        if let Some(r) = rest.strip_suffix(sign) {
+        let before = rest.len().checked_sub(sign.len()).and_then(|at| rest.split_at_checked(at));
+        if let Some((r, _)) = before.filter(|(_, end)| end.eq_ignore_ascii_case(sign)) {
             if negative.is_some() {
                 return None;
             }
@@ -172,8 +172,8 @@ fn numval_with(text: &[u8], with_currency: bool, most: usize) -> Option<Decimal>
         }
     }
     let mut digits = rest.to_string();
-    if with_currency {
-        digits = rest.strip_prefix('$').unwrap_or(rest).trim_start_matches(' ').to_string();
+    if let Some(currency) = currency {
+        digits = rest.strip_prefix(std::str::from_utf8(currency).ok()?).unwrap_or(rest).trim_start_matches(' ').to_string();
         let (whole, decimals) = digits.split_once('.').unwrap_or((&digits, ""));
         if whole.starts_with(',') || whole.ends_with(',') || decimals.contains(',') {
             return None;
@@ -192,11 +192,11 @@ fn numval_with(text: &[u8], with_currency: bool, most: usize) -> Option<Decimal>
 /// TEST-NUMVAL: 0 if [`numval`] gets a number from it, or else the position of
 /// the first character which is wrong. It is the one after the last if
 /// something is missing.
-pub fn numval_error(text: &[u8], with_currency: bool) -> usize {
-    numval_error_with(text, with_currency, 18)
+pub fn numval_error(text: &[u8], currency: Option<&[u8]>) -> usize {
+    numval_error_with(text, currency, 18)
 }
 
-fn numval_error_with(text: &[u8], with_currency: bool, most: usize) -> usize {
+fn numval_error_with(text: &[u8], currency: Option<&[u8]>, most: usize) -> usize {
     let at = |i: usize| text.get(i).map(u8::to_ascii_uppercase);
     let after_spaces = |mut i: usize| {
         while at(i) == Some(b' ') {
@@ -209,15 +209,15 @@ fn numval_error_with(text: &[u8], with_currency: bool, most: usize) -> usize {
     if has_sign {
         i = after_spaces(i + 1);
     }
-    if with_currency && at(i) == Some(b'$') {
-        i = after_spaces(i + 1);
+    if let Some(currency) = currency.filter(|c| text[i.min(text.len())..].starts_with(c)) {
+        i = after_spaces(i + currency.len());
     }
     let (mut digits, mut has_point) = (0, false);
     loop {
         match at(i) {
             Some(b'0'..=b'9') if digits < most => digits += 1,
             Some(b'.') if !has_point && (i == 0 || at(i - 1) != Some(b',')) => has_point = true,
-            Some(b',') if with_currency && digits > 0 && !has_point => {}
+            Some(b',') if currency.is_some() && digits > 0 && !has_point => {}
             _ => break,
         }
         i += 1;
@@ -244,7 +244,7 @@ fn numval_error_with(text: &[u8], with_currency: bool, most: usize) -> usize {
 pub fn numval_float(text: &[u8], most: usize) -> Option<Decimal> {
     let text = std::str::from_utf8(text).ok()?.to_ascii_uppercase();
     let (mantissa, exponent) = text.split_once('E').map_or((text.as_str(), None), |(m, e)| (m, Some(e)));
-    let number = numval_with(mantissa.as_bytes(), false, most)?;
+    let number = numval_with(mantissa.as_bytes(), None, most)?;
     let Some(exponent) = exponent else { return Some(number) };
     if mantissa.trim_end_matches(' ').ends_with(|c: char| !c.is_ascii_digit() && c != '.') {
         return None; // The sign has to come first.
@@ -270,10 +270,10 @@ pub fn numval_float_error(text: &[u8], most: usize, needs_sign: bool) -> usize {
     let end = first + (first..).take_while(|&i| is_part(at(i))).count();
     let e = after_spaces(end);
     if at(e) != Some(b'E') {
-        return numval_error_with(text, false, most);
+        return numval_error_with(text, None, most);
     }
     // All before it has to be right, and have no sign at its end.
-    match numval_error_with(&text[..e], false, most) {
+    match numval_error_with(&text[..e], None, most) {
         0 => {}
         wrong => return wrong,
     }
@@ -486,33 +486,35 @@ mod tests {
 
     #[test]
     fn numbers_in_text() {
-        let n = |text: &str| numval(text.as_bytes(), false).map(|n| (n.value, n.scale));
+        let n = |text: &str| numval(text.as_bytes(), None).map(|n| (n.value, n.scale));
         assert_eq!(n(" - 12.50 "), Some((-1250, 2)));
         assert_eq!((n("12CR"), n(" 7 -"), n(".5"), n("5.")), (Some((-12, 0)), Some((-7, 0)), Some((5, 1)), Some((5, 0))));
         assert_eq!((n(""), n("."), n("1 2"), n("-1-"), n("1,2"), n("A")), (None, None, None, None, None, None));
-        assert_eq!(numval(b" -$1,234.5", true).map(|n| (n.value, n.scale)), Some((-12345, 1)));
+        let n = |text: &str, sign: &str| numval(text.as_bytes(), Some(sign.as_bytes())).map(|n| (n.value, n.scale));
+        assert_eq!((n(" -$1,234.5", "$"), n("CHF 12cr", "CHF"), n("C 5CR", "C")), (Some((-12345, 1)), Some((-12, 0)), Some((-5, 0))));
+        assert_eq!((n("$5", "F"), n("chf 5", "CHF"), n("5 F", "F"), n("FF5", "F"), n("7", "")), (None, None, None, None, Some((7, 0))));
     }
 
     /// What NUMVAL takes is what TEST-NUMVAL has nothing against.
     #[test]
     fn wrong_characters() {
         let alphabet = b"1 .+-CRD$,";
-        for with_currency in [false, true] {
+        for currency in [None, Some(&b"$"[..]), Some(b"C"), Some(b"$D"), Some(b"")] {
             for n in 0..alphabet.len().pow(5) * 2 {
                 let (mut text, mut rest) = (Vec::new(), n);
                 while rest > 0 {
                     text.push(alphabet[rest % alphabet.len()]);
                     rest /= alphabet.len();
                 }
-                let is_number = numval(&text, with_currency).is_some();
-                assert_eq!(is_number, numval_error(&text, with_currency) == 0, "{:?}", String::from_utf8_lossy(&text));
+                let is_number = numval(&text, currency).is_some();
+                assert_eq!(is_number, numval_error(&text, currency) == 0, "{:?}", String::from_utf8_lossy(&text));
             }
         }
         // As cobc 3.2 has them.
         for (text, at) in [("1 2", 3), (" ", 2), ("+", 2), ("-1-", 3), ("1.2.3", 4), ("12C", 4), ("12A", 3), (" 12 CR ", 0)] {
-            assert_eq!(numval_error(text.as_bytes(), false), at, "{text:?}");
+            assert_eq!(numval_error(text.as_bytes(), None), at, "{text:?}");
         }
-        assert_eq!((numval_error(&[b'1'; 18], false), numval_error(&[b'1'; 20], false)), (0, 19));
+        assert_eq!((numval_error(&[b'1'; 18], None), numval_error(&[b'1'; 20], None)), (0, 19));
     }
 
     #[test]

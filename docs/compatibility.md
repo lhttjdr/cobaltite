@@ -260,6 +260,11 @@ with all its digits, where cobc 3.2 loses the first one. Invalid arguments such 
 both, where cobc gives zero. `RANDOM` has numbers of its own, and `WHEN-COMPILED` is
 when the program was started.
 
+`NUMVAL-C` takes the currency sign of its second argument, or else the one of the program.
+Letters of it have to be in the same case. cobc 3.2 gets a number from most texts which do not
+have the right form, for which `cobaltite run` ends with an error, and its `TEST-NUMVAL-C` only
+knows the first character of the sign. Neither is followed.
+
 An `EXTERNAL` file is the same for all programs which have it. Each sets its own
 `FILE STATUS`, and executes its own declaratives. `CANCEL` closes such files with cobc
 3.2, as does the end of an `INITIAL` program; by the manual of IBM it only closes the others.

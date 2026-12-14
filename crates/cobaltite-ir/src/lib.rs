@@ -471,7 +471,8 @@ pub struct NumberCall {
     /// The arguments of the others.
     pub numbers: Vec<Given<Expression>>,
     /// The same for `PlaceOfMaximum` and `PlaceOfMinimum` if they are not
-    /// numbers.
+    /// numbers. For `Numval` and `NumvalError`, the currency sign if there can
+    /// be one.
     pub texts: Vec<Given<Operand>>,
     /// The digits it can have, for the precision of what is computed with it.
     pub form: Form,
@@ -482,8 +483,8 @@ pub enum NumberFunction {
     /// In bytes.
     Length,
     Ord,
-    Numval { with_currency: bool },
-    NumvalError { with_currency: bool },
+    Numval,
+    NumvalError,
     /// With an exponent.
     NumvalFloat,
     NumvalFloatError,
