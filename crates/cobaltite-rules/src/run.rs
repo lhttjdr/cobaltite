@@ -161,6 +161,11 @@ run_rules! {
     /// the bytes of the characters.
     numbers_by_collation: bool = "ord-and-char", |v| choice(v, &[("native", false), ("by-sequence", true)]);
 
+    /// Programs can use the communication module of COBOL 85: CD, RECEIVE, SEND,
+    /// ENABLE, DISABLE, PURGE and ACCEPT MESSAGE COUNT. Otherwise the compiler
+    /// does not have it.
+    has_communication: bool = "communication", |v| choice(v, &[("none", false), ("standard", true)]);
+
     /// ASSIGN can have the name of an item which has the name of the file, and
     /// is the name itself if there is none. Otherwise what is after its last
     /// hyphen is the name.

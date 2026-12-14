@@ -42,12 +42,14 @@ reported, as it can be a mistake.
 | --- | --- | --- |
 | `accept` | an `ACCEPT` is an error | a list of texts, or `"standard-input"` |
 | `now` | asking for the date or time is an error | a date and time with the difference to Greenwich, or `"computer"` |
+| `tick` | the time stays the same | how many seconds pass each time that the program asks for the date or time, for programs which wait by that; only with a date and time as `now` |
 | `switches` | testing a switch is an error, unless the program has set it | a text with 0 or 1 for each, from `UPSI-0` or `SWITCH-0` on; those after it are off |
 | `files` | opening a file which is not in it is an error | the paths |
 | `other-files` | | `"environment"`: files which are not in `files` are found as without a description |
 | `parm` | | the text of `PARM` in the job control. The program gets its length in two bytes, and then the text |
 | `parameters` | using a parameter is an error | see below; not together with `parm` |
 | `calls` | calling a program which is not there is an error, also with `ON EXCEPTION` | see below |
+| `communication` | a program with a `CD` needs `--mcs` | see below |
 | `sql` | executing SQL is an error | see below |
 | `other-sql` | SQL without an answer in `sql` is an error | see below |
 | `not-found` | 100 | the `SQLCODE` if there is no row (left), such as 1403 for Oracle |
@@ -83,6 +85,32 @@ call of it, in the order of the file. With `repeat = true` it is for all calls f
 be in what it passes `BY REFERENCE`. What is not in `sets` keeps its value.
 `return-code` goes into `RETURN-CODE`; it is 0 if it is not there, as for a program which does
 not set it. With `missing = true` the program cannot be called, as for `ON EXCEPTION`.
+
+## Messages
+
+For programs with the [communication module](communication.md), the messages which are there before
+the program starts:
+
+```toml
+[communication]
+configuration = "mcs.toml"            # the queues, terminals and destinations
+started-by-queue = ["ORDERS", "EAST"] # only for a CD with INITIAL; or started-by-terminal
+
+[[communication.messages]]
+queue = ["ORDERS", "EAST"]            # all names of the queue; or terminal = "T1" for a CD FOR I-O
+source = "T1"                         # the terminal which it is from; not known without it
+text = "ONE ORDER"
+times = 3                             # three of them; one without it
+
+[[communication.messages]]
+queue = ["ORDERS", "EAST"]
+segments = ["A MESSAGE ", "WITH TWO SEGMENTS"]
+ends-group = true
+```
+
+This needs `now`, as a message has the date and time when it arrived. Messages for a queue, or from a terminal, which
+is disabled arrive when the program enables it. What the program did not receive is reported after it. So is what it sent
+to destinations without a file or queue.
 
 ## SQL
 

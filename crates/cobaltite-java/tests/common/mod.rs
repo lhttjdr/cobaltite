@@ -96,7 +96,7 @@ pub fn translated_together(sources: &[String], dialect: Dialect) -> Result<Vec<C
 fn interpreted(sources: &[String], dialect: Dialect) -> String {
     let programs = cobaltite_ir::join(sources.iter().map(|s| cobaltite_ir::lower(&model_by(s, dialect), options(dialect)).unwrap()).collect());
     let mut out = Vec::new();
-    let world = cobaltite_interp::World { input: &mut INPUT.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), described: None };
+    let world = cobaltite_interp::World { input: &mut INPUT.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), mcs: None, described: None };
     let result = cobaltite_interp::run_in(&programs, world);
     let mut text: String = out.into_iter().map(char::from).collect();
     if result.is_err() {

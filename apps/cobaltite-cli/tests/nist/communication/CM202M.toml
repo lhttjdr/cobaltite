@@ -1,0 +1,16 @@
+format = 1
+other-files = "environment"
+# The programs wait until some time has passed. It does by asking for it.
+now = 2026-01-02T09:00:00Z
+tick = 1
+
+# Those from terminals get in when the program enables these. It receives the
+# first two with an area of one character, and the rest by segments.
+[communication]
+configuration = "mcs-level-2.toml"
+messages = [
+  { queue = "XXXXX030", source = "XXXXX042", segments = ["A MESSAGE ", "WITH SEGMENTS"] },
+  { queue = "XXXXX030", source = "XXXXX043", segments = ["SHORT", " SEGMENTS"], ends-group = true },
+  { queue = "XXXXX030", source = "XXXXX042", segments = ["SEGMENT 1", "SEGMENT 2", "END OF THE MESSAGE"] },
+  { queue = "XXXXX030", source = "XXXXX043", text = "END OF THE GROUP", ends-group = true },
+]

@@ -1,5 +1,6 @@
 //! What programs get from a [`Description`] of their input.
 
+use std::cell::Cell;
 use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -17,6 +18,8 @@ use crate::{Failure, Machine, Problem, Result1};
 pub struct Described {
     pub(crate) description: Rc<Description>,
     accepted: usize,
+    /// How often the program asked for the time, if that goes on by it.
+    asked: Cell<u64>,
     /// How often each of the calls happened.
     calls: Vec<usize>,
     /// How often each of the answers to SQL statements was given.
@@ -27,7 +30,7 @@ pub struct Described {
 impl Described {
     pub fn new(description: Description) -> Described {
         let (calls, answers) = (vec![0; description.calls.len()], vec![0; description.sql.len()]);
-        Described { accepted: 0, calls, answers, statements: None, description: Rc::new(description) }
+        Described { accepted: 0, asked: Cell::new(0), calls, answers, statements: None, description: Rc::new(description) }
     }
 
     /// Also keeps the SQL statements which are executed.
@@ -74,6 +77,20 @@ impl Described {
     }
 }
 
+/// So many seconds after a time.
+fn later(now: Now, seconds: u64) -> Result1<Now> {
+    use chrono::{Datelike, Days, NaiveDate, Timelike};
+    if seconds == 0 {
+        return Ok(now);
+    }
+    let all = seconds + (now.hour as u64 * 60 + now.minute as u64) * 60 + now.second as u64;
+    let first = NaiveDate::from_ymd_opt(now.year, now.month, now.day);
+    let date = first.and_then(|d| d.checked_add_days(Days::new(all / 86400)));
+    let time = chrono::NaiveTime::from_num_seconds_from_midnight_opt((all % 86400) as u32, 0);
+    let (Some(date), Some(time)) = (date, time) else { return Err(Problem::Text("the time of the description went on too far".into())) };
+    Ok(Now { year: date.year(), month: date.month(), day: date.day(), hour: time.hour(), minute: time.minute(), second: time.second(), ..now })
+}
+
 /// An area as a program sees it which is so many further in.
 fn seen_from(area: Area, inside: usize) -> Area {
     match area {
@@ -85,9 +102,22 @@ fn seen_from(area: Area, inside: usize) -> Area {
 }
 
 impl Machine<'_> {
+    /// The time, which the program asks for. Each time a `tick` has passed.
     pub(crate) fn time(&self) -> Result1<Now> {
+        let now = self.time_now()?;
+        if let Some(d) = self.described.as_ref().filter(|d| d.description.tick > 0) {
+            d.asked.set(d.asked.get() + 1);
+        }
+        Ok(now)
+    }
+
+    /// The same, without any time passing by it.
+    pub(crate) fn time_now(&self) -> Result1<Now> {
         match self.described.as_ref().map(|d| d.description.now) {
-            Some(Some(Clock::Stopped(now))) => Ok(now),
+            Some(Some(Clock::Stopped(now))) => {
+                let d = self.described.as_ref().expect("it has the clock");
+                later(now, d.asked.get() * d.description.tick as u64)
+            }
             None | Some(Some(Clock::Computer)) => Ok((self.now)()),
             Some(None) => {
                 Err(Problem::Text("the program needs the date or time, but there is no `now` in the description of the input".into()))

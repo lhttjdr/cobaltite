@@ -1,4 +1,11 @@
 program	outcome	passed	failed	deleted	inspect
+CM101M	ended	11	0	0	1
+CM102M	ended	11	0	0	3
+CM103M	ended	0	0	0	0
+CM104M	ended	0	0	0	0
+CM105M	ended	10	0	0	10
+CM201M	ended	0	0	0	0
+CM202M	ended	8	0	0	0
 DB101A	refused	0	0	0	0
 DB102A	refused	0	0	0	0
 DB103M	refused	0	0	0	0

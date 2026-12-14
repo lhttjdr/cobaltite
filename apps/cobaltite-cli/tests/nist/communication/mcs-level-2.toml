@@ -1,0 +1,13 @@
+# For CM202M. It never enables the queue, so it is enabled, and it enables both
+# destinations with one key.
+format = 1
+
+queues = [{ name = "XXXXX030", key = "XXXXX031" }]
+terminals = [
+  { name = "XXXXX042", key = "XXXXX031", enabled = false },
+  { name = "XXXXX043", key = "XXXXX031", enabled = false },
+]
+destinations = [
+  { name = "XXXXX032", key = "XXXXX033", enabled = false, file = "XXXXX032.txt", width = 72 },
+  { name = "XXXXX035", key = "XXXXX033", enabled = false, file = "XXXXX035.txt", width = 72 },
+]

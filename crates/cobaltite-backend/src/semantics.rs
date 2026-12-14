@@ -258,6 +258,7 @@ fn describe(retained: &Retained, p: &Program, definition: Definition, node: &Rc<
                 (Some(_), _) if item.is_group() => "group item",
                 (Some(_), _) => "data item",
                 (None, Section::Linkage) => "linkage record",
+                (None, Section::Communication) => "communication record",
                 (None, _) if item.is_group() => "record",
                 (None, _) => "data item",
             };

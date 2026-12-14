@@ -1,0 +1,18 @@
+# The message control system for the programs CM101M to CM105M and DB205A of the test
+# suite. The names are the placeholders of the suite, as no others are put in their
+# place.
+format = 1
+
+queues = [
+  { name = "XXXXX030", key = "XXXXX031", enabled = false },
+  { name = "XXXXX034", key = "XXXXX036", enabled = false },
+]
+terminals = [
+  { name = "XXXXX042", key = "XXXXX031" },
+  { name = "XXXXX043", key = "XXXXX031" },
+]
+# The suite's documentation asks for devices with lines of 72 characters.
+destinations = [
+  { name = "XXXXX032", key = "XXXXX033", file = "XXXXX032.txt", width = 72 },
+  { name = "XXXXX035", key = "XXXXX037", file = "XXXXX035.txt", width = 72 },
+]

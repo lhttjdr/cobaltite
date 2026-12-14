@@ -595,6 +595,7 @@ dependencies = [
  "cobaltite-interp",
  "cobaltite-ir",
  "cobaltite-java",
+ "cobaltite-mcs",
  "cobaltite-parser",
  "cobaltite-project",
  "cobaltite-rules",
@@ -658,6 +659,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "cobaltite-ir",
+ "cobaltite-mcs",
  "cobaltite-parser",
  "cobaltite-rules",
  "cobaltite-runtime",
@@ -707,6 +709,14 @@ dependencies = [
  "lsp-server",
  "lsp-types",
  "serde_json",
+]
+
+[[package]]
+name = "cobaltite-mcs"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-rules",
+ "toml_edit 0.25.21+spec-1.1.0",
 ]
 
 [[package]]

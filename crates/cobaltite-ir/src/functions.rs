@@ -491,6 +491,9 @@ impl Lowerer<'_> {
         };
         let inner = nodes(&phrase);
         let Some(target) = inner.first() else { return unsupported(s) };
+        if phrase.is_node_named("acceptMessageCount") {
+            return self.message_count(target, s);
+        }
         let from = match (phrase.name().unwrap_or_default(), inner.get(1)) {
             ("acceptScreenFormat", None) if upper(&phrase) == upper(target) => Input::Records,
             ("acceptFromMnemonic", Some(name)) if inner.len() == 2 => match self.device(name)?.as_str() {

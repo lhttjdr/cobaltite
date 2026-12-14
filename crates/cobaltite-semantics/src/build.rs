@@ -103,7 +103,7 @@ fn program(unit: &Rc<Tree>, parent: Option<ProgramId>, directives: &[Rc<Tree>], 
     }
     if let Some(d) = part(unit, "dataDivision") {
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
-        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false }.walk(&d);
+        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None }.walk(&d);
     }
     if let Some(d) = part(unit, "procedureDivision") {
         p.collect_procedures(&d, None);
@@ -320,6 +320,8 @@ struct DataBuilder<'a> {
     open: Vec<ItemId>,
     last: Option<ItemId>,
     after_gap: bool,
+    /// The area of the last CD.
+    last_communication: Option<ItemId>,
 }
 
 impl DataBuilder<'_> {
@@ -338,7 +340,8 @@ impl DataBuilder<'_> {
                 "workingStorageSection" => self.enter(Section::WorkingStorage, &c),
                 "localStorageSection" => self.enter(Section::LocalStorage, &c),
                 "linkageSection" => self.enter(Section::Linkage, &c),
-                "communicationSection" | "reportSection" | "screenSection" | "threadLocalStorageSection"
+                "communicationSection" => self.enter(Section::Communication, &c),
+                "reportSection" | "screenSection" | "threadLocalStorageSection"
                 | "objectStorageSection" | "basedStorageSection" | "constantSection" | "windowSection" => self.enter(Section::Other, &c),
                 "fdFileDescriptionEntry" | "sdFileDescriptionEntry" => self.file_description(&c),
                 "dataDescriptionEntry" => self.entry(&c),
@@ -346,9 +349,7 @@ impl DataBuilder<'_> {
                 "communicationDescriptionEntry" => {
                     for n in all_below(&c, "cdName") {
                         self.p.other(&n, "communication description");
-                    }
-                    for n in all_below(&c, "dataName") {
-                        self.p.other(&n, "communication field");
+                        self.communication(&n, &c);
                     }
                 }
                 "reportDescriptionEntry" => {
@@ -381,6 +382,113 @@ impl DataBuilder<'_> {
                 _ => self.walk(&c),
             }
         }
+    }
+
+    /// The area of a CD, as the standard describes it. The records after it
+    /// redefine it.
+    fn communication(&mut self, name: &Rc<Tree>, entry: &Rc<Tree>) {
+        let format = |n: u32| entry.child_named(&format!("communicationDescriptionEntry_format{n}"));
+        // Name, picture, and the clause.
+        let input: &[(&str, &str)] = &[
+            ("X(12)", "QUEUE"), ("X(12)", "SUB-QUEUE-1"), ("X(12)", "SUB-QUEUE-2"), ("X(12)", "SUB-QUEUE-3"), ("9(6)", "DATE"), ("9(8)", "TIME"),
+            ("X(12)", "SOURCE"), ("9(4)", "LENGTH"), ("X", "END"), ("XX", "STATUS"), ("9(6)", "COUNT"),
+        ];
+        let output: &[(&str, &str)] = &[("9(4)", "COUNT"), ("9(4)", "LENGTH"), ("XX", "STATUS"), ("X", "ERROR"), ("X(12)", "DESTINATION")];
+        let both: &[(&str, &str)] = &[("9(6)", "DATE"), ("9(8)", "TIME"), ("X(12)", "TERMINAL"), ("9(4)", "LENGTH"), ("X", "END"), ("XX", "STATUS")];
+        let found = [(1, input), (2, output), (3, both)].into_iter().find_map(|(n, fields)| Some((format(n)?, fields)));
+        let Some((node, fields)) = found else {
+            // That of Hitachi has another area.
+            all_below(entry, "dataName").iter().for_each(|n| self.p.other(n, "communication field"));
+            self.last_communication = None;
+            return;
+        };
+        // The clauses name a field each, and without them there is a list.
+        let (mut names, mut listed, mut clause) = (Vec::new(), 0, None);
+        let (mut table, mut indexes) = (None, Vec::new());
+        for c in node.children() {
+            match (c.name().unwrap_or_default(), c.token()) {
+                ("cdName", _) => clause = None,
+                ("dataName", _) => {
+                    let field = clause.take().or_else(|| {
+                        listed += 1;
+                        (listed <= fields.len()).then(|| listed - 1)
+                    });
+                    match field {
+                        Some(i) => names.push((i, c.clone())),
+                        None => self.p.issue(Certainty::Sure, &c, format!("{} is one name more than there are fields in this CD", name_of(&c))),
+                    }
+                }
+                ("integer", _) => table = text_of(&c).parse::<u64>().ok().filter(|n| *n > 0),
+                ("indexName", _) => indexes.push(c.clone()),
+                (_, Some(t)) => match t.text().to_uppercase().as_str() {
+                    "FILLER" => listed += 1,
+                    // What is after this is the number of occurrences.
+                    "TABLE" => clause = None,
+                    // The lexer splits SUB-QUEUE-1 before its number.
+                    "SUB-QUEUE-" => clause = Some(0),
+                    n @ ("1" | "2" | "3") if clause == Some(0) => clause = n.parse().ok(),
+                    word => clause = fields.iter().position(|f| f.1 == word).or(clause),
+                },
+                _ => {}
+            }
+        }
+        self.open.clear();
+        let mut add = |name: Option<&Rc<Tree>>, parent: Option<ItemId>, level: u32, picture: Option<&str>, occurs: Option<u64>| {
+            let item = DataItem {
+                level,
+                name: name.map(|n| name_of(n)),
+                node: name.filter(|_| parent.is_some()).unwrap_or(&node).clone(),
+                name_node: name.cloned(),
+                parent,
+                children: Vec::new(),
+                section: Section::Communication,
+                file: None,
+                picture: picture.map(made_up),
+                usage: Usage::Display,
+                sign: None,
+                occurs: occurs.map(|n| Occurs { min: Some(n), max: Some(n), variable: false }),
+                redefines: None,
+                renames: None,
+                synchronized: false,
+                synchronized_itself: false,
+                utf32: false,
+                justified: false,
+                blank_when_zero: false,
+                global: false,
+                external: false,
+                value: None,
+                value_clause: None,
+                type_of: None,
+                copy_of: None,
+                incomplete: false,
+                after_gap: false,
+                layout: None,
+            };
+            self.p.items.push(item);
+            let id = self.p.items.len() - 1;
+            if let Some(parent) = parent {
+                self.p.items[parent].children.push(id);
+                if let Some(n) = name {
+                    self.p.define(&name_of(n), Definition::Item(id));
+                }
+            }
+            id
+        };
+        let area = add(Some(name), None, 1, None, None);
+        let mut group = (area, 2);
+        for (i, (picture, clause)) in fields.iter().enumerate() {
+            if let Some(n) = table.filter(|_| *clause == "ERROR") {
+                group = (add(None, Some(area), 2, None, Some(n)), 3);
+            }
+            let mut all = names.iter().filter(|(f, _)| *f == i).map(|(_, n)| n);
+            add(all.next(), Some(group.0), group.1, Some(picture), None);
+        }
+        for n in indexes {
+            let name = name_of(&n);
+            self.p.indexes.push(Index { name: name.clone(), name_node: n, item: group.0 });
+            self.p.define(&name, Definition::Index(self.p.indexes.len() - 1));
+        }
+        self.last_communication = Some(area);
     }
 
     /// VARYING defines what it counts with. Other entries can have the same one.
@@ -495,6 +603,13 @@ impl DataBuilder<'_> {
         }
         match parent {
             Some(parent) => self.p.items[parent].children.push(id),
+            None if self.section == Section::Communication => {
+                if self.last_communication.is_none() {
+                    let certainty = self.certainty();
+                    self.p.issue(certainty, node, "there is no CD before this record".into());
+                }
+                self.p.items[id].redefines = self.last_communication;
+            }
             None => {
                 if let Some(f) = self.file {
                     self.p.files[f].records.push(id);

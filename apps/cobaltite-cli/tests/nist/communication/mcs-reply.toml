@@ -1,0 +1,6 @@
+# For DB205A: it sends a request for a message, and then waits for one. What it
+# sends comes back to its own queue, as the answer of somebody at the terminal.
+format = 1
+
+queues = [{ name = "XXXXX030", key = "XXXXX031" }]
+destinations = [{ name = "XXXXX032", key = "XXXXX033", enabled = false, queue = "XXXXX030" }]

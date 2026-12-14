@@ -1,0 +1,16 @@
+format = 1
+other-files = "environment"
+# The programs wait until some time has passed. It does by asking for it.
+now = 2026-01-02T09:00:00Z
+tick = 1
+
+# The program starts its tests when there are ten in each queue. The texts tell
+# which one it is.
+[communication]
+configuration = "mcs-levels.toml"
+messages = [
+  { queue = ["XXXXX030", "S", "P", "P"], text = "PSPP", times = 10 },
+  { queue = ["XXXXX030", "P", "S", "P"], text = "PPSP", times = 10 },
+  { queue = ["XXXXX030", "P", "P", "S"], text = "PPPS", times = 10 },
+  { queue = ["XXXXX030", "P", "P", "P"], text = "PPPP", times = 10 },
+]

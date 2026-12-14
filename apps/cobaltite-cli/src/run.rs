@@ -10,8 +10,9 @@ use cobaltite_backend::session::{self, Session};
 use cobaltite_core::data::TokenRef;
 use cobaltite_core::trees::Tree;
 use cobaltite_interp::description::Description;
-use cobaltite_interp::{Described, Failure, World};
+use cobaltite_interp::{moment, Described, Failure, World};
 use cobaltite_ir::{Position, Program};
+use cobaltite_mcs::{Configuration, Control, Local, Names};
 use cobaltite_parser::CobolParser;
 use cobaltite_project::Project;
 use cobaltite_rules::Rules;
@@ -202,6 +203,30 @@ pub fn report_unused(d: &Described) {
     }
 }
 
+/// `ORDERS/EAST`: a queue and its sub-queues.
+pub fn names(text: &str) -> Result<Names, String> {
+    let mut out = Names::default();
+    let all: Vec<&str> = text.split('/').collect();
+    if all.len() > out.len() || all.iter().any(|n| n.is_empty() || n.len() > 12) {
+        return Err(format!("{text} must have 1 to 4 names of 1 to 12 characters, with / between them"));
+    }
+    out.iter_mut().zip(all).for_each(|(to, n)| *to = n.to_string());
+    Ok(out)
+}
+
+/// The message control system which a description has.
+pub fn described_system(d: &Description) -> Result<Option<Local>, ExitCode> {
+    d.communication(&cobaltite_interp::now).map_err(|e| {
+        eprintln!("{e}");
+        ExitCode::from(2)
+    })
+}
+
+/// Tells what became of messages which nobody got.
+pub fn report_left(system: Option<&Local>) {
+    system.iter().flat_map(|s| s.left()).for_each(|what| eprintln!("not used: {what}"));
+}
+
 pub fn cmd_ir(o: &Options) -> ExitCode {
     match lowered(o) {
         Ok(all) => {
@@ -229,6 +254,20 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         eprintln!("With --input the switches are in that file, so --switches cannot be used.");
         return Err(ExitCode::from(2));
     }
+    let wrong = |e: String| {
+        eprintln!("{e}");
+        ExitCode::from(2)
+    };
+    let described_one = described.as_ref().map_or(Ok(None), |d| described_system(d.description()))?;
+    let mut local = match &o.mcs {
+        Some(_) if described_one.is_some() => return Err(wrong("The description of the input has communication already, so --mcs cannot be used.".into())),
+        Some(file) => {
+            let configuration = Configuration::read(Path::new(file)).map_err(|e| wrong(e.to_string()))?;
+            Some(Local::new(&configuration, moment(&cobaltite_interp::now()), o.started.clone()).map_err(wrong)?)
+        }
+        None if o.started.is_some() => return Err(wrong("--started-by needs --mcs.".into())),
+        None => described_one,
+    };
     let all = lowered(o)?;
     report_assumed(&all);
     // Whoever looks at a terminal wants to see every line at once.
@@ -237,7 +276,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     let stderr = std::io::stderr();
     let mut errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
     let mut input = std::io::stdin().lock();
-    let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), described: described.as_mut() };
+    let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), mcs: local.as_mut().map(|l| l as &mut dyn Control), described: described.as_mut() };
     let result = cobaltite_interp::run_in(&all.programs, world);
     // What it displayed before comes first.
     let _ = out.flush();
@@ -245,5 +284,6 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         complain(&all.explained(e));
     }
     described.iter().for_each(report_unused);
+    report_left(local.as_ref());
     Ok(result.map_or(ExitCode::from(3), |code| ExitCode::from(code as u8)))
 }

@@ -180,6 +180,15 @@ Options for run and sql:
   --switches <0s and 1s>           For run: what UPSI-0 (or SWITCH-0) and those
                                    after it are at first, such as 101. Without
                                    it they are off.
+  --mcs <file.toml>                For run: what queues, terminals and destinations
+                                   there are for the communication module (CD,
+                                   RECEIVE, SEND), see docs/communication.md.
+                                   With --input this can be in that file, which
+                                   can also have the messages.
+  --started-by <names>             With --mcs: the queue with the message which
+                                   the program was started for, such as
+                                   ORDERS/EAST, for a CD with INITIAL.
+  --started-by-terminal <name>     The same for a CD with INITIAL I-O.
   --all                            For sql: also print every SQL statement which
                                    was executed, with the values of its host
                                    variables.
@@ -221,6 +230,9 @@ struct Options {
     inputs: Vec<PathBuf>,
     /// What UPSI-0 and those after it are at first.
     switches: Option<Vec<bool>>,
+    /// The message control system, and what the program was started for.
+    mcs: Option<String>,
+    started: Option<cobaltite_mcs::Started>,
     /// Print all statements.
     all: bool,
     /// The folder of the project whose settings are for the sources.
@@ -256,6 +268,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         transactions: HashMap::new(),
         inputs: Vec::new(),
         switches: None,
+        mcs: None,
+        started: None,
         all: false,
         project: None,
         words: Default::default(),
@@ -350,6 +364,12 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 let switches = cobaltite_interp::description::switches(&value(&mut i, a)?);
                 o.switches = Some(switches.map_err(|e| format!("{a}: {e}"))?);
             }
+            "--mcs" => o.mcs = Some(value(&mut i, a)?),
+            "--started-by" => {
+                let names = value(&mut i, a)?;
+                o.started = Some(cobaltite_mcs::Started::Queue(run::names(&names).map_err(|e| format!("{a}: {e}"))?));
+            }
+            "--started-by-terminal" => o.started = Some(cobaltite_mcs::Started::Terminal(value(&mut i, a)?)),
             "--all" => o.all = true,
             "--project" => o.project = Some(PathBuf::from(value(&mut i, a)?)),
             "--rules" => rules.extend(value(&mut i, a)?.split(',').map(|r| r.trim().to_string())),

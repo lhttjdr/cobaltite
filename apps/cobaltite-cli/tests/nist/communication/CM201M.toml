@@ -1,0 +1,14 @@
+format = 1
+other-files = "environment"
+# The programs wait until some time has passed. It does by asking for it.
+now = 2026-01-02T09:00:00Z
+tick = 1
+
+# The program is for a CD with INITIAL: it is started for a message.
+[communication]
+configuration = "mcs-started.toml"
+started-by-queue = "XXXXX030"
+messages = [
+  { queue = "XXXXX030", source = "XXXXX042", text = "START IT" },
+  { queue = "XXXXX030", source = "XXXXX042", text = "AND ANOTHER ONE" },
+]

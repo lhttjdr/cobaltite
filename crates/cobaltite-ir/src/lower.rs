@@ -74,6 +74,7 @@ pub(crate) struct Lowerer<'a> {
     /// Phrases which belong to another statement than the one they are in.
     pub taken: Vec<Rc<Tree>>,
     pub cursors: Vec<Cursor>,
+    pub communications: Vec<Communication>,
     /// For each SQL statement.
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
     pub errors: Vec<Error>,
@@ -183,6 +184,7 @@ fn program<'a>(
         segment: None,
         taken: Vec::new(),
         cursors: Vec::new(),
+        communications: Vec::new(),
         whenever: HashMap::new(),
         errors: Vec::new(),
     });
@@ -207,6 +209,7 @@ fn program<'a>(
     values.extend(l.initial_values());
     l.describe_files();
     l.describe_outer_files();
+    l.describe_communications();
     l.declared_cursors(&p.node);
     crate::sql::whenever(&division, &mut Vec::new(), &mut l.whenever);
     l.entry_and_procedures(&division);
@@ -233,6 +236,7 @@ fn program<'a>(
         externals: l.externals.clone(),
         data: l.data(),
         cursors: std::mem::take(&mut l.cursors),
+        communications: std::mem::take(&mut l.communications),
         sql_area,
         files: l.files.iter().flatten().cloned().collect(),
         memory,
@@ -400,6 +404,10 @@ impl<'a> Lowerer<'a> {
             let address = self.counter(&p.indexes[i].name, 9).address;
             self.indexes.push(address);
         }
+    }
+
+    pub fn parameters(&self) -> &[ItemId] {
+        &self.parameters
     }
 
     /// Adds an EXTERNAL record to [`Program::externals`].

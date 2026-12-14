@@ -217,6 +217,11 @@ impl Lowerer<'_> {
             "returnStatement" => self.return_statement(&s, context),
             "callStatement" => self.call(&s, context),
             "cancelStatement" => self.cancel(&s),
+            "receiveStatement" => self.receive(&s, context),
+            "sendStatement" => self.send(&s),
+            "enableStatement" => self.switch_paths(&s, true),
+            "disableStatement" => self.switch_paths(&s, false),
+            "purgeStatement" => self.purge(&s),
             "execSQLStatement" => self.sql(&s, context),
             "stopStatement" if upper(&s) == "STOP RUN" => {
                 self.leave(End::Stop, &s);
@@ -706,7 +711,7 @@ impl Lowerer<'_> {
     }
 
     /// What is done if the statement failed, and if not.
-    fn phrases(&mut self, s: &Rc<Tree>, failed: &str, succeeded: &str, context: Context) {
+    pub fn phrases(&mut self, s: &Rc<Tree>, failed: &str, succeeded: &str, context: Context) {
         let body = |n: &str| s.child_named(n).and_then(|p| p.child_named("nestedStatements"));
         if s.has_child(failed) || s.has_child(succeeded) {
             self.branch(Condition::Failed, body(failed), body(succeeded), s, context);

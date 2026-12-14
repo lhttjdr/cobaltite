@@ -4,6 +4,7 @@
 //! same results. Subscripts and reference modification are always checked,
 //! and so are numbers when they are used.
 
+mod communication;
 mod described;
 pub mod description;
 mod files;
@@ -28,6 +29,7 @@ use cobaltite_runtime::{
     Exact, Fault, Figurative, Float, Form, Kind, Source,
 };
 
+pub use communication::moment;
 pub use described::Described;
 pub use sql::Statement;
 
@@ -65,6 +67,9 @@ pub struct World<'a> {
     /// What switches are at first, such as UPSI-0 and those after it. The others
     /// are off. A description has its own.
     pub switches: Vec<bool>,
+    /// What the statements of the communication module are for. Programs which
+    /// have a CD need one.
+    pub mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
     /// With this, `input` and `now` are only for what it leaves to them.
     pub described: Option<&'a mut Described>,
 }
@@ -87,14 +92,22 @@ pub fn now() -> Now {
 
 /// Executes the first program, without any input. See [`run_in`].
 pub fn run(programs: &[Program], out: &mut dyn Write, errors: &mut dyn Write) -> Result<i32, Failure> {
-    run_in(programs, World { input: &mut io::empty(), out, errors, now: &now, switches: Vec::new(), described: None })
+    run_in(programs, World { input: &mut io::empty(), out, errors, now: &now, switches: Vec::new(), mcs: None, described: None })
 }
 
 /// Executes the first program, which can call the others. Gives the
 /// RETURN-CODE. With EXEC SQL in one of them nothing is executed without a
 /// description.
 pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
-    let World { input, out, errors, now, switches, described } = world;
+    let World { input, out, errors, now, switches, mcs, described } = world;
+    // It does not have to live as long as the world lets it.
+    let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
+    if mcs.is_none() {
+        let mut all = programs.iter().enumerate().flat_map(|(i, p)| p.communications.iter().map(move |c| (i, c)));
+        if let Some((program, c)) = all.next() {
+            return Err(Failure::Program { program, position: c.position.clone(), text: communication::needs_system(c) });
+        }
+    }
     if described.is_none() {
         for (program, p) in programs.iter().enumerate() {
             let mut all = p.blocks.iter().flat_map(|b| &b.operations);
@@ -110,9 +123,9 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
-    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], described, started, random, sql: Default::default() };
+    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], described, started, random, sql: Default::default(), mcs, terminals: HashMap::new() };
     m.set_switches(switches);
-    m.started = m.time().ok();
+    m.started = m.time_now().ok();
     m.load(0).map_err(|p| p.at(0, &Position::default()))?;
     m.main_parameters()?;
     let result = m.run();
@@ -195,6 +208,10 @@ struct Machine<'a> {
     /// What FUNCTION RANDOM goes on from.
     random: Cell<u64>,
     sql: sql::Session,
+    mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
+    /// The terminal of a CD for input and output, by the program and which of its
+    /// CDs it is, after the first statement.
+    terminals: HashMap<(usize, usize), String>,
 }
 
 /// Without the position, which [`Machine::run`] knows.
@@ -283,6 +300,15 @@ impl<'a> Machine<'a> {
     /// Makes the data of a program what it is at the start of a call. Gives
     /// where it is.
     fn load(&mut self, id: usize) -> Result1<usize> {
+        let is_new = self.loaded[id].as_ref().is_none_or(|l| l.is_cancelled);
+        let base = self.load_data(id)?;
+        if is_new {
+            self.set_initial(id)?;
+        }
+        Ok(base)
+    }
+
+    fn load_data(&mut self, id: usize) -> Result1<usize> {
         let programs = self.programs;
         let p = &programs[id];
         match &mut self.loaded[id] {
@@ -634,6 +660,13 @@ impl<'a> Machine<'a> {
             Operation::SortGiving { file, to } => self.sort_giving(*file, *to)?,
             Operation::SortEnd { file } => self.sort_end(*file)?,
             Operation::SortTable { table, stride, keys } => self.sort_table(table, *stride, keys)?,
+            Operation::Receive { cd, into, segment, waits } => self.receive(*cd, into, *segment, *waits)?,
+            Operation::Send { cd, from, end, advance, before, replacing } => {
+                self.send(*cd, from.as_ref(), end, advance.as_ref(), *before, *replacing)?;
+            }
+            Operation::Purge { cd } => self.purge(*cd)?,
+            Operation::SwitchPaths { cd, on, paths, key } => self.switch_paths(*cd, *on, *paths, key)?,
+            Operation::MessageCount { cd } => self.message_count(*cd)?,
             Operation::Sql(s) => self.sql(s, position)?,
             Operation::Release { file, record } => self.release(*file, record)?,
             Operation::Return { file } => self.return_record(*file)?,

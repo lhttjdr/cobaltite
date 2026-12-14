@@ -133,6 +133,8 @@ pub enum Section {
     WorkingStorage,
     LocalStorage,
     Linkage,
+    /// The area of a communication description (CD), and the records for it.
+    Communication,
     Other,
 }
 
@@ -374,6 +376,10 @@ impl Program {
             top = p;
         }
         out.extend(self.items[top].file.map(|f| self.files[f].name.as_str()));
+        // The records after a CD are for its area.
+        if let Some(area) = self.items[top].redefines.filter(|_| self.items[top].section == Section::Communication) {
+            out.extend(self.items[area].name.as_deref());
+        }
         out
     }
 
@@ -383,6 +389,15 @@ impl Program {
             item = p;
         }
         item
+    }
+
+    /// The area of a communication description, which is one of
+    /// [`others`](Self::others): an item of level 01 with its fields.
+    pub fn communication_area(&self, other: usize) -> Option<ItemId> {
+        let name = &self.others[other].name_node;
+        self.items.iter().position(|i| {
+            i.section == Section::Communication && i.parent.is_none() && i.name_node.as_ref().is_some_and(|n| Rc::ptr_eq(n, name))
+        })
     }
 
     /// The item a definition belongs to.
@@ -455,8 +470,10 @@ impl Program {
             "occursClause",
         ];
         let item = &self.items[item];
-        // What a precompiler makes out of a clause has no entry to read.
-        if let (Some("pictureClause" | "usageClause"), Some(p)) = (item.node.name(), &item.picture) {
+        // What a precompiler makes out of a clause has no entry to read, nor have
+        // the fields of a CD.
+        let is_field = item.section == Section::Communication && !item.node.has_child("levelNumber");
+        if let (true, Some(p)) = (is_field || matches!(item.node.name(), Some("pictureClause" | "usageClause")), &item.picture) {
             let usage = match item.usage {
                 Usage::Binary => " COMP",
                 Usage::NativeBinary => " COMP-5",

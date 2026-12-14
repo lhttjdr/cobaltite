@@ -38,6 +38,10 @@ impl Display for Program {
                 }
             }
         }
+        for (i, c) in self.communications.iter().enumerate() {
+            let initial = if c.is_initial { ", initial" } else { "" };
+            writeln!(f, "communication {i}: {} ({:?}{initial})", c.area, c.direction)?;
+        }
         for (i, b) in self.blocks.iter().enumerate() {
             writeln!(f, "{i}:")?;
             for (o, _) in &b.operations {
@@ -158,14 +162,33 @@ impl Display for Operation {
             Operation::Return { file } => write!(f, "return from {file}"),
             Operation::Write { file, record, advance, before, .. } => {
                 write!(f, "write {file} {record}")?;
-                let when = if *before { "before" } else { "after" };
-                match advance {
-                    None => Ok(()),
-                    Some(Advance::Page) => write!(f, " {when} a page"),
-                    Some(Advance::Lines(n)) => write!(f, " {when} {n} lines"),
-                }
+                advanced(f, advance.as_ref(), *before)
             }
             Operation::Rewrite { file, record, .. } => write!(f, "rewrite {file} {record}"),
+            Operation::Receive { cd, into, segment, waits } => {
+                let (what, how) = (if *segment { "segment" } else { "message" }, if *waits { "" } else { " if there is one" });
+                write!(f, "receive {what} by {cd} into {into}{how}")
+            }
+            Operation::Send { cd, from, end, advance, before, replacing } => {
+                write!(f, "send by {cd}")?;
+                optional(f, "from", from)?;
+                match end {
+                    Ending::Nothing => {}
+                    Ending::Segment => write!(f, ", end of segment")?,
+                    Ending::Message => write!(f, ", end of message")?,
+                    Ending::Group => write!(f, ", end of group")?,
+                    Ending::Item(p) => write!(f, ", end by {p}")?,
+                }
+                advanced(f, advance.as_ref(), *before)?;
+                write!(f, "{}", if *replacing { " replacing the line" } else { "" })
+            }
+            Operation::Purge { cd } => write!(f, "purge by {cd}"),
+            Operation::SwitchPaths { cd, on, paths, key } => {
+                let key = if let Operand::Item(p) = key { p.to_string() } else { "a literal".into() };
+                let paths = format!("{paths:?}").to_lowercase();
+                write!(f, "{} {paths} by {cd} with key {key}", if *on { "enable" } else { "disable" })
+            }
+            Operation::MessageCount { cd } => write!(f, "count messages by {cd}"),
             Operation::Sql(s) => {
                 write!(f, "sql {}", s.text)?;
                 s.into.iter().try_for_each(|h| write!(f, ", sets {}", h.name))
@@ -175,6 +198,15 @@ impl Display for Operation {
                 list(f, programs)
             }
         }
+    }
+}
+
+fn advanced(f: &mut Formatter, advance: Option<&Advance>, before: bool) -> Result {
+    let when = if before { "before" } else { "after" };
+    match advance {
+        None => Ok(()),
+        Some(Advance::Page) => write!(f, " {when} a page"),
+        Some(Advance::Lines(n)) => write!(f, " {when} {n} lines"),
     }
 }
 

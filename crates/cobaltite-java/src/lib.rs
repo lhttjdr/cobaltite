@@ -112,6 +112,10 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         if lowered.sort_return.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: SORT-RETURN").err());
         }
+        for c in &lowered.communications {
+            let text = format!("not supported in Java: the communication module, which {} is for", c.name);
+            errors.push(Error { position: c.position.clone(), text });
+        }
         if lowered.collation.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: PROGRAM COLLATING SEQUENCE").err());
         }

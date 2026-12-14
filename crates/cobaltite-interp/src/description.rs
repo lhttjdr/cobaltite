@@ -12,6 +12,7 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use cobaltite_mcs::{names, Configuration, From, Local, Started};
 use cobaltite_rules::{check_format, line_at, Problem};
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::Decimal;
@@ -27,6 +28,9 @@ pub struct Description {
     pub name: String,
     pub(crate) accept: Option<Accept>,
     pub(crate) now: Option<Clock>,
+    /// The seconds which pass each time the program asks for the time.
+    pub(crate) tick: u32,
+    pub(crate) communication: Option<Messages>,
     /// What switches are at first; those after them are off.
     pub(crate) switches: Option<Vec<bool>>,
     /// The paths of files, by what is after ASSIGN.
@@ -261,6 +265,8 @@ impl Description {
             name: file.to_string(),
             accept: None,
             now: None,
+            tick: 0,
+            communication: None,
             switches: None,
             files: BTreeMap::new(),
             has_other_files: false,
@@ -274,11 +280,36 @@ impl Description {
         for (key, item) in document.iter().filter(|(k, _)| *k != "format") {
             out.entry(key, item, text, folder).map_err(failed)?;
         }
+        if out.tick > 0 && !matches!(out.now, Some(Clock::Stopped(_))) {
+            let place = document.get("tick").and_then(Item::span);
+            return Err(failed(("tick is only possible with a date and time as `now`".into(), place)));
+        }
         if out.parm.is_some() && !out.parameters.is_empty() {
             let place = document.get("parm").and_then(Item::span);
             return Err(failed(("parm and parameters cannot both be there: parm is what the program is called with".into(), place)));
         }
         Ok(out)
+    }
+
+    /// The message control system for a program with a CD, with the messages which
+    /// it gets. `None` if the description has none. `now`: the time of the
+    /// computer.
+    pub fn communication(&self, now: &dyn Fn() -> Now) -> Result<Option<Local>, String> {
+        let Some(c) = &self.communication else { return Ok(None) };
+        let now = match self.now {
+            Some(Clock::Stopped(now)) => now,
+            Some(Clock::Computer) => now(),
+            None => return Err(format!("{}: communication needs `now`, as messages have the time when they arrived", self.name)),
+        };
+        let configuration = Configuration::read(&c.configuration).map_err(|e| e.to_string())?;
+        let mut local = Local::new(&configuration, crate::moment(&now), c.started.clone())?;
+        for m in &c.messages {
+            for _ in 0..m.times {
+                let put = local.put(m.to.clone(), &m.source, m.segments.clone(), m.ends_group);
+                put.map_err(|e| format!("{}: the message {:?} cannot be put in: {e}", self.name, String::from_utf8_lossy(&m.segments[0])))?;
+            }
+        }
+        Ok(Some(local))
     }
 
     fn entry(&mut self, key: &str, item: &Item, source: &str, folder: &Path) -> Read<()> {
@@ -299,6 +330,11 @@ impl Description {
                     None => choice(key, item, &[("computer", Clock::Computer)], "a date and time, or ")?,
                 });
             }
+            "tick" => {
+                let n = u32::try_from(integer(key, item)?).ok().filter(|n| (1..=86400).contains(n));
+                self.tick = n.ok_or_else(|| ("tick must be a number of seconds from 1 to 86400".to_string(), item.span()))?;
+            }
+            "communication" => self.communication = Some(messages(table(key, item)?, item.span(), folder)?),
             "switches" => {
                 let switches = switches(&text(key, item)?).map_err(|e| (format!("switches: {e}"), item.span()))?;
                 self.switches = Some(switches);
@@ -342,6 +378,73 @@ impl Description {
             _ => return Err((format!("{key} is not something which a description of the input has"), item.span())),
         }
         Ok(())
+    }
+}
+
+/// The messages which a program gets by the communication module.
+#[derive(Clone, Debug)]
+pub(crate) struct Messages {
+    /// The file which tells what queues and so on there are.
+    configuration: PathBuf,
+    started: Option<Started>,
+    messages: Vec<Message>,
+}
+
+/// One which is there before the program starts.
+#[derive(Clone, Debug)]
+struct Message {
+    to: From,
+    source: String,
+    segments: Vec<Vec<u8>>,
+    ends_group: bool,
+    times: usize,
+}
+
+fn messages(table: &dyn TableLike, span: Option<Range<usize>>, folder: &Path) -> Read<Messages> {
+    let (mut configuration, mut started, mut messages) = (None, None, Vec::new());
+    for (key, item) in table.iter() {
+        match key {
+            "configuration" => configuration = Some(folder.join(text(key, item)?)),
+            "started-by-queue" => started = Some(Started::Queue(names(key, item)?)),
+            "started-by-terminal" => started = Some(Started::Terminal(text(key, item)?)),
+            "messages" => messages = tables(key, item)?.into_iter().map(message).collect::<Read<_>>()?,
+            _ => return Err(unknown(key, "communication", item)),
+        }
+    }
+    match configuration {
+        Some(configuration) => Ok(Messages { configuration, started, messages }),
+        None => Err(("communication needs a configuration".into(), span)),
+    }
+}
+
+fn message((table, span): Entry) -> Read<Message> {
+    let (mut to, mut source, mut segments, mut ends_group, mut times) = (Vec::new(), String::new(), None, false, 1);
+    for (key, item) in table.iter() {
+        match key {
+            "queue" => to.push(From::Queue(names(key, item)?)),
+            "terminal" => to.push(From::Terminal(text(key, item)?)),
+            "source" => source = text(key, item)?,
+            "text" => segments = Some(vec![text(key, item)?.into_bytes()]),
+            "segments" => {
+                let wrong = || ("segments must be a list of texts".to_string(), item.span());
+                let all = item.as_array().filter(|a| !a.is_empty()).ok_or_else(wrong)?;
+                segments = Some(all.iter().map(|v| text_in(key, v).map(String::into_bytes)).collect::<Read<_>>()?);
+            }
+            "ends-group" => ends_group = yes_or_no(key, item)?,
+            "times" => {
+                let n = usize::try_from(integer(key, item)?).ok().filter(|n| *n > 0);
+                times = n.ok_or_else(|| ("times must be more than zero".to_string(), item.span()))?;
+            }
+            _ => return Err(unknown(key, "a message", item)),
+        }
+    }
+    if table.contains_key("text") && table.contains_key("segments") {
+        return Err(("a message cannot have both text and segments".into(), span));
+    }
+    match (<[From; 1]>::try_from(to), segments) {
+        (Ok([to]), Some(segments)) => Ok(Message { to, source, segments, ends_group, times }),
+        (Err(_), _) => Err(("a message must have either a queue or a terminal".into(), span)),
+        (_, None) => Err(("a message must have a text or segments".into(), span)),
     }
 }
 

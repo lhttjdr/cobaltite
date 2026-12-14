@@ -1,0 +1,11 @@
+# For CM201M, which never enables the queue, so it is enabled.
+format = 1
+
+queues = [{ name = "XXXXX030", key = "XXXXX031" }]
+terminals = [
+  { name = "XXXXX042", key = "XXXXX031" },
+  { name = "XXXXX043", key = "XXXXX031" },
+]
+destinations = [
+  { name = "XXXXX032", key = "XXXXX033", enabled = false, file = "XXXXX032.txt", width = 72 },
+]

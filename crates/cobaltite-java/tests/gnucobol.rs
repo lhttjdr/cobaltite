@@ -126,6 +126,8 @@ fn what_is_refused() {
         "SORT W ASCENDING K USING F GIVING G.",
     );
     refused(sort, "SORT by the rule run.sort.missing-files = \"left-out\"");
+    let cd = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nCOMMUNICATION SECTION.\nCD O FOR OUTPUT STATUS KEY IS S.\nPROCEDURE DIVISION.\nPURGE O.";
+    refused(cd.into(), "the communication module, which O is for");
 }
 
 #[test]

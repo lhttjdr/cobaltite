@@ -290,8 +290,11 @@ fn operation(o: &mut Operation, f: Change) {
         Operation::Start { .. } | Operation::SortBegin { .. } | Operation::SortUsing { .. } => {}
         Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortEnd { .. } => {}
         Operation::Return { .. } => {}
-        // Not supported: it is refused when its statement is translated.
+        // Not supported: they are refused when their statements are translated, and
+        // a program with a CD before that.
         Operation::Sql(_) => {}
+        Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } => {}
+        Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {}
     }
 }
 

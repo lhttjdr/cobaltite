@@ -1,0 +1,10 @@
+[package]
+name = "cobaltite-mcs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "A message control system for the communication module of COBOL 85: queues, terminals and destinations"
+
+[dependencies]
+cobaltite-rules = { path = "../cobaltite-rules" }
+toml_edit = "0.25"

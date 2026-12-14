@@ -20,6 +20,7 @@ cobaltite-copybooks = { path = "../../crates/cobaltite-copybooks" }
 cobaltite-grammars = { path = "../../crates/cobaltite-grammars" }
 cobaltite-interp = { path = "../../crates/cobaltite-interp" }
 cobaltite-ir = { path = "../../crates/cobaltite-ir" }
+cobaltite-mcs = { path = "../../crates/cobaltite-mcs" }
 cobaltite-java = { path = "../../crates/cobaltite-java" }
 cobaltite-parser = { path = "../../crates/cobaltite-parser" }
 cobaltite-project = { path = "../../crates/cobaltite-project" }

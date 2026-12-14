@@ -1,0 +1,10 @@
+# For CM105M: a queue with three levels below it. The first one of a level is named P
+# and the second one S. The program expects that the MCS takes the first ones first.
+format = 1
+
+queues = [
+  { name = ["XXXXX030", "P", "P", "P"], key = "XXXXX031", enabled = false },
+  { name = ["XXXXX030", "P", "P", "S"], key = "XXXXX031", enabled = false },
+  { name = ["XXXXX030", "P", "S", "P"], key = "XXXXX031", enabled = false },
+  { name = ["XXXXX030", "S", "P", "P"], key = "XXXXX031", enabled = false },
+]

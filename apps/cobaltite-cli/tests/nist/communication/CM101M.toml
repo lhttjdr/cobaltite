@@ -1,0 +1,19 @@
+format = 1
+other-files = "environment"
+# The programs wait until some time has passed. It does by asking for it.
+now = 2026-01-02T09:00:00Z
+tick = 1
+
+[communication]
+configuration = "mcs.toml"
+messages = [
+  { queue = "XXXXX030", source = "XXXXX042", text = "THE FIRST MESSAGE" },
+  { queue = "XXXXX030", source = "XXXXX043", text = "THE LAST ONE OF A GROUP", ends-group = true },
+  # The program logs it, and then does nothing for 30 seconds.
+  { queue = "XXXXX030", source = "XXXXX042", text = "WAIT" },
+  { queue = "XXXXX030", source = "XXXXX042", segments = ["A MESSAGE ", "WITH SEGMENTS"] },
+  { queue = "XXXXX030", text = "FROM A TERMINAL WHICH IS NOT KNOWN" },
+  { queue = "XXXXX030", source = "XXXXX043", text = "KILL" },
+  # There are others in the queue when it is disabled.
+  { queue = "XXXXX030", source = "XXXXX042", text = "A LATE MESSAGE", times = 2 },
+]

@@ -19,9 +19,14 @@
 //! is taken from the Java project, found via `KOOPA_JAVA` or as a `koopa` folder
 //! next to one of this crate's ancestors.
 //!
-//! Left out are the communication facility (CM), which later standards do not
-//! have, and the programs numbered 300 and 400, which test whether a compiler
-//! flags something and have no results.
+//! Left out are the programs numbered 300 and 400, which test whether a compiler
+//! flags something and have no results, and for IBM the communication facility
+//! (CM), which its compiler does not have.
+//!
+//! Programs with that need terminals at which somebody types messages, as the
+//! suite's documentation tells. What they get instead is in
+//! `tests/nist/communication`, with the queues and destinations. The texts which
+//! they send to terminals are left next to their reports.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
@@ -47,12 +52,20 @@ const CONTINUE: &[&str] = &[
 const MOST_TIME: Duration = Duration::from_secs(if cfg!(debug_assertions) { 600 } else { 120 });
 const MOST_BYTES: u64 = 64 << 20;
 
+/// What programs with the communication facility get.
+const COMMUNICATION: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/nist/communication");
+
 const HEADER: &str = "program\toutcome\tpassed\tfailed\tdeleted\tinspect";
 
 /// The text for a placeholder such as `XXXXX055`, by its number. What is not listed is the
 /// name of a file.
 fn replacement(number: &str, dialect: &str) -> String {
     let text = match number {
+        // A queue with the names of three levels below it, of 12 characters each.
+        "038" => "\"XXXXX030    P           P           P           \"",
+        "039" => "\"XXXXX030    P           P           S           \"",
+        "040" => "\"XXXXX030    P           S           P           \"",
+        "041" => "\"XXXXX030    S           P           P           \"",
         "047" => "LIB1",
         "048" => "LIB2",
         "051" if dialect == "IBM" => "UPSI-0",
@@ -216,7 +229,8 @@ impl Suite {
         let subprograms: BTreeSet<&String> = called.values().flatten().collect();
         let mut chains: Vec<Vec<String>> = Vec::new();
         for program in called.keys().filter(|p| !subprograms.contains(p)) {
-            if program == "EXEC85" || program.starts_with("CM") || matches!(program.as_bytes()[2], b'3' | b'4') {
+            let is_left_out = program == "EXEC85" || program.starts_with("CM") && dialect == "IBM";
+            if is_left_out || matches!(program.as_bytes()[2], b'3' | b'4') {
                 continue;
             }
             match chains.last_mut() {
@@ -232,9 +246,21 @@ impl Suite {
         let file = |name: &str, extension: &str| folder.join(format!("{name}.{extension}"));
         let source = |name: &str| self.sources.join(format!("{name}.CBL"));
         let input = File::open(self.sources.join(format!("{program}.DAT"))).map_or_else(|_| Stdio::null(), Stdio::from);
-        let mut child = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+        let described = folder.join(format!("{program}.toml"));
+        if Path::new(COMMUNICATION).join(format!("{program}.toml")).exists() {
+            // What is sent is written next to these.
+            for entry in fs::read_dir(COMMUNICATION).unwrap().flatten() {
+                fs::copy(entry.path(), folder.join(entry.file_name())).unwrap();
+            }
+        }
+        let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        match described.exists() {
+            true => command.arg("run").arg("--input").arg(described),
             // The first switch of the suite has to be on, and the second one off.
-            .args(["run", "--dialect", self.dialect, "--switches", if self.dialect == "IBM" { "10" } else { "010" }, "--preprocess", "-I"])
+            false => command.args(["run", "--switches", if self.dialect == "IBM" { "10" } else { "010" }]),
+        };
+        let mut child = command
+            .args(["--dialect", self.dialect, "--preprocess", "-I"])
             .arg(&self.sources)
             .arg(source(program))
             .args(self.called[program].iter().map(|p| source(p)))
@@ -269,7 +295,7 @@ impl Suite {
             fs::rename(&report, file(program, "report")).unwrap();
         }
         let errors = String::from_utf8_lossy(&fs::read(file(program, "err")).unwrap()).into_owned();
-        let [passed, failed, deleted, inspect] = counts(&text);
+        let [passed, failed, deleted, inspect] = if program.starts_with("CM") { counts_of_lines(&text) } else { counts(&text) };
         (format!("{program}\t{outcome}\t{passed}\t{failed}\t{deleted}\t{inspect}"), errors)
     }
 }
@@ -290,6 +316,14 @@ fn counts(report: &str) -> [usize; 4] {
         counts[i] += n.parse().unwrap_or(0);
     }
     counts
+}
+
+/// The same for the CM programs, which only have a line for each test. It begins
+/// with what is tested, in 20 columns.
+fn counts_of_lines(report: &str) -> [usize; 4] {
+    let of = |what: &str| report.lines().filter(|l| l.get(20..25).is_some_and(|r| r.trim_end() == what)).count();
+    let deleted = report.lines().filter(|l| l.contains("****TEST DELETED****")).count();
+    [of("PASS"), of("FAIL*"), deleted, of("INFO")]
 }
 
 /// The messages without where they are, and with N for numbers, so that they
@@ -375,7 +409,8 @@ fn check(dialect: &'static str) {
                     results.1.insert(program.clone(), errors);
                 }
                 for entry in fs::read_dir(&folder).unwrap().flatten() {
-                    if entry.file_name().to_string_lossy().starts_with("XXXXX") {
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    if name.starts_with("XXXXX") && !name.ends_with(".txt") {
                         let _ = fs::remove_file(entry.path());
                     }
                 }

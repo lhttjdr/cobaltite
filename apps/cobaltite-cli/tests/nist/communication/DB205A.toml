@@ -1,0 +1,8 @@
+format = 1
+other-files = "environment"
+# The programs wait until some time has passed. It does by asking for it.
+now = 2026-01-02T09:00:00Z
+tick = 1
+
+[communication]
+configuration = "mcs-reply.toml"

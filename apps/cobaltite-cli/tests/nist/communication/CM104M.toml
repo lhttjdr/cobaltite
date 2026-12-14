@@ -1,0 +1,13 @@
+format = 1
+other-files = "environment"
+# The programs wait until some time has passed. It does by asking for it.
+now = 2026-01-02T09:00:00Z
+tick = 1
+
+[communication]
+configuration = "mcs.toml"
+messages = [
+  { queue = "XXXXX030", source = "XXXXX042", text = "FROM THE FIRST TERMINAL", times = 3 },
+  { queue = "XXXXX034", source = "XXXXX043", text = "FROM THE SECOND TERMINAL", times = 5 },
+  { queue = "XXXXX034", source = "XXXXX043", text = "KILL" },
+]

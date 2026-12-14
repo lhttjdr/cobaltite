@@ -11,6 +11,7 @@
 //! never executed without some of its parts.
 
 mod calls;
+mod communication;
 mod conditions;
 mod data;
 mod declaratives;
@@ -38,6 +39,7 @@ pub use cobaltite_runtime::keyed::{Access, Key, Start};
 use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Elementary, Figurative, Form, Kind};
 
+pub use communication::{Communication, Direction, Ending, PathKind};
 pub use data::Datum;
 pub use lower::{join, lower, Options};
 pub use rules::{style, FirstValue, Rules};
@@ -70,6 +72,8 @@ pub struct Program {
     /// Its items, in the order of the source.
     pub data: Vec<Datum>,
     pub files: Vec<File>,
+    /// Those of the communication module.
+    pub communications: Vec<Communication>,
     /// Those of SQL.
     pub cursors: Vec<Cursor>,
     /// Where SQL statements tell how they ended.
@@ -282,6 +286,16 @@ pub enum Operation {
     Return { file: FileId },
     /// The next call of these programs starts them anew.
     Cancel { programs: Vec<Operand> },
+    /// RECEIVE, for this one of [`Program::communications`]; so in what follows.
+    /// Fails if there is no message. `waits`: it goes on only when there is one.
+    Receive { cd: usize, into: Place, segment: bool, waits: bool },
+    /// SEND. Without `advance` it is as if AFTER ADVANCING 1 LINE was there.
+    Send { cd: usize, from: Option<Place>, end: Ending, advance: Option<Advance>, before: bool, replacing: bool },
+    Purge { cd: usize },
+    /// ENABLE and DISABLE, with a key of characters.
+    SwitchPaths { cd: usize, on: bool, paths: PathKind, key: Operand },
+    /// ACCEPT MESSAGE COUNT
+    MessageCount { cd: usize },
     /// EXEC SQL. Sets [`Program::sql_area`].
     Sql(Box<Sql>),
 }

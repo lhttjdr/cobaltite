@@ -8,6 +8,7 @@ description = "Executes COBOL programs in the intermediate representation of cob
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 cobaltite-ir = { path = "../cobaltite-ir" }
+cobaltite-mcs = { path = "../cobaltite-mcs" }
 cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-runtime = { path = "../cobaltite-runtime" }
 toml_edit = "0.25"
