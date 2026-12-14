@@ -12,7 +12,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_interp::description::Description;
 use cobaltite_interp::{moment, Described, Failure, World};
 use cobaltite_ir::{Position, Program};
-use cobaltite_mcs::{Configuration, Control, Local, Names};
+use cobaltite_mcs::{Configuration, Control, Local, Names, Remote};
 use cobaltite_parser::CobolParser;
 use cobaltite_project::Project;
 use cobaltite_rules::Rules;
@@ -259,8 +259,13 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         ExitCode::from(2)
     };
     let described_one = described.as_ref().map_or(Ok(None), |d| described_system(d.description()))?;
+    let mut remote = None;
     let mut local = match &o.mcs {
         Some(_) if described_one.is_some() => return Err(wrong("The description of the input has communication already, so --mcs cannot be used.".into())),
+        Some(address) if crate::mcs::is_address(address) => {
+            remote = Some(Remote::connect(address, o.started.clone()).map_err(wrong)?);
+            None
+        }
         Some(file) => {
             let configuration = Configuration::read(Path::new(file)).map_err(|e| wrong(e.to_string()))?;
             Some(Local::new(&configuration, moment(&cobaltite_interp::now()), o.started.clone()).map_err(wrong)?)
@@ -276,7 +281,11 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     let stderr = std::io::stderr();
     let mut errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
     let mut input = std::io::stdin().lock();
-    let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), mcs: local.as_mut().map(|l| l as &mut dyn Control), described: described.as_mut() };
+    let mcs = match &mut remote {
+        Some(r) => Some(r as &mut dyn Control),
+        None => local.as_mut().map(|l| l as &mut dyn Control),
+    };
+    let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), mcs, described: described.as_mut() };
     let result = cobaltite_interp::run_in(&all.programs, world);
     // What it displayed before comes first.
     let _ = out.flush();

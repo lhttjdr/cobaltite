@@ -153,6 +153,7 @@ They are compared with the parameter only where it is known how they are passed:
 | Flow of data to files, tables, screens and programs | ✘ | ✔ as a diagram |
 | Definitions, references, search in a project | ✘ | ✔ |
 | Executing programs | `run`, `ir` | ✘ |
+| Messages between programs which run at the same time, see [communication.md](communication.md) | `mcs`, and `--mcs` for `run` | ✘ |
 | Translating to Java | ◐ `java` | ✘ |
 | Editing sources | – | ✘ |
 

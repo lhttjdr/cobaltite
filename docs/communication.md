@@ -58,6 +58,68 @@ After the program, it is reported which messages nobody got.
 A `RECEIVE` without `NO DATA` waits for a message. If nobody else can send one, as it is in such a run, the program ends
 with an error instead.
 
+## Several programs at the same time
+
+`cobaltite mcs --config mcs.toml` is an MCS for programs in other processes. It runs until it is stopped with Ctrl+C.
+
+```
+cobaltite run --dialect GC --mcs 127.0.0.1:7585 PROG.cbl        # any number of them
+cobaltite mcs send --queue ORDERS/EAST --source T1 "ONE ORDER"  # somebody at a terminal types a message
+cobaltite mcs receive --destination REPLIES --wait              # and another one reads what is sent
+```
+
+`--mcs` takes a host with a port, or else a file. Now a `RECEIVE` really waits until there is a message, or Ctrl+C
+ends the program. Messages have the time of the computer of the service. The number of the port is our choice.
+
+`mcs send` puts one message in, with a segment for each text. Without any text each line of the standard input is a message.
+`--ends-group` ends a group. `--terminal T1` in place of `--queue` is for a program with a `CD FOR I-O`. `mcs receive`
+shows messages as the lines of a device do, with `--width` characters. Without `--wait` it shows those which are there.
+The address is the one above unless `--mcs` gives another one.
+
+### Messages are kept
+
+The service writes each change to a journal before it answers. That is `mcs.toml.journal` next to the configuration, or what
+`--journal` says. Started again, it has all complete messages which nobody has received, also after a crash.
+What is enabled is as the configuration says again. The files of destinations go on where they ended.
+
+If the service stopped while it wrote, the last entry is not complete. It is left out, and that is reported: nobody had got
+an answer for it. If anything else in the journal is damaged, or the configuration does not have a queue any more which
+has messages in the journal, the service does not start. Only one service at a time can use a journal, which the file
+`mcs.toml.journal.lock` is for. If the journal cannot be written, the service ends.
+
+A message is given to one program, and to that only once. If that ends at the moment when it gets it, or before it has received all
+of it, the message is lost.
+
+### Who can connect
+
+Only programs on the same computer, as the service listens on 127.0.0.1. `--listen 0.0.0.0:7585` lets others in the network
+connect. **The connection is not encrypted, and nobody has to identify himself**: whoever can connect can read and send
+messages, and sees keys which others send. Use that only in a network where you trust everybody. The keys of `ENABLE` and
+`DISABLE` protect only what these do, as the standard wants it. They are neither shown nor in the journal.
+
+### The protocol
+
+It is for TCP. Everything sent has its length in front, in four bytes, the highest one first, and is at most 4 MiB
+long. Both sides begin with the text `COBALTITE-MCS` and a byte with the version, which is 1. Then the program sends a
+request, gets its answer, and so on. Up to 1000 can be connected. The end of a connection is the end of a run unit.
+
+Numbers have one byte, or four where nothing else is said. Texts and lists have their length in front, and yes and no are 1 and 0.
+A queue is four texts. What can be different things starts with a byte which tells which one it is:
+
+| | |
+| --- | --- |
+| Request | 0 receive: from, only a segment?, most characters, wait? · 1 count: queue · 2 send: to, is there a text?, the text if so, was it too long?, end, position · 3 purge: to · 4 enable or disable: enable?, what, key · 5 put in as a terminal: to (as "from"), source, list of segments, ends a group? · 6 take as a terminal: from (as "to"), wait? |
+| From | 0 queue · 1 name of a terminal |
+| To | 0 list of destinations · 1 name of a terminal |
+| What to enable | 0 queue · 1 terminal as a source · 2 terminal of a `CD FOR I-O` · 3 list of destinations |
+| End | 0 nothing · 1 `ESI` · 2 `EMI` · 3 `EGI` |
+| Position | before?, replacing?, and 0 with the number of lines, or 1 for a page |
+| Answer | 1, status in one byte, list of error keys, and data; or 0 and the text of an error, which ends the connection |
+| Data | 0 nothing · 1 no message · 2 received: queue, date, time, source, text, end key in one byte · 3 count · 4 a whole message: source, date, time, list of segments with their positions, ends a group? · 5 the text why it was refused |
+
+The journal has the same form for messages, after a line with its name. Each entry has its length, a CRC-32 of what it has, and a
+CRC-32 of these eight bytes.
+
 ## The rules
 
 They are those of the standard, as the chapter "Communication Module" of the *Object COBOL 4.1 Language
@@ -82,7 +144,7 @@ The standard leaves much to the implementor, and that manual does not tell every
 | An end alone (`SEND O WITH EMI`) | ends the message which was begun. After `ESI` it does not add an empty segment; without anything before it, it is an empty message |
 | A queue or terminal is disabled | messages to it wait outside, and arrive when it is enabled. That is the time which the program gets. What is in a queue already can still be received |
 | A destination is disabled | `STATUS KEY` 10, and the messages wait until it is enabled |
-| Limits | 9999 characters for one `RECEIVE` or `SEND`, 1 MiB for a message, and `capacity`; then the `STATUS KEY` is 65 |
+| Limits | 9999 characters for one `RECEIVE` or `SEND`, 1 MiB and 100000 segments for a message, and `capacity`; then the `STATUS KEY` is 65 |
 | `ADVANCING` | 0 to 9999 lines; another number ends the program with an error |
 
 The first record after a `CD` can have `VALUE`s. The description of a `CD FOR OUTPUT` with a `DESTINATION TABLE` has 10

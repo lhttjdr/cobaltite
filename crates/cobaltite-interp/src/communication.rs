@@ -6,7 +6,7 @@ use std::ops::Range;
 use cobaltite_ir::{Advance, Communication, Direction, Ending, Operand, PathKind, Place};
 use cobaltite_mcs as mcs;
 use cobaltite_runtime::functions::Now;
-use mcs::{Answer, Data, End, From, Names, Paths, Position, Request, Started, To};
+use mcs::{Answer, Data, End, From, Names, Paths, Position, Request, Started, To, MOST_LINES};
 
 use crate::{Machine, Outcome, Problem, Result1};
 
@@ -268,8 +268,6 @@ impl Machine<'_> {
         }
     }
 }
-
-const MOST_LINES: u32 = 9999;
 
 /// The message for a program with a CD, if there is nothing which takes its
 /// messages.

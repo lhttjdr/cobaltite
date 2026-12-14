@@ -22,6 +22,9 @@ pub struct Position {
     pub replaces: bool,
 }
 
+/// The most lines which SEND can advance.
+pub const MOST_LINES: u32 = 9999;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Advance {
     Lines(u32),

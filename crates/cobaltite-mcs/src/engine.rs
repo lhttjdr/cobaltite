@@ -5,7 +5,7 @@ use std::collections::{HashMap, VecDeque};
 
 use crate::config::{Configuration, Key, Route};
 use crate::message::*;
-use crate::{shown, MOST_MESSAGE, MOST_TEXT};
+use crate::{shown, MOST_MESSAGE, MOST_SEGMENTS, MOST_TEXT};
 
 /// Who makes requests: a run unit, or somebody at a terminal. What it has not
 /// finished belongs to it alone.
@@ -28,8 +28,10 @@ pub enum Spot {
 /// What has to be kept, so that no message is lost.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Change {
-    /// It is there now, and no longer where it was.
+    /// It is new.
     Put { id: u64, spot: Spot, message: Message },
+    /// It is there now, after all others.
+    Moved { id: u64, spot: Spot, source: String, arrived: Moment },
     Gone { id: u64 },
 }
 
@@ -265,12 +267,12 @@ impl Engine {
     // -- what moves by itself ------------------------------------------------
 
     /// Messages go on from where they are, if the way is enabled.
-    fn move_on(&mut self, now: Moment) {
+    pub(crate) fn move_on(&mut self, now: Moment) {
         for i in 0..self.destinations.len() {
             let Some((queue, source)) = self.destinations[i].route.clone().filter(|_| self.destinations[i].enabled) else { continue };
             while let Some((id, message)) = self.destinations[i].outgoing.pop_front() {
                 let message = Message { source: source.clone(), ..message };
-                self.note_put(id, Spot::BeforeQueue(self.queues[queue].names.clone()), &message);
+                self.note_moved(id, Spot::BeforeQueue(self.queues[queue].names.clone()), &message);
                 self.queues[queue].inbox.before.push_back((id, message));
             }
         }
@@ -279,14 +281,14 @@ impl Engine {
             let q = &mut self.queues[i];
             let spot = Spot::Queue(q.names.clone());
             let arrived = let_in(&mut q.inbox, now, &disabled);
-            arrived.into_iter().for_each(|(id, m)| self.note_put(id, spot.clone(), &m));
+            arrived.into_iter().for_each(|(id, m)| self.note_moved(id, spot.clone(), &m));
         }
         for i in 0..self.terminals.len() {
             let t = &mut self.terminals[i];
             let spot = Spot::Terminal(t.name.clone());
             // What they are from is this terminal, and the flag is that for it.
             let arrived = let_in(&mut t.inbox, now, &[]);
-            arrived.into_iter().for_each(|(id, m)| self.note_put(id, spot.clone(), &m));
+            arrived.into_iter().for_each(|(id, m)| self.note_moved(id, spot.clone(), &m));
         }
     }
 
@@ -294,6 +296,10 @@ impl Engine {
         if self.records {
             self.changes.push(Change::Put { id, spot, message: message.clone() });
         }
+    }
+
+    fn note_moved(&mut self, id: u64, spot: Spot, message: &Message) {
+        self.note(Change::Moved { id, spot, source: message.source.clone(), arrived: message.arrived });
     }
 
     fn new_id(&mut self) -> u64 {
@@ -452,7 +458,7 @@ impl Engine {
     /// is room for it.
     fn add(&mut self, unit: Unit, exit: Exit, text: &[u8], end: End, position: Position) -> bool {
         let partial = self.partials.entry((unit, exit)).or_default();
-        if partial.len() + text.len() > MOST_MESSAGE || self.is_full(exit) {
+        if partial.len() + text.len() > MOST_MESSAGE || partial.segments.len() >= MOST_SEGMENTS || self.is_full(exit) {
             let is_new = self.partials[&(unit, exit)].len() == 0;
             if is_new {
                 self.partials.remove(&(unit, exit));
@@ -592,6 +598,9 @@ impl Engine {
         };
         if message.segments.is_empty() {
             return refused("a message has at least one segment".into());
+        }
+        if message.segments.len() > MOST_SEGMENTS {
+            return refused(format!("a message can have {MOST_SEGMENTS} segments at most"));
         }
         if message.len() > MOST_MESSAGE {
             return refused(format!("a message can have {MOST_MESSAGE} characters at most"));

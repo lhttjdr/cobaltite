@@ -47,6 +47,8 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   reported, and then nothing is executed. The input can be
   [described in a file](docs/input.md): `ACCEPT`, files, parameters, the date, what
   programs return which are not there, and what `EXEC SQL` gives.
+- Executes the [communication module](docs/communication.md) of COBOL 85 for GnuCOBOL: `RECEIVE`,
+  `SEND` and queues, also between programs which run at the same time (`cobaltite mcs`).
 - Finds dynamic SQL by [executing a program](docs/input.md#finding-dynamic-sql) with such
   inputs (`cobaltite sql`), and tells it apart from what the program itself tells.
 - Translates programs to Java (`cobaltite java`) which is meant to be read and
@@ -341,6 +343,7 @@ The programs are in [apps](apps), and the libraries they are made of in
 | `cobaltite-copybooks` | Copybooks of CICS, MQ, SQL precompilers and others |
 | `cobaltite-parser` | The COBOL parser with preprocessing: start here to use it as a library |
 | `cobaltite-xpath` | XPath 1.0 on syntax trees |
+| `cobaltite-mcs` | Queues of messages for the [communication module](docs/communication.md), in one process or as a service |
 | `cobaltite-rules` | What compilers do differently, as [rule files](docs/semantic-rules.md) |
 | `cobaltite-semantics` | Data items, record layouts, name resolution |
 | `cobaltite-project` | Projects: `cobaltite.toml`, and the index of their programs |

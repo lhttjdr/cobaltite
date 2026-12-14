@@ -334,10 +334,13 @@ fn changes_bring_everything_back() {
     }
     let mut kept: Vec<(u64, Spot, Message)> = Vec::new();
     for c in all {
-        let (Change::Put { id, .. } | Change::Gone { id }) = &c;
-        kept.retain(|k| k.0 != *id);
-        if let Change::Put { id, spot, message } = c {
-            kept.push((id, spot, message));
+        let (Change::Put { id, .. } | Change::Moved { id, .. } | Change::Gone { id }) = &c;
+        let old = kept.iter().position(|k| k.0 == *id).map(|i| kept.remove(i));
+        match (c, old) {
+            (Change::Put { id, spot, message }, None) => kept.push((id, spot, message)),
+            (Change::Moved { id, spot, source, arrived }, Some((_, _, m))) => kept.push((id, spot, Message { source, arrived, ..m })),
+            (Change::Gone { .. }, Some(_)) => {}
+            (c, _) => panic!("{c:?}"),
         }
     }
     let of = |e: &Engine| {

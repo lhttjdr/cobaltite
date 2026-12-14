@@ -33,25 +33,44 @@ pub struct System {
 impl System {
     /// With `continues`, files keep what is in them.
     pub fn new(configuration: &Configuration, continues: bool) -> Result<System, String> {
+        System::with(configuration, Engine::new(configuration), continues)
+    }
+
+    /// The engine has to be one for this configuration.
+    pub(crate) fn with(configuration: &Configuration, engine: Engine, continues: bool) -> Result<System, String> {
         let mut printers = Vec::new();
         for d in &configuration.destinations {
             let Route::File { path, width } = &d.route else { continue };
             let printer = Printer::open(path, *width, continues).map_err(|e| format!("{}: {e}", path.display()))?;
             printers.push((d.name.clone(), printer));
         }
-        Ok(System { engine: Engine::new(configuration), printers })
+        Ok(System { engine, printers })
     }
 
     /// The second one is what has to be kept, if the engine records that.
     pub fn ask(&mut self, unit: Unit, request: &Request, now: Moment) -> Result<(Outcome, Vec<Change>), String> {
+        if let Request::Take { from: To::Destinations(names), .. } = request {
+            if let Some((name, _)) = self.printers.iter().find(|(n, _)| names.contains(n)) {
+                let why = format!("what is sent to {name} goes to a file");
+                return Ok((Outcome::Done(Answer { data: Data::Refused(why), ..Answer::default() }), Vec::new()));
+            }
+        }
         let outcome = self.engine.ask(unit, request, now);
         let mut changes = self.engine.changes();
         self.print(&mut changes)?;
         Ok((outcome, changes))
     }
 
+    /// Lets messages go on which were there at the start.
+    pub(crate) fn move_on(&mut self, now: Moment) -> Result<Vec<Change>, String> {
+        self.engine.move_on(now);
+        let mut changes = self.engine.changes();
+        self.print(&mut changes)?;
+        Ok(changes)
+    }
+
     /// Writes what was sent to files, as far as these are enabled.
-    pub(crate) fn print(&mut self, changes: &mut Vec<Change>) -> Result<(), String> {
+    fn print(&mut self, changes: &mut Vec<Change>) -> Result<(), String> {
         for (name, printer) in &mut self.printers {
             let from = To::Destinations(vec![name.clone()]);
             while let Outcome::Done(Answer { data: Data::Message(m), .. }) =

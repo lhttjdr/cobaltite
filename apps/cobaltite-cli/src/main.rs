@@ -2,6 +2,7 @@
 //! parse statistics. See `cobaltite help`.
 
 mod java;
+mod mcs;
 mod probe;
 mod run;
 mod sql;
@@ -69,6 +70,9 @@ Commands:
                                    nothing is executed then. Gives the
                                    RETURN-CODE.
   ir <source>...                   Print the operations which run executes.
+  mcs --config <file.toml>         Exchange messages between programs which run at
+                                   the same time. mcs send and mcs receive are
+                                   terminals for it; mcs help tells more.
   sql <source>...                  Print the SQL which the programs put
                                    together, and the tables in it. Executes the
                                    first program as run does, once for each
@@ -180,11 +184,14 @@ Options for run and sql:
   --switches <0s and 1s>           For run: what UPSI-0 (or SWITCH-0) and those
                                    after it are at first, such as 101. Without
                                    it they are off.
-  --mcs <file.toml>                For run: what queues, terminals and destinations
-                                   there are for the communication module (CD,
-                                   RECEIVE, SEND), see docs/communication.md.
-                                   With --input this can be in that file, which
-                                   can also have the messages.
+  --mcs <address or file.toml>     For run: the message control system for the
+                                   communication module (CD, RECEIVE, SEND): the
+                                   address of one which runs, such as
+                                   127.0.0.1:7585, or what queues, terminals and
+                                   destinations there are for this run only. With
+                                   --input this can be in that file, which can
+                                   also have the messages. See
+                                   docs/communication.md.
   --started-by <names>             With --mcs: the queue with the message which
                                    the program was started for, such as
                                    ORDERS/EAST, for a CD with INITIAL.
@@ -463,6 +470,9 @@ fn main() -> ExitCode {
     if matches!(command.as_str(), "help" | "-h" | "--help") {
         print!("{}", USAGE);
         return ExitCode::SUCCESS;
+    }
+    if command == "mcs" {
+        return mcs::cmd_mcs(&args[1..]);
     }
     let o = match parse_args(&args[1..]) {
         Ok(o) => o,
