@@ -197,6 +197,9 @@ run_rules! {
     /// SAME AREA is the same as SAME RECORD AREA for indexed and relative
     /// files. Otherwise it has no effect.
     keyed_files_share_area: bool = "files.same-area", |v| choice(v, &[("no-effect", false), ("record-area-if-keyed", true)]);
+    /// ADVANCING with any name for a channel of the printer goes to the next page.
+    /// Otherwise to that channel, or with CSP nowhere.
+    channels_are_pages: bool = "files.advancing-names", |v| choice(v, &[("by-name", false), ("page", true)]);
 
     /// SORT leaves out files which it cannot open, with 16 in SORT-RETURN,
     /// which is only set by it. Otherwise it is an error, and the program can

@@ -95,6 +95,25 @@ impl Machine<'_> {
         }
     }
 
+    /// What the switches are at first.
+    pub(crate) fn set_switches(&mut self, given: Vec<bool>) {
+        let given = match &self.described {
+            None => given,
+            Some(d) => match &d.description.switches {
+                None => return,
+                Some(all) => all.clone(),
+            },
+        };
+        let all = given.into_iter().chain(std::iter::repeat(false));
+        self.switches.iter_mut().zip(all).for_each(|(s, on)| *s = Some(on));
+    }
+
+    pub(crate) fn switch(&self, number: u8) -> Result1<bool> {
+        self.switches[number as usize].ok_or_else(|| {
+            Problem::Text(format!("the program needs switch {number}, but there are no `switches` in the description of the input"))
+        })
+    }
+
     /// What ACCEPT gets. `None` if it reads the standard input.
     pub(crate) fn described_line(&mut self) -> Result1<Option<Vec<u8>>> {
         let Some(d) = &mut self.described else { return Ok(None) };

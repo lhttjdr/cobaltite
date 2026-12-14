@@ -492,9 +492,10 @@ impl Lowerer<'_> {
         let inner = nodes(&phrase);
         let Some(target) = inner.first() else { return unsupported(s) };
         let from = match (phrase.name().unwrap_or_default(), inner.get(1)) {
-            ("acceptScreenFormat", None) if upper(&phrase) == upper(target) => Input::Line,
-            ("acceptFromMnemonic", Some(name)) if inner.len() == 2 => match upper(name).as_str() {
-                "SYSIN" | "SYSIPT" | "CONSOLE" => Input::Line,
+            ("acceptScreenFormat", None) if upper(&phrase) == upper(target) => Input::Records,
+            ("acceptFromMnemonic", Some(name)) if inner.len() == 2 => match self.device(name)?.as_str() {
+                "SYSIN" | "SYSIPT" => Input::Records,
+                "STDIN" | "CONSOLE" | "ALTERNATE-CONSOLE" => Input::Line,
                 _ => return unsupported(s),
             },
             ("acceptFromDate", None) => {
@@ -512,7 +513,11 @@ impl Lowerer<'_> {
             _ => return unsupported(s),
         };
         let to = self.changed(target)?;
+        let is_long = to.size > Input::RECORD && !self.rules.accepts_numbers;
+        let from = if from == Input::Records && !is_long { Input::Line } else { from };
         match &*to.kind {
+            // Numbers do not have that many characters.
+            _ if from == Input::Records => {}
             // A line is put into it as it is.
             Kind::Number(_) if from == Input::Line && self.rules.accepts_numbers => {}
             Kind::Number(n) if from == Input::Line && !matches!(n.repr, Repr::Zoned(_)) => {

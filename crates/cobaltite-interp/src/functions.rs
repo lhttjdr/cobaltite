@@ -395,9 +395,25 @@ impl Machine<'_> {
         Ok(())
     }
 
+    /// Adds records to the first one until there are so many characters, or
+    /// there are no more.
+    fn more_records(&mut self, text: &mut Vec<u8>, wanted: usize) -> Result1<()> {
+        let mut start = 0;
+        loop {
+            let line = &text[start..];
+            let end = start + line.iter().rposition(|b| !matches!(b, b'\n' | b'\r')).map_or(0, |i| i + 1);
+            text.truncate(end);
+            text.resize(start + (end - start).max(Input::RECORD), b' ');
+            start = text.len();
+            if start >= wanted || self.input.read_until(b'\n', text)? == 0 {
+                return Ok(());
+            }
+        }
+    }
+
     pub(crate) fn accept(&mut self, to: &Place, from: Input) -> Result1<()> {
         let range = self.range(to)?;
-        if from == Input::Line {
+        if matches!(from, Input::Line | Input::Records) {
             // What was displayed before can be a question.
             self.out.flush()?;
             let converts = self.rules().accepts_numbers;
@@ -407,6 +423,9 @@ impl Machine<'_> {
                     let mut line = Vec::new();
                     if self.input.read_until(b'\n', &mut line)? == 0 && !converts {
                         return Err(Problem::Text("there is nothing more to ACCEPT".into()));
+                    }
+                    if from == Input::Records {
+                        self.more_records(&mut line, range.len())?;
                     }
                     line
                 }
@@ -423,7 +442,7 @@ impl Machine<'_> {
         }
         let now = self.time()?;
         let (number, digits) = match from {
-            Input::Line => unreachable!("is done already"),
+            Input::Line | Input::Records => unreachable!("is done already"),
             Input::Date => (now.date() % 1_000_000, 6),
             Input::LongDate => (now.date(), 8),
             Input::Day => (now.day() % 100_000, 5),

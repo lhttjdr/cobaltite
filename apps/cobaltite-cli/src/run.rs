@@ -225,6 +225,10 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
             return Err(ExitCode::from(2));
         }
     };
+    if described.is_some() && o.switches.is_some() {
+        eprintln!("With --input the switches are in that file, so --switches cannot be used.");
+        return Err(ExitCode::from(2));
+    }
     let all = lowered(o)?;
     report_assumed(&all);
     // Whoever looks at a terminal wants to see every line at once.
@@ -233,7 +237,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     let stderr = std::io::stderr();
     let mut errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
     let mut input = std::io::stdin().lock();
-    let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, described: described.as_mut() };
+    let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), described: described.as_mut() };
     let result = cobaltite_interp::run_in(&all.programs, world);
     // What it displayed before comes first.
     let _ = out.flush();

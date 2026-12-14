@@ -84,6 +84,7 @@ impl Display for Operation {
                 let check = if *checked { " checked" } else { "" };
                 write!(f, "{quotient}, {remainder} ={check} {dividend} divmod {divisor}")
             }
+            Operation::Switch { number, on } => write!(f, "switch {number} {}", if *on { "on" } else { "off" }),
             Operation::Accept { to, from } => write!(f, "accept {to} from {from:?}"),
             Operation::Display { items, newline, to_errors } => {
                 write!(f, "display{}{} ", if *to_errors { " error" } else { "" }, if *newline { "" } else { " part" })?;
@@ -361,6 +362,8 @@ impl Display for Condition {
             Condition::Numbers(a, r, b) => write!(f, "{a} {r} {b}"),
             Condition::Texts(a, r, b) => write!(f, "text {a} {r} {b}"),
             Condition::Class(p, c) => write!(f, "{p} is {c:?}"),
+            Condition::Characters(p, all) => write!(f, "{p} has only {}", all.escape_ascii()),
+            Condition::Switch(n, on) => write!(f, "switch {n} is {}", if *on { "on" } else { "off" }),
             Condition::Failed => write!(f, "failed"),
             Condition::Succeeded => write!(f, "succeeded"),
             Condition::Sql(outcome) => write!(f, "sql {outcome:?}"),

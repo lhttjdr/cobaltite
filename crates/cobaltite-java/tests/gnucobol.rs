@@ -129,6 +129,24 @@ fn what_is_refused() {
 }
 
 #[test]
+fn names_for_devices() {
+    let source = |name: &str, names: &str, procedure: &str| format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n{names}.\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(3).\nPROCEDURE DIVISION.\n{procedure}"
+    );
+    let named = source("DEVICES", "SYSIN IS INP SYSOUT IS OUTP SYSERR IS CONSOLE", "ACCEPT X FROM INP. DISPLAY X UPON OUTP. DISPLAY 'E' UPON CONSOLE. STOP RUN.");
+    check_groups_by("devices", &[vec![named]], &[], Dialect::Ibm);
+    for (names, procedure, why) in [
+        ("UPSI-0 IS S", "SET S TO ON.", "not supported in Java: SET S TO ON"),
+        ("UPSI-0 ON IS S", "IF S DISPLAY X.", "not supported in Java: a switch"),
+        ("CLASS S IS 'A'", "IF X IS S DISPLAY X.", "not supported in Java: a class of characters from SPECIAL-NAMES"),
+    ] {
+        let errors = translated_together(&[source("T", names, procedure)], Dialect::Ibm).map(|_| ()).unwrap_err();
+        assert!(errors[0].contains(why), "{errors:?}");
+    }
+}
+
+#[test]
 fn corresponding() {
     let data = "01 A.\n 05 X PIC X(3) VALUE 'abc'.\n 05 N PIC 9(3) VALUE 123.\n 05 G.\n  10 P PIC X VALUE 'p'.\n  10 Q PIC 99V9 VALUE 45.6.\n 05 Z PIC X.\n\
                 01 B.\n 05 N PIC 9(5) VALUE 1.\n 05 X PIC X(5).\n 05 G.\n  10 Q PIC 99V99 VALUE 2.\n  10 P PIC XX.\n01 C.\n 05 Y PIC X.";

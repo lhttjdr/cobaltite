@@ -569,8 +569,11 @@ impl Lowerer<'_> {
                 Part::Node(n) => match n.name().unwrap_or_default() {
                     "recordName" | "invalidKey" | "notInvalidKey" | "end" => {}
                     "identifier" | "literal" if before.is_none() => from = Some(n),
-                    "identifier" | "integer" | "zero" if before.is_some() => {
-                        advance = Some(Advance::Lines(as_number(self.value(&n)?, &n)?));
+                    "identifier" | "mnemonicName" | "integer" | "zero" if before.is_some() => {
+                        advance = Some(match self.channel(&n)? {
+                            Some(advance) => advance,
+                            None => Advance::Lines(as_number(self.value(&n)?, &n)?),
+                        });
                     }
                     _ => return unsupported(s),
                 },

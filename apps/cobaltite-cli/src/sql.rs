@@ -52,7 +52,7 @@ fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
         let name = d.name.clone();
         let mut d = Described::recording(d);
         let mut input = std::io::stdin().lock();
-        let world = World { input: &mut input, out: &mut sink(), errors: &mut sink(), now: &cobaltite_interp::now, described: Some(&mut d) };
+        let world = World { input: &mut input, out: &mut sink(), errors: &mut sink(), now: &cobaltite_interp::now, switches: Vec::new(), described: Some(&mut d) };
         if let Err(e) = cobaltite_interp::run_in(&all.programs, world) {
             eprintln!("{name}: {}", all.explained(&e));
             eprintln!("{name}: what comes after this was not executed");

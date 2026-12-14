@@ -291,6 +291,8 @@ pub struct OtherName {
     pub name_node: Rc<Tree>,
     /// E.g. "mnemonic name".
     pub kind: &'static str,
+    /// For the condition of a switch, the name of that, which can qualify it.
+    pub switch: Option<String>,
     /// Whether the contained programs can use it.
     pub global: bool,
 }

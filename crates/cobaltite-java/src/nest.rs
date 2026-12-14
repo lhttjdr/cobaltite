@@ -237,6 +237,7 @@ fn operation(o: &mut Operation, f: Change) {
             store(quotient, f);
             place(remainder, f);
         }
+        Operation::Switch { .. } => {}
         Operation::Accept { to, .. } | Operation::Fill { to, .. } => place(to, f),
         Operation::Display { items, .. } | Operation::Cancel { programs: items } => {
             items.iter_mut().for_each(|i| operand(i, f));
@@ -374,7 +375,7 @@ fn condition(c: &mut Condition, f: Change) {
             operand(a, f);
             operand(b, f);
         }
-        Condition::Class(p, _) => place(p, f),
-        Condition::Always(_) | Condition::Failed | Condition::Succeeded | Condition::Sql(_) => {}
+        Condition::Class(p, _) | Condition::Characters(p, _) => place(p, f),
+        Condition::Always(_) | Condition::Switch(..) | Condition::Failed | Condition::Succeeded | Condition::Sql(_) => {}
     }
 }

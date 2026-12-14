@@ -499,6 +499,7 @@ impl Translator<'_> {
                 }
                 if to.part.is_some() { self.moved_text(Text::known(line, size), to)? } else { self.put_bytes(to, &line)? }
             }
+            Input::Records => return self.no("ACCEPT for more than 80 characters"),
             Input::DayOfWeek => self.clock("LocalDate.now(Cobol.clock).getDayOfWeek().getValue()", 1, to)?,
             Input::Date => self.clock("Cobol.now(\"yyMMdd\")", 6, to)?,
             Input::LongDate => self.clock("Cobol.now(\"yyyyMMdd\")", 8, to)?,

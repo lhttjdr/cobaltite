@@ -42,7 +42,7 @@ fn outcome(toml: &str, source: &str) -> (String, Result<i32, String>, Described)
     let mut d = Described::recording(Description::parse(&format!("format = 1\n{toml}"), "in.toml", Path::new("")).unwrap());
     let mut out = Vec::new();
     let now = || panic!("the time of the computer is not asked for");
-    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, described: Some(&mut d) };
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), described: Some(&mut d) };
     let programs = lowered(source).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
     let result = run_in(&programs, world).map_err(|e| match e {
         Failure::Program { text, .. } | Failure::Input(text) => text,

@@ -220,7 +220,8 @@ impl Suite {
         let source = |name: &str| self.sources.join(format!("{name}.CBL"));
         let input = File::open(self.sources.join(format!("{program}.DAT"))).map_or_else(|_| Stdio::null(), Stdio::from);
         let mut child = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
-            .args(["run", "--dialect", self.dialect, "--preprocess", "-I"])
+            // The first switch of the suite has to be on, and the second one off.
+            .args(["run", "--dialect", self.dialect, "--switches", if self.dialect == "IBM" { "10" } else { "010" }, "--preprocess", "-I"])
             .arg(&self.sources)
             .arg(source(program))
             .args(self.called[program].iter().map(|p| source(p)))

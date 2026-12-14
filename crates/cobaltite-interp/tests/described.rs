@@ -25,7 +25,7 @@ fn lowered(source: &str) -> Vec<cobaltite_ir::Program> {
 fn outcome(source: &str, described: &mut Described) -> (String, Result<i32, String>) {
     let mut out = Vec::new();
     let now = || panic!("the time of the computer is not asked for");
-    let world = World { input: &mut &b"typed\n"[..], out: &mut out, errors: &mut Vec::new(), now: &now, described: Some(described) };
+    let world = World { input: &mut &b"typed\n"[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), described: Some(described) };
     let result = run_in(&lowered(source), world).map_err(|e| match e {
         Failure::Program { text, .. } | Failure::Input(text) => text,
         e => panic!("{e}"),
@@ -72,6 +72,18 @@ fn accept() {
     let mut d = described("accept = ['a', 'b']");
     outcome(&program(W, ". ACCEPT X."), &mut d).1.unwrap();
     assert_eq!(d.unused(), ["1 of the 2 values for ACCEPT"]);
+}
+
+#[test]
+fn switches() {
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n\
+                UPSI-0 IS S0 ON IS ON0 UPSI-2 ON IS ON2 UPSI-3 ON IS ON3.\nPROCEDURE DIVISION.\n";
+    let show = "IF ON0 DISPLAY '0'. IF ON2 DISPLAY '2'. IF ON3 DISPLAY '3'.";
+    assert_eq!(outcome(&format!("{text}{show}"), &mut described("switches = '101'")), ("0\n2\n".into(), Ok(0)));
+    // What the program sets itself is known.
+    let missing = "the program needs switch 2, but there are no `switches` in the description of the input".to_string();
+    assert_eq!(outcome(&format!("{text}SET S0 TO ON. {show}"), &mut described("")), ("0\n".into(), Err(missing)));
+    wrong("format = 1\nswitches = '12'", "in.toml, line 2: switches: each must be 0 or 1");
 }
 
 #[test]

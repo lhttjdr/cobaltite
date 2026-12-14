@@ -43,6 +43,9 @@ pub use lower::{join, lower, Options};
 pub use rules::{style, FirstValue, Rules};
 pub use sql::{Cursor, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlOutcome, SqlText};
 
+/// The highest number of a switch.
+pub const LAST_SWITCH: u8 = 36;
+
 pub type BlockId = usize;
 /// Index into [`Program::procedures`].
 pub type ProcedureId = usize;
@@ -206,6 +209,8 @@ pub enum Operation {
     /// Goes to the standard input for a line, or gets the date or time.
     Accept { to: Place, from: Input },
     Display { items: Vec<Operand>, newline: bool, to_errors: bool },
+    /// Sets one of the switches, which all programs share.
+    Switch { number: u8, on: bool },
     /// INITIALIZE: puts constant bytes at these offsets.
     Fill { to: Place, pieces: Vec<(usize, Vec<u8>)> },
     /// STRING. Each item is taken up to its delimiter, or all of it. Fails on
@@ -549,12 +554,21 @@ impl NumberCall {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Input {
     Line,
+    /// For IBM, records of the system input device with [`Input::RECORD`]
+    /// characters, until all of the item is filled. Only for items which can be
+    /// longer than that, as for others it is the same as a line.
+    Records,
     Date,
     LongDate,
     Day,
     LongDay,
     DayOfWeek,
     Time,
+}
+
+impl Input {
+    /// As they were on cards.
+    pub const RECORD: usize = 80;
 }
 
 /// What addresses count from.
@@ -673,6 +687,11 @@ pub enum Condition {
     /// Compares characters.
     Texts(Operand, Relation, Operand),
     Class(Place, Class),
+    /// Whether all characters are among those of a CLASS of the program.
+    Characters(Place, Rc<[u8]>),
+    /// Whether the switch with this number is on, such as UPSI-0, or whether it
+    /// is off.
+    Switch(u8, bool),
     /// Whether the last [`Operation`] which can fail did so, in the way which
     /// the statement has a phrase for: a size error, an overflow, the end of
     /// the file, or an invalid key.

@@ -20,7 +20,7 @@ use std::ops::Range;
 
 use cobaltite_ir::{
     Area, Argument, Block, BlockId, Condition, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, ProcedureId,
-    Program, Rules, Store,
+    Program, Rules, Store, LAST_SWITCH,
 };
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{
@@ -62,6 +62,9 @@ pub struct World<'a> {
     /// For DISPLAY UPON SYSERR.
     pub errors: &'a mut dyn Write,
     pub now: &'a dyn Fn() -> Now,
+    /// What switches are at first, such as UPSI-0 and those after it. The others
+    /// are off. A description has its own.
+    pub switches: Vec<bool>,
     /// With this, `input` and `now` are only for what it leaves to them.
     pub described: Option<&'a mut Described>,
 }
@@ -84,14 +87,14 @@ pub fn now() -> Now {
 
 /// Executes the first program, without any input. See [`run_in`].
 pub fn run(programs: &[Program], out: &mut dyn Write, errors: &mut dyn Write) -> Result<i32, Failure> {
-    run_in(programs, World { input: &mut io::empty(), out, errors, now: &now, described: None })
+    run_in(programs, World { input: &mut io::empty(), out, errors, now: &now, switches: Vec::new(), described: None })
 }
 
 /// Executes the first program, which can call the others. Gives the
 /// RETURN-CODE. With EXEC SQL in one of them nothing is executed without a
 /// description.
 pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
-    let World { input, out, errors, now, described } = world;
+    let World { input, out, errors, now, switches, described } = world;
     if described.is_none() {
         for (program, p) in programs.iter().enumerate() {
             let mut all = p.blocks.iter().flat_map(|b| &b.operations);
@@ -107,7 +110,8 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
-    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, described, started, random, sql: Default::default() };
+    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], described, started, random, sql: Default::default() };
+    m.set_switches(switches);
     m.started = m.time().ok();
     m.load(0).map_err(|p| p.at(0, &Position::default()))?;
     m.main_parameters()?;
@@ -183,6 +187,8 @@ struct Machine<'a> {
     out: &'a mut dyn Write,
     errors: &'a mut dyn Write,
     now: &'a dyn Fn() -> Now,
+    /// `None` if nothing tells what one is.
+    switches: [Option<bool>; LAST_SWITCH as usize + 1],
     described: Option<&'a mut Described>,
     /// `None` if the description does not tell the time.
     started: Option<Now>,
@@ -588,6 +594,7 @@ impl<'a> Machine<'a> {
                 let out = if *to_errors { &mut self.errors } else { &mut self.out };
                 out.write_all(&text)?;
             }
+            Operation::Switch { number, on } => self.switches[*number as usize] = Some(*on),
             Operation::Accept { to, from } => self.accept(to, *from)?,
             Operation::Fill { to, pieces } => {
                 let range = self.range(to)?;
@@ -910,6 +917,8 @@ impl<'a> Machine<'a> {
                 relation.holds(compare(self.source(x.as_ref().unwrap_or(a))?, self.source(y.as_ref().unwrap_or(b))?, self.collation())?)
             }
             Condition::Class(p, class) => class_test(&p.kind, &self.memory[self.range(p)?], *class),
+            Condition::Characters(p, all) => self.memory[self.range(p)?].iter().all(|b| all.contains(b)),
+            Condition::Switch(number, on) => self.switch(*number)? == *on,
             Condition::Failed => self.outcome == Outcome::Failed,
             Condition::Succeeded => self.outcome == Outcome::Succeeded,
             Condition::Sql(outcome) => self.sql.outcome == Some(*outcome),

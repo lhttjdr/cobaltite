@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_core::Tag;
-use cobaltite_runtime::{figurative_bytes, Collation, Figurative};
-use cobaltite_semantics::Definition;
+use cobaltite_runtime::{figurative_bytes, Collation, Decimal, Figurative, Kind, Repr, SignPlace};
+use cobaltite_semantics::{Definition, OtherName, Target};
 
 use crate::lower::Lowerer;
 use crate::syntax::{below, error, only, parts, text_of, unsupported, upper, Result};
@@ -27,6 +27,23 @@ pub(crate) fn all_below(unit: &Rc<Tree>, name: &str, out: &mut Vec<Rc<Tree>>) {
             _ => all_below(&c, name, out),
         }
     }
+}
+
+/// What a name after IS stands for, such as SYSOUT or UPSI-0.
+fn system_name(name: &OtherName) -> Option<String> {
+    let statement = std::iter::successors(name.name_node.parent(), |n| n.parent()).find(|n| n.is_node_named("specialNameStatement"))?;
+    statement.children().iter().find(|c| matches!(c.name(), Some("cobolDevice" | "cobolSwitch"))).map(|n| upper(n))
+}
+
+/// The number of a switch: IBM has UPSI-0 to UPSI-7, and GnuCOBOL SWITCH-0 to
+/// SWITCH-36. With the configuration for IBM it has UPSI-0 as SWITCH-0.
+fn switch_number(system_name: &str) -> Option<u8> {
+    let (number, last) = match system_name.split_once('-')? {
+        ("UPSI", n) => (n, 7),
+        ("SWITCH", n) => (n, LAST_SWITCH),
+        _ => return None,
+    };
+    number.parse().ok().filter(|n: &u8| *n <= last && n.to_string() == number)
 }
 
 fn says(clause: &Rc<Tree>, words: &[&str]) -> bool {
@@ -114,12 +131,7 @@ impl Lowerer<'_> {
                     }
                 }
                 Part::Node(n) if n.is_node_named("literalRange") && !also => {
-                    let ends = n.children_named("literal").iter().map(|l| self.characters_of_alphabet(l)).collect::<Result<Vec<_>>>()?;
-                    let [[first], [last]] = [&ends[0][..], &ends[1][..]] else {
-                        return error(&n, "there can only be one character before and after THROUGH");
-                    };
-                    let range = (*first.min(last)..=*first.max(last)).map(|c| vec![c]);
-                    if first <= last { places.extend(range) } else { places.extend(range.rev()) }
+                    places.extend(self.range_of_characters(&n)?.into_iter().map(|c| vec![c]));
                     is_one = false;
                 }
                 _ => return unsupported(alphabet),
@@ -150,6 +162,131 @@ impl Lowerer<'_> {
             },
             _ => unsupported(literal),
         }
+    }
+
+    // -- names for devices and switches --------------------------------------
+
+    /// What is written for a device, or what that name stands for. A name of
+    /// the program goes before those which are always there.
+    pub fn device(&self, node: &Rc<Tree>) -> Result<String> {
+        let name = upper(node);
+        for l in self.outwards() {
+            let is_it = |o: &&OtherName| o.kind == "mnemonic name" && o.name == name;
+            let mut found = l.program.others.iter().filter(is_it);
+            match (found.next(), found.next()) {
+                (None, _) => {}
+                (Some(o), None) => return system_name(o).map_or_else(|| unsupported(node), Ok),
+                (Some(_), Some(_)) => return error(node, format!("{name} is ambiguous")),
+            }
+        }
+        Ok(name)
+    }
+
+    /// What a name from SPECIAL-NAMES is, if it is one.
+    fn special(&self, node: &Rc<Tree>) -> Option<(&Self, &OtherName)> {
+        match self.resolved(&self.name(node).ok()?.node) {
+            Ok(Some(Target { program, definition: Definition::Other(i) })) => {
+                let (_, there) = self.around(program)?;
+                Some((there, &there.program.others[i]))
+            }
+            _ => None,
+        }
+    }
+
+    /// Where WRITE goes for a name after ADVANCING, if it is one for that.
+    pub fn channel(&self, node: &Rc<Tree>) -> Result<Option<Advance>> {
+        let Some((_, o)) = self.special(node).filter(|s| s.1.kind == "mnemonic name") else { return Ok(None) };
+        let name = system_name(o).unwrap_or_default();
+        let is_one = |letter: char, last: u8| {
+            name.strip_prefix(letter).filter(|n| n.len() == 2).and_then(|n| n.parse::<u8>().ok()).is_some_and(|n| (1..=last).contains(&n))
+        };
+        match name.as_str() {
+            "FORMFEED" => Ok(Some(Advance::Page)),
+            _ if !is_one('C', 12) && !is_one('S', 5) && name != "CSP" => {
+                error(node, format!("not supported: ADVANCING with a name for {name}"))
+            }
+            _ if self.rules.channels_are_pages => Ok(Some(Advance::Page)),
+            "C01" => Ok(Some(Advance::Page)),
+            "CSP" => Ok(Some(Advance::Lines(Expression::Number(Decimal::ZERO)))),
+            // What is there depends on how the printer is set up.
+            _ => error(node, format!("not supported: ADVANCING with a name for {name}: only C01 and CSP")),
+        }
+    }
+
+    /// The number of the switch which SET has the name of, if it is one.
+    pub fn switch(&self, node: &Rc<Tree>) -> Result<Option<u8>> {
+        let Some((_, o)) = self.special(node).filter(|s| s.1.kind == "mnemonic name") else { return Ok(None) };
+        let name = system_name(o).unwrap_or_default();
+        match switch_number(&name) {
+            Some(n) => Ok(Some(n)),
+            None => error(node, format!("not supported: {name} as a switch")),
+        }
+    }
+
+    /// `ON STATUS IS name`
+    pub fn switch_condition(&self, node: &Rc<Tree>) -> Result<Option<Condition>> {
+        let Some((_, o)) = self.special(node).filter(|s| s.1.kind == "switch condition") else { return Ok(None) };
+        let name = self.name(node)?;
+        if !name.subscripts.is_empty() || name.modifier.is_some() {
+            return unsupported(node);
+        }
+        let system_name = system_name(o).unwrap_or_default();
+        let Some(number) = switch_number(&system_name) else {
+            return error(node, format!("not supported: {system_name} as a switch"));
+        };
+        // The last word before it which is one of these.
+        let mut on = None;
+        for c in o.name_node.parent().iter().flat_map(|s| s.children()) {
+            if Rc::ptr_eq(&c, &o.name_node) {
+                break;
+            }
+            match c.token().map(|t| t.text().to_uppercase()).as_deref() {
+                Some("ON") => on = Some(true),
+                Some("OFF") => on = Some(false),
+                _ => {}
+            }
+        }
+        on.map_or_else(|| unsupported(node), |on| Ok(Some(Condition::Switch(number, on))))
+    }
+
+    /// Whether an item only has characters of a CLASS.
+    pub fn class_of_program(&self, place: Place, node: &Rc<Tree>) -> Result<Condition> {
+        let Some((there, o)) = self.special(node).filter(|s| s.1.kind == "class name") else { return unsupported(node) };
+        match &*place.kind {
+            Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_)) => {
+                return error(node, format!("{} has to have USAGE DISPLAY here", place.name));
+            }
+            // Which character a digit with a sign is depends on the machine.
+            Kind::Number(n) if n.signed && !matches!(n.repr, Repr::Zoned(p) if matches!(p, SignPlace::Leading | SignPlace::Trailing)) && !self.rules.is_exact => {
+                return error(node, format!("not supported: the class {} for {}, which has a sign", o.name, place.name));
+            }
+            Kind::Floating(_) => return error(node, format!("{} has to have USAGE DISPLAY here", place.name)),
+            _ => {}
+        }
+        let Some(clause) = o.name_node.parent().filter(|n| n.is_node_named("classIs")) else { return unsupported(node) };
+        let mut all = Vec::new();
+        for p in parts(&clause) {
+            match p {
+                Part::Word(w) if matches!(w.as_str(), "CLASS" | "IS") => {}
+                Part::Node(n) if Rc::ptr_eq(&n, &o.name_node) => {}
+                Part::Node(n) if n.is_node_named("literal") => all.extend(there.characters_of_alphabet(&n)?),
+                Part::Node(n) if n.is_node_named("literalRange") => all.extend(there.range_of_characters(&n)?),
+                _ => return unsupported(&clause),
+            }
+        }
+        all.sort_unstable();
+        all.dedup();
+        Ok(Condition::Characters(place, all.into()))
+    }
+
+    /// `"A" THROUGH "Z"`, or the other way round.
+    fn range_of_characters(&self, range: &Rc<Tree>) -> Result<Vec<u8>> {
+        let ends = range.children_named("literal").iter().map(|l| self.characters_of_alphabet(l)).collect::<Result<Vec<_>>>()?;
+        let [[first], [last]] = [&ends[0][..], &ends[1][..]] else {
+            return error(range, "there can only be one character before and after THROUGH");
+        };
+        let all = *first.min(last)..=*first.max(last);
+        Ok(if first <= last { all.collect() } else { all.rev().collect() })
     }
 
     /// For each file the first one which has its records at the same place.

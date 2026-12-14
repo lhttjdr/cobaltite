@@ -27,6 +27,8 @@ pub struct Description {
     pub name: String,
     pub(crate) accept: Option<Accept>,
     pub(crate) now: Option<Clock>,
+    /// What switches are at first; those after them are off.
+    pub(crate) switches: Option<Vec<bool>>,
     /// The paths of files, by what is after ASSIGN.
     pub(crate) files: BTreeMap<String, PathBuf>,
     /// Others are found as without a description.
@@ -149,6 +151,20 @@ pub(crate) enum Cell {
     Value(Value),
 }
 
+/// `"101"`: the first one and the third one are on.
+pub fn switches(text: &str) -> Result<Vec<bool>, String> {
+    let most = cobaltite_ir::LAST_SWITCH as usize + 1;
+    if text.len() > most {
+        return Err(format!("there are only {most}"));
+    }
+    let one = |c| match c {
+        '0' => Ok(false),
+        '1' => Ok(true),
+        _ => Err("each must be 0 or 1".to_string()),
+    };
+    text.chars().map(one).collect()
+}
+
 /// Stands for any words in the statement of an answer.
 const ANYTHING: &str = "...";
 
@@ -245,6 +261,7 @@ impl Description {
             name: file.to_string(),
             accept: None,
             now: None,
+            switches: None,
             files: BTreeMap::new(),
             has_other_files: false,
             parm: None,
@@ -281,6 +298,10 @@ impl Description {
                     })?),
                     None => choice(key, item, &[("computer", Clock::Computer)], "a date and time, or ")?,
                 });
+            }
+            "switches" => {
+                let switches = switches(&text(key, item)?).map_err(|e| (format!("switches: {e}"), item.span()))?;
+                self.switches = Some(switches);
             }
             "files" => {
                 for (name, path) in table(key, item)?.iter() {

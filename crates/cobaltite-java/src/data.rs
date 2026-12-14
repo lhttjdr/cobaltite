@@ -297,7 +297,7 @@ fn condition<'p>(c: &'p Condition, out: &mut Vec<&'p Place>) {
             operand(a, out);
             operand(b, out);
         }
-        Condition::Class(p, _) => place(p, out),
+        Condition::Class(p, _) | Condition::Characters(p, _) => place(p, out),
         _ => {}
     }
 }

@@ -177,6 +177,9 @@ Options for run and sql:
                                    there. What it does not tell is an error when
                                    it is needed. See docs/input.md. Repeatable
                                    for sql, which needs at least one.
+  --switches <0s and 1s>           For run: what UPSI-0 (or SWITCH-0) and those
+                                   after it are at first, such as 101. Without
+                                   it they are off.
   --all                            For sql: also print every SQL statement which
                                    was executed, with the values of its host
                                    variables.
@@ -216,6 +219,8 @@ struct Options {
     transactions: HashMap<String, String>,
     /// Descriptions of what a program gets.
     inputs: Vec<PathBuf>,
+    /// What UPSI-0 and those after it are at first.
+    switches: Option<Vec<bool>>,
     /// Print all statements.
     all: bool,
     /// The folder of the project whose settings are for the sources.
@@ -250,6 +255,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         sql: None,
         transactions: HashMap::new(),
         inputs: Vec::new(),
+        switches: None,
         all: false,
         project: None,
         words: Default::default(),
@@ -340,6 +346,10 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 };
             }
             "--input" => o.inputs.push(PathBuf::from(value(&mut i, a)?)),
+            "--switches" => {
+                let switches = cobaltite_interp::description::switches(&value(&mut i, a)?);
+                o.switches = Some(switches.map_err(|e| format!("{a}: {e}"))?);
+            }
             "--all" => o.all = true,
             "--project" => o.project = Some(PathBuf::from(value(&mut i, a)?)),
             "--rules" => rules.extend(value(&mut i, a)?.split(',').map(|r| r.trim().to_string())),

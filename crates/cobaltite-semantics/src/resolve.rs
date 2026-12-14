@@ -428,6 +428,9 @@ impl Resolver<'_> {
     /// The names which can qualify a definition, innermost first.
     fn chain(&self, t: Target) -> Vec<&str> {
         let p = &self.model.programs[t.program];
+        if let Definition::Other(i) = t.definition {
+            return p.others[i].switch.iter().map(String::as_str).collect();
+        }
         let Some(item) = self.item_of(t) else { return Vec::new() };
         let mut out = p.containers(item);
         if !matches!(t.definition, Definition::Item(_)) {
@@ -454,7 +457,10 @@ impl Resolver<'_> {
     fn qualifiers(&mut self, nodes: &[Rc<Tree>], target: Target) {
         let model = self.model;
         let p = &model.programs[target.program];
-        let Some(item) = self.item_of(target) else { return };
+        let Some(item) = self.item_of(target) else {
+            // The name of a switch.
+            return nodes.iter().for_each(|n| self.data(n, &[], None));
+        };
         let mut containers: Vec<Definition> = Vec::new();
         let mut at = if matches!(target.definition, Definition::Item(_)) { p.items[item].parent } else { Some(item) };
         while let Some(i) = at {

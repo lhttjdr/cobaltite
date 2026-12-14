@@ -31,7 +31,7 @@ fn lowered_with(source: &str, rules: std::sync::Arc<cobaltite_semantics::Rules>)
 /// What it displays, and then what is wrong, if anything.
 fn outcome(source: &str, dialect: Dialect, mut input: &[u8]) -> String {
     let mut out = Vec::new();
-    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, described: None };
+    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), described: None };
     let programs = lowered(source, dialect).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
     let result = run_in(&programs, world);
     let mut text = String::from_utf8(out).unwrap();
@@ -991,7 +991,7 @@ fn literals_continued_on_the_next_line() {
             let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options::of(Dialect::Ibm));
             let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { rules, utf8: true }).unwrap_or_else(|_| panic!("{source}"));
             let mut out = Vec::new();
-            let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, described: None };
+            let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), described: None };
             assert!(run_in(&programs, world).is_ok());
             String::from_utf8(out).unwrap()
         });
@@ -1194,4 +1194,132 @@ fn optional_files() {
         assert_eq!(outcome(&sort, dialect, b""), "a\nb\n");
     }
     std::fs::remove_file(format!("{}b", file.display())).unwrap();
+}
+
+/// With these clauses in SPECIAL-NAMES.
+fn with_names(names: &str, data: &str, procedure: &str) -> String {
+    let data = format!("DATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n");
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n{names}.\n{data}\
+         PROCEDURE DIVISION.\n{procedure}\n"
+    )
+}
+
+#[test]
+fn switches() {
+    // All programs have the same ones, and CANCEL does not change them.
+    let inner = "\nIDENTIFICATION DIVISION.\nPROGRAM-ID. I.\nPROCEDURE DIVISION.\nIF ON0 DISPLAY 'I0'. IF OFF7 DISPLAY 'I7'. SET SW7 TO OFF.\n\
+                 IF OFF7 DISPLAY 'I7'.\nEND PROGRAM I.\nEND PROGRAM T.\n";
+    let other = with_names("UPSI-0 ON A0 UPSI-2 IS S2 ON IS A2", "", "IF A0 DISPLAY 'O0'. IF A2 DISPLAY 'O2'. SET S2 TO ON.\nEND PROGRAM O.").replace("ID. T", "ID. O");
+    let procedure = "PERFORM SHOW SET SW0 SW7 TO ON SW1 TO OFF PERFORM SHOW CALL 'O' PERFORM SHOW CANCEL 'O' CALL 'O' CALL 'I'\n\
+                     SET SW0 TO OFF IF NOT ON0 AND OFF0 OR OFF1 OF SW1 DISPLAY 'A' END-IF\n\
+                     EVALUATE TRUE WHEN ON0 DISPLAY 'B' WHEN OFF0 DISPLAY 'C' END-EVALUATE\n\
+                     EVALUATE ON0 ALSO OFF0 WHEN TRUE ALSO ANY DISPLAY 'D' WHEN FALSE ALSO TRUE DISPLAY 'E' END-EVALUATE\n\
+                     STOP RUN.\nSHOW.\nIF ON0 DISPLAY '0' END-IF IF NOT OFF1 DISPLAY '1' END-IF IF ON2 DISPLAY '2' END-IF IF ON7 DISPLAY '7' END-IF DISPLAY '='.";
+    let names = "UPSI-0 IS SW0 ON STATUS IS ON0 OFF STATUS IS OFF0 UPSI-1 IS SW1 OFF IS OFF1 UPSI-2 ON ON2 UPSI-7 IS SW7 ON ON7 OFF OFF7";
+    let text = with_names(names, "", procedure) + inner + &other;
+    for (text, dialect) in [(text.clone(), Dialect::Ibm), (text.clone(), Dialect::GnuCobol), (text.replace("UPSI", "SWITCH"), Dialect::GnuCobol)] {
+        let programs = lowered(&text, dialect).unwrap();
+        for (switches, first, called) in [(vec![], "=", "O0"), (vec![true, false, true], "0 2 =", "O0 O2"), (vec![false, true], "1 =", "O0")] {
+            let mut out = Vec::new();
+            let second = if switches.len() == 3 { "0 2 7 =" } else { "0 7 =" };
+            let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches, described: None };
+            run_in(&programs, world).unwrap();
+            let expected = format!("{first} {second} {called} 0 2 7 = O0 O2 I0 I7 A C E ");
+            assert_eq!(String::from_utf8(out).unwrap().replace('\n', " "), expected);
+        }
+    }
+    for (names, procedure, why) in [
+        ("UPSI-8 IS S", "SET S TO ON.", "not supported: UPSI-8 as a switch"),
+        ("SWITCH-37 ON IS S", "IF S DISPLAY 'A'.", "not supported: SWITCH-37 as a switch"),
+        ("SYSOUT IS S", "SET S TO ON.", "not supported: SYSOUT as a switch"),
+        ("UPSI-1 IS S", "SET S TO 1.", "not supported: SET S TO 1"),
+        ("UPSI-1 IS S", "DISPLAY 'A' UPON S.", "not supported: UPON S"),
+        ("UPSI-1 IS S ON IS T UPSI-2 IS U", "IF T OF U DISPLAY 'A'.", "T OF U is not a condition"),
+    ] {
+        assert_eq!(lowered(&with_names(names, "", procedure), Dialect::Ibm).unwrap_err().last().unwrap(), why);
+    }
+}
+
+#[test]
+fn names_for_devices() {
+    // What a program names goes before what is always there.
+    let names = "SYSIN IS INP SYSOUT IS OUTP SYSERR IS CONSOLE SYSLST IS LIST";
+    let procedure = "ACCEPT X FROM INP DISPLAY X UPON OUTP DISPLAY 'E' UPON CONSOLE DISPLAY 'L' UPON LIST DISPLAY 'S' UPON SYSLIST CALL 'I' STOP RUN.\n\
+                     IDENTIFICATION DIVISION.\nPROGRAM-ID. I.\nPROCEDURE DIVISION.\nDISPLAY 'I' UPON OUTP.\nEND PROGRAM I.\nEND PROGRAM T.";
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+        assert_eq!(outcome(&with_names(names, "01 X PIC X(3).", procedure), dialect, b"hello\n"), "hel\nL\nS\nI\n");
+    }
+
+    // For IBM the system input has records of 80 characters, and those which are needed are read.
+    let data = "01 X PIC X(170).\n01 Y PIC X(3).";
+    let input = format!("{}b\nc\n\nd\n", "a".repeat(79));
+    for (from, ibm) in [("", "abc d  "), ("FROM SYSIN", "abc d  "), ("FROM CONSOLE", "ab  c  ")] {
+        let text = source(data, &format!("ACCEPT X {from} ACCEPT Y {from} DISPLAY X(79:3) X(170:1) Y."));
+        assert_eq!(outcome(&text, Dialect::Ibm, input.as_bytes()), format!("{ibm}\n"), "{from}");
+        assert_eq!(outcome(&text, Dialect::GnuCobol, input.as_bytes()), "ab  c  \n");
+    }
+    let text = source(data, "ACCEPT X DISPLAY X(1:2) X(81:2) X(161:2) '.'.");
+    assert_eq!(outcome(&text, Dialect::Ibm, b"ab\ncd\n"), "abcd  .\n");
+
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-d", std::process::id()));
+    let text = |names: &str, advancing: &str| format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n{names}.\n\
+         INPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '{}'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\n\
+         PROCEDURE DIVISION.\nOPEN OUTPUT F WRITE R FROM 'a' AFTER 1 WRITE R FROM 'b' {advancing} CLOSE F.",
+        file.display()
+    );
+    for (name, advancing, gnucobol, ibm) in [
+        ("C01", "AFTER ADVANCING N", "\na\x0Cb\n", Ok("\na\x0Cb\n")),
+        ("C01", "BEFORE N", "\nab\x0C", Ok("\nab\x0C")),
+        ("CSP", "AFTER N", "\na\x0Cb\n", Ok("\na\rb\n")),
+        ("C12", "AFTER N", "\na\x0Cb\n", Err("not supported: ADVANCING with a name for C12: only C01 and CSP")),
+        ("S05", "AFTER N", "\na\x0Cb\n", Err("not supported: ADVANCING with a name for S05: only C01 and CSP")),
+    ] {
+        let text = text(&format!("{name} IS N"), advancing);
+        assert_eq!(outcome(&text, Dialect::GnuCobol, b""), "");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), gnucobol, "{name} {advancing}");
+        match ibm {
+            Ok(expected) => {
+                assert_eq!(outcome(&text, Dialect::Ibm, b""), "");
+                assert_eq!(std::fs::read_to_string(&file).unwrap(), expected, "{name} {advancing}");
+            }
+            Err(why) => assert_eq!(lowered(&text, Dialect::Ibm).unwrap_err(), [why]),
+        }
+    }
+    std::fs::remove_file(&file).unwrap();
+    for (names, procedure, why) in [
+        ("SYSPUNCH IS N", "DISPLAY 'A' UPON N.", "not supported: UPON N"),
+        ("SYSOUT IS N", "ACCEPT X FROM N.", "not supported: ACCEPT X FROM N"),
+        ("SYSOUT IS N SYSERR IS N", "DISPLAY 'A' UPON N.", "N is ambiguous"),
+    ] {
+        assert_eq!(lowered(&with_names(names, "01 X PIC X.", procedure), Dialect::GnuCobol).unwrap_err().last().unwrap(), why);
+    }
+}
+
+#[test]
+fn classes_of_characters() {
+    // Numbers are those of characters, from 1 on.
+    let names = "CLASS HEXA IS '0' THRU '9' 'A' THROUGH 'F' CLASS BACK IS 'D' THRU 'A' CLASS MANY IS 'XYZ' '1' CLASS ORDI IS 66 THRU 68 50\n\
+                 CLASS FIG IS SPACE ZERO CLASS HIGHS IS HIGH-VALUE LOW-VALUE";
+    let data = "01 G.\n05 A PIC X(3).\n05 N PIC 9(3) VALUE 123.\n01 D PIC 9V99 VALUE 1.11.\n01 E PIC ZZ9.\n01 S PIC S9(3) VALUE -123.";
+    let procedure = "MOVE '0AF' TO A MOVE 0 TO E IF A HEXA DISPLAY '1' END-IF IF G IS HEXA DISPLAY '2' END-IF IF N HEXA DISPLAY '3' END-IF\n\
+                     IF D MANY DISPLAY '5' END-IF IF A IS NOT BACK DISPLAY '6' END-IF\n\
+                     MOVE 'DAB' TO A IF A BACK DISPLAY '7' END-IF IF A NOT BACK DISPLAY '8' END-IF MOVE 'ZX1' TO A IF A MANY DISPLAY '9' END-IF\n\
+                     MOVE 'AC1' TO A IF A ORDI DISPLAY '10' END-IF MOVE 'BD2' TO A IF A ORDI DISPLAY '11' END-IF IF E FIG DISPLAY '12' END-IF\n\
+                     MOVE HIGH-VALUES TO A IF A HIGHS AND N(2:1) HEXA DISPLAY '13' END-IF EVALUATE TRUE WHEN N HEXA DISPLAY '14' END-EVALUATE.";
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+        let shown = outcome(&with_names(names, data, procedure), dialect, b"").replace('\n', " ");
+        assert_eq!(shown, "1 2 3 5 6 7 9 10 12 13 14 ");
+    }
+    let signed = "IF S HEXA DISPLAY 'A' ELSE DISPLAY 'B'.";
+    assert_eq!(outcome(&with_names(names, data, signed), Dialect::GnuCobol, b""), "B\n");
+    for (names, data, why) in [
+        ("CLASS C IS '0'", "01 A PIC S9.", "not supported: the class C for A, which has a sign"),
+        ("CLASS C IS '0'", "01 A PIC 9 COMP.", "A has to have USAGE DISPLAY here"),
+        ("CLASS C IS 257", "01 A PIC X.", "there is no character with the number 257"),
+        ("CLASS C IS 'AB' THRU 'C'", "01 A PIC X.", "there can only be one character before and after THROUGH"),
+    ] {
+        assert_eq!(lowered(&with_names(names, data, "IF A IS C DISPLAY 'A'."), Dialect::Ibm).unwrap_err(), [why]);
+    }
 }

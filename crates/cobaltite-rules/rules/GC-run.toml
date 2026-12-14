@@ -38,6 +38,7 @@ first-declarative = "for-the-file"
 external-names = "same-case"
 external-after-cancel = "closed"
 same-area = "no-effect"
+advancing-names = "page"
 
 [run.sort]
 missing-files = "left-out"

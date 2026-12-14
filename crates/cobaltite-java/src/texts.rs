@@ -529,6 +529,8 @@ impl Translator<'_> {
                 };
                 Test::simple(format!("Cobol.{name}({})", self.text_of(p)?.full), negated)
             }
+            Condition::Characters(..) => return self.no("a class of characters from SPECIAL-NAMES"),
+            Condition::Switch(..) => return self.no("a switch"),
             Condition::Failed | Condition::Succeeded | Condition::Sql(_) => return self.no("this condition"),
         })
     }

@@ -121,7 +121,7 @@ impl Program {
 
     fn other(&mut self, node: &Rc<Tree>, kind: &'static str) {
         let name = name_of(node);
-        self.others.push(OtherName { name: name.clone(), name_node: node.clone(), kind, global: true });
+        self.others.push(OtherName { name: name.clone(), name_node: node.clone(), kind, switch: None, global: true });
         self.define(&name, Definition::Other(self.others.len() - 1));
     }
 
@@ -134,7 +134,7 @@ impl Program {
             for node in [assigned, id()].into_iter().flatten() {
                 let name = name_of(&node);
                 if is_word(&name) && !self.names.contains_key(&name) && !is_global_around(self.parent, before, &name) {
-                    self.others.push(OtherName { name: name.clone(), name_node: node, kind: "name of a file", global: false });
+                    self.others.push(OtherName { name: name.clone(), name_node: node, kind: "name of a file", switch: None, global: false });
                     self.define(&name, Definition::Other(self.others.len() - 1));
                 }
             }
@@ -177,7 +177,11 @@ impl Program {
                 "classIs" => self.first_identifier(&c, "class name"),
                 "localeIs" => self.first_identifier(&c, "locale name"),
                 "mnemonicName" => self.other(&c, "mnemonic name"),
-                "conditionName" => self.other(&c, "switch condition"),
+                "conditionName" => {
+                    self.other(&c, "switch condition");
+                    let switch = node.child_named("mnemonicName").map(|n| name_of(&n));
+                    self.others.last_mut().expect("it was added").switch = switch;
+                }
                 "symbolicConstantIs" => {
                     for w in c.children_named("symbolicConstant") {
                         self.other(&w, "symbolic constant");

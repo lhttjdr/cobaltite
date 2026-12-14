@@ -335,6 +335,15 @@ impl Lowerer<'_> {
     }
 
     fn set_to(&mut self, target: &Rc<Tree>, value: &Rc<Tree>, s: &Rc<Tree>) -> Result<()> {
+        if let Some(number) = self.switch(target)? {
+            let on = match value.name().unwrap_or_default() {
+                "on" => true,
+                "off" => false,
+                _ => return unsupported(s),
+            };
+            self.add(Operation::Switch { number, on }, s);
+            return Ok(());
+        }
         if let Some(i) = self.condition_name(target) {
             let first = self.condition_values(i)?.into_iter().next();
             let (Some(first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
@@ -432,9 +441,10 @@ impl Lowerer<'_> {
                 "identifier" => items.push(self.displayed(&n)?),
                 "literal" => items.push(self.shown_literal(&n)?),
                 "withNoAdvancing" => newline = false,
-                "uponClause" => match upper(&*only(&n)?).as_str() {
-                    "CONSOLE" | "SYSOUT" => {}
-                    "SYSERR" => to_errors = true,
+                "uponClause" => match self.device(&only(&n)?)?.as_str() {
+                    "CONSOLE" | "SYSOUT" | "SYSLIST" | "SYSLST" => {}
+                    "STDOUT" | "PRINT" | "PRINTER" | "PRINTER-1" | "ALTERNATE-CONSOLE" => {}
+                    "SYSERR" | "STDERR" => to_errors = true,
                     _ => return unsupported(&n),
                 },
                 "end" => {}

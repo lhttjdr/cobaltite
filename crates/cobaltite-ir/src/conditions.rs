@@ -85,6 +85,10 @@ impl Lowerer<'_> {
             "relop" => out.push(Item::Relation(relation(node)?)),
             "operand" => {
                 let inner = only(node)?;
+                if let Some(c) = self.switch_condition(&inner)? {
+                    out.push(Item::Condition(c));
+                    return Ok(());
+                }
                 // It looks like an abbreviation, but the name is a condition.
                 match self.condition_name(&inner) {
                     Some(i) => out.push(Item::Condition(self.named_condition(&inner, i)?)),
@@ -98,6 +102,10 @@ impl Lowerer<'_> {
             "classCondition" => out.push(Item::Condition(self.class(node)?)),
             "conditionNameCondition" => {
                 let name = only(node)?;
+                if let Some(c) = self.switch_condition(&name)? {
+                    out.push(Item::Condition(c));
+                    return Ok(());
+                }
                 match self.condition_name(&name) {
                     Some(i) => out.push(Item::Condition(self.named_condition(&name, i)?)),
                     None => return error(node, format!("{} is not a condition", text_of(node))),
@@ -125,6 +133,10 @@ impl Lowerer<'_> {
             return unsupported(node);
         };
         let place = self.place(&item)?;
+        if let Some(name) = class.child_named("name") {
+            let test = self.class_of_program(place, &name)?;
+            return Ok(if node.has_child("not") { not(test) } else { test });
+        }
         let class = match upper(&class).as_str() {
             "NUMERIC" => Class::Numeric,
             "ALPHABETIC" => Class::Alphabetic,
@@ -202,7 +214,7 @@ impl Lowerer<'_> {
     }
 
     fn is_value(&self, node: &Rc<Tree>) -> bool {
-        node.is_node_named("conditionNameCondition") && only(node).is_ok_and(|n| self.condition_name(&n).is_none())
+        node.is_node_named("conditionNameCondition") && only(node).is_ok_and(|n| self.condition_name(&n).is_none() && !matches!(self.switch_condition(&n), Ok(Some(_))))
     }
 
     /// Whether an object of a WHEN is true of its subject.
