@@ -243,8 +243,9 @@ impl Machine<'_> {
         });
         let integer = |i: usize| numbers[i].decimal().and_then(Decimal::to_integer).ok_or_else(|| wrong(&numbers[i]));
         // With the decimals which the arguments can have.
-        let decimals = call.form.decimals.min(MAX_DIGITS);
-        let wide = Form { integer: MAX_DIGITS - decimals, decimals };
+        let most = self.rules().most_digits().unwrap_or(MAX_DIGITS);
+        let decimals = call.form.decimals.min(most);
+        let wide = Form { integer: most - decimals, decimals };
         // The first one of those which are the same.
         let place = |order: std::cmp::Ordering| {
             (1..numbers.len()).fold(0, |best, i| if numbers[i].order(&numbers[best]) == order { i } else { best })
@@ -336,7 +337,7 @@ impl Machine<'_> {
             NumberFunction::PlaceOfMinimum => of(minimum() as i128 + 1),
             NumberFunction::Sum => numbers[1..].iter().try_fold(first().clone(), |a, b| a.sum(b, wide))?,
             NumberFunction::Range => numbers[maximum()].sum(&numbers[minimum()].opposite(), wide)?,
-            NumberFunction::Factorial => valid(functions::factorial(integer(0)?))?,
+            NumberFunction::Factorial => valid(functions::factorial(integer(0)?, most))?,
             NumberFunction::IntegerOfDate => valid(functions::integer_of_date(integer(0)?))?,
             NumberFunction::DateOfInteger => valid(functions::date_of_integer(integer(0)?))?,
             NumberFunction::IntegerOfDay => valid(functions::integer_of_day(integer(0)?))?,
@@ -392,7 +393,7 @@ impl Machine<'_> {
 
     /// How many digits NUMVAL-F can take.
     fn digits_of_numval(&self) -> usize {
-        if !self.rules().is_limited() { 38 } else { 18 }
+        if !self.rules().is_limited() { 38 } else { self.rules().max_digits as usize }
     }
 
     /// What GnuCOBOL makes of a line for an item which is not just text.

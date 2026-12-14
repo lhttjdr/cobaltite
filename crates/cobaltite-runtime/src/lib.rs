@@ -83,7 +83,7 @@ impl fmt::Display for Fault {
             Fault::OutOfRange => write!(f, "a number is too large for COMP-1 or COMP-2"),
             Fault::NoPower => write!(f, "this power has no value"),
             Fault::LargePower => write!(f, "not supported: a power with so many digits, or such a large exponent"),
-            Fault::TooLarge => write!(f, "an intermediate result has more than {MAX_DIGITS} digits"),
+            Fault::TooLarge => write!(f, "an intermediate result has too many digits"),
         }
     }
 }

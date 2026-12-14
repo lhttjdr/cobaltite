@@ -465,8 +465,14 @@ impl Translator<'_> {
 
     /// What DISPLAY shows of a number without making it readable.
     fn shown_as_stored(&mut self, n: &Number, p: &Place) -> Result<String> {
-        if matches!(style(&self.ir.rules), Style::DigitsAndSign | Style::MicroFocus) {
-            return self.no(by_rule(&format!("DISPLAY of {}", p.name), "display-numbers", if style(&self.ir.rules) == Style::MicroFocus { "micro-focus" } else { "digits-and-sign" }));
+        let unsupported = match style(&self.ir.rules) {
+            Style::DigitsAndSign => Some("digits-and-sign"),
+            Style::MicroFocus => Some("micro-focus"),
+            Style::SignInFront if n.signed => Some("sign-in-front"),
+            _ => None,
+        };
+        if let Some(value) = unsupported {
+            return self.no(by_rule(&format!("DISPLAY of {}", p.name), "display-numbers", value));
         }
         if let Some(field) = self.shown_field(n, p)? {
             return Ok(field.replacen("showField", "displayField", 1));

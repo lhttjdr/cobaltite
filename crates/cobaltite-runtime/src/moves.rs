@@ -168,6 +168,7 @@ pub enum Style {
     Readable,
     DigitsAndSign,
     AsStored,
+    SignInFront,
     MicroFocus,
 }
 
@@ -231,7 +232,8 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
                 digits[last] = b"}JKLMNOPQR"[(digits[last] - b'0') as usize];
             }
         }
-        Repr::Zoned(SignPlace::Last | SignPlace::Trailing) => digits.push(sign),
+        Repr::Zoned(SignPlace::Trailing) => digits.push(sign),
+        Repr::Zoned(SignPlace::Last) if style != Style::SignInFront => digits.push(sign),
         _ => digits.insert(0, sign),
     }
     Ok(digits)
@@ -371,6 +373,12 @@ mod tests {
         assert_eq!(all(Packed, true, &[0x12, 0x0D]), ["12}", "-120"]);
         assert_eq!(all(Binary, true, &[0xFF, 0xFE]), ["00K", "-00002"]);
         assert_eq!(all(Binary, false, &[0, 2]), ["002", "00002"]);
+        // From the table for DISPSIGN(SEP).
+        let sep = |repr, signed, bytes: &[u8]| show(SignInFront, repr, signed, bytes);
+        assert_eq!([sep(Binary, false, &[0, 111]), sep(Binary, true, &[0, 111]), sep(Binary, true, &[0xFF, 0x91])], ["111", "+111", "-111"]);
+        assert_eq!([sep(Packed, true, &[0x22, 0x2C]), sep(Packed, true, &[0x22, 0x2D])], ["+222", "-222"]);
+        assert_eq!([sep(Zoned(Last), false, b"333"), sep(Zoned(Last), true, b"333"), sep(Zoned(Last), true, b"33s")], ["333", "+333", "-333"]);
+        assert_eq!([sep(Zoned(First), true, b"333"), sep(Zoned(First), true, b"s33"), sep(Zoned(Trailing), true, b"123-")], ["+333", "-333", "123-"]);
     }
 
     #[test]

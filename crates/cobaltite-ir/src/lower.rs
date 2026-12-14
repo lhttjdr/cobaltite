@@ -18,8 +18,8 @@ use crate::*;
 
 #[derive(Clone, Debug)]
 pub struct Options {
-    /// Those the model was made with. They have to say how programs behave, see
-    /// [`Rules`].
+    /// Those the model was made with, without the options in the source. They have to say how
+    /// programs behave, see [`Rules`].
     pub rules: Arc<sem::Rules>,
     /// Whether the source is in UTF-8. If not, the bytes of characters other
     /// than ASCII are not known, and they are not accepted in literals.
@@ -112,17 +112,19 @@ pub(crate) struct Lowerer<'a> {
 /// Makes programs from those of the model: one for each, in the same order.
 pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
-    let (rules, unknown) = match options.rules.run.for_programs() {
-        Ok((rules, keys)) => (rules, Unknown { name: options.rules.name.clone(), keys, after_table: options.rules.storage.after_variable_table }),
+    let known = |rules: &sem::Rules| match rules.run.for_programs() {
+        Ok((run, keys)) => Ok((run, Unknown { name: rules.name.clone(), keys, after_table: rules.storage.after_variable_table })),
         Err(missing) => {
             let what = match missing.as_slice() {
                 all if all.len() <= 3 => format!("there is no rule for {}", all.join(", ")),
                 [first, second, rest @ ..] => format!("there are no rules for {first}, {second} and {} others", rest.len()),
                 _ => unreachable!("there are more than three"),
             };
-            return Err(whole(&format!("it is not known how {} executes programs: {what}", options.rules.name)));
+            Err(whole(&format!("it is not known how {} executes programs: {what}", rules.name)))
         }
     };
+    known(&options.rules)?;
+    let rules = model.programs.iter().map(|p| known(&p.settings.rules)).collect::<std::result::Result<Vec<_>, _>>()?;
     if model.programs.is_empty() {
         return Err(whole("there is no program"));
     }
@@ -132,7 +134,7 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
     for id in 0..model.programs.len() {
         let outer = model.programs[id].parent.and_then(|p| known[p].clone());
         let mut lowerer = None;
-        let lowered = program(model, id, options.utf8, (rules, &unknown), outer, &mut lowerer);
+        let lowered = program(model, id, options.utf8, (rules[id].0, &rules[id].1), outer, &mut lowerer);
         known.push(lowerer.map(Rc::new));
         match lowered {
             Ok(p) => out.push(p),
@@ -339,6 +341,9 @@ impl<'a> Lowerer<'a> {
 
     /// What was found wrong or not understood before.
     fn check(&mut self) {
+        for (node, why) in &self.program.refused {
+            self.fail(Error { position: position(node), text: why.clone() });
+        }
         for n in sem::not_understood(&self.program.node).iter().filter(|n| !crate::sql::is_only_text(n)) {
             let at = n.tokens.first().map(|t| {
                 let p = t.start();

@@ -21,7 +21,13 @@ pub fn style(rules: &Rules) -> Style {
         Shown::DigitsAndSign => Style::DigitsAndSign,
         Shown::MicroFocus => Style::MicroFocus,
         Shown::AsStored => Style::AsStored,
+        Shown::SignInFront => Style::SignInFront,
     }
+}
+
+/// How many digits an intermediate result can have where they count.
+pub(crate) fn most_digits(rules: &Rules) -> u32 {
+    rules.most_digits().unwrap_or(cobaltite_runtime::MAX_DIGITS)
 }
 
 /// How an index is kept.

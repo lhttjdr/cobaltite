@@ -81,6 +81,11 @@ display-numbers = "micro-focus"
 display-comp-5 = "as-described"
 # Only DISPLAY ... UPON ENVIRONMENT-NAME or ENVIRONMENT-VALUE has this phrase (HRLHLHPDF80D).
 on-exception-after-display = "of-call"
+# DIALECT"MF" has both APOST and QUOTE in its list, and each is told to be the default
+# (HRCDRHCDIRB7, HRCDRHCDIR19, HRCDRHCDIR5E). QUOTE is the later one.
+quote = "quotation-mark"
+# INTDATE"ANSI" (HRCDRHCDIR3S)
+integer-dates = "ansi"
 # (HRLHLHPDF409)
 external-records = "same-length"
 # (HRLHLHPDF204)
@@ -152,6 +157,8 @@ tables = "by-sequence"
 "run.display-numbers" = "assumed"
 "run.display-comp-5" = "assumed"
 "run.on-exception-after-display" = "manual"
+"run.quote" = "assumed"
+"run.integer-dates" = "manual"
 "run.external-records" = "manual"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"

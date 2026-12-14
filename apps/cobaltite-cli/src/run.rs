@@ -28,8 +28,6 @@ pub struct Lowered {
     sources: Vec<PathBuf>,
     /// Those of each file, with the same programs in the same order.
     pub models: Vec<(PathBuf, Model)>,
-    /// Of each file.
-    rules: Vec<Arc<Rules>>,
 }
 
 impl Lowered {
@@ -152,7 +150,7 @@ fn is_utf8(encoding: &str) -> bool {
 
 /// Tells on which rules it depends what the program does.
 pub fn report_assumed(all: &Lowered) {
-    let rules = all.rules.iter().flat_map(|r| r.assumed());
+    let rules = all.models.iter().flat_map(|(_, m)| &m.programs).flat_map(|p| p.settings.rules.assumed());
     let mut all: Vec<&str> = rules.filter(|k| k.starts_with("run.") || k.starts_with("storage.")).collect();
     all.sort();
     all.dedup();
@@ -165,7 +163,7 @@ pub fn report_assumed(all: &Lowered) {
 pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
     let mut reader = Reader::new(o)?;
     let files = inputs(o, 0)?;
-    let (mut lowered, mut sources, mut models, mut all_rules) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut lowered, mut sources, mut models) = (Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
     for file in &files {
         let Some(Source { tree, rules, utf8 }) = reader.read(file)? else {
@@ -173,12 +171,11 @@ pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
             continue;
         };
         let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
-        match cobaltite_ir::lower(&model, cobaltite_ir::Options { rules: rules.clone(), utf8 }) {
+        match cobaltite_ir::lower(&model, cobaltite_ir::Options { rules, utf8 }) {
             Ok(programs) => {
                 sources.extend(programs.iter().map(|_| file.clone()));
                 lowered.push(programs);
                 models.push((file.clone(), model));
-                all_rules.push(rules);
             }
             Err(errors) => {
                 for e in errors {
@@ -191,7 +188,7 @@ pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
     if code != 0 {
         return Err(ExitCode::from(code));
     }
-    Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, models, rules: all_rules })
+    Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, models })
 }
 
 pub fn description(path: &Path) -> Result<Description, ExitCode> {

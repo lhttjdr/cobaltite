@@ -1004,7 +1004,7 @@ fn too_large_for_hexadecimal_floats() {
         }
     }
     // In fixed point it is the digits.
-    fails(data, "COMPUTE A = I ** 30.", "an intermediate result has more than 30 digits");
+    fails(data, "COMPUTE A = I ** 30.", "an intermediate result has too many digits");
 }
 
 #[test]
