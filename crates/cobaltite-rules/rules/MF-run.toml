@@ -11,6 +11,7 @@
 # - reports: they are as in COBOL 85, but with empty lines in place of a form feed (NORWHARDPAGE,
 #   HRCDRHCDIR5T). This is neither of the values.
 # - files.same-area: files of any organization share their storage (HRLHLHPDF20A). Neither, too.
+# - by-value: not looked up yet.
 # - files.advancing-names: TAB and FORMFEED are told, but not what C01 to C12 do.
 format = 1
 name = "MF-run"

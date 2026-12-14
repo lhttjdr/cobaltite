@@ -1736,3 +1736,85 @@ fn currency_signs_for_functions() {
         refused("CURRENCY 'F' CURRENCY 'G'", "more than one");
     }
 }
+
+/// A program which calls another one.
+fn calling(data: &str, call: &str, linkage: &str, header: &str, body: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n\
+         MOVE 5 TO RETURN-CODE.\n{call}\nDISPLAY ' RC ' RETURN-CODE. STOP RUN.\nEND PROGRAM T.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION {header}.\n{body}\nGOBACK.\nEND PROGRAM SUB.\n"
+    )
+}
+
+#[track_caller]
+fn check_call(data: &str, call: &str, linkage: &str, header: &str, body: &str, expected: &str) {
+    assert_eq!(outcome(&calling(data, call, linkage, header, body), Dialect::GnuCobol, b""), expected, "{data} {call}");
+}
+
+#[test]
+fn numbers_by_value() {
+    let long = |item: &str, expected: &str| {
+        let data = format!("01 A {item}.");
+        check_call(&data, "CALL 'SUB' USING BY VALUE A.", "01 X PIC S9(18) COMP-5.", "USING BY VALUE X", "DISPLAY X NO ADVANCING.", &format!("{expected} RC +000000000\n"));
+    };
+    // The decimal point does not count.
+    long("PIC S9(5)V99 COMP-3 VALUE 99999.99", "+00000000000009999999");
+    long("PIC 9(9)V9(9) COMP VALUE 12.5", "+00000000012500000000");
+    long("PIC S9(4)P COMP VALUE 120", "+00000000000000000012");
+    long("PIC S9(9) COMP-3 VALUE -123456789", "-00000000000123456789");
+    long("PIC S9(12) COMP VALUE -99999999999", "-00000000099999999999");
+    long("PIC 9(9) COMP-5 VALUE 4000000000", "+00000000004000000000");
+    long("PIC 9(10) COMP-5 VALUE 9999999999", "+00000000009999999999");
+    // Only 4 bytes of those which are not binary.
+    long("PIC 9(18) COMP-3 VALUE 99999999999", "+00000000001215752191");
+    long("PIC 9(10) VALUE 9999999999", "+00000000001410065407");
+    long("PIC 9(12) VALUE 999999999999", "-00000000000727379969");
+    let data = "01 A PIC S9(9) VALUE 70006.\n01 B COMP-1 VALUE 1.5.\n01 C2 COMP-2 VALUE -2.25.";
+    check_call(
+        data,
+        "CALL 'SUB' USING BY VALUE -3 1.50 99999999999 LENGTH OF A A A ZERO.",
+        "01 X PIC S9(18) COMP-5. 01 Y PIC S9(4) COMP-5. 01 Z PIC S9(18) COMP-5. 01 V PIC 9(4) COMP-5. 01 P PIC S9(4) COMP-5. 01 Q PIC 9(2) COMP. 01 R PIC 9(2) COMP-5.",
+        "USING BY VALUE Y X Z V P Q R",
+        "DISPLAY X Y Z V P ' ' R.",
+        "+00000000000000000150-00003+0000000009999999999900009+04470 000\n RC +000000000\n",
+    );
+    check_call(data, "CALL 'SUB' USING BY VALUE B C2 BY REFERENCE A. DISPLAY B ' ' C2 A.", "01 X COMP-1. 01 Y COMP-2. 01 Z PIC S9(9).", "USING BY VALUE X Y BY REFERENCE Z",
+        "DISPLAY X ' ' Y. ADD 1 TO X Y Z.", "1.5 -2.25\n1.5 -2.25+000070007\n RC +000000000\n");
+    // What is not a number is passed BY CONTENT.
+    check_call("01 A PIC X(3) VALUE 'ABC'.", "CALL 'SUB' USING BY VALUE A 'xy'. DISPLAY A.", "01 X PIC X(3). 01 Y PIC XX.", "USING X Y", "DISPLAY X Y. MOVE 'Z' TO X.", "ABCxy\nABC\n RC +000000000\n");
+    // Numeric literals are passed in any way.
+    check_call("01 A PIC S9(9).", "CALL 'SUB' USING 1.50 BY CONTENT -3 99999999999 LENGTH OF A.", "01 X PIC S9(18) COMP-5. 01 Y PIC S9(9) COMP-5. 01 Z PIC S9(18) COMP-5. 01 V PIC 9(9) COMP-5.",
+        "USING X Y Z V", "DISPLAY X Y Z V.", "+00000000000000000150-0000000003+000000000999999999990000000009\n RC +000000000\n");
+}
+
+#[test]
+fn what_is_undefined_by_value() {
+    let fails = |call: &str, linkage: &str, header: &str, expected: &str| {
+        let data = "01 A PIC 9(4) COMP-5 VALUE 1. 01 F COMP-1 VALUE 1.";
+        assert_eq!(outcome(&calling(data, call, linkage, header, "DISPLAY X."), Dialect::GnuCobol, b""), expected, "{call}");
+    };
+    let number = "01 X PIC 9(4) COMP-5.";
+    fails("CALL 'SUB' USING BY VALUE A.", number, "USING X", "A is passed BY VALUE, but SUB has the parameter X BY REFERENCE");
+    fails("CALL 'SUB' USING A.", number, "USING BY VALUE X", "A is passed BY REFERENCE or BY CONTENT, but SUB has the parameter X BY VALUE");
+    fails("CALL 'SUB' USING BY VALUE F.", number, "USING BY VALUE X", "F is passed BY VALUE, but is not described as the parameter X");
+    fails("CALL 'SUB' USING OMITTED.", number, "USING X", "X is used, but the program was called without it");
+    let refused = |call: &str, linkage: &str, header: &str, expected: &str| {
+        let errors = lowered(&calling("01 A PIC X. 01 N PIC S9(9) COMP-5.", call, linkage, header, "CONTINUE."), Dialect::GnuCobol).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("CONTINUE.", "01 X PIC 9(4) COMP-3.", "USING BY VALUE X", "the parameter X is BY VALUE, and so has to be COMP-5, COMP-1 or COMP-2");
+    refused("CONTINUE.", "01 X PIC S9(9) COMP-5.", "RETURNING X", "cobc does not give its item any storage");
+    refused("CALL 'SUB' RETURNING A.", "", "", "A after RETURNING has to be a number");
+    refused("CALL 'SUB' USING BY VALUE SIZE 4 N.", "", "", "not supported");
+    refused("CALL 'SUB' USING BY VALUE 1.5E0.", "", "", "a literal in floating point BY VALUE");
+}
+
+#[test]
+fn returning() {
+    // It gets the RETURN-CODE of the other program, and that of this one stays.
+    check_call("01 A PIC 99 VALUE 5. 01 B PIC S9(3)V9 COMP-3 VALUE 1. 01 C1 COMP-1. 01 U PIC 9(4) COMP. 01 N PIC S9(4) COMP-5.",
+        "CALL 'SUB' RETURNING A. CALL 'SUB' RETURNING INTO B. CALL 'SUB' GIVING C1. CALL 'SUB' RETURNING U. DISPLAY A ' ' B ' ' C1 ' ' U. CALL 'SUB' RETURNING NOTHING. DISPLAY RETURN-CODE.",
+        "", "", "MOVE -12345 TO RETURN-CODE.", "45 -345.0 -12345 2345\n+000000005\n RC +000000005\n");
+    check_call("01 A PIC S9(9) COMP-5 VALUE 1 OCCURS 3. 01 I PIC 9 VALUE 1.", "CALL 'SUB' USING I RETURNING A(I). DISPLAY A(1) A(2).\nCALL 'NONE' RETURNING A(1) ON EXCEPTION DISPLAY 'E' A(1) END-CALL.\nCALL 'SUB' USING I RETURNING RETURN-CODE.",
+        "01 X PIC 9.", "USING X", "MOVE 2 TO X. MOVE 8 TO RETURN-CODE.", "+0000000001+0000000008\nE+0000000001\n RC +000000008\n");
+}

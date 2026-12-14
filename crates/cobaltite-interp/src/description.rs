@@ -125,7 +125,8 @@ pub(crate) struct Call {
 #[derive(Clone, Debug)]
 pub(crate) enum Does {
     /// It sets these items of the program which calls it.
-    Returns { sets: Vec<(ItemName, Value)>, return_code: Decimal },
+    /// `returns` is for the item after RETURNING.
+    Returns { sets: Vec<(ItemName, Value)>, return_code: Option<Decimal>, returns: Option<Value> },
     /// It cannot be called, as for ON EXCEPTION.
     IsMissing,
 }
@@ -510,23 +511,25 @@ fn parameter((table, span): Entry) -> Read<Parameter> {
 
 fn call((table, span): Entry, source: &str) -> Read<Call> {
     let (mut program, mut sets, mut return_code, mut repeats, mut is_missing) = (None, Vec::new(), None, false, false);
+    let mut returns = None;
     for (key, item) in table.iter() {
         match key {
             "program" => program = Some(text(key, item)?),
             "sets" => sets = items(key, item)?,
-            "return-code" => return_code = Some(integer(key, item)?),
+            "return-code" => return_code = Some(Decimal::new(integer(key, item)? as i128, 0)),
+            "returning" => returns = Some(value_of(key, item)?),
             "repeat" => repeats = yes_or_no(key, item)?,
             "missing" => is_missing = yes_or_no(key, item)?,
             _ => return Err(unknown(key, "a call", item)),
         }
     }
     let Some(program) = program else { return Err(("a call must have a program".into(), span)) };
-    if is_missing && (!sets.is_empty() || return_code.is_some()) {
+    if is_missing && (!sets.is_empty() || return_code.is_some() || returns.is_some()) {
         return Err((format!("{program} is missing, so it cannot set anything"), span));
     }
     let does = match is_missing {
         true => Does::IsMissing,
-        false => Does::Returns { sets, return_code: Decimal::new(return_code.unwrap_or(0) as i128, 0) },
+        false => Does::Returns { sets, return_code, returns },
     };
     Ok(Call { program, line: span.map_or(0, |s| line_at(source, &s)), repeats, does })
 }

@@ -200,6 +200,7 @@ type Change<'c> = &'c mut dyn FnMut(&mut Place);
 fn for_each_place(p: &mut ir::Program, f: Change) {
     f(&mut p.return_code);
     p.sort_return.iter_mut().for_each(&mut *f);
+    p.by_value.iter_mut().flatten().chain(&mut p.returning).for_each(&mut *f);
     for file in &mut p.files {
         operand(&mut file.assigned, f);
         place(&mut file.record, f);
@@ -211,9 +212,17 @@ fn for_each_place(p: &mut ir::Program, f: Change) {
         match &mut b.end {
             End::Branch { condition: c, .. } => condition(c, f),
             End::Switch { on, .. } => expression(on, f),
-            End::Call { program, arguments, .. } => {
+            End::Call { program, arguments, returning, .. } => {
                 operand(program, f);
-                arguments.iter_mut().for_each(|a| place(&mut a.place, f));
+                for a in arguments {
+                    place(&mut a.place, f);
+                    if let ir::Passing::Value(from) = &mut a.passing {
+                        operand(from, f);
+                    }
+                }
+                if let Some(ir::Returning::Item(to)) = returning {
+                    place(to, f);
+                }
             }
             End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } => {}
             End::Leave { .. } | End::Stop | End::Debug { .. } => {}

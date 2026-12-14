@@ -348,12 +348,23 @@ impl Display for End {
                 write!(f, "perform a declarative of {file}, then {then}; or go to {otherwise}")
             }
             End::StopSort { file, next } => write!(f, "go to {next}, unless the sorting of {file} is stopped"),
-            End::Call { program, arguments, then, otherwise } => {
+            End::Call { program, arguments, returning, then, otherwise } => {
                 write!(f, "call {program} (")?;
                 for (i, a) in arguments.iter().enumerate() {
-                    write!(f, "{}{}", if i == 0 { "" } else { ", " }, a.place)?;
+                    write!(f, "{}", if i == 0 { "" } else { ", " })?;
+                    match a.passing {
+                        Passing::Reference => write!(f, "{}", a.place)?,
+                        Passing::Value(_) => write!(f, "value {}", a.place)?,
+                        Passing::Omitted => write!(f, "omitted")?,
+                    }
                 }
-                write!(f, "), then {then}")?;
+                write!(f, ")")?;
+                match returning {
+                    Some(Returning::Item(p)) => write!(f, " returning {p}")?,
+                    Some(Returning::Nothing) => write!(f, " returning nothing")?,
+                    None => {}
+                }
+                write!(f, ", then {then}")?;
                 optional(f, "or", otherwise)
             }
             End::Leave { or } => {

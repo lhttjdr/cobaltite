@@ -121,6 +121,7 @@ const SELDOM_NEEDED: Run = Run {
     shows_native_integers: Some(false),
     display_has_exceptions: Some(false),
     has_screens: Some(false),
+    passes_integers: Some(false),
     surroundings: Some(Surroundings::None),
     closed_files_have_modes: Some(false),
     finds_files_before_modes: Some(false),
@@ -276,6 +277,11 @@ run_rules! {
     /// Programs can describe an EXTERNAL record with fewer bytes than the
     /// first one did. Otherwise all need the same number.
     externals_can_be_shorter: bool = "external-records", |v| choice(v, &[("same-length", false), ("can-be-shorter", true)]);
+    /// CALL with BY VALUE passes numbers as integers without their decimal point, RETURNING
+    /// gives the RETURN-CODE of the program, and numeric literals can be passed in any way.
+    /// Otherwise arguments need to be described as the parameters, and RETURNING is in both
+    /// programs.
+    passes_integers: bool = "by-value", |v| choice(v, &[("as-described", false), ("integers", true)]);
     /// PROGRAM COLLATING SEQUENCE is also for the programs in the one which has
     /// it, unless they have one themselves.
     inherits_collation: bool = "collating-sequence", |v| choice(v, &[("own", false), ("inherited", true)]);

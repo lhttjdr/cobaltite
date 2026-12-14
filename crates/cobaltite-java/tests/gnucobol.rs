@@ -509,3 +509,19 @@ fn pages_and_lengths_of_files() {
     refused("RECORD CONTAINS 5.\n01 R PIC X(3).\n01 Q PIC X(5).", "OPEN OUTPUT F.", Dialect::Ibm, fewer);
     refused(".\n01 R PIC X.", "WRITE R AT EOP MOVE 1 TO N.", Dialect::GnuCobol, "WRITE R");
 }
+
+/// Numbers BY VALUE, and numeric literals as arguments.
+#[test]
+fn passing_values() {
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC S9(9) COMP-5.\n01 Y PIC 9(4) COMP-5.\n01 Z COMP-2.\n01 V PIC S9(18) COMP-5.\n01 W PIC S9(9) COMP-5.\n\
+        PROCEDURE DIVISION USING BY VALUE X Y Z V BY REFERENCE W.\nDISPLAY X ' ' Y ' ' Z ' ' V ' ' W. ADD 1 TO X Y Z.\nMOVE 4 TO RETURN-CODE.\nGOBACK.\n";
+    let data = "01 N PIC S9(9) COMP-5 VALUE -7.\n01 H PIC 9(4) COMP-5 VALUE 300.\n01 D COMP-2 VALUE 1.5.\n01 L PIC S9(18) COMP-5 VALUE 12345678901.";
+    let main = "CALL 'SUB' USING BY VALUE N H D L BY REFERENCE N. DISPLAY N H D. CALL 'SUB' USING BY VALUE -3 H D 1.50 BY CONTENT 12. CALL 'SUB' USING BY VALUE LENGTH OF N 70006 D 99999999999 BY REFERENCE -5 RETURNING NOTHING. DISPLAY RETURN-CODE. MOVE 0 TO RETURN-CODE. STOP RUN.";
+    check_groups_by("gc-values", &[vec![source("VALUES", data, main), sub.to_string()]], &[], Dialect::GnuCobol);
+    let refused = |call: &str, expected: &str| {
+        let errors = translated_together(&[source("T", &format!("{data}\n01 P PIC 9(3) COMP-3 VALUE 1."), call), sub.to_string()], Dialect::GnuCobol).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == &format!("not supported in Java: {expected}")), "{errors:?}");
+    };
+    refused("CALL 'SUB' USING BY VALUE P H D L BY REFERENCE N.", "CALL with P BY VALUE, which is not described as the parameter");
+    refused("CALL 'SUB' USING BY VALUE N H D L BY REFERENCE N RETURNING N.", "CALL with RETURNING, which gives the RETURN-CODE of the program");
+}

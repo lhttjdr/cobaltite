@@ -88,8 +88,8 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 
 Not finished, and may be missing from the version you have:
 
-- Executing programs: `EXEC CICS`, screens other than those of Micro Focus, national items, pointers, `CALL` with `BY VALUE`
-  or `RETURNING`, and some intrinsic functions are not supported yet. All of it is in
+- Executing programs: `EXEC CICS`, screens other than those of Micro Focus, national items, pointers
+  and some intrinsic functions are not supported yet. All of it is in
   [docs/compatibility.md](docs/compatibility.md#executing-programs).
 - Translating to Java has less than that, such as no `COMP-1` and `COMP-2`, and no reports.
 

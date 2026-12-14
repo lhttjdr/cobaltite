@@ -105,7 +105,8 @@ call of it, in the order of the file. With `repeat = true` it is for all calls f
 `sets` has items of the program which calls, or `GLOBAL` ones of those around it. They have to
 be in what it passes `BY REFERENCE`. What is not in `sets` keeps its value.
 `return-code` goes into `RETURN-CODE`; it is 0 if it is not there, as for a program which does
-not set it. With `missing = true` the program cannot be called, as for `ON EXCEPTION`.
+not set it. If the `CALL` has `RETURNING` with an item, `returning` has the value for that, and there is no
+`return-code`, as `RETURN-CODE` is not set then. With `missing = true` the program cannot be called, as for `ON EXCEPTION`.
 
 ## Messages
 

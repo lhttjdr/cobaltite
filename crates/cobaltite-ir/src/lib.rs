@@ -44,6 +44,7 @@ use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Elementary, Figurative, Form, Kind};
 
 pub use communication::{Communication, Direction, Ending, PathKind};
+pub use calls::is_little;
 pub use data::Datum;
 pub use lower::{join, lower, Options};
 pub use cobaltite_rules::Surroundings;
@@ -73,6 +74,11 @@ pub struct Program {
     pub is_initial: bool,
     /// The names of what it is called with.
     pub parameters: Vec<String>,
+    /// For each of these, if it is BY VALUE: what it is described as.
+    pub by_value: Vec<Option<Place>>,
+    /// What it gives back, with RETURNING in the header. It is in its own data, and as at
+    /// first in every call.
+    pub returning: Option<Place>,
     /// Data which all programs with the same names for it share. Those of the
     /// program which contains it are first, in the same order.
     pub externals: Vec<External>,
@@ -405,7 +411,7 @@ pub enum End {
     StopSort { file: FileId, next: BlockId },
     /// Goes to `then` when the program comes back, and to `otherwise` if it
     /// cannot be called. Without that it is an error.
-    Call { program: Operand, arguments: Vec<Argument>, then: BlockId, otherwise: Option<BlockId> },
+    Call { program: Operand, arguments: Vec<Argument>, returning: Option<Returning>, then: BlockId, otherwise: Option<BlockId> },
     /// Back to the program which called this one. A main program stops, or
     /// with `or` goes there.
     Leave { or: Option<BlockId> },
@@ -413,13 +419,36 @@ pub enum End {
     Stop,
 }
 
+/// RETURNING in a CALL. RETURN-CODE is then not that of the program which was called.
+#[derive(Clone, Debug)]
+pub enum Returning {
+    /// What the program gives back goes into this. Without RETURNING in its header that is
+    /// its RETURN-CODE, if [`Rules::passes_integers`].
+    Item(Place),
+    /// RETURNING OMITTED or NOTHING.
+    Nothing,
+}
+
 /// What a program is called with. BY CONTENT is a copy, made before.
 #[derive(Clone, Debug)]
 pub struct Argument {
     pub place: Place,
+    pub passing: Passing,
     /// Where the record ends which it is in: the program which is called can
     /// go that far. Not set for parameters, which know it themselves.
     pub end: Option<usize>,
+}
+
+/// How a program gets an argument.
+#[derive(Clone, Debug)]
+pub enum Passing {
+    /// Also BY CONTENT.
+    Reference,
+    /// BY VALUE. The place has a copy, made before, and this is what it was made from. If
+    /// [`Rules::passes_integers`], a number there is an integer of 8 bytes.
+    Value(Operand),
+    /// OMITTED: the place has nothing in it.
+    Omitted,
 }
 
 #[derive(Clone, Debug)]
