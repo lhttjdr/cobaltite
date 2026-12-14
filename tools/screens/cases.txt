@@ -1,0 +1,1478 @@
+## p1
+@code DISPLAY 'AB' AT 0305. DISPLAY 'CD'.
+## p2
+@code DISPLAY 'AB' AT 0305. DISPLAY 'CD' NO ADVANCING.
+## p3
+@code DISPLAY 'AB' AT 0305. DISPLAY 'CD'. DISPLAY 'E' AT LINE 0 COL 0.
+## p4
+@code DISPLAY 'AB' AT 0305. DISPLAY 'C' NO ADVANCING. DISPLAY 'D' NO ADVANCING.
+## p5
+@code DISPLAY 'AB' AT 0305. DISPLAY 'C'. DISPLAY 'D' WITH HIGHLIGHT.
+## p6
+@code DISPLAY 'AB' AT 0305. DISPLAY 'C' UPON CRT.
+## p7
+@code DISPLAY 'x'. DISPLAY 'AB' AT 0305.
+## w1
+@code DISPLAY 'ABCDEF' AT 0378.
+## w2
+@code DISPLAY 'GHIJKL' AT 2578.
+## w3
+@code DISPLAY 'M' AT 2601.
+## w4
+@code DISPLAY 'N' AT 0199.
+## w5
+@code DISPLAY 'OO' AT LINE 0 COL 5.
+## w6
+@code DISPLAY 'OO' AT LINE 5 COL 0.
+## w7
+@code DISPLAY 'x' AT 0304. DISPLAY 'OO' AT LINE 0 COL 5.
+## w8
+@code DISPLAY 'x' AT 0304. DISPLAY 'OO' AT LINE 5 COL 0.
+## w9
+@code DISPLAY 'x' AT 0304. DISPLAY 'OO' AT 9901.
+## w10
+@code DISPLAY 'x' AT 0380. DISPLAY 'y' WITH HIGHLIGHT.
+## w11
+@code DISPLAY 'x' AT 2580. DISPLAY 'y' WITH HIGHLIGHT.
+## w12
+@code DISPLAY 'x' AT LINE -1 COL 3.
+## w13
+@code DISPLAY 'x' AT LINE 3 COL 81.
+## a1
+@code DISPLAY 'A' AT 0101 WITH HIGHLIGHT. DISPLAY 'A' AT 0103 WITH LOWLIGHT. DISPLAY 'A' AT 0105 WITH BLINK. DISPLAY 'A' AT 0107 WITH UNDERLINE.
+## a2
+@code DISPLAY 'A' AT 0109 WITH REVERSE-VIDEO. DISPLAY 'A' AT 0111 WITH OVERLINE. DISPLAY 'A' AT 0113 WITH BELL. DISPLAY 'A' AT 0115.
+## a3
+@code DISPLAY 'A' AT 0117 WITH FOREGROUND-COLOR 2. DISPLAY 'A' AT 0119 WITH BACKGROUND-COLOR 2. DISPLAY 'A' AT 0121 WITH FOREGROUND-COLOR 12 BACKGROUND-COLOR 1.
+## a4
+@code DISPLAY 'A' AT 0123 WITH HIGHLIGHT BLINK REVERSE-VIDEO UNDERLINE. DISPLAY 'A' AT 0125 WITH FOREGROUND-COLOR 0 BACKGROUND-COLOR 7. DISPLAY 'A' AT 0127 WITH BEEP.
+## a5
+@code DISPLAY 'A' AT 0101 WITH FOREGROUND-COLOR 8. DISPLAY 'A' AT 0103 WITH FOREGROUND-COLOR 15. DISPLAY 'A' AT 0105 WITH FOREGROUND-COLOR 16. DISPLAY 'A' AT 0107 WITH BACKGROUND-COLOR 9. DISPLAY 'A' AT 0109 BACKGROUND-COLOR 15.
+## a6
+@code DISPLAY 'A' AT 0101 WITH FOREGROUND-COLOR 4 LOWLIGHT. DISPLAY 'A' AT 0103 WITH FOREGROUND-COLOR 4 REVERSE-VIDEO BACKGROUND-COLOR 2. DISPLAY 'A' AT 0105 WITH BLANK LINE HIGHLIGHT.
+## a7
+@code DISPLAY 'ABC' AT 0101 WITH FOREGROUND-COLOR 4 BACKGROUND-COLOR 2. DISPLAY 'x' AT 0102. DISPLAY 'y' AT 0103 HIGHLIGHT.
+## e1
+@code DISPLAY 'ABCDEF' AT 0101. DISPLAY 'x' AT 0103 WITH ERASE LINE.
+## e2
+@code DISPLAY 'ABCDEF' AT 0101. DISPLAY 'ABCDEF' AT 0301. DISPLAY 'ABCDEF' AT 0401. DISPLAY 'y' AT 0303 WITH ERASE SCREEN.
+## e3
+@code DISPLAY 'ABCDEF' AT 0101. DISPLAY 'ABCDEF' AT 0301. DISPLAY 'y' AT 0303 WITH ERASE EOS BACKGROUND-COLOR 4.
+## e4
+@code DISPLAY 'ABCDEF' AT 0101. DISPLAY 'ABCDEF' AT 0301. DISPLAY 'y' AT 0303 WITH ERASE EOL BACKGROUND-COLOR 4 HIGHLIGHT.
+## e5
+@code DISPLAY 'ABCDEF' AT 0101. DISPLAY 'ABCDEF' AT 0301. DISPLAY 'y' AT 0303 WITH BLANK LINE REVERSE-VIDEO.
+## e6
+@code DISPLAY 'x' AT 0303 WITH BLANK SCREEN FOREGROUND-COLOR 6. DISPLAY 'GHI' AT 0401.
+## e7
+@code DISPLAY 'x' AT 0303 WITH BLANK SCREEN FOREGROUND-COLOR 6 BACKGROUND-COLOR 1. DISPLAY 'GHI' AT 0401. DISPLAY 'j' AT 0501 BLANK SCREEN.
+## e8
+@code DISPLAY 'x' AT 0303 WITH BLANK SCREEN FOREGROUND-COLOR 6 BACKGROUND-COLOR 1. DISPLAY 'GHI' AT 0402 ERASE EOL.
+## e9
+@code DISPLAY 'x' AT 0303 WITH BLANK SCREEN FOREGROUND-COLOR 6 BACKGROUND-COLOR 1. DISPLAY 'G' AT 0402 FOREGROUND-COLOR 4. DISPLAY 'H' AT 0404 BACKGROUND-COLOR 4. DISPLAY 'i' AT 0406 HIGHLIGHT.
+## f1
+@code DISPLAY 'ABCDEF' AT 0101. DISPLAY SPACE AT 0103.
+## f2
+@code DISPLAY 'ABCDEF' AT 0101. DISPLAY LOW-VALUE AT 0103.
+## f3
+@code DISPLAY 'ABCDEF' AT 0101. DISPLAY HIGH-VALUE AT 0103.
+## f4
+@code DISPLAY 'ABCDEF' AT 0101. DISPLAY X'0001' AT 0103.
+## f5
+@code DISPLAY 'ABCDEF' AT 0101. DISPLAY SPACE UPON CRT.
+## f6
+@code DISPLAY 'ABCDEF' AT 0101. DISPLAY ALL 'xy' AT 0103 SIZE 5.
+## f7
+@code DISPLAY 'ABCDEF' AT 0101. DISPLAY 'x' AT 0103 SIZE 3.
+## f8
+@code DISPLAY 'é' AT 0101. DISPLAY 'b' WITH HIGHLIGHT.
+## f9
+@code DISPLAY X'4109420A43' AT 0303. DISPLAY 'b' WITH HIGHLIGHT.
+## f10
+@code DISPLAY SPACES AT 0303 WITH SIZE 10 REVERSE-VIDEO.
+## n1
+@code DISPLAY A AT 0101. DISPLAY '|' UPON CRT.
+@data 01 A PIC S9(4) COMP VALUE -7.
+## n2
+@code DISPLAY A AT 0101. DISPLAY '|' HIGHLIGHT.
+@data 01 A PIC S9(4) COMP-3 VALUE -7.
+## n3
+@code DISPLAY A AT 0101. DISPLAY '|' HIGHLIGHT.
+@data 01 A COMP-1 VALUE -7.5.
+## n4
+@code DISPLAY A AT 0101. DISPLAY '|' HIGHLIGHT.
+@data 01 A PIC 9(5) COMP-5 VALUE 4276545.
+## n5
+@code DISPLAY A AT 0101. DISPLAY '|' HIGHLIGHT.
+@data 01 A PIC -(5)9 VALUE -42.
+## n6
+@code DISPLAY G AT 0101. DISPLAY '|' HIGHLIGHT.
+@data 01 G. 02 A PIC S99 VALUE -42. 02 B PIC X(3) VALUE 'b'. 02 FILLER PIC X(2) VALUE 'ff'.
+## n7
+@code DISPLAY A(2:2) AT 0101. DISPLAY '|' HIGHLIGHT. DISPLAY LENGTH OF A AT 0301. DISPLAY FUNCTION UPPER-CASE('q') AT 0401. DISPLAY FUNCTION MAX(1 2) AT 0501.
+@data 01 A PIC X(5) VALUE 'abcde'.
+## n8
+@code DISPLAY 5 AT 0101. DISPLAY 1.50 AT 0201. DISPLAY +5 AT 0301.
+## c1
+@code DISPLAY 'A'. DISPLAY 'B'. DISPLAY 'C' AT 0505. DISPLAY 'E'.
+@special CONSOLE IS CRT
+## c2
+@code DISPLAY 'A' 'B'. DISPLAY 'C'.
+@special CONSOLE IS CRT
+## x1
+@code DISPLAY 'x' AT 0304. DISPLAY 'yy' AT LINE 7 COL 81.
+## x2
+@code DISPLAY 'x' AT 0304. DISPLAY 'yy' AT LINE 26 COL 5.
+## x3
+@code DISPLAY 'x' AT 0304. DISPLAY 'yy' LINE 7.
+## x4
+@code DISPLAY 'x' AT 0304. DISPLAY 'yy' COL 7.
+## x5
+@code DISPLAY 'A' AT 0101 WITH FOREGROUND-COLOR 17. DISPLAY 'A' AT 0103 WITH BACKGROUND-COLOR 18. DISPLAY 'A' AT 0105 FOREGROUND-COLOR 4 LOWLIGHT. DISPLAY 'A' AT 0107 FOREGROUND-COLOR 12 LOWLIGHT. DISPLAY 'A' AT 0109 FOREGROUND-COLOR 4 REVERSE-VIDEO BACKGROUND-COLOR 2.
+## x6
+@code DISPLAY A AT 0303. DISPLAY 'b' HIGHLIGHT.
+@data 01 A PIC X(3) VALUE X'410142'.
+## x7
+@code DISPLAY A AT 0303. DISPLAY 'b' HIGHLIGHT.
+@data 01 A PIC X(3) VALUE X'410042'.
+## x8
+@code DISPLAY 'abc' AT 0303 SIZE 0. DISPLAY 'b' HIGHLIGHT.
+## x9
+@code DISPLAY 'abc' AT 0303 SIZE N. DISPLAY 'b' HIGHLIGHT.
+@data 01 N PIC 9 VALUE 2.
+## x10
+@code DISPLAY 'abcdef' AT 0101. ACCEPT A AT 0105. DISPLAY 'z' AT 0000.
+@data 01 A PIC X(3).
+@keys q{Enter}
+## x11
+@code DISPLAY 'abcdef' AT 0101. ACCEPT A AT 0105. DISPLAY 'z' AT LINE 0 COL 3.
+@data 01 A PIC X(3).
+@keys q{Enter}
+## s1
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys a|{Backspace}|abc|def{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'.
+## s2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys abcdef|{Left}|{Left}|X{Delete}|{Insert}Q|{Home}1|{End}2|{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'.
+## s3
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab|{End}|c|{Home}{Right}{Right}{Right}z|{Right}{Right}{Right}{Right}|{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'.
+## s4
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'.
+## s5
+@code ACCEPT A AT 0203 WITH UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Home}X|{End}Y|{Backspace}|{Enter}
+@data 01 A PIC X(5) VALUE 'vw'.
+## s6
+@code ACCEPT A AT 0203 WITH AUTO. DISPLAY '[' A ']' UPON SYSERR.
+@keys abcde|{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'.
+## s7
+@code ACCEPT A AT 0203 WITH SECURE. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab|{Backspace}|cd{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'.
+## s8
+@code ACCEPT A AT 0203 WITH NO ECHO. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab|{Backspace}|cd{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'.
+## s9
+@code ACCEPT A AT 0203 WITH REQUIRED. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}|ab{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'.
+## s10
+@code ACCEPT A AT 0203 WITH FULL. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}|ab{Enter}|cde{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'.
+## s11
+@code ACCEPT A AT 0203 WITH PROMPT. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'.
+## s12
+@code ACCEPT A AT 0203 WITH PROMPT CHARACTER IS '*'. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab|{Backspace}|{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'.
+## s13
+@code ACCEPT A AT 0203 WITH UPPER. DISPLAY '[' A ']' UPON SYSERR.
+@keys aB{Enter}
+@data 01 A PIC X(5).
+## s14
+@code ACCEPT A AT 0203 WITH LOWER HIGHLIGHT FOREGROUND-COLOR 3. DISPLAY '[' A ']' UPON SYSERR.
+@keys aB{Enter}
+@data 01 A PIC X(5).
+## s15
+@code ACCEPT A AT 0203 WITH SIZE 3. DISPLAY '[' A ']' UPON SYSERR.
+@keys abcdefgh|{Enter}
+@data 01 A PIC X(5).
+## s16
+@code ACCEPT A AT 0203 WITH SIZE 7. DISPLAY '[' A ']' UPON SYSERR.
+@keys abcdefgh|{Enter}
+@data 01 A PIC X(5).
+## s17
+@code ACCEPT A AT 0203 WITH BELL REVERSE-VIDEO UNDERLINE BLINK. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC X(5).
+## s18
+@code DISPLAY 'x' AT 0304. ACCEPT A. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## s19
+@code DISPLAY 'x' AT 0304. ACCEPT A WITH HIGHLIGHT. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## s20
+@code DISPLAY 'x' AT 0304. ACCEPT A AT LINE 5. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## s21
+@code DISPLAY 'x' AT 0304. ACCEPT A AT COL 5. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## s22
+@code DISPLAY 'x' AT 0304. ACCEPT A AT 0000. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## s23
+@code DISPLAY 'x' AT 0304. ACCEPT A AT 2601. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## s24
+@code ACCEPT A AT 0379. DISPLAY '[' A ']' UPON SYSERR.
+@keys abcde|{Enter}
+@data 01 A PIC X(5).
+## s25
+@code ACCEPT A AT 0303 WITH ERASE EOS. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## s26
+@code DISPLAY 'zzzzzzzzz' AT 0301. ACCEPT A AT 0303 WITH BLANK SCREEN. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## s27
+@code ACCEPT A AT 0303. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5) JUSTIFIED RIGHT.
+## s28
+@code ACCEPT A AT 0303. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}|cd{Enter}
+@data 01 A. 02 B PIC X(3). 02 C PIC X(3).
+## e1-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Home}|{End}|{Enter}
+@data 01 A PIC X(5) VALUE 'vw'.
+## e2-2
+@code ACCEPT A AT 0203 WITH UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {End}|{Home}|{Right}{Right}{Right}|{Enter}
+@data 01 A PIC X(5) VALUE 'vw'.
+## e3-2
+@code ACCEPT A AT 0203 WITH UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {End}|{Enter}
+@data 01 A PIC X(5) VALUE SPACES.
+## e4-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Left}{Left}|{Backspace}|{Delete}|{Delete}|{Delete}{Enter}
+@data 01 A PIC X(5) VALUE 'vw'.
+## e5-2
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Insert}X|{Right}Y|{Insert}Z|{Enter}
+@data 01 A PIC X(5) VALUE 'vw'.
+## e6-2
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {End}{Left}{Backspace}|{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'.
+## e7-2
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Backspace}|{End}{Delete}|{End}{Delete}{Delete}{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'.
+## e8-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys abcde{Backspace}|{Backspace}|x{Enter}
+@data 01 A PIC X(5).
+## e9-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{Tab}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## e10
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{BackTab}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## e11
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{Up}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## e12
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{Down}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## e13
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{PgUp}|{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## e14
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{Esc}|{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## e15
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{F3}|{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## e16
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC X(4).
+## e17
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' FUNCTION HEX-OF(ST) UPON SYSERR.
+@keys ab{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC X(3).
+## e18
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' FUNCTION HEX-OF(ST) UPON SYSERR.
+@keys ab{F3}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC X(3).
+## e19
+@code ACCEPT A AT 0203 AUTO. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys abcde
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## e20
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{PgUp}|{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+@env COB_SCREEN_EXCEPTIONS=Y
+## e21
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{Esc}|{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+@env COB_SCREEN_EXCEPTIONS=Y COB_SCREEN_ESC=Y
+## e22
+@code ACCEPT A AT 0203 ON EXCEPTION DISPLAY 'exc' UPON SYSERR NOT ON EXCEPTION DISPLAY 'ok' UPON SYSERR END-ACCEPT. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{F3}
+@data 01 A PIC X(5).
+## e23
+@code ACCEPT A AT 0203 ON EXCEPTION DISPLAY 'exc' UPON SYSERR NOT ON EXCEPTION DISPLAY 'ok' UPON SYSERR END-ACCEPT. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5).
+## e24
+@code ACCEPT A AT 0203 ON ESCAPE DISPLAY 'exc' UPON SYSERR NOT ON ESCAPE DISPLAY 'ok' UPON SYSERR END-ACCEPT. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{F3}
+@data 01 A PIC X(5).
+## e25
+@code ACCEPT A AT 0203. ACCEPT K FROM ESCAPE KEY. DISPLAY '[' A ']' K UPON SYSERR.
+@keys ab{F3}
+@data 01 A PIC X(5). 01 K PIC 9(4).
+## e26
+@code ACCEPT A AT 0203 TIMEOUT 2. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## e27
+@code ACCEPT A AT 0203 TIMEOUT 1 ON EXCEPTION DISPLAY 'exc' UPON SYSERR END-ACCEPT. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+@wait 2
+## e28
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{F12}|{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## e29
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{F15}|{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## e30
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' P UPON SYSERR.
+@keys ab{Enter}
+@special CURSOR IS P
+@data 01 A PIC X(5). 01 P PIC 9(4) VALUE 0205.
+## e31
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' P UPON SYSERR.
+@keys ab{Enter}
+@special CURSOR IS P
+@data 01 A PIC X(5). 01 P PIC 9(4) VALUE 0.
+## e32
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' P UPON SYSERR.
+@keys ab{Enter}
+@special CURSOR IS P
+@data 01 A PIC X(5). 01 P PIC 9(6) VALUE 002004.
+## e33
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' P UPON SYSERR.
+@keys ab{Enter}
+@special CURSOR IS P
+@data 01 A PIC X(5). 01 P PIC 9(4) VALUE 1005.
+## e34
+@code ACCEPT A AT 0203 WITH FULL. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5).
+## e35
+@code ACCEPT OMITTED. DISPLAY 'k' UPON SYSERR.
+@keys {Enter}|a{Enter}
+## e36
+@code DISPLAY 'q' AT 0202. ACCEPT A AT 0303. ACCEPT A AT 0000. DISPLAY 'v' AT LINE 0 COL 0.
+@keys ab{Enter}
+@data 01 A PIC X(5).
+## e22-2
+@code ACCEPT A AT 0203 ON EXCEPTION DISPLAY 'exc' UPON SYSERR NOT ON EXCEPTION DISPLAY 'ok' UPON SYSERR END-ACCEPT. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{F3}
+@data 01 A PIC X(5).
+## e23-2
+@code ACCEPT A AT 0203 ON EXCEPTION DISPLAY 'exc' UPON SYSERR NOT ON EXCEPTION DISPLAY 'ok' UPON SYSERR END-ACCEPT. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5).
+## e24-2
+@code ACCEPT A AT 0203 ON ESCAPE DISPLAY 'exc' UPON SYSERR NOT ON ESCAPE DISPLAY 'ok' UPON SYSERR END-ACCEPT. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{F3}
+@data 01 A PIC X(5).
+## e25-2
+@code ACCEPT A AT 0203. ACCEPT K FROM ESCAPE KEY. DISPLAY '[' A ']' K UPON SYSERR.
+@keys ab{F3}
+@data 01 A PIC X(5). 01 K PIC 9(4).
+## e26-2
+@code ACCEPT A AT 0203 TIMEOUT 2. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## e27-2
+@code ACCEPT A AT 0203 TIMEOUT 1 ON EXCEPTION DISPLAY 'exc' UPON SYSERR END-ACCEPT. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+@wait 2
+## e28-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{F12}|{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## e29-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{F15}|{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## e30-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' P UPON SYSERR.
+@keys ab{Enter}
+@special CURSOR IS P
+@data 01 A PIC X(5). 01 P PIC 9(4) VALUE 0205.
+## e31-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' P UPON SYSERR.
+@keys ab{Enter}
+@special CURSOR IS P
+@data 01 A PIC X(5). 01 P PIC 9(4) VALUE 0.
+## e32-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' P UPON SYSERR.
+@keys ab{Enter}
+@special CURSOR IS P
+@data 01 A PIC X(5). 01 P PIC 9(6) VALUE 002004.
+## e33-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' P UPON SYSERR.
+@keys ab{Enter}
+@special CURSOR IS P
+@data 01 A PIC X(5). 01 P PIC 9(4) VALUE 1005.
+## e34-2
+@code ACCEPT A AT 0203 WITH FULL. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5).
+## e35-2
+@code ACCEPT OMITTED. DISPLAY 'k' UPON SYSERR.
+@keys {Enter}|a{Enter}
+## e36-2
+@code DISPLAY 'q' AT 0202. ACCEPT A AT 0303. ACCEPT A AT 0000. DISPLAY 'v' AT LINE 0 COL 0.
+@keys ab{Enter}
+@data 01 A PIC X(5).
+## g1
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Home}|{Right}{Home}|{Home}|{Enter}
+@data 01 A PIC X(5) VALUE '  ab'.
+## g2
+@code ACCEPT A AT 0203 UPDATE. ACCEPT A AT 0303 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Insert}a{Enter}|{Home}b{Enter}
+@data 01 A PIC X(5) VALUE 'wxyz'.
+## g3
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{Up}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+@env COB_SCREEN_EXCEPTIONS=Y
+## g4
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{Left}{Left}{Left}{Home}{Right}{Right}{Right}{Right}{Right}{Right}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+@env COB_SCREEN_EXCEPTIONS=Y
+## g5
+@code ACCEPT A AT 0203 ON EXCEPTION DISPLAY 'exc' UPON SYSERR END-ACCEPT. ACCEPT K FROM ESCAPE KEY. DISPLAY '[' A ']' K UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5). 01 K PIC 9(4).
+## g6
+@code ACCEPT A AT 0203 ON EXCEPTION DISPLAY 'exc' UPON SYSERR END-ACCEPT. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Tab}
+@data 01 A PIC X(5).
+## g7
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys é{Enter}
+@data 01 A PIC X(5).
+## h1
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' P UPON SYSERR.
+@keys a|b|{Enter}
+@special CURSOR IS P
+@data 01 A PIC X(5) VALUE 'vwxyz'. 01 P PIC 9(4) VALUE 0205.
+## h2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' P UPON SYSERR.
+@keys a|b|{Home}c|{End}d|{Enter}
+@special CURSOR IS P
+@data 01 A PIC X(5) VALUE 'vwxyz'. 01 P PIC 9(4) VALUE 0205.
+## h3
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' P UPON SYSERR.
+@keys a{F2}
+@special CURSOR IS P
+@data 01 A PIC X(5) VALUE 'vwxyz'. 01 P PIC 9(4) VALUE 0303.
+## h4
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC S9(3) VALUE -42.
+## h5
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12{Backspace}{Enter}
+@data 01 A PIC 9(5).
+## h6
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Right}{Right}1{Enter}
+@data 01 A PIC 9(5).
+## h7
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1{Right}2{Enter}
+@data 01 A PIC 9(5).
+## h8
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Insert}12|{Home}3|{Enter}
+@data 01 A PIC 9(5).
+## h9
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Insert}9{Enter}
+@data 01 A PIC 9(5) VALUE 12.
+## h10
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Delete}{Delete}{Delete}9{Enter}
+@data 01 A PIC ZZ9.99 VALUE 12.5.
+## h11
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1{Enter}
+@data 01 A PIC ZZ9.99 VALUE 12.5.
+## h12
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{Down}|{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+@env COB_SCREEN_EXCEPTIONS=Y
+## h13
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{PgDn}|{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+@env COB_SCREEN_EXCEPTIONS=Y
+## h14
+@code ACCEPT A AT 0203. PERFORM P. STOP RUN. P. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{Tab}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+## h15
+@code ACCEPT A AT 0203 ON EXCEPTION PERFORM P NOT ON EXCEPTION PERFORM Q END-ACCEPT. GO TO R. P. DISPLAY 'exc' UPON SYSERR. Q. DISPLAY 'q' UPON SYSERR. R.
+@keys ab{Tab}
+@data 01 A PIC X(5).
+## h16
+@code ACCEPT A AT 0203 ON EXCEPTION PERFORM P NOT ON EXCEPTION PERFORM Q END-ACCEPT. GO TO R. P. DISPLAY 'exc' UPON SYSERR. Q. DISPLAY 'q' UPON SYSERR. R.
+@keys ab{F3}
+@data 01 A PIC X(5).
+## h17
+@code ACCEPT A AT 0203 ON EXCEPTION PERFORM P NOT ON EXCEPTION PERFORM Q END-ACCEPT. GO TO R. P. DISPLAY 'exc' UPON SYSERR. Q. DISPLAY 'q' UPON SYSERR. R.
+@keys ab{Enter}
+@data 01 A PIC X(5).
+## h18
+@code ACCEPT A AT 0203 TIMEOUT 1 ON EXCEPTION PERFORM P NOT ON EXCEPTION PERFORM Q END-ACCEPT. GO TO R. P. DISPLAY 'exc' ST UPON SYSERR. Q. DISPLAY 'q' A UPON SYSERR. R.
+@keys ab
+@special CRT STATUS IS ST
+@data 01 A PIC X(5) VALUE 'vw'. 01 ST PIC 9(4).
+@wait 2
+## h19
+@code ACCEPT A AT 0203 TIMEOUT 0 ON EXCEPTION PERFORM P NOT ON EXCEPTION PERFORM Q END-ACCEPT. GO TO R. P. DISPLAY 'exc' ST UPON SYSERR. Q. DISPLAY 'q' A UPON SYSERR. R.
+@keys a
+@special CRT STATUS IS ST
+@data 01 A PIC X(5) VALUE 'vw'. 01 ST PIC 9(4).
+## h20
+@code DISPLAY 'x' AT 0404. DISPLAY 'yy'. ACCEPT A. DISPLAY 'z' HIGHLIGHT. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5).
+## h21
+@code ACCEPT A AT 0303. ACCEPT A AT 0000. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}|c{Enter}
+@data 01 A PIC X(5).
+## h22
+@code ACCEPT A AT 0303. ACCEPT A AT LINE 0 COL 5. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}|c{Enter}
+@data 01 A PIC X(5).
+## h23
+@code ACCEPT A AT 0303. ACCEPT A AT LINE 7 COL 0. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}|c{Enter}
+@data 01 A PIC X(5).
+## h24
+@code ACCEPT A AT 0303 SECURE PROMPT. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5).
+## h25
+@code ACCEPT A AT 0303 SECURE UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5) VALUE 'xyz'.
+## h26
+@code ACCEPT A AT 0303 UPDATE PROMPT. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5) VALUE 'x z'.
+## h27
+@code ACCEPT A AT 0303 PROMPT. DISPLAY '[' A ']' UPON SYSERR.
+@keys a b{Enter}
+@data 01 A PIC X(5).
+## h28
+@code ACCEPT A AT 0303 PROMPT. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Right}{Right}b{Enter}
+@data 01 A PIC X(5).
+## h29
+@code ACCEPT A AT 0303 NO UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5) VALUE 'x z'.
+## h30
+@code ACCEPT A AT 2578. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5) VALUE 'x z'.
+## h31
+@code ACCEPT A AT 0303 TAB. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## h32
+@code ACCEPT A AT 0303 ZERO-FILL. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## h33
+@code ACCEPT A AT 0303 RIGHT-JUSTIFY. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## h34
+@code ACCEPT A AT 0303 LEFTLINE OVERLINE. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## h35
+@code ACCEPT A AT 0303 NO BELL. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## h36
+@code ACCEPT A AT 0303 GRID. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## h37
+@code ACCEPT A AT 0303 SCROLL UP 3. DISPLAY '[' A ']' UPON SYSERR.
+@keys abc{Enter}
+@data 01 A PIC X(5).
+## h38
+@code ACCEPT A AT 0303 BEFORE TIME 100. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1234{Enter}
+@data 01 A PIC X(5).
+## h39
+@code ACCEPT A LINE 2. DISPLAY '[' A ']' UPON SYSERR.
+@keys 2{Enter}
+@data 01 A PIC X(5).
+## h40
+@code ACCEPT A FROM CRT. DISPLAY '[' A ']' UPON SYSERR.
+@keys 2{Enter}
+@data 01 A PIC X(5).
+## h41
+@code ACCEPT A. DISPLAY '[' A ']' UPON SYSERR.
+@keys 2{Enter}
+@special CONSOLE IS CRT
+@data 01 A PIC X(5).
+## h42
+@code ACCEPT A AT 0303 DEFAULT 'q'. DISPLAY '[' A ']' UPON SYSERR.
+@keys 2{Enter}
+@data 01 A PIC X(5).
+## i1
+@code DISPLAY S.
+@data 01 A PIC X(5) VALUE 'abc'. 01 N PIC 9(3) VALUE 7.
+@screen 01 S. 05 VALUE 'Name' LINE 2 COLUMN 3. 05 PIC X(5) USING A LINE 2 COLUMN 10. 05 PIC ZZ9 FROM N LINE 3 COL 10. 05 PIC X(4) TO A LINE 4 COL 10. 05 VALUE 'end'.
+## i2
+@code ACCEPT S. DISPLAY '[' A ']' N UPON SYSERR.
+@keys xy|{Tab}|9|{Enter}
+@data 01 A PIC X(5) VALUE 'abc'. 01 N PIC 9(3) VALUE 7.
+@screen 01 S. 05 VALUE 'Name' LINE 2 COLUMN 3. 05 PIC X(5) USING A LINE 2 COLUMN 10. 05 PIC 999 USING N LINE 3 COL 10. 05 VALUE 'end'.
+## i3
+@code DISPLAY S. ACCEPT S. DISPLAY '[' A ']' N UPON SYSERR.
+@keys xy|{Tab}|9|{Enter}
+@data 01 A PIC X(5) VALUE 'abc'. 01 N PIC 9(3) VALUE 7.
+@screen 01 S. 05 VALUE 'Name' LINE 2 COLUMN 3. 05 PIC X(5) USING A LINE 2 COLUMN 10. 05 PIC 999 USING N LINE 3 COL 10. 05 VALUE 'end'.
+## i4
+@code DISPLAY S. ACCEPT S. DISPLAY '[' A ']' '[' B ']' UPON SYSERR.
+@keys {Tab}{Tab}|{BackTab}|{Up}|{Down}|{Right}{Right}{Right}{Right}{Right}|{Left}|{Enter}
+@data 01 A PIC X(3) VALUE 'abc'. 01 B PIC X(3) VALUE 'xyz'. 01 C PIC X(3).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COLUMN 10. 05 PIC X(3) USING B LINE 3 COL 10. 05 PIC X(3) USING C LINE 3 COL 20.
+## i5
+@code DISPLAY S. ACCEPT S. DISPLAY '[' A ']' '[' B ']' UPON SYSERR.
+@keys xyz|12{Enter}
+@data 01 A PIC X(3) VALUE 'abc'. 01 B PIC X(3) VALUE 'xyz'.
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COLUMN 10 AUTO. 05 PIC X(3) TO B LINE 3 COL 10 AUTO.
+## i6
+@code DISPLAY S. ACCEPT S. DISPLAY '[' A ']' '[' B ']' ST UPON SYSERR.
+@keys xyz1|12|3
+@special CRT STATUS IS ST
+@data 01 A PIC X(3) VALUE 'abc'. 01 B PIC X(3) VALUE 'xyz'. 01 ST PIC 9(4).
+@screen 01 S AUTO. 05 PIC X(3) USING A LINE 2 COLUMN 10. 05 PIC X(3) TO B LINE 3 COL 10.
+## i7
+@code DISPLAY 'qqqqqq' AT 0101. DISPLAY S.
+@screen 01 S. 05 BLANK SCREEN. 05 VALUE 'a' LINE 2 COL 3 HIGHLIGHT. 05 VALUE 'b' LINE 2 COL 5 FOREGROUND-COLOR 2. 05 VALUE 'c' LINE 2 COL 7 REVERSE-VIDEO. 05 VALUE 'd' LINE 2 COL 9 BACKGROUND-COLOR 4.
+## i8
+@code DISPLAY S.
+@screen 01 S FOREGROUND-COLOR 3 BACKGROUND-COLOR 1. 05 BLANK SCREEN. 05 VALUE 'a' LINE 2 COL 3 HIGHLIGHT. 05 VALUE 'b' LINE 2 COL 5 FOREGROUND-COLOR 2. 05 G UNDERLINE. 10 VALUE 'c' LINE 2 COL 7. 10 VALUE 'd' LINE 2 COL 9 BACKGROUND-COLOR 4.
+## i9
+@code DISPLAY S.
+@screen 01 S. 05 VALUE 'a' LINE 2 COL 3. 05 VALUE 'b'. 05 VALUE 'c' LINE PLUS 1. 05 VALUE 'd' COL PLUS 3. 05 VALUE 'e' COL 9. 05 VALUE 'f' LINE + 2 COL 4. 05 VALUE 'g' LINE 9. 05 VALUE 'h' COL + 1. 05 VALUE 'i' LINE MINUS 1 COL 2.
+## i10
+@code DISPLAY S AT 0505.
+@screen 01 S. 05 VALUE 'a' LINE 2 COL 3. 05 VALUE 'b'.
+## i11
+@code DISPLAY S LINE 5 COL 5.
+@screen 01 S. 05 VALUE 'a'. 05 VALUE 'b' LINE 2 COL 3.
+## i12
+@code DISPLAY 'x' AT 0505. DISPLAY S. DISPLAY 'z' HIGHLIGHT.
+@screen 01 S. 05 VALUE 'a'. 05 VALUE 'bb' COL 5.
+## i13
+@code DISPLAY S.
+@data 01 A PIC S9(3)V99 VALUE -12.5. 01 B PIC S9(4) COMP VALUE -7. 01 C PIC X(3) VALUE 'abc'.
+@screen 01 S. 05 PIC -(4)9.99 FROM A LINE 1 COL 1. 05 PIC S9(4) FROM B LINE 2 COL 1. 05 PIC 9(3)V99 FROM A LINE 3 COL 1. 05 PIC X(5) FROM C LINE 4 COL 1 JUSTIFIED RIGHT. 05 PIC 9(4) FROM B LINE 5 COL 1 BLANK WHEN ZERO. 05 PIC X(2) FROM C LINE 6 COL 1. 05 PIC X(5) FROM 'lit' LINE 7 COL 1.
+## i14
+@code DISPLAY S.
+@data 01 A PIC S9(3) VALUE -12.
+@screen 01 S. 05 PIC S9(3) FROM A LINE 1 COL 1 SIGN LEADING SEPARATE. 05 PIC S9(3) SIGN TRAILING SEPARATE FROM A LINE 2 COL 1. 05 PIC S9(3) FROM A LINE 3 COL 1. 05 PIC +++9 FROM A LINE 4 COL 1.
+## i15
+@code DISPLAY 'zzzzzzzzzz' AT 0201. DISPLAY 'zzzzzzzzzz' AT 0301. DISPLAY 'zzzzzzzzzz' AT 0401. DISPLAY S.
+@screen 01 S. 05 VALUE 'a' LINE 2 COL 3 BLANK LINE. 05 VALUE 'b' LINE 3 COL 3 ERASE EOL. 05 VALUE 'c' LINE 4 COL 3 ERASE EOS. 05 VALUE 'd' LINE 5 COL 3 BELL.
+## i16
+@code ACCEPT S. DISPLAY '[' A ']' '[' B ']' UPON SYSERR.
+@keys 1|{Tab}|{Enter}
+@data 01 A PIC X(3) VALUE 'abc'. 01 B PIC X(3) VALUE 'xyz'.
+@screen 01 S. 05 PIC X(3) TO A LINE 2 COLUMN 10 SECURE. 05 PIC X(3) USING B LINE 3 COL 10 SECURE.
+## i17
+@code ACCEPT S. DISPLAY '[' A ']' '[' B ']' UPON SYSERR.
+@keys {Enter}|a|{Enter}|bcd|{Enter}
+@data 01 A PIC X(3). 01 B PIC X(3).
+@screen 01 S. 05 PIC X(3) TO A LINE 2 COLUMN 10 REQUIRED. 05 PIC X(3) TO B LINE 3 COL 10 FULL.
+## i18
+@code ACCEPT S. DISPLAY '[' A ']' '[' B ']' UPON SYSERR.
+@keys {Tab}|a{Tab}|b{Tab}|{Enter}
+@data 01 A PIC X(3). 01 B PIC X(3).
+@screen 01 S. 05 PIC X(3) TO A LINE 2 COLUMN 10 REQUIRED. 05 PIC X(3) TO B LINE 3 COL 10 FULL.
+## i19
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys a|{Enter}
+@data 01 A PIC X(3).
+@screen 01 S. 05 PIC X(3) TO A LINE 2 COLUMN 10 PROMPT. 05 PIC X(3) USING A LINE 3 COLUMN 10 PROMPT CHARACTER '*'. 05 PIC X(3) USING A LINE 4 COL 10 NO UPDATE.
+## i20
+@code ACCEPT S. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys a|{F4}
+@special CRT STATUS IS ST
+@data 01 A PIC X(3) VALUE 'q'. 01 ST PIC 9(4).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COLUMN 10.
+## i21
+@code ACCEPT S. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys a|{Esc}|{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(3) VALUE 'q'. 01 ST PIC 9(4).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COLUMN 10.
+## i22
+@code ACCEPT S. DISPLAY '[' A ']' '[' B ']' ST UPON SYSERR.
+@keys {Tab}a|{PgUp}
+@special CRT STATUS IS ST
+@data 01 A PIC X(3) VALUE 'q'. 01 B PIC X(3). 01 ST PIC 9(4).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COLUMN 10. 05 PIC X(3) USING B LINE 3 COLUMN 10.
+@env COB_SCREEN_EXCEPTIONS=Y COB_SCREEN_ESC=Y
+## i23
+@code ACCEPT S. DISPLAY '[' A ']' '[' B ']' ST UPON SYSERR.
+@keys {Up}|{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(3) VALUE 'q'. 01 B PIC X(3). 01 ST PIC 9(4).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COLUMN 10. 05 PIC X(3) USING B LINE 3 COLUMN 10.
+@env COB_SCREEN_EXCEPTIONS=Y
+## i24
+@code ACCEPT S. DISPLAY '[' A ']' '[' B ']' P UPON SYSERR.
+@keys a|{Enter}
+@special CURSOR IS P
+@data 01 A PIC X(3) VALUE 'q'. 01 B PIC X(3). 01 P PIC 9(4) VALUE 0310.
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COLUMN 10. 05 PIC X(3) USING B LINE 3 COLUMN 10.
+## j1
+@code DISPLAY 'zzzzzzzz' AT 0201. DISPLAY 'zzzzzzzz' AT 0301. DISPLAY 'zzzzzzzz' AT 0401. DISPLAY S.
+@data 01 A PIC X(3) VALUE 'abc'.
+@screen 01 S. 05 PIC X(3) TO A LINE 2 COL 2. 05 PIC X(3) USING A LINE 3 COL 2 SECURE. 05 PIC 9(3) TO A LINE 4 COL 2. 05 PIC X(3) FROM A LINE 5 COL 2 PROMPT.
+## j2
+@code DISPLAY S.
+@screen 01 S. 05 BLANK SCREEN FOREGROUND-COLOR 3 BACKGROUND-COLOR 1. 05 VALUE 'a' LINE 2 COL 3. 05 VALUE 'b' LINE 2 COL 5 FOREGROUND-COLOR 2.
+## j3
+@code ACCEPT S.
+@keys {BackTab}|{Up}|{Tab}|{Up}|{Down}|{Down}|{Down}|{Down}|{Enter}
+@data 01 A PIC X(3). 01 B PIC X(3).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 2. 05 PIC X(3) USING A LINE 2 COL 12. 05 PIC X(3) USING B LINE 4 COL 2. 05 PIC X(3) USING B LINE 4 COL 12.
+## j4
+@code ACCEPT S. DISPLAY '[' A ']' '[' B ']' UPON SYSERR.
+@keys a|{Backspace}|abcd|{Backspace}|{Home}|{End}|{Home}{Right}{Delete}|{Insert}X|{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'. 01 B PIC X(3).
+@screen 01 S. 05 PIC X(5) USING A LINE 2 COL 2. 05 PIC X(3) USING B LINE 2 COL 12.
+## j5
+@code ACCEPT S. DISPLAY '[' A ']' '[' B ']' UPON SYSERR.
+@keys {Backspace}|{Tab}{Backspace}|{Left}|{Left}|{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'. 01 B PIC X(3) VALUE 'pqr'.
+@screen 01 S. 05 PIC X(5) USING A LINE 2 COL 2. 05 PIC X(3) USING B LINE 2 COL 12.
+## j6
+@code ACCEPT S. DISPLAY '[' A ']' '[' B ']' UPON SYSERR.
+@keys abcdef|g|{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'. 01 B PIC X(3) VALUE 'pqr'.
+@screen 01 S. 05 PIC X(5) USING A LINE 2 COL 2. 05 PIC X(3) USING B LINE 2 COL 12.
+## j7
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1|.|x|-|{Enter}
+@data 01 A PIC 9(5) VALUE 42.
+@screen 01 S. 05 PIC 9(5) USING A LINE 2 COL 2.
+## j8
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12|{Enter}
+@data 01 A PIC 9(5) VALUE 42.
+@screen 01 S. 05 PIC 9(5) TO A LINE 2 COL 2.
+## j9
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12|.|5|-|{Enter}
+@data 01 A PIC S9(3)V99 VALUE -42.
+@screen 01 S. 05 PIC -(3)9.99 USING A LINE 2 COL 2.
+## j10
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC S9(3)V99 VALUE -42.
+@screen 01 S. 05 PIC -(3)9.99 USING A LINE 2 COL 2.
+## j11
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC S9(3)V99 VALUE -42.
+@screen 01 S. 05 PIC S9(3)V99 USING A LINE 2 COL 2.
+## j12
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys -123{Enter}|5-{Enter}
+@data 01 A PIC S9(3) VALUE -42.
+@screen 01 S. 05 PIC S9(3) TO A LINE 2 COL 2 SIGN LEADING SEPARATE.
+## j13
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC S9(3) VALUE -42.
+@screen 01 S. 05 PIC S9(3) USING A LINE 2 COL 2 SIGN LEADING SEPARATE.
+## j14
+@code ACCEPT S. DISPLAY '[' A ']' '[' B ']' UPON SYSERR.
+@keys {Enter}|abc{Enter}|{Tab}{Enter}|d{Enter}
+@data 01 A PIC X(3). 01 B PIC 9(3).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 2 FULL. 05 PIC 9(3) USING B LINE 3 COL 2 REQUIRED.
+## j15
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}|c{Enter}
+@data 01 A PIC X(3).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 2 FULL.
+## j16
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys a{Enter}
+@data 01 A PIC X(3).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 2 PROMPT '.'. 05 PIC X(3) USING A LINE 3 COL 2 PROMPT CHARACTER IS '*'. 05 PIC X(3) USING A LINE 4 COL 2 UPPER HIGHLIGHT.
+## j17
+@code ACCEPT S. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{Esc}
+@special CRT STATUS IS ST
+@data 01 A PIC X(3). 01 ST PIC 9(4).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 2.
+@env COB_SCREEN_EXCEPTIONS=Y COB_SCREEN_ESC=Y
+@wait 2
+## j18
+@code ACCEPT S. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab{Esc}|c|{Enter}|{Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+@screen 01 S. 05 PIC X(5) USING A LINE 2 COL 2.
+@wait 2
+## j19
+@code ACCEPT S TIMEOUT 1. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys ab
+@special CRT STATUS IS ST
+@data 01 A PIC X(5). 01 ST PIC 9(4).
+@screen 01 S. 05 PIC X(5) USING A LINE 2 COL 2.
+@wait 2
+## j20
+@code ACCEPT S ON EXCEPTION DISPLAY 'exc' UPON SYSERR NOT ON EXCEPTION DISPLAY 'ok' UPON SYSERR END-ACCEPT. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{F1}
+@data 01 A PIC X(5).
+@screen 01 S. 05 PIC X(5) USING A LINE 2 COL 2.
+## j21
+@code ACCEPT S AT 0505. DISPLAY '[' A ']' UPON SYSERR. DISPLAY 'z' HIGHLIGHT.
+@keys ab{Enter}
+@data 01 A PIC X(5).
+@screen 01 S. 05 VALUE 'n'. 05 PIC X(5) USING A LINE 2 COL 2.
+## j22
+@code DISPLAY G.
+@screen 01 S. 05 VALUE 'n' LINE 2 COL 3. 05 G. 10 VALUE 'm' LINE 4 COL 4. 10 VALUE 'o' COL + 2. 05 VALUE 'p'.
+## j23
+@code DISPLAY G.
+@screen 01 S. 05 VALUE 'n' LINE 2 COL 3. 05 G. 10 VALUE 'm'. 10 VALUE 'o' LINE + 2. 05 VALUE 'p'.
+## j24
+@code DISPLAY S.
+@data 01 T. 02 A PIC X(2) OCCURS 3 VALUE 'xy'.
+@screen 01 S. 05 PIC X(2) USING A OCCURS 3 LINE 2 COL + 2.
+## j25
+@code DISPLAY 'abcdefghij' AT 0201. ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC X(3) VALUE 'xy'.
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 2 HIGHLIGHT. 05 PIC X(3) FROM A LINE 2 COL 6.
+## j26
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC X(3) VALUE 'xy'.
+@screen 01 S. 05 PIC X(3) FROM A LINE 2 COL 6.
+## j27
+@code DISPLAY S HIGHLIGHT.
+@screen 01 S. 05 VALUE 'n' LINE 2 COL 3.
+## j28
+@code DISPLAY S UPON CRT. DISPLAY T.
+@screen 01 S. 05 VALUE 'n' LINE 2 COL 3. 01 T. 05 VALUE 'abc' LINE 2 COL 79. 05 VALUE 'd' LINE 26 COL 1. 05 VALUE 'e' LINE 5 COL 81.
+## j29
+@code ACCEPT S. DISPLAY P UPON SYSERR.
+@keys {Tab}{Right}x{Enter}
+@special CURSOR IS P
+@data 01 A PIC X(3) VALUE 'q'. 01 B PIC X(3). 01 P PIC 9(4) VALUE 0311.
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COLUMN 10. 05 PIC X(3) USING B LINE 3 COLUMN 10.
+## j30
+@code ACCEPT S. DISPLAY '[' B ']' P UPON SYSERR.
+@keys x|{Enter}
+@special CURSOR IS P
+@data 01 A PIC X(3) VALUE 'q'. 01 B PIC X(3). 01 P PIC 9(4) VALUE 0311.
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COLUMN 10. 05 PIC X(3) USING B LINE 3 COLUMN 10.
+## j31
+@code ACCEPT S. DISPLAY '[' B ']' P UPON SYSERR.
+@keys x|{Enter}
+@special CURSOR IS P
+@data 01 A PIC X(3) VALUE 'q'. 01 B PIC X(3). 01 P PIC 9(4) VALUE 0303.
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COLUMN 10. 05 PIC X(3) USING B LINE 3 COLUMN 10.
+## k1
+@code ACCEPT S.
+@keys {Up}|{Up}|{Up}|{Up}|{Up}
+@data 01 A PIC X(3). 01 B PIC X(3).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 2. 05 PIC X(3) USING A LINE 2 COL 12. 05 PIC X(3) USING B LINE 4 COL 2. 05 PIC X(3) USING B LINE 4 COL 12. 05 PIC X(3) USING B LINE 6 COL 2. 05 PIC X(3) USING B LINE 6 COL 12.
+## k2
+@code ACCEPT S.
+@keys {Tab}{Tab}{Tab}{Up}|{Down}|{Down}|{Down}|{Down}
+@data 01 A PIC X(3). 01 B PIC X(3).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 2. 05 PIC X(3) USING A LINE 2 COL 12. 05 PIC X(3) USING B LINE 4 COL 2. 05 PIC X(3) USING B LINE 4 COL 12. 05 PIC X(3) USING B LINE 6 COL 2. 05 PIC X(3) USING B LINE 6 COL 12.
+## k3
+@code ACCEPT S.
+@keys {Tab}{Down}|{Tab}{Tab}{Tab}{Up}|{Tab}{Tab}{Tab}{Down}
+@data 01 A PIC X(3). 01 B PIC X(3).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 2. 05 PIC X(3) USING A LINE 2 COL 12. 05 PIC X(3) USING B LINE 4 COL 2. 05 PIC X(3) USING B LINE 4 COL 12. 05 PIC X(3) USING B LINE 6 COL 2. 05 PIC X(3) USING B LINE 6 COL 12.
+## k4
+@code ACCEPT S.
+@keys {Up}|{Up}|{Down}
+@data 01 A PIC X(3). 01 B PIC X(3).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 2. 05 PIC X(3) USING B LINE 4 COL 2.
+## k5
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys a b|{Enter}
+@data 01 A PIC X(5).
+@screen 01 S. 05 PIC X(5) USING A LINE 2 COL 2.
+## k6
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Right}{Right}b|{Enter}
+@data 01 A PIC X(5).
+@screen 01 S. 05 PIC X(5) USING A LINE 2 COL 2.
+## k7
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1|2|.|5|{Enter}
+@data 01 A PIC 9(3)V99 VALUE 0.
+@screen 01 S. 05 PIC ZZ9.99 USING A LINE 2 COL 2.
+## k8
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1|{Enter}
+@data 01 A PIC 9(3)V99 VALUE 0.
+@screen 01 S. 05 PIC ZZ9.99 USING A LINE 2 COL 2.
+## k9
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 123456|{Enter}
+@data 01 A PIC 9(3)V99 VALUE 0.
+@screen 01 S. 05 PIC ZZ9.99 USING A LINE 2 COL 2.
+## k10
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12{Tab}|{Enter}
+@data 01 A PIC 9(5) VALUE 0.
+@screen 01 S. 05 PIC ZZZZ9 USING A LINE 2 COL 2. 05 PIC X USING A(1:1) LINE 3 COL 2.
+## k11
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 123{Enter}
+@data 01 A PIC 9(5) VALUE 0.
+@screen 01 S. 05 PIC ZZZZ9 TO A LINE 2 COL 2.
+## k12
+@code ACCEPT S. DISPLAY '[' B ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC X(3) VALUE 'abc'. 01 B PIC X(3) VALUE 'xyz'.
+@screen 01 S. 05 PIC X(3) FROM A TO B LINE 2 COL 2.
+## k13
+@code ACCEPT S. MOVE 'qqq' TO B. ACCEPT S. DISPLAY '[' B ']' UPON SYSERR.
+@keys ab{Enter}|{Enter}
+@data 01 B PIC X(3) VALUE 'xyz'.
+@screen 01 S. 05 PIC X(3) TO B LINE 2 COL 2.
+## k14
+@code DISPLAY S. ACCEPT S. DISPLAY 'done' UPON SYSERR.
+@data 01 A PIC X(3) VALUE 'xy'.
+@screen 01 S. 05 PIC X(3) FROM A LINE 2 COL 6.
+## k15
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12{Backspace}|{Backspace}|{Enter}
+@data 01 A PIC 9(5) VALUE 34567.
+@screen 01 S. 05 PIC 9(5) USING A LINE 2 COL 2.
+## k16
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Delete}|{Enter}
+@data 01 A PIC 9(5) VALUE 34567.
+@screen 01 S. 05 PIC 9(5) USING A LINE 2 COL 2.
+## k17
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Insert}1|{Enter}
+@data 01 A PIC 9(5) VALUE 34567.
+@screen 01 S. 05 PIC 9(5) USING A LINE 2 COL 2.
+## k18
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Insert}1|{Enter}
+@data 01 A PIC X(5) VALUE 'abc'.
+@screen 01 S. 05 PIC X(5) USING A LINE 2 COL 2.
+## k19
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab|{Left}c|{Enter}
+@data 01 A PIC X(5) VALUE 'abc'.
+@screen 01 S. 05 PIC X(5) USING A LINE 2 COL 2 SECURE.
+## k20
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab|{Backspace}|{Enter}
+@data 01 A PIC X(5) VALUE 'abc'.
+@screen 01 S. 05 PIC X(5) TO A LINE 2 COL 2 NO ECHO.
+## k21
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1.5{Enter}
+@data 01 A PIC 9(3)V99 VALUE 0.
+@screen 01 S. 05 PIC 9(3)V99 USING A LINE 2 COL 2.
+## k22
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5).
+@screen 01 S. 05 PIC X(5) TO A LINE 2 COL 2 JUSTIFIED RIGHT.
+## k23
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1a{Enter}
+@data 01 A PIC X(5).
+@screen 01 S. 05 PIC A(5) TO A LINE 2 COL 2.
+## k24
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12ab{Enter}
+@data 01 A PIC X(5) VALUE 'wxyz'.
+@screen 01 S. 05 PIC XX/XX USING A LINE 2 COL 2.
+## k25
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 5{Enter}
+@data 01 A PIC X(5) VALUE 'wxyz'.
+@screen 01 S. 05 PIC 9(3) TO A LINE 2 COL 2.
+## k26
+@code ACCEPT S. DISPLAY 'q' AT 0000. ACCEPT A AT 0000. DISPLAY 'r' AT 0000.
+@keys ab{Enter}|x|{Enter}
+@data 01 A PIC X(5).
+@screen 01 S. 05 PIC X(5) TO A LINE 3 COL 3.
+## k27
+@code DISPLAY S. DISPLAY 'q' AT 0000. DISPLAY 'r' AT LINE 0 COL 2.
+@data 01 A PIC X(5).
+@screen 01 S. 05 PIC X(5) TO A LINE 3 COL 3.
+## k28
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys a|b|{Enter}
+@data 01 A PIC X(5).
+@screen 01 S. 05 PIC X(5) TO A LINE 3 COL 3 AUTO UNDERLINE FOREGROUND-COLOR 3. 05 VALUE 'n' LINE 4 COL 2 BLINK. 05 PIC X(3) FROM A LINE 5 COL 3 REVERSE-VIDEO.
+## k29
+@code ACCEPT G. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5). 01 B PIC X(5).
+@screen 01 S. 05 VALUE 'n' LINE 2 COL 2. 05 PIC X(5) USING B. 05 G. 10 VALUE 'm' LINE 4 COL 4. 10 PIC X(5) USING A COL + 2. 05 VALUE 'p'.
+## k30
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12{Enter}
+@data 01 A PIC 9(4).
+@screen 01 S. 05 PIC 9(4) TO A LINE 2 COL 2 BLANK WHEN ZERO.
+## l1
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12|{Enter}
+@data 01 A PIC 9(3)V99 VALUE 0.
+@screen 01 S. 05 PIC 9(3)V99 USING A LINE 2 COL 2.
+## l2
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12345|{Enter}
+@data 01 A PIC 9(3)V99 VALUE 0.
+@screen 01 S. 05 PIC 9(3)V99 USING A LINE 2 COL 2.
+## l3
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12|{Enter}
+@data 01 A PIC 9(3)V99 VALUE 0.
+@screen 01 S. 05 PIC 9(3)V99 TO A LINE 2 COL 2.
+## l4
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1|.|{Enter}
+@data 01 A PIC 9(3)V99 VALUE 0.
+@screen 01 S. 05 PIC ZZ9.99 USING A LINE 2 COL 2.
+## l5
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12|.|{Enter}
+@data 01 A PIC 9(3)V99 VALUE 0.
+@screen 01 S. 05 PIC ZZ9.99 USING A LINE 2 COL 2.
+## l6
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys .|5|6|7|{Enter}
+@data 01 A PIC 9(3)V99 VALUE 12.34.
+@screen 01 S. 05 PIC ZZ9.99 USING A LINE 2 COL 2.
+## l7
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Delete}|{Delete}|7{Backspace}|{Enter}
+@data 01 A PIC 9(3)V99 VALUE 12.34.
+@screen 01 S. 05 PIC ZZ9.99 USING A LINE 2 COL 2.
+## l8
+@code ACCEPT S. DISPLAY '[' A ']' '[' B ']' UPON SYSERR.
+@keys 12|{Tab}|3|{Enter}
+@data 01 A PIC 9(3) VALUE 0. 01 B PIC 9(3) VALUE 0.
+@screen 01 S. 05 PIC 9(3) USING A LINE 2 COL 2 BLANK WHEN ZERO. 05 PIC 9(3) USING B LINE 3 COL 2 BLANK WHEN ZERO.
+## l9
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Insert}1|2|3|4|{Enter}
+@data 01 A PIC 9(3) VALUE 0.
+@screen 01 S. 05 PIC 9(3) USING A LINE 2 COL 2.
+## l10
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1234|{Enter}
+@data 01 A PIC 9(6) VALUE 0.
+@screen 01 S. 05 PIC ZZ,ZZ9 USING A LINE 2 COL 2.
+## l11
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC 9(6) VALUE 1234.
+@screen 01 S. 05 PIC ZZ,ZZ9 USING A LINE 2 COL 2.
+## l12
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC 9(8) VALUE 12345678.
+@screen 01 S. 05 PIC 99/99/9999 USING A LINE 2 COL 2.
+## l13
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 01022024|{Enter}
+@data 01 A PIC 9(8) VALUE 12345678.
+@screen 01 S. 05 PIC 99/99/9999 USING A LINE 2 COL 2.
+## l14
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys   5|{Enter}
+@data 01 A PIC 9(3) VALUE 0.
+@screen 01 S. 05 PIC ZZ9 USING A LINE 2 COL 2.
+## l15
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 5 {Enter}
+@data 01 A PIC 9(3) VALUE 0.
+@screen 01 S. 05 PIC 999 USING A LINE 2 COL 2.
+## l16
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 5+{Enter}
+@data 01 A PIC 9(3) VALUE 0.
+@screen 01 S. 05 PIC 999 USING A LINE 2 COL 2.
+## l17
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys -5{Enter}
+@data 01 A PIC S9(3) VALUE 0.
+@screen 01 S. 05 PIC S999 USING A LINE 2 COL 2.
+## l18
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 5{Enter}
+@data 01 A PIC S9(3) VALUE 0.
+@screen 01 S. 05 PIC S999 USING A LINE 2 COL 2.
+## l19
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 5-{Enter}|5{Enter}
+@data 01 A PIC S9(3) VALUE 0.
+@screen 01 S. 05 PIC --9 USING A LINE 2 COL 2.
+## l20
+@code ACCEPT S. DISPLAY '[' A ']' ST UPON SYSERR.
+@keys {Enter}
+@special CRT STATUS IS ST
+@data 01 A PIC X(3) VALUE 'xy'. 01 ST PIC 9(4) VALUE 77.
+@screen 01 S. 05 PIC X(3) FROM A LINE 2 COL 6.
+## l21
+@code ACCEPT S. DISPLAY 'zzzzzzzzzz' AT 0201. DISPLAY S.
+@keys ab{Enter}
+@data 01 A PIC X(3) VALUE 'xy'.
+@screen 01 S. 05 PIC X(3) TO A LINE 2 COL 6.
+## l22
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys a{Home}{F1}
+@data 01 A PIC X(3) VALUE 'xy'. 01 B PIC 9(3) VALUE 12.
+@screen 01 S. 05 PIC X(3) TO A LINE 2 COL 6 REQUIRED. 05 PIC ZZ9 USING B LINE 3 COL 6. 05 PIC X(3) USING A LINE 4 COL 6 REQUIRED.
+## l23
+@code ACCEPT S. DISPLAY '[' B ']' UPON SYSERR.
+@keys 9{F1}
+@data 01 B PIC 9(3) VALUE 2.
+@screen 01 S. 05 PIC ZZ9 USING B LINE 3 COL 6.
+## l24
+@code ACCEPT S. DISPLAY '[' B ']' UPON SYSERR.
+@keys 9{Enter}
+@data 01 B PIC 9(3) VALUE 2.
+@screen 01 S. 05 PIC ZZ9 USING B LINE 3 COL 6.
+## l25
+@code ACCEPT S. DISPLAY '[' G ']' UPON SYSERR.
+@keys a{Tab}b{Enter}
+@data 01 G. 02 A PIC X(3) VALUE 'xy'. 02 C PIC X(3) VALUE 'q'.
+@screen 01 S. 05 PIC X(6) USING G LINE 3 COL 6. 05 USING A LINE 4 COL 6. 05 FROM C LINE 5 COL 6.
+## l26
+@code ACCEPT S AUTO. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab|cd{Enter}
+@data 01 A PIC X(2) VALUE 'xy'.
+@screen 01 S. 05 PIC X(2) USING A LINE 3 COL 6. 05 PIC X(2) USING A LINE 4 COL 6.
+## l27
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1|{Enter}
+@data 01 A PIC X(2) VALUE 'xy'.
+@screen 01 S LINE 3 COL 5. 05 VALUE 'a'. 05 PIC X(2) USING A COL 10. 05 VALUE 'b' LINE 2. 05 PIC X(5) VALUE 'c' LINE + 1. 05 VALUE 'd'.
+## l28
+@code DISPLAY S.
+@screen 01 S. 05 PIC X(5) VALUE 'c' LINE 2 COL 2. 05 VALUE 'd'. 05 VALUE 12 LINE 3 COL 2. 05 VALUE SPACE LINE 4 COL 2. 05 VALUE ALL '-' LINE 5 COL 2 SIZE 10. 05 VALUE 'e'. 05 LINE 6 COL 3 'f'.
+## l29
+@code DISPLAY S.
+@screen 01 S. 05 PIC X(5) VALUE ALL '-' LINE 2 COL 2. 05 VALUE 'e'. 05 LINE 6 COL 3 'f'. 05 PIC X(4) FROM SPACES LINE 7 COL 1 REVERSE-VIDEO. 05 VALUE 'g'.
+## l30
+@code DISPLAY S.
+@screen 01 S. 05 VALUE 'a' LINE 2 COL 2. 05 G LINE 4. 10 VALUE 'b' COL 3. 10 VALUE 'c' LINE + 1. 05 VALUE 'd' COL 10.
+## n1-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12|{Enter}
+@data 01 A PIC 9(5) VALUE 42.
+## n2-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12|x|3456|7|{Enter}
+@data 01 A PIC 9(5) VALUE 42.
+## n3-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12.5|{Enter}
+@data 01 A PIC 9(3)V99 VALUE 42.
+## n4-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys -12.5|{Enter}
+@data 01 A PIC S9(3)V99 VALUE 42.
+## n5-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 125-|{Enter}
+@data 01 A PIC S9(5) VALUE 42.
+## n6-2
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC 9(5) VALUE 42.
+## n7-2
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC 9(5) VALUE 42.
+## n8-2
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Backspace}|1|{End}|{Backspace}|{Delete}|{Enter}
+@data 01 A PIC 9(5) VALUE 12345.
+## n9
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12|{Backspace}|{Left}{Delete}|{Enter}
+@data 01 A PIC 9(5) VALUE 12345.
+## n10
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12.5|{Enter}
+@data 01 A PIC ZZ9.99.
+## n11
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1234567|{Enter}
+@data 01 A PIC ZZ9.99 VALUE 3.5.
+## n12
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC ZZ9.99 VALUE 3.5.
+## n13
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12|{Enter}
+@data 01 A PIC S9(4) COMP VALUE 5.
+## n14
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12|{Enter}
+@data 01 A PIC S9(4) COMP VALUE 5.
+## n15
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12|{Enter}
+@data 01 A PIC S9(5) COMP-3 VALUE 5.
+## n16
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1.5|{Enter}
+@data 01 A COMP-2 VALUE 5.
+## n17
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys -12|{Enter}
+@data 01 A PIC S9(3) SIGN LEADING SEPARATE VALUE 5.
+## n18
+@code ACCEPT A AT 0203 PROMPT. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12|{Enter}
+@data 01 A PIC 9(5) VALUE 42.
+## n19
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1 2|{Enter}
+@data 01 A PIC 9(5) VALUE 42.
+## n20
+@code ACCEPT A AT 0203 AUTO. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12345
+@data 01 A PIC 9(5) VALUE 42.
+## n21
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12345|{Enter}
+@data 01 A PIC 9(3)V99 VALUE 42.
+## n22
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1234{Enter}
+@data 01 A PIC 9(3)V99 VALUE 42.
+## n23
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12,5{Enter}
+@special DECIMAL-POINT IS COMMA
+@data 01 A PIC 9(3)V99 VALUE 42.
+## n24
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1a{Enter}
+@data 01 A PIC AAA.
+## n25
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12ab{Enter}
+@data 01 A PIC XX/XX.
+## n26
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 123{Enter}
+@data 01 A PIC 9(5) BLANK ZERO.
+## n27
+@code ACCEPT A AT 0203 SIZE 3. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12{Enter}
+@data 01 A PIC 9(5).
+## n28
+@code ACCEPT A(2:3) AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(5) VALUE 'vwxyz'.
+## n29
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 2512{Enter}
+@data 01 A PIC S99V99.
+## n30
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 5-{Enter}
+@data 01 A PIC S999 .
+## n31
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 5+{Enter}
+@data 01 A PIC 999 .
+## q1
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC X(2) VALUE 'xy'. 01 B PIC X(2) VALUE 'b1'. 01 C PIC X(2) VALUE 'c1'.
+@screen 01 S. 05 PIC X(2) FROM B TO A LINE 3 COL 6. 05 PIC X(2) FROM C TO A LINE 4 COL 6.
+## q2
+@code ACCEPT S ON EXCEPTION PERFORM P NOT ON EXCEPTION PERFORM Q END-ACCEPT. GO TO R. P. DISPLAY 'exc' UPON SYSERR. Q. DISPLAY 'q' UPON SYSERR. R.
+@keys {Enter}
+@data 01 A PIC X(3) VALUE 'xy'.
+@screen 01 S. 05 PIC X(3) FROM A LINE 2 COL 6.
+## q3
+@code DISPLAY 'zzz' AT 0101. ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC X(3) VALUE 'xy'.
+@screen 01 S. 05 BLANK SCREEN. 05 VALUE 'a' LINE 2 COL 1 BELL. 05 PIC X(3) USING A LINE 2 COL 6 BELL REVERSE-VIDEO ERASE EOL.
+## q4
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys 12{Enter}|{Home}1{Enter}
+@data 01 A PIC 9(3) VALUE 5.
+@screen 01 S. 05 PIC ZZ9 USING A LINE 2 COL 6 FULL. 05 PIC 9(3) USING A LINE 3 COL 6 FULL.
+## q5
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC 9(3) VALUE 5.
+@screen 01 S. 05 PIC ZZ9 USING A LINE 2 COL 6 REQUIRED.
+## q6
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys aB{Enter}
+@data 01 A PIC X(4) VALUE 'q'.
+@screen 01 S. 05 PIC X(4) USING A LINE 2 COL 6 UPPER.
+## q7
+@code ACCEPT S. DISPLAY '[' A ']' UPON SYSERR.
+@keys aB{Enter}
+@data 01 A PIC X(4) VALUE 'q'.
+@screen 01 S. 05 PIC X(4) USING A LINE 2 COL 79.
+## q8
+@code DISPLAY S.
+@data 01 A PIC X(4) VALUE 'q'. 01 N PIC 99 VALUE 4. 01 G. 02 G1 PIC X(2) VALUE 'g1'. 02 G2 PIC 9 VALUE 3.
+@screen 01 S. 05 PIC X(4) FROM 12 LINE N COL 6. 05 FROM G LINE N COL N. 05 FROM A COL + N. 05 PIC 9(3) FROM A LINE 7 COL 1.
+## q9
+@code DISPLAY S.
+@data 01 A PIC X(3) VALUE 'q'.
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 6 LOWLIGHT. 05 VALUE 'x' LINE 2 COL 10 FOREGROUND-COLOR 12. 05 VALUE 'x' LINE 2 COL 12 BACKGROUND-COLOR 12. 05 VALUE 'x' LINE 2 COL 14 OVERLINE. 05 VALUE 'x' LINE 2 COL 16 BLANK LINE.
+## q10
+@code ACCEPT S. ACCEPT K FROM ESCAPE KEY. DISPLAY '[' A ']' K UPON SYSERR.
+@keys ab{F2}
+@data 01 A PIC X(3) VALUE 'q'. 01 K PIC 9(4).
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 6.
+## q11
+@code DISPLAY 'x' AT 0707. ACCEPT S. DISPLAY 'p'. ACCEPT A. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab{Enter}
+@data 01 A PIC X(3) VALUE 'q'.
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 6.
+## q12
+@code DISPLAY S. DISPLAY ' ' UPON CRT. DISPLAY 'z' LINE 3 COL 3 ERASE EOS. DISPLAY S.
+@screen 01 S. 05 VALUE 'a' LINE 4 COL 3.
+## q13
+@code ACCEPT A AT 0203. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1234|{Enter}
+@data 01 A PIC 99/99.
+## q14
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys 1234|{Enter}
+@data 01 A PIC 9(3)V99 VALUE 12.34.
+## q15
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC 9(3)V99 VALUE 12.34.
+## q16
+@code ACCEPT A AT 0203 UPDATE. DISPLAY '[' A ']' UPON SYSERR.
+@keys {Enter}
+@data 01 A PIC Z,ZZ9.99- VALUE -1012.34.
+## q17
+@code ACCEPT S AT LINE 4 COL 5. DISPLAY 'q' AT 0000. DISPLAY '[' A ']' P UPON SYSERR.
+@keys {F1}
+@special CURSOR IS P
+@data 01 A PIC X(3) VALUE 'q'. 01 P PIC 9(6) VALUE 5.
+@screen 01 S. 05 PIC X(3) USING A LINE 2 COL 6.
+## q18
+@code ACCEPT S. MOVE 'zz' TO A. DISPLAY S.
+@keys ab{Enter}
+@data 01 A PIC X(5) VALUE 'q'.
+@screen 01 S. 05 PIC X(5) USING A LINE 2 COL 6.
+## q19
+@code DISPLAY S.
+@data 01 A PIC X(5) VALUE X'6100620063'.
+@screen 01 S. 05 PIC X(5) USING A LINE 2 COL 6.

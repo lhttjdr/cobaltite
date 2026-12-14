@@ -56,7 +56,7 @@ def stages(keys):
         for m in re.finditer(r"\{([^}]+)\}|([^{]+)", stage.strip(" ")):
             name = (m[1] or "").lower()
             if m[2]:
-                out.append(["-l", m[2]])
+                out.append(["-l", "--", m[2]])
             elif name == "space":
                 out.append(["-l", " "])
             elif re.fullmatch(r"f\d+", name):
@@ -165,6 +165,12 @@ class Terminal:
                 break
         return before
 
+    def started(self):
+        """Waits until the program uses the screen, or has ended."""
+        end = time.time() + 30
+        while time.time() < end and self.tmux("display-message", "-p", "#{alternate_on}#{pane_dead}").strip() in ("0", "00"):
+            time.sleep(0.05)
+
     def bells(self):
         with open(self.folder + "/raw", "rb") as f:
             return f.read().count(b"\x07")
@@ -188,6 +194,7 @@ def measure(case, flags):
         settings = "LC_ALL=C.UTF-8 COB_EXIT_WAIT=0 " + c.get("env", "")
         terminal = Terminal(folder, "ulimit -f 100000; cd %s; env %s timeout --foreground 60 ./T 2>errors" % (folder, settings))
         try:
+            terminal.started()
             seen = 0
             for i, keys in enumerate([None, *stages(c.get("keys", ""))]):
                 for k in keys or []:
@@ -202,6 +209,8 @@ def measure(case, flags):
             terminal.close()
         with open(folder + "/errors", "rb") as f:
             text = f.read().decode("utf-8", "replace")
+        # That is how it was stopped here.
+        text = text.split("\nhangup (signal)")[0].rstrip("\n")
         if text:
             out += ["---"] + [">" + l for l in text.rstrip("\n").split("\n")]
         return out
@@ -212,7 +221,7 @@ def main():
     wanted = sys.argv[2:]
     chosen = [c for c in cases(sys.argv[1]) if not wanted or c[0] in wanted]
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
-        for lines in pool.map(lambda c: measure(c, []), chosen):
+        for lines in pool.map(lambda c: measure(c, os.environ.get("COBC_FLAGS", "").split()), chosen):
             print("\n".join(lines), flush=True)
 
 
