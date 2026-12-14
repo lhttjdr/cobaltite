@@ -105,6 +105,8 @@ fn extracted(program: &str, text: &str, dialect: &str) -> String {
             Some(b'*') if matches!(program, "IX207A" | "IX208A") && is_part_of_record(line) => {
                 format!("{} {}", &line[..6], &line[7..])
             }
+            // Such a picture has no digit, and cobc refuses it. The other programs have PIC 9.
+            _ if program == "IX110A" && line.contains(" STATUS-TEST-10 ") => line.replace(" PIC P ", " PIC 9 "),
             _ => line.to_string(),
         };
         // The letter before the number tells whether the file is needed later.
