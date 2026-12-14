@@ -11,11 +11,12 @@ mod files;
 mod sorting;
 mod functions;
 mod outside;
+mod pointers;
 mod screens;
 mod sql;
 mod strings;
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::fmt;
 use std::io::{self, BufRead, Write};
@@ -33,6 +34,7 @@ use cobaltite_runtime::{
 
 pub use communication::moment;
 pub use described::Described;
+use pointers::Callable;
 pub use screens::Terminal;
 pub use sql::Statement;
 
@@ -129,12 +131,12 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
         }
     }
     let loaded = programs.iter().map(|_| None).collect();
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new() };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
-    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default() };
+    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -191,6 +193,8 @@ struct Frame<'a> {
     /// It was not called, but only executes this GLOBAL declarative for a
     /// program in it.
     declarative: Option<ProcedureId>,
+    /// What was made for this call, and is gone after it.
+    copies: Vec<Range<usize>>,
 }
 
 /// Of the last operation which can fail.
@@ -238,6 +242,7 @@ struct Machine<'a> {
     /// Whether it had zero to the power of zero, for GnuCOBOL.
     zero_power: Cell<bool>,
     sql: sql::Session,
+    addresses: RefCell<pointers::Addresses>,
     mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
     /// The terminal of a CD for input and output, by the program and which of its
     /// CDs it is, after the first statement.
@@ -405,14 +410,31 @@ impl<'a> Machine<'a> {
             Area::External(n) => return Ok((loaded(self.current.program).externals[n], None)),
             Area::Parameter(n) => (self.current.program, n),
             Area::OuterParameter(up, n) => (self.outer(up), n),
+            Area::Based(n) => return self.based(self.current.program, n),
+            Area::OuterBased(up, n) => return self.based(self.outer(up), n),
         };
-        let mut frames = std::iter::once(&self.current).chain(self.callers.iter().rev());
-        match frames.find(|f| f.program == id).and_then(|f| f.parameters.get(n)).and_then(Option::as_ref) {
+        match self.parameter(id, n) {
+            Some(p) if *p == pointers::GONE => {
+                Err(Problem::Text(format!("{} is used, but its storage is gone", self.programs[id].parameters[n])))
+            }
             Some(p) => Ok((p.start, Some(p.end))),
             None => {
                 let name = &self.programs[id].parameters[n];
                 Err(Problem::Text(format!("{name} is used, but the program was called without it")))
             }
+        }
+    }
+
+    fn parameter(&self, program: usize, n: usize) -> Option<&Range<usize>> {
+        let mut frames = std::iter::once(&self.current).chain(self.callers.iter().rev());
+        frames.find(|f| f.program == program)?.parameters.get(n)?.as_ref()
+    }
+
+    fn parameter_is_missing(&self, area: Area) -> bool {
+        match area {
+            Area::Parameter(n) => self.parameter(self.current.program, n).is_none(),
+            Area::OuterParameter(up, n) => self.parameter(self.outer(up), n).is_none(),
+            _ => false,
         }
     }
 
@@ -467,21 +489,29 @@ impl<'a> Machine<'a> {
         then: BlockId,
         otherwise: Option<BlockId>,
     ) -> Result1<BlockId> {
-        let name = self.name_of_program(program)?;
-        let Some(id) = self.find(&name)? else {
-            if self.described.is_some() && self.call_described(&name, arguments, returning)? {
-                return Ok(then);
+        let id = match self.callable(program)? {
+            Callable::Program(id) => id,
+            Callable::Described(name) => {
+                if self.described.is_some() && self.call_described(&name, arguments, returning)? {
+                    return Ok(then);
+                }
+                return otherwise.ok_or_else(|| Problem::Text(format!("there is no program {name:?}")));
             }
-            return otherwise.ok_or_else(|| Problem::Text(format!("there is no program {name:?}")));
         };
         if self.is_active(id) {
+            let name = &self.programs[id].name;
             return Err(Problem::Text(format!("{name} is called again before it came back, but it is not RECURSIVE")));
         }
         self.check_returning(&self.programs[id], returning)?;
         let parameters = self.parameters_for(id, arguments)?;
         let base = self.load(id)?;
-        let frame = Frame { program: id, base, parameters, returning, performs: Vec::new(), then, declarative: None };
+        let copies = match self.programs.iter().any(|p| p.uses_pointers) {
+            true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect::<Result1<_>>()?,
+            false => Vec::new(),
+        };
+        let frame = Frame { program: id, base, parameters, returning, performs: Vec::new(), then, declarative: None, copies };
         self.callers.push(std::mem::replace(&mut self.current, frame));
+        self.tell_addresses()?;
         Ok(self.programs[id].entry)
     }
 
@@ -510,6 +540,8 @@ impl<'a> Machine<'a> {
         for (i, a) in arguments.iter().enumerate() {
             let range = match a.passing {
                 Passing::Omitted => None,
+                // For GnuCOBOL this is the same.
+                _ if self.rules().has_gnucobol_pointers && a.place.address == 0 && self.has_no_address(a.place.area) => None,
                 _ => Some(self.argument_range(a)?),
             };
             let text = |how: &str, wants: &str| {
@@ -535,6 +567,7 @@ impl<'a> Machine<'a> {
             (Kind::Number(a), Kind::Number(b)) => is_little(a).zip(is_little(b)).map(|(a, b)| a == b),
             (Kind::Text, Kind::Text | Kind::RightText) | (Kind::National, Kind::National | Kind::RightNational) => Some(true),
             (Kind::Floating(a), Kind::Floating(b)) => (a == b).then_some(true),
+            (Kind::Pointer(a), Kind::Pointer(b)) => (a == b).then_some(true),
             _ => None,
         };
         let Some(has_order) = has_order.filter(|_| to.size == a.place.size || is_shorter) else {
@@ -580,6 +613,12 @@ impl<'a> Machine<'a> {
                 self.memory.copy_within(code, to.start);
             }
         }
+        for part in &self.programs[left.program].local {
+            self.forget(left.base + part.start..left.base + part.end);
+        }
+        for copy in left.copies {
+            self.forget(copy);
+        }
         if self.programs[left.program].is_initial {
             self.unload(left.program)?;
         }
@@ -593,7 +632,9 @@ impl<'a> Machine<'a> {
         }
         if let Some(l) = self.loaded[id].as_mut().filter(|l| !l.is_cancelled) {
             l.is_cancelled = true;
+            let base = l.base;
             self.close_files(id)?;
+            self.forget(base..base + self.programs[id].memory.len());
         }
         for i in 0..self.programs.len() {
             if self.programs[i].parent == Some(id) {
@@ -666,7 +707,7 @@ impl<'a> Machine<'a> {
                     let (base, _) = self.area_of(Area::Outer(outer))?;
                     let around = self.callers.iter().rev().find(|f| f.program == program);
                     let parameters = around.map_or(Vec::new(), |f| f.parameters.clone());
-                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last) };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new() };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
                     first
                 }
@@ -770,6 +811,10 @@ impl<'a> Machine<'a> {
                 let out = if *to_errors { &mut self.errors } else { &mut self.out };
                 out.write_all(&text)?;
             }
+            Operation::Point { to, at } => self.point(to, at)?,
+            Operation::PointBy { pointer, by } => self.point_by(pointer, by)?,
+            Operation::Allocate { size, first, pieces, to } => self.allocate(size, first.as_ref(), pieces, to)?,
+            Operation::Free { pointer } => self.free(pointer)?,
             Operation::Switch { number, on } => self.switches[*number as usize] = Some(*on),
             Operation::Pause { text } => self.pause(text)?,
             Operation::Accept { to, from } => self.accept(to, *from)?,
@@ -833,6 +878,7 @@ impl<'a> Machine<'a> {
                     let name = self.name_of_program(p)?;
                     if let Some(id) = self.find(&name)? {
                         self.unload(id)?;
+                        self.forget_program(id);
                     }
                 }
             }
@@ -943,7 +989,24 @@ impl<'a> Machine<'a> {
     /// The bytes of a place.
     fn range(&self, place: &Place) -> Result1<Range<usize>> {
         let (start, end) = self.area_of(place.area)?;
-        let mut address = start + place.address;
+        let (offset, size) = self.within(place)?;
+        let address = start + offset;
+        if let Some(end) = end.filter(|&end| address + size > end) {
+            let (last, all) = (offset + size, end - start);
+            let text = match place.area {
+                Area::Based(_) | Area::OuterBased(..) => {
+                    format!("{} goes up to byte {last}, but there are only {all} bytes from the address of its record on", place.name)
+                }
+                _ => format!("{} goes up to byte {last}, but the program was called with something of {all} bytes", place.name),
+            };
+            return Err(Problem::Text(text));
+        }
+        Ok(address..address + size)
+    }
+
+    /// Where in its area a place starts, and how many bytes it has.
+    fn within(&self, place: &Place) -> Result1<(usize, usize)> {
+        let mut address = place.address;
         for (i, s) in place.subscripts.iter().enumerate() {
             let n = self.evaluate(&s.value)?.to_integer();
             let Some(n) = n.filter(|&n| n >= 1 && n <= s.max as i128) else {
@@ -968,16 +1031,7 @@ impl<'a> Machine<'a> {
             address += range.start;
             size = range.len();
         }
-        if let Some(end) = end.filter(|&end| address + size > end) {
-            let text = format!(
-                "{} goes up to byte {}, but the program was called with something of {} bytes",
-                place.name,
-                address + size - start,
-                end - start
-            );
-            return Err(Problem::Text(text));
-        }
-        Ok(address..address + size)
+        Ok((address, size))
     }
 
     /// The bytes which are not there, as the tables have fewer occurrences than they can have.
@@ -1158,6 +1212,7 @@ impl<'a> Machine<'a> {
                 let (x, y) = (self.settled(a)?, self.settled(b)?);
                 relation.holds(compare(self.source(x.as_ref().unwrap_or(a))?, self.source(y.as_ref().unwrap_or(b))?, self.collation())?)
             }
+            Condition::Addresses(a, relation, b) => relation.holds(self.address(a)?.cmp(&self.address(b)?)),
             Condition::Class(p, class) => class_test(&p.kind, &self.memory[self.range(p)?], *class),
             Condition::Characters(p, all) => self.memory[self.range(p)?].iter().all(|b| all.contains(b)),
             Condition::Switch(number, on) => self.switch(*number)? == *on,

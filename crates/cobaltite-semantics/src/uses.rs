@@ -42,7 +42,7 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
     let mut found: Vec<Vec<Use>> = model.programs.iter().map(|_| Vec::new()).collect();
     let mut files = HashMap::new();
     for id in 0..model.programs.len() {
-        Finder::new(model, id, &mut found, &mut files).run();
+        Finder::new(model, id, &mut found, &mut files, options).run();
     }
     let complete: Vec<bool> = model.programs.iter().map(|p| p.flow.complete && p.gaps.is_empty()).collect();
     let all_complete = complete.iter().all(|&c| c);
@@ -103,6 +103,7 @@ struct Finder<'a> {
     found: &'a mut Vec<Vec<Use>>,
     /// Also of the programs before this one, which may contain it.
     files: &'a mut HashMap<(ProgramId, usize), OfFile>,
+    options: &'a Options,
     behind: Behind,
     references: HashMap<*const Tree, &'a Outcome>,
     /// The same, as there can be several names in a token of HTML.
@@ -131,6 +132,7 @@ impl<'a> Finder<'a> {
         id: ProgramId,
         found: &'a mut Vec<Vec<Use>>,
         files: &'a mut HashMap<(ProgramId, usize), OfFile>,
+        options: &'a Options,
     ) -> Finder<'a> {
         let p = &model.programs[id];
         let references = p.references.iter().map(|r| (Rc::as_ptr(&r.node), &r.outcome)).collect();
@@ -153,7 +155,7 @@ impl<'a> Finder<'a> {
                 arguments.extend(argument.name.as_ref().map(|n| (Rc::as_ptr(n), (c, a))));
             }
         }
-        Finder { model, id, found, files, behind: Behind::default(), references, by_name, steps, rounds, opened, arguments }
+        Finder { model, id, found, files, options, behind: Behind::default(), references, by_name, steps, rounds, opened, arguments }
     }
 
     fn run(&mut self) {
@@ -321,12 +323,13 @@ impl<'a> Finder<'a> {
             true => s.children().into_iter().filter(|c| c.name().is_some_and(|n| RECEIVING.contains(&n))).collect(),
             false => vec![sending],
         };
+        let has_pointers = self.options.rules.run.has_gnucobol_pointers == Some(true);
         let mut out: Vec<(ItemId, Access)> = Vec::new();
         for other in others {
             let Target { program, definition: Definition::Item(i) } = self.first_reference(&other)? else { return None };
             let (own, its) = (&self.model.programs[t.program], &self.model.programs[program]);
             let mut pairs = Vec::new();
-            correspond((own, group), (its, i), is_move, &mut pairs);
+            correspond((own, group), (its, i), (is_move, has_pointers), &mut pairs);
             for (item, _) in pairs {
                 let access = match (is_sending, is_move) {
                     (true, _) => Access::Read,
@@ -535,15 +538,17 @@ fn is_corresponding(path: &[Rc<Tree>]) -> bool {
 /// The items in the first group which correspond to those in the second one:
 /// with the same name, and those of the groups they are in up to these. Of
 /// the two at least one is not a group; for arithmetic both are numbers. Each
-/// with the other one, in the order of the first group.
-pub fn correspond(own: (&Program, ItemId), its: (&Program, ItemId), is_move: bool, out: &mut Vec<(ItemId, ItemId)>) {
+/// with the other one, in the order of the first group. Pointers only take part if
+/// `has_pointers`.
+pub fn correspond(own: (&Program, ItemId), its: (&Program, ItemId), (is_move, has_pointers): (bool, bool), out: &mut Vec<(ItemId, ItemId)>) {
     let takes_part = |p: &Program, i: ItemId| {
         let x = &p.items[i];
         x.name.is_some()
             && x.redefines.is_none()
             && x.occurs.is_none()
             && x.renames.is_none()
-            && !matches!(x.usage, Usage::Index | Usage::Pointer | Usage::ProcedurePointer | Usage::ObjectReference)
+            && !matches!(x.usage, Usage::Index | Usage::ObjectReference)
+            && (has_pointers || !x.usage.is_pointer())
     };
     for &a in own.0.items[own.1].children.iter().filter(|&&a| takes_part(own.0, a)) {
         let x = &own.0.items[a];
@@ -553,7 +558,7 @@ pub fn correspond(own: (&Program, ItemId), its: (&Program, ItemId), is_move: boo
                 continue;
             }
             match (x.is_group(), y.is_group()) {
-                (true, true) => correspond((own.0, a), (its.0, b), is_move, out),
+                (true, true) => correspond((own.0, a), (its.0, b), (is_move, has_pointers), out),
                 (false, false) if is_move || is_number(x) && is_number(y) => out.push((a, b)),
                 (true, false) | (false, true) if is_move => out.push((a, b)),
                 _ => {}

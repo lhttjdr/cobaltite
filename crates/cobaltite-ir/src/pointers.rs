@@ -1,0 +1,483 @@
+//! Pointers: ADDRESS OF, SET, ALLOCATE and FREE.
+//!
+//! A record of the LINKAGE SECTION whose address is set, and a BASED one, is wherever the
+//! [`Based::pointer`] for it says. That is also what ADDRESS OF has as a special register. If
+//! the record is a parameter, a call sets it.
+
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_runtime::{Kind, Pointer};
+use cobaltite_semantics as sem;
+use sem::{Definition, ItemId, ProgramId, Section, Target, Usage};
+
+use crate::lower::Lowerer;
+use crate::operands::{decimals, shape, Value};
+use crate::statements::check_move;
+use crate::syntax::{below, error, only, parts, text_of, unsupported, upper, Result};
+use crate::*;
+
+type Part = crate::syntax::Part;
+
+/// A record which is where a pointer says.
+#[derive(Clone, Debug)]
+pub struct Based {
+    pub name: String,
+    /// In the program's own data.
+    pub pointer: Place,
+    /// Which of the parameters it is. A call makes the pointer have its address.
+    pub parameter: Option<usize>,
+}
+
+/// What a pointer is set to, or compared with.
+#[derive(Clone, Debug)]
+pub enum Address {
+    Null,
+    /// What a pointer has in it.
+    In(Place),
+    /// Where something is. It can be something without an address.
+    Of(Place),
+    /// Where a program starts, which has this name.
+    Program(Operand),
+}
+
+/// The records of which a statement of any program has the address, or sets it.
+pub(crate) fn addressed(model: &sem::Model) -> HashSet<(ProgramId, ItemId)> {
+    let mut out = HashSet::new();
+    for p in &model.programs {
+        let mut names = Vec::new();
+        with_address(&p.node, &mut names);
+        let names: HashSet<*const Tree> = names.iter().filter_map(|n| below(n, "dataName")).map(|n| Rc::as_ptr(&n)).collect();
+        for r in p.references.iter().filter(|r| names.contains(&Rc::as_ptr(&r.node))) {
+            if let sem::Outcome::Resolved(Target { program, definition: Definition::Item(i) }) = r.outcome {
+                out.insert((program, model.programs[program].record_of(i)));
+            }
+        }
+    }
+    out
+}
+
+fn with_address(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+    match node.name().unwrap_or_default() {
+        "addressOf" | "dataAddressIdentifier" => out.push(node.clone()),
+        "allocateStatement" => out.extend(node.child_named("qualifiedDataName")),
+        _ => {}
+    }
+    node.children().iter().filter(|c| c.is_node()).for_each(|c| with_address(c, out));
+}
+
+/// NULL and NULLS.
+pub(crate) fn is_null(node: &Tree) -> bool {
+    matches!(upper(node).as_str(), "NULL" | "NULLS")
+}
+
+pub(crate) fn pointer_in(place: &Place) -> Option<Pointer> {
+    if let Kind::Pointer(p) = &*place.kind { Some(*p) } else { None }
+}
+
+/// What of data a pointer is to, or whether it is one to a program. NULL is both.
+fn is_of_program(address: &Address) -> Option<bool> {
+    match address {
+        Address::Null => None,
+        Address::In(p) => pointer_in(p).map(|p| p.of_program),
+        Address::Of(_) => Some(false),
+        Address::Program(_) => Some(true),
+    }
+}
+
+impl Lowerer<'_> {
+    /// Whether an item is a pointer, and to what.
+    pub fn pointer_usage(&self, usage: &Usage) -> Option<Pointer> {
+        let of_program = match usage {
+            Usage::Pointer => false,
+            Usage::ProcedurePointer => true,
+            Usage::Other(u) => match u.as_str() {
+                "POINTER-32" => false,
+                u if u.starts_with("FUNCTION-POINTER") || u.starts_with("PROGRAM-POINTER") => true,
+                _ => return None,
+            },
+            _ => return None,
+        };
+        Some(Pointer { is_little: self.rules.has_gnucobol_pointers, of_program })
+    }
+
+    pub fn needs_pointers(&self, node: &Tree) -> Result<()> {
+        self.uses_pointers.set(true);
+        self.needs("run.pointers", node)
+    }
+
+    /// For a pointer to data.
+    fn pointer(&mut self, name: &str) -> Result<Place> {
+        let node = &self.program.node;
+        let Some(size) = self.address_size() else { return error(node, "the length of addresses is not known") };
+        let pointer = Pointer { is_little: self.rules.has_gnucobol_pointers, of_program: false };
+        Ok(Place { kind: Rc::new(Kind::Pointer(pointer)), ..self.temporary(name, size) })
+    }
+
+    /// A record which is where a pointer says. Gives its area.
+    pub fn based_record(&mut self, id: ItemId, parameter: Option<usize>) -> Result<Area> {
+        let node = &self.program.items[id].node;
+        self.needs_pointers(node)?;
+        let name = self.program.items[id].name.clone().unwrap_or_else(|| "FILLER".into());
+        let pointer = self.pointer(&format!("ADDRESS OF {name}"))?;
+        self.based.push(Based { name, pointer, parameter });
+        Ok(Area::Based(self.based.len() - 1))
+    }
+
+    pub fn is_based(&self, id: ItemId) -> bool {
+        self.program.items[id].node.has_child("basedClause")
+    }
+
+    /// The special register ADDRESS OF for a record whose address can be set. `node` has
+    /// the name of it.
+    fn register_of(&self, node: &Rc<Tree>) -> Result<(Place, Place)> {
+        self.needs_pointers(node)?;
+        let place = self.any_place(node)?;
+        let wrong = || {
+            let what = if self.rules.has_gnucobol_pointers { "a BASED one or one of the LINKAGE SECTION" } else { "one of the LINKAGE SECTION" };
+            error(node, format!("the address of {} cannot be set: it has to be a whole record, {what}", place.name))
+        };
+        let owner = self.owner(&place);
+        let Some(id) = place.item.filter(|_| place.part.is_none()) else { return wrong() };
+        let item = &owner.program.items[id];
+        if item.parent.is_some() || item.renames.is_some() {
+            return wrong();
+        }
+        if owner.returning == Some(id) {
+            return error(node, format!("not supported: setting the address of {}, which is after RETURNING", place.name));
+        }
+        // For cobc it then is at another place than what it redefines.
+        if item.redefines.is_some() {
+            return error(node, format!("not supported: setting the address of {}, as it has REDEFINES", place.name));
+        }
+        match place.area {
+            Area::Based(n) => Ok((self.based[n].pointer.clone(), place)),
+            Area::OuterBased(..) if self.rules.has_gnucobol_pointers => {
+                error(node, format!("not supported: setting the address of {}, which is in another program, as cobc cannot compile it", place.name))
+            }
+            Area::OuterBased(up, n) => Ok((self.seen(owner.based[n].pointer.clone(), up), place)),
+            _ => wrong(),
+        }
+    }
+
+    /// `ADDRESS OF X`
+    pub fn address_of(&self, node: &Rc<Tree>) -> Result<Address> {
+        self.needs_pointers(node)?;
+        let item = only(node)?;
+        let is_plain = parts(node).iter().all(|p| match p {
+            Part::Word(w) => matches!(w.as_str(), "ADDRESS" | "OF"),
+            Part::Node(n) => n.is_node_named("identifier"),
+        });
+        if !is_plain {
+            return unsupported(node);
+        }
+        let place = self.any_place(&item)?;
+        let owner = self.owner(&place);
+        let Some(id) = place.item else { return error(node, format!("not supported: the address of {}", place.name)) };
+        if !self.rules.has_gnucobol_pointers {
+            if owner.program.items[id].renames.is_some() {
+                return error(node, format!("{} has level 66, so there is no ADDRESS OF it", place.name));
+            }
+            if owner.program.items[owner.program.record_of(id)].section == Section::File {
+                return error(node, format!("there is no ADDRESS OF {}, as it is in the FILE SECTION", place.name));
+            }
+        }
+        Ok(Address::Of(place))
+    }
+
+    /// The address which a value is, if it is one.
+    pub fn as_address(&self, value: &Value) -> Option<Address> {
+        match value {
+            Value::Address(a) => Some(a.clone()),
+            Value::Operand(Operand::Item(p)) if pointer_in(p).is_some() => Some(Address::In(p.clone())),
+            _ => None,
+        }
+    }
+
+    /// A pointer which is changed: an item, or `ADDRESS OF X`. `None` if it is something else.
+    pub fn pointer_target(&self, node: &Rc<Tree>) -> Result<Option<Place>> {
+        if node.is_node_named("addressOf") {
+            return self.register_of(&only(node)?).map(|(pointer, _)| Some(pointer));
+        }
+        let Ok(name) = self.name(node) else { return Ok(None) };
+        match self.resolved(&name.node) {
+            Ok(Some(Target { definition: Definition::Item(_), .. })) => {}
+            _ => return Ok(None),
+        }
+        Ok(Some(self.any_place(node)?).filter(|p| pointer_in(p).is_some()))
+    }
+
+    // -- SET and MOVE --------------------------------------------------------
+
+    /// Those of the targets which are pointers get the address; the others are given back.
+    pub fn set_pointers(&mut self, targets: Vec<Rc<Tree>>, value: &Rc<Tree>, s: &Rc<Tree>) -> Result<Vec<Rc<Tree>>> {
+        let (mut to, mut others) = (Vec::new(), Vec::new());
+        for t in targets {
+            match self.pointer_target(&t)? {
+                Some(p) => to.push(p),
+                None => others.push(t),
+            }
+        }
+        if to.is_empty() {
+            return Ok(others);
+        }
+        let at = match value.name().unwrap_or_default() {
+            "null" => Address::Null,
+            "entry" => self.entry_address(value)?,
+            _ => match self.as_address(&self.value(value)?) {
+                Some(a) => a,
+                None => return error(value, format!("{} is not an address", upper(value))),
+            },
+        };
+        self.point(to, at, value, s)?;
+        Ok(others)
+    }
+
+    /// `ENTRY 'SUB'`
+    fn entry_address(&self, node: &Rc<Tree>) -> Result<Address> {
+        self.name_of_program(&only(node)?).map(Address::Program)
+    }
+
+    pub fn point(&mut self, to: Vec<Place>, at: Address, node: &Tree, s: &Tree) -> Result<()> {
+        for p in &to {
+            let of_program = pointer_in(p).is_some_and(|p| p.of_program);
+            if is_of_program(&at).is_some_and(|x| x != of_program) {
+                let what = if of_program { "program" } else { "data item" };
+                return error(node, format!("{} can only have the address of a {what}", p.name));
+            }
+        }
+        self.add(Operation::Point { to, at }, s);
+        Ok(())
+    }
+
+    /// SET ... UP BY, or DOWN BY, if the target is a pointer. Gives whether it is.
+    pub fn move_pointer(&mut self, target: &Rc<Tree>, value: &Rc<Tree>, down: bool, s: &Rc<Tree>) -> Result<bool> {
+        let Some(pointer) = self.pointer_target(target)? else { return Ok(false) };
+        if !self.rules.has_gnucobol_pointers {
+            return error(s, format!("{} is a pointer, and they cannot go up or down", pointer.name));
+        }
+        if target.is_node_named("addressOf") || pointer_in(&pointer).is_some_and(|p| p.of_program) {
+            return unsupported(s);
+        }
+        let by = self.number_of(self.value(value)?, value)?;
+        if by.is_float() || matches!(&by, Expression::Number(n) if n.scale > 0) {
+            return error(value, "not supported: this number for a pointer to go up or down by, as it is not an integer");
+        }
+        self.add(Operation::PointBy { pointer, by: if down { Expression::Negate(Box::new(by)) } else { by } }, s);
+        Ok(true)
+    }
+
+    /// MOVE with pointers, which only GnuCOBOL has. `None` if there is none.
+    pub fn move_address(&mut self, from: &Value, to: &[Rc<Tree>], s: &Rc<Tree>) -> Result<Option<()>> {
+        let Some(at) = self.as_address(from) else { return Ok(None) };
+        if !self.rules.has_gnucobol_pointers {
+            return error(s, "a pointer cannot be in a MOVE, only in SET");
+        }
+        let mut targets = Vec::new();
+        for t in to {
+            let Some(p) = self.pointer_target(t)? else { return error(t, format!("{} is not a pointer, so no address can be moved to it", upper(t))) };
+            targets.push(p);
+        }
+        self.point(targets, at, s, s).map(Some)
+    }
+
+    // -- ALLOCATE and FREE ---------------------------------------------------
+
+    pub fn allocate(&mut self, s: &Rc<Tree>) -> Result<()> {
+        self.needs_pointers(s)?;
+        let is_gnucobol = self.rules.has_gnucobol_pointers;
+        let (mut record, mut size, mut first, mut to) = (None, None, None, Vec::new());
+        let (mut initialized, mut last) = (false, String::new());
+        for p in parts(s) {
+            match p {
+                Part::Word(w) => {
+                    match w.as_str() {
+                        "ALLOCATE" | "CHARACTERS" | "TO" | "LOC" | "RETURNING" => {}
+                        "INITIALIZED" => initialized = true,
+                        _ => return unsupported(s),
+                    }
+                    last = w;
+                }
+                Part::Node(n) => match last.as_str() {
+                    "ALLOCATE" if n.is_node_named("arithmeticExpression") => size = Some(self.bytes_to_allocate(&n)?),
+                    "ALLOCATE" => {
+                        let (pointer, place) = self.register_of(&n)?;
+                        let id = place.item.expect("it is a record");
+                        if is_gnucobol && !self.owner(&place).is_based(id) {
+                            return error(&n, format!("{} has to be BASED for ALLOCATE", place.name));
+                        }
+                        to.push(pointer);
+                        size = Some(Expression::Number(cobaltite_runtime::Decimal::new(self.owner(&place).layout(id, &n)?.total() as i128, 0)));
+                        record = Some((place, id));
+                    }
+                    "TO" => {
+                        let value = self.operand(&n)?;
+                        let is_text = match &value {
+                            Operand::Text(_) => true,
+                            Operand::Figurative(f) => *f != Figurative::Zero,
+                            Operand::Item(p) => matches!(&*p.kind, Kind::Text),
+                            _ => false,
+                        };
+                        if !is_text {
+                            return error(&n, format!("{} has to be alphanumeric after INITIALIZED TO", upper(&n)));
+                        }
+                        check_move(&value, "the storage", &Kind::Text, &n)?;
+                        first = Some(value);
+                    }
+                    // Where it is on the mainframe. There is only one place here, and 64 is
+                    // for LP(64).
+                    "LOC" => {
+                        if !matches!(text_of(&n).as_str(), "24" | "31") {
+                            return error(&n, "LOC has to be 24 or 31 without the compiler option LP(64)");
+                        }
+                    }
+                    "RETURNING" => match self.pointer_target(&n)? {
+                        Some(p) if pointer_in(&p).is_some_and(|p| !p.of_program) => to.push(p),
+                        _ => return error(&n, format!("{} has to have USAGE POINTER", upper(&n))),
+                    },
+                    _ => return unsupported(s),
+                },
+            }
+        }
+        let (Some(size), false) = (size, to.is_empty()) else { return unsupported(s) };
+        let pieces = match &record {
+            Some(_) if first.is_some() => return unsupported(s),
+            Some((place, id)) if initialized => self.owner(place).allocated(*id)?,
+            _ => Vec::new(),
+        };
+        self.add(Operation::Allocate { size, first, pieces, to }, s);
+        Ok(())
+    }
+
+    fn bytes_to_allocate(&self, node: &Rc<Tree>) -> Result<Expression> {
+        let mut e = self.number_of(self.value(node)?, node)?;
+        let wanted = decimals(&e);
+        shape(&mut e, wanted);
+        if e.is_float() || has_quotient(&e) {
+            return error(node, "not supported: dividing or floating point for the length of ALLOCATE");
+        }
+        if wanted > 0 && self.rules.has_gnucobol_pointers {
+            return error(node, "not supported: a length with decimals for ALLOCATE, as it is not known what cobc does with it");
+        }
+        Ok(e)
+    }
+
+    pub fn free(&mut self, s: &Rc<Tree>) -> Result<()> {
+        self.needs_pointers(s)?;
+        let is_gnucobol = self.rules.has_gnucobol_pointers;
+        for p in parts(s) {
+            match p {
+                Part::Word(w) if w == "FREE" || is_gnucobol && matches!(w.as_str(), "ADDRESS" | "OF") => {}
+                Part::Word(_) => return error(s, "FREE needs a pointer, not ADDRESS OF"),
+                Part::Node(n) => {
+                    let place = self.any_place(&n)?;
+                    let is_based = is_gnucobol && place.item.is_some_and(|i| self.owner(&place).is_based(i));
+                    let pointer = match pointer_in(&place) {
+                        Some(_) if is_based => return error(&n, format!("not supported: FREE for {}, which is BASED and a pointer", place.name)),
+                        Some(p) if !p.of_program => place,
+                        _ if is_based => self.register_of(&n)?.0,
+                        _ => return error(&n, format!("FREE cannot be used for {}", place.name)),
+                    };
+                    self.add(Operation::Free { pointer }, s);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// With INITIALIZED: what a record has in it after ALLOCATE.
+    fn allocated(&self, record: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
+        let items = &self.program.items;
+        let is_gnucobol = self.rules.has_gnucobol_pointers;
+        let mut out = Vec::new();
+        for i in (0..items.len()).filter(|&i| self.program.record_of(i) == record && items[i].renames.is_none()) {
+            let item = &items[i];
+            let around = || std::iter::successors(Some(i), |&i| items[i].parent);
+            if around().any(|i| items[i].redefines.is_some()) {
+                continue;
+            }
+            // For cobc it is as a record of the WORKING-STORAGE SECTION is at first. For
+            // IBM as after INITIALIZE WITH FILLER ALL TO VALUE THEN TO DEFAULT.
+            if item.value.is_some() && (is_gnucobol || !item.is_group()) {
+                if self.pointer_usage(&item.usage).is_none() {
+                    out.extend(self.initial_value(i)?);
+                }
+                continue;
+            }
+            let in_value = is_gnucobol && around().skip(1).any(|i| items[i].value.is_some());
+            if item.is_group() || in_value || item.usage == Usage::Index || self.pointer_usage(&item.usage).is_some() {
+                continue;
+            }
+            if is_gnucobol {
+                out.extend(self.slack_after(i));
+            }
+            out.extend(self.cleared_value(i)?);
+        }
+        // cobc sets indexes to zero, as all bytes are anyway.
+        Ok(out)
+    }
+
+    // -- values --------------------------------------------------------------
+
+    /// A pointer with an address, for CALL.
+    pub fn passed_address(&mut self, node: &Tree, at: Address, s: &Tree) -> Result<Place> {
+        let name = text_of(node);
+        let place = match &at {
+            Address::In(p) => Place { kind: p.kind.clone(), ..self.temporary(&name, p.size) },
+            _ => self.pointer(&name)?,
+        };
+        self.add(Operation::Point { to: vec![place.clone()], at }, s);
+        Ok(place)
+    }
+
+    /// The special register which BY REFERENCE ADDRESS OF passes.
+    pub fn passed_register(&self, node: &Rc<Tree>) -> Result<Place> {
+        self.register_of(&only(node)?).map(|(pointer, _)| pointer)
+    }
+
+    pub fn compared_addresses(&self, a: &Value, relation: Relation, b: &Value, node: &Rc<Tree>) -> Result<Condition> {
+        let (Some(a), Some(b)) = (self.as_address(a), self.as_address(b)) else {
+            return error(node, "an address can only be compared with another one, or with NULL");
+        };
+        self.needs_pointers(node)?;
+        if let (Address::Null, Address::Null) = (&a, &b) {
+            return error(node, "NULL cannot be compared with NULL");
+        }
+        if is_of_program(&a).zip(is_of_program(&b)).is_some_and(|(a, b)| a != b) {
+            return error(node, "the address of a program cannot be compared with that of data");
+        }
+        if !self.rules.has_gnucobol_pointers && !matches!(relation, Relation::Equal | Relation::NotEqual) {
+            return error(node, "addresses can only be equal or not");
+        }
+        Ok(Condition::Addresses(a, relation, b))
+    }
+
+    /// For DISPLAY.
+    pub fn displayed_address(&self, at: Address, node: &Rc<Tree>) -> Result<Operand> {
+        match at {
+            Address::In(p) if self.rules.has_gnucobol_pointers || pointer_in(&p).is_some_and(|p| !p.of_program) => Ok(Operand::Item(p)),
+            Address::In(p) => error(node, format!("{} cannot be displayed, as it has the address of a program", p.name)),
+            _ => unsupported(node),
+        }
+    }
+
+    /// An item, also if it is a pointer, for its length.
+    pub fn measured(&self, node: &Rc<Tree>) -> Result<Operand> {
+        match self.value(node)? {
+            Value::Address(Address::In(p)) => Ok(Operand::Item(p)),
+            Value::Operand(o) => Ok(o),
+            _ => unsupported(node),
+        }
+    }
+}
+
+fn has_quotient(e: &Expression) -> bool {
+    match e {
+        Expression::Binary { operator: Operator::Divide | Operator::Power, .. } => true,
+        Expression::Binary { left, right, .. } => has_quotient(left) || has_quotient(right),
+        Expression::Negate(e) => has_quotient(e),
+        Expression::Function(_) => true,
+        _ => false,
+    }
+}

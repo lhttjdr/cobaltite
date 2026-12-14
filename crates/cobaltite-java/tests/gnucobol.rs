@@ -616,3 +616,14 @@ fn passing_values() {
     refused("CALL 'SUB' USING BY VALUE P H D L BY REFERENCE N.", "CALL with P BY VALUE, which is not described as the parameter");
     refused("CALL 'SUB' USING BY VALUE N H D L BY REFERENCE N RETURNING N.", "CALL with RETURNING, which gives the RETURN-CODE of the program");
 }
+
+/// Its data has no addresses. A pointer which nothing uses does not matter.
+#[test]
+fn pointers() {
+    let data = "01 P USAGE POINTER.\n01 X PIC X VALUE 'A'.";
+    for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
+        let errors = translated_together(&[source("T", data, "SET P TO ADDRESS OF X.")], dialect).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported in Java: pointers and ADDRESS OF")), "{errors:?}");
+        translated_together(&[source("T", data, "DISPLAY X.")], dialect).unwrap();
+    }
+}

@@ -308,6 +308,8 @@ fn operation(o: &mut Operation, f: Change) {
         // Not supported: they are refused when their statements are translated, and
         // a program with a CD before that.
         Operation::Sql(_) => {}
+        // Nor does one with pointers.
+        Operation::Point { .. } | Operation::PointBy { .. } | Operation::Allocate { .. } | Operation::Free { .. } => {}
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } => {}
         Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {}
         Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) => {}
@@ -395,6 +397,6 @@ fn condition(c: &mut Condition, f: Change) {
             operand(b, f);
         }
         Condition::Class(p, _) | Condition::Characters(p, _) => place(p, f),
-        Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) => {}
+        Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Addresses(..) => {}
     }
 }

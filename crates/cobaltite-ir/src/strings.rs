@@ -96,6 +96,15 @@ impl Lowerer<'_> {
             }
         }
         for t in targets {
+            if let Some(p) = self.pointer_target(&t)? {
+                if !self.rules.has_gnucobol_pointers {
+                    return error(&t, format!("INITIALIZE cannot be used for {}, which is a pointer", p.name));
+                }
+                if replacing.is_none() {
+                    self.add(Operation::Point { to: vec![p], at: Address::Null }, s);
+                }
+                continue;
+            }
             let place = self.initialized(&t)?;
             if place.part.is_some() && replacing.is_none() {
                 self.add(Operation::Move { from: Operand::Figurative(Figurative::Space), to: vec![place] }, s);
@@ -169,7 +178,8 @@ impl Lowerer<'_> {
     fn is_initialized(&self, id: ItemId) -> bool {
         let item = &self.program.items[id];
         let is_unnamed = item.name.is_none() && !item.is_group();
-        item.redefines.is_none() && item.usage != Usage::Index && !is_unnamed
+        let is_left = self.pointer_usage(&item.usage).is_some() && !self.rules.has_gnucobol_pointers;
+        item.redefines.is_none() && item.usage != Usage::Index && !is_unnamed && !is_left
     }
 
     /// What one occurrence of an item gets.
@@ -179,6 +189,9 @@ impl Lowerer<'_> {
         let mut out: Vec<(usize, Vec<u8>)> = Vec::new();
         if !item.is_group() {
             let kind = self.kind_of(id)?;
+            if let Kind::Pointer(_) = kind {
+                return Ok(if replacing.is_none() { vec![(0, vec![0; layout.size as usize])] } else { out });
+            }
             let value = match replacing {
                 None => Operand::Figurative(zero_or_space(&kind).clone()),
                 Some(all) => {

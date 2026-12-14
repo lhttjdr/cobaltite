@@ -5,7 +5,7 @@ use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use cobaltite_ir::{Area, Argument, Datum, Passing, Returning};
+use cobaltite_ir::{Area, Argument, Datum, Passing, Program, Returning};
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::screen::Key;
 use cobaltite_runtime::{move_to, Decimal, Figurative, Kind, Source};
@@ -102,7 +102,17 @@ fn seen_from(area: Area, inside: usize) -> Area {
         _ if inside == 0 => area,
         Area::Own => Area::Outer(inside),
         Area::Parameter(n) => Area::OuterParameter(inside, n),
+        Area::Based(n) => Area::OuterBased(inside, n),
         other => other,
+    }
+}
+
+/// Whether an area is that of a parameter, also if the program can set its address.
+fn is_parameter(program: &Program, area: Area, number: usize) -> bool {
+    match area {
+        Area::Parameter(n) => n == number,
+        Area::Based(n) => program.based[n].parameter == Some(number),
+        _ => false,
     }
 }
 
@@ -239,6 +249,7 @@ impl Machine<'_> {
         match (value, kind) {
             (Value::Bytes(b), _) if b.len() == size => target.copy_from_slice(b),
             (Value::Bytes(b), _) => return wrong(format!("{name} has {size} bytes, not {}", b.len())),
+            (_, Kind::Pointer(_)) => return wrong(format!("{name} is a pointer, and cannot get a value")),
             (Value::Text(_), Kind::Number(_) | Kind::Floating(_)) => return wrong(format!("{name} needs a number, not a text")),
             (Value::Text(t), k) if t.len() > size && !k.is_national() => return wrong(format!("{t:?} is too long for {name}, which has {size} bytes")),
             (Value::Text(t), k) if k.is_national() => {
@@ -292,7 +303,7 @@ impl Machine<'_> {
             self.memory.extend((parm.len() as u16).to_be_bytes());
             self.memory.extend(parm.as_bytes());
             self.current.parameters = vec![Some(start..self.memory.len())];
-            return Ok(());
+            return self.tell_addresses();
         }
         let given = description.parameters.iter().map(|p| &p.name);
         if !given.clone().zip(names).all(|(a, b)| a.eq_ignore_ascii_case(b)) || given.len() > names.len() {
@@ -301,13 +312,14 @@ impl Machine<'_> {
             return Err(Problem::Text(text));
         }
         for (i, p) in description.parameters.iter().enumerate() {
-            let is_it = |d: &&Datum| d.area == Area::Parameter(i) && d.groups.is_empty() && !d.redefines;
+            let is_it = |d: &&Datum| is_parameter(program, d.area, i) && d.groups.is_empty() && !d.redefines;
             let Some(record) = program.data.iter().find(is_it) else {
                 return Err(Problem::Text(format!("not supported: a value for the parameter {}", p.name)));
             };
             let start = self.memory.len();
             self.memory.resize(start + record.size, 0);
             self.current.parameters.push(Some(start..self.memory.len()));
+            self.tell_addresses()?;
             self.fill_parameter(i, p, record, start)?;
         }
         Ok(())
@@ -323,7 +335,7 @@ impl Machine<'_> {
         }
         if p.rest == Some(Rest::Initialized) {
             let is_number = |k: &Kind| matches!(k, Kind::Number(_) | Kind::Floating(_)) || k.numeric_editing().is_some();
-            let items = self.programs[0].data.iter().filter(|d| d.area == Area::Parameter(number) && !d.is_group && !d.redefines);
+            let items = self.programs[0].data.iter().filter(|d| is_parameter(&self.programs[0], d.area, number) && !d.is_group && !d.redefines);
             for d in items.filter(|d| is_number(&d.kind)) {
                 let mut places = vec![start + d.address];
                 for &(stride, max) in &d.tables {
@@ -337,7 +349,7 @@ impl Machine<'_> {
         let mut is_told = vec![p.rest.is_some(); record.size];
         for (name, value) in &p.values {
             let (area, d, range) = self.named(name)?;
-            if area != Area::Parameter(number) {
+            if !is_parameter(&self.programs[0], area, number) {
                 return Err(Problem::Text(format!("in the description of the input, {} is not in the parameter {}", name.text, p.name)));
             }
             is_told[range.start - start..range.end - start].fill(true);
@@ -356,6 +368,13 @@ impl Machine<'_> {
     }
 
     // -- programs which are not there ----------------------------------------
+
+    /// Whether the description tells what a program does.
+    pub(crate) fn is_described(&self, name: &str) -> bool {
+        let has_case = self.rules().names_have_case;
+        let is_it = |p: &str| if has_case { p == name } else { p.eq_ignore_ascii_case(name) };
+        self.described.as_ref().is_some_and(|d| d.description.calls.iter().any(|c| is_it(&c.program)))
+    }
 
     /// Does what a program is described to do. Gives whether it can be called.
     pub(crate) fn call_described(&mut self, name: &str, arguments: &[Argument], returning: Option<&Returning>) -> Result1<bool> {

@@ -309,6 +309,7 @@ impl<'a> Lowerer<'a> {
         let is_all = |t: &[u8], b: u8| t == [b];
         match self.value(n)? {
             Value::Expression(_) => error(n, "not supported: DISPLAY of a function which gives a number"),
+            Value::Address(_) => error(n, "not supported: an address on the screen"),
             Value::Operand(Operand::Item(place)) => {
                 let mut out = Vec::new();
                 let fields = self.fields_of(&place, n, is_block)?;

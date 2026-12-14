@@ -100,6 +100,19 @@ impl Display for Operation {
                 write!(f, "display{}{} ", if *to_errors { " error" } else { "" }, if *newline { "" } else { " part" })?;
                 list(f, items)
             }
+            Operation::Point { to, at } => {
+                write!(f, "point")?;
+                to.iter().try_for_each(|p| write!(f, " {p}"))?;
+                write!(f, " to {at}")
+            }
+            Operation::PointBy { pointer, by } => write!(f, "point {pointer} by {by}"),
+            Operation::Allocate { size, first, pieces, to } => {
+                write!(f, "allocate {size}")?;
+                optional(f, "with", first)?;
+                pieces.iter().try_for_each(|(at, bytes)| write!(f, " {at}:{:?}", String::from_utf8_lossy(bytes)))?;
+                to.iter().try_for_each(|p| write!(f, " to {p}"))
+            }
+            Operation::Free { pointer } => write!(f, "free {pointer}"),
             Operation::Fill { to, pieces } => {
                 write!(f, "fill {to}")?;
                 pieces.iter().try_for_each(|(at, bytes)| write!(f, " {at}:{:?}", String::from_utf8_lossy(bytes)))
@@ -444,7 +457,7 @@ fn number(n: Decimal) -> String {
 }
 
 /// With the address and the length, and `#` if it is a number. `p0:` is for
-/// those in the first parameter, `x0:` in the first EXTERNAL record, and `o1:`
+/// those in the first parameter, `b0:` in the first of [`Program::based`], `x0:` in the first EXTERNAL record, and `o1:`
 /// in the program around this one.
 impl Display for Place {
     fn fmt(&self, f: &mut Formatter) -> Result {
@@ -464,6 +477,8 @@ impl Display for Place {
             Area::External(n) => write!(f, "x{n}:")?,
             Area::Outer(up) => write!(f, "o{up}:")?,
             Area::OuterParameter(up, n) => write!(f, "o{up}p{n}:")?,
+            Area::Based(n) => write!(f, "b{n}:")?,
+            Area::OuterBased(up, n) => write!(f, "o{up}b{n}:")?,
         }
         write!(f, "{}+{}", self.address, self.size)?;
         self.cut.iter().try_for_each(|c| left_out(f, c))?;
@@ -487,6 +502,17 @@ fn left_out(f: &mut Formatter, c: &Cut) -> Result {
     write!(f, "-{}*(0", c.count)?;
     c.within.iter().try_for_each(|c| left_out(f, c))?;
     write!(f, ")")
+}
+
+impl Display for Address {
+    fn fmt(&self, f: &mut Formatter) -> Result {
+        match self {
+            Address::Null => write!(f, "null"),
+            Address::In(p) => write!(f, "{p}"),
+            Address::Of(p) => write!(f, "address of {p}"),
+            Address::Program(name) => write!(f, "program {name}"),
+        }
+    }
 }
 
 impl Display for Expression {
@@ -521,6 +547,7 @@ impl Display for Condition {
             Condition::Or(a, b) => write!(f, "({a} or {b})"),
             Condition::Numbers(a, r, b) => write!(f, "{a} {r} {b}"),
             Condition::Texts(a, r, b) => write!(f, "text {a} {r} {b}"),
+            Condition::Addresses(a, r, b) => write!(f, "{a} {r} {b}"),
             Condition::Class(p, c) => write!(f, "{p} is {c:?}"),
             Condition::Characters(p, all) => write!(f, "{p} has only {}", all.escape_ascii()),
             Condition::Switch(n, on) => write!(f, "switch {n} is {}", if *on { "on" } else { "off" }),

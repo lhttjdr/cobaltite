@@ -172,6 +172,10 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
             }
             target.copy_from_slice(&text[..target.len()]);
         }
+        Kind::Pointer(p) => match source {
+            Source::Item(Kind::Pointer(q), bytes) if p.put(target, q.get(bytes)) => {}
+            _ => return Err(Fault::NotPointer),
+        },
     }
     Ok(())
 }
@@ -266,6 +270,8 @@ pub fn binary_digits(size: usize) -> usize {
 pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
     let n = match kind {
         Kind::Number(n) => n,
+        Kind::Pointer(p) if p.is_little => return Ok(format!("0x{:016x}", p.get(bytes)).into_bytes()),
+        Kind::Pointer(p) => return Ok(format!("{:010}", p.get(bytes)).into_bytes()),
         Kind::Floating(f) if style == Style::MicroFocus => return f.display_with_exponent(bytes).map(String::into_bytes),
         _ => return display(kind, bytes),
     };

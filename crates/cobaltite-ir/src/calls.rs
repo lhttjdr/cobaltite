@@ -7,6 +7,8 @@ use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 use cobaltite_semantics::{Definition, ItemId, Section};
 
 use crate::lower::Lowerer;
+use crate::operands::Value;
+use crate::pointers::pointer_in;
 use crate::statements::{part, Context};
 use crate::syntax::{error, nodes, only, text_of, unsupported, upper, Result};
 use crate::*;
@@ -122,6 +124,7 @@ impl Lowerer<'_> {
             Kind::Text | Kind::RightText => !self.rules.passes_integers && p.size == 1 && !self.program.items[item].is_group(),
             // Only IBM has them.
             Kind::National | Kind::RightNational => p.size == 2 && !self.program.items[item].is_group(),
+            Kind::Pointer(_) => true,
             Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs => false,
         };
         if is_right {
@@ -131,8 +134,17 @@ impl Lowerer<'_> {
         error(node, format!("the parameter {} is BY VALUE, and so has to be {what}", p.name))
     }
 
+    /// The program which CALL names, or a pointer to it.
+    fn called_program(&self, node: &Rc<Tree>) -> Result<Operand> {
+        match self.pointer_target(node)? {
+            Some(p) if pointer_in(&p).is_some_and(|p| p.of_program) => Ok(Operand::Item(p)),
+            Some(p) => error(node, format!("{} cannot be called, as it is not a pointer to a program", p.name)),
+            None => self.name_of_program(node),
+        }
+    }
+
     /// The name of a program to call.
-    fn name_of_program(&self, node: &Rc<Tree>) -> Result<Operand> {
+    pub fn name_of_program(&self, node: &Rc<Tree>) -> Result<Operand> {
         let name = if matches!(node.name(), Some("alphanumericLiteral" | "alphanumeric")) { self.literal(node)? } else { self.operand(node)? };
         match name {
             Operand::Item(p) if !matches!(&*p.kind, Kind::Text) => {
@@ -152,7 +164,7 @@ impl Lowerer<'_> {
         let (mut failed, mut called, mut returning) = (None, None, None);
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
-                "programName" => program = Some(self.name_of_program(&only(&n)?)?),
+                "programName" => program = Some(self.called_program(&only(&n)?)?),
                 "using" => {
                     for group in nodes(&n) {
                         let by = match group.name().unwrap_or_default() {
@@ -208,6 +220,12 @@ impl Lowerer<'_> {
         if !(is_plain || self.rules.passes_integers) || !name.is_node_named("identifier") {
             return unsupported(n);
         }
+        if let Some(p) = self.pointer_target(&name)? {
+            if self.rules.passes_integers {
+                return error(&name, format!("not supported: the pointer {} after RETURNING, as it does not get an address from cobc", p.name));
+            }
+            return Ok(Returning::Item(p));
+        }
         let to = self.target(&name)?;
         if to.part.is_some() {
             return error(&name, format!("a part of {} cannot be after RETURNING", to.name));
@@ -225,16 +243,21 @@ impl Lowerer<'_> {
                 return unsupported(a);
             }
             let place = self.temporary("OMITTED", 0);
-            return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted });
+            return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false });
         }
         let node = &only(a)?;
         if by == By::Value {
             return self.value_argument(node, s);
         }
         let is_length = self.length_of(node).is_some();
-        let (size, from) = match self.operand(node)? {
+        let value = self.value(node)?;
+        if let Some(at) = self.as_address(&value) {
+            return self.passed_pointer(node, at, by == By::Reference, s);
+        }
+        let Value::Operand(operand) = value else { return unsupported(node) };
+        let (size, from) = match operand {
             Operand::Item(place) if by == By::Reference => {
-                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference });
+                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false });
             }
             // Its bytes as they are.
             Operand::Item(p) => (p.size, Operand::Item(Place { kind: Rc::new(Kind::Text), ..p })),
@@ -242,7 +265,7 @@ impl Lowerer<'_> {
             Operand::Number(n, digits) if is_length || self.rules.passes_integers => {
                 self.needs("run.by-value", node)?;
                 let place = self.number_to_pass(n, digits, (is_length, false), node, s)?;
-                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference });
+                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true });
             }
             _ => return unsupported(node),
         };
@@ -253,7 +276,23 @@ impl Lowerer<'_> {
     fn copied(&mut self, node: &Tree, size: usize, kind: Rc<Kind>, from: Operand, passing: Passing, s: &Tree) -> Argument {
         let place = Place { kind, ..self.temporary(&text_of(node), size) };
         self.add(Operation::Move { from, to: vec![place.clone()] }, s);
-        Argument { end: self.end_of(&place), place, passing }
+        Argument { end: self.end_of(&place), place, passing, is_copy: true }
+    }
+
+    /// A pointer, ADDRESS OF or NULL.
+    fn passed_pointer(&mut self, node: &Rc<Tree>, at: Address, by_reference: bool, s: &Tree) -> Result<Argument> {
+        let place = match (&at, by_reference) {
+            (Address::In(p), true) => p.clone(),
+            // The program gets the special register, and can change it.
+            (Address::Of(_), true) if !self.rules.has_gnucobol_pointers => self.passed_register(node)?,
+            // For cobc it does not.
+            (Address::In(_) | Address::Of(_), _) => {
+                let place = self.passed_address(node, at, s)?;
+                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true });
+            }
+            _ => return unsupported(node),
+        };
+        Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false })
     }
 
     /// A numeric literal or the length of an item, as the number which a program gets: for
@@ -291,14 +330,27 @@ impl Lowerer<'_> {
             let from = Operand::Number(n?, 16);
             return Ok(self.copied(node, 8, Rc::new(kind), from.clone(), Passing::Value(from), s));
         }
-        let given = match self.operand(node)? {
+        let value = self.value(node)?;
+        if let Some(at) = self.as_address(&value) {
+            if self.rules.has_gnucobol_pointers && !matches!(at, Address::In(_)) {
+                return error(node, "not supported: an address BY VALUE which is not in a pointer, as cobc passes something else");
+            }
+            let from = match &at {
+                Address::In(p) => p.clone(),
+                _ => Place { name: text.clone(), ..self.passed_address(node, at.clone(), s)? },
+            };
+            let place = self.passed_address(node, at, s)?;
+            return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Value(Operand::Item(from)), is_copy: true });
+        }
+        let Value::Operand(operand) = value else { return unsupported(node) };
+        let given = match operand {
             Operand::Figurative(Figurative::Zero) => Operand::Number(Decimal::new(0, 0), 1),
             other => other,
         };
         let (size, kind, from) = match &given {
             Operand::Number(n, digits) => {
                 let place = self.number_to_pass(*n, *digits, (is_length, true), node, s)?;
-                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Value(given.clone()) });
+                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Value(given.clone()), is_copy: true });
             }
             Operand::Item(p) => match (&*p.kind, self.rules.passes_integers) {
                 (Kind::Floating(_), _) => (p.size, p.kind.clone(), given.clone()),

@@ -588,6 +588,7 @@ impl Translator<'_> {
             Condition::Characters(..) => return self.no("a class of characters from SPECIAL-NAMES"),
             Condition::Switch(..) => return self.no("a switch"),
             Condition::Debugging => return self.no("USE FOR DEBUGGING"),
+            Condition::Addresses(..) => return self.no("pointers"),
             Condition::Failed | Condition::Succeeded | Condition::Sql(_) => return self.no("this condition"),
         })
     }
