@@ -95,7 +95,11 @@ that it is an error. Parameters at the end can be left out; then the program is 
 without them.
 
 A `COMMAREA` is described in the same way, if the program has it after `USING`.
-`EXEC CICS` is not executed yet, so there is no way to give it without that.
+For a program with `EXEC CICS` it is in `cics.commarea` instead.
+
+## CICS
+
+The table `cics` has what `EXEC CICS` gives: files, queues, what comes from the terminal, and more. See [cics.md](cics.md).
 
 ## Calls
 

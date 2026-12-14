@@ -9,7 +9,7 @@ Still open:
   the inputs of each arrow (`Transfer::inputs` in `crates/cobaltite-semantics/src/dataflow.rs`),
   but the application cannot execute programs, so there are none yet.
 - It was only tried on programs written for the tests, on none from practice. These
-  often need something which the interpreter refuses, such as `EXEC CICS`.
+  often need something which the interpreter refuses, such as `EXEC DLI`.
 - Cursors and prepared statements are those of one program. Whether another one in the same
   source can use them has not been looked up for each precompiler.
 
@@ -214,8 +214,8 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 Of `EXEC SQL`, these are refused: `SQLDA` and `DESCRIBE`, `FETCH` of several rows, and tables
 as host variables. With `--sql hirdb` the `SQLCA` which its preprocessor adds is not there. The
 answers in a [description](input.md#sql) cannot depend on what is in host variables.
-`EXEC CICS` is not executed, so a `COMMAREA` can only be given to a program which has it
-after `USING`.
+Of `EXEC CICS`, [cics.md](cics.md#commands) has what is refused: above all whatever needs pointers, channels
+and containers, and files which are not key-sequenced. A task which `START` starts is not executed.
 
 Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of
