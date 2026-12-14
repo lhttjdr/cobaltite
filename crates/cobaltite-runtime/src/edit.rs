@@ -2,7 +2,7 @@
 
 use num_traits::{Signed, ToPrimitive, Zero};
 
-use crate::{Arithmetic, Decimal};
+use crate::{Arithmetic, Decimal, Fault};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Symbol {
@@ -41,9 +41,16 @@ impl Editing {
         let (point, comma) = if comma_is_point { ('.', ',') } else { (',', '.') };
         let (insert, point) = (point, comma);
         let count = |c: char| all.iter().filter(|&&x| x == c).count();
+        if all.contains(&'P') && !has_valid_scaling(&all, point, &|c| count(c) > 1) {
+            return Err(format!("P in the edited picture {picture} is not supported, as it is not at one of its ends"));
+        }
         let mut symbols = Vec::new();
         let mut chars = all.iter().copied().peekable();
         while let Some(c) = chars.next() {
+            // It only counts for the scale.
+            if c == 'P' {
+                continue;
+            }
             symbols.push(match c {
                 '9' => Symbol::Place,
                 'Z' => Symbol::Suppress(b' '),
@@ -53,7 +60,6 @@ impl Editing {
                 'V' => Symbol::AssumedPoint,
                 'C' if chars.next_if_eq(&'R').is_some() => Symbol::Credit,
                 'D' if chars.next_if_eq(&'B').is_some() => Symbol::Debit,
-                'P' => return Err(format!("P in the edited picture {picture} is not supported")),
                 c if c == insert => Symbol::Insert(c as u8),
                 c if c == point => Symbol::Point(c as u8),
                 c if !c.is_ascii() => return Err(format!("the currency sign {c} is not supported")),
@@ -93,6 +99,75 @@ impl Editing {
         let number = Decimal::new(value, self.scale);
         bytes.copy_from_slice(&self.edit_number(number));
         true
+    }
+
+    /// The number which was edited. Every character has to be one which its
+    /// symbol can give.
+    pub(crate) fn number(&self, bytes: &[u8]) -> Result<Decimal, Fault> {
+        let fill = if self.symbols.contains(&Symbol::Suppress(b'*')) { b'*' } else { b' ' };
+        let is_zero = |c: &u8| *c == fill || fill == b'*' && self.symbols.contains(&Symbol::Point(*c));
+        if bytes.iter().all(|&c| c == b' ') || !self.symbols.contains(&Symbol::Place) && bytes.iter().all(is_zero) {
+            return Ok(Decimal::new(0, self.scale));
+        }
+        let sign = self.symbols.iter().find_map(|s| if let Symbol::Floating(c) = *s { Some(c) } else { None });
+        let (mut value, mut negative, mut started, mut in_string) = (0i128, false, false, false);
+        let mut at = 0;
+        for s in &self.symbols {
+            let part = bytes.get(at..at + s.width()).ok_or(Fault::NotNumeric)?;
+            at += s.width();
+            let c = part.first().copied().unwrap_or(0);
+            // What is in front of the first digit.
+            let is_sign = sign.is_some_and(|s| c == s || s == b'+' && c == b'-');
+            let mut digit = || {
+                if c.is_ascii_digit() {
+                    started = true;
+                    value = value * 10 + (c - b'0') as i128;
+                    return true;
+                }
+                false
+            };
+            let is_right = match *s {
+                Symbol::Place => digit(),
+                // It has no digit itself.
+                Symbol::Floating(_) if !std::mem::replace(&mut in_string, true) => {
+                    negative |= c == b'-';
+                    c == fill || is_sign
+                }
+                Symbol::Suppress(_) | Symbol::Floating(_) => {
+                    in_string = true;
+                    let is_digit = digit();
+                    value *= if is_digit { 1 } else { 10 };
+                    negative |= c == b'-';
+                    is_digit || !started && (c == fill || is_sign)
+                }
+                Symbol::Insert(i) => {
+                    negative |= c == b'-';
+                    c == i || !started && (c == fill || is_sign)
+                }
+                Symbol::Point(p) => {
+                    started = true;
+                    c == p
+                }
+                Symbol::AssumedPoint => {
+                    started = true;
+                    true
+                }
+                Symbol::Fixed(f @ (b'+' | b'-')) => {
+                    negative |= c == b'-';
+                    c == b'-' || c == if f == b'+' { b'+' } else { b' ' }
+                }
+                Symbol::Fixed(f) => c == f,
+                Symbol::Credit | Symbol::Debit => {
+                    let is_negative = part == if *s == Symbol::Credit { b"CR" } else { b"DB" };
+                    negative |= is_negative;
+                    is_negative || part == b"  "
+                }
+            };
+            if !is_right {
+                return Err(Fault::NotNumeric);
+            }
+        }
+        Ok(Decimal::new(if negative { -value } else { value }, self.scale))
     }
 
     pub(crate) fn edit_text(&self, text: &[u8]) -> Vec<u8> {
@@ -205,6 +280,24 @@ impl Symbol {
     }
 }
 
+/// Whether P is where its meaning is clear: right after all digits, or right
+/// before them if none of them can be suppressed.
+fn has_valid_scaling(all: &[char], point: char, is_repeated: &dyn Fn(char) -> bool) -> bool {
+    let (first, last) = (all.iter().position(|&c| c == 'P'), all.iter().rposition(|&c| c == 'P'));
+    let (Some(first), Some(last)) = (first, last) else { return true };
+    let suppresses = |c: char| matches!(c, 'Z' | '*') || is_repeated(c) && !"9PVB0/,.".contains(c);
+    let has_digit = |part: &[char]| part.iter().any(|&c| c == '9' || suppresses(c));
+    let (before, after) = (&all[..first], &all[last + 1..]);
+    !all.contains(&point)
+        && all[first..last].iter().all(|&c| c == 'P')
+        && !before.contains(&'V')
+        && match (has_digit(before), has_digit(after)) {
+            (true, false) => !after.iter().skip(1).any(|&c| c == 'V'),
+            (false, true) => !all.contains(&'V') && !all.iter().any(|&c| suppresses(c)),
+            _ => false,
+        }
+}
+
 /// `Z(3)9` as `ZZZ9`.
 fn expanded(picture: &str) -> Result<Vec<char>, String> {
     let mut out: Vec<char> = Vec::new();
@@ -250,6 +343,23 @@ mod tests {
         check("Z9.9-", 3, 1, "-0.01", " 0.0 ");
         check("0(2)9(2)/99", 4, 0, "12", "0000/12");
         check("-9(3)", 3, 0, "-5", "-005");
+        check("ZZZPP", 3, -2, "1299", " 12");
+        check("ZZZPP", 3, -2, "99", "   ");
+        check("-ZZPP", 2, -2, "-12345", "-23");
+        check("$$$$PP", 3, -2, "100", "  $1");
+        check("99PP", 2, -2, "100", "01");
+        check("PP99B9", 3, 5, "12.00345", "34 5");
+    }
+
+    #[test]
+    fn scaling() {
+        let is_valid = |picture: &str| Editing::numeric(picture, 2, 0, false, false).is_ok();
+        for picture in ["ZZPPV", "Z,ZZPP", "ZZPPCR", "+PP99", "PP9/9-", "$ZZPP", "9PPB"] {
+            assert!(is_valid(picture), "{picture}");
+        }
+        for picture in ["ZPPZ", "ZZPP.", "PPZZ", "PP--", "PP$$", "VPP99-", "Z9VPP", "99PPBV", "PP"] {
+            assert!(!is_valid(picture), "{picture}");
+        }
     }
 
     #[test]

@@ -43,6 +43,7 @@ const PROGRAMS: &[(&str, &str)] = &[
     (N, "COMPUTE N = 1500 ON SIZE ERROR DISPLAY 'SE' END-COMPUTE DISPLAY N."),
     (N, "COMPUTE N = 1500 DISPLAY N. SUBTRACT 7 FROM N GIVING N. DISPLAY N. SUBTRACT 900 FROM N. DISPLAY N."),
     (N, "COMPUTE M ROUNDED = 2 / 3 DISPLAY M. COMPUTE M ROUNDED = -2 / 3 DISPLAY M. COMPUTE M = -2 / 3 DISPLAY M."),
+    (VALUES, "COMPUTE R = N ** -2 * 1000 DISPLAY R. COMPUTE R = M ** -3 * 5 DISPLAY R."),
     (N, "COMPUTE M = - (2 + 1) * 2 ** 3 DISPLAY M. MOVE 5 TO N COMPUTE M = - (N - 7) * - N DISPLAY M."),
     (N, "DIVIDE -7 BY 2 GIVING M REMAINDER N DISPLAY M ' ' N. DIVIDE 17 BY 5 GIVING N REMAINDER I DISPLAY N I."),
     (N, "MOVE 123 TO N DIVIDE N BY 10 GIVING N REMAINDER I DISPLAY N I. DIVIDE N BY 0.7 GIVING M REMAINDER I DISPLAY M I."),
@@ -201,6 +202,9 @@ const PROGRAMS: &[(&str, &str)] = &[
              INSPECT X CONVERTING LO TO 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' DISPLAY X. INSPECT G2 CONVERTING '1' TO '4' DISPLAY G2.
              INSPECT X TALLYING N FOR ALL '-' REPLACING ALL '-' BY '+' DISPLAY N X."),
     // ACCEPT: the lines and the time are in the tests.
+    ("01 A PIC ZZZPP.\n01 B PIC -ZZPP.\n01 C PIC $$$$PP.\n01 D PIC PP99B9.\n01 E PIC **PP BLANK ZERO.\n01 F PIC 9/9PPV.\n01 N PIC S9(5)V9(5) VALUE -12345.",
+     "MOVE 1200 TO A MOVE N TO B MOVE N TO C MOVE N TO E F MOVE 0.00345 TO D DISPLAY A '|' B '|' C '|' D '|' E '|' F '|'.
+      MOVE 99 TO A B C E F DISPLAY A '|' B '|' C '|' E '|' F '|'. COMPUTE A B = N * 3 / 100 DISPLAY A '|' B '|'."),
     ("01 X PIC X(6).\n01 N PIC 9(4).\n01 M PIC 9(5).\n01 E PIC ZZ9.99.", "ACCEPT X DISPLAY X '|'. ACCEPT X(2:4) DISPLAY X '|'. ACCEPT M DISPLAY M. ACCEPT X DISPLAY X '|'. ACCEPT X DISPLAY X '|'.
       ACCEPT X FROM CONSOLE DISPLAY X '|'. ACCEPT X DISPLAY 'NO'."),
     ("01 X PIC X(9).\n01 D PIC 9(6).\n01 L PIC 9(8).\n01 S PIC 9(4).\n01 W PIC 9.\n01 E PIC 9999/99/99.\n01 T.\n 05 T1 PIC XX.\n 05 T2 PIC X(6).",
@@ -215,7 +219,8 @@ const PROGRAMS: &[(&str, &str)] = &[
     (VALUES, "STRING FUNCTION TRIM(X) '/' FUNCTION TRIM(X LEADING) INTO W DISPLAY W. COMPUTE N = FUNCTION LENGTH(FUNCTION TRIM(X)) + 1 DISPLAY N. MOVE FUNCTION LENGTH(X) TO N DISPLAY N."),
     (VALUES, "DISPLAY FUNCTION CURRENT-DATE. MOVE FUNCTION CURRENT-DATE TO W DISPLAY W '|'. MOVE FUNCTION CURRENT-DATE(1:8) TO W DISPLAY W. DISPLAY FUNCTION CURRENT-DATE(9:4) FUNCTION CURRENT-DATE(2:3).
               MOVE FUNCTION CURRENT-DATE(5:2) TO N DISPLAY N. MOVE FUNCTION CURRENT-DATE(17:5) TO W DISPLAY W."),
-    (VALUES, "COMPUTE R = FUNCTION NUMVAL(V) DISPLAY R. COMPUTE R = FUNCTION NUMVAL-C(' $1,234.56CR') * 2 DISPLAY R. MOVE '.5' TO V COMPUTE R ROUNDED = FUNCTION NUMVAL(V) / 3 DISPLAY R.
+    (VALUES, "COMPUTE R = FUNCTION NUMVAL(V) DISPLAY R. COMPUTE R = FUNCTION NUMVAL-C(' $1,234.56CR') * 2 DISPLAY R. COMPUTE R = FUNCTION NUMVAL-C('- CHF 1,2 ' 'CHF') DISPLAY R. COMPUTE R = FUNCTION NUMVAL-C('C 5CR' 'C') DISPLAY R.
+              MOVE 'F' TO C COMPUTE R = FUNCTION NUMVAL-C('F7' C) DISPLAY R. MOVE '.5' TO V COMPUTE R ROUNDED = FUNCTION NUMVAL(V) / 3 DISPLAY R.
               MOVE '12 -' TO V COMPUTE N = FUNCTION NUMVAL(V) DISPLAY N. IF FUNCTION NUMVAL(V) = -12 DISPLAY 'SAME'. MOVE 'x' TO V COMPUTE N = FUNCTION NUMVAL(V) DISPLAY 'NO'."),
     (VALUES, "COMPUTE R = FUNCTION ABS(M) DISPLAY R. COMPUTE N = FUNCTION ABS(I) DISPLAY N. COMPUTE R = FUNCTION INTEGER(M) DISPLAY R. COMPUTE R = FUNCTION INTEGER-PART(M) DISPLAY R.
               COMPUTE R = FUNCTION MOD(I 5) DISPLAY R. COMPUTE R = FUNCTION REM(I 5) DISPLAY R. COMPUTE R = FUNCTION REM(M 5) DISPLAY R. COMPUTE R = FUNCTION MOD(L I) DISPLAY R.
@@ -418,6 +423,7 @@ fn what_is_refused() {
     };
     refused(N, "CALL 'X'.", "CALL of X, which is not among the given programs");
     refused("01 G.\n 05 A PIC 9(3)PP VALUE 100.", "DISPLAY G.", "a group with this item is used as a whole");
+    refused("01 E PIC ZZPP.\n01 N PIC 9(3).", "COMPUTE E ROUNDED = N.", "ROUNDED for E, which has P in its picture");
     refused("01 X PIC X(9).", "MOVE '中文' TO X.", "characters other than ASCII");
     refused(N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY N.", "EXIT SECTION");
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";
@@ -449,6 +455,16 @@ fn what_is_refused() {
     refused(table, "COMPUTE N = FUNCTION TEST-NUMVAL(X).", "not supported in Java: FUNCTION TEST-NUMVAL");
     refused(table, "DISPLAY FUNCTION CONCATENATE(X 'a').", "not supported in Java: FUNCTION CONCATENATE");
     refused(table, "DISPLAY FUNCTION CHAR(N).", "not supported in Java: FUNCTION CHAR");
+    for exponent in ["N", "-N", "0.5"] {
+        refused("01 N PIC 9 VALUE 2.", &format!("COMPUTE N = N ** {exponent}."), "not supported in Java: an exponent which is not an integer literal from 1 to 100");
+    }
+    let edited = "01 E PIC ZZ9 VALUE '  7'.\n01 F PIC Z9.\n01 N PIC 999.\n01 S PIC S99 VALUE 12.";
+    refused(edited, "MOVE E TO N.", "not supported in Java: MOVE of the edited E to a number");
+    refused(edited, "MOVE E TO F.", "not supported in Java: MOVE of the edited E to a number");
+    refused(edited, "INSPECT S TALLYING N FOR ALL '1'.", "not supported in Java: INSPECT with S, which has a sign");
+    refused(edited, "INSPECT E TALLYING N FOR ALL S.", "not supported in Java: INSPECT with S, which has a sign");
+    refused(edited, "INITIALIZE F REPLACING NUMERIC-EDITED BY N.", "not supported in Java: INITIALIZE F");
+    refused(edited, "STOP 'A'. DISPLAY N.", "not supported in Java: STOP with a literal");
     // Everything which is not supported is found at once.
     refused(N, "CALL 'X'. STRING 'A' X INTO X.", "STRING into X");
 }

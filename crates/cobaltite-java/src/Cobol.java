@@ -730,12 +730,16 @@ final class Cobol {
         return isNegative ? value.negate() : value;
     }
 
-    /** The same, also with a dollar sign and commas. */
-    static BigDecimal numvalC(String text) {
-        if (!text.matches(" *[+-]? *\\$? *([0-9]+(,+[0-9]+)*(\\.[0-9]*)?|\\.[0-9]+) *([+-]|[cC][rR]|[dD][bB])? *")) {
+    /** The same, also with commas and a currency sign. */
+    static BigDecimal numvalC(String text, String sign) {
+        if (sign.matches(" .*|.* |.*[-+.,0-9].*")) {
+            throw new IllegalArgumentException("'" + sign + "' cannot be a currency sign");
+        }
+        String currency = "(" + java.util.regex.Pattern.quote(sign) + ")?";
+        if (!text.matches(" *[+-]? *" + currency + " *([0-9]+(,+[0-9]+)*(\\.[0-9]*)?|\\.[0-9]+) *([+-]|[cC][rR]|[dD][bB])? *")) {
             throw new NumberFormatException("'" + text + "' is not an amount");
         }
-        return numval(text.replaceFirst("\\$ *", "").replace(",", ""));
+        return numval(text.replaceFirst(currency + " *([0-9.])", "$2").replace(",", ""));
     }
 
     /** Whether there are no more digits than this before the decimal point. */
@@ -1029,6 +1033,11 @@ final class Cobol {
                 hasFloated = true;
             }
         }
+        // P stands for digits which are not there, after the others or before them.
+        int scaling = (int) all.chars().filter(c -> c == 'P').count();
+        if (scaling > 0) {
+            decimals = all.indexOf('P') < all.indexOf('9') ? scaling + count : -scaling;
+        }
 
         BigInteger number = value.setScale(decimals, RoundingMode.DOWN).unscaledValue().abs().mod(BigInteger.TEN.pow(count));
         boolean isZero = number.signum() == 0;
@@ -1040,7 +1049,7 @@ final class Cobol {
             for (char c : all.toCharArray()) {
                 boolean showsPoint = c == point && fill == '*' && !blankWhenZero;
                 String one = showsPoint ? String.valueOf(c) : String.valueOf(blankWhenZero ? ' ' : fill);
-                blank.append(c == 'V' ? "" : c == 'c' || c == 'd' ? one + one : one);
+                blank.append(c == 'V' || c == 'P' ? "" : c == 'c' || c == 'd' ? one + one : one);
             }
             return strip(blank.toString());
         }
@@ -1086,7 +1095,7 @@ final class Cobol {
                 out.append(isLeading ? fill : c == 'B' ? ' ' : c);
             } else if (c == 'c' || c == 'd') {
                 out.append(!isNegative ? "  " : c == 'c' ? "CR" : "DB");
-            } else if (c != 'V') {
+            } else if (c != 'V' && c != 'P') {
                 out.append(sign(c, isNegative));
             }
         }

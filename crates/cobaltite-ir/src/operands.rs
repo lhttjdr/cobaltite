@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
+use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr, MAX_DIGITS};
 use cobaltite_semantics::{Definition, ProgramId, Target};
 
 use crate::lower::Lowerer;
@@ -355,6 +355,14 @@ impl Lowerer<'_> {
             "expression" | "term" | "factor" => {
                 let mut all = nodes(node).into_iter();
                 let Some(first) = all.next() else { return unsupported(node) };
+                // GnuCOBOL takes 2 ** 3 ** 2 as 2 ** 9, and IBM as 8 ** 2.
+                if self.rules.is_exact && node.is_node_named("factor") {
+                    let mut all: Vec<_> = std::iter::once(first).chain(all).collect();
+                    let last = all.pop().expect("has the first one");
+                    return all.iter().rev().try_fold((self.raw(&last)?, last), |(exponent, node), base| {
+                        Ok((self.power(self.raw(base)?, exponent, &node)?, base.clone()))
+                    }).map(|(e, _)| e);
+                }
                 let mut out = self.raw(&first)?;
                 for n in all {
                     let right = self.raw(&n)?;
@@ -363,7 +371,7 @@ impl Lowerer<'_> {
                         "subtract" => binary(Operator::Subtract, out, right),
                         "multiply" => binary(Operator::Multiply, out, right),
                         "divide" => binary(Operator::Divide, out, right),
-                        "power" => power(out, right, &n)?,
+                        "power" => self.power(out, right, &n)?,
                         _ => return unsupported(node),
                     };
                 }
@@ -376,6 +384,44 @@ impl Lowerer<'_> {
             },
             _ => as_number(self.value(node)?, node),
         }
+    }
+
+    /// IBM computes in floating point if the exponent has decimals, and
+    /// otherwise by multiplication: see "Intermediate results and arithmetic
+    /// precision" in the Enterprise COBOL Programming Guide.
+    fn power(&self, base: Expression, exponent: Expression, node: &Tree) -> Result<Expression> {
+        let literal = match &exponent {
+            Expression::Number(n) => Some(*n),
+            Expression::Negate(e) => if let Expression::Number(n) = &**e { Some(n.negated()) } else { None },
+            _ => None,
+        };
+        let integer = literal.and_then(Decimal::to_integer);
+        let product = |times| (1..times).fold(base.clone(), |out, _| binary(Operator::Multiply, out, base.clone()));
+        if let Some(times) = integer.filter(|n| (1..=MAX_EXPONENT).contains(n)) {
+            return Ok(product(times));
+        }
+        if self.rules.is_exact {
+            return Ok(binary(Operator::Power, base, exponent));
+        }
+        let no = |what: &str| error(node, format!("not supported: {what}"));
+        let is_float = base.is_float() || exponent.is_float() || decimals(&exponent) > 0;
+        if let Some(times) = integer {
+            return match times {
+                0 => Ok(binary(Operator::Power, base, Expression::Number(Decimal::ZERO))),
+                _ if (-MAX_EXPONENT..0).contains(&times) => {
+                    Ok(binary(Operator::Divide, Expression::Number(Decimal::new(1, 0)), product(-times)))
+                }
+                _ => no(&format!("an integer exponent which is not from -{MAX_EXPONENT} to {MAX_EXPONENT}")),
+            };
+        }
+        if computes(&exponent, &[Operator::Divide, Operator::Power]) {
+            return no("an exponent with a division or ** in it");
+        }
+        // Where the decimals of each product are cut off is not clear.
+        if !is_float && (decimals(&base) > 0 || computes(&base, &[Operator::Divide, Operator::Power])) {
+            return no("a number which can have decimals, with an exponent which is not a literal");
+        }
+        Ok(binary(Operator::Power, base, exponent))
     }
 }
 
@@ -419,15 +465,15 @@ pub(crate) fn binary(operator: Operator, left: Expression, right: Expression) ->
     Expression::Binary { operator, left: Box::new(left), right: Box::new(right), form }
 }
 
-fn power(base: Expression, exponent: Expression, node: &Tree) -> Result<Expression> {
-    let times = match exponent {
-        Expression::Number(n) => n.to_integer().filter(|n| (1..=MAX_EXPONENT).contains(n)),
-        _ => None,
-    };
-    let Some(times) = times else {
-        return error(node, format!("not supported: an exponent which is not an integer from 1 to {MAX_EXPONENT}"));
-    };
-    Ok((1..times).fold(base.clone(), |out, _| binary(Operator::Multiply, out, base.clone())))
+/// Whether it has one of these operators in it.
+pub(crate) fn computes(e: &Expression, operators: &[Operator]) -> bool {
+    match e {
+        Expression::Negate(e) => computes(e, operators),
+        Expression::Binary { operator, left, right, .. } => {
+            operators.contains(operator) || computes(left, operators) || computes(right, operators)
+        }
+        _ => false,
+    }
 }
 
 pub(crate) fn is_floating(place: &Place) -> bool {
@@ -445,7 +491,7 @@ pub(crate) fn has_floating(e: &Expression) -> bool {
     }
 }
 
-/// The most decimals of an operand, except for divisors.
+/// The most decimals of an operand, except for divisors and exponents.
 pub(crate) fn decimals(e: &Expression) -> u32 {
     match e {
         Expression::Number(n) => n.scale.max(0) as u32,
@@ -455,7 +501,7 @@ pub(crate) fn decimals(e: &Expression) -> u32 {
         Expression::Value(form) => form.decimals,
         Expression::Function(f) => f.form.decimals,
         Expression::Negate(e) => decimals(e),
-        Expression::Binary { operator: Operator::Divide, left, .. } => decimals(left),
+        Expression::Binary { operator: Operator::Divide | Operator::Power, left, .. } => decimals(left),
         Expression::Binary { left, right, .. } => decimals(left).max(decimals(right)),
     }
 }
@@ -487,6 +533,10 @@ pub(crate) fn shape(e: &mut Expression, wanted: u32) -> Form {
                 Operator::Add | Operator::Subtract => Form::of_sum(a, b, wanted),
                 Operator::Multiply => Form::of_product(a, b, wanted),
                 Operator::Divide => Form::of_quotient(a, b, wanted),
+                Operator::Power => {
+                    let decimals = wanted.min(MAX_DIGITS);
+                    Form { integer: MAX_DIGITS - decimals, decimals }
+                }
             };
             *form
         }

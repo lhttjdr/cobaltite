@@ -127,14 +127,44 @@ impl Machine<'_> {
 
     // -- INSPECT -------------------------------------------------------------
 
+    /// The characters of an operand, which are digits without a sign for a
+    /// number.
+    fn inspected(&self, operand: &Operand, length: usize) -> Result1<Vec<u8>> {
+        match operand {
+            Operand::Item(p) if is_signed(p) => Ok(Source::Item(&p.kind, &self.memory[self.range(p)?]).characters(0)?.into_owned()),
+            _ => self.characters(operand, length),
+        }
+    }
+
+    fn inspected_item(&self, item: &Place) -> Result1<Vec<u8>> {
+        match is_signed(item) {
+            true => self.inspected(&Operand::Item(item.clone()), 1),
+            false => Ok(self.memory[self.range(item)?].to_vec()),
+        }
+    }
+
+    /// Puts them back, and the sign stays.
+    fn put_inspected(&mut self, item: &Place, text: &[u8]) -> Result1<()> {
+        let range = self.range(item)?;
+        match &*item.kind {
+            Kind::Number(n) if n.signed => n.put_characters(&mut self.memory[range], text).map_err(|_| {
+                Problem::Text(format!("{} has a sign, and can only get digits from INSPECT", item.name))
+            }),
+            _ => {
+                self.memory[range].copy_from_slice(text);
+                Ok(())
+            }
+        }
+    }
+
     fn region(&self, text: &[u8], region: &Region) -> Result1<std::ops::Range<usize>> {
-        let of = |o: &Option<Operand>| o.as_ref().map(|o| self.characters(o, 1)).transpose();
+        let of = |o: &Option<Operand>| o.as_ref().map(|o| self.inspected(o, 1)).transpose();
         Ok(text::region(text, of(&region.before)?.as_deref(), of(&region.after)?.as_deref()))
     }
 
     fn phrase(&self, text: &[u8], phrase: &Phrase) -> Result1<text::Phrase> {
         let pattern = match &phrase.pattern {
-            Some(p) => self.characters(p, 1)?,
+            Some(p) => self.inspected(p, 1)?,
             None => Vec::new(),
         };
         Ok(text::Phrase { search: phrase.search, pattern, region: self.region(text, &phrase.region)? })
@@ -148,9 +178,9 @@ impl Machine<'_> {
     }
 
     pub(crate) fn tally(&mut self, item: &Place, phrases: &[(Phrase, Place)]) -> Result1<()> {
-        let text = &self.memory[self.range(item)?];
-        let all = phrases.iter().map(|(p, _)| self.phrase(text, p)).collect::<Result1<Vec<_>>>()?;
-        let found = self.inspect(text, &all);
+        let text = self.inspected_item(item)?;
+        let all = phrases.iter().map(|(p, _)| self.phrase(&text, p)).collect::<Result1<Vec<_>>>()?;
+        let found = self.inspect(&text, &all);
         for (i, (_, counter)) in phrases.iter().enumerate() {
             let n = found.iter().filter(|f| f.0 == i).count();
             self.set_integer(counter, self.integer(counter)? + n as i128)?;
@@ -159,37 +189,38 @@ impl Machine<'_> {
     }
 
     pub(crate) fn replace(&mut self, item: &Place, phrases: &[(Phrase, Operand)]) -> Result1<()> {
-        let range = self.range(item)?;
-        let text = &self.memory[range.clone()];
+        let mut text = self.inspected_item(item)?;
         let (mut all, mut by) = (Vec::new(), Vec::new());
         for (p, new) in phrases {
-            let p = self.phrase(text, p)?;
+            let p = self.phrase(&text, p)?;
             by.push(self.replacement(new, p.pattern.len().max(1))?);
             all.push(p);
         }
-        for (i, at) in self.inspect(text, &all) {
-            let start = range.start + at;
-            self.memory[start..start + by[i].len()].copy_from_slice(&by[i]);
+        for (i, at) in self.inspect(&text, &all) {
+            text[at..at + by[i].len()].copy_from_slice(&by[i]);
         }
-        Ok(())
+        self.put_inspected(item, &text)
     }
 
     pub(crate) fn convert(&mut self, item: &Place, from: &Operand, to: &Operand, region: &Region) -> Result1<()> {
-        let range = self.range(item)?;
-        let from = self.characters(from, 1)?;
+        let mut text = self.inspected_item(item)?;
+        let from = self.inspected(from, 1)?;
         let to = self.replacement(to, from.len())?;
-        let part = self.region(&self.memory[range.clone()], region)?;
-        let part = range.start + part.start..range.start + part.end;
-        text::convert(&mut self.memory[part], &from, &to);
-        Ok(())
+        let part = self.region(&text, region)?;
+        text::convert(&mut text[part], &from, &to);
+        self.put_inspected(item, &text)
     }
 
     /// What has to be as long as what it is for.
     fn replacement(&self, by: &Operand, length: usize) -> Result1<Vec<u8>> {
-        let by = self.characters(by, length)?;
+        let by = self.inspected(by, length)?;
         if by.len() != length {
             return Err(Problem::Text(format!("{length} characters cannot be replaced by {}", by.len())));
         }
         Ok(by)
     }
+}
+
+fn is_signed(place: &Place) -> bool {
+    matches!(&*place.kind, Kind::Number(n) if n.signed)
 }

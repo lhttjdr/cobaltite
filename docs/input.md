@@ -40,7 +40,7 @@ reported, as it can be a mistake.
 
 | Key | Without it | What can be there |
 | --- | --- | --- |
-| `accept` | an `ACCEPT` is an error | a list of texts, or `"standard-input"` |
+| `accept` | an `ACCEPT` is an error | a list of texts, or `"standard-input"`, from which `STOP` with a literal then also takes a line |
 | `now` | asking for the date or time is an error | a date and time with the difference to Greenwich, or `"computer"` |
 | `switches` | testing a switch is an error, unless the program has set it | a text with 0 or 1 for each, from `UPSI-0` or `SWITCH-0` on; those after it are off |
 | `files` | opening a file which is not in it is an error | the paths |
