@@ -13,7 +13,7 @@ exclude = ["src/old/**"]
 
 [source]
 format = "fixed"       # fixed、free、variable、tandem 或 auto
-dialect = "ibm"        # 采用哪种存储规则：ibm、mf、fujitsu、fujitsu64、hitachi、hitachi64、gc
+dialect = "ibm"        # 采用哪种存储规则：ibm、mf、fujitsu、fujitsu64、hitachi、hitachi64、gc、iso:1985
 strict = false         # true：对该编译器不支持的语法给出警告
 syntax = ""            # strict 所用的方言与上面的 dialect 不同时填写：ISO:1985、IBM:6.2、MF:12、ACU 等
 sql = "none"           # SQL 预编译器：none、oracle、db2 或 hirdb
@@ -58,11 +58,14 @@ xpath = "count(//paragraph)"
 
 ## 运行程序
 
-点击**运行**（F9）即可执行当前显示的程序，规则取自项目设置中的方言，支持 `ibm` 和 `gc`。它调用的程序只要在项目里，并且是用固定名称调用的，就会一起载入。点击**停止**或按 Ctrl+C 可以结束程序。
+点击**运行**（F9）即可执行当前显示的程序，规则取自项目设置中的方言，支持 `ibm`、`mf`、`gc` 和 `iso:1985`（COBOL 85 标准）。它调用的程序只要在项目里，并且能从源代码中得知名称（包括通过 MOVE 或 VALUE 给出的），就会一起载入。点击**停止**或按 Ctrl+C 可以结束程序。
 
 - 程序在项目文件夹中运行，会真的读写其中的文件。可以用与 ASSIGN 后的名称同名的环境变量指定文件位置。
 - ACCEPT 读取你在终端里输入的内容。结束输入时，Windows 上按 Ctrl+Z 再按回车，其他系统按 Ctrl+D。
-- 如果有尚不支持的内容，程序不会执行，终端会列出所在位置，点击即可跳转。含有 EXEC SQL 的程序需要输入描述，请在命令行使用 `cobaltite run --input`。EXEC CICS 无法执行。
+- 如果有尚不支持的内容，程序不会执行，终端会列出所在位置，点击即可跳转。含有 EXEC SQL 的程序需要输入描述。EXEC CICS 无法执行。
+- **运行**旁边的 **…** 用于设置选项，按文件保存：输入描述（即 `cobaltite run --input` 的 `.toml` 文件）或参数，以及运行时才知道名称的被调用程序。
+- Ctrl+P 中的**翻译成 Java…**把程序及其调用的程序翻译成 Java。如果有尚不支持的内容，终端会列出，并且不会写入任何文件。
+- **数据流**中的**执行以查找 SQL…**用你选择的每个输入描述各执行一次程序，并把它拼出的 SQL 所用的表以紫色加到图中。换用其他输入可能找到别的表。源代码改变后这些结果会消失。
 
 ## 快捷键
 

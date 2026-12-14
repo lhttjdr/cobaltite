@@ -159,7 +159,7 @@ export class Project {
   }
 
   callers(name: string): (At & { text: string })[] {
-    return this.collect((e) => e.calls.filter((c) => c.program === name), (c) => ({ text: c.text }));
+    return this.collect((e) => e.calls.filter((c) => c.programs.includes(name)), (c) => ({ text: c.text }));
   }
 
   usersOf(copybook: string): At[] {

@@ -19,7 +19,7 @@ exclude = ["src/old/**"]
 
 [source]
 format = "fixed"       # fixed, free, variable, tandem or auto
-dialect = "ibm"        # whose storage rules apply: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64, gc
+dialect = "ibm"        # whose storage rules apply: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64, gc, iso:1985
 strict = false         # true: warn about syntax which that compiler does not have
 syntax = ""            # for strict, if not the dialect above: ISO:1985, IBM:6.2, MF:12, ACU, ...
 sql = "none"           # the SQL precompiler: none, oracle, db2 or hirdb
@@ -98,11 +98,14 @@ in the project, and the copybooks which were not found.
 
 ## Running a program
 
-**Run** (F9) executes the program you are looking at, by the rules of the dialect in the project settings, which can be `ibm` or `gc`. Programs it calls come along if they are in the project and called by a fixed name. **Stop** or Ctrl+C ends it.
+**Run** (F9) executes the program you are looking at, by the rules of the dialect in the project settings, which can be `ibm`, `mf`, `gc` or `iso:1985` (the COBOL 85 standard). Programs it calls come along if they are in the project and their names are in the sources, also by way of MOVE or VALUE. **Stop** or Ctrl+C ends it.
 
 - It runs in the folder of the project, and really reads and writes its files there. An environment variable with the name after ASSIGN can say where a file is.
 - ACCEPT reads what you type in the terminal. Ctrl+Z and Enter end the input on Windows, Ctrl+D elsewhere.
-- If something is not supported yet, nothing is executed, and the terminal lists where it is. Click a place to go there. Programs with EXEC SQL need a description of what they get: use `cobaltite run --input` on the command line. EXEC CICS cannot be executed.
+- If something is not supported yet, nothing is executed, and the terminal lists where it is. Click a place to go there. Programs with EXEC SQL need a description of what they get. EXEC CICS cannot be executed.
+- **…** beside **Run** has the options, kept for each file: a description of the input (the `.toml` file for `cobaltite run --input`), or the arguments, and programs which are called by a name only known at run time.
+- **Translate to Java…** under Ctrl+P writes Java for the program and those it calls. What is not supported is listed in the terminal, and then nothing is written.
+- **Execute to find SQL…** under **Data** executes the program once with each description you choose, and adds the tables of the SQL which it puts together in violet. Other inputs can lead to others. They are gone when the sources change.
 
 ## Keyboard
 

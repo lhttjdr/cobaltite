@@ -251,7 +251,8 @@ impl Analysis {
     /// is in a literal.
     pub fn called_at(&self, position: Position) -> Option<&str> {
         let offset = self.text.offset(position);
-        self.entry()?.calls.iter().find(|c| self.is_at(&c.place, offset))?.program.as_deref()
+        let call = self.entry()?.calls.iter().find(|c| self.is_at(&c.place, offset))?;
+        call.programs.first().filter(|_| call.text.starts_with(['"', '\''])).map(String::as_str)
     }
 
     /// Where the programs and ENTRY statements with a name are, if programs

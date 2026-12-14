@@ -107,6 +107,7 @@ pub fn rules(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
             Dialect::Hitachi => rules::Dialect::Hitachi,
             Dialect::Hitachi64 => rules::Dialect::Hitachi64,
             Dialect::Gc => rules::Dialect::GnuCobol,
+            Dialect::Iso1985 => rules::Dialect::Iso1985,
         }));
     }
     // The paths are absolute by now.

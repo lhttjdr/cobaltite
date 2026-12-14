@@ -53,28 +53,28 @@ fn place(file: &Path, p: &Position) -> String {
 }
 
 /// Without the current folder, if it is in there.
-fn from_here(file: &str) -> String {
+pub fn from_here(file: &str) -> String {
     let here = std::env::current_dir().ok();
     let rest = here.as_ref().and_then(|h| Path::new(file).strip_prefix(h).ok());
     rest.map_or_else(|| file.to_string(), |r| r.display().to_string())
 }
 
 /// The sources are read as the options say, or as a project does.
-enum Reader<'a> {
+pub enum Reader<'a> {
     Options(&'a Options, CobolParser),
     Project(Project, Session),
 }
 
 /// A source without mistakes.
-struct Source {
-    tree: Rc<Tree>,
-    rules: Arc<Rules>,
+pub struct Source {
+    pub tree: Rc<Tree>,
+    pub rules: Arc<Rules>,
     /// Whether the file is in UTF-8.
-    utf8: bool,
+    pub utf8: bool,
 }
 
 impl Reader<'_> {
-    fn new(o: &Options) -> Result<Reader<'_>, ExitCode> {
+    pub fn new(o: &Options) -> Result<Reader<'_>, ExitCode> {
         let wrong = |e: String| {
             complain(&e);
             ExitCode::from(2)
@@ -94,7 +94,7 @@ impl Reader<'_> {
     }
 
     /// Reports the mistakes.
-    fn read(&mut self, file: &Path) -> Result<Option<Source>, ExitCode> {
+    pub fn read(&mut self, file: &Path) -> Result<Option<Source>, ExitCode> {
         match self {
             Reader::Options(o, parser) => {
                 let results = parser.parse_file(file).map_err(|e| {
@@ -113,8 +113,7 @@ impl Reader<'_> {
                 Ok(Some(Source { tree: tree.clone(), rules: o.rules.clone(), utf8: is_utf8(&encoding) }))
             }
             Reader::Project(project, session) => {
-                let full = std::path::absolute(file).unwrap_or_else(|_| file.to_path_buf());
-                let full = cobaltite_core::sources::canonical_name(&full);
+                let full = full_name(file);
                 let settings = project.settings_for(Path::new(&*full));
                 let failed = |e: cobaltite_api::ApiError| {
                     complain(&e.message);
@@ -139,6 +138,12 @@ impl Reader<'_> {
             }
         }
     }
+}
+
+/// As a project calls the file.
+pub fn full_name(file: &Path) -> std::rc::Rc<str> {
+    let full = std::path::absolute(file).unwrap_or_else(|_| file.to_path_buf());
+    cobaltite_core::sources::canonical_name(&full)
 }
 
 fn is_utf8(encoding: &str) -> bool {

@@ -33,10 +33,17 @@ A plain `cargo build` of the debug binary loads the pages from `devUrl`, so star
 
 Java has nothing like this. **Run** (F9) starts `cobaltite run --project .` in the folder
 of the project, with the file which is shown and those with the programs it calls, as
-far as the index knows them. It is a process of its own, so it can be stopped whatever
+far as the index knows them. It knows names in literals, and those in items which only
+get literals; others can be added in the options (**…** beside **Run**), which also have
+the description of the input or the arguments. These are kept for each file in the
+preferences of the application, not in `cobaltite.toml`. It is a process of its own, so it can be stopped whatever
 it does, in a pseudoterminal (`cobaltite-terminal`: ConPTY on Windows, a PTY elsewhere)
 which xterm.js shows. So `ACCEPT` works as in any terminal. The page tells how much of the
 output it has shown, and the program waits if that is too far behind.
+
+Two more commands work the same way. **Translate to Java…** starts `cobaltite java`, and
+**Execute to find SQL…** starts `cobaltite sql -o`, which also writes what it found as
+JSON. The application shows that in the picture of data until the sources change.
 
 Only Windows was tried by hand. The terminal, without the window, is also tested on
 Linux by the workflow, and on macOS when that is started by hand.

@@ -154,7 +154,7 @@ export abstract class ProgramGraph {
     const { nodes, links, boxes, width, height } = this.picture;
     this.links = links.map((l) => this.drawLink(l));
     this.nodes = nodes.map((n, i) => this.drawNode(n, boxes[i], i));
-    const arrows = ["perform", "goto", "next", "data"].map((k) => svg("marker", { id: `${this.id}-${k}`, class: k, viewBox: "0 0 8 8", refX: 7.5, refY: 4, markerWidth: 8, markerHeight: 8, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" },
+    const arrows = ["perform", "goto", "next", "data", "seen"].map((k) => svg("marker", { id: `${this.id}-${k}`, class: k, viewBox: "0 0 8 8", refX: 7.5, refY: 4, markerWidth: 8, markerHeight: 8, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" },
       svg("path", { d: "M0 0.5L8 4L0 7.5z" })));
     this.root = svg("svg", { class: "flow", viewBox: `0 0 ${width} ${height}` }, svg("defs", {}, ...arrows), ...this.links, ...this.nodes);
     this.canvas.replaceChildren(this.root);

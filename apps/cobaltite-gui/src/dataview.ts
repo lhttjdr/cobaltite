@@ -18,14 +18,31 @@ export class DataView extends ProgramGraph {
   /** The boxes of the sections and paragraphs in the picture. */
   private boxOfNode = new Map<number, number>();
 
-  constructor(goTo: (place: Place) => void) {
+  private executeButton: HTMLButtonElement;
+  private seenLegend: HTMLElement;
+
+  /** @param execute finds dynamic SQL by executing the program. */
+  constructor(goTo: (place: Place) => void, execute: () => void) {
     const toggle = h("button", { class: "plain", "aria-pressed": "false", title: t.data.wholeHint, onclick: () => {
       this.whole = !this.whole;
       toggle.setAttribute("aria-pressed", String(this.whole));
       this.redraw();
     } }, t.data.whole);
-    super(goTo, t.data.none, toggle, h("span", { class: "flow-legend" },
-      legend("data", t.data.flow), legend("data control", t.data.control), h("span", { class: "flow-dead" }, t.flow.dead)));
+    const button = h("button", { class: "plain", title: t.data.executeHint, onclick: execute }, t.data.execute);
+    const seen = legend("seen", t.data.seen);
+    super(goTo, t.data.none, toggle, button, h("span", { class: "flow-legend" },
+      legend("data", t.data.flow), legend("data control", t.data.control), seen, h("span", { class: "flow-dead" }, t.flow.dead)));
+    this.executeButton = button;
+    this.seenLegend = seen;
+    button.hidden = seen.hidden = true;
+  }
+
+  load(flows: ProgramFlow[]): void {
+    super.load(flows);
+    // Only where there is SQL.
+    const sql = ["table", "cursor", "dynamicsql", "sqlprocedure"];
+    this.executeButton.hidden = !flows.some((f) => f.stores.some((s) => sql.includes(s.kind)));
+    this.seenLegend.hidden = !flows.some((f) => f.transfers.some((x) => x.inputs.length));
   }
 
   protected boxOf(node: number): number {
@@ -112,10 +129,11 @@ export class DataView extends ProgramGraph {
       const arrow = x.reads && x.writes ? "↔" : x.reads ? "←" : "→";
       return {
         from, to, places: x.places, arrows: { from: x.reads, to: x.writes },
-        cls: `data${x.reads || x.writes ? "" : " control"}${x.reached ? "" : " dead"}`,
+        cls: `${x.inputs.length ? "seen" : "data"}${x.reads || x.writes ? "" : " control"}${x.reached ? "" : " dead"}`,
         // The first one starts with an arrow, the last one ends with it.
         d: (x.reads ? line(true) : "") + (x.writes || !x.reads ? line(false) : ""),
-        about: [`${nodes[from].label} ${arrow} ${nodes[to].label}`, !x.reads && !x.writes && t.data.control, x.unsure && t.data.unsure, lines(x.places)].filter(Boolean).join("\n"),
+        about: [`${nodes[from].label} ${arrow} ${nodes[to].label}`, !x.reads && !x.writes && t.data.control, x.unsure && t.data.unsure,
+          x.inputs.length && t.data.seenWith(x.inputs), lines(x.places)].filter(Boolean).join("\n"),
       };
     });
     return { nodes, boxes, links, width: x - GAP_X + MARGIN, height: Math.max(...boxes.map((b) => b.y)) + BOX_HEIGHT + MARGIN };
@@ -128,13 +146,15 @@ function joined(transfers: DataTransfer[]): DataTransfer[] {
   for (const x of transfers) {
     const all = out.get(x.store);
     if (!all) {
-      out.set(x.store, { ...x, places: [...x.places] });
+      out.set(x.store, { ...x, places: [...x.places], inputs: [...x.inputs] });
       continue;
     }
     all.reads ||= x.reads;
     all.writes ||= x.writes;
     all.unsure ||= x.unsure;
     all.reached ||= x.reached;
+    // What the text tells somewhere does not need an input.
+    all.inputs = all.inputs.length && x.inputs.length ? [...new Set([...all.inputs, ...x.inputs])] : [];
     all.places.push(...x.places);
   }
   return [...out.values()];

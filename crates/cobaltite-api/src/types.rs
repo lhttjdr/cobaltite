@@ -40,6 +40,9 @@ pub enum Dialect {
     Hitachi64,
     /// GnuCOBOL, 64-bit.
     Gc,
+    /// The COBOL 85 standard, with the storage of GnuCOBOL.
+    #[serde(rename = "iso:1985")]
+    Iso1985,
 }
 
 /// The SQL precompiler the sources are written for, which brings copybooks
@@ -584,6 +587,28 @@ pub struct DataTransfer {
     /// The statements.
     pub places: Vec<Place>,
     pub reached: bool,
+    /// Only seen when the program was executed with these inputs, see
+    /// [`ExecutedSql`]. Empty if the text of the program tells it.
+    pub inputs: Vec<String>,
+}
+
+/// A dynamic SQL statement which was seen when a program was executed. The
+/// command line tool writes these with `cobaltite sql -o`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExecutedSql {
+    /// The file of the program, and which one in there it is.
+    pub file: String,
+    pub program: usize,
+    /// Where the EXECUTE, EXECUTE IMMEDIATE or FETCH is, which can be in a copybook.
+    pub resource: String,
+    pub line: i32,
+    pub column: i32,
+    /// Which one it is of those at this place, from 0: the program can copy the
+    /// copybook more than once.
+    pub nth: usize,
+    pub text: String,
+    /// The name of the input which led to it.
+    pub input: String,
 }
 
 /// The flow of control between the sections and paragraphs of a program, and
@@ -697,8 +722,9 @@ pub struct ProgramEntry {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CallEntry {
-    /// The name of the program, upper case; `None` if only known at run time.
-    pub program: Option<String>,
+    /// The names of the programs it can be, upper case: several if it depends on
+    /// what was moved to an item. None if only known at run time.
+    pub programs: Vec<String>,
     /// The program as in the statement: a literal or an identifier.
     pub text: String,
     pub place: Place,

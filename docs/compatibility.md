@@ -182,9 +182,10 @@ They are compared with the parameter only where it is known how they are passed:
 | Where items are set and used | `uses` | ◐ references, without telling which |
 | Flow of data to files, tables, screens and programs | ✘ | ✔ as a diagram |
 | Definitions, references, search in a project | ✘ | ✔ |
-| Executing programs | `run`, `ir` | ◐ in a terminal, without `--input`, which programs with `EXEC SQL` need; for IBM and GnuCOBOL |
+| Executing programs | `run`, `ir` | ✔ in a terminal, with a description (`--input`) or arguments; without `--switches`, `--mcs` and `--debugging` |
+| SQL which programs put together, found by executing them | `sql` | ✔ in the diagram of data |
 | Messages between programs which run at the same time, see [communication.md](communication.md) | `mcs`, and `--mcs` for `run` | ✘ |
-| Translating to Java | ◐ `java` | ✘ |
+| Translating to Java | ◐ `java` | ◐ the same |
 | Editing sources | – | ✘ |
 
 ## Source formats and embedded languages

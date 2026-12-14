@@ -3,68 +3,58 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use crate::{executing_parser, inputs, report_messages, Options};
+use crate::run::{from_here, Reader};
+use crate::terminal::complain;
+use crate::{inputs, Options};
 
 pub fn cmd_java(o: &Options) -> ExitCode {
-    if !o.storage_known {
-        eprintln!("The storage rules of {} are not known.", o.syntax.title);
-        return ExitCode::from(2);
-    }
-    let files = match inputs(o, 0) {
-        Ok(f) => f,
-        Err(code) => return code,
-    };
-    let parser = match executing_parser(o) {
-        Ok(p) => p,
-        Err(e) => {
-            eprintln!("{e}");
-            return ExitCode::from(2);
-        }
-    };
-    let utf8 = cobaltite_core::util::source_encoding().is_none_or(|e| matches!(e.to_lowercase().as_str(), "utf-8" | "utf8"));
-    let report = |e: &cobaltite_java::Error, kind: &str| {
+    java(o).unwrap_or_else(|code| code)
+}
+
+fn java(o: &Options) -> Result<ExitCode, ExitCode> {
+    let mut reader = Reader::new(o)?;
+    let files = inputs(o, 0)?;
+    let told = |e: &cobaltite_java::Error, kind: &str| {
         let first: &Path = files[0].as_ref();
-        let place = e.position.file.as_deref().map_or_else(|| first.display().to_string(), str::to_string);
-        eprintln!("{place}:{}:{}: {kind}{}", e.position.line, e.position.column, e.text);
+        let place = e.position.file.as_deref().map_or_else(|| first.display().to_string(), from_here);
+        format!("{place}:{}:{}: {kind}{}", e.position.line, e.position.column, e.text)
     };
-    let (mut models, mut code) = (Vec::new(), 0);
+    let (mut sources, mut code) = (Vec::new(), 0);
     for file in &files {
-        let results = match parser.parse_file(file) {
-            Ok(r) => r,
-            Err(e) => {
-                eprintln!("{}: {}", file.display(), e);
-                return ExitCode::from(3);
-            }
-        };
-        report_messages(file, &results);
-        let Some(tree) = results.tree.as_ref().filter(|_| results.valid) else {
-            eprintln!("Could not parse {}", file.display());
-            code = 1;
-            continue;
-        };
-        if o.strict && !o.syntax.check(&results.dialect_uses, Some(tree)).is_empty() {
-            code = 1;
-            continue;
+        match reader.read(file)? {
+            Some(source) => sources.push((file, source)),
+            None => code = 1,
         }
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), ..Default::default() });
-        models.push(model);
     }
     if code != 0 {
-        return ExitCode::from(code);
+        return Err(ExitCode::from(code));
     }
+    // `inputs` gives at least one.
+    let Some((first, source)) = sources.first() else { return Err(ExitCode::from(2)) };
+    let (rules, utf8) = (source.rules.clone(), source.utf8);
+    if let Some((other, _)) = sources.iter().find(|(_, s)| s.rules != rules || s.utf8 != utf8) {
+        complain(&format!(
+            "{} and {} have different settings in the project. Programs can only be translated together if they have the same dialect, rules and encoding.",
+            first.display(),
+            other.display()
+        ));
+        return Err(ExitCode::from(1));
+    }
+    let model = |s: &crate::run::Source| cobaltite_semantics::analyze(&s.tree, cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
+    let models: Vec<cobaltite_semantics::Model> = sources.iter().map(|(_, s)| model(s)).collect();
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();
-    let classes = match cobaltite_java::translate(&all, cobaltite_java::Options { rules: o.rules.clone(), utf8 }) {
+    let classes = match cobaltite_java::translate(&all, cobaltite_java::Options { rules, utf8 }) {
         Ok(classes) => classes,
         Err(errors) => {
-            errors.iter().for_each(|e| report(e, ""));
-            return ExitCode::from(1);
+            errors.iter().for_each(|e| complain(&told(e, "")));
+            return Err(ExitCode::from(1));
         }
     };
-    classes.iter().flat_map(|c| &c.notes).for_each(|n| report(n, "note: "));
+    classes.iter().flat_map(|c| &c.notes).for_each(|n| eprintln!("{}", told(n, "note: ")));
     let Some(folder) = &o.output else {
         classes.iter().for_each(|c| print!("{}", c.source));
-        return ExitCode::SUCCESS;
+        return Ok(ExitCode::SUCCESS);
     };
     let mut written = std::fs::create_dir_all(folder);
     let runtime = cobaltite_java::runtime(&classes);
@@ -73,8 +63,8 @@ pub fn cmd_java(o: &Options) -> ExitCode {
         written = written.and_then(|()| std::fs::write(folder.join(format!("{name}.java")), source));
     }
     if let Err(e) = written {
-        eprintln!("{}: {e}", folder.display());
-        return ExitCode::from(3);
+        complain(&format!("{}: {e}", folder.display()));
+        return Err(ExitCode::from(3));
     }
-    ExitCode::SUCCESS
+    Ok(ExitCode::SUCCESS)
 }

@@ -156,8 +156,8 @@ export class Inspector {
     const call = entry?.calls.find((c) => covers(c.place, offset));
     const copy = entry?.copies.find((c) => covers(c.place, offset));
     if (found?.length === 1) this.host.goTo(this.semantics!.definitions[found[0]].place);
-    else if (call?.program) {
-      const at = this.host.project.definers(call.program)[0];
+    else if (call?.programs.length) {
+      const at = call.programs.flatMap((name) => this.host.project.definers(name))[0];
       if (at) this.host.goTo(at.place, at.file);
     } else if (copy?.path) this.host.goTo(startOf(copy.path), copy.path);
     else this.tabs.show("name");
@@ -311,12 +311,12 @@ export class Inspector {
     if (program) out.push(this.programSection(program.name));
     const call = entry?.calls.find((c) => covers(c.place, offset));
     if (call) {
-      const at = call.program ? project.definers(call.program) : [];
+      const at = call.programs.flatMap((name) => project.definers(name).map((a) => ({ ...a, text: name })));
       out.push(h("section", {}, h("h3", {}, t.inspector.entry),
-        call.program === null ? h("p", { class: "hint" }, t.inspector.callsUnknown)
-          : at.length ? h("div", { class: "places" }, this.atRows(at.map((a) => ({ ...a, text: call.program! }))))
+        !call.programs.length ? h("p", { class: "hint" }, t.inspector.callsUnknown)
+          : at.length ? h("div", { class: "places" }, this.atRows(at))
           : h("p", { class: "hint" }, t.inspector.notInProject)));
-      if (call.program && at.length) out.push(this.programSection(call.program));
+      for (const name of new Set(at.map((a) => a.text))) out.push(this.programSection(name));
     }
     const copy = entry?.copies.find((c) => covers(c.place, offset));
     if (copy) {

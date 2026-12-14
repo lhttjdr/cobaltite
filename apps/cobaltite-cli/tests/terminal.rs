@@ -191,7 +191,35 @@ fn settings_of_the_project() {
     let both = text(f.run(&["run", "--project", ".", "--dialect", "IBM", "MAIN.cbl"]));
     assert!(both.starts_with("--dialect cannot be used together with --project"), "{both}");
     assert!(text(f.run(&["check", "--project", ".", "MAIN.cbl"])).starts_with("--project is only for"));
+    // Java is made by the same settings, so these have to be the same for all files.
+    std::fs::write(f.0.join("copy/TEXTS.inc"), "01 T PIC X(4) VALUE \"COPY\".\n").unwrap();
+    let out = f.run(&["java", "--project", ".", "MAIN.cbl", "sub/SUB.cbl"]);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(text(out).contains("have different settings in the project"));
+    std::fs::write(f.0.join("sub/SUB.cbl"), program("SUB", "", "DISPLAY \"SUB\".\nGOBACK.")).unwrap();
+    std::fs::write(f.0.join("cobaltite.toml"), "[source]\nformat = \"free\"\ndialect = \"gc\"\n[copybooks]\npaths = [\"copy\"]\nextensions = [\"inc\"]\n").unwrap();
+    let out = f.run(&["java", "--project", ".", "-o", "java", "MAIN.cbl", "sub/SUB.cbl"]);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert!(std::fs::read_to_string(f.0.join("java/Main.java")).unwrap().contains("COPY"));
     std::fs::write(f.0.join("cobaltite.toml"), "[source]\nformat = \"round\"\n").unwrap();
     let wrong = text(f.run(&["run", "--project", ".", "MAIN.cbl"]));
     assert!(wrong.contains("cobaltite.toml: line 2"), "{wrong}");
+}
+
+/// Each dialect which programs can be executed for, by its name in the settings.
+#[test]
+fn dialects_of_the_project() {
+    // Only the size of a binary item tells them apart here.
+    let sizes = program("S", "01 B PIC S9(2) COMP.\n01 N PIC 9(4).", "MOVE FUNCTION LENGTH(B) TO N.\nDISPLAY N.\nSTOP RUN.");
+    let plain = program("S", "01 N PIC 9(4) VALUE 7.", "ADD 1 TO N.\nDISPLAY N.\nSTOP RUN.");
+    for (dialect, source, expected) in [("ibm", &sizes, "0002"), ("gc", &sizes, "0001"), ("mf", &sizes, "0001"), ("iso:1985", &plain, "0008")] {
+        let config = format!("[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n");
+        let f = Folder::new(&format!("dialect-{}", dialect.replace(':', "")), &[("cobaltite.toml", config.as_bytes()), ("S.cbl", source.as_bytes())]);
+        let out = f.run(&["run", "--project", ".", "S.cbl"]);
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim_end(), expected, "{dialect}: {out:?}");
+        // With arguments, and with a description.
+        assert_eq!(f.run(&["run", "--project", ".", "S.cbl", "--", "a b"]).status.code(), Some(0));
+        std::fs::write(f.0.join("in.toml"), "format = 1\n").unwrap();
+        assert_eq!(f.run(&["run", "--project", ".", "--input", "in.toml", "S.cbl"]).stdout, out.stdout);
+    }
 }

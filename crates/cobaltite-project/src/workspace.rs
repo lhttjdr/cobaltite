@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use cobaltite_api::{FileIndex, IndexJob, Message, ProjectFile, ProjectFileKind};
+use cobaltite_api::{CallEntry, ExecutedSql, FileIndex, IndexJob, Message, ProjectFile, ProjectFileKind};
 use serde::Serialize;
 
 use crate::{detect, Config, ConfigError, Project, FILE_NAME};
@@ -14,6 +14,10 @@ pub struct Workspace {
     files: Vec<ProjectFile>,
     index: BTreeMap<String, FileIndex>,
     proposal: Option<String>,
+    /// What was seen when programs were executed, of files which are still the same.
+    executed: Vec<ExecutedSql>,
+    /// Counts the changes to what the programs are made of.
+    changes: usize,
 }
 
 /// A project as shown to the user.
@@ -60,14 +64,22 @@ impl Workspace {
             }
         };
         let files = project.files();
-        Ok(Workspace { project, config_text, files, index: BTreeMap::new(), proposal })
+        Ok(Workspace { project, config_text, files, index: BTreeMap::new(), proposal, executed: Vec::new(), changes: 0 })
     }
 
     /// Opens a folder whose `cobaltite.toml` cannot be used with the default
     /// settings, so that it can be corrected.
     pub fn open_with_defaults(root: &Path) -> Result<Workspace, ConfigError> {
         let project = Project::new(root, Config::default())?;
-        Ok(Workspace { project, config_text: read_config(root), files: Vec::new(), index: BTreeMap::new(), proposal: None })
+        Ok(Workspace {
+            project,
+            config_text: read_config(root),
+            files: Vec::new(),
+            index: BTreeMap::new(),
+            proposal: None,
+            executed: Vec::new(),
+            changes: 0,
+        })
     }
 
     pub fn project(&self) -> &Project {
@@ -112,16 +124,22 @@ impl Workspace {
     /// The files with the programs which those in a file call, and which these
     /// call in turn, as far as the index knows. Of several programs with the
     /// same name, one next to the caller is taken, or else the first one.
-    pub fn called_from(&self, file: &str) -> Vec<String> {
+    /// Those in `also` come first, for what the index does not know.
+    pub fn called_from(&self, file: &str, also: &[String]) -> Vec<String> {
         let folder = |f: &str| Path::new(f).parent().map(Path::to_path_buf);
         let has = |e: &FileIndex, name: &str| e.programs.iter().any(|p| !p.is_nested && p.name == name);
         let mut found = vec![file.to_string()];
+        for f in also {
+            if !found.contains(f) {
+                found.push(f.clone());
+            }
+        }
         let mut next = 0;
         while let Some(caller) = found.get(next).cloned() {
             next += 1;
             let Some(entry) = self.index.get(&caller) else { continue };
-            for name in entry.calls.iter().filter_map(|c| c.program.as_deref()) {
-                let is_there = |f: &String| self.index.get(f).is_some_and(|e| e.programs.iter().any(|p| p.name == name));
+            for name in entry.calls.iter().flat_map(|c| &c.programs) {
+                let is_there = |f: &String| self.index.get(f).is_some_and(|e| e.programs.iter().any(|p| p.name == *name));
                 if found.iter().any(is_there) {
                     continue;
                 }
@@ -133,6 +151,32 @@ impl Workspace {
         }
         found.remove(0);
         found
+    }
+
+    /// The calls in some files for which it is not known which program it is.
+    pub fn unknown_calls(&self, files: &[String]) -> Vec<(String, CallEntry)> {
+        let mut out = Vec::new();
+        for (file, entry) in files.iter().filter_map(|f| Some((f, self.index.get(f)?))) {
+            let unknown = entry.calls.iter().filter(|c| c.programs.is_empty());
+            out.extend(unknown.map(|c| (file.clone(), c.clone())));
+        }
+        out
+    }
+
+    /// Goes up when what is executed from now on is something else than before.
+    pub fn changes(&self) -> usize {
+        self.changes
+    }
+
+    /// Takes in what was seen when programs were executed. For the files which were
+    /// executed, it takes the place of what was there before.
+    pub fn set_executed(&mut self, files: &[String], found: Vec<ExecutedSql>) {
+        self.executed.retain(|e| !files.contains(&e.file));
+        self.executed.extend(found);
+    }
+
+    pub fn executed(&self, file: &str) -> Vec<ExecutedSql> {
+        self.executed.iter().filter(|e| e.file == file).cloned().collect()
     }
 
     pub fn jobs(&self, files: &[String]) -> Vec<IndexJob> {
@@ -163,6 +207,8 @@ impl Workspace {
         self.index.retain(|f, _| present.contains(f));
         if *self.project.config() != before {
             self.index.clear();
+            self.executed.clear();
+            self.changes += 1;
             return Ok(Refresh { stale: programs, restart: true });
         }
         let changed: HashSet<String> = changed.iter().map(|p| key(p)).collect();
@@ -182,7 +228,12 @@ impl Workspace {
                     c.path.as_ref().is_some_and(|p| changed.contains(&key(p))) || new_copybooks.contains(&stem)
                 })
         };
-        Ok(Refresh { stale: programs.iter().filter(|f| stale(f)).cloned().collect(), restart: false })
+        let stale: Vec<String> = programs.iter().filter(|f| stale(f)).cloned().collect();
+        self.executed.retain(|e| present.contains(&e.file) && !stale.contains(&e.file));
+        if !stale.is_empty() {
+            self.changes += 1;
+        }
+        Ok(Refresh { stale, restart: false })
     }
 }
 

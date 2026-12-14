@@ -1,6 +1,7 @@
 // What the application remembers: language, theme and the projects opened
 // lately. The settings of a project are in its cobaltite.toml.
 import { load, type Store } from "@tauri-apps/plugin-store";
+import type { RunOptions } from "./api";
 import type { Language } from "./i18n";
 
 export type Theme = "system" | "light" | "dark";
@@ -19,9 +20,11 @@ interface Prefs {
   recent: Recent[];
   /** Show the text of copybooks below the COPY statements. */
   copybooks: boolean;
+  /** What programs are run with, by their files. */
+  runs: Record<string, RunOptions>;
 }
 
-export const prefs: Prefs = { language: null, theme: "system", recent: [], copybooks: true };
+export const prefs: Prefs = { language: null, theme: "system", recent: [], copybooks: true, runs: {} };
 
 let store: Store | null = null;
 
@@ -30,6 +33,7 @@ export async function loadPrefs(): Promise<void> {
   prefs.language = (await store.get<Language>("language")) ?? null;
   prefs.theme = (await store.get<Theme>("theme")) ?? "system";
   prefs.copybooks = (await store.get<boolean>("copybooks")) ?? true;
+  prefs.runs = (await store.get<Prefs["runs"]>("runs")) ?? {};
   prefs.recent = (await store.get<Recent[]>("recent")) ?? [];
 }
 

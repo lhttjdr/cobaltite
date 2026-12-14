@@ -6,6 +6,7 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::rc::Rc;
 
+use cobaltite_api::ExecutedSql;
 use cobaltite_core::trees::Tree;
 use cobaltite_interp::{Described, Statement, World};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
@@ -13,7 +14,8 @@ use cobaltite_semantics::dataflow::{self, Context, DataFlow, Executed, StoreKind
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{text_of, Model, Program};
 
-use crate::run::{description, lowered, report_assumed, report_unused, Lowered};
+use crate::run::{description, full_name, lowered, report_assumed, report_unused, Lowered};
+use crate::terminal::complain;
 use crate::{parser_with, semantic, Options};
 
 pub fn cmd_sql(o: &Options) -> ExitCode {
@@ -75,7 +77,48 @@ fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
         first += model.programs.len();
     }
     println!("Other inputs can lead to other SQL.");
+    if let Some(file) = &o.output {
+        let text = serde_json::to_string_pretty(&found(&all, &runs)).expect("is plain");
+        if let Err(e) = std::fs::write(file, text) {
+            complain(&format!("{}: {e}", file.display()));
+            return Err(ExitCode::from(3));
+        }
+    }
     Ok(code)
+}
+
+/// The dynamic SQL which was executed, each with the same input only once.
+fn found(all: &Lowered, runs: &[Run]) -> Vec<ExecutedSql> {
+    let mut out = Vec::new();
+    let mut first = 0;
+    for (file, model) in &all.models {
+        let file = full_name(file).to_string();
+        for (id, p) in model.programs.iter().enumerate() {
+            let is_at = |step: usize, at: &cobaltite_ir::Position| {
+                let StepKind::Statement(node) = &p.flow.steps[step].kind else { return false };
+                let here = node.start_position();
+                here.is_some_and(|p| (p.resource().map(|r| &**r), p.linenumber, p.position_in_line) == (at.file.as_deref(), at.line, at.column))
+            };
+            for (input, s) in of_program(runs, first + id) {
+                let Some(text) = &s.executes else { continue };
+                let one = ExecutedSql {
+                    file: file.clone(),
+                    program: id,
+                    resource: s.position.file.as_deref().unwrap_or(&file).to_string(),
+                    line: s.position.line,
+                    column: s.position.column,
+                    nth: (0..s.step).filter(|&other| is_at(other, &s.position)).count(),
+                    text: text.clone(),
+                    input: input.to_string(),
+                };
+                if !out.contains(&one) {
+                    out.push(one);
+                }
+            }
+        }
+        first += model.programs.len();
+    }
+    out
 }
 
 /// The statements of a program, with the name of the input which led to each.

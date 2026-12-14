@@ -604,6 +604,7 @@ dependencies = [
  "cobaltite-terminal",
  "cobaltite-xpath",
  "crossterm",
+ "serde_json",
  "sha2 0.10.9",
 ]
 
