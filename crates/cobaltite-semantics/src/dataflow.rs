@@ -135,6 +135,8 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
         unsure: false,
         input: None,
     };
+    // The other programs of the source can use them as well.
+    programs.iter().for_each(|other| f.declared_cursors(&other.node));
     f.declared_cursors(&p.node);
     f.prepared_statements();
     for (id, step) in p.flow.steps.iter().enumerate() {

@@ -10,8 +10,6 @@ Still open:
   but the application cannot execute programs, so there are none yet.
 - It was only tried on programs written for the tests, on none from practice. These
   often need something which the interpreter refuses, such as `EXEC CICS`.
-- Cursors and prepared statements are those of one program. Whether another one in the same
-  source can use them has not been looked up for each precompiler.
 
 ## Versions of dialects
 
@@ -211,9 +209,10 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 2. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Only other documents can tell.
 
-Of `EXEC SQL`, these are refused: `SQLDA` and `DESCRIBE`, `FETCH` of several rows, and tables
-as host variables. With `--sql hirdb` the `SQLCA` which its preprocessor adds is not there. The
-answers in a [description](input.md#sql) cannot depend on what is in host variables.
+Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE`, which need pointers;
+`DESCRIBE INPUT`, labels, and the `SQLDA` of Oracle and HiRDB; `MERGE` with tables; `ASSOCIATE
+LOCATORS` and `ALLOCATE CURSOR`; and opening a cursor with host variables which another program
+declares. `DESCRIBE` does not set `SQLDATA`, and `SQLERRD(1)` and `SQLERRD(2)` are never set.
 `EXEC CICS` is not executed, so a `COMMAREA` can only be given to a program which has it
 after `USING`.
 

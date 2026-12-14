@@ -46,7 +46,7 @@ pub fn cmd_java(o: &Options) -> ExitCode {
             code = 1;
             continue;
         }
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), ..Default::default() });
+        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), hirdb: o.sql == Some(cobaltite_copybooks::Precompiler::HiRdb), ..Default::default() });
         models.push(model);
     }
     if code != 0 {

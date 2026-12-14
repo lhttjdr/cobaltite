@@ -97,6 +97,8 @@ pub(crate) struct Lowerer<'a> {
     /// The entries of the SCREEN SECTION.
     pub screens: Vec<crate::screens::Entry>,
     pub cursors: Vec<Cursor>,
+    /// The parts of the SQLCA which HiRDB adds.
+    pub sqlca: Vec<Place>,
     pub communications: Vec<Communication>,
     /// For each SQL statement.
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
@@ -151,7 +153,7 @@ pub fn join(files: Vec<Vec<Program>>) -> Vec<Program> {
     let mut out: Vec<Program> = Vec::new();
     for programs in files {
         let before = out.len();
-        out.extend(programs.into_iter().map(|p| Program { parent: p.parent.map(|i| i + before), ..p }));
+        out.extend(programs.into_iter().map(|p| Program { parent: p.parent.map(|i| i + before), source: p.source + before, ..p }));
     }
     out
 }
@@ -217,6 +219,7 @@ fn program<'a>(
         procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
         screens: Vec::new(),
         cursors: Vec::new(),
+        sqlca: Vec::new(),
         communications: Vec::new(),
         whenever: HashMap::new(),
         errors: Vec::new(),
@@ -249,6 +252,7 @@ fn program<'a>(
     values.extend(l.describe_screens());
     l.describe_outer_files();
     l.declared_cursors(&p.node);
+    l.foreign_cursors(model);
     crate::sql::whenever(&division, &mut Vec::new(), &mut l.whenever);
     l.entry_and_procedures(&division);
     let sql_area = l.sql_area().unwrap_or_else(|e| {
@@ -268,6 +272,7 @@ fn program<'a>(
     Ok(Program {
         name: program_name(&heading, &p.name, rules),
         parent: p.parent,
+        source: 0,
         is_common: says("COMMON"),
         is_initial: p.is_initial,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
@@ -361,6 +366,30 @@ impl<'a> Lowerer<'a> {
         place
     }
 
+    /// The SQLCA of HiRDB is EXTERNAL, so it is the same one in all programs.
+    fn added_sqlca(&mut self, model: &sem::Model) {
+        let has_own = self.program.items.iter().any(|i| i.parent.is_none() && i.name.as_deref() == Some("SQLCA"));
+        match model.sqlca {
+            sem::AddedSqlca::None => {}
+            _ if has_own => {}
+            // S9(9) is S9(18) there on UNIX, but not on Windows.
+            sem::AddedSqlca::SixtyFour => {
+                let text = "not supported: the SQLCA which HiRDB adds in 64-bit mode, as it depends on the operating system; EXEC SQL INCLUDE SQLCA tells it";
+                self.fail(Error { position: position(&self.program.node), text: text.into() });
+            }
+            sem::AddedSqlca::ThirtyTwo => {
+                if let Some(outer) = self.outer.as_ref().filter(|o| !o.sqlca.is_empty()) {
+                    self.sqlca = outer.sqlca.clone();
+                    return;
+                }
+                let repr = if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary };
+                let (size, parts) = crate::sql::hirdb_area(self.externals.len(), repr);
+                self.externals.push(External { name: "SQLCA".into(), size, of_file: false });
+                self.sqlca = parts;
+            }
+        }
+    }
+
     fn storage(&mut self, model: &sem::Model) {
         let p = self.program;
         self.return_code = match self.shared(|l| Some(l.return_code.clone())) {
@@ -383,6 +412,7 @@ impl<'a> Lowerer<'a> {
             false if self.rules.shares_sort_return => self.shared(|l| l.sort_return.clone()),
             false => None,
         };
+        self.added_sqlca(model);
         let mut file_records: HashMap<FileId, (Area, usize)> = HashMap::new();
         for (i, item) in p.items.iter().enumerate() {
             if item.parent.is_some() || item.section == Section::Other {
@@ -942,6 +972,15 @@ impl<'a> Lowerer<'a> {
             None if text == "RETURN-CODE" => return alone(self.return_code.clone()),
             None if text == "SORT-RETURN" && self.sort_return.is_some() => {
                 return alone(self.sort_return.clone().expect("it is used"));
+            }
+            None if self.sqlca.iter().any(|p| p.name == text) => {
+                let mut place = self.sqlca.iter().find(|p| p.name == text).cloned().expect("it is there");
+                if place.subscripts.len() != subscripts.len() {
+                    let text = format!("{text} needs {} subscripts, not {}", place.subscripts.len(), subscripts.len());
+                    return error(name, text);
+                }
+                place.subscripts.iter_mut().zip(subscripts).for_each(|(s, value)| s.value = value);
+                return Ok(place);
             }
             None if self.debug_item(&text).is_some() => return alone(self.debug_item(&text).expect("it is there")),
             Some(Definition::Other(i)) => match self.sum_counter(i, name)? {
