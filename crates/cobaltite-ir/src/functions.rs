@@ -255,17 +255,23 @@ impl Lowerer<'_> {
         let mut numbers = Vec::new();
         let mut forms = Vec::new();
         let mut summands = Vec::new();
+        let mut values = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
             let every = self.every(a).filter(|_| repeats(&name, i)).transpose()?;
             let value = match &every {
                 Some(every) => Value::Operand(Operand::Item(every.place.clone())),
                 None => self.value(a)?,
             };
-            let mut e = as_number(value, a)?;
+            let e = as_number(value, a)?;
             if computes(&e, &[Operator::Power]) {
                 return error(a, "not supported: an exponent which is not an integer literal from 1 to 100, in an argument of a function");
             }
-            let wanted = crate::operands::decimals(&e);
+            values.push((e, every));
+        }
+        // IBM takes the most decimals of all arguments for each of them, the
+        // inner-dmax of its Programming Guide: 3 / 2 is 1.50 in REM(3 / 2, .75).
+        let wanted = values.iter().map(|(e, _)| crate::operands::decimals(e)).max().unwrap_or(0);
+        for (mut e, every) in values {
             let form = shape(&mut e, wanted);
             // It does not matter, but it is not an integer.
             let form = if has_floating(&e) { Form { integer: 18, decimals: 12 } } else { form };

@@ -143,11 +143,6 @@ does not see the words of debugging lines there. So do 31 tests of SG102A, SG103
 and SG203A: cobc does not give a segment its initial state again after `ALTER`. And 3 of
 NC204M, as its `ACCEPT` only reads one line for 200 characters.
 
-Not clear: `FUNCTION REM(3 / 2, .75)` gives 0.25 by the rules of IBM, as 3 / 2 has no
-decimals there, and the test expects 0 (IF133A). In the same way `B / 2` as an argument
-of `SUM` loses its decimals (IF138A). Look up whether that rule holds for
-arguments of functions.
-
 What programs are refused for most. The numbers are of programs with `IBM`, and many
 have more than one reason:
 

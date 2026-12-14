@@ -811,6 +811,21 @@ fn functions_of_floats() {
 }
 
 /// What cobc 3.2 shows, by default and with -std=ibm.
+/// For IBM each argument has the most decimals of all of them.
+#[test]
+fn quotients_in_arguments() {
+    let data = "01 X PIC S9(3)V9(4).\n01 B PIC 9 VALUE 7.\n01 E PIC 9V99 VALUE 1.25.";
+    for (expression, gnucobol, ibm) in [
+        ("REM(3 / 2, .75)", "+000.0000", "+000.0000"),
+        ("SUM(E, B / 2)", "+004.7500", "+004.7500"),
+        ("SUM(E, B / 3)", "+003.5833", "+003.5800"),
+        ("MAX(3 / 2, 1)", "+001.5000", "+001.0000"),
+    ] {
+        let procedure = format!("COMPUTE X = FUNCTION {expression} DISPLAY X.");
+        check(data, &procedure, &format!("{gnucobol}\n"), &format!("{ibm}\n"));
+    }
+}
+
 #[test]
 fn displaying_functions() {
     let data = "01 N PIC 9(3) VALUE 12.\n01 M PIC S9(3)V99 VALUE -2.5.\n01 P PIC S9(5)V9 COMP-3 VALUE 3.5.\n01 C PIC S9(4) COMP-5 VALUE -3.\n\
