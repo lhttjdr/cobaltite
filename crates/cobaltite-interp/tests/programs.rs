@@ -992,6 +992,21 @@ fn hexadecimal_floats() {
     is(tiny, " .00000000000000000E 00\n .00000000000000000E 00\n .00000000000000000E 00\nSE");
 }
 
+/// What is too large for floating point is told so, and not as a number with
+/// too many digits. It is a size error as well.
+#[test]
+fn too_large_for_hexadecimal_floats() {
+    let data = "01 X COMP-2 VALUE 7.0E75.\n01 S COMP-2 VALUE 1.0E-70.\n01 D COMP-2.\n01 A PIC 9(5).\n01 I PIC 99 VALUE 99.";
+    for e in ["X + X", "X * X", "X / S", "X ** 2", "X ** X", "FUNCTION EXP(X)", "FUNCTION EXP(200.0E0)", "FUNCTION EXP10(X)"] {
+        for to in ["D", "A"] {
+            fails(data, &format!("COMPUTE {to} = {e}."), "a number is too large for COMP-1 or COMP-2");
+            check(data, &format!("COMPUTE {to} = {e} ON SIZE ERROR DISPLAY 'SE'."), "SE\n");
+        }
+    }
+    // In fixed point it is the digits.
+    fails(data, "COMPUTE A = I ** 30.", "an intermediate result has more than 30 digits");
+}
+
 #[test]
 fn what_hexadecimal_floats_cannot_do() {
     refused("01 D COMP-2 VALUE 1.", "DISPLAY D.", "COMP-1 and COMP-2 need a floating-point literal");

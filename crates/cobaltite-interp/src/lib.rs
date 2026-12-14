@@ -778,7 +778,7 @@ impl<'a> Machine<'a> {
         }
         match result {
             Ok(x) => Ok(Some(x)),
-            Err(Problem::Fault(Fault::DivisionByZero | Fault::TooLarge | Fault::NoPower))
+            Err(Problem::Fault(Fault::DivisionByZero | Fault::TooLarge | Fault::OutOfRange | Fault::NoPower))
                 if checked || self.rules().ignores_division_by_zero =>
             {
                 self.outcome = Outcome::Failed;

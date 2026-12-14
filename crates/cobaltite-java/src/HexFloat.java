@@ -589,7 +589,7 @@ final class HexFloat implements Comparable<HexFloat> {
                 if (n.signum() < 0) {
                     return BigDecimal.ZERO;
                 }
-                throw new SizeError("the result of a function or a power is too large");
+                throw new SizeError("a number is too large for COMP-1 or COMP-2");
             }
             BigInteger power = series(ONE, (t, i) -> divided(times(t, rest), i), (t, i) -> t);
             return finished(power).scaleByPowerOfTen(n.intValue());
