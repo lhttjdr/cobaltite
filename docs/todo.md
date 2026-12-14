@@ -136,12 +136,13 @@ refused with an error. Still missing, with what is probably needed most first:
 ## The COBOL 85 test suite
 
 `apps/cobaltite-cli/tests/nist.rs` executes the programs of the suite. How to call it
-is at its top, and the results are in the tables next to it, in `tests/nist`. With `GC` all
-403 programs come to their end. With `IBM` 392 of 396 do, as the 7 programs for the
-communication module are left out.
+is at its top, and the results are in the tables next to it, in `tests/nist`. All come to
+their end: 403 programs with `GC`, and 392 with `IBM`.
 
-The other 4 are refused, as they should be: `USE FOR DEBUGGING` is for items in DB201A, for files
-in DB202A and DB203A, and for a `CD` in DB205A. By the manual of IBM it is only for procedures.
+With `IBM` 11 are left out, as they are for optional modules which its compiler does not have, by the
+appendix "Industry specifications" of its Language Reference: the 7 programs for the communication
+module, and 4 for level 2 of the debug module. There `USE FOR DEBUGGING` is for items (DB201A), files
+(DB202A, DB203A) or a `CD` (DB205A), and not only for procedures. `cobaltite` refuses them.
 
 With `IBM` no test fails.
 

@@ -20,8 +20,9 @@
 //! next to one of this crate's ancestors.
 //!
 //! Left out are the programs numbered 300 and 400, which test whether a compiler
-//! flags something and have no results, and for IBM the communication facility
-//! (CM), which its compiler does not have.
+//! flags something and have no results, and for IBM those of modules which its compiler
+//! does not have, by the appendix "Industry specifications" of its Language Reference: the
+//! communication facility (CM), and level 2 of debugging.
 //!
 //! Programs with that need terminals at which somebody types messages, as the
 //! suite's documentation tells. What they get instead is in
@@ -58,6 +59,10 @@ const MOST_BYTES: u64 = 64 << 20;
 
 /// What programs with the communication facility get.
 const COMMUNICATION: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/nist/communication");
+
+/// These have USE FOR DEBUGGING for items, files or CDs, which is level 2 of that module.
+/// DB204A is of that level too, but has it only for procedures.
+const NOT_FOR_IBM: &[&str] = &["DB201A", "DB202A", "DB203A", "DB205A"];
 
 /// All what it displays is for the operator.
 const WITH_OPERATOR: &str = "OBNC1M";
@@ -263,7 +268,7 @@ impl Suite {
         let subprograms: BTreeSet<&String> = called.values().flatten().collect();
         let mut chains: Vec<Vec<String>> = Vec::new();
         for program in called.keys().filter(|p| !subprograms.contains(p)) {
-            let is_left_out = program == "EXEC85" || program.starts_with("CM") && dialect == "IBM";
+            let is_left_out = program == "EXEC85" || dialect == "IBM" && (program.starts_with("CM") || NOT_FOR_IBM.contains(&program.as_str()));
             if is_left_out || matches!(program.as_bytes()[2], b'3' | b'4') {
                 continue;
             }
