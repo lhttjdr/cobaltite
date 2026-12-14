@@ -56,6 +56,15 @@ not follow:
 - With `-std=ibm`, the place of items after the table is worked out the same way, so an
   item with `REDEFINES` there is behind the one which it redefines.
 
+So programs where items follow the table in a record with `REDEFINES` are not executed by these rules.
+Nor are those where a table has one with `OCCURS DEPENDING ON` in it: with `-std=ibm`, cobc finds an
+occurrence where it is with all that there can be in those before it, but an item in the occurrence where
+it is with as many as there are.
+
+Another difference is that with `-std=ibm` a group with the number in it also is only as long as the number
+says when something is moved to it. The manual of IBM says that it gets all it has room for, unless
+something follows it in the record.
+
 Otherwise, with `-std=ibm` items after the table move with the number of occurrences, as
 with IBM's compiler. With `-std=mf` they stay behind the room for all of them, which is what
 Micro Focus does by default, but they move after a group with such a table in it. With

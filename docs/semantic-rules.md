@@ -387,7 +387,7 @@ the standard, `data-without-value` and `files.assigned-name`. Four tests of the 
 [still fail with it](todo.md#the-cobol-85-test-suite).
 
 [MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 41 of them, most from the manuals of Visual
-COBOL 8.0 and with its default directives. Each tells the page where it is. The other 7 are not known, and the file
+COBOL 8.0 and with its default directives. Each tells the page where it is. The other 8 are not known, and the file
 says why. Few programs depend on these, such as those with reports or `SAME AREA`. They are refused, with the
 name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.
 
@@ -481,6 +481,8 @@ The programs from `PROBE13` on are for `run`, with one rule each:
   `cobaltite run` refuses to execute programs with it.
 - `PROBE56`, for `debug-item`, needs the switch for debugging when it is executed: `COB_SET_DEBUG=1`
   for GnuCOBOL, the run-time option `DEBUG` for IBM. Otherwise it displays `NOT MEASURED`.
+- `PROBE59` is for `after-variable-table` in `storage`, and does not compile where nothing can
+  follow a table with `OCCURS DEPENDING ON`. Then the rule is not measured.
 - `PROBE58`, for `debug-subjects`, does not compile where `USE FOR DEBUGGING` is only for
   procedures. Put `RULE run.debug-subjects procedures` into `out.txt` then.
 - For `max-digits`, only 18, 31 and 38 are tried.

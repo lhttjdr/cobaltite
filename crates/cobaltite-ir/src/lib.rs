@@ -687,6 +687,24 @@ impl Place {
     pub fn is_float(&self) -> bool {
         matches!(&*self.kind, Kind::Floating(_))
     }
+
+    /// Whether where it is, or how long, depends on an OCCURS DEPENDING ON.
+    pub fn varies(&self) -> bool {
+        self.cut.is_some() || self.slides.is_some()
+    }
+
+    pub(crate) fn has_fixed_length(&self) -> bool {
+        self.cut.is_none() && self.slides.as_ref().is_none_or(|s| s.size.is_empty())
+    }
+
+    /// The length with as few occurrences as OCCURS allows.
+    pub(crate) fn shortest(&self) -> usize {
+        fn missing(cuts: &[Cut]) -> usize {
+            cuts.iter().map(|c| c.max as usize * c.stride - c.min as usize * (c.stride - missing(&c.within))).sum()
+        }
+        let cuts = self.cut.as_deref().map(std::slice::from_ref).or(self.slides.as_ref().map(|s| &s.size[..]));
+        self.size - missing(cuts.unwrap_or_default())
+    }
 }
 
 /// A piece of memory.
@@ -698,8 +716,11 @@ pub struct Place {
     pub size: usize,
     pub kind: Rc<Kind>,
     pub subscripts: Vec<Subscript>,
-    /// For a group with an OCCURS DEPENDING ON: `size` is the longest.
+    /// For a group with an OCCURS DEPENDING ON at its end: `size` is the longest.
     pub cut: Option<Box<Cut>>,
+    /// For anything else whose place or length depends on an OCCURS DEPENDING ON.
+    /// `address`, `size` and the strides are those with all occurrences.
+    pub slides: Option<Box<Slides>>,
     /// Reference modification.
     pub part: Option<Box<Part>>,
     /// The item it belongs to, in the items of the semantic model's program
@@ -708,8 +729,21 @@ pub struct Place {
     pub item: Option<cobaltite_semantics::ItemId>,
 }
 
-/// What a table at the end of a group leaves out of it: all occurrences after
-/// `count`, which is from 0 to `max`.
+/// How much nearer and shorter a place is than with all occurrences of the
+/// tables with an OCCURS DEPENDING ON.
+#[derive(Clone, Debug)]
+pub struct Slides {
+    /// What is left out before it, in its record and the first occurrence of
+    /// each table around it.
+    pub before: Vec<Cut>,
+    /// What is left out of one occurrence, for each of the subscripts.
+    pub strides: Vec<Vec<Cut>>,
+    /// What is left out of the place itself.
+    pub size: Vec<Cut>,
+}
+
+/// What a table leaves out of a group: all occurrences after `count`, which is
+/// from 0 to `max`, and what is left out `within` each of the others.
 #[derive(Clone, Debug)]
 pub struct Cut {
     pub count: Expression,
@@ -719,6 +753,18 @@ pub struct Cut {
     pub stride: usize,
     /// The count is in the group itself.
     pub is_inside: bool,
+    /// For tables in the table.
+    pub within: Vec<Cut>,
+}
+
+impl Cut {
+    /// Adds whether each of the counts is in the group.
+    pub(crate) fn are_inside(&self, out: &mut Vec<bool>) {
+        if let Expression::Item(_) = self.count {
+            out.push(self.is_inside);
+        }
+        self.within.iter().for_each(|c| c.are_inside(out));
+    }
 }
 
 #[derive(Clone, Debug)]

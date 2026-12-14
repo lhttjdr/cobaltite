@@ -517,7 +517,7 @@ not supported. What a program sets is only for itself, and for finding its files
 | `COMP-1`, `COMP-2` | ✔, but not where a function needs an integer, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
 | National items, pointers | ✘ |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
-| `OCCURS DEPENDING ON` with something after it or within a table | ✘ |
+| `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
 | `GLOBAL` data, files and declaratives | ✔ |
 | `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
 | `EXTERNAL` files | ✔ if all programs describe them in the same way, and the items with their names, keys and lengths are `EXTERNAL` as well |
@@ -557,6 +557,7 @@ is refused with the name of the rule, such as `run.data-without-value = "spaces"
 | `ACOS`, `ANNUITY`, `ASIN`, `ATAN`, `COS`, `EXP`, `EXP10`, `LOG`, `LOG10`, `MEAN`, `MEDIAN`, `MIDRANGE`, `PI`, `PRESENT-VALUE`, `SIN`, `SQRT`, `STANDARD-DEVIATION`, `TAN`, `VARIANCE` | ◐ only for IBM |
 | Other intrinsic functions, the subscript `ALL` | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole | ◐ only if the item has no sign |
+| Items after a table with `OCCURS DEPENDING ON`, and tables with one in them | ✘ |
 
 Two things are not defined in COBOL, and can differ from `cobaltite run`: what is in
 an item without `VALUE`, and a `PERFORM` which is executed again before it has

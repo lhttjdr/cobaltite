@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::FirstValue;
+use cobaltite_rules::{AfterTable, FirstValue};
 use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
 use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, Target, Usage};
@@ -26,10 +26,12 @@ pub struct Options {
     pub utf8: bool,
 }
 
-/// What is not known of how programs are executed, in the dialect `name`.
+/// What is not known of how programs are executed, in the dialect `name`, and the
+/// rule for storage which matters there.
 pub(crate) struct Unknown {
     name: String,
     keys: Vec<&'static str>,
+    after_table: Option<AfterTable>,
 }
 
 /// More than any compiler allows.
@@ -111,7 +113,7 @@ pub(crate) struct Lowerer<'a> {
 pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
     let (rules, unknown) = match options.rules.run.for_programs() {
-        Ok((rules, keys)) => (rules, Unknown { name: options.rules.name.clone(), keys }),
+        Ok((rules, keys)) => (rules, Unknown { name: options.rules.name.clone(), keys, after_table: options.rules.storage.after_variable_table }),
         Err(missing) => {
             let what = match missing.as_slice() {
                 all if all.len() <= 3 => format!("there is no rule for {}", all.join(", ")),
@@ -316,7 +318,7 @@ fn program_name(heading: &Rc<Tree>, name: &str, rules: Rules) -> String {
 fn hidden(name: &str, address: usize, digits: u32) -> Place {
     let kind = Rc::new(Kind::Number(Number::counter(digits)));
     let size = if digits <= 4 { 2 } else if digits <= 9 { 4 } else { 8 };
-    Place { name: name.into(), area: Area::Own, address, size, kind, subscripts: Vec::new(), cut: None, part: None, item: None }
+    Place { name: name.into(), area: Area::Own, address, size, kind, subscripts: Vec::new(), cut: None, slides: None, part: None, item: None }
 }
 
 impl<'a> Lowerer<'a> {
@@ -726,7 +728,7 @@ impl<'a> Lowerer<'a> {
             Some(_) if item.picture.as_ref().is_some_and(|p| p.variable) => {
                 error(node, format!("not supported: the picture of {name}, which is of variable length"))
             }
-            Some(l) if l.moves => error(node, format!("not supported: {name} is after an OCCURS DEPENDING ON")),
+            Some(l) if l.moves && self.after_table().is_none() => error(node, format!("not supported: {name} is after an OCCURS DEPENDING ON")),
             Some(l) => Ok(l),
         }
     }
@@ -737,31 +739,128 @@ impl<'a> Lowerer<'a> {
         self.program.items[id].children.iter().any(|&c| varies(c))
     }
 
-    /// How the length of a group follows from the number of occurrences.
-    fn cut(&self, id: ItemId, name: &Tree) -> Result<Cut> {
+    /// Where items are which follow a table with OCCURS DEPENDING ON.
+    pub fn after_table(&self) -> Option<AfterTable> {
+        self.unknown.after_table
+    }
+
+    /// How the place and the length of an item follow from the numbers of occurrences:
+    /// the first of the two if it only has a table at its end.
+    pub fn slides(&self, id: ItemId, name: &Tree) -> Result<(Option<Cut>, Option<Slides>)> {
         let no = |why: &str| error(name, format!("not supported: {}, as {why}", upper(name)));
+        let within = "an OCCURS DEPENDING ON is in another table";
         let items = &self.program.items;
-        // The one table, and the groups on the way to it.
+        let layout = self.layout(id, name)?;
+        if items[id].renames.is_some() {
+            let record = self.program.record_of(id);
+            let is_in_it = |i: ItemId| {
+                let l = items[i].layout.filter(|_| items[i].occurs.is_some_and(|o| o.variable) && self.program.record_of(i) == record);
+                l.is_some_and(|l| l.offset < layout.offset + layout.size && layout.offset < l.offset + l.total())
+            };
+            return match layout.moves || (0..items.len()).any(is_in_it) {
+                true => no("there is an OCCURS DEPENDING ON before or in what it renames"),
+                false => Ok((None, None)),
+            };
+        }
+        let rule = self.after_table();
+        let before = if layout.moves { self.left_out_before(id, name)? } else { Vec::new() };
+        let size = self.left_out_in(id, id, name)?;
+        let mut strides = Vec::new();
+        for (table, ..) in self.tables(id)? {
+            strides.push(if rule == Some(AfterTable::Stays) { Vec::new() } else { self.left_out_in(table, id, name)? });
+        }
+        let is_even = strides.iter().all(Vec::is_empty);
+        let record = self.program.record_of(id);
+        if before.is_empty() && is_even {
+            match &size[..] {
+                [] => return Ok((None, None)),
+                [one] if one.within.is_empty() && self.is_at_end(id) => return Ok((size.into_iter().next(), None)),
+                _ => {}
+            }
+        }
+        // cobc counts the bytes of both then, so that neither places nor lengths are right.
+        let is_redefined = |i: usize| items[i].redefines.is_some() && items[i].parent.is_some() && self.program.record_of(i) == record;
+        if rule == Some(AfterTable::MovesAsGnuCobol) && (0..items.len()).any(is_redefined) {
+            return no("there are both REDEFINES and something after an OCCURS DEPENDING ON in the record");
+        }
+        let is_nested = |cuts: &[Cut]| cuts.iter().any(|c| !c.within.is_empty());
+        match rule {
+            None | Some(AfterTable::Stays) if !is_even || is_nested(&size) => return no(within),
+            None | Some(AfterTable::Stays) => return no("there is something after an OCCURS DEPENDING ON"),
+            // See the rule.
+            Some(AfterTable::MovesAsGnuCobol) if !is_even || is_nested(&size) || is_nested(&before) => return no(within),
+            Some(_) => {}
+        }
+        let is_aligned = |i: &sem::DataItem| i.synchronized && !matches!(i.usage, Usage::Display | Usage::Packed);
+        if (0..items.len()).any(|i| is_aligned(&items[i]) && !items[i].is_group() && self.program.record_of(i) == record) {
+            return no("there are both SYNCHRONIZED and something after an OCCURS DEPENDING ON in the record");
+        }
+        Ok((None, Some(Slides { before, strides, size })))
+    }
+
+    /// Whether the one table with an OCCURS DEPENDING ON in a group is the last in it.
+    fn is_at_end(&self, id: ItemId) -> bool {
+        let items = &self.program.items;
         let mut at = id;
-        let table = loop {
-            let mut inner = items[at].children.iter().copied().filter(|&c| items[c].redefines.is_none());
-            let Some(last) = inner.by_ref().last() else { return no("it has no items") };
-            let variable = |i: &ItemId| items[*i].occurs.is_some_and(|o| o.variable) || self.varies(*i);
-            if items[at].children.iter().any(|c| *c != last && variable(c)) {
-                return no("there is something after an OCCURS DEPENDING ON");
-            }
-            if items[last].occurs.is_some_and(|o| o.variable) {
-                break last;
-            }
+        loop {
+            let Some(&last) = items[at].children.iter().rfind(|&&c| items[c].redefines.is_none()) else { return false };
             if items[last].occurs.is_some() {
-                return no("an OCCURS DEPENDING ON is in another table");
+                return items[last].occurs.is_some_and(|o| o.variable);
             }
             at = last;
-        };
-        if self.varies(table) {
-            return no("an OCCURS DEPENDING ON is in another table");
         }
-        self.cut_of(table, id, name)
+    }
+
+    /// The items of a group one after the other.
+    fn in_turn(&self, group: ItemId, name: &Tree) -> Result<Vec<ItemId>> {
+        let items = &self.program.items;
+        let is_variable = |i: ItemId| items[i].occurs.is_some_and(|o| o.variable) || self.varies(i);
+        let (others, out): (Vec<ItemId>, _) = items[group].children.iter().partition(|&&c| items[c].redefines.is_some());
+        match others.iter().any(|&c| is_variable(c) || items[c].redefines.is_some_and(is_variable)) {
+            true => error(name, format!("not supported: {}, as there are both REDEFINES and OCCURS DEPENDING ON for an item of the record", upper(name))),
+            false => Ok(out),
+        }
+    }
+
+    /// What is left out of one occurrence of an item. `whole` is the item which is used.
+    fn left_out_in(&self, id: ItemId, whole: ItemId, name: &Tree) -> Result<Vec<Cut>> {
+        if !self.varies(id) {
+            return Ok(Vec::new());
+        }
+        let mut out = Vec::new();
+        for c in self.in_turn(id, name)? {
+            out.extend(self.left_out_of(c, whole, name)?);
+        }
+        Ok(out)
+    }
+
+    /// What is left out of all occurrences.
+    fn left_out_of(&self, id: ItemId, whole: ItemId, name: &Tree) -> Result<Vec<Cut>> {
+        let within = self.left_out_in(id, whole, name)?;
+        Ok(match self.program.items[id].occurs {
+            Some(o) if o.variable => vec![Cut { within, ..self.cut_of(id, whole, name)? }],
+            Some(_) if !within.is_empty() => {
+                let l = self.layout(id, name)?;
+                let count = Expression::Number(cobaltite_runtime::Decimal::new(l.occurrences as i128, 0));
+                vec![Cut { count, max: l.occurrences, min: l.occurrences, stride: l.size as usize, is_inside: false, within }]
+            }
+            _ => within,
+        })
+    }
+
+    /// What is left out before an item, in its record and the first occurrences
+    /// of the tables around it.
+    fn left_out_before(&self, id: ItemId, name: &Tree) -> Result<Vec<Cut>> {
+        let items = &self.program.items;
+        let (mut out, mut at) = (Vec::new(), id);
+        while let Some(parent) = items[at].parent {
+            let place = std::iter::successors(Some(at), |&i| items[i].redefines).last();
+            for c in self.in_turn(parent, name)?.into_iter().take_while(|&c| Some(c) != place) {
+                out.extend(self.left_out_of(c, id, name)?);
+            }
+            at = parent;
+        }
+        Ok(out)
     }
 
     /// What is left out of `table`, which has an OCCURS DEPENDING ON, and is
@@ -780,6 +879,7 @@ impl<'a> Lowerer<'a> {
             min: items[table].occurs.and_then(|o| o.min).unwrap_or(0).min(layout.occurrences),
             stride: layout.size as usize,
             is_inside: around.is_some(),
+            within: Vec::new(),
         })
     }
 
@@ -810,6 +910,9 @@ impl<'a> Lowerer<'a> {
             return self.place(on).map(Some);
         };
         let (_, owner) = self.around(program).expect("it is this one or around it");
+        if owner.program.items[id].layout.is_some_and(|l| l.moves) {
+            return error(on, format!("{} cannot have a number of occurrences, as it is after an OCCURS DEPENDING ON itself", upper(on)));
+        }
         let is_copied = items[table].copy_of.is_some() || owner.program.is_in_type(id);
         if !is_copied {
             return self.place(on).map(Some);
@@ -967,7 +1070,7 @@ impl<'a> Lowerer<'a> {
         let Some(&(area, record)) = self.records.get(&self.program.record_of(id)) else {
             return error(name, format!("not supported: {text}, as it does not have storage of its own, nor is it a parameter"));
         };
-        let cut = if self.varies(id) { Some(Box::new(self.cut(id, name)?)) } else { None };
+        let (cut, slides) = self.slides(id, name)?;
         let tables = self.tables(id)?;
         if tables.len() != subscripts.len() {
             let text = format!("{text} needs {} subscripts, not {}", tables.len(), subscripts.len());
@@ -982,7 +1085,8 @@ impl<'a> Lowerer<'a> {
             size: layout.size as usize,
             kind: self.kind(id)?,
             subscripts: tables.into_iter().zip(subscripts).map(one).collect(),
-            cut,
+            cut: cut.map(Box::new),
+            slides: slides.map(Box::new),
             part: None,
             item: Some(id),
         })
@@ -1004,6 +1108,16 @@ impl<'a> Lowerer<'a> {
         if tables.len() != subscripts.len() {
             return error(name, format!("{text} needs {} subscripts here, not {}", tables.len(), subscripts.len()));
         }
+        let cut = if occurs.variable { Some(self.cut_of(id, id, name)?) } else { None };
+        let (cut, slides) = match self.slides(id, name)?.1 {
+            // The last one is for the table itself.
+            Some(mut s) => {
+                s.strides.pop();
+                s.size = cut.into_iter().collect();
+                (None, Some(Box::new(s)))
+            }
+            None => (cut.map(Box::new), None),
+        };
         let one = |((_, stride, max), value)| Subscript { value, max, stride };
         let place = Place {
             name: text,
@@ -1012,7 +1126,8 @@ impl<'a> Lowerer<'a> {
             size: stride * max as usize,
             kind: Rc::new(Kind::Text),
             subscripts: tables.into_iter().zip(subscripts).map(one).collect(),
-            cut: if occurs.variable { Some(Box::new(self.cut_of(id, id, name)?)) } else { None },
+            cut,
+            slides,
             part: None,
             item: Some(id),
         };

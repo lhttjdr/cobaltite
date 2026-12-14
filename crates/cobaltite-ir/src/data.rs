@@ -41,6 +41,10 @@ impl Lowerer<'_> {
         let (area, record) = self.record_at(id)?;
         let around = || std::iter::successors(Some(id), |&i| items[i].parent);
         let layout = self.layout(id, &item.node).ok()?;
+        // It is not always at the same place, nor are all occurrences as long.
+        if self.slides(id, &item.node).ok()?.1.is_some() {
+            return None;
+        }
         let name = |i: usize| items[i].name.as_deref().unwrap_or("FILLER").to_uppercase();
         Some(Datum {
             name: name(id),

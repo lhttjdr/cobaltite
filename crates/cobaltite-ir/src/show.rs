@@ -459,8 +459,27 @@ impl Display for Place {
             Area::OuterParameter(up, n) => write!(f, "o{up}p{n}:")?,
         }
         write!(f, "{}+{}", self.address, self.size)?;
-        self.cut.iter().try_for_each(|c| write!(f, "-({} - {})*{}", c.max, c.count, c.stride))
+        self.cut.iter().try_for_each(|c| left_out(f, c))?;
+        let Some(s) = &self.slides else { return Ok(()) };
+        write!(f, ", before it")?;
+        s.before.iter().try_for_each(|c| left_out(f, c))?;
+        for (i, stride) in s.strides.iter().enumerate().filter(|(_, s)| !s.is_empty()) {
+            write!(f, ", each of {}", i + 1)?;
+            stride.iter().try_for_each(|c| left_out(f, c))?;
+        }
+        write!(f, ", in it")?;
+        s.size.iter().try_for_each(|c| left_out(f, c))
     }
+}
+
+fn left_out(f: &mut Formatter, c: &Cut) -> Result {
+    write!(f, "-({} - {})*{}", c.max, c.count, c.stride)?;
+    if c.within.is_empty() {
+        return Ok(());
+    }
+    write!(f, "-{}*(0", c.count)?;
+    c.within.iter().try_for_each(|c| left_out(f, c))?;
+    write!(f, ")")
 }
 
 impl Display for Expression {

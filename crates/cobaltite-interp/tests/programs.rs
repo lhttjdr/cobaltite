@@ -1058,8 +1058,86 @@ fn variable_tables() {
     check(data, "MOVE 3 TO N COMPUTE C = FUNCTION LENGTH(U) DISPLAY C MOVE 'xx' TO F(4) DISPLAY F(4).", "7\nxx\n");
     fails(data, "MOVE 9 TO N DISPLAY U.", "the number of occurrences in U is 9, and has to be from 0 to 4");
     fails(data, "MOVE 6 TO C DISPLAY E(C).", "a subscript of E is 6, and has to be from 1 to 5");
-    let nested = "01 C PIC 9.\n01 T. 02 R OCCURS 2. 03 E PIC X OCCURS 1 TO 5 DEPENDING ON C.";
-    refused(nested, "DISPLAY T.", "OCCURS DEPENDING ON");
+}
+
+/// By the manual of IBM, items after a table with OCCURS DEPENDING ON follow the last
+/// occurrence which there is, and occurrences are as long as what is in them.
+#[test]
+fn items_after_variable_tables() {
+    let data = "01 G.\n 02 N PIC 9.\n 02 M PIC 9.\n 02 T PIC X(2) OCCURS 1 TO 3 DEPENDING ON N.\n 02 E PIC X(3).\n\
+                02 R OCCURS 2 INDEXED BY X.\n 03 H PIC X.\n 03 U PIC X OCCURS 1 TO 3 DEPENDING ON M.\n\
+                02 Z PIC XX.\n 02 Z2 REDEFINES Z.\n 03 Z3 PIC 9 OCCURS 2.\n 88 FIVE VALUE 5.\n01 C PIC 99.\n01 W PIC X(20).";
+    let fill = "MOVE '22aabbEEEhuviwx45' TO G";
+    let shown = "DISPLAY G '|' E '|' R(1) '|' R(2) '|' H(2) U(2 M) '|' Z '|' G(3:2) G(15:) '|'";
+    check(data, &format!("{fill} {shown} IF FIVE(2) DISPLAY 'FIVE' Z3(1)."), "22aabbEEEhuviwx45|EEE|huv|iwx|ix|45|aax45|\nFIVE4\n");
+    check(data, &format!("{fill} MOVE 1 TO M {shown}."), "21aabbEEEhuviwx|EEE|hu|vi|vi|wx|aax|\n");
+    check(data, &format!("{fill} MOVE 1 TO N {shown}."), "12aabbEEEhuviwx|bbE|EEh|uvi|ui|wx|aax|\n");
+    check(data, &format!("{fill} MOVE 'xyz' TO E MOVE 'q' TO H(2) MOVE 3 TO N DISPLAY T(3) E."), "xyzhu\n");
+    check(data, &format!("{fill} MOVE 1 TO M MOVE ALL '-' TO R(2) MOVE G TO W DISPLAY W '|'."), "21aabbEEEhu--wx     |\n");
+    let lengths = "COMPUTE C = FUNCTION LENGTH(G) DISPLAY C COMPUTE C = FUNCTION LENGTH(R(1)) DISPLAY C";
+    check(data, &format!("MOVE 1 TO N MOVE 3 TO M {lengths}."), "17\n04\n");
+    check(data, &format!("{fill} SET X TO 1 SEARCH R WHEN H(X) = 'i' DISPLAY U(X 1)."), "w\n");
+    fails(data, "MOVE 4 TO N MOVE 1 TO M DISPLAY E.", "the number of occurrences in E is 4, and has to be from 0 to 3");
+    // A VALUE is where the item is with all occurrences.
+    let values = "01 G.\n 02 N PIC 9 VALUE 2.\n 02 T PIC X OCCURS 1 TO 3 DEPENDING ON N VALUE 't'.\n 02 E PIC XX VALUE 'ef'.";
+    check(values, "DISPLAY G MOVE 3 TO N DISPLAY G.", "2ttte\n3tttef\n");
+    let sorted = "01 G.\n 02 N PIC 9.\n 02 T PIC X OCCURS 1 TO 3 DEPENDING ON N.\n 02 Q PIC X OCCURS 1 TO 4 DEPENDING ON N.";
+    check(sorted, "MOVE '3abc312' TO G SORT Q ON ASCENDING KEY Q DISPLAY G MOVE 2 TO N DISPLAY Q(1) Q(2).", "3abc123\nc1\n");
+}
+
+/// A group with the number in it gets all it has room for, but not if something is after it.
+#[test]
+fn changing_groups_before_other_items() {
+    let data = "01 V.\n 02 VG.\n 03 K PIC 9.\n 03 F PIC X OCCURS 1 TO 4 DEPENDING ON K.\n 02 VE PIC X(3).\n\
+                01 C PIC 9.\n01 O.\n 02 P PIC X OCCURS 1 TO 4 DEPENDING ON C.\n 02 Q PIC XX.";
+    check(data, "MOVE 1 TO K MOVE '4ABCDxyz' TO V DISPLAY V.", "4ABCDxyz\n");
+    check(data, "MOVE '4abcdxyz' TO V MOVE 2 TO K MOVE '4ABCDE' TO VG DISPLAY V.", "4ABcdxyz\n");
+    check(data, "MOVE 4 TO C MOVE 'abcdEE' TO O MOVE 2 TO C MOVE 'xxyyzz' TO O MOVE 4 TO C DISPLAY O.", "xxyyEE\n");
+    let mixed = "01 C PIC 9.\n01 G.\n 02 N PIC 9.\n 02 T PIC X OCCURS 1 TO 3 DEPENDING ON N.\n 02 U PIC X OCCURS 1 TO 3 DEPENDING ON C.";
+    refused(mixed, "MOVE 'x' TO G.", "only some of the numbers of occurrences are in it");
+}
+
+#[test]
+fn global_items_after_variable_tables() {
+    let text = "IDENTIFICATION DIVISION. PROGRAM-ID. M.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+        01 C PIC 9 GLOBAL VALUE 2.\n01 G GLOBAL. 02 R OCCURS 2. 03 E PIC X OCCURS 1 TO 3 DEPENDING ON C. 02 Z PIC X.\n\
+        PROCEDURE DIVISION. MOVE 'abcdz' TO G CALL 'A' STOP RUN.\nIDENTIFICATION DIVISION. PROGRAM-ID. A.\n\
+        PROCEDURE DIVISION. DISPLAY R(2) Z MOVE 1 TO C DISPLAY E(2 1) Z G.\nEND PROGRAM A.\nEND PROGRAM M.\n";
+    let mut out = Vec::new();
+    run(&lowered_source(text).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "cdz\nbcabc\n");
+}
+
+#[test]
+fn what_variable_tables_cannot_do() {
+    let data = "01 C PIC 9.\n01 T.\n 02 N PIC 9.\n 02 R OCCURS 2.\n 03 E PIC X OCCURS 1 TO 5 DEPENDING ON C.\n 02 F PIC X.\n 02 H PIC 9 OCCURS 2.\n\
+                66 A RENAMES N THRU F.\n 66 B RENAMES F.";
+    refused(data, "INITIALIZE F.", "INITIALIZE cannot be used for F, whose place or length depends on an OCCURS DEPENDING ON");
+    refused(data, "INITIALIZE T.", "INITIALIZE cannot be used for T");
+    refused(data, "DISPLAY A.", "there is an OCCURS DEPENDING ON before or in what it renames");
+    refused(data, "DISPLAY B.", "there is an OCCURS DEPENDING ON before or in what it renames");
+    refused(data, "SORT R ON ASCENDING KEY R.", "an OCCURS DEPENDING ON is in another table");
+    refused(data, "COMPUTE C = FUNCTION MAX(H(ALL)).", "the subscript ALL for H");
+    let after = "01 G.\n 02 C PIC 9.\n 02 T PIC X OCCURS 1 TO 3 DEPENDING ON C.\n 02 N PIC 9.\n 02 U PIC X OCCURS 1 TO 3 DEPENDING ON N.";
+    refused(after, "DISPLAY G.", "N cannot have a number of occurrences, as it is after an OCCURS DEPENDING ON itself");
+    let own = "01 G.\n 02 T PIC X OCCURS 1 TO 3 DEPENDING ON N.\n 02 N PIC 9.";
+    refused(own, "DISPLAY G.", "N cannot have a number of occurrences, as it is after an OCCURS DEPENDING ON itself");
+    let aligned = "01 C PIC 9.\n01 G.\n 02 T PIC X OCCURS 1 TO 3 DEPENDING ON C.\n 02 N PIC S9(4) COMP SYNC.";
+    refused(aligned, "MOVE 1 TO N.", "there are both SYNCHRONIZED and something after an OCCURS DEPENDING ON in the record");
+    let redefined = "01 C PIC 9.\n01 G.\n 02 A.\n 03 T PIC X OCCURS 1 TO 3 DEPENDING ON C.\n 02 B REDEFINES A PIC X(3).\n 02 E PIC X.";
+    refused(redefined, "DISPLAY E.", "there are both REDEFINES and OCCURS DEPENDING ON for an item of the record");
+}
+
+#[test]
+fn files_with_items_after_variable_tables() {
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT C ASSIGN TO '@/c' STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+        FD C RECORDING MODE V.\n01 CR. 02 N PIC 9. 02 E PIC X(2) OCCURS 1 TO 4 DEPENDING ON N. 02 F PIC X(3).\n\
+        WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 W. 02 WN PIC 9 VALUE 1. 02 WE PIC X(2) OCCURS 1 TO 4 DEPENDING ON WN. 02 WF PIC X(3).\n\
+        PROCEDURE DIVISION.\nOPEN OUTPUT C MOVE 2 TO N MOVE '2aabbfff' TO CR WRITE CR\n\
+        MOVE '1ccggg' TO W WRITE CR FROM W DISPLAY S CLOSE C\n\
+        OPEN INPUT C READ C INTO W DISPLAY CR F WF READ C INTO W DISPLAY CR F WF.\n";
+    check_files("variable", text, "00\n2aabbfffffffff\n1ccggggggggg\n", &[("c", b"\0\x0C\0\02aabbfff\0\x0A\0\01ccggg")]);
 }
 
 /// What is in a TYPEDEF names other items in it, and stands for its copies.

@@ -132,6 +132,10 @@ pub enum Placing {
 pub enum AfterTable {
     /// Directly behind the occurrences which there are, so they move with their number.
     Moves,
+    /// So as well, as in GnuCOBOL: a group with the number in it also is only as long as
+    /// the number says when it gets a value. Where the occurrences of a table have
+    /// different lengths, cobc does not place items in it as their groups.
+    MovesAsGnuCobol,
     /// Always behind the room for all occurrences.
     Stays,
 }

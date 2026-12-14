@@ -1818,3 +1818,43 @@ fn returning() {
     check_call("01 A PIC S9(9) COMP-5 VALUE 1 OCCURS 3. 01 I PIC 9 VALUE 1.", "CALL 'SUB' USING I RETURNING A(I). DISPLAY A(1) A(2).\nCALL 'NONE' RETURNING A(1) ON EXCEPTION DISPLAY 'E' A(1) END-CALL.\nCALL 'SUB' USING I RETURNING RETURN-CODE.",
         "01 X PIC 9.", "USING X", "MOVE 2 TO X. MOVE 8 TO RETURN-CODE.", "+0000000001+0000000008\nE+0000000001\n RC +000000008\n");
 }
+
+/// As cobc 3.2 does it with -std=ibm.
+#[test]
+fn items_after_variable_tables() {
+    let data = "01 C PIC 9 VALUE 2.\n01 G.\n 05 G1.\n 10 N PIC 9 VALUE 4.\n 10 P PIC 9 VALUE 3.\n 10 T PIC X(2) OCCURS 1 TO 4 DEPENDING ON N.\n\
+        05 E PIC X(3) VALUE 'eee'.\n 05 U PIC 99 OCCURS 1 TO 3 DEPENDING ON P INDEXED BY X.\n 05 Z.\n 10 Z1 PIC S9(3) COMP-3.\n\
+        10 Z2 PIC X OCCURS 3.\n 05 V PIC X OCCURS 1 TO 3 DEPENDING ON C.\n\
+        01 H.\n 05 HN PIC 9.\n 05 HT PIC X OCCURS 1 TO 4 DEPENDING ON HN.\n01 W PIC X(40).\n01 K PIC 99.";
+    let measured = [
+        ("MOVE '43a1a2a3a4eee112233' TO G MOVE FUNCTION LENGTH(G) TO K DISPLAY K ' ' G1 '|' E '|' E(2:2) '|' U(1) U(3)", "26 43a1a2a3a4|eee|ee|1133\n"),
+        ("MOVE '43a1a2a3a4eee112233' TO G MOVE 3 TO N DISPLAY G1 '|' E '|' E(2:2)", "33a1a2a3|a4e|4e\n"),
+        ("MOVE '43a1a2a3a4eee112233' TO G SET X TO 1 SEARCH U WHEN U(X) = 22 DISPLAY 'FOUND'", "FOUND\n"),
+        // The number in the group is that from before.
+        ("MOVE 'xyz' TO E MOVE '24MNOPQRST' TO G1 DISPLAY G1 '|' E '|' E(2:1)", "24MNOP|QRS|R\n"),
+        ("MOVE 2 TO N MOVE 'xyz' TO E INITIALIZE E U(1) Z DISPLAY E U(1) Z2(1) '.' IF Z1 = 0 DISPLAY 'ZERO'", "   00 .\nZERO\n"),
+        ("MOVE 4 TO HN MOVE '4ABCD' TO H MOVE 1 TO HN MOVE '4WXYZ' TO H DISPLAY H", "4WBCD\n"),
+        ("MOVE 2 TO HN MOVE ALL 'x' TO H MOVE 2 TO HN INITIALIZE H MOVE 4 TO HN DISPLAY H '.'", "4    .\n"),
+        ("MOVE 1 TO N MOVE 2 TO P MOVE '12zzEEE4455' TO G STRING 'abcde' DELIMITED BY SIZE INTO E DISPLAY G1 E U(1) U(2)", "12zzabc4455\n"),
+    ];
+    for (code, expected) in measured {
+        assert_eq!(shown_by(&["GC", "GC+IBM"], data, &format!("{code}.")), expected, "{code}");
+    }
+    // Neither is what cobc does right, nor the same in all statements.
+    let refused = |rules: &[&str], data: &str, code: &str, expected: &str| {
+        let names: Vec<String> = rules.iter().map(|r| r.to_string()).collect();
+        let rules = cobaltite_rules::Rules::load(&names, std::path::Path::new("")).unwrap();
+        let errors = lowered_with(&source(data, code), rules.into()).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused(&["GC", "GC+IBM"], data, "INITIALIZE G.", "INITIALIZE of G, as there is something after an OCCURS DEPENDING ON in it");
+    refused(&["GC", "GC+IBM"], data, "INITIALIZE G1.", "INITIALIZE of G1, which has an OCCURS DEPENDING ON, and something after it");
+    let nested = "01 C PIC 9.\n01 T.\n 02 R OCCURS 2.\n 03 E PIC X OCCURS 1 TO 5 DEPENDING ON C.";
+    refused(&["GC", "GC+IBM"], nested, "DISPLAY R(2).", "an OCCURS DEPENDING ON is in another table");
+    refused(&["GC"], nested, "DISPLAY R(2).", "an OCCURS DEPENDING ON is in another table");
+    let redefined = "01 C PIC 9.\n01 G.\n 02 T PIC X OCCURS 1 TO 3 DEPENDING ON C.\n 02 E PIC X(3).\n 02 F REDEFINES E PIC 9(3).";
+    refused(&["GC", "GC+IBM"], redefined, "DISPLAY E.", "there are both REDEFINES and something after an OCCURS DEPENDING ON");
+    // With -std=default cobc refuses these items, and with -std=mf some of them move and some do not.
+    refused(&["GC"], data, "DISPLAY E.", "E is after an OCCURS DEPENDING ON");
+    refused(&["GC", "GC+MF"], data, "DISPLAY E.", "E is after an OCCURS DEPENDING ON");
+}
