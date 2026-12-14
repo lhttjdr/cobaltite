@@ -206,6 +206,7 @@ impl Display for Operation {
                 optional(f, "cursor", &form.cursor)
             }
             Operation::Outside(o) => write!(f, "{o}"),
+            Operation::Markup(m) => write!(f, "{m}"),
             Operation::CallForScreen(ScreenCall::Keys { function, group }) => write!(f, "switch keys by {function} and {group}"),
             Operation::Sql(s) => {
                 write!(f, "sql {}", s.text)?;
@@ -347,6 +348,7 @@ impl Display for End {
             End::Declare { file, then, otherwise } => {
                 write!(f, "perform a declarative of {file}, then {then}; or go to {otherwise}")
             }
+            End::XmlEvent(p) => write!(f, "perform {} to the end of #{} for an event, then {}; or go to {}", p.first, p.last, p.ask, p.done),
             End::StopSort { file, next } => write!(f, "go to {next}, unless the sorting of {file} is stopped"),
             End::Call { program, arguments, returning, then, otherwise } => {
                 write!(f, "call {program} (")?;

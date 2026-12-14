@@ -213,13 +213,19 @@ impl Lowerer<'_> {
                 return error(node, "not supported: changing PAGE-COUNTER, which has no effect with GnuCOBOL");
             }
         }
-        self.place(node)
+        let place = self.place(node)?;
+        self.can_change(&place, node)?;
+        Ok(place)
     }
 
     /// What is changed by a statement other than MOVE and INITIALIZE.
     pub fn changed(&self, node: &Rc<Tree>) -> Result<Place> {
         let is_counter = linage_counter(node).is_some() || report_counter(node).is_some();
-        if self.rules.only_moves_fill_groups && !is_counter { self.place(node) } else { self.target(node) }
+        if self.rules.only_moves_fill_groups && !is_counter {
+            let place = self.place(node)?;
+            return self.can_change(&place, node).map(|_| place);
+        }
+        self.target(node)
     }
 
     /// `(1:8)`

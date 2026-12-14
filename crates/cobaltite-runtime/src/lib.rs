@@ -23,12 +23,14 @@ mod float;
 mod formatted;
 pub mod functions;
 mod headed;
+pub mod json;
 pub mod keyed;
 mod moves;
 mod national;
 mod number;
 pub mod screen;
 pub mod text;
+pub mod xml;
 
 pub use collation::Collation;
 pub use decimal::{Decimal, Form, MAX_DIGITS};

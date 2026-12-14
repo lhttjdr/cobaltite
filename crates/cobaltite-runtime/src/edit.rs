@@ -190,6 +190,11 @@ impl Editing {
         Ok(Decimal::new(if negative { -value } else { value }, self.scale))
     }
 
+    /// How many characters of a text an alphanumeric-edited item takes.
+    pub fn places(&self) -> usize {
+        self.symbols.iter().filter(|s| !matches!(s, Symbol::Insert(_))).count()
+    }
+
     pub(crate) fn edit_text(&self, text: &[u8]) -> Vec<u8> {
         let mut text = text.iter().copied();
         let one = |s: &Symbol| match *s {

@@ -278,6 +278,9 @@ impl Lowerer<'_> {
             "suppressStatement" => self.suppress(&s, context),
             "execCICSStatement" => self.cics(&s, context),
             "execSQLStatement" => self.sql(&s, context),
+            "jsonGenerateStatement" | "xmlGenerateStatement" => self.generate_markup(&s, context),
+            "jsonParseStatement" => self.parse_json(&s, context),
+            "xmlParseStatement" => self.parse_xml(&s, context),
             "stopStatement" if upper(&s) == "STOP RUN" => {
                 self.leave(End::Stop, &s);
                 Ok(())

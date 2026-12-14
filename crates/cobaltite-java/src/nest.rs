@@ -226,7 +226,7 @@ fn for_each_place(p: &mut ir::Program, f: Change) {
             }
             End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } => {}
             // Refused before.
-            End::Cics { .. } => {}
+            End::Cics { .. } | End::XmlEvent(_) => {}
             End::Leave { .. } | End::Stop | End::Debug { .. } => {}
         }
     }
@@ -312,7 +312,7 @@ fn operation(o: &mut Operation, f: Change) {
         Operation::Sql(_) => {}
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } => {}
         Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {}
-        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) => {}
+        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) | Operation::Markup(_) => {}
     }
 }
 

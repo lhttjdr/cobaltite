@@ -191,6 +191,8 @@ impl Lowerer<'_> {
             match p {
                 Part::Word(w) if matches!(w.as_str(), "VALUE" | "VALUES" | "IS" | "ARE") => {}
                 Part::Word(w) if matches!(w.as_str(), "THRU" | "THROUGH") && !out.is_empty() => range = true,
+                // What SET ... TO FALSE moves is not one of them.
+                Part::Word(w) if matches!(w.as_str(), "WHEN" | "SET" | "TO" | "FALSE") && !out.is_empty() => break,
                 Part::Node(node) if matches!(node.name(), Some("literal" | "cicsValue")) => {
                     let value = if node.is_node_named("cicsValue") { there.cics_value(&node)? } else { there.literal(&node)? };
                     match out.last_mut() {
@@ -202,6 +204,19 @@ impl Lowerer<'_> {
             }
         }
         Ok(out)
+    }
+
+    /// What the clause has after FALSE.
+    pub fn false_value(&self, (program, condition): (ProgramId, usize)) -> Result<Option<Operand>> {
+        let Some((_, there)) = self.around(program) else { unreachable!("it was found there") };
+        let node = &there.program.conditions[condition].node;
+        let clause = node.child_named("whenSetToFalseClause").or_else(|| node.child_named("valueClause"));
+        let all = clause.map(|c| parts(&c)).unwrap_or_default();
+        let mut after = all.into_iter().skip_while(|p| !matches!(p, Part::Word(w) if w == "FALSE"));
+        match after.find_map(|p| if let Part::Node(n) = p { Some(n) } else { None }) {
+            Some(literal) => there.literal(&literal).map(Some),
+            None => Ok(None),
+        }
     }
 
     // -- EVALUATE ------------------------------------------------------------

@@ -140,6 +140,10 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         if lowered.cics.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: EXEC CICS").err());
         }
+        let markup = lowered.blocks.iter().flat_map(|b| &b.operations).find(|o| matches!(o.0, ir::Operation::Markup(_)));
+        if let Some((_, position)) = markup {
+            errors.push(Error { position: position.clone(), text: "not supported in Java: the statements for XML and JSON".into() });
+        }
         if lowered.collation.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: PROGRAM COLLATING SEQUENCE").err());
         }

@@ -11,6 +11,7 @@ pub mod description;
 mod files;
 mod sorting;
 mod functions;
+mod markup;
 mod outside;
 mod screens;
 mod sql;
@@ -141,7 +142,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
-    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), cics: Default::default(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default() };
+    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), cics: Default::default(), documents: Vec::new(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -250,6 +251,8 @@ struct Machine<'a> {
     zero_power: Cell<bool>,
     sql: sql::Session,
     cics: cics::Session<'a>,
+    /// Those of XML PARSE, the last one started at the end.
+    documents: Vec<markup::Reading>,
     mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
     /// The terminal of a CD for input and output, by the program and which of its
     /// CDs it is, after the first statement.
@@ -692,6 +695,7 @@ impl<'a> Machine<'a> {
                     first
                 }
             },
+            End::XmlEvent(ref p) => self.xml_event(at, p)?,
             End::StopSort { file, next } => match self.stop_sort(file)? {
                 Some(after) => {
                     self.is_back = true;
@@ -846,6 +850,7 @@ impl<'a> Machine<'a> {
             Operation::DisplayOnScreen(all) => self.display_on_screen(all)?,
             Operation::AcceptOnScreen(form) => self.accept_on_screen(form)?,
             Operation::Outside(what) => self.outside(what)?,
+            Operation::Markup(what) => self.markup(what)?,
             Operation::CallForScreen(call) => self.call_for_screen(call)?,
             Operation::Sql(s) => self.sql(s, position)?,
             Operation::Release { file, record } => self.release(*file, record)?,

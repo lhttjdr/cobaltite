@@ -21,6 +21,7 @@ mod environment;
 mod files;
 mod functions;
 mod lower;
+mod markup;
 mod national;
 mod nested;
 mod operands;
@@ -50,6 +51,7 @@ pub use calls::is_little;
 pub use data::Datum;
 pub use lower::{join, lower, Options};
 pub use cobaltite_rules::Surroundings;
+pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm};
 pub use outside::Outside;
 pub use rules::{style, FirstValue, Precision, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
@@ -336,6 +338,8 @@ pub enum Operation {
     CallForScreen(ScreenCall),
     /// For the command line and the environment.
     Outside(Outside),
+    /// XML and JSON.
+    Markup(Box<Markup>),
     /// EXEC SQL. Sets [`Program::sql_area`].
     Sql(Box<Sql>),
 }
@@ -416,6 +420,10 @@ pub enum End {
     /// After RELEASE and RETURN: goes to `next`, or if there is 16 in
     /// SORT-RETURN, ends the SORT and goes on after it.
     StopSort { file: FileId, next: BlockId },
+    /// XML PARSE: performs the processing procedure for the next event, and comes back
+    /// here. At the end of the document goes on elsewhere; failed if there was an
+    /// exception.
+    XmlEvent(Rc<ParseXml>),
     /// Goes to `then` when the program comes back, and to `otherwise` if it
     /// cannot be called. Without that it is an error.
     Call { program: Operand, arguments: Vec<Argument>, returning: Option<Returning>, then: BlockId, otherwise: Option<BlockId> },

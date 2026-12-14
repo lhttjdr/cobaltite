@@ -145,6 +145,25 @@ impl Number {
         Ok(Decimal::new(value, self.scale))
     }
 
+    /// As JSON GENERATE and XML GENERATE write it: without zeros at the front, but at
+    /// least one digit before the point, and all decimals. A binary number which is cut
+    /// to its picture has only those digits.
+    pub fn generated(&self, bytes: &[u8], point: char) -> Result<String, Fault> {
+        let mut value = self.get(bytes)?.value;
+        if self.repr == Repr::Binary {
+            value %= power(self.digits);
+        }
+        let decimals = self.scale.max(0) as usize;
+        let mut digits = format!("{:0>width$}", value.unsigned_abs(), width = decimals + 1);
+        if value != 0 {
+            digits.extend(std::iter::repeat_n('0', (-self.scale).max(0) as usize));
+        }
+        if decimals > 0 {
+            digits.insert(digits.len() - decimals, point);
+        }
+        Ok(if value < 0 { format!("-{digits}") } else { digits })
+    }
+
     /// The bytes with the digits of a zoned number, and whether it is
     /// negative.
     fn zoned<'a>(&self, bytes: &'a [u8]) -> (&'a [u8], bool) {
