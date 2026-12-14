@@ -150,7 +150,7 @@ Options for all commands:
                                    RM (RM/COBOL), TANDEM (HP NonStop) and ISO.
                                    Some have versions, the latest being the
                                    default: ISO:1985, :2002, :2014, :2023,
-                                   IBM:4.2 to IBM:6.4, MF:1 to MF:21 (the
+                                   IBM:4.2 to IBM:6.4, MF:1 to MF:22 (the
                                    levels of MFLEVEL) and FUJITSU:10.2 to :13.
                                    The command dialects lists them.
   --rules <names>                  Rules to use instead of those of the

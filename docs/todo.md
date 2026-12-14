@@ -18,10 +18,11 @@ Still open:
 How it works and the sources are in [dialect-versions.md](dialect-versions.md).
 Open:
 
-1. Micro Focus: the words which came with levels 13, 14 and 17 to 21. They are in
-   the documentation of Visual COBOL, which has to be read with a browser.
-2. NetCOBOL: reserved words after V10.2, and what V13 added. Needs a later
-   COBOL文法書.
+1. Micro Focus: the words of levels 23 and 24 (Visual COBOL 10.0 and 11.0). They are in
+   the "Reserved Words Table" at docs.rocketsoftware.com, which has to be read with a browser.
+2. NetCOBOL: whether V13 added reserved words, and marks in the grammar for its syntax
+   (listed in dialect-versions.md). Needs the Language Reference (COBOL文法書, `cobwr32.pdf`)
+   of V13, which was not found online.
 3. ISO 2023: reserved words, and checking the marks; needs the standard.
 4. Words which the dialect does not reserve can be names of data and files, but not of
    paragraphs and sections if they start a statement elsewhere, such as `ERASE`. Not

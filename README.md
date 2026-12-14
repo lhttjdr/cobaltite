@@ -193,8 +193,8 @@ Without one it is the latest:
 | --- | --- | --- |
 | ISO | `ISO:1985`, `ISO:2002`, `ISO:2014`, `ISO:2023` | a draft of 2014; lists of new features for 2023, which nothing was compared with |
 | IBM Enterprise COBOL | `IBM:4.2`, `5.1`, `5.2`, `6.1`, `6.2`, `6.3`, `6.4` | language references and migration guide. Each with what its updates (PTFs) added |
-| Micro Focus | `MF:1` to `MF:12`, `MF:15`, `MF:16`, `MF:21` | these are the levels of the directive `MFLEVEL`: 12 is Net Express 4.0 to 5.1, 16 Visual COBOL R4, 21 Visual COBOL 7.0. Few of the words which came after level 12 are known |
-| Fujitsu NetCOBOL | `FUJITSU:10.2`, `10.4`, `11`, `12`, `13` | reserved words of V10.2 and release notes; nothing is known which V13 added |
+| Micro Focus | `MF:1` to `MF:22` | these are the levels of the directive `MFLEVEL`: 12 is Net Express 4.0 to 5.1, 16 Visual COBOL R3, 19 Visual COBOL 3.0, 22 Visual COBOL 8.0. Reserved words from its manuals, and release notes. Levels 23 and 24 are missing |
+| Fujitsu NetCOBOL | `FUJITSU:10.2`, `10.4`, `11`, `11.1`, `12`, `13` | reserved words of V10.2 to V12.2 and release notes; what V13 added is not checked |
 
 The others have one set of syntax, put together from their manuals. Record layouts
 do not depend on the version. Which versions the manuals are for, what was
