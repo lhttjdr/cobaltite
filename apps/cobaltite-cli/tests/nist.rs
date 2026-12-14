@@ -27,11 +27,15 @@
 //! suite's documentation tells. What they get instead is in
 //! `tests/nist/communication`, with the queues and destinations. The texts which
 //! they send to terminals are left next to their reports.
+//!
+//! OBNC1M needs an operator, who lets it go on after each message of STOP with a literal, and
+//! ends it when a message asks for that. [`Operator`] does this.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::io::Write;
+use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -54,6 +58,36 @@ const MOST_BYTES: u64 = 64 << 20;
 
 /// What programs with the communication facility get.
 const COMMUNICATION: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/nist/communication");
+
+/// All what it displays is for the operator.
+const WITH_OPERATOR: &str = "OBNC1M";
+const KILL: &str = "OPERATOR KILL";
+/// How long the operator waits before that, so that a program which does not wait itself
+/// goes on to the test which fails.
+const BEFORE_KILL: Duration = Duration::from_secs(1);
+
+/// Presses the enter key once for each message, but only after it is there.
+#[derive(Default)]
+struct Operator {
+    answered: usize,
+    asked_to_kill: Option<Instant>,
+}
+
+impl Operator {
+    /// Looks at the messages so far. Gives whether the program is to be ended now.
+    fn looks(&mut self, messages: &str, child: &mut Child) -> bool {
+        let complete = messages.rfind('\n').map_or("", |end| &messages[..end]);
+        for message in complete.lines().skip(self.answered) {
+            if message.starts_with(KILL) {
+                return self.asked_to_kill.get_or_insert_with(Instant::now).elapsed() > BEFORE_KILL;
+            }
+            // It can have ended meanwhile, which is seen elsewhere.
+            let _ = child.stdin.as_mut().expect("it is piped").write_all(b"\n");
+            self.answered += 1;
+        }
+        false
+    }
+}
 
 const HEADER: &str = "program\toutcome\tpassed\tfailed\tdeleted\tinspect";
 
@@ -245,7 +279,11 @@ impl Suite {
     fn execute(&self, program: &str, folder: &Path) -> (String, String) {
         let file = |name: &str, extension: &str| folder.join(format!("{name}.{extension}"));
         let source = |name: &str| self.sources.join(format!("{name}.CBL"));
-        let input = File::open(self.sources.join(format!("{program}.DAT"))).map_or_else(|_| Stdio::null(), Stdio::from);
+        let mut operator = (program == WITH_OPERATOR).then(Operator::default);
+        let input = match operator {
+            Some(_) => Stdio::piped(),
+            None => File::open(self.sources.join(format!("{program}.DAT"))).map_or_else(|_| Stdio::null(), Stdio::from),
+        };
         let described = folder.join(format!("{program}.toml"));
         if Path::new(COMMUNICATION).join(format!("{program}.toml")).exists() {
             // What is sent is written next to these.
@@ -274,6 +312,7 @@ impl Suite {
             .spawn()
             .unwrap();
         let start = Instant::now();
+        let mut was_killed = false;
         let status = loop {
             if let Some(status) = child.try_wait().unwrap() {
                 break Some(status);
@@ -284,9 +323,19 @@ impl Suite {
                 child.wait().unwrap();
                 break None;
             }
+            if let Some(operator) = &mut operator {
+                let messages = fs::read(file(program, "out")).unwrap();
+                if operator.looks(&String::from_utf8_lossy(&messages), &mut child) {
+                    child.kill().unwrap();
+                    was_killed = true;
+                    break Some(child.wait().unwrap());
+                }
+            }
             std::thread::sleep(Duration::from_millis(20));
         };
         let outcome = match status.map(|s| s.code()) {
+            // As the program asked for it.
+            _ if was_killed => "ended",
             Some(Some(0)) => "ended",
             Some(Some(1)) => "refused",
             Some(_) => "failed",
