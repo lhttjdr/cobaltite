@@ -859,6 +859,9 @@ impl Lowerer<'_> {
         if of.is_body() && matches!(first.at, At::Plus(_)) && saved.is_some_and(|n| n + 1 + height > to) {
             return error(node, "not supported: this group does not fit below the line of a NEXT GROUP");
         }
+        if self.as_cobc() && report.groups[group].next.is_some() && (lines.len() > 1 || !matches!(first.at, At::Plus(_))) {
+            return error(node, "not supported: NEXT GROUP, if there is more in the group than one LINE PLUS, as cobc 3.2 does not go by it then");
+        }
         if self.as_cobc() && matches!(of, Type::ControlHeading(_)) && matches!(first.at, At::NextPage(_)) {
             return error(node, "not supported: CONTROL HEADING on the NEXT PAGE, as cobc 3.2 prints an empty page before the first one");
         }
@@ -1186,7 +1189,10 @@ impl Lowerer<'_> {
                 l.copy(&c.now, &c.place, node);
                 l.copy(&c.now, &c.before, node);
             }
-            l.mark_first(r);
+            // For cobc only a control break with a footing counts.
+            if !l.as_cobc() {
+                l.mark_first(r);
+            }
             for level in 1..=r.controls.len() {
                 l.when(is(of(&r.level), Relation::LessOrEqual, level as i128), node, |l| {
                     l.run_group(r, Type::ControlHeading(level), node);
@@ -1201,8 +1207,13 @@ impl Lowerer<'_> {
         for level in (highest..=r.controls.len()).rev() {
             self.when(is(of(&r.level), Relation::LessOrEqual, level as i128), node, |l| {
                 l.run_group(r, Type::ControlFooting(level), node);
-                if let (true, Some(c)) = (l.as_cobc(), level.checked_sub(1).map(|i| &r.controls[i])) {
-                    l.copy(&c.now, &c.place, node);
+                if l.as_cobc() {
+                    if let Some(c) = level.checked_sub(1).map(|i| &r.controls[i]) {
+                        l.copy(&c.now, &c.place, node);
+                    }
+                    if r.groups.iter().any(|g| g.of == Type::ControlFooting(level)) {
+                        l.mark_first(r);
+                    }
                 }
                 for s in r.sums.iter().filter(|s| s.reset == level) {
                     l.set_to_number(&s.counter, number(0), &s.node);
@@ -1493,7 +1504,7 @@ impl Lowerer<'_> {
     /// After the last PAGE FOOTING.
     fn fill_last_page(&mut self, r: &Report, node: &Tree) {
         let page = r.limits.expect("was looked at").page;
-        let goes_on = r.groups.iter().any(|g| matches!(g.of, Type::PageFooting | Type::ReportFooting));
+        let goes_on = r.groups.iter().any(|g| !g.of.is_body());
         self.choose(
             is(of(&r.line), Relation::Less, page),
             node,
@@ -1548,28 +1559,30 @@ impl Lowerer<'_> {
         let at = sum(of(&r.line), of(&r.next));
         let is_full = match line.at {
             At::Plus(n) => both(
-                Condition::Not(Box::new(is(at.clone(), Relation::LessOrEqual, limits.first))),
+                is(at.clone(), Relation::NotEqual, limits.first),
                 is(sum(at, number(n as i128 - 1)), Relation::Greater, limits.last),
             ),
             At::Line(n) => is(at, Relation::Greater, n),
             At::NextPage(_) => is_set(&r.has_body),
         };
-        let page = limits.page;
         let has_footing = r.groups.iter().any(|g| g.of == Type::PageFooting);
         self.when(is_full, node, |l| {
             match line.at {
                 // The lines before it are printed already.
-                At::Plus(n @ 2..) if !has_footing => l.when(is(of(&r.next), Relation::Equal, 0), node, |l| {
-                    l.set_to_number(&r.to, sum(of(&r.line), number(n - 1)), node);
-                    l.when(is(of(&r.to), Relation::Greater, page + 1), node, |l| l.set_to_number(&r.to, number(page + 1), node));
-                    let lines = difference(of(&r.to), of(&r.line));
-                    l.when(is(lines.clone(), Relation::Greater, 0), node, |l| l.empty_lines(r, lines, node));
-                    l.set_to_number(&r.line, of(&r.to), node);
-                }),
+                At::Plus(n @ 2..) if !has_footing => {
+                    let is_started = both(is(of(&r.next), Relation::Equal, 0), is(of(&r.line), Relation::LessOrEqual, limits.last));
+                    l.when(is_started, node, |l| {
+                        l.empty_lines(r, number(n - 1), node);
+                        l.set_to_number(&r.line, sum(of(&r.line), number(n - 1)), node);
+                    });
+                }
                 _ => {}
             }
             l.set_to_number(&r.whole, number(1), node);
             l.run(r.turn, node);
+            if let At::Plus(_) = line.at {
+                l.go_to_first_detail(r, node);
+            }
         });
     }
 
@@ -1579,7 +1592,7 @@ impl Lowerer<'_> {
         self.turn_if_full_as_cobc(r, g, line);
         match line.at {
             At::Plus(n) if g.of.is_body() => self.choose(
-                is(sum(of(&r.line), of(&r.next)), Relation::LessOrEqual, limits.first),
+                is(sum(of(&r.line), of(&r.next)), Relation::Equal, limits.first),
                 node,
                 |l| l.set_to_number(&r.to, number(limits.first), node),
                 |l| l.set_to_number(&r.to, sum(sum(of(&r.line), of(&r.next)), number(n as i128 - 1)), node),
