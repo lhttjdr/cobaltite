@@ -226,6 +226,8 @@ pub enum Operation {
     /// Goes to the standard input for a line, or gets the date or time.
     Accept { to: Place, from: Input },
     Display { items: Vec<Operand>, newline: bool, to_errors: bool },
+    /// STOP with a literal: displays it, and waits for the operator.
+    Pause { text: Operand },
     /// Sets one of the switches, which all programs share.
     Switch { number: u8, on: bool },
     /// INITIALIZE: puts constant bytes at these offsets.
@@ -683,6 +685,10 @@ impl Expression {
             Expression::Item(p) => p.is_float(),
             Expression::Function(f) => f.is_float(),
             Expression::Negate(e) => e.is_float(),
+            // Also with decimals in an exponent.
+            Expression::Binary { operator: Operator::Power, left, right, .. } => {
+                left.is_float() || right.is_float() || operands::decimals(right) > 0
+            }
             Expression::Binary { left, right, .. } => left.is_float() || right.is_float(),
         }
     }
@@ -694,6 +700,8 @@ pub enum Operator {
     Subtract,
     Multiply,
     Divide,
+    /// Only what repeated multiplication does not do.
+    Power,
 }
 
 #[derive(Clone, Debug)]

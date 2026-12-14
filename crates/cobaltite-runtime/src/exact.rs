@@ -15,6 +15,9 @@ pub trait Arithmetic: Clone + From<Decimal> {
     fn sum(&self, other: &Self, form: Form) -> Result<Self, Fault>;
     fn product(&self, other: &Self, form: Form) -> Result<Self, Fault>;
     fn quotient(&self, other: &Self, form: Form) -> Result<Self, Fault>;
+    /// To the power of another one. A negative number has none if that is not
+    /// an integer. Zero to the power of zero is for who calls this.
+    fn raised(&self, exponent: &Self, form: Form) -> Result<Self, Fault>;
     fn opposite(&self) -> Self;
     fn order(&self, other: &Self) -> Ordering;
     /// See [`Decimal::rescaled`].
@@ -45,6 +48,29 @@ impl Arithmetic for Decimal {
 
     fn quotient(&self, other: &Self, form: Form) -> Result<Self, Fault> {
         self.divided_by(*other, form)
+    }
+
+    /// Of integers. With decimals IBM computes it as a [`Float`].
+    fn raised(&self, exponent: &Self, form: Form) -> Result<Self, Fault> {
+        if exponent.is_zero() {
+            return Ok(Decimal::new(1, 0));
+        }
+        let (Some(base), Some(n)) = (self.to_integer(), exponent.to_integer()) else {
+            unreachable!("is computed in floating point, or refused")
+        };
+        // More digits than nine are cut off there.
+        if n.abs() > 999_999_999 {
+            return Err(Fault::LargePower);
+        }
+        let power = match base {
+            0 if n < 0 => return Err(Fault::DivisionByZero),
+            0 => 0,
+            1 => 1,
+            -1 => if n % 2 == 0 { 1 } else { -1 },
+            _ => u32::try_from(n.abs()).ok().and_then(|n| base.checked_pow(n)).ok_or(Fault::TooLarge)?,
+        };
+        let (one, power) = (Decimal::new(1, 0), Decimal::new(power, 0));
+        if n < 0 { one.divided_by(power, form) } else { power.times(one, form) }
     }
 
     fn opposite(&self) -> Self {
@@ -100,6 +126,9 @@ pub struct Exact {
 /// more if the dividend has more than the divisor.
 const QUOTIENT_DECIMALS: i32 = 38;
 
+/// How long a power can be.
+const MOST_BITS: u64 = 4_000_000;
+
 impl Exact {
     pub fn new(value: BigInt, scale: i32) -> Exact {
         Exact { value, scale }
@@ -152,7 +181,36 @@ impl Arithmetic for Exact {
         let scale = QUOTIENT_DECIMALS + (self.scale - other.scale).max(0);
         // Not negative.
         let shift = scale + other.scale - self.scale;
-        Ok(Exact { value: &self.value * big_power(shift as u32) / &other.value, scale })
+        let (above, below) = (&self.value * big_power(shift as u32), &other.value);
+        Ok(Exact { value: above / below, scale })
+    }
+
+    /// For an integer exponent with all digits, and then perhaps a quotient of
+    /// it. Others have as many digits as a function.
+    fn raised(&self, exponent: &Self, form: Form) -> Result<Self, Fault> {
+        let (base, exponent) = (self.without_zeros(), exponent.without_zeros());
+        // This is also what GnuCOBOL has for negative exponents.
+        if base.value.is_zero() {
+            return Ok(base);
+        }
+        if exponent.scale > 0 {
+            if base.value.is_negative() {
+                return Err(Fault::NoPower);
+            }
+            let power = elementary::raise(base.parts(), exponent.parts());
+            return power.map(|(value, scale)| Exact { value, scale }).ok_or(Fault::LargePower);
+        }
+        let times = exponent.value.magnitude();
+        let power = if base.scale == 0 && base.value.magnitude() == &1u8.into() {
+            let is_even = (times % 2u8).is_zero();
+            Exact { value: if is_even { base.value.abs() } else { base.value }, scale: 0 }
+        } else {
+            // Others would take much time and memory.
+            let most = MOST_BITS / (base.value.bits() + base.scale as u64);
+            let n = times.to_u32().filter(|n| *n as u64 <= most).ok_or(Fault::LargePower)?;
+            Exact { value: base.value.pow(n), scale: base.scale * n as i32 }
+        };
+        if exponent.value.is_negative() { Exact::new(1.into(), 0).quotient(&power, form) } else { Ok(power) }
     }
 
     fn opposite(&self) -> Self {

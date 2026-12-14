@@ -115,6 +115,12 @@ impl Machine<'_> {
     }
 
     /// What ACCEPT gets. `None` if it reads the standard input.
+    /// Whether the standard input is for the program. With a description which
+    /// has the lines itself nobody is there to answer.
+    pub(crate) fn has_operator(&self) -> bool {
+        self.described.as_ref().map_or(true, |d| matches!(d.description.accept, Some(Accept::Standard)))
+    }
+
     pub(crate) fn described_line(&mut self) -> Result1<Option<Vec<u8>>> {
         let Some(d) = &mut self.described else { return Ok(None) };
         match &d.description.accept {

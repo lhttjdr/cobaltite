@@ -2,7 +2,7 @@
 
 use num_traits::{Signed, ToPrimitive, Zero};
 
-use crate::{Arithmetic, Decimal};
+use crate::{Arithmetic, Decimal, Fault};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Symbol {
@@ -99,6 +99,75 @@ impl Editing {
         let number = Decimal::new(value, self.scale);
         bytes.copy_from_slice(&self.edit_number(number));
         true
+    }
+
+    /// The number which was edited. Every character has to be one which its
+    /// symbol can give.
+    pub(crate) fn number(&self, bytes: &[u8]) -> Result<Decimal, Fault> {
+        let fill = if self.symbols.contains(&Symbol::Suppress(b'*')) { b'*' } else { b' ' };
+        let is_zero = |c: &u8| *c == fill || fill == b'*' && self.symbols.contains(&Symbol::Point(*c));
+        if bytes.iter().all(|&c| c == b' ') || !self.symbols.contains(&Symbol::Place) && bytes.iter().all(is_zero) {
+            return Ok(Decimal::new(0, self.scale));
+        }
+        let sign = self.symbols.iter().find_map(|s| if let Symbol::Floating(c) = *s { Some(c) } else { None });
+        let (mut value, mut negative, mut started, mut in_string) = (0i128, false, false, false);
+        let mut at = 0;
+        for s in &self.symbols {
+            let part = bytes.get(at..at + s.width()).ok_or(Fault::NotNumeric)?;
+            at += s.width();
+            let c = part.first().copied().unwrap_or(0);
+            // What is in front of the first digit.
+            let is_sign = sign.is_some_and(|s| c == s || s == b'+' && c == b'-');
+            let mut digit = || {
+                if c.is_ascii_digit() {
+                    started = true;
+                    value = value * 10 + (c - b'0') as i128;
+                    return true;
+                }
+                false
+            };
+            let is_right = match *s {
+                Symbol::Place => digit(),
+                // It has no digit itself.
+                Symbol::Floating(_) if !std::mem::replace(&mut in_string, true) => {
+                    negative |= c == b'-';
+                    c == fill || is_sign
+                }
+                Symbol::Suppress(_) | Symbol::Floating(_) => {
+                    in_string = true;
+                    let is_digit = digit();
+                    value *= if is_digit { 1 } else { 10 };
+                    negative |= c == b'-';
+                    is_digit || !started && (c == fill || is_sign)
+                }
+                Symbol::Insert(i) => {
+                    negative |= c == b'-';
+                    c == i || !started && (c == fill || is_sign)
+                }
+                Symbol::Point(p) => {
+                    started = true;
+                    c == p
+                }
+                Symbol::AssumedPoint => {
+                    started = true;
+                    true
+                }
+                Symbol::Fixed(f @ (b'+' | b'-')) => {
+                    negative |= c == b'-';
+                    c == b'-' || c == if f == b'+' { b'+' } else { b' ' }
+                }
+                Symbol::Fixed(f) => c == f,
+                Symbol::Credit | Symbol::Debit => {
+                    let is_negative = part == if *s == Symbol::Credit { b"CR" } else { b"DB" };
+                    negative |= is_negative;
+                    is_negative || part == b"  "
+                }
+            };
+            if !is_right {
+                return Err(Fault::NotNumeric);
+            }
+        }
+        Ok(Decimal::new(if negative { -value } else { value }, self.scale))
     }
 
     pub(crate) fn edit_text(&self, text: &[u8]) -> Vec<u8> {

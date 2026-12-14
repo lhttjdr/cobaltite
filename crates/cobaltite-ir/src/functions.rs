@@ -7,7 +7,7 @@ use cobaltite_runtime::{Elementary, Number, Repr, Zone, MAX_DIGITS};
 
 use crate::environment::all_below;
 use crate::lower::Lowerer;
-use crate::operands::{as_number, has_floating, shape, Value};
+use crate::operands::{as_number, computes, has_floating, shape, Value};
 use crate::statements::{check_move, part};
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
@@ -262,6 +262,9 @@ impl Lowerer<'_> {
                 None => self.value(a)?,
             };
             let mut e = as_number(value, a)?;
+            if computes(&e, &[Operator::Power]) {
+                return error(a, "not supported: an exponent which is not an integer literal from 1 to 100, in an argument of a function");
+            }
             let wanted = crate::operands::decimals(&e);
             let form = shape(&mut e, wanted);
             // It does not matter, but it is not an integer.
@@ -473,6 +476,9 @@ impl Lowerer<'_> {
         let mut e = as_number(self.value(node)?, node)?;
         if has_floating(&e) {
             return error(node, format!("not supported: a function of {}, which is in floating point", upper(node)));
+        }
+        if computes(&e, &[Operator::Power]) {
+            return error(node, "not supported: an exponent which is not an integer literal from 1 to 100, in an argument of a function");
         }
         let wanted = crate::operands::decimals(&e);
         if shape(&mut e, wanted).decimals > 0 { error(node, format!("{function} needs integers")) } else { Ok(e) }

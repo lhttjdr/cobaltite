@@ -198,7 +198,7 @@ fn what_is_wrong_is_not_hidden() {
     refused("01 N PIC 9 VALUE 12.", "DISPLAY N.", "the VALUE does not fit the PICTURE");
     refused(N, "MOVE M TO N MOVE SPACES TO N.", "N is a number");
     refused("01 X PIC X(5).\n01 M PIC 9V9.", "MOVE M TO X.", "X cannot receive a number with decimals");
-    refused(N, "COMPUTE N = 2 ** N.", "an exponent");
+    refused(N, "COMPUTE N = 2 ** (N / 2).", "an exponent with a division");
 }
 
 #[test]
@@ -253,7 +253,6 @@ fn inspect() {
     test("CONVERTING 'ABC ' TO 'abc.' AFTER INITIAL 'BB'", "AABBaacb..0000");
     test("TALLYING K FOR ALL 'A' REPLACING ALL 'AA' BY SPACES", "  BB  CB  0400");
     refused(T, "INSPECT T REPLACING ALL 'AB' BY 'C'.", "2 characters cannot be replaced by 1");
-    refused(T, "INSPECT N REPLACING ALL '0' BY '1'.", "N, which has a sign");
 }
 
 #[test]

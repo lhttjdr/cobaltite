@@ -58,6 +58,138 @@ fn check(data: &str, procedure: &str, gnucobol: &str, ibm: &str) {
     assert_eq!(outcome(&text, Dialect::Ibm, b""), ibm, "{procedure}");
 }
 
+/// The digits for GnuCOBOL are those of cobc 3.2.
+#[test]
+fn exponents() {
+    let data = "01 X PIC S9(5)V9(6).\n01 L PIC S9(5)V9(30).\n01 A PIC S9 VALUE -3.\n01 TWO PIC 9 VALUE 2.\n01 H PIC 9V9 VALUE .5.\n\
+                01 N PIC S9 VALUE -2.\n01 Z PIC 9 VALUE 0.\n01 P PIC 99 VALUE 40.\n01 D PIC 9V9 VALUE 1.1.\n01 E PIC 9V99 VALUE 2.";
+    let same = |expression: &str, expected: &str| {
+        check(data, &format!("COMPUTE X = {expression} DISPLAY X."), &format!("{expected}\n"), &format!("{expected}\n"));
+    };
+    same("A ** TWO", "+00009.000000");
+    same("A ** 3", "-00027.000000");
+    same("A ** N", "+00000.111111");
+    same("A ** -3", "-00000.037037");
+    same("A ** 0", "+00001.000000");
+    same("A ** E", "+00009.000000");
+    same("D ** -2", "+00000.826446");
+    same("Z ** Z", "+00001.000000");
+    same("4 ** H + 1", "+00003.000000");
+    // That of IBM is rounded, as it is in floating point.
+    check(data, "COMPUTE X = TWO ** H DISPLAY X.", "+00001.414213\n", "+00001.414214\n");
+    let digits = |expression: &str, expected: &str| {
+        let text = source(data, &format!("COMPUTE L = {expression} DISPLAY L."));
+        assert_eq!(outcome(&text, Dialect::GnuCobol, b""), format!("{expected}\n"), "{expression}");
+    };
+    digits("TWO ** H", "+00001.414213562373095048801688724209");
+    digits("12 ** -1.5", "+00000.024056261216234406854547865854");
+    digits("D ** (P + 60)", "+13780.612339822270184118337172089636");
+    digits("10 ** 0.3 * 1000 / 1000", "+00001.995262314968879601352455396739");
+    // GnuCOBOL goes from right to left, and IBM from left to right.
+    check(data, "COMPUTE X = 2 ** 3 ** 2 DISPLAY X.", "+00512.000000\n", "+00064.000000\n");
+    // What has no value.
+    let checked = |expression: &str, gnucobol: &str, ibm: &str| {
+        let text = format!("MOVE 7 TO X COMPUTE X = {expression} ON SIZE ERROR DISPLAY 'SE' END-COMPUTE DISPLAY X.");
+        check(data, &text, &format!("{gnucobol}\n"), &format!("{ibm}\n"));
+    };
+    checked("Z ** Z", "SE\n+00001.000000", "SE\n+00007.000000");
+    checked("Z ** N", "+00000.000000", "SE\n+00007.000000");
+    checked("A ** H", "SE\n+00007.000000", "SE\n+00007.000000");
+    checked("TWO ** P", "SE\n+00007.000000", "SE\n+00007.000000");
+    check(data, "MOVE 7 TO X COMPUTE X = A ** H DISPLAY X.", "+00007.000000\n", "+00001.732051\n");
+    check(data, "COMPUTE X = Z ** N DISPLAY X.", "+00000.000000\n", "division by zero");
+    check(data, "IF A ** H > 1 DISPLAY 'Y'.", "this power has no value", "Y\n");
+    let refused = |expression: &str, dialect, expected: &str| {
+        let errors = lowered(&source(data, &format!("COMPUTE X = {expression}.")), dialect).unwrap_err();
+        assert!(errors[0].contains(expected), "{expression}: {errors:?}");
+    };
+    refused("D ** TWO", Dialect::Ibm, "a number which can have decimals, with an exponent which is not a literal");
+    refused("TWO ** (1 / 2)", Dialect::Ibm, "an exponent with a division or ** in it");
+    refused("TWO ** 101", Dialect::Ibm, "an integer exponent which is not from -100 to 100");
+    refused("FUNCTION MOD(TWO ** H 2)", Dialect::GnuCobol, "in an argument of a function");
+}
+
+#[test]
+fn numbers_from_edited_items() {
+    let data = "01 N PIC S9(5)V99.\n01 X PIC X(9).\n";
+    let test = |picture: &str, number: &str, expected: &str| {
+        let data = format!("{data}01 E PIC {picture}.\n01 F PIC -(5)9.99.");
+        let text = format!("MOVE {number} TO E MOVE E TO N F DISPLAY N F.");
+        let expected = format!("{expected}\n");
+        check(&data, &text, &expected, &expected);
+    };
+    test("$(4)9.99CR", "-123.45", "-00123.45  -123.45");
+    test("$(4)9.99CR", "1.5", "+00001.50     1.50");
+    test("--9B.99B99/99", "-42.9876", "-00042.98   -42.98");
+    test("ZZZPP", "1234", "+01200.00  1200.00");
+    test("**,**9.99-", "-1234.5", "-01234.50 -1234.50");
+    test("**.**", "0", "+00000.00     0.00");
+    test("ZZZ", "0", "+00000.00     0.00");
+    test("+++9", "-12", "-00012.00   -12.00");
+    // It has to be a number which was edited. cobc takes the digits it finds.
+    let wrong = "E does not have a valid number in it, but X\"412031\"";
+    check(&format!("{data}01 E PIC ZZ9."), "MOVE 'A 1' TO E(1:3) MOVE E TO N.", wrong, wrong);
+    let text = source(&format!("{data}01 E PIC X/X."), "MOVE E TO N.");
+    let errors = lowered(&text, Dialect::Ibm).unwrap_err();
+    assert!(errors.iter().any(|e| e == "not supported: moving the alphanumeric-edited E to a number"), "{errors:?}");
+}
+
+#[test]
+fn initialize_by_items() {
+    let data = "01 G.\n05 A PIC 9(4).\n05 B PIC $$$9.99.\n05 C PIC X(4).\n05 D PIC XX/XX.\n05 E PIC A(4).\n05 T OCCURS 2.\n\
+                10 F PIC S9(3) COMP-3.\n10 H PIC X(3).\n10 FILLER PIC X VALUE 'f'.\n05 R PIC 99 VALUE 11.\n05 Q REDEFINES R PIC XX.\n\
+                01 N PIC S9(3)V9 VALUE -12.5.\n01 X PIC X(6) VALUE 'abcdef'.\n01 Y PIC ZZ9.9 VALUE ' 17.5'.\n01 Z PIC X(3) VALUE 'ABC'.";
+    let test = |replacing: &str, expected: &str| {
+        let text = format!("MOVE SPACES TO G INITIALIZE G REPLACING {replacing} DISPLAY A '|' B '|' C '|' D '|' E '|' H(2) '|' G(36:1) '|' R.");
+        check(data, &text, &format!("{expected}\n"), &format!("{expected}\n"));
+    };
+    test("NUMERIC DATA BY N", "0012|       |    |     |    |   | |12");
+    test("NUMERIC BY Y NUMERIC-EDITED BY N ALPHANUMERIC BY X ALPHANUMERIC-EDITED BY 'wxyz' ALPHABETIC BY Z",
+        "0017| $12.50|abcd|wx/yz|ABC |abc| |17");
+    check(data, "MOVE SPACES TO G INITIALIZE T(2) REPLACING NUMERIC BY N DISPLAY F(2) H(2) H(1) '|'.", "-012      |\n", "-012      |\n");
+    let table = "01 K PIC 9.\n01 N PIC 9.\n01 G.\n05 T PIC 9 OCCURS 1 TO 3 DEPENDING ON K.";
+    let errors = lowered(&source(table, "INITIALIZE G REPLACING NUMERIC BY N."), Dialect::Ibm).unwrap_err();
+    assert_eq!(errors, ["not supported: INITIALIZE with an item after BY for G, which is of variable length"]);
+}
+
+/// INSPECT does not see the sign, and leaves it as it is.
+#[test]
+fn inspect_with_signs() {
+    for sign in ["", " SIGN LEADING", " SIGN TRAILING SEPARATE", " SIGN LEADING SEPARATE"] {
+        let data = format!("01 A PIC S9(5) VALUE -12345{sign}.\n01 N PIC 99 VALUE 0.\n01 M PIC 99 VALUE 0.\n01 F PIC S9 VALUE -3.");
+        let test = |statement: &str, digits: &str| {
+            let shown = if sign == " SIGN TRAILING SEPARATE" { format!("{digits}-") } else { format!("-{digits}") };
+            let text = format!("INSPECT A {statement} DISPLAY A N M.");
+            let expected = |counts: &str| format!("{shown}{counts}\n");
+            let counts = if statement.starts_with("TALLYING N") { "0104" } else { "0000" };
+            check(&data, &text, &expected(counts), &expected(counts));
+        };
+        test("TALLYING N FOR ALL '5' M FOR CHARACTERS", "12345");
+        test("TALLYING M FOR ALL '-' 'u' 'q'", "12345");
+        test("REPLACING ALL '5' BY '7' '1' BY '0'", "02347");
+        test("REPLACING CHARACTERS BY '7' AFTER '2'", "12777");
+        test("CONVERTING '12345' TO '67890'", "67890");
+        let wrong = "A has a sign, and can only get digits from INSPECT";
+        check(&data, "INSPECT A REPLACING ALL '5' BY 'X'.", wrong, wrong);
+        // An item in a phrase: IBM does not see its sign, and GnuCOBOL finds its bytes.
+        let text = source(&data, "INSPECT A REPLACING ALL F BY '9'.");
+        assert_eq!(lowered(&text, Dialect::GnuCobol).unwrap_err(), ["not supported: F in a phrase of INSPECT, as it has a sign"]);
+        let text = source(&data, "INSPECT A REPLACING ALL F BY '9' INSPECT A TALLYING N FOR ALL '9' DISPLAY N.");
+        assert_eq!(outcome(&text, Dialect::Ibm, b""), "01\n");
+    }
+}
+
+#[test]
+fn stop_with_a_literal() {
+    let text = source("01 X PIC X(3).", "DISPLAY 'a' NO ADVANCING STOP 'HELLO' STOP 7 STOP -1.5 STOP ZERO STOP QUOTE ACCEPT X DISPLAY X STOP 'END' DISPLAY 'z'.");
+    for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
+        // A line for each, and after the last one the program goes on at once.
+        assert_eq!(outcome(&text, dialect, b"1\n\n3\n4\n5\n6\n"), "aHELLO\n7\n-1.5\n0\n\"\n6  \nEND\nz\n");
+    }
+    let all = source("01 X PIC X(3).", "STOP ALL 'A'.");
+    assert!(lowered(&all, Dialect::Ibm).is_err());
+}
+
 #[test]
 fn intermediate_results() {
     let data = "01 N PIC 9(3)V99 VALUE 0.\n01 A PIC 9(18) VALUE 999999999999999999.\n01 Z PIC 9 VALUE 0.\n01 R PIC 9 VALUE 3.";

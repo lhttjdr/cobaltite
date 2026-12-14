@@ -222,6 +222,19 @@ impl Lowerer<'_> {
                 self.leave(End::Stop, &s);
                 Ok(())
             }
+            "stopStatement" => match parts(&s).as_slice() {
+                [_, Part::Node(n)] if n.is_node_named("literal") => {
+                    let text = match self.operand(n)? {
+                        // As it is written.
+                        Operand::Number(..) => Operand::Text(text_of(n).into_bytes()),
+                        Operand::Figurative(Figurative::All(_)) => return unsupported(&s),
+                        other => other,
+                    };
+                    self.add(Operation::Pause { text }, &s);
+                    Ok(())
+                }
+                _ => unsupported(&s),
+            },
             "gobackStatement" if upper(&s) == "GOBACK" => {
                 self.leave(End::Leave { or: None }, &s);
                 Ok(())
@@ -1080,8 +1093,9 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
         Operand::Number(n, _) => integer(n.scale),
         Operand::Item(p) => match &*p.kind {
             Kind::Number(n) => integer(n.scale),
-            Kind::Edited(_) if target_is_number => {
-                error(node, format!("not supported: moving the edited {} to a number", p.name))
+            // Otherwise it is the number which was edited.
+            Kind::Edited(e) if target_is_number && !e.is_numeric => {
+                error(node, format!("not supported: moving the alphanumeric-edited {} to a number", p.name))
             }
             _ => Ok(()),
         },

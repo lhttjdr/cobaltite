@@ -90,6 +90,7 @@ impl Display for Operation {
                 write!(f, "{quotient}, {remainder} ={check} {dividend} divmod {divisor}")
             }
             Operation::Switch { number, on } => write!(f, "switch {number} {}", if *on { "on" } else { "off" }),
+            Operation::Pause { text } => write!(f, "pause {text}"),
             Operation::Accept { to, from } => write!(f, "accept {to} from {from:?}"),
             Operation::Display { items, newline, to_errors } => {
                 write!(f, "display{}{} ", if *to_errors { " error" } else { "" }, if *newline { "" } else { " part" })?;
@@ -350,6 +351,7 @@ impl Display for Expression {
                     Operator::Subtract => '-',
                     Operator::Multiply => '*',
                     Operator::Divide => '/',
+                    Operator::Power => '^',
                 };
                 write!(f, "({left} {o}[{}.{}] {right})", form.integer, form.decimals)
             }

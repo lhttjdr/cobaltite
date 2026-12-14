@@ -51,6 +51,7 @@ impl<'a> Source<'a> {
     fn number(self) -> Result<Decimal, Fault> {
         match self {
             Source::Item(Kind::Number(n), bytes) => n.get(bytes),
+            Source::Item(Kind::Edited(e), bytes) if e.is_numeric => e.number(bytes),
             Source::Literal(n, _) => Ok(n),
             Source::Figurative(Figurative::Zero) => Ok(Decimal::ZERO),
             // As an unsigned integer. There cannot be more digits.

@@ -257,6 +257,12 @@ impl Translator<'_> {
 
     /// The statement for `MOVE from TO to`.
     pub fn moved(&mut self, from: &Operand, to: &Place) -> Result<String> {
+        let is_edited = |p: &Place| matches!(&*p.kind, Kind::Edited(e) if e.is_numeric);
+        if let Operand::Item(p) = from {
+            if is_edited(p) && (is_edited(to) || matches!(&*to.kind, Kind::Number(_))) {
+                return self.no(format!("MOVE of the edited {} to a number", p.name));
+            }
+        }
         if let Some(cut) = &to.cut {
             let known = to.part.as_ref().and_then(|p| literal(p.length.as_ref()?)).map(|n| n as usize);
             let text = match (from, known) {

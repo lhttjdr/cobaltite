@@ -43,6 +43,7 @@ const PROGRAMS: &[(&str, &str)] = &[
     (N, "COMPUTE N = 1500 ON SIZE ERROR DISPLAY 'SE' END-COMPUTE DISPLAY N."),
     (N, "COMPUTE N = 1500 DISPLAY N. SUBTRACT 7 FROM N GIVING N. DISPLAY N. SUBTRACT 900 FROM N. DISPLAY N."),
     (N, "COMPUTE M ROUNDED = 2 / 3 DISPLAY M. COMPUTE M ROUNDED = -2 / 3 DISPLAY M. COMPUTE M = -2 / 3 DISPLAY M."),
+    (VALUES, "COMPUTE R = N ** -2 * 1000 DISPLAY R. COMPUTE R = M ** -3 * 5 DISPLAY R."),
     (N, "COMPUTE M = - (2 + 1) * 2 ** 3 DISPLAY M. MOVE 5 TO N COMPUTE M = - (N - 7) * - N DISPLAY M."),
     (N, "DIVIDE -7 BY 2 GIVING M REMAINDER N DISPLAY M ' ' N. DIVIDE 17 BY 5 GIVING N REMAINDER I DISPLAY N I."),
     (N, "MOVE 123 TO N DIVIDE N BY 10 GIVING N REMAINDER I DISPLAY N I. DIVIDE N BY 0.7 GIVING M REMAINDER I DISPLAY M I."),
@@ -454,6 +455,16 @@ fn what_is_refused() {
     refused(table, "COMPUTE N = FUNCTION TEST-NUMVAL(X).", "not supported in Java: FUNCTION TEST-NUMVAL");
     refused(table, "DISPLAY FUNCTION CONCATENATE(X 'a').", "not supported in Java: FUNCTION CONCATENATE");
     refused(table, "DISPLAY FUNCTION CHAR(N).", "not supported in Java: FUNCTION CHAR");
+    for exponent in ["N", "-N", "0.5"] {
+        refused("01 N PIC 9 VALUE 2.", &format!("COMPUTE N = N ** {exponent}."), "not supported in Java: an exponent which is not an integer literal from 1 to 100");
+    }
+    let edited = "01 E PIC ZZ9 VALUE '  7'.\n01 F PIC Z9.\n01 N PIC 999.\n01 S PIC S99 VALUE 12.";
+    refused(edited, "MOVE E TO N.", "not supported in Java: MOVE of the edited E to a number");
+    refused(edited, "MOVE E TO F.", "not supported in Java: MOVE of the edited E to a number");
+    refused(edited, "INSPECT S TALLYING N FOR ALL '1'.", "not supported in Java: INSPECT with S, which has a sign");
+    refused(edited, "INSPECT E TALLYING N FOR ALL S.", "not supported in Java: INSPECT with S, which has a sign");
+    refused(edited, "INITIALIZE F REPLACING NUMERIC-EDITED BY N.", "not supported in Java: INITIALIZE F");
+    refused(edited, "STOP 'A'. DISPLAY N.", "not supported in Java: STOP with a literal");
     // Everything which is not supported is found at once.
     refused(N, "CALL 'X'. STRING 'A' X INTO X.", "STRING into X");
 }

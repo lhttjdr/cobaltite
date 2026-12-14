@@ -154,6 +154,28 @@ impl Number {
         Ok(format!("{value:0width$}", width = self.digits as usize).into_bytes())
     }
 
+    /// Puts digits back which [`characters`](Number::characters) gave, some of
+    /// them with others in their place. The sign stays as it is.
+    pub fn put_characters(&self, bytes: &mut [u8], new: &[u8]) -> Result<(), Fault> {
+        let old = self.characters(bytes)?;
+        let changed = || (0..old.len().min(new.len())).filter(|&i| old[i] != new[i]);
+        if changed().any(|i| !new[i].is_ascii_digit()) {
+            return Err(Fault::NotNumeric);
+        }
+        let first = (self.signed && self.repr == Repr::Zoned(SignPlace::Leading)) as usize;
+        let with_sign = match self.repr {
+            Repr::Zoned(SignPlace::First) if self.signed => Some(0),
+            Repr::Zoned(SignPlace::Last) if self.signed => old.len().checked_sub(1),
+            _ => None,
+        };
+        for i in changed() {
+            let b = &mut bytes[first + i];
+            let is_negative = with_sign == Some(i) && *b & 0xF0 == 0x70;
+            *b = new[i] | if is_negative { MINUS } else { 0 };
+        }
+        Ok(())
+    }
+
     /// Whether the bytes are a number of this kind.
     pub(crate) fn is_valid(&self, bytes: &[u8]) -> bool {
         match self.repr {

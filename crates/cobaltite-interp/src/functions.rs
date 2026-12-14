@@ -426,6 +426,19 @@ impl Machine<'_> {
         }
     }
 
+    /// STOP with a literal. A line, also an empty one, makes the program go on,
+    /// and so does the end of the input.
+    pub(crate) fn pause(&mut self, text: &Operand) -> Result1<()> {
+        let mut text = self.displayed(text)?;
+        text.push(b'\n');
+        self.out.write_all(&text)?;
+        self.out.flush()?;
+        if self.has_operator() {
+            self.input.read_until(b'\n', &mut Vec::new())?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn accept(&mut self, to: &Place, from: Input) -> Result1<()> {
         let range = self.range(to)?;
         if matches!(from, Input::Line | Input::Records) {
