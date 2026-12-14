@@ -18,10 +18,14 @@ fn file(output: &str, extends: &[String]) -> String {
     probe::rules(output, "new", &load(extends), extends).unwrap()
 }
 
+/// cobc accepts the statements of the communication module, but they do nothing, so no
+/// program can tell which rule it has.
+const NOT_MEASURED: &str = "\n# Not measured:\n#   run.communication\n\n";
+
 fn is_all_the_same(file: &str) -> bool {
-    // Nothing which is measured is missing.
+    // Nothing else is missing.
     // Those which are measured need no values of their own.
-    file.matches("\n[").count() == 1 && file.contains("\n[evidence]") && !file.contains("# Not measured:")
+    file.matches("\n[").count() == 1 && file.contains("\n[evidence]") && file.contains(NOT_MEASURED)
 }
 
 #[test]
