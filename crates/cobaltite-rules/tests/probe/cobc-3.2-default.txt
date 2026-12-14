@@ -169,6 +169,10 @@ RULE run.files.external-after-cancel closed
 RULE run.sort.missing-files started
 RULE run.sort.missing-files left-out
 RULE run.sort.file-status kept
+RULE run.collating-sequence own
+RULE run.ord-and-char native
+RULE run.sort.tables by-sequence
+RULE run.files.same-area no-effect
 RULE CM0106 accepted
 RULE CM0107 accepted
 RULE CM0108 accepted

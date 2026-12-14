@@ -57,6 +57,10 @@ pub(crate) struct Lowerer<'a> {
     size: usize,
     pub return_code: Place,
     pub sort_return: Option<Place>,
+    /// The order of characters.
+    pub order: crate::environment::Order,
+    /// For each file the first one with its records at the same place.
+    areas: Vec<FileId>,
     pub blocks: Vec<Block>,
     /// The one which operations are added to.
     pub current: BlockId,
@@ -165,6 +169,8 @@ fn program<'a>(
         size: 0,
         return_code: hidden("RETURN-CODE", 0, crate::rules::return_code(&rules).digits),
         sort_return: None,
+        order: None,
+        areas: Vec::new(),
         blocks: Vec::new(),
         current: 0,
         starts: Vec::new(),
@@ -175,6 +181,14 @@ fn program<'a>(
         errors: Vec::new(),
     });
     l.check();
+    l.order = l.program_order().unwrap_or_else(|e| {
+        l.fail(e);
+        None
+    });
+    l.areas = l.record_areas().unwrap_or_else(|e| {
+        l.fail(e);
+        (0..p.files.len()).collect()
+    });
     l.parameters = l.header(&division).unwrap_or_else(|e| {
         l.fail(e);
         Vec::new()
@@ -219,6 +233,7 @@ fn program<'a>(
         procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
         return_code: l.return_code.clone(),
         sort_return: l.sort_return.clone(),
+        collation: l.order.clone(),
         rules,
     })
 }
@@ -303,14 +318,19 @@ impl<'a> Lowerer<'a> {
             false if self.rules.shares_sort_return => self.shared(|l| l.sort_return.clone()),
             false => None,
         };
+        let mut file_records: HashMap<FileId, (Area, usize)> = HashMap::new();
         for (i, item) in p.items.iter().enumerate() {
             if item.parent.is_some() || item.section == Section::Other {
                 continue;
             }
             let name = item.name.as_deref().unwrap_or("FILLER");
-            // Those of a file share their storage.
-            let shares = item.redefines.or_else(|| item.file.map(|f| p.files[f].records[0]).filter(|&r| r != i));
-            let shared = shares.and_then(|r| self.records.get(&r)).copied();
+            // Those of a file share their storage, also with other files.
+            let area = item.file.map(|f| self.areas[f]);
+            let shared = match (item.redefines, area) {
+                (Some(r), _) => self.records.get(&r).copied(),
+                (None, Some(area)) => file_records.get(&area).copied(),
+                (None, None) => None,
+            };
             let place = match (item.section, shared) {
                 (_, Some(place)) => place,
                 (Section::Linkage, None) => match self.parameters.iter().position(|&x| x == i) {
@@ -343,6 +363,15 @@ impl<'a> Lowerer<'a> {
                 return;
             }
             self.records.insert(i, place);
+            if let Some(area) = area.filter(|a| !file_records.contains_key(a)) {
+                file_records.insert(area, place);
+                // The records of the other files can come after other data.
+                if place.0 == Area::Own {
+                    let all = p.items.iter().filter(|x| x.parent.is_none() && x.file.is_some_and(|f| self.areas[f] == area));
+                    let longest = all.filter_map(|x| x.layout).map(|l| l.total()).max().unwrap_or(0).min(MAX_MEMORY);
+                    self.size = self.size.max(place.1 + longest as usize);
+                }
+            }
             if place.0 == Area::Own {
                 let end = place.1 + layout.total() as usize;
                 self.size = self.size.max(end);
@@ -376,6 +405,11 @@ impl<'a> Lowerer<'a> {
         let size = self.layout(id, &item.node)?.total() as usize;
         self.externals.push(External { name, size, of_file: false });
         Ok(self.externals.len() - 1)
+    }
+
+    /// Whether another file has its records at the same place.
+    pub fn shares_record(&self, file: FileId) -> bool {
+        self.areas.iter().filter(|&&a| a == self.areas[file]).count() > 1
     }
 
     /// If one of the files of the program is EXTERNAL, its name as SELECT has it.

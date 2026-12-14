@@ -21,6 +21,8 @@ inspect = "by-phrase"
 search-varying = "as-index"
 accept = "numbers"
 external-records = "can-be-shorter"
+collating-sequence = "own"
+ord-and-char = "native"
 
 [run.files]
 assigned-name = "item-or-name"
@@ -33,6 +35,7 @@ declaratives-after-close = "yes"
 first-declarative = "for-the-file"
 external-names = "same-case"
 external-after-cancel = "closed"
+same-area = "no-effect"
 
 [run.sort]
 missing-files = "left-out"
@@ -40,3 +43,4 @@ sort-return = "own"
 records = "whole-area"
 file-status = "kept"
 return-after-end = "at-end"
+tables = "by-sequence"

@@ -31,10 +31,12 @@ impl Lowerer<'_> {
             match n.name().unwrap_or_default() {
                 "key" => self.sort_keys(file, &n, &mut keys)?,
                 // Those with the same keys always stay in order.
-                "fileName" | "duplicates" | "input" | "using" | "output" | "giving" => {}
+                "fileName" | "duplicates" | "sequence" | "input" | "using" | "output" | "giving" => {}
                 _ => return unsupported(&n),
             }
         }
+        let order = self.order_for_sort(s, self.order.clone())?;
+        keys.iter_mut().for_each(|k| k.collation = order.clone());
         let keys: Rc<[SortKey]> = keys.into();
         let after = self.block();
         self.add(Operation::SortBegin { file, after }, s);
@@ -76,7 +78,7 @@ impl Lowerer<'_> {
                 "qualifiedDataName" => table = Some(n),
                 "key" => phrases.push(n),
                 // Those with the same keys always stay in order.
-                "duplicates" => {}
+                "duplicates" | "sequence" => {}
                 _ => return unsupported(&n),
             }
         }
@@ -100,7 +102,7 @@ impl Lowerer<'_> {
             let names = p.children_named("qualifiedDataName");
             if names.is_empty() {
                 let kind = Rc::new(owner.kind_of(id)?);
-                keys.push(SortKey { name: table.name.clone(), place: 0..stride, kind, descends });
+                keys.push(SortKey { name: table.name.clone(), place: 0..stride, kind, descends, collation: None });
             }
             for n in names.iter() {
                 let name = self.name(n)?;
@@ -115,6 +117,8 @@ impl Lowerer<'_> {
                 keys.push(owner.key_of_table(id, key, &name.node, descends)?);
             }
         }
+        let order = self.order_for_sort(s, self.order.clone().filter(|_| self.rules.sorts_tables_by_collation))?;
+        keys.iter_mut().for_each(|k| k.collation = order.clone());
         self.add(Operation::SortTable { table, stride, keys: keys.into() }, s);
         Ok(())
     }
@@ -141,7 +145,7 @@ impl Lowerer<'_> {
         if matches!(&*kind, Kind::Floating(_)) {
             return floating_key(name);
         }
-        Ok(SortKey { name: upper(name), place: start..start + layout.size as usize, kind, descends })
+        Ok(SortKey { name: upper(name), place: start..start + layout.size as usize, kind, descends, collation: None })
     }
 
     fn sort_keys(&self, file: FileId, node: &Rc<Tree>, keys: &mut Vec<SortKey>) -> Result<()> {
@@ -154,7 +158,7 @@ impl Lowerer<'_> {
             let Some(place) = self.within(&key, &f.record).filter(|p| p.end <= f.smallest) else {
                 return error(&n, format!("{} is not in all records of {}", key.name, f.name));
             };
-            keys.push(SortKey { name: key.name, place, kind: key.kind, descends: node.has_child("desc") });
+            keys.push(SortKey { name: key.name, place, kind: key.kind, descends: node.has_child("desc"), collation: None });
         }
         Ok(())
     }

@@ -10,6 +10,9 @@ impl Display for Program {
     fn fmt(&self, f: &mut Formatter) -> Result {
         let parameters = self.parameters.join(", ");
         writeln!(f, "PROGRAM {}({parameters})  ({} bytes of data)", self.name, self.memory.len())?;
+        if self.collation.is_some() {
+            writeln!(f, "characters in an order of its own")?;
+        }
         for (i, x) in self.externals.iter().enumerate() {
             writeln!(f, "external {i}: {}{} ({} bytes)", if x.of_file { "file " } else { "" }, x.name, x.size)?;
         }
@@ -167,7 +170,8 @@ fn optional<T: Display>(f: &mut Formatter, word: &str, x: &Option<T>) -> Result 
 
 impl Display for SortKey {
     fn fmt(&self, f: &mut Formatter) -> Result {
-        write!(f, "{}..{}{}", self.place.start, self.place.end, if self.descends { " down" } else { "" })
+        let order = if self.collation.is_some() { " in an order of its own" } else { "" };
+        write!(f, "{}..{}{}{order}", self.place.start, self.place.end, if self.descends { " down" } else { "" })
     }
 }
 

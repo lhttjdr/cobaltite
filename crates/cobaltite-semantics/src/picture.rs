@@ -105,7 +105,8 @@ impl Picture {
             if numeric_editing {
                 return Err(format!("picture {text} mixes alphabetic and numeric editing symbols"));
             }
-            if has('0') || has('/') { Category::AlphanumericEdited } else { Category::Alphabetic }
+            // For COBOL 85 one with B is alphabetic, but it is edited all the same.
+            if insertion { Category::AlphanumericEdited } else { Category::Alphabetic }
         } else if numeric_editing || insertion {
             Category::NumericEdited
         } else if has('9') {
@@ -273,6 +274,7 @@ mod tests {
         assert_eq!(pic("***9DB"), (NumericEdited, 6, 4, 0, true));
         assert_eq!(pic("99/99/9999"), (NumericEdited, 10, 8, 0, false));
         assert_eq!(pic("XXBXX"), (AlphanumericEdited, 5, 0, 0, false));
+        assert_eq!(pic("ABA"), (AlphanumericEdited, 3, 0, 0, false));
         assert_eq!(pic("+9.9(5)E+99"), (ExternalFloat, 12, 6, 5, true));
     }
 

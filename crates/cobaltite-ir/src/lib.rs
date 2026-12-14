@@ -14,6 +14,7 @@ mod calls;
 mod conditions;
 mod data;
 mod declaratives;
+mod environment;
 mod files;
 mod functions;
 mod lower;
@@ -35,7 +36,7 @@ use std::rc::Rc;
 use cobaltite_runtime::files::{OpenMode, Organization};
 pub use cobaltite_runtime::keyed::{Access, Key, Start};
 use cobaltite_runtime::text::Search;
-use cobaltite_runtime::{Class, DateTimeFormat, Decimal, Elementary, Figurative, Form, Kind};
+use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Elementary, Figurative, Form, Kind};
 
 pub use data::Datum;
 pub use lower::{join, lower, Options};
@@ -82,6 +83,9 @@ pub struct Program {
     pub return_code: Place,
     /// The special register SORT-RETURN, if the program uses it.
     pub sort_return: Option<Place>,
+    /// The order of characters, if it is not that of their bytes. HIGH-VALUE and
+    /// LOW-VALUE are already what they are by it.
+    pub collation: Option<Rc<Collation>>,
     pub rules: Rules,
 }
 
@@ -114,6 +118,8 @@ pub struct File {
     pub is_for_sort: bool,
     /// Where records are read to, with the length of the longest.
     pub record: Place,
+    /// SAME RECORD AREA: there is another file with its records at this place.
+    pub shares_record: bool,
     /// The length of the shortest.
     pub smallest: usize,
     /// Gets the length of a record, and gives it.
@@ -160,6 +166,8 @@ pub struct SortKey {
     pub place: Range<usize>,
     pub kind: Rc<Kind>,
     pub descends: bool,
+    /// The order of characters, as in [`Program::collation`].
+    pub collation: Option<Rc<Collation>>,
 }
 
 /// Operations which are executed one after the other.

@@ -62,10 +62,10 @@ impl Machine<'_> {
     }
 
     /// Which one is the first of the largest, or of the smallest.
-    fn place_of_text(texts: &[Vec<u8>], order: Ordering) -> Result1<usize> {
+    fn place_of_text(&self, texts: &[Vec<u8>], order: Ordering) -> Result1<usize> {
         let mut best = 0;
         for i in 1..texts.len() {
-            if compare(Source::Text(&texts[i]), Source::Text(&texts[best]))? == order {
+            if compare(Source::Text(&texts[i]), Source::Text(&texts[best]), self.collation())? == order {
                 best = i;
             }
         }
@@ -137,7 +137,7 @@ impl Machine<'_> {
         let mut all = self.texts(&call.arguments, |a| self.characters(a, 1))?;
         if matches!(call.function, TextFunction::Maximum | TextFunction::Minimum) {
             let order = if call.function == TextFunction::Maximum { Ordering::Greater } else { Ordering::Less };
-            let best = Self::place_of_text(&all, order)?;
+            let best = self.place_of_text(&all, order)?;
             all = vec![all.swap_remove(best)];
         }
         let mut texts = all.into_iter();
@@ -148,9 +148,14 @@ impl Machine<'_> {
             TextFunction::WhenCompiled => text = self.started.map_or_else(|| self.time(), Ok)?.text().into_bytes(),
             TextFunction::Character => {
                 let n = self.evaluate(&call.numbers[0])?.to_integer().unwrap_or_default();
-                match u8::try_from(n - 1) {
-                    Ok(byte) => text.push(byte),
-                    Err(_) => return Err(Problem::Text(format!("{n} is not a valid argument of the function"))),
+                let place = u8::try_from(n - 1).ok();
+                let byte = match self.collation().filter(|_| self.rules().numbers_by_collation) {
+                    Some(order) => place.and_then(|p| order.character(p as usize)),
+                    None => place,
+                };
+                match byte {
+                    Some(byte) => text.push(byte),
+                    None => return Err(Problem::Text(format!("{n} is not a valid argument of the function"))),
                 }
             }
             TextFunction::Concatenate => texts.for_each(|t| text.extend(t)),
@@ -226,7 +231,7 @@ impl Machine<'_> {
         if !call.texts.is_empty() {
             let order = if call.function == NumberFunction::PlaceOfMaximum { Ordering::Greater } else { Ordering::Less };
             let texts = self.texts(&call.texts, |a| self.characters(a, 1))?;
-            return Ok(N::from(Decimal::new(Self::place_of_text(&texts, order)? as i128 + 1, 0)));
+            return Ok(N::from(Decimal::new(self.place_of_text(&texts, order)? as i128 + 1, 0)));
         }
         let numbers = self.numbers::<N>(&call.numbers)?;
         let of = |n: i128| N::from(Decimal::new(n, 0));
@@ -261,7 +266,8 @@ impl Machine<'_> {
                 let [one] = text[..] else {
                     return Err(Problem::Text(format!("ORD needs one character, not {}", text.len())));
                 };
-                of(one as i128 + 1)
+                let order = self.collation().filter(|_| self.rules().numbers_by_collation);
+                of(order.map_or(one, |o| o.position(one)) as i128 + 1)
             }
             NumberFunction::Numval { with_currency } => {
                 let text = text()?;

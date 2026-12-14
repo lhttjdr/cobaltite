@@ -38,7 +38,7 @@ fn order(keys: &[SortKey], a: &[u8], b: &[u8]) -> Result1<Ordering> {
                 value(x)?.compare(value(y)?)
             }
             // Characters as they are, also for numbers in a group.
-            _ => compare(Source::Text(x), Source::Text(y))?,
+            _ => compare(Source::Text(x), Source::Text(y), k.collation.as_deref())?,
         };
         if by_key.is_ne() {
             return Ok(if k.descends { by_key.reverse() } else { by_key });

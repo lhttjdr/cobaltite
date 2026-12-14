@@ -31,6 +31,9 @@ impl Translator<'_> {
 
     /// What compares two records by a key.
     fn sort_key(&self, k: &SortKey) -> Result<String> {
+        if k.collation.is_some() {
+            return self.no("COLLATING SEQUENCE");
+        }
         let (position, length) = (k.place.start + 1, k.place.len());
         let x = self.method.names.clone().add("x");
         let code = match &*k.kind {

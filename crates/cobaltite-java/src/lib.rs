@@ -112,6 +112,13 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         if lowered.sort_return.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: SORT-RETURN").err());
         }
+        if lowered.collation.is_some() {
+            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: PROGRAM COLLATING SEQUENCE").err());
+        }
+        for f in lowered.files.iter().filter(|f| f.shares_record && f.outer.is_none()) {
+            let text = format!("not supported in Java: the file {}, whose record is also that of another file", f.name);
+            errors.extend(syntax::error::<()>(&program.node, text).err());
+        }
         errors.extend(rules::unsupported(program, lowered));
     }
     if !errors.is_empty() {

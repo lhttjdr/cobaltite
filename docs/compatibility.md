@@ -186,7 +186,11 @@ that does not tell is an error. Without it, a `CALL` of a program which is not a
 the given sources is one as well, unless there is `ON EXCEPTION`.
 
 `SORT` always keeps the order of records and of occurrences which have the same
-keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`.
+keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`. If two `SORT`s of a program use
+the same work file, and only the second one has a `COLLATING SEQUENCE`, cobc uses that for both.
+
+Characters are in ASCII, also for IBM. So the order without a `COLLATING SEQUENCE` is that of ASCII,
+and numbers in an `ALPHABET` clause are those of ASCII characters.
 
 `DISPLAY` shows signed numbers of IBM as with `DISPSIGN(COMPAT)`, the default of its compiler:
 without a decimal point, and with the sign in the last digit, so that `-12.2` is `12K`. Positive
@@ -283,7 +287,8 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `SORT` for tables | ✔ |
 | `SORT-RETURN` | ✔ for IBM not with 16 in it where the manual does not tell what happens |
-| `COLLATING SEQUENCE` | ✘ |
+| `COLLATING SEQUENCE` of the program, `SORT` and `MERGE` | ✔ not `EBCDIC`, and not for indexed files |
+| `SAME RECORD AREA` | ✔ |
 | `OPTIONAL` files, `READ PREVIOUS`, locks | ✘ |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
 | Other declaratives, `GO TO` out of one, reports | ✘ |
@@ -328,7 +333,7 @@ is refused with the name of the rule, such as `run.arithmetic = "exact"`: see
 | `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run` |
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
-| Declaratives, `EXTERNAL`, `SORT` for tables, `SORT-RETURN` | ✘ |
+| Declaratives, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA` | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ |
 | `ABS`, `BYTE-LENGTH`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DAY-OF-INTEGER`, `FACTORIAL`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SUM`, `TRIM`, `UPPER-CASE` | ◐ `ORD` only of a single character, and no part of `TRIM` |
 | Other intrinsic functions, the subscript `ALL` | ✘ |

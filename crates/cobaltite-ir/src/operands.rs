@@ -229,8 +229,12 @@ impl Lowerer<'_> {
         match upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start() {
             "ZERO" | "ZEROS" | "ZEROES" => return figurative(Figurative::Zero),
             "SPACE" | "SPACES" => return figurative(Figurative::Space),
-            "HIGH-VALUE" | "HIGH-VALUES" => return figurative(Figurative::HighValue),
-            "LOW-VALUE" | "LOW-VALUES" => return figurative(Figurative::LowValue),
+            "HIGH-VALUE" | "HIGH-VALUES" => {
+                return figurative(self.order.as_ref().map_or(Figurative::HighValue, |o| Figurative::Character(o.highest())));
+            }
+            "LOW-VALUE" | "LOW-VALUES" => {
+                return figurative(self.order.as_ref().map_or(Figurative::LowValue, |o| Figurative::Character(o.lowest())));
+            }
             "QUOTE" | "QUOTES" => return figurative(Figurative::Quote),
             _ => {}
         }

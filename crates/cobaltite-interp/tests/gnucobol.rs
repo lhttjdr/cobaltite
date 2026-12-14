@@ -872,3 +872,90 @@ fn displaying_more_functions() {
         assert_eq!(shown_by(&["GC"], data, &format!("DISPLAY FUNCTION {function}.")), format!("{default}\n"), "{function}");
     }
 }
+
+/// With these paragraphs in the ENVIRONMENT DIVISION.
+fn with_environment(environment: &str, data: &str, procedure: &str) -> String {
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\n{environment}\nDATA DIVISION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+}
+
+#[test]
+fn orders_of_characters() {
+    let environment = "CONFIGURATION SECTION.\nOBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE IS S.\nSPECIAL-NAMES.\n\
+        ALPHABET S IS 'C' THRU 'A' 'X' ALSO 'Y' 'N' ALSO HIGH-VALUE ALSO LOW-VALUE\nALPHABET R IS 'Z' THRU 'A'\nALPHABET EB IS EBCDIC\n\
+        ALPHABET D IS 'AB' 'A'\nALPHABET TW IS 'AB' ALSO 'C'.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL. SELECT W ASSIGN 'W'.";
+    let data = "FILE SECTION.\nSD W.\n01 WR. 02 WK PIC X. 02 WN PIC 9.\nWORKING-STORAGE SECTION.\n01 A PIC X. 88 A-TO-C VALUE 'C' THRU 'A'.\n\
+        01 B PIC XX.\n01 H PIC X VALUE HIGH-VALUE.\n01 N PIC 999.\n01 T. 02 E PIC X OCCURS 5 ASCENDING E INDEXED I.";
+    let run = |procedure: &str, dialect| outcome(&with_environment(environment, data, procedure), dialect, b"");
+    let check = |procedure: &str, gnucobol: &str, ibm: &str| {
+        assert_eq!(run(procedure, Dialect::GnuCobol), gnucobol, "{procedure}");
+        assert_eq!(run(procedure, Dialect::Ibm), ibm, "{procedure}");
+    };
+    let same = |procedure: &str, expected: &str| check(procedure, expected, expected);
+    same("IF 'C' < 'A' DISPLAY '1'. IF 'A' < 'D' DISPLAY '2'. MOVE 'XA' TO B IF B = 'YA' DISPLAY '3'. IF 'Z' > '0' DISPLAY '4'.", "1\n2\n3\n4\n");
+    same("MOVE 'B' TO A IF A-TO-C DISPLAY '1'. EVALUATE A WHEN 'C' THRU 'A' DISPLAY '2'.", "1\n2\n");
+    // X"FF" has the place of N, so that X"FE" is the highest.
+    same("IF H = X'FE' DISPLAY '1'. MOVE LOW-VALUE TO A DISPLAY A. IF X'FF' = 'N' DISPLAY '2'.", "1\nC\n2\n");
+    same("DISPLAY FUNCTION MAX('C' 'A' 'B') FUNCTION MIN('C' 'A' 'B'). COMPUTE N = FUNCTION ORD-MIN('A' 'C') DISPLAY N.", "AC\n002\n");
+    same("MOVE 'CBAXD' TO T SEARCH ALL E AT END DISPLAY 'NONE' WHEN E(I) = 'B' DISPLAY 'FOUND'.", "FOUND\n");
+    // Only for IBM functions go by it, and only for GnuCOBOL tables.
+    check("COMPUTE N = FUNCTION ORD('C') DISPLAY N. MOVE FUNCTION CHAR(4) TO A IF A = 'X' DISPLAY '1'.", "068\n", "001\n1\n");
+    check("MOVE 'DACBX' TO T SORT E ASCENDING E DISPLAY T.", "CBAXD\n", "ABCDX\n");
+    same("MOVE 'DACBX' TO T SORT E ASCENDING E SEQUENCE R DISPLAY T. SORT E DESCENDING E COLLATING SEQUENCE S DISPLAY T.", "XDCBA\nDXABC\n");
+    let sort = |sequence: &str| format!(
+        "M SECTION. SORT W ASCENDING WK {sequence} INPUT PROCEDURE P1 OUTPUT PROCEDURE P2. STOP RUN.\n\
+         P1 SECTION. MOVE 'DACBX' TO T. PERFORM VARYING N FROM 1 BY 1 UNTIL N > 5 MOVE E(N) TO WK MOVE N TO WN RELEASE WR END-PERFORM.\n\
+         P2 SECTION. PERFORM 5 TIMES RETURN W AT END CONTINUE END-RETURN DISPLAY WR END-PERFORM."
+    );
+    same(&sort(""), "C3\nB4\nA2\nX5\nD1\n");
+    same(&sort("SEQUENCE IS R"), "X5\nD1\nC3\nB4\nA2\n");
+
+    // Programs in it.
+    let inner = "CALL 'U' STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nPROCEDURE DIVISION.\nIF 'C' < 'A' DISPLAY 'C' ELSE DISPLAY 'A'.\nEND PROGRAM U.\nEND PROGRAM T.";
+    check(inner, "A\n", "C\n");
+
+    let wrong = |sequence: &str| {
+        let text = with_environment(environment, data, &format!("SORT E ASCENDING E SEQUENCE {sequence}."));
+        lowered(&text, Dialect::GnuCobol).unwrap_err().remove(0)
+    };
+    assert_eq!(wrong("EB"), "not supported: the order of characters of EB, which is EBCDIC");
+    assert_eq!(wrong("B"), "B is not an ALPHABET");
+    assert_eq!(wrong("D"), "the character A is there twice");
+    assert_eq!(wrong("TW"), "not supported: 'AB' ALSO 'C'");
+}
+
+#[test]
+fn records_at_the_same_place() {
+    let file = |name: &str, more: &str| format!("SELECT {name} ASSIGN TO '{name}' {more}.\n");
+    let keyed = |name: &str| file(name, &format!("INDEXED RECORD KEY {name}-K"));
+    let environment = |clauses: &str| {
+        let files = file("F", "") + &file("G", "") + &file("W", "") + &keyed("X") + &keyed("Y");
+        format!("INPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{files}I-O-CONTROL.\n{clauses}.")
+    };
+    // That of G is the longest, and comes after other data.
+    let data = "FILE SECTION.\nFD F.\n01 F-R PIC XX.\nFD X.\n01 X-R. 02 X-K PIC XX.\nFD G.\n01 G-R PIC X(4).\n01 G-Q. 02 PIC XX. 02 G-E PIC XX.\n\
+        SD W.\n01 W-R PIC XXX.\nFD Y.\n01 Y-R. 02 Y-K PIC XX.";
+    let procedure = "MOVE 'xy' TO X-R MOVE '--' TO Y-R MOVE 'abcd' TO G-R MOVE 'AB' TO F-R DISPLAY G-R W-R G-E X-R Y-R.";
+    let run = |clauses: &str, dialect| outcome(&with_environment(&environment(clauses), data, procedure), dialect, b"").replace('\0', "0");
+    for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
+        assert_eq!(run("SAME RECORD AREA FOR F G W", dialect), "ABcdABccdxy--\n");
+        assert_eq!(run("SAME RECORD F G\nSAME RECORD AREA X Y", dialect), "ABcd000cd----\n");
+        assert_eq!(run("SAME SORT AREA FOR F G W", dialect), "abcd000cdxy--\n");
+    }
+    // For IBM this is enough for indexed files, but not for others.
+    assert_eq!(run("SAME AREA F G X Y", Dialect::GnuCobol), "abcd000cdxy--\n");
+    assert_eq!(run("SAME AREA F G X Y", Dialect::Ibm), "abcd000cd----\n");
+
+    let wrong = |clauses: &str, data: &str| lowered(&with_environment(&environment(clauses), data, procedure), Dialect::Ibm).unwrap_err().remove(0);
+    assert_eq!(wrong("SAME RECORD F G SAME RECORD G W", data), "G is in SAME RECORD AREA twice");
+    assert_eq!(wrong("SAME RECORD F G", &data.replace("FD G", "FD G EXTERNAL")), "G is EXTERNAL, so it cannot be in SAME AREA");
+}
+
+/// B is edited also between letters.
+#[test]
+fn letters_with_spaces() {
+    let data = "01 A PIC ABA.\n01 V PIC ABA VALUE 'DEF'.\n01 G.\n 02 G1 PIC ABA.\n 02 G2 PIC AAA.\n 02 G3 PIC XBX.";
+    let procedure = "MOVE 'DEF' TO A DISPLAY A V. MOVE ALL '*' TO G INITIALIZE G REPLACING ALPHABETIC BY 'XYZ' DISPLAY G.\n\
+        INITIALIZE G REPLACING ALPHANUMERIC-EDITED BY 'XYZ' DISPLAY G.";
+    let expected = "D EDEF\n***XYZ***\nX YXYZX Y\n";
+    check(data, procedure, expected, expected);
+}

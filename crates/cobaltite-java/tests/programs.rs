@@ -427,6 +427,15 @@ fn what_is_refused() {
     refused(N, "IF N = 1.0E0 DISPLAY N.", "not supported in Java: a floating-point literal");
     refused("01 X PIC X(5) EXTERNAL.", "DISPLAY X.", "not supported in Java: EXTERNAL data");
     refused("01 T.\n 05 E PIC X OCCURS 3.", "SORT E ASCENDING.", "not supported in Java: SORT");
+    let environment = |clauses: &str, data: &str| {
+        let text = source("T", "", "STOP RUN.").replacen("DATA DIVISION.", &format!("ENVIRONMENT DIVISION.\n{clauses}\nDATA DIVISION.\n{data}"), 1);
+        translated(&text).map(|c| c.source).unwrap_err().concat()
+    };
+    let sequence = "CONFIGURATION SECTION.\nOBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE S.\nSPECIAL-NAMES. ALPHABET S IS 'BA'.";
+    assert!(environment(sequence, "").contains("not supported in Java: PROGRAM COLLATING SEQUENCE"));
+    let files = "INPUT-OUTPUT SECTION.\nFILE-CONTROL. SELECT F ASSIGN 'F'. SELECT G ASSIGN 'G'.\nI-O-CONTROL. SAME RECORD AREA F G.";
+    let records = "FILE SECTION.\nFD F.\n01 R PIC X.\nFD G.\n01 Q PIC X.";
+    assert!(environment(files, records).contains("not supported in Java: the file F, whose record is also that of another file"));
     refused("01 N PIC 9(4).", "MOVE SORT-RETURN TO N.", "not supported in Java: SORT-RETURN");
     refused("01 X PIC X(5).", "STRING 'A' X INTO X.", "STRING into X, which is also one of the items it uses");
     refused("01 X PIC X(5).\n01 N PIC 9(12).", "STRING 'A' INTO X POINTER N.", "the POINTER N");

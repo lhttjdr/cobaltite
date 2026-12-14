@@ -22,6 +22,8 @@ inspect = "by-position"
 search-varying = "by-one"
 accept = "characters"
 external-records = "same-length"
+collating-sequence = "inherited"
+ord-and-char = "by-sequence"
 
 [run.files]
 assigned-name = "after-last-hyphen"
@@ -34,6 +36,7 @@ declaratives-after-close = "no"
 first-declarative = "innermost"
 external-names = "any-case"
 external-after-cancel = "open"
+same-area = "record-area-if-keyed"
 
 [run.sort]
 missing-files = "error"
@@ -41,6 +44,7 @@ sort-return = "shared"
 records = "as-released"
 file-status = "set"
 return-after-end = "error"
+tables = "native"
 
 [evidence]
 # The manual leaves the others open, such as what is in data without a VALUE.
@@ -70,3 +74,7 @@ return-after-end = "error"
 "run.sort.missing-files" = "manual"
 "run.sort.sort-return" = "manual"
 "run.sort.records" = "manual"
+"run.collating-sequence" = "manual"
+"run.ord-and-char" = "manual"
+"run.files.same-area" = "manual"
+"run.sort.tables" = "manual"

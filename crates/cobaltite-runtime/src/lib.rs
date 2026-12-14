@@ -11,6 +11,7 @@
 //! negative one has `p` to `y` there. COMP is big-endian as on the mainframe,
 //! COMP-5 little-endian.
 
+mod collation;
 mod decimal;
 mod edit;
 mod elementary;
@@ -25,6 +26,7 @@ mod moves;
 mod number;
 pub mod text;
 
+pub use collation::Collation;
 pub use decimal::{Decimal, Form, MAX_DIGITS};
 pub use edit::Editing;
 pub use elementary::Elementary;

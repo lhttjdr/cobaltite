@@ -23,7 +23,7 @@ use cobaltite_ir::{
 };
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{
-    class_test, compare, compare_floating, display_as, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Decimal,
+    class_test, compare, Collation, compare_floating, display_as, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Decimal,
     Exact, Fault, Figurative, Float, Form, Kind, Source,
 };
 
@@ -869,13 +869,18 @@ impl<'a> Machine<'a> {
             Condition::Numbers(a, relation, b) => relation.holds(self.order(a, b)?),
             Condition::Texts(a, relation, b) => {
                 let (x, y) = (self.settled(a)?, self.settled(b)?);
-                relation.holds(compare(self.source(x.as_ref().unwrap_or(a))?, self.source(y.as_ref().unwrap_or(b))?)?)
+                relation.holds(compare(self.source(x.as_ref().unwrap_or(a))?, self.source(y.as_ref().unwrap_or(b))?, self.collation())?)
             }
             Condition::Class(p, class) => class_test(&p.kind, &self.memory[self.range(p)?], *class),
             Condition::Failed => self.outcome == Outcome::Failed,
             Condition::Succeeded => self.outcome == Outcome::Succeeded,
             Condition::Sql(outcome) => self.sql.outcome == Some(*outcome),
         })
+    }
+
+    /// The order of characters, if the program has one of its own.
+    fn collation(&self) -> Option<&Collation> {
+        self.programs[self.current.program].collation.as_deref()
     }
 
     fn source<'b>(&'b self, operand: &'b Operand) -> Result1<Source<'b>> {

@@ -6,7 +6,7 @@ use std::cmp::Ordering;
 use num_traits::{Signed, ToPrimitive};
 
 use crate::number::MINUS;
-use crate::{Decimal, Exact, Fault, Kind, Number, Repr, SignPlace};
+use crate::{Collation, Decimal, Exact, Fault, Kind, Number, Repr, SignPlace};
 
 /// As many of them as are needed.
 #[derive(Clone, Debug, PartialEq)]
@@ -16,6 +16,9 @@ pub enum Figurative {
     HighValue,
     LowValue,
     Quote,
+    /// What HIGH-VALUE or LOW-VALUE stands for if the program has an order of
+    /// characters of its own.
+    Character(u8),
     /// `ALL "AB"`
     All(Vec<u8>),
 }
@@ -38,6 +41,7 @@ pub fn figurative_bytes(f: &Figurative, length: usize) -> Vec<u8> {
         Figurative::HighValue => &[0xFF],
         Figurative::LowValue => &[0],
         Figurative::Quote => b"\"",
+        Figurative::Character(c) => std::slice::from_ref(c),
         Figurative::All(text) => text,
     };
     one.iter().copied().cycle().take(length).collect()
@@ -116,8 +120,9 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
     Ok(())
 }
 
-/// Compares characters. The shorter text is taken to have spaces after it.
-pub fn compare(a: Source, b: Source) -> Result<Ordering, Fault> {
+/// Compares characters, by the order of their bytes or another one. The shorter
+/// text is taken to have spaces after it.
+pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Ordering, Fault> {
     let (a, b) = match (a, b) {
         (Source::Figurative(_), _) => {
             let b = b.characters(1)?;
@@ -130,7 +135,10 @@ pub fn compare(a: Source, b: Source) -> Result<Ordering, Fault> {
         }
     };
     let n = a.len().max(b.len());
-    let padded = |t: &[u8], i: usize| t.get(i).copied().unwrap_or(b' ');
+    let padded = |t: &[u8], i: usize| {
+        let c = t.get(i).copied().unwrap_or(b' ');
+        collation.map_or(c, |order| order.position(c))
+    };
     Ok((0..n).map(|i| padded(&a, i).cmp(&padded(&b, i))).find(|o| o.is_ne()).unwrap_or(Ordering::Equal))
 }
 
@@ -314,7 +322,7 @@ mod tests {
 
     #[test]
     fn comparison() {
-        let c = |a, b| compare(a, b).unwrap();
+        let c = |a, b| compare(a, b, None).unwrap();
         assert_eq!(c(Source::Text(b"AB"), Source::Text(b"AB  ")), Ordering::Equal);
         assert_eq!(c(Source::Text(b"AB"), Source::Text(b"AB\0")), Ordering::Greater);
         assert_eq!(c(Source::Item(&N, b"01r"), Source::Text(b"012")), Ordering::Equal);

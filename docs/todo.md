@@ -143,18 +143,10 @@ refused with an error. Still missing, with what is probably needed most first:
 
 `apps/cobaltite-cli/tests/nist.rs` executes the programs of the suite. How to call it
 is at its top, and the results are in the tables next to it, in `tests/nist`. Of 396
-programs 320 come to their end, 75 are refused, and 1 fails only because the program
+programs 321 come to their end, 74 are refused, and 1 fails only because the program
 which makes its file is refused (OBSQ4A).
 
-Wrong results, without any message. cobc 3.2 does as the tests expect:
-
-- `PROGRAM COLLATING SEQUENCE` is ignored (NC215A, NC219A).
-- `SAME RECORD AREA` is ignored, the files do not share their record (IX205A, IX206A,
-  ST131A).
-- `PIC ABA`, with only `A` and `B`, is not edited: `DEF` is stored as it is, not as
-  `D E` (NC114M).
-
-Also wrong without a message, in what the parser does before parsing:
+Wrong results, without any message, from what the parser does before parsing:
 
 - `REPLACING` does not see a word which is continued on the next line as one word, and
   replaces its parts (SM206A, PST-TEST-006).

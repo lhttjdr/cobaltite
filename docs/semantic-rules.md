@@ -369,7 +369,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 32 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 36 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -412,7 +412,7 @@ EBCDIC. GnuCOBOL is the test: the file made with it must be the same as the buil
 one. Whether results may be published depends on the licence of the compiler.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for all 32 rules in `run`, and the third, for moves
+compilers have. So is the second, for all 36 rules in `run`, and the third, for moves
 and comparisons:
 
 ```
@@ -444,7 +444,7 @@ The programs from `PROBE13` on are for `run`, with one rule each:
   they need, `PROBEF1`, `PROBEF2` and `PROBEX1`, so execute them in an empty folder.
   `PROBENO` must not exist. Where names have to be assigned to files outside of the
   program, as on z/OS, all but `PROBENO` need that. `PROBEX1` is indexed, with an alternate
-  key.
+  key. `PROBE50` makes `PROBEX1` as well, and names `PROBEX2`, which it does not open.
 - A program which cannot open its files displays `NOT MEASURED` and the `FILE STATUS`, and
   the rule is then among those which were not measured. This is to be expected of
   `files.length-of-record` and `files.write-without-advancing` on z/OS: their programs read

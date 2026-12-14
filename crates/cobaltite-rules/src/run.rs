@@ -148,6 +148,12 @@ run_rules! {
     /// Programs can describe an EXTERNAL record with fewer bytes than the
     /// first one did. Otherwise all need the same number.
     externals_can_be_shorter: bool = "external-records", |v| choice(v, &[("same-length", false), ("can-be-shorter", true)]);
+    /// PROGRAM COLLATING SEQUENCE is also for the programs in the one which has
+    /// it, unless they have one themselves.
+    inherits_collation: bool = "collating-sequence", |v| choice(v, &[("own", false), ("inherited", true)]);
+    /// FUNCTION ORD and CHAR go by PROGRAM COLLATING SEQUENCE. Otherwise by
+    /// the bytes of the characters.
+    numbers_by_collation: bool = "ord-and-char", |v| choice(v, &[("native", false), ("by-sequence", true)]);
 
     /// ASSIGN can have the name of an item which has the name of the file, and
     /// is the name itself if there is none. Otherwise what is after its last
@@ -182,6 +188,9 @@ run_rules! {
     /// CANCEL of a program closes the EXTERNAL files which it describes, as does
     /// the end of an INITIAL one. Otherwise only its own files are closed.
     cancel_closes_externals: bool = "files.external-after-cancel", |v| choice(v, &[("open", false), ("closed", true)]);
+    /// SAME AREA is the same as SAME RECORD AREA for indexed and relative
+    /// files. Otherwise it has no effect.
+    keyed_files_share_area: bool = "files.same-area", |v| choice(v, &[("no-effect", false), ("record-area-if-keyed", true)]);
 
     /// SORT leaves out files which it cannot open, with 16 in SORT-RETURN,
     /// which is only set by it. Otherwise it is an error, and the program can
@@ -197,6 +206,9 @@ run_rules! {
     sort_sets_status: bool = "sort.file-status", |v| choice(v, &[("kept", false), ("set", true)]);
     /// RETURN after the end is at the end again. Otherwise it is an error.
     returns_after_end: bool = "sort.return-after-end", |v| choice(v, &[("error", false), ("at-end", true)]);
+    /// SORT for a table without COLLATING SEQUENCE goes by that of the program.
+    /// Otherwise by the bytes of the characters.
+    sorts_tables_by_collation: bool = "sort.tables", |v| choice(v, &[("native", false), ("by-sequence", true)]);
 }
 
 fn digits(v: &Value, most: i64) -> Result<u32, String> {

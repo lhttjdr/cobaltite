@@ -20,7 +20,7 @@ use crate::{Alignment, ItemKind, Rules, Sizes, FORMAT};
 
 /// These display `RULE`, the key and its value; or else `other`, if it is neither of
 /// those which we know.
-const RUN_PROGRAMS: [(&str, &str); 34] = [
+const RUN_PROGRAMS: [(&str, &str); 38] = [
     ("PROBE13", include_str!("../probe/PROBE13.cbl")),
     ("PROBE14", include_str!("../probe/PROBE14.cbl")),
     ("PROBE15", include_str!("../probe/PROBE15.cbl")),
@@ -55,11 +55,15 @@ const RUN_PROGRAMS: [(&str, &str); 34] = [
     ("PROBE44", include_str!("../probe/PROBE44.cbl")),
     ("PROBE45", include_str!("../probe/PROBE45.cbl")),
     ("PROBE46", include_str!("../probe/PROBE46.cbl")),
+    ("PROBE47", include_str!("../probe/PROBE47.cbl")),
+    ("PROBE48", include_str!("../probe/PROBE48.cbl")),
+    ("PROBE49", include_str!("../probe/PROBE49.cbl")),
+    ("PROBE50", include_str!("../probe/PROBE50.cbl")),
 ];
 
 /// The rules which these find, and what it means if a program says `started` and
 /// nothing after that, as it was ended by an error.
-const RUN_RULES: [(&str, Option<&str>); 32] = [
+const RUN_RULES: [(&str, Option<&str>); 36] = [
     ("arithmetic", None),
     ("division-by-zero", Some("error")),
     ("data-without-value", None),
@@ -92,6 +96,10 @@ const RUN_RULES: [(&str, Option<&str>); 32] = [
     ("files.external-after-cancel", None),
     ("sort.missing-files", Some("error")),
     ("sort.file-status", None),
+    ("collating-sequence", None),
+    ("ord-and-char", None),
+    ("sort.tables", None),
+    ("files.same-area", None),
 ];
 
 /// What a program is compiled for, to see whether that is accepted.

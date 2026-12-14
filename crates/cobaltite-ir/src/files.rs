@@ -188,8 +188,9 @@ impl Lowerer<'_> {
         }
         let is_for_sort = file.is_sort_file;
         let declaratives = Vec::new();
+        let shares_record = self.shares_record(id);
         let name = name.clone();
-        Ok(File { name, outer: None, external, assigned, organization, keyed, is_for_sort, record, smallest, length, status, declaratives })
+        Ok(File { name, outer: None, external, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, status, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
