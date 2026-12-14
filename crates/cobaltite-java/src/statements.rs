@@ -12,7 +12,7 @@ use cobaltite_runtime::Kind;
 use crate::areas::assigned;
 use crate::data::{expression, operand};
 use crate::names::Scope;
-use crate::numbers::{field_type, is_native, without, Num, Type, PRIMARY};
+use crate::numbers::{decimals_of, field_type, is_native, without, Num, Type, PRIMARY};
 use crate::places::{literal, number_of};
 use crate::rules::by_rule;
 use crate::procedures::Jump;
@@ -362,6 +362,7 @@ impl<'a> Translator<'a> {
             _ => 0,
         };
         let decimals = stores.iter().map(decimals).max().unwrap_or(0);
+        self.value_decimals = decimals_of(value, None);
         let mut n = if stores.iter().all(|t| t.with.is_none()) { self.number_for(value, decimals)? } else { self.number(value)? };
         if is_shared && n.literal.is_none() {
             let name = self.method.names.add("value");
@@ -406,9 +407,7 @@ impl<'a> Translator<'a> {
     }
 
     fn unless_these_are_zero(&mut self, divisors: &[&Expression], from: usize) -> Result<()> {
-        if divisors.iter().any(|d| contains_division(d)) {
-            return self.no(by_rule("division by a quotient", "division-by-zero", "ignored"));
-        }
+        // If one of them is computed with others, then those come before it.
         let mut tests = Vec::new();
         for d in divisors {
             let d = self.number(d)?;
@@ -439,7 +438,7 @@ impl<'a> Translator<'a> {
             return self.no(by_rule("a remainder by FUNCTION with ON SIZE ERROR", "arithmetic", "exact"));
         }
         let divisors = with_functions;
-        if divisors.iter().any(|d| contains_division(d)) || (!divisors.is_empty() && stores.len() > 1) {
+        if (divisors.iter().any(|d| contains_division(d)) && !self.ir.rules.is_exact) || (!divisors.is_empty() && stores.len() > 1) {
             return unsupported(s);
         }
         let mut tests = Vec::new();

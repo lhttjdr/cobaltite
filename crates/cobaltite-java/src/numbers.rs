@@ -2,7 +2,7 @@
 //! else is a `BigDecimal`. Digits are cut off only where the value can have
 //! too many of them.
 
-use cobaltite_ir::{Expression, Operator, Place};
+use cobaltite_ir::{Expression, Given, NumberFunction, Operator, Place};
 use cobaltite_runtime::{Decimal, Number, Repr};
 
 use crate::areas::assigned;
@@ -53,13 +53,17 @@ pub(crate) struct Num {
     /// No value is larger than this, without its sign and decimal point.
     pub max: u128,
     pub scale: u32,
+    /// No value is larger than this with its decimals. It can be known if
+    /// there are too many digits for `max`, as in a quotient.
+    pub whole: u128,
     pub can_be_negative: bool,
     pub literal: Option<Decimal>,
 }
 
 impl Num {
     pub fn new(code: String, precedence: u8, kind: Type, max: u128, scale: u32, can_be_negative: bool) -> Num {
-        Num { code, precedence, kind, max, scale, can_be_negative, literal: None }
+        let whole = if max == u128::MAX { max } else { (max / power(scale)).saturating_add((scale > 0) as u128) };
+        Num { code, precedence, kind, max, scale, whole, can_be_negative, literal: None }
     }
 
     pub fn literal(n: Decimal) -> Num {
@@ -96,13 +100,28 @@ impl Num {
             return self;
         }
         let code = format!("{}{}", self.big(), set_scale(scale, rounded));
-        let max = without(self.max, self.scale - scale).saturating_add(rounded as u128);
-        Num::new(code, PRIMARY, Type::Big, max, scale, self.can_be_negative)
+        let max = self.max_with(scale).saturating_add(rounded as u128);
+        Num::new(code, PRIMARY, Type::Big, max, scale, self.can_be_negative).within(self.whole.saturating_add(rounded as u128))
+    }
+
+    /// No value is larger than this with its decimals.
+    fn within(mut self, whole: u128) -> Num {
+        self.whole = self.whole.min(whole);
+        self
     }
 
     /// The largest value, with at least this scale.
     pub fn max_at(&self, scale: u32) -> u128 {
-        self.max.saturating_mul(power(scale.saturating_sub(self.scale)))
+        self.max_with(scale.max(self.scale))
+    }
+
+    /// The largest value with this scale.
+    fn max_with(&self, scale: u32) -> u128 {
+        let max = match scale.checked_sub(self.scale) {
+            Some(more) => self.max.saturating_mul(power(more)),
+            None => without(self.max, self.scale - scale),
+        };
+        max.min(self.whole.saturating_mul(power(scale)))
     }
 }
 
@@ -207,6 +226,54 @@ fn decimals_of_quotient(a: &Num, b: &Num) -> Option<u32> {
     (rest == 1 && decimals <= 38).then_some(decimals)
 }
 
+/// The decimals of a quotient of numbers with as many decimals each, with exact
+/// arithmetic. It has more if the dividend has more than the divisor.
+const QUOTIENT_DECIMALS: i32 = 38;
+
+fn decimals_of_exact_quotient(a: i32, b: i32) -> i32 {
+    QUOTIENT_DECIMALS + (a - b).max(0)
+}
+
+/// The decimals which a value is computed with by exact arithmetic, also those
+/// which are always zero. `None` if that depends on the values.
+pub(crate) fn decimals_of(e: &Expression, value: Option<i32>) -> Option<i32> {
+    let of = |e: &Expression| decimals_of(e, value);
+    Some(match e {
+        Expression::Number(n) => n.scale,
+        Expression::Item(p) => number_of(p)?.scale,
+        Expression::Value(_) => value?,
+        Expression::Negate(e) => of(e)?,
+        Expression::Binary { operator, left, right, .. } => {
+            let (a, b) = (of(left)?, of(right)?);
+            match operator {
+                Operator::Add | Operator::Subtract => a.max(b),
+                Operator::Multiply => a + b,
+                Operator::Divide => decimals_of_exact_quotient(a, b),
+                Operator::Power => return None,
+            }
+        }
+        Expression::Function(f) => {
+            let all = || f.numbers.iter().map(|n| if let Given::One(e) = n { of(e) } else { None }).collect::<Option<Vec<_>>>();
+            match f.function {
+                NumberFunction::Absolute
+                | NumberFunction::Modulo
+                | NumberFunction::Remainder
+                | NumberFunction::Sum
+                | NumberFunction::Range => all()?.into_iter().max()?,
+                // One of them, with its own decimals.
+                NumberFunction::Maximum | NumberFunction::Minimum => {
+                    let all = all()?;
+                    all.iter().all(|n| *n == all[0]).then_some(all[0])?
+                }
+                NumberFunction::Numval => return None,
+                // Others which are translated give integers.
+                _ => 0,
+            }
+        }
+        Expression::Float(_) => return None,
+    })
+}
+
 impl Translator<'_> {
     pub fn type_of(&self, p: &Place) -> Result<(Number, Type, u128)> {
         match number_of(p).and_then(|n| Some((n, field_type(&n, p.size)?))) {
@@ -248,10 +315,16 @@ impl Translator<'_> {
         let (a, b) = (self.number(left)?, self.number(right)?);
         let decimals = match operator {
             _ if !self.ir.rules.is_exact => form.decimals,
-            Operator::Divide => match quotient.or_else(|| decimals_of_quotient(&a, &b)) {
-                Some(n) => n,
-                None => return self.no(by_rule("a quotient which something else is computed from", "arithmetic", "exact")),
-            },
+            Operator::Divide => {
+                let of = |e: &Expression| decimals_of(e, self.value_decimals);
+                let all = of(left).zip(of(right)).map(|(a, b)| decimals_of_exact_quotient(a, b) as u32);
+                // Any quotient has at least these.
+                let wanted = quotient.filter(|n| *n <= all.unwrap_or(QUOTIENT_DECIMALS as u32));
+                match wanted.or_else(|| decimals_of_quotient(&a, &b)).or(all) {
+                    Some(n) => n,
+                    None => return self.no(by_rule("a quotient whose decimals depend on the result of a function", "arithmetic", "exact")),
+                }
+            }
             _ => u32::MAX,
         };
         Ok(self.computed(operator, a, b, decimals))
@@ -267,15 +340,18 @@ impl Translator<'_> {
     /// The result has no more decimals than these.
     pub fn computed(&self, operator: Operator, a: Num, b: Num, decimals: u32) -> Num {
         let negative = a.can_be_negative || b.can_be_negative || operator == Operator::Subtract;
-        let (scale, max) = match operator {
+        let (scale, max, whole) = match operator {
             Operator::Power => unreachable!("is refused"),
             Operator::Add | Operator::Subtract => {
                 let scale = a.scale.max(b.scale);
-                (scale, a.max_at(scale).saturating_add(b.max_at(scale)))
+                (scale, a.max_at(scale).saturating_add(b.max_at(scale)), a.whole.saturating_add(b.whole))
             }
-            Operator::Multiply => (a.scale + b.scale, a.max.saturating_mul(b.max)),
+            Operator::Multiply => (a.scale + b.scale, a.max.saturating_mul(b.max), a.whole.saturating_mul(b.whole)),
             // The divisor has at least a 1 in its last place.
-            Operator::Divide => (decimals, without(a.max.saturating_mul(power(b.scale + decimals)), a.scale)),
+            Operator::Divide => {
+                let max = without(a.max.saturating_mul(power(b.scale + decimals)), a.scale);
+                (decimals, max, a.whole.saturating_mul(power(b.scale)))
+            }
         };
         let are_integers = a.kind.max(b.kind) < Type::Big && scale == 0;
         let is_small = a.kind == Type::Int && b.kind == Type::Int;
@@ -306,7 +382,7 @@ impl Translator<'_> {
             Operator::Divide => format!("{a}.divide({b}, {scale}, RoundingMode.DOWN)"),
         };
         // There are more decimals than in COBOL only with very long numbers.
-        Num::new(code, PRIMARY, Type::Big, max, scale, negative).with_scale(decimals, false)
+        Num::new(code, PRIMARY, Type::Big, max, scale, negative).within(whole).with_scale(decimals, false)
     }
 
     /// What a number is when it is stored in an item.
@@ -329,7 +405,7 @@ impl Translator<'_> {
             v.code = if v.kind == Type::Big { format!("{}.abs()", v.primary()) } else { format!("Math.abs({})", v.code) };
             v.precedence = PRIMARY;
         }
-        let largest = if v.scale > scale { without(v.max, v.scale - scale) } else { v.max_at(scale) };
+        let largest = v.max_with(scale);
         let overflows = largest > max;
         if overflows {
             self.note(format!("{} can lose the first digits of a large number here", p.name));

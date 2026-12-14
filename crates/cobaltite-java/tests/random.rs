@@ -188,7 +188,7 @@ fn quotients() {
             let exact = r.one(&["2", "100", "-8", "0.5", "1.25", "1000", "1"]);
             let relation = r.one(&["<", "=", ">="]);
             let error = r.one(&["", "", " ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY 'FINE'"]);
-            let (statement, shown) = match r.below(14) {
+            let (statement, shown) = match r.below(18) {
                 0 => (format!("DIVIDE {a} BY {b} GIVING {t}{rounded}{error} END-DIVIDE"), t),
                 1 => (format!("DIVIDE {a} INTO {t}{rounded}{error} END-DIVIDE"), t),
                 2 => (format!("DIVIDE {a} INTO {t}{rounded} {u}"), format!("{t} {u}")),
@@ -201,6 +201,10 @@ fn quotients() {
                 9 => (format!("COMPUTE F{rounded} = {a} * {b} / 7"), "F".into()),
                 10 => (format!("IF {a} / {exact} {relation} {b} * {number} DISPLAY 'YES' ELSE DISPLAY 'NO' END-IF"), a),
                 11 => (format!("MULTIPLY {number} BY {t}{rounded}{error} END-MULTIPLY"), t),
+                14 => (format!("COMPUTE {t}{rounded} = {a} / {b} * {c} + {number} / ({a} - {u}){error} END-COMPUTE"), t),
+                15 => (format!("COMPUTE {t}{rounded} {u} = ({a} - {b} / 7) / ({c} / {exact} / {a})"), format!("{t} {u}")),
+                16 => (format!("IF {c} NOT = 0 AND {a} / {c} * {c} {relation} {a} DISPLAY 'YES' ELSE DISPLAY 'NO' END-IF"), a),
+                17 => (format!("COMPUTE E{rounded} F = {a} / {b} / {c} * {number} - {b} / 3"), "E F".into()),
                 12 => (format!("COMPUTE GA GB = {a} / {exact} MOVE HA TO X"), "GA GB".into()),
                 _ => (format!("MOVE {number} TO {t} MOVE {a} TO GB MOVE HA TO X MOVE ZERO TO GA GB MOVE X TO HA"), format!("{t} GA GB")),
             };

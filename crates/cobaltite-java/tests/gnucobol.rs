@@ -27,6 +27,17 @@ fn arithmetic() {
         IF A / 100 > 1.234 DISPLAY 'MORE'.
         COMPUTE R = V * V * V. DISPLAY R.
         COMPUTE S = V * V * L. DISPLAY S.
+        COMPUTE R = A / B * 3. DISPLAY R. COMPUTE S = 10 / 3 * 3. DISPLAY S. COMPUTE S ROUNDED = 10 / 3 * 3. DISPLAY S.
+        COMPUTE V = 1 / B + 1 / (A / B) - B / 9 / 7. DISPLAY V. COMPUTE E ROUNDED S = A / B - B / A. DISPLAY E S.
+        COMPUTE V = 5. COMPUTE V = A / (B / Z). DISPLAY V. COMPUTE V = A / (Z / B). DISPLAY V. COMPUTE V = A / Z * B. DISPLAY V.
+        COMPUTE S = A / (B / Z) ON SIZE ERROR DISPLAY 'ZERO' NOT ON SIZE ERROR DISPLAY S END-COMPUTE.
+        COMPUTE S = A / (Z / B) ON SIZE ERROR DISPLAY 'ZERO' NOT ON SIZE ERROR DISPLAY S END-COMPUTE.
+        COMPUTE S = A / (B / 3) ON SIZE ERROR DISPLAY 'ZERO' NOT ON SIZE ERROR DISPLAY S END-COMPUTE.
+        COMPUTE Q = A / B * 1000000 ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY Q END-COMPUTE.
+        IF B / 3 = 2 DISPLAY 'TWO' ELSE DISPLAY 'NOT TWO'. IF B / 3 * 3 = B DISPLAY 'SAME' ELSE DISPLAY 'LESS'.
+        IF 1.00 / 3 = 1 / 3 DISPLAY 'SAME' ELSE DISPLAY 'MORE'. IF A / B > B / A AND A / B < 18 DISPLAY 'BETWEEN'.
+        COMPUTE S = FUNCTION INTEGER(A / B) + FUNCTION ABS(B / 3) * 3. DISPLAY S. COMPUTE R = FUNCTION MAX(A, 7.00) / B * B. DISPLAY R.
+        COMPUTE V = L / B * L / L. DISPLAY V. COMPUTE D = 1000 / B * 3. DISPLAY D.
         MOVE 5 TO R S Q.
         DIVIDE B BY Z GIVING R. DISPLAY R.
         DIVIDE Z INTO R S. DISPLAY R S.
@@ -43,7 +54,13 @@ fn arithmetic() {
         DISPLAY LENGTH OF A FUNCTION LENGTH(A) D.
         STOP RUN.";
     check_groups_by("gc-arithmetic", &[vec![source("ARITH", data, procedure)]], &[], Dialect::GnuCobol);
-    let java = java(source("T", data, "DIVIDE B INTO S. COMPUTE R = A * B / 3."));
+    // A part of a text has to start at an integer.
+    let parts = "MOVE 6 TO N. DISPLAY X(N / 3:N / 2). MOVE 7 TO N. DISPLAY X(N / 3:1). DISPLAY 'NO'.";
+    let fails = "DISPLAY 'A'. IF 1 / N = 2 DISPLAY 'TWO'. DISPLAY 'NO'.";
+    let sources = [source("PARTS", "01 N PIC 9.\n01 X PIC X(5) VALUE 'abcde'.", parts), source("BYZERO", "01 N PIC 9.", fails)];
+    check_groups_by("gc-parts", &sources.map(|s| vec![s]), &[], Dialect::GnuCobol);
+    let java = java(source("T", data, "DIVIDE B INTO S. COMPUTE R = A * B / 3. COMPUTE S = A / B * 3."));
+    assert!(java.contains("a.divide(BigDecimal.valueOf(b), 40, RoundingMode.DOWN).multiply(BigDecimal.valueOf(3))"), "{java}");
     assert!(java.contains("if (b != 0) {\n            s = s / b;"), "{java}");
     assert!(java.contains("a.multiply(BigDecimal.valueOf(b)).divide(BigDecimal.valueOf(3), 4, RoundingMode.DOWN)"), "{java}");
 }
@@ -96,8 +113,9 @@ fn what_is_refused() {
         assert!(errors.iter().any(|e| e == &format!("not supported in Java: {expected}")), "{errors:?}");
     };
     let numbers = "01 N PIC 9(4).\n01 M PIC 9(4) VALUE 3.\n01 P PIC 9(4)V99 COMP-5.";
-    refused(source("T", numbers, "COMPUTE N = 10 / M * 4."), "a quotient which something else is computed from by the rule run.arithmetic = \"exact\"");
-    refused(source("T", numbers, "IF N / M = 2 DISPLAY N."), "a quotient which something else is computed from by the rule run.arithmetic = \"exact\"");
+    let depends = "a quotient whose decimals depend on the result of a function by the rule run.arithmetic = \"exact\"";
+    refused(source("T", numbers, "COMPUTE N = FUNCTION NUMVAL('1.5') / M * 4."), depends);
+    refused(source("T", numbers, "IF FUNCTION MAX(N 1.5) / M = 2 DISPLAY N."), depends);
     refused(source("T", numbers, "DISPLAY P."), "DISPLAY of P, which has decimals, by the rule run.display-comp-5 = \"as-integer\"");
     refused(source("T", numbers, "ACCEPT N."), "ACCEPT from the console by the rule run.accept = \"numbers\"");
     refused(source("T", "01 D COMP-2.", "MOVE 1 TO D."), "D by the rule run.floating-point = \"binary\"");

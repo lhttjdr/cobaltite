@@ -119,7 +119,7 @@ How it works is in [java.md](java.md), and what is supported in
 [compatibility.md](compatibility.md#translating-to-java). Everything else is
 refused with an error. Still missing, with what is probably needed most first:
 
-- By the rules of GnuCOBOL (`--dialect GC`): quotients in the middle of an expression,
+- By the rules of GnuCOBOL (`--dialect GC`):
   `SORT`, `INDEXED` and `RELATIVE` files, records of different lengths, `ACCEPT` from the
   console, files whose name is in an item, `WRITE` without `ADVANCING` for a printer, and
   `DISPLAY` of `COMP-5` with decimals.
