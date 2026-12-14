@@ -19,7 +19,7 @@ pub(crate) fn wrong_files<'a>(blocks: &[Block], files: impl Fn(FileId) -> Option
     let mut errors = Vec::new();
     for (operation, at) in blocks.iter().flat_map(|b| &b.operations) {
         let (file, mode) = match operation {
-            Operation::Open { file, mode } => (file, mode),
+            Operation::Open { file, mode, .. } => (file, mode),
             Operation::SortUsing { from, .. } => (from, &OpenMode::Input),
             Operation::SortGiving { to, .. } => (to, &OpenMode::Output),
             _ => continue,
@@ -280,40 +280,83 @@ impl Lowerer<'_> {
 
     pub fn open(&mut self, s: &Rc<Tree>) -> Result<()> {
         let mut mode = None;
+        // Each with the words after it.
+        let mut files: Vec<(OpenMode, Rc<Tree>, Vec<String>)> = Vec::new();
         for p in parts(s) {
-            match p {
-                Part::Word(w) => match w.as_str() {
-                    "OPEN" => {}
-                    "INPUT" => mode = Some(OpenMode::Input),
-                    "OUTPUT" => mode = Some(OpenMode::Output),
-                    "I-O" => mode = Some(OpenMode::Both),
-                    "EXTEND" => mode = Some(OpenMode::Extend),
-                    _ => return unsupported(s),
-                },
+            let w = match p {
+                Part::Word(w) => w,
                 Part::Node(n) => {
                     let (Some(mode), "fileName") = (mode, n.name().unwrap_or_default()) else { return unsupported(s) };
-                    let file = self.file(&n)?;
-                    self.add(Operation::Open { file, mode }, s);
-                    let done = self.declare(file, s);
-                    self.declared(done, s);
+                    files.push((mode, n, Vec::new()));
+                    continue;
                 }
+            };
+            match (w.as_str(), files.last_mut()) {
+                ("OPEN", None) => {}
+                ("INPUT", _) => mode = Some(OpenMode::Input),
+                ("OUTPUT", _) => mode = Some(OpenMode::Output),
+                ("I-O", _) => mode = Some(OpenMode::Both),
+                ("EXTEND", _) => mode = Some(OpenMode::Extend),
+                (_, Some((.., words))) => words.push(w),
+                _ => return unsupported(s),
             }
+        }
+        for (mode, name, words) in files {
+            let file = self.file(&name)?;
+            let words: Vec<&str> = words.iter().map(String::as_str).filter(|w| *w != "WITH").collect();
+            // GnuCOBOL does not look at it.
+            let no_rewind = match words.as_slice() {
+                [] => false,
+                ["NO", "REWIND"] => !self.rules.has_gnucobol_statuses,
+                _ => return unsupported(s),
+            };
+            if no_rewind && self.files[file].as_ref().is_some_and(|f| f.keyed.is_some()) {
+                return error(s, format!("{} is not a sequential file", text_of(&name)));
+            }
+            if no_rewind && !matches!(mode, OpenMode::Input | OpenMode::Output) {
+                return error(s, "NO REWIND is only for INPUT and OUTPUT");
+            }
+            self.add(Operation::Open { file, mode, no_rewind }, s);
+            let done = self.declare(file, s);
+            self.declared(done, s);
         }
         Ok(())
     }
 
     pub fn close(&mut self, s: &Rc<Tree>) -> Result<()> {
+        // Each with the words after it.
+        let mut files: Vec<(Rc<Tree>, Vec<String>)> = Vec::new();
         for p in parts(s) {
-            match p {
-                Part::Word(w) if w == "CLOSE" => {}
-                Part::Node(n) if n.is_node_named("fileName") => {
-                    let file = self.file(&n)?;
-                    self.add(Operation::Close { file }, s);
-                    let done = self.declare(file, s);
-                    self.declared(done, s);
-                }
+            match (p, files.last_mut()) {
+                (Part::Word(w), None) if w == "CLOSE" => {}
+                (Part::Word(w), Some((_, words))) => words.push(w),
+                (Part::Node(n), _) if n.is_node_named("fileName") => files.push((n, Vec::new())),
                 _ => return unsupported(s),
             }
+        }
+        for (name, words) in files {
+            let file = self.file(&name)?;
+            let is_keyed = self.files[file].as_ref().is_some_and(|f| f.keyed.is_some());
+            let is_indexed = self.files[file].as_ref().and_then(|f| f.keyed.as_ref()).is_some_and(|k| !k.keys.is_empty());
+            let words: Vec<&str> = words.iter().map(String::as_str).filter(|w| !matches!(*w, "WITH" | "FOR")).collect();
+            let how = match words.as_slice() {
+                [] => Closing::Simple,
+                ["LOCK"] => Closing::Lock,
+                ["NO", "REWIND"] => Closing::NoRewind,
+                ["REEL" | "UNIT"] | ["REEL" | "UNIT", "REMOVAL"] | ["REEL" | "UNIT", "NO", "REWIND"] => Closing::Reel,
+                _ => return unsupported(s),
+            };
+            let how = match how {
+                Closing::NoRewind | Closing::Reel if is_keyed && !self.rules.has_gnucobol_statuses => {
+                    return error(s, format!("{} is not a sequential file", text_of(&name)));
+                }
+                // GnuCOBOL does not look at these for indexed files.
+                Closing::NoRewind | Closing::Reel if is_indexed => Closing::Simple,
+                _ => how,
+            };
+            self.add(Operation::Close { file, how }, s);
+            let done = self.declare(file, s);
+            self.declared(done, s);
         }
         Ok(())
     }

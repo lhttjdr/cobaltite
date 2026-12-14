@@ -20,7 +20,7 @@ use crate::{Alignment, ItemKind, Rules, Sizes, FORMAT};
 
 /// These display `RULE`, the key and its value; or else `other`, if it is neither of
 /// those which we know.
-const RUN_PROGRAMS: [(&str, &str); 39] = [
+const RUN_PROGRAMS: [(&str, &str); 40] = [
     ("PROBE13", include_str!("../probe/PROBE13.cbl")),
     ("PROBE14", include_str!("../probe/PROBE14.cbl")),
     ("PROBE15", include_str!("../probe/PROBE15.cbl")),
@@ -60,11 +60,12 @@ const RUN_PROGRAMS: [(&str, &str); 39] = [
     ("PROBE49", include_str!("../probe/PROBE49.cbl")),
     ("PROBE50", include_str!("../probe/PROBE50.cbl")),
     ("PROBE51", include_str!("../probe/PROBE51.cbl")),
+    ("PROBE52", include_str!("../probe/PROBE52.cbl")),
 ];
 
 /// The rules which these find, and what it means if a program says `started` and
 /// nothing after that, as it was ended by an error.
-const RUN_RULES: [(&str, Option<&str>); 37] = [
+const RUN_RULES: [(&str, Option<&str>); 38] = [
     ("arithmetic", None),
     ("division-by-zero", Some("error")),
     ("data-without-value", None),
@@ -102,6 +103,7 @@ const RUN_RULES: [(&str, Option<&str>); 37] = [
     ("sort.tables", None),
     ("files.same-area", None),
     ("binary", None),
+    ("independent-segments", None),
 ];
 
 /// What a program is compiled for, to see whether that is accepted.

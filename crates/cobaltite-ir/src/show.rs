@@ -120,8 +120,12 @@ impl Display for Operation {
                 phrases.iter().try_for_each(|(p, by)| write!(f, " replace {p} by {by}"))
             }
             Operation::Convert { item, from, to, region } => write!(f, "inspect {item} convert {from} to {to}{region}"),
-            Operation::Open { file, mode } => write!(f, "open {file} {}", format!("{mode:?}").to_lowercase()),
-            Operation::Close { file } => write!(f, "close {file}"),
+            Operation::Open { file, mode, no_rewind } => {
+                write!(f, "open {file} {}{}", format!("{mode:?}").to_lowercase(), if *no_rewind { " without rewinding" } else { "" })
+            }
+            Operation::Alter { paragraph, to } => write!(f, "alter #{paragraph} to go to {to}"),
+            Operation::Close { file, how: Closing::Simple } => write!(f, "close {file}"),
+            Operation::Close { file, how } => write!(f, "close {file} {how:?}"),
             Operation::Read { file, by: Reading::Next, .. } => write!(f, "read {file}"),
             Operation::Read { file, by: Reading::Key(k), .. } => write!(f, "read {file} by key {k}"),
             Operation::Delete { file, .. } => write!(f, "delete from {file}"),
@@ -205,6 +209,7 @@ impl Display for End {
         match self {
             End::Jump(b) => write!(f, "go to {b}"),
             End::Branch { condition, yes, no } => write!(f, "if {condition} go to {yes}, else {no}"),
+            End::Altered { paragraph, otherwise } => write!(f, "go to where #{paragraph} is altered to, or {otherwise}"),
             End::Switch { on, targets, otherwise } => {
                 write!(f, "switch {on} to ")?;
                 list(f, targets)?;

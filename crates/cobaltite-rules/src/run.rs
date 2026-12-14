@@ -114,6 +114,9 @@ run_rules! {
     /// BINARY and COMP only hold numbers with the digits of the picture. Otherwise
     /// all which fit their bytes, as COMP-5 does.
     cuts_binaries: bool = "binary", |v| choice(v, &[("bytes", false), ("picture", true)]);
+    /// Whether what ALTER changed in a section with a number from 50 is as at
+    /// first again when control gets there from one with another number.
+    renews_segments: bool = "independent-segments", |v| choice(v, &[("initial", true), ("as-left", false)]);
     /// LENGTH OF is like a literal with this many digits, or else with those
     /// it needs. So is FUNCTION LENGTH in the latter case.
     length_digits: Option<u32> = "length-digits", |v| match v.as_str() {

@@ -215,7 +215,7 @@ fn for_each_place(p: &mut ir::Program, f: Change) {
                 operand(program, f);
                 arguments.iter_mut().for_each(|a| place(&mut a.place, f));
             }
-            End::Jump(_) | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } => {}
+            End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } => {}
             End::Leave { .. } | End::Stop => {}
         }
     }
@@ -284,6 +284,7 @@ fn operation(o: &mut Operation, f: Change) {
         }
         Operation::Rewrite { record, .. } | Operation::Release { record, .. } => place(record, f),
         Operation::SortTable { table, .. } => place(table, f),
+        Operation::Alter { .. } => {}
         Operation::Open { .. } | Operation::Close { .. } | Operation::Read { .. } | Operation::Delete { .. } => {}
         Operation::Start { .. } | Operation::SortBegin { .. } | Operation::SortUsing { .. } => {}
         Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortEnd { .. } => {}

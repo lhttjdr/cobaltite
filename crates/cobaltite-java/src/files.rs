@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Advance, Area, Expression, FileId, Operand, Operation, Place, Reading};
+use cobaltite_ir::{Advance, Area, Closing, Expression, FileId, Operand, Operation, Place, Reading};
 use cobaltite_runtime::files::{OpenMode, Organization};
 use cobaltite_runtime::Kind;
 use cobaltite_semantics::{Definition, ItemId};
@@ -149,11 +149,11 @@ impl Translator<'_> {
     pub fn open_or_close(&mut self, s: &Rc<Tree>) -> Result<()> {
         for o in self.operations(s) {
             let (file, method) = match o {
-                Operation::Open { file, mode: OpenMode::Input } => (*file, "openInput"),
-                Operation::Open { file, mode: OpenMode::Output } => (*file, "openOutput"),
-                Operation::Open { file, mode: OpenMode::Extend } => (*file, "openExtend"),
-                Operation::Open { file, mode: OpenMode::Both } => (*file, "openInputOutput"),
-                Operation::Close { file } => (*file, "close"),
+                Operation::Open { file, mode: OpenMode::Input, no_rewind: false } => (*file, "openInput"),
+                Operation::Open { file, mode: OpenMode::Output, no_rewind: false } => (*file, "openOutput"),
+                Operation::Open { file, mode: OpenMode::Extend, no_rewind: false } => (*file, "openExtend"),
+                Operation::Open { file, mode: OpenMode::Both, no_rewind: false } => (*file, "openInputOutput"),
+                Operation::Close { file, how: Closing::Simple } => (*file, "close"),
                 _ => return unsupported(s),
             };
             self.method.line(format!("{}.{method}();", self.fields.files[file]));

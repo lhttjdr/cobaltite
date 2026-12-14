@@ -136,11 +136,11 @@ refused with an error. Still missing, with what is probably needed most first:
 
 `apps/cobaltite-cli/tests/nist.rs` executes the programs of the suite. How to call it
 is at its top, and the results are in the tables next to it, in `tests/nist`. Of 396
-programs 321 come to their end, 74 are refused, and 1 fails only because the program
-which makes its file is refused (OBSQ4A).
+programs 340 come to their end, and 56 are refused.
 
 With `GC` one test of SM206A (PST-TEST-009) fails, as it does with cobc 3.2: `REPLACING`
-does not see the words of debugging lines there.
+does not see the words of debugging lines there. So do 31 tests of SG102A, SG103A, SG201A
+and SG203A: cobc does not give a segment its initial state again after `ALTER`.
 
 Not clear: `FUNCTION REM(3 / 2, .75)` gives 0.25 by the rules of IBM, as 3 / 2 has no
 decimals there, and the test expects 0 (IF133A). In the same way `B / 2` as an argument
@@ -152,8 +152,6 @@ have more than one reason:
 
 | Reason | Programs |
 | --- | --- |
-| `ALTER` | 12 |
-| `CLOSE` with `REEL`, `UNIT`, `LOCK` or `NO REWIND` | 12 |
 | `USE FOR DEBUGGING` and `DEBUG-ITEM` | 10 |
 | `CORRESPONDING` | 6 |
 | `SELECT OPTIONAL` | 6 |

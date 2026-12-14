@@ -1,7 +1,7 @@
 //! From the semantic model to the intermediate representation: the data, and
 //! what holds the rest together.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -67,6 +67,10 @@ pub(crate) struct Lowerer<'a> {
     /// For each section and paragraph.
     pub starts: Vec<BlockId>,
     pub ends: Vec<BlockId>,
+    /// The paragraphs of which ALTER changes the GO TO.
+    pub altered: HashSet<ProcedureId>,
+    /// What new blocks have for [`Block::segment`].
+    pub segment: Option<u8>,
     /// Phrases which belong to another statement than the one they are in.
     pub taken: Vec<Rc<Tree>>,
     pub cursors: Vec<Cursor>,
@@ -175,6 +179,8 @@ fn program<'a>(
         current: 0,
         starts: Vec::new(),
         ends: Vec::new(),
+        altered: HashSet::new(),
+        segment: None,
         taken: Vec::new(),
         cursors: Vec::new(),
         whenever: HashMap::new(),

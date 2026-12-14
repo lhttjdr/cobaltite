@@ -258,3 +258,4 @@ RULE TY02 refused
 RULE TY03 accepted
 RULE TY04 refused
 RULE run.binary picture
+RULE run.independent-segments as-left

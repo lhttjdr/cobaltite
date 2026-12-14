@@ -177,6 +177,9 @@ pub struct Block {
     pub end: End,
     /// Of the statement which `end` comes from.
     pub end_position: Position,
+    /// The number of the section it is in, if that is an independent segment and
+    /// has to be renewed, see [`Rules::renews_segments`].
+    pub segment: Option<u8>,
 }
 
 #[derive(Debug)]
@@ -218,8 +221,12 @@ pub enum Operation {
     Replace { item: Place, phrases: Vec<(Phrase, Operand)> },
     /// INSPECT CONVERTING
     Convert { item: Place, from: Operand, to: Operand, region: Region },
-    Open { file: FileId, mode: OpenMode },
-    Close { file: FileId },
+    /// ALTER: where the GO TO in a paragraph goes from now on.
+    /// See also [`Block::segment`].
+    Alter { paragraph: ProcedureId, to: BlockId },
+    /// `no_rewind`: the FILE STATUS tells that it is not a tape.
+    Open { file: FileId, mode: OpenMode, no_rewind: bool },
+    Close { file: FileId, how: Closing },
     /// Fails at the end of the file, or if there is no such record. `handled`:
     /// there is a phrase for it, AT END or INVALID KEY; so in what follows.
     Read { file: FileId, by: Reading, handled: bool },
@@ -290,11 +297,26 @@ pub struct Store {
     pub with: Option<Expression>,
 }
 
+/// What CLOSE does. There are no tapes, so none of it is more than this.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Closing {
+    Simple,
+    /// WITH LOCK: it cannot be opened again.
+    Lock,
+    /// WITH NO REWIND: only the FILE STATUS tells that it is not a tape.
+    NoRewind,
+    /// REEL and UNIT: the same, and the file stays open.
+    Reel,
+}
+
 /// Where control goes at the end of a block.
 #[derive(Clone, Debug)]
 pub enum End {
     Jump(BlockId),
     Branch { condition: Condition, yes: BlockId, no: BlockId },
+    /// A GO TO which ALTER can change: to where the last [`Operation::Alter`] for
+    /// the paragraph says. Without one, goes to `otherwise`.
+    Altered { paragraph: ProcedureId, otherwise: BlockId },
     /// GO TO ... DEPENDING ON: to the first target for 1.
     Switch { on: Expression, targets: Vec<BlockId>, otherwise: BlockId },
     /// Goes to `first`, and to `then` from the end of the procedure `last`.

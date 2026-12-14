@@ -3975,7 +3975,7 @@ end
 def closeStatement =
     CLOSE (fileName
       [ [WITH] (NO REWIND | LOCK)
-      | (REEL | UNIT) [[FOR] REMOVAL]
+      | (REEL | UNIT) [[FOR] REMOVAL | [WITH] NO REWIND]
       | [FOR] REMOVAL
       ]
     )+

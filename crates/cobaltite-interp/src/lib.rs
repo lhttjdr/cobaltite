@@ -13,12 +13,13 @@ mod sql;
 mod strings;
 
 use std::cell::Cell;
+use std::collections::HashMap;
 use std::fmt;
 use std::io::{self, BufRead, Write};
 use std::ops::Range;
 
 use cobaltite_ir::{
-    Area, Argument, BlockId, Condition, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, ProcedureId,
+    Area, Argument, Block, BlockId, Condition, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, ProcedureId,
     Program, Rules, Store,
 };
 use cobaltite_runtime::functions::Now;
@@ -134,6 +135,8 @@ struct Loaded {
     files: Vec<usize>,
     /// Where its EXTERNAL records are in the memory.
     externals: Vec<usize>,
+    /// Where the GO TO of paragraphs go which ALTER changed.
+    altered: HashMap<ProcedureId, BlockId>,
     /// The next call starts it anew.
     is_cancelled: bool,
 }
@@ -231,7 +234,12 @@ impl<'a> Machine<'a> {
                 self.operation(operation, position).map_err(|p| p.at(id, position))?;
             }
             match self.next(at, &block.end).map_err(|p| p.at(id, &block.end_position))? {
-                Some(next) => at = next,
+                Some(next) => {
+                    if self.current.program == id {
+                        self.renew_segment(block.segment, next);
+                    }
+                    at = next;
+                }
                 None => break,
             }
         }
@@ -241,8 +249,27 @@ impl<'a> Machine<'a> {
         Ok(code.value as i32)
     }
 
+    /// See [`Rules::renews_segments`].
+    fn renew_segment(&mut self, from: Option<u8>, next: BlockId) {
+        let blocks = &self.programs[self.current.program].blocks;
+        let segment = blocks[next].segment;
+        if segment.is_none() || segment == from {
+            return;
+        }
+        // The GO TO is in the segment of its paragraph.
+        let of = |p: &ProcedureId| {
+            let is_it = |b: &&Block| matches!(b.end, End::Altered { paragraph, .. } if paragraph == *p);
+            blocks.iter().find(is_it).and_then(|b| b.segment)
+        };
+        self.current_program().altered.retain(|p, _| of(p) != segment);
+    }
+
     pub(crate) fn rules(&self) -> &Rules {
         &self.programs[self.current.program].rules
+    }
+
+    fn current_program(&mut self) -> &mut Loaded {
+        self.loaded[self.current.program].as_mut().expect("it was called")
     }
 
     // -- programs ------------------------------------------------------------
@@ -256,6 +283,7 @@ impl<'a> Machine<'a> {
             Some(l) => {
                 let base = l.base;
                 if std::mem::take(&mut l.is_cancelled) {
+                    l.altered.clear();
                     for &f in &l.files {
                         self.files[f].renew(&p.rules);
                     }
@@ -272,7 +300,7 @@ impl<'a> Machine<'a> {
                 // This tells if an EXTERNAL file is not described as before.
                 let files = p.files.iter().map(|f| self.connector(id, f)).collect::<Result1<_>>()?;
                 let externals = p.externals.iter().map(|e| self.external(p, e)).collect::<Result1<_>>()?;
-                self.loaded[id] = Some(Loaded { base, files, externals, is_cancelled: false });
+                self.loaded[id] = Some(Loaded { base, files, externals, altered: HashMap::new(), is_cancelled: false });
                 Ok(base)
             }
         }
@@ -428,6 +456,9 @@ impl<'a> Machine<'a> {
             End::Branch { ref condition, yes, no } => {
                 if self.condition(condition)? { yes } else { no }
             }
+            End::Altered { paragraph, otherwise } => {
+                self.current_program().altered.get(&paragraph).copied().unwrap_or(otherwise)
+            }
             End::Switch { ref on, ref targets, otherwise } => {
                 let n = self.evaluate(on)?.to_integer();
                 n.and_then(|n| usize::try_from(n - 1).ok()).and_then(|n| targets.get(n)).copied().unwrap_or(otherwise)
@@ -572,8 +603,11 @@ impl<'a> Machine<'a> {
             Operation::Tally { item, phrases } => self.tally(item, phrases)?,
             Operation::Replace { item, phrases } => self.replace(item, phrases)?,
             Operation::Convert { item, from, to, region } => self.convert(item, from, to, region)?,
-            Operation::Open { file, mode } => self.open(*file, *mode)?,
-            Operation::Close { file } => self.close(*file)?,
+            Operation::Open { file, mode, no_rewind } => self.open(*file, *mode, *no_rewind)?,
+            Operation::Alter { paragraph, to } => {
+                self.current_program().altered.insert(*paragraph, *to);
+            }
+            Operation::Close { file, how } => self.close(*file, *how)?,
             Operation::Read { file, by, handled } => self.read(*file, *by, *handled)?,
             Operation::Write { file, record, advance, before, handled } => {
                 self.write(*file, record, advance.as_ref(), *before, *handled)?;

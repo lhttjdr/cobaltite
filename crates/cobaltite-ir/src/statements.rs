@@ -7,6 +7,7 @@ use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Repr};
 use cobaltite_semantics::Definition;
 
 use crate::conditions::{and, or};
+use crate::environment::all_below;
 use crate::lower::Lowerer;
 use crate::operands::{as_number, binary, decimals, has_floating, is_floating, shape, Value};
 use crate::syntax::{error, nodes, only, parts, position, text_of, unsupported, upper, Result};
@@ -65,7 +66,7 @@ impl Lowerer<'_> {
     // -- blocks --------------------------------------------------------------
 
     pub fn block(&mut self) -> BlockId {
-        self.blocks.push(Block { operations: Vec::new(), end: End::Stop, end_position: Position::default() });
+        self.blocks.push(Block { operations: Vec::new(), end: End::Stop, end_position: Position::default(), segment: self.segment });
         self.blocks.len() - 1
     }
 
@@ -84,10 +85,18 @@ impl Lowerer<'_> {
 
     pub fn entry_and_procedures(&mut self, division: &Rc<Tree>) {
         self.current = self.block();
-        for _ in &self.program.procedures {
+        for p in 0..self.program.procedures.len() {
+            self.segment = self.segment_of(p);
             let (start, end) = (self.block(), self.block());
             self.starts.push(start);
             self.ends.push(end);
+        }
+        self.segment = None;
+        let mut alterations = Vec::new();
+        all_below(division, "alterationClause", &mut alterations);
+        for a in alterations {
+            // If this is wrong the statement says so.
+            self.altered.extend(a.child_named("procedureName").and_then(|n| self.procedure(&n).ok()));
         }
         let declaratives = division.child_named("declaratives");
         if let Some(e) = declaratives.as_ref().and_then(|d| self.describe_declaratives(d).err()) {
@@ -119,6 +128,7 @@ impl Lowerer<'_> {
                         continue;
                     };
                     self.end(End::Jump(self.starts[i]), &c, self.starts[i]);
+                    self.segment = self.segment_of(i);
                     self.contents(&c, Some(i));
                     self.end(End::Jump(self.ends[i]), &c, self.ends[i]);
                     let next = self.block();
@@ -127,6 +137,12 @@ impl Lowerer<'_> {
                 _ => self.fail(unsupported::<()>(&c).unwrap_err()),
             }
         }
+    }
+
+    fn segment_of(&self, procedure: ProcedureId) -> Option<u8> {
+        let section = self.program.procedures[procedure].section.unwrap_or(procedure);
+        let number = self.program.procedures[section].node.child_named("segmentNumber")?;
+        text_of(&number).parse().ok().filter(|n| *n >= 50 && self.rules.renews_segments)
     }
 
     fn sentence(&mut self, node: &Rc<Tree>, procedure: Option<ProcedureId>) {
@@ -166,6 +182,7 @@ impl Lowerer<'_> {
             "performStatement" => self.perform(&s, context),
             "setStatement" => self.set(&s),
             "goToStatement" => self.go_to(&s, context),
+            "alterStatement" => self.alter(&s),
             "exitStatement" => self.exit(&s, context),
             // See `describe_declaratives`.
             "useStatement" => Ok(()),
@@ -850,6 +867,7 @@ impl Lowerer<'_> {
             }
         }
         let targets = names.iter().map(|n| Ok(self.starts[self.procedure(n)?])).collect::<Result<Vec<_>>>()?;
+        let altered = context.procedure.filter(|p| self.altered.contains(p));
         match (s.child_named("dependingOn"), targets.as_slice()) {
             (Some(on), [_, ..]) => {
                 let item = only(&on)?;
@@ -857,8 +875,36 @@ impl Lowerer<'_> {
                 let otherwise = self.block();
                 self.end(End::Switch { on, targets, otherwise }, s, otherwise);
             }
-            (None, &[target]) => self.leave(End::Jump(target), s),
+            (None, &[target]) => {
+                let end = altered.map_or(End::Jump(target), |paragraph| End::Altered { paragraph, otherwise: target });
+                self.leave(end, s);
+            }
+            // It does nothing until it is altered.
+            (None, []) if nodes(s).is_empty() => {
+                if let Some(paragraph) = altered {
+                    let otherwise = self.block();
+                    self.end(End::Altered { paragraph, otherwise }, s, otherwise);
+                }
+            }
             _ => return unsupported(s),
+        }
+        Ok(())
+    }
+
+    fn alter(&mut self, s: &Rc<Tree>) -> Result<()> {
+        for a in nodes(s) {
+            let names = a.children_named("procedureName");
+            let [from, to] = names.as_slice() else { return unsupported(s) };
+            let (paragraph, to) = (self.procedure(from)?, self.procedure(to)?);
+            let first = self.program.procedures[paragraph].node.child_named("sentence").and_then(|s| nodes(&s).first().cloned());
+            let is_go_to = |s: Rc<Tree>| only(&s).is_ok_and(|s| s.is_node_named("goToStatement") && !s.has_child("dependingOn"));
+            if self.program.procedures[paragraph].is_section || !first.is_some_and(is_go_to) {
+                return error(s, format!("{} is not a paragraph with nothing but a GO TO", text_of(from)));
+            }
+            if self.declarative_of(Some(paragraph)) != self.declarative_of(Some(to)) {
+                return error(s, "not supported: GO TO into a section of the DECLARATIVES, or out of it");
+            }
+            self.add(Operation::Alter { paragraph, to: self.starts[to] }, s);
         }
         Ok(())
     }

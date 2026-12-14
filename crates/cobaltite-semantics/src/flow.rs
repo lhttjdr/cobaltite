@@ -592,6 +592,10 @@ impl Builder<'_> {
                 for t in altered.unwrap_or_default() {
                     self.link(step, self.start_of(t));
                 }
+                // Until it is altered it does nothing.
+                if s.children().iter().all(|c| c.name().is_none()) {
+                    self.link(step, after);
+                }
                 // With GO TO ENTRY, to any entry: those are reachable anyway.
                 if first_below(&s, "dependingOn").is_some() {
                     self.link(step, after);

@@ -12,6 +12,7 @@ max-digits = 18
 return-code = "s9(4)-binary"
 # With TRUNC(STD), the default.
 binary = "picture"
+independent-segments = "initial"
 length-digits = 9
 floating-point = "hexadecimal"
 # With DISPSIGN(COMPAT), the default.
@@ -55,6 +56,7 @@ tables = "native"
 "run.max-digits" = "manual"
 "run.return-code" = "manual"
 "run.binary" = "manual"
+"run.independent-segments" = "manual"
 "run.length-digits" = "manual"
 "run.floating-point" = "manual"
 "run.display-numbers" = "manual"

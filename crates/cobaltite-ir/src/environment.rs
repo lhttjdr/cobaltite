@@ -18,7 +18,7 @@ type Part = crate::syntax::Part;
 pub(crate) type Order = Option<Rc<Collation>>;
 
 /// All nodes with this name in a program, without those of programs in it.
-fn all_below(unit: &Rc<Tree>, name: &str, out: &mut Vec<Rc<Tree>>) {
+pub(crate) fn all_below(unit: &Rc<Tree>, name: &str, out: &mut Vec<Rc<Tree>>) {
     for c in unit.children() {
         match c.name() {
             Some(n) if n == name => out.push(c),

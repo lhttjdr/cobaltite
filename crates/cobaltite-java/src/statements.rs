@@ -746,7 +746,7 @@ impl<'a> Translator<'a> {
     fn go_to(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let names = s.children_named("procedureName");
         if !s.has_child("dependingOn") {
-            return self.jump_to(&names[0]);
+            return names.first().map_or_else(|| unsupported(s), |n| self.jump_to(n));
         }
         let ends = self.ends.get(&key(&position(s)));
         let on = ends.into_iter().flatten().find_map(|e| match e {

@@ -3,7 +3,7 @@
 use std::io;
 use std::path::PathBuf;
 
-use cobaltite_ir::{Access, Advance, Area, Declarative, File, FileId, Operand, Place, Program, Reading, Rules};
+use cobaltite_ir::{Access, Advance, Area, Closing, Declarative, File, FileId, Operand, Place, Program, Reading, Rules};
 use cobaltite_runtime::files::{self, FileRules, OpenMode, Organization, SequentialFile, Status};
 use cobaltite_runtime::keyed::{KeyedFile, Start};
 use cobaltite_runtime::{Decimal, Kind};
@@ -19,6 +19,8 @@ pub(crate) struct Connector<'a> {
     opened: Opened,
     /// How it is or should be opened, see [`Rules::closed_files_have_modes`].
     mode: Option<OpenMode>,
+    /// CLOSE WITH LOCK was executed for it.
+    is_locked: bool,
     /// Some program writes it with ADVANCING.
     is_print: bool,
 }
@@ -27,7 +29,7 @@ impl Connector<'_> {
     /// As it is when a program is called anew. An EXTERNAL file stays.
     pub(crate) fn renew(&mut self, rules: &Rules) {
         if self.file.external.is_none() {
-            (self.opened, self.mode) = (Opened::new(self.file, rules), None);
+            (self.opened, self.mode, self.is_locked) = (Opened::new(self.file, rules), None, false);
         }
     }
 }
@@ -132,6 +134,9 @@ impl Opened {
     }
 }
 
+/// Something only a tape can do was done, as far as it can be without one.
+const NO_TAPE: Status = *b"07";
+
 /// Where a file is: as an environment variable says, which has the name with
 /// or without `DD_` before it. If there is none it has that name itself.
 fn path(assigned: &str) -> PathBuf {
@@ -169,7 +174,7 @@ impl<'a> Machine<'a> {
             true => Opened::new(&File { organization: Organization::Print, ..file.clone() }, &p.rules),
             false => Opened::new(file, &p.rules),
         };
-        self.files.push(Connector { program, file, opened, mode: None, is_print });
+        self.files.push(Connector { program, file, opened, mode: None, is_locked: false, is_print });
         Ok(self.files.len() - 1)
     }
 
@@ -257,14 +262,17 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
-    pub(crate) fn open(&mut self, id: FileId, mode: OpenMode) -> Result1<()> {
+    pub(crate) fn open(&mut self, id: FileId, mode: OpenMode, no_rewind: bool) -> Result1<()> {
         let path = self.path(&self.programs[self.current.program].files[id])?;
         self.check_print(id, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend))?;
         // It stays open as it was if it is already.
         if !self.file(id).is_open() {
             *self.mode(id) = Some(mode);
         }
-        let status = self.file(id).open(&path, mode);
+        let mut status = self.open_file(id, &path, mode);
+        if no_rewind && status == files::OK {
+            status = NO_TAPE;
+        }
         self.done("opening", id, status, false)?;
         if !self.file(id).is_open() && !self.rules().closed_files_have_modes {
             *self.mode(id) = None;
@@ -272,10 +280,27 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
-    pub(crate) fn close(&mut self, id: FileId) -> Result1<()> {
-        let status = self.file(id).close();
-        self.done("closing", id, status, false)?;
-        if !self.rules().closed_files_have_modes {
+    pub(crate) fn open_file(&mut self, id: FileId, path: &std::path::Path, mode: OpenMode) -> Status {
+        let c = self.home(id);
+        if c.is_locked { *b"38" } else { c.opened.open(path, mode) }
+    }
+
+    pub(crate) fn close(&mut self, id: FileId, how: Closing) -> Result1<()> {
+        let forgives_locked = self.rules().has_gnucobol_statuses;
+        let c = self.home(id);
+        let closed = match how {
+            Closing::Reel if c.opened.is_open() => files::OK,
+            // With GnuCOBOL one which is locked can be closed again, and is not
+            // locked any more if that is without LOCK.
+            _ if c.is_locked && forgives_locked => files::OK,
+            _ => c.opened.close(),
+        };
+        if closed == files::OK && how != Closing::Reel {
+            c.is_locked = how == Closing::Lock;
+        }
+        let is_tape_only = closed == files::OK && matches!(how, Closing::NoRewind | Closing::Reel);
+        self.done("closing", id, if is_tape_only { NO_TAPE } else { closed }, false)?;
+        if how != Closing::Reel && !self.rules().closed_files_have_modes {
             *self.mode(id) = None;
         }
         Ok(())
@@ -404,6 +429,8 @@ impl<'a> Machine<'a> {
         let closes_externals = self.programs[program].rules.cancel_closes_externals;
         let own = self.loaded[program].iter().flat_map(|l| &l.files);
         let own = own.filter(|&&f| closes_externals || self.files[f].file.external.is_none()).copied().collect::<Vec<_>>();
+        // A lock does not last longer than they do.
+        own.iter().for_each(|&f| self.files[f].is_locked = false);
         own.into_iter().map(|f| close(&mut self.files[f])).fold(Ok(()), Result::and)
     }
 

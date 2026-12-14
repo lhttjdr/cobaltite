@@ -1028,3 +1028,83 @@ fn debugging_lines() {
         assert_eq!(refused, Some(vec!["not supported: debugging lines in a program WITH DEBUGGING MODE".to_string()]), "{line}");
     }
 }
+
+#[test]
+fn altered_paragraphs() {
+    let both = |text: &str, gnucobol: &str, ibm: &str| {
+        let text = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n{text}");
+        assert_eq!(outcome(&text, Dialect::GnuCobol, b""), gnucobol, "{text}");
+        assert_eq!(outcome(&text, Dialect::Ibm, b""), ibm, "{text}");
+    };
+    let switch = "SW. GO TO A.\nA. DISPLAY 'A' GO TO E.\nB. DISPLAY 'B'.\nE. EXIT.";
+    let text = format!(
+        "M. PERFORM SW THRU E ALTER SW TO PROCEED TO B PERFORM SW THRU E ALTER SW TO A SW2 TO F PERFORM SW THRU E.\n\
+         SW2. GO TO M.\n{switch}\nF. DISPLAY 'F' STOP RUN."
+    );
+    both(&text, "A\nB\nA\nF\n", "A\nB\nA\nF\n");
+    // It does nothing until it is altered.
+    both("X. GO TO.\nZ. DISPLAY 'Z' ALTER X TO Y GO TO X.\nY. DISPLAY 'Y' STOP RUN.", "Z\nY\n", "Z\nY\n");
+    both("X. GO TO.\nZ. DISPLAY 'Z'.", "Z\n", "Z\n");
+    // A program which starts anew has nothing altered.
+    let calls = |is_initial: &str| format!(
+        "CALL 'S' CALL 'S' CANCEL 'S' CALL 'S' STOP RUN.\nIDENTIFICATION DIVISION. PROGRAM-ID. S{is_initial}.\nPROCEDURE DIVISION.\n\
+         P. GO TO P1.\nP1. DISPLAY '1' ALTER P TO P2 GOBACK.\nP2. DISPLAY '2' GOBACK.\nEND PROGRAM S.\nEND PROGRAM T."
+    );
+    both(&calls(""), "1\n2\n1\n", "1\n2\n1\n");
+    both(&calls(" INITIAL"), "1\n1\n1\n", "1\n1\n1\n");
+    // Independent segments are as at first, if control comes from another one.
+    let segments = |number: &str| format!(
+        "M SECTION. N. PERFORM S PERFORM S STOP RUN.\nS SECTION {number}.\nP. GO TO P1.\n\
+         P1. DISPLAY '1' ALTER P TO P2 GO TO P.\nP2. DISPLAY '2'."
+    );
+    both(&segments("49"), "1\n2\n2\n", "1\n2\n2\n");
+    both(&segments("50"), "1\n2\n2\n", "1\n2\n1\n2\n");
+
+    let refused = |procedure: &str| lowered(&source("01 N PIC 9.", procedure), Dialect::GnuCobol).unwrap_err();
+    let no = "X is not a paragraph with nothing but a GO TO";
+    for x in ["X. DISPLAY 'X'.", "X. IF N = 1 GO TO Y.", "X. GO TO Y M DEPENDING ON N.", "X SECTION. GO TO Y."] {
+        assert_eq!(refused(&format!("GO TO M.\nM. ALTER X TO Y.\n{x}\nY. EXIT.")), [no], "{x}");
+    }
+}
+
+#[test]
+fn closing_for_good_and_tapes() {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-c", std::process::id()));
+    let text = |kind: &str, procedure: &str| format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT A ASSIGN TO '{}' {kind} STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD A.\n01 R PIC X(4).\n\
+         WORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{procedure}",
+        file.display()
+    )
+    .replace('!', " DISPLAY S ");
+    let check = |kind: &str, procedure: &str, gnucobol: &str, ibm: &str| {
+        for (dialect, expected) in [(Dialect::GnuCobol, gnucobol), (Dialect::Ibm, ibm)] {
+            let _ = std::fs::remove_file(&file);
+            assert_eq!(outcome(&text(kind, procedure), dialect, b"").replace('\n', " "), expected, "{kind} {procedure}");
+        }
+    };
+    let lock = "OPEN OUTPUT A CLOSE A LOCK! OPEN INPUT A! CLOSE A REEL! OPEN INPUT A! CLOSE A! OPEN INPUT A!";
+    check("", lock, "00 38 07 38 00 00 ", "00 38 42 38 42 38 ");
+    let lock = "OPEN OUTPUT A CLOSE A WITH LOCK! OPEN OUTPUT A! CLOSE A WITH LOCK! OPEN INPUT A!";
+    check("RELATIVE", lock, "00 38 00 38 ", "00 38 42 38 ");
+    let reel = "OPEN OUTPUT A WRITE R FROM 'a' CLOSE A REEL! WRITE R FROM 'b'! CLOSE A UNIT FOR REMOVAL! CLOSE A! CLOSE A REEL!";
+    check("", reel, "07 00 07 00 42 ", "07 00 07 00 42 ");
+    check("LINE SEQUENTIAL", reel, "07 00 07 00 42 ", "07 00 07 00 42 ");
+    let rewind = "OPEN OUTPUT A NO REWIND! CLOSE A WITH NO REWIND! CLOSE A! OPEN INPUT A REEL-END.";
+    let rewind = rewind.replace(" OPEN INPUT A REEL-END", " OPEN INPUT A WITH NO REWIND! CLOSE A REEL WITH NO REWIND! CLOSE A!");
+    check("", &rewind, "00 07 42 00 07 00 ", "07 07 42 07 07 00 ");
+    // GnuCOBOL does not look at these for indexed files.
+    let indexed = text("INDEXED RECORD KEY R", "OPEN OUTPUT A CLOSE A REEL! CLOSE A!");
+    let _ = std::fs::remove_file(&file);
+    assert_eq!(outcome(&indexed, Dialect::GnuCobol, b""), "00\n42\n");
+    assert_eq!(lowered(&indexed, Dialect::Ibm).unwrap_err(), ["A is not a sequential file"]);
+    let _ = std::fs::remove_file(&file);
+
+    // The lock ends with CANCEL.
+    let cancelled = two_programs([["", "", "", "CALL 'S' CALL 'S' CANCEL 'S' CALL 'S'."], ["SELECT F ASSIGN TO '@' STATUS S.", "FD F.\n01 R PIC X.", "", "OPEN OUTPUT F DISPLAY S CLOSE F LOCK."]]);
+    let cancelled = cancelled.replace('@', &file.display().to_string());
+    for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
+        assert_eq!(outcome(&cancelled, dialect, b""), "00\n38\n00\n");
+    }
+    let _ = std::fs::remove_file(&file);
+}
