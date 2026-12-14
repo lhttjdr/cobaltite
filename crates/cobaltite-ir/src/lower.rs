@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
+use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{AfterTable, FirstValue};
 use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Repr, SignPlace, Source};
@@ -370,6 +371,31 @@ impl<'a> Lowerer<'a> {
         }
         for i in self.program.issues.iter().filter(|i| i.certainty == Certainty::Sure) {
             self.fail(Error { position: position(&i.node), text: i.text.clone() });
+        }
+        self.missing_periods(&self.program.node.clone(), &mut None);
+    }
+
+    /// The grammar takes `EXIT X.` for a paragraph X after a sentence without a period. But
+    /// compilers forgive that only if the name is the first one on its line. `last`: the last
+    /// text before, unless it is a period.
+    fn missing_periods(&mut self, node: &Rc<Tree>, last: &mut Option<Position>) {
+        if matches!(node.name(), Some("paragraph" | "section")) {
+            let at = position(node);
+            if last.as_ref().is_some_and(|l| l.line == at.line && l.file == at.file) {
+                let name = node.child_named("paragraphName").or_else(|| node.child_named("sectionName"));
+                let name = name.map_or_else(|| text_of(node), |n| text_of(&n));
+                self.fail(Error { position: at, text: format!("{name} is not understood here, or there is no period before it") });
+            }
+        }
+        if let Some(t) = node.token().filter(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT)) {
+            match t.text().trim() {
+                "" => {}
+                "." => *last = None,
+                _ => *last = Some(position(node)),
+            }
+        }
+        for c in node.children() {
+            self.missing_periods(&c, last);
         }
     }
 

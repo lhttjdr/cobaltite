@@ -1319,3 +1319,15 @@ fn by_value_and_returning() {
     refused(data, "CALL 'SUB' USING 5.", "not supported");
     refused(data, "CALL 'SUB' RETURNING T(1:2).", "a part of T cannot be after RETURNING");
 }
+
+/// As cobc and others do it: a period can only be missing if the name of the paragraph is
+/// at the start of a line.
+#[test]
+fn names_after_sentences_without_a_period() {
+    let expected = "XYZ is not understood here, or there is no period before it";
+    for code in ["CONTINUE XYZ.", "MOVE 1 TO N EXIT PARAGRAPH XYZ.", "PERFORM Q XYZ. STOP RUN.\nQ. CONTINUE.", "COMPUTE N = 1 XYZ SECTION."] {
+        refused(N, code, expected);
+    }
+    check(N, "MOVE 1 TO N. XYZ. DISPLAY N.", "001\n");
+    check(N, "MOVE 1 TO N. CONTINUE\nXYZ.\nDISPLAY N.", "001\n");
+}

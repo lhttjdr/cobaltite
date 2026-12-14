@@ -209,7 +209,8 @@ class CobolFile {
             OPEN.add(this);
             result = "00";
         } catch (NoSuchFileException e) {
-            result = "35";
+            // The directory is missing if the file is to be created.
+            result = isNew ? "30" : "35";
         } catch (AccessDeniedException e) {
             result = "37";
         } catch (IOException | InvalidPathException e) {
