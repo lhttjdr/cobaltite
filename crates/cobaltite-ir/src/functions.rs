@@ -122,8 +122,13 @@ impl Lowerer<'_> {
                     });
                 }
             }
+            if matches!(function, TextFunction::ExceptionStatus | TextFunction::ExceptionFile) {
+                self.asks_exceptions.set(true);
+            }
             match function {
                 TextFunction::CurrentDate | TextFunction::WhenCompiled => count(0)?,
+                TextFunction::ExceptionStatus | TextFunction::ExceptionFile | TextFunction::ModuleId | TextFunction::ModuleCaller => count(0)?,
+                TextFunction::ModuleDate | TextFunction::ModuleTime | TextFunction::ModuleFormatted => count(0)?,
                 TextFunction::Concatenate if !texts.is_empty() => {}
                 TextFunction::Substitute { .. } if texts.len() >= 3 && texts.len() % 2 == 1 => {}
                 TextFunction::Substitute { .. } => return error(node, format!("{name} needs a text and then pairs of them")),
@@ -136,6 +141,23 @@ impl Lowerer<'_> {
         match (name.as_str(), side.as_deref()) {
             ("CURRENT-DATE", None) => return text(TextFunction::CurrentDate),
             ("WHEN-COMPILED", None) => return text(TextFunction::WhenCompiled),
+            // Only known for GnuCOBOL.
+            ("EXCEPTION-STATUS", None) if self.rules.has_gnucobol_statuses => return text(TextFunction::ExceptionStatus),
+            ("EXCEPTION-FILE", None) if self.rules.has_gnucobol_statuses => return text(TextFunction::ExceptionFile),
+            ("EXCEPTION-STATEMENT" | "EXCEPTION-LOCATION", None) => {
+                return error(node, format!("not supported: {name}, as what it gives depends on the options of the compiler"));
+            }
+            ("MODULE-ID", None) if self.rules.has_gnucobol_statuses => return text(TextFunction::ModuleId),
+            ("MODULE-CALLER-ID", None) if self.rules.has_gnucobol_statuses => return text(TextFunction::ModuleCaller),
+            ("MODULE-DATE", None) if self.rules.has_gnucobol_statuses => return text(TextFunction::ModuleDate),
+            ("MODULE-TIME", None) if self.rules.has_gnucobol_statuses => return text(TextFunction::ModuleTime),
+            ("MODULE-FORMATTED-DATE", None) if self.rules.has_gnucobol_statuses => return text(TextFunction::ModuleFormatted),
+            ("MODULE-PATH" | "MODULE-SOURCE", None) => {
+                return error(node, format!("not supported: {name}, as what it gives depends on the computer"));
+            }
+            ("LOCALE-COMPARE" | "LOCALE-DATE" | "LOCALE-TIME" | "LOCALE-TIME-FROM-SECONDS", None) => {
+                return error(node, format!("not supported: {name}, as what it gives depends on the locale of the computer"));
+            }
             ("CHAR", None) => return text(TextFunction::Character),
             ("CONCATENATE" | "CONCAT", None) => return text(TextFunction::Concatenate),
             ("SUBSTITUTE", None) => return text(TextFunction::Substitute { any_case: false }),

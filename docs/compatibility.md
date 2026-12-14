@@ -357,7 +357,25 @@ not followed: a sequential `DELETE` or `REWRITE` of a relative file goes by the
 `RELATIVE KEY` and not by the record which was read, `REWRITE` makes a relative
 record which is not there, a sequential `REWRITE` fails with 22 if the file has
 alternate keys, and `GIVING` writes all records to the same number of a relative
-file with `ACCESS DYNAMIC`.
+file with `ACCESS DYNAMIC`. Nor that a sequential `REWRITE` of an indexed file can change the
+primary key, where here the `FILE STATUS` is 21, and that in a relative file with `ACCESS DYNAMIC`
+`WRITE`, `REWRITE` and `DELETE` of another record move what `READ NEXT` reads.
+
+`READ PREVIOUS` is there for the indexed files of GnuCOBOL, with each key and with duplicates, and goes
+the same way as with cobc 3.2 after `START`, at both ends of the file, and mixed with `READ NEXT`.
+It is refused for relative files, as cobc 3.2 reads wrong records there.
+
+What locks do is only seen by another program which has the same file open. `cobaltite run` does not keep others
+out, and does not notice their locks: `LOCK MODE`, `SHARING`, `RETRY`, the phrases for locks and `UNLOCK` are
+accepted for GnuCOBOL, and do nothing. Within one program cobc 3.2 does not show an effect either. `ALLOWING`,
+`MASS-UPDATE` and `FOR LOCK` are refused, as are locks for the other dialects.
+
+`EXCEPTION-STATUS` and `EXCEPTION-FILE` tell the last exception as cobc 3.2 does without `-debug`. Where it is not
+known which one that is, such as after a result was cut off without `ON SIZE ERROR`, or after `SORT`, asking for it
+ends the program with an error. `MODULE-DATE`, `MODULE-TIME` and `MODULE-FORMATTED-DATE` are when the program was
+started, as for `WHEN-COMPILED`. These are refused, as they depend on something else than the program:
+`EXCEPTION-STATEMENT` and `EXCEPTION-LOCATION` on the options of cobc, `MODULE-PATH` and `MODULE-SOURCE` on the
+computer, and `LOCALE-…` on its locale.
 
 For reports the two differ a lot. Enterprise COBOL itself does not have them, only an
 optional precompiler, which was not at hand. So for IBM they go by the rules of COBOL 85,
@@ -481,7 +499,8 @@ not supported. What a program sets is only for itself, and for finding its files
 | Switches: `UPSI-0` to `UPSI-7`, for GnuCOBOL also `SWITCH-0` to `SWITCH-36` | ✔ at first off, or as told by `--switches` or `--input` |
 | Names for devices in `SPECIAL-NAMES`, for `DISPLAY`, `ACCEPT` and `ADVANCING` | ✔ not `SYSPUNCH`. With `ADVANCING`, IBM has only `C01` for the next page and `CSP` for the same line here, as the others depend on the printer; for GnuCOBOL all of them go to the next page |
 | `CLASS` in `SPECIAL-NAMES` | ✔ characters are those of ASCII, and so are their numbers |
-| `READ PREVIOUS`, locks | ✘ |
+| `READ PREVIOUS` | ✔ only for the indexed files of GnuCOBOL, see above |
+| `LOCK MODE`, `SHARING`, `UNLOCK` and the phrases for locks | ◐ only for GnuCOBOL, and other programs are not kept out, see above |
 | Debugging lines, `USE FOR DEBUGGING`, `DEBUG-ITEM` | ✔ for IBM only for procedures, as in its manual. For GnuCOBOL and the standard also for items and files, but not where cobc leaves out an item: what `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, `CALL`, `INTO` and `ADD` or `SUBTRACT CORRESPONDING` change, unless it is `ALL REFERENCES`; and with that in `INTO`, `FROM`, `RELEASE`, the keys of `SORT`, and the phrases of `PERFORM` other than `UNTIL`. Nor for a part of an item, nor in other declaratives |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
 | Reports: `REPORT SECTION`, `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ those of COBOL 85, not `CODE`, `GLOBAL` and what later standards have, such as `PRESENT WHEN`, `OCCURS`, several columns and expressions for `SOURCE`. The program cannot change `LINE-COUNTER`. For GnuCOBOL less, see above |

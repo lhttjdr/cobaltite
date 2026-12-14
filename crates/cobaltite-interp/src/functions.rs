@@ -8,6 +8,7 @@ use cobaltite_runtime::{
     compare, display_as, display_computed, move_to, Arithmetic, Decimal, Exact, Floating, Form, Kind, Repr, Source, MAX_DIGITS,
 };
 
+use crate::exceptions::Exception;
 use crate::{Machine, Problem, Result1};
 
 /// `-0.5`
@@ -18,6 +19,8 @@ pub(crate) fn written(n: Decimal) -> String {
     let (sign, point) = (if n.is_negative() { "-" } else { "" }, if scale > 0 { "." } else { "" });
     format!("{sign}{before}{point}{after}")
 }
+
+const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 impl Machine<'_> {
     /// An operand without functions.
@@ -146,6 +149,23 @@ impl Machine<'_> {
             TextFunction::CurrentDate => text = self.time()?.text().into_bytes(),
             // It was just before it started.
             TextFunction::WhenCompiled => text = self.started.map_or_else(|| self.time(), Ok)?.text().into_bytes(),
+            TextFunction::ExceptionStatus => text = self.exception_status()?,
+            TextFunction::ExceptionFile => text = self.exception_file()?,
+            TextFunction::ModuleId => text = self.programs[self.current.program].name.clone().into_bytes(),
+            // The first program has none.
+            TextFunction::ModuleCaller => {
+                text = self.callers.last().map_or(Vec::new(), |f| self.programs[f.program].name.clone().into_bytes());
+            }
+            TextFunction::ModuleDate | TextFunction::ModuleTime | TextFunction::ModuleFormatted => {
+                let now = self.started.map_or_else(|| self.time(), Ok)?;
+                let day = || format!("{} {:02} {:04}", MONTHS[now.month as usize - 1], now.day, now.year);
+                text = match call.function {
+                    TextFunction::ModuleDate => format!("{:08}", now.date()),
+                    TextFunction::ModuleTime => format!("{:02}{:02}{:02}", now.hour, now.minute, now.second),
+                    _ => format!("{} {:02}:{:02}:{:02}", day(), now.hour, now.minute, now.second),
+                }
+                .into_bytes();
+            }
             TextFunction::Character => {
                 let n = self.evaluate(&call.numbers[0])?.to_integer().unwrap_or_default();
                 let place = u8::try_from(n - 1).ok();
@@ -462,8 +482,11 @@ impl Machine<'_> {
                 None if self.types_on_screen() => self.line_on_screen()?,
                 None => {
                     let mut line = Vec::new();
-                    if self.input.read_until(b'\n', &mut line)? == 0 && !converts {
-                        return Err(Problem::Text("there is nothing more to ACCEPT".into()));
+                    if self.input.read_until(b'\n', &mut line)? == 0 {
+                        if !converts {
+                            return Err(Problem::Text("there is nothing more to ACCEPT".into()));
+                        }
+                        self.raise(Exception::Accept);
                     }
                     if from == Input::Records {
                         self.more_records(&mut line, range.len())?;

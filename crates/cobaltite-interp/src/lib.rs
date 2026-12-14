@@ -6,6 +6,7 @@
 
 mod communication;
 mod described;
+mod exceptions;
 pub mod description;
 mod files;
 mod sorting;
@@ -26,6 +27,8 @@ use cobaltite_ir::{
     Program, Rules, Store, LAST_SWITCH,
 };
 use cobaltite_runtime::functions::Now;
+
+use crate::exceptions::{Exception, Exceptions};
 use cobaltite_runtime::{
     class_test, compare, Collation, compare_floating, display_as, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Decimal,
     Exact, Fault, Figurative, Float, Form, Forty, Kind, Source,
@@ -134,7 +137,8 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
-    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default() };
+    let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -209,6 +213,9 @@ struct Machine<'a> {
     current: Frame,
     callers: Vec<Frame>,
     outcome: Outcome,
+    exceptions: Exceptions,
+    /// Whether some program uses them.
+    asks_exceptions: bool,
     /// Which declarative of its file the last operation needs.
     declared: Option<usize>,
     input: &'a mut dyn BufRead,
@@ -465,6 +472,7 @@ impl<'a> Machine<'a> {
             if self.described.is_some() && self.call_described(&name, arguments)? {
                 return Ok(then);
             }
+            self.raise(Exception::NoProgram);
             return otherwise.ok_or_else(|| Problem::Text(format!("there is no program {name:?}")));
         };
         if self.is_active(id) {
@@ -606,6 +614,19 @@ impl<'a> Machine<'a> {
 
     fn operation(&mut self, operation: &Operation, position: &Position) -> Result1<()> {
         match operation {
+            Operation::SortBegin { .. } | Operation::SortTable { .. } | Operation::Return { .. } | Operation::SortEnd { .. } => {
+                self.raise(Exception::Unknown("SORT and MERGE"));
+            }
+            Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } | Operation::SwitchPaths { .. } => {
+                self.raise(Exception::Unknown("a statement for messages"));
+            }
+            Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) => {
+                self.raise(Exception::Unknown("a statement for the screen"));
+            }
+            Operation::Sql(_) => self.raise(Exception::Unknown("a statement of SQL")),
+            _ => {}
+        }
+        match operation {
             Operation::Move { from, to } => {
                 let settled = self.settled(from)?;
                 let from = settled.as_ref().unwrap_or(from);
@@ -685,6 +706,8 @@ impl<'a> Machine<'a> {
                 let out = if *to_errors { &mut self.errors } else { &mut self.out };
                 out.write_all(&text)?;
             }
+            Operation::Unlock { file } => self.done("unlocking", *file, *b"00", false)?,
+            Operation::ForgetException => self.forget_exception(),
             Operation::Switch { number, on } => self.switches[*number as usize] = Some(*on),
             Operation::Pause { text } => self.pause(text)?,
             Operation::Accept { to, from } => self.accept(to, *from)?,
@@ -699,9 +722,17 @@ impl<'a> Machine<'a> {
                     }
                 }
             }
-            Operation::String { items, into, pointer } => self.string(items, into, pointer.as_ref())?,
+            Operation::String { items, into, pointer } => {
+                self.string(items, into, pointer.as_ref())?;
+                if self.outcome == Outcome::Failed {
+                    self.raise(Exception::String);
+                }
+            }
             Operation::Unstring { from, delimiters, into, pointer, tally } => {
                 self.unstring(from, delimiters, into, pointer.as_ref(), tally.as_ref())?;
+                if self.outcome == Outcome::Failed {
+                    self.raise(Exception::Unstring);
+                }
             }
             Operation::Tally { item, phrases } => self.tally(item, phrases)?,
             Operation::Replace { item, phrases } => self.replace(item, phrases)?,
@@ -806,9 +837,13 @@ impl<'a> Machine<'a> {
         }
         match result {
             Ok(x) => Ok(Some(x)),
-            Err(Problem::Fault(Fault::DivisionByZero | Fault::TooLarge | Fault::OutOfRange | Fault::NoPower))
+            Err(Problem::Fault(fault @ (Fault::DivisionByZero | Fault::TooLarge | Fault::OutOfRange | Fault::NoPower)))
                 if checked || self.rules().ignores_division_by_zero =>
             {
+                self.raise(match fault {
+                    Fault::DivisionByZero => Exception::DivisionByZero,
+                    _ => Exception::Unknown("a size error for which there is no result"),
+                });
                 self.outcome = Outcome::Failed;
                 Ok(None)
             }
@@ -836,6 +871,18 @@ impl<'a> Machine<'a> {
 
     fn put(&mut self, to: &Place, number: impl Arithmetic, rounded: bool, checked: bool) -> Result1<()> {
         let range = self.range(to)?;
+        if self.asks_exceptions && !checked {
+            let mut copy = self.memory[range.clone()].to_vec();
+            let would_fit = match &*to.kind {
+                Kind::Number(n) => n.put(&mut copy, number.clone(), rounded, true),
+                Kind::Edited(e) => e.put(&mut copy, number.clone(), rounded, true),
+                _ => true,
+            };
+            if !would_fit {
+                // For cobc that depends on the statement and on the item.
+                self.raise(Exception::Unknown("a number which was too large, without ON SIZE ERROR"));
+            }
+        }
         let bytes = &mut self.memory[range];
         let fits = match &*to.kind {
             Kind::Number(n) => n.put(bytes, number, rounded, checked),
@@ -847,6 +894,7 @@ impl<'a> Machine<'a> {
             _ => unreachable!("the target is a number"),
         };
         if !fits {
+            self.raise(Exception::SizeError);
             self.outcome = Outcome::Failed;
         }
         Ok(())

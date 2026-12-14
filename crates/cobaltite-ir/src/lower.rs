@@ -64,6 +64,7 @@ pub(crate) struct Lowerer<'a> {
     size: usize,
     pub return_code: Place,
     pub sort_return: Option<Place>,
+    pub asks_exceptions: std::cell::Cell<bool>,
     /// The order of characters.
     pub order: crate::environment::Order,
     /// For each file the first one with its records at the same place.
@@ -198,6 +199,7 @@ fn program<'a>(
         size: 0,
         return_code: hidden("RETURN-CODE", 0, crate::rules::return_code(&rules).digits),
         sort_return: None,
+        asks_exceptions: Default::default(),
         order: None,
         areas: Vec::new(),
         blocks: Vec::new(),
@@ -282,6 +284,7 @@ fn program<'a>(
         blocks: std::mem::take(&mut l.blocks),
         entry: 0,
         procedures: std::mem::take(&mut l.procedures),
+        asks_exceptions: l.asks_exceptions.get(),
         return_code: l.return_code.clone(),
         sort_return: l.sort_return.clone(),
         collation: l.order.clone(),
