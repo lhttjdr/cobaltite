@@ -30,6 +30,11 @@ impl Translator<'_> {
             (TextFunction::WhenCompiled, _) => return self.no("FUNCTION WHEN-COMPILED"),
             (TextFunction::NationalOf, _) => return self.no("FUNCTION NATIONAL-OF"),
             (TextFunction::DisplayOf, _) => return self.no("FUNCTION DISPLAY-OF"),
+            (TextFunction::ExceptionStatus | TextFunction::ExceptionFile, _) => return self.no("a function for exceptions"),
+            (TextFunction::ModuleId | TextFunction::ModuleCaller, _) => return self.no("a function for the program itself"),
+            (TextFunction::ModuleDate | TextFunction::ModuleTime | TextFunction::ModuleFormatted, _) => {
+                return self.no("a function for when the program was compiled");
+            }
             (TextFunction::Character, _) => return self.no("FUNCTION CHAR"),
             (TextFunction::Concatenate, _) => return self.no("FUNCTION CONCATENATE"),
             (TextFunction::Substitute { .. }, _) => return self.no("FUNCTION SUBSTITUTE"),
@@ -53,6 +58,13 @@ impl Translator<'_> {
             | TextFunction::WhenCompiled
             | TextFunction::NationalOf
             | TextFunction::DisplayOf
+            | TextFunction::ExceptionStatus
+            | TextFunction::ExceptionFile
+            | TextFunction::ModuleId
+            | TextFunction::ModuleCaller
+            | TextFunction::ModuleDate
+            | TextFunction::ModuleTime
+            | TextFunction::ModuleFormatted
             | TextFunction::Character
             | TextFunction::Concatenate
             | TextFunction::Substitute { .. }

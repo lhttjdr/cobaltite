@@ -108,6 +108,8 @@ pub struct Program {
     pub entry: BlockId,
     /// The names of the sections and paragraphs.
     pub procedures: Vec<String>,
+    /// It uses EXCEPTION-STATUS or EXCEPTION-FILE.
+    pub asks_exceptions: bool,
     /// The special register RETURN-CODE.
     pub return_code: Place,
     /// The special register SORT-RETURN, if the program uses it.
@@ -131,6 +133,8 @@ pub struct External {
 #[derive(Clone, Debug)]
 pub struct File {
     pub name: String,
+    /// As it is written in SELECT.
+    pub written: String,
     /// It is that of a program around this one: how many programs further out,
     /// and which of its files.
     pub outer: Option<(usize, FileId)>,
@@ -205,6 +209,7 @@ pub struct Keyed {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reading {
     Next,
+    Previous,
     /// By this one of [`Keyed::keys`], or by the number.
     Key(usize),
 }
@@ -256,6 +261,10 @@ pub enum Operation {
     Display { items: Vec<Operand>, newline: bool, to_errors: bool },
     /// STOP with a literal: displays it, and waits for the operator.
     Pause { text: Operand },
+    /// Only sets the FILE STATUS, as there is one run unit.
+    Unlock { file: FileId },
+    /// SET LAST EXCEPTION TO OFF.
+    ForgetException,
     /// Sets one of the switches, which all programs share.
     Switch { number: u8, on: bool },
     /// INITIALIZE: puts constant bytes at these offsets.
@@ -530,6 +539,16 @@ pub enum TextFunction {
     NationalOf,
     /// The other way round.
     DisplayOf,
+    /// The last exception, and the last file with its status if that was the reason.
+    ExceptionStatus,
+    ExceptionFile,
+    /// The names of this program and of the one which called it.
+    ModuleId,
+    ModuleCaller,
+    /// When this program was compiled, as numbers and for reading.
+    ModuleDate,
+    ModuleTime,
+    ModuleFormatted,
     /// The one with this number in the collating sequence, from 1 on.
     Character,
     /// All arguments after each other.

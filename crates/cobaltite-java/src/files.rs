@@ -209,6 +209,7 @@ impl Translator<'_> {
     pub fn read(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let operations = self.operations(s);
         let (file, by, handled, of_sort) = match operations.first().copied() {
+            Some(Operation::Read { by: Reading::Previous, .. }) => return unsupported(s),
             Some(&Operation::Read { file, by, handled }) => (file, by, handled, false),
             // That there are no more is not an error.
             Some(&Operation::Return { file }) => (file, Reading::Next, true, true),
@@ -223,7 +224,7 @@ impl Translator<'_> {
         let has_status = self.ir.files[file].status.is_some();
         let has_record = self.fields.file_records[file].is_some() || into.is_some();
         let (at_end, not_at_end) = match by {
-            Reading::Next => (body(s, "atEnd"), body(s, "notAtEnd")),
+            Reading::Next | Reading::Previous => (body(s, "atEnd"), body(s, "notAtEnd")),
             Reading::Key(_) => (body(s, "invalidKey"), body(s, "notInvalidKey")),
         };
         let description = &self.ir.files[file];
@@ -235,14 +236,14 @@ impl Translator<'_> {
         // With null if there is none, and with an error.
         let (read, next) = match by {
             _ if of_sort => (format!("{name}.next()"), String::new()),
-            Reading::Next => (format!("{name}.{over}read()"), format!("{name}.{over}next()")),
+            Reading::Next | Reading::Previous => (format!("{name}.{over}read()"), format!("{name}.{over}next()")),
             Reading::Key(key) => {
                 let at = self.at_key(file, key, None)?;
                 (format!("{name}.{over}{at}find()"), format!("{name}.{over}{at}get()"))
             }
         };
         let is_none_there = match by {
-            Reading::Next => format!("{name}.isAtEnd()"),
+            Reading::Next | Reading::Previous => format!("{name}.isAtEnd()"),
             Reading::Key(_) => format!("{name}.isInvalidKey()"),
         };
         // What gets the length and the number of the record.

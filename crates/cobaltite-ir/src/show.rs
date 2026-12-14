@@ -94,6 +94,8 @@ impl Display for Operation {
                 write!(f, "{quotient}, {remainder} ={check} {dividend} divmod {divisor}")
             }
             Operation::Switch { number, on } => write!(f, "switch {number} {}", if *on { "on" } else { "off" }),
+            Operation::Unlock { file } => write!(f, "unlock file {file}"),
+            Operation::ForgetException => write!(f, "forget the last exception"),
             Operation::Pause { text } => write!(f, "pause {text}"),
             Operation::Accept { to, from } => write!(f, "accept {to} from {from:?}"),
             Operation::Display { items, newline, to_errors } => {
@@ -142,6 +144,7 @@ impl Display for Operation {
             Operation::Close { file, how: Closing::Simple } => write!(f, "close {file}"),
             Operation::Close { file, how } => write!(f, "close {file} {how:?}"),
             Operation::Read { file, by: Reading::Next, .. } => write!(f, "read {file}"),
+            Operation::Read { file, by: Reading::Previous, .. } => write!(f, "read {file} backwards"),
             Operation::Read { file, by: Reading::Key(k), .. } => write!(f, "read {file} by key {k}"),
             Operation::Delete { file, .. } => write!(f, "delete from {file}"),
             Operation::Start { file, key, length, relation, .. } => {

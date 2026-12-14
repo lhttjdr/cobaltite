@@ -261,6 +261,7 @@ impl Lowerer<'_> {
             "rewriteStatement" => self.rewrite(&s, context),
             "deleteStatement" => self.delete(&s, context),
             "startStatement" => self.start(&s, context),
+            "unlockStatement" => self.unlock(&s),
             "sortStatement" | "mergeStatement" => self.sort(&s),
             "searchStatement" => self.search(&s, context),
             "releaseStatement" => self.release(&s),
@@ -427,6 +428,10 @@ impl Lowerer<'_> {
                         let sum = binary(operator, item.as_expression(&t)?, by.clone());
                         self.assign(item.place, sum, s);
                     }
+                }
+                "lastException" if self.rules.has_gnucobol_statuses => {
+                    self.add(Operation::ForgetException, s);
+                    return Ok(());
                 }
                 _ => return unsupported(s),
             }
