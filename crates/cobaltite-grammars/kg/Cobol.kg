@@ -2912,7 +2912,7 @@ def usageOperand =
     | %only(MF) OBJECT                                # *.NET *JVM
     | PACKED-DECIMAL                        # *ANSI85
     | %except(ISO<2002) POINTER              # *VSC2 *MF
-    | %only(IBM>=6.3 MF>=21) 'POINTER-32'                          # IBM
+    | %only(IBM>=6.3 MF>=22) 'POINTER-32'                          # IBM
     | %only(IBM>=6.3 MF>=21 GC) 'UTF-8'                            # IBM
     | %except(MF<12 ISO<2014) 'FUNCTION-POINTER'  # IBM, *MF
     | %except(TANDEM MF<5 ISO) PROCEDURE-POINTER                     # *COB370 *MF
@@ -3827,7 +3827,7 @@ end
 
 # See https://sourceforge.net/p/open-cobol/manual/, page 6-33.
 
-def allocateStatement = %except(ILE ACU RM TANDEM IBM<6.1 ISO<2002)
+def allocateStatement = %except(ILE ACU RM TANDEM IBM<6.1 MF<19 ISO<2002)
     ALLOCATE
     ( arithmeticExpression CHARACTERS
     | qualifiedDataName
@@ -4765,7 +4765,7 @@ end
 
 # See https://sourceforge.net/p/open-cobol/manual/, page 6-53.
 
-def freeStatement = %except(ILE ACU RM TANDEM IBM<6.1 ISO<2002)
+def freeStatement = %except(ILE ACU RM TANDEM IBM<6.1 MF<19 ISO<2002)
     FREE ( [ADDRESS [OF]] qualifiedDataName )+
 end
 
@@ -6014,7 +6014,7 @@ end
 # Cfr. [IBM Enterprise COBOL for z/OS 6.4]
 # "JSON" and what goes with it is only reserved in recent compilers. That's why
 # it is quoted here, as that leaves it free for use as a name.
-def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<21 ISO)
+def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ISO)
     'JSON' 'GENERATE' identifier FROM identifier
     [COUNT [IN] identifier]
     ![ INDICATING indicating (ALSO indicating)*
@@ -6051,7 +6051,7 @@ def jsonEncoding =
     [WITH] ENCODING (integerLiteral | identifier) [[FROM] CODEPAGE]
 end
 
-def jsonParseStatement = %except(TANDEM RM IBM<6.2 MF<21 ISO)
+def jsonParseStatement = %except(TANDEM RM IBM<6.2 MF<20 ISO)
     'JSON' 'PARSE' identifier INTO identifier
     [[WITH] 'DETAIL']
     ![ IGNORING ignoring (ALSO ignoring)*

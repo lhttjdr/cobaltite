@@ -159,7 +159,62 @@ fn lists_of_reserved_words() {
     assert_eq!(editions("01 FUNCTION-POINTER PIC X.", "CONTINUE."), ["2014"]);
     assert_eq!(editions("01 QUEUE PIC X.", "CONTINUE."), ["1985", "2002"]);
     assert_eq!(versions("IBM", "01 JSON PIC X.", "CONTINUE."), ["6.1", "6.2", "6.3", "6.4"]);
-    assert_eq!(versions("MF", "01 XML PIC X.", "CONTINUE."), ["12", "15", "16", "21"]);
+    assert_eq!(versions("MF", "01 XML PIC X.", "CONTINUE.").first().unwrap(), "12");
+}
+
+/// Micro Focus by the tables in the manuals of Server Express 4.0 and Visual COBOL 2.1 to
+/// 11.0, NetCOBOL by the appendix of the Language References of V10.2 to V12.2.
+#[test]
+fn versions_of_reserved_words() {
+    // The first version which reserves it, and the first one which no longer does.
+    let reserved = |dialect: &str, word: &str| {
+        let all: Vec<Dialect> = Dialect::from_name(dialect).unwrap().all_versions().collect();
+        let by: Vec<bool> = all.iter().map(|d| d.reserves(word).unwrap()).collect();
+        let name = |i: usize| all.get(i).map_or("", |d| d.version.unwrap());
+        let since = by.iter().position(|r| *r).unwrap_or(all.len());
+        let until = since + by[since..].iter().take_while(|r| **r).count();
+        assert!(!by[until..].contains(&true), "{word}");
+        (name(since), name(until))
+    };
+    for (words, since, until) in [
+        ("MOVE", "1", ""),
+        ("BINARY", "7", ""),
+        ("JOINING DISJOINING PREFIXING SUFFIXING", "13", ""),
+        ("BIT BOOLEAN GROUP-USAGE", "14", ""),
+        ("OBJECT-REFERENCE", "15", ""),
+        ("XML-SCHEMA", "16", ""),
+        ("DATE-AND-TIME DAY-AND-TIME", "17", ""),
+        ("ATTRIBUTE", "18", ""),
+        ("ALLOCATE FREE JSON END-JSON JSON-CODE", "19", ""),
+        ("JSON-STATUS", "20", ""),
+        ("DECLARE", "21", ""),
+        ("POINTER-32", "22", ""),
+        ("PARSE", "12", "21"),
+        ("ENCODING ATTRIBUTES NAMESPACE VALIDATING", "16", "21"),
+        ("NAME", "3", "18"),
+        ("TRANSACTION", "7", "19"),
+        // Only reserved in some contexts.
+        ("AUTO ERASE SIGNED RECURSIVE CYCLE ELEMENT INITIALIZED UNBOUNDED", "", ""),
+    ] {
+        for word in words.split(' ') {
+            assert_eq!(reserved("MF", word), (since, until), "{word}");
+        }
+    }
+    for (words, since) in [
+        ("MOVE", "10.2"),
+        ("LOCAL-STORAGE RECURSIVE", "10.4"),
+        ("ENCODING CONV CONVERSION CONV-SIZE CONV-STATUS", "11"),
+        ("COL COMP-6 COMPUTATIONAL-6", "11.1"),
+        ("END-SEND TIMEOUT", ""),
+    ] {
+        for word in words.split(' ') {
+            assert_eq!(reserved("FUJITSU", word), (since, ""), "{word}");
+        }
+    }
+    // A name in one version, not in another.
+    let source = program("01 ENCODING PIC X. 01 AUTO PIC X.", "MOVE ENCODING TO AUTO.");
+    assert_eq!(objections(&source, "MF:20"), ["ENCODING"]);
+    assert_eq!(objections(&source, "MF:22"), [""; 0]);
 }
 
 #[test]
@@ -301,7 +356,7 @@ fn editions_of_the_standard() {
 }
 
 /// From the migration guide of Enterprise COBOL 6.4, the levels of Micro Focus's
-/// reserved words, and the release notes of NetCOBOL.
+/// reserved words and its release notes, and those of NetCOBOL.
 #[test]
 fn versions_of_compilers() {
     let before = |dialect: &str, v: &str| -> Vec<String> {
@@ -328,7 +383,10 @@ fn versions_of_compilers() {
     assert_eq!(versions("IBM", "01 P USAGE POINTER-32.", "CONTINUE."), before("IBM", "6.3"));
     assert_eq!(versions("MF", "01 O OBJECT REFERENCE.", "INVOKE O 'm'."), before("MF", "11"));
     assert_eq!(versions("MF", "01 N BINARY-LONG.", "CONTINUE."), before("MF", "12"));
-    assert_eq!(versions("MF", d, "JSON PARSE A INTO N."), before("MF", "21"));
+    assert_eq!(versions("MF", d, "ALLOCATE 10 CHARACTERS RETURNING P. FREE P."), before("MF", "19"));
+    assert_eq!(versions("MF", d, "JSON GENERATE A FROM N."), before("MF", "19"));
+    assert_eq!(versions("MF", d, "JSON PARSE A INTO N."), before("MF", "20"));
+    assert_eq!(versions("MF", "01 P USAGE POINTER-32.", "CONTINUE."), before("MF", "22"));
     assert_eq!(versions("FUJITSU", "01 N PIC 9(4) COMP-6.", "CONTINUE."), before("FUJITSU", "12"));
     let says = |d: &str, data: &str, s: &str| parse(&program(data, s), d).warnings[0].text.clone();
     assert_eq!(

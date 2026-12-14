@@ -38,14 +38,14 @@ text which the grammar does not know is skipped and reported.
 | OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | ✘ |
 | **Micro Focus** | | | | | | |
 | Micro Focus COBOL | up to Net Express 5.1, Server Express (`MF:1` to `MF:12`) ⁶ | manual, in part ¹ | ◐ | ✔ | ✔ | ✘ |
-| `MF` | Net Express 5.1 with WrapPack 5, 6.0 (`MF:15`) | manual, in part ¹ | ◐ | ◐ | ✔ | ✘ |
-| | Visual COBOL, Enterprise Developer (`MF:16`, `MF:21`) | manual, in part ¹ | ◐ | ◐ | ◐ | ✘ |
+| `MF` | Net Express 5.1 with WrapPacks, 6.0 (`MF:13` to `MF:15`) | manual, in part ¹ | ◐ | ◐ | ✔ | ✘ |
+| | Visual COBOL, Enterprise Developer up to 9.0 (`MF:16` to `MF:22`) | reserved words, manual, in part ¹ | ◐ | ◐ | ◐ | ✘ |
 | ACUCOBOL-GT | 6 | manual, in part ¹ | ◐ | ✘ | ✘ | ✘ |
 | `ACU` | others | nothing | ◐ | ✘ | ✘ | ✘ |
 | RM/COBOL, `RM` | not noted ² | manual, in part ¹ | ◐ | ✘ | ✘ | ✘ |
 | **Fujitsu** | | | | | | |
 | NetCOBOL | 10.2 (`FUJITSU:10.2`) | manual ² | ✔ | ✔ | ✔ | ✘ |
-| `FUJITSU`, `FUJITSU64` | 10.4, 11, 12 (`FUJITSU:10.4` ...) | release notes | ✔ | ◐ | ◐ | ✘ |
+| `FUJITSU`, `FUJITSU64` | 10.4, 11.0, 11.1, 12 (`FUJITSU:10.4` ...) | reserved words, release notes | ✔ | ◐ | ◐ | ✘ |
 | | 13 (`FUJITSU:13`) | user's guide ² | ◐ | ◐ | ◐ | ✘ |
 | NetCOBOL for .NET | | single clauses | ✘ | ✘ | ✘ | ✘ |
 | **Hitachi** | | | | | | |
@@ -79,9 +79,9 @@ others, which store binary items in other sizes.
 added to each version. What came with an update is taken to be there from the start.
 
 ⁶ The numbers are the levels of the directive `MFLEVEL`: 10 is COBOL 3.2, 11 Net
-Express 3.0, 12 Net Express 4.0 to 5.1, 16 Visual COBOL R4 and 21 Visual COBOL 7.0.
-The table of reserved words is that of Net Express 6.0. Few of the words which came
-after level 12 are known.
+Express 3.0, 12 Net Express 4.0 to 5.1, 16 Visual COBOL R3, 19 its 3.0 and 22 its 8.0.
+All are in [dialect-versions.md](dialect-versions.md). The words of levels 23 (10.0)
+and 24 (11.0) are not known.
 
 ⁷ Those on which GnuCOBOL and the manual of IBM agree.
 

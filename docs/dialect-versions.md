@@ -11,7 +11,7 @@ what is supported in [compatibility.md](compatibility.md).
   `%only(MF GC)`, `%except(ISO<2002)`, `%only(IBM>=6.1)`. A version after a
   comparison has to be one of the list in `dialects.rs`.
 - `crates/cobaltite-grammars/words/*.txt`: reserved words. `WORD 6.1` is reserved since
-  that version, `WORD` in all. ISO has a file for each standard.
+  that version, `WORD 12 21` from 12 to before 21, `WORD` in all. ISO has a file for each standard.
 - `crates/cobaltite-parser/tests/dialects.rs`: tests, such as `versions_of_compilers`.
 - Projects: `dialect` chooses the record layouts, and `syntax` the dialect of strict
   mode if it is another one. Layouts do not depend on the version.
@@ -35,15 +35,55 @@ warns about it. A copybook counts only if it is expanded.
 | --- | --- | --- |
 | ISO | draft of the standard of 2014 with its list of changes; GnuCOBOL 3.2 with `-std=cobol85`, `2002`, `2014` | 2023: only published lists of new features, no reserved words |
 | IBM | Enterprise COBOL language references 4.2, 5.2, 6.1 to 6.4, and the migration guide of 6.4 | 5.1 only by lists of changes. What a PTF added counts as there from the start of its version |
-| Micro Focus | table of reserved words of Net Express 6.0 (`lhares01.htm`), with the level of `MFLEVEL` for each | words of levels 13, 14 and 17 to 21 |
-| Fujitsu | COBOL文法書 of NetCOBOL V10.2 (B1WD-1361-03Z0), release notes of V12 for Linux | which words came after V10.2, and all of what V13 added |
+| Micro Focus | tables of reserved and of context-sensitive words of Net Express 6.0 (`lhares01.htm`), Server Express 4.0 and Visual COBOL 2.1 to 11.0, with the level of `MFLEVEL` for each; release notes | words of levels 23 and 24 |
+| Fujitsu | COBOL文法書 of NetCOBOL V10.2 and V10.5 (B1WD-1361-03Z0, -06Z0), Language Reference of V11.0 to V12.2 (B1WD-3304-01ENZ0 to -05ENZ0, B1WD-3477-01ENZ0 to -04ENZ0), release notes of V12 for Linux and V13 for Windows | reserved words of V10.4 as a list, and those V13 added, if any |
 
-Known of NetCOBOL: `LOCAL-STORAGE` and `RECURSIVE` came with V10.4, UTF-32 with V11
-and `COMP-6` with V12.
+Known of NetCOBOL:
 
-Levels of `MFLEVEL`: 10 is COBOL 3.2, 11 Net Express 3.0, 12 Net Express 4.0 to 5.1,
-15 Net Express 5.1 with WrapPack 5 and 6.0, 16 Visual COBOL R4, 21 Visual COBOL 7.0
-(this last one by a search result only).
+- `LOCAL-STORAGE` and `RECURSIVE` came with V10.4, by the release notes (V10.5, for
+  other systems, has neither: its words are those of V10.2). V11.0 has five more words, which
+  we take to be of that version, as they go with UTF-32 and conversion of characters. The
+  list of V10.4 itself was not found.
+- `COMP-6` was only for .NET in V11.1 and came to the others with V12.0. Its list of
+  words has it, and `COL`, since V11.1. The lists of V12.0 and V12.2 are the same.
+- V13.0 added parts of words in `COPY` and `REPLACE`, groups with items which are not
+  numeric in `ADD` and `SUBTRACT CORRESPONDING`, a `TRAILING` phrase of `INSPECT`,
+  integer and numeric functions as the source of `MOVE`, `LENGTH` wherever there can be an
+  integer, `COMMAND-LINE` for `ACCEPT` and `DISPLAY`, and user-defined words and zoned
+  decimals as other compilers have them. The release notes say nothing of reserved words,
+  and the option `RSV` names no set for V12 or V13, which proves nothing: it has none for
+  the words of V11.1 either.
+
+Levels of `MFLEVEL`, by the page about that directive (called `LANGLEVEL` since 11.0):
+
+| Level | Product | Level | Product |
+| --- | --- | --- | --- |
+| 10 | COBOL 3.2 | 18 | Visual COBOL 2.2 Update 2 |
+| 11 | Net Express 3.0 | 19 | 3.0 |
+| 12 | Net Express 4.0 to 5.1 | 20 | 5.0 |
+| 13 | Net Express 5.1 with WrapPack 2 | 21 | 6.0 |
+| 14 | Net Express 6.0 | 22 | 8.0 |
+| 15 | 6.0 with service pack 1, 5.1 with WrapPack 5, Visual COBOL R1 | 23 | 10.0 |
+| 16 | Visual COBOL R3 | 24 | 11.0 |
+| 17 | Visual COBOL 2.2 Update 1 | | |
+
+There is no version for 23 and 24: the Japanese manuals of 10.0 and 11.0 name these levels, but no
+word in their tables has them.
+
+Words which Micro Focus calls context-sensitive are names elsewhere, so they are not in the
+list, though the tables up to 5.0 have them among the reserved words, too. A few became
+context-sensitive later: the table of 6.0 has moved `PARSE`, `ENCODING` and others, that of 2.3
+`NAME`. `TRANSACTION` is gone since 3.0.
+
+Where the manuals are (2026-12):
+
+- Micro Focus: `https://www.amc.rocketsoftware.co.jp/manuals/<product>/Eclipse/`, with
+  `HRLHLHARES01U005.html` (reserved words), `HRLHLHARES04.html` (context-sensitive words) and
+  `HRCDRHCDIR4E.html` (levels); products are `VC40`, `VC60`, `VC80`, `VC100`, `VC110`, `ED30` and
+  others. Changes of all versions are in "Cumulative Changes from Server Express to Visual COBOL"
+  at docs-be.rocketsoftware.com. These can be read by programs.
+- Fujitsu: `https://resources.global.fujitsu/software/manual/<number>/<edition>/`, such as
+  `b1wd-3477/04enz000/b1wd-3477-04enz0.pdf`. These, too.
 
 Worth knowing before doing more:
 
@@ -51,8 +91,12 @@ Worth knowing before doing more:
   `pdftotext -table`.
 - The table of Micro Focus gives names of SQL types (`CHAR`, `BLOB`, ...) to all
   dialects. They were left out, as they are used as names in the NIST programs.
-- The documentation of Visual COBOL at microfocus.com denies access to programs, and
-  software.fujitsu.com checks for robots. Both can be read with a browser.
+- microfocus.com and docs.rocketsoftware.com (manuals of Visual COBOL) do not want to be read
+  by programs, and software.fujitsu.com checks for robots. All can be read with a browser.
+- The columns of systems in Fujitsu's lists of words are only in the right place with
+  `pdftotext -table`. Marks in the columns of CODASYL and ANSI are not words of NetCOBOL.
+- NEWS of GnuCOBOL says that 3.2 changed the reserved words, but names none. There is a
+  Programmer's Guide of 2.2 at gnucobol.sourceforge.io/guides whose list could be compared.
 - GnuCOBOL is under the GPL: take facts from it, not its text or code.
 
 ## What was compared

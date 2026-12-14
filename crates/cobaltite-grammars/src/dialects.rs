@@ -43,18 +43,24 @@ const fn versioned(name: &'static str, title: &'static str, versions: &'static [
 pub const DIALECTS: &[Dialect] = &[
     versioned("IBM", "IBM Enterprise COBOL for z/OS", &["4.2", "5.1", "5.2", "6.1", "6.2", "6.3", "6.4"]),
     dialect("ILE", "IBM ILE COBOL"),
-    // The levels of its directive MFLEVEL: 10 is COBOL 3.2, 11 Net Express 3.0,
-    // 12 Net Express 4.0 to 5.1, 15 those with WrapPack 5, 16 Visual COBOL R4
-    // and 21 Visual COBOL 7.0.
+    // The levels of its directive MFLEVEL, by the page of that directive in the manuals
+    // of Visual COBOL 4.0 to 11.0: 10 is COBOL 3.2, 11 Net Express 3.0, 12 Net Express
+    // 4.0 to 5.1, 13 that with WrapPack 2, 14 Net Express 6.0, 15 that with service
+    // pack 1, 5.1 with WrapPack 5 and Visual COBOL R1, 16 Visual COBOL R3 to 2.2, 17 and
+    // 18 its 2.2 Update 1 and 2, 19 is 3.0, 20 is 5.0, 21 is 6.0 and 22 is 8.0. There are
+    // also 23 (10.0) and 24 (11.0), but we have no list of their words.
     versioned(
         "MF",
         "Micro Focus",
-        &["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "15", "16", "21"],
+        &[
+            "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20",
+            "21", "22",
+        ],
     ),
     dialect("GC", "GnuCOBOL"),
     dialect("ACU", "ACUCOBOL-GT"),
     dialect("RM", "RM/COBOL"),
-    versioned("FUJITSU", "Fujitsu NetCOBOL", &["10.2", "10.4", "11", "12", "13"]),
+    versioned("FUJITSU", "Fujitsu NetCOBOL", &["10.2", "10.4", "11", "11.1", "12", "13"]),
     dialect("HITACHI", "Hitachi COBOL2002"),
     dialect("TANDEM", "HP NonStop COBOL"),
     versioned("ISO", "ISO standard COBOL", &["1985", "2002", "2014", "2023"]),
@@ -126,10 +132,11 @@ impl Dialect {
     pub fn reserves(&self, word: &str) -> Option<bool> {
         // From the manuals: the Enterprise COBOL Language References 4.2 to
         // 6.4, ILE COBOL 7.3 Reference, GnuCOBOL 3.2 Programmer's Guide, the HP
-        // COBOL Manual for TNS/E, and that of NetCOBOL V10.2 (what later ones
-        // added is not known). Those of Micro Focus are from the table of Net
-        // Express 6.0, complete up to level 12, without the names of SQL types,
-        // which it gives to all dialects. Those of ISO are from a draft
+        // COBOL Manual for TNS/E, and those of NetCOBOL V10.2 to V12.2 (what V13
+        // added is not known). Those of Micro Focus are from the tables of
+        // Server Express 4.0, Net Express 6.0 and Visual COBOL 2.1 to 11.0, without
+        // the names of SQL types, which they give to all dialects, and without
+        // what they call context-sensitive. Those of ISO are from a draft
         // of 2014 and its list of changes; those of 1985 are the ones on which
         // cobc and the manual of IBM agree. Not known are those of 2023.
         let words = match self.name {
@@ -147,10 +154,14 @@ impl Dialect {
             "TANDEM" => include_str!("../words/TANDEM.txt"),
             _ => return None,
         };
-        // After a word is the version it came with, if not with the first.
+        // After a word is the version it came with, if not with the first, and then
+        // the one which no longer reserves it, if any.
+        let own = self.version.and_then(|v| self.age(v));
         Some(words.lines().any(|line| {
-            let (w, since) = line.split_once(' ').unwrap_or((line, ""));
-            w.eq_ignore_ascii_case(word) && (since.is_empty() || self.age(since) <= self.version.and_then(|v| self.age(v)))
+            let mut parts = line.split(' ');
+            parts.next().is_some_and(|w| w.eq_ignore_ascii_case(word))
+                && parts.next().is_none_or(|since| self.age(since) <= own)
+                && parts.next().is_none_or(|until| own < self.age(until))
         }))
     }
 
