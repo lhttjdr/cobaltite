@@ -44,7 +44,8 @@ fn grammars() -> Rc<Grammars> {
 /// Rows to use instead of Java's, for files where Java is wrong. Each of these
 /// differences was reviewed:
 /// * SM201A, SM206A, SM208A: REPLACING of pseudo text with parentheses, signs
-///   or literals in it, which Java never finds;
+///   or literals in it, which Java never finds, and in SM206A a word on two lines and
+///   a text with a debugging line in it;
 /// * SM202A (and the others): white space and line ends before a replacement
 ///   are kept, which Java loses;
 /// * NC216A, NC221A: in INSPECT ... REPLACING, `ALL x` after another phrase is

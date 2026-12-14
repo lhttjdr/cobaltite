@@ -6,11 +6,14 @@ use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
 
 pub(crate) fn counts(t: &TokenRef) -> bool {
-    t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_any_tag(&[Tag::COMMENT, Tag::SKIPPED]) && !t.text().trim().is_empty()
+    // The part of a literal which is on a line of its own may be blank.
+    t.has_tag(Tag::PROGRAM_TEXT_AREA)
+        && !t.has_any_tag(&[Tag::COMMENT, Tag::SKIPPED])
+        && (t.has_tag(Tag::STRING) || !t.text().trim().is_empty())
 }
 
 /// The program text of a node, with comments and runs of whitespace as
-/// single spaces. Words continued on a next line are put together.
+/// single spaces. Words and literals continued on a next line are put together.
 pub fn text_of(node: &Tree) -> String {
     join(&node.tokens_after_preprocessing())
 }
@@ -19,11 +22,30 @@ fn join(tokens: &[TokenRef]) -> String {
     let mut s = String::new();
     let mut space = false;
     let mut continued = false;
+    // The part of a literal before this, and where in the text the literal starts.
+    let mut part: Option<(&TokenRef, usize)> = None;
     for t in tokens {
         if !counts(t) {
+            // The `"-` at the end of a line: the literal ends just before it.
+            if !continued && t.has_tag(Tag::SKIPPED) && matches!(t.text(), "\"-" | "'-") {
+                part = None;
+            }
             space = true;
             continued |= t.has_tag(Tag::SKIPPED);
             continue;
+        }
+        if t.has_tag(Tag::STRING) {
+            match part.filter(|_| continued) {
+                Some((before, start)) => {
+                    if is_open(&s[start..]) {
+                        s.extend(std::iter::repeat_n(' ', spaces_after(before)));
+                    }
+                    part = Some((t, start));
+                }
+                None => part = Some((t, s.len() + usize::from(space && !continued && !s.is_empty()))),
+            }
+        } else {
+            part = None;
         }
         if space && !continued && !s.is_empty() {
             s.push(' ');
@@ -33,6 +55,24 @@ fn join(tokens: &[TokenRef]) -> String {
         s.push_str(t.text());
     }
     s
+}
+
+/// Whether the end of a literal is missing. Quotes in it are doubled.
+fn is_open(literal: &str) -> bool {
+    let quote = literal.chars().next().filter(|c| matches!(c, '"' | '\''));
+    quote.is_some_and(|q| literal.chars().filter(|c| *c == q).count() % 2 == 1)
+}
+
+/// A literal which goes on on the next line has "all spaces at the end of the
+/// continued line (through column 72)", also if the file has the line without
+/// these. In the format VARIABLE cobc 3.2 goes up to column 250.
+fn spaces_after(part: &TokenRef) -> usize {
+    let last = match () {
+        _ if part.has_tag(Tag::FIXED) => 72,
+        _ if part.has_tag(Tag::VARIABLE) => 250,
+        _ => return 0,
+    };
+    usize::try_from(last + 1 - part.end().offset_by(1).column()).unwrap_or(0)
 }
 
 /// Whether a node has its own data and procedures, such as a program.

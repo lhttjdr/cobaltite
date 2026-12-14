@@ -358,7 +358,7 @@ impl CobolParser {
         let grammars = &*self.grammars;
         let cobol = grammars.grammar_id(cobaltite_grammars::COBOL).expect("the COBOL grammar");
 
-        let source = Box::new(LOCCount::new(cobol_tokens(file, text, &self.project, &self.grammars)));
+        let source = Box::new(LOCCount::new(cobol_tokens(file, text, &self.project, &self.grammars, self.dialect)));
         let mut parse = Parse::new(grammars, source).with_units(&cobaltite_grammars::units(grammars));
         if let Some(dialect) = self.dialect {
             parse = parse.with_names(|source| dialect.names(grammars, source));

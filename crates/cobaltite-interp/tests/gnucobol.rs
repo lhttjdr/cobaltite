@@ -959,3 +959,58 @@ fn letters_with_spaces() {
     let expected = "D EDEF\n***XYZ***\nX YXYZX Y\n";
     check(data, procedure, expected, expected);
 }
+
+/// The continued line counts up to column 72, also if the file has it without the
+/// spaces at its end.
+#[test]
+fn literals_continued_on_the_next_line() {
+    let parser = CobolParser::new(ParserConfig::default()).unwrap();
+    let display = |literal: &str| {
+        let source = format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           DISPLAY {literal} \"|\".\n"
+        );
+        let padded: String = source.lines().map(|l| format!("{l:<72}\n")).collect();
+        let shown = [source, padded].map(|source| {
+            let results = parser.parse_string(&source);
+            assert!(results.valid, "{:?}\n{source}", results.errors);
+            let rules = cobaltite_semantics::Rules::of(Dialect::Ibm);
+            let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options::of(Dialect::Ibm));
+            let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { rules, utf8: true }).unwrap_or_else(|_| panic!("{source}"));
+            let mut out = Vec::new();
+            let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, described: None };
+            assert!(run_in(&programs, world).is_ok());
+            String::from_utf8(out).unwrap()
+        });
+        assert_eq!(shown[0], shown[1], "{literal}");
+        shown[0].clone()
+    };
+    let space = |n: usize| " ".repeat(n);
+    assert_eq!(display("\"a\n      -    \"b\""), format!("a{}b|\n", space(51)));
+    assert_eq!(display("\"a\"\"\n      -    \"b\""), format!("a\"{}b|\n", space(49)));
+    // Lines with nothing but a quote, or a comma.
+    assert_eq!(display("\"a\n      -    \"\n      -    \"b\""), format!("a{}b|\n", space(51 + 60)));
+    assert_eq!(display("\"a\n      -    \",\n      -    \"b\""), format!("a{},{}b|\n", space(51), space(59)));
+    // A comment and an empty line in between.
+    assert_eq!(display("\"a\n      * comment\n\n      -    \"b\""), format!("a{}b|\n", space(51)));
+    // With as much text as there is room for.
+    let full = "a".repeat(52);
+    assert_eq!(display(&format!("\"{full}\n      -    \"b\"")), format!("{full}b|\n"));
+}
+
+/// With WITH DEBUGGING MODE they would have to be executed.
+#[test]
+fn debugging_lines() {
+    let source = |mode: &str, line: &str| {
+        format!(
+            "ID DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X{mode}.\n\
+             PROCEDURE DIVISION.\n{line}\nDISPLAY 1.\n"
+        )
+    };
+    let mode = " WITH DEBUGGING MODE";
+    assert_eq!(outcome(&source("", "D DISPLAY 2."), Dialect::Ibm, b""), "1\n");
+    assert_eq!(outcome(&source(mode, "* DISPLAY 2."), Dialect::Ibm, b""), "1\n");
+    for line in ["D DISPLAY 2.", ">>D DISPLAY 2."] {
+        let refused = lowered(&source(mode, line), Dialect::Ibm).err();
+        assert_eq!(refused, Some(vec!["not supported: debugging lines in a program WITH DEBUGGING MODE".to_string()]), "{line}");
+    }
+}

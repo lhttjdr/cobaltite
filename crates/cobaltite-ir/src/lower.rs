@@ -181,6 +181,9 @@ fn program<'a>(
         errors: Vec::new(),
     });
     l.check();
+    if let Err(e) = l.check_debugging_lines() {
+        l.fail(e);
+    }
     l.order = l.program_order().unwrap_or_else(|e| {
         l.fail(e);
         None

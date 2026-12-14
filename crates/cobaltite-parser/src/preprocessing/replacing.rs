@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 use std::fmt;
 use std::rc::Rc;
 
-use cobaltite_cobol::sources::{splits_word, ReplacingPhrase, ReplacingPhrases};
+use cobaltite_cobol::sources::{is_debugging_text, splits_word, DebuggingText, ReplacingPhrase, ReplacingPhrases};
 use cobaltite_cobol::util::eq_ignore_case;
 use cobaltite_core::data::tokens;
 use cobaltite_core::sources::{ListSource, Source};
@@ -14,9 +14,10 @@ use cobaltite_core::trees::Tree;
 use cobaltite_core::{Data, Tag, Tags, Token, TokenRef};
 
 /// Builds the replacing phrases for a list of `replacementInstruction`
-/// trees (`Replacing.allPhrasesFrom`).
-pub fn all_phrases_from(definitions: &[Rc<Tree>]) -> ReplacingPhrases {
-    Rc::new(definitions.iter().map(|d| phrase_from(d)).collect())
+/// trees (`Replacing.allPhrasesFrom`). `debugging_lines` tells whether the
+/// words of these count in the text to replace.
+pub fn all_phrases_from(definitions: &[Rc<Tree>], debugging_lines: bool) -> ReplacingPhrases {
+    Rc::new(definitions.iter().map(|d| phrase_from(d, debugging_lines)).collect())
 }
 
 /// `COPY A DISJOINING B JOINING C AS PREFIX` (Fujitsu) makes `C-X` of `B-X`.
@@ -47,10 +48,10 @@ pub fn phrases_for_joining(joining: &Rc<Tree>) -> Option<ReplacingPhrases> {
     (!phrases.is_empty()).then(|| Rc::new(phrases))
 }
 
-fn phrase_from(definition: &Rc<Tree>) -> Rc<dyn ReplacingPhrase> {
+fn phrase_from(definition: &Rc<Tree>, debugging_lines: bool) -> Rc<dyn ReplacingPhrase> {
     let mode = Mode::from(definition);
     let operands = definition.children_named("replacementOperand");
-    let operand = |i: usize| ReplacingPhraseOperand::from_tree(operands.get(i).map(|t| &**t));
+    let operand = |i: usize| ReplacingPhraseOperand::from_tree(operands.get(i).map(|t| &**t), debugging_lines);
     let replacing = operand(0);
     let by = operand(1);
     // "For purposes of matching, text-1, word-1, and literal-3 are treated as
@@ -123,7 +124,7 @@ fn is_blank_text(text: &str) -> bool {
 /// library text is considered to be a single space."
 /// (`ReplacingPhrase.isConsideredSingleSpace`).
 pub fn is_considered_single_space(t: &TokenRef) -> bool {
-    if t.has_tag(Tag::COMMENT) {
+    if t.has_tag(Tag::COMMENT) && !is_debugging_text(t) {
         return true;
     }
     let text = t.text();
@@ -138,7 +139,7 @@ fn is_newline(t: &TokenRef) -> bool {
 impl ReplacingPhraseOperand {
     /// `ReplacingPhraseOperand.from(Tree)`, for a `replacementOperand`
     /// tree.
-    pub fn from_tree(operand: Option<&Tree>) -> ReplacingPhraseOperand {
+    pub fn from_tree(operand: Option<&Tree>, debugging_lines: bool) -> ReplacingPhraseOperand {
         let Some(operand) = operand else {
             return ReplacingPhraseOperand::new(None, Vec::new());
         };
@@ -148,7 +149,12 @@ impl ReplacingPhraseOperand {
             Some("cobolWord") => Some(OperandType::Word),
             _ => None,
         });
-        ReplacingPhraseOperand::new(kind, operand.tokens())
+        let mut tokens = operand.tokens();
+        if debugging_lines {
+            let mut text = DebuggingText::default();
+            tokens = tokens.into_iter().flat_map(|t| text.split(t)).collect();
+        }
+        ReplacingPhraseOperand::new(kind, tokens)
     }
 
     pub fn new(kind: Option<OperandType>, tokens: Vec<TokenRef>) -> ReplacingPhraseOperand {
@@ -239,8 +245,9 @@ impl fmt::Display for ReplacingPhraseOperand {
 // Shared matching logic (`ReplacingPhrase`)
 // ---------------------------------------------------------------------------
 
+/// Also that of debugging lines, if these count.
 fn is_program_text(t: &TokenRef) -> bool {
-    t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_any_tag(&[Tag::COMMENT, Tag::SKIPPED])
+    t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::SKIPPED)
 }
 
 /// Whether it ends a text word. What is between the two parts of a continued

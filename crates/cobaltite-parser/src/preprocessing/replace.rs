@@ -9,7 +9,7 @@ use cobaltite_cobol::util::eq_ignore_case;
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::trees::Tree;
-use cobaltite_core::Data;
+use cobaltite_core::{Data, Tag};
 
 use super::replacing::all_phrases_from;
 use super::statement::{self, Line};
@@ -22,6 +22,7 @@ pub struct Replace {
     unseen: Unseen,
     grammars: Rc<Grammars>,
     grammar: &'static str,
+    debugging_lines: bool,
     pending: VecDeque<Data>,
     handled: Vec<Rc<Tree>>,
     problems: Vec<String>,
@@ -29,12 +30,15 @@ pub struct Replace {
 
 impl Replace {
     /// `grammar` names the grammar whose `replaceStatement` rule is used.
-    pub fn new(source: Box<dyn Source>, grammars: Rc<Grammars>, grammar: &'static str) -> Replace {
+    /// `debugging_lines` tells whether the words of these count in the text to
+    /// replace.
+    pub fn new(source: Box<dyn Source>, grammars: Rc<Grammars>, grammar: &'static str, debugging_lines: bool) -> Replace {
         Replace {
             source,
             unseen: Unseen::default(),
             grammars,
             grammar,
+            debugging_lines,
             pending: VecDeque::new(),
             handled: Vec::new(),
             problems: Vec::new(),
@@ -88,7 +92,7 @@ impl Replace {
         let mut can_start_replace_here = true;
         while let Some(d) = line.front() {
             if let Data::Token(t) = d {
-                if can_start_replace_here && eq_ignore_case(t.text(), "replace") && statement::is_space(line, 1) {
+                if can_start_replace_here && !t.has_tag(Tag::COMMENT) && eq_ignore_case(t.text(), "replace") && statement::is_space(line, 1) {
                     return;
                 }
                 can_start_replace_here = statement::is_blank_text(t.text());
@@ -105,7 +109,7 @@ impl Replace {
         } else if replace.has_child("replacing") {
             let also = replace.descendant(&["replacing", "also"]).is_some();
             let instructions = statement::replacement_instructions(&replace);
-            ReplacementData::new(true, !also, all_phrases_from(&instructions))
+            ReplacementData::new(true, !also, all_phrases_from(&instructions, self.debugging_lines))
         } else {
             // Something strange is afoot, like someone messing with the
             // grammar.

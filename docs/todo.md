@@ -146,14 +146,8 @@ is at its top, and the results are in the tables next to it, in `tests/nist`. Of
 programs 321 come to their end, 74 are refused, and 1 fails only because the program
 which makes its file is refused (OBSQ4A).
 
-Wrong results, without any message, from what the parser does before parsing:
-
-- `REPLACING` does not see a word which is continued on the next line as one word, and
-  replaces its parts (SM206A, PST-TEST-006).
-- `REPLACING` does not take the words of debugging lines into account when it looks for
-  a text (SM206A, PST-TEST-009).
-- A literal which is continued by a line with only a quote loses the spaces of that line
-  (SM201A, COPY-TEST-11; also without `COPY`).
+With `GC` one test of SM206A (PST-TEST-009) fails, as it does with cobc 3.2: `REPLACING`
+does not see the words of debugging lines there.
 
 Not clear: `FUNCTION REM(3 / 2, .75)` gives 0.25 by the rules of IBM, as 3 / 2 has no
 decimals there, and the test expects 0 (IF133A). In the same way `B / 2` as an argument

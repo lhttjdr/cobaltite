@@ -11,6 +11,7 @@ use std::collections::VecDeque;
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::{Data, Tag, TokenRef};
 
+use super::debugging_lines::{as_comment, is_debugging_text};
 use super::{ReplacementData, ReplacingPhrases};
 
 /// Recognizes in-band [`ReplacementData`].
@@ -100,19 +101,31 @@ impl Replacing {
             for phrases in &self.replacements {
                 for phrase in phrases.iter() {
                     if phrase.applied_to(self.source.as_mut(), &mut self.replacement_tokens) {
+                        // "It appears on a debugging line if the first library
+                        // text word that is being replaced is specified on a
+                        // debugging line."
+                        if is_debugging_text(&leftmost) {
+                            for d in &mut self.replacement_tokens {
+                                if let Data::Token(t) = d {
+                                    *t = as_comment(t);
+                                }
+                            }
+                        }
                         continue 'replacing;
                     }
                 }
             }
 
             // No match: the leftmost text-word is copied as is. All of it, as
-            // it may consist of several tokens. (Java only copied the first,
-            // and so could replace the 1 in A-1.)
+            // it may consist of several tokens, also on several lines if it is
+            // continued. (Java only copied the first, and so could replace the
+            // 1 in A-1.)
             let first = self.source.next();
             if is_part_of_word(&leftmost) {
                 let mut before = leftmost;
                 while let Some(d) = self.source.next() {
                     match d.as_token() {
+                        Some(t) if t.has_tag(Tag::SKIPPED) => {}
                         Some(t) if is_part_of_word(t) && !splits_word(&before, t) => before = t.clone(),
                         _ => {
                             self.source.unshift(d);
@@ -131,13 +144,16 @@ impl Replacing {
 /// `'XX'-WS`, and can be replaced as such. (A prefix, as in `X"00"`, belongs
 /// to the literal.)
 pub fn splits_word(before: &TokenRef, next: &TokenRef) -> bool {
+    // Parts of a literal which is continued on the next line.
+    if before.has_tag(Tag::STRING) && next.has_tag(Tag::STRING) {
+        return false;
+    }
     let is_literal = |t: &TokenRef| t.text().starts_with(['"', '\'']);
     if is_literal(next) { before.text().ends_with('-') } else { is_literal(before) }
 }
 
 fn can_start_match(t: &TokenRef) -> bool {
-    !t.has_any_tag(&[
-        Tag::COMMENT,
+    (!t.has_tag(Tag::COMMENT) || is_debugging_text(t)) && !t.has_any_tag(&[
         Tag::WHITESPACE,
         Tag::END_OF_LINE,
         Tag::SKIPPED,
@@ -155,7 +171,10 @@ impl Source for Replacing {
     fn next(&mut self) -> Option<Data> {
         match self.unseen.pop() {
             Some(d) => Some(d),
-            None => self.nxt1(),
+            None => match self.nxt1()? {
+                Data::Token(t) if is_debugging_text(&t) => Some(Data::Token(as_comment(&t))),
+                d => Some(d),
+            },
         }
     }
 

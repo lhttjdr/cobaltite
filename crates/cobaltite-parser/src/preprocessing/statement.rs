@@ -31,11 +31,12 @@ pub(crate) fn is_blank_text(text: &str) -> bool {
     text.chars().all(|c| c <= ' ')
 }
 
-/// Is the first token from `index` on whitespace (or is there no token) ?
+/// Is the first token from `index` on whitespace or the end of the line (or is
+/// there no token) ?
 pub(crate) fn is_space(line: &Line, index: usize) -> bool {
     for d in line.iter().skip(index) {
         if let Data::Token(t) = d {
-            return t.has_tag(Tag::WHITESPACE);
+            return t.has_any_tag(&[Tag::WHITESPACE, Tag::END_OF_LINE]);
         }
     }
     true
@@ -57,7 +58,7 @@ fn at_end_of_pseudo_literal(line: &Line) -> bool {
 }
 
 fn is_dot(d: &Data) -> bool {
-    matches!(d, Data::Token(t) if t.text() == ".")
+    matches!(d, Data::Token(t) if t.text() == "." && !t.has_tag(Tag::COMMENT))
 }
 
 /// Puts `taken` back in front of `line`.

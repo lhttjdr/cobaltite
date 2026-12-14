@@ -316,9 +316,14 @@ impl ContinuationOfLines {
         shift_all_and_skip(continued_line, logical_line);
         // (Java would throw on a pending end-of-input marker here; it is
         // skipped instead.)
+        // These are blank lines and comments. The line ends must not end the
+        // literal, as they do in Java.
         while let Some(line) = self.pending_lines.pop_front() {
-            if let Some(mut line) = line {
-                logical_line.append(&mut line);
+            for mut d in line.into_iter().flatten() {
+                if let Some(t) = d.as_token().filter(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA)) {
+                    d.data = Data::Token(t.with_tags(&[Tag::SKIPPED]).without_tags(&[Tag::PROGRAM_TEXT_AREA]));
+                }
+                logical_line.push_back(d);
             }
         }
         shift_all_and_skip(skipped, logical_line);

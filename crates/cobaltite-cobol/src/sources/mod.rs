@@ -7,6 +7,7 @@
 pub mod compiler_directives;
 pub mod conditional_compilation;
 pub mod continuation_of_lines;
+pub mod debugging_lines;
 pub mod inline_comments;
 pub mod is_sql_include_named;
 pub mod loc_count;
@@ -17,6 +18,7 @@ mod source_format;
 
 pub use compiler_directives::{CompilerDirectives, DirectiveParser};
 pub use continuation_of_lines::ContinuationOfLines;
+pub use debugging_lines::{is_debugging_text, DebuggingLines, DebuggingText};
 pub use inline_comments::InlineComments;
 pub use is_sql_include_named::{locate_sql_include_file, IsSqlIncludeNamed};
 pub use loc_count::LOCCount;

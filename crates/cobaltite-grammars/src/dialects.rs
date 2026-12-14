@@ -95,6 +95,13 @@ impl Dialect {
         self.versions.iter().position(|v| *v == version)
     }
 
+    /// Whether REPLACING and REPLACE find the words of debugging lines, as they do
+    /// by the COBOL 85 standard and the manual of IBM. For GnuCOBOL (cobc 3.2)
+    /// such a line is a comment before that, unless it compiles these lines.
+    pub fn replaces_in_debugging_lines(&self) -> bool {
+        self.name != "GC"
+    }
+
     pub fn allows(&self, mark: &DialectMark) -> bool {
         mark.dialects.iter().filter_map(|d| Term::new(d)).any(|t| t.covers(self)) != mark.except
     }

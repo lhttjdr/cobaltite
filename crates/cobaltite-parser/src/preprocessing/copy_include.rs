@@ -28,6 +28,7 @@ pub struct CopyInclude {
     grammars: Rc<Grammars>,
     grammar: &'static str,
     project: Rc<dyn CobolProject>,
+    debugging_lines: bool,
     pending: VecDeque<Data>,
     handled: Vec<Rc<Tree>>,
     problems: Vec<String>,
@@ -35,12 +36,14 @@ pub struct CopyInclude {
 
 impl CopyInclude {
     /// `grammar` names the grammar whose `copyStatement` rule is used (the
-    /// COBOL grammar, in Java `project.getGrammar()`).
+    /// COBOL grammar, in Java `project.getGrammar()`). `debugging_lines` tells
+    /// whether the words of these count in the text to replace.
     pub fn new(
         source: Box<dyn Source>,
         grammars: Rc<Grammars>,
         grammar: &'static str,
         project: Rc<dyn CobolProject>,
+        debugging_lines: bool,
     ) -> CopyInclude {
         CopyInclude {
             source,
@@ -48,6 +51,7 @@ impl CopyInclude {
             grammars,
             grammar,
             project,
+            debugging_lines,
             pending: VecDeque::new(),
             handled: Vec::new(),
             problems: Vec::new(),
@@ -181,7 +185,7 @@ impl CopyInclude {
         let replacements = match copy.child_named("joining") {
             Some(joining) => phrases_for_joining(&joining),
             None if instructions.is_empty() => None,
-            None => Some(all_phrases_from(&instructions)),
+            None => Some(all_phrases_from(&instructions, self.debugging_lines)),
         };
 
         let Some(replaced) = replaced(copy) else { return false };

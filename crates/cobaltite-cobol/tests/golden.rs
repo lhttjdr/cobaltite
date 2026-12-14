@@ -104,8 +104,10 @@ fn data_dir() -> PathBuf {
     manifest_dir().join("tests").join("data")
 }
 
-/// One deliberate difference: in `areas_tabs_all` a tab goes to the next tab
-/// stop, where Java always counted a fixed number of columns for it.
+/// Two deliberate differences: in `areas_tabs_all` a tab goes to the next tab
+/// stop, where Java always counted a fixed number of columns for it. And in
+/// `missing_all` the end of a blank line within a literal is skipped, where for
+/// Java it ended the literal.
 #[test]
 fn golden_outputs_match_java() {
     let cases = std::fs::read_to_string(manifest_dir().join("../../tools/golden-cobol/cases.txt")).unwrap();

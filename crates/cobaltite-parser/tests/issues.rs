@@ -396,6 +396,77 @@ fn statements_which_can_not_be_handled_are_kept() {
 
 // -- <https://github.com/krisds/koopa/issues> ----------------------------------
 
+/// The statements of a program in fixed format, after preprocessing.
+fn statements_after(folder: &Folder, dialect: &str, procedure: &str) -> Vec<String> {
+    let config = ParserConfig {
+        preprocessing: true,
+        copybook_paths: vec![folder.path().to_path_buf()],
+        dialect: cobaltite_parser::Dialect::from_name(dialect),
+        ..Default::default()
+    };
+    let r = parse(&format!("       ID DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n{procedure}"), config);
+    assert_eq!(complaints(&r), Vec::<String>::new(), "{procedure}");
+    let is_text = |t: &&cobaltite_core::TokenRef| {
+        t.has_tag(cobaltite_core::Tag::PROGRAM_TEXT_AREA)
+            && !t.has_any_tag(&[cobaltite_core::Tag::COMMENT, cobaltite_core::Tag::SKIPPED])
+    };
+    let mut found = Vec::new();
+    fn walk(t: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+        if t.is_node_named("statement") {
+            out.push(t.clone());
+        }
+        t.children().iter().for_each(|c| walk(c, out));
+    }
+    walk(r.tree.as_ref().unwrap(), &mut found);
+    let text = |t: &Rc<Tree>| t.tokens_after_preprocessing().iter().filter(is_text).map(|t| t.text()).collect::<String>();
+    found.iter().map(|t| text(t).split_whitespace().collect::<Vec<_>>().join(" ")).filter(|t| !t.is_empty()).collect()
+}
+
+/// The name of the copybook, and what is to be replaced, can be on the next line.
+/// As cobc 3.2 does it: a continued word is replaced as a whole, or not at all.
+#[test]
+fn words_continued_on_the_next_line_are_replaced_as_one() {
+    let text = "           ADD 001\n      -        005 TO AB\n      -    CD.\n           DISPLAY \"x\n      -    \"y\".\n";
+    let folder = Folder::new("continued", &[("A.cpy", text)]);
+    for (phrases, number, name) in [
+        ("==001== BY ==3== ==005== BY ==7==\n           ==AB== BY ==X== ==CD== BY ==Y==", "001005", "ABCD"),
+        ("==001005== BY ==42== ==ABCD== BY ==XY==", "42", "XY"),
+        ("LEADING ==ABC== BY ==X-== TRAILING ==5== BY ==6==", "001006", "X-D"),
+    ] {
+        let expected = [format!("ADD {number} TO {name}"), "DISPLAY \"xy\"".to_string()];
+        let copy = format!("           COPY\n           A REPLACING\n           {phrases}.\n");
+        assert_eq!(statements_after(&folder, "IBM", &copy), expected);
+        let replace = format!("           REPLACE\n           {phrases}.\n{text}");
+        assert_eq!(statements_after(&folder, "GC", &replace), expected);
+    }
+}
+
+/// The words of debugging lines count by the manual of IBM, and not for cobc 3.2.
+#[test]
+fn replacing_in_debugging_lines() {
+    let text = "           DISPLAY \"1\".\n      D    THIS IS GARBAGE.\n           DISPLAY \"2\".\n";
+    let folder = Folder::new("debugging", &[("A.cpy", text)]);
+    let after = |dialect: &str, phrases: &str| {
+        let copy = format!("           COPY A REPLACING\n           {phrases}.\n");
+        let found = statements_after(&folder, dialect, &copy).join(" ");
+        let replace = format!("           REPLACE\n           {phrases}.\n{text}");
+        assert_eq!(statements_after(&folder, dialect, &replace).join(" "), found);
+        found
+    };
+    let (both, over, without) = ("DISPLAY \"1\" DISPLAY \"2\"", "DISPLAY 3", "DISPLAY 4");
+    let counts = "==\"1\". THIS IS GARBAGE. DISPLAY \"2\"== BY ==3==";
+    let ignored = "==\"1\". DISPLAY \"2\"== BY ==4==";
+    assert_eq!((after("IBM", counts), after("GC", counts)), (over.into(), both.into()));
+    assert_eq!((after("IBM", ignored), after("GC", ignored)), (both.into(), without.into()));
+    // What is put in stays on the debugging line if the first word is on one.
+    assert_eq!(after("IBM", "==GARBAGE. DISPLAY \"2\"== BY ==5. DISPLAY 6=="), "DISPLAY \"1\"");
+    // Only a part of the line is replaced, and the rest is still a comment.
+    assert_eq!(after("IBM", "==\"1\". THIS== BY ==7.=="), "DISPLAY 7 DISPLAY \"2\"");
+    // The text to look for can have a debugging line as well.
+    let line = "==\"1\".\n      D    THIS IS GARBAGE.\n           DISPLAY== BY ==8 ==";
+    assert_eq!(after("IBM", line), "DISPLAY 8 \"2\"");
+}
+
 fn fixed(source: &str) -> ParseResults {
     parse(source, ParserConfig::default())
 }

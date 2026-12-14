@@ -55,7 +55,7 @@ fn preprocessing_samples() {
     let mut failures = Vec::new();
     for file in &files {
         let (input, expected) = sample(file);
-        let mut source = cobaltite_parser::tokens::cobol_tokens(Some(file), &input, &project, &grammars);
+        let mut source = cobaltite_parser::tokens::cobol_tokens(Some(file), &input, &project, &grammars, None);
         let mut actual = String::new();
         while let Some(d) = source.next() {
             if let Data::Token(t) = d {

@@ -75,7 +75,7 @@ fn time(grammars: &Rc<Grammars>, name: &str, text: &str) {
         let parser = CobolParser::with_grammars(ParserConfig::default(), grammars.clone()).unwrap();
         let start = Instant::now();
         let project: Rc<dyn cobaltite_cobol::CobolProject> = Rc::new(cobaltite_cobol::StandardCobolProject::new());
-        let mut tokens = cobaltite_parser::tokens::cobol_tokens(None, text, &project, parser.grammars());
+        let mut tokens = cobaltite_parser::tokens::cobol_tokens(None, text, &project, parser.grammars(), None);
         while tokens.next().is_some() {}
         reading = reading.min(start.elapsed().as_secs_f64());
         let start = Instant::now();

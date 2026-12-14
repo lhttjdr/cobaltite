@@ -171,8 +171,7 @@ They are compared with the parameter only where it is known how they are passed:
 
 ## Executing programs
 
-`cobaltite run` refuses a program with anything which is not supported, except that
-it still does [some things](todo.md#the-cobol-85-test-suite) wrong without saying so. It follows the
+`cobaltite run` refuses a program with anything which is not supported. It follows the
 rules of `--dialect IBM`, the default, or `--dialect GC`, and refuses the other
 dialects. Those of IBM are from its manuals; those of GnuCOBOL are what cobc 3.2
 does with its default configuration. Where the two differ is listed in
@@ -188,6 +187,12 @@ the given sources is one as well, unless there is `ON EXCEPTION`.
 `SORT` always keeps the order of records and of occurrences which have the same
 keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`. If two `SORT`s of a program use
 the same work file, and only the second one has a `COLLATING SEQUENCE`, cobc uses that for both.
+
+A literal which goes on on the next line has all spaces up to column 72, also if the file does not
+have them because an editor has removed them. In the format VARIABLE it is column 250, as with cobc 3.2.
+`REPLACING` and `REPLACE` find the words of debugging lines as if the `D` were not there, by the manual of
+IBM, and for all other dialects but GnuCOBOL: for cobc 3.2 these lines are comments. Programs
+`WITH DEBUGGING MODE` are refused if they have any.
 
 Characters are in ASCII, also for IBM. So the order without a `COLLATING SEQUENCE` is that of ASCII,
 and numbers in an `ALPHABET` clause are those of ASCII characters.

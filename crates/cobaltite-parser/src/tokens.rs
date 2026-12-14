@@ -4,11 +4,14 @@
 use std::path::Path;
 use std::rc::Rc;
 
-use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, InlineComments, ProgramArea, Replacing};
+use cobaltite_cobol::sources::{
+    CompilerDirectives, ContinuationOfLines, DebuggingLines, InlineComments, ProgramArea, Replacing,
+};
 use cobaltite_cobol::{column_rule, CobolProject};
 use cobaltite_core::data::ColumnRule;
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::sources::{line_endings, LineSplitter, Source, StackOfSources, TokenSeparator};
+use cobaltite_grammars::dialects::Dialect;
 use cobaltite_grammars::tokens::directive_parser;
 
 use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
@@ -17,8 +20,12 @@ use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
 ///
 /// `LineSplitter` (on a `StackOfSources`) -> `CompilerDirectives` ->
 /// `ProgramArea` -> `TokenSeparator` -> `InlineComments` ->
-/// \[`CopyInclude` -> `SqlInclude` -> `Replacing`\] -> `ContinuationOfLines`
-/// -> \[`Replace` -> `Replacing`\]
+/// \[`CopyInclude` -> `SqlInclude`\] -> `ContinuationOfLines`
+/// -> \[`Replacing` -> `Replace` -> `Replacing`\]
+///
+/// Before each `Replacing` comes `DebuggingLines`, if the dialect wants that.
+/// (Java did the first replacing before the continuations, and so replaced parts
+/// of words which are continued on the next line.)
 ///
 /// The bracketed stages are only there when the project preprocesses the
 /// file. `file` is used for copybook lookup and as the resource name of
@@ -30,6 +37,7 @@ pub fn cobol_tokens(
     text: &str,
     project: &Rc<dyn CobolProject>,
     grammars: &Rc<Grammars>,
+    dialect: Option<Dialect>,
 ) -> Box<dyn Source> {
     let mut input_stack = StackOfSources::new();
     let splitter = match file {
@@ -53,22 +61,20 @@ pub fn cobol_tokens(
     let preprocessing = project.is_preprocessing(file);
     let grammar = cobaltite_grammars::COBOL;
 
-    let copybook_expansion: Box<dyn Source> = if preprocessing {
-        let copy = CopyInclude::new(Box::new(comments), grammars.clone(), grammar, project.clone());
-        let sql = SqlInclude::new(Box::new(copy), grammars.clone(), grammar, project.clone());
-        Box::new(Replacing::new(Box::new(sql)))
-    } else {
-        Box::new(comments)
-    };
-
-    let continuations = ContinuationOfLines::new(copybook_expansion);
-
-    if preprocessing {
-        let replace = Replace::new(Box::new(continuations), grammars.clone(), grammar);
-        Box::new(Replacing::new(Box::new(replace)))
-    } else {
-        Box::new(continuations)
+    if !preprocessing {
+        return Box::new(ContinuationOfLines::new(Box::new(comments)));
     }
+
+    let debugging_lines = dialect.is_none_or(|d| d.replaces_in_debugging_lines());
+    let replacing = |source: Box<dyn Source>| {
+        Replacing::new(if debugging_lines { Box::new(DebuggingLines::new(source)) } else { source })
+    };
+    let copy = CopyInclude::new(Box::new(comments), grammars.clone(), grammar, project.clone(), debugging_lines);
+    let sql = SqlInclude::new(Box::new(copy), grammars.clone(), grammar, project.clone());
+    let continuations = ContinuationOfLines::new(Box::new(sql));
+    let replaced = replacing(Box::new(continuations));
+    let replace = Replace::new(Box::new(replaced), grammars.clone(), grammar, debugging_lines);
+    Box::new(replacing(Box::new(replace)))
 }
 
 /// How wide characters, and tabs above all, are in a file of the project.

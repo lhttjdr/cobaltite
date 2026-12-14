@@ -4,6 +4,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_core::Tag;
 use cobaltite_runtime::{figurative_bytes, Collation, Figurative};
 use cobaltite_semantics::Definition;
 
@@ -32,7 +33,27 @@ fn says(clause: &Rc<Tree>, words: &[&str]) -> bool {
     parts(clause).iter().any(|p| matches!(p, Part::Word(w) if words.contains(&w.as_str())))
 }
 
+/// Whether there is something on a debugging line. To the parser these are
+/// comments.
+fn has_debugging_lines(unit: &Rc<Tree>) -> bool {
+    unit.tokens_after_preprocessing().windows(2).any(|w| {
+        w[0].has_tag(Tag::INDICATOR_AREA)
+            && w[0].text().ends_with(['D', 'd'])
+            && w[1].has_tag(Tag::COMMENT)
+            && !w[1].text().trim().is_empty()
+    })
+}
+
 impl Lowerer<'_> {
+    /// With WITH DEBUGGING MODE debugging lines are executed.
+    pub fn check_debugging_lines(&self) -> Result<()> {
+        let clause = self.outwards().find_map(|l| below(&l.program.node, "withDebuggingMode"));
+        match clause.filter(|_| has_debugging_lines(&self.program.node)) {
+            Some(clause) => error(&clause, "not supported: debugging lines in a program WITH DEBUGGING MODE"),
+            None => Ok(()),
+        }
+    }
+
     /// PROGRAM COLLATING SEQUENCE
     pub fn program_order(&self) -> Result<Order> {
         let Some(clause) = below(&self.program.node, "programCollatingSequenceClause") else {
