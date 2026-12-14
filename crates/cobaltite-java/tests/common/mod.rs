@@ -67,13 +67,17 @@ pub fn model(source: &str) -> cobaltite_semantics::Model {
 }
 
 pub fn model_by(source: &str, dialect: Dialect) -> cobaltite_semantics::Model {
+    model_with(source, cobaltite_semantics::Options::of(dialect))
+}
+
+pub fn model_with(source: &str, options: cobaltite_semantics::Options) -> cobaltite_semantics::Model {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, executing: true, ..Default::default() }).unwrap();
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options::of(dialect))
+    cobaltite_semantics::analyze(&results.tree.unwrap(), options)
 }
 
 pub fn options(dialect: Dialect) -> cobaltite_java::Options {

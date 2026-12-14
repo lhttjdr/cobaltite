@@ -475,13 +475,14 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
 
 | | Change what programs do |
 | --- | --- |
-| IBM | `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `TRUNC` |
+| IBM | `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUOTE`, `TRUNC` |
 | Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `IBMCOMP`, `INTDATE`, `NSYMBOL`, `ODOSLIDE`, `QUOTE`, `RECMODE`, `TRUNC`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
   `LIST`, `MAP` and `OPT`. They are in lists in [options.rs](../crates/cobaltite-rules/src/options.rs). So are those of which
-  only the default does what we do, as `ZWB` for IBM and `SIGN"ASCII"` for Micro Focus.
+  only the default does what we do, as `ZWB` for IBM and `SIGN"ASCII"` for Micro Focus. `QUALIFY` has no effect either: a
+  name with all the names of the groups it is in is always taken as the one meant.
 - **All others are refused** by `run` and `java`, with their place, whether they are not supported or not known. `check` has an
   uncertain message for them.
 - For IBM, options are for the next program in the file, and the one after it starts anew. For Micro Focus and

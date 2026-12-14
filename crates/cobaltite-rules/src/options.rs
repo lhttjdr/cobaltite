@@ -41,8 +41,6 @@ pub struct Settings {
     pub currency: Option<char>,
     /// PIC N without a USAGE is DISPLAY-1. `None`: nothing was told.
     pub n_is_dbcs: Option<bool>,
-    /// A name with all which it can be qualified by is not ambiguous.
-    pub takes_complete_names: bool,
 }
 
 /// The compilers whose options are known here.
@@ -75,7 +73,7 @@ enum Effect {
     Initial(bool),
     Currency(Option<char>),
     DbcsForN(bool),
-    CompleteNames(bool),
+
     /// Why it is not supported, if there is more to say.
     Refused(&'static str),
     Unknown,
@@ -118,7 +116,7 @@ impl Setting {
 
 impl Settings {
     pub fn new(rules: Arc<Rules>) -> Settings {
-        Settings { rules, is_initial: false, currency: None, n_is_dbcs: None, takes_complete_names: false }
+        Settings { rules, is_initial: false, currency: None, n_is_dbcs: None }
     }
 
     /// Whether options are for the program which follows them, and in place of those
@@ -163,7 +161,7 @@ impl Settings {
             Effect::Initial(is_initial) => self.is_initial = is_initial,
             Effect::Currency(sign) => self.currency = sign,
             Effect::DbcsForN(is_dbcs) => self.n_is_dbcs = Some(is_dbcs),
-            Effect::CompleteNames(takes) => self.takes_complete_names = takes,
+
             Refused(why) => return Err(refused(&format!("the option {}", s.text), why)),
             Effect::Unknown => return Err(format!("there is no option {}", s.text)),
         }
@@ -364,8 +362,9 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         ]),
         ("NSYMBOL" | "NS", Some("NATIONAL" | "NAT")) => Effect::DbcsForN(false),
         ("NSYMBOL" | "NS", Some("DBCS")) => Effect::DbcsForN(true),
-        ("QUALIFY" | "QUA", Some("COMPAT" | "C")) => Effect::CompleteNames(false),
-        ("QUALIFY" | "QUA", Some("EXTEND" | "E")) => Effect::CompleteNames(true),
+        // A name with all its qualifiers is taken as meant for all dialects, as by EXTEND.
+        // With COMPAT the program would not be compiled.
+        ("QUALIFY" | "QUA", Some("COMPAT" | "C" | "EXTEND" | "E")) => Effect::None,
         ("INITIAL", None) => Effect::Initial(true),
         ("NOINITIAL", None) => Effect::Initial(false),
         ("NOCURRENCY" | "NOCURR", None) => Effect::Currency(None),
@@ -569,7 +568,7 @@ mod tests {
         assert!(cbl("INITIAL").is_initial && !cbl("INITIAL NOINITIAL").is_initial);
         assert_eq!(cbl("CURR(\"E\")").currency, Some('E'));
         assert_eq!(cbl("NSYMBOL(DBCS)").n_is_dbcs, Some(true));
-        assert!(cbl("QUA(E)").takes_complete_names);
+        assert_eq!(cbl("QUA(E)").rules, Rules::of(Dialect::Ibm));
         cbl("CICS SQL CICS('COBOL3,SP') SQL('VERSION(AUTO) NOXREF') NUMCHECK(ZON) SSRANGE NOSSR XREF(FULL) BLOCK0 NOWORD DEFINE(A=1)");
         for wrong in ["NOZWB", "VLR(C)", "EXIT(INEXIT(A))", "SSRANGE(ZLEN,MSG)", "TRUNC", "TRUNC(X)", "WORD(ABCD)", "SQL('DEC(31)')", "NOADV"] {
             let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);

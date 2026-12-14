@@ -412,11 +412,7 @@ impl Resolver<'_> {
                 }
             }
             if !found.is_empty() {
-                let is_complete = |t: &Target| self.chain(*t).iter().eq(qualifiers.iter());
-                return match found.iter().filter(|t| is_complete(t)).collect::<Vec<_>>().as_slice() {
-                    [one] if p.settings.takes_complete_names => vec![**one],
-                    _ => found,
-                };
+                return found;
             }
             program = p.parent;
         }

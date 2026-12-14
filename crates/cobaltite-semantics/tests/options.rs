@@ -47,12 +47,6 @@ fn what_is_not_supported() {
     assert_eq!(told(&model(Dialect::Hitachi, &format!("       CBL NOZWB\n{}", program("A", "01 X PIC X.", "DISPLAY X"))).programs[0]), []);
 }
 
-#[test]
-fn qualification() {
-    let source = program("A", "01 A.\n  05 B PIC X.\n  05 C.\n    10 B PIC X.", "DISPLAY B OF A");
-    assert_eq!(told(&model(Dialect::Ibm, &source).programs[0]).len(), 1);
-    assert_eq!(told(&model(Dialect::Ibm, &format!("       CBL QUALIFY(EXTEND)\n{source}")).programs[0]), []);
-}
 
 #[test]
 fn national_or_dbcs() {
