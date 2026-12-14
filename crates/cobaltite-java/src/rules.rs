@@ -62,11 +62,6 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
     }
     for (o, at) in p.blocks.iter().flat_map(|b| &b.operations) {
         match o {
-            Operation::Write { file, advance: None, .. }
-                if p.files[*file].organization == Organization::Print && rules.writes_without_line =>
-            {
-                add(at, "WRITE without ADVANCING", "files.write-without-advancing", "same-line");
-            }
             Operation::SortBegin { .. } => {
                 let together = [
                     (rules.sorts_without_files, "sort.missing-files", ["error", "left-out"]),

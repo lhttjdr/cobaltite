@@ -204,6 +204,27 @@ fn names_in_items() {
     check_groups_by("gc-named", &[vec![text], vec![outer + inner]], &[], Dialect::GnuCobol);
 }
 
+/// WRITE without ADVANCING in a file for a printer.
+#[test]
+fn lines_of_a_printer() {
+    let select = "SELECT F ASSIGN TO '@/f#' STATUS S. SELECT V ASSIGN TO '@/v#'.";
+    let files = "FD F.\n01 R PIC X(5).\n01 R3 PIC X(3).\nFD V RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 Q PIC X(6).";
+    let data = "01 S PIC XX.\n01 L PIC 9.";
+    let start = "OPEN OUTPUT F V.";
+    let programs = [
+        "WRITE R FROM 'a'. WRITE R AFTER ADVANCING 1 LINE. WRITE R FROM 'bb'. DISPLAY S.",
+        "MOVE 'zzzzz' TO R. WRITE R3 FROM 'abc'. WRITE R FROM 'c' BEFORE ADVANCING 2 LINES. WRITE R FROM 'd'.",
+        "WRITE R FROM 'a' AFTER ADVANCING PAGE. WRITE R FROM 'b'. WRITE R FROM 'c' BEFORE PAGE. WRITE R FROM 'd'. CLOSE F. OPEN EXTEND F. WRITE R FROM 'e'.",
+        "WRITE R FROM 'a' AFTER ADVANCING 0 LINES. WRITE R FROM 'b'. CLOSE F. WRITE R FROM 'c'. DISPLAY S.",
+        "MOVE 3 TO L. WRITE Q FROM 'abcdef' AFTER ADVANCING 1 LINE. MOVE 2 TO L. WRITE Q FROM 'ghijkl'. MOVE 6 TO L. WRITE Q FROM 'mn'.",
+    ];
+    let one = |(i, p): (usize, &&str)| {
+        let procedure = format!("{start} {p} CLOSE V. STOP RUN.");
+        vec![with_files(&format!("PRINT{i}"), select, files, data, &procedure).replace('#', &i.to_string())]
+    };
+    check_groups_by("gc-printer", &programs.iter().enumerate().map(one).collect::<Vec<_>>(), &[], Dialect::GnuCobol);
+}
+
 /// Files which are not there, records which are too short, and RETURN after the
 /// end.
 #[test]
@@ -255,14 +276,6 @@ fn what_is_refused() {
     refused(source("T", numbers, "IF FUNCTION MAX(N 1.5) / M = 2 DISPLAY N."), depends);
     refused(source("T", numbers, "DISPLAY P."), "DISPLAY of P, which has decimals, by the rule run.display-comp-5 = \"as-integer\"");
     refused(source("T", "01 D COMP-2.", "MOVE 1 TO D."), "D by the rule run.floating-point = \"binary\"");
-    let file = |select: &str, records: &str, procedure: &str| {
-        with_files("T", &format!("SELECT F ASSIGN TO {select}."), &format!("FD F {records}"), "01 L PIC 99.", procedure)
-    };
-    let one = ".\n01 R PIC X(5).";
-    refused(
-        file("'F'", one, "OPEN OUTPUT F. WRITE R AFTER ADVANCING 1 LINE. WRITE R."),
-        "WRITE without ADVANCING by the rule run.files.write-without-advancing = \"same-line\"",
-    );
     let cd = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nCOMMUNICATION SECTION.\nCD O FOR OUTPUT STATUS KEY IS S.\nPROCEDURE DIVISION.\nPURGE O.";
     refused(cd.into(), "the communication module, which O is for");
 }

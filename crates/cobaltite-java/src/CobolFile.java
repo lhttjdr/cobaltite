@@ -528,6 +528,11 @@ class CobolFile {
         }
     }
 
+    /** Writes only the record, as GnuCOBOL does without ADVANCING. */
+    void writeOnLine(String record) {
+        write(record, bytes -> output.write(bytes));
+    }
+
     /** Advances by some lines, and then writes the record. */
     void writeAfter(int lines, String record) {
         write(record, bytes -> {

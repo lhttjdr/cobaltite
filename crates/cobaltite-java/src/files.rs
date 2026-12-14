@@ -438,6 +438,9 @@ impl Translator<'_> {
                         Advance::Lines(n) => format!("write{when}({}, {code})", self.integer(n)?.code),
                     }
                 }
+                Operation::Write { .. } if description.organization == Organization::Print && self.ir.rules.writes_without_line => {
+                    format!("writeOnLine({code})")
+                }
                 Operation::Write { .. } => format!("write({code})"),
                 Operation::Release { .. } => format!("add({code})"),
                 _ => format!("rewrite({code})"),
