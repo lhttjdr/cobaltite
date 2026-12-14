@@ -170,11 +170,6 @@ have more than one reason:
 | Reports | 4 |
 | Records of different lengths | 4 |
 
-With `COBALTITE_GOLDEN=full`, the test `golden` finds other syntax trees than those of
-Java for IF117A and IF402M, and that K3IOA, K3IOB, K3SNA and K3SNB, which are copybooks,
-are valid now. The sample which is checked by default does not have them. Review them, and
-add them to `tools/golden-parser/*.corrected.tsv` if they are right.
-
 ## Execute more of COBOL
 
 What `cobaltite run` does not support is in the table of

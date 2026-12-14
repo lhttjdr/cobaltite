@@ -52,9 +52,11 @@ fn grammars() -> Rc<Grammars> {
 ///   the next phrase, not a figurative constant in the one before;
 /// * IF132A, NC134A, NC139A: `(I +1)` has two subscripts or arguments, which Java
 ///   takes for one with an operator;
+/// * IF117A, IF402M: LOG10 is a name of a function, as LOG is, not any word;
+/// * K3IOA, K3IOB, K3SNA, K3SNB: copybooks which Java could not parse;
 /// * all others: text which Java skips as water is understood now. Only the
 ///   tokens' kind differs (land, not water) or the added nodes; what is valid
-///   did not change. For some invalid files only the error differs. K3SNB is a copybook which parses only in part.
+///   did not change. For some invalid files only the error differs.
 fn corrections(tsv: &str) -> String {
     let file = expected_dir().join("..").join(tsv.replace(".tsv", ".corrected.tsv"));
     std::fs::read_to_string(file).unwrap_or_default()
