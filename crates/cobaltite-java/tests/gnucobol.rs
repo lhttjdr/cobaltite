@@ -5,7 +5,7 @@
 mod common;
 
 use cobaltite_semantics::Dialect;
-use common::{check_groups_by, source, translated_together, with_files};
+use common::{check_groups_by, check_groups_with, source, translated_together, with_files};
 
 fn java(source: String) -> String {
     let classes = translated_together(&[source], Dialect::GnuCobol).unwrap();
@@ -77,6 +77,29 @@ fn data_and_texts() {
         INSPECT Y REPLACING ALL 'BC' BY 'xy' FIRST 'AB' BY 'zz' LEADING 'A' BY '1' CHARACTERS BY '-' BEFORE 'C'. DISPLAY Y.
         STOP RUN.";
     check_groups_by("gc-data", &[vec![source("DATATEXT", data, procedure)]], &[], Dialect::GnuCobol);
+}
+
+#[test]
+fn accept() {
+    let data = "01 N PIC 9(3).\n01 S PIC S9(3)V99.\n01 T PIC S9(3) SIGN TRAILING SEPARATE.\n01 P PIC S9(5)V9 COMP-3.\n01 B PIC 9(4) COMP.\n01 C PIC S9(4) COMP-5.\n01 E PIC ZZ,ZZ9.99-.\n\
+                01 X PIC X(5).\n01 J PIC X(5) JUSTIFIED RIGHT.\n01 D PIC XX/XX.\n01 G.\n 05 K PIC 9.\n 05 V PIC X OCCURS 0 TO 5 DEPENDING ON K.\n01 H.\n 05 HN PIC 99.\n 05 HX PIC X(3).";
+    let typed = ["1,234.567", "  -12.5 ", "+7", "", "- 3.25", ".5", "00012345678", "abcdefgh", "ab", "12345"];
+    let items = ["N", "S", "T", "P", "B", "C", "E", "X", "J", "D", "X(2:3)"];
+    let mut groups = Vec::new();
+    for (i, item) in items.iter().enumerate() {
+        let shown = item.split('(').next().unwrap();
+        // Characters end the program if this is a number.
+        let count = if i < 7 { 7 } else { typed.len() + 2 };
+        groups.push(vec![source(&format!("TYPED{i}"), data, &format!("MOVE 'vwxyz' TO X. PERFORM {count} TIMES ACCEPT {item} DISPLAY {shown} '|' END-PERFORM. STOP RUN."))]);
+    }
+    groups.push(vec![source("TYPEDN", data, "PERFORM 9 TIMES ACCEPT B END-PERFORM. DISPLAY 'NO'.")]);
+    groups.push(vec![source("TYPEDG", data, "MOVE '5-----' TO G. PERFORM 8 TIMES ACCEPT X END-PERFORM. ACCEPT X. ACCEPT H. DISPLAY HN HX. MOVE 2 TO K. ACCEPT G. MOVE 5 TO K. DISPLAY G. STOP RUN.")]);
+    check_groups_with("gc-accept", &groups, &[], Dialect::GnuCobol, &(typed.join("\n") + "\n"));
+    let ends = ["1.2.3", "--1", "-", "1x", "123456789012345678901234567890123456789"];
+    for (i, line) in ends.iter().enumerate() {
+        let one = source(&format!("WRONG{i}"), data, "DISPLAY 'A'. ACCEPT P. DISPLAY 'NO'.");
+        check_groups_with(&format!("gc-accept-{i}"), &[vec![one]], &[], Dialect::GnuCobol, line);
+    }
 }
 
 /// Their names are the same only if their case is.
@@ -212,7 +235,6 @@ fn what_is_refused() {
     refused(source("T", numbers, "COMPUTE N = FUNCTION NUMVAL('1.5') / M * 4."), depends);
     refused(source("T", numbers, "IF FUNCTION MAX(N 1.5) / M = 2 DISPLAY N."), depends);
     refused(source("T", numbers, "DISPLAY P."), "DISPLAY of P, which has decimals, by the rule run.display-comp-5 = \"as-integer\"");
-    refused(source("T", numbers, "ACCEPT N."), "ACCEPT from the console by the rule run.accept = \"numbers\"");
     refused(source("T", "01 D COMP-2.", "MOVE 1 TO D."), "D by the rule run.floating-point = \"binary\"");
     let file = |select: &str, records: &str, procedure: &str| {
         with_files("T", &format!("SELECT F ASSIGN TO {select}."), &format!("FD F {records}"), "01 PATH PIC X(8).\n01 L PIC 99.", procedure)

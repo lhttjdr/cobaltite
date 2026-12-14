@@ -93,10 +93,10 @@ pub fn translated_together(sources: &[String], dialect: Dialect) -> Result<Vec<C
 }
 
 /// What the interpreter displays, and "FAILED" if the program does.
-fn interpreted(sources: &[String], dialect: Dialect) -> String {
+fn interpreted(sources: &[String], dialect: Dialect, input: &str) -> String {
     let programs = cobaltite_ir::join(sources.iter().map(|s| cobaltite_ir::lower(&model_by(s, dialect), options(dialect)).unwrap()).collect());
     let mut out = Vec::new();
-    let world = cobaltite_interp::World { input: &mut INPUT.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), debugging: false, mcs: None, described: None };
+    let world = cobaltite_interp::World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), debugging: false, mcs: None, described: None };
     let result = cobaltite_interp::run_in(&programs, world);
     let mut text: String = out.into_iter().map(char::from).collect();
     if result.is_err() {
@@ -136,6 +136,12 @@ pub fn check_groups(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[
 
 /// The same by the rules of a compiler.
 pub fn check_groups_by(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])], dialect: Dialect) {
+    check_groups_with(what, groups, files_there, dialect, INPUT);
+}
+
+/// The same with something else for ACCEPT.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn check_groups_with(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])], dialect: Dialect, input: &str) {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
     let data = ["cobol", "java"].map(|n| folder.join(n));
     for d in &data {
@@ -164,8 +170,8 @@ pub fn check_groups_by(what: &str, groups: &[Vec<String>], files_there: &[(&str,
         files.push(format!("{}.java", c.name));
         std::fs::write(folder.join(files.last().unwrap()), &c.source).unwrap();
     }
-    let input = INPUT.replace('\r', "\\r").replace('\n', "\\n");
-    std::fs::write(folder.join(&files[0]), RUNNER.replace("@INPUT", &input)).unwrap();
+    let typed = input.replace('\r', "\\r").replace('\n', "\\n");
+    std::fs::write(folder.join(&files[0]), RUNNER.replace("@INPUT", &typed)).unwrap();
     for (c, s) in classes.iter().zip(&sources) {
         std::fs::write(folder.join(format!("{}.cbl", c.name)), s).unwrap();
         files.push(format!("{}.java", c.name));
@@ -191,7 +197,7 @@ pub fn check_groups_by(what: &str, groups: &[Vec<String>], files_there: &[(&str,
     for (c, g) in classes.iter().zip(groups) {
         let start = format!("=== {}\n", c.name);
         let theirs = out.split_once(&start).unwrap().1.split_once("\n=== end\n").unwrap().0;
-        let ours = interpreted(&g.iter().map(|s| with_folder(s, 0)).collect::<Vec<_>>(), dialect);
+        let ours = interpreted(&g.iter().map(|s| with_folder(s, 0)).collect::<Vec<_>>(), dialect, input);
         // Here the interpreter does as Enterprise COBOL, and Java as GnuCOBOL.
         if ours != theirs && c.notes.iter().any(|n| n.text == cobaltite_java::AGAIN) {
             match with_cobc(&folder, &c.name) {

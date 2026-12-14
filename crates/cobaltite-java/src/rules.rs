@@ -80,9 +80,6 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
                     add(at, "SORT", key, value);
                 }
             }
-            Operation::Accept { from: ir::Input::Line, .. } if rules.accepts_numbers => {
-                add(at, "ACCEPT from the console", "accept", "numbers");
-            }
             _ => {}
         }
     }
