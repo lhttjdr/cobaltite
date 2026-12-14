@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_runtime::{Number, Repr};
 use cobaltite_semantics::{Definition, Outcome, Target};
 
 use crate::conditions::relation;
@@ -27,8 +28,9 @@ pub(crate) fn wrong_files<'a>(blocks: &[Block], files: impl Fn(FileId) -> Option
         let Some(f) = files(*file) else { continue };
         let text = match (f.organization, mode) {
             (Organization::Print, _) if matches!(operation, Operation::SortGiving { .. }) => {
-                "GIVING for a file which is written with ADVANCING"
+                if f.linage.is_some() { "GIVING for a file with LINAGE" } else { "GIVING for a file which is written with ADVANCING" }
             }
+            (Organization::Print, OpenMode::Input | OpenMode::Both) if f.linage.is_some() => "reading a file with LINAGE",
             (Organization::Print, OpenMode::Input | OpenMode::Both) => "reading a file which is written with ADVANCING",
             (Organization::Lines, OpenMode::Both) => "I-O for a file which is LINE SEQUENTIAL",
             _ if *mode == OpenMode::Extend && f.keyed.as_ref().is_some_and(|k| k.access != Access::Sequential) => {
@@ -46,15 +48,93 @@ fn has_duplicates(key: &Tree) -> bool {
     text.ends_with(" DUPLICATES") && !text.ends_with(" NO DUPLICATES")
 }
 
+/// How many characters the RECORD clause says that records have.
+fn record_lengths(clause: &Tree) -> Vec<usize> {
+    let text = upper(clause);
+    let before = text.split(" DEPENDING ").next().unwrap_or_default();
+    before.split(' ').filter_map(|w| w.parse().ok()).collect()
+}
+
 impl Lowerer<'_> {
+    /// The length of the longest record as the RECORD clause has it, which can be
+    /// more than any record description has. 0 if it has none.
+    pub fn longest_by_clause(&self, file: FileId) -> usize {
+        let description = self.program.files[file].description.as_ref();
+        let clause = description.and_then(|d| d.child_named("recordClause"));
+        clause.and_then(|c| record_lengths(&c).last().copied()).unwrap_or(0)
+    }
+
     pub fn describe_files(&mut self) {
         for i in 0..self.program.files.len() {
-            let file = self.describe_file(i).map_err(|e| self.fail(e)).ok();
+            let file = self.describe_linage(i).and_then(|linage| self.describe_file(i, linage));
+            let mut file = file.map_err(|e| self.fail(e)).ok();
+            if let Some(f) = file.as_mut().filter(|f| f.smallest != f.record.size && !f.is_for_sort && self.rules.keeps_rest_of_area) {
+                f.length_read = Some(self.counter("(length of the record)", 9));
+            }
             self.files.push(file);
         }
     }
 
-    fn describe_file(&self, id: FileId) -> Result<File> {
+    fn describe_linage(&mut self, id: FileId) -> Result<Option<Linage>> {
+        let description = self.program.files[id].description.as_ref();
+        let Some(clause) = description.and_then(|d| d.child_named("linageClause")) else { return Ok(None) };
+        let number = |l: &Self, n: &Rc<Tree>| match n.name().unwrap_or_default() {
+            "dataName" => Ok(Expression::Item(l.number_of_bytes(n)?)),
+            _ => as_number(l.value(n)?, n),
+        };
+        let Some(first) = nodes(&clause).into_iter().next() else { return unsupported(&clause) };
+        let lines = number(self, &first)?;
+        let phrase = |name: &str| clause.child_named(name).map(|p| number(self, &only(&p)?)).transpose();
+        let (footing, top, bottom) = (phrase("footingClause")?, phrase("linesAtTopClause")?, phrase("linesAtBottomClause")?);
+        let zero = || Expression::Number(Decimal::ZERO);
+        let counter = match &lines {
+            _ if self.rules.pages_have_whole_lines => {
+                let number = Number { repr: Repr::Integer, signed: false, ..Number::counter(10) };
+                Place { kind: Rc::new(Kind::Number(number)), ..self.counter("LINAGE-COUNTER", 10) }
+            }
+            Expression::Item(p) => {
+                let place = self.temporary("LINAGE-COUNTER", p.size);
+                Place { kind: p.kind.clone(), ..place }
+            }
+            _ => {
+                let place = self.counter("LINAGE-COUNTER", text_of(&first).trim().len() as u32);
+                let Kind::Number(n) = *place.kind else { unreachable!("is a counter") };
+                Place { kind: Rc::new(Kind::Number(Number { repr: Repr::Binary, signed: false, ..n })), ..place }
+            }
+        };
+        Ok(Some(Linage { lines, footing, top: top.unwrap_or_else(zero), bottom: bottom.unwrap_or_else(zero), counter }))
+    }
+
+    /// LINAGE-COUNTER, of the file whose name it has, or else of the only one.
+    pub fn linage_counter(&self, node: &Rc<Tree>) -> Result<Place> {
+        let file = match node.child_named("fileName") {
+            Some(name) => match self.resolved(&name)? {
+                Some(Target { program, definition: Definition::File(i) }) => Some((program, i)),
+                _ => return error(&name, format!("{} is not a file", upper(&name))),
+            },
+            None => {
+                let has_it = |l: &Self, i: &FileId| {
+                    let f = l.program.files[*i].description.as_ref();
+                    let is_seen = l.id == self.id || f.is_some_and(|d| d.has_child("globalClause"));
+                    is_seen && f.is_some_and(|d| d.has_child("linageClause"))
+                };
+                let all = |l: &Self| (0..l.program.files.len()).filter(|i| has_it(l, i)).map(|i| (l.id, i)).collect::<Vec<_>>();
+                match self.outwards().map(all).find(|f| !f.is_empty()).as_deref() {
+                    Some(&[one]) => Some(one),
+                    Some(_) => return error(node, "LINAGE-COUNTER needs the name of a file here, as several have LINAGE"),
+                    None => None,
+                }
+            }
+        };
+        let place = file.and_then(|(program, i)| {
+            let (up, l) = self.around(program)?;
+            let linage = l.files.get(i)?.as_ref()?.linage.as_ref()?;
+            Some(self.seen(linage.counter.clone(), up))
+        });
+        place.map_or_else(|| error(node, "there is no LINAGE for this LINAGE-COUNTER"), Ok)
+    }
+
+    fn describe_file(&self, id: FileId, linage: Option<Linage>) -> Result<File> {
         let file = &self.program.files[id];
         let name = &file.name;
         let (Some(select), Some(description)) = (&file.select, &file.description) else {
@@ -96,55 +176,78 @@ impl Lowerer<'_> {
         }
         let Some(assigned) = assigned else { return error(select, format!("{name} is not assigned to anything")) };
         let records = file.records.iter().map(|&r| self.record(r, &file.name_node)).collect::<Result<Vec<_>>>()?;
-        let shortest = |p: &Place| p.size - p.cut.as_ref().map_or(0, |c| c.max as usize * c.stride);
-        let mut smallest = records.iter().map(shortest).min().unwrap_or(0);
+        let shortest = |p: &Place| p.size - p.cut.as_ref().map_or(0, |c| (c.max - c.min) as usize * c.stride);
+        let shortest = records.iter().map(shortest).min().unwrap_or(0);
+        let mut smallest = shortest;
         let largest = records.iter().map(|p| p.size).max().unwrap_or(0);
         let Some(record) = records.into_iter().next() else {
             return error(description, format!("{name} has no records"));
         };
         let kind = Rc::new(Kind::Text);
-        let record = Place { name: name.clone(), size: largest, kind, cut: None, item: None, ..record };
+        let mut record = Place { name: name.clone(), size: largest, kind, cut: None, item: None, ..record };
         // Each has its own length if the records say so, or a clause does.
         let (mut varies, mut says_fixed, mut length) = (smallest != largest, false, None);
+        let (mut says_varying, mut fixed_by_clause) = (false, false);
         for c in nodes(description) {
             match c.name().unwrap_or_default() {
                 "fileName" | "globalClause" | "blockContainsClause" | "labelRecords" | "dataRecords" => {}
                 "externalClause" if !file.is_sort_file && nodes(&c).is_empty() => {}
+                "linageClause" if !file.is_sort_file => {}
+                // GnuCOBOL goes by the lengths.
+                "recordingMode" if self.rules.takes_longest_record => {}
                 "recordingMode" => match upper(&c).split(' ').next_back() {
                     Some("F" | "FIXED") => says_fixed = true,
-                    Some("V" | "VARIABLE") => varies = true,
+                    Some("V" | "VARIABLE") => says_varying = true,
                     _ => return unsupported(&c),
                 },
                 "recordClause" => {
-                    let text = upper(&c);
-                    let before = text.split(" DEPENDING ").next().unwrap_or_default();
-                    let numbers: Vec<usize> = before.split(' ').filter_map(|w| w.parse().ok()).collect();
-                    varies |= text.contains("VARYING") || numbers.len() > 1;
+                    let says_varying = upper(&c).contains("VARYING");
+                    let numbers = record_lengths(&c);
+                    let adapts = self.rules.takes_longest_record;
                     let fits = match numbers[..] {
                         [] => true,
                         // With 0 the length is found elsewhere, such as in the JCL.
-                        [n] if !text.contains("VARYING") => n == 0 || n == record.size,
-                        [n] => n <= smallest,
-                        [a, b] => a <= smallest && b == record.size,
+                        [n] if !says_varying => n == 0 || adapts || n >= largest,
+                        [n] => adapts || n <= smallest,
+                        [a, b] if adapts => a < b,
+                        [a, b] if says_varying => a <= smallest && b >= largest,
+                        [a, b] => a <= smallest && b == largest,
                         _ => false,
                     };
                     if !fits {
-                        return error(&c, format!("the records of {name} have from {smallest} to {} bytes", record.size));
+                        return error(&c, format!("the records of {name} have from {smallest} to {largest} bytes"));
                     }
-                    if let (true, Some(&n)) = (varies, numbers.first()) {
-                        smallest = n;
+                    match numbers[..] {
+                        [n] if !says_varying => {
+                            record.size = largest.max(n);
+                            fixed_by_clause = n > 0 && !adapts;
+                        }
+                        [_, b] => {
+                            record.size = largest.max(b);
+                            // For IBM TO only tells what is known anyway.
+                            varies |= says_varying;
+                        }
+                        _ => varies = true,
+                    }
+                    if let (true, Some(&n)) = (adapts || varies, numbers.first().filter(|_| says_varying || numbers.len() > 1)) {
+                        smallest = smallest.min(n);
                     }
                     let varying = c.child_named("recordIsVaryingClause").and_then(|v| v.child_named("fileName"));
                     if let Some(on) = varying {
                         length = Some(self.number_of_bytes(&on)?);
-                        // Any length can be written then.
-                        smallest = if numbers.is_empty() { 0 } else { smallest };
                     }
                 }
                 _ => return unsupported(&c),
             }
         }
-        if varies && organization == Organization::Fixed {
+        if self.rules.takes_longest_record {
+            varies = record.size != smallest;
+        }
+        // All have the length of the clause, also if the program describes less.
+        if fixed_by_clause && !says_varying && organization == Organization::Fixed {
+            (varies, smallest) = (false, record.size);
+        }
+        if (varies || says_varying) && organization == Organization::Fixed {
             if says_fixed {
                 return error(description, format!("not supported: the records of {name} have different lengths"));
             }
@@ -166,7 +269,7 @@ impl Lowerer<'_> {
             }
             let key = self.place(&node)?;
             match self.within(&key, &record) {
-                Some(place) if place.end <= smallest => Ok(Key { place, duplicates }),
+                Some(place) if place.end <= smallest.min(shortest) => Ok(Key { place, duplicates }),
                 Some(_) => error(&node, format!("{} is not in all records of {name}", key.name)),
                 None => error(&node, format!("{} is not in the records of {name}", key.name)),
             }
@@ -177,6 +280,16 @@ impl Lowerer<'_> {
             return unsupported(select);
         }
         let external = self.external_name(id);
+        if linage.is_some() {
+            let is_lines = organization == Organization::Lines && !self.rules.pages_have_whole_lines;
+            if keyed.is_some() || is_lines {
+                return error(description, format!("LINAGE is not possible for {name}, as it is not a sequential file"));
+            }
+            if external.is_some() {
+                return error(description, format!("not supported: LINAGE for the EXTERNAL file {name}"));
+            }
+            organization = Organization::Print;
+        }
         // IBM wants this for the RELATIVE KEY. For the others it is not known which
         // of the items counts, or it is that of the program which was first.
         let number = keyed.as_ref().and_then(|k| k.number.as_ref());
@@ -190,7 +303,7 @@ impl Lowerer<'_> {
         let declaratives = Vec::new();
         let shares_record = self.shares_record(id);
         let name = name.clone();
-        Ok(File { name, outer: None, external, is_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, status, declaratives })
+        Ok(File { name, outer: None, external, is_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -412,6 +525,15 @@ impl Lowerer<'_> {
         if let Some((to, node)) = into {
             let (program, description) = self.described(file);
             let from = match (description.records.as_slice(), &self.files[file]) {
+                // Only what was read.
+                (_, Some(File { record, length_read: Some(length), .. })) => {
+                    let (count, max) = (Expression::Item(length.clone()), record.size as u64);
+                    Place { cut: Some(Box::new(Cut { count, max, min: 0, stride: 1, is_inside: false })), ..record.clone() }
+                }
+                // What was read can be more than is described.
+                (&[one], Some(f)) if self.around(program).is_some_and(|(_, l)| {
+                    l.program.items[one].layout.is_some_and(|l| (l.total() as usize) < f.record.size)
+                }) => f.record.clone(),
                 (&[one], _) => self.place_in(Some(Target { program, definition: Definition::Item(one) }), &node, Vec::new())?,
                 (_, Some(f)) => f.record.clone(),
                 // That is an error already.
@@ -567,7 +689,7 @@ impl Lowerer<'_> {
                     _ => return unsupported(s),
                 },
                 Part::Node(n) => match n.name().unwrap_or_default() {
-                    "recordName" | "invalidKey" | "notInvalidKey" | "end" => {}
+                    "recordName" | "invalidKey" | "notInvalidKey" | "atEndOfPage" | "notAtEndOfPage" | "end" => {}
                     "identifier" | "literal" if before.is_none() => from = Some(n),
                     "identifier" | "mnemonicName" | "integer" | "zero" if before.is_some() => {
                         advance = Some(match self.channel(&n)? {
@@ -584,6 +706,13 @@ impl Lowerer<'_> {
         }
         let (file, record) = self.record_of(s, from, false)?;
         let handled = self.handles_key(file, s)?;
+        let has_page = s.has_child("atEndOfPage") || s.has_child("notAtEndOfPage");
+        if let (true, Some(f)) = (has_page, &self.files[file]) {
+            // For GnuCOBOL a page without LINAGE has no end.
+            if f.keyed.is_some() || f.linage.is_none() && !self.rules.pages_have_whole_lines {
+                return error(s, format!("END-OF-PAGE is not possible for {}, as it has no LINAGE", f.name));
+            }
+        }
         if let (Some(_), Some(f)) = (&advance, &mut self.files[file]) {
             if f.organization == Organization::Lines {
                 return error(s, "not supported: ADVANCING for a file which is LINE SEQUENTIAL");
@@ -594,6 +723,12 @@ impl Lowerer<'_> {
             f.organization = Organization::Print;
         }
         self.add(Operation::Write { file, record, advance, before: before == Some(true), handled }, s);
+        if has_page {
+            let done = self.declare(file, s);
+            self.either(s, "atEndOfPage", "notAtEndOfPage", context)?;
+            self.declared(done, s);
+            return Ok(());
+        }
         self.either_key(file, s, context)
     }
 

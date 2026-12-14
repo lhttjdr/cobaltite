@@ -98,6 +98,7 @@ impl<'a> Lowerer<'a> {
             };
             let Some(file) = file.filter(|&f| !self.outer_files.contains(&(t.program, f))) else { continue };
             let see = |p: Place| seen_from(p, up);
+            let seen = |e: Expression| if let Expression::Item(p) = e { Expression::Item(see(p)) } else { e };
             let seen = l.files[file].clone().map(|f| File {
                 outer: Some((up, file)),
                 assigned: match f.assigned {
@@ -106,7 +107,15 @@ impl<'a> Lowerer<'a> {
                 },
                 record: see(f.record),
                 length: f.length.map(see),
+                length_read: f.length_read.map(see),
                 status: f.status.map(see),
+                linage: f.linage.map(|l| Linage {
+                    lines: seen(l.lines),
+                    footing: l.footing.map(seen),
+                    top: seen(l.top),
+                    bottom: seen(l.bottom),
+                    counter: see(l.counter),
+                }),
                 keyed: f.keyed.map(|k| Keyed { number: k.number.map(see), ..k }),
                 ..f
             });

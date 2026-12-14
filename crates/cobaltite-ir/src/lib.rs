@@ -125,13 +125,30 @@ pub struct File {
     pub record: Place,
     /// SAME RECORD AREA: there is another file with its records at this place.
     pub shares_record: bool,
-    /// The length of the shortest.
+    /// The length of the shortest. A record of the program can have less: if all
+    /// have this length, what comes after it in the area belongs to it as well.
     pub smallest: usize,
     /// Gets the length of a record, and gives it.
     pub length: Option<Place>,
+    /// Gets the length of a record which was read, for INTO. Only if the rest of
+    /// the area is not cleared, see [`Rules::keeps_rest_of_area`].
+    pub length_read: Option<Place>,
     pub status: Option<Place>,
+    pub linage: Option<Linage>,
     /// Those which can be for it. The first one for its mode is taken.
     pub declaratives: Vec<Declarative>,
+}
+
+/// LINAGE: what can be written on a page, all numbers of lines.
+#[derive(Clone, Debug)]
+pub struct Linage {
+    pub lines: Expression,
+    /// Where the footing starts.
+    pub footing: Option<Expression>,
+    pub top: Expression,
+    pub bottom: Expression,
+    /// LINAGE-COUNTER
+    pub counter: Place,
 }
 
 /// USE AFTER ERROR: what is performed if there is an error for which the
@@ -617,6 +634,8 @@ pub struct Place {
 pub struct Cut {
     pub count: Expression,
     pub max: u64,
+    /// As OCCURS says, which is not looked at when the length is found.
+    pub min: u64,
     pub stride: usize,
     /// The count is in the group itself.
     pub is_inside: bool,
@@ -694,7 +713,7 @@ pub enum Condition {
     Switch(u8, bool),
     /// Whether the last [`Operation`] which can fail did so, in the way which
     /// the statement has a phrase for: a size error, an overflow, the end of
-    /// the file, or an invalid key.
+    /// the file, an invalid key, or the end of the page.
     Failed,
     /// After a READ: not the same as not failed, as there can be errors.
     Succeeded,

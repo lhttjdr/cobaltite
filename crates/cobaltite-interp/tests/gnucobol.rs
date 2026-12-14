@@ -1323,3 +1323,136 @@ fn classes_of_characters() {
         assert_eq!(lowered(&with_names(names, data, "IF A IS C DISPLAY 'A'."), Dialect::Ibm).unwrap_err(), [why]);
     }
 }
+
+/// A file F with this description and SELECT, and what is in it after the
+/// program, with `/` for the end of a line. `!` displays the FILE STATUS.
+fn with_file(name: &str, (kind, fd): (&str, &str), procedure: &str, dialect: Dialect) -> (String, String) {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-{name}-{dialect:?}", std::process::id()));
+    let _ = std::fs::remove_file(&file);
+    let text = with_file_text(&file.display().to_string(), kind, fd, procedure);
+    let shown = outcome(&text, dialect, b"").replace('\n', " ");
+    let bytes = std::fs::read(&file).unwrap_or_default();
+    let _ = std::fs::remove_file(&file);
+    (shown, String::from_utf8(bytes).unwrap().replace('\n', "/"))
+}
+
+fn with_file_text(file: &str, kind: &str, fd: &str, procedure: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT F ASSIGN TO '{file}' {kind} STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F {fd}\n\
+         WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 N PIC 99 VALUE 3.\n01 W PIC X(9).\nPROCEDURE DIVISION.\n{procedure}"
+    )
+    .replace('!', " DISPLAY S ")
+}
+
+#[test]
+fn logical_pages() {
+    let check = |fd: &str, procedure: &str, shown: &str, gnucobol: &str, ibm: &str| {
+        let fd = format!("{fd}.\n01 R PIC X(2).");
+        for (dialect, file) in [(Dialect::GnuCobol, gnucobol), (Dialect::Ibm, ibm)] {
+            // How many digits LINAGE-COUNTER has is another matter.
+            let procedure = procedure.replace("SHOW", "MOVE LINAGE-COUNTER TO N DISPLAY N");
+            let expected = (shown.to_string(), file.to_string());
+            assert_eq!(with_file("pages", ("", &fd), &procedure, dialect), expected, "{fd} {procedure}");
+        }
+    };
+    let eop = "AT END-OF-PAGE DISPLAY 'E' NOT AT EOP DISPLAY 'N' END-WRITE SHOW";
+    // The footing starts at line 3. What does not fit goes to the next page.
+    let lines = format!(
+        "OPEN OUTPUT F SHOW WRITE R FROM 'a' BEFORE 1 LINE {eop} WRITE R FROM 'b' AFTER ADVANCING 1 LINE {eop}\n\
+         WRITE R FROM 'c' BEFORE 2 LINES {eop} WRITE R FROM 'd' AFTER PAGE {eop} CLOSE F."
+    );
+    check("LINAGE IS 3 LINES WITH FOOTING AT 3 LINES AT TOP 1 LINES AT BOTTOM 2", &lines, "01 N 02 E 03 E 01 N 01 ", "/a/b/c/////////d/", "/a //b c //////////d /");
+    // Without a footing only the end of the page counts.
+    let plain = format!("OPEN OUTPUT F WRITE R FROM 'a' {eop} WRITE R FROM 'b' {eop} WRITE R FROM 'c' CLOSE F.");
+    check("LINAGE 2", &plain, "N 02 E 01 ", "a/b/c/", "/a /b /c /");
+    // The values of items count for the next page.
+    let items = format!("OPEN OUTPUT F MOVE 1 TO N WRITE R FROM 'a' BEFORE PAGE {eop} CLOSE F.");
+    let items = items.replace("SHOW", "IF LINAGE-COUNTER OF F = 1 DISPLAY 'ONE' END-IF MOVE LINAGE-COUNTER TO W DISPLAY W(1:1)");
+    let (shown, _) = with_file("pages-items", ("", "LINAGE N.\n01 R PIC X(2)."), &items, Dialect::GnuCobol);
+    assert_eq!(shown, "N ONE 0 ");
+
+    let of = |linage: &str, procedure: &str, dialect| with_file("pages-wrong", ("", &format!("LINAGE {linage}.\n01 R PIC X(2).")), procedure, dialect);
+    // No page has so many lines.
+    let wrong = "OPEN OUTPUT F! WRITE R FROM 'a'! CLOSE F! .";
+    assert_eq!(of("2 FOOTING 3", wrong, Dialect::GnuCobol), ("57 30 00 ".into(), String::new()));
+    assert_eq!(of("2 FOOTING 3", wrong, Dialect::Ibm).0, "the numbers of lines for the LINAGE of F are not valid");
+    let later = "OPEN OUTPUT F! MOVE 0 TO N WRITE R FROM 'a' BEFORE 3! WRITE R FROM 'b' BEFORE 1! WRITE R FROM 'c' AFTER 1! CLOSE F! .";
+    assert_eq!(of("N TOP 1", later, Dialect::GnuCobol), ("00 57 57 57 00 ".into(), "/a///b/".into()));
+    // Control characters are not for lines.
+    let control = "OPEN OUTPUT F MOVE LOW-VALUES TO R WRITE R BEFORE 1! WRITE R AFTER 2! CLOSE F.";
+    assert_eq!(of("3", control, Dialect::GnuCobol), ("71 71 ".into(), "/".into()));
+
+    // Programs in the one which has the file see its LINAGE-COUNTER, too.
+    let nested = "OPEN OUTPUT F CALL 'I' IF LINAGE-COUNTER = 2 DISPLAY 'TWO' END-IF CLOSE F STOP RUN.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. I.\nPROCEDURE DIVISION.\nWRITE R FROM 'i' BEFORE 1\n\
+                  IF LINAGE-COUNTER OF F = 2 DISPLAY 'IN' END-IF.\nEND PROGRAM I.\nEND PROGRAM F.\n";
+    for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
+        assert_eq!(with_file("pages-nested", ("", "GLOBAL LINAGE 5.\n01 R PIC X(2)."), nested, dialect).0, "IN TWO ");
+    }
+
+    let errors = |kind: &str, fd: &str, procedure: &str, dialect| {
+        lowered(&with_file_text("f", kind, &format!("{fd}.\n01 R PIC X(2)."), procedure), dialect).unwrap_err().remove(0)
+    };
+    for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
+        let of = |fd: &str, procedure: &str| errors("", fd, procedure, dialect);
+        assert_eq!(of("LINAGE 5", "MOVE 1 TO LINAGE-COUNTER."), "only WRITE can change LINAGE-COUNTER");
+        assert_eq!(of("", "IF LINAGE-COUNTER = 1 STOP RUN."), "there is no LINAGE for this LINAGE-COUNTER");
+        assert_eq!(of("LINAGE 5", "OPEN INPUT F."), "not supported: reading a file with LINAGE");
+        assert_eq!(of("EXTERNAL LINAGE 5", "CLOSE F."), "not supported: LINAGE for the EXTERNAL file F");
+        let relative = errors("RELATIVE", "LINAGE 5", "CLOSE F.", dialect);
+        assert_eq!(relative, "LINAGE is not possible for F, as it is not a sequential file");
+    }
+    let no_page = "WRITE R EOP DISPLAY 'E' END-WRITE.";
+    assert_eq!(errors("", "", no_page, Dialect::Ibm), "END-OF-PAGE is not possible for F, as it has no LINAGE");
+    // For GnuCOBOL it never comes.
+    let never = "OPEN OUTPUT F WRITE R FROM 'a' AFTER 1 EOP DISPLAY 'E' NOT EOP DISPLAY 'N' END-WRITE CLOSE F.";
+    assert_eq!(with_file("pages-none", ("", ".\n01 R PIC X(2)."), never, Dialect::GnuCobol).0, "N ");
+}
+
+#[test]
+fn lengths_by_record_contains() {
+    let check = |kind: &str, fd: &str, procedure: &str, gnucobol: (&str, &str), ibm: (&str, &str)| {
+        for (dialect, (shown, file)) in [(Dialect::GnuCobol, gnucobol), (Dialect::Ibm, ibm)] {
+            let (a, b) = with_file("contains", (kind, fd), procedure, dialect);
+            assert_eq!((&*a, &*b.replace('\0', "0")), (shown, file), "{dialect:?} {fd}");
+        }
+    };
+    let one = "OPEN OUTPUT F WRITE R FROM 'abc' CLOSE F OPEN INPUT F MOVE ALL '-' TO W READ F INTO W! DISPLAY R '|' CLOSE F.";
+    // For IBM all records have this length, with what is in the area. For GnuCOBOL
+    // it only is what they have at most.
+    check("", "RECORD CONTAINS 5 CHARACTERS.\n01 R PIC X(3).", one, ("00 abc| ", "0\u{3}00abc"), ("00 abc| ", "abc00"));
+    // Lines end where they end.
+    check("LINE SEQUENTIAL", "RECORD 5.\n01 R PIC X(3).", one, ("00 abc| ", "abc/"), ("00 abc| ", "abc/"));
+    let two = "OPEN OUTPUT F WRITE Q FROM 'defgh' WRITE R FROM 'abc' CLOSE F\n\
+               OPEN INPUT F READ F INTO W DISPLAY W '|' READ F INTO W DISPLAY W '|' Q '|' CLOSE F.";
+    // INTO takes what was read, though the rest is still in the area.
+    let gnucobol = ("defgh    | abc      |abcgh| ", "0\u{5}00defgh0\u{3}00abc");
+    let varying = ("defgh    | abc      |abc  | ", "0\u{9}00defgh0\u{7}00abc");
+    check("", "RECORD 5.\n01 R PIC X(3).\n01 Q PIC X(5).", two, gnucobol, ("defgh    | abcgh    |abcgh| ", "defghabcgh"));
+    check("", "RECORD 3 TO 5.\n01 R PIC X(3).\n01 Q PIC X(5).", two, gnucobol, varying);
+    // TO tells IBM nothing new about records of the same length.
+    check("", "RECORD 2 TO 3.\n01 R PIC X(3).", one, ("00 abc| ", "0\u{3}00abc"), ("00 abc| ", "abc"));
+
+    // The shortest has as many occurrences as OCCURS has at least.
+    let table = ".\n01 R. 02 C PIC 9. 02 T PIC X OCCURS 2 TO 4 DEPENDING ON C.";
+    let write = "OPEN OUTPUT F MOVE '3abcd' TO R WRITE R! MOVE 1 TO C WRITE R! CLOSE F.";
+    check("", &format!("RECORD 3 TO 5{table}"), write, ("00 44 ", "0\u{4}003abc"), ("00 44 ", "0\u{8}003abc"));
+    // With DEPENDING ON it is the same if no other number is given.
+    let write = "OPEN OUTPUT F MOVE 2 TO N WRITE R FROM 'abc'! MOVE 4 TO N WRITE Q FROM 'defgh'! CLOSE F.";
+    check("", "RECORD VARYING DEPENDING ON N.\n01 R PIC X(3).\n01 Q PIC X(5).", write, ("44 00 ", "0\u{4}00defg"), ("44 00 ", "0\u{8}00defg"));
+
+    // GnuCOBOL cuts a length which is too large, but not for REWRITE. There it also has
+    // to be the one which the record is described with.
+    let write = "OPEN OUTPUT F MOVE 9 TO N WRITE R FROM 'abc'! WRITE Q FROM 'defgh'! CLOSE F OPEN I-O F READ F MOVE 4 TO N\n\
+                 REWRITE R FROM 'xyz'! CLOSE F OPEN I-O F READ F MOVE 3 TO N REWRITE R FROM 'xyz'! CLOSE F.";
+    let (shown, bytes) = with_file("rewrite", ("", "RECORD VARYING FROM 2 TO 5 DEPENDING ON N.\n01 R PIC X(3).\n01 Q PIC X(5)."), write, Dialect::GnuCobol);
+    assert_eq!((&*shown, &*bytes), ("00 00 44 00 ", "\0\u{3}\0\0xyz\0\u{5}\0\0defgh"));
+
+    let wrong = |fd: &str, dialect| lowered(&with_file_text("f", "", &format!("{fd}.\n01 R PIC X(3)."), "CLOSE F."), dialect).map(|_| ());
+    for fd in ["RECORD 2", "RECORD 4 TO 5", "RECORD 2 TO 5", "RECORD VARYING FROM 4 TO 5"] {
+        assert_eq!(wrong(fd, Dialect::Ibm).unwrap_err(), ["the records of F have from 3 to 3 bytes"], "{fd}");
+        // GnuCOBOL goes by the records then, with a warning.
+        assert_eq!(wrong(fd, Dialect::GnuCobol), Ok(()), "{fd}");
+    }
+}

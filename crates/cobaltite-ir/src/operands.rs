@@ -81,6 +81,9 @@ impl Lowerer<'_> {
     }
 
     pub fn place(&self, node: &Rc<Tree>) -> Result<Place> {
+        if let Some(counter) = linage_counter(node) {
+            return self.linage_counter(&counter);
+        }
         let name = self.name(node)?;
         let subscripts = self.subscripts(&name.subscripts)?;
         self.place_with(name, subscripts)
@@ -130,6 +133,9 @@ impl Lowerer<'_> {
     /// What is changed by a statement. A group which has the number of its
     /// occurrences in it gets all it has room for.
     pub fn target(&self, node: &Rc<Tree>) -> Result<Place> {
+        if linage_counter(node).is_some() {
+            return error(node, "only WRITE can change LINAGE-COUNTER");
+        }
         let mut place = self.place(node)?;
         if place.cut.as_ref().is_some_and(|c| c.is_inside) {
             place.cut = None;
@@ -139,7 +145,7 @@ impl Lowerer<'_> {
 
     /// What is changed by a statement other than MOVE and INITIALIZE.
     pub fn changed(&self, node: &Rc<Tree>) -> Result<Place> {
-        if self.rules.only_moves_fill_groups { self.place(node) } else { self.target(node) }
+        if self.rules.only_moves_fill_groups && linage_counter(node).is_none() { self.place(node) } else { self.target(node) }
     }
 
     /// `(1:8)`
@@ -318,6 +324,9 @@ impl Lowerer<'_> {
     }
 
     fn named(&self, node: &Rc<Tree>) -> Result<Operand> {
+        if linage_counter(node).is_some() {
+            return Ok(Operand::Item(self.place(node)?));
+        }
         let name = self.name(node)?;
         if let Some(Target { program, definition: Definition::Constant(i) }) = self.resolved(&name.node)? {
             let is_plain = name.subscripts.is_empty() && name.modifier.is_none();
@@ -367,6 +376,15 @@ impl Lowerer<'_> {
             },
             _ => as_number(self.value(node)?, node),
         }
+    }
+}
+
+/// LINAGE-COUNTER, with the file or not.
+fn linage_counter(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    match node.name()? {
+        "qualifiedLinageCounter" => Some(node.clone()),
+        "identifier" => linage_counter(nodes(node).first()?),
+        _ => None,
     }
 }
 

@@ -37,6 +37,31 @@ pub enum Advance {
     Page,
 }
 
+/// LINAGE: a logical page, with the lines which can be written on it between
+/// its margins.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Page {
+    pub lines: usize,
+    /// Where the footing starts.
+    pub footing: Option<usize>,
+    pub top: usize,
+    pub bottom: usize,
+}
+
+impl Page {
+    pub fn is_valid(&self) -> bool {
+        self.lines > 0 && self.footing.is_none_or(|f| (1..=self.lines).contains(&f))
+    }
+}
+
+/// What WRITE did to a file with LINAGE.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Written {
+    pub status: Status,
+    /// The line is in the footing, or there was no room for it on the page.
+    pub at_end_of_page: bool,
+}
+
 /// FILE STATUS.
 pub type Status = [u8; 2];
 
@@ -48,6 +73,10 @@ const TOO_LONG: Status = *b"06";
 const WRONG_LENGTH: Status = *b"04";
 const DOES_NOT_FIT: Status = *b"39";
 const FAILED: Status = *b"30";
+/// The values for LINAGE are not possible.
+pub const WRONG_PAGE: Status = *b"57";
+/// GnuCOBOL does not write control characters as lines.
+const NOT_TEXT: Status = *b"71";
 
 enum Stream {
     Reader(BufReader<File>),
@@ -65,6 +94,18 @@ struct Open {
     last_read: Option<usize>,
     /// For a printer: whether there is text on the line.
     in_line: bool,
+    /// For LINAGE, if the values for it were valid.
+    page: Option<Page>,
+    /// LINAGE-COUNTER. It is 0 if they were not.
+    line: usize,
+    /// The margin above the first page is still to be written.
+    is_above: bool,
+}
+
+impl Open {
+    fn new(stream: Stream) -> Open {
+        Open { stream, at_end: false, last_read: None, in_line: false, page: None, line: 0, is_above: false }
+    }
 }
 
 /// Where compilers differ. The default is as IBM.
@@ -76,6 +117,8 @@ pub struct FileRules {
     pub writes_without_line: bool,
     /// The status codes are those of GnuCOBOL.
     pub has_gnucobol_statuses: bool,
+    /// With LINAGE each record is a whole line, also with AFTER ADVANCING.
+    pub pages_have_whole_lines: bool,
 }
 
 /// A file of a program.
@@ -116,7 +159,7 @@ impl SequentialFile {
         }
         let is_missing = self.is_optional && matches!(path.try_exists(), Ok(false));
         if is_missing && mode == OpenMode::Input {
-            self.open = Some(Open { stream: Stream::Missing, at_end: false, last_read: None, in_line: false });
+            self.open = Some(Open::new(Stream::Missing));
             return WAS_MISSING;
         }
         let mut options = OpenOptions::new();
@@ -155,7 +198,7 @@ impl SequentialFile {
             OpenMode::Both if matches!(self.organization, Organization::Lines | Organization::Print) => return *b"37",
             OpenMode::Both => Stream::Both(file),
         };
-        self.open = Some(Open { stream, at_end: false, last_read: None, in_line: false });
+        self.open = Some(Open::new(stream));
         // GnuCOBOL says it for new files with lines as well.
         let tells = mode != OpenMode::Output || self.organization == Organization::Lines && self.rules.has_gnucobol_statuses;
         if is_missing && tells { WAS_MISSING } else { OK }
@@ -271,6 +314,98 @@ impl SequentialFile {
         }
     }
 
+    /// For LINAGE, after the file was opened: goes to the first line of a page.
+    pub fn start_page(&mut self, page: Page) -> Status {
+        let Some(open) = self.open.as_mut().filter(|o| matches!(o.stream, Stream::Writer(_))) else { return *b"48" };
+        if !page.is_valid() {
+            return WRONG_PAGE;
+        }
+        (open.page, open.line, open.is_above) = (Some(page), 1, true);
+        OK
+    }
+
+    /// LINAGE-COUNTER
+    pub fn line(&self) -> usize {
+        self.open.as_ref().map_or(0, |o| o.line)
+    }
+
+    /// WRITE for a file with LINAGE. `next` is for the page after this one. If
+    /// that is not valid nothing more can be written, or only by some rules.
+    pub fn write_on_page(&mut self, record: &[u8], advance: Option<(Advance, bool)>, next: Page) -> Written {
+        let done = |status| Written { status, at_end_of_page: false };
+        let whole = self.rules.pages_have_whole_lines;
+        let Some(Open { stream: Stream::Writer(w), in_line, page, line, is_above, .. }) = &mut self.open else {
+            return done(*b"48");
+        };
+        let Some(current) = *page else { return done(FAILED) };
+        let (advance, before) = advance.unwrap_or((Advance::Lines(1), whole));
+        let is_text = !whole || record.iter().all(|b| *b >= b' ');
+        if !is_text && before {
+            return done(NOT_TEXT);
+        }
+        let record = match record.iter().rposition(|b| *b != b' ') {
+            _ if !whole => record,
+            last => &record[..last.map_or(0, |i| i + 1)],
+        };
+        let text = |w: &mut BufWriter<File>| {
+            w.write_all(record)?;
+            if whole { w.write_all(b"\n") } else { Ok(()) }
+        };
+        if std::mem::take(is_above) {
+            if let Err(e) = lines(w, current.top) {
+                return done(status(Err(e)));
+            }
+        }
+        // It was found before that there is no next page.
+        if *line == 0 {
+            return done(match if before { text(w) } else { Ok(()) } {
+                Ok(()) => WRONG_PAGE,
+                failed => status(failed),
+            });
+        }
+        let to = match advance {
+            Advance::Lines(n) => Some(line.saturating_add(n)).filter(|n| *n <= current.lines),
+            Advance::Page => None,
+        };
+        let mut is_wrong = false;
+        // Where a record ends its line itself there is one less to go.
+        let mut moved = |w: &mut BufWriter<File>| match (to, advance) {
+            (Some(to), _) if whole => lines(w, (to - *line).saturating_sub(1)),
+            // Over what is on the line.
+            (Some(to), _) if to == *line => w.write_all(b"\r"),
+            (Some(to), _) => lines(w, to - *line),
+            (None, _) => {
+                is_wrong = !next.is_valid();
+                let rest = current.lines - *line + current.bottom + usize::from(!whole);
+                lines(w, rest + if is_wrong { 0 } else { next.top })
+            }
+        };
+        let written = if before {
+            text(w).and_then(|_| moved(w))
+        } else {
+            match moved(w) {
+                Ok(()) if is_wrong || !is_text => Ok(()),
+                Ok(()) => text(w),
+                failed => failed,
+            }
+        };
+        *in_line = !whole && (!before || advance == Advance::Lines(0));
+        if is_wrong {
+            *line = 0;
+            return done(WRONG_PAGE);
+        }
+        if to.is_none() {
+            *page = Some(next);
+        }
+        *line = to.unwrap_or(1);
+        if !is_text {
+            return done(NOT_TEXT);
+        }
+        let is_in_footing = current.footing.is_some_and(|f| *line >= f);
+        let at_end_of_page = advance != Advance::Page && (to.is_none() || is_in_footing);
+        Written { status: status(written), at_end_of_page }
+    }
+
     /// Replaces the record which was read last.
     pub fn rewrite(&mut self, record: &[u8]) -> Status {
         let Some(Open { stream: Stream::Both(f), last_read, .. }) = &mut self.open else { return *b"49" };
@@ -280,6 +415,10 @@ impl SequentialFile {
             Some(n) => status(f.seek(SeekFrom::Current(-(n as i64))).and_then(|_| f.write_all(record))),
         }
     }
+}
+
+fn lines(w: &mut BufWriter<File>, n: usize) -> io::Result<()> {
+    (0..n).try_for_each(|_| w.write_all(b"\n"))
 }
 
 fn status(done: io::Result<()>) -> Status {
@@ -427,6 +566,33 @@ mod tests {
             std::fs::write(path, "plain text").unwrap();
             f.open(path, OpenMode::Input);
             assert_eq!(f.read(&mut record).0, FAILED);
+        });
+    }
+
+    #[test]
+    fn pages() {
+        let page = Page { lines: 3, footing: Some(3), top: 1, bottom: 1 };
+        let write = |path: &Path, whole: bool, next: Page| {
+            let rules = FileRules { pages_have_whole_lines: whole, has_gnucobol_statuses: whole, ..FileRules::default() };
+            let mut f = SequentialFile::new(Organization::Print, 2, rules);
+            f.open(path, OpenMode::Output);
+            assert_eq!((f.start_page(Page { lines: 0, ..page }), f.line()), (WRONG_PAGE, 0));
+            assert_eq!((f.start_page(page), f.line()), (OK, 1));
+            let advances = [Some((Advance::Lines(1), true)), Some((Advance::Lines(1), false)), None, Some((Advance::Page, false))];
+            let written = advances.iter().zip([b"a ", b"b ", b"c ", b"d "]).map(|(a, r)| {
+                let w = f.write_on_page(r, *a, next);
+                format!("{} {}{}", String::from_utf8_lossy(&w.status), f.line(), if w.at_end_of_page { " end" } else { "" })
+            });
+            let written = written.collect::<Vec<_>>().join(", ");
+            f.close();
+            (written, String::from_utf8(std::fs::read(path).unwrap()).unwrap().replace('\n', "/"))
+        };
+        with_file("pages", |path| {
+            let same = "00 2, 00 3 end, 00 1 end, 00 1".to_string();
+            assert_eq!(write(path, false, page), (same.clone(), "/a //b ///c /////d /".into()));
+            assert_eq!(write(path, true, page), (same, "/a/b/c///////d/".into()));
+            let wrong = "00 2, 00 3 end, 57 0, 57 0".to_string();
+            assert_eq!(write(path, true, Page { lines: 0, ..page }), (wrong, "/a/b/c//".into()));
         });
     }
 

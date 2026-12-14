@@ -20,7 +20,7 @@ use crate::{Alignment, ItemKind, Rules, Sizes, FORMAT};
 
 /// These display `RULE`, the key and its value; or else `other`, if it is neither of
 /// those which we know.
-const RUN_PROGRAMS: [(&str, &str); 41] = [
+const RUN_PROGRAMS: [(&str, &str); 43] = [
     ("PROBE13", include_str!("../probe/PROBE13.cbl")),
     ("PROBE14", include_str!("../probe/PROBE14.cbl")),
     ("PROBE15", include_str!("../probe/PROBE15.cbl")),
@@ -62,11 +62,13 @@ const RUN_PROGRAMS: [(&str, &str); 41] = [
     ("PROBE51", include_str!("../probe/PROBE51.cbl")),
     ("PROBE52", include_str!("../probe/PROBE52.cbl")),
     ("PROBE53", include_str!("../probe/PROBE53.cbl")),
+    ("PROBE54", include_str!("../probe/PROBE54.cbl")),
+    ("PROBE55", include_str!("../probe/PROBE55.cbl")),
 ];
 
 /// The rules which these find, and what it means if a program says `started` and
 /// nothing after that, as it was ended by an error.
-const RUN_RULES: [(&str, Option<&str>); 39] = [
+const RUN_RULES: [(&str, Option<&str>); 41] = [
     ("arithmetic", None),
     ("division-by-zero", Some("error")),
     ("data-without-value", None),
@@ -106,6 +108,8 @@ const RUN_RULES: [(&str, Option<&str>); 39] = [
     ("binary", None),
     ("independent-segments", None),
     ("files.advancing-names", None),
+    ("files.lines-of-page", None),
+    ("files.record-contains", None),
 ];
 
 /// What a program is compiled for, to see whether that is accepted.

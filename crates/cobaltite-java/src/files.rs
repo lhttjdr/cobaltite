@@ -322,6 +322,7 @@ impl Translator<'_> {
                     }
                     continue;
                 }
+                Operation::Write { .. } if s.has_child("atEndOfPage") || s.has_child("notAtEndOfPage") => return unsupported(s),
                 Operation::Write { file, record, .. }
                 | Operation::Rewrite { file, record, .. }
                 | Operation::Release { file, record } => (*file, record),

@@ -276,6 +276,19 @@ record which is not there, a sequential `REWRITE` fails with 22 if the file has
 alternate keys, and `GIVING` writes all records to the same number of a relative
 file with `ACCESS DYNAMIC`.
 
+For a file with `LINAGE` the two differ in what a `WRITE` without `ADVANCING` does. For IBM
+it is as `AFTER ADVANCING 1`. With cobc 3.2 each record is a line of its own, without the
+spaces at its end. If the numbers of lines are not valid, the `FILE STATUS` is 57 for
+GnuCOBOL, and for IBM the program ends with an error.
+
+`RECORD CONTAINS` with one number says for IBM how long all records are, also if the program
+describes shorter ones: the rest is what is in the record area. For GnuCOBOL each record
+keeps its own length, and the number is only the largest one. If the numbers do not agree
+with the records, the program is refused for IBM, and for GnuCOBOL those of the records count, as with
+cobc 3.2. That also gives the `FILE STATUS` 39 when an empty file is opened which is
+described with records of different lengths; this is not followed. Nor is the status 71 which it
+gives for control characters in a `LINE SEQUENTIAL` file, except with `LINAGE`.
+
 The same goes for a number which is too long for a picture with floating signs. cobc 3.2
 moves -10156.00 to `PIC +(4)9.99` as `-0156.00`: the digit which is lost still ends the
 suppression of zeros. `cobaltite run` makes ` -156.00` of it.
@@ -300,6 +313,8 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `SORT` for tables | ✔ |
 | `SORT-RETURN` | ✔ for IBM not with 16 in it where the manual does not tell what happens |
 | `COLLATING SEQUENCE` of the program, `SORT` and `MERGE` | ✔ not `EBCDIC`, and not for indexed files |
+| `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ not for `EXTERNAL` files, nor can such a file be read, or the program change `LINAGE-COUNTER` |
+| `RECORD CONTAINS`, also with other lengths than the records have | ✔ |
 | `SAME RECORD AREA` | ✔ |
 | `CLOSE` with `LOCK`, `REEL`, `UNIT` and `NO REWIND`, `OPEN` with `NO REWIND` | ✔ there are no tapes, so `REEL` and `UNIT` leave the file open, and the `FILE STATUS` is 07 |
 | `OPTIONAL` files | ✔ |
@@ -351,7 +366,7 @@ is refused with the name of the rule, such as `run.arithmetic = "exact"`: see
 | `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run` |
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
-| `ALTER`, `CLOSE` with more than the name of the file, declaratives, `OPTIONAL` files, switches, `CLASS`, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA` | ✘ |
+| `ALTER`, `CLOSE` with more than the name of the file, declaratives, `OPTIONAL` files, switches, `CLASS`, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA`, `LINAGE`, `RECORD CONTAINS` with another length than the records have | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE` |
 | `ABS`, `BYTE-LENGTH`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DAY-OF-INTEGER`, `FACTORIAL`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SUM`, `TRIM`, `UPPER-CASE` | ◐ `ORD` only of a single character, and no part of `TRIM` |
 | Other intrinsic functions, the subscript `ALL` | ✘ |
@@ -372,7 +387,7 @@ come back. A note tells of the second.
 | Executing programs for `GC` | GnuCOBOL 3.2, 179 random programs with arithmetic, strings and `SEARCH` | 39,402 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../crates/cobaltite-interp/examples/fuzz_cobc.rs) |
 | Indexed and relative files, `SORT` and `MERGE` for `GC` | GnuCOBOL 3.2, 8 programs written for it | the same, except for the mistakes named above and what is not defined |
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
-| Executing programs for `IBM` and `GC` | COBOL 85 test suite (NIST), 396 programs which test themselves | 358 are executed to the end, with 8,422 tests passed and 2 failed for `IBM`, 8,388 and 35 for `GC`; 38 are refused; [why](todo.md#the-cobol-85-test-suite) |
+| Executing programs for `IBM` and `GC` | COBOL 85 test suite (NIST), 396 programs which test themselves | 366 are executed to the end, with 8,491 tests passed and 2 failed for `IBM`, 8,457 and 35 for `GC`; 30 are refused; [why](todo.md#the-cobol-85-test-suite) |
 | Translating to Java | `cobaltite run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files, 300 with nested programs and shared parameters, 300 with `OCCURS DEPENDING ON`, 300 with records of different lengths; by the rules of `GC` 250 with quotients, and about 100 each with arithmetic, texts, control flow, records and nested programs | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
 
 ## Platforms

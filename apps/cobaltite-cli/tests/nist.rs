@@ -88,6 +88,9 @@ fn replacement(number: &str, dialect: &str) -> String {
 ///
 /// In the copy of the Java project the statements of an IF in SQ109M and SQ110M
 /// are comments. The next IF then belongs to it, and the program does not end.
+/// In IX207A and IX208A parts of records are comments. With those which are not in
+/// a key these have the 240 characters of RECORD CONTAINS again; without them
+/// the keys are not where the programs expect them, and cobc fails the same tests.
 fn extracted(program: &str, text: &str, dialect: &str) -> String {
     let mut result = String::with_capacity(text.len());
     for line in text.lines() {
@@ -97,6 +100,9 @@ fn extracted(program: &str, text: &str, dialect: &str) -> String {
             Some(b'B' | b'C') => continue,
             Some(b'A') => format!("{} {}", &line[..6], &line[7..]),
             Some(b'*') if matches!(program, "SQ109M" | "SQ110M") && is_reel_statement(line) => {
+                format!("{} {}", &line[..6], &line[7..])
+            }
+            Some(b'*') if matches!(program, "IX207A" | "IX208A") && is_part_of_record(line) => {
                 format!("{} {}", &line[..6], &line[7..])
             }
             _ => line.to_string(),
@@ -120,6 +126,11 @@ fn extracted(program: &str, text: &str, dialect: &str) -> String {
 
 fn is_reel_statement(line: &str) -> bool {
     line.contains("ADD 1 TO REELUNIT-NUMBER") || line.contains("CLOSE SQ-FS")
+}
+
+/// Those of level 15 are in a key, and those of level 03 not in a file.
+fn is_part_of_record(line: &str) -> bool {
+    line[7..].trim_start().starts_with("10 FILLER  ")
 }
 
 /// The programs it may call. The name can also be in an item, so these are all its

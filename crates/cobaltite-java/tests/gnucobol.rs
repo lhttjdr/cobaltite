@@ -162,3 +162,20 @@ fn corresponding() {
     let errors = translated_together(&[optional], Dialect::Ibm).map(|_| ()).unwrap_err();
     assert!(errors[0].contains("not supported in Java: the OPTIONAL file F"), "{errors:?}");
 }
+
+#[test]
+fn pages_and_lengths_of_files() {
+    let refused = |fd: &str, procedure: &str, dialect, expected: &str| {
+        let text = with_files("T", "SELECT F ASSIGN TO 'f'.", &format!("FD F {fd}"), "01 N PIC 9.", procedure);
+        let errors = translated_together(&[text], dialect).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(&format!("not supported in Java: {expected}"))), "{fd} {dialect:?} {errors:?}");
+    };
+    for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
+        refused("LINAGE 9.\n01 R PIC X.", "OPEN OUTPUT F.", dialect, "LINAGE for F");
+        let more = "RECORD CONTAINS with more characters than in the records of F";
+        refused("RECORD CONTAINS 5.\n01 R PIC X(3).", "OPEN OUTPUT F.", dialect, more);
+    }
+    let fewer = "records with fewer characters than RECORD CONTAINS has in F";
+    refused("RECORD CONTAINS 5.\n01 R PIC X(3).\n01 Q PIC X(5).", "OPEN OUTPUT F.", Dialect::Ibm, fewer);
+    refused(".\n01 R PIC X.", "WRITE R AT EOP MOVE 1 TO N.", Dialect::GnuCobol, "WRITE R");
+}

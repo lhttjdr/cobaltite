@@ -24,6 +24,11 @@ impl Display for Program {
                 writeln!(f, "    {:?} by {}", k.access, if k.keys.is_empty() { "number" } else { "keys" })?;
                 k.keys.iter().try_for_each(|k| writeln!(f, "    key {}..{}", k.place.start, k.place.end))?;
             }
+            if let Some(l) = &x.linage {
+                write!(f, "    pages of {} lines, {} above and {} below", l.lines, l.top, l.bottom)?;
+                optional(f, "with a footing from", &l.footing)?;
+                writeln!(f)?;
+            }
             for d in &x.declaratives {
                 let mode = d.mode.map_or(String::new(), |m| format!(" of {}", format!("{m:?}").to_lowercase()));
                 write!(f, "    after an error{mode}: {} to the end of ", d.first)?;

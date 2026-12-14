@@ -200,6 +200,12 @@ run_rules! {
     /// ADVANCING with any name for a channel of the printer goes to the next page.
     /// Otherwise to that channel, or with CSP nowhere.
     channels_are_pages: bool = "files.advancing-names", |v| choice(v, &[("by-name", false), ("page", true)]);
+    /// In a file with LINAGE each record is a whole line, also with AFTER
+    /// ADVANCING, which then is like BEFORE. Otherwise AFTER moves first.
+    pages_have_whole_lines: bool = "files.lines-of-page", |v| choice(v, &[("by-advancing", false), ("whole", true)]);
+    /// RECORD CONTAINS with one number only tells how long records can be, and
+    /// is corrected if it is too small. Otherwise all of them have this length.
+    takes_longest_record: bool = "files.record-contains", |v| choice(v, &[("all-records", false), ("longest", true)]);
 
     /// SORT leaves out files which it cannot open, with 16 in SORT-RETURN,
     /// which is only set by it. Otherwise it is an error, and the program can

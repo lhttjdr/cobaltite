@@ -115,6 +115,18 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         if lowered.collation.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: PROGRAM COLLATING SEQUENCE").err());
         }
+        for (f, described) in lowered.files.iter().zip(&program.files).filter(|(f, _)| f.outer.is_none()) {
+            let lengths = described.records.iter().filter_map(|&r| program.items[r].layout).map(|l| l.total() as usize);
+            let is_whole = |n: usize| n == f.record.size || f.smallest < f.record.size;
+            let what = match () {
+                _ if f.linage.is_some() => "LINAGE for",
+                _ if lengths.clone().max() != Some(f.record.size) => "RECORD CONTAINS with more characters than in the records of",
+                _ if !lengths.clone().all(is_whole) => "records with fewer characters than RECORD CONTAINS has in",
+                _ => continue,
+            };
+            let text = format!("not supported in Java: {what} {}", f.name);
+            errors.extend(syntax::error::<()>(&described.name_node, text).err());
+        }
         for f in lowered.files.iter().filter(|f| f.shares_record && f.outer.is_none()) {
             let text = format!("not supported in Java: the file {}, whose record is also that of another file", f.name);
             errors.extend(syntax::error::<()>(&program.node, text).err());

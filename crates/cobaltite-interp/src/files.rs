@@ -3,8 +3,8 @@
 use std::io;
 use std::path::PathBuf;
 
-use cobaltite_ir::{Access, Advance, Area, Closing, Declarative, File, FileId, Operand, Place, Program, Reading, Rules};
-use cobaltite_runtime::files::{self, FileRules, OpenMode, Organization, SequentialFile, Status};
+use cobaltite_ir::{Access, Advance, Area, Closing, Declarative, Expression, File, FileId, Operand, Place, Program, Reading, Rules};
+use cobaltite_runtime::files::{self, FileRules, OpenMode, Organization, Page, SequentialFile, Status};
 use cobaltite_runtime::keyed::{KeyedFile, Start};
 use cobaltite_runtime::{Decimal, Kind};
 
@@ -84,6 +84,7 @@ impl Opened {
             keeps_rest_of_area: rules.keeps_rest_of_area,
             writes_without_line: rules.writes_without_line,
             has_gnucobol_statuses: rules.has_gnucobol_statuses,
+            pages_have_whole_lines: rules.pages_have_whole_lines,
         };
         match &f.keyed {
             _ if f.is_for_sort => Opened::Sort(None),
@@ -280,6 +281,16 @@ impl<'a> Machine<'a> {
             *self.mode(id) = Some(mode);
         }
         let mut status = self.open_file(id, &path, mode);
+        if status[0] == b'0' {
+            if let Some(page) = self.page(id)? {
+                let Opened::Sequential(f) = self.file(id) else { unreachable!("has LINAGE") };
+                match f.start_page(page) {
+                    files::OK => {}
+                    failed => status = failed,
+                }
+                self.set_line(id, status)?;
+            }
+        }
         if no_rewind && status == files::OK {
             status = NO_TAPE;
         }
@@ -288,6 +299,35 @@ impl<'a> Machine<'a> {
             *self.mode(id) = None;
         }
         Ok(())
+    }
+
+    /// The values which LINAGE has now, if the file has it.
+    fn page(&self, id: FileId) -> Result1<Option<Page>> {
+        let Some(l) = &self.programs[self.current.program].files[id].linage else { return Ok(None) };
+        let mut is_negative = false;
+        let mut number = |e: &Expression| -> Result1<usize> {
+            let n = self.evaluate(e)?.to_integer().and_then(|n| usize::try_from(n).ok());
+            is_negative |= n.is_none();
+            Ok(n.unwrap_or(0))
+        };
+        let footing = l.footing.as_ref().map(&mut number).transpose()?;
+        let page = Page { lines: number(&l.lines)?, footing, top: number(&l.top)?, bottom: number(&l.bottom)? };
+        // A page without lines is not valid either.
+        Ok(Some(if is_negative { Page { lines: 0, ..page } } else { page }))
+    }
+
+    /// Sets LINAGE-COUNTER after OPEN and WRITE.
+    fn set_line(&mut self, id: FileId, status: Status) -> Result1<()> {
+        let file = &self.programs[self.current.program].files[id];
+        let Some(l) = &file.linage else { return Ok(()) };
+        if status == files::WRONG_PAGE && !self.rules().has_gnucobol_statuses {
+            return Err(Problem::Text(format!("the numbers of lines for the LINAGE of {} are not valid", file.name)));
+        }
+        let line = match self.file(id) {
+            Opened::Sequential(f) => f.line(),
+            _ => unreachable!("has LINAGE"),
+        };
+        self.set_integer(&l.counter, line as i128)
     }
 
     pub(crate) fn open_file(&mut self, id: FileId, path: &std::path::Path, mode: OpenMode) -> Status {
@@ -338,6 +378,9 @@ impl<'a> Machine<'a> {
             if let Some(place) = &file.length {
                 self.set_integer(place, length as i128)?;
             }
+            if let Some(place) = &file.length_read {
+                self.set_integer(place, length.min(file.record.size) as i128)?;
+            }
             if by == Reading::Next {
                 self.set_number(id, number)?;
             }
@@ -374,14 +417,27 @@ impl<'a> Machine<'a> {
         // For IBM the first byte could then be one which tells how to advance.
         let is_print = self.programs[self.current.program].files[id].organization == Organization::Print;
         self.check_print(id, "writing without ADVANCING to", is_print || self.rules().writes_without_line)?;
-        let status = match self.record_bytes(id, record)? {
-            Some(bytes) => match self.file(id) {
-                Opened::Sequential(f) => f.write(&bytes, advance.map(|a| (a, before))),
+        let page = self.page(id)?;
+        let mut at_end_of_page = false;
+        let status = match self.record_bytes(id, record, false)? {
+            Some(bytes) => match (self.file(id), page) {
+                (Opened::Sequential(f), Some(next)) => {
+                    let written = f.write_on_page(&bytes, advance.map(|a| (a, before)), next);
+                    at_end_of_page = written.at_end_of_page;
+                    self.set_line(id, written.status)?;
+                    written.status
+                }
+                (Opened::Sequential(f), None) => f.write(&bytes, advance.map(|a| (a, before))),
                 _ => self.write_keyed(id, bytes.len())?,
             },
             None => *b"44",
         };
-        self.done("writing", id, status, handled)
+        self.done("writing", id, status, handled)?;
+        // For the phrases it is the same as another end.
+        if at_end_of_page && status[0] == b'0' {
+            self.outcome = Outcome::Failed;
+        }
+        Ok(())
     }
 
     fn write_keyed(&mut self, id: FileId, length: usize) -> Result1<Status> {
@@ -396,18 +452,36 @@ impl<'a> Machine<'a> {
     }
 
     /// What is written. `None` if the length given for it is not valid.
-    pub(crate) fn record_bytes(&self, id: FileId, record: &Place) -> Result1<Option<Vec<u8>>> {
+    pub(crate) fn record_bytes(&self, id: FileId, record: &Place, rewrites: bool) -> Result1<Option<Vec<u8>>> {
         let file = &self.programs[self.current.program].files[id];
-        let Some(place) = &file.length else { return Ok(Some(self.memory[self.range(record)?].to_vec())) };
+        let Some(place) = &file.length else {
+            let bytes = &self.memory[self.range(record)?];
+            let is_text = matches!(file.organization, Organization::Lines | Organization::Print);
+            return Ok(match bytes.len() < file.smallest && !is_text {
+                // They belong to the file as they are, whatever is there.
+                true if file.smallest == file.record.size => Some(self.memory[self.range(&file.record)?].to_vec()),
+                true => None,
+                false => Some(bytes.to_vec()),
+            });
+        };
         let length = usize::try_from(self.integer(place)?).ok();
-        let length = length.map(|n| if self.rules().cuts_lengths { n.min(file.record.size) } else { n });
+        let length = match self.rules().cuts_lengths {
+            // GnuCOBOL cuts a length which is too large only for WRITE. In a sequential
+            // file it replaces no other records than those of the size described.
+            true if rewrites => {
+                let is_possible = |n: &usize| *n == record.size || file.keyed.is_some() && *n <= file.record.size;
+                length.filter(is_possible).map(|n| n.min(record.size))
+            }
+            true => length.map(|n| n.min(record.size)),
+            false => length,
+        };
         let length = length.filter(|n| (file.smallest..=file.record.size).contains(n));
         let all = &self.memory[self.range(&file.record)?];
         Ok(length.map(|n| all[..n].to_vec()))
     }
 
     pub(crate) fn rewrite(&mut self, id: FileId, record: &Place, handled: bool) -> Result1<()> {
-        let status = match self.record_bytes(id, record)? {
+        let status = match self.record_bytes(id, record, true)? {
             Some(bytes) => match self.file(id) {
                 Opened::Sequential(f) => f.rewrite(&bytes),
                 _ => {

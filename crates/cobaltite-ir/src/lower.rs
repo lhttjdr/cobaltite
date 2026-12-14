@@ -350,7 +350,8 @@ impl<'a> Lowerer<'a> {
                     let file = item.file.expect("it has one");
                     let name = self.external_name(file).expect("it is EXTERNAL");
                     let size = p.files[file].records.iter().filter_map(|&r| p.items[r].layout).map(|l| l.total() as usize).max();
-                    self.externals.push(External { name, size: size.unwrap_or(0), of_file: true });
+                    let size = size.unwrap_or(0).max(self.longest_by_clause(file));
+                    self.externals.push(External { name, size, of_file: true });
                     (Area::External(self.externals.len() - 1), 0)
                 }
                 _ if item.external => match self.external(i) {
@@ -377,8 +378,12 @@ impl<'a> Lowerer<'a> {
                 // The records of the other files can come after other data.
                 if place.0 == Area::Own {
                     let all = p.items.iter().filter(|x| x.parent.is_none() && x.file.is_some_and(|f| self.areas[f] == area));
-                    let longest = all.filter_map(|x| x.layout).map(|l| l.total()).max().unwrap_or(0).min(MAX_MEMORY);
-                    self.size = self.size.max(place.1 + longest as usize);
+                    let longest = all.filter_map(|x| x.layout).map(|l| l.total()).max().unwrap_or(0);
+                    let files = (0..p.files.len()).filter(|&f| self.areas[f] == area);
+                    let by_clause = files.map(|f| self.longest_by_clause(f)).max().unwrap_or(0);
+                    let end = place.1 + longest.max(by_clause as u64).min(MAX_MEMORY) as usize;
+                    self.size = self.size.max(end);
+                    self.extents.insert(place.1, end);
                 }
             }
             if place.0 == Area::Own {
@@ -698,6 +703,7 @@ impl<'a> Lowerer<'a> {
         Ok(Cut {
             count: Expression::Item(count),
             max: layout.occurrences,
+            min: items[table].occurs.and_then(|o| o.min).unwrap_or(0).min(layout.occurrences),
             stride: layout.size as usize,
             is_inside: around.is_some(),
         })

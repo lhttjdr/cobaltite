@@ -136,7 +136,7 @@ refused with an error. Still missing, with what is probably needed most first:
 
 `apps/cobaltite-cli/tests/nist.rs` executes the programs of the suite. How to call it
 is at its top, and the results are in the tables next to it, in `tests/nist`. Of 396
-programs 358 come to their end, and 38 are refused.
+programs 366 come to their end, and 30 are refused.
 
 With `GC` one test of SM206A (PST-TEST-009) fails, as it does with cobc 3.2: `REPLACING`
 does not see the words of debugging lines there. So do 31 tests of SG102A, SG103A, SG201A
@@ -154,9 +154,7 @@ have more than one reason:
 | Reason | Programs |
 | --- | --- |
 | `USE FOR DEBUGGING` and `DEBUG-ITEM` | 10 |
-| `LINAGE` | 4 |
 | Reports | 4 |
-| `RECORD CONTAINS` with another length than the records have | 4 |
 | `PADDING CHARACTER` | 2 |
 | `RECORD DELIMITER` | 2 |
 | Exponents which are not an integer from 1 to 100 | 2 |
@@ -169,7 +167,9 @@ What `cobaltite run` does not support is in the table of
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. The functions `EXCEPTION-…`, `MODULE-…` and `LOCALE-…`.
-2. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
+2. For GnuCOBOL the `FILE STATUS` 71, if a `LINE SEQUENTIAL` file gets control characters. Only files
+   with `LINAGE` have it so far.
+3. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Find out with a real compiler.
 
 Of `EXEC SQL`, these are refused: `SQLDA` and `DESCRIBE`, `FETCH` of several rows, and tables
