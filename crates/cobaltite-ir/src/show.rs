@@ -165,6 +165,12 @@ impl Display for Operation {
                     Some(Advance::Lines(n)) => write!(f, " {when} {n} lines"),
                 }
             }
+            Operation::Print { file, lines, text: Some(text) } => write!(f, "print {text} to {file} after {lines} lines"),
+            Operation::Print { file, lines, text: None } => write!(f, "print {lines} empty lines to {file}"),
+            Operation::PrintPage { file, starts } => {
+                write!(f, "print a new page to {file}{}", if *starts { " unless it is empty" } else { "" })
+            }
+            Operation::Fail(text) => write!(f, "fail: {text}"),
             Operation::Rewrite { file, record, .. } => write!(f, "rewrite {file} {record}"),
             Operation::Sql(s) => {
                 write!(f, "sql {}", s.text)?;

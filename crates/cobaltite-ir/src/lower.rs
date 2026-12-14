@@ -73,6 +73,11 @@ pub(crate) struct Lowerer<'a> {
     pub segment: Option<u8>,
     /// Phrases which belong to another statement than the one they are in.
     pub taken: Vec<Rc<Tree>>,
+    pub reports: Vec<crate::reports::Report>,
+    /// The one which is being described.
+    pub current_report: Option<usize>,
+    /// The sections and paragraphs, and what was added for reports.
+    pub procedures: Vec<String>,
     pub cursors: Vec<Cursor>,
     /// For each SQL statement.
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
@@ -182,6 +187,9 @@ fn program<'a>(
         altered: HashSet::new(),
         segment: None,
         taken: Vec::new(),
+        reports: Vec::new(),
+        current_report: None,
+        procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
         cursors: Vec::new(),
         whenever: HashMap::new(),
         errors: Vec::new(),
@@ -239,7 +247,7 @@ fn program<'a>(
         local: std::mem::take(&mut l.local),
         blocks: std::mem::take(&mut l.blocks),
         entry: 0,
-        procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
+        procedures: std::mem::take(&mut l.procedures),
         return_code: l.return_code.clone(),
         sort_return: l.sort_return.clone(),
         collation: l.order.clone(),
@@ -792,7 +800,6 @@ impl<'a> Lowerer<'a> {
             _ => {}
         }
         let Some(picture) = &item.picture else { return no(format!("has USAGE {:?}", item.usage)) };
-        let edited = |e: std::result::Result<Editing, String>| e.map(Kind::Edited).or_else(no);
         let repr = match item.usage {
             Usage::Display => {
                 let place = match item.sign {
@@ -812,23 +819,34 @@ impl<'a> Lowerer<'a> {
             Usage::NativeBinary => Repr::Native,
             _ => return no(format!("has USAGE {:?}", item.usage)),
         };
+        self.kind_by_picture(picture, repr, item.blank_when_zero, item.justified).or_else(no)
+    }
+
+    /// What an item with a picture holds, or why that is not supported.
+    pub fn kind_by_picture(
+        &self,
+        picture: &sem::Picture,
+        repr: Repr,
+        blank_when_zero: bool,
+        justified: bool,
+    ) -> std::result::Result<Kind, String> {
         let comma = self.program.pictures.decimal_point_is_comma;
         let numeric =
-            || edited(Editing::numeric(&picture.text, picture.digits, picture.scale, comma, item.blank_when_zero));
+            || Editing::numeric(&picture.text, picture.digits, picture.scale, comma, blank_when_zero).map(Kind::Edited);
         Ok(match picture.category {
             Category::Numeric if picture.digits > self.rules.max_digits => {
-                return no(format!("has more than {} digits", self.rules.max_digits));
+                return Err(format!("has more than {} digits", self.rules.max_digits));
             }
             // The clause makes it numeric-edited.
-            Category::Numeric if item.blank_when_zero => numeric()?,
+            Category::Numeric if blank_when_zero => numeric()?,
             Category::Numeric => {
                 Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed })
             }
             Category::NumericEdited => numeric()?,
-            Category::Alphabetic | Category::Alphanumeric if item.justified => Kind::RightText,
+            Category::Alphabetic | Category::Alphanumeric if justified => Kind::RightText,
             Category::Alphabetic | Category::Alphanumeric => Kind::Text,
-            Category::AlphanumericEdited => edited(Editing::text(&picture.text))?,
-            _ => return no(format!("has the picture {}", picture.text)),
+            Category::AlphanumericEdited => Kind::Edited(Editing::text(&picture.text)?),
+            _ => return Err(format!("has the picture {}", picture.text)),
         })
     }
 
@@ -865,6 +883,10 @@ impl<'a> Lowerer<'a> {
             None if text == "SORT-RETURN" && self.sort_return.is_some() => {
                 return alone(self.sort_return.clone().expect("it is used"));
             }
+            Some(Definition::Other(i)) => match self.sum_counter(i, name)? {
+                Some(counter) => return alone(counter),
+                None => return error(name, format!("not supported: {text} here")),
+            },
             _ => return error(name, format!("not supported: {text} here")),
         };
         let Some(&(area, record)) = self.records.get(&self.program.record_of(id)) else {

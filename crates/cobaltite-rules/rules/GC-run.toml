@@ -25,6 +25,7 @@ accept = "numbers"
 external-records = "can-be-shorter"
 collating-sequence = "own"
 ord-and-char = "native"
+reports = "gnucobol"
 
 [run.files]
 assigned-name = "item-or-name"

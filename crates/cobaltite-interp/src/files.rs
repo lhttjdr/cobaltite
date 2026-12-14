@@ -85,6 +85,7 @@ impl Opened {
             writes_without_line: rules.writes_without_line,
             has_gnucobol_statuses: rules.has_gnucobol_statuses,
             pages_have_whole_lines: rules.pages_have_whole_lines,
+            report_pages_are_lines: rules.report_pages_are_lines,
         };
         match &f.keyed {
             _ if f.is_for_sort => Opened::Sort(None),
@@ -438,6 +439,33 @@ impl<'a> Machine<'a> {
             self.outcome = Outcome::Failed;
         }
         Ok(())
+    }
+
+    /// A line of a report, after so many others.
+    pub(crate) fn print(&mut self, id: FileId, lines: &Expression, text: Option<&Place>) -> Result1<()> {
+        let lines = self.evaluate(lines)?.to_integer().and_then(|n| usize::try_from(n).ok()).filter(|n| *n > 0);
+        let lines = lines.ok_or_else(|| Problem::Text("a line of a report would be above the one before it".into()))?;
+        let text = text.map(|t| self.range(t).map(|r| self.memory[r].to_vec())).transpose()?;
+        let Opened::Sequential(f) = self.file(id) else { unreachable!("has reports") };
+        let status = f.print(lines, text.as_deref());
+        self.printed(id, status)
+    }
+
+    pub(crate) fn print_page(&mut self, id: FileId, starts: bool) -> Result1<()> {
+        let Opened::Sequential(f) = self.file(id) else { unreachable!("has reports") };
+        let status = f.print_page(starts);
+        self.printed(id, status)
+    }
+
+    /// The statements for reports have no FILE STATUS of their own, so an error
+    /// ends the program.
+    fn printed(&mut self, id: FileId, status: Status) -> Result1<()> {
+        if status == files::OK {
+            return Ok(());
+        }
+        let file = &self.programs[self.current.program].files[id];
+        let [a, b] = status.map(char::from);
+        Err(Problem::Text(format!("printing a report to {} ({}) failed with the status {a}{b}", file.name, self.path(file)?.display())))
     }
 
     fn write_keyed(&mut self, id: FileId, length: usize) -> Result1<Status> {

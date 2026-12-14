@@ -27,6 +27,7 @@ accept = "characters"
 external-records = "same-length"
 collating-sequence = "inherited"
 ord-and-char = "by-sequence"
+reports = "cobol-85"
 
 [run.files]
 assigned-name = "after-last-hyphen"

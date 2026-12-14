@@ -100,11 +100,15 @@ struct Open {
     line: usize,
     /// The margin above the first page is still to be written.
     is_above: bool,
+    /// For reports: nothing was printed yet, and nothing on this page.
+    is_new: bool,
+    is_at_top: bool,
 }
 
 impl Open {
     fn new(stream: Stream) -> Open {
-        Open { stream, at_end: false, last_read: None, in_line: false, page: None, line: 0, is_above: false }
+        let (last_read, page) = (None, None);
+        Open { stream, at_end: false, last_read, in_line: false, page, line: 0, is_above: false, is_new: true, is_at_top: true }
     }
 }
 
@@ -119,6 +123,8 @@ pub struct FileRules {
     pub has_gnucobol_statuses: bool,
     /// With LINAGE each record is a whole line, also with AFTER ADVANCING.
     pub pages_have_whole_lines: bool,
+    /// The pages of reports are only empty lines, and nothing for the printer.
+    pub report_pages_are_lines: bool,
 }
 
 /// A file of a program.
@@ -198,7 +204,8 @@ impl SequentialFile {
             OpenMode::Both if matches!(self.organization, Organization::Lines | Organization::Print) => return *b"37",
             OpenMode::Both => Stream::Both(file),
         };
-        self.open = Some(Open::new(stream));
+        // Reports go on with a page of their own.
+        self.open = Some(Open { is_new: mode != OpenMode::Extend, ..Open::new(stream) });
         // GnuCOBOL says it for new files with lines as well.
         let tells = mode != OpenMode::Output || self.organization == Organization::Lines && self.rules.has_gnucobol_statuses;
         if is_missing && tells { WAS_MISSING } else { OK }
@@ -404,6 +411,36 @@ impl SequentialFile {
         let is_in_footing = current.footing.is_some_and(|f| *line >= f);
         let at_end_of_page = advance != Advance::Page && (to.is_none() || is_in_footing);
         Written { status: status(written), at_end_of_page }
+    }
+
+    /// A line of a report: so many after the one before it on the page. Without a
+    /// text these are only empty lines. Spaces at the end are left out.
+    pub fn print(&mut self, n: usize, text: Option<&[u8]>) -> Status {
+        let whole = self.rules.report_pages_are_lines;
+        let Some(Open { stream: Stream::Writer(w), in_line, is_new, is_at_top, .. }) = &mut self.open else { return *b"48" };
+        let text = text.map(|t| &t[..t.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1)]);
+        let done = match (whole, text) {
+            (true, None) => lines(w, n),
+            (true, Some(text)) => lines(w, n.saturating_sub(1)).and_then(|_| w.write_all(text)).and_then(|_| w.write_all(b"\n")),
+            (false, text) => {
+                // The first line of a page is where the printer is already.
+                let moved = lines(w, n.saturating_sub(usize::from(*is_at_top)));
+                *in_line = true;
+                moved.and_then(|_| w.write_all(text.unwrap_or_default()))
+            }
+        };
+        (*is_new, *is_at_top) = (false, false);
+        status(done)
+    }
+
+    /// The next page for a report. `starts`: only if something was printed yet.
+    pub fn print_page(&mut self, starts: bool) -> Status {
+        let Some(Open { stream: Stream::Writer(w), in_line, is_new, is_at_top, .. }) = &mut self.open else { return *b"48" };
+        if starts && *is_new {
+            return OK;
+        }
+        (*in_line, *is_new, *is_at_top) = (false, false, true);
+        status(w.write_all(b"\x0C"))
     }
 
     /// Replaces the record which was read last.

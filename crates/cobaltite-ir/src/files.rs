@@ -28,9 +28,14 @@ pub(crate) fn wrong_files<'a>(blocks: &[Block], files: impl Fn(FileId) -> Option
         let Some(f) = files(*file) else { continue };
         let text = match (f.organization, mode) {
             (Organization::Print, _) if matches!(operation, Operation::SortGiving { .. }) => {
-                if f.linage.is_some() { "GIVING for a file with LINAGE" } else { "GIVING for a file which is written with ADVANCING" }
+                match () {
+                    _ if f.linage.is_some() => "GIVING for a file with LINAGE",
+                    _ if f.has_reports => "GIVING for a file with reports",
+                    _ => "GIVING for a file which is written with ADVANCING",
+                }
             }
             (Organization::Print, OpenMode::Input | OpenMode::Both) if f.linage.is_some() => "reading a file with LINAGE",
+            (Organization::Print, OpenMode::Input | OpenMode::Both) if f.has_reports => "reading a file with reports",
             (Organization::Print, OpenMode::Input | OpenMode::Both) => "reading a file which is written with ADVANCING",
             (Organization::Lines, OpenMode::Both) => "I-O for a file which is LINE SEQUENTIAL",
             _ if *mode == OpenMode::Extend && f.keyed.as_ref().is_some_and(|k| k.access != Access::Sequential) => {
@@ -66,7 +71,11 @@ impl Lowerer<'_> {
 
     pub fn describe_files(&mut self) {
         for i in 0..self.program.files.len() {
-            let file = self.describe_linage(i).and_then(|linage| self.describe_file(i, linage));
+            // One for reports does not need records.
+            let has_reports = self.program.files[i].description.as_ref().is_some_and(|d| d.has_child("reportClause"));
+            let instead = (has_reports && self.program.files[i].records.is_empty())
+                .then(|| self.temporary("(record of a report)", self.longest_by_clause(i).max(1)));
+            let file = self.describe_linage(i).and_then(|linage| self.describe_file(i, linage, instead));
             let mut file = file.map_err(|e| self.fail(e)).ok();
             if let Some(f) = file.as_mut().filter(|f| f.smallest != f.record.size && !f.is_for_sort && self.rules.keeps_rest_of_area) {
                 f.length_read = Some(self.counter("(length of the record)", 9));
@@ -134,7 +143,7 @@ impl Lowerer<'_> {
         place.map_or_else(|| error(node, "there is no LINAGE for this LINAGE-COUNTER"), Ok)
     }
 
-    fn describe_file(&self, id: FileId, linage: Option<Linage>) -> Result<File> {
+    fn describe_file(&self, id: FileId, linage: Option<Linage>, instead: Option<Place>) -> Result<File> {
         let file = &self.program.files[id];
         let name = &file.name;
         let (Some(select), Some(description)) = (&file.select, &file.description) else {
@@ -175,7 +184,8 @@ impl Lowerer<'_> {
             }
         }
         let Some(assigned) = assigned else { return error(select, format!("{name} is not assigned to anything")) };
-        let records = file.records.iter().map(|&r| self.record(r, &file.name_node)).collect::<Result<Vec<_>>>()?;
+        let mut records = file.records.iter().map(|&r| self.record(r, &file.name_node)).collect::<Result<Vec<_>>>()?;
+        records.extend(instead);
         let shortest = |p: &Place| p.size - p.cut.as_ref().map_or(0, |c| (c.max - c.min) as usize * c.stride);
         let shortest = records.iter().map(shortest).min().unwrap_or(0);
         let mut smallest = shortest;
@@ -193,6 +203,7 @@ impl Lowerer<'_> {
                 "fileName" | "globalClause" | "blockContainsClause" | "labelRecords" | "dataRecords" => {}
                 "externalClause" if !file.is_sort_file && nodes(&c).is_empty() => {}
                 "linageClause" if !file.is_sort_file => {}
+                "reportClause" if !file.is_sort_file => {}
                 // GnuCOBOL goes by the lengths.
                 "recordingMode" if self.rules.takes_longest_record => {}
                 "recordingMode" => match upper(&c).split(' ').next_back() {
@@ -290,6 +301,13 @@ impl Lowerer<'_> {
             }
             organization = Organization::Print;
         }
+        let has_reports = description.has_child("reportClause");
+        if has_reports {
+            if keyed.is_some() || linage.is_some() || external.is_some() {
+                return error(description, format!("not supported: REPORT for {name}, as it is not a plain sequential file"));
+            }
+            organization = Organization::Print;
+        }
         // IBM wants this for the RELATIVE KEY. For the others it is not known which
         // of the items counts, or it is that of the program which was first.
         let number = keyed.as_ref().and_then(|k| k.number.as_ref());
@@ -303,7 +321,7 @@ impl Lowerer<'_> {
         let declaratives = Vec::new();
         let shares_record = self.shares_record(id);
         let name = name.clone();
-        Ok(File { name, outer: None, external, is_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, declaratives })
+        Ok(File { name, outer: None, external, is_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -706,6 +724,9 @@ impl Lowerer<'_> {
         }
         let (file, record) = self.record_of(s, from, false)?;
         let handled = self.handles_key(file, s)?;
+        if let Some(f) = self.files[file].as_ref().filter(|f| f.has_reports) {
+            return error(s, format!("WRITE is not possible for {}, as it is for reports", f.name));
+        }
         let has_page = s.has_child("atEndOfPage") || s.has_child("notAtEndOfPage");
         if let (true, Some(f)) = (has_page, &self.files[file]) {
             // For GnuCOBOL a page without LINAGE has no end.

@@ -84,6 +84,9 @@ impl Lowerer<'_> {
         if let Some(counter) = linage_counter(node) {
             return self.linage_counter(&counter);
         }
+        if let Some(counter) = report_counter(node) {
+            return self.report_counter(&counter);
+        }
         let name = self.name(node)?;
         let subscripts = self.subscripts(&name.subscripts)?;
         self.place_with(name, subscripts)
@@ -136,6 +139,14 @@ impl Lowerer<'_> {
         if linage_counter(node).is_some() {
             return error(node, "only WRITE can change LINAGE-COUNTER");
         }
+        if let Some(counter) = report_counter(node) {
+            if counter.has_child("lineCounter") {
+                return error(node, "only the statements for reports can change LINE-COUNTER");
+            }
+            if self.rules.report_pages_are_lines {
+                return error(node, "not supported: changing PAGE-COUNTER, which has no effect with GnuCOBOL");
+            }
+        }
         let mut place = self.place(node)?;
         if place.cut.as_ref().is_some_and(|c| c.is_inside) {
             place.cut = None;
@@ -145,7 +156,8 @@ impl Lowerer<'_> {
 
     /// What is changed by a statement other than MOVE and INITIALIZE.
     pub fn changed(&self, node: &Rc<Tree>) -> Result<Place> {
-        if self.rules.only_moves_fill_groups && linage_counter(node).is_none() { self.place(node) } else { self.target(node) }
+        let is_counter = linage_counter(node).is_some() || report_counter(node).is_some();
+        if self.rules.only_moves_fill_groups && !is_counter { self.place(node) } else { self.target(node) }
     }
 
     /// `(1:8)`
@@ -324,7 +336,7 @@ impl Lowerer<'_> {
     }
 
     fn named(&self, node: &Rc<Tree>) -> Result<Operand> {
-        if linage_counter(node).is_some() {
+        if linage_counter(node).is_some() || report_counter(node).is_some() {
             return Ok(Operand::Item(self.place(node)?));
         }
         let name = self.name(node)?;
@@ -384,6 +396,15 @@ fn linage_counter(node: &Rc<Tree>) -> Option<Rc<Tree>> {
     match node.name()? {
         "qualifiedLinageCounter" => Some(node.clone()),
         "identifier" => linage_counter(nodes(node).first()?),
+        _ => None,
+    }
+}
+
+/// LINE-COUNTER and PAGE-COUNTER, with the report or not.
+pub(crate) fn report_counter(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    match node.name()? {
+        "qualifiedReportCounter" => Some(node.clone()),
+        "identifier" => report_counter(nodes(node).first()?),
         _ => None,
     }
 }

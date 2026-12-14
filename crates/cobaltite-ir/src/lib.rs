@@ -20,6 +20,7 @@ mod functions;
 mod lower;
 mod nested;
 mod operands;
+mod reports;
 mod rules;
 mod searching;
 mod sorting;
@@ -135,6 +136,8 @@ pub struct File {
     pub length_read: Option<Place>,
     pub status: Option<Place>,
     pub linage: Option<Linage>,
+    /// REPORT: only reports are written to it, by [`Operation::Print`].
+    pub has_reports: bool,
     /// Those which can be for it. The first one for its mode is taken.
     pub declaratives: Vec<Declarative>,
 }
@@ -259,6 +262,15 @@ pub enum Operation {
     Read { file: FileId, by: Reading, handled: bool },
     /// `before`: advances after the line is written, not before.
     Write { file: FileId, record: Place, advance: Option<Advance>, before: bool, handled: bool },
+    /// For a report: goes so many lines on from the one which was printed last,
+    /// and prints the text there. Without one the lines stay empty, which is only
+    /// by the rule [`Rules::report_pages_are_lines`].
+    Print { file: FileId, lines: Expression, text: Option<Place> },
+    /// For a report: goes to the next page of the printer. With `starts` only if
+    /// something was printed before.
+    PrintPage { file: FileId, starts: bool },
+    /// Ends the program with an error.
+    Fail(String),
     Rewrite { file: FileId, record: Place, handled: bool },
     Delete { file: FileId, handled: bool },
     /// Compares the first `length` bytes of a key.

@@ -238,6 +238,11 @@ fn operation(o: &mut Operation, f: Change) {
             place(remainder, f);
         }
         Operation::Switch { .. } => {}
+        Operation::Print { lines, text, .. } => {
+            expression(lines, f);
+            text.iter_mut().for_each(|t| place(t, f));
+        }
+        Operation::PrintPage { .. } | Operation::Fail(_) => {}
         Operation::Accept { to, .. } | Operation::Fill { to, .. } => place(to, f),
         Operation::Display { items, .. } | Operation::Cancel { programs: items } => {
             items.iter_mut().for_each(|i| operand(i, f));
