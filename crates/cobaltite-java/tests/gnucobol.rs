@@ -390,19 +390,110 @@ fn keyed_files() {
     check_groups_by("gc-keyed", &[vec![with_files("KEYED", select, files, data, procedure)]], &[], Dialect::GnuCobol);
 }
 
+const FUNCTION_DATA: &str = "01 A PIC S9(5)V9(4) VALUE 2.\n01 B PIC S9(3)V99 COMP-3 VALUE -0.5.\n01 I PIC 9(3) VALUE 7.\n01 Z PIC 9 VALUE 0.
+    01 D COMP-2 VALUE 0.7.\n01 F COMP-1 VALUE 3.\n01 R PIC S9(4)V9(34).\n01 R2 PIC S9(7)V9(9).\n01 E PIC -(6)9.9(6).\n01 X PIC X(12) VALUE ' 1.50'.";
+
+/// With all digits which can be seen, and those which show after a quotient or
+/// a product with many of them.
+#[test]
+fn functions_without_exact_result() {
+    let calls = [
+        "SQRT(A)", "SQRT(0.0001)", "SQRT(0)", "SQRT(D)", "EXP(B)", "EXP(5)", "EXP(-900)", "EXP10(B)", "EXP10(3)", "E", "PI", "LOG(A)", "LOG(1)", "LOG10(1000)",
+        "LOG10(D)", "SIN(A)", "SIN(0)", "COS(B)", "TAN(I)", "ASIN(B)", "ASIN(1)", "ACOS(-1)", "ACOS(D)", "ATAN(A)", "ATAN(-1000000)", "MEAN(A B I)", "MEAN(D 1)",
+        "MEDIAN(A B I)", "MEDIAN(A B I D)", "MIDRANGE(A B I D)", "VARIANCE(A B I)", "VARIANCE(5)", "STANDARD-DEVIATION(A B D)", "ANNUITY(0.01 I)",
+        "ANNUITY(0 I)", "ANNUITY(D 3)", "PRESENT-VALUE(0.1 A B I)", "PRESENT-VALUE(D 1)", "NUMVAL-F(' -1.5E2')", "NUMVAL-F('1.23 E - 3 ')", "NUMVAL-F(X)", "NUMVAL-F('2.5-')",
+        "NUMVAL-F('12345678901234567890123456789012345678E-30')", "NUMVAL(X)", "RANDOM(5)", "RANDOM", "RANDOM(18446744073709551615)", "SQRT(A / 3)", "SQRT(FUNCTION EXP(A))",
+    ];
+    let statements = |call: &&str| {
+        format!(
+            "COMPUTE R = FUNCTION {call} DISPLAY R. COMPUTE R = FUNCTION {call} / 7 * 1 DISPLAY R. COMPUTE R2 ROUNDED = (FUNCTION {call} / 3 - 1) * 1000 DISPLAY R2.
+             COMPUTE E = FUNCTION {call} * B DISPLAY E. COMPUTE D = 1 / (FUNCTION {call} + 2) DISPLAY D. COMPUTE F = FUNCTION {call} DISPLAY F.
+             IF FUNCTION {call} / 3 > 0.1 DISPLAY 'Y' ELSE DISPLAY 'N'. MOVE 0.7 TO D. MOVE 3 TO F.
+"
+        )
+    };
+    let all: String = calls.iter().enumerate().map(|(i, call)| format!("P{i}. {}", statements(call))).collect();
+    check_groups_by("gc-approximated", &[vec![source("APPROXIMATED", FUNCTION_DATA, &(all + "STOP RUN."))]], &[], Dialect::GnuCobol);
+}
+
+/// What ends the program is not left out because of a division by zero after it.
+/// And RANDOM is computed only once for each statement.
+#[test]
+fn functions_and_division_by_zero() {
+    let one_each = [
+        "COMPUTE A = FUNCTION SQRT(B) / Z.", "COMPUTE A = 1 / Z + FUNCTION SQRT(B).", "COMPUTE A = FUNCTION EXP(99999).", "COMPUTE A = FUNCTION LOG(Z).",
+        "COMPUTE A = FUNCTION ASIN(1.5).", "COMPUTE A = FUNCTION ANNUITY(0.1 0).", "COMPUTE A = FUNCTION PRESENT-VALUE(-1 2).", "COMPUTE A = FUNCTION RANDOM(-1).",
+        "COMPUTE A = FUNCTION NUMVAL-F('1E').", "COMPUTE A = FUNCTION NUMVAL-F('1-E2').", "COMPUTE A = FUNCTION NUMVAL-F('1E12345').", "COMPUTE A = FUNCTION NUMVAL(E) / Z.",
+        "COMPUTE A = FUNCTION REM(I Z) ON SIZE ERROR DISPLAY 'S'.", "COMPUTE A = FUNCTION MOD(I Z) / Z ON SIZE ERROR DISPLAY 'S'.",
+        "COMPUTE A = 1 / Z + FUNCTION REM(I Z) ON SIZE ERROR DISPLAY 'S'.", "COMPUTE A = FUNCTION SQRT(B) ON SIZE ERROR DISPLAY 'S'.",
+    ];
+    let mut groups: Vec<_> = one_each
+        .iter()
+        .enumerate()
+        .map(|(i, s)| vec![source(&format!("FAIL{i}"), FUNCTION_DATA, &format!("{s} DISPLAY A."))])
+        .collect();
+    let seeded = "COMPUTE D = FUNCTION RANDOM(42). DISPLAY D.";
+    let together = [
+        "COMPUTE A = FUNCTION SQRT(I) / Z DISPLAY A. COMPUTE A B ROUNDED = I / FUNCTION SIN(Z) DISPLAY A B. COMPUTE A = I / FUNCTION SQRT(I) DISPLAY A.
+         COMPUTE A B = I / FUNCTION SQRT(I / Z) DISPLAY A B. DIVIDE FUNCTION SQRT(4) INTO A B DISPLAY A B. DIVIDE FUNCTION SIN(0) INTO A B DISPLAY A B.",
+        "COMPUTE A = 1 / FUNCTION SQRT(Z) ON SIZE ERROR DISPLAY 'S' NOT ON SIZE ERROR DISPLAY 'O' END-COMPUTE DISPLAY A.
+         COMPUTE A = 10 / FUNCTION SQRT(I) ON SIZE ERROR DISPLAY 'S' NOT ON SIZE ERROR DISPLAY 'O' END-COMPUTE DISPLAY A.
+         COMPUTE A B ROUNDED = 10000 / FUNCTION SQRT(I) ON SIZE ERROR DISPLAY 'S' NOT ON SIZE ERROR COMPUTE A = 1 / Z DISPLAY 'O' END-COMPUTE DISPLAY A B.
+         DIVIDE FUNCTION LOG(1) INTO A B ON SIZE ERROR COMPUTE A = FUNCTION SQRT(5) / Z DISPLAY 'S' END-DIVIDE DISPLAY A B.
+         COMPUTE A = FUNCTION REM(I 4) / 3 ON SIZE ERROR DISPLAY 'S' END-COMPUTE DISPLAY A. COMPUTE A = FUNCTION REM(17 I) ON SIZE ERROR DISPLAY 'S' END-COMPUTE DISPLAY A.
+         COMPUTE A = FUNCTION MOD(17 I) / I ON SIZE ERROR DISPLAY 'S' END-COMPUTE DISPLAY A. COMPUTE A = FUNCTION REM(17 I) / Z ON SIZE ERROR DISPLAY 'S' END-COMPUTE DISPLAY A.",
+        "COMPUTE A B = FUNCTION RANDOM * 100 DISPLAY A B. ADD FUNCTION RANDOM TO A B DISPLAY A B. COMPUTE A = 1 / FUNCTION RANDOM DISPLAY A.
+         COMPUTE A = FUNCTION RANDOM / Z DISPLAY A. DIVIDE FUNCTION RANDOM INTO A B DISPLAY A B. DIVIDE FUNCTION RANDOM BY 0.3 GIVING A REMAINDER R DISPLAY A R.
+         DIVIDE 5 BY FUNCTION RANDOM GIVING I REMAINDER R DISPLAY I R. DIVIDE FUNCTION RANDOM BY Z GIVING I REMAINDER R DISPLAY I R.
+         COMPUTE A = I / FUNCTION RANDOM ON SIZE ERROR DISPLAY 'S' END-COMPUTE DISPLAY A. COMPUTE I = FUNCTION INTEGER(FUNCTION RANDOM * 6) + 1 DISPLAY I.
+         IF FUNCTION RANDOM > 0.5 DISPLAY 'Y' ELSE DISPLAY 'N'. MOVE FUNCTION RANDOM TO A B R. DISPLAY A B R. COMPUTE A = FUNCTION MAX(FUNCTION RANDOM 0.5) DISPLAY A.
+         PERFORM VARYING I FROM 1 BY 1 UNTIL FUNCTION RANDOM > 0.9 DISPLAY I END-PERFORM. EVALUATE TRUE WHEN FUNCTION RANDOM < 0.3 DISPLAY 1 WHEN FUNCTION RANDOM < 0.5 DISPLAY 2 WHEN OTHER DISPLAY 3 END-EVALUATE.
+         DISPLAY A. COMPUTE R = FUNCTION RANDOM DISPLAY R.",
+        "COMPUTE A = FUNCTION NUMVAL(X) / I * 4 DISPLAY A. COMPUTE R = FUNCTION MAX(I 1.5 A) / 7 * 3 DISPLAY R. COMPUTE R = FUNCTION REM(D 0.2) / 3 + 1 DISPLAY R.
+         COMPUTE R = FUNCTION RANGE(FUNCTION SQRT(2) D A) / 7 * 1 DISPLAY R. COMPUTE R = FUNCTION SUM(FUNCTION NUMVAL('1.500') FUNCTION MIN(A 7.00)) / 7 * 1 DISPLAY R.
+         ADD FUNCTION MAX(I 1.5) TO A B DISPLAY A B. DIVIDE FUNCTION NUMVAL(X) INTO A B DISPLAY A B. DIVIDE FUNCTION MIN(A 1.5) INTO D DISPLAY D.
+         COMPUTE R = FUNCTION ABS(FUNCTION NUMVAL('-2.50') / 3) * FUNCTION INTEGER(FUNCTION EXP(3)) DISPLAY R. IF FUNCTION MAX(I 1.5) / I = 1 DISPLAY 'Y'.
+         PERFORM FUNCTION SQRT(9) TIMES DISPLAY 'T' END-PERFORM. DIVIDE FUNCTION EXP(3) BY 0.3 GIVING I REMAINDER R DISPLAY I R.",
+    ];
+    for (i, s) in together.iter().enumerate() {
+        groups.push(vec![source(&format!("ZERO{i}"), FUNCTION_DATA, &format!("{seeded} {s} STOP RUN."))]);
+    }
+    check_groups_by("gc-functions-zero", &groups, &[], Dialect::GnuCobol);
+    // Without a seed it is the same each time.
+    let random = "COMPUTE R = FUNCTION RANDOM DISPLAY R. COMPUTE R = FUNCTION RANDOM DISPLAY R.";
+    check_groups_by("gc-random", &[vec![source("ANY", FUNCTION_DATA, random)]], &[], Dialect::GnuCobol);
+}
+
+/// The class with the functions is only there if it is needed.
+#[test]
+fn how_functions_look() {
+    let made = |statement: &str| translated_together(&[source("T", FUNCTION_DATA, statement)], Dialect::GnuCobol).unwrap().remove(0);
+    let c = made("COMPUTE A = FUNCTION SQRT(B) / I. COMPUTE R = FUNCTION MEAN(A B). COMPUTE A ROUNDED = 100 * FUNCTION SIN(A).");
+    for line in [
+        "a = Functions.sqrt(b).divide(Functions.divisor(BigDecimal.valueOf(i)), 4, RoundingMode.DOWN);",
+        "} catch (Functions.DivisionByZero e) {",
+        "r = Cobol.truncate(Functions.mean(a.setScale(4), b.setScale(2)), 4, 34);",
+        "a = BigDecimal.valueOf(100).multiply(Functions.sin(a)).setScale(4, RoundingMode.HALF_UP);",
+    ] {
+        assert!(c.source.contains(line), "{line}
+{}", c.source);
+    }
+    let names = |c| cobaltite_java::runtime(&[c]).iter().map(|r| r.0).collect::<Vec<_>>();
+    assert_eq!(names(c), ["Cobol", "Functions"]);
+    assert_eq!(names(made("COMPUTE A = FUNCTION ABS(B) / I.")), ["Cobol"]);
+}
+
 #[test]
 fn what_is_refused() {
     let refused = |source: String, expected: &str| {
         let errors = translated_together(&[source], Dialect::GnuCobol).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e == &format!("not supported in Java: {expected}")), "{errors:?}");
     };
-    let numbers = "01 N PIC 9(4).\n01 M PIC 9(4) VALUE 3.\n01 P PIC 9(4)V99 COMP-5.";
-    let depends = "a quotient whose decimals depend on the result of a function by the rule run.arithmetic = \"exact\"";
-    refused(source("T", numbers, "COMPUTE N = FUNCTION NUMVAL('1.5') / M * 4."), depends);
-    refused(source("T", numbers, "IF FUNCTION MAX(N 1.5) / M = 2 DISPLAY N."), depends);
+    let table = "01 T.\n02 E PIC 9 OCCURS 5.";
+    refused(source("T", table, "DISPLAY T(FUNCTION INTEGER(FUNCTION RANDOM * 4) + 1:1)."), "FUNCTION RANDOM in a subscript, a position or a length");
+    refused(source("T", table, "COMPUTE E(1) = FUNCTION MEAN(E(ALL))."), "the subscript ALL");
     refused(source("T", "01 P PIC 9(16)V99 COMP-5.", "DISPLAY P."), "the PICTURE of P");
     let floats = "01 D COMP-2.";
-    refused(source("T", floats, "COMPUTE D = FUNCTION REM(D 2) / 3 + 1."), depends);
     refused(source("T", floats, "COMPUTE D = D ** 0.5."), "an exponent which is not an integer literal from 1 to 100");
     let cd = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nCOMMUNICATION SECTION.\nCD O FOR OUTPUT STATUS KEY IS S.\nPROCEDURE DIVISION.\nPURGE O.";
     refused(cd.into(), "the communication module, which O is for");

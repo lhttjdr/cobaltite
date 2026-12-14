@@ -12,8 +12,9 @@ For those who change `crates/cobaltite-java`. What is supported is in
 - The program never does something else silently. Where it can, there is a note;
   what is not supported is refused with an error, never translated roughly.
 - There is as little runtime as possible: `Cobol.java`, and those of
-  `CobolFile.java`, `KeyedFile.java` (indexed and relative files), `CobolSort.java` and
-  `HexFloat.java` (floating point of IBM) which the programs need.
+  `CobolFile.java`, `KeyedFile.java` (indexed and relative files), `CobolSort.java`,
+  `HexFloat.java` (floating point of IBM) and `Functions.java` (`SQRT`, `RANDOM` and the like) which the
+  programs need.
 
 ## Where things come from
 
@@ -52,6 +53,11 @@ interpreter decides what is right, and the tests compare with it.
   interpreter has, as both round to the nearest number. Where IBM has a size error there is a
   `HexFloat.SizeError`, which ends the program, or is caught for `ON SIZE ERROR`. A `HexFloat` keeps the
   bytes which it was made from, as a `MOVE` of a group can give it some which no result has.
+- **Functions without an exact result**, such as `SQRT`, are in `Functions.java`, with the digits which the
+  interpreter has for GnuCOBOL: up to 96 of them, computed as in `elementary.rs`. `HexFloat` takes the same series, and
+  rounds them to its own digits.
+- **RANDOM** gives the same numbers as the interpreter. All programs of a run go on from one state, which is zero
+  at first. It is called just once for each statement.
 - **PERFORM and GO TO:** a paragraph which is only performed is a method. If
   there are jumps which are not just an early return, a method gives the next
   paragraph, and a loop goes on with it.
@@ -120,8 +126,10 @@ interpreter decides what is right, and the tests compare with it.
   exact arithmetic (GnuCOBOL) a quotient has the decimals which its target needs, or all
   if the divisor is a literal such as 100. If something else is computed from it, it has 38
   decimals, and more if the dividend has more than the divisor (`decimals_of`). Where that depends
-  on the result of a function it is refused. Division by zero, which changes
-  nothing there, becomes an `if`.
+  on the result of a function, such as `NUMVAL`, the program finds out, as for floating point. Division by
+  zero, which changes nothing there, becomes an `if`. If there is also a function which can end the program, takes
+  long or is `RANDOM`, nothing can be tested before: then it is a `Functions.DivisionByZero`, which is
+  caught (`unless_any_is_zero`). Zero in `MOD` and `REM` ends the program there, also with `ON SIZE ERROR`.
 - **A fixed-length record which is not complete** at the end of a file ends the program
   by the rules of GnuCOBOL (`onlyWhole`): the rest of the area would stay
   as it was, for which each `READ` would have to look at it.

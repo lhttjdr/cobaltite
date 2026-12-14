@@ -11,11 +11,11 @@ use cobaltite_runtime::{Floating, Kind};
 
 use crate::areas::assigned;
 use crate::data::{expression, operand};
+use crate::functions::has_function_to_call_once;
 use crate::hexadecimal::divides_in_fixed_point;
 use crate::names::Scope;
 use crate::numbers::{decimals_of, field_type, is_native, without, Num, Type, PRIMARY};
 use crate::places::{floating_of, literal, number_of};
-use crate::rules::by_rule;
 use crate::procedures::Jump;
 use crate::stored::Format;
 use crate::syntax::{body, nodes, position, statements, unsupported, upper, Result};
@@ -341,11 +341,7 @@ impl<'a> Translator<'a> {
                     reach = self.compute_checked(value, stores, s, failed.as_ref(), succeeded.as_ref())?;
                 }
                 Operation::Divide { dividend, divisor, quotient, remainder, checked: false } if !quotient.rounded => {
-                    let from = self.method.lines.len();
-                    self.divide(dividend, divisor, &quotient.to, remainder)?;
-                    if self.ir.rules.ignores_division_by_zero && !is_not_zero(divisor) {
-                        self.unless_these_are_zero(&[divisor], from)?;
-                    }
+                    self.unless_zero(&[dividend, divisor], |t| t.divide(dividend, divisor, &quotient.to, remainder))?;
                 }
                 _ => return unsupported(s),
             }
@@ -367,7 +363,8 @@ impl<'a> Translator<'a> {
         self.value_decimals = decimals_of(value, None);
         self.value_is_exact = false;
         let is_whole = stores.iter().all(|t| t.with.is_none());
-        let exact = if is_whole { None } else { self.exact_value(value)? };
+        let divides = stores.iter().any(|t| t.with.as_ref().is_some_and(divides));
+        let exact = if is_whole { None } else { self.exact_value(value, divides)? };
         let mut n = match exact {
             Some(n) => n,
             None if is_whole && stores.iter().all(|t| floating_of(&t.to).is_none()) => self.number_for(value, decimals)?,
@@ -387,48 +384,78 @@ impl<'a> Translator<'a> {
             return self.compute_hexadecimal(value, stores);
         }
         if let [Store { to, rounded, with: None }] = stores {
-            let code = self.assignment(to, value, *rounded)?;
-            let from = self.method.lines.len();
-            self.method.line(code + ";");
-            return self.unless_zero(&[value], from);
+            return self.unless_zero(&[value], |t| {
+                let code = t.assignment(to, value, *rounded)?;
+                t.method.line(code + ";");
+                Ok(())
+            });
+        }
+        self.unless_zero(&[value], |t| {
+            t.set_value(value, stores)?;
+            let same = t.value.as_ref().map(|n| Expression::Value(cobaltite_runtime::Form { integer: 0, decimals: n.scale }));
+            let same = same.expect("just set");
+            for s in stores {
+                let with = s.with.as_ref();
+                // A single one has the value itself in it.
+                let values: Vec<_> = with.into_iter().chain((stores.len() == 1).then_some(value)).collect();
+                let divisors = with.map_or(Vec::new(), divisors);
+                t.unless_any_is_zero(&values, &divisors, |t| {
+                    let code = t.assignment(&s.to, with.unwrap_or(&same), s.rounded)?;
+                    t.method.line(code + ";");
+                    Ok(())
+                })?;
+            }
+            Ok(())
+        })
+    }
+
+    /// Where division by zero changes nothing: puts what computes these values
+    /// into an `if` for what they divide by.
+    fn unless_zero(&mut self, values: &[&Expression], write: impl FnOnce(&mut Self) -> Result<()>) -> Result<()> {
+        let divisors: Vec<_> = values.iter().flat_map(|e| divisors(e)).collect();
+        self.unless_any_is_zero(values, &divisors, write)
+    }
+
+    fn unless_any_is_zero(
+        &mut self,
+        values: &[&Expression],
+        divisors: &[&Expression],
+        write: impl FnOnce(&mut Self) -> Result<()>,
+    ) -> Result<()> {
+        if !self.ir.rules.ignores_division_by_zero || divisors.is_empty() {
+            return write(self);
+        }
+        if values.iter().any(|e| has_function_to_call_once(e)) {
+            // Those cannot be tested before.
+            self.method.open("try");
+            let result = self.catching_zero(true, write);
+            let name = self.method.names.clone().add("e");
+            self.method.close(&format!(" catch (Functions.DivisionByZero {name}) {{"));
+            self.method.indent += 1;
+            self.method.line("// Nothing is stored then.");
+            self.method.close("");
+            return result;
         }
         let from = self.method.lines.len();
-        self.set_value(value, stores)?;
-        let same = self.value.as_ref().map(|n| Expression::Value(cobaltite_runtime::Form { integer: 0, decimals: n.scale }));
-        let same = same.expect("just set");
-        for t in stores {
-            let code = self.assignment(&t.to, t.with.as_ref().unwrap_or(&same), t.rounded)?;
-            let at = self.method.lines.len();
-            self.method.line(code + ";");
-            if let Some(e) = &t.with {
-                self.unless_zero(&[e], at)?;
-            }
-        }
-        self.unless_zero(&[value], from)
-    }
-
-    /// Where division by zero changes nothing: puts the lines from this one on
-    /// into an `if` for what they divide by.
-    fn unless_zero(&mut self, values: &[&Expression], from: usize) -> Result<()> {
-        if !self.ir.rules.ignores_division_by_zero {
-            return Ok(());
-        }
-        let mut divisors = Vec::new();
-        values.iter().for_each(|e| find_divisors(e, false, &mut divisors));
-        self.unless_these_are_zero(&divisors, from)
-    }
-
-    fn unless_these_are_zero(&mut self, divisors: &[&Expression], from: usize) -> Result<()> {
+        self.catching_zero(false, write)?;
         // If one of them is computed with others, then those come before it.
         let mut tests = Vec::new();
         for d in divisors {
             let d = self.number(d)?;
-            tests.push(if d.kind == Type::Big { format!("{}.signum() != 0", d.big()) } else { format!("{} != 0", d.code) });
+            tests.push(compared_to_zero(&d, "!="));
         }
         if !tests.is_empty() {
             self.method.wrap(from, &format!("if ({})", tests.join(" && ")));
         }
         Ok(())
+    }
+
+    /// Whether there is a `catch` around it for division by zero.
+    fn catching_zero<T>(&mut self, is_caught: bool, write: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let before = std::mem::replace(&mut self.catches_zero, is_caught);
+        let result = write(self);
+        self.catches_zero = before;
+        result
     }
 
     /// With ON SIZE ERROR: nothing is stored then.
@@ -447,22 +474,21 @@ impl<'a> Translator<'a> {
         if all().any(|e| self.has_hexadecimal_parts(e)) {
             return self.compute_parts_checked(value, stores, s, failed, succeeded);
         }
-        self.set_value(value, stores)?;
-        let (mut divisors, mut with_functions) = (Vec::new(), Vec::new());
-        all().for_each(|e| find_divisors(e, false, &mut divisors));
-        all().for_each(|e| find_divisors(e, true, &mut with_functions));
-        if with_functions.len() > divisors.len() && self.ir.rules.is_exact() {
-            // Those end the program, even with ON SIZE ERROR.
-            return self.no(by_rule("a remainder by FUNCTION with ON SIZE ERROR", "arithmetic", "exact"));
+        // There zero in MOD and REM ends the program, even with ON SIZE ERROR.
+        let is_exact = self.ir.rules.is_exact();
+        let mut divisors = Vec::new();
+        all().for_each(|e| find_divisors(e, !is_exact, &mut divisors));
+        if is_exact && !divisors.is_empty() && all().any(has_function_to_call_once) {
+            return self.catching_zero(true, |t| t.compute_parts_checked(value, stores, s, failed, succeeded));
         }
-        let divisors = with_functions;
+        self.set_value(value, stores)?;
         if (divisors.iter().any(|d| contains_division(d)) && !self.ir.rules.is_exact()) || (!divisors.is_empty() && stores.len() > 1) {
             return unsupported(s);
         }
         let mut tests = Vec::new();
         for d in divisors {
             let d = self.number(d)?;
-            tests.push(if d.kind == Type::Big { format!("{}.signum() == 0", d.big()) } else { format!("{} == 0", d.code) });
+            tests.push(compared_to_zero(&d, "=="));
         }
         let same = Expression::Value(cobaltite_runtime::Form { integer: 0, decimals: 0 });
 
@@ -506,8 +532,9 @@ impl<'a> Translator<'a> {
         self.branch(&flag, &format!("!{flag}"), failed, succeeded)
     }
 
-    /// The same if a function in it is computed in floating point, which can
-    /// have a size error of its own.
+    /// The same if a function in it is computed in floating point of IBM, which can
+    /// have a size error of its own. And by the rules of GnuCOBOL for a division which
+    /// cannot be tested before.
     fn compute_parts_checked(
         &mut self,
         value: &'a Expression,
@@ -517,7 +544,8 @@ impl<'a> Translator<'a> {
         succeeded: Option<&Rc<Tree>>,
     ) -> Result<Reach> {
         let all = || std::iter::once(value).chain(stores.iter().filter_map(|t| t.with.as_ref()));
-        if all().any(|e| divides_in_fixed_point(e, false)) {
+        let is_exact = self.ir.rules.is_exact();
+        if !is_exact && all().any(|e| divides_in_fixed_point(e, false)) {
             return self.no("a division in fixed point with a FUNCTION in floating point and ON SIZE ERROR");
         }
         let flag = self.method.names.add("sizeError");
@@ -538,13 +566,15 @@ impl<'a> Translator<'a> {
                     Ok(())
                 };
                 // The others are stored in any case.
-                if stores.len() > 1 { t.attempt(&flag, store)? } else { store(t)? }
+                let can_fail = !is_exact || one.with.as_ref().is_some_and(|e| !divisors(e).is_empty());
+                if stores.len() > 1 && can_fail { t.attempt(&flag, store)? } else { store(t)? }
             }
             Ok(())
         });
         self.is_checked = false;
         done?;
-        self.branch(&flag, &format!("!{flag}"), failed, succeeded)
+        // What comes then is not in the `try`.
+        self.catching_zero(false, |t| t.branch(&flag, &format!("!{flag}"), failed, succeeded))
     }
 
     /// Writes what computes a result. Gives the test whether it fits, and the
@@ -573,11 +603,38 @@ impl<'a> Translator<'a> {
 
     /// DIVIDE with REMAINDER
     fn divide(&mut self, a: &'a Expression, b: &'a Expression, quotient: &'a Place, rest: &'a Place) -> Result<()> {
+        let (dividend, divisor) = (self.held(a, "dividend")?, self.held(b, "divisor")?);
+        let from = self.method.lines.len();
+        self.divide_numbers((a, b), (dividend, divisor.clone()), quotient, rest)?;
+        if self.ir.rules.ignores_division_by_zero && !is_not_zero(b) {
+            self.method.wrap(from, &format!("if ({})", compared_to_zero(&divisor, "!=")));
+        }
+        Ok(())
+    }
+
+    /// The number, as a variable if it must not be computed twice.
+    fn held(&mut self, e: &Expression, name: &str) -> Result<Num> {
+        let n = self.number(e)?;
+        if !has_function_to_call_once(e) {
+            return Ok(n);
+        }
+        let name = self.method.names.add(name);
+        self.method.line(format!("{} {name} = {};", n.kind.name(), n.code));
+        Ok(Num { code: name, precedence: PRIMARY, literal: None, ..n })
+    }
+
+    fn divide_numbers(
+        &mut self,
+        (a, b): (&'a Expression, &'a Expression),
+        (dividend, divisor): (Num, Num),
+        quotient: &'a Place,
+        rest: &'a Place,
+    ) -> Result<()> {
         let Some(q) = number_of(quotient) else { return self.no("REMAINDER with an edited quotient") };
         let mut sources = Vec::new();
         [a, b].into_iter().for_each(|e| expression(e, &mut sources));
         let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_overlap(s, quotient));
-        let (a, b) = (self.number(a)?, self.number(b)?);
+        let (a, b) = (dividend, divisor);
         let negative = a.can_be_negative || b.can_be_negative;
         if a.kind < Type::Big && b.kind < Type::Big && q.scale == 0 {
             let kind = a.kind.max(b.kind);
@@ -1184,6 +1241,27 @@ fn find_divisors<'e>(e: &'e Expression, in_functions: bool, out: &mut Vec<&'e Ex
             out.extend(numbers().nth(1).filter(|e| divides && !is_not_zero(e)));
         }
         _ => {}
+    }
+}
+
+fn compared_to_zero(n: &Num, operator: &str) -> String {
+    if n.kind == Type::Big { format!("{}.signum() {operator} 0", n.big()) } else { format!("{} {operator} 0", n.code) }
+}
+
+/// What can be zero, other than in MOD and REM.
+fn divisors(e: &Expression) -> Vec<&Expression> {
+    let mut all = Vec::new();
+    find_divisors(e, false, &mut all);
+    all
+}
+
+/// Whether it has a division, also one by a literal.
+fn divides(e: &Expression) -> bool {
+    match e {
+        Expression::Negate(e) => divides(e),
+        Expression::Binary { operator, left, right, .. } => *operator == Operator::Divide || divides(left) || divides(right),
+        Expression::Function(f) => f.numbers.iter().any(|n| matches!(n, Given::One(e) if divides(e))),
+        _ => false,
     }
 }
 

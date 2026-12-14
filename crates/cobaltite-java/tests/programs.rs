@@ -449,8 +449,6 @@ fn what_is_refused() {
     let table = "01 X PIC X(5).\n01 N PIC 999.\n01 T.\n 05 E PIC 9 OCCURS 3.";
     refused(table, "COMPUTE N = FUNCTION SUM(E(ALL)).", "not supported in Java: the subscript ALL");
     refused(table, "COMPUTE N = FUNCTION SQRT(FUNCTION SUM(E(ALL))).", "not supported in Java: the subscript ALL");
-    refused(table, "COMPUTE N = FUNCTION RANDOM.", "not supported in Java: FUNCTION RANDOM");
-    refused(table, "COMPUTE N = 1 + FUNCTION NUMVAL-F(X).", "not supported in Java: FUNCTION NUMVAL-F");
     refused(table, "COMPUTE N = FUNCTION TEST-NUMVAL(X).", "not supported in Java: FUNCTION TEST-NUMVAL");
     refused(table, "DISPLAY FUNCTION CONCATENATE(X 'a').", "not supported in Java: FUNCTION CONCATENATE");
     refused(table, "DISPLAY FUNCTION CHAR(N).", "not supported in Java: FUNCTION CHAR");

@@ -4,7 +4,7 @@
 mod common;
 
 use cobaltite_semantics::Dialect;
-use common::{check_groups, source, translated, translated_together, with_files};
+use common::{check_all, check_groups, source, translated, translated_together, with_files};
 
 /// The bytes of F, F2, D and D2 are also numbers.
 const DATA: &str = "01 R.\n 02 F COMP-1 VALUE 1.1E0.\n 02 F2 COMP-1 VALUE -300.25E0.\n 02 D COMP-2 VALUE 0.7E0.\n 02 D2 COMP-2 VALUE ZERO.\n\
@@ -157,9 +157,26 @@ fn as_text() {
 }
 
 #[test]
+fn random_and_numval_f() {
+    let seeded = |i: usize, s: &&str| source(&format!("RN{i}"), DATA, &format!("COMPUTE D = FUNCTION RANDOM(42) DISPLAY D. {s} STOP RUN."));
+    let programs = [
+        "COMPUTE D F A = FUNCTION RANDOM DISPLAY D F A. COMPUTE A ROUNDED = FUNCTION RANDOM * 100 DISPLAY A. ADD FUNCTION RANDOM TO D A DISPLAY D A.
+         COMPUTE D = FUNCTION RANDOM(I) DISPLAY D. COMPUTE D = FUNCTION RANDOM(123456789012345678) DISPLAY D. COMPUTE D = FUNCTION RANDOM(0) DISPLAY D.
+         COMPUTE D = FUNCTION RANDOM(FUNCTION INTEGER(D * 100)) DISPLAY D. COMPUTE I = FUNCTION INTEGER(FUNCTION RANDOM * 6) + 1 DISPLAY I. MOVE FUNCTION RANDOM TO D A. DISPLAY D A.
+         IF FUNCTION RANDOM > 0.5 DISPLAY 'Y' ELSE DISPLAY 'N'. COMPUTE A = 3 / FUNCTION RANDOM ON SIZE ERROR DISPLAY 'S' NOT ON SIZE ERROR DISPLAY 'O' END-COMPUTE DISPLAY A.
+         DIVIDE FUNCTION RANDOM BY 0.3 GIVING I REMAINDER A DISPLAY I A. DIVIDE 5 BY FUNCTION RANDOM GIVING I REMAINDER A DISPLAY I A. COMPUTE D = FUNCTION RANDOM DISPLAY D.",
+        "COMPUTE D = FUNCTION NUMVAL-F(' -1.5E2') DISPLAY D. COMPUTE A = FUNCTION NUMVAL-F('1.23 e - 1 ') DISPLAY A. COMPUTE F = FUNCTION NUMVAL-F('+ 2.5') DISPLAY F.
+         COMPUTE D = FUNCTION NUMVAL-F('2.5-') DISPLAY D. COMPUTE D = FUNCTION NUMVAL-F('9.9E74') DISPLAY D. COMPUTE D = FUNCTION NUMVAL-F('1E-78') DISPLAY D. COMPUTE D = FUNCTION NUMVAL-F('0E99') DISPLAY D.",
+        "COMPUTE D = FUNCTION NUMVAL-F('1E76') DISPLAY D.", "COMPUTE D = FUNCTION NUMVAL-F('1E-79') DISPLAY D.", "COMPUTE D = FUNCTION NUMVAL-F('1234567890123456789') DISPLAY D.",
+        "COMPUTE D = FUNCTION NUMVAL-F('1-E2') ON SIZE ERROR DISPLAY 'S'.", "COMPUTE D = FUNCTION RANDOM(-1) DISPLAY D.", "COMPUTE D = FUNCTION RANDOM(I / 2) DISPLAY D.",
+    ];
+    check_all("hex-random", &programs.iter().enumerate().map(|(i, s)| seeded(i, s)).collect::<Vec<_>>());
+    check_all("hex-random-first", &[source("ANY", DATA, "COMPUTE D = FUNCTION RANDOM DISPLAY D. COMPUTE D = FUNCTION RANDOM DISPLAY D.")]);
+}
+
+#[test]
 fn what_is_refused() {
     for (statement, expected) in [
-        ("COMPUTE D = FUNCTION RANDOM.", "FUNCTION RANDOM"),
         ("COMPUTE D = FUNCTION SUM(TD(ALL)).", "the subscript ALL"),
         ("COMPUTE D = FUNCTION ABS(A / C) ON SIZE ERROR DISPLAY 'S'.", "a division in fixed point in a FUNCTION"),
         ("COMPUTE A = FUNCTION INTEGER(D) / I ON SIZE ERROR DISPLAY 'S'.", "a division in fixed point with a FUNCTION"),

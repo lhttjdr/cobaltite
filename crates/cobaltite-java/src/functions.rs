@@ -1,10 +1,11 @@
 //! Intrinsic functions.
 
-use cobaltite_ir::{Given, NumberCall, NumberFunction, Operand, Operator, TextCall, TextFunction};
+use cobaltite_ir::{Expression, Given, NumberCall, NumberFunction, Operand, Operator, TextCall, TextFunction};
 use cobaltite_runtime::{Decimal, Elementary, MAX_DIGITS};
 
-use crate::numbers::{limited, power, without, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY};
+use crate::numbers::{limited, of_floating, power, without, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY, RANDOM_DECIMALS};
 use crate::places::literal;
+use crate::statements::is_not_zero;
 use crate::syntax::Result;
 use crate::texts::Text;
 use crate::Translator;
@@ -15,6 +16,9 @@ const NOW: &str = "yyyyMMddHHmmssSSxx";
 const SIZE_OF_NOW: usize = 21;
 /// Where its parts end.
 const ENDS: [i128; 8] = [0, 4, 6, 8, 10, 12, 14, 16];
+
+/// How many NUMVAL-F takes for GnuCOBOL.
+const DIGITS_OF_NUMVAL_F: usize = 38;
 
 impl Translator<'_> {
     /// A function which gives characters.
@@ -128,6 +132,9 @@ impl Translator<'_> {
                 Num::new(code, PRIMARY, Type::Big, max, 18, true)
             }
             NumberFunction::NumvalError => return self.no("FUNCTION TEST-NUMVAL"),
+            NumberFunction::NumvalFloat if self.ir.rules.is_exact() => {
+                of_floating(format!("Functions.numvalF({}, {DIGITS_OF_NUMVAL_F})", text.code))
+            }
             NumberFunction::NumvalFloat => return self.no("FUNCTION NUMVAL-F"),
             NumberFunction::NumvalFloatError => return self.no("FUNCTION TEST-NUMVAL-F"),
             NumberFunction::StoredLength => return self.no("FUNCTION STORED-CHAR-LENGTH"),
@@ -139,6 +146,11 @@ impl Translator<'_> {
     }
 
     fn number_of_numbers(&mut self, call: &NumberCall) -> Result<Num> {
+        if self.ir.rules.is_exact() {
+            if let Some(number) = self.approximated(call)? {
+                return Ok(number);
+            }
+        }
         if let Some(name) = not_translated(call.function) {
             return self.no(&format!("FUNCTION {name}"));
         }
@@ -219,6 +231,122 @@ impl Translator<'_> {
             NumberFunction::DayOfInteger => date("dayOfInteger"),
             _ => unreachable!("these have a text, or are not translated"),
         })
+    }
+}
+
+impl Translator<'_> {
+    /// One which has no exact result, or RANDOM, by the rules of GnuCOBOL. Nothing for
+    /// others.
+    fn approximated(&mut self, call: &NumberCall) -> Result<Option<Num>> {
+        let (method, needs_decimals) = match call.function {
+            NumberFunction::Elementary(e) => (elementary(e), false),
+            NumberFunction::Pi => ("pi", false),
+            NumberFunction::Random => ("random", false),
+            NumberFunction::Mean => ("mean", true),
+            NumberFunction::Median => ("median", true),
+            NumberFunction::Midrange => ("midrange", true),
+            NumberFunction::Variance => ("variance", true),
+            NumberFunction::StandardDeviation => ("standardDeviation", true),
+            NumberFunction::Annuity => ("annuity", true),
+            NumberFunction::PresentValue => ("presentValue", true),
+            _ => return Ok(None),
+        };
+        let (mut all, mut codes) = (Vec::new(), Vec::new());
+        for n in &call.numbers {
+            let Given::One(e) = n else { return self.no("the subscript ALL") };
+            let n = self.number(e)?;
+            codes.push(if needs_decimals { self.exact(e)? } else { n.argument() });
+            all.push(n);
+        }
+        let code = format!("Functions.{method}({})", codes.join(", "));
+        if call.function == NumberFunction::Random {
+            return Ok(Some(Num::new(code, PRIMARY, Type::Big, power(RANDOM_DECIMALS) - 1, RANDOM_DECIMALS, false)));
+        }
+        let largest = all.iter().map(|n| n.whole).max().unwrap_or(0);
+        // No result is larger than this.
+        let whole = match call.function {
+            NumberFunction::Elementary(e) => match e {
+                Elementary::SquareRoot => largest.isqrt().saturating_add(1),
+                Elementary::Sine | Elementary::Cosine => 1,
+                Elementary::ArcSine | Elementary::ArcCosine | Elementary::ArcTangent => 4,
+                // That of the longest number which there is room for.
+                Elementary::Logarithm | Elementary::DecimalLogarithm => power(10),
+                Elementary::Exponential | Elementary::PowerOfTen | Elementary::Tangent => u128::MAX,
+            },
+            NumberFunction::Pi => 4,
+            NumberFunction::Mean | NumberFunction::Median | NumberFunction::Midrange => largest,
+            NumberFunction::StandardDeviation => largest.saturating_mul(2).saturating_add(1),
+            NumberFunction::Variance => largest.saturating_mul(2).saturating_add(1).saturating_pow(2),
+            NumberFunction::Annuity => all[0].whole.saturating_add(2),
+            _ => u128::MAX,
+        };
+        let mut number = of_floating(code).within(whole);
+        number.can_be_negative = match call.function {
+            NumberFunction::Elementary(e) => {
+                !matches!(e, Elementary::SquareRoot | Elementary::Exponential | Elementary::PowerOfTen | Elementary::ArcCosine)
+            }
+            NumberFunction::Mean | NumberFunction::Median | NumberFunction::Midrange => all.iter().any(|n| n.can_be_negative),
+            NumberFunction::PresentValue => true,
+            _ => false,
+        };
+        Ok(Some(number))
+    }
+}
+
+/// The method for it in Java.
+pub(crate) fn elementary(function: Elementary) -> &'static str {
+    match function {
+        Elementary::SquareRoot => "sqrt",
+        Elementary::Exponential => "exp",
+        Elementary::PowerOfTen => "exp10",
+        Elementary::Logarithm => "log",
+        Elementary::DecimalLogarithm => "log10",
+        Elementary::Sine => "sin",
+        Elementary::Cosine => "cos",
+        Elementary::Tangent => "tan",
+        Elementary::ArcSine => "asin",
+        Elementary::ArcCosine => "acos",
+        Elementary::ArcTangent => "atan",
+    }
+}
+
+/// Whether it is to be evaluated only once, at its place: as it can end the program with
+/// an error, takes long, or gives another result each time.
+pub(crate) fn has_function_to_call_once(e: &Expression) -> bool {
+    let is_it = |f: &NumberCall| match f.function {
+        NumberFunction::Modulo | NumberFunction::Remainder => !matches!(&f.numbers[1], Given::One(e) if is_not_zero(e)),
+        NumberFunction::Numval
+        | NumberFunction::Factorial
+        | NumberFunction::IntegerOfDate
+        | NumberFunction::DateOfInteger
+        | NumberFunction::IntegerOfDay
+        | NumberFunction::DayOfInteger => true,
+        NumberFunction::Random => true,
+        other => is_approximated(other),
+    };
+    has_function(e, &is_it)
+}
+
+/// Whether it has no exact result, so that it can have any number of decimals.
+pub(crate) fn is_approximated(function: NumberFunction) -> bool {
+    use NumberFunction::*;
+    matches!(
+        function,
+        Elementary(_) | Pi | Mean | Median | Midrange | Variance | StandardDeviation | Annuity | PresentValue | NumvalFloat
+    )
+}
+
+/// Whether RANDOM is in it.
+pub(crate) fn is_random(e: &Expression) -> bool {
+    has_function(e, &|f| f.function == NumberFunction::Random)
+}
+
+fn has_function(e: &Expression, is_it: &impl Fn(&NumberCall) -> bool) -> bool {
+    match e {
+        Expression::Function(f) => is_it(f) || f.numbers.iter().any(|n| matches!(n, Given::One(e) if has_function(e, is_it))),
+        Expression::Negate(e) => has_function(e, is_it),
+        Expression::Binary { left, right, .. } => has_function(left, is_it) || has_function(right, is_it),
+        _ => false,
     }
 }
 

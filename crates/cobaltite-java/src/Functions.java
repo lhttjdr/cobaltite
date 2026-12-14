@@ -1,0 +1,385 @@
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.math.MathContext;
+import java.math.RoundingMode;
+import java.util.Arrays;
+
+/**
+ * The functions of COBOL which have no exact result, such as SQRT and SIN, and RANDOM and NUMVAL-F.
+ *
+ * <p>They have the digits of GnuCOBOL: up to 96 of them. A quotient in them has 38 decimals, see
+ * {@link Cobol#quotient}.
+ */
+final class Functions {
+
+    /** Numbers of the type BigInteger stand for so many 1 / 2^680, which is more than 200 decimals. */
+    private static final int BITS = 680;
+    private static final BigInteger ONE = BigInteger.ONE.shiftLeft(BITS);
+    private static final BigInteger LN10 = logarithm(ONE.multiply(BigInteger.TEN));
+    static final BigInteger PI = arcTangent(ONE).shiftLeft(2);
+    /** The decimals of a result before it is rounded. */
+    private static final int DECIMALS = 200;
+    /** Results with more digits than this before the point are refused. */
+    private static final int MOST = 1000;
+
+    /** What RANDOM goes on from. */
+    private static long random;
+
+    private Functions() {
+    }
+
+    /** In COBOL the statement stores nothing then, or ON SIZE ERROR is for it. */
+    static final class DivisionByZero extends ArithmeticException {
+        private static final long serialVersionUID = 1L;
+
+        DivisionByZero() {
+            super("division by zero");
+        }
+    }
+
+    /** The same number. */
+    static BigDecimal divisor(BigDecimal value) {
+        if (value.signum() == 0) {
+            throw new DivisionByZero();
+        }
+        return value;
+    }
+
+    // -- functions of one number --------------------------------------------
+
+    static BigDecimal sqrt(BigDecimal x) {
+        return root(valid(x, x.signum() >= 0));
+    }
+
+    static BigDecimal exp(BigDecimal x) {
+        return known(powerOfE(fixed(x)), x);
+    }
+
+    static BigDecimal exp10(BigDecimal x) {
+        return known(powerOfTen(fixed(x)), x);
+    }
+
+    static BigDecimal log(BigDecimal x) {
+        return finished(natural(valid(x, x.signum() > 0)));
+    }
+
+    static BigDecimal log10(BigDecimal x) {
+        return finished(decimalLogarithm(valid(x, x.signum() > 0)));
+    }
+
+    static BigDecimal sin(BigDecimal x) {
+        return finished(sine(angle(x)));
+    }
+
+    static BigDecimal cos(BigDecimal x) {
+        return finished(cosine(angle(x)));
+    }
+
+    static BigDecimal tan(BigDecimal x) {
+        return finished(tangent(angle(x)));
+    }
+
+    static BigDecimal asin(BigDecimal x) {
+        return finished(arcSine(upToOne(x)));
+    }
+
+    static BigDecimal acos(BigDecimal x) {
+        return finished(arcCosine(upToOne(x)));
+    }
+
+    static BigDecimal atan(BigDecimal x) {
+        return finished(arcTangent(fixed(x)));
+    }
+
+    static BigDecimal pi() {
+        return finished(PI);
+    }
+
+    private static BigInteger upToOne(BigDecimal x) {
+        BigInteger value = fixed(x);
+        valid(x, value.abs().compareTo(ONE) <= 0);
+        return value;
+    }
+
+    private static BigDecimal valid(BigDecimal x, boolean isValid) {
+        if (!isValid) {
+            throw invalid(x);
+        }
+        return x;
+    }
+
+    private static BigDecimal known(BigDecimal result, BigDecimal x) {
+        valid(x, result != null);
+        return result;
+    }
+
+    private static IllegalArgumentException invalid(BigDecimal x) {
+        return new IllegalArgumentException(x + " is not a valid argument of the function");
+    }
+
+    // -- functions of several numbers ---------------------------------------
+
+    /** The same as with {@code %}, with the decimals that COBOL has. */
+    static BigDecimal remainder(BigDecimal a, BigDecimal b) {
+        return a.remainder(b).setScale(Math.max(a.scale(), b.scale()));
+    }
+
+    static BigDecimal mean(BigDecimal... all) {
+        BigDecimal sum = BigDecimal.ZERO;
+        for (BigDecimal x : all) {
+            sum = sum.add(x);
+        }
+        return Cobol.quotient(sum, BigDecimal.valueOf(all.length));
+    }
+
+    /** The one in the middle, or the mean of the two there. */
+    static BigDecimal median(BigDecimal... all) {
+        BigDecimal[] sorted = sorted(all);
+        int half = sorted.length / 2;
+        return sorted.length % 2 == 1 ? sorted[half] : mean(sorted[half - 1], sorted[half]);
+    }
+
+    /** The mean of the least and the greatest. */
+    static BigDecimal midrange(BigDecimal... all) {
+        BigDecimal[] sorted = sorted(all);
+        return mean(sorted[0], sorted[sorted.length - 1]);
+    }
+
+    private static BigDecimal[] sorted(BigDecimal[] all) {
+        BigDecimal[] sorted = all.clone();
+        Arrays.sort(sorted);
+        return sorted;
+    }
+
+    static BigDecimal variance(BigDecimal... all) {
+        BigDecimal mean = mean(all);
+        BigDecimal[] squares = new BigDecimal[all.length];
+        for (int i = 0; i < all.length; i++) {
+            BigDecimal distance = all[i].subtract(mean);
+            squares[i] = distance.multiply(distance);
+        }
+        return mean(squares);
+    }
+
+    static BigDecimal standardDeviation(BigDecimal... all) {
+        return root(variance(all));
+    }
+
+    /** What to pay after each period for a loan of 1. */
+    static BigDecimal annuity(BigDecimal rate, BigDecimal periods) {
+        valid(rate, rate.signum() >= 0);
+        boolean isInRange = periods.signum() > 0 && periods.compareTo(BigDecimal.valueOf(10_000)) <= 0;
+        int n = valid(periods, isInRange).intValueExact();
+        if (rate.signum() == 0) {
+            return Cobol.quotient(BigDecimal.ONE, BigDecimal.valueOf(n));
+        }
+        BigDecimal factor = BigDecimal.ONE.add(rate).pow(n);
+        return Cobol.quotient(rate, BigDecimal.ONE.subtract(Cobol.quotient(BigDecimal.ONE, factor)));
+    }
+
+    /** The value now of amounts which are paid after one period each. */
+    static BigDecimal presentValue(BigDecimal rate, BigDecimal... amounts) {
+        BigDecimal step = BigDecimal.ONE.add(rate);
+        valid(rate, step.signum() > 0);
+        BigDecimal sum = BigDecimal.ZERO;
+        BigDecimal factor = BigDecimal.ONE;
+        for (BigDecimal amount : amounts) {
+            factor = factor.multiply(step);
+            sum = sum.add(Cobol.quotient(amount, factor));
+        }
+        return sum;
+    }
+
+    // -- RANDOM and NUMVAL-F ------------------------------------------------
+
+    /** The next number between 0 and 1. A program always gets the same ones, if it does not give a seed. */
+    static BigDecimal random() {
+        // SplitMix64, which is in the public domain.
+        random += 0x9E3779B97F4A7C15L;
+        long x = random;
+        x = (x ^ x >>> 30) * 0xBF58476D1CE4E5B9L;
+        x = (x ^ x >>> 27) * 0x94D049BB133111EBL;
+        x ^= x >>> 31;
+        return BigDecimal.valueOf(1 + Long.remainderUnsigned(x, 999_999_999_999_999L), 15);
+    }
+
+    /** The first number for this seed. */
+    static BigDecimal random(BigDecimal seed) {
+        BigInteger start = seed.toBigInteger();
+        boolean isInRange = start.signum() >= 0 && start.bitLength() <= 64;
+        valid(seed, isInRange && seed.compareTo(new BigDecimal(start)) == 0);
+        random = start.longValue();
+        return random();
+    }
+
+    /** As {@link Cobol#numval}, but an exponent can come after it. */
+    static BigDecimal numvalF(String text, int digits) {
+        String[] parts = Cobol.upperCase(text).split("E", 2);
+        if (parts.length == 1) {
+            return Cobol.numval(text, digits);
+        }
+        // The sign of the number has to come first.
+        if (!parts[0].matches(".*[0-9.] *") || !parts[1].matches(" *[+-]? *[0-9]{1,4} *")) {
+            throw new NumberFormatException("'" + text + "' is not a number");
+        }
+        return Cobol.numval(parts[0], digits).scaleByPowerOfTen(Integer.parseInt(parts[1].replace(" ", "")));
+    }
+
+    // -- how they are computed ----------------------------------------------
+
+    /** The next term of a series, from the one before and its number. */
+    private interface Term {
+        BigInteger of(BigInteger term, int n);
+    }
+
+    static BigInteger fixed(BigDecimal x) {
+        return x.scale() < 0
+            ? x.toBigIntegerExact().shiftLeft(BITS)
+            : x.unscaledValue().shiftLeft(BITS).divide(BigInteger.TEN.pow(x.scale()));
+    }
+
+    static BigDecimal finished(BigInteger x) {
+        return finished(times(x, BigInteger.TEN.pow(DECIMALS)), DECIMALS);
+    }
+
+    /** Without the digits which are not right, and no more of them than GnuCOBOL has. Null if it is much too large. */
+    private static BigDecimal finished(BigInteger value, int scale) {
+        BigDecimal right = new BigDecimal(value, scale).setScale(scale - 10, RoundingMode.HALF_UP);
+        right = right.round(new MathContext(96, RoundingMode.HALF_UP));
+        if (right.signum() == 0) {
+            return value.signum() == 0 ? BigDecimal.ZERO : right.setScale(Math.max(scale - 10, 0));
+        }
+        right = right.stripTrailingZeros();
+        return right.scale() >= 0 ? right : right.scale() < -MOST ? null : right.setScale(0);
+    }
+
+    /** Towards zero, so that small terms of a series come to an end. */
+    private static BigInteger times(BigInteger a, BigInteger b) {
+        BigInteger size = a.multiply(b).abs().shiftRight(BITS);
+        return a.signum() * b.signum() < 0 ? size.negate() : size;
+    }
+
+    private static BigInteger over(BigInteger a, BigInteger b) {
+        return a.shiftLeft(BITS).divide(b);
+    }
+
+    private static BigInteger square(BigInteger x) {
+        return times(x, x);
+    }
+
+    private static BigInteger squareRoot(BigInteger x) {
+        return x.shiftLeft(BITS).sqrt();
+    }
+
+    private static BigInteger series(BigInteger first, Term next, Term part) {
+        BigInteger term = first;
+        BigInteger sum = part.of(first, 0);
+        for (int n = 1; term.signum() != 0; n++) {
+            term = next.of(term, n);
+            sum = sum.add(part.of(term, n));
+        }
+        return sum;
+    }
+
+    private static BigInteger divided(BigInteger x, long n) {
+        return x.divide(BigInteger.valueOf(n));
+    }
+
+    /** Of a number from 1 to 10. */
+    private static BigInteger logarithm(BigInteger x) {
+        // Closer to 1 the series is shorter.
+        BigInteger near = squareRoot(squareRoot(x));
+        BigInteger z = over(near.subtract(ONE), near.add(ONE));
+        BigInteger square = square(z);
+        return series(z, (t, n) -> times(t, square), (t, n) -> divided(t, 2 * n + 1)).shiftLeft(3);
+    }
+
+    /** The natural logarithm of a positive number: that of its digits, and the power of 10. */
+    static BigInteger natural(BigDecimal x) {
+        BigInteger digits = fixed(new BigDecimal(x.unscaledValue(), x.precision() - 1));
+        int exponent = x.precision() - 1 - x.scale();
+        return logarithm(digits).add(LN10.multiply(BigInteger.valueOf(exponent)));
+    }
+
+    /** The nearest integer. */
+    private static BigInteger whole(BigInteger x) {
+        return x.add(ONE.shiftRight(1).multiply(BigInteger.valueOf(x.signum()))).divide(ONE);
+    }
+
+    /** Null if it is much too large. */
+    static BigDecimal powerOfE(BigInteger x) {
+        BigInteger n = whole(over(x, LN10));
+        return scaled(n, x.subtract(n.multiply(LN10)));
+    }
+
+    static BigDecimal powerOfTen(BigInteger x) {
+        BigInteger n = whole(x);
+        return scaled(n, times(x.subtract(n.multiply(ONE)), LN10));
+    }
+
+    /** 10^n times e to the power of what is left. */
+    private static BigDecimal scaled(BigInteger n, BigInteger rest) {
+        if (n.abs().compareTo(BigInteger.valueOf(MOST)) > 0) {
+            return n.signum() < 0 ? BigDecimal.ZERO : null;
+        }
+        BigInteger power = series(ONE, (t, i) -> divided(times(t, rest), i), (t, i) -> t);
+        return finished(times(power, BigInteger.TEN.pow(DECIMALS)), DECIMALS - n.intValue());
+    }
+
+    static BigDecimal root(BigDecimal x) {
+        // As it has only half the decimals, small numbers need more.
+        int scale = Math.max(x.scale(), 0);
+        int even = scale + scale % 2;
+        BigInteger all = x.setScale(even).unscaledValue().multiply(BigInteger.TEN.pow(2 * DECIMALS));
+        return finished(all.sqrt(), DECIMALS + even / 2);
+    }
+
+    static BigInteger sine(BigInteger x) {
+        BigInteger square = square(x);
+        return series(x, (t, n) -> divided(times(t, square), -2L * n * (2 * n + 1)), (t, n) -> t);
+    }
+
+    static BigInteger cosine(BigInteger x) {
+        BigInteger square = square(x);
+        return series(ONE, (t, n) -> divided(times(t, square), -2L * n * (2 * n - 1)), (t, n) -> t);
+    }
+
+    static BigInteger arcTangent(BigInteger x) {
+        if (x.abs().compareTo(ONE) > 0) {
+            BigInteger quarter = PI.shiftRight(1);
+            return (x.signum() < 0 ? quarter.negate() : quarter).subtract(arcTangent(over(ONE, x)));
+        }
+        // Each time about half the angle.
+        BigInteger near = x;
+        for (int i = 0; i < 3; i++) {
+            near = over(near, ONE.add(squareRoot(ONE.add(square(near)))));
+        }
+        BigInteger square = square(near);
+        return series(near, (t, n) -> times(t, square).negate(), (t, n) -> divided(t, 2 * n + 1)).shiftLeft(3);
+    }
+
+    static BigInteger arcSine(BigInteger x) {
+        BigInteger rest = ONE.subtract(square(x));
+        if (rest.signum() == 0) {
+            return x.signum() < 0 ? PI.shiftRight(1).negate() : PI.shiftRight(1);
+        }
+        return arcTangent(over(x, squareRoot(rest)));
+    }
+
+    static BigInteger arcCosine(BigInteger x) {
+        return PI.shiftRight(1).subtract(arcSine(x));
+    }
+
+    static BigInteger decimalLogarithm(BigDecimal x) {
+        return over(natural(x), LN10);
+    }
+
+    static BigInteger tangent(BigInteger angle) {
+        return over(sine(angle), cosine(angle));
+    }
+
+    /** For sine and cosine, which are the same after a full turn. */
+    static BigInteger angle(BigDecimal x) {
+        return fixed(x).remainder(PI.shiftLeft(1));
+    }
+}

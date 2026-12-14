@@ -121,9 +121,8 @@ How it works is in [java.md](java.md), and what is supported in
 [compatibility.md](compatibility.md#translating-to-java). Everything else is
 refused with an error. Still missing, with what is probably needed most first:
 
-- `RANDOM` and `NUMVAL-F`, and for GnuCOBOL all functions which have no exact result, such as `SQRT`.
-- By the rules of GnuCOBOL (`--dialect GC`): a quotient whose decimals depend on the
-  result of a function, and a remainder by a function with `ON SIZE ERROR`.
+- Functions of a whole table with the subscript `ALL`, `DISPLAY` of a function which gives a number, and for
+  GnuCOBOL powers whose exponent is not an integer literal.
 - It was only tried on programs written for the tests, on none from practice. With
   `--dialect ISO:1985` hardly anything was tried.
 - The desktop application does not have it, only the command line.

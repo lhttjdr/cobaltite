@@ -280,9 +280,17 @@ final class HexFloat implements Comparable<HexFloat> {
         if (signum() < 0 && !exponent.isInteger()) {
             throw new SizeError("a negative number to the power of one with decimals");
         }
-        BigInteger product = Digits.natural(abs().exact()).multiply(n.unscaledValue());
-        HexFloat size = of(Digits.powerOfE(product.divide(BigInteger.TEN.pow(n.scale()))));
+        BigInteger product = Functions.natural(abs().exact()).multiply(n.unscaledValue());
+        HexFloat size = ofPower(Functions.powerOfE(product.divide(BigInteger.TEN.pow(n.scale()))));
         return signum() < 0 && n.toBigInteger().testBit(0) ? size.negate() : size;
+    }
+
+    /** Nothing stands for one which is much too large. */
+    private static HexFloat ofPower(BigDecimal value) {
+        if (value == null) {
+            throw new SizeError("a number is too large for COMP-1 or COMP-2");
+        }
+        return of(value);
     }
 
     private boolean isInteger() {
@@ -418,57 +426,62 @@ final class HexFloat implements Comparable<HexFloat> {
         return sum;
     }
 
+    /** NUMVAL-F. What COMP-2 has no room for is not a number then. */
+    static HexFloat numvalF(String text) {
+        BigDecimal value = Functions.numvalF(text, 18);
+        int size = value.precision() - value.scale();
+        if (value.signum() != 0 && (size < -77 || size > 75)) {
+            throw new NumberFormatException("'" + text + "' is too large or too small");
+        }
+        return of(value);
+    }
+
     static HexFloat pi() {
-        return of(Digits.finished(Digits.PI));
+        return of(Functions.finished(Functions.PI));
     }
 
     HexFloat sqrt() {
-        return of(Digits.root(valid(signum() >= 0)));
+        return of(Functions.root(valid(signum() >= 0)));
     }
 
     HexFloat exp() {
-        return of(Digits.powerOfE(Digits.fixed(valid(true))));
+        return ofPower(Functions.powerOfE(Functions.fixed(valid(true))));
     }
 
     HexFloat exp10() {
-        return of(Digits.powerOfTen(Digits.fixed(valid(true))));
+        return ofPower(Functions.powerOfTen(Functions.fixed(valid(true))));
     }
 
     HexFloat log() {
-        return of(Digits.finished(Digits.natural(valid(signum() > 0))));
+        return of(Functions.finished(Functions.natural(valid(signum() > 0))));
     }
 
     HexFloat log10() {
-        return of(Digits.finished(Digits.over(Digits.natural(valid(signum() > 0)), Digits.LN10)));
+        return of(Functions.finished(Functions.decimalLogarithm(valid(signum() > 0))));
     }
 
     HexFloat sin() {
-        return of(Digits.finished(Digits.sine(angle())));
+        return of(Functions.finished(Functions.sine(Functions.angle(valid(true)))));
     }
 
     HexFloat cos() {
-        return of(Digits.finished(Digits.cosine(angle())));
+        return of(Functions.finished(Functions.cosine(Functions.angle(valid(true)))));
     }
 
     HexFloat tan() {
-        return of(Digits.finished(Digits.over(Digits.sine(angle()), Digits.cosine(angle()))));
+        return of(Functions.finished(Functions.tangent(Functions.angle(valid(true)))));
     }
 
     HexFloat asin() {
-        return of(Digits.finished(Digits.arcSine(Digits.fixed(valid(abs().compareTo(of(1)) <= 0)))));
+        return of(Functions.finished(Functions.arcSine(Functions.fixed(valid(abs().compareTo(of(1)) <= 0)))));
     }
 
     HexFloat acos() {
-        BigInteger sine = Digits.arcSine(Digits.fixed(valid(abs().compareTo(of(1)) <= 0)));
-        return of(Digits.finished(Digits.PI.shiftRight(1).subtract(sine)));
+        return of(Functions.finished(Functions.arcCosine(Functions.fixed(valid(abs().compareTo(of(1)) <= 0)))));
     }
 
     HexFloat atan() {
-        return of(Digits.finished(Digits.arcTangent(Digits.fixed(valid(true)))));
-    }
-
-    private BigInteger angle() {
-        return Digits.fixed(valid(true)).remainder(Digits.PI.shiftLeft(1));
+        return of(Functions.finished(Functions.arcTangent(Functions.fixed(valid(true)))));
     }
 
     private BigDecimal valid(boolean isValid) {
@@ -488,150 +501,5 @@ final class HexFloat implements Comparable<HexFloat> {
             throw new SizeError("a number has more than " + digits + " digits before the point");
         }
         return value;
-    }
-
-    /** Functions with many more digits than are needed. Numbers are integers, which stand for so many 1 / 2^680. */
-    private static final class Digits {
-
-        private static final int BITS = 680;
-        private static final BigInteger ONE = BigInteger.ONE.shiftLeft(BITS);
-        private static final BigInteger LN10 = logarithm(ONE.multiply(BigInteger.TEN));
-        private static final BigInteger PI = arcTangent(ONE).shiftLeft(2);
-        /** The decimals of a result before it is rounded. */
-        private static final int DECIMALS = 200;
-
-        /** The next term of a series, from the one before and its number. */
-        private interface Term {
-            BigInteger of(BigInteger term, int n);
-        }
-
-        static BigInteger fixed(BigDecimal x) {
-            return x.scale() < 0
-                ? x.toBigIntegerExact().shiftLeft(BITS)
-                : x.unscaledValue().shiftLeft(BITS).divide(BigInteger.TEN.pow(x.scale()));
-        }
-
-        static BigDecimal finished(BigInteger x) {
-            return finished(times(x, BigInteger.TEN.pow(DECIMALS)), DECIMALS);
-        }
-
-        private static BigDecimal finished(BigInteger value, int scale) {
-            BigDecimal right = new BigDecimal(value, scale).setScale(scale - 10, RoundingMode.HALF_UP);
-            return right.round(new MathContext(96, RoundingMode.HALF_UP));
-        }
-
-        /** Towards zero, so that small terms of a series come to an end. */
-        private static BigInteger times(BigInteger a, BigInteger b) {
-            BigInteger size = a.multiply(b).abs().shiftRight(BITS);
-            return a.signum() * b.signum() < 0 ? size.negate() : size;
-        }
-
-        static BigInteger over(BigInteger a, BigInteger b) {
-            return a.shiftLeft(BITS).divide(b);
-        }
-
-        private static BigInteger square(BigInteger x) {
-            return times(x, x);
-        }
-
-        private static BigInteger squareRoot(BigInteger x) {
-            return x.shiftLeft(BITS).sqrt();
-        }
-
-        private static BigInteger series(BigInteger first, Term next, Term part) {
-            BigInteger term = first;
-            BigInteger sum = part.of(first, 0);
-            for (int n = 1; term.signum() != 0; n++) {
-                term = next.of(term, n);
-                sum = sum.add(part.of(term, n));
-            }
-            return sum;
-        }
-
-        private static BigInteger divided(BigInteger x, long n) {
-            return x.divide(BigInteger.valueOf(n));
-        }
-
-        /** Of a number from 1 to 10. */
-        private static BigInteger logarithm(BigInteger x) {
-            // Closer to 1 the series is shorter.
-            BigInteger near = squareRoot(squareRoot(x));
-            BigInteger z = over(near.subtract(ONE), near.add(ONE));
-            BigInteger square = square(z);
-            return series(z, (t, n) -> times(t, square), (t, n) -> divided(t, 2 * n + 1)).shiftLeft(3);
-        }
-
-        /** The natural logarithm of a positive number: that of its digits, and the power of 10. */
-        static BigInteger natural(BigDecimal x) {
-            BigInteger digits = fixed(new BigDecimal(x.unscaledValue(), x.precision() - 1));
-            int exponent = x.precision() - 1 - x.scale();
-            return logarithm(digits).add(LN10.multiply(BigInteger.valueOf(exponent)));
-        }
-
-        /** The nearest integer. */
-        private static BigInteger whole(BigInteger x) {
-            return x.add(ONE.shiftRight(1).multiply(BigInteger.valueOf(x.signum()))).divide(ONE);
-        }
-
-        static BigDecimal powerOfE(BigInteger x) {
-            BigInteger n = whole(over(x, LN10));
-            return scaled(n, x.subtract(n.multiply(LN10)));
-        }
-
-        static BigDecimal powerOfTen(BigInteger x) {
-            BigInteger n = whole(x);
-            return scaled(n, times(x.subtract(n.multiply(ONE)), LN10));
-        }
-
-        /** 10^n times e to the power of what is left. */
-        private static BigDecimal scaled(BigInteger n, BigInteger rest) {
-            if (n.abs().compareTo(BigInteger.valueOf(1000)) > 0) {
-                if (n.signum() < 0) {
-                    return BigDecimal.ZERO;
-                }
-                throw new SizeError("a number is too large for COMP-1 or COMP-2");
-            }
-            BigInteger power = series(ONE, (t, i) -> divided(times(t, rest), i), (t, i) -> t);
-            return finished(power).scaleByPowerOfTen(n.intValue());
-        }
-
-        static BigDecimal root(BigDecimal x) {
-            // As it has only half the decimals, small numbers need more.
-            int even = x.scale() + x.scale() % 2;
-            BigInteger all = x.setScale(even).unscaledValue().multiply(BigInteger.TEN.pow(2 * DECIMALS));
-            return finished(all.sqrt(), DECIMALS + even / 2);
-        }
-
-        static BigInteger sine(BigInteger x) {
-            BigInteger square = square(x);
-            return series(x, (t, n) -> divided(times(t, square), -2L * n * (2 * n + 1)), (t, n) -> t);
-        }
-
-        static BigInteger cosine(BigInteger x) {
-            BigInteger square = square(x);
-            return series(ONE, (t, n) -> divided(times(t, square), -2L * n * (2 * n - 1)), (t, n) -> t);
-        }
-
-        static BigInteger arcTangent(BigInteger x) {
-            if (x.abs().compareTo(ONE) > 0) {
-                BigInteger quarter = PI.shiftRight(1);
-                return (x.signum() < 0 ? quarter.negate() : quarter).subtract(arcTangent(over(ONE, x)));
-            }
-            // Each time about half the angle.
-            BigInteger near = x;
-            for (int i = 0; i < 3; i++) {
-                near = over(near, ONE.add(squareRoot(ONE.add(square(near)))));
-            }
-            BigInteger square = square(near);
-            return series(near, (t, n) -> times(t, square).negate(), (t, n) -> divided(t, 2 * n + 1)).shiftLeft(3);
-        }
-
-        static BigInteger arcSine(BigInteger x) {
-            BigInteger rest = ONE.subtract(square(x));
-            if (rest.signum() == 0) {
-                return x.signum() < 0 ? PI.shiftRight(1).negate() : PI.shiftRight(1);
-            }
-            return arcTangent(over(x, squareRoot(rest)));
-        }
     }
 }
