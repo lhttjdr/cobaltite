@@ -3,7 +3,7 @@
 //! where they matter.
 
 use cobaltite_ir as ir;
-use cobaltite_ir::{FirstValue, Operand, Operation};
+use cobaltite_ir::{FirstValue, Operation};
 use cobaltite_runtime::files::Organization;
 use cobaltite_runtime::{Kind, Repr};
 
@@ -58,9 +58,6 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
         let has_lengths = matches!(f.organization, Organization::Varying | Organization::Counted);
         if let Some((key, value)) = different(&together).filter(|_| !f.is_for_sort && (has_lengths || f.keyed.is_some())) {
             add(&start, &format!("the file {}", f.name), key, value);
-        }
-        if matches!(f.assigned, Operand::Item(_)) {
-            add(&start, &format!("the file {}, whose name is in an item,", f.name), "files.assigned-name", "item-or-name");
         }
     }
     for (o, at) in p.blocks.iter().flat_map(|b| &b.operations) {

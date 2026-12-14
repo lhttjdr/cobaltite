@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -67,6 +68,8 @@ final class KeyedFile extends CobolFile {
     private long largestNumber = LARGEST_NUMBER;
 
     private Mode mode;
+    /** Where it was when it was opened. */
+    private Path path;
     private boolean isChanged;
     /** By the first key, or by the number. */
     private final TreeMap<String, String> records = new TreeMap<>();
@@ -144,6 +147,12 @@ final class KeyedFile extends CobolFile {
     /** For a program which has no room for larger numbers of records. */
     KeyedFile numbersUpTo(long largest) {
         largestNumber = Math.min(largest, LARGEST_NUMBER);
+        return this;
+    }
+
+    @Override
+    KeyedFile named(String name) {
+        super.named(name);
         return this;
     }
 
@@ -226,9 +235,9 @@ final class KeyedFile extends CobolFile {
     }
 
     private String load(Mode newMode) {
-        Path path = path();
         String content = "";
         try {
+            path = path();
             if (Files.isDirectory(path)) {
                 return "37";
             }
@@ -241,7 +250,7 @@ final class KeyedFile extends CobolFile {
             return "35";
         } catch (AccessDeniedException e) {
             return "37";
-        } catch (IOException e) {
+        } catch (IOException | InvalidPathException e) {
             return "30";
         }
         records.clear();
@@ -361,7 +370,6 @@ final class KeyedFile extends CobolFile {
     }
 
     private String save() {
-        Path path = path();
         Path next = path.resolveSibling(path.getFileName() + "." + ProcessHandle.current().pid() + ".new");
         try {
             // All of it is written before it takes the place of the old one.

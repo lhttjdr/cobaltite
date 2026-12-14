@@ -7,6 +7,7 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -41,7 +42,7 @@ class CobolFile {
 
     private final Kind kind;
     private final String name;
-    private final String assigned;
+    private String assigned;
     /** The length of the longest record. */
     final int size;
     /** The length of the shortest record. */
@@ -98,6 +99,12 @@ class CobolFile {
 
     static CobolFile print(String name, String assigned, int size) {
         return new CobolFile(Kind.PRINT, name, assigned, size);
+    }
+
+    /** The name of the file which is opened next, if an item has it: a path, or an environment variable with one. */
+    CobolFile named(String name) {
+        assigned = new String(name.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8).replaceAll("[ \0]+\\z", "");
+        return this;
     }
 
     /** For a program which looks at {@link #status}. */
@@ -184,9 +191,9 @@ class CobolFile {
             done("opening", "41");
             return;
         }
-        Path path = path();
         String result;
         try {
+            Path path = path();
             if (Files.isDirectory(path)) {
                 throw new AccessDeniedException(path.toString());
             }
@@ -205,7 +212,7 @@ class CobolFile {
             result = "35";
         } catch (AccessDeniedException e) {
             result = "37";
-        } catch (IOException e) {
+        } catch (IOException | InvalidPathException e) {
             result = "30";
         }
         done("opening", result);
@@ -230,16 +237,23 @@ class CobolFile {
         both = null;
     }
 
-    final Path path() {
+    final Path path() throws NoSuchFileException {
+        if (assigned.isEmpty()) {
+            throw new NoSuchFileException("");
+        }
+        return Path.of(place());
+    }
+
+    private String place() {
         if (!assigned.isEmpty() && assigned.chars().noneMatch(c -> c == '/' || c == '\\' || c == '=')) {
             for (String variable : new String[] {"DD_" + assigned, assigned}) {
                 String value = System.getenv(variable);
                 if (value != null && !value.isEmpty()) {
-                    return Path.of(value);
+                    return value;
                 }
             }
         }
-        return Path.of(assigned);
+        return assigned;
     }
 
     void close() {
@@ -650,6 +664,6 @@ class CobolFile {
     }
 
     final void fail(String what) {
-        throw new IllegalStateException(what + " " + name + " (" + path() + ") failed with the status " + status);
+        throw new IllegalStateException(what + " " + name + " (" + place() + ") failed with the status " + status);
     }
 }

@@ -61,7 +61,7 @@ impl Translator<'_> {
                 return self.no("SORT with a file for which a WRITE has ADVANCING");
             }
             let length = if method == "writeTo" { self.length_given(file)? } else { String::new() };
-            let code = format!("{name}.{method}({}{length});", self.fields.files[file]);
+            let code = format!("{name}.{method}({}{length});", self.to_open(file)?);
             self.method.line(code);
             if self.ir.rules.sort_sets_status {
                 self.set_status(file)?;

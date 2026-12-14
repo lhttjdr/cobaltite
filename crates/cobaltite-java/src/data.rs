@@ -138,6 +138,8 @@ pub(crate) fn places_of_file(f: &cobaltite_ir::File) -> impl Iterator<Item = &Pl
 pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
     let mut out = Vec::new();
     p.files.iter().flat_map(places_of_file).for_each(|s| place(s, &mut out));
+    // The item with the name of a file.
+    p.files.iter().for_each(|f| operand(&f.assigned, &mut out));
     for b in &p.blocks {
         for (o, _) in &b.operations {
             match o {

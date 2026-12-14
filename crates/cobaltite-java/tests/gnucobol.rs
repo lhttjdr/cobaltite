@@ -185,6 +185,25 @@ fn files_which_do_not_fit() {
     check_groups_by("gc-fit", &there.iter().map(one).collect::<Vec<_>>(), &there, Dialect::GnuCobol);
 }
 
+/// ASSIGN TO an item, which can have another name each time.
+#[test]
+fn names_in_items() {
+    let select = "SELECT F ASSIGN TO PATH STATUS S. SELECT G ASSIGN TO P2 LINE SEQUENTIAL STATUS S. SELECT K ASSIGN PATH INDEXED RECORD KEY KR STATUS S. SELECT W ASSIGN TO NO-ITEM.";
+    let files = "FD F.\n01 R PIC X(3).\nFD G.\n01 Q PIC X(3).\nFD K.\n01 KR PIC X(3).\nSD W.\n01 WR PIC X(3).";
+    let data = "01 PATH PIC X(200).\n01 PATHS.\n 05 P1 PIC X(200) VALUE '@/first'.\n 05 P2 PIC X(200) VALUE '@/second'.\n01 S PIC XX.";
+    let procedure = "OPEN INPUT F. DISPLAY S. OPEN OUTPUT F. DISPLAY S. MOVE P1 TO PATH. OPEN OUTPUT F. DISPLAY S. WRITE R FROM 'one'. MOVE P2 TO PATH. OPEN OUTPUT F. DISPLAY S. WRITE R FROM 'abc'. CLOSE F.
+        MOVE '@/third' TO PATH. OPEN INPUT F. DISPLAY S. OPEN OUTPUT F. WRITE R FROM 'two'. CLOSE F. MOVE LOW-VALUES TO PATH. STRING '@/first' DELIMITED BY SIZE INTO PATH. OPEN INPUT F. READ F. DISPLAY R S. CLOSE F.
+        SORT W ASCENDING WR USING F GIVING G. OPEN INPUT G. READ G. DISPLAY Q. CLOSE G. MOVE '@/keyed' TO PATH. OPEN OUTPUT K. WRITE KR FROM 'key'. MOVE '@/none' TO PATH. OPEN INPUT K. DISPLAY S. CLOSE K. DISPLAY S.
+        OPEN INPUT K. DISPLAY S. MOVE '@/keyed' TO PATH. OPEN INPUT K. READ K. DISPLAY KR S. CLOSE K. MOVE SPACES TO PATH. OPEN INPUT K. DISPLAY S. MOVE '@/a?b<' TO PATH. OPEN OUTPUT F. DISPLAY S.
+        MOVE '@/first' TO PATH. MOVE X'0A' TO PATH(199:1). OPEN INPUT F. DISPLAY S. STOP RUN.";
+    let text = with_files("NAMED", select, files, data, procedure);
+    let inner = "IDENTIFICATION DIVISION.\nPROGRAM-ID. NIN.\nPROCEDURE DIVISION.\nMOVE '@/nested' TO PATH. OPEN OUTPUT F. WRITE R FROM 'in '. CLOSE F. GOBACK.\nEND PROGRAM NIN.\nEND PROGRAM NOUT.\n";
+    let outer = with_files(
+        "NOUT", "SELECT F ASSIGN TO PATH.", "FD F GLOBAL.\n01 R PIC X(3).", "01 PATH PIC X(200) GLOBAL.", "CALL 'NIN'. OPEN INPUT F. READ F. DISPLAY R. STOP RUN.",
+    );
+    check_groups_by("gc-named", &[vec![text], vec![outer + inner]], &[], Dialect::GnuCobol);
+}
+
 /// Files which are not there, records which are too short, and RETURN after the
 /// end.
 #[test]
@@ -237,10 +256,9 @@ fn what_is_refused() {
     refused(source("T", numbers, "DISPLAY P."), "DISPLAY of P, which has decimals, by the rule run.display-comp-5 = \"as-integer\"");
     refused(source("T", "01 D COMP-2.", "MOVE 1 TO D."), "D by the rule run.floating-point = \"binary\"");
     let file = |select: &str, records: &str, procedure: &str| {
-        with_files("T", &format!("SELECT F ASSIGN TO {select}."), &format!("FD F {records}"), "01 PATH PIC X(8).\n01 L PIC 99.", procedure)
+        with_files("T", &format!("SELECT F ASSIGN TO {select}."), &format!("FD F {records}"), "01 L PIC 99.", procedure)
     };
     let one = ".\n01 R PIC X(5).";
-    refused(file("PATH", one, "OPEN OUTPUT F."), "the file F, whose name is in an item, by the rule run.files.assigned-name = \"item-or-name\"");
     refused(
         file("'F'", one, "OPEN OUTPUT F. WRITE R AFTER ADVANCING 1 LINE. WRITE R."),
         "WRITE without ADVANCING by the rule run.files.write-without-advancing = \"same-line\"",

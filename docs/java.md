@@ -77,6 +77,7 @@ interpreter decides what is right, and the tests compare with it.
   what to do: `c.at(id).find()`. A method with `try` gives false where COBOL has
   `INVALID KEY`; the one without it ends the program, or only sets the
   `FILE STATUS`.
+- **A file whose name is in an item** is told the name each time before it is opened: `f.named(path).openInput()`.
 - **The rest of the record area** stays by the rules of GnuCOBOL when a shorter record is read. So
   `over(area.text())` tells what is there, before `read()`. `READ ... INTO` only gets what was read,
   `whole(text)`. In a relative file all of the area is kept, with the length of the record.

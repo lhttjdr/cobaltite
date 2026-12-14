@@ -101,7 +101,7 @@ impl Translator<'_> {
 
     pub fn declare_files(&mut self, out: &mut Vec<String>) {
         for (id, file) in self.ir.files.iter().enumerate().filter(|(_, f)| f.outer.is_none()) {
-            let Operand::Text(assigned) = &file.assigned else { continue };
+            let assigned: &[u8] = if let Operand::Text(t) = &file.assigned { t } else { b"" };
             let (kind, more) = match &file.keyed {
                 Some(k) => self.keyed_file(id, k),
                 None => ("", String::new()),
@@ -187,10 +187,20 @@ impl Translator<'_> {
                 Operation::Close { file, how: Closing::Simple } => (*file, "close"),
                 _ => return unsupported(s),
             };
-            self.method.line(format!("{}.{method}();", self.fields.files[file]));
+            let file_code = if method == "close" { self.fields.files[file].clone() } else { self.to_open(file)? };
+            self.method.line(format!("{file_code}.{method}();"));
             self.set_status(file)?;
         }
         Ok(())
+    }
+
+    /// A file which is opened next: with its name, if that is in an item.
+    pub fn to_open(&mut self, file: FileId) -> Result<String> {
+        let code = self.fields.files[file].clone();
+        Ok(match &self.ir.files[file].assigned {
+            name @ Operand::Item(_) => format!("{code}.named({})", self.text(name, 1)?.code),
+            _ => code,
+        })
     }
 
     pub fn read(&mut self, s: &Rc<Tree>) -> Result<Reach> {
