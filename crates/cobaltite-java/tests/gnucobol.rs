@@ -147,6 +147,18 @@ fn names_for_devices() {
 }
 
 #[test]
+fn debugging_lines() {
+    let source = |name: &str, mode: &str| format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X{mode}.\n\
+         PROCEDURE DIVISION.\nM1.\nD   DISPLAY 'D'.\n    DISPLAY 'E'.\n    STOP RUN.\n"
+    );
+    let on = source("DLINES", " WITH DEBUGGING MODE");
+    let displays = |text: &str| translated_together(&[text.to_string()], Dialect::Ibm).unwrap()[0].source.contains("\"D\"");
+    assert!(displays(&on) && !displays(&source("NOLINES", "")));
+    check_groups_by("debugging-lines", &[vec![on]], &[], Dialect::Ibm);
+}
+
+#[test]
 fn corresponding() {
     let data = "01 A.\n 05 X PIC X(3) VALUE 'abc'.\n 05 N PIC 9(3) VALUE 123.\n 05 G.\n  10 P PIC X VALUE 'p'.\n  10 Q PIC 99V9 VALUE 45.6.\n 05 Z PIC X.\n\
                 01 B.\n 05 N PIC 9(5) VALUE 1.\n 05 X PIC X(5).\n 05 G.\n  10 Q PIC 99V99 VALUE 2.\n  10 P PIC XX.\n01 C.\n 05 Y PIC X.";

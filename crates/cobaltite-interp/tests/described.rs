@@ -25,7 +25,7 @@ fn lowered(source: &str) -> Vec<cobaltite_ir::Program> {
 fn outcome(source: &str, described: &mut Described) -> (String, Result<i32, String>) {
     let mut out = Vec::new();
     let now = || panic!("the time of the computer is not asked for");
-    let world = World { input: &mut &b"typed\n"[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), described: Some(described) };
+    let world = World { input: &mut &b"typed\n"[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), debugging: false, described: Some(described) };
     let result = run_in(&lowered(source), world).map_err(|e| match e {
         Failure::Program { text, .. } | Failure::Input(text) => text,
         e => panic!("{e}"),

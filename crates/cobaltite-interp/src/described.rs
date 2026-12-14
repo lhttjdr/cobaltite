@@ -108,6 +108,17 @@ impl Machine<'_> {
         self.switches.iter_mut().zip(all).for_each(|(s, on)| *s = Some(on));
     }
 
+    /// Whether USE FOR DEBUGGING is in effect.
+    pub(crate) fn set_debugging(&mut self, given: bool) {
+        self.debugging = self.described.as_ref().map_or(Some(given), |d| d.description.debugging);
+    }
+
+    pub(crate) fn is_debugging(&self) -> Result1<bool> {
+        self.debugging.ok_or_else(|| {
+            Problem::Text("the program has USE FOR DEBUGGING, but there is no `debugging` in the description of the input".into())
+        })
+    }
+
     pub(crate) fn switch(&self, number: u8) -> Result1<bool> {
         self.switches[number as usize].ok_or_else(|| {
             Problem::Text(format!("the program needs switch {number}, but there are no `switches` in the description of the input"))

@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use crate::{inputs, make_parser, report_messages, Options};
+use crate::{executing_parser, inputs, report_messages, Options};
 
 pub fn cmd_java(o: &Options) -> ExitCode {
     if !o.storage_known {
@@ -14,7 +14,7 @@ pub fn cmd_java(o: &Options) -> ExitCode {
         Ok(f) => f,
         Err(code) => return code,
     };
-    let parser = match make_parser(o, false) {
+    let parser = match executing_parser(o) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("{e}");

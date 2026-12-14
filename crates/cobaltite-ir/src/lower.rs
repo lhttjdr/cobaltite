@@ -69,6 +69,15 @@ pub(crate) struct Lowerer<'a> {
     pub ends: Vec<BlockId>,
     /// The paragraphs of which ALTER changes the GO TO.
     pub altered: HashSet<ProcedureId>,
+    /// DEBUG-ITEM and what it is for, with WITH DEBUGGING MODE.
+    pub debugging: Option<Rc<crate::debugging::Debugging>>,
+    /// The sections with USE FOR DEBUGGING.
+    pub debug_sections: HashSet<ProcedureId>,
+    /// Whether what is lowered is in one of these, or in another declarative.
+    pub is_debugging: bool,
+    pub is_declarative: bool,
+    /// Of the statement which is lowered, until a section was told of it.
+    pub mentions: Option<crate::debugging::Mentions>,
     /// What new blocks have for [`Block::segment`].
     pub segment: Option<u8>,
     /// Phrases which belong to another statement than the one they are in.
@@ -180,6 +189,11 @@ fn program<'a>(
         starts: Vec::new(),
         ends: Vec::new(),
         altered: HashSet::new(),
+        debugging: None,
+        debug_sections: HashSet::new(),
+        is_debugging: false,
+        is_declarative: false,
+        mentions: None,
         segment: None,
         taken: Vec::new(),
         cursors: Vec::new(),
@@ -206,6 +220,10 @@ fn program<'a>(
     let mut values = l.cleared();
     values.extend(l.initial_values());
     l.describe_files();
+    values.extend(l.describe_debugging().unwrap_or_else(|e| {
+        l.fail(e);
+        None
+    }));
     l.describe_outer_files();
     l.declared_cursors(&p.node);
     crate::sql::whenever(&division, &mut Vec::new(), &mut l.whenever);
@@ -865,6 +883,7 @@ impl<'a> Lowerer<'a> {
             None if text == "SORT-RETURN" && self.sort_return.is_some() => {
                 return alone(self.sort_return.clone().expect("it is used"));
             }
+            None if self.debug_item(&text).is_some() => return alone(self.debug_item(&text).expect("it is there")),
             _ => return error(name, format!("not supported: {text} here")),
         };
         let Some(&(area, record)) = self.records.get(&self.program.record_of(id)) else {

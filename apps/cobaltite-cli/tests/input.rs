@@ -52,6 +52,23 @@ fn running_with_a_description() {
     assert_eq!((code, messages.as_str()), (2, "run takes only one --input.\n"));
 }
 
+#[test]
+fn debugging() {
+    let p = Place::new("debugging");
+    p.write(
+        "p.cob",
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X WITH DEBUGGING MODE.\n\
+         PROCEDURE DIVISION.\nDECLARATIVES.\nDX SECTION. USE FOR DEBUGGING ON M1.\nD1. DISPLAY 'D'.\nEND DECLARATIVES.\nM1.\nD   DISPLAY 'L'.\n    STOP RUN.\n",
+    );
+    p.write("in.toml", "format = 1\ndebugging = true\n");
+    let run = |arguments: &[&str]| p.run(&[&["run", "--format", "FREE"], arguments, &["p.cob"]].concat());
+    assert_eq!(run(&[]), (0, "L\n".into(), String::new()));
+    assert_eq!(run(&["--debugging"]), (0, "D\nL\n".into(), String::new()));
+    assert_eq!(run(&["--input", "in.toml"]), (0, "D\nL\n".into(), String::new()));
+    let (code, _, messages) = run(&["--input", "in.toml", "--debugging"]);
+    assert_eq!((code, messages.as_str()), (2, "With --input this is in that file, as debugging = true, so --debugging cannot be used.\n"));
+}
+
 const SQL: &str = "IDENTIFICATION DIVISION.
 PROGRAM-ID. Q.
 DATA DIVISION.

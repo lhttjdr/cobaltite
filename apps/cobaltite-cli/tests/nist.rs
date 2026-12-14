@@ -236,6 +236,8 @@ impl Suite {
             .arg(&self.sources)
             .arg(source(program))
             .args(self.called[program].iter().map(|p| source(p)))
+            // DB102A is the one for when this is switched off.
+            .args((program.starts_with("DB") && program != "DB102A").then_some("--debugging"))
             .current_dir(folder)
             .stdin(input)
             .stdout(File::create(file(program, "out")).unwrap())

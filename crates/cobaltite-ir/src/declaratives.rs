@@ -15,6 +15,10 @@ impl Lowerer<'_> {
     /// Finds out which sections are for which files.
     pub fn describe_declaratives(&mut self, declaratives: &Rc<Tree>) -> Result<()> {
         for &section in &self.program.flow.declaratives {
+            // See `describe_debugging`.
+            if self.is_for_debugging(section) {
+                continue;
+            }
             let node = &self.program.procedures[section].node;
             let first = nodes(node).into_iter().find(|n| n.is_node_named("sentence"));
             let Some(using) = first.and_then(|s| s.descendant(&["statement", "useStatement"])) else { continue };
@@ -44,7 +48,14 @@ impl Lowerer<'_> {
             if files.is_empty() && mode.is_none() {
                 return unsupported(&using);
             }
-            let new = Declarative { mode, outer: 0, first: self.starts[section], last: section };
+            let mut first = self.starts[section];
+            if self.debugging.is_some() {
+                let before = std::mem::replace(&mut self.current, self.blocks.len());
+                first = self.block();
+                self.because("USE PROCEDURE", &using);
+                self.end(End::Jump(self.starts[section]), &using, before);
+            }
+            let new = Declarative { mode, outer: 0, first, last: section };
             if mode.is_some() {
                 if self.by_mode.iter().any(|d| d.0.mode == mode) {
                     return error(&using, "there are several declaratives for this mode");
@@ -103,6 +114,7 @@ impl Lowerer<'_> {
     /// The end of a statement with [`declare`](Self::declare).
     pub fn declared(&mut self, then: Option<BlockId>, s: &Tree) {
         if let Some(then) = then {
+            self.back_at(s);
             self.end(End::Jump(then), s, then);
         }
     }

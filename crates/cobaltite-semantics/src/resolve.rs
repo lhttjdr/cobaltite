@@ -176,6 +176,11 @@ impl Resolver<'_> {
                     self.procedure(&c, None, place);
                     continue;
                 }
+                "identifier" if is("debugDeclarative") && self.paragraph_in(&c).is_some() => {
+                    let (name, section) = self.paragraph_in(&c).expect("it was found");
+                    self.procedure(&name, Some(section), place);
+                    continue;
+                }
                 "qualifiedDataName" => {
                     if let Some(name) = c.child_named("dataName") {
                         let qualifiers: Vec<Rc<Tree>> =
@@ -418,6 +423,17 @@ impl Resolver<'_> {
     fn is_plain_unknown(&self, identifier: &Rc<Tree>) -> bool {
         let name = name_of(identifier);
         !name.contains(' ') && self.candidates(&name, &[]).is_empty()
+    }
+
+    /// What looks like an item in a group, but there is only a paragraph in a section:
+    /// the names of both.
+    fn paragraph_in(&self, node: &Rc<Tree>) -> Option<(Rc<Tree>, Rc<Tree>)> {
+        let node = first_below(node, "qualifiedDataName")?;
+        let name = node.child_named("dataName")?;
+        let qualifiers = node.child_named("qualifier")?.children_named("dataName");
+        let [section] = qualifiers.as_slice() else { return None };
+        let is_item = !self.candidates(&name_of(&name), &[name_of(section)]).is_empty();
+        (!is_item && !node.has_child("subscript")).then(|| (name, section.clone()))
     }
 
     /// The item a definition belongs to.

@@ -160,6 +160,11 @@ run_rules! {
     /// FUNCTION ORD and CHAR go by PROGRAM COLLATING SEQUENCE. Otherwise by
     /// the bytes of the characters.
     numbers_by_collation: bool = "ord-and-char", |v| choice(v, &[("native", false), ("by-sequence", true)]);
+    /// DEBUG-ITEM tells what made control go to a procedure, and which statement
+    /// did. Otherwise the statement is the last one executed, and a loop of
+    /// PERFORM only counts the first time. Then USE FOR DEBUGGING is also for
+    /// items and files, and not only for procedures.
+    debugs_by_cause: bool = "debug-item", |v| choice(v, &[("last-statement", false), ("cause", true)]);
 
     /// ASSIGN can have the name of an item which has the name of the file, and
     /// is the name itself if there is none. Otherwise what is after its last

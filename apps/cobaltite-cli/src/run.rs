@@ -18,7 +18,7 @@ use cobaltite_rules::Rules;
 use cobaltite_semantics::Model;
 
 use crate::terminal::{complain, Characters};
-use crate::{inputs, make_parser, report_messages, Options};
+use crate::{executing_parser, inputs, report_messages, Options};
 
 /// Programs which can be executed.
 pub struct Lowered {
@@ -82,7 +82,7 @@ impl Reader<'_> {
             if !o.storage_known {
                 return Err(wrong(format!("The storage rules of {} are not known.", o.syntax.title)));
             }
-            return Ok(Reader::Options(o, make_parser(o, false).map_err(wrong)?));
+            return Ok(Reader::Options(o, executing_parser(o).map_err(wrong)?));
         };
         if !folder.is_dir() {
             return Err(wrong(format!("{}: not a folder", folder.display())));
@@ -229,6 +229,10 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         eprintln!("With --input the switches are in that file, so --switches cannot be used.");
         return Err(ExitCode::from(2));
     }
+    if described.is_some() && o.debugging {
+        eprintln!("With --input this is in that file, as debugging = true, so --debugging cannot be used.");
+        return Err(ExitCode::from(2));
+    }
     let all = lowered(o)?;
     report_assumed(&all);
     // Whoever looks at a terminal wants to see every line at once.
@@ -237,7 +241,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     let stderr = std::io::stderr();
     let mut errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
     let mut input = std::io::stdin().lock();
-    let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), described: described.as_mut() };
+    let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), debugging: o.debugging, described: described.as_mut() };
     let result = cobaltite_interp::run_in(&all.programs, world);
     // What it displayed before comes first.
     let _ = out.flush();

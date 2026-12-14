@@ -31,7 +31,7 @@ fn lowered_with(source: &str, rules: std::sync::Arc<cobaltite_semantics::Rules>)
 /// What it displays, and then what is wrong, if anything.
 fn outcome(source: &str, dialect: Dialect, mut input: &[u8]) -> String {
     let mut out = Vec::new();
-    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), described: None };
+    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), debugging: false, described: None };
     let programs = lowered(source, dialect).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
     let result = run_in(&programs, world);
     let mut text = String::from_utf8(out).unwrap();
@@ -991,7 +991,7 @@ fn literals_continued_on_the_next_line() {
             let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options::of(Dialect::Ibm));
             let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { rules, utf8: true }).unwrap_or_else(|_| panic!("{source}"));
             let mut out = Vec::new();
-            let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), described: None };
+            let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), debugging: false, described: None };
             assert!(run_in(&programs, world).is_ok());
             String::from_utf8(out).unwrap()
         });
@@ -1009,24 +1009,6 @@ fn literals_continued_on_the_next_line() {
     // With as much text as there is room for.
     let full = "a".repeat(52);
     assert_eq!(display(&format!("\"{full}\n      -    \"b\"")), format!("{full}b|\n"));
-}
-
-/// With WITH DEBUGGING MODE they would have to be executed.
-#[test]
-fn debugging_lines() {
-    let source = |mode: &str, line: &str| {
-        format!(
-            "ID DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X{mode}.\n\
-             PROCEDURE DIVISION.\n{line}\nDISPLAY 1.\n"
-        )
-    };
-    let mode = " WITH DEBUGGING MODE";
-    assert_eq!(outcome(&source("", "D DISPLAY 2."), Dialect::Ibm, b""), "1\n");
-    assert_eq!(outcome(&source(mode, "* DISPLAY 2."), Dialect::Ibm, b""), "1\n");
-    for line in ["D DISPLAY 2.", ">>D DISPLAY 2."] {
-        let refused = lowered(&source(mode, line), Dialect::Ibm).err();
-        assert_eq!(refused, Some(vec!["not supported: debugging lines in a program WITH DEBUGGING MODE".to_string()]), "{line}");
-    }
 }
 
 #[test]
@@ -1223,7 +1205,7 @@ fn switches() {
         for (switches, first, called) in [(vec![], "=", "O0"), (vec![true, false, true], "0 2 =", "O0 O2"), (vec![false, true], "1 =", "O0")] {
             let mut out = Vec::new();
             let second = if switches.len() == 3 { "0 2 7 =" } else { "0 7 =" };
-            let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches, described: None };
+            let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches, debugging: false, described: None };
             run_in(&programs, world).unwrap();
             let expected = format!("{first} {second} {called} 0 2 7 = O0 O2 I0 I7 A C E ");
             assert_eq!(String::from_utf8(out).unwrap().replace('\n', " "), expected);
