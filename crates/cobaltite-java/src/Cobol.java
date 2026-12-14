@@ -604,13 +604,41 @@ final class Cobol {
 
     /** The next line which is typed, as much as fits into a field. */
     static String accept(int size) {
+        String line = typedLine();
+        if (line == null) {
+            throw new NoSuchElementException("there is nothing more to ACCEPT");
+        }
+        return left(line, size);
+    }
+
+    /** The next line which is typed, or an empty one at the end, as GnuCOBOL has it. */
+    static String acceptLine() {
+        String line = typedLine();
+        return line == null ? "" : line;
+    }
+
+    /** What GnuCOBOL takes a number for which is typed: spaces and commas do not matter, and nothing at all is zero. */
+    static BigDecimal typedNumber(String line) {
+        String number = line.replace(" ", "").replace(",", "");
+        if (number.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        int digits = number.replaceAll("[-+.]", "").length();
+        if (!number.matches("[-+]?[0-9]*\\.?[0-9]*") || digits == 0 || digits > 38) {
+            throw new NumberFormatException("'" + line + "' is not a number");
+        }
+        return new BigDecimal(number);
+    }
+
+    /** Null at the end. */
+    private static String typedLine() {
         // What was displayed before can be a question.
         System.out.flush();
         StringBuilder line = new StringBuilder();
         try {
             int c = System.in.read();
             if (c < 0) {
-                throw new NoSuchElementException("there is nothing more to ACCEPT");
+                return null;
             }
             while (c >= 0 && c != '\n') {
                 line.append((char) c);
@@ -622,7 +650,7 @@ final class Cobol {
         while (line.length() > 0 && line.charAt(line.length() - 1) == '\r') {
             line.setLength(line.length() - 1);
         }
-        return left(line.toString(), size);
+        return line.toString();
     }
 
     /** The day before the first one which COBOL counts. */
@@ -749,6 +777,14 @@ final class Cobol {
 
     static boolean fits(BigDecimal value, int digits) {
         return value.abs().compareTo(BigDecimal.TEN.pow(digits)) < 0;
+    }
+
+    /** What a COMP-5 item with decimals keeps of a number which is too large. */
+    static BigDecimal lowestBytes(BigDecimal value, int decimals, int size) {
+        int bits = 8 * size;
+        BigInteger all = BigInteger.ONE.shiftLeft(bits);
+        BigInteger number = value.setScale(decimals, RoundingMode.DOWN).unscaledValue().mod(all);
+        return new BigDecimal(number.testBit(bits - 1) ? number.subtract(all) : number, decimals);
     }
 
     /** Only the last digits before the decimal point, and the first ones after it, as they fit into a field. */

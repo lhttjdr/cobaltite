@@ -93,8 +93,13 @@ impl<'a> Translator<'a> {
             let (start, length) = (key.place.start + 1, key.place.len());
             more += &format!(".{method}(\"{}\", {start}, {length})", self.key_name(file, i));
         }
-        if self.ir.files[file].organization == Organization::Varying {
-            more += ".varying()";
+        match self.ir.files[file].organization {
+            Organization::Varying => more += ".varying()",
+            Organization::Counted => more += ".counted()",
+            _ => {}
+        }
+        if self.ir.rules.has_gnucobol_statuses {
+            more += ".asGnuCobol()";
         }
         if self.is_direct(file) {
             more += ".direct()";
@@ -133,10 +138,12 @@ impl<'a> Translator<'a> {
 
     /// The statement which gives the RELATIVE KEY the number of a record which
     /// was read or written.
-    pub fn number_after(&mut self, file: FileId) -> Result<Option<String>> {
+    pub fn number_after(&mut self, file: FileId, is_written: bool) -> Result<Option<String>> {
         let Some(place) = self.keyed(file).and_then(|k| k.number.as_ref()) else { return Ok(None) };
         let Some(n) = number_of(place) else { return Ok(None) };
-        let largest = (power(n.digits) - 1).min(100_000_000);
+        // Only GnuCOBOL goes on writing if there is no room for it.
+        let is_any = is_written && self.ir.rules.has_gnucobol_statuses;
+        let largest = if is_any { 100_000_000 } else { (power(n.digits) - 1).min(100_000_000) };
         let number = Num::new(format!("{}.number()", self.fields.files[file]), PRIMARY, Type::Long, largest, 0, false);
         let value = self.stored(number, place, false)?;
         let target = self.path(place)?;
@@ -152,7 +159,7 @@ impl<'a> Translator<'a> {
         let is_relative = self.keyed(file).is_some_and(|k| k.keys.is_empty());
         let at = if is_relative && self.is_direct(file) { self.at_number(file)? } else { String::new() } + length;
         let gives_number = matches!(o, Operation::Write { .. }) && !self.is_direct(file);
-        let number = if gives_number { self.number_after(file)? } else { None };
+        let number = if gives_number { self.number_after(file, true)? } else { None };
         self.with_invalid_key(s, file, &at, call, handled, number)
     }
 

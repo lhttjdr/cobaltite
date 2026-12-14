@@ -173,6 +173,7 @@ impl Translator<'_> {
                 Num::new(code, PRIMARY, Type::Big, without(first.max, first.scale).saturating_add(1), 0, first.can_be_negative)
             }
             NumberFunction::Integer | NumberFunction::IntegerPart => first.with_scale(0, false),
+            NumberFunction::Modulo if decimals > 0 => return self.no("FUNCTION MOD of a number with decimals"),
             NumberFunction::Modulo => {
                 let second = &all[1];
                 let negative = first.can_be_negative || second.can_be_negative;

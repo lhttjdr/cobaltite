@@ -506,6 +506,7 @@ impl Translator<'_> {
     pub fn accept(&mut self, s: &Rc<Tree>) -> Result<()> {
         let [Operation::Accept { to, from }] = self.operations(s)[..] else { return unsupported(s) };
         let code = match from {
+            Input::Line if self.ir.rules.accepts_numbers => self.accept_converted(to)?,
             Input::Line => {
                 let size = if number_of(to).is_some() { to.size } else { self.size_of_place(to)? };
                 let line = format!("Cobol.accept({size})");
@@ -526,6 +527,34 @@ impl Translator<'_> {
         };
         self.method.line(code + ";");
         Ok(())
+    }
+
+    /// As GnuCOBOL does it: a number can be typed as people write it, and at the
+    /// end of the input there is an empty line.
+    fn accept_converted(&mut self, to: &Place) -> Result<String> {
+        let line = "Cobol.acceptLine()";
+        let decimals = match &*to.kind {
+            Kind::Number(n) => Some(n.scale.max(0) as u32),
+            Kind::Edited(e) if e.is_numeric => Some(e.decimals()),
+            _ => None,
+        };
+        if let Some(decimals) = decimals {
+            let is_zoned = number_of(to).is_some_and(|n| matches!(n.repr, Repr::Zoned(_)));
+            let line = if is_zoned { format!("Cobol.left({line}, {})", to.size) } else { line.to_string() };
+            // It can have any number of digits and decimals.
+            let number = Num::new(format!("Cobol.typedNumber({line})"), PRIMARY, Type::Big, u128::MAX, decimals + 1, true);
+            let target = self.path(to)?;
+            let value = if number_of(to).is_some() { self.stored(number, to, false)? } else { self.edited(number, to) };
+            return Ok(assigned(&target, &value));
+        }
+        let size = self.size_of_place(&Place { cut: None, ..to.clone() })?;
+        if !matches!(&*to.kind, Kind::Text) {
+            // It is edited, or the end of the line is what fits.
+            return self.moved_text(Text::known(line.into(), size), to);
+        }
+        self.note_numbers(to);
+        let line = format!("Cobol.left({line}, {size})");
+        if to.part.is_some() || to.cut.is_some() { self.moved_text(Text::known(line, size), to) } else { self.put_bytes(to, &line) }
     }
 
     /// The date or time, which in COBOL is an integer. The day of the week is

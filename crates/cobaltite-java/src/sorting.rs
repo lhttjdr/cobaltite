@@ -3,9 +3,11 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Operation, SortKey};
+use cobaltite_ir::{Expression, FileId, Operation, SortKey};
+use cobaltite_runtime::files::Organization;
 use cobaltite_runtime::Kind;
 
+use crate::numbers::Type;
 use crate::stored::decimal;
 use crate::syntax::{unsupported, Result};
 use crate::Translator;
@@ -55,11 +57,27 @@ impl Translator<'_> {
                 [&Operation::SortGiving { to, .. }] => (to, "writeTo"),
                 _ => return unsupported(s),
             };
-            let code = format!("{name}.{method}({});", self.fields.files[file]);
+            if self.ir.files[file].organization == Organization::Print {
+                return self.no("SORT with a file for which a WRITE has ADVANCING");
+            }
+            let length = if method == "writeTo" { self.length_given(file)? } else { String::new() };
+            let code = format!("{name}.{method}({}{length});", self.to_open(file)?);
             self.method.line(code);
-            self.set_status(file)?;
+            if self.ir.rules.sort_sets_status {
+                self.set_status(file)?;
+            }
         }
         Ok(())
+    }
+
+    /// For GnuCOBOL the records of GIVING are as long as an item says, if the
+    /// file has one.
+    fn length_given(&mut self, file: FileId) -> Result<String> {
+        let Some(place) = self.ir.files[file].length.as_ref().filter(|_| self.ir.rules.sorts_whole_area) else {
+            return Ok(String::new());
+        };
+        let n = self.number(&Expression::Item(place.clone()))?;
+        Ok(if n.kind == Type::Big { format!(", {}.longValue()", n.primary()) } else { format!(", {}", n.code) })
     }
 
     fn sort_procedure(&mut self, s: &Rc<Tree>, phrase: &str) -> Result<()> {

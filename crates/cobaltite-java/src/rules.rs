@@ -3,7 +3,7 @@
 //! where they matter.
 
 use cobaltite_ir as ir;
-use cobaltite_ir::{FirstValue, Operand, Operation};
+use cobaltite_ir::{FirstValue, Operation};
 use cobaltite_runtime::files::Organization;
 use cobaltite_runtime::{Kind, Repr};
 
@@ -14,6 +14,13 @@ use crate::{Error, Position};
 /// `REWRITE by the rule run.files.status = "gnucobol"`
 pub(crate) fn by_rule(what: &str, key: &str, value: &str) -> String {
     format!("{what} by the rule run.{key} = \"{value}\"")
+}
+
+/// Java only has these rules all as IBM has them, or all as GnuCOBOL: the first
+/// one which is not as the one before it.
+fn different(rules: &[(bool, &'static str, [&'static str; 2])]) -> Option<(&'static str, &'static str)> {
+    let found = rules.iter().find(|r| r.0 != rules[0].0)?;
+    Some((found.1, found.2[usize::from(found.0)]))
 }
 
 /// What a program has which is not translated by its rules.
@@ -43,48 +50,27 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
         }
     }
     for f in &p.files {
-        if matches!(f.assigned, Operand::Item(_)) {
-            add(&start, &format!("the file {}, whose name is in an item,", f.name), "files.assigned-name", "item-or-name");
-        }
-        if f.organization == Organization::Counted {
-            add(&start, &format!("the file {}", f.name), "files.length-of-record", "alone");
-        }
-        if f.length.is_some() && rules.cuts_lengths {
-            add(&start, &format!("the length in an item for {}", f.name), "files.too-large-length", "cut");
-        }
-        if f.keyed.is_some() && rules.has_gnucobol_statuses {
-            add(&start, &format!("the file {}", f.name), "files.status", "gnucobol");
+        let together = [
+            (rules.has_gnucobol_statuses, "files.status", ["ibm", "gnucobol"]),
+            (rules.counts_records_alone, "files.length-of-record", ["with-header", "alone"]),
+            (rules.keeps_rest_of_area, "files.rest-of-area", ["spaces", "kept"]),
+        ];
+        let has_lengths = matches!(f.organization, Organization::Varying | Organization::Counted);
+        if let Some((key, value)) = different(&together).filter(|_| !f.is_for_sort && (has_lengths || f.keyed.is_some())) {
+            add(&start, &format!("the file {}", f.name), key, value);
         }
     }
-    // Of those with records of the same length one can be too short as well, but
-    // that is found when it is read.
-    let has_lengths = |file: ir::FileId| matches!(p.files[file].organization, Organization::Varying | Organization::Counted);
     for (o, at) in p.blocks.iter().flat_map(|b| &b.operations) {
         match o {
-            Operation::Read { file, .. } if has_lengths(*file) && rules.keeps_rest_of_area => {
-                add(at, "READ for records with different lengths", "files.rest-of-area", "kept");
-            }
-            Operation::Read { file, .. } if has_lengths(*file) && rules.has_gnucobol_statuses => {
-                add(at, "READ for records with different lengths", "files.status", "gnucobol");
-            }
-            Operation::Write { file, advance: None, .. }
-                if p.files[*file].organization == Organization::Print && rules.writes_without_line =>
-            {
-                add(at, "WRITE without ADVANCING", "files.write-without-advancing", "same-line");
-            }
-            Operation::SortBegin { .. } | Operation::SortTable { .. } => {
-                let different = [
-                    (rules.sorts_without_files, "missing-files", "left-out"),
-                    (rules.sorts_whole_area, "records", "whole-area"),
-                    (!rules.sort_sets_status, "file-status", "kept"),
-                    (rules.returns_after_end, "return-after-end", "at-end"),
+            Operation::SortBegin { .. } => {
+                let together = [
+                    (rules.sorts_without_files, "sort.missing-files", ["error", "left-out"]),
+                    (rules.sorts_whole_area, "sort.records", ["as-released", "whole-area"]),
+                    (rules.returns_after_end, "sort.return-after-end", ["error", "at-end"]),
                 ];
-                if let Some((_, key, value)) = different.iter().find(|d| d.0) {
-                    add(at, "SORT", &format!("sort.{key}"), value);
+                if let Some((key, value)) = different(&together) {
+                    add(at, "SORT", key, value);
                 }
-            }
-            Operation::Accept { from: ir::Input::Line, .. } if rules.accepts_numbers => {
-                add(at, "ACCEPT from the console", "accept", "numbers");
             }
             _ => {}
         }

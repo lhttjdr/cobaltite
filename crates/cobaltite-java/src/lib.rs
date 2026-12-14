@@ -259,6 +259,8 @@ struct Translator<'a> {
     counters: Vec<(&'static str, String)>,
     /// What a [`ir::Expression::Value`] stands for.
     value: Option<numbers::Num>,
+    /// The decimals it is computed with, see [`numbers::decimals_of`].
+    value_decimals: Option<i32>,
     /// The decimals which are needed of the next quotient, if it is the whole
     /// of what is stored and has more of them than that.
     quotient: Option<u32>,
@@ -317,6 +319,7 @@ impl<'a> Translator<'a> {
             uses_return_code: world.uses_return_code && world.is_called(id),
             counters: Vec::new(),
             value: None,
+            value_decimals: None,
             quotient: None,
             wraps: false,
             limit: None,

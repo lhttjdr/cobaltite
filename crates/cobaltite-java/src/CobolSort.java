@@ -14,6 +14,7 @@ final class CobolSort {
     private final String name;
     private final int size;
     private int smallest;
+    private boolean isGnuCobol;
     private final List<String> records = new ArrayList<>();
     /** Null if nothing is sorted. */
     private Comparator<String> order;
@@ -30,6 +31,15 @@ final class CobolSort {
     /** The records have different lengths, but none is shorter than this. */
     CobolSort lengthsFrom(int smallest) {
         this.smallest = smallest;
+        return this;
+    }
+
+    /**
+     * Each record has the length of the longest one, and so it is written. Files which cannot be opened are left out, and
+     * after the last record there is always none.
+     */
+    CobolSort asGnuCobol() {
+        isGnuCobol = true;
         return this;
     }
 
@@ -68,9 +78,10 @@ final class CobolSort {
 
     /** Adds all records of a file. */
     void addAll(CobolFile file) {
-        file.openInput();
-        file.check("opening");
-        for (String record = file.read(); record != null; record = file.read()) {
+        if (!isOpened(file, file::openInput)) {
+            return;
+        }
+        for (String record = file.over("").read(); record != null; record = file.over("").read()) {
             add(file.whole(record));
         }
         if (!file.isAtEnd()) {
@@ -78,6 +89,15 @@ final class CobolSort {
         }
         file.close();
         file.check("closing");
+    }
+
+    private boolean isOpened(CobolFile file, Runnable open) {
+        if (isGnuCobol) {
+            return file.tryOpen(open);
+        }
+        open.run();
+        file.check("opening");
+        return true;
     }
 
     /** The same for a file which has to be in order. */
@@ -107,18 +127,30 @@ final class CobolSort {
         if (rest.hasNext()) {
             return Cobol.strip(rest.next());
         }
-        rest = null;
+        if (!isGnuCobol) {
+            rest = null;
+        }
         return null;
     }
 
     /** Writes all records to a file. */
     void writeTo(CobolFile file) {
-        file.openOutput();
-        file.check("opening");
+        writeTo(file, file.size);
+    }
+
+    /** The same for a file whose records have only so many characters now, as GnuCOBOL does it. */
+    void writeTo(CobolFile file, long length) {
+        if (!isOpened(file, file::openOutput)) {
+            return;
+        }
         long number = 0;
         for (String record : records) {
             number++;
-            file.write(number, record);
+            if (isGnuCobol) {
+                file.withLength(Math.max(0, Math.min(length, file.size))).write(number, Cobol.pad(record, file.size));
+            } else {
+                file.write(number, record);
+            }
             file.check("writing");
         }
         file.close();

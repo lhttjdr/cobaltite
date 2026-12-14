@@ -430,8 +430,8 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 
 `cobaltite java` makes a class of each program, for Java 17 or later, and refuses a
 program with anything which is not supported. It follows the rules of
-`--dialect IBM`, and most of those of `--dialect GC`. A program which needs another one
-is refused with the name of the rule, such as `run.arithmetic = "exact"`: see
+`--dialect IBM`, and nearly all of those of `--dialect GC`. A program which needs another one
+is refused with the name of the rule, such as `run.floating-point = "binary"`: see
 [todo.md](todo.md#translating-to-java).
 
 | | State |
@@ -471,7 +471,7 @@ come back. A note tells of the second.
 | Indexed and relative files, `SORT` and `MERGE` for `GC` | GnuCOBOL 3.2, 8 programs written for it | the same, except for the mistakes named above and what is not defined |
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
 | Executing programs for `IBM` and `GC` | COBOL 85 test suite (NIST), 392 and 403 programs which test themselves | all are executed to the end, with 9,435 tests passed and none failed for `IBM`, 9,546 and 35 for `GC`, which fail with cobc, too. For `IBM` 11 more are left out, for modules which it does not have; [details](todo.md#the-cobol-85-test-suite) |
-| Translating to Java | `cobaltite run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files, 300 with nested programs and shared parameters, 300 with `OCCURS DEPENDING ON`, 300 with records of different lengths; by the rules of `GC` 250 with quotients, and about 100 each with arithmetic, texts, control flow, records and nested programs | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
+| Translating to Java | `cobaltite run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files, 300 with nested programs and shared parameters, 300 with `OCCURS DEPENDING ON`, 300 with records of different lengths; by the rules of `GC` 250 with quotients, 150 with records of different lengths, 100 with files with keys, and about 100 each with arithmetic, texts, control flow, records and nested programs | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
 
 ## Platforms
 

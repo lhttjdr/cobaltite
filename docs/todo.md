@@ -119,10 +119,9 @@ How it works is in [java.md](java.md), and what is supported in
 [compatibility.md](compatibility.md#translating-to-java). Everything else is
 refused with an error. Still missing, with what is probably needed most first:
 
-- By the rules of GnuCOBOL (`--dialect GC`): quotients in the middle of an expression,
-  `SORT`, `INDEXED` and `RELATIVE` files, records of different lengths, `ACCEPT` from the
-  console, files whose name is in an item, `WRITE` without `ADVANCING` for a printer, and
-  `DISPLAY` of `COMP-5` with decimals.
+- `COMP-1` and `COMP-2`, for all dialects.
+- By the rules of GnuCOBOL (`--dialect GC`): a quotient whose decimals depend on the
+  result of a function, and a remainder by a function with `ON SIZE ERROR`.
 - It was only tried on programs written for the tests, on none from practice.
 - The desktop application does not have it, only the command line.
 

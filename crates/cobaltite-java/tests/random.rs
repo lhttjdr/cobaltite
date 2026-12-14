@@ -38,11 +38,7 @@ fn check_both(what: &str, groups: &[Vec<String>]) {
         }
     };
     let groups: Vec<Vec<String>> = groups.iter().filter(is_supported).cloned().collect();
-    if groups.is_empty() {
-        // All of them have such files.
-        assert!(["lengths", "keyed", "views"].contains(&what), "none of {what} by the rules of GnuCOBOL");
-        return;
-    }
+    assert!(!groups.is_empty(), "none of {what} by the rules of GnuCOBOL");
     check_groups_by(&format!("{what}-gnucobol"), &groups, &[], Dialect::GnuCobol);
 }
 
@@ -87,9 +83,6 @@ fn data() {
             let sign = if signed { "S" } else { "" };
             let before = if digits > scale { format!("9({})", digits - scale) } else { String::new() };
             let after = if scale > 0 { format!("V9({scale})") } else { String::new() };
-            let scale = if usage == "COMP-5" { 0 } else { scale };
-            let after = if usage == "COMP-5" { String::new() } else { after };
-            let before = if usage == "COMP-5" { format!("9({digits})") } else { before };
             let value = literal(r, digits, scale, signed);
             data += &format!("01 N{i} PIC {sign}{before}{after} {usage} VALUE {value}.\n");
             scales.push(scale);
@@ -113,7 +106,7 @@ fn data() {
             let number = literal(r, digits, scale, true);
             let error = r.one(&["", "", " ON SIZE ERROR DISPLAY 'SIZE'", " ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY 'FINE'"]);
             // Not for COMP-5.
-            let is_native = |i: u64| data.contains(&format!("01 N{i} PIC S9(")) && data.lines().any(|l| l.starts_with(&format!("01 N{i} ")) && l.contains("COMP-5"));
+            let is_native = |i: u64| data.lines().any(|l| l.starts_with(&format!("01 N{i} ")) && l.contains("COMP-5"));
             let error = if is_native(t) { "" } else { error };
             let size_error = if is_native(t) { "" } else { " ON SIZE ERROR DISPLAY 'SIZE'" };
             let relation = r.one(&["<", "<=", "=", ">", ">=", "NOT ="]);
@@ -188,7 +181,7 @@ fn quotients() {
             let exact = r.one(&["2", "100", "-8", "0.5", "1.25", "1000", "1"]);
             let relation = r.one(&["<", "=", ">="]);
             let error = r.one(&["", "", " ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY 'FINE'"]);
-            let (statement, shown) = match r.below(14) {
+            let (statement, shown) = match r.below(18) {
                 0 => (format!("DIVIDE {a} BY {b} GIVING {t}{rounded}{error} END-DIVIDE"), t),
                 1 => (format!("DIVIDE {a} INTO {t}{rounded}{error} END-DIVIDE"), t),
                 2 => (format!("DIVIDE {a} INTO {t}{rounded} {u}"), format!("{t} {u}")),
@@ -201,6 +194,10 @@ fn quotients() {
                 9 => (format!("COMPUTE F{rounded} = {a} * {b} / 7"), "F".into()),
                 10 => (format!("IF {a} / {exact} {relation} {b} * {number} DISPLAY 'YES' ELSE DISPLAY 'NO' END-IF"), a),
                 11 => (format!("MULTIPLY {number} BY {t}{rounded}{error} END-MULTIPLY"), t),
+                14 => (format!("COMPUTE {t}{rounded} = {a} / {b} * {c} + {number} / ({a} - {u}){error} END-COMPUTE"), t),
+                15 => (format!("COMPUTE {t}{rounded} {u} = ({a} - {b} / 7) / ({c} / {exact} / {a})"), format!("{t} {u}")),
+                16 => (format!("IF {c} NOT = 0 AND {a} / {c} * {c} {relation} {a} DISPLAY 'YES' ELSE DISPLAY 'NO' END-IF"), a),
+                17 => (format!("COMPUTE E{rounded} F = {a} / {b} / {c} * {number} - {b} / 3"), "E F".into()),
                 12 => (format!("COMPUTE GA GB = {a} / {exact} MOVE HA TO X"), "GA GB".into()),
                 _ => (format!("MOVE {number} TO {t} MOVE {a} TO GB MOVE HA TO X MOVE ZERO TO GA GB MOVE X TO HA"), format!("{t} GA GB")),
             };
@@ -351,7 +348,7 @@ fn item(r: &mut Random, level: u32, name: String, times: &str, occurs: u64) -> (
     let usages = ["", "", "SIGN LEADING", "SIGN LEADING SEPARATE", "SIGN TRAILING SEPARATE", "COMP-3", "COMP-3", "COMP", "COMP-5"];
     let usage = r.one(&usages);
     let digits = if usage == "COMP-5" { 5 + r.below(5) } else { 1 + r.below(14) };
-    let scale = if usage == "COMP-5" { 0 } else { r.below(digits).min(r.below(5)) };
+    let scale = r.below(digits).min(r.below(5));
     let signed = usage.starts_with("SIGN") || usage == "COMP-5" || r.below(2) == 0;
     let (sign, after) = (if signed { "S" } else { "" }, if scale > 0 { format!("V9({scale})") } else { String::new() });
     let text = format!(" {level} @{name} PIC {sign}9({}){after} {usage}{times}.\n", digits - scale);
@@ -674,7 +671,7 @@ fn lengths() {
              SD W.\n01 W1.\n 05 WK PIC X(2).\n 05 WA PIC X({}).\n01 W2 PIC X(10).\n",
             shortest - 2
         );
-        let mut s = "MAIN SECTION.\nM1. MOVE SPACES TO R. MOVE 4 TO L. OPEN OUTPUT F.\n".to_string();
+        let mut s = "MAIN SECTION.\nM1. MOVE SPACES TO R W2. MOVE 4 TO L. OPEN OUTPUT F.\n".to_string();
         for i in 0..6 + r.below(6) {
             let start = format!("{}{i}", r.one(&["a", "b"]));
             s += &match r.below(5) {

@@ -77,9 +77,14 @@ interpreter decides what is right, and the tests compare with it.
   what to do: `c.at(id).find()`. A method with `try` gives false where COBOL has
   `INVALID KEY`; the one without it ends the program, or only sets the
   `FILE STATUS`.
+- **A file whose name is in an item** is told the name each time before it is opened: `f.named(path).openInput()`.
+- **The rest of the record area** stays by the rules of GnuCOBOL when a shorter record is read. So
+  `over(area.text())` tells what is there, before `read()`. `READ ... INTO` only gets what was read,
+  `whole(text)`. In a relative file all of the area is kept, with the length of the record.
 - **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
   comparator which takes its part out of the text of the record. If the records
-  have different lengths each keeps the spaces at its end which belong to it.
+  have different lengths each keeps the spaces at its end which belong to it, but by the
+  rules of GnuCOBOL (`asGnuCobol`) all are as long as the area.
 - **Storage which is looked at in several ways** is a `Cobol.Area`, which has the
   characters (`areas.rs`): several records of a file, `REDEFINES` where more than
   one item is used, `RENAMES`, and numbers which may be none, as with
@@ -99,9 +104,10 @@ interpreter decides what is right, and the tests compare with it.
 - **Counters and pointers** which get too large end the program, with
   `Cobol.counted`.
 - **The rules of compilers** are asked for where they matter, as `self.ir.rules`. With
-  exact arithmetic (GnuCOBOL) a quotient has the decimals which its target needs.
-  That is only right if nothing else is computed from it, or if the divisor is
-  a literal such as 100, so other quotients are refused. Division by zero, which changes
+  exact arithmetic (GnuCOBOL) a quotient has the decimals which its target needs, or all
+  if the divisor is a literal such as 100. If something else is computed from it, it has 38
+  decimals, and more if the dividend has more than the divisor (`decimals_of`). Where that depends
+  on the result of a function it is refused. Division by zero, which changes
   nothing there, becomes an `if`.
 - **A fixed-length record which is not complete** at the end of a file ends the program
   by the rules of GnuCOBOL (`onlyWhole`): the rest of the area would stay

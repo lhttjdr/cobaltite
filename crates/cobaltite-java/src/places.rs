@@ -80,6 +80,8 @@ impl Translator<'_> {
         if n.kind != Type::Int {
             n.code = match n.kind {
                 Type::Long => format!("(int) {}", n.at(UNARY)),
+                // Others than integers end the program.
+                _ if n.scale > 0 => format!("{}.intValueExact()", n.primary()),
                 _ => format!("{}.intValue()", n.primary()),
             };
             n.precedence = UNARY;
