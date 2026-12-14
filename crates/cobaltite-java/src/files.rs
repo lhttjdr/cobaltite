@@ -105,11 +105,13 @@ impl Translator<'_> {
             let status = if file.status.is_some() { ".withStatus()" } else { "" };
             let keeps_rest = self.ir.rules.keeps_rest_of_area || self.ir.rules.has_gnucobol_statuses;
             let whole = if file.organization == Organization::Fixed && keeps_rest { ".onlyWhole()" } else { "" };
+            let is_text = file.organization == Organization::Lines && self.ir.rules.has_gnucobol_statuses;
+            let text = if is_text { ".onlyText()" } else { "" };
             let needs_lengths = file.smallest < size && (file.length.is_some() || self.is_sorted(id));
             let lengths = if needs_lengths { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             out.push(format!(
-                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{lengths}{whole}{status};",
+                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{lengths}{whole}{text}{status};",
                 quoted(assigned),
             ));
         }

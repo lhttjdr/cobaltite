@@ -164,6 +164,18 @@ fn corresponding() {
 }
 
 #[test]
+fn control_characters_in_lines() {
+    let select = "SELECT F ASSIGN TO '@/out.txt' LINE SEQUENTIAL STATUS S. SELECT G ASSIGN TO '@/in.txt' LINE SEQUENTIAL STATUS S.";
+    let procedure = "OPEN OUTPUT F. MOVE 'abc' TO R. WRITE R. DISPLAY S. MOVE X'610162' TO R. WRITE R. DISPLAY S. CLOSE F.\n\
+                     OPEN INPUT G. PERFORM 5 TIMES READ G DISPLAY S END-PERFORM. CLOSE G. STOP RUN.";
+    let text = with_files("T", select, "FD F.\n01 R PIC X(3).\nFD G.\n01 Q PIC X(3).", "01 S PIC XX.", procedure);
+    let there: &[(&str, &[u8])] = &[("in.txt", b"a\x01c\na\tc\nabc\x00\nabc\n")];
+    for (i, dialect) in [Dialect::GnuCobol, Dialect::Ibm].into_iter().enumerate() {
+        check_groups_by(&format!("control-{i}"), &[vec![text.clone()]], there, dialect);
+    }
+}
+
+#[test]
 fn pages_and_lengths_of_files() {
     let refused = |fd: &str, procedure: &str, dialect, expected: &str| {
         let text = with_files("T", "SELECT F ASSIGN TO 'f'.", &format!("FD F {fd}"), "01 N PIC 9.", procedure);

@@ -142,11 +142,14 @@ impl Lowerer<'_> {
         };
         let (mut assigned, mut organization, mut status) = (None, Organization::Fixed, None);
         let (mut access, mut is_indexed, mut is_relative) = (Access::Sequential, false, false);
-        let (mut number, mut keys, mut is_optional) = (None, Vec::new(), false);
+        let (mut number, mut keys, mut is_optional, mut delimiter) = (None, Vec::new(), false, None);
         for c in nodes(select) {
             match c.name().unwrap_or_default() {
                 "selectClause" => is_optional = upper(&c).starts_with("SELECT OPTIONAL "),
-                "reserveClause" => {}
+                // Nothing is kept in blocks here, and there are no tapes.
+                "reserveClause" | "paddingClause" => {}
+                "recordDelimiterClause" if self.rules.has_gnucobol_statuses => delimiter = Some(c),
+                "recordDelimiterClause" => {}
                 "assignClause" => assigned = Some(self.assigned(&c)?),
                 "organizationClause" => match upper(&c).trim_start_matches("ORGANIZATION ").trim_start_matches("IS ") {
                     "SEQUENTIAL" => {}
@@ -174,6 +177,16 @@ impl Lowerer<'_> {
                 _ => return unsupported(&c),
             }
         }
+        if let Some(clause) = delimiter {
+            // GnuCOBOL has one name there which does something.
+            let is_sequential = !is_indexed && !is_relative;
+            match upper(&clause).split(' ').next_back() {
+                Some("LINE-SEQUENTIAL") if is_sequential => organization = Organization::Lines,
+                Some("STANDARD-1" | "BINARY-SEQUENTIAL") if organization == Organization::Lines => return unsupported(&clause),
+                _ if is_sequential => {}
+                _ => return unsupported(&clause),
+            }
+        }
         let Some(assigned) = assigned else { return error(select, format!("{name} is not assigned to anything")) };
         let records = file.records.iter().map(|&r| self.record(r, &file.name_node)).collect::<Result<Vec<_>>>()?;
         let shortest = |p: &Place| p.size - p.cut.as_ref().map_or(0, |c| (c.max - c.min) as usize * c.stride);
@@ -191,6 +204,8 @@ impl Lowerer<'_> {
         for c in nodes(description) {
             match c.name().unwrap_or_default() {
                 "fileName" | "globalClause" | "blockContainsClause" | "labelRecords" | "dataRecords" => {}
+                "valueOf" | "valueOfFileId" => {}
+                "codeSetClause" if c.children_named("identifier").is_empty() => self.check_code_set(&only(&c)?)?,
                 "externalClause" if !file.is_sort_file && nodes(&c).is_empty() => {}
                 "linageClause" if !file.is_sort_file => {}
                 // GnuCOBOL goes by the lengths.

@@ -155,8 +155,6 @@ have more than one reason:
 | --- | --- |
 | `USE FOR DEBUGGING` and `DEBUG-ITEM` | 10 |
 | Reports | 4 |
-| `PADDING CHARACTER` | 2 |
-| `RECORD DELIMITER` | 2 |
 | Exponents which are not an integer from 1 to 100 | 2 |
 | Something which no other program has, such as `CODE-SET` or `STOP` with a literal | 10 |
 
@@ -167,9 +165,7 @@ What `cobaltite run` does not support is in the table of
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. The functions `EXCEPTION-…`, `MODULE-…` and `LOCALE-…`.
-2. For GnuCOBOL the `FILE STATUS` 71, if a `LINE SEQUENTIAL` file gets control characters. Only files
-   with `LINAGE` have it so far.
-3. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
+2. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Find out with a real compiler.
 
 Of `EXEC SQL`, these are refused: `SQLDA` and `DESCRIBE`, `FETCH` of several rows, and tables

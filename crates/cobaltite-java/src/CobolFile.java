@@ -46,6 +46,7 @@ class CobolFile {
     int smallest;
     private boolean hasStatus;
     private boolean hasOnlyWhole;
+    private boolean hasOnlyText;
 
     private InputStream input;
     private OutputStream output;
@@ -103,6 +104,12 @@ class CobolFile {
      */
     CobolFile onlyWhole() {
         hasOnlyWhole = true;
+        return this;
+    }
+
+    /** As GnuCOBOL does it, lines with control characters are not written, and have the status "09" when read. */
+    CobolFile onlyText() {
+        hasOnlyText = true;
         return this;
     }
 
@@ -351,7 +358,9 @@ class CobolFile {
             line.append((char) c);
         }
         lengthRead = line.length();
-        status = "00";
+        // Tabs and some others are text.
+        boolean isText = line.chars().allMatch(c -> c >= ' ' || "\b\t\f\u000F\u001B".indexOf(c) >= 0);
+        status = hasOnlyText && !isText ? "09" : "00";
         return Cobol.strip(line.toString());
     }
 
@@ -487,6 +496,10 @@ class CobolFile {
         String text = exact(record);
         if (text == null || output == null) {
             done("writing", text == null ? "44" : "48");
+            return;
+        }
+        if (hasOnlyText && text.chars().anyMatch(c -> c < ' ')) {
+            done("writing", "71");
             return;
         }
         try {

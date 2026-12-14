@@ -258,7 +258,7 @@ SG106A	ended	9	0	0	0
 SG201A	ended	55	23	0	0
 SG202A	ended	5	0	0	0
 SG203A	ended	14	4	0	0
-SG204A	refused	0	0	0	0
+SG204A	ended	15	0	0	0
 SM101A	ended	8	0	0	0
 SM102A	ended	4	0	0	0
 SM103A	ended	6	0	0	0
@@ -284,7 +284,7 @@ SQ107A	ended	6	0	0	0
 SQ108A	ended	8	0	0	0
 SQ109M	ended	6	0	0	0
 SQ110M	ended	6	0	0	0
-SQ111A	refused	0	0	0	0
+SQ111A	ended	1	0	0	0
 SQ112A	ended	7	0	0	0
 SQ113A	ended	22	0	0	0
 SQ114A	ended	15	0	0	0
@@ -341,10 +341,10 @@ SQ212A	ended	1	0	0	0
 SQ213A	ended	7	0	0	0
 SQ214A	ended	5	0	0	0
 SQ215A	ended	4	0	0	0
-SQ216A	refused	0	0	0	0
-SQ217A	refused	0	0	0	0
-SQ218A	refused	0	0	0	0
-SQ219A	refused	0	0	0	0
+SQ216A	ended	7	0	0	0
+SQ217A	ended	7	0	0	0
+SQ218A	ended	6	0	0	0
+SQ219A	ended	6	0	0	0
 SQ220A	ended	6	0	0	0
 SQ221A	ended	6	0	0	0
 SQ222A	ended	6	0	0	0

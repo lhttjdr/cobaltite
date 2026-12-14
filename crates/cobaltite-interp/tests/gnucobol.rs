@@ -1346,6 +1346,60 @@ fn with_file_text(file: &str, kind: &str, fd: &str, procedure: &str) -> String {
 }
 
 #[test]
+fn clauses_of_files_which_do_little() {
+    let write = "OPEN OUTPUT F WRITE R FROM 'ab'! CLOSE F.";
+    for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
+        for (kind, fd) in [
+            ("PADDING CHARACTER IS '9'", ""), ("PADDING S", ""), ("RECORD DELIMITER IS STANDARD-1", ""),
+            ("RECORD DELIMITER ANY-NAME", ""), ("", "LABEL RECORDS ARE STANDARD VALUE OF FILE-LABEL IS 'x'"),
+        ] {
+            let (shown, bytes) = with_file("clauses", (kind, &format!("{fd}.\n01 R PIC X(3).")), write, dialect);
+            assert_eq!((&*shown, &*bytes), ("00 ", "ab "), "{dialect:?} {kind} {fd}");
+        }
+        // GnuCOBOL has a name for this one.
+        let lines = if dialect == Dialect::GnuCobol { "ab/" } else { "ab " };
+        let (_, bytes) = with_file("clauses", ("RECORD DELIMITER IS LINE-SEQUENTIAL", ".\n01 R PIC X(3)."), write, dialect);
+        assert_eq!(bytes, lines, "{dialect:?}");
+
+        let with_code_set = |alphabet: &str| {
+            let text = with_file_text("f", "", "CODE-SET IS A.\n01 R PIC X(3).", "CLOSE F.");
+            let names = format!("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. ALPHABET A IS {alphabet}.");
+            lowered(&text.replace("ENVIRONMENT DIVISION.", &names), dialect).map(|_| ())
+        };
+        assert_eq!(with_code_set("STANDARD-1"), Ok(()));
+        assert_eq!(with_code_set("NATIVE"), Ok(()));
+        assert_eq!(with_code_set("'A' ALSO 'B'").unwrap_err(), ["not supported: A for CODE-SET"]);
+        assert!(with_code_set("EBCDIC").is_err());
+    }
+    let wrong = |kind: &str| lowered(&with_file_text("f", kind, ".\n01 R PIC X(3).", "CLOSE F."), Dialect::GnuCobol).map(|_| ());
+    assert!(wrong("LINE SEQUENTIAL RECORD DELIMITER IS STANDARD-1").is_err());
+    assert!(wrong("RELATIVE RECORD DELIMITER IS ANY-NAME").is_err());
+}
+
+/// GnuCOBOL does not write them as lines, and tells if it reads one.
+#[test]
+fn control_characters_in_lines() {
+    let write = "OPEN OUTPUT F WRITE R FROM X'610161'! WRITE R FROM X'610961'! WRITE R FROM X'61FF7F'! WRITE R FROM 'abc'! CLOSE F.";
+    let gnucobol = outcome(&write_lines(write), Dialect::GnuCobol, b"");
+    assert_eq!(gnucobol.replace('\n', " "), "71 71 00 00 ");
+    let ibm = outcome(&write_lines(write), Dialect::Ibm, b"");
+    assert_eq!(ibm.replace('\n', " "), "00 00 00 00 ");
+
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-control", std::process::id()));
+    std::fs::write(&file, b"a\x01c\na\tc\na\x0Cc\nabc\x00\nabc\n").unwrap();
+    let read = "OPEN INPUT F PERFORM 6 TIMES READ F! END-PERFORM CLOSE F.";
+    let text = with_file_text(&file.display().to_string(), "LINE SEQUENTIAL", ".\n01 R PIC X(3).", read);
+    // What is too long comes with the next record.
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b"").replace('\n', " "), "09 00 00 06 09 00 ");
+    std::fs::remove_file(&file).unwrap();
+}
+
+fn write_lines(procedure: &str) -> String {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-lines", std::process::id()));
+    with_file_text(&file.display().to_string(), "LINE SEQUENTIAL", ".\n01 R PIC X(3).", procedure)
+}
+
+#[test]
 fn logical_pages() {
     let check = |fd: &str, procedure: &str, shown: &str, gnucobol: &str, ibm: &str| {
         let fd = format!("{fd}.\n01 R PIC X(2).");

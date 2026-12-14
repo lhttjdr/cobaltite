@@ -77,6 +77,8 @@ const FAILED: Status = *b"30";
 pub const WRONG_PAGE: Status = *b"57";
 /// GnuCOBOL does not write control characters as lines.
 const NOT_TEXT: Status = *b"71";
+/// And tells when it reads one.
+const HAS_CONTROL: Status = *b"09";
 
 enum Stream {
     Reader(BufReader<File>),
@@ -231,6 +233,7 @@ impl SequentialFile {
             }
             Stream::Reader(r) if matches!(self.organization, Organization::Lines | Organization::Print) => {
                 return match line(r, record, length) {
+                    Ok(Some(OK)) if self.rules.has_gnucobol_statuses && record.iter().any(|b| is_control(*b)) => HAS_CONTROL,
                     Ok(Some(s)) => s,
                     Ok(None) => {
                         open.at_end = true;
@@ -290,6 +293,7 @@ impl SequentialFile {
                 Ok(n) => status(w.write_all(&[n.to_be_bytes(), [0, 0]].concat()).and_then(|_| w.write_all(record))),
                 Err(_) => *b"44",
             },
+            Organization::Lines if self.rules.has_gnucobol_statuses && record.iter().any(|b| *b < b' ') => NOT_TEXT,
             Organization::Lines => {
                 let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
                 status(w.write_all(&record[..end]).and_then(|_| w.write_all(b"\n")))
@@ -471,6 +475,11 @@ fn line(r: &mut BufReader<File>, record: &mut [u8], length: &mut usize) -> io::R
     }
     record[n..].fill(b' ');
     Ok(Some(OK))
+}
+
+/// Not those which GnuCOBOL takes for text when it reads, such as tabs.
+fn is_control(b: u8) -> bool {
+    b < b' ' && !matches!(b, 0x08 | b'\t' | 0x0C | 0x0F | 0x1B)
 }
 
 fn next_byte(r: &mut BufReader<File>) -> io::Result<Option<u8>> {

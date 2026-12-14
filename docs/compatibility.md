@@ -286,8 +286,14 @@ describes shorter ones: the rest is what is in the record area. For GnuCOBOL eac
 keeps its own length, and the number is only the largest one. If the numbers do not agree
 with the records, the program is refused for IBM, and for GnuCOBOL those of the records count, as with
 cobc 3.2. That also gives the `FILE STATUS` 39 when an empty file is opened which is
-described with records of different lengths; this is not followed. Nor is the status 71 which it
-gives for control characters in a `LINE SEQUENTIAL` file, except with `LINAGE`.
+described with records of different lengths; this is not followed.
+
+By the rules of GnuCOBOL control characters are not written to a `LINE SEQUENTIAL` file, with
+the `FILE STATUS` 71, and reading a line which has one gives 09. Tabs and a few others are no
+error when they are read. For IBM they are written and read like others.
+
+`RECORD DELIMITER`, `PADDING CHARACTER` and `VALUE OF` do nothing, as there are no blocks and
+no tapes. Only for GnuCOBOL `RECORD DELIMITER IS LINE-SEQUENTIAL` makes a file `LINE SEQUENTIAL`.
 
 The same goes for a number which is too long for a picture with floating signs. cobc 3.2
 moves -10156.00 to `PIC +(4)9.99` as `-0156.00`: the digit which is lost still ends the
@@ -315,6 +321,8 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `COLLATING SEQUENCE` of the program, `SORT` and `MERGE` | ✔ not `EBCDIC`, and not for indexed files |
 | `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ not for `EXTERNAL` files, nor can such a file be read, or the program change `LINAGE-COUNTER` |
 | `RECORD CONTAINS`, also with other lengths than the records have | ✔ |
+| `RECORD DELIMITER`, `PADDING CHARACTER`, `VALUE OF`, `LABEL RECORDS` | ✔ |
+| `CODE-SET` | ✔ only for an alphabet with the characters of ASCII |
 | `SAME RECORD AREA` | ✔ |
 | `CLOSE` with `LOCK`, `REEL`, `UNIT` and `NO REWIND`, `OPEN` with `NO REWIND` | ✔ there are no tapes, so `REEL` and `UNIT` leave the file open, and the `FILE STATUS` is 07 |
 | `OPTIONAL` files | ✔ |

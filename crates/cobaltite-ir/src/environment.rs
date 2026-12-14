@@ -114,6 +114,14 @@ impl Lowerer<'_> {
         error(name, format!("{wanted} is not an ALPHABET"))
     }
 
+    /// Characters are in ASCII here, so the characters of a file can only be these.
+    pub fn check_code_set(&self, name: &Rc<Tree>) -> Result<()> {
+        match self.alphabet(name)? {
+            None => Ok(()),
+            Some(_) => error(name, format!("not supported: {} for CODE-SET", upper(name))),
+        }
+    }
+
     fn explicit(&self, alphabet: &Rc<Tree>) -> Result<Collation> {
         let mut places: Vec<Vec<u8>> = Vec::new();
         // Whether ALSO is right before, and whether it can follow.
