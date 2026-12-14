@@ -248,7 +248,7 @@ fn operation(o: &mut Operation, f: Change) {
             store(quotient, f);
             place(remainder, f);
         }
-        Operation::Switch { .. } => {}
+        Operation::Switch { .. } | Operation::Unlock { .. } | Operation::ForgetException => {}
         Operation::Pause { text } => operand(text, f),
         Operation::Print { lines, text, .. } => {
             expression(lines, f);

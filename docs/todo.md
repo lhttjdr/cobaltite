@@ -205,7 +205,7 @@ What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. The functions `EXCEPTION-…`, `MODULE-…` and `LOCALE-…`.
+1. `READ PREVIOUS` and `UNLOCK` for Java, which `crates/cobaltite-java` refuses.
 2. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Only other documents can tell.
 
