@@ -464,6 +464,8 @@ fn what_is_refused() {
     refused(edited, "INSPECT E TALLYING N FOR ALL S.", "not supported in Java: INSPECT with S, which has a sign");
     refused(edited, "INITIALIZE F REPLACING NUMERIC-EDITED BY N.", "not supported in Java: INITIALIZE F");
     refused(edited, "STOP 'A'. DISPLAY N.", "not supported in Java: STOP with a literal");
+    refused("01 U PIC N(2).", "MOVE SPACES TO U.", "not supported in Java: U, which has national or DBCS characters");
+    refused("01 X PIC X(2).", "DISPLAY N'ab'.", "not supported in Java: national literals");
     // Everything which is not supported is found at once.
     refused(N, "CALL 'X'. STRING 'A' X INTO X.", "STRING into X");
 }

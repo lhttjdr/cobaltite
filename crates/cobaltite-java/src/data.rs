@@ -253,7 +253,7 @@ pub(crate) fn operand<'p>(o: &'p Operand, out: &mut Vec<&'p Place>) {
             f.numbers.iter().for_each(|n| expression(n, out));
             f.part.iter().for_each(|p| part(p, out));
         }
-        Operand::Text(_) | Operand::Number(..) | Operand::Figurative(_) => {}
+        Operand::Text(_) | Operand::National(_) | Operand::Number(..) | Operand::Figurative(_) => {}
     }
 }
 

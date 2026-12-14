@@ -45,6 +45,10 @@ impl Lowerer<'_> {
             Operand::Item(p) if !matches!(&*p.kind, Kind::Text) => {
                 error(node, format!("{} cannot have the name of a program", p.name))
             }
+            Operand::National(t) => match cobaltite_runtime::characters_of_national(&t) {
+                Ok(t) => Ok(Operand::Text(t)),
+                Err(_) => unsupported(node),
+            },
             Operand::Item(_) | Operand::Text(_) => Ok(name),
             _ => unsupported(node),
         }
@@ -104,7 +108,7 @@ impl Lowerer<'_> {
             Operand::Item(place) if !copies => return Ok(Argument { end: self.end_of(&place), place }),
             // Its bytes as they are.
             Operand::Item(p) => (p.size, Operand::Item(Place { kind: Rc::new(Kind::Text), ..p })),
-            Operand::Text(t) => (t.len(), Operand::Text(t)),
+            Operand::Text(t) | Operand::National(t) => (t.len(), Operand::Text(t)),
             _ => return unsupported(node),
         };
         let place = self.temporary(&text_of(node), size);

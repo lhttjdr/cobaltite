@@ -5,7 +5,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{RecordHeader, RecordLengths};
 use cobaltite_runtime::{Number, Repr};
-use cobaltite_semantics::{Definition, Outcome, Target};
+use cobaltite_semantics::{Definition, ItemId, Outcome, Target, Usage};
 
 use crate::conditions::relation;
 use crate::lower::Lowerer;
@@ -314,6 +314,9 @@ impl Lowerer<'_> {
             }
         };
         let keys = keys.into_iter().map(place_of).collect::<Result<Vec<_>>>()?;
+        if organization == Organization::Lines && file.records.iter().any(|&r| self.has_national(r)) {
+            return error(description, format!("the records of {name} have national characters, which are not for LINE SEQUENTIAL files"));
+        }
         let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number });
         if keyed.is_some() && organization == Organization::Lines || file.is_sort_file && (keyed.is_some() || length.is_some()) {
             return unsupported(select);
@@ -361,6 +364,11 @@ impl Lowerer<'_> {
         let start = item.address.checked_sub(record.address).filter(|_| item.area == record.area)?;
         let is_fixed = item.subscripts.is_empty() && item.part.is_none() && item.cut.is_none();
         (is_fixed && start + item.size <= record.size).then_some(start..start + item.size)
+    }
+
+    fn has_national(&self, id: ItemId) -> bool {
+        let item = &self.program.items[id];
+        item.usage == Usage::National || item.children.iter().any(|&c| self.has_national(c))
     }
 
     fn number_of_bytes(&self, name: &Rc<Tree>) -> Result<Place> {
@@ -577,7 +585,15 @@ impl Lowerer<'_> {
                 // Only what was read.
                 (_, Some(File { record, length_read: Some(length), .. })) => {
                     let (count, max) = (Expression::Item(length.clone()), record.size as u64);
-                    Place { cut: Some(Box::new(Cut { count, max, min: 0, stride: 1, is_inside: false })), ..record.clone() }
+                    // A national one is not a group.
+                    let kind = match (description.records.as_slice(), self.around(program)) {
+                        (&[one], Some((_, l))) if l.has_national(one) => match l.kind_of(one)? {
+                            Kind::National | Kind::RightNational => Rc::new(Kind::National),
+                            _ => record.kind.clone(),
+                        },
+                        _ => record.kind.clone(),
+                    };
+                    Place { kind, cut: Some(Box::new(Cut { count, max, min: 0, stride: 1, is_inside: false })), ..record.clone() }
                 }
                 // What was read can be more than is described.
                 (&[one], Some(f)) if self.around(program).is_some_and(|(_, l)| {

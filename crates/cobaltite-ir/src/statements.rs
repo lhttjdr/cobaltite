@@ -12,6 +12,7 @@ use crate::conditions::{and, or};
 use crate::debugging::Mention;
 use crate::environment::all_below;
 use crate::lower::Lowerer;
+use crate::national::{as_bytes, display_of};
 use crate::operands::{Name, as_number, binary, decimals, has_floating, is_floating, shape, Value};
 use crate::syntax::{error, nodes, only, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
@@ -38,7 +39,7 @@ impl Target {
     fn decimals(&self) -> u32 {
         match &*self.place.kind {
             Kind::Number(n) => n.form().decimals + self.rounded as u32,
-            Kind::Edited(e) => e.decimals() + self.rounded as u32,
+            Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals() + self.rounded as u32,
             _ => 0,
         }
     }
@@ -285,7 +286,9 @@ impl Lowerer<'_> {
                     let text = match self.operand(n)? {
                         // As it is written.
                         Operand::Number(..) => Operand::Text(text_of(n).into_bytes()),
-                        Operand::Figurative(Figurative::All(_)) => return unsupported(&s),
+                        Operand::Figurative(Figurative::All(_) | Figurative::AllNational(_)) | Operand::National(_) => {
+                            return unsupported(&s);
+                        }
                         other => other,
                     };
                     self.add(Operation::Pause { text }, &s);
@@ -327,7 +330,7 @@ impl Lowerer<'_> {
                 let mut stores = Vec::new();
                 for n in all {
                     let to = self.target(&n)?;
-                    if !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) && !matches!(&*to.kind, Kind::Edited(e) if e.is_numeric) {
+                    if !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) && to.kind.numeric_editing().is_none() {
                         return error(&n, format!("not supported: moving the number from a function to {}", to.name));
                     }
                     stores.push(Store { to, rounded: false, with: None });
@@ -343,22 +346,41 @@ impl Lowerer<'_> {
     }
 
     /// Adds a MOVE. If one of the two is a group, the bytes are moved as they
-    /// are, even if the other one is a number. Only JUSTIFIED still counts.
+    /// are, even if the other one is a number. Only JUSTIFIED still counts. A
+    /// national group is like an item with its characters.
     pub fn move_to(&mut self, from: Operand, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<()> {
-        let is_group = |l: &Self, p: &Place| p.part.is_none() && p.item.is_some_and(|i| l.owner(p).program.items[i].is_group());
-        let raw = |p: &Place| match &*p.kind {
-            Kind::Number(_) | Kind::Edited(_) | Kind::Floating(_) => Place { kind: Rc::new(Kind::Text), ..p.clone() },
-            Kind::Text | Kind::RightText => p.clone(),
+        let is_group = |l: &Self, p: &Place| {
+            *p.kind == Kind::Text && p.part.is_none() && p.item.is_some_and(|i| l.owner(p).program.items[i].is_group())
         };
+        let raw = |p: &Place| match &*p.kind {
+            Kind::Text | Kind::RightText => p.clone(),
+            _ => Place { kind: Rc::new(Kind::Text), ..p.clone() },
+        };
+        let is_wide = |k: &Kind| k.is_national() || *k == Kind::Dbcs;
         let from_group = matches!(&from, Operand::Item(p) if is_group(self, p));
         let mut moves: Vec<(Operand, Vec<Place>)> = Vec::new();
         for (place, node) in to {
             let (from, place) = match &from {
                 Operand::Item(_) if from_group => (from.clone(), raw(&place)),
-                Operand::Item(p) if is_group(self, &place) => (Operand::Item(raw(p)), place),
+                Operand::Item(p) if is_wide(&place.kind) && self.is_plain_group(p) => (from.clone(), raw(&place)),
+                Operand::Item(p) if is_group(self, &place) || is_wide(&p.kind) && self.is_plain_group(&place) => {
+                    (Operand::Item(raw(p)), place)
+                }
+                Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) if self.is_plain_group(&place) => {
+                    (as_bytes(from.clone()), place)
+                }
                 _ => (from.clone(), place),
             };
             check_move(&from, &place.name, &place.kind, &node)?;
+            if place.kind.is_national() {
+                self.check_characters(&from, &node)?;
+            }
+            if let (Kind::Dbcs, Operand::Item(p)) = (&*place.kind, &from) {
+                if place.part.is_none() && p.part.is_none() && p.size < place.size {
+                    let text = "as it is not known which spaces DBCS items have";
+                    return error(&node, format!("not supported: moving the shorter {} to {}, {text}", p.name, place.name));
+                }
+            }
             let kind = |o: &Operand| if let Operand::Item(p) = o { Some(p.kind.clone()) } else { None };
             match moves.last_mut().filter(|m| kind(&m.0) == kind(&from)) {
                 Some(last) => last.1.push(place),
@@ -423,6 +445,9 @@ impl Lowerer<'_> {
             let (Some(first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
             let place = self.conditional_variable(target, i)?;
             check_move(&first.low, &place.name, &place.kind, target)?;
+            if place.kind.is_national() {
+                self.check_characters(&first.low, target)?;
+            }
             self.add(Operation::Move { from: first.low, to: vec![place] }, s);
             return Ok(());
         }
@@ -492,6 +517,9 @@ impl Lowerer<'_> {
     /// Whether it is known what DISPLAY shows of an item.
     fn can_show(&self, operand: &Operand, node: &Rc<Tree>) -> Result<()> {
         let Operand::Item(place) = operand else { return Ok(()) };
+        if operand.is_dbcs() {
+            return error(node, format!("not supported: DISPLAY of {}, as the code page of DBCS characters is not known", place.name));
+        }
         let has_only_digits = match &*place.kind {
             Kind::Number(n) => !n.signed && matches!(n.repr, Repr::Zoned(_) | Repr::Packed),
             Kind::Floating(_) => false,
@@ -534,7 +562,7 @@ impl Lowerer<'_> {
             return Ok(());
         }
         let (mut items, mut newline, mut to_errors) = (Vec::new(), true, false);
-        let mut then = None;
+        let (mut then, mut to_console) = (None, false);
         for p in parts(s) {
             let n = match p {
                 Part::Word(w) if w == "DISPLAY" => continue,
@@ -546,7 +574,8 @@ impl Lowerer<'_> {
                 "literal" => items.push(self.shown_literal(&n)?),
                 "withNoAdvancing" => newline = false,
                 "uponClause" => match self.device(&only(&n)?)?.as_str() {
-                    "CONSOLE" | "SYSOUT" | "SYSLIST" | "SYSLST" => {}
+                    "CONSOLE" => to_console = true,
+                    "SYSOUT" | "SYSLIST" | "SYSLST" => {}
                     "STDOUT" | "PRINT" | "PRINTER" | "PRINTER-1" | "ALTERNATE-CONSOLE" => {}
                     "SYSERR" | "STDERR" => to_errors = true,
                     _ => return unsupported(&n),
@@ -565,6 +594,10 @@ impl Lowerer<'_> {
                 "notOnException" => {}
                 _ => return unsupported(s),
             }
+        }
+        // Elsewhere national characters are written as they are stored.
+        if to_console {
+            items = items.into_iter().map(|o| if o.is_national() { display_of(o) } else { o }).collect();
         }
         self.add(Operation::Display { items, newline, to_errors }, s);
         if then.is_some() {
@@ -594,7 +627,7 @@ impl Lowerer<'_> {
             match p {
                 Part::Node(n) if matches!(n.name(), Some("identifier" | "qualifiedDataName")) => {
                     let place = self.place(&n)?;
-                    if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && !matches!(&*place.kind, Kind::Edited(e) if e.is_numeric) {
+                    if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && place.kind.numeric_editing().is_none() {
                         return error(&n, format!("{} is not a number", place.name));
                     }
                     crate::operands::can_compute_with(&self.rules, &place, &n)?;
@@ -1228,16 +1261,22 @@ fn sum(all: Vec<Expression>, node: &Tree) -> Result<Expression> {
 }
 
 fn shown_by(function: TextFunction, arguments: Vec<Given<Operand>>, number: Option<Expression>) -> Operand {
-    Operand::Function(Box::new(TextCall { function, arguments, numbers: number.into_iter().collect(), part: None }))
+    Operand::Function(Box::new(TextCall { function, arguments, numbers: number.into_iter().collect(), part: None, is_national: false }))
 }
 
 /// Whether the sending item or literal can be moved to the receiving item.
 pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -> Result<()> {
-    let target_is_number = match kind {
-        Kind::Number(_) => true,
-        Kind::Edited(e) => e.is_numeric,
-        _ => false,
-    };
+    let target_is_number = matches!(kind, Kind::Number(_)) || kind.numeric_editing().is_some();
+    if *kind == Kind::Dbcs || from.is_dbcs() {
+        return match *kind == Kind::Dbcs && from.is_dbcs() {
+            true => Ok(()),
+            false => error(node, format!("not supported: this MOVE to {name}, as the code page of DBCS characters is not known")),
+        };
+    }
+    let is_number = matches!(from, Operand::Item(p) if matches!(&*p.kind, Kind::Number(_)));
+    if from.is_national() && !is_number && matches!(kind, Kind::Text | Kind::RightText | Kind::Edited(_)) && !target_is_number {
+        return error(node, format!("{name} cannot receive national characters, only what FUNCTION DISPLAY-OF makes of them"));
+    }
     let is_floating = |k: &Kind| matches!(k, Kind::Floating(_));
     if is_floating(kind) || matches!(from, Operand::Item(p) if is_floating(&p.kind)) {
         let is_number = match from {
@@ -1265,9 +1304,12 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
             Kind::Edited(e) if target_is_number && !e.is_numeric => {
                 error(node, format!("not supported: moving the alphanumeric-edited {} to a number", p.name))
             }
+            Kind::NationalEdited(e) if target_is_number && !e.is_numeric => {
+                error(node, format!("not supported: moving the national-edited {} to a number", p.name))
+            }
             _ => Ok(()),
         },
-        Operand::Figurative(Figurative::Zero) | Operand::Text(_) | Operand::Function(_) => Ok(()),
+        Operand::Figurative(Figurative::Zero) | Operand::Text(_) | Operand::National(_) | Operand::Function(_) => Ok(()),
         Operand::Figurative(_) if target_is_number => {
             error(node, format!("{name} is a number, which cannot receive this constant"))
         }

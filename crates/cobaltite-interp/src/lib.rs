@@ -653,7 +653,7 @@ impl<'a> Machine<'a> {
                 let Some((a, b)) = values else { return Ok(()) };
                 let decimals = match &*quotient.to.kind {
                     Kind::Number(n) => n.form().decimals,
-                    Kind::Edited(e) => e.decimals(),
+                    Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals(),
                     _ => 0,
                 };
                 let form = |decimals: u32| Form { integer: cobaltite_runtime::MAX_DIGITS - decimals, decimals };
@@ -781,7 +781,7 @@ impl<'a> Machine<'a> {
         let Some((a, b, all)) = values else { return Ok(()) };
         let scale = match &*quotient.to.kind {
             Kind::Number(n) => n.scale,
-            Kind::Edited(e) => e.decimals() as i32,
+            Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals() as i32,
             _ => unreachable!("the target is a number"),
         };
         // That for the remainder is not rounded.
@@ -824,7 +824,7 @@ impl<'a> Machine<'a> {
                 let bytes = &self.memory[self.range(p)?];
                 display_as(cobaltite_ir::style(self.rules()), &p.kind, bytes).map_err(|f| not_valid(f, operand, bytes))?
             }
-            Operand::Figurative(Figurative::All(t)) | Operand::Text(t) => t.clone(),
+            Operand::Figurative(Figurative::All(t) | Figurative::AllNational(t)) | Operand::Text(t) | Operand::National(t) => t.clone(),
             Operand::Figurative(f) => figurative_bytes(f, 1),
             Operand::Number(..) => unreachable!("is displayed as it is written"),
         })
@@ -844,6 +844,7 @@ impl<'a> Machine<'a> {
                 result => result.is_ok(),
             },
             Kind::Edited(e) => e.put(bytes, number, rounded, checked),
+            Kind::NationalEdited(e) => e.put_national(bytes, number, rounded, checked),
             _ => unreachable!("the target is a number"),
         };
         if !fits {
@@ -894,7 +895,7 @@ impl<'a> Machine<'a> {
 
     /// What reference modification takes of `all` bytes.
     fn part(&self, part: &Part, all: usize, name: &str) -> Result1<Range<usize>> {
-        let all = all as i128;
+        let all = (all / part.width) as i128;
         let integer = |e: &Expression| Ok::<_, Problem>(self.evaluate(e)?.to_integer().unwrap_or(0));
         let start = integer(&part.start)?;
         let length = match &part.length {
@@ -904,7 +905,7 @@ impl<'a> Machine<'a> {
         if start < 1 || length < 1 || start > all || length > all - start + 1 {
             return Err(Problem::Text(format!("{name}({start}:{length}) is not within its {all} characters")));
         }
-        Ok(start as usize - 1..(start - 1 + length) as usize)
+        Ok((start as usize - 1) * part.width..(start - 1 + length) as usize * part.width)
     }
 
     /// The bytes of an operand as they are. `length` is for figurative
@@ -912,9 +913,9 @@ impl<'a> Machine<'a> {
     fn characters(&self, operand: &Operand, length: usize) -> Result1<Vec<u8>> {
         Ok(match operand {
             Operand::Item(p) => self.memory[self.range(p)?].to_vec(),
-            Operand::Text(t) => t.clone(),
+            Operand::Text(t) | Operand::National(t) => t.clone(),
             Operand::Function(_) => match self.settled(operand)? {
-                Some(Operand::Text(t)) => t,
+                Some(Operand::Text(t) | Operand::National(t)) => t,
                 _ => unreachable!("functions give a text"),
             },
             Operand::Figurative(f) => figurative_bytes(f, length),
@@ -1083,6 +1084,7 @@ fn constant(operand: &Operand) -> Source<'_> {
     match operand {
         Operand::Item(_) | Operand::Function(_) => unreachable!("not a constant"),
         Operand::Text(t) => Source::Text(t),
+        Operand::National(t) => Source::National(t),
         Operand::Number(n, digits) => Source::Literal(*n, *digits),
         Operand::Figurative(f) => Source::Figurative(f),
     }

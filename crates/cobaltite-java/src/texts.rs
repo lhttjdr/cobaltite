@@ -101,6 +101,7 @@ impl Translator<'_> {
             Operand::Text(t) if !t.is_ascii() => {
                 return self.no("characters other than ASCII in data: one can take several bytes in COBOL");
             }
+            Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) => return self.no("national literals"),
             Operand::Text(t) => Text::constant(t),
             Operand::Number(n, digits) => {
                 Text::constant(format!("{:0width$}", n.value.unsigned_abs(), width = *digits as usize).as_bytes())
@@ -487,6 +488,7 @@ impl Translator<'_> {
                 Ok(s) if !s.is_ascii() => Ok(format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))),
                 _ => Ok(quoted(t)),
             },
+            Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) => self.no("national literals"),
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
             Operand::Item(p) if p.is_float() => {
                 let (path, kind) = (self.path(p)?, floating_of(p).expect("is in floating point"));
@@ -628,7 +630,7 @@ impl Translator<'_> {
                 let text = self.text(o, 0)?;
                 (!text.varies).then_some(text.size)
             }
-            Operand::Text(_) | Operand::Number(..) => Some(self.text(o, 0)?.size),
+            Operand::Text(_) | Operand::National(_) | Operand::Number(..) => Some(self.text(o, 0)?.size),
         })
     }
 

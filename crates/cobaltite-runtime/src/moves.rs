@@ -5,6 +5,7 @@ use std::cmp::Ordering;
 
 use num_traits::{Signed, ToPrimitive};
 
+use crate::national::{narrow, national, national_figurative, widen};
 use crate::number::MINUS;
 use crate::{Collation, Decimal, Exact, Fault, Kind, Number, Repr, SignPlace};
 
@@ -21,6 +22,8 @@ pub enum Figurative {
     Character(u8),
     /// `ALL "AB"`
     All(Vec<u8>),
+    /// `ALL N"AB"`
+    AllNational(Vec<u8>),
 }
 
 /// Where a value comes from.
@@ -28,6 +31,8 @@ pub enum Figurative {
 pub enum Source<'a> {
     Item(&'a Kind, &'a [u8]),
     Text(&'a [u8]),
+    /// National characters.
+    National(&'a [u8]),
     /// A numeric literal, with the digits it is written with.
     Literal(Decimal, u32),
     Figurative(&'a Figurative),
@@ -42,7 +47,7 @@ pub fn figurative_bytes(f: &Figurative, length: usize) -> Vec<u8> {
         Figurative::LowValue => &[0],
         Figurative::Quote => b"\"",
         Figurative::Character(c) => std::slice::from_ref(c),
-        Figurative::All(text) => text,
+        Figurative::All(text) | Figurative::AllNational(text) => text,
     };
     one.iter().copied().cycle().take(length).collect()
 }
@@ -52,8 +57,14 @@ impl<'a> Source<'a> {
         match self {
             Source::Item(Kind::Number(n), bytes) => n.get(bytes),
             Source::Item(Kind::Edited(e), bytes) if e.is_numeric => e.number(bytes),
+            Source::Item(Kind::NationalEdited(e), bytes) if e.is_numeric => e.number(&narrow(bytes)),
             Source::Literal(n, _) => Ok(n),
             Source::Figurative(Figurative::Zero) => Ok(Decimal::ZERO),
+            Source::Item(kind, text) if kind.is_national() => Source::National(text).number(),
+            Source::National(text) => match narrow(text) {
+                digits if digits.iter().all(u8::is_ascii_digit) => Source::Text(&digits).number(),
+                _ => Err(Fault::NotNumeric),
+            },
             // As an unsigned integer. There cannot be more digits.
             Source::Item(_, text) | Source::Text(text) => {
                 let digits = &text[text.len().saturating_sub(31)..];
@@ -61,6 +72,24 @@ impl<'a> Source<'a> {
                 Number { repr, digits: digits.len() as u32, scale: 0, signed: false }.get(digits)
             }
             Source::Figurative(_) => Err(Fault::NotNumeric),
+        }
+    }
+
+    fn is_national(&self) -> bool {
+        match self {
+            Source::Item(kind, _) => kind.is_national(),
+            Source::National(_) | Source::Figurative(Figurative::AllNational(_)) => true,
+            _ => false,
+        }
+    }
+
+    /// As national characters. `length` is for figurative constants, in bytes.
+    fn national(self, length: usize) -> Result<Cow<'a, [u8]>, Fault> {
+        match self {
+            Source::National(text) => Ok(text.into()),
+            Source::Item(Kind::National | Kind::RightNational | Kind::NationalEdited(_), text) => Ok(text.into()),
+            Source::Figurative(f) => national_figurative(f, length).map(Cow::from),
+            other => national(&other.characters(0)?).map(Cow::from),
         }
     }
 
@@ -76,7 +105,7 @@ impl<'a> Source<'a> {
             Source::Literal(n, digits) => {
                 format!("{:0width$}", n.value.unsigned_abs(), width = digits as usize).into_bytes().into()
             }
-            Source::Item(_, text) | Source::Text(text) => text.into(),
+            Source::Item(_, text) | Source::Text(text) | Source::National(text) => text.into(),
             Source::Figurative(f) => figurative_bytes(f, length).into(),
         })
     }
@@ -90,6 +119,7 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
             Kind::Number(n) => _ = n.put(target, value, rounded, false),
             Kind::Floating(to) => to.put(target, &f.get(bytes)?)?,
             Kind::Edited(e) if e.is_numeric => _ = e.put(target, value, rounded, false),
+            Kind::NationalEdited(e) if e.is_numeric => _ = e.put_national(target, value, rounded, false),
             _ => unreachable!("is only moved to numbers"),
         }
         return Ok(());
@@ -117,13 +147,66 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
             let text = e.edit_text(&source.characters(target.len())?);
             target.copy_from_slice(&text);
         }
+        Kind::National => {
+            let text = source.national(target.len())?;
+            let n = text.len().min(target.len());
+            target[..n].copy_from_slice(&text[..n]);
+            fill_national(&mut target[n..]);
+        }
+        Kind::RightNational => {
+            let text = source.national(target.len())?;
+            let n = text.len().min(target.len());
+            let spaces = target.len() - n;
+            fill_national(&mut target[..spaces]);
+            target[spaces..].copy_from_slice(&text[text.len() - n..]);
+        }
+        Kind::NationalEdited(e) if e.is_numeric => target.copy_from_slice(&widen(&e.edit_number(source.number()?))),
+        Kind::NationalEdited(e) => {
+            let text = e.edit_national(&source.national(target.len())?);
+            target.copy_from_slice(&text);
+        }
+        Kind::Dbcs => {
+            let text = source.characters(target.len())?;
+            if text.len() < target.len() || matches!(source, Source::Figurative(_)) {
+                return Err(Fault::DbcsSpace);
+            }
+            target.copy_from_slice(&text[..target.len()]);
+        }
     }
     Ok(())
+}
+
+fn fill_national(target: &mut [u8]) {
+    target.chunks_exact_mut(2).for_each(|c| c.copy_from_slice(&[0, b' ']));
+}
+
+/// National characters by their bytes, whatever the order of others is.
+fn compare_national(a: Source, b: Source) -> Result<Ordering, Fault> {
+    let (a, b) = match a {
+        Source::Figurative(_) => {
+            let b = b.national(2)?;
+            (a.national(b.len())?, b)
+        }
+        _ => {
+            let a = a.national(2)?;
+            let b = b.national(a.len())?;
+            (a, b)
+        }
+    };
+    let n = a.len().max(b.len());
+    let padded = |t: &[u8], i: usize| t.get(i).copied().unwrap_or(if i % 2 == 0 { 0 } else { b' ' });
+    Ok((0..n).map(|i| padded(&a, i).cmp(&padded(&b, i))).find(|o| o.is_ne()).unwrap_or(Ordering::Equal))
 }
 
 /// Compares characters, by the order of their bytes or another one. The shorter
 /// text is taken to have spaces after it.
 pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Ordering, Fault> {
+    if a.is_national() || b.is_national() {
+        return compare_national(a, b);
+    }
+    if let (Source::Item(Kind::Dbcs, a), Source::Item(Kind::Dbcs, b)) = (a, b) {
+        return if a.len() == b.len() { Ok(a.cmp(b)) } else { Err(Fault::DbcsSpace) };
+    }
     let (a, b) = match (a, b) {
         (Source::Figurative(_), _) => {
             let b = b.characters(1)?;
@@ -152,6 +235,9 @@ pub enum Class {
 }
 
 pub fn class_test(kind: &Kind, bytes: &[u8], class: Class) -> bool {
+    if kind.is_national() && !matches!(kind, Kind::Number(_)) {
+        return class_test(&Kind::Text, &narrow(bytes), class);
+    }
     let all = |f: fn(&u8) -> bool| bytes.iter().all(|b| *b == b' ' || f(b));
     match (class, kind) {
         (Class::Numeric, Kind::Number(n)) => n.is_valid(bytes),
@@ -178,6 +264,10 @@ pub fn binary_digits(size: usize) -> usize {
 /// What DISPLAY shows of an item.
 pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
     let Kind::Number(n) = kind else { return display(kind, bytes) };
+    // As it is stored, as all national characters.
+    if matches!(n.repr, Repr::National(_)) {
+        return Ok(bytes.to_vec());
+    }
     if style == Style::Readable || matches!(n.repr, Repr::Integer) {
         return display(kind, bytes);
     }

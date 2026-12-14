@@ -754,6 +754,9 @@ impl Lowerer<'_> {
             (Some(Operand::Text(_)), Kind::Number(_)) => return error(entry, "a number needs a numeric VALUE"),
             (Some(Operand::Text(t)), _) if t.len() > size => return error(entry, "the VALUE is longer than the item"),
             (Some(Operand::Figurative(f)), kind @ Kind::Number(_)) => (Operand::Figurative(f), kind),
+            (Some(value), _) if value.is_national() => {
+                return error(entry, "not supported: national characters in a report");
+            }
             // It is not edited, nor put to the right.
             (Some(value), _) => (value, Kind::Text),
             (None, kind) => match entry.child_named("sourceClause") {

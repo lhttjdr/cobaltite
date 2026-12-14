@@ -349,7 +349,7 @@ fn operand(o: &mut Operand, f: Change) {
             c.numbers.iter_mut().for_each(|e| expression(e, f));
             c.part.iter_mut().for_each(|p| part(p, f));
         }
-        Operand::Text(_) | Operand::Number(..) | Operand::Figurative(_) => {}
+        Operand::Text(_) | Operand::National(_) | Operand::Number(..) | Operand::Figurative(_) => {}
     }
 }
 

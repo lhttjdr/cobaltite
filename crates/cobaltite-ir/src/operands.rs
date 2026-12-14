@@ -95,11 +95,13 @@ impl Lowerer<'_> {
     fn place_with(&self, name: Name, subscripts: Vec<Expression>) -> Result<Place> {
         let mut place = self.place_in(self.resolved(&name.node)?, &name.node, subscripts)?;
         if let Some(m) = name.modifier {
-            if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_))) || is_floating(&place) {
+            let is_dbcs = *place.kind == Kind::Dbcs;
+            let is_wide = is_dbcs || place.kind.is_national();
+            if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_))) || is_floating(&place) {
                 return error(&m, format!("{} has no characters to take a part of", place.name));
             }
-            place.part = Some(Box::new(self.modifier(&m)?));
-            place.kind = Rc::new(Kind::Text);
+            place.part = Some(Box::new(crate::Part { width: if is_wide { 2 } else { 1 }, ..self.modifier(&m)? }));
+            place.kind = Rc::new(if is_dbcs { Kind::Dbcs } else if is_wide { Kind::National } else { Kind::Text });
         }
         Ok(place)
     }
@@ -164,7 +166,7 @@ impl Lowerer<'_> {
     pub fn modifier(&self, node: &Rc<Tree>) -> Result<crate::Part> {
         let mut numbers = nodes(node).into_iter().map(|n| self.expression(&n, 0));
         let Some(start) = numbers.next() else { return unsupported(node) };
-        Ok(crate::Part { start: start?, length: numbers.next().transpose()? })
+        Ok(crate::Part { start: start?, length: numbers.next().transpose()?, width: 1 })
     }
 
     pub fn subscripts(&self, all: &[Rc<Tree>]) -> Result<Vec<Expression>> {
@@ -259,6 +261,7 @@ impl Lowerer<'_> {
         if upper.starts_with("ALL ") {
             return match self.literal_text(text[4..].trim_start(), node)? {
                 Operand::Text(t) => figurative(Figurative::All(t)),
+                Operand::National(t) => figurative(Figurative::AllNational(t)),
                 _ => unsupported(node),
             };
         }
@@ -277,6 +280,9 @@ impl Lowerer<'_> {
                 }
                 _ => error(node, format!("{text} is not a hexadecimal literal")),
             };
+        }
+        if let Some(literal) = self.national_literal(text, node) {
+            return literal;
         }
         let point = if self.program.pictures.decimal_point_is_comma { ',' } else { '.' };
         let other = if point == ',' { '.' } else { ',' };

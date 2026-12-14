@@ -211,6 +211,12 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 2. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Only other documents can tell.
 
+Options of the compiler in the source, after `CBL` or `PROCESS`, are not looked at: `NSYMBOL(DBCS)` for `PIC N`,
+but also `TRUNC` and others which change what a program does.
+
+National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
+`PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
+
 Of `EXEC SQL`, these are refused: `SQLDA` and `DESCRIBE`, `FETCH` of several rows, and tables
 as host variables. With `--sql hirdb` the `SQLCA` which its preprocessor adds is not there. The
 answers in a [description](input.md#sql) cannot depend on what is in host variables.
