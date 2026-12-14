@@ -16,6 +16,7 @@
 //! [`Parse::keeping`]: crate::parse::Parse::keeping
 
 use std::any::Any;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use crate::data::{Data, TokenRef};
@@ -72,6 +73,8 @@ pub struct Kept {
     pub(crate) reused: usize,
     /// See [`Parse::with_names`](crate::parse::Parse::with_names).
     pub(crate) names: Option<Rc<Names>>,
+    /// See [`Parse::with_statements`](crate::parse::Parse::with_statements).
+    pub(crate) statements: Rc<BTreeSet<Rc<str>>>,
 }
 
 impl Kept {
@@ -114,7 +117,7 @@ impl Kept {
                 units.entry((place, p)).or_default().push(unit);
             }
         }
-        Kept { items, units, reused: 0, names: self.names }
+        Kept { items, units, reused: 0, names: self.names, statements: self.statements }
     }
 }
 

@@ -321,6 +321,16 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
             next.is_some_and(|d| !parse.grammars.is_program_text(g, &d) || parse.grammars.behavior(g).can_be_skipped(&d, Some(parse)))
         }),
     );
+    // Whether a statement comes next which the program itself defines. See `invokedAs`
+    // in the grammar.
+    b.rule(
+        g,
+        "atDefinedStatement",
+        "atDefinedStatement",
+        Visibility::Private,
+        true,
+        native("atDefinedStatement", |parse, g| parse.at_defined_statement(g)),
+    );
     // Whether what comes next is in a list of arguments or subscripts, and not in
     // parentheses within one.
     b.rule(

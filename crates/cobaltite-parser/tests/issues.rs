@@ -679,10 +679,46 @@ fn continuations_without_text() {
     }
 }
 
+/// Statements which a call prototype defines with INVOKED AS (Micro Focus), as the
+/// vocabulary of Dialog System does.
+#[test]
+fn defined_statements() {
+    let prototype = |statement: &str| {
+        format!(
+            "PROGRAM-ID. PROTO IS EXTERNAL.\nLINKAGE SECTION.\n01 A PIC 9(8) COMP-X.\n01 B PIC X(255).\nPROCEDURE DIVISION USING A B DELIMITED\n    INVOKED AS =={statement}==.\nEND PROGRAM PROTO.\n"
+        )
+    };
+    let body = |s: &str| code(s).replace("PROCEDURE DIVISION.", "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC 9(8) COMP-X.\n01 Y PIC X.\nPROCEDURE DIVISION.");
+    let uses = "MOVE 1 TO X\n    SHOW-BOX X Y\n    show-box X \"text\" IF X = 1 SHOW-BOX X Y END-IF\n    MOVE X TO Y SHOW-BOX X Y";
+    let source = prototype("SHOW-BOX <a> <b> ") + &body(uses);
+    let r = free(&source);
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    let xml = r.to_xml(false);
+    assert_eq!(xml.matches("<definedStatement>").count(), 4, "{xml}");
+
+    let r = free(&source.replace("INVOKED AS", "INVOKE AS"));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+
+    // Nobody defined it, and it is a name as any other.
+    assert!(!free(&code("SHOW-BOX X Y")).valid);
+    let name = data("01 SHOW-BOX PIC X.").replace("STOP RUN", "MOVE SPACE TO SHOW-BOX STOP RUN");
+    assert_eq!(complaints(&free(&name)), Vec::<String>::new());
+}
+
 /// Syntax of Micro Focus which programs use.
 #[test]
 fn micro_focus() {
     for statements in [
+        "CALL \"X\" USING BY VALUE 5 SIZE 4",
+        "SET A TO TYPE System.DateTime::Parse(B)",
+        "IF A = 1 MOVE 1 TO B ELSE END-IF",
+        "EVALUATE A WHEN 1 MOVE 1 TO B WHEN OTHER END-EVALUATE",
+        "IF A = 1 EVALUATE A WHEN 1 MOVE 1 TO B WHEN OTHER ELSE MOVE 2 TO B END-IF",
+        "SET A TO NEW System.Drawing.Size(1, 2)",
+        "TRY MOVE 1 TO A DISPLAY A CATCH E DISPLAY \"X\" FINALLY DISPLAY \"Y\" END-TRY",
+        "START F KEY IS LESS THEN K INVALID KEY DISPLAY \"X\" END-START",
+        "IF A IS GREATER THEN B DISPLAY \"X\" END-IF",
+        "DISPLAY (1, 1) SPACES WITH BACK 1 FORE 7",
         "DISPLAY A WITH BACKGROUND-COLOR BLUE FOREGROUND-COLOR GREY HIGHLIGHT",
         "ACCEPT A AT LINE LIN COLUMN COL",
         "DISPLAY A AT COLUMN COL LINE LIN WITH HIGHLIGHT",
@@ -695,4 +731,13 @@ fn micro_focus() {
     let r = free(&screen);
     assert_eq!(complaints(&r), Vec::<String>::new());
     assert_eq!(r.to_xml(false).matches("<screenDescriptionEntry>").count(), 7);
+    // As copybooks of the types of Windows are.
+    let types = "PROGRAM-ID. \"c_typedefs\" IS EXTERNAL.\n77 INT PIC S9(9) COMP-5 IS TYPEDEF.\n77 HANDLE PIC 9(9) COMP-5.\nEND PROGRAM \"c_typedefs\".\n";
+    assert_eq!(complaints(&free(&(types.to_string() + &code("DISPLAY \"X\"")))), Vec::<String>::new());
+    let method = "CLASS-ID. C.\nOBJECT.\nPROCEDURE DIVISION.\nMETHOD-ID. M.\n01 A PIC X.\nLINKAGE SECTION.\n01 B PIC X.\nPROCEDURE DIVISION USING B.\n    MOVE B TO A.\nEND METHOD M.\nEND OBJECT.\nEND CLASS C.\n";
+    assert_eq!(complaints(&free(method)), Vec::<String>::new());
+    let class = "CLASS-ID. C INHERITS FROM BASE.\nCLASS-CONTROL.\n    COLOR IS CLASS \"color\".\nCLASS-OBJECT.\nOBJECT-STORAGE SECTION.\n01 A PIC X.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS C.\n";
+    let r = free(class);
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert!(r.to_xml(false).contains("<classObjectDefinition>"));
 }

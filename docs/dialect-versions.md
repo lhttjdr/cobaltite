@@ -30,13 +30,43 @@ Syntax which is marked as that of other dialects cannot start with such a word t
 `WAIT` is still a statement in sources which have no item of that name, and strict mode
 warns about it. A copybook counts only if it is expanded.
 
+## How detect decides
+
+`cobaltite detect` (`crates/cobaltite-parser/src/detect.rs`) has three kinds of evidence, without any weights:
+
+1. What excludes dialects or versions: syntax which they do not have, by the marks in the grammar, and
+   names which they reserve.
+2. What only one has: such syntax, some directives, and the project files of Visual COBOL
+   (`.cblproj`, `.cobolProj`, `.project`), which tell what the sources are compiled with.
+3. Hints, which are usual with one compiler but possible with others: a comment, a library
+   routine, the name of the computer, or the command of a compiler in a makefile, a script or JCL.
+
+Project files and scripts only count if a folder is given. Routines which GnuCOBOL has as well, by
+`cobc --list-system`, are a hint for both, the rest of `CBL_` for Micro Focus.
+
+| Answer | When |
+| --- | --- |
+| the dialect | something in the sources is only for this one |
+| probably | the others are excluded, or hints tell it |
+| not clear | several are left, which it lists |
+| common COBOL | nothing tells any compiler apart |
+
+A folder gets one answer, so give it one project. A collection of sources for several compilers has
+no right answer. It is only as good as the marks: what the grammar wrongly keeps to one dialect
+leads to the wrong one. So what is found is listed, with the first place of each.
+
 ## Sources
+
+What we have of these is in the table of [compatibility.md](compatibility.md#dialects-and-versions).
+
 
 | Dialect | Source | What it does not tell |
 | --- | --- | --- |
 | ISO | draft of the standard of 2014 with its list of changes; GnuCOBOL 3.2 with `-std=cobol85`, `2002`, `2014` | 2023: only published lists of new features, no reserved words |
 | IBM | Enterprise COBOL language references 4.2, 5.2, 6.1 to 6.4, and the migration guide of 6.4 | 5.1 only by lists of changes. What a PTF added counts as there from the start of its version |
 | Micro Focus | tables of reserved and of context-sensitive words of Net Express 6.0 (`lhares01.htm`), Server Express 4.0 and Visual COBOL 2.1 to 11.0, with the level of `MFLEVEL` for each; release notes | words of levels 23 and 24 |
+| ACUCOBOL-GT | Reference Manual 8.1.3 | functions and reserved words, which are in another book; GnuCOBOL 3.2 with `-std=acu` knows some of the words, but that is no evidence |
+| RM/COBOL | Language Reference Manual 12 and its supplement 12.14 | nothing; its words are also reserved if only the option for version 2.0 makes them names |
 | Fujitsu | COBOL文法書 of NetCOBOL V10.2 and V10.5 (B1WD-1361-03Z0, -06Z0), Language Reference of V11.0 to V12.2 (B1WD-3304-01ENZ0 to -05ENZ0, B1WD-3477-01ENZ0 to -04ENZ0), release notes of V12 for Linux and V13 for Windows | reserved words of V10.4 as a list, and those V13 added, if any |
 
 Known of NetCOBOL:

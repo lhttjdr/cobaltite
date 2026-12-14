@@ -132,7 +132,7 @@ impl Dialect {
     pub fn reserves(&self, word: &str) -> Option<bool> {
         // From the manuals: the Enterprise COBOL Language References 4.2 to
         // 6.4, ILE COBOL 7.3 Reference, GnuCOBOL 3.2 Programmer's Guide, the HP
-        // COBOL Manual for TNS/E, and those of NetCOBOL V10.2 to V12.2 (what V13
+        // COBOL Manual for TNS/E, the RM/COBOL 12 Language Reference, and those of NetCOBOL V10.2 to V12.2 (what V13
         // added is not known). Those of Micro Focus are from the tables of
         // Server Express 4.0, Net Express 6.0 and Visual COBOL 2.1 to 11.0, without
         // the names of SQL types, which they give to all dialects, and without
@@ -152,6 +152,7 @@ impl Dialect {
             "ILE" => include_str!("../words/ILE.txt"),
             "GC" => include_str!("../words/GC.txt"),
             "TANDEM" => include_str!("../words/TANDEM.txt"),
+            "RM" => include_str!("../words/RM.txt"),
             _ => return None,
         };
         // After a word is the version it came with, if not with the first, and then
@@ -312,8 +313,45 @@ fn words(rule: &str) -> String {
 
 /// Words which are after a level number, FD, SD, SELECT or INDEXED BY, upper case. This
 /// has to be found out before anything is parsed.
-fn declared(source: &[Data]) -> Vec<String> {
-    // What is in one piece. Words with digits are several tokens.
+pub fn declared(source: &[Data]) -> Vec<String> {
+    let pieces = pieces(source);
+    let is_level = |w: &str| matches!(w.parse(), Ok(1..=49 | 66 | 77 | 78 | 88)) && w.len() <= 2;
+    let at = |i: usize, back: usize| i.checked_sub(back).map_or(".", |i| pieces[i].as_str());
+    let is_declared = |&i: &usize| match at(i, 1) {
+        "FD" | "SD" | "SELECT" => true,
+        "OPTIONAL" => at(i, 2) == "SELECT",
+        "INDEXED" => i > 0,
+        "BY" => at(i, 2) == "INDEXED",
+        level => i > 0 && is_level(level) && at(i, 2) == ".",
+    };
+    (0..pieces.len()).filter(is_declared).map(|i| pieces[i].clone()).collect()
+}
+
+/// Words with which statements start that the source defines itself, upper case: those
+/// in `INVOKED AS ==MOVE-OBJECT-HANDLE <obj> <handle>==` (Micro Focus), of which there is
+/// also a copybook with `INVOKE AS`. A copybook which
+/// is not expanded defines none.
+pub fn defined_statements(source: &[Data]) -> BTreeSet<Rc<str>> {
+    let is_invoked = |word: &str| ["INVOKED", "INVOKE"].iter().any(|w| word.eq_ignore_ascii_case(w));
+    if !source.iter().any(|d| d.as_token().is_some_and(|t| is_invoked(&t.text()))) {
+        return BTreeSet::new();
+    }
+    let pieces = pieces(source);
+    let word = |i: usize| {
+        if !is_invoked(&pieces[i]) || pieces.get(i + 1)? != "AS" {
+            return None;
+        }
+        let rest = &pieces[i + 2..];
+        let opening = rest.iter().take_while(|p| p.chars().all(|c| c == '=')).count();
+        let word = rest.get(opening).filter(|w| opening > 0 && w.starts_with(char::is_alphanumeric))?;
+        Some(Rc::from(word.as_str()))
+    };
+    (0..pieces.len()).filter_map(word).collect()
+}
+
+/// The program text, upper case, with each word in one piece: those with digits are
+/// several tokens.
+fn pieces(source: &[Data]) -> Vec<String> {
     let mut pieces: Vec<String> = Vec::new();
     let mut goes_on = false;
     for d in source {
@@ -328,20 +366,11 @@ fn declared(source: &[Data]) -> Vec<String> {
         }
         goes_on = is_word;
     }
-    let is_level = |w: &str| matches!(w.parse(), Ok(1..=49 | 66 | 77 | 78 | 88)) && w.len() <= 2;
-    let at = |i: usize, back: usize| i.checked_sub(back).map_or(".", |i| pieces[i].as_str());
-    let is_declared = |&i: &usize| match at(i, 1) {
-        "FD" | "SD" | "SELECT" => true,
-        "OPTIONAL" => at(i, 2) == "SELECT",
-        "INDEXED" => i > 0,
-        "BY" => at(i, 2) == "INDEXED",
-        level => i > 0 && is_level(level) && at(i, 2) == ".",
-    };
-    (0..pieces.len()).filter(is_declared).map(|i| pieces[i].clone()).collect()
+    pieces
 }
 
 /// The names which the program itself defines.
-fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
+pub fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
     let mut found = Vec::new();
     let mut todo = vec![tree.clone()];
     while let Some(t) = todo.pop() {

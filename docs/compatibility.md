@@ -26,46 +26,50 @@ text which the grammar does not know is skipped and reported. How old each versi
 - **Layouts**: offset and length of data items.
 - **Compared**: with the results of the compiler itself. `–` is where the
   vendor [does not permit that](#compilers-which-are-not-compared), or there is no compiler.
+- **Reference**: whether we have a manual of that version, with a link to it: ✔ the whole,
+  ◐ a part, a draft, or another kind of document, ✘ none. It can be newer than what the
+  syntax was written after. The files and their editions are in [reference](../reference/README.md).
 
-| Dialect | Version (name) | Syntax after | Strict mode | Reserved words | Layouts | Compared |
-| --- | --- | --- | --- | --- | --- | --- |
-| **IBM** | | | | | | |
-| Enterprise COBOL for z/OS | 3.x, 4.1 | nothing | ◐ | ◐ | ◐ | – |
-| `IBM` | 4.2 (`IBM:4.2`) | manual | ✔ | ✔ | ✔ | – |
-| | 5.1 (`IBM:5.1`) | lists of changes | ✔ | ✔ | ◐ | – |
-| | 5.2, 6.1, 6.2, 6.3 (`IBM:5.2` ...) | reserved words, lists of changes ⁵ | ✔ | ✔ | ◐ | – |
-| | 6.4 (`IBM:6.4`) | manual, in part; lists of changes ⁵ | ✔ | ✔ | ✔ | – |
-| | 6.5 | nothing | ◐ | ◐ | ◐ | – |
-| ILE COBOL | IBM i 7.3 | manual | ✔ | ✔ | ✘ | – |
-| `ILE` | others | nothing | ◐ | ◐ | ✘ | – |
-| OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | – |
-| **Micro Focus** | | | | | | |
-| Micro Focus COBOL | up to Net Express 5.1, Server Express (`MF:1` to `MF:12`) ⁶ | manual, in part ¹ | ◐ | ✔ | ✔ | – |
-| `MF` | Net Express 5.1 with WrapPacks, 6.0 (`MF:13` to `MF:15`) | manual, in part ¹ | ◐ | ◐ | ✔ | – |
-| | Visual COBOL, Enterprise Developer up to 9.0 (`MF:16` to `MF:22`) | reserved words, manual, in part ¹ | ◐ | ◐ | ◐ | – |
-| ACUCOBOL-GT | 6 | manual, in part ¹ | ◐ | ✘ | ✘ | – |
-| `ACU` | others | nothing | ◐ | ✘ | ✘ | – |
-| RM/COBOL, `RM` | not noted ² | manual, in part ¹ | ◐ | ✘ | ✘ | – |
-| **Fujitsu** | | | | | | |
-| NetCOBOL | 10.2 (`FUJITSU:10.2`) | manual ² | ✔ | ✔ | ✔ | – |
-| `FUJITSU`, `FUJITSU64` | 10.4, 11.0, 11.1, 12 (`FUJITSU:10.4` ...) | reserved words, release notes | ✔ | ◐ | ◐ | – |
-| | 13 (`FUJITSU:13`) | user's guide ² | ◐ | ◐ | ◐ | – |
-| NetCOBOL for .NET | | single clauses | ✘ | ✘ | ✘ | – |
-| **Hitachi** | | | | | | |
-| COBOL2002, `HITACHI`, `HITACHI64` | not noted ² | manual | ✔ | ✘ | ✔ | – |
-| **HP** | | | | | | |
-| NonStop COBOL | TNS/E | manual | ✔ | ✔ | ✘ | ✘ |
-| `TANDEM` | TNS, TNS/X | nothing | ◐ | ◐ | ✘ | ✘ |
-| **Open source** | | | | | | |
-| GnuCOBOL | OpenCOBOL 1.1, GnuCOBOL 2.0 | manual, in part | ◐ | ◐ | ◐ | ✘ |
-| `GC` | 3.2 | manual and compiler | ✔ | ✔ | ✔ | ✔ ³ |
-| | others | nothing | ◐ | ◐ | ◐ | ✘ |
-| **Standard** | | | | | | |
-| ISO COBOL | 1968, 1974 | nothing | ✘ | ✘ | – | – |
-| `ISO` | 1985 (`ISO:1985`) ⁹ | NIST test suite, draft of 2014 | ✔ | ◐ ⁷ | ◐ ⁹ | ◐ ⁸ |
-| | 2002 (`ISO:2002`) | draft of 2014 | ✔ | ✔ | – | ◐ ⁸ |
-| | 2014 (`ISO:2014`) | draft | ✔ | ✔ | – | ◐ ⁸ |
-| | 2023 (`ISO:2023`) | published lists of changes | ◐ | ✘ | – | ✘ |
+| Dialect | Version (name) | Syntax after | Strict mode | Reserved words | Layouts | Compared | Reference |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **IBM** | | | | | | | |
+| Enterprise COBOL for z/OS | 3.x, 4.1 | nothing | ◐ | ◐ | ◐ | – | ✘ |
+| `IBM` | 4.2 (`IBM:4.2`) | manual | ✔ | ✔ | ✔ | – | ✔ [language reference](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr50.pdf) |
+| | 5.1 (`IBM:5.1`) | lists of changes | ✔ | ✔ | ◐ | – | ✘, only the [migration guide of 6.4](https://publibfp.dhe.ibm.com/epubs/pdf/igy6mg40.pdf) |
+| | 5.2, 6.1, 6.2, 6.3 (`IBM:5.2` ...) | reserved words, lists of changes ⁵ | ✔ | ✔ | ◐ | – | ✔ [5.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr20.pdf), [6.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr10.pdf), [6.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr20.pdf), [6.3](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr30.pdf) |
+| | 6.4 (`IBM:6.4`) | manual, in part; lists of changes ⁵ | ✔ | ✔ | ✔ | – | ✔ [language reference](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf) |
+| | 6.5 | nothing | ◐ | ◐ | ◐ | – | ✘ |
+| ILE COBOL | IBM i 7.3 | manual | ✔ | ✔ | ✘ | – | ✔ [language reference](https://www.ibm.com/docs/en/ssw_ibm_i_73/rzasb/sc092539.pdf) |
+| `ILE` | others | nothing | ◐ | ◐ | ✘ | – | ◐ [COBOL/400 of 1994](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
+| OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | – | ✘ |
+| **Micro Focus** | | | | | | | |
+| Micro Focus COBOL | up to Net Express 5.1, Server Express (`MF:1` to `MF:12`) ⁶ | manual, in part ¹ | ◐ | ✔ | ✔ | – | ✘ |
+| `MF` | Net Express 5.1 with WrapPacks, 6.0 (`MF:13` to `MF:15`) | manual, in part ¹ | ◐ | ◐ | ✔ | – | ✘ |
+| | Visual COBOL, Enterprise Developer up to 9.0 (`MF:16` to `MF:22`) | reserved words, manual, in part ¹ | ◐ | ◐ | ◐ | – | ◐ pages of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) |
+| ACUCOBOL-GT | 6 | manual, in part ¹ | ◐ | ✘ | ✘ | – | ✘ |
+| `ACU` | 8.1.3 | manual ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
+| | 9.0 to 10.2 | nothing | ◐ | ✘ | ✘ | – | ◐ release notes |
+| RM/COBOL, `RM` | 12 ² | manual ¹⁰ | ✔ | ✔ | ✘ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
+| **Fujitsu** | | | | | | | |
+| NetCOBOL | 10.2 (`FUJITSU:10.2`) | manual ² | ✔ | ✔ | ✔ | – | ✔ [language reference](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
+| `FUJITSU`, `FUJITSU64` | 10.4, 11.0, 11.1, 12 (`FUJITSU:10.4` ...) | reserved words, release notes | ✔ | ◐ | ◐ | – | ✔ [11.0](https://resources.global.fujitsu/software/manual/b1wd-3304/01enz000/b1wd-3304-01enz0.pdf), [11.1](https://resources.global.fujitsu/software/manual/b1wd-3304/05enz000/b1wd-3304-05enz0.pdf), [12.2](https://resources.global.fujitsu/software/manual/b1wd-3477/04enz000/b1wd-3477-04enz0.pdf); ✘ 10.4 |
+| | 13 (`FUJITSU:13`) | user's guide ² | ◐ | ◐ | ◐ | – | ◐ [user's guide](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf) |
+| NetCOBOL for .NET | | single clauses | ✘ | ✘ | ✘ | – | ✘ |
+| **Hitachi** | | | | | | | |
+| COBOL2002, `HITACHI`, `HITACHI64` | not noted ² | manual | ✔ | ✘ | ✔ | – | ◐ extensions only: [04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF), [01-02 to 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF) |
+| **HP** | | | | | | | |
+| NonStop COBOL | TNS/E | manual | ✔ | ✔ | ✘ | ✘ | ✔ [manual](https://support.hpe.com/hpesc/public/api/document/a00022741en_us) |
+| `TANDEM` | TNS, TNS/X | nothing | ◐ | ◐ | ✘ | ✘ | ✔ TNS/X: the same; ✘ TNS |
+| **Open source** | | | | | | | |
+| GnuCOBOL | OpenCOBOL 1.1, GnuCOBOL 2.0 | manual, in part | ◐ | ◐ | ◐ | ✘ | ◐ [1.1](https://gnucobol.sourceforge.io/guides/OpenCOBOL%20Programmers%20Guide.pdf), [grammar of an early 2.0](https://gnucobol.sourceforge.io/guides/grammar.pdf) |
+| `GC` | 3.2 | manual and compiler | ✔ | ✔ | ✔ | ✔ ³ | ✔ [manual](https://gnucobol.sourceforge.io/), of 3.2-dev |
+| | others | nothing | ◐ | ◐ | ◐ | ✘ | ✘ |
+| **Standard** | | | | | | | |
+| ISO COBOL | 1968, 1974 | nothing | ✘ | ✘ | – | – | ✘ |
+| `ISO` | 1985 (`ISO:1985`) ⁹ | NIST test suite, draft of 2014 | ✔ | ◐ ⁷ | ◐ ⁹ | ◐ ⁸ | ✔ [as FIPS 21-2](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf) |
+| | 2002 (`ISO:2002`) | draft of 2014 | ✔ | ✔ | – | ◐ ⁸ | ◐ [draft of 2001](http://web.archive.org/web/2002/http://www.ncits.org/tc_home/j4htm/iso_iec_fcd1989.pdf) |
+| | 2014 (`ISO:2014`) | draft | ✔ | ✔ | – | ◐ ⁸ | ◐ [draft of 2009](http://web.archive.org/web/20110721193009/http://www.cobolstandard.info/j4/files/std.zip) |
+| | 2023 (`ISO:2023`) | published lists of changes | ◐ | ✘ | – | ✘ | ◐ [sample](https://cdn.standards.iteh.ai/samples/74527/8c3bd1fa28cd4ba8b3786298facf714a/ISO-IEC-1989-2023.pdf), contents only |
 
 `IBM` and the like is what `--dialect` takes.
 
@@ -74,6 +78,10 @@ text which the grammar does not know is skipped and reported. How old each versi
 ² The manuals are, for RM/COBOL: Language Reference Manual, second edition, and the
 Syntax Summary of Micro Focus; for Fujitsu: COBOL文法書 of NetCOBOL V10.2 (B1WD-1361-03Z0) and
 ユーザーズガイド of V13 (B1WD-3698); for Hitachi: 言語 拡張仕様編 (3021-3-605-60) and 使用の手引.
+
+¹⁰ What the manual does not mention is marked as missing. That of ACUCOBOL-GT has its functions
+and reserved words in another book, which we do not have, so there are no warnings about these.
+Windows and controls of ACUCOBOL-GT are only understood in part.
 
 ³ With its default configuration, 64-bit. Not with `-std=ibm`, `-std=mf` and
 others, which store binary items in other sizes.
@@ -157,6 +165,7 @@ They are compared with the parameter only where it is known how they are passed:
 | Statistics per file | `batch` | ✔ overview, export to CSV |
 | Text which is not known to the grammar | `unknown` | ✔ |
 | Syntax which not all dialects have | `dialects` | ✘ |
+| For which compiler the sources were written | `detect`, [how](dialect-versions.md#how-detect-decides) | ✘ |
 | Strict mode | `--strict` | ✔ |
 | `COPY`, `REPLACE`, `EXEC SQL INCLUDE` | `--preprocess` | ✔ |
 | Variables for conditional compilation | `-D` | ✘ |

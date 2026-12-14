@@ -225,6 +225,7 @@ cobaltite uses --preprocess -I copy PROG.CBL   # where data items are set and us
 cobaltite sql --input in.toml PROG.CBL         # SQL which is put together, by executing it
 cobaltite unknown -r src/                      # text the grammar does not know
 cobaltite dialects -r src/                     # syntax which not all dialects have
+cobaltite detect -r src/                       # for which compiler these were written
 cobaltite check --strict --dialect GC PROG.CBL # also what GnuCOBOL does not have
 cobaltite check --strict --dialect ISO:1985 PROG.CBL # ... or the standard of 1985
 cobaltite help                                 # all options

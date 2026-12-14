@@ -1,6 +1,7 @@
 //! `cobaltite`: parse COBOL to XML, query parse trees with XPath, and gather
 //! parse statistics. See `cobaltite help`.
 
+mod detect;
 mod java;
 mod mcs;
 mod probe;
@@ -57,6 +58,11 @@ Commands:
                                    how much of the sources that is.
   dialects <source>...             List the syntax which not all dialects have,
                                    and tell how much of it each lacks.
+  detect <source>...               Tell for which compiler the sources were
+                                   written, for which versions, by which
+                                   standard, and what tells it. A folder gets
+                                   one answer. The format of each file is found
+                                   out, unless one is given.
   run <source>...                  Execute the first program, which can call the
                                    others. Files are found by environment
                                    variables with the name after ASSIGN, with or
@@ -208,7 +214,8 @@ Options for run and sql:
                                    the run-time option DEBUG for IBM.
   --all                            For sql: also print every SQL statement which
                                    was executed, with the values of its host
-                                   variables.
+                                   variables. For detect: everything which
+                                   was found.
 
 Options for batch:
   --expected <tsv>                 Compare with expected statistics (as made
@@ -223,6 +230,8 @@ problems), 2 for bad usage, 3 for I/O errors.
 struct Options {
     words: cobaltite_grammars::words::CobolWords,
     config: ParserConfig,
+    /// Whether the format was given.
+    has_format: bool,
     grammars: Option<PathBuf>,
     recursive: bool,
     output: Option<PathBuf>,
@@ -254,7 +263,7 @@ struct Options {
     started: Option<cobaltite_mcs::Started>,
     /// The switch for USE FOR DEBUGGING.
     debugging: bool,
-    /// Print all statements.
+    /// Print all statements, or all that was found.
     all: bool,
     /// The folder of the project whose settings are for the sources.
     project: Option<PathBuf>,
@@ -271,6 +280,7 @@ const READING: &[&str] = &[
 fn parse_args(args: &[String]) -> Result<Options, String> {
     let mut o = Options {
         config: ParserConfig::default(),
+        has_format: false,
         grammars: None,
         recursive: false,
         output: None,
@@ -312,6 +322,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         if READING.contains(&a) {
             reading = Some(a);
         }
+        o.has_format |= a.starts_with("--") && a.ends_with("-format");
         match a {
             "--format" => {
                 let v = value(&mut i, a)?;
@@ -493,7 +504,24 @@ fn report_messages(file: &Path, results: &ParseResults) {
     }
 }
 
+/// Parsing recurses deeply, such as for a long chain of ELSE IF, and the stack of the first
+/// thread is small on Windows.
+const STACK_SIZE: usize = 64 * 1024 * 1024;
+
 fn main() -> ExitCode {
+    let thread = std::thread::Builder::new().stack_size(STACK_SIZE).spawn(start);
+    match thread.map(|t| t.join()) {
+        Ok(Ok(code)) => code,
+        // It was told on the way.
+        Ok(Err(_)) => ExitCode::from(101),
+        Err(e) => {
+            eprintln!("The program could not start: {e}");
+            ExitCode::from(3)
+        }
+    }
+}
+
+fn start() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(command) = args.first() else {
         eprint!("{}", USAGE);
@@ -527,6 +555,7 @@ fn main() -> ExitCode {
         "check" => cmd_semantic(&o, Show::Problems),
         "unknown" => cmd_unknown(&o),
         "dialects" => cmd_dialects(&o),
+        "detect" => detect::cmd_detect(&o),
         "run" => run::cmd_run(&o),
         "ir" => run::cmd_ir(&o),
         "sql" => sql::cmd_sql(&o),

@@ -35,11 +35,34 @@ each has its own licence. Clone them again when they are needed:
 | <https://github.com/walmartlabs/zFAM> | `f57e36adec` |
 | <https://github.com/IBM/zopeneditor-sample> | `8f9835308d` |
 
-These were written for Micro Focus. They have no licence, so nothing of them may be copied into this repository.
+For Micro Focus there is also the dataset [X-COBOL](https://doi.org/10.5281/zenodo.7968845), which has the COBOL files of
+84 public repositories. Those of `abrignoli/COBSOFT` are 45 programs written for Micro Focus, with screens and indexed
+files. All but one can be parsed: `--dialect MF`, with the folder itself after `-I`.
+
+These were written for Micro Focus, too. The first one is by far the largest, with 4520 files. Not all
+of them have a licence, so nothing of them may be copied into this repository.
 
 | Repository | Commit |
 |---|---|
+| <https://github.com/shujuuu/kello> | `c73a3c9860` |
 | <https://github.com/pingleware/apac-accounting-code> | `bee104c735` |
+| <https://github.com/ssalvatella/CitaME> | `1ba1cd156b` |
+| <https://github.com/RoySpino/InGen_Soda_Machine> | `511b1365e4` |
+| <https://github.com/paolopig/cobol_vs> | `e0e86e9793` |
+| <https://github.com/petli/VisualCobolCodeExamples> | `2f49a144a5` |
+| <https://github.com/10thTARDIS/COBOL_Projects_Spring_2017> | `f056f335ba` |
+| <https://github.com/alto4/CobolFinalProject> | `20afc20d64` |
+| <https://github.com/smitpatelx/cobol_project> | `f643b5eba6` |
+| <https://github.com/kiranhexaware/visual-cobol-qa-2> | `a1dfc46457` |
+| <https://github.com/brokenprogrammer/CobolGL> | `ddbbc3660e` |
+| <https://github.com/cledirjusto/cobol> | `3a83d6b247` |
+| <https://github.com/hpaluch/cobol-demoseq> | `3f6256ad37` |
+
+The programs of `kello` use the vocabulary of Dialog System: statements such as `MOVE-OBJECT-HANDLE`, which
+the copybook `DSLANG.CPY` defines with `INVOKED AS`. They can only be parsed with that copybook:
+`--preprocess`, and after `-I` the folders `src/copybook_files`, `CPY` and `CPB`. 1414 of the 1417 can be parsed, and the
+other 3 are copies of one file, parts of which were overwritten. `DS-CNTRL.MF` comes with Micro Focus COBOL, and some
+other copybooks are not in the repository either.
 
 The programs of `apac-accounting-code` are from two times. Of the 717 outside the folder `New Development` 703 can be
 parsed. The other 14 have mistakes: words which are misspelt or missing, a period too many, text in the wrong column. In

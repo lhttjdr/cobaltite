@@ -11,6 +11,7 @@
 //! Everything is single threaded (trees and tokens are reference counted);
 //! use one parser per thread.
 
+pub mod detect;
 pub mod parser;
 pub mod preprocessing;
 pub mod tokens;

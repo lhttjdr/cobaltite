@@ -369,6 +369,7 @@ impl CobolParser {
         if let Some(dialect) = self.dialect {
             parse = parse.with_names(|source| dialect.names(grammars, source));
         }
+        parse = parse.with_statements(cobaltite_grammars::dialects::defined_statements);
         let is_copybook = matches!(kind, ParserKind::Copybook);
         let mut kept = kept;
         if let Some(kept) = &mut kept {

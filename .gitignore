@@ -5,3 +5,8 @@ apps/cobaltite-gui/dist/
 apps/cobaltite-gui/src-tauri/binaries/
 apps/cobaltite-gui/src-tauri/gen/schemas/
 *.vsix
+
+# Manuals of vendors, which are not ours to pass on. reference/README.md tells where
+# they are from.
+/reference/*
+!/reference/README.md

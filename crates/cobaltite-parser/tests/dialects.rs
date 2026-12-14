@@ -57,8 +57,8 @@ fn syntax_of_some() {
     assert_eq!(who(d, "UNLOCK F."), ["IBM", "ILE"]);
     assert_eq!(who(d, "STOP RUN RETURNING 4."), ["IBM", "ILE", "TANDEM", "ISO"]);
     assert_eq!(who(d, "LOCKFILE F."), ["IBM", "ILE", "MF", "GC", "ACU", "RM", "FUJITSU", "HITACHI", "ISO"]);
-    assert_eq!(who(d, "EXHIBIT NAMED A."), ["IBM", "ILE", "TANDEM", "ISO"]);
-    assert_eq!(who("01 A BINARY-LONG.", "CONTINUE."), ["IBM", "ILE", "TANDEM"]);
+    assert_eq!(who(d, "EXHIBIT NAMED A."), ["IBM", "ILE", "RM", "FUJITSU", "TANDEM", "ISO"]);
+    assert_eq!(who("01 A BINARY-LONG.", "CONTINUE."), ["IBM", "ILE", "ACU", "RM", "TANDEM"]);
     assert_eq!(who("78 N VALUE 5.", "CONTINUE."), ["IBM", "ILE", "TANDEM", "ISO"]);
 }
 
@@ -151,7 +151,7 @@ fn lists_of_reserved_words() {
     }
     let known = DIALECTS.iter().filter(|d| d.all_versions().any(|d| d.reserves("MOVE").is_some()));
     let known: Vec<&str> = known.map(|d| d.name).collect();
-    assert_eq!(known, ["IBM", "ILE", "MF", "GC", "FUJITSU", "TANDEM", "ISO"]);
+    assert_eq!(known, ["IBM", "ILE", "MF", "GC", "RM", "FUJITSU", "TANDEM", "ISO"]);
     assert_eq!(Dialect::from_name("ISO").unwrap().reserves("MOVE"), None);
     // Words come and go.
     assert_eq!(editions("01 GOBACK PIC X.", "CONTINUE."), ["2002", "2014"]);
@@ -271,8 +271,8 @@ fn words_which_are_names_elsewhere() {
 fn usages_and_types() {
     let but = |d: &[&str]| DIALECTS.iter().map(|x| x.name).filter(|x| !d.contains(x)).collect::<Vec<_>>();
     assert_eq!(who("01 A PIC U(5) USAGE UTF-8.", "CONTINUE."), but(&["IBM", "MF", "GC"]));
-    assert_eq!(who("01 A FLOAT-DECIMAL-16.", "CONTINUE."), ["IBM", "ILE", "TANDEM"]);
-    assert_eq!(who("01 A USAGE FLOAT-BINARY-128.", "CONTINUE."), ["IBM", "ILE", "GC", "TANDEM"]);
+    assert_eq!(who("01 A FLOAT-DECIMAL-16.", "CONTINUE."), ["IBM", "ILE", "ACU", "RM", "FUJITSU", "TANDEM"]);
+    assert_eq!(who("01 A USAGE FLOAT-BINARY-128.", "CONTINUE."), ["IBM", "ILE", "GC", "ACU", "RM", "FUJITSU", "TANDEM"]);
     assert_eq!(who("01 A USAGE MY-TYPE.", "CONTINUE."), but(&["MF", "FUJITSU", "GC"]));
     assert_eq!(who("01 A PIC LX(5) DEPENDING ON N.", "CONTINUE."), but(&["GC"]));
 }

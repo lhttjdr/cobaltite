@@ -183,6 +183,20 @@ Comparing with the compilers of IBM, Micro Focus, Fujitsu and Hitachi is not to 
 the vendors [do not permit it](compatibility.md#compilers-which-are-not-compared). What is open for these
 dialects can only be found in documents. GnuCOBOL can be used, also with `-std=ibm` and `-std=mf`.
 
+## Syntax of Micro Focus
+
+Seen in programs, and not parsed yet:
+
+- `&` with a managed expression: `DISPLAY COL(I) & ": "`.
+- `PERFORM` of a section with arguments, as in `PERFORM S(I)`.
+- The special registers `LIN` and `COL` of the directive `MS` can be parsed, but are reported as not defined.
+- `DISPLAY (1, 1) SPACES WITH BACK 1 FORE 7` is accepted as colours, by one program. A search of the web
+  did not find the short names either. Manuals are said to have `BCOLOR` and `FCOLOR`, which we do not accept: look them up.
+
+No manual we have tells of these, which are accepted because programs have them: `INVOKED AS` in a call
+prototype (the copybook which uses it, of 1994, calls it an early release feature that may go away), an `ELSE` or `WHEN OTHER` without statements, a prototype or method with data but without the
+header of its section. `THEN` for `THAN` is accepted, too: message COBCH0676 of Micro Focus is about that. GnuCOBOL refuses it.
+
 ## Execute more of COBOL
 
 **Micro Focus comes first.** 8 of the rules for executing programs are not known for Micro Focus, and one

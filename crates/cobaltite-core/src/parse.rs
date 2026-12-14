@@ -7,7 +7,7 @@
 //! shared mutable objects.
 
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::rc::Rc;
 
 use crate::data::{same_opt, Data, DataKey, DialectMark, DialectUse, Mark, Position, Tags, TokenRef};
@@ -409,6 +409,8 @@ pub struct Parse<'g> {
     seen: usize,
     keeper: Option<Keeper>,
     names: Option<Rc<Names>>,
+    /// See [`Parse::with_statements`].
+    statements: Rc<BTreeSet<Rc<str>>>,
     /// Where the parse got to if nothing was matched at all.
     nowhere: Position,
 }
@@ -500,6 +502,7 @@ impl<'g> Parse<'g> {
             seen: 0,
             keeper: None,
             names: None,
+            statements: Rc::default(),
             nowhere: Position::zero(),
         }
     }
@@ -530,14 +533,35 @@ impl<'g> Parse<'g> {
         self
     }
 
+    /// Words with which statements start that the source defines itself, as comparable
+    /// texts. `find` is given the whole source, which this reads. To be called before
+    /// anything gets parsed. A rule asks for them with [`Parse::at_defined_statement`].
+    pub fn with_statements(mut self, find: impl FnOnce(&[Data]) -> BTreeSet<Rc<str>>) -> Self {
+        let items = self.read_all();
+        self.statements = Rc::new(find(&items));
+        let source = std::mem::replace(&mut self.source, Box::new(NullSource::default()));
+        self.source = Box::new(Items::new(Rc::new(items), source));
+        self
+    }
+
+    /// Whether the next word is one of those given to [`Parse::with_statements`].
+    pub fn at_defined_statement(&mut self, g: Gid) -> bool {
+        if self.statements.is_empty() {
+            return false;
+        }
+        self.skip_all(g);
+        let word = self.get_keyword(g);
+        self.statements.contains(&word)
+    }
+
     fn read_all(&mut self) -> Vec<Data> {
         std::iter::from_fn(|| self.source.next()).collect()
     }
 
     /// Keeps what comes of matching the units, for [`Parse::take_kept`], and uses
     /// what was kept by an earlier parse with the same grammars. To be called
-    /// before anything gets parsed, but after [`Parse::with_names`]; reads the whole
-    /// source.
+    /// before anything gets parsed, but after [`Parse::with_names`] and
+    /// [`Parse::with_statements`]; reads the whole source.
     pub fn keeping(mut self, before: Option<Kept>) -> Self {
         let items = self.read_all();
         if items.iter().any(Data::is_marker) {
@@ -551,8 +575,10 @@ impl<'g> Parse<'g> {
             (Some(a), Some(b)) => a.is_same(b),
             _ => false,
         };
+        let is_same = |k: &Kept| is_same(k) && k.statements == self.statements;
         let mut kept = before.filter(is_same).unwrap_or_default().moved_to(items.clone());
         kept.names = self.names.clone();
+        kept.statements = self.statements.clone();
         let items = Rc::new(items);
         self.source = Box::new(Items::new(items.clone(), source));
         self.keeper = Some(Keeper { kept, items, repeated, stack: Rc::from([]) });
@@ -679,7 +705,8 @@ impl<'g> Parse<'g> {
     /// `Stack.isKeyword`.
     pub fn is_keyword(&self, word: &str) -> bool {
         let g = self.grammars;
-        if !g.is_keyword_anywhere(word) {
+        let is_statement = self.statements.contains(word);
+        if !is_statement && !g.is_keyword_anywhere(word) {
             return false;
         }
         self.asked_stack.set(true);
@@ -689,6 +716,10 @@ impl<'g> Parse<'g> {
                 loop {
                     if !g.allows_keywords(p) {
                         return false;
+                    }
+                    // Elsewhere, as in the prototypes themselves, it is a word like any other.
+                    if is_statement && (g.is_matching(p, "sentence") || g.is_matching(p, "statement")) {
+                        return true;
                     }
                     if names.map_or_else(|| g.is_keyword_in_scope(p, word), |n| n.is_keyword_in_scope(g, p, word)) {
                         return true;

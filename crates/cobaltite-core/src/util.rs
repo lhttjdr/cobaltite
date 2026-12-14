@@ -141,10 +141,12 @@ pub fn is_program(path: impl AsRef<std::path::Path>) -> bool {
 }
 
 /// Reads a source file with the configured [`source_encoding`]
-/// (`Files.getReader`). Without the Ctrl-Z with which files of DOS end.
+/// (`Files.getReader`). Without the mark which some editors put in front of UTF-8, as it
+/// would move the first line by a column, and without the Ctrl-Z with which files of DOS end.
 pub fn read_source_file(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
-    let text = std::fs::read(path)?;
-    Ok(decode_bytes(&text[..end_of_text(&text)]))
+    let bytes = std::fs::read(path)?;
+    let text = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
+    Ok(decode_bytes(&text[..end_of_text(text)]))
 }
 
 /// Some editors put the Ctrl-Z on lines of their own.
@@ -158,10 +160,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn marks_after_the_text() {
+    fn marks_around_the_text() {
+        let path = std::env::temp_dir().join(format!("cobaltite-marks-{}", std::process::id()));
         for (end, read) in [("\x1A\x1A", "\r\n"), ("\x1A\x1A\r\n", "\r\n"), ("\r\n\x1A\r\n\x1A", "\r\n\r\n"), ("\r\n", "\r\n\r\n")] {
-            let text = format!("A\x1AB\r\n{end}");
-            assert_eq!(text[..end_of_text(text.as_bytes())], format!("A\x1AB{read}"), "{end:?}");
+            std::fs::write(&path, format!("\u{FEFF}A\x1AB\r\n{end}")).unwrap();
+            let text = read_source_file(&path);
+            std::fs::remove_file(&path).unwrap();
+            assert_eq!(text.unwrap(), format!("A\u{1A}B{read}"), "{end:?}");
         }
     }
 

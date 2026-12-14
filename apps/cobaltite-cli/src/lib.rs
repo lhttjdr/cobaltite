@@ -160,6 +160,26 @@ pub mod files {
         Ok(())
     }
 
+    /// Other files in a folder which tell the compiler, as those of projects do.
+    pub fn telling_files_in(dir: &Path, recursive: bool) -> std::io::Result<Vec<PathBuf>> {
+        let mut out = Vec::new();
+        let mut todo = vec![dir.to_path_buf()];
+        while let Some(dir) = todo.pop() {
+            for e in std::fs::read_dir(dir)?.flatten().map(|e| e.path()) {
+                let name = e.file_name().unwrap_or_default().to_string_lossy();
+                if e.is_dir() {
+                    if recursive {
+                        todo.push(e);
+                    }
+                } else if cobaltite_parser::detect::tells_compiler(&name) {
+                    out.push(e);
+                }
+            }
+        }
+        out.sort();
+        Ok(out)
+    }
+
     /// Expands folders among `inputs` into the COBOL files they hold.
     pub fn expand(inputs: &[PathBuf], recursive: bool) -> std::io::Result<Vec<PathBuf>> {
         let mut out = Vec::new();
