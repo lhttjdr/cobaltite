@@ -456,7 +456,7 @@ not supported. What a program sets is only for itself, and for finding its files
 | `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED`, `ON SIZE ERROR` | ✔ |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `STOP` with a literal, `GOBACK` | ✔ |
 | `CORRESPONDING` for `MOVE`, `ADD` and `SUBTRACT` | ✔ not if one of the items has a name which is there more than once, nor if one of the moves is not permitted |
-| `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. Sections from 50 are as at first each time control comes from a section with another number, for IBM and the standard, but not for GnuCOBOL |
+| `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. For IBM and the standard, sections from 50 are as at first each time control comes from a section with another number, except when it comes back from a `PERFORM` in them. For GnuCOBOL they stay as they were |
 | `STRING`, `UNSTRING`, `INSPECT` | ✔ |
 | `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
 | `DISPLAY` | ✔ for Micro Focus not of numbers with a sign, or which are binary or in floating point |
@@ -512,15 +512,16 @@ not supported. What a program sets is only for itself, and for finding its files
 `cobaltite java` makes a class of each program, for Java 17 or later, and refuses a
 program with anything which is not supported. It follows the rules of
 `--dialect IBM`, and nearly all of those of `--dialect GC`. A program which needs another one
-is refused with the name of the rule, such as `run.floating-point = "binary"`: see
+is refused with the name of the rule, such as `run.data-without-value = "spaces"`: see
 [todo.md](todo.md#translating-to-java).
 
 | | State |
 | --- | --- |
-| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ not `MOVE` of an edited item to a number, nor `INITIALIZE REPLACING`, and exponents only as integer literals from 1 to 100, for IBM also from -100 to -1 |
+| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ not `MOVE` of an edited item to a number, nor `INITIALIZE REPLACING`, and exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point |
 | `CORRESPONDING` | ◐ `ADD` and `SUBTRACT` with `ON SIZE ERROR` only for a single pair of items |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY` | ✔ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables | ✔ |
+| `COMP-1`, `COMP-2` | ◐ for GnuCOBOL not some functions of them in a dividend or divisor; for IBM, also with floating-point literals, no division in fixed point together with a function in floating point and `ON SIZE ERROR` |
 | `REDEFINES`, `RENAMES`, `IS NUMERIC` | ✔ |
 | Groups used as a whole | ◐ spaces in a number become zeros, and anything else which is not a number ends the program |
 | `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together, and without recursion |
@@ -533,6 +534,7 @@ is refused with the name of the rule, such as `run.floating-point = "binary"`: s
 | `ALTER`, `CLOSE` with more than the name of the file, declaratives, `USE FOR DEBUGGING`, `OPTIONAL` files, switches, `CLASS`, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA`, `LINAGE`, reports, `RECORD CONTAINS` with another length than the records have, the communication module | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ `INSPECT` not with numbers which have a sign; for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE` |
 | `ABS`, `BYTE-LENGTH`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DAY-OF-INTEGER`, `FACTORIAL`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SUM`, `TRIM`, `UPPER-CASE` | ◐ `ORD` only of a single character, and no part of `TRIM` |
+| `ACOS`, `ANNUITY`, `ASIN`, `ATAN`, `COS`, `EXP`, `EXP10`, `LOG`, `LOG10`, `MEAN`, `MEDIAN`, `MIDRANGE`, `PI`, `PRESENT-VALUE`, `SIN`, `SQRT`, `STANDARD-DEVIATION`, `TAN`, `VARIANCE` | ◐ only for IBM |
 | Other intrinsic functions, the subscript `ALL` | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole | ◐ only if the item has no sign |
 

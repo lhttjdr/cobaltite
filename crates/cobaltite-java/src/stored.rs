@@ -1,15 +1,17 @@
 //! Data as the characters which they are in COBOL: for files, for CALL, and
 //! for groups which are used as a whole.
 
-use cobaltite_ir::Place;
-use cobaltite_runtime::{Decimal, Number, Repr, SignPlace};
-use cobaltite_semantics::ItemId;
+use cobaltite_ir::{Place, Rules};
+use cobaltite_runtime::{Decimal, Floating, Kind, Number, Repr, SignPlace};
+use cobaltite_semantics::{ItemId, Usage};
 
 use crate::areas::{assigned, text_of_number};
 use crate::data::{is_text, number_of_item, size_of};
 use crate::nest::Program;
 use crate::numbers::{constant, field_type, shown, Type};
-use crate::places::number_of;
+use crate::places::{floating_of, number_of};
+use crate::hexadecimal;
+use crate::rules::{has_floats, has_hexadecimal_floats};
 use crate::syntax::{error, Result};
 use crate::texts::Text;
 use crate::Translator;
@@ -69,21 +71,124 @@ pub(crate) fn decimal(n: &Number, size: usize, text: &str) -> Option<String> {
     form(n, size).map(|(kind, picture)| format!("Cobol.from{kind}({text}, {picture})"))
 }
 
-/// The value of an item which does not get one.
-pub(crate) fn nothing(number: Option<(Number, Type)>) -> String {
-    number.map_or("\"\"".to_string(), |(_, kind)| constant(Decimal::ZERO, kind))
+/// How an item is stored, if it is a number.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Format {
+    Fixed(Number),
+    Floating(Floating),
+}
+
+impl Format {
+    pub fn of(p: &Place) -> Option<Format> {
+        number_of(p).map(Format::Fixed).or_else(|| floating_of(p).map(Format::Floating))
+    }
+
+    pub fn of_item(rules: &Rules, p: &Program, item: ItemId) -> Option<Format> {
+        let i = &p.items[item];
+        if let Some((first, _)) = i.renames.filter(|(a, b)| a == b) {
+            return Format::of_item(rules, p, first);
+        }
+        match i.usage {
+            Usage::Float if has_floats(rules) => Some(Format::Floating(Floating::Short)),
+            Usage::Double if has_floats(rules) => Some(Format::Floating(Floating::Long)),
+            Usage::Float if has_hexadecimal_floats(rules) => Some(Format::Floating(Floating::HexadecimalShort)),
+            Usage::Double if has_hexadecimal_floats(rules) => Some(Format::Floating(Floating::HexadecimalLong)),
+            _ => number_of_item(p, item).map(Format::Fixed),
+        }
+    }
+
+    pub fn kind(self) -> Kind {
+        match self {
+            Format::Fixed(n) => Kind::Number(n),
+            Format::Floating(f) => Kind::Floating(f),
+        }
+    }
+
+    /// The type of its field, if there is one.
+    pub fn java(self, size: usize) -> Option<&'static str> {
+        match self {
+            Format::Fixed(n) => Some(field_type(&n, size)?.0.name()),
+            Format::Floating(Floating::Short) => Some("float"),
+            Format::Floating(Floating::Long) => Some("double"),
+            Format::Floating(_) => Some("HexFloat"),
+        }
+    }
+
+    /// The characters of a number with this value.
+    pub fn encoded(self, size: usize, value: &str) -> Option<String> {
+        match self {
+            Format::Fixed(n) => encoded(&n, size, value),
+            Format::Floating(Floating::Short) => Some(format!("Cobol.comp1({value})")),
+            Format::Floating(Floating::Long) => Some(format!("Cobol.comp2({value})")),
+            Format::Floating(Floating::HexadecimalShort) => Some(format!("{value}.comp1()")),
+            Format::Floating(Floating::HexadecimalLong) => Some(format!("{value}.comp2()")),
+        }
+    }
+
+    /// The value of such a number, from its characters.
+    pub fn decoded(self, size: usize, text: &str) -> Option<String> {
+        match self {
+            Format::Fixed(n) => decoded(&n, size, text),
+            Format::Floating(Floating::Short) => Some(format!("Cobol.fromComp1({text})")),
+            Format::Floating(Floating::Long) => Some(format!("Cobol.fromComp2({text})")),
+            Format::Floating(Floating::HexadecimalShort) => Some(format!("HexFloat.fromComp1({text})")),
+            Format::Floating(Floating::HexadecimalLong) => Some(format!("HexFloat.fromComp2({text})")),
+        }
+    }
+
+    /// The constant for a number which has these bytes. `None` if they are none.
+    pub fn constant(self, bytes: &[u8]) -> Option<String> {
+        match self {
+            Format::Fixed(n) => Some(constant(n.get(bytes).ok()?, field_type(&n, bytes.len())?.0)),
+            Format::Floating(f) if f.is_hexadecimal() => hexadecimal::constant(f, bytes),
+            Format::Floating(f) => {
+                f.get(bytes).ok()?;
+                Some(match f {
+                    _ if bytes.iter().all(|b| *b == 0) => "0".into(),
+                    // These have all digits which tell it from others.
+                    Floating::Short => format!("{:?}f", f32::from_le_bytes(bytes.try_into().expect("4 bytes"))),
+                    _ => format!("{:?}", f64::from_le_bytes(bytes.try_into().expect("8 bytes"))),
+                })
+            }
+        }
+    }
+
+    pub fn zero(self, size: usize) -> Option<String> {
+        match self {
+            Format::Fixed(n) => Some(constant(Decimal::ZERO, field_type(&n, size)?.0)),
+            Format::Floating(f) => Some(if f.is_hexadecimal() { hexadecimal::ZERO } else { "0" }.into()),
+        }
+    }
+
+    /// Puts zero there.
+    pub fn clear(self, bytes: &mut [u8]) {
+        match self {
+            Format::Fixed(n) => _ = n.put(bytes, Decimal::ZERO, false, false),
+            Format::Floating(_) => bytes.fill(0),
+        }
+    }
 }
 
 impl Translator<'_> {
+    pub fn format(&self, item: ItemId) -> Option<Format> {
+        Format::of_item(&self.ir.rules, self.program, item)
+    }
+
     /// All characters of a place.
     pub fn bytes_of(&mut self, p: &Place) -> Result<Text> {
-        if let Some(n) = number_of(p).filter(|_| p.part.is_none()) {
+        if let Some(n) = Format::of(p).filter(|_| p.part.is_none()) {
             let path = self.path(p)?;
             if let Some(text) = self.tested_text(p, &path) {
                 return Ok(text);
             }
-            let Some(code) = encoded(&n, p.size, &path) else { return self.no(format!("{} as characters", p.name)) };
-            return Ok(Text::known(code, p.size));
+            let Some(code) = n.encoded(p.size, &path) else { return self.no(format!("{} as characters", p.name)) };
+            return Ok(match n {
+                Format::Fixed(_) => Text::known(code, p.size),
+                // The last of them can be a space.
+                Format::Floating(_) => {
+                    Text { code: format!("Cobol.strip({code})"), full: code, size: p.size, is_constant: false, varies: false }
+                }
+            });
         }
         self.text_of(p)
     }
@@ -94,8 +199,8 @@ impl Translator<'_> {
         if to.part.is_some() {
             return self.no(format!("setting a part of {} here", to.name));
         }
-        if let Some(n) = number_of(to) {
-            let Some(code) = decoded(&n, to.size, text) else { return self.no(format!("{} as characters", to.name)) };
+        if let Some(n) = Format::of(to) {
+            let Some(code) = n.decoded(to.size, text) else { return self.no(format!("{} as characters", to.name)) };
             return Ok(assigned(&target, &code));
         }
         Ok(self.set_text(to, &target, text))
@@ -171,10 +276,10 @@ impl Translator<'_> {
             }
             let i = &self.program.items[c];
             let name = &self.fields.names[&c];
-            let one = |name: &str| match number_of_item(self.program, c) {
+            let one = |name: &str| match self.format(c) {
                 _ if i.is_group() => Some(format!("{name}.text()")),
                 None if is_text(i) => Some(format!("Cobol.pad({name}, {})", size_of(i))),
-                Some(n) => encoded(&n, size_of(i), name),
+                Some(n) => n.encoded(size_of(i), name),
                 None => None,
             };
             let code = match i.occurs {
@@ -213,10 +318,10 @@ impl Translator<'_> {
             let size = size_of(i);
             let one = |name: &str, start: &str| {
                 let part = format!("Cobol.part(text, {whole}, {start}, {size})");
-                match number_of_item(self.program, c) {
+                match self.format(c) {
                     _ if i.is_group() => Some(format!("{name}.set({part});")),
                     None if is_text(i) => Some(format!("{name} = {part};")),
-                    Some(n) => decoded(&n, size, &part).map(|code| format!("{name} = {code};")),
+                    Some(n) => n.decoded(size, &part).map(|code| format!("{name} = {code};")),
                     None => None,
                 }
             };

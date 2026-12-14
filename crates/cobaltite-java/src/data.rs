@@ -6,14 +6,13 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{Area, Condition, End, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Region};
-use cobaltite_runtime::{Decimal, Number, Repr, SignPlace};
+use cobaltite_runtime::{Number, Repr, SignPlace};
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
 use crate::areas::{first_of, Areas};
 use crate::names::{camel, class_name, common_prefix, without_prefix, Scope, AREA};
 use crate::nest::Program;
-use crate::numbers::{constant, field_type, Type};
-use crate::stored::nothing;
+use crate::stored::Format;
 use crate::syntax::{error, position, Result};
 use crate::texts::quoted;
 use crate::{comments, Translator};
@@ -88,7 +87,8 @@ pub(crate) struct Needs {
     return_code: bool,
 }
 
-/// How a numeric item is stored, if it is one which Java has a type for.
+/// How a numeric item in fixed point is stored, if it is one which Java has a
+/// type for.
 pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
     let i = &p.items[item];
     if let Some((first, _)) = i.renames.filter(|(a, b)| a == b) {
@@ -340,7 +340,7 @@ impl<'a> Translator<'a> {
 
         self.fields.records = (0..p.items.len()).filter_map(|i| Some((i, *bases.get(&i)?))).collect();
         let mut classes = Scope::with(&[
-            "Cobol", "CobolFile", "KeyedFile", "CobolSort", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
+            "Cobol", "CobolFile", "KeyedFile", "CobolSort", "HexFloat", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
         ]);
         self.world.classes.iter().for_each(|c| drop(classes.add(c)));
         self.find_files(&used);
@@ -729,17 +729,16 @@ impl<'a> Translator<'a> {
     /// `None` if Java has nothing for it, and it is not used.
     fn elementary(&mut self, item: ItemId, name: &str) -> Result<Option<Vec<String>>> {
         let i = &self.program.items[item];
-        let number = number_of_item(self.program, item);
-        let kind = number.and_then(|n| field_type(&n, size_of(i)).map(|t| t.0));
-        let java = match kind {
-            Some(t) => t.name(),
+        let number = self.format(item);
+        let java = match number.and_then(|n| n.java(size_of(i))) {
+            Some(java) => java,
             None if is_text(i) => "String",
             None => {
                 self.leave_out(item, name);
                 return Ok(None);
             }
         };
-        let all = self.initial_values(item, number.zip(kind))?;
+        let all = self.initial_values(item, number)?;
         let Some(count) = i.occurs.and_then(|o| o.max) else {
             let value = if all[0] == "0" { String::new() } else { format!(" = {}", all[0]) };
             return Ok(Some(vec![format!("{java} {name}{value};")]));
@@ -793,19 +792,20 @@ impl<'a> Translator<'a> {
 
     /// Those of all occurrences, as they are in memory when the program
     /// starts.
-    fn initial_values(&mut self, item: ItemId, number: Option<(Number, Type)>) -> Result<Vec<String>> {
+    fn initial_values(&mut self, item: ItemId, number: Option<Format>) -> Result<Vec<String>> {
         let p = self.program;
         let i = &p.items[item];
         let chain = self.fields.chain(p, item);
         let (Some(layout), Some(base)) = (i.layout, self.fields.records.iter().find(|r| r.0 == chain[0])) else {
             return error(&i.node, "the place of this item is not known");
         };
+        let size = layout.size as usize;
+        let none = number.and_then(|n| n.zero(size)).unwrap_or("\"\"".into());
         let Some(base) = base.1 else {
-            return Ok(vec![nothing(number); layout.occurrences as usize]);
+            return Ok(vec![none; layout.occurrences as usize]);
         };
         let outer = self.places_of(item, Some(base));
         let name = &self.fields.names[&item];
-        let size = layout.size as usize;
         let values = |start: usize| -> Result<Vec<String>> {
             (0..layout.occurrences as usize)
                 .map(|n| {
@@ -813,12 +813,11 @@ impl<'a> Translator<'a> {
                     // In COBOL it can be anything.
                     let has_none = i.value.is_none() && bytes.iter().all(|b| *b == 0);
                     match number {
-                        Some((_, kind)) if has_none => Ok(constant(Decimal::ZERO, kind)),
-                        Some((n, kind)) => match n.get(bytes) {
-                            Ok(value) => Ok(constant(value, kind)),
-                            Err(_) => error(&i.node, "its VALUE is not a valid number"),
+                        _ if has_none => Ok(none.clone()),
+                        Some(n) => match n.constant(bytes) {
+                            Some(value) => Ok(value),
+                            None => error(&i.node, "its VALUE is not a valid number"),
                         },
-                        None if has_none => Ok("\"\"".into()),
                         None if !bytes.is_ascii() && !bytes.iter().all(|b| *b == 0xFF) => {
                             error(&i.node, "not supported in Java: characters other than ASCII in data")
                         }
@@ -834,7 +833,6 @@ impl<'a> Translator<'a> {
         if all.iter().all(|v| *v == all[0]) {
             return Ok(all.into_iter().next().expect("one at least"));
         }
-        let none = nothing(number);
         let mut starts = Vec::new();
         for ((_, path), values) in outer.iter().zip(&all) {
             for (n, value) in values.iter().enumerate().filter(|(_, v)| **v != none) {
@@ -953,10 +951,12 @@ impl<'a> Translator<'a> {
     /// What INITIALIZE gives an item.
     pub fn initialized(&self, item: ItemId) -> Option<String> {
         let i = &self.program.items[item];
-        let picture = i.picture.as_ref()?;
-        if let Some(n) = number_of_item(self.program, item) {
-            return Some(constant(Decimal::ZERO, field_type(&n, size_of(i))?.0));
+        if let Some(n) = self.format(item) {
+            // Not an index.
+            let is_number = i.picture.is_some() || matches!(n, Format::Floating(_));
+            return n.zero(size_of(i)).filter(|_| is_number);
         }
+        let picture = i.picture.as_ref()?;
         // An edited zero, or spaces with slashes in them.
         let is_plain = matches!(picture.category, Category::Alphabetic | Category::Alphanumeric) && is_text(i);
         is_plain.then(|| "\"\"".into())

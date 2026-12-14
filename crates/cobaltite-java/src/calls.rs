@@ -13,16 +13,14 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
 use cobaltite_ir::{End, Operand, Operation, Place};
-use cobaltite_runtime::Kind;
 use cobaltite_semantics::ItemId;
 
 use crate::areas::assigned;
-use crate::data::{number_of_item, size_of};
+use crate::data::size_of;
 use crate::nest::Program;
-use crate::places::number_of;
 use crate::sharing::{parameter_of, Sharing};
 use crate::statements::Reach;
-use crate::stored::{decoded, encoded};
+use crate::stored::Format;
 use crate::syntax::{all_named, body, error, position, unsupported, Result};
 use crate::texts::Text;
 use crate::{key, names, Error, Translator};
@@ -85,7 +83,7 @@ impl<'a> World<'a> {
     pub fn of(all: Vec<(&'a Program, &'a ir::Program)>) -> std::result::Result<World<'a>, Vec<Error>> {
         let mut errors = Vec::new();
         let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), ..World::default() };
-        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "String", "Math", "System", "Object", "Arrays"]);
+        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "HexFloat", "String", "Math", "System", "Object", "Arrays"]);
         for (i, (p, lowered)) in all.iter().enumerate() {
             let name = if lowered.rules.names_have_case { lowered.name.clone() } else { lowered.name.to_uppercase() };
             if (0..i).any(|j| out.names[j] == name && out.parents[j] == p.parent) {
@@ -410,9 +408,9 @@ impl<'a> Translator<'a> {
     /// Gives the parameter what is in an item.
     fn pass(&mut self, id: usize, p: &Parameter, a: &Place, object: &str) -> Result<String> {
         // BY CONTENT has a number as its characters.
-        let number = a.item.and_then(|i| number_of_item(self.program, i)).filter(|_| a.part.is_none());
+        let number = a.item.and_then(|i| self.format(i)).filter(|_| a.part.is_none());
         let a = &match number {
-            Some(n) => Place { kind: Rc::new(Kind::Number(n)), ..a.clone() },
+            Some(n) => Place { kind: Rc::new(n.kind()), ..a.clone() },
             None => a.clone(),
         };
         if is_same_number(&self.interfaces[id], p, a) {
@@ -445,9 +443,9 @@ impl<'a> Translator<'a> {
             self.demands.push((id, p.item, true));
             return Ok(format!("{target}.set({code})"));
         }
-        let code = match number_of_item(there, p.item) {
+        let code = match Format::of_item(&self.ir.rules, there, p.item) {
             None => Some(code),
-            Some(n) => decoded(&n, size, &code),
+            Some(n) => n.decoded(size, &code),
         };
         code.map_or_else(|| self.no(format!("{cobol} as a parameter")), |code| Ok(assigned(&target, &code)))
     }
@@ -467,7 +465,7 @@ impl<'a> Translator<'a> {
         }
         // As for other texts, the spaces at the end are only for groups.
         let is_group = a.item.is_some_and(|i| self.program.items[i].is_group());
-        let keeps_all = size < a.size || is_group || number_of(a).is_some();
+        let keeps_all = size < a.size || is_group || Format::of(a).is_some();
         let code = if i.is_group() || p.is_area {
             if !p.is_area {
                 self.demands.push((id, p.item, false));
@@ -475,9 +473,9 @@ impl<'a> Translator<'a> {
             let full = format!("{source}.text()");
             if keeps_all { full } else { format!("Cobol.strip({full})") }
         } else {
-            match number_of_item(there, p.item) {
+            match Format::of_item(&self.ir.rules, there, p.item) {
                 None => source,
-                Some(n) => match encoded(&n, p.size, &source) {
+                Some(n) => match n.encoded(p.size, &source) {
                     Some(code) => code,
                     None => return self.no(format!("{} as a parameter", i.name.as_deref().unwrap_or_default())),
                 },
@@ -556,8 +554,8 @@ impl<'a> Translator<'a> {
 
 /// Whether both are stored in the same way, so that the value is enough.
 fn is_same_number(to: &Interface, p: &Parameter, a: &Place) -> bool {
-    let there = number_of_item(to.program, p.item);
-    a.part.is_none() && !p.is_area && there.is_some() && there == number_of(a) && p.size == a.size
+    let there = Format::of_item(&to.ir.rules, to.program, p.item);
+    a.part.is_none() && !p.is_area && there.is_some() && there == Format::of(a) && p.size == a.size
 }
 
 /// What the program sets, or what others can set for it.

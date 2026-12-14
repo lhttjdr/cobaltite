@@ -76,6 +76,8 @@ final class KeyedFile extends CobolFile {
     /** For each key all of its values, with the first key of the record. */
     private final List<TreeMap<Entry, String>> orders = new ArrayList<>();
     private long entries;
+    /** How many records a relative file has room for, also where there is none. Only GnuCOBOL goes by that. */
+    private long slots;
     /** The key which records are read by, and where to go on. Null if that is not known, as after the end. */
     private int readBy;
     private Entry position;
@@ -131,7 +133,8 @@ final class KeyedFile extends CobolFile {
     /**
      * The FILE STATUS is never "02" for a value which several records have, and "21" if there is no record which can be
      * replaced. Any number of a record can be written, whatever room the program has for it. A relative file has all of
-     * the record area for each record.
+     * the record area for each record, and the room of those which were deleted stays there. Deleting or replacing one
+     * which is not there does nothing then, and is no error.
      */
     KeyedFile asGnuCobol() {
         isGnuCobol = true;
@@ -260,6 +263,7 @@ final class KeyedFile extends CobolFile {
             orders.add(new TreeMap<>());
         }
         entries = 0;
+        slots = isRelative ? (content.length() + 7 + size) / (8 + size) : 0;
         if (!(isRelative ? takeNumbered(content) : takeRecords(content))) {
             return "39";
         }
@@ -390,6 +394,9 @@ final class KeyedFile extends CobolFile {
             out.append("\0".repeat(at - out.length()));
             out.append(new StringBuilder(bytes(lengthOf(r.getKey()))).reverse()).append(r.getValue());
             out.append("\0".repeat(at + slot - out.length()));
+        }
+        if (isGnuCobol) {
+            out.append("\0".repeat((int) slots * slot - out.length()));
         }
         return out.toString();
     }
@@ -704,7 +711,8 @@ final class KeyedFile extends CobolFile {
         lastRead = null;
         String first;
         if (isRelative) {
-            first = isDirect ? wanted : numberKey(records.isEmpty() ? 1 : Long.parseLong(records.lastKey()) + 1);
+            long last = isGnuCobol ? slots : records.isEmpty() ? 0 : Long.parseLong(records.lastKey());
+            first = isDirect ? wanted : numberKey(last + 1);
             long next = Long.parseLong(first);
             if (next == 0 || next > (isGnuCobol ? LARGEST_NUMBER : largestNumber)) {
                 return "24";
@@ -722,6 +730,7 @@ final class KeyedFile extends CobolFile {
         lengths.put(first, writtenLength);
         lastWritten = first;
         number = isRelative ? Long.parseLong(first) : 0;
+        slots = Math.max(slots, number);
         isChanged = true;
         return hasDuplicates(record) ? "02" : "00";
     }
@@ -746,7 +755,7 @@ final class KeyedFile extends CobolFile {
             return "21";
         }
         if (!result.equals("00")) {
-            return result;
+            return withoutRecord(result);
         }
         String first = isDirect ? own : lastRead;
         lastRead = null;
@@ -776,6 +785,15 @@ final class KeyedFile extends CobolFile {
         return isThere ? "00" : "23";
     }
 
+    /** The status for replacing or deleting a record which is not there. */
+    private String withoutRecord(String result) {
+        if (!result.equals("23") || !isGnuCobol || !isRelative) {
+            return result;
+        }
+        long wantedNumber = Long.parseLong(wanted);
+        return wantedNumber == 0 ? "24" : wantedNumber <= slots ? "00" : "23";
+    }
+
     /** Deletes the record which {@link #at} says, or the one which was read last if the program only goes through them. */
     void delete() {
         done("deleting from", remove());
@@ -796,7 +814,8 @@ final class KeyedFile extends CobolFile {
                 orders.get(i).remove(entry(i, valueOf(i, first, old), first));
             }
             isChanged = true;
+            return result;
         }
-        return result;
+        return withoutRecord(result);
     }
 }

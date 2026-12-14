@@ -986,6 +986,25 @@ fn hexadecimal_floats() {
     is("COMPUTE D = FUNCTION SQRT(2) DISPLAY D INITIALIZE T DISPLAY TF TD.", " .14142135623730951E 01\n .00000000E 00 .00000000000000000E 00");
     is("MOVE 2.5 TO D COMPUTE N = FUNCTION MAX(D 1) DISPLAY N COMPUTE N = FUNCTION INTEGER(D) + FUNCTION SUM(D -1) DISPLAY N.", "+00002.5000\n+00003.5000");
     is("MOVE 7.0E75 TO D COMPUTE D = D * D ON SIZE ERROR DISPLAY 'SE' END-COMPUTE COMPUTE D = 1 / D / D DISPLAY D.", "SE\n .00000000000000000E 00");
+    // Much too small, and much too large.
+    let tiny = "MOVE -1.0E20 TO D COMPUTE E = FUNCTION EXP(D) DISPLAY E COMPUTE E = FUNCTION EXP10(D) DISPLAY E COMPUTE E = 1.0E20 ** D DISPLAY E
+        COMPUTE D = - D COMPUTE E = FUNCTION EXP(D) ON SIZE ERROR DISPLAY 'SE'.";
+    is(tiny, " .00000000000000000E 00\n .00000000000000000E 00\n .00000000000000000E 00\nSE");
+}
+
+/// What is too large for floating point is told so, and not as a number with
+/// too many digits. It is a size error as well.
+#[test]
+fn too_large_for_hexadecimal_floats() {
+    let data = "01 X COMP-2 VALUE 7.0E75.\n01 S COMP-2 VALUE 1.0E-70.\n01 D COMP-2.\n01 A PIC 9(5).\n01 I PIC 99 VALUE 99.";
+    for e in ["X + X", "X * X", "X / S", "X ** 2", "X ** X", "FUNCTION EXP(X)", "FUNCTION EXP(200.0E0)", "FUNCTION EXP10(X)"] {
+        for to in ["D", "A"] {
+            fails(data, &format!("COMPUTE {to} = {e}."), "a number is too large for COMP-1 or COMP-2");
+            check(data, &format!("COMPUTE {to} = {e} ON SIZE ERROR DISPLAY 'SE'."), "SE\n");
+        }
+    }
+    // In fixed point it is the digits.
+    fails(data, "COMPUTE A = I ** 30.", "an intermediate result has more than 30 digits");
 }
 
 #[test]

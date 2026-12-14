@@ -59,9 +59,10 @@ fn probing_ourselves() {
     // The others only tell what a compiler accepts.
     programs.retain(|p| p.file_name().unwrap().to_str().unwrap().starts_with("PROBE"));
     programs.sort();
-    // COMP-X and pointers; then PIC X with COMP-5, and numbers which are too long for IBM.
+    // COMP-X and pointers; then for IBM PIC X with COMP-5, numbers which are too long, and
+    // USE FOR DEBUGGING for an item.
     let programs_not_supported = ["PROBE04", "PROBE05", "PROBE07", "PROBE08", "PROBE12"];
-    for (dialect, refused) in [("GC", vec![]), ("IBM", vec!["PROBE03", "PROBE17", "PROBE18"])] {
+    for (dialect, refused) in [("GC", vec![]), ("IBM", vec!["PROBE03", "PROBE17", "PROBE18", "PROBE58"])] {
         let (mut displayed, mut not_executed) = (String::new(), Vec::new());
         // Some make files where they are executed, and one reads a line.
         let place = folder.join(dialect);
@@ -69,7 +70,7 @@ fn probing_ourselves() {
         std::fs::write(folder.join("input.txt"), "5\n").unwrap();
         for p in &programs {
             let out = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
-                // PROBE56 is about USE FOR DEBUGGING.
+                // PROBE56 and PROBE58 are about USE FOR DEBUGGING.
                 .args(["run", "--debugging", "--dialect", dialect, p.to_str().unwrap()])
                 .current_dir(&place)
                 .stdin(std::fs::File::open(folder.join("input.txt")).unwrap())
@@ -82,6 +83,9 @@ fn probing_ourselves() {
             displayed += &text;
         }
         assert!(!displayed.contains("NOT MEASURED"), "{dialect}: {displayed}");
+        if refused.contains(&"PROBE58") {
+            displayed += "RULE run.debug-subjects procedures\n";
+        }
         std::fs::write(folder.join("out.txt"), &displayed).unwrap();
         let file = String::from_utf8(run(&["probe", "out.txt", "--dialect", dialect]).stdout).unwrap();
         assert!(file.contains("name = ") && file.matches("\n[").count() == 1 && file.contains("\n[evidence]"), "{dialect}: {file}\n{displayed}");
@@ -114,6 +118,8 @@ fn the_standard() {
     };
     let lines = |dialect: &str| run(dialect).0.lines().map(|l| l.trim().to_string()).collect::<Vec<_>>();
     assert_eq!(lines("ISO:1985"), ["TW", "FIRST", "FIRST"], "{}", run("ISO:1985").1);
+    // Nothing in its rules is only assumed.
+    assert_eq!(run("ISO:1985").1, "");
     assert_eq!(lines("GC"), ["", "FIRST", "ALTERED"], "{}", run("GC").1);
     // The rules of later ones are not known.
     assert!(run("ISO:2002").1.contains("The storage rules of ISO standard COBOL are not known"));

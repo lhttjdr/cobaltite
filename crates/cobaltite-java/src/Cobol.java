@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.math.MathContext;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.function.DoubleFunction;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.LongFunction;
@@ -787,6 +789,18 @@ final class Cobol {
         return new BigDecimal(number.testBit(bits - 1) ? number.subtract(all) : number, decimals);
     }
 
+    /** The same for one without a sign. */
+    static BigDecimal lowestBytesUnsigned(BigDecimal value, int decimals, int size) {
+        BigInteger number = value.setScale(decimals, RoundingMode.DOWN).unscaledValue();
+        return new BigDecimal(number.mod(BigInteger.ONE.shiftLeft(8 * size)), decimals);
+    }
+
+    /** Whether a COMP-5 item has room for a number, of which it keeps the size if it has no sign. */
+    static boolean fitsBytes(BigDecimal value, int decimals, int size, boolean isSigned) {
+        BigInteger number = value.setScale(decimals, RoundingMode.DOWN).unscaledValue();
+        return isSigned ? number.bitLength() < 8 * size : number.abs().bitLength() <= 8 * size;
+    }
+
     /** Only the last digits before the decimal point, and the first ones after it, as they fit into a field. */
     static BigDecimal truncate(BigDecimal value, int digits, int decimals) {
         return value.setScale(decimals, RoundingMode.DOWN).remainder(BigDecimal.TEN.pow(digits));
@@ -827,6 +841,111 @@ final class Cobol {
         int before = digits.length() - decimals;
         String shown = digits.substring(0, before) + (decimals > 0 ? "." + digits.substring(before) : "");
         return picture.startsWith("S") ? sign + shown : picture.endsWith("+") ? shown + sign : shown;
+    }
+
+    // -- COMP-1 and COMP-2 --------------------------------------------------
+    // They are float and double. What is computed from them has all digits, and is cut off to be stored in them.
+
+    /** The same number. */
+    static BigDecimal exact(double value) {
+        return new BigDecimal(valid(value));
+    }
+
+    /** The number itself. Other bytes can have been moved to its group. */
+    static double valid(double value) {
+        if (!Double.isFinite(value)) {
+            throw new NumberFormatException(value + " is not a valid number");
+        }
+        return value + 0.0; // never -0.0
+    }
+
+    static float valid(float value) {
+        return (float) valid((double) value);
+    }
+
+    /** The next double which is not further from zero. */
+    static double toDouble(BigDecimal value) {
+        return finite(nearestToZero(value));
+    }
+
+    /** This one is rounded, after the same digits were cut off as for a double. */
+    static float toFloat(BigDecimal value) {
+        return (float) finite((float) nearestToZero(value));
+    }
+
+    static float toFloat(double value) {
+        return (float) finite((float) valid(value));
+    }
+
+    static boolean fitsDouble(BigDecimal value) {
+        return Double.isFinite(nearestToZero(value));
+    }
+
+    static boolean fitsFloat(BigDecimal value) {
+        return Float.isFinite((float) nearestToZero(value));
+    }
+
+    private static double finite(double value) {
+        if (!Double.isFinite(value)) {
+            throw new ArithmeticException("a number is too large for COMP-1 or COMP-2");
+        }
+        return value;
+    }
+
+    private static double nearestToZero(BigDecimal value) {
+        if (value.signum() == 0) {
+            return 0;
+        }
+        BigInteger above = value.unscaledValue().abs();
+        BigInteger below = BigInteger.ONE;
+        if (value.scale() < 0) {
+            above = above.multiply(BigInteger.TEN.pow(-value.scale()));
+        } else {
+            below = BigInteger.TEN.pow(value.scale());
+        }
+        // So that the quotient has 54 or 55 bits, of which a double has 53.
+        int shift = 54 - (above.bitLength() - below.bitLength());
+        BigInteger quotient = shift >= 0 ? above.shiftLeft(shift).divide(below) : above.divide(below.shiftLeft(-shift));
+        int extra = quotient.bitLength() - 53;
+        int power = Math.max(-2200, Math.min(2200, extra - shift));
+        // In two steps, as the power alone can be too small.
+        double size = quotient.shiftRight(extra).longValue() * Math.scalb(1.0, power / 2) * Math.scalb(1.0, power - power / 2);
+        return value.signum() < 0 ? -size : size;
+    }
+
+    /** With 38 decimals, and more if the first number has more of them than the second one. */
+    static BigDecimal quotient(BigDecimal a, BigDecimal b) {
+        return a.divide(b, 38 + Math.max(a.scale() - b.scale(), 0), RoundingMode.DOWN);
+    }
+
+    /** The order of two numbers, which are also equal if they differ by less than a ten millionth of the first one. */
+    static int compareFloating(double a, double b) {
+        double difference = Math.abs(valid(a) - valid(b));
+        return a == b || difference < 1e-7 * Math.abs(a) ? 0 : Double.compare(a, b);
+    }
+
+    /** As DISPLAY shows it, such as {@code 1.5} or {@code 1.23E-16}. */
+    static String show(double value) {
+        return show(exact(value), 16);
+    }
+
+    static String show(float value) {
+        return show(exact(value), 8);
+    }
+
+    private static String show(BigDecimal value, int digits) {
+        if (value.signum() == 0) {
+            return "0";
+        }
+        BigDecimal number = value.round(new MathContext(digits, RoundingMode.HALF_EVEN)).stripTrailingZeros();
+        int exponent = number.precision() - number.scale() - 1;
+        if (exponent >= -4 && exponent < digits) {
+            return number.toPlainString();
+        }
+        String all = number.unscaledValue().abs().toString();
+        String shown = all.length() == 1 ? all : all.charAt(0) + "." + all.substring(1);
+        String power = (Math.abs(exponent) < 10 ? "0" : "") + Math.abs(exponent);
+        return (value.signum() < 0 ? "-" : "") + shown + "E" + (exponent < 0 ? "-" : "+") + power;
     }
 
     // -- numbers as they are stored in COBOL --------------------------------
@@ -970,6 +1089,41 @@ final class Cobol {
 
     static BigDecimal fromNativeBinary(String text, String picture, int size) {
         return fromBytes(new StringBuilder(pad(text, size)).reverse().toString(), picture, size);
+    }
+
+    /** COMP-1 as 4 bytes, the lowest one first. */
+    static String comp1(float value) {
+        return lowestFirst(Float.floatToRawIntBits(value), 4);
+    }
+
+    /** COMP-2 as 8 bytes. */
+    static String comp2(double value) {
+        return lowestFirst(Double.doubleToRawLongBits(value), 8);
+    }
+
+    static float fromComp1(String text) {
+        return Float.intBitsToFloat((int) fromLowestFirst(text, 4));
+    }
+
+    static double fromComp2(String text) {
+        return Double.longBitsToDouble(fromLowestFirst(text, 8));
+    }
+
+    private static String lowestFirst(long bits, int size) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < size; i++) {
+            out.append((char) (bits >> 8 * i & 255));
+        }
+        return out.toString();
+    }
+
+    private static long fromLowestFirst(String text, int size) {
+        String all = pad(text, size);
+        long bits = 0;
+        for (int i = 0; i < size; i++) {
+            bits |= (all.charAt(i) & 255L) << 8 * i;
+        }
+        return bits;
     }
 
     private static BigDecimal fromBytes(String text, String picture, int size) {
@@ -1172,6 +1326,23 @@ final class Cobol {
 
     static String join(long[] array, LongFunction<String> text) {
         return Arrays.stream(array).mapToObj(text).collect(Collectors.joining());
+    }
+
+    static String join(double[] array, DoubleFunction<String> text) {
+        return Arrays.stream(array).mapToObj(text).collect(Collectors.joining());
+    }
+
+    /** There is none of these in Java. */
+    interface FloatFunction {
+        String apply(float value);
+    }
+
+    static String join(float[] array, FloatFunction text) {
+        StringBuilder out = new StringBuilder();
+        for (float value : array) {
+            out.append(text.apply(value));
+        }
+        return out.toString();
     }
 
     /**

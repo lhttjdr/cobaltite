@@ -65,7 +65,7 @@ impl Float {
         fraction <<= 4 * (LONG - digits);
         match exponent {
             ..-64 => Ok(Float::ZERO),
-            64.. => Err(Fault::TooLarge),
+            64.. => Err(Fault::OutOfRange),
             _ => Ok(Float { fraction: if above.is_negative() { -fraction } else { fraction }, exponent: exponent as i32 }),
         }
     }
@@ -129,7 +129,7 @@ impl Arithmetic for Float {
         match ratio.exponent + self.exponent - other.exponent {
             _ if ratio.fraction == 0 => Ok(ratio),
             ..-64 => Ok(Float::ZERO),
-            64.. => Err(Fault::TooLarge),
+            64.. => Err(Fault::OutOfRange),
             exponent => Ok(Float { exponent, ..ratio }),
         }
     }
@@ -144,7 +144,7 @@ impl Arithmetic for Float {
         if is_negative && !is_integer {
             return Err(Fault::NoPower);
         }
-        let result = elementary::raise((&base.parts().0.abs(), base.parts().1), power.parts()).ok_or(Fault::TooLarge)?;
+        let result = elementary::raise((&base.parts().0.abs(), base.parts().1), power.parts()).ok_or(Fault::OutOfRange)?;
         let result = Float::nearest(&Exact::new(result.0, result.1), LONG)?;
         let is_odd = !(power.parts().0 % 2u8).is_zero();
         Ok(if is_negative && is_odd { result.opposite() } else { result })
@@ -189,7 +189,7 @@ impl Arithmetic for Float {
         match elementary::apply(function, value, scale) {
             Some((value, scale)) => Float::nearest(&Exact::new(value, scale), LONG).map(Some),
             // These have a result for all numbers.
-            None if matches!(function, Elementary::Exponential | Elementary::PowerOfTen) => Err(Fault::TooLarge),
+            None if matches!(function, Elementary::Exponential | Elementary::PowerOfTen) => Err(Fault::OutOfRange),
             None => Ok(None),
         }
     }
@@ -241,13 +241,13 @@ mod tests {
     #[test]
     fn limits() {
         let power = |n: i32| Float::nearest(&Exact::new(1.into(), -n), LONG);
-        assert_eq!(power(76).unwrap_err(), Fault::TooLarge);
+        assert_eq!(power(76).unwrap_err(), Fault::OutOfRange);
         assert!(power(75).is_ok());
         assert_eq!(power(-80).unwrap(), Float::ZERO);
         assert_ne!(power(-78).unwrap(), Float::ZERO);
         let (large, small) = (power(75).unwrap(), power(-70).unwrap());
-        assert_eq!(large.product(&large, ANY).unwrap_err(), Fault::TooLarge);
-        assert_eq!(large.quotient(&small, ANY).unwrap_err(), Fault::TooLarge);
+        assert_eq!(large.product(&large, ANY).unwrap_err(), Fault::OutOfRange);
+        assert_eq!(large.quotient(&small, ANY).unwrap_err(), Fault::OutOfRange);
         assert_eq!(small.quotient(&large, ANY).unwrap(), Float::ZERO);
     }
 
@@ -279,7 +279,7 @@ mod tests {
     fn results_which_are_none() {
         assert!(f("-1").apply(Elementary::SquareRoot).unwrap().is_none());
         assert!(f("0").apply(Elementary::Logarithm).unwrap().is_none());
-        assert_eq!(f("1000").apply(Elementary::Exponential).unwrap_err(), Fault::TooLarge);
+        assert_eq!(f("1000").apply(Elementary::Exponential).unwrap_err(), Fault::OutOfRange);
         assert_eq!(f("1").quotient(&f("0"), ANY).unwrap_err(), Fault::DivisionByZero);
     }
 }

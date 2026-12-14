@@ -80,6 +80,9 @@ struct Open {
     /// for later ones. Gives the first key.
     others: Vec<BTreeMap<Vec<u8>, Vec<u8>>>,
     written: u64,
+    /// How many records a relative file has room for, also where there is none. Only
+    /// GnuCOBOL goes by that, see [`KeyedFile::has_room`].
+    slots: u64,
     /// The key which records are read by, and where to go on. `None` if that
     /// is not known, as after the end.
     position: Option<(usize, Bound<Vec<u8>>)>,
@@ -132,6 +135,17 @@ impl KeyedFile {
         self.rules.keeps_rest_of_area && self.keys.is_empty()
     }
 
+    /// Whether the room of records stays in the file when they are deleted.
+    fn keeps_room(&self) -> bool {
+        self.rules.has_gnucobol_statuses && self.keys.is_empty()
+    }
+
+    /// GnuCOBOL has nothing against DELETE and REWRITE of a record which is not there if
+    /// the file has room for it. Neither does anything then.
+    fn has_room(&self, open: &Open, number: Option<u64>) -> bool {
+        self.keeps_room() && number.is_some_and(|n| (1..=open.slots).contains(&n))
+    }
+
     pub fn is_open(&self) -> bool {
         self.open.is_some()
     }
@@ -162,6 +176,7 @@ impl KeyedFile {
             records: BTreeMap::new(),
             others: vec![BTreeMap::new(); self.keys.len().saturating_sub(1)],
             written: 0,
+            slots: if self.keys.is_empty() { content.len().div_ceil(8 + self.largest) as u64 } else { 0 },
             position: Some((0, Bound::Unbounded)),
             last_read: None,
             last_written: None,
@@ -340,6 +355,9 @@ impl KeyedFile {
             }
             out.extend(record);
         }
+        if self.keeps_room() {
+            out.resize(open.slots as usize * (8 + self.largest), 0);
+        }
         Some(out)
     }
 
@@ -433,7 +451,11 @@ impl KeyedFile {
         }
         open.last_read = None;
         let (key, number) = if self.keys.is_empty() {
-            let next = || open.records.keys().next_back().map_or(0, |k| number_of(k)) + 1;
+            let last = || match self.keeps_room() {
+                true => open.slots,
+                false => open.records.keys().next_back().map_or(0, |k| number_of(k)),
+            };
+            let next = || last() + 1;
             let n = if is_sequential { next() } else { number.unwrap_or(0) };
             if n == 0 || n > MAX_NUMBER || (n > self.last_number && !self.rules.has_gnucobol_statuses) {
                 return (NO_SUCH_NUMBER, None);
@@ -451,6 +473,7 @@ impl KeyedFile {
         self.add_others(open, &key, record);
         let status = if self.has_duplicates(open, record) { DUPLICATE_FOLLOWS } else { OK };
         open.records.insert(key.clone(), whole);
+        open.slots = open.slots.max(number.unwrap_or(0));
         open.last_written = Some(key);
         open.changed = true;
         (status, number)
@@ -582,6 +605,8 @@ impl KeyedFile {
         let key = match self.current(open, record, number) {
             Ok(key) => key,
             Err(NOT_FOUND) if self.rules.has_gnucobol_statuses && !self.keys.is_empty() => return OUT_OF_ORDER,
+            Err(NOT_FOUND) if self.has_room(open, number) => return OK,
+            Err(NOT_FOUND) if self.keeps_room() && number.unwrap_or(0) == 0 => return NO_SUCH_NUMBER,
             Err(status) => return status,
         };
         if self.keys.first().is_some_and(|k| record[k.place.clone()] != key[..]) {
@@ -610,6 +635,8 @@ impl KeyedFile {
                 open.changed = true;
                 OK
             }
+            Err(NOT_FOUND) if self.has_room(&open, number) => OK,
+            Err(NOT_FOUND) if self.keeps_room() && number.unwrap_or(0) == 0 => NO_SUCH_NUMBER,
             Err(status) => status,
         };
         self.open = Some(open);
@@ -765,6 +792,29 @@ mod tests {
         assert_eq!(f.open(&path, OpenMode::Extend), OK);
         assert_eq!(f.write(b"bb", 2, None), (OK, Some(2)));
         assert_eq!(f.close(), OK);
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// As cobc 3.2 has it: what is deleted leaves its room in the file.
+    #[test]
+    fn room_for_records() {
+        let path = path("room");
+        let rules = FileRules { keeps_rest_of_area: true, has_gnucobol_statuses: true, ..FileRules::default() };
+        let file = |access| KeyedFile::new(Organization::Fixed, access, Vec::new(), 2, rules);
+        let mut f = file(Access::Dynamic);
+        f.open(&path, OpenMode::Output);
+        assert_eq!([f.write(b"aa", 2, Some(1)).0, f.write(b"cc", 2, Some(3)).0], [OK, OK]);
+        f.close();
+        f.open(&path, OpenMode::Both);
+        // The second one was never there.
+        assert_eq!([3, 3, 2, 4, 0].map(|n| f.delete(b"??", Some(n))), [OK, OK, OK, *b"23", *b"24"]);
+        assert_eq!([3, 4, 0].map(|n| f.rewrite(b"xx", 2, Some(n))), [OK, *b"23", *b"24"]);
+        assert_eq!(f.read_key(&mut [0; 2], 0, Some(3)).0, *b"23");
+        f.close();
+        let mut f = file(Access::Sequential);
+        f.open(&path, OpenMode::Extend);
+        assert_eq!(f.write(b"dd", 2, None), (OK, Some(4)));
+        f.close();
         std::fs::remove_file(&path).unwrap();
     }
 }

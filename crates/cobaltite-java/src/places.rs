@@ -1,7 +1,7 @@
 //! Where data are in Java.
 
 use cobaltite_ir::{Expression, Operator, Place};
-use cobaltite_runtime::{Kind, Number};
+use cobaltite_runtime::{Floating, Kind, Number};
 
 use crate::numbers::{Num, Type, ADDITIVE, UNARY};
 use crate::syntax::Result;
@@ -98,6 +98,14 @@ pub(crate) fn literal(e: &Expression) -> Option<i128> {
     }
 }
 
+pub(crate) fn floating_of(p: &Place) -> Option<Floating> {
+    match &*p.kind {
+        Kind::Floating(f) => Some(*f),
+        _ => None,
+    }
+}
+
+/// In fixed point.
 pub(crate) fn number_of(p: &Place) -> Option<Number> {
     match &*p.kind {
         Kind::Number(n) => Some(*n),

@@ -1,56 +1,79 @@
-# The COBOL 85 standard (ISO 1989:1985 with its amendment for functions of 1989), as far
-# as it tells something. We do not have its text. What is set here is from
-# - the manual of IBM, the Enterprise COBOL 6.4 Language Reference: its appendix A lists
-#   where it is different from this standard, and has nothing on these rules;
-# - the COBOL 85 test suite: without some of these its tests fail.
+# The COBOL 85 standard, ISO 1989:1985. The pages in brackets are those of ANSI X3.23-1985,
+# which is the same text and was published as FIPS PUB 21-2:
+# https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf
+# Its amendment for functions is not there, so what is said of these is from the manual of
+# IBM, the Enterprise COBOL 6.4 Language Reference.
 #
-# The standard leaves much to compilers, such as the bytes of a number. There this has
-# what GnuCOBOL does, and its evidence is "open": other compilers can do otherwise and
-# still follow the standard.
-# Of the evidence, "measured" is what the tests need, and "assumed" what neither tells.
+# The standard leaves much to compilers, such as the bytes of a number, and calls some
+# results undefined (XVII-96 to XVII-98). There this has what GnuCOBOL does, and its
+# evidence is "open": other compilers can do otherwise and still follow the standard.
 format = 1
 name = "ISO1985"
 syntax = "ISO:1985"
 extends = ["GC"]
 
 [run]
+# (IV-10)
 max-digits = 18
-# Tests of SG102A, SG103A, SG201A and SG203A fail otherwise. cobc -std=cobol85 does this, too.
+# When control comes from another segment, but not when a PERFORM or CALL in this one is
+# done (XVI-2). cobc -std=cobol85 does this, too.
 independent-segments = "initial"
+# (VI-28)
 whole-groups = "if-changed"
-# DISPLAY cannot have it.
+# DISPLAY cannot have it (VI-78).
 on-exception-after-display = "of-call"
-# They are words like others, in which small letters are the same as capital ones.
+# They are words like others, in which small letters are the same as capital ones (IV-6).
 program-names = "any-case"
+# (VI-97)
 inspect = "by-position"
+# (VI-125)
 search-varying = "by-one"
-# Tests of NC204M fail otherwise: ACCEPT goes on until the item is full.
+# It goes on until the item is full. How numbers are converted is left open (VI-71).
 accept = "characters"
 screens = "none"
 environment = "none"
+# (X-23)
 external-records = "same-length"
+# (VI-11)
 collating-sequence = "inherited"
 ord-and-char = "by-sequence"
+# (XIV)
 communication = "standard"
+# (XV-8 to XV-10)
 debug-item = "cause"
+# (XV-6, XV-7)
 debug-subjects = "all"
+# What is on which line (XIII-24 to XIII-46). How a new page is made is left open.
 reports = "cobol-85"
 
 [run.files]
+# As with AFTER ADVANCING 1 LINE (VII-54).
 write-without-advancing = "next-line"
+# (VII-4, VII-53)
 too-large-length = "error"
+# (VII-2 to VII-5, VIII-2 to VIII-5, IX-2 to IX-5)
 status = "ibm"
+# One for a mode is for files which are open in it, or are being opened (VII-51).
 declaratives-after-close = "no"
+# (X-34)
 first-declarative = "innermost"
+# (IV-6)
 external-names = "any-case"
+# Only those which are not EXTERNAL are closed (X-32).
 external-after-cancel = "open"
+# (VII-55)
 lines-of-page = "by-advancing"
+# (VII-31)
 record-contains = "all-records"
 
 [run.sort]
+# As if there was an OPEN, with the declaratives which it has (XI-19, XI-20).
 missing-files = "error"
+# (VII-31)
 records = "as-released"
+# As if there was an OPEN, READ or WRITE, and a CLOSE (XI-19, XI-20).
 file-status = "set"
+# Programs must not do this (XI-14), and it does not say what happens then.
 return-after-end = "error"
 
 [names]
@@ -72,26 +95,26 @@ run = "open"
 "run.binary" = "manual"
 "run.comp-5" = "open"
 "run.max-digits" = "manual"
-"run.independent-segments" = "measured"
-"run.accept" = "measured"
+"run.independent-segments" = "manual"
+"run.accept" = "manual"
 "run.screens" = "manual"
 "run.environment" = "manual"
-"run.communication" = "measured"
-"run.debug-subjects" = "measured"
-"run.reports" = "assumed"
+"run.communication" = "manual"
+"run.debug-subjects" = "manual"
+"run.reports" = "manual"
 "run.on-exception-after-display" = "manual"
 "run.whole-groups" = "manual"
 "run.program-names" = "manual"
 "run.inspect" = "manual"
 "run.search-varying" = "manual"
-"run.external-records" = "assumed"
+"run.external-records" = "manual"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
 "run.debug-item" = "manual"
 "run.files.write-without-advancing" = "manual"
 "run.files.too-large-length" = "manual"
 "run.files.status" = "manual"
-"run.files.declaratives-after-close" = "assumed"
+"run.files.declaratives-after-close" = "manual"
 "run.files.first-declarative" = "manual"
 "run.files.external-names" = "manual"
 "run.files.external-after-cancel" = "manual"
@@ -99,5 +122,5 @@ run = "open"
 "run.files.record-contains" = "manual"
 "run.sort.missing-files" = "manual"
 "run.sort.records" = "manual"
-"run.sort.file-status" = "assumed"
-"run.sort.return-after-end" = "assumed"
+"run.sort.file-status" = "manual"
+"run.sort.return-after-end" = "open"

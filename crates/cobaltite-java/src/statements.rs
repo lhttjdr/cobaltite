@@ -7,15 +7,17 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir::{
     Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
 };
-use cobaltite_runtime::Kind;
+use cobaltite_runtime::{Floating, Kind};
 
 use crate::areas::assigned;
 use crate::data::{expression, operand};
+use crate::hexadecimal::divides_in_fixed_point;
 use crate::names::Scope;
 use crate::numbers::{decimals_of, field_type, is_native, without, Num, Type, PRIMARY};
-use crate::places::{literal, number_of};
+use crate::places::{floating_of, literal, number_of};
 use crate::rules::by_rule;
 use crate::procedures::Jump;
+use crate::stored::Format;
 use crate::syntax::{body, nodes, position, statements, unsupported, upper, Result};
 use crate::{key, Translator};
 
@@ -363,7 +365,14 @@ impl<'a> Translator<'a> {
         };
         let decimals = stores.iter().map(decimals).max().unwrap_or(0);
         self.value_decimals = decimals_of(value, None);
-        let mut n = if stores.iter().all(|t| t.with.is_none()) { self.number_for(value, decimals)? } else { self.number(value)? };
+        self.value_is_exact = false;
+        let is_whole = stores.iter().all(|t| t.with.is_none());
+        let exact = if is_whole { None } else { self.exact_value(value)? };
+        let mut n = match exact {
+            Some(n) => n,
+            None if is_whole && stores.iter().all(|t| floating_of(&t.to).is_none()) => self.number_for(value, decimals)?,
+            None => self.number(value)?,
+        };
         if is_shared && n.literal.is_none() {
             let name = self.method.names.add("value");
             self.method.line(format!("{} {name} = {};", n.kind.name(), n.code));
@@ -374,6 +383,9 @@ impl<'a> Translator<'a> {
     }
 
     fn compute(&mut self, value: &'a Expression, stores: &'a [Store]) -> Result<()> {
+        if self.is_hexadecimal(value, stores) {
+            return self.compute_hexadecimal(value, stores);
+        }
         if let [Store { to, rounded, with: None }] = stores {
             let code = self.assignment(to, value, *rounded)?;
             let from = self.method.lines.len();
@@ -428,8 +440,14 @@ impl<'a> Translator<'a> {
         failed: Option<&Rc<Tree>>,
         succeeded: Option<&Rc<Tree>>,
     ) -> Result<Reach> {
-        self.set_value(value, stores)?;
+        if self.is_hexadecimal(value, stores) {
+            return self.compute_hexadecimal_checked(value, stores, failed, succeeded);
+        }
         let all = || std::iter::once(value).chain(stores.iter().filter_map(|t| t.with.as_ref()));
+        if all().any(|e| self.has_hexadecimal_parts(e)) {
+            return self.compute_parts_checked(value, stores, s, failed, succeeded);
+        }
+        self.set_value(value, stores)?;
         let (mut divisors, mut with_functions) = (Vec::new(), Vec::new());
         all().for_each(|e| find_divisors(e, false, &mut divisors));
         all().for_each(|e| find_divisors(e, true, &mut with_functions));
@@ -488,9 +506,58 @@ impl<'a> Translator<'a> {
         self.branch(&flag, &format!("!{flag}"), failed, succeeded)
     }
 
+    /// The same if a function in it is computed in floating point, which can
+    /// have a size error of its own.
+    fn compute_parts_checked(
+        &mut self,
+        value: &'a Expression,
+        stores: &'a [Store],
+        s: &Rc<Tree>,
+        failed: Option<&Rc<Tree>>,
+        succeeded: Option<&Rc<Tree>>,
+    ) -> Result<Reach> {
+        let all = || std::iter::once(value).chain(stores.iter().filter_map(|t| t.with.as_ref()));
+        if all().any(|e| divides_in_fixed_point(e, false)) {
+            return self.no("a division in fixed point with a FUNCTION in floating point and ON SIZE ERROR");
+        }
+        let flag = self.method.names.add("sizeError");
+        self.method.line(format!("boolean {flag} = false;"));
+        self.is_checked = true;
+        let done = self.attempt(&flag, |t| {
+            t.set_value(value, stores)?;
+            let same = Expression::Value(cobaltite_runtime::Form { integer: 0, decimals: 0 });
+            for one in stores {
+                let store = |t: &mut Self| {
+                    let (test, store) = t.checked_store(one, &same, s)?;
+                    t.method.open(&format!("if ({test})"));
+                    t.method.line(store);
+                    t.method.close(" else {");
+                    t.method.indent += 1;
+                    t.method.line(format!("{flag} = true;"));
+                    t.method.close("");
+                    Ok(())
+                };
+                // The others are stored in any case.
+                if stores.len() > 1 { t.attempt(&flag, store)? } else { store(t)? }
+            }
+            Ok(())
+        });
+        self.is_checked = false;
+        done?;
+        self.branch(&flag, &format!("!{flag}"), failed, succeeded)
+    }
+
     /// Writes what computes a result. Gives the test whether it fits, and the
     /// statement to store it.
     fn checked_store(&mut self, t: &'a Store, same: &Expression, s: &Rc<Tree>) -> Result<(String, String)> {
+        if let Some(kind) = floating_of(&t.to) {
+            let value = self.number(t.with.as_ref().unwrap_or(same))?;
+            let name = self.method.names.add("result");
+            self.method.line(format!("BigDecimal {name} = {};", if value.kind == Type::Big { value.code } else { value.big() }));
+            let java = if kind == Floating::Short { "Float" } else { "Double" };
+            let store = assigned(&self.path(&t.to)?, &format!("Cobol.to{java}({name})")) + ";";
+            return Ok((format!("Cobol.fits{java}({name})"), store));
+        }
         let Some(n) = number_of(&t.to).filter(|n| !is_native(n)) else { return unsupported(s) };
         let Some((_, max)) = field_type(&n, t.to.size) else { return unsupported(s) };
         let decimals = n.scale.max(0) as u32 + t.rounded as u32;
@@ -897,12 +964,10 @@ impl<'a> Translator<'a> {
                 let count = literal(value);
                 // In COBOL the loop has one counter, also if it is executed
                 // again before it has ended.
+                let rounds = self.is_hexadecimal(value, &[]);
                 let header = if is_again {
-                    let n = self.number(value)?.with_scale(0, false);
-                    let (kind, code) = match n.kind {
-                        Type::Big => ("long", format!("{}.longValue()", n.primary())),
-                        _ => (n.kind.name(), n.code),
-                    };
+                    let n = self.number(value)?.with_scale(0, rounds);
+                    let (kind, code) = times(n);
                     let name = self.fields.top.add("remaining");
                     self.note("This loop can come to itself again, which then also changes how often it is repeated".into());
                     self.method.names.add(&name);
@@ -912,9 +977,9 @@ impl<'a> Translator<'a> {
                     let name = self.method.names.clone().add("n");
                     format!("for (int {name} = 0; {name} < {n}; {name}++)")
                 } else {
-                    let n = self.number(value)?.with_scale(0, false);
+                    let n = self.number(value)?.with_scale(0, rounds);
                     let name = self.method.names.clone().add("left");
-                    let (kind, code) = if n.kind == Type::Big { ("long", format!("{}.longValue()", n.primary())) } else { (n.kind.name(), n.code) };
+                    let (kind, code) = times(n);
                     format!("for ({kind} {name} = {code}; {name} > 0; {name}--)")
                 };
                 // Inner ones need other names.
@@ -1012,8 +1077,8 @@ impl<'a> Translator<'a> {
         });
         let mut reset = self.assignment(target, from, false)?;
         if is_local {
-            let kind = number_of(target).and_then(|n| field_type(&n, target.size)).map_or(Type::Int, |t| t.0);
-            reset = format!("{} {reset}", kind.name());
+            let kind = Format::of(target).and_then(|n| n.java(target.size)).unwrap_or("int");
+            reset = format!("{kind} {reset}");
         }
         // As the loop goes on the item is not more than this.
         let path = self.path(target)?;
@@ -1080,6 +1145,16 @@ impl<'a> Translator<'a> {
     }
 }
 
+/// How often a loop is executed, with its type. The counter of COBOL has 18
+/// digits.
+fn times(n: Num) -> (&'static str, String) {
+    match n.kind {
+        Type::Big if n.max == u128::MAX => ("long", format!("Cobol.truncate({}, 18, 0).longValue()", n.code)),
+        Type::Big => ("long", format!("{}.longValue()", n.primary())),
+        _ => (n.kind.name(), n.code),
+    }
+}
+
 /// Whether two places can have storage in common. For items in tables only
 /// the first occurrence is looked at, so they are taken to do so.
 pub(crate) fn overlaps(a: &Place, b: &Place) -> bool {
@@ -1112,14 +1187,14 @@ fn find_divisors<'e>(e: &'e Expression, in_functions: bool, out: &mut Vec<&'e Ex
     }
 }
 
-fn is_not_zero(e: &Expression) -> bool {
+pub(crate) fn is_not_zero(e: &Expression) -> bool {
     match e {
         Expression::Negate(e) => is_not_zero(e),
         _ => matches!(e, Expression::Number(n) if !n.is_zero()),
     }
 }
 
-fn contains_division(e: &Expression) -> bool {
+pub(crate) fn contains_division(e: &Expression) -> bool {
     let mut all = Vec::new();
     find_divisors(e, true, &mut all);
     !all.is_empty()

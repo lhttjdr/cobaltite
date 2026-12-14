@@ -19,9 +19,9 @@ fn file(output: &str, extends: &[String]) -> String {
 }
 
 /// cobc accepts the statements of the communication module, but they do nothing, so no
-/// program can tell which rule it has. One for `debug-subjects` would only compile where
-/// they are all possible. The others are for Micro Focus.
-const NOT_MEASURED: &str = "\n# Not measured:\n#   run.comp-5\n#   run.screens\n#   run.environment\n#   run.debug-subjects\n#   run.communication\n\n";
+/// program can tell which rule it has. The others are for Micro Focus, or need something
+/// from outside of the program.
+const NOT_MEASURED: &str = "\n# Not measured:\n#   run.comp-5\n#   run.screens\n#   run.environment\n#   run.communication\n\n";
 
 fn is_all_the_same(file: &str) -> bool {
     // Nothing else is missing.
@@ -78,6 +78,8 @@ fn how_programs_are_executed() {
     assert!(of("RULE run.files.status other", "GC").contains("[run.files]\nstatus = \"unknown\"\n"));
     assert!(of("RULE run.inspect other", "GC").ends_with("[run]\ninspect = \"unknown\"\n"));
     assert!(of("RULE run.max-digits 18\nRULE run.max-digits 31", "GC").contains("[run]\nmax-digits = 31\n"));
+    // Told by the user, as its program does not compile then.
+    assert!(of("RULE run.debug-subjects procedures", "GC").contains("[run]\ndebug-subjects = \"procedures\"\n"));
     assert!(of("RULE run.length-digits 09", "GC").contains("[run]\nlength-digits = 9\n"));
     assert!(of("RULE run.display-comp-5 shown:001.50", "GC").contains("[run]\ndisplay-comp-5 = \"as-described\"\n"));
     // It cannot be told where DISPLAY has neither points nor signs.

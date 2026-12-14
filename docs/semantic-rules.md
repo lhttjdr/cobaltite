@@ -379,8 +379,9 @@ extend. What each rule means is told in
 [run.rs](../crates/cobaltite-rules/src/run.rs).
 
 [ISO1985](../crates/cobaltite-rules/rules/ISO1985.toml) is for `--dialect ISO:1985`, the COBOL 85
-standard. It has what the standard tells, as far as we know it, and where that leaves something
-to compilers it extends `GC`, with `open` as evidence. This is not the same as `cobc -std=cobol85`. By the programs of `probe` that
+standard. It has what the standard tells, with the page of each rule in
+[its text](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf), and where that leaves something
+to compilers it extends `GC`, with `open` as evidence. The amendment for functions is not in that text. This is not the same as `cobc -std=cobol85`. By the programs of `probe` that
 has only three of the rules in `run` otherwise than cobc by default: `independent-segments`, which then is as in
 the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
 [still fail with it](todo.md#the-cobol-85-test-suite).
@@ -448,7 +449,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](compatibility.md#compilers-whi
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 43 of the 48 rules in `run` (not `communication`, `debug-subjects`, `environment`, and the two for Micro Focus, `comp-5` and `screens`), and the third, for moves
+compilers have. So is the second, for 44 of the 48 rules in `run` (not `communication`, `environment`, and the two for Micro Focus, `comp-5` and `screens`), and the third, for moves
 and comparisons:
 
 ```
@@ -476,6 +477,8 @@ The programs from `PROBE13` on are for `run`, with one rule each:
   `cobaltite run` refuses to execute programs with it.
 - `PROBE56`, for `debug-item`, needs the switch for debugging when it is executed: `COB_SET_DEBUG=1`
   for GnuCOBOL, the run-time option `DEBUG` for IBM. Otherwise it displays `NOT MEASURED`.
+- `PROBE58`, for `debug-subjects`, does not compile where `USE FOR DEBUGGING` is only for
+  procedures. Put `RULE run.debug-subjects procedures` into `out.txt` then.
 - For `max-digits`, only 18, 31 and 38 are tried.
 - `PROBE32`, for `accept`, reads one line of input, which has to be `5`.
 - `PROBE33` to `PROBE44` are for `run.files` and for `SORT` with files. They make the files

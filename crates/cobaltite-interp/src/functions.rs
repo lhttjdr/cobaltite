@@ -277,7 +277,10 @@ impl Machine<'_> {
                 })?;
                 number.into()
             }
-            NumberFunction::NumvalError => of(functions::numval_error(&text()?, self.currency_sign(call)?.as_deref()) as i128),
+            NumberFunction::NumvalError => {
+                let currency = self.currency_sign(call)?;
+                of(functions::numval_error(&text()?, currency.as_deref(), self.rules().is_exact()) as i128)
+            }
             NumberFunction::NumvalFloat => {
                 let text = text()?;
                 let cannot = || Problem::Text(format!("NUMVAL-F cannot get a number from {:?}", String::from_utf8_lossy(&text)));

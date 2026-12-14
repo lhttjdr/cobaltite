@@ -128,8 +128,9 @@ CRC-32 of these eight bytes.
 They are those of the standard, as the chapter "Communication Module" of the *Object COBOL 4.1 Language
 Reference* of Micro Focus describes them: the areas of the three kinds of `CD`, and the values of
 `STATUS KEY`, `ERROR KEY` and `END KEY`. They were checked with the programs CM101M to CM105M, CM201M and CM202M of the
-COBOL 85 test suite. We do not have the text of the standard itself, and there was no
-other implementation to compare with.
+COBOL 85 test suite. There was no other implementation to compare with. The
+[text of the standard](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf) has this in part XIV; it
+was only found later, and not everything here was compared with it yet.
 
 The standard leaves much to the implementor, and that manual does not tell everything. This is what we chose:
 

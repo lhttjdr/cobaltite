@@ -75,9 +75,16 @@ fn relative() {
     ];
     check("rel", &select("DYNAMIC", ""), files, DATA, &direct, &[]);
     check("rels", &select("DYNAMIC", " STATUS FS"), files, DATA, &direct, &[]);
+    // GnuCOBOL has room for the second and fourth one, so that it finds nothing wrong there.
+    let missing = ["OPEN OUTPUT C. MOVE 1 TO N WRITE R FROM 'aa1'. MOVE 4 TO N WRITE R FROM 'dd4'. CLOSE C. OPEN I-O C. DELETE C. DISPLAY FS. DELETE C. DISPLAY FS.
+        MOVE 2 TO N. DELETE C INVALID KEY DISPLAY 'INV' NOT INVALID KEY DISPLAY 'OK' END-DELETE. REWRITE R. DISPLAY FS. READ C. DISPLAY FS.
+        MOVE 5 TO N. DELETE C. DISPLAY FS. REWRITE R. DISPLAY FS. MOVE 0 TO N. DELETE C. DISPLAY FS. REWRITE R. DISPLAY FS. CLOSE C."];
+    check("relm", &select("DYNAMIC", " STATUS FS"), files, DATA, &missing, &[]);
     let in_order = [
         "OPEN OUTPUT C. MOVE 50 TO N. WRITE R FROM 'aa1'. DISPLAY N. WRITE R FROM 'bb2'. DISPLAY N. WRITE R FROM 'cc3' NOT INVALID KEY DISPLAY 'OK' N. CLOSE C. OPEN I-O C. READ C. READ C. DISPLAY N. DELETE C. READ C. ADD 1 TO R2. REWRITE R. CLOSE C.
          OPEN EXTEND C. WRITE R FROM 'dd4'. DISPLAY N. CLOSE C. OPEN INPUT C. READ C. DISPLAY R N. READ C. DISPLAY R N. MOVE 4 TO N. START C KEY = N INVALID KEY DISPLAY 'NO' END-START. READ C AT END DISPLAY 'NO' NOT AT END DISPLAY R END-READ. READ C AT END DISPLAY N.",
+        // The last one is deleted before others are added.
+        "OPEN OUTPUT C. WRITE R FROM 'aa1'. WRITE R FROM 'bb2'. CLOSE C. OPEN I-O C. READ C. READ C. DELETE C. CLOSE C. OPEN EXTEND C. WRITE R FROM 'cc3'. DISPLAY N. CLOSE C.",
         "OPEN OUTPUT C. PERFORM 101 TIMES WRITE R FROM 'xx0' INVALID KEY DISPLAY 'FULL ' N END-WRITE END-PERFORM. CLOSE C.",
     ];
     check("relo", &select("SEQUENTIAL", ""), files, DATA, &in_order, &[]);

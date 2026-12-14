@@ -960,6 +960,12 @@ fn displaying_more_functions() {
         ("TEST-NUMVAL-F('1.5e+3')", "000000000"),
         ("TEST-NUMVAL-F('123456789012345678901234567890123456789012')", "000000039"),
         ("TEST-NUMVAL-F('1.E+3')", "000000000"),
+        ("TEST-NUMVAL-F('12CR')", "000000003"),
+        ("NUMVAL-F('12CR')", "-000000012"),
+        ("TEST-NUMVAL('12CR')", "000000000"),
+        ("TEST-NUMVAL('12cr')", "000000003"),
+        ("TEST-NUMVAL-C('12Db')", "000000004"),
+        ("NUMVAL('12cr')", "-000000012"),
         ("TEST-NUMVAL-F('1.')", "000000000"),
         ("TEST-NUMVAL-F('E+3')", "000000001"),
         ("TEST-NUMVAL-F('0E+3')", "000000000"),
@@ -1334,6 +1340,52 @@ fn optional_files() {
         assert_eq!(outcome(&sort, dialect, b""), "a\nb\n");
     }
     std::fs::remove_file(format!("{}b", file.display())).unwrap();
+}
+
+/// DELETE and REWRITE of relative records which are not there, as cobc 3.2 has them.
+#[test]
+fn relative_records_which_are_missing() {
+    let file = std::env::temp_dir().join(format!("cobaltite-room-{}", std::process::id()));
+    let text = |access: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT A ASSIGN TO '{}' RELATIVE ACCESS {access} RELATIVE KEY N STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD A.\n01 R PIC X(4).\n\
+             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 N PIC 9.\nPROCEDURE DIVISION.\n{procedure}",
+            file.display()
+        )
+        .replace('!', " DISPLAY S ")
+    };
+    let procedure = "OPEN OUTPUT A MOVE 'aaaa' TO R MOVE 1 TO N WRITE R MOVE 3 TO N WRITE R CLOSE A OPEN I-O A
+        DELETE A INVALID KEY DISPLAY 'INV' NOT INVALID KEY DISPLAY 'OK' END-DELETE!
+        DELETE A INVALID KEY DISPLAY 'INV' NOT INVALID KEY DISPLAY 'OK' END-DELETE!
+        MOVE 2 TO N DELETE A! REWRITE R! READ A! MOVE 4 TO N DELETE A! REWRITE R! MOVE 0 TO N DELETE A! CLOSE A.";
+    let more = "OPEN EXTEND A WRITE R! DISPLAY N.";
+    for (dialect, expected, number) in [
+        (Dialect::GnuCobol, "OK 00 OK 00 00 00 23 23 23 24 ", "00 4 "),
+        (Dialect::Ibm, "OK 00 INV 23 23 23 23 23 23 23 ", "00 2 "),
+    ] {
+        let of = |access, procedure| outcome(&text(access, procedure), dialect, b"").replace('\n', " ");
+        assert_eq!(of("DYNAMIC", procedure), expected, "{dialect:?}");
+        assert_eq!(of("SEQUENTIAL", more), number, "{dialect:?}");
+    }
+    std::fs::remove_file(&file).unwrap();
+}
+
+/// An independent segment is as at first when control goes to it, but not when it comes
+/// back to it.
+#[test]
+fn independent_segments() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n\
+                  M SECTION 1.\nM1.\n    PERFORM S.\n    DISPLAY 'AGAIN'.\n    PERFORM S.\n    STOP RUN.\n\
+                  P SECTION 2.\nP1.\n    DISPLAY 'PERFORMED'.\n\
+                  S SECTION 50.\nS1.\n    GO TO S2.\nS2.\n    DISPLAY 'FIRST'.\n    ALTER S1 TO S3.\n    PERFORM P.\n    GO TO S1.\n\
+                  S3.\n    DISPLAY 'ALTERED'.\n";
+    let first = "FIRST\nPERFORMED\nALTERED\nAGAIN\n";
+    // cobc 3.2 does the same, with -std=cobol85 and by default.
+    for dialect in [Dialect::Iso1985, Dialect::Ibm] {
+        assert_eq!(outcome(source, dialect, b""), format!("{first}FIRST\nPERFORMED\nALTERED\n"));
+    }
+    assert_eq!(outcome(source, Dialect::GnuCobol, b""), format!("{first}ALTERED\n"));
 }
 
 /// With these clauses in SPECIAL-NAMES.

@@ -56,7 +56,7 @@ impl Floating {
     pub fn put(self, bytes: &mut [u8], number: &Exact) -> Result<(), Fault> {
         if self.is_hexadecimal() {
             let digits = if self == Floating::HexadecimalShort { SHORT } else { LONG };
-            let value = Float::nearest(number, digits).map_err(|_| Fault::OutOfRange)?;
+            let value = Float::nearest(number, digits)?;
             bytes.copy_from_slice(&value.to_bytes()[..bytes.len()]);
             return Ok(());
         }

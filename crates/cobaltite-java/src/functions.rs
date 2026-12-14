@@ -1,9 +1,9 @@
 //! Intrinsic functions.
 
 use cobaltite_ir::{Given, NumberCall, NumberFunction, Operand, Operator, TextCall, TextFunction};
-use cobaltite_runtime::{Decimal, Elementary};
+use cobaltite_runtime::{Decimal, Elementary, MAX_DIGITS};
 
-use crate::numbers::{power, without, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY};
+use crate::numbers::{limited, power, without, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY};
 use crate::places::literal;
 use crate::syntax::Result;
 use crate::texts::Text;
@@ -154,6 +154,12 @@ impl Translator<'_> {
         }
         let first = all[0].clone();
         let decimals = all.iter().map(|n| n.scale).max().unwrap_or(0);
+        // The result of a function in floating point can be of any size.
+        let has_any_size = call.numbers.iter().any(|n| matches!(n, Given::One(e) if self.has_hexadecimal_parts(e)));
+        if has_any_size && matches!(call.function, NumberFunction::Modulo | NumberFunction::Remainder) {
+            return self.no("FUNCTION MOD or REM of a function in floating point");
+        }
+        let within = |n: Num| if has_any_size { limited(n, MAX_DIGITS - call.form.decimals.min(MAX_DIGITS)) } else { n };
         let bigs = || all.iter().map(Num::big).collect::<Vec<_>>().join(", ");
         let integer = |code: String, max: u128| Num::new(code, PRIMARY, Type::Int, max, 0, false);
         // A date can be in a number with more digits.
@@ -198,11 +204,11 @@ impl Translator<'_> {
             NumberFunction::Maximum => extreme("max", &all),
             NumberFunction::Minimum => extreme("min", &all),
             NumberFunction::Sum => {
-                let add = |a: Num, b: Num| self.computed(Operator::Add, a, b, decimals);
+                let add = |a: Num, b: Num| within(self.computed(Operator::Add, a, b, decimals));
                 all.into_iter().reduce(add).expect("at least one")
             }
             NumberFunction::Range => {
-                self.computed(Operator::Subtract, extreme("max", &all), extreme("min", &all), decimals)
+                within(self.computed(Operator::Subtract, extreme("max", &all), extreme("min", &all), decimals))
             }
             NumberFunction::PlaceOfMaximum => integer(format!("Cobol.placeOfMaximum({})", bigs()), all.len() as u128),
             NumberFunction::PlaceOfMinimum => integer(format!("Cobol.placeOfMinimum({})", bigs()), all.len() as u128),
