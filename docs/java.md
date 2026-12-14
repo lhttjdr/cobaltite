@@ -12,8 +12,8 @@ For those who change `crates/cobaltite-java`. What is supported is in
 - The program never does something else silently. Where it can, there is a note;
   what is not supported is refused with an error, never translated roughly.
 - There is as little runtime as possible: `Cobol.java`, and those of
-  `CobolFile.java`, `KeyedFile.java` (indexed and relative files) and
-  `CobolSort.java` which the programs need.
+  `CobolFile.java`, `KeyedFile.java` (indexed and relative files), `CobolSort.java` and
+  `HexFloat.java` (floating point of IBM) which the programs need.
 
 ## Where things come from
 
@@ -45,7 +45,13 @@ interpreter decides what is right, and the tests compare with it.
   decimals such a number has, so a quotient which needs that is `Cobol.quotient`, and what it is made of gets
   its decimals with `setScale` (`Translator::exact`). `Cobol.compareFloating` is for two
   items or literals which are also equal if they differ a little. As characters they are the
-  bytes of the number (`Format` in `stored.rs`). Those of IBM are hexadecimal, and refused.
+  bytes of the number (`Format` in `stored.rs`).
+- **Floating point of IBM** is hexadecimal, and a `HexFloat` (`hexadecimal.rs`). If something in an
+  expression is in floating point, or an item which gets the result is, then all of it is computed
+  with them, as IBM does it. So are functions such as `SQRT`. The digits are those which the
+  interpreter has, as both round to the nearest number. Where IBM has a size error there is a
+  `HexFloat.SizeError`, which ends the program, or is caught for `ON SIZE ERROR`. A `HexFloat` keeps the
+  bytes which it was made from, as a `MOVE` of a group can give it some which no result has.
 - **PERFORM and GO TO:** a paragraph which is only performed is a method. If
   there are jumps which are not just an early return, a method gives the next
   paragraph, and a loop goes on with it.
@@ -126,7 +132,7 @@ interpreter decides what is right, and the tests compare with it.
 ## Tests
 
 `programs.rs`, `files_and_calls.rs`, `nested_and_shared.rs` and `keyed_and_sorted.rs` have programs for each
-feature, and also compare whole classes as text. `gnucobol.rs` has those for the rules of
+feature, and also compare whole classes as text. `hexadecimal.rs` is for floating point of IBM, and `gnucobol.rs` has those for the rules of
 GnuCOBOL, and the random programs are also compared by them, if they are not refused. `random.rs` makes programs with
 random data, strings, control flow, records, records with several descriptions or
 lengths, nested programs, files whose records have different lengths, and files with keys; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,

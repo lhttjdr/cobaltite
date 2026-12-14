@@ -6,7 +6,7 @@ use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Floating, 
 use crate::areas::assigned;
 use crate::numbers::{field_type, floating_constant, power, shown, Num, Type, PRIMARY, UNARY};
 use crate::places::{floating_of, literal, number_of};
-use crate::rules::by_rule;
+use crate::rules::{by_rule, has_hexadecimal_floats};
 use crate::stored::Format;
 use crate::syntax::Result;
 use crate::Translator;
@@ -305,7 +305,17 @@ impl Translator<'_> {
                 Operand::Figurative(Figurative::Zero) => Expression::Number(Decimal::ZERO),
                 _ => return self.no(format!("this MOVE to {}", to.name)),
             };
-            return Ok(assigned(&target, &self.floating(&value, to)?));
+            let code = match has_hexadecimal_floats(&self.ir.rules) {
+                true => self.moved_hexadecimal(&value, to)?,
+                false => self.floating(&value, to)?,
+            };
+            return Ok(assigned(&target, &code));
+        }
+        if let Operand::Item(p) = from {
+            if p.is_float() && has_hexadecimal_floats(&self.ir.rules) {
+                let value = self.moved_from_hexadecimal(p)?;
+                return self.store_rounded(value, to);
+            }
         }
         if number_of(to).is_some() {
             let value = self.numeric(from)?;
@@ -478,7 +488,14 @@ impl Translator<'_> {
                 _ => Ok(quoted(t)),
             },
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
-            Operand::Item(p) if floating_of(p).is_some() => Ok(format!("Cobol.show({})", self.path(p)?)),
+            Operand::Item(p) if p.is_float() => {
+                let (path, kind) = (self.path(p)?, floating_of(p).expect("is in floating point"));
+                Ok(if kind.is_hexadecimal() {
+                    format!("{path}.show({})", crate::hexadecimal::digits(kind).1)
+                } else {
+                    format!("Cobol.show({path})")
+                })
+            }
             Operand::Item(p) => match number_of(p) {
                 Some(n) if n.repr == Repr::Integer && self.with_decimals(p).is_some() => {
                     let described = self.with_decimals(p).expect("has them");
@@ -534,6 +551,9 @@ impl Translator<'_> {
                 let code = format!("{} {sign} {}", a.at(precedence), b.at(precedence));
                 if negated { Test::simple(format!("({code})"), true) } else { Test { code, precedence } }
             }
+            Condition::Numbers(a, r, b) if has_hexadecimal_floats(&self.ir.rules) && (a.is_float() || b.is_float()) => {
+                self.compare_hexadecimal(a, relation(r), b)?
+            }
             Condition::Numbers(a, r, b) if is_about_the_same(a, b) => self.compare_floating(a, relation(r), b)?,
             Condition::Numbers(a, r, b) => {
                 let (a, b) = (self.number(a)?, self.number(b)?);
@@ -565,6 +585,22 @@ impl Translator<'_> {
             Condition::Debugging => return self.no("USE FOR DEBUGGING"),
             Condition::Failed | Condition::Succeeded | Condition::Sql(_) => return self.no("this condition"),
         })
+    }
+
+    /// In floating point of IBM, where only the same numbers are equal.
+    fn compare_hexadecimal(&mut self, a: &Expression, r: Relation, b: &Expression) -> Result<Test> {
+        let constant = |e: &Expression| match e {
+            Expression::Number(n) | Expression::Float(n) => Some(*n),
+            _ => None,
+        };
+        if constant(a).is_some() && constant(b).is_none() {
+            return self.compare_hexadecimal(b, turned(r), a);
+        }
+        let first = self.hexadecimal(a)?;
+        if constant(b).is_some_and(Decimal::is_zero) {
+            return Ok(Test::relation(format!("{first}.signum()"), r, "0"));
+        }
+        Ok(Test::relation(format!("{first}.compareTo({})", self.hexadecimal(b)?), r, "0"))
     }
 
     /// See [`is_about_the_same`].
@@ -625,7 +661,7 @@ impl Translator<'_> {
 fn leaves<'c>(c: &'c Condition, out: &mut Vec<&'c Place>) -> bool {
     match c {
         Condition::And(a, b) | Condition::Or(a, b) => leaves(a, out) && leaves(b, out),
-        Condition::Numbers(Expression::Item(p), _, Expression::Number(_)) => {
+        Condition::Numbers(Expression::Item(p), _, Expression::Number(_) | Expression::Float(_)) => {
             out.push(p);
             true
         }

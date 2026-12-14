@@ -161,9 +161,12 @@ pub(crate) fn pi_digits() -> (BigInt, i32) {
 
 /// 10^n times e to the power of what is left.
 fn scaled(n: BigInt, rest: BigInt) -> Option<(BigInt, i32)> {
-    let n = n.to_i64().filter(|n| *n <= MOST)?;
     // Too small to tell from zero.
-    if n < -MOST { Some((BigInt::ZERO, 0)) } else { finished(decimal(&exponential(&rest)), WORKING as i64 - n) }
+    if n < BigInt::from(-MOST) {
+        return Some((BigInt::ZERO, 0));
+    }
+    let n = n.to_i64().filter(|n| *n <= MOST)?;
+    finished(decimal(&exponential(&rest)), WORKING as i64 - n)
 }
 
 fn power_of_e(x: &BigInt) -> Option<(BigInt, i32)> {

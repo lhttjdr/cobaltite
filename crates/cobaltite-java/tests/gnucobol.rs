@@ -103,7 +103,7 @@ fn accept() {
 }
 
 const FLOATS: &str = "01 F COMP-1.\n01 F2 COMP-1 VALUE 1.1.\n01 D COMP-2.\n01 D2 COMP-2 VALUE -1.1.\n01 N PIC S9(5)V999.\n01 V PIC S9(3)V9(4) VALUE 1.5.\n\
-    01 I PIC 9(3).\n01 E PIC -(5)9.99.\n01 J PIC S99.\n01 C PIC S9(4)V99 COMP-3.\n01 B PIC S9(4) COMP.\n01 M PIC S9(4) COMP-5.\n01 L PIC S9(18).\n\
+    01 I PIC 9(3).\n01 E PIC -(5)9.99.\n01 J PIC S99.\n01 C PIC S9(4)V99 COMP-3.\n01 B PIC S9(4) COMP.\n01 M PIC S9(4) COMP-5.\n01 U PIC 9(4) COMP-5.\n01 L PIC S9(18).\n\
     01 BIG PIC 9(30) VALUE 1000000000000000000000000000.\n\
     01 G.\n 02 GF COMP-1.\n 02 GD COMP-2 VALUE 1.5.\n 02 GX PIC X(3) VALUE 'x'.\n01 H.\n 02 HX PIC X(15).\n\
     01 R.\n 02 RD COMP-2 VALUE 0.7.\n 02 RF COMP-1 OCCURS 2 VALUE 2.5.\n01 RB REDEFINES R.\n 02 B8 PIC S9(18) COMP-5.\n 02 B4 PIC S9(9) COMP-5 OCCURS 2.\n\
@@ -120,7 +120,7 @@ fn floating_point() {
          MOVE L TO F D DISPLAY F ' ' D. MOVE 1234567.25 TO F DISPLAY F. MOVE 1234567.75 TO F DISPLAY F. MOVE 0.0001 TO F D DISPLAY F ' ' D.
          MOVE BIG TO F D DISPLAY F ' ' D. COMPUTE D = 1 / BIG / BIG * 1.23 DISPLAY D. MOVE ZERO TO F DISPLAY F.",
         // MOVE
-        "MOVE F2 TO D DISPLAY D. MOVE D2 TO F N E J I C B DISPLAY F ' ' N E J I C B. MOVE D TO M DISPLAY M. MOVE -70000.75 TO D MOVE D TO M B C I DISPLAY M B C I.
+        "MOVE F2 TO D DISPLAY D. MOVE D2 TO F N E J I C B DISPLAY F ' ' N E J I C B. MOVE D TO M DISPLAY M. MOVE -70000.75 TO D MOVE D TO M B C I U DISPLAY M B C I U.
          MOVE V TO F D DISPLAY F ' ' D. MOVE J TO F D DISPLAY F ' ' D. MOVE D2 TO D DISPLAY D. MOVE D2 TO L DISPLAY L. MOVE 1.25E2 TO N DISPLAY N.",
         // Arithmetic
         "COMPUTE D = 2 / 3 DISPLAY D. MOVE D TO N I E DISPLAY N I E. COMPUTE N ROUNDED = D DISPLAY N. COMPUTE E ROUNDED = D DISPLAY E.
@@ -401,9 +401,8 @@ fn what_is_refused() {
     refused(source("T", numbers, "COMPUTE N = FUNCTION NUMVAL('1.5') / M * 4."), depends);
     refused(source("T", numbers, "IF FUNCTION MAX(N 1.5) / M = 2 DISPLAY N."), depends);
     refused(source("T", "01 P PIC 9(16)V99 COMP-5.", "DISPLAY P."), "the PICTURE of P");
-    let floats = "01 D COMP-2.\n01 N PIC 9(4) COMP-5.";
+    let floats = "01 D COMP-2.";
     refused(source("T", floats, "COMPUTE D = FUNCTION REM(D 2) / 3 + 1."), depends);
-    refused(source("T", floats, "MOVE D TO N."), "storing a large number in N, which is COMP-5");
     refused(source("T", floats, "COMPUTE D = D ** 0.5."), "an exponent which is not an integer literal from 1 to 100");
     let cd = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nCOMMUNICATION SECTION.\nCD O FOR OUTPUT STATUS KEY IS S.\nPROCEDURE DIVISION.\nPURGE O.";
     refused(cd.into(), "the communication module, which O is for");

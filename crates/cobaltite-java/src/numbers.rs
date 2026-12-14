@@ -7,7 +7,7 @@ use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 
 use crate::areas::assigned;
 use crate::places::{floating_of, literal, number_of};
-use crate::rules::by_rule;
+use crate::rules::{by_rule, has_hexadecimal_floats};
 use crate::stored::Format;
 use crate::syntax::Result;
 use crate::Translator;
@@ -68,7 +68,18 @@ impl Num {
     }
 
     pub fn literal(n: Decimal) -> Num {
-        let n = if n.scale < 0 { Decimal::new(n.value * 10i128.pow(n.scale.unsigned_abs()), 0) } else { n };
+        let whole = |n: Decimal| n.value.checked_mul(10i128.checked_pow(n.scale.unsigned_abs())?);
+        let n = match n.scale {
+            0.. => n,
+            _ => match whole(n) {
+                Some(n) => Decimal::new(n, 0),
+                // One in floating point.
+                None => {
+                    let code = format!("new BigDecimal(\"{}E{}\")", n.value, -n.scale);
+                    return Num::new(code, PRIMARY, Type::Big, u128::MAX, 0, n.value < 0);
+                }
+            },
+        };
         let max = n.value.unsigned_abs();
         let kind = if n.scale > 0 { Type::Big } else { Type::holding(max) };
         let precedence = if n.value < 0 && kind != Type::Big { UNARY } else { PRIMARY };
@@ -144,7 +155,7 @@ fn big_literal(n: Decimal) -> String {
     }
 }
 
-fn plain(n: Decimal) -> String {
+pub(crate) fn plain(n: Decimal) -> String {
     let scale = n.scale.max(0) as usize;
     let digits = format!("{:0width$}", n.value.unsigned_abs(), width = scale + 1);
     let (before, after) = digits.split_at(digits.len() - scale);
@@ -248,7 +259,7 @@ fn decimals_of_exact_quotient(a: i32, b: i32) -> i32 {
 /// and more decimals than any item in fixed point.
 const FLOATING_DECIMALS: u32 = 1100;
 
-fn of_floating(code: String) -> Num {
+pub(crate) fn of_floating(code: String) -> Num {
     Num::new(code, PRIMARY, Type::Big, u128::MAX, FLOATING_DECIMALS, true)
 }
 
@@ -295,6 +306,16 @@ pub(crate) fn decimals_of(e: &Expression, value: Option<i32>) -> Option<i32> {
     })
 }
 
+/// The result of a function in floating point can be of any size. Where COBOL
+/// has no more than so many digits before the point, others are an error.
+pub(crate) fn limited(n: Num, integer: u32) -> Num {
+    if n.kind < Type::Big {
+        return n;
+    }
+    let code = format!("HexFloat.limited({}, {integer})", n.code);
+    Num::new(code, PRIMARY, Type::Big, power(integer + n.scale) - 1, n.scale, n.can_be_negative)
+}
+
 impl Translator<'_> {
     pub fn type_of(&self, p: &Place) -> Result<(Number, Type, u128)> {
         match number_of(p).and_then(|n| Some((n, field_type(&n, p.size)?))) {
@@ -305,6 +326,10 @@ impl Translator<'_> {
 
     pub fn number(&mut self, e: &Expression) -> Result<Num> {
         let quotient = self.quotient.take();
+        let is_function = matches!(e, Expression::Function(f) if f.computes_float());
+        if has_hexadecimal_floats(&self.ir.rules) && (e.is_float() || is_function) {
+            return self.hexadecimal_number(e);
+        }
         let (operator, left, right, form) = match e {
             Expression::Number(n) => return Ok(Num::literal(*n)),
             Expression::Float(_) => return self.no("a floating-point literal"),
@@ -350,7 +375,9 @@ impl Translator<'_> {
             }
             _ => u32::MAX,
         };
-        Ok(self.computed(operator, a, b, decimals))
+        let has_any_size = self.has_hexadecimal_parts(left) || self.has_hexadecimal_parts(right);
+        let result = self.computed(operator, a, b, decimals);
+        Ok(if has_any_size { limited(result, form.integer) } else { result })
     }
 
     fn depends_on_function<T>(&self) -> Result<T> {
@@ -421,7 +448,7 @@ impl Translator<'_> {
     /// The value which targets with other numbers in them are computed from.
     pub fn exact_value(&mut self, e: &Expression) -> Result<Option<Num>> {
         self.value_is_exact = false;
-        if self.value_decimals.is_some() || !self.has_floating(e) {
+        if !self.ir.rules.is_exact ||  self.value_decimals.is_some() || !self.has_floating(e) {
             return Ok(None);
         }
         let n = of_floating(self.exact(e)?);
@@ -545,7 +572,15 @@ impl Translator<'_> {
                 (Type::Big, 8) if n.signed => Ok(format!("{}.longValue()", v.primary())),
                 (Type::Big, 1) if n.signed => Ok(format!("(byte) {}.intValue()", v.primary())),
                 (Type::Big, 2) if n.signed => Ok(format!("(short) {}.intValue()", v.primary())),
-                _ => self.no(format!("storing a large number in {}, which is COMP-5", p.name)),
+                _ if n.signed => self.no(format!("storing a large number in {}, which is COMP-5", p.name)),
+                _ => {
+                    let code = format!("Cobol.lowestBytesUnsigned({}, {scale}, {})", v.big(), p.size);
+                    Ok(match kind {
+                        Type::Int => format!("{code}.intValue()"),
+                        Type::Long => format!("{code}.longValue()"),
+                        Type::Big => code,
+                    })
+                }
             };
         }
         if v.kind == Type::Big {
@@ -577,6 +612,9 @@ impl Translator<'_> {
 
     /// `to = value`, or a shorter way to write that.
     pub fn assignment(&mut self, to: &Place, e: &Expression, rounded: bool) -> Result<String> {
+        if has_hexadecimal_floats(&self.ir.rules) && (e.is_float() || to.is_float()) {
+            return self.store_hexadecimal(e, to);
+        }
         let target = self.path(to)?;
         if floating_of(to).is_some() {
             return Ok(assigned(&target, &self.floating(e, to)?));

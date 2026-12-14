@@ -10,7 +10,8 @@ use crate::data::{is_text, number_of_item, size_of};
 use crate::nest::Program;
 use crate::numbers::{constant, field_type, shown, Type};
 use crate::places::{floating_of, number_of};
-use crate::rules::has_floats;
+use crate::hexadecimal;
+use crate::rules::{has_floats, has_hexadecimal_floats};
 use crate::syntax::{error, Result};
 use crate::texts::Text;
 use crate::Translator;
@@ -74,7 +75,6 @@ pub(crate) fn decimal(n: &Number, size: usize, text: &str) -> Option<String> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Format {
     Fixed(Number),
-    /// Only a binary one.
     Floating(Floating),
 }
 
@@ -91,6 +91,8 @@ impl Format {
         match i.usage {
             Usage::Float if has_floats(rules) => Some(Format::Floating(Floating::Short)),
             Usage::Double if has_floats(rules) => Some(Format::Floating(Floating::Long)),
+            Usage::Float if has_hexadecimal_floats(rules) => Some(Format::Floating(Floating::HexadecimalShort)),
+            Usage::Double if has_hexadecimal_floats(rules) => Some(Format::Floating(Floating::HexadecimalLong)),
             _ => number_of_item(p, item).map(Format::Fixed),
         }
     }
@@ -107,7 +109,8 @@ impl Format {
         match self {
             Format::Fixed(n) => Some(field_type(&n, size)?.0.name()),
             Format::Floating(Floating::Short) => Some("float"),
-            Format::Floating(_) => Some("double"),
+            Format::Floating(Floating::Long) => Some("double"),
+            Format::Floating(_) => Some("HexFloat"),
         }
     }
 
@@ -116,7 +119,9 @@ impl Format {
         match self {
             Format::Fixed(n) => encoded(&n, size, value),
             Format::Floating(Floating::Short) => Some(format!("Cobol.comp1({value})")),
-            Format::Floating(_) => Some(format!("Cobol.comp2({value})")),
+            Format::Floating(Floating::Long) => Some(format!("Cobol.comp2({value})")),
+            Format::Floating(Floating::HexadecimalShort) => Some(format!("{value}.comp1()")),
+            Format::Floating(Floating::HexadecimalLong) => Some(format!("{value}.comp2()")),
         }
     }
 
@@ -125,7 +130,9 @@ impl Format {
         match self {
             Format::Fixed(n) => decoded(&n, size, text),
             Format::Floating(Floating::Short) => Some(format!("Cobol.fromComp1({text})")),
-            Format::Floating(_) => Some(format!("Cobol.fromComp2({text})")),
+            Format::Floating(Floating::Long) => Some(format!("Cobol.fromComp2({text})")),
+            Format::Floating(Floating::HexadecimalShort) => Some(format!("HexFloat.fromComp1({text})")),
+            Format::Floating(Floating::HexadecimalLong) => Some(format!("HexFloat.fromComp2({text})")),
         }
     }
 
@@ -133,6 +140,7 @@ impl Format {
     pub fn constant(self, bytes: &[u8]) -> Option<String> {
         match self {
             Format::Fixed(n) => Some(constant(n.get(bytes).ok()?, field_type(&n, bytes.len())?.0)),
+            Format::Floating(f) if f.is_hexadecimal() => hexadecimal::constant(f, bytes),
             Format::Floating(f) => {
                 f.get(bytes).ok()?;
                 Some(match f {
@@ -148,7 +156,7 @@ impl Format {
     pub fn zero(self, size: usize) -> Option<String> {
         match self {
             Format::Fixed(n) => Some(constant(Decimal::ZERO, field_type(&n, size)?.0)),
-            Format::Floating(_) => Some("0".into()),
+            Format::Floating(f) => Some(if f.is_hexadecimal() { hexadecimal::ZERO } else { "0" }.into()),
         }
     }
 

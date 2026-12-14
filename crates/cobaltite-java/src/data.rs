@@ -340,7 +340,7 @@ impl<'a> Translator<'a> {
 
         self.fields.records = (0..p.items.len()).filter_map(|i| Some((i, *bases.get(&i)?))).collect();
         let mut classes = Scope::with(&[
-            "Cobol", "CobolFile", "KeyedFile", "CobolSort", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
+            "Cobol", "CobolFile", "KeyedFile", "CobolSort", "HexFloat", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
         ]);
         self.world.classes.iter().for_each(|c| drop(classes.add(c)));
         self.find_files(&used);

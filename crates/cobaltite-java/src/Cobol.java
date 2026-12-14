@@ -789,6 +789,18 @@ final class Cobol {
         return new BigDecimal(number.testBit(bits - 1) ? number.subtract(all) : number, decimals);
     }
 
+    /** The same for one without a sign. */
+    static BigDecimal lowestBytesUnsigned(BigDecimal value, int decimals, int size) {
+        BigInteger number = value.setScale(decimals, RoundingMode.DOWN).unscaledValue();
+        return new BigDecimal(number.mod(BigInteger.ONE.shiftLeft(8 * size)), decimals);
+    }
+
+    /** Whether a COMP-5 item has room for a number, of which it keeps the size if it has no sign. */
+    static boolean fitsBytes(BigDecimal value, int decimals, int size, boolean isSigned) {
+        BigInteger number = value.setScale(decimals, RoundingMode.DOWN).unscaledValue();
+        return isSigned ? number.bitLength() < 8 * size : number.abs().bitLength() <= 8 * size;
+    }
+
     /** Only the last digits before the decimal point, and the first ones after it, as they fit into a field. */
     static BigDecimal truncate(BigDecimal value, int digits, int decimals) {
         return value.setScale(decimals, RoundingMode.DOWN).remainder(BigDecimal.TEN.pow(digits));

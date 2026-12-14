@@ -21,6 +21,7 @@ mod comments;
 mod data;
 mod files;
 mod functions;
+mod hexadecimal;
 mod keyed;
 mod names;
 mod nest;
@@ -58,6 +59,9 @@ pub const KEYED_FILES: &str = include_str!("KeyedFile.java");
 /// The source of the class `CobolSort`, for SORT and MERGE.
 pub const SORT: &str = include_str!("CobolSort.java");
 
+/// The source of the class `HexFloat`, for floating point as IBM has it.
+pub const FLOATS: &str = include_str!("HexFloat.java");
+
 /// The names and sources of the classes which these ones need.
 pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
     let uses = |f: fn(&Class) -> bool| classes.iter().any(f);
@@ -66,6 +70,7 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
         (uses(|c| c.uses_files), "CobolFile", FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),
         (uses(|c| c.uses_sort), "CobolSort", SORT),
+        (uses(|c| c.uses_floats), "HexFloat", FLOATS),
     ];
     all.into_iter().filter(|a| a.0).map(|(_, name, source)| (name, source)).collect()
 }
@@ -84,6 +89,8 @@ pub struct Class {
     pub uses_keys: bool,
     /// Whether [`SORT`] is needed.
     pub uses_sort: bool,
+    /// Whether [`FLOATS`] is needed.
+    pub uses_floats: bool,
 }
 
 /// Makes a class from each program of some source files, which can call each
@@ -264,6 +271,10 @@ struct Translator<'a> {
     /// Its `BigDecimal` has as many decimals as it is computed with, see
     /// [`Translator::exact`].
     value_is_exact: bool,
+    /// What it stands for in floating point of IBM.
+    hexadecimal_value: Option<String>,
+    /// What is computed has ON SIZE ERROR, which matters for powers there.
+    is_checked: bool,
     /// The decimals which are needed of the next quotient, if it is the whole
     /// of what is stored and has more of them than that.
     quotient: Option<u32>,
@@ -324,6 +335,8 @@ impl<'a> Translator<'a> {
             value: None,
             value_decimals: None,
             value_is_exact: false,
+            hexadecimal_value: None,
+            is_checked: false,
             quotient: None,
             wraps: false,
             limit: None,
@@ -377,6 +390,7 @@ impl<'a> Translator<'a> {
         if !lines.is_empty() {
             lines.push(String::new());
         }
+        let uses_floats = uses("HexFloat");
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {} {{", self.class));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
@@ -388,6 +402,7 @@ impl<'a> Translator<'a> {
             uses_files: files.clone().next().is_some(),
             uses_keys: files.clone().any(|f| f.keyed.is_some()),
             uses_sort: files.clone().any(|f| f.is_for_sort),
+            uses_floats,
             notes,
             name: self.class,
         }

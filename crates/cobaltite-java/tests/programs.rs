@@ -429,8 +429,6 @@ fn what_is_refused() {
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";
     refused(table, "IF G = ZERO DISPLAY N.", "comparing a constant with a text of unknown length");
     refused(&table.replace("N PIC 9", "N PIC S9"), "DISPLAY G.", "whose length depends on an item with a sign");
-    refused("01 D COMP-2.", "MOVE 1 TO D.", "not supported in Java: D by the rule run.floating-point = \"hexadecimal\"");
-    refused(N, "IF N = 1.0E0 DISPLAY N.", "not supported in Java: a floating-point literal");
     refused("01 X PIC X(5) EXTERNAL.", "DISPLAY X.", "not supported in Java: EXTERNAL data");
     refused("01 T.\n 05 E PIC X OCCURS 3.", "SORT E ASCENDING.", "not supported in Java: SORT");
     let environment = |clauses: &str, data: &str| {
@@ -450,12 +448,13 @@ fn what_is_refused() {
     refused("01 X PIC X(5).\n01 N PIC 999.", "COMPUTE N = FUNCTION ORD(X).", "FUNCTION ORD of something");
     let table = "01 X PIC X(5).\n01 N PIC 999.\n01 T.\n 05 E PIC 9 OCCURS 3.";
     refused(table, "COMPUTE N = FUNCTION SUM(E(ALL)).", "not supported in Java: the subscript ALL");
-    refused(table, "COMPUTE N = FUNCTION PI.", "not supported in Java: FUNCTION PI");
-    refused(table, "COMPUTE N = 1 + FUNCTION SQRT(E(1)).", "not supported in Java: FUNCTION SQRT");
+    refused(table, "COMPUTE N = FUNCTION SQRT(FUNCTION SUM(E(ALL))).", "not supported in Java: the subscript ALL");
+    refused(table, "COMPUTE N = FUNCTION RANDOM.", "not supported in Java: FUNCTION RANDOM");
+    refused(table, "COMPUTE N = 1 + FUNCTION NUMVAL-F(X).", "not supported in Java: FUNCTION NUMVAL-F");
     refused(table, "COMPUTE N = FUNCTION TEST-NUMVAL(X).", "not supported in Java: FUNCTION TEST-NUMVAL");
     refused(table, "DISPLAY FUNCTION CONCATENATE(X 'a').", "not supported in Java: FUNCTION CONCATENATE");
     refused(table, "DISPLAY FUNCTION CHAR(N).", "not supported in Java: FUNCTION CHAR");
-    for exponent in ["N", "-N", "0.5"] {
+    for exponent in ["N", "-N"] {
         refused("01 N PIC 9 VALUE 2.", &format!("COMPUTE N = N ** {exponent}."), "not supported in Java: an exponent which is not an integer literal from 1 to 100");
     }
     let edited = "01 E PIC ZZ9 VALUE '  7'.\n01 F PIC Z9.\n01 N PIC 999.\n01 S PIC S99 VALUE 12.";

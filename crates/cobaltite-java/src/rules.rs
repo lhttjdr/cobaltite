@@ -29,6 +29,12 @@ pub(crate) fn has_floats(rules: &ir::Rules) -> bool {
     rules.has_binary_floats && rules.is_exact
 }
 
+/// Whether they are those of the mainframe, and expressions with one of them are
+/// computed in floating point.
+pub(crate) fn has_hexadecimal_floats(rules: &ir::Rules) -> bool {
+    !rules.has_binary_floats && !rules.is_exact
+}
+
 /// What a program has which is not translated by its rules.
 pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
     let mut out: Vec<Error> = Vec::new();
@@ -50,7 +56,7 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
         if matches!(&*place.kind, Kind::Number(n) if n.repr == Repr::WholeBinary) {
             add(&start, &place.name, "binary", "bytes");
         }
-        if matches!(&*place.kind, Kind::Floating(_)) && !has_floats(rules) {
+        if matches!(&*place.kind, Kind::Floating(_)) && !has_floats(rules) && !has_hexadecimal_floats(rules) {
             let value = if rules.has_binary_floats { "binary" } else { "hexadecimal" };
             add(&start, &place.name, "floating-point", value);
         }
