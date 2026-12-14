@@ -191,8 +191,28 @@ the same work file, and only the second one has a `COLLATING SEQUENCE`, cobc use
 A literal which goes on on the next line has all spaces up to column 72, also if the file does not
 have them because an editor has removed them. In the format VARIABLE it is column 250, as with cobc 3.2.
 `REPLACING` and `REPLACE` find the words of debugging lines as if the `D` were not there, by the manual of
-IBM, and for all other dialects but GnuCOBOL: for cobc 3.2 these lines are comments. Programs
-`WITH DEBUGGING MODE` are refused if they have any.
+IBM, and for all other dialects but GnuCOBOL: for cobc 3.2 these lines are comments. `cobaltite run`
+and `java` execute them if the program is `WITH DEBUGGING MODE`. With cobc that clause is also for all
+programs which come after it in the file.
+
+Sections with `USE FOR DEBUGGING` are only performed with `--debugging`, as with `COB_SET_DEBUG=1` for
+GnuCOBOL and the run-time option `DEBUG` for IBM. What `DEBUG-ITEM` has is the rule `debug-item`. The
+manual of IBM does not say how `DEBUG-LINE` has the line, nor how long `DEBUG-CONTENTS` is. We put the
+line there with zeros in front, and 30 characters are in `DEBUG-CONTENTS`. In these cases we do not do what
+cobc 3.2 does, as it must be a mistake:
+
+- `LENGTH OF DEBUG-ITEM` is always 86 with cobc, also if `DEBUG-CONTENTS` is longer for an item.
+- `DEBUG-SUB-1` to `DEBUG-SUB-3` and the qualifiers in `DEBUG-NAME` are there for the items in `PERFORM` as
+  well. cobc leaves them out, or has subscripts of an earlier statement. Where there are none, they
+  are spaces, which `DISPLAY` shows as such.
+- If a section performs a paragraph outside of the sections for debugging, `DEBUG-LINE` is still the line
+  of the statement itself the next time. With cobc it is one in that paragraph.
+- `ON SIZE ERROR` and other phrases go by the statement itself. With cobc an error in the section for debugging
+  counts for them.
+- The statements in an `INVALID KEY` phrase of `WRITE` and `DELETE` count as everywhere else.
+
+`DEBUG-SUB-1` and `DEBUG-CONTENTS` are taken after the statement. If it changes its own subscript so that this is
+not in the table any more, as `MOVE T (I) TO I` can, this ends the program with an error.
 
 Characters are in ASCII, also for IBM. So the order without a `COLLATING SEQUENCE` is that of ASCII,
 and numbers in an `ALPHABET` clause are those of ASCII characters.
@@ -361,6 +381,7 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | Names for devices in `SPECIAL-NAMES`, for `DISPLAY`, `ACCEPT` and `ADVANCING` | ✔ not `SYSPUNCH`. With `ADVANCING`, IBM has only `C01` for the next page and `CSP` for the same line here, as the others depend on the printer; for GnuCOBOL all of them go to the next page |
 | `CLASS` in `SPECIAL-NAMES` | ✔ characters are those of ASCII, and so are their numbers |
 | `READ PREVIOUS`, locks | ✘ |
+| Debugging lines, `USE FOR DEBUGGING`, `DEBUG-ITEM` | ✔ for IBM only for procedures, as in its manual. For GnuCOBOL also for items and files, but not where cobc leaves out an item: what `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, `CALL`, `INTO` and `ADD` or `SUBTRACT CORRESPONDING` change, unless it is `ALL REFERENCES`; and with that in `INTO`, `FROM`, `RELEASE`, the keys of `SORT`, and the phrases of `PERFORM` other than `UNTIL`. Nor for a part of an item, nor in other declaratives |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
 | Other declaratives, `GO TO` out of one, reports | ✘ |
 | `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input`. For IBM an item with more than 80 characters gets several lines, as records of 80 characters, except `FROM CONSOLE` |
@@ -402,10 +423,11 @@ is refused with the name of the rule, such as `run.arithmetic = "exact"`: see
 | `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together, and without recursion |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
+| Debugging lines of programs `WITH DEBUGGING MODE` | ✔ |
 | `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run` |
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
-| `ALTER`, `CLOSE` with more than the name of the file, declaratives, `OPTIONAL` files, switches, `CLASS`, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA`, `LINAGE`, `RECORD CONTAINS` with another length than the records have | ✘ |
+| `ALTER`, `CLOSE` with more than the name of the file, declaratives, `USE FOR DEBUGGING`, `OPTIONAL` files, switches, `CLASS`, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA`, `LINAGE`, `RECORD CONTAINS` with another length than the records have | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ `INSPECT` not with numbers which have a sign; for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE` |
 | `ABS`, `BYTE-LENGTH`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DAY-OF-INTEGER`, `FACTORIAL`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SUM`, `TRIM`, `UPPER-CASE` | ◐ `ORD` only of a single character, and no part of `TRIM` |
 | Other intrinsic functions, the subscript `ALL` | ✘ |

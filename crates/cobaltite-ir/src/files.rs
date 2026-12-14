@@ -445,6 +445,7 @@ impl Lowerer<'_> {
                 return error(s, "NO REWIND is only for INPUT and OUTPUT");
             }
             self.add(Operation::Open { file, mode, no_rewind }, s);
+            self.debug_file(file, s)?;
             let done = self.declare(file, s);
             self.declared(done, s);
         }
@@ -483,6 +484,7 @@ impl Lowerer<'_> {
                 _ => how,
             };
             self.add(Operation::Close { file, how }, s);
+            self.debug_file(file, s)?;
             let done = self.declare(file, s);
             self.declared(done, s);
         }
@@ -530,6 +532,7 @@ impl Lowerer<'_> {
         self.add(Operation::Read { file, by, handled: s.has_child(failed) }, s);
         let done = self.declare(file, s);
         self.got_record(file, into, s)?;
+        self.debug_read(file, s)?;
         self.either(s, failed, succeeded, context)?;
         self.declared(done, s);
         Ok(())
@@ -625,6 +628,7 @@ impl Lowerer<'_> {
         let file = self.file(&part(s, "fileName")?)?;
         self.keyed(file, s)?;
         self.add(Operation::Delete { file, handled: s.has_child("invalidKey") }, s);
+        self.debug_file(file, s)?;
         self.either_key(file, s, context)
     }
 
@@ -661,6 +665,7 @@ impl Lowerer<'_> {
             Relation::NotEqual => return unsupported(s),
         };
         self.add(Operation::Start { file, key, length, relation, handled: s.has_child("invalidKey") }, s);
+        self.debug_file(file, s)?;
         self.either_key(file, s, context)
     }
 
@@ -737,6 +742,7 @@ impl Lowerer<'_> {
             }
             f.organization = Organization::Print;
         }
+        self.debug_record(s)?;
         self.add(Operation::Write { file, record, advance, before: before == Some(true), handled }, s);
         if has_page {
             let done = self.declare(file, s);
@@ -759,6 +765,7 @@ impl Lowerer<'_> {
         }
         let (file, record) = self.record_of(s, from, false)?;
         let handled = self.handles_key(file, s)?;
+        self.debug_record(s)?;
         self.add(Operation::Rewrite { file, record, handled }, s);
         self.either_key(file, s, context)
     }

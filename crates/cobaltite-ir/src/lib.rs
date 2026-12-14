@@ -13,6 +13,7 @@
 mod calls;
 mod conditions;
 mod data;
+mod debugging;
 mod declaratives;
 mod environment;
 mod files;
@@ -350,6 +351,10 @@ pub enum End {
     Switch { on: Expression, targets: Vec<BlockId>, otherwise: BlockId },
     /// Goes to `first`, and to `then` from the end of the procedure `last`.
     Perform { first: BlockId, last: ProcedureId, then: BlockId },
+    /// USE FOR DEBUGGING: puts the occurrence numbers into these places, and goes to
+    /// `first`, and to `then` from the end of the section `last`. After that the
+    /// conditions about the last operation are what they were.
+    Debug { first: BlockId, last: ProcedureId, then: BlockId, subscripts: Vec<(Place, Expression)> },
     /// The end of a section or paragraph: back to where it was performed
     /// from, or on to what follows it.
     Return { procedure: ProcedureId, next: BlockId },
@@ -720,6 +725,9 @@ pub enum Condition {
     /// Whether the switch with this number is on, such as UPSI-0, or whether it
     /// is off.
     Switch(u8, bool),
+    /// Whether the switch for debugging is on, and no section for that is performed
+    /// in this program already.
+    Debugging,
     /// Whether the last [`Operation`] which can fail did so, in the way which
     /// the statement has a phrase for: a size error, an overflow, the end of
     /// the file, an invalid key, or the end of the page.

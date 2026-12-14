@@ -92,6 +92,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         strict: if settings.strict { Some(syntax_of(settings)?) } else { None },
         // Without strict mode it does not have to be known.
         dialect: syntax_of(settings).ok(),
+        executing: false,
     })
 }
 
@@ -206,11 +207,11 @@ impl Session {
         Ok(Parsed { result, retained: c.retained })
     }
 
-    /// Parses a file, without preparing anything to show it.
+    /// Parses a file which is to be executed, without preparing anything to show it.
     pub fn outcome(&mut self, path: &str, settings: &ParserSettings) -> Result<ParseOutcome, ApiError> {
         // Copybooks are read with the same encoding, which this sets.
         let text = read_source(path, settings)?;
-        let opts = options(path, &text, settings)?;
+        let opts = ParseOptions { executing: true, ..options(path, &text, settings)? };
         Ok(self.parser(settings)?.parse(&text, path, &opts, None))
     }
 

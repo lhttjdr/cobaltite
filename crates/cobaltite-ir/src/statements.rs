@@ -8,6 +8,7 @@ use cobaltite_semantics as sem;
 use sem::Definition;
 
 use crate::conditions::{and, or};
+use crate::debugging::Mention;
 use crate::environment::all_below;
 use crate::lower::Lowerer;
 use crate::operands::{Name, as_number, binary, decimals, has_floating, is_floating, shape, Value};
@@ -60,6 +61,9 @@ struct Varying {
     from: Expression,
     by: Expression,
     until: Condition,
+    /// For USE FOR DEBUGGING: the item, and those of the condition.
+    set: Vec<Mention>,
+    tested: Vec<Mention>,
     node: Rc<Tree>,
 }
 
@@ -97,7 +101,7 @@ impl Lowerer<'_> {
         all_below(division, "alterationClause", &mut alterations);
         for a in alterations {
             // If this is wrong the statement says so.
-            self.altered.extend(a.child_named("procedureName").and_then(|n| self.procedure(&n).ok()));
+            self.altered.extend(a.child_named("procedureName").and_then(|n| self.any_procedure(&n).ok()));
         }
         let declaratives = division.child_named("declaratives");
         if let Some(e) = declaratives.as_ref().and_then(|d| self.describe_declaratives(d).err()) {
@@ -108,10 +112,13 @@ impl Lowerer<'_> {
             // Nothing gets here but by a PERFORM, or after an error.
             let entry = std::mem::replace(&mut self.current, self.blocks.len());
             self.block();
+            self.is_declarative = true;
             self.contents(&declaratives, None);
+            self.is_declarative = false;
             self.blocks[self.current].end = End::Leave { or: None };
             self.current = entry;
         }
+        self.starts_program(division);
         self.contents(division, None);
         self.blocks[self.current].end = End::Leave { or: None };
     }
@@ -119,18 +126,39 @@ impl Lowerer<'_> {
     /// The sentences, paragraphs and sections which are in a node. All are in
     /// the order of the source, so control falls through them.
     fn contents(&mut self, node: &Rc<Tree>, procedure: Option<ProcedureId>) {
+        // The header, while there is nothing after it.
+        let mut header = procedure.map(|_| node);
+        let mut is_first = true;
         for c in nodes(node) {
             match c.name().unwrap_or_default() {
                 "header" | "paragraphName" | "sectionName" | "segmentNumber" | "declaratives" => {}
-                "sentence" => self.sentence(&c, procedure),
+                // Control goes past it, as if there was only the header.
+                "sentence" if c.descendant(&["statement", "useStatement"]).is_some() => {}
+                "sentence" => {
+                    (header, is_first) = (None, false);
+                    self.sentence(&c, procedure);
+                }
                 "paragraph" | "section" | "declarativeSection" => {
                     let Some(i) = self.program.procedures.iter().position(|p| Rc::ptr_eq(&p.node, &c)) else {
                         self.fail(unsupported::<()>(&c).unwrap_err());
                         continue;
                     };
+                    let is_for_debugging = self.debug_sections.contains(&i);
+                    if is_for_debugging && self.debugging.is_none() {
+                        // A comment.
+                        continue;
+                    }
+                    if !is_first || header.is_some() {
+                        self.falls_through(header, &c);
+                    }
+                    (header, is_first) = (None, false);
                     self.end(End::Jump(self.starts[i]), &c, self.starts[i]);
                     self.segment = self.segment_of(i);
+                    let outer = self.is_debugging;
+                    self.is_debugging |= is_for_debugging;
+                    self.debug_procedure(i, &c);
                     self.contents(&c, Some(i));
+                    self.is_debugging = outer;
                     self.end(End::Jump(self.ends[i]), &c, self.ends[i]);
                     let next = self.block();
                     self.end(End::Return { procedure: i, next }, &c, next);
@@ -169,6 +197,24 @@ impl Lowerer<'_> {
 
     fn statement(&mut self, node: &Rc<Tree>, context: Context) -> Result<()> {
         let s = only(node)?;
+        // See `may_be_altered`.
+        let is_altered = s.is_node_named("goToStatement") && !s.has_child("dependingOn") && context.procedure.is_some_and(|p| self.altered.contains(&p));
+        if !is_altered || self.rules.debugs_by_cause {
+            self.at_line(&s);
+        }
+        let mentions = self.mentioned(&s)?;
+        let outer = std::mem::replace(&mut self.mentions, mentions);
+        let done = self.lower_statement(&s, context).and_then(|_| self.debug_statement(&s));
+        self.mentions = outer;
+        done
+    }
+
+    /// Tells a section for debugging of the statement, if this was not done yet.
+    fn debug_statement(&mut self, s: &Rc<Tree>) -> Result<()> {
+        self.mentions.take().map_or(Ok(()), |m| self.debug_mentioned(m, s))
+    }
+
+    fn lower_statement(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         match s.name().unwrap_or_default() {
             "moveStatement" => self.move_statement(&s),
             "displayStatement" => self.display(&s, context),
@@ -720,6 +766,9 @@ impl Lowerer<'_> {
 
     /// What is done if the statement failed, and if not.
     fn phrases(&mut self, s: &Rc<Tree>, failed: &str, succeeded: &str, context: Context) {
+        if let Err(e) = self.debug_statement(s) {
+            self.fail(e);
+        }
         let body = |n: &str| s.child_named(n).and_then(|p| p.child_named("nestedStatements"));
         if s.has_child(failed) || s.has_child(succeeded) {
             self.branch(Condition::Failed, body(failed), body(succeeded), s, context);
@@ -814,7 +863,16 @@ impl Lowerer<'_> {
 
     // -- PERFORM and jumps ---------------------------------------------------
 
+    /// Those for debugging are only for each other.
     pub fn procedure(&self, node: &Rc<Tree>) -> Result<ProcedureId> {
+        let found = self.any_procedure(node)?;
+        match self.is_for_debugging(found) && !self.is_debugging {
+            true => error(node, format!("not supported: {} here, as it is in a section with USE FOR DEBUGGING", text_of(node))),
+            false => Ok(found),
+        }
+    }
+
+    fn any_procedure(&self, node: &Rc<Tree>) -> Result<ProcedureId> {
         match self.definition(&*part(node, "name")?)? {
             Some(Definition::Procedure(i)) => Ok(i),
             _ => error(node, format!("{} is not a section or paragraph", text_of(node))),
@@ -844,9 +902,15 @@ impl Lowerer<'_> {
         let again = self.block();
         let context = Context { inline: Some((after, again)), ..context };
         // What is done each time; it goes on with `again`.
+        let each_time = self.rules.debugs_by_cause;
         let round = |l: &mut Self| {
             if let (Some(&first), Some(&last)) = (names.first(), names.last()) {
+                if each_time {
+                    l.at_line(s);
+                    l.because("PERFORM LOOP", s);
+                }
                 l.end(End::Perform { first: l.starts[first], last, then: again }, s, again);
+                l.back_at(s);
             } else {
                 if let Some(body) = &body {
                     l.statements(body, context);
@@ -854,6 +918,10 @@ impl Lowerer<'_> {
                 l.end(End::Jump(again), s, again);
             }
         };
+        // With cobc a procedure which is performed again is told what was last.
+        if !names.is_empty() && !each_time {
+            self.because("PERFORM LOOP", s);
+        }
         let Some(phrase) = phrase else {
             round(self);
             self.end(End::Jump(after), s, after);
@@ -862,6 +930,7 @@ impl Lowerer<'_> {
         match phrase.name().unwrap_or_default() {
             "times" => {
                 let n = only(&phrase)?;
+                self.no_mentions(&n)?;
                 let times = as_number(self.value(&n)?, &n)?;
                 let left = self.counter("(times)", 18);
                 self.assign(left.clone(), times, s);
@@ -876,17 +945,34 @@ impl Lowerer<'_> {
             }
             "until" => {
                 let until = self.until(&phrase)?;
+                let tested = self.tested(&phrase)?;
                 let (test, start) = (self.block(), self.block());
                 self.end(End::Jump(if test_after { start } else { test }), s, test);
-                self.end(End::Branch { condition: until, yes: after, no: start }, &phrase, start);
+                self.test(until, &tested, after, start, &phrase, start)?;
                 round(self);
                 self.end(End::Jump(test), s, after);
             }
             _ => {
                 let all = self.varying(&phrase)?;
-                self.perform_varying(&all, test_after, after, &round, s);
+                self.perform_varying(&all, test_after, after, &round, s)?;
             }
         }
+        Ok(())
+    }
+
+    /// The end of a loop, or not. What is in the condition was looked at then, so a
+    /// section for debugging can be told.
+    fn test(&mut self, until: Condition, tested: &[Mention], yes: BlockId, no: BlockId, node: &Tree, next: BlockId) -> Result<()> {
+        if tested.is_empty() {
+            self.end(End::Branch { condition: until, yes, no }, node, next);
+            return Ok(());
+        }
+        let (is_done, is_not) = (self.block(), self.block());
+        self.end(End::Branch { condition: until, yes: is_done, no: is_not }, node, is_done);
+        self.debug_loop(tested, node)?;
+        self.end(End::Jump(yes), node, is_not);
+        self.debug_loop(tested, node)?;
+        self.end(End::Jump(no), node, next);
         Ok(())
     }
 
@@ -912,8 +998,14 @@ impl Lowerer<'_> {
                 as_number(self.value(&inner)?, &inner)
             };
             let by = if node.has_child("by") { value("by")? } else { Expression::Number(Decimal::new(1, 0)) };
-            let until = self.until(&part(&node, "until")?)?;
-            out.push(Varying { item, from: value("from")?, by, until, node });
+            let phrase = part(&node, "until")?;
+            let until = self.until(&phrase)?;
+            for n in node.child_named("from").iter().chain(&node.child_named("by")) {
+                self.no_mentions(n)?;
+            }
+            let mut set = self.mentions(&target)?;
+            set.retain(|m| m.counts());
+            out.push(Varying { item, from: value("from")?, by, until, set, tested: self.tested(&phrase)?, node });
         }
         Ok(out)
     }
@@ -925,20 +1017,24 @@ impl Lowerer<'_> {
         after: BlockId,
         round: &dyn Fn(&mut Self),
         s: &Rc<Tree>,
-    ) {
-        let reset = |l: &mut Self, v: &Varying| l.assign(v.item.clone(), v.from.clone(), &v.node);
+    ) -> Result<()> {
+        let reset = |l: &mut Self, v: &Varying| {
+            l.assign(v.item.clone(), v.from.clone(), &v.node);
+            l.debug_loop(&v.set, &v.node)
+        };
         let step = |l: &mut Self, v: &Varying| {
             let sum = binary(Operator::Add, Expression::Item(v.item.clone()), v.by.clone());
             l.assign(v.item.clone(), sum, &v.node);
+            l.debug_loop(&v.set, &v.node)
         };
         for v in all {
-            reset(self, v);
+            reset(self, v)?;
         }
         let start = self.block();
         let tests: Vec<BlockId> = all.iter().map(|_| self.block()).collect();
         let steps: Vec<BlockId> = all.iter().map(|_| self.block()).collect();
         let branch = |l: &mut Self, v: &Varying, yes, no, next| {
-            l.end(End::Branch { condition: v.until.clone(), yes, no }, &v.node, next);
+            l.test(v.until.clone(), &v.tested, yes, no, &v.node, next)
         };
         let last = all.len() - 1;
         if test_after {
@@ -949,10 +1045,10 @@ impl Lowerer<'_> {
             self.end(End::Jump(tests[last]), s, after);
             for (i, v) in all.iter().enumerate() {
                 self.current = tests[i];
-                branch(self, v, if i == 0 { after } else { tests[i - 1] }, steps[i], steps[i]);
-                step(self, v);
+                branch(self, v, if i == 0 { after } else { tests[i - 1] }, steps[i], steps[i])?;
+                step(self, v)?;
                 for inner in &all[i + 1..] {
-                    reset(self, inner);
+                    reset(self, inner)?;
                 }
                 self.end(End::Jump(start), &v.node, after);
             }
@@ -963,14 +1059,15 @@ impl Lowerer<'_> {
             for (i, v) in all.iter().enumerate() {
                 self.current = tests[i];
                 let done = if i == 0 { after } else { steps[i - 1] };
-                branch(self, v, done, if i == last { start } else { tests[i + 1] }, steps[i]);
-                step(self, v);
+                branch(self, v, done, if i == last { start } else { tests[i + 1] }, steps[i])?;
+                step(self, v)?;
                 for inner in &all[i + 1..] {
-                    reset(self, inner);
+                    reset(self, inner)?;
                 }
                 self.end(End::Jump(tests[i]), &v.node, after);
             }
         }
+        Ok(())
     }
 
     fn go_to(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
@@ -986,23 +1083,40 @@ impl Lowerer<'_> {
             (Some(on), [_, ..]) => {
                 let item = only(&on)?;
                 let on = as_number(self.value(&item)?, &item)?;
+                self.debug_statement(s)?;
+                self.because("", s);
                 let otherwise = self.block();
                 self.end(End::Switch { on, targets, otherwise }, s, otherwise);
             }
             (None, &[target]) => {
-                let end = altered.map_or(End::Jump(target), |paragraph| End::Altered { paragraph, otherwise: target });
-                self.leave(end, s);
+                if let Some(paragraph) = altered {
+                    self.may_be_altered(paragraph, s);
+                }
+                self.because("", s);
+                self.leave(End::Jump(target), s);
             }
             // It does nothing until it is altered.
             (None, []) if nodes(s).is_empty() => {
                 if let Some(paragraph) = altered {
-                    let otherwise = self.block();
-                    self.end(End::Altered { paragraph, otherwise }, s, otherwise);
+                    self.may_be_altered(paragraph, s);
                 }
             }
             _ => return unsupported(s),
         }
         Ok(())
+    }
+
+    /// Goes to where ALTER put a paragraph, if it did. cobc only takes note of the
+    /// GO TO if not.
+    fn may_be_altered(&mut self, paragraph: ProcedureId, s: &Rc<Tree>) {
+        let otherwise = self.block();
+        if self.rules.debugs_by_cause {
+            self.because("", s);
+        }
+        self.end(End::Altered { paragraph, otherwise }, s, otherwise);
+        if !self.rules.debugs_by_cause {
+            self.at_line(s);
+        }
     }
 
     fn alter(&mut self, s: &Rc<Tree>) -> Result<()> {
@@ -1019,6 +1133,7 @@ impl Lowerer<'_> {
                 return error(s, "not supported: GO TO into a section of the DECLARATIVES, or out of it");
             }
             self.add(Operation::Alter { paragraph, to: self.starts[to] }, s);
+            self.debug_alter(paragraph, to, s);
         }
         Ok(())
     }

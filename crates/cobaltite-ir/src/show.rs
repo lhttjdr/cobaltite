@@ -227,6 +227,10 @@ impl Display for End {
                 write!(f, "; else {otherwise}")
             }
             End::Perform { first, last, then } => write!(f, "perform {first} to the end of #{last}, then {then}"),
+            End::Debug { first, last, then, subscripts } => {
+                subscripts.iter().try_for_each(|(p, n)| write!(f, "{p} = {n}, "))?;
+                write!(f, "debug {first} to the end of #{last}, then {then}")
+            }
             End::Return { procedure, next } => write!(f, "return from #{procedure}, or go to {next}"),
             End::Declare { file, then, otherwise } => {
                 write!(f, "perform a declarative of {file}, then {then}; or go to {otherwise}")
@@ -371,6 +375,7 @@ impl Display for Condition {
             Condition::Class(p, c) => write!(f, "{p} is {c:?}"),
             Condition::Characters(p, all) => write!(f, "{p} has only {}", all.escape_ascii()),
             Condition::Switch(n, on) => write!(f, "switch {n} is {}", if *on { "on" } else { "off" }),
+            Condition::Debugging => write!(f, "debugging"),
             Condition::Failed => write!(f, "failed"),
             Condition::Succeeded => write!(f, "succeeded"),
             Condition::Sql(outcome) => write!(f, "sql {outcome:?}"),
