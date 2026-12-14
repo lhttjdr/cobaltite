@@ -33,6 +33,8 @@ pub struct Description {
     pub(crate) communication: Option<Messages>,
     /// What switches are at first; those after them are off.
     pub(crate) switches: Option<Vec<bool>>,
+    /// The switch for USE FOR DEBUGGING.
+    pub(crate) debugging: Option<bool>,
     /// The paths of files, by what is after ASSIGN.
     pub(crate) files: BTreeMap<String, PathBuf>,
     /// Others are found as without a description.
@@ -268,6 +270,7 @@ impl Description {
             tick: 0,
             communication: None,
             switches: None,
+            debugging: None,
             files: BTreeMap::new(),
             has_other_files: false,
             parm: None,
@@ -339,6 +342,7 @@ impl Description {
                 let switches = switches(&text(key, item)?).map_err(|e| (format!("switches: {e}"), item.span()))?;
                 self.switches = Some(switches);
             }
+            "debugging" => self.debugging = Some(yes_or_no(key, item)?),
             "files" => {
                 for (name, path) in table(key, item)?.iter() {
                     self.files.insert(name.to_string(), folder.join(text(&format!("files.{name}"), path)?));

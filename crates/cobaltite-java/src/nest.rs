@@ -216,7 +216,7 @@ fn for_each_place(p: &mut ir::Program, f: Change) {
                 arguments.iter_mut().for_each(|a| place(&mut a.place, f));
             }
             End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } => {}
-            End::Leave { .. } | End::Stop => {}
+            End::Leave { .. } | End::Stop | End::Debug { .. } => {}
         }
     }
 }
@@ -380,6 +380,6 @@ fn condition(c: &mut Condition, f: Change) {
             operand(b, f);
         }
         Condition::Class(p, _) | Condition::Characters(p, _) => place(p, f),
-        Condition::Always(_) | Condition::Switch(..) | Condition::Failed | Condition::Succeeded | Condition::Sql(_) => {}
+        Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) => {}
     }
 }

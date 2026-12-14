@@ -51,7 +51,7 @@ fn outcome(source: &str, mcs: Option<&mut Local>, described: Option<&mut Describ
     let mut out = Vec::new();
     let now = || cobaltite_runtime::functions::Now { hour: 7, ..cobaltite_interp::now() };
     let mcs = mcs.map(|m| m as &mut dyn Control);
-    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), mcs, described };
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), debugging: true, mcs, described };
     let result = run_in(&programs, world);
     let mut text = String::from_utf8(out).unwrap();
     match result {
@@ -173,6 +173,36 @@ fn what_is_refused() {
     refused(&twice, "PURGE B.", "only one CD of a program can have INITIAL");
     let text = program(IN, "ACCEPT I COUNT.");
     assert_eq!(outcome(&text, None, None), "I needs a message control system: --mcs, or `communication` in the description of the input");
+}
+
+/// What cobc 3.2 does not do, though it accepts it.
+#[test]
+fn sections_for_debugging() {
+    let source = |on: &str, data: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X WITH DEBUGGING MODE.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(8).\n{data}COMMUNICATION SECTION.\n{IN}{OUT}PROCEDURE DIVISION.\nDECLARATIVES.\n\
+             DS SECTION. USE FOR DEBUGGING ON {on}.\nDP. DISPLAY '<' DEBUG-NAME (1:1) DEBUG-CONTENTS (1:14) '>'.\nEND DECLARATIVES.\nM SECTION.\n{procedure}\n"
+        )
+    };
+    let data = "01 XS PIC X.\n";
+    let run = |on: &str, procedure: &str| {
+        let mut mcs = local(None);
+        mcs.put(queue("B"), "T", vec![b"ONE".to_vec()], false).unwrap();
+        outcome(&source(on, data, procedure), Some(&mut mcs), None).replace('\n', "")
+    };
+    let receive = "RECEIVE I MESSAGE INTO X NO DATA DISPLAY 'NONE' WITH DATA DISPLAY 'DATA' END-RECEIVE.";
+    // What RECEIVE puts there can be seen. With NO DATA there is nothing to tell.
+    assert_eq!(run("I", &format!("MOVE 'Q' TO IQ. {receive} {receive}")), "<IQ           B >DATANONE");
+    assert_eq!(run("I", "MOVE 'Q' TO IQ. ACCEPT I MESSAGE COUNT. DISABLE INPUT I WITH KEY 'KEY'."), "<IQ             ><IQ             >");
+    let send = "MOVE 1 TO OCNT. MOVE 3 TO OLEN. MOVE 'BACK' TO ODEST (1). SEND O FROM X. PURGE O. SEND O FROM X WITH EMI.";
+    assert_eq!(run("O", send), "<O00010003000BAC><O00010003000BAC><O00010003000BAC>");
+    // Only those which are named.
+    assert_eq!(run("I", send), "");
+    assert_eq!(run("O I", "MOVE 'Q' TO IQ. ACCEPT I MESSAGE COUNT. MOVE 0 TO OCNT OLEN. PURGE O."), "<IQ             ><O0000000030    >");
+    let errors = |on: &str, procedure: &str| lowered(&source(on, "", procedure), Dialect::GnuCobol).map(|_| ()).unwrap_err().join("\n");
+    assert!(errors("X", receive).contains("not supported: X here, as there is USE FOR DEBUGGING for it"));
+    assert!(errors("I I", receive).contains("there are several USE FOR DEBUGGING for I"));
 }
 
 #[test]

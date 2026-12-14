@@ -5,7 +5,7 @@ use std::path::Path;
 use std::rc::Rc;
 
 use cobaltite_cobol::sources::{
-    CompilerDirectives, ContinuationOfLines, DebuggingLines, InlineComments, ProgramArea, Replacing,
+    CompilerDirectives, ContinuationOfLines, DebuggingLines, DebuggingMode, InlineComments, ProgramArea, Replacing,
 };
 use cobaltite_cobol::{column_rule, CobolProject};
 use cobaltite_core::data::ColumnRule;
@@ -23,6 +23,7 @@ use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
 /// \[`CopyInclude` -> `SqlInclude`\] -> `ContinuationOfLines`
 /// -> \[`Replacing` -> `Replace` -> `Replacing`\]
 ///
+/// With `executing` there is a `DebuggingMode` after `InlineComments`.
 /// Before each `Replacing` comes `DebuggingLines`, if the dialect wants that.
 /// (Java did the first replacing before the continuations, and so replaced parts
 /// of words which are continued on the next line.)
@@ -38,6 +39,7 @@ pub fn cobol_tokens(
     project: &Rc<dyn CobolProject>,
     grammars: &Rc<Grammars>,
     dialect: Option<Dialect>,
+    executing: bool,
 ) -> Box<dyn Source> {
     let mut input_stack = StackOfSources::new();
     let splitter = match file {
@@ -56,20 +58,21 @@ pub fn cobol_tokens(
 
     // Program text into tokens, then inline comments.
     let tokens = TokenSeparator::new(Box::new(area));
-    let comments = InlineComments::new(Box::new(tokens));
+    let comments: Box<dyn Source> = Box::new(InlineComments::new(Box::new(tokens)));
+    let comments = if executing { Box::new(DebuggingMode::new(comments)) } else { comments };
 
     let preprocessing = project.is_preprocessing(file);
     let grammar = cobaltite_grammars::COBOL;
 
     if !preprocessing {
-        return Box::new(ContinuationOfLines::new(Box::new(comments)));
+        return Box::new(ContinuationOfLines::new(comments));
     }
 
     let debugging_lines = dialect.is_none_or(|d| d.replaces_in_debugging_lines());
     let replacing = |source: Box<dyn Source>| {
         Replacing::new(if debugging_lines { Box::new(DebuggingLines::new(source)) } else { source })
     };
-    let copy = CopyInclude::new(Box::new(comments), grammars.clone(), grammar, project.clone(), debugging_lines);
+    let copy = CopyInclude::new(comments, grammars.clone(), grammar, project.clone(), debugging_lines);
     let sql = SqlInclude::new(Box::new(copy), grammars.clone(), grammar, project.clone());
     let continuations = ContinuationOfLines::new(Box::new(sql));
     let replaced = replacing(Box::new(continuations));

@@ -180,8 +180,12 @@ impl Lowerer<'_> {
         if self.declarative_of(Some(first)).or(self.declarative_of(Some(last))).is_some() {
             return error(&phrase, "not supported: a section of the DECLARATIVES here");
         }
+        let verb = if s.is_node_named("mergeStatement") { "MERGE" } else { "SORT" };
+        self.back_at(s);
+        self.because(&format!("{verb} {}", if phrase.is_node_named("input") { "INPUT" } else { "OUTPUT" }), s);
         let then = self.block();
         self.end(End::Perform { first: self.starts[first], last, then }, s, then);
+        self.back_at(s);
         Ok(())
     }
 

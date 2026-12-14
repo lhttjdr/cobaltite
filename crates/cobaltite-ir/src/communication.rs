@@ -140,6 +140,18 @@ impl Lowerer<'_> {
         item.parent.is_some_and(|p| p == area || self.program.items[p].parent == Some(area))
     }
 
+    /// The place of a CD in `communications`. `None` if the name is for something
+    /// else.
+    pub fn described_communication(&self, other: usize, name: &Rc<Tree>) -> Result<Option<usize>> {
+        let Some(area) = self.program.communication_area(other) else { return Ok(None) };
+        let at = self.record_at(area).and_then(|(_, start)| self.communications.iter().position(|c| c.area.address == start));
+        match at {
+            Some(at) => Ok(Some(at)),
+            // What is wrong with it was told there.
+            None => error(name, format!("the description of {} is not usable", upper(name))),
+        }
+    }
+
     /// The CD which a statement names, if it is for what the statement does.
     fn communication(&self, name: &Rc<Tree>, fits: impl Fn(Direction) -> bool, needed: &str) -> Result<usize> {
         if !self.rules.has_communication {
@@ -151,14 +163,7 @@ impl Lowerer<'_> {
         if program != self.id {
             return error(name, format!("not supported: {}, which belongs to another program", upper(name)));
         }
-        let area = self.program.communication_area(i);
-        let at = area.and_then(|a| {
-            let start = self.record_at(a)?.1;
-            self.communications.iter().position(|c| c.area.address == start)
-        });
-        match at {
-            // What is wrong with it was told there.
-            None if area.is_some() => error(name, format!("the description of {} is not usable", upper(name))),
+        match self.described_communication(i, name)? {
             None => error(name, format!("{} is not a CD", upper(name))),
             Some(c) if !fits(self.communications[c].direction) => error(name, format!("{} is not a CD for {needed}", upper(name))),
             Some(c) => Ok(c),
@@ -173,6 +178,7 @@ impl Lowerer<'_> {
         }
         let cd = self.communication(&name.node, |d| d == Direction::Input, "INPUT")?;
         self.add(Operation::MessageCount { cd }, s);
+        self.debug_communication(cd, false, s);
         Ok(())
     }
 
@@ -208,6 +214,7 @@ impl Lowerer<'_> {
             let place = self.changed(&into)?;
             let into = self.with_characters(&into, place)?;
             self.add(Operation::Receive { cd: *cd, into, segment, waits: !s.has_child("noData") }, s);
+            self.debug_communication(*cd, true, s);
         }
         self.phrases(s, "noData", "withData", context);
         cd.map(|_| ())
@@ -263,6 +270,7 @@ impl Lowerer<'_> {
             return error(s, "SEND needs FROM, or WITH and what ends here");
         }
         self.add(Operation::Send { cd, from, end: end.unwrap_or(Ending::Nothing), advance, before: before == Some(true), replacing }, s);
+        self.debug_communication(cd, false, s);
         Ok(())
     }
 
@@ -270,6 +278,7 @@ impl Lowerer<'_> {
         let name = crate::syntax::only(s)?;
         let cd = self.communication(&name, |d| d != Direction::Input, "OUTPUT or I-O")?;
         self.add(Operation::Purge { cd }, s);
+        self.debug_communication(cd, false, s);
         Ok(())
     }
 
@@ -304,6 +313,7 @@ impl Lowerer<'_> {
             _ => return error(&key, "a key must have characters"),
         };
         self.add(Operation::SwitchPaths { cd, on, paths, key }, s);
+        self.debug_communication(cd, false, s);
         Ok(())
     }
 }

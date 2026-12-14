@@ -369,7 +369,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 42 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 43 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -412,7 +412,7 @@ EBCDIC. GnuCOBOL is the test: the file made with it must be the same as the buil
 one. Whether results may be published depends on the licence of the compiler.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 41 of the 42 rules in `run` (not `communication`), and the third, for moves
+compilers have. So is the second, for 42 of the 43 rules in `run` (not `communication`), and the third, for moves
 and comparisons:
 
 ```
@@ -438,6 +438,8 @@ The programs from `PROBE13` on are for `run`, with one rule each:
   too, so keep what it displayed before.
 - If the compiler does neither of what we know, the rule is `"unknown"` in the file, and
   `cobaltite run` refuses to execute programs with it.
+- `PROBE56`, for `debug-item`, needs the switch for debugging when it is executed: `COB_SET_DEBUG=1`
+  for GnuCOBOL, the run-time option `DEBUG` for IBM. Otherwise it displays `NOT MEASURED`.
 - For `max-digits`, only 18, 31 and 38 are tried.
 - `PROBE32`, for `accept`, reads one line of input, which has to be `5`.
 - `PROBE33` to `PROBE44` are for `run.files` and for `SORT` with files. They make the files

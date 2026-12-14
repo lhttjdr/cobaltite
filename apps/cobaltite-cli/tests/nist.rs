@@ -254,7 +254,8 @@ impl Suite {
             }
         }
         let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
-        match described.exists() {
+        let is_described = described.exists();
+        match is_described {
             true => command.arg("run").arg("--input").arg(described),
             // The first switch of the suite has to be on, and the second one off.
             false => command.args(["run", "--switches", if self.dialect == "IBM" { "10" } else { "010" }]),
@@ -264,6 +265,8 @@ impl Suite {
             .arg(&self.sources)
             .arg(source(program))
             .args(self.called[program].iter().map(|p| source(p)))
+            // DB102A is the one for when this is switched off. A description has it itself.
+            .args((program.starts_with("DB") && program != "DB102A" && !is_described).then_some("--debugging"))
             .current_dir(folder)
             .stdin(input)
             .stdout(File::create(file(program, "out")).unwrap())

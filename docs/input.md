@@ -14,6 +14,7 @@ name = "a customer with one order"    # for reports; else the path of this file
 accept = ["4711", "Y"]                # one for each ACCEPT
 now = 2024-12-31T08:30:00+01:00       # stays the same while the program runs
 switches = "101"                      # UPSI-0 and UPSI-2 are on
+debugging = false                     # no USE FOR DEBUGGING
 
 [files]                               # by the name after ASSIGN, from the folder of this file
 CUSTIN = "data/customers.dat"
@@ -44,6 +45,7 @@ reported, as it can be a mistake.
 | `now` | asking for the date or time is an error | a date and time with the difference to Greenwich, or `"computer"` |
 | `tick` | the time stays the same | how many seconds pass each time that the program asks for the date or time, for programs which wait by that; only with a date and time as `now` |
 | `switches` | testing a switch is an error, unless the program has set it | a text with 0 or 1 for each, from `UPSI-0` or `SWITCH-0` on; those after it are off |
+| `debugging` | it is an error as soon as a section with `USE FOR DEBUGGING` could be performed | `true` or `false`: whether it is, as with `COB_SET_DEBUG` for GnuCOBOL and the run-time option `DEBUG` for IBM |
 | `files` | opening a file which is not in it is an error | the paths |
 | `other-files` | | `"environment"`: files which are not in `files` are found as without a description |
 | `parm` | | the text of `PARM` in the job control. The program gets its length in two bytes, and then the text |

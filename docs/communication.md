@@ -146,6 +146,7 @@ The standard leaves much to the implementor, and that manual does not tell every
 | A destination is disabled | `STATUS KEY` 10, and the messages wait until it is enabled |
 | Limits | 9999 characters for one `RECEIVE` or `SEND`, 1 MiB and 100000 segments for a message, and `capacity`; then the `STATUS KEY` is 65 |
 | `ADVANCING` | 0 to 9999 lines; another number ends the program with an error |
+| `USE FOR DEBUGGING ON` a `CD` | the section is performed after each statement with the `CD`, but not after a `RECEIVE` which goes on with `NO DATA`. `DEBUG-CONTENTS` is the area of the `CD` after the statement (DB205A expects that) |
 
 The first record after a `CD` can have `VALUE`s. The description of a `CD FOR OUTPUT` with a `DESTINATION TABLE` has 10
 characters and 13 for each destination, and a record with another length is an error.
@@ -161,5 +162,4 @@ in the next one. Text on a line which has some already is written over it, and s
 
 - An MCS which starts programs when a message arrives. `--started-by` only tells the program that it was started so.
 - The translation to Java refuses programs with a `CD`.
-- `USE FOR DEBUGGING ON` a `CD`.
 - The `CD` of a program which contains another one cannot be used in that.

@@ -46,6 +46,9 @@ pub struct ParserConfig {
     pub strict: Option<Dialect>,
     /// The dialect of the sources. What its words mean is up to [`Dialect::names`].
     pub dialect: Option<Dialect>,
+    /// The program is to be executed: WITH DEBUGGING MODE its debugging lines are
+    /// program text. Otherwise they are always comments, as they were in Java.
+    pub executing: bool,
 }
 
 impl Default for ParserConfig {
@@ -61,6 +64,7 @@ impl Default for ParserConfig {
             keep_tokens: false,
             strict: None,
             dialect: None,
+            executing: false,
         }
     }
 }
@@ -249,6 +253,7 @@ pub struct CobolParser {
     keep_tokens: bool,
     strict: Option<Dialect>,
     dialect: Option<Dialect>,
+    executing: bool,
 }
 
 impl CobolParser {
@@ -277,12 +282,13 @@ impl CobolParser {
             keep_tokens: config.keep_tokens,
             strict: config.strict,
             dialect: config.dialect,
+            executing: config.executing,
         })
     }
 
     /// A parser for any project, building trees but not keeping tokens.
     pub fn with_project(project: Box<dyn CobolProject>, grammars: Rc<Grammars>) -> CobolParser {
-        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None, dialect: None }
+        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None, dialect: None, executing: false }
     }
 
     pub fn set_build_trees(&mut self, on: bool) {
@@ -358,7 +364,7 @@ impl CobolParser {
         let grammars = &*self.grammars;
         let cobol = grammars.grammar_id(cobaltite_grammars::COBOL).expect("the COBOL grammar");
 
-        let source = Box::new(LOCCount::new(cobol_tokens(file, text, &self.project, &self.grammars, self.dialect)));
+        let source = Box::new(LOCCount::new(cobol_tokens(file, text, &self.project, &self.grammars, self.dialect, self.executing)));
         let mut parse = Parse::new(grammars, source).with_units(&cobaltite_grammars::units(grammars));
         if let Some(dialect) = self.dialect {
             parse = parse.with_names(|source| dialect.names(grammars, source));

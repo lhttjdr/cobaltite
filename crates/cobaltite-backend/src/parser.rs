@@ -10,7 +10,7 @@
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, InlineComments, LOCCount, ProgramArea};
+use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, DebuggingMode, InlineComments, LOCCount, ProgramArea};
 use cobaltite_cobol::files::CobolFiles;
 use cobaltite_cobol::{column_rule, SourceFormat, TabStops};
 use cobaltite_core::data::{Data, Position, TokenRef};
@@ -42,6 +42,8 @@ pub struct ParseOptions {
     pub strict: Option<Dialect>,
     /// The dialect of the file, see [`Dialect::names`].
     pub dialect: Option<Dialect>,
+    /// See [`cobaltite_parser::ParserConfig::executing`].
+    pub executing: bool,
 }
 
 /// Lines of code, as counted by `LOCCount`.
@@ -100,8 +102,9 @@ impl GrammarParser {
         );
         let area = ProgramArea::new(Box::new(directives), opts.tab_length, opts.tab_stops.clone());
         let tokens = TokenSeparator::new(Box::new(area));
-        let comments = InlineComments::new(Box::new(tokens));
-        let continued = ContinuationOfLines::new(Box::new(comments));
+        let comments: Box<dyn Source> = Box::new(InlineComments::new(Box::new(tokens)));
+        let comments = if opts.executing { Box::new(DebuggingMode::new(comments)) } else { comments };
+        let continued = ContinuationOfLines::new(comments);
         Box::new(LOCCount::new(Box::new(continued)))
     }
 }
@@ -236,6 +239,7 @@ impl Parser for PreprocessingParser {
             keep_tokens: true,
             strict: opts.strict,
             dialect: opts.dialect,
+            executing: opts.executing,
             ..Default::default()
         };
         let parser = match cobaltite_parser::CobolParser::with_grammars(config, self.grammars.clone()) {

@@ -196,6 +196,9 @@ Options for run and sql:
                                    the program was started for, such as
                                    ORDERS/EAST, for a CD with INITIAL.
   --started-by-terminal <name>     The same for a CD with INITIAL I-O.
+  --debugging                      For run: the switch for USE FOR DEBUGGING is
+                                   on, as with COB_SET_DEBUG=1 for GnuCOBOL and
+                                   the run-time option DEBUG for IBM.
   --all                            For sql: also print every SQL statement which
                                    was executed, with the values of its host
                                    variables.
@@ -240,6 +243,8 @@ struct Options {
     /// The message control system, and what the program was started for.
     mcs: Option<String>,
     started: Option<cobaltite_mcs::Started>,
+    /// The switch for USE FOR DEBUGGING.
+    debugging: bool,
     /// Print all statements.
     all: bool,
     /// The folder of the project whose settings are for the sources.
@@ -277,6 +282,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         switches: None,
         mcs: None,
         started: None,
+        debugging: false,
         all: false,
         project: None,
         words: Default::default(),
@@ -377,6 +383,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 o.started = Some(cobaltite_mcs::Started::Queue(run::names(&names).map_err(|e| format!("{a}: {e}"))?));
             }
             "--started-by-terminal" => o.started = Some(cobaltite_mcs::Started::Terminal(value(&mut i, a)?)),
+            "--debugging" => o.debugging = true,
             "--all" => o.all = true,
             "--project" => o.project = Some(PathBuf::from(value(&mut i, a)?)),
             "--rules" => rules.extend(value(&mut i, a)?.split(',').map(|r| r.trim().to_string())),
@@ -410,7 +417,17 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
 }
 
 fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
+    parser_for(o, keep_tokens, false)
+}
+
+/// For programs which are to be executed, see [`ParserConfig::executing`].
+fn executing_parser(o: &Options) -> Result<CobolParser, String> {
+    parser_for(o, false, true)
+}
+
+fn parser_for(o: &Options, keep_tokens: bool, executing: bool) -> Result<CobolParser, String> {
     let mut config = o.config.clone();
+    config.executing = executing;
     config.keep_tokens = keep_tokens;
     config.strict = o.strict.then_some(o.syntax);
     config.dialect = Some(o.syntax);

@@ -28,6 +28,7 @@ ord-and-char = "native"
 # cobc 3.2 accepts it, but what it makes of it does nothing. So this is not what it
 # does, but what the COBOL 85 standard says.
 communication = "standard"
+debug-item = "last-statement"
 
 [run.files]
 assigned-name = "item-or-name"

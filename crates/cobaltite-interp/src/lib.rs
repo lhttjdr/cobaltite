@@ -70,6 +70,9 @@ pub struct World<'a> {
     /// What the statements of the communication module are for. Programs which
     /// have a CD need one.
     pub mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
+    /// The switch for USE FOR DEBUGGING: COB_SET_DEBUG of GnuCOBOL, and DEBUG of IBM. A
+    /// description has its own.
+    pub debugging: bool,
     /// With this, `input` and `now` are only for what it leaves to them.
     pub described: Option<&'a mut Described>,
 }
@@ -92,14 +95,14 @@ pub fn now() -> Now {
 
 /// Executes the first program, without any input. See [`run_in`].
 pub fn run(programs: &[Program], out: &mut dyn Write, errors: &mut dyn Write) -> Result<i32, Failure> {
-    run_in(programs, World { input: &mut io::empty(), out, errors, now: &now, switches: Vec::new(), mcs: None, described: None })
+    run_in(programs, World { input: &mut io::empty(), out, errors, now: &now, switches: Vec::new(), debugging: false, mcs: None, described: None })
 }
 
 /// Executes the first program, which can call the others. Gives the
 /// RETURN-CODE. With EXEC SQL in one of them nothing is executed without a
 /// description.
 pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
-    let World { input, out, errors, now, switches, mcs, described } = world;
+    let World { input, out, errors, now, switches, debugging, mcs, described } = world;
     // It does not have to live as long as the world lets it.
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     if mcs.is_none() {
@@ -123,8 +126,9 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
-    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), mcs, terminals: HashMap::new() };
+    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), mcs, terminals: HashMap::new() };
     m.set_switches(switches);
+    m.set_debugging(debugging);
     m.started = m.time_now().ok();
     m.load(0).map_err(|p| p.at(0, &Position::default()))?;
     m.main_parameters()?;
@@ -142,6 +146,8 @@ struct Performed {
     by: BlockId,
     last: ProcedureId,
     then: BlockId,
+    /// It is a section for debugging: what the last operation came to before it.
+    debugs: Option<(Outcome, Option<usize>)>,
 }
 
 /// A program which was called at least once.
@@ -202,6 +208,10 @@ struct Machine<'a> {
     now: &'a dyn Fn() -> Now,
     /// `None` if nothing tells what one is.
     switches: [Option<bool>; LAST_SWITCH as usize + 1],
+    /// `None` if nothing tells it.
+    debugging: Option<bool>,
+    /// Control just came back from a section for debugging.
+    is_back: bool,
     described: Option<&'a mut Described>,
     /// `None` if the description does not tell the time.
     started: Option<Now>,
@@ -262,7 +272,7 @@ impl<'a> Machine<'a> {
             }
             match self.next(at, &block.end).map_err(|p| p.at(id, &block.end_position))? {
                 Some(next) => {
-                    if self.current.program == id {
+                    if self.current.program == id && !std::mem::take(&mut self.is_back) {
                         self.renew_segment(block.segment, next);
                     }
                     at = next;
@@ -416,6 +426,14 @@ impl<'a> Machine<'a> {
         Ok(String::from_utf8_lossy(&bytes).trim_matches([' ', '\0']).to_string())
     }
 
+    /// Whether a section for debugging is to be performed: not for what one does
+    /// itself.
+    fn debugs(&self) -> Result1<bool> {
+        let program = self.current.program;
+        let mut frames = self.callers.iter().chain([&self.current]).filter(|f| f.program == program);
+        Ok(self.is_debugging()? && !frames.any(|f| f.performs.iter().any(|p| p.debugs.is_some())))
+    }
+
     fn is_active(&self, id: usize) -> bool {
         self.current.program == id || self.callers.iter().any(|f| f.program == id)
     }
@@ -506,11 +524,26 @@ impl<'a> Machine<'a> {
                 if let Some(i) = self.current.performs.iter().position(|p| p.by == at) {
                     self.current.performs.truncate(i);
                 }
-                self.current.performs.push(Performed { by: at, last, then });
+                self.current.performs.push(Performed { by: at, last, then, debugs: None });
+                first
+            }
+            End::Debug { first, last, then, ref subscripts } => {
+                let debugs = Some((self.outcome, self.declared.take()));
+                for (to, n) in subscripts {
+                    let n = self.evaluate(n)?;
+                    self.put(to, n, false, false)?;
+                }
+                self.current.performs.push(Performed { by: at, last, then, debugs });
                 first
             }
             End::Return { procedure, next } => match self.current.performs.pop_if(|p| p.last == procedure) {
-                Some(p) => p.then,
+                Some(p) => {
+                    if let Some(before) = p.debugs {
+                        (self.outcome, self.declared) = before;
+                        self.is_back = true;
+                    }
+                    p.then
+                }
                 None if self.current.declarative == Some(procedure) => {
                     let needed_by = self.callers.pop().expect("the program which had the error");
                     std::mem::replace(&mut self.current, needed_by).then
@@ -528,7 +561,7 @@ impl<'a> Machine<'a> {
                         return Err(Problem::Text(format!("the declarative {name} is needed again before it has come to its end")));
                     }
                     if outer == 0 {
-                        self.current.performs.push(Performed { by: at, last, then });
+                        self.current.performs.push(Performed { by: at, last, then, debugs: None });
                         return Ok(Some(first));
                     }
                     let (base, _) = self.area_of(Area::Outer(outer))?;
@@ -980,6 +1013,7 @@ impl<'a> Machine<'a> {
             Condition::Class(p, class) => class_test(&p.kind, &self.memory[self.range(p)?], *class),
             Condition::Characters(p, all) => self.memory[self.range(p)?].iter().all(|b| all.contains(b)),
             Condition::Switch(number, on) => self.switch(*number)? == *on,
+            Condition::Debugging => self.debugs()?,
             Condition::Failed => self.outcome == Outcome::Failed,
             Condition::Succeeded => self.outcome == Outcome::Succeeded,
             Condition::Sql(outcome) => self.sql.outcome == Some(*outcome),
