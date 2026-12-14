@@ -83,6 +83,17 @@ pub type ItemId = usize;
 #[derive(Debug, Default)]
 pub struct Model {
     pub programs: Vec<Program>,
+    /// What the preprocessor of HiRDB adds to each of them.
+    pub sqlca: AddedSqlca,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AddedSqlca {
+    #[default]
+    None,
+    /// With addresses of 32 bits, and of 64 bits or of a size which is not known.
+    ThirtyTwo,
+    SixtyFour,
 }
 
 #[derive(Debug)]

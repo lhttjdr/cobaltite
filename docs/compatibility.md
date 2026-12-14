@@ -547,7 +547,9 @@ not supported. What a program sets is only for itself, and for finding its files
 | `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
 | `EXTERNAL` files | ✔ if all programs describe them in the same way, and the items with their names, keys and lengths are `EXTERNAL` as well |
 | `EXEC SQL`, also `PREPARE`, `EXECUTE` and cursors | ◐ only with `--input`, which has [what it gives](input.md#sql) |
-| `SQLDA`, `DESCRIBE`, `FETCH` of several rows or not of the next one, tables as host variables | ✘ |
+| `FETCH` of several rows or not of the next one, `INSERT`, `UPDATE`, `DELETE` of several rows, tables as host variables | ◐ [with `--input`](input.md#several-rows-and-not-the-next-one) |
+| `DESCRIBE`, `PREPARE ... INTO` | ◐ for the `SQLDA` of Db2, without `INPUT` and labels |
+| `OPEN`, `FETCH`, `EXECUTE` with a descriptor, result sets of procedures | ✘ |
 | `EXEC CICS`, `EXEC DLI` | ✘ |
 | `XML` and `JSON` statements, object-oriented COBOL | ✘ |
 

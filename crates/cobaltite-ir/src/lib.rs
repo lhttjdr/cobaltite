@@ -52,7 +52,7 @@ pub use cobaltite_rules::Surroundings;
 pub use outside::Outside;
 pub use rules::{style, FirstValue, Precision, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
-pub use sql::{Cursor, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlOutcome, SqlText};
+pub use sql::{occurrence, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 
 /// The highest number of a switch.
 pub const LAST_SWITCH: u8 = 36;
@@ -69,6 +69,8 @@ pub struct Program {
     pub name: String,
     /// The program which contains it: an index into what [`lower`] gives.
     pub parent: Option<usize>,
+    /// The first program of the same source.
+    pub source: usize,
     /// Programs next to it, and in these, can call it as well.
     pub is_common: bool,
     /// Every call starts with the data as it was at first.
@@ -88,7 +90,7 @@ pub struct Program {
     pub files: Vec<File>,
     /// Those of the communication module.
     pub communications: Vec<Communication>,
-    /// Those of SQL.
+    /// Those of SQL, also of the other programs in the source.
     pub cursors: Vec<Cursor>,
     /// Where SQL statements tell how they ended.
     pub sql_area: SqlArea,

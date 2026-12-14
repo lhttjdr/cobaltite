@@ -167,11 +167,12 @@ the file, and with `repeat = true` for all from then on.
 | `SELECT ... INTO`, `VALUES ... INTO`, `SET :A = ...` | `rows` with one row, or with none for "not found" |
 | `OPEN` | `rows`, which the `FETCH` statements get one after another |
 | `FETCH`, `CLOSE` | nothing, if the cursor is open; but can have its own entry |
+| `DESCRIBE`, `PREPARE ... INTO` | `columns`, see below |
 | `CALL` with host variables | `sqlcode`, and `sets` with those which it changes: `sets = { WS-RATE = 1.08 }` |
 | Any other | `sqlcode`; if it has no entry, what `other-sql` says |
 
 With `rows`, `sqlcode` is 0 if it is not there. A row has a value for each host variable, for a
-structure one for each item in it. `{ null = true }` needs an indicator, and leaves the variable as
+structure one for each item in it. Tables get one row in each occurrence. `{ null = true }` needs an indicator, and leaves the variable as
 it was. These can be there as well:
 
 - `sqlstate`: without it `00000` or `02000` for 0 and "not found". For any other `SQLCODE` it is
@@ -179,11 +180,76 @@ it was. These can be there as well:
 - `row-count`: for `SQLERRD(3)`, with the same rule, after `INSERT`, `UPDATE`, `DELETE` and `MERGE`.
 - `message`: for `SQLERRM`, which is empty without it.
 
+An entry can be for certain values in the host variables which the statement uses, and for
+`OPEN` also those in the query of the cursor. The others with the same text are for other values:
+
+```toml
+[[sql]]
+statement = "SELECT NAME INTO ... FROM CUST WHERE ID = :WS-ID"
+with = { WS-ID = 5 }                         # a text, a number or { null = true }
+rows = [["SMITH"]]
+```
+
+A name in `with` is written as in the statement; one of a table is `"NAMES(2)"`, one in a
+structure `"REC.ID"`. It is an error if the statement does not use it.
+
+### Several rows, and not the next one
+
+`FETCH` with `PRIOR`, `FIRST`, `LAST`, `CURRENT`, `BEFORE`, `AFTER`, `ABSOLUTE` and `RELATIVE` needs a
+cursor with `SCROLL`. Where it is after a `FETCH` beyond the ends is as in the SQL Reference of Db2.
+That tells two things about `NEXT` after the last row and `PRIOR` before the first one, so a
+`FETCH` for which it matters needs its own entry then.
+
+| | Db2: `FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle and HiRDB: `FETCH C INTO ...` with tables |
+| --- | --- | --- |
+| Rows | as `FOR` says, or else as many as the last rowset | as many as the shortest table has, or as `FOR :N FETCH` says |
+| Less than these are left | they are put into the tables, and it is "not found" | the same |
+| `SQLERRD(3)` | the rows of this `FETCH` | all rows of the cursor up to now |
+
+The form of the statement decides, not `--sql`. Rowsets need `WITH ROWSET POSITIONING` at the cursor.
+`PRIOR ROWSET` gives the `SQLCODE` 20237 if there are less rows before it. `SQLERRD(1)` and
+`SQLERRD(2)`, where Db2 tells how many rows a scrollable cursor has, are not set.
+
+`SELECT ... INTO` with tables needs `sqlcode` if there are less rows than occurrences, as the
+documents do not tell it. `INSERT`, `UPDATE`, `DELETE` and `EXECUTE` with tables are one
+execution, for as many rows as the shortest table, `FOR :N INSERT`, `FOR :N ROWS` (Db2) or `BY :N ROWS`
+(`EXECUTE` of HiRDB) say. For `INSERT ... VALUES` the `row-count` is that number if its own entry does
+not have one. `statement` can leave out the `FOR :N` before the statement.
+
+### DESCRIBE
+
+Only the `SQLDA` of Db2 is filled, with the names of columns:
+
+```toml
+[[sql]]
+statement = "SELECT NAME, PRICE FROM CUST"   # or "DESCRIBE S1 ..."
+columns = [{ name = "NAME", type = 448, length = 20 }, { name = "PRICE", type = 485, length = [7, 2] }]
+```
+
+`type` and `length` are `SQLTYPE` and `SQLLEN`, for decimal numbers the precision and the scale. A
+statement which is not a query has `columns = []`. An entry with `columns` is only for `DESCRIBE`, so
+`OPEN` needs another one with `rows`. If `SQLN` is less than the number of columns, only
+`SQLD` tells that; add `sqlcode = 236` if the database does so. `SQLDATA` does not get the code of
+the characters, and large objects are refused. `OPEN`, `FETCH` and `EXECUTE` with a
+descriptor are refused, as it has addresses of data.
+
+### Programs of one source
+
+Cursors and prepared statements can be used by all programs in the same source file, and a
+cursor can only be declared once in it. The documents of all three precompilers tell that.
+`OPEN` in another program than the one with the `DECLARE` is refused if the query has
+host variables, as it is not told which ones are meant there.
+
+### After COMMIT, and the SQLCA
+
 After `COMMIT` a cursor without `WITH HOLD`, and after `ROLLBACK` any, can be closed or not,
 depending on the database. So a `FETCH` needs its own entry then. Opening a cursor which
 is open is an error for the same reason.
 
 The copybook of the `SQLCA` has to be found, with `--preprocess`, and `--sql` for the built-in one.
+With `--sql hirdb` it is there without a copybook, as the preprocessor of HiRDB adds it; it is the
+same one in all programs. It is refused for dialects with addresses of 64 bits, where its numbers
+depend on the operating system.
 
 ## Finding dynamic SQL
 

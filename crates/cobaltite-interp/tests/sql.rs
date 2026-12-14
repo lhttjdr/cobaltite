@@ -30,7 +30,15 @@ const DATA: &str = "01 C PIC -(4)9.
 01 V. 49 V-L PIC S9(4) COMP. 49 V-T PIC X(20).
 01 R. 05 R-N PIC 9(3). 05 R-V. 49 R-L PIC S9(4) COMP. 49 R-T PIC X(4).
 01 IND. 05 INDS PIC S9(4) COMP OCCURS 2.
-01 TAB. 05 T PIC X OCCURS 2.";
+01 TAB. 05 T PIC X OCCURS 2.
+01 HOSTS. 05 NAMES PIC X(3) OCCURS 3. 05 NUMS PIC S9(4) COMP OCCURS 3. 05 NUM-INDS PIC S9(4) COMP OCCURS 3. 05 FEW PIC X OCCURS 2.
+01 GROUPS. 05 G OCCURS 3. 10 G-N PIC 9. 10 G-V. 49 G-L PIC S9(4) COMP. 49 G-T PIC X(3).
+01 G-INDS. 05 GI OCCURS 3. 10 GI-N PIC S9(4) COMP. 10 GI-V PIC S9(4) COMP.
+01 DEEP. 05 DEEPER. 10 D PIC X.
+01 VAR-N PIC 9. 01 VARS. 05 VS PIC X OCCURS 1 TO 3 DEPENDING ON VAR-N.
+01 SQLDA. 05 SQLDAID PIC X(8). 05 SQLDABC PIC S9(9) BINARY. 05 SQLN PIC S9(4) BINARY. 05 SQLD PIC S9(4) BINARY.
+   05 SQLVAR OCCURS 0 TO 750 DEPENDING ON SQLN. 10 SQLTYPE PIC S9(4) BINARY. 10 SQLLEN PIC S9(4) BINARY. 10 SQLDATA POINTER. 10 SQLIND POINTER.
+      10 SQLNAME. 49 SQLNAMEL PIC S9(4) BINARY. 49 SQLNAMEC PIC X(30).";
 
 fn source(procedure: &str) -> String {
     let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
@@ -139,8 +147,8 @@ fn cursors() {
     fails(&toml, &format!("{declare} SQL{{OPEN C1}}. SQL{{OPEN C1}}."), "the cursor C1 is open already, and what happens then is not supported");
     fails(&toml, &format!("{declare} SQL{{FETCH C1 INTO :NAME}}."), "the cursor C1 is not open, and the description of the input has no answer for FETCH C1 INTO :NAME");
     check(&answer("FETCH C1 ...", "sqlcode = -501\nsqlstate = '24501'"), &format!("{declare} SQL{{FETCH C1 INTO :NAME}}. DISPLAY SQLCODE."), "-0000000501\n");
-    refused("SQL{OPEN C9}.", "there is no DECLARE for the cursor C9 in this program");
-    refused(&format!("{declare} SQL{{FETCH PRIOR C1 INTO :NAME}}."), "not supported: FETCH PRIOR C1 INTO :NAME");
+    refused("SQL{OPEN C9}.", "there is no DECLARE for the cursor C9 in this source");
+    refused(&format!("{declare} SQL{{FETCH PRIOR C1 INTO :NAME}}."), "not supported: FETCH PRIOR C1 INTO :NAME, as the cursor C1 is not declared with SCROLL");
     refused(&format!("{declare} {declare}"), "the cursor C1 is declared twice");
 }
 
@@ -241,6 +249,261 @@ fn several_programs() {
     assert_eq!((out.as_str(), result, d.statements()[0].program), ("+000000005x \n", Ok(0), 1));
 }
 
+/// FETCH of one row, which is not only the next one.
+#[test]
+fn scrolling() {
+    let toml = answer("SELECT NAME FROM CUST", "rows = [['A'], ['B'], ['C'], ['D']]");
+    // Each is the rest of a FETCH, and what it gets.
+    let scrolled = |fetches: &[(&str, &str)]| {
+        let all: Vec<_> = fetches.iter().map(|(f, _)| {
+            let into = if f.contains("BEFORE") || f.contains("AFTER") { "" } else { "INTO :NAME" };
+            format!("MOVE '-' TO NAME SQL{{FETCH {f} C1 {into}}} MOVE SQLCODE TO C DISPLAY NAME(1:1) C.")
+        }).collect();
+        format!("SQL{{DECLARE C1 INSENSITIVE SCROLL CURSOR FOR SELECT NAME FROM CUST}}. MOVE -2 TO N. SQL{{OPEN C1}}. {}", all.join(" "))
+    };
+    let checked = |fetches: &[(&str, &str)]| {
+        let expected: String = fetches.iter().map(|(_, e)| format!("{e}\n")).collect();
+        check(&toml, &scrolled(fetches), &expected);
+    };
+    checked(&[
+        ("LAST", "D    0"), ("PRIOR", "C    0"), ("CURRENT", "C    0"), ("FIRST", "A    0"), ("NEXT FROM", "B    0"), ("ABSOLUTE 3", "C    0"),
+        ("RELATIVE :N", "A    0"), ("ABSOLUTE -1", "D    0"), ("RELATIVE -3", "A    0"), ("RELATIVE +2", "C    0"), ("RELATIVE 0", "C    0"),
+    ]);
+    // Beyond the ends.
+    checked(&[
+        ("CURRENT", "-  100"), ("AFTER", "-    0"), ("NEXT", "-  100"), ("ABSOLUTE 9", "-  100"), ("PRIOR", "D    0"), ("BEFORE", "-    0"), ("PRIOR", "-  100"),
+        ("NEXT", "A    0"), ("RELATIVE -9", "-  100"), ("RELATIVE -1", "-  100"), ("RELATIVE 2", "B    0"), ("ABSOLUTE 0", "-  100"), ("ABSOLUTE -5", "-  100"), ("NEXT", "A    0"),
+    ]);
+    // The SQL Reference tells two things about where it is after this.
+    let uncertain = "where the cursor C1 is after a FETCH beyond its rows is not certain: the description of the input needs an answer for ";
+    fails(&toml, &scrolled(&[("LAST", ""), ("NEXT", ""), ("NEXT", ""), ("PRIOR", "")]), &format!("{uncertain}FETCH PRIOR C1 INTO :NAME"));
+    checked(&[("LAST", "D    0"), ("", "-  100"), ("", "-  100"), ("FIRST", "A    0")]);
+    let declare = "SQL{DECLARE C1 SCROLL CURSOR FOR SELECT NAME FROM CUST}.";
+    refused(&format!("{declare} SQL{{FETCH RELATIVE 1.5 C1 INTO :NAME}}."), "not supported: RELATIVE 1.5");
+    refused(&format!("{declare} SQL{{FETCH ABSOLUTE :NAME C1 INTO :NAME}}."), ":NAME must be an integer");
+    refused(&format!("{declare} SQL{{FETCH BEFORE C1 INTO :NAME}}."), "as there is no row there");
+}
+
+/// FETCH of several rows, as Db2 has it.
+#[test]
+fn rowsets() {
+    let toml = answer("SELECT A, B FROM CUST", "rows = [['A', 1], ['B', { null = true }], ['C', 3], ['D', 4], ['E', 5]]");
+    let declare = "SQL{DECLARE C1 SCROLL CURSOR WITH ROWSET POSITIONING FOR SELECT A, B FROM CUST}. SQL{OPEN C1}.";
+    let into = "INTO :NAMES, :NUMS:NUM-INDS";
+    let show = "DISPLAY NAMES(1)(1:1) NAMES(2)(1:1) NAMES(3)(1:1) SQLCODE SQLERRD(3) SQLSTATE.";
+    let with = |fetches: &[&str]| {
+        let all: String = fetches.iter().map(|f| format!(" MOVE ALL '-' TO HOSTS(1:9). SQL{{FETCH {f} {into}}}. {show}")).collect();
+        format!("{declare}{all}")
+    };
+    let shown = |rows: &str, code: i32, count: usize, state: &str| format!("{rows}+{code:010}+{count:010}{state}\n");
+    let checked = |all: &[(&str, &str, i32, usize, &str)]| {
+        let expected: String = all.iter().map(|&(_, rows, code, count, state)| shown(rows, code, count, state)).collect();
+        check(&toml, &with(&all.iter().map(|a| a.0).collect::<Vec<_>>()), &expected);
+    };
+    checked(&[
+        ("NEXT ROWSET FROM C1 FOR 3 ROWS", "ABC", 0, 3, "00000"),
+        ("NEXT ROWSET FROM C1", "DE-", 100, 2, "02000"),
+        ("NEXT ROWSET FROM C1", "---", 100, 0, "02000"),
+        ("FIRST ROWSET FROM C1 FOR 2 ROWS", "AB-", 0, 2, "00000"),
+        ("ROWSET STARTING AT RELATIVE 1 FROM C1", "BC-", 0, 2, "00000"),
+        ("PRIOR ROWSET FROM C1", "A--", 20237, 1, "02504"),
+        ("LAST ROWSET FROM C1 FOR 3 ROWS", "CDE", 0, 3, "00000"),
+        ("PRIOR ROWSET FROM C1 FOR 2 ROWS", "AB-", 0, 2, "00000"),
+        ("CURRENT ROWSET FROM C1 FOR 3 ROWS", "ABC", 0, 3, "00000"),
+        ("ROWSET STARTING AT ABSOLUTE -2 FROM C1", "DE-", 100, 2, "02000"),
+        ("ROWSET STARTING AT RELATIVE -9 FROM C1", "---", 100, 0, "02000"),
+    ]);
+    // Without a number it is that of the last one, or one.
+    checked(&[("NEXT ROWSET FROM C1", "A--", 0, 1, "00000"), ("ROWSET STARTING AT ABSOLUTE 2 FROM C1", "B--", 0, 1, "00000")]);
+    let one = format!("{declare} SQL{{FETCH NEXT ROWSET FROM C1 FOR 2 ROWS {into}}}. DISPLAY NUMS(1) NUM-INDS(1) NUM-INDS(2).
+        MOVE 1 TO N. SQL{{FETCH NEXT ROWSET FROM C1 FOR :N ROWS {into}}}. DISPLAY NUMS(1).");
+    let d = check(&toml, &one, "+0001+0000-0001\n+0003\n");
+    assert_eq!(d.statements()[2].values, [(":N".to_string(), Some("1".to_string()))]);
+    // Its own answer is put into the tables as well.
+    let own = format!("{toml}{}", answer("FETCH NEXT ROWSET ...", "rows = [['X', 1], ['Y', 2]]"));
+    check(&own, &with(&["NEXT ROWSET FROM C1 FOR 3 ROWS"]), &shown("XY-", 100, 2, "02000"));
+
+    let fetch = "FETCH NEXT ROWSET FROM C1 FOR 4 ROWS INTO :NAMES, :NUMS:NUM-INDS";
+    fails(&toml, &with(&["NEXT ROWSET FROM C1 FOR 4 ROWS"]), &format!("there are 4 rows, but a table only has 3: {fetch}"));
+    fails(&toml, &with(&["NEXT ROWSET FROM C1 FOR 0 ROWS"]), &format!("the number of rows is 0, and has to be from 1 to 32767: {}", fetch.replace('4', "0")));
+    let start = "FETCH ROWSET STARTING AT ABSOLUTE 0 FROM C1 INTO :NAMES, :NUMS:NUM-INDS";
+    fails(&toml, &with(&["ROWSET STARTING AT ABSOLUTE 0 FROM C1"]), &format!("not supported: a rowset cannot start at row 0: {start}"));
+    refused(&format!("{declare} SQL{{FETCH NEXT ROWSET FROM C1 INTO :NAME, :N}}."), "as a rowset needs tables");
+    refused(&format!("{declare} SQL{{FETCH C1 FOR 2 ROWS INTO :NAMES, :NUMS}}."), "as FOR n ROWS needs ROWSET");
+    refused(&format!("{declare} SQL{{FETCH PRIOR C1 INTO :NAMES, :NUMS}}."), "as without ROWSET only the next rows can be put into tables");
+    refused(&declare.replace("SQL{OPEN C1}", "SQL{FETCH NEXT ROWSET FROM C1 INTO :NAMES, :NUMS}").replace("WITH ROWSET POSITIONING", ""),
+        "as the cursor C1 is not declared WITH ROWSET POSITIONING");
+}
+
+/// Tables as Oracle and HiRDB use them.
+#[test]
+fn tables() {
+    let toml = answer("SELECT A, B FROM CUST", "rows = [['A', 1], ['B', 2], ['C', 3], ['D', 4], ['E', 5]]");
+    let declare = "SQL{DECLARE C1 CURSOR FOR SELECT A, B FROM CUST}. SQL{OPEN C1}.";
+    // SQLERRD(3) goes on with each FETCH.
+    let round = "PERFORM 3 TIMES SQL{FETCH C1 INTO :NAMES, :NUMS} DISPLAY NAMES(1) NAMES(2) NAMES(3) SQLCODE SQLERRD(3) END-PERFORM.";
+    check(&toml, &format!("{declare} {round}"), "A  B  C  +0000000000+0000000003\nD  E  C  +0000000100+0000000005\nD  E  C  +0000000100+0000000005\n");
+    let limited = "MOVE 1 TO N. SQL{FOR :N FETCH C1 INTO :NAMES, :NUMS}. SQL{FETCH C1 INTO :NAME, :I}. DISPLAY NAMES(1) NAME I.";
+    check(&toml, &format!("{declare} {limited}"), "A  B    +0002\n");
+    // The shortest table counts.
+    check(&toml, &format!("{declare} SQL{{FETCH C1 INTO :FEW, :NUMS}}. DISPLAY FEW(2) SQLERRD(3)."), "B+0000000002\n");
+    // A table of groups, with indicators, and one in a group.
+    let groups = toml.replace("['A', 1], ['B', 2]", "[1, 'ab'], [2, { null = true }]");
+    let fetch = format!("{declare} SQL{{FETCH C1 INTO :G:GI}}. DISPLAY G-N(1) G-L(1) G-T(1) GI-V(1) G-N(2) GI-V(2).");
+    check(&groups.replace("['C', 3], ['D', 4], ['E', 5]", ""), &fetch, "1+0002ab +00002-0001\n");
+    check(&answer("SELECT ...", "rows = [['x'], ['y']]"), "SQL{SELECT A INTO :TAB FROM T}. DISPLAY T(1) T(2) SQLCODE.", "xy+0000000000\n");
+    let select = "SQL{SELECT A, B INTO :NAMES, :NUMS FROM T}. DISPLAY NAMES(1) SQLCODE SQLERRD(3).";
+    fails(&answer("SELECT ...", "rows = [['x', 1]]"), select, "the answer in line 2 of the description of the input needs `sqlcode`, as there are less rows than in the tables");
+    check(&answer("SELECT ...", "rows = [['x', 1]]\nsqlcode = 100"), select, "x  +0000000100+0000000001\n");
+    fails(&answer("SELECT ...", "rows = [['x', 1], ['x', 1], ['x', 1], ['x', 1]]"), select,
+        "the answer in line 2 of the description of the input has 4 rows, but this statement gets 3: SELECT A, B INTO :NAMES, :NUMS FROM T");
+
+    refused(&format!("{declare} SQL{{FETCH C1 INTO :NAMES, :N}}."), "as only some of its host variables are tables");
+    refused(&format!("{declare} MOVE 2 TO N. SQL{{FOR :N FETCH C1 INTO :NAME, :I}}."), "as it has no tables");
+    refused("SQL{SELECT A INTO :VS FROM T}.", "not supported: :VS, as it is a table of variable length");
+    refused("SQL{SELECT A INTO :NAMES:INDS FROM T}.", ":INDS must be a table of indicators which is as long as :NAMES");
+    refused("SQL{SELECT A INTO :NAMES FROM T WHERE B = :NUMS}.", "as it has tables");
+    refused("SQL{DECLARE C2 CURSOR FOR SELECT A FROM T WHERE B = :NUMS}.", "not supported: the cursor C2, as it has tables");
+    refused("SQL{CALL P1 (:NAMES)}.", "as it has tables");
+}
+
+#[test]
+fn changing_several_rows() {
+    let other = "other-sql = { sqlcode = 0, row-count = 1 }\n";
+    let fill = "MOVE 'A' TO NAMES(1) MOVE 'B' TO NAMES(2) MOVE 'C' TO NAMES(3) MOVE 7 TO NUMS(1) NUMS(2) NUMS(3) MOVE -1 TO NUM-INDS(2) MOVE 2 TO N. ";
+    let show = " DISPLAY SQLCODE SQLERRD(3).";
+    let d = check(other, &format!("{fill} SQL{{INSERT INTO T1 (A, B) VALUES (:NAMES, :NUMS:NUM-INDS) FOR :N ROWS ATOMIC}}. {show}"), "+0000000000+0000000002\n");
+    let values: Vec<_> = d.statements()[0].values.iter().map(|(n, v)| (n.as_str(), v.as_deref())).collect();
+    assert_eq!(values, [(":NAMES(1)", Some("A")), (":NAMES(2)", Some("B")), (":NUMS(1)", Some("7")), (":NUMS(2)", None), (":N", Some("2"))]);
+    // With Db2 single values are for each of the rows.
+    check(other, &format!("{fill} SQL{{INSERT INTO T1 (A, B) VALUES (:NAMES, :I) FOR 3 ROWS}}. {show}"), "+0000000000+0000000003\n");
+    let failed = answer("INSERT INTO T1 ...", "sqlcode = -253\nrow-count = 1");
+    check(&failed, &format!("{fill} SQL{{INSERT INTO T1 (A) VALUES (:NAMES) FOR 3 ROWS NOT ATOMIC CONTINUE ON SQLEXCEPTION}}. {show}"), "-0000000253+0000000001\n");
+    // As Oracle and HiRDB have it; the statement is found without its start.
+    check(other, &format!("{fill} SQL{{INSERT INTO T1 (A, B) VALUES (:NAMES, :NUMS)}}. {show}"), "+0000000000+0000000003\n");
+    let update = answer("UPDATE T1 SET B = :NUMS WHERE A = :NAMES", "sqlcode = 0\nrow-count = 9");
+    check(&update, &format!("{fill} SQL{{FOR :N UPDATE T1 SET B = :NUMS WHERE A = :NAMES}}. {show}"), "+0000000000+0000000009\n");
+    for (how, end) in [("", "BY :N ROWS"), ("", "FOR 2 ROWS"), ("FOR :N", "")] {
+        let execute = format!("{fill} SQL{{PREPARE S1 FROM 'INSERT INTO T1 VALUES (?)'}}. SQL{{{how} EXECUTE S1 USING :NAMES {end}}}. {show}");
+        check(other, &execute, "+0000000000+0000000002\n");
+    }
+    fails(other, &format!("MOVE 4 TO N. SQL{{FOR :N DELETE FROM T1 WHERE A = :NAMES}}."),
+        "there are 4 rows, but a table only has 3: FOR :N DELETE FROM T1 WHERE A = :NAMES");
+    refused("SQL{INSERT INTO T1 (A, B) VALUES (:NAMES, :N)}.", "as only some of its host variables are tables");
+    refused("SQL{FOR :N DELETE FROM T1 WHERE A = :NAME}.", "as it has no tables");
+}
+
+#[test]
+fn answers_by_values() {
+    let one = |with: &str, name: &str| answer("SELECT NAME INTO ... WHERE N = :N", &format!("with = {{ {with} }}\nrepeat = true\nrows = [['{name}']]"));
+    let toml = format!("{}{}{}", one("N = 2", "two"), one("\":n\" = 1.0", "one"), one("N = { null = true }", "none"));
+    let get = |n: i32| format!("MOVE {n} TO N. SQL{{SELECT NAME INTO :NAME FROM T WHERE N = :N}}. DISPLAY NAME.");
+    check(&toml, &format!("{} {} {}", get(1), get(2), get(1)), "one  \ntwo  \none  \n");
+    let is_null = answer("SELECT NAME INTO ...", "with = { N = { null = true } }
+rows = [['none']]");
+    check(&is_null, "MOVE -1 TO I. SQL{SELECT NAME INTO :NAME FROM T WHERE N = :N:I}. DISPLAY NAME.", "none 
+");
+    let select = "SELECT NAME INTO :NAME FROM T WHERE N = :N";
+    fails(&toml, &get(3), &format!("the description of the input has no answer with :N = 3 for {select}"));
+    let wrong = one("M = 1", "x");
+    fails(&wrong, &get(3), &format!("the answer in line 2 of the description of the input has M in `with`, which this does not use: {select}"));
+    // Those in the query of a cursor, and one in a table.
+    let open = format!("{}{}", answer("SELECT ...", "with = { NAME = 'A' }
+rows = [['a']]"), answer("SELECT ...", "with = { NAME = 'B' }
+rows = [['b']]"));
+    let cursor = "SQL{DECLARE C1 CURSOR FOR SELECT X FROM T WHERE Y = :NAME}. MOVE 'B' TO NAME. SQL{OPEN C1}. SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
+    check(&open, cursor, "b    
+");
+    let insert = answer("INSERT ...", "with = { 'NAMES(2)' = 'B' }
+sqlcode = -1");
+    check(&insert, "MOVE 'B' TO NAMES(2). SQL{INSERT INTO T VALUES (:NAMES)}. DISPLAY SQLCODE.", "-0000000001
+");
+}
+
+#[test]
+fn describing() {
+    let columns = "columns = [{ name = 'NAME', type = 448, length = 20000 }, { name = 'PRICE', type = 485, length = [7, 2] }]";
+    let toml = format!("other-sql = {{ sqlcode = 0 }}
+{}{}", answer("SELECT NAME, PRICE FROM CUST", &format!("{columns}
+repeat = true")), answer("SELECT NAME, PRICE FROM CUST", "rows = [['A', 1]]"));
+    let prepare = "SQL{DECLARE C1 CURSOR FOR S1}. SQL{PREPARE S1 FROM 'SELECT NAME, PRICE FROM CUST'}.";
+    let show = "DISPLAY SQLDAID SQLDABC SQLN SQLD.";
+    let all = format!("{prepare} MOVE 1 TO SQLN. SQL{{DESCRIBE S1 INTO :SQLDA}}. {show} MOVE SQLD TO SQLN. SQL{{DESCRIBE OUTPUT S1 INTO SQLDA USING NAMES}}. {show}
+        DISPLAY SQLTYPE(1) SQLNAMEC(1)(1:SQLNAMEL(1)) SQLTYPE(2) SQLLEN(2) SQLNAMEC(2)(1:5). IF SQLLEN(1) = 20000 DISPLAY 'LONG'.
+        SQL{{OPEN C1}}. SQL{{FETCH C1 INTO :NAME, :PRICE}}. DISPLAY NAME.");
+    check(&toml, &all, "SQLDA   +000000060+0001+0002
+SQLDA   +000000104+0002+0002
++0448NAME+0485+1794PRICE
+LONG
+A    
+");
+    let into = "MOVE 5 TO SQLN. SQL{PREPARE S1 INTO SQLDA FROM 'SELECT NAME, PRICE FROM CUST'}. DISPLAY SQLD SQLNAMEC(2)(1:5).";
+    check(&toml, into, "+0002PRICE
+");
+    // A statement which is not a query has no columns.
+    let none = format!("other-sql = {{ sqlcode = 0 }}
+{}", answer("DELETE FROM T", "columns = []"));
+    check(&none, "MOVE 5 TO SQLN. SQL{PREPARE S1 FROM 'DELETE FROM T'}. SQL{DESCRIBE S1 INTO SQLDA}. DISPLAY SQLD.", "+0000
+");
+    let describe = "SQL{PREPARE S1 FROM 'DELETE FROM T'}. SQL{DESCRIBE S1 INTO SQLDA}. DISPLAY SQLCODE.";
+    fails("other-sql = { sqlcode = 0 }", describe, "the description of the input has no answer for DESCRIBE S1 INTO SQLDA, which is DELETE FROM T");
+    check(&format!("other-sql = {{ sqlcode = 0 }}
+{}", answer("DESCRIBE S1 ...", "sqlcode = -514")), describe, "-0000000514
+");
+    refused("SQL{DESCRIBE S1 INTO SQLDB}.", "SQLDB is not defined");
+    refused("SQL{DESCRIBE S1 INTO :HOSTS}.", "not supported: HOSTS, as it has no SQL");
+    refused("SQL{DESCRIBE INPUT S1 INTO SQLDA}.", "not supported: DESCRIBE INPUT S1 INTO SQLDA");
+    refused("SQL{DESCRIBE S1 INTO SQLDA USING LABELS}.", "not supported: INTO SQLDA USING LABELS");
+    refused("SQL{EXECUTE S1 USING DESCRIPTOR :SQLDA}.", "as the descriptor has addresses of data, and there are no pointers");
+}
+
+/// Cursors and prepared statements are known in the whole source.
+#[test]
+fn programs_of_one_source() {
+    let two = |declaration: &str, main: &str, other: &str| {
+        let sql = |text: &str| text.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        let data = "DATA DIVISION. WORKING-STORAGE SECTION. 01 SQLCODE PIC S9(9) COMP. 01 NAME PIC X(5).";
+        format!("IDENTIFICATION DIVISION. PROGRAM-ID. M. {data} PROCEDURE DIVISION. {} {} STOP RUN. END PROGRAM M.
+            IDENTIFICATION DIVISION. PROGRAM-ID. O. {data} PROCEDURE DIVISION. {} GOBACK. END PROGRAM O.", sql(declaration), sql(main), sql(other))
+    };
+    let toml = format!("other-sql = {{ sqlcode = 0 }}
+{}", answer("SELECT X FROM T ...", "rows = [['A'], ['B']]"));
+    let fetch = "SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
+    let declare = "SQL{DECLARE C1 CURSOR FOR SELECT X FROM T}.";
+    let run = |source: &str| {
+        let (out, result, _) = outcome(&toml, source);
+        assert_eq!(result, Ok(0));
+        out
+    };
+    assert_eq!(run(&two(declare, &format!("SQL{{OPEN C1}}. {fetch} CALL 'O'."), fetch)), "A    
+B    
+");
+    assert_eq!(run(&two(declare, &format!("CALL 'O'. {fetch}"), &format!("SQL{{OPEN C1}}. {fetch}"))), "A    
+B    
+");
+    let prepared = "SQL{DECLARE C1 CURSOR FOR S1}.";
+    assert_eq!(run(&two(prepared, &format!("CALL 'O'. SQL{{OPEN C1}}. {fetch}"), "SQL{PREPARE S1 FROM 'SELECT X FROM T'}.")), "A    
+");
+    // The names in its query are those of the program which declares it.
+    let with = declare.replace("FROM T", "FROM T WHERE Y = :NAME");
+    assert_eq!(run(&two(&with, "SQL{OPEN C1}. CALL 'O'.", fetch)), "A    
+");
+    let errors = lowered(&two(&with, "CALL 'O'.", "SQL{OPEN C1}.")).map(|_| ()).unwrap_err();
+    assert_eq!(errors, ["not supported: OPEN C1, as the cursor is declared in another program, and has host variables"]);
+    let errors = lowered(&two(declare, "", declare)).map(|_| ()).unwrap_err();
+    assert_eq!(errors, ["the cursor C1 is declared twice in this source"]);
+    // Those of another source are others.
+    let call = two(declare, "SQL{OPEN C1}. CALL 'P'.", "");
+    let p = "IDENTIFICATION DIVISION. PROGRAM-ID. P. PROCEDURE DIVISION. EXEC SQL DECLARE C1 CURSOR FOR SELECT X FROM T END-EXEC. EXEC SQL CLOSE C1 END-EXEC. DISPLAY 'X'.";
+    let programs = cobaltite_ir::join(vec![lowered(&call).unwrap(), lowered(p).unwrap()]);
+    let mut d = Described::recording(Description::parse(&format!("format = 1
+{}", answer("SELECT X FROM T", "rows = []")), "in.toml", Path::new("")).unwrap());
+    let now = || panic!("the time of the computer is not asked for");
+    let world = World { input: &mut &b""[..], out: &mut Vec::new(), errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
+    let failure = run_in(&programs, world).unwrap_err();
+    assert!(matches!(&failure, Failure::Program { text, .. } if text == "the description of the input has no answer for CLOSE C1"), "{failure}");
+}
+
 #[test]
 fn not_supported() {
     // Nothing is executed without a description.
@@ -248,9 +511,8 @@ fn not_supported() {
     let result = run(&lowered(&source("DISPLAY 'X'. SQL{COMMIT}.")).unwrap(), &mut out, &mut Vec::new());
     let expected = "EXEC SQL is only executed with a description of the input, which has what it gives";
     assert!(matches!(result, Err(Failure::Program { text, .. }) if text == expected) && out.is_empty());
-    refused("SQL{FETCH C1 USING DESCRIPTOR :Q}.", "not supported: FETCH C1 USING DESCRIPTOR :Q");
-    refused("SQL{DESCRIBE S1 INTO SQLDA}.", "not supported: DESCRIBE S1 INTO SQLDA");
-    refused("SQL{SELECT A INTO :TAB FROM T}.", "not supported: :TAB, as it has groups or tables in it");
+    refused("SQL{FETCH C1 USING DESCRIPTOR :Q}.", "not supported: FETCH C1 USING DESCRIPTOR :Q, as the descriptor has addresses of data, and there are no pointers");
+    refused("SQL{SELECT A INTO :DEEP FROM T}.", "not supported: :DEEP, as it has groups in it, or a table in a table");
     refused("SQL{SELECT A INTO NAME FROM T}.", "not understood: NAME");
     refused("SQL{FROB T1}.", "not understood: FROB T1");
     refused("SQL{SELECT A INTO :NONE FROM T}.", "NONE is not defined");
@@ -266,6 +528,10 @@ fn wrong_answers() {
         assert_eq!(error.to_string(), format!("in.toml, {expected}"));
     };
     wrong("[[sql]]\nrows = []", "line 2: an answer of SQL must have a statement");
+    wrong(&answer("SELECT", "with = { A = { hex = '00' } }\nrows = []"), "line 4: A must be a text, a number or { null = true }");
+    wrong(&answer("SELECT", "columns = []\nrows = []"), "line 2: columns are only for DESCRIBE, which does not have rows or sets, nor an error");
+    wrong(&answer("SELECT", "columns = [{ name = 'A' }]"), "line 4: a column must have name, type and length, as Db2 has them in SQLNAME, SQLTYPE and SQLLEN");
+    wrong(&answer("SELECT", "columns = [{ name = 'A', type = 408, length = 0 }]"), "line 4: not supported: the type of a column is that of a LOB, which needs two variables in an SQLDA");
     wrong(&answer("COMMIT", ""), "line 2: an answer of SQL must have rows or sqlcode");
     wrong(&answer("COMMIT", "rows = []\nsqlcode = -1"), "line 2: there are no rows after an error, but sqlcode is negative");
     wrong(&answer("COMMIT", "sqlcode = 0\nsqlstate = '0'"), "line 5: sqlstate must have 5 characters");

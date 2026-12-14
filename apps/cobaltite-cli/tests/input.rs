@@ -110,6 +110,34 @@ fn sql() {
     assert!(code == 1 && messages.contains("not supported"), "{messages}");
 }
 
+/// There is no COPY or INCLUDE for the SQLCA, which is the same one in all programs.
+#[test]
+fn sqlca_of_hirdb() {
+    let p = Place::new("hirdb");
+    p.write("m.cob", "IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+    EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.
+    EXEC SQL DELETE FROM T END-EXEC.
+    IF SQLCODE OF SQLCA < 0 DISPLAY SQLCODE SQLERRMC(1:SQLERRML) SQLERRD(3).
+    CALL 'O'.
+    STOP RUN.
+");
+    p.write("o.cob", "IDENTIFICATION DIVISION.
+PROGRAM-ID. O.
+PROCEDURE DIVISION.
+    DISPLAY SQLCODE.
+    EXEC SQL COMMIT END-EXEC.
+    DISPLAY SQLCODE ' ' SQLERRM(3:4).
+");
+    p.write("in.toml", "format = 1\nother-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'DELETE ...'\nsqlcode = -404\nmessage = 'KFPA'\nrow-count = 3\n");
+    let run = |sql: &str| p.run(&["run", "--format", "FREE", "--sql", sql, "--input", "in.toml", "m.cob", "o.cob"]);
+    let (code, out, messages) = run("hirdb");
+    assert_eq!((code, out.as_str()), (0, "00000040MKFPA000000003\n00000040M\n000000000     \n"), "{messages}");
+    let (code, _, messages) = run("none");
+    assert!(code == 1 && messages.contains("SQLCODE is not defined"), "{messages}");
+}
+
 /// What was found with an input is told apart from what always holds.
 #[test]
 fn dynamic_sql() {

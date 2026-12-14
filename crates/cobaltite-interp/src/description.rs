@@ -136,13 +136,28 @@ pub(crate) enum Does {
 pub(crate) struct Answer {
     /// See [`words`].
     statement: Vec<String>,
+    /// It is only for when these are in the host variables. Their names are in upper case.
+    pub with: Vec<(String, Cell)>,
     /// The line in the file.
     pub line: u32,
     pub repeats: bool,
     pub rows: Option<Rc<[Vec<Cell>]>>,
+    /// What DESCRIBE tells.
+    pub columns: Option<Vec<Column>>,
+    /// Whether the SQLCODE is written there.
+    pub tells_code: bool,
     /// The host variables which a CALL sets.
     pub sets: Vec<(ItemName, Value)>,
     pub ending: Ending,
+}
+
+/// A column of a query, as an SQLDA of Db2 has it.
+#[derive(Clone, Debug)]
+pub(crate) struct Column {
+    pub name: String,
+    /// SQLTYPE and SQLLEN
+    pub kind: i32,
+    pub length: i32,
 }
 
 /// How an SQL statement ends.
@@ -556,12 +571,15 @@ impl Ending {
 
 fn answer((table, span): Entry, source: &str) -> Read<Answer> {
     let (mut statement, mut rows, mut sets, mut repeats, mut has_code) = (None, None, Vec::new(), false, false);
+    let (mut with, mut columns) = (Vec::new(), None);
     let mut ending = Ending::default();
     for (key, item) in table.iter() {
         has_code |= key == "sqlcode";
         match key {
             "statement" => statement = Some(words(&text(key, item)?)),
+            "with" => with = with_of(item)?,
             "rows" => rows = Some(rows_of(item)?),
+            "columns" => columns = Some(tables(key, item)?.into_iter().map(column).collect::<Read<Vec<_>>>()?),
             "sets" => sets = items(key, item)?,
             "repeat" => repeats = yes_or_no(key, item)?,
             _ if ending.set(key, item)? => {}
@@ -571,13 +589,61 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
     let Some(statement) = statement.filter(|s| !s.is_empty()) else {
         return Err(("an answer of SQL must have a statement".into(), span));
     };
-    if rows.is_none() && !has_code {
+    if rows.is_none() && columns.is_none() && !has_code {
         return Err(("an answer of SQL must have rows or sqlcode".into(), span));
+    }
+    if columns.is_some() && (rows.is_some() || !sets.is_empty() || ending.code < 0) {
+        return Err(("columns are only for DESCRIBE, which does not have rows or sets, nor an error".into(), span));
     }
     if rows.is_some() && ending.code < 0 {
         return Err(("there are no rows after an error, but sqlcode is negative".into(), span));
     }
-    Ok(Answer { statement, line: span.map_or(0, |s| line_at(source, &s)), repeats, rows, sets, ending })
+    Ok(Answer { statement, line: span.map_or(0, |s| line_at(source, &s)), repeats, with, rows, columns, tells_code: has_code, sets, ending })
+}
+
+/// `{ NAME = "A", N = 1, I = { null = true } }`
+fn with_of(item: &Item) -> Read<Vec<(String, Cell)>> {
+    let one = |(name, value): (&str, &Item)| {
+        let cell = value.as_value().and_then(cell_of).filter(|c| !matches!(c, Cell::Value(Value::Bytes(_))));
+        let cell = cell.ok_or_else(|| (format!("{name} must be a text, a number or {{ null = true }}"), value.span()))?;
+        Ok((name.trim_start_matches(':').replace(' ', "").to_uppercase(), cell))
+    };
+    table("with", item)?.iter().map(one).collect()
+}
+
+/// `{ name = "PRICE", type = 484, length = [7, 2] }`
+fn column((table, span): Entry) -> Read<Column> {
+    let (mut name, mut kind, mut length) = (None, None, None);
+    for (key, item) in table.iter() {
+        match key {
+            "name" => name = Some(text(key, item)?),
+            "type" => kind = Some(integer(key, item)?),
+            // The precision is in the first byte of SQLLEN, and the scale in the second one.
+            "length" => length = Some(match item.as_array() {
+                Some(a) => match a.iter().map(|n| n.as_integer().and_then(|n| u8::try_from(n).ok())).collect::<Vec<_>>()[..] {
+                    [Some(precision), Some(scale)] => precision as i32 * 256 + scale as i32,
+                    _ => return Err(("length must be an integer, or a precision and a scale: [7, 2]".into(), item.span())),
+                },
+                None => integer(key, item)?,
+            }),
+            _ => return Err(unknown(key, "a column", item)),
+        }
+    }
+    let (Some(name), Some(kind), Some(length)) = (name, kind, length) else {
+        return Err(("a column must have name, type and length, as Db2 has them in SQLNAME, SQLTYPE and SQLLEN".into(), span));
+    };
+    if (404..=413).contains(&kind) {
+        return Err(("not supported: the type of a column is that of a LOB, which needs two variables in an SQLDA".into(), span));
+    }
+    Ok(Column { name, kind, length })
+}
+
+/// `{ null = true }` or a value.
+fn cell_of(v: &Toml) -> Option<Cell> {
+    match v.as_inline_table().filter(|t| t.len() == 1 && t.contains_key("null")) {
+        Some(t) => (t.get("null").and_then(Toml::as_bool) == Some(true)).then_some(Cell::Null),
+        None => value_in(v).map(Cell::Value),
+    }
 }
 
 /// `[["A", 1], ["B", { null = true }]]`
