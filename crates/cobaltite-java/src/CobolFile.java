@@ -31,6 +31,8 @@ class CobolFile {
         FIXED,
         /** Records with their length in front: two bytes, which count the four bytes before the record as well. */
         VARYING,
+        /** The same as GnuCOBOL has it: they only count the record. */
+        COUNTED,
         /** Lines and pages for a printer. */
         PRINT
     }
@@ -62,6 +64,8 @@ class CobolFile {
     private long wantedLength;
     private boolean hasLength;
     private boolean isInLine;
+    /** What {@link #over} says, or null. */
+    private String area;
 
     private CobolFile(Kind kind, String name, String assigned, int size) {
         this.kind = kind;
@@ -86,6 +90,10 @@ class CobolFile {
 
     static CobolFile varying(String name, String assigned, int size) {
         return new CobolFile(Kind.VARYING, name, assigned, size);
+    }
+
+    static CobolFile counted(String name, String assigned, int size) {
+        return new CobolFile(Kind.COUNTED, name, assigned, size);
     }
 
     static CobolFile print(String name, String assigned, int size) {
@@ -132,21 +140,21 @@ class CobolFile {
     // -- open and close -----------------------------------------------------
 
     void openInput() {
-        open(path -> input = new BufferedInputStream(Files.newInputStream(path)));
+        open(false, path -> input = new BufferedInputStream(Files.newInputStream(path)));
     }
 
     void openOutput() {
-        open(path -> output = new BufferedOutputStream(Files.newOutputStream(path)));
+        open(true, path -> output = new BufferedOutputStream(Files.newOutputStream(path)));
     }
 
     /** To write after what is there. */
     void openExtend() {
-        open(path -> output = new BufferedOutputStream(Files.newOutputStream(path, StandardOpenOption.APPEND)));
+        open(false, path -> output = new BufferedOutputStream(Files.newOutputStream(path, StandardOpenOption.APPEND)));
     }
 
     /** To read records and replace them. */
     void openInputOutput() {
-        open(path -> {
+        open(false, path -> {
             if (!Files.exists(path)) {
                 throw new NoSuchFileException(path.toString());
             }
@@ -162,7 +170,7 @@ class CobolFile {
         return input != null || output != null || both != null;
     }
 
-    private void open(Opener opener) {
+    private void open(boolean isNew, Opener opener) {
         if (isOpen()) {
             done("opening", "41");
             return;
@@ -174,6 +182,11 @@ class CobolFile {
                 throw new AccessDeniedException(path.toString());
             }
             opener.open(path);
+            if (kind == Kind.COUNTED && !isNew && !isOfThisKind(path)) {
+                abandon();
+                done("opening", "39");
+                return;
+            }
             isAtEnd = false;
             lastRead = -1;
             isInLine = false;
@@ -187,6 +200,25 @@ class CobolFile {
             result = "30";
         }
         done("opening", result);
+    }
+
+    /** Only the length of the first record tells it. */
+    private boolean isOfThisKind(Path path) throws IOException {
+        try (InputStream content = Files.newInputStream(path)) {
+            byte[] header = content.readNBytes(2);
+            return header.length < 2 || ((header[0] & 255) << 8 | header[1] & 255) <= size;
+        }
+    }
+
+    private void abandon() throws IOException {
+        for (java.io.Closeable stream : new java.io.Closeable[] {input, output, both}) {
+            if (stream != null) {
+                stream.close();
+            }
+        }
+        input = null;
+        output = null;
+        both = null;
     }
 
     final Path path() {
@@ -235,6 +267,23 @@ class CobolFile {
 
     // -- read ---------------------------------------------------------------
 
+    /**
+     * What is in the record of the program now. If what is read next is shorter, the rest of this stays after it, as
+     * GnuCOBOL does it.
+     */
+    CobolFile over(String area) {
+        this.area = area;
+        return this;
+    }
+
+    /** What is in the record of the program after this was read, without the spaces at its end. */
+    final String inArea(String record) {
+        String rest = area;
+        area = null;
+        boolean isShorter = rest != null && record.length() < rest.length();
+        return Cobol.left(isShorter ? record + rest.substring(record.length()) : record, size);
+    }
+
     /** The next record. Null if there is none, or it cannot be read. */
     String read() {
         String record = null;
@@ -273,18 +322,23 @@ class CobolFile {
             return readLine();
         }
         int length = size;
-        if (kind == Kind.VARYING) {
+        if (hasLengths()) {
             byte[] header = readBytes(4);
             if (header.length == 0) {
                 return atEnd();
             }
-            length = header.length < 4 ? -1 : ((header[0] & 255) << 8 | header[1] & 255) - 4;
+            length = header.length < 4 ? -1 : ((header[0] & 255) << 8 | header[1] & 255) - ownLength();
+            boolean isWrong = length < 0 || header[2] != 0 || header[3] != 0;
+            if (isWrong && kind == Kind.COUNTED) {
+                status = "39";
+                return null;
+            }
             if (length < 0 || header[2] != 0 || header[3] != 0) {
                 throw new IOException("there is no record");
             }
         }
         byte[] bytes = readBytes(length);
-        if (kind == Kind.VARYING && bytes.length < length) {
+        if (hasLengths() && bytes.length < length) {
             throw new IOException("the record is not complete");
         }
         if (kind == Kind.FIXED && bytes.length == 0) {
@@ -296,11 +350,19 @@ class CobolFile {
         if (hasOnlyWhole && bytes.length < size) {
             fail("reading a whole record of");
         }
-        if (kind == Kind.VARYING) {
+        if (hasLengths()) {
             status = bytes.length > size ? "04" : "00";
         }
-        String text = new String(bytes, StandardCharsets.ISO_8859_1);
-        return Cobol.left(Cobol.strip(text), size);
+        return inArea(new String(bytes, StandardCharsets.ISO_8859_1));
+    }
+
+    private boolean hasLengths() {
+        return kind == Kind.VARYING || kind == Kind.COUNTED;
+    }
+
+    /** What the length before a record counts of itself. */
+    private int ownLength() {
+        return kind == Kind.VARYING ? 4 : 0;
     }
 
     private String atEnd() {
@@ -374,9 +436,10 @@ class CobolFile {
         return lengthRead;
     }
 
-    /** The record which was read last, with the spaces at its end which belong to it. */
+    /** The record which was read last, with the spaces at its end which belong to it, and nothing after them. */
     final String whole(String record) {
-        return Cobol.pad(record, smallest == size ? size : Math.min(lengthRead, size));
+        int length = smallest == size ? size : Math.min(lengthRead, size);
+        return record.length() > length ? record.substring(0, length) : Cobol.pad(record, length);
     }
 
     // -- write --------------------------------------------------------------
@@ -388,14 +451,25 @@ class CobolFile {
         return this;
     }
 
+    /** The same, where this has to be the length of the record which is named, as for REWRITE by GnuCOBOL. */
+    CobolFile withLength(long length, int named) {
+        return withLength(length == named ? length : -1);
+    }
+
     /** What is written of a record. Null if it cannot have the length which {@link #withLength} says. */
     final String exact(String record) {
         if (!hasLength) {
             return record;
         }
+        int length = takeLength();
+        return length >= 0 ? Cobol.pad(record, size).substring(0, length) : null;
+    }
+
+    /** What {@link #withLength} says, or all. -1 if it is not valid. */
+    final int takeLength() {
+        long length = hasLength ? wantedLength : size;
         hasLength = false;
-        boolean isValid = wantedLength >= smallest && wantedLength <= size;
-        return isValid ? Cobol.pad(record, size).substring(0, (int) wantedLength) : null;
+        return length >= smallest && length <= size ? (int) length : -1;
     }
 
     /** What is written of one of the records of a SORT, or null if that is too short. */
@@ -410,8 +484,9 @@ class CobolFile {
             return;
         }
         write(record, bytes -> {
-            if (kind == Kind.VARYING) {
-                output.write(new byte[] {(byte) (bytes.length + 4 >> 8), (byte) (bytes.length + 4), 0, 0});
+            if (hasLengths()) {
+                int length = bytes.length + ownLength();
+                output.write(new byte[] {(byte) (length >> 8), (byte) length, 0, 0});
             }
             output.write(bytes);
             if (kind == Kind.LINES) {
@@ -498,6 +573,10 @@ class CobolFile {
             done("writing", text == null ? "44" : "48");
             return;
         }
+        if (hasLengths() && text.length() + ownLength() > 0xFFFF) {
+            done("writing", "44");
+            return;
+        }
         if (hasOnlyText && text.chars().anyMatch(c -> c < ' ')) {
             done("writing", "71");
             return;
@@ -528,7 +607,7 @@ class CobolFile {
         String text = switch (kind) {
             case LINES -> Cobol.strip(record);
             case FIXED -> Cobol.pad(record, size);
-            case VARYING, PRINT -> record;
+            case VARYING, COUNTED, PRINT -> record;
         };
         return text.getBytes(StandardCharsets.ISO_8859_1);
     }
@@ -545,6 +624,7 @@ class CobolFile {
      */
     final boolean done(String what, String result, boolean isHandled) {
         status = result;
+        area = null;
         boolean isGood = result.startsWith("0");
         boolean isExpected = isHandled && (result.startsWith("1") || result.startsWith("2"));
         if (!hasStatus && !isGood && !isExpected) {

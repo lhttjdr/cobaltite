@@ -3,15 +3,20 @@
 
 mod common;
 
-use common::{check_groups, translated, with_files};
+use cobaltite_semantics::Dialect;
+use common::{check_groups_by, translated, with_files};
 
 /// `#` stands for the number of the program, so that each has its own files.
 fn check(what: &str, select: &str, files: &str, data: &str, programs: &[&str], files_there: &[(&str, &[u8])]) {
     let one = |(i, p): (usize, &&str)| {
         vec![with_files(&format!("{}{i}", what.to_uppercase()), select, files, data, p).replace('#', &i.to_string())]
     };
-    check_groups(what, &programs.iter().enumerate().map(one).collect::<Vec<_>>(), files_there);
+    let groups = programs.iter().enumerate().map(one).collect::<Vec<_>>();
+    for (dialect, by) in [(Dialect::Ibm, "ibm"), (Dialect::GnuCobol, "gc")].into_iter().filter(|d| what != "sort" || d.1 == "ibm") {
+        check_groups_by(&format!("{what}-{by}"), &groups, files_there, dialect);
+    }
 }
+
 
 const CUSTOMERS: &str = "SELECT C ASSIGN TO '@/c#' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY C-ID ALTERNATE RECORD KEY C-CITY WITH DUPLICATES.";
 const CUSTOMER: &str = "FD C.\n01 CUSTOMER.\n 05 C-ID.\n  10 C-AREA PIC X.\n  10 C-NO PIC 9(2).\n 05 C-CITY PIC X(4).\n 05 C-PAY PIC S9(3)V99 COMP-3.";

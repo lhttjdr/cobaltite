@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Advance, Area, Closing, Expression, FileId, Operand, Operation, Place, Reading};
+use cobaltite_ir::{Advance, Area, Closing, Expression, File, FileId, Operand, Operation, Place, Reading};
 use cobaltite_runtime::files::{OpenMode, Organization};
 use cobaltite_runtime::Kind;
 use cobaltite_semantics::{Definition, ItemId};
@@ -20,6 +20,29 @@ use crate::texts::{quoted, Text};
 use crate::{comments, Translator};
 
 impl Translator<'_> {
+    /// Whether a shorter record leaves something in the rest of the area, so
+    /// that it matters what was there before.
+    fn keeps_rest(&self, f: &File) -> bool {
+        // Lines always have spaces after them.
+        let is_text = matches!(f.organization, Organization::Lines | Organization::Print);
+        self.ir.rules.keeps_rest_of_area && f.smallest < f.record.size && !is_text
+    }
+
+    /// Whether all of the area goes to the file, whatever the length of the
+    /// record is, and comes back from it.
+    pub fn has_whole_area(&self, f: &File) -> bool {
+        self.keeps_rest(f) && f.keyed.as_ref().is_some_and(|k| k.keys.is_empty())
+    }
+
+    /// All of the record area, whichever record is named.
+    fn area_text(&mut self, file: FileId) -> Result<Text> {
+        let r = self.fields.file_records[file].expect("has one which is used");
+        match self.fields.areas.with(r) {
+            Some(area) => Ok(Text::known(format!("{}.text()", area.name), area.size)),
+            None => self.bytes_of(&self.place_of_item(r)),
+        }
+    }
+
     /// Records which only WRITE ... FROM and READ ... INTO use: what is in
     /// them goes right to the file, or comes from it.
     pub fn find_passing_records(&mut self) {
@@ -45,8 +68,8 @@ impl Translator<'_> {
         }
         // Those with a length of their own are written as they are in storage,
         // and so are those with an OCCURS DEPENDING ON.
-        let files = p.files.iter().zip(&self.ir.files).filter(|(_, l)| l.length.is_none());
-        for &r in files.flat_map(|(f, _)| &f.records) {
+        let files = p.files.iter().zip(&self.ir.files).filter(|(_, l)| l.length.is_none() && !self.keeps_rest(l)).collect::<Vec<_>>();
+        for &r in files.into_iter().flat_map(|(f, _)| &f.records) {
             let i = &p.items[r];
             if !p.has(r) || self.table_in(r).is_some() {
                 continue;
@@ -86,7 +109,8 @@ impl Translator<'_> {
                 _ if file.keyed.is_some() => kind,
                 Organization::Lines => "lines",
                 Organization::Print => "print",
-                Organization::Varying | Organization::Counted => "varying",
+                Organization::Varying => "varying",
+                Organization::Counted => "counted",
                 Organization::Fixed => "fixed",
             };
             let f = &self.program.files[id];
@@ -104,10 +128,10 @@ impl Translator<'_> {
             }
             let status = if file.status.is_some() { ".withStatus()" } else { "" };
             let keeps_rest = self.ir.rules.keeps_rest_of_area || self.ir.rules.has_gnucobol_statuses;
-            let whole = if file.organization == Organization::Fixed && keeps_rest { ".onlyWhole()" } else { "" };
+            let whole = if file.organization == Organization::Fixed && file.keyed.is_none() && keeps_rest { ".onlyWhole()" } else { "" };
             let is_text = file.organization == Organization::Lines && self.ir.rules.has_gnucobol_statuses;
             let text = if is_text { ".onlyText()" } else { "" };
-            let needs_lengths = file.smallest < size && (file.length.is_some() || self.is_sorted(id));
+            let needs_lengths = file.smallest < size && (file.length.is_some() || file.length_read.is_some() || self.is_sorted(id));
             let lengths = if needs_lengths { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             out.push(format!(
@@ -184,13 +208,19 @@ impl Translator<'_> {
             Reading::Next => (body(s, "atEnd"), body(s, "notAtEnd")),
             Reading::Key(_) => (body(s, "invalidKey"), body(s, "notInvalidKey")),
         };
+        let description = &self.ir.files[file];
+        let is_over = !of_sort && self.keeps_rest(description) && !self.has_whole_area(description);
+        let over = match self.fields.file_records[file].filter(|_| is_over) {
+            Some(_) => format!("over({}).", self.area_text(file)?.full),
+            None => String::new(),
+        };
         // With null if there is none, and with an error.
         let (read, next) = match by {
             _ if of_sort => (format!("{name}.next()"), String::new()),
-            Reading::Next => (format!("{name}.read()"), format!("{name}.next()")),
+            Reading::Next => (format!("{name}.{over}read()"), format!("{name}.{over}next()")),
             Reading::Key(key) => {
                 let at = self.at_key(file, key, None)?;
-                (format!("{name}.{at}find()"), format!("{name}.{at}get()"))
+                (format!("{name}.{over}{at}find()"), format!("{name}.{over}{at}get()"))
             }
         };
         let is_none_there = match by {
@@ -200,7 +230,7 @@ impl Translator<'_> {
         // What gets the length and the number of the record.
         let mut after: Vec<String> = self.length_read(file)?.into_iter().collect();
         if by == Reading::Next {
-            after.extend(self.number_after(file)?);
+            after.extend(self.number_after(file, false)?);
         }
 
         if !handled && !has_status {
@@ -285,7 +315,13 @@ impl Translator<'_> {
         after.iter().for_each(|n| self.method.line(n));
         if let Some((from, to)) = into {
             let size = self.ir.files[file].record.size;
+            let name = &self.fields.files[file];
             let text = match from {
+                _ if self.ir.files[file].length_read.is_some() => Text {
+                    code: format!("Cobol.strip({name}.whole({text}))"),
+                    varies: true,
+                    ..Text::known(format!("{name}.whole({text})"), size)
+                },
                 // Only as many occurrences as the record says.
                 Operand::Item(p) if p.cut.is_some() => self.text_of(p)?,
                 _ => Text::of(text.to_string(), size),
@@ -343,14 +379,30 @@ impl Translator<'_> {
             // It is the start of the storage, whichever record is named.
             let length = match &description.length {
                 Some(place) => {
-                    let r = self.fields.file_records[file].expect("has one, as it is written");
-                    text = match self.fields.areas.with(r) {
-                        Some(area) => Text::known(format!("{}.text()", area.name), area.size),
-                        None => self.bytes_of(&self.place_of_item(r))?,
-                    };
+                    text = self.area_text(file)?;
                     let n = self.number(&Expression::Item(place.clone()))?;
+                    let is_large = n.max > record.size as u128;
                     let code = if n.kind == Type::Big { format!("{}.longValue()", n.primary()) } else { n.code };
-                    format!("withLength({code}).")
+                    let (size, largest) = (record.size, description.record.size);
+                    match o {
+                        _ if !self.ir.rules.cuts_lengths => format!("withLength({code})."),
+                        // Only WRITE cuts any length, and in a sequential file
+                        // REWRITE needs that of the record.
+                        Operation::Rewrite { .. } if description.keyed.is_none() => format!("withLength({code}, {size})."),
+                        Operation::Rewrite { .. } if size < largest && is_large => {
+                            format!("withLength({code} > {largest} ? {code} : Math.min({code}, {size})).")
+                        }
+                        Operation::Write { .. } if is_large => format!("withLength(Math.min({code}, {size}))."),
+                        _ => format!("withLength({code})."),
+                    }
+                }
+                None if self.has_whole_area(description) => {
+                    let size = match &record.cut {
+                        Some(cut) => self.length_after(0, record, cut)?,
+                        None => record.size.to_string(),
+                    };
+                    text = self.area_text(file)?;
+                    format!("withLength({size}).")
                 }
                 None => String::new(),
             };

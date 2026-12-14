@@ -39,8 +39,8 @@ fn check_both(what: &str, groups: &[Vec<String>]) {
     };
     let groups: Vec<Vec<String>> = groups.iter().filter(is_supported).cloned().collect();
     if groups.is_empty() {
-        // All of them have such files.
-        assert!(["lengths", "keyed", "views"].contains(&what), "none of {what} by the rules of GnuCOBOL");
+        // All of them have a SORT.
+        assert!(["lengths", "keyed"].contains(&what), "none of {what} by the rules of GnuCOBOL");
         return;
     }
     check_groups_by(&format!("{what}-gnucobol"), &groups, &[], Dialect::GnuCobol);

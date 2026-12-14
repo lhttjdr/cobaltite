@@ -106,6 +106,78 @@ fn records() {
     assert!(java(copy).contains("CobolFile.fixed(\"F\", \"@/in.dat\", 5).onlyWhole();"));
 }
 
+/// What is after a shorter record stays in the area, and goes to a relative
+/// file as well.
+#[test]
+fn records_of_different_lengths() {
+    let select = |how: &str| format!("SELECT F ASSIGN TO '@/#.dat' {how} STATUS S.");
+    let clause = "FD F RECORD VARYING FROM 2 TO 9 DEPENDING ON L.";
+    let records = ".\n01 R1.\n 05 K1 PIC X(2).\n 05 N1 PIC 9.\n01 R2.\n 05 K2 PIC X(2).\n 05 N2 PIC 9.\n 05 T2 PIC X(2).\n01 R3.\n 05 K3 PIC X(2).\n 05 T3 PIC X(7).";
+    let data = "01 S PIC XX.\n01 L PIC S9(4).\n01 N PIC 9(3).\n01 I PIC X(9).\n01 J PIC X(9) JUSTIFIED RIGHT.";
+    let show = "SHOW. MOVE ALL '=' TO R3. READ F NEXT INTO I AT END DISPLAY 'END' END-READ. DISPLAY S R3 '|' I '|' L N. READ F NEXT INTO J. DISPLAY S R3 '|' J '|' L N.";
+    let fill = "OPEN OUTPUT F. MOVE ALL 'z' TO R3. MOVE 9 TO L. MOVE 4 TO N. MOVE 'cc3' TO R1. MOVE 3 TO L. WRITE R1. DISPLAY S. MOVE 5 TO L N. WRITE R2 FROM 'dd4tu'. DISPLAY S. ADD 1 TO N.";
+    let written = "MOVE 99 TO L. WRITE R3 FROM 'ee7654321'. DISPLAY S. ADD 1 TO N. MOVE 'ff8' TO R1. MOVE 7 TO L. WRITE R1. DISPLAY S. MOVE -3 TO L. ADD 1 TO N. WRITE R1. DISPLAY S. MOVE 1 TO L. WRITE R3. DISPLAY S. CLOSE F.";
+    let read = "OPEN INPUT F. PERFORM SHOW 3 TIMES. CLOSE F.";
+    let changed = "OPEN I-O F. READ F NEXT. DISPLAY L. MOVE 'cc9' TO R1. REWRITE R1. DISPLAY S. READ F NEXT. MOVE 3 TO L. MOVE 'dd0' TO R1. REWRITE R1. DISPLAY S. READ F NEXT. MOVE 5 TO L. REWRITE R2. DISPLAY S. MOVE 99 TO L. REWRITE R3. DISPLAY S. CLOSE F.";
+    let end = format!("CLOSE F. STOP RUN. {show}");
+    let by_item = clause.trim_end_matches('.').to_string() + records;
+    let hows = [
+        "", "LINE SEQUENTIAL", "INDEXED ACCESS DYNAMIC RECORD KEY K1", "INDEXED RECORD KEY K3", "RELATIVE ACCESS DYNAMIC RELATIVE KEY N", "RELATIVE RELATIVE KEY N",
+    ];
+    let mut groups = Vec::new();
+    for (i, how) in hows.iter().enumerate() {
+        for (j, fd) in [by_item.clone(), format!("FD F{records}")].iter().enumerate() {
+            let name = format!("LEN{i}{j}");
+            // READ has no NEXT where that is the only one.
+            let changed = if i == 1 { String::new() } else { format!("{changed} {read}") };
+            let procedure = format!("{fill} {written} {read} {changed} {end}");
+            groups.push(vec![with_files(&name, &select(how), fd, data, &procedure).replace('#', &name)]);
+        }
+    }
+    // A table which ends where an item says, and
+    // only one record which is used, with the rest from what was read.
+    let first = "OPEN OUTPUT F. MOVE ALL '-' TO R3. MOVE 'aa1' TO R1. MOVE 1 TO N. WRITE R1. MOVE 2 TO N C. MOVE 'bb' TO K4. MOVE 'x' TO T4(2). WRITE R4. MOVE 3 TO N. WRITE R1 FROM 'cc3'. CLOSE F. STOP RUN.";
+    let second = "OPEN OUTPUT F. MOVE 1 TO N. WRITE R3 FROM 'abcdefghi'. CLOSE F. MOVE SPACES TO R3. OPEN I-O F. READ F. MOVE 'x' TO K1. REWRITE R1. MOVE 2 TO N. WRITE R1. CLOSE F. STOP RUN.";
+    let more = format!("{records}\n01 R4.\n 05 K4 PIC X(2).\n 05 C PIC 9.\n 05 T4 PIC X OCCURS 1 TO 5 DEPENDING ON C.");
+    for (i, how) in ["", hows[4], hows[2]].iter().enumerate() {
+        for (j, p) in [first, second].iter().enumerate().filter(|(j, _)| i > 0 || *j == 0) {
+            let name = format!("AREA{i}{j}");
+            groups.push(vec![with_files(&name, &select(how), &format!("FD F{more}"), data, p).replace('#', &name)]);
+        }
+    }
+    check_groups_by("gc-lengths", &groups, &[], Dialect::GnuCobol);
+}
+
+#[test]
+fn files_which_do_not_fit() {
+    let select = "SELECT F ASSIGN TO '@/#' STATUS S.";
+    let files = "FD F RECORD VARYING DEPENDING ON L.\n01 R PIC X(4).\n01 Q PIC X(2).";
+    let data = "01 S PIC XX.\n01 L PIC 9(5).";
+    let procedure = "OPEN INPUT F. DISPLAY S. MOVE 'wxyz' TO R. PERFORM 4 TIMES READ F DISPLAY S R L END-PERFORM. CLOSE F. DISPLAY S. OPEN I-O F. DISPLAY S. OPEN EXTEND F. DISPLAY S. STOP RUN.";
+    let there: [(&str, &[u8]); 6] = [
+        ("a", b"\0\x02\0\0ab\0\x06\0\0cdefgh\0\x01\0\0i"), ("b", b"\0\x05\0\0abcde"), ("c", b"\0\x02\0\0ab\0\x02\x01\0cd"),
+        ("d", b"\0\x03\0\0ab"), ("e", b"\0"), ("f", b""),
+    ];
+    let one = |(name, _): &(&str, &[u8])| vec![with_files(&format!("FIT{}", name.to_uppercase()), select, files, data, procedure).replace('#', name)];
+    check_groups_by("gc-fit", &there.iter().map(one).collect::<Vec<_>>(), &there, Dialect::GnuCobol);
+}
+
+/// What only differs for files with keys.
+#[test]
+fn keyed_files() {
+    let select = "SELECT F ASSIGN TO '@/f' INDEXED ACCESS DYNAMIC RECORD KEY K ALTERNATE RECORD KEY A WITH DUPLICATES STATUS S.
+        SELECT G ASSIGN TO '@/f' INDEXED RECORD KEY GK ALTERNATE RECORD KEY GA WITH DUPLICATES STATUS S.
+        SELECT H ASSIGN TO '@/h' RELATIVE RELATIVE KEY N STATUS S. SELECT H2 ASSIGN TO '@/h' RELATIVE RELATIVE KEY M STATUS S.";
+    let files = "FD F.\n01 R.\n 05 K PIC X(2).\n 05 A PIC X.\nFD G.\n01 Q.\n 05 GK PIC X(2).\n 05 GA PIC X.\nFD H.\n01 P PIC X(2).\nFD H2.\n01 P2 PIC X(2).";
+    let data = "01 S PIC XX.\n01 N PIC 9 COMP-3.\n01 M PIC 99.";
+    let procedure = "OPEN OUTPUT F. WRITE R FROM 'aax'. WRITE R FROM 'bbx'. DISPLAY S. WRITE R FROM 'aay'. DISPLAY S.
+        CLOSE F. OPEN I-O F. MOVE 'x' TO A. READ F KEY A. DISPLAY S K. READ F NEXT. DISPLAY S K. MOVE 'zz' TO K. REWRITE R INVALID KEY DISPLAY 'NO'. DISPLAY S. DELETE F. DISPLAY S. CLOSE F.
+        OPEN EXTEND G. WRITE Q FROM 'abx'. DISPLAY S. WRITE Q FROM 'aax'. DISPLAY S. CLOSE G.
+        OPEN OUTPUT H. PERFORM 12 TIMES WRITE P FROM 'hh' DISPLAY S N END-PERFORM. CLOSE H. OPEN INPUT H. PERFORM 12 TIMES READ H DISPLAY S N END-PERFORM. CLOSE H.
+        OPEN INPUT H2. PERFORM 13 TIMES READ H2 AT END DISPLAY 'END' END-READ END-PERFORM. DISPLAY S M. STOP RUN.";
+    check_groups_by("gc-keyed", &[vec![with_files("KEYED", select, files, data, procedure)]], &[], Dialect::GnuCobol);
+}
+
 #[test]
 fn what_is_refused() {
     let refused = |source: String, expected: &str| {
@@ -124,15 +196,6 @@ fn what_is_refused() {
     };
     let one = ".\n01 R PIC X(5).";
     refused(file("PATH", one, "OPEN OUTPUT F."), "the file F, whose name is in an item, by the rule run.files.assigned-name = \"item-or-name\"");
-    refused(
-        file("'F'", "RECORD VARYING FROM 2 TO 5 DEPENDING ON L.\n01 R PIC X(5).", "OPEN OUTPUT F. WRITE R."),
-        "the file F by the rule run.files.length-of-record = \"alone\"",
-    );
-    refused(
-        file("'F' ORGANIZATION LINE SEQUENTIAL", "RECORD VARYING FROM 2 TO 5 DEPENDING ON L.\n01 R PIC X(5).", "OPEN OUTPUT F. WRITE R."),
-        "the length in an item for F by the rule run.files.too-large-length = \"cut\"",
-    );
-    refused(file("'F' ORGANIZATION RELATIVE", one, "OPEN OUTPUT F. WRITE R."), "the file F by the rule run.files.status = \"gnucobol\"");
     refused(
         file("'F'", one, "OPEN OUTPUT F. WRITE R AFTER ADVANCING 1 LINE. WRITE R."),
         "WRITE without ADVANCING by the rule run.files.write-without-advancing = \"same-line\"",

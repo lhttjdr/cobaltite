@@ -46,27 +46,9 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
         if matches!(f.assigned, Operand::Item(_)) {
             add(&start, &format!("the file {}, whose name is in an item,", f.name), "files.assigned-name", "item-or-name");
         }
-        if f.organization == Organization::Counted {
-            add(&start, &format!("the file {}", f.name), "files.length-of-record", "alone");
-        }
-        if f.length.is_some() && rules.cuts_lengths {
-            add(&start, &format!("the length in an item for {}", f.name), "files.too-large-length", "cut");
-        }
-        if f.keyed.is_some() && rules.has_gnucobol_statuses {
-            add(&start, &format!("the file {}", f.name), "files.status", "gnucobol");
-        }
     }
-    // Of those with records of the same length one can be too short as well, but
-    // that is found when it is read.
-    let has_lengths = |file: ir::FileId| matches!(p.files[file].organization, Organization::Varying | Organization::Counted);
     for (o, at) in p.blocks.iter().flat_map(|b| &b.operations) {
         match o {
-            Operation::Read { file, .. } if has_lengths(*file) && rules.keeps_rest_of_area => {
-                add(at, "READ for records with different lengths", "files.rest-of-area", "kept");
-            }
-            Operation::Read { file, .. } if has_lengths(*file) && rules.has_gnucobol_statuses => {
-                add(at, "READ for records with different lengths", "files.status", "gnucobol");
-            }
             Operation::Write { file, advance: None, .. }
                 if p.files[*file].organization == Organization::Print && rules.writes_without_line =>
             {

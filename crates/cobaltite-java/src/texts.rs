@@ -139,7 +139,7 @@ impl Translator<'_> {
 
     /// The length of a group with an OCCURS DEPENDING ON at its end, without
     /// the first characters.
-    fn length_after(&mut self, first: usize, p: &Place, cut: &Cut) -> Result<String> {
+    pub fn length_after(&mut self, first: usize, p: &Place, cut: &Cut) -> Result<String> {
         let count = self.count_in(p, cut)?;
         let fixed = self.whole_size(p) - cut.max as usize * cut.stride;
         let rest = if cut.stride == 1 { count.code } else { format!("{} * {}", cut.stride, count.at(UNARY)) };

@@ -113,9 +113,9 @@ impl Translator<'_> {
         for (f, file) in p.files.iter().zip(&self.ir.files).filter(|(_, l)| l.outer.is_none()) {
             let records: Vec<ItemId> = f.records.iter().copied().filter(|r| used.contains(r)).collect();
             let is_shared = !records.is_empty() && shared.contains(&f.records[0]);
-            // With a length of its own what is written can be longer than the
-            // record which is named.
-            let is_shorter = |r: &ItemId| file.length.is_some() && size_of(&p.items[*r]) < file.record.size;
+            // What is written can then be longer than the record which is named.
+            let has_whole = file.length.is_some() || self.has_whole_area(file);
+            let is_shorter = |r: &ItemId| has_whole && size_of(&p.items[*r]) < file.record.size;
             if records.len() > 1 || is_shared || records.iter().any(is_shorter) {
                 self.add_area(f.records[0], records, file.record.size);
             }
