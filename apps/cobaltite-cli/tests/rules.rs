@@ -67,7 +67,8 @@ fn probing_ourselves() {
         std::fs::write(folder.join("input.txt"), "5\n").unwrap();
         for p in &programs {
             let out = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
-                .args(["run", "--dialect", dialect, p.to_str().unwrap()])
+                // PROBE56 is about USE FOR DEBUGGING.
+                .args(["run", "--debugging", "--dialect", dialect, p.to_str().unwrap()])
                 .current_dir(&place)
                 .stdin(std::fs::File::open(folder.join("input.txt")).unwrap())
                 .output()
