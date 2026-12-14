@@ -154,7 +154,7 @@ They are compared with the parameter only where it is known how they are passed:
 | CICS Transaction Server | 5.2 | the commands |
 | Language Environment | z/OS 1.13 | the symbolic feedback codes |
 | Hitachi HiRDB | 10 | SQLCA, SQLDA, SQLCSNA |
-| Micro Focus Dialog System | 2 | the control block for graphical screens, `DS-CNTRL.MF`. That for character mode has the same name and other items: programs for it need their own file, which is found first. |
+| Micro Focus Dialog System | 2; for character mode that of Net Express 3.0 | the control blocks `DS-CNTRL.MF`, and `DS-CNTRL.ANS` for character mode. The two with the same name have other items. Which one is meant is told by the names in the program itself, such as `DS-SYSTEM-ERROR-NO` or `DS-PANEL-NAME` for character mode. Without any it is the one for graphical screens. `--dialog-system graphical` or `character`, and `dialog-system` in a `cobaltite.toml`, say it. |
 | Db2 for z/OS, Oracle Pro\*COBOL, IBM MQ, OpenTP1 | we did not note it | copybooks, and what the precompilers make of items |
 
 ## Features

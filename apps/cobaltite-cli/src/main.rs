@@ -19,7 +19,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cobaltite_cli::{files, report, semantic};
-use cobaltite_copybooks::Precompiler;
+use cobaltite_copybooks::{DialogSystem, Precompiler};
 use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops, Words};
 use cobaltite_rules::{Known, Rules};
 
@@ -131,6 +131,9 @@ Options for all commands:
                                    default), oracle, db2 or hirdb, as `sql` in a
                                    cobaltite.toml. Its SQLCA and the like are
                                    then built in as well.
+  --dialog-system <mode>           Whose DS-CNTRL.MF of Micro Focus to use if there is
+                                   none: graphical, character, or by-names (the
+                                   default), which is by the names in the program.
   --transaction <id>=<program>     The program which a transaction of CICS starts,
                                    so that it is checked what it gets
                                    (repeatable).
@@ -251,6 +254,7 @@ struct Options {
     syntax: Dialect,
     strict: bool,
     sql: Option<Precompiler>,
+    dialog_system: DialogSystem,
     transactions: HashMap<String, String>,
     /// Descriptions of what a program gets.
     inputs: Vec<PathBuf>,
@@ -272,7 +276,7 @@ struct Options {
 
 /// The options which a project has settings for.
 const READING: &[&str] = &[
-    "--format", "--free-format", "--variable-format", "--fixed-format", "--preprocess", "-I", "--copybook-path", "--sql",
+    "--format", "--free-format", "--variable-format", "--fixed-format", "--preprocess", "-I", "--copybook-path", "--sql", "--dialog-system",
     "--transaction", "-D", "--define", "--tab-length", "-tab-length", "--tab-stops", "-tab-stops", "--encoding",
     "--word-length", "--grammars", "--dialect", "--rules", "--strict",
 ];
@@ -296,6 +300,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         syntax: Dialect::from_name("IBM").expect("a known dialect"),
         strict: false,
         sql: None,
+        dialog_system: DialogSystem::ByNames,
         transactions: HashMap::new(),
         inputs: Vec::new(),
         switches: None,
@@ -341,6 +346,14 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     "db2" => Some(Precompiler::Db2),
                     "hirdb" => Some(Precompiler::HiRdb),
                     other => return Err(format!("Unknown SQL precompiler: {other} (use none, oracle, db2 or hirdb).")),
+                };
+            }
+            "--dialog-system" => {
+                o.dialog_system = match value(&mut i, a)?.to_lowercase().as_str() {
+                    "by-names" => DialogSystem::ByNames,
+                    "graphical" => DialogSystem::Graphical,
+                    "character" => DialogSystem::Character,
+                    other => return Err(format!("Unknown mode of Dialog System: {other} (use by-names, graphical or character).")),
                 };
             }
             "--transaction" => {
@@ -459,7 +472,7 @@ fn parser_for(o: &Options, keep_tokens: bool, executing: bool) -> Result<CobolPa
     config.dialect = Some(o.syntax);
     if config.preprocessing {
         // After those which were given, so these win.
-        config.copybook_paths.extend(cobaltite_copybooks::folders(o.sql));
+        config.copybook_paths.extend(cobaltite_copybooks::folders(o.sql, o.dialog_system));
     }
     parser_with(o, config)
 }

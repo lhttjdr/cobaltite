@@ -57,6 +57,20 @@ pub enum SqlPrecompiler {
     HiRdb,
 }
 
+/// Which control block of Dialog System of Micro Focus programs get by `COPY "DS-CNTRL.MF"`
+/// if the project does not have it. There are two with this name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum DialogSystem {
+    /// By the names which a program uses.
+    #[default]
+    ByNames,
+    /// That for graphical screens.
+    Graphical,
+    /// That for character mode.
+    Character,
+}
+
 /// A user-defined column of the batch overview table, filled by evaluating
 /// an XPath expression on each parse tree (Java: `koopa.customColumn.*`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -115,6 +129,7 @@ pub struct ParserSettings {
     pub syntax: String,
     /// Whose copybooks (SQLCA...) to use if the project does not have them.
     pub sql: SqlPrecompiler,
+    pub dialog_system: DialogSystem,
     /// Encoding of the sources, e.g. `GBK` or `Shift_JIS`; empty for UTF-8.
     pub encoding: String,
     /// The program which each transaction of CICS starts.
@@ -147,6 +162,7 @@ impl Default for ParserSettings {
             strict: false,
             syntax: String::new(),
             sql: SqlPrecompiler::None,
+            dialog_system: DialogSystem::ByNames,
             transactions: BTreeMap::new(),
             encoding: String::new(),
         }

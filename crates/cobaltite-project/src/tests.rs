@@ -1,4 +1,4 @@
-use cobaltite_api::{Dialect, SqlPrecompiler};
+use cobaltite_api::{Dialect, DialogSystem, SqlPrecompiler};
 
 use super::*;
 
@@ -174,6 +174,14 @@ fn sql_for_some_files() {
     let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
     assert_eq!(p.settings_for(Path::new("x/A.cbl")).sql, SqlPrecompiler::Oracle);
     assert_eq!(p.settings_for(Path::new("x/db2/A.cbl")).sql, SqlPrecompiler::None);
+}
+
+#[test]
+fn dialog_system_for_some_files() {
+    let text = "[source]\ndialog-system = \"character\"\n[[override]]\nfiles = \"gui/**\"\ndialog-system = \"by-names\"\n";
+    let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
+    assert_eq!(p.settings_for(Path::new("x/A.cbl")).dialog_system, DialogSystem::Character);
+    assert_eq!(p.settings_for(Path::new("x/gui/A.cbl")).dialog_system, DialogSystem::ByNames);
 }
 
 #[test]

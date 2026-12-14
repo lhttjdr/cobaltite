@@ -22,6 +22,18 @@ pub enum Precompiler {
     HiRdb,
 }
 
+/// Dialog System of Micro Focus has two copybooks with the same name.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DialogSystem {
+    /// The names which a program uses tell which one it is for, see [`is_meant`].
+    #[default]
+    ByNames,
+    /// For graphical screens.
+    Graphical,
+    /// For character mode.
+    Character,
+}
+
 const ORACLE: &[(&str, &str)] = &[
     ("SQLCA.cpy", include_str!("../builtin/oracle/SQLCA.cpy")),
     ("SQLCA5.cpy", include_str!("../builtin/oracle/SQLCA5.cpy")),
@@ -83,13 +95,37 @@ const XOPEN: &[(&str, &str)] = &[
     ("TXSTATUS.cpy", include_str!("../builtin/xopen/TXSTATUS.cpy")),
 ];
 
-/// For the calls of Dialog System of Micro Focus. Programs write the name with its extension,
-/// and DS-CNTRL.ANS is another one.
+/// For the calls of Dialog System of Micro Focus, for graphical screens. Programs write the name
+/// with its extension. Its DS-CNTRL.ANS is not known.
 const DIALOG: &[(&str, &str)] = &[("DS-CNTRL.MF", include_str!("../builtin/dialog/DS-CNTRL.MF"))];
+
+/// The same for character mode: see [`is_meant`].
+const DIALOG_CHARACTER: &[(&str, &str)] = &[
+    ("DS-CNTRL.MF", include_str!("../builtin/dialog-character/DS-CNTRL.MF")),
+    ("DS-CNTRL.ANS", include_str!("../builtin/dialog-character/DS-CNTRL.ANS")),
+];
+
+/// What only the copybooks for character mode have, of what programs use.
+const ONLY_IN_CHARACTER_MODE: &[&str] = &[
+    "DS-SYSTEM-ERROR-NO",
+    "DS-NOT-INITIALIZED",
+    "DS-PROC-NO",
+    "DS-PROC-TYPE",
+    "DS-PANEL-NAME",
+    "DS-MOUSE-DETAILS",
+    "DS-OUTPUT-MOUSE-X",
+    "DS-OUTPUT-MOUSE-Y",
+    "DS-OUTPUT-MOUSE-FLD",
+    "DS-OUTPUT-MOUSE-OCCURRENCE",
+    "DS-MULTI-POP",
+    "DS-TRACE-ON",
+    "DS-TRACE-OFF",
+    "DS-WHAT-SET",
+];
 
 /// The folders with our copybooks. To be searched after those of the project,
 /// so that its own ones are found first.
-pub fn folders(sql: Option<Precompiler>) -> Vec<PathBuf> {
+pub fn folders(sql: Option<Precompiler>, dialog: DialogSystem) -> Vec<PathBuf> {
     let mut paths = Vec::new();
     // If they cannot be written they are missing, which gets reported.
     let mut add = |name: &str, files| paths.extend(write(&cache().join(FOLDER).join(name), files));
@@ -105,7 +141,14 @@ pub fn folders(sql: Option<Precompiler>) -> Vec<PathBuf> {
     add("xopen", XOPEN);
     add("mq", MQ);
     add("le", LE);
-    add("dialog", DIALOG);
+    match dialog {
+        DialogSystem::ByNames => {
+            add("dialog-by-names/graphical", DIALOG);
+            add("dialog-by-names/character", DIALOG_CHARACTER);
+        }
+        DialogSystem::Graphical => add("dialog-graphical", DIALOG),
+        DialogSystem::Character => add("dialog-character", DIALOG_CHARACTER),
+    }
     paths
 }
 
@@ -113,6 +156,26 @@ pub fn folders(sql: Option<Precompiler>) -> Vec<PathBuf> {
 /// the project do, or in the extension which programs have to write.
 pub fn is_built_in(folder: &Path) -> bool {
     folder.starts_with(cache().join(FOLDER))
+}
+
+/// Whether one of [`folders`] is to be searched for a copybook of this name. For
+/// [`DialogSystem::ByNames`] the names which the program itself uses tell which one is meant. If there are none it is the one for graphical screens.
+pub fn is_meant(folder: &Path, name: &str, source_file: Option<&Path>) -> bool {
+    let by_names = cache().join(FOLDER).join("dialog-by-names");
+    if !folder.starts_with(&by_names) {
+        return true;
+    }
+    let is_for_characters = folder.starts_with(by_names.join("character"));
+    if !name.to_ascii_uppercase().starts_with("DS-CNTRL.") {
+        return false;
+    }
+    let text = source_file.and_then(|f| std::fs::read(f).ok()).unwrap_or_default();
+    is_for_characters == uses_character_mode(&text)
+}
+
+fn uses_character_mode(text: &[u8]) -> bool {
+    let words = text.split(|b| !(b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')));
+    words.filter(|w| w.len() > 3).any(|w| ONLY_IN_CHARACTER_MODE.iter().any(|n| w.eq_ignore_ascii_case(n.as_bytes())))
 }
 
 /// A folder of the user, as others could put their own files in a shared one.
@@ -177,8 +240,19 @@ mod tests {
     }
 
     #[test]
+    fn only_those_for_character_mode_have_these_names() {
+        assert!(!uses_character_mode(DIALOG[0].1.as_bytes()));
+        for (name, text) in DIALOG_CHARACTER {
+            let has = |n: &&&str| uses_character_mode(text.as_bytes()) && text.contains(&format!(" {n}"));
+            let missing: Vec<_> = ONLY_IN_CHARACTER_MODE.iter().filter(|n| !has(n)).collect();
+            // The other one has no names for the mouse and for tracing.
+            assert_eq!(missing.len(), if *name == "DS-CNTRL.MF" { 0 } else { 9 }, "{missing:?}");
+        }
+    }
+
+    #[test]
     fn fits_every_source_format() {
-        for (name, text) in ORACLE.iter().chain(DB2).chain(HIRDB).chain(CICS).chain(XOPEN).chain(MQ).chain(LE).chain(DIALOG) {
+        for (name, text) in ORACLE.iter().chain(DB2).chain(HIRDB).chain(CICS).chain(XOPEN).chain(MQ).chain(LE).chain(DIALOG).chain(DIALOG_CHARACTER) {
             assert!(text.lines().all(|l| l.len() <= 72 && l.is_ascii() && l.starts_with("      ")), "{name}");
         }
     }

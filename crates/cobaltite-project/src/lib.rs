@@ -115,6 +115,7 @@ impl Project {
             strict: c.source.strict,
             syntax: c.source.syntax.clone(),
             sql: c.source.sql,
+            dialog_system: c.source.dialog_system,
             transactions: c.cics.transactions.clone(),
             encoding: c.source.encoding.clone(),
             tab_length: c.source.tab_length,
@@ -165,6 +166,9 @@ impl Project {
             }
             if let Some(x) = o.sql {
                 s.sql = x;
+            }
+            if let Some(x) = o.dialog_system {
+                s.dialog_system = x;
             }
             if let Some(x) = &o.encoding {
                 s.encoding = x.clone();

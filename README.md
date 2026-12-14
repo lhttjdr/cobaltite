@@ -183,11 +183,11 @@ Many more are in `crates/cobaltite-semantics/tests/understood`.
 | IBM MQ | copybooks `CMQV`, `CMQMD`, `CMQOD`, `CMQGMO`, `CMQPMO` and others | none needed |
 | Language Environment, COBOL run-time | copybooks `CEEIGZCT`, `IGZIGZCT` | none needed |
 | OpenTP1 | copybooks of XATMI and TX, such as `TPSTATUS` and `TXINFDEF` | none needed |
-| Micro Focus Dialog System | copybook `DS-CNTRL.MF` for graphical screens. Its screens are not executed. | none needed |
+| Micro Focus Dialog System | copybooks `DS-CNTRL.MF` and, for character mode, `DS-CNTRL.ANS`. Its screens are not executed. | none needed, or `dialog-system` |
 
 The setting is for `cobaltite.toml`. On the command line it is `--sql`, and the copybooks
 are there with `--preprocess`. They were written after the vendors' public
-documentation, `DS-CNTRL.MF` after [a listing of a program](reference/README.md), and those in a project's own folders always come first.
+documentation, `DS-CNTRL.MF` for graphical screens after [a listing of a program](reference/README.md), and those in a project's own folders always come first.
 
 ### Versions
 

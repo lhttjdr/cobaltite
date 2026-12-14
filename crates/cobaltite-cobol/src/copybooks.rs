@@ -138,6 +138,9 @@ pub fn locate_by_name(
     let named_as_source = util::and(vec![util::exclude(source_file), Box::new(IsSourceNamed(text_name.into()))]);
     let built_in: Box<dyn FilenameFilter> = Box::new(IsBuiltInNamed(text_name.into()));
     util::offset_paths(library_name, copybook_paths).iter().find_map(|folder| {
+        if !cobaltite_copybooks::is_meant(folder, text_name, source_file) {
+            return None;
+        }
         let folder = std::slice::from_ref(folder);
         [&exact, &filter, &named_as_source, &built_in].iter().find_map(|f| util::find(folder, &***f, &util::first))
     })

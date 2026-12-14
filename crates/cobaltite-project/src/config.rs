@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use cobaltite_api::{CustomColumn, Dialect, ParserSettings, SourceFormat, SqlPrecompiler};
+use cobaltite_api::{CustomColumn, Dialect, DialogSystem, ParserSettings, SourceFormat, SqlPrecompiler};
 use cobaltite_grammars::dialects::{Dialect as Syntax, DIALECTS};
 use serde::{Deserialize, Serialize};
 use toml_edit::{DocumentMut, Item, Table, Value};
@@ -85,6 +85,7 @@ pub struct Source {
     /// Whose syntax that is: `GC`, `ISO:1985`. That of the dialect if empty.
     pub syntax: String,
     pub sql: SqlPrecompiler,
+    pub dialog_system: DialogSystem,
     /// UTF-8 if empty.
     pub encoding: String,
     /// `""` for files without extension.
@@ -103,6 +104,7 @@ impl Default for Source {
             strict: s.strict,
             syntax: s.syntax,
             sql: s.sql,
+            dialog_system: s.dialog_system,
             encoding: s.encoding,
             extensions: ["cbl", "cob", "cobol", "pco"].map(String::from).to_vec(),
             tab_length: s.tab_length,
@@ -186,6 +188,8 @@ pub struct Override {
     pub syntax: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sql: Option<SqlPrecompiler>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dialog_system: Option<DialogSystem>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encoding: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

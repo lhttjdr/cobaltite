@@ -86,7 +86,7 @@ form or as text. `[[override]]` has other ones for some of the files.
 | Settings of their own for each file | Yes | `[[override]]`. |
 
 Not in Java's menus: the compiler whose rules hold, checking the syntax for it, the
-SQL precompiler, the encoding, a folder with other grammars, and XPath as in
+SQL precompiler, the mode of Dialog System, the encoding, a folder with other grammars, and XPath as in
 Java (otherwise it is standard XPath 1.0).
 
 ## Navigation and syntax tree menus

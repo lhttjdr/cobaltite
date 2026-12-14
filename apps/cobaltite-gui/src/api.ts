@@ -62,6 +62,7 @@ export const SYNTAXES: [string, string][] = [
   ["ISO:2014", "ISO COBOL 2014"],
   ["ISO:2023", "ISO COBOL 2023"],
 ];
+export type DialogSystem = "by-names" | "graphical" | "character";
 export type SqlPrecompiler = "none" | "oracle" | "db2" | "hirdb";
 
 export interface CustomColumn {
@@ -407,6 +408,7 @@ export interface Config {
     strict: boolean;
     syntax: string;
     sql: SqlPrecompiler;
+    "dialog-system": DialogSystem;
     encoding: string;
     extensions: string[];
     "tab-length": number;
@@ -434,6 +436,7 @@ export interface Override {
   strict?: boolean;
   syntax?: string;
   sql?: SqlPrecompiler;
+  "dialog-system"?: DialogSystem;
   encoding?: string;
   "tab-length"?: number;
   "tab-stops"?: number[];

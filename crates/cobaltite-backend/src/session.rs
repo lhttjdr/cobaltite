@@ -8,7 +8,7 @@ use std::time::Instant;
 
 use cobaltite_api::{ApiError, Dialect, ParseResult, ParserSettings, SourceFormat as ApiFormat, SqlPrecompiler};
 use cobaltite_cobol::{SourceFormat, TabStops};
-use cobaltite_copybooks::Precompiler;
+use cobaltite_copybooks::{DialogSystem, Precompiler};
 use cobaltite_core::sources::line_endings;
 use cobaltite_core::trees::Tree;
 use cobaltite_parser::KeptParse;
@@ -59,7 +59,12 @@ pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
         SqlPrecompiler::Db2 => Some(Precompiler::Db2),
         SqlPrecompiler::HiRdb => Some(Precompiler::HiRdb),
     };
-    settings.copybook_paths.iter().map(PathBuf::from).chain(cobaltite_copybooks::folders(sql)).collect()
+    let dialog = match settings.dialog_system {
+        cobaltite_api::DialogSystem::ByNames => DialogSystem::ByNames,
+        cobaltite_api::DialogSystem::Graphical => DialogSystem::Graphical,
+        cobaltite_api::DialogSystem::Character => DialogSystem::Character,
+    };
+    settings.copybook_paths.iter().map(PathBuf::from).chain(cobaltite_copybooks::folders(sql, dialog)).collect()
 }
 
 /// The parse options for a file.

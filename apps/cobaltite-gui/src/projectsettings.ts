@@ -4,7 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { Annotation, EditorState, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, keymap, lineNumbers, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { api, DIALECTS, SYNTAXES, errorText, type Config, type ConfigProblem, type Dialect, type Override, type SourceFormat, type SqlPrecompiler } from "./api";
+import { api, DIALECTS, SYNTAXES, errorText, type Config, type ConfigProblem, type Dialect, type DialogSystem, type Override, type SourceFormat, type SqlPrecompiler } from "./api";
 import { h } from "./dom";
 import { editorPhrases, revealLine } from "./editor";
 import { t } from "./i18n";
@@ -229,7 +229,8 @@ export class ProjectSettings {
         this.select(p.format, c.source.format, FORMATS.map((f) => [f, p.formats[f]]), (v) => this.set((x) => { x.source.format = v as SourceFormat; })),
         this.select(p.encoding, c.source.encoding || "UTF-8", ENCODINGS, (v) => this.set((x) => { x.source.encoding = v; })),
         this.select(p.dialect, c.source.dialect, DIALECTS, (v) => this.set((x) => { x.source.dialect = v as Dialect; }), p.dialectHint),
-        this.select(p.sql, c.source.sql, this.precompilers(), (v) => this.set((x) => { x.source.sql = v as SqlPrecompiler; }), p.sqlHint)),
+        this.select(p.sql, c.source.sql, this.precompilers(), (v) => this.set((x) => { x.source.sql = v as SqlPrecompiler; }), p.sqlHint),
+        this.select(p.dialogSystem, c.source["dialog-system"], this.dialogSystems(), (v) => this.set((x) => { x.source["dialog-system"] = v as DialogSystem; }), p.dialogSystemHint)),
         this.checkbox(p.strict, c.source.strict, (v) => this.set((x) => { x.source.strict = v; }, true)),
         !c.source.strict ? [] : h("div", { class: "fields" },
           this.select(p.syntax, c.source.syntax, [["", p.asCompiler], ...SYNTAXES], (v) => this.set((x) => { x.source.syntax = v; }))),
@@ -293,6 +294,11 @@ export class ProjectSettings {
     return [["none", t.project.sqlNone], ["oracle", "Oracle Pro*COBOL"], ["db2", "IBM Db2"], ["hirdb", "Hitachi HiRDB"]];
   }
 
+  private dialogSystems(): [DialogSystem, string][] {
+    const p = t.project;
+    return [["by-names", p.dialogByNames], ["graphical", p.dialogGraphical], ["character", p.dialogCharacter]];
+  }
+
   private checkbox(title: string, value: boolean, set: (v: boolean) => void): HTMLElement {
     const input = h("input", { type: "checkbox", checked: value });
     input.addEventListener("change", () => set(input.checked));
@@ -347,6 +353,7 @@ export class ProjectSettings {
       this.select(p.encoding, o.encoding ?? "", [same, ...ENCODINGS], (v) => set("encoding", v, v)),
       this.select(p.dialect, o.dialect ?? "", [same, ...DIALECTS], (v) => set("dialect", v, v as Dialect)),
       this.select(p.sql, o.sql ?? "", [same, ...this.precompilers()], (v) => set("sql", v, v as SqlPrecompiler)),
+      this.select(p.dialogSystem, o["dialog-system"] ?? "", [same, ...this.dialogSystems()], (v) => set("dialog-system", v, v as DialogSystem)),
       this.remove(() => this.set((x) => { x.override.splice(i, 1); }, true)));
   }
 }

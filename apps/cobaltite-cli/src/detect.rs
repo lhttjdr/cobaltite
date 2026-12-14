@@ -143,7 +143,7 @@ fn parsers(o: &Options) -> Result<Vec<CobolParser>, String> {
         config.tab_length = tab_length;
         config.keep_tokens = true;
         if config.preprocessing {
-            config.copybook_paths.extend(cobaltite_copybooks::folders(o.sql));
+            config.copybook_paths.extend(cobaltite_copybooks::folders(o.sql, o.dialog_system));
         }
         let parser = match &grammars {
             None => crate::parser_with(o, config)?,
