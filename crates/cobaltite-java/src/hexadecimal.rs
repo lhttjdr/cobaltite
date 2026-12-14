@@ -8,9 +8,10 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{Expression, Given, NumberCall, NumberFunction, Operator, Place, Store};
-use cobaltite_runtime::{Arithmetic, Decimal, Elementary, Float, Floating, Form};
+use cobaltite_runtime::{Arithmetic, Decimal, Float, Floating, Form};
 
 use crate::areas::assigned;
+use crate::functions::elementary;
 use crate::numbers::{is_native, of_floating, plain, power, Num, Type, PRIMARY};
 use crate::places::{floating_of, number_of};
 use crate::rules::has_hexadecimal_floats;
@@ -187,19 +188,7 @@ impl<'a> Translator<'a> {
             NumberFunction::Integer => "integer",
             NumberFunction::IntegerPart => "integerPart",
             NumberFunction::FractionPart => "fractionPart",
-            NumberFunction::Elementary(e) => match e {
-                Elementary::SquareRoot => "sqrt",
-                Elementary::Exponential => "exp",
-                Elementary::PowerOfTen => "exp10",
-                Elementary::Logarithm => "log",
-                Elementary::DecimalLogarithm => "log10",
-                Elementary::Sine => "sin",
-                Elementary::Cosine => "cos",
-                Elementary::Tangent => "tan",
-                Elementary::ArcSine => "asin",
-                Elementary::ArcCosine => "acos",
-                Elementary::ArcTangent => "atan",
-            },
+            NumberFunction::Elementary(e) => elementary(e),
             _ => "",
         };
         if !of_one.is_empty() {
@@ -225,11 +214,34 @@ impl<'a> Translator<'a> {
             NumberFunction::PlaceOfMaximum | NumberFunction::PlaceOfMinimum | NumberFunction::Sign => {
                 return Ok(format!("HexFloat.of({})", self.place_function(call)?));
             }
-            NumberFunction::Random => return self.no("FUNCTION RANDOM"),
-            NumberFunction::NumvalFloat => return self.no("FUNCTION NUMVAL-F"),
+            NumberFunction::Random => {
+                let seed = match call.numbers.first() {
+                    None => String::new(),
+                    Some(Given::One(e)) => self.seed(e)?,
+                    Some(Given::Every(_)) => return self.no("the subscript ALL"),
+                };
+                return Ok(format!("HexFloat.of(Functions.random({seed}))"));
+            }
+            NumberFunction::NumvalFloat => {
+                let text = self.characters(call.text.as_ref().expect("has a text"), 1)?;
+                return Ok(format!("HexFloat.numvalF({})", text.code));
+            }
             _ => return self.no("this function of a number in floating point"),
         };
         Ok(format!("HexFloat.{of_all}({})", self.arguments(call)?.join(", ")))
+    }
+
+    /// The argument of RANDOM. Like the others it is in floating point, which can be
+    /// another number if it has many digits.
+    fn seed(&mut self, e: &Expression) -> Result<String> {
+        // Anything else is computed in floating point.
+        if !e.is_float() && matches!(e, Expression::Number(_) | Expression::Item(_)) {
+            let n = self.number(e)?;
+            if n.scale == 0 && n.max < 1 << 52 {
+                return Ok(n.argument());
+            }
+        }
+        Ok(format!("{}.decimal()", self.hexadecimal(e)?))
     }
 
     /// What MOVE puts into a COMP-1 or COMP-2 item.
@@ -379,7 +391,8 @@ impl<'a> Translator<'a> {
         self.method.open("try");
         let result = f(self);
         let name = self.method.names.clone().add("e");
-        self.method.close(&format!(" catch (HexFloat.SizeError {name}) {{"));
+        let class = if self.ir.rules.is_exact() { "Functions.DivisionByZero" } else { "HexFloat.SizeError" };
+        self.method.close(&format!(" catch ({class} {name}) {{"));
         self.method.indent += 1;
         self.method.line(format!("{flag} = true;"));
         self.method.close("");

@@ -739,6 +739,11 @@ final class Cobol {
 
     /** A number as people write it, such as {@code " -12.50"} or {@code "12.50 CR"}. */
     static BigDecimal numval(String text) {
+        return numval(text, 18);
+    }
+
+    /** With so many digits at most. */
+    static BigDecimal numval(String text, int digits) {
         String number = strip(trimStart(upperCase(text)));
         boolean isNegative = false;
         if (number.startsWith("+") || number.startsWith("-")) {
@@ -753,7 +758,7 @@ final class Cobol {
                 }
             }
         }
-        if (!number.matches("[0-9]+\\.?[0-9]*|\\.[0-9]+") || number.replace(".", "").length() > 18) {
+        if (!number.matches("[0-9]+\\.?[0-9]*|\\.[0-9]+") || number.replace(".", "").length() > digits) {
             throw new NumberFormatException("'" + text + "' is not a number");
         }
         BigDecimal value = new BigDecimal(number);

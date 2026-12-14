@@ -6,8 +6,10 @@ use cobaltite_ir::{Expression, Given, NumberFunction, Operator, Place};
 use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 
 use crate::areas::assigned;
+use crate::functions::{is_approximated, is_random};
 use crate::places::{floating_of, literal, number_of};
-use crate::rules::{by_rule, has_hexadecimal_floats};
+use crate::rules::has_hexadecimal_floats;
+use crate::statements::is_not_zero;
 use crate::stored::Format;
 use crate::syntax::Result;
 use crate::Translator;
@@ -106,6 +108,11 @@ impl Num {
         }
     }
 
+    /// As an argument, with no parentheses.
+    pub fn argument(&self) -> String {
+        if self.kind == Type::Big && self.literal.is_none() { self.code.clone() } else { self.big() }
+    }
+
     /// With no more decimals than this.
     pub fn with_scale(self, scale: u32, rounded: bool) -> Num {
         if self.scale <= scale {
@@ -117,7 +124,7 @@ impl Num {
     }
 
     /// No value is larger than this with its decimals.
-    fn within(mut self, whole: u128) -> Num {
+    pub fn within(mut self, whole: u128) -> Num {
         self.whole = self.whole.min(whole);
         self
     }
@@ -263,6 +270,9 @@ pub(crate) fn of_floating(code: String) -> Num {
     Num::new(code, PRIMARY, Type::Big, u128::MAX, FLOATING_DECIMALS, true)
 }
 
+/// The decimals of what RANDOM gives.
+pub(crate) const RANDOM_DECIMALS: u32 = 15;
+
 /// Up to this all integers are a `double`.
 const MAX_INTEGER: u128 = 1 << 53;
 
@@ -297,7 +307,9 @@ pub(crate) fn decimals_of(e: &Expression, value: Option<i32>) -> Option<i32> {
                     let all = all()?;
                     all.iter().all(|n| *n == all[0]).then_some(all[0])?
                 }
+                NumberFunction::Random => RANDOM_DECIMALS as i32,
                 NumberFunction::Numval => return None,
+                other if is_approximated(other) => return None,
                 // Others which are translated give integers.
                 _ => 0,
             }
@@ -359,7 +371,7 @@ impl Translator<'_> {
         if operator == Operator::Power {
             return self.no(POWER);
         }
-        let (a, b) = (self.number(left)?, self.number(right)?);
+        let (a, mut b) = (self.number(left)?, self.number(right)?);
         let decimals = match operator {
             _ if !self.ir.rules.is_exact() => form.decimals,
             Operator::Divide => {
@@ -369,42 +381,43 @@ impl Translator<'_> {
                 let wanted = quotient.filter(|n| *n <= all.unwrap_or(QUOTIENT_DECIMALS as u32));
                 match wanted.or_else(|| decimals_of_quotient(&a, &b)).or(all) {
                     Some(n) => n,
-                    None if self.has_floating(e) => return Ok(of_floating(self.exact(e)?)),
-                    None => return self.depends_on_function(),
+                    None => return Ok(of_floating(self.exact(e)?)),
                 }
             }
             _ => u32::MAX,
         };
         let has_any_size = self.has_hexadecimal_parts(left) || self.has_hexadecimal_parts(right);
+        if operator == Operator::Divide && self.catches_zero && !is_not_zero(right) {
+            let code = format!("Functions.divisor({})", b.argument());
+            b = Num { code, precedence: PRIMARY, kind: Type::Big, literal: None, ..b };
+        }
         let result = self.computed(operator, a, b, decimals);
         Ok(if has_any_size { limited(result, form.integer) } else { result })
     }
 
-    fn depends_on_function<T>(&self) -> Result<T> {
-        self.no(by_rule("a quotient whose decimals depend on the result of a function", "arithmetic", "exact"))
-    }
-
-    /// Whether something in it is in floating point, so that only the program
-    /// knows how many decimals it has.
+    /// Whether something in it is in floating point, or a function without an
+    /// exact result, so that it can have any number of decimals.
     fn has_floating(&self, e: &Expression) -> bool {
         match e {
             Expression::Item(p) => floating_of(p).is_some(),
             Expression::Value(_) => self.value_is_exact,
             Expression::Negate(e) => self.has_floating(e),
             Expression::Binary { left, right, .. } => self.has_floating(left) || self.has_floating(right),
-            Expression::Function(f) => f.numbers.iter().any(|n| matches!(n, Given::One(e) if self.has_floating(e))),
+            Expression::Function(f) => {
+                is_approximated(f.function) || f.numbers.iter().any(|n| matches!(n, Given::One(e) if self.has_floating(e)))
+            }
             Expression::Number(_) | Expression::Float(_) => false,
         }
     }
 
     /// A `BigDecimal` which has just the decimals that COBOL computes it with,
     /// also those which are zero: how many a quotient has depends on them.
-    fn exact(&mut self, e: &Expression) -> Result<String> {
+    pub fn exact(&mut self, e: &Expression) -> Result<String> {
         if let Some(decimals) = decimals_of(e, self.value_decimals) {
             let n = self.number(e)?;
             let has_them = match n.literal {
                 Some(n) => n.scale == decimals && (decimals == 0 || !n.is_zero()),
-                None => n.kind < Type::Big && decimals == 0,
+                None => (n.kind < Type::Big && decimals == 0) || (is_random(e) && matches!(e, Expression::Function(_))),
             };
             return Ok(if has_them { n.big() } else { format!("{}.setScale({decimals})", n.big()) });
         }
@@ -418,11 +431,16 @@ impl Translator<'_> {
                     Operator::Add => format!("{a}.add({b})"),
                     Operator::Subtract => format!("{a}.subtract({b})"),
                     Operator::Multiply => format!("{a}.multiply({b})"),
+                    Operator::Divide if self.catches_zero && !is_not_zero(right) => {
+                        format!("Cobol.quotient({a}, Functions.divisor({b}))")
+                    }
                     Operator::Divide => format!("Cobol.quotient({a}, {b})"),
                     Operator::Power => return self.no(POWER),
                 }
             }
-            Expression::Function(f) if f.text.is_none() => {
+            // These have just their digits, whatever they are in.
+            Expression::Function(f) if is_approximated(f.function) || f.text.is_some() => self.number(e)?.code,
+            Expression::Function(f) => {
                 let mut all = Vec::new();
                 for n in &f.numbers {
                     match n {
@@ -438,17 +456,19 @@ impl Translator<'_> {
                     NumberFunction::Maximum => of("max"),
                     NumberFunction::Minimum => of("min"),
                     NumberFunction::Range => format!("{}.subtract({})", of("max"), of("min")),
-                    _ => return self.depends_on_function(),
+                    NumberFunction::Remainder => format!("Functions.remainder({}, {})", all[0], all[1]),
+                    _ => self.number(e)?.code,
                 }
             }
-            _ => return self.depends_on_function(),
+            _ => self.number(e)?.code,
         })
     }
 
     /// The value which targets with other numbers in them are computed from.
-    pub fn exact_value(&mut self, e: &Expression) -> Result<Option<Num>> {
+    /// `divides`: by that value, or the value itself.
+    pub fn exact_value(&mut self, e: &Expression, divides: bool) -> Result<Option<Num>> {
         self.value_is_exact = false;
-        if !self.ir.rules.is_exact() || self.value_decimals.is_some() || !self.has_floating(e) {
+        if !self.ir.rules.is_exact() || self.value_decimals.is_some() || !(divides || self.has_floating(e)) {
             return Ok(None);
         }
         let n = of_floating(self.exact(e)?);

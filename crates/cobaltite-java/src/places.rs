@@ -3,6 +3,7 @@
 use cobaltite_ir::{Expression, Operator, Place};
 use cobaltite_runtime::{Floating, Kind, Number};
 
+use crate::functions::is_random;
 use crate::numbers::{Num, Type, ADDITIVE, UNARY};
 use crate::syntax::Result;
 use crate::{Error, Translator};
@@ -76,6 +77,9 @@ impl Translator<'_> {
 
     /// For a subscript or a position, which is an `int`.
     pub fn integer(&mut self, e: &Expression) -> Result<Num> {
+        if is_random(e) {
+            return self.no("FUNCTION RANDOM in a subscript, a position or a length");
+        }
         let mut n = self.number(e)?;
         if n.kind != Type::Int {
             n.code = match n.kind {
