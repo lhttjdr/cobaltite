@@ -276,6 +276,25 @@ record which is not there, a sequential `REWRITE` fails with 22 if the file has
 alternate keys, and `GIVING` writes all records to the same number of a relative
 file with `ACCESS DYNAMIC`.
 
+For reports the two differ a lot. Enterprise COBOL itself does not have them, only an
+optional precompiler, which was not at hand. So for IBM they go by the rules of COBOL 85,
+with a form feed between the pages. For GnuCOBOL the printed file is that of cobc 3.2: pages
+end with empty lines, and are one line shorter than `PAGE LIMIT` says in most cases, and
+only at the start of a `GENERATE` it is looked whether the page is full. Where cobc prints
+something which does not make sense, the program is refused: a report without `PAGE LIMIT`,
+`NEXT GROUP` with the number of a line, `PAGE FOOTING` with `LINE PLUS`, `CONTROL HEADING`
+on the `NEXT PAGE`, `REPORT FOOTING` with several lines or on the `NEXT PAGE`, `USE BEFORE
+REPORTING` for other groups than those for controls, changes of `PAGE-COUNTER`, and the
+items with `SUM` in the `PROCEDURE DIVISION`.
+
+Some things of cobc 3.2 are taken for mistakes, and not followed. It does not go by `UPON`
+and `RESET`, and adds up other totals wrongly if there are several in a group. It repeats
+the headings if several controls have one, and never prints `CONTROL HEADING FINAL`. After a
+`NEXT GROUP` which goes past the page, or a `LINE PLUS` which goes past the `PAGE FOOTING`,
+the next page has its lines at the wrong place. And it goes on after an `INITIATE` without
+the `TERMINATE` before it, and a `GENERATE` or `TERMINATE` without `INITIATE`, where the
+program ends with an error here.
+
 For a file with `LINAGE` the two differ in what a `WRITE` without `ADVANCING` does. For IBM
 it is as `AFTER ADVANCING 1`. With cobc 3.2 each record is a line of its own, without the
 spaces at its end. If the numbers of lines are not valid, the `FILE STATUS` is 57 for
@@ -323,7 +342,8 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `CLASS` in `SPECIAL-NAMES` | ✔ characters are those of ASCII, and so are their numbers |
 | `READ PREVIOUS`, locks | ✘ |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
-| Other declaratives, `GO TO` out of one, reports | ✘ |
+| Reports: `REPORT SECTION`, `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ those of COBOL 85, not `CODE`, `GLOBAL` and what later standards have, such as `PRESENT WHEN`, `OCCURS`, several columns and expressions for `SOURCE`. The program cannot change `LINE-COUNTER`. For GnuCOBOL less, see above |
+| Other declaratives, `GO TO` out of one | ✘ |
 | `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input`. For IBM an item with more than 80 characters gets several lines, as records of 80 characters, except `FROM CONSOLE` |
 | Screens, `ACCEPT` from the environment | ✘ |
 | All intrinsic functions of COBOL 85 | ✔ |
@@ -366,7 +386,7 @@ is refused with the name of the rule, such as `run.arithmetic = "exact"`: see
 | `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run` |
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
-| `ALTER`, `CLOSE` with more than the name of the file, declaratives, `OPTIONAL` files, switches, `CLASS`, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA`, `LINAGE`, `RECORD CONTAINS` with another length than the records have | ✘ |
+| `ALTER`, `CLOSE` with more than the name of the file, declaratives, `OPTIONAL` files, switches, `CLASS`, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA`, `LINAGE`, reports, `RECORD CONTAINS` with another length than the records have | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE` |
 | `ABS`, `BYTE-LENGTH`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DAY-OF-INTEGER`, `FACTORIAL`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SUM`, `TRIM`, `UPPER-CASE` | ◐ `ORD` only of a single character, and no part of `TRIM` |
 | Other intrinsic functions, the subscript `ALL` | ✘ |

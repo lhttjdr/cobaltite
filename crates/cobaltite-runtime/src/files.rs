@@ -645,4 +645,26 @@ mod tests {
             assert_eq!(std::fs::read(path).unwrap(), b"\n\na \x0Cb \nc \n");
         });
     }
+
+    #[test]
+    fn printing_reports() {
+        let print = |path: &Path, whole: bool| {
+            let rules = FileRules { report_pages_are_lines: whole, ..FileRules::default() };
+            let mut f = SequentialFile::new(Organization::Print, 4, rules);
+            assert_eq!(f.print(1, Some(b"a")), *b"48");
+            f.open(path, OpenMode::Output);
+            assert_eq!(f.print_page(true), OK);
+            assert_eq!([f.print(2, Some(b"a   ")), f.print(1, Some(b" b  ")), f.print(2, None)], [OK; 3]);
+            if !whole {
+                f.print_page(true);
+            }
+            f.print(1, Some(b"c   "));
+            f.close();
+            std::fs::read(path).unwrap()
+        };
+        with_file("reports", |path| {
+            assert_eq!(print(path, false), b"\na\n b\n\n\x0Cc\n");
+            assert_eq!(print(path, true), b"\na\n b\n\n\nc\n");
+        });
+    }
 }

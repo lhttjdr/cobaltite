@@ -64,7 +64,7 @@ const RUN_PROGRAMS: [(&str, &str); 44] = [
     ("PROBE53", include_str!("../probe/PROBE53.cbl")),
     ("PROBE54", include_str!("../probe/PROBE54.cbl")),
     ("PROBE55", include_str!("../probe/PROBE55.cbl")),
-    ("PROBE56", include_str!("../probe/PROBE56.cbl")),
+    ("PROBE57", include_str!("../probe/PROBE57.cbl")),
 ];
 
 /// The rules which these find, and what it means if a program says `started` and
