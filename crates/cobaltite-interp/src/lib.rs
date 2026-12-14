@@ -1018,10 +1018,18 @@ impl<'a> Machine<'a> {
 
     /// The bytes of a place.
     fn range(&self, place: &Place) -> Result1<Range<usize>> {
+        self.range_at(place, &[])
+    }
+
+    /// The same with other values, less one, for the first of the subscripts.
+    fn range_at(&self, place: &Place, numbers: &[usize]) -> Result1<Range<usize>> {
         let (start, end) = self.area_of(place.area)?;
         let mut address = start + place.address;
         for (i, s) in place.subscripts.iter().enumerate() {
-            let n = self.evaluate(&s.value)?.to_integer();
+            let n = match numbers.get(i) {
+                Some(&n) => Some(n as i128 + 1),
+                None => self.evaluate(&s.value)?.to_integer(),
+            };
             let Some(n) = n.filter(|&n| n >= 1 && n <= s.max as i128) else {
                 let n = n.map_or("not an integer".to_string(), |n| n.to_string());
                 return Err(Problem::Text(format!("a subscript of {} is {n}, and has to be from 1 to {}", place.name, s.max)));
