@@ -260,6 +260,11 @@ with all its digits, where cobc 3.2 loses the first one. Invalid arguments such 
 both, where cobc gives zero. `RANDOM` has numbers of its own, and `WHEN-COMPILED` is
 when the program was started.
 
+An edited picture can have `P` after all of its digits, as in `ZZZPP`, or before them if they are only
+`9`. Others are refused, such as `VPPZZ`, of which cobc 3.2 makes something odd. For a number which is too
+large for such an item there is a size error, which cobc finds only if it has as many digits
+more as there are `P`.
+
 `NUMVAL-C` takes the currency sign of its second argument, or else the one of the program.
 Letters of it have to be in the same case. cobc 3.2 gets a number from most texts which do not
 have the right form, for which `cobaltite run` ends with an error, and its `TEST-NUMVAL-C` only

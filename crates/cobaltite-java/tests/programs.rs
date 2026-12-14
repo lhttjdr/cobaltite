@@ -201,6 +201,9 @@ const PROGRAMS: &[(&str, &str)] = &[
              INSPECT X CONVERTING LO TO 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' DISPLAY X. INSPECT G2 CONVERTING '1' TO '4' DISPLAY G2.
              INSPECT X TALLYING N FOR ALL '-' REPLACING ALL '-' BY '+' DISPLAY N X."),
     // ACCEPT: the lines and the time are in the tests.
+    ("01 A PIC ZZZPP.\n01 B PIC -ZZPP.\n01 C PIC $$$$PP.\n01 D PIC PP99B9.\n01 E PIC **PP BLANK ZERO.\n01 F PIC 9/9PPV.\n01 N PIC S9(5)V9(5) VALUE -12345.",
+     "MOVE 1200 TO A MOVE N TO B MOVE N TO C MOVE N TO E F MOVE 0.00345 TO D DISPLAY A '|' B '|' C '|' D '|' E '|' F '|'.
+      MOVE 99 TO A B C E F DISPLAY A '|' B '|' C '|' E '|' F '|'. COMPUTE A B = N * 3 / 100 DISPLAY A '|' B '|'."),
     ("01 X PIC X(6).\n01 N PIC 9(4).\n01 M PIC 9(5).\n01 E PIC ZZ9.99.", "ACCEPT X DISPLAY X '|'. ACCEPT X(2:4) DISPLAY X '|'. ACCEPT M DISPLAY M. ACCEPT X DISPLAY X '|'. ACCEPT X DISPLAY X '|'.
       ACCEPT X FROM CONSOLE DISPLAY X '|'. ACCEPT X DISPLAY 'NO'."),
     ("01 X PIC X(9).\n01 D PIC 9(6).\n01 L PIC 9(8).\n01 S PIC 9(4).\n01 W PIC 9.\n01 E PIC 9999/99/99.\n01 T.\n 05 T1 PIC XX.\n 05 T2 PIC X(6).",
@@ -419,6 +422,7 @@ fn what_is_refused() {
     };
     refused(N, "CALL 'X'.", "CALL of X, which is not among the given programs");
     refused("01 G.\n 05 A PIC 9(3)PP VALUE 100.", "DISPLAY G.", "a group with this item is used as a whole");
+    refused("01 E PIC ZZPP.\n01 N PIC 9(3).", "COMPUTE E ROUNDED = N.", "ROUNDED for E, which has P in its picture");
     refused("01 X PIC X(9).", "MOVE '中文' TO X.", "characters other than ASCII");
     refused(N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY N.", "EXIT SECTION");
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";

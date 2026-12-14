@@ -94,6 +94,15 @@ fn abbreviated_conditions() {
 }
 
 #[test]
+fn scaled_edited_items() {
+    let data = "01 A PIC ZZZPP VALUE ZERO.\n01 B PIC -ZZPP.\n01 C PIC ++++PP.\n01 D PIC PP99B9.";
+    check(data, "MOVE 1299 TO A MOVE -12345 TO B C MOVE 12.00345 TO D DISPLAY A '|' B '|' C '|' D '|'.", " 12|-23|-123|34 5|\n");
+    check(data, "MOVE 50 TO A B C DISPLAY A '|' B '|' C '|'. COMPUTE A ROUNDED = 50 DISPLAY A '|'.", "   |   |    |\n  1|\n");
+    refused("01 A PIC ZZPP.99.", "DISPLAY A.", "P in the edited picture ZZPP.99");
+    refused("01 A PIC VPP99-.", "DISPLAY A.", "P in the edited picture VPP99-");
+}
+
+#[test]
 fn condition_names() {
     let data = "01 T.\n 05 E PIC 9 OCCURS 3.\n  88 OK VALUE 1 THRU 3 7.\n01 X PIC X(3).\n 88 NONE VALUE SPACES.";
     check(

@@ -41,9 +41,16 @@ impl Editing {
         let (point, comma) = if comma_is_point { ('.', ',') } else { (',', '.') };
         let (insert, point) = (point, comma);
         let count = |c: char| all.iter().filter(|&&x| x == c).count();
+        if all.contains(&'P') && !has_valid_scaling(&all, point, &|c| count(c) > 1) {
+            return Err(format!("P in the edited picture {picture} is not supported, as it is not at one of its ends"));
+        }
         let mut symbols = Vec::new();
         let mut chars = all.iter().copied().peekable();
         while let Some(c) = chars.next() {
+            // It only counts for the scale.
+            if c == 'P' {
+                continue;
+            }
             symbols.push(match c {
                 '9' => Symbol::Place,
                 'Z' => Symbol::Suppress(b' '),
@@ -53,7 +60,6 @@ impl Editing {
                 'V' => Symbol::AssumedPoint,
                 'C' if chars.next_if_eq(&'R').is_some() => Symbol::Credit,
                 'D' if chars.next_if_eq(&'B').is_some() => Symbol::Debit,
-                'P' => return Err(format!("P in the edited picture {picture} is not supported")),
                 c if c == insert => Symbol::Insert(c as u8),
                 c if c == point => Symbol::Point(c as u8),
                 c if !c.is_ascii() => return Err(format!("the currency sign {c} is not supported")),
@@ -205,6 +211,24 @@ impl Symbol {
     }
 }
 
+/// Whether P is where its meaning is clear: right after all digits, or right
+/// before them if none of them can be suppressed.
+fn has_valid_scaling(all: &[char], point: char, is_repeated: &dyn Fn(char) -> bool) -> bool {
+    let (first, last) = (all.iter().position(|&c| c == 'P'), all.iter().rposition(|&c| c == 'P'));
+    let (Some(first), Some(last)) = (first, last) else { return true };
+    let suppresses = |c: char| matches!(c, 'Z' | '*') || is_repeated(c) && !"9PVB0/,.".contains(c);
+    let has_digit = |part: &[char]| part.iter().any(|&c| c == '9' || suppresses(c));
+    let (before, after) = (&all[..first], &all[last + 1..]);
+    !all.contains(&point)
+        && all[first..last].iter().all(|&c| c == 'P')
+        && !before.contains(&'V')
+        && match (has_digit(before), has_digit(after)) {
+            (true, false) => !after.iter().skip(1).any(|&c| c == 'V'),
+            (false, true) => !all.contains(&'V') && !all.iter().any(|&c| suppresses(c)),
+            _ => false,
+        }
+}
+
 /// `Z(3)9` as `ZZZ9`.
 fn expanded(picture: &str) -> Result<Vec<char>, String> {
     let mut out: Vec<char> = Vec::new();
@@ -250,6 +274,23 @@ mod tests {
         check("Z9.9-", 3, 1, "-0.01", " 0.0 ");
         check("0(2)9(2)/99", 4, 0, "12", "0000/12");
         check("-9(3)", 3, 0, "-5", "-005");
+        check("ZZZPP", 3, -2, "1299", " 12");
+        check("ZZZPP", 3, -2, "99", "   ");
+        check("-ZZPP", 2, -2, "-12345", "-23");
+        check("$$$$PP", 3, -2, "100", "  $1");
+        check("99PP", 2, -2, "100", "01");
+        check("PP99B9", 3, 5, "12.00345", "34 5");
+    }
+
+    #[test]
+    fn scaling() {
+        let is_valid = |picture: &str| Editing::numeric(picture, 2, 0, false, false).is_ok();
+        for picture in ["ZZPPV", "Z,ZZPP", "ZZPPCR", "+PP99", "PP9/9-", "$ZZPP", "9PPB"] {
+            assert!(is_valid(picture), "{picture}");
+        }
+        for picture in ["ZPPZ", "ZZPP.", "PPZZ", "PP--", "PP$$", "VPP99-", "Z9VPP", "99PPBV", "PP"] {
+            assert!(!is_valid(picture), "{picture}");
+        }
     }
 
     #[test]

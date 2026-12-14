@@ -374,6 +374,9 @@ impl Translator<'_> {
         let target = self.path(to)?;
         if number_of(to).is_none() {
             let decimals = self.program.items[to.item.expect("an edited item")].picture.as_ref().map_or(0, |p| p.scale);
+            if rounded && decimals < 0 {
+                return self.no(format!("ROUNDED for {}, which has P in its picture", to.name));
+            }
             let value = self.number_for(e, decimals.max(0) as u32 + rounded as u32)?;
             let value = if rounded { value.with_scale(decimals.max(0) as u32, true) } else { value };
             return Ok(assigned(&target, &self.edited(value, to)));

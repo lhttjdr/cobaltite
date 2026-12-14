@@ -1033,6 +1033,11 @@ final class Cobol {
                 hasFloated = true;
             }
         }
+        // P stands for digits which are not there, after the others or before them.
+        int scaling = (int) all.chars().filter(c -> c == 'P').count();
+        if (scaling > 0) {
+            decimals = all.indexOf('P') < all.indexOf('9') ? scaling + count : -scaling;
+        }
 
         BigInteger number = value.setScale(decimals, RoundingMode.DOWN).unscaledValue().abs().mod(BigInteger.TEN.pow(count));
         boolean isZero = number.signum() == 0;
@@ -1044,7 +1049,7 @@ final class Cobol {
             for (char c : all.toCharArray()) {
                 boolean showsPoint = c == point && fill == '*' && !blankWhenZero;
                 String one = showsPoint ? String.valueOf(c) : String.valueOf(blankWhenZero ? ' ' : fill);
-                blank.append(c == 'V' ? "" : c == 'c' || c == 'd' ? one + one : one);
+                blank.append(c == 'V' || c == 'P' ? "" : c == 'c' || c == 'd' ? one + one : one);
             }
             return strip(blank.toString());
         }
@@ -1090,7 +1095,7 @@ final class Cobol {
                 out.append(isLeading ? fill : c == 'B' ? ' ' : c);
             } else if (c == 'c' || c == 'd') {
                 out.append(!isNegative ? "  " : c == 'c' ? "CR" : "DB");
-            } else if (c != 'V') {
+            } else if (c != 'V' && c != 'P') {
                 out.append(sign(c, isNegative));
             }
         }
