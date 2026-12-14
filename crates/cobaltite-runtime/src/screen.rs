@@ -1,0 +1,893 @@
+//! The screen of ACCEPT and DISPLAY as Micro Focus has them: what is on it,
+//! and how fields on it are edited. It does not know of any terminal.
+//!
+//! Places are counted from 0 through all lines. One byte takes one column, as
+//! the manual tells it for items.
+
+use crate::{move_to, Decimal, Kind, Repr, SignPlace, Source};
+
+/// How a character looks. Colours from 8 on are the bright ones.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Look {
+    pub foreground: u8,
+    pub background: u8,
+    pub blinks: bool,
+    pub is_reverse: bool,
+    pub is_underlined: bool,
+}
+
+/// What a statement tells of the look. Where it does not tell a colour, the one
+/// which is there stays.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Paint {
+    pub foreground: Option<u8>,
+    pub background: Option<u8>,
+    /// HIGHLIGHT or LOWLIGHT.
+    pub is_bright: Option<bool>,
+    pub blinks: bool,
+    pub is_reverse: bool,
+    pub is_underlined: bool,
+}
+
+impl Paint {
+    fn over(&self, old: Look) -> Look {
+        let colour = self.foreground.unwrap_or(old.foreground);
+        Look {
+            foreground: match self.is_bright {
+                Some(true) => colour | 8,
+                Some(false) => colour & 7,
+                None => colour,
+            },
+            background: self.background.unwrap_or(old.background),
+            blinks: self.blinks,
+            is_reverse: self.is_reverse,
+            is_underlined: self.is_underlined,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cell {
+    pub byte: u8,
+    pub look: Look,
+}
+
+/// Which statement: each goes on from where the last one of its kind ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verb {
+    Accept,
+    Display,
+}
+
+#[derive(Clone, Debug)]
+pub struct Screen {
+    lines: usize,
+    columns: usize,
+    cells: Vec<Cell>,
+    /// The colours of what is cleared: white on black at first.
+    colours: (u8, u8),
+    after_accept: usize,
+    after_display: usize,
+    pub cursor: usize,
+}
+
+impl Screen {
+    pub fn new(lines: usize, columns: usize) -> Screen {
+        let (lines, columns) = (lines.max(1), columns.max(1));
+        let look = Look { foreground: 7, background: 0, blinks: false, is_reverse: false, is_underlined: false };
+        let cells = vec![Cell { byte: b' ', look }; lines * columns];
+        Screen { lines, columns, cells, colours: (7, 0), after_accept: 0, after_display: 0, cursor: 0 }
+    }
+
+    pub fn columns(&self) -> usize {
+        self.columns
+    }
+
+    pub fn size(&self) -> usize {
+        self.cells.len()
+    }
+
+    /// The foreground and the background of what is cleared.
+    pub fn colours(&self) -> (u8, u8) {
+        self.colours
+    }
+
+    /// Tells where a statement ended.
+    pub fn ends_at(&mut self, verb: Verb, at: usize) {
+        *self.after(verb) = at.min(self.cells.len());
+        self.cursor = at.min(self.cells.len() - 1);
+    }
+
+    pub fn rows(&self) -> impl Iterator<Item = &[Cell]> {
+        self.cells.chunks(self.columns)
+    }
+
+    fn after(&mut self, verb: Verb) -> &mut usize {
+        match verb {
+            Verb::Accept => &mut self.after_accept,
+            Verb::Display => &mut self.after_display,
+        }
+    }
+
+    /// Where a line and a column are, both counted from 1. Zero is for where the
+    /// last statement with the same verb ended. A column which is too large is on a
+    /// later line, and for a line which is too large the screen goes up by one.
+    pub fn place(&mut self, verb: Verb, line: usize, column: usize) -> usize {
+        let end = *self.after(verb);
+        let (end_line, end_column) = (end / self.columns, end % self.columns);
+        let line = match (line, column) {
+            (0, 0) => end_line,
+            (0, _) => end_line + 1,
+            (l, _) => l - 1,
+        };
+        let column = if column == 0 { end_column } else { column - 1 };
+        let (line, column) = (line + column / self.columns, column % self.columns);
+        if line < self.lines {
+            return line * self.columns + column;
+        }
+        self.scroll();
+        (self.lines - 1) * self.columns + column
+    }
+
+    fn empty(&self) -> Cell {
+        let (foreground, background) = self.colours;
+        Cell { byte: b' ', look: Look { foreground, background, blinks: false, is_reverse: false, is_underlined: false } }
+    }
+
+    fn scroll(&mut self) {
+        self.cells.drain(..self.columns);
+        self.cells.resize(self.lines * self.columns, self.empty());
+    }
+
+    /// Puts characters on the screen, and goes on at the next line after the
+    /// last column. What has no room on the screen is left out. Gives where it
+    /// ends.
+    pub fn write(&mut self, verb: Verb, at: usize, text: &[u8], paint: &Paint) -> usize {
+        for (cell, &b) in self.cells.iter_mut().skip(at).zip(text) {
+            // Control characters do nothing on this screen.
+            let byte = if b < b' ' || b == 0x7F { b' ' } else { b };
+            *cell = Cell { byte, look: paint.over(cell.look) };
+        }
+        let end = (at + text.len()).min(self.cells.len());
+        *self.after(verb) = end;
+        self.cursor = end.min(self.cells.len() - 1);
+        end
+    }
+
+    fn clear(&mut self, from: usize, to: usize, paint: &Paint) {
+        let empty = self.empty();
+        for cell in &mut self.cells[from.min(to)..to] {
+            *cell = Cell { byte: b' ', look: paint.over(empty.look) };
+        }
+    }
+
+    pub fn clear_to_end(&mut self, at: usize, paint: &Paint) {
+        self.clear(at, self.cells.len(), paint);
+    }
+
+    pub fn clear_to_end_of_line(&mut self, at: usize, paint: &Paint) {
+        let end = (at / self.columns + 1) * self.columns;
+        self.clear(at, end.min(self.cells.len()), paint);
+    }
+
+    pub fn clear_line(&mut self, at: usize, paint: &Paint) {
+        self.clear_to_end_of_line(at / self.columns * self.columns, paint);
+    }
+
+    /// BLANK SCREEN. If both colours are given they are those for all which is
+    /// cleared from now on, and else it is white on black again.
+    pub fn clear_all(&mut self, paint: &Paint) {
+        self.colours = paint.foreground.zip(paint.background).unwrap_or((7, 0));
+        self.clear(0, self.cells.len(), &Paint::default());
+        self.cursor = 0;
+    }
+
+    /// A DISPLAY which does not name a place, and goes on where the cursor is.
+    pub fn print(&mut self, text: &[u8]) {
+        for &b in text {
+            match b {
+                b'\n' => self.cursor = (self.cursor / self.columns + 1) * self.columns,
+                b'\r' => self.cursor = self.cursor / self.columns * self.columns,
+                _ => {
+                    self.make_room();
+                    self.cells[self.cursor] = Cell { byte: if b < b' ' { b' ' } else { b }, ..self.empty() };
+                    self.cursor += 1;
+                }
+            }
+        }
+        self.make_room();
+    }
+
+    fn make_room(&mut self) {
+        if self.cursor >= self.cells.len() {
+            self.scroll();
+            self.cursor = (self.lines - 1) * self.columns;
+        }
+    }
+
+    /// The lines as text, without the spaces at their ends and empty lines at the
+    /// end.
+    pub fn text(&self) -> String {
+        let line = |cells: &[Cell]| {
+            let bytes: Vec<u8> = cells.iter().map(|c| c.byte).collect();
+            String::from_utf8_lossy(&bytes).trim_end().to_string()
+        };
+        let mut lines: Vec<String> = self.rows().map(line).collect();
+        while lines.last().is_some_and(|l| l.is_empty()) {
+            lines.pop();
+        }
+        lines.iter().map(|l| format!("{l}\n")).collect()
+    }
+}
+
+/// What is typed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Key {
+    Character(char),
+    Enter,
+    Tab,
+    BackTab,
+    Left,
+    Right,
+    Up,
+    Down,
+    Home,
+    End,
+    Backspace,
+    Delete,
+    Insert,
+    ClearField,
+    ClearToEnd,
+    Undo,
+    /// By the numbers of Micro Focus: 0 for Esc, 1 to 10 for F1 to F10, 91 and 92
+    /// for F11 and F12, 53 and 54 for PgUp and PgDn.
+    Function(u8),
+}
+
+/// What ACCEPT tells of a field.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FieldOptions {
+    /// It goes on as soon as the field is full.
+    pub skips: bool,
+    pub is_secure: bool,
+    pub is_required: bool,
+    pub has_to_be_full: bool,
+    pub fills_with_zeros: bool,
+    /// UPPER or LOWER.
+    pub is_upper: Option<bool>,
+    /// Shown for spaces at the end.
+    pub prompt: Option<u8>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Shape {
+    Text,
+    /// The digits before and after the decimal point. Before it there are at
+    /// least `shown`, as many as the picture shows of zero, and at most `most`.
+    Number { before: Vec<u8>, after: Vec<u8>, is_negative: bool, shown: usize, most: usize, has_sign: bool },
+}
+
+/// A field which is edited. It starts in the mode which replaces characters.
+#[derive(Clone, Debug)]
+pub struct Field {
+    /// Where it is on the screen.
+    pub at: usize,
+    pub options: FieldOptions,
+    pub paint: Paint,
+    kind: Kind,
+    shape: Shape,
+    content: Vec<u8>,
+    /// As it was at first.
+    original: (Shape, Vec<u8>),
+    /// Among the characters of a text, or the digits of a number on this side of
+    /// the decimal point.
+    position: usize,
+    is_after_point: bool,
+    is_changed: bool,
+    comma_is_point: bool,
+}
+
+/// Whether numbers of this kind can be typed on the screen: those which have all
+/// their digits as characters, or are edited.
+pub fn can_edit(kind: &Kind) -> bool {
+    match kind {
+        Kind::Number(n) => matches!(n.repr, Repr::Zoned(_)) && (0..=n.digits as i32).contains(&n.scale),
+        Kind::Floating(_) => false,
+        Kind::Text | Kind::RightText | Kind::Edited(_) => true,
+    }
+}
+
+/// What is shown of an item: a sign which has no place of its own is not.
+pub fn shown(kind: &Kind, bytes: &[u8]) -> Vec<u8> {
+    match kind {
+        Kind::Number(n) if n.signed => match (n.repr, n.characters(bytes)) {
+            (Repr::Zoned(SignPlace::First | SignPlace::Last), Ok(digits)) => digits,
+            _ => bytes.to_vec(),
+        },
+        _ => bytes.to_vec(),
+    }
+}
+
+impl Field {
+    /// `content` has the characters of an item of this kind, see [`can_edit`].
+    pub fn new(at: usize, kind: &Kind, content: &[u8], options: FieldOptions, paint: Paint, comma_is_point: bool) -> Field {
+        let number = match kind {
+            Kind::Number(n) => Some((n.digits as usize - n.scale as usize, n.scale as usize, n.signed, n.get(content).ok())),
+            Kind::Edited(e) if e.is_numeric => {
+                let (digits, scale) = e.size();
+                Some((digits.saturating_sub(scale), scale, e.has_sign(), e.number(content).ok()))
+            }
+            _ => None,
+        };
+        let shape = match number {
+            None => Shape::Text,
+            Some((most, scale, has_sign, value)) => {
+                let digits_of = |value: Decimal| {
+                    let all = format!("{:0>width$}", value.rescaled(scale as i32, false).magnitude().to_string(), width = scale);
+                    let (a, b) = all.split_at(all.len() - scale);
+                    (a.trim_start_matches('0').as_bytes().to_vec(), b.as_bytes().to_vec())
+                };
+                let shown = match kind {
+                    Kind::Edited(_) => {
+                        let mut zero = vec![0; content.len()];
+                        let _ = move_to(kind, &mut zero, Source::Literal(Decimal::ZERO, 1));
+                        zero.iter().filter(|b| b.is_ascii_digit()).count().saturating_sub(scale)
+                    }
+                    _ => most,
+                };
+                // What is there may not be a number.
+                let value = value.unwrap_or(Decimal::ZERO);
+                let (before, after) = digits_of(value);
+                Shape::Number { before: padded(before, shown), after, is_negative: value.is_negative(), shown, most, has_sign }
+            }
+        };
+        let content = content.to_vec();
+        Field {
+            at,
+            options,
+            paint,
+            kind: kind.clone(),
+            original: (shape.clone(), content.clone()),
+            is_after_point: matches!(shape, Shape::Number { most: 0, .. }),
+            shape,
+            content,
+            position: 0,
+            is_changed: false,
+            comma_is_point,
+        }
+    }
+
+    /// The characters of the item. `None` if nothing was typed.
+    pub fn changed(&self) -> Option<&[u8]> {
+        self.is_changed.then_some(&self.content)
+    }
+
+    pub fn size(&self) -> usize {
+        self.content.len()
+    }
+
+    /// What is on the screen while it is edited.
+    pub fn shown(&self) -> Vec<u8> {
+        if self.options.is_secure {
+            return vec![b' '; self.content.len()];
+        }
+        let mut out = shown(&self.kind, &self.content);
+        if let (Some(prompt), Shape::Text) = (self.options.prompt, &self.shape) {
+            let end = out.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
+            out[end..].fill(prompt);
+        }
+        out
+    }
+
+    /// Where the cursor is in the field.
+    pub fn cursor(&self) -> usize {
+        let last = self.content.len().saturating_sub(1);
+        let Shape::Number { before, after, .. } = &self.shape else { return self.position.min(last) };
+        let digits: Vec<usize> = (0..self.content.len()).filter(|&i| shown(&self.kind, &self.content)[i].is_ascii_digit()).collect();
+        // Counted from the last digit, as those before may not be shown.
+        let behind = match self.is_after_point {
+            true => after.len() - self.position.min(after.len()),
+            false => after.len() + before.len() - self.position.min(before.len()),
+        };
+        match digits.len().checked_sub(behind) {
+            Some(i) => digits.get(i).copied().unwrap_or(last),
+            None => digits.first().copied().unwrap_or(last),
+        }
+    }
+
+    /// Goes to the character which is so far into the field.
+    pub fn go_to(&mut self, offset: usize) {
+        (self.position, self.is_after_point) = (0, matches!(self.shape, Shape::Number { most: 0, .. }));
+        while self.cursor() < offset && self.step(true) {}
+    }
+
+    /// Moves by one, if it can.
+    fn step(&mut self, forward: bool) -> bool {
+        let Shape::Number { before, after, most, .. } = &self.shape else {
+            let is_inside = |i: &usize| self.content.get(*i).is_some_and(|b| b & 0xC0 != 0x80);
+            let next = match forward {
+                true => (self.position + 1..self.content.len()).find(is_inside),
+                false => (0..self.position).rev().find(is_inside),
+            };
+            self.position = next.unwrap_or(self.position);
+            return next.is_some();
+        };
+        match (self.is_after_point, forward) {
+            (false, true) if self.position < before.len() && (self.position + 1 < *most || !after.is_empty()) => self.position += 1,
+            (false, true) if !after.is_empty() => (self.position, self.is_after_point) = (0, true),
+            (true, true) if self.position + 1 < after.len() => self.position += 1,
+            (true, false) if self.position == 0 && *most > 0 => (self.position, self.is_after_point) = (before.len().saturating_sub(1), false),
+            (_, false) if self.position > 0 => self.position -= 1,
+            _ => return false,
+        }
+        true
+    }
+
+    fn type_text(&mut self, c: char, inserts: bool) -> bool {
+        let c = match self.options.is_upper {
+            Some(true) => c.to_ascii_uppercase(),
+            Some(false) => c.to_ascii_lowercase(),
+            None => c,
+        };
+        if c.is_control() {
+            return false;
+        }
+        let mut buffer = [0; 4];
+        let new = c.encode_utf8(&mut buffer).as_bytes();
+        let size = self.content.len();
+        // The last one is typed over again and again.
+        let at = self.position.min(size.saturating_sub(1));
+        if at + new.len() > size {
+            return false;
+        }
+        let old = match inserts {
+            true => 0,
+            // As many columns, and no part of a character stays.
+            false => new.len() + self.content[at + new.len()..].iter().take_while(|b| **b & 0xC0 == 0x80).count(),
+        };
+        let spaces = old.saturating_sub(new.len());
+        self.content.splice(at..at + old, new.iter().copied().chain(std::iter::repeat_n(b' ', spaces)));
+        self.content.resize(size, b' ');
+        self.position = at + new.len();
+        self.is_changed = true;
+        true
+    }
+
+    fn type_digit(&mut self, c: char) -> bool {
+        let Shape::Number { before, after, is_negative, shown, most, has_sign } = &mut self.shape else { return false };
+        let point = if self.comma_is_point { ',' } else { '.' };
+        match c {
+            '+' | '-' if *has_sign => *is_negative = c == '-',
+            '0'..='9' if !self.is_after_point && self.position < *most => {
+                match before.get_mut(self.position) {
+                    Some(digit) => *digit = c as u8,
+                    None => before.push(c as u8),
+                }
+                self.position += 1;
+                if self.position == *most && !after.is_empty() {
+                    (self.position, self.is_after_point) = (0, true);
+                }
+            }
+            // As in a text, the last one is typed over.
+            '0'..='9' if !self.is_after_point => *before.last_mut().expect("has digits") = c as u8,
+            '0'..='9' => {
+                let at = self.position.min(after.len() - 1);
+                after[at] = c as u8;
+                self.position = at + 1;
+            }
+            _ if c == point && !self.is_after_point => {
+                // What was typed are the last digits, and not the first ones.
+                if self.position > 0 {
+                    let typed = before[..self.position].to_vec();
+                    *before = padded(typed, *shown);
+                }
+                match after.is_empty() {
+                    true => self.position = before.len(),
+                    false => (self.position, self.is_after_point) = (0, true),
+                }
+            }
+            _ => return false,
+        }
+        self.render();
+        true
+    }
+
+    /// Puts the digits into the content.
+    fn render(&mut self) {
+        let Shape::Number { before, after, is_negative, .. } = &self.shape else { return };
+        let digits: String = before.iter().chain(after).map(|b| *b as char).collect();
+        let value: i128 = digits.parse().unwrap_or(0);
+        let number = Decimal::new(if *is_negative { -value } else { value }, after.len() as i32);
+        let count = digits.len().max(1) as u32;
+        let _ = move_to(&self.kind, &mut self.content, Source::Literal(number, count));
+        if let Kind::Number(n) = &self.kind {
+            n.put(&mut self.content, number, false, false);
+        }
+        self.is_changed = true;
+    }
+
+    fn is_full(&self) -> bool {
+        match &self.shape {
+            Shape::Text => self.position >= self.content.len(),
+            Shape::Number { most, after, .. } if after.is_empty() => self.position >= *most,
+            Shape::Number { after, .. } => self.is_after_point && self.position >= after.len(),
+        }
+    }
+
+    fn erase(&mut self, key: Key, inserts: bool) -> bool {
+        let (shape, content) = &self.original;
+        match (&mut self.shape, key) {
+            (_, Key::Undo) => {
+                (self.shape, self.content) = (shape.clone(), content.clone());
+                (self.position, self.is_changed) = (0, false);
+                self.is_after_point = matches!(self.shape, Shape::Number { most: 0, .. });
+                return true;
+            }
+            (Shape::Text, Key::Backspace) => {
+                let end = self.position;
+                if !self.step(false) {
+                    return false;
+                }
+                let at = self.position;
+                match inserts || end - at > 1 {
+                    true => _ = self.content.splice(at..end, std::iter::empty()),
+                    // It brings back what was typed over.
+                    false => self.content[at] = self.original.1[at],
+                }
+                self.content.resize(self.original.1.len(), b' ');
+            }
+            (Shape::Text, Key::Delete) => {
+                let at = self.position.min(self.content.len() - 1);
+                let more = self.content[at + 1..].iter().take_while(|b| **b & 0xC0 == 0x80).count();
+                self.content.drain(at..=at + more);
+                self.content.resize(self.original.1.len(), b' ');
+            }
+            (Shape::Text, Key::ClearToEnd) => self.content[self.position.min(self.original.1.len())..].fill(b' '),
+            (Shape::Text, _) => {
+                self.content.fill(b' ');
+                self.position = 0;
+            }
+            (Shape::Number { before, after, shown, .. }, Key::Backspace) => {
+                let old = |digits: &[u8], i: usize| digits.get(i).copied().unwrap_or(b'0');
+                let Shape::Number { before: first, after: second, .. } = shape else { unreachable!("has the same shape") };
+                match (self.is_after_point, self.position) {
+                    (true, 0) if before.is_empty() => return false,
+                    (true, 0) => (self.position, self.is_after_point) = (before.len(), false),
+                    (false, 0) => return false,
+                    _ => {}
+                }
+                self.position -= 1;
+                let i = self.position;
+                match self.is_after_point {
+                    true => after[i] = old(second, i),
+                    false if i + 1 == before.len() && before.len() > (*shown).max(first.len()) => _ = before.pop(),
+                    false => before[i] = old(first, i),
+                }
+                self.render();
+            }
+            (Shape::Number { before, after, shown, .. }, Key::Delete) => {
+                if self.is_after_point {
+                    let at = self.position.min(after.len() - 1);
+                    after.remove(at);
+                    after.push(b'0');
+                } else if self.position < before.len() {
+                    before.remove(self.position);
+                    while before.len() < *shown {
+                        before.push(b'0');
+                    }
+                } else {
+                    return false;
+                }
+                self.render();
+            }
+            (Shape::Number { before, after, shown, is_negative, .. }, key) => {
+                let from = if key == Key::ClearField { (false, 0) } else { (self.is_after_point, self.position) };
+                if !from.0 {
+                    before.truncate(from.1);
+                    while before.len() < *shown {
+                        before.push(b'0');
+                    }
+                }
+                after[if from.0 { from.1 } else { 0 }..].fill(b'0');
+                if key == Key::ClearField {
+                    *is_negative = false;
+                    (self.position, self.is_after_point) = (0, before.is_empty() && !after.is_empty() && self.is_after_point);
+                }
+                self.render();
+            }
+        }
+        self.is_changed = true;
+        true
+    }
+
+    /// Whether the field can be left as it is.
+    fn is_complete(&self) -> bool {
+        let is_empty = |b: u8| b == b' ';
+        match &self.shape {
+            Shape::Text => {
+                let text = &self.content;
+                let has_any = text.iter().any(|b| !is_empty(*b));
+                let is_full = text.first().zip(text.last()).is_none_or(|(a, b)| !is_empty(*a) && !is_empty(*b));
+                (has_any || !self.options.is_required) && (is_full || !has_any || !self.options.has_to_be_full)
+            }
+            Shape::Number { before, after, most, shown, .. } => {
+                let is_zero = before.iter().chain(after).all(|b| *b == b'0');
+                // Without zero suppression FULL has no effect.
+                let is_full = shown == most || before.len() == *most;
+                (!is_zero || !self.options.is_required) && (is_full || is_zero || !self.options.has_to_be_full)
+            }
+        }
+    }
+
+    /// What becomes of a text when the cursor leaves it.
+    fn leave(&mut self) {
+        if !self.is_changed || self.shape != Shape::Text {
+            return;
+        }
+        let end = self.content.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
+        let fill = if self.options.fills_with_zeros { b'0' } else { b' ' };
+        let spaces = self.content.len() - end;
+        match self.kind {
+            Kind::RightText => {
+                self.content.rotate_right(spaces);
+                self.content[..spaces].fill(fill);
+            }
+            _ => self.content[end..].fill(fill),
+        }
+    }
+}
+
+fn padded(digits: Vec<u8>, least: usize) -> Vec<u8> {
+    let mut out = vec![b'0'; least.saturating_sub(digits.len())];
+    out.extend(digits);
+    out
+}
+
+/// What ended an ACCEPT.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ended {
+    Enter,
+    /// The last field was full, and has AUTO.
+    Full,
+    Function(u8),
+}
+
+/// What a key did.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reaction {
+    Done,
+    Refused,
+    Ended(Ended),
+}
+
+/// The fields of one ACCEPT, in the order in which they are filled in.
+pub struct Form {
+    pub fields: Vec<Field>,
+    pub current: usize,
+    inserts: bool,
+    /// Which function keys end it, by their numbers.
+    functions: Vec<u8>,
+    columns: usize,
+}
+
+impl Form {
+    /// There has to be at least one field.
+    pub fn new(fields: Vec<Field>, functions: Vec<u8>, columns: usize) -> Form {
+        Form { fields, current: 0, inserts: false, functions, columns }
+    }
+
+    /// Where the cursor is on the screen.
+    pub fn cursor(&self) -> usize {
+        let field = &self.fields[self.current];
+        field.at + field.cursor()
+    }
+
+    /// Goes to this place, if a field is there.
+    pub fn go_to(&mut self, place: usize) -> bool {
+        let found = self.fields.iter().position(|f| (f.at..f.at + f.size()).contains(&place));
+        if let Some(i) = found {
+            self.current = i;
+            let offset = place - self.fields[i].at;
+            self.fields[i].go_to(offset);
+        }
+        found.is_some()
+    }
+
+    fn select(&mut self, field: usize, at_end: bool) -> Reaction {
+        if field != self.current {
+            if !self.fields[self.current].is_complete() {
+                return Reaction::Refused;
+            }
+            self.fields[self.current].leave();
+        }
+        self.current = field;
+        self.fields[field].go_to(if at_end { usize::MAX } else { 0 });
+        Reaction::Done
+    }
+
+    /// The nearest field on another line.
+    fn vertical(&self, down: bool) -> Option<usize> {
+        let (line, column) = (self.cursor() / self.columns, self.cursor() % self.columns);
+        let of = |f: &Field| (f.at / self.columns, f.at % self.columns);
+        let others = self.fields.iter().enumerate().filter(|(_, f)| if down { of(f).0 > line } else { of(f).0 < line });
+        others.min_by_key(|(_, f)| (of(f).0.abs_diff(line), of(f).1.abs_diff(column))).map(|(i, _)| i)
+    }
+
+    pub fn key(&mut self, key: Key) -> Reaction {
+        let last = self.fields.len() - 1;
+        let inserts = self.inserts;
+        let field = &mut self.fields[self.current];
+        let done = |did: bool| if did { Reaction::Done } else { Reaction::Refused };
+        match key {
+            Key::Character(c) => {
+                let did = match field.shape {
+                    Shape::Text => field.type_text(c, inserts),
+                    Shape::Number { .. } => field.type_digit(c),
+                };
+                if !did || !field.is_full() || !field.options.skips || !field.is_complete() {
+                    return done(did);
+                }
+                if self.current < last {
+                    return self.select(self.current + 1, false);
+                }
+                field.leave();
+                Reaction::Ended(Ended::Full)
+            }
+            Key::Enter if !field.is_complete() => {
+                field.go_to(0);
+                Reaction::Refused
+            }
+            Key::Enter => {
+                field.leave();
+                Reaction::Ended(Ended::Enter)
+            }
+            Key::Function(n) if self.functions.contains(&n) => {
+                field.leave();
+                Reaction::Ended(Ended::Function(n))
+            }
+            Key::Function(_) => Reaction::Refused,
+            Key::Tab if self.current < last => self.select(self.current + 1, false),
+            Key::BackTab if self.current > 0 => self.select(self.current - 1, false),
+            Key::Tab | Key::BackTab => Reaction::Refused,
+            Key::Right if field.step(true) => Reaction::Done,
+            Key::Left if field.step(false) => Reaction::Done,
+            Key::Right if self.current < last => self.select(self.current + 1, false),
+            Key::Left if self.current > 0 => self.select(self.current - 1, true),
+            Key::Left | Key::Right => Reaction::Refused,
+            Key::Up | Key::Down => match self.vertical(key == Key::Down) {
+                Some(i) => self.select(i, false),
+                None => Reaction::Refused,
+            },
+            Key::Home => self.select(self.current, false),
+            Key::End => self.select(self.current, true),
+            Key::Insert => {
+                // Numbers are only typed over.
+                self.inserts = !self.inserts;
+                Reaction::Done
+            }
+            Key::Backspace | Key::Delete | Key::ClearField | Key::ClearToEnd | Key::Undo => done(field.erase(key, inserts)),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Editing, Number};
+
+    fn zoned(digits: u32, scale: i32, signed: bool) -> Kind {
+        Kind::Number(Number { repr: Repr::Zoned(SignPlace::Last), digits, scale, signed })
+    }
+
+    fn field(kind: &Kind, content: &str, options: FieldOptions) -> Field {
+        Field::new(0, kind, content.as_bytes(), options, Paint::default(), false)
+    }
+
+    fn content(f: &Form) -> String {
+        String::from_utf8(f.fields[f.current].content.clone()).unwrap()
+    }
+
+    fn form(kind: &Kind, content: &str) -> Form {
+        Form::new(vec![field(kind, content, FieldOptions::default())], Vec::new(), 80)
+    }
+
+    #[test]
+    fn places() {
+        let mut s = Screen::new(3, 10);
+        let none = Paint::default();
+        assert_eq!(s.place(Verb::Display, 1, 1), 0);
+        s.write(Verb::Display, 8, b"ABC", &none);
+        assert_eq!(s.text(), "        AB\nC\n");
+        assert_eq!((s.place(Verb::Display, 0, 0), s.place(Verb::Accept, 0, 0)), (11, 0));
+        assert_eq!((s.place(Verb::Display, 0, 3), s.place(Verb::Display, 1, 0)), (22, 1));
+        assert_eq!(s.place(Verb::Display, 1, 25), 24);
+        assert_eq!(s.place(Verb::Display, 9, 2), 21);
+        assert_eq!(s.text(), "C\n");
+        s.write(Verb::Display, 28, b"XYZ", &none);
+        assert_eq!(s.text(), "C\n\n        XY\n");
+        s.clear_to_end_of_line(29, &none);
+        assert_eq!(s.text(), "C\n\n        X\n");
+        s.cursor = 20;
+        s.print(b"ab\ncd");
+        assert_eq!(s.text(), "\nab      X\ncd\n");
+    }
+
+    #[test]
+    fn looks() {
+        let mut s = Screen::new(1, 4);
+        s.clear_all(&Paint { foreground: Some(6), background: Some(1), ..Paint::default() });
+        s.write(Verb::Display, 0, b"A", &Paint { is_bright: Some(true), ..Paint::default() });
+        s.write(Verb::Display, 1, b"B", &Paint { background: Some(4), blinks: true, ..Paint::default() });
+        let of = |i: usize| (s.cells[i].look.foreground, s.cells[i].look.background, s.cells[i].look.blinks);
+        assert_eq!([of(0), of(1), of(2)], [(14, 1, false), (6, 4, true), (6, 1, false)]);
+        s.clear_all(&Paint::default());
+        assert_eq!((s.cells[0].look.foreground, s.cells[0].look.background), (7, 0));
+    }
+
+    /// The examples of the manual: what is there after each key.
+    #[test]
+    fn numbers() {
+        let typed = |f: &mut Form, c: char| {
+            let reaction = f.key(if c == '<' { Key::Backspace } else { Key::Character(c) });
+            assert_eq!(reaction, Reaction::Done, "{c}");
+            content(f)
+        };
+        let mut f = form(&zoned(5, 0, false), "00000");
+        let all: Vec<String> = "124<.".chars().map(|c| typed(&mut f, c)).collect();
+        assert_eq!(all, ["10000", "12000", "12400", "12000", "00012"]);
+
+        let edited = Kind::Edited(Editing::numeric("ZZZ99.99", 7, 2, false, false).unwrap());
+        let mut f = form(&edited, "   00.00");
+        let all: Vec<String> = "123.4".chars().map(|c| typed(&mut f, c)).collect();
+        assert_eq!(all, ["   10.00", "   12.00", "  123.00", "  123.00", "  123.40"]);
+        // After five digits it goes to the decimals by itself.
+        let mut f = form(&edited, "   00.00");
+        "1234567".chars().for_each(|c| _ = typed(&mut f, c));
+        assert_eq!(content(&f), "12345.67");
+    }
+
+    #[test]
+    fn signs() {
+        let mut f = form(&zoned(3, 1, true), "000");
+        assert_eq!(f.key(Key::Character('x')), Reaction::Refused);
+        "12-5".chars().for_each(|c| assert_eq!(f.key(Key::Character(c)), Reaction::Done));
+        assert_eq!((content(&f), f.fields[0].shown()), ("12u".into(), b"125".to_vec()));
+        let mut f = form(&zoned(3, 0, false), "000");
+        assert_eq!(f.key(Key::Character('-')), Reaction::Refused);
+        assert!(f.fields[0].changed().is_none());
+    }
+
+    #[test]
+    fn texts() {
+        let mut f = form(&Kind::Text, "ABCD");
+        let mut go = |keys: &[Key]| {
+            keys.iter().for_each(|k| _ = f.key(*k));
+            (content(&f), f.cursor())
+        };
+        assert_eq!(go(&[Key::Character('x'), Key::Character('y')]), ("xyCD".into(), 2));
+        assert_eq!(go(&[Key::Backspace]), ("xBCD".into(), 1));
+        assert_eq!(go(&[Key::Insert, Key::Character('1')]), ("x1BC".into(), 2));
+        assert_eq!(go(&[Key::Backspace, Key::Delete]), ("xC  ".into(), 1));
+        assert_eq!(go(&[Key::End, Key::Insert, Key::Character('7'), Key::Character('8')]), ("xC 8".into(), 3));
+        assert_eq!(go(&[Key::ClearField]), ("    ".into(), 0));
+        assert_eq!(go(&[Key::Undo]), ("ABCD".into(), 0));
+        assert_eq!(go(&[Key::Character('é'), Key::Character('z')]), ("ézD".into(), 3));
+    }
+
+    #[test]
+    fn several_fields() {
+        let skips = FieldOptions { skips: true, ..FieldOptions::default() };
+        let mut second = field(&zoned(2, 0, false), "00", FieldOptions { is_required: true, ..skips });
+        second.at = 80;
+        let mut f = Form::new(vec![field(&Kind::Text, "  ", skips), second], vec![1], 80);
+        f.key(Key::Character('A'));
+        assert_eq!((f.current, f.key(Key::Character('B')), f.current), (0, Reaction::Done, 1));
+        assert_eq!((f.key(Key::Enter), f.key(Key::Up)), (Reaction::Refused, Reaction::Refused));
+        assert_eq!((f.key(Key::Function(1)), f.key(Key::Function(2))), (Reaction::Ended(Ended::Function(1)), Reaction::Refused));
+        f.key(Key::Character('4'));
+        assert_eq!(f.cursor(), 81);
+        assert_eq!(f.key(Key::Character('2')), Reaction::Ended(Ended::Full));
+        assert_eq!((f.key(Key::Up), f.current, f.key(Key::Enter)), (Reaction::Done, 0, Reaction::Ended(Ended::Enter)));
+        assert!(f.go_to(81) && f.cursor() == 81 && !f.go_to(40));
+    }
+}

@@ -1,0 +1,156 @@
+# How Micro Focus executes programs, with the default directives. Only from the manuals of
+# Visual COBOL 8.0, and not compared with the compiler. The names in brackets are pages:
+# https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/HRCDRHCDIRB7.html has the
+# default directives.
+#
+# Not all is known. Programs which depend on one of these are refused:
+# - display-comp-5, sort.sort-return, files.declaratives-after-close, files.first-declarative and
+#   files.external-names were not found, also not in the manuals of Net Express 3.0 and
+#   Object COBOL 4.1.
+# - display-numbers: only a part, see below.
+# - reports: they are as in COBOL 85, but with empty lines in place of a form feed (NORWHARDPAGE,
+#   HRCDRHCDIR5T). This is neither of the values.
+# - files.same-area: files of any organization share their storage (HRLHLHPDF20A). Neither, too.
+# - files.advancing-names: TAB and FORMFEED are told, but not what C01 to C12 do.
+format = 1
+name = "MF-run"
+
+[run]
+# ARITHMETIC"MF" (HRCDRHCDIR1A, HRLHLPDF603S005). Operators of the same kind go from left to
+# right, also ** (HRLHLPDF603U007).
+arithmetic = "40-digits"
+# The program goes on, with a result which cannot be foretold: the directive CHECKDIV"ANSI"
+# (HRCDRHCDIR1U).
+division-by-zero = "ignored"
+# DEFAULTBYTE"32" (HRCDRHCDIR2L, and INIT-BY-TYPE). It is for WORKING-STORAGE. Nothing is
+# told of EXTERNAL records.
+data-without-value = "spaces"
+separate-signs-without-value = "as-others"
+# (HRLHLHPDF40G)
+max-digits = 38
+# S9(9) COMP, as RTNCODE-SIZE is 4 (HRCDRHCDIR5S). SORT-RETURN is only S9(4).
+return-code = "s9(9)-comp-5"
+# TRUNC"ANSI" (HRCDRHCDIR73).
+binary = "picture"
+# (HRLHLHCLANU943, and HRCDRHCDIR20 with the default COMP-5"2")
+comp-5 = "wraps"
+# (HRLHLHSEGM01U006)
+independent-segments = "initial"
+# (HRLHLHCLANU020)
+length-digits = 9
+# Unless the environment variable MAINFRAME_FLOATING_POINT is set (HRCDRHCDIRBD).
+floating-point = "binary"
+# (HRLHLHPDF40F)
+whole-groups = "if-changed"
+# NOCASE, the default for Windows. For UNIX it is CASE (HRCDRHCDIR1R), and the names of contained
+# programs have a case everywhere (HRLHLHPDFX02).
+program-names = "any-case"
+# (HRLHLHPDF90C)
+inspect = "by-position"
+# (HRLHLHPDFC01)
+search-varying = "by-one"
+# For USAGE DISPLAY. Others are converted (HRLHLHPDF801), which is refused here.
+accept = "characters"
+# (HRLHLHPDF801, HRLHLHPDF80D, HRLHLHPDF501 and the pages on Adis, BKCICIADCFS023 and others)
+screens = "micro-focus"
+# (HRLHLHPDF801, HRLHLHPDF80D). Which arguments are counted: HRRTRHRTCF0P, and the chapter on run-time
+# triggers in the migration guide of Server Express 2.0.
+environment = "micro-focus"
+# Numbers are converted to USAGE DISPLAY with a separate sign (HRLHLHPDF80D), but the manual does
+# not tell where the sign is, whether a + is shown, or how many digits binary numbers have. In
+# the vendor's forum 13.5 in a PIC 9(5)V99 is shown as 0001350, and the same with COMP-3:
+# https://community.rocketsoftware.com/rocket-visual-cobol-28/display-wrong-format-in-micro-focus-visual-cobol-6381
+# There -123.45 in a PIC S9(3)V99 is 12345-, but nothing is told of positive numbers with a sign.
+display-numbers = "only-digits"
+# Only DISPLAY ... UPON ENVIRONMENT-NAME or ENVIRONMENT-VALUE has this phrase (HRLHLHPDF80D).
+on-exception-after-display = "of-call"
+# (HRLHLHPDF409)
+external-records = "same-length"
+# (HRLHLHPDF204)
+collating-sequence = "inherited"
+# (HRLHLHPDF712, HRLHLHPDF706)
+ord-and-char = "by-sequence"
+# (HRLHLHDEBU0A)
+debug-item = "cause"
+debug-subjects = "all"
+# NOCOMS85 (HRCDRHCDIRB7). With COMS85 older versions had the module of COBOL 85, so "standard"
+# then. Visual COBOL 8.0 tells that it is not supported any more (COBCH1895).
+communication = "none"
+
+[run.files]
+# ASSIGN"DYNAMIC" (HRCDRHCDIR1D). But a name which is not described becomes an item of PIC X(255),
+# in which the program has to put the name of the file (BKFHFHNAMES005).
+assigned-name = "item-or-name"
+# Such files have a header of 128 bytes, and records one of 2 or 4 (HRFLRHFILE05 to
+# HRFLRHFILE07). This is for sequential files. Relative and indexed ones are our own.
+length-of-record = "micro-focus"
+# What is there after READ cannot be foretold (HRLHLHPDFB02).
+rest-of-area = "spaces"
+# (HRLHLHPDFC0E)
+write-without-advancing = "next-line"
+# (HRLHLHPDF40I)
+too-large-length = "error"
+# The codes of COBOL 85, with 02 for duplicates as IBM has it (HRLHLHASTA02, HRLHLHASTA03). But
+# 9 and a number in binary is given where this tells more (BKFHFHFSTAS008).
+status = "ibm"
+# (HRLHLHPDF805)
+external-after-cancel = "open"
+# (HRLHLHPDFC0E)
+lines-of-page = "by-advancing"
+# RECMODE"F": only RECORD VARYING and RECORDING MODE V make a file with records of different
+# lengths (HRCDRHCDIR5H, HRLHLHPDF40J). RECORD CONTAINS n TO m does not.
+record-contains = "fixed"
+
+[run.sort]
+# Files are opened as by OPEN, and 16 in SORT-RETURN ends it (HRLHLHPDFC04).
+missing-files = "error"
+# (HRLHLHPDFC04, HRLHLHPDF40I)
+records = "as-released"
+# Statements which use a file implicitly set it too (HRLHLHPDF209).
+file-status = "set"
+# Programs must not do this (HRLHLHPDFB04).
+return-after-end = "error"
+# (HRLHLHPDFC04)
+tables = "by-sequence"
+
+[evidence]
+"run.arithmetic" = "manual"
+"run.division-by-zero" = "open"
+"run.data-without-value" = "manual"
+"run.separate-signs-without-value" = "manual"
+"run.max-digits" = "manual"
+"run.return-code" = "manual"
+"run.binary" = "manual"
+"run.comp-5" = "manual"
+"run.independent-segments" = "manual"
+"run.length-digits" = "manual"
+"run.floating-point" = "manual"
+"run.whole-groups" = "manual"
+"run.program-names" = "assumed"
+"run.inspect" = "manual"
+"run.search-varying" = "manual"
+"run.accept" = "manual"
+"run.screens" = "manual"
+"run.environment" = "manual"
+"run.display-numbers" = "assumed"
+"run.on-exception-after-display" = "manual"
+"run.external-records" = "manual"
+"run.collating-sequence" = "manual"
+"run.ord-and-char" = "manual"
+"run.debug-item" = "manual"
+"run.debug-subjects" = "manual"
+"run.communication" = "manual"
+"run.files.assigned-name" = "assumed"
+"run.files.length-of-record" = "manual"
+"run.files.rest-of-area" = "open"
+"run.files.write-without-advancing" = "manual"
+"run.files.too-large-length" = "manual"
+"run.files.status" = "assumed"
+"run.files.external-after-cancel" = "manual"
+"run.files.lines-of-page" = "manual"
+"run.files.record-contains" = "manual"
+"run.sort.missing-files" = "manual"
+"run.sort.records" = "manual"
+"run.sort.file-status" = "manual"
+"run.sort.return-after-end" = "open"
+"run.sort.tables" = "manual"

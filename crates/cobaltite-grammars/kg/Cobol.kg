@@ -2032,9 +2032,9 @@ def screenDescriptionEntry =
      | blankWhenZeroClause              # STD.BK elementary
      | justifiedClause                  # STD.BK elementary
      
-     | controlClause
+     | controlClause : (CONTROL [IS] identifier)
      | screenEntryPhrase
-     | %only(GC) (%not levelNumber) literal
+     | %only(GC ACU RM MF) (%not levelNumber) literal
      ]
     ( . | missingPeriodBeforeTheNextItem )
 end
@@ -3749,6 +3749,7 @@ def acceptFromOther = %except(IBM TANDEM ISO)
     | WINDOW HANDLE
     | ENVIRONMENT ( identifier | alphanumericLiteral )
     )
+    ![onException | notOnException]
 end
 
 def acceptScreenFormat =
@@ -3796,6 +3797,7 @@ end
 
 def acceptFromCommandLine =
     identifier FROM (COMMAND-LINE | ARGUMENT-NUMBER | ARGUMENT-VALUE)
+    ![onException | notOnException]
 end
 
 

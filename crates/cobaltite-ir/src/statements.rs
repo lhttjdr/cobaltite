@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::Shown;
 use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Repr};
 use cobaltite_semantics as sem;
 use sem::Definition;
@@ -220,7 +221,7 @@ impl Lowerer<'_> {
         match s.name().unwrap_or_default() {
             "moveStatement" => self.move_statement(&s),
             "displayStatement" => self.display(&s, context),
-            "acceptStatement" => self.accept(&s),
+            "acceptStatement" => self.accept(&s, context),
             "addStatement" => self.add_statement(&s, context),
             "subtractStatement" => self.subtract(&s, context),
             "multiplyStatement" => self.multiply(&s, context),
@@ -378,6 +379,9 @@ impl Lowerer<'_> {
     }
 
     fn set(&mut self, s: &Rc<Tree>) -> Result<()> {
+        if self.set_outside(s)? {
+            return Ok(());
+        }
         let mut targets = Vec::new();
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
@@ -390,7 +394,7 @@ impl Lowerer<'_> {
                 }
                 "up" | "down" => {
                     let value = only(&n)?;
-                    let by = as_number(self.value(&value)?, &value)?;
+                    let by = self.number_of(self.value(&value)?, &value)?;
                     let operator = if n.is_node_named("up") { Operator::Add } else { Operator::Subtract };
                     for t in std::mem::take(&mut targets) {
                         let item = Target { place: self.place(&t)?, rounded: false };
@@ -426,7 +430,7 @@ impl Lowerer<'_> {
         if !matches!(&*place.kind, Kind::Number(_)) {
             return unsupported(s);
         }
-        let value = as_number(self.value(value)?, value)?;
+        let value = self.number_of(self.value(value)?, value)?;
         self.assign(place, value, s);
         Ok(())
     }
@@ -434,10 +438,13 @@ impl Lowerer<'_> {
     /// What DISPLAY shows of an item, or of what a function gives.
     fn displayed(&self, node: &Rc<Tree>) -> Result<Operand> {
         match self.value(node)? {
-            Value::Operand(o) => Ok(self.shown(o)),
+            Value::Operand(o) => {
+                self.can_show(&o, node)?;
+                Ok(self.shown(o))
+            }
             // Its Language Reference only has those with characters there.
-            Value::Expression(_) if !self.rules.is_exact => {
-                error(node, "not supported: DISPLAY of a function which gives a number, for IBM")
+            Value::Expression(_) if !self.rules.is_exact() => {
+                error(node, "not supported: DISPLAY of a function which gives a number, for IBM and Micro Focus")
             }
             Value::Expression(e) => self.displayed_number(e, node),
         }
@@ -465,7 +472,10 @@ impl Lowerer<'_> {
                 Given::Every(every) => Given::Every(every.clone()),
                 Given::One(_) => Given::One(match self.value(&node)? {
                     Value::Operand(Operand::Number(..)) => self.shown_literal(&node)?,
-                    Value::Operand(o) => self.shown(o),
+                    Value::Operand(o) => {
+                        self.can_show(&o, &node)?;
+                        self.shown(o)
+                    }
                     Value::Expression(e) => self.displayed_number(e, &node)?,
                 }),
             });
@@ -477,6 +487,27 @@ impl Lowerer<'_> {
                 shown_by(TextFunction::ShownArgument, arguments, Some(number))
             }
         })
+    }
+
+    /// Whether it is known what DISPLAY shows of an item.
+    fn can_show(&self, operand: &Operand, node: &Rc<Tree>) -> Result<()> {
+        let Operand::Item(place) = operand else { return Ok(()) };
+        let has_only_digits = match &*place.kind {
+            Kind::Number(n) => !n.signed && matches!(n.repr, Repr::Zoned(_) | Repr::Packed),
+            Kind::Floating(_) => false,
+            _ => return Ok(()),
+        };
+        if self.rules.shown == Shown::OnlyDigits && !has_only_digits {
+            return error(node, format!(
+                "not supported: DISPLAY of {}, as it is not known what is shown of numbers with a sign or in binary \
+                 (the rule run.display-numbers)",
+                place.name
+            ));
+        }
+        match &*place.kind {
+            Kind::Number(n) if n.repr == Repr::Native => self.needs("run.display-comp-5", node),
+            _ => Ok(()),
+        }
     }
 
     /// What DISPLAY shows of an item.
@@ -499,6 +530,9 @@ impl Lowerer<'_> {
     }
 
     fn display(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        if self.display_on_screen(s)? || self.display_outside(s, context)? {
+            return Ok(());
+        }
         let (mut items, mut newline, mut to_errors) = (Vec::new(), true, false);
         let mut then = None;
         for p in parts(s) {
@@ -518,10 +552,17 @@ impl Lowerer<'_> {
                     _ => return unsupported(&n),
                 },
                 "end" => {}
-                // There is never one here.
-                "onException" if self.rules.display_has_exceptions => {}
-                "notOnException" if self.rules.display_has_exceptions => then = Some(part(&n, "nestedStatements")?),
-                "notOnException" if self.taken.iter().any(|t| Rc::ptr_eq(t, &n)) => {}
+                "onException" | "notOnException" if !self.taken.iter().any(|t| Rc::ptr_eq(t, &n)) => {
+                    self.needs("run.on-exception-after-display", &n)?;
+                    if !self.rules.display_has_exceptions {
+                        return unsupported(s);
+                    }
+                    // There is never one here.
+                    if n.is_node_named("notOnException") {
+                        then = Some(part(&n, "nestedStatements")?);
+                    }
+                }
+                "notOnException" => {}
                 _ => return unsupported(s),
             }
         }
@@ -536,7 +577,7 @@ impl Lowerer<'_> {
 
     fn round(&self, target: &mut Target, node: &Tree) -> Result<()> {
         // It has no effect then.
-        if target.place.is_float() && !self.rules.is_exact {
+        if target.place.is_float() && self.rules.is_limited() {
             return Ok(());
         }
         if is_floating(&target.place) {
@@ -556,6 +597,7 @@ impl Lowerer<'_> {
                     if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && !matches!(&*place.kind, Kind::Edited(e) if e.is_numeric) {
                         return error(&n, format!("{} is not a number", place.name));
                     }
+                    crate::operands::can_compute_with(&self.rules, &place, &n)?;
                     out.push(Target { place, rounded: false });
                 }
                 Part::Word(w) if w == "ROUNDED" => match out.last_mut() {
@@ -573,7 +615,7 @@ impl Lowerer<'_> {
     /// The operands right in `node`: those before TO, FROM and so on.
     fn addends(&self, node: &Rc<Tree>) -> Result<Vec<Expression>> {
         let is_operand = |n: &Rc<Tree>| matches!(n.name(), Some("identifier" | "literal"));
-        nodes(node).iter().filter(|n| is_operand(n)).map(|n| as_number(self.value(n)?, n)).collect()
+        nodes(node).iter().filter(|n| is_operand(n)).map(|n| self.number_of(self.value(n)?, n)).collect()
     }
 
     /// The items of two groups which have the same names, as the program sees
@@ -635,7 +677,7 @@ impl Lowerer<'_> {
             self.compute_for(s, Expression::Number(Decimal::new(0, 0)), Vec::new(), Update::Replace, false)?;
         }
         for (i, (from, place)) in pairs.into_iter().enumerate() {
-            let value = as_number(Value::Operand(Operand::Item(from)), &group)?;
+            let value = self.number_of(Value::Operand(Operand::Item(from)), &group)?;
             let mut target = Target { place, rounded: false };
             if rounded {
                 self.round(&mut target, &to)?;
@@ -788,7 +830,7 @@ impl Lowerer<'_> {
 
     // -- conditional statements ----------------------------------------------
 
-    fn branch(&mut self, condition: Condition, yes: Option<Rc<Tree>>, no: Option<Rc<Tree>>, s: &Tree, context: Context) {
+    pub fn branch(&mut self, condition: Condition, yes: Option<Rc<Tree>>, no: Option<Rc<Tree>>, s: &Tree, context: Context) {
         let after = self.block();
         let start_of = |l: &mut Self, body: &Option<Rc<Tree>>| if body.is_some() { l.block() } else { after };
         let (yes_start, no_start) = (start_of(self, &yes), start_of(self, &no));
@@ -942,7 +984,7 @@ impl Lowerer<'_> {
             "times" => {
                 let n = only(&phrase)?;
                 self.no_mentions(&n)?;
-                let times = as_number(self.value(&n)?, &n)?;
+                let times = self.number_of(self.value(&n)?, &n)?;
                 let left = self.counter("(times)", 18);
                 self.assign(left.clone(), times, s);
                 let (test, start) = (self.block(), self.block());
@@ -1006,7 +1048,7 @@ impl Lowerer<'_> {
             }
             let value = |n: &str| -> Result<Expression> {
                 let inner = only(&*part(&node, n)?)?;
-                as_number(self.value(&inner)?, &inner)
+                self.number_of(self.value(&inner)?, &inner)
             };
             let by = if node.has_child("by") { value("by")? } else { Expression::Number(Decimal::new(1, 0)) };
             let phrase = part(&node, "until")?;
@@ -1093,7 +1135,7 @@ impl Lowerer<'_> {
         match (s.child_named("dependingOn"), targets.as_slice()) {
             (Some(on), [_, ..]) => {
                 let item = only(&on)?;
-                let on = as_number(self.value(&item)?, &item)?;
+                let on = self.number_of(self.value(&item)?, &item)?;
                 self.debug_statement(s)?;
                 self.because("", s);
                 let otherwise = self.block();

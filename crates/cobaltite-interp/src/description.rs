@@ -15,6 +15,7 @@ use std::rc::Rc;
 use cobaltite_mcs::{names, Configuration, From, Local, Started};
 use cobaltite_rules::{check_format, line_at, Problem};
 use cobaltite_runtime::functions::Now;
+use cobaltite_runtime::screen::Key;
 use cobaltite_runtime::Decimal;
 use toml_edit::{Document, Item, TableLike, Value as Toml};
 
@@ -27,10 +28,16 @@ pub struct Description {
     /// What it calls itself, or else its path.
     pub name: String,
     pub(crate) accept: Option<Accept>,
+    /// What is typed for each ACCEPT on the screen.
+    pub(crate) keys: Option<Vec<Vec<Key>>>,
     pub(crate) now: Option<Clock>,
     /// The seconds which pass each time the program asks for the time.
     pub(crate) tick: u32,
     pub(crate) communication: Option<Messages>,
+    /// What the program is called with.
+    pub(crate) arguments: Option<Vec<String>>,
+    /// The environment variables. `None` for one which is not there.
+    pub(crate) environment: BTreeMap<String, Option<String>>,
     /// What switches are at first; those after them are off.
     pub(crate) switches: Option<Vec<bool>>,
     /// The switch for USE FOR DEBUGGING.
@@ -266,6 +273,7 @@ impl Description {
         let mut out = Description {
             name: file.to_string(),
             accept: None,
+            keys: None,
             now: None,
             tick: 0,
             communication: None,
@@ -273,6 +281,8 @@ impl Description {
             debugging: None,
             files: BTreeMap::new(),
             has_other_files: false,
+            arguments: None,
+            environment: BTreeMap::new(),
             parm: None,
             parameters: Vec::new(),
             calls: Vec::new(),
@@ -323,6 +333,28 @@ impl Description {
                     Some(all) => Accept::Lines(all.iter().map(|v| text_in(key, v)).collect::<Read<_>>()?),
                     None => choice(key, item, &[("standard-input", Accept::Standard)], "a list of texts, or ")?,
                 });
+            }
+            "keys" => {
+                let Some(all) = item.as_array() else {
+                    return Err(("keys must be a list of texts, one for each ACCEPT on the screen".into(), item.span()));
+                };
+                let one = |v| crate::screens::keys_of(&text_in(key, v)?).map_err(|e| (format!("keys: {e}"), item.span()));
+                self.keys = Some(all.iter().map(one).collect::<Read<_>>()?);
+            }
+            "arguments" => {
+                let Some(all) = item.as_array() else {
+                    return Err(("arguments must be a list of texts".into(), item.span()));
+                };
+                self.arguments = Some(all.iter().map(|v| text_in(key, v)).collect::<Read<_>>()?);
+            }
+            "environment" => {
+                for (name, value) in table(key, item)?.iter() {
+                    let value = match value.as_bool() {
+                        Some(false) => None,
+                        _ => Some(text(&format!("environment.{name}"), value)?),
+                    };
+                    self.environment.insert(name.to_string(), value);
+                }
             }
             "now" => {
                 self.now = Some(match item.as_datetime() {

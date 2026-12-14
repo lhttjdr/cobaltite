@@ -3,12 +3,12 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::{RecordHeader, RecordLengths};
 use cobaltite_runtime::{Number, Repr};
 use cobaltite_semantics::{Definition, Outcome, Target};
 
 use crate::conditions::relation;
 use crate::lower::Lowerer;
-use crate::operands::as_number;
 use crate::statements::{part, Context};
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
@@ -89,7 +89,7 @@ impl Lowerer<'_> {
         let Some(clause) = description.and_then(|d| d.child_named("linageClause")) else { return Ok(None) };
         let number = |l: &Self, n: &Rc<Tree>| match n.name().unwrap_or_default() {
             "dataName" => Ok(Expression::Item(l.number_of_bytes(n)?)),
-            _ => as_number(l.value(n)?, n),
+            _ => l.number_of(l.value(n)?, n),
         };
         let Some(first) = nodes(&clause).into_iter().next() else { return unsupported(&clause) };
         let lines = number(self, &first)?;
@@ -210,17 +210,21 @@ impl Lowerer<'_> {
         let mut record = Place { name: name.clone(), size: largest, kind, cut: None, item: None, ..record };
         // Each has its own length if the records say so, or a clause does.
         let (mut varies, mut says_fixed, mut length) = (smallest != largest, false, None);
-        let (mut says_varying, mut fixed_by_clause) = (false, false);
+        let (mut says_varying, mut is_varying, mut fixed_by_clause) = (false, false, false);
         for c in nodes(description) {
             match c.name().unwrap_or_default() {
                 "fileName" | "globalClause" | "blockContainsClause" | "labelRecords" | "dataRecords" => {}
                 "valueOf" | "valueOfFileId" => {}
                 "codeSetClause" if c.children_named("identifier").is_empty() => self.check_code_set(&only(&c)?)?,
-                "externalClause" if !file.is_sort_file && nodes(&c).is_empty() => {}
+                "externalClause" if !file.is_sort_file && nodes(&c).is_empty() => {
+                    if self.external_name(id).is_some_and(|n| n.bytes().any(|b| b.is_ascii_lowercase())) {
+                        self.needs("run.files.external-names", &c)?;
+                    }
+                }
                 "linageClause" if !file.is_sort_file => {}
-                "reportClause" if !file.is_sort_file => {}
+                "reportClause" if !file.is_sort_file => self.needs("run.reports", &c)?,
                 // GnuCOBOL goes by the lengths.
-                "recordingMode" if self.rules.takes_longest_record => {}
+                "recordingMode" if self.rules.takes_longest_record() => {}
                 "recordingMode" => match upper(&c).split(' ').next_back() {
                     Some("F" | "FIXED") => says_fixed = true,
                     Some("V" | "VARIABLE") => says_varying = true,
@@ -229,7 +233,7 @@ impl Lowerer<'_> {
                 "recordClause" => {
                     let says_varying = upper(&c).contains("VARYING");
                     let numbers = record_lengths(&c);
-                    let adapts = self.rules.takes_longest_record;
+                    let adapts = self.rules.takes_longest_record();
                     let fits = match numbers[..] {
                         [] => true,
                         // With 0 the length is found elsewhere, such as in the JCL.
@@ -252,8 +256,9 @@ impl Lowerer<'_> {
                             record.size = largest.max(b);
                             // For IBM TO only tells what is known anyway.
                             varies |= says_varying;
+                            is_varying |= says_varying;
                         }
-                        _ => varies = true,
+                        _ => (varies, is_varying) = (true, true),
                     }
                     if let (true, Some(&n)) = (adapts || varies, numbers.first().filter(|_| says_varying || numbers.len() > 1)) {
                         smallest = smallest.min(n);
@@ -266,8 +271,12 @@ impl Lowerer<'_> {
                 _ => return unsupported(&c),
             }
         }
-        if self.rules.takes_longest_record {
+        if self.rules.takes_longest_record() {
             varies = record.size != smallest;
+        }
+        // It needs a clause for that.
+        if self.rules.record_lengths == RecordLengths::Fixed && !is_varying && organization == Organization::Fixed {
+            fixed_by_clause = true;
         }
         // All have the length of the clause, also if the program describes less.
         if fixed_by_clause && !says_varying && organization == Organization::Fixed {
@@ -277,7 +286,11 @@ impl Lowerer<'_> {
             if says_fixed {
                 return error(description, format!("not supported: the records of {name} have different lengths"));
             }
-            organization = if self.rules.counts_records_alone { Organization::Counted } else { Organization::Varying };
+            organization = match self.rules.record_header {
+                RecordHeader::CountsItself => Organization::Varying,
+                RecordHeader::CountsRecord => Organization::Counted,
+                RecordHeader::MicroFocus => Organization::Headed,
+            };
         }
         let first = keys.iter().filter(|k| k.2.is_node_named("recordKeyClause")).count();
         if first != usize::from(is_indexed) || (!is_indexed && !keys.is_empty()) || (number.is_some() && !is_relative) {
@@ -732,7 +745,7 @@ impl Lowerer<'_> {
                     "identifier" | "mnemonicName" | "integer" | "zero" if before.is_some() => {
                         advance = Some(match self.channel(&n)? {
                             Some(advance) => advance,
-                            None => Advance::Lines(as_number(self.value(&n)?, &n)?),
+                            None => Advance::Lines(self.number_of(self.value(&n)?, &n)?),
                         });
                     }
                     _ => return unsupported(s),

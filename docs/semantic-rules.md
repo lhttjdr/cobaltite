@@ -126,8 +126,8 @@ A wrong rule does more harm than a missing one, so a file can say how its rules 
 - What is not mentioned is shown as `-` by `cobaltite rules`, and is used as if it was
   known. So are some rules of the built-in files of which we have not noted the source.
 
-- `"open"` is for a standard which leaves something to compilers: the value is one which is
-  possible. For `layout` and `check` this is the same as `assumed`. `run` does not name these.
+- `"open"` is for a standard which leaves something to compilers, or a manual which tells that the result
+  cannot be foretold: the value is one which is possible. For `layout` and `check` this is the same as `assumed`. `run` does not name these.
 
 What follows from an `assumed` rule is not certain:
 
@@ -372,7 +372,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 45 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 48 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -385,20 +385,41 @@ has only three of the rules in `run` otherwise than cobc by default: `independen
 the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
 [still fail with it](todo.md#the-cobol-85-test-suite).
 
-There are no such rules for the other dialects. To execute programs for Micro Focus
-which as far as you know do as IBM's, with some differences:
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 40 of them, from the manuals of Visual
+COBOL 8.0 and with its default directives. Each tells the page where it is. The other 8 are not known, and the file
+says why. Few programs depend on these, such as those with reports or `SAME AREA`. They are refused, with the
+name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.
+
+Six rules have values which are only for Micro Focus:
+
+- `arithmetic = "40-digits"`: it calculates in decimal floating point with 40 digits.
+- `files.length-of-record = "micro-focus"`: files with records of different lengths have headers of their own.
+- `files.record-contains = "fixed"`: only `RECORD VARYING` and `RECORDING MODE V` make such files.
+- `comp-5 = "wraps"`, for `COMP-5` and `COMP-X`: they get negative numbers as the complement of two, even if the
+  picture has no sign, and whether there is a size error is by the digits of the picture.
+- `screens = "micro-focus"`: `ACCEPT` and `DISPLAY` for places on the screen, and the `SCREEN SECTION`.
+  See [what is known of them](compatibility.md#the-screen-of-micro-focus).
+- `environment = "micro-focus"`: [the command line and the environment](compatibility.md#the-command-line-and-the-environment).
+
+What `DISPLAY` shows of numbers is known only in part. With `display-numbers = "only-digits"`, `DISPLAY` of
+an item with a sign, or which is binary or floating-point, is refused. This is what most programs are refused for.
+To execute these too, say what is to be shown:
 
 ```toml
 format = 1
 name = "our-run"
-extends = ["MF", "IBM-run"]
+extends = ["MF"]
 
 [run]
-program-names = "same-case"
+display-numbers = "digits-and-sign"
+display-comp-5 = "as-described"
 ```
 
-- Programs are only executed if all rules are known, and the message names those which
-  are missing.
+With a program compiled with the directive `COMS85`, add `communication = "standard"`.
+
+- Programs are only executed if all rules are known which they depend on, and the message names
+  those which are missing. For 12 of the rules it is found out whether a program does, see
+  `Run::for_programs`. All programs depend on the others.
 - We only compared `GC-run` as a whole with a compiler. Other combinations of rules are
   possible, but some may never have been tried.
 - The rules are the differences between IBM and GnuCOBOL which we know. Another compiler
@@ -427,7 +448,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](compatibility.md#compilers-whi
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 43 of the 45 rules in `run` (not `communication` and `debug-subjects`), and the third, for moves
+compilers have. So is the second, for 43 of the 48 rules in `run` (not `communication`, `debug-subjects`, `environment`, and the two for Micro Focus, `comp-5` and `screens`), and the third, for moves
 and comparisons:
 
 ```

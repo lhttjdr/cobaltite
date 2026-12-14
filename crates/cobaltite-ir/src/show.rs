@@ -196,6 +196,17 @@ impl Display for Operation {
                 write!(f, "{} {paths} by {cd} with key {key}", if *on { "enable" } else { "disable" })
             }
             Operation::MessageCount { cd } => write!(f, "count messages by {cd}"),
+            Operation::DisplayOnScreen(all) => {
+                write!(f, "display on the screen")?;
+                all.iter().try_for_each(|s| write!(f, " {s}"))
+            }
+            Operation::AcceptOnScreen(form) => {
+                write!(f, "accept on the screen {}", form.fields)?;
+                optional(f, "status", &form.status)?;
+                optional(f, "cursor", &form.cursor)
+            }
+            Operation::Outside(o) => write!(f, "{o}"),
+            Operation::CallForScreen(ScreenCall::Keys { function, group }) => write!(f, "switch keys by {function} and {group}"),
             Operation::Sql(s) => {
                 write!(f, "sql {}", s.text)?;
                 s.into.iter().try_for_each(|h| write!(f, ", sets {}", h.name))
@@ -219,6 +230,69 @@ fn advanced(f: &mut Formatter, advance: Option<&Advance>, before: bool) -> Resul
 
 fn optional<T: Display>(f: &mut Formatter, word: &str, x: &Option<T>) -> Result {
     x.iter().try_for_each(|x| write!(f, " {word} {x}"))
+}
+
+impl Display for Showing {
+    fn fmt(&self, f: &mut Formatter) -> Result {
+        match &self.at {
+            Corner::First => write!(f, "at the start")?,
+            Corner::Behind => write!(f, "behind it")?,
+            Corner::Packed(p) => write!(f, "at {p}")?,
+            Corner::Numbers(line, column) => write!(f, "at {line}, {column}")?,
+        }
+        write!(f, " [")?;
+        for (i, p) in self.pieces.iter().enumerate() {
+            write!(f, "{}{p}", if i > 0 { "; " } else { "" })?;
+        }
+        write!(f, "]")
+    }
+}
+
+impl Display for Piece {
+    fn fmt(&self, f: &mut Formatter) -> Result {
+        let step = |f: &mut Formatter, name: &str, s: &Option<Step>| match s {
+            None => Ok(()),
+            Some(Step::To(n)) => write!(f, "{name} {n} "),
+            Some(Step::By(n)) => write!(f, "{name} plus {n} "),
+        };
+        match &self.spot {
+            Spot::Offset(0) => {}
+            Spot::Offset(n) => write!(f, "{n} on ")?,
+            Spot::Grid { line, column } => {
+                step(f, "line", line)?;
+                step(f, "column", column)?;
+            }
+        }
+        match &self.what {
+            What::Nothing => write!(f, "nothing")?,
+            What::Text { from, size } => {
+                write!(f, "{from}")?;
+                optional(f, "size", size)?;
+            }
+            What::ClearToEnd => write!(f, "clear to the end")?,
+            What::ClearToEndOfLine => write!(f, "clear to the end of the line")?,
+            What::ClearAll => write!(f, "clear all")?,
+            What::Field(i) => {
+                write!(f, "field {}", i.place)?;
+                i.to.iter().try_for_each(|p| write!(f, " to {p}"))?;
+            }
+        }
+        optional(f, "foreground", &self.colours.foreground)?;
+        optional(f, "background", &self.colours.background)?;
+        let flags = [
+            (self.colours.is_bright == Some(true), "bright"),
+            (self.colours.is_bright == Some(false), "dark"),
+            (self.colours.blinks, "blinking"),
+            (self.colours.is_reverse, "reverse"),
+            (self.colours.is_underlined, "underlined"),
+            (self.blank == Some(Blank::Screen), "blank screen"),
+            (self.blank == Some(Blank::Line), "blank line"),
+            (self.erase == Some(Erase::Screen), "erase screen"),
+            (self.erase == Some(Erase::Line), "erase line"),
+            (self.has_bell, "bell"),
+        ];
+        flags.iter().filter(|x| x.0).try_for_each(|x| write!(f, " {}", x.1))
+    }
 }
 
 impl Display for SortKey {

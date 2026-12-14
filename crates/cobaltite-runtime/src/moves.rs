@@ -189,7 +189,7 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
         }
         digits
     } else {
-        let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native);
+        let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Wrapped { .. });
         let width = if is_binary && style == Style::DigitsAndSign { binary_digits(bytes.len()) } else { n.all_digits(bytes.len()) as usize };
         format!("{:0width$}", n.get(bytes)?.value.unsigned_abs()).into_bytes()
     };

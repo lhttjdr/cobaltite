@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use cobaltite_rules::{built_in, Dialect, Evidence, ItemKind, Rules, Sizes};
+use cobaltite_rules::{built_in, Dialect, Evidence, ItemKind, Rules, Sizes, Shown};
 
 struct Folder(PathBuf);
 
@@ -104,11 +104,20 @@ fn rules_for_executing() {
     let sets = [&["GC"][..], &["IBM"], &["GC", "GC+IBM"], &["GC", "GC+MF"]];
     let sets = sets.map(|s| format!("{:#?}", f.load(s).unwrap().run.complete().unwrap()));
     let [first, others @ ..] = &sets;
-    let same = |(n, a): &(usize, &str)| a.contains(':') && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
+    // These are for Micro Focus.
+    let is_other = |a: &str| a.contains("wraps_binaries") || a.contains("has_screens") || a.contains("surroundings");
+    let same = |(n, a): &(usize, &str)| a.contains(':') && !is_other(a) && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
     assert!(same.is_empty(), "{same:?}");
 
-    assert_eq!(Rules::of(Dialect::MicroFocus).run.complete().unwrap_err().len(), 45);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 48);
+    // Not what the manual does not tell, or where what it tells is neither of the values.
+    let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
+    assert_eq!(missing.len(), 8);
+    assert!(missing.contains(&"run.display-comp-5"), "{missing:?}");
+    // Programs which do not depend on these can be executed.
+    assert_eq!(Rules::of(Dialect::MicroFocus).run.for_programs().unwrap().1, missing);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.for_programs().unwrap_err().len(), 48);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
@@ -165,7 +174,7 @@ fn what_the_standard_leaves_open() {
     // What follows from that is not certain, but there is no need to tell it each time.
     assert!(rules.assumed().all(|key| how(key) == Some(Evidence::Assumed)));
     let without = rules.without_assumed().unwrap();
-    assert_eq!((without.storage.address, without.run.max_digits, without.run.is_exact), (None, Some(18), None));
+    assert_eq!((without.storage.address, without.run.max_digits, without.run.precision), (None, Some(18), None));
     // Everything in it is known in some way.
     assert!(rules.known.values().all(|k| k.evidence.is_some()));
     assert!(rules.run.complete().is_ok());
@@ -231,6 +240,6 @@ fn example_in_the_documentation() {
     let r = f.load(&["our-mf.toml"]).unwrap();
     assert_eq!(r.storage.signed_binary.as_ref().unwrap().get(3), Some(2));
     assert_eq!(r.storage.address, Some(8));
-    let run = f.load(&["our-run.toml"]).unwrap().run.complete().unwrap();
-    assert!(run.names_have_case && !run.inspects_by_phrase);
+    let run = f.load(&["our-run.toml"]).unwrap().run.for_programs().unwrap().0;
+    assert!(run.shown == Shown::DigitsAndSign && !run.inspects_by_phrase);
 }

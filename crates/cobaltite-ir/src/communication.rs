@@ -9,7 +9,6 @@ use cobaltite_semantics as sem;
 use sem::{Definition, ItemId, Section, Target};
 
 use crate::lower::Lowerer;
-use crate::operands::as_number;
 use crate::statements::Context;
 use crate::syntax::{below, error, nodes, parts, position, unsupported, upper, Part, Result};
 use crate::*;
@@ -248,7 +247,7 @@ impl Lowerer<'_> {
                         "identifier" | "mnemonicName" | "integer" | "zero" if before.is_some() => {
                             advance = Some(match self.channel(&n)? {
                                 Some(advance) => advance,
-                                None => Advance::Lines(as_number(self.value(&n)?, &n)?),
+                                None => Advance::Lines(self.number_of(self.value(&n)?, &n)?),
                             });
                         }
                         "identifier" if end.is_none() => {

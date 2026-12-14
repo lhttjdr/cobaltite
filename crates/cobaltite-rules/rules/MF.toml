@@ -3,7 +3,7 @@
 format = 1
 name = "MF"
 syntax = "MF"
-extends = ["common"]
+extends = ["common", "MF-run"]
 
 [storage]
 placing = "slack-before-group"

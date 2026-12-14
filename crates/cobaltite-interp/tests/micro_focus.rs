@@ -1,0 +1,138 @@
+//! What programs do by the rules of Micro Focus. All of it is from the manual of
+//! Visual COBOL, and not compared with its compiler.
+
+use cobaltite_interp::{run, Failure};
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_semantics::{Dialect, Options, Rules};
+
+fn lowered(data: &str, procedure: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_source(&format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
+         PROCEDURE DIVISION.\n{procedure}\n"
+    ))
+}
+
+fn lowered_source(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let rules = Rules::of(Dialect::MicroFocus);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { rules, utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+#[track_caller]
+fn check(data: &str, procedure: &str, expected: &str) {
+    let mut out = Vec::new();
+    match run(&lowered(data, procedure).unwrap(), &mut out, &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    assert_eq!(String::from_utf8(out).unwrap(), expected, "{procedure}");
+}
+
+#[track_caller]
+fn refused(data: &str, procedure: &str, expected: &str) {
+    let errors = lowered(data, procedure).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+}
+
+/// The manual: intermediate results have 40 digits, and what is more is cut off.
+#[test]
+fn intermediate_results() {
+    let data = "01 N PIC 9(3) VALUE 0.\n01 M PIC S9(3)V99 VALUE 0.\n01 X PIC -9(3).99.\n01 L PIC 9V9(37) VALUE 0.\n01 H PIC 9(38) VALUE 0.";
+    // The quotient is not cut off after the decimals of N, as for IBM.
+    check(data, "COMPUTE N = 10 / 4 * 4 DISPLAY N.", "010\n");
+    // But it does not become 1 again either.
+    check(data, "COMPUTE N = 1 / 3 * 3 DISPLAY N.", "000\n");
+    check(data, "COMPUTE N ROUNDED = 1 / 3 * 3 DISPLAY N.", "001\n");
+    check(data, "COMPUTE L = 2 / 3 DISPLAY L.", &format!("0{}\n", "6".repeat(37)));
+    // 10 ** 41 + 1 has more than 40 digits.
+    check(data, "COMPUTE N = 10 ** 39 + 1 - 10 ** 39 DISPLAY N.", "001\n");
+    check(data, "COMPUTE N = 10 ** 41 + 1 - 10 ** 41 DISPLAY N.", "000\n");
+    // From left to right.
+    check(data, "COMPUTE N = 2 ** 3 ** 2 DISPLAY N.", "064\n");
+    check(data, "COMPUTE M = 2 ** -2 MOVE M TO X DISPLAY X.", " 000.25\n");
+    check(data, "IF 10 / 3 * 3 < 10 DISPLAY 'LESS' END-IF.", "LESS\n");
+    check(data, "DIVIDE 7 BY 2 GIVING N ROUNDED REMAINDER M MOVE M TO X DISPLAY N X.", "004 001.00\n");
+    check(data, "COMPUTE N = FUNCTION MOD(17 5) + FUNCTION MAX(1 4 2) DISPLAY N.", "006\n");
+    // The product has 76 digits, and the last of them are lost.
+    check(data, "COMPUTE H = (10 ** 38 - 1) * (10 ** 38 - 1) / (10 ** 38 - 1) DISPLAY H.", &format!("{}8\n", "9".repeat(37)));
+}
+
+#[test]
+fn size_errors() {
+    let data = "01 N PIC 9(3) VALUE 5.\n01 M PIC 9(3) VALUE 6.\n01 Z PIC 9 VALUE 0.";
+    for wrong in ["1 / Z", "Z ** Z", "Z ** -1", "999 + 1"] {
+        check(data, &format!("COMPUTE N = {wrong} ON SIZE ERROR DISPLAY 'SE' END-COMPUTE DISPLAY N."), "SE\n005\n");
+    }
+    check(data, "DIVIDE 2000 BY 1 GIVING N REMAINDER M ON SIZE ERROR DISPLAY 'SE' END-DIVIDE DISPLAY N M.", "SE\n005006\n");
+    // CHECKDIV"ANSI": it goes on.
+    check(data, "DIVIDE 1 BY Z GIVING N DISPLAY 'ON'.", "ON\n");
+}
+
+/// The content of a file which is written with records of 3 and 6 bytes, and
+/// what is read from it again.
+fn written(name: &str, description: &str) -> (Vec<u8>, String) {
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-{name}", std::process::id()));
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT F ASSIGN TO '{}' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F {description}.\n\
+         01 A PIC X(3).\n01 B PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
+         PROCEDURE DIVISION.\n\
+         OPEN OUTPUT F MOVE 'UVWXYZ' TO B WRITE B MOVE 'ABC' TO A WRITE A CLOSE F\n\
+         OPEN INPUT F READ F DISPLAY S B READ F DISPLAY S B READ F DISPLAY S CLOSE F.\n",
+        path.display()
+    );
+    let mut out = Vec::new();
+    run(&lowered_source(&source).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+    let content = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    (content, String::from_utf8(out).unwrap())
+}
+
+/// The manual: RECMODE"F" is the default, so only some clauses make records of
+/// different lengths.
+#[test]
+fn lengths_of_records() {
+    for (i, clause) in ["", "RECORD CONTAINS 3 TO 6 CHARACTERS", "RECORDING MODE F"].iter().enumerate() {
+        let (content, read) = written(&format!("fixed-{i}"), clause);
+        assert_eq!((content.len(), &content[..9]), (12, &b"UVWXYZABC"[..]), "{clause}");
+        assert!(read.starts_with("00UVWXYZ\n00ABC"), "{clause}: {read}");
+    }
+    for (i, clause) in ["RECORD VARYING FROM 3 TO 6", "RECORD VARYING", "RECORDING MODE V"].iter().enumerate() {
+        let (content, read) = written(&format!("varying-{i}"), clause);
+        assert_eq!(content[..4], [0x30, 0x7E, 0, 0], "{clause}");
+        assert_eq!(content[54..62], [0, 0, 0, 6, 0, 0, 0, 3], "{clause}");
+        assert_eq!(&content[128..], b"\x40\x06UVWXYZ\x40\x03ABC   ", "{clause}");
+        assert_eq!(read, "00UVWXYZ\n00ABC   \n10\n", "{clause}");
+    }
+}
+
+/// Rules which are not known only matter for programs which need them.
+#[test]
+fn unknown_rules() {
+    let data = "01 N PIC 9(5)V99 VALUE 13.5.\n01 P PIC 9(4) COMP-3 VALUE 7.\n01 S PIC S9(3) VALUE 1.\n\
+                01 B PIC 9(4) COMP.\n01 C PIC 9(4) COMP-5.\n01 F COMP-1.\n01 E PIC -9(3).9 VALUE '-001.5'.";
+    check(data, "DISPLAY N '/' P '/' E '/' 12.", "0001350/0007/-001.5/12\n");
+    for name in ["S", "B", "C", "F", "RETURN-CODE"] {
+        refused(data, &format!("DISPLAY {name}."), &format!("not supported: DISPLAY of {name}"));
+    }
+    refused(data, "DISPLAY -1.5.", "DISPLAY of a literal");
+    // The DISPLAY does not have this phrase.
+    check(data, "CALL 'NONE' ON EXCEPTION DISPLAY 'NO' NOT ON EXCEPTION DISPLAY 'YES' END-CALL.", "NO\n");
+    refused(data, "DISPLAY 'A'.\nEND PROGRAM T.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nPROCEDURE DIVISION.\n    DISPLAY SORT-RETURN.", "SORT-RETURN");
+}
+
+/// Not guessed.
+#[test]
+fn what_the_manual_does_not_tell() {
+    let data = "01 N PIC 9(3)V9.\n01 F COMP-2.";
+    refused(data, "COMPUTE N = 2 ** 0.5.", "an exponent which may not be an integer");
+    refused(data, "COMPUTE N = 2 ** N.", "an exponent which may not be an integer");
+    refused(data, "COMPUTE N = 2 ** (1 / 2).", "an exponent which may not be an integer");
+    refused(data, "COMPUTE N = FUNCTION SQRT(2).", "not supported: SQRT");
+    refused(data, "COMPUTE N = F + 1.", "computing with F");
+    refused(data, "IF F > 1 DISPLAY 'X' END-IF.", "computing with F");
+    refused(data, "ADD 1 TO F.", "computing with F");
+}

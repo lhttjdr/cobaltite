@@ -5,6 +5,7 @@ mod java;
 mod mcs;
 mod probe;
 mod run;
+mod screen;
 mod sql;
 mod terminal;
 
@@ -187,6 +188,9 @@ Options for run and sql:
   --switches <0s and 1s>           For run: what UPSI-0 (or SWITCH-0) and those
                                    after it are at first, such as 101. Without
                                    it they are off.
+  -- <arguments>                   For run: what comes after this is what the
+                                   program is called with, for ACCEPT from
+                                   ARGUMENT-VALUE and COMMAND-LINE.
   --mcs <address or file.toml>     For run: the message control system for the
                                    communication module (CD, RECEIVE, SEND): the
                                    address of one which runs, such as
@@ -243,6 +247,8 @@ struct Options {
     inputs: Vec<PathBuf>,
     /// What UPSI-0 and those after it are at first.
     switches: Option<Vec<bool>>,
+    /// What comes after `--`: for the program which is executed.
+    arguments: Vec<String>,
     /// The message control system, and what the program was started for.
     mcs: Option<String>,
     started: Option<cobaltite_mcs::Started>,
@@ -283,6 +289,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         transactions: HashMap::new(),
         inputs: Vec::new(),
         switches: None,
+        arguments: Vec::new(),
         mcs: None,
         started: None,
         debugging: false,
@@ -377,6 +384,10 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 };
             }
             "--input" => o.inputs.push(PathBuf::from(value(&mut i, a)?)),
+            "--" => {
+                o.arguments = args[i + 1..].to_vec();
+                break;
+            }
             "--switches" => {
                 let switches = cobaltite_interp::description::switches(&value(&mut i, a)?);
                 o.switches = Some(switches.map_err(|e| format!("{a}: {e}"))?);

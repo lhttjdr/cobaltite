@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_ir::{Area, Argument, Datum};
 use cobaltite_runtime::functions::Now;
+use cobaltite_runtime::screen::Key;
 use cobaltite_runtime::{move_to, Figurative, Kind, Source};
 
 use crate::description::{Accept, Clock, Description, Does, ItemName, Parameter, Rest, Value};
@@ -18,6 +19,7 @@ use crate::{Failure, Machine, Problem, Result1};
 pub struct Described {
     pub(crate) description: Rc<Description>,
     accepted: usize,
+    typed: usize,
     /// How often the program asked for the time, if that goes on by it.
     asked: Cell<u64>,
     /// How often each of the calls happened.
@@ -30,7 +32,7 @@ pub struct Described {
 impl Described {
     pub fn new(description: Description) -> Described {
         let (calls, answers) = (vec![0; description.calls.len()], vec![0; description.sql.len()]);
-        Described { accepted: 0, asked: Cell::new(0), calls, answers, statements: None, description: Rc::new(description) }
+        Described { accepted: 0, typed: 0, asked: Cell::new(0), calls, answers, statements: None, description: Rc::new(description) }
     }
 
     /// Also keeps the SQL statements which are executed.
@@ -54,6 +56,9 @@ impl Described {
             if self.accepted < all.len() {
                 out.push(format!("{} of the {} values for ACCEPT", all.len() - self.accepted, all.len()));
             }
+        }
+        if let Some(all) = self.description.keys.as_ref().filter(|all| self.typed < all.len()) {
+            out.push(format!("{} of the {} values of keys", all.len() - self.typed, all.len()));
         }
         for (c, _) in self.description.calls.iter().zip(&self.calls).filter(|(_, n)| **n == 0) {
             out.push(format!("the call of {} in line {}", c.program, c.line));
@@ -160,6 +165,19 @@ impl Machine<'_> {
     /// has the lines itself nobody is there to answer.
     pub(crate) fn has_operator(&self) -> bool {
         self.described.as_ref().map_or(true, |d| matches!(d.description.accept, Some(Accept::Standard)))
+    }
+
+    /// The keys for the next ACCEPT on the screen, if a description has them.
+    pub(crate) fn keys_for_accept(&mut self) -> Result1<Option<Vec<Key>>> {
+        let Some(d) = &mut self.described else { return Ok(None) };
+        let Some(all) = &d.description.keys else { return Ok(None) };
+        match all.get(d.typed) {
+            Some(keys) => {
+                d.typed += 1;
+                Ok(Some(keys.clone()))
+            }
+            None => Err(Problem::Text(format!("the description of the input has {} values of `keys`, but this ACCEPT is another one", all.len()))),
+        }
     }
 
     pub(crate) fn described_line(&mut self) -> Result1<Option<Vec<u8>>> {

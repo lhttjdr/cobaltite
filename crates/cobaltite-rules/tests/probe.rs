@@ -20,8 +20,8 @@ fn file(output: &str, extends: &[String]) -> String {
 
 /// cobc accepts the statements of the communication module, but they do nothing, so no
 /// program can tell which rule it has. One for `debug-subjects` would only compile where
-/// they are all possible.
-const NOT_MEASURED: &str = "\n# Not measured:\n#   run.debug-subjects\n#   run.communication\n\n";
+/// they are all possible. The others are for Micro Focus.
+const NOT_MEASURED: &str = "\n# Not measured:\n#   run.comp-5\n#   run.screens\n#   run.environment\n#   run.debug-subjects\n#   run.communication\n\n";
 
 fn is_all_the_same(file: &str) -> bool {
     // Nothing else is missing.

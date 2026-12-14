@@ -313,7 +313,7 @@ impl Lowerer<'_> {
             | "integerConstant" | "alphanumericConstant" => self.named(node)?,
             "literal" | "literalValue" | "figurativeConstant" | "zero" | "integerLiteral" | "decimal" | "floatingPoint" => {
                 match self.floating_literal(node) {
-                    Some(number) if self.rules.is_exact => self.without_exponent(number?, node)?,
+                    Some(number) if !self.rules.is_limited() => self.without_exponent(number?, node)?,
                     Some(number) => return Ok(Value::Expression(Expression::Float(number?))),
                     None => self.literal(node)?,
                 }
@@ -358,6 +358,11 @@ impl Lowerer<'_> {
         Ok(e)
     }
 
+    /// See [`number_of`].
+    pub fn number_of(&self, value: Value, node: &Tree) -> Result<Expression> {
+        number_of(&self.rules, value, node)
+    }
+
     /// An expression which does not have its precision yet, see [`shape`].
     pub fn raw(&self, node: &Rc<Tree>) -> Result<Expression> {
         match node.name().unwrap_or_default() {
@@ -367,8 +372,8 @@ impl Lowerer<'_> {
             "expression" | "term" | "factor" => {
                 let mut all = nodes(node).into_iter();
                 let Some(first) = all.next() else { return unsupported(node) };
-                // GnuCOBOL takes 2 ** 3 ** 2 as 2 ** 9, and IBM as 8 ** 2.
-                if self.rules.is_exact && node.is_node_named("factor") {
+                // GnuCOBOL takes 2 ** 3 ** 2 as 2 ** 9, and IBM and Micro Focus as 8 ** 2.
+                if self.rules.is_exact() && node.is_node_named("factor") {
                     let mut all: Vec<_> = std::iter::once(first).chain(all).collect();
                     let last = all.pop().expect("has the first one");
                     return all.iter().rev().try_fold((self.raw(&last)?, last), |(exponent, node), base| {
@@ -394,7 +399,7 @@ impl Lowerer<'_> {
                 [sign, atom] if sign.is_node_named("pos") => self.raw(atom),
                 _ => unsupported(node),
             },
-            _ => as_number(self.value(node)?, node),
+            _ => self.number_of(self.value(node)?, node),
         }
     }
 
@@ -410,7 +415,13 @@ impl Lowerer<'_> {
         let integer = literal.and_then(Decimal::to_integer);
         let product = |times| (1..times).fold(base.clone(), |out, _| binary(Operator::Multiply, out, base.clone()));
         let is_product = |n: &i128| (1..=MAX_EXPONENT).contains(n);
-        if self.rules.is_exact {
+        if self.rules.precision == Precision::Forty {
+            if decimals(&exponent) > 0 || computes(&exponent, &[Operator::Divide, Operator::Power]) {
+                return error(node, "not supported: an exponent which may not be an integer, as it is not known which digits the power has for Micro Focus");
+            }
+            return Ok(binary(Operator::Power, base, exponent));
+        }
+        if self.rules.is_exact() {
             return Ok(integer.filter(is_product).map_or_else(|| binary(Operator::Power, base.clone(), exponent), product));
         }
         let no = |what: &str| error(node, format!("not supported: {what}"));
@@ -466,6 +477,21 @@ pub(crate) fn unquoted(text: &str) -> Option<Option<String>> {
         let pieces: Vec<&str> = inner.split(&format!("{quote}{quote}")).collect();
         (!pieces.iter().any(|p| p.contains(quote))).then(|| pieces.join(&quote.to_string()))
     }))
+}
+
+/// Something to compute with.
+pub(crate) fn number_of(rules: &Rules, value: Value, node: &Tree) -> Result<Expression> {
+    if let Value::Operand(Operand::Item(p)) = &value {
+        can_compute_with(rules, p, node)?;
+    }
+    as_number(value, node)
+}
+
+pub(crate) fn can_compute_with(rules: &Rules, place: &Place, node: &Tree) -> Result<()> {
+    if is_floating(place) && rules.precision == Precision::Forty {
+        return error(node, format!("not supported: computing with {}, as it is not known how Micro Focus converts COMP-1 and COMP-2", place.name));
+    }
+    Ok(())
 }
 
 pub(crate) fn as_number(value: Value, node: &Tree) -> Result<Expression> {

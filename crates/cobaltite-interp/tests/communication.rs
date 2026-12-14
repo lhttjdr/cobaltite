@@ -51,7 +51,7 @@ fn outcome(source: &str, mcs: Option<&mut Local>, described: Option<&mut Describ
     let mut out = Vec::new();
     let now = || cobaltite_runtime::functions::Now { hour: 7, ..cobaltite_interp::now() };
     let mcs = mcs.map(|m| m as &mut dyn Control);
-    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), debugging: true, mcs, described };
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: true, mcs, described, terminal: None };
     let result = run_in(&programs, world);
     let mut text = String::from_utf8(out).unwrap();
     match result {

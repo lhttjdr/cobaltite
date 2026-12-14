@@ -6,6 +6,9 @@ not have it. cobc 3.2 compiles these statements, but they do nothing there, so t
 followed. The compiler of IBM does not have them, and they are refused for `--dialect IBM`. This is the
 rule `run.communication`.
 
+Micro Focus has the module only with the directive `COMS85`, which is not the default, and Visual COBOL 8.0 not any more. A
+rule file with `communication = "standard"` is for programs which need it.
+
 Programs with a `CD` need a message control system (MCS), which has queues with messages. Here it is
 a part of Cobaltite, the crate `cobaltite-mcs`.
 

@@ -42,6 +42,9 @@ reported, as it can be a mistake.
 | Key | Without it | What can be there |
 | --- | --- | --- |
 | `accept` | an `ACCEPT` is an error | a list of texts, or `"standard-input"`, from which `STOP` with a literal then also takes a line |
+| `keys` | an `ACCEPT` on the screen needs a terminal | a list of texts, one for each `ACCEPT` on the screen, see [below](#keys) |
+| `arguments` | using the command line is an error | a list of texts, for `ACCEPT` from `ARGUMENT-VALUE`, `ARGUMENT-NUMBER` and `COMMAND-LINE` |
+| `environment` | asking for an environment variable is an error, unless the program has set it | a table with the text of each, or `false` for one which is not there: `environment = { HOME = "/home/me", DEBUG = false }` |
 | `now` | asking for the date or time is an error | a date and time with the difference to Greenwich, or `"computer"` |
 | `tick` | the time stays the same | how many seconds pass each time that the program asks for the date or time, for programs which wait by that; only with a date and time as `now` |
 | `switches` | testing a switch is an error, unless the program has set it | a text with 0 or 1 for each, from `UPSI-0` or `SWITCH-0` on; those after it are off |
@@ -56,7 +59,23 @@ reported, as it can be a mistake.
 | `other-sql` | SQL without an answer in `sql` is an error | see below |
 | `not-found` | 100 | the `SQLCODE` if there is no row (left), such as 1403 for Oracle |
 
-Files which the program writes are written. `DISPLAY` is not changed by the description.
+Files which the program writes are written. `DISPLAY` is not changed by the description, except for the screen.
+
+## Keys
+
+`keys` has what is typed for each `ACCEPT` on the screen, which only `--dialect MF`
+[has](compatibility.md#the-screen-of-micro-focus):
+
+```toml
+keys = ["4711{Tab}Smith{Enter}", "{F3}"]
+```
+
+Characters are typed as they are. `{{}` is a brace, and the others are `{Enter}`, `{Tab}`, `{BackTab}`, `{Left}`, `{Right}`,
+`{Up}`, `{Down}`, `{Home}`, `{End}`, `{Backspace}`, `{Delete}`, `{Insert}`, `{ClearField}`, `{ClearToEnd}`, `{Undo}`, `{Esc}`,
+`{PgUp}`, `{PgDn}` and `{F1}` to `{F12}`. It is an error if the `ACCEPT` ends before all of them are typed, or does not end.
+
+The screen has 25 lines of 80 columns then. It is written to the standard output as text, as it is at each
+`ACCEPT` and at the end. Colours are not in there. With `keys = []` a program can be executed which only displays something.
 
 ## Values
 

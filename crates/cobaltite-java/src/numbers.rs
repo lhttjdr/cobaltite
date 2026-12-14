@@ -314,7 +314,7 @@ impl Translator<'_> {
         }
         let (a, b) = (self.number(left)?, self.number(right)?);
         let decimals = match operator {
-            _ if !self.ir.rules.is_exact => form.decimals,
+            _ if !self.ir.rules.is_exact() => form.decimals,
             Operator::Divide => {
                 let of = |e: &Expression| decimals_of(e, self.value_decimals);
                 let all = of(left).zip(of(right)).map(|(a, b)| decimals_of_exact_quotient(a, b) as u32);

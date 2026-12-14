@@ -46,7 +46,7 @@ impl Lowerer<'_> {
     fn inspected(&self, node: &Rc<Tree>) -> Result<Operand> {
         let operand = self.characters(node)?;
         match &operand {
-            Operand::Item(Place { name, kind, .. }) if self.rules.is_exact && is_signed(kind) => {
+            Operand::Item(Place { name, kind, .. }) if !self.rules.is_limited() && is_signed(kind) => {
                 error(node, format!("not supported: {name} in a phrase of INSPECT, as it has a sign"))
             }
             _ => Ok(operand),

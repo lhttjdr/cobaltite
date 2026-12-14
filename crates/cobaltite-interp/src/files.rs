@@ -96,7 +96,7 @@ impl Opened {
                     _ => file,
                 })
             }
-            None => Opened::Sequential(SequentialFile::new(f.organization, largest, rules).optional(f.is_optional)),
+            None => Opened::Sequential(SequentialFile::new(f.organization, largest, rules).with_shortest(f.smallest).optional(f.is_optional)),
         }
     }
 
@@ -151,10 +151,10 @@ const NO_TAPE: Status = *b"07";
 
 /// Where a file is: as an environment variable says, which has the name with
 /// or without `DD_` before it. If there is none it has that name itself.
-fn path(assigned: &str) -> PathBuf {
+fn path(assigned: &str, value: impl Fn(&str) -> Option<std::ffi::OsString>) -> PathBuf {
     let variable = || {
         let names = [format!("DD_{assigned}"), assigned.to_string()];
-        names.into_iter().find_map(std::env::var_os).filter(|v| !v.is_empty())
+        names.iter().find_map(|n| value(n)).filter(|v| !v.is_empty())
     };
     let is_name = !assigned.is_empty() && !assigned.contains(['/', '\\', '=', '\0']);
     is_name.then(variable).flatten().map_or_else(|| assigned.into(), PathBuf::from)
@@ -246,7 +246,7 @@ impl<'a> Machine<'a> {
             Some(d) => d.file(name).map_err(Problem::Text)?,
             None => None,
         };
-        Ok(described.unwrap_or_else(|| path(name)))
+        Ok(described.unwrap_or_else(|| path(name, |n| self.changed.variable(n))))
     }
 
     /// Sets the FILE STATUS, and finds the declarative which is needed, if

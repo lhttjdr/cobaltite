@@ -10,7 +10,7 @@ use cobaltite_backend::session::{self, Session};
 use cobaltite_core::data::TokenRef;
 use cobaltite_core::trees::Tree;
 use cobaltite_interp::description::Description;
-use cobaltite_interp::{moment, Described, Failure, World};
+use cobaltite_interp::{moment, Described, Failure, Terminal, World};
 use cobaltite_ir::{Position, Program};
 use cobaltite_mcs::{Configuration, Control, Local, Names, Remote};
 use cobaltite_parser::CobolParser;
@@ -254,6 +254,10 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         eprintln!("With --input the switches are in that file, so --switches cannot be used.");
         return Err(ExitCode::from(2));
     }
+    if described.is_some() && !o.arguments.is_empty() {
+        eprintln!("With --input the arguments are in that file, so there cannot be any after --.");
+        return Err(ExitCode::from(2));
+    }
     let wrong = |e: String| {
         eprintln!("{e}");
         ExitCode::from(2)
@@ -285,12 +289,14 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     let stderr = std::io::stderr();
     let mut errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
     let mut input = std::io::stdin().lock();
+    let mut console = (std::io::stdin().is_terminal() && std::io::stdout().is_terminal()).then(crate::screen::Console::default);
     let mcs = match &mut remote {
         Some(r) => Some(r as &mut dyn Control),
         None => local.as_mut().map(|l| l as &mut dyn Control),
     };
-    let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), debugging: o.debugging, mcs, described: described.as_mut() };
+    let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), arguments: o.arguments.clone(), debugging: o.debugging, mcs, described: described.as_mut(), terminal: console.as_mut().map(|c| c as &mut dyn Terminal) };
     let result = cobaltite_interp::run_in(&all.programs, world);
+    drop(console);
     // What it displayed before comes first.
     let _ = out.flush();
     if let Err(e) = &result {

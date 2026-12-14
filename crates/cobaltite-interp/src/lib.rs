@@ -10,6 +10,8 @@ pub mod description;
 mod files;
 mod sorting;
 mod functions;
+mod outside;
+mod screens;
 mod sql;
 mod strings;
 
@@ -20,17 +22,18 @@ use std::io::{self, BufRead, Write};
 use std::ops::Range;
 
 use cobaltite_ir::{
-    Area, Argument, Block, BlockId, Condition, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, ProcedureId,
+    Area, Argument, Block, BlockId, Condition, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, Precision, ProcedureId,
     Program, Rules, Store, LAST_SWITCH,
 };
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{
     class_test, compare, Collation, compare_floating, display_as, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Decimal,
-    Exact, Fault, Figurative, Float, Form, Kind, Source,
+    Exact, Fault, Figurative, Float, Form, Forty, Kind, Source,
 };
 
 pub use communication::moment;
 pub use described::Described;
+pub use screens::Terminal;
 pub use sql::Statement;
 
 /// Why a program did not come to its end.
@@ -67,6 +70,8 @@ pub struct World<'a> {
     /// What switches are at first, such as UPSI-0 and those after it. The others
     /// are off. A description has its own.
     pub switches: Vec<bool>,
+    /// What the program was called with. A description has its own.
+    pub arguments: Vec<String>,
     /// What the statements of the communication module are for. Programs which
     /// have a CD need one.
     pub mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
@@ -75,6 +80,8 @@ pub struct World<'a> {
     pub debugging: bool,
     /// With this, `input` and `now` are only for what it leaves to them.
     pub described: Option<&'a mut Described>,
+    /// For ACCEPT and DISPLAY on the screen. With `keys` in a description it is not used.
+    pub terminal: Option<&'a mut dyn Terminal>,
 }
 
 /// The time of this computer.
@@ -95,14 +102,15 @@ pub fn now() -> Now {
 
 /// Executes the first program, without any input. See [`run_in`].
 pub fn run(programs: &[Program], out: &mut dyn Write, errors: &mut dyn Write) -> Result<i32, Failure> {
-    run_in(programs, World { input: &mut io::empty(), out, errors, now: &now, switches: Vec::new(), debugging: false, mcs: None, described: None })
+    run_in(programs, World { input: &mut io::empty(), out, errors, now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None })
 }
 
 /// Executes the first program, which can call the others. Gives the
 /// RETURN-CODE. With EXEC SQL in one of them nothing is executed without a
 /// description.
 pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
-    let World { input, out, errors, now, switches, debugging, mcs, described } = world;
+    let World { input, out, errors, now, switches, arguments, debugging, mcs, described, terminal } = world;
+    let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     // It does not have to live as long as the world lets it.
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     if mcs.is_none() {
@@ -126,13 +134,14 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
-    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), mcs, terminals: HashMap::new() };
+    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
     m.load(0).map_err(|p| p.at(0, &Position::default()))?;
     m.main_parameters()?;
     let result = m.run();
+    let result = result.and_then(|code| m.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
     // Also after a failure, so that they have what was written before it.
     let closed = m.close_all();
     let code = result?;
@@ -226,6 +235,10 @@ struct Machine<'a> {
     /// The terminal of a CD for input and output, by the program and which of its
     /// CDs it is, after the first statement.
     terminals: HashMap<(usize, usize), String>,
+    terminal: Option<&'a mut dyn Terminal>,
+    on_screen: screens::OnScreen,
+    arguments: Vec<String>,
+    changed: outside::Changed,
 }
 
 /// Without the position, which [`Machine::run`] knows.
@@ -606,7 +619,9 @@ impl<'a> Machine<'a> {
             Operation::Compute { value, stores, checked, continues } => {
                 let failed = *continues && self.outcome == Outcome::Failed;
                 self.outcome = Outcome::Succeeded;
-                if self.rules().is_exact {
+                if self.rules().precision == Precision::Forty {
+                    self.compute::<Forty>(value, stores, *checked)?;
+                } else if self.rules().is_exact() {
                     self.compute::<Exact>(value, stores, *checked)?;
                 } else if value.is_float() || stores.iter().any(|s| s.to.is_float()) {
                     self.compute::<Float>(value, stores, *checked)?;
@@ -619,8 +634,11 @@ impl<'a> Machine<'a> {
             }
             Operation::Divide { dividend, divisor, quotient, remainder, checked } => {
                 self.outcome = Outcome::Succeeded;
-                if self.rules().is_exact {
-                    return self.divide(dividend, divisor, quotient, remainder, *checked);
+                if self.rules().precision == Precision::Forty {
+                    return self.divide::<Forty>(dividend, divisor, quotient, remainder, *checked);
+                }
+                if self.rules().is_exact() {
+                    return self.divide::<Exact>(dividend, divisor, quotient, remainder, *checked);
                 }
                 let values = self.arithmetic(*checked, |m| {
                     Ok((m.evaluate(dividend)?, m.evaluate(divisor)?))
@@ -653,6 +671,9 @@ impl<'a> Machine<'a> {
                 }
                 if *newline {
                     text.push(b'\n');
+                }
+                if !to_errors && self.uses_screen() {
+                    return self.print_on_screen(&text);
                 }
                 let out = if *to_errors { &mut self.errors } else { &mut self.out };
                 out.write_all(&text)?;
@@ -708,6 +729,10 @@ impl<'a> Machine<'a> {
             Operation::Purge { cd } => self.purge(*cd)?,
             Operation::SwitchPaths { cd, on, paths, key } => self.switch_paths(*cd, *on, *paths, key)?,
             Operation::MessageCount { cd } => self.message_count(*cd)?,
+            Operation::DisplayOnScreen(all) => self.display_on_screen(all)?,
+            Operation::AcceptOnScreen(form) => self.accept_on_screen(form)?,
+            Operation::Outside(what) => self.outside(what)?,
+            Operation::CallForScreen(call) => self.call_for_screen(call)?,
             Operation::Sql(s) => self.sql(s, position)?,
             Operation::Release { file, record } => self.release(*file, record)?,
             Operation::Return { file } => self.return_record(*file)?,
@@ -738,11 +763,11 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
-    /// DIVIDE with REMAINDER, with all digits.
-    fn divide(&mut self, a: &Expression, b: &Expression, quotient: &Store, rest: &Place, checked: bool) -> Result1<()> {
+    /// DIVIDE with REMAINDER.
+    fn divide<N: Arithmetic>(&mut self, a: &Expression, b: &Expression, quotient: &Store, rest: &Place, checked: bool) -> Result1<()> {
         let any = Form { integer: 0, decimals: 0 };
         let values = self.arithmetic(checked, |m| {
-            let (a, b) = (m.value_of::<Exact>(a, None)?, m.value_of::<Exact>(b, None)?);
+            let (a, b) = (m.value_of::<N>(a, None)?, m.value_of::<N>(b, None)?);
             let all = a.quotient(&b, any)?;
             Ok((a, b, all))
         })?;
@@ -754,9 +779,12 @@ impl<'a> Machine<'a> {
         };
         // That for the remainder is not rounded.
         let stored = Exact::new(all.digits(scale, false), scale);
-        let remainder = a.sum(&stored.product(&b, any)?.opposite(), any)?;
+        let remainder = a.exact().sum(&stored.product(&b.exact(), any)?.opposite(), any)?;
         // GnuCOBOL sets the remainder even if the quotient is too large.
         self.store(quotient, all, checked)?;
+        if self.outcome == Outcome::Failed && !self.rules().is_exact() {
+            return Ok(());
+        }
         self.put(rest, remainder, false, checked)
     }
 
@@ -900,7 +928,11 @@ impl<'a> Machine<'a> {
         match e {
             Expression::Number(n) | Expression::Float(n) => Ok(*n),
             Expression::Item(p) if !matches!(&*p.kind, Kind::Floating(_)) => self.number(p),
-            _ if self.rules().is_exact => {
+            _ if self.rules().precision == Precision::Forty => {
+                let number = self.value_of::<Forty>(e, None)?;
+                number.decimal().ok_or_else(|| Problem::Text("a number has more than 38 digits".into()))
+            }
+            _ if self.rules().is_exact() => {
                 let exact = self.value_of::<Exact>(e, None)?;
                 exact.decimal().ok_or_else(|| Problem::Text("a number has more than 38 digits".into()))
             }
@@ -922,7 +954,7 @@ impl<'a> Machine<'a> {
                 _ => self.number(p)?.into(),
             },
             Expression::Value(_) => value.expect("is only used after something was computed").clone(),
-            Expression::Function(f) if self.rules().is_exact => self.number_function(f)?,
+            Expression::Function(f) if !self.rules().is_limited() => self.number_function(f)?,
             // How it is computed does not depend on what it is used in.
             Expression::Function(f) if f.computes_float() => {
                 self.number_function::<Float>(f)?.decimal().expect("has few digits").into()
@@ -943,10 +975,11 @@ impl<'a> Machine<'a> {
     }
 
     /// `base ** exponent`. What IBM has without ON SIZE ERROR if there is no
-    /// result: see "SIZE ERROR phrases" in the Language Reference.
+    /// result: see "SIZE ERROR phrases" in the Language Reference. For Micro Focus
+    /// it is as if there was one.
     fn raised<N: Arithmetic>(&self, base: &N, exponent: &N, form: Form) -> Result1<N> {
-        let (zero, is_exact) = (N::from(Decimal::ZERO), self.rules().is_exact);
-        let has_none = !is_exact && self.is_checked.get();
+        let (zero, is_exact) = (N::from(Decimal::ZERO), self.rules().is_exact());
+        let has_none = !is_exact && (self.is_checked.get() || self.rules().precision == Precision::Forty);
         if base.order(&zero).is_eq() && exponent.order(&zero).is_eq() {
             self.zero_power.set(is_exact);
             return if has_none { Err(Fault::NoPower.into()) } else { Ok(Decimal::new(1, 0).into()) };
@@ -965,10 +998,13 @@ impl<'a> Machine<'a> {
             Expression::Item(p) => !matches!(&*p.kind, Kind::Floating(_)),
             _ => matches!(e, Expression::Number(_)),
         };
-        if self.rules().is_exact && !(is_simple(a) && is_simple(b)) {
+        if self.rules().precision == Precision::Forty && !(is_simple(a) && is_simple(b)) {
+            return Ok(self.value_of::<Forty>(a, None)?.order(&self.value_of(b, None)?));
+        }
+        if self.rules().is_exact() && !(is_simple(a) && is_simple(b)) {
             return Ok(self.value_of::<Exact>(a, None)?.order(&self.value_of(b, None)?));
         }
-        if !self.rules().is_exact && (a.is_float() || b.is_float()) {
+        if self.rules().is_limited() && (a.is_float() || b.is_float()) {
             return Ok(self.value_of::<Float>(a, None)?.order(&self.value_of(b, None)?));
         }
         Ok(self.evaluate(a)?.compare(self.evaluate(b)?))
@@ -980,7 +1016,7 @@ impl<'a> Machine<'a> {
     /// is computed.
     fn floating_order(&self, a: &Expression, b: &Expression) -> Result1<Option<std::cmp::Ordering>> {
         // Those of IBM are compared as they are.
-        if !self.rules().is_exact {
+        if !self.rules().is_exact() {
             return Ok(None);
         }
         let is_floating = |e: &Expression| matches!(e, Expression::Item(p) if p.is_float());

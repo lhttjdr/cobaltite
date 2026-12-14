@@ -14,6 +14,63 @@ pub enum ReturnCode {
     Integer9,
 }
 
+/// Which digits an intermediate result has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Precision {
+    /// Those which the pictures give it.
+    Limited,
+    /// All, and quotients 38 decimals.
+    Exact,
+    /// The first 40, wherever the decimal point is: decimal floating point.
+    Forty,
+}
+
+/// What tells the length of a record, in files where they have different ones.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RecordHeader {
+    /// Four bytes, with a length which includes them.
+    CountsItself,
+    /// Four bytes, with the length of the record alone.
+    CountsRecord,
+    /// Two or four bytes, after a header of 128 bytes for the file.
+    MicroFocus,
+}
+
+/// Which records have different lengths.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RecordLengths {
+    /// Those which are described with different ones, except if RECORD CONTAINS
+    /// has one number: then all have this length.
+    AsDescribed,
+    /// The same, but RECORD CONTAINS with one number only tells how long they
+    /// can be, and is corrected if it is too small.
+    OrLonger,
+    /// Those with RECORD VARYING or RECORDING MODE V. In all others each has
+    /// the length of the longest.
+    Fixed,
+}
+
+impl RunRules {
+    /// As GnuCOBOL has files.
+    pub fn counts_records_alone(&self) -> bool {
+        self.record_header == RecordHeader::CountsRecord
+    }
+
+    pub fn takes_longest_record(&self) -> bool {
+        self.record_lengths == RecordLengths::OrLonger
+    }
+
+    /// As GnuCOBOL computes.
+    pub fn is_exact(&self) -> bool {
+        self.precision == Precision::Exact
+    }
+
+    /// As IBM computes.
+    pub fn is_limited(&self) -> bool {
+        self.precision == Precision::Limited
+    }
+}
+
 /// What data without a VALUE has in it when a program starts. EXTERNAL records
 /// are LOW-VALUES in any case.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,6 +96,50 @@ pub enum Shown {
     /// Only digits, where one tells the sign as on the mainframe: `12K` is -122.
     /// Positive numbers have it only if they are zoned: `12B`.
     AsStored,
+    /// Digits for items of USAGE DISPLAY and COMP-3 without a sign. Nothing is known
+    /// of the others, and programs which show them are refused.
+    OnlyDigits,
+}
+
+/// How programs get at the command line and at environment variables.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Surroundings {
+    /// Not by ACCEPT and DISPLAY.
+    None,
+    /// Also with ACCEPT FROM ENVIRONMENT and SET ENVIRONMENT. Spaces at the end are not
+    /// part of what a variable is set to.
+    GnuCobol,
+    /// Only by the names of devices, such as ARGUMENT-VALUE. Spaces at the end are part of
+    /// what a variable is set to.
+    MicroFocus,
+}
+
+/// Rules which few programs depend on. `cobaltite-ir` refuses those which do
+/// where one is not known, and so the values here are never used.
+const SELDOM_NEEDED: Run = Run {
+    shown: Some(Shown::OnlyDigits),
+    shows_native_integers: Some(false),
+    display_has_exceptions: Some(false),
+    has_screens: Some(false),
+    surroundings: Some(Surroundings::None),
+    closed_files_have_modes: Some(false),
+    finds_files_before_modes: Some(false),
+    external_files_have_case: Some(false),
+    keyed_files_share_area: Some(false),
+    channels_are_pages: Some(false),
+    report_pages_are_lines: Some(false),
+    shares_sort_return: Some(false),
+    ..Run::NONE
+};
+
+impl Run {
+    /// Enough to execute programs, with the keys of those which are still not
+    /// known: programs which depend on these have to be refused. The error has
+    /// all which are not known, if some are needed for any program.
+    pub fn for_programs(&self) -> Result<(RunRules, Vec<&'static str>), Vec<&'static str>> {
+        let missing = self.complete().err().unwrap_or_default();
+        self.or(&SELDOM_NEEDED).complete().map(|rules| (rules, missing.clone())).map_err(|_| missing)
+    }
 }
 
 /// Makes [`Run`], in which each rule may not be known, and [`RunRules`], in which
@@ -66,6 +167,7 @@ macro_rules! run_rules {
         }
 
         impl Run {
+            const NONE: Run = Run { $($field: None,)* };
             pub(crate) const KEYS: &[&str] = &[$(concat!("run.", $key)),*];
 
             /// The keys of those which are not known, if there are any.
@@ -78,6 +180,11 @@ macro_rules! run_rules {
                     Run { $($field: Some($field),)* } => Ok(RunRules { $($field,)* }),
                     _ => Err(missing),
                 }
+            }
+
+            /// With those of `other` where one is not known here.
+            pub fn or(&self, other: &Run) -> Run {
+                Run { $($field: self.$field.or(other.$field),)* }
             }
 
             /// `key` is without `run.`. `None` takes back what was inherited.
@@ -96,9 +203,9 @@ macro_rules! run_rules {
 }
 
 run_rules! {
-    /// Intermediate results have all their digits, and quotients 38 decimals.
-    /// Otherwise they have the digits which the pictures give them.
-    is_exact: bool = "arithmetic", |v| choice(v, &[("limited", false), ("exact", true)]);
+    precision: Precision = "arithmetic", |v| {
+        choice(v, &[("limited", Precision::Limited), ("exact", Precision::Exact), ("40-digits", Precision::Forty)])
+    };
     /// Without ON SIZE ERROR, division by zero leaves the targets as they
     /// are. Otherwise it ends the program.
     ignores_division_by_zero: bool = "division-by-zero", |v| choice(v, &[("error", false), ("ignored", true)]);
@@ -114,6 +221,10 @@ run_rules! {
     /// BINARY and COMP only hold numbers with the digits of the picture. Otherwise
     /// all which fit their bytes, as COMP-5 does.
     cuts_binaries: bool = "binary", |v| choice(v, &[("bytes", false), ("picture", true)]);
+    /// COMP-5, and COMP-X where there is one, get negative numbers as the complement of
+    /// two even if the picture has no sign, and a size error is by the digits of
+    /// the picture. Otherwise there is no sign then, and a size error is by the bytes.
+    wraps_binaries: bool = "comp-5", |v| choice(v, &[("by-bytes", false), ("wraps", true)]);
     /// Whether what ALTER changed in a section with a number from 50 is as at
     /// first again when control gets there from one with another number.
     renews_segments: bool = "independent-segments", |v| choice(v, &[("initial", true), ("as-left", false)]);
@@ -127,7 +238,12 @@ run_rules! {
     /// of the mainframe, which are not supported.
     has_binary_floats: bool = "floating-point", |v| choice(v, &[("hexadecimal", false), ("binary", true)]);
     shown: Shown = "display-numbers", |v| {
-        choice(v, &[("readable", Shown::Readable), ("digits-and-sign", Shown::DigitsAndSign), ("as-stored", Shown::AsStored)])
+        choice(v, &[
+            ("readable", Shown::Readable),
+            ("digits-and-sign", Shown::DigitsAndSign),
+            ("as-stored", Shown::AsStored),
+            ("only-digits", Shown::OnlyDigits),
+        ])
     };
     /// DISPLAY shows COMP-5 items as the integers they are kept as, with the
     /// digits which fit in as many bytes. Otherwise with a decimal point.
@@ -139,6 +255,12 @@ run_rules! {
     /// DISPLAY can have ON EXCEPTION. Otherwise one after a DISPLAY belongs to
     /// the CALL which that is in.
     display_has_exceptions: bool = "on-exception-after-display", |v| choice(v, &[("of-call", false), ("of-display", true)]);
+    /// ACCEPT and DISPLAY can be for places on the screen, and what they do there is as
+    /// Micro Focus has it. Otherwise those statements are refused.
+    has_screens: bool = "screens", |v| choice(v, &[("none", false), ("not-supported", false), ("micro-focus", true)]);
+    surroundings: Surroundings = "environment", |v| {
+        choice(v, &[("none", Surroundings::None), ("gnucobol", Surroundings::GnuCobol), ("micro-focus", Surroundings::MicroFocus)])
+    };
     /// The names of programs are the same only if their case is.
     names_have_case: bool = "program-names", |v| choice(v, &[("any-case", false), ("same-case", true)]);
     /// INSPECT looks for what one phrase wants in all of the text, and then
@@ -177,9 +299,12 @@ run_rules! {
     /// is the name itself if there is none. Otherwise what is after its last
     /// hyphen is the name.
     assigns_to_items: bool = "files.assigned-name", |v| choice(v, &[("after-last-hyphen", false), ("item-or-name", true)]);
-    /// The length before a record which can have different ones is that of the
-    /// record alone. Otherwise it includes the four bytes it is in.
-    counts_records_alone: bool = "files.length-of-record", |v| choice(v, &[("with-header", false), ("alone", true)]);
+    /// What is before a record which can have different lengths.
+    record_header: RecordHeader = "files.length-of-record", |v| choice(v, &[
+        ("with-header", RecordHeader::CountsItself),
+        ("alone", RecordHeader::CountsRecord),
+        ("micro-focus", RecordHeader::MicroFocus),
+    ]);
     /// A record which is shorter leaves the rest of the area as it was.
     /// Otherwise there are spaces.
     keeps_rest_of_area: bool = "files.rest-of-area", |v| choice(v, &[("spaces", false), ("kept", true)]);
@@ -215,9 +340,13 @@ run_rules! {
     /// In a file with LINAGE each record is a whole line, also with AFTER
     /// ADVANCING, which then is like BEFORE. Otherwise AFTER moves first.
     pages_have_whole_lines: bool = "files.lines-of-page", |v| choice(v, &[("by-advancing", false), ("whole", true)]);
-    /// RECORD CONTAINS with one number only tells how long records can be, and
-    /// is corrected if it is too small. Otherwise all of them have this length.
-    takes_longest_record: bool = "files.record-contains", |v| choice(v, &[("all-records", false), ("longest", true)]);
+    /// Which files have records of different lengths, and what RECORD CONTAINS
+    /// tells of them.
+    record_lengths: RecordLengths = "files.record-contains", |v| choice(v, &[
+        ("all-records", RecordLengths::AsDescribed),
+        ("longest", RecordLengths::OrLonger),
+        ("fixed", RecordLengths::Fixed),
+    ]);
 
     /// Reports are as cobc prints them: the pages are only empty lines, with one
     /// line less than PAGE LIMIT has, and the place of each line is found by

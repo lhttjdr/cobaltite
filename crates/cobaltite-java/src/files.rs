@@ -112,6 +112,8 @@ impl Translator<'_> {
                 Organization::Print => "print",
                 Organization::Varying => "varying",
                 Organization::Counted => "counted",
+                // Refused before.
+                Organization::Headed => "headed",
                 Organization::Fixed => "fixed",
             };
             let f = &self.program.files[id];

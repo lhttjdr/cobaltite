@@ -84,6 +84,16 @@ impl Editing {
         Ok(Editing { symbols, is_numeric: false, digits: 0, scale: 0, blank_when_zero: false })
     }
 
+    /// How many digits it has, and how many of them are decimals.
+    pub(crate) fn size(&self) -> (usize, usize) {
+        (self.digits as usize, self.scale.max(0) as usize)
+    }
+
+    /// Whether it shows that a number is negative.
+    pub(crate) fn has_sign(&self) -> bool {
+        self.symbols.iter().any(|s| matches!(s, Symbol::Fixed(b'+' | b'-') | Symbol::Floating(b'+' | b'-') | Symbol::Credit | Symbol::Debit))
+    }
+
     pub fn decimals(&self) -> u32 {
         self.scale.max(0) as u32
     }

@@ -17,6 +17,7 @@ use std::io::ErrorKind;
 use std::ops::{Bound, Range};
 use std::path::{Path, PathBuf};
 
+use crate::headed::{Headed, FILE_HEADER};
 use crate::files::{FileRules, OpenMode, Organization, Status, AT_END, OK, WAS_MISSING};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -241,9 +242,16 @@ impl KeyedFile {
                 rest = after;
             }
         }
+        let mut headed = Headed::of(self.largest);
+        if self.organization == Organization::Headed && !rest.is_empty() {
+            let (header, after) = rest.split_first_chunk::<FILE_HEADER>()?;
+            headed = Headed::from_file_header(header)?.0;
+            rest = after;
+        }
         while !rest.is_empty() {
             let (length, header) = match self.organization {
                 Organization::Fixed => (self.largest, 0),
+                Organization::Headed => (headed.length(rest.get(..headed.header_size())?)?, headed.header_size()),
                 _ => {
                     let (h, _) = rest.split_first_chunk::<4>()?;
                     let more = if self.organization == Organization::Varying { 4 } else { 0 };
@@ -255,7 +263,8 @@ impl KeyedFile {
                 return None;
             }
             out.push((key_of(record)?, Record { bytes: record.to_vec(), length }));
-            rest = &rest[header + length..];
+            let after = if self.organization == Organization::Headed { headed.padding(length) } else { 0 };
+            rest = rest.get(header + length + after..)?;
         }
         if places.iter().any(|p| p.len() != out.len()) {
             return None;
@@ -303,6 +312,11 @@ impl KeyedFile {
             }
             open.records.keys().collect()
         });
+        let headed = Headed::of(self.largest);
+        if self.organization == Organization::Headed && !self.keys.is_empty() {
+            let shortest = open.records.values().map(|r| r.length).min().unwrap_or(self.largest);
+            out.extend(headed.file_header(self.largest, shortest));
+        }
         for (key, record) in order.into_iter().map(|k| (k, &open.records[k])) {
             let (length, record) = (record.length, &record.bytes);
             if self.keys.is_empty() {
@@ -311,6 +325,12 @@ impl KeyedFile {
                 out.extend((length as u64).to_le_bytes());
                 out.extend(record);
                 out.resize(number_of(key) as usize * slot, 0);
+                continue;
+            }
+            if self.organization == Organization::Headed {
+                out.extend(headed.record_header(record.len()));
+                out.extend(record);
+                out.resize(out.len() + headed.padding(record.len()), b' ');
                 continue;
             }
             if self.organization != Organization::Fixed {

@@ -253,7 +253,7 @@ impl Machine<'_> {
         let valid = |n: Option<i128>| n.map(of).ok_or_else(|| wrong(first()));
         // It is not a size error for GnuCOBOL.
         let remainder = |down: bool| match numbers[0].remainder(&numbers[1], down) {
-            Err(f) if self.rules().is_exact => Err(Problem::Text(f.to_string())),
+            Err(f) if !self.rules().is_limited() => Err(Problem::Text(f.to_string())),
             other => other.map_err(Problem::from),
         };
         let text = || self.characters(call.text.as_ref().expect("has a text"), 1);
@@ -284,13 +284,13 @@ impl Machine<'_> {
                 let number = functions::numval_float(&text, self.digits_of_numval()).ok_or_else(cannot)?;
                 let size = number.value.to_string().trim_start_matches('-').len() as i32 - number.scale;
                 // Where floating point on the mainframe ends.
-                if !self.rules().is_exact && !number.is_zero() && !(-77..=75).contains(&size) {
+                if self.rules().is_limited() && !number.is_zero() && !(-77..=75).contains(&size) {
                     return Err(cannot());
                 }
                 number.into()
             }
             NumberFunction::NumvalFloatError => {
-                of(functions::numval_float_error(&text()?, self.digits_of_numval(), self.rules().is_exact) as i128)
+                of(functions::numval_float_error(&text()?, self.digits_of_numval(), !self.rules().is_limited()) as i128)
             }
             NumberFunction::StoredLength => of(text()?.iter().rposition(|b| *b != b' ').map_or(0, |i| i as i128 + 1)),
             NumberFunction::FormattedError(format) => of(format.read(&text()?).err().unwrap_or(0) as i128),
@@ -307,12 +307,12 @@ impl Machine<'_> {
             }
             NumberFunction::Seconds => {
                 let now = self.time()?.seconds();
-                if self.rules().is_exact { of(now.value / 100) } else { now.into() }
+                if !self.rules().is_limited() { of(now.value / 100) } else { now.into() }
             }
             NumberFunction::CombinedDateTime => {
                 let seconds = numbers[1].decimal().filter(|s| {
                     let to_midnight = s.compare(Decimal::new(86400, 0));
-                    !s.is_negative() && (to_midnight.is_lt() || to_midnight.is_eq() && self.rules().is_exact)
+                    !s.is_negative() && (to_midnight.is_lt() || to_midnight.is_eq() && !self.rules().is_limited())
                 });
                 let seconds = seconds.ok_or_else(|| wrong(&numbers[1]))?;
                 let day = integer(0)?;
@@ -377,8 +377,8 @@ impl Machine<'_> {
     fn currency_sign(&self, call: &NumberCall) -> Result1<Option<Vec<u8>>> {
         let Some(sign) = self.texts(&call.texts, |a| self.characters(a, 1))?.pop() else { return Ok(None) };
         // GnuCOBOL does not care for spaces around it.
-        let start = if self.rules().is_exact { sign.iter().position(|b| *b != b' ').unwrap_or(sign.len()) } else { 0 };
-        let end = if self.rules().is_exact { sign.iter().rposition(|b| *b != b' ').map_or(start, |i| i + 1) } else { sign.len() };
+        let start = if !self.rules().is_limited() { sign.iter().position(|b| *b != b' ').unwrap_or(sign.len()) } else { 0 };
+        let end = if !self.rules().is_limited() { sign.iter().rposition(|b| *b != b' ').map_or(start, |i| i + 1) } else { sign.len() };
         let sign = &sign[start..end];
         let is_wrong = |b: &u8| b.is_ascii_digit() || b"+-.,".contains(b);
         if sign.first() == Some(&b' ') || sign.last() == Some(&b' ') || sign.iter().any(is_wrong) {
@@ -389,14 +389,19 @@ impl Machine<'_> {
 
     /// How many digits NUMVAL-F can take.
     fn digits_of_numval(&self) -> usize {
-        if self.rules().is_exact { 38 } else { 18 }
+        if !self.rules().is_limited() { 38 } else { 18 }
     }
 
     /// What GnuCOBOL makes of a line for an item which is not just text.
     fn accept_converted(&mut self, to: &Place, range: std::ops::Range<usize>, line: &[u8]) -> Result1<()> {
         let is_zoned = matches!(&*to.kind, Kind::Number(n) if matches!(n.repr, Repr::Zoned(_)));
-        let is_number = matches!(&*to.kind, Kind::Number(_)) || matches!(&*to.kind, Kind::Edited(e) if e.is_numeric);
         let line = if is_zoned { &line[..line.len().min(range.len())] } else { line };
+        self.put_converted(to, range, line)
+    }
+
+    /// Without cutting it off first.
+    pub(crate) fn put_converted(&mut self, to: &Place, range: std::ops::Range<usize>, line: &[u8]) -> Result1<()> {
+        let is_number = matches!(&*to.kind, Kind::Number(_)) || matches!(&*to.kind, Kind::Edited(e) if e.is_numeric);
         let target = &mut self.memory[range];
         if is_number {
             let Some(number) = functions::typed_number(line) else {
@@ -431,6 +436,10 @@ impl Machine<'_> {
     pub(crate) fn pause(&mut self, text: &Operand) -> Result1<()> {
         let mut text = self.displayed(text)?;
         text.push(b'\n');
+        if self.uses_screen() {
+            self.print_on_screen(&text)?;
+            return if self.types_on_screen() && self.has_operator() { self.line_on_screen().map(|_| ()) } else { Ok(()) };
+        }
         self.out.write_all(&text)?;
         self.out.flush()?;
         if self.has_operator() {
@@ -447,6 +456,7 @@ impl Machine<'_> {
             let converts = self.rules().accepts_numbers;
             let line = match self.described_line()? {
                 Some(line) => line,
+                None if self.types_on_screen() => self.line_on_screen()?,
                 None => {
                     let mut line = Vec::new();
                     if self.input.read_until(b'\n', &mut line)? == 0 && !converts {

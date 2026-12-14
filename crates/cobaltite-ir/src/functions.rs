@@ -3,12 +3,13 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::Shown;
 use cobaltite_runtime::{Elementary, Number, Repr, Zone, MAX_DIGITS};
 
 use crate::environment::all_below;
 use crate::lower::Lowerer;
-use crate::operands::{as_number, computes, has_floating, shape, Value};
-use crate::statements::{check_move, part};
+use crate::operands::{computes, has_floating, shape, Value};
+use crate::statements::{check_move, part, Context};
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -262,7 +263,7 @@ impl Lowerer<'_> {
                 Some(every) => Value::Operand(Operand::Item(every.place.clone())),
                 None => self.value(a)?,
             };
-            let e = as_number(value, a)?;
+            let e = self.number_of(value, a)?;
             if computes(&e, &[Operator::Power]) {
                 return error(a, "not supported: an exponent which is not an integer literal from 1 to 100, in an argument of a function");
             }
@@ -361,6 +362,9 @@ impl Lowerer<'_> {
                 None => return unsupported(node),
             },
         };
+        if function.is_approximate() && self.rules.precision == Precision::Forty {
+            return error(node, format!("not supported: {name}, as it is not known which digits it has for Micro Focus"));
+        }
         Ok(Value::Expression(Expression::Function(Box::new(NumberCall { function, text: None, numbers, texts: Vec::new(), form }))))
     }
 
@@ -399,7 +403,7 @@ impl Lowerer<'_> {
             }
             // These have the last byte first, not as on the mainframe.
             Operand::Item(Place { kind, .. })
-                if !self.rules.is_exact && matches!(&*kind, Kind::Number(Number { repr: Repr::Native | Repr::Integer, .. })) =>
+                if self.rules.is_limited() && matches!(&*kind, Kind::Number(Number { repr: Repr::Native | Repr::Integer, .. })) =>
             {
                 error(node, "not supported: the bytes of COMP-5 for IBM")
             }
@@ -437,14 +441,14 @@ impl Lowerer<'_> {
             return needs("a format, then the date, the seconds or both, and then at most an offset");
         }
         // IBM does not allow it, for GnuCOBOL it does not matter.
-        if arguments.len() > least && format.time.is_some_and(|t| t.zone == Zone::Local) && !self.rules.is_exact {
+        if arguments.len() > least && format.time.is_some_and(|t| t.zone == Zone::Local) && self.rules.is_limited() {
             return error(&arguments[least], "the format has no offset");
         }
         let zero = || Expression::Number(Decimal::ZERO);
         let mut arguments = arguments.iter();
         let mut next = || arguments.next().expect("is there");
         let day = if has_date { self.integer(next(), name)? } else { zero() };
-        let seconds = if has_time { as_number(self.value(next())?, first)? } else { zero() };
+        let seconds = if has_time { self.number_of(self.value(next())?, first)? } else { zero() };
         let offset = arguments.next().map_or_else(|| Ok(zero()), |a| self.integer(a, name))?;
         self.text_call(node, TextFunction::Formatted(format), Vec::new(), vec![day, seconds, offset])
     }
@@ -479,7 +483,7 @@ impl Lowerer<'_> {
 
     /// An argument which has to be an integer.
     fn integer(&self, node: &Rc<Tree>, function: &str) -> Result<Expression> {
-        let mut e = as_number(self.value(node)?, node)?;
+        let mut e = self.number_of(self.value(node)?, node)?;
         if has_floating(&e) {
             return error(node, format!("not supported: a function of {}, which is in floating point", upper(node)));
         }
@@ -527,12 +531,15 @@ impl Lowerer<'_> {
 
     // -- ACCEPT --------------------------------------------------------------
 
-    pub fn accept(&mut self, s: &Rc<Tree>) -> Result<()> {
+    pub fn accept(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let phrase = match nodes(s).as_slice() {
             [p] => p.clone(),
             [p, end] if end.is_node_named("end") => p.clone(),
             _ => return unsupported(s),
         };
+        if self.accept_on_screen(&phrase, s, context)? || self.accept_from_outside(&phrase, s, context)? {
+            return Ok(());
+        }
         let inner = nodes(&phrase);
         let Some(target) = inner.first() else { return unsupported(s) };
         if phrase.is_node_named("acceptMessageCount") {
@@ -590,6 +597,9 @@ impl Lowerer<'_> {
             }
             // As it is written.
             Value::Operand(Operand::Number(n, _)) => {
+                if self.rules.shown == Shown::OnlyDigits && (n.scale > 0 || text_of(node).starts_with(['+', '-'])) {
+                    return error(node, "not supported: DISPLAY of a literal which is not only digits, as it is not known what is shown");
+                }
                 let mut text = text_of(node);
                 if crate::style(&self.rules) == cobaltite_runtime::Style::DigitsAndSign && n.scale > 0 {
                     text.retain(|c| !matches!(c, '.' | ','));

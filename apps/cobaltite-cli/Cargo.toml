@@ -25,8 +25,10 @@ cobaltite-java = { path = "../../crates/cobaltite-java" }
 cobaltite-parser = { path = "../../crates/cobaltite-parser" }
 cobaltite-project = { path = "../../crates/cobaltite-project" }
 cobaltite-rules = { path = "../../crates/cobaltite-rules" }
+cobaltite-runtime = { path = "../../crates/cobaltite-runtime" }
 cobaltite-semantics = { path = "../../crates/cobaltite-semantics" }
 cobaltite-xpath = { path = "../../crates/cobaltite-xpath" }
+crossterm = "0.29"
 sha2 = "0.10"
 
 [dev-dependencies]

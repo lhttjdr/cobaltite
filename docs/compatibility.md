@@ -125,8 +125,9 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
 - Projects and the desktop application offer the dialects with record layouts, and all
   dialects and versions for strict mode.
 
-Programs are executed by the rules of IBM, GnuCOBOL or the COBOL 85 standard only, see
-[below](#executing-programs).
+Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
+[below](#executing-programs). For Micro Focus 40 of the 48 rules are known. Programs which depend on
+the others are refused, and a rule file can [add them](semantic-rules.md#run-time-rules).
 
 ### Numeric literals as arguments of CALL
 
@@ -192,8 +193,8 @@ They are compared with the parameter only where it is known how they are passed:
 ## Executing programs
 
 `cobaltite run` refuses a program with anything which is not supported. It follows the
-rules of `--dialect IBM`, the default, `--dialect GC` or `--dialect ISO:1985`, and refuses the
-other dialects. Those of IBM are from its manuals; those of GnuCOBOL are what cobc 3.2
+rules of `--dialect IBM`, the default, `--dialect MF`, `--dialect GC` or `--dialect ISO:1985`, and refuses the
+other dialects. Those of IBM and Micro Focus are from their manuals; those of GnuCOBOL are what cobc 3.2
 does with its default configuration. For the standard see ⁹ [above](#dialects-and-versions).
 Where IBM and GnuCOBOL differ is listed in
 [run.rs](../crates/cobaltite-rules/src/run.rs). Invalid numbers and subscripts out
@@ -390,6 +391,56 @@ The same goes for a number which is too long for a picture with floating signs. 
 moves -10156.00 to `PIC +(4)9.99` as `-0156.00`: the digit which is lost still ends the
 suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 
+### The screen of Micro Focus
+
+`ACCEPT` and `DISPLAY` for the screen, the `SCREEN SECTION`, `CONSOLE IS CRT`, `CURSOR` and `CRT STATUS` are
+executed with `--dialect MF`, by the manual of Visual COBOL 8.0. Without a terminal they need the
+[keys](input.md#keys) in a description of the input. Nothing of this was compared with a compiler.
+
+Supported are positions by `AT` and `(line, column)`, groups as several fields, the figurative constants which clear
+something, colours, and the options after `WITH` but those below. Of the routines which are called by a number only
+`X"AF"` with the function 1 is there, which switches function keys on. At first they are off, so
+`ACCEPT` refuses them.
+
+The manual does not tell these, and we do what is written here:
+
+| Question | What is done |
+| --- | --- |
+| The character of `PROMPT` if none is given | a space |
+| Where a `DISPLAY` that only clears something ends | where it started |
+| A place in `CURSOR` which is in no field | the next field after it, or else the first one |
+| `DISPLAY` of a screen item which has only `TO` | it is not shown |
+| `DISPLAY` and `ACCEPT` for the console while the screen is used | they go on at the cursor, on the same screen |
+
+These are refused, as it is not known what they do:
+
+- A position without a line, or without a column.
+- `SPACE` with `SIZE` in `DISPLAY`: whether it still clears the rest of the screen.
+
+And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `CONTROL`; `OCCURS` and `GLOBAL` in the `SCREEN SECTION`;
+`SECURE` with `USING` or `FROM`; a number with a sign, unless it is `SEPARATE`; options after a screen item in a
+statement; screens of the program around a nested one.
+
+### The command line and the environment
+
+With `--dialect GC` and `MF` a program gets what comes after `--`, as in `cobaltite run PROG.cbl -- one "two 2"`, and the
+environment variables of the computer. With `--input` both are [in the description](input.md).
+
+| | GnuCOBOL | Micro Focus |
+| --- | --- | --- |
+| `ACCEPT ... FROM ARGUMENT-NUMBER`, `ARGUMENT-VALUE`, `COMMAND-LINE`, `ENVIRONMENT-VALUE` | ✔ | ✔ |
+| `DISPLAY ... UPON ARGUMENT-NUMBER`, `COMMAND-LINE`, `ENVIRONMENT-NAME`, `ENVIRONMENT-VALUE` | ✔ | ✔ |
+| `ACCEPT ... FROM ENVIRONMENT "X"`, `SET ENVIRONMENT` | ✔ | ✘ not in its manual |
+| Spaces at the end of what a variable is set to | are cut off | are part of it |
+| `DISPLAY` of a number `UPON ARGUMENT-NUMBER` for which there is no argument | an exception | undefined by the manual, so the program ends with an error |
+
+For GnuCOBOL this is what cobc 3.2 does. For Micro Focus it is from its manual, which does not tell three things that
+we do as GnuCOBOL: `COMMAND-LINE` has the arguments without the name of the program, with one space between them; if
+there are no more arguments, the item stays as it is; and it gets spaces if there is no such variable. The name of the program, argument 0, is
+not supported. What a program sets is only for itself, and for finding its files.
+
+### What can be executed
+
 | | State |
 | --- | --- |
 | `MOVE`, `INITIALIZE`, `SET` | ✔ `INITIALIZE REPLACING` with an item after `BY` not for a group with `OCCURS DEPENDING ON` |
@@ -399,11 +450,11 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. Sections from 50 are as at first each time control comes from a section with another number, for IBM and the standard, but not for GnuCOBOL |
 | `STRING`, `UNSTRING`, `INSPECT` | ✔ |
 | `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
-| `DISPLAY` | ✔ |
+| `DISPLAY` | ✔ for Micro Focus not of numbers with a sign, or which are binary or in floating point |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |
 | Parameters of the first program | ✔ as described by `--input`, also as `PARM` |
 | `CALL` with `BY VALUE` or `RETURNING` | ✘ |
-| Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ |
+| Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
 | Relative files | ✔ kept as GnuCOBOL does it |
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
@@ -426,7 +477,8 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | Reports: `REPORT SECTION`, `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ those of COBOL 85, not `CODE`, `GLOBAL` and what later standards have, such as `PRESENT WHEN`, `OCCURS`, several columns and expressions for `SOURCE`. The program cannot change `LINE-COUNTER`. For GnuCOBOL less, see above |
 | Other declaratives, `GO TO` out of one | ✘ |
 | `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input`. For IBM and the standard an item with more than 80 characters gets several lines, as records of 80 characters, except `FROM CONSOLE` |
-| Screens, `ACCEPT` from the environment | ✘ |
+| `ACCEPT` and `DISPLAY` for the screen, `SCREEN SECTION` | ◐ only for Micro Focus, see [above](#the-screen-of-micro-focus) |
+| `ACCEPT` and `DISPLAY` for the command line and the environment | ✔ for GnuCOBOL and Micro Focus, see [above](#the-command-line-and-the-environment) |
 | The communication module: `CD`, `RECEIVE`, `SEND`, `ENABLE`, `DISABLE`, `PURGE`, `ACCEPT MESSAGE COUNT` | ✔ for the COBOL 85 standard, and in the same way for GnuCOBOL, as cobc 3.2 does nothing for them; ✘ for IBM, which does not have it. See [communication.md](communication.md) |
 | All intrinsic functions of COBOL 85 | ✔ |
 | `ABS`, `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `COMBINED-DATETIME`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `E`, `EXP`, `EXP10`, `FORMATTED-CURRENT-DATE`, `FORMATTED-DATE`, `FORMATTED-DATETIME`, `FORMATTED-TIME`, `FRACTION-PART`, `HEX-OF`, `HEX-TO-CHAR`, `HIGHEST-ALGEBRAIC`, `INTEGER-OF-FORMATTED-DATE`, `LOWEST-ALGEBRAIC`, `NUMVAL-F`, `PI`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `SIGN`, `STORED-CHAR-LENGTH`, `SUBSTITUTE`, `SUBSTITUTE-CASE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-FORMATTED-DATETIME`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F`, `TRIM`, `YEAR-TO-YYYY` | ✔ for dates, times and digits which are not valid the program ends with an error, where GnuCOBOL gives spaces or 0 |

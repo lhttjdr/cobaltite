@@ -61,6 +61,8 @@ impl Lowerer<'_> {
             }
             let new = Declarative { mode, outer: 0, first, last: section };
             if mode.is_some() {
+                // They matter for what is done with a file which is closed.
+                self.needs("run.files.declaratives-after-close", &using)?;
                 if self.by_mode.iter().any(|d| d.0.mode == mode) {
                     return error(&using, "there are several declaratives for this mode");
                 }
@@ -84,6 +86,7 @@ impl Lowerer<'_> {
     /// for modes. After these come the GLOBAL ones of the program around this
     /// one, and so on, unless one for the file is first wherever it is.
     pub fn assign_declaratives(&mut self) {
+        let mut wrong = None;
         for i in 0..self.files.len() {
             let Some(file) = self.files[i].as_ref().filter(|f| !f.is_for_sort) else { continue };
             let which = (self.described(i).0, file.outer.map_or(i, |o| o.1));
@@ -91,6 +94,9 @@ impl Lowerer<'_> {
             for (outer, l) in self.outwards().enumerate() {
                 let is_seen = |is_global: bool| is_global || outer == 0;
                 if let Some((_, d, _)) = l.by_file.iter().find(|d| d.0 == which && is_seen(d.2)) {
+                    if !all.is_empty() {
+                        wrong = wrong.or(self.needs("run.files.first-declarative", &self.program.node).err());
+                    }
                     if self.rules.finds_files_before_modes {
                         all.clear();
                     }
@@ -102,6 +108,9 @@ impl Lowerer<'_> {
             if let Some(file) = &mut self.files[i] {
                 file.declaratives = all;
             }
+        }
+        if let Some(e) = wrong {
+            self.fail(e);
         }
     }
 

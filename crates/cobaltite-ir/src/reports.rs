@@ -16,7 +16,7 @@ use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Repr, SignPlace};
 use cobaltite_semantics::{Definition, Picture, Target};
 
 use crate::lower::Lowerer;
-use crate::operands::{as_number, binary, decimals, report_counter, shape, Value};
+use crate::operands::{binary, decimals, report_counter, shape, Value};
 use crate::statements::Context;
 use crate::syntax::{below, error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
@@ -559,7 +559,7 @@ impl Lowerer<'_> {
                         None => self.other_of(&self.name(&n)?.node)?,
                     };
                     let Some(other) = counter else {
-                        items.push((as_number(self.value(&n)?, &n)?, Vec::new()));
+                        items.push((self.number_of(self.value(&n)?, &n)?, Vec::new()));
                         continue;
                     };
                     let (sums, groups) = (&self.reports[id].sums, &self.reports[id].groups);
@@ -601,7 +601,7 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    fn picture(&self, entry: &Rc<Tree>) -> Result<Option<Picture>> {
+    pub fn picture(&self, entry: &Rc<Tree>) -> Result<Option<Picture>> {
         let Some(clause) = entry.child_named("pictureClause") else { return Ok(None) };
         let [text] = &nodes(&clause)[..] else { return unsupported(&clause) };
         match Picture::parse(&text_of(text), &self.program.pictures) {

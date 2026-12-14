@@ -31,6 +31,10 @@ pub enum Repr {
     /// What GnuCOBOL has for indexes, lengths and RETURN-CODE: as `Native`,
     /// but displayed with the digits of the description, or more if needed.
     Integer,
+    /// COMP-5 and COMP-X of Micro Focus, in the order of COMP-5 or big-endian. They hold
+    /// whatever fits their bytes, and negative numbers as the complement of two, even if
+    /// the picture has no sign. But whether there is a size error is by the picture.
+    Wrapped { is_little: bool },
 }
 
 /// The description of a numeric item.
@@ -52,7 +56,16 @@ impl Number {
 
     /// Whether it can have all numbers which fit its bytes, whatever the picture.
     pub fn holds_bytes(&self) -> bool {
-        matches!(self.repr, Repr::WholeBinary | Repr::Native | Repr::Integer)
+        matches!(self.repr, Repr::WholeBinary | Repr::Native | Repr::Integer | Repr::Wrapped { .. })
+    }
+
+    fn is_big_endian(&self) -> bool {
+        matches!(self.repr, Repr::Binary | Repr::WholeBinary | Repr::Wrapped { is_little: false })
+    }
+
+    /// The digits which the largest number in so many bytes has.
+    pub fn digits_of_bytes(size: usize) -> u32 {
+        (0..size).fold(BigInt::from(1), |n, _| n * 256u32).to_string().len() as u32
     }
 
     pub fn form(&self) -> Form {
@@ -69,6 +82,7 @@ impl Number {
             (Repr::Native, 2) => 5,
             (Repr::Native, 4) => 10,
             (Repr::Native, 8) => 19 + !self.signed as u32,
+            (Repr::Wrapped { .. }, n) => Number::digits_of_bytes(n),
             _ => self.digits,
         }
     }
@@ -102,10 +116,10 @@ impl Number {
                     _ => value,
                 }
             }
-            Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer => {
+            Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer | Repr::Wrapped { .. } => {
                 let mut all = [0; 16];
                 all[..bytes.len()].copy_from_slice(bytes);
-                if matches!(self.repr, Repr::Binary | Repr::WholeBinary) {
+                if self.is_big_endian() {
                     all[..bytes.len()].reverse();
                 }
                 let top = 8 * (16 - bytes.len()) as u32;
@@ -202,7 +216,7 @@ impl Number {
                 let sign = bytes.last().map_or(0, |b| b & 15);
                 self.get(bytes).is_ok() && if self.signed { matches!(sign, 0xC | 0xD | 0xF) } else { sign == 0xF }
             }
-            Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer => true,
+            Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer | Repr::Wrapped { .. } => true,
         }
     }
 
@@ -211,8 +225,16 @@ impl Number {
     /// anything if `checked`, and otherwise stores the others.
     pub fn put(&self, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool) -> bool {
         let value = number.digits(self.scale, rounded);
-        let value = if self.signed { value } else { value.abs() };
         let bits = 8 * bytes.len() as u32;
+        if let Repr::Wrapped { .. } = self.repr {
+            if checked && value.abs() >= BigInt::from(power(self.digits)) {
+                return false;
+            }
+            let value = value % (BigInt::from(1) << bits);
+            self.write(bytes, value.to_i128().expect("a number which fits its field"));
+            return true;
+        }
+        let value = if self.signed { value } else { value.abs() };
         let value = if self.holds_bytes() {
             let range = BigInt::from(1) << bits;
             let (low, high) = if self.signed {
@@ -245,9 +267,9 @@ impl Number {
     fn write(&self, bytes: &mut [u8], value: i128) {
         let n = bytes.len();
         match self.repr {
-            Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer => {
+            Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer | Repr::Wrapped { .. } => {
                 bytes.copy_from_slice(&value.to_le_bytes()[..n]);
-                if matches!(self.repr, Repr::Binary | Repr::WholeBinary) {
+                if self.is_big_endian() {
                     bytes.reverse();
                 }
             }

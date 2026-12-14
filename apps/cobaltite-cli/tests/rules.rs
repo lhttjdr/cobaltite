@@ -34,13 +34,15 @@ fn rules_from_files() {
     let (_, error) = run("layout", &["--rules", "wrong.toml"]);
     assert!(error.contains("wrong.toml, line 4: storage.adress is not a rule"), "{error}");
     // It does not say how programs behave.
-    let (_, error) = run("run", &["--rules", "our.toml"]);
-    assert!(error.contains("not known how our executes programs"), "{error}");
+    let (_, error) = run("run", &["--dialect", "FUJITSU"]);
+    assert!(error.contains("not known how FUJITSU executes programs"), "{error}");
     write("p.cob", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T PIC X(2) VALUE 'AB'.\nPROCEDURE DIVISION.\n    INSPECT T REPLACING ALL 'A' BY 'X' ALL 'B' BY 'A'.\n    DISPLAY T.\n    STOP RUN.\n");
     write("missing.toml", "format = 1\nname = 'missing'\nextends = ['GC']\n[run]\ninspect = 'unknown'\n");
     let (_, error) = run("run", &["--rules", "missing.toml"]);
     assert!(error.contains("not known how missing executes programs: there is no rule for run.inspect"), "{error}");
     let (out, error) = run("run", &["--rules", "MF,IBM-run"]);
+    assert_eq!(out.trim(), "XA", "{error}");
+    let (out, error) = run("run", &["--rules", "our.toml"]);
     assert_eq!(out.trim(), "XA", "{error}");
     std::fs::remove_dir_all(&folder).unwrap();
 }
@@ -139,7 +141,7 @@ fn showing_rules() {
     assert_eq!(items, ["0!", "0", "1!"], "{layout}");
 
     let (mf, _) = run(&["rules", "--dialect", "MF"]);
-    assert!(mf.lines().any(|l| l.starts_with("run.inspect ") && l.ends_with(" ?")), "{mf}");
+    assert!(mf.lines().any(|l| l.starts_with("compare.alphanumeric.pointer ") && l.ends_with(" ?")), "{mf}");
     let (out, warning) = run(&["run", "--format", "FREE", "--rules", "our.toml", "p.cob"]);
     assert_eq!((out.trim(), warning.trim().rsplit(": ").next()), ("X", Some("run.max-digits, storage.address")));
     std::fs::remove_dir_all(&folder).unwrap();

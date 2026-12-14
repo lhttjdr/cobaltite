@@ -582,6 +582,7 @@ pub(crate) fn changed_by(o: &Operation) -> Vec<&Place> {
         Operation::Compute { stores, .. } => stores.iter().map(|s| &s.to).collect(),
         Operation::Divide { quotient, remainder, .. } => vec![&quotient.to, remainder],
         Operation::Fill { to, .. } | Operation::Accept { to, .. } => vec![to],
+        Operation::Outside(what) => what.to().into_iter().collect(),
         Operation::String { into, pointer, .. } => std::iter::once(into).chain(pointer).collect(),
         Operation::Unstring { into, pointer, tally, .. } => {
             let fields = into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter).chain(&f.count));

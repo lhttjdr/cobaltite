@@ -769,7 +769,7 @@ fn run_with(data: &str, procedure: &str, mut input: &[u8]) -> Result<String, Str
         year: 2024, month: 2, day: 29, hour: 13, minute: 5, second: 9, hundredths: 7, offset_minutes: 60,
     };
     let mut out = Vec::new();
-    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), debugging: false, mcs: None, described: None };
+    let world = World { input: &mut input, out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
     match run_in(&lowered(data, procedure).unwrap(), world) {
         Ok(_) => Ok(String::from_utf8(out).unwrap()),
         Err(Failure::Program { text, .. }) => Err(text),

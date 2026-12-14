@@ -12,7 +12,7 @@ use cobaltite_runtime::{Class, Figurative, Kind, Repr};
 use cobaltite_semantics::ProgramId;
 
 use crate::lower::Lowerer;
-use crate::operands::{as_number, decimals, is_floating, shape, Value};
+use crate::operands::{decimals, is_floating, number_of, shape, Value};
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -53,7 +53,7 @@ impl Lowerer<'_> {
     fn condition_about(&self, node: &Rc<Tree>, subject: Option<Value>) -> Result<Condition> {
         let mut items = Vec::new();
         self.flatten(node, &mut items)?;
-        let mut r = Reader { node, items: items.into_iter().peekable(), subject, relation: None };
+        let mut r = Reader { rules: &self.rules, node, items: items.into_iter().peekable(), subject, relation: None };
         let out = r.or()?;
         match r.items.next() {
             None => Ok(out),
@@ -125,7 +125,7 @@ impl Lowerer<'_> {
             _ => Relation::Equal,
         };
         let relation = if node.has_child("not") { relation.inverse() } else { relation };
-        compared(value, relation, Value::Operand(Operand::Figurative(Figurative::Zero)), node)
+        compared(&self.rules, value, relation, Value::Operand(Operand::Figurative(Figurative::Zero)), node)
     }
 
     fn class(&self, node: &Rc<Tree>) -> Result<Condition> {
@@ -148,7 +148,7 @@ impl Lowerer<'_> {
             return error(node, format!("not supported: a class condition for {}, which is in floating point", place.name));
         }
         if let Kind::Number(n) = &*place.kind {
-            if class != Class::Numeric || matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native) {
+            if class != Class::Numeric || matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Wrapped { .. }) {
                 return error(node, format!("{} cannot have this class condition", place.name));
             }
         }
@@ -161,7 +161,7 @@ impl Lowerer<'_> {
         let item = Value::Operand(Operand::Item(self.conditional_variable(name, condition)?));
         let mut out: Option<Condition> = None;
         for v in self.condition_values(condition)? {
-            let compare = |r, x| compared(item.clone(), r, Value::Operand(x), &v.node);
+            let compare = |r, x| compared(&self.rules, item.clone(), r, Value::Operand(x), &v.node);
             let test = match v.high {
                 None => compare(Relation::Equal, v.low)?,
                 Some(high) => and(compare(Relation::GreaterOrEqual, v.low)?, compare(Relation::LessOrEqual, high)?),
@@ -229,7 +229,7 @@ impl Lowerer<'_> {
             Subject::Value(s) => Ok(s.clone()),
             _ => error(node, "a value cannot be compared with a condition"),
         };
-        let relation = |relation: Relation, n: &Rc<Tree>| compared(value()?, relation, self.value(n)?, node);
+        let relation = |relation: Relation, n: &Rc<Tree>| compared(&self.rules, value()?, relation, self.value(n)?, node);
         let no_word = |n: &Rc<Tree>| parts(n).iter().all(|p| matches!(p, Part::Node(_)));
 
         match parts(node).as_slice() {
@@ -269,6 +269,7 @@ impl Lowerer<'_> {
 
 /// Puts a flat condition together.
 struct Reader<'a> {
+    rules: &'a Rules,
     node: &'a Rc<Tree>,
     items: std::iter::Peekable<std::vec::IntoIter<Item>>,
     /// Those which an abbreviation leaves out.
@@ -324,7 +325,7 @@ impl Reader<'_> {
                 }
             }
             Some(Item::Object(object)) => match (&self.subject, self.relation) {
-                (Some(s), Some(r)) => compared(s.clone(), r, object, self.node),
+                (Some(s), Some(r)) => compared(self.rules, s.clone(), r, object, self.node),
                 _ => unsupported(self.node),
             },
             _ => unsupported(self.node),
@@ -359,7 +360,7 @@ pub(crate) fn relation(relop: &Rc<Tree>) -> Result<Relation> {
 }
 
 /// Numbers are compared by their value, anything else by its characters.
-fn compared(a: Value, relation: Relation, b: Value, node: &Rc<Tree>) -> Result<Condition> {
+fn compared(rules: &Rules, a: Value, relation: Relation, b: Value, node: &Rc<Tree>) -> Result<Condition> {
     let is_number = |v: &Value| match v {
         Value::Expression(_) | Value::Operand(Operand::Number(..)) => true,
         Value::Operand(Operand::Item(p)) => matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)),
@@ -371,7 +372,7 @@ fn compared(a: Value, relation: Relation, b: Value, node: &Rc<Tree>) -> Result<C
         return error(node, "two figurative constants cannot be compared");
     }
     if (is_number(&a) || is_zero(&a)) && (is_number(&b) || is_zero(&b)) {
-        let (mut a, mut b) = (as_number(a, node)?, as_number(b, node)?);
+        let (mut a, mut b) = (number_of(rules, a, node)?, number_of(rules, b, node)?);
         let wanted = decimals(&a).max(decimals(&b));
         shape(&mut a, wanted);
         shape(&mut b, wanted);

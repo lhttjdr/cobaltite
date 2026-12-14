@@ -118,7 +118,7 @@ impl Translator<'_> {
                     [Given::One(sign)] => {
                         let sign = self.characters(sign, 1)?;
                         // By the rules of IBM spaces around it are an error.
-                        let sign = if self.ir.rules.is_exact { format!("{}.trim()", sign.code) } else { sign.full };
+                        let sign = if self.ir.rules.is_exact() { format!("{}.trim()", sign.code) } else { sign.full };
                         format!("Cobol.numvalC({}, {sign})", text.code)
                     }
                     _ => format!("Cobol.numval({})", text.code),

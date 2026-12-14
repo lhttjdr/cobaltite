@@ -187,6 +187,9 @@ impl Lowerer<'_> {
         let is_one = |letter: char, last: u8| {
             name.strip_prefix(letter).filter(|n| n.len() == 2).and_then(|n| n.parse::<u8>().ok()).is_some_and(|n| (1..=last).contains(&n))
         };
+        if is_one('C', 12) || is_one('S', 5) || name == "CSP" {
+            self.needs("run.files.advancing-names", node)?;
+        }
         match name.as_str() {
             "FORMFEED" => Ok(Some(Advance::Page)),
             _ if !is_one('C', 12) && !is_one('S', 5) && name != "CSP" => {
@@ -244,7 +247,7 @@ impl Lowerer<'_> {
                 return error(node, format!("{} has to have USAGE DISPLAY here", place.name));
             }
             // Which character a digit with a sign is depends on the machine.
-            Kind::Number(n) if n.signed && !matches!(n.repr, Repr::Zoned(p) if matches!(p, SignPlace::Leading | SignPlace::Trailing)) && !self.rules.is_exact => {
+            Kind::Number(n) if n.signed && !matches!(n.repr, Repr::Zoned(p) if matches!(p, SignPlace::Leading | SignPlace::Trailing)) && !self.rules.is_exact() => {
                 return error(node, format!("not supported: the class {} for {}, which has a sign", o.name, place.name));
             }
             Kind::Floating(_) => return error(node, format!("{} has to have USAGE DISPLAY here", place.name)),
@@ -290,6 +293,9 @@ impl Lowerer<'_> {
         all_below(&self.program.node, "sameAreaClause", &mut clauses);
         for clause in clauses {
             let for_records = says(&clause, &["RECORD"]);
+            if !says(&clause, &["SORT", "SORT-MERGE"]) && !for_records {
+                self.needs("run.files.same-area", &clause)?;
+            }
             // Work files are in no area which a program could see.
             if says(&clause, &["SORT", "SORT-MERGE"]) || !for_records && !self.rules.keyed_files_share_area {
                 continue;

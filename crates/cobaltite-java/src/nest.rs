@@ -301,6 +301,7 @@ fn operation(o: &mut Operation, f: Change) {
         Operation::Sql(_) => {}
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } => {}
         Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {}
+        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) => {}
     }
 }
 

@@ -22,8 +22,10 @@ mod functions;
 mod lower;
 mod nested;
 mod operands;
+mod outside;
 mod reports;
 mod rules;
+mod screens;
 mod searching;
 mod sorting;
 mod show;
@@ -44,7 +46,10 @@ use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Elementary, F
 pub use communication::{Communication, Direction, Ending, PathKind};
 pub use data::Datum;
 pub use lower::{join, lower, Options};
-pub use rules::{style, FirstValue, Rules};
+pub use cobaltite_rules::Surroundings;
+pub use outside::Outside;
+pub use rules::{style, FirstValue, Precision, Rules};
+pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
 pub use sql::{Cursor, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlOutcome, SqlText};
 
 /// The highest number of a switch.
@@ -311,6 +316,13 @@ pub enum Operation {
     SwitchPaths { cd: usize, on: bool, paths: PathKind, key: Operand },
     /// ACCEPT MESSAGE COUNT
     MessageCount { cd: usize },
+    /// DISPLAY on the screen: for each operand.
+    DisplayOnScreen(Vec<Showing>),
+    /// ACCEPT on the screen. Fails if it was not ended in the usual way.
+    AcceptOnScreen(Box<ScreenForm>),
+    CallForScreen(ScreenCall),
+    /// For the command line and the environment.
+    Outside(Outside),
     /// EXEC SQL. Sets [`Program::sql_area`].
     Sql(Box<Sql>),
 }
@@ -568,6 +580,11 @@ pub enum NumberFunction {
 }
 
 impl NumberFunction {
+    /// Others tell the result exactly.
+    pub(crate) fn is_approximate(self) -> bool {
+        self.is_float()
+    }
+
     /// One of those which IBM always has in floating point.
     fn is_float(self) -> bool {
         use NumberFunction::*;

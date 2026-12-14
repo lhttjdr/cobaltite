@@ -3,7 +3,7 @@
 use cobaltite_rules::{ReturnCode, Shown};
 use cobaltite_runtime::{Number, Repr, Style};
 
-pub use cobaltite_rules::{FirstValue, RunRules as Rules};
+pub use cobaltite_rules::{FirstValue, Precision, RunRules as Rules};
 
 /// How RETURN-CODE is kept.
 pub(crate) fn return_code(rules: &Rules) -> Number {
@@ -18,7 +18,8 @@ pub(crate) fn return_code(rules: &Rules) -> Number {
 pub fn style(rules: &Rules) -> Style {
     match rules.shown {
         Shown::Readable => Style::Readable,
-        Shown::DigitsAndSign => Style::DigitsAndSign,
+        // What differs from this one is refused.
+        Shown::DigitsAndSign | Shown::OnlyDigits => Style::DigitsAndSign,
         Shown::AsStored => Style::AsStored,
     }
 }

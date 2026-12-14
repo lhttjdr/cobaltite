@@ -17,7 +17,7 @@ use std::sync::{Arc, OnceLock};
 
 pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
-pub use run::{FirstValue, ReturnCode, Run, RunRules, Shown};
+pub use run::{FirstValue, Precision, RecordHeader, RecordLengths, ReturnCode, Run, RunRules, Shown, Surroundings};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -235,6 +235,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("common", include_str!("../rules/common.toml")),
     ("IBM-run", include_str!("../rules/IBM-run.toml")),
     ("GC-run", include_str!("../rules/GC-run.toml")),
+    ("MF-run", include_str!("../rules/MF-run.toml")),
     ("IBM", include_str!("../rules/IBM.toml")),
     ("MF", include_str!("../rules/MF.toml")),
     ("FUJITSU", include_str!("../rules/FUJITSU.toml")),

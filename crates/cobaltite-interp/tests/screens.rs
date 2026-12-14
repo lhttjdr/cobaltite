@@ -1,0 +1,181 @@
+//! ACCEPT and DISPLAY on the screen, by the rules of Micro Focus. All of it is from
+//! the manual of Visual COBOL, and not compared with its compiler.
+
+use cobaltite_interp::description::Description;
+use cobaltite_interp::{run_in, Described, World};
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_semantics::{Dialect, Options, Rules};
+
+fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let rules = Rules::of(Dialect::MicroFocus);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { rules, utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+fn source(special: &str, data: &str, procedure: &str) -> String {
+    let special = if special.is_empty() { String::new() } else { format!("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n{special}.\n") };
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\n{special}DATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+}
+
+/// What is displayed on the console at last, and before that the screens.
+fn typed(source: &str, keys: &str) -> String {
+    let programs = lowered(source).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+    let folder = std::env::temp_dir();
+    let description = Description::parse(&format!("format = 1\nkeys = {keys}\n"), "keys.toml", &folder).unwrap();
+    let mut described = Described::new(description);
+    let mut out = Vec::new();
+    let world = World {
+        input: &mut std::io::empty(),
+        out: &mut out,
+        errors: &mut Vec::new(),
+        now: &cobaltite_interp::now,
+        switches: Vec::new(), arguments: Vec::new(),
+        debugging: false,
+        mcs: None,
+        described: Some(&mut described),
+        terminal: None,
+    };
+    if let Err(e) = run_in(&programs, world) {
+        out.extend(format!("error: {e}").bytes());
+    }
+    assert_eq!(described.unused(), Vec::<String>::new(), "{source}");
+    String::from_utf8(out).unwrap()
+}
+
+/// The last screen.
+#[track_caller]
+fn check(special: &str, data: &str, procedure: &str, keys: &str, expected: &str) {
+    let out = typed(&source(special, data, procedure), keys);
+    let last = out.rsplit("--- screen ").next().unwrap();
+    assert_eq!(last, expected, "{procedure}\n{out}");
+}
+
+#[track_caller]
+fn refused(special: &str, data: &str, procedure: &str, expected: &str) {
+    let errors = lowered(&source(special, data, procedure)).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+}
+
+fn end(cursor: &str, text: &str) -> String {
+    format!("at the end, cursor at {cursor} ---\n{text}---\n")
+}
+
+#[test]
+fn places() {
+    let data = "01 P PIC 9(4) VALUE 0305.\n01 L PIC 99 VALUE 2.\n01 Q.\n 05 QL PIC 99 VALUE 1.\n 05 QC PIC 99 VALUE 4.";
+    let display = |statement: &str, cursor: &str, text: &str| check("", data, &format!("{statement}."), "[]", &end(cursor, text));
+    display("DISPLAY 'AB' AT 0102", "1,4", " AB\n");
+    display("DISPLAY 'AB' AT 001002", "1,4", " AB\n");
+    display("DISPLAY 'AB' AT P", "3,7", "\n\n    AB\n");
+    display("DISPLAY 'AB' AT Q", "1,6", "   AB\n");
+    display("DISPLAY 'AB' AT LINE L COLUMN 3", "2,5", "\n  AB\n");
+    display("DISPLAY 'AB' AT COLUMN 3 LINE L", "2,5", "\n  AB\n");
+    display("DISPLAY (L, 3) 'AB'", "2,5", "\n  AB\n");
+    display("DISPLAY (L + 1, 3) 'AB'", "3,5", "\n\n  AB\n");
+    // Zeros go on from the last DISPLAY, and so do more operands.
+    display("DISPLAY 'AB' AT 0102 DISPLAY 'C' AT 0000", "1,5", " ABC\n");
+    display("DISPLAY 'AB' AT 0102 DISPLAY 'C' AT 0001", "2,2", " AB\nC\n");
+    display("DISPLAY 'AB' AT 0102 DISPLAY 'C' AT 0200", "2,5", " AB\n   C\n");
+    display("DISPLAY 'AB' AT 0102 'C' 'D' AT 0201", "2,2", " ABC\nD\n");
+    // Each statement starts in the corner again.
+    display("DISPLAY 'ABC' UPON CRT DISPLAY 'X' UPON CRT", "1,2", "XBC\n");
+    check("CONSOLE IS CRT", data, "DISPLAY 'ABC' DISPLAY 'X'.", "[]", &end("1,2", "XBC\n"));
+    refused("", data, "DISPLAY 'A' AT 123.", "4 or 6 digits");
+    refused("", data, "DISPLAY 'A' AT LINE 3.", "position without a column");
+}
+
+#[test]
+fn what_is_shown() {
+    let data = "01 N PIC 9(3)V99 VALUE 1.5.\n01 S PIC S99 VALUE -12.\n01 G.\n 05 A PIC X(2) VALUE 'AA'.\n 05 FILLER PIC X(3) VALUE '???'.\n \
+                05 B PIC 9 OCCURS 2 VALUE 7.\n 05 C REDEFINES B PIC X.";
+    let display = |statement: &str, cursor: &str, text: &str| check("", data, &format!("{statement}."), "[]", &end(cursor, text));
+    display("DISPLAY N AT 0101 S AT 0201", "2,3", "00150\n12\n");
+    display("DISPLAY '-----------' AT 0101 G AT 0101", "1,8", "AA---77----\n");
+    display("DISPLAY G AT 0101 MODE IS BLOCK", "1,8", "AA???77\n");
+    let full = "DISPLAY 'ABCDE' AT 0101 'FGHIJ' AT 0201 'KLMNO' AT 0301";
+    display(&format!("{full} SPACE AT 0202"), "2,2", "ABCDE\nF\n");
+    display(&format!("{full} ALL X'01' AT 0202"), "2,2", "ABCDE\nF\nKLMNO\n");
+    display(&format!("{full} ALL X'02' AT 0202 'X' AT 0101"), "1,2", "X\n");
+    display(&format!("{full} LOW-VALUE AT 0202"), "2,2", "ABCDE\nFGHIJ\nKLMNO\n");
+    display(&format!("{full} 'X' AT 0202 WITH BLANK LINE"), "2,3", "ABCDE\n X\nKLMNO\n");
+    display(&format!("{full} 'X' AT 0202 WITH BLANK SCREEN"), "2,3", "\n X\n");
+    display(&format!("{full} 'X' AT 0202 WITH ERASE EOL"), "2,3", "ABCDE\nFX\nKLMNO\n");
+    display("DISPLAY '*' AT 0101 WITH SIZE 5", "1,6", "*\n");
+    display("DISPLAY ALL 'ab' AT 0178 WITH SIZE 7", "2,5", &format!("{}aba\nabab\n", " ".repeat(77)));
+    display("DISPLAY 'ABCDE' AT 0101 WITH SIZE 3 'X'", "1,5", "ABCX\n");
+}
+
+#[test]
+fn typing() {
+    let data = "01 X PIC X(4) VALUE 'ABCD'.\n01 N PIC 9(5) VALUE 0.\n01 E PIC ZZZ99.99 VALUE ZERO.\n01 G.\n 05 A PIC X(2) VALUE SPACE.\n 05 FILLER PIC X.\n 05 B PIC 99 VALUE 0.\n\
+                01 STATUS-OF-KEYS.\n 05 K1 PIC 9.\n 05 K2 PIC 99 COMP-X.\n 05 K3 PIC 99 COMP-X.";
+    let special = "CRT STATUS IS STATUS-OF-KEYS";
+    let accept = |statement: &str, keys: &str, shown: &str, cursor: &str, text: &str| {
+        check(special, data, &format!("{statement} DISPLAY {shown}."), &format!("[{keys}]"), &end(cursor, text));
+    };
+    accept("ACCEPT X AT 0101", "'xy{Enter}'", "X AT 0201 K1 K2", "2,7", "xyCD\nxyCD00\n");
+    accept("ACCEPT N AT 0101", "'12{Enter}'", "N AT 0201", "2,6", "12000\n12000\n");
+    accept("ACCEPT N AT 0101", "'12.{Enter}'", "N AT 0201", "2,6", "00012\n00012\n");
+    accept("ACCEPT E AT 0101", "'123.4{Enter}'", "E AT 0201", "2,9", "  123.40\n  123.40\n");
+    // The next field of a group follows by itself.
+    accept("ACCEPT G AT 0101", "'xy12{Enter}'", "A AT 0201 B", "2,5", "xy 12\nxy12\n");
+    accept("ACCEPT G AT 0101", "'x{Tab}1{BackTab}z{Enter}'", "A AT 0201 B", "2,5", "z  10\nz 10\n");
+    // With AUTO it ends without Enter.
+    accept("ACCEPT X AT 0101 WITH AUTO", "'wxyz'", "X AT 0201", "2,5", "wxyz\nwxyz\n");
+    // Nothing is typed, so nothing is changed.
+    accept("MOVE 'A' TO X ACCEPT X AT 0101 WITH UPPER", "'{Enter}'", "X AT 0201", "2,5", "A\nA\n");
+    accept("ACCEPT X AT 0101 WITH UPPER", "'xy{Enter}'", "X AT 0201", "2,5", "XYCD\nXYCD\n");
+    accept("ACCEPT X AT 0101 WITH SECURE", "'secr{Enter}'", "X AT 0201", "2,5", "\nsecr\n");
+    accept("MOVE SPACE TO X ACCEPT X AT 0101 WITH REQUIRED", "'{Enter}a{Enter}'", "X AT 0201", "2,5", "a\na\n");
+    let out = typed(&source("", data, "MOVE 'A' TO X ACCEPT X AT 0101 WITH PROMPT '.'."), "['b{Enter}']");
+    assert_eq!(out, "--- screen for ACCEPT 1, cursor at 1,1 ---\nA...\n---\n--- screen at the end, cursor at 1,5 ---\nb\n---\n");
+}
+
+#[test]
+fn keys() {
+    let data = "01 X PIC X(4) VALUE SPACE.\n01 F PIC 99 COMP-X VALUE 1.\n01 G.\n 05 FILLER PIC 99 COMP-X VALUE 1.\n 05 FILLER PIC X VALUE '1'.\n \
+                05 FILLER PIC 99 COMP-X VALUE 0.\n 05 FILLER PIC 99 COMP-X VALUE 11.\n01 S.\n 05 S1 PIC X.\n 05 S2 PIC 99 COMP-X.\n 05 S3 PIC X.\n\
+                01 N PIC 999.\n01 C PIC 9(4) VALUE 0103.";
+    let accept = "ACCEPT X AT 0101 ON EXCEPTION MOVE S2 TO N DISPLAY 'key' AT 0301 N NOT ON EXCEPTION DISPLAY 'done' AT 0301 END-ACCEPT DISPLAY X AT 0201 S1.";
+    let special = "CRT STATUS IS S";
+    check(special, data, &format!("CALL X'AF' USING F G {accept}"), "['ab{F3}']", &end("2,6", "ab\nab  1\nkey003\n"));
+    check(special, data, &format!("CALL X'AF' USING F G {accept}"), "['ab{Enter}']", &end("2,6", "ab\nab  0\ndone\n"));
+    // They are off at first.
+    check(special, data, accept, "['ab{F3}c{Enter}']", &end("2,6", "abc\nabc 0\ndone\n"));
+    check("CURSOR IS C", data, "ACCEPT X AT 0101 DISPLAY C AT 0201.", "['b{Enter}']", &end("2,5", "  b\n0104\n"));
+    // Without a valid place it is left alone.
+    check("CURSOR IS C", data, "MOVE 0 TO C ACCEPT X AT 0101 DISPLAY C AT 0201.", "['b{Enter}']", &end("2,5", "b\n0000\n"));
+    let wrong = |keys: &str| typed(&source("", data, "ACCEPT X AT 0101."), keys);
+    assert!(wrong("['ab']").ends_with("value 1 of `keys` in the description of the input does not end this ACCEPT"));
+    assert!(wrong("['a{Enter}b']").ends_with("value 1 of `keys` in the description of the input goes on after the end of this ACCEPT"));
+    assert!(wrong("[]").ends_with("but this ACCEPT is another one"));
+}
+
+#[test]
+fn screen_section() {
+    let data = "01 NAME PIC X(5) VALUE 'SMITH'.\n01 AMOUNT PIC 9(3)V99 VALUE 12.5.\n01 T PIC X(3) VALUE 'old'.\n01 C PIC 9 VALUE 2.\n\
+        SCREEN SECTION.\n\
+        01 S1 FOREGROUND-COLOR C.\n 05 BLANK SCREEN.\n 05 LINE 2 COLUMN 3 VALUE 'Name:'.\n 05 S-NAME COLUMN PLUS 2 PIC X(5) USING NAME.\n \
+        05 VALUE '<'.\n 05 LINE PLUS 2 COLUMN 3 VALUE 'Amount'.\n 05 S-AMOUNT COL 10 PIC ZZ9.99 USING AMOUNT.\n 05 LINE 6 PIC X(3) TO T.\n 05 LINE 7 VALUE 'End'.";
+    let all = "\n  Name: SMITH<\n\n  Amount  12.50\n\n\nEnd\n";
+    check("", data, "DISPLAY S1.", "[]", &end("7,4", all));
+    // One item is where it is in its record.
+    check("", data, "DISPLAY S-AMOUNT.", "[]", &end("4,16", "\n\n\n          12.50\n"));
+    check("", data, "DISPLAY S1 AT 0201.", "[]", &end("8,4", &format!("\n{all}")));
+    // In the order of the description, and only what was typed is moved.
+    let typed = "DISPLAY S1 ACCEPT S1 DISPLAY NAME AT 1001 AMOUNT AT 1101 T AT 1201.";
+    let lines = |name: &str, amount: &str, t: &str, more: &str| format!("\n  Name: {name}<\n\n  Amount {amount}\n\n{t}\nEnd\n\n\n{more}");
+    check("", data, typed, "['{Enter}']", &end("12,4", &lines("SMITH", " 12.50", "", "SMITH\n01250\nold\n")));
+    check("", data, typed, "['Jones{Tab}7{Tab}new{Enter}']", &end("12,4", &lines("Jones", " 72.50", "new", "Jones\n07250\nnew\n")));
+    check("", data, "DISPLAY S-NAME ACCEPT S-NAME DISPLAY NAME AT 1001.", "['x{Enter}']", &end("10,6", &format!("\n        xMITH\n{}xMITH\n", "\n".repeat(7))));
+    refused("", "SCREEN SECTION.\n01 S.\n 05 VALUE 'A'.", "ACCEPT S.", "nothing which could be typed");
+}
+
+/// Both are on the same screen then.
+#[test]
+fn console_and_screen() {
+    check("", "", "DISPLAY 'before'. DISPLAY 'A' AT 0301. DISPLAY 'B'. DISPLAY 'C'.", "[]", &end("5,1", "\n\nAB\nC\n"));
+}

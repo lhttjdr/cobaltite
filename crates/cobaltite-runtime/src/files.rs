@@ -4,6 +4,8 @@ use std::fs::{File, OpenOptions};
 use std::io::{self, BufRead, BufReader, BufWriter, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
+use crate::headed::{Headed, FILE_HEADER};
+
 /// How records are kept in a file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Organization {
@@ -15,6 +17,9 @@ pub enum Organization {
     Varying,
     /// The same for GnuCOBOL: the length is that of the record alone.
     Counted,
+    /// As Micro Focus has them: with a header for the file and for each
+    /// record, and spaces after those which do not end at a multiple of four.
+    Headed,
     /// LINE SEQUENTIAL: lines, without the spaces at their end. Written with
     /// a line feed; a carriage return before one is ignored when read.
     Lines,
@@ -94,6 +99,8 @@ struct Open {
     at_end: bool,
     /// The length of the record which was read last, for REWRITE.
     last_read: Option<usize>,
+    /// For [`Organization::Headed`].
+    headed: Headed,
     /// For a printer: whether there is text on the line.
     in_line: bool,
     /// For LINAGE, if the values for it were valid.
@@ -110,7 +117,7 @@ struct Open {
 impl Open {
     fn new(stream: Stream) -> Open {
         let (last_read, page) = (None, None);
-        Open { stream, at_end: false, last_read, in_line: false, page, line: 0, is_above: false, is_new: true, is_at_top: true }
+        Open { stream, at_end: false, last_read, headed: Headed::of(0), in_line: false, page, line: 0, is_above: false, is_new: true, is_at_top: true }
     }
 }
 
@@ -133,6 +140,7 @@ pub struct FileRules {
 pub struct SequentialFile {
     organization: Organization,
     largest: usize,
+    smallest: usize,
     rules: FileRules,
     is_optional: bool,
     open: Option<Open>,
@@ -143,13 +151,19 @@ impl SequentialFile {
     /// [`Organization::Counted`] and starts with a longer one does not fit the
     /// program.
     pub fn new(organization: Organization, largest: usize, rules: FileRules) -> SequentialFile {
-        SequentialFile { organization, largest, rules, is_optional: false, open: None }
+        SequentialFile { organization, largest, smallest: 0, rules, is_optional: false, open: None }
     }
 
     /// For OPTIONAL: one which is not there is opened as if it had no records,
     /// or made.
     pub fn optional(self, is_optional: bool) -> SequentialFile {
         SequentialFile { is_optional, ..self }
+    }
+
+    /// The length of the shortest record, which is only told in the header of
+    /// a file which is [`Organization::Headed`].
+    pub fn with_shortest(self, smallest: usize) -> SequentialFile {
+        SequentialFile { smallest, ..self }
     }
 
     /// It is open, but not there.
@@ -177,7 +191,7 @@ impl SequentialFile {
             OpenMode::Both => options.read(true).write(true).create(is_missing),
             OpenMode::Extend => options.append(true).create(is_missing),
         };
-        let file = match file.open(path) {
+        let mut file = match file.open(path) {
             Ok(f) if f.metadata().is_ok_and(|m| m.is_dir()) => return *b"37",
             Ok(f) => f,
             Err(e) => {
@@ -199,6 +213,31 @@ impl SequentialFile {
                 return DOES_NOT_FIT;
             }
         }
+        let mut headed = Headed::of(self.largest);
+        if self.organization == Organization::Headed {
+            if mode == OpenMode::Output || is_missing {
+                let header = headed.file_header(self.largest, self.smallest);
+                if let Err(e) = file.write_all(&header) {
+                    return status(Err(e));
+                }
+            } else {
+                let mut header = [0; FILE_HEADER];
+                let read = match mode {
+                    // That one is only for writing.
+                    OpenMode::Extend => File::open(path).and_then(|mut f| fill(&mut f, &mut header)),
+                    _ => fill(&mut file, &mut header),
+                };
+                let fits = |longest: usize| match mode {
+                    OpenMode::Extend => longest == self.largest,
+                    _ => longest <= self.largest,
+                };
+                match (read, Headed::from_file_header(&header)) {
+                    (Err(_), _) => return FAILED,
+                    (Ok(FILE_HEADER), Some((h, longest))) if fits(longest) => headed = h,
+                    _ => return DOES_NOT_FIT,
+                }
+            }
+        }
         let stream = match mode {
             OpenMode::Input => Stream::Reader(BufReader::new(file)),
             OpenMode::Output | OpenMode::Extend => Stream::Writer(BufWriter::new(file)),
@@ -207,7 +246,7 @@ impl SequentialFile {
             OpenMode::Both => Stream::Both(file),
         };
         // Reports go on with a page of their own.
-        self.open = Some(Open { is_new: mode != OpenMode::Extend, ..Open::new(stream) });
+        self.open = Some(Open { is_new: mode != OpenMode::Extend, headed, ..Open::new(stream) });
         // GnuCOBOL says it for new files with lines as well.
         let tells = mode != OpenMode::Output || self.organization == Organization::Lines && self.rules.has_gnucobol_statuses;
         if is_missing && tells { WAS_MISSING } else { OK }
@@ -277,6 +316,31 @@ impl SequentialFile {
             *length = size;
             return if n < size { WRONG_LENGTH } else { OK };
         }
+        if self.organization == Organization::Headed {
+            let mut header = vec![0; open.headed.header_size()];
+            let size = match fill(reader, &mut header) {
+                Ok(0) => {
+                    open.at_end = true;
+                    return AT_END;
+                }
+                Ok(n) if n == header.len() => open.headed.length(&header),
+                _ => None,
+            };
+            let Some(size) = size.filter(|n| *n <= record.len()) else { return FAILED };
+            let mut padding = [0; 8];
+            let padding = &mut padding[..open.headed.padding(size)];
+            let is_whole = matches!(fill(reader, &mut record[..size]), Ok(n) if n == size)
+                && matches!(fill(reader, padding), Ok(n) if n == padding.len());
+            if !is_whole {
+                return FAILED;
+            }
+            if !self.rules.keeps_rest_of_area {
+                record[size..].fill(b' ');
+            }
+            open.last_read = Some(size);
+            *length = size;
+            return OK;
+        }
         let Ok(n) = fill(reader, record) else { return FAILED };
         *length = n;
         if n == 0 {
@@ -292,7 +356,7 @@ impl SequentialFile {
 
     /// `before`: the line is written before advancing, not after.
     pub fn write(&mut self, record: &[u8], advance: Option<(Advance, bool)>) -> Status {
-        let Some(Open { stream: Stream::Writer(w), in_line, .. }) = &mut self.open else { return *b"48" };
+        let Some(Open { stream: Stream::Writer(w), in_line, headed, .. }) = &mut self.open else { return *b"48" };
         let more = if self.organization == Organization::Varying { 4 } else { 0 };
         match self.organization {
             Organization::Fixed => status(w.write_all(record)),
@@ -300,6 +364,13 @@ impl SequentialFile {
                 Ok(n) => status(w.write_all(&[n.to_be_bytes(), [0, 0]].concat()).and_then(|_| w.write_all(record))),
                 Err(_) => *b"44",
             },
+            Organization::Headed if record.len() > self.largest => *b"44",
+            Organization::Headed => {
+                let mut all = headed.record_header(record.len());
+                all.extend(record);
+                all.resize(all.len() + headed.padding(record.len()), b' ');
+                status(w.write_all(&all))
+            }
             Organization::Lines if self.rules.has_gnucobol_statuses && record.iter().any(|b| *b < b' ') => NOT_TEXT,
             Organization::Lines => {
                 let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
@@ -449,11 +520,18 @@ impl SequentialFile {
 
     /// Replaces the record which was read last.
     pub fn rewrite(&mut self, record: &[u8]) -> Status {
-        let Some(Open { stream: Stream::Both(f), last_read, .. }) = &mut self.open else { return *b"49" };
+        let Some(Open { stream: Stream::Both(f), last_read, headed, .. }) = &mut self.open else { return *b"49" };
         match last_read.take() {
             None => *b"43",
             Some(n) if n != record.len() => *b"44",
-            Some(n) => status(f.seek(SeekFrom::Current(-(n as i64))).and_then(|_| f.write_all(record))),
+            Some(n) => {
+                let after = match self.organization {
+                    Organization::Headed => headed.padding(n) as i64,
+                    _ => 0,
+                };
+                let written = f.seek(SeekFrom::Current(-(n as i64) - after)).and_then(|_| f.write_all(record));
+                status(written.and_then(|_| f.seek(SeekFrom::Current(after))).map(|_| ()))
+            }
         }
     }
 }
@@ -612,6 +690,45 @@ mod tests {
             std::fs::write(path, "plain text").unwrap();
             f.open(path, OpenMode::Input);
             assert_eq!(f.read(&mut record).0, FAILED);
+        });
+    }
+
+    #[test]
+    fn headed() {
+        with_file("headed", |path| {
+            let file = || SequentialFile::new(Organization::Headed, 7, FileRules::default()).with_shortest(3);
+            let mut f = file();
+            f.open(path, OpenMode::Output);
+            f.write(b"ABC", None);
+            assert_eq!((f.write(b"CDEFGHIJ", None), f.write(b"CDEFGHI", None)), (*b"44", OK));
+            f.close();
+            f.open(path, OpenMode::Extend);
+            f.write(b"123456", None);
+            f.close();
+            let content = std::fs::read(path).unwrap();
+            assert_eq!((&content[54..62], content.len()), (&[0, 0, 0, 7, 0, 0, 0, 3][..], 128 + 8 + 12 + 8));
+            assert_eq!(&content[128..], b"\x40\x03ABC   \x40\x07CDEFGHI   \x40\x06123456");
+
+            f.open(path, OpenMode::Both);
+            let mut record = [0; 7];
+            assert_eq!((f.read(&mut record), &record), ((OK, 3), b"ABC    "));
+            assert_eq!((f.rewrite(b"ABCD"), f.read(&mut record).1), (*b"44", 7));
+            assert_eq!((f.rewrite(b"tuvwxyz"), f.read(&mut record), &record), (OK, (OK, 6), b"123456 "));
+            assert_eq!(f.read(&mut record), (AT_END, 0));
+            f.close();
+            assert_eq!(read_all(Organization::Headed, path, 8), ["00 ABC     ", "00 tuvwxyz ", "00 123456  "]);
+
+            // Neither fits: the records are longer, or it would have longer ones.
+            let of_size = |n| SequentialFile::new(Organization::Headed, n, FileRules::default());
+            assert_eq!((of_size(6).open(path, OpenMode::Input), of_size(8).open(path, OpenMode::Extend)), (DOES_NOT_FIT, DOES_NOT_FIT));
+            std::fs::write(path, "plain text").unwrap();
+            assert_eq!(file().open(path, OpenMode::Input), DOES_NOT_FIT);
+        });
+        with_file("headed-missing", |path| {
+            let mut f = SequentialFile::new(Organization::Headed, 7, FileRules::default()).optional(true);
+            assert_eq!((f.open(path, OpenMode::Both), f.read(&mut [0; 7]).0), (WAS_MISSING, AT_END));
+            f.close();
+            assert_eq!(std::fs::read(path).unwrap().len(), 128);
         });
     }
 

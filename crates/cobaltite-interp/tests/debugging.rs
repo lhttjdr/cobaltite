@@ -27,7 +27,7 @@ fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>,
 /// What it displays, and then what is wrong, if anything.
 fn outcome_with(source: &str, dialect: Dialect, debugging: bool, described: Option<&mut Described>) -> String {
     let mut out = Vec::new();
-    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), debugging, mcs: None, described };
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging, mcs: None, described, terminal: None };
     let programs = lowered(source, dialect).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
     let result = run_in(&programs, world);
     let mut text = String::from_utf8(out).unwrap();

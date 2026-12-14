@@ -433,12 +433,12 @@ impl<'a> Translator<'a> {
         let (mut divisors, mut with_functions) = (Vec::new(), Vec::new());
         all().for_each(|e| find_divisors(e, false, &mut divisors));
         all().for_each(|e| find_divisors(e, true, &mut with_functions));
-        if with_functions.len() > divisors.len() && self.ir.rules.is_exact {
+        if with_functions.len() > divisors.len() && self.ir.rules.is_exact() {
             // Those end the program, even with ON SIZE ERROR.
             return self.no(by_rule("a remainder by FUNCTION with ON SIZE ERROR", "arithmetic", "exact"));
         }
         let divisors = with_functions;
-        if (divisors.iter().any(|d| contains_division(d)) && !self.ir.rules.is_exact) || (!divisors.is_empty() && stores.len() > 1) {
+        if (divisors.iter().any(|d| contains_division(d)) && !self.ir.rules.is_exact()) || (!divisors.is_empty() && stores.len() > 1) {
             return unsupported(s);
         }
         let mut tests = Vec::new();

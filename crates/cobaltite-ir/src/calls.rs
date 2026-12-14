@@ -78,6 +78,14 @@ impl Lowerer<'_> {
             }
         }
         let Some(program) = program else { return unsupported(s) };
+        if let Operand::Text(number) = &program {
+            if self.call_for_screen(number, &arguments, s)? {
+                return Ok(());
+            }
+        }
+        if called.is_none() && failed.as_ref().and_then(misplaced).is_some() {
+            self.needs("run.on-exception-after-display", s)?;
+        }
         if let Some(phrase) = failed.as_ref().filter(|_| called.is_none() && !self.rules.display_has_exceptions).and_then(misplaced) {
             called = Some(part(&phrase, "nestedStatements")?);
             self.taken.push(phrase);
@@ -113,7 +121,7 @@ impl Lowerer<'_> {
 
 /// For IBM a DISPLAY does not have this phrase, so one after it belongs to the
 /// CALL. The grammar, which is for all dialects, gives it to the DISPLAY.
-fn misplaced(body: &Rc<Tree>) -> Option<Rc<Tree>> {
+pub(crate) fn misplaced(body: &Rc<Tree>) -> Option<Rc<Tree>> {
     let last = nodes(body).pop().filter(|n| n.is_node_named("statement"))?;
     last.child_named("displayStatement")?.child_named("notOnException")
 }

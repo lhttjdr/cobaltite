@@ -26,6 +26,12 @@ pub struct Options {
     pub utf8: bool,
 }
 
+/// What is not known of how programs are executed, in the dialect `name`.
+pub(crate) struct Unknown {
+    name: String,
+    keys: Vec<&'static str>,
+}
+
 /// More than any compiler allows.
 const MAX_MEMORY: u64 = 1 << 31;
 
@@ -36,6 +42,7 @@ pub(crate) struct Lowerer<'a> {
     pub outer: Outer<'a>,
     utf8: bool,
     pub rules: Rules,
+    unknown: &'a Unknown,
     outcomes: HashMap<*const Tree, &'a Outcome>,
     /// Where level 01 and 77 items start. Not for those of the LINKAGE SECTION
     /// which are not parameters.
@@ -87,6 +94,8 @@ pub(crate) struct Lowerer<'a> {
     pub current_report: Option<usize>,
     /// The sections and paragraphs, and what was added for reports.
     pub procedures: Vec<String>,
+    /// The entries of the SCREEN SECTION.
+    pub screens: Vec<crate::screens::Entry>,
     pub cursors: Vec<Cursor>,
     pub communications: Vec<Communication>,
     /// For each SQL statement.
@@ -97,8 +106,8 @@ pub(crate) struct Lowerer<'a> {
 /// Makes programs from those of the model: one for each, in the same order.
 pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
-    let rules = match options.rules.run.complete() {
-        Ok(rules) => rules,
+    let (rules, unknown) = match options.rules.run.for_programs() {
+        Ok((rules, keys)) => (rules, Unknown { name: options.rules.name.clone(), keys }),
         Err(missing) => {
             let what = match missing.as_slice() {
                 all if all.len() <= 3 => format!("there is no rule for {}", all.join(", ")),
@@ -117,7 +126,7 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
     for id in 0..model.programs.len() {
         let outer = model.programs[id].parent.and_then(|p| known[p].clone());
         let mut lowerer = None;
-        let lowered = program(model, id, options.utf8, rules, outer, &mut lowerer);
+        let lowered = program(model, id, options.utf8, (rules, &unknown), outer, &mut lowerer);
         known.push(lowerer.map(Rc::new));
         match lowered {
             Ok(p) => out.push(p),
@@ -152,7 +161,7 @@ fn program<'a>(
     model: &'a sem::Model,
     id: sem::ProgramId,
     utf8: bool,
-    rules: Rules,
+    (rules, unknown): (Rules, &'a Unknown),
     outer: Outer<'a>,
     lowerer: &mut Option<Lowerer<'a>>,
 ) -> std::result::Result<Program, Vec<Error>> {
@@ -178,6 +187,7 @@ fn program<'a>(
         by_mode: Vec::new(),
         utf8,
         rules,
+        unknown,
         outcomes: p.references.iter().map(|r| (Rc::as_ptr(&r.node), &r.outcome)).collect(),
         records: HashMap::new(),
         extents: HashMap::new(),
@@ -205,6 +215,7 @@ fn program<'a>(
         reports: Vec::new(),
         current_report: None,
         procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
+        screens: Vec::new(),
         cursors: Vec::new(),
         communications: Vec::new(),
         whenever: HashMap::new(),
@@ -235,6 +246,7 @@ fn program<'a>(
         l.fail(e);
         None
     }));
+    values.extend(l.describe_screens());
     l.describe_outer_files();
     l.declared_cursors(&p.node);
     crate::sql::whenever(&division, &mut Vec::new(), &mut l.whenever);
@@ -295,6 +307,15 @@ fn hidden(name: &str, address: usize, digits: u32) -> Place {
 }
 
 impl<'a> Lowerer<'a> {
+    /// An error if `key` is not known. To be asked where a program depends on
+    /// one of the rules which [`cobaltite_rules::Run::for_programs`] can leave open.
+    pub fn needs(&self, key: &str, node: &Tree) -> Result<()> {
+        match self.unknown.keys.contains(&key) {
+            true => error(node, format!("it is not known how {} executes this: there is no rule for {key}", self.unknown.name)),
+            false => Ok(()),
+        }
+    }
+
     pub fn fail(&mut self, e: Error) {
         if !self.errors.iter().any(|x| x.position == e.position && x.text == e.text) {
             self.errors.push(e);
@@ -347,7 +368,12 @@ impl<'a> Lowerer<'a> {
             None => self.register("RETURN-CODE"),
         };
         let uses = |p: &sem::Program| p.references.iter().any(|r| r.name == "SORT-RETURN" && r.outcome == Outcome::BuiltIn);
-        let is_in = |i: usize| std::iter::successors(Some(i), |&i| model.programs[i].parent).any(|i| i == self.id);
+        let id = self.id;
+        let is_in = |i: usize| std::iter::successors(Some(i), |&i| model.programs[i].parent).any(|i| i == id);
+        let is_alone = p.parent.is_none() && model.programs.iter().all(|x| x.parent != Some(self.id));
+        if uses(p) && !is_alone {
+            self.needs("run.sort.sort-return", &p.node).unwrap_or_else(|e| self.fail(e));
+        }
         let is_used = match self.rules.shares_sort_return {
             true => p.parent.is_none() && model.programs.iter().enumerate().any(|(i, p)| is_in(i) && uses(p)),
             false => uses(p),
@@ -616,11 +642,11 @@ impl<'a> Lowerer<'a> {
         let (kind, layout) = (self.kind(id)?, self.layout(id, &item.node)?);
         let literal = match (self.floating_literal(one), &*kind) {
             (Some(number), Kind::Floating(_)) => Operand::Number(number?, 1),
-            (Some(_), _) if !self.rules.is_exact => {
+            (Some(_), _) if self.rules.is_limited() => {
                 return error(&clause, "only COMP-1 and COMP-2 can have a floating-point literal as their VALUE");
             }
             (Some(_), _) => self.operand(one)?,
-            (None, Kind::Floating(_)) if !self.rules.is_exact => match self.literal(one)? {
+            (None, Kind::Floating(_)) if self.rules.is_limited() => match self.literal(one)? {
                 Operand::Number(n, _) if !n.is_zero() => {
                     return error(&clause, "COMP-1 and COMP-2 need a floating-point literal as their VALUE, such as 1.5E0");
                 }
@@ -842,9 +868,17 @@ impl<'a> Lowerer<'a> {
             Usage::Packed => Repr::Packed,
             Usage::Binary if self.rules.cuts_binaries => Repr::Binary,
             Usage::Binary => Repr::WholeBinary,
+            Usage::NativeBinary | Usage::CompX if self.rules.wraps_binaries => Repr::Wrapped { is_little: item.usage == Usage::NativeBinary },
             Usage::NativeBinary => Repr::Native,
             _ => return no(format!("has USAGE {:?}", item.usage)),
         };
+        // PIC X(2) COMP-X is a number with 2 bytes.
+        if let (Repr::Wrapped { .. }, Category::Alphanumeric) = (repr, picture.category) {
+            return match picture.positions {
+                n @ 1..=8 => Ok(Kind::Number(Number { repr, digits: Number::digits_of_bytes(n as usize), scale: 0, signed: false })),
+                n => no(format!("is a binary number of {n} bytes")),
+            };
+        }
         self.kind_by_picture(picture, repr, item.blank_when_zero, item.justified).or_else(no)
     }
 
