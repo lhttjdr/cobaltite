@@ -66,6 +66,9 @@ const W: &str = "WORKING-STORAGE SECTION.\n01 X PIC X(5).\n01 N PIC 9(8).\n01 G.
 #[test]
 fn accept() {
     check("accept = ['one', 'and two']", W, ". ACCEPT X. DISPLAY X. ACCEPT X. DISPLAY X.", "one  \nand t\n");
+    // Nobody has to make it go on.
+    check("accept = ['one']", W, ". STOP 'A'. ACCEPT X. DISPLAY X.", "A\none  \n");
+    check("", W, ". STOP 'A'.", "A\n");
     check("accept = 'standard-input'", W, ". ACCEPT X. DISPLAY X.", "typed\n");
     fails("", W, ". ACCEPT X.", "there is no `accept` in the description of the input");
     fails("accept = ['a']", W, ". ACCEPT X. ACCEPT X.", "the description of the input has 1 values for ACCEPT, but this is another one");

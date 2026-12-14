@@ -261,6 +261,37 @@ with all its digits, where cobc 3.2 loses the first one. Invalid arguments such 
 both, where cobc gives zero. `RANDOM` has numbers of its own, and `WHEN-COMPILED` is
 when the program was started.
 
+An edited picture can have `P` after all of its digits, as in `ZZZPP`, or before them if they are only
+`9`. Others are refused, such as `VPPZZ`, of which cobc 3.2 makes something odd. For a number which is too
+large for such an item there is a size error, which cobc finds only if it has as many digits
+more as there are `P`.
+
+`NUMVAL-C` takes the currency sign of its second argument, or else the one of the program.
+Letters of it have to be in the same case. cobc 3.2 gets a number from most texts which do not
+have the right form, for which `cobaltite run` ends with an error, and its `TEST-NUMVAL-C` only
+knows the first character of the sign. Neither is followed.
+
+For GnuCOBOL a power with an integer exponent has all its digits, others have 96, and
+`2 ** 3 ** 2` is 2 ** 9. For IBM it is 8 ** 2, and an exponent with decimals makes the whole
+expression one in floating point, with the result nearest to the exact one. Otherwise
+the result has all digits before some are cut off, as the Programming Guide says. An exponent with a
+division or `**` in it is refused there. If there is no result, such as for
+`0 ** 0` or `(-3) ** 0.5`, there is a size error; without `ON SIZE ERROR` it goes on as the manual
+of IBM says, but without its message, and as with cobc 3.2. A condition with one ends the program
+for GnuCOBOL. cobc 3.2 computes `3 ** -1` as 9 if both are literals, which is not followed.
+
+An edited number which is moved to a number is the one which was edited. It has to have the
+form of its picture, otherwise the program ends with an error, where cobc 3.2 takes the digits it finds.
+It also loses the sign of `DB`, which is not followed.
+
+`INSPECT` of a number with a sign sees only its digits, and the sign stays as it is. They can only be
+replaced by other digits. In the phrases of `INSPECT` a number with a sign is refused for GnuCOBOL,
+which finds its bytes as they are stored.
+
+`STOP` with a literal shows it, and waits for a line of the standard input. At its end the program goes on
+at once, as with cobc 3.2, and so it does with a [description of the input](input.md) which does not
+have `accept = "standard-input"`.
+
 An `EXTERNAL` file is the same for all programs which have it. Each sets its own
 `FILE STATUS`, and executes its own declaratives. `CANCEL` closes such files with cobc
 3.2, as does the end of an `INITIAL` program; by the manual of IBM it only closes the others.
@@ -302,9 +333,9 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 
 | | State |
 | --- | --- |
-| `MOVE`, `INITIALIZE`, `SET` | ✔ |
+| `MOVE`, `INITIALIZE`, `SET` | ✔ `INITIALIZE REPLACING` with an item after `BY` not for a group with `OCCURS DEPENDING ON` |
 | `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED`, `ON SIZE ERROR` | ✔ |
-| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `GOBACK` | ✔ |
+| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `STOP` with a literal, `GOBACK` | ✔ |
 | `CORRESPONDING` for `MOVE`, `ADD` and `SUBTRACT` | ✔ not if one of the items has a name which is there more than once, nor if one of the moves is not permitted |
 | `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. Sections from 50 are as at first each time control comes from a section with another number, for IBM but not for GnuCOBOL |
 | `STRING`, `UNSTRING`, `INSPECT` | ✔ |
@@ -364,7 +395,7 @@ is refused with the name of the rule, such as `run.arithmetic = "exact"`: see
 
 | | State |
 | --- | --- |
-| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ✔ |
+| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ not `MOVE` of an edited item to a number, nor `INITIALIZE REPLACING`, and exponents only as integer literals from 1 to 100, for IBM also from -100 to -1 |
 | `CORRESPONDING` | ◐ `ADD` and `SUBTRACT` with `ON SIZE ERROR` only for a single pair of items |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY` | ✔ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables | ✔ |
@@ -377,7 +408,7 @@ is refused with the name of the rule, such as `run.arithmetic = "exact"`: see
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | `ALTER`, `CLOSE` with more than the name of the file, declaratives, `OPTIONAL` files, switches, `CLASS`, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA`, `LINAGE`, `RECORD CONTAINS` with another length than the records have, the communication module | ✘ |
-| `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE` |
+| `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ `INSPECT` not with numbers which have a sign; for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE` |
 | `ABS`, `BYTE-LENGTH`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DAY-OF-INTEGER`, `FACTORIAL`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SUM`, `TRIM`, `UPPER-CASE` | ◐ `ORD` only of a single character, and no part of `TRIM` |
 | Other intrinsic functions, the subscript `ALL` | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole | ◐ only if the item has no sign |

@@ -188,7 +188,7 @@ fn fitted(value: i128, scale: i32, form: Form) -> Result<Decimal, Fault> {
     limited(value.into(), scale, form)
 }
 
-fn limited(value: BigInt, scale: i32, form: Form) -> Result<Decimal, Fault> {
+pub(crate) fn limited(value: BigInt, scale: i32, form: Form) -> Result<Decimal, Fault> {
     let (value, scale) = match scale - form.decimals as i32 {
         drop if drop > 0 => (shifted(value, -drop), form.decimals as i32),
         _ => (value, scale),

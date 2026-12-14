@@ -64,6 +64,11 @@ pub enum Fault {
     TooLarge,
     /// A number is too large for floating point.
     OutOfRange,
+    /// A negative number to the power of one which is not an integer, or zero
+    /// to the power of zero.
+    NoPower,
+    /// A power which has so many digits that it is not computed.
+    LargePower,
 }
 
 impl fmt::Display for Fault {
@@ -72,6 +77,8 @@ impl fmt::Display for Fault {
             Fault::NotNumeric => write!(f, "this is not a valid number"),
             Fault::DivisionByZero => write!(f, "division by zero"),
             Fault::OutOfRange => write!(f, "a number is too large for COMP-1 or COMP-2"),
+            Fault::NoPower => write!(f, "this power has no value"),
+            Fault::LargePower => write!(f, "not supported: a power with so many digits, or such a large exponent"),
             Fault::TooLarge => write!(f, "an intermediate result has more than {MAX_DIGITS} digits"),
         }
     }

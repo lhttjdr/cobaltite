@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{move_to, Repr};
-use cobaltite_semantics::{Category, ItemId, Usage};
+use cobaltite_semantics::{self as sem, Category, ItemId, Usage};
 
 use crate::lower::{source_of, zero_or_space, Lowerer};
 use crate::statements::{check_move, part};
@@ -12,6 +12,9 @@ use crate::syntax::{error, nodes, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
+
+/// INITIALIZE makes no more than so many of them.
+const MOST_MOVES: usize = 100_000;
 
 /// Which categories INITIALIZE REPLACING is for, and what their items get.
 type Replacing = Vec<(String, Operand, Rc<Tree>)>;
@@ -38,19 +41,20 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The same for INSPECT, which does not look at signs.
+    /// The same for INSPECT, which does not look at signs. For GnuCOBOL that is
+    /// so only for the item itself: it finds the bytes of others as they are.
     fn inspected(&self, node: &Rc<Tree>) -> Result<Operand> {
         let operand = self.characters(node)?;
         match &operand {
-            Operand::Item(Place { name, kind, .. }) if matches!(&**kind, Kind::Number(n) if n.signed) => {
-                error(node, format!("not supported: INSPECT with {name}, which has a sign"))
+            Operand::Item(Place { name, kind, .. }) if self.rules.is_exact && is_signed(kind) => {
+                error(node, format!("not supported: {name} in a phrase of INSPECT, as it has a sign"))
             }
             _ => Ok(operand),
         }
     }
 
     fn inspected_item(&self, node: &Rc<Tree>) -> Result<Place> {
-        match self.inspected(node)? {
+        match self.characters(node)? {
             Operand::Item(p) => Ok(p),
             _ => unsupported(node),
         }
@@ -81,11 +85,7 @@ impl Lowerer<'_> {
                     let mut all = Replacing::new();
                     for e in n.children_named("entry") {
                         let [category, node] = nodes(&e).try_into().or_else(|_| unsupported(&e))?;
-                        let value = self.operand(&node)?;
-                        if matches!(value, Operand::Item(_)) {
-                            return unsupported(&e);
-                        }
-                        all.push((upper(&category), value, node));
+                        all.push((upper(&category), self.operand(&node)?, node));
                     }
                     replacing = Some(all);
                 }
@@ -104,12 +104,69 @@ impl Lowerer<'_> {
                 place.part.is_none() && item.renames.is_none() && item.usage != Usage::Index
             });
             let Some(item) = item else { return unsupported(&t) };
+            if replacing.iter().flatten().any(|r| matches!(r.1, Operand::Item(_))) {
+                self.initialize_by_moves(&place, item, replacing.as_deref().unwrap_or_default(), s)?;
+                continue;
+            }
             let pieces = owner.initial(item, &replacing)?;
             if !pieces.is_empty() {
                 self.add(Operation::Fill { to: place, pieces }, s);
             }
         }
         Ok(())
+    }
+
+    /// With items after BY: a MOVE for each elementary item, as their values
+    /// are only known then.
+    fn initialize_by_moves(&mut self, place: &Place, item: ItemId, replacing: &[(String, Operand, Rc<Tree>)], s: &Rc<Tree>) -> Result<()> {
+        if place.cut.is_some() {
+            return error(s, format!("not supported: INITIALIZE with an item after BY for {}, which is of variable length", place.name));
+        }
+        let mut all = Vec::new();
+        self.owner(place).elementary(item, 0, &mut all)?;
+        for (offset, id) in all {
+            let owner = self.owner(place);
+            let (item, kind) = (&owner.program.items[id], owner.kind_of(id)?);
+            let category = category(item, &kind);
+            let Some((_, value, node)) = replacing.iter().find(|r| r.0 == category) else { continue };
+            let to = Place {
+                name: item.name.clone().unwrap_or_else(|| "FILLER".into()),
+                address: place.address + offset,
+                size: owner.layout(id, &item.node)?.size as usize,
+                kind: kind.into(),
+                item: Some(id),
+                ..place.clone()
+            };
+            self.move_to(value.clone(), vec![(to, node.clone())], s)?;
+        }
+        Ok(())
+    }
+
+    /// The items of one occurrence which INITIALIZE sets, and where they are.
+    fn elementary(&self, id: ItemId, at: usize, out: &mut Vec<(usize, ItemId)>) -> Result<()> {
+        let item = &self.program.items[id];
+        if !item.is_group() {
+            if out.len() >= MOST_MOVES {
+                return error(&item.node, format!("not supported: INITIALIZE of more than {MOST_MOVES} items with an item after BY"));
+            }
+            out.push((at, id));
+            return Ok(());
+        }
+        let start = self.layout(id, &item.node)?.offset;
+        for &c in item.children.iter().filter(|&&c| self.is_initialized(c)) {
+            let l = self.layout(c, &self.program.items[c].node)?;
+            for n in 0..l.occurrences {
+                self.elementary(c, at + (l.offset - start + n * l.size) as usize, out)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether INITIALIZE of a group is also for this item in it.
+    fn is_initialized(&self, id: ItemId) -> bool {
+        let item = &self.program.items[id];
+        let is_unnamed = item.name.is_none() && !item.is_group();
+        item.redefines.is_none() && item.usage != Usage::Index && !is_unnamed
     }
 
     /// What one occurrence of an item gets.
@@ -122,14 +179,7 @@ impl Lowerer<'_> {
             let value = match replacing {
                 None => Operand::Figurative(zero_or_space(&kind).clone()),
                 Some(all) => {
-                    let is_alphabetic = item.picture.as_ref().is_some_and(|p| p.category == Category::Alphabetic);
-                    let category = match &kind {
-                        Kind::Number(_) | Kind::Floating(_) => "NUMERIC",
-                        Kind::Edited(e) if e.is_numeric => "NUMERIC-EDITED",
-                        Kind::Edited(_) => "ALPHANUMERIC-EDITED",
-                        _ if is_alphabetic => "ALPHABETIC",
-                        _ => "ALPHANUMERIC",
-                    };
+                    let category = category(item, &kind);
                     let Some((_, value, node)) = all.iter().find(|r| r.0 == category) else { return Ok(out) };
                     check_move(value, item.name.as_deref().unwrap_or("FILLER"), &kind, node)?;
                     value.clone()
@@ -144,8 +194,7 @@ impl Lowerer<'_> {
         }
         for &c in &item.children {
             let child = &self.program.items[c];
-            let is_unnamed = child.name.is_none() && !child.is_group();
-            if child.redefines.is_some() || child.usage == Usage::Index || is_unnamed {
+            if !self.is_initialized(c) {
                 continue;
             }
             let pieces = self.initial(c, replacing)?;
@@ -359,12 +408,33 @@ impl Lowerer<'_> {
     }
 }
 
+/// The name which REPLACING has for it.
+fn category(item: &sem::DataItem, kind: &Kind) -> &'static str {
+    let is_alphabetic = item.picture.as_ref().is_some_and(|p| p.category == Category::Alphabetic);
+    match kind {
+        Kind::Number(_) | Kind::Floating(_) => "NUMERIC",
+        Kind::Edited(e) if e.is_numeric => "NUMERIC-EDITED",
+        Kind::Edited(_) => "ALPHANUMERIC-EDITED",
+        _ if is_alphabetic => "ALPHABETIC",
+        _ => "ALPHANUMERIC",
+    }
+}
+
+fn is_signed(kind: &Kind) -> bool {
+    matches!(kind, Kind::Number(n) if n.signed)
+}
+
 /// `by` can be a figurative constant for any number of characters. Others are
 /// one character.
 fn same_size(a: &Operand, by: &Operand, node: &Tree) -> Result<()> {
     let size = |o: &Operand| match o {
         // Otherwise it is known when the program runs.
-        Operand::Item(p) => Some(p.size).filter(|_| p.part.is_none() && p.cut.is_none()),
+        Operand::Item(p) if p.part.is_some() || p.cut.is_some() => None,
+        Operand::Item(p) => match &*p.kind {
+            // Without its sign.
+            Kind::Number(n) => Some(n.digits as usize),
+            _ => Some(p.size),
+        },
         Operand::Function(_) => None,
         Operand::Text(t) => Some(t.len()),
         _ => Some(1),

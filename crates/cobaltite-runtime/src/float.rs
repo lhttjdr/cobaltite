@@ -134,6 +134,22 @@ impl Arithmetic for Float {
         }
     }
 
+    /// As the functions: the nearest one to the exact result.
+    fn raised(&self, exponent: &Self, _: Form) -> Result<Self, Fault> {
+        let (base, power) = (self.exact(), exponent.exact().without_zeros());
+        if self.fraction == 0 {
+            return if exponent.fraction < 0 { Err(Fault::DivisionByZero) } else { Ok(Float::ZERO) };
+        }
+        let (is_negative, is_integer) = (self.fraction < 0, power.parts().1 == 0);
+        if is_negative && !is_integer {
+            return Err(Fault::NoPower);
+        }
+        let result = elementary::raise((&base.parts().0.abs(), base.parts().1), power.parts()).ok_or(Fault::TooLarge)?;
+        let result = Float::nearest(&Exact::new(result.0, result.1), LONG)?;
+        let is_odd = !(power.parts().0 % 2u8).is_zero();
+        Ok(if is_negative && is_odd { result.opposite() } else { result })
+    }
+
     fn opposite(&self) -> Self {
         Float { fraction: -self.fraction, ..*self }
     }

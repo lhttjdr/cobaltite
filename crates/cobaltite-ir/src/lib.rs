@@ -230,6 +230,8 @@ pub enum Operation {
     /// Goes to the standard input for a line, or gets the date or time.
     Accept { to: Place, from: Input },
     Display { items: Vec<Operand>, newline: bool, to_errors: bool },
+    /// STOP with a literal: displays it, and waits for the operator.
+    Pause { text: Operand },
     /// Sets one of the switches, which all programs share.
     Switch { number: u8, on: bool },
     /// INITIALIZE: puts constant bytes at these offsets.
@@ -485,7 +487,8 @@ pub struct NumberCall {
     /// The arguments of the others.
     pub numbers: Vec<Given<Expression>>,
     /// The same for `PlaceOfMaximum` and `PlaceOfMinimum` if they are not
-    /// numbers.
+    /// numbers. For `Numval` and `NumvalError`, the currency sign if there can
+    /// be one.
     pub texts: Vec<Given<Operand>>,
     /// The digits it can have, for the precision of what is computed with it.
     pub form: Form,
@@ -496,8 +499,8 @@ pub enum NumberFunction {
     /// In bytes.
     Length,
     Ord,
-    Numval { with_currency: bool },
-    NumvalError { with_currency: bool },
+    Numval,
+    NumvalError,
     /// With an exponent.
     NumvalFloat,
     NumvalFloatError,
@@ -696,6 +699,10 @@ impl Expression {
             Expression::Item(p) => p.is_float(),
             Expression::Function(f) => f.is_float(),
             Expression::Negate(e) => e.is_float(),
+            // Also with decimals in an exponent.
+            Expression::Binary { operator: Operator::Power, left, right, .. } => {
+                left.is_float() || right.is_float() || operands::decimals(right) > 0
+            }
             Expression::Binary { left, right, .. } => left.is_float() || right.is_float(),
         }
     }
@@ -707,6 +714,8 @@ pub enum Operator {
     Subtract,
     Multiply,
     Divide,
+    /// Only what repeated multiplication does not do.
+    Power,
 }
 
 #[derive(Clone, Debug)]

@@ -25,6 +25,20 @@ fn constant(o: &Operand, size: usize) -> Option<Vec<u8>> {
     }
 }
 
+/// The items of which INSPECT uses the characters.
+fn inspected(o: &Operation) -> Vec<&Place> {
+    fn of_phrase(p: &Phrase) -> impl Iterator<Item = &Operand> {
+        p.pattern.iter().chain(&p.region.before).chain(&p.region.after)
+    }
+    let (item, operands): (_, Vec<&Operand>) = match o {
+        Operation::Tally { item, phrases } => (item, phrases.iter().flat_map(|(p, _)| of_phrase(p)).collect()),
+        Operation::Replace { item, phrases } => (item, phrases.iter().flat_map(|(p, by)| of_phrase(p).chain([by])).collect()),
+        Operation::Convert { item, from, to, region } => (item, [from, to].into_iter().chain(&region.before).chain(&region.after).collect()),
+        _ => return Vec::new(),
+    };
+    std::iter::once(item).chain(operands.into_iter().filter_map(|o| if let Operand::Item(p) = o { Some(p) } else { None })).collect()
+}
+
 /// A constant without spaces is found in a text also if that is without those
 /// at its end.
 fn has_no_space(o: &Operand) -> bool {
@@ -321,6 +335,9 @@ impl Translator<'_> {
 
     pub fn inspect(&mut self, s: &Rc<Tree>) -> Result<()> {
         for o in self.operations(s) {
+            if let Some(p) = inspected(o).into_iter().find(|p| matches!(&*p.kind, Kind::Number(n) if n.signed)) {
+                return self.no(format!("INSPECT with {}, which has a sign", p.name));
+            }
             match o {
                 Operation::Tally { item, phrases } => self.tally(item, phrases)?,
                 Operation::Replace { item, phrases } => self.replace(item, phrases)?,

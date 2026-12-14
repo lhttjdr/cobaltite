@@ -123,7 +123,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
-    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], described, started, random, sql: Default::default(), mcs, terminals: HashMap::new() };
+    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), mcs, terminals: HashMap::new() };
     m.set_switches(switches);
     m.started = m.time_now().ok();
     m.load(0).map_err(|p| p.at(0, &Position::default()))?;
@@ -207,6 +207,10 @@ struct Machine<'a> {
     started: Option<Now>,
     /// What FUNCTION RANDOM goes on from.
     random: Cell<u64>,
+    /// Whether the statement which computes something has ON SIZE ERROR.
+    is_checked: Cell<bool>,
+    /// Whether it had zero to the power of zero, for GnuCOBOL.
+    zero_power: Cell<bool>,
     sql: sql::Session,
     mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
     /// The terminal of a CD for input and output, by the program and which of its
@@ -621,6 +625,7 @@ impl<'a> Machine<'a> {
                 out.write_all(&text)?;
             }
             Operation::Switch { number, on } => self.switches[*number as usize] = Some(*on),
+            Operation::Pause { text } => self.pause(text)?,
             Operation::Accept { to, from } => self.accept(to, *from)?,
             Operation::Fill { to, pieces } => {
                 let range = self.range(to)?;
@@ -721,9 +726,16 @@ impl<'a> Machine<'a> {
 
     /// With `checked`, a problem with the result is a size error.
     fn arithmetic<T>(&mut self, checked: bool, f: impl FnOnce(&Self) -> Result1<T>) -> Result1<Option<T>> {
-        match f(self) {
+        self.is_checked.set(checked);
+        let result = f(self);
+        self.is_checked.set(false);
+        // It still has a value.
+        if self.zero_power.take() && checked {
+            self.outcome = Outcome::Failed;
+        }
+        match result {
             Ok(x) => Ok(Some(x)),
-            Err(Problem::Fault(Fault::DivisionByZero | Fault::TooLarge))
+            Err(Problem::Fault(Fault::DivisionByZero | Fault::TooLarge | Fault::NoPower))
                 if checked || self.rules().ignores_division_by_zero =>
             {
                 self.outcome = Outcome::Failed;
@@ -888,9 +900,25 @@ impl<'a> Machine<'a> {
                     Operator::Subtract => a.sum(&b.opposite(), *form)?,
                     Operator::Multiply => a.product(&b, *form)?,
                     Operator::Divide => a.quotient(&b, *form)?,
+                    Operator::Power => self.raised(&a, &b, *form)?,
                 }
             }
         })
+    }
+
+    /// `base ** exponent`. What IBM has without ON SIZE ERROR if there is no
+    /// result: see "SIZE ERROR phrases" in the Language Reference.
+    fn raised<N: Arithmetic>(&self, base: &N, exponent: &N, form: Form) -> Result1<N> {
+        let (zero, is_exact) = (N::from(Decimal::ZERO), self.rules().is_exact);
+        let has_none = !is_exact && self.is_checked.get();
+        if base.order(&zero).is_eq() && exponent.order(&zero).is_eq() {
+            self.zero_power.set(is_exact);
+            return if has_none { Err(Fault::NoPower.into()) } else { Ok(Decimal::new(1, 0).into()) };
+        }
+        match base.raised(exponent, form) {
+            Err(Fault::NoPower) if !is_exact && !has_none => Ok(base.opposite().raised(exponent, form)?),
+            result => Ok(result?),
+        }
     }
 
     fn order(&self, a: &Expression, b: &Expression) -> Result1<std::cmp::Ordering> {

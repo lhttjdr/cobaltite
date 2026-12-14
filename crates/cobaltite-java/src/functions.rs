@@ -95,16 +95,16 @@ impl Translator<'_> {
         // Only the sum around it may wrap around.
         let wraps = std::mem::take(&mut self.wraps);
         let number = match &call.text {
-            Some(text) => self.number_of_text(call.function, text),
+            Some(text) => self.number_of_text(call, text),
             None => self.number_of_numbers(call),
         };
         self.wraps = wraps;
         number
     }
 
-    fn number_of_text(&mut self, function: NumberFunction, text: &Operand) -> Result<Num> {
+    fn number_of_text(&mut self, call: &NumberCall, text: &Operand) -> Result<Num> {
         let text = self.characters(text, 1)?;
-        Ok(match function {
+        Ok(match call.function {
             NumberFunction::Length if text.varies => {
                 Num::new(format!("{}.length()", text.full), PRIMARY, Type::Int, text.size as u128, 0, false)
             }
@@ -113,13 +113,21 @@ impl Translator<'_> {
                 return self.no("FUNCTION ORD of something which is not always one character");
             }
             NumberFunction::Ord => Num::new(format!("{}.charAt(0) + 1", text.full), ADDITIVE, Type::Int, 256, 0, false),
-            NumberFunction::Numval { with_currency } => {
-                let method = if with_currency { "numvalC" } else { "numval" };
+            NumberFunction::Numval => {
+                let code = match &call.texts[..] {
+                    [Given::One(sign)] => {
+                        let sign = self.characters(sign, 1)?;
+                        // By the rules of IBM spaces around it are an error.
+                        let sign = if self.ir.rules.is_exact { format!("{}.trim()", sign.code) } else { sign.full };
+                        format!("Cobol.numvalC({}, {sign})", text.code)
+                    }
+                    _ => format!("Cobol.numval({})", text.code),
+                };
                 // It has at most 18 digits, and all of them can be decimals.
                 let max = power(text.size.min(18) as u32 + 18);
-                Num::new(format!("Cobol.{method}({})", text.code), PRIMARY, Type::Big, max, 18, true)
+                Num::new(code, PRIMARY, Type::Big, max, 18, true)
             }
-            NumberFunction::NumvalError { .. } => return self.no("FUNCTION TEST-NUMVAL"),
+            NumberFunction::NumvalError => return self.no("FUNCTION TEST-NUMVAL"),
             NumberFunction::NumvalFloat => return self.no("FUNCTION NUMVAL-F"),
             NumberFunction::NumvalFloatError => return self.no("FUNCTION TEST-NUMVAL-F"),
             NumberFunction::StoredLength => return self.no("FUNCTION STORED-CHAR-LENGTH"),

@@ -239,6 +239,7 @@ impl<'a> Translator<'a> {
             "callStatement" => return self.call_program(s),
             "cancelStatement" => self.cancel(s)?,
             "gobackStatement" if self.is_called() => return Ok(self.go_back()),
+            "stopStatement" if matches!(self.operations(s).first(), Some(Operation::Pause { .. })) => return self.no("STOP with a literal"),
             "stopStatement" | "gobackStatement" => {
                 let is_last = self.units[self.method.unit].is_last && !self.is_called();
                 self.method.line(if is_last { "return;" } else { "throw new Cobol.StopRun();" });

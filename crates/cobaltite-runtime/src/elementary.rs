@@ -159,22 +159,38 @@ pub(crate) fn pi_digits() -> (BigInt, i32) {
     finished(decimal(pi()), WORKING as i64).expect("is a small number")
 }
 
+/// 10^n times e to the power of what is left.
+fn scaled(n: BigInt, rest: BigInt) -> Option<(BigInt, i32)> {
+    let n = n.to_i64().filter(|n| *n <= MOST)?;
+    // Too small to tell from zero.
+    if n < -MOST { Some((BigInt::ZERO, 0)) } else { finished(decimal(&exponential(&rest)), WORKING as i64 - n) }
+}
+
+fn power_of_e(x: &BigInt) -> Option<(BigInt, i32)> {
+    let n: BigInt = (over(x, ln10()) + unit() / 2 * x.signum()) / unit();
+    let rest = x - &n * ln10();
+    scaled(n, rest)
+}
+
+/// Of a positive number: that of its digits, and the power of 10.
+fn natural(value: &BigInt, scale: i32) -> BigInt {
+    let exponent = digits(value) as i64 - 1 - scale as i64;
+    let near = fixed(value, digits(value) as i32 - 1);
+    logarithm(&near) + ln10() * exponent
+}
+
+/// A positive number to the power of another one, both as a value and its
+/// scale. `None` if it is much too large.
+pub(crate) fn raise(base: (&BigInt, i32), exponent: (&BigInt, i32)) -> Option<(BigInt, i32)> {
+    let product = natural(base.0, base.1) * exponent.0;
+    let ten = big_power(exponent.1.unsigned_abs());
+    power_of_e(&if exponent.1 < 0 { product * ten } else { product / ten })
+}
+
 /// `value / 10^scale`, and so is the result. `None` if there is none, or if it
 /// is much too large.
 pub(crate) fn apply(function: Elementary, value: &BigInt, scale: i32) -> Option<(BigInt, i32)> {
     let x = fixed(value, scale);
-    // 10^n times what is left.
-    let power = |n: BigInt, rest: BigInt| {
-        let n = n.to_i64().filter(|n| *n <= MOST)?;
-        // Too small to tell from zero.
-        if n < -MOST { Some((BigInt::ZERO, 0)) } else { finished(decimal(&exponential(&rest)), WORKING as i64 - n) }
-    };
-    // Of a positive number: that of its digits, and the power of 10.
-    let natural = || {
-        let exponent = digits(value) as i64 - 1 - scale as i64;
-        let near = fixed(value, digits(value) as i32 - 1);
-        logarithm(&near) + ln10() * exponent
-    };
     let result = match function {
         Elementary::SquareRoot if value.is_negative() => return None,
         Elementary::SquareRoot => {
@@ -183,19 +199,15 @@ pub(crate) fn apply(function: Elementary, value: &BigInt, scale: i32) -> Option<
             let exact = crate::decimal::rescaled(value, scale, even as i32, false);
             return finished((exact * big_power(2 * WORKING)).sqrt(), (WORKING + even / 2) as i64);
         }
-        Elementary::Exponential => {
-            let n: BigInt = (over(&x, ln10()) + unit() / 2 * x.signum()) / unit();
-            let rest = &x - &n * ln10();
-            return power(n, rest);
-        }
+        Elementary::Exponential => return power_of_e(&x),
         Elementary::PowerOfTen => {
             let n: BigInt = (&x + unit() / 2 * x.signum()) / unit();
             let rest = times(&(&x - &n * unit()), ln10());
-            return power(n, rest);
+            return scaled(n, rest);
         }
         Elementary::Logarithm | Elementary::DecimalLogarithm if !value.is_positive() => return None,
-        Elementary::Logarithm => natural(),
-        Elementary::DecimalLogarithm => over(&natural(), ln10()),
+        Elementary::Logarithm => natural(value, scale),
+        Elementary::DecimalLogarithm => over(&natural(value, scale), ln10()),
         Elementary::Sine | Elementary::Cosine | Elementary::Tangent => {
             let angle = &x % (pi() * 2);
             match function {

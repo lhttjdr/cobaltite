@@ -228,7 +228,8 @@ impl Machine<'_> {
     }
 
     pub(crate) fn number_function<N: Arithmetic>(&self, call: &NumberCall) -> Result1<N> {
-        if !call.texts.is_empty() {
+        let is_place = matches!(call.function, NumberFunction::PlaceOfMaximum | NumberFunction::PlaceOfMinimum);
+        if is_place && !call.texts.is_empty() {
             let order = if call.function == NumberFunction::PlaceOfMaximum { Ordering::Greater } else { Ordering::Less };
             let texts = self.texts(&call.texts, |a| self.characters(a, 1))?;
             return Ok(N::from(Decimal::new(self.place_of_text(&texts, order)? as i128 + 1, 0)));
@@ -269,14 +270,14 @@ impl Machine<'_> {
                 let order = self.collation().filter(|_| self.rules().numbers_by_collation);
                 of(order.map_or(one, |o| o.position(one)) as i128 + 1)
             }
-            NumberFunction::Numval { with_currency } => {
+            NumberFunction::Numval => {
                 let text = text()?;
-                let number = functions::numval(&text, with_currency).ok_or_else(|| {
+                let number = functions::numval(&text, self.currency_sign(call)?.as_deref()).ok_or_else(|| {
                     Problem::Text(format!("NUMVAL cannot get a number from {:?}", String::from_utf8_lossy(&text)))
                 })?;
                 number.into()
             }
-            NumberFunction::NumvalError { with_currency } => of(functions::numval_error(&text()?, with_currency) as i128),
+            NumberFunction::NumvalError => of(functions::numval_error(&text()?, self.currency_sign(call)?.as_deref()) as i128),
             NumberFunction::NumvalFloat => {
                 let text = text()?;
                 let cannot = || Problem::Text(format!("NUMVAL-F cannot get a number from {:?}", String::from_utf8_lossy(&text)));
@@ -372,6 +373,20 @@ impl Machine<'_> {
         })
     }
 
+    /// That of NUMVAL-C and TEST-NUMVAL-C. Nothing stands for none at all.
+    fn currency_sign(&self, call: &NumberCall) -> Result1<Option<Vec<u8>>> {
+        let Some(sign) = self.texts(&call.texts, |a| self.characters(a, 1))?.pop() else { return Ok(None) };
+        // GnuCOBOL does not care for spaces around it.
+        let start = if self.rules().is_exact { sign.iter().position(|b| *b != b' ').unwrap_or(sign.len()) } else { 0 };
+        let end = if self.rules().is_exact { sign.iter().rposition(|b| *b != b' ').map_or(start, |i| i + 1) } else { sign.len() };
+        let sign = &sign[start..end];
+        let is_wrong = |b: &u8| b.is_ascii_digit() || b"+-.,".contains(b);
+        if sign.first() == Some(&b' ') || sign.last() == Some(&b' ') || sign.iter().any(is_wrong) {
+            return Err(Problem::Text(format!("{:?} cannot be a currency sign", String::from_utf8_lossy(sign))));
+        }
+        Ok(Some(sign.to_vec()))
+    }
+
     /// How many digits NUMVAL-F can take.
     fn digits_of_numval(&self) -> usize {
         if self.rules().is_exact { 38 } else { 18 }
@@ -409,6 +424,19 @@ impl Machine<'_> {
                 return Ok(());
             }
         }
+    }
+
+    /// STOP with a literal. A line, also an empty one, makes the program go on,
+    /// and so does the end of the input.
+    pub(crate) fn pause(&mut self, text: &Operand) -> Result1<()> {
+        let mut text = self.displayed(text)?;
+        text.push(b'\n');
+        self.out.write_all(&text)?;
+        self.out.flush()?;
+        if self.has_operator() {
+            self.input.read_until(b'\n', &mut Vec::new())?;
+        }
+        Ok(())
     }
 
     pub(crate) fn accept(&mut self, to: &Place, from: Input) -> Result1<()> {

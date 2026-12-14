@@ -93,6 +93,34 @@ fn abbreviated_conditions() {
     test("N IS POSITIVE AND NOT I IS ZERO", 5, true);
 }
 
+/// Words of the statement itself, which go on on the next line.
+#[test]
+fn continued_words() {
+    let lines = [
+        " IDENTIFICATION DIVISION.", " PROGRAM-ID. T.", " DATA DIVISION.", " WORKING-STORAGE SECTION.", " 01 N PIC 9 VALUE 0.",
+        "  88 N-IS-TWO VALUE 2.", " PROCEDURE DIVISION.", "     COMPUTE N ROUN", "-            DE", "-        D = 3 / 2.",
+        "     IF N > 1 AN", "-    D N-IS-TWO AND NO", "-    T N = 5 O", "-        R N = 7 DISPLAY N.",
+    ];
+    let source: String = lines.iter().map(|l| format!("      {l}\n")).collect();
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(&source);
+    assert!(results.valid, "{:?}", results.errors);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
+    let options = cobaltite_ir::Options { rules: cobaltite_semantics::Rules::of(Default::default()), utf8: true };
+    let mut out = Vec::new();
+    run(&cobaltite_ir::lower(&model, options).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(out, b"2\n");
+}
+
+#[test]
+fn scaled_edited_items() {
+    let data = "01 A PIC ZZZPP VALUE ZERO.\n01 B PIC -ZZPP.\n01 C PIC ++++PP.\n01 D PIC PP99B9.";
+    check(data, "MOVE 1299 TO A MOVE -12345 TO B C MOVE 12.00345 TO D DISPLAY A '|' B '|' C '|' D '|'.", " 12|-23|-123|34 5|\n");
+    check(data, "MOVE 50 TO A B C DISPLAY A '|' B '|' C '|'. COMPUTE A ROUNDED = 50 DISPLAY A '|'.", "   |   |    |\n  1|\n");
+    refused("01 A PIC ZZPP.99.", "DISPLAY A.", "P in the edited picture ZZPP.99");
+    refused("01 A PIC VPP99-.", "DISPLAY A.", "P in the edited picture VPP99-");
+}
+
 #[test]
 fn condition_names() {
     let data = "01 T.\n 05 E PIC 9 OCCURS 3.\n  88 OK VALUE 1 THRU 3 7.\n01 X PIC X(3).\n 88 NONE VALUE SPACES.";
@@ -170,7 +198,7 @@ fn what_is_wrong_is_not_hidden() {
     refused("01 N PIC 9 VALUE 12.", "DISPLAY N.", "the VALUE does not fit the PICTURE");
     refused(N, "MOVE M TO N MOVE SPACES TO N.", "N is a number");
     refused("01 X PIC X(5).\n01 M PIC 9V9.", "MOVE M TO X.", "X cannot receive a number with decimals");
-    refused(N, "COMPUTE N = 2 ** N.", "an exponent");
+    refused(N, "COMPUTE N = 2 ** (N / 2).", "an exponent with a division");
 }
 
 #[test]
@@ -225,7 +253,6 @@ fn inspect() {
     test("CONVERTING 'ABC ' TO 'abc.' AFTER INITIAL 'BB'", "AABBaacb..0000");
     test("TALLYING K FOR ALL 'A' REPLACING ALL 'AA' BY SPACES", "  BB  CB  0400");
     refused(T, "INSPECT T REPLACING ALL 'AB' BY 'C'.", "2 characters cannot be replaced by 1");
-    refused(T, "INSPECT N REPLACING ALL '0' BY '1'.", "N, which has a sign");
 }
 
 #[test]

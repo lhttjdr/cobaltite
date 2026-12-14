@@ -35,16 +35,25 @@ pub(crate) enum Part {
     Word(String),
 }
 
-/// Without statements which the preprocessor has applied, such as COPY.
+/// Without statements which the preprocessor has applied, such as COPY. A word which
+/// goes on on the next line is one part.
 pub(crate) fn parts(node: &Tree) -> Vec<Part> {
     let mut out = Vec::new();
+    let mut continued = false;
     for c in node.children().into_iter().filter(|c| !c.is_applied()) {
         if let Some(t) = c.token() {
             if is_text(t) {
-                out.push(Part::Word(t.text().to_uppercase()));
+                let text = t.text().to_uppercase();
+                match out.last_mut().filter(|_| std::mem::take(&mut continued)) {
+                    Some(Part::Word(before)) => before.push_str(&text),
+                    _ => out.push(Part::Word(text)),
+                }
             }
+            // The hyphen before the rest of it.
+            continued |= t.has_tag(Tag::SKIPPED);
         } else if c.is_node() && !(c.is_node_named("unknown") && text_of(&c).is_empty()) {
             out.push(Part::Node(c));
+            continued = false;
         }
     }
     out

@@ -5,8 +5,9 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Elementary, Number, Repr, Zone, MAX_DIGITS};
 
+use crate::environment::all_below;
 use crate::lower::Lowerer;
-use crate::operands::{as_number, has_floating, shape, Value};
+use crate::operands::{as_number, computes, has_floating, shape, Value};
 use crate::statements::{check_move, part};
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
@@ -182,7 +183,17 @@ impl Lowerer<'_> {
         if matches!(name.as_str(), "LENGTH" | "BYTE-LENGTH" | "ORD" | "NUMVAL" | "NUMVAL-C" | "TEST-NUMVAL" | "TEST-NUMVAL-C")
             || matches!(name.as_str(), "NUMVAL-F" | "TEST-NUMVAL-F" | "STORED-CHAR-LENGTH")
         {
-            count(1)?;
+            let with_currency = name.ends_with("-C");
+            if !(with_currency && arguments.len() == 2) {
+                count(1)?;
+            }
+            let mut texts = Vec::new();
+            if with_currency {
+                texts.push(Given::One(match arguments.get(1) {
+                    Some(sign) => self.characters(sign)?,
+                    None => self.currency_sign(node)?,
+                }));
+            }
             let operand = match name.as_str() {
                 "LENGTH" | "BYTE-LENGTH" => self.operand(&arguments[0])?,
                 _ => self.characters(&arguments[0])?,
@@ -202,19 +213,18 @@ impl Lowerer<'_> {
                     if self.program.pictures.decimal_point_is_comma {
                         return unsupported(node);
                     }
-                    let with_currency = name.ends_with("-C");
                     if name == "NUMVAL-F" {
                         (NumberFunction::NumvalFloat, form(18, 12))
                     } else if name == "TEST-NUMVAL-F" {
                         (NumberFunction::NumvalFloatError, form(9, 0))
                     } else if name.starts_with("TEST") {
-                        (NumberFunction::NumvalError { with_currency }, form(9, 0))
+                        (NumberFunction::NumvalError, form(9, 0))
                     } else {
-                        (NumberFunction::Numval { with_currency }, form(18, 12))
+                        (NumberFunction::Numval, form(18, 12))
                     }
                 }
             };
-            let call = NumberCall { function, text: Some(operand), numbers: Vec::new(), texts: Vec::new(), form };
+            let call = NumberCall { function, text: Some(operand), numbers: Vec::new(), texts, form };
             return Ok(Value::Expression(Expression::Function(Box::new(call))));
         }
         let of_texts = match name.as_str() {
@@ -245,14 +255,23 @@ impl Lowerer<'_> {
         let mut numbers = Vec::new();
         let mut forms = Vec::new();
         let mut summands = Vec::new();
+        let mut values = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
             let every = self.every(a).filter(|_| repeats(&name, i)).transpose()?;
             let value = match &every {
                 Some(every) => Value::Operand(Operand::Item(every.place.clone())),
                 None => self.value(a)?,
             };
-            let mut e = as_number(value, a)?;
-            let wanted = crate::operands::decimals(&e);
+            let e = as_number(value, a)?;
+            if computes(&e, &[Operator::Power]) {
+                return error(a, "not supported: an exponent which is not an integer literal from 1 to 100, in an argument of a function");
+            }
+            values.push((e, every));
+        }
+        // IBM takes the most decimals of all arguments for each of them, the
+        // inner-dmax of its Programming Guide: 3 / 2 is 1.50 in REM(3 / 2, .75).
+        let wanted = values.iter().map(|(e, _)| crate::operands::decimals(e)).max().unwrap_or(0);
+        for (mut e, every) in values {
             let form = shape(&mut e, wanted);
             // It does not matter, but it is not an integer.
             let form = if has_floating(&e) { Form { integer: 18, decimals: 12 } } else { form };
@@ -343,6 +362,28 @@ impl Lowerer<'_> {
             },
         };
         Ok(Value::Expression(Expression::Function(Box::new(NumberCall { function, text: None, numbers, texts: Vec::new(), form }))))
+    }
+
+    /// What NUMVAL-C takes for the currency sign if it is not told.
+    fn currency_sign(&self, node: &Rc<Tree>) -> Result<Operand> {
+        let mut clauses = Vec::new();
+        for l in self.outwards() {
+            if clauses.is_empty() {
+                all_below(&l.program.node, "currencySignIs", &mut clauses);
+            }
+        }
+        let sign = match clauses.as_slice() {
+            [] => b"$".to_vec(),
+            [clause] if clause.has_child("symbol") => {
+                return error(node, "not supported: the currency sign of a program with PICTURE SYMBOL, if the function has no argument for it");
+            }
+            [clause] => match part(&part(clause, "sign")?, "literal").and_then(|l| self.literal(&l))? {
+                Operand::Text(t) => t,
+                _ => return unsupported(clause),
+            },
+            _ => return error(node, "the function needs a currency sign, as the program has more than one"),
+        };
+        Ok(Operand::Text(sign))
     }
 
     fn text_call(&self, node: &Rc<Tree>, function: TextFunction, arguments: Vec<Given<Operand>>, numbers: Vec<Expression>) -> Result<Value> {
@@ -441,6 +482,9 @@ impl Lowerer<'_> {
         let mut e = as_number(self.value(node)?, node)?;
         if has_floating(&e) {
             return error(node, format!("not supported: a function of {}, which is in floating point", upper(node)));
+        }
+        if computes(&e, &[Operator::Power]) {
+            return error(node, "not supported: an exponent which is not an integer literal from 1 to 100, in an argument of a function");
         }
         let wanted = crate::operands::decimals(&e);
         if shape(&mut e, wanted).decimals > 0 { error(node, format!("{function} needs integers")) } else { Ok(e) }
