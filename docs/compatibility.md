@@ -467,6 +467,37 @@ we do as GnuCOBOL: `COMMAND-LINE` has the arguments without the name of the prog
 there are no more arguments, the item stays as it is; and it gets spaces if there is no such variable. The name of the program, argument 0, is
 not supported. What a program sets is only for itself, and for finding its files.
 
+### Options in the source
+
+Options of the compiler which are in the source count for the programs they are for, also in `check`, `layout`
+and `java`: `CBL` and `PROCESS` for IBM, `$SET` for Micro Focus, and what cobc 3.2 does with these and `>>SET`
+for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a project, so what the source says wins.
+
+| | Change what programs do |
+| --- | --- |
+| IBM | `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `TRUNC` |
+| Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `IBMCOMP`, `INTDATE`, `NSYMBOL`, `ODOSLIDE`, `QUOTE`, `RECMODE`, `TRUNC`, and their forms with `NO` |
+| GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
+
+- **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
+  `LIST`, `MAP` and `OPT`. They are in lists in [options.rs](../crates/cobaltite-rules/src/options.rs). So are those of which
+  only the default does what we do, as `ZWB` for IBM and `SIGN"ASCII"` for Micro Focus.
+- **All others are refused** by `run` and `java`, with their place, whether they are not supported or not known. `check` has an
+  uncertain message for them.
+- For IBM, options are for the next program in the file, and the one after it starts anew. For Micro Focus and
+  GnuCOBOL they stay for all which follow. An option which is too late in the file to count for what it should, such as
+  `$SET NOTRUNC` between two programs, is refused.
+- Programs of one run can have different options. Each does what its own say.
+- `TRUNC(OPT)` is as `TRUNC(STD)`, but marked as `open`: the result is only certain if numbers fit their pictures.
+- `ARITH(EXTEND)` computes with 31 digits. Floating point, and powers which are not exact, are refused with it. So is
+  `COMBINED-DATETIME` with `INTDATE(LILIAN)`.
+- `cobaltite java` refuses `ARITH(EXTEND)` and `DISPSIGN(SEP)`.
+
+Found out with cobc 3.2: it takes any name after `$SET` and `>>SET`, and those which it does not know, such as
+`TRUNC`, `APOST` and `IBMCOMP`, have no effect. It ignores `CBL`, `PROCESS` and `>>PROPAGATE`, with a warning. We do the same.
+What we do not support and it does is refused: other values of `ASSIGN`, `COMP1`, `CALLFH`, and what changes the
+reserved words, such as `REMOVE`.
+
 ### What can be executed
 
 | | State |

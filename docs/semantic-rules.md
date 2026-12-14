@@ -372,11 +372,21 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 49 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 51 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
 [run.rs](../crates/cobaltite-rules/src/run.rs).
+
+Options in the source, such as `CBL TRUNC(BIN)`, change the rules of the program they are for, see
+[options.rs](../crates/cobaltite-rules/src/options.rs). They win over all rule files, and the evidence of the rule is then that of the
+option. [This is what they do](compatibility.md#options-in-the-source). These values are for options of IBM, and can also be
+in a file:
+
+- `arithmetic = "limited-31"`: as `limited`, but with 31 digits, for `ARITH(EXTEND)`. `max-digits` should be 31 with it.
+- `display-numbers = "sign-in-front"`: `DISPLAY` shows the sign as a character of its own, for `DISPSIGN(SEP)`.
+- `integer-dates = "lilian"`: the day 1 of functions is 15 October 1582, and not 1 January 1601, for `INTDATE(LILIAN)`.
+- `quote = "apostrophe"`: what the figurative constant `QUOTE` is, for `APOST`.
 
 [ISO1985](../crates/cobaltite-rules/rules/ISO1985.toml) is for `--dialect ISO:1985`, the COBOL 85
 standard. It has what the standard tells, with the page of each rule in
@@ -386,7 +396,7 @@ has only three of the rules in `run` otherwise than cobc by default: `independen
 the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
 [still fail with it](todo.md#the-cobol-85-test-suite).
 
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 41 of them, most from the manuals of Visual
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 43 of them, most from the manuals of Visual
 COBOL 8.0 and with its default directives. Each tells the page where it is. The other 8 are not known, and the file
 says why. Few programs depend on these, such as those with reports or `SAME AREA`. They are refused, with the
 name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.

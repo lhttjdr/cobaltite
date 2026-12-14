@@ -140,7 +140,19 @@ impl Settings {
             Ok(all) => all,
             Err(rest) => return vec![format!("not understood as options: {rest}")],
         };
-        all.iter().filter_map(|s| self.take(s, by(s, &self.rules), family, place).err()).collect()
+        let mut out = Vec::new();
+        let mut rest = all.iter();
+        while let Some(s) = rest.next() {
+            if s.name == "CONSTANT" && matches!(line, Line::Set(_)) {
+                // `CONSTANT A(1)`, `CONSTANT A 1`: it counts when the source is read, and is no option.
+                if rest.next().is_some_and(|name| name.arguments.is_empty()) {
+                    rest.next();
+                }
+            } else if let Err(why) = self.take(s, by(s, &self.rules), family, place) {
+                out.push(why);
+            }
+        }
+        out
     }
 
     fn take(&mut self, s: &Setting, effect: Effect, family: Family, place: Place) -> Result<(), String> {
@@ -286,7 +298,7 @@ fn by_set(family: Family) -> Reader {
 
 /// Those which count when the source is read.
 fn counts_elsewhere(s: &Setting) -> bool {
-    matches!(s.name.as_str(), "SOURCEFORMAT" | "CONSTANT")
+    s.name == "SOURCEFORMAT"
 }
 
 /// Why another directive is refused.
@@ -420,7 +432,7 @@ const ASSIGN_EXTERNAL: [(&str, &str); 2] = [("names.assign-to-items", "false"), 
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "CONSTANT"];
+const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER"];
 
 /// What is for the listing, the messages, the object code, finding copybooks, or for errors which
 /// programs end with here in any case. From the alphabetical list of the directives of Visual COBOL
@@ -578,6 +590,8 @@ mod tests {
         assert_eq!(s.rules.storage.after_variable_table, Some(AfterTable::Moves));
         assert_eq!(s.rules.storage.signed_binary.as_ref().unwrap().get(1), Some(2));
         assert_eq!(set("CURRENCY-SIGN\"70\"").currency, Some('F'));
+        // What is after CONSTANT is its name and value, not options.
+        assert_eq!(set("CONSTANT MS(1) CONSTANT FOO \"X\" CONSTANT SIGN 5 NOTRUNC").rules.run.cuts_binaries, Some(false));
         // Nothing changes, so it does not matter where it is.
         let defaults = Line::Set("DIALECT\"MF\" NOIBMCOMP TRUNC\"ANSI\" COMP-5\"2\" NOMS CHARSET\"ASCII\" WARNING\"3\" NOLIST".into());
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);

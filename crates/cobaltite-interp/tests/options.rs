@@ -151,9 +151,9 @@ fn gnucobol() {
     // It does not honour these, and ignores the line with CBL.
     with(GC, "      $SET NOTRUNC APOST IBMCOMP FOO", "01 N PIC 9(4) COMP.", "MOVE 12345 TO N DISPLAY N QUOTE", "2345\"\n");
     with(GC, "       CBL APOST,TRUNC(BIN)", "01 N PIC 9(4) COMP.", "MOVE 12345 TO N DISPLAY N QUOTE", "2345\"\n");
-    let table = "01 G.\n  05 N PIC 9 VALUE 3.\n  05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n  05 A PIC X.\n01 R REDEFINES G PIC X(7).";
-    let show = "MOVE ALL '-' TO R MOVE 3 TO N MOVE 'A' TO A DISPLAY R";
-    with(GC, "      $SET ODOSLIDE", table, show, "3---A--\n");
+    let table = "01 G.\n  05 N PIC 9 VALUE 3.\n  05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n  05 A PIC X.";
+    let show = "MOVE 5 TO N MOVE '5abcdez' TO G\nMOVE 3 TO N MOVE 'A' TO A MOVE 5 TO N DISPLAY G";
+    with(GC, "      $SET ODOSLIDE", table, show, "5abcAez\n");
     let files = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN TO A-B-N1.\n       DATA DIVISION.\n       FILE SECTION.\n       FD F.\n       01 R PIC X.\n       PROCEDURE DIVISION.\n           OPEN OUTPUT F.\n";
     let name = |option: &str| match lowered(GC, &format!("{option}{files}")).unwrap().remove(0).files.remove(0).assigned {
         cobaltite_ir::Operand::Text(name) => String::from_utf8(name).unwrap(),

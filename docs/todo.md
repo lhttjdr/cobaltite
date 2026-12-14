@@ -217,6 +217,15 @@ answers in a [description](input.md#sql) cannot depend on what is in host variab
 `EXEC CICS` is not executed, so a `COMMAREA` can only be given to a program which has it
 after `USING`.
 
+These [options in the source](compatibility.md#options-in-the-source) change what a program does and are refused:
+
+- IBM: `NOZWB`, `NOADV`, `VLR(COMPAT)`, `SSRANGE(ZLEN)`, `NUMCHECK` with `ABD` for binary items, and floating point with
+  `ARITH(EXTEND)`. With `PGMNAME(COMPAT)`, which is the default, names should end after 8 characters. Ours do not. And
+  `CANCEL` should have no effect on programs which are called by a literal with `NODYNAM`, the default as well.
+- Micro Focus: `DIALECT` with another value than `MF`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and others which are
+  not in its lists in `options.rs`.
+- GnuCOBOL: `COMP1"BINARY"`, `CALLFH`, and what changes the reserved words.
+
 Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of
 libcob, which is under the LGPL. `crates/cobaltite-interp/examples/fuzz_cobc.rs`

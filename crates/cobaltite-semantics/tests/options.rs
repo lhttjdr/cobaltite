@@ -1,0 +1,61 @@
+//! Options in the source, in what is known of programs.
+
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_semantics::*;
+
+fn model(dialect: Dialect, source: &str) -> Model {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    analyze(&results.tree.unwrap(), Options::of(dialect))
+}
+
+fn program(name: &str, data: &str, procedure: &str) -> String {
+    let text = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n    {procedure}\n    GOBACK.\nEND PROGRAM {name}."
+    );
+    text.lines().map(|l| format!("       {l}\n")).collect()
+}
+
+fn size(p: &Program, name: &str) -> u64 {
+    p.items.iter().find(|i| i.name.as_deref() == Some(name)).unwrap().layout.unwrap().size
+}
+
+fn told(p: &Program) -> Vec<(Certainty, &str)> {
+    p.issues.iter().map(|i| (i.certainty, i.text.as_str())).filter(|(_, t)| t.contains("support") || t.contains("ambiguous")).collect()
+}
+
+#[test]
+fn sizes() {
+    let data = "01 G.\n  05 P POINTER.\n  05 X PIC X.\n01 B PIC 9 COMP.";
+    let (a, b, c) = (program("A", data, "DISPLAY X"), program("B", data, "DISPLAY X"), program("C", data, "DISPLAY X"));
+    let m = model(Dialect::Ibm, &format!("       CBL LP(64)\n{a}{b}       CBL LIST\n{c}"));
+    assert_eq!(m.programs.iter().map(|p| size(p, "G")).collect::<Vec<_>>(), [9, 9, 5]);
+    let m = model(Dialect::MicroFocus, &format!("      $SET IBMCOMP\n{a}{b}"));
+    assert_eq!(m.programs.iter().map(|p| size(p, "B")).collect::<Vec<_>>(), [2, 2]);
+    assert_eq!(size(&model(Dialect::MicroFocus, &a).programs[0], "B"), 1);
+    assert_eq!(m.programs[0].settings.rules.known["storage.binary.signed"].file, "IBMCOMP");
+}
+
+/// It is not certain that this matters.
+#[test]
+fn what_is_not_supported() {
+    let m = model(Dialect::Ibm, &format!("       CBL NOZWB\n{}", program("A", "01 X PIC X.", "DISPLAY X")));
+    let text = "not supported: the option NOZWB, as signs would count when a number is compared with characters";
+    assert_eq!(told(&m.programs[0]), [(Certainty::Unsure, text)]);
+    // Nothing is known of their options.
+    assert_eq!(told(&model(Dialect::Hitachi, &format!("       CBL NOZWB\n{}", program("A", "01 X PIC X.", "DISPLAY X"))).programs[0]), []);
+}
+
+#[test]
+fn qualification() {
+    let source = program("A", "01 A.\n  05 B PIC X.\n  05 C.\n    10 B PIC X.", "DISPLAY B OF A");
+    assert_eq!(told(&model(Dialect::Ibm, &source).programs[0]).len(), 1);
+    assert_eq!(told(&model(Dialect::Ibm, &format!("       CBL QUALIFY(EXTEND)\n{source}")).programs[0]), []);
+}
+
+#[test]
+fn national_or_dbcs() {
+    let usage = |option: &str| model(Dialect::Ibm, &format!("{option}{}", program("A", "01 N PIC N(4).", "DISPLAY N"))).programs.remove(0).items.remove(0).usage;
+    assert_eq!((usage(""), usage("       CBL NSYMBOL(DBCS)\n")), (Usage::National, Usage::Display1));
+}
