@@ -143,6 +143,7 @@ With `IBM` 11 are left out, as they are for optional modules which its compiler 
 appendix "Industry specifications" of its Language Reference: the 7 programs for the communication
 module, and 4 for level 2 of the debug module. There `USE FOR DEBUGGING` is for items (DB201A), files
 (DB202A, DB203A) or a `CD` (DB205A), and not only for procedures. `cobaltite` refuses them.
+Which programs are for which dialects is in `tests/nist/dialects.tsv`.
 
 With `IBM` no test fails.
 

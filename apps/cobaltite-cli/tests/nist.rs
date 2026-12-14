@@ -19,10 +19,9 @@
 //! is taken from the Java project, found via `KOOPA_JAVA` or as a `koopa` folder
 //! next to one of this crate's ancestors.
 //!
-//! Left out are the programs numbered 300 and 400, which test whether a compiler
-//! flags something and have no results, and for IBM those of modules which its compiler
-//! does not have, by the appendix "Industry specifications" of its Language Reference: the
-//! communication facility (CM), and level 2 of debugging.
+//! `tests/nist/dialects.tsv` tells which programs are only for some dialects, or for none, and
+//! why. All others are for all dialects. IBM does not have some optional modules, by the appendix
+//! "Industry specifications" of its Language Reference.
 //!
 //! Programs with that need terminals at which somebody types messages, as the
 //! suite's documentation tells. What they get instead is in
@@ -60,9 +59,32 @@ const MOST_BYTES: u64 = 64 << 20;
 /// What programs with the communication facility get.
 const COMMUNICATION: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/nist/communication");
 
-/// These have USE FOR DEBUGGING for items, files or CDs, which is level 2 of that module.
-/// DB204A is of that level too, but has it only for procedures.
-const NOT_FOR_IBM: &[&str] = &["DB201A", "DB202A", "DB203A", "DB205A"];
+/// Which programs are not for all dialects. The first column is how their names start, with ?
+/// for any character. The second one has the dialects with commas, or - for none.
+const DIALECTS: &str = include_str!("nist/dialects.tsv");
+
+struct Tag {
+    program: &'static str,
+    dialects: Vec<&'static str>,
+}
+
+impl Tag {
+    fn is_for(&self, program: &str) -> bool {
+        program.len() >= self.program.len() && self.program.bytes().zip(program.bytes()).all(|(a, b)| a == b'?' || a == b)
+    }
+}
+
+fn tags() -> Vec<Tag> {
+    let tag = |line: &'static str| {
+        let columns: Vec<&str> = line.split('\t').collect();
+        let &[program, dialects, why] = &columns[..] else { panic!("dialects.tsv: {line}") };
+        assert!(!why.is_empty(), "dialects.tsv does not tell why: {line}");
+        let dialects: Vec<&str> = dialects.split(',').filter(|d| *d != "-").collect();
+        assert!(dialects.iter().all(|d| ["GC", "IBM"].contains(d)), "dialects.tsv: {line}");
+        Tag { program, dialects }
+    };
+    DIALECTS.lines().skip(1).map(tag).collect()
+}
 
 /// All what it displays is for the operator.
 const WITH_OPERATOR: &str = "OBNC1M";
@@ -266,10 +288,13 @@ impl Suite {
             called.insert(program.clone(), all.split_off(1));
         }
         let subprograms: BTreeSet<&String> = called.values().flatten().collect();
+        let tags = tags();
+        for t in &tags {
+            assert!(called.keys().any(|p| t.is_for(p)), "dialects.tsv has {}, which is no program", t.program);
+        }
         let mut chains: Vec<Vec<String>> = Vec::new();
         for program in called.keys().filter(|p| !subprograms.contains(p)) {
-            let is_left_out = program == "EXEC85" || dialect == "IBM" && (program.starts_with("CM") || NOT_FOR_IBM.contains(&program.as_str()));
-            if is_left_out || matches!(program.as_bytes()[2], b'3' | b'4') {
+            if tags.iter().any(|t| t.is_for(program) && !t.dialects.contains(&dialect)) {
                 continue;
             }
             match chains.last_mut() {
