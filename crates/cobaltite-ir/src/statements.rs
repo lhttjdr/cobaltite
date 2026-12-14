@@ -276,6 +276,7 @@ impl Lowerer<'_> {
             "generateStatement" => self.generate(&s),
             "terminateStatement" => self.terminate(&s),
             "suppressStatement" => self.suppress(&s, context),
+            "execCICSStatement" => self.cics(&s, context),
             "execSQLStatement" => self.sql(&s, context),
             "stopStatement" if upper(&s) == "STOP RUN" => {
                 self.leave(End::Stop, &s);

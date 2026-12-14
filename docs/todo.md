@@ -8,7 +8,7 @@ Still open:
 - The picture in the desktop application shows the tables, but not the text of each
   statement; the terminal has that. It was not tried in the window.
 - It was only tried on programs written for the tests, on none from practice. These
-  often need something which the interpreter refuses, such as `EXEC CICS`.
+  often need something which the interpreter refuses, such as `EXEC DLI`.
 
 ## Versions of dialects
 
@@ -219,8 +219,10 @@ Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE`, 
 `DESCRIBE INPUT`, labels, and the `SQLDA` of Oracle and HiRDB; `MERGE` with tables; `ASSOCIATE
 LOCATORS` and `ALLOCATE CURSOR`; and opening a cursor with host variables which another program
 declares. `DESCRIBE` does not set `SQLDATA`, and `SQLERRD(1)` and `SQLERRD(2)` are never set.
-`EXEC CICS` is not executed, so a `COMMAREA` can only be given to a program which has it
-after `USING`.
+The answers in a [description](input.md#sql) cannot depend on what is in host variables.
+
+Of `EXEC CICS`, [cics.md](cics.md#commands) has what is refused: above all whatever needs pointers, channels
+and containers, and files which are not key-sequenced. A task which `START` starts is not executed.
 
 Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of

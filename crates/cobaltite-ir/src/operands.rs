@@ -303,7 +303,7 @@ impl Lowerer<'_> {
     }
 
     /// Literals are known by their text; that of constants is all there is.
-    fn literal_text(&self, text: &str, node: &Tree) -> Result<Operand> {
+    pub fn literal_text(&self, text: &str, node: &Tree) -> Result<Operand> {
         let upper = text.to_uppercase();
         let figurative = |f| Ok(Operand::Figurative(f));
         match upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start() {
@@ -374,6 +374,9 @@ impl Lowerer<'_> {
             return special;
         }
         let operand = match node.name().unwrap_or_default() {
+            "cicsValue" => self.cics_value(node)?,
+            "identifier" if node.has_child("cicsValue") => self.cics_value(node)?,
+            "conditionName" if only(node).is_ok_and(|n| n.has_child("cicsValue")) => self.cics_value(node)?,
             "operand" | "sending" | "numericAtom" | "identifierAtom" | "zeroAtom" => return self.value(&only(node)?),
             "identifier" | "identifier_format2" | "qualifiedDataName" | "conditionName" | "dataName"
             | "integerConstant" | "alphanumericConstant" => self.named(node)?,

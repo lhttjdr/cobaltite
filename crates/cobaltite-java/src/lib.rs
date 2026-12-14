@@ -137,6 +137,9 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         if lowered.blocks.iter().any(|b| matches!(b.end, ir::End::Debug { .. })) {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: USE FOR DEBUGGING").err());
         }
+        if lowered.cics.is_some() {
+            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: EXEC CICS").err());
+        }
         if lowered.collation.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: PROGRAM COLLATING SEQUENCE").err());
         }

@@ -550,7 +550,8 @@ not supported. What a program sets is only for itself, and for finding its files
 | `FETCH` of several rows or not of the next one, `INSERT`, `UPDATE`, `DELETE` of several rows, tables as host variables | ◐ [with `--input`](input.md#several-rows-and-not-the-next-one) |
 | `DESCRIBE`, `PREPARE ... INTO` | ◐ for the `SQLDA` of Db2, without `INPUT` and labels |
 | `OPEN`, `FETCH`, `EXECUTE` with a descriptor, result sets of procedures | ✘ |
-| `EXEC CICS`, `EXEC DLI` | ✘ |
+| `EXEC CICS` | ◐ only with `--input`; the [common commands](cics.md#commands) |
+| `EXEC DLI` | ✘ |
 | `XML` and `JSON` statements, object-oriented COBOL | ✘ |
 
 ## Translating to Java

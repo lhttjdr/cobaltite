@@ -101,19 +101,32 @@ impl SqlInclude {
         let mut can_start_exec_here = true;
         while let Some(d) = line.front() {
             if let Data::Token(t) = d {
-                if can_start_exec_here
-                    && t.has_tag(Tag::PROGRAM_TEXT_AREA)
-                    && (eq_ignore_case(t.text(), "exec") || eq_ignore_case(t.text(), "execute"))
-                    && check_next_is_sql(line)
-                    && check_next_is_include(line)
-                {
+                let is_exec = t.has_tag(Tag::PROGRAM_TEXT_AREA) && (eq_ignore_case(t.text(), "exec") || eq_ignore_case(t.text(), "execute"));
+                let is_blank = statement::is_blank_text(t.text());
+                if can_start_exec_here && is_exec && self.is_sql_include(line) {
                     return;
                 }
-                can_start_exec_here = statement::is_blank_text(t.text());
+                can_start_exec_here = is_blank;
             }
             let d = line.pop_front().unwrap();
             self.pending.push_back(d);
         }
+    }
+
+    /// Whether SQL INCLUDE follows the EXEC at the start of `line`, also on the next lines.
+    fn is_sql_include(&mut self, line: &mut Line) -> bool {
+        for (i, expected) in ["sql", "include"].into_iter().enumerate() {
+            while word(line, i + 1).is_none() {
+                match statement::get_line(self.source.as_mut()) {
+                    Some(next) => line.extend(next),
+                    None => return false,
+                }
+            }
+            if !word(line, i + 1).is_some_and(|w| eq_ignore_case(w, expected)) {
+                return false;
+            }
+        }
+        true
     }
 
     fn get_sql_include_statement(&mut self, line: &mut Line) -> Option<Vec<Data>> {
@@ -146,6 +159,10 @@ impl SqlInclude {
                     return Some(statement);
                 }
             } else if end_exec {
+                // Within a sentence there is none.
+                if word(line, 0) != Some(".") {
+                    return Some(statement);
+                }
                 seen_end_exec = true;
             }
         }
@@ -196,41 +213,12 @@ impl SqlInclude {
     }
 }
 
-/// Is the first non-whitespace token after the EXEC (at index 0) SQL ?
-fn check_next_is_sql(line: &Line) -> bool {
-    for d in line.iter().skip(1) {
-        let Data::Token(t) = d else { continue };
-        if t.has_tag(Tag::PROGRAM_TEXT_AREA) {
-            if t.has_tag(Tag::WHITESPACE) {
-                continue;
-            }
-            return eq_ignore_case(t.text(), "sql");
-        } else if !t.has_tag(Tag::WHITESPACE) {
-            return false;
-        }
-    }
-    false
-}
-
-/// Is the EXEC (at index 0) followed by SQL INCLUDE ?
-fn check_next_is_include(line: &Line) -> bool {
-    let mut found_sql = false;
-    for d in line.iter().skip(1) {
-        let Data::Token(t) = d else { continue };
-        if t.has_tag(Tag::PROGRAM_TEXT_AREA) {
-            if t.has_tag(Tag::WHITESPACE) {
-                continue;
-            }
-            if !found_sql && eq_ignore_case(t.text(), "sql") {
-                found_sql = true;
-                continue;
-            }
-            return found_sql && eq_ignore_case(t.text(), "include");
-        } else if !t.has_tag(Tag::WHITESPACE) {
-            return false;
-        }
-    }
-    false
+/// The word at this place in the program text, if there are so many.
+fn word(line: &Line, n: usize) -> Option<&str> {
+    let words = line.iter().filter_map(|d| d.as_token()).filter(|t| {
+        t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_any_tag(&[Tag::WHITESPACE, Tag::COMMENT]) && !statement::is_blank_text(t.text())
+    });
+    words.map(|t| t.text()).nth(n)
 }
 
 impl Source for SqlInclude {

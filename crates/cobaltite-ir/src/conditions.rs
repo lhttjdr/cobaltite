@@ -191,8 +191,8 @@ impl Lowerer<'_> {
             match p {
                 Part::Word(w) if matches!(w.as_str(), "VALUE" | "VALUES" | "IS" | "ARE") => {}
                 Part::Word(w) if matches!(w.as_str(), "THRU" | "THROUGH") && !out.is_empty() => range = true,
-                Part::Node(node) if node.is_node_named("literal") => {
-                    let value = there.literal(&node)?;
+                Part::Node(node) if matches!(node.name(), Some("literal" | "cicsValue")) => {
+                    let value = if node.is_node_named("cicsValue") { there.cics_value(&node)? } else { there.literal(&node)? };
                     match out.last_mut() {
                         Some(last) if std::mem::take(&mut range) => last.high = Some(value),
                         _ => out.push(ConditionValue { low: value, high: None, node }),
