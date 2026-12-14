@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use cobaltite_ir::{Access, Advance, Area, Closing, Declarative, Expression, File, FileId, Operand, Place, Program, Reading, Rules};
 use cobaltite_runtime::files::{self, FileRules, OpenMode, Organization, Page, SequentialFile, Status};
-use cobaltite_runtime::keyed::{KeyedFile, Start};
+use cobaltite_runtime::keyed::{Direction, KeyedFile, Start};
 use cobaltite_runtime::{Decimal, Kind};
 
 use crate::sorting::Sort;
@@ -253,6 +253,7 @@ impl<'a> Machine<'a> {
     /// any. An error ends the program without both of them, unless it is the
     /// end of the file, or an invalid key, and that is `handled`.
     pub(crate) fn done(&mut self, what: &str, id: FileId, status: Status, handled: bool) -> Result1<()> {
+        self.note_status(id, status);
         let file = &self.programs[self.current.program].files[id];
         self.outcome = match status[0] {
             b'0' => Outcome::Succeeded,
@@ -368,6 +369,7 @@ impl<'a> Machine<'a> {
         let mut record = self.memory[range.clone()].to_vec();
         let (status, length, number) = match by {
             Reading::Next => self.file(id).read_next(&mut record),
+            Reading::Previous => self.keyed(id)?.0.read_on(&mut record, Direction::Previous),
             Reading::Key(key) => {
                 let (file, number) = self.keyed(id)?;
                 file.read_key(&mut record, key, number)
@@ -382,13 +384,13 @@ impl<'a> Machine<'a> {
             if let Some(place) = &file.length_read {
                 self.set_integer(place, length.min(file.record.size) as i128)?;
             }
-            if by == Reading::Next {
+            if !matches!(by, Reading::Key(_)) {
                 self.set_number(id, number)?;
             }
         }
         // With GnuCOBOL this is the end of a file which is not there. INVALID KEY
         // is not for that.
-        let is_end = status == files::AT_END && by != Reading::Next;
+        let is_end = status == files::AT_END && matches!(by, Reading::Key(_));
         self.done("reading", id, status, handled && !is_end)?;
         if is_end {
             self.outcome = Outcome::Error;
