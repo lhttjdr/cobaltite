@@ -1780,6 +1780,9 @@ fn numbers_by_value() {
     );
     check_call(data, "CALL 'SUB' USING BY VALUE B C2 BY REFERENCE A. DISPLAY B ' ' C2 A.", "01 X COMP-1. 01 Y COMP-2. 01 Z PIC S9(9).", "USING BY VALUE X Y BY REFERENCE Z",
         "DISPLAY X ' ' Y. ADD 1 TO X Y Z.", "1.5 -2.25\n1.5 -2.25+000070007\n RC +000000000\n");
+    // A sign right before a number belongs to it.
+    check_call("01 A PIC S9(9) COMP-5 VALUE 9.", "CALL 'SUB' USING BY VALUE 10 -3 A +2.", "01 W PIC S9(4) COMP-5. 01 X PIC S9(4) COMP-5. 01 Y PIC S9(4) COMP-5. 01 Z PIC S9(4) COMP-5.",
+        "USING BY VALUE W X Y Z", "DISPLAY W X Y Z.", "+00010-00003+00009+00002\n RC +000000000\n");
     // What is not a number is passed BY CONTENT.
     check_call("01 A PIC X(3) VALUE 'ABC'.", "CALL 'SUB' USING BY VALUE A 'xy'. DISPLAY A.", "01 X PIC X(3). 01 Y PIC XX.", "USING X Y", "DISPLAY X Y. MOVE 'Z' TO X.", "ABCxy\nABC\n RC +000000000\n");
     // Numeric literals are passed in any way.

@@ -340,8 +340,8 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
         Visibility::Private,
         true,
         native("inList", |parse, _g| {
-            let within = parse.innermost(&["argument", "subscript", "nested", "referenceModifier"]);
-            matches!(within, Some("argument" | "subscript"))
+            let within = parse.innermost(&["argument", "subscript", "arg", "nested", "referenceModifier"]);
+            matches!(within, Some("argument" | "subscript" | "arg"))
         }),
     );
     b.simple_rule(
