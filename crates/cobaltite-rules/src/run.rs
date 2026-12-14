@@ -111,6 +111,9 @@ run_rules! {
     /// The digits which a number can have.
     max_digits: u32 = "max-digits", |v| digits(v, 38);
     return_code: ReturnCode = "return-code", |v| choice(v, &[("s9(4)-binary", ReturnCode::Binary4), ("s9(9)-comp-5", ReturnCode::Integer9)]);
+    /// BINARY and COMP only hold numbers with the digits of the picture. Otherwise
+    /// all which fit their bytes, as COMP-5 does.
+    cuts_binaries: bool = "binary", |v| choice(v, &[("bytes", false), ("picture", true)]);
     /// LENGTH OF is like a literal with this many digits, or else with those
     /// it needs. So is FUNCTION LENGTH in the latter case.
     length_digits: Option<u32> = "length-digits", |v| match v.as_str() {

@@ -213,6 +213,11 @@ By the rules of GnuCOBOL, the bytes which `SYNCHRONIZED` leaves free after data 
 filled like these: with spaces or `0`. In tables of groups cobc 3.2 fills a few of them differently in
 the first occurrence, which is not followed.
 
+With `-std=ibm` and `-std=mf` cobc does not cut numbers in `BINARY` and `COMP` to the digits of the
+`PICTURE`: they can have all numbers which fit their bytes, as `COMP-5` can. This is the rule
+`binary = "bytes"` under `[run]`. What is said above about `ADD` and `SUBTRACT` for `COMP-5` is true
+of these as well.
+
 Programs can also be executed as with `-std=mf` of cobc 3.2, by `--rules GC,GC+MF`. All data without
 a `VALUE` starts as spaces then, even numbers of any `USAGE` and indexes. Only items with `SIGN SEPARATE`
 are zero, and `EXTERNAL` and file records are `LOW-VALUES`. Whether Micro Focus itself does the same

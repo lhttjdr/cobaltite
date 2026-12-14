@@ -412,15 +412,13 @@ impl Lowerer<'_> {
     fn extreme_value(&self, node: &Rc<Tree>, smallest: bool) -> Result<Decimal> {
         let Operand::Item(p) = self.operand(node)? else { return unsupported(node) };
         let Kind::Number(n) = &*p.kind else { return unsupported(node) };
-        let largest = match n.repr {
-            Repr::Native | Repr::Integer => (1i128 << (p.size * 8 - usize::from(n.signed))) - 1,
-            _ => 10i128.pow(n.digits) - 1,
-        };
-        let value = match (smallest, n.repr) {
-            (false, _) => largest,
-            (true, _) if !n.signed => 0,
-            (true, Repr::Native | Repr::Integer) => -largest - 1,
-            (true, _) => -largest,
+        let largest =
+            if n.holds_bytes() { (1i128 << (p.size * 8 - usize::from(n.signed))) - 1 } else { 10i128.pow(n.digits) - 1 };
+        let value = match smallest {
+            false => largest,
+            true if !n.signed => 0,
+            true if n.holds_bytes() => -largest - 1,
+            true => -largest,
         };
         Ok(Decimal::new(value, n.scale))
     }

@@ -795,7 +795,8 @@ impl<'a> Lowerer<'a> {
                 Repr::Zoned(place)
             }
             Usage::Packed => Repr::Packed,
-            Usage::Binary => Repr::Binary,
+            Usage::Binary if self.rules.cuts_binaries => Repr::Binary,
+            Usage::Binary => Repr::WholeBinary,
             Usage::NativeBinary => Repr::Native,
             _ => return no(format!("has USAGE {:?}", item.usage)),
         };

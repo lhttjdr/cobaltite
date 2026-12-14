@@ -612,6 +612,20 @@ fn displayed_numbers() {
     assert_eq!(shown_by(&["IBM"], data, code), "05A }51 051- 05J 051 051 -1.5\n");
 }
 
+/// As cobc 3.2 does it with -std=ibm and -std=mf: what fits the bytes is kept, and
+/// the second only shows the digits of the picture.
+#[test]
+fn binaries_with_more_than_their_picture() {
+    let data = "01 S PIC S9(4) COMP.\n01 U PIC 9(4) COMP.\n01 V PIC S9(2)V99 COMP.\n01 D PIC S9(6).\n01 N PIC S9(4) COMP-5.";
+    let code = "MOVE 20000 TO S MOVE S TO D DISPLAY S ' ' D. MOVE 70000 TO U DISPLAY U. MOVE 327.68 TO V DISPLAY V.\n\
+        MOVE 32767 TO S ADD 1 TO S ON SIZE ERROR DISPLAY 'SIZE'. MOVE S TO N DISPLAY N. ADD 1 TO S DISPLAY S. MOVE S TO D DISPLAY D.\n\
+        COMPUTE D = FUNCTION LOWEST-ALGEBRAIC(S) DISPLAY D. IF S < -9999 DISPLAY 'LESS'.";
+    let after = |rules: &str| shown_by(&["GC", rules], data, code);
+    assert_eq!(after("GC+IBM"), "+20000 020000+\n04464\n-32768\nSIZE\n+32767\n-32768\n032768-\n032768-\nLESS\n");
+    assert_eq!(after("GC+MF"), "+0000 +020000\n4464\n-27.68\nSIZE\n+32767\n-2768\n-032768\n-032768\nLESS\n");
+    assert!(shown_by(&["GC"], data, code).starts_with("+0000 +000000\n0000\n+27.68\n"));
+}
+
 #[test]
 fn binaries_without_a_picture() {
     let data = "01 A BINARY-CHAR UNSIGNED VALUE 200.\n01 B BINARY-SHORT VALUE -5.\n01 C BINARY-LONG.\n01 D USAGE BINARY-DOUBLE UNSIGNED.\n01 T PIC X(4).";

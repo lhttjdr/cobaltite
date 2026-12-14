@@ -188,7 +188,7 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
         }
         digits
     } else {
-        let is_binary = matches!(n.repr, Repr::Binary | Repr::Native);
+        let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native);
         let width = if is_binary && style == Style::DigitsAndSign { binary_digits(bytes.len()) } else { n.all_digits(bytes.len()) as usize };
         format!("{:0width$}", n.get(bytes)?.value.unsigned_abs()).into_bytes()
     };
@@ -271,8 +271,13 @@ fn display(kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
         }
         _ => {
             let value = n.get(bytes)?.value;
-            let width = n.all_digits(bytes.len()) as usize;
-            (format!("{:0width$}", value.unsigned_abs()).into_bytes(), value < 0)
+            // Only those of the picture are shown, even if it has more.
+            if n.repr == Repr::WholeBinary {
+                (n.characters(bytes)?, value < 0)
+            } else {
+                let width = n.all_digits(bytes.len()) as usize;
+                (format!("{:0width$}", value.unsigned_abs()).into_bytes(), value < 0)
+            }
         }
     };
     let mut out = Vec::new();

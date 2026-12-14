@@ -10,6 +10,7 @@ data-without-value = "initialized"
 separate-signs-without-value = "zero"
 max-digits = 38
 return-code = "s9(9)-comp-5"
+binary = "picture"
 length-digits = "as-needed"
 floating-point = "binary"
 display-numbers = "readable"

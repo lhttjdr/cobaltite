@@ -3,6 +3,7 @@ format = 1
 name = "GC+MF"
 
 [run]
+binary = "bytes"
 data-without-value = "spaces"
 
 # after-variable-table is not known: items stay after such a table, but move after a
@@ -37,6 +38,7 @@ computational-decimal = { alphanumeric = true, alphanumeric-edited = true, natio
 floating-point = { alphanumeric = true, alphanumeric-edited = true, national = true }
 
 [evidence]
+"run.binary" = "measured"
 "run.data-without-value" = "measured"
 "storage.binary" = "measured"
 "storage.comp-5" = "measured"

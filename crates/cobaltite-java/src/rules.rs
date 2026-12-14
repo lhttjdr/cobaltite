@@ -5,7 +5,7 @@
 use cobaltite_ir as ir;
 use cobaltite_ir::{FirstValue, Operand, Operation};
 use cobaltite_runtime::files::Organization;
-use cobaltite_runtime::Kind;
+use cobaltite_runtime::{Kind, Repr};
 
 use crate::nest::Program;
 use crate::syntax::position;
@@ -31,6 +31,9 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
         add(&start, "data", "data-without-value", "spaces");
     }
     for place in crate::data::places(p) {
+        if matches!(&*place.kind, Kind::Number(n) if n.repr == Repr::WholeBinary) {
+            add(&start, &place.name, "binary", "bytes");
+        }
         if matches!(&*place.kind, Kind::Floating(_)) {
             let value = if rules.has_binary_floats { "binary" } else { "hexadecimal" };
             add(&start, &place.name, "floating-point", value);

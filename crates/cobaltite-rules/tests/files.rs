@@ -100,13 +100,15 @@ fn mistakes() {
 #[test]
 fn rules_for_executing() {
     let f = Folder::new("run");
-    // The two agree in nothing, or it would not be a rule.
-    let (ibm, gc) = (Rules::of(Dialect::Ibm).run.complete().unwrap(), Rules::of(Dialect::GnuCobol).run.complete().unwrap());
-    let (ibm, gc) = (format!("{ibm:#?}"), format!("{gc:#?}"));
-    let same: Vec<_> = ibm.lines().zip(gc.lines()).filter(|(a, b)| a == b && a.contains(':')).collect();
-    assert!(same.is_empty() && ibm != gc, "{same:?}");
+    // They do not all agree in anything, or it would not be a rule.
+    let sets = [&["GC"][..], &["IBM"], &["GC", "GC+IBM"], &["GC", "GC+MF"]];
+    let sets = sets.map(|s| format!("{:#?}", f.load(s).unwrap().run.complete().unwrap()));
+    let [first, others @ ..] = &sets;
+    let same = |(n, a): &(usize, &str)| a.contains(':') && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
+    let same: Vec<_> = first.lines().enumerate().filter(same).collect();
+    assert!(same.is_empty(), "{same:?}");
 
-    assert_eq!(Rules::of(Dialect::MicroFocus).run.complete().unwrap_err().len(), 36);
+    assert_eq!(Rules::of(Dialect::MicroFocus).run.complete().unwrap_err().len(), 37);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));

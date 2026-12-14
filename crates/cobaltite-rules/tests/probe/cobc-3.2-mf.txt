@@ -257,3 +257,4 @@ RULE TY01 accepted
 RULE TY02 accepted
 RULE TY03 accepted
 RULE TY04 refused
+RULE run.binary bytes

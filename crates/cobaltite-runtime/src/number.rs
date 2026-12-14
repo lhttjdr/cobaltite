@@ -23,6 +23,9 @@ pub enum Repr {
     Packed,
     /// Big-endian, and only holds what the picture says.
     Binary,
+    /// Big-endian, and holds whatever fits its bytes, as GnuCOBOL has it without
+    /// `binary-truncate`.
+    WholeBinary,
     /// COMP-5: little-endian, holds whatever fits its bytes.
     Native,
     /// What GnuCOBOL has for indexes, lengths and RETURN-CODE: as `Native`,
@@ -47,8 +50,15 @@ impl Number {
         Number { repr: Repr::Native, digits, scale: 0, signed: true }
     }
 
+    /// Whether it can have all numbers which fit its bytes, whatever the picture.
+    pub fn holds_bytes(&self) -> bool {
+        matches!(self.repr, Repr::WholeBinary | Repr::Native | Repr::Integer)
+    }
+
     pub fn form(&self) -> Form {
-        let digits = self.all_digits(if self.digits <= 4 { 2 } else if self.digits <= 9 { 4 } else { 8 });
+        // Only how many are shown is another matter for these.
+        let repr = if self.repr == Repr::WholeBinary { Repr::Native } else { self.repr };
+        let digits = Number { repr, ..*self }.all_digits(if self.digits <= 4 { 2 } else if self.digits <= 9 { 4 } else { 8 });
         Form { integer: (digits as i32 - self.scale).max(0) as u32, decimals: self.scale.max(0) as u32 }
     }
 
@@ -92,10 +102,10 @@ impl Number {
                     _ => value,
                 }
             }
-            Repr::Binary | Repr::Native | Repr::Integer => {
+            Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer => {
                 let mut all = [0; 16];
                 all[..bytes.len()].copy_from_slice(bytes);
-                if self.repr == Repr::Binary {
+                if matches!(self.repr, Repr::Binary | Repr::WholeBinary) {
                     all[..bytes.len()].reverse();
                 }
                 let top = 8 * (16 - bytes.len()) as u32;
@@ -170,7 +180,7 @@ impl Number {
                 let sign = bytes.last().map_or(0, |b| b & 15);
                 self.get(bytes).is_ok() && if self.signed { matches!(sign, 0xC | 0xD | 0xF) } else { sign == 0xF }
             }
-            Repr::Binary | Repr::Native | Repr::Integer => true,
+            Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer => true,
         }
     }
 
@@ -181,7 +191,7 @@ impl Number {
         let value = number.digits(self.scale, rounded);
         let value = if self.signed { value } else { value.abs() };
         let bits = 8 * bytes.len() as u32;
-        let value = if matches!(self.repr, Repr::Native | Repr::Integer) {
+        let value = if self.holds_bytes() {
             let range = BigInt::from(1) << bits;
             let (low, high) = if self.signed {
                 let half = &range / 2u8;
@@ -213,9 +223,9 @@ impl Number {
     fn write(&self, bytes: &mut [u8], value: i128) {
         let n = bytes.len();
         match self.repr {
-            Repr::Binary | Repr::Native | Repr::Integer => {
+            Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer => {
                 bytes.copy_from_slice(&value.to_le_bytes()[..n]);
-                if self.repr == Repr::Binary {
+                if matches!(self.repr, Repr::Binary | Repr::WholeBinary) {
                     bytes.reverse();
                 }
             }
@@ -298,6 +308,9 @@ mod tests {
         assert!(!n.put(&mut [0; 2], Decimal::new(1000, 0), false, true));
         n.repr = Repr::Native;
         assert_eq!(stored(n, 2, "65537"), [1, 0]);
+        n.repr = Repr::WholeBinary;
+        assert_eq!(stored(n, 2, "65537"), [0, 1]);
+        n.repr = Repr::Native;
         n.signed = true;
         assert_eq!(stored(n, 2, "32768"), [0, 0x80]);
         assert!(n.put(&mut [0; 2], Decimal::new(-32768, 0), false, true));
