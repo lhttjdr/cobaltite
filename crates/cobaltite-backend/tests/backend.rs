@@ -2,6 +2,7 @@
 //! `KOOPA_JAVA`, or as a `koopa` folder next to one of this crate's
 //! ancestors) and on small inline samples.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use cobaltite_api::*;
@@ -25,13 +26,32 @@ fn cobol85(name: &str) -> String {
     java_root().join("testsuite").join("cobol85").join(name).to_string_lossy().into_owned()
 }
 
-/// The expected (valid, tokens, coverage, errors) of a file, from the Java
-/// batch results in `testsuite/cobol85.csv` (no preprocessing).
+/// The results of Java for the COBOL 85 test suite (no preprocessing), by the name of the
+/// file, or those which were reviewed where Java is wrong: see `golden.rs` of
+/// cobaltite-cli. (valid, tokens, coverage, errors)
+fn all_expected() -> BTreeMap<String, (bool, usize, f32, usize)> {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/golden-parser");
+    // The later ones replace the others.
+    let tables = ["expected/cobol85.tsv", "cobol85.corrected.tsv"].map(|n| std::fs::read_to_string(folder.join(n)).unwrap());
+    let rows = tables.iter().flat_map(|t| t.lines().skip(1)).filter(|l| !l.is_empty());
+    rows.map(|line| {
+        let cols: Vec<&str> = line.split('\t').collect();
+        let number = |n: usize| cols[n].parse::<usize>().unwrap();
+        let (tokens, land, water) = (number(2), number(3), number(4));
+        let is_valid = cols[1] == "true";
+        // A file which is not valid has none.
+        let coverage = match land + water {
+            _ if !is_valid => 0.0,
+            0 => 100.0,
+            all => 100.0 * land as f32 / all as f32,
+        };
+        (cols[0].to_string(), (is_valid, tokens, coverage, number(5)))
+    })
+    .collect()
+}
+
 fn expected(name: &str) -> (bool, usize, f32, usize) {
-    let csv = std::fs::read_to_string(java_root().join("testsuite").join("cobol85.csv")).unwrap();
-    let line = csv.lines().find(|l| l.starts_with(&format!("\"{name}\""))).unwrap();
-    let cols: Vec<&str> = line.split(',').map(|c| c.trim_matches('"')).collect();
-    (cols[1] == "true", cols[2].parse().unwrap(), cols[3].parse().unwrap(), cols[4].parse().unwrap())
+    all_expected()[name]
 }
 
 fn parse(b: &CobaltiteBackend, path: &str, settings: &ParserSettings) -> ParseResult {
@@ -422,18 +442,15 @@ fn unreadable_files_are_errors() {
     assert!(!b.info().mock);
 }
 
-/// Every file of the COBOL 85 test suite against the Java batch results
-/// (slow in debug builds: `cargo test -p cobaltite-backend -- --ignored`).
+/// The files of the COBOL 85 test suite against the expected results: all with
+/// `COBALTITE_GOLDEN=full`, and otherwise some, as debug builds are slow.
 #[test]
-#[ignore]
 fn whole_cobol85_suite() {
     let b = CobaltiteBackend::new();
-    let csv = std::fs::read_to_string(java_root().join("testsuite").join("cobol85.csv")).unwrap();
+    let step = if std::env::var("COBALTITE_GOLDEN").is_ok_and(|v| v == "full") { 1 } else { 16 };
     let mut failures = Vec::new();
-    for line in csv.lines().skip(1) {
-        let name = line.split(',').next().unwrap().trim_matches('"');
-        let (valid, tokens, coverage, errors) = expected(name);
-        let r = parse(&b, &cobol85(name), &ParserSettings::default());
+    for (name, (valid, tokens, coverage, errors)) in all_expected().into_iter().step_by(step) {
+        let r = parse(&b, &cobol85(&name), &ParserSettings::default());
         let got_errors = r.messages.iter().filter(|m| m.severity == Severity::Error).count();
         if r.valid_input != valid
             || r.metrics.tokens != tokens
