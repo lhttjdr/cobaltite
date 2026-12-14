@@ -22,10 +22,18 @@ pub enum Evidence {
     Manual,
     /// What follows from it is not certain.
     Assumed,
+    /// What the rules are for leaves it open, as the COBOL standard does with much. The
+    /// value is one which is possible. What follows from it can be different elsewhere.
+    Open,
 }
 
 impl Evidence {
-    const ALL: [(&str, Evidence); 3] = [("measured", Evidence::Measured), ("manual", Evidence::Manual), ("assumed", Evidence::Assumed)];
+    const ALL: [(&str, Evidence); 4] = [
+        ("measured", Evidence::Measured),
+        ("manual", Evidence::Manual),
+        ("assumed", Evidence::Assumed),
+        ("open", Evidence::Open),
+    ];
 
     pub fn name(self) -> &'static str {
         Evidence::ALL[self as usize].0

@@ -242,6 +242,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("HITACHI", include_str!("../rules/HITACHI.toml")),
     ("HITACHI64", include_str!("../rules/HITACHI64.toml")),
     ("GC", include_str!("../rules/GC.toml")),
+    ("ISO1985", include_str!("../rules/ISO1985.toml")),
     ("GC+IBM", include_str!("../rules/GC+IBM.toml")),
     ("GC+MF", include_str!("../rules/GC+MF.toml")),
 ];
@@ -272,15 +273,20 @@ impl Rules {
 
     /// The keys of those which are only assumed.
     pub fn assumed(&self) -> impl Iterator<Item = &str> {
-        self.known.iter().filter(|(_, k)| k.evidence == Some(Evidence::Assumed)).map(|(key, _)| key.as_str())
+        self.with_evidence(&[Evidence::Assumed])
     }
 
-    /// These rules as if nothing was known of what is only assumed. `None` if
-    /// there is no such rule. What is different with them is not certain.
+    fn with_evidence(&self, which: &'static [Evidence]) -> impl Iterator<Item = &str> {
+        self.known.iter().filter(|(_, k)| k.evidence.is_some_and(|e| which.contains(&e))).map(|(key, _)| key.as_str())
+    }
+
+    /// These rules as if nothing was known of what is only assumed, or left open.
+    /// `None` if there is no such rule. What is different with them is not certain.
     pub fn without_assumed(&self) -> Option<Rules> {
-        self.assumed().next()?;
+        let mut uncertain = self.with_evidence(&[Evidence::Assumed, Evidence::Open]).peekable();
+        uncertain.peek()?;
         let mut rules = self.clone();
-        self.assumed().for_each(|key| file::forget(&mut rules, key));
+        uncertain.for_each(|key| file::forget(&mut rules, key));
         Some(rules)
     }
 }
@@ -300,11 +306,13 @@ pub enum Dialect {
     Hitachi64,
     /// GnuCOBOL with `-std=default`, 64-bit.
     GnuCobol,
+    /// The COBOL 85 standard. What it leaves open is as with `GnuCobol`.
+    Iso1985,
 }
 
 impl Dialect {
     /// In the order of their declaration.
-    pub const ALL: [Dialect; 7] = [
+    pub const ALL: [Dialect; 8] = [
         Dialect::Ibm,
         Dialect::MicroFocus,
         Dialect::Fujitsu,
@@ -312,6 +320,7 @@ impl Dialect {
         Dialect::Hitachi,
         Dialect::Hitachi64,
         Dialect::GnuCobol,
+        Dialect::Iso1985,
     ];
 
     /// That of its rule file.
@@ -324,6 +333,7 @@ impl Dialect {
             Dialect::Hitachi => "HITACHI",
             Dialect::Hitachi64 => "HITACHI64",
             Dialect::GnuCobol => "GC",
+            Dialect::Iso1985 => "ISO1985",
         }
     }
 }

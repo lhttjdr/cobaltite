@@ -91,6 +91,33 @@ fn probing_ourselves() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// What cobc 3.2 does otherwise than the COBOL 85 standard.
+#[test]
+fn the_standard() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-standard-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(100).\nPROCEDURE DIVISION.\n\
+                  M SECTION 1.\nM1.\n    ACCEPT A.\n    DISPLAY A (81:2).\n    PERFORM S 2 TIMES.\n    STOP RUN.\n\
+                  S SECTION 50.\nS1.\n    GO TO S2.\nS2.\n    DISPLAY 'FIRST'.\n    ALTER S1 TO S3.\n    GO TO S4.\nS3.\n    DISPLAY 'ALTERED'.\nS4.\n    EXIT.\n";
+    std::fs::write(folder.join("p.cob"), source).unwrap();
+    std::fs::write(folder.join("input.txt"), "ONE\nTWO\n").unwrap();
+    let run = |dialect: &str| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+            .args(["run", "--format", "FREE", "--dialect", dialect, "p.cob"])
+            .current_dir(&folder)
+            .stdin(std::fs::File::open(folder.join("input.txt")).unwrap())
+            .output()
+            .unwrap();
+        (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap())
+    };
+    let lines = |dialect: &str| run(dialect).0.lines().map(|l| l.trim().to_string()).collect::<Vec<_>>();
+    assert_eq!(lines("ISO:1985"), ["TW", "FIRST", "FIRST"], "{}", run("ISO:1985").1);
+    assert_eq!(lines("GC"), ["", "FIRST", "ALTERED"], "{}", run("GC").1);
+    // The rules of later ones are not known.
+    assert!(run("ISO:2002").1.contains("The storage rules of ISO standard COBOL are not known"));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
 #[test]
 fn showing_rules() {
     let folder = std::env::temp_dir().join(format!("cobaltite-show-rules-{}", std::process::id()));

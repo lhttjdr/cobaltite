@@ -162,9 +162,11 @@ run_rules! {
     numbers_by_collation: bool = "ord-and-char", |v| choice(v, &[("native", false), ("by-sequence", true)]);
     /// DEBUG-ITEM tells what made control go to a procedure, and which statement
     /// did. Otherwise the statement is the last one executed, and a loop of
-    /// PERFORM only counts the first time. Then USE FOR DEBUGGING is also for
-    /// items and files, and not only for procedures.
+    /// PERFORM only counts the first time.
     debugs_by_cause: bool = "debug-item", |v| choice(v, &[("last-statement", false), ("cause", true)]);
+    /// USE FOR DEBUGGING is also for items, files and communication descriptions, and
+    /// not only for procedures.
+    debugs_all: bool = "debug-subjects", |v| choice(v, &[("procedures", false), ("all", true)]);
 
     /// Programs can use the communication module of COBOL 85: CD, RECEIVE, SEND,
     /// ENABLE, DISABLE, PURGE and ACCEPT MESSAGE COUNT. Otherwise the compiler

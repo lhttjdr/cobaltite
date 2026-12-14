@@ -222,6 +222,8 @@ A    31 Ab     02|
     assert_eq!(outcome(&text, Dialect::GnuCobol, true), expected);
     assert_eq!(outcome(&text, Dialect::GnuCobol, false), "X02\nY\nZ\nL\n");
     refused(&text, Dialect::Ibm, "for IBM, USE FOR DEBUGGING is only possible for procedures");
+    // The standard has it for items, too.
+    assert_eq!(outcome(&text, Dialect::Iso1985, false), "X02\nY\nZ\nL\n");
 }
 
 /// What the section does itself does not change what the phrases go by. With cobc it

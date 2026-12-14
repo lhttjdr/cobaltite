@@ -108,7 +108,7 @@ fn rules_for_executing() {
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
     assert!(same.is_empty(), "{same:?}");
 
-    assert_eq!(Rules::of(Dialect::MicroFocus).run.complete().unwrap_err().len(), 44);
+    assert_eq!(Rules::of(Dialect::MicroFocus).run.complete().unwrap_err().len(), 45);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
@@ -155,6 +155,20 @@ fn how_rules_are_known() {
     assert!(wrong("'storage.bit' = 'manual'").contains("there is no such rule with a value"));
     assert!(wrong("'storage.address' = 'guessed'").contains("\"measured\", \"manual\", \"assumed\""));
     assert!(wrong("storage.address = 'manual'").contains("the key in quotes"));
+}
+
+#[test]
+fn what_the_standard_leaves_open() {
+    let rules = Rules::of(Dialect::Iso1985);
+    let how = |key: &str| rules.known[key].evidence;
+    assert_eq!((how("storage.address"), how("run.inspect")), (Some(Evidence::Open), Some(Evidence::Manual)));
+    // What follows from that is not certain, but there is no need to tell it each time.
+    assert!(rules.assumed().all(|key| how(key) == Some(Evidence::Assumed)));
+    let without = rules.without_assumed().unwrap();
+    assert_eq!((without.storage.address, without.run.max_digits, without.run.is_exact), (None, Some(18), None));
+    // Everything in it is known in some way.
+    assert!(rules.known.values().all(|k| k.evidence.is_some()));
+    assert!(rules.run.complete().is_ok());
 }
 
 #[test]

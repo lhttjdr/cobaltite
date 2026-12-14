@@ -1,0 +1,98 @@
+# The COBOL 85 standard (ISO 1989:1985 with its amendment for functions of 1989), as far
+# as it tells something. We do not have its text. What is set here is from
+# - the manual of IBM, the Enterprise COBOL 6.4 Language Reference: its appendix A lists
+#   where it is different from this standard, and has nothing on these rules;
+# - the COBOL 85 test suite: without some of these its tests fail.
+#
+# The standard leaves much to compilers, such as the bytes of a number. There this has
+# what GnuCOBOL does, and its evidence is "open": other compilers can do otherwise and
+# still follow the standard.
+# Of the evidence, "measured" is what the tests need, and "assumed" what neither tells.
+format = 1
+name = "ISO1985"
+syntax = "ISO:1985"
+extends = ["GC"]
+
+[run]
+max-digits = 18
+# Tests of SG102A, SG103A, SG201A and SG203A fail otherwise. cobc -std=cobol85 does this, too.
+independent-segments = "initial"
+whole-groups = "if-changed"
+# DISPLAY cannot have it.
+on-exception-after-display = "of-call"
+# They are words like others, in which small letters are the same as capital ones.
+program-names = "any-case"
+inspect = "by-position"
+search-varying = "by-one"
+# Tests of NC204M fail otherwise: ACCEPT goes on until the item is full.
+accept = "characters"
+external-records = "same-length"
+collating-sequence = "inherited"
+ord-and-char = "by-sequence"
+communication = "standard"
+debug-item = "cause"
+debug-subjects = "all"
+reports = "cobol-85"
+
+[run.files]
+write-without-advancing = "next-line"
+too-large-length = "error"
+status = "ibm"
+declaratives-after-close = "no"
+first-declarative = "innermost"
+external-names = "any-case"
+external-after-cancel = "open"
+lines-of-page = "by-advancing"
+record-contains = "all-records"
+
+[run.sort]
+missing-files = "error"
+records = "as-released"
+file-status = "set"
+return-after-end = "error"
+
+[names]
+rename-records = false
+registers = []
+file-registers = []
+devices = []
+call-conventions = []
+alphabets = ["NATIVE", "STANDARD-1", "STANDARD-2"]
+
+[evidence]
+storage = "open"
+names = "open"
+types = "open"
+calls = "open"
+move = "open"
+compare = "open"
+run = "open"
+"run.binary" = "manual"
+"run.max-digits" = "manual"
+"run.independent-segments" = "measured"
+"run.accept" = "measured"
+"run.communication" = "measured"
+"run.debug-subjects" = "measured"
+"run.reports" = "assumed"
+"run.on-exception-after-display" = "manual"
+"run.whole-groups" = "manual"
+"run.program-names" = "manual"
+"run.inspect" = "manual"
+"run.search-varying" = "manual"
+"run.external-records" = "assumed"
+"run.collating-sequence" = "manual"
+"run.ord-and-char" = "manual"
+"run.debug-item" = "manual"
+"run.files.write-without-advancing" = "manual"
+"run.files.too-large-length" = "manual"
+"run.files.status" = "manual"
+"run.files.declaratives-after-close" = "assumed"
+"run.files.first-declarative" = "manual"
+"run.files.external-names" = "manual"
+"run.files.external-after-cancel" = "manual"
+"run.files.lines-of-page" = "manual"
+"run.files.record-contains" = "manual"
+"run.sort.missing-files" = "manual"
+"run.sort.records" = "manual"
+"run.sort.file-status" = "assumed"
+"run.sort.return-after-end" = "assumed"

@@ -1,7 +1,7 @@
 //! WITH DEBUGGING MODE: debugging lines, the sections of USE FOR DEBUGGING, and
 //! DEBUG-ITEM, which tells these what they are performed for.
 //!
-//! Such a section is performed before a procedure, and after ALTER. With GnuCOBOL
+//! Such a section is performed before a procedure, and after ALTER. Except with IBM
 //! also after statements with an item or a file. What it is told about a procedure is
 //! only known from where control came to it, so two items for the program's own use
 //! have the line of the last statement, and what control last did.
@@ -181,9 +181,9 @@ impl Lowerer<'_> {
                     Part::Node(n) => n,
                 };
                 let always = std::mem::take(&mut always);
-                let only_procedures = || match self.rules.debugs_by_cause {
-                    true => error(&node, "for IBM, USE FOR DEBUGGING is only possible for procedures"),
-                    false => Ok(()),
+                let only_procedures = || match self.rules.debugs_all {
+                    true => Ok(()),
+                    false => error(&node, "for IBM, USE FOR DEBUGGING is only possible for procedures"),
                 };
                 let is_new = match self.debugged(&node)? {
                     Definition::Procedure(p) if !always => {

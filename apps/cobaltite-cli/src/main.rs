@@ -64,7 +64,8 @@ Commands:
                                    ACCEPT reads the standard input. With --input
                                    all this comes from a file, and what
                                    EXEC SQL gives. The rules are
-                                   those of --dialect, which can be IBM or GC,
+                                   those of --dialect, which can be IBM, GC, or
+                                   ISO:1985 for the standard,
                                    except that characters are not EBCDIC.
                                    Whatever is not supported is reported, and
                                    nothing is executed then. Gives the
@@ -145,7 +146,9 @@ Options for all commands:
                                    default), MF (Micro Focus), FUJITSU,
                                    FUJITSU64 (NetCOBOL), HITACHI, HITACHI64
                                    (COBOL2002) or GC (GnuCOBOL, 64-bit). Layout
-                                   and check follow its storage rules. Also,
+                                   and check follow its storage rules. ISO:1985
+                                   is the COBOL 85 standard, with the storage
+                                   of GnuCOBOL. Also,
                                    but not for layout, ILE, ACU (ACUCOBOL-GT),
                                    RM (RM/COBOL), TANDEM (HP NonStop) and ISO.
                                    Some have versions, the latest being the
@@ -368,6 +371,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     "HITACHI" => Some(cobaltite_semantics::Dialect::Hitachi),
                     "HITACHI64" => Some(cobaltite_semantics::Dialect::Hitachi64),
                     "GC" => Some(cobaltite_semantics::Dialect::GnuCobol),
+                    "ISO:1985" => Some(cobaltite_semantics::Dialect::Iso1985),
                     other if other.ends_with("64") => return Err(format!("Unknown dialect: {v}.")),
                     _ => None,
                 };

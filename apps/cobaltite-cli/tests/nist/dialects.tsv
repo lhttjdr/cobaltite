@@ -2,8 +2,8 @@ program	dialects	why
 EXEC85	-	the program of the suite which extracts the others
 ??3	-	tests whether a compiler flags something, and has no results
 ??4	-	tests whether a compiler flags something, and has no results
-CM	GC	communication module
-DB201A	GC	debug module, level 2: USE FOR DEBUGGING for items
-DB202A	GC	debug module, level 2: USE FOR DEBUGGING for files
-DB203A	GC	debug module, level 2: USE FOR DEBUGGING for files
-DB205A	GC	debug module, level 2: USE FOR DEBUGGING for a CD
+CM	GC,ISO1985	communication module
+DB201A	GC,ISO1985	debug module, level 2: USE FOR DEBUGGING for items
+DB202A	GC,ISO1985	debug module, level 2: USE FOR DEBUGGING for files
+DB203A	GC,ISO1985	debug module, level 2: USE FOR DEBUGGING for files
+DB205A	GC,ISO1985	debug module, level 2: USE FOR DEBUGGING for a CD

@@ -2,7 +2,9 @@
 //! `cobaltite run`. They test themselves, and write a report with how many of
 //! their tests passed. That is compared with the tables in `tests/nist`, so
 //! that nothing gets worse unnoticed. A table tells what happens now, not what
-//! should: that is no failed tests, and no program which is refused.
+//! should: that is no program which is refused, and no failed tests but those in
+//! `tests/nist/failures.tsv`, which tells for each why it has to fail by the rules of that
+//! dialect. One which is not there is an error, and so is one which does not fail.
 //!
 //! By default only a few programs are executed, as debug builds are slow:
 //!
@@ -63,6 +65,24 @@ const COMMUNICATION: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/nist/com
 /// for any character. The second one has the dialects with commas, or - for none.
 const DIALECTS: &str = include_str!("nist/dialects.tsv");
 
+/// Why tests fail, each with its dialect, program and name.
+const FAILURES: &str = include_str!("nist/failures.tsv");
+
+/// With the program and the name of the test.
+fn known_failures(dialect: &str) -> BTreeSet<(String, String)> {
+    let known = |line: &str| {
+        let columns: Vec<&str> = line.split('\t').collect();
+        let &[of, program, test, why] = &columns[..] else { panic!("failures.tsv: {line}") };
+        assert!(!why.is_empty(), "failures.tsv does not tell why: {line}");
+        assert!(NAMES.contains(&of), "failures.tsv: {line}");
+        (of == dialect).then(|| (program.to_string(), test.to_string()))
+    };
+    FAILURES.lines().skip(1).filter_map(known).collect()
+}
+
+/// As the files and folders have them. The standard is the dialect `ISO:1985`.
+const NAMES: [&str; 3] = ["GC", "IBM", "ISO1985"];
+
 struct Tag {
     program: &'static str,
     dialects: Vec<&'static str>,
@@ -80,7 +100,7 @@ fn tags() -> Vec<Tag> {
         let &[program, dialects, why] = &columns[..] else { panic!("dialects.tsv: {line}") };
         assert!(!why.is_empty(), "dialects.tsv does not tell why: {line}");
         let dialects: Vec<&str> = dialects.split(',').filter(|d| *d != "-").collect();
-        assert!(dialects.iter().all(|d| ["GC", "IBM"].contains(d)), "dialects.tsv: {line}");
+        assert!(dialects.iter().all(|d| NAMES.contains(d)), "dialects.tsv: {line}");
         Tag { program, dialects }
     };
     DIALECTS.lines().skip(1).map(tag).collect()
@@ -305,8 +325,8 @@ impl Suite {
         Suite { sources, chains, called, dialect }
     }
 
-    /// Executes it in the folder. Gives its row, and what it was refused for.
-    fn execute(&self, program: &str, folder: &Path) -> (String, String) {
+    /// Executes it in the folder.
+    fn execute(&self, program: &str, folder: &Path) -> Result {
         let file = |name: &str, extension: &str| folder.join(format!("{name}.{extension}"));
         let source = |name: &str| self.sources.join(format!("{name}.CBL"));
         let mut operator = (program == WITH_OPERATOR).then(Operator::default);
@@ -329,7 +349,7 @@ impl Suite {
             false => command.args(["run", "--switches", if self.dialect == "IBM" { "10" } else { "010" }]),
         };
         let mut child = command
-            .args(["--dialect", self.dialect, "--preprocess", "-I"])
+            .args(["--dialect", if self.dialect == "ISO1985" { "ISO:1985" } else { self.dialect }, "--preprocess", "-I"])
             .arg(&self.sources)
             .arg(source(program))
             .args(self.called[program].iter().map(|p| source(p)))
@@ -378,8 +398,24 @@ impl Suite {
         }
         let errors = String::from_utf8_lossy(&fs::read(file(program, "err")).unwrap()).into_owned();
         let [passed, failed, deleted, inspect] = if program.starts_with("CM") { counts_of_lines(&text) } else { counts(&text) };
-        (format!("{program}\t{outcome}\t{passed}\t{failed}\t{deleted}\t{inspect}"), errors)
+        let failures = failures(&text);
+        assert_eq!(failures.len(), failed, "{program}: its report does not name all failed tests");
+        Result { row: format!("{program}\t{outcome}\t{passed}\t{failed}\t{deleted}\t{inspect}"), errors, failures }
     }
+}
+
+struct Result {
+    row: String,
+    /// What it was refused for.
+    errors: String,
+    /// The names of the tests which failed.
+    failures: Vec<String>,
+}
+
+/// The names are in the column after the results.
+fn failures(report: &str) -> Vec<String> {
+    let failed = report.lines().filter_map(|l| l.split_once(" FAIL* "));
+    failed.map(|(_, rest)| rest.split_whitespace().next().unwrap_or_default().to_string()).collect()
 }
 
 /// How many tests passed, failed, were left out, and have to be looked at.
@@ -477,7 +513,7 @@ fn check(dialect: &'static str) {
     assert!(!chains.is_empty(), "there are no such programs");
 
     let next = Mutex::new(chains.iter());
-    let results = Mutex::new((BTreeMap::new(), BTreeMap::new()));
+    let results = Mutex::new((BTreeMap::new(), BTreeMap::new(), BTreeSet::new()));
     std::thread::scope(|scope| {
         for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
             scope.spawn(|| loop {
@@ -485,10 +521,11 @@ fn check(dialect: &'static str) {
                 let folder = work.join(&chain[0]);
                 fs::create_dir(&folder).unwrap();
                 for program in *chain {
-                    let (row, errors) = suite.execute(program, &folder);
+                    let Result { row, errors, failures } = suite.execute(program, &folder);
                     let mut results = results.lock().unwrap();
                     results.0.insert(program.clone(), row);
                     results.1.insert(program.clone(), errors);
+                    results.2.extend(failures.into_iter().map(|test| (program.clone(), test)));
                 }
                 for entry in fs::read_dir(&folder).unwrap().flatten() {
                     let name = entry.file_name().to_string_lossy().into_owned();
@@ -499,9 +536,19 @@ fn check(dialect: &'static str) {
             });
         }
     });
-    let (rows, errors) = results.into_inner().unwrap();
+    let (rows, errors, failures): (BTreeMap<String, String>, _, BTreeSet<_>) = results.into_inner().unwrap();
     fs::write(work.join("messages.tsv"), summary(&errors)).unwrap();
     print_totals(dialect, &rows);
+
+    let mut known = known_failures(dialect);
+    if let Some((program, test)) = known.iter().find(|(p, _)| !suite.chains.iter().flatten().any(|x| x == p)) {
+        panic!("failures.tsv has {test} of {program}, which is not executed for {dialect}");
+    }
+    known.retain(|(program, _)| rows.contains_key(program));
+    let new: Vec<_> = failures.difference(&known).collect();
+    let gone: Vec<_> = known.difference(&failures).collect();
+    assert!(new.is_empty(), "{dialect}: tests fail, and failures.tsv does not tell why: {new:?}\nSee {}.", work.display());
+    assert!(gone.is_empty(), "{dialect}: these tests no longer fail, so take them out of failures.tsv: {gone:?}");
 
     let table = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/nist/{dialect}.tsv"));
     let text = fs::read_to_string(&table).unwrap_or_default();
@@ -539,4 +586,10 @@ fn by_the_rules_of_ibm() {
 #[test]
 fn by_the_rules_of_gnucobol() {
     check("GC");
+}
+
+/// What this has from the standard is told in the rule file `ISO1985.toml`.
+#[test]
+fn by_the_standard() {
+    check("ISO1985");
 }
