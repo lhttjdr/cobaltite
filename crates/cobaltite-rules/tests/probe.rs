@@ -19,9 +19,10 @@ fn file(output: &str, extends: &[String]) -> String {
 }
 
 /// cobc accepts the statements of the communication module, but they do nothing, so no
-/// program can tell which rule it has. The others are for Micro Focus, or need something
+/// program can tell which rule it has. What `by-value` is about does not compile, or crashes,
+/// where it is the other one. The others are for Micro Focus, or need something
 /// from outside of the program.
-const NOT_MEASURED: &str = "\n# Not measured:\n#   run.comp-5\n#   run.screens\n#   run.environment\n#   run.communication\n\n";
+const NOT_MEASURED: &str = "\n# Not measured:\n#   run.comp-5\n#   run.screens\n#   run.environment\n#   run.by-value\n#   run.communication\n\n";
 
 fn is_all_the_same(file: &str) -> bool {
     // Nothing else is missing.

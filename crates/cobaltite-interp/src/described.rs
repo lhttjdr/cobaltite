@@ -5,10 +5,10 @@ use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use cobaltite_ir::{Area, Argument, Datum};
+use cobaltite_ir::{Area, Argument, Datum, Passing, Returning};
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::screen::Key;
-use cobaltite_runtime::{move_to, Figurative, Kind, Source};
+use cobaltite_runtime::{move_to, Decimal, Figurative, Kind, Source};
 
 use crate::description::{Accept, Clock, Description, Does, ItemName, Parameter, Rest, Value};
 use crate::functions::written;
@@ -275,11 +275,15 @@ impl Machine<'_> {
                 let text = format!("there is a `parm` in the description of the input, but {} has {} parameters, not one", program.name, names.len());
                 return Err(Problem::Text(text));
             }
+            if program.by_value[0].is_some() {
+                let text = format!("there is a `parm` in the description of the input, but {} has {} BY VALUE", program.name, names[0]);
+                return Err(Problem::Text(text));
+            }
             // Its length comes first, in two bytes.
             let start = self.memory.len();
             self.memory.extend((parm.len() as u16).to_be_bytes());
             self.memory.extend(parm.as_bytes());
-            self.current.parameters = vec![start..self.memory.len()];
+            self.current.parameters = vec![Some(start..self.memory.len())];
             return Ok(());
         }
         let given = description.parameters.iter().map(|p| &p.name);
@@ -295,7 +299,7 @@ impl Machine<'_> {
             };
             let start = self.memory.len();
             self.memory.resize(start + record.size, 0);
-            self.current.parameters.push(start..self.memory.len());
+            self.current.parameters.push(Some(start..self.memory.len()));
             self.fill_parameter(i, p, record, start)?;
         }
         Ok(())
@@ -346,7 +350,7 @@ impl Machine<'_> {
     // -- programs which are not there ----------------------------------------
 
     /// Does what a program is described to do. Gives whether it can be called.
-    pub(crate) fn call_described(&mut self, name: &str, arguments: &[Argument]) -> Result1<bool> {
+    pub(crate) fn call_described(&mut self, name: &str, arguments: &[Argument], returning: Option<&Returning>) -> Result1<bool> {
         let has_case = self.rules().names_have_case;
         let Some(d) = &mut self.described else { return Ok(false) };
         let description = d.description.clone();
@@ -360,8 +364,23 @@ impl Machine<'_> {
             return Err(Problem::Text(text));
         };
         d.calls[i] += 1;
-        let Does::Returns { sets, return_code } = &call.does else { return Ok(false) };
-        let reached = arguments.iter().map(|a| self.argument_range(a)).collect::<Result1<Vec<_>>>()?;
+        let Does::Returns { sets, return_code, returns } = &call.does else { return Ok(false) };
+        match (returning, returns, return_code) {
+            (Some(Returning::Item(to)), None, _) => {
+                let text = format!("the description of the input does not tell what {name} returns into {}: it needs `returning`", to.name);
+                return Err(Problem::Text(text));
+            }
+            (None | Some(Returning::Nothing), Some(_), _) => {
+                return Err(Problem::Text(format!("the description of the input tells what {name} returns, but the CALL does not take that")));
+            }
+            (Some(_), _, Some(_)) => {
+                let text = format!("the description of the input has a `return-code` for {name}, but with RETURNING the CALL does not set RETURN-CODE");
+                return Err(Problem::Text(text));
+            }
+            _ => {}
+        }
+        let by_reference = arguments.iter().filter(|a| matches!(a.passing, Passing::Reference));
+        let reached = by_reference.map(|a| self.argument_range(a)).collect::<Result1<Vec<_>>>()?;
         for (item, value) in sets {
             let (_, d, range) = self.named(item)?;
             if !reached.iter().any(|r| r.start <= range.start && range.end <= r.end) {
@@ -371,9 +390,15 @@ impl Machine<'_> {
             let kind = d.kind.clone();
             self.give(&item.text, &kind, range, value)?;
         }
-        let code = &self.programs[self.current.program].return_code;
-        let range = self.range(code)?;
-        self.give("RETURN-CODE", &code.kind, range, &Value::Number(*return_code))?;
+        match (returning, returns) {
+            (Some(Returning::Item(to)), Some(value)) => self.give(&to.name, &to.kind, self.range(to)?, value)?,
+            (Some(_), _) => {}
+            (None, _) => {
+                let code = &self.programs[self.current.program].return_code;
+                let range = self.range(code)?;
+                self.give("RETURN-CODE", &code.kind, range, &Value::Number(return_code.unwrap_or(Decimal::new(0, 0))))?;
+            }
+        }
         Ok(true)
     }
 }

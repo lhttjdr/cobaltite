@@ -4,6 +4,7 @@
 mod common;
 
 use common::{check_groups, translated_together, with_files};
+use cobaltite_semantics::Dialect;
 
 fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
     let using = if using.is_empty() { String::new() } else { format!(" USING {using}") };
@@ -299,4 +300,37 @@ fn what_is_refused() {
     let debugging = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X WITH DEBUGGING MODE.\n\
                      PROCEDURE DIVISION.\nDECLARATIVES.\nDX SECTION. USE FOR DEBUGGING ON ALL PROCEDURES.\nD1. EXIT.\nEND DECLARATIVES.\nM SECTION. STOP RUN.\n";
     refused(&[debugging.into()], "not supported in Java: USE FOR DEBUGGING");
+}
+
+/// BY VALUE and RETURNING by the rules of IBM: the items are described as the parameters.
+#[test]
+fn values_and_returning() {
+    let data = "01 N PIC S9(9) COMP VALUE -7.\n01 H PIC 9(4) COMP VALUE 300.\n01 C PIC X VALUE 'c'.\n01 T PIC X(3) VALUE 'xyz'.\n01 R PIC S9(5)V99 COMP-3 VALUE 1.\n01 TX PIC X(5) VALUE 'old'.\n01 G.\n 05 G1 PIC X(2) VALUE 'G1'.\n 05 G2 PIC S9(3) VALUE 1.\n01 NAME-OF PIC X(8) VALUE 'V2'.";
+    let with_returning = |name: &str, linkage: &str, using: &str, returning: &str, body: &str| {
+        let from = if using.is_empty() { "PROCEDURE DIVISION.".to_string() } else { format!("PROCEDURE DIVISION USING {using}.") };
+        let all = subprogram(name, "01 TIMES-CALLED PIC 9 VALUE 0.", linkage, using, body);
+        assert!(all.contains(&from), "{all}");
+        all.replace(&from, &format!("{} RETURNING {returning}.", from.trim_end_matches('.')))
+    };
+    let groups = vec![
+        vec![main_program("V1", data, "CALL 'V2' USING BY VALUE N H C BY REFERENCE T. DISPLAY N H C T. CALL 'V2' USING BY VALUE 12 H 'q' BY REFERENCE T. CALL NAME-OF USING BY VALUE LENGTH OF T H T(2:1) BY REFERENCE T. CALL 'V2' USING BY VALUE ZERO H SPACE BY REFERENCE T. DISPLAY T."),
+            subprogram("V2", "", "01 X PIC S9(9) COMP.\n01 Y PIC 9(4) COMP.\n01 V PIC X.\n01 W PIC X(3).", "BY VALUE X Y V BY REFERENCE W", "DISPLAY X Y V W. ADD 1 TO X Y. MOVE V TO W. MOVE 'z' TO V. DISPLAY X Y V W.")],
+        vec![main_program("V3", data, "MOVE 3 TO RETURN-CODE. CALL 'V4' USING BY VALUE N RETURNING R. DISPLAY R. CALL 'V5' RETURNING TX. DISPLAY TX '|'. CALL 'V5' RETURNING TX. DISPLAY TX '|'. CALL 'V6' USING N RETURNING G. DISPLAY G1 G2 N. DISPLAY RETURN-CODE. MOVE 0 TO RETURN-CODE."),
+            with_returning("V4", "01 X PIC S9(9) COMP.\n01 Y PIC S9(5)V99 COMP-3.", "BY VALUE X", "Y", "COMPUTE Y = X * 1.25. MOVE 9 TO RETURN-CODE."),
+            with_returning("V5", "01 Y PIC X(5).", "", "Y", "ADD 1 TO TIMES-CALLED. MOVE TIMES-CALLED TO Y."),
+            with_returning("V6", "01 X PIC S9(9) COMP.\n01 Y.\n 05 Y1 PIC X(2).\n 05 Y2 PIC S9(3).", "X", "Y", "MOVE 'ab' TO Y1. MOVE X TO Y2. ADD 1 TO X.")],
+        vec![main_program("V7", data, "CALL 'V8' USING BY CONTENT LENGTH OF T."), subprogram("V8", "", "01 X PIC 9(9) COMP.", "X", "DISPLAY X.")],
+    ];
+    check_groups("values", &groups, &[]);
+
+    let refused = |call: &str, sub: String, expected: &str| {
+        let errors = translated_together(&[main_program("T", data, call), sub], Dialect::Ibm).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == &format!("not supported in Java: {expected}")), "{errors:?}");
+    };
+    let sub = || subprogram("SUB", "", "01 X PIC S9(9) COMP.", "BY VALUE X", "DISPLAY X.");
+    let not = "CALL of SUB with BY VALUE or RETURNING where its header has something else";
+    refused("CALL 'SUB' USING N.", sub(), not);
+    refused("CALL 'SUB' USING BY VALUE N RETURNING R.", sub(), not);
+    refused("CALL 'SUB' USING BY VALUE H.", sub(), "CALL with H BY VALUE, which is not described as the parameter");
+    refused("CALL 'SUB' USING OMITTED.", subprogram("SUB", "", "01 X PIC 9.", "X", "CONTINUE."), "CALL with OMITTED");
 }

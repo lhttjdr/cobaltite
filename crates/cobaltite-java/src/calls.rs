@@ -12,7 +12,8 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
-use cobaltite_ir::{End, Operand, Operation, Place};
+use cobaltite_ir::{End, Operand, Operation, Passing, Place, Returning};
+use cobaltite_runtime::{move_to, Kind, Source};
 use cobaltite_semantics::ItemId;
 
 use crate::areas::assigned;
@@ -30,6 +31,7 @@ struct Call<'a> {
     /// What BY CONTENT copies.
     copies: Vec<(&'a Place, &'a Operand)>,
     arguments: &'a [ir::Argument],
+    returning: Option<&'a Returning>,
 }
 
 impl<'a> Call<'a> {
@@ -77,6 +79,8 @@ pub(crate) struct Interface<'a> {
     program: &'a Program,
     ir: &'a ir::Program,
     parameters: Vec<Parameter>,
+    /// What is after RETURNING in the header.
+    returning: Option<Parameter>,
 }
 
 impl<'a> World<'a> {
@@ -177,7 +181,7 @@ fn reached_from(i: usize, direct: &[BTreeSet<usize>]) -> BTreeSet<usize> {
 impl<'a> Translator<'a> {
     /// Whether it is for other programs to call, and not one to start with.
     pub fn is_called(&self) -> bool {
-        self.world.is_called(self.id) || !self.ir.parameters.is_empty() || self.program.parent.is_some()
+        self.world.is_called(self.id) || !self.ir.parameters.is_empty() || self.ir.returning.is_some() || self.program.parent.is_some()
     }
 
     pub fn calls_others(&self) -> bool {
@@ -193,19 +197,23 @@ impl<'a> Translator<'a> {
     pub fn interface(&self) -> Interface<'a> {
         let p = self.program;
         let sharing = &self.world.sharing;
-        let parameter = |(n, &(_, changes)): (usize, &(bool, bool))| {
-            let item = parameter_of(p, self.ir, n).expect("was found for the header");
+        let described = |item: ItemId, is_shared: bool, changes: bool| {
             let area = self.fields.areas.at(item).map(|a| self.fields.areas.area(a));
             Parameter {
                 item,
                 name: area.map(|a| &a.name).or(self.fields.names.get(&item)).cloned(),
                 is_area: area.is_some(),
-                is_shared: sharing.shared[self.id].contains(&n),
+                is_shared,
                 size: area.map_or(size_of(&p.items[item]), |a| a.size),
                 changes,
             }
         };
-        Interface { program: p, ir: self.ir, parameters: sharing.parameters[self.id].iter().enumerate().map(parameter).collect() }
+        let parameter = |(n, &(_, changes)): (usize, &(bool, bool))| {
+            let item = parameter_of(p, self.ir, n).expect("was found for the header");
+            described(item, sharing.shared[self.id].contains(&n), changes)
+        };
+        let returning = self.ir.returning.as_ref().map(|r| described(r.item.expect("it is an item"), false, true));
+        Interface { program: p, ir: self.ir, returning, parameters: sharing.parameters[self.id].iter().enumerate().map(parameter).collect() }
     }
 
     /// The object of a program, as this one finds it.
@@ -219,10 +227,10 @@ impl<'a> Translator<'a> {
     pub fn call_program(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let ends = self.ends.get(&key(&position(s)));
         let found = ends.into_iter().flatten().find_map(|e| match e {
-            End::Call { program, arguments, otherwise, .. } => Some((program, arguments, otherwise)),
+            End::Call { program, arguments, returning, otherwise, .. } => Some((program, arguments, returning, otherwise)),
             _ => None,
         });
-        let Some((program, arguments, otherwise)) = found else { return unsupported(s) };
+        let Some((program, arguments, returning, otherwise)) = found else { return unsupported(s) };
         if otherwise.is_some() {
             let phrase = s.child_named("onException").or_else(|| s.child_named("onOverflow"));
             if phrase.is_some_and(|p| !all_named(&p, &["notOnException"]).is_empty()) {
@@ -233,7 +241,13 @@ impl<'a> Translator<'a> {
             Operation::Move { from, to } => Some((&to[0], from)),
             _ => None,
         });
-        let call = Call { copies: copies.collect(), arguments };
+        let call = Call { copies: copies.collect(), arguments, returning: returning.as_ref() };
+        if self.ir.rules.passes_integers && matches!(returning, Some(Returning::Item(_))) {
+            return self.no("CALL with RETURNING, which gives the RETURN-CODE of the program");
+        }
+        if arguments.iter().any(|a| matches!(a.passing, Passing::Omitted)) {
+            return self.no("CALL with OMITTED");
+        }
         let called = match program {
             Operand::Text(called) => called,
             Operand::Item(name) => return self.call_by_item(s, name, &call),
@@ -250,6 +264,9 @@ impl<'a> Translator<'a> {
         let needed = self.needed(id);
         if arguments.len() < needed {
             return self.no(format!("CALL of {name} with {} of the {needed} items which it uses", arguments.len()));
+        }
+        if !self.is_as_in_header(id, &call) {
+            return self.no(format!("CALL of {name} with BY VALUE or RETURNING where its header has something else"));
         }
         self.call_one(id, &call)?;
         Ok(self.phrase(body(s, "notOnException").as_ref()))
@@ -269,7 +286,20 @@ impl<'a> Translator<'a> {
     fn fits(&self, id: usize, call: &Call) -> bool {
         let parameters = self.interfaces[id].parameters.iter();
         call.arguments.len() >= self.needed(id)
+            && self.is_as_in_header(id, call)
             && parameters.zip(call.arguments).all(|(p, a)| p.name.is_none() || p.size <= a.place.size)
+    }
+
+    /// Whether both have the same arguments BY VALUE, and the same after RETURNING.
+    fn is_as_in_header(&self, id: usize, call: &Call) -> bool {
+        let there = self.interfaces[id].ir;
+        let mut by_value = call.arguments.iter().zip(&there.by_value);
+        let returns_the_same = match (call.returning, &there.returning) {
+            (Some(Returning::Item(to)), Some(from)) => to.size == from.size && to.kind == from.kind,
+            (Some(Returning::Nothing), _) => true,
+            (to, from) => to.is_some() == from.is_some(),
+        };
+        returns_the_same && by_value.all(|(a, p)| matches!(a.passing, Passing::Value(_)) == p.is_some())
     }
 
     /// A `switch` with all programs whose name the item can have.
@@ -337,20 +367,23 @@ impl<'a> Translator<'a> {
         // The program gets the storage, and so also what is after the last
         // occurrence of an OCCURS DEPENDING ON.
         let passed = call.arguments.iter().zip(&to.parameters).filter(|(_, p)| p.name.is_some());
-        let passed: Vec<(Place, &Parameter)> = passed.map(|(a, p)| (Place { cut: None, ..a.place.clone() }, p)).collect();
+        let passed: Vec<(Place, &Passing, &Parameter)> =
+            passed.map(|(a, p)| (Place { cut: None, ..a.place.clone() }, &a.passing, p)).collect();
 
         let class = self.world.classes[id].clone();
         let mut object = self.object_of(id);
         let is_outer = self.world.parents[id].is_none();
-        if is_outer && (!passed.is_empty() || self.world.uses_return_code) {
+        if is_outer && (!passed.is_empty() || call.returning.is_some() || self.world.uses_return_code) {
             object = self.method.names.add(&names::camel(name));
             self.method.line(format!("{class} {object} = {class}.program;"));
         }
-        for (a, p) in &passed {
+        for (a, passing, p) in &passed {
             if a.part.is_some() && call.arguments.iter().any(|x| x.place.cut.is_some() && x.place.name == a.name) {
                 return self.no(format!("CALL with a part of {}, whose length depends on an item", a.name));
             }
             let code = match copy_of(a) {
+                Some(Operand::Number(..)) => self.give_number(id, p, a, copy_of(a), &object)?,
+                Some(_) if matches!(passing, Passing::Value(_)) => self.give_value(id, p, a, passing, &object)?,
                 Some(Operand::Item(from)) => self.pass(id, p, from, &object)?,
                 Some(from) => {
                     let text = self.text(from, 1)?;
@@ -364,15 +397,22 @@ impl<'a> Translator<'a> {
             self.method.line(code + ";");
         }
         self.method.line(format!("{object}.run();"));
-        if self.world.uses_return_code && is_outer {
+        if self.world.uses_return_code && is_outer && call.returning.is_none() {
             self.uses_return_code = true;
             self.method.line(format!("returnCode = {object}.returnCode;"));
         }
-        for (a, p) in &passed {
+        for (a, _, p) in &passed {
             if p.changes && copy_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
                 let code = self.take_back(id, p, a, &object)?;
                 self.method.line(code + ";");
             }
+        }
+        if let (Some(Returning::Item(a)), Some(p)) = (call.returning, &to.returning) {
+            if p.name.is_none() {
+                return self.no(format!("CALL with RETURNING of {name}, which does not set what it returns"));
+            }
+            let code = self.take_back(id, p, a, &object)?;
+            self.method.line(code + ";");
         }
         if to.ir.is_initial {
             self.start_anew(id);
@@ -419,6 +459,50 @@ impl<'a> Translator<'a> {
         }
         let text = self.bytes_of(a)?;
         self.give(id, p, a, text, object)
+    }
+
+    /// Gives the parameter what is BY VALUE. Its copy in `a` is of no use here.
+    fn give_value(&mut self, id: usize, p: &Parameter, a: &Place, passing: &Passing, object: &str) -> Result<String> {
+        let there = Format::of_item(&self.interfaces[id].ir.rules, self.interfaces[id].program, p.item);
+        match passing {
+            Passing::Value(Operand::Item(from)) if there.is_some() && there == Format::of(from) && p.size == from.size => {
+                self.pass(id, p, from, object)
+            }
+            Passing::Value(Operand::Item(from)) if there.is_none() && p.size == 1 && a.size == 1 => {
+                let text = self.bytes_of(from)?;
+                self.give(id, p, a, text, object)
+            }
+            Passing::Value(from @ (Operand::Text(_) | Operand::Figurative(_))) if there.is_none() && p.size == 1 => {
+                let text = self.text(from, 1)?;
+                self.give(id, p, a, text, object)
+            }
+            _ => self.no(format!("CALL with {} BY VALUE, which is not described as the parameter", a.name)),
+        }
+    }
+
+    /// Gives the parameter the bytes of a numeric literal, or of a length.
+    fn give_number(&mut self, id: usize, p: &Parameter, a: &Place, number: Option<&Operand>, object: &str) -> Result<String> {
+        let interface = &self.interfaces[id];
+        let there = Format::of_item(&interface.ir.rules, interface.program, p.item).filter(|_| !p.is_area);
+        let is_value = interface.ir.by_value.iter().flatten().any(|v| v.item == Some(p.item));
+        let code = there.zip(number).and_then(|(there, number)| {
+            let Operand::Number(n, digits) = number else { return None };
+            let mut bytes = vec![0; a.size];
+            move_to(&a.kind, &mut bytes, Source::Literal(*n, *digits)).ok()?;
+            let order = |k: &Kind| if let Kind::Number(n) = k { ir::is_little(n) } else { None };
+            if is_value && !self.ir.rules.passes_integers {
+                let same = *a.kind == there.kind() || order(&a.kind).is_some() && order(&there.kind()).is_some();
+                if !same || p.size != a.size {
+                    return None;
+                }
+                if order(&a.kind) != order(&there.kind()) {
+                    bytes.reverse();
+                }
+            }
+            there.constant(bytes.get(..p.size)?)
+        });
+        let target = format!("{object}.{}", p.name.as_ref().expect("a parameter which is used"));
+        code.map_or_else(|| self.no(format!("CALL with {}, which is not described as the parameter", a.name)), |code| Ok(assigned(&target, &code)))
     }
 
     /// Gives the parameter these characters.
@@ -565,8 +649,11 @@ pub(crate) fn changed_places(p: &ir::Program) -> Vec<&Place> {
         for (o, _) in &b.operations {
             out.extend(changed_by(o));
         }
-        if let End::Call { arguments, .. } = &b.end {
+        if let End::Call { arguments, returning, .. } = &b.end {
             out.extend(arguments.iter().map(|a| &a.place));
+            if let Some(Returning::Item(to)) = returning {
+                out.push(to);
+            }
         }
     }
     out

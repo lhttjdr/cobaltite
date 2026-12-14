@@ -209,9 +209,17 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
         match &b.end {
             End::Branch { condition: c, .. } => condition(c, &mut out),
             End::Switch { on, .. } => expression(on, &mut out),
-            End::Call { program, arguments, .. } => {
+            End::Call { program, arguments, returning, .. } => {
                 operand(program, &mut out);
-                arguments.iter().for_each(|a| place(&a.place, &mut out));
+                for a in arguments {
+                    place(&a.place, &mut out);
+                    if let cobaltite_ir::Passing::Value(from) = &a.passing {
+                        operand(from, &mut out);
+                    }
+                }
+                if let Some(cobaltite_ir::Returning::Item(to)) = returning {
+                    place(to, &mut out);
+                }
             }
             _ => {}
         }

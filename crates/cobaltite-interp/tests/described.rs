@@ -211,3 +211,18 @@ fn wrong_descriptions() {
     wrong("format = 1\n[[calls]]\nprogram = 'A'\nsets = { A = true }", "in.toml, line 4: A must be a text, a number, or bytes as { hex = \"00FF\" }");
     wrong("format = 1\n[[calls]]\nprogram = 'A'\nmissing = true\nreturn-code = 1", "in.toml, line 2: A is missing, so it cannot set anything");
 }
+
+#[test]
+fn calls_with_values_and_returning() {
+    const R: &str = "WORKING-STORAGE SECTION. 01 N PIC S9(9) COMP VALUE 1. 01 R PIC S9(5)V99 COMP-3. 01 X PIC X(5).";
+    let call = ". CALL 'SUB' USING BY VALUE N BY REFERENCE X RETURNING R. DISPLAY R X RETURN-CODE.";
+    check("calls = [{ program = 'SUB', returning = -1.5, sets = { X = 'ok' } }]", R, call, "-00001.50ok   +0000\n");
+    fails("calls = [{ program = 'SUB', returning = 1, sets = { N = 2 } }]", R, call, "SUB cannot set N, as it is not called with that BY REFERENCE");
+    fails("calls = [{ program = 'SUB' }]", R, call, "the description of the input does not tell what SUB returns into R: it needs `returning`");
+    fails("calls = [{ program = 'SUB', returning = 1, return-code = 4 }]", R, call, "the description of the input has a `return-code` for SUB, but with RETURNING the CALL does not set RETURN-CODE");
+    fails("calls = [{ program = 'SUB', returning = 1 }]", R, ". CALL 'SUB'.", "the description of the input tells what SUB returns, but the CALL does not take that");
+    // The first program can get its own parameters as if it were called by another one.
+    let data = "LINKAGE SECTION.\n01 P PIC S9(9) COMP.";
+    check("[[parameters]]\nname = 'P'\nvalue = 7", data, " USING BY VALUE P. DISPLAY P.", "+000000007\n");
+    fails("parm = 'A'", data, " USING BY VALUE P. DISPLAY P.", "there is a `parm` in the description of the input, but T has P BY VALUE");
+}

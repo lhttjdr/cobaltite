@@ -1124,8 +1124,9 @@ impl<'a> Translator<'a> {
             .map(|(at, _)| at)
             .chain(self.ends.iter().filter_map(|(at, all)| {
                 let is_passed = |e: &&End| match e {
-                    End::Call { program, arguments, .. } => {
-                        arguments.iter().any(|a| overlaps(&a.place, item)) || self.world.is_changed_by_call(self.id, program, item)
+                    End::Call { program, arguments, returning, .. } => {
+                        let returned = if let Some(cobaltite_ir::Returning::Item(to)) = returning { Some(to) } else { None };
+                        arguments.iter().map(|a| &a.place).chain(returned).any(|p| overlaps(p, item)) || self.world.is_changed_by_call(self.id, program, item)
                     }
                     _ => false,
                 };

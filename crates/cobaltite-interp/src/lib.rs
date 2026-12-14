@@ -22,8 +22,8 @@ use std::io::{self, BufRead, Write};
 use std::ops::Range;
 
 use cobaltite_ir::{
-    Area, Argument, Block, BlockId, Condition, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, Precision, ProcedureId,
-    Program, Rules, Store, LAST_SWITCH,
+    is_little, Area, Argument, Block, BlockId, Condition, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, Precision, ProcedureId,
+    Passing, Program, Returning, Rules, Store, LAST_SWITCH,
 };
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{
@@ -129,7 +129,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
         }
     }
     let loaded = programs.iter().map(|_| None).collect();
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), performs: Vec::new(), then: 0, declarative: None };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
@@ -139,6 +139,10 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
     m.load(0).map_err(|p| p.at(0, &Position::default()))?;
+    if let Some(r) = &programs[0].returning {
+        let text = format!("{} gives back {} with RETURNING, so it has to be called by another program", programs[0].name, r.name);
+        return Err(Failure::Program { program: 0, position: Position::default(), text });
+    }
     m.main_parameters()?;
     let result = m.run();
     let result = result.and_then(|code| m.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
@@ -174,11 +178,13 @@ struct Loaded {
 }
 
 /// A program which is executed, and has not come back yet.
-struct Frame {
+struct Frame<'a> {
     program: usize,
     base: usize,
-    /// Where they are in the memory, up to the end of the record.
-    parameters: Vec<Range<usize>>,
+    /// Where they are in the memory, up to the end of the record. `None` for OMITTED.
+    parameters: Vec<Option<Range<usize>>>,
+    /// Where the CALL takes what this program gives back.
+    returning: Option<&'a Returning>,
     performs: Vec<Performed>,
     /// Where the program which called it goes on.
     then: BlockId,
@@ -206,8 +212,8 @@ struct Machine<'a> {
     files: Vec<files::Connector<'a>>,
     /// The EXTERNAL records of all programs, and where they are.
     externals: Vec<(&'a External, usize)>,
-    current: Frame,
-    callers: Vec<Frame>,
+    current: Frame<'a>,
+    callers: Vec<Frame<'a>>,
     outcome: Outcome,
     /// Which declarative of its file the last operation needs.
     declared: Option<usize>,
@@ -401,7 +407,7 @@ impl<'a> Machine<'a> {
             Area::OuterParameter(up, n) => (self.outer(up), n),
         };
         let mut frames = std::iter::once(&self.current).chain(self.callers.iter().rev());
-        match frames.find(|f| f.program == id).and_then(|f| f.parameters.get(n)) {
+        match frames.find(|f| f.program == id).and_then(|f| f.parameters.get(n)).and_then(Option::as_ref) {
             Some(p) => Ok((p.start, Some(p.end))),
             None => {
                 let name = &self.programs[id].parameters[n];
@@ -457,12 +463,13 @@ impl<'a> Machine<'a> {
         &mut self,
         program: &Operand,
         arguments: &[Argument],
+        returning: Option<&'a Returning>,
         then: BlockId,
         otherwise: Option<BlockId>,
     ) -> Result1<BlockId> {
         let name = self.name_of_program(program)?;
         let Some(id) = self.find(&name)? else {
-            if self.described.is_some() && self.call_described(&name, arguments)? {
+            if self.described.is_some() && self.call_described(&name, arguments, returning)? {
                 return Ok(then);
             }
             return otherwise.ok_or_else(|| Problem::Text(format!("there is no program {name:?}")));
@@ -470,11 +477,76 @@ impl<'a> Machine<'a> {
         if self.is_active(id) {
             return Err(Problem::Text(format!("{name} is called again before it came back, but it is not RECURSIVE")));
         }
-        let parameters = arguments.iter().map(|a| self.argument_range(a)).collect::<Result1<Vec<_>>>()?;
+        self.check_returning(&self.programs[id], returning)?;
+        let parameters = self.parameters_for(id, arguments)?;
         let base = self.load(id)?;
-        let frame = Frame { program: id, base, parameters, performs: Vec::new(), then, declarative: None };
+        let frame = Frame { program: id, base, parameters, returning, performs: Vec::new(), then, declarative: None };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         Ok(self.programs[id].entry)
+    }
+
+    /// Both programs need RETURNING, with the same description. For GnuCOBOL programs do not
+    /// have it, and give their RETURN-CODE.
+    fn check_returning(&self, called: &Program, returning: Option<&Returning>) -> Result1<()> {
+        if self.rules().passes_integers {
+            return Ok(());
+        }
+        let name = &called.name;
+        match (returning, &called.returning) {
+            (Some(Returning::Item(to)), Some(from)) if to.size != from.size || to.kind != from.kind => {
+                Err(Problem::Text(format!("{name} gives back {}, which is not described as {}", from.name, to.name)))
+            }
+            (Some(_), None) => Err(Problem::Text(format!("{name} is called with RETURNING, but does not have it"))),
+            (None, Some(_)) => Err(Problem::Text(format!("{name} has RETURNING, but is called without it"))),
+            _ => Ok(()),
+        }
+    }
+
+    /// Where the parameters of a program are. Those BY VALUE are in the copies which were
+    /// made for them, as they are described.
+    fn parameters_for(&mut self, id: usize, arguments: &[Argument]) -> Result1<Vec<Option<Range<usize>>>> {
+        let program = &self.programs[id];
+        let mut out = Vec::new();
+        for (i, a) in arguments.iter().enumerate() {
+            let range = match a.passing {
+                Passing::Omitted => None,
+                _ => Some(self.argument_range(a)?),
+            };
+            let text = |how: &str, wants: &str| {
+                let text = format!("{} is passed {how}, but {} has the parameter {} {wants}", a.place.name, program.name, program.parameters[i]);
+                Err(Problem::Text(text))
+            };
+            out.push(match (&a.passing, program.by_value.get(i), range) {
+                (Passing::Value(_), Some(Some(to)), Some(range)) => Some(self.value_for(a, to, range)?),
+                (Passing::Value(_), Some(None), _) => return text("BY VALUE", "BY REFERENCE"),
+                (Passing::Reference, Some(Some(_)), _) => return text("BY REFERENCE or BY CONTENT", "BY VALUE"),
+                (Passing::Omitted, Some(Some(_)), _) => return text("as nothing", "BY VALUE"),
+                (_, _, range) => range,
+            });
+        }
+        Ok(out)
+    }
+
+    /// Where a parameter BY VALUE is in the copy for it, which is changed if its bytes are to
+    /// be in the other order.
+    fn value_for(&mut self, a: &Argument, to: &Place, range: Range<usize>) -> Result1<Range<usize>> {
+        let is_shorter = self.rules().passes_integers && to.size < a.place.size;
+        let has_order = match (&*a.place.kind, &*to.kind) {
+            (Kind::Number(a), Kind::Number(b)) => is_little(a).zip(is_little(b)).map(|(a, b)| a == b),
+            (Kind::Text, Kind::Text | Kind::RightText) => Some(true),
+            (Kind::Floating(a), Kind::Floating(b)) => (a == b).then_some(true),
+            _ => None,
+        };
+        let Some(has_order) = has_order.filter(|_| to.size == a.place.size || is_shorter) else {
+            let text = format!("{} is passed BY VALUE, but is not described as the parameter {}", a.place.name, to.name);
+            return Err(Problem::Text(text));
+        };
+        let range = range.start..range.start + to.size;
+        // With one byte there is no order.
+        if !has_order && !is_shorter {
+            self.memory[range.clone()].reverse();
+        }
+        Ok(range)
     }
 
     /// What a program can use of an argument.
@@ -491,10 +563,23 @@ impl<'a> Machine<'a> {
             return Err(Problem::Text("the program cannot come back while it executes a GLOBAL declarative for another one".into()));
         }
         let Some(caller) = self.callers.pop() else { return Ok(None) };
-        let code = self.range(&self.programs[self.current.program].return_code)?;
+        let program = &self.programs[self.current.program];
+        let code = self.range(&program.return_code)?;
+        let from = program.returning.as_ref().unwrap_or(&program.return_code);
+        let given = self.memory[self.range(from)?].to_vec();
         let left = std::mem::replace(&mut self.current, caller);
-        let to = self.range(&self.programs[self.current.program].return_code)?;
-        self.memory.copy_within(code, to.start);
+        match left.returning {
+            Some(Returning::Item(to)) => {
+                let range = self.range(to)?;
+                let operand = Operand::Item(from.clone());
+                move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &operand, &given))?;
+            }
+            Some(Returning::Nothing) => {}
+            None => {
+                let to = self.range(&self.programs[self.current.program].return_code)?;
+                self.memory.copy_within(code, to.start);
+            }
+        }
         if self.programs[left.program].is_initial {
             self.unload(left.program)?;
         }
@@ -518,7 +603,7 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
-    fn next(&mut self, at: BlockId, end: &End) -> Result1<Option<BlockId>> {
+    fn next(&mut self, at: BlockId, end: &'a End) -> Result1<Option<BlockId>> {
         Ok(Some(match *end {
             End::Jump(b) => b,
             End::Branch { ref condition, yes, no } => {
@@ -581,7 +666,7 @@ impl<'a> Machine<'a> {
                     let (base, _) = self.area_of(Area::Outer(outer))?;
                     let around = self.callers.iter().rev().find(|f| f.program == program);
                     let parameters = around.map_or(Vec::new(), |f| f.parameters.clone());
-                    let frame = Frame { program, base, parameters, performs: Vec::new(), then, declarative: Some(last) };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last) };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
                     first
                 }
@@ -593,8 +678,8 @@ impl<'a> Machine<'a> {
                 }
                 None => next,
             },
-            End::Call { ref program, ref arguments, then, otherwise } => {
-                self.call(program, arguments, then, otherwise)?
+            End::Call { ref program, ref arguments, ref returning, then, otherwise } => {
+                self.call(program, arguments, returning.as_ref(), then, otherwise)?
             }
             End::Leave { or: Some(or) } if self.callers.is_empty() => or,
             End::Leave { .. } => return self.leave(),

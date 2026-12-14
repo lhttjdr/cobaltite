@@ -50,7 +50,11 @@ pub(crate) struct Lowerer<'a> {
     /// Where records of the program itself end, by where they start.
     extents: HashMap<usize, usize>,
     pub externals: Vec<External>,
-    parameters: Vec<ItemId>,
+    pub parameters: Vec<ItemId>,
+    /// Those which are BY VALUE.
+    pub by_value: Vec<ItemId>,
+    /// What is after RETURNING in the header.
+    pub returning: Option<ItemId>,
     local: Vec<Range<usize>>,
     /// For each file of the program; `None` if it is not supported. Then
     /// `outer_files`, which are those of programs around it.
@@ -192,6 +196,8 @@ fn program<'a>(
         records: HashMap::new(),
         extents: HashMap::new(),
         parameters: Vec::new(),
+        by_value: Vec::new(),
+        returning: None,
         local: Vec::new(),
         files: Vec::new(),
         indexes: Vec::new(),
@@ -233,11 +239,16 @@ fn program<'a>(
         l.fail(e);
         (0..p.files.len()).collect()
     });
-    l.parameters = l.header(&division).unwrap_or_else(|e| {
+    let header = l.header(&division).unwrap_or_else(|e| {
         l.fail(e);
-        Vec::new()
+        Default::default()
     });
+    (l.parameters, l.by_value, l.returning) = (header.parameters, header.by_value, header.returning);
     l.storage(model);
+    let (by_value, returning) = l.passed_in_header().unwrap_or_else(|e| {
+        l.fail(e);
+        Default::default()
+    });
     let mut values = l.cleared();
     values.extend(l.initial_values());
     l.describe_files();
@@ -271,6 +282,8 @@ fn program<'a>(
         is_common: says("COMMON"),
         is_initial: p.is_initial,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
+        by_value,
+        returning,
         externals: l.externals.clone(),
         data: l.data(),
         cursors: std::mem::take(&mut l.cursors),
@@ -400,6 +413,7 @@ impl<'a> Lowerer<'a> {
                 (_, Some(place)) => place,
                 (Section::Linkage, None) => match self.parameters.iter().position(|&x| x == i) {
                     Some(n) => (Area::Parameter(n), 0),
+                    None if self.returning == Some(i) => (Area::Own, self.size),
                     None => continue,
                 },
                 _ if item.file.is_some_and(|f| self.external_name(f).is_some()) => {
@@ -447,7 +461,7 @@ impl<'a> Lowerer<'a> {
                 self.size = self.size.max(end);
                 let extent = self.extents.entry(place.1).or_default();
                 *extent = end.max(*extent);
-                if item.section == Section::LocalStorage {
+                if item.section == Section::LocalStorage || self.returning == Some(i) {
                     self.local.push(place.1..end);
                 }
             }

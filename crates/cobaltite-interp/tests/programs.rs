@@ -1198,3 +1198,46 @@ fn signs_in_lists() {
     check(data, "COMPUTE R = A -3 DISPLAY R COMPUTE R = FUNCTION MAX((A -3) 1) DISPLAY R.", "07.0\n07.0\n");
     check(data, "DISPLAY G(A -3:2) T(1 1)(C -1:1) FUNCTION TRIM(G(A -3:2)).", "04004\n");
 }
+
+/// By the Language Reference of IBM, as GnuCOBOL does this in another way.
+#[test]
+fn by_value_and_returning() {
+    let data = "WORKING-STORAGE SECTION. 01 N PIC S9(9) COMP VALUE -7. 01 H PIC 9(4) COMP-5 VALUE 300. 01 F COMP-2 VALUE 1.5E0. 01 C PIC X VALUE 'c'. 01 T PIC X(3) VALUE 'xyz'. 01 D PIC 9 VALUE 5. 01 R PIC S9(5)V99 COMP-3 VALUE 1. 01 G. 02 G1 PIC X(4).";
+    let sub = |linkage: &str, header: &str, body: &str| (format!("LINKAGE SECTION. {linkage}"), format!(" {header}. {body}"));
+    let both = |call: &str, (linkage, code): &(String, String)| outcome(&[("M", data, &format!(". MOVE 3 TO RETURN-CODE. {call} DISPLAY 'RC' RETURN-CODE. MOVE 0 TO RETURN-CODE.")), ("SUB", linkage, code)]);
+    let values = sub("01 X PIC S9(9) COMP. 01 Y PIC 9(4) COMP. 01 Z COMP-2. 01 V PIC X. 01 W PIC X.", "USING BY VALUE X Y Z V W", "DISPLAY X ' ' Y ' ' V W. IF Z = 1.5 DISPLAY 'Z'. MOVE 0 TO X Y Z. MOVE 'q' TO V W.");
+    let shown = |out: &str| (out.to_string(), Ok(0));
+    assert_eq!(both("CALL 'SUB' USING BY VALUE N H F C T(2:1). DISPLAY N H C T.", &values), shown("-000000007 0300 cy\nZ\n-00000000700300cxyz\nRC+0000\n"));
+    assert_eq!(both("CALL 'SUB' USING BY VALUE 12 H 1.5E0 'a' SPACE.", &values), shown("+000000012 0300 a \nZ\nRC+0000\n"));
+    assert_eq!(both("CALL 'SUB' USING BY VALUE LENGTH OF T H F D(1:1) QUOTE.", &values), shown("+000000003 0300 5\"\nZ\nRC+0000\n"));
+    assert_eq!(both("CALL 'SUB' USING BY CONTENT LENGTH OF T.", &sub("01 X PIC 9(9) COMP.", "USING X", "DISPLAY X.")), shown("000000003\nRC+0000\n"));
+
+    let wrong = |call: &str, s: &(String, String), expected: &str| assert_eq!(both(call, s).1, Err(format!("0: {expected}")), "{call}");
+    let one = sub("01 X PIC S9(9) COMP.", "USING BY VALUE X", "DISPLAY X.");
+    wrong("CALL 'SUB' USING BY VALUE H.", &one, "H is passed BY VALUE, but is not described as the parameter X");
+    wrong("CALL 'SUB' USING BY VALUE 'a'.", &one, "'a' is passed BY VALUE, but is not described as the parameter X");
+    wrong("CALL 'SUB' USING N.", &one, "N is passed BY REFERENCE or BY CONTENT, but SUB has the parameter X BY VALUE");
+    wrong("CALL 'SUB' USING OMITTED.", &one, "OMITTED is passed as nothing, but SUB has the parameter X BY VALUE");
+    let by_reference = sub("01 X PIC S9(9) COMP.", "USING X", "DISPLAY X.");
+    wrong("CALL 'SUB' USING BY VALUE N.", &by_reference, "N is passed BY VALUE, but SUB has the parameter X BY REFERENCE");
+    assert_eq!(both("CALL 'SUB' USING OMITTED.", &by_reference).1, Err("1: X is used, but the program was called without it".into()));
+    wrong("CALL 'SUB' RETURNING N.", &by_reference, "SUB is called with RETURNING, but does not have it");
+
+    // What it returns is as at first in each call, and RETURN-CODE does not change.
+    let gives = sub("01 X PIC S9(9) COMP. 01 Y PIC S9(5)V99 COMP-3.", "USING BY VALUE X RETURNING Y", "IF X = 1 MOVE 12.34 TO Y. MOVE 9 TO RETURN-CODE.");
+    assert_eq!(both("CALL 'SUB' USING BY VALUE 1 RETURNING R ON EXCEPTION DISPLAY 'E' NOT ON EXCEPTION DISPLAY 'C' END-CALL DISPLAY R. CALL 'NONE' RETURNING R ON EXCEPTION DISPLAY 'E' R END-CALL.", &gives),
+        shown("C\n+00012.34\nE+00012.34\nRC+0003\n"));
+    assert!(both("CALL 'SUB' USING BY VALUE 1 RETURNING R. CALL 'SUB' USING BY VALUE 2 RETURNING R.", &gives).1.unwrap_err().contains("Y"));
+    wrong("CALL 'SUB' USING BY VALUE 1.", &gives, "SUB has RETURNING, but is called without it");
+    wrong("CALL 'SUB' USING BY VALUE 1 RETURNING N.", &gives, "SUB gives back Y, which is not described as N");
+    let (linkage, code) = &gives;
+    assert_eq!(outcome(&[("SUB", linkage, code)]).1, Err("0: SUB gives back Y with RETURNING, so it has to be called by another program".into()));
+
+    let data = data.trim_start_matches("WORKING-STORAGE SECTION.");
+    refused(data, "CALL 'SUB' USING BY VALUE G.", "G cannot be passed BY VALUE: it has to be binary, COMP-1, COMP-2 or one character");
+    refused(data, "CALL 'SUB' USING BY VALUE D.", "D cannot be passed BY VALUE");
+    refused(data, "CALL 'SUB' USING BY VALUE R.", "R cannot be passed BY VALUE");
+    refused(data, "CALL 'SUB' USING BY VALUE 1.5.", "1.5 cannot be passed BY VALUE: it has to be an integer with at most 9 digits");
+    refused(data, "CALL 'SUB' USING 5.", "not supported");
+    refused(data, "CALL 'SUB' RETURNING T(1:2).", "a part of T cannot be after RETURNING");
+}

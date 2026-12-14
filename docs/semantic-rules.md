@@ -372,7 +372,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 48 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 49 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -453,7 +453,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](compatibility.md#compilers-whi
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 44 of the 48 rules in `run` (not `communication`, `environment`, and the two for Micro Focus, `comp-5` and `screens`), and the third, for moves
+compilers have. So is the second, for 44 of the 49 rules in `run` (not `by-value`, `communication`, `environment`, and the two for Micro Focus, `comp-5` and `screens`), and the third, for moves
 and comparisons:
 
 ```

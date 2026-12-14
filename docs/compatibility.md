@@ -134,7 +134,7 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
   dialects and versions for strict mode.
 
 Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
-[below](#executing-programs). For Micro Focus 41 of the 48 rules are known. Programs which depend on
+[below](#executing-programs). For Micro Focus 41 of the 49 rules are known. Programs which depend on
 the others are refused, and a rule file can [add them](semantic-rules.md#run-time-rules).
 
 ### Numeric literals as arguments of CALL
@@ -216,6 +216,23 @@ leaves it out, and puts 16 in `SORT-RETURN`.
 With `--input` the input comes from a file which describes it, see [input.md](input.md). What
 that does not tell is an error. Without it, a `CALL` of a program which is not among
 the given sources is one as well, unless there is `ON EXCEPTION`.
+
+### BY VALUE and RETURNING
+
+This is the rule `by-value`. Nothing is guessed where the manual of IBM or cobc leaves something undefined: the
+program is refused, or ends with an error at the `CALL`.
+
+| | IBM, from its Language Reference | GnuCOBOL, as cobc 3.2 does it |
+| --- | --- | --- |
+| `BY VALUE` | binary items, `COMP-1`, `COMP-2`, one character, `LENGTH OF`, integers with up to 9 digits as 4 bytes, floating-point literals as `COMP-2` | any number, as an integer of 8 bytes without its decimal point: -1.25 is passed as -125. Of `COMP-3` and `DISPLAY` items only the last 4 bytes of that are used. `COMP-1` and `COMP-2` as they are. Any other item is passed `BY CONTENT` |
+| The parameter | `BY VALUE` as well, with the same size and kind | `BY VALUE` as well, and `COMP-5`, which can be shorter, or the same `COMP-1` or `COMP-2` |
+| Numeric literals `BY REFERENCE` or `BY CONTENT` | refused | `COMP-5` items of 4 bytes, or of 8 if they have decimals or are larger |
+| `CALL ... RETURNING` | the item after `RETURNING` in the header of the other program, which needs the same description | the `RETURN-CODE` of the other program |
+| `RETURNING` in the header | in programs which are called and not nested | refused: cobc gives the item no storage, and using it crashes |
+
+With `RETURNING`, `RETURN-CODE` is not changed by the `CALL`. What the other program returns is `LOW-VALUES` until
+that sets it, as the manual of IBM leaves it undefined. Using a parameter which is `OMITTED` is an error; asking
+for it with `IF X OMITTED` is not supported, and neither are `SIZE` and `UNSIGNED` in a `CALL`.
 
 `SORT` always keeps the order of records and of occurrences which have the same
 keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`. If two `SORT`s of a program use
@@ -464,7 +481,7 @@ not supported. What a program sets is only for itself, and for finding its files
 | `DISPLAY` | ✔ for Micro Focus not of numbers with a sign, or which are binary or in floating point |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |
 | Parameters of the first program | ✔ as described by `--input`, also as `PARM` |
-| `CALL` with `BY VALUE` or `RETURNING` | ✘ |
+| `BY VALUE` and `RETURNING` in `CALL` and in the header of the `PROCEDURE DIVISION`, `OMITTED` | ◐ see [below](#by-value-and-returning); not for Micro Focus |
 | Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
 | Relative files | ✔ kept as GnuCOBOL does it |
@@ -527,6 +544,7 @@ is refused with the name of the rule, such as `run.data-without-value = "spaces"
 | `REDEFINES`, `RENAMES`, `IS NUMERIC` | ✔ |
 | Groups used as a whole | ◐ spaces in a number become zeros, and anything else which is not a number ends the program |
 | `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together, and without recursion |
+| `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘ |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
 | Debugging lines of programs `WITH DEBUGGING MODE` | ✔ |
