@@ -93,6 +93,25 @@ fn abbreviated_conditions() {
     test("N IS POSITIVE AND NOT I IS ZERO", 5, true);
 }
 
+/// Words of the statement itself, which go on on the next line.
+#[test]
+fn continued_words() {
+    let lines = [
+        " IDENTIFICATION DIVISION.", " PROGRAM-ID. T.", " DATA DIVISION.", " WORKING-STORAGE SECTION.", " 01 N PIC 9 VALUE 0.",
+        "  88 N-IS-TWO VALUE 2.", " PROCEDURE DIVISION.", "     COMPUTE N ROUN", "-            DE", "-        D = 3 / 2.",
+        "     IF N > 1 AN", "-    D N-IS-TWO AND NO", "-    T N = 5 O", "-        R N = 7 DISPLAY N.",
+    ];
+    let source: String = lines.iter().map(|l| format!("      {l}\n")).collect();
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(&source);
+    assert!(results.valid, "{:?}", results.errors);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
+    let options = cobaltite_ir::Options { rules: cobaltite_semantics::Rules::of(Default::default()), utf8: true };
+    let mut out = Vec::new();
+    run(&cobaltite_ir::lower(&model, options).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(out, b"2\n");
+}
+
 #[test]
 fn scaled_edited_items() {
     let data = "01 A PIC ZZZPP VALUE ZERO.\n01 B PIC -ZZPP.\n01 C PIC ++++PP.\n01 D PIC PP99B9.";
