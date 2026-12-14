@@ -96,9 +96,10 @@ pub enum Shown {
     /// Only digits, where one tells the sign as on the mainframe: `12K` is -122.
     /// Positive numbers have it only if they are zoned: `12B`.
     AsStored,
-    /// Digits for items of USAGE DISPLAY and COMP-3 without a sign. Nothing is known
-    /// of the others, and programs which show them are refused.
-    OnlyDigits,
+    /// Only digits, after a sign for binary items which can have one. COMP has the digits of
+    /// its picture, and COMP-5 one more. COMP-1 and COMP-2 have an exponent. Not all is known,
+    /// and programs which show other items with a sign, or COMP-X, are refused.
+    MicroFocus,
 }
 
 /// How programs get at the command line and at environment variables.
@@ -117,7 +118,7 @@ pub enum Surroundings {
 /// Rules which few programs depend on. `cobaltite-ir` refuses those which do
 /// where one is not known, and so the values here are never used.
 const SELDOM_NEEDED: Run = Run {
-    shown: Some(Shown::OnlyDigits),
+    shown: Some(Shown::MicroFocus),
     shows_native_integers: Some(false),
     display_has_exceptions: Some(false),
     has_screens: Some(false),
@@ -242,11 +243,11 @@ run_rules! {
             ("readable", Shown::Readable),
             ("digits-and-sign", Shown::DigitsAndSign),
             ("as-stored", Shown::AsStored),
-            ("only-digits", Shown::OnlyDigits),
+            ("micro-focus", Shown::MicroFocus),
         ])
     };
     /// DISPLAY shows COMP-5 items as the integers they are kept as, with the
-    /// digits which fit in as many bytes. Otherwise with a decimal point.
+    /// digits which fit in as many bytes. Otherwise by `display-numbers`, as other items.
     shows_native_integers: bool = "display-comp-5", |v| choice(v, &[("as-described", false), ("as-integer", true)]);
     /// Only MOVE and INITIALIZE change the whole of a group which has the
     /// number of its occurrences in it. For other statements it ends where it

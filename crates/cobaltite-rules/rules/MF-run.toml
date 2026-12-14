@@ -4,10 +4,10 @@
 # default directives.
 #
 # Not all is known. Programs which depend on one of these are refused:
-# - display-comp-5, sort.sort-return, files.declaratives-after-close, files.first-declarative and
+# - sort.sort-return, files.declaratives-after-close, files.first-declarative and
 #   files.external-names were not found, also not in the manuals of Net Express 3.0 and
 #   Object COBOL 4.1.
-# - display-numbers: only a part, see below.
+# - display-numbers: not for all items, see below.
 # - reports: they are as in COBOL 85, but with empty lines in place of a form feed (NORWHARDPAGE,
 #   HRCDRHCDIR5T). This is neither of the values.
 # - files.same-area: files of any organization share their storage (HRLHLHPDF20A). Neither, too.
@@ -56,12 +56,28 @@ screens = "micro-focus"
 # (HRLHLHPDF801, HRLHLHPDF80D). Which arguments are counted: HRRTRHRTCF0P, and the chapter on run-time
 # triggers in the migration guide of Server Express 2.0.
 environment = "micro-focus"
-# Numbers are converted to USAGE DISPLAY with a separate sign (HRLHLHPDF80D), but the manual does
-# not tell where the sign is, whether a + is shown, or how many digits binary numbers have. In
-# the vendor's forum 13.5 in a PIC 9(5)V99 is shown as 0001350, and the same with COMP-3:
-# https://community.rocketsoftware.com/rocket-visual-cobol-28/display-wrong-format-in-micro-focus-visual-cobol-6381
-# There -123.45 in a PIC S9(3)V99 is 12345-, but nothing is told of positive numbers with a sign.
-display-numbers = "only-digits"
+# Numbers are converted to USAGE DISPLAY with a separate sign, and COMP-1 and COMP-2 to PICTURE
+# -.9(8)E-99 and -.9(18)E-99 (HRLHLHPDF80D). The last digits of these are not exact
+# (HRPGRHPROG0F), and it is not told whether they are rounded, as here. The rest is not in the
+# manuals, but seen in what people show in the vendor's forum, https://community.rocketsoftware.com:
+# - No decimal point: 13.5 in a PIC 9(5)V99 is 0001350, and the same with COMP-3
+#   (/rocket-visual-cobol-28/display-wrong-format-in-micro-focus-visual-cobol-6381).
+# - COMP has the digits of its picture, and a sign in front, also a +: 512 in an S9(9) is
+#   +000000512
+#   (https://web.archive.org/web/20191115232415/https://community.microfocus.com/t5/Visual-COBOL-Forum/Linux-Command-from-Cobol-Program/m-p/2704450).
+# - COMP-5 has one digit more: a negative SQLCODE, S9(9), has 10
+#   (/rocket-visual-cobol-28/exec-sql-statements-do-not-appear-to-execute-and-no-record-returned-20101),
+#   and 9(15) has 16, where a number of 17 digits lost the first
+#   (/rocket-net-express-server-express-30/unsigned-numeric-comp-5-field-seems-corrupted-after-moving-a-signed-value-to-it-23715).
+#   No positive one with a sign was seen. That it has a + is concluded from COMP.
+# Programs which show one of these are refused:
+# - USAGE DISPLAY with a sign. -123.45 in a PIC S9(3)V99 is 12345- (the first link). For a
+#   positive one a user of Server Express shows a + at the end, and with Visual COBOL 10 no sign
+#   (/rocket-visual-cobol-28/the-sign-of-a-signed-variable-does-not-appear-in-vc10-10102).
+# - COMP-3 with a sign, and COMP-X. Nothing was found.
+display-numbers = "micro-focus"
+# So there is no other value for these.
+display-comp-5 = "as-described"
 # Only DISPLAY ... UPON ENVIRONMENT-NAME or ENVIRONMENT-VALUE has this phrase (HRLHLHPDF80D).
 on-exception-after-display = "of-call"
 # (HRLHLHPDF409)
@@ -133,6 +149,7 @@ tables = "by-sequence"
 "run.screens" = "manual"
 "run.environment" = "manual"
 "run.display-numbers" = "assumed"
+"run.display-comp-5" = "assumed"
 "run.on-exception-after-display" = "manual"
 "run.external-records" = "manual"
 "run.collating-sequence" = "manual"

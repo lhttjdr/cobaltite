@@ -492,15 +492,18 @@ impl Lowerer<'_> {
     /// Whether it is known what DISPLAY shows of an item.
     fn can_show(&self, operand: &Operand, node: &Rc<Tree>) -> Result<()> {
         let Operand::Item(place) = operand else { return Ok(()) };
-        let has_only_digits = match &*place.kind {
-            Kind::Number(n) => !n.signed && matches!(n.repr, Repr::Zoned(_) | Repr::Packed),
-            Kind::Floating(_) => false,
-            _ => return Ok(()),
+        let unknown = match &*place.kind {
+            Kind::Number(n) => match n.repr {
+                Repr::Zoned(_) | Repr::Packed => n.signed.then_some("numbers with a sign of USAGE DISPLAY or COMP-3"),
+                Repr::Wrapped { is_little: false } => Some("COMP-X"),
+                Repr::Integer if place.name != "RETURN-CODE" => Some("special registers"),
+                _ => None,
+            },
+            _ => None,
         };
-        if self.rules.shown == Shown::OnlyDigits && !has_only_digits {
+        if let (Shown::MicroFocus, Some(what)) = (self.rules.shown, unknown) {
             return error(node, format!(
-                "not supported: DISPLAY of {}, as it is not known what is shown of numbers with a sign or in binary \
-                 (the rule run.display-numbers)",
+                "not supported: DISPLAY of {}, as it is not known what is shown of {what} (the rule run.display-numbers)",
                 place.name
             ));
         }

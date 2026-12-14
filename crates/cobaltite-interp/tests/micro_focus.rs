@@ -109,13 +109,36 @@ fn lengths_of_records() {
     }
 }
 
+/// As seen in the vendor's forum, except the positive COMP-5: see MF-run.toml.
+#[test]
+fn binary_numbers_shown() {
+    let data = "01 A PIC S9(9) COMP VALUE 512.\n01 B PIC 9(7) COMP VALUE 7754589.\n01 C PIC S9(9) COMP-5 VALUE -19703.\n\
+                01 D PIC 9(15) COMP-5 VALUE 57592656942123.\n01 E PIC S9(15) COMP-5 VALUE -1380985813.\n\
+                01 G PIC S9(3)V99 COMP VALUE -1.5.\n01 H PIC S9(4) COMP-5 VALUE 7.";
+    check(data, "DISPLAY A '/' B '/' C.", "+000000512/7754589/-0000019703\n");
+    check(data, "DISPLAY D '/' E.", "0057592656942123/-0000001380985813\n");
+    check(data, "DISPLAY G '/' H.", "-00150/+00007\n");
+    // The manual: it is PIC S9(9) COMP.
+    check("", "DISPLAY RETURN-CODE.", "+000000000\n");
+    // All that fits the bytes, of which the first digit is lost.
+    let data = "01 X PIC X(8) VALUE X'2BD4AFADFFFFFF00'.\n01 D REDEFINES X PIC 9(15) COMP-5.";
+    check(data, "DISPLAY D.", "2057592656942123\n");
+}
+
+/// The manual: as with PICTURE -.9(8)E-99 and -.9(18)E-99.
+#[test]
+fn floating_point_shown() {
+    let data = "01 F COMP-1 VALUE 1.5.\n01 G COMP-2 VALUE -0.015625.\n01 Z COMP-1 VALUE 0.";
+    check(data, "DISPLAY F '/' G '/' Z.", " .15000000E 01/-.156250000000000000E-01/ .00000000E 00\n");
+}
+
 /// Rules which are not known only matter for programs which need them.
 #[test]
 fn unknown_rules() {
     let data = "01 N PIC 9(5)V99 VALUE 13.5.\n01 P PIC 9(4) COMP-3 VALUE 7.\n01 S PIC S9(3) VALUE 1.\n\
-                01 B PIC 9(4) COMP.\n01 C PIC 9(4) COMP-5.\n01 F COMP-1.\n01 E PIC -9(3).9 VALUE '-001.5'.";
+                01 Q PIC S9(3) COMP-3 VALUE 1.\n01 X PIC 9(4) COMP-X VALUE 1.\n01 E PIC -9(3).9 VALUE '-001.5'.";
     check(data, "DISPLAY N '/' P '/' E '/' 12.", "0001350/0007/-001.5/12\n");
-    for name in ["S", "B", "C", "F", "RETURN-CODE"] {
+    for name in ["S", "Q", "X"] {
         refused(data, &format!("DISPLAY {name}."), &format!("not supported: DISPLAY of {name}"));
     }
     refused(data, "DISPLAY -1.5.", "DISPLAY of a literal");

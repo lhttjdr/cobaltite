@@ -386,12 +386,12 @@ has only three of the rules in `run` otherwise than cobc by default: `independen
 the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
 [still fail with it](todo.md#the-cobol-85-test-suite).
 
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 40 of them, from the manuals of Visual
-COBOL 8.0 and with its default directives. Each tells the page where it is. The other 8 are not known, and the file
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 41 of them, most from the manuals of Visual
+COBOL 8.0 and with its default directives. Each tells the page where it is. The other 7 are not known, and the file
 says why. Few programs depend on these, such as those with reports or `SAME AREA`. They are refused, with the
 name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.
 
-Six rules have values which are only for Micro Focus:
+Seven rules have values which are only for Micro Focus:
 
 - `arithmetic = "40-digits"`: it calculates in decimal floating point with 40 digits.
 - `files.length-of-record = "micro-focus"`: files with records of different lengths have headers of their own.
@@ -402,9 +402,13 @@ Six rules have values which are only for Micro Focus:
   See [what is known of them](compatibility.md#the-screen-of-micro-focus).
 - `environment = "micro-focus"`: [the command line and the environment](compatibility.md#the-command-line-and-the-environment).
 
-What `DISPLAY` shows of numbers is known only in part. With `display-numbers = "only-digits"`, `DISPLAY` of
-an item with a sign, or which is binary or floating-point, is refused. This is what most programs are refused for.
-To execute these too, say what is to be shown:
+- `display-numbers = "micro-focus"`: what `DISPLAY` shows of numbers. There is no decimal point. Binary numbers have
+  a sign in front if they can have one, also a `+`. `COMP` has the digits of its picture, and `COMP-5` one more:
+  512 in a `PIC S9(9)` is `+000000512` or `+0000000512`. `COMP-1` and `COMP-2` have an exponent: ` .15000000E 01`.
+
+Only the last is told by the manual. The rest was seen in the vendor's forum, and [MF-run](../crates/cobaltite-rules/rules/MF-run.toml)
+says where. What is shown of items with a sign of USAGE `DISPLAY` or `COMP-3`, and of `COMP-X`, is still not known. Programs
+with a `DISPLAY` of these, or of a literal such as `-1.5`, are refused. To execute them too, say what is to be shown:
 
 ```toml
 format = 1

@@ -70,6 +70,12 @@ impl Floating {
         Ok(())
     }
 
+    /// As Micro Focus has it: like `PIC -.9(8)E-99` and `PIC -.9(18)E-99`.
+    pub(crate) fn display_with_exponent(self, bytes: &[u8]) -> Result<String, Fault> {
+        let digits = if matches!(self, Floating::Short | Floating::HexadecimalShort) { 8 } else { 18 };
+        Ok(with_exponent(&self.get(bytes)?, digits))
+    }
+
     /// With as many digits as are certain, and an exponent if it needs one.
     /// Those of IBM are like `PIC -.9(8)E-99` and `PIC -.9(17)E-99`.
     pub(crate) fn display(self, bytes: &[u8]) -> Result<String, Fault> {

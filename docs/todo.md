@@ -195,10 +195,10 @@ header of its section. `THEN` for `THAN` is accepted, too: message COBCH0676 of 
 
 ## Execute more of COBOL
 
-**Micro Focus comes first.** 8 of the rules for executing programs are not known for Micro Focus, and one
+**Micro Focus comes first.** 7 of the rules for executing programs are not known for Micro Focus, and one
 only in part, see [MF-run](../crates/cobaltite-rules/rules/MF-run.toml). The most important is how `DISPLAY` shows
-numbers with a sign, and binary ones: where the sign is, whether a `+` is shown, and how many digits. Neither the manuals nor
-the vendor's forum tell it. For these the manuals are not clear either, and programs are refused:
+numbers with a sign of USAGE `DISPLAY` and `COMP-3`. Of the former, negative ones have a `-` at the end, but of positive ones
+the vendor's forum has examples with a `+` there and without. Nothing was found for `COMP-3` and `COMP-X`. For these the manuals are not clear either, and programs are refused:
 computing with `COMP-1` and `COMP-2`, exponents which are not integers, and functions such as `SQRT`.
 Two rules need a value which there is not yet: `reports` and `files.same-area`.
 What is missing for screens is [listed here](compatibility.md#the-screen-of-micro-focus). The terminal was not tried by hand.

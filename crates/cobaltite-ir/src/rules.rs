@@ -18,8 +18,8 @@ pub(crate) fn return_code(rules: &Rules) -> Number {
 pub fn style(rules: &Rules) -> Style {
     match rules.shown {
         Shown::Readable => Style::Readable,
-        // What differs from this one is refused.
-        Shown::DigitsAndSign | Shown::OnlyDigits => Style::DigitsAndSign,
+        Shown::DigitsAndSign => Style::DigitsAndSign,
+        Shown::MicroFocus => Style::MicroFocus,
         Shown::AsStored => Style::AsStored,
     }
 }

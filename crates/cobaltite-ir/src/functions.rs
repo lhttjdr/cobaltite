@@ -597,7 +597,7 @@ impl Lowerer<'_> {
             }
             // As it is written.
             Value::Operand(Operand::Number(n, _)) => {
-                if self.rules.shown == Shown::OnlyDigits && (n.scale > 0 || text_of(node).starts_with(['+', '-'])) {
+                if self.rules.shown == Shown::MicroFocus && (n.scale > 0 || text_of(node).starts_with(['+', '-'])) {
                     return error(node, "not supported: DISPLAY of a literal which is not only digits, as it is not known what is shown");
                 }
                 let mut text = text_of(node);

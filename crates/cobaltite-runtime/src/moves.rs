@@ -168,6 +168,7 @@ pub enum Style {
     Readable,
     DigitsAndSign,
     AsStored,
+    MicroFocus,
 }
 
 /// How many digits GnuCOBOL shows for a binary number with this many bytes.
@@ -177,8 +178,12 @@ pub fn binary_digits(size: usize) -> usize {
 
 /// What DISPLAY shows of an item.
 pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
-    let Kind::Number(n) = kind else { return display(kind, bytes) };
-    if style == Style::Readable || matches!(n.repr, Repr::Integer) {
+    let n = match kind {
+        Kind::Number(n) => n,
+        Kind::Floating(f) if style == Style::MicroFocus => return f.display_with_exponent(bytes).map(String::into_bytes),
+        _ => return display(kind, bytes),
+    };
+    if style == Style::Readable || n.repr == Repr::Integer && style != Style::MicroFocus {
         return display(kind, bytes);
     }
     let zoned = matches!(n.repr, Repr::Zoned(_));
@@ -189,9 +194,19 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
         }
         digits
     } else {
-        let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Wrapped { .. });
-        let width = if is_binary && style == Style::DigitsAndSign { binary_digits(bytes.len()) } else { n.all_digits(bytes.len()) as usize };
-        format!("{:0width$}", n.get(bytes)?.value.unsigned_abs()).into_bytes()
+        let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer | Repr::Wrapped { .. });
+        let value = n.get(bytes)?.value.unsigned_abs();
+        match style {
+            // Those which are not cut to their picture have one digit more, whatever fits.
+            Style::MicroFocus if is_binary => {
+                let is_cut = matches!(n.repr, Repr::Binary | Repr::Integer);
+                let width = n.digits as usize + !is_cut as usize;
+                let digits = format!("{value:0width$}");
+                digits[digits.len() - width..].into()
+            }
+            Style::DigitsAndSign if is_binary => format!("{value:0width$}", width = binary_digits(bytes.len())).into_bytes(),
+            _ => format!("{value:0width$}", width = n.all_digits(bytes.len()) as usize).into_bytes(),
+        }
     };
     if !n.signed {
         return Ok(digits);

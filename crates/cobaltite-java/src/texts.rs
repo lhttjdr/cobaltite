@@ -465,8 +465,8 @@ impl Translator<'_> {
 
     /// What DISPLAY shows of a number without making it readable.
     fn shown_as_stored(&mut self, n: &Number, p: &Place) -> Result<String> {
-        if style(&self.ir.rules) == Style::DigitsAndSign {
-            return self.no(by_rule(&format!("DISPLAY of {}", p.name), "display-numbers", "digits-and-sign"));
+        if matches!(style(&self.ir.rules), Style::DigitsAndSign | Style::MicroFocus) {
+            return self.no(by_rule(&format!("DISPLAY of {}", p.name), "display-numbers", if style(&self.ir.rules) == Style::MicroFocus { "micro-focus" } else { "digits-and-sign" }));
         }
         if let Some(field) = self.shown_field(n, p)? {
             return Ok(field.replacen("showField", "displayField", 1));
@@ -488,6 +488,9 @@ impl Translator<'_> {
                 _ => Ok(quoted(t)),
             },
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
+            Operand::Item(p) if p.is_float() && style(&self.ir.rules) == Style::MicroFocus => {
+                self.no(by_rule(&format!("DISPLAY of {}", p.name), "display-numbers", "micro-focus"))
+            }
             Operand::Item(p) if p.is_float() => {
                 let (path, kind) = (self.path(p)?, floating_of(p).expect("is in floating point"));
                 Ok(if kind.is_hexadecimal() {
@@ -507,7 +510,7 @@ impl Translator<'_> {
                     }
                     Ok(format!("Cobol.show({}.movePointRight({}), \"{}\")", self.path(p)?, described.scale, shown(&n, p.size)))
                 }
-                Some(n) if style(&self.ir.rules) != Style::Readable && (n.signed || n.scale != 0 || style(&self.ir.rules) == Style::DigitsAndSign) => {
+                Some(n) if style(&self.ir.rules) != Style::Readable && (n.signed || n.scale != 0 || matches!(style(&self.ir.rules), Style::DigitsAndSign | Style::MicroFocus)) => {
                     self.shown_as_stored(&n, p)
                 }
                 Some(n) if self.shown_field(&n, p)?.is_some() => Ok(self.shown_field(&n, p)?.expect("is there")),
