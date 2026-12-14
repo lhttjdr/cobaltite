@@ -858,7 +858,14 @@ pub fn escaped(text: &[u8], is_attribute: bool, dialect: Dialect) -> Vec<u8> {
             _ => out.push(c),
         }
     }
-    out
+    match std::str::from_utf8(&out) {
+        // IBM has references for what is beyond U+FFFF.
+        Ok(text) if !is_gnucobol && text.chars().any(|c| c > '\u{FFFF}') => {
+            let one = |c: char| if c > '\u{FFFF}' { format!("&#x{:X};", c as u32) } else { c.to_string() };
+            text.chars().map(one).collect::<String>().into_bytes()
+        }
+        _ => out,
+    }
 }
 
 /// Whether there is a control character which XML cannot have.

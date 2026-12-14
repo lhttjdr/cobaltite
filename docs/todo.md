@@ -224,8 +224,7 @@ The answers in a [description](input.md#sql) cannot depend on what is in host va
 Of `EXEC CICS`, [cics.md](cics.md#commands) has what is refused: above all whatever needs pointers, channels
 and containers, and files which are not key-sequenced. A task which `START` starts is not executed.
 
-Of the [XML and JSON statements](compatibility.md#xml-and-json), national items are missing, and for IBM
-`SUPPRESS EVERY … CONTENT`, which the grammar does not have. For documents which are not well formed, the
+Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
 codes of IBM are missing, which are in the manual of z/OS XML System Services. With Micro Focus nothing of it is executed.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.

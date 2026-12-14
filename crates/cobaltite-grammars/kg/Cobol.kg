@@ -2098,7 +2098,7 @@ private def constantEntry_level78 =
       constantValueClause
     | unknown: --> .
     )
-    .
+    ( . | endOfDescriptions )
 end
 
 
@@ -2189,9 +2189,15 @@ private def dataDescriptionEntry_format1 =
 #   | literal          # TODO Why ?
     ]
     ( copyStatement          # SM201A.CBL
+    | endOfDescriptions
     | (unknown: --> .)       # TODO Handle skipped.
       .
     )
+end
+
+# cobc does not need the last period before another section or division.
+private def endOfDescriptions =
+    %only(GC) %at (PROCEDURE DIVISION | (LOCAL-STORAGE | LINKAGE | SCREEN | REPORT) SECTION)
 end
 
 # Clauses which can be all there is in an entry without a name, or come before PICTURE.
@@ -2210,7 +2216,7 @@ private def dataDescriptionEntry_format2 =
       renamesClause
     | unknown: --> .
     )
-    .
+    ( . | endOfDescriptions )
 end
 
 private def dataDescriptionEntry_format3_and_4 =
@@ -2220,7 +2226,7 @@ private def dataDescriptionEntry_format3_and_4 =
       valueClause
     | unknown: --> .
     )
-    .
+    ( . | endOfDescriptions )
 end
 
 
@@ -6169,9 +6175,10 @@ def xmlGenerateStatement = %except(TANDEM RM MF<12 FUJITSU ISO)
   where def typing = identifier [IS] (ATTRIBUTE | ELEMENT | CONTENT) end
 
   where def suppression =
-      ( [ EVERY ( (NUMERIC | NONNUMERIC) [ATTRIBUTE | ELEMENT]
+      ( [ EVERY ( (NUMERIC | NONNUMERIC) [ATTRIBUTE | ELEMENT | CONTENT]
                 | ATTRIBUTE
                 | ELEMENT
+                | CONTENT
                 )
         ]
         whenPhrase

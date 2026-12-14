@@ -494,7 +494,9 @@ statement; screens of the program around a nested one.
 
 These statements are executed by the rules of IBM, from its Language Reference and
 Programming Guide, and `GENERATE` also as cobc 3.2 does it. With other dialects they are
-refused, as nothing was found out about them. All text is UTF-8.
+refused, as nothing was found out about them. All text is UTF-8, and for IBM UTF-16 if it is in a national
+item or group. `XML PARSE` has `XML-NTEXT`, `XML-NNAMESPACE` and `XML-NNAMESPACE-PREFIX` then, and also with
+`RETURNING NATIONAL`.
 
 The two compilers differ, among others, in this:
 
@@ -513,9 +515,9 @@ actually generated". This is taken to be the size of the receiver.
 
 These are refused, as it is not known what the compiler does:
 
-- For IBM: every `ENCODING` but 1208, and national items; `NAMESPACE` with attributes of the
-  first element; characters other than ASCII for `JSON PARSE`; `WITH DETAIL`;
-  `RETURNING NATIONAL` and `VALIDATING`; `XML PARSE` as with the compiler option
+- For IBM: every `ENCODING` but 1208, and 1200 for national text; items with DBCS characters; `NAMESPACE` with
+  attributes of the first element; characters other than ASCII which `JSON PARSE` has for items which are
+  not national; `WITH DETAIL`; `VALIDATING`; `XML PARSE` as with the compiler option
   `XMLPARSE(COMPAT)`.
 - A document for `XML PARSE` which is not well formed ends the program with an error, as the manual has the
   codes of only a few exceptions: of an end tag which does not match, and of prefixes which are
