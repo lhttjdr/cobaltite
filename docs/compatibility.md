@@ -23,33 +23,34 @@ text which the grammar does not know is skipped and reported.
 - **Strict mode**: warnings about syntax which the dialect does not have.
 - **Reserved words**: strict mode also reports names which are reserved.
 - **Layouts**: offset and length of data items.
-- **Compared**: with the results of the compiler itself.
+- **Compared**: with the results of the compiler itself. `–` is where the
+  vendor [does not permit that](#compilers-which-are-not-compared), or there is no compiler.
 
 | Dialect | Version (name) | Syntax after | Strict mode | Reserved words | Layouts | Compared |
 | --- | --- | --- | --- | --- | --- | --- |
 | **IBM** | | | | | | |
-| Enterprise COBOL for z/OS | 3.x, 4.1 | nothing | ◐ | ◐ | ◐ | ✘ |
-| `IBM` | 4.2 (`IBM:4.2`) | manual | ✔ | ✔ | ✔ | ✘ |
-| | 5.1 (`IBM:5.1`) | lists of changes | ✔ | ✔ | ◐ | ✘ |
-| | 5.2, 6.1, 6.2, 6.3 (`IBM:5.2` ...) | reserved words, lists of changes ⁵ | ✔ | ✔ | ◐ | ✘ |
-| | 6.4 (`IBM:6.4`) | manual, in part; lists of changes ⁵ | ✔ | ✔ | ✔ | ✘ |
-| ILE COBOL | IBM i 7.3 | manual | ✔ | ✔ | ✘ | ✘ |
-| `ILE` | others | nothing | ◐ | ◐ | ✘ | ✘ |
-| OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | ✘ |
+| Enterprise COBOL for z/OS | 3.x, 4.1 | nothing | ◐ | ◐ | ◐ | – |
+| `IBM` | 4.2 (`IBM:4.2`) | manual | ✔ | ✔ | ✔ | – |
+| | 5.1 (`IBM:5.1`) | lists of changes | ✔ | ✔ | ◐ | – |
+| | 5.2, 6.1, 6.2, 6.3 (`IBM:5.2` ...) | reserved words, lists of changes ⁵ | ✔ | ✔ | ◐ | – |
+| | 6.4 (`IBM:6.4`) | manual, in part; lists of changes ⁵ | ✔ | ✔ | ✔ | – |
+| ILE COBOL | IBM i 7.3 | manual | ✔ | ✔ | ✘ | – |
+| `ILE` | others | nothing | ◐ | ◐ | ✘ | – |
+| OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | – |
 | **Micro Focus** | | | | | | |
-| Micro Focus COBOL | up to Net Express 5.1, Server Express (`MF:1` to `MF:12`) ⁶ | manual, in part ¹ | ◐ | ✔ | ✔ | ✘ |
-| `MF` | Net Express 5.1 with WrapPacks, 6.0 (`MF:13` to `MF:15`) | manual, in part ¹ | ◐ | ◐ | ✔ | ✘ |
-| | Visual COBOL, Enterprise Developer up to 9.0 (`MF:16` to `MF:22`) | reserved words, manual, in part ¹ | ◐ | ◐ | ◐ | ✘ |
-| ACUCOBOL-GT | 6 | manual, in part ¹ | ◐ | ✘ | ✘ | ✘ |
-| `ACU` | others | nothing | ◐ | ✘ | ✘ | ✘ |
-| RM/COBOL, `RM` | not noted ² | manual, in part ¹ | ◐ | ✘ | ✘ | ✘ |
+| Micro Focus COBOL | up to Net Express 5.1, Server Express (`MF:1` to `MF:12`) ⁶ | manual, in part ¹ | ◐ | ✔ | ✔ | – |
+| `MF` | Net Express 5.1 with WrapPacks, 6.0 (`MF:13` to `MF:15`) | manual, in part ¹ | ◐ | ◐ | ✔ | – |
+| | Visual COBOL, Enterprise Developer up to 9.0 (`MF:16` to `MF:22`) | reserved words, manual, in part ¹ | ◐ | ◐ | ◐ | – |
+| ACUCOBOL-GT | 6 | manual, in part ¹ | ◐ | ✘ | ✘ | – |
+| `ACU` | others | nothing | ◐ | ✘ | ✘ | – |
+| RM/COBOL, `RM` | not noted ² | manual, in part ¹ | ◐ | ✘ | ✘ | – |
 | **Fujitsu** | | | | | | |
-| NetCOBOL | 10.2 (`FUJITSU:10.2`) | manual ² | ✔ | ✔ | ✔ | ✘ |
-| `FUJITSU`, `FUJITSU64` | 10.4, 11.0, 11.1, 12 (`FUJITSU:10.4` ...) | reserved words, release notes | ✔ | ◐ | ◐ | ✘ |
-| | 13 (`FUJITSU:13`) | user's guide ² | ◐ | ◐ | ◐ | ✘ |
-| NetCOBOL for .NET | | single clauses | ✘ | ✘ | ✘ | ✘ |
+| NetCOBOL | 10.2 (`FUJITSU:10.2`) | manual ² | ✔ | ✔ | ✔ | – |
+| `FUJITSU`, `FUJITSU64` | 10.4, 11.0, 11.1, 12 (`FUJITSU:10.4` ...) | reserved words, release notes | ✔ | ◐ | ◐ | – |
+| | 13 (`FUJITSU:13`) | user's guide ² | ◐ | ◐ | ◐ | – |
+| NetCOBOL for .NET | | single clauses | ✘ | ✘ | ✘ | – |
 | **Hitachi** | | | | | | |
-| COBOL2002, `HITACHI`, `HITACHI64` | not noted ² | manual | ✔ | ✘ | ✔ | ✘ |
+| COBOL2002, `HITACHI`, `HITACHI64` | not noted ² | manual | ✔ | ✘ | ✔ | – |
 | **HP** | | | | | | |
 | NonStop COBOL | TNS/E | manual | ✔ | ✔ | ✘ | ✘ |
 | `TANDEM` | TNS, TNS/X | nothing | ◐ | ◐ | ✘ | ✘ |
@@ -59,7 +60,7 @@ text which the grammar does not know is skipped and reported.
 | | others | nothing | ◐ | ◐ | ◐ | ✘ |
 | **Standard** | | | | | | |
 | ISO COBOL | 1968, 1974 | nothing | ✘ | ✘ | – | – |
-| `ISO` | 1985 (`ISO:1985`) | NIST test suite, draft of 2014 | ✔ | ◐ ⁷ | – | ◐ ⁸ |
+| `ISO` | 1985 (`ISO:1985`) ⁹ | NIST test suite, draft of 2014 | ✔ | ◐ ⁷ | ◐ ⁹ | ◐ ⁸ |
 | | 2002 (`ISO:2002`) | draft of 2014 | ✔ | ✔ | – | ◐ ⁸ |
 | | 2014 (`ISO:2014`) | draft | ✔ | ✔ | – | ◐ ⁸ |
 | | 2023 (`ISO:2023`) | published lists of changes | ◐ | ✘ | – | ✘ |
@@ -89,6 +90,22 @@ and 24 (11.0) are not known.
 `-std=cobol2014`, on the programs of its test suite. Most of the differences are
 syntax which the standard does not have and strict mode does not report.
 
+⁹ Programs can be executed by this standard. It leaves layouts to compilers, so they are those of
+GnuCOBOL, and `cobaltite layout` marks what depends on that with `!`. The rules, and how each is
+known, are in [ISO1985.toml](../crates/cobaltite-rules/rules/ISO1985.toml).
+
+### Compilers which are not compared
+
+Some vendors do not permit that their compilers are executed to compare the results with those
+of other products. We take this to be so for the compilers of IBM, Micro Focus (with ACUCOBOL-GT and
+RM/COBOL), Fujitsu and Hitachi. So Cobaltite was not compared with them, and it will not be. This is
+no gap which is still to be closed. What we know of these dialects is from manuals and other
+published documents.
+
+GnuCOBOL is free software and can be compared with, also with its options `-std=ibm` and `-std=mf`.
+These tell what GnuCOBOL does to be like the other compilers, and not what those do. So a
+rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence for `IBM` or `MF`.
+
 ### More on record layouts
 
 | | IBM | Micro Focus | Fujitsu | Hitachi | GnuCOBOL |
@@ -106,7 +123,7 @@ syntax which the standard does not have and strict mode does not report.
 - Projects and the desktop application offer the dialects with record layouts, and all
   dialects and versions for strict mode.
 
-Programs are executed by the rules of IBM or GnuCOBOL only, see
+Programs are executed by the rules of IBM, GnuCOBOL or the COBOL 85 standard only, see
 [below](#executing-programs).
 
 ### Numeric literals as arguments of CALL
@@ -152,7 +169,7 @@ They are compared with the parameter only where it is known how they are passed:
 | Where items are set and used | `uses` | ◐ references, without telling which |
 | Flow of data to files, tables, screens and programs | ✘ | ✔ as a diagram |
 | Definitions, references, search in a project | ✘ | ✔ |
-| Executing programs | `run`, `ir` | ✘ |
+| Executing programs | `run`, `ir` | ◐ in a terminal, without `--input`, which programs with `EXEC SQL` need; for IBM and GnuCOBOL |
 | Messages between programs which run at the same time, see [communication.md](communication.md) | `mcs`, and `--mcs` for `run` | ✘ |
 | Translating to Java | ◐ `java` | ✘ |
 | Editing sources | – | ✘ |
@@ -173,9 +190,10 @@ They are compared with the parameter only where it is known how they are passed:
 ## Executing programs
 
 `cobaltite run` refuses a program with anything which is not supported. It follows the
-rules of `--dialect IBM`, the default, or `--dialect GC`, and refuses the other
-dialects. Those of IBM are from its manuals; those of GnuCOBOL are what cobc 3.2
-does with its default configuration. Where the two differ is listed in
+rules of `--dialect IBM`, the default, `--dialect GC` or `--dialect ISO:1985`, and refuses the
+other dialects. Those of IBM are from its manuals; those of GnuCOBOL are what cobc 3.2
+does with its default configuration. For the standard see ⁹ [above](#dialects-and-versions).
+Where IBM and GnuCOBOL differ is listed in
 [run.rs](../crates/cobaltite-rules/src/run.rs). Invalid numbers and subscripts out
 of range end the program with an error for both, and so does a file of `USING` or
 `GIVING` which cannot be read or written. Only if it cannot be opened, GnuCOBOL
@@ -376,7 +394,7 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED`, `ON SIZE ERROR` | ✔ |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `STOP` with a literal, `GOBACK` | ✔ |
 | `CORRESPONDING` for `MOVE`, `ADD` and `SUBTRACT` | ✔ not if one of the items has a name which is there more than once, nor if one of the moves is not permitted |
-| `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. Sections from 50 are as at first each time control comes from a section with another number, for IBM but not for GnuCOBOL |
+| `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. Sections from 50 are as at first each time control comes from a section with another number, for IBM and the standard, but not for GnuCOBOL |
 | `STRING`, `UNSTRING`, `INSPECT` | ✔ |
 | `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
 | `DISPLAY` | ✔ |
@@ -401,13 +419,13 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | Names for devices in `SPECIAL-NAMES`, for `DISPLAY`, `ACCEPT` and `ADVANCING` | ✔ not `SYSPUNCH`. With `ADVANCING`, IBM has only `C01` for the next page and `CSP` for the same line here, as the others depend on the printer; for GnuCOBOL all of them go to the next page |
 | `CLASS` in `SPECIAL-NAMES` | ✔ characters are those of ASCII, and so are their numbers |
 | `READ PREVIOUS`, locks | ✘ |
-| Debugging lines, `USE FOR DEBUGGING`, `DEBUG-ITEM` | ✔ for IBM only for procedures, as in its manual. For GnuCOBOL also for items and files, but not where cobc leaves out an item: what `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, `CALL`, `INTO` and `ADD` or `SUBTRACT CORRESPONDING` change, unless it is `ALL REFERENCES`; and with that in `INTO`, `FROM`, `RELEASE`, the keys of `SORT`, and the phrases of `PERFORM` other than `UNTIL`. Nor for a part of an item, nor in other declaratives |
+| Debugging lines, `USE FOR DEBUGGING`, `DEBUG-ITEM` | ✔ for IBM only for procedures, as in its manual. For GnuCOBOL and the standard also for items and files, but not where cobc leaves out an item: what `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, `CALL`, `INTO` and `ADD` or `SUBTRACT CORRESPONDING` change, unless it is `ALL REFERENCES`; and with that in `INTO`, `FROM`, `RELEASE`, the keys of `SORT`, and the phrases of `PERFORM` other than `UNTIL`. Nor for a part of an item, nor in other declaratives |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
 | Reports: `REPORT SECTION`, `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ those of COBOL 85, not `CODE`, `GLOBAL` and what later standards have, such as `PRESENT WHEN`, `OCCURS`, several columns and expressions for `SOURCE`. The program cannot change `LINE-COUNTER`. For GnuCOBOL less, see above |
 | Other declaratives, `GO TO` out of one | ✘ |
-| `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input`. For IBM an item with more than 80 characters gets several lines, as records of 80 characters, except `FROM CONSOLE` |
+| `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input`. For IBM and the standard an item with more than 80 characters gets several lines, as records of 80 characters, except `FROM CONSOLE` |
 | Screens, `ACCEPT` from the environment | ✘ |
-| The communication module: `CD`, `RECEIVE`, `SEND`, `ENABLE`, `DISABLE`, `PURGE`, `ACCEPT MESSAGE COUNT` | ✔ for GnuCOBOL by the COBOL 85 standard, as cobc 3.2 does nothing for them; ✘ for IBM, which does not have it. See [communication.md](communication.md) |
+| The communication module: `CD`, `RECEIVE`, `SEND`, `ENABLE`, `DISABLE`, `PURGE`, `ACCEPT MESSAGE COUNT` | ✔ for the COBOL 85 standard, and in the same way for GnuCOBOL, as cobc 3.2 does nothing for them; ✘ for IBM, which does not have it. See [communication.md](communication.md) |
 | All intrinsic functions of COBOL 85 | ✔ |
 | `ABS`, `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `COMBINED-DATETIME`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `E`, `EXP`, `EXP10`, `FORMATTED-CURRENT-DATE`, `FORMATTED-DATE`, `FORMATTED-DATETIME`, `FORMATTED-TIME`, `FRACTION-PART`, `HEX-OF`, `HEX-TO-CHAR`, `HIGHEST-ALGEBRAIC`, `INTEGER-OF-FORMATTED-DATE`, `LOWEST-ALGEBRAIC`, `NUMVAL-F`, `PI`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `SIGN`, `STORED-CHAR-LENGTH`, `SUBSTITUTE`, `SUBSTITUTE-CASE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-FORMATTED-DATETIME`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F`, `TRIM`, `YEAR-TO-YYYY` | ✔ for dates, times and digits which are not valid the program ends with an error, where GnuCOBOL gives spaces or 0 |
 | The subscript `ALL` for functions with any number of arguments, such as `SUM(T(ALL))` | ✔ also with `--dialect GC`, though cobc 3.2 does not have it |
@@ -470,7 +488,7 @@ come back. A note tells of the second.
 | Executing programs for `GC` | GnuCOBOL 3.2, 179 random programs with arithmetic, strings and `SEARCH` | 39,402 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../crates/cobaltite-interp/examples/fuzz_cobc.rs) |
 | Indexed and relative files, `SORT` and `MERGE` for `GC` | GnuCOBOL 3.2, 8 programs written for it | the same, except for the mistakes named above and what is not defined |
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
-| Executing programs for `IBM` and `GC` | COBOL 85 test suite (NIST), 392 and 403 programs which test themselves | all are executed to the end, with 9,435 tests passed and none failed for `IBM`, 9,546 and 35 for `GC`, which fail with cobc, too. For `IBM` 11 more are left out, for modules which it does not have; [details](todo.md#the-cobol-85-test-suite) |
+| Executing programs for `ISO:1985`, `IBM` and `GC` | COBOL 85 test suite (NIST), 403, 392 and 403 programs which test themselves | all are executed to the end, with 9,582 tests passed and none failed for `ISO:1985`, 9,435 and none for `IBM`, 9,546 and 35 for `GC`, where GnuCOBOL does otherwise than the standard. For `IBM` 11 more are left out, for modules which it does not have; [details](todo.md#the-cobol-85-test-suite) |
 | Translating to Java | `cobaltite run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files, 300 with nested programs and shared parameters, 300 with `OCCURS DEPENDING ON`, 300 with records of different lengths; by the rules of `GC` 250 with quotients, 150 with records of different lengths, 100 with files with keys, and about 100 each with arithmetic, texts, control flow, records and nested programs | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
 
 ## Platforms

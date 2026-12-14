@@ -40,21 +40,22 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 - Calls between programs: whether the arguments of `CALL` fit the `USING` of the
   program, the `COMMAREA` of `EXEC CICS LINK` and `XCTL` its `DFHCOMMAREA`, and what
   it does with them.
-- Executes programs (`cobaltite run`), by the rules of IBM or GnuCOBOL, with ASCII
+- Executes programs (`cobaltite run`), by the rules of IBM, GnuCOBOL or the COBOL 85
+  standard (`--dialect ISO:1985`), with ASCII
   instead of EBCDIC characters: arithmetic, `STRING`, `UNSTRING`, `INSPECT`,
-  `ACCEPT`, common intrinsic functions, tables of variable length, sequential
-  files, and `CALL` between the given sources. What is [missing](#in-progress) is
+  `ACCEPT`, common intrinsic functions, tables of variable length, sequential,
+  indexed and relative files, `SORT`, reports, and `CALL` between the given sources. What is [missing](#in-progress) is
   reported, and then nothing is executed. The input can be
   [described in a file](docs/input.md): `ACCEPT`, files, parameters, the date, what
   programs return which are not there, and what `EXEC SQL` gives.
-- Executes the [communication module](docs/communication.md) of COBOL 85 for GnuCOBOL: `RECEIVE`,
+- Executes the [communication module](docs/communication.md) of COBOL 85, not for IBM: `RECEIVE`,
   `SEND` and queues, also between programs which run at the same time (`cobaltite mcs`).
 - Finds dynamic SQL by [executing a program](docs/input.md#finding-dynamic-sql) with such
   inputs (`cobaltite sql`), and tells it apart from what the program itself tells.
 - Translates programs to Java (`cobaltite java`) which is meant to be read and
   maintained: paragraphs become methods, groups classes, and comments are kept.
-  This is for calculations, conditions, loops, paragraphs, sequential files and
-  `CALL`, by the rules of IBM;
+  This is for calculations, conditions, loops, paragraphs, files, `SORT` and
+  `CALL`, by the rules of IBM or GnuCOBOL;
   [what is supported](docs/compatibility.md#translating-to-java).
   Notes tell where the program can lose digits.
 
@@ -87,8 +88,10 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 
 Not finished, and may be missing from the version you have:
 
-- Executing programs: declaratives, `SORT` for tables, the less common intrinsic
-  functions, and `EXTERNAL` and `GLOBAL` data are not supported yet.
+- Executing programs: `EXEC CICS`, screens, national items, pointers, `CALL` with `BY VALUE`
+  or `RETURNING`, and some intrinsic functions are not supported yet. All of it is in
+  [docs/compatibility.md](docs/compatibility.md#executing-programs).
+- Translating to Java has less than that, such as no `COMP-1` and `COMP-2`, and no reports.
 
 ### Compared with the Java version
 
@@ -117,7 +120,8 @@ All features, with what is supported of each and where, are listed in
 
 What cannot be known for sure, for instance because a copybook is missing, is
 reported as uncertain rather than guessed. The layouts follow the compilers'
-documentation; only those of GnuCOBOL were compared with its compiler.
+documentation; only those of GnuCOBOL were compared with its compiler. Some vendors do not
+permit that, see [which](docs/compatibility.md#compilers-which-are-not-compared).
 What is known of each dialect, and from where, is under [Dialects](#dialects).
 The desktop application has only been run on Windows 11.
 
@@ -137,7 +141,7 @@ matters for strict mode and for record layouts:
 | Fujitsu NetCOBOL | `FUJITSU`, `FUJITSU64` | yes | yes | yes, 32 and 64-bit |
 | Hitachi COBOL2002 | `HITACHI`, `HITACHI64` | yes | no | yes, 32 and 64-bit |
 | HP NonStop COBOL | `TANDEM` | yes | yes | no |
-| ISO standard COBOL | `ISO` | yes | yes, up to 2014 | no |
+| ISO standard COBOL | `ISO` | yes | yes, up to 2014 | `ISO:1985`: as GnuCOBOL |
 
 - **Strict mode** objects only to syntax which is known to be missing from a
   dialect, so no warning does not prove that a program compiles. Little is known
@@ -180,8 +184,8 @@ Many more are in `crates/cobaltite-semantics/tests/understood`.
 | Language Environment, COBOL run-time | copybooks `CEEIGZCT`, `IGZIGZCT` | none needed |
 | OpenTP1 | copybooks of XATMI and TX, such as `TPSTATUS` and `TXINFDEF` | none needed |
 
-The copybooks and settings belong to projects in the desktop application; the
-command line does not have them. They were written after the vendors' public
+The setting is for `cobaltite.toml`. On the command line it is `--sql`, and the copybooks
+are there with `--preprocess`. They were written after the vendors' public
 documentation, and those in a project's own folders always come first.
 
 ### Versions
@@ -280,8 +284,8 @@ packed and installed as described there.
   the background once one of them is opened, so what is wrong between them shows a
   little later. Those which are open count as they are in the editor.
 - Programs see changes to a copybook once it is saved.
-- The whole file is parsed after each change. That is slow for programs of many
-  thousand lines.
+- After a change only what it can reach is parsed again, but names and the flow of control
+  are found anew for the whole file. For 15,000 lines that is about a second altogether.
 
 ## Rules of compilers
 
@@ -291,7 +295,7 @@ file with what is different, and pass it with `--rules <file>` or name it in
 `cobaltite.toml`. The command `probe` writes programs which find out the rules of
 your compiler, and makes such a file from what they display. The command `rules` lists
 the rules of a dialect, and whether each was measured with a compiler, is from its
-manual, or is only assumed. See
+manual, is only assumed, or is left open by the standard. See
 [docs/semantic-rules.md](docs/semantic-rules.md).
 
 ## Grammars

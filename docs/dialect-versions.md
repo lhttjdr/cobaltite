@@ -125,4 +125,5 @@ and with `FUJITSU:10.2` and `MF:12` nothing.
   `REPLACING` takes out (`KP004`, `KP010`). In the programs which copy them
   (`--preprocess -I`) all of their text is parsed.
 
-No version of IBM, Micro Focus or Fujitsu was compared with the compiler itself.
+No version of IBM, Micro Focus or Fujitsu was compared with the compiler itself. This
+[will not be done](compatibility.md#compilers-which-are-not-compared), as the vendors do not permit it.

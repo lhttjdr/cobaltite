@@ -90,6 +90,7 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
 - The window was only tried on Windows, there also with an input method.
   The workflow tests the terminal on Linux, and on macOS
   only when it is started by hand. It has not run since that was added.
+- The settings only offer the dialects `ibm` and `gc` for this, not the COBOL 85 standard.
 - There is no choice of a description (`--input`) yet, which programs with `EXEC SQL` need.
 - Programs which are called by a name in a data item are not found: the index does not
   have their names.
@@ -122,7 +123,8 @@ refused with an error. Still missing, with what is probably needed most first:
 - `COMP-1` and `COMP-2`, for all dialects.
 - By the rules of GnuCOBOL (`--dialect GC`): a quotient whose decimals depend on the
   result of a function, and a remainder by a function with `ON SIZE ERROR`.
-- It was only tried on programs written for the tests, on none from practice.
+- It was only tried on programs written for the tests, on none from practice. With
+  `--dialect ISO:1985` hardly anything was tried.
 - The desktop application does not have it, only the command line.
 
 ## Before publishing
@@ -136,7 +138,16 @@ refused with an error. Still missing, with what is probably needed most first:
 
 `apps/cobaltite-cli/tests/nist.rs` executes the programs of the suite. How to call it
 is at its top, and the results are in the tables next to it, in `tests/nist`. All come to
-their end: 403 programs with `GC`, and 392 with `IBM`.
+their end:
+
+| `--dialect` | Programs | Tests passed | Failed |
+| --- | --- | --- | --- |
+| `ISO:1985` | 403 | 9,582 | 0 |
+| `IBM` | 392 | 9,435 | 0 |
+| `GC` | 403 | 9,546 | 35 |
+
+`ISO:1985` is the one for which the suite is made. The other two are compilers, which can do
+otherwise than the standard.
 
 With `IBM` 11 are left out, as they are for optional modules which its compiler does not have, by the
 appendix "Industry specifications" of its Language Reference: the 7 programs for the communication
@@ -144,12 +155,32 @@ module, and 4 for level 2 of the debug module. There `USE FOR DEBUGGING` is for 
 (DB202A, DB203A) or a `CD` (DB205A), and not only for procedures. `cobaltite` refuses them.
 Which programs are for which dialects is in `tests/nist/dialects.tsv`.
 
-With `IBM` no test fails.
+The 35 tests fail with `GC` because GnuCOBOL 3.2 in its default configuration does not do there what
+the standard demands, and `GC` is to do what that does. The same tests fail when compiled with it.
+With `cobc -std=cobol85` the 31 for segments pass, and the other 4 fail as well.
 
-With `GC` one test of SM206A (PST-TEST-009) fails, as it does with cobc 3.2: `REPLACING`
-does not see the words of debugging lines there. So do 31 tests of SG102A, SG103A, SG201A
-and SG203A: cobc does not give a segment its initial state again after `ALTER`. And 3 of
-NC204M, as its `ACCEPT` only reads one line for 200 characters.
+| Tests | The standard | `cobc -std=default`, and `GC` | Rule |
+| --- | --- | --- | --- |
+| 31: SG102A 1, SG103A 3, SG201A 23, SG203A 4 | A segment with a number from 50 is as at first each time control comes to it from another one. A `GO TO` which `ALTER` changed goes to its first place again | leaves it as `ALTER` left it | `run.independent-segments` |
+| 3: NC204M | `ACCEPT` goes on with more lines until the item, here of 200 characters, is full | reads one line. The next two tests then get lines which were for the first one | `run.accept` |
+| 1: SM206A | `REPLACING` of `COPY` is also for the words of debugging lines | takes such a line for a comment before that | none: it depends on the dialect |
+
+We do not have the text of the standard. The first is in the manual of IBM as well, and in the
+comments of the programs, and the third is in that manual. The second is what the test demands.
+
+`tests/nist/failures.tsv` has each of these tests with its reason. The driver compares it with the
+reports: a test which fails and is not there is an error, and so is one which is there and
+does not fail.
+
+## Finding out the rules of a compiler
+
+No program of `cobaltite probe` finds `run.debug-subjects` yet: whether `USE FOR DEBUGGING` can be
+for items, files and a `CD`. It has to be one for what is accepted, as IBM should refuse to
+compile it.
+
+Comparing with the compilers of IBM, Micro Focus, Fujitsu and Hitachi is not to be done, now or later:
+the vendors [do not permit it](compatibility.md#compilers-which-are-not-compared). What is open for these
+dialects can only be found in documents. GnuCOBOL can be used, also with `-std=ibm` and `-std=mf`.
 
 ## Execute more of COBOL
 
@@ -159,7 +190,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. The functions `EXCEPTION-…`, `MODULE-…` and `LOCALE-…`.
 2. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
-   among the functions which are. Find out with a real compiler.
+   among the functions which are. Only other documents can tell.
 
 Of `EXEC SQL`, these are refused: `SQLDA` and `DESCRIBE`, `FETCH` of several rows, and tables
 as host variables. With `--sql hirdb` the `SQLCA` which its preprocessor adds is not there. The

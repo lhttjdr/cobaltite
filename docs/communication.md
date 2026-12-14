@@ -1,6 +1,6 @@
 # Messages: the communication module
 
-`cobaltite run --dialect GC` executes the communication module of COBOL 85: `CD` entries,
+`cobaltite run` with `--dialect GC` or `--dialect ISO:1985` executes the communication module of COBOL 85: `CD` entries,
 `RECEIVE`, `SEND`, `ENABLE`, `DISABLE`, `PURGE` and `ACCEPT ... MESSAGE COUNT`. Later standards do
 not have it. cobc 3.2 compiles these statements, but they do nothing there, so that is not
 followed. The compiler of IBM does not have them, and they are refused for `--dialect IBM`. This is the

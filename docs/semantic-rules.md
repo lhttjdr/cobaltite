@@ -126,6 +126,9 @@ A wrong rule does more harm than a missing one, so a file can say how its rules 
 - What is not mentioned is shown as `-` by `cobaltite rules`, and is used as if it was
   known. So are some rules of the built-in files of which we have not noted the source.
 
+- `"open"` is for a standard which leaves something to compilers: the value is one which is
+  possible. For `layout` and `check` this is the same as `assumed`. `run` does not name these.
+
 What follows from an `assumed` rule is not certain:
 
 | Command | With assumed rules |
@@ -369,11 +372,18 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 44 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 45 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
 [run.rs](../crates/cobaltite-rules/src/run.rs).
+
+[ISO1985](../crates/cobaltite-rules/rules/ISO1985.toml) is for `--dialect ISO:1985`, the COBOL 85
+standard. It has what the standard tells, as far as we know it, and where that leaves something
+to compilers it extends `GC`, with `open` as evidence. This is not the same as `cobc -std=cobol85`. By the programs of `probe` that
+has only three of the rules in `run` otherwise than cobc by default: `independent-segments`, which then is as in
+the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
+[still fail with it](todo.md#the-cobol-85-test-suite).
 
 There are no such rules for the other dialects. To execute programs for Micro Focus
 which as far as you know do as IBM's, with some differences:
@@ -409,15 +419,20 @@ output. There are three kinds:
 
 They have to be in plain COBOL 85 and fixed format, and their output has to survive
 EBCDIC. GnuCOBOL is the test: the file made with it must be the same as the built-in
-one. Whether results may be published depends on the licence of the compiler.
+one.
+
+**Look at the licence of your compiler first**: whether it permits this, and whether results may be
+published. We only execute these programs with GnuCOBOL, also with its `-std=ibm` and `-std=mf`. With the compilers of
+IBM, Micro Focus, Fujitsu and Hitachi we [do not](compatibility.md#compilers-which-are-not-compared), and
+the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 43 of the 44 rules in `run` (not `communication`), and the third, for moves
+compilers have. So is the second, for 43 of the 45 rules in `run` (not `communication` and `debug-subjects`), and the third, for moves
 and comparisons:
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on
-cobaltite probe out.txt --dialect MF -o our.toml
+cobaltite probe out.txt --dialect GC -o our.toml
 ```
 
 In between, compile and execute each program with your compiler, and put all they
