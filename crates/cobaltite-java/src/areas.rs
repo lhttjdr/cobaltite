@@ -9,15 +9,13 @@
 use std::collections::{HashMap, HashSet};
 
 use cobaltite_ir::{Condition, End, Operand, Operation, Place};
-use cobaltite_runtime::{figurative_bytes, Class, Decimal};
+use cobaltite_runtime::{figurative_bytes, Class};
 use cobaltite_semantics::{ItemId, Section};
 
 use crate::calls::changed_places;
-use crate::data::{is_text, number_of_item, size_of};
+use crate::data::{is_text, size_of};
 use crate::nest::Program;
-use crate::numbers::field_type;
 use crate::places::number_of;
-use crate::stored::{decoded, encoded};
 use crate::syntax::{error, Result};
 use crate::texts::quoted;
 use crate::{comments, Translator};
@@ -216,8 +214,8 @@ impl Translator<'_> {
         let size = size_of(i);
         if !i.is_group() {
             let mut bytes = vec![b' '; size];
-            if let Some(n) = number_of_item(self.program, item) {
-                n.put(&mut bytes, Decimal::ZERO, false, false);
+            if let Some(n) = self.format(item) {
+                n.clear(&mut bytes);
             } else if self.initialized(item).is_none() {
                 return error(&i.node, "not supported in Java: INITIALIZE of a group with this item");
             }
@@ -304,7 +302,7 @@ impl Translator<'_> {
                 continue;
             }
             let there = at.map(|a| &self.ir.memory[a..a + bytes.len()]);
-            let number = number_of_item(self.program, item);
+            let number = self.format(item);
             match there.filter(|t| i.value.is_some() || t.iter().any(|b| *b != 0)) {
                 Some(there) if number.is_none() && !there.is_ascii() && !there.iter().all(|b| *b == 0xFF) => {
                     return error(&i.node, "not supported in Java: characters other than ASCII in data");
@@ -312,7 +310,7 @@ impl Translator<'_> {
                 Some(there) => bytes.copy_from_slice(there),
                 None => {
                     if let Some(n) = number {
-                        n.put(bytes, Decimal::ZERO, false, false);
+                        n.clear(bytes);
                     }
                 }
             }
@@ -463,17 +461,16 @@ impl Translator<'_> {
             method(&about, format!("{class} {name}({index})"), format!("return new {class}({area}part({at}, {size}))"));
             return self.view(item, classes);
         }
-        let number = number_of_item(self.program, item);
-        let kind = number.and_then(|n| Some((n, field_type(&n, size as usize)?.0)));
+        let number = self.format(item).and_then(|n| Some((n, n.java(size as usize)?)));
         // Several items with RENAMES are like a group.
         let is_text = match i.renames {
             Some((a, b)) => a != b || self.program.items[a].is_group() || is_text(&self.program.items[a]),
             None => is_text(i),
         };
         let get = format!("{area}get({at}, {size})");
-        let (java, value, code) = match kind {
-            Some((n, kind)) => match (decoded(&n, size as usize, &get), encoded(&n, size as usize, "value")) {
-                (Some(value), Some(code)) => (kind.name(), value, code),
+        let (java, value, code) = match number {
+            Some((n, java)) => match (n.decoded(size as usize, &get), n.encoded(size as usize, "value")) {
+                (Some(value), Some(code)) => (java, value, code),
                 _ => return self.leave_out(item, &name),
             },
             None if is_text => ("String", get, "value".to_string()),

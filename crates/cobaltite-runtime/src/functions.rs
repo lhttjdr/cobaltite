@@ -191,13 +191,22 @@ fn numval_with(text: &[u8], currency: Option<&[u8]>, most: usize) -> Option<Deci
 
 /// TEST-NUMVAL: 0 if [`numval`] gets a number from it, or else the position of
 /// the first character which is wrong. It is the one after the last if
-/// something is missing.
-pub fn numval_error(text: &[u8], currency: Option<&[u8]>) -> usize {
-    numval_error_with(text, currency, 18)
+/// something is missing. `only_capitals`: CR and DB cannot have small letters, which
+/// GnuCOBOL only wants here and not in NUMVAL.
+pub fn numval_error(text: &[u8], currency: Option<&[u8]>, only_capitals: bool) -> usize {
+    numval_error_with(text, currency, 18, if only_capitals { Credit::Capitals } else { Credit::AnyCase })
 }
 
-fn numval_error_with(text: &[u8], currency: Option<&[u8]>, most: usize) -> usize {
-    let at = |i: usize| text.get(i).map(u8::to_ascii_uppercase);
+/// How CR and DB can be written.
+#[derive(Clone, Copy, PartialEq)]
+enum Credit {
+    AnyCase,
+    Capitals,
+    Not,
+}
+
+fn numval_error_with(text: &[u8], currency: Option<&[u8]>, most: usize, credit: Credit) -> usize {
+    let at = |i: usize| text.get(i).map(|b| if credit == Credit::AnyCase { b.to_ascii_uppercase() } else { *b });
     let after_spaces = |mut i: usize| {
         while at(i) == Some(b' ') {
             i += 1;
@@ -229,6 +238,7 @@ fn numval_error_with(text: &[u8], currency: Option<&[u8]>, most: usize) -> usize
     if !has_sign {
         i = match (at(i), at(i + 1)) {
             (Some(b'+' | b'-'), _) => i + 1,
+            _ if credit == Credit::Not => i,
             (Some(b'C'), Some(b'R')) | (Some(b'D'), Some(b'B')) => i + 2,
             // The second letter is wrong.
             (Some(b'C' | b'D'), _) => return i + 2,
@@ -259,9 +269,10 @@ pub fn numval_float(text: &[u8], most: usize) -> Option<Decimal> {
     Some(Decimal::new(number.value, number.scale - n))
 }
 
-/// TEST-NUMVAL-F, as [`numval_error`]. GnuCOBOL wants a sign in the exponent here,
-/// though it can do without in NUMVAL-F.
-pub fn numval_float_error(text: &[u8], most: usize, needs_sign: bool) -> usize {
+/// TEST-NUMVAL-F, as [`numval_error`]. For GnuCOBOL: it wants a sign in the exponent here,
+/// and no CR or DB, though NUMVAL-F takes both.
+pub fn numval_float_error(text: &[u8], most: usize, for_gnucobol: bool) -> usize {
+    let credit = if for_gnucobol { Credit::Not } else { Credit::AnyCase };
     let at = |i: usize| text.get(i).map(u8::to_ascii_uppercase);
     let after_spaces = |i: usize| i + text[i.min(text.len())..].iter().take_while(|b| **b == b' ').count();
     let start = after_spaces(0);
@@ -270,17 +281,17 @@ pub fn numval_float_error(text: &[u8], most: usize, needs_sign: bool) -> usize {
     let end = first + (first..).take_while(|&i| is_part(at(i))).count();
     let e = after_spaces(end);
     if at(e) != Some(b'E') {
-        return numval_error_with(text, None, most);
+        return numval_error_with(text, None, most, credit);
     }
     // All before it has to be right, and have no sign at its end.
-    match numval_error_with(&text[..e], None, most) {
+    match numval_error_with(&text[..e], None, most, credit) {
         0 => {}
         wrong => return wrong,
     }
     let mut i = after_spaces(e + 1);
     if matches!(at(i), Some(b'+' | b'-')) {
         i = after_spaces(i + 1);
-    } else if needs_sign {
+    } else if for_gnucobol {
         return i + 1;
     }
     let digits = (i..i + 4).take_while(|&i| matches!(at(i), Some(b'0'..=b'9'))).count();
@@ -507,14 +518,22 @@ mod tests {
                     rest /= alphabet.len();
                 }
                 let is_number = numval(&text, currency).is_some();
-                assert_eq!(is_number, numval_error(&text, currency) == 0, "{:?}", String::from_utf8_lossy(&text));
+                assert_eq!(is_number, numval_error(&text, currency, false) == 0, "{:?}", String::from_utf8_lossy(&text));
             }
         }
         // As cobc 3.2 has them.
         for (text, at) in [("1 2", 3), (" ", 2), ("+", 2), ("-1-", 3), ("1.2.3", 4), ("12C", 4), ("12A", 3), (" 12 CR ", 0)] {
-            assert_eq!(numval_error(text.as_bytes(), None), at, "{text:?}");
+            assert_eq!(numval_error(text.as_bytes(), None, true), at, "{text:?}");
         }
-        assert_eq!((numval_error(&[b'1'; 18], None), numval_error(&[b'1'; 20], None)), (0, 19));
+        let small = [("12cr", 3), ("12Cr", 4), ("12cR", 3), ("12db", 3), ("12Db", 4), ("12DB", 0), ("12 cr ", 4), ("+12cr", 4), ("cr", 1)];
+        for (text, at) in small {
+            assert_eq!(numval_error(text.as_bytes(), None, true), at, "{text:?}");
+        }
+        assert_eq!(["12cr", "12Db"].map(|text| numval_error(text.as_bytes(), None, false)), [0, 0]);
+        for (text, at) in [("12CR", 3), ("12Cr", 3), ("12 db x", 4), ("12-", 0)] {
+            assert_eq!(numval_float_error(text.as_bytes(), 38, true), at, "{text:?}");
+        }
+        assert_eq!((numval_error(&[b'1'; 18], None, true), numval_error(&[b'1'; 20], None, true)), (0, 19));
     }
 
     #[test]

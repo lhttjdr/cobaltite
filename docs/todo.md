@@ -122,7 +122,7 @@ How it works is in [java.md](java.md), and what is supported in
 [compatibility.md](compatibility.md#translating-to-java). Everything else is
 refused with an error. Still missing, with what is probably needed most first:
 
-- `COMP-1` and `COMP-2`, for all dialects.
+- `COMP-1` and `COMP-2` for IBM, which has them in hexadecimal.
 - By the rules of GnuCOBOL (`--dialect GC`): a quotient whose decimals depend on the
   result of a function, and a remainder by a function with `ON SIZE ERROR`.
 - It was only tried on programs written for the tests, on none from practice. With
@@ -167,18 +167,14 @@ With `cobc -std=cobol85` the 31 for segments pass, and the other 4 fail as well.
 | 3: NC204M | `ACCEPT` goes on with more lines until the item, here of 200 characters, is full | reads one line. The next two tests then get lines which were for the first one | `run.accept` |
 | 1: SM206A | `REPLACING` of `COPY` is also for the words of debugging lines | takes such a line for a comment before that | none: it depends on the dialect |
 
-We do not have the text of the standard. The first is in the manual of IBM as well, and in the
-comments of the programs, and the third is in that manual. The second is what the test demands.
+In the [text of the standard](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf) the first is on page XVI-2, the
+second on VI-71 and the third on XII-4.
 
 `tests/nist/failures.tsv` has each of these tests with its reason. The driver compares it with the
 reports: a test which fails and is not there is an error, and so is one which is there and
 does not fail.
 
 ## Finding out the rules of a compiler
-
-No program of `cobaltite probe` finds `run.debug-subjects` yet: whether `USE FOR DEBUGGING` can be
-for items, files and a `CD`. It has to be one for what is accepted, as IBM should refuse to
-compile it.
 
 Comparing with the compilers of IBM, Micro Focus, Fujitsu and Hitachi is not to be done, now or later:
 the vendors [do not permit it](compatibility.md#compilers-which-are-not-compared). What is open for these

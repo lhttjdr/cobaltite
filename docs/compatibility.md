@@ -396,7 +396,7 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 | `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED`, `ON SIZE ERROR` | ✔ |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `STOP` with a literal, `GOBACK` | ✔ |
 | `CORRESPONDING` for `MOVE`, `ADD` and `SUBTRACT` | ✔ not if one of the items has a name which is there more than once, nor if one of the moves is not permitted |
-| `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. Sections from 50 are as at first each time control comes from a section with another number, for IBM and the standard, but not for GnuCOBOL |
+| `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. For IBM and the standard, sections from 50 are as at first each time control comes from a section with another number, except when it comes back from a `PERFORM` in them. For GnuCOBOL they stay as they were |
 | `STRING`, `UNSTRING`, `INSPECT` | ✔ |
 | `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
 | `DISPLAY` | ✔ |
@@ -451,7 +451,7 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 `cobaltite java` makes a class of each program, for Java 17 or later, and refuses a
 program with anything which is not supported. It follows the rules of
 `--dialect IBM`, and nearly all of those of `--dialect GC`. A program which needs another one
-is refused with the name of the rule, such as `run.floating-point = "binary"`: see
+is refused with the name of the rule, such as `run.floating-point = "hexadecimal"`: see
 [todo.md](todo.md#translating-to-java).
 
 | | State |
@@ -460,6 +460,7 @@ is refused with the name of the rule, such as `run.floating-point = "binary"`: s
 | `CORRESPONDING` | ◐ `ADD` and `SUBTRACT` with `ON SIZE ERROR` only for a single pair of items |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY` | ✔ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables | ✔ |
+| `COMP-1`, `COMP-2` | ◐ ✔ for GnuCOBOL, but not moved to an unsigned `COMP-5` item, nor some functions of them in a dividend or divisor; ✘ for IBM, also floating-point literals |
 | `REDEFINES`, `RENAMES`, `IS NUMERIC` | ✔ |
 | Groups used as a whole | ◐ spaces in a number become zeros, and anything else which is not a number ends the program |
 | `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together, and without recursion |

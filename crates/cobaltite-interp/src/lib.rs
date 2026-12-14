@@ -210,7 +210,8 @@ struct Machine<'a> {
     switches: [Option<bool>; LAST_SWITCH as usize + 1],
     /// `None` if nothing tells it.
     debugging: Option<bool>,
-    /// Control just came back from a section for debugging.
+    /// Control just came back from what was performed, or from a SORT. This leaves an
+    /// independent segment as it was.
     is_back: bool,
     described: Option<&'a mut Described>,
     /// `None` if the description does not tell the time.
@@ -540,8 +541,8 @@ impl<'a> Machine<'a> {
                 Some(p) => {
                     if let Some(before) = p.debugs {
                         (self.outcome, self.declared) = before;
-                        self.is_back = true;
                     }
+                    self.is_back = true;
                     p.then
                 }
                 None if self.current.declarative == Some(procedure) => {
@@ -572,7 +573,13 @@ impl<'a> Machine<'a> {
                     first
                 }
             },
-            End::StopSort { file, next } => self.stop_sort(file)?.unwrap_or(next),
+            End::StopSort { file, next } => match self.stop_sort(file)? {
+                Some(after) => {
+                    self.is_back = true;
+                    after
+                }
+                None => next,
+            },
             End::Call { ref program, ref arguments, then, otherwise } => {
                 self.call(program, arguments, then, otherwise)?
             }

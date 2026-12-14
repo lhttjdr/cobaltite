@@ -7,15 +7,16 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir::{
     Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
 };
-use cobaltite_runtime::Kind;
+use cobaltite_runtime::{Floating, Kind};
 
 use crate::areas::assigned;
 use crate::data::{expression, operand};
 use crate::names::Scope;
 use crate::numbers::{decimals_of, field_type, is_native, without, Num, Type, PRIMARY};
-use crate::places::{literal, number_of};
+use crate::places::{floating_of, literal, number_of};
 use crate::rules::by_rule;
 use crate::procedures::Jump;
+use crate::stored::Format;
 use crate::syntax::{body, nodes, position, statements, unsupported, upper, Result};
 use crate::{key, Translator};
 
@@ -363,7 +364,14 @@ impl<'a> Translator<'a> {
         };
         let decimals = stores.iter().map(decimals).max().unwrap_or(0);
         self.value_decimals = decimals_of(value, None);
-        let mut n = if stores.iter().all(|t| t.with.is_none()) { self.number_for(value, decimals)? } else { self.number(value)? };
+        self.value_is_exact = false;
+        let is_whole = stores.iter().all(|t| t.with.is_none());
+        let exact = if is_whole { None } else { self.exact_value(value)? };
+        let mut n = match exact {
+            Some(n) => n,
+            None if is_whole && stores.iter().all(|t| floating_of(&t.to).is_none()) => self.number_for(value, decimals)?,
+            None => self.number(value)?,
+        };
         if is_shared && n.literal.is_none() {
             let name = self.method.names.add("value");
             self.method.line(format!("{} {name} = {};", n.kind.name(), n.code));
@@ -491,6 +499,14 @@ impl<'a> Translator<'a> {
     /// Writes what computes a result. Gives the test whether it fits, and the
     /// statement to store it.
     fn checked_store(&mut self, t: &'a Store, same: &Expression, s: &Rc<Tree>) -> Result<(String, String)> {
+        if let Some(kind) = floating_of(&t.to) {
+            let value = self.number(t.with.as_ref().unwrap_or(same))?;
+            let name = self.method.names.add("result");
+            self.method.line(format!("BigDecimal {name} = {};", if value.kind == Type::Big { value.code } else { value.big() }));
+            let java = if kind == Floating::Short { "Float" } else { "Double" };
+            let store = assigned(&self.path(&t.to)?, &format!("Cobol.to{java}({name})")) + ";";
+            return Ok((format!("Cobol.fits{java}({name})"), store));
+        }
         let Some(n) = number_of(&t.to).filter(|n| !is_native(n)) else { return unsupported(s) };
         let Some((_, max)) = field_type(&n, t.to.size) else { return unsupported(s) };
         let decimals = n.scale.max(0) as u32 + t.rounded as u32;
@@ -899,10 +915,7 @@ impl<'a> Translator<'a> {
                 // again before it has ended.
                 let header = if is_again {
                     let n = self.number(value)?.with_scale(0, false);
-                    let (kind, code) = match n.kind {
-                        Type::Big => ("long", format!("{}.longValue()", n.primary())),
-                        _ => (n.kind.name(), n.code),
-                    };
+                    let (kind, code) = times(n);
                     let name = self.fields.top.add("remaining");
                     self.note("This loop can come to itself again, which then also changes how often it is repeated".into());
                     self.method.names.add(&name);
@@ -914,7 +927,7 @@ impl<'a> Translator<'a> {
                 } else {
                     let n = self.number(value)?.with_scale(0, false);
                     let name = self.method.names.clone().add("left");
-                    let (kind, code) = if n.kind == Type::Big { ("long", format!("{}.longValue()", n.primary())) } else { (n.kind.name(), n.code) };
+                    let (kind, code) = times(n);
                     format!("for ({kind} {name} = {code}; {name} > 0; {name}--)")
                 };
                 // Inner ones need other names.
@@ -1012,8 +1025,8 @@ impl<'a> Translator<'a> {
         });
         let mut reset = self.assignment(target, from, false)?;
         if is_local {
-            let kind = number_of(target).and_then(|n| field_type(&n, target.size)).map_or(Type::Int, |t| t.0);
-            reset = format!("{} {reset}", kind.name());
+            let kind = Format::of(target).and_then(|n| n.java(target.size)).unwrap_or("int");
+            reset = format!("{kind} {reset}");
         }
         // As the loop goes on the item is not more than this.
         let path = self.path(target)?;
@@ -1077,6 +1090,16 @@ impl<'a> Translator<'a> {
             let p = t.start();
             setting.contains(&(p.resource().cloned(), p.linenumber, p.position_in_line))
         })
+    }
+}
+
+/// How often a loop is executed, with its type. The counter of COBOL has 18
+/// digits.
+fn times(n: Num) -> (&'static str, String) {
+    match n.kind {
+        Type::Big if n.max == u128::MAX => ("long", format!("Cobol.truncate({}, 18, 0).longValue()", n.code)),
+        Type::Big => ("long", format!("{}.longValue()", n.primary())),
+        _ => (n.kind.name(), n.code),
     }
 }
 

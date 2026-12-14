@@ -39,6 +39,13 @@ interpreter decides what is right, and the tests compare with it.
 
 - **Numbers** are `int`, `long` or `BigDecimal` by the range of their values.
   Text is kept without spaces at the end.
+- **`COMP-1` and `COMP-2`** are `float` and `double`, by the rules of GnuCOBOL. Java would
+  round each result, so what is computed from them is a `BigDecimal` with all digits
+  (`Cobol.exact`), and `Cobol.toDouble` cuts off what has no room. Only the program knows how many
+  decimals such a number has, so a quotient which needs that is `Cobol.quotient`, and what it is made of gets
+  its decimals with `setScale` (`Translator::exact`). `Cobol.compareFloating` is for two
+  items or literals which are also equal if they differ a little. As characters they are the
+  bytes of the number (`Format` in `stored.rs`). Those of IBM are hexadecimal, and refused.
 - **PERFORM and GO TO:** a paragraph which is only performed is a method. If
   there are jumps which are not just an early return, a method gives the next
   paragraph, and a loop goes on with it.

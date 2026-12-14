@@ -1,12 +1,13 @@
 //! Text, and conditions.
 
 use cobaltite_ir::{style, Condition, Cut, Expression, Operand, Part, Place, Relation};
-use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Kind, Number, Repr, SignPlace, Style};
+use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Floating, Kind, Number, Repr, SignPlace, Style};
 
 use crate::areas::assigned;
-use crate::numbers::{field_type, power, shown, Num, Type, PRIMARY, UNARY};
-use crate::places::{literal, number_of};
+use crate::numbers::{field_type, floating_constant, power, shown, Num, Type, PRIMARY, UNARY};
+use crate::places::{floating_of, literal, number_of};
 use crate::rules::by_rule;
+use crate::stored::Format;
 use crate::syntax::Result;
 use crate::Translator;
 
@@ -182,14 +183,17 @@ impl Translator<'_> {
 
     /// The number which a place is, if its bytes are used as they are: in a MOVE
     /// where the other one is a group.
-    fn number_as_bytes(&self, p: &Place) -> Option<Number> {
+    fn number_as_bytes(&self, p: &Place) -> Option<Format> {
         let is_text = matches!(&*p.kind, Kind::Text) && p.part.is_none() && p.cut.is_none() && !self.is_group(p);
-        crate::data::number_of_item(self.program, p.item.filter(|_| is_text)?)
+        self.format(p.item.filter(|_| is_text)?)
     }
 
     pub fn text_of(&mut self, p: &Place) -> Result<Text> {
         if let Some(n) = self.number_as_bytes(p) {
-            return self.bytes_of(&Place { kind: std::rc::Rc::new(Kind::Number(n)), ..p.clone() });
+            return self.bytes_of(&Place { kind: std::rc::Rc::new(n.kind()), ..p.clone() });
+        }
+        if matches!(p.item.and_then(|i| self.format(i)), Some(Format::Floating(_))) {
+            return self.no(format!("the characters of the number {}", p.name));
         }
         if let Some(cut) = &p.cut {
             let length = self.length_after(0, p, cut)?;
@@ -279,8 +283,9 @@ impl Translator<'_> {
         }
         if let Some(n) = self.number_as_bytes(to) {
             let text = self.text(from, to.size)?;
-            let is_plain = n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)) && text.size == to.size;
-            let number = Place { kind: std::rc::Rc::new(Kind::Number(n)), ..to.clone() };
+            let is_digits = matches!(n, Format::Fixed(n) if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)));
+            let is_plain = is_digits && text.size == to.size;
+            let number = Place { kind: std::rc::Rc::new(n.kind()), ..to.clone() };
             if is_plain {
                 return self.moved_text(text, &number);
             }
@@ -293,6 +298,15 @@ impl Translator<'_> {
             return self.put_bytes(&number, &code);
         }
         let target = self.path(to)?;
+        if floating_of(to).is_some() {
+            let value = match from {
+                Operand::Item(p) if Format::of(p).is_some() => Expression::Item(p.clone()),
+                Operand::Number(n, _) => Expression::Number(*n),
+                Operand::Figurative(Figurative::Zero) => Expression::Number(Decimal::ZERO),
+                _ => return self.no(format!("this MOVE to {}", to.name)),
+            };
+            return Ok(assigned(&target, &self.floating(&value, to)?));
+        }
         if number_of(to).is_some() {
             let value = self.numeric(from)?;
             return Ok(assigned(&target, &self.stored(value, to, false)?));
@@ -420,7 +434,7 @@ impl Translator<'_> {
         match from {
             Operand::Number(n, _) => Ok(Num::literal(*n)),
             Operand::Figurative(Figurative::Zero) => Ok(Num::literal(Decimal::ZERO)),
-            Operand::Item(p) if number_of(p).is_some() => self.number(&Expression::Item(p.clone())),
+            Operand::Item(p) if Format::of(p).is_some() => self.number(&Expression::Item(p.clone())),
             Operand::Text(t) if t.len() <= 18 && t.iter().all(u8::is_ascii_digit) => {
                 let text = std::str::from_utf8(t).expect("digits");
                 Ok(Num::literal(Decimal::parse(text).expect("digits")))
@@ -464,6 +478,7 @@ impl Translator<'_> {
                 _ => Ok(quoted(t)),
             },
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
+            Operand::Item(p) if floating_of(p).is_some() => Ok(format!("Cobol.show({})", self.path(p)?)),
             Operand::Item(p) => match number_of(p) {
                 Some(n) if n.repr == Repr::Integer && self.with_decimals(p).is_some() => {
                     let described = self.with_decimals(p).expect("has them");
@@ -519,6 +534,7 @@ impl Translator<'_> {
                 let code = format!("{} {sign} {}", a.at(precedence), b.at(precedence));
                 if negated { Test::simple(format!("({code})"), true) } else { Test { code, precedence } }
             }
+            Condition::Numbers(a, r, b) if is_about_the_same(a, b) => self.compare_floating(a, relation(r), b)?,
             Condition::Numbers(a, r, b) => {
                 let (a, b) = (self.number(a)?, self.number(b)?);
                 compare_numbers(a, relation(r), b)
@@ -549,6 +565,24 @@ impl Translator<'_> {
             Condition::Debugging => return self.no("USE FOR DEBUGGING"),
             Condition::Failed | Condition::Succeeded | Condition::Sql(_) => return self.no("this condition"),
         })
+    }
+
+    /// See [`is_about_the_same`].
+    fn compare_floating(&mut self, a: &Expression, r: Relation, b: &Expression) -> Result<Test> {
+        // As in COBOL the first one tells how much they can differ, and that is
+        // never a literal.
+        if matches!(a, Expression::Number(_)) {
+            return self.compare_floating(b, turned(r), a);
+        }
+        let mut codes = Vec::new();
+        for e in [a, b] {
+            codes.push(match e {
+                Expression::Number(n) => floating_constant(*n, Floating::Long).expect("has few digits"),
+                Expression::Item(p) if floating_of(p).is_some() => self.path(p)?,
+                _ => format!("Cobol.toDouble({})", self.number(e)?.code),
+            });
+        }
+        Ok(Test::relation(format!("Cobol.compareFloating({})", codes.join(", ")), r, "0"))
     }
 
     fn known_size(&mut self, o: &Operand) -> Result<Option<usize>> {
@@ -601,6 +635,19 @@ fn leaves<'c>(c: &'c Condition, out: &mut Vec<&'c Place>) -> bool {
         }
         _ => false,
     }
+}
+
+/// Whether two numbers are also equal if they differ a little: one of them is
+/// in floating point, and the other one is too, or has decimals. Neither is
+/// computed.
+fn is_about_the_same(a: &Expression, b: &Expression) -> bool {
+    let is_floating = |e: &Expression| matches!(e, Expression::Item(p) if floating_of(p).is_some());
+    let has_decimals = |e: &Expression| match e {
+        Expression::Number(n) => n.scale > 0,
+        Expression::Item(p) => number_of(p).is_some_and(|n| n.scale > 0),
+        _ => false,
+    };
+    (is_floating(a) && (is_floating(b) || has_decimals(b))) || (is_floating(b) && has_decimals(a))
 }
 
 /// For the operands the other way round.

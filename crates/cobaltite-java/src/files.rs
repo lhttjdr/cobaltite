@@ -10,11 +10,12 @@ use cobaltite_runtime::files::{OpenMode, Organization};
 use cobaltite_runtime::Kind;
 use cobaltite_semantics::{Definition, ItemId};
 
-use crate::data::{is_inside, is_text, number_of_item, size_of};
+use crate::data::{is_inside, is_text, size_of};
 use crate::areas::assigned;
 use crate::numbers::{Num, Type, PRIMARY};
 use crate::places::number_of;
 use crate::statements::Reach;
+use crate::stored::Format;
 use crate::syntax::{body, unsupported, Result};
 use crate::texts::{quoted, Text};
 use crate::{comments, Translator};
@@ -350,7 +351,7 @@ impl Translator<'_> {
     /// An item which is not in a table.
     pub fn place_of_item(&self, item: ItemId) -> Place {
         let i = &self.program.items[item];
-        let kind = number_of_item(self.program, item).map_or(Kind::Text, Kind::Number);
+        let kind = self.format(item).map_or(Kind::Text, Format::kind);
         Place {
             name: i.name.clone().unwrap_or_default(),
             area: Area::Own,

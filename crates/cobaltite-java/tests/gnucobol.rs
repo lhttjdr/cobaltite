@@ -102,6 +102,122 @@ fn accept() {
     }
 }
 
+const FLOATS: &str = "01 F COMP-1.\n01 F2 COMP-1 VALUE 1.1.\n01 D COMP-2.\n01 D2 COMP-2 VALUE -1.1.\n01 N PIC S9(5)V999.\n01 V PIC S9(3)V9(4) VALUE 1.5.\n\
+    01 I PIC 9(3).\n01 E PIC -(5)9.99.\n01 J PIC S99.\n01 C PIC S9(4)V99 COMP-3.\n01 B PIC S9(4) COMP.\n01 M PIC S9(4) COMP-5.\n01 L PIC S9(18).\n\
+    01 BIG PIC 9(30) VALUE 1000000000000000000000000000.\n\
+    01 G.\n 02 GF COMP-1.\n 02 GD COMP-2 VALUE 1.5.\n 02 GX PIC X(3) VALUE 'x'.\n01 H.\n 02 HX PIC X(15).\n\
+    01 R.\n 02 RD COMP-2 VALUE 0.7.\n 02 RF COMP-1 OCCURS 2 VALUE 2.5.\n01 RB REDEFINES R.\n 02 B8 PIC S9(18) COMP-5.\n 02 B4 PIC S9(9) COMP-5 OCCURS 2.\n\
+    01 T.\n 02 TD COMP-2 OCCURS 4 VALUE 0.25.\n 02 TF COMP-1 OCCURS 3.";
+
+/// COMP-1 and COMP-2 are binary, and what is computed from them has all digits.
+#[test]
+fn floating_point() {
+    let statements = [
+        // Texts of numbers, also those which are just between two others.
+        "DISPLAY F ' ' D ' ' F2 ' ' D2 ' ' GD ' ' RD ' ' RF(2) ' ' TD(3) TF(1).
+         MOVE 0.1 TO F D DISPLAY F ' ' D. MOVE 123456789 TO F D DISPLAY F ' ' D. MOVE -0.00001 TO F D DISPLAY F ' ' D.
+         MOVE 99999.99999 TO F D DISPLAY F ' ' D. MOVE 16777217 TO F D DISPLAY F ' ' D. MOVE 9007199254740993 TO F D L DISPLAY F ' ' D.
+         MOVE L TO F D DISPLAY F ' ' D. MOVE 1234567.25 TO F DISPLAY F. MOVE 1234567.75 TO F DISPLAY F. MOVE 0.0001 TO F D DISPLAY F ' ' D.
+         MOVE BIG TO F D DISPLAY F ' ' D. COMPUTE D = 1 / BIG / BIG * 1.23 DISPLAY D. MOVE ZERO TO F DISPLAY F.",
+        // MOVE
+        "MOVE F2 TO D DISPLAY D. MOVE D2 TO F N E J I C B DISPLAY F ' ' N E J I C B. MOVE D TO M DISPLAY M. MOVE -70000.75 TO D MOVE D TO M B C I DISPLAY M B C I.
+         MOVE V TO F D DISPLAY F ' ' D. MOVE J TO F D DISPLAY F ' ' D. MOVE D2 TO D DISPLAY D. MOVE D2 TO L DISPLAY L. MOVE 1.25E2 TO N DISPLAY N.",
+        // Arithmetic
+        "COMPUTE D = 2 / 3 DISPLAY D. MOVE D TO N I E DISPLAY N I E. COMPUTE N ROUNDED = D DISPLAY N. COMPUTE E ROUNDED = D DISPLAY E.
+         ADD 1 TO F2 DISPLAY F2. COMPUTE D = D + 0.1 DISPLAY D. SUBTRACT D FROM 1 GIVING D2 DISPLAY D2. MULTIPLY D BY D2 DISPLAY D2.
+         DIVIDE 3 INTO D D2 F2 N DISPLAY D ' ' D2 ' ' F2 ' ' N. DIVIDE D INTO F2 N V DISPLAY F2 ' ' N ' ' V. DIVIDE D BY F2 GIVING D F N DISPLAY D ' ' F ' ' N.
+         COMPUTE D F N ROUNDED E = V / F2 * 3 - D2 / (V + 0.50) DISPLAY D ' ' F ' ' N E. COMPUTE D = - (V / D) ** 2 DISPLAY D. COMPUTE I = D DISPLAY I.
+         COMPUTE N = F2 / 3 + V / 7 / D DISPLAY N. COMPUTE D = BIG * BIG * BIG * D2 DISPLAY D. COMPUTE L = D DISPLAY L. ADD D2 F2 TO V N DISPLAY V N.
+         ADD D2 F2 GIVING D N DISPLAY D N. MOVE 5 TO D. COMPUTE D = D / (N - N). DISPLAY D. MOVE 0 TO F. COMPUTE D = 1 / F. DISPLAY D. DIVIDE F INTO D N. DISPLAY D N.",
+        "COMPUTE D = FUNCTION ABS(D2) / 3 + FUNCTION MAX(D2 V F2) / 7 - FUNCTION MIN(D2 1) / V + FUNCTION SUM(D2 V 1.10) / F2 + FUNCTION RANGE(D2 V) / 9 DISPLAY D.
+         COMPUTE D = FUNCTION INTEGER(D2) / F2 + FUNCTION INTEGER-PART(D2) * 7 DISPLAY D. COMPUTE N = FUNCTION REM(D2 0.3) DISPLAY N. COMPUTE J = FUNCTION INTEGER(D2 / 3) DISPLAY J.
+         MOVE 2 TO F. COMPUTE I = FUNCTION ORD-MAX(D2 V F) DISPLAY I. COMPUTE F = FUNCTION MAX(D2 V F) + FUNCTION ABS(F2) DISPLAY F.",
+        // ON SIZE ERROR
+        "MOVE 150 TO D MOVE 7 TO J. COMPUTE J = D ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY 'FITS' END-COMPUTE DISPLAY J.
+         COMPUTE I = D ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY 'FITS' END-COMPUTE DISPLAY I.
+         MOVE 7 TO F. COMPUTE F = BIG * BIG ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY F. COMPUTE D = BIG * BIG ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY D.
+         COMPUTE F D = BIG * BIG * 2 ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY F ' ' D. ADD 1 TO F ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY F END-ADD.
+         COMPUTE D = 1 / I ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY D END-COMPUTE. MOVE 0 TO F. COMPUTE D = 1 / F ON SIZE ERROR DISPLAY 'ZERO' END-COMPUTE DISPLAY D.",
+        // Groups, REDEFINES and tables
+        "MOVE G TO H. MOVE 7 TO GD GF. DISPLAY GD GF. MOVE H TO G. DISPLAY GD GF GX. MOVE D2 TO H. MOVE H TO D. IF D = D2 DISPLAY 'SAME'. MOVE 'ABCD' TO H. MOVE H TO F. DISPLAY F.
+         DISPLAY B8 ' ' B4(1). MOVE 1 TO B4(2). DISPLAY RF(2). MOVE 0.1 TO RD RF(1). DISPLAY B8 B4(1) RD RF(1). MOVE R TO T. DISPLAY TD(1) ' ' TD(2) ' ' TF(1).
+         MOVE 4 TO J. MOVE 3 TO I. MOVE 1.5 TO TD(J) TF(I). ADD 0.5 TO TD(J) TF(I). DISPLAY TD(J) TF(I). INITIALIZE T G R D2. DISPLAY TD(J) TF(3) GF GD GX RD B8 D2.
+         MOVE HIGH-VALUES TO G. DISPLAY GX. DISPLAY GD. DISPLAY 'NO'.",
+        // Loops
+        "PERFORM VARYING D FROM 0 BY 0.1 UNTIL D > 0.3 DISPLAY D END-PERFORM. PERFORM VARYING F FROM 1 BY -0.25 UNTIL F < 0 DISPLAY F END-PERFORM. DISPLAY F.
+         MOVE 2.9 TO D. PERFORM FUNCTION INTEGER(D) TIMES DISPLAY 'TIMES' END-PERFORM. EVALUATE D WHEN 1 THRU 2.5 DISPLAY 'A' WHEN 2.9 DISPLAY 'B' END-EVALUATE.
+         EVALUATE TRUE WHEN D = 3 DISPLAY 'A' WHEN OTHER DISPLAY 'C' END-EVALUATE. PERFORM VARYING I FROM 1 BY 1 UNTIL I > D DISPLAY I END-PERFORM.",
+        // What ends the program.
+        "DISPLAY 'A'. COMPUTE F = BIG * BIG. DISPLAY 'NO'.",
+        "COMPUTE D = BIG * BIG. DISPLAY D. MOVE D TO F. DISPLAY 'NO'.",
+        "MOVE HIGH-VALUES TO G. MOVE GF TO F. DISPLAY 'NO'.",
+        "MOVE HIGH-VALUES TO G. IF GD = 1.5 DISPLAY 'NO' ELSE DISPLAY 'NO'.",
+    ];
+    let one = |(i, s): (usize, &&str)| vec![source(&format!("FLOAT{i}"), FLOATS, &format!("{s} STOP RUN."))];
+    check_groups_by("gc-floats", &statements.iter().enumerate().map(one).collect::<Vec<_>>(), &[], Dialect::GnuCobol);
+}
+
+/// They do not have to be the same as another number, if that has decimals and
+/// is not computed.
+#[test]
+fn comparing_floating_point() {
+    let mut text = String::from("MOVE 1 TO D D2 N I MOVE 1.1 TO F MOVE 1.00000005 TO D.\n");
+    let mut n = 0;
+    for (a, others) in [("D", ["D2", "N", "1.0", "1", "I", "(D2 + 0)"]), ("F", ["F2", "1.1", "1.1000002", "D", "V", "FUNCTION MAX(F2 1)"])] {
+        for b in others {
+            for relation in ["=", "<", ">", "NOT =", "<=", ">="] {
+                for (x, y) in [(a, b), (b, a)] {
+                    n += 1;
+                    text += &format!("IF {x} {relation} {y} DISPLAY '{n} YES' ELSE DISPLAY '{n} NO'.\n");
+                }
+            }
+        }
+    }
+    text += "IF F POSITIVE AND D NOT NEGATIVE AND GF = ZERO DISPLAY 'YES'. IF IS-ONE DISPLAY 'ONE'. MOVE 2.0000001 TO LEVEL. IF IS-ONE DISPLAY 'ONE'. IF IS-TWO DISPLAY 'TWO'. STOP RUN.";
+    let data = format!("{FLOATS}\n01 LEVEL COMP-1 VALUE 1.\n 88 IS-ONE VALUE 1.\n 88 IS-TWO VALUE 1.5 THRU 2.0.");
+    check_groups_by("gc-float-conditions", &[vec![source("FLOATIF", &data, &text)]], &[], Dialect::GnuCobol);
+}
+
+/// As parameters, in records of files, and for each call.
+#[test]
+fn passing_floating_point() {
+    let main = "MOVE 1.5 TO D. CALL 'SUB' USING D F2 G. DISPLAY D ' ' F2 ' ' GF ' ' GD. CALL 'SUB' USING BY CONTENT D F2 G. DISPLAY D ' ' F2 ' ' GF ' ' GD.
+        CALL 'SUB' USING H TF(2) T. MOVE H TO D. DISPLAY D ' ' TF(2) ' ' TF(1) ' ' TD(2). CALL 'SUB' USING RD RF(2) R. DISPLAY RD ' ' RF(2) ' ' RF(1) ' ' B8. STOP RUN.";
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLOCAL-STORAGE SECTION.\n01 W COMP-2 VALUE 0.5.\nLINKAGE SECTION.\n01 PD COMP-2.\n01 PF COMP-1.\n\
+               01 PG.\n 02 P1 COMP-1.\n 02 P2 COMP-2.\nPROCEDURE DIVISION USING PD PF PG.\nADD 0.1 TO W. ADD W PF TO PD. MOVE W TO PF. DIVIDE PD BY 3 GIVING P2. DISPLAY PD ' ' PF ' ' P1 ' ' P2.\nGOBACK.\n";
+    let group = vec![source("FLOATMAIN", FLOATS, &main.replace("MOVE 1.5 TO D.", "MOVE 1.5 TO D. MOVE D TO H.")), sub.to_string()];
+    let files = with_files(
+        "FLOATFILE",
+        "SELECT A ASSIGN TO '@/floats' FILE STATUS S.",
+        "FD A.\n01 R.\n 02 X COMP-2.\n 02 Y COMP-1 OCCURS 2.\n 02 Z PIC X.",
+        "01 S PIC XX.\n01 N PIC 99.",
+        "OPEN OUTPUT A. PERFORM VARYING N FROM 1 BY 1 UNTIL N > 5 COMPUTE X = N / 7 COMPUTE Y(1) = X * 3 MOVE N TO Y(2) MOVE 'z' TO Z WRITE R END-PERFORM. CLOSE A.
+         OPEN INPUT A. PERFORM 5 TIMES READ A DISPLAY X ' ' Y(1) ' ' Y(2) Z S END-PERFORM. CLOSE A. STOP RUN.",
+    );
+    check_groups_by("gc-float-passed", &[group, vec![files]], &[], Dialect::GnuCobol);
+}
+
+/// What it looks like.
+#[test]
+fn floating_point_as_text() {
+    let java = java(source("T", "01 F COMP-1 VALUE 1.5.\n01 D COMP-2.\n01 N PIC S9(3)V9.\n01 I PIC 9(3).", "MOVE 0.1 TO D. MOVE I TO D. MOVE D TO F. COMPUTE D = D / 3 + N.
+        COMPUTE N = D / F. IF D > 0.5 DISPLAY D. IF D > I DISPLAY F. STOP RUN."));
+    for expected in [
+        "private float f = 1.5f;",
+        "private double d;",
+        "d = 0.09999999999999999;",
+        "d = i;",
+        "f = Cobol.toFloat(d);",
+        "d = Cobol.toDouble(Cobol.quotient(Cobol.exact(d), BigDecimal.valueOf(3)).add(n));",
+        "n = Cobol.truncate(Cobol.exact(d).divide(Cobol.exact(f), 1, RoundingMode.DOWN), 3, 1);",
+        "if (Cobol.compareFloating(d, 0.5) > 0) {",
+        "System.out.println(Cobol.show(d));",
+        "if (Cobol.exact(d).compareTo(BigDecimal.valueOf(i)) > 0) {",
+    ] {
+        assert!(java.contains(expected), "{expected}\n{java}");
+    }
+}
+
 /// Their names are the same only if their case is.
 #[test]
 fn programs() {
@@ -285,7 +401,10 @@ fn what_is_refused() {
     refused(source("T", numbers, "COMPUTE N = FUNCTION NUMVAL('1.5') / M * 4."), depends);
     refused(source("T", numbers, "IF FUNCTION MAX(N 1.5) / M = 2 DISPLAY N."), depends);
     refused(source("T", "01 P PIC 9(16)V99 COMP-5.", "DISPLAY P."), "the PICTURE of P");
-    refused(source("T", "01 D COMP-2.", "MOVE 1 TO D."), "D by the rule run.floating-point = \"binary\"");
+    let floats = "01 D COMP-2.\n01 N PIC 9(4) COMP-5.";
+    refused(source("T", floats, "COMPUTE D = FUNCTION REM(D 2) / 3 + 1."), depends);
+    refused(source("T", floats, "MOVE D TO N."), "storing a large number in N, which is COMP-5");
+    refused(source("T", floats, "COMPUTE D = D ** 0.5."), "an exponent which is not an integer literal from 1 to 100");
     let cd = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nCOMMUNICATION SECTION.\nCD O FOR OUTPUT STATUS KEY IS S.\nPROCEDURE DIVISION.\nPURGE O.";
     refused(cd.into(), "the communication module, which O is for");
 }
