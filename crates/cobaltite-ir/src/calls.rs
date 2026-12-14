@@ -33,7 +33,7 @@ pub fn is_little(n: &Number) -> Option<bool> {
         Repr::Binary | Repr::WholeBinary => Some(false),
         Repr::Native | Repr::Integer => Some(true),
         Repr::Wrapped { is_little } => Some(is_little),
-        Repr::Zoned(_) | Repr::Packed => None,
+        Repr::Zoned(_) | Repr::Packed | Repr::National(_) => None,
     }
 }
 
@@ -120,7 +120,9 @@ impl Lowerer<'_> {
             Kind::Number(n) => is_little(n).is_some(),
             Kind::Floating(_) => true,
             Kind::Text | Kind::RightText => !self.rules.passes_integers && p.size == 1 && !self.program.items[item].is_group(),
-            Kind::Edited(_) => false,
+            // Only IBM has them.
+            Kind::National | Kind::RightNational => p.size == 2 && !self.program.items[item].is_group(),
+            Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs => false,
         };
         if is_right {
             return Ok(p);
@@ -319,9 +321,10 @@ impl Lowerer<'_> {
                     return Ok(self.copied(node, p.size, Rc::new(Kind::Text), from, Passing::Reference, s));
                 }
                 (Kind::Number(n), false) if is_little(n).is_some() => (p.size, p.kind.clone(), given.clone()),
-                (Kind::Text | Kind::RightText | Kind::Number(_), false) if self.is_one_character(p) => {
-                    let from = Operand::Item(Place { kind: Rc::new(Kind::Text), ..p.clone() });
-                    (1, Rc::new(Kind::Text), from)
+                (Kind::Text | Kind::RightText | Kind::National | Kind::RightNational | Kind::Number(_), false) if self.is_one_character(p) => {
+                    let kind = Rc::new(if p.kind.is_national() { Kind::National } else { Kind::Text });
+                    let from = Operand::Item(Place { kind: kind.clone(), ..p.clone() });
+                    (width(p), kind, from)
                 }
                 _ => return error(node, format!("{text} cannot be passed BY VALUE: it has to be binary, COMP-1, COMP-2 or one character")),
             },
@@ -329,19 +332,20 @@ impl Lowerer<'_> {
                 return Ok(self.copied(node, t.len(), Rc::new(Kind::Text), given.clone(), Passing::Reference, s));
             }
             Operand::Text(t) if t.len() == 1 => (1, Rc::new(Kind::Text), given.clone()),
+            Operand::National(t) if t.len() == 2 => (2, Rc::new(Kind::National), given.clone()),
             Operand::Figurative(_) if !self.rules.passes_integers => (1, Rc::new(Kind::Text), given.clone()),
             _ => return unsupported(node),
         };
         Ok(self.copied(node, size, kind, from, Passing::Value(given.clone()), s))
     }
 
-    /// An alphanumeric item of one character, or such a part of an item.
+    /// An alphanumeric or national item of one character, or such a part of an item.
     fn is_one_character(&self, p: &Place) -> bool {
         match &p.part {
             Some(part) => matches!(&part.length, Some(Expression::Number(n)) if n.to_integer() == Some(1)),
             None => {
                 let is_group = p.item.is_some_and(|i| self.owner(p).program.items[i].is_group());
-                p.size == 1 && !is_group && !matches!(&*p.kind, Kind::Number(_))
+                p.size == width(p) && !is_group && !matches!(&*p.kind, Kind::Number(_))
             }
         }
     }
@@ -351,6 +355,11 @@ impl Lowerer<'_> {
         self.add(Operation::Cancel { programs }, s);
         Ok(())
     }
+}
+
+/// The bytes of one character.
+fn width(p: &Place) -> usize {
+    if p.kind.is_national() { 2 } else { 1 }
 }
 
 /// For IBM a DISPLAY does not have this phrase, so one after it belongs to the

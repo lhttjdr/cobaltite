@@ -290,6 +290,37 @@ fn calls() {
     assert_eq!(String::from_utf8(outcome(text).unwrap()).unwrap(), "ab |\nxyz|\nañ \n");
 }
 
+/// One national character can be BY VALUE, also as a part of an item or as a literal.
+#[test]
+fn by_value() {
+    let call = |data: &str, argument: &str, parameter: &str| {
+        outcome(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
+             PROCEDURE DIVISION.\nCALL 'SUB' USING BY VALUE {argument}. DISPLAY N UPON CONSOLE. STOP RUN.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P {parameter}.\n\
+             PROCEDURE DIVISION USING BY VALUE P.\nDISPLAY P UPON CONSOLE. MOVE N'q' TO P.\nEND PROGRAM SUB.\nEND PROGRAM T.\n"
+        ))
+        .map(|out| String::from_utf8(out).unwrap())
+    };
+    assert_eq!(call("01 N PIC N VALUE N'ñ'.", "N", "PIC N").unwrap(), "ñ\nñ\n");
+    assert_eq!(call("01 N PIC N(3) VALUE N'añb'.", "N(2:1)", "PIC N").unwrap(), "ñ\nañb\n");
+    assert_eq!(call("01 N PIC N VALUE N'a'.", "N'é'", "PIC N").unwrap(), "é\na\n");
+    let error = call("01 N PIC N VALUE N'a'.", "'x'", "PIC N").unwrap_err();
+    assert!(error.contains("is not described as the parameter P"), "{error}");
+}
+
+/// Two characters or a group cannot.
+#[test]
+fn not_by_value() {
+    let refused = |data: &str, argument: &str| {
+        let errors = lowered(&source(data, &format!("CALL 'SUB' USING BY VALUE {argument}. STOP RUN.")), Dialect::default()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("cannot be passed BY VALUE")), "{errors:?}");
+    };
+    refused("01 N PIC N(2).", "N");
+    refused("01 N PIC N(3).", "N(1:2)");
+    refused("01 N GROUP-USAGE NATIONAL. 02 M PIC N.", "N");
+}
+
 /// Their code page is not known: only what does not need it.
 #[test]
 fn dbcs() {

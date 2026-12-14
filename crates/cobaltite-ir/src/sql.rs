@@ -830,6 +830,7 @@ pub(crate) fn hirdb_area(external: usize, repr: Repr) -> (usize, Vec<Place>) {
         kind: Rc::new(kind),
         subscripts: Vec::new(),
         cut: None,
+        slides: None,
         part: None,
         item: None,
     };

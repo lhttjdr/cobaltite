@@ -533,7 +533,7 @@ impl<'a> Machine<'a> {
         let is_shorter = self.rules().passes_integers && to.size < a.place.size;
         let has_order = match (&*a.place.kind, &*to.kind) {
             (Kind::Number(a), Kind::Number(b)) => is_little(a).zip(is_little(b)).map(|(a, b)| a == b),
-            (Kind::Text, Kind::Text | Kind::RightText) => Some(true),
+            (Kind::Text, Kind::Text | Kind::RightText) | (Kind::National, Kind::National | Kind::RightNational) => Some(true),
             (Kind::Floating(a), Kind::Floating(b)) => (a == b).then_some(true),
             _ => None,
         };
