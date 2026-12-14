@@ -83,9 +83,6 @@ fn data() {
             let sign = if signed { "S" } else { "" };
             let before = if digits > scale { format!("9({})", digits - scale) } else { String::new() };
             let after = if scale > 0 { format!("V9({scale})") } else { String::new() };
-            let scale = if usage == "COMP-5" { 0 } else { scale };
-            let after = if usage == "COMP-5" { String::new() } else { after };
-            let before = if usage == "COMP-5" { format!("9({digits})") } else { before };
             let value = literal(r, digits, scale, signed);
             data += &format!("01 N{i} PIC {sign}{before}{after} {usage} VALUE {value}.\n");
             scales.push(scale);
@@ -109,7 +106,7 @@ fn data() {
             let number = literal(r, digits, scale, true);
             let error = r.one(&["", "", " ON SIZE ERROR DISPLAY 'SIZE'", " ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY 'FINE'"]);
             // Not for COMP-5.
-            let is_native = |i: u64| data.contains(&format!("01 N{i} PIC S9(")) && data.lines().any(|l| l.starts_with(&format!("01 N{i} ")) && l.contains("COMP-5"));
+            let is_native = |i: u64| data.lines().any(|l| l.starts_with(&format!("01 N{i} ")) && l.contains("COMP-5"));
             let error = if is_native(t) { "" } else { error };
             let size_error = if is_native(t) { "" } else { " ON SIZE ERROR DISPLAY 'SIZE'" };
             let relation = r.one(&["<", "<=", "=", ">", ">=", "NOT ="]);
@@ -351,7 +348,7 @@ fn item(r: &mut Random, level: u32, name: String, times: &str, occurs: u64) -> (
     let usages = ["", "", "SIGN LEADING", "SIGN LEADING SEPARATE", "SIGN TRAILING SEPARATE", "COMP-3", "COMP-3", "COMP", "COMP-5"];
     let usage = r.one(&usages);
     let digits = if usage == "COMP-5" { 5 + r.below(5) } else { 1 + r.below(14) };
-    let scale = if usage == "COMP-5" { 0 } else { r.below(digits).min(r.below(5)) };
+    let scale = r.below(digits).min(r.below(5));
     let signed = usage.starts_with("SIGN") || usage == "COMP-5" || r.below(2) == 0;
     let (sign, after) = (if signed { "S" } else { "" }, if scale > 0 { format!("V9({scale})") } else { String::new() });
     let text = format!(" {level} @{name} PIC {sign}9({}){after} {usage}{times}.\n", digits - scale);

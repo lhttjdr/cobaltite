@@ -204,6 +204,16 @@ fn names_in_items() {
     check_groups_by("gc-named", &[vec![text], vec![outer + inner]], &[], Dialect::GnuCobol);
 }
 
+/// DISPLAY shows COMP-5 as an integer, with all digits which its bytes can have.
+#[test]
+fn native_numbers() {
+    let data = "01 A PIC 9(4)V99 COMP-5.\n01 B PIC S9(2)V9(2) COMP-5 VALUE -1.5.\n01 C PIC S9(10)V9(5) COMP-5 VALUE 12.34567.\n01 D PIC SV9(3) COMP-5 VALUE -.007.\n\
+                01 G.\n 05 T PIC S9V9 COMP-5 OCCURS 3 TIMES VALUE 2.5.\n01 H.\n 05 E PIC S9(3)V9 COMP-5.\n01 HX REDEFINES H PIC X(2).\n01 N PIC 9 VALUE 2.\n01 Z PIC -(5)9.99.";
+    let procedure = "MOVE 1234.56 TO A. DISPLAY A ' ' B ' ' C ' ' D. MOVE 0 TO A. DISPLAY A. MULTIPLY -2 BY T(N). DISPLAY T(1) T(N). DISPLAY G(1:2).
+        MOVE 12.3 TO E. DISPLAY E. MOVE -12.3 TO E. DISPLAY E. MOVE HIGH-VALUES TO HX. DISPLAY E. ADD 1 TO E. DISPLAY E. MOVE B TO Z. DISPLAY Z. COMPUTE A ROUNDED = 10 / 3. DISPLAY A. DISPLAY C UPON SYSERR. STOP RUN.";
+    check_groups_by("gc-native", &[vec![source("NATIVE", data, procedure)]], &[], Dialect::GnuCobol);
+}
+
 /// WRITE without ADVANCING in a file for a printer.
 #[test]
 fn lines_of_a_printer() {
@@ -274,7 +284,7 @@ fn what_is_refused() {
     let depends = "a quotient whose decimals depend on the result of a function by the rule run.arithmetic = \"exact\"";
     refused(source("T", numbers, "COMPUTE N = FUNCTION NUMVAL('1.5') / M * 4."), depends);
     refused(source("T", numbers, "IF FUNCTION MAX(N 1.5) / M = 2 DISPLAY N."), depends);
-    refused(source("T", numbers, "DISPLAY P."), "DISPLAY of P, which has decimals, by the rule run.display-comp-5 = \"as-integer\"");
+    refused(source("T", "01 P PIC 9(16)V99 COMP-5.", "DISPLAY P."), "the PICTURE of P");
     refused(source("T", "01 D COMP-2.", "MOVE 1 TO D."), "D by the rule run.floating-point = \"binary\"");
     let cd = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nCOMMUNICATION SECTION.\nCD O FOR OUTPUT STATUS KEY IS S.\nPROCEDURE DIVISION.\nPURGE O.";
     refused(cd.into(), "the communication module, which O is for");

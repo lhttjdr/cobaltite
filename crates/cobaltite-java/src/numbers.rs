@@ -412,6 +412,7 @@ impl Translator<'_> {
         }
         if overflows && is_native(&n) {
             return match (v.kind, p.size) {
+                _ if n.signed && kind == Type::Big => Ok(format!("Cobol.lowestBytes({}, {scale}, {})", v.big(), p.size)),
                 (Type::Int, 4) | (Type::Long, 8) if n.signed => Ok(v.code),
                 (Type::Long, 4) if n.signed => Ok(format!("(int) {}", v.at(UNARY))),
                 (Type::Int | Type::Long, 1) if n.signed => Ok(format!("(byte) {}", v.at(UNARY))),
@@ -474,6 +475,7 @@ impl Translator<'_> {
         let decimals = n.scale as u32 + rounded as u32;
         self.wraps = is_native(&n)
             && n.signed
+            && n.scale == 0
             && to.size == 4
             && sum.is_some_and(|(_, left, right)| is_simple(left) && is_simple(right));
         let value = self.number_for(e, decimals);

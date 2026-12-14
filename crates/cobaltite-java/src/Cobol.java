@@ -779,6 +779,14 @@ final class Cobol {
         return value.abs().compareTo(BigDecimal.TEN.pow(digits)) < 0;
     }
 
+    /** What a COMP-5 item with decimals keeps of a number which is too large. */
+    static BigDecimal lowestBytes(BigDecimal value, int decimals, int size) {
+        int bits = 8 * size;
+        BigInteger all = BigInteger.ONE.shiftLeft(bits);
+        BigInteger number = value.setScale(decimals, RoundingMode.DOWN).unscaledValue().mod(all);
+        return new BigDecimal(number.testBit(bits - 1) ? number.subtract(all) : number, decimals);
+    }
+
     /** Only the last digits before the decimal point, and the first ones after it, as they fit into a field. */
     static BigDecimal truncate(BigDecimal value, int digits, int decimals) {
         return value.setScale(decimals, RoundingMode.DOWN).remainder(BigDecimal.TEN.pow(digits));

@@ -433,8 +433,10 @@ impl Translator<'_> {
     }
 
     /// What DISPLAY shows.
-    fn has_decimals(&self, p: &Place) -> bool {
-        p.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some_and(|n| n.scale != 0)
+    /// The number as it is described, if it has decimals: GnuCOBOL shows it
+    /// as the integer it is kept as.
+    fn with_decimals(&self, p: &Place) -> Option<Number> {
+        p.item.and_then(|i| crate::data::number_of_item(self.program, i)).filter(|n| n.scale != 0)
     }
 
     /// What DISPLAY shows of a number without making it readable.
@@ -463,8 +465,15 @@ impl Translator<'_> {
             },
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
             Operand::Item(p) => match number_of(p) {
-                Some(n) if n.repr == Repr::Integer && self.has_decimals(p) => {
-                    self.no(by_rule(&format!("DISPLAY of {}, which has decimals,", p.name), "display-comp-5", "as-integer"))
+                Some(n) if n.repr == Repr::Integer && self.with_decimals(p).is_some() => {
+                    let described = self.with_decimals(p).expect("has them");
+                    if field_type(&described, p.size).is_none() {
+                        return self.no(format!("the PICTURE of {}", p.name));
+                    }
+                    if style(&self.ir.rules) != Style::Readable {
+                        return self.no(by_rule(&format!("DISPLAY of {}, which has decimals,", p.name), "display-comp-5", "as-integer"));
+                    }
+                    Ok(format!("Cobol.show({}.movePointRight({}), \"{}\")", self.path(p)?, described.scale, shown(&n, p.size)))
                 }
                 Some(n) if style(&self.ir.rules) != Style::Readable && (n.signed || n.scale != 0 || style(&self.ir.rules) == Style::DigitsAndSign) => {
                     self.shown_as_stored(&n, p)
