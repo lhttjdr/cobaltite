@@ -148,6 +148,7 @@ impl Lowerer<'_> {
             }
         }
         let mut place = self.place(node)?;
+        self.can_change(&place, node)?;
         if place.cut.as_ref().is_some_and(|c| c.is_inside) {
             place.cut = None;
         }
@@ -157,7 +158,11 @@ impl Lowerer<'_> {
     /// What is changed by a statement other than MOVE and INITIALIZE.
     pub fn changed(&self, node: &Rc<Tree>) -> Result<Place> {
         let is_counter = linage_counter(node).is_some() || report_counter(node).is_some();
-        if self.rules.only_moves_fill_groups && !is_counter { self.place(node) } else { self.target(node) }
+        if self.rules.only_moves_fill_groups && !is_counter {
+            let place = self.place(node)?;
+            return self.can_change(&place, node).map(|_| place);
+        }
+        self.target(node)
     }
 
     /// `(1:8)`

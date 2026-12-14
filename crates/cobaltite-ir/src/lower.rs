@@ -64,6 +64,8 @@ pub(crate) struct Lowerer<'a> {
     size: usize,
     pub return_code: Place,
     pub sort_return: Option<Place>,
+    /// Those of XML and JSON, in the outermost program.
+    pub registers: crate::markup::Registers,
     /// The order of characters.
     pub order: crate::environment::Order,
     /// For each file the first one with its records at the same place.
@@ -198,6 +200,7 @@ fn program<'a>(
         size: 0,
         return_code: hidden("RETURN-CODE", 0, crate::rules::return_code(&rules).digits),
         sort_return: None,
+        registers: Vec::new(),
         order: None,
         areas: Vec::new(),
         blocks: Vec::new(),
@@ -238,7 +241,8 @@ fn program<'a>(
         Vec::new()
     });
     l.storage(model);
-    let mut values = l.cleared();
+    let mut values = l.markup_registers(model);
+    values.extend(l.cleared());
     values.extend(l.initial_values());
     l.describe_files();
     l.describe_communications();
@@ -943,6 +947,7 @@ impl<'a> Lowerer<'a> {
             None if text == "SORT-RETURN" && self.sort_return.is_some() => {
                 return alone(self.sort_return.clone().expect("it is used"));
             }
+            None if self.markup_register(&text).is_some() => return alone(self.markup_register(&text).expect("it is there")),
             None if self.debug_item(&text).is_some() => return alone(self.debug_item(&text).expect("it is there")),
             Some(Definition::Other(i)) => match self.sum_counter(i, name)? {
                 Some(counter) => return alone(counter),

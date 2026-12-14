@@ -211,6 +211,12 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 2. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Only other documents can tell.
 
+Of the [XML and JSON statements](compatibility.md#xml-and-json), national items are missing, and for IBM
+`SUPPRESS EVERY … CONTENT`, which the grammar does not have. For documents which are not well formed, the
+codes of IBM are missing, which are in the manual of z/OS XML System Services. With Micro Focus nothing of it is executed.
+Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
+size of files: it can write to its temporary file without end.
+
 Of `EXEC SQL`, these are refused: `SQLDA` and `DESCRIBE`, `FETCH` of several rows, and tables
 as host variables. With `--sql hirdb` the `SQLCA` which its preprocessor adds is not there. The
 answers in a [description](input.md#sql) cannot depend on what is in host variables.

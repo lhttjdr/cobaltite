@@ -431,6 +431,41 @@ And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `CONTROL`; `OCCURS` 
 `SECURE` with `USING` or `FROM`; a number with a sign, unless it is `SEPARATE`; options after a screen item in a
 statement; screens of the program around a nested one.
 
+### XML and JSON
+
+These statements are executed by the rules of IBM, from its Language Reference and
+Programming Guide, and `GENERATE` also as cobc 3.2 does it. With other dialects they are
+refused, as nothing was found out about them. All text is UTF-8.
+
+The two compilers differ, among others, in this:
+
+| | IBM | cobc 3.2 |
+| --- | --- | --- |
+| What is after the text in the receiver | stays | becomes spaces |
+| The receiver is too small | `COUNT` is the size of the receiver | `COUNT` is the size of the whole text, for XML with one more |
+| An empty element | `<A></A>` | `<A/>` |
+| `WITH ATTRIBUTES` | for all groups | only for items directly in the record |
+| Characters which XML cannot have | refused | hexadecimal digits in an element `hex.NAME`, with `XML-CODE` 417, which is no exception |
+| `XML-DECLARATION` | with the encoding | without, and with a new line |
+| Tables | ✔ | refused: cobc only takes the first occurrence |
+
+If the receiver is too small, `COUNT` is for IBM "the count of character positions that were
+actually generated". This is taken to be the size of the receiver.
+
+These are refused, as it is not known what the compiler does:
+
+- For IBM: every `ENCODING` but 1208, and national items; `NAMESPACE` with attributes of the
+  first element; characters other than ASCII for `JSON PARSE`; `WITH DETAIL`;
+  `RETURNING NATIONAL` and `VALIDATING`; `XML PARSE` as with the compiler option
+  `XMLPARSE(COMPAT)`.
+- A document for `XML PARSE` which is not well formed ends the program with an error, as the manual has the
+  codes of only a few exceptions: of an end tag which does not match, and of prefixes which are
+  not declared. These are given to the processing procedure.
+- For GnuCOBOL: items in `COMP` and `COMP-3` as attributes, of which cobc writes the bytes as they are,
+  `COMP-1` and `COMP-2`, and numbers which are not valid. Also `SUPPRESS` with
+  `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on
+  writing until the disk is full.
+
 ### The command line and the environment
 
 With `--dialect GC` and `MF` a program gets what comes after `--`, as in `cobaltite run PROG.cbl -- one "two 2"`, and the
@@ -506,7 +541,9 @@ not supported. What a program sets is only for itself, and for finding its files
 | `EXEC SQL`, also `PREPARE`, `EXECUTE` and cursors | ◐ only with `--input`, which has [what it gives](input.md#sql) |
 | `SQLDA`, `DESCRIBE`, `FETCH` of several rows or not of the next one, tables as host variables | ✘ |
 | `EXEC CICS`, `EXEC DLI` | ✘ |
-| `XML` and `JSON` statements, object-oriented COBOL | ✘ |
+| `JSON GENERATE`, `XML GENERATE` | ◐ for IBM and GnuCOBOL, see [XML and JSON](#xml-and-json) |
+| `JSON PARSE`, `XML PARSE` | ◐ for IBM; cobc 3.2 does not have them |
+| Object-oriented COBOL | ✘ |
 
 ## Translating to Java
 
@@ -533,6 +570,7 @@ is refused with the name of the rule, such as `run.data-without-value = "spaces"
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | `ALTER`, `CLOSE` with more than the name of the file, declaratives, `USE FOR DEBUGGING`, `OPTIONAL` files, switches, `CLASS`, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA`, `LINAGE`, reports, `RECORD CONTAINS` with another length than the records have, the communication module | ✘ |
+| `JSON` and `XML` statements | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ `INSPECT` not with numbers which have a sign; for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE` |
 | `ABS`, `BYTE-LENGTH`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DAY-OF-INTEGER`, `FACTORIAL`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SUM`, `TRIM`, `UPPER-CASE` | ◐ `ORD` only of a single character, and no part of `TRIM` |
 | `ACOS`, `ANNUITY`, `ASIN`, `ATAN`, `COS`, `EXP`, `EXP10`, `LOG`, `LOG10`, `MEAN`, `MEDIAN`, `MIDRANGE`, `PI`, `PRESENT-VALUE`, `SIN`, `SQRT`, `STANDARD-DEVIATION`, `TAN`, `VARIANCE` | ◐ only for IBM |

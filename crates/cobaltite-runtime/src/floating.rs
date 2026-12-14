@@ -70,6 +70,17 @@ impl Floating {
         Ok(())
     }
 
+    /// As JSON GENERATE and XML GENERATE of IBM write it: like `PIC -9.9(8)E+99` and
+    /// `PIC -9.9(17)E+99`, without the space for a sign.
+    pub fn generated(self, bytes: &[u8]) -> Result<String, Fault> {
+        let decimals = if matches!(self, Floating::Short | Floating::HexadecimalShort) { 8 } else { 17 };
+        let number = significant(&self.get(bytes)?, decimals + 1);
+        let text = number.value.unsigned_abs().to_string();
+        let exponent = if number.is_zero() { 0 } else { text.len() as i32 - 1 - number.scale };
+        let sign = if number.is_negative() { "-" } else { "" };
+        Ok(format!("{sign}{}.{:0<decimals$}E{}{:02}", &text[..1], &text[1..], if exponent < 0 { '-' } else { '+' }, exponent.abs()))
+    }
+
     /// With as many digits as are certain, and an exponent if it needs one.
     /// Those of IBM are like `PIC -.9(8)E-99` and `PIC -.9(17)E-99`.
     pub(crate) fn display(self, bytes: &[u8]) -> Result<String, Fault> {

@@ -448,6 +448,16 @@ fn names_for_devices() {
 }
 
 #[test]
+fn xml_and_json() {
+    let data = "01 A.\n 05 X PIC X(3).\n01 D PIC X(80).";
+    let parse = "M. XML PARSE D PROCESSING PROCEDURE P. STOP RUN.\nP. CONTINUE.";
+    for (procedure, dialect) in [("XML GENERATE D FROM A.", Dialect::GnuCobol), ("JSON GENERATE D FROM A.", Dialect::Ibm), ("JSON PARSE D INTO A.", Dialect::Ibm), (parse, Dialect::Ibm)] {
+        let errors = translated_together(&[source("T", data, procedure)], dialect).map(|_| ()).unwrap_err();
+        assert!(errors[0].contains("not supported in Java: the statements for XML and JSON"), "{errors:?}");
+    }
+}
+
+#[test]
 fn debugging_lines() {
     let source = |name: &str, mode: &str| format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X{mode}.\n\
