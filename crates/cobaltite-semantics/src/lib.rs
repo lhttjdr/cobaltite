@@ -22,6 +22,7 @@ pub mod calls;
 pub mod chart;
 pub mod cics;
 pub mod dataflow;
+pub mod dli;
 mod embedded;
 pub mod flow;
 mod functions;

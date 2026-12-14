@@ -15,7 +15,7 @@ use cobaltite_semantics::chart::LinkKind;
 use cobaltite_semantics::dataflow::{self, Context, Executed, StoreKind};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{
-    analyze, cics, hirdb, text_of, Certainty, Definition, ItemId, Model, Options, Outcome, Procedure, Program, Rules, Section, Target,
+    analyze, cics, dli, hirdb, text_of, Certainty, Definition, ItemId, Model, Options, Outcome, Procedure, Program, Rules, Section, Target,
 };
 
 use crate::convert::Retained;
@@ -240,7 +240,8 @@ fn flow(retained: &Retained, programs: &[Program], id: usize, context: &Context)
 fn provided(name: &str) -> String {
     let of = |who: &str, picture: &str| if picture.is_empty() { who.to_string() } else { format!("{who}: {picture}") };
     let cics = cics::description(name).map(|p| of("CICS", p));
-    cics.or_else(|| hirdb::description(name).map(|p| of("HiRDB", p))).unwrap_or_default()
+    let dli = || dli::description(name).map(|p| of("DL/I", p));
+    cics.or_else(dli).or_else(|| hirdb::description(name).map(|p| of("HiRDB", p))).unwrap_or_default()
 }
 
 /// Everything with a name in a program.

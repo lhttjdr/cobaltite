@@ -278,6 +278,8 @@ impl Lowerer<'_> {
             "terminateStatement" => self.terminate(&s),
             "suppressStatement" => self.suppress(&s, context),
             "execCICSStatement" => self.cics(&s, context),
+            "execDLIStatement" => self.dli(&s),
+            "entryStatement" => self.entry_statement(&s),
             "execSQLStatement" => self.sql(&s, context),
             "jsonGenerateStatement" | "xmlGenerateStatement" => self.generate_markup(&s, context),
             "jsonParseStatement" => self.parse_json(&s, context),

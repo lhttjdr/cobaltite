@@ -140,6 +140,9 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         if lowered.cics.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: EXEC CICS").err());
         }
+        if let Some(b) = lowered.blocks.iter().find(|b| matches!(b.end, ir::End::Dli { .. })) {
+            errors.push(Error { position: b.end_position.clone(), text: "not supported in Java: EXEC DLI".into() });
+        }
         let markup = lowered.blocks.iter().flat_map(|b| &b.operations).find(|o| matches!(o.0, ir::Operation::Markup(_)));
         if let Some((_, position)) = markup {
             errors.push(Error { position: position.clone(), text: "not supported in Java: the statements for XML and JSON".into() });

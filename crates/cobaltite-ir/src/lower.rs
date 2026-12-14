@@ -110,6 +110,10 @@ pub(crate) struct Lowerer<'a> {
     pub sqlca: Vec<Place>,
     pub communications: Vec<Communication>,
     pub cics_area: Option<CicsArea>,
+    /// The DL/I interface block, in a program with EXEC DLI.
+    pub dib: Option<Place>,
+    /// The program starts at its ENTRY 'DLITCBL', which is its first statement.
+    pub starts_at_entry: bool,
     /// For each SQL statement.
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
     pub errors: Vec<Error>,
@@ -236,6 +240,8 @@ fn program<'a>(
         sqlca: Vec::new(),
         communications: Vec::new(),
         cics_area: None,
+        dib: None,
+        starts_at_entry: false,
         whenever: HashMap::new(),
         errors: Vec::new(),
     });
@@ -256,8 +262,16 @@ fn program<'a>(
         Default::default()
     });
     (l.parameters, l.by_value, l.returning) = (header.parameters, header.by_value, header.returning);
+    if l.parameters.is_empty() && l.returning.is_none() {
+        match l.dli_entry(&division) {
+            Ok(Some(pcbs)) => (l.parameters, l.starts_at_entry) = (pcbs, true),
+            Ok(None) => {}
+            Err(e) => l.fail(e),
+        }
+    }
     (l.cics_area, l.parameters) = l.cics_header(&division, l.parameters.clone());
     l.storage(model);
+    l.describe_dib(&division);
     if l.cics_area.is_some() {
         l.describe_eib();
     }
@@ -1148,6 +1162,7 @@ impl<'a> Lowerer<'a> {
                 return Ok(place);
             }
             None if self.eib(&text).is_some() => return alone(self.eib(&text).expect("it is there")),
+            None if self.dib_field(&text).is_some() => return alone(self.dib_field(&text).expect("it is there")),
             None if text == "DFHCOMMAREA" => return error(name, "not supported: DFHCOMMAREA, which the program does not declare"),
             None if self.markup_register(&text).is_some() => return alone(self.markup_register(&text).expect("it is there")),
             None if self.debug_item(&text).is_some() => return alone(self.debug_item(&text).expect("it is there")),
