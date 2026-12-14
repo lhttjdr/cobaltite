@@ -203,7 +203,8 @@ Without one it is the latest:
 The others have one set of syntax, put together from their manuals. Record layouts
 do not depend on the version. Which versions the manuals are for, what was
 compared with a compiler, and what is supported of each feature is listed in
-[docs/compatibility.md](docs/compatibility.md).
+[docs/compatibility.md](docs/compatibility.md). When each version came out is in
+[docs/dialect-history.md](docs/dialect-history.md).
 
 The layouts of GnuCOBOL are those of version 3.2 with its default configuration;
 `-std=ibm`, `-std=mf` and others store binary items in other sizes.

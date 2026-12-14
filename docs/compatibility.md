@@ -16,7 +16,8 @@ goes by the rules of that version, as with `--dialect IBM:6.2`; without a versio
 it is the latest. All other versions of a dialect get the same rules, which come
 from the versions with a source in the table. Record layouts never depend on the
 version. Programs for versions which are not listed are parsed all the same, and
-text which the grammar does not know is skipped and reported.
+text which the grammar does not know is skipped and reported. How old each version is can be found in
+[dialect-history.md](dialect-history.md).
 
 - **Syntax after**: where our knowledge of its syntax comes from; *nothing* if we
   did not look at that version.
@@ -34,6 +35,7 @@ text which the grammar does not know is skipped and reported.
 | | 5.1 (`IBM:5.1`) | lists of changes | ✔ | ✔ | ◐ | – |
 | | 5.2, 6.1, 6.2, 6.3 (`IBM:5.2` ...) | reserved words, lists of changes ⁵ | ✔ | ✔ | ◐ | – |
 | | 6.4 (`IBM:6.4`) | manual, in part; lists of changes ⁵ | ✔ | ✔ | ✔ | – |
+| | 6.5 | nothing | ◐ | ◐ | ◐ | – |
 | ILE COBOL | IBM i 7.3 | manual | ✔ | ✔ | ✘ | – |
 | `ILE` | others | nothing | ◐ | ◐ | ✘ | – |
 | OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | – |

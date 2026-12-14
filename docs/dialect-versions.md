@@ -1,7 +1,8 @@
 # Versions of dialects: how it works and where it comes from
 
 For those who work on it. What can be chosen is in the [README](../README.md#versions),
-what is supported in [compatibility.md](compatibility.md).
+what is supported in [compatibility.md](compatibility.md). When each version came out is in
+[dialect-history.md](dialect-history.md).
 
 ## In the code
 

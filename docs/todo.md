@@ -34,7 +34,9 @@ Open:
    them if it is given `GC` instead of `IBM`.
 5. Not checked for the standards: `OCCURS` at level 01, and debugging lines, which
    2014 may have removed.
-6. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
+6. Versions which are newer than those we know: Enterprise COBOL 6.5 (2025) and Visual COBOL 12.0
+   (October 2026). What they added has not been looked up.
+7. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
 
 ## Record layouts of GnuCOBOL
 
