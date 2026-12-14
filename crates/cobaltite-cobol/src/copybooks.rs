@@ -50,14 +50,25 @@ impl FilenameFilter for IsCopybookNamed {
             return true;
         }
         let is_copybook = CobolFiles::with_current(|f| f.is_copybook(name));
-        let names_match = eq_ignore_case(name_of(name), name_of(&self.file_name));
-        is_copybook && names_match
+        // A name with an extension is that of this file, and of no other: BOOK.SEL is not
+        // BOOK.cpy. (In Java it was.) But it can be BOOK.SEL.cpy.
+        is_copybook && eq_ignore_case(name_of(name), &self.file_name)
     }
 }
 
 impl fmt::Display for IsCopybookNamed {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.file_name)
+    }
+}
+
+/// Accepts only the very name, which is to be looked for first: BOOK.FD and BOOK.cpy can
+/// be in the same folder. Not in Java.
+struct IsNamed(String);
+
+impl FilenameFilter for IsNamed {
+    fn accept(&self, _dir: &Path, name: &str) -> bool {
+        eq_ignore_case(&self.0, name)
     }
 }
 
@@ -68,7 +79,7 @@ struct IsSourceNamed(String);
 impl FilenameFilter for IsSourceNamed {
     fn accept(&self, dir: &Path, name: &str) -> bool {
         CobolFiles::with_current(|f| f.is_cobol_file_name(name))
-            && eq_ignore_case(name_of(name), name_of(&self.0))
+            && eq_ignore_case(name_of(name), &self.0)
             && !cobaltite_core::util::is_program(dir.join(name))
     }
 }
@@ -115,18 +126,20 @@ pub fn locate_by_name(
     // must be a copybook with a matching name.
     let filter = util::and(vec![util::exclude(source_file), Box::new(IsCopybookNamed::new(text_name))]);
 
-    let mut found = None;
+    let exact = util::and(vec![util::exclude(source_file), Box::new(IsNamed(text_name.into()))]);
+
     if let Some(source) = source_file {
-        found = util::find(&util::offset_path(library_name, source.parent()), &*filter, &util::first);
-    }
-    if found.is_some() {
-        return found;
+        let folders = util::offset_path(library_name, source.parent());
+        let found = [&exact, &filter].iter().find_map(|f| util::find(&folders, &***f, &util::first));
+        if found.is_some() {
+            return found;
+        }
     }
     let named_as_source = util::and(vec![util::exclude(source_file), Box::new(IsSourceNamed(text_name.into()))]);
     let built_in: Box<dyn FilenameFilter> = Box::new(IsBuiltInNamed(text_name.into()));
     util::offset_paths(library_name, copybook_paths).iter().find_map(|folder| {
         let folder = std::slice::from_ref(folder);
-        [&filter, &named_as_source, &built_in].iter().find_map(|f| util::find(folder, &***f, &util::first))
+        [&exact, &filter, &named_as_source, &built_in].iter().find_map(|f| util::find(folder, &***f, &util::first))
     })
 }
 

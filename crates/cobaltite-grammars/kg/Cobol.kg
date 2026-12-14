@@ -2034,9 +2034,14 @@ def screenDescriptionEntry =
      
      | controlClause
      | screenEntryPhrase
-     | %only(GC) literal
+     | %only(GC) (%not levelNumber) literal
      ]
-    .
+    ( . | missingPeriodBeforeTheNextItem )
+end
+
+# Micro Focus takes the period as given: COBCH1014.
+private def missingPeriodBeforeTheNextItem = %only(MF)
+    %at levelNumber
 end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2351,7 +2356,7 @@ def autoClause =
 end
 
 def backgroundColorClause =
-    (BACKGROUND-COLOR | BACKGROUND-COLOUR) [IS] integer
+    (BACKGROUND-COLOR | BACKGROUND-COLOUR) [IS] (integer | identifier)
 end
 
 def basedClause = %except(IBM ILE TANDEM ISO<2002)
@@ -2462,6 +2467,7 @@ def columnClause =
     
     ( integerLiteral (integerLiteral)+     # report-writer: one for each
     | [PLUS | '+' | MINUS | '-'] (integer | identifier | literal)
+    | %only(ACU MF) (%not integer)                   # screen: the next column
     )
 end
 
@@ -2600,6 +2606,9 @@ def lineClause =
     
     | # screen
       (PLUS | '+' | MINUS | '-') (integer | identifier)
+    
+    | # screen: the next line
+      %only(ACU MF) (%not integer)
     )      
     
 end
@@ -4198,6 +4207,7 @@ def dtColPos =
     [AT | FROM] (COL | COLUMN | POSITION | POS) [NUMBER] [IS]
     ( [PLUS | '+' | '-'] (identifier | literal)
     | (%at '(') arithmeticExpression
+    | %only(MF) identifier: (qualifiedDataName: (dataName: (cobolWord: 'COL')))   # The special register of the directive MS.
     )
     [('+' | '-') (identifier | literal)]
 end
@@ -4260,7 +4270,7 @@ def autoPhrase =
 end
 
 def backgroundPhrase =
-    (BACKGROUND-COLOR | BACKGROUND-COLOUR) [IS] integer
+    (BACKGROUND-COLOR | BACKGROUND-COLOUR) [IS] (integer | identifier)
 end
 
 def beepPhrase =
@@ -4318,7 +4328,7 @@ def erasePhrase =
 end
 
 def foregroundPhrase =
-    (FOREGROUND-COLOR | FOREGROUND-COLOUR) [IS] integer
+    (FOREGROUND-COLOR | FOREGROUND-COLOUR) [IS] (integer | identifier)
 end
 
 def fullPhrase =

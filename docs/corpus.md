@@ -35,6 +35,16 @@ each has its own licence. Clone them again when they are needed:
 | <https://github.com/walmartlabs/zFAM> | `f57e36adec` |
 | <https://github.com/IBM/zopeneditor-sample> | `8f9835308d` |
 
+These were written for Micro Focus. They have no licence, so nothing of them may be copied into this repository.
+
+| Repository | Commit |
+|---|---|
+| <https://github.com/pingleware/apac-accounting-code> | `bee104c735` |
+
+The programs of `apac-accounting-code` are from two times. Of the 717 outside the folder `New Development` 703 can be
+parsed. The other 14 have mistakes: words which are misspelt or missing, a period too many, text in the wrong column. In
+`New Development` it is 108 of 339: in 211 of the others the text of many lines starts in the wrong column.
+
 How to repeat it:
 
     cobaltite check --preprocess -I <folder of the file> -I <folders with copybooks> \

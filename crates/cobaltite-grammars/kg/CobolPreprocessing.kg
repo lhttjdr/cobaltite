@@ -97,7 +97,8 @@ end
 ## -----------------------------------------------------------------------------
 
 def textName =
-    ( cobolWord ++ (('.' ++ cobolWord)+)     # A filename, unquoted: GNU Cobol.
+    # A filename, unquoted: GNU Cobol, Micro Focus. Its extension can be ID or another keyword.
+    ( cobolWord ++ (('.' ++ (cobolWord : word))+)
     | cobolWord
     | alphanumericLiteral
     )

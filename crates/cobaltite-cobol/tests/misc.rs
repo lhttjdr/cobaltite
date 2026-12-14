@@ -42,6 +42,14 @@ fn copybook_lookup() {
     // The earlier folder wins, whatever the extension. Programs do not count.
     assert_eq!(project.locate_copybook("DCTRN", None, Some(&prog)), Some(lib.join("DCTRN.cbl")));
     assert_eq!(project.locate_copybook("OTHER", None, Some(&prog)), None);
+    // An extension tells which file is meant, and one which is not there is missing.
+    for name in ["BOOK.cpy", "BOOK.fd", "BOOK.ws.cpy"] {
+        std::fs::write(lib.join(name), "").unwrap();
+    }
+    assert_eq!(project.locate_copybook("BOOK.FD", None, Some(&prog)), Some(lib.join("BOOK.fd")));
+    assert_eq!(project.locate_copybook("BOOK", None, Some(&prog)), Some(lib.join("BOOK.cpy")));
+    assert_eq!(project.locate_copybook("BOOK.WS", None, Some(&prog)), Some(lib.join("BOOK.ws.cpy")));
+    assert_eq!(project.locate_copybook("BOOK.SEL", None, Some(&prog)), None);
     // The source file itself is excluded.
     assert_eq!(project.locate_copybook("PROG.cbl", None, Some(&prog)), None);
     assert_eq!(project.parser_for(Some(&src.join("LOCAL.cpy"))), ParserKind::Copybook);

@@ -141,14 +141,29 @@ pub fn is_program(path: impl AsRef<std::path::Path>) -> bool {
 }
 
 /// Reads a source file with the configured [`source_encoding`]
-/// (`Files.getReader`).
+/// (`Files.getReader`). Without the Ctrl-Z with which files of DOS end.
 pub fn read_source_file(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
-    Ok(decode_bytes(&std::fs::read(path)?))
+    let text = std::fs::read(path)?;
+    Ok(decode_bytes(&text[..end_of_text(&text)]))
+}
+
+/// Some editors put the Ctrl-Z on lines of their own.
+fn end_of_text(text: &[u8]) -> usize {
+    let blank = text.iter().rposition(|b| !matches!(b, 0x1A | b'\r' | b'\n')).map_or(0, |i| i + 1);
+    text[blank..].iter().position(|&b| b == 0x1A).map_or(text.len(), |i| blank + i)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn marks_after_the_text() {
+        for (end, read) in [("\x1A\x1A", "\r\n"), ("\x1A\x1A\r\n", "\r\n"), ("\r\n\x1A\r\n\x1A", "\r\n\r\n"), ("\r\n", "\r\n\r\n")] {
+            let text = format!("A\x1AB\r\n{end}");
+            assert_eq!(text[..end_of_text(text.as_bytes())], format!("A\x1AB{read}"), "{end:?}");
+        }
+    }
 
     #[test]
     fn decoding() {

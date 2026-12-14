@@ -285,6 +285,33 @@ fn recursive_copybooks_do_not_expand_forever() {
     }
 }
 
+/// Micro Focus and GnuCOBOL: the name of a file without quotes. With `BOOK.cbl` next to it
+/// it has to be the one which is named, and not what is found for `BOOK`.
+#[test]
+fn names_of_copybooks_with_dots() {
+    let folder = Folder::new("dots", &[("BOOK.cpy", "01 A PIC X.\n"), ("BOOK.cbl", "01 B PIC X.\n"), ("BOOK.v2.cpy", "01 C PIC X.\n"), ("BOOK.ID", "01 F PIC X.\n")]);
+    for (copy, item) in [
+        ("COPY BOOK.cpy.", 'A'),
+        ("copy\n    BOOK.cpy.", 'A'),
+        ("COPY BOOK.cbl.", 'B'),
+        ("COPY BOOK.v2.cpy.", 'C'),
+        ("COPY \"BOOK.cpy\".", 'A'),
+        ("COPY BOOK.cpy REPLACING A BY E.", 'E'),
+        ("COPY BOOK.cpy. COPY BOOK.cbl.", 'B'),
+        // Extensions which are keywords.
+        ("COPY BOOK.ID.", 'F'),
+        ("COPY BOOK.ID. COPY BOOK.cbl.", 'B'),
+    ] {
+        let r = folder.parse(&format!(
+            "ID DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{copy}\n01 D PIC X.\nPROCEDURE DIVISION.\nSTOP RUN.\n"
+        ));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{copy}");
+        assert!(r.preprocessing_problems.is_empty(), "{copy}: {:?}", r.preprocessing_problems);
+        assert!(entries(&r).iter().any(|e| e.contains(item)), "{copy}: {:?}", entries(&r));
+        assert!(entries(&r).iter().any(|e| e.contains('D')), "{copy}: {:?}", entries(&r));
+    }
+}
+
 /// Those of the NIST suite have clauses with a period after them.
 #[test]
 fn copybooks_with_clauses_of_paragraphs() {
@@ -650,4 +677,22 @@ fn continuations_without_text() {
             assert_eq!(next.is_empty(), !tree.program_text().contains("RUN"), "{source}\n{}", tree.program_text());
         }
     }
+}
+
+/// Syntax of Micro Focus which programs use.
+#[test]
+fn micro_focus() {
+    for statements in [
+        "DISPLAY A WITH BACKGROUND-COLOR BLUE FOREGROUND-COLOR GREY HIGHLIGHT",
+        "ACCEPT A AT LINE LIN COLUMN COL",
+        "DISPLAY A AT COLUMN COL LINE LIN WITH HIGHLIGHT",
+    ] {
+        assert_eq!(complaints(&free(&code(statements))), Vec::<String>::new(), "{statements}");
+    }
+    // Without a number, it is the next line or column. And a period is missing.
+    let screen = "01 S.\n03 LINE 2 COLUMN FOREGROUND-COLOR 7 VALUE \"A\".\n03 LINE COLUMN 5 VALUE \"B\".\n03 COLUMN PLUS 2 VALUE \"C\" LINE.\n03 COLUMN 9 HIGHLIGHT VALUE \"D\"\n03 COLUMN 10 VALUE \"E\"\n03 LINE 9 VALUE \"F\".\n";
+    let screen = data("01 A PIC X.").replace("PROCEDURE DIVISION", &format!("SCREEN SECTION.\n{screen}PROCEDURE DIVISION"));
+    let r = free(&screen);
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(r.to_xml(false).matches("<screenDescriptionEntry>").count(), 7);
 }

@@ -61,6 +61,26 @@ fn is_dot(d: &Data) -> bool {
     matches!(d, Data::Token(t) if t.text() == "." && !t.has_tag(Tag::COMMENT))
 }
 
+/// Whether the statement is a COPY, and ends within the name of the copybook, which has
+/// no quotes.
+fn in_text_name(statement: &[Data]) -> bool {
+    let mut tokens = statement.iter().filter_map(|d| d.as_token()).filter(|t| !t.has_tag(Tag::COMMENT));
+    if !tokens.next().is_some_and(|t| t.text().eq_ignore_ascii_case("copy")) {
+        return false;
+    }
+    // Nothing but the name has come after COPY, so no space after its start.
+    let is_word = |t: &str| !is_blank_text(t);
+    let name: Vec<&str> = tokens.filter(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA)).map(|t| t.text()).skip_while(|t| !is_word(t)).collect();
+    !name.is_empty() && name.iter().all(|t| is_word(t) && !t.starts_with(['"', '\'']))
+}
+
+/// Whether a word follows at once, as after the dot in `COPY BOOK.cpy.`
+fn starts_with_word(line: &Line) -> bool {
+    line.front().and_then(|d| d.as_token()).is_some_and(|t| {
+        t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && t.text().starts_with(char::is_alphanumeric)
+    })
+}
+
 /// Puts `taken` back in front of `line`.
 fn give_back(line: &mut Line, mut taken: Vec<Data>) {
     while let Some(d) = taken.pop() {
@@ -94,7 +114,7 @@ pub(crate) fn get_dotted_statement(source: &mut dyn Source, line: &mut Line) -> 
             }
         } else {
             let d = line.pop_front().unwrap();
-            let dot = is_dot(&d);
+            let dot = is_dot(&d) && !(in_text_name(&statement) && starts_with_word(line));
             statement.push(d);
             if dot {
                 return Some(statement);
