@@ -25,13 +25,14 @@ impl Translator<'_> {
     fn keeps_rest(&self, f: &File) -> bool {
         // Lines always have spaces after them.
         let is_text = matches!(f.organization, Organization::Lines | Organization::Print);
-        self.ir.rules.keeps_rest_of_area && f.smallest < f.record.size && !is_text
+        let rules = &self.ir.rules;
+        (if f.is_for_sort { rules.sorts_whole_area } else { rules.keeps_rest_of_area }) && f.smallest < f.record.size && !is_text
     }
 
     /// Whether all of the area goes to the file, whatever the length of the
     /// record is, and comes back from it.
     pub fn has_whole_area(&self, f: &File) -> bool {
-        self.keeps_rest(f) && f.keyed.as_ref().is_some_and(|k| k.keys.is_empty())
+        self.keeps_rest(f) && (f.is_for_sort || f.keyed.as_ref().is_some_and(|k| k.keys.is_empty()))
     }
 
     /// All of the record area, whichever record is named.
@@ -122,7 +123,11 @@ impl Translator<'_> {
             comments::javadoc(&about, "    ", out);
             let (field, name, size) = (&self.fields.files[id], &file.name, file.record.size);
             if file.is_for_sort {
-                let lengths = if file.smallest < size { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
+                let lengths = match file.smallest {
+                    _ if self.ir.rules.sorts_whole_area => ".asGnuCobol()".into(),
+                    n if n < size => format!(".lengthsFrom({n})"),
+                    _ => String::new(),
+                };
                 out.push(format!("    private final CobolSort {field} = new CobolSort(\"{name}\", {size}){lengths};"));
                 continue;
             }
@@ -402,7 +407,7 @@ impl Translator<'_> {
                         None => record.size.to_string(),
                     };
                     text = self.area_text(file)?;
-                    format!("withLength({size}).")
+                    if description.is_for_sort { String::new() } else { format!("withLength({size}).") }
                 }
                 None => String::new(),
             };

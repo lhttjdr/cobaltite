@@ -162,6 +162,29 @@ fn files_which_do_not_fit() {
     check_groups_by("gc-fit", &there.iter().map(one).collect::<Vec<_>>(), &there, Dialect::GnuCobol);
 }
 
+/// Files which are not there, records which are too short, and RETURN after the
+/// end.
+#[test]
+fn sorted() {
+    let select = "SELECT F ASSIGN TO '@/in' STATUS S. SELECT V ASSIGN TO '@/var'. SELECT X ASSIGN TO '@/none/x' STATUS S. SELECT G ASSIGN TO '@/out#' STATUS S.
+        SELECT O ASSIGN TO '@/lengths#'. SELECT RE ASSIGN TO '@/rel#' RELATIVE. SELECT LI ASSIGN TO '@/lines#' LINE SEQUENTIAL. SELECT W ASSIGN TO 'W'. SELECT W9 ASSIGN TO 'W'.";
+    let files = "FD F.\n01 F1 PIC X(4).\nFD V.\n01 V1 PIC X(2).\n01 V2 PIC X(6).\nFD X.\n01 X1 PIC X(6).\nFD G.\n01 G1 PIC X(8).\nFD O RECORD VARYING FROM 3 TO 8 DEPENDING ON L.\n01 O1 PIC X(8).
+        FD RE.\n01 RE1 PIC X(3).\n01 RE2 PIC X(8).\nFD LI.\n01 LI1 PIC X(8).\nSD W.\n01 W1.\n 05 K PIC X(2).\n01 W2.\n 05 FILLER PIC X(2).\n 05 T PIC X(4).\nSD W9.\n01 W9R.\n 05 K9 PIC X(2).\n 05 T9 PIC X(6).";
+    let data = "01 S PIC XX VALUE '--'.\n01 L PIC S9(3) VALUE 5.\n01 I PIC X(7).";
+    let end = "STOP RUN. GIVE. MOVE ALL '-' TO W2. MOVE 'cc' TO K. RELEASE W1. RELEASE W2 FROM 'aaxyz'. RELEASE W1 FROM 'bb'.
+        TAKE. PERFORM 6 TIMES RETURN W INTO I AT END DISPLAY 'END' NOT AT END DISPLAY K '|' T '|' I END-RETURN END-PERFORM.";
+    let programs = [
+        "SORT W ASCENDING K USING F X V GIVING X G RE LI. DISPLAY S.", "SORT W DESCENDING K INPUT PROCEDURE GIVE OUTPUT PROCEDURE TAKE.",
+        "SORT W DESCENDING K INPUT PROCEDURE GIVE GIVING O G RE. MOVE 99 TO L. SORT W DESCENDING K USING V GIVING O.",
+        "MOVE 2 TO L. SORT W ASCENDING K USING V GIVING O. DISPLAY 'NO'.", "MOVE -2 TO L. SORT W ASCENDING K USING V GIVING O. DISPLAY 'NO'.",
+        "OPEN INPUT F. SORT W ASCENDING K USING F V OUTPUT PROCEDURE TAKE. READ F. DISPLAY F1 S.", "MERGE W ASCENDING K USING V X V OUTPUT PROCEDURE TAKE.",
+        "SORT W9 ASCENDING K9 USING F X V GIVING G. SORT W9 DESCENDING K9 USING G GIVING O LI. MERGE W ASCENDING K USING F V GIVING LI. DISPLAY 'NO'.",
+    ];
+    let one = |(i, p): (usize, &&str)| vec![with_files(&format!("SORTED{i}"), select, files, data, &format!("M1. {p} {end}")).replace('#', &i.to_string())];
+    let there: [(&str, &[u8]); 2] = [("in", b"ddddaaaacc"), ("var", b"\0\x02\0\0aa\0\x06\0\0bbbbzz\0\x03\0\0ccc")];
+    check_groups_by("gc-sorted", &programs.iter().enumerate().map(one).collect::<Vec<_>>(), &there, Dialect::GnuCobol);
+}
+
 /// What only differs for files with keys.
 #[test]
 fn keyed_files() {
@@ -200,16 +223,29 @@ fn what_is_refused() {
         file("'F'", one, "OPEN OUTPUT F. WRITE R AFTER ADVANCING 1 LINE. WRITE R."),
         "WRITE without ADVANCING by the rule run.files.write-without-advancing = \"same-line\"",
     );
-    let sort = with_files(
-        "T",
-        "SELECT F ASSIGN TO 'F'.\nSELECT G ASSIGN TO 'G'.\nSELECT W ASSIGN TO 'W'.",
-        "FD F.\n01 R PIC X(5).\nFD G.\n01 S PIC X(5).\nSD W.\n01 K PIC X(5).",
-        "",
-        "SORT W ASCENDING K USING F GIVING G.",
-    );
-    refused(sort, "SORT by the rule run.sort.missing-files = \"left-out\"");
     let cd = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nCOMMUNICATION SECTION.\nCD O FOR OUTPUT STATUS KEY IS S.\nPROCEDURE DIVISION.\nPURGE O.";
     refused(cd.into(), "the communication module, which O is for");
+}
+
+/// Java has the rules for files and for SORT only as one of the compilers does.
+#[test]
+fn rules_of_both_compilers() {
+    let refused = |text: &str, change: fn(&mut cobaltite_semantics::Rules), expected: &str| {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::GnuCobol)).clone();
+        change(&mut rules);
+        let options = cobaltite_java::Options { rules: rules.into(), ..common::options(Dialect::GnuCobol) };
+        let errors = cobaltite_java::translate(&[&common::model_by(text, Dialect::GnuCobol)], options).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.text.ends_with(expected)), "{errors:?}");
+    };
+    let files = with_files(
+        "T",
+        "SELECT F ASSIGN TO 'F' RELATIVE. SELECT W ASSIGN TO 'W'.",
+        "FD F.\n01 R PIC X(5).\nSD W.\n01 K PIC X(5).",
+        "",
+        "SORT W ASCENDING K USING F GIVING F.",
+    );
+    refused(&files, |r| r.run.keeps_rest_of_area = Some(false), "the file F by the rule run.files.rest-of-area = \"spaces\"");
+    refused(&files, |r| r.run.sorts_whole_area = Some(false), "SORT by the rule run.sort.records = \"as-released\"");
 }
 
 #[test]

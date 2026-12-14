@@ -82,7 +82,8 @@ interpreter decides what is right, and the tests compare with it.
   `whole(text)`. In a relative file all of the area is kept, with the length of the record.
 - **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
   comparator which takes its part out of the text of the record. If the records
-  have different lengths each keeps the spaces at its end which belong to it.
+  have different lengths each keeps the spaces at its end which belong to it, but by the
+  rules of GnuCOBOL (`asGnuCobol`) all are as long as the area.
 - **Storage which is looked at in several ways** is a `Cobol.Area`, which has the
   characters (`areas.rs`): several records of a file, `REDEFINES` where more than
   one item is used, `RENAMES`, and numbers which may be none, as with

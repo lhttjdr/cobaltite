@@ -107,7 +107,7 @@ class CobolFile {
     }
 
     /**
-     * If the last record is not complete the program ends. Compiled by GnuCOBOL it would go on, with what there was
+     * If the last record is not complete the program ends, except where it is known what comes after it. Compiled by GnuCOBOL it would go on, with what there was
      * before in the rest of the record.
      */
     CobolFile onlyWhole() {
@@ -168,6 +168,15 @@ class CobolFile {
 
     boolean isOpen() {
         return input != null || output != null || both != null;
+    }
+
+    /** Opens it with one of the others, and gives whether it is open then. An error does not end the program. */
+    final boolean tryOpen(Runnable open) {
+        boolean had = hasStatus;
+        hasStatus = true;
+        open.run();
+        hasStatus = had;
+        return status.startsWith("0");
     }
 
     private void open(boolean isNew, Opener opener) {
@@ -347,7 +356,7 @@ class CobolFile {
         lastRead = bytes.length;
         lengthRead = lastRead;
         status = bytes.length < size ? "04" : "00";
-        if (hasOnlyWhole && bytes.length < size) {
+        if (hasOnlyWhole && area == null && bytes.length < size) {
             fail("reading a whole record of");
         }
         if (hasLengths()) {

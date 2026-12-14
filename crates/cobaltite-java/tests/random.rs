@@ -38,11 +38,7 @@ fn check_both(what: &str, groups: &[Vec<String>]) {
         }
     };
     let groups: Vec<Vec<String>> = groups.iter().filter(is_supported).cloned().collect();
-    if groups.is_empty() {
-        // All of them have a SORT.
-        assert!(["lengths", "keyed"].contains(&what), "none of {what} by the rules of GnuCOBOL");
-        return;
-    }
+    assert!(!groups.is_empty(), "none of {what} by the rules of GnuCOBOL");
     check_groups_by(&format!("{what}-gnucobol"), &groups, &[], Dialect::GnuCobol);
 }
 
@@ -678,7 +674,7 @@ fn lengths() {
              SD W.\n01 W1.\n 05 WK PIC X(2).\n 05 WA PIC X({}).\n01 W2 PIC X(10).\n",
             shortest - 2
         );
-        let mut s = "MAIN SECTION.\nM1. MOVE SPACES TO R. MOVE 4 TO L. OPEN OUTPUT F.\n".to_string();
+        let mut s = "MAIN SECTION.\nM1. MOVE SPACES TO R W2. MOVE 4 TO L. OPEN OUTPUT F.\n".to_string();
         for i in 0..6 + r.below(6) {
             let start = format!("{}{i}", r.one(&["a", "b"]));
             s += &match r.below(5) {

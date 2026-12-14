@@ -672,7 +672,7 @@ final class KeyedFile extends CobolFile {
     /** Writes one of several records for which nothing says their numbers. */
     @Override
     void write(long number, String record) {
-        done("writing", (isRelative ? at(number) : this).put(sorted(record)));
+        done("writing", (isRelative ? at(number) : this).put(full(sorted(record))));
     }
 
     /** Null if it cannot have the length which the program says. */

@@ -12,7 +12,7 @@ fn check(what: &str, select: &str, files: &str, data: &str, programs: &[&str], f
         vec![with_files(&format!("{}{i}", what.to_uppercase()), select, files, data, p).replace('#', &i.to_string())]
     };
     let groups = programs.iter().enumerate().map(one).collect::<Vec<_>>();
-    for (dialect, by) in [(Dialect::Ibm, "ibm"), (Dialect::GnuCobol, "gc")].into_iter().filter(|d| what != "sort" || d.1 == "ibm") {
+    for (dialect, by) in [(Dialect::Ibm, "ibm"), (Dialect::GnuCobol, "gc")] {
         check_groups_by(&format!("{what}-{by}"), &groups, files_there, dialect);
     }
 }
