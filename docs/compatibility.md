@@ -154,6 +154,7 @@ They are compared with the parameter only where it is known how they are passed:
 | CICS Transaction Server | 5.2 | the commands |
 | Language Environment | z/OS 1.13 | the symbolic feedback codes |
 | Hitachi HiRDB | 10 | SQLCA, SQLDA, SQLCSNA |
+| Micro Focus Dialog System | 2 | the control block for graphical screens, `DS-CNTRL.MF`. That for character mode has the same name and other items: programs for it need their own file, which is found first. |
 | Db2 for z/OS, Oracle Pro\*COBOL, IBM MQ, OpenTP1 | we did not note it | copybooks, and what the precompilers make of items |
 
 ## Features

@@ -46,6 +46,7 @@ xpath = "count(//paragraph)"
 - **CICS** 程序不需要设置。`DFHAID` 和 `DFHBMSCA` 同样有内置版本；含有 EXEC CICS 或复制了 `DFH…` copybook 的程序可以直接识别 EIB 字段（`EIBAID`、`EIBCALEN` 等）和 `DFHCOMMAREA`。
 - **Language Environment** 的日期等服务（`CEEDAYS` 等）所用的返回码 `CEEIGZCT`，以及 COBOL 运行时的返回码 `IGZIGZCT` 均已内置。
 - **IBM MQ** 程序同样不需要设置。内置了常量 `CMQV`，以及结构 `CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO`、`CMQTM`、`CMQTMC2`、`CMQDLH`（带初始值的 `…V` 和不带的 `…L`）。不包括 PCF 命令用的常量。
+- 调用 Micro Focus **Dialog System** 的程序也不需要设置。图形画面用的控制块 `DS-CNTRL.MF` 已内置。字符模式的同名文件字段不同，需要自行提供。
 - **OpenTP1** 程序也不需要设置。XATMI 和 TX 接口的 copybook 有内置版本：`TPSTATUS`、`TPSVCDEF`、`TPSVCRET`、`TPTYPE`、`TXSTATUS`、`TXINFDEF`。`DCTRN`、`DCRPC`、`DCMCF` 等 `DC…` 模板没有内置，因为各单位都要自己补全后才使用：请把它们所在的文件夹（或 OpenTP1 的 `examples/COBOL`）加入 copybook 文件夹。
 - 蓝色背景的代码是**跳过**的代码，语法不认识它们。
 - 点击**名称**可以查看它是什么、在哪里定义和使用，以及占用记录中的哪些字节。点击程序名或 CALL 可以查看它在哪里被调用，点击 COPY 语句可以查看哪些程序使用这个 copybook。

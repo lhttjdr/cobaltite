@@ -1,4 +1,4 @@
-//! Copybooks which belong to z/OS, CICS, MQ, OpenTP1 or a precompiler rather than to a project.
+//! Copybooks which belong to z/OS, CICS, MQ, OpenTP1, Dialog System or a precompiler rather than to a project.
 //! Ours stand in for those of the vendor when a project does not have them.
 //!
 //! They are written to disk, so that they are found, read and opened the way
@@ -83,6 +83,10 @@ const XOPEN: &[(&str, &str)] = &[
     ("TXSTATUS.cpy", include_str!("../builtin/xopen/TXSTATUS.cpy")),
 ];
 
+/// For the calls of Dialog System of Micro Focus. Programs write the name with its extension,
+/// and DS-CNTRL.ANS is another one.
+const DIALOG: &[(&str, &str)] = &[("DS-CNTRL.MF", include_str!("../builtin/dialog/DS-CNTRL.MF"))];
+
 /// The folders with our copybooks. To be searched after those of the project,
 /// so that its own ones are found first.
 pub fn folders(sql: Option<Precompiler>) -> Vec<PathBuf> {
@@ -101,11 +105,12 @@ pub fn folders(sql: Option<Precompiler>) -> Vec<PathBuf> {
     add("xopen", XOPEN);
     add("mq", MQ);
     add("le", LE);
+    add("dialog", DIALOG);
     paths
 }
 
-/// Whether it is one of [`folders`]. All copybooks in these end in `.cpy`, whatever
-/// those of the project do.
+/// Whether it is one of [`folders`]. The copybooks in these end in `.cpy`, whatever those of
+/// the project do, or in the extension which programs have to write.
 pub fn is_built_in(folder: &Path) -> bool {
     folder.starts_with(cache().join(FOLDER))
 }
@@ -173,7 +178,7 @@ mod tests {
 
     #[test]
     fn fits_every_source_format() {
-        for (name, text) in ORACLE.iter().chain(DB2).chain(HIRDB).chain(CICS).chain(XOPEN).chain(MQ).chain(LE) {
+        for (name, text) in ORACLE.iter().chain(DB2).chain(HIRDB).chain(CICS).chain(XOPEN).chain(MQ).chain(LE).chain(DIALOG) {
             assert!(text.lines().all(|l| l.len() <= 72 && l.is_ascii() && l.starts_with("      ")), "{name}");
         }
     }

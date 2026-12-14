@@ -59,8 +59,8 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   [what is supported](docs/compatibility.md#translating-to-java).
   Notes tell where the program can lose digits.
 
-- Built-in copybooks for CICS, Db2, Pro\*COBOL, HiRDB, IBM MQ, OpenTP1 and
-  Language Environment, for when the vendor's are not at hand. Those of a project
+- Built-in copybooks for CICS, Db2, Pro\*COBOL, HiRDB, IBM MQ, OpenTP1,
+  Dialog System of Micro Focus and Language Environment, for when the vendor's are not at hand. Those of a project
   always come first. The SQL precompiler has to be chosen: `sql` in a
   `cobaltite.toml`, or `--sql`.
 
@@ -183,10 +183,11 @@ Many more are in `crates/cobaltite-semantics/tests/understood`.
 | IBM MQ | copybooks `CMQV`, `CMQMD`, `CMQOD`, `CMQGMO`, `CMQPMO` and others | none needed |
 | Language Environment, COBOL run-time | copybooks `CEEIGZCT`, `IGZIGZCT` | none needed |
 | OpenTP1 | copybooks of XATMI and TX, such as `TPSTATUS` and `TXINFDEF` | none needed |
+| Micro Focus Dialog System | copybook `DS-CNTRL.MF` for graphical screens. Its screens are not executed. | none needed |
 
 The setting is for `cobaltite.toml`. On the command line it is `--sql`, and the copybooks
 are there with `--preprocess`. They were written after the vendors' public
-documentation, and those in a project's own folders always come first.
+documentation, `DS-CNTRL.MF` after [a listing of a program](reference/README.md), and those in a project's own folders always come first.
 
 ### Versions
 

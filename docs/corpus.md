@@ -61,8 +61,8 @@ of them have a licence, so nothing of them may be copied into this repository.
 The programs of `kello` use the vocabulary of Dialog System: statements such as `MOVE-OBJECT-HANDLE`, which
 the copybook `DSLANG.CPY` defines with `INVOKED AS`. They can only be parsed with that copybook:
 `--preprocess`, and after `-I` the folders `src/copybook_files`, `CPY` and `CPB`. 1414 of the 1417 can be parsed, and the
-other 3 are copies of one file, parts of which were overwritten. `DS-CNTRL.MF` comes with Micro Focus COBOL, and some
-other copybooks are not in the repository either.
+other 3 are copies of one file, parts of which were overwritten. `DS-CNTRL.MF`, which comes with
+Micro Focus COBOL, is built in. Some other copybooks are not in the repository either.
 
 The programs of `apac-accounting-code` are from two times. Of the 717 outside the folder `New Development` 703 can be
 parsed. The other 14 have mistakes: words which are misspelt or missing, a period too many, text in the wrong column. In

@@ -46,6 +46,7 @@ xpath = "count(//paragraph)"
 - **CICS** のプログラムでは設定は不要です。`DFHAID` と `DFHBMSCA` も内蔵されています。EXEC CICS を含むか `DFH…` のコピー句を使うプログラムでは、EIB の項目（`EIBAID`、`EIBCALEN` など）と `DFHCOMMAREA` も認識されます。
 - **Language Environment** の日付などのサービス（`CEEDAYS` など）用に、フィードバックコード `CEEIGZCT` が内蔵されています。COBOL 実行時ルーチンの `IGZIGZCT` も同様です。
 - **IBM MQ** のプログラムでも設定は不要です。定数の `CMQV` と、構造体の `CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO`、`CMQTM`、`CMQTMC2`、`CMQDLH`（初期値ありの `…V` と初期値なしの `…L`）が内蔵されています。PCF コマンド用の定数は含まれません。
+- Micro Focus の **Dialog System** を呼び出すプログラムでも設定は不要です。グラフィカル画面用の制御ブロック `DS-CNTRL.MF` が内蔵されています。文字モード用の同名ファイルは項目が異なるため、別途用意してください。
 - **OpenTP1** のプログラムでも設定は不要です。XATMI と TX インタフェースのコピー句 `TPSTATUS`、`TPSVCDEF`、`TPSVCRET`、`TPTYPE`、`TXSTATUS`、`TXINFDEF` が内蔵されています。`DCTRN`、`DCRPC`、`DCMCF` などの `DC…` テンプレートは、利用者が補完して使うものなので内蔵されていません。そのフォルダ（または OpenTP1 の `examples/COBOL`）をコピー句フォルダに追加してください。
 - 背景が青いコードは**読み飛ばし**た部分で、文法にない記述です。
 - **名前**をクリックすると、種類、定義と使用箇所、レコード内で占めるバイトが表示されます。プログラム名や CALL では呼び出し元、COPY 文ではそのコピー句を使うプログラムが表示されます。

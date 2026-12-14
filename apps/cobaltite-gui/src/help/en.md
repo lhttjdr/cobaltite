@@ -67,6 +67,7 @@ in the project, and the copybooks which were not found.
 - For **CICS** programs no setting is needed. `DFHAID` and `DFHBMSCA` are built in as well, and the EIB fields (`EIBAID`, `EIBCALEN`, …) and `DFHCOMMAREA` are known in programs which have EXEC CICS or copy a `DFH…` copybook.
 - For the date and other services of **Language Environment** (`CEEDAYS`, …) the feedback codes `CEEIGZCT` are built in, and so are those of the COBOL run-time, `IGZIGZCT`.
 - For **IBM MQ** programs no setting is needed. Built in are the constants (`CMQV`) and, with and without initial values (`…V` and `…L`), `CMQMD`, `CMQOD`, `CMQGMO`, `CMQPMO`, `CMQTM`, `CMQTMC2` and `CMQDLH`. The constants for PCF commands are not.
+- For programs which call **Dialog System** of Micro Focus no setting is needed. The control block for graphical screens, `DS-CNTRL.MF`, is built in. Programs for its character mode need their own file of this name, as its items are others.
 - For **OpenTP1** programs no setting is needed either. The copybooks of its XATMI and TX interfaces are built in: `TPSTATUS`, `TPSVCDEF`, `TPSVCRET`, `TPTYPE`, `TXSTATUS` and `TXINFDEF`. The templates `DCTRN`, `DCRPC`, `DCMCF` and the other `DC…` are not, as each site completes its own: add their folder (or `examples/COBOL` of OpenTP1) to the copybook folders.
 - Code with a blue background was **skipped**: the grammar does not know it.
 - Click a **name** to see what it is, where it is defined and used, and which
