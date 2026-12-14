@@ -1,0 +1,2739 @@
+=== p/attr-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n with attributes
+--- shows
+ok +000000000
+00070<Grp Aa="a1" Ee="q&quot;&amp;&lt;"><Bb><Cc>7</Cc><Dd> </Dd></Bb></Grp>|
+=== p/attrctl-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic x(3) value x'014100'.
+ 05 b pic x(3) value x'090d0a'.
+ 05 c pic x(3) value "'>/".
+ 05 d pic 9(3)v9 value 1.
+--- before
+--- xml generate
+out from grp count in n with attributes
+--- shows
+ok +000000417
+00060<grp hex.a="014100" b="&#9;&#13;&#10;" c="'&gt;/" d="0010"/>|
+=== p/case-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 gRp.
+ 05 a-B_c pic x value 'a'.
+ 05 1x pic x value 'b'.
+ 05 xMl-a pic x value 'b'.
+--- before
+--- json generate
+out from GRP count in n
+--- shows
+ok +000000000
+00042{"gRp":{"a-B_c":"a","1x":"b","xMl-a":"b"}}|
+=== p/case-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 gRp.
+ 05 a-B_c pic x value 'a'.
+ 05 1x pic x value 'b'.
+ 05 xMl-a pic x value 'b'.
+--- before
+--- xml generate
+out from GRP count in n
+--- shows
+ok +000000000
+00055<gRp><a-B_c>a</a-B_c><_1x>b</_1x><xMl-a>b</xMl-a></gRp>|
+=== p/contsp-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic x(3) value ' b'.
+ 05 b pic x(3) value ' '.
+ 05 c pic 9(3) value 4.
+--- before
+--- xml generate
+out from grp count in n type of a content b content c content
+--- shows
+ok +000000000
+00015<grp> b 4</grp>|
+=== p/decl-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from aa count in n with xml-declaration
+--- shows
+ok +000000000
+00033<?xml version="1.0"?>
+<Aa>a1</Aa>|
+=== p/dpc-json 120
+environment division.
+configuration section.
+special-names. decimal-point is comma.
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic 9v9 value 1,1.
+ 05 b pic 9,9 value "2,2".
+--- before
+--- json generate
+out from grp count in n
+--- shows
+ok +000000000
+00027{"grp":{"a":1.1,"b":"2,2"}}|
+=== p/dpc-xml 120
+environment division.
+configuration section.
+special-names. decimal-point is comma.
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic 9v9 value 1,1.
+ 05 b pic 9,9 value "2,2".
+--- before
+--- xml generate
+out from grp count in n
+--- shows
+ok +000000000
+00031<grp><a>1,1</a><b>2,2</b></grp>|
+=== p/enc1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from aa count in n with encoding 1208 with xml-declaration
+--- shows
+ok +000000000
+00033<?xml version="1.0"?>
+<Aa>a1</Aa>|
+=== p/enc2-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from aa count in n with encoding 1140 with xml-declaration
+--- shows
+ok +000000000
+00033<?xml version="1.0"?>
+<Aa>a1</Aa>|
+=== p/fill-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 filler pic x(3) value 'f1'.
+ 05 filler.
+  10 a pic x value 'a'.
+  10 filler pic x value 'b'.
+ 05 pic x(2) value 'u'.
+ 05 gg.
+  10 filler pic x value 'z'.
+ 05 b pic x value 'b'.
+--- before
+--- json generate
+out from grp count in n
+--- shows
+ok +000000000
+00017{"grp":{"b":"b"}}|
+=== p/fill-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 filler pic x(3) value 'f1'.
+ 05 filler.
+  10 a pic x value 'a'.
+  10 filler pic x value 'b'.
+ 05 pic x(2) value 'u'.
+ 05 gg.
+  10 filler pic x value 'z'.
+ 05 b pic x value 'b'.
+--- before
+--- xml generate
+out from grp count in n
+--- shows
+ok +000000000
+00024<grp><gg/><b>b</b></grp>|
+=== p/fill2-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a1 pic x value 'a'.
+ 05 a2 redefines a1.
+  10 a3 pic x.
+ 05 b pic x value 'b'.
+ 05 c redefines b pic x.
+--- before
+--- json generate
+out from grp count in n
+--- shows
+ok +000000000
+00026{"grp":{"a1":"a","b":"b"}}|
+=== p/fill2-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a1 pic x value 'a'.
+ 05 a2 redefines a1.
+  10 a3 pic x.
+ 05 b pic x value 'b'.
+ 05 c redefines b pic x.
+--- before
+--- xml generate
+out from grp count in n
+--- shows
+ok +000000000
+00029<grp><a1>a</a1><b>b</b></grp>|
+=== p/filltop-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 filler.
+ 05 a1.
+  10 aa pic x value 'a'.
+ 05 b pic x value 'b'.
+--- before
+--- json generate
+out from a1 count in n
+--- shows
+ok +000000000
+00017{"a1":{"aa":"a"}}|
+=== p/filltop-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 filler.
+ 05 a1.
+  10 aa pic x value 'a'.
+ 05 b pic x value 'b'.
+--- before
+--- xml generate
+out from a1 count in n
+--- shows
+ok +000000000
+00019<a1><aa>a</aa></a1>|
+=== p/lvl-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a.
+  10 b.
+   15 c.
+    20 e pic x value ' '.
+    20 f pic 9 value 0.
+--- before
+--- json generate
+out from grp count in n suppress when space zero
+--- error
+=== p/named-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n name of aa is 'b1' aa is 'b2'
+--- shows
+ok +000000000
+00055{"Grp":{"b1":"a1","Bb":{"Cc":7,"Dd":" "},"Ee":"q\"&<"}}|
+=== p/named-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n name of aa is 'b1' aa is 'b2'
+--- shows
+ok +000000000
+00076<Grp><b1>a1</b1><Bb><Cc>7</Cc><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== p/nameom-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n name of grp is omitted
+--- shows
+ok +000000000
+00047{"Aa":"a1","Bb":{"Cc":7,"Dd":" "},"Ee":"q\"&<"}|
+=== p/nameom2-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n name of bb is omitted
+--- error
+=== p/nameq-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n name of aa is 'same' cc is 'same' dd is 'same'
+--- shows
+ok +000000000
+00088<Grp><same>a1</same><Bb><same>7</same><same> </same></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== p/names-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n name of aa is 'b1  '
+--- error
+=== p/namex-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n name of aa is 'hello' cc is 'x.y' dd is '_1a-'
+--- shows
+ok +000000000
+00088<Grp><hello>a1</hello><Bb><x.y>7</x.y><_1a-> </_1a-></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== p/namex1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n name of aa is '1a'
+--- error
+=== p/namex3-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n name of aa is 'a b'
+--- error
+=== p/ns1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n namespace is 'http://a b'
+--- error
+=== p/ns10-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(5) value spaces.
+--- before
+--- xml generate
+out from grp count in n namespace is 'u:x' namespace-prefix is np
+--- shows
+ok +000000000
+00088<Grp xmlns="u:x"><Aa>a1</Aa><Bb><Cc>7</Cc><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== p/ns3-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n namespace is 'u:x' namespace-prefix is 'pp  '
+--- error
+=== p/ns4-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n with attributes namespace is 'u:x' namespace-prefix is 'pp'
+--- shows
+ok +000000000
+00109<pp:Grp Aa="a1" Ee="q&quot;&amp;&lt;" xmlns:pp="u:x"><pp:Bb><pp:Cc>7</pp:Cc><pp:Dd> </pp:Dd></pp:Bb></pp:Grp>|
+=== p/ns5-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(5) value '1a'.
+--- before
+--- xml generate
+out from grp count in n namespace is 'u:x' namespace-prefix is np
+--- shows
+exc +000000419
+00999????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????|
+=== p/ns6-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(5) value 'a:b'.
+--- before
+--- xml generate
+out from grp count in n namespace is 'u:x' namespace-prefix is np
+--- shows
+exc +000000419
+00999????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????|
+=== p/ns7-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(5) value x'0102030405'.
+--- before
+--- xml generate
+out from grp count in n namespace is np
+--- shows
+exc +000000416
+00999????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????|
+=== p/ns8-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(5) value 'xml'.
+--- before
+--- xml generate
+out from grp count in n namespace is 'u:x' namespace-prefix is np
+--- shows
+ok +000000000
+00140<xml:Grp xmlns:xml="u:x"><xml:Aa>a1</xml:Aa><xml:Bb><xml:Cc>7</xml:Cc><xml:Dd> </xml:Dd></xml:Bb><xml:Ee>q&quot;&amp;&lt|
+=== p/ns9-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(5) value spaces.
+--- before
+--- xml generate
+out from grp count in n namespace is np namespace-prefix is 'a'
+--- shows
+ok +000000000
+00100<a:Grp><a:Aa>a1</a:Aa><a:Bb><a:Cc>7</a:Cc><a:Dd> </a:Dd></a:Bb><a:Ee>q&quot;&amp;&lt;</a:Ee></a:Grp>|
+=== p/s1-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n suppress bb
+--- shows
+ok +000000000
+00032{"Grp":{"Aa":"a1","Ee":"q\"&<"}}|
+=== p/s1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n suppress bb
+--- shows
+ok +000000000
+00047<Grp><Aa>a1</Aa><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== p/s10-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move high-values to aa move low-values to dd
+--- xml generate
+out from grp count in n suppress when high-values or low-values
+--- shows
+ok +000000000
+00055<Grp><Bb><Cc>7</Cc></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== p/s11-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic 9(3) comp value 0.
+ 05 b pic 9(3) comp-3 value 0.
+ 05 c pic s9(3)v99 value 0.
+ 05 d pic zz9 value '  0'.
+ 05 e pic zz9 value '   '.
+ 05 f pic a(3) value spaces.
+ 05 g pic 999 value 1.
+--- before
+--- json generate
+out from grp count in n suppress when zero spaces
+--- error
+=== p/s12-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic 9(3) comp value 0.
+ 05 b pic 9(3) value 0.
+ 05 c pic x value '0'.
+--- before
+--- xml generate
+out from grp count in n suppress every numeric when zero
+--- shows
+ok +000000000
+00019<grp><c>0</c></grp>|
+=== p/s15-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic 9(3) comp value 0.
+ 05 b pic 9(3) value 0.
+ 05 c pic x value '0'.
+ 05 d pic x value '0'.
+--- before
+--- xml generate
+out from grp count in n type of d is content a is attribute b is attribute suppress every nonnumeric attribute when zero every numeric attribute when zero
+--- error
+=== p/s16-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic x(3) value 'abc'.
+ 05 b pic x(3) value '"""'.
+--- before
+--- xml generate
+out from grp count in n suppress a when quote b when quotes
+--- error
+=== p/s17-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n suppress grp when spaces
+--- error
+=== p/s18-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n suppress bb when spaces
+--- error
+=== p/s2-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n suppress cc dd
+--- shows
+ok +000000000
+00032{"Grp":{"Aa":"a1","Ee":"q\"&<"}}|
+=== p/s2-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n suppress cc dd
+--- shows
+ok +000000000
+00052<Grp><Aa>a1</Aa><Bb/><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== p/s3-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n suppress aa bb ee
+--- shows
+ok +000000000
+00002{}|
+=== p/s3-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n suppress aa bb ee
+--- shows
+ok +000000000
+00006<Grp/>|
+=== p/s4-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n suppress grp
+--- error
+=== p/s5-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n suppress when spaces
+--- shows
+ok +000000000
+00066<Grp><Aa>a1</Aa><Bb><Cc>7</Cc></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== p/s6-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n suppress dd when spaces
+--- error
+=== p/s6-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n suppress dd when spaces
+--- shows
+ok +000000000
+00066<Grp><Aa>a1</Aa><Bb><Cc>7</Cc></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== p/s7-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc
+--- xml generate
+out from grp count in n suppress every numeric when zero or spaces
+--- shows
+ok +000000000
+00066<Grp><Aa>a1</Aa><Bb><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== p/s8-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc
+--- json generate
+out from grp count in n suppress every nonnumeric when zero or spaces
+--- error
+=== p/s8-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc
+--- xml generate
+out from grp count in n suppress every nonnumeric when zero or spaces
+--- shows
+ok +000000000
+00066<Grp><Aa>a1</Aa><Bb><Cc>0</Cc></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== p/s9-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move '00 ' to aa move zeros to dd
+--- xml generate
+out from grp count in n suppress when zero
+--- shows
+ok +000000000
+00047<Grp><Aa>00</Aa><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== p/typec-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n type of aa is content cc is content dd is attribute
+--- shows
+ok +000000000
+00055<Grp>a1<Bb Dd=" ">7</Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== p/z1-json 10
+--- data
+01 out pic x(10) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n
+--- shows
+exc +000000001
+00055{"Grp":{"A|
+=== p/z1-xml 10
+--- data
+01 out pic x(10) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n
+--- shows
+exc +000000400
+00077<Grp><Aa>a|
+=== p/z2-json 11
+--- data
+01 out pic x(11) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from aa count in n
+--- shows
+ok +000000000
+00011{"Aa":"a1"}|
+=== p/z2-xml 11
+--- data
+01 out pic x(11) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from aa count in n
+--- shows
+exc +000000400
+00012<Aa>a1</Aa>|
+=== p/z3-json 10
+--- data
+01 out pic x(10) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from aa count in n
+--- shows
+exc +000000001
+00011{"Aa":"a1"|
+=== p/z3-xml 10
+--- data
+01 out pic x(10) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from aa count in n
+--- shows
+exc +000000400
+00012<Aa>a1</Aa|
+=== p/z4-json 35
+--- data
+01 out.
+ 05 o1 pic x(5) value 'xxxxx'.
+ 05 o2 pic x(30) value all 'y'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from aa count in n
+--- shows
+ok +000000000
+00011{"Aa":"a1"}|
+=== p/z4-xml 35
+--- data
+01 out.
+ 05 o1 pic x(5) value 'xxxxx'.
+ 05 o2 pic x(30) value all 'y'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from aa count in n
+--- shows
+ok +000000000
+00011<Aa>a1</Aa>|
+=== p/z5-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 m pic 9.
+--- before
+--- json generate
+out from grp count in m
+--- shows
+ok +000000000
+00999{"Grp":{"Aa":"a1","Bb":{"Cc":7,"Dd":" "},"Ee":"q\"&<"}}|
+=== p/z5-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 m pic 9.
+--- before
+--- xml generate
+out from grp count in m
+--- shows
+ok +000000000
+00999<Grp><Aa>a1</Aa><Bb><Cc>7</Cc><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== p/z6-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 m pic 9(5) comp-3.
+--- before
+--- json generate
+out from grp count in m
+--- shows
+ok +000000000
+00999{"Grp":{"Aa":"a1","Bb":{"Cc":7,"Dd":" "},"Ee":"q\"&<"}}|
+=== p/z6-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 m pic 9(5) comp-3.
+--- before
+--- xml generate
+out from grp count in m
+--- shows
+ok +000000000
+00999<Grp><Aa>a1</Aa><Bb><Cc>7</Cc><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== q/allf-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 filler pic x(30) value '1'.
+--- before
+--- json generate
+out from grp count in n
+--- error
+=== q/atj-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic x(5) justified right value 'ab'.
+ 05 b pic x(5) value ' c'. 05 c pic x(5) value low-values.
+--- before
+move 'ab' to a.
+--- xml generate
+out from grp count in n with attributes
+--- shows
+ok +000000417
+00039<grp a="ab" b=" c" hex.c="0000000000"/>|
+=== q/cnt1-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 f comp-2.
+--- before
+--- json generate
+out from aa count in f
+--- error
+=== q/cnt2-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 f pic zz9.
+--- before
+--- json generate
+out from aa count in f
+--- error
+=== q/cnt3-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 f pic 99v9.
+--- before
+--- json generate
+out from aa count in f
+--- error
+=== q/cnt4-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 f pic 9 comp-5.
+--- before
+--- json generate
+out from grp count in f
+--- shows
+ok +000000000
+00999{"Grp":{"Aa":"a1","Bb":{"Cc":7,"Dd":" "},"Ee":"q\"&<"}}|
+=== q/cnt4-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 f pic 9 comp-5.
+--- before
+--- xml generate
+out from grp count in f
+--- shows
+ok +000000000
+00999<Grp><Aa>a1</Aa><Bb><Cc>7</Cc><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== q/cnt5-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 f pic x(3).
+--- before
+--- json generate
+out from grp count in f
+--- error
+=== q/deep1-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a.
+  10 b.
+   15 c.
+    20 e pic x value ' '.
+    20 f pic x value ' '.
+--- before
+--- json generate
+out from grp count in n suppress e f
+--- shows
+ok +000000000
+00022{"grp":{"a":{"b":{}}}}|
+=== q/deep1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a.
+  10 b.
+   15 c.
+    20 e pic x value ' '.
+    20 f pic x value ' '.
+--- before
+--- xml generate
+out from grp count in n suppress e f
+--- shows
+ok +000000000
+00029<grp><a><b><c/></b></a></grp>|
+=== q/deep2-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a.
+  10 b.
+   15 c.
+    20 e pic x value ' '.
+    20 f pic x value ' '.
+--- before
+--- xml generate
+out from grp count in n suppress when space
+--- shows
+ok +000000000
+00022<grp><a><b/></a></grp>|
+=== q/deep3-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a.
+  10 b.
+   15 c.
+    20 e pic x value ' '.
+    20 f pic x value ' '.
+--- before
+--- json generate
+out from grp count in n suppress c
+--- shows
+ok +000000000
+00016{"grp":{"a":{}}}|
+=== q/deep3-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a.
+  10 b.
+   15 c.
+    20 e pic x value ' '.
+    20 f pic x value ' '.
+--- before
+--- xml generate
+out from grp count in n suppress c
+--- shows
+ok +000000000
+00022<grp><a><b/></a></grp>|
+=== q/deep4-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a.
+  10 b.
+   15 c.
+    20 e pic x value ' '.
+    20 f pic x value ' '.
+--- before
+--- json generate
+out from grp count in n suppress b
+--- shows
+ok +000000000
+00010{"grp":{}}|
+=== q/deep4-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a.
+  10 b.
+   15 c.
+    20 e pic x value ' '.
+    20 f pic x value ' '.
+--- before
+--- xml generate
+out from grp count in n suppress b
+--- shows
+ok +000000000
+00015<grp><a/></grp>|
+=== q/deep5-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a.
+  10 b.
+   15 c.
+    20 e pic x value ' '.
+    20 f pic x value ' '.
+--- before
+--- xml generate
+out from grp count in n suppress e when space f
+--- shows
+ok +000000000
+00022<grp><a><b/></a></grp>|
+=== q/deep6-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a.
+  10 b.
+   15 c.
+    20 e pic x value ' '.
+    20 f pic x value ' '.
+--- before
+--- json generate
+out from c count in n suppress e f
+--- shows
+ok +000000000
+00002{}|
+=== q/deep6-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a.
+  10 b.
+   15 c.
+    20 e pic x value ' '.
+    20 f pic x value ' '.
+--- before
+--- xml generate
+out from c count in n suppress e f
+--- shows
+ok +000000000
+00004<c/>|
+=== q/deep7-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a.
+  10 b.
+   15 c.
+    20 e pic x value ' '.
+    20 f pic x value ' '.
+--- before
+--- xml generate
+out from c count in n suppress when space
+--- shows
+ok +000000000
+00004<c/>|
+=== q/deep8-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a.
+  10 b.
+   15 c.
+    20 e pic x value ' '.
+    20 f pic x value ' '.
+--- before
+--- xml generate
+out from grp count in n with attributes suppress when space
+--- shows
+ok +000000000
+00022<grp><a><b/></a></grp>|
+=== q/dup-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic x value '1'.
+ 05 a pic x value '2'.
+--- before
+--- json generate
+out from grp count in n
+--- error
+=== q/dup2-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic x value '1'.
+ 05 b.
+  10 a pic x value '2'.
+--- before
+--- json generate
+out from grp count in n
+--- error
+=== q/ea10-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic 9(3) value 0.
+ 05 b pic x(3) value '000'.
+ 05 c pic 9(3) comp-3 value 0.
+ 05 d pic s9(3) value 0.
+ 05 e pic 9v9 value 0.
+--- before
+--- xml generate
+out from grp count in n suppress every numeric element when zero
+--- shows
+ok +000000000
+00021<grp><b>000</b></grp>|
+=== q/ea11-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic 9(3) value 0.
+ 05 b pic x(3) value '000'.
+ 05 c pic 9(3) comp-3 value 0.
+ 05 d pic s9(3) value 0.
+ 05 e pic 9v9 value 0.
+--- before
+--- xml generate
+out from grp count in n suppress every nonnumeric element when zero
+--- shows
+ok +000000000
+00045<grp><a>0</a><c>0</c><d>0</d><e>0.0</e></grp>|
+=== q/ea8-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic 9(3) value 0.
+ 05 b pic x(3) value '000'.
+ 05 c pic 9(3) comp-3 value 0.
+ 05 d pic s9(3) value 0.
+ 05 e pic 9v9 value 0.
+--- before
+--- xml generate
+out from grp count in n suppress every attribute when zero
+--- shows
+ok +000000000
+00055<grp><a>0</a><b>000</b><c>0</c><d>0</d><e>0.0</e></grp>|
+=== q/ea9-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic 9(3) value 0.
+ 05 b pic x(3) value '000'.
+ 05 c pic 9(3) comp-3 value 0.
+ 05 d pic s9(3) value 0.
+ 05 e pic 9v9 value 0.
+--- before
+--- xml generate
+out from grp count in n suppress every element when zero
+--- shows
+ok +000000000
+00006<grp/>|
+=== q/ew1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic 9(3) value 0.
+ 05 b pic x(3) value '000'.
+ 05 c pic 9(3) comp-3 value 0.
+ 05 d pic s9(3) value 0.
+ 05 e pic 9v9 value 0.
+--- before
+move low-values to b move low-values to grp(1:3).
+--- xml generate
+out from grp count in n suppress when low-values
+--- shows
+ok +000000000
+00037<grp><c>0</c><d>0</d><e>0.0</e></grp>|
+=== q/ew2-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic 9(3) comp-5 value 0.
+ 05 b pic 9(3) comp value 0.
+ 05 c pic x(3) value low-values.
+ 05 d pic x value 'd'.
+--- before
+--- xml generate
+out from grp count in n suppress when low-values
+--- shows
+ok +000000000
+00019<grp><d>d</d></grp>|
+=== q/ew3-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic 9(3) comp-5 value 0.
+ 05 b pic 9(3) comp value 0.
+ 05 c pic x(3) value spaces.
+ 05 d pic 9(3) value 1.
+--- before
+move spaces to grp(1:2) move spaces to grp(3:2).
+--- xml generate
+out from grp count in n suppress when spaces
+--- shows
+ok +000000000
+00019<grp><d>1</d></grp>|
+=== q/ew4-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic z9 value '  '.
+ 05 b pic 99.99 value '00.00'.
+ 05 c pic 999 value 0.
+ 05 d pic 99/99 value '00/00'. 05 e pic a(3) value spaces.
+--- before
+--- xml generate
+out from grp count in n suppress when zero
+--- shows
+ok +000000000
+00051<grp><a> </a><b>00.00</b><d>00/00</d><e> </e></grp>|
+=== q/ew5-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a pic z9 value '  '.
+ 05 b pic 99.99 value '00.00'.
+ 05 c pic 999 value 0.
+ 05 d pic 99/99 value '00/00'. 05 e pic a(3) value spaces.
+--- before
+--- xml generate
+out from grp count in n suppress when spaces
+--- shows
+ok +000000000
+00043<grp><b>00.00</b><c>0</c><d>00/00</d></grp>|
+=== q/fe-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 grp.
+ 05 a.
+  10 filler pic x.
+ 05 b.
+  10 c.
+   15 filler pic x.
+--- before
+--- json generate
+out from grp count in n
+--- error
+=== q/inl-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from 'abc' count in n
+--- error
+=== q/inr-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from aa(1:2) count in n
+--- error
+=== q/nm1-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n name of aa is 'a.b'
+--- shows
+ok +000000000
+00056{"Grp":{"a.b":"a1","Bb":{"Cc":7,"Dd":" "},"Ee":"q\"&<"}}|
+=== q/nm1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n name of aa is 'a.b'
+--- shows
+ok +000000000
+00078<Grp><a.b>a1</a.b><Bb><Cc>7</Cc><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== q/nm10-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n name of aa is 'a:b'
+--- error
+=== q/nm11-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n name of grp is 'top' ee is 'Bb'
+--- shows
+ok +000000000
+00076<top><Aa>a1</Aa><Bb><Cc>7</Cc><Dd> </Dd></Bb><Bb>q&quot;&amp;&lt;</Bb></top>|
+=== q/nm12-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n name of bb is 'cont' suppress bb
+--- shows
+ok +000000000
+00032{"Grp":{"Aa":"a1","Ee":"q\"&<"}}|
+=== q/nm12-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n name of bb is 'cont' suppress bb
+--- shows
+ok +000000000
+00047<Grp><Aa>a1</Aa><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== q/nm2-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n name of aa is 'a-b_c9'
+--- shows
+ok +000000000
+00059{"Grp":{"a-b_c9":"a1","Bb":{"Cc":7,"Dd":" "},"Ee":"q\"&<"}}|
+=== q/nm2-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n name of aa is 'a-b_c9'
+--- shows
+ok +000000000
+00084<Grp><a-b_c9>a1</a-b_c9><Bb><Cc>7</Cc><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== q/nm4-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n name of aa is '$a'
+--- error
+=== q/nm6-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n name of aa is '-a'
+--- error
+=== q/nm9-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from grp count in n name of aa is x'61'
+--- shows
+ok +000000000
+00054{"Grp":{"a":"a1","Bb":{"Cc":7,"Dd":" "},"Ee":"q\"&<"}}|
+=== q/nm9-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n name of aa is x'61'
+--- shows
+ok +000000000
+00074<Grp><a>a1</a><Bb><Cc>7</Cc><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== q/nsi1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(12) value 'a b'.
+--- before
+--- xml generate
+out from aa count in n namespace is np
+--- shows
+exc +000000416
+00999????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????|
+=== q/nsi2-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(12) value 'a&<"'.
+--- before
+--- xml generate
+out from aa count in n namespace is np
+--- shows
+exc +000000416
+00999????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????|
+=== q/nsi3-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(12) value 'a&b'.
+--- before
+--- xml generate
+out from aa count in n namespace is np
+--- shows
+ok +000000000
+00027<Aa xmlns="a&amp;b">a1</Aa>|
+=== q/nsi4-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(12) value x'09c3a941'.
+--- before
+--- xml generate
+out from aa count in n namespace is np
+--- shows
+exc +000000416
+00999????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????|
+=== q/nsl1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from aa count in n namespace is 'abc'
+--- shows
+ok +000000000
+00023<Aa xmlns="abc">a1</Aa>|
+=== q/nsl2-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from aa count in n namespace is 'http://x/y?a=b&c=d#z'
+--- shows
+ok +000000000
+00044<Aa xmlns="http://x/y?a=b&amp;c=d#z">a1</Aa>|
+=== q/nsl3-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from aa count in n namespace is ''
+--- error
+=== q/outg-json 35
+--- data
+01 out.
+ 05 o1 pic x(5).
+ 05 o2 pic 9(30).
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- json generate
+out from aa count in n
+--- shows
+ok +000000000
+00011{"Aa":"a1"}|
+=== q/outg-xml 35
+--- data
+01 out.
+ 05 o1 pic x(5).
+ 05 o2 pic 9(30).
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from aa count in n
+--- shows
+ok +000000000
+00011<Aa>a1</Aa>|
+=== q/outj-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 u pic x(20) justified.
+--- before
+--- xml generate
+u from aa count in n
+--- error
+=== q/outn-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 u pic 9(20).
+--- before
+--- xml generate
+u from aa count in n
+--- error
+=== q/outr-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out(3:40) from aa count in n
+--- error
+=== q/outsub-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 t.
+ 05 u pic x(20) occurs 2 value '1'.
+--- before
+--- xml generate
+u(2) from aa count in n
+--- error
+=== q/supunk-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 other pic x.
+--- before
+--- xml generate
+out from grp count in n suppress other
+--- error
+=== s/a1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress when space dd when zero
+--- shows
+ok +000000000
+00065<Grp><Bb><Cc>0</Cc><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/a2-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress when space dd when zero when zero
+--- shows
+ok +000000000
+00065<Grp><Bb><Cc>0</Cc><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/a3-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress when space every numeric when zero
+--- shows
+ok +000000000
+00055<Grp><Bb><Cc>0</Cc></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/a4-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress every numeric when zero when space
+--- shows
+ok +000000000
+00036<Grp><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/a6-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress dd when space every numeric when zero
+--- shows
+ok +000000000
+00046<Grp><Aa> </Aa><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/a7-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress every numeric when space cc when zero
+--- error
+=== s/a8-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress cc when space every numeric when zero
+--- shows
+ok +000000000
+00075<Grp><Aa> </Aa><Bb><Cc>0</Cc><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/a9-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress cc when space cc
+--- shows
+ok +000000000
+00065<Grp><Aa> </Aa><Bb><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/b1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress cc cc when space
+--- shows
+ok +000000000
+00065<Grp><Aa> </Aa><Bb><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/b2-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress dd when space dd when zero
+--- shows
+ok +000000000
+00065<Grp><Aa> </Aa><Bb><Cc>0</Cc></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/b3-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress dd when zero dd when space
+--- shows
+ok +000000000
+00075<Grp><Aa> </Aa><Bb><Cc>0</Cc><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/b4-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress dd when zero dd when low-value dd when space
+--- shows
+ok +000000000
+00075<Grp><Aa> </Aa><Bb><Cc>0</Cc><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/b5-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress dd when space when zero when low-value
+--- shows
+ok +000000000
+00046<Grp><Aa> </Aa><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/b7-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress cc when zero dd
+--- shows
+ok +000000000
+00046<Grp><Aa> </Aa><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/b8-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress when zero bb
+--- shows
+ok +000000000
+00046<Grp><Aa> </Aa><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/b9-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from grp count in n suppress when zero when space bb
+--- shows
+ok +000000000
+00046<Grp><Aa> </Aa><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/c1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n type of ee is content cc is content
+--- shows
+ok +000000000
+00058<Grp><Aa>a1</Aa><Bb>7<Dd> </Dd></Bb>q&quot;&amp;&lt;</Grp>|
+=== s/c2-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move 0 to cc move spaces to aa.
+--- xml generate
+out from aa count in n suppress when space
+--- shows
+ok +000000000
+00000|
+=== s/c3-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+move low-values to aa.
+--- xml generate
+out from aa count in n
+--- shows
+ok +000000417
+00023<hex.Aa>000000</hex.Aa>|
+=== s/c6-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(12) value 'a%41b'.
+--- before
+--- xml generate
+out from aa count in n namespace is np
+--- shows
+ok +000000000
+00025<Aa xmlns="a%41b">a1</Aa>|
+=== s/c7-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(12) value 'a%4'.
+--- before
+--- xml generate
+out from aa count in n namespace is np
+--- shows
+exc +000000416
+00999????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????|
+=== s/c8-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(12) value ' ab'.
+--- before
+--- xml generate
+out from aa count in n namespace is np
+--- shows
+exc +000000416
+00999????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????|
+=== s/c9-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(12) value ' ab'.
+--- before
+--- xml generate
+out from aa count in n namespace is "u" namespace-prefix np
+--- shows
+exc +000000419
+00999????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????|
+=== s/d1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(12) value low-values.
+--- before
+--- xml generate
+out from aa count in n namespace is np
+--- shows
+exc +000000416
+00999????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????|
+=== s/d2-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+01 np pic x(12) value 'ab'.
+--- before
+--- xml generate
+out from aa count in n namespace is "" namespace-prefix np
+--- error
+=== s/d3-xml 60
+--- data
+01 out pic x(60) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from aa count in n with encoding 1208 with xml-declaration namespace is 'u'
+--- shows
+ok +000000000
+00043<?xml version="1.0"?>
+<Aa xmlns="u">a1</Aa>|
+=== s/d4-xml 60
+--- data
+01 out pic x(60) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from aa count in n with xml-declaration with attributes
+--- shows
+ok +000000000
+00033<?xml version="1.0"?>
+<Aa>a1</Aa>|
+=== s/d5-xml 34
+--- data
+01 out pic x(34) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from aa count in n with xml-declaration
+--- shows
+ok +000000000
+00033<?xml version="1.0"?>
+<Aa>a1</Aa>|
+=== s/d6-xml 33
+--- data
+01 out pic x(33) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from aa count in n with xml-declaration
+--- shows
+exc +000000400
+00034<?xml version="1.0"?>
+<Aa>a1</Aa>|
+=== s/d8-xml 100
+--- data
+01 out pic x(100) value all '?'.
+01 n pic 9(5) value 999.
+01 Grp.
+ 05 Aa pic x(3) value 'a1'.
+ 05 Bb.
+  10 Cc pic 9(3) value 7.
+  10 Dd pic x(3) value spaces.
+ 05 Ee pic x(4) value 'q"&<'.
+--- before
+--- xml generate
+out from grp count in n type of cc is element
+--- shows
+ok +000000000
+00076<Grp><Aa>a1</Aa><Bb><Cc>7</Cc><Dd> </Dd></Bb><Ee>q&quot;&amp;&lt;</Ee></Grp>|
+=== s/d9-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a pic x value 'a'.
+ 05 b redefines a.
+  10 c pic x.
+--- before
+--- xml generate
+out from g count in n suppress c
+--- error
+=== s/e1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a pic x value 'a'.
+ 05 filler.
+  10 c pic x.
+--- before
+--- xml generate
+out from g count in n name of c is 'x'
+--- error
+=== s/e2-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a pic x value 'a'.
+ 05 filler pic x value 'b'.
+--- before
+--- xml generate
+out from a count in n name of g is 'x'
+--- error
+=== v/v1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a.
+  10 b pic x value '1'.
+  10 b2 pic x value '3'.
+ 05 c.
+  10 d pic x value '2'.
+--- before
+move space to b.
+--- xml generate
+out from g count in n suppress b when space d when space
+--- shows
+ok +000000000
+00039<g><a><b2>3</b2></a><c><d>2</d></c></g>|
+=== v/v4-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a.
+  10 b pic x value '1'.
+  10 b2 pic x value '3'.
+ 05 c.
+  10 d pic x value '2'.
+--- before
+move space to b.
+--- xml generate
+out from g count in n type of b is element suppress b when space d when space
+--- shows
+ok +000000000
+00039<g><a><b2>3</b2></a><c><d>2</d></c></g>|
+=== v/v5-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a.
+  10 b pic x value '1'.
+  10 b2 pic x value '3'.
+ 05 c.
+  10 d pic x value '2'.
+--- before
+move space to b.
+--- xml generate
+out from g count in n suppress b when space b2 when space
+--- shows
+ok +000000000
+00039<g><a><b2>3</b2></a><c><d>2</d></c></g>|
+=== v/v6-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a.
+  10 b pic x value '1'.
+  10 b2 pic x value '3'.
+ 05 c.
+  10 d pic x value '2'.
+--- before
+move space to b.
+--- xml generate
+out from g count in n suppress b when space d
+--- shows
+ok +000000000
+00028<g><a><b2>3</b2></a><c/></g>|
+=== v/v7-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a.
+  10 b pic x value '1'.
+  10 b2 pic x value '3'.
+ 05 c.
+  10 d pic x value '2'.
+--- before
+move space to b.
+--- xml generate
+out from g count in n suppress b d when space
+--- shows
+ok +000000000
+00039<g><a><b2>3</b2></a><c><d>2</d></c></g>|
+=== v/v8-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a.
+  10 b pic x value '1'.
+  10 b2 pic x value '3'.
+ 05 c.
+  10 d pic x value '2'.
+--- before
+move space to b.
+--- xml generate
+out from g count in n suppress b when space every element when zero
+--- shows
+ok +000000000
+00039<g><a><b2>3</b2></a><c><d>2</d></c></g>|
+=== v/v9-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a.
+  10 b pic x value '1'.
+  10 b2 pic x value '3'.
+ 05 c.
+  10 d pic x value '2'.
+--- before
+move space to b.
+--- xml generate
+out from g count in n suppress every element when zero b when space
+--- error
+=== v/w1-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a.
+  10 b pic x value '1'.
+  10 b2 pic x value '3'.
+ 05 c.
+  10 d pic x value '2'.
+--- before
+move space to b.
+--- xml generate
+out from g count in n suppress b when space or zero
+--- shows
+ok +000000000
+00039<g><a><b2>3</b2></a><c><d>2</d></c></g>|
+=== v/w2-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a.
+  10 b pic x value '1'.
+  10 b2 pic x value '3'.
+ 05 c.
+  10 d pic x value '2'.
+--- before
+move space to b.
+--- xml generate
+out from g count in n suppress b when space b when zero
+--- shows
+ok +000000000
+00039<g><a><b2>3</b2></a><c><d>2</d></c></g>|
+=== v/w3-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a.
+  10 b pic x value '1'.
+  10 b2 pic x value '3'.
+ 05 c.
+  10 d pic x value '2'.
+--- before
+move space to b.
+--- xml generate
+out from g count in n name of b is 'q' suppress b when space
+--- shows
+ok +000000000
+00039<g><a><b2>3</b2></a><c><d>2</d></c></g>|
+=== v/w4-xml 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a.
+  10 b pic x value '1'.
+  10 b2 pic x value '3'.
+ 05 c.
+  10 d pic x value '2'.
+--- before
+move space to b.
+--- xml generate
+out from g count in n type of b is attribute suppress b
+--- shows
+ok +000000000
+00039<g><a><b2>3</b2></a><c><d>2</d></c></g>|

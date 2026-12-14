@@ -224,7 +224,7 @@ program is refused, or ends with an error at the `CALL`.
 
 | | IBM, from its Language Reference | GnuCOBOL, as cobc 3.2 does it |
 | --- | --- | --- |
-| `BY VALUE` | binary items, `COMP-1`, `COMP-2`, one character, `LENGTH OF`, integers with up to 9 digits as 4 bytes, floating-point literals as `COMP-2` | any number, as an integer of 8 bytes without its decimal point: -1.25 is passed as -125. Of `COMP-3` and `DISPLAY` items only the last 4 bytes of that are used. `COMP-1` and `COMP-2` as they are. Any other item is passed `BY CONTENT` |
+| `BY VALUE` | binary items, `COMP-1`, `COMP-2`, one character, also a national one, `LENGTH OF`, integers with up to 9 digits as 4 bytes, floating-point literals as `COMP-2` | any number, as an integer of 8 bytes without its decimal point: -1.25 is passed as -125. Of `COMP-3` and `DISPLAY` items only the last 4 bytes of that are used. `COMP-1` and `COMP-2` as they are. Any other item is passed `BY CONTENT` |
 | The parameter | `BY VALUE` as well, with the same size and kind | `BY VALUE` as well, and `COMP-5`, which can be shorter, or the same `COMP-1` or `COMP-2` |
 | Numeric literals `BY REFERENCE` or `BY CONTENT` | refused | `COMP-5` items of 4 bytes, or of 8 if they have decimals or are larger |
 | `CALL ... RETURNING` | the item after `RETURNING` in the header of the other program, which needs the same description | the `RETURN-CODE` of the other program |
@@ -266,6 +266,29 @@ not in the table any more, as `MOVE T (I) TO I` can, this ends the program with 
 
 Characters are in ASCII, also for IBM. So the order without a `COLLATING SEQUENCE` is that of ASCII,
 and numbers in an `ALPHABET` clause are those of ASCII characters.
+
+National items (`USAGE NATIONAL`, `N"…"`, `NX"…"`, `GROUP-USAGE NATIONAL`) are executed only by the rules
+of IBM, in UTF-16 with the first byte first, as its manuals say. Other characters are taken for UTF-8 when they are
+converted to national ones, and become UTF-8 again: ASCII and literals of a source in UTF-8 are that already.
+So one character can take several bytes of an alphanumeric item, where an EBCDIC code page has one.
+- Text which is not valid UTF-8, and half of a surrogate pair, ends the program with an error, or is refused if it is
+  a literal. On the mainframe there are substitution characters, which depend on the code page.
+- `NATIONAL-OF` and `DISPLAY-OF` have as second argument only 1208, which is UTF-8.
+- `DISPLAY` writes national characters as they are, in UTF-16. Only `UPON CONSOLE` converts them, as in the
+  manuals. `ACCEPT` does so `FROM CONSOLE`, and is refused from other devices.
+- `NSYMBOL(NATIONAL)` is assumed, the default, so `PIC N` without a `USAGE` is national.
+- `HIGH-VALUE` is `NX"FFFF"`. It and `LOW-VALUE` are refused with national characters in a program with a
+  `PROGRAM COLLATING SEQUENCE`. That has no effect on comparing national characters.
+
+Refused are `ORD`, `SUBSTITUTE`, `CONCATENATE`, `STORED-CHAR-LENGTH`, `HEX-TO-CHAR` and `BIT-TO-CHAR` with national characters, national items in `LINE SEQUENTIAL` files and in reports,
+and `STRING`, `UNSTRING` and `INSPECT` with national numbers which have a sign. Of items with
+`USAGE DISPLAY-1` the code page is not known. So they can only be moved to others which are not longer, compared if
+they have the same length, and used in groups, files and `CALL`; `VALUE`, `DISPLAY`, spaces and literals such as
+`G"…"` are refused. Items with `PIC U` are refused too.
+
+For GnuCOBOL all of these are refused: cobc 3.2 warns that its national items are not finished, and puts
+characters of one byte into them in a `MOVE` from other items, but of two bytes from `N"…"`.
+For Micro Focus it is not known what it does.
 
 `DISPLAY` shows signed numbers of IBM as with `DISPSIGN(COMPAT)`, the default of its compiler:
 without a decimal point, and with the sign in the last digit, so that `-12.2` is `12K`. Positive
@@ -375,7 +398,25 @@ not followed: a sequential `DELETE` or `REWRITE` of a relative file goes by the
 `RELATIVE KEY` and not by the record which was read, `REWRITE` makes a relative
 record which is not there, a sequential `REWRITE` fails with 22 if the file has
 alternate keys, and `GIVING` writes all records to the same number of a relative
-file with `ACCESS DYNAMIC`.
+file with `ACCESS DYNAMIC`. Nor that a sequential `REWRITE` of an indexed file can change the
+primary key, where here the `FILE STATUS` is 21, and that in a relative file with `ACCESS DYNAMIC`
+`WRITE`, `REWRITE` and `DELETE` of another record move what `READ NEXT` reads.
+
+`READ PREVIOUS` is there for the indexed files of GnuCOBOL, with each key and with duplicates, and goes
+the same way as with cobc 3.2 after `START`, at both ends of the file, and mixed with `READ NEXT`.
+It is refused for relative files, as cobc 3.2 reads wrong records there.
+
+What locks do is only seen by another program which has the same file open. `cobaltite run` does not keep others
+out, and does not notice their locks: `LOCK MODE`, `SHARING`, `RETRY`, the phrases for locks and `UNLOCK` are
+accepted for GnuCOBOL, and do nothing. Within one program cobc 3.2 does not show an effect either. `ALLOWING`,
+`MASS-UPDATE` and `FOR LOCK` are refused, as are locks for the other dialects.
+
+`EXCEPTION-STATUS` and `EXCEPTION-FILE` tell the last exception as cobc 3.2 does without `-debug`. Where it is not
+known which one that is, such as after a result was cut off without `ON SIZE ERROR`, or after `SORT`, asking for it
+ends the program with an error. `MODULE-DATE`, `MODULE-TIME` and `MODULE-FORMATTED-DATE` are when the program was
+started, as for `WHEN-COMPILED`. These are refused, as they depend on something else than the program:
+`EXCEPTION-STATEMENT` and `EXCEPTION-LOCATION` on the options of cobc, `MODULE-PATH` and `MODULE-SOURCE` on the
+computer, and `LOCALE-…` on its locale.
 
 For reports the two differ a lot. Enterprise COBOL itself does not have them, only an
 optional precompiler, which was not at hand. So for IBM they go by the rules of COBOL 85,
@@ -448,6 +489,41 @@ These are refused, as it is not known what they do:
 And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `CONTROL`; `OCCURS` and `GLOBAL` in the `SCREEN SECTION`;
 `SECURE` with `USING` or `FROM`; a number with a sign, unless it is `SEPARATE`; options after a screen item in a
 statement; screens of the program around a nested one.
+
+### XML and JSON
+
+These statements are executed by the rules of IBM, from its Language Reference and
+Programming Guide, and `GENERATE` also as cobc 3.2 does it. With other dialects they are
+refused, as nothing was found out about them. All text is UTF-8.
+
+The two compilers differ, among others, in this:
+
+| | IBM | cobc 3.2 |
+| --- | --- | --- |
+| What is after the text in the receiver | stays | becomes spaces |
+| The receiver is too small | `COUNT` is the size of the receiver | `COUNT` is the size of the whole text, for XML with one more |
+| An empty element | `<A></A>` | `<A/>` |
+| `WITH ATTRIBUTES` | for all groups | only for items directly in the record |
+| Characters which XML cannot have | refused | hexadecimal digits in an element `hex.NAME`, with `XML-CODE` 417, which is no exception |
+| `XML-DECLARATION` | with the encoding | without, and with a new line |
+| Tables | ✔ | refused: cobc only takes the first occurrence |
+
+If the receiver is too small, `COUNT` is for IBM "the count of character positions that were
+actually generated". This is taken to be the size of the receiver.
+
+These are refused, as it is not known what the compiler does:
+
+- For IBM: every `ENCODING` but 1208, and national items; `NAMESPACE` with attributes of the
+  first element; characters other than ASCII for `JSON PARSE`; `WITH DETAIL`;
+  `RETURNING NATIONAL` and `VALIDATING`; `XML PARSE` as with the compiler option
+  `XMLPARSE(COMPAT)`.
+- A document for `XML PARSE` which is not well formed ends the program with an error, as the manual has the
+  codes of only a few exceptions: of an end tag which does not match, and of prefixes which are
+  not declared. These are given to the processing procedure.
+- For GnuCOBOL: items in `COMP` and `COMP-3` as attributes, of which cobc writes the bytes as they are,
+  `COMP-1` and `COMP-2`, and numbers which are not valid. Also `SUPPRESS` with
+  `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on
+  writing until the disk is full.
 
 ### The command line and the environment
 
@@ -531,7 +607,8 @@ reserved words, such as `REMOVE`.
 | Switches: `UPSI-0` to `UPSI-7`, for GnuCOBOL also `SWITCH-0` to `SWITCH-36` | ✔ at first off, or as told by `--switches` or `--input` |
 | Names for devices in `SPECIAL-NAMES`, for `DISPLAY`, `ACCEPT` and `ADVANCING` | ✔ not `SYSPUNCH`. With `ADVANCING`, IBM has only `C01` for the next page and `CSP` for the same line here, as the others depend on the printer; for GnuCOBOL all of them go to the next page |
 | `CLASS` in `SPECIAL-NAMES` | ✔ characters are those of ASCII, and so are their numbers |
-| `READ PREVIOUS`, locks | ✘ |
+| `READ PREVIOUS` | ✔ only for the indexed files of GnuCOBOL, see above |
+| `LOCK MODE`, `SHARING`, `UNLOCK` and the phrases for locks | ◐ only for GnuCOBOL, and other programs are not kept out, see above |
 | Debugging lines, `USE FOR DEBUGGING`, `DEBUG-ITEM` | ✔ for IBM only for procedures, as in its manual. For GnuCOBOL and the standard also for items and files, but not where cobc leaves out an item: what `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, `CALL`, `INTO` and `ADD` or `SUBTRACT CORRESPONDING` change, unless it is `ALL REFERENCES`; and with that in `INTO`, `FROM`, `RELEASE`, the keys of `SORT`, and the phrases of `PERFORM` other than `UNTIL`. Nor for a part of an item, nor in other declaratives |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
 | Reports: `REPORT SECTION`, `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ those of COBOL 85, not `CODE`, `GLOBAL` and what later standards have, such as `PRESENT WHEN`, `OCCURS`, several columns and expressions for `SOURCE`. The program cannot change `LINE-COUNTER`. For GnuCOBOL less, see above |
@@ -541,22 +618,29 @@ reserved words, such as `REMOVE`.
 | `ACCEPT` and `DISPLAY` for the command line and the environment | ✔ for GnuCOBOL and Micro Focus, see [above](#the-command-line-and-the-environment) |
 | The communication module: `CD`, `RECEIVE`, `SEND`, `ENABLE`, `DISABLE`, `PURGE`, `ACCEPT MESSAGE COUNT` | ✔ for the COBOL 85 standard, and in the same way for GnuCOBOL, as cobc 3.2 does nothing for them; ✘ for IBM, which does not have it. See [communication.md](communication.md) |
 | All intrinsic functions of COBOL 85 | ✔ |
-| `ABS`, `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `COMBINED-DATETIME`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `E`, `EXP`, `EXP10`, `FORMATTED-CURRENT-DATE`, `FORMATTED-DATE`, `FORMATTED-DATETIME`, `FORMATTED-TIME`, `FRACTION-PART`, `HEX-OF`, `HEX-TO-CHAR`, `HIGHEST-ALGEBRAIC`, `INTEGER-OF-FORMATTED-DATE`, `LOWEST-ALGEBRAIC`, `NUMVAL-F`, `PI`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `SIGN`, `STORED-CHAR-LENGTH`, `SUBSTITUTE`, `SUBSTITUTE-CASE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-FORMATTED-DATETIME`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F`, `TRIM`, `YEAR-TO-YYYY` | ✔ for dates, times and digits which are not valid the program ends with an error, where GnuCOBOL gives spaces or 0 |
+| `ABS`, `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `COMBINED-DATETIME`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `DISPLAY-OF`, `E`, `EXP`, `EXP10`, `FORMATTED-CURRENT-DATE`, `FORMATTED-DATE`, `FORMATTED-DATETIME`, `FORMATTED-TIME`, `FRACTION-PART`, `HEX-OF`, `HEX-TO-CHAR`, `HIGHEST-ALGEBRAIC`, `INTEGER-OF-FORMATTED-DATE`, `LOWEST-ALGEBRAIC`, `NATIONAL-OF`, `NUMVAL-F`, `PI`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `SIGN`, `STORED-CHAR-LENGTH`, `SUBSTITUTE`, `SUBSTITUTE-CASE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-FORMATTED-DATETIME`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F`, `TRIM`, `YEAR-TO-YYYY` | ✔ for dates, times and digits which are not valid the program ends with an error, where GnuCOBOL gives spaces or 0 |
 | The subscript `ALL` for functions with any number of arguments, such as `SUM(T(ALL))` | ✔ also with `--dialect GC`, though cobc 3.2 does not have it |
 | `DISPLAY` of a function which gives a number | ✔ for GnuCOBOL; the manual of IBM does not have it |
 | Other intrinsic functions | ✘ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items | ✔ |
 | `COMP-1`, `COMP-2` | ✔, but not where a function needs an integer, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
-| National items, pointers | ✘ |
+| National items, `PIC N` | ◐ only for IBM, see [above](#executing-programs) |
+| DBCS items, `PIC G` | ◐ only for IBM, and only what does not depend on their code page |
+| `PIC U`, pointers | ✘ |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
 | `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
 | `GLOBAL` data, files and declaratives | ✔ |
 | `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
 | `EXTERNAL` files | ✔ if all programs describe them in the same way, and the items with their names, keys and lengths are `EXTERNAL` as well |
 | `EXEC SQL`, also `PREPARE`, `EXECUTE` and cursors | ◐ only with `--input`, which has [what it gives](input.md#sql) |
-| `SQLDA`, `DESCRIBE`, `FETCH` of several rows or not of the next one, tables as host variables | ✘ |
-| `EXEC CICS`, `EXEC DLI` | ✘ |
-| `XML` and `JSON` statements, object-oriented COBOL | ✘ |
+| `FETCH` of several rows or not of the next one, `INSERT`, `UPDATE`, `DELETE` of several rows, tables as host variables | ◐ [with `--input`](input.md#several-rows-and-not-the-next-one) |
+| `DESCRIBE`, `PREPARE ... INTO` | ◐ for the `SQLDA` of Db2, without `INPUT` and labels |
+| `OPEN`, `FETCH`, `EXECUTE` with a descriptor, result sets of procedures | ✘ |
+| `EXEC CICS` | ◐ only with `--input`; the [common commands](cics.md#commands) |
+| `EXEC DLI` | ✘ |
+| `JSON GENERATE`, `XML GENERATE` | ◐ for IBM and GnuCOBOL, see [XML and JSON](#xml-and-json) |
+| `JSON PARSE`, `XML PARSE` | ◐ for IBM; cobc 3.2 does not have them |
+| Object-oriented COBOL | ✘ |
 
 ## Translating to Java
 
@@ -584,6 +668,7 @@ is refused with the name of the rule, such as `run.data-without-value = "spaces"
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | `ALTER`, `CLOSE` with more than the name of the file, declaratives, `USE FOR DEBUGGING`, `OPTIONAL` files, switches, `CLASS`, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA`, `LINAGE`, reports, `RECORD CONTAINS` with another length than the records have, the communication module | ✘ |
+| `JSON` and `XML` statements | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ `INSPECT` not with numbers which have a sign; for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE` |
 | `ABS`, `BYTE-LENGTH`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DAY-OF-INTEGER`, `FACTORIAL`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SUM`, `TRIM`, `UPPER-CASE` | ◐ `ORD` only of a single character, and no part of `TRIM` |
 | `ACOS`, `ANNUITY`, `ASIN`, `ATAN`, `COS`, `EXP`, `EXP10`, `LOG`, `LOG10`, `MEAN`, `MEDIAN`, `MIDRANGE`, `PI`, `PRESENT-VALUE`, `SIN`, `SQRT`, `STANDARD-DEVIATION`, `TAN`, `VARIANCE`, `RANDOM`, `NUMVAL-F` | ◐ only for IBM and GnuCOBOL |

@@ -122,6 +122,11 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         if !lowered.externals.is_empty() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: EXTERNAL data").err());
         }
+        let is_wide = |u: &cobaltite_semantics::Usage| matches!(u, cobaltite_semantics::Usage::National | cobaltite_semantics::Usage::Display1);
+        for i in program.items.iter().filter(|i| is_wide(&i.usage)) {
+            let text = format!("not supported in Java: {}, which has national or DBCS characters", i.name.as_deref().unwrap_or("FILLER"));
+            errors.extend(syntax::error::<()>(&i.node, text).err());
+        }
         if lowered.sort_return.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: SORT-RETURN").err());
         }
@@ -131,6 +136,13 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         }
         if lowered.blocks.iter().any(|b| matches!(b.end, ir::End::Debug { .. })) {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: USE FOR DEBUGGING").err());
+        }
+        if lowered.cics.is_some() {
+            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: EXEC CICS").err());
+        }
+        let markup = lowered.blocks.iter().flat_map(|b| &b.operations).find(|o| matches!(o.0, ir::Operation::Markup(_)));
+        if let Some((_, position)) = markup {
+            errors.push(Error { position: position.clone(), text: "not supported in Java: the statements for XML and JSON".into() });
         }
         if lowered.collation.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: PROGRAM COLLATING SEQUENCE").err());

@@ -125,6 +125,10 @@ fn refused_options() {
         "10:not supported: the option NOTRUNC, which is not before the first program",
     ]);
     refused(GC, &format!("      $SET ASSIGN\"IBM\"\n{t}"), &["1:not supported: the option ASSIGN\"IBM\""]);
+    // A literal of DBCS characters then, whose code page is not known.
+    refused(IBM, &format!("       CBL NSYMBOL(DBCS)\n{}", program("T", "01 N PIC 9.", "DISPLAY N\"AB\"")), &[
+        "8:not supported: the DBCS literal N\"AB\", which NSYMBOL(DBCS) makes it, as its code page is not known",
+    ]);
     let inside = program("T", "01 N PIC 9.", ">>SET ASSIGN\"EXTERNAL\"\nDISPLAY N");
     refused(GC, &inside, &["7:not supported: the option ASSIGN\"EXTERNAL\", which is not before a program"]);
 }

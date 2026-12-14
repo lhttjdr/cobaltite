@@ -1,0 +1,112 @@
+# Executing programs with EXEC CICS
+
+A program with `EXEC CICS` is executed as one task, without a CICS. What CICS would give it is in a
+[description of its input](input.md), in the table `cics`, and what goes out of the task is written to the standard
+output. What the description does not have is an error which names it, never a guess.
+
+```
+cobaltite run --input inquiry.toml INQUIRY.cbl PRICES.cbl
+```
+
+```toml
+format = 1
+now = 2024-12-31T08:30:05+01:00       # for ASKTIME, EIBDATE and EIBTIME
+
+[cics]
+transaction = "CU01"                  # EIBTRNID
+terminal = "T001"                     # EIBTRMID
+task = 42                             # EIBTASKN
+commarea = { value = "0042" }         # without it EIBCALEN is 0
+
+[[cics.files]]
+name = "CUST"
+key = { start = 1, length = 4 }
+record-length = 20
+records = ["0042SMITH           "]
+
+[[cics.input]]
+aid = "PF3"
+```
+
+Each of these is only needed if the program uses it. What was not used is reported at the end, as for the
+rest of a description. The evidence is the API reference and the programming guide of CICS Transaction Server for z/OS. Nothing
+was compared with a CICS.
+
+## The description
+
+Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the other.
+
+| In `cics` | |
+| --- | --- |
+| `transaction`, `terminal`, `task` | for the EIB |
+| `aid`, `cursor` | the key which started the task, such as `"ENTER"`, `"CLEAR"`, `"PA1"` or `"PF3"`, and the place of the cursor. Without them those of the first `input` |
+| `commarea` | `value` with its characters; or `values`, `rest` as for a [parameter](input.md#parameters), and `length` if it is shorter than `DFHCOMMAREA` |
+| `date-format` | `YYMMDD`, `DDMMYY` or `MMDDYY`: what `FORMATTIME DATE` gives |
+| `files` | `name`, `key` with `start` (1 is the first byte) and `length`, `record-length`, `records`; `variable = true` for records of several lengths, of which `record-length` is the longest |
+| `ts` | the temporary storage queues: `name` and `items`. These are all which there are; `ts = []` if there are none |
+| `td` | the transient data queues: `name` and `records` |
+| `input` | what each `RECEIVE` gets, in the order of the file: `aid`, `cursor`, and either `text` or `values` for the fields of a map, such as `values = { NAMEI = "BOB" }`, with `map` if it is only for this one |
+| `retrieve` | what each `RETRIEVE` gets: `data`, `rtransid`, `rtermid`, `queue`. `[]` if there is nothing |
+| `assign` | what `ASSIGN` gives, by its options: `APPLID = "PROD"` |
+| `conditions` | commands which end with a condition, see below |
+
+Files and queues also need `recoverable = true` or `false` if the program changes them and then uses
+`SYNCPOINT ROLLBACK`.
+
+```toml
+[[cics.conditions]]
+command = "READ FILE('CUST') ..."     # `...` stands for anything, as for SQL
+condition = "NOTOPEN"
+resp2 = 60                            # only needed if the program looks at it
+repeat = true                         # each time, not only once
+```
+
+Such a command does nothing else. A program which `LINK`, `XCTL` or `CALL` starts is executed if it is among the
+given sources. Otherwise `[[calls]]` [tells](input.md#calls) what it does; with `missing = true` there is `PGMIDERR`.
+
+## What is written
+
+Commands which write, send, start or return something are written in one line, with the values of their options.
+Maps have the fields which are not `LOW-VALUES` below them:
+
+```
+EXEC CICS SEND MAP('M1') MAPSET('S') CURSOR ERASE
+    NAMEL = -0001
+    NAMEO = 'SMITH'
+EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
+```
+
+## Commands
+
+| | State |
+| --- | --- |
+| The EIB, `DFHCOMMAREA`, `DFHRESP`, `DFHVALUE` | ✔ without the fields which are for APPC, such as `EIBSIG` |
+| `RESP`, `RESP2`, `NOHANDLE`, `HANDLE CONDITION`, `IGNORE CONDITION`, `HANDLE AID`, `PUSH HANDLE`, `POP HANDLE` | ✔ |
+| `ABEND`, `HANDLE ABEND` | ✔ not with `PROGRAM` |
+| `LINK`, `XCTL`, `RETURN` | ✔ with `COMMAREA`, not with channels or to other systems |
+| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, not with `SET`, `TOKEN`, `RBA` or `RRN` |
+| `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ |
+| `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ what a map looks like on the screen is not known; not `ACCUM` for maps |
+| `START`, `RETRIEVE` | ✔ the task which is started is not executed |
+| `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
+| `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
+| `GETMAIN`, `FREEMAIN`, `ADDRESS`, `CANCEL`, containers, and all others | ✘ |
+
+Commands and options which are not supported are refused by name before anything is executed. Translating to Java
+refuses `EXEC CICS`.
+
+## How it works
+
+- There is one EIB for the task. After `LINK` the program has its own `EIBCALEN` again.
+- Each `LINK` and `XCTL` gets a program with new storage. A program which `CALL` starts keeps it, as without CICS. If it has
+  `EXEC CICS` as well it has to be called with `DFHEIBLK` and `DFHCOMMAREA` first, as the translator needs it.
+- What a program handles is not for one which it calls, as with `CBLPSHPOP(ON)`. It is refused if a contained
+  program has a condition which only the one around it handles.
+- A condition which is not handled ends the task with its abend, such as `AEIM` for `NOTFND`. This and `ABEND` go to
+  `HANDLE ABEND LABEL` of the program, or of those which started it with `LINK`. Errors of COBOL itself, such as a number which
+  is not one, end the program as without CICS and do not go there.
+- `DELAY` does not wait: the described time goes on.
+- `RESP2` is what the API reference has for the condition.
+- Bytes are in ASCII or UTF-8 as for the rest of a program, not in EBCDIC. So files are in this order, and the keys of
+  `DFHAID` are the same characters as on a 3270, but other bytes. `PF22` and `CLRPARTN` have none in ASCII.
+- The built-in copybooks do not have the values of `DFHBMSCA`. A program which uses one needs the copybook of IBM.

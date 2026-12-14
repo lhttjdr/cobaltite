@@ -37,6 +37,7 @@ fn order(keys: &[SortKey], a: &[u8], b: &[u8]) -> Result1<Ordering> {
                 let value = |bytes| n.get(bytes).map_err(|_| not_a_number(&k.name, bytes));
                 value(x)?.compare(value(y)?)
             }
+            k if k.is_national() => compare(Source::National(x), Source::National(y), None)?,
             // Characters as they are, also for numbers in a group.
             _ => compare(Source::Text(x), Source::Text(y), k.collation.as_deref())?,
         };

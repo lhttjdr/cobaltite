@@ -85,6 +85,17 @@ pub type ItemId = usize;
 #[derive(Debug, Default)]
 pub struct Model {
     pub programs: Vec<Program>,
+    /// What the preprocessor of HiRDB adds to each of them.
+    pub sqlca: AddedSqlca,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AddedSqlca {
+    #[default]
+    None,
+    /// With addresses of 32 bits, and of 64 bits or of a size which is not known.
+    ThirtyTwo,
+    SixtyFour,
 }
 
 #[derive(Debug)]
@@ -173,6 +184,8 @@ pub struct DataItem {
     pub synchronized_itself: bool,
     /// National characters take 4 bytes instead of 2 (ENCODING of Fujitsu).
     pub utf32: bool,
+    /// GROUP-USAGE NATIONAL, its own or that of a group around it.
+    pub national_group: bool,
     pub justified: bool,
     pub blank_when_zero: bool,
     pub global: bool,

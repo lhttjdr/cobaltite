@@ -27,12 +27,21 @@ pub struct Described {
     /// How often each of the answers to SQL statements was given.
     pub(crate) answers: Vec<usize>,
     pub(crate) statements: Option<Vec<Statement>>,
+    /// How much the program got of what comes from the terminal, and by
+    /// RETRIEVE.
+    pub(crate) inputs: usize,
+    pub(crate) retrieves: usize,
+    /// How often each of the conditions of CICS happened.
+    pub(crate) forced: Vec<usize>,
+    /// The seconds which went by in EXEC CICS DELAY.
+    pub(crate) delayed: Cell<u64>,
 }
 
 impl Described {
     pub fn new(description: Description) -> Described {
         let (calls, answers) = (vec![0; description.calls.len()], vec![0; description.sql.len()]);
-        Described { accepted: 0, typed: 0, asked: Cell::new(0), calls, answers, statements: None, description: Rc::new(description) }
+        let forced = vec![0; description.cics.as_ref().map_or(0, |c| c.conditions.len())];
+        Described { inputs: 0, retrieves: 0, forced, delayed: Cell::new(0), accepted: 0, typed: 0, asked: Cell::new(0), calls, answers, statements: None, description: Rc::new(description) }
     }
 
     /// Also keeps the SQL statements which are executed.
@@ -65,6 +74,16 @@ impl Described {
         }
         for (a, _) in self.description.sql.iter().zip(&self.answers).filter(|(_, n)| **n == 0) {
             out.push(format!("the answer in line {}", a.line));
+        }
+        if let Some(cics) = &self.description.cics {
+            let (inputs, retrieves) = (cics.inputs.iter().flatten(), cics.retrieves.iter().flatten().count());
+            out.extend(inputs.skip(self.inputs).map(|i| format!("the input in line {}", i.line)));
+            if self.retrieves < retrieves {
+                out.push(format!("{} of the {retrieves} entries of cics.retrieve", retrieves - self.retrieves));
+            }
+            for (c, _) in cics.conditions.iter().zip(&self.forced).filter(|(_, n)| **n == 0) {
+                out.push(format!("the condition in line {}", c.line));
+            }
         }
         out
     }
@@ -121,9 +140,10 @@ impl Machine<'_> {
         match self.described.as_ref().map(|d| d.description.now) {
             Some(Some(Clock::Stopped(now))) => {
                 let d = self.described.as_ref().expect("it has the clock");
-                later(now, d.asked.get() * d.description.tick as u64)
+                later(now, d.asked.get() * d.description.tick as u64 + d.delayed.get())
             }
-            None | Some(Some(Clock::Computer)) => Ok((self.now)()),
+            None => Ok((self.now)()),
+            Some(Some(Clock::Computer)) => later((self.now)(), self.described.as_ref().map_or(0, |d| d.delayed.get())),
             Some(None) => {
                 Err(Problem::Text("the program needs the date or time, but there is no `now` in the description of the input".into()))
             }
@@ -201,7 +221,7 @@ impl Machine<'_> {
     // -- items ---------------------------------------------------------------
 
     /// An item of the current program, or of one around it, and where it is.
-    fn named(&self, name: &ItemName) -> Result1<(Area, &Datum, Range<usize>)> {
+    pub(crate) fn named(&self, name: &ItemName) -> Result1<(Area, &Datum, Range<usize>)> {
         let wrong = |text: String| Err(Problem::Text(format!("in the description of the input, {text}")));
         let programs = std::iter::successors(Some(self.current.program), |&i| self.programs[i].parent);
         for (inside, id) in programs.enumerate() {
@@ -240,7 +260,15 @@ impl Machine<'_> {
             (Value::Bytes(b), _) if b.len() == size => target.copy_from_slice(b),
             (Value::Bytes(b), _) => return wrong(format!("{name} has {size} bytes, not {}", b.len())),
             (Value::Text(_), Kind::Number(_) | Kind::Floating(_)) => return wrong(format!("{name} needs a number, not a text")),
-            (Value::Text(t), _) if t.len() > size => return wrong(format!("{t:?} is too long for {name}, which has {size} bytes")),
+            (Value::Text(t), k) if t.len() > size && !k.is_national() => return wrong(format!("{t:?} is too long for {name}, which has {size} bytes")),
+            (Value::Text(t), k) if k.is_national() => {
+                let t = cobaltite_runtime::national(t.as_bytes())?;
+                if t.len() > size {
+                    return wrong(format!("{value:?} is too long for {name}, which has {} characters", size / 2));
+                }
+                let kind = if *k == Kind::RightNational { k } else { &Kind::National };
+                move_to(kind, target, Source::National(&t))?;
+            }
             (Value::Text(t), Kind::RightText) => move_to(kind, target, Source::Text(t.as_bytes()))?,
             // That of an edited item is given as it is.
             (Value::Text(t), _) => move_to(&Kind::Text, target, Source::Text(t.as_bytes()))?,
@@ -268,6 +296,9 @@ impl Machine<'_> {
     }
 
     fn make_parameters(&mut self, description: &Description) -> Result1<()> {
+        if self.programs[0].cics.is_some() {
+            return self.start_task(description);
+        }
         let program = &self.programs[0];
         let names = &program.parameters;
         if let Some(parm) = &description.parm {
@@ -305,7 +336,7 @@ impl Machine<'_> {
         Ok(())
     }
 
-    fn fill_parameter(&mut self, number: usize, p: &Parameter, record: &Datum, start: usize) -> Result1<()> {
+    pub(crate) fn fill_parameter(&mut self, number: usize, p: &Parameter, record: &Datum, start: usize) -> Result1<()> {
         let all = start..start + record.size;
         if let Some(value) = &p.value {
             return self.give(&p.name, &record.kind, all, value);
@@ -314,7 +345,7 @@ impl Machine<'_> {
             self.memory[all].fill(b' ');
         }
         if p.rest == Some(Rest::Initialized) {
-            let is_number = |k: &Kind| matches!(k, Kind::Number(_) | Kind::Floating(_)) || matches!(k, Kind::Edited(e) if e.is_numeric);
+            let is_number = |k: &Kind| matches!(k, Kind::Number(_) | Kind::Floating(_)) || k.numeric_editing().is_some();
             let items = self.programs[0].data.iter().filter(|d| d.area == Area::Parameter(number) && !d.is_group && !d.redefines);
             for d in items.filter(|d| is_number(&d.kind)) {
                 let mut places = vec![start + d.address];

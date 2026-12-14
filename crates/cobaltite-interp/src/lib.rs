@@ -4,12 +4,15 @@
 //! same results. Subscripts and reference modification are always checked,
 //! and so are numbers when they are used.
 
+mod cics;
 mod communication;
 mod described;
+mod exceptions;
 pub mod description;
 mod files;
 mod sorting;
 mod functions;
+mod markup;
 mod outside;
 mod screens;
 mod sql;
@@ -26,6 +29,8 @@ use cobaltite_ir::{
     Passing, Program, Returning, Rules, Store, LAST_SWITCH,
 };
 use cobaltite_runtime::functions::Now;
+
+use crate::exceptions::{Exception, Exceptions};
 use cobaltite_runtime::{
     class_test, compare, Collation, compare_floating, display_as, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Decimal,
     Exact, Fault, Figurative, Float, Form, Forty, Kind, Source,
@@ -121,6 +126,12 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     }
     if described.is_none() {
         for (program, p) in programs.iter().enumerate() {
+            if let Some(b) = p.blocks.iter().find(|b| matches!(b.end, End::Cics { .. })) {
+                let text = "EXEC CICS is only executed with a description of the input, which has what it gives".into();
+                return Err(Failure::Program { program, position: b.end_position.clone(), text });
+            }
+        }
+        for (program, p) in programs.iter().enumerate() {
             let mut all = p.blocks.iter().flat_map(|b| &b.operations);
             if let Some((_, position)) = all.find(|(o, _)| matches!(o, Operation::Sql(_))) {
                 let text = "EXEC SQL is only executed with a description of the input, which has what it gives".into();
@@ -134,10 +145,14 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
-    let mut m = Machine { programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default() };
+    let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), cics: Default::default(), documents: Vec::new(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
+    m.prepare_cics();
+    // What CICS has is before the storage of the first program.
+    m.current.base = m.memory.len();
     m.load(0).map_err(|p| p.at(0, &Position::default()))?;
     if let Some(r) = &programs[0].returning {
         let text = format!("{} gives back {} with RETURNING, so it has to be called by another program", programs[0].name, r.name);
@@ -181,7 +196,8 @@ struct Loaded {
 struct Frame<'a> {
     program: usize,
     base: usize,
-    /// Where they are in the memory, up to the end of the record. `None` for OMITTED.
+    /// Where they are in the memory, up to the end of the record. `None` for OMITTED, and
+    /// for a COMMAREA which is not there.
     parameters: Vec<Option<Range<usize>>>,
     /// Where the CALL takes what this program gives back.
     returning: Option<&'a Returning>,
@@ -215,6 +231,9 @@ struct Machine<'a> {
     current: Frame<'a>,
     callers: Vec<Frame<'a>>,
     outcome: Outcome,
+    exceptions: Exceptions,
+    /// Whether some program uses them.
+    asks_exceptions: bool,
     /// Which declarative of its file the last operation needs.
     declared: Option<usize>,
     input: &'a mut dyn BufRead,
@@ -238,6 +257,9 @@ struct Machine<'a> {
     /// Whether it had zero to the power of zero, for GnuCOBOL.
     zero_power: Cell<bool>,
     sql: sql::Session,
+    cics: cics::Session<'a>,
+    /// Those of XML PARSE, the last one started at the end.
+    documents: Vec<markup::Reading>,
     mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
     /// The terminal of a CD for input and output, by the program and which of its
     /// CDs it is, after the first statement.
@@ -374,6 +396,9 @@ impl<'a> Machine<'a> {
 
     /// Where an EXTERNAL record is. The first program which has it makes it.
     fn external(&mut self, program: &Program, e: &'a External) -> Result1<usize> {
+        if e.name == cobaltite_ir::EIB {
+            return self.eib();
+        }
         let has_case = e.of_file && program.rules.external_files_have_case;
         let is_it = |x: &External| x.of_file == e.of_file && if has_case { x.name == e.name } else { x.name.eq_ignore_ascii_case(&e.name) };
         let Some((first, base)) = self.externals.iter().find(|x| is_it(x.0)) else {
@@ -455,7 +480,7 @@ impl<'a> Machine<'a> {
     }
 
     fn is_active(&self, id: usize) -> bool {
-        self.current.program == id || self.callers.iter().any(|f| f.program == id)
+        self.current.program == id || self.callers.iter().skip(self.cics.depth()).any(|f| f.program == id)
     }
 
     /// Where to go on. `then` and `otherwise` are in the program which calls.
@@ -472,6 +497,7 @@ impl<'a> Machine<'a> {
             if self.described.is_some() && self.call_described(&name, arguments, returning)? {
                 return Ok(then);
             }
+            self.raise(Exception::NoProgram);
             return otherwise.ok_or_else(|| Problem::Text(format!("there is no program {name:?}")));
         };
         if self.is_active(id) {
@@ -505,11 +531,13 @@ impl<'a> Machine<'a> {
     /// Where the parameters of a program are. Those BY VALUE are in the copies which were
     /// made for them, as they are described.
     fn parameters_for(&mut self, id: usize, arguments: &[Argument]) -> Result1<Vec<Option<Range<usize>>>> {
+        let arguments = self.without_eib(id, arguments)?;
         let program = &self.programs[id];
         let mut out = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
             let range = match a.passing {
                 Passing::Omitted => None,
+                _ if self.is_missing(a) => None,
                 _ => Some(self.argument_range(a)?),
             };
             let text = |how: &str, wants: &str| {
@@ -533,7 +561,7 @@ impl<'a> Machine<'a> {
         let is_shorter = self.rules().passes_integers && to.size < a.place.size;
         let has_order = match (&*a.place.kind, &*to.kind) {
             (Kind::Number(a), Kind::Number(b)) => is_little(a).zip(is_little(b)).map(|(a, b)| a == b),
-            (Kind::Text, Kind::Text | Kind::RightText) => Some(true),
+            (Kind::Text, Kind::Text | Kind::RightText) | (Kind::National, Kind::National | Kind::RightNational) => Some(true),
             (Kind::Floating(a), Kind::Floating(b)) => (a == b).then_some(true),
             _ => None,
         };
@@ -562,11 +590,15 @@ impl<'a> Machine<'a> {
         if self.current.declarative.is_some() {
             return Err(Problem::Text("the program cannot come back while it executes a GLOBAL declarative for another one".into()));
         }
+        if let Some(then) = self.leaves_level()? {
+            return Ok(Some(then));
+        }
         let Some(caller) = self.callers.pop() else { return Ok(None) };
         let program = &self.programs[self.current.program];
         let code = self.range(&program.return_code)?;
         let from = program.returning.as_ref().unwrap_or(&program.return_code);
         let given = self.memory[self.range(from)?].to_vec();
+        self.cics.left(self.callers.len());
         let left = std::mem::replace(&mut self.current, caller);
         match left.returning {
             Some(Returning::Item(to)) => {
@@ -671,6 +703,7 @@ impl<'a> Machine<'a> {
                     first
                 }
             },
+            End::XmlEvent(ref p) => self.xml_event(at, p)?,
             End::StopSort { file, next } => match self.stop_sort(file)? {
                 Some(after) => {
                     self.is_back = true;
@@ -681,7 +714,8 @@ impl<'a> Machine<'a> {
             End::Call { ref program, ref arguments, ref returning, then, otherwise } => {
                 self.call(program, arguments, returning.as_ref(), then, otherwise)?
             }
-            End::Leave { or: Some(or) } if self.callers.is_empty() => or,
+            End::Cics { ref command, then } => return self.cics(command, then),
+            End::Leave { or: Some(or) } if self.callers.len() == self.cics.depth() => or,
             End::Leave { .. } => return self.leave(),
             End::Stop => return Ok(None),
         }))
@@ -690,6 +724,20 @@ impl<'a> Machine<'a> {
     // -- operations ----------------------------------------------------------
 
     fn operation(&mut self, operation: &Operation, position: &Position) -> Result1<()> {
+        match operation {
+            Operation::SortBegin { .. } | Operation::SortTable { .. } | Operation::Return { .. } | Operation::SortEnd { .. } => {
+                self.raise(Exception::Unknown("SORT and MERGE"));
+            }
+            Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } | Operation::SwitchPaths { .. } => {
+                self.raise(Exception::Unknown("a statement for messages"));
+            }
+            Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) => {
+                self.raise(Exception::Unknown("a statement for the screen"));
+            }
+            Operation::Sql(_) => self.raise(Exception::Unknown("a statement of SQL")),
+            Operation::Markup(_) => self.raise(Exception::Unknown("a statement for XML or JSON")),
+            _ => {}
+        }
         match operation {
             Operation::Move { from, to } => {
                 let settled = self.settled(from)?;
@@ -738,7 +786,7 @@ impl<'a> Machine<'a> {
                 let Some((a, b)) = values else { return Ok(()) };
                 let decimals = match &*quotient.to.kind {
                     Kind::Number(n) => n.form().decimals,
-                    Kind::Edited(e) => e.decimals(),
+                    Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals(),
                     _ => 0,
                 };
                 let most = self.rules().most_digits().expect("is limited");
@@ -771,6 +819,8 @@ impl<'a> Machine<'a> {
                 let out = if *to_errors { &mut self.errors } else { &mut self.out };
                 out.write_all(&text)?;
             }
+            Operation::Unlock { file } => self.done("unlocking", *file, *b"00", false)?,
+            Operation::ForgetException => self.forget_exception(),
             Operation::Switch { number, on } => self.switches[*number as usize] = Some(*on),
             Operation::Pause { text } => self.pause(text)?,
             Operation::Accept { to, from } => self.accept(to, *from)?,
@@ -785,9 +835,17 @@ impl<'a> Machine<'a> {
                     }
                 }
             }
-            Operation::String { items, into, pointer } => self.string(items, into, pointer.as_ref())?,
+            Operation::String { items, into, pointer } => {
+                self.string(items, into, pointer.as_ref())?;
+                if self.outcome == Outcome::Failed {
+                    self.raise(Exception::String);
+                }
+            }
             Operation::Unstring { from, delimiters, into, pointer, tally } => {
                 self.unstring(from, delimiters, into, pointer.as_ref(), tally.as_ref())?;
+                if self.outcome == Outcome::Failed {
+                    self.raise(Exception::Unstring);
+                }
             }
             Operation::Tally { item, phrases } => self.tally(item, phrases)?,
             Operation::Replace { item, phrases } => self.replace(item, phrases)?,
@@ -825,6 +883,7 @@ impl<'a> Machine<'a> {
             Operation::DisplayOnScreen(all) => self.display_on_screen(all)?,
             Operation::AcceptOnScreen(form) => self.accept_on_screen(form)?,
             Operation::Outside(what) => self.outside(what)?,
+            Operation::Markup(what) => self.markup(what)?,
             Operation::CallForScreen(call) => self.call_for_screen(call)?,
             Operation::Sql(s) => self.sql(s, position)?,
             Operation::Release { file, record } => self.release(*file, record)?,
@@ -867,7 +926,7 @@ impl<'a> Machine<'a> {
         let Some((a, b, all)) = values else { return Ok(()) };
         let scale = match &*quotient.to.kind {
             Kind::Number(n) => n.scale,
-            Kind::Edited(e) => e.decimals() as i32,
+            Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals() as i32,
             _ => unreachable!("the target is a number"),
         };
         // That for the remainder is not rounded.
@@ -892,9 +951,13 @@ impl<'a> Machine<'a> {
         }
         match result {
             Ok(x) => Ok(Some(x)),
-            Err(Problem::Fault(Fault::DivisionByZero | Fault::TooLarge | Fault::OutOfRange | Fault::NoPower))
+            Err(Problem::Fault(fault @ (Fault::DivisionByZero | Fault::TooLarge | Fault::OutOfRange | Fault::NoPower)))
                 if checked || self.rules().ignores_division_by_zero =>
             {
+                self.raise(match fault {
+                    Fault::DivisionByZero => Exception::DivisionByZero,
+                    _ => Exception::Unknown("a size error for which there is no result"),
+                });
                 self.outcome = Outcome::Failed;
                 Ok(None)
             }
@@ -910,7 +973,7 @@ impl<'a> Machine<'a> {
                 let bytes = &self.memory[self.range(p)?];
                 display_as(cobaltite_ir::style(self.rules()), &p.kind, bytes).map_err(|f| not_valid(f, operand, bytes))?
             }
-            Operand::Figurative(Figurative::All(t)) | Operand::Text(t) => t.clone(),
+            Operand::Figurative(Figurative::All(t) | Figurative::AllNational(t)) | Operand::Text(t) | Operand::National(t) => t.clone(),
             Operand::Figurative(f) => figurative_bytes(f, 1),
             Operand::Number(..) => unreachable!("is displayed as it is written"),
         })
@@ -922,6 +985,18 @@ impl<'a> Machine<'a> {
 
     fn put(&mut self, to: &Place, number: impl Arithmetic, rounded: bool, checked: bool) -> Result1<()> {
         let range = self.range(to)?;
+        if self.asks_exceptions && !checked {
+            let mut copy = self.memory[range.clone()].to_vec();
+            let would_fit = match &*to.kind {
+                Kind::Number(n) => n.put(&mut copy, number.clone(), rounded, true),
+                Kind::Edited(e) => e.put(&mut copy, number.clone(), rounded, true),
+                _ => true,
+            };
+            if !would_fit {
+                // For cobc that depends on the statement and on the item.
+                self.raise(Exception::Unknown("a number which was too large, without ON SIZE ERROR"));
+            }
+        }
         let bytes = &mut self.memory[range];
         let fits = match &*to.kind {
             Kind::Number(n) => n.put(bytes, number, rounded, checked),
@@ -930,9 +1005,11 @@ impl<'a> Machine<'a> {
                 result => result.is_ok(),
             },
             Kind::Edited(e) => e.put(bytes, number, rounded, checked),
+            Kind::NationalEdited(e) => e.put_national(bytes, number, rounded, checked),
             _ => unreachable!("the target is a number"),
         };
         if !fits {
+            self.raise(Exception::SizeError);
             self.outcome = Outcome::Failed;
         }
         Ok(())
@@ -996,7 +1073,7 @@ impl<'a> Machine<'a> {
 
     /// What reference modification takes of `all` bytes.
     fn part(&self, part: &Part, all: usize, name: &str) -> Result1<Range<usize>> {
-        let all = all as i128;
+        let all = (all / part.width) as i128;
         let integer = |e: &Expression| Ok::<_, Problem>(self.evaluate(e)?.to_integer().unwrap_or(0));
         let start = integer(&part.start)?;
         let length = match &part.length {
@@ -1006,7 +1083,7 @@ impl<'a> Machine<'a> {
         if start < 1 || length < 1 || start > all || length > all - start + 1 {
             return Err(Problem::Text(format!("{name}({start}:{length}) is not within its {all} characters")));
         }
-        Ok(start as usize - 1..(start - 1 + length) as usize)
+        Ok((start as usize - 1) * part.width..(start - 1 + length) as usize * part.width)
     }
 
     /// The bytes of an operand as they are. `length` is for figurative
@@ -1014,9 +1091,9 @@ impl<'a> Machine<'a> {
     fn characters(&self, operand: &Operand, length: usize) -> Result1<Vec<u8>> {
         Ok(match operand {
             Operand::Item(p) => self.memory[self.range(p)?].to_vec(),
-            Operand::Text(t) => t.clone(),
+            Operand::Text(t) | Operand::National(t) => t.clone(),
             Operand::Function(_) => match self.settled(operand)? {
-                Some(Operand::Text(t)) => t,
+                Some(Operand::Text(t) | Operand::National(t)) => t,
                 _ => unreachable!("functions give a text"),
             },
             Operand::Figurative(f) => figurative_bytes(f, length),
@@ -1185,6 +1262,7 @@ fn constant(operand: &Operand) -> Source<'_> {
     match operand {
         Operand::Item(_) | Operand::Function(_) => unreachable!("not a constant"),
         Operand::Text(t) => Source::Text(t),
+        Operand::National(t) => Source::National(t),
         Operand::Number(n, digits) => Source::Literal(*n, *digits),
         Operand::Figurative(f) => Source::Figurative(f),
     }

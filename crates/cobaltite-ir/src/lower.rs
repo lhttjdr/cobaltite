@@ -70,6 +70,9 @@ pub(crate) struct Lowerer<'a> {
     size: usize,
     pub return_code: Place,
     pub sort_return: Option<Place>,
+    /// Those of XML and JSON, in the outermost program.
+    pub registers: crate::markup::Registers,
+    pub asks_exceptions: std::cell::Cell<bool>,
     /// The order of characters.
     pub order: crate::environment::Order,
     /// For each file the first one with its records at the same place.
@@ -103,7 +106,10 @@ pub(crate) struct Lowerer<'a> {
     /// The entries of the SCREEN SECTION.
     pub screens: Vec<crate::screens::Entry>,
     pub cursors: Vec<Cursor>,
+    /// The parts of the SQLCA which HiRDB adds.
+    pub sqlca: Vec<Place>,
     pub communications: Vec<Communication>,
+    pub cics_area: Option<CicsArea>,
     /// For each SQL statement.
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
     pub errors: Vec<Error>,
@@ -159,7 +165,7 @@ pub fn join(files: Vec<Vec<Program>>) -> Vec<Program> {
     let mut out: Vec<Program> = Vec::new();
     for programs in files {
         let before = out.len();
-        out.extend(programs.into_iter().map(|p| Program { parent: p.parent.map(|i| i + before), ..p }));
+        out.extend(programs.into_iter().map(|p| Program { parent: p.parent.map(|i| i + before), source: p.source + before, ..p }));
     }
     out
 }
@@ -208,6 +214,8 @@ fn program<'a>(
         size: 0,
         return_code: hidden("RETURN-CODE", 0, crate::rules::return_code(&rules).digits),
         sort_return: None,
+        registers: Vec::new(),
+        asks_exceptions: Default::default(),
         order: None,
         areas: Vec::new(),
         blocks: Vec::new(),
@@ -227,7 +235,9 @@ fn program<'a>(
         procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
         screens: Vec::new(),
         cursors: Vec::new(),
+        sqlca: Vec::new(),
         communications: Vec::new(),
+        cics_area: None,
         whenever: HashMap::new(),
         errors: Vec::new(),
     });
@@ -248,12 +258,17 @@ fn program<'a>(
         Default::default()
     });
     (l.parameters, l.by_value, l.returning) = (header.parameters, header.by_value, header.returning);
+    (l.cics_area, l.parameters) = l.cics_header(&division, l.parameters.clone());
     l.storage(model);
+    if l.cics_area.is_some() {
+        l.describe_eib();
+    }
     let (by_value, returning) = l.passed_in_header().unwrap_or_else(|e| {
         l.fail(e);
         Default::default()
     });
-    let mut values = l.cleared();
+    let mut values = l.markup_registers(model);
+    values.extend(l.cleared());
     values.extend(l.initial_values());
     l.describe_files();
     l.describe_communications();
@@ -264,6 +279,7 @@ fn program<'a>(
     values.extend(l.describe_screens());
     l.describe_outer_files();
     l.declared_cursors(&p.node);
+    l.foreign_cursors(model);
     crate::sql::whenever(&division, &mut Vec::new(), &mut l.whenever);
     l.entry_and_procedures(&division);
     let sql_area = l.sql_area().unwrap_or_else(|e| {
@@ -283,6 +299,7 @@ fn program<'a>(
     Ok(Program {
         name: program_name(&heading, &p.name, rules),
         parent: p.parent,
+        source: 0,
         is_common: says("COMMON"),
         is_initial: p.is_initial,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
@@ -292,6 +309,7 @@ fn program<'a>(
         data: l.data(),
         cursors: std::mem::take(&mut l.cursors),
         communications: std::mem::take(&mut l.communications),
+        cics: l.cics_area.take(),
         sql_area,
         files: l.files.iter().flatten().cloned().collect(),
         memory,
@@ -299,6 +317,7 @@ fn program<'a>(
         blocks: std::mem::take(&mut l.blocks),
         entry: 0,
         procedures: std::mem::take(&mut l.procedures),
+        asks_exceptions: l.asks_exceptions.get(),
         return_code: l.return_code.clone(),
         sort_return: l.sort_return.clone(),
         collation: l.order.clone(),
@@ -381,6 +400,30 @@ impl<'a> Lowerer<'a> {
         place
     }
 
+    /// The SQLCA of HiRDB is EXTERNAL, so it is the same one in all programs.
+    fn added_sqlca(&mut self, model: &sem::Model) {
+        let has_own = self.program.items.iter().any(|i| i.parent.is_none() && i.name.as_deref() == Some("SQLCA"));
+        match model.sqlca {
+            sem::AddedSqlca::None => {}
+            _ if has_own => {}
+            // S9(9) is S9(18) there on UNIX, but not on Windows.
+            sem::AddedSqlca::SixtyFour => {
+                let text = "not supported: the SQLCA which HiRDB adds in 64-bit mode, as it depends on the operating system; EXEC SQL INCLUDE SQLCA tells it";
+                self.fail(Error { position: position(&self.program.node), text: text.into() });
+            }
+            sem::AddedSqlca::ThirtyTwo => {
+                if let Some(outer) = self.outer.as_ref().filter(|o| !o.sqlca.is_empty()) {
+                    self.sqlca = outer.sqlca.clone();
+                    return;
+                }
+                let repr = if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary };
+                let (size, parts) = crate::sql::hirdb_area(self.externals.len(), repr);
+                self.externals.push(External { name: "SQLCA".into(), size, of_file: false });
+                self.sqlca = parts;
+            }
+        }
+    }
+
     fn storage(&mut self, model: &sem::Model) {
         let p = self.program;
         self.return_code = match self.shared(|l| Some(l.return_code.clone())) {
@@ -403,6 +446,7 @@ impl<'a> Lowerer<'a> {
             false if self.rules.shares_sort_return => self.shared(|l| l.sort_return.clone()),
             false => None,
         };
+        self.added_sqlca(model);
         let mut file_records: HashMap<FileId, (Area, usize)> = HashMap::new();
         for (i, item) in p.items.iter().enumerate() {
             if item.parent.is_some() || item.section == Section::Other {
@@ -441,7 +485,11 @@ impl<'a> Lowerer<'a> {
                 _ => (Area::Own, self.size),
             };
             let Some(layout) = item.layout else {
-                let text = format!("the length of {name} is not known");
+                let picture = item.node.descendant(&["pictureClause", "pictureString"]).map(|p| upper(&p));
+                let text = match picture {
+                    Some(p) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8"),
+                    _ => format!("the length of {name} is not known"),
+                };
                 self.fail(Error { position: position(&item.node), text });
                 continue;
             };
@@ -682,6 +730,11 @@ impl<'a> Lowerer<'a> {
                 Some((*kind).clone())
             }
             Kind::Floating(_) => return error(&clause, "a number needs a numeric VALUE"),
+            Kind::Dbcs => return error(&clause, "not supported: a VALUE for DBCS characters, as their code page is not known"),
+            Kind::National | Kind::RightNational | Kind::NationalEdited(_) => {
+                self.check_characters(&literal, &clause)?;
+                Some(Kind::National)
+            }
             Kind::Number(n) => {
                 let number = match &literal {
                     Operand::Number(n, _) => *n,
@@ -697,7 +750,18 @@ impl<'a> Lowerer<'a> {
         };
         if let Some(kind) = kind {
             match &literal {
-                Operand::Number(..) if kind == Kind::Text => return error(&clause, "only a number can have a numeric VALUE"),
+                Operand::Number(..) if matches!(kind, Kind::Text | Kind::National) => {
+                    return error(&clause, "only a number can have a numeric VALUE");
+                }
+                Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) if kind != Kind::National => {
+                    return error(&clause, "only items with USAGE NATIONAL can have a national literal as their VALUE");
+                }
+                Operand::National(t) if t.len() > bytes.len() => return error(&clause, "the VALUE is longer than the item"),
+                Operand::Text(t) if kind == Kind::National => {
+                    if cobaltite_runtime::national(t).is_ok_and(|t| t.len() > bytes.len()) {
+                        return error(&clause, "the VALUE is longer than the item");
+                    }
+                }
                 Operand::Text(t) if t.len() > bytes.len() => return error(&clause, "the VALUE is longer than the item"),
                 _ => {}
             }
@@ -957,8 +1021,22 @@ impl<'a> Lowerer<'a> {
         if let Some((first, last)) = item.renames {
             return if first == last { self.kind_of(first) } else { Ok(Kind::Text) };
         }
+        if item.is_group() && item.national_group {
+            self.needs_national(&format!("{name}, and other national groups"), &item.node)?;
+            // All that is in it has national characters.
+            for &c in item.children.iter().filter(|&&c| self.program.items[c].renames.is_none()) {
+                if self.program.items[c].usage != Usage::National {
+                    return error(&self.program.items[c].node, format!("{name} has GROUP-USAGE NATIONAL, so this has to be national"));
+                }
+                self.kind_of(c)?;
+            }
+            return Ok(Kind::National);
+        }
         if item.is_group() {
             return Ok(Kind::Text);
+        }
+        if matches!(item.usage, Usage::National | Usage::Display1) {
+            return self.national_kind(item);
         }
         if item.usage == Usage::Index {
             return Ok(Kind::Number(self.index()));
@@ -1065,6 +1143,18 @@ impl<'a> Lowerer<'a> {
             None if text == "SORT-RETURN" && self.sort_return.is_some() => {
                 return alone(self.sort_return.clone().expect("it is used"));
             }
+            None if self.sqlca.iter().any(|p| p.name == text) => {
+                let mut place = self.sqlca.iter().find(|p| p.name == text).cloned().expect("it is there");
+                if place.subscripts.len() != subscripts.len() {
+                    let text = format!("{text} needs {} subscripts, not {}", place.subscripts.len(), subscripts.len());
+                    return error(name, text);
+                }
+                place.subscripts.iter_mut().zip(subscripts).for_each(|(s, value)| s.value = value);
+                return Ok(place);
+            }
+            None if self.eib(&text).is_some() => return alone(self.eib(&text).expect("it is there")),
+            None if text == "DFHCOMMAREA" => return error(name, "not supported: DFHCOMMAREA, which the program does not declare"),
+            None if self.markup_register(&text).is_some() => return alone(self.markup_register(&text).expect("it is there")),
             None if self.debug_item(&text).is_some() => return alone(self.debug_item(&text).expect("it is there")),
             Some(Definition::Other(i)) => match self.sum_counter(i, name)? {
                 Some(counter) => return alone(counter),
@@ -1171,7 +1261,7 @@ impl<'a> Lowerer<'a> {
 pub(crate) fn zero_or_space(kind: &Kind) -> &'static cobaltite_runtime::Figurative {
     match kind {
         Kind::Number(_) | Kind::Floating(_) => &cobaltite_runtime::Figurative::Zero,
-        Kind::Edited(e) if e.is_numeric => &cobaltite_runtime::Figurative::Zero,
+        k if k.numeric_editing().is_some() => &cobaltite_runtime::Figurative::Zero,
         _ => &cobaltite_runtime::Figurative::Space,
     }
 }
@@ -1180,6 +1270,7 @@ pub(crate) fn source_of(operand: &Operand) -> Source<'_> {
     match operand {
         Operand::Item(_) | Operand::Function(_) => unreachable!("not a constant"),
         Operand::Text(t) => Source::Text(t),
+        Operand::National(t) => Source::National(t),
         Operand::Number(n, digits) => Source::Literal(*n, *digits),
         Operand::Figurative(f) => Source::Figurative(f),
     }

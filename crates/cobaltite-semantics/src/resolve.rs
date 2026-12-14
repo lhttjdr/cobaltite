@@ -39,6 +39,10 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
     // Contained programs can use them as well.
     let cics = model.programs.iter().any(|p| p.parent.is_none() && cics::is_used(&p.node));
     let hirdb = options.hirdb && model.programs.iter().any(|p| p.parent.is_none() && hirdb::is_used(&p.node));
+    if hirdb {
+        let is_short = options.rules.storage.address == Some(4);
+        model.sqlca = if is_short { crate::AddedSqlca::ThirtyTwo } else { crate::AddedSqlca::SixtyFour };
+    }
     for id in 0..model.programs.len() {
         let unit = model.programs[id].node.clone();
         let items = &model.programs[id].items;

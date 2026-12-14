@@ -4,6 +4,7 @@ use num_bigint::BigInt;
 use num_traits::{Signed, ToPrimitive};
 
 use crate::decimal::power;
+use crate::national::{narrow, widen};
 use crate::{Arithmetic, Decimal, Fault, Form};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,6 +21,8 @@ pub enum SignPlace {
 pub enum Repr {
     /// USAGE DISPLAY. The place of the sign matters if it has one.
     Zoned(SignPlace),
+    /// USAGE NATIONAL: the same in UTF-16.
+    National(SignPlace),
     Packed,
     /// Big-endian, and only holds what the picture says.
     Binary,
@@ -59,6 +62,11 @@ impl Number {
         matches!(self.repr, Repr::WholeBinary | Repr::Native | Repr::Integer | Repr::Wrapped { .. })
     }
 
+    /// For one with USAGE NATIONAL: the same with USAGE DISPLAY.
+    fn narrow(&self) -> Option<Number> {
+        if let Repr::National(place) = self.repr { Some(Number { repr: Repr::Zoned(place), ..*self }) } else { None }
+    }
+
     fn is_big_endian(&self) -> bool {
         matches!(self.repr, Repr::Binary | Repr::WholeBinary | Repr::Wrapped { is_little: false })
     }
@@ -88,6 +96,9 @@ impl Number {
     }
 
     pub fn get(&self, bytes: &[u8]) -> Result<Decimal, Fault> {
+        if let Some(n) = self.narrow() {
+            return n.get(&narrow(bytes));
+        }
         let value = match self.repr {
             Repr::Zoned(_) => {
                 let (digits, negative) = self.zoned(bytes);
@@ -116,6 +127,7 @@ impl Number {
                     _ => value,
                 }
             }
+            Repr::National(_) => unreachable!("is narrow"),
             Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer | Repr::Wrapped { .. } => {
                 let mut all = [0; 16];
                 all[..bytes.len()].copy_from_slice(bytes);
@@ -131,6 +143,25 @@ impl Number {
             }
         };
         Ok(Decimal::new(value, self.scale))
+    }
+
+    /// As JSON GENERATE and XML GENERATE write it: without zeros at the front, but at
+    /// least one digit before the point, and all decimals. A binary number which is cut
+    /// to its picture has only those digits.
+    pub fn generated(&self, bytes: &[u8], point: char) -> Result<String, Fault> {
+        let mut value = self.get(bytes)?.value;
+        if self.repr == Repr::Binary {
+            value %= power(self.digits);
+        }
+        let decimals = self.scale.max(0) as usize;
+        let mut digits = format!("{:0>width$}", value.unsigned_abs(), width = decimals + 1);
+        if value != 0 {
+            digits.extend(std::iter::repeat_n('0', (-self.scale).max(0) as usize));
+        }
+        if decimals > 0 {
+            digits.insert(digits.len() - decimals, point);
+        }
+        Ok(if value < 0 { format!("-{digits}") } else { digits })
     }
 
     /// The bytes with the digits of a zoned number, and whether it is
@@ -152,6 +183,9 @@ impl Number {
     /// Its digits as characters, without the sign. Those of a zoned number
     /// are as they are, even if they are no digits.
     pub(crate) fn characters(&self, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
+        if let Some(n) = self.narrow() {
+            return n.characters(&narrow(bytes));
+        }
         if let Repr::Zoned(place) = self.repr {
             let mut out = self.zoned(bytes).0.to_vec();
             let signed = match place {
@@ -171,6 +205,12 @@ impl Number {
     /// Puts digits back which [`characters`](Number::characters) gave, some of
     /// them with others in their place. The sign stays as it is.
     pub fn put_characters(&self, bytes: &mut [u8], new: &[u8]) -> Result<(), Fault> {
+        if let Some(n) = self.narrow() {
+            let mut all = narrow(bytes);
+            n.put_characters(&mut all, new)?;
+            bytes.copy_from_slice(&widen(&all));
+            return Ok(());
+        }
         let old = self.characters(bytes)?;
         let changed = || (0..old.len().min(new.len())).filter(|&i| old[i] != new[i]);
         if changed().any(|i| !new[i].is_ascii_digit()) {
@@ -192,6 +232,9 @@ impl Number {
 
     /// Whether the bytes are a number of this kind.
     pub(crate) fn is_valid(&self, bytes: &[u8]) -> bool {
+        if let Some(n) = self.narrow() {
+            return n.is_valid(&narrow(bytes));
+        }
         match self.repr {
             Repr::Zoned(place) => {
                 let n = bytes.len();
@@ -216,6 +259,7 @@ impl Number {
                 let sign = bytes.last().map_or(0, |b| b & 15);
                 self.get(bytes).is_ok() && if self.signed { matches!(sign, 0xC | 0xD | 0xF) } else { sign == 0xF }
             }
+            Repr::National(_) => unreachable!("is narrow"),
             Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer | Repr::Wrapped { .. } => true,
         }
     }
@@ -265,8 +309,15 @@ impl Number {
     }
 
     fn write(&self, bytes: &mut [u8], value: i128) {
+        if let Some(n) = self.narrow() {
+            let mut all = vec![0; bytes.len() / 2];
+            n.write(&mut all, value);
+            bytes.copy_from_slice(&widen(&all));
+            return;
+        }
         let n = bytes.len();
         match self.repr {
+            Repr::National(_) => unreachable!("is narrow"),
             Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer | Repr::Wrapped { .. } => {
                 bytes.copy_from_slice(&value.to_le_bytes()[..n]);
                 if self.is_big_endian() {

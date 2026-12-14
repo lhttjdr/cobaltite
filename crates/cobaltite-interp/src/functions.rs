@@ -4,10 +4,12 @@ use std::cmp::Ordering;
 
 use cobaltite_ir::{Every, Expression, Given, Input, NumberCall, NumberFunction, Operand, Place, TextCall, TextFunction};
 use cobaltite_runtime::functions;
+use cobaltite_runtime::{change_case, characters_of_national, national, reverse};
 use cobaltite_runtime::{
     compare, display_as, display_computed, move_to, Arithmetic, Decimal, Exact, Floating, Form, Kind, Repr, Source, MAX_DIGITS,
 };
 
+use crate::exceptions::Exception;
 use crate::{Machine, Problem, Result1};
 
 /// `-0.5`
@@ -19,10 +21,13 @@ pub(crate) fn written(n: Decimal) -> String {
     format!("{sign}{before}{point}{after}")
 }
 
+const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 impl Machine<'_> {
     /// An operand without functions.
     pub(crate) fn settled(&self, operand: &Operand) -> Result1<Option<Operand>> {
         match operand {
+            Operand::Function(f) if f.is_national => Ok(Some(Operand::National(self.text_function(f)?))),
             Operand::Function(f) => Ok(Some(Operand::Text(self.text_function(f)?))),
             _ => Ok(None),
         }
@@ -62,10 +67,11 @@ impl Machine<'_> {
     }
 
     /// Which one is the first of the largest, or of the smallest.
-    fn place_of_text(&self, texts: &[Vec<u8>], order: Ordering) -> Result1<usize> {
+    fn place_of_text(&self, texts: &[Vec<u8>], is_national: bool, order: Ordering) -> Result1<usize> {
+        let source = |i: usize| if is_national { Source::National(&texts[i]) } else { Source::Text(&texts[i]) };
         let mut best = 0;
         for i in 1..texts.len() {
-            if compare(Source::Text(&texts[i]), Source::Text(&texts[best]), self.collation())? == order {
+            if compare(source(i), source(best), self.collation())? == order {
                 best = i;
             }
         }
@@ -137,7 +143,7 @@ impl Machine<'_> {
         let mut all = self.texts(&call.arguments, |a| self.characters(a, 1))?;
         if matches!(call.function, TextFunction::Maximum | TextFunction::Minimum) {
             let order = if call.function == TextFunction::Maximum { Ordering::Greater } else { Ordering::Less };
-            let best = self.place_of_text(&all, order)?;
+            let best = self.place_of_text(&all, call.is_national, order)?;
             all = vec![all.swap_remove(best)];
         }
         let mut texts = all.into_iter();
@@ -146,6 +152,23 @@ impl Machine<'_> {
             TextFunction::CurrentDate => text = self.time()?.text().into_bytes(),
             // It was just before it started.
             TextFunction::WhenCompiled => text = self.started.map_or_else(|| self.time(), Ok)?.text().into_bytes(),
+            TextFunction::ExceptionStatus => text = self.exception_status()?,
+            TextFunction::ExceptionFile => text = self.exception_file()?,
+            TextFunction::ModuleId => text = self.programs[self.current.program].name.clone().into_bytes(),
+            // The first program has none.
+            TextFunction::ModuleCaller => {
+                text = self.callers.last().map_or(Vec::new(), |f| self.programs[f.program].name.clone().into_bytes());
+            }
+            TextFunction::ModuleDate | TextFunction::ModuleTime | TextFunction::ModuleFormatted => {
+                let now = self.started.map_or_else(|| self.time(), Ok)?;
+                let day = || format!("{} {:02} {:04}", MONTHS[now.month as usize - 1], now.day, now.year);
+                text = match call.function {
+                    TextFunction::ModuleDate => format!("{:08}", now.date()),
+                    TextFunction::ModuleTime => format!("{:02}{:02}{:02}", now.hour, now.minute, now.second),
+                    _ => format!("{} {:02}:{:02}:{:02}", day(), now.hour, now.minute, now.second),
+                }
+                .into_bytes();
+            }
             TextFunction::Character => {
                 let n = self.evaluate(&call.numbers[0])?.to_integer().unwrap_or_default();
                 let place = u8::try_from(n - 1).ok();
@@ -157,6 +180,19 @@ impl Machine<'_> {
                     Some(byte) => text.push(byte),
                     None => return Err(Problem::Text(format!("{n} is not a valid argument of the function"))),
                 }
+            }
+            TextFunction::NationalOf => text = national(&text)?,
+            TextFunction::DisplayOf => text = characters_of_national(&text)?,
+            TextFunction::UpperCase | TextFunction::LowerCase if call.is_national => {
+                text = change_case(&text, call.function == TextFunction::UpperCase);
+            }
+            TextFunction::Reverse if call.is_national => text = reverse(&text)?,
+            TextFunction::Trim { start, end } if call.is_national => {
+                let is_text = |c: &[u8]| c != [0, b' '];
+                let all = text.len() / 2;
+                let first = if start { text.chunks(2).position(is_text).unwrap_or(all) } else { 0 };
+                let last = if end { text.chunks(2).rposition(is_text).map_or(0, |i| i + 1) } else { all };
+                text = text.get(2 * first..2 * last).unwrap_or_default().to_vec();
             }
             TextFunction::Concatenate => texts.for_each(|t| text.extend(t)),
             TextFunction::Substitute { any_case } => {
@@ -231,8 +267,12 @@ impl Machine<'_> {
         let is_place = matches!(call.function, NumberFunction::PlaceOfMaximum | NumberFunction::PlaceOfMinimum);
         if is_place && !call.texts.is_empty() {
             let order = if call.function == NumberFunction::PlaceOfMaximum { Ordering::Greater } else { Ordering::Less };
+            let is_national = match &call.texts[0] {
+                Given::One(a) => a.is_national(),
+                Given::Every(e) => e.place.kind.is_national(),
+            };
             let texts = self.texts(&call.texts, |a| self.characters(a, 1))?;
-            return Ok(N::from(Decimal::new(self.place_of_text(&texts, order)? as i128 + 1, 0)));
+            return Ok(N::from(Decimal::new(self.place_of_text(&texts, is_national, order)? as i128 + 1, 0)));
         }
         let numbers = self.numbers::<N>(&call.numbers)?;
         let of = |n: i128| N::from(Decimal::new(n, 0));
@@ -263,6 +303,10 @@ impl Machine<'_> {
                 Operand::Item(p) => self.range(p)?.len(),
                 other => self.characters(other, 1)?.len(),
             } as i128),
+            NumberFunction::NationalLength => of(match call.text.as_ref().expect("has a text") {
+                Operand::Item(p) => self.range(p)?.len(),
+                other => self.characters(other, 1)?.len(),
+            } as i128 / 2),
             NumberFunction::Ord => {
                 let text = text()?;
                 let [one] = text[..] else {
@@ -463,8 +507,11 @@ impl Machine<'_> {
                 None if self.types_on_screen() => self.line_on_screen()?,
                 None => {
                     let mut line = Vec::new();
-                    if self.input.read_until(b'\n', &mut line)? == 0 && !converts {
-                        return Err(Problem::Text("there is nothing more to ACCEPT".into()));
+                    if self.input.read_until(b'\n', &mut line)? == 0 {
+                        if !converts {
+                            return Err(Problem::Text("there is nothing more to ACCEPT".into()));
+                        }
+                        self.raise(Exception::Accept);
                     }
                     if from == Input::Records {
                         self.more_records(&mut line, range.len())?;

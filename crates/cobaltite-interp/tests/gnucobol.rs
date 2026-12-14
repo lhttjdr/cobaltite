@@ -1780,6 +1780,9 @@ fn numbers_by_value() {
     );
     check_call(data, "CALL 'SUB' USING BY VALUE B C2 BY REFERENCE A. DISPLAY B ' ' C2 A.", "01 X COMP-1. 01 Y COMP-2. 01 Z PIC S9(9).", "USING BY VALUE X Y BY REFERENCE Z",
         "DISPLAY X ' ' Y. ADD 1 TO X Y Z.", "1.5 -2.25\n1.5 -2.25+000070007\n RC +000000000\n");
+    // A sign right before a number belongs to it.
+    check_call("01 A PIC S9(9) COMP-5 VALUE 9.", "CALL 'SUB' USING BY VALUE 10 -3 A +2.", "01 W PIC S9(4) COMP-5. 01 X PIC S9(4) COMP-5. 01 Y PIC S9(4) COMP-5. 01 Z PIC S9(4) COMP-5.",
+        "USING BY VALUE W X Y Z", "DISPLAY W X Y Z.", "+00010-00003+00009+00002\n RC +000000000\n");
     // What is not a number is passed BY CONTENT.
     check_call("01 A PIC X(3) VALUE 'ABC'.", "CALL 'SUB' USING BY VALUE A 'xy'. DISPLAY A.", "01 X PIC X(3). 01 Y PIC XX.", "USING X Y", "DISPLAY X Y. MOVE 'Z' TO X.", "ABCxy\nABC\n RC +000000000\n");
     // Numeric literals are passed in any way.
@@ -1857,4 +1860,195 @@ fn items_after_variable_tables() {
     // With -std=default cobc refuses these items, and with -std=mf some of them move and some do not.
     refused(&["GC"], data, "DISPLAY E.", "E is after an OCCURS DEPENDING ON");
     refused(&["GC", "GC+MF"], data, "DISPLAY E.", "E is after an OCCURS DEPENDING ON");
+}
+
+/// One program with one file, which is not there before and after.
+fn shown_in_file(name: &str, source: &str) -> String {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-{name}", std::process::id()));
+    let shown = outcome(&source.replace("FILE'", &format!("{}'", file.display())), Dialect::GnuCobol, b"");
+    let _ = std::fs::remove_file(&file);
+    shown
+}
+
+const BACK: &str = "IDENTIFICATION DIVISION.
+PROGRAM-ID. Back.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT I ASSIGN TO 'FILE' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K
+ALTERNATE RECORD KEY A WITH DUPLICATES LOCK MODE MANUAL SHARING ALL STATUS S.
+DATA DIVISION.
+FILE SECTION.
+FD I.
+01 R. 02 K PIC 9. 02 A PIC X.
+WORKING-STORAGE SECTION.
+01 S PIC XX.
+PROCEDURE DIVISION.
+MAIN SECTION.
+OPEN OUTPUT I
+MOVE '1a' TO R WRITE R MOVE '2b' TO R WRITE R MOVE '3b' TO R WRITE R MOVE '5c' TO R WRITE R CLOSE I
+OPEN I-O I WITH LOCK
+DISPLAY 'opened' PERFORM BACK PERFORM BACK PERFORM NEXT-ONE
+DISPLAY 'start' MOVE 3 TO K START I KEY <= K PERFORM BACK PERFORM BACK PERFORM NEXT-ONE
+DISPLAY 'alternate' MOVE 'b' TO A START I KEY = A PERFORM NEXT-ONE PERFORM NEXT-ONE PERFORM BACK PERFORM BACK PERFORM BACK
+PERFORM NEXT-ONE
+DISPLAY 'end' MOVE 5 TO K READ I PERFORM NEXT-ONE PERFORM NEXT-ONE PERFORM BACK PERFORM BACK
+DISPLAY 'no key' MOVE 4 TO K READ I PERFORM BACK MOVE 'z' TO A READ I KEY A PERFORM BACK
+DISPLAY 'no start' MOVE 9 TO K START I KEY = K PERFORM NEXT-ONE PERFORM BACK PERFORM BACK
+MOVE 9 TO K START I KEY = K DELETE I MOVE 2 TO K DELETE I MOVE 9 TO K START I KEY = K PERFORM BACK
+DISPLAY 'unlock' UNLOCK I DISPLAY S CLOSE I UNLOCK I RECORDS DISPLAY S
+STOP RUN.
+BACK. READ I PREVIOUS WITH NO LOCK AT END DISPLAY S ' end' NOT AT END DISPLAY S ' ' R END-READ.
+NEXT-ONE. READ I NEXT RETRY 2 TIMES AT END DISPLAY S ' end' NOT AT END DISPLAY S ' ' R END-READ.";
+
+/// Back from where it is, also after the end, and after a READ or START which finds
+/// nothing. The phrases for locks do nothing. All as cobc 3.2 shows it.
+#[test]
+fn reading_backwards() {
+    let expected = "opened\n10 end\n00 1a\nstart\n00 3b\n00 2b\n00 3b\n\
+        alternate\n00 2b\n00 3b\n00 2b\n00 1a\n10 end\n00 1a\nend\n10 end\n00 5c\n00 3b\n\
+        no key\n00 2b\n10 end\nno start\n00 2b\n00 1a\n00 1a\nunlock\n00\n00\n";
+    assert_eq!(shown_in_file("back", BACK), expected);
+}
+
+/// A READ by a number which is not there goes on from it, except after the end or with zero.
+#[test]
+fn relative_numbers_without_records() {
+    let source = "IDENTIFICATION DIVISION.
+PROGRAM-ID. RelK.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT I ASSIGN TO 'FILE' ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N STATUS S.
+DATA DIVISION.
+FILE SECTION.
+FD I.
+01 R PIC X.
+WORKING-STORAGE SECTION.
+01 S PIC XX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+MAIN SECTION.
+OPEN OUTPUT I MOVE 1 TO N WRITE R FROM 'a' MOVE 2 TO N WRITE R FROM 'b' MOVE 5 TO N WRITE R FROM 'e' CLOSE I OPEN I-O I
+MOVE 3 TO N READ I DISPLAY S PERFORM NEXT-ONE PERFORM NEXT-ONE
+MOVE 1 TO N READ I MOVE 3 TO N START I KEY = N MOVE 3 TO N READ I PERFORM NEXT-ONE
+MOVE 1 TO N READ I MOVE 0 TO N READ I PERFORM NEXT-ONE STOP RUN.
+NEXT-ONE. READ I NEXT AT END DISPLAY S ' end' NOT AT END DISPLAY S ' ' R END-READ.";
+    assert_eq!(shown_in_file("numbers", source), "23\n00 e\n10 end\n00 b\n");
+}
+
+#[test]
+fn what_files_cannot_do() {
+    let refused = |source: &str, dialect: Dialect, why: &str| {
+        let errors = lowered(source, dialect).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    };
+    let relative = BACK
+        .replace("INDEXED", "RELATIVE")
+        .replace("RECORD KEY K\nALTERNATE RECORD KEY A WITH DUPLICATES", "RELATIVE KEY N")
+        .replace("01 S PIC XX.", "01 S PIC XX. 01 N PIC 9.");
+    refused(&relative, Dialect::GnuCobol, "READ PREVIOUS for a relative file");
+    refused(&BACK.replace("DYNAMIC", "RANDOM"), Dialect::GnuCobol, "NEXT and PREVIOUS are not possible with ACCESS MODE RANDOM");
+    refused(&BACK.replace("LOCK MODE MANUAL", "LOCK MODE AUTOMATIC"), Dialect::GnuCobol, "I has LOCK AUTOMATIC, so there can be no phrase for locks");
+}
+
+const EXCEPTIONS: &str = "IDENTIFICATION DIVISION.
+PROGRAM-ID. Main-One.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT My-File ASSIGN TO 'FILE' STATUS S.
+SELECT Other-File ASSIGN TO 'FILE' STATUS S.
+DATA DIVISION.
+FILE SECTION.
+FD My-File.
+01 MR PIC X.
+FD Other-File.
+01 OTR PIC X.
+WORKING-STORAGE SECTION.
+01 S PIC XX.
+01 N PIC 99.
+01 Z PIC 9 VALUE 0.
+01 X PIC XXX.
+PROCEDURE DIVISION.
+MAIN SECTION.
+PERFORM SHOW-IT
+OPEN INPUT My-File PERFORM SHOW-IT
+OPEN OUTPUT Other-File PERFORM SHOW-IT
+COMPUTE N = 1 / Z ON SIZE ERROR CONTINUE END-COMPUTE PERFORM SHOW-IT
+COMPUTE N = 100 ON SIZE ERROR CONTINUE END-COMPUTE PERFORM SHOW-IT
+COMPUTE N = 10 ON SIZE ERROR CONTINUE END-COMPUTE PERFORM SHOW-IT
+STRING 'abcd' DELIMITED BY SIZE INTO X PERFORM SHOW-IT
+CALL 'nowhere' ON EXCEPTION CONTINUE END-CALL PERFORM SHOW-IT
+CLOSE Other-File CLOSE Other-File PERFORM SHOW-IT
+SET LAST EXCEPTION TO OFF PERFORM SHOW-IT
+DISPLAY FUNCTION MODULE-ID '<' FUNCTION MODULE-CALLER-ID '>' FUNCTION LENGTH(FUNCTION MODULE-DATE) ' '
+FUNCTION LENGTH(FUNCTION MODULE-TIME) ' ' FUNCTION LENGTH(FUNCTION MODULE-FORMATTED-DATE)
+CALL 'Inner' STOP RUN.
+SHOW-IT. DISPLAY '[' FUNCTION EXCEPTION-STATUS '] ' FUNCTION EXCEPTION-FILE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. Inner.
+PROCEDURE DIVISION.
+DISPLAY FUNCTION MODULE-ID '<' FUNCTION MODULE-CALLER-ID '>'.
+END PROGRAM Inner.
+END PROGRAM Main-One.";
+
+/// The last exception stays until there is another one, and its file is the last one which
+/// something was done with.
+#[test]
+fn exceptions() {
+    let status = |s: &str, file: &str| format!("[{s:31}] {file}\n");
+    let expected = [
+        status("", "00"),
+        status("EC-I-O-PERMANENT-ERROR", "35My-File"),
+        status("EC-I-O-PERMANENT-ERROR", "00Other-File"),
+        status("EC-SIZE-ZERO-DIVIDE", "00"),
+        status("EC-SIZE-OVERFLOW", "00"),
+        status("EC-SIZE-OVERFLOW", "00"),
+        status("EC-OVERFLOW-STRING", "00"),
+        status("EC-PROGRAM-NOT-FOUND", "00"),
+        status("EC-I-O-LOGIC-ERROR", "42Other-File"),
+        status("", "00"),
+        "Main-One<>000000008 000000006 000000020\nInner<Main-One>\n".into(),
+    ];
+    assert_eq!(shown_in_file("exceptions", EXCEPTIONS), expected.concat());
+    // What cobc does then depends on the statement and on the item.
+    let text = source("01 N PIC 9.", "ADD 9 9 GIVING N DISPLAY N FUNCTION EXCEPTION-STATUS.");
+    let expected = "not supported: the last exception after a number which was too large, without ON SIZE ERROR";
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), expected);
+    for name in ["EXCEPTION-LOCATION", "EXCEPTION-STATEMENT", "MODULE-PATH", "MODULE-SOURCE", "LOCALE-DATE('20260131')"] {
+        let errors = lowered(&source("", &format!("DISPLAY FUNCTION {name}.")), Dialect::GnuCobol).map(|_| ()).unwrap_err();
+        let name = name.split('(').next().unwrap();
+        assert!(errors.iter().all(|e| e.starts_with(&format!("not supported: {name}, as what it gives depends on"))), "{errors:?}");
+    }
+}
+
+/// For other dialects there is nothing which tells what they do.
+#[test]
+fn only_for_gnucobol() {
+    for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
+        let refuses = |text: &str, why: &str| {
+            let errors = lowered(text, dialect).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains(&format!("not supported: {why}"))), "{errors:?}");
+        };
+        for name in ["EXCEPTION-STATUS", "EXCEPTION-FILE", "MODULE-ID", "MODULE-CALLER-ID", "MODULE-DATE", "MODULE-TIME", "MODULE-FORMATTED-DATE"] {
+            refuses(&source("", &format!("DISPLAY FUNCTION {name}.")), &format!("FUNCTION {name}"));
+        }
+        refuses(BACK, "LOCK MODE MANUAL");
+        let plain = BACK.replace(" LOCK MODE MANUAL SHARING ALL", "");
+        for part in ["READ I PREVIOUS", "OPEN I-O I WITH LOCK", "UNLOCK I"] {
+            refuses(&plain, part);
+        }
+    }
+}
+
+/// When the program was compiled is when it starts here.
+#[test]
+fn time_of_the_module() {
+    let now = || cobaltite_runtime::functions::Now { year: 2026, month: 1, day: 4, hour: 8, minute: 0, second: 5, hundredths: 0, offset_minutes: 0 };
+    let text = source("", "DISPLAY FUNCTION MODULE-DATE ' ' FUNCTION MODULE-TIME ' ' FUNCTION MODULE-FORMATTED-DATE.");
+    let mut out = Vec::new();
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+    run_in(&lowered(&text, Dialect::GnuCobol).unwrap(), world).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "20260104 080005 Jan 04 2026 08:00:05\n");
 }

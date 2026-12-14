@@ -8,6 +8,7 @@ use cobaltite_runtime::{Decimal, Elementary, Number, Repr, Zone, MAX_DIGITS};
 
 use crate::environment::all_below;
 use crate::lower::Lowerer;
+use crate::national::display_of;
 use crate::operands::{binary, computes, has_floating, shape, Value};
 use crate::rules::most_digits;
 use crate::statements::{check_move, part, Context};
@@ -107,6 +108,15 @@ impl Lowerer<'_> {
         };
         let text = |function: TextFunction| -> Result<Value> {
             let (mut texts, mut numbers) = (Vec::new(), Vec::new());
+            let takes_national = matches!(
+                function,
+                TextFunction::UpperCase
+                    | TextFunction::LowerCase
+                    | TextFunction::Reverse
+                    | TextFunction::Trim { .. }
+                    | TextFunction::Maximum
+                    | TextFunction::Minimum
+            );
             if function == TextFunction::Character {
                 count(1)?;
                 numbers.push(self.integer(&arguments[0], &name)?);
@@ -116,27 +126,60 @@ impl Lowerer<'_> {
                         Some(every) => {
                             let every = every?;
                             // For the same checks as for one of them.
-                            self.characters_of(Operand::Item(every.place.clone()), a)?;
+                            if !(takes_national && every.place.kind.is_national()) {
+                                self.characters_of(Operand::Item(every.place.clone()), a)?;
+                            }
                             Given::Every(every)
                         }
+                        None if takes_national => Given::One(self.characters_with_national(a)?),
                         None => Given::One(self.characters(a)?),
                     });
                 }
             }
+            let mut usages = texts.iter().map(|t| match t {
+                Given::One(o) => o.is_national(),
+                Given::Every(e) => e.place.kind.is_national(),
+            });
+            let is_national = usages.next().unwrap_or(false);
+            if usages.any(|u| u != is_national) {
+                return error(node, format!("the arguments of {name} have to be all national, or none"));
+            }
+            if matches!(function, TextFunction::ExceptionStatus | TextFunction::ExceptionFile) {
+                self.asks_exceptions.set(true);
+            }
             match function {
                 TextFunction::CurrentDate | TextFunction::WhenCompiled => count(0)?,
+                TextFunction::ExceptionStatus | TextFunction::ExceptionFile | TextFunction::ModuleId | TextFunction::ModuleCaller => count(0)?,
+                TextFunction::ModuleDate | TextFunction::ModuleTime | TextFunction::ModuleFormatted => count(0)?,
                 TextFunction::Concatenate if !texts.is_empty() => {}
                 TextFunction::Substitute { .. } if texts.len() >= 3 && texts.len() % 2 == 1 => {}
                 TextFunction::Substitute { .. } => return error(node, format!("{name} needs a text and then pairs of them")),
                 TextFunction::Maximum | TextFunction::Minimum => {}
                 _ => count(1)?,
             }
-            let part = node.child_named("referenceModifier").map(|m| self.modifier(&m)).transpose()?;
-            Ok(Value::Operand(Operand::Function(Box::new(TextCall { function, arguments: texts, numbers, part }))))
+            let part = self.part_of_result(node, is_national)?;
+            Ok(Value::Operand(Operand::Function(Box::new(TextCall { function, arguments: texts, numbers, part, is_national }))))
         };
         match (name.as_str(), side.as_deref()) {
             ("CURRENT-DATE", None) => return text(TextFunction::CurrentDate),
             ("WHEN-COMPILED", None) => return text(TextFunction::WhenCompiled),
+            // Only known for GnuCOBOL.
+            ("EXCEPTION-STATUS", None) if self.rules.has_gnucobol_statuses => return text(TextFunction::ExceptionStatus),
+            ("EXCEPTION-FILE", None) if self.rules.has_gnucobol_statuses => return text(TextFunction::ExceptionFile),
+            ("EXCEPTION-STATEMENT" | "EXCEPTION-LOCATION", None) => {
+                return error(node, format!("not supported: {name}, as what it gives depends on the options of the compiler"));
+            }
+            ("MODULE-ID", None) if self.rules.has_gnucobol_statuses => return text(TextFunction::ModuleId),
+            ("MODULE-CALLER-ID", None) if self.rules.has_gnucobol_statuses => return text(TextFunction::ModuleCaller),
+            ("MODULE-DATE", None) if self.rules.has_gnucobol_statuses => return text(TextFunction::ModuleDate),
+            ("MODULE-TIME", None) if self.rules.has_gnucobol_statuses => return text(TextFunction::ModuleTime),
+            ("MODULE-FORMATTED-DATE", None) if self.rules.has_gnucobol_statuses => return text(TextFunction::ModuleFormatted),
+            ("MODULE-PATH" | "MODULE-SOURCE", None) => {
+                return error(node, format!("not supported: {name}, as what it gives depends on the computer"));
+            }
+            ("LOCALE-COMPARE" | "LOCALE-DATE" | "LOCALE-TIME" | "LOCALE-TIME-FROM-SECONDS", None) => {
+                return error(node, format!("not supported: {name}, as what it gives depends on the locale of the computer"));
+            }
             ("CHAR", None) => return text(TextFunction::Character),
             ("CONCATENATE" | "CONCAT", None) => return text(TextFunction::Concatenate),
             ("SUBSTITUTE", None) => return text(TextFunction::Substitute { any_case: false }),
@@ -151,6 +194,11 @@ impl Lowerer<'_> {
             }
             ("FORMATTED-DATE" | "FORMATTED-TIME" | "FORMATTED-DATETIME" | "FORMATTED-CURRENT-DATE", None) => {
                 return self.formatted(node, &name, &arguments);
+            }
+            ("NATIONAL-OF" | "DISPLAY-OF", None) => {
+                let call = self.converted(node, &name, &arguments)?;
+                let part = self.part_of_result(node, call.is_national)?;
+                return Ok(Value::Operand(Operand::Function(Box::new(TextCall { part, ..call }))));
             }
             ("UPPER-CASE", None) => return text(TextFunction::UpperCase),
             ("LOWER-CASE", None) => return text(TextFunction::LowerCase),
@@ -194,18 +242,27 @@ impl Lowerer<'_> {
             let mut texts = Vec::new();
             if with_currency {
                 texts.push(Given::One(match arguments.get(1) {
-                    Some(sign) => self.characters(sign)?,
+                    Some(sign) => self.narrow_characters(sign)?,
                     None => self.currency_sign(node)?,
                 }));
             }
             let operand = match name.as_str() {
                 "LENGTH" | "BYTE-LENGTH" => self.operand(&arguments[0])?,
+                _ if name.contains("NUMVAL") => self.narrow_characters(&arguments[0])?,
                 _ => self.characters(&arguments[0])?,
             };
             let form = |integer, decimals| Form { integer, decimals };
             let (function, form) = match name.as_str() {
                 "LENGTH" | "BYTE-LENGTH" => {
-                    return Ok(match self.length(operand, node)? {
+                    if name == "LENGTH" && operand.is_dbcs() {
+                        return error(node, "LENGTH cannot have DBCS characters as its argument");
+                    }
+                    let length = if name == "LENGTH" && operand.is_national() {
+                        self.national_length(operand, node)
+                    } else {
+                        self.length(operand, node)
+                    };
+                    return Ok(match length? {
                         Expression::Number(n) if self.rules.length_digits.is_none() => self.known_length(n),
                         e => Value::Expression(e),
                     });
@@ -417,8 +474,30 @@ impl Lowerer<'_> {
     }
 
     fn text_call(&self, node: &Rc<Tree>, function: TextFunction, arguments: Vec<Given<Operand>>, numbers: Vec<Expression>) -> Result<Value> {
-        let part = node.child_named("referenceModifier").map(|m| self.modifier(&m)).transpose()?;
-        Ok(Value::Operand(Operand::Function(Box::new(TextCall { function, arguments, numbers, part }))))
+        let part = self.part_of_result(node, false)?;
+        Ok(Value::Operand(Operand::Function(Box::new(TextCall { function, arguments, numbers, part, is_national: false }))))
+    }
+
+    fn part_of_result(&self, node: &Rc<Tree>, is_national: bool) -> Result<Option<crate::Part>> {
+        let Some(m) = node.child_named("referenceModifier") else { return Ok(None) };
+        Ok(Some(crate::Part { width: if is_national { 2 } else { 1 }, ..self.modifier(&m)? }))
+    }
+
+    /// An argument of which the characters have to be a number.
+    fn narrow_characters(&self, node: &Rc<Tree>) -> Result<Operand> {
+        let operand = self.characters_with_national(node)?;
+        Ok(if operand.is_national() { display_of(operand) } else { operand })
+    }
+
+    /// In national characters, where one beyond U+FFFF is two.
+    fn national_length(&self, of: Operand, node: &Tree) -> Result<Expression> {
+        Ok(match self.length(of, node)? {
+            Expression::Number(n) => Expression::Number(Decimal::new(n.value / 2, 0)),
+            Expression::Function(call) => {
+                Expression::Function(Box::new(NumberCall { function: NumberFunction::NationalLength, ..*call }))
+            }
+            other => other,
+        })
     }
 
     /// The argument of HEX-OF and BIT-OF, whatever it is.
@@ -501,7 +580,7 @@ impl Lowerer<'_> {
             Ok(Value::Operand(Operand::Item(p))) => {
                 !matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) && !matches!(&*p.kind, Kind::Edited(e) if e.is_numeric)
             }
-            Ok(Value::Operand(Operand::Text(_) | Operand::Function(_))) => true,
+            Ok(Value::Operand(Operand::Text(_) | Operand::National(_) | Operand::Function(_))) => true,
             Ok(Value::Operand(Operand::Figurative(f))) => f != Figurative::Zero,
             _ => false,
         }
@@ -521,10 +600,10 @@ impl Lowerer<'_> {
     }
 
     /// The bytes of something, known now if it always has as many.
-    fn length(&self, of: Operand, node: &Tree) -> Result<Expression> {
+    pub fn length(&self, of: Operand, node: &Tree) -> Result<Expression> {
         let known = match &of {
             Operand::Item(p) if p.part.is_none() && !p.varies() => p.size,
-            Operand::Text(t) => t.len(),
+            Operand::Text(t) | Operand::National(t) => t.len(),
             Operand::Item(_) | Operand::Function(_) => {
                 let form = Form { integer: 9, decimals: 0 };
                 let call = NumberCall { function: NumberFunction::Length, text: Some(of), numbers: Vec::new(), texts: Vec::new(), form };
@@ -593,6 +672,12 @@ impl Lowerer<'_> {
             _ => return unsupported(s),
         };
         let to = self.changed(target)?;
+        if *to.kind == Kind::Dbcs {
+            return error(s, format!("not supported: ACCEPT for {}, which has DBCS characters", to.name));
+        }
+        if to.kind.is_national() && matches!(from, Input::Line | Input::Records) {
+            return self.accept_national(to, from, s);
+        }
         let is_long = to.size > Input::RECORD && !self.rules.accepts_numbers;
         let from = if from == Input::Records && !is_long { Input::Line } else { from };
         match &*to.kind {
@@ -609,6 +694,24 @@ impl Lowerer<'_> {
             kind => check_move(&Operand::Number(Decimal::ZERO, 1), &to.name, kind, target)?,
         }
         self.add(Operation::Accept { to, from }, s);
+        Ok(())
+    }
+
+    /// Only what comes from the console is converted. Anything else would have
+    /// to be in UTF-16, which does not have lines as other files do.
+    fn accept_national(&mut self, to: Place, from: Input, s: &Rc<Tree>) -> Result<()> {
+        // The longest message of the console.
+        const LONGEST: usize = 114;
+        let is_text = matches!(&*to.kind, Kind::National | Kind::RightNational);
+        if from != Input::Line || !is_text || to.size > 2 * LONGEST {
+            let only = format!("only FROM CONSOLE, and for items of category national with up to {LONGEST} characters");
+            return error(s, format!("not supported: ACCEPT for {}, which has national characters: {only}", to.name));
+        }
+        let message = self.temporary("(message)", LONGEST);
+        self.add(Operation::Accept { to: message.clone(), from: Input::Line }, s);
+        // To the left, whatever its description is.
+        let to = Place { kind: Rc::new(Kind::National), ..to };
+        self.add(Operation::Move { from: Operand::Item(message), to: vec![to] }, s);
         Ok(())
     }
 

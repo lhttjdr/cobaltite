@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{move_to, Repr};
+use cobaltite_runtime::{move_to, Fault, Repr};
 use cobaltite_semantics::{self as sem, Category, ItemId, Usage};
 
 use crate::lower::{source_of, zero_or_space, Lowerer};
@@ -27,6 +27,9 @@ impl Lowerer<'_> {
 
     /// The same for an operand which is known already.
     pub fn characters_of(&self, operand: Operand, node: &Tree) -> Result<Operand> {
+        if operand.is_national() || operand.is_dbcs() {
+            return error(node, format!("not supported: {} here, which has national or DBCS characters", text_of(node)));
+        }
         match &operand {
             Operand::Number(..) => error(node, format!("{} has to be in quotes here", text_of(node))),
             Operand::Figurative(Figurative::All(_)) => unsupported(node),
@@ -44,7 +47,7 @@ impl Lowerer<'_> {
     /// The same for INSPECT, which does not look at signs. For GnuCOBOL that is
     /// so only for the item itself: it finds the bytes of others as they are.
     fn inspected(&self, node: &Rc<Tree>) -> Result<Operand> {
-        let operand = self.characters(node)?;
+        let operand = self.characters_with_national(node)?;
         match &operand {
             Operand::Item(Place { name, kind, .. }) if !self.rules.is_limited() && is_signed(kind) => {
                 error(node, format!("not supported: {name} in a phrase of INSPECT, as it has a sign"))
@@ -54,7 +57,7 @@ impl Lowerer<'_> {
     }
 
     fn inspected_item(&self, node: &Rc<Tree>) -> Result<Place> {
-        match self.characters(node)? {
+        match self.characters_with_national(node)? {
             Operand::Item(p) => Ok(p),
             _ => unsupported(node),
         }
@@ -186,8 +189,13 @@ impl Lowerer<'_> {
                 }
             };
             let mut bytes = vec![0; layout.size as usize];
-            if move_to(&kind, &mut bytes, source_of(&value)).is_err() {
-                return error(&item.node, "the value which it gets from INITIALIZE is not a number");
+            if kind.is_national() {
+                self.check_characters(&value, &item.node)?;
+            }
+            match move_to(&kind, &mut bytes, source_of(&value)) {
+                Ok(()) => {}
+                Err(Fault::DbcsSpace) => return error(&item.node, format!("INITIALIZE: {}", Fault::DbcsSpace)),
+                Err(_) => return error(&item.node, "the value which it gets from INITIALIZE is not a number"),
             }
             out.push((0, bytes));
             return Ok(out);
@@ -232,12 +240,12 @@ impl Lowerer<'_> {
                     "INTO" => into = Some(self.changed(&n)?),
                     "POINTER" => pointer = Some(self.integer_item(&n)?),
                     "DELIMITED" if !waiting.is_empty() => {
-                        let delimiter = self.characters(&n)?;
+                        let delimiter = self.characters_with_national(&n)?;
                         items.extend(waiting.drain(..).map(|i| (i, Some(delimiter.clone()))));
                         phrase.clear();
                     }
                     _ => {
-                        waiting.push(self.characters(&n)?);
+                        waiting.push(self.characters_with_national(&n)?);
                         phrase.clear();
                     }
                 },
@@ -245,9 +253,10 @@ impl Lowerer<'_> {
         }
         items.extend(waiting.into_iter().map(|i| (i, None)));
         let Some(into) = into else { return unsupported(s) };
-        if !matches!(&*into.kind, Kind::Text) {
+        if !matches!(&*into.kind, Kind::Text | Kind::National) {
             return error(s, format!("{} cannot be the target of STRING", into.name));
         }
+        self.same_usage(into.kind.is_national(), items.iter().flat_map(|(i, d)| std::iter::once(i).chain(d)), s)?;
         self.add(Operation::String { items, into, pointer }, s);
         Ok(())
     }
@@ -272,7 +281,7 @@ impl Lowerer<'_> {
             };
             match (phrase.as_str(), into.last_mut()) {
                 ("UNSTRING", _) => from = Some(self.place(&n)?),
-                ("DELIMITED", _) => delimiters.push((self.characters(&n)?, std::mem::take(&mut all))),
+                ("DELIMITED", _) => delimiters.push((self.characters_with_national(&n)?, std::mem::take(&mut all))),
                 ("INTO", _) => into.push(Field { to: self.receiver(&n)?, delimiter: None, count: None }),
                 ("DELIMITER", Some(last)) => {
                     last.delimiter = Some(self.receiver(&n)?);
@@ -291,6 +300,14 @@ impl Lowerer<'_> {
         if matches!(&*from.kind, Kind::Number(_) | Kind::Floating(_)) {
             return error(s, format!("{} is a number, which UNSTRING cannot take apart", from.name));
         }
+        if *from.kind == Kind::Dbcs {
+            return error(s, format!("not supported: UNSTRING of {}, which has DBCS characters", from.name));
+        }
+        let is_national = from.kind.is_national();
+        self.same_usage(is_national, delimiters.iter().map(|d| &d.0), s)?;
+        if into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter)).any(|p| p.kind.is_national() != is_national) {
+            return error(s, "either all items and literals of this statement have national characters, or none");
+        }
         self.add(Operation::Unstring { from, delimiters, into, pointer, tally }, s);
         Ok(())
     }
@@ -299,8 +316,11 @@ impl Lowerer<'_> {
     fn receiver(&self, node: &Rc<Tree>) -> Result<Place> {
         let place = self.changed(node)?;
         match &*place.kind {
-            Kind::Edited(_) => error(node, format!("not supported: UNSTRING into the edited {}", place.name)),
-            Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_)) || n.scale < 0 => {
+            Kind::Edited(_) | Kind::NationalEdited(_) => {
+                error(node, format!("not supported: UNSTRING into the edited {}", place.name))
+            }
+            Kind::Dbcs => error(node, format!("not supported: {} here, which has DBCS characters", place.name)),
+            Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_)) || n.scale < 0 => {
                 error(node, format!("{} has to have USAGE DISPLAY here", place.name))
             }
             Kind::Floating(_) => error(node, format!("{} has to have USAGE DISPLAY here", place.name)),
@@ -318,10 +338,13 @@ impl Lowerer<'_> {
                 "identifier" => {}
                 "tallyingPhrase" => {
                     let phrases = self.tallying(&n)?;
+                    self.same_usage(item.kind.is_national(), phrases.iter().flat_map(|p| operands(&p.0)), &n)?;
                     self.add(Operation::Tally { item, phrases }, s);
                 }
                 "replacingPhrase" => {
                     let phrases = self.replacing(&n)?;
+                    let all = phrases.iter().flat_map(|p| operands(&p.0).chain([&p.1]));
+                    self.same_usage(item.kind.is_national(), all, &n)?;
                     self.add(Operation::Replace { item, phrases }, s);
                 }
                 "convertingPhrase" => {
@@ -333,6 +356,8 @@ impl Lowerer<'_> {
                     for l in all {
                         self.location(&l, &mut region)?;
                     }
+                    let all = [&from, &to].into_iter().chain(&region.before).chain(&region.after);
+                    self.same_usage(item.kind.is_national(), all, &n)?;
                     self.add(Operation::Convert { item, from, to, region }, s);
                 }
                 _ => return unsupported(s),
@@ -413,11 +438,19 @@ fn category(item: &sem::DataItem, kind: &Kind) -> &'static str {
     let is_alphabetic = item.picture.as_ref().is_some_and(|p| p.category == Category::Alphabetic);
     match kind {
         Kind::Number(_) | Kind::Floating(_) => "NUMERIC",
-        Kind::Edited(e) if e.is_numeric => "NUMERIC-EDITED",
+        k if k.numeric_editing().is_some() => "NUMERIC-EDITED",
+        Kind::National | Kind::RightNational => "NATIONAL",
+        Kind::NationalEdited(_) => "NATIONAL-EDITED",
+        Kind::Dbcs => "DBCS",
         Kind::Edited(_) => "ALPHANUMERIC-EDITED",
         _ if is_alphabetic => "ALPHABETIC",
         _ => "ALPHANUMERIC",
     }
+}
+
+/// All which a phrase of INSPECT has.
+fn operands(p: &Phrase) -> impl Iterator<Item = &Operand> {
+    p.pattern.iter().chain(&p.region.before).chain(&p.region.after)
 }
 
 fn is_signed(kind: &Kind) -> bool {
@@ -433,10 +466,11 @@ fn same_size(a: &Operand, by: &Operand, node: &Tree) -> Result<()> {
         Operand::Item(p) => match &*p.kind {
             // Without its sign.
             Kind::Number(n) => Some(n.digits as usize),
-            _ => Some(p.size),
+            k => Some(p.size / if k.is_national() { 2 } else { 1 }),
         },
         Operand::Function(_) => None,
         Operand::Text(t) => Some(t.len()),
+        Operand::National(t) => Some(t.len() / 2),
         _ => Some(1),
     };
     match (size(a), size(by)) {

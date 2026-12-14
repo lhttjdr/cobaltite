@@ -44,6 +44,32 @@ pub enum Start {
     Greater,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Direction {
+    Next,
+    Previous,
+}
+
+/// What is read next, seen from the last position.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum State {
+    Opened {
+        /// READ PREVIOUS was told already that there is nothing before.
+        ended: bool,
+    },
+    /// START found the record there, which is not read yet.
+    Found,
+    /// The record there was read, whether it still exists or not.
+    Read,
+    /// There was no more record in this direction.
+    Ended(Direction),
+    /// START found nothing. GnuCOBOL tells the end for READ NEXT then, but READ PREVIOUS gives
+    /// the record at the position, though it is not one before it.
+    NotFound,
+    /// Nothing can be read on.
+    Lost,
+}
+
 const DUPLICATE_FOLLOWS: Status = *b"02";
 const WRONG_LENGTH: Status = *b"04";
 const NOT_FOUND: Status = *b"23";
@@ -83,9 +109,12 @@ struct Open {
     /// How many records a relative file has room for, also where there is none. Only
     /// GnuCOBOL goes by that, see [`KeyedFile::has_room`].
     slots: u64,
-    /// The key which records are read by, and where to go on. `None` if that
-    /// is not known, as after the end.
-    position: Option<(usize, Bound<Vec<u8>>)>,
+    /// The key which records are read by.
+    index: usize,
+    /// The last position for each key, with its number if there can be duplicates. GnuCOBOL
+    /// goes back to it when a READ or START by this key finds nothing.
+    positions: Vec<Option<Vec<u8>>>,
+    state: State,
     /// The record which was read last, for REWRITE and DELETE.
     last_read: Option<Vec<u8>>,
     last_written: Option<Vec<u8>>,
@@ -107,6 +136,20 @@ pub struct KeyedFile {
     rules: FileRules,
     is_optional: bool,
     open: Option<Open>,
+}
+
+impl Open {
+    fn go_to(&mut self, index: usize, position: Vec<u8>, state: State) {
+        (self.index, self.positions[index], self.state) = (index, Some(position), state);
+    }
+
+    /// Whether there is a record at this position.
+    fn has(&self, index: usize, position: &[u8]) -> bool {
+        match index {
+            0 => self.records.contains_key(position),
+            _ => self.others[index - 1].contains_key(position),
+        }
+    }
 }
 
 impl KeyedFile {
@@ -177,7 +220,9 @@ impl KeyedFile {
             others: vec![BTreeMap::new(); self.keys.len().saturating_sub(1)],
             written: 0,
             slots: if self.keys.is_empty() { content.len().div_ceil(8 + self.largest) as u64 } else { 0 },
-            position: Some((0, Bound::Unbounded)),
+            index: 0,
+            positions: vec![None; self.keys.len().max(1)],
+            state: State::Opened { ended: false },
             last_read: None,
             last_written: None,
             is_missing,
@@ -210,6 +255,9 @@ impl KeyedFile {
         }
         if mode == OpenMode::Extend && !self.rules.has_gnucobol_statuses {
             open.last_written = open.records.keys().next_back().cloned();
+        }
+        if self.knows_position() {
+            open.positions[0] = open.records.keys().next().cloned();
         }
         self.open = Some(open);
         if was_missing { WAS_MISSING } else { OK }
@@ -481,24 +529,56 @@ impl KeyedFile {
 
     /// The next record. Gives its length and number as well.
     pub fn read_next(&mut self, area: &mut [u8]) -> (Status, usize, Option<u64>) {
+        self.read_on(area, Direction::Next)
+    }
+
+    /// The next record, or the one before the last one read. After START it is the one which
+    /// that found, in both directions.
+    pub fn read_on(&mut self, area: &mut [u8], direction: Direction) -> (Status, usize, Option<u64>) {
+        let knows_position = self.knows_position();
         let Some(open) = self.open.as_mut().filter(|o| matches!(o.mode, OpenMode::Input | OpenMode::Both)) else {
             return (*b"47", 0, None);
         };
         open.last_read = None;
         open.is_new = false;
-        let Some((index, from)) = open.position.take() else { return (*b"46", 0, None) };
-        let range = (from.clone(), Bound::Unbounded);
-        let found = match index {
-            0 => open.records.range(range).next().map(|(k, _)| (k.clone(), k.clone())),
-            _ => open.others[index - 1].range(range).next().map(|(k, v)| (k.clone(), v.clone())),
+        let (index, state) = (open.index, open.state);
+        let all = Some((Bound::Unbounded, Bound::Unbounded));
+        let upwards = |from: Bound<Vec<u8>>| Some((from, Bound::Unbounded));
+        let downwards = |from: Bound<Vec<u8>>| Some((Bound::Unbounded, from));
+        let range = match (direction, state, open.positions[index].clone()) {
+            (_, State::Lost, _) | (Direction::Previous, State::Opened { ended: true }, _) | (Direction::Next, State::NotFound, _) => return (*b"46", 0, None),
+            (_, State::Ended(d), _) if d == direction => return (*b"46", 0, None),
+            (Direction::Next, State::Opened { .. } | State::Found, Some(k)) => upwards(Bound::Included(k)),
+            (Direction::Next, State::Read, Some(k)) => upwards(Bound::Excluded(k)),
+            (Direction::Next, ..) => all,
+            (_, State::Opened { .. }, _) | (_, State::Found | State::Read, None) => None,
+            (_, State::Found, Some(k)) => downwards(Bound::Included(k)),
+            (_, State::Read, Some(k)) => downwards(Bound::Excluded(k)),
+            (_, State::NotFound, Some(k)) if open.has(index, &k) => downwards(Bound::Included(k)),
+            (_, State::NotFound | State::Ended(_), _) => all,
         };
-        let Some((at, key)) = found else { return (AT_END, 0, None) };
+        let pick = |k: &Vec<u8>, v: &Vec<u8>| (k.clone(), v.clone());
+        let found = range.and_then(|range| match (index, direction) {
+            (0, Direction::Next) => open.records.range(range).next().map(|(k, _)| pick(k, k)),
+            (0, Direction::Previous) => open.records.range(range).next_back().map(|(k, _)| pick(k, k)),
+            (_, Direction::Next) => open.others[index - 1].range(range).next().map(|(k, v)| pick(k, v)),
+            (_, Direction::Previous) => open.others[index - 1].range(range).next_back().map(|(k, v)| pick(k, v)),
+        });
+        let Some((at, key)) = found else {
+            open.state = match state {
+                _ if !knows_position => State::Lost,
+                State::Opened { .. } if direction == Direction::Previous => State::Opened { ended: true },
+                _ => State::Ended(direction),
+            };
+            return (AT_END, 0, None);
+        };
         if self.keys.is_empty() && number_of(&key) > self.last_number {
-            // GnuCOBOL stays there.
-            open.position = self.rules.has_gnucobol_statuses.then_some((index, from));
+            if !self.rules.has_gnucobol_statuses {
+                open.state = State::Lost;
+            }
             return (NUMBER_TOO_LARGE, 0, None);
         }
-        open.position = Some((index, Bound::Excluded(at.clone())));
+        open.go_to(index, at.clone(), State::Read);
         let repeats = index > 0 && !self.rules.has_gnucobol_statuses && {
             let length = at.len() - 8;
             let next = open.others[index - 1].range((Bound::Excluded(at.clone()), Bound::Unbounded)).next();
@@ -516,7 +596,7 @@ impl KeyedFile {
         open.last_read = None;
         if std::mem::take(&mut open.is_new) && open.is_missing && self.rules.has_gnucobol_statuses {
             // Only the first time.
-            open.position = None;
+            open.state = State::Lost;
             return (AT_END, 0, None);
         }
         let value = match self.keys.get(index) {
@@ -524,21 +604,45 @@ impl KeyedFile {
             None => number_key(number.unwrap_or(0)),
         };
         if index == 0 {
-            open.position = open.records.contains_key(&value).then(|| (0, Bound::Excluded(value.clone())));
-            if open.position.is_none() {
+            if !open.records.contains_key(&value) {
+                self.lose_position(0, value);
                 return (NOT_FOUND, 0, None);
             }
+            open.go_to(0, value.clone(), State::Read);
             return self.give(value, area, false);
         }
         let mut found = same(&open.others[index - 1], &value).map(|(k, first)| (k.clone(), first.clone()));
         let (first, repeats) = (found.next(), found.next().is_some() && !self.rules.has_gnucobol_statuses);
         drop(found);
         let Some((at, key)) = first else {
-            open.position = None;
+            self.lose_position(index, value);
             return (NOT_FOUND, 0, None);
         };
-        open.position = Some((index, Bound::Excluded(at)));
+        open.go_to(index, at, State::Read);
         self.give(key, area, repeats)
+    }
+
+    /// Whether the position of an indexed file is still known when there was no record.
+    fn knows_position(&self) -> bool {
+        self.rules.has_gnucobol_statuses && !self.keys.is_empty()
+    }
+
+    /// There is no record with this value of a key.
+    fn lose_position(&mut self, index: usize, value: Vec<u8>) {
+        let knows_position = self.knows_position();
+        let open = self.open.as_mut().expect("is open");
+        match () {
+            // GnuCOBOL goes on as before, but by this key and from its last position.
+            _ if knows_position => open.index = index,
+            // A relative file is where the record would be, but the end stays told, and zero is
+            // no number.
+            _ if self.rules.has_gnucobol_statuses => {
+                if open.state != State::Lost && number_of(&value) > 0 {
+                    open.go_to(0, value, State::Read);
+                }
+            }
+            _ => open.state = State::Lost,
+        }
     }
 
     fn give(&mut self, key: Vec<u8>, area: &mut [u8], repeats: bool) -> (Status, usize, Option<u64>) {
@@ -559,6 +663,7 @@ impl KeyedFile {
     /// bytes of the key compare with those of the area, or the last one for
     /// less.
     pub fn start(&mut self, area: &[u8], index: usize, length: usize, relation: Start, number: Option<u64>) -> Status {
+        let knows_position = self.knows_position();
         let Some(open) = self.open.as_mut().filter(|o| matches!(o.mode, OpenMode::Input | OpenMode::Both)) else {
             return *b"47";
         };
@@ -572,8 +677,16 @@ impl KeyedFile {
             0 => position(&open.records, &value, relation),
             _ => position(&open.others[index - 1], &value, relation),
         };
-        open.position = found.map(|k| (index, Bound::Included(k)));
-        if open.position.is_some() { OK } else { NOT_FOUND }
+        match found {
+            Some(k) => {
+                open.go_to(index, k, State::Found);
+                OK
+            }
+            None => {
+                (open.index, open.state) = (index, if knows_position { State::NotFound } else { State::Lost });
+                NOT_FOUND
+            }
+        }
     }
 
     /// Which record REWRITE and DELETE are for.
@@ -604,7 +717,8 @@ impl KeyedFile {
         let record = &whole.bytes[..];
         let key = match self.current(open, record, number) {
             Ok(key) => key,
-            Err(NOT_FOUND) if self.rules.has_gnucobol_statuses && !self.keys.is_empty() => return OUT_OF_ORDER,
+            Err(NOT_FOUND) if self.knows_position() && self.conflict(open, &record[self.keys[0].place.clone()], record) => return EXISTS,
+            Err(NOT_FOUND) if self.knows_position() => return OUT_OF_ORDER,
             Err(NOT_FOUND) if self.has_room(open, number) => return OK,
             Err(NOT_FOUND) if self.keeps_room() && number.unwrap_or(0) == 0 => return NO_SUCH_NUMBER,
             Err(status) => return status,
@@ -726,6 +840,46 @@ mod tests {
         assert_eq!(std::fs::read(&path).unwrap(), b"a2x3b1y9");
         std::fs::write(&path, b"a2x3a2x4").unwrap();
         assert_eq!(file().open(&path, OpenMode::Input), *b"39");
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// Each key has its own position, which a READ or START that finds nothing goes back to.
+    /// All as cobc 3.2 has it.
+    #[test]
+    fn backwards() {
+        let path = path("backwards");
+        let keys = vec![Key { place: 0..1, duplicates: false }, Key { place: 1..2, duplicates: true }];
+        let rules = FileRules { has_gnucobol_statuses: true, ..FileRules::default() };
+        let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys, 2, rules);
+        f.open(&path, OpenMode::Output);
+        for record in [b"1c", b"3b", b"5b", b"7a"] {
+            assert_eq!(f.write(record, 2, None).0, OK);
+        }
+        f.close();
+        f.open(&path, OpenMode::Both);
+        // `<` and `>` read, the others are for the key with this value, `s` for START.
+        let mut does = |steps: &str| -> String {
+            let one = |step: &str| {
+                let mut area = [*step.as_bytes().last().unwrap(); 2];
+                let status = match step {
+                    ">" => f.read_on(&mut area, Direction::Next).0,
+                    "<" => f.read_on(&mut area, Direction::Previous).0,
+                    _ => {
+                        let index = usize::from(area[0].is_ascii_lowercase());
+                        match step.starts_with('s') {
+                            true => return String::from_utf8(f.start(&area, index, 1, Start::Equal, None).to_vec()).unwrap(),
+                            false => f.read_key(&mut area, index, None).0,
+                        }
+                    }
+                };
+                String::from_utf8(if status == OK { area } else { status }.to_vec()).unwrap()
+            };
+            steps.split(' ').map(one).collect::<Vec<_>>().join(" ")
+        };
+        assert_eq!(does("< < 9 < >"), "10 46 23 46 1c");
+        assert_eq!(does("sb > > 9 >"), "00 3b 5b 23 3b");
+        assert_eq!(does("z > z <"), "23 1c 23 5b");
+        assert_eq!(does("7 > > z > < s9 > < >"), "7a 10 46 23 46 1c 23 46 7a 10");
         std::fs::remove_file(&path).unwrap();
     }
 

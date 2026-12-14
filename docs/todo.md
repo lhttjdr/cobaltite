@@ -8,9 +8,7 @@ Still open:
 - The picture in the desktop application shows the tables, but not the text of each
   statement; the terminal has that. It was not tried in the window.
 - It was only tried on programs written for the tests, on none from practice. These
-  often need something which the interpreter refuses, such as `EXEC CICS`.
-- Cursors and prepared statements are those of one program. Whether another one in the same
-  source can use them has not been looked up for each precompiler.
+  often need something which the interpreter refuses, such as `EXEC DLI`.
 
 ## Versions of dialects
 
@@ -207,15 +205,31 @@ What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. The functions `EXCEPTION-…`, `MODULE-…` and `LOCALE-…`.
+1. `READ PREVIOUS` and `UNLOCK` for Java, which `crates/cobaltite-java` refuses.
 2. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Only other documents can tell.
 
-Of `EXEC SQL`, these are refused: `SQLDA` and `DESCRIBE`, `FETCH` of several rows, and tables
-as host variables. With `--sql hirdb` the `SQLCA` which its preprocessor adds is not there. The
-answers in a [description](input.md#sql) cannot depend on what is in host variables.
-`EXEC CICS` is not executed, so a `COMMAREA` can only be given to a program which has it
-after `USING`.
+Options of the compiler in the source, after `CBL` or `PROCESS`, are not looked at: `NSYMBOL(DBCS)` for `PIC N`,
+but also `TRUNC` and others which change what a program does.
+
+National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
+`PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
+
+Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE`, which need pointers;
+`DESCRIBE INPUT`, labels, and the `SQLDA` of Oracle and HiRDB; `MERGE` with tables; `ASSOCIATE
+LOCATORS` and `ALLOCATE CURSOR`; and opening a cursor with host variables which another program
+declares. `DESCRIBE` does not set `SQLDATA`, and `SQLERRD(1)` and `SQLERRD(2)` are never set.
+The answers in a [description](input.md#sql) cannot depend on what is in host variables.
+
+Of `EXEC CICS`, [cics.md](cics.md#commands) has what is refused: above all whatever needs pointers, channels
+and containers, and files which are not key-sequenced. A task which `START` starts is not executed.
+
+Of the [XML and JSON statements](compatibility.md#xml-and-json), national items are missing, and for IBM
+`SUPPRESS EVERY … CONTENT`, which the grammar does not have. For documents which are not well formed, the
+codes of IBM are missing, which are in the manual of z/OS XML System Services. With Micro Focus nothing of it is executed.
+Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
+size of files: it can write to its temporary file without end.
+
 
 These [options in the source](compatibility.md#options-in-the-source) change what a program does and are refused:
 

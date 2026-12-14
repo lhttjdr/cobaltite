@@ -900,7 +900,7 @@ fn is_whole_table(name: &Rc<Tree>) -> bool {
 /// `None` for what we do not know enough about.
 fn kind(item: &DataItem) -> Option<Kind> {
     if item.is_group() {
-        return Some(Kind::Group);
+        return Some(if item.national_group { Kind::National } else { Kind::Group });
     }
     if item.incomplete || item.level == 66 {
         return None;
@@ -948,6 +948,9 @@ fn kind(item: &DataItem) -> Option<Kind> {
 /// How many characters an item has; of a table, one occurrence.
 fn length(p: &Program, i: ItemId, kind: &Kind) -> Option<u64> {
     let item = &p.items[i];
+    if item.is_group() && item.national_group {
+        return item.layout.map(|l| l.size / 2).filter(|_| !item.children.iter().any(|&c| varies(p, c)));
+    }
     if *kind == Kind::National || item.usage == Usage::National && !item.is_group() {
         return item.picture.as_ref().map(|p| p.positions as u64);
     }

@@ -497,6 +497,17 @@ fn what_is_refused() {
     refused(source("T", floats, "COMPUTE D = D ** 0.5."), "an exponent which is not an integer literal from 1 to 100");
     let cd = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nCOMMUNICATION SECTION.\nCD O FOR OUTPUT STATUS KEY IS S.\nPROCEDURE DIVISION.\nPURGE O.";
     refused(cd.into(), "the communication module, which O is for");
+    refused(source("T", "01 X PIC X.", "DISPLAY FUNCTION EXCEPTION-STATUS."), "a function for exceptions");
+    refused(source("T", "01 X PIC X.", "DISPLAY FUNCTION MODULE-ID."), "a function for the program itself");
+    let file = |statement: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+            SELECT F ASSIGN TO 'f' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+            FD F.\n01 R. 02 K PIC X.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\nOPEN INPUT F {statement} CLOSE F STOP RUN.\n"
+        )
+    };
+    refused(file("READ F PREVIOUS END-READ"), "READ F PREVIOUS END-READ");
+    refused(file("UNLOCK F"), "UNLOCK F");
 }
 
 /// Java has the rules for files and for SORT only as one of the compilers does.
@@ -536,6 +547,16 @@ fn names_for_devices() {
     ] {
         let errors = translated_together(&[source("T", names, procedure)], Dialect::Ibm).map(|_| ()).unwrap_err();
         assert!(errors[0].contains(why), "{errors:?}");
+    }
+}
+
+#[test]
+fn xml_and_json() {
+    let data = "01 A.\n 05 X PIC X(3).\n01 D PIC X(80).";
+    let parse = "M. XML PARSE D PROCESSING PROCEDURE P. STOP RUN.\nP. CONTINUE.";
+    for (procedure, dialect) in [("XML GENERATE D FROM A.", Dialect::GnuCobol), ("JSON GENERATE D FROM A.", Dialect::Ibm), ("JSON PARSE D INTO A.", Dialect::Ibm), (parse, Dialect::Ibm)] {
+        let errors = translated_together(&[source("T", data, procedure)], dialect).map(|_| ()).unwrap_err();
+        assert!(errors[0].contains("not supported in Java: the statements for XML and JSON"), "{errors:?}");
     }
 }
 
