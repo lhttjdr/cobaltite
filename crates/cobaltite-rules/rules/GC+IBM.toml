@@ -14,8 +14,10 @@ assigned-name = "after-last-hyphen"
 [names]
 assign-to-items = false
 
+# Where a table has occurrences of different lengths, or the record has REDEFINES, cobc
+# does not find the items, so programs with these are not executed.
 [storage]
-after-variable-table = "moves"
+after-variable-table = "moves-as-gnucobol"
 
 [storage.binary]
 signed = { 4 = 2, 9 = 4, 18 = 8 }

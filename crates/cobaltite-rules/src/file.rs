@@ -294,7 +294,7 @@ fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String> {
         "name" => rules.name = text(v)?,
         "syntax" => put!(rules.syntax, text),
         "storage.placing" => put!(s.placing, |v| choice(v, &[("slack-before-group", Placing::SlackBeforeGroup), ("slack-in-group", Placing::SlackInGroup)])),
-        "storage.after-variable-table" => put!(s.after_variable_table, |v| choice(v, &[("moves", AfterTable::Moves), ("stays", AfterTable::Stays)])),
+        "storage.after-variable-table" => put!(s.after_variable_table, |v| choice(v, &AFTER_TABLE)),
         "storage.picture-from-value" => put!(s.picture_from_value, yes_or_no),
         "storage.address" => put!(s.address, bytes),
         "storage.index" => put!(s.index, bytes),
@@ -391,6 +391,9 @@ fn yes_or_no(v: &Value) -> Result<bool, String> {
 fn bytes(v: &Value) -> Result<u64, String> {
     v.as_integer().and_then(|n| u64::try_from(n).ok()).filter(|n| (1..=1024).contains(n)).ok_or_else(|| "must be a number of bytes".into())
 }
+
+pub(crate) const AFTER_TABLE: [(&str, AfterTable); 3] =
+    [("moves", AfterTable::Moves), ("moves-as-gnucobol", AfterTable::MovesAsGnuCobol), ("stays", AfterTable::Stays)];
 
 pub(crate) fn choice<T: Copy>(v: &Value, all: &[(&str, T)]) -> Result<T, String> {
     let found = v.as_str().and_then(|t| all.iter().find(|(n, _)| *n == t));

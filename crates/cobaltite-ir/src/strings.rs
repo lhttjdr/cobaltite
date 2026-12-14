@@ -93,7 +93,7 @@ impl Lowerer<'_> {
             }
         }
         for t in targets {
-            let place = self.target(&t)?;
+            let place = self.initialized(&t)?;
             if place.part.is_some() && replacing.is_none() {
                 self.add(Operation::Move { from: Operand::Figurative(Figurative::Space), to: vec![place] }, s);
                 continue;
@@ -429,7 +429,7 @@ fn is_signed(kind: &Kind) -> bool {
 fn same_size(a: &Operand, by: &Operand, node: &Tree) -> Result<()> {
     let size = |o: &Operand| match o {
         // Otherwise it is known when the program runs.
-        Operand::Item(p) if p.part.is_some() || p.cut.is_some() => None,
+        Operand::Item(p) if p.part.is_some() || p.varies() => None,
         Operand::Item(p) => match &*p.kind {
             // Without its sign.
             Kind::Number(n) => Some(n.digits as usize),

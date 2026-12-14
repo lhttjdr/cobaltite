@@ -23,7 +23,11 @@ fn file(output: &str, extends: &[String]) -> String {
 /// from outside of the program.
 const NOT_MEASURED: &str = "\n# Not measured:\n#   run.comp-5\n#   run.screens\n#   run.environment\n#   run.communication\n\n";
 
+/// With -std=default nothing can follow a table with OCCURS DEPENDING ON.
+const DOES_NOT_COMPILE: &str = "#   storage.after-variable-table\n";
+
 fn is_all_the_same(file: &str) -> bool {
+    let file = file.replace(DOES_NOT_COMPILE, "");
     // Nothing else is missing.
     // Those which are measured need no values of their own.
     file.matches("\n[").count() == 1 && file.contains("\n[evidence]") && file.contains(NOT_MEASURED)
@@ -35,6 +39,7 @@ fn agrees_with_the_built_in_rules() {
         let names: Vec<String> = built_in.iter().map(|n| n.to_string()).collect();
         let text = file(output, &names);
         assert!(is_all_the_same(&text), "{name}: {text}");
+        assert_eq!(text.contains(DOES_NOT_COMPILE), name == "default", "{text}");
 
         // From any others, the new file makes all what was measured.
         for base in ["IBM", "HITACHI"] {

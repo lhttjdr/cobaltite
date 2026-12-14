@@ -199,15 +199,14 @@ impl Lowerer<'_> {
         let Some(assigned) = assigned else { return error(select, format!("{name} is not assigned to anything")) };
         let mut records = file.records.iter().map(|&r| self.record(r, &file.name_node)).collect::<Result<Vec<_>>>()?;
         records.extend(instead);
-        let shortest = |p: &Place| p.size - p.cut.as_ref().map_or(0, |c| (c.max - c.min) as usize * c.stride);
-        let shortest = records.iter().map(shortest).min().unwrap_or(0);
+        let shortest = records.iter().map(Place::shortest).min().unwrap_or(0);
         let mut smallest = shortest;
         let largest = records.iter().map(|p| p.size).max().unwrap_or(0);
         let Some(record) = records.into_iter().next() else {
             return error(description, format!("{name} has no records"));
         };
         let kind = Rc::new(Kind::Text);
-        let mut record = Place { name: name.clone(), size: largest, kind, cut: None, item: None, ..record };
+        let mut record = Place { name: name.clone(), size: largest, kind, cut: None, slides: None, item: None, ..record };
         // Each has its own length if the records say so, or a clause does.
         let (mut varies, mut says_fixed, mut length) = (smallest != largest, false, None);
         let (mut says_varying, mut is_varying, mut fixed_by_clause) = (false, false, false);
@@ -359,7 +358,7 @@ impl Lowerer<'_> {
     /// Where an item is in a record, if it is always at the same place in it.
     pub fn within(&self, item: &Place, record: &Place) -> Option<std::ops::Range<usize>> {
         let start = item.address.checked_sub(record.address).filter(|_| item.area == record.area)?;
-        let is_fixed = item.subscripts.is_empty() && item.part.is_none() && item.cut.is_none();
+        let is_fixed = item.subscripts.is_empty() && item.part.is_none() && !item.varies();
         (is_fixed && start + item.size <= record.size).then_some(start..start + item.size)
     }
 
@@ -577,7 +576,7 @@ impl Lowerer<'_> {
                 // Only what was read.
                 (_, Some(File { record, length_read: Some(length), .. })) => {
                     let (count, max) = (Expression::Item(length.clone()), record.size as u64);
-                    Place { cut: Some(Box::new(Cut { count, max, min: 0, stride: 1, is_inside: false })), ..record.clone() }
+                    Place { cut: Some(Box::new(Cut { count, max, min: 0, stride: 1, is_inside: false, within: Vec::new() })), ..record.clone() }
                 }
                 // What was read can be more than is described.
                 (&[one], Some(f)) if self.around(program).is_some_and(|(_, l)| {

@@ -41,6 +41,13 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
     for f in p.files.iter().filter(|f| f.is_optional) {
         out.push(Error { position: position(&program.node), text: format!("not supported in Java: the OPTIONAL file {}", f.name) });
     }
+    for place in crate::data::places(p).into_iter().filter(|p| p.slides.is_some()) {
+        let what = format!("{}, as its place or length depends on an OCCURS DEPENDING ON which is not at the end", place.name);
+        let error = Error { position: position(&program.node), text: format!("not supported in Java: {what}") };
+        if !out.contains(&error) {
+            out.push(error);
+        }
+    }
     let mut add = |position: &Position, what: &str, key: &str, value: &str| {
         let error = Error { position: position.clone(), text: format!("not supported in Java: {}", by_rule(what, key, value)) };
         if !out.contains(&error) {

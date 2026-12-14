@@ -22,7 +22,7 @@ use std::io::{self, BufRead, Write};
 use std::ops::Range;
 
 use cobaltite_ir::{
-    Area, Argument, Block, BlockId, Condition, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, Precision, ProcedureId,
+    Area, Argument, Block, BlockId, Condition, Cut, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, Precision, ProcedureId,
     Program, Rules, Store, LAST_SWITCH,
 };
 use cobaltite_runtime::functions::Now;
@@ -858,22 +858,24 @@ impl<'a> Machine<'a> {
     fn range(&self, place: &Place) -> Result1<Range<usize>> {
         let (start, end) = self.area_of(place.area)?;
         let mut address = start + place.address;
-        for s in &place.subscripts {
+        for (i, s) in place.subscripts.iter().enumerate() {
             let n = self.evaluate(&s.value)?.to_integer();
             let Some(n) = n.filter(|&n| n >= 1 && n <= s.max as i128) else {
                 let n = n.map_or("not an integer".to_string(), |n| n.to_string());
                 return Err(Problem::Text(format!("a subscript of {} is {n}, and has to be from 1 to {}", place.name, s.max)));
             };
             address += (n as usize - 1) * s.stride;
+            if let Some(stride) = place.slides.as_ref().map(|s| &s.strides[i]).filter(|s| !s.is_empty()) {
+                address -= (n as usize - 1) * self.left_out(stride, &place.name)?;
+            }
         }
         let mut size = place.size;
         if let Some(cut) = &place.cut {
-            let n = self.evaluate(&cut.count)?.to_integer().unwrap_or(-1);
-            let Some(missing) = (cut.max as i128).checked_sub(n).filter(|m| (0..=cut.max as i128).contains(m)) else {
-                let text = format!("the number of occurrences in {} is {n}, and has to be from 0 to {}", place.name, cut.max);
-                return Err(Problem::Text(text));
-            };
-            size -= missing as usize * cut.stride;
+            size -= self.left_out(std::slice::from_ref(cut), &place.name)?;
+        }
+        if let Some(slides) = &place.slides {
+            address -= self.left_out(&slides.before, &place.name)?;
+            size -= self.left_out(&slides.size, &place.name)?;
         }
         if let Some(part) = &place.part {
             let range = self.part(part, size, &place.name)?;
@@ -890,6 +892,20 @@ impl<'a> Machine<'a> {
             return Err(Problem::Text(text));
         }
         Ok(address..address + size)
+    }
+
+    /// The bytes which are not there, as the tables have fewer occurrences than they can have.
+    fn left_out(&self, cuts: &[Cut], name: &str) -> Result1<usize> {
+        let mut all = 0;
+        for cut in cuts {
+            let n = self.evaluate(&cut.count)?.to_integer().unwrap_or(-1);
+            if !(0..=cut.max as i128).contains(&n) {
+                let text = format!("the number of occurrences in {name} is {n}, and has to be from 0 to {}", cut.max);
+                return Err(Problem::Text(text));
+            }
+            all += cut.max as usize * cut.stride - n as usize * (cut.stride - self.left_out(&cut.within, name)?);
+        }
+        Ok(all)
     }
 
     /// What reference modification takes of `all` bytes.

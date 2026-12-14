@@ -340,7 +340,7 @@ impl Lowerer<'_> {
                     has_final = parts(&c).iter().any(|p| matches!(p, Part::Word(w) if w == "FINAL"));
                     for n in nodes(&c) {
                         let place = self.place(&n)?;
-                        if place.cut.is_some() || !place.subscripts.is_empty() {
+                        if place.varies() || !place.subscripts.is_empty() {
                             return unsupported(&n);
                         }
                         // Any other character is a control break.
@@ -772,7 +772,7 @@ impl Lowerer<'_> {
         };
         // It gets its address with the line.
         let (kind, name) = (Rc::new(kind), "(item of a report)".to_string());
-        let to = Place { name, area: Area::Own, address: 0, size, kind, subscripts: Vec::new(), cut: None, part: None, item: None };
+        let to = Place { name, area: Area::Own, address: 0, size, kind, subscripts: Vec::new(), cut: None, slides: None, part: None, item: None };
         Ok(Some((start, Field { from, to, once, node: entry.clone() })))
     }
 

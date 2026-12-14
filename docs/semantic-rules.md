@@ -477,6 +477,8 @@ The programs from `PROBE13` on are for `run`, with one rule each:
   `cobaltite run` refuses to execute programs with it.
 - `PROBE56`, for `debug-item`, needs the switch for debugging when it is executed: `COB_SET_DEBUG=1`
   for GnuCOBOL, the run-time option `DEBUG` for IBM. Otherwise it displays `NOT MEASURED`.
+- `PROBE59` is for `after-variable-table` in `storage`, and does not compile where nothing can
+  follow a table with `OCCURS DEPENDING ON`. Then the rule is not measured.
 - `PROBE58`, for `debug-subjects`, does not compile where `USE FOR DEBUGGING` is only for
   procedures. Put `RULE run.debug-subjects procedures` into `out.txt` then.
 - For `max-digits`, only 18, 31 and 38 are tried.

@@ -149,6 +149,9 @@ const PROGRAMS: &[(&str, &str)] = &[
     (COUNTED, "MOVE 5 TO N. MOVE 'a' TO G(1:1). DISPLAY 'NO'."),
     (SHORT, "INITIALIZE G. MOVE 4 TO N. DISPLAY G. DISPLAY G(1:I). DISPLAY 'NO'."),
     ("01 I PIC 9 VALUE 3.\n01 X PIC X(8) VALUE 'abcdefgh'.", "MOVE ZEROS TO X(2:I). DISPLAY X. MOVE ALL 'xyz' TO X(I:). DISPLAY X. MOVE HIGH-VALUES TO X(I:1). IF X(3:1) = HIGH-VALUE DISPLAY 'HIGH'."),
+    // Something is after the group, so that it only gets as much as there was.
+    ("01 V.\n 05 VG.\n  10 K PIC 9 VALUE 2.\n  10 F PIC X OCCURS 1 TO 4 DEPENDING ON K VALUE 'f'.\n 05 VE PIC X(3) VALUE 'end'.",
+     "MOVE '4ABCDE' TO VG DISPLAY VG. MOVE '1x' TO VG DISPLAY VG F(1). MOVE 3 TO K DISPLAY VG."),
     (ORDER, "MOVE 6 TO LINE-COUNT. MOVE 'A' TO LINES-OF. DISPLAY 'NO'."),
     // MOVE and editing.
     (N, "MOVE 42 TO N MOVE N TO X DISPLAY X '|'. MOVE 'ABCDEFG' TO X DISPLAY X. MOVE '12' TO N DISPLAY N. MOVE '123' TO X MOVE X TO N
@@ -429,6 +432,10 @@ fn what_is_refused() {
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";
     refused(table, "IF G = ZERO DISPLAY N.", "comparing a constant with a text of unknown length");
     refused(&table.replace("N PIC 9", "N PIC S9"), "DISPLAY G.", "whose length depends on an item with a sign");
+    let after = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n 05 E PIC X(3).";
+    for statement in ["DISPLAY G.", "MOVE 'a' TO G.", "DISPLAY E.", "MOVE 'a' TO E."] {
+        refused(after, statement, "as its place or length depends on an OCCURS DEPENDING ON which is not at the end");
+    }
     refused("01 X PIC X(5) EXTERNAL.", "DISPLAY X.", "not supported in Java: EXTERNAL data");
     refused("01 T.\n 05 E PIC X OCCURS 3.", "SORT E ASCENDING.", "not supported in Java: SORT");
     let environment = |clauses: &str, data: &str| {

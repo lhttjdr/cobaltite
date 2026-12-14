@@ -7,7 +7,7 @@
 //!
 //! The programs from PROBE13 on each try out how programs are executed, for one
 //! rule in `run`. PROBE32 reads a line of input, and those after it make files in the
-//! folder where they are executed. Those with other names, such as MV0603, tell by
+//! folder where they are executed. PROBE59 is for a rule in `storage`. Those with other names, such as MV0603, tell by
 //! whether they can be compiled if the compiler accepts something.
 
 use std::collections::BTreeMap;
@@ -15,12 +15,13 @@ use std::fmt::Write;
 
 use toml_edit::Value;
 
+use crate::file::choice;
 use crate::run::Run;
 use crate::{Alignment, ItemKind, Rules, Sizes, FORMAT};
 
 /// These display `RULE`, the key and its value; or else `other`, if it is neither of
 /// those which we know.
-const RUN_PROGRAMS: [(&str, &str); 46] = [
+const RUN_PROGRAMS: [(&str, &str); 47] = [
     ("PROBE13", include_str!("../probe/PROBE13.cbl")),
     ("PROBE14", include_str!("../probe/PROBE14.cbl")),
     ("PROBE15", include_str!("../probe/PROBE15.cbl")),
@@ -67,9 +68,13 @@ const RUN_PROGRAMS: [(&str, &str); 46] = [
     ("PROBE56", include_str!("../probe/PROBE56.cbl")),
     ("PROBE57", include_str!("../probe/PROBE57.cbl")),
     ("PROBE58", include_str!("../probe/PROBE58.cbl")),
+    ("PROBE59", include_str!("../probe/PROBE59.cbl")),
 ];
 
-/// The rules which these find, and what it means if a program says `started` and
+/// What PROBE59 finds. It does not compile if nothing can follow such a table.
+const AFTER_TABLE: &str = "storage.after-variable-table";
+
+/// The rules in `run` which these find, and what it means if a program says `started` and
 /// nothing after that, as it was ended by an error.
 const RUN_RULES: [(&str, Option<&str>); 44] = [
     ("arithmetic", None),
@@ -285,7 +290,7 @@ fn program(name: &str, items: &[Item]) -> String {
 /// or characters.
 type Measured = BTreeMap<String, BTreeMap<u64, u64>>;
 
-/// What they displayed for the rules in `run`, by key.
+/// What they displayed for the rules in `run`, by key, and for [`AFTER_TABLE`].
 type Executed = BTreeMap<String, Vec<String>>;
 
 /// Whether what each [`Question`] is about was accepted, by rule.
@@ -302,6 +307,10 @@ fn read(output: &str) -> Result<(Measured, Executed, Accepted), String> {
         if let Some(key) = words.first().and_then(|w| w.strip_prefix("run.")) {
             let value = words.get(1).filter(|_| RUN_RULES.iter().any(|r| r.0 == key)).ok_or_else(wrong)?;
             run.entry(key.to_string()).or_default().push(value.to_string());
+            continue;
+        }
+        if words.first() == Some(&AFTER_TABLE) {
+            run.entry(AFTER_TABLE.into()).or_default().push(words.get(1).ok_or_else(wrong)?.to_string());
             continue;
         }
         if let Some(rule) = words.first().and_then(|w| questions.get(*w)) {
@@ -464,6 +473,25 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
             }
             _ => missing.push(full),
         }
+    }
+
+    match executed.get(AFTER_TABLE) {
+        Some(displayed) => {
+            let value = run_value(AFTER_TABLE, None, displayed)?;
+            let found = value.as_ref().map(|v| choice(v, &crate::file::AFTER_TABLE)).transpose().map_err(|e| format!("{AFTER_TABLE} {e}"))?;
+            let is_same = found == s.after_variable_table;
+            // There is no evidence for what has no value.
+            match (found, is_same) {
+                (None, _) => {}
+                (_, true) => same.push(AFTER_TABLE.into()),
+                (_, false) => changed.push(AFTER_TABLE.into()),
+            }
+            if !is_same {
+                let value = value.map_or("\"unknown\"".into(), |v| v.to_string().trim().to_string());
+                sections.entry("storage".into()).or_default().push(format!("after-variable-table = {value}"));
+            }
+        }
+        None => missing.push(AFTER_TABLE.into()),
     }
 
     // Those for which there is no program are never measured.

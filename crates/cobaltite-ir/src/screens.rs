@@ -358,7 +358,7 @@ impl<'a> Lowerer<'a> {
         let Some(item) = place.item.filter(|&i| place.part.is_none() && !is_block && owner.program.items[i].is_group()) else {
             return Ok(vec![(0, place.clone())]);
         };
-        if place.cut.is_some() {
+        if !place.has_fixed_length() {
             return error(node, format!("not supported: {} on the screen, as it has an OCCURS DEPENDING ON", place.name));
         }
         let mut out = Vec::new();
@@ -432,7 +432,7 @@ impl<'a> Lowerer<'a> {
                     Kind::Text => p.size,
                     _ => 0,
                 };
-                if matches!(digits, 4 | 6) && p.cut.is_none() && p.part.is_none() { Ok(Corner::Packed(p)) } else { wrong() }
+                if matches!(digits, 4 | 6) && !p.varies() && p.part.is_none() { Ok(Corner::Packed(p)) } else { wrong() }
             }
             _ => wrong(),
         }
@@ -568,7 +568,7 @@ impl<'a> Lowerer<'a> {
             true => self.typed_screen(&target)?,
             false => {
                 let place = self.changed(&target)?;
-                let is_block = is_block || place.cut.is_some();
+                let is_block = is_block || !place.has_fixed_length();
                 let fields = self.fields_of(&place, &target, is_block)?;
                 // The next one follows by itself, but only AUTO ends the statement.
                 let (last, mut out) = (fields.len() - 1, Vec::new());

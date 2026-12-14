@@ -16,10 +16,15 @@ pub(crate) type Outer<'a> = Option<Rc<Lowerer<'a>>>;
 /// A place in a program, as the one sees it which is so many programs further
 /// in. EXTERNAL records are the same there. The subscripts are not changed.
 fn seen_from(mut place: Place, inside: usize) -> Place {
-    if let Some(cut) = &mut place.cut {
+    fn counts(cut: &mut Cut, inside: usize) {
         if let Expression::Item(count) = &cut.count {
             cut.count = Expression::Item(seen_from(count.clone(), inside));
         }
+        cut.within.iter_mut().for_each(|c| counts(c, inside));
+    }
+    place.cut.iter_mut().for_each(|c| counts(c, inside));
+    if let Some(s) = &mut place.slides {
+        s.before.iter_mut().chain(s.strides.iter_mut().flatten()).chain(&mut s.size).for_each(|c| counts(c, inside));
     }
     place.area = match place.area {
         Area::Own => Area::Outer(inside),

@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::AfterTable;
 use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr, MAX_DIGITS};
 use cobaltite_semantics::{Definition, ProgramId, Target};
 
@@ -117,6 +118,9 @@ impl Lowerer<'_> {
         let subscripts = name.subscripts.iter().map(first).collect::<Result<_>>()?;
         let mut place = self.place_with(name, subscripts)?;
         let Some(item) = place.item else { return unsupported(&node) };
+        if place.slides.is_some() {
+            return error(&node, format!("not supported: the subscript ALL for {}, whose place depends on an OCCURS DEPENDING ON", place.name));
+        }
         let mut is_all = all.iter();
         place.subscripts.retain(|_| !is_all.next().expect("there are as many"));
         // The item can be that of a program around this one.
@@ -134,8 +138,68 @@ impl Lowerer<'_> {
     }
 
     /// What is changed by a statement. A group which has the number of its
-    /// occurrences in it gets all it has room for.
+    /// occurrences in it gets all it has room for, unless something is after it.
     pub fn target(&self, node: &Rc<Tree>) -> Result<Place> {
+        let mut place = self.changeable(node)?;
+        if self.after_table() == Some(AfterTable::MovesAsGnuCobol) {
+            return Ok(place);
+        }
+        if place.cut.as_ref().is_some_and(|c| c.is_inside) && !self.is_followed(&place) {
+            place.cut = None;
+        }
+        if let Some(slides) = &mut place.slides {
+            let mut inside = Vec::new();
+            slides.size.iter().for_each(|c| c.are_inside(&mut inside));
+            if inside.contains(&true) && !self.is_followed(&place) {
+                if inside.contains(&false) {
+                    let text = format!("not supported: changing {}, as only some of the numbers of occurrences are in it", place.name);
+                    return error(node, text);
+                }
+                place.slides.iter_mut().for_each(|s| s.size.clear());
+            }
+        }
+        Ok(place)
+    }
+
+    /// What INITIALIZE changes: all that a group with the number of its
+    /// occurrences in it has room for.
+    pub fn initialized(&self, node: &Rc<Tree>) -> Result<Place> {
+        let mut place = self.changeable(node)?;
+        let name = &place.name;
+        match &place.slides {
+            // The manual does not allow it.
+            Some(_) if self.after_table() == Some(AfterTable::Moves) => {
+                return error(node, format!("INITIALIZE cannot be used for {name}, whose place or length depends on an OCCURS DEPENDING ON"));
+            }
+            Some(s) if !s.size.is_empty() => {
+                return error(node, format!("not supported: INITIALIZE of {name}, as there is something after an OCCURS DEPENDING ON in it"));
+            }
+            _ => {}
+        }
+        if place.cut.as_ref().is_some_and(|c| c.is_inside) {
+            if self.is_followed(&place) {
+                return error(node, format!("not supported: INITIALIZE of {name}, which has an OCCURS DEPENDING ON, and something after it"));
+            }
+            place.cut = None;
+        }
+        Ok(place)
+    }
+
+    /// Whether something is after an item in its record, which would not stay
+    /// there if the item got all it has room for.
+    fn is_followed(&self, place: &Place) -> bool {
+        let owner = self.owner(place);
+        if matches!(owner.after_table(), None | Some(AfterTable::Stays)) {
+            return false;
+        }
+        let items = &owner.program.items;
+        std::iter::successors(place.item, |&i| items[i].parent).any(|i| {
+            let Some(parent) = items[i].parent else { return false };
+            items[parent].children.iter().skip_while(|&&c| c != i).skip(1).any(|&c| items[c].redefines.is_none())
+        })
+    }
+
+    fn changeable(&self, node: &Rc<Tree>) -> Result<Place> {
         if linage_counter(node).is_some() {
             return error(node, "only WRITE can change LINAGE-COUNTER");
         }
@@ -147,11 +211,7 @@ impl Lowerer<'_> {
                 return error(node, "not supported: changing PAGE-COUNTER, which has no effect with GnuCOBOL");
             }
         }
-        let mut place = self.place(node)?;
-        if place.cut.as_ref().is_some_and(|c| c.is_inside) {
-            place.cut = None;
-        }
-        Ok(place)
+        self.place(node)
     }
 
     /// What is changed by a statement other than MOVE and INITIALIZE.
