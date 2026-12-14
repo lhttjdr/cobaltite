@@ -136,22 +136,19 @@ refused with an error. Still missing, with what is probably needed most first:
 ## The COBOL 85 test suite
 
 `apps/cobaltite-cli/tests/nist.rs` executes the programs of the suite. How to call it
-is at its top, and the results are in the tables next to it, in `tests/nist`. Of 396
-programs 366 come to their end, and 30 are refused.
+is at its top, and the results are in the tables next to it, in `tests/nist`. With `GC` all
+403 programs come to their end. With `IBM` 392 of 396 do, as the 7 programs for the
+communication module are left out.
+
+The other 4 are refused, as they should be: `USE FOR DEBUGGING` is for items in DB201A, for files
+in DB202A and DB203A, and for a `CD` in DB205A. By the manual of IBM it is only for procedures.
+
+With `IBM` no test fails.
 
 With `GC` one test of SM206A (PST-TEST-009) fails, as it does with cobc 3.2: `REPLACING`
 does not see the words of debugging lines there. So do 31 tests of SG102A, SG103A, SG201A
 and SG203A: cobc does not give a segment its initial state again after `ALTER`. And 3 of
 NC204M, as its `ACCEPT` only reads one line for 200 characters.
-
-What programs are refused for most. The numbers are of programs with `IBM`, and many
-have more than one reason:
-
-| Reason | Programs |
-| --- | --- |
-| `USE FOR DEBUGGING` and `DEBUG-ITEM` | 10 |
-| Reports | 4 |
-| Something which no other program has, such as `CODE-SET` or `STOP` with a literal | 10 |
 
 ## Execute more of COBOL
 
