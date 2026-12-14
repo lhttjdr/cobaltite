@@ -436,7 +436,11 @@ impl<'a> Lowerer<'a> {
                 _ => (Area::Own, self.size),
             };
             let Some(layout) = item.layout else {
-                let text = format!("the length of {name} is not known");
+                let picture = item.node.descendant(&["pictureClause", "pictureString"]).map(|p| upper(&p));
+                let text = match picture {
+                    Some(p) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8"),
+                    _ => format!("the length of {name} is not known"),
+                };
                 self.fail(Error { position: position(&item.node), text });
                 continue;
             };
@@ -677,6 +681,11 @@ impl<'a> Lowerer<'a> {
                 Some((*kind).clone())
             }
             Kind::Floating(_) => return error(&clause, "a number needs a numeric VALUE"),
+            Kind::Dbcs => return error(&clause, "not supported: a VALUE for DBCS characters, as their code page is not known"),
+            Kind::National | Kind::RightNational | Kind::NationalEdited(_) => {
+                self.check_characters(&literal, &clause)?;
+                Some(Kind::National)
+            }
             Kind::Number(n) => {
                 let number = match &literal {
                     Operand::Number(n, _) => *n,
@@ -692,7 +701,18 @@ impl<'a> Lowerer<'a> {
         };
         if let Some(kind) = kind {
             match &literal {
-                Operand::Number(..) if kind == Kind::Text => return error(&clause, "only a number can have a numeric VALUE"),
+                Operand::Number(..) if matches!(kind, Kind::Text | Kind::National) => {
+                    return error(&clause, "only a number can have a numeric VALUE");
+                }
+                Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) if kind != Kind::National => {
+                    return error(&clause, "only items with USAGE NATIONAL can have a national literal as their VALUE");
+                }
+                Operand::National(t) if t.len() > bytes.len() => return error(&clause, "the VALUE is longer than the item"),
+                Operand::Text(t) if kind == Kind::National => {
+                    if cobaltite_runtime::national(t).is_ok_and(|t| t.len() > bytes.len()) {
+                        return error(&clause, "the VALUE is longer than the item");
+                    }
+                }
                 Operand::Text(t) if t.len() > bytes.len() => return error(&clause, "the VALUE is longer than the item"),
                 _ => {}
             }
@@ -952,8 +972,22 @@ impl<'a> Lowerer<'a> {
         if let Some((first, last)) = item.renames {
             return if first == last { self.kind_of(first) } else { Ok(Kind::Text) };
         }
+        if item.is_group() && item.national_group {
+            self.needs_national(&format!("{name}, and other national groups"), &item.node)?;
+            // All that is in it has national characters.
+            for &c in item.children.iter().filter(|&&c| self.program.items[c].renames.is_none()) {
+                if self.program.items[c].usage != Usage::National {
+                    return error(&self.program.items[c].node, format!("{name} has GROUP-USAGE NATIONAL, so this has to be national"));
+                }
+                self.kind_of(c)?;
+            }
+            return Ok(Kind::National);
+        }
         if item.is_group() {
             return Ok(Kind::Text);
+        }
+        if matches!(item.usage, Usage::National | Usage::Display1) {
+            return self.national_kind(item);
         }
         if item.usage == Usage::Index {
             return Ok(Kind::Number(self.index()));
@@ -1166,7 +1200,7 @@ impl<'a> Lowerer<'a> {
 pub(crate) fn zero_or_space(kind: &Kind) -> &'static cobaltite_runtime::Figurative {
     match kind {
         Kind::Number(_) | Kind::Floating(_) => &cobaltite_runtime::Figurative::Zero,
-        Kind::Edited(e) if e.is_numeric => &cobaltite_runtime::Figurative::Zero,
+        k if k.numeric_editing().is_some() => &cobaltite_runtime::Figurative::Zero,
         _ => &cobaltite_runtime::Figurative::Space,
     }
 }
@@ -1175,6 +1209,7 @@ pub(crate) fn source_of(operand: &Operand) -> Source<'_> {
     match operand {
         Operand::Item(_) | Operand::Function(_) => unreachable!("not a constant"),
         Operand::Text(t) => Source::Text(t),
+        Operand::National(t) => Source::National(t),
         Operand::Number(n, digits) => Source::Literal(*n, *digits),
         Operand::Figurative(f) => Source::Figurative(f),
     }

@@ -267,6 +267,29 @@ not in the table any more, as `MOVE T (I) TO I` can, this ends the program with 
 Characters are in ASCII, also for IBM. So the order without a `COLLATING SEQUENCE` is that of ASCII,
 and numbers in an `ALPHABET` clause are those of ASCII characters.
 
+National items (`USAGE NATIONAL`, `N"…"`, `NX"…"`, `GROUP-USAGE NATIONAL`) are executed only by the rules
+of IBM, in UTF-16 with the first byte first, as its manuals say. Other characters are taken for UTF-8 when they are
+converted to national ones, and become UTF-8 again: ASCII and literals of a source in UTF-8 are that already.
+So one character can take several bytes of an alphanumeric item, where an EBCDIC code page has one.
+- Text which is not valid UTF-8, and half of a surrogate pair, ends the program with an error, or is refused if it is
+  a literal. On the mainframe there are substitution characters, which depend on the code page.
+- `NATIONAL-OF` and `DISPLAY-OF` have as second argument only 1208, which is UTF-8.
+- `DISPLAY` writes national characters as they are, in UTF-16. Only `UPON CONSOLE` converts them, as in the
+  manuals. `ACCEPT` does so `FROM CONSOLE`, and is refused from other devices.
+- `NSYMBOL(NATIONAL)` is assumed, the default, so `PIC N` without a `USAGE` is national.
+- `HIGH-VALUE` is `NX"FFFF"`. It and `LOW-VALUE` are refused with national characters in a program with a
+  `PROGRAM COLLATING SEQUENCE`. That has no effect on comparing national characters.
+
+Refused are `ORD`, `SUBSTITUTE`, `CONCATENATE`, `STORED-CHAR-LENGTH`, `HEX-TO-CHAR` and `BIT-TO-CHAR` with national characters, national items in `LINE SEQUENTIAL` files and in reports,
+and `STRING`, `UNSTRING` and `INSPECT` with national numbers which have a sign. Of items with
+`USAGE DISPLAY-1` the code page is not known. So they can only be moved to others which are not longer, compared if
+they have the same length, and used in groups, files and `CALL`; `VALUE`, `DISPLAY`, spaces and literals such as
+`G"…"` are refused. Items with `PIC U` are refused too.
+
+For GnuCOBOL all of these are refused: cobc 3.2 warns that its national items are not finished, and puts
+characters of one byte into them in a `MOVE` from other items, but of two bytes from `N"…"`.
+For Micro Focus it is not known what it does.
+
 `DISPLAY` shows signed numbers of IBM as with `DISPSIGN(COMPAT)`, the default of its compiler:
 without a decimal point, and with the sign in the last digit, so that `-12.2` is `12K`. Positive
 numbers have such a letter only if they are zoned (`12B`). Here a zoned number always has it, on the
@@ -509,13 +532,15 @@ not supported. What a program sets is only for itself, and for finding its files
 | `ACCEPT` and `DISPLAY` for the command line and the environment | ✔ for GnuCOBOL and Micro Focus, see [above](#the-command-line-and-the-environment) |
 | The communication module: `CD`, `RECEIVE`, `SEND`, `ENABLE`, `DISABLE`, `PURGE`, `ACCEPT MESSAGE COUNT` | ✔ for the COBOL 85 standard, and in the same way for GnuCOBOL, as cobc 3.2 does nothing for them; ✘ for IBM, which does not have it. See [communication.md](communication.md) |
 | All intrinsic functions of COBOL 85 | ✔ |
-| `ABS`, `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `COMBINED-DATETIME`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `E`, `EXP`, `EXP10`, `FORMATTED-CURRENT-DATE`, `FORMATTED-DATE`, `FORMATTED-DATETIME`, `FORMATTED-TIME`, `FRACTION-PART`, `HEX-OF`, `HEX-TO-CHAR`, `HIGHEST-ALGEBRAIC`, `INTEGER-OF-FORMATTED-DATE`, `LOWEST-ALGEBRAIC`, `NUMVAL-F`, `PI`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `SIGN`, `STORED-CHAR-LENGTH`, `SUBSTITUTE`, `SUBSTITUTE-CASE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-FORMATTED-DATETIME`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F`, `TRIM`, `YEAR-TO-YYYY` | ✔ for dates, times and digits which are not valid the program ends with an error, where GnuCOBOL gives spaces or 0 |
+| `ABS`, `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `COMBINED-DATETIME`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `DISPLAY-OF`, `E`, `EXP`, `EXP10`, `FORMATTED-CURRENT-DATE`, `FORMATTED-DATE`, `FORMATTED-DATETIME`, `FORMATTED-TIME`, `FRACTION-PART`, `HEX-OF`, `HEX-TO-CHAR`, `HIGHEST-ALGEBRAIC`, `INTEGER-OF-FORMATTED-DATE`, `LOWEST-ALGEBRAIC`, `NATIONAL-OF`, `NUMVAL-F`, `PI`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `SIGN`, `STORED-CHAR-LENGTH`, `SUBSTITUTE`, `SUBSTITUTE-CASE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-FORMATTED-DATETIME`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F`, `TRIM`, `YEAR-TO-YYYY` | ✔ for dates, times and digits which are not valid the program ends with an error, where GnuCOBOL gives spaces or 0 |
 | The subscript `ALL` for functions with any number of arguments, such as `SUM(T(ALL))` | ✔ also with `--dialect GC`, though cobc 3.2 does not have it |
 | `DISPLAY` of a function which gives a number | ✔ for GnuCOBOL; the manual of IBM does not have it |
 | Other intrinsic functions | ✘ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items | ✔ |
 | `COMP-1`, `COMP-2` | ✔, but not where a function needs an integer, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
-| National items, pointers | ✘ |
+| National items, `PIC N` | ◐ only for IBM, see [above](#executing-programs) |
+| DBCS items, `PIC G` | ◐ only for IBM, and only what does not depend on their code page |
+| `PIC U`, pointers | ✘ |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
 | `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
 | `GLOBAL` data, files and declaratives | ✔ |

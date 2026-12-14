@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::{Definition, ItemId, Target};
+use cobaltite_runtime::{Number, Repr};
 
 use crate::lower::Lowerer;
 use crate::statements::{part, Context};
@@ -145,6 +146,7 @@ impl Lowerer<'_> {
         if matches!(&*kind, Kind::Floating(_)) {
             return floating_key(name);
         }
+        check_key(&kind, name)?;
         Ok(SortKey { name: upper(name), place: start..start + layout.size as usize, kind, descends, collation: None })
     }
 
@@ -154,6 +156,7 @@ impl Lowerer<'_> {
             if matches!(&*key.kind, Kind::Floating(_)) {
                 return floating_key(&n);
             }
+            check_key(&key.kind, &n)?;
             let Some(f) = &self.files[file] else { continue };
             let Some(place) = self.within(&key, &f.record).filter(|p| p.end <= f.smallest) else {
                 return error(&n, format!("{} is not in all records of {}", key.name, f.name));
@@ -230,4 +233,13 @@ impl Lowerer<'_> {
 
 fn floating_key<T>(name: &Tree) -> Result<T> {
     error(name, format!("not supported: the key {}, which is in floating point", upper(name)))
+}
+
+/// Those which the manual does not permit.
+fn check_key(kind: &Kind, node: &Rc<Tree>) -> Result<()> {
+    match kind {
+        Kind::Number(Number { repr: Repr::National(_), .. }) => error(node, "a key cannot be a number with USAGE NATIONAL"),
+        Kind::Dbcs => error(node, "a key cannot have DBCS characters"),
+        _ => Ok(()),
+    }
 }

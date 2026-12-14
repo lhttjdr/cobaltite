@@ -25,6 +25,7 @@ pub mod functions;
 mod headed;
 pub mod keyed;
 mod moves;
+mod national;
 mod number;
 pub mod screen;
 pub mod text;
@@ -39,6 +40,7 @@ pub use float::Float;
 pub use formatted::{DateForm, DateTimeFormat, Moment, TimeForm, Zone};
 pub use floating::{compare_floating, nearest_to_zero, Floating};
 pub use moves::{class_test, compare, binary_digits, display_as, display_computed, figurative_bytes, move_to, Class, Figurative, Source, Style};
+pub use national::{change_case, characters_of_national, national, national_figurative, reverse};
 pub use number::{Number, Repr, SignPlace};
 
 use std::fmt;
@@ -55,6 +57,33 @@ pub enum Kind {
     Floating(Floating),
     /// Numeric-edited or alphanumeric-edited.
     Edited(Editing),
+    /// Characters in UTF-16, also those of a national group.
+    National,
+    /// JUSTIFIED RIGHT.
+    RightNational,
+    /// National-edited, or numeric-edited with USAGE NATIONAL.
+    NationalEdited(Editing),
+    /// Characters of two bytes in a code page which is not known.
+    Dbcs,
+}
+
+impl Kind {
+    /// Whether it has characters in UTF-16, also those of a number.
+    pub fn is_national(&self) -> bool {
+        match self {
+            Kind::National | Kind::RightNational | Kind::NationalEdited(_) => true,
+            Kind::Number(n) => matches!(n.repr, Repr::National(_)),
+            _ => false,
+        }
+    }
+
+    /// Numeric-edited, with any usage.
+    pub fn numeric_editing(&self) -> Option<&Editing> {
+        match self {
+            Kind::Edited(e) | Kind::NationalEdited(e) if e.is_numeric => Some(e),
+            _ => None,
+        }
+    }
 }
 
 /// What makes a program fail.
@@ -73,6 +102,12 @@ pub enum Fault {
     NoPower,
     /// A power which has so many digits that it is not computed.
     LargePower,
+    /// What should be converted from or to national characters is neither valid
+    /// UTF-8 nor UTF-16.
+    NotCharacters,
+    /// An item with DBCS characters would need spaces, which are different in
+    /// each code page.
+    DbcsSpace,
 }
 
 impl fmt::Display for Fault {
@@ -82,6 +117,8 @@ impl fmt::Display for Fault {
             Fault::DivisionByZero => write!(f, "division by zero"),
             Fault::OutOfRange => write!(f, "a number is too large for COMP-1 or COMP-2"),
             Fault::NoPower => write!(f, "this power has no value"),
+            Fault::NotCharacters => write!(f, "this cannot be converted from or to national characters, as it is not valid UTF-8 or UTF-16"),
+            Fault::DbcsSpace => write!(f, "not supported: spaces in an item with USAGE DISPLAY-1, as its code page is not known"),
             Fault::LargePower => write!(f, "not supported: a power with so many digits, or such a large exponent"),
             Fault::TooLarge => write!(f, "an intermediate result has more than {MAX_DIGITS} digits"),
         }

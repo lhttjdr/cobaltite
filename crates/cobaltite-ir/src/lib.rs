@@ -20,6 +20,7 @@ mod environment;
 mod files;
 mod functions;
 mod lower;
+mod national;
 mod nested;
 mod operands;
 mod outside;
@@ -455,6 +456,8 @@ pub enum Passing {
 pub enum Operand {
     Item(Place),
     Text(Vec<u8>),
+    /// A national literal, in UTF-16 with the first byte first.
+    National(Vec<u8>),
     /// A numeric literal, and the number of its digits.
     Number(Decimal, u32),
     Figurative(Figurative),
@@ -499,12 +502,18 @@ pub struct TextCall {
     pub numbers: Vec<Expression>,
     /// Reference modification.
     pub part: Option<Part>,
+    /// Whether it gives national characters.
+    pub is_national: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TextFunction {
     CurrentDate,
     WhenCompiled,
+    /// Converts characters to national ones.
+    NationalOf,
+    /// The other way round.
+    DisplayOf,
     /// The one with this number in the collating sequence, from 1 on.
     Character,
     /// All arguments after each other.
@@ -556,6 +565,8 @@ pub struct NumberCall {
 pub enum NumberFunction {
     /// In bytes.
     Length,
+    /// In characters of 2 bytes.
+    NationalLength,
     Ord,
     Numval,
     NumvalError,
@@ -780,6 +791,8 @@ pub struct Subscript {
 pub struct Part {
     pub start: Expression,
     pub length: Option<Expression>,
+    /// The bytes of a character: 1, or 2 for national and DBCS ones.
+    pub width: usize,
 }
 
 #[derive(Clone, Debug)]

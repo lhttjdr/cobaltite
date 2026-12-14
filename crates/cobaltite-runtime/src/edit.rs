@@ -70,12 +70,12 @@ impl Editing {
         Ok(Editing { symbols, is_numeric: true, digits, scale, blank_when_zero })
     }
 
-    /// For the picture of an alphanumeric-edited item.
+    /// For the picture of an alphanumeric-edited item, or a national-edited one.
     pub fn text(picture: &str) -> Result<Editing, String> {
         let symbols = expanded(picture)?
             .into_iter()
             .map(|c| match c {
-                'X' | 'A' | '9' => Ok(Symbol::Place),
+                'X' | 'A' | '9' | 'N' => Ok(Symbol::Place),
                 'B' => Ok(Symbol::Insert(b' ')),
                 '0' | '/' => Ok(Symbol::Insert(c as u8)),
                 _ => Err(format!("unexpected {c} in the edited picture {picture}")),
@@ -109,6 +109,16 @@ impl Editing {
         let number = Decimal::new(value, self.scale);
         bytes.copy_from_slice(&self.edit_number(number));
         true
+    }
+
+    /// The same for one with USAGE NATIONAL.
+    pub fn put_national(&self, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool) -> bool {
+        let mut narrow = vec![0; bytes.len() / 2];
+        let fits = self.put(&mut narrow, number, rounded, checked);
+        if fits {
+            bytes.copy_from_slice(&crate::national::widen(&narrow));
+        }
+        fits
     }
 
     /// The number which was edited. Every character has to be one which its
@@ -187,6 +197,15 @@ impl Editing {
             _ => text.next().unwrap_or(b' '),
         };
         self.symbols.iter().map(one).collect()
+    }
+
+    pub(crate) fn edit_national(&self, text: &[u8]) -> Vec<u8> {
+        let mut text = text.chunks_exact(2);
+        let one = |s: &Symbol| match *s {
+            Symbol::Insert(c) => [0, c],
+            _ => text.next().map_or([0, b' '], |c| [c[0], c[1]]),
+        };
+        self.symbols.iter().flat_map(one).collect()
     }
 
     pub(crate) fn edit_number(&self, number: Decimal) -> Vec<u8> {

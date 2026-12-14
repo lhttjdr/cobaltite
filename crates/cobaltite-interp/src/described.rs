@@ -240,7 +240,15 @@ impl Machine<'_> {
             (Value::Bytes(b), _) if b.len() == size => target.copy_from_slice(b),
             (Value::Bytes(b), _) => return wrong(format!("{name} has {size} bytes, not {}", b.len())),
             (Value::Text(_), Kind::Number(_) | Kind::Floating(_)) => return wrong(format!("{name} needs a number, not a text")),
-            (Value::Text(t), _) if t.len() > size => return wrong(format!("{t:?} is too long for {name}, which has {size} bytes")),
+            (Value::Text(t), k) if t.len() > size && !k.is_national() => return wrong(format!("{t:?} is too long for {name}, which has {size} bytes")),
+            (Value::Text(t), k) if k.is_national() => {
+                let t = cobaltite_runtime::national(t.as_bytes())?;
+                if t.len() > size {
+                    return wrong(format!("{value:?} is too long for {name}, which has {} characters", size / 2));
+                }
+                let kind = if *k == Kind::RightNational { k } else { &Kind::National };
+                move_to(kind, target, Source::National(&t))?;
+            }
             (Value::Text(t), Kind::RightText) => move_to(kind, target, Source::Text(t.as_bytes()))?,
             // That of an edited item is given as it is.
             (Value::Text(t), _) => move_to(&Kind::Text, target, Source::Text(t.as_bytes()))?,
@@ -314,7 +322,7 @@ impl Machine<'_> {
             self.memory[all].fill(b' ');
         }
         if p.rest == Some(Rest::Initialized) {
-            let is_number = |k: &Kind| matches!(k, Kind::Number(_) | Kind::Floating(_)) || matches!(k, Kind::Edited(e) if e.is_numeric);
+            let is_number = |k: &Kind| matches!(k, Kind::Number(_) | Kind::Floating(_)) || k.numeric_editing().is_some();
             let items = self.programs[0].data.iter().filter(|d| d.area == Area::Parameter(number) && !d.is_group && !d.redefines);
             for d in items.filter(|d| is_number(&d.kind)) {
                 let mut places = vec![start + d.address];

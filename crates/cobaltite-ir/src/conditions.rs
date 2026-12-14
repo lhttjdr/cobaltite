@@ -12,6 +12,7 @@ use cobaltite_runtime::{Class, Figurative, Kind, Repr};
 use cobaltite_semantics::ProgramId;
 
 use crate::lower::Lowerer;
+use crate::national::as_bytes;
 use crate::operands::{decimals, is_floating, number_of, shape, Value};
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
@@ -53,7 +54,7 @@ impl Lowerer<'_> {
     fn condition_about(&self, node: &Rc<Tree>, subject: Option<Value>) -> Result<Condition> {
         let mut items = Vec::new();
         self.flatten(node, &mut items)?;
-        let mut r = Reader { rules: &self.rules, node, items: items.into_iter().peekable(), subject, relation: None };
+        let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None };
         let out = r.or()?;
         match r.items.next() {
             None => Ok(out),
@@ -125,7 +126,7 @@ impl Lowerer<'_> {
             _ => Relation::Equal,
         };
         let relation = if node.has_child("not") { relation.inverse() } else { relation };
-        compared(&self.rules, value, relation, Value::Operand(Operand::Figurative(Figurative::Zero)), node)
+        compared(self, value, relation, Value::Operand(Operand::Figurative(Figurative::Zero)), node)
     }
 
     fn class(&self, node: &Rc<Tree>) -> Result<Condition> {
@@ -133,7 +134,13 @@ impl Lowerer<'_> {
             return unsupported(node);
         };
         let place = self.place(&item)?;
+        if *place.kind == Kind::Dbcs {
+            return error(node, format!("not supported: a class condition for {}, which has DBCS characters", place.name));
+        }
         if let Some(name) = class.child_named("name") {
+            if place.kind.is_national() {
+                return error(node, format!("{} has national characters, and cannot have this class condition", place.name));
+            }
             let test = self.class_of_program(place, &name)?;
             return Ok(if node.has_child("not") { not(test) } else { test });
         }
@@ -161,7 +168,7 @@ impl Lowerer<'_> {
         let item = Value::Operand(Operand::Item(self.conditional_variable(name, condition)?));
         let mut out: Option<Condition> = None;
         for v in self.condition_values(condition)? {
-            let compare = |r, x| compared(&self.rules, item.clone(), r, Value::Operand(x), &v.node);
+            let compare = |r, x| compared(self, item.clone(), r, Value::Operand(x), &v.node);
             let test = match v.high {
                 None => compare(Relation::Equal, v.low)?,
                 Some(high) => and(compare(Relation::GreaterOrEqual, v.low)?, compare(Relation::LessOrEqual, high)?),
@@ -229,7 +236,7 @@ impl Lowerer<'_> {
             Subject::Value(s) => Ok(s.clone()),
             _ => error(node, "a value cannot be compared with a condition"),
         };
-        let relation = |relation: Relation, n: &Rc<Tree>| compared(&self.rules, value()?, relation, self.value(n)?, node);
+        let relation = |relation: Relation, n: &Rc<Tree>| compared(self, value()?, relation, self.value(n)?, node);
         let no_word = |n: &Rc<Tree>| parts(n).iter().all(|p| matches!(p, Part::Node(_)));
 
         match parts(node).as_slice() {
@@ -268,8 +275,8 @@ impl Lowerer<'_> {
 }
 
 /// Puts a flat condition together.
-struct Reader<'a> {
-    rules: &'a Rules,
+struct Reader<'a, 'b> {
+    lowerer: &'a Lowerer<'b>,
     node: &'a Rc<Tree>,
     items: std::iter::Peekable<std::vec::IntoIter<Item>>,
     /// Those which an abbreviation leaves out.
@@ -277,7 +284,7 @@ struct Reader<'a> {
     relation: Option<Relation>,
 }
 
-impl Reader<'_> {
+impl Reader<'_, '_> {
     fn or(&mut self) -> Result<Condition> {
         let mut out = self.and()?;
         while self.items.next_if(|i| matches!(i, Item::Or)).is_some() {
@@ -325,7 +332,7 @@ impl Reader<'_> {
                 }
             }
             Some(Item::Object(object)) => match (&self.subject, self.relation) {
-                (Some(s), Some(r)) => compared(self.rules, s.clone(), r, object, self.node),
+                (Some(s), Some(r)) => compared(self.lowerer, s.clone(), r, object, self.node),
                 _ => unsupported(self.node),
             },
             _ => unsupported(self.node),
@@ -360,7 +367,8 @@ pub(crate) fn relation(relop: &Rc<Tree>) -> Result<Relation> {
 }
 
 /// Numbers are compared by their value, anything else by its characters.
-fn compared(rules: &Rules, a: Value, relation: Relation, b: Value, node: &Rc<Tree>) -> Result<Condition> {
+fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc<Tree>) -> Result<Condition> {
+    let rules = &lowerer.rules;
     let is_number = |v: &Value| match v {
         Value::Expression(_) | Value::Operand(Operand::Number(..)) => true,
         Value::Operand(Operand::Item(p)) => matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)),
@@ -382,7 +390,7 @@ fn compared(rules: &Rules, a: Value, relation: Relation, b: Value, node: &Rc<Tre
         Value::Operand(o) => {
             let allowed = match &o {
                 Operand::Item(p) => match &*p.kind {
-                    Kind::Number(n) => n.scale <= 0 && matches!(n.repr, Repr::Zoned(_)),
+                    Kind::Number(n) => n.scale <= 0 && matches!(n.repr, Repr::Zoned(_) | Repr::National(_)),
                     Kind::Floating(_) => false,
                     _ => true,
                 },
@@ -393,5 +401,17 @@ fn compared(rules: &Rules, a: Value, relation: Relation, b: Value, node: &Rc<Tre
         }
         Value::Expression(_) => error(node, "an arithmetic expression cannot be compared with characters"),
     };
-    Ok(Condition::Texts(characters(a)?, relation, characters(b)?))
+    let (mut a, mut b) = (characters(a)?, characters(b)?);
+    if a.is_national() || b.is_national() || a.is_dbcs() || b.is_dbcs() {
+        let is_group = |o: &Operand| matches!(o, Operand::Item(p) if lowerer.is_plain_group(p));
+        if is_group(&a) || is_group(&b) {
+            (a, b) = (as_bytes(a), as_bytes(b));
+        } else if a.is_dbcs() || b.is_dbcs() {
+            lowerer.check_dbcs(&a, &b, node)?;
+        } else {
+            lowerer.check_characters(&a, node)?;
+            lowerer.check_characters(&b, node)?;
+        }
+    }
+    Ok(Condition::Texts(a, relation, b))
 }

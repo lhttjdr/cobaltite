@@ -452,6 +452,7 @@ impl DataBuilder<'_> {
                 synchronized: false,
                 synchronized_itself: false,
                 utf32: false,
+                national_group: false,
                 justified: false,
                 blank_when_zero: false,
                 global: false,
@@ -741,6 +742,7 @@ impl DataBuilder<'_> {
             renames: of.items[i].renames.map(|(a, b)| (copies[&a], copies[&b])),
             synchronized: of.items[i].synchronized || synchronized,
             utf32: of.items[i].utf32 || utf32,
+            national_group: of.items[i].national_group,
             copy_of: Some(of.items[i].copy_of.unwrap_or((program, i))),
             ..of.items[i].clone()
         };
@@ -765,6 +767,7 @@ impl DataBuilder<'_> {
         to.synchronized = synchronized;
         to.synchronized_itself |= from.synchronized_itself;
         to.utf32 = utf32;
+        to.national_group = from.national_group;
         to.justified |= from.justified;
         to.blank_when_zero |= from.blank_when_zero;
         // Not for SAME AS.
@@ -868,6 +871,7 @@ impl DataBuilder<'_> {
             synchronized: false,
             synchronized_itself: false,
             utf32: false,
+            national_group: false,
             justified: false,
             blank_when_zero: false,
             global: of.global,
@@ -900,7 +904,11 @@ impl DataBuilder<'_> {
         let own_usage =
             clause("usageClause").and_then(|c| first_below(&c, "usageOperand")).map(|u| Usage::from_text(&name_of(&u)));
         let inherited = parent.map(|i| self.p.items[i].usage.clone()).filter(|u| *u != Usage::Display);
-        let usage = own_usage.or(inherited).unwrap_or(match picture.as_ref().map(|p| p.category) {
+        let national_group = match clause("groupUsageClause") {
+            Some(c) => name_of(&c).ends_with("NATIONAL"),
+            None => parent.is_some_and(|i| self.p.items[i].national_group),
+        };
+        let usage = own_usage.or(national_group.then_some(Usage::National)).or(inherited).unwrap_or(match picture.as_ref().map(|p| p.category) {
             Some(Category::National | Category::NationalEdited) => Usage::National,
             Some(Category::Dbcs) => Usage::Display1,
             _ => Usage::Display,
@@ -938,6 +946,7 @@ impl DataBuilder<'_> {
                 Some(c) => all_below(&c, "alphabetName").iter().any(|n| self.p.utf32_alphabets.contains(&name_of(n))),
                 None => parent.is_some_and(|i| self.p.items[i].utf32),
             },
+            national_group,
             synchronized: clause("synchronizedClause").is_some()
                 || parent.is_some_and(|i| self.p.items[i].synchronized),
             synchronized_itself: clause("synchronizedClause").is_some(),

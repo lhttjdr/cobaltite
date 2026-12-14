@@ -423,10 +423,17 @@ impl Display for Operand {
             Operand::Function(x) => write!(f, "{x}"),
             Operand::Text(t) => write!(f, "{:?}", String::from_utf8_lossy(t)),
             Operand::Number(n, _) => write!(f, "{}", number(*n)),
+            Operand::National(t) => write!(f, "n{:?}", national(t)),
+            Operand::Figurative(Figurative::AllNational(t)) => write!(f, "all n{:?}", national(t)),
             Operand::Figurative(Figurative::All(t)) => write!(f, "all {:?}", String::from_utf8_lossy(t)),
             Operand::Figurative(x) => write!(f, "{}", format!("{x:?}").to_lowercase()),
         }
     }
+}
+
+fn national(text: &[u8]) -> String {
+    let units: Vec<u16> = text.chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
+    String::from_utf16_lossy(&units)
 }
 
 fn number(n: Decimal) -> String {

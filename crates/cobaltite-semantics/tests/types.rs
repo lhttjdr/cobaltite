@@ -61,6 +61,14 @@ fn moves_between_items() {
     check("MOVE CORRESPONDING G TO TT.", &[]);
 }
 
+/// They are elementary items, except for what is in them.
+#[test]
+fn national_groups() {
+    let data = "01 G GROUP-USAGE NATIONAL.\n 05 A PIC N(2).\n 05 B PIC 99.\n01 X PIC X(4).\n01 N PIC N(4).";
+    assert_eq!(found(data, "MOVE G TO N. MOVE 'abcd' TO G."), [""; 0]);
+    assert_eq!(found(data, "MOVE G TO X."), ["G is national, so it cannot be moved to X, which is alphanumeric"]);
+}
+
 #[test]
 fn moves_of_constants() {
     check("MOVE 'AB' TO X. MOVE 12 TO N X. MOVE '12' TO N. MOVE -1.5 TO P. MOVE ZERO TO N X P. MOVE SPACES TO X G.", &[]);

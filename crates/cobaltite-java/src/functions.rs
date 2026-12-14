@@ -28,6 +28,8 @@ impl Translator<'_> {
         }
         let argument = match (call.function, &call.arguments[..]) {
             (TextFunction::WhenCompiled, _) => return self.no("FUNCTION WHEN-COMPILED"),
+            (TextFunction::NationalOf, _) => return self.no("FUNCTION NATIONAL-OF"),
+            (TextFunction::DisplayOf, _) => return self.no("FUNCTION DISPLAY-OF"),
             (TextFunction::Character, _) => return self.no("FUNCTION CHAR"),
             (TextFunction::Concatenate, _) => return self.no("FUNCTION CONCATENATE"),
             (TextFunction::Substitute { .. }, _) => return self.no("FUNCTION SUBSTITUTE"),
@@ -49,6 +51,8 @@ impl Translator<'_> {
         let (code, full, varies) = match call.function {
             TextFunction::CurrentDate
             | TextFunction::WhenCompiled
+            | TextFunction::NationalOf
+            | TextFunction::DisplayOf
             | TextFunction::Character
             | TextFunction::Concatenate
             | TextFunction::Substitute { .. }
@@ -109,6 +113,7 @@ impl Translator<'_> {
     fn number_of_text(&mut self, call: &NumberCall, text: &Operand) -> Result<Num> {
         let text = self.characters(text, 1)?;
         Ok(match call.function {
+            NumberFunction::NationalLength => return self.no("the length of national characters"),
             NumberFunction::Length if text.varies => {
                 Num::new(format!("{}.length()", text.full), PRIMARY, Type::Int, text.size as u128, 0, false)
             }

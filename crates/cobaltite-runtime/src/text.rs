@@ -1,28 +1,29 @@
-//! STRING, UNSTRING and INSPECT.
+//! STRING, UNSTRING and INSPECT. The characters are bytes, or the positions of
+//! UTF-16 for national ones.
 
 use std::ops::Range;
 
 /// Puts `text` into `target` from the position `at` on (from 0). Gives where
 /// it got to, and whether all of it fitted.
-pub fn append(target: &mut [u8], at: usize, text: &[u8]) -> (usize, bool) {
+pub fn append<T: Copy>(target: &mut [T], at: usize, text: &[T]) -> (usize, bool) {
     let n = text.len().min(target.len() - at);
     target[at..at + n].copy_from_slice(&text[..n]);
     (at + n, n == text.len())
 }
 
 /// What is before the delimiter, or everything if it is not there.
-pub fn before<'a>(text: &'a [u8], delimiter: &[u8]) -> &'a [u8] {
+pub fn before<'a, T: PartialEq>(text: &'a [T], delimiter: &[T]) -> &'a [T] {
     &text[..find(text, delimiter).unwrap_or(text.len())]
 }
 
-fn find(text: &[u8], what: &[u8]) -> Option<usize> {
+fn find<T: PartialEq>(text: &[T], what: &[T]) -> Option<usize> {
     if what.is_empty() { None } else { text.windows(what.len()).position(|w| w == what) }
 }
 
 /// A delimiter of UNSTRING.
 #[derive(Clone, Debug)]
-pub struct Delimiter {
-    pub text: Vec<u8>,
+pub struct Delimiter<T> {
+    pub text: Vec<T>,
     /// Several of them, one after the other, count as one.
     pub all: bool,
 }
@@ -38,8 +39,8 @@ pub struct Piece {
 }
 
 /// The piece which starts at `from`.
-pub fn next_piece(text: &[u8], from: usize, delimiters: &[Delimiter]) -> Piece {
-    let starts = |at: usize, d: &Delimiter| !d.text.is_empty() && text[at..].starts_with(&d.text);
+pub fn next_piece<T: PartialEq>(text: &[T], from: usize, delimiters: &[Delimiter<T>]) -> Piece {
+    let starts = |at: usize, d: &Delimiter<T>| !d.text.is_empty() && text[at..].starts_with(&d.text);
     for at in from..text.len() {
         if let Some(i) = delimiters.iter().position(|d| starts(at, d)) {
             let d = &delimiters[i];
@@ -64,17 +65,17 @@ pub enum Search {
 
 /// A phrase of INSPECT TALLYING or REPLACING.
 #[derive(Clone, Debug)]
-pub struct Phrase {
+pub struct Phrase<T> {
     pub search: Search,
     /// Empty for [`Search::Characters`].
-    pub pattern: Vec<u8>,
+    pub pattern: Vec<T>,
     /// Where to look, see [`region`].
     pub region: Range<usize>,
 }
 
 /// The part of a text which BEFORE and AFTER leave. Without the text of
 /// BEFORE it is all of it, without that of AFTER nothing.
-pub fn region(text: &[u8], before: Option<&[u8]>, after: Option<&[u8]>) -> Range<usize> {
+pub fn region<T: PartialEq>(text: &[T], before: Option<&[T]>, after: Option<&[T]>) -> Range<usize> {
     let end = before.and_then(|b| find(text, b)).unwrap_or(text.len());
     let start = match after {
         None => 0,
@@ -85,7 +86,7 @@ pub fn region(text: &[u8], before: Option<&[u8]>, after: Option<&[u8]>) -> Range
 
 /// Finds what the phrases look for: pairs of a phrase and a position. The
 /// first phrase which applies at a position takes its characters.
-pub fn inspect(text: &[u8], phrases: &[Phrase]) -> Vec<(usize, usize)> {
+pub fn inspect<T: PartialEq>(text: &[T], phrases: &[Phrase<T>]) -> Vec<(usize, usize)> {
     let mut found = Vec::new();
     // Where the next one of LEADING has to be.
     let mut leading: Vec<usize> = phrases.iter().map(|p| p.region.start).collect();
@@ -120,7 +121,7 @@ pub fn inspect(text: &[u8], phrases: &[Phrase]) -> Vec<(usize, usize)> {
 
 /// As [`inspect`], but looks for one phrase after the other, each in what the
 /// others left. This is how GnuCOBOL does it.
-pub fn inspect_by_phrase(text: &[u8], phrases: &[Phrase]) -> Vec<(usize, usize)> {
+pub fn inspect_by_phrase<T: PartialEq>(text: &[T], phrases: &[Phrase<T>]) -> Vec<(usize, usize)> {
     let mut found = Vec::new();
     let mut taken = vec![false; text.len()];
     for (i, p) in phrases.iter().enumerate() {
@@ -148,7 +149,7 @@ pub fn inspect_by_phrase(text: &[u8], phrases: &[Phrase]) -> Vec<(usize, usize)>
 
 /// INSPECT CONVERTING: each character of `from` becomes the one of `to` at
 /// the same position.
-pub fn convert(text: &mut [u8], from: &[u8], to: &[u8]) {
+pub fn convert<T: Copy + PartialEq>(text: &mut [T], from: &[T], to: &[T]) {
     for b in text {
         if let Some(i) = from.iter().position(|f| f == b) {
             *b = to[i];
@@ -175,7 +176,7 @@ mod tests {
     }
 
     fn counted(text: &[u8], phrases: &[(Search, &str, Range<usize>)]) -> Vec<usize> {
-        let all: Vec<Phrase> =
+        let all: Vec<Phrase<u8>> =
             phrases.iter().map(|(s, p, r)| Phrase { search: *s, pattern: p.as_bytes().into(), region: r.clone() }).collect();
         let found = inspect(text, &all);
         (0..all.len()).map(|i| found.iter().filter(|f| f.0 == i).count()).collect()

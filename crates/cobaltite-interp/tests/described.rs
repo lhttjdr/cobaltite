@@ -72,6 +72,8 @@ fn accept() {
     check("accept = 'standard-input'", W, ". ACCEPT X. DISPLAY X.", "typed\n");
     fails("", W, ". ACCEPT X.", "there is no `accept` in the description of the input");
     fails("accept = ['a']", W, ". ACCEPT X. ACCEPT X.", "the description of the input has 1 values for ACCEPT, but this is another one");
+    let national = "WORKING-STORAGE SECTION.\n01 U PIC N(3).";
+    check("accept = ['ñb']", national, ". ACCEPT U FROM CONSOLE. DISPLAY U '|' UPON CONSOLE.", "ñb |\n");
     let mut d = described("accept = ['a', 'b']");
     outcome(&program(W, ". ACCEPT X."), &mut d).1.unwrap();
     assert_eq!(d.unused(), ["1 of the 2 values for ACCEPT"]);
