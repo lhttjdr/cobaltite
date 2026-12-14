@@ -5,7 +5,7 @@ use std::cmp::Ordering;
 use num_bigint::BigInt;
 use num_traits::{Signed, ToPrimitive, Zero};
 
-use crate::decimal::{big_power, Decimal, Form};
+use crate::decimal::{big_power, limited, Decimal, Form};
 use crate::elementary::{self, Elementary};
 use crate::{functions, Fault, Float};
 
@@ -55,22 +55,23 @@ impl Arithmetic for Decimal {
         if exponent.is_zero() {
             return Ok(Decimal::new(1, 0));
         }
-        let (Some(base), Some(n)) = (self.to_integer(), exponent.to_integer()) else {
-            unreachable!("is computed in floating point, or refused")
-        };
+        let Some(n) = exponent.to_integer() else { unreachable!("is computed in floating point") };
         // More digits than nine are cut off there.
         if n.abs() > 999_999_999 {
             return Err(Fault::LargePower);
         }
-        let power = match base {
+        let large = self.scale < 0 || BigInt::from(self.value).abs() >= big_power(self.scale as u32) * 2;
+        let power = match self.value {
             0 if n < 0 => return Err(Fault::DivisionByZero),
-            0 => 0,
-            1 => 1,
-            -1 => if n % 2 == 0 { 1 } else { -1 },
-            _ => u32::try_from(n.abs()).ok().and_then(|n| base.checked_pow(n)).ok_or(Fault::TooLarge)?,
+            0 => return Ok(Decimal::ZERO),
+            // There are no more than 30 digits before the point, or after it.
+            _ if n.abs() >= 100 && large => return Err(Fault::TooLarge),
+            _ => {
+                let all = self.exact().raised(&Exact::new(n.abs().into(), 0), form)?;
+                limited(all.value, all.scale, form)?
+            }
         };
-        let (one, power) = (Decimal::new(1, 0), Decimal::new(power, 0));
-        if n < 0 { one.divided_by(power, form) } else { power.times(one, form) }
+        if n < 0 { Decimal::new(1, 0).divided_by(power, form) } else { Ok(power) }
     }
 
     fn opposite(&self) -> Self {

@@ -155,7 +155,6 @@ have more than one reason:
 | --- | --- |
 | `USE FOR DEBUGGING` and `DEBUG-ITEM` | 10 |
 | Reports | 4 |
-| Exponents which are not an integer from 1 to 100 | 2 |
 | Something which no other program has, such as `CODE-SET` or `STOP` with a literal | 10 |
 
 ## Execute more of COBOL

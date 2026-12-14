@@ -85,6 +85,18 @@ fn exponents() {
     digits("12 ** -1.5", "+00000.024056261216234406854547865854");
     digits("D ** (P + 60)", "+13780.612339822270184118337172089636");
     digits("10 ** 0.3 * 1000 / 1000", "+00001.995262314968879601352455396739");
+    // IBM has all digits before those after the sixth decimal, which X has, are cut off.
+    let ibm = |expression: &str, expected: &str| {
+        let text = source(data, &format!("COMPUTE X = {expression} DISPLAY X."));
+        assert_eq!(outcome(&text, Dialect::Ibm, b""), format!("{expected}\n"), "{expression}");
+    };
+    ibm("D ** TWO", "+00001.210000");
+    ibm("D ** P", "+00045.259255");
+    ibm("D ** 40", "+00045.259255");
+    ibm("1.01 ** 101 * 100000", "+73186.100000");
+    ibm("D ** N", "+00000.826446");
+    ibm("1 ** 12345", "+00001.000000");
+    ibm(".5 ** 12345", "+00000.000000");
     // GnuCOBOL goes from right to left, and IBM from left to right.
     check(data, "COMPUTE X = 2 ** 3 ** 2 DISPLAY X.", "+00512.000000\n", "+00064.000000\n");
     // What has no value.
@@ -103,9 +115,8 @@ fn exponents() {
         let errors = lowered(&source(data, &format!("COMPUTE X = {expression}.")), dialect).unwrap_err();
         assert!(errors[0].contains(expected), "{expression}: {errors:?}");
     };
-    refused("D ** TWO", Dialect::Ibm, "a number which can have decimals, with an exponent which is not a literal");
     refused("TWO ** (1 / 2)", Dialect::Ibm, "an exponent with a division or ** in it");
-    refused("TWO ** 101", Dialect::Ibm, "an integer exponent which is not from -100 to 100");
+    refused("TWO ** 1234567890", Dialect::Ibm, "an exponent with more than nine digits");
     refused("FUNCTION MOD(TWO ** H 2)", Dialect::GnuCobol, "in an argument of a function");
 }
 

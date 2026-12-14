@@ -386,9 +386,9 @@ impl Lowerer<'_> {
         }
     }
 
-    /// IBM computes in floating point if the exponent has decimals, and
-    /// otherwise by multiplication: see "Intermediate results and arithmetic
-    /// precision" in the Enterprise COBOL Programming Guide.
+    /// IBM computes in floating point if the exponent has decimals, and otherwise
+    /// all digits before some are cut off. See "Intermediate results and
+    /// arithmetic precision" in the Enterprise COBOL Programming Guide.
     fn power(&self, base: Expression, exponent: Expression, node: &Tree) -> Result<Expression> {
         let literal = match &exponent {
             Expression::Number(n) => Some(*n),
@@ -397,29 +397,27 @@ impl Lowerer<'_> {
         };
         let integer = literal.and_then(Decimal::to_integer);
         let product = |times| (1..times).fold(base.clone(), |out, _| binary(Operator::Multiply, out, base.clone()));
-        if let Some(times) = integer.filter(|n| (1..=MAX_EXPONENT).contains(n)) {
-            return Ok(product(times));
-        }
+        let is_product = |n: &i128| (1..=MAX_EXPONENT).contains(n);
         if self.rules.is_exact {
-            return Ok(binary(Operator::Power, base, exponent));
+            return Ok(integer.filter(is_product).map_or_else(|| binary(Operator::Power, base.clone(), exponent), product));
         }
         let no = |what: &str| error(node, format!("not supported: {what}"));
         let is_float = base.is_float() || exponent.is_float() || decimals(&exponent) > 0;
         if let Some(times) = integer {
-            return match times {
-                0 => Ok(binary(Operator::Power, base, Expression::Number(Decimal::ZERO))),
-                _ if (-MAX_EXPONENT..0).contains(&times) => {
-                    Ok(binary(Operator::Divide, Expression::Number(Decimal::new(1, 0)), product(-times)))
-                }
-                _ => no(&format!("an integer exponent which is not from -{MAX_EXPONENT} to {MAX_EXPONENT}")),
+            if times.abs() > 999_999_999 {
+                return no("an exponent with more than nine digits");
+            }
+            // Multiplied one by one it is the same if no digits are cut off.
+            let is_exact = times != 0 && !computes(&base, &[Operator::Divide, Operator::Power])
+                && form_of_power(&base, shape(&mut base.clone(), 0), times.abs()).is_some();
+            let power = match times.abs() {
+                n if is_product(&n) && (is_float || is_exact) => product(n),
+                n => binary(Operator::Power, base, Expression::Number(Decimal::new(n, 0))),
             };
+            return Ok(if times < 0 { binary(Operator::Divide, Expression::Number(Decimal::new(1, 0)), power) } else { power });
         }
         if computes(&exponent, &[Operator::Divide, Operator::Power]) {
             return no("an exponent with a division or ** in it");
-        }
-        // Where the decimals of each product are cut off is not clear.
-        if !is_float && (decimals(&base) > 0 || computes(&base, &[Operator::Divide, Operator::Power])) {
-            return no("a number which can have decimals, with an exponent which is not a literal");
         }
         Ok(binary(Operator::Power, base, exponent))
     }
@@ -515,6 +513,26 @@ fn form_of(place: &Place) -> Form {
     }
 }
 
+/// Of a power by a literal, if it has all digits. Only IBM has limits for it.
+fn form_of_power(base: &Expression, form: Form, times: i128) -> Option<Form> {
+    let times = u32::try_from(times).ok().filter(|n| (1..=MAX_DIGITS).contains(n))?;
+    let decimals = form.decimals * times;
+    let integer = match base {
+        // As many as the result has.
+        Expression::Number(n) => {
+            let value = (n.value.unsigned_abs() as f64).log10() - n.scale as f64;
+            (value * times as f64 + 1e-9).floor().max(-1.0) as u32 + 1
+        }
+        _ => form.integer * times,
+    };
+    let is_odd = (form.integer + form.decimals) % 2 == 1;
+    let has_all = match integer + decimals {
+        MAX_DIGITS => is_odd || times == 1,
+        n => n < MAX_DIGITS,
+    };
+    has_all.then_some(Form { integer, decimals })
+}
+
 /// Decides on the precision of every intermediate result.
 pub(crate) fn shape(e: &mut Expression, wanted: u32) -> Form {
     match e {
@@ -534,8 +552,10 @@ pub(crate) fn shape(e: &mut Expression, wanted: u32) -> Form {
                 Operator::Multiply => Form::of_product(a, b, wanted),
                 Operator::Divide => Form::of_quotient(a, b, wanted),
                 Operator::Power => {
+                    let times = if let Expression::Number(n) = &**right { n.to_integer() } else { None };
+                    let exact = times.and_then(|n| form_of_power(left, a, n));
                     let decimals = wanted.min(MAX_DIGITS);
-                    Form { integer: MAX_DIGITS - decimals, decimals }
+                    exact.unwrap_or(Form { integer: MAX_DIGITS - decimals, decimals })
                 }
             };
             *form

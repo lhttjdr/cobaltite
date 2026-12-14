@@ -272,9 +272,9 @@ knows the first character of the sign. Neither is followed.
 
 For GnuCOBOL a power with an integer exponent has all its digits, others have 96, and
 `2 ** 3 ** 2` is 2 ** 9. For IBM it is 8 ** 2, and an exponent with decimals makes the whole
-expression one in floating point, with the result nearest to the exact one. Refused there are an
-exponent with a division or `**` in it, and one which is not a literal for a number which can have decimals:
-where the digits of each product are cut off is not clear. If there is no result, such as for
+expression one in floating point, with the result nearest to the exact one. Otherwise
+the result has all digits before some are cut off, as the Programming Guide says. An exponent with a
+division or `**` in it is refused there. If there is no result, such as for
 `0 ** 0` or `(-3) ** 0.5`, there is a size error; without `ON SIZE ERROR` it goes on as the manual
 of IBM says, but without its message, and as with cobc 3.2. A condition with one ends the program
 for GnuCOBOL. cobc 3.2 computes `3 ** -1` as 9 if both are literals, which is not followed.
