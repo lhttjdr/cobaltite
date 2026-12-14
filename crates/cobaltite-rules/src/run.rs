@@ -217,6 +217,12 @@ run_rules! {
     /// is corrected if it is too small. Otherwise all of them have this length.
     takes_longest_record: bool = "files.record-contains", |v| choice(v, &[("all-records", false), ("longest", true)]);
 
+    /// Reports are as cobc prints them: the pages are only empty lines, with one
+    /// line less than PAGE LIMIT has, and the place of each line is found by
+    /// itself. Otherwise they are by the COBOL 85 standard, with a form feed
+    /// before each page but the first.
+    report_pages_are_lines: bool = "reports", |v| choice(v, &[("cobol-85", false), ("gnucobol", true)]);
+
     /// SORT leaves out files which it cannot open, with 16 in SORT-RETURN,
     /// which is only set by it. Otherwise it is an error, and the program can
     /// end a SORT itself with 16 in SORT-RETURN.

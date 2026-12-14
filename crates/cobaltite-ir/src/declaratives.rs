@@ -23,6 +23,10 @@ impl Lowerer<'_> {
             let first = nodes(node).into_iter().find(|n| n.is_node_named("sentence"));
             let Some(using) = first.and_then(|s| s.descendant(&["statement", "useStatement"])) else { continue };
             let clause = only(&using)?;
+            if clause.is_node_named("beforeReportingDeclarative") {
+                self.describe_reporting(&clause, section)?;
+                continue;
+            }
             if !clause.is_node_named("errorDeclarative") {
                 return unsupported(&using);
             }

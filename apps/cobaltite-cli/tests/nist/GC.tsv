@@ -252,10 +252,10 @@ RL210A	ended	1	0	0	0
 RL211A	ended	501	0	0	0
 RL212A	ended	1	0	0	0
 RL213A	ended	521	0	0	0
-RW101A	refused	0	0	0	0
-RW102A	refused	0	0	0	0
-RW103A	refused	0	0	0	0
-RW104A	refused	0	0	0	0
+RW101A	ended	8	0	0	0
+RW102A	ended	4	0	0	0
+RW103A	ended	14	0	0	0
+RW104A	ended	14	0	0	0
 SG101A	ended	151	0	0	0
 SG102A	ended	7	1	0	0
 SG103A	ended	4	3	0	0

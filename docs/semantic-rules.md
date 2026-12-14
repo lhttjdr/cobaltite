@@ -369,7 +369,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 43 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 44 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -412,7 +412,7 @@ EBCDIC. GnuCOBOL is the test: the file made with it must be the same as the buil
 one. Whether results may be published depends on the licence of the compiler.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 42 of the 43 rules in `run` (not `communication`), and the third, for moves
+compilers have. So is the second, for 43 of the 44 rules in `run` (not `communication`), and the third, for moves
 and comparisons:
 
 ```

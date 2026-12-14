@@ -103,6 +103,7 @@ impl Lowerer<'_> {
             // If this is wrong the statement says so.
             self.altered.extend(a.child_named("procedureName").and_then(|n| self.any_procedure(&n).ok()));
         }
+        self.describe_reports();
         let declaratives = division.child_named("declaratives");
         if let Some(e) = declaratives.as_ref().and_then(|d| self.describe_declaratives(d).err()) {
             self.fail(e);
@@ -121,6 +122,7 @@ impl Lowerer<'_> {
         self.starts_program(division);
         self.contents(division, None);
         self.blocks[self.current].end = End::Leave { or: None };
+        self.lower_reports();
     }
 
     /// The sentences, paragraphs and sections which are in a node. All are in
@@ -268,6 +270,10 @@ impl Lowerer<'_> {
             "enableStatement" => self.switch_paths(&s, true),
             "disableStatement" => self.switch_paths(&s, false),
             "purgeStatement" => self.purge(&s),
+            "initiateStatement" => self.initiate(&s),
+            "generateStatement" => self.generate(&s),
+            "terminateStatement" => self.terminate(&s),
+            "suppressStatement" => self.suppress(&s, context),
             "execSQLStatement" => self.sql(&s, context),
             "stopStatement" if upper(&s) == "STOP RUN" => {
                 self.leave(End::Stop, &s);

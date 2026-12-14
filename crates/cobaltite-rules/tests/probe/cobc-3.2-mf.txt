@@ -263,3 +263,4 @@ RULE run.files.advancing-names page
 RULE run.files.lines-of-page whole
 RULE run.files.record-contains longest
 RULE run.debug-item last-statement
+RULE run.reports gnucobol

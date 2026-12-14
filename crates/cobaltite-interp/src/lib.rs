@@ -687,6 +687,9 @@ impl<'a> Machine<'a> {
             Operation::Write { file, record, advance, before, handled } => {
                 self.write(*file, record, advance.as_ref(), *before, *handled)?;
             }
+            Operation::Print { file, lines, text } => self.print(*file, lines, text.as_ref())?,
+            Operation::PrintPage { file, starts } => self.print_page(*file, *starts)?,
+            Operation::Fail(text) => return Err(Problem::Text(text.clone())),
             Operation::Rewrite { file, record, handled } => self.rewrite(*file, record, *handled)?,
             Operation::Delete { file, handled } => self.delete(*file, *handled)?,
             Operation::Start { file, key, length, relation, handled } => {

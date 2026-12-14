@@ -201,6 +201,11 @@ fn pages_and_lengths_of_files() {
         refused("LINAGE 9.\n01 R PIC X.", "OPEN OUTPUT F.", dialect, "LINAGE for F");
         let more = "RECORD CONTAINS with more characters than in the records of F";
         refused("RECORD CONTAINS 5.\n01 R PIC X(3).", "OPEN OUTPUT F.", dialect, more);
+        let data = "01 N PIC 9.\nREPORT SECTION.\nRD Q PAGE 10.\n01 D TYPE DE LINE PLUS 1.\n 03 COLUMN 1 PIC 9 SOURCE N.";
+        let procedure = "OPEN OUTPUT F. INITIATE Q. GENERATE D. TERMINATE Q.";
+        let text = with_files("T", "SELECT F ASSIGN TO 'f'.", "FD F REPORT IS Q.", data, procedure);
+        let errors = translated_together(&[text], dialect).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported in Java: REPORT for F")), "{errors:?}");
     }
     let fewer = "records with fewer characters than RECORD CONTAINS has in F";
     refused("RECORD CONTAINS 5.\n01 R PIC X(3).\n01 Q PIC X(5).", "OPEN OUTPUT F.", Dialect::Ibm, fewer);

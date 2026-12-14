@@ -29,6 +29,7 @@ collating-sequence = "inherited"
 ord-and-char = "by-sequence"
 communication = "none"
 debug-item = "cause"
+reports = "cobol-85"
 
 [run.files]
 assigned-name = "after-last-hyphen"

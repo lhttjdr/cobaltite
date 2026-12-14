@@ -165,6 +165,12 @@ impl Display for Operation {
                 write!(f, "write {file} {record}")?;
                 advanced(f, advance.as_ref(), *before)
             }
+            Operation::Print { file, lines, text: Some(text) } => write!(f, "print {text} to {file} after {lines} lines"),
+            Operation::Print { file, lines, text: None } => write!(f, "print {lines} empty lines to {file}"),
+            Operation::PrintPage { file, starts } => {
+                write!(f, "print a new page to {file}{}", if *starts { " unless it is empty" } else { "" })
+            }
+            Operation::Fail(text) => write!(f, "fail: {text}"),
             Operation::Rewrite { file, record, .. } => write!(f, "rewrite {file} {record}"),
             Operation::Receive { cd, into, segment, waits } => {
                 let (what, how) = (if *segment { "segment" } else { "message" }, if *waits { "" } else { " if there is one" });
