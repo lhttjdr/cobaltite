@@ -1073,3 +1073,37 @@ fn flags_of_micro_focus_in_the_data_division() {
     assert_eq!(with(vsc2, "LOCAL-STORAGE SECTION.\n01 A PIC 9."), ["LOCAL-STORAGE"]);
     assert_eq!(with(vsc2, "SCREEN SECTION.\n01 S.\n 05 LINE 1 COL 1 VALUE \"X\"."), ["SCREEN"]);
 }
+
+/// FLAG in the identification division, for functions, identifiers, ACCEPT and DISPLAY
+/// (HRLHLHPDF101, HRLHLHPDFX02, HRLHLHCLANU045F002 to F006, HRLHLHPDF801 and HRLHLHPDF80D of
+/// Enterprise Developer 11.0).
+#[test]
+fn flags_of_micro_focus_in_the_rest() {
+    let with = |set: &str, id: &str, statements: &str| {
+        let source = format!(
+            "{set}{id}\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC X(4). 01 T. 05 E PIC 9 OCCURS 3.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let id = "IDENTIFICATION DIVISION. PROGRAM-ID. P.";
+    assert_eq!(with(osvs, id, "MOVE A TO A."), [""; 0]);
+    assert_eq!(with(vsc2, "ID DIVISION. PROGRAM-ID. P.", "MOVE A TO A."), ["ID"]);
+    assert_eq!(with(osvs, "IDENTIFICATION DIVISION. PROGRAM-ID. P IS INITIAL PROGRAM.", "MOVE A TO A."), ["INITIAL"]);
+    assert_eq!(with(vsc2, "IDENTIFICATION DIVISION. PROGRAM-ID. P IS RECURSIVE.", "MOVE A TO A."), ["RECURSIVE"]);
+    assert_eq!(with(osvs, "IDENTIFICATION DIVISION. PROGRAM-ID. P IS RECURSIVE.", "MOVE A TO A."), [""; 0]);
+    // Reference modification, ALL as a subscript and functions are of 1985.
+    assert_eq!(with(osvs, id, "MOVE A(1:2) TO A."), ["("]);
+    assert_eq!(with(vsc2, id, "MOVE A(1:2) TO A."), [""; 0]);
+    assert_eq!(with(osvs, id, "MOVE FUNCTION UPPER-CASE(A) TO A."), ["FUNCTION"]);
+    assert_eq!(with(vsc2, id, "MOVE FUNCTION UPPER-CASE(A) TO A."), [""; 0]);
+    assert_eq!(with(vsc2, id, "MOVE FUNCTION TRIM(A) TO A."), ["TRIM"]);
+    // ACCEPT FROM DAY-OF-WEEK is of 1985, END-ACCEPT and NO ADVANCING too.
+    assert_eq!(with(osvs, id, "ACCEPT A FROM DAY-OF-WEEK."), ["DAY-OF-WEEK"]);
+    assert_eq!(with(vsc2, id, "ACCEPT A FROM DAY-OF-WEEK."), [""; 0]);
+    assert_eq!(with(vsc2, id, "ACCEPT A FROM LINE NUMBER."), ["A"]);
+    assert_eq!(with(osvs, id, "DISPLAY A WITH NO ADVANCING."), ["WITH"]);
+    assert_eq!(with(vsc2, id, "DISPLAY A WITH NO ADVANCING."), [""; 0]);
+}
