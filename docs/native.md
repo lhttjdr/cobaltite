@@ -49,11 +49,20 @@ writes LLVM IR as text. What the generated code does itself:
   (`cbl_perform`, `cbl_return`), as the interpreter does, so that a `PERFORM` which overlaps
   another one ends where the interpreter would end it; the jump back is a switch over the
   blocks which a `PERFORM` can return to.
-- **CALL.** A `CALL` of a literal is resolved when compiling, with the same function as the
-  interpreter's (`cobaltite_ir::programs::find_program`). The arguments are an array of
-  pointers and an array of lengths: how many bytes the program may use from there. The
-  RETURN-CODE of the program which was called becomes that of the caller. A program which is
-  called before it came back ends the run, as with the interpreter.
+- **CALL and CANCEL.** A `CALL` of a literal is resolved when compiling, with the same function
+  as the interpreter's (`cobaltite_runtime::programs::find_program`). A `CALL` of a name in an
+  alphanumeric item asks the runtime (`cbl_find_program`), which has the names, the programs
+  around each and `COMMON` in the metadata, and the code switches over the programs to the
+  call of the one found. The arguments are an array of pointers and an array of lengths: how
+  many bytes the program may use from there. The RETURN-CODE of the program which was called
+  becomes that of the caller. Whether a program has come back, was called, and is to start
+  anew is kept in the runtime: `cbl_calls` ends the run for a program which is called before
+  it came back, and for one of IBM which is called both with a literal under `NODYNAM` and
+  dynamically, as the interpreter does; `cbl_enter` tells whether the program is to start
+  anew, as it is `INITIAL`, in one, or was cancelled, and then the code copies its data as
+  they were at first and undoes what `ALTER` did. `CANCEL` (`cbl_cancel`) closes the files of
+  the program and of those in it, which start anew at the next call, and does nothing to a
+  program of IBM which has only been called with a literal under `NODYNAM`.
 - **Places.** An item is its program's array at an offset. Subscripts go through
   `cbl_occurrence`, which checks them, and reference modification through `cbl_part`. Where
   `OCCURS DEPENDING ON` moves a place or changes its length, the code computes what is left
@@ -133,6 +142,7 @@ too).
 | `cbl_sort_begin`, `cbl_sort_using`, `cbl_sort_records`, `cbl_sort_giving`, `cbl_sort_end`, `cbl_release`, `cbl_return_record`, `cbl_stop_sort`, `cbl_sort_table` | `SORT` and `MERGE`, with `cobaltite_runtime::sorting`, which the interpreter uses too. The keys are in the metadata; SORT-RETURN is given as an item, with a null pointer if the program does not have it. `cbl_stop_sort` gives the block after the `SORT` if the program put 16 in SORT-RETURN, and leaves what was performed for it. |
 | `cbl_declared`, `cbl_perform_declarative`, `cbl_performing` | Declaratives: which one the last statement asks for, and the `PERFORM` of it, which is the return to the statement after the one which failed. |
 | `cbl_performs`, `cbl_performs_end`, `cbl_perform`, `cbl_return` | The stack of `PERFORM` of a call of a program. |
+| `cbl_find_program`, `cbl_no_program`, `cbl_calls`, `cbl_enter`, `cbl_leave`, `cbl_cancel` | `CALL` and `CANCEL`, with `cobaltite_runtime::programs`, which the interpreter uses too. |
 
 The statements on files take `Areas`, a structure of what the file needs of the program's memory:
 the name in `ASSIGN` when it is an item, the FILE STATUS, the record area, and four items as

@@ -1,0 +1,76 @@
+//! Which program a CALL or CANCEL with a name finds, and what CANCEL does to it. The
+//! interpreter and compiled programs both go by these functions.
+
+use cobaltite_rules::ProgramNames;
+
+/// What finding a program by its name needs to know of one.
+pub trait Named {
+    /// As CALL finds it, see [`ProgramNames::defined`].
+    fn name(&self) -> &str;
+    /// The program which contains it.
+    fn parent(&self) -> Option<usize>;
+    fn is_common(&self) -> bool;
+    /// It is a program, not a class or a method.
+    fn is_program(&self) -> bool;
+}
+
+/// Which program a name stands for, in the program `current`, whose rules give `names`: one in
+/// this program, a COMMON one in those around it, or one which is not in another.
+/// `is_dynamic`: for a CALL which loads the program, or a CANCEL.
+pub fn find_program<P: Named>(programs: &[P], names: ProgramNames, current: usize, name: &str, is_dynamic: bool) -> Result<Option<usize>, String> {
+    let has_name = |p: &P| p.is_program() && p.name() == names.referenced(name, p.parent().is_none(), is_dynamic);
+    let one = |is_it: &dyn Fn(&P) -> bool| {
+        let mut found = programs.iter().enumerate().filter(|(_, p)| has_name(p) && is_it(p)).map(|(i, _)| i);
+        match (found.next(), found.next()) {
+            (_, Some(_)) => Err(format!("there are several programs {name}")),
+            (first, None) => Ok(first),
+        }
+    };
+    let mut around = Some(current);
+    while let Some(i) = around {
+        let inside = one(&|p| p.parent() == Some(i) && (i == current || p.is_common()))?;
+        if inside.is_some() {
+            return Ok(inside);
+        }
+        around = programs[i].parent();
+    }
+    one(&|p| p.parent().is_none())
+}
+
+/// Whether CALL and CANCEL go by the names of IBM: then a program which is not in another one
+/// and is called with a literal under NODYNAM is a part of the program which calls it.
+pub fn has_names_of_ibm(names: ProgramNames) -> bool {
+    matches!(names, ProgramNames::IbmCompat | ProgramNames::IbmLongUpper | ProgramNames::IbmLongMixed)
+}
+
+/// How a program of IBM which is not in another one was called by its name, or found by SET.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Ways {
+    pub statically: bool,
+    pub dynamically: bool,
+}
+
+impl Ways {
+    /// Notes one more call. A program which is called both with a literal and NODYNAM, and
+    /// dynamically, is there twice, and which one the calls find is not told ("Making both
+    /// static and dynamic calls" in the Programming Guide of 6.4). So it is with pointers
+    /// ("Using procedure and function pointers" there).
+    pub fn note(&mut self, name: &str, is_dynamic: bool) -> Result<(), String> {
+        if is_dynamic {
+            self.dynamically = true;
+        } else {
+            self.statically = true;
+        }
+        if self.statically && self.dynamically {
+            return Err(format!(
+                "not supported: {name} is called with a literal, which with NODYNAM makes it a part of the program which calls it, and dynamically as well: then it is there twice"
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Why a program cannot be cancelled.
+pub fn cancelled_before_it_came_back(name: &str) -> String {
+    format!("{name} is cancelled before it came back")
+}

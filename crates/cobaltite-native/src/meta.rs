@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 4;
+pub const VERSION: u32 = 5;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -44,6 +44,10 @@ pub struct ProgramMeta {
     pub comma_is_point: bool,
     /// PROGRAM COLLATING SEQUENCE.
     pub collation: Option<cobaltite_runtime::Collation>,
+    /// The program which contains it.
+    pub parent: Option<u32>,
+    pub is_common: bool,
+    pub is_initial: bool,
 }
 
 /// A literal or figurative constant.

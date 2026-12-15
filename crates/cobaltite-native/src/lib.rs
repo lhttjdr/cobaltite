@@ -13,6 +13,7 @@
 
 mod calls;
 mod meta;
+mod programs;
 mod strings;
 
 use std::io::{self, BufRead, BufWriter, IsTerminal, Write};
@@ -108,6 +109,12 @@ pub struct Ctx {
     /// When the run started, and the state of RANDOM.
     started: cobaltite_runtime::functions::Now,
     random: std::cell::Cell<u64>,
+    /// For each program: it has not come back yet, it was called, the next CALL starts it anew,
+    /// and how a program of IBM was called.
+    active: Vec<bool>,
+    called: Vec<bool>,
+    renew: Vec<bool>,
+    ways: Vec<cobaltite_runtime::programs::Ways>,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -127,6 +134,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let stderr = io::stderr();
     let errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
     let files = meta.files.iter().map(|f| Connection::new(if f.is_for_sort { Opened::Sort(None) } else { Opened::new(&f.shape) })).collect();
+    let count = meta.programs.len();
     let ctx = Ctx {
         meta,
         input: Box::new(io::stdin().lock()),
@@ -155,6 +163,10 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         every: Vec::new(),
         started: cobaltite_runtime::functions::now(),
         random: std::cell::Cell::new(0),
+        active: vec![false; count],
+        called: vec![false; count],
+        renew: vec![false; count],
+        ways: vec![Default::default(); count],
     };
     Box::into_raw(Box::new(ctx))
 }
