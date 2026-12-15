@@ -1,17 +1,17 @@
 //! Files and queues.
 
 use std::collections::BTreeSet;
-use std::ops::{Bound, Range};
+use std::ops::Bound;
 
-use cobaltite_ir::{Cics, CicsCommand, CicsValue, Expression};
+use cobaltite_runtime::cics::{CicsCommand, Command, Value};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, quoted, raised, wrong, Done, LONGEST};
-use crate::description::{self, DataSet, Queue};
-use crate::{Machine, Problem, Result1};
+use super::{has, option, quoted, raised, wrong, Done, Executes, LONGEST};
+use crate::executing::Problem;
+use crate::{DataSet, Queue};
 
 #[derive(Default)]
-pub(super) struct Stores {
+pub struct Stores {
     now: Contents,
     /// As it was after the last SYNCPOINT.
     before: Contents,
@@ -59,7 +59,7 @@ enum At {
 }
 
 impl Stores {
-    pub fn new(cics: &description::Cics) -> Stores {
+    pub fn new(cics: &crate::Cics) -> Stores {
         let temporary = cics.temporary.iter().flatten().map(|q| Temporary { queue: q.clone(), read: 0 }).collect();
         let now = Contents { files: cics.files.clone(), temporary, transient: cics.transient.clone() };
         Stores { before: now.clone(), now, knows_queues: cics.temporary.is_some(), browses: Vec::new(), held: Vec::new() }
@@ -110,23 +110,62 @@ fn first_from(file: &DataSet, key: &[u8], generic: bool, or_later: bool) -> Opti
     fits.then(|| found.clone())
 }
 
-impl Machine<'_> {
-    /// Where the key is in RIDFLD, as far as it counts.
-    pub(super) fn key_in(&self, c: &Cics) -> Result1<Range<usize>> {
+/// The commands of files and queues, and SYNCPOINT.
+pub trait Store: Executes {
+    /// The key in RIDFLD, as far as it counts.
+    fn key_in(&self, c: &Command<Self::Parts>) -> Result<Vec<u8>, Problem> {
         let size = match self.count(c, "KEYLENGTH")? {
             Some(n) if has(c, "GENERIC") => usize::try_from(n).unwrap_or(0),
             _ => {
                 let name = self.name_in(c, "FILE")?.unwrap_or_default();
-                let file = self.cics.stores.now.files.iter().find(|f| f.name.eq_ignore_ascii_case(&name));
+                let file = self.state().stores.now.files.iter().find(|f| f.name.eq_ignore_ascii_case(&name));
                 file.map_or(0, key_size)
             }
         };
-        self.part_of(c, "RIDFLD", size)
+        Ok(self.bytes(self.part_of(c, "RIDFLD", size)?, size).to_vec())
+    }
+
+    /// Shows a command with the values of its options, and then some lines.
+    fn tells(&mut self, c: &Command<Self::Parts>, lines: &[String]) -> Result<(), Problem> {
+        let mut text = format!("EXEC CICS {}", c.command.name());
+        let is_in_name = |o: &str| c.command.name().split(' ').skip(1).any(|w| w == o);
+        for (option, value) in &c.options {
+            let is_length = matches!(option.as_str(), "LENGTH" | "FLENGTH" | "KEYLENGTH" | "DATALENGTH");
+            let is_map = c.command == CicsCommand::SendMap && option == "FROM";
+            if is_in_name(option) || matches!(option.as_str(), "TS" | "TD") || is_length || is_map {
+                continue;
+            }
+            let shown = match value {
+                Value::None => String::new(),
+                Value::Name(..) => quoted(self.name_in(c, option)?.unwrap_or_default().as_bytes()),
+                Value::Number(_) => self.count(c, option)?.unwrap_or_default().to_string(),
+                Value::Area(_) if *option == "RIDFLD" => {
+                    let key = self.key_in(c)?;
+                    match <[u8; 4]>::try_from(&key[..]) {
+                        Ok(n) if has(c, "RRN") => u32::from_be_bytes(n).to_string(),
+                        _ => quoted(&key),
+                    }
+                }
+                Value::Area(_) if *option == "CTLCHAR" => quoted(self.bytes(self.part_of(c, option, 1)?, 1)),
+                Value::Area(_) => quoted(&self.bytes_of(c, option)?),
+                Value::Target(_) | Value::Label(_) => continue,
+            };
+            text.push(' ');
+            text.push_str(option);
+            if !shown.is_empty() {
+                text.push_str(&format!("({shown})"));
+            }
+        }
+        writeln!(self.out(), "{text}")?;
+        for l in lines {
+            writeln!(self.out(), "    {l}")?;
+        }
+        Ok(())
     }
 
     /// What a command looks for, after KEYLENGTH and GENERIC were checked.
-    fn wanted_key(&self, c: &Cics, file: usize) -> Done<Vec<u8>> {
-        let f = &self.cics.stores.now.files[file];
+    fn wanted_key(&self, c: &Command<Self::Parts>, file: usize) -> Done<Vec<u8>> {
+        let f = &self.state().stores.now.files[file];
         match (f.is_relative, has(c, "RRN")) {
             (true, false) => return wrong(format!("{} has relative records, so RIDFLD needs RRN: {}", f.name, c.text)),
             (false, true) => return wrong(format!("not supported: RRN for {}, which is key-sequenced: {}", f.name, c.text)),
@@ -141,17 +180,17 @@ impl Machine<'_> {
             (Some(n), false) if n != full => return raised("INVREQ", 26),
             _ => {}
         }
-        Ok(self.memory[self.key_in(c)?].to_vec())
+        Ok(self.key_in(c)?)
     }
 
     /// Gives a record to the program, which gets it also with LENGERR.
-    fn gives_record(&mut self, c: &Cics, file: usize, key: &[u8]) -> Done<()> {
-        let f = &self.cics.stores.now.files[file];
+    fn gives_record(&mut self, c: &Command<Self::Parts>, file: usize, key: &[u8]) -> Done<()> {
+        let f = &self.state().stores.now.files[file];
         let (record, is_variable) = (f.records[key].clone(), f.is_variable);
         // Without LENGTH the translator takes that of the area.
         let room = match self.count(c, "LENGTH")? {
             Some(n) => n,
-            None => self.area_in(c, "INTO")?.map_or(0, |a| a.len() as i128),
+            None => self.area_in(c, "INTO")?.map_or(0, |a| a as i128),
         };
         let is_longer = self.puts(c, &record, &["LENGTH"])?;
         match () {
@@ -163,8 +202,8 @@ impl Machine<'_> {
 
     /// What FROM has for a file, and RESP2 if that does not have the right
     /// length.
-    fn new_record(&self, c: &Cics, file: usize) -> Done<(Vec<u8>, Option<i32>)> {
-        let f = &self.cics.stores.now.files[file];
+    fn new_record(&self, c: &Command<Self::Parts>, file: usize) -> Done<(Vec<u8>, Option<i32>)> {
+        let f = &self.state().stores.now.files[file];
         let mut record = self.bytes_of(c, "FROM")?;
         let resp2 = match f.is_variable {
             true if record.len() > f.size => Some(12),
@@ -178,29 +217,29 @@ impl Machine<'_> {
         Ok((record, resp2))
     }
 
-    pub(super) fn file_command(&mut self, c: &Cics) -> Done<()> {
+    fn file_command(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         let name = self.name_in(c, "FILE")?.unwrap_or_default();
-        let Some(file) = self.cics.stores.now.files.iter().position(|f| f.name.eq_ignore_ascii_case(&name)) else {
+        let Some(file) = self.state().stores.now.files.iter().position(|f| f.name.eq_ignore_ascii_case(&name)) else {
             return wrong(format!("there is no file {name} in `cics.files` of the description of the input: {}", c.text));
         };
-        let held = self.cics.stores.held.iter().position(|h| h.0.eq_ignore_ascii_case(&name));
+        let held = self.state().stores.held.iter().position(|h| h.0.eq_ignore_ascii_case(&name));
         match c.command {
             CicsCommand::Read => {
                 let wanted = self.wanted_key(c, file)?;
                 if has(c, "UPDATE") && held.is_some() {
                     return raised("INVREQ", 28);
                 }
-                let found = first_from(&self.cics.stores.now.files[file], &wanted, has(c, "GENERIC"), has(c, "GTEQ"));
+                let found = first_from(&self.state().stores.now.files[file], &wanted, has(c, "GENERIC"), has(c, "GTEQ"));
                 let Some(key) = found else { return raised("NOTFND", 80) };
                 if has(c, "UPDATE") {
-                    self.cics.stores.held.push((name, key.clone()));
+                    self.state_mut().stores.held.push((name, key.clone()));
                 }
                 self.gives_record(c, file, &key)
             }
             CicsCommand::Write => {
                 let wanted = self.wanted_key(c, file)?;
                 let (record, wrong_length) = self.new_record(c, file)?;
-                let f = &mut self.cics.stores.now.files[file];
+                let f = &mut self.state_mut().stores.now.files[file];
                 if !f.is_relative && record[f.key.clone()] != wanted[..] {
                     return raised("INVREQ", 23);
                 }
@@ -217,70 +256,71 @@ impl Machine<'_> {
             CicsCommand::Rewrite => {
                 let Some(i) = held else { return raised("INVREQ", 30) };
                 let (record, wrong_length) = self.new_record(c, file)?;
-                let key = self.cics.stores.held[i].1.clone();
-                let f = &mut self.cics.stores.now.files[file];
+                let key = self.state().stores.held[i].1.clone();
+                let f = &mut self.state_mut().stores.now.files[file];
                 if !f.is_relative && record[f.key.clone()] != key[..] {
                     return wrong(format!("the record must not have another key than before: {}", c.text));
                 }
                 f.records.insert(key, record);
-                self.cics.stores.held.remove(i);
+                self.state_mut().stores.held.remove(i);
                 self.tells(c, &[])?;
                 wrong_length.map_or(Ok(()), |resp2| raised("LENGERR", resp2))
             }
             CicsCommand::Delete => {
                 let keys: Vec<Vec<u8>> = if has(c, "RIDFLD") {
                     let wanted = self.wanted_key(c, file)?;
-                    let records = &self.cics.stores.now.files[file].records;
+                    let records = &self.state().stores.now.files[file].records;
                     let fits = |k: &&Vec<u8>| if has(c, "GENERIC") { k.starts_with(&wanted) } else { **k == wanted };
                     records.keys().filter(fits).cloned().collect()
                 } else {
                     let Some(i) = held else { return raised("INVREQ", 31) };
-                    let key = self.cics.stores.held.remove(i).1;
-                    let is_there = self.cics.stores.now.files[file].records.contains_key(&key);
+                    let key = self.state_mut().stores.held.remove(i).1;
+                    let is_there = self.state().stores.now.files[file].records.contains_key(&key);
                     is_there.then_some(key).into_iter().collect()
                 };
                 if keys.is_empty() {
                     return raised("NOTFND", 80);
                 }
                 for k in &keys {
-                    self.cics.stores.now.files[file].records.remove(k);
+                    self.state_mut().stores.now.files[file].records.remove(k);
                 }
                 self.puts_number(c, "NUMREC", keys.len() as i128, 2)?;
                 // Without RIDFLD the command does not tell which record it was.
                 let lines = match <[u8; 4]>::try_from(&keys[0][..]) {
                     _ if has(c, "RIDFLD") => Vec::new(),
-                    Ok(n) if self.cics.stores.now.files[file].is_relative => vec![format!("the number is {}", u32::from_be_bytes(n))],
+                    Ok(n) if self.state().stores.now.files[file].is_relative => vec![format!("the number is {}", u32::from_be_bytes(n))],
                     _ => vec![format!("the key is {}", quoted(&keys[0]))],
                 };
                 Ok(self.tells(c, &lines)?)
             }
             CicsCommand::Unlock => {
-                self.cics.stores.held.retain(|h| !h.0.eq_ignore_ascii_case(&name));
+                self.state_mut().stores.held.retain(|h| !h.0.eq_ignore_ascii_case(&name));
                 Ok(())
             }
             _ => self.browse(c, file, name),
         }
     }
 
-    fn browse(&mut self, c: &Cics, file: usize, name: String) -> Done<()> {
+    fn browse(&mut self, c: &Command<Self::Parts>, file: usize, name: String) -> Done<()> {
         let number = self.count(c, "REQID")?.unwrap_or(0);
-        let open = self.cics.stores.browses.iter().position(|b| b.number == number && b.file.eq_ignore_ascii_case(&name));
+        let open = self.state().stores.browses.iter().position(|b| b.number == number && b.file.eq_ignore_ascii_case(&name));
         match (c.command, open) {
             (CicsCommand::StartBrowse, Some(_)) => return raised("INVREQ", 33),
             (CicsCommand::StartBrowse, None) => {
-                let browse = self.start_of_browse(c, file, name, number)?;
-                self.cics.stores.browses.push(browse);
+                let browse = start_of_browse(self, c, file, name, number)?;
+                self.state_mut().stores.browses.push(browse);
             }
             (CicsCommand::ResetBrowse, None) => return raised("INVREQ", 36),
             (CicsCommand::ResetBrowse, Some(i)) => {
-                if has(c, "RRN") != self.cics.stores.now.files[file].is_relative {
+                if has(c, "RRN") != self.state().stores.now.files[file].is_relative {
                     return raised("INVREQ", 37);
                 }
-                self.cics.stores.browses[i] = self.start_of_browse(c, file, name, number)?;
+                let browse = start_of_browse(self, c, file, name, number)?;
+                self.state_mut().stores.browses[i] = browse;
             }
             (CicsCommand::EndBrowse, None) => return raised("INVREQ", 35),
             (CicsCommand::EndBrowse, Some(i)) => {
-                self.cics.stores.browses.remove(i);
+                self.state_mut().stores.browses.remove(i);
             }
             (_, None) => return raised("INVREQ", 34),
             (_, Some(i)) => return self.read_on(c, file, i),
@@ -288,22 +328,10 @@ impl Machine<'_> {
         Ok(())
     }
 
-    fn start_of_browse(&self, c: &Cics, file: usize, name: String, number: i128) -> Done<Browse> {
-        let key = self.wanted_key(c, file)?;
-        let (generic, is_equal) = (has(c, "GENERIC"), has(c, "EQUAL"));
-        let found = first_from(&self.cics.stores.now.files[file], &key, generic, !is_equal);
-        let is_last = !generic && key.iter().all(|b| *b == 0xff);
-        if found.is_none() && !is_last {
-            return raised("NOTFND", 80);
-        }
-        let at = if found.is_some() { At::Start } else { At::End };
-        Ok(Browse { file: name, number, generic: generic.then_some(key.len()), is_equal, key, at })
-    }
-
     /// READNEXT and READPREV
-    fn read_on(&mut self, c: &Cics, file: usize, browse: usize) -> Done<()> {
-        let f = &self.cics.stores.now.files[file];
-        let b = &self.cics.stores.browses[browse];
+    fn read_on(&mut self, c: &Command<Self::Parts>, file: usize, browse: usize) -> Done<()> {
+        let f = &self.state().stores.now.files[file];
+        let b = &self.state().stores.browses[browse];
         if has(c, "RRN") != f.is_relative {
             return raised("INVREQ", 37);
         }
@@ -320,8 +348,8 @@ impl Machine<'_> {
         if !is_next && b.generic.is_some() {
             return raised("INVREQ", 24);
         }
-        let range = self.part_of(c, "RIDFLD", full)?;
-        let given = self.memory[range.clone()].to_vec();
+        let ridfld = self.part_of(c, "RIDFLD", full)?;
+        let given = self.bytes(ridfld, full).to_vec();
         // Another key in RIDFLD starts it anew from there.
         let counts = b.generic.unwrap_or(full);
         let now = &given[..counts];
@@ -350,8 +378,8 @@ impl Machine<'_> {
             (At::Previous, false) => up_to(Bound::Excluded(&given)).cloned(),
         };
         let Some(key) = found else { return raised("ENDFILE", 90) };
-        self.memory[range].copy_from_slice(&key);
-        let b = &mut self.cics.stores.browses[browse];
+        self.bytes_mut(ridfld, full).copy_from_slice(&key);
+        let b = &mut self.state_mut().stores.browses[browse];
         b.key = key[..counts].to_vec();
         b.at = if is_next { At::Next } else { At::Previous };
         self.gives_record(c, file, &key)
@@ -359,47 +387,47 @@ impl Machine<'_> {
 
     // -- queues --------------------------------------------------------------
 
-    pub(super) fn queue_command(&mut self, c: &Cics) -> Done<()> {
+    fn queue_command(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         let name = self.name_in(c, "QUEUE")?.unwrap_or_default();
         if matches!(c.command, CicsCommand::ReadTd | CicsCommand::WriteTd | CicsCommand::DeleteTd) {
             return self.transient_command(c, name);
         }
-        let found = self.cics.stores.now.temporary.iter().position(|t| t.queue.name == name);
-        if found.is_none() && !self.cics.stores.knows_queues {
+        let found = self.state().stores.now.temporary.iter().position(|t| t.queue.name == name);
+        if found.is_none() && !self.state().stores.knows_queues {
             return wrong(format!("`cics.ts` in the description of the input has to tell which queues there are, and can be []: {}", c.text));
         }
         match c.command {
             CicsCommand::ReadTs => {
                 let Some(i) = found else { return raised("QIDERR", 0) };
-                let t = &self.cics.stores.now.temporary[i];
+                let t = &self.state().stores.now.temporary[i];
                 let item = self.count(c, "ITEM")?.unwrap_or(t.read as i128 + 1);
                 let count = t.queue.records.len();
                 let Some(n) = number_of_item(item, count) else { return raised("ITEMERR", 0) };
                 let data = t.queue.records[n - 1].clone();
-                self.cics.stores.now.temporary[i].read = n;
+                self.state_mut().stores.now.temporary[i].read = n;
                 self.puts_number(c, "NUMITEMS", count as i128, 2)?;
                 if self.puts(c, &data, &["LENGTH"])? { raised("LENGERR", 0) } else { Ok(()) }
             }
             CicsCommand::WriteTs => self.write_item(c, name, found),
             _ => {
                 let Some(i) = found else { return raised("QIDERR", 0) };
-                self.cics.stores.now.temporary.remove(i);
+                self.state_mut().stores.now.temporary.remove(i);
                 Ok(self.tells(c, &[])?)
             }
         }
     }
 
-    fn write_item(&mut self, c: &Cics, name: String, found: Option<usize>) -> Done<()> {
+    fn write_item(&mut self, c: &Command<Self::Parts>, name: String, found: Option<usize>) -> Done<()> {
         let data = self.data_for_queue(c)?;
         if has(c, "REWRITE") {
             let Some(item) = self.count(c, "ITEM")? else { return wrong(format!("REWRITE needs ITEM: {}", c.text)) };
             let Some(i) = found else { return raised("QIDERR", 0) };
-            let records = &mut self.cics.stores.now.temporary[i].queue.records;
+            let records = &mut self.state_mut().stores.now.temporary[i].queue.records;
             let Some(n) = number_of_item(item, records.len()) else { return raised("ITEMERR", 0) };
             records[n - 1] = data;
             return Ok(self.tells(c, &[])?);
         }
-        let all = &mut self.cics.stores.now.temporary;
+        let all = &mut self.state_mut().stores.now.temporary;
         let i = found.unwrap_or_else(|| {
             all.push(Temporary { queue: Queue { name, records: Vec::new(), recoverable: None }, read: 0 });
             all.len() - 1
@@ -412,7 +440,7 @@ impl Machine<'_> {
         let count = records.len() as i128;
         // ITEM gets the number, and is not used for anything.
         match option(c, "ITEM") {
-            Some(CicsValue::Number(Expression::Item(p))) => self.put(p, Decimal::new(count, 0), false, false)?,
+            Some(Value::Number(n)) if self.is_item(n) => self.set_count(n, Decimal::new(count, 0))?,
             Some(_) => return wrong(format!("ITEM needs an item without REWRITE: {}", c.text)),
             None => {}
         }
@@ -420,15 +448,15 @@ impl Machine<'_> {
         Ok(self.tells(c, &[])?)
     }
 
-    fn data_for_queue(&self, c: &Cics) -> Done<Vec<u8>> {
+    fn data_for_queue(&self, c: &Command<Self::Parts>) -> Done<Vec<u8>> {
         if self.count(c, "LENGTH")?.is_some_and(|n| !(1..=LONGEST).contains(&n)) {
             return raised("LENGERR", 0);
         }
         Ok(self.bytes_of(c, "FROM")?)
     }
 
-    fn transient_command(&mut self, c: &Cics, name: String) -> Done<()> {
-        let Some(i) = self.cics.stores.now.transient.iter().position(|q| q.name == name) else {
+    fn transient_command(&mut self, c: &Command<Self::Parts>, name: String) -> Done<()> {
+        let Some(i) = self.state().stores.now.transient.iter().position(|q| q.name == name) else {
             return wrong(format!("there is no queue {name} in `cics.td` of the description of the input: {}", c.text));
         };
         match c.command {
@@ -437,7 +465,7 @@ impl Machine<'_> {
                 if self.count(c, "LENGTH")?.is_some_and(|n| n < 0) {
                     return raised("LENGERR", 0);
                 }
-                let records = &mut self.cics.stores.now.transient[i].records;
+                let records = &mut self.state_mut().stores.now.transient[i].records;
                 if records.is_empty() {
                     return raised("QZERO", 0);
                 }
@@ -446,17 +474,17 @@ impl Machine<'_> {
             }
             CicsCommand::WriteTd => {
                 let data = self.data_for_queue(c)?;
-                self.cics.stores.now.transient[i].records.push(data);
+                self.state_mut().stores.now.transient[i].records.push(data);
             }
-            _ => self.cics.stores.now.transient[i].records.clear(),
+            _ => self.state_mut().stores.now.transient[i].records.clear(),
         }
         Ok(self.tells(c, &[])?)
     }
 
     // -- units of work -------------------------------------------------------
 
-    pub(super) fn sync_point(&mut self, c: &Cics) -> Done<()> {
-        let stores = &mut self.cics.stores;
+    fn sync_point(&mut self, c: &Command<Self::Parts>) -> Done<()> {
+        let stores = &mut self.state_mut().stores;
         stores.browses.clear();
         stores.held.clear();
         let rolls_back = has(c, "ROLLBACK");
@@ -466,22 +494,41 @@ impl Machine<'_> {
             })?;
         }
         stores.before = stores.now.clone();
-        self.ends_unit(rolls_back);
-        self.sync_starts(rolls_back);
-        self.dli_sync_point(rolls_back)?;
+        self.ends_sql_unit(rolls_back);
+        self.syncs_starts(rolls_back);
+        self.dli_syncs(rolls_back)?;
         Ok(self.tells(c, &[])?)
     }
 
     /// What a sync point does which EXEC DLI TERM asks for.
-    pub(crate) fn cics_commits(&mut self) {
-        let stores = &mut self.cics.stores;
+    fn cics_commits(&mut self) {
+        let stores = &mut self.state_mut().stores;
         stores.browses.clear();
         stores.held.clear();
         stores.before = stores.now.clone();
-        self.ends_unit(false);
-        self.sync_starts(false);
+        self.ends_sql_unit(false);
+        self.syncs_starts(false);
+    }
+
+    /// RIDFLD with RRN: the number of a record, from 1 on, or all X'FF' for the end.
+    fn wanted_number(&self, c: &Command<Self::Parts>) -> Done<Vec<u8>> {
+        if has(c, "GENERIC") {
+            // "A generic delete is issued for a file that is not a VSAM KSDS."
+            return if c.command == CicsCommand::Delete { raised("INVREQ", 22) } else { wrong(format!("not supported: GENERIC with RRN: {}", c.text)) };
+        }
+        if has(c, "KEYLENGTH") {
+            return wrong(format!("KEYLENGTH is not valid with RRN: {}", c.text));
+        }
+        let key = self.key_in(c)?;
+        let n = u32::from_be_bytes(key[..].try_into().expect("it has four bytes"));
+        if n == 0 || (n > i32::MAX as u32 && n != u32::MAX) {
+            return wrong(format!("RIDFLD has {n}, but a relative record number is from 1 on: {}", c.text));
+        }
+        Ok(key)
     }
 }
+
+impl<E: Executes + ?Sized> Store for E {}
 
 /// If there is such an item.
 fn number_of_item(item: i128, count: usize) -> Option<usize> {
@@ -493,21 +540,14 @@ fn key_size(file: &DataSet) -> usize {
     if file.is_relative { 4 } else { file.key.len() }
 }
 
-impl Machine<'_> {
-    /// RIDFLD with RRN: the number of a record, from 1 on, or all X'FF' for the end.
-    fn wanted_number(&self, c: &Cics) -> Done<Vec<u8>> {
-        if has(c, "GENERIC") {
-            // "A generic delete is issued for a file that is not a VSAM KSDS."
-            return if c.command == CicsCommand::Delete { raised("INVREQ", 22) } else { wrong(format!("not supported: GENERIC with RRN: {}", c.text)) };
-        }
-        if has(c, "KEYLENGTH") {
-            return wrong(format!("KEYLENGTH is not valid with RRN: {}", c.text));
-        }
-        let key = self.memory[self.key_in(c)?].to_vec();
-        let n = u32::from_be_bytes(key[..].try_into().expect("it has four bytes"));
-        if n == 0 || (n > i32::MAX as u32 && n != u32::MAX) {
-            return wrong(format!("RIDFLD has {n}, but a relative record number is from 1 on: {}", c.text));
-        }
-        Ok(key)
+fn start_of_browse<E: Executes + ?Sized>(e: &E, c: &Command<E::Parts>, file: usize, name: String, number: i128) -> Done<Browse> {
+    let key = e.wanted_key(c, file)?;
+    let (generic, is_equal) = (has(c, "GENERIC"), has(c, "EQUAL"));
+    let found = first_from(&e.state().stores.now.files[file], &key, generic, !is_equal);
+    let is_last = !generic && key.iter().all(|b| *b == 0xff);
+    if found.is_none() && !is_last {
+        return raised("NOTFND", 80);
     }
+    let at = if found.is_some() { At::Start } else { At::End };
+    Ok(Browse { file: name, number, generic: generic.then_some(key.len()), is_equal, key, at })
 }

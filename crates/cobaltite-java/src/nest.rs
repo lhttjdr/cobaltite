@@ -180,6 +180,12 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
             };
             let owner = (0..up).fold(m, |i, _| all[i].parent.expect("there are as many"));
             p.item = p.item.map(|i| i + before[owner].items);
+            // In Java the file keeps LINAGE-COUNTER, not 8 bytes for any
+            // number: as for GnuCOBOL it is an int.
+            let is_wide = matches!(&*p.kind, cobaltite_runtime::Kind::Number(n) if matches!(n.repr, cobaltite_runtime::Repr::Integer { .. }) && !n.signed);
+            if p.item.is_none() && p.name == "LINAGE-COUNTER" && p.size == 8 && is_wide {
+                p.size = 4;
+            }
         });
     }
     out
@@ -209,6 +215,10 @@ fn for_each_place(p: &mut ir::Program, f: Change) {
         place(&mut file.record, f);
         file.length.iter_mut().chain(&mut file.status).for_each(|p| place(p, f));
         file.keyed.iter_mut().filter_map(|k| k.number.as_mut()).for_each(|p| place(p, f));
+        if let Some(l) = &mut file.linage {
+            [&mut l.lines, &mut l.top, &mut l.bottom].into_iter().chain(&mut l.footing).for_each(|e| expression(e, f));
+            place(&mut l.counter, f);
+        }
     }
     for b in &mut p.blocks {
         b.operations.iter_mut().for_each(|(o, _)| operation(o, f));

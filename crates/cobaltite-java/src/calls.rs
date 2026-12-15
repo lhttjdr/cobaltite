@@ -90,7 +90,7 @@ impl<'a> World<'a> {
     pub fn of(all: Vec<(&'a Program, &'a ir::Program)>) -> std::result::Result<World<'a>, Vec<Error>> {
         let mut errors = Vec::new();
         let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), ..World::default() };
-        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "HexFloat", "Functions", "String", "Math", "System", "Object", "Arrays"]);
+        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "HexFloat", "Functions", "String", "Math", "System", "Object", "Arrays"]);
         for (i, (p, lowered)) in all.iter().enumerate() {
             let name = lowered.name.clone();
             if (0..i).any(|j| out.names[j] == name && out.parents[j] == p.parent) {

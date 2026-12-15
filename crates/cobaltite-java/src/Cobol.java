@@ -117,13 +117,43 @@ final class Cobol {
 
     /** The order of two texts, as if the shorter one had spaces after it. */
     static int compare(String a, String b) {
+        return compare(a, b, null);
+    }
+
+    /** The same in an order of characters, or in that of their codes if there is none. */
+    static int compare(String a, String b, Order order) {
         for (int i = 0; i < Math.max(a.length(), b.length()); i++) {
-            int order = Character.compare(i < a.length() ? a.charAt(i) : ' ', i < b.length() ? b.charAt(i) : ' ');
-            if (order != 0) {
-                return order;
+            char x = i < a.length() ? a.charAt(i) : ' ', y = i < b.length() ? b.charAt(i) : ' ';
+            int compared = order == null ? Character.compare(x, y) : Integer.compare(order.position(x), order.position(y));
+            if (compared != 0) {
+                return compared;
             }
         }
         return 0;
+    }
+
+    /**
+     * An order of characters other than that of their codes, which PROGRAM COLLATING SEQUENCE or
+     * the COLLATING SEQUENCE of SORT gives with an ALPHABET. Several characters can have the same
+     * position.
+     */
+    static final class Order {
+        /** The position of each character, from 0, and the first character at each position. */
+        private final String positions, characters;
+
+        Order(String positions, String characters) {
+            this.positions = positions;
+            this.characters = characters;
+        }
+
+        int position(char c) {
+            return c < positions.length() ? positions.charAt(c) : c;
+        }
+
+        /** The order of two texts, as if the shorter one had spaces after it. */
+        int compare(String a, String b) {
+            return Cobol.compare(a, b, this);
+        }
     }
 
     /** Without the spaces at the start. */
@@ -219,10 +249,15 @@ final class Cobol {
 
     /** ORD-MAX or ORD-MIN of characters, counted from 1: the first of those which are the same. */
     static int placeOfText(boolean maximum, String... all) {
+        return placeOfText(null, maximum, all);
+    }
+
+    /** The same in an order of characters. */
+    static int placeOfText(Order order, boolean maximum, String... all) {
         int best = 0;
         for (int i = 1; i < all.length; i++) {
-            int order = compare(all[i], all[best]);
-            best = maximum ? (order > 0 ? i : best) : (order < 0 ? i : best);
+            int compared = compare(all[i], all[best], order);
+            best = maximum ? (compared > 0 ? i : best) : (compared < 0 ? i : best);
         }
         return best + 1;
     }
@@ -232,13 +267,28 @@ final class Cobol {
         return all[placeOfText(maximum, all) - 1];
     }
 
+    /** The same in an order of characters. */
+    static String extremeText(Order order, boolean maximum, String... all) {
+        return all[placeOfText(order, maximum, all) - 1];
+    }
+
     /** CHAR: the character at this place, from 1. */
     static String character(BigDecimal n) {
+        return String.valueOf((char) (place(n, 256) - 1));
+    }
+
+    /** The same in an order of characters: the first one at this position. */
+    static String character(Order order, BigDecimal n) {
+        return String.valueOf(order.characters.charAt(place(n, Math.min(256, order.characters.length())) - 1));
+    }
+
+    /** An argument of CHAR, which is a place from 1 to the last one. */
+    private static int place(BigDecimal n, int last) {
         BigDecimal whole = n.setScale(0, RoundingMode.DOWN);
-        if (whole.compareTo(n) != 0 || whole.compareTo(BigDecimal.ONE) < 0 || whole.compareTo(BigDecimal.valueOf(256)) > 0) {
+        if (whole.compareTo(n) != 0 || whole.compareTo(BigDecimal.ONE) < 0 || whole.compareTo(BigDecimal.valueOf(last)) > 0) {
             throw new IllegalStateException(n.toPlainString() + " is not a valid argument of the function");
         }
-        return String.valueOf((char) (whole.intValue() - 1));
+        return whole.intValue();
     }
 
     /** HEX-OF */

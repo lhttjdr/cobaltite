@@ -247,6 +247,9 @@ pub(crate) struct Gen<'a> {
     /// The files of the program whose function is written which have items that are found
     /// when they are used, each with a function `@loc<program>.<file>` for that.
     locators: BTreeSet<FileId>,
+    /// The EXEC SQL statements of that program, each with a function `@sql<n>` which finds
+    /// where its places are when the runtime uses them: its number in the metadata and its places.
+    sql_locators: Vec<(usize, Vec<Place>)>,
 }
 
 /// The label of a way into the block `to`, in an independent segment, from `from`.
@@ -310,6 +313,7 @@ impl<'a> Gen<'a> {
             outer_declaratives: vec![Vec::new(); programs.len()],
             external_count: 0,
             locators: BTreeSet::new(),
+            sql_locators: Vec::new(),
         }
     }
 
@@ -679,6 +683,7 @@ impl<'a> Gen<'a> {
         self.allocas.clear();
         self.next = 0;
         self.locators.clear();
+        self.sql_locators.clear();
         let tracked = undefined::tracked(p);
         for (at, block) in p.blocks.iter().enumerate() {
             self.start(&format!("b{at}"));
@@ -743,6 +748,30 @@ impl<'a> Gen<'a> {
         for file in std::mem::take(&mut self.locators) {
             self.locator(file);
         }
+        for (index, places) in std::mem::take(&mut self.sql_locators) {
+            self.sql_locator(index, &places);
+        }
+    }
+
+    /// What a function which finds places gets of this call of the program: its arguments, their
+    /// lengths and how many there are, which its parameters are.
+    fn call_env(&mut self) -> String {
+        let env = self.alloca("{ ptr, ptr, i64 }");
+        let (lens, count) = (self.value(), self.value());
+        self.line(format!("store ptr %args, ptr {env}"));
+        self.line(format!("{lens} = getelementptr {{ ptr, ptr, i64 }}, ptr {env}, i32 0, i32 1"));
+        self.line(format!("store ptr %lens, ptr {lens}"));
+        self.line(format!("{count} = getelementptr {{ ptr, ptr, i64 }}, ptr {env}, i32 0, i32 2"));
+        self.line(format!("store i64 %count, ptr {count}"));
+        env
+    }
+
+    /// The start of a function which finds places, after `entry:`: what it gets of the call, and
+    /// where what each call has of its own is. Its parameters are `%ctx` and `%env` first.
+    fn env_entry(&self) -> String {
+        let (i, p) = (self.program, &self.programs[self.program]);
+        let local = if p.local.is_empty() { String::new() } else { format!("  %local = call ptr @cbl_local(ptr %ctx, i32 {i}, ptr @m{i})\n") };
+        format!("  %args = load ptr, ptr %env\n  %env.lens = getelementptr {{ ptr, ptr, i64 }}, ptr %env, i32 0, i32 1\n  %lens = load ptr, ptr %env.lens\n  %env.count = getelementptr {{ ptr, ptr, i64 }}, ptr %env, i32 0, i32 2\n  %count = load i64, ptr %env.count\n{local}")
     }
 
     /// The function which finds where the items of file `file` of the program are, for the
@@ -778,10 +807,10 @@ impl<'a> Gen<'a> {
             self.line(format!("store i64 {}, ptr %len", at.len));
             self.line("ret void");
         }
-        let local = if p.local.is_empty() { String::new() } else { format!("  %local = call ptr @cbl_local(ptr %ctx, i32 {i}, ptr @m{i})\n") };
+        let start = self.env_entry();
         let _ = writeln!(
             self.functions,
-            "define internal void @loc{i}.{file}(ptr %ctx, ptr %env, i32 %which, ptr %ptr, ptr %len) {{\nentry:\n{}  %args = load ptr, ptr %env\n  %env.lens = getelementptr {{ ptr, ptr, i64 }}, ptr %env, i32 0, i32 1\n  %lens = load ptr, ptr %env.lens\n  %env.count = getelementptr {{ ptr, ptr, i64 }}, ptr %env, i32 0, i32 2\n  %count = load i64, ptr %env.count\n{local}  switch i32 %which, label %none [{cases} ]\nnone:\n  unreachable\n{}}}\n",
+            "define internal void @loc{i}.{file}(ptr %ctx, ptr %env, i32 %which, ptr %ptr, ptr %len) {{\nentry:\n{}{start}  switch i32 %which, label %none [{cases} ]\nnone:\n  unreachable\n{}}}\n",
             self.allocas, self.body
         );
     }
@@ -812,6 +841,12 @@ impl<'a> Gen<'a> {
 
     /// Where a place is, found in the order of the interpreter's `within`.
     fn place(&mut self, p: &Place) -> Address {
+        self.place_with(p, None)
+    }
+
+    /// The same, with the number of the innermost subscript in `last` if it is given, as a
+    /// number of the runtime: the occurrence which `cobaltite_runtime::sql::Occurrence` asks for.
+    fn place_with(&mut self, p: &Place, last: Option<&str>) -> Address {
         let (base, known) = match p.area {
             // What each call has of its own is where the call has it, as the interpreter's
             // `area_at` finds it.
@@ -838,16 +873,25 @@ impl<'a> Gen<'a> {
                 return Address::none();
             }
         };
-        self.within(p, &base, known)
+        self.within_with(p, &base, known, last)
     }
 
     /// Where a place is in its area, which starts at `base`; `known` is how many bytes there
     /// are from there, if that is checked.
     fn within(&mut self, p: &Place, base: &str, known: Option<String>) -> Address {
+        self.within_with(p, base, known, None)
+    }
+
+    /// The same, with the number of the innermost subscript in `last` if it is given.
+    fn within_with(&mut self, p: &Place, base: &str, known: Option<String>, last: Option<&str>) -> Address {
         let name = self.text(&p.name);
+        let count = p.subscripts.len();
         let mut offset = p.address.to_string();
         for (i, s) in p.subscripts.iter().enumerate() {
-            let h = self.evaluate(&s.value);
+            let h = match last {
+                Some(h) if i + 1 == count => h.to_string(),
+                _ => self.evaluate(&s.value),
+            };
             let n = self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max));
             let m = self.value();
             self.line(format!("{m} = mul i64 {n}, {}", s.stride));
@@ -2229,13 +2273,7 @@ impl<'a> Gen<'a> {
         let (locate, env) = match locates {
             true => {
                 self.locators.insert(file);
-                let env = self.alloca("{ ptr, ptr, i64 }");
-                let (lens, count) = (self.value(), self.value());
-                self.line(format!("store ptr %args, ptr {env}"));
-                self.line(format!("{lens} = getelementptr {{ ptr, ptr, i64 }}, ptr {env}, i32 0, i32 1"));
-                self.line(format!("store ptr %lens, ptr {lens}"));
-                self.line(format!("{count} = getelementptr {{ ptr, ptr, i64 }}, ptr {env}, i32 0, i32 2"));
-                self.line(format!("store i64 %count, ptr {count}"));
+                let env = self.call_env();
                 (format!("@loc{}.{file}", self.program), env)
             }
             false => ("null".to_string(), "null".to_string()),

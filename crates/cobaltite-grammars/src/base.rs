@@ -344,6 +344,16 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
             matches!(within, Some("argument" | "subscript" | "arg"))
         }),
     );
+    // Whether TITLE is a keyword of the DISPLAY this is in, as it is for cobc 3.2. The
+    // grammar takes TITLE by its text for a name, so the scope is not asked otherwise.
+    b.rule(
+        g,
+        "titleOfDisplay",
+        "titleOfDisplay",
+        Visibility::Private,
+        true,
+        native("titleOfDisplay", |parse, _g| parse.is_keyword_of("displayStatement", "TITLE")),
+    );
     b.simple_rule(
         g,
         "commentEntry",

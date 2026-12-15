@@ -35,7 +35,8 @@ Java has nothing like this. **Run** (F9) starts `cobaltite run --project .` in t
 of the project, with the file which is shown and those with the programs it calls, as
 far as the index knows them. It knows names in literals, and those in items which only
 get literals; others can be added in the options (**…** beside **Run**), which also have
-the description of the input or the arguments. These are kept for each file in the
+the description of the input, or the arguments, the switches and `--debugging` which it would have,
+and the message control system (`--mcs`). These are kept for each file in the
 preferences of the application, not in `cobaltite.toml`. It is a process of its own, so it can be stopped whatever
 it does, in a pseudoterminal (`cobaltite-terminal`: ConPTY on Windows, a PTY elsewhere)
 which xterm.js shows. So `ACCEPT` works as in any terminal. The page tells how much of the

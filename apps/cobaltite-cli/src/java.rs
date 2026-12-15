@@ -44,7 +44,7 @@ fn java(o: &Options) -> Result<ExitCode, ExitCode> {
     let models: Vec<cobaltite_semantics::Model> = sources.iter().map(|(_, s)| model(s)).collect();
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();
-    let classes = match cobaltite_java::translate(&all, cobaltite_java::Options { utf8 }) {
+    let classes = match cobaltite_java::translate(&all, cobaltite_java::Options { utf8, switches: o.switches.clone().unwrap_or_default() }) {
         Ok(classes) => classes,
         Err(errors) => {
             errors.iter().for_each(|e| complain(&told(e, "")));

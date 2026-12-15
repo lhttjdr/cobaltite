@@ -3999,7 +3999,15 @@ def acceptStatement =
     | acceptFromMnemonic
     | acceptMessageCount
     | acceptScreenFormat
-    
+    # Never matches: for cobc 3.2 these attributes of screens are keywords anywhere in ACCEPT,
+    # and so never the names of what is accepted (tests/gnucobol_words.rs of cobaltite-parser).
+    | %only(GC)
+      ( AUTO | BACKGROUND-COLOR | BELL | BLINK | CONVERSION | ERASE | FOREGROUND-COLOR | FULL
+      | HIGHLIGHT | LOWER | LOWLIGHT | POS | PROTECTED | REQUIRED | REVERSE-VIDEO | SCROLL
+      | SECURE | TAB | TIME-OUT | UNDERLINE | UPPER
+      )
+      ...
+
     # Catch all.
     | unknown: --> somethingFollowingAStatement
     )
@@ -4437,6 +4445,9 @@ def displayStatement =
     DISPLAY
     ( displayMessageBox
     | displayObject
+    # Never matches: for cobc 3.2 TITLE and SECURE are keywords anywhere in DISPLAY
+    # (tests/gnucobol_words.rs of cobaltite-parser).
+    | %only(GC) (TITLE | SECURE) ...
     | %only(HITACHI) ( dataName (THRU | THROUGH) dataName | identifier )+
       UPON ('WINDOW' (windowPhrase)* | mnemonicName (windowPhrase)+)
     | [positionSpecification]                                  # [MF - MS COBOL]
@@ -4456,7 +4467,7 @@ def displayStatement =
       | dtAtPositioning
       | dtLineColPositioning
       | modeIsBlockPhrase
-      | [WITH] (screenEntryPhrase)+
+      | [WITH] (screenEntryPhrase: (displayedPhrase | %except(GC) inputPhrase))+
       )*
     )+
     
@@ -4550,14 +4561,31 @@ end
 #       * screenEntryOption_UpdateField (maybe)
 #       * screenEntryOption_LiteralField (maybe)
 
-def screenEntryPhrase = %except(IBM TANDEM ISO)
+def screenEntryPhrase =
+    ( inputPhrase
+    | displayedPhrase
+    )
+end
+
+# cobc 3.2 has these in ACCEPT, but not in DISPLAY.
+private def inputPhrase = %except(IBM TANDEM ISO)
     ( autoPhrase
-    | beepPhrase
+    | capitalizationPhrase
+    | promptPhrase
+    | protectedPhrase
+    | requiredPhrase
+    | securePhrase
+    | timeoutPhrase
+    | updatePhrase
+    )
+end
+
+private def displayedPhrase = %except(IBM TANDEM ISO)
+    ( beepPhrase
     | blankPhrase
     | blankWhenZero
     | blinkPhrase
     | boldPhrase
-    | capitalizationPhrase
     | colorPhrase
     | controlPhrase
     | %except(MF) convertPhrase  # DIALECT"RM" (HRLHLHDRMF01U915, U916)
@@ -4575,23 +4603,17 @@ def screenEntryPhrase = %except(IBM TANDEM ISO)
     | noAdvancing  # Seen in ACU COBOL.
     | %except(MF) offPhrase  # DIALECT"RM" (HRLHLHDRMF01U915, U916)
     | pictureClause
-    | promptPhrase
-    | protectedPhrase
-    | requiredPhrase
     | reversePhrase
     | scrollPhrase
-    | securePhrase
     | sizePhrase
     | standardPhrase
     | foregroundPhrase
     | backgroundPhrase
-    | timeoutPhrase
     | trailingSignPhrase
     | %except(MF) tabPhrase  # DIALECT"RM" (HRLHLHDRMF01U915, U916)
     | %except(MF) timePhrase  # DIALECT"RM" (HRLHLHDRMF01U915, U916)
     | placeholder [identifier | literal]
     | ( placeholder : (':' ++ cobolWord (%not (++ ':'))) ) [identifier | literal]
-    | updatePhrase
     )
 end
 
@@ -7710,7 +7732,8 @@ private def justAName =
     (%not verbPhrase)
     ( cobolWord
     | cobolWord: 'OPTIONS'             # Issue 2: only a keyword as the start of a paragraph.
-    | cobolWord: ('TITLE' (%not (@STRING _)))        # Only a keyword as a directive.
+    # Only a keyword as a directive, or where some syntax has it, as DISPLAY for cobc 3.2.
+    | cobolWord: ('TITLE' (%not (@STRING _)) (%not titleOfDisplay))
     | %only(GC) cobolWord: ('READY' (%not TRACE))   # cobc 3.2 has READY TRACE, and READY is a name elsewhere.
     | cobolWord: ('#' ++ anyWord)      # [MF managed COBOL] A reserved word as a name.
     )

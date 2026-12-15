@@ -2,20 +2,11 @@
 //! programs share. Each item is found when the statement comes to it.
 
 use cobaltite_ir::{Field, Operand, Phrase, Place, Region};
-use cobaltite_runtime::statements::{self, Wrong};
+use cobaltite_runtime::statements;
 use cobaltite_runtime::strings::{self, Inspecting, Stringing, Unstringing};
 use cobaltite_runtime::{Kind, Source};
 
 use crate::{Machine, Outcome, Problem, Result1};
-
-impl From<Wrong> for Problem {
-    fn from(w: Wrong) -> Problem {
-        match w {
-            Wrong::Text(t) => Problem::Text(t),
-            Wrong::Fault(f) => Problem::Fault(f),
-        }
-    }
-}
 
 impl Machine<'_> {
     pub(crate) fn integer(&self, place: &Place) -> Result1<i128> {

@@ -4,32 +4,26 @@
 //! What commands do is after the API reference of CICS Transaction Server for
 //! z/OS. There is one task at a time, so nothing is ever locked by another one.
 
-mod channels;
-mod storage;
-mod store;
 mod terminal;
 mod tasks;
-mod time;
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write;
 use std::ops::Range;
 
 use cobaltite_ir::{
-    Area, Argument, BlockId, Cics, CicsCommand, CicsValue, EibKind, Place, CONDITIONS, EIB, EIB_FIELDS, EIB_SIZE,
+    Address, Area, Argument, BlockId, Cics, CicsCommand, CicsValue, Expression, InProgram, Operand, Place, ANY_KEY, EIB,
+    EIB_SIZE,
 };
-use cobaltite_runtime::{Decimal, Kind, Number, Repr};
+use cobaltite_runtime::functions::Now;
+use cobaltite_runtime::{Decimal, Kind};
 
-use crate::description::{fits, words, Description, Value};
+use crate::description::cics::exec::{
+    by_default, eib, has, option, quoted, raised, wrong, Commands, Containers, Done, Executes, Passed, State, Stop, Store, Stores, Taken, Target,
+    Times, IGNORED, LONGEST,
+};
+use crate::description::{Description, ItemName, Retrieve, Value};
 use crate::{External, Frame, Loaded, Machine, Problem, Result1};
-
-/// The longest COMMAREA.
-const LONGEST: i128 = 32763;
-
-/// The fields of the EIB which nothing tells, those for APPC and the like.
-const NOT_KNOWN: [&str; 14] = [
-    "EIBATT", "EIBCOMPL", "EIBCONF", "EIBEOC", "EIBERR", "EIBERRCD", "EIBFMH", "EIBFREE", "EIBNODAT", "EIBRECV", "EIBRLDBK", "EIBSIG",
-    "EIBSYNC", "EIBSYNRB",
-];
 
 /// What there is of CICS while a task is executed.
 #[derive(Default)]
@@ -43,18 +37,16 @@ pub(crate) struct Session<'a> {
     handles: Vec<Handles>,
     /// The code of the last abend.
     abend: String,
-    stores: store::Stores,
     /// The fields of the EIB which are not known.
     unknown: Vec<&'static str>,
     /// Where HANDLE AID goes to after what was just received.
     key: Option<BlockId>,
     /// Where the storage of GETMAIN is which is not given back.
     task_storage: BTreeSet<usize>,
-    /// The addresses of that which FREEMAIN gave back.
-    freed: HashSet<u64>,
+    /// What the commands keep.
+    state: State,
     /// Where the copies are which GET CONTAINER SET gave.
     copies: BTreeSet<usize>,
-    channels: channels::Channels,
     /// Where the storage of a task starts.
     base: usize,
     /// The tasks which START started, which come after this one.
@@ -92,8 +84,8 @@ enum Handle {
 
 #[derive(Default)]
 struct Handling {
-    conditions: BTreeMap<&'static str, Handle>,
-    keys: BTreeMap<&'static str, Option<BlockId>>,
+    conditions: BTreeMap<String, Handle>,
+    keys: BTreeMap<String, Option<BlockId>>,
     /// Where an abend goes to, and whether it still does.
     exit: Option<(BlockId, bool)>,
 }
@@ -105,153 +97,11 @@ struct Handles {
     pushed: Vec<Handling>,
 }
 
-/// Why a command did not do what it should.
-enum Stop {
-    Problem(Problem),
-    /// A condition, and RESP2.
-    Raised(&'static str, i32),
-}
-
-impl<T: Into<Problem>> From<T> for Stop {
-    fn from(p: T) -> Stop {
-        Stop::Problem(p.into())
-    }
-}
-
-type Done<T> = Result<T, Stop>;
-
-fn raised<T>(condition: &'static str, resp2: i32) -> Done<T> {
-    Err(Stop::Raised(condition, resp2))
-}
-
-fn wrong<T, E: From<Problem>>(text: impl Into<String>) -> Result<T, E> {
-    Err(Problem::Text(text.into()).into())
-}
-
 /// Where control goes after a command.
 enum Next {
     On,
     /// The command is done, or will be when the program comes back.
     To(Option<BlockId>),
-}
-
-fn option<'c>(c: &'c Cics, name: &str) -> Option<&'c CicsValue> {
-    c.options.iter().find(|o| o.0 == name).map(|o| &o.1)
-}
-
-fn has(c: &Cics, name: &str) -> bool {
-    option(c, name).is_some()
-}
-
-/// The abend codes of conditions: "AEIA" in "CICS Transaction Server for z/OS,
-/// Messages and Codes".
-const CODES: &[(&str, &str)] = &[
-    ("ERROR", "AEIA"), ("EOF", "AEID"), ("EODS", "AEIE"), ("INBFMH", "AEIG"), ("NONVAL", "AEII"), ("NOSTART", "AEIJ"),
-    ("TERMIDERR", "AEIK"), ("FILENOTFOUND", "AEIL"), ("NOTFND", "AEIM"), ("DUPREC", "AEIN"), ("DUPKEY", "AEIO"), ("INVREQ", "AEIP"),
-    ("IOERR", "AEIQ"), ("NOSPACE", "AEIR"), ("NOTOPEN", "AEIS"), ("ENDFILE", "AEIT"), ("ILLOGIC", "AEIU"), ("LENGERR", "AEIV"),
-    ("QZERO", "AEIW"), ("ITEMERR", "AEIZ"), ("PGMIDERR", "AEI0"), ("TRANSIDERR", "AEI1"), ("ENDDATA", "AEI2"), ("INVTSREQ", "AEI3"),
-    ("TSIOERR", "AEI8"), ("MAPFAIL", "AEI9"), ("RESIDERR", "AEXC"), ("UOWLNOTFOUND", "AEXG"), ("TERMERR", "AEXI"),
-    ("ROLLEDBACK", "AEXJ"), ("END", "AEXK"), ("DISABLED", "AEXL"), ("VOLIDERR", "AEXV"), ("TASKIDERR", "AEXW"),
-    ("DSNNOTFOUND", "AEX1"), ("LOADING", "AEX2"), ("MODELIDERR", "AEX3"), ("UOWNOTFOUND", "AEX4"), ("PARTNERIDERR", "AEX5"),
-    ("PROFILEIDERR", "AEX6"), ("NETNAMEIDERR", "AEX7"), ("LOCKED", "AEX8"), ("RECORDBUSY", "AEX9"), ("INVERRTERM", "AEYA"),
-    ("INVMPSZ", "AEYB"), ("IGREQID", "AEYC"), ("INVLDC", "AEYE"), ("JIDERR", "AEYG"), ("QIDERR", "AEYH"), ("DSSTAT", "AEYJ"),
-    ("SELNERR", "AEYK"), ("FUNCERR", "AEYL"), ("UNEXPIN", "AEYM"), ("NOPASSBKRD", "AEYN"), ("NOPASSBKWR", "AEYO"),
-    ("SEGIDERR", "AEYP"), ("SYSIDERR", "AEYQ"), ("ISCINVREQ", "AEYR"), ("ENVDEFERR", "AEYT"), ("IGREQCD", "AEYU"),
-    ("SESSIONERR", "AEYV"), ("USERIDERR", "AEYX"), ("CBIDERR", "AEYZ"), ("INVEXITREQ", "AEY0"), ("INVPARTNSET", "AEY1"),
-    ("INVPARTN", "AEY2"), ("PARTNFAIL", "AEY3"), ("NOTAUTH", "AEY7"), ("CHANGED", "AEZE"), ("RESUNAVAIL", "AEZU"),
-    ("CHANNELERR", "AEZV"),
-];
-
-/// The default action for these is to go on.
-const IGNORED: [&str; 5] = ["EOC", "RDATT", "WRBRK", "RETPAGE", "EXPIRED"];
-
-/// What EIBRCODE has, after "EIBRCODE" in the API reference: for the first byte
-/// of EIBFN, which byte of it has which value.
-const RETURN_CODES: &[(u8, &str, usize, u8)] = &[
-    (0x02, "INVREQ", 0, 0xe0),
-    (0x04, "EOF", 0, 0x04), (0x04, "EODS", 0, 0x10), (0x04, "EOC", 0, 0xc2), (0x04, "SIGNAL", 0, 0xe5), (0x04, "INVREQ", 0, 0xe0),
-    (0x04, "LENGERR", 0, 0xe1), (0x04, "TERMERR", 0, 0xf1), (0x04, "TERMIDERR", 0, 0xe6), (0x04, "SYSIDERR", 0, 0xd0),
-    (0x06, "FILENOTFOUND", 0, 0x01), (0x06, "ILLOGIC", 0, 0x02), (0x06, "LOCKED", 0, 0x03), (0x06, "RECORDBUSY", 0, 0x05),
-    (0x06, "INVREQ", 0, 0x08), (0x06, "NOTOPEN", 0, 0x0c), (0x06, "DISABLED", 0, 0x0d), (0x06, "ENDFILE", 0, 0x0f),
-    (0x06, "IOERR", 0, 0x80), (0x06, "NOTFND", 0, 0x81), (0x06, "DUPREC", 0, 0x82), (0x06, "NOSPACE", 0, 0x83),
-    (0x06, "DUPKEY", 0, 0x84), (0x06, "SUPPRESSED", 0, 0x85), (0x06, "LOADING", 0, 0x86), (0x06, "SYSIDERR", 0, 0xd0),
-    (0x06, "ISCINVREQ", 0, 0xd1), (0x06, "NOTAUTH", 0, 0xd6), (0x06, "LENGERR", 0, 0xe1),
-    (0x08, "QZERO", 0, 0x01), (0x08, "QIDERR", 0, 0x02), (0x08, "IOERR", 0, 0x04), (0x08, "NOTOPEN", 0, 0x08),
-    (0x08, "NOSPACE", 0, 0x10), (0x08, "QBUSY", 0, 0xc0), (0x08, "SYSIDERR", 0, 0xd0), (0x08, "ISCINVREQ", 0, 0xd1),
-    (0x08, "NOTAUTH", 0, 0xd6), (0x08, "DISABLED", 0, 0xd7), (0x08, "INVREQ", 0, 0xe0), (0x08, "LENGERR", 0, 0xe1),
-    (0x0a, "ITEMERR", 0, 0x01), (0x0a, "QIDERR", 0, 0x02), (0x0a, "IOERR", 0, 0x04), (0x0a, "NOSPACE", 0, 0x08),
-    (0x0a, "INVREQ", 0, 0x20), (0x0a, "SYSIDERR", 0, 0xd0), (0x0a, "ISCINVREQ", 0, 0xd1), (0x0a, "NOTAUTH", 0, 0xd6),
-    (0x0a, "LENGERR", 0, 0xe1),
-    (0x0c, "INVREQ", 0, 0xe0), (0x0c, "LENGERR", 0, 0xe1), (0x0c, "NOSTG", 0, 0xe2),
-    (0x0e, "PGMIDERR", 0, 0x01), (0x0e, "NOTAUTH", 0, 0xd6), (0x0e, "RESUNAVAIL", 0, 0xd9), (0x0e, "CHANNELERR", 0, 0xda),
-    (0x0e, "INVREQ", 0, 0xe0), (0x0e, "LENGERR", 0, 0xe1), (0x0e, "TERMERR", 0, 0xf1),
-    (0x10, "ENDDATA", 0, 0x01), (0x10, "IOERR", 0, 0x04), (0x10, "TRANSIDERR", 0, 0x11), (0x10, "TERMIDERR", 0, 0x12),
-    (0x10, "EXPIRED", 0, 0x20), (0x10, "NOTFND", 0, 0x81), (0x10, "SYSIDERR", 0, 0xd0), (0x10, "ISCINVREQ", 0, 0xd1),
-    (0x10, "NOTAUTH", 0, 0xd6), (0x10, "USERIDERR", 0, 0xd8), (0x10, "RESUNAVAIL", 0, 0xd9), (0x10, "CHANNELERR", 0, 0xda),
-    (0x10, "LENGERR", 0, 0xe1), (0x10, "ENVDEFERR", 0, 0xe9), (0x10, "INVREQ", 0, 0xff),
-    (0x12, "ENQBUSY", 0, 0x32), (0x12, "INVREQ", 0, 0xe0), (0x12, "LENGERR", 0, 0xe1),
-    (0x16, "ROLLEDBACK", 0, 0x01),
-    (0x18, "INVREQ", 0, 0x01), (0x18, "RETPAGE", 0, 0x02), (0x18, "MAPFAIL", 0, 0x04), (0x18, "INVMPSZ", 0, 0x08),
-    (0x18, "INVERRTERM", 0, 0x20), (0x18, "RTESOME", 0, 0x40), (0x18, "RTEFAIL", 0, 0x80), (0x18, "LENGERR", 0, 0xe1),
-    (0x18, "WRBRK", 0, 0xe3), (0x18, "RDATT", 0, 0xe4), (0x18, "INVLDC", 1, 0x10), (0x18, "TSIOERR", 1, 0x80),
-    (0x18, "OVERFLOW", 2, 0x01), (0x18, "EODS", 2, 0x04), (0x18, "EOC", 2, 0x08), (0x18, "IGREQID", 2, 0x10),
-    (0x4a, "INVREQ", 3, 0x01),
-];
-
-/// The words a command starts with.
-fn name(c: CicsCommand) -> &'static str {
-    use CicsCommand::*;
-    match c {
-        Abend => "ABEND",
-        Address => "ADDRESS",
-        AskTime => "ASKTIME",
-        Assign => "ASSIGN",
-        Delay => "DELAY",
-        Delete => "DELETE",
-        DeleteContainer => "DELETE CONTAINER",
-        DeleteTd => "DELETEQ TD",
-        DeleteTs => "DELETEQ TS",
-        Deq => "DEQ",
-        EndBrowse => "ENDBR",
-        Enq => "ENQ",
-        FormatTime => "FORMATTIME",
-        FreeMain => "FREEMAIN",
-        GetContainer => "GET CONTAINER",
-        GetMain => "GETMAIN",
-        HandleAbend => "HANDLE ABEND",
-        HandleAid => "HANDLE AID",
-        HandleCondition => "HANDLE CONDITION",
-        IgnoreCondition => "IGNORE CONDITION",
-        Link => "LINK",
-        MoveContainer => "MOVE CONTAINER",
-        Pop => "POP HANDLE",
-        Push => "PUSH HANDLE",
-        PutContainer => "PUT CONTAINER",
-        Read => "READ",
-        ReadNext => "READNEXT",
-        ReadPrevious => "READPREV",
-        ReadTd => "READQ TD",
-        ReadTs => "READQ TS",
-        Receive => "RECEIVE",
-        ReceiveMap => "RECEIVE",
-        ResetBrowse => "RESETBR",
-        Retrieve => "RETRIEVE",
-        Return => "RETURN",
-        Rewrite => "REWRITE",
-        Send => "SEND",
-        SendControl => "SEND CONTROL",
-        SendMap => "SEND",
-        SendPage => "SEND PAGE",
-        SendText => "SEND TEXT",
-        Start => "START",
-        StartBrowse => "STARTBR",
-        SyncPoint => "SYNCPOINT",
-        Unlock => "UNLOCK",
-        Write => "WRITE",
-        WriteTd => "WRITEQ TD",
-        WriteTs => "WRITEQ TS",
-        Xctl => "XCTL",
-    }
 }
 
 impl Session<'_> {
@@ -306,32 +156,9 @@ impl<'a> Machine<'a> {
         let start = self.memory.len();
         self.memory.resize(start + EIB_SIZE, 0);
         self.cics.eib = Some(start);
-        self.cics.stores = store::Stores::new(&cics);
-        let input = cics.inputs.as_ref().and_then(|all| all.first());
-        let key = cics.key.or(input.map(|i| i.key));
-        let cursor = cics.cursor.or(input.and_then(|i| i.cursor));
-        let mut unknown = NOT_KNOWN.to_vec();
-        for (field, text) in [("EIBTRNID", &cics.transaction), ("EIBTRMID", &cics.terminal)] {
-            match text {
-                Some(t) => self.eib_text(field, t.as_bytes()),
-                None => unknown.push(field),
-            }
-        }
-        for (field, number) in [("EIBTASKN", cics.task), ("EIBCPOSN", cursor)] {
-            match number {
-                Some(n) => self.eib_number(field, n as i128),
-                None => unknown.push(field),
-            }
-        }
-        match key {
-            Some((_, byte)) => self.eib_text("EIBAID", &[byte]),
-            None => unknown.push("EIBAID"),
-        }
-        match self.time_now() {
-            Ok(now) => self.eib_time(&now),
-            Err(_) => unknown.extend(["EIBDATE", "EIBTIME"]),
-        }
-        self.cics.unknown = unknown;
+        self.cics.state.stores = Stores::new(&cics);
+        let now = self.time_now().ok();
+        self.cics.unknown = eib::first(&mut self.memory[start..start + EIB_SIZE], &cics, now.as_ref());
     }
 
     /// Where the EIB is, for the EXTERNAL record which stands for it.
@@ -344,20 +171,7 @@ impl<'a> Machine<'a> {
         let program = &self.programs[id];
         let Some(cics) = &program.cics else { return Ok(()) };
         self.eib()?;
-        let Some(field) = cics.uses.iter().find(|f| self.cics.unknown.contains(f)) else { return Ok(()) };
-        if self.cics.task.is_some() && !matches!(*field, "EIBDATE" | "EIBTIME") {
-            return wrong(format!("not supported: {} uses {field}, which is not known in a task which START started", program.name));
-        }
-        let key = match *field {
-            "EIBTRNID" => "`cics.transaction`",
-            "EIBTRMID" => "`cics.terminal`",
-            "EIBTASKN" => "`cics.task`",
-            "EIBCPOSN" => "`cics.cursor`",
-            "EIBAID" => "`cics.aid` or an input",
-            "EIBDATE" | "EIBTIME" => "`now`",
-            _ => return wrong(format!("not supported: {field}, as it is not known what it has here")),
-        };
-        wrong(format!("{} uses {field}, so the description of the input needs {key}", program.name))
+        eib::known(&program.name, &cics.uses, &self.cics.unknown, self.cics.task.is_some())
     }
 
     /// Starts the first program as the program of a transaction.
@@ -428,67 +242,6 @@ impl<'a> Machine<'a> {
         Ok(&arguments[if cics.has_commarea { 1 } else { 2 }..])
     }
 
-    // -- the EIB -------------------------------------------------------------
-
-    fn eib_field(&mut self, name: &str) -> &mut [u8] {
-        let start = self.cics.eib.expect("the task was started");
-        let &(_, address, size, _) = EIB_FIELDS.iter().find(|f| f.0 == name).expect("is in the EIB");
-        &mut self.memory[start + address..start + address + size]
-    }
-
-    fn eib_text(&mut self, name: &str, text: &[u8]) {
-        let field = self.eib_field(name);
-        field.fill(b' ');
-        let n = text.len().min(field.len());
-        field[..n].copy_from_slice(&text[..n]);
-    }
-
-    fn eib_number(&mut self, name: &str, n: i128) {
-        let kind = EIB_FIELDS.iter().find(|f| f.0 == name).expect("is in the EIB").3;
-        let field = self.eib_field(name);
-        let (repr, digits) = if kind == EibKind::Packed { (Repr::Packed, 7) } else { (Repr::WholeBinary, if field.len() == 2 { 4 } else { 8 }) };
-        Number { repr, digits, scale: 0, signed: true }.put(field, Decimal::new(n, 0), false, false);
-    }
-
-    /// What every command sets, with what it is for in EIBRSRCE.
-    fn begins(&mut self, c: &Cics) -> Result1<()> {
-        let mut function = c.function;
-        // ASKTIME ABSTIME is another one.
-        if c.command == CicsCommand::AskTime && has(c, "ABSTIME") {
-            function = [0x4a, 0x02];
-        }
-        self.eib_field("EIBFN").copy_from_slice(&function);
-        let resource = ["FILE", "QUEUE", "MAP", "PROGRAM", "TRANSID"].iter().find_map(|n| option(c, n));
-        if let Some(CicsValue::Name(..)) = resource.filter(|_| !matches!(c.command, CicsCommand::Retrieve)) {
-            let name = ["FILE", "QUEUE", "MAP", "PROGRAM", "TRANSID"].iter().find(|n| has(c, n)).expect("it has one");
-            let name = self.name_in(c, name)?.unwrap_or_default();
-            self.eib_text("EIBRSRCE", name.as_bytes());
-            if has(c, "FILE") {
-                self.eib_text("EIBDS", name.as_bytes());
-            }
-        }
-        Ok(())
-    }
-
-    /// Tells how a command ended.
-    fn ends(&mut self, c: &Cics, condition: &str, resp2: i32) -> Result1<()> {
-        let number = CONDITIONS.iter().find(|x| x.0 == condition).expect("it is one of them").1;
-        let mut code = [0; 6];
-        if number != 0 {
-            let found = RETURN_CODES.iter().find(|r| r.0 == c.function[0] && r.1 == condition);
-            let (at, value) = found.map_or((3, number as u8), |r| (r.2, r.3));
-            code[at] = value;
-        }
-        self.eib_field("EIBRCODE").copy_from_slice(&code);
-        for (field, place, n) in [("EIBRESP", &c.resp, number), ("EIBRESP2", &c.resp2, resp2)] {
-            self.eib_number(field, n as i128);
-            if let Some(p) = place {
-                self.put(p, Decimal::new(n as i128, 0), false, false)?;
-            }
-        }
-        Ok(())
-    }
-
     // -- commands ------------------------------------------------------------
 
     pub(crate) fn cics(&mut self, c: &'a Cics, then: BlockId) -> Result1<Option<BlockId>> {
@@ -516,21 +269,6 @@ impl<'a> Machine<'a> {
         if condition == "NORMAL" { Ok(Some(then)) } else { self.raises(c, condition, then) }
     }
 
-    /// A condition which the description has for this command.
-    fn forced(&mut self, c: &Cics) -> Result1<Option<(&'static str, i32)>> {
-        let uses_resp2 = c.resp2.is_some() || self.programs[self.current.program].cics.as_ref().is_some_and(|a| a.uses.contains(&"EIBRESP2"));
-        let Some(d) = &mut self.described else { return Ok(None) };
-        let Some(cics) = &d.description.cics else { return Ok(None) };
-        let command = words(&c.text);
-        let is_it = |(i, f): &(usize, &crate::description::Forced)| (f.repeats || d.forced[*i] == 0) && fits(&f.command, &command);
-        let Some((i, f)) = cics.conditions.iter().enumerate().find(is_it) else { return Ok(None) };
-        if f.resp2.is_none() && uses_resp2 {
-            return wrong(format!("the program uses RESP2, so the condition in line {} of the description of the input needs `resp2`", f.line));
-        }
-        d.forced[i] += 1;
-        Ok(Some((f.condition, f.resp2.unwrap_or(0))))
-    }
-
     fn command(&mut self, c: &'a Cics, then: BlockId) -> Done<Next> {
         use CicsCommand::*;
         match c.command {
@@ -543,133 +281,19 @@ impl<'a> Machine<'a> {
                 return Ok(Next::To(Some(self.abends(&code, has(c, "CANCEL"), &why)?)));
             }
             HandleCondition | IgnoreCondition | HandleAid | HandleAbend | Push | Pop => self.handle(c)?,
-            Read | ReadNext | ReadPrevious | Write | Rewrite | Delete | Unlock | StartBrowse | ResetBrowse | EndBrowse => self.file_command(c)?,
-            ReadTs | WriteTs | DeleteTs | ReadTd | WriteTd | DeleteTd => self.queue_command(c)?,
-            SyncPoint => self.sync_point(c)?,
-            Send | SendText | SendMap | SendControl | SendPage => self.sends(c)?,
-            Receive | ReceiveMap => self.receives(c)?,
-            Retrieve => self.retrieves(c)?,
             Start => self.starts(c)?,
-            AskTime | FormatTime | Delay => self.time_command(c)?,
-            GetMain | FreeMain | Address => self.storage_command(c)?,
-            PutContainer => self.put_container(c)?,
-            GetContainer => self.get_container(c)?,
-            DeleteContainer => self.delete_container(c)?,
-            MoveContainer => self.move_container(c)?,
             Assign => self.assigns(c)?,
-            Enq | Deq => {
-                // Nobody else has it.
-                if let Some(n) = self.count(c, "LENGTH")? {
-                    if !(1..=255).contains(&n) {
-                        return raised("LENGERR", 1);
-                    }
-                    self.bytes_of(c, "RESOURCE")?;
-                }
-            }
+            _ => self.common_command(c)?,
         }
         Ok(Next::On)
     }
 
     // -- the values of options -----------------------------------------------
 
-    fn name_in(&self, c: &Cics, name: &str) -> Result1<Option<String>> {
-        let Some(CicsValue::Name(operand, longest)) = option(c, name) else { return Ok(None) };
-        let mut bytes = self.characters(operand, *longest)?;
-        bytes.truncate(*longest);
-        Ok(Some(String::from_utf8_lossy(&bytes).trim_end_matches([' ', '\0']).to_string()))
-    }
-
-    fn count(&self, c: &Cics, name: &str) -> Result1<Option<i128>> {
-        match option(c, name) {
-            Some(CicsValue::Number(e)) => match self.evaluate(e)?.to_integer() {
-                Some(n) => Ok(Some(n)),
-                None => wrong(format!("{name} is not an integer")),
-            },
-            _ => Ok(None),
-        }
-    }
-
-    /// All of an area.
-    fn area_in(&self, c: &Cics, name: &str) -> Result1<Option<Range<usize>>> {
-        match option(c, name) {
-            Some(CicsValue::Area(a)) => self.range(&a.place).map(Some),
-            _ => Ok(None),
-        }
-    }
-
-    /// The first bytes of an area, which can go on up to the end of its record.
-    fn part_of(&self, c: &Cics, name: &str, length: usize) -> Result1<Range<usize>> {
-        let Some(CicsValue::Area(a)) = option(c, name) else { unreachable!("{name} has to be there") };
-        let mut a = a.clone();
-        // The rest may be missing, as for DFHCOMMAREA with the length EIBCALEN.
-        if a.place.cut.is_none() && a.place.part.is_none() {
-            a.place.size = a.place.size.min(length);
-        }
-        let range = self.range(&a.place)?;
-        let end = self.argument_range(&a)?.end;
-        if range.start + length > end {
-            return wrong(format!("{name} of {} has {length} bytes, but there are only {} in its record", c.text, end - range.start));
-        }
-        Ok(range.start..range.start + length)
-    }
-
-    /// Those of FROM and so on, by LENGTH if that is there. Without it, or if it is
-    /// not known how long they can be, `None` is not given but all of the item.
-    fn bytes_of(&self, c: &Cics, name: &str) -> Result1<Vec<u8>> {
-        let length = match self.count(c, "LENGTH")?.or(self.count(c, "FLENGTH")?) {
-            Some(n) => usize::try_from(n).unwrap_or(0),
-            None => self.area_in(c, name)?.map_or(0, |a| a.len()),
-        };
-        Ok(self.memory[self.part_of(c, name, length)?].to_vec())
-    }
-
-    /// Puts data into INTO as far as there is room, and its length into LENGTH.
-    /// Gives whether it was too long.
-    fn puts(&mut self, c: &Cics, data: &[u8], room: &[&str]) -> Result1<bool> {
-        let mut most = None;
-        for option in room {
-            most = most.or(self.count(c, option)?);
-        }
-        let most = match most {
-            Some(n) => usize::try_from(n).unwrap_or(0),
-            None => self.area_in(c, "INTO")?.map_or(0, |a| a.len()),
-        };
-        let range = self.part_of(c, "INTO", data.len().min(most))?;
-        let n = range.len();
-        self.memory[range].copy_from_slice(&data[..n]);
-        for option_name in ["LENGTH", "FLENGTH"] {
-            if let Some(CicsValue::Number(cobaltite_ir::Expression::Item(p))) = option(c, option_name) {
-                self.put(p, Decimal::new(data.len() as i128, 0), false, false)?;
-            }
-        }
-        Ok(data.len() > most)
-    }
-
-    /// Puts a number into an item which CICS takes to be binary.
-    fn puts_number(&mut self, c: &Cics, name: &str, n: i128, size: usize) -> Result1<()> {
-        let Some(CicsValue::Target(p)) = option(c, name) else { return Ok(()) };
-        let is_binary = matches!(&*p.kind, Kind::Number(n) if n.scale == 0 && !matches!(n.repr, Repr::Zoned(_) | Repr::Packed));
-        if !is_binary || p.size != size {
-            return wrong(format!("{name} needs a binary number of {size} bytes, not {}", p.name));
-        }
-        self.put(p, Decimal::new(n, 0), false, false)
-    }
-
-    /// Puts a text into an item which CICS takes to have this size.
-    fn puts_text(&mut self, c: &Cics, name: &str, text: &[u8], size: usize) -> Result1<()> {
-        let Some(CicsValue::Target(p)) = option(c, name) else { return Ok(()) };
-        self.puts_text_at(name, p, text, size)
-    }
-
-    fn puts_text_at(&mut self, name: &str, p: &Place, text: &[u8], size: usize) -> Result1<()> {
-        let range = self.range(p)?;
-        if range.len() < size {
-            return wrong(format!("{name} sets {size} characters, but {} has only {}", p.name, range.len()));
-        }
-        let target = &mut self.memory[range.start..range.start + size];
-        target.fill(b' ');
-        target[..text.len()].copy_from_slice(text);
-        Ok(())
+    /// The first bytes of an area, as [`Executes::part_of`] has them.
+    fn part_range(&self, c: &Cics, name: &str, length: usize) -> Result1<Range<usize>> {
+        let at = self.part_of(c, name, length)?;
+        Ok(at..at + length)
     }
 
     // -- programs ------------------------------------------------------------
@@ -685,9 +309,9 @@ impl<'a> Machine<'a> {
         }
         let length = match length {
             Some(n) => n as usize,
-            None => self.area_in(c, "COMMAREA")?.map_or(0, |a| a.len()),
+            None => self.area_in(c, "COMMAREA")?.unwrap_or(0),
         };
-        Ok(Some(self.part_of(c, "COMMAREA", length)?))
+        Ok(Some(self.part_range(c, "COMMAREA", length)?))
     }
 
     /// The program which LINK and XCTL start. `None` if the description tells what it
@@ -878,7 +502,7 @@ impl<'a> Machine<'a> {
             },
             CicsCommand::HandleAid => {
                 for (key, value) in c.options.iter().filter(|o| o.0 != "AID") {
-                    all.now.keys.insert(key, label(value));
+                    all.now.keys.insert(key.clone(), label(value));
                 }
             }
             CicsCommand::HandleAbend => {
@@ -897,7 +521,7 @@ impl<'a> Machine<'a> {
                         Some(to) => Handle::Label(to),
                         None => Handle::Default,
                     };
-                    all.now.conditions.insert(condition, handle);
+                    all.now.conditions.insert(condition.clone(), handle);
                 }
             }
         }
@@ -927,15 +551,13 @@ impl<'a> Machine<'a> {
         match handle {
             Handle::Label(to) => Ok(Some(to)),
             Handle::Ignore => Ok(Some(then)),
-            Handle::Default if IGNORED.contains(&condition) => Ok(Some(then)),
-            Handle::Default if matches!(condition, "ENQBUSY" | "QBUSY") => wrong(format!("the task waits for ever after {}: {condition}", c.text)),
-            Handle::Default => {
-                let Some((_, code)) = CODES.iter().find(|x| x.0 == condition) else {
-                    return wrong(format!("not supported: {condition} after {}, as it is not known what CICS does", c.text));
-                };
-                let why = format!("{condition} after {}", c.text);
-                self.abends(code, false, &why).map(Some)
-            }
+            Handle::Default => match by_default(&c.text, condition)? {
+                None => Ok(Some(then)),
+                Some(code) => {
+                    let why = format!("{condition} after {}", c.text);
+                    self.abends(code, false, &why).map(Some)
+                }
+            },
         }
     }
 
@@ -966,52 +588,193 @@ impl<'a> Machine<'a> {
         }
         wrong(format!("the task ends with the abend {code}: {why}"))
     }
-
-    // -- what is told on the output ------------------------------------------
-
-    /// Shows a command with the values of its options, and then some lines.
-    fn tells(&mut self, c: &Cics, lines: &[String]) -> Result1<()> {
-        let mut text = format!("EXEC CICS {}", name(c.command));
-        let is_in_name = |o: &str| name(c.command).split(' ').skip(1).any(|w| w == o);
-        for (option, value) in &c.options {
-            let is_length = matches!(*option, "LENGTH" | "FLENGTH" | "KEYLENGTH" | "DATALENGTH");
-            let is_map = c.command == CicsCommand::SendMap && *option == "FROM";
-            if is_in_name(option) || matches!(*option, "TS" | "TD") || is_length || is_map {
-                continue;
-            }
-            let shown = match value {
-                CicsValue::None => String::new(),
-                CicsValue::Name(..) => quoted(self.name_in(c, option)?.unwrap_or_default().as_bytes()),
-                CicsValue::Number(_) => self.count(c, option)?.unwrap_or_default().to_string(),
-                CicsValue::Area(_) if *option == "RIDFLD" => {
-                    let range = self.key_in(c)?;
-                    match <[u8; 4]>::try_from(&self.memory[range.clone()]) {
-                        Ok(n) if has(c, "RRN") => u32::from_be_bytes(n).to_string(),
-                        _ => quoted(&self.memory[range]),
-                    }
-                }
-                CicsValue::Area(_) if *option == "CTLCHAR" => quoted(&self.memory[self.part_of(c, option, 1)?]),
-                CicsValue::Area(_) => quoted(&self.bytes_of(c, option)?),
-                CicsValue::Target(_) | CicsValue::Label(_) => continue,
-            };
-            text.push(' ');
-            text.push_str(option);
-            if !shown.is_empty() {
-                text.push_str(&format!("({shown})"));
-            }
-        }
-        writeln!(self.out, "{text}")?;
-        for l in lines {
-            writeln!(self.out, "    {l}")?;
-        }
-        Ok(())
-    }
 }
 
-/// `'A'`, or `X'00'` if it cannot be read.
-pub(crate) fn quoted(bytes: &[u8]) -> String {
-    match std::str::from_utf8(bytes) {
-        Ok(t) if !t.chars().any(char::is_control) => format!("'{}'", t.replace('\'', "''")),
-        _ => format!("X'{}'", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>()),
+impl<'a> Executes for Machine<'a> {
+    type Parts = InProgram;
+    type At = usize;
+
+    fn characters(&self, name: &Operand, longest: usize) -> Result1<Vec<u8>> {
+        Machine::characters(self, name, longest)
+    }
+
+    fn number(&self, n: &Expression) -> Result1<Decimal> {
+        self.evaluate(n)
+    }
+
+    fn set_count(&mut self, n: &Expression, value: Decimal) -> Result1<()> {
+        match n {
+            Expression::Item(p) => self.put(p, value, false, false),
+            _ => Ok(()),
+        }
+    }
+
+    fn area_size(&self, a: &Argument) -> Result1<usize> {
+        Ok(self.range(&a.place)?.len())
+    }
+
+    fn area_at(&self, a: &Argument, length: usize) -> Result1<(usize, usize)> {
+        let mut a = a.clone();
+        // The rest may be missing, as for DFHCOMMAREA with the length EIBCALEN.
+        if a.place.cut.is_none() && a.place.part.is_none() {
+            a.place.size = a.place.size.min(length);
+        }
+        let start = self.range(&a.place)?.start;
+        let end = self.argument_range(&a)?.end;
+        Ok((start, end.saturating_sub(start)))
+    }
+
+    fn target<'t>(&'t self, p: &'t Place) -> Target<'t> {
+        Target { name: &p.name, kind: &p.kind, size: p.size }
+    }
+
+    fn target_at(&self, p: &Place) -> Result1<(usize, usize)> {
+        let range = self.range(p)?;
+        Ok((range.start, range.len()))
+    }
+
+    fn set_number(&mut self, p: &Place, value: Decimal) -> Result1<()> {
+        self.put(p, value, false, false)
+    }
+
+    fn bytes(&self, at: usize, length: usize) -> &[u8] {
+        &self.memory[at..at + length]
+    }
+
+    fn bytes_mut(&mut self, at: usize, length: usize) -> &mut [u8] {
+        &mut self.memory[at..at + length]
+    }
+
+    fn eib_bytes(&mut self) -> &mut [u8] {
+        let start = self.cics.eib.expect("the task was started");
+        &mut self.memory[start..start + EIB_SIZE]
+    }
+
+    fn time(&self) -> Result1<Now> {
+        Machine::time(self)
+    }
+
+    fn description(&self) -> Option<&Description> {
+        self.described.as_ref().map(|d| &*d.description)
+    }
+
+    fn delay(&mut self, seconds: u64) {
+        if let Some(d) = &self.described {
+            d.time.delayed.set(d.time.delayed.get() + seconds);
+        }
+    }
+
+    fn state_mut(&mut self) -> &mut State {
+        &mut self.cics.state
+    }
+
+    fn put_pointer(&mut self, p: &Place, address: u64) -> Result1<()> {
+        self.put_address(p, address)
+    }
+
+    fn pointer_in(&self, p: &Place) -> Result1<u64> {
+        self.address(&Address::In(p.clone()))
+    }
+
+    fn address_of(&self, a: &Argument) -> Result1<u64> {
+        self.address(&Address::Of(a.place.clone()))
+    }
+
+    fn get_storage(&mut self, size: u128) -> Option<(usize, u64)> {
+        let (block, address) = self.new_storage(Decimal::new(size as i128, 0))?;
+        self.cics.task_storage.insert(block.start);
+        Some((block.start, address))
+    }
+
+    fn free_storage(&mut self, address: u64) -> bool {
+        let is_storage = self.memory_at(address, "it").is_ok_and(|r| self.cics.task_storage.contains(&r.start));
+        is_storage && self.give_back(address).is_some()
+    }
+
+    fn commarea_address(&self) -> Result1<Option<u64>> {
+        let commarea = self.cics.levels.last().and_then(|l| l.commarea.clone()).filter(|r| !r.is_empty());
+        commarea.map(|r| self.address_at(r.start, "DFHCOMMAREA")).transpose()
+    }
+
+    fn eib_address(&self) -> Result1<u64> {
+        self.address_at(self.eib()?, EIB)
+    }
+
+    fn is_item(&self, n: &Expression) -> bool {
+        matches!(n, Expression::Item(_))
+    }
+
+    fn state(&self) -> &State {
+        &self.cics.state
+    }
+
+    fn out(&mut self) -> &mut dyn Write {
+        &mut *self.out
+    }
+
+    fn ends_sql_unit(&mut self, rolls_back: bool) {
+        self.ends_unit(rolls_back);
+    }
+
+    fn syncs_starts(&mut self, rolls_back: bool) {
+        self.sync_starts(rolls_back);
+    }
+
+    fn dli_syncs(&mut self, rolls_back: bool) -> Result1<()> {
+        self.dli_sync_point(rolls_back)
+    }
+
+    fn is_eib_used(&self, field: &str) -> bool {
+        Machine::is_eib_used(self, field)
+    }
+
+    fn taken(&mut self) -> Option<(&Description, &mut Taken)> {
+        self.described.as_mut().map(|d| (&*d.description, &mut d.taken))
+    }
+
+    fn map_fields(&self, a: &Argument) -> Result1<Vec<String>> {
+        self.fields(a.place.area, &a.place.name, self.range(&a.place)?)
+    }
+
+    fn item_named(&self, name: &ItemName) -> Result1<(usize, usize, Kind)> {
+        let (_, d, range) = self.named(name)?;
+        Ok((range.start, range.len(), (*d.kind).clone()))
+    }
+
+    fn pressed(&mut self, key: &str) {
+        let keys = &self.handling().now.keys;
+        let is_any = key == "CLEAR" || key.starts_with("PA") || key.starts_with("PF");
+        let label = keys.get(key).or_else(|| keys.get(ANY_KEY).filter(|_| is_any)).copied().flatten();
+        self.cics.key = label;
+    }
+
+    fn needs_terminal(&self, c: &Cics) -> Done<()> {
+        Machine::needs_terminal(self, c)
+    }
+
+    fn retrieve_started(&mut self, c: &Cics) -> Done<Option<Retrieve>> {
+        Machine::retrieve_started(self, c)
+    }
+
+    fn link_level(&self) -> Option<usize> {
+        self.cics.levels.len().checked_sub(1)
+    }
+
+    fn current_channel(&self) -> Option<u64> {
+        self.link_level().and_then(|l| self.cics.levels[l].channel)
+    }
+
+    fn copy_storage(&mut self, size: u128) -> Option<(usize, u64)> {
+        let (block, address) = self.new_storage(Decimal::new(size as i128, 0))?;
+        self.cics.copies.insert(block.start);
+        Some((block.start, address))
+    }
+
+    fn give_back_copy(&mut self, address: u64) {
+        self.give_back(address);
+    }
+
+    fn program_uses(&self, field: &str) -> bool {
+        self.programs[self.current.program].cics.as_ref().is_some_and(|a| a.uses.contains(&field))
     }
 }
