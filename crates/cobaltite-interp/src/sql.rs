@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use cobaltite_description::sql::{self, Memory, Seen};
-use cobaltite_ir::{declared_uses, Address, AreasUse, Expression, Place, Position, Sql, SqlAction};
+use cobaltite_ir::{declared_uses, Address, AreasUse, Expression, Place, Position, Sql, SqlAction, Subscript};
 use cobaltite_runtime::statements::Wrong;
 use cobaltite_runtime::{Decimal, Kind};
 
@@ -76,6 +76,11 @@ impl Memory for Machine<'_> {
 
     fn part_of(&self, p: &Place, offset: usize, size: usize, kind: Kind) -> Place {
         Place { address: p.address + offset, size, kind: Rc::new(kind), ..p.clone() }
+    }
+
+    fn table(&self, p: &Place, count: u64, size: usize, kind: Kind) -> Place {
+        let first = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: count, stride: size };
+        Place { size, kind: Rc::new(kind), subscripts: vec![first], ..p.clone() }
     }
 }
 

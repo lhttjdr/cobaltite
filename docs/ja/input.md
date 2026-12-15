@@ -198,7 +198,7 @@ statement = "SELECT NAME, PRICE FROM CUST"   # or "DESCRIBE S1 ..."
 columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRICE", type = 485, length = [7, 2] }]
 ```
 
-`type` と `length` は `SQLTYPE` と `SQLLEN` で、10進数では精度と位取りです。問い合わせでない文は `columns = []` です。`columns` を持つエントリは `DESCRIBE` 専用なので、`OPEN` には `rows` を持つ別のエントリが必要です。`SQLN` が列の数より小さい場合、それを知らせるのは `SQLD` だけです。データベースがそうするなら `sqlcode = 236` を加えてください。文字または図形文字の列（`SQLTYPE` 448 から 473）には `ccsid` が必要で、`SQLDATA` の最後の2バイトに入ります。`FOR BIT DATA` では 65535 です。ラージオブジェクトは拒否します（エラーにします）。記述子を使う `OPEN`、`FETCH`、`EXECUTE` には、ポインタである `SQLDATA` と `SQLIND` が必要です。
+`type` と `length` は `SQLTYPE` と `SQLLEN` で、10進数では精度と位取りです。問い合わせでない文は `columns = []` です。`columns` を持つエントリは `DESCRIBE` 専用なので、`OPEN` には `rows` を持つ別のエントリが必要です。`SQLN` が列の数より小さい場合、それを知らせるのは `SQLD` だけです。データベースがそうするなら `sqlcode = 236` を加えてください。文字または図形文字の列（`SQLTYPE` 448 から 473）には `ccsid` が必要で、`SQLDATA` の最後の2バイトに入ります。`FOR BIT DATA` では 65535 です。ラージオブジェクトは拒否します（エラーにします）。記述子を使う `OPEN`、`FETCH`、`EXECUTE` には、ポインタである `SQLDATA` と `SQLIND` が必要です。8バイトで `X'0000'` から始まり、5〜6バイト目にフラグ `X'0001'` を持つ `SQLNAME` はホスト変数配列を表し、7〜8バイト目がその要素数です。行セットの `FETCH` にはこれが必要で、1行の `FETCH` は最初の要素に入れ、`EXECUTE ... FOR n ROWS` は各配列から `n` 個を取ります。その最後の `SQLVAR` は行数のためのもので、フラグ `X'0002'` を持ちます。
 
 ### 一つのソースのプログラム
 

@@ -1,0 +1,14 @@
+format = 1
+
+[[sql]]
+statement = "SELECT A, B FROM ITEMS"
+rows = [["A", 1], ["B", { null = true }], ["C", 3], ["D", 4], ["E", 5]]
+
+[[sql]]
+statement = "SELECT A, B FROM ONE"
+rows = [["Z", 9], ["a long one"]]
+
+[[sql]]
+statement = "INSERT INTO T VALUES (?, ?)"
+with = { "SQLVAR(1)(2)" = "y", "SQLVAR(2)(2)" = { null = true } }
+sqlcode = 0

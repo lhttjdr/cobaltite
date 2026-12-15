@@ -6,9 +6,9 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cobaltite_runtime::calls::written;
-use cobaltite_runtime::sql::{AreasUse, Cursor, Descriptor, FetchFrom, Host, HostValue, Occurrence, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlText};
+use cobaltite_runtime::sql::{AreasUse, Cursor, Descriptor, FetchFrom, Host, HostValue, Occurrence, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 use cobaltite_runtime::statements::{self, Wrong};
-use cobaltite_runtime::{display_as, Decimal, Kind, Number, Repr, SignPlace, Style};
+use cobaltite_runtime::{display_as, Decimal, Floating, Kind, Number, Repr, SignPlace, Style};
 
 use crate::given::give;
 use crate::{words, Answer, Cell, Column, Description, Ending, Value};
@@ -27,6 +27,25 @@ pub trait Memory {
     fn at_address(&self, pointer: &Self::Place, size: usize, kind: Kind, name: &str) -> Result<Self::Place, Wrong>;
     /// `size` bytes of a place which [`Memory::at_address`] gave, from `offset` on.
     fn part_of(&self, p: &Self::Place, offset: usize, size: usize, kind: Kind) -> Self::Place;
+    /// The first of `count` places of `size` bytes, one after the other from the start of a
+    /// place which [`Memory::at_address`] gave: [`Occurrence::occurrence`] gives the others.
+    fn table(&self, p: &Self::Place, count: u64, size: usize, kind: Kind) -> Self::Place;
+}
+
+/// What the host-variable arrays of an SQLDA are for. See "Field descriptions of an occurrence
+/// of a base SQLVAR" in the SQL Reference of Db2 for z/OS: the flag in bytes 5 and 6 of SQLNAME.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Arrays {
+    /// OPEN, and EXECUTE without FOR n ROWS, which needs it for them (EXECUTE).
+    None,
+    /// FETCH of one row: "data is returned only for the first entry of the host-variable-array"
+    /// (FETCH).
+    First,
+    /// FETCH of a rowset, whose targets are arrays (FETCH).
+    All,
+    /// EXECUTE with FOR n ROWS: the last SQLVAR is for the number of rows, with its own flag,
+    /// and is not one of the values (EXECUTE).
+    Counted,
 }
 
 /// What a statement which was executed had, for those who look at the statements.
@@ -301,9 +320,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let s = match &s.through {
             None => s,
             Some((d, is_into)) => {
-                let hosts = self.in_sqlda(d)?;
+                let arrays = match &s.action {
+                    SqlAction::Fetch { is_rowset: true, .. } => Arrays::All,
+                    SqlAction::Fetch { .. } => Arrays::First,
+                    SqlAction::ExecutePrepared { .. } if s.rows.is_some() => Arrays::Counted,
+                    _ => Arrays::None,
+                };
+                let hosts = self.in_sqlda(d, arrays)?;
+                // The number of rows must not be more than any of them has (FETCH).
+                let most = hosts.iter().filter_map(|h| h.occurs).min();
+                let rows = match (&s.rows, most) {
+                    (rows, None) => rows.clone(),
+                    (rows, Some(most)) => Some(SqlRows { most: Some(most), wanted: rows.as_ref().and_then(|r| r.wanted.clone()) }),
+                };
                 let (uses, into) = if *is_into { (s.uses.clone(), hosts) } else { ([s.uses.clone(), hosts].concat(), s.into.clone()) };
-                through = Sql { uses, into, through: None, ..s.clone() };
+                through = Sql { uses, into, rows, through: None, ..s.clone() };
                 &through
             }
         };
@@ -753,14 +784,30 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// The host variables which an SQLDA describes for OPEN, EXECUTE or FETCH. See "Field
     /// descriptions of an occurrence of a base SQLVAR" and "SQLTYPE and SQLLEN fields of the
     /// SQLDA" in the SQL Reference of Db2 for z/OS.
-    fn in_sqlda(&self, d: &Descriptor<M::Place>) -> Done<Vec<Host<M::Place>>> {
+    ///
+    /// The types are those of "Equivalent SQL and COBOL data types" in the Application
+    /// Programming and SQL Guide of Db2 for z/OS. An SQLNAME of 8 bytes which starts with
+    /// X'0000' tells in its bytes 5 and 6 whether there is a host-variable array, and in bytes
+    /// 7 and 8 how many elements it has; SQLDATA and SQLIND are where its first element and that
+    /// of its indicators are (EXECUTE). The elements follow each other, as in an array.
+    fn in_sqlda(&self, d: &Descriptor<M::Place>, arrays: Arrays) -> Done<Vec<Host<M::Place>>> {
         let (room, count) = (self.number(&d.room)?.to_integer().unwrap_or(-1), self.number(&d.count)?.to_integer().unwrap_or(-1));
         if count < 0 || count > room {
             return wrong(format!("SQLD is {count}, but it has to be from 0 to SQLN, which is {room}"));
         }
+        // SQLD has one more, for the number of rows (EXECUTE).
+        if arrays == Arrays::Counted {
+            if count < 1 {
+                return wrong("SQLD is 0, but with FOR n ROWS the last SQLVAR is for the number of rows".to_string());
+            }
+            if self.flag(d, count as u64)?.map(|f| f.0) != Some(0x0002) {
+                return wrong(format!("SQLVAR({count}) is for the number of rows of FOR n ROWS, so its SQLNAME has to have the flag X'0002'"));
+            }
+        }
+        let values = if arrays == Arrays::Counted { count - 1 } else { count };
         let (data, indicator) = d.data.as_ref().expect("only an SQLDA with them is used so");
         let mut out = Vec::new();
-        for n in 1..=count as u64 {
+        for n in 1..=values as u64 {
             let name = format!("SQLVAR({n})");
             let number = |p: &M::Place| Ok::<_, Wrong>(self.number(&p.occurrence(n))?.to_integer().unwrap_or(-1));
             let (sqltype, length) = (number(&d.kind)?, number(&d.size)?);
@@ -770,33 +817,74 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 1..=31 if scale as u32 <= precision => Ok(Kind::Number(Number { repr, digits: precision, scale, signed: true })),
                 _ => wrong(format!("SQLLEN of {name} has the precision {precision} and the scale {scale}")),
             };
+            let floating = |short, long| Kind::Floating(if length == 4 { short } else { long });
             let (kind, size, varying) = match sqltype & !1 {
                 452 if length > 0 => (Kind::Text, length as usize, false),
-                448 if length > 0 => (Kind::Text, length as usize, true),
+                // 448 up to 255 bytes, 456 for more.
+                448 if (1..=255).contains(&length) => (Kind::Text, length as usize, true),
+                456 if length > 255 => (Kind::Text, length as usize, true),
                 500 => (binary(4), 2, false),
                 496 => (binary(9), 4, false),
                 492 => (binary(18), 8, false),
                 484 => (decimal(Repr::Packed)?, precision as usize / 2 + 1, false),
                 504 => (decimal(Repr::Zoned(SignPlace::Leading))?, precision as usize + 1, false),
-                452 | 448 => return wrong(format!("SQLLEN of {name} is {length}")),
+                // COMP-1 and COMP-2.
+                480 if d.binary_floats && matches!(length, 4 | 8) => (floating(Floating::Short, Floating::Long), length as usize, false),
+                480 if matches!(length, 4 | 8) => (floating(Floating::HexadecimalShort, Floating::HexadecimalLong), length as usize, false),
+                452 | 448 | 456 | 480 => return wrong(format!("SQLLEN of {name} is {length}")),
                 other => return wrong(format!("not supported: SQLTYPE {other} in {name}")),
+            };
+            let elements = match (self.flag(d, n)?, arrays) {
+                (None | Some((0x0000, _)), Arrays::All) => {
+                    return wrong(format!("{name} is not a host-variable array, which a FETCH of a rowset needs: the flag in its SQLNAME is not X'0001'"));
+                }
+                (None | Some((0x0000, _)), _) => None,
+                (Some((0x0001, dimension)), _) if dimension < 1 => {
+                    return wrong(format!("{name} is a host-variable array of {dimension} elements, but it needs at least 1"));
+                }
+                (Some((0x0001, _)), Arrays::None) => {
+                    return wrong(format!("{name} is a host-variable array, which only a FETCH, or an EXECUTE with FOR n ROWS, can have"));
+                }
+                (Some((0x0001, _)), Arrays::First) => None,
+                (Some((0x0001, dimension)), _) => Some(dimension as u64),
+                (Some((flag, _)), _) => return wrong(format!("not supported: the flag X'{flag:04X}' in the SQLNAME of {name}")),
+            };
+            // The first element, and those after it.
+            let place = |pointer: &M::Place, size: usize, kind: Kind, name: &str| match elements {
+                None => self.m.at_address(pointer, size, kind, name),
+                Some(count) => {
+                    let all = self.m.at_address(pointer, size * count as usize, Kind::Text, name)?;
+                    Ok(self.m.table(&all, count, size, kind))
+                }
             };
             let pointer = data.occurrence(n);
             let value = match varying {
-                false => HostValue::Item(self.m.at_address(&pointer, size, kind, &name)?),
+                false => HostValue::Item(place(&pointer, size, kind, &name)?),
                 true => {
-                    let all = self.m.at_address(&pointer, size + 2, Kind::Text, &name)?;
+                    let all = place(&pointer, size + 2, Kind::Text, &name)?;
                     let length = self.m.part_of(&all, 0, 2, binary(4));
                     HostValue::Varying { length, text: self.m.part_of(&all, 2, size, Kind::Text) }
                 }
             };
             let indicator = match sqltype % 2 {
                 0 => None,
-                _ => Some(self.m.at_address(&indicator.occurrence(n), 2, binary(4), &format!("the indicator of {name}"))?),
+                _ => Some(place(&indicator.occurrence(n), 2, binary(4), &format!("the indicator of {name}"))?),
             };
-            out.push(Host { name, value, indicator, occurs: None });
+            out.push(Host { name, value, indicator, occurs: elements });
         }
         Ok(out)
+    }
+
+    /// The flag in bytes 5 and 6 of the SQLNAME of SQLVAR `n`, and the number in bytes 7 and 8,
+    /// if it has one: if SQLNAME has 8 bytes, of which the first two are X'0000'. Both are
+    /// halfwords of the mainframe, with the high-order byte first.
+    fn flag(&self, d: &Descriptor<M::Place>, n: u64) -> Done<Option<(u16, i16)>> {
+        let HostValue::Varying { length, text } = d.name.occurrence(n) else { unreachable!("is a VARCHAR") };
+        let bytes = self.m.bytes(&text)?;
+        if self.number(&length)?.to_integer() != Some(8) || bytes.len() < 8 || bytes[..2] != [0, 0] {
+            return Ok(None);
+        }
+        Ok(Some((u16::from_be_bytes([bytes[4], bytes[5]]), i16::from_be_bytes([bytes[6], bytes[7]]))))
     }
 
     /// `occurrence`: which one of the tables, if they are.
