@@ -272,6 +272,9 @@ have them because an editor has removed them. In the format VARIABLE it is colum
 IBM, and for all other dialects but GnuCOBOL: for cobc 3.2 these lines are comments. `cobaltite run`
 and `java` execute them if the program is `WITH DEBUGGING MODE`. With cobc that clause is also for all
 programs which come after it in the file.
+In the text which `REPLACING` and `REPLACE` compare, a hyphen is no separator, by the standard (4.2.1, Separators) and the
+Language Reference of Micro Focus: `==AB1234==` does not match in `AB1234-NAME`. Parentheses and colons are separators,
+so pseudo-text such as `==(TAG)==` matches in `(TAG)-WEEK`, as in the example of Micro Focus for partial words.
 
 Sections with `USE FOR DEBUGGING` are only performed with `--debugging`, as with `COB_SET_DEBUG=1` for
 GnuCOBOL and the run-time option `DEBUG` for IBM. What `DEBUG-ITEM` has is the rule `debug-item`. The

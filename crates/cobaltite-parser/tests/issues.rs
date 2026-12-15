@@ -404,6 +404,35 @@ fn issue_66_and_54_replacing() {
     check("COPY WORDS REPLACING 1 BY 2 ==FOO PIC 9(1)== BY ==BAR==.", &["01 A-1 PIC X(2).", "01 BAR."]);
 }
 
+/// Micro Focus, by "COPY (partial word replacement)" and "Separators" in its Language Reference:
+/// parentheses and colons are separators, so `(TAG)` in `(TAG)-WEEK` is three text-words which
+/// pseudo-text can match; a hyphen is not one, so `TAG-WEEK` is a single word, which `==TAG==`
+/// does not match, and `LEADING ==TAG==` does.
+#[test]
+fn micro_focus_replaces_parts_of_words_between_separators() {
+    let book = "01 (TAG).\n   05 (TAG)-WEEK PIC S99.\n   05 (TAG)-HOURS PIC S9(3) OCCURS 1 TO 52 TIMES DEPENDING ON (TAG)-WEEK OF (TAG).\n";
+    let plain = "01 TAG.\n   05 TAG-WEEK PIC S99.\n   05 AB1234-NAME PIC X.\n";
+    let dir = Folder::new("mf-partial", &[("PAYROLL.CPY", book), ("PLAIN.CPY", plain), ("CODED.CPY", "01 (AB1234)-NAME PIC X.\n01 X-(AB1234) PIC X.\n")]);
+    let check = |copy: &str, want: &[&str]| {
+        let config = ParserConfig {
+            format: SourceFormat::FREE,
+            preprocessing: true,
+            copybook_paths: vec![dir.path().to_path_buf()],
+            dialect: cobaltite_parser::Dialect::from_name("MF"),
+            ..Default::default()
+        };
+        let r = parse(&data(copy), config);
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{copy}");
+        assert_eq!(r.preprocessing_problems, Vec::<String>::new(), "{copy}");
+        assert_eq!(entries(&r), want, "{copy}");
+    };
+    let payroll = ["01 PAYROLL.", "05 PAYROLL-WEEK PIC S99.", "05 PAYROLL-HOURS PIC S9(3) OCCURS 1 TO 52 TIMES DEPENDING ON PAYROLL-WEEK OF PAYROLL."];
+    check("COPY PAYROLL REPLACING ==(TAG)== BY ==PAYROLL==.", &payroll);
+    check("COPY PLAIN REPLACING ==TAG== BY ==PAYROLL== ==AB1234== BY ==X== ==NAME== BY ==Y==.", &["01 PAYROLL.", "05 TAG-WEEK PIC S99.", "05 AB1234-NAME PIC X."]);
+    check("COPY PLAIN REPLACING LEADING ==TAG== BY ==PAYROLL==.", &["01 PAYROLL.", "05 PAYROLL-WEEK PIC S99.", "05 AB1234-NAME PIC X."]);
+    check("COPY CODED REPLACING ==(AB1234)== BY ==WS==.", &["01 WS-NAME PIC X.", "01 X-WS PIC X."]);
+}
+
 #[test]
 fn issue_55_exec_sql_include() {
     let dir = Folder::new("sql", &[("TAB.CPY", "01 TAB-REC PIC X.\n")]);
