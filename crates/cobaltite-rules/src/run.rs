@@ -113,7 +113,8 @@ pub enum Shown {
     /// Only digits, and a sign for items which can have one: in front for binary ones, and at
     /// the end for zoned ones, unless they have SIGN LEADING SEPARATE. COMP has the digits of
     /// its picture, and COMP-5 one more. COMP-1 and COMP-2 have an exponent. Not all is known,
-    /// and programs which show COMP-3 with a sign, or COMP-X, are refused.
+    /// and programs which show COMP-3 with a sign, zoned items with SIGN LEADING which is not
+    /// separate, or COMP-X, are refused.
     MicroFocus,
 }
 
