@@ -207,13 +207,13 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 42] = [
+const KEYS: [&str; 43] = [
     "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.binary.signed",
     "storage.binary.unsigned", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
     "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other",
     "names.assign-to-items", "names.assign-defines-items", "names.rename-records", "names.registers", "names.file-registers",
-    "names.devices", "names.call-conventions", "names.alphabets", "names.intrinsics", "names.warn-after-constant-conditions", "types.add-to-types", "types.compute-addresses",
+    "names.devices", "names.call-conventions", "names.alphabets", "names.intrinsics", "names.reserved-words", "names.warn-after-constant-conditions", "types.add-to-types", "types.compute-addresses",
     "types.move-decimal-literals", "types.move-spaces-to-edited", "types.numbers-for-edited", "types.string-computational",
     "types.hp-octal-literals",
     "calls.numeric-literals",
@@ -330,6 +330,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "names.call-conventions" => rules.provided.call_conventions = words(v)?,
         "names.alphabets" => rules.provided.alphabets = words(v)?,
         "names.intrinsics" => rules.provided.intrinsics = intrinsics(v)?,
+        "names.reserved-words" => put!(rules.reserved_words, |v| choice(v, &crate::RESERVED_WORD_LISTS.map(|l| (l, l)))),
         "names.warn-after-constant-conditions" => put!(rules.warns_after_constant_conditions, yes_or_no),
         "types.add-to-types" => put!(rules.add_to_types, yes_or_no),
         "types.compute-addresses" => put!(rules.compute_addresses, yes_or_no),

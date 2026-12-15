@@ -6,7 +6,7 @@
 //! With `--names` it lists instead what our check with the rules of GnuCOBOL says
 //! about the names and data of those programs which cobc compiles, with the options
 //! which they have in the test suite: `-std=ibm`, `-std=mf`, `-fintrinsics`, `-freserved`,
-//! `-fnot-reserved` and `-fhp-octal-literals` are taken as rules.
+//! `-fnot-reserved`, `-freserved-words`, `-fregister` and `-fhp-octal-literals` are taken as rules.
 //!
 //! The files are lists of constructs like those in `tests/understood/` (the
 //! default), `.at` files of GnuCOBOL's own test suite, or COBOL sources in fixed
@@ -293,6 +293,19 @@ fn words_of(options: &[String]) -> BTreeMap<String, Word> {
     words
 }
 
+/// The list of reserved words of `-freserved-words`. One which is not built into cobc is a file,
+/// which is not supported here.
+fn word_list(options: &[String]) -> Result<Option<&'static str>, String> {
+    let Some(list) = options.iter().rev().find_map(|o| o.strip_prefix("-freserved-words=")) else { return Ok(None) };
+    let list = list.trim_matches('"');
+    cobaltite_rules::RESERVED_WORD_LISTS.iter().find(|l| **l == list).map(|l| Some(*l)).ok_or_else(|| format!("not supported: -freserved-words={list}"))
+}
+
+/// `-fregister=LIN,COL`, in upper case: special registers which are not there otherwise.
+fn registers_of(options: &[String]) -> Vec<String> {
+    options.iter().filter_map(|o| o.strip_prefix("-fregister=")).flat_map(|o| o.trim_matches('"').split(',')).map(|r| r.trim().to_uppercase()).collect()
+}
+
 /// The rules of cobc with these options. A long of C has 4 bytes on Windows, else 8.
 fn rules_of(options: &[String], folder: &Path) -> Result<std::sync::Arc<cobaltite_rules::Rules>, String> {
     let mut names: Vec<String> = vec!["GC".into(), if cfg!(windows) { "GC-LLP64" } else { "GC-LP64" }.into()];
@@ -311,13 +324,25 @@ fn rules_of(options: &[String], folder: &Path) -> Result<std::sync::Arc<cobaltit
         Some("error" | "unconformable") => Some(false),
         Some(other) => return Err(format!("not supported: -fhp-octal-literals={other}")),
     };
-    if !intrinsics.is_empty() || !words.is_empty() || octal.is_some() {
+    let list = word_list(options)?;
+    let added = registers_of(options);
+    if !intrinsics.is_empty() || !words.is_empty() || octal.is_some() || list.is_some() || !added.is_empty() {
         let file = folder.join("options.toml");
         let mut text = String::from("format = 1\nname = \"options\"\n\n");
         if let Some(octal) = octal {
             text.push_str(&format!("[types]\nhp-octal-literals = {octal}\n\n"));
         }
-        text.push_str(&format!("[names]\nintrinsics = [{}]\n\n[names.words]\n", intrinsics.join(", ")));
+        text.push_str(&format!("[names]\nintrinsics = [{}]\n", intrinsics.join(", ")));
+        if let Some(list) = list {
+            text.push_str(&format!("reserved-words = {list:?}\n"));
+        }
+        // They are added to those which the dialect has.
+        if !added.is_empty() {
+            let mut all = cobaltite_rules::Rules::load(&names, folder).map_err(|e| e.to_string())?.provided.registers;
+            all.extend(added.into_iter().filter(|r| !all.contains(r)).collect::<Vec<_>>());
+            text.push_str(&format!("registers = {all:?}\n"));
+        }
+        text.push_str("\n[names.words]\n");
         for (word, what) in &words {
             let value = match what {
                 Word::Reserved => "\"reserved\"".to_string(),
@@ -338,12 +363,15 @@ fn report_names(program: &Path, cases: &[Case], scratch: &Path) {
         let given = case.options.iter().filter_map(|o| o.strip_prefix("-I")).map(|f| folder.join(f));
         let copybook_paths: Vec<PathBuf> = given.chain(folder_of(program, "copy")).collect();
         let words = words_of(&case.options);
+        // One which is not supported is told by rules_of.
+        let list = word_list(&case.options).unwrap_or(None);
+        let rules = cobaltite_rules::Rules { reserved_words: list, words: words.clone(), ..Default::default() };
         // cobc does not compile anything with a wrong alias, and this is only for what it compiles.
-        let dialect = Dialect::from_name("GC").map(|d| d.with_words(&words).unwrap_or(d));
-        ((copybook_paths.clone(), words), ParserConfig { format, preprocessing: true, copybook_paths, dialect, ..Default::default() })
+        let dialect = Dialect::from_name("GC").map(|d| d.with_rules(&rules).unwrap_or(d));
+        ((copybook_paths.clone(), words, list), ParserConfig { format, preprocessing: true, copybook_paths, dialect, ..Default::default() })
     };
     // Making one takes time, so each thread keeps the last one of each format.
-    type Parsers = std::cell::RefCell<[Option<((Vec<PathBuf>, BTreeMap<String, Word>), CobolParser)>; 2]>;
+    type Parsers = std::cell::RefCell<[Option<((Vec<PathBuf>, BTreeMap<String, Word>, Option<&'static str>), CobolParser)>; 2]>;
     let found = for_each(cases, scratch, Parsers::default, |parsers, case, folder| {
         let compiles = matches!(cobc(program, &case.options, case, folder), Cobc::Compiles);
         compiles.then(|| {

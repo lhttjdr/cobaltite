@@ -22,6 +22,8 @@ pub struct Names {
     /// By the rule: as [`Grammars::is_keyword_in_scope`], but only these words, and
     /// without what is foreign.
     keywords: RefCell<FastMap<P, Rc<HashSet<Rc<str>>>>>,
+    /// Of the words, those which are never keywords, see [`Names::with_free`].
+    free: BTreeSet<Rc<str>>,
 }
 
 impl Names {
@@ -36,7 +38,18 @@ impl Names {
             (!all.is_empty()).then_some((p, all))
         };
         let starts = foreign.iter().filter_map(start).collect();
-        Names { words, grammar, foreign, starts, keywords: RefCell::default() }
+        Names { words, grammar, foreign, starts, keywords: RefCell::default(), free: BTreeSet::new() }
+    }
+
+    /// With some of the words which are never keywords, wherever they are: they are not
+    /// reserved, while the syntax of the dialect has them, as with `-fnot-reserved` of cobc.
+    pub fn with_free(mut self, free: BTreeSet<Rc<str>>) -> Names {
+        self.free = free.into_iter().filter(|w| self.words.contains(w)).collect();
+        self
+    }
+
+    pub(crate) fn is_free(&self, word: &str) -> bool {
+        self.free.contains(word)
     }
 
     pub(crate) fn has(&self, word: &str) -> bool {
@@ -64,6 +77,6 @@ impl Names {
 
     /// Whether the same gets parsed with both.
     pub(crate) fn is_same(&self, other: &Names) -> bool {
-        self.words == other.words && self.foreign == other.foreign
+        self.words == other.words && self.foreign == other.foreign && self.free == other.free
     }
 }

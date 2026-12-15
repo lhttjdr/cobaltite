@@ -39,6 +39,9 @@ pub struct Rules {
     /// `-freserved` and `-fnot-reserved` of cobc make it. By the word, in upper case. Each
     /// word is a rule of its own.
     pub words: BTreeMap<String, Word>,
+    /// The list of reserved words of cobc which the option `-freserved-words` names, one of
+    /// [`RESERVED_WORD_LISTS`]. The words above are changed after it.
+    pub reserved_words: Option<&'static str>,
     /// A name which is not defined only gets a warning after a condition on constants, as
     /// with cobc 3.2: see `never.rs` in cobaltite-semantics.
     pub warns_after_constant_conditions: Option<bool>,
@@ -68,6 +71,11 @@ pub struct Rules {
     /// What was read for each rule which has a value, by its key.
     pub known: BTreeMap<String, Known>,
 }
+
+/// The lists of reserved words which `-freserved-words` of cobc 3.2 takes. `default` is the
+/// list without the option.
+pub const RESERVED_WORD_LISTS: [&str; 12] =
+    ["default", "acu", "bs2000", "cobol2002", "cobol2014", "cobol85", "gcos", "ibm", "mf", "mvs", "realia", "rm"];
 
 /// Names which nobody declares, beside those which all compilers have. In upper
 /// case.

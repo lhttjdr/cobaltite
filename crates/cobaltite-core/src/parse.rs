@@ -711,6 +711,9 @@ impl<'g> Parse<'g> {
         }
         self.asked_stack.set(true);
         let names = self.names.as_deref().filter(|n| n.has(word));
+        if names.is_some_and(|n| n.is_free(word)) {
+            return false;
+        }
         for f in frames(&self.head) {
             if let FrameItem::Parser(mut p) = f.item {
                 loop {

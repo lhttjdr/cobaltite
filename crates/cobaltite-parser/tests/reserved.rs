@@ -95,3 +95,45 @@ fn directives() {
     let mf = Dialect::from_name("MF").unwrap();
     assert!(!parse(&source, mf).valid);
 }
+
+fn with_list(list: &'static str, words: &[(&str, Word)]) -> Dialect {
+    let words: BTreeMap<String, Word> = words.iter().map(|(w, x)| (w.to_string(), x.clone())).collect();
+    let rules = cobaltite_grammars::dialects::Rules { reserved_words: Some(list), words, ..Default::default() };
+    Dialect::from_name("GC").unwrap().with_rules(&rules).unwrap()
+}
+
+/// `-freserved-words` of cobc 3.2: the list of `cobc --list-reserved` with it. Measured: SCREEN
+/// is a name and END-DISPLAY no keyword with the list of the standard of 1985.
+#[test]
+fn lists_of_words() {
+    let source = program("", "01 SCREEN PIC X.\n01 X PIC X.", "DISPLAY X END-DISPLAY");
+    assert_eq!(warnings(&parse(&source, gc(&[]))), ["SCREEN is a reserved word of GnuCOBOL."]);
+    let cobol85 = with_list("cobol85", &[]);
+    assert_eq!(warnings(&parse(&source, cobol85)), ["END-DISPLAY is no reserved word of GnuCOBOL with these rules, so it cannot be used as one."]);
+    assert_eq!((cobol85.reserves("SCREEN"), cobol85.reserves("DISPLAY")), (Some(false), Some(true)));
+    // As without the option.
+    assert_eq!(with_list("default", &[]), gc(&[]));
+    // The words come after the list.
+    assert_eq!(with_list("cobol85", &[("SCREEN", Word::Reserved)]).reserves("SCREEN"), Some(true));
+}
+
+/// Measured with cobc 3.2: a word which -fnot-reserved frees is no keyword.
+#[test]
+fn freed_keywords() {
+    let source = program("", "01 X PIC X.", "DISPLAY X\nMOVE ZEROS TO X");
+    let r = parse(&source, gc(&[("DISPLAY", Word::NotReserved)]));
+    assert_eq!(warnings(&r), ["DISPLAY is no reserved word of GnuCOBOL with these rules, so it cannot be used as one."]);
+    // As a name it is fine.
+    let source = program("", "01 DISPLAY PIC X.", "MOVE 'A' TO DISPLAY");
+    assert_eq!(warnings(&parse(&source, gc(&[("DISPLAY", Word::NotReserved)]))), [""; 0]);
+}
+
+/// They are options of cobc, and the syntax which they give is that of GnuCOBOL.
+#[test]
+fn only_for_gnucobol() {
+    let words: BTreeMap<String, Word> = [("FOO".to_string(), Word::Reserved)].into();
+    let error = Dialect::from_name("IBM").unwrap().with_words(&words).unwrap_err();
+    assert_eq!(error, "not supported: [names.words] for IBM Enterprise COBOL for z/OS 6.4, as these are options of cobc, and only GnuCOBOL has its syntax");
+    let rules = cobaltite_grammars::dialects::Rules { reserved_words: Some("ibm"), ..Default::default() };
+    assert!(Dialect::from_name("MF").unwrap().with_rules(&rules).is_err());
+}

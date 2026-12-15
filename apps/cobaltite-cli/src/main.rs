@@ -1,7 +1,7 @@
 //! `cobaltite`: parse COBOL to XML, query parse trees with XPath, and gather
 //! parse statistics. See `cobaltite help`.
 
-mod compile;
+mod compile;
 mod detect;
 mod java;
 mod mcs;
@@ -478,7 +478,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         o.extends = rules;
         o.storage_known = true;
     }
-    o.syntax = o.syntax.with_words(&o.rules.words)?;
+    o.syntax = o.syntax.with_rules(&o.rules)?;
     Ok(o)
 }
 
