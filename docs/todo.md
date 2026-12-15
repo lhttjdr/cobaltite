@@ -284,7 +284,7 @@ and 4.2; the infocenter of Enterprise Developer 2.1 (`list-ed21.tsv`) and Studio
 
 ## Execute more of COBOL
 
-**Micro Focus comes first.** 7 of the rules for executing programs are not known for Micro Focus, and one
+**Micro Focus comes first.** 6 of the rules for executing programs are not known for Micro Focus, and one
 only in part, see [MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which tells which manuals were searched
 (all Japanese Language References of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express 3.0,
 Object COBOL 4.1, Server Express 2.0 and 5.0, COBOL for UNIX on HP MPE/iX 5.0). Not found: `sort.sort-return`,
@@ -298,13 +298,6 @@ have a `+` at the end is still only concluded. For these the manuals are not cle
 computing with `COMP-1` and `COMP-2`, exponents which are not integers, and functions such as `SQRT`. The manuals
 only tell that floating point results are not exact and depend on the platform (HRLHLPDF603S005), and that `SQRT`
 gives floating point if the result is not an integer (HRLHLHPDF71D), not with which precision.
-
-`reports` needs a value which there is not yet: with `NORWHARDPAGE`, the default (HRCDRHCDIR5T), the control system
-prints empty lines in place of a form feed after the last line of a page. Whether the last page gets them too is
-not told.
-What is missing for screens is listed for [Micro Focus](compatibility.md#the-screen-of-micro-focus) and
-[GnuCOBOL](compatibility.md#the-screen-of-gnucobol). The terminal was not tried by hand. For GnuCOBOL, `-std=ibm` and `-std=mf`
-show other things on the screen than cobc by default ([records](../tools/screens/gnucobol-ibm.out)), and are refused.
 
 What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the

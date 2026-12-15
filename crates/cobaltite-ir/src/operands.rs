@@ -228,7 +228,7 @@ impl Lowerer<'_> {
             if counter.has_child("lineCounter") {
                 return error(node, "only the statements for reports can change LINE-COUNTER");
             }
-            if self.rules.report_pages_are_lines {
+            if self.rules.report_pages_are_lines() {
                 return error(node, "not supported: changing PAGE-COUNTER, which has no effect with GnuCOBOL");
             }
         }

@@ -227,7 +227,7 @@ fn end_from(first: u32, lines: &[Line]) -> u32 {
 
 impl Lowerer<'_> {
     fn as_cobc(&self) -> bool {
-        self.rules.report_pages_are_lines
+        self.rules.report_pages_are_lines()
     }
 
     // -- the description -----------------------------------------------------
@@ -1140,7 +1140,7 @@ impl Lowerer<'_> {
         if self.as_cobc() {
             self.set_to_number(&r.line, number(1), node);
             self.set_to_number(&r.is_fresh, number(1), node);
-        } else {
+        } else if !self.rules.fills_report_pages() {
             self.add(Operation::PrintPage { file: r.file, starts: true }, node);
         }
         self.run_group(r, Type::ReportHeading, node);
@@ -1258,7 +1258,16 @@ impl Lowerer<'_> {
     }
 
     fn new_page(&mut self, r: &Report, node: &Tree) {
-        self.add(Operation::PrintPage { file: r.file, starts: false }, node);
+        if self.rules.fills_report_pages() {
+            // Empty lines up to the last one of the page, from where the next page goes on
+            // as from a form feed (NORWHARDPAGE, HRCDRHCDIR5T).
+            let page = r.limits.expect("only with PAGE LIMIT").page;
+            self.when(is(of(&r.printed), Relation::Less, page), node, |l| {
+                l.empty_lines(r, difference(number(page), of(&r.printed)), node);
+            });
+        } else {
+            self.add(Operation::PrintPage { file: r.file, starts: false }, node);
+        }
         self.set_to_number(&r.page, sum(of(&r.page), number(1)), node);
         for place in [&r.line, &r.printed, &r.has_body, &r.has_heading] {
             self.set_to_number(place, number(0), node);

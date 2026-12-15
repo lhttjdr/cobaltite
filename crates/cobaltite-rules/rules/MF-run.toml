@@ -20,11 +20,6 @@
 #   "innermost", but not told for files. Nor would it matter yet: every program with a
 #   declarative for a mode is refused by files.declaratives-after-close.
 # - display-numbers: not for all items, see below.
-# - reports: they are as in COBOL 85, but the control system prints empty lines in place of a
-#   form feed after the last line of a page (NORWHARDPAGE, the default; HRCDRHCDIR5T). This is
-#   neither of the values. That these go to the end of the page, which PAGE LIMIT tells, is
-#   implied ("to make the paper ready for the next page"), but not whether the last page gets
-#   them too.
 # - files.advancing-names: TAB and FORMFEED are told (HRLHLHPDF205, and lhpdf205 of Server
 #   Express 5.0), and C01 to C12 are in the list of names of the mainframe compilers there, but
 #   not what they do.
@@ -150,6 +145,10 @@ debug-subjects = "all"
 # NOCOMS85 (HRCDRHCDIRB7). With COMS85 older versions had the module of COBOL 85, so "standard"
 # then. Visual COBOL 8.0 tells that it is not supported any more (COBCH1895).
 communication = "none"
+# As in COBOL 85, but with NORWHARDPAGE, the default, a page ends with empty lines up to PAGE LIMIT
+# in place of a form feed (HRCDRHCDIR5T). As there is no form feed, nothing is printed before the
+# first page.
+reports = "micro-focus"
 
 [run.files]
 # ASSIGN"DYNAMIC" (HRCDRHCDIR1D). But a name which is not described becomes an item of PIC X(255),
@@ -211,6 +210,7 @@ tables = "by-sequence"
 "run.data-without-value" = "manual"
 "run.separate-signs-without-value" = "manual"
 "run.max-digits" = "manual"
+"run.reports" = "manual"
 "run.return-code" = "manual"
 "run.binary" = "manual"
 "run.comp-5" = "manual"

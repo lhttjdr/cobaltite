@@ -128,6 +128,31 @@ fn pages() {
     report(PAGE, &groups, "").check_both(("00", ""), ("00", ""));
 }
 
+/// Micro Focus has the lines where COBOL 85 has them, but fills a page with empty lines up to
+/// PAGE LIMIT in place of a form feed (NORWHARDPAGE).
+#[test]
+fn pages_of_micro_focus() {
+    let groups = format!("01 TYPE PH LINE 1.@PH{DETAIL}01 TYPE PF LINE 10.@PF");
+    // The footing is on the last line of the page.
+    report(PAGE, &groups, "PERFORM G 7 TIMES.").check(
+        Dialect::MicroFocus,
+        "10",
+        "PH 01 1 11//D  03 1 11/D  04 1 11/D  05 1 11/D  06 1 11/D  07 1 11///PF 10 1 11/\
+         PH 01 2 11//D  03 2 11/D  04 2 11//////PF 10 2 11/",
+    );
+    let groups = format!(
+        "01 TYPE RH LINE 1.@RH01 TYPE PH LINE 2.@PH{DETAIL}01 TYPE PF LINE 9.@PF01 TYPE RF LINE 10.@RF"
+    );
+    // One empty line is the tenth of the first page.
+    report(PAGE, &groups, "PERFORM G 6 TIMES.").check(
+        Dialect::MicroFocus,
+        "10",
+        "RH 01 1 11/PH 02 1 11/D  03 1 11/D  04 1 11/D  05 1 11/D  06 1 11/D  07 1 11//PF 09 1 11///\
+         PH 02 2 11/D  03 2 11//////PF 09 2 11/RF 10 2 11/",
+    );
+    report(PAGE, &groups, "").check(Dialect::MicroFocus, "00", "");
+}
+
 #[test]
 fn controls_and_totals() {
     // cobc sees at the start of a GENERATE only that the page is full.
