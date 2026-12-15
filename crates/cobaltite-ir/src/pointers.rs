@@ -458,8 +458,10 @@ impl Lowerer<'_> {
     /// For DISPLAY.
     pub fn displayed_address(&self, at: Address, node: &Rc<Tree>) -> Result<Operand> {
         match at {
+            // HRLHLHPDF40Q: pointers can only be named in SET, conditions, CALL, and USING of the
+            // PROCEDURE DIVISION and of ENTRY.
             Address::In(p) if self.rules.pointers == crate::Pointers::MicroFocus => {
-                error(node, format!("not supported: DISPLAY of the pointer {}, as the manual of Micro Focus does not tell how it is shown", p.name))
+                error(node, format!("{} is a pointer, which can only be in SET, a condition, CALL or USING, not in DISPLAY", p.name))
             }
             Address::In(p) if self.rules.has_gnucobol_pointers() || pointer_in(&p).is_some_and(|p| !p.of_program) => Ok(Operand::Item(p)),
             Address::In(p) => error(node, format!("{} cannot be displayed, as it has the address of a program", p.name)),

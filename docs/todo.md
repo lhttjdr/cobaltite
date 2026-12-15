@@ -321,17 +321,14 @@ in `crates/cobaltite-interp/tests/micro_focus.rs`):
 - Alphanumeric and national literals `BY VALUE`: the manual allows up to 8 characters, and elsewhere at most 4
   bytes on 32 bits. The stricter 4 bytes are taken.
 
-Pointers of Micro Focus (HRLHLHPDF60E, HRLHLHPDFC03, HRLHLHPDF90B, HRLHLHCLANU020; test `pointers` in
-`crates/cobaltite-interp/tests/micro_focus.rs`):
+Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` in `crates/cobaltite-interp/tests/micro_focus.rs`):
 
-- `DISPLAY` of a pointer is refused, as the manual does not tell how it looks (`displayed_address` in
-  `crates/cobaltite-ir/src/pointers.rs`).
-- The sizes of `POINTER-32`, `FUNCTION-POINTER` and `PROGRAM-POINTER` were not looked up: `MF.toml` has only
-  `address` and `procedure-pointer`, both 4. The manual has them in GUID-1DBCBAE5 and HRLHLHCLANU945.
-- `SET ADDRESS OF` may also name an item of `LOCAL-STORAGE` or `WORKING-STORAGE` (C03); only level 01 and 77
-  of the `LINKAGE SECTION` are allowed, as for IBM.
-- `INITIALIZE` sets pointers to `NULL` with `DIALECT"MF15"` or `"ISO2002"` (90B); only `DIALECT"MF"` is done.
-- `ADDRESS OF` an item of the `FILE SECTION` is allowed (CLANU020), but no test executes it.
+- No page tells the size of `FUNCTION-POINTER`, so the rules of MF do not have it, and such items are refused.
+- `INITIALIZE` leaves object references out; from the level MF15 on they are made `NULL`, as pointers are.
+  `INITIALIZE ... REPLACING DATA-POINTER`, `PROGRAM-POINTER` or `OBJECT-REFERENCE` is refused: it would be a
+  `SET` of each such item. With `FASTINIT`, which `DIALECT"MF"` sets, the first element of a table gives its
+  `FILLER` items, pointers and object references to the others; this is not done.
+- `NOINITPTR` is refused; it would leave pointers as they are.
 
 The order of bytes (`run.byte-order`): rule files of one's own which have `return-code = "s9(9)-comp-5"`
 together with `big-endian` still keep `RETURN-CODE` and indexes little-endian; no built-in rules have this.

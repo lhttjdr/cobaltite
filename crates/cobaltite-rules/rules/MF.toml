@@ -13,6 +13,11 @@ address = 4
 index = 4
 procedure-pointer = 4
 
+# PROGRAM-POINTER is a procedure-pointer (HRLHLHPDF40Q), so it is as long. POINTER-32 is always 4
+# (GUID-1DBCBAE5), as in common.toml. No page tells the size of FUNCTION-POINTER.
+[storage.usage]
+PROGRAM-POINTER = 4
+
 [storage.binary]
 signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
 unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
@@ -48,3 +53,4 @@ constant-logic = "bits"
 "storage.after-variable-table" = "manual"
 "types.constant-logic" = "manual"
 "storage.binary.given-bytes" = "manual"
+"storage.usage.PROGRAM-POINTER" = "manual"
