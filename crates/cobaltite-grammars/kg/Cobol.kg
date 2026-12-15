@@ -4300,7 +4300,10 @@ end
 
 def deleteStatement =
     DELETE fileName [RECORD]
-    [%only(MF) KEY [IS] qualifiedDataName]     # [MF] XML syntax, HRLHLHXMLS08
+    # [MF] XML syntax, HRLHLHXMLS08; of a dictionary or a list (JVM COBOL, GUID-D45B9275)
+    [ %only(MF) KEY [IS] (qualifiedDataName | literal)
+    | %only(MF) VALUE (literal | identifier)
+    ]
     
     [retryPhrase]
     
@@ -5605,7 +5608,8 @@ def readStatement =
     [timeLimit]           # HP NonStop
     ilePhrases
 
-    [KEY [IS] qualifiedDataName]
+    # [MF JVM COBOL] READ of a dictionary has a literal as the key (GUID-07B98262).
+    [KEY [IS] (qualifiedDataName | %only(MF) (alphanumericLiteral | numericLiteral))]
 
     [timeLimit]           # HP NonStop
     ilePhrases
@@ -5714,6 +5718,7 @@ def rewriteStatement =
     [%only(MF) KEY [IS] qualifiedDataName]     # [MF] XML syntax, HRLHLHXMLS11
 
     [FROM (identifier | literal)]
+    [%only(MF) KEY (literal | identifier)]      # [MF JVM COBOL] of a collection, GUID-54161CCB
 
     [retryPhrase]
     ilePhrases
@@ -6301,6 +6306,7 @@ def writeStatement =
     ]
 
     [ FROM (identifier | literal) ]
+    [%only(MF) KEY (literal | identifier)]      # [MF JVM COBOL] of a dictionary, GUID-9F37A708
     ilePhrases
 
     [ (AFTER | BEFORE) [ADVANCING | POSITIONING]
@@ -7565,7 +7571,7 @@ private def verbPhrase =
     | 'RESUME' 'AT'
     | 'ENTER' ('C' | 'TAL') (%not (USING | .))
     | %only(MF) 'DECLARE' cobolWord ('AS' | '=' | cobolWord)
-    | %only(MF) 'CREATE' cobolWord ('AS' | . | verb | endOfStatementMarker | verbPhrase)
+    | %only(MF) 'CREATE' cobolWord ('AS' | . | verb | endOfStatementMarker | verbPhrase | END)
     | %only(MF) ('TRY' | 'CATCH' | 'FINALLY' | 'SYNC') (%at (--> ('END-TRY' | 'END-SYNC')))
     | %only(MF) ('END-TRY' | 'END-SYNC')
     | %only(MF) ('ATTACH' | 'DETACH') ('METHOD' | 'DELEGATE' | 'NEW')

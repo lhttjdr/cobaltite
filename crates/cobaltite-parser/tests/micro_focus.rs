@@ -13,7 +13,7 @@ thread_local! {
     static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
 }
 
-const SAMPLES: [(&str, &str); 9] = [
+const SAMPLES: [(&str, &str); 10] = [
     ("literals", include_str!("micro_focus/literals.cbl")),
     ("objects", include_str!("micro_focus/objects.cbl")),
     ("divisions", include_str!("micro_focus/divisions.cbl")),
@@ -23,6 +23,7 @@ const SAMPLES: [(&str, &str); 9] = [
     ("statements_a_j", include_str!("micro_focus/statements_a_j.cbl")),
     ("statements_m_z", include_str!("micro_focus/statements_m_z.cbl")),
     ("xml", include_str!("micro_focus/xml.cbl")),
+    ("collections", include_str!("micro_focus/collections.cbl")),
 ];
 
 fn config(dialect: &str, format: SourceFormat) -> ParserConfig {
@@ -118,6 +119,17 @@ fn trees() {
         &[("xdFileDescriptionEntry", 3), ("xmlStream", 3), ("documentTypeClause", 1), ("checkValidityClause", 1), ("invokedAs", 1)],
     );
     expect("usages", &[("usageClause", 7)]);
+    expect(
+        "collections",
+        &[
+            ("createStatement", 3),
+            ("writeStatement", 2),
+            ("readStatement", 1),
+            ("rewriteStatement", 2),
+            ("deleteStatement", 2),
+            ("resetCollectionStatement", 1),
+        ],
+    );
     // COUNT IN is no usage.
     expect("xml", &[("usageClause", 1)]);
 }
