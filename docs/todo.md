@@ -314,14 +314,6 @@ no longer reserved is reported. Left out:
   `OSVS`. This needs a mark for each box of the manual on the syntax which needs no new word: such as
   `%only(MF OSVS)` for `= TO` and a new term for the syntax of the standard of 1985, over all the grammar.
   The same for `DOSVS` and `VSC2`. FLAG itself is not read from `$SET`.
-- The table of HRLHLHARES01U005 gives the standards (columns `74` and `85`) in `words/MF-ANS74.txt` and
-  `MF-ANS85.txt`. They only count with `NOMF`: at its level 22, MF reserves all of them. At levels before 7,
-  the table gives some words of 1985 (`BINARY`, `END-IF`, ...) to ANS85 alone, which is on by default; the
-  versions of the dialect still take the words of MF alone there, as before. `XML` is in all the columns of the
-  table, those of 1974 and of DOS/VS COBOL too, so it is reserved with any directive, which looks like a mistake
-  of the table. The column of DOS/VS COBOL does not have `OUTPUT`, `LENGTH`, `TABLE`, `LINAGE-COUNTER` and the
-  words of communication, but that of 1974 does; that one needs no directive (it says "none"), so these are
-  reserved with `DOSVS` too.
 - A level after `MF` (`MF"12"`) does not change the words; `DIALECT` with dialects other than `MF`, `ANS85`,
   `OSVS`, `DOSVS` and `VSC21` to `VSC24` changes nothing, as the words of their columns (`ENT`, `C370`, `MVS`,
   `OS390`, `I2`, `BS`) are not kept; neither are those of `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `XOPEN` and

@@ -20,8 +20,10 @@ what is supported in [compatibility.md](compatibility.md). When each version cam
 - `crates/cobaltite-grammars/words/MF-OSVS.txt`, `MF-DOSVS.txt`, `MF-VSC2.txt`: what these
   directives reserve, from the table of Visual COBOL 8.0 (`WORD 1 2` for the levels of VSC2).
   `MF-ANS85.txt` and `MF-ANS74.txt` are its columns `85` (directive ANS85) and `74` (no directive). They
-  count only with `NOMF`, which `DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"` and `"ANS85"` set: at level
-  22 the words of MF take in both. With `NOMF` or `NOANS85`, strict mode reports keywords which are no
+  count at every level, as the level (`MF"n"`) only changes the words of Micro Focus itself (HRCDRHCDIR4E) and
+  ANS85 is on by default (HRCDRHCDIR18): so `BINARY`, which `MF.txt` has from level 7, is reserved from level 1.
+  At level 22 `MF.txt` has them all. With `NOMF`, which `DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"` and
+  `"ANS85"` set, only they count. With `NOMF` or `NOANS85`, strict mode reports keywords which are no
   longer reserved, as syntax which needs a word is only there where it is reserved. All these files leave out
   `CHAR-VARYING`, the name of an SQL type, as `MF.txt` does. To make them again, take the rows of the first
   table of `HRLHLHARES01U005.html`: the first cell is the word (without the `[ ]` of `[EVALUATE]` and the
@@ -139,8 +141,11 @@ Worth knowing before doing more:
   `pdftotext -table`.
 - The table of Micro Focus gives names of SQL types (`CHAR`, `BLOB`, ...) to all
   dialects. They were left out, as they are used as names in the NIST programs.
-- In the table of Visual COBOL 8.0, `XML` has all the columns, also 74, OS and DVS, and DVS does not have
-  `OUTPUT`, `LENGTH` or `TABLE`, which 74 has. `EVALUATE` is written `[EVALUATE]`, which once made it go
+- In the table of Visual COBOL 8.0, `XML` has all the columns, also 74, OS and DVS, though it is a word of
+  neither standard; it is left out of `MF-ANS74.txt` and `MF-ANS85.txt`, or it would be reserved at every level,
+  where `MF.txt` has it from 12 on. DVS does not have `OUTPUT`, `LENGTH`, `TABLE`, `LINAGE-COUNTER` and the
+  words of communication, which 74 has; 74 needs no directive (the table says "none"), so these stay reserved
+  with `DOSVS` too. `EVALUATE` is written `[EVALUATE]`, which once made it go
   missing from `MF-VSC2.txt`.
 - microfocus.com and docs.rocketsoftware.com (manuals of Visual COBOL) do not want to be read
   by programs, and software.fujitsu.com checks for robots. All can be read with a browser.

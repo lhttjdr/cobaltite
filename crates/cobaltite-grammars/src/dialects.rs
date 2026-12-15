@@ -54,10 +54,10 @@ pub struct Dialect {
 /// dialect (HRCDRHCDIR4E); ANS85 those of the standard of 1985 (HRCDRHCDIR18); both are on by
 /// default. OSVS, DOSVS and VSC2 reserve the words of OS/VS COBOL, DOS/VS COBOL and VS COBOL
 /// II, and are off by default (HRCDRHCDIR4Y, 8N, 76). The words of the standard of 1974 need
-/// no directive, as the table says. At its last level, MF reserves all the words of both
-/// standards, so these only count with NOMF. At levels before 7 the table gives some words of
-/// the standard of 1985, such as BINARY, to ANS85 alone; there the words of MF are taken alone too,
-/// as the versions of the dialect have them.
+/// no directive, as the table says. The level of MF only changes the words of Micro Focus itself
+/// (HRCDRHCDIR4E), so those of the standards count at every level: at levels before 7 the table
+/// gives some words of the standard of 1985, such as BINARY, to ANS85 alone, and ANS85 is on by
+/// default and with DIALECT"MF" (HRCDRHCDIR18, B7). At the last level MF has them all anyway.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct WordDirectives {
     /// NOMF.
@@ -127,12 +127,12 @@ impl WordDirectives {
     }
 
     /// Whether these directives reserve the word, but for MF, whose words depend on the level
-    /// and are in `MF.txt`. Those of the standards count only with NOMF, see [`WordDirectives`].
+    /// and are in `MF.txt`. Those of the standards count at every level, see [`WordDirectives`].
     fn reserves(&self, word: &str) -> bool {
         let listed = |words: &str| words.lines().any(|l| l.trim_end().eq_ignore_ascii_case(word));
         let standard = listed(include_str!("../words/MF-ANS74.txt"))
             || (!self.no_ans85 && listed(include_str!("../words/MF-ANS85.txt")));
-        (self.no_mf && standard) || self.reserves_for_ibm(word)
+        standard || self.reserves_for_ibm(word)
     }
 
     /// Whether OSVS, DOSVS or VSC2 reserve the word.

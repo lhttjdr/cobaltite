@@ -183,7 +183,9 @@ fn versions_of_reserved_words() {
     };
     for (words, since, until) in [
         ("MOVE", "1", ""),
-        ("BINARY", "7", ""),
+        // MF has it from level 7, but ANS85, which is on by default, reserves it at every level
+        // (HRCDRHCDIR18); the level only changes the words of Micro Focus itself (HRCDRHCDIR4E).
+        ("BINARY", "1", ""),
         ("JOINING DISJOINING PREFIXING SUFFIXING", "13", ""),
         ("BIT BOOLEAN GROUP-USAGE", "14", ""),
         ("OBJECT-REFERENCE", "15", ""),
