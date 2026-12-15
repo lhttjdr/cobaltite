@@ -22,11 +22,16 @@ Open:
 3. Words which the dialect does not reserve can be names of data and files, but not of
    paragraphs and sections if they start a statement elsewhere, such as `ERASE`. Not
    in dialects whose reserved words we do not know either. And `DEFAULT` is not
-   understood in `INITIALIZE DEFAULT OF G`. For GnuCOBOL about 45 words which it
-   does not reserve cannot be names in some statements, such as `AUTO`, `BELL`, `ERASE`,
-   `EXAMINE` and `TAB`: it has some of that syntax itself, so see with cobc where they are
-   names. `words_which_are_names_elsewhere` in the tests of `cobaltite-parser` lists
-   them if it is given `GC` instead of `IBM`.
+   understood in `INITIALIZE DEFAULT OF G`.
+   For GnuCOBOL, 22 words which cobc 3.2 does not reserve but has in `DISPLAY` and `ACCEPT`
+   are names in other places of these statements than with cobc, both ways: `AUTO`,
+   `BACKGROUND-COLOR`, `BELL`, `BLINK`, `CONVERSION`, `ERASE`, `FOREGROUND-COLOR`, `FULL`,
+   `HIGHLIGHT`, `LOWER`, `LOWLIGHT`, `POS`, `PROTECTED`, `REQUIRED`, `REVERSE-VIDEO`, `SCROLL`,
+   `SECURE`, `TAB`, `TIME-OUT`, `TITLE`, `UNDERLINE` and `UPPER`. cobc refuses `DISPLAY BELL`
+   but not `DISPLAY 'X' BELL 'Y'`, which is refused here, and `DISPLAY TITLE`, which is
+   accepted here. And `EXEC`, `EXECUTE` and `END-EXEC` are names everywhere for cobc, which
+   has no `EXEC` itself, but are kept as keywords for `EXEC SQL` of precompilers.
+   `tests/gnucobol_words.rs` of `cobaltite-parser` has how the places were measured.
 4. Not checked for the standards: `OCCURS` at level 01, and debugging lines, which
    2014 may have removed.
 5. Versions which are newer than those we know: Enterprise COBOL 6.5 (2025) and Visual COBOL 12.0

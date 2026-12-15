@@ -770,8 +770,8 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
     assert_eq!(count(&tree, "section"), 1);
     assert_eq!(count(&tree, "paragraph"), 2);
     assert!(!objections(periods, "IBM").is_empty());
-    // Others which have none of these do not get them.
-    assert_eq!(who("01 A PIC X(8).", "EXAMINE A TALLYING ALL 'X'."), ["IBM", "ILE", "MF", "ACU", "RM", "TANDEM", "ISO"]);
+    // Others which have none of these do not get them. cobc 3.2 has no EXAMINE either.
+    assert_eq!(who("01 A PIC X(8).", "EXAMINE A TALLYING ALL 'X'."), ["IBM", "ILE", "MF", "GC", "ACU", "RM", "TANDEM", "ISO"]);
     // Without these directives, the words are names.
     for word in ["NOTE", "OTHERWISE", "EXAMINE", "TRANSFORM", "DISP", "REMARKS"] {
         assert!(is_always_a_name(word, "MF"), "{word}");
