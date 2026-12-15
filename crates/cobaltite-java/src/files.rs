@@ -27,7 +27,7 @@ impl Translator<'_> {
         // Lines always have spaces after them.
         let is_text = matches!(f.organization, Organization::Lines | Organization::Print);
         let rules = &self.ir.rules;
-        (if f.is_for_sort { rules.sorts_whole_area } else { rules.keeps_rest_of_area }) && f.smallest < f.record.size && !is_text
+        (if f.is_for_sort { rules.sorts_whole_area } else { rules.keeps_rest_of_area() }) && f.smallest < f.record.size && !is_text
     }
 
     /// Whether all of the area goes to the file, whatever the length of the
@@ -135,14 +135,14 @@ impl Translator<'_> {
                 continue;
             }
             let status = if file.status.is_some() { ".withStatus()" } else { "" };
-            let keeps_rest = self.ir.rules.keeps_rest_of_area || self.ir.rules.has_gnucobol_statuses;
+            let keeps_rest = self.ir.rules.keeps_rest_of_area() || self.ir.rules.has_gnucobol_statuses;
             let whole = if file.organization == Organization::Fixed && file.keyed.is_none() && keeps_rest { ".onlyWhole()" } else { "" };
             let is_text = file.organization == Organization::Lines && self.ir.rules.has_gnucobol_statuses;
             let text = if is_text { ".onlyText()" } else { "" };
             let directories = if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses { ".opensDirectories()" } else { "" };
             let needs_lengths = file.smallest < size && (file.length.is_some() || file.length_read.is_some() || self.is_sorted(id));
             let mut lengths = if needs_lengths { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
-            if let (Some((from, to)), None) = (file.fits, &file.keyed) {
+            if let Some((from, to)) = file.fits {
                 lengths.push_str(&format!(".fits({from}, {to})"));
             }
             if file.has_control_byte && file.organization == Organization::Print {

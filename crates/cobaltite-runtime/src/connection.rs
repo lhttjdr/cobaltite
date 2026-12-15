@@ -38,7 +38,8 @@ pub struct Shape {
     /// The length of the longest record.
     pub largest: usize,
     pub smallest: usize,
-    /// VLR of IBM: the lengths of records which are read without 04.
+    /// VLR of IBM: the lengths of records which are read without 04, in sequential files
+    /// whose records have their lengths, and in keyed files.
     pub fits: Option<(usize, usize)>,
     pub is_optional: bool,
     pub rules: FileRules,
@@ -64,7 +65,9 @@ impl<S> Opened<S> {
     pub fn new(shape: &Shape) -> Opened<S> {
         match &shape.keyed {
             Some(k) => {
-                let file = KeyedFile::new(shape.organization, k.access, k.keys.clone(), shape.largest, shape.rules).optional(shape.is_optional);
+                let file = KeyedFile::new(shape.organization, k.access, k.keys.clone(), shape.largest, shape.rules)
+                    .with_fits(shape.fits)
+                    .optional(shape.is_optional);
                 Opened::Keyed(match k.digits {
                     Some(digits) => file.with_digits(digits),
                     None => file,

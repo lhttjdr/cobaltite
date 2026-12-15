@@ -559,7 +559,7 @@ fn rules_of_both_compilers() {
         "",
         "SORT W ASCENDING K USING F GIVING F.",
     );
-    refused(&files, |r| r.run.keeps_rest_of_area = Some(false), "the file F by the rule run.files.rest-of-area = \"spaces\"");
+    refused(&files, |r| r.run.rest_of_area = Some(cobaltite_ir::RestOfArea::Spaces), "the file F by the rule run.files.rest-of-area = \"spaces\"");
     refused(&files, |r| r.run.sorts_whole_area = Some(false), "SORT by the rule run.sort.records = \"as-released\"");
 }
 

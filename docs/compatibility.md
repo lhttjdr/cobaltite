@@ -451,6 +451,19 @@ with the records, the program is refused for IBM, and for GnuCOBOL those of the 
 cobc 3.2. That also gives the `FILE STATUS` 39 when an empty file is opened which is
 described with records of different lengths; this is not followed.
 
+After `READ` gives a record which is shorter than the record area, the rest of the area is undefined
+for IBM: "READ statement notes" and "Processing files with variable-length records or multiple
+record descriptions" in the Language Reference of 6.4, and "VLR" in the Programming Guide of 6.4. That
+is so for sequential, relative and indexed files. The exception are line-sequential files, where it is
+spaces ("Reading records from line-sequential files" in the Programming Guide of 6.4), as for all
+compilers here. This is the rule `rest-of-area = "undefined"`. The interpreter ends the program with an
+error when a statement uses such bytes before something was put there: `MOVE`, `DISPLAY`, comparisons,
+computing, and the record which `WRITE` and `REWRITE` write. That can only be told while all which
+changes the memory is seen, so it is forgotten at the other statements, such as `ACCEPT`, `STRING`
+and `INSPECT`, and at `CALL` and the like. The bytes themselves are spaces, which is what a program sees
+where it is not told. `READ ... INTO` moves only the record which was read, so the rest of the item which gets
+it has spaces, as `MOVE` pads it. In Java and in compiled programs it is never told. For GnuCOBOL the rest of the area stays as it was (`kept`).
+
 By the rules of GnuCOBOL control characters are not written to a `LINE SEQUENTIAL` file, with
 the `FILE STATUS` 71, and reading a line which has one gives 09. Tabs and a few others are no
 error when they are read. For IBM they are written and read like others.
@@ -716,11 +729,15 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
 - With `NOADV` the first byte of each record of a file which is written with `ADVANCING` is for the control character of
   the printer, and not written. A file with `LINAGE` or `REPORT` is refused then, as the manual does not tell whether its
   records have that byte.
-- `VLR` is for the records of a sequential file which have different lengths. With `VLR(STANDARD)`, the default, `READ`
-  sets the `FILE STATUS` to 04 for a record which is shorter or longer than the records of the program. With `VLR(COMPAT)`
-  it does so if the record does not fit `RECORD VARYING FROM … TO …`, or the records of the program where the clause does
-  not tell. That is the table in "VLR" in the Programming Guide of 6.4. For indexed and relative files a record longer
-  than the area gives 04, with either option.
+- `VLR` is for the records of a sequential, relative or indexed file which have different lengths. With `VLR(STANDARD)`,
+  the default, `READ` sets the `FILE STATUS` to 04 for a record which is shorter or longer than the records of the program.
+  With `VLR(COMPAT)` it does so if the record does not fit `RECORD VARYING FROM … TO …`, or the records of the program
+  where the clause does not tell. That is the table in "VLR" in the Programming Guide of 6.4. It is for relative and indexed
+  files as well, as the Language Reference of 6.4 has it for each `READ` ("READ statement notes", and 04 in "File status
+  key"), and table 11 of the Migration Guide of 6.4 has 04 for VSAM files. A relative or indexed file with records longer
+  than the area cannot be opened here (39), so that they are never cut; the manuals do not tell more about that. Sequential
+  files of records of one length, without the length in front of each, still give 04 only for a last record which is
+  not complete.
 - Refused are `SSRANGE(ZLEN)`, as the Language Reference wants the length of a reference modification to be at least 1,
   and does not tell what a statement does with one of length 0; `NUMCHECK` with `BIN` and `ABD`, as only sending items
   are checked, which are not told apart from others here; and floating point with `ARITH(EXTEND)`, which is computed in

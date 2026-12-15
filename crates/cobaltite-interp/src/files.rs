@@ -1,9 +1,10 @@
 //! Files.
 
 use std::io;
+use std::ops::Range;
 use std::path::PathBuf;
 
-use cobaltite_ir::{Advance, Area, Closing, Declarative, Expression, File, FileId, Operand, Place, Program, Reading, Rules};
+use cobaltite_ir::{Advance, Area, Closing, Declarative, Expression, File, FileId, Operand, Place, Program, Reading, RestOfArea, Rules};
 use cobaltite_runtime::connection::{self, Connection};
 use cobaltite_runtime::files::{self, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
@@ -178,6 +179,7 @@ impl<'a> Machine<'a> {
         self.declared = done.declared;
         if let Some(place) = &file.status {
             let range = self.range(place)?;
+            self.defines(&range);
             self.memory[range].copy_from_slice(&status);
         } else if done.is_open && self.declared.is_none() {
             return Err(Problem::Text(files::failed_text(what, &file.name, &self.path(file)?, status)));
@@ -251,6 +253,13 @@ impl<'a> Machine<'a> {
         let (status, length, number) = self.file(id).read(&mut record, by, number);
         // Otherwise the record stays as it is.
         if status[0] == b'0' {
+            self.defines(&range);
+            // What is after a shorter record ("READ statement notes" in the Language Reference
+            // of 6.4). Lines are followed by spaces.
+            let is_text = matches!(file.organization, Organization::Lines | Organization::Print);
+            if self.rules().rest_of_area == RestOfArea::Undefined && length < range.len() && !is_text {
+                self.undefined.push((range.start + length..range.end, file.name.clone()));
+            }
             self.memory[range].copy_from_slice(&record);
             if let Some(place) = &file.length {
                 self.set_integer(place, length as i128)?;
@@ -347,9 +356,48 @@ impl<'a> Machine<'a> {
         let file = &self.programs[self.current.program].files[id];
         let length = file.length.as_ref().map(|place| Ok::<_, Problem>(usize::try_from(self.integer(place)?).ok())).transpose()?;
         let shape = cobaltite_ir::shape(file, self.rules());
-        let bytes = &self.memory[self.range(record)?];
+        let range = self.range(record)?;
+        let bytes = &self.memory[range.clone()];
         let area = &self.memory[self.range(&file.record)?];
-        Ok(connection::record_bytes(bytes, area, &shape, length, self.rules().cuts_lengths, rewrites))
+        let written = connection::record_bytes(bytes, area, &shape, length, self.rules().cuts_lengths, rewrites);
+        if let Some(w) = &written {
+            self.check_defined(&(range.start..range.start + w.len().min(range.len())), &record.name)?;
+        }
+        Ok(written)
+    }
+
+    /// The bytes of a place which is used: they must not be undefined, see [`Machine::undefined`].
+    pub(crate) fn used(&self, place: &Place) -> Result1<Range<usize>> {
+        let range = self.range(place)?;
+        self.check_defined(&range, &place.name)?;
+        Ok(range)
+    }
+
+    pub(crate) fn check_defined(&self, range: &Range<usize>, name: &str) -> Result1<()> {
+        match self.undefined.iter().find(|(r, _)| r.start < range.end && range.start < r.end) {
+            Some((_, file)) => Err(Problem::Text(format!(
+                "{name} is used, but READ left it undefined, as the record of {file} was shorter (\"READ statement notes\" in the Language Reference of 6.4)"
+            ))),
+            None => Ok(()),
+        }
+    }
+
+    /// What is put there is not undefined any more.
+    pub(crate) fn defines(&mut self, range: &Range<usize>) {
+        if self.undefined.is_empty() {
+            return;
+        }
+        let mut rest = Vec::new();
+        for (r, file) in std::mem::take(&mut self.undefined) {
+            let (before, after) = (r.start..range.start.min(r.end), range.end.max(r.start)..r.end);
+            if !before.is_empty() {
+                rest.push((before, file.clone()));
+            }
+            if !after.is_empty() {
+                rest.push((after, file));
+            }
+        }
+        self.undefined = rest;
     }
 
     pub(crate) fn rewrite(&mut self, id: FileId, record: &Place, handled: bool) -> Result1<()> {

@@ -130,6 +130,16 @@ class CobolFile {
         return this;
     }
 
+    /** Whether {@link #fits} was given. */
+    final boolean hasFits() {
+        return fitsFrom >= 0;
+    }
+
+    /** Whether READ gives "04" for a record of this length: by {@link #fits}, or if it is longer than the area. */
+    final boolean isWrongLength(int length) {
+        return fitsFrom < 0 ? length > size : length < fitsFrom || length > fitsTo;
+    }
+
     /** For a program which looks at {@link #status}. */
     CobolFile withStatus() {
         hasStatus = true;
@@ -439,8 +449,7 @@ class CobolFile {
             fail("reading a whole record of");
         }
         if (hasLengths()) {
-            boolean isWrong = fitsFrom < 0 ? bytes.length > size : bytes.length < fitsFrom || bytes.length > fitsTo;
-            status = isWrong ? "04" : "00";
+            status = isWrongLength(bytes.length) ? "04" : "00";
         }
         return inArea(new String(bytes, StandardCharsets.ISO_8859_1));
     }

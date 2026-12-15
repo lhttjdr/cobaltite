@@ -256,10 +256,15 @@ size of files: it can write to its temporary file without end.
 These [options in the source](compatibility.md#options-in-the-source) change what a program does and are refused:
 
 - IBM: `SSRANGE(ZLEN)`, `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, for the
-  reasons in [compatibility.md](compatibility.md#options-in-the-source). `VLR` is not applied to indexed and relative files.
+  reasons in [compatibility.md](compatibility.md#options-in-the-source).
 - Micro Focus: `DIALECT` with another value than `MF`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and others which are
   not in its lists in `options.rs`.
 - GnuCOBOL: `COMP1"BINARY"`, `CALLFH`, and what changes the reserved words.
+
+For IBM, using the rest of the record area after a shorter record is told only by the interpreter, and only up to a
+statement which it does not follow, such as `ACCEPT`, `STRING` or `CALL`; Java and compiled programs have spaces
+there. After a `READ` which fails the whole record area is undefined as well ("READ statement notes" in the Language
+Reference of 6.4); that is not told.
 
 Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of

@@ -3,7 +3,7 @@
 use cobaltite_rules::ReturnCode;
 use cobaltite_runtime::{Number, Repr};
 
-pub use cobaltite_rules::{FirstValue, Precision, RunRules as Rules};
+pub use cobaltite_rules::{FirstValue, Precision, RestOfArea, RunRules as Rules};
 
 /// How RETURN-CODE is kept.
 pub(crate) fn return_code(rules: &Rules) -> Number {
@@ -54,7 +54,7 @@ pub fn shape(f: &crate::File, rules: &Rules) -> cobaltite_runtime::connection::S
 /// What files do by these rules.
 pub fn file_rules(rules: &Rules) -> cobaltite_runtime::files::FileRules {
     cobaltite_runtime::files::FileRules {
-        keeps_rest_of_area: rules.keeps_rest_of_area,
+        keeps_rest_of_area: rules.keeps_rest_of_area(),
         writes_without_line: rules.writes_without_line,
         has_gnucobol_statuses: rules.has_gnucobol_statuses,
         pages_have_whole_lines: rules.pages_have_whole_lines,

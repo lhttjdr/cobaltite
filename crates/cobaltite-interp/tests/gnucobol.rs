@@ -1778,9 +1778,11 @@ fn lengths_by_record_contains() {
     check("LINE SEQUENTIAL", "RECORD 5.\n01 R PIC X(3).", one, ("00 abc| ", "abc/"), ("00 abc| ", "abc/"));
     let two = "OPEN OUTPUT F WRITE Q FROM 'defgh' WRITE R FROM 'abc' CLOSE F\n\
                OPEN INPUT F READ F INTO W DISPLAY W '|' READ F INTO W DISPLAY W '|' Q '|' CLOSE F.";
-    // INTO takes what was read, though the rest is still in the area.
+    // INTO takes what was read, though the rest is still in the area. For IBM the rest is
+    // undefined, and Q cannot be used.
     let gnucobol = ("defgh    | abc      |abcgh| ", "0\u{5}00defgh0\u{3}00abc");
-    let varying = ("defgh    | abc      |abc  | ", "0\u{9}00defgh0\u{7}00abc");
+    let undefined = "defgh    | Q is used, but READ left it undefined, as the record of F was shorter (\"READ statement notes\" in the Language Reference of 6.4)";
+    let varying = (undefined, "0\u{9}00defgh0\u{7}00abc");
     check("", "RECORD 5.\n01 R PIC X(3).\n01 Q PIC X(5).", two, gnucobol, ("defgh    | abcgh    |abcgh| ", "defghabcgh"));
     check("", "RECORD 3 TO 5.\n01 R PIC X(3).\n01 Q PIC X(5).", two, gnucobol, varying);
     // TO tells IBM nothing new about records of the same length.
