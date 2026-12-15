@@ -20,7 +20,7 @@ use cobaltite_runtime::{Decimal, Kind};
 
 use crate::description::cics::exec::{
     by_default, eib, has, option, quoted, raised, wrong, Commands, Containers, Done, Executes, Passed, State, Stop, Store, Stores, Taken, Target,
-    Times, IGNORED, LONGEST,
+    Times, IGNORED,
 };
 use crate::description::{Description, ItemName, Retrieve, Value};
 use crate::{External, Frame, Loaded, Machine, Problem, Result1};
@@ -288,30 +288,11 @@ impl<'a> Machine<'a> {
         Ok(Next::On)
     }
 
-    // -- the values of options -----------------------------------------------
-
-    /// The first bytes of an area, as [`Executes::part_of`] has them.
-    fn part_range(&self, c: &Cics, name: &str, length: usize) -> Result1<Range<usize>> {
-        let at = self.part_of(c, name, length)?;
-        Ok(at..at + length)
-    }
-
     // -- programs ------------------------------------------------------------
 
     /// COMMAREA with its length.
     fn commarea(&self, c: &Cics) -> Done<Option<Range<usize>>> {
-        let length = self.count(c, "LENGTH")?;
-        if length.is_some_and(|n| !(0..=LONGEST).contains(&n)) {
-            return raised("LENGERR", 11);
-        }
-        if !has(c, "COMMAREA") {
-            return Ok(None);
-        }
-        let length = match length {
-            Some(n) => n as usize,
-            None => self.area_in(c, "COMMAREA")?.unwrap_or(0),
-        };
-        Ok(Some(self.part_range(c, "COMMAREA", length)?))
+        Ok(self.commarea_in(c)?.map(|(at, length)| at..at + length))
     }
 
     /// The program which LINK and XCTL start. `None` if the description tells what it
@@ -424,20 +405,7 @@ impl<'a> Machine<'a> {
     }
 
     fn returns(&mut self, c: &Cics) -> Done<Next> {
-        if self.cics.levels.is_empty() {
-            return wrong("RETURN in a program which CICS did not start");
-        }
-        let is_first = self.cics.levels.len() == 1;
-        let has_options = !c.options.is_empty();
-        if !is_first && (has(c, "COMMAREA") || has(c, "IMMEDIATE") || has(c, "CHANNEL")) {
-            return raised("INVREQ", 2);
-        }
-        self.commarea(c)?;
-        let channel = self.channel_for(c, "CHANNEL", false)?;
-        if has_options {
-            let lines = self.told_containers(channel);
-            self.tells(c, &lines)?;
-        }
+        self.return_command(c)?;
         Ok(Next::To(self.comes_back()?))
     }
 

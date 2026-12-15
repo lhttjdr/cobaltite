@@ -67,16 +67,7 @@ impl Described {
         }
         out.extend(self.calls.unused(&self.description));
         out.extend(cobaltite_description::sql::unused(&self.description, &self.answers));
-        if let Some(cics) = &self.description.cics {
-            let (inputs, retrieves) = (cics.inputs.iter().flatten(), cics.retrieves.iter().flatten().count());
-            out.extend(inputs.skip(self.taken.inputs).map(|i| format!("the input in line {}", i.line)));
-            if self.taken.retrieves < retrieves {
-                out.push(format!("{} of the {retrieves} entries of cics.retrieve", retrieves - self.taken.retrieves));
-            }
-            for (c, _) in cics.conditions.iter().zip(&self.taken.forced).filter(|(_, n)| **n == 0) {
-                out.push(format!("the condition in line {}", c.line));
-            }
-        }
+        out.extend(self.taken.unused(&self.description));
         if let Some(ims) = &self.description.ims {
             out.extend(ims.messages.iter().flatten().skip(self.messages).map(|m| format!("the message in line {}", m.line)));
             for (s, _) in ims.status.iter().zip(&self.dli_forced).filter(|(_, n)| **n == 0) {

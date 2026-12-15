@@ -59,6 +59,20 @@ impl Taken {
         let forced = vec![0; description.cics.as_ref().map_or(0, |c| c.conditions.len())];
         Taken { inputs: 0, retrieves: 0, forced }
     }
+
+    /// What of `cics` in the description was not needed.
+    pub fn unused(&self, description: &Description) -> Vec<String> {
+        let Some(cics) = &description.cics else { return Vec::new() };
+        let (inputs, retrieves) = (cics.inputs.iter().flatten(), cics.retrieves.iter().flatten().count());
+        let mut out: Vec<String> = inputs.skip(self.inputs).map(|i| format!("the input in line {}", i.line)).collect();
+        if self.retrieves < retrieves {
+            out.push(format!("{} of the {retrieves} entries of cics.retrieve", retrieves - self.retrieves));
+        }
+        for (c, _) in cics.conditions.iter().zip(&self.forced).filter(|(_, n)| **n == 0) {
+            out.push(format!("the condition in line {}", c.line));
+        }
+        out
+    }
 }
 
 /// The longest COMMAREA.
