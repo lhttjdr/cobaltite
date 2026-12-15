@@ -446,6 +446,12 @@ fn micro_focus_has_these() {
     let accept = "ACCEPT A FROM ESCAPE KEY. ACCEPT A FROM USER NAME. ACCEPT A FROM LINE NUMBER. \
                   ACCEPT A WITH HIGHLIGHT. ACCEPT A WITH LOWLIGHT. DISPLAY A WITH REVERSE-VIDEO.";
     assert_eq!(micro_focus("", ws, accept), [""; 0]);
+    // SPECIAL-NAMES (HRLHLHPDF205): clauses with one period at the end.
+    let names = "CONFIGURATION SECTION. SPECIAL-NAMES. SWITCH-0 IS S0 ON STATUS IS S0ON DECIMAL-POINT IS COMMA.";
+    assert_eq!(micro_focus(names, ws, "CONTINUE."), [""; 0]);
+    // JSON GENERATE (GUID-EA039140).
+    let json = "WORKING-STORAGE SECTION. 01 A PIC X(80). 01 G. 05 F1 PIC X.";
+    assert_eq!(micro_focus("", json, "JSON GENERATE A FROM G CONVERTING F1 TO JSON BOOLEAN USING 'Y'."), [""; 0]);
     // PICTURE (HRLHLHPDF40G) and ALLOCATE (GUID-EE81BF4C), both since Visual COBOL 6.0.
     let before_6 = |data: &str, s: &str| versions("MF", data, s).last().cloned();
     assert_eq!(before_6("01 U PIC U(5) BYTE-LENGTH IS 10.", "CONTINUE."), Some("20".to_string()));
@@ -518,20 +524,43 @@ fn micro_focus_has_these_only_by_a_directive() {
 /// PREPROCESS(BASIS), LIBRARIAN and PANVALET.
 #[test]
 fn micro_focus_has_these_directives_only_by_a_directive() {
+    assert_ne!(directive_warnings("-INC SOME", "MF"), 0);
+    assert_ne!(directive_warnings("       ++INCLUDE SOME", "MF"), 0);
+}
+
+/// How many warnings strict mode gives for a line in the working-storage section of a
+/// program in fixed format, with the preprocessor.
+fn directive_warnings(line: &str, dialect: &str) -> usize {
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
-    let check = |line: &str| {
-        let source = format!(
-            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
-             \x20      WORKING-STORAGE SECTION.\n{line}\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
-        );
-        let strict = Some(Dialect::from_name("MF").unwrap());
-        let dialect = strict;
-        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect, ..Default::default() };
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
-        r.warnings.len()
-    };
-    assert_ne!(check("-INC SOME"), 0);
-    assert_ne!(check("       ++INCLUDE SOME"), 0);
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+         \x20      WORKING-STORAGE SECTION.\n{line}\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+    );
+    let strict = Some(Dialect::from_name(dialect).unwrap());
+    let dialect = strict;
+    let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder], strict, dialect, ..Default::default() };
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+    r.warnings.len()
+}
+
+/// Directives which no page of Visual COBOL 8.0 has: it has $SET and $DISPLAY, and of
+/// the ">>" ones only DEFINE, IF, ELSE, END-IF, EVALUATE, WHEN and END-EVALUATE.
+#[test]
+fn micro_focus_does_not_have_these_directives() {
+    for line in [
+        "       >>SOURCE FORMAT IS FIXED",
+        "       >>TURN EC-ALL CHECKING ON",
+        "       >>DISPLAY 'X'",
+        "       >>CALLINT DLL",
+        "       CBL APOST",
+        "      *CONTROL NOSOURCE",
+    ] {
+        assert_ne!(directive_warnings(line, "MF"), 0, "{line}");
+    }
+    assert_eq!(directive_warnings("       >>DEFINE X AS 1", "MF"), 0);
+    // Since Visual COBOL 9.0, which has the level of 8.0.
+    assert_eq!(directive_warnings("       >>JAVA-CALLABLE", "MF"), 0);
+    assert_ne!(directive_warnings("       >>JAVA-CALLABLE", "MF:21"), 0);
 }
 
 /// Syntax of others which Micro Focus does not have, by the Language Reference of
@@ -542,7 +571,8 @@ fn micro_focus_does_not_have_these() {
     let fd = "FILE SECTION. FD F. 01 R. 05 K PIC X(5).";
     let ws = "WORKING-STORAGE SECTION. 01 A PIC X(8). 01 N PIC 9(4). 01 B PIC 9(4).";
     let names = "CONFIGURATION SECTION. SPECIAL-NAMES.";
-    let cases: [(String, String, &str); 33] = [
+    let json = "WORKING-STORAGE SECTION. 01 A PIC X(80). 01 G. 05 F1 PIC X.";
+    let cases: [(String, String, &str); 40] = [
         (format!("{names} DECIMAL-POINT IS PERIOD."), ws.into(), "CONTINUE."),
         (format!("{names} LOCALE L IS 'ja_JP'."), ws.into(), "CONTINUE."),
         (format!("{names} ALPHABET AL FOR ALPHANUMERIC IS NATIVE."), ws.into(), "CONTINUE."),
@@ -576,6 +606,13 @@ fn micro_focus_does_not_have_these() {
         ("".into(), ws.into(), "STOP RUN WITH ERROR STATUS 1."),
         ("".into(), ws.into(), "UNSTRING 'A,B' DELIMITED BY ',' INTO A N."),
         ("".into(), ws.into(), "SET LOCALE LC-ALL TO 'C'."),
+        (format!("{names} SWITCH-0 IS S0 ON STATUS IS S0ON. DECIMAL-POINT IS COMMA."), ws.into(), "CONTINUE."),
+        ("INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' FOR MULTIPLE REEL.".into(), fd.into(), "CONTINUE."),
+        ("".into(), "WORKING-STORAGE SECTION. 01 C1 USAGE CURSOR.".into(), "CONTINUE."),
+        ("".into(), ws.into(), "ACCEPT A WITH FORE 2."),
+        ("".into(), json.into(), "JSON GENERATE A FROM G ENCODING 1208."),
+        ("".into(), json.into(), "JSON GENERATE A FROM G INDICATING F1 IS JSON NULL USING 'Y' IN F1."),
+        ("".into(), json.into(), "JSON PARSE A INTO G IGNORING ALL JSON NULL."),
     ];
     for (environment, data, statements) in &cases {
         assert_ne!(micro_focus(environment, data, statements), [""; 0], "{statements} in {environment} {data}");
@@ -606,4 +643,23 @@ fn screen_items_of_micro_focus() {
     ] {
         assert_ne!(screen(entry), [""; 0], "{entry}");
     }
+}
+
+/// Managed COBOL of Micro Focus (HRLHLHPDFX03 to X14, HRLHLHPDF60M of Visual COBOL 8.0).
+#[test]
+fn types_of_micro_focus() {
+    let class = |header: &str, body: &str| format!("{header}\n{body}\nEND CLASS C1.\n");
+    let method = "METHOD-ID M1.\nPROCEDURE DIVISION.\nGOBACK.\nEND METHOD.";
+    assert_eq!(objections(&class("CLASS-ID C1 FINAL PUBLIC.", method), "MF"), [""; 0]);
+    assert_ne!(objections(&class("CLASS-ID C1 IS SEALED.", method), "MF"), [""; 0]);
+    assert_ne!(objections(&class("CLASS-ID C1 OVERLOAD.", method), "MF"), [""; 0]);
+    let condition = |not: &str| {
+        let body = format!(
+            "METHOD-ID M1.\nDATA DIVISION. WORKING-STORAGE SECTION. 01 O OBJECT REFERENCE.\n\
+             PROCEDURE DIVISION.\nIF O IS {not}INSTANCE OF C1 CONTINUE END-IF.\nGOBACK.\nEND METHOD."
+        );
+        objections(&class("CLASS-ID C1.", &body), "MF")
+    };
+    assert_eq!(condition(""), [""; 0]);
+    assert_ne!(condition("NOT "), [""; 0]);
 }

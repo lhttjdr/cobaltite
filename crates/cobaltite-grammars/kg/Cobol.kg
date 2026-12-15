@@ -306,9 +306,12 @@ end
 
 # [MF managed COBOL] These can be given in any order.
 private def modifier =
-    ( STATIC | PARTIAL | FINAL | ABSTRACT | 'SEALED'
+    # Micro Focus has no SEALED or OVERLOAD, and SHARING only as SHARING PARENT of a nested
+    # class (HRLHLHPDFX03 to X14, GUID-44DDA603 of Visual COBOL 8.0).
+    ( STATIC | PARTIAL | FINAL | ABSTRACT | %except(MF) 'SEALED'
     | PUBLIC | PRIVATE | PROTECTED | INTERNAL
-    | OVERRIDE | 'REDEFINE' | 'OVERLOAD' | EXTENSION | 'SHARING' [%only(MF) 'PARENT']
+    | OVERRIDE | 'REDEFINE' | %except(MF) 'OVERLOAD' | EXTENSION
+    | %only(MF) 'SHARING' 'PARENT' | %except(MF) 'SHARING'
     )
 end
 
@@ -620,13 +623,14 @@ end
 
 def iteratorIdParagraph =
     ITERATOR-ID [.]
-    ( GET PROPERTY (name | name : anyWord)
+    # Micro Focus has neither GET PROPERTY nor FOR here (HRLHLHPDFX14, GUID-FFC2F800).
+    ( %except(MF) GET PROPERTY (name | name : anyWord)
     | iteratorName [ AS literal ]
     )
     signature
     ( [IS] modifier
     | attributeClause
-    | FOR typeSpecifier
+    | %except(MF) FOR typeSpecifier
     )*
     [.]
 end
@@ -937,7 +941,10 @@ def specialNamesParagraph =
     ( header: SPECIAL-NAMES . )
     ( specialNameStatement
     | copyStatement
-    | .                             # GNU Cobol accepts this after any of them.
+    # GNU Cobol accepts a period after any of them. Micro Focus does so in I-O-CONTROL
+    # (HRLHLHPDF20A of Visual COBOL 8.0), not here (HRLHLHPDF205).
+    | %except(MF) . (%at specialNameStatement)
+    | .
     )*
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
@@ -1366,7 +1373,8 @@ def assignToClause =
         name
       )+
     )
-    [multipleReel]
+    # Micro Focus has MULTIPLE REEL only before the names (HRLHLHPDF206 of Visual COBOL 8.0).
+    [%except(MF) multipleReel]
 
   where private def multipleReel =  [FOR] MULTIPLE (REEL | UNIT)  end
 
@@ -1398,7 +1406,7 @@ def diskClause =
     | %except(IBM ILE TANDEM ISO) LINE ADVANCING [FILE] (dataName [qualifier] | literal)+
     | [MULTIPLE] (REEL | UNIT) [FILE] (dataName [qualifier] | literal)+
     | [DISK] FILE (dataName [qualifier] | literal)+
-    | (DISK | PRINTER) DISPLAY
+    | %except(MF) (DISK | PRINTER) DISPLAY   # Not of Micro Focus (HRLHLHPDF209)
     | (DISK | KEYBOARD | DISPLAY | PRINTER-1 | PRINTER) (dataName [qualifier] | literal)*
     )
 end
@@ -3049,7 +3057,9 @@ def usageOperand =
     | %except(IBM ILE TANDEM MF FUJITSU RM ISO) COMP-N                                # *ACUCOBOL-GT
     | %only(GC) ('COMP-9' | 'COMP-10' | 'COMP-15' | 'COMPUTATIONAL-9' | 'COMPUTATIONAL-10' | 'COMPUTATIONAL-15')  # *GCOS
     | %only(MF) CONDITION-VALUE                       # *.NET *JVM
-    | %only(MF) 'CURSOR'                              # *MF
+    # No manual of Micro Focus has it (Visual COBOL and Enterprise Developer 3.0 to 11.0,
+    # Net Express 3.0, Object COBOL 4.1), nor of any other dialect: kept to parse such programs.
+    | %only(MF) %except(MF) 'CURSOR'
     | %only(MF) DECIMAL                               # *.NET *JVM
     | DISPLAY
     | %except(TANDEM ACU RM ISO) DISPLAY-1
@@ -4518,7 +4528,9 @@ end
 
 def backgroundPhrase =
     ( (BACKGROUND-COLOR | BACKGROUND-COLOUR) [IS] (integer | identifier)
-    | %only(MF) 'BACK' integer      # Seen in programs, not in the manual.
+    # No manual of Micro Focus has it (Visual COBOL and Enterprise Developer 3.0 to 11.0,
+    # Net Express 3.0, Object COBOL 4.1), nor of any other dialect: kept to parse such programs.
+    | %only(MF) %except(MF) 'BACK' integer
     )
 end
 
@@ -4578,7 +4590,9 @@ end
 
 def foregroundPhrase =
     ( (FOREGROUND-COLOR | FOREGROUND-COLOUR) [IS] (integer | identifier)
-    | %only(MF) 'FORE' integer      # Seen in programs, not in the manual.
+    # No manual of Micro Focus has it (Visual COBOL and Enterprise Developer 3.0 to 11.0,
+    # Net Express 3.0, Object COBOL 4.1), nor of any other dialect: kept to parse such programs.
+    | %only(MF) %except(MF) 'FORE' integer
     )
 end
 
@@ -6331,8 +6345,9 @@ end
 def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ILE FUJITSU ACU ISO)
     'JSON' 'GENERATE' identifier FROM identifier
     [COUNT [IN] identifier]
-    ![ INDICATING indicating (ALSO indicating)*
-     | jsonEncoding
+    # Micro Focus has no INDICATING, ENCODING or JSON NULL (GUID-EA039140, GUID-B0078DBA).
+    ![ %except(MF) INDICATING indicating (ALSO indicating)*
+     | %except(MF) jsonEncoding
      | NAME [OF] (naming)+
      | SUPPRESS (suppression)+
      | CONVERTING converting (ALSO converting)*
@@ -6356,7 +6371,7 @@ def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ILE FUJITSU ACU ISO)
 
   where def converting =
       ( identifier [TO] ['JSON'] ('BOOLEAN' | 'BOOL') [USING] (identifier | literal)
-      | identifier [TO] ['JSON'] NULL [USING] (figurativeConstant | identifier | literal)
+      | %except(MF) identifier [TO] ['JSON'] NULL [USING] (figurativeConstant | identifier | literal)
       )
   end
 end
@@ -6368,9 +6383,9 @@ end
 def jsonParseStatement = %except(TANDEM RM IBM<6.2 MF<20 ILE FUJITSU ACU ISO)
     'JSON' 'PARSE' identifier INTO identifier
     [[WITH] 'DETAIL']
-    ![ IGNORING ignoring (ALSO ignoring)*
-     | INDICATING indicating (ALSO indicating)*
-     | jsonEncoding
+    ![ %except(MF) IGNORING ignoring (ALSO ignoring)*
+     | %except(MF) INDICATING indicating (ALSO indicating)*
+     | %except(MF) jsonEncoding
      | NAME [OF] (naming)+
      | SUPPRESS (identifier)+
      | CONVERTING converting (ALSO converting)*
@@ -6402,7 +6417,7 @@ def jsonParseStatement = %except(TANDEM RM IBM<6.2 MF<20 ILE FUJITSU ACU ISO)
         | identifier
         | literal
         )
-      | NULL [USING] (figurativeConstant | identifier | literal)
+      | %except(MF) NULL [USING] (figurativeConstant | identifier | literal)
       )
   end
 end
@@ -6525,7 +6540,8 @@ def notOnOverflow =
 end
 
 def onException =
-    [ON] EXCEPTION [(%not verb) qualifiedDataName] nestedStatements
+    # No format of Micro Focus has a name after EXCEPTION (HRLHLHPDFC46, C48, C49).
+    [ON] EXCEPTION [%except(MF) (%not verb) qualifiedDataName] nestedStatements
 end
 
 def notOnException =
@@ -7291,7 +7307,7 @@ end
 # relation operator. 
 # [MF managed COBOL]
 def instanceCondition =
-    identifier [IS] [not: NOT] (%only(MF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
+    identifier [IS] [%except(MF) (not: NOT)] (%only(MF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
 end
 
 # RM/COBOL: the pattern is a regular expression. The mark is at the keyword, as what

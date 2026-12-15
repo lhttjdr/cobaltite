@@ -53,31 +53,36 @@ def iso =
       | endEvaluate: END-EVALUATE
       | endIf:       END-IF
       
-      | source
-      | callConvention
+      # Of these Micro Focus has DEFINE, EVALUATE, WHEN, IF, ELSE, END-IF and END-EVALUATE
+      # (GUID-2C559AC9 of Visual COBOL 8.0; no other ">>" in any page of 3.0 to 8.0), and
+      # since Visual COBOL 9.0 JAVA-CALLABLE and JAVA-SHAREABLE (GUID-A5EBE446 of 9.0).
+      # It has $DISPLAY and $SET, not >>DISPLAY and >>SET.
+      | %except(MF) source
+      | %except(MF) callConvention
       | define
       | evaluate
       | when
-      | flag02
-      | flag85
-      | flagNativeArithmetic
+      | %except(MF) flag02
+      | %except(MF) flag85
+      | %except(MF) flagNativeArithmetic
       | if
       | elseIf               # GnuCOBOL
-      | leapSecond
-      | listing
-      | page
-      | propagate
-      | checking
+      | %except(MF) leapSecond
+      | %except(MF) listing
+      | %except(MF) page
+      | %except(MF) propagate
+      | %except(MF) checking
       
-      | refModZeroLength     # GnuCOBOL
-      | repository   # *MF
-      | display      # GnuCOBOL, MF
-      | set          # GnuCOBOL, MF
-      | callInterface        # [IBM Enterprise COBOL for z/OS 6.4]
-      | dataAddressing       # [IBM Enterprise COBOL for z/OS 6.4]
-      | inline               # [IBM Enterprise COBOL for z/OS 6.4]
-      | javaCallable         # [IBM Enterprise COBOL for z/OS 6.4]
-      | javaShareable        # [IBM Enterprise COBOL for z/OS 6.4]
+      | %except(MF) refModZeroLength     # GnuCOBOL
+      # In Net Express 3.0 (lrcomp.htm), in none of Visual COBOL 3.0 on.
+      | %only(MF<19) repository
+      | %except(MF) display      # GnuCOBOL
+      | %except(MF) set          # GnuCOBOL
+      | %except(MF) callInterface        # [IBM Enterprise COBOL for z/OS 6.4]
+      | %except(MF) dataAddressing       # [IBM Enterprise COBOL for z/OS 6.4]
+      | %except(MF) inline               # [IBM Enterprise COBOL for z/OS 6.4]
+      | %except(MF<22) javaCallable      # [IBM Enterprise COBOL for z/OS 6.4]
+      | %except(MF<22) javaShareable     # [IBM Enterprise COBOL for z/OS 6.4]
 
       ) %upto { (eof | inlineCommentIndicator) }
       
@@ -183,9 +188,10 @@ end
 #
 # Some of these also exist in MicroFocus.
 def ibm =
+    # Micro Focus has none of PROCESS, CBL and *CONTROL (no page of Visual COBOL 8.0).
     ( basis         # *MF
-    | process
-    | control
+    | %except(MF) process
+    | %except(MF) control
     | delete        # *MF
     | enter
     | insert        # *MF
@@ -479,12 +485,12 @@ end
 # "The compiler interprets any line that has a question mark in column 1 as a
 # compiler directive. This is true even when a program uses ANSI format."
 # [NetCOBOL] The options of the compiler, at the start of a source.
-def fujitsu =
+def fujitsu = %except(MF)
     [ sequenceNumber: (%not @FREE) (<1..6> _)+ ]
     ( @FREE | <8.._> ) '@' ++ 'OPTIONS' [anything+]
 end
 
-def nonstop =
+def nonstop = %except(MF)
     (<1..1> '?')
     ( section: SECTION cdfName [',' cdfName]
     | source:  SOURCE anything+
