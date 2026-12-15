@@ -242,7 +242,7 @@ fn records() {
          END-PERFORM. CLOSE F G. STOP RUN.",
     );
     check_groups_by("gc-records", &[vec![copy.clone()]], &[("in.dat", b"abc01def02")], Dialect::GnuCobol);
-    assert!(java(copy).contains("CobolFile.fixed(\"F\", \"@/in.dat\", 5).onlyWhole().opensDirectories();"));
+    assert!(java(copy).contains("CobolFile.fixed(\"F\", \"@/in.dat\", 5).asGnuCobol().onlyWhole().opensDirectories();"));
 }
 
 /// What is after a shorter record stays in the area, and goes to a relative
@@ -574,7 +574,7 @@ fn what_is_refused() {
     refused(source("T", "01 X PIC X.", "DISPLAY FUNCTION MODULE-ID."), "a function for the program itself");
 }
 
-/// Java has the rules for files and for SORT only as one of the compilers does.
+/// Java has the rules for SORT only as one of the compilers does.
 #[test]
 fn rules_of_both_compilers() {
     let refused = |text: &str, change: fn(&mut cobaltite_semantics::Rules), expected: &str| {
@@ -592,7 +592,6 @@ fn rules_of_both_compilers() {
         "",
         "SORT W ASCENDING K USING F GIVING F.",
     );
-    refused(&files, |r| r.run.rest_of_area = Some(cobaltite_ir::RestOfArea::Spaces), "the file F by the rule run.files.rest-of-area = \"spaces\"");
     refused(&files, |r| r.run.sorts_whole_area = Some(false), "SORT by the rule run.sort.records = \"as-released\"");
 }
 

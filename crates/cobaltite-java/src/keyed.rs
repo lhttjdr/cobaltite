@@ -101,6 +101,9 @@ impl<'a> Translator<'a> {
         if self.ir.rules.has_gnucobol_statuses {
             more += ".asGnuCobol()";
         }
+        if self.ir.rules.keeps_rest_of_area() {
+            more += ".keepsRest()";
+        }
         if self.is_direct(file) {
             more += ".direct()";
         }

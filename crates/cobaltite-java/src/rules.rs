@@ -72,20 +72,11 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
         }
     }
     for f in &p.files {
-        let together = [
-            (rules.has_gnucobol_statuses, "files.status", ["ibm", "gnucobol"]),
-            (rules.counts_records_alone(), "files.length-of-record", ["with-header", "alone"]),
-            (rules.keeps_rest_of_area(), "files.rest-of-area", ["spaces", "kept"]),
-        ];
         if f.organization == Organization::Headed {
             add(&start, &format!("the file {}", f.name), "files.length-of-record", "micro-focus");
         }
         if f.organization == Organization::Lines && rules.lines_of_micro_focus {
             add(&start, &format!("the file {}", f.name), "files.line-sequential", "micro-focus");
-        }
-        let has_lengths = matches!(f.organization, Organization::Varying | Organization::Counted);
-        if let Some((key, value)) = different(&together).filter(|_| !f.is_for_sort && (has_lengths || f.keyed.is_some())) {
-            add(&start, &format!("the file {}", f.name), key, value);
         }
     }
     for (o, at) in p.blocks.iter().flat_map(|b| &b.operations) {

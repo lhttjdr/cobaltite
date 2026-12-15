@@ -174,20 +174,19 @@ refused with an error. Still missing, with what is probably needed most first:
 - It was tried on none from practice. With `COBALTITE_NIST_JAVA=1`, `tests/nist.rs`
   translates the COBOL 85 test suite and compares the reports with those of `cobaltite run`
   (`java.tsv` and `messages.tsv` in `target/tmp/nist-java/<dialect>`). Of 403, 392 and 403
-  programs for `GC`, `IBM` and `ISO:1985`, 294, 292 and 210 are translated, and 293, 291 and 209 of them
-  have the same report (before `DECLARATIVES` were translated: 230, 228 and 180, of which 228, 226
-  and 179). What is still missing, most first:
-  - For `ISO:1985` files with keys or records of several lengths: Java has the rules
-    `files.status`, `files.length-of-record` and `files.rest-of-area` only all as IBM or all as
-    GnuCOBOL (`rules.rs`), and the standard mixes them: about 60 programs, and 29 more after them.
-  - Pictures with `P`, and some edited ones (NC programs), `PROGRAM COLLATING SEQUENCE`, `LINAGE`,
-    reports, switches, `ALTER`, `CLOSE ... UNIT`, `EXTERNAL`, `SAME RECORD AREA`.
-  - `USE GLOBAL` declaratives of a program around the one of the file (IC233A, IC234A), and `USE FOR DEBUGGING` (DB102A).
+  programs for `GC`, `IBM` and `ISO:1985`, 294, 292 and 293 are translated, and all of them
+  have the same report (before the rules for files were followed each alone: 294, 292 and 210; before
+  `DECLARATIVES` were translated: 230, 228 and 180). What is still missing, most first, with the programs of
+  `GC`:
+  - Pictures with `P`, and some edited ones (20 programs, NC), `CLOSE ... UNIT`, `WITH NO REWIND` and
+    `WITH LOCK` (11), a record which is also that of another file, `SAME RECORD AREA` (8),
+    `PROGRAM COLLATING SEQUENCE` (5), `LINAGE` (4), switches (3), `EXTERNAL` (2), reports, `ALTER`.
+  - `USE GLOBAL` declaratives of a program around the one of the file (IC233A, IC234A, 2), and `USE FOR DEBUGGING` (DB102A).
   - Programs which need `--input`, `--debugging` or an operator are not tried.
   - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits.
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where
     they may be used before they are set (`assigned.rs`). Of the numbers in `DISPLAY` or `COMP-3`
-    without a `VALUE` in the programs which are translated, that are 130 of 1669 for `GC`, 350 of 1649
+    without a `VALUE` in the programs which were translated at 225cc11, that are 130 of 1669 for `GC`, 350 of 1649
     for `IBM` and 83 of 1010 for `ISO:1985` which would be fields otherwise (1000 more for `IBM` are in an
     area anyway). Most of them are only not known to be set first: in a `REDEFINES`, a table, a
     `CALL` or a record. The analysis could follow these too.

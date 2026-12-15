@@ -541,7 +541,7 @@ cobc のいくつかのオプションは規則であり、`--rules` とプロ�
 
 ## Javaへの変換
 
-`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC` の規則のほぼすべてに従います。別の規則を必要とするプログラムは、`run.data-without-value = "spaces"` のように規則の名前を示して拒否されます： [todo.md](../todo.md#translating-to-java) を参照してください。
+`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC` および `--dialect ISO:1985` の規則のほぼすべてに従います。別の規則を必要とするプログラムは、`run.data-without-value = "spaces"` のように規則の名前を示して拒否されます： [todo.md](../todo.md#translating-to-java) を参照してください。
 
 | | 状態 |
 | --- | --- |
