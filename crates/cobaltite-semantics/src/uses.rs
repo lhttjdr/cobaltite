@@ -53,7 +53,21 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         let names = calls::names_in_items(model, id, options);
         let (takes, changes) = calls::parcels(model, id);
         let p = &mut model.programs[id];
-        p.calls.iter_mut().zip(names).for_each(|(c, to)| c.to = to);
+        let mut unknown = Vec::new();
+        for (c, to) in p.calls.iter_mut().zip(names) {
+            match to {
+                Ok(to) => c.to = to,
+                // Which program a transaction starts is not in the sources.
+                Err(_) if c.is_transaction => c.to.clear(),
+                Err(why) => {
+                    c.to.clear();
+                    unknown.push((c.place.clone(), format!("the programs which {} names are not known: {why}", c.text)));
+                }
+            }
+        }
+        for (node, text) in unknown {
+            p.issue(Certainty::Remark, &node, text);
+        }
         let headers = calls::headers(p);
         let judge = Judge::new(p, id, all_complete, options);
         let of = |item: ItemId, step: StepId, by_value: bool| judge.effect(item, step, by_value, &headers);

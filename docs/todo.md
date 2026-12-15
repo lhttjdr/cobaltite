@@ -23,10 +23,6 @@ cobaltite was found not to have, checked here as noted:
 - Not checked yet:
   - `REPLACING` which splits words as Micro Focus does: a word with hyphens kept as one word, and pseudo-text
     in parentheses such as `==(AB1234)==`.
-  - The programs which a `CALL` with an item may call, from `VALUE`, `MOVE` of a literal and `MOVE` from
-    another item, and a list of those which cannot be found out. `cobaltite` checks the arguments of calls
-    against `USING`; the desktop application wants the programs which are called by a name that is read or
-    put together added by hand.
 - For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
   `@` with the name of a database link, for each item over all its assignments, without the flow of control.
   `cobaltite sql` follows the flow by executing; whether it handles the database link is not checked.

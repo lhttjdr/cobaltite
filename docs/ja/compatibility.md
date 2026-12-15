@@ -146,7 +146,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | 未定義の名前とあいまいな名前、誤ったデータ記述 | `check` | ✔ |
 | 決して実行されないコード | `check` | ✔ |
 | 決して使われない値、値を持たない項目 | `check` | ✔ |
-| プログラム間の呼び出し。`EXEC CICS LINK` と `XCTL` によるもの、および `cobaltite.toml` の `[cics.transactions]`（または `--transaction`）がトランザクションの開始するプログラムを示していれば `RETURN TRANSID` と `START` によるものも含む。コンテナと `START` のデータも扱う | 複数ファイルでの `check` | ✔ プロジェクト内で |
+| プログラム間の呼び出し。`EXEC CICS LINK` と `XCTL` によるもの、および `cobaltite.toml` の `[cics.transactions]`（または `--transaction`）がトランザクションの開始するプログラムを示していれば `RETURN TRANSID` と `START` によるものも含む。コンテナと `START` のデータも扱う。データ項目による呼び出しの先は、その `VALUE`、リテラルの `MOVE`、および先の分かる他の項目からの `MOVE` で決まるプログラムとする。それ以外は、`ACCEPT` やパラメーターなど、分からない理由を `check` が示す | 複数ファイルでの `check` | ✔ プロジェクト内で |
 | 型や長さが誤っている項目と定数 | `check` | ✔ |
 | 制御の流れ | `flow`、テキストで | ✔ 図で |
 | 項目が設定される場所と使用される場所 | `uses` | ◐ 参照。どちらかは区別しない |
