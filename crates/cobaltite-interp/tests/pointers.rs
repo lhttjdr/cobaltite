@@ -310,3 +310,13 @@ fn pointers_to_programs() {
     check_all(&G, &unknown, "NULL\n");
     check_all(&I, &unknown, "there is no program \"NOPE\"");
 }
+
+/// LENGTH OF and ADDRESS OF as the argument of LENGTH and BYTE-LENGTH have as many
+/// bytes as an address: 4 with LP(32), says the Language Reference. cobc 3.2 refuses them.
+#[test]
+fn lengths_of_registers() {
+    for call in ["LENGTH(LENGTH OF R)", "LENGTH(ADDRESS OF R)", "BYTE-LENGTH(LENGTH OF O)", "BYTE-LENGTH(ADDRESS OF L)", "LENGTH(P)"] {
+        check(&I, DATA, &format!("COMPUTE N = FUNCTION {call} DISPLAY N"), "0004\n");
+    }
+    refused(&G, DATA, "DISPLAY FUNCTION LENGTH(ADDRESS OF R)", "ADDRESS OF R cannot be the argument of LENGTH");
+}

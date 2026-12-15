@@ -2026,14 +2026,28 @@ fn exceptions() {
 #[test]
 fn functions_without_parts() {
     for name in ["EXCEPTION-STATUS", "EXCEPTION-FILE", "MODULE-ID", "MODULE-CALLER-ID", "MODULE-DATE", "MODULE-TIME", "MODULE-FORMATTED-DATE"] {
-        let with_parentheses = name.starts_with("MODULE-").then(|| format!("{name} ()(1:2)"));
-        for call in std::iter::once(format!("{name}(1:2)")).chain(with_parentheses) {
+        for call in [format!("{name}(1:2)"), format!("{name} ()(1:2)")] {
             let errors = lowered(&source("", &format!("DISPLAY FUNCTION {call}.")), Dialect::GnuCobol).map(|_| ()).unwrap_err();
             assert_eq!(errors, [format!("{name} cannot have reference modification")], "{call}");
         }
     }
     let text = source("", "DISPLAY FUNCTION LENGTH(FUNCTION WHEN-COMPILED(3:2)).");
     assert_eq!(outcome(&text, Dialect::GnuCobol, b""), "000000002\n");
+}
+
+/// cobc 3.2 takes empty parentheses after these, with the same outcome as without.
+#[test]
+fn empty_parentheses() {
+    for name in ["EXCEPTION-LOCATION", "EXCEPTION-STATEMENT"] {
+        let refused = |call: &str| lowered(&source("", &format!("DISPLAY FUNCTION {call}.")), Dialect::GnuCobol).map(|_| ()).unwrap_err();
+        assert_eq!(refused(&format!("{name} ()")), refused(name), "{name}");
+    }
+    for name in ["PI", "E", "EXCEPTION-STATUS", "EXCEPTION-FILE", "MODULE-ID"] {
+        let shown = |call: &str| outcome(&source("", &format!("DISPLAY FUNCTION {call}.")), Dialect::GnuCobol, b"");
+        assert_eq!(shown(&format!("{name} ()")), shown(name), "{name}");
+    }
+    let text = source("01 N PIC 9(5).", "MOVE FUNCTION SECONDS-PAST-MIDNIGHT () TO N.");
+    assert!(lowered(&text, Dialect::GnuCobol).is_ok());
 }
 
 /// For other dialects there is nothing which tells what they do.
@@ -2064,4 +2078,19 @@ fn time_of_the_module() {
     let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
     run_in(&lowered(&text, Dialect::GnuCobol).unwrap(), world).unwrap();
     assert_eq!(String::from_utf8(out).unwrap(), "20260104 080005 Jan 04 2026 08:00:05\n");
+}
+
+/// A word which is not understood is not skipped: cobc 3.2 has a syntax error.
+#[test]
+fn words_which_are_not_understood() {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    for after in ["UNLOCK I XYZ.", "UNLOCK I XYZ\n", "UNLOCK I XYZ"] {
+        let text = BACK.replacen("CLOSE I", &format!("{after} CLOSE I"), 1);
+        let results = parser.parse_string(&text);
+        if results.valid {
+            let rules = readable(cobaltite_semantics::Rules::of(Dialect::GnuCobol));
+            let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules, ..cobaltite_semantics::Options::of(Dialect::GnuCobol) });
+            assert!(cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).is_err(), "{after:?} is skipped");
+        }
+    }
 }
