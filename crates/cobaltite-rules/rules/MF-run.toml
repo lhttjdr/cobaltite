@@ -122,8 +122,11 @@ on-exception-after-display = "of-call"
 # it in RETURN-CODE, or in the item after GIVING, with the size of the area.
 by-value = "system-area"
 # Pointers are only equal or not (HRLHLHPDF60E). SET ... UP BY and DOWN BY keep them in the same
-# record, or what they then are cannot be foretold (HRLHLHPDFC03). With DIALECT"MF" INITIALIZE does
-# not change them, as MOVE cannot (HRLHLHPDF90B). ALLOCATE is for the LINKAGE SECTION, and FREE of an
+# record, or what they then are cannot be foretold (HRLHLHPDFC03). INITIALIZE makes them NULL from the
+# level MF15 on, and DIALECT"MF" is MF"22", if the directive INITPTR is on, which it is by default
+# (HRLHLHPDF90B, GUID-71314EC2). They cannot be in DISPLAY (HRLHLHPDF40Q). SET ADDRESS OF is only for
+# level 01 and 77 of the LINKAGE SECTION; other sections are only for OS390 (HRLHLHPDFC03).
+# ALLOCATE is for the LINKAGE SECTION, and FREE of an
 # address which ALLOCATE did not give does what cannot be foretold (the pages ALLOCATE and FREE).
 pointers = "micro-focus"
 # COMP-5 has the bytes in the order of the operating system (HRLHLHCLANU943), and pointers as

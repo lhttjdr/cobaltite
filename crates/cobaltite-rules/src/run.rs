@@ -165,7 +165,7 @@ pub enum Pointers {
     /// digits. INITIALIZE makes them NULL. ALLOCATE is for BASED items.
     GnuCobol,
     /// As for IBM, but they go up and down within a record (HRLHLHPDFC03), and INITIALIZE
-    /// leaves them out also if it names them (HRLHLHPDF90B, without the dialect MF15).
+    /// makes them NULL (HRLHLHPDF90B: from the level MF15 on, with the directive INITPTR).
     MicroFocus,
 }
 

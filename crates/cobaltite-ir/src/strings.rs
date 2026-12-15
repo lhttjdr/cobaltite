@@ -88,6 +88,10 @@ impl Lowerer<'_> {
                     let mut all = Replacing::new();
                     for e in n.children_named("entry") {
                         let [category, node] = nodes(&e).try_into().or_else(|_| unsupported(&e))?;
+                        // These would be a SET of each such item (HRLHLHPDF90B).
+                        if matches!(upper(&category).as_str(), "DATA-POINTER" | "PROGRAM-POINTER" | "FUNCTION-POINTER" | "OBJECT-REFERENCE") {
+                            return error(&e, format!("not supported: INITIALIZE with REPLACING {}", upper(&category)));
+                        }
                         all.push((upper(&category), self.operand(&node)?, node));
                     }
                     replacing = Some(all);
@@ -97,12 +101,9 @@ impl Lowerer<'_> {
         }
         for t in targets {
             if let Some(p) = self.pointer_target(&t)? {
-                // Only items which MOVE can have are initialized, and pointers are not among
-                // them for Micro Focus, also not with REPLACING (HRLHLHPDF90B).
-                if self.rules.pointers == cobaltite_rules::Pointers::MicroFocus {
-                    continue;
-                }
-                if !self.rules.has_gnucobol_pointers() {
+                // For Micro Focus they are made NULL from MF15 on, which DIALECT"MF" is, as
+                // the directive INITPTR is on by default (HRLHLHPDF90B and its page).
+                if self.rules.pointers == cobaltite_rules::Pointers::Ibm {
                     return error(&t, format!("INITIALIZE cannot be used for {}, which is a pointer", p.name));
                 }
                 if replacing.is_none() {
@@ -147,6 +148,10 @@ impl Lowerer<'_> {
         for (offset, id) in all {
             let owner = self.owner(place);
             let (item, kind) = (&owner.program.items[id], owner.kind_of(id)?);
+            // Pointers are only changed without REPLACING.
+            if let Kind::Pointer(_) = kind {
+                continue;
+            }
             let category = category(item, &kind);
             let Some((_, value, node)) = replacing.iter().find(|r| r.0 == category) else { continue };
             let to = Place {
@@ -186,7 +191,8 @@ impl Lowerer<'_> {
     fn is_initialized(&self, id: ItemId) -> bool {
         let item = &self.program.items[id];
         let is_unnamed = item.name.is_none() && !item.is_group();
-        let is_left = self.pointer_usage(&item.usage).is_some() && !self.rules.has_gnucobol_pointers() || item.usage == Usage::ObjectReference;
+        let is_left =
+            self.pointer_usage(&item.usage).is_some() && self.rules.pointers == cobaltite_rules::Pointers::Ibm || item.usage == Usage::ObjectReference;
         item.redefines.is_none() && item.usage != Usage::Index && !is_unnamed && !is_left
     }
 

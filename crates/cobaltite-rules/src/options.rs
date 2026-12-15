@@ -658,6 +658,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("SSRANGE", Some("3")) => Refused("as a reference modification could have the length 0"),
         ("SSRANGE" | "NOSSRANGE", _) => Effect::None,
         ("CALLFH" | "SQL", _) if is_plain => Effect::None,
+        // The default, with which INITIALIZE makes pointers NULL. NOINITPTR is refused.
+        ("INITPTR", _) if is_plain => Effect::None,
         _ if counts_elsewhere(s) || MF_DEFAULTS.iter().any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }
@@ -760,9 +762,9 @@ mod tests {
         // What is after CONSTANT is its name and value, not options.
         assert_eq!(set("CONSTANT MS(1) CONSTANT FOO \"X\" CONSTANT SIGN 5 NOTRUNC").rules.run.cuts_binaries, Some(false));
         // Nothing changes, so it does not matter where it is.
-        let defaults = Line::Set("DIALECT\"MF\" NOIBMCOMP TRUNC\"ANSI\" COMP-5\"2\" NOMS CHARSET\"ASCII\" WARNING\"3\" NOLIST".into());
+        let defaults = Line::Set("DIALECT\"MF\" NOIBMCOMP TRUNC\"ANSI\" COMP-5\"2\" NOMS CHARSET\"ASCII\" WARNING\"3\" NOLIST INITPTR".into());
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
-        for wrong in ["DIALECT\"RM\"", "CHARSET\"EBCDIC\"", "SIGN\"EBCDIC\"", "MS", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
+        for wrong in ["DIALECT\"RM\"", "CHARSET\"EBCDIC\"", "SIGN\"EBCDIC\"", "MS", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\"", "NOINITPTR"] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }

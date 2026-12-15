@@ -513,13 +513,13 @@ their bytes is that of `COMP-5` (see below).
 | | IBM | GnuCOBOL | Micro Focus |
 | --- | --- | --- | --- |
 | `USAGE POINTER`, `POINTER-32` | 4 bytes | 8 bytes | 4 bytes |
-| `PROCEDURE-POINTER`, `FUNCTION-POINTER`, `PROGRAM-POINTER` | 8, 4, ✘ | 8 each | 4 for `PROCEDURE-POINTER` |
+| `PROCEDURE-POINTER`, `FUNCTION-POINTER`, `PROGRAM-POINTER` | 8, 4, ✘ | 8 each | 4, ✘ not in the manual, 4 |
 | `ADDRESS OF` as a sender | items of `WORKING-STORAGE`, `LOCAL-STORAGE` and `LINKAGE` | also of `BASED` items | also of the `FILE SECTION` |
 | `SET ADDRESS OF` | records of level 01 or 77 in `LINKAGE` | and `BASED` items; not of a record which another redefines, nor of an outer program's `GLOBAL` item, which cobc does not compile | as IBM |
 | `SET ... UP BY`, `DOWN BY` | ✘ not in the manual | ✔ | ✔ within the record; outside it is an error |
 | Comparisons | `=` and `NOT =`, not `NULL = NULL` | also `<`, `>` and so on | as IBM |
-| `MOVE`, `MOVE CORRESPONDING`, `INITIALIZE` | not permitted; left out | moved; set to `NULL` | not permitted; left out, also where `INITIALIZE` names them |
-| `DISPLAY` | 10 digits; not of procedure and function pointers | `0x` and 16 hexadecimal digits | ✘ not in the manual |
+| `MOVE`, `MOVE CORRESPONDING`, `INITIALIZE` | not permitted; left out | moved; set to `NULL` | not permitted; set to `NULL` without `REPLACING` |
+| `DISPLAY` | 10 digits; not of procedure and function pointers | `0x` and 16 hexadecimal digits | not permitted |
 | `BY REFERENCE`, `BY CONTENT`, `BY VALUE` | ✔ also `ADDRESS OF` | ✔ but not `BY VALUE ADDRESS OF`, which cobc 3.2 gets wrong | as IBM |
 | `ALLOCATE`, `FREE` | ✔ `CHARACTERS` or a record of level 01 or 77 in `LINKAGE`, `INITIALIZED`, `LOC 24` and `31`, `RETURNING` | ✔ of `BASED` items, not a length with decimals | as IBM |
 | `SET ... TO ENTRY`, `CALL` by a pointer | ✔ not an `ENTRY` of a nested program | ✔ an unknown name gives `NULL` | as IBM |
@@ -533,6 +533,9 @@ give. The manual of IBM says that what happens then is not defined; cobc 3.2 rea
 For GnuCOBOL that is the only difference we know of, except that the numbers of the addresses are others.
 `ALLOCATE` without `INITIALIZED` gives zeros. A parameter which the caller did not give has no address for IBM, as its
 manual says, and for GnuCOBOL its `ADDRESS OF` is `NULL`, as cobc 3.2 does it.
+
+For Micro Focus, `INITIALIZE` sets pointers to `NULL` as the directive `INITPTR` is on by default; `NOINITPTR` is refused.
+`INITIALIZE ... REPLACING DATA-POINTER`, `PROGRAM-POINTER`, `FUNCTION-POINTER` or `OBJECT-REFERENCE` is refused for all.
 
 With [CICS](cics.md), `ADDRESS OF DFHCOMMAREA` is the address of the COMMAREA, and the storage of a program which `LINK`
 executed is gone after it.

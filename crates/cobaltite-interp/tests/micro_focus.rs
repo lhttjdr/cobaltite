@@ -351,14 +351,15 @@ fn by_value_and_giving() {
     refused("CALL 'SUB' USING BY VALUE 1", gives, "USING BY VALUE L RETURNING R2", "GOBACK GIVING 1.", "a program with RETURNING in its header cannot give back anything else");
 }
 
-/// The manual: pointers go up and down within a record, are only equal or not, and are left
-/// out by INITIALIZE and MOVE.
+/// The manual: pointers go up and down within a record, are only equal or not, are made NULL
+/// by INITIALIZE without REPLACING, and cannot be in MOVE or DISPLAY.
 #[test]
 fn pointers() {
     let source = |procedure: &str| {
         format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
              01 R.\n 05 A PIC X(4) VALUE 'abcd'.\n 05 B PIC X(4) VALUE 'efgh'.\n01 P USAGE POINTER.\n01 Q USAGE POINTER.\n\
+             01 G.\n 05 GP USAGE POINTER.\n 05 GX PIC XX.\n01 H.\n 05 HP USAGE PROGRAM-POINTER.\n 05 HX PIC X.\n01 N PIC 99.\n\
              LINKAGE SECTION.\n01 L PIC X(4).\nPROCEDURE DIVISION.\n{procedure}\n"
         )
     };
@@ -372,16 +373,49 @@ fn pointers() {
     };
     let code = "SET P TO ADDRESS OF R SET P UP BY 4 SET ADDRESS OF L TO P DISPLAY L \
                 SET P DOWN BY 2 SET ADDRESS OF L TO P DISPLAY L \
-                SET Q TO P INITIALIZE P IF P = Q DISPLAY 'SAME' END-IF \
+                SET Q TO P INITIALIZE P IF P = NULL DISPLAY 'NULL' END-IF SET P TO Q \
                 SET P UP BY 6 SET P DOWN BY 6 SET P UP BY 7.";
-    assert_eq!(execute(code), "efgh\ncdef\nSAME\nP would point outside the record which it points into");
+    assert_eq!(execute(code), "efgh\ncdef\nNULL\nP would point outside the record which it points into");
     assert_eq!(execute("SET P UP BY 1."), "P would point outside the record which it points into");
+    // In a group: REPLACING leaves the pointer as it is, as it names no category of pointers.
+    let code = "SET GP TO ADDRESS OF R INITIALIZE G REPLACING ALPHANUMERIC BY 'yy' \
+                IF GP = ADDRESS OF R DISPLAY GX END-IF INITIALIZE G REPLACING ALPHANUMERIC BY A \
+                IF GP = ADDRESS OF R DISPLAY GX END-IF INITIALIZE G IF GP = NULL DISPLAY '[' GX ']' END-IF.";
+    assert_eq!(execute(code), "yy\nab\n[  ]\n");
+    // HRLHLHPDF40Q: PROGRAM-POINTER is a procedure-pointer, of 4 bytes.
+    assert_eq!(execute("MOVE LENGTH OF H TO N DISPLAY N."), "05\n");
 
     let refused = |procedure: &str, expected: &str| {
         let errors = lowered_source(&source(procedure)).map(|p| p[0].to_string()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
-    refused("DISPLAY P.", "not supported: DISPLAY of the pointer P, as the manual of Micro Focus does not tell how it is shown");
+    refused("DISPLAY P.", "P is a pointer, which can only be in SET, a condition, CALL or USING, not in DISPLAY");
+    refused("INITIALIZE G REPLACING DATA-POINTER BY P.", "not supported: INITIALIZE with REPLACING DATA-POINTER");
+    // HRLHLHPDFC03: other sections are only for the dialect OS390.
+    refused("SET ADDRESS OF R TO NULL.", "the address of R cannot be set: it has to be a whole record, one of the LINKAGE SECTION");
     refused("MOVE P TO Q.", "a pointer cannot be in a MOVE, only in SET");
     refused("IF P < Q DISPLAY 'LESS'.", "addresses can only be equal or not");
+}
+
+/// HRLHLHCLANU020: ADDRESS OF can be of an item of the FILE SECTION, at any level.
+#[test]
+fn pointers_into_records_of_files() {
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-pointers", std::process::id()));
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT F ASSIGN TO '{}' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+         FD F.\n01 R.\n 05 R1 PIC XX.\n 05 R2 PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 P USAGE POINTER.\n\
+         LINKAGE SECTION.\n01 L PIC X(4).\nPROCEDURE DIVISION.\n\
+         OPEN OUTPUT F MOVE 'abcdef' TO R WRITE R CLOSE F OPEN INPUT F READ F\n\
+         SET P TO ADDRESS OF R2 SET ADDRESS OF L TO P DISPLAY L\n\
+         SET P DOWN BY 2 SET ADDRESS OF L TO P DISPLAY L SET P UP BY 7 CLOSE F.\n",
+        path.display()
+    );
+    let mut out = Vec::new();
+    match run(&lowered_source(&source).unwrap(), &mut out, &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(String::from_utf8(out).unwrap(), "cdef\nabcd\nP would point outside the record which it points into");
 }
