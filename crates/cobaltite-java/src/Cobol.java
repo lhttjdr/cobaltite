@@ -135,6 +135,51 @@ final class Cobol {
         return text.substring(start);
     }
 
+    /** The name of a module of IBM, as a dynamic CALL finds it: see ProgramNames in cobaltite-rules. */
+    static String moduleName(String name) {
+        String upper = upperCase(name);
+        StringBuilder out = new StringBuilder(upper.length() > 8 ? upper.substring(0, 8) : upper);
+        for (int i = 0; i < out.length(); i++) {
+            if (out.charAt(i) == '-') {
+                out.setCharAt(i, '0');
+            }
+        }
+        if (out.length() > 0) {
+            char first = out.charAt(0);
+            if (!(first >= 'A' && first <= 'Z') && first != '_') {
+                out.setCharAt(0, first >= '1' && first <= '9' ? (char) ('A' + first - '1') : 'J');
+            }
+        }
+        return out.toString();
+    }
+
+    /** The name of a program in an item, for IBM: one of those in this program, or that of a module. */
+    static String calledName(String text, boolean folds, String... inner) {
+        String name = text.trim();
+        String own = folds ? upperCase(name) : name;
+        for (String i : inner) {
+            if (i.equals(own)) {
+                return own;
+            }
+        }
+        return moduleName(name);
+    }
+
+    /** How programs of IBM which are also called with a literal and NODYNAM were called: true if dynamically. */
+    private static final java.util.Map<String, Boolean> CALLED = new java.util.HashMap<>();
+
+    static void calledAs(String program, boolean dynamically) {
+        Boolean before = CALLED.putIfAbsent(program, dynamically);
+        if (before != null && before != dynamically) {
+            throw new IllegalStateException("not supported: " + program
+                + " is called with a literal, which with NODYNAM makes it a part of the program which calls it, and dynamically as well: then it is there twice");
+        }
+    }
+
+    static boolean wasCalledDynamically(String program) {
+        return Boolean.TRUE.equals(CALLED.get(program));
+    }
+
     static String reverse(String text) {
         return new StringBuilder(text).reverse().toString();
     }

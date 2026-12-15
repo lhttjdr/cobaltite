@@ -1,5 +1,6 @@
 # IBM Enterprise COBOL for z/OS, 31-bit addressing. From its Language Reference,
-# "USAGE clause" and "SYNCHRONIZED clause".
+# "USAGE clause" and "SYNCHRONIZED clause". A procedure-pointer has 8 bytes whatever LP is, but
+# is aligned as a pointer: on a fullword with LP(32), on a doubleword with LP(64).
 format = 1
 name = "IBM"
 syntax = "IBM"
@@ -34,7 +35,7 @@ on-group = "inherited"
 binary = { 2 = 2, 8 = 4 }
 address = 4
 index = 4
-procedure-pointer = 8
+procedure-pointer = 4
 float = 4
 double = 8
 other = 1

@@ -589,7 +589,8 @@ fn external_data() {
     assert_eq!(outcome(&text, Dialect::GnuCobol, b""), gnucobol);
     assert_eq!(lowered(&text, Dialect::Ibm).unwrap_err()[0], "not supported: VALUE in an EXTERNAL record");
     let wrong = "the EXTERNAL record E2 has 3 bytes in S2, but 4 bytes in the program before";
-    let ibm = format!("low\n+0000000000+0000000000\n+0004+0004\n+0005+0005\n{shared}{wrong}");
+    // CANCEL does nothing there: with NODYNAM CALL with a literal made S a part of the program.
+    let ibm = format!("low\n+0000000000+0000000000\n+0004+0004\n+0005+0005\n{}{wrong}", shared.replace("106", "206"));
     assert_eq!(outcome(EXTERNAL, Dialect::Ibm, b""), ibm);
     let text = EXTERNAL.replace("PIC X(3).", "PIC X(5).");
     assert!(outcome(&text, Dialect::GnuCobol, b"").ends_with("E2 has 5 bytes in S2, but 4 bytes in the program before"));
@@ -1248,9 +1249,10 @@ fn closing_for_good_and_tapes() {
     // The lock ends with CANCEL.
     let cancelled = two_programs([["", "", "", "CALL 'S' CALL 'S' CANCEL 'S' CALL 'S'."], ["SELECT F ASSIGN TO '@' STATUS S.", "FD F.\n01 R PIC X.", "", "OPEN OUTPUT F DISPLAY S CLOSE F LOCK."]]);
     let cancelled = cancelled.replace('@', &file.display().to_string());
-    for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
-        assert_eq!(outcome(&cancelled, dialect, b""), "00\n38\n00\n");
-    }
+    assert_eq!(outcome(&cancelled, Dialect::GnuCobol, b""), "00\n38\n00\n");
+    // For IBM CANCEL does nothing to a program which CALL with a literal made a part of the
+    // one which calls it, with NODYNAM, the default.
+    assert_eq!(outcome(&cancelled, Dialect::Ibm, b""), "00\n38\n38\n");
     let _ = std::fs::remove_file(&file);
 }
 

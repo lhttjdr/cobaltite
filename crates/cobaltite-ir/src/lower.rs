@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::{AfterTable, FirstValue};
+use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
 use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
 use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, Target, Usage};
@@ -356,20 +356,26 @@ fn program<'a>(
     }
     let mut records: Vec<_> = l.extents.iter().map(|(&start, &end)| start..end).collect();
     records.sort_by_key(|r| r.start);
-    let name = match &unit {
-        Unit::Program => program_name(&heading, &p.name, rules),
+    let written_name = match &unit {
+        Unit::Program => written_name(&heading, &p.name, rules.program_names),
         Unit::Class { name, .. } => name.clone(),
         Unit::Factory => "FACTORY".into(),
         Unit::Object => "OBJECT".into(),
         Unit::Method(m) => m.name.clone(),
     };
+    let name = match &unit {
+        Unit::Program => rules.program_names.defined(&written_name, p.parent.is_none()),
+        _ => written_name.clone(),
+    };
     Ok(Program {
         name,
+        written_name,
         parent: p.parent,
         source: 0,
         is_common: says("COMMON"),
         is_initial: p.is_initial,
         is_recursive,
+        calls_statically: p.settings.calls_statically(),
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         by_value,
@@ -399,14 +405,12 @@ fn program<'a>(
 }
 
 /// It can be written as a literal.
-fn program_name(heading: &Rc<Tree>, name: &str, rules: Rules) -> String {
+fn written_name(heading: &Rc<Tree>, name: &str, names: ProgramNames) -> String {
     let clean = |name: &str| name.trim_matches(['"', '\'']).trim().to_string();
-    if rules.names_have_case {
-        if let Some(n) = below(heading, "programName").or_else(|| below(heading, "name")) {
-            return clean(&text_of(&n));
-        }
+    match below(heading, "programName").or_else(|| below(heading, "name")) {
+        Some(n) if names.has_case() => clean(&text_of(&n)),
+        _ => clean(name).to_uppercase(),
     }
-    clean(name).to_uppercase()
 }
 
 fn hidden(name: &str, address: usize, digits: u32) -> Place {

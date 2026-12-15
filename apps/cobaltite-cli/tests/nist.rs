@@ -30,6 +30,10 @@
 //! `tests/nist/communication`, with the queues and destinations. The texts which
 //! they send to terminals are left next to their reports.
 //!
+//! For IBM each program is compiled with `DYNAM`. With `NODYNAM`, its default, CALL with a
+//! literal makes the program a part of the one which calls it, which CANCEL does not make
+//! anew, and which CALL with an item does not find.
+//!
 //! OBNC1M needs an operator, who lets it go on after each message of STOP with a literal, and
 //! ends it when a message asks for that. [`Operator`] does this.
 
@@ -281,7 +285,10 @@ impl Suite {
             if !matches!(extension, "CBL" | "CPY") {
                 continue;
             }
-            let text = extracted(program, &fs::read_to_string(&path).unwrap(), dialect);
+            let mut text = extracted(program, &fs::read_to_string(&path).unwrap(), dialect);
+            if dialect == "IBM" && extension == "CBL" {
+                text.insert_str(0, "       CBL DYNAM\n");
+            }
             // Two libraries have a text of the same name.
             let target = match name.as_str() {
                 "ALTLB.CPY" => "LIB1/ALTLB.CPY",
