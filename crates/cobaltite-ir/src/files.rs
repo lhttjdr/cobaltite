@@ -122,7 +122,7 @@ impl Lowerer<'_> {
         let zero = || Expression::Number(Decimal::ZERO);
         let counter = match &lines {
             _ if self.rules.pages_have_whole_lines => {
-                let number = Number { repr: Repr::Integer, signed: false, ..Number::counter(10) };
+                let number = Number { repr: Repr::Integer { is_little: self.rules.is_little_endian }, signed: false, ..Number::counter(10) };
                 Place { kind: Rc::new(Kind::Number(number)), ..self.counter("LINAGE-COUNTER", 10) }
             }
             Expression::Item(p) => {

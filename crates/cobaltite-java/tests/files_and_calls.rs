@@ -324,6 +324,10 @@ fn what_is_refused() {
     let file = |files: &str, procedure: &str| with_files("F", IN, files, "01 N PIC 9.", procedure);
     let declaring = file("FD F.\n01 R PIC X.", "DECLARATIVES.\nD SECTION. USE AFTER ERROR PROCEDURE ON F. EXIT.\nEND DECLARATIVES.\nM SECTION. OPEN INPUT F.");
     refused(&[declaring], "not supported in Java: DECLARATIVES");
+    // A loop which performs a paragraph made the translator look for the units before it refused them.
+    let looping = "DECLARATIVES.\nD SECTION. USE AFTER ERROR PROCEDURE ON F. EXIT.\nEND DECLARATIVES.\nM SECTION.\n\
+                   PERFORM VARYING N FROM 1 BY 1 UNTIL N > 2 PERFORM P END-PERFORM. STOP RUN.\nP. DISPLAY N.";
+    refused(&[file("FD F.\n01 R PIC X.", looping)], "not supported in Java: DECLARATIVES");
     let debugging = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X WITH DEBUGGING MODE.\n\
                      PROCEDURE DIVISION.\nDECLARATIVES.\nDX SECTION. USE FOR DEBUGGING ON ALL PROCEDURES.\nD1. EXIT.\nEND DECLARATIVES.\nM SECTION. STOP RUN.\n";
     refused(&[debugging.into()], "not supported in Java: USE FOR DEBUGGING");

@@ -80,6 +80,16 @@ fn compiled_programs_do_what_run_does() {
             .stdin(input(name))
             .output()
             .unwrap();
+        // Which rules are only assumed, compile tells when it compiles, and run when it executes.
+        let assumed = |o: &Output| String::from_utf8_lossy(&o.stderr).lines().find(|l| l.contains("only assumed")).map(String::from);
+        if assumed(&ran) != assumed(&compiled) {
+            wrong.push(format!("{name}: run and compile do not tell the same rules which are only assumed\n{}\n{}", shown(&ran), shown(&compiled)));
+            continue;
+        }
+        let ran = match assumed(&ran) {
+            Some(line) => Output { stderr: String::from_utf8_lossy(&ran.stderr).replacen(&format!("{line}\n"), "", 1).into_bytes(), ..ran },
+            None => ran,
+        };
         // Messages tell the file as it was given.
         let (ran, executed) = (shown(&ran), shown(&executed));
         if ran != executed {

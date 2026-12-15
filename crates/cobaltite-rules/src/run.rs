@@ -50,19 +50,6 @@ pub enum RestOfArea {
     Undefined,
 }
 
-/// What SAME AREA does, other than for sort and merge files.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum SameArea {
-    /// Nothing.
-    NoEffect,
-    /// Indexed and relative files in it have their records at the same place, as with SAME
-    /// RECORD AREA. Other files share nothing.
-    RecordAreaIfKeyed,
-    /// All files in it share all their storage, and so their records as well, as with SAME
-    /// RECORD AREA.
-    RecordArea,
-}
-
 /// Which records have different lengths.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RecordLengths {
@@ -266,6 +253,18 @@ fn module_name(name: &str, is_cut: bool) -> String {
         };
     }
     out.into_iter().collect()
+}
+
+/// What SAME AREA does. Files in it are never open at the same time, by the standard.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum SameArea {
+    /// Nothing.
+    NoEffect,
+    /// The same as SAME RECORD AREA for indexed and relative files, and nothing for others.
+    RecordAreaIfKeyed,
+    /// The files share all their storage, whatever their organization. Of it a program sees
+    /// the record area, and so it is the same as SAME RECORD AREA.
+    Storage,
 }
 
 /// How programs get at the command line and at environment variables.
@@ -554,13 +553,8 @@ run_rules! {
     /// CANCEL of a program closes the EXTERNAL files which it describes, as does
     /// the end of an INITIAL one. Otherwise only its own files are closed.
     cancel_closes_externals: bool = "files.external-after-cancel", |v| choice(v, &[("open", false), ("closed", true)]);
-    same_area: SameArea = "files.same-area", |v| {
-        choice(v, &[
-            ("no-effect", SameArea::NoEffect),
-            ("record-area-if-keyed", SameArea::RecordAreaIfKeyed),
-            ("record-area", SameArea::RecordArea),
-        ])
-    };
+    /// See [`SameArea`].
+    same_area: SameArea = "files.same-area", |v| choice(v, &[("no-effect", SameArea::NoEffect), ("record-area-if-keyed", SameArea::RecordAreaIfKeyed), ("storage", SameArea::Storage)]);
     /// ADVANCING with any name for a channel of the printer goes to the next page.
     /// Otherwise to that channel, or with CSP nowhere.
     channels_are_pages: bool = "files.advancing-names", |v| choice(v, &[("by-name", false), ("page", true)]);

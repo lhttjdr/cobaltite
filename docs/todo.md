@@ -137,8 +137,7 @@ refused with an error. Still missing, with what is probably needed most first:
   programs for `GC`, `IBM` and `ISO:1985`, 230, 228 and 180 are translated. For `GC` 228 of them
   have the same report; before numbers in groups kept their characters it was 42 (`IBM` 43,
   `ISO:1985` 32, which were not measured again). What is still missing, most first:
-  - `DECLARATIVES` (`USE AFTER ERROR`): 58 programs for `GC` and `IBM`, 32 for `ISO:1985`. With them
-    the ST programs make `procedures.rs` panic ("a unit for each procedure") instead of refusing.
+  - `DECLARATIVES` (`USE AFTER ERROR`): 58 programs for `GC` and `IBM`, 32 for `ISO:1985`; they are refused.
   - For `ISO:1985` files with keys or records of several lengths: Java has the rules
     `files.status`, `files.length-of-record` and `files.rest-of-area` only all as IBM or all as
     GnuCOBOL (`rules.rs`), and the standard mixes them: about 60 programs, and 29 more after them.
@@ -302,15 +301,9 @@ computing with `COMP-1` and `COMP-2`, exponents which are not integers, and func
 only tell that floating point results are not exact and depend on the platform (HRLHLPDF603S005), and that `SQRT`
 gives floating point if the result is not an integer (HRLHLHPDF71D), not with which precision.
 
-`reports` needs a value which there is not yet. With `NORWHARDPAGE`, the default (HRCDRHCDIR5T), the control system
-prints empty lines in place of a form feed after the last line of a page. To add it: a value such as `"empty-lines"`
-in `crates/cobaltite-rules/src/run.rs`, with an enum in place of `report_pages_are_lines`; `print_page` in
-`crates/cobaltite-runtime/src/files.rs` then writes the empty lines up to `PAGE LIMIT` in place of `x"0C"`, so it
-needs the line where the page ends and the page limit from `crates/cobaltite-ir/src/reports.rs`; and
-`crates/cobaltite-ir/src/rules.rs` and `operands.rs` use the rule as well. Left for now, as `reports.rs` and
-`rules.rs` are being changed on another branch. Whether the last page gets the empty lines too is not told.
-`SAME AREA` shares the records of files of any organization (`files.same-area = "record-area"`, HRLHLHPDF20A); that
-only one of its files may be open at a time is not checked.
+`reports` needs a value which there is not yet: with `NORWHARDPAGE`, the default (HRCDRHCDIR5T), the control system
+prints empty lines in place of a form feed after the last line of a page. Whether the last page gets them too is
+not told.
 What is missing for screens is listed for [Micro Focus](compatibility.md#the-screen-of-micro-focus) and
 [GnuCOBOL](compatibility.md#the-screen-of-gnucobol). The terminal was not tried by hand. For GnuCOBOL, `-std=ibm` and `-std=mf`
 show other things on the screen than cobc by default ([records](../tools/screens/gnucobol-ibm.out)), and are refused.
@@ -331,8 +324,6 @@ in `crates/cobaltite-interp/tests/micro_focus.rs`):
 
 - `CALL ... GIVING ADDRESS OF` and `BY VALUE ... SIZE` are refused. `GIVING ADDRESS OF` is a `SET ADDRESS OF`
   from the system area (804); `SIZE` gives the number of bytes of the `BINARY` item (804, of literal-5).
-- `GOBACK` or `EXIT PROGRAM` with `GIVING` also change `RETURN-CODE` of the called program itself, as the system
-  area is `RETURN-CODE`; Micro Focus keeps them apart. Give `End::Leave` of the IR a value of its own instead.
 - Without `RETURNING` in the called program, `CALL ... GIVING` only checks that the item has the 4 bytes of the
   system area and copies them. The manual wants its type to match what the program gives back; for that the
   `Kind` of the value would have to be kept when the program ends.
@@ -350,9 +341,6 @@ Pointers of Micro Focus (HRLHLHPDF60E, HRLHLHPDFC03, HRLHLHPDF90B, HRLHLHCLANU02
   of the `LINKAGE SECTION` are allowed, as for IBM.
 - `INITIALIZE` sets pointers to `NULL` with `DIALECT"MF15"` or `"ISO2002"` (90B); only `DIALECT"MF"` is done.
 - `ADDRESS OF` an item of the `FILE SECTION` is allowed (CLANU020), but no test executes it.
-
-The order of bytes (`run.byte-order`): rule files of one's own which have `return-code = "s9(9)-comp-5"`
-together with `big-endian` still keep `RETURN-CODE` and indexes little-endian; no built-in rules have this.
 
 National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).

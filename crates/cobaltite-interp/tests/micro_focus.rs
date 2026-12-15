@@ -319,6 +319,15 @@ fn by_value_and_giving() {
     let main = "MOVE 3 TO RETURN-CODE EXIT PROGRAM GIVING 5 MOVE RETURN-CODE TO E DISPLAY E \
                 CALL 'SUB' USING BY VALUE ZERO MOVE RETURN-CODE TO E DISPLAY E";
     assert_eq!(execute(source(main, "01 L PIC X(4) COMP-X.", "USING BY VALUE L", "EXIT PROGRAM GIVING 42.")), " 0003\n 0042\n");
+    // Nor in a program which was called: its RETURN-CODE, which the program it is in shares,
+    // stays as it was. The CALL with RETURNING does not change it either.
+    let nested = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC S9(9) COMP-5.\n01 E PIC -9(4).\n\
+                  PROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE CALL 'SUB' RETURNING R MOVE R TO E DISPLAY E MOVE RETURN-CODE TO E DISPLAY E\nSTOP RUN.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nPROCEDURE DIVISION.\nGOBACK GIVING 42.\nEND PROGRAM SUB.\nEND PROGRAM M.\n";
+    assert_eq!(execute(nested.into()), " 0042\n 0003\n");
+    // In the program which runs first it gives that to the system, and not RETURN-CODE.
+    let first = source("MOVE 3 TO RETURN-CODE GOBACK GIVING 7", "01 L PIC S9(9) COMP-5.", "USING BY VALUE L", "GOBACK.");
+    assert_eq!(run(&lowered_source(&first).unwrap(), &mut Vec::new(), &mut Vec::new()).unwrap(), 7);
 
     let wrong = "01 L PIC S9(9) COMP-5.\n01 X PIC S9(5) COMP-5.\n01 Y PIC X(3).\n01 Z PIC 9(3) COMP-3.";
     let main = "CALL 'SUB' USING BY VALUE 1 B C P";

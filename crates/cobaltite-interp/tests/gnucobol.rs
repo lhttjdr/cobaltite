@@ -878,6 +878,21 @@ fn shown_by(rules: &[&str], data: &str, procedure: &str) -> String {
     String::from_utf8(out).unwrap()
 }
 
+/// Indexes as GnuCOBOL keeps them, by the rule `return-code = "s9(9)-comp-5"`, are in the
+/// order of the bytes which the rule run.byte-order gives, as COMP-5 is.
+#[test]
+fn bytes_of_indexes() {
+    let data = "01 G.\n 05 X USAGE INDEX.\n01 H REDEFINES G PIC X(4).";
+    let procedure = "SET X TO 258. IF H = X'00000102' DISPLAY 'BIG' END-IF. IF H = X'02010000' DISPLAY 'LITTLE' END-IF.";
+    for (is_little, expected) in [(true, "LITTLE\n"), (false, "BIG\n")] {
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(Dialect::GnuCobol))).clone();
+        rules.run.is_little_endian = Some(is_little);
+        let mut out = Vec::new();
+        run(&lowered_with(&source(data, procedure), rules.into()).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), expected);
+    }
+}
+
 #[test]
 fn displayed_numbers() {
     let data = "01 A PIC S9(2)V9 VALUE 5.1.\n01 B PIC S9(2)V9 SIGN LEADING VALUE -5.1.\n01 C PIC S9(2)V9 SIGN TRAILING SEPARATE VALUE -5.1.\n\
@@ -1255,6 +1270,8 @@ fn records_at_the_same_place() {
     // For IBM this is enough for indexed files, but not for others.
     assert_eq!(run("SAME AREA F G X Y", Dialect::GnuCobol), "abcd000cdxy--\n");
     assert_eq!(run("SAME AREA F G X Y", Dialect::Ibm), "abcd000cd----\n");
+    // For Micro Focus the files share all their storage, whatever their organization.
+    assert_eq!(run("SAME AREA F G X Y", Dialect::MicroFocus), "ABcd000cdABAB\n");
 
     let wrong = |clauses: &str, data: &str| lowered(&with_environment(&environment(clauses), data, procedure), Dialect::Ibm).unwrap_err().remove(0);
     assert_eq!(wrong("SAME RECORD F G SAME RECORD G W", data), "G is in SAME RECORD AREA twice");

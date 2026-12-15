@@ -181,14 +181,14 @@ status = "ibm"
 external-names = "any-case"
 # (HRLHLHPDF805)
 external-after-cancel = "open"
-# SAME AREA: the files share all the storage given to them, whatever their organization, and
-# only one of them can be open at a time (HRLHLHPDF20A). That last is not checked.
-same-area = "record-area"
 # (HRLHLHPDFC0E)
 lines-of-page = "by-advancing"
 # RECMODE"F": only RECORD VARYING and RECORDING MODE V make a file with records of different
 # lengths (HRCDRHCDIR5H, HRLHLHPDF40J). RECORD CONTAINS n TO m does not.
 record-contains = "fixed"
+# All the storage of the files is shared, and so they cannot be open at the same time; the
+# organization does not matter (HRLHLHPDF20A).
+same-area = "storage"
 
 [run.sort]
 # Files are opened as by OPEN, and 16 in SORT-RETURN ends it (HRLHLHPDFC04).
@@ -244,9 +244,9 @@ tables = "by-sequence"
 "run.files.status" = "assumed"
 "run.files.external-names" = "manual"
 "run.files.external-after-cancel" = "manual"
-"run.files.same-area" = "manual"
 "run.files.lines-of-page" = "manual"
 "run.files.record-contains" = "manual"
+"run.files.same-area" = "manual"
 "run.sort.missing-files" = "manual"
 "run.sort.records" = "manual"
 "run.sort.file-status" = "manual"

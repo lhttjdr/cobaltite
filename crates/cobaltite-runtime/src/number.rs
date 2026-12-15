@@ -33,7 +33,7 @@ pub enum Repr {
     Native { is_little: bool },
     /// What GnuCOBOL has for indexes, lengths and RETURN-CODE: as `Native`,
     /// but displayed with the digits of the description, or more if needed.
-    Integer,
+    Integer { is_little: bool },
     /// COMP-5 and COMP-X of Micro Focus, in the order of COMP-5 or big-endian. They hold
     /// whatever fits their bytes, and negative numbers as the complement of two, even if
     /// the picture has no sign. But whether there is a size error is by the picture.
@@ -59,7 +59,7 @@ impl Number {
 
     /// Whether it can have all numbers which fit its bytes, whatever the picture.
     pub fn holds_bytes(&self) -> bool {
-        matches!(self.repr, Repr::WholeBinary | Repr::Native { .. } | Repr::Integer | Repr::Wrapped { .. })
+        matches!(self.repr, Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. })
     }
 
     /// For one with USAGE NATIONAL: the same with USAGE DISPLAY.
@@ -68,7 +68,7 @@ impl Number {
     }
 
     fn is_big_endian(&self) -> bool {
-        matches!(self.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { is_little: false } | Repr::Wrapped { is_little: false })
+        matches!(self.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { is_little: false } | Repr::Integer { is_little: false } | Repr::Wrapped { is_little: false })
     }
 
     /// The digits which the largest number in so many bytes has.
@@ -128,7 +128,7 @@ impl Number {
                 }
             }
             Repr::National(_) => unreachable!("is narrow"),
-            Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer | Repr::Wrapped { .. } => {
+            Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => {
                 let mut all = [0; 16];
                 all[..bytes.len()].copy_from_slice(bytes);
                 if self.is_big_endian() {
@@ -260,7 +260,7 @@ impl Number {
                 self.get(bytes).is_ok() && if self.signed { matches!(sign, 0xC | 0xD | 0xF) } else { sign == 0xF }
             }
             Repr::National(_) => unreachable!("is narrow"),
-            Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer | Repr::Wrapped { .. } => true,
+            Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => true,
         }
     }
 
@@ -318,7 +318,7 @@ impl Number {
         let n = bytes.len();
         match self.repr {
             Repr::National(_) => unreachable!("is narrow"),
-            Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer | Repr::Wrapped { .. } => {
+            Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => {
                 bytes.copy_from_slice(&value.to_le_bytes()[..n]);
                 if self.is_big_endian() {
                     bytes.reverse();
@@ -395,6 +395,12 @@ mod tests {
         }
         assert_eq!(stored(n(Repr::Native { is_little: true }), 2, "-12.34"), [0x85, 0xFF]);
         assert_eq!(stored(n(Repr::Native { is_little: false }), 2, "-12.34"), [0xFF, 0x85]);
+        // Indexes and RETURN-CODE as GnuCOBOL has them follow the order of the machine too.
+        for (is_little, bytes) in [(true, [0x85, 0xFF]), (false, [0xFF, 0x85])] {
+            let repr = Repr::Integer { is_little };
+            assert_eq!(stored(n(repr), 2, "-12.34"), bytes, "{repr:?}");
+            assert_eq!(n(repr).get(&bytes).unwrap().value, -123, "{repr:?}");
+        }
     }
 
     #[test]

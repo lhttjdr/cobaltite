@@ -477,8 +477,10 @@ pub enum End {
     /// INVOKE of a method, or NEW.
     Invoke(Box<Invoke>),
     /// Back to the program which called this one. A main program stops, or
-    /// with `or` goes there.
-    Leave { or: Option<BlockId> },
+    /// with `or` goes there. With `given`, GIVING of GOBACK or EXIT PROGRAM of Micro
+    /// Focus, that is what is in the system area, and not the RETURN-CODE of the
+    /// program, which it does not change (HRLHLHPDF907).
+    Leave { or: Option<BlockId>, given: Option<Place> },
     /// Ends all programs.
     Stop,
 }

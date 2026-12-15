@@ -151,6 +151,10 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             let text = format!("not supported in Java: the communication module, which {} is for", c.name);
             errors.push(Error { position: c.position.clone(), text });
         }
+        // Before the translators find the units, which they do without these.
+        for d in program.named(&["procedureDivision"]).iter().filter_map(|d| d.child_named("declaratives")) {
+            errors.extend(syntax::error::<()>(&d, "not supported in Java: DECLARATIVES").err());
+        }
         if lowered.blocks.iter().any(|b| matches!(b.end, ir::End::Debug { .. })) {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: USE FOR DEBUGGING").err());
         }

@@ -410,8 +410,11 @@ impl Display for End {
                 write!(f, ", then {}", i.then)?;
                 optional(f, "or", &i.otherwise)
             }
-            End::Leave { or } => {
+            End::Leave { or, given } => {
                 write!(f, "leave")?;
+                if let Some(p) = given {
+                    write!(f, " giving {p}")?;
+                }
                 optional(f, "or go to", or)
             }
             End::Stop => write!(f, "stop"),

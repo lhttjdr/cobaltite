@@ -54,9 +54,6 @@ impl Translator<'_> {
         else {
             return;
         };
-        if let Some(d) = division.child_named("declaratives") {
-            return self.fail(error::<()>(&d, "not supported in Java: DECLARATIVES").unwrap_err());
-        }
         ["main", "run", "start", "perform", "execute"].iter().for_each(|m| self.fields.methods.reserve(m));
         if self.files_of(self.id) {
             self.fields.methods.reserve("closeFiles");

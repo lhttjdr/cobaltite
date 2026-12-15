@@ -284,7 +284,7 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
     if matches!(n.repr, Repr::National(_)) {
         return Ok(bytes.to_vec());
     }
-    if style == Style::Readable || n.repr == Repr::Integer && style != Style::MicroFocus {
+    if style == Style::Readable || matches!(n.repr, Repr::Integer { .. }) && style != Style::MicroFocus {
         return display(kind, bytes);
     }
     let zoned = matches!(n.repr, Repr::Zoned(_));
@@ -295,12 +295,12 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
         }
         digits
     } else {
-        let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer | Repr::Wrapped { .. });
+        let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. });
         let value = n.get(bytes)?.value.unsigned_abs();
         match style {
             // Those which are not cut to their picture have one digit more, whatever fits.
             Style::MicroFocus if is_binary => {
-                let is_cut = matches!(n.repr, Repr::Binary | Repr::Integer);
+                let is_cut = matches!(n.repr, Repr::Binary | Repr::Integer { .. });
                 let width = n.digits as usize + !is_cut as usize;
                 let digits = format!("{value:0width$}");
                 digits[digits.len() - width..].into()
