@@ -71,3 +71,34 @@ Otherwise, with `-std=ibm` items after the table move with the number of occurre
 with IBM's compiler. With `-std=mf` they stay behind the room for all of them, which is what
 Micro Focus does by default, but they move after a group with such a table in it. With
 `-std=default` there can be nothing after the table.
+
+## Other configurations
+
+The other `-std` of cobc 3.2 were measured the same way, 64-bit, with seeds 77 and 4242 and
+25 programs each, and also their `-strict` forms. With these rules there were no differences:
+
+| `-std` | `--rules` | Unlike `-std=default` |
+| --- | --- | --- |
+| `default`, `cobol2002`, `cobol2014`, `xopen` | `GC` | |
+| `ibm` | `GC,GC+IBM` | `BINARY` and `COMP` take 2, 4 or 8 bytes |
+| `mf` | `GC,GC+MF` | binary items take the fewest bytes which hold the digits, also 3, 5, 6 or 7; `COMP-5` with `PIC X(n)` takes n bytes; `SYNCHRONIZED` puts no slack bytes before any item |
+| `cobol85` | `GC,GC+COBOL85` | `SYNCHRONIZED` puts no slack bytes before any item |
+| `mvs`, `bs2000`, `realia` | `GC,GC+MVS` | `BINARY` and `COMP` take 2, 4 or 8 bytes |
+| `acu` | `GC,GC+ACU` | `COMP-1` is a binary item of 2 bytes |
+| `rm` | `GC,GC+RM` | both of the last two |
+| `gcos` | `GC,GC+GCOS` | 2, 4 or 8 bytes, and its words for usages: `COMP` is `COMP-3`, `COMP-1` `BINARY-SHORT`, `COMP-2` `BINARY-LONG`, `COMP-5` and `COMP-8` `PACKED-DECIMAL`, `COMP-9` `FLOAT`, `COMP-10` `FLOAT-LONG` and `COMP-15` `FLOAT-EXTENDED` |
+
+Only layouts were measured. These configurations also change how programs are executed, such as
+what data without a `VALUE` have at first, so programs are refused with the rules of
+`GC+COBOL85`, `GC+MVS`, `GC+ACU`, `GC+RM` and `GC+GCOS`.
+
+For this the tool takes `--std`, which it passes to cobc in a configuration of its own: it
+includes the one of that `-std`, and writes to the console, as `acu` and `realia` otherwise
+show `DISPLAY` on the screen. It finds the places of the items with `BINARY-DOUBLE UNSIGNED`
+and `ADDRESS OF`, with `-freserved` for the words which some configurations do not reserve,
+and leaves out the usages which cobc does not compile with that `-std`. `cobol85` and `xopen`
+have no `ADDRESS OF`, so for these `--words default` gives cobc the reserved words of
+`default`; their own only have the aliases of the standard. For `gcos` this cannot be done, as
+its words change what the usages are. The parser gets the words of the rules.
+
+32-bit was not measured, as there was no cobc for it.

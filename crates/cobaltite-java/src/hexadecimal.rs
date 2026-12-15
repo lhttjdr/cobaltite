@@ -252,6 +252,21 @@ impl<'a> Translator<'a> {
                 let text = self.characters(call.text.as_ref().expect("has a text"), 1)?;
                 return Ok(format!("HexFloat.numvalF({})", text.code));
             }
+            // The number which the text has, made a long floating-point number, as the
+            // interpreter does.
+            NumberFunction::Numval => {
+                let text = self.characters(call.text.as_ref().expect("has a text"), 1)?;
+                let code = match &call.texts[..] {
+                    [Given::One(sign)] => {
+                        // By the rules of IBM spaces around it are an error, so it is not trimmed.
+                        let sign = self.characters(sign, 1)?;
+                        format!("Cobol.numvalC({}, {})", text.code, sign.full)
+                    }
+                    [] => format!("Cobol.numval({})", text.code),
+                    _ => return self.no("the subscript ALL"),
+                };
+                return Ok(format!("HexFloat.of({code})"));
+            }
             _ => return self.no("this function of a number in floating point"),
         };
         Ok(format!("HexFloat.{of_all}({})", self.all_arguments(call)?.0))

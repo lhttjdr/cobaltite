@@ -68,7 +68,6 @@
            DISPLAY "[" FUNCTION MAX(W(ALL)) "] ["
                    FUNCTION MIN(W(ALL)) "]"
            DISPLAY "[" FUNCTION CHAR(66) "]"
-           DISPLAY "[" FUNCTION CONCATENATE(W(1) "-" W(I)) "]"
            DISPLAY "[" FUNCTION UPPER-CASE(TXT)(3:5) "]"
            DISPLAY "[" FUNCTION TRIM(TXT)(I:) "]"
            IF FUNCTION UPPER-CASE(W(2)) = "APPLE"

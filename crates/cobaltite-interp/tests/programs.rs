@@ -20,13 +20,17 @@ fn readable(rules: std::sync::Arc<cobaltite_semantics::Rules>) -> std::sync::Arc
 }
 
 fn lowered_source(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_by(source, Default::default())
+}
+
+fn lowered_by(source: &str, dialect: cobaltite_semantics::Dialect) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let rules: std::sync::Arc<cobaltite_semantics::Rules> = readable(cobaltite_semantics::Rules::of(Default::default()));
+    let rules: std::sync::Arc<cobaltite_semantics::Rules> = readable(cobaltite_semantics::Rules::of(dialect));
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
     let options = cobaltite_ir::Options { utf8: true };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
@@ -36,6 +40,18 @@ fn lowered_source(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String
 fn check(data: &str, procedure: &str, expected: &str) {
     let mut out = Vec::new();
     run(&lowered(data, procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), expected, "{procedure}");
+}
+
+/// The same by the rules of GnuCOBOL, for functions which IBM does not have.
+#[track_caller]
+fn check_gnucobol(data: &str, procedure: &str, expected: &str) {
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
+         PROCEDURE DIVISION.\n{procedure}\n"
+    );
+    let mut out = Vec::new();
+    run(&lowered_by(&source, cobaltite_semantics::Dialect::GnuCobol).unwrap(), &mut out, &mut Vec::new()).unwrap();
     assert_eq!(String::from_utf8(out).unwrap(), expected, "{procedure}");
 }
 
@@ -813,10 +829,9 @@ fn functions_of_characters() {
     check(float, "COMPUTE N = FUNCTION NUMVAL-F(' 1.25 E+03') DISPLAY N COMPUTE F = FUNCTION NUMVAL-F('5E40') / 1.0E38 COMPUTE N = F DISPLAY N.", "01250.00\n00500.00\n");
     check(float, "COMPUTE M = FUNCTION TEST-NUMVAL-F('1.5E3') DISPLAY M COMPUTE M = FUNCTION TEST-NUMVAL-F('1.5EX') DISPLAY M.", "000000000\n000000005\n");
     fails(float, "COMPUTE F = FUNCTION NUMVAL-F('1E99').", "NUMVAL-F cannot get a number from \"1E99\"");
-    check(data, "DISPLAY FUNCTION CHAR(I + 64) FUNCTION CONCATENATE(X 'q' X(2:2)) '|'.", "A abC x  qab|\n");
-    check(data, "DISPLAY FUNCTION SUBSTITUTE('baab' 'ab' 'x' 'a' 'c') FUNCTION SUBSTITUTE('aaaa' 'aa' 'b' 'a' 'c').", "bcxbb\n");
+    check_gnucobol(data, "DISPLAY FUNCTION CHAR(I + 64) FUNCTION CONCATENATE(X 'q' X(2:2)) '|'.", "A abC x  qab|\n");
+    check_gnucobol(data, "DISPLAY FUNCTION SUBSTITUTE('baab' 'ab' 'x' 'a' 'c') FUNCTION SUBSTITUTE('aaaa' 'aa' 'b' 'a' 'c').", "bcxbb\n");
     check(data, "DISPLAY FUNCTION MAX(X 'b' ' ') FUNCTION MIN('b ' 'a' X) COMPUTE N = FUNCTION ORD-MAX('a' 'b' 'b ') DISPLAY N.", "b abC x  \n0002\n");
-    refused(data, "DISPLAY FUNCTION SUBSTITUTE('a' 'b').", "SUBSTITUTE needs a text and then pairs of them");
     fails(data, "DISPLAY FUNCTION CHAR(I - 2).", "0 is not a valid argument of the function");
     check(data, "COMPUTE N = FUNCTION TEST-NUMVAL(' 1 2') * 10 + FUNCTION TEST-NUMVAL-C('$1,2') DISPLAY N.", "0040\n");
 }
@@ -859,7 +874,7 @@ fn subscript_all() {
     shown("SUM(C(ALL I + 1)) / 3 + 1", "+00004.00\n");
     // There is room for the sum of all.
     check(data, "COMPUTE L = FUNCTION SUM(P(ALL)) * 1.00 DISPLAY L.", "+099999990.00\n");
-    check(data, &filled("DISPLAY FUNCTION CONCATENATE(X(ALL ALL) '|' X(ALL 2)(2:1))."), "aabbccddeeff|be\n");
+    check_gnucobol(data, &filled("DISPLAY FUNCTION CONCATENATE(X(ALL ALL) '|' X(ALL 2)(2:1))."), "aabbccddeeff|be\n");
     fails(data, "MOVE 0 TO N COMPUTE R = FUNCTION SUM(V(ALL) 1).", "V has 0 occurrences for ALL, and has to have 1 to 5");
     fails(data, "MOVE 6 TO N COMPUTE R = FUNCTION SUM(V(ALL)).", "V has 6 occurrences for ALL, and has to have 1 to 5");
     let no = "the subscript ALL is only for arguments of functions";
@@ -921,7 +936,9 @@ fn functions_of_numbers() {
     whole("FUNCTION DAY-OF-INTEGER(FUNCTION INTEGER-OF-DAY(2023365) + 1)", 2024001);
     check(data, "COMPUTE M = FUNCTION SUM(A I 2.25) DISPLAY M COMPUTE M = FUNCTION RANGE(A I) DISPLAY M.", "-00002.25\n+00010.50\n");
     check(data, "COMPUTE M = FUNCTION ABS(A) + FUNCTION MIN(A I) + FUNCTION MAX(A I) DISPLAY M.", "+00003.00\n");
-    check(data, "MOVE FUNCTION NUMVAL(V) TO M N DISPLAY M N.", "-00012.50-00000012\n");
+    // NUMVAL is in floating point for IBM, and a number in floating point which is moved to one in fixed
+    // point is rounded ("Conversions and precision" in the Programming Guide of 6.4).
+    check(data, "MOVE FUNCTION NUMVAL(V) TO M N DISPLAY M N.", "-00012.50-00000013\n");
     check(data, "COMPUTE M = FUNCTION NUMVAL-C('$1,234.56CR') * 2 DISPLAY M.", "-02469.12\n");
     fails(data, "MOVE FUNCTION NUMVAL('1X') TO M.", "NUMVAL cannot get a number from \"1X\"");
     fails(data, "COMPUTE N = FUNCTION INTEGER-OF-DATE(20230229).", "20230229 is not a valid argument of the function");
@@ -929,7 +946,32 @@ fn functions_of_numbers() {
     refused(data, "COMPUTE N = FUNCTION MOD(A, 2).", "MOD needs integers");
 }
 
+/// Enterprise COBOL 6.4 has no FRACTION-PART, CONCATENATE, SUBSTITUTE, SUBSTITUTE-CASE and
+/// CONCAT: they are not in the part "Intrinsic functions" of its Language Reference. So they are
+/// names of functions of the user there, which are not executed.
 #[test]
+fn functions_which_ibm_does_not_have() {
+    let data = "01 N PIC S9(3)V99 VALUE 17.\n01 X PIC X(4) VALUE 'ab'.";
+    for (statement, name) in [
+        ("COMPUTE N = FUNCTION FRACTION-PART(N / 3).", "FRACTION-PART"),
+        ("MOVE FUNCTION CONCATENATE(X X) TO X.", "CONCATENATE"),
+        ("MOVE FUNCTION CONCAT(X X) TO X.", "CONCAT"),
+        ("MOVE FUNCTION SUBSTITUTE(X 'a' 'b') TO X.", "SUBSTITUTE"),
+        ("MOVE FUNCTION SUBSTITUTE-CASE(X 'a' 'b') TO X.", "SUBSTITUTE-CASE"),
+    ] {
+        refused(data, statement, &format!("not supported: FUNCTION {name}, which IBM does not have, as a function of the user"));
+    }
+    // One which IBM has.
+    check(data, "COMPUTE N = FUNCTION SIGN(N - 20) DISPLAY N.", "-001.00\n");
+    // By the rules of GnuCOBOL.
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
+         PROCEDURE DIVISION.\nDISPLAY FUNCTION SUBSTITUTE('a' 'b').\n"
+    );
+    let errors = lowered_by(&source, cobaltite_semantics::Dialect::GnuCobol).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("SUBSTITUTE needs a text and then pairs of them")), "{errors:?}");
+}
+
 fn functions_of_dates_and_parts() {
     let data = "01 N PIC S9(8).\n01 M PIC S9(5)V99.\n01 X PIC X(21).";
     let whole = |e: &str, expected: &str| check(data, &format!("COMPUTE N = {e} DISPLAY N."), &format!("{expected}\n"));
@@ -937,7 +979,7 @@ fn functions_of_dates_and_parts() {
     whole("FUNCTION DATE-TO-YYYYMMDD(851003, 120, 2002)", "+20851003");
     whole("FUNCTION DAY-TO-YYYYDDD(85276, -20, 2002)", "+01885276");
     whole("FUNCTION TEST-DATE-YYYYMMDD(20231301) * 10 + FUNCTION TEST-DAY-YYYYDDD(2023366)", "+00000022");
-    check(data, "COMPUTE M = FUNCTION FRACTION-PART(-3.75) + FUNCTION SIGN(-3.75) DISPLAY M.", "-00001.75\n");
+    check_gnucobol(data, "COMPUTE M = FUNCTION FRACTION-PART(-3.75) + FUNCTION SIGN(-3.75) DISPLAY M.", "-00001.75\n");
     fails(data, "COMPUTE N = FUNCTION YEAR-TO-YYYY(100).", "100 is not a valid argument of the function");
     // This year is 2024, and the program was compiled just before it started.
     let now = "COMPUTE N = FUNCTION YEAR-TO-YYYY(74) DISPLAY N COMPUTE N = FUNCTION YEAR-TO-YYYY(75) DISPLAY N\n\

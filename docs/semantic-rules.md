@@ -251,7 +251,8 @@ The real test were `-std=ibm` and `-std=mf` of GnuCOBOL, which we did not have
 before. They are options of a compiler we can run, so they stand for the options
 of those we cannot. They are `GC+IBM` and `GC+MF`, and
 [compare_layouts.rs](../crates/cobaltite-semantics/examples/compare_layouts.rs) compares
-them with cobc.
+them with cobc. The other `-std` have files for their layouts only, see
+[gnucobol-layout.md](gnucobol-layout.md#other-configurations).
 
 Findings:
 

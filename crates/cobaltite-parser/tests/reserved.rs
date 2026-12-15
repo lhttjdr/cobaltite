@@ -46,6 +46,11 @@ fn aliases() {
     assert!(r.valid, "{:?}", r.errors);
     let tree = r.tree.unwrap();
     assert!(tree.all_text().contains("DISPLAY X"), "{}", tree.all_text());
+    // A word longer than the one which stands for it, as COMP=COMP-3 of -std=gcos.
+    let source = program("", "01 X PIC 9(3) COMP VALUE 5.", "DISPLAY X");
+    let r = parse(&source, gc(&[("COMP", alias("COMP-3"))]));
+    assert!(r.valid, "{:?}", r.errors);
+    assert!(r.tree.unwrap().all_text().contains("COMP-3 VALUE"));
     // Only whole words.
     let source = program("", "01 FOO-BAR PIC X.", "DISPLAY FOO-BAR");
     assert!(parse(&source, gc(&[("FOO", alias("DISPLAY"))])).valid);

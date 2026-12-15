@@ -1,0 +1,24 @@
+# GnuCOBOL with -std=cobol85. Goes after GC. Measured with cobc 3.2: only the layout of
+# records, which is as with -std=default but for SYNCHRONIZED, which has no effect. How
+# programs are executed was not looked into.
+format = 1
+name = "GC+COBOL85"
+
+# Its configuration changes how programs are executed, at least in what data without a VALUE
+# have at first (defaultbyte) and in screens, and that is not known: programs are refused.
+[run]
+data-without-value = "unknown"
+screens = "unknown"
+
+[storage.sync]
+binary = 1
+comp-x = 1
+address = 1
+index = 1
+procedure-pointer = 1
+float = 1
+double = 1
+other = 1
+
+[evidence]
+"storage.sync" = "measured"

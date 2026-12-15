@@ -386,6 +386,15 @@ with all its digits, where cobc 3.2 loses the first one. Invalid arguments such 
 both, where cobc gives zero. `RANDOM` has numbers of its own, and `WHEN-COMPILED` is
 when the program was started.
 
+For IBM `NUMVAL` and `NUMVAL-C` are such functions as well, though they get the number exactly from the
+text: they "return long (64-bit) floating-point values" (Programming Guide of Enterprise COBOL 6.4,
+"Converting to numbers (NUMVAL, NUMVAL-C, NUMVAL-F)", page 115; its Language Reference calls the result "a
+floating-point approximation", page 605). So the whole expression is in floating point (Programming Guide,
+"Fixed-point contrasted with floating-point arithmetic", page 62), with the number nearest to the one
+in the text. Enterprise COBOL 6.4 has no `FRACTION-PART`, `CONCATENATE`, `SUBSTITUTE` and
+`SUBSTITUTE-CASE`. Their names are then those of functions of the user, as its Language Reference has
+it, and the program is refused.
+
 An edited picture can have `P` after all of its digits, as in `ZZZPP`, or before them if they are only
 `9`. Others are refused, such as `VPPZZ`, of which cobc 3.2 makes something odd. For a number which is too
 large for such an item there is a size error, which cobc finds only if it has as many digits

@@ -34,6 +34,21 @@ const OF_NUMBERS: &[&str] = &[
     "STANDARD-DEVIATION", "SUM", "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "VARIANCE", "YEAR-TO-YYYY",
 ];
 
+/// The intrinsic functions of Enterprise COBOL 6.4: the chapters of the part "Intrinsic
+/// functions" of its Language Reference.
+const OF_IBM: &[&str] = &[
+    "ABS", "ACOS", "ANNUITY", "ASIN", "ATAN", "BIT-OF", "BIT-TO-CHAR", "BYTE-LENGTH", "CHAR", "COMBINED-DATETIME",
+    "CONTENT-OF", "COS", "CURRENT-DATE", "DATE-OF-INTEGER", "DATE-TO-YYYYMMDD", "DAY-OF-INTEGER", "DAY-TO-YYYYDDD",
+    "DISPLAY-OF", "E", "EXP", "EXP10", "FACTORIAL", "FORMATTED-CURRENT-DATE", "FORMATTED-DATE", "FORMATTED-DATETIME",
+    "FORMATTED-TIME", "HEX-OF", "HEX-TO-CHAR", "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY", "INTEGER-OF-FORMATTED-DATE",
+    "INTEGER-PART", "LENGTH", "LOG", "LOG10", "LOWER-CASE", "MAX", "MEAN", "MEDIAN", "MIDRANGE", "MIN", "MOD", "NATIONAL-OF",
+    "NUMVAL", "NUMVAL-C", "NUMVAL-F", "ORD", "ORD-MAX", "ORD-MIN", "PI", "PRESENT-VALUE", "RANDOM", "RANGE", "REM", "REVERSE",
+    "SECONDS-FROM-FORMATTED-TIME", "SECONDS-PAST-MIDNIGHT", "SIGN", "SIN", "SQRT", "STANDARD-DEVIATION", "SUM", "TAN",
+    "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "TEST-FORMATTED-DATETIME", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F",
+    "TRIM", "ULENGTH", "UPOS", "UPPER-CASE", "USUBSTR", "USUPPLEMENTARY", "UUID4", "UVALID", "UWIDTH", "VARIANCE",
+    "WHEN-COMPILED", "YEAR-TO-YYYY",
+];
+
 /// Whether a function can have any number of arguments from this one on, so that
 /// the subscript ALL can be used there.
 fn repeats(name: &str, argument: usize) -> bool {
@@ -102,6 +117,14 @@ impl Lowerer<'_> {
                 Word::Word(w) if matches!(w.as_str(), "LEADING" | "TRAILING") => side = Some(w),
                 _ => return unsupported(node),
             }
+        }
+        // Another name, such as FRACTION-PART, is that of a function of the user for IBM:
+        // "function-name-1 must be one of the intrinsic function names or a user-defined
+        // function name" (Language Reference of Enterprise COBOL 6.4, "Function definitions").
+        // These are not executed.
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        if syntax.split(':').next() == Some("IBM") && !OF_IBM.contains(&name.as_str()) {
+            return error(node, format!("not supported: FUNCTION {name}, which IBM does not have, as a function of the user"));
         }
         let count = |n: usize| {
             if arguments.len() == n { Ok(()) } else { error(node, format!("{name} needs {n} arguments")) }
