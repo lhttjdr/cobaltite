@@ -316,9 +316,11 @@ no longer reserved is reported. Left out:
 
 - `FLAG"OSVS"`, `FLAG"DOSVS"` and `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which these `DIALECT`s set too, report
   what the manual boxes for other dialects (HRLHLHNOTN) through the terms `FLAGOSVS`, `FLAGDOSVS` and `FLAGVSC2`
-  of the marks, but so far only in the procedure division, the environment division and the data division,
-  the screen section as a whole. Intrinsic functions, compiler directives and the report writer have no such
-  marks yet. In the procedure division these are left: `ACCEPT` and `DISPLAY`; `NEXT SENTENCE` as a statement of
+  of the marks: in the identification division, the environment division, the data division with the screen
+  section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
+  modification. Compiler directives have no such marks: `LEADING` and `TRAILING` in `COPY ... REPLACING` and
+  `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03) are parsed outside the grammar. In the procedure division these are left: the phrases
+  of the screen section in `DISPLAY`, as the rule they are in only takes marks in its lists; `NEXT SENTENCE` as a statement of
   its own (Micro Focus, HRLHLHPDFA04), as the dispatch of verbs cannot have a mark and `IF` reaches `NEXT
   SENTENCE` through it too; `ADDRESS OF` before `UP` or `DOWN` in `SET`; a split key in `READ` and `START`; a
   procedure pointer in `CALL`, which only the data division tells from an identifier; `WRITE` format 3, whose
@@ -332,6 +334,12 @@ no longer reserved is reported. Left out:
   sort files, as the grammar does not tell the formats apart.
 - In the data division these are left (HRLHLHPDF301, HRLHLHPDF402 of Enterprise Developer 11.0): leaving out
   `DATA DIVISION.`, `FILE SECTION.` or the name of a data item, which needs a mark on what is not there.
+- In the identification division, functions, subscripts and the report writer these are left: leaving out the
+  header of the identification division or `PROGRAM-ID` (HRLHLHPDF101), which needs a mark on what is not there;
+  relative subscripts, of `ANS74` with index names but of `ANS85` with data names, which the grammar does not tell
+  apart (HRLHLHCLANU045F002); omitted arguments of functions and the names of function prototypes; the class
+  condition `JAPANESE`; `TEST-NUMVAL-F`, which has no page of its own in Enterprise Developer 11.0; `RECORDING MODE`
+  and `DATA RECORDS` on the file description of reports for `OSVS` (HRLHLHRWRI0G).
 - Of the limits of `VSC2"1"` (HRCDRHCDIR76), `ALSO` and the `NOT` phrases are reported, but not scope terminators
   of statements without conditional phrases nor `CLASS` and `SYMBOLIC CHARACTERS`; the levels 2 to 4 of `VSC2`
   are otherwise not told apart.
