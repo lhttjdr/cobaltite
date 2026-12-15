@@ -217,6 +217,21 @@ final class Cobol {
         return out.toString();
     }
 
+    /** ORD-MAX or ORD-MIN of characters, counted from 1: the first of those which are the same. */
+    static int placeOfText(boolean maximum, String... all) {
+        int best = 0;
+        for (int i = 1; i < all.length; i++) {
+            int order = compare(all[i], all[best]);
+            best = maximum ? (order > 0 ? i : best) : (order < 0 ? i : best);
+        }
+        return best + 1;
+    }
+
+    /** MAX or MIN of characters. */
+    static String extremeText(boolean maximum, String... all) {
+        return all[placeOfText(maximum, all) - 1];
+    }
+
     /** CHAR: the character at this place, from 1. */
     static String character(BigDecimal n) {
         BigDecimal whole = n.setScale(0, RoundingMode.DOWN);

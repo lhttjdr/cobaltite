@@ -76,8 +76,15 @@ impl Translator<'_> {
                 return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies: text.varies });
             }
             (TextFunction::Formatted(_), _) => return self.no("a function which formats a date or a time"),
-            (TextFunction::Maximum, _) => return self.no("FUNCTION MAX of characters"),
-            (TextFunction::Minimum, _) => return self.no("FUNCTION MIN of characters"),
+            (TextFunction::Maximum | TextFunction::Minimum, _) if call.is_national => return self.no("FUNCTION MAX or MIN of national characters"),
+            (TextFunction::Maximum | TextFunction::Minimum, all) => {
+                let texts = self.all_texts(all)?;
+                let size = texts.iter().map(|t| t.size).max().unwrap_or(0);
+                let varies = texts.iter().any(|t| t.varies || t.size != size);
+                let fulls: Vec<&str> = texts.iter().map(|t| t.full.as_str()).collect();
+                let full = format!("Cobol.extremeText({}, {})", call.function == TextFunction::Maximum, fulls.join(", "));
+                return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies });
+            }
             (TextFunction::ShownNumber | TextFunction::ShownArgument | TextFunction::ShownAbsolute, _) => return self.shown_number(call),
             (TextFunction::AsStored, _) => return self.no("comparing a signed number with characters with NOZWB"),
             (_, [Given::One(argument)]) => argument,
@@ -284,8 +291,14 @@ impl Translator<'_> {
         if let Some(name) = not_translated(call.function) {
             return self.no(&format!("FUNCTION {name}"));
         }
+        if !call.texts.is_empty() && call.texts_are_national() {
+            return self.no("FUNCTION ORD-MAX or ORD-MIN of national characters");
+        }
         if !call.texts.is_empty() {
-            return self.no("FUNCTION ORD-MAX or ORD-MIN of characters");
+            let texts = self.all_texts(&call.texts)?;
+            let fulls: Vec<&str> = texts.iter().map(|t| t.full.as_str()).collect();
+            let code = format!("Cobol.placeOfText({}, {})", call.function == NumberFunction::PlaceOfMaximum, fulls.join(", "));
+            return Ok(Num::new(code, PRIMARY, Type::Int, texts.len() as u128, 0, false));
         }
         if let Some(every) = self.every_argument(&call.numbers)? {
             return self.of_every(call, every);
