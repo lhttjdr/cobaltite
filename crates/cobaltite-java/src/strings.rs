@@ -504,7 +504,12 @@ impl Translator<'_> {
     // -- ACCEPT --------------------------------------------------------------
 
     pub fn accept(&mut self, s: &Rc<Tree>) -> Result<()> {
-        let [Operation::Accept { to, from }] = self.operations(s)[..] else { return unsupported(s) };
+        let [Operation::Accept { to, from }] = self.operations(s)[..] else {
+            if let [Operation::AcceptOnScreen(_)] = self.operations(s)[..] {
+                return self.no("ACCEPT on the screen");
+            }
+            return unsupported(s);
+        };
         let code = match from {
             Input::Line if self.ir.rules.accepts_numbers => self.accept_converted(to)?,
             Input::Line => {
@@ -524,6 +529,7 @@ impl Translator<'_> {
             Input::Day => self.clock("Cobol.now(\"yyDDD\")", 5, to)?,
             Input::LongDay => self.clock("Cobol.now(\"yyyyDDD\")", 7, to)?,
             Input::Time => self.clock("Cobol.now(\"HHmmssSS\")", 8, to)?,
+            Input::EscapeKey => return self.no("ACCEPT FROM ESCAPE KEY"),
         };
         self.method.line(code + ";");
         Ok(())

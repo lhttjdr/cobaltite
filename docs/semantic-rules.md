@@ -412,6 +412,11 @@ Seven rules have values which are only for Micro Focus:
   See [what is known of them](compatibility.md#the-screen-of-micro-focus).
 - `environment = "micro-focus"`: [the command line and the environment](compatibility.md#the-command-line-and-the-environment).
 
+`screens = "gnucobol"` is in GC-run: the screen as cobc 3.2 shows it, measured in a terminal with
+[tools/screens](../tools/screens/README.md), see [what is known of it](compatibility.md#the-screen-of-gnucobol). `GC+IBM` and
+`GC+MF` have `screens = "not-supported"`, as cobc shows other things with `-std=ibm` and `-std=mf` and these were not
+looked into.
+
 - `display-numbers = "micro-focus"`: what `DISPLAY` shows of numbers. There is no decimal point. Binary numbers have
   a sign in front if they can have one, also a `+`. `COMP` has the digits of its picture, and `COMP-5` one more:
   512 in a `PIC S9(9)` is `+000000512` or `+0000000512`. `COMP-1` and `COMP-2` have an exponent: ` .15000000E 01`.

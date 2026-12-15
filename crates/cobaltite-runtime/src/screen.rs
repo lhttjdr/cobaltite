@@ -6,6 +6,8 @@
 
 use crate::{move_to, Decimal, Kind, Repr, SignPlace, Source};
 
+pub mod gnucobol;
+
 /// How a character looks. Colours from 8 on are the bright ones.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Look {
@@ -14,6 +16,9 @@ pub struct Look {
     pub blinks: bool,
     pub is_reverse: bool,
     pub is_underlined: bool,
+    /// Only for GnuCOBOL: HIGHLIGHT and LOWLIGHT, which are not other colours there.
+    pub is_bold: bool,
+    pub is_dim: bool,
 }
 
 /// What a statement tells of the look. Where it does not tell a colour, the one
@@ -42,6 +47,8 @@ impl Paint {
             blinks: self.blinks,
             is_reverse: self.is_reverse,
             is_underlined: self.is_underlined,
+            is_bold: false,
+            is_dim: false,
         }
     }
 }
@@ -74,7 +81,7 @@ pub struct Screen {
 impl Screen {
     pub fn new(lines: usize, columns: usize) -> Screen {
         let (lines, columns) = (lines.max(1), columns.max(1));
-        let look = Look { foreground: 7, background: 0, blinks: false, is_reverse: false, is_underlined: false };
+        let look = Look { foreground: 7, background: 0, blinks: false, is_reverse: false, is_underlined: false, is_bold: false, is_dim: false };
         let cells = vec![Cell { byte: b' ', look }; lines * columns];
         Screen { lines, columns, cells, colours: (7, 0), after_accept: 0, after_display: 0, cursor: 0 }
     }
@@ -131,7 +138,7 @@ impl Screen {
 
     fn empty(&self) -> Cell {
         let (foreground, background) = self.colours;
-        Cell { byte: b' ', look: Look { foreground, background, blinks: false, is_reverse: false, is_underlined: false } }
+        Cell { byte: b' ', look: Look { foreground, background, blinks: false, is_reverse: false, is_underlined: false, is_bold: false, is_dim: false } }
     }
 
     fn scroll(&mut self) {
@@ -257,6 +264,10 @@ pub struct FieldOptions {
     pub is_upper: Option<bool>,
     /// Shown for spaces at the end.
     pub prompt: Option<u8>,
+    /// Only for GnuCOBOL: NO ECHO, UPDATE, and SIZE.
+    pub is_hidden: bool,
+    pub updates: bool,
+    pub size: Option<usize>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

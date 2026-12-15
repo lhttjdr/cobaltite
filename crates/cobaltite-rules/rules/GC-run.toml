@@ -25,8 +25,8 @@ program-names = "same-case"
 inspect = "by-phrase"
 search-varying = "as-index"
 accept = "numbers"
-# It has them, but what they do was not measured.
-screens = "not-supported"
+# Measured with tools/screens.
+screens = "gnucobol"
 environment = "gnucobol"
 by-value = "integers"
 pointers = "gnucobol"

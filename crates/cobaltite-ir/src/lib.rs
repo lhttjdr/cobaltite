@@ -52,7 +52,7 @@ pub use communication::{Communication, Direction, Ending, PathKind};
 pub use calls::is_little;
 pub use data::Datum;
 pub use lower::{join, lower, Options};
-pub use cobaltite_rules::Surroundings;
+pub use cobaltite_rules::{Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
@@ -94,6 +94,8 @@ pub struct Program {
     pub based: Vec<Based>,
     /// It has pointers, and uses them.
     pub uses_pointers: bool,
+    /// DECIMAL-POINT IS COMMA: DISPLAY shows numbers with a comma for the point.
+    pub comma_is_point: bool,
     /// Data which all programs with the same names for it share. Those of the
     /// program which contains it are first, in the same order.
     pub externals: Vec<External>,
@@ -732,6 +734,8 @@ pub enum Input {
     LongDay,
     DayOfWeek,
     Time,
+    /// For GnuCOBOL: the CRT STATUS of the last ACCEPT on the screen.
+    EscapeKey,
 }
 
 impl Input {

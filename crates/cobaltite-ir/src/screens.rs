@@ -1,9 +1,10 @@
 //! ACCEPT and DISPLAY on the screen, and the SCREEN SECTION, as Micro Focus has
-//! them. See [`Rules::has_screens`].
+//! them, and in [`gnucobol`] as GnuCOBOL has them. See [`Screens`].
 
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::Screens;
 use cobaltite_runtime::screen::{can_edit, FieldOptions};
 use cobaltite_runtime::{figurative_bytes, Decimal, Figurative, Kind, Repr, SignPlace};
 use cobaltite_semantics::{Category, Definition, ItemId, OtherName, Target};
@@ -17,6 +18,8 @@ use crate::syntax::{below, error, nodes, only, parts, text_of, unsupported, uppe
 use crate::*;
 
 type Part = crate::syntax::Part;
+
+mod gnucobol;
 
 /// The longest item which can be on the screen.
 const MAX_SIZE: usize = 8191;
@@ -131,6 +134,8 @@ pub struct Form {
     /// CURSOR
     pub cursor: Option<Place>,
     pub comma_is_point: bool,
+    /// Seconds, only for GnuCOBOL.
+    pub timeout: Option<Expression>,
 }
 
 /// A routine of the runtime system for the screen and the keyboard, which is called
@@ -235,7 +240,10 @@ impl<'a> Lowerer<'a> {
 
     /// Whether the statement is for the screen. If so it is done.
     pub fn display_on_screen(&mut self, s: &Rc<Tree>) -> Result<bool> {
-        if !self.rules.has_screens || !self.is_for_screen(s)? {
+        if self.rules.screens == Screens::GnuCobol {
+            return self.display_for_gnucobol(s);
+        }
+        if self.rules.screens != Screens::MicroFocus || !self.is_for_screen(s)? {
             return Ok(false);
         }
         // The operands, each with what is before and after it.
@@ -541,7 +549,10 @@ impl<'a> Lowerer<'a> {
 
     /// Whether the statement is for the screen. If so it is done.
     pub fn accept_on_screen(&mut self, phrase: &Rc<Tree>, s: &Rc<Tree>, context: Context) -> Result<bool> {
-        if !self.rules.has_screens || !phrase.is_node_named("acceptScreenFormat") || !self.is_for_screen(phrase)? {
+        if self.rules.screens == Screens::GnuCobol {
+            return self.accept_for_gnucobol(phrase, s, context);
+        }
+        if self.rules.screens != Screens::MicroFocus || !phrase.is_node_named("acceptScreenFormat") || !self.is_for_screen(phrase)? {
             return Ok(false);
         }
         let (mut at, mut options, mut is_block, mut target) = (None, Options::default(), false, None);
@@ -590,6 +601,7 @@ impl<'a> Lowerer<'a> {
             status: self.special_item("crtStatusIs", &[3])?,
             cursor: self.special_item("cursorIs", &[4, 6])?,
             comma_is_point: self.program.pictures.decimal_point_is_comma,
+            timeout: None,
         };
         self.add(Operation::AcceptOnScreen(Box::new(form)), s);
         let failed = if phrase.has_child("onEscape") { "onEscape" } else { "onException" };
@@ -625,7 +637,7 @@ impl<'a> Lowerer<'a> {
     /// CALL X"AF" and the like, if it is known what they do.
     pub fn call_for_screen(&mut self, number: &[u8], arguments: &[Argument], s: &Rc<Tree>) -> Result<bool> {
         match (number, arguments) {
-            ([0xAF], [function, group]) if self.rules.has_screens => {
+            ([0xAF], [function, group]) if self.rules.screens == Screens::MicroFocus => {
                 if function.place.size != 1 || group.place.size < 4 {
                     return error(s, "X\"AF\" needs a byte with the function, and a group of 4 bytes");
                 }
@@ -641,7 +653,7 @@ impl<'a> Lowerer<'a> {
 
     /// Reads the entries, and gives what their work areas have at first.
     pub fn describe_screens(&mut self) -> Vec<(usize, Vec<u8>)> {
-        let Some(section) = below(&self.program.node, "screenSection").filter(|_| self.rules.has_screens) else { return Vec::new() };
+        let Some(section) = below(&self.program.node, "screenSection").filter(|_| self.rules.screens != Screens::None) else { return Vec::new() };
         let mut values = Vec::new();
         // The groups around an entry, with their clauses.
         let mut groups: Vec<(u32, Rc<Vec<Rc<Tree>>>)> = Vec::new();
@@ -679,6 +691,7 @@ impl<'a> Lowerer<'a> {
         let (mut line, mut column, mut picture, mut text) = (None, None, None, None);
         let (mut from, mut to, mut own_size) = (None, None, None);
         let (mut blank_when_zero, mut justified, mut sign) = (false, false, SignPlace::Last);
+        let is_gnucobol = self.rules.screens == Screens::GnuCobol;
         for n in nodes(node) {
             // Some have two names in the grammar.
             let n = if n.is_node_named("screenEntryPhrase") { only(&n)? } else { n };
@@ -700,6 +713,8 @@ impl<'a> Lowerer<'a> {
                     sign = match (words.contains("LEADING"), words.contains("SEPARATE")) {
                         (true, true) => SignPlace::Leading,
                         (false, true) => SignPlace::Trailing,
+                        (true, false) if is_gnucobol => SignPlace::First,
+                        (false, false) if is_gnucobol => SignPlace::Last,
                         _ => return unsupported(&n),
                     };
                 }
@@ -707,7 +722,10 @@ impl<'a> Lowerer<'a> {
                 "occursClause" | "globalClause" | "controlClause" | "controlPhrase" | "timeoutPhrase" => return unsupported(&n),
                 _ => {
                     // To find what is not supported here, and not at each statement.
-                    self.option(&n, &mut Options::default())?;
+                    match is_gnucobol {
+                        true => self.screen_option_for_gnucobol(&n, &mut Options::default())?,
+                        false => self.option(&n, &mut Options::default())?,
+                    }
                     options.push(n);
                 }
             }
@@ -718,6 +736,10 @@ impl<'a> Lowerer<'a> {
         let has_content = picture.is_some() || text.is_some() || from.is_some() || to.is_some();
         let (size, content) = match (picture, text) {
             _ if is_group && has_content => return error(node, "a group on the screen cannot have a PICTURE, or anything which is shown"),
+            (None, None) if is_gnucobol && (from.is_some() || to.is_some()) => {
+                let item = from.clone().or_else(|| to.clone()).expect("is there");
+                self.like_item_for_gnucobol(node, &item, from, to)?
+            }
             (None, None) if from.is_some() || to.is_some() => return error(node, "an item of the screen with FROM, TO or USING needs a PICTURE"),
             (None, None) => (0, Content::Nothing),
             (None, Some(n)) => match self.operand(&n)? {
@@ -729,16 +751,17 @@ impl<'a> Lowerer<'a> {
                 Operand::Figurative(f) if !matches!(f, Figurative::All(_)) => (1, Content::Text(Operand::Text(figurative_bytes(&f, 1)))),
                 _ => return unsupported(&n),
             },
+            (Some(_), Some(n)) if is_gnucobol => self.value_with_picture_for_gnucobol(node, &n)?,
             (Some(_), Some(n)) => return error(&n, "not supported: VALUE for an item of the screen with a PICTURE"),
             (Some(clause), None) => {
                 let picture = self.picture(node)?.expect("it has the clause");
                 let has_sign = matches!(sign, SignPlace::Leading | SignPlace::Trailing);
-                if picture.category == Category::Numeric && picture.signed && !has_sign {
+                if picture.category == Category::Numeric && picture.signed && !has_sign && !is_gnucobol {
                     return error(&clause, "not supported: a number with a sign on the screen, unless the sign is SEPARATE");
                 }
                 let kind = self.kind_by_picture(&picture, Repr::Zoned(sign), blank_when_zero, justified);
                 let kind = Rc::new(kind.or_else(|what| error(&clause, format!("not supported: an item of the screen which {what}")))?);
-                let size = picture.positions as usize + (picture.category == Category::Numeric && picture.signed) as usize;
+                let size = picture.positions as usize + (picture.category == Category::Numeric && picture.signed && has_sign) as usize;
                 let name = node.child_named("screenName").map_or("(screen)".into(), |n| upper(&n));
                 let place = Place { kind, ..self.temporary(&name, size) };
                 (size, Content::Work { place, from, to })

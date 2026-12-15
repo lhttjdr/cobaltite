@@ -657,6 +657,7 @@ impl Lowerer<'_> {
                 "STDIN" | "CONSOLE" | "ALTERNATE-CONSOLE" => Input::Line,
                 _ => return unsupported(s),
             },
+            ("acceptFromOther", None) if self.rules.screens == crate::Screens::GnuCobol && upper(&phrase).ends_with("FROM ESCAPE KEY") => Input::EscapeKey,
             ("acceptFromDate", None) => {
                 let words = parts(&phrase).into_iter().filter_map(|p| if let Word::Word(w) = p { Some(w) } else { None });
                 match words.collect::<Vec<_>>().join(" ").as_str() {

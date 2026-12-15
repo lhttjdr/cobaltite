@@ -95,6 +95,8 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
   `--debugging`. A description can have all of these.
 - Programs which are called by a name that is read or put together have to be added by hand.
 - `SCREEN SECTION` for Micro Focus was not tried in the window.
+- The screen of GnuCOBOL was not tried with the terminal of `cobaltite run`, only without one, against what
+  [tools/screens](../tools/screens/README.md) measured.
 
 ## Language server
 
@@ -199,7 +201,9 @@ the vendor's forum has examples with a `+` there and without. Nothing was found 
 computing with `COMP-1` and `COMP-2`, exponents which are not integers, and functions such as `SQRT`.
 Two rules need a value which there is not yet: `reports` and `files.same-area`. For `by-value` the manuals
 of Micro Focus were not read yet.
-What is missing for screens is [listed here](compatibility.md#the-screen-of-micro-focus). The terminal was not tried by hand.
+What is missing for screens is listed for [Micro Focus](compatibility.md#the-screen-of-micro-focus) and
+[GnuCOBOL](compatibility.md#the-screen-of-gnucobol). The terminal was not tried by hand. For GnuCOBOL, `-std=ibm` and `-std=mf`
+show other things on the screen than cobc by default ([records](../tools/screens/gnucobol-ibm.out)), and are refused.
 
 What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the

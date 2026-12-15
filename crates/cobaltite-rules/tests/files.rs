@@ -105,7 +105,7 @@ fn rules_for_executing() {
     let sets = sets.map(|s| format!("{:#?}", f.load(s).unwrap().run.complete().unwrap()));
     let [first, others @ ..] = &sets;
     // These are for Micro Focus, or for options of IBM.
-    let others_have = ["wraps_binaries", "has_screens", "surroundings", "quote_is_apostrophe", "has_lilian_dates"];
+    let others_have = ["wraps_binaries", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates"];
     let is_other = |a: &str| others_have.iter().any(|k| a.contains(k));
     let same = |(n, a): &(usize, &str)| a.contains(':') && !is_other(a) && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();

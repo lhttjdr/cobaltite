@@ -338,6 +338,7 @@ fn program<'a>(
         records,
         based: l.based.clone(),
         uses_pointers: l.uses_pointers.get(),
+        comma_is_point: p.pictures.decimal_point_is_comma,
         local: std::mem::take(&mut l.local),
         blocks: std::mem::take(&mut l.blocks),
         entry: 0,

@@ -484,6 +484,9 @@ impl Machine<'_> {
     pub(crate) fn pause(&mut self, text: &Operand) -> Result1<()> {
         let mut text = self.displayed(text)?;
         text.push(b'\n');
+        if self.uses_screen() && self.has_screens_of_gnucobol() {
+            return Err(Problem::Text("not supported: STOP with a literal while the screen is used, as it was not measured".into()));
+        }
         if self.uses_screen() {
             self.print_on_screen(&text)?;
             return if self.types_on_screen() && self.has_operator() { self.line_on_screen().map(|_| ()) } else { Ok(()) };
@@ -497,6 +500,9 @@ impl Machine<'_> {
     }
 
     pub(crate) fn accept(&mut self, to: &Place, from: Input) -> Result1<()> {
+        if matches!(from, Input::Line | Input::Records) && self.uses_screen() && self.has_screens_of_gnucobol() {
+            return self.accept_plain_for_gnucobol(to);
+        }
         let range = self.range(to)?;
         if matches!(from, Input::Line | Input::Records) {
             // What was displayed before can be a question.
@@ -538,6 +544,7 @@ impl Machine<'_> {
             Input::LongDay => (now.day(), 7),
             Input::DayOfWeek => (now.day_of_week(), 1),
             Input::Time => (now.time(), 8),
+            Input::EscapeKey => (self.escape_key(), 4),
         };
         move_to(&to.kind, &mut self.memory[range], Source::Literal(Decimal::new(number, 0), digits))?;
         Ok(())

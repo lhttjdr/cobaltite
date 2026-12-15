@@ -7,6 +7,9 @@ name = "GC+IBM"
 binary = "bytes"
 data-without-value = "low-values"
 display-numbers = "digits-and-sign"
+# What cobc shows on the screen with -std=ibm is not as with -std=default
+# (tools/screens/gnucobol-ibm.out), and it was not looked into.
+screens = "not-supported"
 
 [run.files]
 assigned-name = "after-last-hyphen"
@@ -29,6 +32,7 @@ computational-decimal = { alphanumeric = true, alphanumeric-edited = true, natio
 floating-point = { alphanumeric = true, alphanumeric-edited = true, national = true }
 
 [evidence]
+"run.screens" = "measured"
 "storage.after-variable-table" = "measured"
 "storage.binary" = "measured"
 "run.binary" = "measured"
