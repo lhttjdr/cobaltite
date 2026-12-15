@@ -130,6 +130,11 @@ pub struct Ctx {
     loaded: Vec<bool>,
     first_records: Vec<Option<u64>>,
     first_files: Vec<Option<u32>>,
+    /// The PERFORM statements of each call which has not come back, and for each program which
+    /// has not come back what it was called with, for declaratives of it which programs in it
+    /// perform.
+    stacks: Vec<*mut Performs>,
+    called_with: Vec<Option<(*const u8, *const u8, u64)>>,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -192,6 +197,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         loaded: vec![false; count],
         first_records: vec![None; records],
         first_files: vec![None; external_files],
+        stacks: Vec::new(),
+        called_with: vec![None; count],
     };
     let mut ctx = Box::new(ctx);
     ctx.load(0);
@@ -1267,11 +1274,16 @@ pub unsafe extern "C" fn cbl_declared(ctx: *mut Ctx) -> i32 {
 
 // -- PERFORM ---------------------------------------------------------------------
 
-/// The PERFORM statements of a call of the program `program` which have not come back yet.
+/// What [`cbl_return`] gives at the end of a declarative for a program in this one, as -2.
+pub const DECLARED: u32 = u32::MAX - 1;
+
+/// The PERFORM statements of a call of the program `program` which have not come back yet. If
+/// the call is for a declarative of it which a program in it needs, the last procedure of that.
 pub struct Performs {
     all: Vec<Performed>,
     ctx: *mut Ctx,
     program: u32,
+    declarative: Option<u32>,
 }
 
 /// A PERFORM: the block at the end of which it is, the last procedure, and where it goes on.
@@ -1298,14 +1310,54 @@ impl Performs {
 }
 
 #[no_mangle]
-pub extern "C" fn cbl_performs(ctx: *mut Ctx, program: u32) -> *mut Performs {
-    Box::into_raw(Box::new(Performs { all: Vec::new(), ctx, program }))
+pub unsafe extern "C" fn cbl_performs(ctx: *mut Ctx, program: u32) -> *mut Performs {
+    let p = Box::into_raw(Box::new(Performs { all: Vec::new(), ctx, program, declarative: None }));
+    let ctx = &mut *ctx;
+    ctx.stacks.push(p);
+    p
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn cbl_performs_end(p: *mut Performs) {
+    let ctx = &mut *(*p).ctx;
+    if let Some(i) = ctx.stacks.iter().rposition(|&s| s == p) {
+        ctx.stacks.remove(i);
+    }
     let mut p = Box::from_raw(p);
     p.cut(0);
+}
+
+/// The call is for the declarative whose last procedure is `last`, for a program in this one.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_declaring(p: *mut Performs, last: u32) {
+    (*p).declarative = Some(last);
+}
+
+/// The program `program` was called with these arguments; with `declarative` 0 or more the
+/// call is for a declarative, and it was called before.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_frame_enter(ctx: *mut Ctx, program: u32, args: *const u8, lens: *const u8, count: u64, declarative: i32) {
+    let ctx = &mut *ctx;
+    if declarative < 0 {
+        ctx.called_with[program as usize] = Some((args, lens, count));
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn cbl_frame_leave(ctx: *mut Ctx, program: u32, declarative: i32) {
+    let ctx = &mut *ctx;
+    if declarative < 0 {
+        ctx.called_with[program as usize] = None;
+    }
+}
+
+/// What the program `program` was called with, for one of its declaratives: none if it has not
+/// come back.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_frame(ctx: *mut Ctx, program: u32, args: *mut *const u8, lens: *mut *const u8, count: *mut u64) {
+    let ctx = &*ctx;
+    let (a, l, c) = ctx.called_with[program as usize].unwrap_or((std::ptr::null(), std::ptr::null(), 0));
+    (*args, *lens, *count) = (a, l, c);
 }
 
 /// PERFORM at the end of the block `by`.
@@ -1345,15 +1397,16 @@ pub unsafe extern "C" fn cbl_debugs(p: *mut Performs) -> bool {
     ctx.debugging && ctx.debugs[p.program as usize] == 0
 }
 
-/// Whether a PERFORM which ends with `last` has not come to its end yet, as a declarative
-/// must not be performed again then.
+/// Whether a PERFORM in the program `program` which ends with `last`, or the declarative which
+/// does, has not come to its end yet, as a declarative must not be performed again then.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_performing(p: *mut Performs, last: u32) -> bool {
-    (*p).all.iter().any(|x| x.last == last)
+pub unsafe extern "C" fn cbl_performing(ctx: *mut Ctx, program: u32, last: u32) -> bool {
+    let ctx = &*ctx;
+    ctx.stacks.iter().map(|&s| &*s).filter(|s| s.program == program).any(|s| s.declarative == Some(last) || s.all.iter().any(|x| x.last == last))
 }
 
 /// The end of the procedure `procedure`: gives the block where the PERFORM goes on, or `next` if
-/// none ends there.
+/// none ends there; or [`DECLARED`] at the end of the declarative which the call is for.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_return(p: *mut Performs, procedure: u32, next: u32) -> u32 {
     let p = &mut *p;
@@ -1366,6 +1419,7 @@ pub unsafe extern "C" fn cbl_return(p: *mut Performs, procedure: u32, next: u32)
             }
             then
         }
+        None if p.declarative == Some(procedure) => DECLARED,
         None => next,
     }
 }

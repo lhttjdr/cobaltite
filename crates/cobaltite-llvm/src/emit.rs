@@ -74,7 +74,11 @@ declare void @cbl_start_key(ptr, i32, ptr, i32, i64, i32, i1 zeroext)
 declare void @cbl_unlock(ptr, i32, ptr)
 declare i32 @cbl_declared(ptr)
 declare void @cbl_perform_declarative(ptr, i32, i32, i32)
-declare zeroext i1 @cbl_performing(ptr, i32)
+declare zeroext i1 @cbl_performing(ptr, i32, i32)
+declare void @cbl_declaring(ptr, i32)
+declare void @cbl_frame_enter(ptr, i32, ptr, ptr, i64, i32)
+declare void @cbl_frame_leave(ptr, i32, i32)
+declare void @cbl_frame(ptr, i32, ptr, ptr, ptr)
 declare ptr @cbl_performs(ptr, i32)
 declare void @cbl_debug(ptr, i32, i32, i32)
 declare void @cbl_outside_operand(ptr, i32, i32, ptr, i64)
@@ -182,6 +186,10 @@ pub(crate) struct Gen<'a> {
     /// For each EXTERNAL record of each program, which of those of all programs it is: the
     /// global `@x` with that number.
     externals: Vec<Vec<usize>>,
+    /// For each program, the first block and the last procedure of each of its declaratives
+    /// which programs in it perform. The function of the program performs one of them when it
+    /// is called with its number.
+    outer_declaratives: Vec<Vec<(BlockId, usize)>>,
 }
 
 /// The label of a way into the block `to`, in an independent segment, from `from`.
@@ -239,6 +247,7 @@ impl<'a> Gen<'a> {
             altered_in: HashMap::new(),
             entries: BTreeSet::new(),
             externals: Vec::new(),
+            outer_declaratives: vec![Vec::new(); programs.len()],
         }
     }
 
@@ -298,7 +307,7 @@ impl<'a> Gen<'a> {
 
     fn bytes_global(&mut self, bytes: &[u8]) -> String {
         self.next += 1;
-        let name = format!("@c{}", self.next);
+        let name = format!("@c{}.{}", self.program, self.next);
         let _ = writeln!(self.globals, "{name} = private unnamed_addr constant [{} x i8] {}", bytes.len(), llvm_bytes(bytes));
         name
     }
@@ -392,6 +401,14 @@ impl<'a> Gen<'a> {
                 }
             }
         }
+        for (i, p) in programs.iter().enumerate() {
+            for d in p.files.iter().flat_map(|f| &f.declaratives).filter(|d| d.outer > 0) {
+                let owner = (0..d.outer).fold(i, |x, _| programs[x].parent.expect("there are as many"));
+                if !self.outer_declaratives[owner].contains(&(d.first, d.last)) {
+                    self.outer_declaratives[owner].push((d.first, d.last));
+                }
+            }
+        }
         for (g, size) in records.into_iter().enumerate() {
             let _ = writeln!(self.globals, "@x{g} = internal global [{} x i8] zeroinitializer, align 16", size.max(1));
         }
@@ -470,7 +487,6 @@ impl<'a> Gen<'a> {
         let checks: [(bool, &str); 10] = [
             (!matches!(p.unit, Unit::Program), "object-oriented COBOL"),
             (p.is_recursive, "RECURSIVE programs"),
-
             (!p.based.is_empty() || p.uses_pointers, "pointers"),
             (!p.communications.is_empty(), "the communication module"),
             (p.cics.is_some(), "EXEC CICS"),
@@ -487,8 +503,6 @@ impl<'a> Gen<'a> {
         }
         for f in &p.files {
             let checks = [
-
-                (f.declaratives.iter().any(|d| d.outer > 0), "declaratives of a program around the one of the file"),
                 (f.has_reports, "the report writer"),
                 (f.status.as_ref().is_some_and(|s| !is_fixed(s)), "a FILE STATUS which is not at a fixed place"),
                 (!is_fixed(&f.record), "a record area which is not at a fixed place"),
@@ -575,14 +589,28 @@ impl<'a> Gen<'a> {
             }
             let _ = writeln!(self.body, "  br label %b{to}");
         }
+        let declaratives = self.outer_declaratives[i].clone();
         if returns {
-            let cases: String = thens.iter().map(|t| format!(" i32 {t}, label %b{t}")).collect();
+            let mut cases: String = thens.iter().map(|t| format!(" i32 {t}, label %b{t}")).collect();
+            if !declaratives.is_empty() {
+                // The end of a declarative which a program in this one needed.
+                cases += &format!(" i32 {}, label %declared", cobaltite_native::DECLARED as i32);
+                let _ = writeln!(self.body, "declared:\n  call void @cbl_frame_leave(ptr %ctx, i32 {i}, i32 %declarative)\n  call void @cbl_performs_end(ptr %perf)\n  ret void");
+            }
             let _ = writeln!(self.body, "returned:\n  %to = load i32, ptr %back\n  switch i32 %to, label %nowhere [{cases} ]\nnowhere:\n  unreachable");
+        }
+        let mut entry = format!("  br label %b{}\n", p.entry);
+        if !declaratives.is_empty() {
+            let cases: String = (0..declaratives.len()).map(|k| format!(" i32 {k}, label %declarative{k}")).collect();
+            entry = format!("  call void @cbl_frame_enter(ptr %ctx, i32 {i}, ptr %args, ptr %lens, i64 %count, i32 %declarative)\n  switch i32 %declarative, label %b{} [{cases} ]\n", p.entry);
+            for (k, (first, last)) in declaratives.iter().enumerate() {
+                let _ = write!(entry, "declarative{k}:\n  call void @cbl_declaring(ptr %perf, i32 {last})\n  br label %b{first}\n");
+            }
         }
         let _ = writeln!(
             self.functions,
-            "define internal void @p{i}(ptr %ctx, ptr %args, ptr %lens, i64 %count, i1 %main) {{\nentry:\n{}  %perf = call ptr @cbl_performs(ptr %ctx, i32 {i})\n  %back = alloca i32, align 4\n  br label %b{}\n{}}}\n",
-            self.allocas, p.entry, self.body
+            "define internal void @p{i}(ptr %ctx, ptr %args, ptr %lens, i64 %count, i1 %main, i32 %declarative) {{\nentry:\n{}  %perf = call ptr @cbl_performs(ptr %ctx, i32 {i})\n  %back = alloca i32, align 4\n{entry}{}}}\n",
+            self.allocas, self.body
         );
     }
 
@@ -1723,6 +1751,9 @@ impl<'a> Gen<'a> {
                     self.line(format!("br i1 %main, label %{or}, label %{leave}"));
                     self.start(&leave);
                 }
+                if !self.outer_declaratives[program].is_empty() {
+                    self.line(format!("call void @cbl_frame_leave(ptr %ctx, i32 {program}, i32 %declarative)"));
+                }
                 self.line("call void @cbl_performs_end(ptr %perf)");
                 self.line("ret void");
             }
@@ -1759,17 +1790,33 @@ impl<'a> Gen<'a> {
                 self.line(format!("switch i32 {d}, label %{otherwise} [{cases} ]"));
                 for (declarative, label) in declaratives.iter().zip(labels) {
                     let (first, last) = (declarative.first, declarative.last);
+                    let owner = self.outer(declarative.outer);
                     self.start(&label);
-                    let again = self.call("i1", "cbl_performing", &format!("ptr %perf, i32 {last}"));
+                    let again = self.call("i1", "cbl_performing", &format!("ptr %ctx, i32 {owner}, i32 {last}"));
                     let (fails, goes) = (self.label(), self.label());
                     self.line(format!("br i1 {again}, label %{fails}, label %{goes}"));
                     self.start(&fails);
-                    let name = &self.programs[program].procedures[last];
+                    let name = &self.programs[owner].procedures[last];
                     self.fail(&format!("the declarative {name} is needed again before it has come to its end"));
                     self.start(&goes);
-                    self.line(format!("call void @cbl_perform_declarative(ptr %perf, i32 {at}, i32 {last}, i32 {then})"));
-                    let first = self.to(first);
-                    self.line(format!("br label %{first}"));
+                    if declarative.outer == 0 {
+                        self.line(format!("call void @cbl_perform_declarative(ptr %perf, i32 {at}, i32 {last}, i32 {then})"));
+                        let first = self.to(first);
+                        self.line(format!("br label %{first}"));
+                        continue;
+                    }
+                    // The function of the program around this one performs it, with what that
+                    // program was called with, as the interpreter's frame for it has.
+                    let k = self.outer_declaratives[owner].iter().position(|&d| d == (first, last)).expect("is found before");
+                    let (args, lens, count) = (self.alloca("ptr"), self.alloca("ptr"), self.alloca("i64"));
+                    self.line(format!("call void @cbl_frame(ptr %ctx, i32 {owner}, ptr {args}, ptr {lens}, ptr {count})"));
+                    let (a, l, c) = (self.value(), self.value(), self.value());
+                    self.line(format!("{a} = load ptr, ptr {args}"));
+                    self.line(format!("{l} = load ptr, ptr {lens}"));
+                    self.line(format!("{c} = load i64, ptr {count}"));
+                    self.line(format!("call void @p{owner}(ptr %ctx, ptr {a}, ptr {l}, i64 {c}, i1 false, i32 {k})"));
+                    let then = self.to(*then);
+                    self.line(format!("br label %{then}"));
                 }
             }
             End::StopSort { file, next } => {
@@ -1946,7 +1993,7 @@ impl<'a> Gen<'a> {
             self.line(format!("br label %{on}"));
             self.start(&on);
         }
-        self.line(format!("call void @p{id}(ptr %ctx, ptr {ptrs}, ptr {lens}, i64 {count}, i1 false)"));
+        self.line(format!("call void @p{id}(ptr %ctx, ptr {ptrs}, ptr {lens}, i64 {count}, i1 false, i32 -1)"));
         // Its RETURN-CODE is that of the program which called it.
         match (self.fixed(id, &callee.return_code), self.fixed(program, &programs[program].return_code)) {
             (Some((of, from)), Some((to_of, to))) => {
@@ -2025,7 +2072,7 @@ impl<'a> Gen<'a> {
         out.push_str(&self.functions);
         let _ = writeln!(
             out,
-            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n  call void @p0(ptr %ctx, ptr null, ptr null, i64 0, i1 true)\n  %rc = getelementptr i8, ptr @m0, i64 {}\n  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
+            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n  call void @p0(ptr %ctx, ptr null, ptr null, i64 0, i1 true, i32 -1)\n  %rc = getelementptr i8, ptr @m0, i64 {}\n  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
             meta.len(),
             rc.address,
             rc.size
