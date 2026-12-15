@@ -222,6 +222,7 @@ const SELDOM_NEEDED: Run = Run {
     shares_sort_return: Some(false),
     has_java_objects: Some(false),
     has_recursion: Some(false),
+    lines_of_micro_focus: Some(false),
     ..Run::NONE
 };
 
@@ -446,6 +447,12 @@ run_rules! {
     /// WRITE without ADVANCING to a file for which others have it just adds the
     /// text. Otherwise it is on the next line.
     writes_without_line: bool = "files.write-without-advancing", |v| choice(v, &[("next-line", false), ("same-line", true)]);
+    /// LINE SEQUENTIAL files are as Micro Focus has them with its default run-time switches:
+    /// a NUL is written before each control character, and taken away when read; tabs which
+    /// are read become spaces up to the next column after a multiple of 8; such a file can
+    /// be opened I-O, and REWRITE replaces a line by one which is as long on disk. Otherwise
+    /// lines are written and read as they are.
+    lines_of_micro_focus: bool = "files.line-sequential", |v| choice(v, &[("as-bytes", false), ("micro-focus", true)]);
     /// If the length for WRITE in an item is more than that of the area, all of
     /// the area is written. Otherwise this is an error with a FILE STATUS.
     cuts_lengths: bool = "files.too-large-length", |v| choice(v, &[("error", false), ("cut", true)]);

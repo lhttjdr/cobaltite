@@ -825,6 +825,10 @@ impl Ctx {
 
     /// As `done` of the interpreter, without declaratives, which are not compiled yet.
     fn done(&mut self, what: &str, file: u32, areas: &Areas, status: Status, handled: bool) {
+        if let Some(case) = files::not_known(status) {
+            let text = files::not_known_text(what, &self.meta.files[file as usize].name, case);
+            self.fail(&text);
+        }
         self.outcome = match files::ending(status) {
             Ending::Succeeded => Outcome::Succeeded,
             Ending::Failed => Outcome::Failed,

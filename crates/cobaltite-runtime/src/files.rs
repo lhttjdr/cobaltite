@@ -95,6 +95,25 @@ pub const WRONG_PAGE: Status = *b"57";
 const NOT_TEXT: Status = *b"71";
 /// And tells when it reads one.
 const HAS_CONTROL: Status = *b"09";
+/// Not statuses, but what it is not known what Micro Focus does for, in LINE SEQUENTIAL files.
+const LONGER_LINE: Status = *b"!L";
+const LONE_CONTROL: Status = *b"!C";
+const SHORTER_LINE: Status = *b"!S";
+
+/// What Micro Focus does is not known for that "status", which is none: the program has to end.
+pub fn not_known(status: Status) -> Option<&'static str> {
+    match status {
+        LONGER_LINE => Some("a line which is longer than the record"),
+        LONE_CONTROL => Some("a control character without a NUL before it"),
+        SHORTER_LINE => Some("REWRITE of a line by one which is shorter on disk"),
+        _ => None,
+    }
+}
+
+/// Why the program ends after such a "status".
+pub fn not_known_text(what: &str, name: &str, case: &str) -> String {
+    format!("not supported: {what} {name}, as it is not known what Micro Focus does with {case}")
+}
 
 enum Stream {
     Reader(BufReader<File>),
@@ -107,7 +126,8 @@ enum Stream {
     Uncreated,
     /// A directory opened for input, as GnuCOBOL does it: reading it fails.
     Directory,
-    /// Lines opened I-O, as GnuCOBOL does it: they are read, and replaced where they are.
+    /// Lines opened I-O, as GnuCOBOL and Micro Focus have it: they are read, and replaced
+    /// where they are.
     Lines(BufReader<File>),
 }
 
@@ -117,6 +137,9 @@ struct Open {
     at_end: bool,
     /// The length of the record which was read last, for REWRITE.
     last_read: Option<usize>,
+    /// For Micro Focus: where the line which was read last starts, and its length on disk
+    /// without its end.
+    line_at: Option<(u64, usize)>,
     /// For [`Organization::Headed`].
     headed: Headed,
     /// For a printer: whether there is text on the line.
@@ -135,7 +158,7 @@ struct Open {
 impl Open {
     fn new(stream: Stream) -> Open {
         let (last_read, page) = (None, None);
-        Open { stream, at_end: false, last_read, headed: Headed::of(0), in_line: false, page, line: 0, is_above: false, is_new: true, is_at_top: true }
+        Open { stream, at_end: false, last_read, line_at: None, headed: Headed::of(0), in_line: false, page, line: 0, is_above: false, is_new: true, is_at_top: true }
     }
 }
 
@@ -152,6 +175,9 @@ pub struct FileRules {
     pub pages_have_whole_lines: bool,
     /// The pages of reports are only empty lines, and nothing for the printer.
     pub report_pages_are_lines: bool,
+    /// LINE SEQUENTIAL files are as Micro Focus has them, see
+    /// `cobaltite_rules::RunRules::lines_of_micro_focus`.
+    pub lines_of_micro_focus: bool,
 }
 
 /// A file of a program.
@@ -218,9 +244,11 @@ impl SequentialFile {
             }
             return *b"37";
         }
+        let rewrites_lines = mode == OpenMode::Both
+            && self.organization == Organization::Lines
+            && (self.rules.has_gnucobol_statuses || self.rules.lines_of_micro_focus);
         // GnuCOBOL does not create it.
-        let rewrites_lines = mode == OpenMode::Both && self.organization == Organization::Lines && self.rules.has_gnucobol_statuses;
-        if is_missing && rewrites_lines {
+        if is_missing && rewrites_lines && self.rules.has_gnucobol_statuses {
             self.open = Some(Open::new(Stream::Uncreated));
             return WAS_MISSING;
         }
@@ -279,7 +307,7 @@ impl SequentialFile {
             OpenMode::Input => Stream::Reader(BufReader::new(file)),
             OpenMode::Output | OpenMode::Extend => Stream::Writer(BufWriter::new(file)),
             OpenMode::Both if rewrites_lines => Stream::Lines(BufReader::new(file)),
-            // Records are replaced in place, which lines cannot be but by GnuCOBOL.
+            // Records are replaced in place, which lines cannot be but by GnuCOBOL and Micro Focus.
             OpenMode::Both if matches!(self.organization, Organization::Lines | Organization::Print) => return *b"37",
             OpenMode::Both => Stream::Both(file),
         };
@@ -308,6 +336,7 @@ impl SequentialFile {
     fn read_record(&mut self, record: &mut [u8], length: &mut usize) -> Status {
         let Some(open) = &mut self.open else { return *b"47" };
         open.last_read = None;
+        open.line_at = None;
         let reader: &mut dyn Read = match &mut open.stream {
             Stream::Writer(_) => return *b"47",
             _ if open.at_end => return *b"46",
@@ -321,6 +350,21 @@ impl SequentialFile {
                 return AT_END;
             }
             Stream::Directory => return FAILED,
+            Stream::Lines(r) | Stream::Reader(r) if self.rules.lines_of_micro_focus && self.organization == Organization::Lines => {
+                let Ok(start) = r.stream_position() else { return FAILED };
+                return match line_of_micro_focus(r, record, length) {
+                    Ok(None) => {
+                        open.at_end = true;
+                        AT_END
+                    }
+                    Ok(Some(Ok(on_disk))) => {
+                        open.line_at = Some((start, on_disk));
+                        OK
+                    }
+                    Ok(Some(Err(not_known))) => not_known,
+                    Err(_) => FAILED,
+                };
+            }
             Stream::Lines(r) => {
                 // What REWRITE can replace.
                 let before = r.stream_position();
@@ -438,6 +482,10 @@ impl SequentialFile {
                 status(w.write_all(&all))
             }
             Organization::Lines if self.rules.has_gnucobol_statuses && record.iter().any(|b| *b < b' ') => NOT_TEXT,
+            Organization::Lines if self.rules.lines_of_micro_focus => {
+                let line = [&on_disk(record)[..], LINE_END].concat();
+                status(w.write_all(&line))
+            }
             Organization::Lines => {
                 let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
                 status(w.write_all(&record[..end]).and_then(|_| w.write_all(b"\n")))
@@ -589,7 +637,10 @@ impl SequentialFile {
         if matches!(self.open, Some(Open { stream: Stream::Uncreated, .. })) {
             return *b"43";
         }
-        if let Some(Open { stream: Stream::Lines(r), last_read, .. }) = &mut self.open {
+        if let Some(Open { stream: Stream::Lines(r), last_read, line_at, .. }) = &mut self.open {
+            if self.rules.lines_of_micro_focus {
+                return rewrite_line_of_micro_focus(r, line_at.take(), record);
+            }
             return rewrite_line(r, last_read.take(), record);
         }
         let Some(Open { stream: Stream::Both(f), last_read, headed, .. }) = &mut self.open else { return *b"49" };
@@ -634,6 +685,93 @@ fn rewrite_line(r: &mut BufReader<File>, read: Option<usize>, record: &[u8]) -> 
         r.seek(SeekFrom::Start(after)).map(|_| ())
     };
     status(replaced())
+}
+
+/// How Micro Focus ends lines (BKFHFHORGSS005).
+const LINE_END: &[u8] = if cfg!(windows) { b"\r\n" } else { b"\n" };
+
+/// How Micro Focus writes a line with its run-time switches N on and T off: without the spaces
+/// at its end, and with a NUL before each control character.
+fn on_disk(record: &[u8]) -> Vec<u8> {
+    let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
+    let mut line = Vec::with_capacity(end);
+    for b in &record[..end] {
+        if *b < b' ' {
+            line.push(0);
+        }
+        line.push(*b);
+    }
+    line
+}
+
+/// How Micro Focus reads a line with its run-time switch N on: the NUL before a control
+/// character is taken away, and a tab without one becomes spaces up to the next column after
+/// a multiple of 8. Spaces fill the rest of the record. Gives the length of the line on disk,
+/// without its end; or what is not known, which is a line longer than the record, and any other
+/// control character without a NUL.
+fn line_of_micro_focus(r: &mut BufReader<File>, record: &mut [u8], length: &mut usize) -> io::Result<Option<Result<usize, Status>>> {
+    let (mut n, mut on_disk) = (0, 0);
+    let mut put = |b: u8, n: &mut usize| match record.get_mut(*n) {
+        Some(at) => {
+            *at = b;
+            *n += 1;
+            Ok(())
+        }
+        None => Err(LONGER_LINE),
+    };
+    let Some(mut b) = next_byte(r)? else { return Ok(None) };
+    loop {
+        let done = match b {
+            b'\n' => break,
+            b'\r' if cfg!(windows) && r.fill_buf()?.first() == Some(&b'\n') => Ok(()),
+            0 => match next_byte(r)? {
+                Some(c) if c < b' ' => {
+                    on_disk += 2;
+                    put(c, &mut n)
+                }
+                _ => Err(LONE_CONTROL),
+            },
+            b'\t' => {
+                on_disk += 1;
+                (0..8 - n % 8).try_for_each(|_| put(b' ', &mut n))
+            }
+            b if b < b' ' => Err(LONE_CONTROL),
+            b => {
+                on_disk += 1;
+                put(b, &mut n)
+            }
+        };
+        if let Err(not_known) = done {
+            return Ok(Some(Err(not_known)));
+        }
+        match next_byte(r)? {
+            Some(next) => b = next,
+            None => break,
+        }
+    }
+    *length = n;
+    record[n..].fill(b' ');
+    Ok(Some(Ok(on_disk)))
+}
+
+/// As Micro Focus does it: the record replaces the line which was read last, if it is as long
+/// on disk; 44 if it is longer (HRLHLPDF613U908).
+fn rewrite_line_of_micro_focus(r: &mut BufReader<File>, at: Option<(u64, usize)>, record: &[u8]) -> Status {
+    let Some((start, old)) = at else { return *b"43" };
+    let line = on_disk(record);
+    match line.len().cmp(&old) {
+        std::cmp::Ordering::Greater => *b"44",
+        std::cmp::Ordering::Less => SHORTER_LINE,
+        std::cmp::Ordering::Equal => {
+            let mut replaced = || -> io::Result<()> {
+                let after = r.stream_position()?;
+                r.seek(SeekFrom::Start(start))?;
+                r.get_mut().write_all(&line)?;
+                r.seek(SeekFrom::Start(after)).map(|_| ())
+            };
+            status(replaced())
+        }
+    }
 }
 
 fn lines(w: &mut BufWriter<File>, n: usize) -> io::Result<()> {
@@ -874,6 +1012,70 @@ mod tests {
             assert!(!path.parent().unwrap().exists());
             assert_eq!(optional(gnucobol).open(&path, OpenMode::Extend), FAILED);
         }
+    }
+
+    /// Lines as Micro Focus has them, with its run-time switches N on and T off.
+    #[test]
+    fn lines_of_micro_focus() {
+        let mf = FileRules { lines_of_micro_focus: true, ..FileRules::default() };
+        let end = std::str::from_utf8(LINE_END).unwrap();
+        with_file("mf-lines", |path| {
+            let mut f = SequentialFile::new(Organization::Lines, 6, mf);
+            assert_eq!(f.open(path, OpenMode::Output), OK);
+            for record in [&b"AB\x01C  "[..], b"      ", b"\tX \nY "] {
+                assert_eq!(f.write(record, None), OK);
+            }
+            assert_eq!(f.close(), OK);
+            let written = std::fs::read(path).unwrap();
+            assert_eq!(written, format!("AB\0\x01C{end}{end}\0\tX \0\nY{end}").into_bytes());
+            let mut f = SequentialFile::new(Organization::Lines, 6, mf);
+            assert_eq!(f.open(path, OpenMode::Input), OK);
+            let mut record = [0; 6];
+            for expected in [&b"AB\x01C  "[..], b"      ", b"\tX \nY "] {
+                assert_eq!(f.read(&mut record).0, OK);
+                assert_eq!(&record[..], expected);
+            }
+            assert_eq!(f.read(&mut record).0, AT_END);
+        });
+        with_file("mf-tabs", |path| {
+            std::fs::write(path, format!("A\tB{end}\tC{end}ABCDEFGHIJK{end}A\x01{end}")).unwrap();
+            let mut f = SequentialFile::new(Organization::Lines, 10, mf);
+            assert_eq!(f.open(path, OpenMode::Input), OK);
+            let mut record = [0; 10];
+            assert_eq!(f.read(&mut record), (OK, 9));
+            assert_eq!(&record, b"A       B ");
+            assert_eq!(f.read(&mut record).0, OK);
+            assert_eq!(&record, b"        C ");
+            // As these are not known, they end the program.
+            assert_eq!(f.read(&mut record).0, LONGER_LINE);
+            assert!(not_known(LONGER_LINE).is_some());
+            let mut f = SequentialFile::new(Organization::Lines, 11, mf);
+            assert_eq!(f.open(path, OpenMode::Input), OK);
+            (0..3).for_each(|_| assert_eq!(f.read(&mut [0; 11]).0, OK));
+            assert_eq!(f.read(&mut [0; 11]).0, LONE_CONTROL);
+        });
+        with_file("mf-rewrite", |path| {
+            std::fs::write(path, format!("abcd{end}e\0\x02{end}xy")).unwrap();
+            let mut f = SequentialFile::new(Organization::Lines, 4, mf);
+            assert_eq!(f.open(path, OpenMode::Both), OK);
+            let mut record = [0; 4];
+            assert_eq!(f.rewrite(b"A   "), *b"43");
+            assert_eq!(f.read(&mut record).0, OK);
+            assert_eq!([f.rewrite(b"WXYZ "), f.rewrite(b"A   ")], [OK, *b"43"]);
+            assert_eq!(f.read(&mut record).0, OK);
+            assert_eq!(&record, b"e\x02  ");
+            assert_eq!(f.rewrite(b"ABCD"), *b"44");
+            assert_eq!(f.read(&mut record).0, OK);
+            // Spaces at the end do not count.
+            assert_eq!(f.rewrite(b"Q   "), SHORTER_LINE);
+            assert_eq!(f.close(), OK);
+            assert_eq!(std::fs::read(path).unwrap(), format!("WXYZ{end}e\0\x02{end}xy").into_bytes());
+            // Not as GnuCOBOL does it: the file is made.
+            std::fs::remove_file(path).unwrap();
+            let mut f = SequentialFile::new(Organization::Lines, 4, mf).optional(true);
+            assert_eq!(f.open(path, OpenMode::Both), WAS_MISSING);
+            assert!(path.exists());
+        });
     }
 
     /// Lines opened I-O, as cobc 3.2 does it. They are replaced where they are, and one byte

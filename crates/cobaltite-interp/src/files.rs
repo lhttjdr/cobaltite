@@ -235,6 +235,10 @@ impl<'a> Machine<'a> {
     /// any. An error ends the program without both of them, unless it is the
     /// end of the file, or an invalid key, and that is `handled`.
     pub(crate) fn done(&mut self, what: &str, id: FileId, status: Status, handled: bool) -> Result1<()> {
+        let file = &self.programs[self.current.program].files[id];
+        if let Some(case) = files::not_known(status) {
+            return Err(Problem::Text(files::not_known_text(what, &file.name, case)));
+        }
         self.note_status(id, status);
         let file = &self.programs[self.current.program].files[id];
         self.outcome = match files::ending(status) {
