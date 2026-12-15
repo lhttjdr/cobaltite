@@ -3280,7 +3280,8 @@ end
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 # [MF] OSVS: the periods after DECLARATIVES, the headers of sections and paragraphs and END
-# DECLARATIVES can be left out (HRLHLHPDF601).
+# DECLARATIVES can be left out (HRLHLHPDF601), also without the directive OSVS: it only reserves
+# words (HRLHLHNOTN), and this needs none of them.
 def declaratives =
     ( DECLARATIVES . | %only(MF) DECLARATIVES )
     (declarativeSection)*
@@ -3295,9 +3296,12 @@ def declarativeSection =
     (paragraph)*
 end
 
+# Without the period, a segment number which is the name of a constant cannot be told from the
+# name of the paragraph after the header, as in `S SECTION FIRST-ONE DISPLAY A.`: a name there
+# is taken for the paragraph, and only a literal for the segment number.
 def section =
     ( sectionName SECTION [%except(ISO>=2002) segmentNumber] .
-    | %only(MF) (sectionName SECTION [%except(ISO>=2002) segmentNumber])
+    | %only(MF) (sectionName SECTION [%except(ISO>=2002) (%at integerLiteral) segmentNumber])
     )
     (sentence)*
     (paragraph)*
@@ -7427,9 +7431,11 @@ def relationCondition =
     # This is the basic relation condition, except that we allow the object
     # of the relation to be an abbreviation.
     
-    relationSubject (%at ([NOT] relop | %only(MF) ('(' [NOT] relop))) abbreviatedDisjunction
-    
-    # [MF] OSVS: x ( = a OR > b) (HRLHLHPDF60Q).
+    relationSubject (%at ([NOT] relop) | %only(MF) (%at ('(' [NOT] relop))) abbreviatedDisjunction
+
+    # [MF] OSVS: x ( = a OR > b) (HRLHLHPDF60Q), without a directive (HRLHLHNOTN). The mark
+    # is around the %at, not in it: what a lookahead reads is not kept, and so neither is a
+    # mark in it, and strict mode would not see it.
     
     # Note that this ^^^^^^^^^^^^^^^^^ is a positive lookahead. This makes sure
     # we're matching an actual relation condition, while leaving the initial 
@@ -7517,7 +7523,7 @@ def relop =
 end
 
 # Micro Focus only warns of THEN in place of THAN (COBCH0676).
-# [MF] OSVS: = TO, > THAN and < THAN (HRLHLHPDF60A).
+# [MF] OSVS: = TO, > THAN and < THAN (HRLHLHPDF60A), without a directive (HRLHLHNOTN).
 def greaterThanOp    = (GREATER [THAN | %only(MF) THEN]  | '>' [%only(MF) THAN] )  end
 def lessThanOp       = (LESS [THAN | %only(MF) THEN]     | '<' [%only(MF) THAN] )  end
 def equalToOp        = (EQUAL [TO]                   | '=' (%not (++ '=')) [%only(MF) TO] )  end

@@ -15,13 +15,11 @@ Still open:
 How it works and the sources are in [dialect-versions.md](dialect-versions.md).
 Open:
 
-1. Micro Focus: the words of levels 23 and 24 (Visual COBOL 10.0 and 11.0). They are in
-   the "Reserved Words Table" at docs.rocketsoftware.com, which has to be read with a browser.
-2. NetCOBOL: whether V13 added reserved words, and marks in the grammar for its syntax
+1. NetCOBOL: whether V13 added reserved words, and marks in the grammar for its syntax
    (listed in dialect-versions.md). Needs the Language Reference (COBOL文法書, `cobwr32.pdf`)
    of V13, which was not found online.
-3. ISO 2023: reserved words, and checking the marks; needs the standard.
-4. Words which the dialect does not reserve can be names of data and files, but not of
+2. ISO 2023: reserved words, and checking the marks; needs the standard.
+3. Words which the dialect does not reserve can be names of data and files, but not of
    paragraphs and sections if they start a statement elsewhere, such as `ERASE`. Not
    in dialects whose reserved words we do not know either. And `DEFAULT` is not
    understood in `INITIALIZE DEFAULT OF G`. For GnuCOBOL about 45 words which it
@@ -29,11 +27,11 @@ Open:
    `EXAMINE` and `TAB`: it has some of that syntax itself, so see with cobc where they are
    names. `words_which_are_names_elsewhere` in the tests of `cobaltite-parser` lists
    them if it is given `GC` instead of `IBM`.
-5. Not checked for the standards: `OCCURS` at level 01, and debugging lines, which
+4. Not checked for the standards: `OCCURS` at level 01, and debugging lines, which
    2014 may have removed.
-6. Versions which are newer than those we know: Enterprise COBOL 6.5 (2025) and Visual COBOL 12.0
+5. Versions which are newer than those we know: Enterprise COBOL 6.5 (2025) and Visual COBOL 12.0
    (October 2026). What they added has not been looked up.
-7. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
+6. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
 
 ## Record layouts of GnuCOBOL
 
@@ -260,15 +258,15 @@ The words of OS/VS COBOL, DOS/VS COBOL and VS COBOL II are only reserved with th
 `crates/cobaltite-grammars/src/dialects.rs`, tests `micro_focus_has_these_with_the_words_of_ibm` and
 `notes_of_os_vs_cobol` in `crates/cobaltite-parser/tests/dialects.rs`). Left out:
 
-- `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` also set `NOMF`, so the words of Micro Focus itself
-  are no longer reserved (HRCDRHCDIRBA, BB, BC). Only the words which they add are known.
+- `DIALECT"OSVS"` and `"VSC21"` to `"VSC24"` set more than the words they add (HRCDRHCDIRBA, BB, BC):
+  `NOMF`, so the words of Micro Focus itself are no longer reserved; `NOANS85` with `OSVS`, `VSC21` and
+  `VSC22`, so neither are those of the standard of 1985; and `FLAG"OSVS"` or `FLAG"VSC2"` with `FLAGAS"S"`,
+  so syntax which the manual does not mark for that dialect is an error. Only the words which they add are
+  known. This needs the columns of HRLHLHARES01U005 for the standards and for Micro Focus, which
+  `words/MF.txt` does not keep, and marks which tell syntax of OS/VS COBOL or VS COBOL II from that of
+  Micro Focus alone, which `%only(MF)` does not. What `DIALECT"DOSVS"` sets was not looked up.
 - Only `$SET` in the source counts, from wherever it is; directives given to the compiler otherwise are not
-  known to strict mode. `VSC2(2)` with parentheses is not read (`set_parts` drops what is in them).
-- Other syntax of OS/VS COBOL in the manual of Visual COBOL 8.0, marked `OSVS`, which is not parsed:
-  `= TO`, `> THAN` and `< THAN` (HRLHLHPDF60A), an abbreviated condition with a relation in parentheses,
-  `X (= A OR > B)` (HRLHLHPDF60Q), and no period after the headers of sections, paragraphs and DECLARATIVES
-  (HRLHLHDPF602). Each needs a case in the test above, and the mark `%except(... MF OSVS ...)` as the words
-  in it need (the columns OS, DVS and VS of HRLHLHARES01U005).
+  known to strict mode.
 - `FILE-LIMIT`, `TRACK-AREA`, `TRACK-LIMIT`, `ACTUAL KEY` and `TOTALING` are reserved by `OSVS`, but the manual
   of Micro Focus has no syntax with them, so they are still `%except(MF)` or `%only(GC)`.
 - A name which is a reserved word is only reported for paragraphs, sections, files, indexes and programs
