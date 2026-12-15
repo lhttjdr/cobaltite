@@ -832,7 +832,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 failed += certain;
                 units.push(semantic::units(file, &model));
                 // Those of --strict were reported above.
-                failed += if o.strict { o.syntax.check(&results.dialect_uses, Some(tree)).len() } else { 0 };
+                failed += if o.strict { o.syntax.check(&results.dialect_uses, Some(tree), &[]).len() } else { 0 };
                 lines.iter().map(|l| format!("{}\n", l)).collect()
             }
         };

@@ -82,15 +82,13 @@ The corpus count above was not measured again after these changes.
 
 - The debug window and the log levels of the Java version did not seem worth adding,
   see [gui-features.md](gui-features.md).
-- `cobaltite parse` prints line numbers from 0.
-- The warning of strict mode about `-INC` shows `-` as its word, not `-INC`.
-- A word which ends in `-`, as `XX-` in `COPY ... PREFIXING XX-`, is one token, and `PREFIXING ZZ-` is not parsed.
+- "Incomplete parse" is reported where the last token which was matched starts (`Parse::final_position`, as
+  Koopa does), which can be lines before the text which could not be parsed: for a program in free format whose
+  statements start on line 9, it said 8:6, the period after the name of the paragraph. (The line numbers
+  are not from 0, as was thought.)
 - Syntax of another dialect which starts with a word that the source declares as a name, such as `05 COLUMNS 1`
   or `SOURCE N + 1` in a report of Micro Focus, is a parse error and not a warning of strict mode, as the
   names are not tried for such syntax (`Dialect::names`).
-- `ibm_records_for_the_printer` and `ibm_lengths_of_records_read` in `crates/cobaltite-interp/tests/options.rs`
-  put the path of a temporary folder into a program in fixed format; a long path, as in `%TEMP%` on Windows, goes
-  past column 72 and they fail. On EC2 they pass.
 
 ## Running programs in the desktop application
 

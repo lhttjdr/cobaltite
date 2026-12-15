@@ -196,7 +196,7 @@ impl Parser for GrammarParser {
         tokens.extend(tail.tokens);
         let tree = if accepted { parse.target::<TreeBuilder>().and_then(|t| t.tree()) } else { None };
         if let Some(dialect) = opts.strict.filter(|_| accepted) {
-            let found = dialect.check(parse.dialect_uses(), tree.as_ref());
+            let found = dialect.check(parse.dialect_uses(), tree.as_ref(), &[]);
             for (token, text) in found {
                 parse.messages().warn(Some(token), text);
             }
