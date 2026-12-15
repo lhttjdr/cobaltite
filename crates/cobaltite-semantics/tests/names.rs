@@ -102,6 +102,23 @@ fn constants_of_directives() {
     assert_eq!(issues_of(&twice, Dialect::GnuCobol), Vec::<String>::new());
 }
 
+/// The special registers of the directive MS of Micro Focus (HRLHLHDMSO01U902).
+#[test]
+fn lin_and_col_of_ms() {
+    let data = "WORKING-STORAGE SECTION.\n01 A PIC X.";
+    let statements = "MOVE 3 TO LIN. ADD 1 TO COL. DISPLAY A AT LINE LIN COLUMN COL.";
+    let with = |directive: &str| format!("{directive}\n{}", source("", data, statements));
+    // Such programs are not executed.
+    let ms = "not supported: the option MS";
+    assert_eq!(issues_of(&with("$SET MS"), Dialect::MicroFocus), [ms]);
+    let missing = ["LIN is not defined", "COL is not defined"];
+    assert_eq!(issues_of(&with("$SET MS NOMS"), Dialect::MicroFocus), [&missing[..], &[ms]].concat());
+    assert_eq!(issues_of(&with(""), Dialect::MicroFocus), missing);
+    // Declared, they are items.
+    let own = "WORKING-STORAGE SECTION.\n01 A PIC X.\n01 LIN PIC 99.\n01 COL PIC 99.";
+    assert_eq!(issues_of(&source("", own, statements), Dialect::MicroFocus), Vec::<String>::new());
+}
+
 #[test]
 fn constants_in_pictures() {
     let data = "WORKING-STORAGE SECTION.\n01 LEN CONSTANT AS 7.\n01 A PIC X(LEN)9(2)X(LEN).";
@@ -266,4 +283,19 @@ fn intrinsic_functions_without_the_word_function() {
     assert_eq!(with("['E']", item_e, "MOVE E TO Z.").unwrap().1, [true]);
     assert_eq!(with("[]", item_e, "MOVE E TO Z.").unwrap().1, [false]);
     assert!(with("['NOSUCH']", z, both).unwrap_err().contains("NOSUCH is not an intrinsic function"));
+}
+
+/// The header of a parameterized section declares its parameters and the item which it
+/// gives back, for the section alone (GUID-5F718DAC and GUID-B798A606 of Visual COBOL 9.0).
+#[test]
+fn parameterized_sections() {
+    let data = "WORKING-STORAGE SECTION.\n01 I1 BINARY-LONG VALUE 3.\n01 I3 BINARY-LONG.";
+    let procedure = "MAIN SECTION.\nPERFORM ADDVARS (I1, 4) RETURNING I3. PERFORM SHOW(REFERENCE I1). PERFORM NONE(). GOBACK.\n\
+                     ADDVARS SECTION (P1 AS BINARY-LONG, BY VALUE P2 AS BINARY-LONG = 9) RETURNING RES AS BINARY-LONG.\n\
+                     ADD P1 P2 GIVING RES.\n\
+                     SHOW SECTION (REFERENCE Q AS BINARY-LONG).\nMOVE 1 TO Q.\n\
+                     NONE SECTION ().\nMOVE 2 TO I3.\n\
+                     OTHER-ONE SECTION.\nMOVE 1 TO Q.\n";
+    let s = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\n{data}\nPROCEDURE DIVISION.\n{procedure}");
+    assert_eq!(issues_of(&s, Dialect::MicroFocus), ["Q is not defined"]);
 }

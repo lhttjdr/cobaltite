@@ -76,6 +76,9 @@ pub struct Settings {
     /// first element are given to the others (HRLHLHPDF90B, and the page FASTINIT in Visual
     /// COBOL 8.0). False for others.
     pub fast_init: bool,
+    /// MS of Micro Focus: the special registers LIN and COL are declared, each `PIC S9(4) COMP`
+    /// (HRLHLHDMSO01U902 in Visual COBOL 8.0). Programs with it are not executed.
+    pub ms: bool,
 }
 
 /// The compilers whose options are known here.
@@ -114,6 +117,8 @@ enum Effect {
     EmptyParts(bool),
     InitializePointers(bool),
     FastInit(bool),
+    /// MS or NOMS: what is declared. Refused when it is on.
+    Ms(bool),
     Currency(Option<char>),
     DbcsForN(bool),
 
@@ -178,6 +183,7 @@ impl Settings {
             allows_empty_parts: false,
             initializes_pointers: true,
             fast_init,
+            ms: false,
         }
     }
 
@@ -253,6 +259,12 @@ impl Settings {
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
             Effect::InitializePointers(does) => self.initializes_pointers = does,
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
+            // Its registers are known, though such programs are not executed.
+            Effect::Ms(true) => {
+                self.ms = true;
+                return Err(refused(&format!("the option {}", s.text), ""));
+            }
+            Effect::Ms(false) => self.ms = false,
             Effect::Currency(sign) => self.currency = sign,
             Effect::DbcsForN(is_dbcs) => self.n_is_dbcs = Some(is_dbcs),
 
@@ -679,6 +691,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOINITPTR", _) if is_plain => Effect::InitializePointers(false),
         ("FASTINIT", _) if is_plain => Effect::FastInit(true),
         ("NOFASTINIT", _) if is_plain => Effect::FastInit(false),
+        ("MS", _) if is_plain => Effect::Ms(true),
+        ("NOMS", _) if is_plain => Effect::Ms(false),
         _ if counts_elsewhere(s) || MF_DEFAULTS.iter().any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }

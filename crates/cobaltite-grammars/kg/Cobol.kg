@@ -3300,11 +3300,25 @@ end
 # name of the paragraph after the header, as in `S SECTION FIRST-ONE DISPLAY A.`: a name there
 # is taken for the paragraph, and only a literal for the segment number.
 def section =
-    ( sectionName SECTION [%except(ISO>=2002) segmentNumber] .
+    ( %only(MF) (sectionName SECTION (%at ('(' | RETURNING)) sectionParameters .)
+    | sectionName SECTION [%except(ISO>=2002) segmentNumber] .
     | %only(MF) (sectionName SECTION [%except(ISO>=2002) (%at integerLiteral) segmentNumber])
     )
     (sentence)*
     (paragraph)*
+end
+
+# [MF] A parameterized section, which PERFORM gives arguments and which can give back a value:
+# the procedure division and GUID-5F718DAC of Visual COBOL 9.0, the first which has them. Its
+# examples leave out AS and the type of parameters, and BY before REFERENCE (GUID-B798A606).
+def sectionParameters = %only(MF)
+    [ '('
+      ( sectionParameter:
+        [[BY] (REFERENCE | VALUE)] dataName [AS typeName ['=' (literal | constant)]]
+      )*
+      ')'
+    ]
+    [ RETURNING dataName [AS typeName] ]
 end
 
 def paragraph =
@@ -3621,10 +3635,19 @@ end
 
 private def managedValue =
     ( creation (%not memberStart)
+    | concatenation
     | argument
     | condition
     )
     [AS typeName]
+end
+
+# [MF managed COBOL] A concatenation expression: the operands, as strings, one after the other;
+# one which is no string is converted (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 of Visual COBOL 8.0,
+# and "文字列の処理： JVM COBOL", GUID-03C3FE69). Literals one after the other, of which all but the
+# first can be constants, as in `"a" & K`, are a literal.
+def concatenation = %only(MF)
+    (identifier | literal) ('&' (identifier | literal))+
 end
 
 def continuationOfStatement =
@@ -4393,6 +4416,7 @@ def displayStatement =
     | [positionSpecification]                                  # [MF - MS COBOL]
       ( %except(IBM ILE TANDEM MF ISO) ERASE                                                  # [MF - MS COBOL]
       | %only(ACU GC MF) OMITTED                                                # [ACUCOBOL-GT]
+      | concatenation                                          # [MF managed COBOL]
       | identifier
       | literal
       )
@@ -5501,6 +5525,9 @@ def performStatement =
         | `end : END-PERFORM 
         )
         
+    | # [MF] A parameterized section: format 4 in GUID-FF194F09 of Visual COBOL 9.0.
+      %only(MF) (procedureName (%at ('(' | RETURNING)) sectionArguments)
+
     | # Perform procedureName
         procedureName [(THROUGH | THRU) procedureName]
         [ times
@@ -5512,6 +5539,13 @@ end
 
 # Refs:
 # MF: http://documentation.microfocus.com/help/index.jsp?topic=%2Fcom.microfocus.eclipse.infocenter.enterprisedeveloper.vs%2FHRLHLHPDFB01.html
+
+# [MF] The arguments of a parameterized section (GUID-7241BE36 of Visual COBOL 9.0), and where its
+# value goes. An example leaves out BY (GUID-B798A606).
+def sectionArguments = %only(MF)
+    [ '(' ( sectionArgument: [[BY] (REFERENCE | VALUE | CONTENT)] argument )* ')' ]
+    [ RETURNING identifier ]
+end
 
 # [MF managed COBOL] For all elements of a collection.
 def varyingThrough = %only(MF)
@@ -5992,6 +6026,7 @@ private def setOther =
       | delegateCombination                  # [MF managed COBOL]
       | %only(MF) 'METHOD' managedExpression           # [MF managed COBOL]
       | anonymousMethod                      # [MF managed COBOL]
+      | concatenation                        # [MF managed COBOL]
       | (%not creationStart) name (%not ('(' | IN | OF | moreArithmeticOp | memberStart))   # Otherwise it has to be an identifier.
       | identifier (%not moreArithmeticOp)
       | integer (%not moreArithmeticOp)
@@ -7854,7 +7889,12 @@ def literalValue =
 end
 
 def concatenatedLiteral = %except(IBM ILE TANDEM ACU ISO<2002)
-    '&' (literalValue | constant)
+    # A name with a subscript, a qualifier or a member is no constant, nor are the
+    # starts of managed expressions.
+    '&'
+    ( literalValue
+    | (%not ('TYPE' | 'NEW' | 'SIZE' | 'TABLE')) constant (%not ('(' | '[' | IN | OF | ':' ++ ':'))
+    )
 end
 
 def value =

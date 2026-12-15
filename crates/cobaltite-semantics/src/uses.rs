@@ -578,7 +578,7 @@ fn is_number(item: &DataItem) -> bool {
 }
 
 /// The nodes of which only the value counts.
-const VALUES: [&str; 9] = [
+const VALUES: [&str; 10] = [
     "subscript",
     "referenceModifier",
     "function",
@@ -588,6 +588,7 @@ const VALUES: [&str; 9] = [
     "condition",
     "subject",
     "object",
+    "concatenation",
 ];
 
 /// How the statement it is in uses a name.

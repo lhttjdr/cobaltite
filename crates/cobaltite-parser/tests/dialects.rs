@@ -862,6 +862,32 @@ fn micro_focus_without_its_own_words() {
     assert_eq!(with("$SET DIALECT\"OSVS\"\n", "", "EXEC SQL UPDATE T SET C = 1 END-EXEC."), [""; 0]);
 }
 
+/// MF"n" reserves the words of Micro Focus up to that level: the table gives JSON the level 19
+/// and DECLARE 21 (HRLHLHARES01U005). Those of the standards stay.
+#[test]
+fn levels_of_micro_focus() {
+    let with = |set: &str, data: &str, statements: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC X(8).\n{data}\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let json = "01 JSON PIC X.";
+    assert_eq!(with("", json, ""), ["JSON"]);
+    assert_eq!(with("$SET MF\"19\"\n", json, ""), ["JSON"]);
+    assert_eq!(with("$SET MF\"18\"\n", json, ""), [""; 0]);
+    assert_eq!(with("$SET MFLEVEL(18)\n", json, ""), [""; 0]);
+    assert_eq!(with("$SET MF\"18\" MF\"22\"\n", json, ""), ["JSON"]);
+    // Of levels after 22 the words are not known.
+    assert_eq!(with("$SET MF\"18\" MF\"23\"\n", json, ""), [""; 0]);
+    assert_eq!(with("$SET MF\"20\"\n", "01 DECLARE PIC X.", ""), [""; 0]);
+    assert_eq!(with("$SET MF\"1\"\n", "01 EVALUATE PIC X.", ""), ["EVALUATE"]);
+    let r = parse(&program("01 B PIC X.", "INITIALIZE B. JSON GENERATE A FROM B.").replace("IDENTIFICATION", "$SET MF\"18\"\nIDENTIFICATION"), "MF");
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert_eq!(texts, ["JSON is no reserved word of Micro Focus with MF\"18\", so it cannot be used as one."]);
+}
+
 /// Names of SPECIAL-NAMES and of the screen section which are reserved words.
 #[test]
 fn reserved_words_as_special_names_and_screen_names() {

@@ -50,7 +50,7 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, entries, in_type: None, provided: None, references, issues, reported };
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, entries, in_type: None, provided: None, locals: HashSet::new(), references, issues, reported };
         r.walk(&unit, Place::default());
         let (references, issues) = (r.references, r.issues);
         let p = &mut model.programs[id];
@@ -91,6 +91,9 @@ struct Resolver<'a> {
     in_type: Option<ItemId>,
     /// What the name we are at could be, beside those which are declared.
     provided: Option<Provided>,
+    /// The parameters and the returned item of the parameterized section we are in, which its
+    /// header declares (GUID-5F718DAC of Visual COBOL 9.0). Their types are not known here.
+    locals: HashSet<String>,
     references: Vec<Reference>,
     issues: Vec<Issue>,
     /// Undefined names are reported once.
@@ -167,7 +170,15 @@ impl Resolver<'_> {
 
                 "section" | "declarativeSection" => {
                     place.section = self.program().procedures.iter().position(|p| Rc::ptr_eq(&p.node, &c));
+                    let header = c.child_named("sectionParameters");
+                    let own = header.iter().flat_map(|h| all_below(h, "dataName")).map(|n| name_of(&n)).collect();
+                    let outer = std::mem::replace(&mut self.locals, own);
+                    self.walk(&c, place);
+                    self.locals = outer;
+                    continue;
                 }
+                // What it declares; the types are not looked at.
+                "sectionParameters" => continue,
                 "dataDescriptionEntry" => {
                     place.item = self.entries.get(&Rc::as_ptr(&c)).copied();
                     let p = self.program();
@@ -270,6 +281,10 @@ impl Resolver<'_> {
             return; // A literal.
         }
         let wanted: Vec<String> = qualifiers.iter().map(|q| name_of(q)).collect();
+        if wanted.is_empty() && self.locals.contains(&name) {
+            self.add(name, wanted, node, Outcome::BuiltIn, false);
+            return;
+        }
         // The function, even if an item has the name, as cobc 3.2 does with -fintrinsics.
         let is_function = wanted.is_empty() && self.rules.provided.is_intrinsic_without_function(&name);
         let mut found = if is_function { Vec::new() } else { self.candidates(&name, &wanted) };
@@ -311,6 +326,7 @@ impl Resolver<'_> {
             || is_function
             || (wanted.is_empty() && functions::is_intrinsic(&name) && self.all_intrinsic())
             || self.is_provided(&name, &wanted)
+            || (wanted.is_empty() && matches!(name.as_str(), "LIN" | "COL") && self.program().settings.ms)
             || if wanted.is_empty() { BUILT_IN.contains(&name.as_str()) } else { COUNTERS.contains(&name.as_str()) };
         let outcome = match found.as_slice() {
             [one] => {
