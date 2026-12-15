@@ -124,6 +124,7 @@ declare ptr @cbl_based(ptr, i64, i32, ptr)
 declare void @cbl_beyond_address(ptr, i32, i64, i64) noreturn
 declare void @cbl_storage_gone(ptr, i32) noreturn
 declare i64 @cbl_moved_address(ptr, i64, i32)
+declare i64 @cbl_moved_address_within(ptr, i64, i32, i32)
 declare i64 @cbl_allocate(ptr, i32, ptr, ptr)
 declare void @cbl_free(ptr, i32, ptr, i64, i1 zeroext, i32)
 declare void @cbl_forget_copy(ptr, ptr, i64)
@@ -1702,7 +1703,14 @@ impl<'a> Gen<'a> {
                 let h = self.evaluate(by);
                 let a = self.place(pointer);
                 let address = self.call("i64", "cbl_get_address", &format!("ptr {}, i64 {}, i1 {}", a.ptr, a.len, is_little(pointer)));
-                let moved = self.call("i64", "cbl_moved_address", &format!("ptr %ctx, i64 {address}, i32 {h}"));
+                // For Micro Focus the pointer has to stay in its record, as in the interpreter.
+                let moved = match self.rules().pointers {
+                    cobaltite_ir::Pointers::MicroFocus => {
+                        let name = self.text(&pointer.name);
+                        self.call("i64", "cbl_moved_address_within", &format!("ptr %ctx, i64 {address}, i32 {h}, i32 {name}"))
+                    }
+                    _ => self.call("i64", "cbl_moved_address", &format!("ptr %ctx, i64 {address}, i32 {h}")),
+                };
                 self.put_address(pointer, &moved);
             }
             Operation::Allocate { size, first, pieces, to } => self.allocate(size, first.as_ref(), pieces, to),
@@ -2811,7 +2819,7 @@ impl<'a> Gen<'a> {
     fn argument(&mut self, a: &cobaltite_ir::Argument) -> (String, String) {
         // For GnuCOBOL what has no address is the same as nothing.
         if let Area::Parameter(n) = a.place.area {
-            if self.rules().has_gnucobol_pointers && a.place.address == 0 {
+            if self.rules().has_gnucobol_pointers() && a.place.address == 0 {
                 let (_, _, present) = self.parameter_if_present(n);
                 let (have, none, join) = (self.label(), self.label(), self.label());
                 self.line(format!("br i1 {present}, label %{have}, label %{none}"));

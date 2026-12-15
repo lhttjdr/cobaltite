@@ -99,7 +99,7 @@ impl Lowerer<'_> {
             },
             _ => return None,
         };
-        Some(Pointer { is_little: self.rules.has_gnucobol_pointers, of_program })
+        Some(Pointer { is_little: self.rules.has_little_pointers(), of_program })
     }
 
     pub fn needs_pointers(&self, node: &Tree) -> Result<()> {
@@ -111,7 +111,7 @@ impl Lowerer<'_> {
     fn pointer(&mut self, name: &str) -> Result<Place> {
         let node = &self.program.node;
         let Some(size) = self.address_size() else { return error(node, "the length of addresses is not known") };
-        let pointer = Pointer { is_little: self.rules.has_gnucobol_pointers, of_program: false };
+        let pointer = Pointer { is_little: self.rules.has_little_pointers(), of_program: false };
         Ok(Place { kind: Rc::new(Kind::Pointer(pointer)), ..self.temporary(name, size) })
     }
 
@@ -135,7 +135,7 @@ impl Lowerer<'_> {
         self.needs_pointers(node)?;
         let place = self.any_place(node)?;
         let wrong = || {
-            let what = if self.rules.has_gnucobol_pointers { "a BASED one or one of the LINKAGE SECTION" } else { "one of the LINKAGE SECTION" };
+            let what = if self.rules.has_gnucobol_pointers() { "a BASED one or one of the LINKAGE SECTION" } else { "one of the LINKAGE SECTION" };
             error(node, format!("the address of {} cannot be set: it has to be a whole record, {what}", place.name))
         };
         let owner = self.owner(&place);
@@ -153,7 +153,7 @@ impl Lowerer<'_> {
         }
         match place.area {
             Area::Based(n) => Ok((self.based[n].pointer.clone(), place)),
-            Area::OuterBased(..) if self.rules.has_gnucobol_pointers => {
+            Area::OuterBased(..) if self.rules.has_gnucobol_pointers() => {
                 error(node, format!("not supported: setting the address of {}, which is in another program, as cobc cannot compile it", place.name))
             }
             Area::OuterBased(up, n) => Ok((self.seen(owner.based[n].pointer.clone(), up), place)),
@@ -175,11 +175,13 @@ impl Lowerer<'_> {
         let place = self.any_place(&item)?;
         let owner = self.owner(&place);
         let Some(id) = place.item else { return error(node, format!("not supported: the address of {}", place.name)) };
-        if !self.rules.has_gnucobol_pointers {
+        if !self.rules.has_gnucobol_pointers() {
             if owner.program.items[id].renames.is_some() {
                 return error(node, format!("{} has level 66, so there is no ADDRESS OF it", place.name));
             }
-            if owner.program.items[owner.program.record_of(id)].section == Section::File {
+            // For Micro Focus an item can be anywhere in the DATA DIVISION (HRLHLHCLANU020).
+            let is_ibm = self.rules.pointers == crate::Pointers::Ibm;
+            if is_ibm && owner.program.items[owner.program.record_of(id)].section == Section::File {
                 return error(node, format!("there is no ADDRESS OF {}, as it is in the FILE SECTION", place.name));
             }
         }
@@ -254,7 +256,7 @@ impl Lowerer<'_> {
     /// SET ... UP BY, or DOWN BY, if the target is a pointer. Gives whether it is.
     pub fn move_pointer(&mut self, target: &Rc<Tree>, value: &Rc<Tree>, down: bool, s: &Rc<Tree>) -> Result<bool> {
         let Some(pointer) = self.pointer_target(target)? else { return Ok(false) };
-        if !self.rules.has_gnucobol_pointers {
+        if !self.rules.moves_pointers_up() {
             return error(s, format!("{} is a pointer, and they cannot go up or down", pointer.name));
         }
         if target.is_node_named("addressOf") || pointer_in(&pointer).is_some_and(|p| p.of_program) {
@@ -271,7 +273,7 @@ impl Lowerer<'_> {
     /// MOVE with pointers, which only GnuCOBOL has. `None` if there is none.
     pub fn move_address(&mut self, from: &Value, to: &[Rc<Tree>], s: &Rc<Tree>) -> Result<Option<()>> {
         let Some(at) = self.as_address(from) else { return Ok(None) };
-        if !self.rules.has_gnucobol_pointers {
+        if !self.rules.has_gnucobol_pointers() {
             return error(s, "a pointer cannot be in a MOVE, only in SET");
         }
         let mut targets = Vec::new();
@@ -286,7 +288,7 @@ impl Lowerer<'_> {
 
     pub fn allocate(&mut self, s: &Rc<Tree>) -> Result<()> {
         self.needs_pointers(s)?;
-        let is_gnucobol = self.rules.has_gnucobol_pointers;
+        let is_gnucobol = self.rules.has_gnucobol_pointers();
         let (mut record, mut size, mut first, mut to) = (None, None, None, Vec::new());
         let (mut initialized, mut last) = (false, String::new());
         for p in parts(s) {
@@ -357,7 +359,7 @@ impl Lowerer<'_> {
         if e.is_float() || has_quotient(&e) {
             return error(node, "not supported: dividing or floating point for the length of ALLOCATE");
         }
-        if wanted > 0 && self.rules.has_gnucobol_pointers {
+        if wanted > 0 && self.rules.has_gnucobol_pointers() {
             return error(node, "not supported: a length with decimals for ALLOCATE, as it is not known what cobc does with it");
         }
         Ok(e)
@@ -365,7 +367,7 @@ impl Lowerer<'_> {
 
     pub fn free(&mut self, s: &Rc<Tree>) -> Result<()> {
         self.needs_pointers(s)?;
-        let is_gnucobol = self.rules.has_gnucobol_pointers;
+        let is_gnucobol = self.rules.has_gnucobol_pointers();
         for p in parts(s) {
             match p {
                 Part::Word(w) if w == "FREE" || is_gnucobol && matches!(w.as_str(), "ADDRESS" | "OF") => {}
@@ -389,7 +391,7 @@ impl Lowerer<'_> {
     /// With INITIALIZED: what a record has in it after ALLOCATE.
     fn allocated(&self, record: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
         let items = &self.program.items;
-        let is_gnucobol = self.rules.has_gnucobol_pointers;
+        let is_gnucobol = self.rules.has_gnucobol_pointers();
         let mut out = Vec::new();
         for i in (0..items.len()).filter(|&i| self.program.record_of(i) == record && items[i].renames.is_none()) {
             let item = &items[i];
@@ -447,7 +449,7 @@ impl Lowerer<'_> {
         if is_of_program(&a).zip(is_of_program(&b)).is_some_and(|(a, b)| a != b) {
             return error(node, "the address of a program cannot be compared with that of data");
         }
-        if !self.rules.has_gnucobol_pointers && !matches!(relation, Relation::Equal | Relation::NotEqual) {
+        if !self.rules.has_gnucobol_pointers() && !matches!(relation, Relation::Equal | Relation::NotEqual) {
             return error(node, "addresses can only be equal or not");
         }
         Ok(Condition::Addresses(a, relation, b))
@@ -456,7 +458,10 @@ impl Lowerer<'_> {
     /// For DISPLAY.
     pub fn displayed_address(&self, at: Address, node: &Rc<Tree>) -> Result<Operand> {
         match at {
-            Address::In(p) if self.rules.has_gnucobol_pointers || pointer_in(&p).is_some_and(|p| !p.of_program) => Ok(Operand::Item(p)),
+            Address::In(p) if self.rules.pointers == crate::Pointers::MicroFocus => {
+                error(node, format!("not supported: DISPLAY of the pointer {}, as the manual of Micro Focus does not tell how it is shown", p.name))
+            }
+            Address::In(p) if self.rules.has_gnucobol_pointers() || pointer_in(&p).is_some_and(|p| !p.of_program) => Ok(Operand::Item(p)),
             Address::In(p) => error(node, format!("{} cannot be displayed, as it has the address of a program", p.name)),
             _ => unsupported(node),
         }

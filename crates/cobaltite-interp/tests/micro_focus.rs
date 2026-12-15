@@ -296,3 +296,38 @@ fn by_value_and_giving() {
     let gives = "01 L PIC S9(9) COMP-5.\n01 R2 PIC S9(9) COMP-5.";
     refused("CALL 'SUB' USING BY VALUE 1", gives, "USING BY VALUE L RETURNING R2", "GOBACK GIVING 1.", "a program with RETURNING in its header cannot give back anything else");
 }
+
+/// The manual: pointers go up and down within a record, are only equal or not, and are left
+/// out by INITIALIZE and MOVE.
+#[test]
+fn pointers() {
+    let source = |procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 R.\n 05 A PIC X(4) VALUE 'abcd'.\n 05 B PIC X(4) VALUE 'efgh'.\n01 P USAGE POINTER.\n01 Q USAGE POINTER.\n\
+             LINKAGE SECTION.\n01 L PIC X(4).\nPROCEDURE DIVISION.\n{procedure}\n"
+        )
+    };
+    let execute = |procedure: &str| {
+        let mut out = Vec::new();
+        match run(&lowered_source(&source(procedure)).unwrap(), &mut out, &mut Vec::new()) {
+            Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+            other => other.map(|_| ()).unwrap(),
+        }
+        String::from_utf8(out).unwrap()
+    };
+    let code = "SET P TO ADDRESS OF R SET P UP BY 4 SET ADDRESS OF L TO P DISPLAY L \
+                SET P DOWN BY 2 SET ADDRESS OF L TO P DISPLAY L \
+                SET Q TO P INITIALIZE P IF P = Q DISPLAY 'SAME' END-IF \
+                SET P UP BY 6 SET P DOWN BY 6 SET P UP BY 7.";
+    assert_eq!(execute(code), "efgh\ncdef\nSAME\nP would point outside the record which it points into");
+    assert_eq!(execute("SET P UP BY 1."), "P would point outside the record which it points into");
+
+    let refused = |procedure: &str, expected: &str| {
+        let errors = lowered_source(&source(procedure)).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("DISPLAY P.", "not supported: DISPLAY of the pointer P, as the manual of Micro Focus does not tell how it is shown");
+    refused("MOVE P TO Q.", "a pointer cannot be in a MOVE, only in SET");
+    refused("IF P < Q DISPLAY 'LESS'.", "addresses can only be equal or not");
+}

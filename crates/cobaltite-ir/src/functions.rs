@@ -641,7 +641,7 @@ impl Lowerer<'_> {
             return Ok(None);
         }
         self.needs("run.pointers", node)?;
-        if self.rules.has_gnucobol_pointers {
+        if self.rules.has_gnucobol_pointers() {
             return error(node, format!("{} cannot be the argument of {function}", upper(node)));
         }
         let Some(size) = self.address_size() else { return error(node, "the length of addresses is not known") };

@@ -1,0 +1,30 @@
+# Old manuals of Micro Focus from the Wayback Machine
+
+The Language References of Net Express, Server Express, Mainframe Express and Object COBOL are no
+longer on the site of Micro Focus, but the Wayback Machine has most of their pages. These scripts
+fetch them into `reference/micro-focus/<edition>/`, which is not in git (see
+[reference/README.md](../../reference/README.md)). Each folder gets a `sources.tsv` with the address
+of every file.
+
+Run from the root of the repository, with `node` and `curl`:
+
+```sh
+sh tools/mf-manuals/jobs.sh
+```
+
+- `book.js <folder> <cdx> <prefix>...` fetches one book: the pages `lr*.htm` or `lh*.htm`, `cyadir.htm` and
+  their pictures, found under the prefixes in `cdx.txt`. It then fetches the pictures which the pages use
+  but the inventory lacks, and lists the pages of the table of contents which are still missing in
+  `$MF_WORK/missing/<folder>.txt` (`$MF_WORK` is `mf-manuals` in the temporary folder by default).
+- `dl.js <list>` fetches the files of a list: time of the capture, address, where it goes. `list-ed21.tsv` is
+  the Language Reference of Enterprise Developer 2.1 (the infocenter of 2013), `list-see60ux.tsv` that of
+  Studio Enterprise Edition 6.0 for UNIX.
+- `cdx.txt` is what the CDX server of the Wayback Machine listed on 2026-12-15 for these books
+  (`http://web.archive.org/cdx/search/cdx?url=<host and prefix>&matchType=prefix&filter=statuscode:200`).
+
+Neither overwrites a file, so a run that was stopped can be started again. The Wayback Machine refuses
+many requests (status 429 or no answer): each file is tried up to 20 times, 90 seconds apart, one at a
+time. A book of 400 pages takes hours.
+
+Not to be had: the CHM files of Visual COBOL 2.0 to 2.3 and Enterprise Developer 2.x to 5.0 are only
+captured cut off at 1 MiB or 5 MiB. Of Visual COBOL 2.x in HTML only `index.html` was captured.

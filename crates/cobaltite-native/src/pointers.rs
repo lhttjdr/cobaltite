@@ -128,7 +128,7 @@ pub extern "C" fn cbl_based_address(ctx: &mut Ctx, program: u32, first: u64, off
     if first != 0 {
         return first + offset;
     }
-    let has_gnucobol_pointers = ctx.rules(program).has_gnucobol_pointers;
+    let has_gnucobol_pointers = ctx.rules(program).has_gnucobol_pointers();
     addresses::without_address(offset as usize, ctx.text(name), has_gnucobol_pointers).unwrap_or_else(|text| ctx.fail(&text))
 }
 
@@ -166,6 +166,17 @@ pub extern "C" fn cbl_moved_address(ctx: &mut Ctx, address: u64, h: u32) -> u64 
     addresses::moved_by(address, by)
 }
 
+/// SET … UP BY or DOWN BY for Micro Focus, where the pointer has to stay in the record which it
+/// points into (HRLHLHPDFC03); `name` is that of the pointer.
+#[no_mangle]
+pub extern "C" fn cbl_moved_address_within(ctx: &mut Ctx, address: u64, h: u32, name: u32) -> u64 {
+    let by = ctx.decimal(h);
+    match ctx.storage.addresses.moved_within(address, by, ctx.text(name)) {
+        Ok(moved) => moved,
+        Err(text) => ctx.fail(&text),
+    }
+}
+
 /// ALLOCATE of as many bytes as the number in `h`: its address, or 0 if there is no room. The
 /// storage, which has only zeros, and how many bytes it has go to `ptr` and `len`.
 #[no_mangle]
@@ -200,7 +211,7 @@ pub unsafe extern "C" fn cbl_allocate(ctx: &mut Ctx, h: u32, ptr: *mut *mut u8, 
 pub unsafe extern "C" fn cbl_free(ctx: &mut Ctx, program: u32, ptr: *mut u8, len: u64, is_little: bool, name: u32) {
     let address = cbl_get_address(ptr, len, is_little);
     let Some((block, kept)) = ctx.storage.addresses.freed(address) else {
-        if ctx.rules(program).has_gnucobol_pointers {
+        if ctx.rules(program).has_gnucobol_pointers() {
             return;
         }
         let text = addresses::not_allocated(ctx.text(name));
@@ -225,7 +236,7 @@ pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *
     let name = crate::programs::name_in(name, len);
     let found = ctx.find_program(caller, &name, is_dynamic).map(|id| (id, ctx.meta.programs[id].parent.is_some()));
     let is_described = found.is_none() && ctx.is_described(caller, &name);
-    let has_gnucobol_pointers = ctx.rules(caller).has_gnucobol_pointers;
+    let has_gnucobol_pointers = ctx.rules(caller).has_gnucobol_pointers();
     match addresses::entry(&name, found, is_described, has_gnucobol_pointers) {
         Ok(None) => 0,
         Ok(Some(callable)) => {
@@ -259,7 +270,7 @@ impl Ctx {
     /// CANCEL in program `caller` of program `id`: its addresses are not good any more, as the
     /// interpreter's `forget_program`.
     pub(crate) fn forget_addresses_of(&mut self, caller: u32, id: usize) {
-        let has_gnucobol_pointers = self.rules(caller).has_gnucobol_pointers;
+        let has_gnucobol_pointers = self.rules(caller).has_gnucobol_pointers();
         self.storage.addresses.cancelled(id, has_gnucobol_pointers);
     }
 }

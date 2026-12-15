@@ -82,6 +82,15 @@ The corpus count above was not measured again after these changes.
 
 - The debug window and the log levels of the Java version did not seem worth adding,
   see [gui-features.md](gui-features.md).
+- `cobaltite parse` prints line numbers from 0.
+- The warning of strict mode about `-INC` shows `-` as its word, not `-INC`.
+- A word which ends in `-`, as `XX-` in `COPY ... PREFIXING XX-`, is one token, and `PREFIXING ZZ-` is not parsed.
+- Syntax of another dialect which starts with a word that the source declares as a name, such as `05 COLUMNS 1`
+  or `SOURCE N + 1` in a report of Micro Focus, is a parse error and not a warning of strict mode, as the
+  names are not tried for such syntax (`Dialect::names`).
+- `ibm_records_for_the_printer` and `ibm_lengths_of_records_read` in `crates/cobaltite-interp/tests/options.rs`
+  put the path of a temporary folder into a program in fixed format; a long path, as in `%TEMP%` on Windows, goes
+  past column 72 and they fail. On EC2 they pass.
 
 ## Running programs in the desktop application
 
@@ -237,9 +246,7 @@ they are used before the items are laid out, as in a `PICTURE` (other expression
 `types.constant-logic`); `COPY ... PREFIXING` and `SUFFIXING`, which
 leave the copybook out; and the
 XML syntax (`ORGANIZATION XML`, `XD`), which needs the preprocessor of Micro Focus. `USAGE EVENT-POINTER`,
-`NCHAR` and `JAPANESE` are parsed, but their sizes are not known. Three statements of OS/VS COBOL are not
-parsed, as their words are not reserved with the default directives (HRLHLHARES01U005: only with `OSVS`,
-`DOSVS` and `VSC2`): `IF ... OTHERWISE`, `CLOSE ... WITH DISP` and `NOTE`. With MFCOMMENT, a line is a
+`NCHAR` and `JAPANESE` are parsed, but their sizes are not known. With MFCOMMENT, a line is a
 comment if column 1 has `*`; the manual says the same of control characters, which is not done, as a tab
 there would make the line a comment.
 
@@ -247,9 +254,38 @@ No manual we have tells of these, which are accepted because programs have them:
 prototype (the copybook which uses it, of 1994, calls it an early release feature that may go away), an `ELSE` or `WHEN OTHER` without statements, a prototype or method with data but without the
 header of its section. `THEN` for `THAN` is accepted, too: message COBCH0676 of Micro Focus is about that. GnuCOBOL refuses it.
 
+The words of OS/VS COBOL, DOS/VS COBOL and VS COBOL II are only reserved with the directives `OSVS`,
+`DOSVS` and `VSC2`, and so is the syntax which needs them (`IbmWords` in
+`crates/cobaltite-grammars/src/dialects.rs`, tests `micro_focus_has_these_with_the_words_of_ibm` and
+`notes_of_os_vs_cobol` in `crates/cobaltite-parser/tests/dialects.rs`). Left out:
+
+- `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` also set `NOMF`, so the words of Micro Focus itself
+  are no longer reserved (HRCDRHCDIRBA, BB, BC). Only the words which they add are known.
+- Only `$SET` in the source counts, from wherever it is; directives given to the compiler otherwise are not
+  known to strict mode. `VSC2(2)` with parentheses is not read (`set_parts` drops what is in them).
+- Other syntax of OS/VS COBOL in the manual of Visual COBOL 8.0, marked `OSVS`, which is not parsed:
+  `= TO`, `> THAN` and `< THAN` (HRLHLHPDF60A), an abbreviated condition with a relation in parentheses,
+  `X (= A OR > B)` (HRLHLHPDF60Q), and no period after the headers of sections, paragraphs and DECLARATIVES
+  (HRLHLHDPF602). Each needs a case in the test above, and the mark `%except(... MF OSVS ...)` as the words
+  in it need (the columns OS, DVS and VS of HRLHLHARES01U005).
+- `FILE-LIMIT`, `TRACK-AREA`, `TRACK-LIMIT`, `ACTUAL KEY` and `TOTALING` are reserved by `OSVS`, but the manual
+  of Micro Focus has no syntax with them, so they are still `%except(MF)` or `%only(GC)`.
+- A name which is a reserved word is only reported for paragraphs, sections, files, indexes and programs
+  (`defined_names`), not for data items: `01 NOTE PIC X` with `$SET OSVS` gets no warning.
+- NOTE in free format only comments up to the period, also as the first sentence of a paragraph, as there is
+  no area A. Its text is split into tokens first, so an apostrophe in it, as in `NOTE DON'T`, starts a literal.
+
+Old manuals of Micro Focus which are not here yet, though the Wayback Machine has them: run
+`sh tools/mf-manuals/jobs.sh` (see its README; it goes on where it stopped). Stopped on 2026-12-15 in Object
+COBOL 4.1, of which 279 files are there. Not fetched at all: Net Express 3.1 (but two pages), 4.0, 5.0, 5.0 WrapPack 3,
+5.1 WrapPack 1 and 6.0; Server Express 1.0, 2.0 (but one page), 2.0.11 SP1, 2.2 SP1, 4.0, 4.0 SP2, 5.0 (but four pages), 5.1 and 6.0;
+Mainframe Express 2.0, 2.5 SP1 and 3.0; Object COBOL 4.1.20 for UNIX and the Object COBOL Developer Suite 4.1.40
+and 4.2; the infocenter of Enterprise Developer 2.1 (`list-ed21.tsv`) and Studio Enterprise Edition 6.0 for UNIX
+(`list-see60ux.tsv`). Then `reference/README.md` needs a line for each new folder.
+
 ## Execute more of COBOL
 
-**Micro Focus comes first.** 8 of the rules for executing programs are not known for Micro Focus, and one
+**Micro Focus comes first.** 7 of the rules for executing programs are not known for Micro Focus, and one
 only in part, see [MF-run](../crates/cobaltite-rules/rules/MF-run.toml). The most important is how `DISPLAY` shows
 `COMP-3` with a sign, and `COMP-X`: nothing was found. That positive numbers of USAGE `DISPLAY` have a `+` at the end
 is only concluded. For these the manuals are not clear either, and programs are refused:

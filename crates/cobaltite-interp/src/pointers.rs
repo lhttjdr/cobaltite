@@ -3,7 +3,7 @@
 
 use std::ops::Range;
 
-use cobaltite_ir::{Address, Area, Expression, Operand, Place};
+use cobaltite_ir::{Address, Area, Expression, Operand, Place, Pointers};
 use cobaltite_runtime::pointer as addresses;
 use cobaltite_runtime::{move_to, Kind};
 
@@ -133,7 +133,7 @@ impl<'a> Machine<'a> {
                 };
                 let (offset, _) = self.within(place, &[])?;
                 match first {
-                    0 => addresses::without_address(offset, &place.name, self.rules().has_gnucobol_pointers).map_err(Problem::Text)?,
+                    0 => addresses::without_address(offset, &place.name, self.rules().has_gnucobol_pointers()).map_err(Problem::Text)?,
                     _ => first + offset as u64,
                 }
             }
@@ -160,7 +160,11 @@ impl<'a> Machine<'a> {
     pub(crate) fn point_by(&mut self, pointer: &Place, by: &Expression) -> Result1<()> {
         let by = self.evaluate(by)?;
         let address = address_in(pointer, &self.memory[self.range(pointer)?]);
-        self.put_address(pointer, addresses::moved_by(address, by))
+        let moved = match self.rules().pointers {
+            Pointers::MicroFocus => self.addresses.borrow().moved_within(address, by, &pointer.name).map_err(Problem::Text)?,
+            _ => addresses::moved_by(address, by),
+        };
+        self.put_address(pointer, moved)
     }
 
     pub(crate) fn allocate(&mut self, size: &Expression, first: Option<&Operand>, pieces: &[(usize, Vec<u8>)], to: &[Place]) -> Result1<()> {
@@ -201,7 +205,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn free(&mut self, pointer: &Place) -> Result1<()> {
         let address = address_in(pointer, &self.memory[self.range(pointer)?]);
         let Some((block, kept)) = self.addresses.get_mut().freed(address) else {
-            if self.rules().has_gnucobol_pointers {
+            if self.rules().has_gnucobol_pointers() {
                 return Ok(());
             }
             return wrong(addresses::not_allocated(&pointer.name));
@@ -219,7 +223,7 @@ impl<'a> Machine<'a> {
         let name = self.name_of_program(name_operand)?;
         let found = self.find(&name, self.is_dynamic(name_operand))?.map(|id| (id, self.programs[id].parent.is_some()));
         let is_described = found.is_none() && self.is_described(&name);
-        let callable = addresses::entry(&name, found, is_described, self.rules().has_gnucobol_pointers).map_err(Problem::Text)?;
+        let callable = addresses::entry(&name, found, is_described, self.rules().has_gnucobol_pointers()).map_err(Problem::Text)?;
         let Some(callable) = callable else { return Ok(0) };
         if let Callable::Program(id) = callable {
             self.called_as(id, name_operand)?;
@@ -242,7 +246,7 @@ impl<'a> Machine<'a> {
 
     /// For GnuCOBOL its address is still good after CANCEL.
     pub(crate) fn forget_program(&mut self, id: usize) {
-        let has_gnucobol_pointers = self.rules().has_gnucobol_pointers;
+        let has_gnucobol_pointers = self.rules().has_gnucobol_pointers();
         self.addresses.get_mut().cancelled(id, has_gnucobol_pointers);
     }
 }

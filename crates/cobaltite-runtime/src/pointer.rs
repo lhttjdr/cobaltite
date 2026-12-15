@@ -193,6 +193,19 @@ pub fn moved_by(address: u64, by: Decimal) -> u64 {
     address.wrapping_add(by as u64)
 }
 
+impl<P> Addresses<P> {
+    /// SET … UP BY and DOWN BY for Micro Focus: what is outside the record which the pointer
+    /// points into cannot be foretold (HRLHLHPDFC03), so it has to stay in it.
+    pub fn moved_within(&self, address: u64, by: Decimal, name: &str) -> Result<u64, String> {
+        let moved = moved_by(address, by);
+        let record = self.pieces.range(..=address).next_back().filter(|(&first, piece)| address - first <= piece.len() as u64);
+        match record.is_some_and(|(&first, piece)| first <= moved && moved - first <= piece.len() as u64) {
+            true => Ok(moved),
+            false => Err(format!("{name} would point outside the record which it points into")),
+        }
+    }
+}
+
 /// Why a pointer cannot have an address.
 pub fn no_more_addresses(name: &str) -> String {
     format!("there are no more addresses for {name}, as each is only used once")
