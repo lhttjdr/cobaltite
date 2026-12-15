@@ -924,7 +924,7 @@ impl<'a> Machine<'a> {
 }
 
 /// `'A'`, or `X'00'` if it cannot be read.
-fn quoted(bytes: &[u8]) -> String {
+pub(crate) fn quoted(bytes: &[u8]) -> String {
     match std::str::from_utf8(bytes) {
         Ok(t) if !t.chars().any(char::is_control) => format!("'{}'", t.replace('\'', "''")),
         _ => format!("X'{}'", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>()),

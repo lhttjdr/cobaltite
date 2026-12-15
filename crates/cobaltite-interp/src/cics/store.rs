@@ -447,7 +447,17 @@ impl Machine<'_> {
         }
         stores.before = stores.now.clone();
         self.ends_unit(rolls_back);
+        self.dli_sync_point(rolls_back)?;
         Ok(self.tells(c, &[])?)
+    }
+
+    /// What a sync point does which EXEC DLI TERM asks for.
+    pub(crate) fn cics_commits(&mut self) {
+        let stores = &mut self.cics.stores;
+        stores.browses.clear();
+        stores.held.clear();
+        stores.before = stores.now.clone();
+        self.ends_unit(false);
     }
 }
 
