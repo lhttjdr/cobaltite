@@ -137,8 +137,7 @@ refused with an error. Still missing, with what is probably needed most first:
   programs for `GC`, `IBM` and `ISO:1985`, 230, 228 and 180 are translated. For `GC` 228 of them
   have the same report; before numbers in groups kept their characters it was 42 (`IBM` 43,
   `ISO:1985` 32, which were not measured again). What is still missing, most first:
-  - `DECLARATIVES` (`USE AFTER ERROR`): 58 programs for `GC` and `IBM`, 32 for `ISO:1985`. With them
-    the ST programs make `procedures.rs` panic ("a unit for each procedure") instead of refusing.
+  - `DECLARATIVES` (`USE AFTER ERROR`): 58 programs for `GC` and `IBM`, 32 for `ISO:1985`; they are refused.
   - For `ISO:1985` files with keys or records of several lengths: Java has the rules
     `files.status`, `files.length-of-record` and `files.rest-of-area` only all as IBM or all as
     GnuCOBOL (`rules.rs`), and the standard mixes them: about 60 programs, and 29 more after them.
@@ -287,12 +286,12 @@ and 4.2; the infocenter of Enterprise Developer 2.1 (`list-ed21.tsv`) and Studio
 
 ## Execute more of COBOL
 
-**Micro Focus comes first.** 7 of the rules for executing programs are not known for Micro Focus, and one
+**Micro Focus comes first.** 6 of the rules for executing programs are not known for Micro Focus, and one
 only in part, see [MF-run](../crates/cobaltite-rules/rules/MF-run.toml). The most important is how `DISPLAY` shows
 `COMP-3` with a sign, and `COMP-X`: nothing was found. That positive numbers of USAGE `DISPLAY` have a `+` at the end
 is only concluded. For these the manuals are not clear either, and programs are refused:
 computing with `COMP-1` and `COMP-2`, exponents which are not integers, and functions such as `SQRT`.
-Two rules need a value which there is not yet: `reports` and `files.same-area`.
+The rule `reports` needs a value which there is not yet.
 What is missing for screens is listed for [Micro Focus](compatibility.md#the-screen-of-micro-focus) and
 [GnuCOBOL](compatibility.md#the-screen-of-gnucobol). The terminal was not tried by hand. For GnuCOBOL, `-std=ibm` and `-std=mf`
 show other things on the screen than cobc by default ([records](../tools/screens/gnucobol-ibm.out)), and are refused.
@@ -313,8 +312,6 @@ in `crates/cobaltite-interp/tests/micro_focus.rs`):
 
 - `CALL ... GIVING ADDRESS OF` and `BY VALUE ... SIZE` are refused. `GIVING ADDRESS OF` is a `SET ADDRESS OF`
   from the system area (804); `SIZE` gives the number of bytes of the `BINARY` item (804, of literal-5).
-- `GOBACK` or `EXIT PROGRAM` with `GIVING` also change `RETURN-CODE` of the called program itself, as the system
-  area is `RETURN-CODE`; Micro Focus keeps them apart. Give `End::Leave` of the IR a value of its own instead.
 - Without `RETURNING` in the called program, `CALL ... GIVING` only checks that the item has the 4 bytes of the
   system area and copies them. The manual wants its type to match what the program gives back; for that the
   `Kind` of the value would have to be kept when the program ends.
@@ -329,9 +326,6 @@ Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` in `crates
   `SET` of each such item. With `FASTINIT`, which `DIALECT"MF"` sets, the first element of a table gives its
   `FILLER` items, pointers and object references to the others; this is not done.
 - `NOINITPTR` is refused; it would leave pointers as they are.
-
-The order of bytes (`run.byte-order`): rule files of one's own which have `return-code = "s9(9)-comp-5"`
-together with `big-endian` still keep `RETURN-CODE` and indexes little-endian; no built-in rules have this.
 
 National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).

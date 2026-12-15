@@ -10,7 +10,6 @@
 # - display-numbers: not for all items, see below.
 # - reports: they are as in COBOL 85, but with empty lines in place of a form feed (NORWHARDPAGE,
 #   HRCDRHCDIR5T). This is neither of the values.
-# - files.same-area: files of any organization share their storage (HRLHLHPDF20A). Neither, too.
 # - files.advancing-names: TAB and FORMFEED are told, but not what C01 to C12 do.
 format = 1
 name = "MF-run"
@@ -161,6 +160,9 @@ lines-of-page = "by-advancing"
 # RECMODE"F": only RECORD VARYING and RECORDING MODE V make a file with records of different
 # lengths (HRCDRHCDIR5H, HRLHLHPDF40J). RECORD CONTAINS n TO m does not.
 record-contains = "fixed"
+# All the storage of the files is shared, and so they cannot be open at the same time; the
+# organization does not matter (HRLHLHPDF20A).
+same-area = "storage"
 
 [run.sort]
 # Files are opened as by OPEN, and 16 in SORT-RETURN ends it (HRLHLHPDFC04).
@@ -217,6 +219,7 @@ tables = "by-sequence"
 "run.files.external-after-cancel" = "manual"
 "run.files.lines-of-page" = "manual"
 "run.files.record-contains" = "manual"
+"run.files.same-area" = "manual"
 "run.sort.missing-files" = "manual"
 "run.sort.records" = "manual"
 "run.sort.file-status" = "manual"

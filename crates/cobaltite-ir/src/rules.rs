@@ -9,7 +9,7 @@ pub use cobaltite_rules::{FirstValue, Precision, RestOfArea, RunRules as Rules};
 pub(crate) fn return_code(rules: &Rules) -> Number {
     let (repr, digits) = match rules.return_code {
         ReturnCode::Binary4 => (Repr::Binary, 4),
-        ReturnCode::Integer9 => (Repr::Integer, 9),
+        ReturnCode::Integer9 => (Repr::Integer { is_little: rules.is_little_endian }, 9),
     };
     Number { repr, ..Number::counter(digits) }
 }
@@ -25,7 +25,7 @@ pub(crate) fn most_digits(rules: &Rules) -> u32 {
 pub(crate) fn index(rules: &Rules) -> Number {
     let repr = match rules.return_code {
         ReturnCode::Binary4 => Repr::Native { is_little: rules.is_little_endian },
-        ReturnCode::Integer9 => Repr::Integer,
+        ReturnCode::Integer9 => Repr::Integer { is_little: rules.is_little_endian },
     };
     Number { repr, ..Number::counter(9) }
 }

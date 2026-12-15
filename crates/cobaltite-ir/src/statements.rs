@@ -119,12 +119,12 @@ impl Lowerer<'_> {
             self.is_declarative = true;
             self.contents(&declaratives, None);
             self.is_declarative = false;
-            self.blocks[self.current].end = End::Leave { or: None };
+            self.blocks[self.current].end = End::Leave { or: None, given: None };
             self.current = entry;
         }
         self.starts_program(division);
         self.contents(division, None);
-        self.blocks[self.current].end = End::Leave { or: None };
+        self.blocks[self.current].end = End::Leave { or: None, given: None };
         self.lower_reports();
     }
 
@@ -308,14 +308,14 @@ impl Lowerer<'_> {
                 _ => unsupported(&s),
             },
             "gobackStatement" if upper(&s) == "GOBACK" => {
-                self.leave(End::Leave { or: None }, &s);
+                self.leave(End::Leave { or: None, given: None }, &s);
                 Ok(())
             }
             "gobackStatement" if !s.has_child("raisingPhrase") => {
                 // In the program which runs first it is STOP RUN with the same phrase
                 // (HRLHLHPDF908), which gives the system area to the system (HRLHLHPDFC06).
-                self.give_back(&only(&s)?, &s)?;
-                self.leave(End::Leave { or: None }, &s);
+                let given = self.give_back(&only(&s)?, &s)?;
+                self.leave(End::Leave { or: None, given: Some(given) }, &s);
                 Ok(())
             }
             _ => unsupported(&s),
@@ -571,7 +571,7 @@ impl Lowerer<'_> {
                 Repr::Packed => n.signed.then_some("COMP-3 with a sign"),
                 Repr::Zoned(SignPlace::First) => n.signed.then_some("numbers with the sign in the first digit"),
                 Repr::Wrapped { is_little: false } => Some("COMP-X"),
-                Repr::Integer if place.name != "RETURN-CODE" => Some("special registers"),
+                Repr::Integer { .. } if place.name != "RETURN-CODE" => Some("special registers"),
                 _ => None,
             },
             _ => None,
@@ -603,7 +603,7 @@ impl Lowerer<'_> {
             Operand::Item(p) if self.rules.shows_native_integers => match &*p.kind {
                 Kind::Number(n) if n.repr == (Repr::Native { is_little: true }) => {
                     let digits = cobaltite_runtime::binary_digits(p.size) as u32;
-                    let n = Number { repr: Repr::Integer, digits, scale: 0, signed: n.signed };
+                    let n = Number { repr: Repr::Integer { is_little: true }, digits, scale: 0, signed: n.signed };
                     Operand::Item(Place { kind: Rc::new(Kind::Number(n)), ..p })
                 }
                 _ => Operand::Item(p),
@@ -1284,9 +1284,10 @@ impl Lowerer<'_> {
     }
 
     /// GIVING or RETURNING of GOBACK or EXIT PROGRAM, for Micro Focus: what is in the system
-    /// area when the program comes back, or ends the run (HRLHLHPDF907). That is RETURN-CODE
-    /// here, which the area otherwise gets, and so it is changed in this program too.
-    fn give_back(&mut self, given: &Rc<Tree>, s: &Tree) -> Result<()> {
+    /// area when the program comes back, or ends the run (HRLHLHPDF907). Without it that is
+    /// the RETURN-CODE of the program, which this does not change. The place it gives is COMP-5
+    /// with the bytes of the area.
+    fn give_back(&mut self, given: &Rc<Tree>, s: &Tree) -> Result<Place> {
         self.needs("run.by-value", given)?;
         if self.rules.by_value != ByValue::SystemArea || self.is_method() {
             return unsupported(s);
@@ -1294,8 +1295,11 @@ impl Lowerer<'_> {
         if self.returning.is_some() {
             return error(given, "a program with RETURNING in its header cannot give back anything else");
         }
-        let area = self.return_code.clone();
-        let (from, to) = match self.value(given)? {
+        let size = self.return_code.size;
+        // COMP-5 of the size of the area, whatever the picture of RETURN-CODE.
+        let digits = if size == 4 { 10 } else { 19 };
+        let area = Place { kind: Rc::new(Kind::Number(self.native(digits))), ..self.temporary("GIVING", size) };
+        let from = match self.value(given)? {
             Value::Operand(Operand::Number(n, _)) if n.scale <= 0 => {
                 let fits = match area.size {
                     4 => i32::try_from(n.value).is_ok(),
@@ -1305,9 +1309,7 @@ impl Lowerer<'_> {
                 if !fits {
                     return error(given, format!("{} does not fit in the {} bytes of the system area", text_of(given), area.size));
                 }
-                // COMP-5 of the size of the area, whatever the picture of RETURN-CODE.
-                let digits = if area.size == 4 { 10 } else { 19 };
-                (Operand::Number(n, digits), Place { kind: Rc::new(Kind::Number(self.native(digits))), ..area })
+                Operand::Number(n, digits)
             }
             Value::Operand(Operand::Item(p)) => {
                 if p.part.is_some() || matches!(&*p.kind, Kind::Pointer(_)) {
@@ -1317,12 +1319,14 @@ impl Lowerer<'_> {
                 if p.size != area.size {
                     return error(given, format!("{} after GIVING has to have the {} bytes of the system area", p.name, area.size));
                 }
-                (Operand::Item(Place { kind: Rc::new(Kind::Text), ..p }), Place { kind: Rc::new(Kind::Text), ..area })
+                let bytes = Place { kind: Rc::new(Kind::Text), ..area.clone() };
+                self.add(Operation::Move { from: Operand::Item(Place { kind: Rc::new(Kind::Text), ..p }), to: vec![bytes] }, s);
+                return Ok(area);
             }
             _ => return unsupported(given),
         };
-        self.add(Operation::Move { from, to: vec![to] }, s);
-        Ok(())
+        self.add(Operation::Move { from, to: vec![area.clone()] }, s);
+        Ok(area)
     }
 
     fn exit(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
@@ -1330,15 +1334,10 @@ impl Lowerer<'_> {
             if !upper(s).starts_with("EXIT PROGRAM ") {
                 return unsupported(s);
             }
-            // A program which was not called goes on, with RETURN-CODE as it was.
-            let code = self.return_code.clone();
-            let bytes = |p: &Place| Place { kind: Rc::new(Kind::Text), ..p.clone() };
-            let saved = bytes(&self.temporary("RETURN-CODE", code.size));
-            self.add(Operation::Move { from: Operand::Item(bytes(&code)), to: vec![saved.clone()] }, s);
-            self.give_back(&only(&phrase)?, s)?;
+            // A program which was not called goes on.
+            let given = self.give_back(&only(&phrase)?, s)?;
             let next = self.block();
-            self.end(End::Leave { or: Some(next) }, s, next);
-            self.add(Operation::Move { from: Operand::Item(saved), to: vec![bytes(&code)] }, s);
+            self.end(End::Leave { or: Some(next), given: Some(given) }, s, next);
             return Ok(());
         }
         let is_section = |p: ProcedureId| self.program.procedures[p].is_section;
@@ -1346,13 +1345,13 @@ impl Lowerer<'_> {
             "EXIT" => return Ok(()),
             "EXIT METHOD" if self.is_method() => {
                 let next = self.block();
-                self.end(End::Leave { or: None }, s, next);
+                self.end(End::Leave { or: None, given: None }, s, next);
                 return Ok(());
             }
             "EXIT PROGRAM" if self.is_method() => return error(s, "a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM"),
             "EXIT PROGRAM" => {
                 let next = self.block();
-                self.end(End::Leave { or: Some(next) }, s, next);
+                self.end(End::Leave { or: Some(next), given: None }, s, next);
                 return Ok(());
             }
             "EXIT PARAGRAPH" => context.procedure.filter(|&p| !is_section(p)).map(|p| self.ends[p]),

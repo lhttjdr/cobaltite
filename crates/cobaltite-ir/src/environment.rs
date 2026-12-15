@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{figurative_bytes, Collation, Decimal, Figurative, Kind, Repr, SignPlace};
+use cobaltite_rules::SameArea;
 use cobaltite_semantics::{Definition, OtherName, Target};
 
 use crate::lower::Lowerer;
@@ -297,7 +298,7 @@ impl Lowerer<'_> {
                 self.needs("run.files.same-area", &clause)?;
             }
             // Work files are in no area which a program could see.
-            if says(&clause, &["SORT", "SORT-MERGE"]) || !for_records && !self.rules.keyed_files_share_area {
+            if says(&clause, &["SORT", "SORT-MERGE"]) || !for_records && self.rules.same_area == SameArea::NoEffect {
                 continue;
             }
             let mut shared = Vec::new();
@@ -308,7 +309,7 @@ impl Lowerer<'_> {
                 if for_records && std::mem::replace(&mut named[f], true) {
                     return error(n, format!("{} is in SAME RECORD AREA twice", files[f].name));
                 }
-                if for_records || is_keyed(f) {
+                if for_records || self.rules.same_area == SameArea::Storage || is_keyed(f) {
                     if self.external_name(f).is_some() {
                         return error(n, format!("{} is EXTERNAL, so it cannot be in SAME AREA", files[f].name));
                     }

@@ -626,6 +626,9 @@ impl<'a> Gen<'a> {
         if self.has_first(i) {
             let _ = writeln!(self.globals, "@first{i} = private unnamed_addr constant {memory}, align 16");
         }
+        if gives(p) {
+            let _ = writeln!(self.globals, "@sa{i} = internal global [{} x i8] zeroinitializer, align 8", p.return_code.size);
+        }
         // Where ALTER can make a GO TO go.
         let mut altered: HashMap<usize, BTreeSet<BlockId>> = HashMap::new();
         for b in &p.blocks {
@@ -2384,12 +2387,18 @@ impl<'a> Gen<'a> {
                 }
             }
             End::Call { program: called, arguments, returning, then, otherwise } => self.call_program(called, arguments, returning.as_ref(), *then, *otherwise),
-            End::Leave { or } => {
+            End::Leave { or, given } => {
                 if let Some(or) = or {
                     let leave = self.label();
                     let or = self.to(*or);
                     self.line(format!("br i1 %main, label %{or}, label %{leave}"));
                     self.start(&leave);
+                }
+                // What is in the system area, for the program which called this one or for @main.
+                if gives(&self.programs[program]) {
+                    let area = given.clone().unwrap_or_else(|| self.programs[program].return_code.clone());
+                    let a = self.place(&area);
+                    self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr @sa{program}, ptr {}, i64 {}, i1 false)", a.ptr, area.size));
                 }
                 if !self.outer_declaratives[program].is_empty() || self.frames {
                     self.line(format!("call void @cbl_frame_leave(ptr %ctx, i32 {program}, i32 %declarative)"));
@@ -2783,11 +2792,9 @@ impl<'a> Gen<'a> {
             self.line(format!("call void @cbl_forget_copy(ptr %ctx, ptr {}, i64 {})", at.ptr, at.len));
         }
         match returning {
-            Some(Returning::Item(to)) if is_area => match self.fixed(id, &callee.return_code) {
-                Some((of, from)) => {
+            Some(Returning::Item(to)) if is_area => match self.system_area(id) {
+                Some(source) => {
                     let a = self.place(to);
-                    let source = self.value();
-                    self.line(format!("{source} = getelementptr i8, ptr @m{of}, i64 {from}"));
                     self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr {source}, i64 {}, i1 false)", a.ptr, callee.return_code.size));
                 }
                 None => self.refuse("a RETURN-CODE which is not at a fixed place"),
@@ -2799,12 +2806,10 @@ impl<'a> Gen<'a> {
             }
             Some(Returning::Nothing) => {}
             // Its RETURN-CODE is that of the program which called it.
-            None => match (self.fixed(id, &callee.return_code), self.fixed(program, &programs[program].return_code)) {
-                (Some((of, from)), Some((to_of, to))) => {
+            None => match (self.system_area(id), self.fixed(program, &programs[program].return_code)) {
+                (Some(source), Some((to_of, to))) => {
                     let at = self.value();
                     self.line(format!("{at} = getelementptr i8, ptr @m{to_of}, i64 {to}"));
-                    let source = self.value();
-                    self.line(format!("{source} = getelementptr i8, ptr @m{of}, i64 {from}"));
                     self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {at}, ptr {source}, i64 {}, i1 false)", callee.return_code.size));
                 }
                 _ => self.refuse("a RETURN-CODE which is not at a fixed place"),
@@ -2812,6 +2817,19 @@ impl<'a> Gen<'a> {
         }
         self.line(format!("call void @cbl_leave(ptr %ctx, i32 {id})"));
         self.line(format!("br label %b{then}"));
+    }
+
+    /// Where the system area of a program is when it came back: `@sa` if GIVING can put
+    /// something there, otherwise its RETURN-CODE. `None` if that is not at a fixed place.
+    fn system_area(&mut self, id: usize) -> Option<String> {
+        let programs = self.programs;
+        if gives(&programs[id]) {
+            return Some(format!("@sa{id}"));
+        }
+        let (of, from) = self.fixed(id, &programs[id].return_code)?;
+        let source = self.value();
+        self.line(format!("{source} = getelementptr i8, ptr @m{of}, i64 {from}"));
+        Some(source)
     }
 
     /// What a program which is called gets for an argument BY REFERENCE: the address of the
@@ -2866,6 +2884,9 @@ impl<'a> Gen<'a> {
         let programs = self.programs;
         let rc = &programs[0].return_code;
         let kind = self.t.kind(&rc.kind);
+        // The first program which ends with GIVING gives that to the system (HRLHLHPDF908); its
+        // bytes are those of RETURN-CODE.
+        let area = if gives(&programs[0]) { "@sa0" } else { "@m0" };
         let meta = postcard::to_allocvec(&self.t.meta).expect("can be written");
         let mut out = String::new();
         let _ = writeln!(out, "; Compiled by cobaltite from COBOL. The runtime is cobaltite-native.\n");
@@ -2889,11 +2910,11 @@ impl<'a> Gen<'a> {
         out.push_str(&self.functions);
         let _ = writeln!(
             out,
-            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n  call void @cbl_memories(ptr %ctx, ptr @memories, ptr {externals}, i64 {})\n{}  %n = call i64 @cbl_parameters(ptr %ctx)\n  %pa = call ptr @cbl_parameter_addresses(ptr %ctx)\n  %pl = call ptr @cbl_parameter_lengths(ptr %ctx)\n  call void @p0(ptr %ctx, ptr %pa, ptr %pl, i64 %n, i1 true, i32 -1)\n  %rc = getelementptr i8, ptr @m0, i64 {}\n  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
+            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n  call void @cbl_memories(ptr %ctx, ptr @memories, ptr {externals}, i64 {})\n{}  %n = call i64 @cbl_parameters(ptr %ctx)\n  %pa = call ptr @cbl_parameter_addresses(ptr %ctx)\n  %pl = call ptr @cbl_parameter_lengths(ptr %ctx)\n  call void @p0(ptr %ctx, ptr %pa, ptr %pl, i64 %n, i1 true, i32 -1)\n  %rc = getelementptr i8, ptr {area}, i64 {}\n  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
             meta.len(),
             self.external_count,
             self.initial_cds(0, true, "%cd"),
-            rc.address,
+            if gives(&programs[0]) { 0 } else { rc.address },
             rc.size
         );
         out
@@ -2908,6 +2929,12 @@ fn mode_number(mode: OpenMode) -> u8 {
         OpenMode::Both => cobaltite_native::BOTH as u8,
         OpenMode::Extend => cobaltite_native::EXTEND as u8,
     }
+}
+
+/// Whether GIVING of GOBACK or EXIT PROGRAM can put something else than RETURN-CODE into the
+/// system area of a program. Then it is kept in `@sa`, wherever the program leaves.
+fn gives(program: &Program) -> bool {
+    program.blocks.iter().any(|b| matches!(b.end, End::Leave { given: Some(_), .. }))
 }
 
 /// Whether a place of `program` is always at the same address, as the areas of files have to be

@@ -289,7 +289,7 @@ impl Lowerer<'_> {
         };
         // That of cobc is displayed with ten digits.
         let number = match self.as_cobc() {
-            true => Number { repr: Repr::Integer, signed: false, ..Number::counter(10) },
+            true => Number { repr: Repr::Integer { is_little: self.rules.is_little_endian }, signed: false, ..Number::counter(10) },
             false => Number { signed: false, ..Number::counter(6) },
         };
         let [line, page] = ["LINE-COUNTER", "PAGE-COUNTER"]

@@ -180,7 +180,7 @@ pub(crate) fn constant(n: Decimal, kind: Type) -> String {
 
 /// A number which can have any value its bytes have room for.
 pub(crate) fn is_native(n: &Number) -> bool {
-    matches!(n.repr, Repr::Native { .. } | Repr::Integer)
+    matches!(n.repr, Repr::Native { .. } | Repr::Integer { .. })
 }
 
 /// The `double` or `float` for a number, if it is not too large.
@@ -206,14 +206,14 @@ pub(crate) fn field_type(n: &Number, size: usize) -> Option<(Type, u128)> {
     }
     // There is one more negative number than positive ones.
     let max = match (n.repr, size) {
-        (Repr::Native { .. } | Repr::Integer, 8) if !n.signed => return None,
-        (Repr::Native { .. } | Repr::Integer, _) => (1u128 << (8 * size as u32 - n.signed as u32)) - !n.signed as u128,
+        (Repr::Native { .. } | Repr::Integer { .. }, 8) if !n.signed => return None,
+        (Repr::Native { .. } | Repr::Integer { .. }, _) => (1u128 << (8 * size as u32 - n.signed as u32)) - !n.signed as u128,
         _ => power(n.digits) - 1,
     };
     let kind = match n.repr {
         _ if n.scale > 0 => Type::Big,
-        Repr::Native { .. } | Repr::Integer if n.signed && size == 4 => Type::Int,
-        Repr::Native { .. } | Repr::Integer if n.signed && size == 8 => Type::Long,
+        Repr::Native { .. } | Repr::Integer { .. } if n.signed && size == 4 => Type::Int,
+        Repr::Native { .. } | Repr::Integer { .. } if n.signed && size == 8 => Type::Long,
         _ => Type::holding(max),
     };
     Some((kind, max))

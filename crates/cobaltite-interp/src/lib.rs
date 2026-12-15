@@ -149,7 +149,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), ways: Default::default(), undefined: Default::default(), forgetting };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), ways: Default::default(), undefined: Default::default(), forgetting };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -265,6 +265,9 @@ struct Machine<'a> {
     /// Control just came back from what was performed, or from a SORT. This leaves an
     /// independent segment as it was.
     is_back: bool,
+    /// What GIVING of GOBACK put into the system area, if the program which runs first
+    /// ended so: then it is what the run gives back, and not RETURN-CODE.
+    given: Option<&'a Place>,
     described: Option<&'a mut Described>,
     /// `None` if the description does not tell the time.
     started: Option<Now>,
@@ -356,7 +359,7 @@ impl<'a> Machine<'a> {
         }
         self.out.flush().and_then(|_| self.errors.flush()).map_err(Failure::Output)?;
         let id = self.current.program;
-        let code = self.number(&self.programs[id].return_code).map_err(|p| p.at(id, &Position::default()))?;
+        let code = self.number(self.given.unwrap_or(&self.programs[id].return_code)).map_err(|p| p.at(id, &Position::default()))?;
         Ok(code.value as i32)
     }
 
@@ -695,18 +698,23 @@ impl<'a> Machine<'a> {
         Ok(range.start..end)
     }
 
-    /// Back to the program which called this one.
-    fn leave(&mut self) -> Result1<Option<BlockId>> {
+    /// Back to the program which called this one. `giving` is what GIVING put into the
+    /// system area, instead of RETURN-CODE.
+    fn leave(&mut self, giving: Option<&'a Place>) -> Result1<Option<BlockId>> {
         if self.current.declarative.is_some() {
             return Err(Problem::Text("the program cannot come back while it executes a GLOBAL declarative for another one".into()));
         }
         if let Some(then) = self.leaves_level()? {
             return Ok(Some(then));
         }
-        let Some(caller) = self.callers.pop() else { return Ok(None) };
+        let Some(caller) = self.callers.pop() else {
+            self.given = giving;
+            return Ok(None);
+        };
         let program = &self.programs[self.current.program];
-        let code = self.range(&program.return_code)?;
-        let from = program.returning.as_ref().unwrap_or(&program.return_code);
+        let area = giving.unwrap_or(&program.return_code);
+        let code = self.range(area)?;
+        let from = program.returning.as_ref().unwrap_or(area);
         let given = self.memory[self.range(from)?].to_vec();
         self.cics.left(self.callers.len());
         let left = std::mem::replace(&mut self.current, caller);
@@ -850,8 +858,8 @@ impl<'a> Machine<'a> {
             End::Cics { ref command, then } => return self.cics(command, then),
             End::Dli { ref command, then } => return self.dli(command, then),
             End::Invoke(ref invoke) => self.invoke(invoke)?,
-            End::Leave { or: Some(or) } if self.callers.len() == self.cics.depth() => or,
-            End::Leave { .. } => return self.leave(),
+            End::Leave { or: Some(or), .. } if self.callers.len() == self.cics.depth() => or,
+            End::Leave { ref given, .. } => return self.leave(given.as_ref()),
             End::Stop => return Ok(None),
         }))
     }
