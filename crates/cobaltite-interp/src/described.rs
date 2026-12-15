@@ -29,8 +29,7 @@ pub struct Described {
     pub(crate) statements: Option<Vec<Statement>>,
     /// How much the program got of what comes from the terminal, and by
     /// RETRIEVE.
-    pub(crate) inputs: usize,
-    pub(crate) retrieves: usize,
+    pub(crate) taken: cobaltite_description::cics::exec::Taken,
     /// How often each of the conditions of CICS happened.
     pub(crate) forced: Vec<usize>,
 
@@ -44,7 +43,7 @@ impl Described {
         let (calls, answers) = (Calls::new(&description), vec![0; description.sql.len()]);
         let forced = vec![0; description.cics.as_ref().map_or(0, |c| c.conditions.len())];
         let dli_forced = vec![0; description.ims.as_ref().map_or(0, |i| i.status.len())];
-        Described { messages: 0, dli_forced, inputs: 0, retrieves: 0, forced, time: Default::default(), accepted: 0, typed: 0, calls, answers, statements: None, description: Rc::new(description) }
+        Described { messages: 0, dli_forced, taken: Default::default(), forced, time: Default::default(), accepted: 0, typed: 0, calls, answers, statements: None, description: Rc::new(description) }
     }
 
     /// Also keeps the SQL statements which are executed.
@@ -72,9 +71,9 @@ impl Described {
         out.extend(cobaltite_description::sql::unused(&self.description, &self.answers));
         if let Some(cics) = &self.description.cics {
             let (inputs, retrieves) = (cics.inputs.iter().flatten(), cics.retrieves.iter().flatten().count());
-            out.extend(inputs.skip(self.inputs).map(|i| format!("the input in line {}", i.line)));
-            if self.retrieves < retrieves {
-                out.push(format!("{} of the {retrieves} entries of cics.retrieve", retrieves - self.retrieves));
+            out.extend(inputs.skip(self.taken.inputs).map(|i| format!("the input in line {}", i.line)));
+            if self.taken.retrieves < retrieves {
+                out.push(format!("{} of the {retrieves} entries of cics.retrieve", retrieves - self.taken.retrieves));
             }
             for (c, _) in cics.conditions.iter().zip(&self.forced).filter(|(_, n)| **n == 0) {
                 out.push(format!("the condition in line {}", c.line));

@@ -13,15 +13,16 @@ use std::io::Write;
 use std::ops::Range;
 
 use cobaltite_ir::{
-    Address, Area, Argument, BlockId, Cics, CicsCommand, CicsValue, Expression, InProgram, Operand, Place, CONDITIONS, EIB, EIB_SIZE,
+    Address, Area, Argument, BlockId, Cics, CicsCommand, CicsValue, Expression, InProgram, Operand, Place, ANY_KEY, CONDITIONS, EIB,
+    EIB_SIZE,
 };
 use cobaltite_runtime::functions::Now;
-use cobaltite_runtime::Decimal;
+use cobaltite_runtime::{Decimal, Kind};
 
 use crate::description::cics::exec::{
-    has, option, quoted, raised, wrong, Done, Executes, State, Stop, Storage, Store, Stores, Target, Times, LONGEST,
+    has, option, quoted, raised, wrong, Done, Executes, State, Stop, Storage, Store, Stores, Taken, Target, Terminal, Times, LONGEST,
 };
-use crate::description::{fits, words, Description, Value};
+use crate::description::{fits, words, Description, ItemName, Retrieve, Value};
 use crate::{External, Frame, Loaded, Machine, Problem, Result1};
 
 
@@ -470,14 +471,6 @@ impl<'a> Machine<'a> {
         Ok(at..at + length)
     }
 
-    /// All of an area.
-    fn area_range(&self, c: &Cics, name: &str) -> Result1<Option<Range<usize>>> {
-        match option(c, name) {
-            Some(CicsValue::Area(a)) => self.range(&a.place).map(Some),
-            _ => Ok(None),
-        }
-    }
-
     // -- programs ------------------------------------------------------------
 
     /// COMMAREA with its length.
@@ -906,5 +899,37 @@ impl<'a> Executes for Machine<'a> {
 
     fn dli_syncs(&mut self, rolls_back: bool) -> Result1<()> {
         self.dli_sync_point(rolls_back)
+    }
+
+    fn is_eib_used(&self, field: &str) -> bool {
+        Machine::is_eib_used(self, field)
+    }
+
+    fn taken(&mut self) -> Option<(&Description, &mut Taken)> {
+        self.described.as_mut().map(|d| (&*d.description, &mut d.taken))
+    }
+
+    fn map_fields(&self, a: &Argument) -> Result1<Vec<String>> {
+        self.fields(a.place.area, &a.place.name, self.range(&a.place)?)
+    }
+
+    fn item_named(&self, name: &ItemName) -> Result1<(usize, usize, Kind)> {
+        let (_, d, range) = self.named(name)?;
+        Ok((range.start, range.len(), (*d.kind).clone()))
+    }
+
+    fn pressed(&mut self, key: &str) {
+        let keys = &self.handling().now.keys;
+        let is_any = key == "CLEAR" || key.starts_with("PA") || key.starts_with("PF");
+        let label = keys.get(key).or_else(|| keys.get(ANY_KEY).filter(|_| is_any)).copied().flatten();
+        self.cics.key = label;
+    }
+
+    fn needs_terminal(&self, c: &Cics) -> Done<()> {
+        Machine::needs_terminal(self, c)
+    }
+
+    fn retrieve_started(&mut self, c: &Cics) -> Done<Option<Retrieve>> {
+        Machine::retrieve_started(self, c)
     }
 }

@@ -9,21 +9,25 @@
 
 mod storage;
 mod store;
+mod terminal;
 mod time;
 
 pub use storage::Storage;
 pub use store::{Store, Stores};
+pub use terminal::Terminal;
 pub use time::{checked, Times};
 
 use std::collections::HashSet;
 use std::io::Write;
+use std::ops::Add;
 
 use cobaltite_runtime::cics::{Command, EibKind, Parts, Value, EIB_FIELDS};
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{Decimal, Kind, Number, Repr};
 
+use crate::cics::Retrieve;
 use crate::executing::Problem;
-use crate::Description;
+use crate::{Description, ItemName};
 
 /// What the commands keep of a task.
 #[derive(Default)]
@@ -31,6 +35,15 @@ pub struct State {
     /// The addresses of that which FREEMAIN gave back.
     pub freed: HashSet<u64>,
     pub stores: store::Stores,
+}
+
+/// How much a run got of the description of the input.
+#[derive(Default)]
+pub struct Taken {
+    /// What came from the terminal.
+    pub inputs: usize,
+    /// By RETRIEVE.
+    pub retrieves: usize,
 }
 
 /// The longest COMMAREA.
@@ -84,7 +97,7 @@ pub type Item<E> = <<E as Executes>::Parts as Parts>::Target;
 pub trait Executes {
     type Parts: Parts;
     /// Where bytes start in the storage of the run.
-    type At: Copy;
+    type At: Copy + Ord + Add<usize, Output = Self::At>;
 
     // -- what it has to give ---------------------------------------------------
 
@@ -126,6 +139,21 @@ pub trait Executes {
     fn syncs_starts(&mut self, rolls_back: bool);
     /// A sync point of DL/I, if the program uses it.
     fn dli_syncs(&mut self, rolls_back: bool) -> Result<(), Problem>;
+    /// Whether any of the programs uses a field of the EIB.
+    fn is_eib_used(&self, field: &str) -> bool;
+    /// How much the program got of the description of the input, which it has.
+    fn taken(&mut self) -> Option<(&Description, &mut Taken)>;
+    /// The fields of a map which have something in them, as `NAME = 'A'`. Those
+    /// with LOW-VALUES are not sent.
+    fn map_fields(&self, a: &Area<Self>) -> Result<Vec<String>, Problem>;
+    /// An item which the description of the input names: where it is, its size and kind.
+    fn item_named(&self, name: &ItemName) -> Result<(Self::At, usize, Kind), Problem>;
+    /// A key was pressed: HANDLE AID can have a label for it.
+    fn pressed(&mut self, key: &str);
+    /// Fails if the task has no terminal.
+    fn needs_terminal(&self, c: &Command<Self::Parts>) -> Done<()>;
+    /// In a task which START started, what it gave.
+    fn retrieve_started(&mut self, c: &Command<Self::Parts>) -> Done<Option<Retrieve>>;
     /// Puts an address into a pointer.
     fn put_pointer(&mut self, t: &Item<Self>, address: u64) -> Result<(), Problem>;
     /// The address which a pointer has.
