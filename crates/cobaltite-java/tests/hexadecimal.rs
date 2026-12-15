@@ -86,6 +86,29 @@ fn functions() {
     ]);
 }
 
+/// The subscript ALL in a function which is computed in floating point: for an item in floating
+/// point, or for a function which always is, also of items in fixed point.
+#[test]
+fn whole_tables() {
+    let data = format!("{DATA}\n01 K.\n 02 KN PIC S9V99 OCCURS 3.\n 02 KK OCCURS 2.\n  03 KM PIC 99 OCCURS 2.\n01 M PIC 9 VALUE 4.\n01 V.\n 02 VD COMP-2 OCCURS 1 TO 4 DEPENDING ON M.");
+    let fill = "MOVE 4 TO M MOVE 1.5E0 TO TF(1) MOVE -2.25E0 TO TF(2) MOVE 1.0E-1 TO TF(3) MOVE 3.5E0 TO TD(2) MOVE -1.0E-1 TO TD(4)
+        MOVE 1.25 TO KN(1) MOVE -3 TO KN(2) MOVE 0.07 TO KN(3) MOVE 1 TO KM(1, 1) MOVE 2 TO KM(1, 2) MOVE 30 TO KM(2, 1) MOVE 4 TO KM(2, 2)
+        MOVE 1.0E0 TO VD(1) MOVE 2.0E0 TO VD(2) MOVE 4.0E0 TO VD(3) MOVE 8.0E0 TO VD(4).";
+    let one = |f: &str| format!("COMPUTE D = FUNCTION {f} COMPUTE A = FUNCTION {f} SHOW. DISPLAY A.\n");
+    let all = [
+        "SUM(TD(ALL))", "SUM(TF(ALL) 1 TD(ALL))", "SUM(TD(ALL) A / C)", "MAX(TF(ALL) A)", "MIN(X TD(ALL))", "RANGE(TF(ALL))", "MEAN(TD(ALL) 1)", "MEAN(KN(ALL))",
+        "MEDIAN(TF(ALL) TD(ALL))", "MEDIAN(KN(ALL) I * 2)", "MIDRANGE(KM(ALL, ALL))", "VARIANCE(TF(ALL))", "STANDARD-DEVIATION(KM(ALL, 2) TD(ALL))",
+        "SUM(VD(ALL))", "MEAN(KN(ALL) Y)", "SUM(KN(ALL) D)", "MAX(KM(2, ALL) F)",
+    ];
+    let mut text: String = all.iter().map(|f| one(f)).collect();
+    text += "COMPUTE I = FUNCTION ORD-MAX(TF(ALL) TD(ALL)) DISPLAY I. COMPUTE I = FUNCTION ORD-MIN(TD(ALL) X) DISPLAY I. COMPUTE I = FUNCTION ORD-MAX(KN(ALL) D) DISPLAY I.
+        COMPUTE A = FUNCTION SUM(TD(ALL)) * 2 + 1 DISPLAY A. MOVE 2 TO M. COMPUTE D = FUNCTION SUM(VD(ALL)) SHOW.
+        IF FUNCTION MAX(TD(ALL)) > 3 DISPLAY 'MORE' END-IF. COMPUTE D = FUNCTION SQRT(FUNCTION MEAN(TD(ALL))) SHOW.";
+    let programs = [format!("{fill} {text}"), format!("{fill} MOVE 0 TO M. COMPUTE D = FUNCTION SUM(VD(ALL)). DISPLAY 'NO'.")];
+    let programs = programs.iter().enumerate().map(|(i, p)| source(&format!("HEXALL{i}"), &data, &format!("{} STOP RUN.", p.replace("SHOW.", SHOW))));
+    check_all("hex-whole-tables", &programs.collect::<Vec<_>>());
+}
+
 #[test]
 fn conditions() {
     let mut text = String::from("MOVE 0.1 TO F D MOVE 2.5 TO D2.\n");
@@ -177,7 +200,6 @@ fn random_and_numval_f() {
 #[test]
 fn what_is_refused() {
     for (statement, expected) in [
-        ("COMPUTE D = FUNCTION SUM(TD(ALL)).", "the subscript ALL"),
         ("COMPUTE D = FUNCTION ABS(A / C) ON SIZE ERROR DISPLAY 'S'.", "a division in fixed point in a FUNCTION"),
         ("COMPUTE A = FUNCTION INTEGER(D) / I ON SIZE ERROR DISPLAY 'S'.", "a division in fixed point with a FUNCTION"),
     ] {

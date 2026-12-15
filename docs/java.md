@@ -65,7 +65,9 @@ interpreter decides what is right, and the tests compare with it.
   `functions.rs`). For IBM each step of a sum has no more digits before the point than the most digits
   (30) leave besides the decimals of the arguments, as in the interpreter. Where a sum or a range can have
   more, `HexFloat.limitedSum` and `HexFloat.limited` throw a `HexFloat.SizeError`, so `ON SIZE ERROR` is in
-  a `try`. Other arguments than items and literals are refused for IBM, as they are computed with its digits.
+  a `try`. For IBM other arguments are computed as anywhere else, with the digits of each step. Where IBM
+  computes the function in floating point, for an item in floating point or for `MEAN` and the like, it is a
+  `HexFloat[]` (`every_hexadecimal`, `all_arguments` in `hexadecimal.rs`).
 - **DISPLAY of a function which gives a number** shows it as GnuCOBOL does, with `Cobol.shownComputed`: the
   digits of a binary number which has room for it, or as many as are needed. `MAX`, `MIN` and `MEDIAN` show the
   argument which they are, also one which the subscript ALL stands for: `shown_arguments` makes a `String[]` of

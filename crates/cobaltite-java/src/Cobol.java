@@ -193,6 +193,106 @@ final class Cobol {
         return new StringBuilder(text).reverse().toString();
     }
 
+    /**
+     * SUBSTITUTE, or SUBSTITUTE-CASE if {@code anyCase}: at each position the first pair is taken which fits, as in
+     * substitute of cobaltite-runtime. Only the letters from a to z have another case.
+     */
+    static String substitute(boolean anyCase, String text, String... pairs) {
+        StringBuilder out = new StringBuilder();
+        int at = 0;
+        while (at < text.length()) {
+            int found = -1;
+            for (int i = 0; i + 1 < pairs.length && found < 0; i += 2) {
+                if (!pairs[i].isEmpty() && fits(text, at, pairs[i], anyCase)) {
+                    found = i;
+                }
+            }
+            if (found < 0) {
+                out.append(text.charAt(at++));
+            } else {
+                out.append(pairs[found + 1]);
+                at += pairs[found].length();
+            }
+        }
+        return out.toString();
+    }
+
+    /** ORD-MAX or ORD-MIN of characters, counted from 1: the first of those which are the same. */
+    static int placeOfText(boolean maximum, String... all) {
+        int best = 0;
+        for (int i = 1; i < all.length; i++) {
+            int order = compare(all[i], all[best]);
+            best = maximum ? (order > 0 ? i : best) : (order < 0 ? i : best);
+        }
+        return best + 1;
+    }
+
+    /** MAX or MIN of characters. */
+    static String extremeText(boolean maximum, String... all) {
+        return all[placeOfText(maximum, all) - 1];
+    }
+
+    /** CHAR: the character at this place, from 1. */
+    static String character(BigDecimal n) {
+        BigDecimal whole = n.setScale(0, RoundingMode.DOWN);
+        if (whole.compareTo(n) != 0 || whole.compareTo(BigDecimal.ONE) < 0 || whole.compareTo(BigDecimal.valueOf(256)) > 0) {
+            throw new IllegalStateException(n.toPlainString() + " is not a valid argument of the function");
+        }
+        return String.valueOf((char) (whole.intValue() - 1));
+    }
+
+    /** HEX-OF */
+    static String hexadecimal(String text) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            out.append(String.format("%02X", (int) text.charAt(i)));
+        }
+        return out.toString();
+    }
+
+    /** BIT-OF */
+    static String bits(String text) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            String bits = Integer.toBinaryString(text.charAt(i));
+            out.append("0".repeat(8 - bits.length())).append(bits);
+        }
+        return out.toString();
+    }
+
+    /** HEX-TO-CHAR with 2 digits for a byte, and BIT-TO-CHAR with 8. */
+    static String ofDigits(String text, int digits) {
+        int radix = digits == 2 ? 16 : 2;
+        StringBuilder out = new StringBuilder();
+        for (int at = 0; at < text.length(); at += digits) {
+            int value = 0;
+            for (int i = at; i < at + digits; i++) {
+                char c = i < text.length() ? text.charAt(i) : ' ';
+                int digit = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'z' ? c - 'a' + 10 : c >= 'A' && c <= 'Z' ? c - 'A' + 10 : radix;
+                if (digit >= radix) {
+                    throw new IllegalStateException("there are no bytes in \"" + text + "\"");
+                }
+                value = value * radix + digit;
+            }
+            out.append((char) value);
+        }
+        return out.toString();
+    }
+
+    private static boolean fits(String text, int at, String old, boolean anyCase) {
+        if (at + old.length() > text.length()) {
+            return false;
+        }
+        for (int i = 0; i < old.length(); i++) {
+            char a = text.charAt(at + i);
+            char b = old.charAt(i);
+            if (a != b && !(anyCase && a < 128 && b < 128 && Character.toLowerCase(a) == Character.toLowerCase(b))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Only the letters from a to z: others can have several bytes, or become longer in Java. */
     static String upperCase(String text) {
         return convert(text, LOWER, UPPER);
@@ -727,6 +827,78 @@ final class Cobol {
             throw new IllegalArgumentException(day + " is not from 1601 to 9999");
         }
         return (int) ChronoUnit.DAYS.between(DAY_ZERO, day);
+    }
+
+    /** An argument which has to be an integer; null if it is so large that it cannot be a date. */
+    private static Long wholeArgument(BigDecimal n) {
+        BigDecimal whole = n.setScale(0, RoundingMode.DOWN);
+        if (whole.compareTo(n) != 0) {
+            throw new IllegalArgumentException(n.toPlainString() + " is not a valid argument of the function");
+        }
+        return whole.abs().compareTo(BigDecimal.TEN.pow(15)) > 0 ? null : whole.longValue();
+    }
+
+    /** TEST-DATE-YYYYMMDD: 1 if the year is wrong, 2 for the month, 3 for the day. */
+    static int dateError(BigDecimal number) {
+        Long date = wholeArgument(number);
+        if (date == null) {
+            return 1;
+        }
+        long year = Math.floorDiv(date, 10000);
+        long month = Math.floorMod(date, 10000) / 100;
+        long day = Math.floorMod(date, 100);
+        if (year < 1601 || year > 9999) {
+            return 1;
+        }
+        if (month < 1 || month > 12) {
+            return 2;
+        }
+        return day >= 1 && day <= java.time.YearMonth.of((int) year, (int) month).lengthOfMonth() ? 0 : 3;
+    }
+
+    /** TEST-DAY-YYYYDDD: 1 if the year is wrong, 2 for the day. */
+    static int dayError(BigDecimal number) {
+        Long day = wholeArgument(number);
+        if (day == null) {
+            return 1;
+        }
+        long year = Math.floorDiv(day, 1000);
+        if (year < 1601 || year > 9999) {
+            return 1;
+        }
+        long n = Math.floorMod(day, 1000);
+        return n >= 1 && n <= java.time.Year.of((int) year).length() ? 0 : 2;
+    }
+
+    /**
+     * YEAR-TO-YYYY ({@code rest} 1), DAY-TO-YYYYDDD (1000) and DATE-TO-YYYYMMDD (10000): the year with its century,
+     * in the 100 years which end so many after the year now, 50 if they are not given.
+     */
+    static int fullYear(long rest, BigDecimal... numbers) {
+        Long number = wholeArgument(numbers[0]);
+        Long later = numbers.length > 1 ? wholeArgument(numbers[1]) : Long.valueOf(50);
+        Long now = numbers.length > 2 ? wholeArgument(numbers[2]) : Long.valueOf(ZonedDateTime.now(clock).getYear());
+        if (number == null || later == null || now == null) {
+            throw new IllegalArgumentException("an argument of the function is not valid");
+        }
+        long year = Math.floorDiv(number, rest);
+        long last = now + later;
+        if (year < 0 || year > 99 || now < 1601 || now > 9999 || last < 1700 || last > 9999) {
+            throw new IllegalArgumentException(numbers[0].toPlainString() + " is not a valid argument of the function");
+        }
+        return (int) ((last - Math.floorMod(last - year, 100)) * rest + Math.floorMod(number, rest));
+    }
+
+    /** SECONDS-PAST-MIDNIGHT, with hundredths. */
+    static BigDecimal secondsPastMidnight() {
+        ZonedDateTime now = ZonedDateTime.now(clock);
+        long hundredths = now.toLocalTime().toSecondOfDay() * 100L + now.getNano() / 10_000_000;
+        return BigDecimal.valueOf(hundredths, 2);
+    }
+
+    /** FRACTION-PART */
+    static BigDecimal fractionPart(BigDecimal n) {
+        return n.subtract(n.setScale(0, RoundingMode.DOWN));
     }
 
     /** The day with this number as YYYYMMDD. */
