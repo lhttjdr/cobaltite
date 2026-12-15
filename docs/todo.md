@@ -51,14 +51,14 @@ The rules are in [typedef.md](typedef.md). Still open:
 
 ## Data of GnuCOBOL's test suite
 
-`cobaltite check --dialect GC` reports some things in 19 of the 1255 programs of the
-test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
+`cobaltite check --dialect GC` reports some things in 16 of the 1255 programs of the
+test suite of GnuCOBOL 3.2 which cobc compiles (counted on 2026-12-15, at 773f92a). How to repeat it is in
 [corpus.md](corpus.md). What is left:
 
 - `@OPTIONS` of Fujitsu, with `-std=default`.
-- A dozen programs have a `CONTROL DIVISION` of GCOS. Others which are not parsed have
-  the `COBOLX` format, the graphical controls of ACUCOBOL, superfluous or missing
-  periods, and the first test of `XML GENERATE` in `run_ml.at`, which was not looked into.
+- 10 programs have a `CONTROL DIVISION` of GCOS. Others which are not parsed have
+  the `COBOLX` format, the graphical controls of ACUCOBOL, and superfluous or missing
+  periods, commas and semicolons (`syn_misc.at`: "redundant periods", "optional dots", "whitespace handling").
 - `-freserved="XX*=BYTE-LENGTH"`: an alias with `*` only counts where its target is a
   keyword. That is not modelled; `compare_cobc` leaves such an alias out, and its test
   passes anyway.
@@ -66,7 +66,6 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
 Reserved words of GnuCOBOL, still open: `REMOVE` is refused, as cobc 3.2 crashes with it;
 `-freserved-words` with a file of one's own is refused. A second directive on the line of one
 is refused, as cobc does, but not where it is in a branch of `>>IF` which is not compiled.
-The corpus count above was not measured again after these changes.
 
 ## Calls
 
