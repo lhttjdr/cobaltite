@@ -151,9 +151,6 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     }
     let lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
     for (program, lowered) in programs.iter().zip(&lowered) {
-        if !lowered.externals.is_empty() {
-            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: EXTERNAL data").err());
-        }
         let is_wide = |u: &cobaltite_semantics::Usage| matches!(u, cobaltite_semantics::Usage::National | cobaltite_semantics::Usage::Display1);
         for i in program.items.iter().filter(|i| is_wide(&i.usage)) {
             let text = format!("not supported in Java: {}, which has national or DBCS characters", i.name.as_deref().unwrap_or("FILLER"));
@@ -177,12 +174,6 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
                 Some(_) => "this USE",
             };
             errors.extend(syntax::error::<()>(&d, format!("not supported in Java: {what}")).err());
-        }
-        for f in &lowered.files {
-            if f.declaratives.iter().any(|d| d.outer > 0) {
-                let text = format!("not supported in Java: the GLOBAL declarative of a program around this one, for {}", f.name);
-                errors.extend(syntax::error::<()>(&program.node, text).err());
-            }
         }
         if lowered.blocks.iter().any(|b| matches!(b.end, ir::End::Debug { .. })) {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: USE FOR DEBUGGING").err());

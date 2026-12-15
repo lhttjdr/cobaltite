@@ -140,12 +140,18 @@ impl Translator<'_> {
                     size = size.max(l.record.size);
                 }
                 self.add_area(first.expect("a file with records"), all, size);
-            } else if records.len() > 1 || is_shared || records.iter().any(is_shorter) || (tracks && !records.is_empty()) || !with_numbers.is_empty() {
+            } else if records.len() > 1 || is_shared || records.iter().any(is_shorter) || (tracks && !records.is_empty()) || !with_numbers.is_empty() || (file.external.is_some() && !records.is_empty()) {
                 self.add_area(f.records[0], records, file.record.size);
             }
             let mut numbers = HashSet::new();
             with_numbers.into_iter().for_each(|r| self.zoned_below(r, &mut numbers));
             self.fields.areas.tested.extend(numbers);
+        }
+        // EXTERNAL records are the same storage in all programs.
+        let mut externals: Vec<ItemId> = self.fields.externals.keys().copied().filter(|r| !is_record_of_file(p, *r)).collect();
+        externals.sort_unstable();
+        for first in externals {
+            self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![first]));
         }
         for (&first, members) in in_use {
             // Who calls the program knows only the first one.
@@ -395,10 +401,30 @@ impl Translator<'_> {
         Ok(())
     }
 
+    /// The EXTERNAL record which an area is, if it is one: of the data, or of
+    /// an EXTERNAL file.
+    fn external_of(&self, first: ItemId) -> Option<&cobaltite_ir::External> {
+        let ir = self.ir;
+        if let Some(&n) = self.fields.externals.get(&first) {
+            return Some(&ir.externals[n]);
+        }
+        let (_, file) = self.program.files.iter().zip(&ir.files).find(|(f, _)| f.records.contains(&first))?;
+        let name = cobaltite_ir::externals::external_name(file)?;
+        ir.externals.iter().find(|e| e.of_file && e.name == name)
+    }
+
     /// The field for an area.
     fn declare_area(&mut self, id: usize, indent: &str, access: &str) -> Result<String> {
         let area = &self.fields.areas.all[id];
         let (first, size, name) = (area.first, area.size, area.name.clone());
+        if let Some(e) = self.external_of(first) {
+            let has_case = e.of_file && self.ir.rules.external_files_have_case;
+            let key = if has_case { e.name.clone() } else { e.name.to_ascii_uppercase() };
+            let key = if e.of_file { format!("FD {key}") } else { key };
+            let (shorter, program) = (self.ir.rules.externals_can_be_shorter, quoted(self.ir.name.as_bytes()));
+            let (record, key) = (quoted(e.name.as_bytes()), quoted(key.as_bytes()));
+            return Ok(format!("{indent}{access}final Cobol.Area {name} = Cobol.external({record}, {key}, {}, {program}, {shorter});", e.size));
+        }
         let record = self.fields.chain(self.program, area.members[0])[0];
         let places = self.places_of(first, self.fields.base_of(record));
         let end = self.program.items[first].layout.map_or(0, |l| (l.size * l.occurrences) as usize);
@@ -711,4 +737,9 @@ mod tests {
         assert_eq!(characters(&b"AB  01CD  ".repeat(4)), "\"AB  01CD  \".repeat(3) + \"AB  01CD\"");
         assert_eq!(characters(&[b"X".as_slice(), &[b'0'; 30], b"Y"].concat()), "\"X\" + \"0\".repeat(30) + \"Y\"");
     }
+}
+
+/// Whether an item is one of the records of a file.
+fn is_record_of_file(p: &Program, item: ItemId) -> bool {
+    p.files.iter().any(|f| f.records.contains(&item))
 }

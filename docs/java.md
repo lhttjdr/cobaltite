@@ -147,11 +147,17 @@ interpreter decides what is right, and the tests compare with it.
   top, bottom)`, and keeps the page and `LINAGE-COUNTER` (`f.linageCounter()`) itself, as `write_on_page` of the
   runtime does. `WRITE` with `END-OF-PAGE` asks `f.isAtEndOfPage()` after it, and `NOT END-OF-PAGE` comes after
   a `WRITE` without an error which did not reach it.
+- **`EXTERNAL`** records are areas whose storage `Cobol.external(record, name, size, program, canBeShorter)` gives:
+  the first program makes it, with bytes 0, and the others get the same, as long as the size allows it. An
+  `EXTERNAL` file is one `CobolFile`, which `CobolFile.external(name, () -> ...)` makes for the first program;
+  each program still sets its own `FILE STATUS` and has its own declaratives.
 - **Declaratives** for errors of files are fields of the class `CobolFile.Declarative`, which perform their section.
   A statement tells the file which ones the program has for it, `f.declaring(errors).openInput()`, and
   `f.declare()` performs the one which is needed then, the first one for the mode in which the file was opened.
   If it does, the rest of the statement is left out: `if (!f.declare()) { ... }`. `unexpected()` says
   that the end of the file or an invalid key is an error, as the statement has no phrase for it.
+  A `USE GLOBAL` one of a program around the one of the file is the field of that program's class, which is
+  around the class of this one: `Outer.this.errUse`.
 - **A file whose name is in an item** is told the name each time before it is opened: `f.named(path).openInput()`.
 - **OPTIONAL files** are told so (`optional()`). One which is not there has no records for input, and is made
   for the rest, as in the interpreter; the status of `OPEN` is "05" then, for `OUTPUT` only for lines of

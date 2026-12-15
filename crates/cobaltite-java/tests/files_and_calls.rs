@@ -194,6 +194,37 @@ fn declaratives() {
     check_groups("declaratives", &groups, &[("in.txt", b"ONE\nTWO\nTHREE\n")]);
 }
 
+/// GLOBAL declaratives of programs around the one of the file, one and two
+/// programs further out.
+#[test]
+fn global_declaratives() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. OUTERG.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT F ASSIGN TO '@/none.txt' ORGANIZATION LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F IS GLOBAL.\n01 R PIC X(13).\n\
+        WORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 0 GLOBAL.\nPROCEDURE DIVISION.\nDECLARATIVES.\n\
+        ERR SECTION. USE GLOBAL AFTER STANDARD ERROR PROCEDURE ON INPUT.\nE1. ADD 1 TO N. DISPLAY 'GLOBAL ' N.\nEND DECLARATIVES.\n\
+        M SECTION.\nM1. CALL 'INNERG'. DISPLAY 'BACK ' N. OPEN INPUT F. DISPLAY 'OUTER ' N. STOP RUN.\n\
+        IDENTIFICATION DIVISION.\nPROGRAM-ID. INNERG.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT G ASSIGN TO '@/none2.txt' ORGANIZATION LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD G.\n01 Q PIC X(5).\n\
+        PROCEDURE DIVISION.\nOPEN INPUT G. DISPLAY 'INNER ' N. CALL 'DEEPER'. GOBACK.\n\
+        IDENTIFICATION DIVISION.\nPROGRAM-ID. DEEPER.\nPROCEDURE DIVISION.\nOPEN INPUT F. DISPLAY 'DEEPER ' N. GOBACK.\n\
+        END PROGRAM DEEPER.\nEND PROGRAM INNERG.\nEND PROGRAM OUTERG.\n";
+    check_groups("global-declaratives", &[vec![program.to_string()]], &[]);
+}
+
+/// EXTERNAL data and files, which two programs share: the data described in
+/// another way, the file with its record.
+#[test]
+fn externals() {
+    let select = |status: &str| format!("SELECT E ASSIGN TO '@/ext.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS {status}.");
+    let fd = "FD E IS EXTERNAL.\n01 ER PIC X(6).";
+    let main = with_files("EXTM", &select("S"), fd, "01 X IS EXTERNAL.\n 05 XA PIC X(3).\n 05 XN PIC 9(3).\n01 S PIC XX.",
+        "MOVE 'abc' TO XA. MOVE 12 TO XN. OPEN OUTPUT E. MOVE 'first' TO ER. WRITE ER. CALL 'EXTS'.
+        DISPLAY XA ' ' XN ' ' S ' ' ER. WRITE ER FROM 'third'. CLOSE E. DISPLAY S. STOP RUN.");
+    let sub = with_files("EXTS", &select("T"), fd, "01 X IS EXTERNAL.\n 05 XW PIC X(6).\n01 T PIC XX VALUE 'no'.",
+        "DISPLAY XW ' ' T. MOVE 'zyx999' TO XW. DISPLAY ER. WRITE ER FROM 'second'. DISPLAY T. GOBACK.");
+    check_groups("externals", &[vec![main, sub]], &[]);
+}
+
 /// What is after the literal of a VALUE clause.
 fn strip_value(text: &str) -> &str {
     if text.starts_with(" '") || text.starts_with(' ') && text[1..].starts_with(|c: char| c == '-' || c.is_ascii_digit()) {

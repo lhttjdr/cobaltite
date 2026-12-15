@@ -40,6 +40,15 @@ class CobolFile {
 
     static final Set<CobolFile> OPEN = new LinkedHashSet<>();
 
+    /** EXTERNAL files, by their names. */
+    private static final java.util.Map<String, CobolFile> EXTERNALS = new java.util.HashMap<>();
+
+    /** An EXTERNAL file, which all programs with one of this name share: the first one makes it. */
+    @SuppressWarnings("unchecked")
+    static <F extends CobolFile> F external(String name, java.util.function.Supplier<F> made) {
+        return (F) EXTERNALS.computeIfAbsent(name, n -> made.get());
+    }
+
     private final Kind kind;
     private final String name;
     private String assigned;
