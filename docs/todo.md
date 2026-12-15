@@ -86,9 +86,11 @@ The corpus count above was not measured again after these changes.
   Koopa does), which can be lines before the text which could not be parsed: for a program in free format whose
   statements start on line 9, it said 8:6, the period after the name of the paragraph. (The line numbers
   are not from 0, as was thought.)
-- Syntax of another dialect which starts with a word that the source declares as a name, such as `05 COLUMNS 1`
-  or `SOURCE N + 1` in a report of Micro Focus, is a parse error and not a warning of strict mode, as the
-  names are not tried for such syntax (`Dialect::names`).
+- An entry such as `05 COLUMNS 1 PIC X` in a report of Micro Focus is a parse error, not a warning of strict
+  mode: the entry itself declares COLUMNS, which Micro Focus does not reserve, as a name (`declared` looks after
+  the level number), and so the column clause of other dialects is not tried for it (`Dialect::names`). Micro
+  Focus too would take COLUMNS as the name here, and then not have the `1`; whether strict mode should say
+  more than that needs a rule of its own, for what counts as declared when only syntax of other dialects follows.
 
 ## Running programs in the desktop application
 

@@ -350,7 +350,8 @@ pub struct Grammars {
 pub(crate) struct Collect<'a> {
     /// What is in these nodes does not count.
     pub without: Option<&'a dyn Fn(P) -> bool>,
-    /// Also those which are only compared as text, and are no keywords.
+    /// Also those which are only compared as text, and are no keywords. Only words of their own,
+    /// though: not what only starts a token, as the `N` of `N"text"` (`'N' ++ str`).
     pub literals: bool,
 }
 
@@ -550,8 +551,11 @@ impl Grammars {
             }
             Future { body } => self.add_all_leading_keywords(body.get(), kws, seen, what),
             Sequence(ps) => {
-                for &q in ps {
-                    self.add_all_leading_keywords(q, kws, seen, what);
+                for (i, &q) in ps.iter().enumerate() {
+                    let glued = what.literals && self.is_one_token(q) && ps.get(i + 1).is_some_and(|&r| matches!(self.nodes[r], WithOption(Opt::NoSkip, _)));
+                    if !glued {
+                        self.add_all_leading_keywords(q, kws, seen, what);
+                    }
                     if !self.can_match_empty_inputs(q) {
                         break;
                     }
@@ -593,6 +597,15 @@ impl Grammars {
             }
             Not(_) | At(_) | SkipTo(_) | Tree { .. } | Fail | Any { .. } | Eof { .. }
             | Tagged { .. } | Ranged { .. } | Native { .. } => {}
+        }
+    }
+
+    /// Whether this matches a single token, if anything.
+    fn is_one_token(&self, p: P) -> bool {
+        match &self.nodes[p] {
+            Node::Keyword { .. } | Node::Literal { .. } | Node::Token { .. } => true,
+            Node::Choice { alts, .. } => alts.iter().all(|&q| self.is_one_token(q)),
+            _ => false,
         }
     }
 

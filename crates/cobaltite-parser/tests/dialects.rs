@@ -271,6 +271,21 @@ fn words_which_are_names_elsewhere() {
     assert_eq!(not, [""; 0]);
 }
 
+/// A name which is also how some literals start, as N of N"text", does not keep syntax of
+/// other dialects from starting with it.
+#[test]
+fn names_like_the_start_of_a_literal() {
+    for word in ["N", "X", "Z", "G", "NC"] {
+        let source = format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO 'F'.\nDATA DIVISION. FILE SECTION.\nFD F REPORT R.\nWORKING-STORAGE SECTION.\n\
+             01 {word} PIC 99.\nREPORT SECTION.\nRD R.\n01 D TYPE DETAIL LINE PLUS 1.\n\
+             05 COLUMN 1 PIC 99 SOURCE {word} + 1.\nPROCEDURE DIVISION.\nMAIN.\nGENERATE D.\n"
+        );
+        assert_eq!(objections(&source, "MF"), [word], "{word}");
+    }
+}
+
 /// Checked with cobc 3.2, see the example compare_cobc of cobaltite-semantics.
 #[test]
 fn usages_and_types() {
