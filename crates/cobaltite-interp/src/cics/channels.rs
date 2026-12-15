@@ -35,11 +35,17 @@ struct Channel {
     containers: BTreeMap<String, Container>,
 }
 
-struct Container {
+pub(super) struct Container {
     data: Vec<u8>,
     is_char: bool,
     /// The address of the copy which GET CONTAINER SET gave last.
     copy: Option<u64>,
+}
+
+/// A copy of a channel, which START passes to the task it starts.
+pub(super) struct Passed {
+    name: String,
+    containers: BTreeMap<String, Container>,
 }
 
 /// Whether a name of a channel or container has only what it can have. Those of PUT
@@ -123,6 +129,25 @@ impl Machine<'_> {
             let channel = self.cics.channels.all.remove(&id).expect("it is there");
             channel.containers.into_values().for_each(|c| self.forget_copy(c.copy));
         }
+    }
+
+    /// A copy of the channel as it is now.
+    pub(super) fn pass(&self, id: u64) -> Passed {
+        let channel = &self.cics.channels.all[&id];
+        let copy = |c: &Container| Container { data: c.data.clone(), is_char: c.is_char, copy: None };
+        Passed { name: channel.name.clone(), containers: channel.containers.iter().map(|(n, c)| (n.clone(), copy(c))).collect() }
+    }
+
+    /// All channels of the task are gone, and the next one starts with this one.
+    pub(super) fn new_channels(&mut self, passed: Option<Passed>) -> Option<u64> {
+        let channels = &mut self.cics.channels;
+        channels.all.clear();
+        let Passed { name, containers } = passed?;
+        let id = channels.next;
+        channels.next += 1;
+        // That of the first link level, which is gone with it.
+        channels.all.insert(id, Channel { name, owner: Some(0), containers });
+        Some(id)
     }
 
     /// The lines which tell what a channel has, for RETURN and START.

@@ -11,6 +11,7 @@ use crate::{Machine, Problem, Result1};
 
 impl Machine<'_> {
     pub(super) fn sends(&mut self, c: &Cics) -> Done<()> {
+        self.needs_terminal(c)?;
         let lines = match option(c, "FROM") {
             Some(CicsValue::Area(a)) if c.command == CicsCommand::SendMap => {
                 self.fields(a.place.area, &a.place.name, self.range(&a.place)?)?
@@ -86,6 +87,7 @@ impl Machine<'_> {
     }
 
     pub(super) fn receives(&mut self, c: &Cics) -> Done<()> {
+        self.needs_terminal(c)?;
         let input = self.input(c)?;
         let (key, byte) = input.key;
         self.eib_text("EIBAID", &[byte]);
@@ -159,13 +161,21 @@ impl Machine<'_> {
 
     // -- other tasks ---------------------------------------------------------
 
+    /// In a task which START started, what it gave. Else what the description of
+    /// the input has.
     pub(super) fn retrieves(&mut self, c: &Cics) -> Done<()> {
-        let Some(d) = &mut self.described else { return wrong("there is no description of the input") };
-        let Some(all) = d.description.cics.as_ref().and_then(|c| c.retrieves.as_ref()) else {
-            return wrong(format!("there is no `cics.retrieve` in the description of the input, it can be []: {}", c.text));
+        let r = match self.retrieve_started(c)? {
+            Some(r) => r,
+            None => {
+                let Some(d) = &mut self.described else { return wrong("there is no description of the input") };
+                let Some(all) = d.description.cics.as_ref().and_then(|c| c.retrieves.as_ref()) else {
+                    return wrong(format!("there is no `cics.retrieve` in the description of the input, it can be []: {}", c.text));
+                };
+                let Some(r) = all.get(d.retrieves).cloned() else { return raised("ENDDATA", 0) };
+                d.retrieves += 1;
+                r
+            }
         };
-        let Some(r) = all.get(d.retrieves).cloned() else { return raised("ENDDATA", 0) };
-        d.retrieves += 1;
         let texts = [("RTRANSID", &r.transaction, 4), ("RTERMID", &r.terminal, 4), ("QUEUE", &r.queue, 8)];
         if texts.iter().any(|(name, text, _)| has(c, name) && text.is_none()) || (has(c, "INTO") && r.data.is_none()) {
             return raised("ENVDEFERR", 0);
@@ -179,9 +189,10 @@ impl Machine<'_> {
         }
     }
 
-    /// The other task is not executed.
+    /// The task comes after this one, if its program is one of those which are
+    /// executed.
     pub(super) fn starts(&mut self, c: &Cics) -> Done<()> {
-        self.seconds(c, if has(c, "TIME") { "TIME" } else { "INTERVAL" })?;
+        let seconds = self.seconds(c, if has(c, "TIME") { "TIME" } else { "INTERVAL" })?;
         match self.name_in(c, "REQID")? {
             Some(name) => self.eib_text("EIBREQID", name.as_bytes()),
             None if self.is_eib_used("EIBREQID") => {
@@ -192,7 +203,8 @@ impl Machine<'_> {
         // The task gets a copy of its containers as they are now.
         let channel = self.channel_for(c, "CHANNEL", false)?;
         let lines = self.told_containers(channel);
-        Ok(self.tells(c, &lines)?)
+        self.tells(c, &lines)?;
+        self.schedule(c, seconds, channel)
     }
 
     pub(super) fn assigns(&mut self, c: &Cics) -> Done<()> {
@@ -204,6 +216,7 @@ impl Machine<'_> {
                 ("PROGRAM", Some(l)) => Some((self.program_of(l), 8)),
                 ("INVOKINGPROG", Some(l)) => Some((self.cics.levels[l].invoked_by.clone(), 8)),
                 ("RETURNPROG", Some(l)) => Some((l.checked_sub(1).map_or(String::new(), |l| self.program_of(l)), 8)),
+                ("STARTCODE", _) if self.is_started() => self.start_code(c)?.map(|code| (code.to_string(), 2)),
                 ("CHANNEL", _) => Some((self.current_channel().map_or(String::new(), |id| self.channel_name(id).to_string()), 16)),
                 _ => None,
             };

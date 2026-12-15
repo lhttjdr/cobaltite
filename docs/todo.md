@@ -351,8 +351,10 @@ API reference only says that CICS works out the RBA of a new record, which depen
 not whether `REWRITE` can change the length of a record. With `RRN`, `WRITE` to a number which has a record is refused,
 as the API reference only has `DUPREC` for a key which is there, and so are `GENERIC` and `KEYLENGTH`, for which it has
 no condition.
-A task which `START` starts is not executed, nor can the first program of the task be given a channel. `COMMAREA`
-with `CHANNEL` is refused, as the API reference does not say what the program gets then, and so is `GET CONTAINER` with
+The first program of the task cannot be given a channel. Of a task which `START` starts, `TIME` and `AT` before now are
+refused, as the API reference does not say clearly when it starts then, and so are `RETRIEVE` and `ASSIGN STARTCODE` after
+`START CHANNEL`, for which it does not say what they give. Such a task cannot use `SEND` and `RECEIVE` without `TERMID`, nor
+`EIBTASKN`, `EIBAID` and `EIBCPOSN`, which only CICS knows. `COMMAREA` with `CHANNEL` is refused, as the API reference does not say what the program gets then, and so is `GET CONTAINER` with
 `BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
 
 Of [object-oriented COBOL](compatibility.md#object-oriented-cobol-of-ibm), only classes written in COBOL are executed, for IBM. A Java class, `NEW` with `USING` and

@@ -254,7 +254,7 @@ pub fn cmd_run(o: &Options) -> ExitCode {
 fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     let mut described = match o.inputs.as_slice() {
         [] => None,
-        [one] => Some(Described::new(description(one)?)),
+        [one] => Some(Described::new(with_transactions(o, description(one)?)?)),
         _ => {
             eprintln!("run takes only one --input.");
             return Err(ExitCode::from(2));
@@ -315,4 +315,23 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     described.iter().for_each(report_unused);
     report_left(local.as_ref());
     Ok(result.map_or(ExitCode::from(3), |code| ExitCode::from(code as u8)))
+}
+
+/// The description, with the programs of the transactions of `cobaltite.toml` and of
+/// `--transaction` which it does not have itself.
+fn with_transactions(o: &Options, mut d: Description) -> Result<Description, ExitCode> {
+    let Some(cics) = d.cics.as_mut() else { return Ok(d) };
+    if let Some(folder) = &o.project {
+        let project = Project::open(folder).map_err(|e| {
+            complain(&format!("{}: {e}", folder.join(cobaltite_project::FILE_NAME).display()));
+            ExitCode::from(2)
+        })?;
+        for (id, program) in &project.config().cics.transactions {
+            cics.transactions.entry(id.to_uppercase()).or_insert_with(|| program.to_uppercase());
+        }
+    }
+    for (id, program) in &o.transactions {
+        cics.transactions.entry(id.clone()).or_insert_with(|| program.clone());
+    }
+    Ok(d)
 }

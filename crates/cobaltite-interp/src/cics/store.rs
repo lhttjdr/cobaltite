@@ -467,6 +467,7 @@ impl Machine<'_> {
         }
         stores.before = stores.now.clone();
         self.ends_unit(rolls_back);
+        self.sync_starts(rolls_back);
         self.dli_sync_point(rolls_back)?;
         Ok(self.tells(c, &[])?)
     }
@@ -478,6 +479,7 @@ impl Machine<'_> {
         stores.held.clear();
         stores.before = stores.now.clone();
         self.ends_unit(false);
+        self.sync_starts(false);
     }
 }
 

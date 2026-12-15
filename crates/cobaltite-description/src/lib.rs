@@ -23,7 +23,7 @@ use cobaltite_rules::{check_format, line_at, Problem};
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::screen::Key;
 use cobaltite_runtime::Decimal;
-pub use cics::{Cics, DataSet, Entered, Forced, Input, Queue};
+pub use cics::{Cics, DataSet, Entered, Forced, Input, Queue, Retrieve};
 use toml_edit::{Document, Item, TableLike, Value as Toml};
 
 pub use clock::Time;

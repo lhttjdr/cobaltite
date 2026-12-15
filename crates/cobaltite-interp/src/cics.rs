@@ -2,12 +2,13 @@
 //! of the input has what it gives, and what goes out is told on the output.
 //!
 //! What commands do is after the API reference of CICS Transaction Server for
-//! z/OS. There is one task, so nothing is ever locked by another one.
+//! z/OS. There is one task at a time, so nothing is ever locked by another one.
 
 mod channels;
 mod storage;
 mod store;
 mod terminal;
+mod tasks;
 mod time;
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -23,6 +24,12 @@ use crate::{External, Frame, Loaded, Machine, Problem, Result1};
 
 /// The longest COMMAREA.
 const LONGEST: i128 = 32763;
+
+/// The fields of the EIB which nothing tells, those for APPC and the like.
+const NOT_KNOWN: [&str; 14] = [
+    "EIBATT", "EIBCOMPL", "EIBCONF", "EIBEOC", "EIBERR", "EIBERRCD", "EIBFMH", "EIBFREE", "EIBNODAT", "EIBRECV", "EIBRLDBK", "EIBSIG",
+    "EIBSYNC", "EIBSYNRB",
+];
 
 /// What there is of CICS while a task is executed.
 #[derive(Default)]
@@ -48,6 +55,14 @@ pub(crate) struct Session<'a> {
     /// Where the copies are which GET CONTAINER SET gave.
     copies: BTreeSet<usize>,
     channels: channels::Channels,
+    /// Where the storage of a task starts.
+    base: usize,
+    /// The tasks which START started, which come after this one.
+    pending: Vec<tasks::Started>,
+    /// How many STARTs there were.
+    starts: u64,
+    /// What START gave this task, if it started it.
+    task: Option<tasks::Task>,
 }
 
 /// A program which LINK started, or XCTL from such a one, and all which it calls.
@@ -295,10 +310,7 @@ impl<'a> Machine<'a> {
         let input = cics.inputs.as_ref().and_then(|all| all.first());
         let key = cics.key.or(input.map(|i| i.key));
         let cursor = cics.cursor.or(input.and_then(|i| i.cursor));
-        let mut unknown = vec![
-            "EIBATT", "EIBCOMPL", "EIBCONF", "EIBEOC", "EIBERR", "EIBERRCD", "EIBFMH", "EIBFREE", "EIBNODAT", "EIBRECV", "EIBRLDBK", "EIBSIG",
-            "EIBSYNC", "EIBSYNRB",
-        ];
+        let mut unknown = NOT_KNOWN.to_vec();
         for (field, text) in [("EIBTRNID", &cics.transaction), ("EIBTRMID", &cics.terminal)] {
             match text {
                 Some(t) => self.eib_text(field, t.as_bytes()),
@@ -333,6 +345,9 @@ impl<'a> Machine<'a> {
         let Some(cics) = &program.cics else { return Ok(()) };
         self.eib()?;
         let Some(field) = cics.uses.iter().find(|f| self.cics.unknown.contains(f)) else { return Ok(()) };
+        if self.cics.task.is_some() && !matches!(*field, "EIBDATE" | "EIBTIME") {
+            return wrong(format!("not supported: {} uses {field}, which is not known in a task which START started", program.name));
+        }
         let key = match *field {
             "EIBTRNID" => "`cics.transaction`",
             "EIBTRMID" => "`cics.terminal`",
@@ -350,6 +365,7 @@ impl<'a> Machine<'a> {
         if description.parm.is_some() || !description.parameters.is_empty() {
             return wrong("a program for CICS has no `parm` or `parameters`, but `cics.commarea`");
         }
+        self.cics.base = self.current.base;
         self.needs_eib(0)?;
         let has_commarea = self.programs[0].cics.as_ref().is_some_and(|c| c.has_commarea);
         let commarea = match description.cics.as_ref().and_then(|c| c.commarea.as_ref()) {

@@ -354,7 +354,11 @@ impl<'a> Machine<'a> {
                     }
                     at = next;
                 }
-                None => break,
+                // Or the next task of CICS starts.
+                None => match self.next_task().map_err(|p| p.at(id, &block.end_position))? {
+                    Some(entry) => at = entry,
+                    None => break,
+                },
             }
         }
         self.out.flush().and_then(|_| self.errors.flush()).map_err(Failure::Output)?;
