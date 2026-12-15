@@ -101,6 +101,12 @@ For a program with `EXEC CICS` it is in `cics.commarea` instead.
 
 The table `cics` has what `EXEC CICS` gives: files, queues, what comes from the terminal, and more. See [cics.md](cics.md).
 
+## IMS
+
+The table `ims` has what DL/I gives to `EXEC DLI`, `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'`: the PCBs, the databases with their
+segments and records, and the input messages. See [dli.md](dli.md). The PCBs are the parameters of the program, so such a
+description has no `parameters` or `parm`.
+
 ## Calls
 
 Programs which are among the given sources are executed. Each entry for another one is for one
