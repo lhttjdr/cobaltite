@@ -4,11 +4,9 @@
 //! What GETMAIN gives stays until FREEMAIN or the end of the task, also
 //! after the program which got it is gone.
 
-use cobaltite_ir::{Address, Cics, CicsCommand, CicsValue, EIB};
-use cobaltite_runtime::Decimal;
+use cobaltite_runtime::cics::{CicsCommand, Command, Value};
 
-use super::{has, option, raised, wrong, Done};
-use crate::Machine;
+use super::{has, option, raised, wrong, Done, Executes};
 
 /// What a pointer is set to for what is not there, "the null value" of the API
 /// reference.
@@ -17,8 +15,9 @@ const NOTHING: u64 = 0xff00_0000;
 /// The most LENGTH can have.
 const MOST: i128 = 65520;
 
-impl Machine<'_> {
-    pub(super) fn storage_command(&mut self, c: &Cics) -> Done<()> {
+/// The commands of storage.
+pub trait Storage: Executes {
+    fn storage_command(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         match c.command {
             CicsCommand::GetMain => self.get_main(c),
             CicsCommand::FreeMain => self.free_main(c),
@@ -26,8 +25,8 @@ impl Machine<'_> {
         }
     }
 
-    fn get_main(&mut self, c: &Cics) -> Done<()> {
-        let Some(CicsValue::Target(to)) = option(c, "SET") else { unreachable!("GETMAIN needs SET") };
+    fn get_main(&mut self, c: &Command<Self::Parts>) -> Done<()> {
+        let Some(Value::Target(to)) = option(c, "SET") else { unreachable!("GETMAIN needs SET") };
         let length = match (self.count(c, "FLENGTH")?, self.count(c, "LENGTH")?) {
             (Some(n), _) => n,
             (None, Some(n)) if n > MOST => {
@@ -38,66 +37,62 @@ impl Machine<'_> {
         };
         if length < 1 {
             // "sets ptr-ref to zero"
-            self.put_address(to, 0)?;
+            self.put_pointer(to, 0)?;
             return raised("LENGERR", 1);
         }
         let fill = match option(c, "INITIMG") {
-            Some(CicsValue::Area(_)) => {
-                let range = self.area_in(c, "INITIMG")?.expect("it is an area");
-                if range.len() != 1 {
-                    return wrong(format!("INITIMG of {} needs one byte, not {}", c.text, range.len()));
+            Some(Value::Area(_)) => {
+                let size = self.area_in(c, "INITIMG")?.expect("it is an area");
+                if size != 1 {
+                    return wrong(format!("INITIMG of {} needs one byte, not {size}", c.text));
                 }
-                Some(self.memory[range.start])
+                Some(self.bytes(self.part_of(c, "INITIMG", 1)?, 1)[0])
             }
             _ => None,
         };
         // CICS gives a multiple of 16 bytes.
         let size = (length as u128).next_multiple_of(16);
-        let Some((block, address)) = self.new_storage(Decimal::new(size as i128, 0)) else {
+        let Some((at, address)) = self.get_storage(size) else {
             // Neither LENGERR nor NOSTG, as how much there is is not known.
             return wrong(format!("not supported: {}, as it is not known whether there is room for {length} bytes", c.text));
         };
         // Without INITIMG what is in it is not known: here it has zeros.
         if let Some(byte) = fill {
-            self.memory[block.clone()].fill(byte);
+            self.bytes_mut(at, size as usize).fill(byte);
         }
-        self.cics.task_storage.insert(block.start);
-        self.put_address(to, address)?;
+        self.put_pointer(to, address)?;
         Ok(())
     }
 
-    fn free_main(&mut self, c: &Cics) -> Done<()> {
+    fn free_main(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         let address = match option(c, "DATA").or(option(c, "DATAPOINTER")) {
-            Some(CicsValue::Area(a)) => self.address(&Address::Of(a.place.clone()))?,
-            Some(CicsValue::Target(p)) => self.address(&Address::In(p.clone()))?,
+            Some(Value::Area(a)) => self.address_of(a)?,
+            Some(Value::Target(p)) => self.pointer_in(p)?,
             _ => unreachable!("FREEMAIN needs DATA or DATAPOINTER"),
         };
-        if self.cics.freed.contains(&address) {
+        if self.state().freed.contains(&address) {
             return wrong(format!("not supported: {}, as what it gives back was given back before", c.text));
         }
-        let is_storage = self.memory_at(address, "it").is_ok_and(|r| self.cics.task_storage.contains(&r.start));
         // It has to be its start, as GETMAIN gave it.
-        if !is_storage || self.give_back(address).is_none() {
+        if !self.free_storage(address) {
             return raised("INVREQ", 1);
         }
-        self.cics.freed.insert(address);
+        self.state_mut().freed.insert(address);
         Ok(())
     }
 
-    fn address_command(&mut self, c: &Cics) -> Done<()> {
-        if let Some(CicsValue::Target(p)) = option(c, "COMMAREA") {
-            let commarea = self.cics.levels.last().and_then(|l| l.commarea.clone()).filter(|r| !r.is_empty());
-            let address = match commarea {
-                Some(r) => self.address_at(r.start, "DFHCOMMAREA")?,
-                None => NOTHING,
-            };
-            self.put_address(p, address)?;
+    fn address_command(&mut self, c: &Command<Self::Parts>) -> Done<()> {
+        if let Some(Value::Target(p)) = option(c, "COMMAREA") {
+            let address = self.commarea_address()?.unwrap_or(NOTHING);
+            self.put_pointer(p, address)?;
         }
         if has(c, "EIB") {
-            let Some(CicsValue::Target(p)) = option(c, "EIB") else { unreachable!("it is a pointer") };
-            let address = self.address_at(self.eib()?, EIB)?;
-            self.put_address(p, address)?;
+            let Some(Value::Target(p)) = option(c, "EIB") else { unreachable!("it is a pointer") };
+            let address = self.eib_address()?;
+            self.put_pointer(p, address)?;
         }
         Ok(())
     }
 }
+
+impl<E: Executes + ?Sized> Storage for E {}

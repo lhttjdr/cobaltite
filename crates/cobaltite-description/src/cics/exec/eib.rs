@@ -1,0 +1,92 @@
+//! The fields of the EIB, which a task has from its start.
+
+use chrono::{Datelike, NaiveDate};
+use cobaltite_runtime::cics::{EibKind, EIB_FIELDS};
+use cobaltite_runtime::functions::Now;
+use cobaltite_runtime::{Decimal, Number, Repr};
+
+use super::wrong;
+use crate::cics::Cics;
+use crate::executing::Problem;
+
+/// The fields of the EIB which nothing tells, those for APPC and the like.
+pub const NOT_KNOWN: [&str; 14] = [
+    "EIBATT", "EIBCOMPL", "EIBCONF", "EIBEOC", "EIBERR", "EIBERRCD", "EIBFMH", "EIBFREE", "EIBNODAT", "EIBRECV", "EIBRLDBK", "EIBSIG",
+    "EIBSYNC", "EIBSYNRB",
+];
+
+/// A field of the EIB.
+pub fn field<'e>(eib: &'e mut [u8], name: &str) -> &'e mut [u8] {
+    let &(_, address, size, _) = EIB_FIELDS.iter().find(|f| f.0 == name).expect("is in the EIB");
+    &mut eib[address..address + size]
+}
+
+pub fn put_text(eib: &mut [u8], name: &str, text: &[u8]) {
+    let field = field(eib, name);
+    field.fill(b' ');
+    let n = text.len().min(field.len());
+    field[..n].copy_from_slice(&text[..n]);
+}
+
+pub fn put_number(eib: &mut [u8], name: &str, n: i128) {
+    let kind = EIB_FIELDS.iter().find(|f| f.0 == name).expect("is in the EIB").3;
+    let field = field(eib, name);
+    let (repr, digits) = if kind == EibKind::Packed { (Repr::Packed, 7) } else { (Repr::WholeBinary, if field.len() == 2 { 4 } else { 8 }) };
+    Number { repr, digits, scale: 0, signed: true }.put(field, Decimal::new(n, 0), false, false);
+}
+
+/// EIBDATE and EIBTIME
+pub fn put_time(eib: &mut [u8], now: &Now) {
+    let day = NaiveDate::from_ymd_opt(now.year, now.month, now.day).map_or(0, |d| d.ordinal());
+    put_number(eib, "EIBDATE", (now.year as i128 - 1900) * 1000 + day as i128);
+    put_number(eib, "EIBTIME", now.hour as i128 * 10000 + now.minute as i128 * 100 + now.second as i128);
+}
+
+/// Puts into the EIB what the description of the input tells for the first task, with the time
+/// if it is known. Gives the fields which are not known.
+pub fn first(eib: &mut [u8], cics: &Cics, now: Option<&Now>) -> Vec<&'static str> {
+    let input = cics.inputs.as_ref().and_then(|all| all.first());
+    let key = cics.key.or(input.map(|i| i.key));
+    let cursor = cics.cursor.or(input.and_then(|i| i.cursor));
+    let mut unknown = NOT_KNOWN.to_vec();
+    for (field, text) in [("EIBTRNID", &cics.transaction), ("EIBTRMID", &cics.terminal)] {
+        match text {
+            Some(t) => put_text(eib, field, t.as_bytes()),
+            None => unknown.push(field),
+        }
+    }
+    for (field, number) in [("EIBTASKN", cics.task), ("EIBCPOSN", cursor)] {
+        match number {
+            Some(n) => put_number(eib, field, n as i128),
+            None => unknown.push(field),
+        }
+    }
+    match key {
+        Some((_, byte)) => put_text(eib, "EIBAID", &[byte]),
+        None => unknown.push("EIBAID"),
+    }
+    match now {
+        Some(now) => put_time(eib, now),
+        None => unknown.extend(["EIBDATE", "EIBTIME"]),
+    }
+    unknown
+}
+
+/// Fails if program `name` uses a field of the EIB which is not known. `is_started`: in a task
+/// which START started.
+pub fn known(name: &str, uses: &[&str], unknown: &[&str], is_started: bool) -> Result<(), Problem> {
+    let Some(field) = uses.iter().find(|f| unknown.contains(f)) else { return Ok(()) };
+    if is_started && !matches!(*field, "EIBDATE" | "EIBTIME") {
+        return wrong(format!("not supported: {name} uses {field}, which is not known in a task which START started"));
+    }
+    let key = match *field {
+        "EIBTRNID" => "`cics.transaction`",
+        "EIBTRMID" => "`cics.terminal`",
+        "EIBTASKN" => "`cics.task`",
+        "EIBCPOSN" => "`cics.cursor`",
+        "EIBAID" => "`cics.aid` or an input",
+        "EIBDATE" | "EIBTIME" => "`now`",
+        _ => return wrong(format!("not supported: {field}, as it is not known what it has here")),
+    };
+    wrong(format!("{name} uses {field}, so the description of the input needs {key}"))
+}

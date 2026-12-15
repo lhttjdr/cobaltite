@@ -33,3 +33,193 @@ pub const KEYS: &[(&str, Option<u8>)] = &[
     ("PF15", Some(b'C')), ("PF16", Some(b'D')), ("PF17", Some(b'E')), ("PF18", Some(b'F')), ("PF19", Some(b'G')), ("PF20", Some(b'H')),
     ("PF21", Some(b'I')), ("PF22", None), ("PF23", Some(b'.')), ("PF24", Some(b'<')),
 ];
+
+/// What a command is, by the words it starts with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum CicsCommand {
+    Abend,
+    Address,
+    AskTime,
+    Assign,
+    Delay,
+    Delete,
+    DeleteContainer,
+    DeleteTd,
+    DeleteTs,
+    Deq,
+    EndBrowse,
+    Enq,
+    FormatTime,
+    FreeMain,
+    GetMain,
+    HandleAbend,
+    HandleAid,
+    HandleCondition,
+    IgnoreCondition,
+    GetContainer,
+    Link,
+    MoveContainer,
+    Pop,
+    Push,
+    PutContainer,
+    Read,
+    ReadNext,
+    ReadPrevious,
+    ReadTd,
+    ReadTs,
+    Receive,
+    ReceiveMap,
+    ResetBrowse,
+    Retrieve,
+    Return,
+    Rewrite,
+    Send,
+    SendControl,
+    SendMap,
+    SendPage,
+    SendText,
+    Start,
+    StartBrowse,
+    SyncPoint,
+    Unlock,
+    Write,
+    WriteTd,
+    WriteTs,
+    Xctl,
+}
+
+impl CicsCommand {
+    /// The words a command starts with.
+    pub fn name(self) -> &'static str {
+        use CicsCommand::*;
+        match self {
+            Abend => "ABEND",
+            Address => "ADDRESS",
+            AskTime => "ASKTIME",
+            Assign => "ASSIGN",
+            Delay => "DELAY",
+            Delete => "DELETE",
+            DeleteContainer => "DELETE CONTAINER",
+            DeleteTd => "DELETEQ TD",
+            DeleteTs => "DELETEQ TS",
+            Deq => "DEQ",
+            EndBrowse => "ENDBR",
+            Enq => "ENQ",
+            FormatTime => "FORMATTIME",
+            FreeMain => "FREEMAIN",
+            GetContainer => "GET CONTAINER",
+            GetMain => "GETMAIN",
+            HandleAbend => "HANDLE ABEND",
+            HandleAid => "HANDLE AID",
+            HandleCondition => "HANDLE CONDITION",
+            IgnoreCondition => "IGNORE CONDITION",
+            Link => "LINK",
+            MoveContainer => "MOVE CONTAINER",
+            Pop => "POP HANDLE",
+            Push => "PUSH HANDLE",
+            PutContainer => "PUT CONTAINER",
+            Read => "READ",
+            ReadNext => "READNEXT",
+            ReadPrevious => "READPREV",
+            ReadTd => "READQ TD",
+            ReadTs => "READQ TS",
+            Receive => "RECEIVE",
+            ReceiveMap => "RECEIVE",
+            ResetBrowse => "RESETBR",
+            Retrieve => "RETRIEVE",
+            Return => "RETURN",
+            Rewrite => "REWRITE",
+            Send => "SEND",
+            SendControl => "SEND CONTROL",
+            SendMap => "SEND",
+            SendPage => "SEND PAGE",
+            SendText => "SEND TEXT",
+            Start => "START",
+            StartBrowse => "STARTBR",
+            SyncPoint => "SYNCPOINT",
+            Unlock => "UNLOCK",
+            Write => "WRITE",
+            WriteTd => "WRITEQ TD",
+            WriteTs => "WRITEQ TS",
+            Xctl => "XCTL",
+        }
+    }
+}
+
+/// The kinds of what the options of a command have: those of a program, or what the code of a
+/// compiled one gives for them.
+pub trait Parts {
+    /// A name, which is a literal or an item.
+    type Name: Clone + std::fmt::Debug;
+    /// Characters which are used or set.
+    type Area: Clone + std::fmt::Debug;
+    /// A number which is used.
+    type Number: Clone + std::fmt::Debug;
+    /// What is set, whether it is a number or not.
+    type Target: Clone + std::fmt::Debug;
+}
+
+/// An EXEC CICS command. What a command has is after "CICS API commands" in the documentation of
+/// CICS Transaction Server for z/OS.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(bound(
+    serialize = "P::Name: serde::Serialize, P::Area: serde::Serialize, P::Number: serde::Serialize, P::Target: serde::Serialize",
+    deserialize = "P::Name: serde::Deserialize<'de>, P::Area: serde::Deserialize<'de>, P::Number: serde::Deserialize<'de>, P::Target: serde::Deserialize<'de>"
+))]
+pub struct Command<P: Parts> {
+    /// As it is written, without EXEC CICS, and with single spaces.
+    pub text: String,
+    pub command: CicsCommand,
+    /// What EIBFN has after it.
+    pub function: [u8; 2],
+    /// In the order of the source. `FILE` is also there for DATASET, and `QUEUE` for QNAME.
+    pub options: Vec<(String, Value<P>)>,
+    /// What these get.
+    pub resp: Option<P::Target>,
+    pub resp2: Option<P::Target>,
+    /// RESP or NOHANDLE: it goes on whatever happened.
+    pub handled: bool,
+}
+
+/// What the value of an option is.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(bound(
+    serialize = "P::Name: serde::Serialize, P::Area: serde::Serialize, P::Number: serde::Serialize, P::Target: serde::Serialize",
+    deserialize = "P::Name: serde::Deserialize<'de>, P::Area: serde::Deserialize<'de>, P::Number: serde::Deserialize<'de>, P::Target: serde::Deserialize<'de>"
+))]
+pub enum Value<P: Parts> {
+    None,
+    /// A name, which has this length at most.
+    Name(P::Name, usize),
+    Area(P::Area),
+    Number(P::Number),
+    Target(P::Target),
+    /// The block of a label of the program.
+    Label(usize),
+}
+
+/// How many bytes the EIB has.
+pub const EIB_SIZE: usize = 85;
+
+/// Its fields, with where they start and how many bytes they have.
+pub const EIB_FIELDS: &[(&str, usize, usize, EibKind)] = &[
+    ("EIBTIME", 0, 4, EibKind::Packed), ("EIBDATE", 4, 4, EibKind::Packed), ("EIBTRNID", 8, 4, EibKind::Text),
+    ("EIBTASKN", 12, 4, EibKind::Packed), ("EIBTRMID", 16, 4, EibKind::Text), ("EIBCPOSN", 22, 2, EibKind::Binary),
+    ("EIBCALEN", 24, 2, EibKind::Binary), ("EIBAID", 26, 1, EibKind::Text), ("EIBFN", 27, 2, EibKind::Text),
+    ("EIBRCODE", 29, 6, EibKind::Text), ("EIBDS", 35, 8, EibKind::Text), ("EIBREQID", 43, 8, EibKind::Text),
+    ("EIBRSRCE", 51, 8, EibKind::Text), ("EIBSYNC", 59, 1, EibKind::Text), ("EIBFREE", 60, 1, EibKind::Text),
+    ("EIBRECV", 61, 1, EibKind::Text), ("EIBATT", 63, 1, EibKind::Text), ("EIBEOC", 64, 1, EibKind::Text),
+    ("EIBFMH", 65, 1, EibKind::Text), ("EIBCOMPL", 66, 1, EibKind::Text), ("EIBSIG", 67, 1, EibKind::Text),
+    ("EIBCONF", 68, 1, EibKind::Text), ("EIBERR", 69, 1, EibKind::Text), ("EIBERRCD", 70, 4, EibKind::Text),
+    ("EIBSYNRB", 74, 1, EibKind::Text), ("EIBNODAT", 75, 1, EibKind::Text), ("EIBRESP", 76, 4, EibKind::Binary),
+    ("EIBRESP2", 80, 4, EibKind::Binary), ("EIBRLDBK", 84, 1, EibKind::Text),
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EibKind {
+    Text,
+    /// COMP
+    Binary,
+    /// PIC S9(7) COMP-3
+    Packed,
+}

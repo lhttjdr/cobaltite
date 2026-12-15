@@ -305,29 +305,17 @@ struct Machine<'a> {
 // is to the one which SET found in the same way.
 use cobaltite_runtime::programs::{self, Ways};
 
-/// Without the position, which [`Machine::run`] knows.
-enum Problem {
-    Text(String),
-    /// Of arithmetic, and can be a size error.
-    Fault(Fault),
-    Output(io::Error),
-}
-
-impl From<Fault> for Problem {
-    fn from(f: Fault) -> Problem {
-        Problem::Fault(f)
-    }
-}
-
-impl From<io::Error> for Problem {
-    fn from(e: io::Error) -> Problem {
-        Problem::Output(e)
-    }
-}
+// A problem is without the position, which `Machine::run` knows.
+use cobaltite_description::executing::Problem;
 
 type Result1<T> = Result<T, Problem>;
 
-impl Problem {
+/// A problem where it was.
+trait At {
+    fn at(self, program: usize, position: &Position) -> Failure;
+}
+
+impl At for Problem {
     fn at(self, program: usize, position: &Position) -> Failure {
         let text = match self {
             Problem::Output(e) => return Failure::Output(e),

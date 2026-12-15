@@ -1,0 +1,317 @@
+//! Executing EXEC CICS, for the interpreter and for compiled programs. There is no CICS: a
+//! description of the input has what it gives, and what goes out is told on the output. What
+//! commands do is after the API reference of CICS Transaction Server for z/OS. There is one task
+//! at a time, so nothing is ever locked by another one.
+//!
+//! What executes the program implements [`Executes`]: where the options of a command are, and
+//! what it has of the run. The commands are provided for each of those, by the traits here. Which
+//! program runs, and where control goes, is up to it: LINK, XCTL, RETURN, ABEND, HANDLE, START
+//! and ASSIGN.
+
+mod channels;
+mod commands;
+pub mod eib;
+mod storage;
+mod store;
+mod terminal;
+mod time;
+
+pub use channels::{Channels, Container, Containers, Passed};
+pub use commands::{by_default, Commands, IGNORED};
+pub use storage::Storage;
+pub use store::{Store, Stores};
+pub use terminal::Terminal;
+pub use time::{checked, Times};
+
+use std::collections::HashSet;
+use std::io::Write;
+use std::ops::Add;
+
+use cobaltite_runtime::cics::{Command, Parts, Value};
+use cobaltite_runtime::functions::Now;
+use cobaltite_runtime::{Decimal, Kind, Repr};
+
+use crate::cics::Retrieve;
+use crate::executing::Problem;
+use crate::{Description, ItemName};
+
+/// What the commands keep of a task.
+#[derive(Default)]
+pub struct State {
+    /// The addresses of that which FREEMAIN gave back.
+    pub freed: HashSet<u64>,
+    pub stores: store::Stores,
+    pub channels: channels::Channels,
+}
+
+/// How much a run got of the description of the input.
+pub struct Taken {
+    /// What came from the terminal.
+    pub inputs: usize,
+    /// By RETRIEVE.
+    pub retrieves: usize,
+    /// How often each of the conditions happened.
+    pub forced: Vec<usize>,
+}
+
+impl Taken {
+    pub fn new(description: &Description) -> Taken {
+        let forced = vec![0; description.cics.as_ref().map_or(0, |c| c.conditions.len())];
+        Taken { inputs: 0, retrieves: 0, forced }
+    }
+}
+
+/// The longest COMMAREA.
+pub const LONGEST: i128 = 32763;
+
+/// Why a command did not do what it should.
+pub enum Stop {
+    Problem(Problem),
+    /// A condition, and RESP2.
+    Raised(&'static str, i32),
+}
+
+impl<T: Into<Problem>> From<T> for Stop {
+    fn from(p: T) -> Stop {
+        Stop::Problem(p.into())
+    }
+}
+
+pub type Done<T> = Result<T, Stop>;
+
+pub fn raised<T>(condition: &'static str, resp2: i32) -> Done<T> {
+    Err(Stop::Raised(condition, resp2))
+}
+
+pub fn wrong<T, E: From<Problem>>(text: impl Into<String>) -> Result<T, E> {
+    Err(Problem::Text(text.into()).into())
+}
+
+pub fn option<'c, P: Parts>(c: &'c Command<P>, name: &str) -> Option<&'c Value<P>> {
+    c.options.iter().find(|o| o.0 == name).map(|o| &o.1)
+}
+
+pub fn has<P: Parts>(c: &Command<P>, name: &str) -> bool {
+    option(c, name).is_some()
+}
+
+/// What an item is which a command sets.
+pub struct Target<'a> {
+    pub name: &'a str,
+    pub kind: &'a Kind,
+    pub size: usize,
+}
+
+/// The parts of the commands of what executes them.
+pub type Name<E> = <<E as Executes>::Parts as Parts>::Name;
+pub type Area<E> = <<E as Executes>::Parts as Parts>::Area;
+pub type Count<E> = <<E as Executes>::Parts as Parts>::Number;
+pub type Item<E> = <<E as Executes>::Parts as Parts>::Target;
+
+/// What executes a program with EXEC CICS.
+pub trait Executes {
+    type Parts: Parts;
+    /// Where bytes start in the storage of the run.
+    type At: Copy + Ord + Add<usize, Output = Self::At>;
+
+    // -- what it has to give ---------------------------------------------------
+
+    /// The characters of a name, of `longest` at most.
+    fn characters(&self, name: &Name<Self>, longest: usize) -> Result<Vec<u8>, Problem>;
+    /// The value of a number.
+    fn number(&self, n: &Count<Self>) -> Result<Decimal, Problem>;
+    /// Puts a number into the item which a number is, if it is one: LENGTH is set by some commands.
+    fn set_count(&mut self, n: &Count<Self>, value: Decimal) -> Result<(), Problem>;
+    /// How many bytes an area has.
+    fn area_size(&self, a: &Area<Self>) -> Result<usize, Problem>;
+    /// Where the first `length` bytes of an area start, and how many bytes there are from there
+    /// to the end of its record. The rest of the area may be missing, as for DFHCOMMAREA with the
+    /// length EIBCALEN.
+    fn area_at(&self, a: &Area<Self>, length: usize) -> Result<(Self::At, usize), Problem>;
+    fn target<'t>(&'t self, t: &'t Item<Self>) -> Target<'t>;
+    /// Where an item which is set starts, and how many bytes it has.
+    fn target_at(&self, t: &Item<Self>) -> Result<(Self::At, usize), Problem>;
+    /// Puts a number into an item, as MOVE does.
+    fn set_number(&mut self, t: &Item<Self>, value: Decimal) -> Result<(), Problem>;
+    fn bytes(&self, at: Self::At, length: usize) -> &[u8];
+    fn bytes_mut(&mut self, at: Self::At, length: usize) -> &mut [u8];
+    /// The EIB of the task.
+    fn eib_bytes(&mut self) -> &mut [u8];
+    /// The time, which passes by asking for it.
+    fn time(&self) -> Result<Now, Problem>;
+    fn description(&self) -> Option<&Description>;
+    /// The time passes by so many seconds.
+    fn delay(&mut self, seconds: u64);
+    /// What the commands keep of the task.
+    fn state_mut(&mut self) -> &mut State;
+    /// Whether a number is an item, which can be set.
+    fn is_item(&self, n: &Count<Self>) -> bool;
+    fn state(&self) -> &State;
+    fn out(&mut self) -> &mut dyn Write;
+    /// The unit of work of SQL ends.
+    fn ends_sql_unit(&mut self, rolls_back: bool);
+    /// The tasks which START started in it can go.
+    fn syncs_starts(&mut self, rolls_back: bool);
+    /// A sync point of DL/I, if the program uses it.
+    fn dli_syncs(&mut self, rolls_back: bool) -> Result<(), Problem>;
+    /// Whether any of the programs uses a field of the EIB.
+    fn is_eib_used(&self, field: &str) -> bool;
+    /// Whether the program which executes the command uses a field of the EIB.
+    fn program_uses(&self, field: &str) -> bool;
+    /// How much the program got of the description of the input, which it has.
+    fn taken(&mut self) -> Option<(&Description, &mut Taken)>;
+    /// The fields of a map which have something in them, as `NAME = 'A'`. Those
+    /// with LOW-VALUES are not sent.
+    fn map_fields(&self, a: &Area<Self>) -> Result<Vec<String>, Problem>;
+    /// An item which the description of the input names: where it is, its size and kind.
+    fn item_named(&self, name: &ItemName) -> Result<(Self::At, usize, Kind), Problem>;
+    /// A key was pressed: HANDLE AID can have a label for it.
+    fn pressed(&mut self, key: &str);
+    /// Fails if the task has no terminal.
+    fn needs_terminal(&self, c: &Command<Self::Parts>) -> Done<()>;
+    /// In a task which START started, what it gave.
+    fn retrieve_started(&mut self, c: &Command<Self::Parts>) -> Done<Option<Retrieve>>;
+    /// The link level of the program, from 0 on, if it is in a task.
+    fn link_level(&self) -> Option<usize>;
+    /// The current channel of the program.
+    fn current_channel(&self) -> Option<u64>;
+    /// New storage for a copy of a container, with where it is and its address.
+    fn copy_storage(&mut self, size: u128) -> Option<(Self::At, u64)>;
+    /// Gives back such a copy.
+    fn give_back_copy(&mut self, address: u64);
+    /// Puts an address into a pointer.
+    fn put_pointer(&mut self, t: &Item<Self>, address: u64) -> Result<(), Problem>;
+    /// The address which a pointer has.
+    fn pointer_in(&self, t: &Item<Self>) -> Result<u64, Problem>;
+    /// The address of an area.
+    fn address_of(&self, a: &Area<Self>) -> Result<u64, Problem>;
+    /// New storage of the task, with where it is and its address. `None` if
+    /// it is not known whether there is room for it.
+    fn get_storage(&mut self, size: u128) -> Option<(Self::At, u64)>;
+    /// Gives back storage of the task, which has to start there. Whether it was.
+    fn free_storage(&mut self, address: u64) -> bool;
+    /// The address of DFHCOMMAREA, if the program has one which is not empty.
+    fn commarea_address(&self) -> Result<Option<u64>, Problem>;
+    fn eib_address(&self) -> Result<u64, Problem>;
+
+    // -- the values of options -------------------------------------------------
+
+    fn name_in(&self, c: &Command<Self::Parts>, name: &str) -> Result<Option<String>, Problem> {
+        let Some(Value::Name(operand, longest)) = option(c, name) else { return Ok(None) };
+        let mut bytes = self.characters(operand, *longest)?;
+        bytes.truncate(*longest);
+        Ok(Some(String::from_utf8_lossy(&bytes).trim_end_matches([' ', '\0']).to_string()))
+    }
+
+    fn count(&self, c: &Command<Self::Parts>, name: &str) -> Result<Option<i128>, Problem> {
+        match option(c, name) {
+            Some(Value::Number(e)) => match self.number(e)?.to_integer() {
+                Some(n) => Ok(Some(n)),
+                None => wrong(format!("{name} is not an integer")),
+            },
+            _ => Ok(None),
+        }
+    }
+
+    /// How many bytes an area has, if it is there.
+    fn area_in(&self, c: &Command<Self::Parts>, name: &str) -> Result<Option<usize>, Problem> {
+        match option(c, name) {
+            Some(Value::Area(a)) => self.area_size(a).map(Some),
+            _ => Ok(None),
+        }
+    }
+
+    /// The first bytes of an area, which can go on up to the end of its record.
+    fn part_of(&self, c: &Command<Self::Parts>, name: &str, length: usize) -> Result<Self::At, Problem> {
+        let Some(Value::Area(a)) = option(c, name) else { unreachable!("{name} has to be there") };
+        let (at, room) = self.area_at(a, length)?;
+        if length > room {
+            return wrong(format!("{name} of {} has {length} bytes, but there are only {room} in its record", c.text));
+        }
+        Ok(at)
+    }
+
+    /// Those of FROM and so on, by LENGTH if that is there. Without it, or if it is
+    /// not known how long they can be, `None` is not given but all of the item.
+    fn bytes_of(&self, c: &Command<Self::Parts>, name: &str) -> Result<Vec<u8>, Problem> {
+        let length = match self.count(c, "LENGTH")?.or(self.count(c, "FLENGTH")?) {
+            Some(n) => usize::try_from(n).unwrap_or(0),
+            None => self.area_in(c, name)?.unwrap_or(0),
+        };
+        let at = self.part_of(c, name, length)?;
+        Ok(self.bytes(at, length).to_vec())
+    }
+
+    /// Puts data into INTO as far as there is room, and its length into LENGTH.
+    /// Gives whether it was too long.
+    fn puts(&mut self, c: &Command<Self::Parts>, data: &[u8], room: &[&str]) -> Result<bool, Problem> {
+        let mut most = None;
+        for option in room {
+            most = most.or(self.count(c, option)?);
+        }
+        let most = match most {
+            Some(n) => usize::try_from(n).unwrap_or(0),
+            None => self.area_in(c, "INTO")?.unwrap_or(0),
+        };
+        let n = data.len().min(most);
+        let at = self.part_of(c, "INTO", n)?;
+        self.bytes_mut(at, n).copy_from_slice(&data[..n]);
+        for option_name in ["LENGTH", "FLENGTH"] {
+            if let Some(Value::Number(e)) = option(c, option_name) {
+                self.set_count(e, Decimal::new(data.len() as i128, 0))?;
+            }
+        }
+        Ok(data.len() > most)
+    }
+
+    /// Puts a number into an item which CICS takes to be binary.
+    fn puts_number(&mut self, c: &Command<Self::Parts>, name: &str, n: i128, size: usize) -> Result<(), Problem> {
+        let Some(Value::Target(p)) = option(c, name) else { return Ok(()) };
+        let t = self.target(p);
+        let is_binary = matches!(t.kind, Kind::Number(n) if n.scale == 0 && !matches!(n.repr, Repr::Zoned(_) | Repr::Packed));
+        if !is_binary || t.size != size {
+            return wrong(format!("{name} needs a binary number of {size} bytes, not {}", t.name));
+        }
+        self.set_number(p, Decimal::new(n, 0))
+    }
+
+    /// Puts a text into an item which CICS takes to have this size.
+    fn puts_text(&mut self, c: &Command<Self::Parts>, name: &str, text: &[u8], size: usize) -> Result<(), Problem> {
+        let Some(Value::Target(p)) = option(c, name) else { return Ok(()) };
+        self.puts_text_at(name, p, text, size)
+    }
+
+    fn puts_text_at(&mut self, name: &str, p: &Item<Self>, text: &[u8], size: usize) -> Result<(), Problem> {
+        let (at, length) = self.target_at(p)?;
+        if length < size {
+            return wrong(format!("{name} sets {size} characters, but {} has only {length}", self.target(p).name));
+        }
+        let target = self.bytes_mut(at, size);
+        target.fill(b' ');
+        target[..text.len()].copy_from_slice(text);
+        Ok(())
+    }
+
+    // -- the EIB ---------------------------------------------------------------
+
+    fn eib_field(&mut self, name: &str) -> &mut [u8] {
+        eib::field(self.eib_bytes(), name)
+    }
+
+    fn eib_text(&mut self, name: &str, text: &[u8]) {
+        eib::put_text(self.eib_bytes(), name, text);
+    }
+
+    fn eib_number(&mut self, name: &str, n: i128) {
+        eib::put_number(self.eib_bytes(), name, n);
+    }
+}
+
+
+/// `'A'`, or `X'00'` if it cannot be read.
+pub fn quoted(bytes: &[u8]) -> String {
+    match std::str::from_utf8(bytes) {
+        Ok(t) if !t.chars().any(char::is_control) => format!("'{}'", t.replace('\'', "''")),
+        _ => format!("X'{}'", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>()),
+    }
+}

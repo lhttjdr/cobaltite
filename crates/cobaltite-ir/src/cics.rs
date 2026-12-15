@@ -10,6 +10,8 @@ use std::rc::Rc;
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Decimal, Kind, Number, Repr};
+pub use cobaltite_runtime::cics::CicsCommand;
+use cobaltite_runtime::cics::{Command, Parts};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Section, Target};
 
 use crate::lower::Lowerer;
@@ -27,88 +29,20 @@ pub struct CicsArea {
     pub uses: Vec<&'static str>,
 }
 
+/// What the options of a command have in a program.
 #[derive(Clone, Debug)]
-pub struct Cics {
-    /// As it is written, without EXEC CICS, and with single spaces.
-    pub text: String,
-    pub command: CicsCommand,
-    /// What EIBFN has after it.
-    pub function: [u8; 2],
-    /// In the order of the source. `FILE` is also there for DATASET, and
-    /// `QUEUE` for QNAME.
-    pub options: Vec<(&'static str, CicsValue)>,
-    /// What these get.
-    pub resp: Option<Place>,
-    pub resp2: Option<Place>,
-    /// RESP or NOHANDLE: it goes on whatever happened.
-    pub handled: bool,
+pub struct InProgram;
+
+impl Parts for InProgram {
+    type Name = Operand;
+    type Area = Argument;
+    type Number = Expression;
+    type Target = Place;
 }
 
-#[derive(Clone, Debug)]
-pub enum CicsValue {
-    None,
-    /// A name, which has this length at most.
-    Name(Operand, usize),
-    /// Characters, which are used or set.
-    Area(Argument),
-    Number(Expression),
-    /// What is set, whether it is a number or not.
-    Target(Place),
-    Label(BlockId),
-}
+pub type Cics = Command<InProgram>;
+pub type CicsValue = cobaltite_runtime::cics::Value<InProgram>;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CicsCommand {
-    Abend,
-    Address,
-    AskTime,
-    Assign,
-    Delay,
-    Delete,
-    DeleteContainer,
-    DeleteTd,
-    DeleteTs,
-    Deq,
-    EndBrowse,
-    Enq,
-    FormatTime,
-    FreeMain,
-    GetMain,
-    HandleAbend,
-    HandleAid,
-    HandleCondition,
-    IgnoreCondition,
-    GetContainer,
-    Link,
-    MoveContainer,
-    Pop,
-    Push,
-    PutContainer,
-    Read,
-    ReadNext,
-    ReadPrevious,
-    ReadTd,
-    ReadTs,
-    Receive,
-    ReceiveMap,
-    ResetBrowse,
-    Retrieve,
-    Return,
-    Rewrite,
-    Send,
-    SendControl,
-    SendMap,
-    SendPage,
-    SendText,
-    Start,
-    StartBrowse,
-    SyncPoint,
-    Unlock,
-    Write,
-    WriteTd,
-    WriteTs,
-    Xctl,
-}
 
 /// What the value of an option is.
 #[derive(Clone, Copy, PartialEq)]
@@ -308,38 +242,14 @@ const EITHER: &[&[&str]] = &[
     &["INTO", "SET", "NODATA"],
 ];
 
-pub use cobaltite_runtime::cics::{CONDITIONS, KEYS};
+pub use cobaltite_runtime::cics::{EibKind, CONDITIONS, EIB_FIELDS, EIB_SIZE, KEYS};
 
 /// For all of the PA and PF keys and CLEAR, but not ENTER.
 pub const ANY_KEY: &str = "ANYKEY";
 
 /// The name which the EIB has among the EXTERNAL records.
 pub const EIB: &str = "DFHEIBLK";
-pub const EIB_SIZE: usize = 85;
 const COMMAREA: &str = "DFHCOMMAREA";
-
-/// Its fields, with where they start and how many bytes they have.
-pub const EIB_FIELDS: &[(&str, usize, usize, EibKind)] = &[
-    ("EIBTIME", 0, 4, EibKind::Packed), ("EIBDATE", 4, 4, EibKind::Packed), ("EIBTRNID", 8, 4, EibKind::Text),
-    ("EIBTASKN", 12, 4, EibKind::Packed), ("EIBTRMID", 16, 4, EibKind::Text), ("EIBCPOSN", 22, 2, EibKind::Binary),
-    ("EIBCALEN", 24, 2, EibKind::Binary), ("EIBAID", 26, 1, EibKind::Text), ("EIBFN", 27, 2, EibKind::Text),
-    ("EIBRCODE", 29, 6, EibKind::Text), ("EIBDS", 35, 8, EibKind::Text), ("EIBREQID", 43, 8, EibKind::Text),
-    ("EIBRSRCE", 51, 8, EibKind::Text), ("EIBSYNC", 59, 1, EibKind::Text), ("EIBFREE", 60, 1, EibKind::Text),
-    ("EIBRECV", 61, 1, EibKind::Text), ("EIBATT", 63, 1, EibKind::Text), ("EIBEOC", 64, 1, EibKind::Text),
-    ("EIBFMH", 65, 1, EibKind::Text), ("EIBCOMPL", 66, 1, EibKind::Text), ("EIBSIG", 67, 1, EibKind::Text),
-    ("EIBCONF", 68, 1, EibKind::Text), ("EIBERR", 69, 1, EibKind::Text), ("EIBERRCD", 70, 4, EibKind::Text),
-    ("EIBSYNRB", 74, 1, EibKind::Text), ("EIBNODAT", 75, 1, EibKind::Text), ("EIBRESP", 76, 4, EibKind::Binary),
-    ("EIBRESP2", 80, 4, EibKind::Binary), ("EIBRLDBK", 84, 1, EibKind::Text),
-];
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EibKind {
-    Text,
-    /// COMP
-    Binary,
-    /// PIC S9(7) COMP-3
-    Packed,
-}
 
 /// "CVDAs and numeric values" in the documentation. Only those are in it for
 /// which its two lists agree.
@@ -689,7 +599,8 @@ impl Lowerer<'_> {
             let place = self.map_record(&out, suffix, &s)?;
             out.push((option, CicsValue::Area(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false })));
         }
-        let command = Cics { text: text_of(&s), command: form.command, function: form.function, options: out, resp, resp2, handled };
+        let options = out.into_iter().map(|(name, value)| (name.to_string(), value)).collect();
+        let command = Cics { text: text_of(&s), command: form.command, function: form.function, options, resp, resp2, handled };
         let then = self.block();
         self.end(End::Cics { command: Box::new(command), then }, exec, then);
         Ok(())
