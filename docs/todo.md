@@ -126,8 +126,22 @@ How it works is in [java.md](java.md), and what is supported in
 [compatibility.md](compatibility.md#translating-to-java). Everything else is
 refused with an error. Still missing, with what is probably needed most first:
 
-- It was only tried on programs written for the tests, on none from practice. With
-  `--dialect ISO:1985` hardly anything was tried.
+- It was tried on none from practice. With `COBALTITE_NIST_JAVA=1`, `tests/nist.rs`
+  translates the COBOL 85 test suite and compares the reports with those of `cobaltite run`
+  (`java.tsv` and `messages.tsv` in `target/tmp/nist-java/<dialect>`). Of 403, 392 and 403
+  programs for `GC`, `IBM` and `ISO:1985`, 230, 228 and 180 are translated. For `GC` 228 of them
+  have the same report; before numbers in groups kept their characters it was 42 (`IBM` 43,
+  `ISO:1985` 32, which were not measured again). What is still missing, most first:
+  - `DECLARATIVES` (`USE AFTER ERROR`): 58 programs for `GC` and `IBM`, 32 for `ISO:1985`. With them
+    the ST programs make `procedures.rs` panic ("a unit for each procedure") instead of refusing.
+  - For `ISO:1985` files with keys or records of several lengths: Java has the rules
+    `files.status`, `files.length-of-record` and `files.rest-of-area` only all as IBM or all as
+    GnuCOBOL (`rules.rs`), and the standard mixes them: about 60 programs, and 29 more after them.
+  - Pictures with `P`, and some edited ones (NC programs), `PROGRAM COLLATING SEQUENCE`, `LINAGE`,
+    reports, switches, `ALTER`, `CLOSE ... UNIT`, `EXTERNAL`, `SAME RECORD AREA`.
+  - Programs which need `--input`, `--debugging` or an operator are not tried.
+  - NC214M shows the time of day, so its report is never the same; IX203A differs in a line
+    of information, which was not looked into.
 - All files which are translated together need the same dialect, rules and encoding in the project.
 
 ## Before publishing
