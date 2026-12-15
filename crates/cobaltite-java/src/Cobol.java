@@ -814,6 +814,78 @@ final class Cobol {
         return (int) ChronoUnit.DAYS.between(DAY_ZERO, day);
     }
 
+    /** An argument which has to be an integer; null if it is so large that it cannot be a date. */
+    private static Long wholeArgument(BigDecimal n) {
+        BigDecimal whole = n.setScale(0, RoundingMode.DOWN);
+        if (whole.compareTo(n) != 0) {
+            throw new IllegalArgumentException(n.toPlainString() + " is not a valid argument of the function");
+        }
+        return whole.abs().compareTo(BigDecimal.TEN.pow(15)) > 0 ? null : whole.longValue();
+    }
+
+    /** TEST-DATE-YYYYMMDD: 1 if the year is wrong, 2 for the month, 3 for the day. */
+    static int dateError(BigDecimal number) {
+        Long date = wholeArgument(number);
+        if (date == null) {
+            return 1;
+        }
+        long year = Math.floorDiv(date, 10000);
+        long month = Math.floorMod(date, 10000) / 100;
+        long day = Math.floorMod(date, 100);
+        if (year < 1601 || year > 9999) {
+            return 1;
+        }
+        if (month < 1 || month > 12) {
+            return 2;
+        }
+        return day >= 1 && day <= java.time.YearMonth.of((int) year, (int) month).lengthOfMonth() ? 0 : 3;
+    }
+
+    /** TEST-DAY-YYYYDDD: 1 if the year is wrong, 2 for the day. */
+    static int dayError(BigDecimal number) {
+        Long day = wholeArgument(number);
+        if (day == null) {
+            return 1;
+        }
+        long year = Math.floorDiv(day, 1000);
+        if (year < 1601 || year > 9999) {
+            return 1;
+        }
+        long n = Math.floorMod(day, 1000);
+        return n >= 1 && n <= java.time.Year.of((int) year).length() ? 0 : 2;
+    }
+
+    /**
+     * YEAR-TO-YYYY ({@code rest} 1), DAY-TO-YYYYDDD (1000) and DATE-TO-YYYYMMDD (10000): the year with its century,
+     * in the 100 years which end so many after the year now, 50 if they are not given.
+     */
+    static int fullYear(long rest, BigDecimal... numbers) {
+        Long number = wholeArgument(numbers[0]);
+        Long later = numbers.length > 1 ? wholeArgument(numbers[1]) : Long.valueOf(50);
+        Long now = numbers.length > 2 ? wholeArgument(numbers[2]) : Long.valueOf(ZonedDateTime.now(clock).getYear());
+        if (number == null || later == null || now == null) {
+            throw new IllegalArgumentException("an argument of the function is not valid");
+        }
+        long year = Math.floorDiv(number, rest);
+        long last = now + later;
+        if (year < 0 || year > 99 || now < 1601 || now > 9999 || last < 1700 || last > 9999) {
+            throw new IllegalArgumentException(numbers[0].toPlainString() + " is not a valid argument of the function");
+        }
+        return (int) ((last - Math.floorMod(last - year, 100)) * rest + Math.floorMod(number, rest));
+    }
+
+    /** SECONDS-PAST-MIDNIGHT, with hundredths. */
+    static BigDecimal secondsPastMidnight() {
+        ZonedDateTime now = ZonedDateTime.now(clock);
+        long hundredths = now.toLocalTime().toSecondOfDay() * 100L + now.getNano() / 10_000_000;
+        return BigDecimal.valueOf(hundredths, 2);
+    }
+
+    /** FRACTION-PART */
+    static BigDecimal fractionPart(BigDecimal n) {
+        return n.subtract(n.setScale(0, RoundingMode.DOWN));
+    }
+
     /** The day with this number as YYYYMMDD. */
     static int dateOfInteger(long number) {
         LocalDate day = dayOf(number);

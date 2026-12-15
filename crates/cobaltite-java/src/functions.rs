@@ -278,6 +278,9 @@ impl Translator<'_> {
                 return Ok(number);
             }
         }
+        if let Some(number) = self.of_integers(call)? {
+            return Ok(number);
+        }
         if let Some(name) = not_translated(call.function) {
             return self.no(&format!("FUNCTION {name}"));
         }
@@ -365,6 +368,49 @@ impl Translator<'_> {
 }
 
 impl Translator<'_> {
+    /// SIGN, FRACTION-PART, SECONDS-PAST-MIDNIGHT and those of dates which take integers, as
+    /// `cobaltite_runtime::calls::number_function` computes them. Nothing for others.
+    fn of_integers(&mut self, call: &NumberCall) -> Result<Option<Num>> {
+        let function = call.function;
+        if !matches!(
+            function,
+            NumberFunction::Sign | NumberFunction::FractionPart | NumberFunction::Seconds | NumberFunction::DateError | NumberFunction::DayError | NumberFunction::FullYear { .. }
+        ) {
+            return Ok(None);
+        }
+        let mut all = Vec::new();
+        for n in &call.numbers {
+            let Given::One(e) = n else { return self.no("the subscript ALL") };
+            all.push(self.number(e)?);
+        }
+        let int = |code: String, max: u128, negative: bool| Some(Num::new(code, PRIMARY, Type::Int, max, 0, negative));
+        let bigs = || all.iter().map(Num::big).collect::<Vec<_>>().join(", ");
+        Ok(match function {
+            // GnuCOBOL gives whole seconds.
+            NumberFunction::Seconds if self.ir.rules.is_limited() => {
+                Some(Num::new("Cobol.secondsPastMidnight()".into(), PRIMARY, Type::Big, 86_399_99, 2, false))
+            }
+            NumberFunction::Seconds => int("Cobol.secondsPastMidnight().intValue()".into(), 86_399, false),
+            NumberFunction::Sign => {
+                let code = match all[0].kind {
+                    Type::Big => format!("{}.signum()", all[0].big()),
+                    Type::Long => format!("Long.signum({})", all[0].code),
+                    Type::Int => format!("Integer.signum({})", all[0].code),
+                };
+                int(code, 1, true)
+            }
+            NumberFunction::FractionPart => {
+                let first = &all[0];
+                let max = first.max.min(power(first.scale) - 1);
+                Some(Num::new(format!("Cobol.fractionPart({})", first.big()), PRIMARY, Type::Big, max, first.scale, first.can_be_negative))
+            }
+            NumberFunction::DateError => int(format!("Cobol.dateError({})", bigs()), 3, false),
+            NumberFunction::DayError => int(format!("Cobol.dayError({})", bigs()), 2, false),
+            NumberFunction::FullYear { rest } => int(format!("Cobol.fullYear({rest}, {})", bigs()), 9999 * rest as u128 + rest as u128 - 1, false),
+            _ => unreachable!("is one of those above"),
+        })
+    }
+
     /// All occurrences of an item with the subscript ALL, as a `Stream<BigDecimal>` of the values
     /// which COBOL computes with, in the order of COBOL: the last table goes on first. With the number
     /// of one of them, and how many there can be.
