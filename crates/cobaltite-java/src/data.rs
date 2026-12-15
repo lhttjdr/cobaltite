@@ -91,6 +91,15 @@ pub(crate) struct Needs {
     return_code: bool,
 }
 
+/// The item whose description an item has: itself, or the one item which it
+/// RENAMES.
+pub(crate) fn description_of(p: &Program, item: ItemId) -> ItemId {
+    match p.items[item].renames {
+        Some((first, last)) if first == last => description_of(p, first),
+        _ => item,
+    }
+}
+
 /// How a numeric item in fixed point is stored, if it is one which Java has a
 /// type for.
 pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {

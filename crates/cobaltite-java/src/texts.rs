@@ -4,6 +4,7 @@ use cobaltite_ir::{style, Condition, Cut, Expression, Operand, Part, Place, Rela
 use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Floating, Kind, Number, Repr, SignPlace, Style};
 
 use crate::areas::assigned;
+use crate::data::description_of;
 use crate::numbers::{field_type, floating_constant, power, shown, Num, Type, PRIMARY, UNARY};
 use crate::places::{floating_of, literal, number_of};
 use crate::rules::{by_rule, has_hexadecimal_floats};
@@ -445,13 +446,13 @@ impl Translator<'_> {
 
     /// The picture of an edited item, as it is written.
     fn picture(&self, p: &Place) -> String {
-        let picture = p.item.and_then(|i| self.program.items[i].picture.as_ref());
+        let picture = p.item.and_then(|i| self.program.items[description_of(self.program, i)].picture.as_ref());
         picture.map(|p| p.text.replace('\\', "\\\\")).unwrap_or_default()
     }
 
     /// A number in a numeric-edited item.
     pub fn edited(&mut self, n: Num, p: &Place) -> String {
-        let item = &self.program.items[p.item.expect("an edited item")];
+        let item = &self.program.items[description_of(self.program, p.item.expect("an edited item"))];
         let comma = self.program.pictures.decimal_point_is_comma;
         let more = if comma || item.blank_when_zero { format!(", {comma}, {}", item.blank_when_zero) } else { String::new() };
         let value = if n.kind == Type::Big || n.literal.is_some() { n.big() } else { n.code };

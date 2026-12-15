@@ -6,6 +6,7 @@ use cobaltite_ir::{Expression, Given, NumberFunction, Operator, Place};
 use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 
 use crate::areas::assigned;
+use crate::data::description_of;
 use crate::functions::{is_approximated, is_random};
 use crate::places::{floating_of, literal, number_of};
 use crate::rules::has_hexadecimal_floats;
@@ -222,7 +223,7 @@ pub(crate) fn scale_note(n: &Number) -> Option<String> {
 }
 
 /// The same value times `10^by`.
-fn shifted(v: Num, by: i32) -> Num {
+pub(crate) fn shifted(v: Num, by: i32) -> Num {
     if by == 0 {
         return v;
     }
@@ -665,7 +666,7 @@ impl Translator<'_> {
         self.stored_as(shifted(value, n.scale), p, digits, kind, max, rounded)
     }
 
-    fn stored_as(&mut self, value: Num, p: &Place, n: Number, kind: Type, max: u128, rounded: bool) -> Result<String> {
+    pub(crate) fn stored_as(&mut self, value: Num, p: &Place, n: Number, kind: Type, max: u128, rounded: bool) -> Result<String> {
         if let Some(literal) = value.literal {
             let mut bytes = vec![0; p.size];
             n.put(&mut bytes, literal, rounded, false);
@@ -748,7 +749,7 @@ impl Translator<'_> {
             return Ok(assigned(&target, &self.floating(e, to)?));
         }
         if number_of(to).is_none() {
-            let decimals = self.program.items[to.item.expect("an edited item")].picture.as_ref().map_or(0, |p| p.scale);
+            let decimals = self.program.items[description_of(self.program, to.item.expect("an edited item"))].picture.as_ref().map_or(0, |p| p.scale);
             if rounded && decimals < 0 {
                 return self.no(format!("ROUNDED for {}, which has P in its picture", to.name));
             }

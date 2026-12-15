@@ -10,11 +10,11 @@ use cobaltite_ir::{
 use cobaltite_runtime::{Floating, Kind};
 
 use crate::areas::assigned;
-use crate::data::{expression, operand};
+use crate::data::{description_of, expression, operand};
 use crate::functions::has_function_to_call_once;
 use crate::hexadecimal::divides_in_fixed_point;
 use crate::names::Scope;
-use crate::numbers::{decimals_of, field_type, is_native, without, Num, Type, PRIMARY};
+use crate::numbers::{decimals_of, field_type, is_native, is_scaled, shifted, storage, without, Num, Type, PRIMARY};
 use crate::places::{floating_of, literal, number_of};
 use crate::procedures::Jump;
 use crate::stored::Format;
@@ -357,17 +357,31 @@ impl<'a> Translator<'a> {
     fn arithmetic(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let (failed, succeeded) = (body(s, "onSizeError"), body(s, "notOnSizeError"));
         let mut reach = Reach::Yes;
-        for o in self.operations(s) {
+        let operations = self.operations(s);
+        // ADD and SUBTRACT CORRESPONDING: each is computed, and a size error of any of them counts.
+        let several = operations.iter().filter(|o| matches!(o, Operation::Compute { checked: true, .. })).count() > 1;
+        let shared = several.then(|| self.method.names.add("sizeError"));
+        if let Some(flag) = &shared {
+            self.method.line(format!("boolean {flag} = false;"));
+        }
+        for o in operations {
             match o {
                 Operation::Compute { value, stores, checked: false, .. } => self.compute(value, stores)?,
-                Operation::Compute { value, stores, checked: true, continues: false } => {
-                    reach = self.compute_checked(value, stores, s, failed.as_ref(), succeeded.as_ref())?;
+                Operation::Compute { value, stores, checked: true, .. } => {
+                    reach = self.compute_checked(value, stores, s, failed.as_ref(), succeeded.as_ref(), shared.as_deref())?;
                 }
                 Operation::Divide { dividend, divisor, quotient, remainder, checked: false } if !quotient.rounded => {
                     self.unless_zero(&[dividend, divisor], |t| t.divide(dividend, divisor, &quotient.to, remainder))?;
                 }
+                Operation::Divide { dividend, divisor, quotient, remainder, checked } => {
+                    let phrases = (failed.as_ref(), succeeded.as_ref());
+                    reach = self.divide_by_store((dividend, divisor), quotient, remainder, *checked, s, phrases.0, phrases.1)?;
+                }
                 _ => return unsupported(s),
             }
+        }
+        if let Some(flag) = shared {
+            reach = self.branch(&flag, &format!("!{flag}"), failed.as_ref(), succeeded.as_ref())?;
         }
         Ok(reach)
     }
@@ -491,7 +505,13 @@ impl<'a> Translator<'a> {
         s: &Rc<Tree>,
         failed: Option<&Rc<Tree>>,
         succeeded: Option<&Rc<Tree>>,
+        into: Option<&str>,
     ) -> Result<Reach> {
+        let all = || std::iter::once(value).chain(stores.iter().filter_map(|t| t.with.as_ref()));
+        // Those which find a size error while they compute have a `try` of their own.
+        if into.is_some() && (self.is_hexadecimal(value, stores) || all().any(|e| has_every(e) || has_power(e) || self.has_hexadecimal_parts(e))) {
+            return unsupported(s);
+        }
         if self.is_hexadecimal(value, stores) {
             return self.compute_hexadecimal_checked(value, stores, failed, succeeded);
         }
@@ -507,20 +527,30 @@ impl<'a> Translator<'a> {
         // A power can have no result, which is a size error, and zero to the power of zero is one, but
         // also a size error.
         if is_exact && (all().any(has_power) || (!divisors.is_empty() && all().any(has_function_to_call_once))) {
+            if into.is_some() {
+                return unsupported(s);
+            }
             return self.catching_zero(true, |t| t.compute_parts_checked(value, stores, s, failed, succeeded));
         }
-        self.set_value(value, stores)?;
-        if (divisors.iter().any(|d| contains_division(d)) && !self.ir.rules.is_exact()) || (!divisors.is_empty() && stores.len() > 1) {
+        if divisors.iter().any(|d| contains_division(d)) && !is_exact {
             return unsupported(s);
         }
+        // With several targets one whose own division is by zero is left out, and the
+        // others are stored.
+        let per_store = stores.len() > 1;
+        if !per_store {
+            self.set_value(value, stores)?;
+        }
+        let mut first = Vec::new();
+        find_divisors(value, !is_exact, &mut first);
         let mut tests = Vec::new();
-        for d in divisors {
+        for d in if per_store { first } else { divisors } {
             let d = self.number(d)?;
             tests.push(compared_to_zero(&d, "=="));
         }
         let same = Expression::Value(cobaltite_runtime::Form { integer: 0, decimals: 0 });
 
-        if let ([t], []) = (stores, tests.as_slice()) {
+        if let ([t], [], None) = (stores, tests.as_slice(), into) {
             let (test, store) = self.checked_store(t, &same, s)?;
             let Some(failed) = failed else {
                 self.method.open(&format!("if ({test})"));
@@ -540,12 +570,30 @@ impl<'a> Translator<'a> {
         }
 
         let flag = self.method.names.add("sizeError");
-        let first = if tests.is_empty() { "false".to_string() } else { tests.join(" || ") };
-        self.method.line(format!("boolean {flag} = {first};"));
+        let start = if tests.is_empty() { "false".to_string() } else { tests.join(" || ") };
+        self.method.line(format!("boolean {flag} = {start};"));
         if !tests.is_empty() {
             self.method.open(&format!("if (!{flag})"));
         }
+        if per_store {
+            self.set_value(value, stores)?;
+        }
         for t in stores {
+            let mut own = Vec::new();
+            if let Some(with) = t.with.as_ref().filter(|_| per_store) {
+                find_divisors(with, !is_exact, &mut own);
+            }
+            let mut zero = Vec::new();
+            for d in own {
+                let d = self.number(d)?;
+                zero.push(compared_to_zero(&d, "=="));
+            }
+            if !zero.is_empty() {
+                self.method.open(&format!("if ({})", zero.join(" || ")));
+                self.method.line(format!("{flag} = true;"));
+                self.method.close(" else {");
+                self.method.indent += 1;
+            }
             let (test, store) = self.checked_store(t, &same, s)?;
             self.method.open(&format!("if ({test})"));
             self.method.line(store);
@@ -553,9 +601,18 @@ impl<'a> Translator<'a> {
             self.method.indent += 1;
             self.method.line(format!("{flag} = true;"));
             self.method.close("");
+            if !zero.is_empty() {
+                self.method.close("");
+            }
         }
         if !tests.is_empty() {
             self.method.close("");
+        }
+        if let Some(into) = into {
+            self.method.open(&format!("if ({flag})"));
+            self.method.line(format!("{into} = true;"));
+            self.method.close("");
+            return Ok(Reach::Yes);
         }
         self.branch(&flag, &format!("!{flag}"), failed, succeeded)
     }
@@ -626,17 +683,146 @@ impl<'a> Translator<'a> {
             let store = assigned(&self.path(&t.to)?, &format!("Cobol.to{java}({name})")) + ";";
             return Ok((format!("Cobol.fits{java}({name})"), store));
         }
-        let Some(n) = number_of(&t.to).filter(|n| !is_native(n)) else { return unsupported(s) };
-        let Some((_, max)) = field_type(&n, t.to.size) else { return unsupported(s) };
-        let decimals = n.scale.max(0) as u32 + t.rounded as u32;
-        let value = self.number_for(t.with.as_ref().unwrap_or(same), decimals)?.with_scale(n.scale as u32, t.rounded);
+        let decimals = match number_of(&t.to) {
+            Some(n) if !is_native(&n) => n.scale.max(0) as u32,
+            None if floating_of(&t.to).is_none() => match self.edited_decimals(&t.to) {
+                Some(decimals) => decimals,
+                None => return unsupported(s),
+            },
+            _ => return unsupported(s),
+        } + t.rounded as u32;
+        let value = self.number_for(t.with.as_ref().unwrap_or(same), decimals)?;
+        self.checked_value(value, &t.to, t.rounded, s)
+    }
+
+    /// The test whether a number fits into a target, which has to be a number
+    /// which is not COMP-5, or numeric-edited without P, and the statement which
+    /// stores it. What computes it is written before.
+    fn checked_value(&mut self, value: Num, to: &Place, rounded: bool, s: &Rc<Tree>) -> Result<(String, String)> {
+        if number_of(to).is_none() && floating_of(to).is_none() {
+            // A numeric-edited item: its digits before the point have to be enough.
+            let Some(decimals) = self.edited_decimals(to) else { return unsupported(s) };
+            let picture = self.program.items[description_of(self.program, to.item.expect("an edited item"))].picture.as_ref();
+            let digits = picture.map_or(0, |p| p.digits as i32 - p.scale);
+            let value = value.with_scale(decimals, rounded);
+            let name = self.method.names.add("result");
+            self.method.line(format!("{} {name} = {};", value.kind.name(), value.code));
+            let test = format!("Cobol.fits({name}, {digits})");
+            let result = Num::new(name, PRIMARY, value.kind, value.max, value.scale, value.can_be_negative);
+            let store = assigned(&self.path(to)?, &self.edited(result, to)) + ";";
+            return Ok((test, store));
+        }
+        let Some(n) = number_of(to).filter(|n| !is_native(n)) else { return unsupported(s) };
+        if is_scaled(&n) {
+            // With P in the picture: only the digits are kept, and these have to fit.
+            let digits = storage(n);
+            let Some((kind, max)) = field_type(&digits, to.size) else { return unsupported(s) };
+            let value = shifted(value, n.scale).with_scale(0, rounded);
+            let name = self.method.names.add("result");
+            self.method.line(format!("{} {name} = {};", value.kind.name(), value.code));
+            let test = format!("Cobol.fits({name}, {})", digits.digits);
+            let result = Num::new(name, PRIMARY, value.kind, value.max.min(max), 0, value.can_be_negative);
+            let store = assigned(&self.path(to)?, &self.stored_as(result, to, digits, kind, max, false)?) + ";";
+            return Ok((test, store));
+        }
+        let Some((_, max)) = field_type(&n, to.size) else { return unsupported(s) };
+        let value = value.with_scale(n.scale as u32, rounded);
         let name = self.method.names.add("result");
         self.method.line(format!("{} {name} = {};", value.kind.name(), value.code));
         let test = format!("Cobol.fits({name}, {})", n.digits as i32 - n.scale);
         let fitting = max / crate::numbers::power(n.scale as u32 - value.scale);
         let result = Num::new(name, PRIMARY, value.kind, value.max.min(fitting), value.scale, value.can_be_negative);
-        let store = assigned(&self.path(&t.to)?, &self.stored(result, &t.to, false)?) + ";";
+        let store = assigned(&self.path(to)?, &self.stored(result, to, false)?) + ";";
         Ok((test, store))
+    }
+
+    /// DIVIDE with REMAINDER, with a quotient which is ROUNDED or ON SIZE ERROR.
+    /// The remainder is that of the quotient which is not rounded. After a size
+    /// error of the quotient only GnuCOBOL still sets it.
+    #[allow(clippy::too_many_arguments)]
+    fn divide_by_store(
+        &mut self,
+        (a, b): (&'a Expression, &'a Expression),
+        quotient: &'a Store,
+        rest: &'a Place,
+        checked: bool,
+        s: &Rc<Tree>,
+        failed: Option<&Rc<Tree>>,
+        succeeded: Option<&Rc<Tree>>,
+    ) -> Result<Reach> {
+        let Some(q) = number_of(&quotient.to) else { return self.no("REMAINDER with an edited quotient") };
+        if floating_of(rest).is_some() {
+            return unsupported(s);
+        }
+        let (x, y) = (self.held(a, "dividend")?, self.held(b, "divisor")?);
+        let flag = checked.then(|| self.method.names.add("sizeError"));
+        let skips_zero = flag.is_none() && self.ir.rules.ignores_division_by_zero && !is_not_zero(b);
+        match &flag {
+            Some(f) => {
+                self.method.line(format!("boolean {f} = {};", compared_to_zero(&y, "==")));
+                self.method.open(&format!("if (!{f})"));
+            }
+            None if skips_zero => self.method.open(&format!("if ({})", compared_to_zero(&y, "!="))),
+            None => {}
+        }
+        let scale = q.scale.max(0) as u32;
+        let rounded = quotient.rounded;
+        let [all, exact, rest_name] = ["quotient", "exactQuotient", "remainder"].map(|n| self.method.names.add(n));
+        let (big_x, big_y) = (x.big(), y.big());
+        self.method.line(format!("BigDecimal {all} = {big_x}.divide({big_y}, {}, RoundingMode.DOWN);", scale + rounded as u32));
+        let exact = if rounded {
+            self.method.line(format!("BigDecimal {exact} = {big_x}.divide({big_y}, {scale}, RoundingMode.DOWN);"));
+            exact
+        } else {
+            all.clone()
+        };
+        self.method.line(format!("BigDecimal {rest_name} = {big_x}.subtract({exact}.multiply({big_y}));"));
+        let negative = x.can_be_negative || y.can_be_negative;
+        let max = without(x.max.saturating_mul(crate::numbers::power(y.scale + scale + rounded as u32)), x.scale);
+        let quotient_value = Num::new(all, PRIMARY, Type::Big, max, scale + rounded as u32, negative);
+        let rest_scale = x.scale.max(y.scale + scale);
+        let rest_max = y.max.saturating_mul(crate::numbers::power(rest_scale - y.scale - scale));
+        let rest_value = Num::new(rest_name, PRIMARY, Type::Big, rest_max, rest_scale, x.can_be_negative);
+        let Some(f) = flag else {
+            for (value, place, rounded) in [(quotient_value, &quotient.to, rounded), (rest_value, rest, false)] {
+                let target = self.path(place)?;
+                let code = self.stored(value, place, rounded)?;
+                self.method.line(assigned(&target, &code) + ";");
+            }
+            if skips_zero {
+                self.method.close("");
+            }
+            return Ok(Reach::Yes);
+        };
+        let (test, store) = self.checked_value(quotient_value, &quotient.to, rounded, s)?;
+        self.fits_or(&test, &store, &f);
+        let is_exact = self.ir.rules.is_exact();
+        if !is_exact {
+            self.method.open(&format!("if (!{f})"));
+        }
+        let (test, store) = self.checked_value(rest_value, rest, false, s)?;
+        self.fits_or(&test, &store, &f);
+        if !is_exact {
+            self.method.close("");
+        }
+        self.method.close("");
+        self.branch(&f, &format!("!{f}"), failed, succeeded)
+    }
+
+    /// The decimals of a numeric-edited item, unless it has P in its picture.
+    fn edited_decimals(&self, to: &Place) -> Option<u32> {
+        let picture = self.program.items[description_of(self.program, to.item?)].picture.as_ref()?;
+        u32::try_from(picture.scale).ok()
+    }
+
+    /// Stores what fits, or else sets the flag for a size error.
+    fn fits_or(&mut self, test: &str, store: &str, flag: &str) {
+        self.method.open(&format!("if ({test})"));
+        self.method.line(store);
+        self.method.close(" else {");
+        self.method.indent += 1;
+        self.method.line(format!("{flag} = true;"));
+        self.method.close("");
     }
 
     /// DIVIDE with REMAINDER
