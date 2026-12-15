@@ -157,6 +157,20 @@ impl Lowerer<'_> {
                 TextFunction::Maximum | TextFunction::Minimum => {}
                 _ => count(1)?,
             }
+            // As cobc 3.2 has it.
+            let is_whole = matches!(
+                function,
+                TextFunction::ExceptionStatus
+                    | TextFunction::ExceptionFile
+                    | TextFunction::ModuleId
+                    | TextFunction::ModuleCaller
+                    | TextFunction::ModuleDate
+                    | TextFunction::ModuleTime
+                    | TextFunction::ModuleFormatted
+            );
+            if is_whole && node.child_named("referenceModifier").is_some() {
+                return error(node, format!("{name} cannot have reference modification"));
+            }
             let part = self.part_of_result(node, is_national)?;
             Ok(Value::Operand(Operand::Function(Box::new(TextCall { function, arguments: texts, numbers, part, is_national }))))
         };
@@ -632,6 +646,18 @@ impl Lowerer<'_> {
             Expression::Number(n) => self.known_length(n),
             e => Value::Expression(e),
         }))
+    }
+
+    /// DISPLAY of LENGTH OF an item of which the length varies, such as XML-TEXT. It
+    /// is shown as that of one which does not, with the digits of `length-digits`.
+    /// None if it is not such an item, or if there are no such digits.
+    pub fn shown_varying_length(&mut self, node: &Rc<Tree>, s: &Tree) -> Result<Option<Operand>> {
+        let Some(length) = self.length_of(node) else { return Ok(None) };
+        let (Value::Expression(e), Some(digits)) = (length?, self.rules.length_digits) else { return Ok(None) };
+        let number = Number { repr: Repr::Binary, signed: false, ..Number::counter(digits) };
+        let place = Place { kind: Rc::new(Kind::Number(number)), ..self.counter("LENGTH OF", digits) };
+        self.assign(place.clone(), e, s);
+        Ok(Some(self.shown(Operand::Item(place))))
     }
 
     // -- ACCEPT --------------------------------------------------------------

@@ -453,6 +453,21 @@ fn national_xml_parse() {
         "M. XML PARSE E PROCESSING PROCEDURE P GOBACK.\nP. IF XML-EVENT = 'CONTENT-CHARACTERS' COMPUTE K = FUNCTION LENGTH(XML-NTEXT) COMPUTE L = FUNCTION LENGTH(XML-TEXT) DISPLAY K L.",
         "30",
     );
+    // LENGTH OF counts bytes, and FUNCTION LENGTH national characters.
+    let lengths = "IF XML-EVENT = 'CONTENT-CHARACTERS' OR 'START-OF-ELEMENT' COMPUTE K = LENGTH OF XML-NTEXT COMPUTE L = LENGTH OF XML-TEXT\n\
+                   COMPUTE M = FUNCTION LENGTH(XML-NTEXT) COMPUTE O = LENGTH OF XML-NNAMESPACE COMPUTE Q = LENGTH OF XML-NNAMESPACE-PREFIX\n\
+                   COMPUTE R = LENGTH OF XML-NAMESPACE COMPUTE S = LENGTH OF XML-NAMESPACE-PREFIX DISPLAY K L M ' ' O Q R S.";
+    let data = "1 K PIC 9.\n1 L PIC 9.\n1 M PIC 9.\n1 O PIC 9.\n1 Q PIC 9.\n1 R PIC 9.\n1 S PIC 9.";
+    ibm(
+        &format!("1 E PIC N(30) VALUE N'<p:a xmlns:p=\"u:x\">xyz</p:a>'.\n{data}"),
+        &format!("M. XML PARSE E PROCESSING PROCEDURE P GOBACK.\nP. {lengths}"),
+        "201 6200\n603 0000",
+    );
+    ibm(
+        &format!("1 E PIC X(30) VALUE '<p:a xmlns:p=\"u:x\">xyz</p:a>'.\n{data}"),
+        &format!("M. XML PARSE E PROCESSING PROCEDURE P GOBACK.\nP. {lengths}"),
+        "010 0031\n030 0000",
+    );
 }
 
 #[test]
@@ -480,4 +495,13 @@ fn pointers() {
     refused(Dialect::Ibm, data, "XML GENERATE J FROM G.", "P is a pointer, which cannot be in XML or JSON");
     let redefined = "01 G. 02 A PIC X VALUE 'a'. 02 N PIC S9(9) COMP-5 VALUE 0. 02 P REDEFINES N USAGE POINTER. 01 J PIC X(40) VALUE SPACES.";
     ibm(redefined, "JSON GENERATE J FROM G DISPLAY J.", "{\"G\":{\"A\":\"a\",\"N\":0}}");
+}
+
+/// DISPLAY shows LENGTH OF them as that of any other item.
+#[test]
+fn displayed_lengths() {
+    let procedure = "M. XML PARSE E PROCESSING PROCEDURE P GOBACK.\nP. IF XML-EVENT = 'CONTENT-CHARACTERS' DISPLAY LENGTH OF XML-NTEXT ' ' LENGTH OF XML-TEXT.";
+    ibm("1 E PIC N(10) VALUE N'<a>xyz</a>'.", procedure, "000000006 000000000");
+    ibm("1 E PIC X(10) VALUE '<a>xyz</a>'.", procedure, "000000000 000000003");
+    ibm("1 G.\n 2 N PIC 9 VALUE 3.\n 2 T PIC XX OCCURS 1 TO 5 DEPENDING ON N.", "DISPLAY LENGTH OF G.", "000000007");
 }

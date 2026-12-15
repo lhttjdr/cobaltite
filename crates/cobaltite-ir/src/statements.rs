@@ -582,7 +582,7 @@ impl Lowerer<'_> {
     }
 
     /// What DISPLAY shows of an item.
-    fn shown(&self, operand: Operand) -> Operand {
+    pub(crate) fn shown(&self, operand: Operand) -> Operand {
         match operand {
             // The length of something.
             Operand::Number(n, digits) => {
@@ -614,7 +614,10 @@ impl Lowerer<'_> {
             };
             match n.name().unwrap_or_default() {
                 "identifier" => items.push(self.displayed(&n)?),
-                "literal" => items.push(self.shown_literal(&n)?),
+                "literal" => match self.shown_varying_length(&n, s)? {
+                    Some(shown) => items.push(shown),
+                    None => items.push(self.shown_literal(&n)?),
+                },
                 "withNoAdvancing" => newline = false,
                 "uponClause" => match self.device(&only(&n)?)?.as_str() {
                     "CONSOLE" => to_console = true,

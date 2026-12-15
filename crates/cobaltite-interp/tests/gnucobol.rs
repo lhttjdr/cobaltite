@@ -2022,6 +2022,20 @@ fn exceptions() {
     }
 }
 
+/// cobc 3.2 refuses a part of these, also after `()`, and takes one of WHEN-COMPILED.
+#[test]
+fn functions_without_parts() {
+    for name in ["EXCEPTION-STATUS", "EXCEPTION-FILE", "MODULE-ID", "MODULE-CALLER-ID", "MODULE-DATE", "MODULE-TIME", "MODULE-FORMATTED-DATE"] {
+        let with_parentheses = name.starts_with("MODULE-").then(|| format!("{name} ()(1:2)"));
+        for call in std::iter::once(format!("{name}(1:2)")).chain(with_parentheses) {
+            let errors = lowered(&source("", &format!("DISPLAY FUNCTION {call}.")), Dialect::GnuCobol).map(|_| ()).unwrap_err();
+            assert_eq!(errors, [format!("{name} cannot have reference modification")], "{call}");
+        }
+    }
+    let text = source("", "DISPLAY FUNCTION LENGTH(FUNCTION WHEN-COMPILED(3:2)).");
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), "000000002\n");
+}
+
 /// For other dialects there is nothing which tells what they do.
 #[test]
 fn only_for_gnucobol() {
