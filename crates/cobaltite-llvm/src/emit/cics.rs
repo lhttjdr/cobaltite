@@ -5,11 +5,14 @@
 //!
 //! LINK calls the program which it starts after the runtime started its level, and again the
 //! one which XCTL starts in that level instead; `main` does the same at link level 0. XCTL and
-//! RETURN make the programs leave: each function sees that in what the runtime gives after a
-//! command or a call, and leaves too. HANDLE, PUSH, POP, START and ASSIGN are not compiled yet.
+//! RETURN make the programs leave, and so does an abend which goes to the label of HANDLE ABEND of a
+//! program which called the one where it is: each function sees that in what the runtime gives after a
+//! command or a call, and leaves too, or goes to the block of its label. START is not compiled yet.
 
-use cobaltite_ir::{Area, Argument, BlockId, Cics, CicsCommand, Expression, Operand, Place};
-use cobaltite_native::cics::{CicsMeta, CicsPlace, Compiled, MapField, NameOf, NumberOf, ProgramCics, CALLS, GOES_ON, LEAVES};
+use std::collections::BTreeSet;
+
+use cobaltite_ir::{Area, Argument, BlockId, Cics, CicsCommand, End, Expression, Operand, Place, Program};
+use cobaltite_native::cics::{CicsMeta, CicsPlace, Compiled, MapField, NameOf, NumberOf, ProgramCics, CALLS, GOES_ON};
 use cobaltite_runtime::cics::{Command, Value};
 use cobaltite_runtime::figurative_bytes;
 
@@ -19,7 +22,7 @@ use super::Gen;
 pub(super) const DECLARATIONS: &str = "\
 declare i32 @cbl_cics(ptr, i32, ptr, ptr)
 declare i32 @cbl_cics_linked(ptr, i32, ptr, ptr)
-declare i1 @cbl_unwinding(ptr)
+declare i32 @cbl_unwinding(ptr)
 declare i32 @cbl_cics_main(ptr)
 declare i64 @cbl_cics_arguments(ptr, ptr, ptr)
 declare void @cbl_alters(ptr, ptr)
@@ -35,10 +38,15 @@ pub(super) enum Entry {
     Number(Expression),
 }
 
-/// Commands which change where control goes in other ways than LINK, XCTL, RETURN and ABEND.
+/// Commands which are not compiled yet: START, which starts other tasks.
 fn is_not_compiled(command: CicsCommand) -> bool {
-    use CicsCommand::*;
-    matches!(command, HandleCondition | IgnoreCondition | HandleAid | HandleAbend | Push | Pop | Start | Assign)
+    command == CicsCommand::Start
+}
+
+/// The labels of HANDLE CONDITION, HANDLE AID and HANDLE ABEND of a program.
+pub(super) fn labels(p: &Program) -> BTreeSet<BlockId> {
+    let commands = p.blocks.iter().filter_map(|b| if let End::Cics { command, .. } = &b.end { Some(command) } else { None });
+    commands.flat_map(|c| &c.options).filter_map(|(_, v)| if let Value::Label(b) = v { Some(*b) } else { None }).collect()
 }
 
 impl Gen<'_> {
@@ -91,10 +99,7 @@ impl Gen<'_> {
                     Value::Number(NumberOf { value: add(Entry::Number(e.clone())), item })
                 }
                 Value::Target(p) => Value::Target(add(Entry::Place(p.clone()))),
-                Value::Label(_) => {
-                    refused = Some(format!("{name} of EXEC CICS, which goes to a label"));
-                    Value::None
-                }
+                Value::Label(b) => Value::Label(*b),
             };
             options.push((name.clone(), value));
         }
@@ -135,17 +140,27 @@ impl Gen<'_> {
         let then = self.to(then);
         match c.command {
             CicsCommand::Link => self.linked(index, &env, &next, &then),
-            // The programs leave, up to the LINK of the level, or to the start of the run.
-            CicsCommand::Xctl | CicsCommand::Return => {
-                let leaves = self.value();
-                self.line(format!("{leaves} = icmp eq i32 {next}, {LEAVES}"));
-                let leave = self.label();
-                self.line(format!("br i1 {leaves}, label %{leave}, label %{then}"));
-                self.start(&leave);
-                self.leave_function();
-            }
-            _ => self.line(format!("br label %{then}")),
+            _ => self.goes_to(&next, Some(&then)),
         }
+    }
+
+    /// Where control goes after what the runtime gave, `code`: on to `on` with [`GOES_ON`], to a
+    /// label of HANDLE with its block; else the function leaves, as XCTL, RETURN or an abend
+    /// want, up to the LINK of the level, to the start of the run or to a label of a program
+    /// which called it.
+    pub(super) fn goes_to(&mut self, code: &str, on: Option<&str>) {
+        let leave = self.label();
+        let mut cases = String::new();
+        if let Some(on) = on {
+            cases += &format!(" i32 {GOES_ON}, label %{on}");
+        }
+        for b in self.labels.clone() {
+            let to = self.to(b);
+            cases += &format!(" i32 {b}, label %{to}");
+        }
+        self.line(format!("switch i32 {code}, label %{leave} [{cases} ]"));
+        self.start(&leave);
+        self.leave_function();
     }
 
     /// The programs for CICS which LINK and XCTL can start.
@@ -178,12 +193,7 @@ impl Gen<'_> {
             self.line(format!("br label %{dispatch}"));
         }
         self.start(&other);
-        let goes_on = self.value();
-        self.line(format!("{goes_on} = icmp eq i32 {k}, {GOES_ON}"));
-        let leave = self.label();
-        self.line(format!("br i1 {goes_on}, label %{then}, label %{leave}"));
-        self.start(&leave);
-        self.leave_function();
+        self.goes_to(&k, Some(then));
     }
 
     /// Calls program `id` as the program of the current level, with what the runtime has for it.

@@ -226,6 +226,12 @@ pub(crate) struct Gen<'a> {
     /// There is LINK or XCTL of CICS: any program can be made anew in a link level, and the
     /// programs which called one can leave, see `cobaltite_native::cics`.
     levels: bool,
+    /// The programs which called one can leave, for LINK, XCTL and RETURN, or for an abend
+    /// which goes to the label of HANDLE ABEND of a program which called it.
+    unwinds: bool,
+    /// The labels of HANDLE of the program whose function is written: a command or a call can
+    /// give the runtime's number of one, see `cobaltite_native::cics::cbl_cics`.
+    labels: BTreeSet<BlockId>,
     /// A program has pointers, so that the runtime has to know when storage is gone.
     pointers: bool,
     /// The paragraphs of each program whose GO TO ALTER can change.
@@ -309,6 +315,8 @@ impl<'a> Gen<'a> {
             renewed,
             cancels: programs.iter().flat_map(|p| &p.blocks).flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Cancel { .. })),
             levels: programs.iter().flat_map(|p| &p.blocks).any(|b| matches!(&b.end, End::Cics { command, .. } if matches!(command.command, CicsCommand::Link | CicsCommand::Xctl))),
+            unwinds: programs.iter().flat_map(|p| &p.blocks).any(|b| matches!(&b.end, End::Cics { command, .. } if matches!(command.command, CicsCommand::Link | CicsCommand::Xctl | CicsCommand::HandleAbend))),
+            labels: BTreeSet::new(),
             pointers,
             frames: pointers || programs.iter().any(|p| p.parent.is_some()),
             alters: programs.iter().map(altered_paragraphs).collect(),
@@ -695,6 +703,7 @@ impl<'a> Gen<'a> {
         self.locators.clear();
         self.sql_locators.clear();
         self.cics_locators.clear();
+        self.labels = cics::labels(p);
         let tracked = undefined::tracked(p);
         for (at, block) in p.blocks.iter().enumerate() {
             self.start(&format!("b{at}"));
@@ -2825,15 +2834,18 @@ impl<'a> Gen<'a> {
     }
 
     /// After a program which was called came back, or a declarative of one around this one: if
-    /// XCTL or RETURN of CICS makes the programs leave, this one leaves too. For a program which
-    /// was called, `called` has it and the copies which it was called with.
+    /// XCTL, RETURN or an abend of CICS makes the programs leave, this one leaves too, or goes to
+    /// its label of HANDLE ABEND. For a program which was called, `called` has it and the copies
+    /// which it was called with.
     fn leaves_if_unwinding(&mut self, called: Option<(usize, &[Place])>) {
-        if !self.levels {
+        if !self.unwinds {
             return;
         }
-        let is = self.call("i1", "cbl_unwinding", "ptr %ctx");
+        let next = self.call("i32", "cbl_unwinding", "ptr %ctx");
+        let is_on = self.value();
+        self.line(format!("{is_on} = icmp eq i32 {next}, {}", cobaltite_native::cics::GOES_ON));
         let (leaves, on) = (self.label(), self.label());
-        self.line(format!("br i1 {is}, label %{leaves}, label %{on}"));
+        self.line(format!("br i1 {is_on}, label %{on}, label %{leaves}"));
         self.start(&leaves);
         if let Some((id, copies)) = called {
             self.line(format!("call void @cbl_came_back(ptr %ctx, i32 {id})"));
@@ -2842,7 +2854,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("call void @cbl_forget_copy(ptr %ctx, ptr {}, i64 {})", at.ptr, at.len));
             }
         }
-        self.leave_function();
+        self.goes_to(&next, None);
         self.start(&on);
     }
 

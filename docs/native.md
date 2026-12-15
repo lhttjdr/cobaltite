@@ -189,9 +189,9 @@ writes LLVM IR as text. What the generated code does itself:
   of the record of `SEND MAP FROM`. The EIB is the EXTERNAL record `DFHEIBLK`, and the first
   program starts as the program of a transaction, with the COMMAREA of `cics.commarea`. A
   program for CICS which `CALL` calls gets the EIB and DFHCOMMAREA first (`cbl_cics_called`).
-  An abend ends the task, which is the run, with its message. What goes to labels is refused:
-  `HANDLE CONDITION`, `HANDLE AID`, `HANDLE ABEND`, `IGNORE CONDITION`, `PUSH HANDLE`,
-  `POP HANDLE`, and so are `START` and `ASSIGN`.
+  `HANDLE CONDITION`, `HANDLE AID` and `HANDLE ABEND` go to labels: what the runtime gives
+  after a command can be the number of the block of one, and the code goes there; an abend
+  which nothing handles ends the task, which is the run, with its message. `START` is refused.
 - **LINK, XCTL and RETURN.** The runtime keeps the link levels, as the interpreter does. For
   `LINK` it starts a level and gives the number of the program, which the code after the command
   calls, with what the runtime has for it (`cbl_cics_arguments`), as the main program of its
@@ -202,7 +202,9 @@ writes LLVM IR as text. What the generated code does itself:
   frame. The code after the `LINK` asks the runtime what then (`cbl_cics_linked`): on after it,
   on leaving, or the program which `XCTL` started in the level, which it calls in turn; `main`
   does the same at link level 0 (`cbl_cics_main`). `RETURN` at link level 0 ends the run with
-  the `RETURN-CODE` of the program there, whose place the metadata has.
+  the `RETURN-CODE` of the program there, whose place the metadata has. An abend whose label of
+  `HANDLE ABEND` is in a program which started the current one by `LINK` makes the programs leave
+  in the same way, up to that one, which goes to the block of the label after the `LINK`.
 
   In the interpreter each level has its programs and EXTERNAL records in new storage. A compiled
   program has one memory, `@m`, so a level which uses a program that a level before it uses
@@ -298,7 +300,7 @@ too).
 | `cbl_described`, `cbl_described_call` | A `CALL` of a program which is not there, which a description of the input tells about. `cbl_described` takes how the `CALL` takes what it gives back (`RETURNS_NONE` and the like), and `cbl_described_call` the item of `RETURNING`, a null pointer without one. |
 | `cbl_sql`, `cbl_sql_ended` | `EXEC SQL`: statement `n` of the metadata, with the function which finds where its places are (`cobaltite_native::sql::SqlLocate`) and what that gets of the call; and for `WHENEVER` whether the last statement ended with `NOT FOUND` (0), `SQLERROR` (1) or `SQLWARNING` (2). |
 | `cbl_cics`, `cbl_cics_called` | `EXEC CICS`: command `n` of the metadata, with the function which finds where its places are (`cobaltite_native::cics::CicsLocate`) and what that gets of the call; it gives whether the program goes on (`GOES_ON`), leaves (`LEAVES`) or calls the program which `LINK` starts (`CALLS` less its number). And a `CALL` of a program for CICS: what it uses of the EIB has to be known, and the first program of a source gets the EIB and DFHCOMMAREA first. |
-| `cbl_cics_linked`, `cbl_cics_main`, `cbl_cics_arguments`, `cbl_unwinding`, `cbl_alters` | The link levels, see above: after the program of a level came back, at the `LINK` and in `main`; what that program is called with; whether a program leaves after a call; where the `GO TO`s which `ALTER` changes go. |
+| `cbl_cics_linked`, `cbl_cics_main`, `cbl_cics_arguments`, `cbl_unwinding`, `cbl_alters` | The link levels, see above: after the program of a level came back, at the `LINK` and in `main`; what that program is called with; whether a program leaves after a call, or goes to its label of `HANDLE ABEND`; where the `GO TO`s which `ALTER` changes go. |
 | `cbl_memories`, `cbl_parameters`, `cbl_parameter_addresses`, `cbl_parameter_lengths` | Where the memory of the programs and the EXTERNAL records is, and what the first program is called with, as the description tells. |
 
 The statements on files take `Areas`, a structure of what the file needs of the program's memory:
