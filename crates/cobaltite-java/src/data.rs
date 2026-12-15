@@ -59,6 +59,8 @@ pub(crate) struct Fields {
     pub file_records: Vec<Option<ItemId>>,
     /// Records which have no field, see `find_passing_records`.
     pub passing: HashSet<ItemId>,
+    /// The field with the order of PROGRAM COLLATING SEQUENCE, a `Cobol.Order`.
+    pub collation: Option<String>,
 }
 
 impl Fields {
@@ -141,6 +143,10 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
     p.files.iter().flat_map(places_of_file).for_each(|s| place(s, &mut out));
     // The item with the name of a file.
     p.files.iter().for_each(|f| operand(&f.assigned, &mut out));
+    // The numbers of lines of LINAGE.
+    for l in p.files.iter().filter_map(|f| f.linage.as_ref()) {
+        [&l.lines, &l.top, &l.bottom].into_iter().chain(&l.footing).for_each(|e| expression(e, &mut out));
+    }
     for b in &p.blocks {
         b.operations.iter().for_each(|(o, _)| operation_places(o, &mut out));
         end_places(&b.end, &mut out);
@@ -363,7 +369,7 @@ impl<'a> Translator<'a> {
 
         self.fields.records = (0..p.items.len()).filter_map(|i| Some((i, *bases.get(&i)?))).collect();
         let mut classes = Scope::with(&[
-            "Cobol", "CobolFile", "KeyedFile", "CobolSort", "HexFloat", "Functions", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
+            "Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "HexFloat", "Functions", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
         ]);
         self.world.classes.iter().for_each(|c| drop(classes.add(c)));
         self.find_files(&used);
@@ -381,6 +387,7 @@ impl<'a> Translator<'a> {
             self.name_item(record, "", &mut top, &mut classes);
             self.fields.top = top;
         }
+        self.fields.collation = self.ir.collation.as_ref().map(|_| self.fields.top.add("collation"));
         for place in places.iter().filter(|p| p.item.is_none() && p.name != "RETURN-CODE") {
             let key = (self.id, place.name.clone());
             let is_index = p.own_indexes.clone().any(|i| p.indexes[i].name == place.name);
@@ -602,6 +609,10 @@ impl<'a> Translator<'a> {
         }
         for (kind, name) in &self.counters {
             fields.push(format!("    /** Counts for a loop which can come to itself again. */\n    private {kind} {name};"));
+        }
+        if let (Some(name), Some(order)) = (&self.fields.collation, &self.ir.collation) {
+            fields.push("    /** PROGRAM COLLATING SEQUENCE: the order in which texts are compared. */".into());
+            fields.push(format!("    private static final Cobol.Order {name} = {};", crate::texts::order_of(order)));
         }
         if self.uses_return_code && self.program.parent.is_none() {
             fields.push(format!("    {}int returnCode;", if self.is_called() { "" } else { "private " }));

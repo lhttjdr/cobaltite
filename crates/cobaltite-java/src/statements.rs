@@ -55,6 +55,8 @@ struct Loop {
     was_continued: bool,
     /// The number of switches around it.
     switches: usize,
+    /// The number of loops of SEARCH around it.
+    searches: usize,
 }
 
 /// The method which is being written.
@@ -67,8 +69,10 @@ pub(crate) struct Method {
     pub names: Scope,
     loops: Vec<Loop>,
     pub switches: usize,
+    /// Loops of SEARCH: `break` and `continue` in them need the label of an inline PERFORM.
+    pub searches: usize,
     /// NEXT SENTENCE needs a label on the sentence.
-    skips_sentence: bool,
+    pub skips_sentence: bool,
     restarts: bool,
     reach: Option<Reach>,
     /// What the statement sets was cleared right before, see `take_clearing`.
@@ -195,7 +199,7 @@ impl<'a> Translator<'a> {
         self.operations.get(&key(&position(node))).cloned().unwrap_or_default()
     }
 
-    fn condition(&self, node: &Rc<Tree>) -> Result<&'a Condition> {
+    pub fn condition(&self, node: &Rc<Tree>) -> Result<&'a Condition> {
         let ends = self.ends.get(&key(&position(node)));
         let found = ends.into_iter().flatten().find_map(|e| match e {
             End::Branch { condition, .. } => Some(condition),
@@ -227,6 +231,7 @@ impl<'a> Translator<'a> {
             "evaluateStatement" => return self.evaluate(s),
             "performStatement" => return self.perform(s),
             "goToStatement" => return self.go_to(s),
+            "searchStatement" => return self.search(s),
             "exitStatement" => return self.exit(s),
             "continueStatement" | "useStatement" => {}
             "nextSentenceStatement" => {
@@ -277,6 +282,10 @@ impl<'a> Translator<'a> {
                 }
             }
             Operation::Compute { value, stores, checked: false, .. } => self.compute(value, stores)?,
+            Operation::Switch { number, on } => {
+                self.switches.insert(*number);
+                self.method.line(format!("CobolSwitches.on[{number}] = {on};"));
+            }
             _ => return unsupported(s),
         }
         Ok(())
@@ -978,7 +987,12 @@ impl<'a> Translator<'a> {
             "EXIT PERFORM" | "EXIT PERFORM CYCLE" => {}
             _ => return unsupported(s),
         }
-        let switches = self.method.switches;
+        let (switches, searches) = (self.method.switches, self.method.searches);
+        let in_search = self.method.loops.last().is_some_and(|l| searches > l.searches);
+        if in_search && what.ends_with("CYCLE") && self.method.loops.last().is_some_and(|l| l.needs_label) {
+            // The label is on the outermost loop of VARYING ... AFTER.
+            return self.no("EXIT PERFORM CYCLE in SEARCH, in a PERFORM with AFTER");
+        }
         let Some(l) = self.method.loops.last_mut() else { return unsupported(s) };
         let is_cycle = what.ends_with("CYCLE") && !l.is_block;
         let code = if is_cycle {
@@ -986,10 +1000,15 @@ impl<'a> Translator<'a> {
                 return unsupported(s);
             }
             l.was_continued = true;
-            "continue;".to_string()
+            if in_search {
+                l.is_labelled = true;
+                format!("continue {};", l.label)
+            } else {
+                "continue;".to_string()
+            }
         } else {
             l.was_left = true;
-            if l.needs_label || l.is_block || switches > l.switches {
+            if l.needs_label || l.is_block || switches > l.switches || in_search {
                 l.is_labelled = true;
                 format!("break {};", l.label)
             } else {
@@ -1014,6 +1033,7 @@ impl<'a> Translator<'a> {
             was_left: false,
             was_continued: false,
             switches: self.method.switches,
+            searches: self.method.searches,
         });
         let reach = match self.performed_by(s)? {
             Some(range) => {

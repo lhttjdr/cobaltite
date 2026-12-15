@@ -31,6 +31,7 @@ mod places;
 mod procedures;
 mod rules;
 mod sharing;
+mod searching;
 mod sorting;
 mod statements;
 mod stored;
@@ -47,7 +48,20 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
 use cobaltite_semantics as sem;
 
-pub use cobaltite_ir::{Error, Options, Position};
+pub use cobaltite_ir::{Error, Position};
+
+/// How programs are translated.
+#[derive(Clone, Debug, Default)]
+pub struct Options {
+    /// Whether the source is in UTF-8, as in [`cobaltite_ir::Options`].
+    pub utf8: bool,
+    /// What the switches are at first, SWITCH-0 or UPSI-0 and those after it, as
+    /// with `cobaltite run --switches`. The others are off.
+    pub switches: Vec<bool>,
+}
+
+/// The class with the switches, which all programs have together.
+const SWITCHES: &str = "CobolSwitches";
 
 /// The source of the class `Cobol`, which the generated classes need.
 pub const RUNTIME: &str = include_str!("Cobol.java");
@@ -106,7 +120,7 @@ pub struct Class {
 pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>, Vec<Error>> {
     let (mut lowered, mut errors) = (Vec::new(), Vec::new());
     for m in models {
-        match ir::lower(m, options.clone()) {
+        match ir::lower(m, ir::Options { utf8: options.utf8 }) {
             Ok(programs) => {
                 // The data of Java has no addresses.
                 for (program, _) in m.programs.iter().zip(&programs).filter(|(_, l)| l.uses_pointers) {
@@ -183,15 +197,11 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         if let Some((_, position)) = markup {
             errors.push(Error { position: position.clone(), text: "not supported in Java: the statements for XML and JSON".into() });
         }
-        if lowered.collation.is_some() {
-            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: PROGRAM COLLATING SEQUENCE").err());
-        }
         for (f, described) in lowered.files.iter().zip(&program.files).filter(|(f, _)| f.outer.is_none()) {
             let lengths = described.records.iter().filter_map(|&r| program.items[r].layout).map(|l| l.total() as usize);
             let is_whole = |n: usize| n == f.record.size || f.smallest < f.record.size;
             let what = match () {
                 _ if f.has_reports => "REPORT for",
-                _ if f.linage.is_some() => "LINAGE for",
                 _ if lengths.clone().max() != Some(f.record.size) => "RECORD CONTAINS with more characters than in the records of",
                 _ if !lengths.clone().all(is_whole) => "records with fewer characters than RECORD CONTAINS has in",
                 _ => continue,
@@ -258,8 +268,10 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     // The classes of inner programs, for those around them.
     let mut inner: HashMap<usize, Vec<Vec<String>>> = HashMap::new();
     let mut notes_inside = Vec::new();
+    let mut switches = BTreeSet::new();
     for (mut t, (about, procedures)) in translators.into_iter().rev().zip(written) {
         let declarations = t.declarations();
+        switches.extend(&t.switches);
         if !t.errors.is_empty() {
             errors.extend(t.errors);
             continue;
@@ -276,7 +288,31 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         }
     }
     out.reverse();
+    if let Some(&highest) = switches.last() {
+        out.push(switches_class(&options.switches, highest));
+    }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
+}
+
+/// The class with the switches, as they are at first. SET changes them.
+fn switches_class(given: &[bool], highest: u8) -> Class {
+    let count = given.len().max(highest as usize + 1);
+    let all: Vec<&str> = (0..count).map(|i| if given.get(i) == Some(&true) { "true" } else { "false" }).collect();
+    let source = format!(
+        "/** The switches of all programs, SWITCH-0 or UPSI-0 and those after it, as `cobaltite java --switches` gave them. */\n\
+         final class {SWITCHES} {{\n    static final boolean[] on = {{{}}};\n}}\n",
+        all.join(", ")
+    );
+    Class {
+        name: SWITCHES.into(),
+        source,
+        notes: Vec::new(),
+        uses_files: false,
+        uses_keys: false,
+        uses_sort: false,
+        uses_floats: false,
+        uses_functions: false,
+    }
 }
 
 /// Identifies a [`Position`].
@@ -353,6 +389,8 @@ struct Translator<'a> {
     relative: bool,
     /// The level 88 conditions with a method, and what that tells.
     conditions: HashMap<usize, ir::Condition>,
+    /// The numbers of the switches which it uses, see `switches_class`.
+    switches: BTreeSet<u8>,
     position: Position,
     notes: Vec<Error>,
     errors: Vec<Error>,
@@ -412,6 +450,7 @@ impl<'a> Translator<'a> {
             limit: None,
             relative: false,
             conditions: HashMap::new(),
+            switches: BTreeSet::new(),
             position: Position::default(),
             notes: Vec::new(),
             errors: Vec::new(),

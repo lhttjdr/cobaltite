@@ -27,6 +27,9 @@ impl Translator<'_> {
                 self.uses_return_code = true;
                 return Ok("returnCode".into());
             }
+            if p.name == "LINAGE-COUNTER" {
+                return self.linage_counter(p);
+            }
             let owner = self.world.owner(self.id, p.area);
             return match self.fields.indexes.get(&(owner, p.name.clone())) {
                 Some(n) => Ok(n.clone()),
@@ -42,6 +45,22 @@ impl Translator<'_> {
             indexes.push(self.index(&s.value)?);
         }
         Ok(self.path_with(item, indexes))
+    }
+
+    /// LINAGE-COUNTER of one of this program's own files, which only it sets.
+    fn linage_counter(&mut self, p: &Place) -> Result<String> {
+        let ir = self.ir;
+        let is_it = |c: &Place| c.area == p.area && c.address == p.address;
+        let own = ir.files.iter().position(|f| f.outer.is_none() && f.linage.as_ref().is_some_and(|l| is_it(&l.counter)));
+        let Some(file) = own else { return self.no("LINAGE-COUNTER of a file of another program") };
+        let (n, kind, _) = self.type_of(p)?;
+        let code = format!("{}.linageCounter()", self.fields.files[file]);
+        Ok(match kind {
+            _ if n.scale != 0 => return self.no(format!("LINAGE-COUNTER of {}, whose lines are not an integer", ir.files[file].name)),
+            Type::Int => format!("(int) {code}"),
+            Type::Long => code,
+            Type::Big => format!("BigDecimal.valueOf({code})"),
+        })
     }
 
     /// One occurrence of what has the subscript ALL: `at` has the index from 0 of each table which has it.

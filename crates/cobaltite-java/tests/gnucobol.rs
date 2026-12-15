@@ -580,7 +580,7 @@ fn rules_of_both_compilers() {
     let refused = |text: &str, change: fn(&mut cobaltite_semantics::Rules), expected: &str| {
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::GnuCobol)).clone();
         change(&mut rules);
-        let options = cobaltite_java::Options { utf8: true };
+        let options = cobaltite_java::Options { utf8: true, ..Default::default() };
         let model = common::model_with(text, cobaltite_semantics::Options { rules: rules.into(), ..cobaltite_semantics::Options::of(Dialect::GnuCobol) });
         let errors = cobaltite_java::translate(&[&model], options).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.text.ends_with(expected)), "{errors:?}");
@@ -604,8 +604,6 @@ fn names_for_devices() {
     let named = source("DEVICES", "SYSIN IS INP SYSOUT IS OUTP SYSERR IS CONSOLE", "ACCEPT X FROM INP. DISPLAY X UPON OUTP. DISPLAY 'E' UPON CONSOLE. STOP RUN.");
     check_groups_by("devices", &[vec![named]], &[], Dialect::Ibm);
     for (names, procedure, why) in [
-        ("UPSI-0 IS S", "SET S TO ON.", "not supported in Java: SET S TO ON"),
-        ("UPSI-0 ON IS S", "IF S DISPLAY X.", "not supported in Java: a switch"),
         ("CLASS S IS 'A'", "IF X IS S DISPLAY X.", "not supported in Java: a class of characters from SPECIAL-NAMES"),
     ] {
         let errors = translated_together(&[source("T", names, procedure)], Dialect::Ibm).map(|_| ()).unwrap_err();
@@ -669,7 +667,6 @@ fn pages_and_lengths_of_files() {
         assert!(errors.iter().any(|e| e.contains(&format!("not supported in Java: {expected}"))), "{fd} {dialect:?} {errors:?}");
     };
     for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
-        refused("LINAGE 9.\n01 R PIC X.", "OPEN OUTPUT F.", dialect, "LINAGE for F");
         let more = "RECORD CONTAINS with more characters than in the records of F";
         refused("RECORD CONTAINS 5.\n01 R PIC X(3).", "OPEN OUTPUT F.", dialect, more);
         let data = "01 N PIC 9.\nREPORT SECTION.\nRD Q PAGE 10.\n01 D TYPE DE LINE PLUS 1.\n 03 COLUMN 1 PIC 9 SOURCE N.";
@@ -680,7 +677,39 @@ fn pages_and_lengths_of_files() {
     }
     let fewer = "records with fewer characters than RECORD CONTAINS has in F";
     refused("RECORD CONTAINS 5.\n01 R PIC X(3).\n01 Q PIC X(5).", "OPEN OUTPUT F.", Dialect::Ibm, fewer);
-    refused(".\n01 R PIC X.", "WRITE R AT EOP MOVE 1 TO N.", Dialect::GnuCobol, "WRITE R");
+}
+
+/// LINAGE: lines on logical pages, END-OF-PAGE and LINAGE-COUNTER. Only
+/// GnuCOBOL goes on after numbers of lines which are not valid, and has an end
+/// of a page without LINAGE, which is never reached.
+#[test]
+fn pages() {
+    let select = "SELECT F ASSIGN TO '@/f#' STATUS S. SELECT G ASSIGN TO '@/g#' STATUS S. SELECT H ASSIGN TO '@/h#' STATUS S.";
+    let files = "FD F LINAGE 5 FOOTING 4 TOP 1 BOTTOM 2.\n01 R PIC X(5).\nFD G LINAGE N LINES FOOTING M TOP T.\n01 Q PIC X(4).\nFD H.\n01 P PIC X(3).";
+    let data = "01 S PIC XX.\n01 N PIC 99 VALUE 4.\n01 M PIC 99 VALUE 3.\n01 T PIC 9 VALUE 2.\n01 I PIC 99.\n01 C PIC 99.";
+    let programs = [
+        "OPEN OUTPUT F. PERFORM VARYING I FROM 1 BY 1 UNTIL I > 12 WRITE R FROM I AT EOP DISPLAY 'EOP ' LINAGE-COUNTER OF F
+            NOT AT EOP DISPLAY 'LINE ' LINAGE-COUNTER OF F END-WRITE END-PERFORM. CLOSE F.",
+        "OPEN OUTPUT F. WRITE R FROM 'a' AFTER 2 LINES. WRITE R FROM 'b' BEFORE ADVANCING 1 LINE. WRITE R FROM 'c' AFTER 0 LINES.
+            WRITE R FROM 'd' AFTER 3 LINES END-OF-PAGE DISPLAY 'END' END-WRITE. WRITE R FROM 'e' AFTER PAGE.
+            WRITE R FROM 'f' BEFORE PAGE. MOVE LINAGE-COUNTER IN F TO C. DISPLAY C. IF LINAGE-COUNTER OF F = 1 DISPLAY 'TOP'. CLOSE F.",
+        "OPEN OUTPUT G. WRITE Q FROM 'x'. MOVE 6 TO N. MOVE 1 TO T. WRITE Q FROM 'y' AFTER ADVANCING 4 LINES.
+            WRITE Q FROM 'z' AFTER PAGE. DISPLAY LINAGE-COUNTER OF G. WRITE Q FROM 'w' AFTER 6 LINES AT EOP DISPLAY 'EOP G' END-WRITE.
+            DISPLAY LINAGE-COUNTER OF G. CLOSE G.",
+    ];
+    let more = [
+        "MOVE 0 TO N. OPEN OUTPUT G. DISPLAY S. WRITE Q FROM 'x'. DISPLAY S. CLOSE G. MOVE 2 TO N. OPEN OUTPUT G.
+            MOVE 0 TO N. WRITE Q FROM 'x' AFTER PAGE. DISPLAY S. WRITE Q FROM 'y' BEFORE 1 LINE. DISPLAY S. CLOSE G.",
+        "OPEN OUTPUT H. WRITE P FROM 'a' AT EOP DISPLAY 'EOP' NOT AT EOP DISPLAY 'NOT EOP' END-WRITE. CLOSE H.",
+    ];
+    let one = |(i, p): (usize, &&str)| {
+        let procedure = format!("{p} STOP RUN.");
+        vec![with_files(&format!("PAGES{i}"), select, files, data, &procedure).replace('#', &i.to_string())]
+    };
+    let ibm: Vec<_> = programs.iter().enumerate().map(one).collect();
+    check_groups_by("pages-ibm", &ibm, &[], Dialect::Ibm);
+    let gc: Vec<_> = programs.iter().chain(&more).enumerate().map(one).collect();
+    check_groups_by("pages-gc", &gc, &[], Dialect::GnuCobol);
 }
 
 /// Numbers BY VALUE, and numeric literals as arguments.

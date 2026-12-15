@@ -184,6 +184,32 @@ fn sorted() {
     check("sort", select, files, DATA, &all, &[("in", b"CAT05xBOB1rxANN05yCAT00aBOB99b")]);
 }
 
+/// By the order of PROGRAM COLLATING SEQUENCE, or of the COLLATING SEQUENCE of the statement.
+#[test]
+fn sorted_by_an_alphabet() {
+    let select = "SELECT F ASSIGN TO '@/in'.\nSELECT V ASSIGN TO 'v'.";
+    let files = "FD F.\n01 F-REC PIC X(6).\nSD V.\n01 V-REC.\n 05 V-NAME PIC X(3).\n 05 V-REST PIC X(3).";
+    let take = "TAKE SECTION. A1. RETURN V AT END GO TO A2. DISPLAY V-NAME '|' V-REST. GO TO A1. A2. DISPLAY 'ALL'.";
+    let names = "SPECIAL-NAMES. ALPHABET S IS 'C' 'B' ALSO 'A'. ALPHABET R IS 'A' THRU 'Z'.";
+    let configured = |name: &str, computer: &str, procedure: &str| {
+        let configuration = format!("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n{computer}{names}\n");
+        let procedure = format!("MAIN SECTION. M1. {procedure} STOP RUN. {take}");
+        with_files(name, select, files, DATA, &procedure).replacen("ENVIRONMENT DIVISION.\n", &configuration, 1)
+    };
+    let groups = [
+        vec![configured("PROGRAM1", "OBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE S.\n", "SORT V ASCENDING V-NAME USING F OUTPUT PROCEDURE TAKE.")],
+        vec![configured("STATEMENT2", "", "SORT V DESCENDING V-NAME V-REST COLLATING SEQUENCE S USING F OUTPUT PROCEDURE TAKE.")],
+        vec![configured(
+            "BOTH3",
+            "OBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE S.\n",
+            "SORT V ASCENDING V-NAME COLLATING SEQUENCE R USING F OUTPUT PROCEDURE TAKE.",
+        )],
+    ];
+    for (dialect, by) in [(Dialect::Ibm, "ibm"), (Dialect::GnuCobol, "gc")] {
+        check_groups_by(&format!("alphabet-sort-{by}"), &groups, &[("in", b"ABC05xBAB1rxCAT05yAAA00aBOB99b")], dialect);
+    }
+}
+
 #[test]
 fn what_it_looks_like() {
     let has = |procedure: &str, expected: &[&str]| {
