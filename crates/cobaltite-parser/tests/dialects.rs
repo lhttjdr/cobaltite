@@ -443,6 +443,9 @@ fn micro_focus_has_these() {
     // ACCEPT format 2 (HRLHLHPDF801).
     let ws = "WORKING-STORAGE SECTION. 01 A PIC X(21). 01 P POINTER.";
     assert_eq!(micro_focus("", ws, "ACCEPT A FROM DATE-AND-TIME. ACCEPT A FROM DAY-AND-TIME."), [""; 0]);
+    let accept = "ACCEPT A FROM ESCAPE KEY. ACCEPT A FROM USER NAME. ACCEPT A FROM LINE NUMBER. \
+                  ACCEPT A WITH HIGHLIGHT. ACCEPT A WITH LOWLIGHT. DISPLAY A WITH REVERSE-VIDEO.";
+    assert_eq!(micro_focus("", ws, accept), [""; 0]);
     // PICTURE (HRLHLHPDF40G) and ALLOCATE (GUID-EE81BF4C), both since Visual COBOL 6.0.
     let before_6 = |data: &str, s: &str| versions("MF", data, s).last().cloned();
     assert_eq!(before_6("01 U PIC U(5) BYTE-LENGTH IS 10.", "CONTINUE."), Some("20".to_string()));
@@ -482,7 +485,7 @@ fn micro_focus_has_these_only_by_a_directive() {
     };
     let fd = "FILE SECTION. FD F. 01 R. 05 K PIC X(5).";
     let ws = "WORKING-STORAGE SECTION. 01 A PIC X(8). 01 N PIC 9(4).";
-    let cases: [(String, String, &str); 13] = [
+    let cases: [(String, String, &str); 22] = [
         (file("INPUT"), fd.into(), "CONTINUE."),
         ("".into(), "WORKING-STORAGE SECTION. 01 H HANDLE.".into(), "CONTINUE."),
         ("".into(), "WORKING-STORAGE SECTION. 01 S SIGNED-INT.".into(), "CONTINUE."),
@@ -496,6 +499,15 @@ fn micro_focus_has_these_only_by_a_directive() {
         ("".into(), ws.into(), "SET ENVIRONMENT 'X' TO A."),
         (file("'X'"), fd.into(), "START F NO LOCK KEY = K."),
         ("".into(), ws.into(), "STOP RUN 'X'."),
+        ("".into(), ws.into(), "ACCEPT A FROM ENVIRONMENT 'HOME'."),
+        ("".into(), ws.into(), "ACCEPT A FROM TERMINAL-INFO."),
+        ("".into(), ws.into(), "ACCEPT A FROM WINDOW HANDLE."),
+        ("".into(), ws.into(), "ACCEPT A WITH CONVERT."),
+        ("".into(), ws.into(), "ACCEPT A WITH ECHO."),
+        ("".into(), ws.into(), "ACCEPT A WITH CURSOR N."),
+        ("".into(), ws.into(), "ACCEPT A WITH BEFORE TIME 100."),
+        ("".into(), ws.into(), "ACCEPT A WITH HIGH."),
+        ("".into(), ws.into(), "DISPLAY A WITH REVERSED."),
     ];
     for (environment, data, statements) in &cases {
         assert_ne!(micro_focus(environment, data, statements), [""; 0], "{statements} in {environment} {data}");

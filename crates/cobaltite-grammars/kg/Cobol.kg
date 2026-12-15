@@ -3953,19 +3953,22 @@ end
 def acceptFromOther = %except(IBM TANDEM ISO)
     identifier_format2
     FROM
-    ( TERMINAL-INFO
-    | SYSTEM-INFO
-    | INPUT STATUS
+    # Micro Focus has only ESCAPE KEY, EXCEPTION STATUS, LINE NUMBER, USER NAME and COMMAND-LINE
+    # of these (HRLHLHPDF801 of Visual COBOL 8.0); ENVIRONMENT is for DIALECT"ACU"
+    # (GUID-17555F8A), TERMINAL-INFO for BS2000 (HRLHLHDSNI01U941).
+    ( %except(MF) TERMINAL-INFO
+    | %except(MF) SYSTEM-INFO
+    | %except(MF) INPUT STATUS
     | ESCAPE [KEY]
     | EXCEPTION STATUS
     | LINE NUMBER
     | USER NAME
     | COMMAND-LINE
-    | STANDARD OBJECT (identifier | alphanumericLiteral)
-    | SCREEN [dtLineColPositioning] [sizePhrase]               # [ACUCOBOL-GT]
-    | THREAD HANDLE
-    | WINDOW HANDLE
-    | ENVIRONMENT ( identifier | alphanumericLiteral )
+    | %except(MF) STANDARD OBJECT (identifier | alphanumericLiteral)
+    | %except(MF) SCREEN [dtLineColPositioning] [sizePhrase]               # [ACUCOBOL-GT]
+    | %except(MF) THREAD HANDLE
+    | %except(MF) WINDOW HANDLE
+    | %except(MF) ENVIRONMENT ( identifier | alphanumericLiteral )
     )
     ![onException | notOnException]
 end
@@ -4474,9 +4477,9 @@ def screenEntryPhrase = %except(IBM TANDEM ISO)
     | capitalizationPhrase
     | colorPhrase
     | controlPhrase
-    | convertPhrase
-    | cursorPhrase
-    | echoPhrase
+    | %except(MF) convertPhrase  # DIALECT"RM" (HRLHLHDRMF01U915, U916)
+    | %except(MF) cursorPhrase  # DIALECT"RM" (HRLHLHDRMF01U915, U916)
+    | %except(MF) echoPhrase  # DIALECT"RM" (HRLHLHDRMF01U915, U916)
     | erasePhrase
     | fillPhrase
     | fullPhrase
@@ -4487,7 +4490,7 @@ def screenEntryPhrase = %except(IBM TANDEM ISO)
     | lowPhrase
     | linePhrase
     | noAdvancing  # Seen in ACU COBOL.
-    | offPhrase
+    | %except(MF) offPhrase  # DIALECT"RM" (HRLHLHDRMF01U915, U916)
     | pictureClause
     | promptPhrase
     | protectedPhrase
@@ -4501,8 +4504,8 @@ def screenEntryPhrase = %except(IBM TANDEM ISO)
     | backgroundPhrase
     | timeoutPhrase
     | trailingSignPhrase
-    | tabPhrase
-    | timePhrase
+    | %except(MF) tabPhrase  # DIALECT"RM" (HRLHLHDRMF01U915, U916)
+    | %except(MF) timePhrase  # DIALECT"RM" (HRLHLHDRMF01U915, U916)
     | placeholder [identifier | literal]
     | ( placeholder : (':' ++ cobolWord (%not (++ ':'))) ) [identifier | literal]
     | updatePhrase
@@ -4588,7 +4591,7 @@ def gridPhrase =
 end
 
 def highPhrase =
-    (HIGH | HIGHLIGHT)
+    (%except(MF) HIGH | HIGHLIGHT)   # HIGH is for DIALECT"RM" in Micro Focus
 end
 
 def linePhrase =
@@ -4600,7 +4603,7 @@ def noAdvancing =
 end
 
 def lowPhrase =
-    (LOW | LOWLIGHT)
+    (%except(MF) LOW | LOWLIGHT)   # LOW is for DIALECT"RM" in Micro Focus
 end
 
 def offPhrase =
@@ -4619,7 +4622,7 @@ def requiredPhrase =
 end
 
 def reversePhrase =
-    (REVERSE | REVERSED | REVERSE-VIDEO)
+    (%except(MF) (REVERSE | REVERSED) | REVERSE-VIDEO)   # these two are for DIALECT"RM" in Micro Focus
 end
 
 def scrollPhrase =
