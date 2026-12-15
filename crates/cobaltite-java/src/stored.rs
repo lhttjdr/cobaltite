@@ -5,7 +5,7 @@ use cobaltite_ir::{Place, Rules};
 use cobaltite_runtime::{Decimal, Floating, Kind, Number, Repr, SignPlace};
 use cobaltite_semantics::{ItemId, Usage};
 
-use crate::areas::{assigned, text_of_number};
+use crate::areas::{assigned, characters_setter, text_of_number};
 use crate::data::{is_text, number_of_item, size_of};
 use crate::nest::Program;
 use crate::numbers::{constant, field_type, shown, Type};
@@ -200,6 +200,10 @@ impl Translator<'_> {
             return self.no(format!("setting a part of {} here", to.name));
         }
         if let Some(n) = Format::of(to) {
+            // They stay as they are, as in the interpreter.
+            if let Some(setter) = to.item.filter(|i| self.fields.areas.tested.contains(i)).and_then(|_| characters_setter(&target)) {
+                return Ok(format!("{setter}{text})"));
+            }
             let Some(code) = n.decoded(to.size, text) else { return self.no(format!("{} as characters", to.name)) };
             return Ok(assigned(&target, &code));
         }

@@ -172,8 +172,13 @@ interpreter decides what is right, and the tests compare with it.
   interpreter does not follow, such as `ACCEPT`. What is put into an area is not undefined any more;
   a `MOVE` to a part of such an item puts only that part.
 - **The date and time** come from `Cobol.clock`, so that tests can set it.
-- **Spaces in a number** of a group which is set as a whole become zeros. Other
-  characters which are not digits end the program. There is a note for each.
+- **Numbers in a group which gets any characters**, by a `MOVE` (but of `ZERO` to zoned numbers),
+  `ACCEPT`, `STRING`, `UNSTRING` or `INSPECT`, and those in a record which the program reads, are in
+  a `Cobol.Area` (`items_with_any_characters` in `areas.rs`), so that they keep the characters, as in
+  the interpreter. A number is looked at only when it is used; zoned ones are shown and moved as their
+  characters (`xxxText()`), and a `MOVE` of a group to a number puts the characters there
+  (`setXxxText`). Elsewhere, as for a record which a nested program reads, spaces in such a number
+  become zeros, and other characters which are not digits end the program; there is a note for each.
 
 ## Tests
 
@@ -184,3 +189,6 @@ random data, strings, control flow, records, records with several descriptions o
 lengths, nested programs, files whose records have different lengths, and files with keys; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
 programs with the note `AGAIN` are compared with GnuCOBOL; without it they are
 left out.
+
+`COBALTITE_NIST_JAVA=1` makes `apps/cobaltite-cli/tests/nist.rs` translate the programs of the
+COBOL 85 test suite as well, and compare their reports with those of `cobaltite run`; see its top.

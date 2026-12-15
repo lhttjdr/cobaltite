@@ -9,11 +9,11 @@
 use std::collections::{HashMap, HashSet};
 
 use cobaltite_ir::{Condition, End, Operand, Operation, Place};
-use cobaltite_runtime::{figurative_bytes, Class};
+use cobaltite_runtime::{figurative_bytes, Class, Repr, SignPlace};
 use cobaltite_semantics::{ItemId, Section};
 
 use crate::calls::changed_places;
-use crate::data::{is_text, size_of};
+use crate::data::{is_text, number_of_item, size_of};
 use crate::nest::Program;
 use crate::places::number_of;
 use crate::syntax::{error, Result};
@@ -108,7 +108,13 @@ impl Translator<'_> {
     pub fn find_areas(&mut self, used: &HashSet<ItemId>, in_use: &HashMap<ItemId, Vec<ItemId>>) {
         let p = self.program;
         let shared = &self.world.sharing.areas[self.id];
-        for (f, file) in p.files.iter().zip(&self.ir.files).filter(|(_, l)| l.outer.is_none()) {
+        let read: HashSet<usize> = (self.ir.blocks.iter().flat_map(|b| &b.operations))
+            .filter_map(|(o, _)| match o {
+                Operation::Read { file, .. } | Operation::Return { file } => Some(*file),
+                _ => None,
+            })
+            .collect();
+        for (n, (f, file)) in p.files.iter().zip(&self.ir.files).enumerate().filter(|(_, (_, l))| l.outer.is_none()) {
             let records: Vec<ItemId> = f.records.iter().copied().filter(|r| used.contains(r)).collect();
             let is_shared = !records.is_empty() && shared.contains(&f.records[0]);
             // What is written can then be longer than the record which is named.
@@ -116,9 +122,17 @@ impl Translator<'_> {
             let is_shorter = |r: &ItemId| has_whole && size_of(&p.items[*r]) < file.record.size;
             // READ can leave bytes of it undefined, which only an area knows.
             let tracks = cobaltite_ir::undefined::tracks(&self.ir.rules, file);
-            if records.len() > 1 || is_shared || records.iter().any(is_shorter) || (tracks && !records.is_empty()) {
+            // What is read can have any characters where the record has numbers.
+            let with_numbers: Vec<ItemId> = match read.contains(&n) {
+                true => records.iter().copied().filter(|&r| self.has_numbers(r)).collect(),
+                false => Vec::new(),
+            };
+            if records.len() > 1 || is_shared || records.iter().any(is_shorter) || (tracks && !records.is_empty()) || !with_numbers.is_empty() {
                 self.add_area(f.records[0], records, file.record.size);
             }
+            let mut numbers = HashSet::new();
+            with_numbers.into_iter().for_each(|r| self.zoned_below(r, &mut numbers));
+            self.fields.areas.tested.extend(numbers);
         }
         for (&first, members) in in_use {
             // Who calls the program knows only the first one.
@@ -192,19 +206,58 @@ impl Translator<'_> {
         let mut numbers = HashSet::new();
         for b in self.lowered_below().flat_map(|l| &l.blocks) {
             for (o, _) in &b.operations {
-                let Operation::Move { from: Operand::Figurative(f), to } = o else { continue };
-                let is_number = figurative_bytes(f, 1).iter().all(|b| b.is_ascii_digit() || matches!(b, 0 | b' '));
-                let groups = to.iter().filter_map(|p| p.item).filter(|&i| self.program.items[i].is_group());
-                out.extend(groups.filter(|&i| !is_number && self.has_numbers(i)));
+                // The interpreter keeps the characters which are put there, and looks at
+                // them only when a number is used. Only digits are the same as the numbers
+                // which they stand for: those which DISPLAY numbers without a separate sign
+                // show for themselves.
+                let changed = match o {
+                    Operation::Fill { .. } | Operation::Compute { .. } | Operation::Divide { .. } => Vec::new(),
+                    Operation::Move { from: Operand::Figurative(f), to } => {
+                        let is_digits = figurative_bytes(f, 1).iter().all(u8::is_ascii_digit);
+                        to.iter().filter(|p| !is_digits || !self.zoned_only(p.item)).collect()
+                    }
+                    o => crate::calls::changed_by(o),
+                };
+                let as_characters: Vec<ItemId> = changed.into_iter().filter(|p| number_of(p).is_none()).filter_map(|p| p.item).collect();
+                // A MOVE from a group puts its characters into a number, as they are.
+                numbers.extend(as_characters.iter().filter(|&&i| number_of_item(self.program, i).is_some()));
+                out.extend(as_characters.into_iter().filter(|&i| self.program.items[i].is_group() && self.has_numbers(i)));
             }
             if let End::Branch { condition, .. } = &b.end {
                 tested(condition, &mut numbers);
             }
         }
+        for &group in &out {
+            self.zoned_below(group, &mut numbers);
+        }
         out.extend(&numbers);
         self.fields.areas.tested.extend(numbers);
         out.retain(|&i| self.program.has(i));
         out
+    }
+
+    /// Whether all numbers in a group are zoned and without a separate sign.
+    fn zoned_only(&self, group: Option<ItemId>) -> bool {
+        let Some(group) = group else { return false };
+        let i = &self.program.items[group];
+        match number_of_item(self.program, group) {
+            Some(n) => matches!(n.repr, Repr::Zoned(SignPlace::Last | SignPlace::First)),
+            None => i.children.iter().all(|&c| self.zoned_only(Some(c))),
+        }
+    }
+
+    /// The zoned numbers in a group which can have any characters: DISPLAY and the
+    /// like use those, as in the interpreter.
+    fn zoned_below(&self, group: ItemId, out: &mut HashSet<ItemId>) {
+        for &c in &self.program.items[group].children {
+            match number_of_item(self.program, c) {
+                Some(n) if matches!(n.repr, Repr::Zoned(_)) => {
+                    out.insert(c);
+                }
+                Some(_) => {}
+                None => self.zoned_below(c, out),
+            }
+        }
     }
 
     // -- what is in the area -------------------------------------------------
@@ -486,6 +539,11 @@ impl Translator<'_> {
         if self.fields.areas.tested.contains(&item) {
             let about = ["Its characters, also if they are not a number.".to_string()];
             method(&about, format!("String {name}Text({index})"), format!("return {area}part({at}, {size}).text()"));
+            if self.fields.areas.set.contains(&item) {
+                let about = ["Puts characters there, also if they are not a number.".to_string()];
+                let text_setter = crate::areas::setter(&format!("{name}Text"));
+                method(&about, format!("void {text_setter}({more}String value)"), format!("{area}put({at}, {size}, value)"));
+            }
         }
     }
 
@@ -575,6 +633,14 @@ pub(crate) fn assigned(target: &str, value: &str) -> String {
     let Some((owner, name, arguments)) = method_in(target) else { return format!("{target} = {value}") };
     let comma = if arguments.is_empty() { "" } else { ", " };
     format!("{owner}{}({arguments}{comma}{value})", setter(name))
+}
+
+/// The start of the call which puts characters into a number in an area, from what
+/// gets its value: the characters, and `)`, come after it.
+pub(crate) fn characters_setter(target: &str) -> Option<String> {
+    let (owner, name, arguments) = method_in(target)?;
+    let comma = if arguments.is_empty() { "" } else { ", " };
+    Some(format!("{owner}{}({arguments}{comma}", setter(&format!("{name}Text"))))
 }
 
 /// The characters of a number in an area, from what gets its value.

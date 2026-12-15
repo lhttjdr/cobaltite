@@ -198,7 +198,7 @@ fn what_it_looks_like() {
         "KeyedFile.indexed(\"C\", \"@/c#\", 10)",
         ".key(\"C-ID\", 1, 3)",
         ".keyWithDuplicates(\"C-CITY\", 4, 4)",
-        "String text = c.at(customer.id.text()).find();\n        if (text != null) {\n            customer.set(text);",
+        "String text = c.at(customer.id.text()).find();\n        if (text != null) {\n            customerArea.set(text);",
     ]);
     has("DELETE C INVALID KEY DISPLAY 'NONE'.", &["if (!c.at(customer.id.text()).tryDelete()) {"]);
     has("WRITE STOCK FROM 'X'.", &["s.at(n).write(\"X\");", "KeyedFile.relative(\"S\", \"STOCK\", 8).direct().numbersUpTo(99).fits(8, 8);"]);
