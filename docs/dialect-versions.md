@@ -19,6 +19,14 @@ what is supported in [compatibility.md](compatibility.md). When each version cam
   `VSC2"2"`, as parentheses can take the place of quotes (HRCDRHCDIR0X).
 - `crates/cobaltite-grammars/words/MF-OSVS.txt`, `MF-DOSVS.txt`, `MF-VSC2.txt`: what these
   directives reserve, from the table of Visual COBOL 8.0 (`WORD 1 2` for the levels of VSC2).
+  `MF-ANS85.txt` and `MF-ANS74.txt` are its columns `85` (directive ANS85) and `74` (no directive). They
+  count only with `NOMF`, which `DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"` and `"ANS85"` set: at level
+  22 the words of MF take in both. With `NOMF` or `NOANS85`, strict mode reports keywords which are no
+  longer reserved, as syntax which needs a word is only there where it is reserved. All these files leave out
+  `CHAR-VARYING`, the name of an SQL type, as `MF.txt` does. To make them again, take the rows of the first
+  table of `HRLHLHARES01U005.html`: the first cell is the word (without the `[ ]` of `[EVALUATE]` and the
+  number of `1. SELF`), then come the columns MF, 74, 85, I2, XO, SAA, OS, DVS, VS, C370, MVS, RM, MS, DG,
+  BS, OS390, ENT, MGD and ACU; `...` is an empty cell.
 - `crates/cobaltite-grammars/words/*.txt`: reserved words. `WORD 6.1` is reserved since
   that version, `WORD 12 21` from 12 to before 21, `WORD` in all. ISO has a file for each standard.
 - `crates/cobaltite-parser/tests/dialects.rs`: tests, such as `versions_of_compilers`.
@@ -131,6 +139,9 @@ Worth knowing before doing more:
   `pdftotext -table`.
 - The table of Micro Focus gives names of SQL types (`CHAR`, `BLOB`, ...) to all
   dialects. They were left out, as they are used as names in the NIST programs.
+- In the table of Visual COBOL 8.0, `XML` has all the columns, also 74, OS and DVS, and DVS does not have
+  `OUTPUT`, `LENGTH` or `TABLE`, which 74 has. `EVALUATE` is written `[EVALUATE]`, which once made it go
+  missing from `MF-VSC2.txt`.
 - microfocus.com and docs.rocketsoftware.com (manuals of Visual COBOL) do not want to be read
   by programs, and software.fujitsu.com checks for robots. All can be read with a browser.
 - The columns of systems in Fujitsu's lists of words are only in the right place with
