@@ -487,6 +487,8 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
   ends a block, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` as calls of programs which are not there.
   What the interpreter does there is to be moved into shared code first, as for `EXEC SQL`
   (`cobaltite_description::sql`).
+- `keys` of a description of the input needs screens, which compiled programs do not have yet.
+  Both are planned on their own, after CICS and DL/I: they are not part of the work for those.
 - Screens, CICS, DL/I, XML and JSON, object-oriented COBOL.
 - Windows: not linked yet; [native.md](native.md#windows) tells what is known and what to
   check.
