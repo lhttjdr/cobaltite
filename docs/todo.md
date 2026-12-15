@@ -189,11 +189,20 @@ Seen in programs, and not parsed yet:
 - `PERFORM` of a section with arguments, as in `PERFORM S(I)`.
 - The special registers `LIN` and `COL` of the directive `MS` can be parsed, but are reported as not defined.
 - `DISPLAY (1, 1) SPACES WITH BACK 1 FORE 7` is accepted as colours, by one program. A search of the web
-  did not find the short names either. Manuals are said to have `BCOLOR` and `FCOLOR`, which we do not accept: look them up.
+  did not find the short names either, nor does the manual of Visual COBOL 8.0: its ACCEPT and DISPLAY of the
+  directive MS have only `BACKGROUND-COLOR` and `FOREGROUND-COLOR` (HRLHLHDMSO01U909, U910). `BCOLOR` and `FCOLOR`
+  are no syntax: they are words in the value of the item of a CONTROL clause, read when the program runs
+  (HRLHLHPDF509), as `BCOLOR=3` or `BCOLOR IS BLUE`.
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
-`USAGE BINARY (n)` and the like, with the number of bytes; level 78 constants which are no single literal
-(expressions, `NEXT`, `SIZE OF`); `COPY ... PREFIXING` and `SUFFIXING`, which leave the copybook out; and the
+`USAGE BINARY (n)` and the like, with the number of bytes, whose storage is laid out (rule
+`storage.binary.given-bytes`), but the manual does not tell what happens to numbers which do not fit; level 78 constants whose expressions need the
+place of an item (`NEXT`, `START OF`, which in WORKING-STORAGE count from the start of the DATA DIVISION, and
+how its records are placed is not told), `LENGTH OF` an item
+with `OCCURS` (one occurrence or all?), or the date (`DATE-COMPILED`), and those with `LENGTH OF` an item where
+they are used before the items are laid out, as in a `PICTURE` (other expressions are worked out, by the rule
+`types.constant-logic`); `COPY ... PREFIXING` and `SUFFIXING`, which
+leave the copybook out; and the
 XML syntax (`ORGANIZATION XML`, `XD`), which needs the preprocessor of Micro Focus. `USAGE EVENT-POINTER`,
 `NCHAR` and `JAPANESE` are parsed, but their sizes are not known. Three statements of OS/VS COBOL are not
 parsed, as their words are not reserved with the default directives (HRLHLHARES01U005: only with `OSVS`,
@@ -212,8 +221,7 @@ only in part, see [MF-run](../crates/cobaltite-rules/rules/MF-run.toml). The mos
 `COMP-3` with a sign, and `COMP-X`: nothing was found. That positive numbers of USAGE `DISPLAY` have a `+` at the end
 is only concluded. For these the manuals are not clear either, and programs are refused:
 computing with `COMP-1` and `COMP-2`, exponents which are not integers, and functions such as `SQRT`.
-Two rules need a value which there is not yet: `reports` and `files.same-area`. For `by-value` the manuals
-of Micro Focus were not read yet.
+Two rules need a value which there is not yet: `reports` and `files.same-area`.
 What is missing for screens is listed for [Micro Focus](compatibility.md#the-screen-of-micro-focus) and
 [GnuCOBOL](compatibility.md#the-screen-of-gnucobol). The terminal was not tried by hand. For GnuCOBOL, `-std=ibm` and `-std=mf`
 show other things on the screen than cobc by default ([records](../tools/screens/gnucobol-ibm.out)), and are refused.
@@ -276,7 +284,9 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 `GC` and of `ISO:1985`. Next, for programs beyond the suite:
 
 - What else a description of the input has, for compiled programs: `keys` (with screens),
-  `cics` and `ims`. CICS needs its own flow of control in the code (`LINK`, `XCTL` and `RETURN`
+  `cics` and `ims`; and items which it names in a record which is where a pointer says
+  (a parameter whose address a program asks for, or a `BASED` item), whose storage the runtime
+  would have to find from the pointer. CICS needs its own flow of control in the code (`LINK`, `XCTL` and `RETURN`
   between programs, `HANDLE CONDITION`, `HANDLE AID` and `HANDLE ABEND` which go to a label,
   abends), and the storage of what each level of `LINK` has, as `cobaltite-interp/src/cics.rs`
   does with its frames; DL/I the PCBs which the first program is called with, `EXEC DLI`, which
@@ -287,9 +297,6 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
   `OCCURS DEPENDING ON` (the runtime would have to find them as the statement uses them), of
   hexadecimal floating point (the value as the arithmetic of the program computes it), where a
   pointer says, or parameters of a program around the one of the statement.
-- Files whose name, FILE STATUS, record area or keys are subscripted, reference-modified or moved
-  by `OCCURS DEPENDING ON`: the interpreter finds where they are only when it uses them, after
-  what the statement did before, so compiled programs would have to do so as well.
 - Screens, CICS, DL/I, XML and JSON, object-oriented COBOL.
 - Windows: not linked yet; [native.md](native.md#windows) tells what is known and what to
   check.

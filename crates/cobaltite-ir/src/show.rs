@@ -316,7 +316,8 @@ impl Display for Piece {
             (self.erase == Some(Erase::Line), "erase line"),
             (self.has_bell, "bell"),
         ];
-        flags.iter().filter(|x| x.0).try_for_each(|x| write!(f, " {}", x.1))
+        flags.iter().filter(|x| x.0).try_for_each(|x| write!(f, " {}", x.1))?;
+        self.control.iter().try_for_each(|c| write!(f, " control {c}"))
     }
 }
 

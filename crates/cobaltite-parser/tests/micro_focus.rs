@@ -13,7 +13,7 @@ thread_local! {
     static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
 }
 
-const SAMPLES: [(&str, &str); 9] = [
+const SAMPLES: [(&str, &str); 10] = [
     ("literals", include_str!("micro_focus/literals.cbl")),
     ("objects", include_str!("micro_focus/objects.cbl")),
     ("divisions", include_str!("micro_focus/divisions.cbl")),
@@ -23,6 +23,7 @@ const SAMPLES: [(&str, &str); 9] = [
     ("statements_a_j", include_str!("micro_focus/statements_a_j.cbl")),
     ("statements_m_z", include_str!("micro_focus/statements_m_z.cbl")),
     ("xml", include_str!("micro_focus/xml.cbl")),
+    ("collections", include_str!("micro_focus/collections.cbl")),
 ];
 
 fn config(dialect: &str, format: SourceFormat) -> ParserConfig {
@@ -118,6 +119,17 @@ fn trees() {
         &[("xdFileDescriptionEntry", 3), ("xmlStream", 3), ("documentTypeClause", 1), ("checkValidityClause", 1), ("invokedAs", 1)],
     );
     expect("usages", &[("usageClause", 7)]);
+    expect(
+        "collections",
+        &[
+            ("createStatement", 3),
+            ("writeStatement", 2),
+            ("readStatement", 1),
+            ("rewriteStatement", 2),
+            ("deleteStatement", 2),
+            ("resetCollectionStatement", 1),
+        ],
+    );
     // COUNT IN is no usage.
     expect("xml", &[("usageClause", 1)]);
 }
@@ -159,7 +171,8 @@ fn usages_of_screen_items() {
     let r = parse(source, config("MF", SourceFormat::FREE));
     assert!(r.valid, "{:?}", r.errors);
     let words: Vec<String> = r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect();
-    assert_eq!(words, ["USAGE", "AUTOTERMINATE", "LEFT"]);
+    // PROTECTED and BACK are phrases of ACCEPT and DISPLAY, which no screen item has (HRLHLHPDF501).
+    assert_eq!(words, ["USAGE", "AUTOTERMINATE", "PROTECTED", "LEFT", "BACK"]);
     let tree = r.tree.unwrap();
     // LEFT is still taken for one, with the warning above.
     assert_eq!(count(&tree, "usageClause"), 5);

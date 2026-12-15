@@ -25,16 +25,16 @@ def copyStatement =
     copyStatementBody
     ( .
     | # Some compilers accept a missing period when a data description, or another
-      # COPY, follows.
-      %at (COPY | integerLiteral)
+      # COPY, follows. Micro Focus needs it (HRLHLHCOMP02 of Visual COBOL 8.0).
+      %except(MF) %at (COPY | integerLiteral)
     )
 end
 
 private def copyStatementBody =
     COPY textName [ (OF | IN) libraryName ]
-    [SUPPRESS [PRINTING]]
+    [SUPPRESS [%except(MF) PRINTING]]
     [ replacing
-    | %only(FUJITSU) joining                          # * Fujitsu
+    | %only(FUJITSU MF) joining                          # * Fujitsu
     | %only(MF) prefixing                             # [MF] HRLHLHCOMP02 format 2
     ]
 
@@ -56,9 +56,15 @@ def joining =
   where def suffix    =  'SUFFIX'   end
 end
 
+# Micro Focus has LEADING and TRAILING only with pseudo-text (HRLHLHCOMP02 and
+# HRLHLHCOMP03 of Visual COBOL 8.0).
 def replacementInstruction =
-	[leading | trailing] replacementOperand
-	BY replacementOperand
+	( (leading | trailing) (%at partsOfWords) replacementOperand BY replacementOperand
+	| %except(MF) (leading | trailing) replacementOperand BY replacementOperand
+	| replacementOperand BY replacementOperand
+	)
+
+  where private def partsOfWords =  pseudoLiteral BY pseudoLiteral  end
 
   where def leading  =  LEADING   end
   where def trailing =  TRAILING  end
@@ -67,7 +73,7 @@ end
 def replacementOperand = 
 	( pseudoLiteral
 	| literal
-	| cobolWord ++ '-'               # GNU Cobol: part of a word.
+	| %except(MF) cobolWord ++ '-'   # GNU Cobol: part of a word.
 	| cobolWord
 	)
 end
@@ -80,8 +86,16 @@ end
 def replaceStatement =
     REPLACE (replacing | off) .
 
-  where def replacing =  [also: ALSO] (replacementInstruction)+  end
-  where def off       =  [last: LAST] OFF                        end
+  # Micro Focus has only pseudo-text in REPLACE, and neither ALSO nor LAST
+  # (HRLHLHCOMP03 of Visual COBOL 8.0).
+  where def replacing =
+      [%except(MF) also: ALSO]
+      ( (%at pseudoText) replacementInstruction
+      | %except(MF) replacementInstruction
+      )+
+  end
+  where def off       =  [%except(MF) last: LAST] OFF            end
+  where private def pseudoText =  [LEADING | TRAILING] pseudoLiteral BY pseudoLiteral  end
 end
 
 

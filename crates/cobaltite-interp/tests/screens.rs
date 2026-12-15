@@ -179,3 +179,37 @@ fn screen_section() {
 fn console_and_screen() {
     check("", "", "DISPLAY 'before'. DISPLAY 'A' AT 0301. DISPLAY 'B'. DISPLAY 'C'.", "[]", &end("5,1", "\n\nAB\nC\n"));
 }
+
+/// HRLHLHPDF509: the words of the item of CONTROL change those of the clauses when
+/// the program runs. Spaces leave them as they are; `=` is a space.
+#[test]
+fn control() {
+    let data = |control: &str| {
+        format!(
+            "01 K PIC X(60) VALUE {}.\n01 NAME PIC X(4) VALUE 'ab'.\n\
+             SCREEN SECTION.\n01 S CONTROL K.\n 05 LINE 1 COLUMN 1 PIC X(4) USING NAME UPPER.\n 05 LINE 3 COLUMN 1 VALUE 'C'.",
+            if control.is_empty() { "SPACES".to_string() } else { format!("'{control}'") }
+        )
+    };
+    let typed = |control: &str, expected: &str| {
+        check("", &data(control), "DISPLAY 'Z' AT 0201 DISPLAY S ACCEPT S DISPLAY NAME AT 0501.", "['xy{Enter}']", expected);
+    };
+    typed("", &end("5,5", "XY\nZ\nC\n\nXY\n"));
+    typed("NO UPPER", &end("5,5", "xy\nZ\nC\n\nxy\n"));
+    typed("BLANK SCREEN FCOLOR=3 BCOLOR IS BLUE", &end("5,5", "XY\n\nC\n\nXY\n"));
+    typed("SECURE HIGHLIGHT", &end("5,5", "\nZ\nC\n\nXY\n"));
+    let error = |control: &str, expected: &str| {
+        let out = typed_out(&data(control), "DISPLAY S.");
+        assert!(out.contains(expected), "{out}");
+    };
+    error("upper", "K of CONTROL has upper, which is none of its words");
+    error("FCOLOR 16", "K of CONTROL has FCOLOR 16");
+    error("PROTECT", "not supported: PROTECT in K of CONTROL");
+    let nested = "01 K PIC X(9).\nSCREEN SECTION.\n01 S CONTROL K.\n 05 T CONTROL K VALUE 'A'.";
+    refused("", nested, "DISPLAY S.", "CONTROL cannot be in an item of a group which has it");
+    refused("", "01 K PIC 9(9).\nSCREEN SECTION.\n01 S CONTROL K VALUE 'A'.", "DISPLAY S.", "the item of CONTROL has to be one of characters");
+}
+
+fn typed_out(data: &str, procedure: &str) -> String {
+    typed(&source("", data, procedure), "[]")
+}

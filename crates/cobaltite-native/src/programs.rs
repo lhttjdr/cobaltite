@@ -35,7 +35,33 @@ pub(crate) unsafe fn name_in(ptr: *const u8, len: u64) -> String {
 }
 
 impl Ctx {
+    /// Which program a name stands for in program `caller`, as the interpreter's `find`. A name of
+    /// several programs ends the run.
+    pub(crate) fn find_program(&mut self, caller: u32, name: &str, is_dynamic: bool) -> Option<usize> {
+        let names = self.meta.programs[caller as usize].rules.program_names;
+        match programs::find_program(&self.meta.programs, names, caller as usize, name, is_dynamic) {
+            Ok(found) => found,
+            Err(text) => self.fail(&text),
+        }
+    }
 
+    /// Whether the description of the input tells of a program by this name, as the
+    /// interpreter's `is_described`.
+    pub(crate) fn is_described(&self, caller: u32, name: &str) -> bool {
+        let has_case = self.meta.programs[caller as usize].rules.program_names.has_case();
+        self.described.as_ref().is_some_and(|d| cobaltite_description::given::tells_of(&d.description, name, has_case))
+    }
+
+    /// Notes how a program of IBM is called by its name, or SET finds it, as the interpreter's
+    /// `called_as`.
+    pub(crate) fn called_as(&mut self, id: usize, is_dynamic: bool) {
+        if self.is_of_ibm(id) {
+            let name = self.meta.programs[id].name.clone();
+            if let Err(text) = self.ways[id].note(&name, is_dynamic) {
+                self.fail(&text);
+            }
+        }
+    }
 
     fn is_of_ibm(&self, id: usize) -> bool {
         let p = &self.meta.programs[id];
@@ -114,12 +140,7 @@ impl Ctx {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_find_program(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool) -> i32 {
     let name = name_in(name, len);
-    let names = ctx.meta.programs[caller as usize].rules.program_names;
-    match programs::find_program(&ctx.meta.programs, names, caller as usize, &name, is_dynamic) {
-        Ok(Some(id)) => id as i32,
-        Ok(None) => -1,
-        Err(text) => ctx.fail(&text),
-    }
+    ctx.find_program(caller, &name, is_dynamic).map_or(-1, |id| id as i32)
 }
 
 /// A CALL without ON EXCEPTION of a program which is not there.
@@ -129,17 +150,14 @@ pub unsafe extern "C" fn cbl_no_program(ctx: &mut Ctx, name: *const u8, len: u64
     ctx.fail(&statements::no_program(&name))
 }
 
-/// Before the arguments of a CALL of program `id`: notes how a program of IBM is called. If the
-/// program has not come back yet, the run ends unless it is RECURSIVE, as the interpreter's
-/// `is_called_again` decides.
+/// Before the arguments of a CALL of program `id`: notes how a program of IBM is called, unless
+/// it is called through a pointer (`by_name` is false then). If the program has not come back
+/// yet, the run ends unless it is RECURSIVE, as the interpreter's `is_called_again` decides.
 #[no_mangle]
-pub extern "C" fn cbl_calls(ctx: &mut Ctx, id: u32, is_dynamic: bool) {
+pub extern "C" fn cbl_calls(ctx: &mut Ctx, id: u32, is_dynamic: bool, by_name: bool) {
     let id = id as usize;
-    if ctx.is_of_ibm(id) {
-        let name = ctx.meta.programs[id].name.clone();
-        if let Err(text) = ctx.ways[id].note(&name, is_dynamic) {
-            ctx.fail(&text);
-        }
+    if by_name {
+        ctx.called_as(id, is_dynamic);
     }
     if ctx.active[id] > 0 {
         let p = &ctx.meta.programs[id];
@@ -246,14 +264,16 @@ pub unsafe extern "C" fn cbl_reverse(ptr: *mut u8, len: u64) {
     crate::bytes_mut(ptr, len).reverse();
 }
 
-/// CANCEL of program `id`, or of none if it is negative. It does nothing for a program of IBM
-/// which is not in another one and has not been called dynamically: see the CANCEL statement in
-/// its Language Reference of 6.4.
+/// CANCEL in program `caller` of program `id`, or of none if it is negative. It does nothing for
+/// a program of IBM which is not in another one and has not been called dynamically: see the
+/// CANCEL statement in its Language Reference of 6.4. Else the addresses of the program are not
+/// good any more, as the interpreter's `cancel` has it.
 #[no_mangle]
-pub extern "C" fn cbl_cancel(ctx: &mut Ctx, id: i32) {
+pub extern "C" fn cbl_cancel(ctx: &mut Ctx, caller: u32, id: i32) {
     let Ok(id) = usize::try_from(id) else { return };
     if ctx.is_of_ibm(id) && !ctx.ways[id].dynamically {
         return;
     }
     ctx.unload(id);
+    ctx.forget_addresses_of(caller, id);
 }

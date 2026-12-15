@@ -1,0 +1,8 @@
+format = 1
+name = "outer-parameters"
+
+[[calls]]
+program = "GIVEN"
+repeat = true
+[calls.sets]
+L2 = "GV"

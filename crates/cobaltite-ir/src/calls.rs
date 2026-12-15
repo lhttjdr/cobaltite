@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::ByValue;
 use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 use cobaltite_semantics::{Definition, ItemId, Section};
 
@@ -50,12 +51,12 @@ pub enum Passed {
 }
 
 /// How the program `called` gets the argument `a` for its parameter `i`, or why it cannot get it.
-/// `passes_integers` is of the program which calls, see [`Rules::passes_integers`];
+/// `rule` is the [`ByValue`] of the program which calls;
 /// `has_storage`: the argument is not OMITTED, nor without storage.
-pub fn passed(passes_integers: bool, called: &Program, i: usize, a: &Argument, has_storage: bool) -> std::result::Result<Passed, String> {
+pub fn passed(rule: ByValue, called: &Program, i: usize, a: &Argument, has_storage: bool) -> std::result::Result<Passed, String> {
     let text = |how: &str, wants: &str| Err(format!("{} is passed {how}, but {} has the parameter {} {wants}", a.place.name, called.name, called.parameters[i]));
     match (&a.passing, called.by_value.get(i)) {
-        (Passing::Value(_), Some(Some(to))) if has_storage => by_value(passes_integers, &a.place, to),
+        (Passing::Value(_), Some(Some(to))) if has_storage => by_value(rule, a, to),
         (Passing::Value(_), Some(None)) => text("BY VALUE", "BY REFERENCE"),
         (Passing::Reference, Some(Some(_))) => text("BY REFERENCE or BY CONTENT", "BY VALUE"),
         (Passing::Omitted, Some(Some(_))) => text("as nothing", "BY VALUE"),
@@ -65,9 +66,20 @@ pub fn passed(passes_integers: bool, called: &Program, i: usize, a: &Argument, h
 
 /// A copy BY VALUE in `from` for the parameter `to`: its bytes are in the other order if one
 /// of the two binary numbers has the first byte last, and the other not.
-fn by_value(passes_integers: bool, from: &Place, to: &Place) -> std::result::Result<Passed, String> {
-    let is_shorter = passes_integers && to.size < from.size;
+fn by_value(rule: ByValue, a: &Argument, to: &Place) -> std::result::Result<Passed, String> {
+    let from = &a.place;
+    let is_shorter = rule == ByValue::Integers && to.size < from.size;
+    let is_area = rule == ByValue::SystemArea;
     let has_order = match (&*from.kind, &*to.kind) {
+        // For Micro Focus binary numbers are described in the same way but for their usage,
+        // others in the same way (HRLHLHPDF804). A literal is COMP-5 without a picture, which
+        // any binary parameter of its size can have.
+        (Kind::Number(x), Kind::Number(y)) if is_area => match (is_little(x).zip(is_little(y)), &a.passing) {
+            (Some((p, q)), Passing::Value(Operand::Number(..))) => Some(p == q),
+            (Some((p, q)), _) => (x.digits == y.digits && x.scale == y.scale && x.signed == y.signed).then_some(p == q),
+            (None, _) => (x == y).then_some(true),
+        },
+        (x, y) if is_area => (x == y).then_some(true),
         (Kind::Number(a), Kind::Number(b)) => is_little(a).zip(is_little(b)).map(|(a, b)| a == b),
         (Kind::Text, Kind::Text | Kind::RightText) | (Kind::National, Kind::National | Kind::RightNational) => Some(true),
         (Kind::Floating(a), Kind::Floating(b)) => (a == b).then_some(true),
@@ -83,12 +95,27 @@ fn by_value(passes_integers: bool, from: &Place, to: &Place) -> std::result::Res
 }
 
 /// Both programs need RETURNING, with the same description. For GnuCOBOL programs do not have
-/// it, and give their RETURN-CODE. `passes_integers` is of the program which calls.
-pub fn check_returning(passes_integers: bool, called: &Program, returning: Option<&Returning>) -> std::result::Result<(), String> {
-    if passes_integers {
-        return Ok(());
-    }
+/// it, and give their RETURN-CODE. For Micro Focus a program without it gives what is in the
+/// system area, which is its RETURN-CODE here, to an item of the same size (HRLHLHPDF804).
+/// `rule` is the [`ByValue`] of the program which calls.
+pub fn check_returning(rule: ByValue, called: &Program, returning: Option<&Returning>) -> std::result::Result<(), String> {
     let name = &called.name;
+    match rule {
+        ByValue::Integers => return Ok(()),
+        ByValue::SystemArea if called.returning.is_none() => {
+            return match returning {
+                Some(Returning::Item(to)) if matches!(&*to.kind, Kind::Pointer(_)) => {
+                    Err(format!("not supported: the pointer {} after RETURNING, as {name} gives back no address", to.name))
+                }
+                Some(Returning::Item(to)) if to.size != called.return_code.size => {
+                    let size = called.return_code.size;
+                    Err(format!("{name} gives back {size} bytes, but {} after RETURNING has {}", to.name, to.size))
+                }
+                _ => Ok(()),
+            };
+        }
+        _ => {}
+    }
     match (returning, &called.returning) {
         (Some(Returning::Item(to)), Some(from)) if to.size != from.size || to.kind != from.kind => {
             Err(format!("{name} gives back {}, which is not described as {}", from.name, to.name))
@@ -150,7 +177,7 @@ impl Lowerer<'_> {
         if !upper(node).starts_with("RETURNING ") || !name.is_node_named("dataName") {
             return unsupported(node);
         }
-        if self.rules.passes_integers {
+        if self.rules.passes_integers() {
             return error(node, "not supported: RETURNING in the header, as cobc does not give its item any storage");
         }
         if self.program.parent.is_some() && !self.is_method() {
@@ -176,12 +203,20 @@ impl Lowerer<'_> {
     }
 
     fn check_by_value(&self, p: Place, item: ItemId, node: &Tree) -> Result<Place> {
+        let area = self.address_size().unwrap_or(0);
+        if self.rules.by_value == ByValue::SystemArea {
+            // It is as the argument is described, which is passed in the system area.
+            if matches!(&*p.kind, Kind::Floating(_)) || p.size > area {
+                return error(node, format!("the parameter {} is BY VALUE, and so has to have at most {area} bytes, and not be in floating point", p.name));
+            }
+            return Ok(p);
+        }
         let is_right = match &*p.kind {
             // cobc gives others the bytes of a COMP-5 item as well, which are another number there.
-            Kind::Number(n) if self.rules.passes_integers => is_little(n).is_some_and(|little| little || p.size == 1) && p.size <= 8,
+            Kind::Number(n) if self.rules.passes_integers() => is_little(n).is_some_and(|little| little || p.size == 1) && p.size <= 8,
             Kind::Number(n) => is_little(n).is_some(),
             Kind::Floating(_) => true,
-            Kind::Text | Kind::RightText => !self.rules.passes_integers && p.size == 1 && !self.program.items[item].is_group(),
+            Kind::Text | Kind::RightText => !self.rules.passes_integers() && p.size == 1 && !self.program.items[item].is_group(),
             // Only IBM has them.
             Kind::National | Kind::RightNational => p.size == 2 && !self.program.items[item].is_group(),
             Kind::Pointer(_) | Kind::Object => true,
@@ -190,7 +225,7 @@ impl Lowerer<'_> {
         if is_right {
             return Ok(p);
         }
-        let what = if self.rules.passes_integers { "COMP-5, COMP-1 or COMP-2" } else { "binary, COMP-1, COMP-2 or one character" };
+        let what = if self.rules.passes_integers() { "COMP-5, COMP-1 or COMP-2" } else { "binary, COMP-1, COMP-2 or one character" };
         error(node, format!("the parameter {} is BY VALUE, and so has to be {what}", p.name))
     }
 
@@ -277,11 +312,11 @@ impl Lowerer<'_> {
         }
         let name = only(n)?;
         let is_plain = upper(n).starts_with("RETURNING ") && !upper(n).starts_with("RETURNING INTO ");
-        if !(is_plain || self.rules.passes_integers) || !name.is_node_named("identifier") {
+        if !(is_plain || self.rules.by_value != ByValue::AsDescribed) || !name.is_node_named("identifier") {
             return unsupported(n);
         }
         if let Some(p) = self.pointer_target(&name)? {
-            if self.rules.passes_integers {
+            if self.rules.passes_integers() {
                 return error(&name, format!("not supported: the pointer {} after RETURNING, as it does not get an address from cobc", p.name));
             }
             return Ok(Returning::Item(p));
@@ -290,7 +325,7 @@ impl Lowerer<'_> {
         if to.part.is_some() {
             return error(&name, format!("a part of {} cannot be after RETURNING", to.name));
         }
-        if self.rules.passes_integers && !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) {
+        if self.rules.passes_integers() && !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) {
             return error(&name, format!("{} after RETURNING has to be a number", to.name));
         }
         Ok(Returning::Item(to))
@@ -322,7 +357,7 @@ impl Lowerer<'_> {
             // Its bytes as they are.
             Operand::Item(p) => (p.size, Operand::Item(Place { kind: Rc::new(Kind::Text), ..p })),
             Operand::Text(t) | Operand::National(t) => (t.len(), Operand::Text(t)),
-            Operand::Number(n, digits) if is_length || self.rules.passes_integers => {
+            Operand::Number(n, digits) if is_length || self.rules.passes_integers() => {
                 self.needs("run.by-value", node)?;
                 let place = self.number_to_pass(n, digits, (is_length, false), node, s)?;
                 return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true });
@@ -366,24 +401,43 @@ impl Lowerer<'_> {
 
     /// A numeric literal or the length of an item, as the number which a program gets: for
     /// GnuCOBOL a COMP-5 item of 4 or 8 bytes without the decimal point, and BY VALUE always
-    /// of 8. For IBM a binary one of 4 bytes, which is unsigned for a length.
+    /// of 8. For Micro Focus BY VALUE one of COMP-5 with a sign, which fills the system area,
+    /// also without the decimal point (HRLHLHPDF804). Otherwise a binary one of 4 bytes, which
+    /// for IBM is unsigned for a length.
     fn number_to_pass(&mut self, n: Decimal, digits: u32, (is_length, is_value): (bool, bool), node: &Tree, s: &Tree) -> Result<Place> {
-        let (number, size, digits) = if self.rules.passes_integers {
+        let is_integer = self.rules.passes_integers() || is_value && self.rules.by_value == ByValue::SystemArea;
+        let (number, size, digits) = if self.rules.passes_integers() {
             if i64::try_from(n.value).is_err() {
                 return error(node, format!("{} is too large to be passed", text_of(node)));
             }
             let is_short = !is_value && n.scale <= 0 && i32::try_from(n.value).is_ok();
             let (digits, size) = if is_short { (9, 4) } else { (18, 8) };
             (Number::counter(digits), size, digits)
+        } else if is_integer {
+            // One paragraph of the manual has signed BINARY in place of COMP-5, but the syntax
+            // rules tell COMP-5, and that a program which describes it without a sign gets a
+            // large number for a negative one: that is the order of the bytes of COMP-5.
+            let Some(area) = self.address_size() else { return error(node, "the length of addresses is not known") };
+            let fits = match area {
+                4 => i32::try_from(n.value).is_ok(),
+                8 => i64::try_from(n.value).is_ok(),
+                _ => return error(node, format!("not supported: a system area of {area} bytes")),
+            };
+            if !fits {
+                return error(node, format!("{} does not fit in the {area} bytes in which it is passed BY VALUE", text_of(node)));
+            }
+            let digits = if area == 4 { 10 } else { 19 };
+            (Number::counter(digits), area, digits)
         } else {
             if n.scale > 0 || digits > 9 {
                 return error(node, format!("{} cannot be passed BY VALUE: it has to be an integer with at most 9 digits", text_of(node)));
             }
-            (Number { repr: Repr::Binary, signed: !is_length, ..Number::counter(9) }, 4, 9)
+            let signed = !is_length || self.rules.by_value == ByValue::SystemArea;
+            (Number { repr: Repr::Binary, signed, ..Number::counter(9) }, 4, 9)
         };
         let place = Place { kind: Rc::new(Kind::Number(number)), ..self.temporary(&text_of(node), size) };
         self.for_the_call(&place);
-        let from = Operand::Number(Decimal::new(n.value, if self.rules.passes_integers { 0 } else { n.scale }), digits);
+        let from = Operand::Number(Decimal::new(n.value, if is_integer { 0 } else { n.scale }), digits);
         self.add(Operation::Move { from, to: vec![place.clone()] }, s);
         Ok(place)
     }
@@ -393,8 +447,11 @@ impl Lowerer<'_> {
         let text = text_of(node);
         let is_length = self.length_of(node).is_some();
         if let Some(n) = self.floating_literal(node).filter(|_| !is_length) {
-            if self.rules.passes_integers {
+            if self.rules.passes_integers() {
                 return error(node, "not supported: a literal in floating point BY VALUE, as cobc passes something else");
+            }
+            if self.rules.by_value == ByValue::SystemArea {
+                return error(node, "a number in floating point cannot be passed BY VALUE");
             }
             let kind = Kind::Floating(if self.rules.has_binary_floats { Floating::Long } else { Floating::HexadecimalLong });
             let from = Operand::Number(n?, 16);
@@ -422,7 +479,26 @@ impl Lowerer<'_> {
                 let place = self.number_to_pass(*n, *digits, (is_length, true), node, s)?;
                 return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Value(given.clone()), is_copy: true });
             }
-            Operand::Item(p) => match (&*p.kind, self.rules.passes_integers) {
+            Operand::Item(p) if self.rules.by_value == ByValue::SystemArea => {
+                let area = self.address_size().unwrap_or(0);
+                if matches!(&*p.kind, Kind::Floating(_)) {
+                    return error(node, format!("{text} cannot be passed BY VALUE, as it is in floating point"));
+                }
+                if p.part.is_some() {
+                    return error(node, format!("not supported: a part of {} BY VALUE", p.name));
+                }
+                if p.size > area {
+                    return error(node, format!("{text} cannot be passed BY VALUE, as it has more than {area} bytes"));
+                }
+                // Binary numbers become COMP-5, and the program which is called has them in the
+                // usage of its parameter: the same as giving them that usage at once. The bytes
+                // are copied as they are, as a MOVE could cut a binary number to its picture.
+                let bytes = Operand::Item(Place { kind: Rc::new(Kind::Text), ..p.clone() });
+                let mut a = self.copied(node, p.size, Rc::new(Kind::Text), bytes, Passing::Value(given.clone()), s);
+                a.place.kind = p.kind.clone();
+                return Ok(a);
+            }
+            Operand::Item(p) => match (&*p.kind, self.rules.passes_integers()) {
                 (Kind::Floating(_), _) => (p.size, p.kind.clone(), given.clone()),
                 (Kind::Number(n), true) => {
                     if n.digits > 18 {
@@ -450,12 +526,21 @@ impl Lowerer<'_> {
                 }
                 _ => return error(node, format!("{text} cannot be passed BY VALUE: it has to be binary, COMP-1, COMP-2 or one character")),
             },
-            Operand::Text(t) if self.rules.passes_integers => {
+            Operand::Text(t) if self.rules.passes_integers() => {
                 return Ok(self.copied(node, t.len(), Rc::new(Kind::Text), given.clone(), Passing::Reference, s));
+            }
+            // Those of more than 7 characters are not allowed, and these too need to fit.
+            Operand::Text(t) | Operand::National(t) if self.rules.by_value == ByValue::SystemArea => {
+                let area = self.address_size().unwrap_or(0);
+                if t.len() > area {
+                    return error(node, format!("{text} cannot be passed BY VALUE, as it has more than {area} bytes"));
+                }
+                let kind = if matches!(given, Operand::National(_)) { Kind::National } else { Kind::Text };
+                (t.len(), Rc::new(kind), given.clone())
             }
             Operand::Text(t) if t.len() == 1 => (1, Rc::new(Kind::Text), given.clone()),
             Operand::National(t) if t.len() == 2 => (2, Rc::new(Kind::National), given.clone()),
-            Operand::Figurative(_) if !self.rules.passes_integers => (1, Rc::new(Kind::Text), given.clone()),
+            Operand::Figurative(_) if self.rules.by_value == ByValue::AsDescribed => (1, Rc::new(Kind::Text), given.clone()),
             _ => return unsupported(node),
         };
         Ok(self.copied(node, size, kind, from, Passing::Value(given.clone()), s))

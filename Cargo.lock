@@ -630,12 +630,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "cobaltite-description"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "cobaltite-mcs",
+ "cobaltite-rules",
+ "cobaltite-runtime",
+ "toml_edit 0.25.21+spec-1.1.0",
+]
+
+[[package]]
 name = "cobaltite-grammars"
 version = "0.1.0"
 dependencies = [
  "cobaltite-cobol",
  "cobaltite-core",
  "cobaltite-kg",
+ "cobaltite-rules",
  "cobaltite-stage",
 ]
 
@@ -662,6 +674,7 @@ name = "cobaltite-interp"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "cobaltite-description",
  "cobaltite-ir",
  "cobaltite-mcs",
  "cobaltite-parser",
@@ -676,6 +689,7 @@ name = "cobaltite-ir"
 version = "0.1.0"
 dependencies = [
  "cobaltite-core",
+ "cobaltite-mcs",
  "cobaltite-rules",
  "cobaltite-runtime",
  "cobaltite-semantics",
@@ -731,6 +745,7 @@ name = "cobaltite-mcs"
 version = "0.1.0"
 dependencies = [
  "cobaltite-rules",
+ "serde",
  "toml_edit 0.25.21+spec-1.1.0",
 ]
 
@@ -738,6 +753,8 @@ dependencies = [
 name = "cobaltite-native"
 version = "0.1.0"
 dependencies = [
+ "cobaltite-description",
+ "cobaltite-mcs",
  "cobaltite-rules",
  "cobaltite-runtime",
  "postcard",
@@ -791,6 +808,7 @@ version = "0.1.0"
 dependencies = [
  "cobaltite-cobol",
  "cobaltite-core",
+ "cobaltite-grammars",
  "cobaltite-parser",
  "cobaltite-rules",
 ]

@@ -299,8 +299,7 @@ impl Machine<'_> {
     /// Whether the description tells what a program does.
     pub(crate) fn is_described(&self, name: &str) -> bool {
         let has_case = self.rules().program_names.has_case();
-        let is_it = |p: &str| if has_case { p == name } else { p.eq_ignore_ascii_case(name) };
-        self.described.as_ref().is_some_and(|d| d.description.calls.iter().any(|c| is_it(&c.program)))
+        self.described.as_ref().is_some_and(|d| given::tells_of(&d.description, name, has_case))
     }
 
     /// Does what a program is described to do. Gives whether it can be called.

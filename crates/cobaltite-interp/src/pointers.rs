@@ -14,13 +14,7 @@ pub(crate) const GONE: Range<usize> = usize::MAX..usize::MAX;
 
 pub(crate) type Addresses = addresses::Addresses<Callable>;
 
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Callable {
-    /// Which of the programs it is.
-    Program(usize),
-    /// One which is only described.
-    Described(String),
-}
+pub(crate) use addresses::Callable;
 
 fn wrong<T>(text: String) -> Result1<T> {
     Err(Problem::Text(text))
@@ -223,16 +217,13 @@ impl<'a> Machine<'a> {
 
     fn address_of_program(&self, name_operand: &Operand) -> Result1<u64> {
         let name = self.name_of_program(name_operand)?;
-        let callable = match self.find(&name, self.is_dynamic(name_operand))? {
-            Some(id) if self.programs[id].parent.is_some() => return wrong(format!("not supported: the address of {name}, which is in another program")),
-            Some(id) => {
-                self.called_as(id, name_operand)?;
-                Callable::Program(id)
-            }
-            None if self.is_described(&name) => Callable::Described(name),
-            None if self.rules().has_gnucobol_pointers => return Ok(0),
-            None => return wrong(format!("there is no program {name:?}")),
-        };
+        let found = self.find(&name, self.is_dynamic(name_operand))?.map(|id| (id, self.programs[id].parent.is_some()));
+        let is_described = found.is_none() && self.is_described(&name);
+        let callable = addresses::entry(&name, found, is_described, self.rules().has_gnucobol_pointers).map_err(Problem::Text)?;
+        let Some(callable) = callable else { return Ok(0) };
+        if let Callable::Program(id) = callable {
+            self.called_as(id, name_operand)?;
+        }
         Ok(self.addresses.borrow_mut().of_program(callable))
     }
 
@@ -241,11 +232,7 @@ impl<'a> Machine<'a> {
         let Operand::Item(p) = program else { return self.named_callable(program) };
         let Kind::Pointer(_) = &*p.kind else { return self.named_callable(program) };
         let address = address_in(p, &self.memory[self.range(p)?]);
-        match self.addresses.borrow().programs.get(&address) {
-            Some(c) => Ok(c.clone()),
-            None if address == 0 => wrong(format!("the program in {} is called, but it is NULL", p.name)),
-            None => wrong(format!("{} is called, but it does not have the address of a program, or of one which was cancelled", p.name)),
-        }
+        self.addresses.borrow().called(address, &p.name).cloned().map_err(Problem::Text)
     }
 
     fn named_callable(&self, operand: &Operand) -> Result1<Callable> {
@@ -255,9 +242,8 @@ impl<'a> Machine<'a> {
 
     /// For GnuCOBOL its address is still good after CANCEL.
     pub(crate) fn forget_program(&mut self, id: usize) {
-        if !self.rules().has_gnucobol_pointers {
-            self.addresses.get_mut().programs.retain(|_, c| *c != Callable::Program(id));
-        }
+        let has_gnucobol_pointers = self.rules().has_gnucobol_pointers;
+        self.addresses.get_mut().cancelled(id, has_gnucobol_pointers);
     }
 }
 

@@ -196,6 +196,12 @@ pub enum Returning<'a> {
     Item(&'a str),
 }
 
+/// Whether the description tells of calls of program `name`. `has_case`: whether the names of
+/// programs have upper and lower case.
+pub fn tells_of(d: &Description, name: &str, has_case: bool) -> bool {
+    d.calls.iter().any(|c| if has_case { c.program == name } else { c.program.eq_ignore_ascii_case(name) })
+}
+
 /// The calls which a description tells, and how often each happened.
 #[derive(Clone, Debug, Default)]
 pub struct Calls {

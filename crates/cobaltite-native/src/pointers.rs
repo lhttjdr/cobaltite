@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::ops::Range;
 
-use cobaltite_runtime::pointer::{self as addresses, Pointer};
+use cobaltite_runtime::pointer::{self as addresses, Callable, Pointer};
 
 use crate::{bytes, bytes_mut, Ctx};
 
@@ -16,7 +16,7 @@ pub static cbl_gone: u8 = 0;
 
 #[derive(Default)]
 pub(crate) struct Storage {
-    addresses: addresses::Addresses<()>,
+    addresses: addresses::Addresses<Callable>,
     /// What ALLOCATE gave, by where it starts: the storage which is kept for it.
     allocations: HashMap<usize, Box<[u8]>>,
 }
@@ -216,4 +216,50 @@ pub unsafe extern "C" fn cbl_free(ctx: &mut Ctx, program: u32, ptr: *mut u8, len
 #[no_mangle]
 pub extern "C" fn cbl_forget_copy(ctx: &mut Ctx, ptr: *const u8, len: u64) {
     ctx.forget(ptr as usize..ptr as usize + len as usize);
+}
+
+/// SET … TO ENTRY in program `caller` of the program whose name is at `name`: its address, as the
+/// interpreter's `address_of_program`. `is_dynamic`: whether the program is loaded for it.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool) -> u64 {
+    let name = crate::programs::name_in(name, len);
+    let found = ctx.find_program(caller, &name, is_dynamic).map(|id| (id, ctx.meta.programs[id].parent.is_some()));
+    let is_described = found.is_none() && ctx.is_described(caller, &name);
+    let has_gnucobol_pointers = ctx.rules(caller).has_gnucobol_pointers;
+    match addresses::entry(&name, found, is_described, has_gnucobol_pointers) {
+        Ok(None) => 0,
+        Ok(Some(callable)) => {
+            if let Callable::Program(id) = callable {
+                ctx.called_as(id, is_dynamic);
+            }
+            ctx.storage.addresses.of_program(callable)
+        }
+        Err(text) => ctx.fail(&text),
+    }
+}
+
+/// CALL through the pointer at `ptr`, which is called `name`: the program which it has the
+/// address of, as the interpreter's `callable`, or -1 for one which is only described, whose name
+/// then goes to `called` and `called_len`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_called(ctx: &mut Ctx, ptr: *const u8, len: u64, is_little: bool, name: u32, called: *mut *const u8, called_len: *mut u64) -> i32 {
+    let address = cbl_get_address(ptr, len, is_little);
+    match ctx.storage.addresses.called(address, ctx.text(name)) {
+        Ok(Callable::Program(id)) => *id as i32,
+        Ok(Callable::Described(n)) => {
+            *called = n.as_ptr();
+            *called_len = n.len() as u64;
+            -1
+        }
+        Err(text) => ctx.fail(&text),
+    }
+}
+
+impl Ctx {
+    /// CANCEL in program `caller` of program `id`: its addresses are not good any more, as the
+    /// interpreter's `forget_program`.
+    pub(crate) fn forget_addresses_of(&mut self, caller: u32, id: usize) {
+        let has_gnucobol_pointers = self.rules(caller).has_gnucobol_pointers;
+        self.storage.addresses.cancelled(id, has_gnucobol_pointers);
+    }
 }

@@ -385,7 +385,7 @@ impl Machine<'_> {
         }
         let options = cobaltite_runtime::screen::FieldOptions { prompt: Some(b'_'), ..Default::default() };
         let input = cobaltite_ir::ScreenInput { place: to.clone(), to: Vec::new(), options };
-        let piece = Piece { spot: Spot::Offset(0), size: 0, what: What::Field(Box::new(input)), colours: Colours::default(), blank: None, erase: None, has_bell: false };
+        let piece = Piece { spot: Spot::Offset(0), size: 0, what: What::Field(Box::new(input)), colours: Colours::default(), blank: None, erase: None, has_bell: false, control: None };
         let form = ScreenForm {
             fields: Showing { at: Corner::First, pieces: vec![piece] },
             status: None,

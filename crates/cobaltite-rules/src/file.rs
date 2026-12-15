@@ -207,15 +207,15 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 41] = [
+const KEYS: [&str; 43] = [
     "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.binary.signed",
-    "storage.binary.unsigned", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
+    "storage.binary.unsigned", "storage.binary.given-bytes", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
     "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other",
     "names.assign-to-items", "names.assign-defines-items", "names.rename-records", "names.registers", "names.file-registers",
     "names.devices", "names.call-conventions", "names.alphabets", "names.intrinsics", "names.warn-after-constant-conditions", "types.add-to-types", "types.compute-addresses",
     "types.move-decimal-literals", "types.move-spaces-to-edited", "types.numbers-for-edited", "types.string-computational",
-    "calls.numeric-literals",
+    "types.constant-logic", "calls.numeric-literals",
 ];
 
 /// All keys which are the same in all files: those of usages are not here.
@@ -306,6 +306,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "storage.comp-1" => put!(s.comp_1_is_binary, |v| choice(v, &[("float", false), ("binary-short", true)])),
         "storage.binary.signed" => put!(s.signed_binary, sizes),
         "storage.binary.unsigned" => put!(s.unsigned_binary, sizes),
+        "storage.binary.given-bytes" => put!(s.given_binary_bytes, yes_or_no),
         "storage.comp-5.signed" => put!(s.signed_native, sizes),
         "storage.comp-5.unsigned" => put!(s.unsigned_native, sizes),
         "storage.comp-5.characters" => put!(s.native_characters, sizes),
@@ -336,6 +337,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "types.move-spaces-to-edited" => put!(rules.move_spaces_to_edited, yes_or_no),
         "types.numbers-for-edited" => put!(rules.numbers_for_edited, yes_or_no),
         "types.string-computational" => put!(rules.string_computational, yes_or_no),
+        "types.constant-logic" => put!(rules.constant_logic, |v| choice(v, &[("bits", ConstantLogic::Bits), ("truth", ConstantLogic::Truth)])),
         "calls.numeric-literals" => put!(rules.numeric_arguments, |v| choice(
             v,
             &[("only-by-value", NumericArguments::OnlyByValue), ("gnucobol", NumericArguments::GnuCobol)]
