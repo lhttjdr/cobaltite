@@ -54,6 +54,8 @@ fn grammars() -> Rc<Grammars> {
 ///   takes for one with an operator;
 /// * IF117A, IF402M: LOG10 is a name of a function, as LOG is, not any word;
 /// * K3IOA, K3IOB, K3SNA, K3SNB: copybooks which Java could not parse;
+/// * K101A, KP004, SM208A: they cannot be parsed, at the same place as in Java,
+///   but the last match is a paragraph, whose period Micro Focus may leave out;
 /// * all others: text which Java skips as water is understood now. Only the
 ///   tokens' kind differs (land, not water) or the added nodes; what is valid
 ///   did not change. For some invalid files only the error differs.

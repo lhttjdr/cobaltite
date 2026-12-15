@@ -150,3 +150,18 @@ fn copy_prefixing_is_refused() {
     assert_eq!(r.preprocessing_problems, ["not supported: PREFIXING and SUFFIXING of COPY BOOK"]);
     assert!(r.valid, "{:?}", r.errors);
 }
+
+/// A screen item has USAGE DISPLAY or DISPLAY-1 (HRLHLHPDF50V). Other usages, and words
+/// which no clause takes, are not taken for usages of Micro Focus.
+#[test]
+fn usages_of_screen_items() {
+    let source = include_str!("micro_focus/screens.cbl");
+    let r = parse(source, config("MF", SourceFormat::FREE));
+    assert!(r.valid, "{:?}", r.errors);
+    let words: Vec<String> = r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect();
+    assert_eq!(words, ["USAGE", "AUTOTERMINATE", "LEFT"]);
+    let tree = r.tree.unwrap();
+    // LEFT is still taken for one, with the warning above.
+    assert_eq!(count(&tree, "usageClause"), 5);
+    assert_eq!(count(&tree, "screenEntryPhrase"), 3);
+}
