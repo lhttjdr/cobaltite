@@ -184,7 +184,7 @@ refused with an error. Still missing, with what is probably needed most first:
     reports, switches, `ALTER`, `CLOSE ... UNIT`, `EXTERNAL`, `SAME RECORD AREA`.
   - `USE GLOBAL` declaratives of a program around the one of the file (IC233A, IC234A), and `USE FOR DEBUGGING` (DB102A).
   - Programs which need `--input`, `--debugging` or an operator are not tried.
-  - NC214M shows the time of day, so its report is never the same.
+  - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits.
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where
     they may be used before they are set (`assigned.rs`). Of the numbers in `DISPLAY` or `COMP-3`
     without a `VALUE` in the programs which are translated, that are 130 of 1669 for `GC`, 350 of 1649
