@@ -1,5 +1,13 @@
 {
     "files.watcherExclude": {
         "**/target/**": true
-    }
+    },
+    "rust-analyzer.checkOnSave": false,
+    "rust-analyzer.cargo.buildScripts.enable": false,
+    "rust-analyzer.procMacro.enable": false,
+    "rust-analyzer.cachePriming.enable": false,
+    "rust-analyzer.cargo.autoreload": false,
+    "rust-analyzer.lens.run.enable": false,
+    "rust-analyzer.lens.debug.enable": false,
+    "rustTestExplorer.enable": false
 }
