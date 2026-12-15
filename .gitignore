@@ -5,6 +5,8 @@ apps/cobaltite-gui/dist/
 apps/cobaltite-gui/src-tauri/binaries/
 apps/cobaltite-gui/src-tauri/gen/schemas/
 *.vsix
+# Metals, the extension for Scala, starts on any Java file, such as those of cobaltite-java.
+/.metals/
 
 # Manuals of vendors, which are not ours to pass on. reference/README.md tells where
 # they are from.

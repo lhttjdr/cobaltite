@@ -1,6 +1,10 @@
 {
     "files.watcherExclude": {
-        "**/target/**": true
+        "**/target/**": true,
+        "**/.metals/**": true
+    },
+    "files.exclude": {
+        "**/.metals": true
     },
     "rust-analyzer.checkOnSave": false,
     "rust-analyzer.cargo.buildScripts.enable": false,
