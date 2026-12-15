@@ -41,7 +41,10 @@ impl Translator<'_> {
             }
             (TextFunction::Character, _) => {
                 let n = self.number(&call.numbers[0])?;
-                let full = format!("Cobol.character({})", n.big());
+                let full = match self.collation().filter(|_| self.ir.rules.numbers_by_collation) {
+                    Some((order, _)) => format!("Cobol.character({order}, {})", n.big()),
+                    None => format!("Cobol.character({})", n.big()),
+                };
                 return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size: 1, is_constant: false, varies: false });
             }
             (TextFunction::Concatenate | TextFunction::Substitute { .. }, _) if call.is_national => {
@@ -82,7 +85,8 @@ impl Translator<'_> {
                 let size = texts.iter().map(|t| t.size).max().unwrap_or(0);
                 let varies = texts.iter().any(|t| t.varies || t.size != size);
                 let fulls: Vec<&str> = texts.iter().map(|t| t.full.as_str()).collect();
-                let full = format!("Cobol.extremeText({}, {})", call.function == TextFunction::Maximum, fulls.join(", "));
+                let order = self.collation().map_or(String::new(), |(o, _)| format!("{o}, "));
+                let full = format!("Cobol.extremeText({order}{}, {})", call.function == TextFunction::Maximum, fulls.join(", "));
                 return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies });
             }
             (TextFunction::ShownNumber | TextFunction::ShownArgument | TextFunction::ShownAbsolute, _) => return self.shown_number(call),
@@ -250,7 +254,10 @@ impl Translator<'_> {
             NumberFunction::Ord if text.varies || text.size != 1 => {
                 return self.no("FUNCTION ORD of something which is not always one character");
             }
-            NumberFunction::Ord => Num::new(format!("{}.charAt(0) + 1", text.full), ADDITIVE, Type::Int, 256, 0, false),
+            NumberFunction::Ord => match self.collation().filter(|_| self.ir.rules.numbers_by_collation) {
+                Some((order, _)) => Num::new(format!("{order}.position({}.charAt(0)) + 1", text.full), ADDITIVE, Type::Int, 256, 0, false),
+                None => Num::new(format!("{}.charAt(0) + 1", text.full), ADDITIVE, Type::Int, 256, 0, false),
+            },
             NumberFunction::Numval => {
                 let code = match &call.texts[..] {
                     [Given::One(sign)] => {
@@ -297,7 +304,8 @@ impl Translator<'_> {
         if !call.texts.is_empty() {
             let texts = self.all_texts(&call.texts)?;
             let fulls: Vec<&str> = texts.iter().map(|t| t.full.as_str()).collect();
-            let code = format!("Cobol.placeOfText({}, {})", call.function == NumberFunction::PlaceOfMaximum, fulls.join(", "));
+            let order = self.collation().map_or(String::new(), |(o, _)| format!("{o}, "));
+            let code = format!("Cobol.placeOfText({order}{}, {})", call.function == NumberFunction::PlaceOfMaximum, fulls.join(", "));
             return Ok(Num::new(code, PRIMARY, Type::Int, texts.len() as u128, 0, false));
         }
         if let Some(every) = self.every_argument(&call.numbers)? {

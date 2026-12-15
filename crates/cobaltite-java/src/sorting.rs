@@ -33,17 +33,22 @@ impl Translator<'_> {
 
     /// What compares two records by a key.
     fn sort_key(&self, k: &SortKey) -> Result<String> {
-        if k.collation.is_some() {
-            return self.no("COLLATING SEQUENCE");
-        }
         let (position, length) = (k.place.start + 1, k.place.len());
+        // That of the program, or of the statement.
+        let order = k.collation.as_deref().map(|order| match (&self.ir.collation, self.collation()) {
+            (Some(own), Some((name, _))) if **own == *order => name.to_string(),
+            _ => crate::texts::order_of(order),
+        });
         let x = self.method.names.clone().add("x");
         let code = match &*k.kind {
             Kind::Number(n) => match decimal(n, length, &x) {
                 Some(value) => format!("CobolSort.number({position}, {length}, {x} -> {value})"),
                 None => return self.no(format!("SORT by {}", k.name)),
             },
-            _ => format!("CobolSort.text({position}, {length})"),
+            _ => match order {
+                Some(order) => format!("CobolSort.text({position}, {length}, {order})"),
+                None => format!("CobolSort.text({position}, {length})"),
+            },
         };
         Ok(if k.descends { code + ".reversed()" } else { code })
     }

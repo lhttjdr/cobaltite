@@ -737,6 +737,25 @@ impl<'g> Parse<'g> {
         false
     }
 
+    /// Whether a word is a keyword in the scope of the innermost rule of this name, as with
+    /// [`Parse::is_keyword`], for the dialect, but only there, and also where the grammar
+    /// compares the word by its text alone.
+    pub fn is_keyword_of(&self, rule: &str, word: &str) -> bool {
+        let g = self.grammars;
+        self.asked_stack.set(true);
+        let names = self.names.as_deref().filter(|n| n.has(word));
+        if names.is_some_and(|n| n.is_free(word)) {
+            return false;
+        }
+        let Some(p) = frames(&self.head).find_map(|f| match f.item {
+            FrameItem::Parser(p) if g.is_matching(p, rule) => Some(p),
+            _ => None,
+        }) else {
+            return false;
+        };
+        names.map_or_else(|| g.is_keyword_in_scope(p, word), |n| n.is_keyword_in_scope(g, p, word))
+    }
+
     /// `Stack.isMatching(names...)`.
     pub fn is_matching(&self, names: &[&str]) -> bool {
         self.asked_stack.set(true);

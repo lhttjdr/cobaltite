@@ -132,6 +132,21 @@ interpreter decides what is right, and the tests compare with it.
   closed with `LOCK` gives 38 when it is opened again, and one which is not a tape gives 07.
 - **`SAME RECORD AREA`**: the records of the files which share it are in one `Cobol.Area`, as large as the
   largest of them; a smaller record is a part of it.
+- **`PROGRAM COLLATING SEQUENCE`** is a field `collation`, a `Cobol.Order` with the position of each character
+  and the first character at each position. Comparisons of characters use it (`collation.compare(a, b)`), and
+  so do `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` of characters; `ORD` and `CHAR` where `run.ord-and-char` is
+  `by-sequence`. The key of a `SORT` or `MERGE` takes the order of the statement, or else that of the program.
+- **`SEARCH`** is a `while (true)` loop, as the interpreter has it (`cobaltite-ir/src/searching.rs`): `AT END` when
+  the index is past the occurrences there were at the start, each `WHEN` in turn, then the index and the item of
+  `VARYING` go on. `SEARCH ALL` halves the part of the table which is left with `low` and `high`, key by key.
+  `EXIT PERFORM` in a `WHEN` leaves the inline `PERFORM` by its label.
+- **Switches** are `CobolSwitches.on`, which all programs share, as all programs of a run in the interpreter
+  do. It is a class of its own, made when a program uses a switch, with the values which
+  `cobaltite java --switches` gives, as native code has those of `compile --switches`. `SET` changes them.
+- **`LINAGE`**: before each `OPEN` and `WRITE` the file gets the values the clause has then, `f.paged(lines, footing,
+  top, bottom)`, and keeps the page and `LINAGE-COUNTER` (`f.linageCounter()`) itself, as `write_on_page` of the
+  runtime does. `WRITE` with `END-OF-PAGE` asks `f.isAtEndOfPage()` after it, and `NOT END-OF-PAGE` comes after
+  a `WRITE` without an error which did not reach it.
 - **Declaratives** for errors of files are fields of the class `CobolFile.Declarative`, which perform their section.
   A statement tells the file which ones the program has for it, `f.declaring(errors).openInput()`, and
   `f.declare()` performs the one which is needed then, the first one for the mode in which the file was opened.

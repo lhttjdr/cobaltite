@@ -160,6 +160,7 @@ impl Translator<'_> {
             let text = if is_text { ".onlyText()" } else { "" };
             let directories = if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses { ".opensDirectories()" } else { "" };
             let optional = if file.is_optional { ".optional()" } else { "" };
+            let pages = if file.linage.is_some() && self.ir.rules.pages_have_whole_lines { ".wholeLines()" } else { "" };
             let modes = if has_modes { ".keepsModes()" } else { "" };
             let needs_lengths = file.smallest < size && (file.length.is_some() || file.length_read.is_some() || self.is_sorted(id));
             let mut lengths = if needs_lengths { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
@@ -171,7 +172,7 @@ impl Translator<'_> {
             }
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             out.push(format!(
-                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{gnucobol}{lengths}{whole}{text}{directories}{optional}{modes}{status};",
+                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{status};",
                 quoted(assigned),
             ));
         }
@@ -247,13 +248,38 @@ impl Translator<'_> {
             let is_open = matches!(o, Operation::Open { .. });
             let file_code = if is_open { self.to_open(file)? } else { self.fields.files[file].clone() };
             let no_rewind = if matches!(o, Operation::Open { no_rewind: true, .. }) { "noRewind()." } else { "" };
-            self.method.line(format!("{file_code}.{}{no_rewind}{method}();", self.declaring(file)));
+            let paged = if is_open { self.paged(file)? } else { String::new() };
+            self.method.line(format!("{file_code}.{}{paged}{no_rewind}{method}();", self.declaring(file)));
             self.set_status(file)?;
             if self.declares(file) {
                 self.method.line(format!("{}.declare();", self.fields.files[file]));
             }
         }
         Ok(())
+    }
+
+    /// `paged(...).`, with the values which LINAGE has now, before OPEN and
+    /// WRITE. Nothing without LINAGE.
+    fn paged(&mut self, file: FileId) -> Result<String> {
+        let ir = self.ir;
+        let Some(l) = &ir.files[file].linage else { return Ok(String::new()) };
+        let mut all = vec![self.page_number(&l.lines)?];
+        if let Some(footing) = &l.footing {
+            all.push(self.page_number(footing)?);
+        }
+        all.push(self.page_number(&l.top)?);
+        all.push(self.page_number(&l.bottom)?);
+        Ok(format!("paged({}).", all.join(", ")))
+    }
+
+    /// One of the values of LINAGE. One which is not an integer makes the
+    /// page not valid, as a negative one does.
+    fn page_number(&mut self, e: &Expression) -> Result<String> {
+        let n = self.number(e)?;
+        Ok(match n.kind {
+            Type::Int | Type::Long if n.scale == 0 => n.code,
+            _ => format!("CobolFile.lineNumber({})", n.argument()),
+        })
     }
 
     /// UNLOCK, which only sets the status, as the interpreter does.
@@ -466,7 +492,6 @@ impl Translator<'_> {
                     }
                     continue;
                 }
-                Operation::Write { .. } if s.has_child("atEndOfPage") || s.has_child("notAtEndOfPage") => return unsupported(s),
                 Operation::Write { file, record, .. }
                 | Operation::Rewrite { file, record, .. }
                 | Operation::Release { file, record } => (*file, record),
@@ -544,13 +569,38 @@ impl Translator<'_> {
                 return self.write_by_key(s, o, &length, &call);
             }
             let name = self.fields.files[file].clone();
-            self.method.line(format!("{name}.{}{length}{call};", self.declaring(file)));
+            let paged = if matches!(o, Operation::Write { .. }) { self.paged(file)? } else { String::new() };
+            self.method.line(format!("{name}.{}{paged}{length}{call};", self.declaring(file)));
             self.set_status(file)?;
-            if self.declares(file) {
-                self.method.line(format!("{}.declare();", self.fields.files[file]));
+            let (at_end, not_at_end) = (body(s, "atEndOfPage"), body(s, "notAtEndOfPage"));
+            if at_end.is_some() || not_at_end.is_some() {
+                self.end_of_page(file, at_end.as_ref(), not_at_end.as_ref());
+            } else if self.declares(file) {
+                self.method.line(format!("{name}.declare();"));
             }
         }
         Ok(Reach::Yes)
+    }
+
+    /// The phrases END-OF-PAGE and NOT END-OF-PAGE. After another error, or a
+    /// declarative, there is neither of them.
+    fn end_of_page(&mut self, file: FileId, at_end: Option<&Rc<Tree>>, not_at_end: Option<&Rc<Tree>>) {
+        let name = self.fields.files[file].clone();
+        let declares = self.declares(file);
+        if declares {
+            self.method.open(&format!("if (!{name}.declare())"));
+        }
+        self.method.open(&format!("if ({name}.isAtEndOfPage())"));
+        self.phrase(at_end);
+        if not_at_end.is_some() {
+            self.method.close(&format!(" else if ({name}.status().startsWith(\"0\")) {{"));
+            self.method.indent += 1;
+            self.phrase(not_at_end);
+        }
+        self.method.close("");
+        if declares {
+            self.method.close("");
+        }
     }
 
     /// For a group which is set from any characters.

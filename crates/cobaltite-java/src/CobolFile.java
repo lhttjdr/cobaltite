@@ -91,6 +91,18 @@ class CobolFile {
     private long wantedLength;
     private boolean hasLength;
     private boolean isInLine;
+    /** LINAGE: the values which it has now, given by {@link #paged} before OPEN and WRITE; null without LINAGE. */
+    private Page given;
+    /** The page on which it writes now, or null if none was started. */
+    private Page page;
+    /** LINAGE-COUNTER. 0 if there is no next page. */
+    private long line;
+    /** The margin above the first page is still to be written. */
+    private boolean isAbove;
+    /** What {@link #wholeLines} says. */
+    private boolean hasWholeLines;
+    /** The last WRITE reached the footing, or the end of the page. */
+    private boolean isAtEndOfPage;
     /** What {@link #over} says, or null. */
     private String area;
 
@@ -154,6 +166,59 @@ class CobolFile {
     /** Whether READ gives "04" for a record of this length: by {@link #fits}, or if it is longer than the area. */
     final boolean isWrongLength(int length) {
         return fitsFrom < 0 ? length > size : length < fitsFrom || length > fitsTo;
+    }
+
+    /**
+     * As GnuCOBOL does it with LINAGE: each record is a whole line, without the spaces at its end, and without
+     * ADVANCING it is written before the next line.
+     */
+    CobolFile wholeLines() {
+        hasWholeLines = true;
+        return this;
+    }
+
+    /** LINAGE: a logical page, with the lines which can be written on it between its margins. */
+    private record Page(long lines, boolean hasFooting, long footing, long top, long bottom) {
+        boolean isValid() {
+            return lines > 0 && (!hasFooting || footing >= 1 && footing <= lines);
+        }
+    }
+
+    /** The values which LINAGE has now, for the OPEN or WRITE which comes next. */
+    final CobolFile paged(long lines, long top, long bottom) {
+        return paged(lines, false, 0, top, bottom);
+    }
+
+    /** The same, WITH FOOTING. */
+    final CobolFile paged(long lines, long footing, long top, long bottom) {
+        return paged(lines, true, footing, top, bottom);
+    }
+
+    /** A page with a negative number, or one which is not an integer ({@link #lineNumber}), has no lines. */
+    private CobolFile paged(long lines, boolean hasFooting, long footing, long top, long bottom) {
+        boolean isNegative = lines < 0 || hasFooting && footing < 0 || top < 0 || bottom < 0;
+        long n = isNegative ? 0 : lines;
+        given = new Page(n, hasFooting, Math.max(footing, 0), Math.max(top, 0), Math.max(bottom, 0));
+        return this;
+    }
+
+    /** A number for {@link #paged}: -1 if it is not an integer. */
+    static long lineNumber(java.math.BigDecimal n) {
+        try {
+            return n.longValueExact();
+        } catch (ArithmeticException e) {
+            return n.signum() > 0 && n.stripTrailingZeros().scale() <= 0 ? Long.MAX_VALUE : -1;
+        }
+    }
+
+    /** LINAGE-COUNTER. */
+    final long linageCounter() {
+        return line;
+    }
+
+    /** Whether the last WRITE, which had no error, reached the footing or the end of the page. */
+    final boolean isAtEndOfPage() {
+        return isAtEndOfPage;
     }
 
     /** For a program which looks at {@link #status}. */
@@ -335,7 +400,12 @@ class CobolFile {
         if (isLocked) {
             done("opening", "38");
         } else {
+            Declarative[] all = declaratives;
             open.run();
+            if (given != null && status.startsWith("0")) {
+                declaratives = all;
+                startPage();
+            }
             if (noRewind && status.equals("00")) {
                 done("opening", "07");
             }
@@ -343,6 +413,31 @@ class CobolFile {
         if (!isOpen() && !hasModes) {
             mode = null;
         }
+    }
+
+    /** For LINAGE, after the file was opened: goes to the first line of a page. */
+    private void startPage() {
+        page = null;
+        line = 0;
+        isAbove = false;
+        if (output == null) {
+            done("opening", "48");
+        } else if (!given.isValid()) {
+            wrongPage("opening");
+        } else {
+            page = given;
+            line = 1;
+            isAbove = true;
+            declaratives = NO_DECLARATIVES;
+        }
+    }
+
+    /** The status "57", with which only GnuCOBOL goes on. */
+    private void wrongPage(String what) {
+        if (!isGnuCobol) {
+            throw new IllegalStateException("the numbers of lines for the LINAGE of " + name + " are not valid");
+        }
+        done(what, "57");
     }
 
     /** How CLOSE closes a file. */
@@ -887,6 +982,10 @@ class CobolFile {
     }
 
     void write(String record) {
+        if (isPaged()) {
+            writeOnPage(record, 1, false, hasWholeLines);
+            return;
+        }
         if (kind == Kind.PRINT) {
             writeAfter(1, record);
             return;
@@ -915,11 +1014,19 @@ class CobolFile {
 
     /** Writes only the record, as GnuCOBOL does without ADVANCING. */
     void writeOnLine(String record) {
+        if (isPaged()) {
+            write(record);
+            return;
+        }
         write(record, bytes -> output.write(bytes));
     }
 
     /** Advances by some lines, and then writes the record. */
     void writeAfter(int lines, String record) {
+        if (isPaged()) {
+            writeOnPage(record, lines, false, false);
+            return;
+        }
         write(record, bytes -> {
             advance(lines);
             output.write(bytes);
@@ -929,6 +1036,10 @@ class CobolFile {
 
     /** Writes the record, and then advances by some lines. */
     void writeBefore(int lines, String record) {
+        if (isPaged()) {
+            writeOnPage(record, lines, false, true);
+            return;
+        }
         write(record, bytes -> {
             output.write(bytes);
             advance(lines);
@@ -938,6 +1049,10 @@ class CobolFile {
 
     /** Writes the record at the top of a new page. */
     void writeAfterPage(String record) {
+        if (isPaged()) {
+            writeOnPage(record, 0, true, false);
+            return;
+        }
         write(record, bytes -> {
             output.write('\f');
             output.write(bytes);
@@ -947,6 +1062,10 @@ class CobolFile {
 
     /** Writes the record, and then starts a new page. */
     void writeBeforePage(String record) {
+        if (isPaged()) {
+            writeOnPage(record, 0, true, true);
+            return;
+        }
         write(record, bytes -> {
             output.write(bytes);
             output.write('\f');
@@ -1050,6 +1169,127 @@ class CobolFile {
             done("writing", "00");
         } catch (IOException e) {
             done("writing", "30");
+        }
+    }
+
+    /** It has LINAGE. The first byte of NOADV is for the printer, which is then left alone. */
+    private boolean isPaged() {
+        return given != null && !(kind == Kind.PRINT && hasControlByte);
+    }
+
+    /**
+     * WRITE of a file with LINAGE: after or before advancing by some lines, or to the next page. Without a next page
+     * nothing more can be written, or only by GnuCOBOL.
+     */
+    private void writeOnPage(String record, int lines, boolean isPage, boolean before) {
+        isAtEndOfPage = false;
+        if (lines < 0) {
+            throw new IllegalArgumentException("the number of lines to advance is " + lines);
+        }
+        String text = exact(record);
+        if (text == null) {
+            done("writing", "44");
+            return;
+        }
+        if (output == null) {
+            if (!isOpen()) {
+                line = 0;
+            }
+            done("writing", "48");
+            return;
+        }
+        Page current = page;
+        if (current == null) {
+            done("writing", "30");
+            return;
+        }
+        boolean whole = hasWholeLines;
+        boolean isText = !whole || text.chars().allMatch(c -> c >= ' ');
+        if (!isText && before) {
+            done("writing", "71");
+            return;
+        }
+        byte[] bytes = (whole ? Cobol.strip(text) : text).getBytes(StandardCharsets.ISO_8859_1);
+        try {
+            if (isAbove) {
+                isAbove = false;
+                newLines(current.top());
+            }
+            // It was found before that there is no next page.
+            if (line == 0) {
+                if (before) {
+                    writeLine(bytes);
+                }
+                wrongPage("writing");
+                return;
+            }
+        } catch (IOException e) {
+            done("writing", "30");
+            return;
+        }
+        long to = !isPage && line + lines <= current.lines() ? line + lines : -1;
+        boolean isWrong = to < 0 && !given.isValid();
+        IOException failed = null;
+        try {
+            if (before) {
+                writeLine(bytes);
+                moveOnPage(current, to, isWrong);
+            } else {
+                moveOnPage(current, to, isWrong);
+                if (!isWrong && isText) {
+                    writeLine(bytes);
+                }
+            }
+        } catch (IOException e) {
+            failed = e;
+        }
+        isInLine = !whole && (!before || !isPage && lines == 0);
+        if (isWrong) {
+            line = 0;
+            wrongPage("writing");
+            return;
+        }
+        if (to < 0) {
+            page = given;
+        }
+        line = to < 0 ? 1 : to;
+        if (!isText) {
+            done("writing", "71");
+            return;
+        }
+        boolean isInFooting = current.hasFooting() && line >= current.footing();
+        if (done("writing", failed == null ? "00" : "30", false)) {
+            isAtEndOfPage = !isPage && (to < 0 || isInFooting);
+        }
+    }
+
+    /** To the line `to` of the page, or to the next page if that is -1. */
+    private void moveOnPage(Page current, long to, boolean isWrong) throws IOException {
+        if (to >= 0 && hasWholeLines) {
+            // Where a record ends its line itself there is one less to go.
+            newLines(Math.max(to - line - 1, 0));
+        } else if (to == line) {
+            // Over what is on the line.
+            output.write('\r');
+        } else if (to >= 0) {
+            newLines(to - line);
+        } else {
+            long rest = current.lines() - line + current.bottom() + (hasWholeLines ? 0 : 1);
+            newLines(rest + (isWrong ? 0 : given.top()));
+        }
+    }
+
+    /** The record, and with whole lines the end of its line. */
+    private void writeLine(byte[] bytes) throws IOException {
+        output.write(bytes);
+        if (hasWholeLines) {
+            output.write('\n');
+        }
+    }
+
+    private void newLines(long n) throws IOException {
+        for (long i = 0; i < n; i++) {
+            output.write('\n');
         }
     }
 

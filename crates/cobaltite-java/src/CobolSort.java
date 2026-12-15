@@ -48,6 +48,11 @@ final class CobolSort {
         return Comparator.comparing(record -> record.substring(position - 1, position - 1 + length));
     }
 
+    /** The same in an order of characters. */
+    static Comparator<String> text(int position, int length, Cobol.Order order) {
+        return Comparator.comparing(record -> record.substring(position - 1, position - 1 + length), order::compare);
+    }
+
     /** Orders by the number in this part of the record. */
     static Comparator<String> number(int position, int length, Function<String, BigDecimal> value) {
         return Comparator.comparing(record -> value.apply(record.substring(position - 1, position - 1 + length)));

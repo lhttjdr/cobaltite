@@ -373,6 +373,7 @@ impl Suite {
             }
             let o = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
                 .arg("java")
+                .args(["--switches", switches(self.dialect)])
                 .args(["--dialect", if self.dialect == "ISO1985" { "ISO:1985" } else { self.dialect }, "--preprocess", "-I"])
                 .arg(&self.sources)
                 .arg(source(program))

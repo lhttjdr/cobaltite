@@ -41,15 +41,13 @@ Open:
    paragraphs and sections if they start a statement elsewhere, such as `ERASE`. Not
    in dialects whose reserved words we do not know either. And `DEFAULT` is not
    understood in `INITIALIZE DEFAULT OF G`.
-   For GnuCOBOL, 22 words which cobc 3.2 does not reserve but has in `DISPLAY` and `ACCEPT`
-   are names in other places of these statements than with cobc, both ways: `AUTO`,
-   `BACKGROUND-COLOR`, `BELL`, `BLINK`, `CONVERSION`, `ERASE`, `FOREGROUND-COLOR`, `FULL`,
-   `HIGHLIGHT`, `LOWER`, `LOWLIGHT`, `POS`, `PROTECTED`, `REQUIRED`, `REVERSE-VIDEO`, `SCROLL`,
-   `SECURE`, `TAB`, `TIME-OUT`, `TITLE`, `UNDERLINE` and `UPPER`. cobc refuses `DISPLAY BELL`
-   but not `DISPLAY 'X' BELL 'Y'`, which is refused here, and `DISPLAY TITLE`, which is
-   accepted here. And `EXEC`, `EXECUTE` and `END-EXEC` are names everywhere for cobc, which
-   has no `EXEC` itself, but are kept as keywords for `EXEC SQL` of precompilers.
-   `tests/gnucobol_words.rs` of `cobaltite-parser` has how the places were measured.
+   For GnuCOBOL, of the 22 words which cobc 3.2 does not reserve but has in `DISPLAY` and
+   `ACCEPT`, only `AUTO` still differs: cobc also refuses it as an argument of `CALL`, which
+   is not followed here. That these words are names where cobc takes them for names was
+   only measured in 23 statements (`tests/gnucobol_words.rs` of `cobaltite-parser`); not,
+   for instance, after `AT` in `ACCEPT`. And `EXEC`, `EXECUTE` and `END-EXEC` are names
+   everywhere for cobc, which has no `EXEC` itself, but are kept as keywords for `EXEC SQL`
+   of precompilers.
 4. Not checked for the standards: `OCCURS` at level 01, and debugging lines, which
    2014 may have removed.
 5. Versions which are newer than those we know: Enterprise COBOL 6.5 (2025) and Visual COBOL 12.0
@@ -165,16 +163,20 @@ refused with an error. Still missing, with what is probably needed most first:
 - It was tried on none from practice. With `COBALTITE_NIST_JAVA=1`, `tests/nist.rs`
   translates the COBOL 85 test suite and compares the reports with those of `cobaltite run`
   (`java.tsv` and `messages.tsv` in `target/tmp/nist-java/<dialect>`). Of 403, 392 and 403
-  programs for `GC`, `IBM` and `ISO:1985`, 323, 322 and 322 are translated, and all of them
-  have the same report (before pictures with `P`, `CLOSE` with more than the name of the file and
-  `SAME RECORD AREA`: 294, 292 and 293; before the rules for files were followed each alone: 294, 292 and 210; before
-  `DECLARATIVES` were translated: 230, 228 and 180). What is still missing, most first, with the programs of
-  `GC`:
-  - Single statements, which the message names (NC programs): `SEARCH` (9), arithmetic with `ROUNDED`,
-    `REMAINDER` or `ON SIZE ERROR`, some of it into pictures with `P` (10), `ADD` and `SUBTRACT CORRESPONDING` (2),
+  programs for `GC`, `IBM` and `ISO:1985`, 344, 344 and 343 are translated, and all of them
+  have the same report (before `LINAGE`: 340, 340 and 339; before switches: 337, 337 and 336; before `SEARCH` and `PROGRAM COLLATING SEQUENCE`: 323, 322 and 322; before pictures with `P`,
+  `CLOSE` with more than the name of the file and `SAME RECORD AREA`: 294, 292 and 293; before the rules for files
+  were followed each alone: 294, 292 and 210; before `DECLARATIVES` were translated: 230, 228 and 180). What is still
+  missing, most first, with the programs of `GC`:
+  - Single statements, which the message names (NC programs): arithmetic with `ROUNDED`, `REMAINDER` or
+    `ON SIZE ERROR`, some of it into pictures with `P` (10), `ADD` and `SUBTRACT CORRESPONDING` (2),
     `PERFORM ... WITH TEST AFTER VARYING`, `INSPECT` of a number with a sign, `INITIALIZE ... REPLACING ALPHABETIC`,
-    `MOVE` of an edited item to a number, an index as characters (2), `WHEN-COMPILED`.
-  - `ALTER` (6), `PROGRAM COLLATING SEQUENCE` (5), switches (4), `LINAGE` (4), reports (4), the record of a
+    `MOVE` of an edited item to a number, an index as characters (2), `WHEN-COMPILED`, `IS NUMERIC` of a number with
+    `P` in its picture (NC174A).
+  - `ALTER` (6). Five of them test segments (SG): an altered `GO TO` in an independent segment goes where it went
+    at first again when control comes into the segment from another one (`run.independent-segments`), and Java
+    has no segments. It would need to know in which segment control is, also after a `PERFORM` comes back.
+  - Reports (4), the record of a
     `SORT` file which is also that of another file (2), `EXTERNAL` (2), the characters of a number which are not a
     number (2), `RECORD CONTAINS` with more characters than the records, the same copybook several times in the
     `PROCEDURE DIVISION`, a `CALL` of a program which is not given.
