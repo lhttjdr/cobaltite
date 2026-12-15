@@ -359,7 +359,10 @@ impl<'a> Machine<'a> {
         }
         self.out.flush().and_then(|_| self.errors.flush()).map_err(Failure::Output)?;
         let id = self.current.program;
-        let code = self.number(self.given.unwrap_or(&self.programs[id].return_code)).map_err(|p| p.at(id, &Position::default()))?;
+        // The system gets the bytes of the area as those of RETURN-CODE, which has its size.
+        let return_code = &self.programs[id].return_code;
+        let area = self.given.map_or_else(|| return_code.clone(), |g| Place { kind: return_code.kind.clone(), ..g.clone() });
+        let code = self.number(&area).map_err(|p| p.at(id, &Position::default()))?;
         Ok(code.value as i32)
     }
 
@@ -716,9 +719,16 @@ impl<'a> Machine<'a> {
         let code = self.range(area)?;
         let from = program.returning.as_ref().unwrap_or(area);
         let given = self.memory[self.range(from)?].to_vec();
+        let is_area = program.rules.by_value == ByValue::SystemArea && program.returning.is_none();
+        // What GIVING of the CALL names has the type and usage of what was given (HRLHLHPDF804).
+        if let (Some(Returning::Item(to)), true) = (self.current.returning, is_area) {
+            if !cobaltite_ir::is_of_type(&area.kind, &to.kind, program.rules.is_little_endian) {
+                self.callers.push(caller);
+                return Err(Problem::Text(cobaltite_ir::not_of_type(&program.name, area, to)));
+            }
+        }
         self.cics.left(self.callers.len());
         let left = std::mem::replace(&mut self.current, caller);
-        let is_area = self.programs[left.program].rules.by_value == ByValue::SystemArea && self.programs[left.program].returning.is_none();
         match left.returning {
             // The bytes of the system area, as the item is described as what is given.
             Some(Returning::Item(to)) if is_area => {

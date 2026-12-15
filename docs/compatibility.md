@@ -236,17 +236,24 @@ For Micro Focus, from its Language Reference:
 
 - `BY VALUE` passes numeric literals, `ZERO` and `LENGTH OF` as `COMP-5` with a sign, of the 4 bytes of the
   system area, without the decimal point. The parameter is a binary item of 4 bytes, of any usage and picture.
+  With `SIZE` after it a numeric literal has that many bytes, from 1 to 4.
 - It passes binary items as `COMP-5`. The parameter has the same description but for its usage, which can be
   `BINARY`, `COMP`, `COMP-4`, `COMP-5` or `COMP-X`, and the bytes are put in its order.
 - Other items and literals of up to 4 bytes are passed as they are, to a parameter with the same description.
+  Alphanumeric and national literals also need fewer than 8 characters.
 - Items in floating point, larger ones and parts of items are refused.
-- `GOBACK` and `EXIT PROGRAM` can have `GIVING` or `RETURNING` with an integer, or with an item of 4 bytes.
-  Its value goes to the system area, and the program's own `RETURN-CODE` stays as it was. Without the phrase the
-  system area gets `RETURN-CODE`.
+- `GOBACK` and `EXIT PROGRAM` can have `GIVING` or `RETURNING` with an integer, an item of 4 bytes, or
+  `ADDRESS OF` an item. Its value goes to the system area, and the program's own `RETURN-CODE` stays as it was.
+  Without the phrase the system area gets `RETURN-CODE`.
 - `CALL ... GIVING` (or `RETURNING`, with or without `INTO`) needs an item of 4 bytes if the other program
-  has no `RETURNING` in its header, and gets the bytes of the system area. Otherwise it is as for IBM.
-- `GIVING ADDRESS OF` and `SIZE` are not supported. The Java translation refuses `GIVING` of `GOBACK` and
-  `EXIT PROGRAM`, and `CALL ... GIVING` of a program without `RETURNING`.
+  has no `RETURNING` in its header, and gets the bytes of the system area. When the program comes back, the item
+  needs the type and usage of what it gave back: `COMP-5` for an integer or `RETURN-CODE`, `USAGE POINTER`
+  for `ADDRESS OF`, else those of the item after `GIVING`. Of numbers only the usage counts. Otherwise the run
+  stops with an error. With a program which has `RETURNING` it is as for IBM.
+- `CALL ... GIVING ADDRESS OF` sets the address of a record of the `LINKAGE SECTION` to what is in the
+  system area, which has to be an address.
+- The Java translation refuses `GIVING` of `GOBACK` and `EXIT PROGRAM`, and `CALL ... GIVING` of a program
+  without `RETURNING`.
 
 With `RETURNING`, `RETURN-CODE` is not changed by the `CALL`. What the other program returns is `LOW-VALUES` until
 that sets it, as the manual of IBM leaves it undefined. Using a parameter which is `OMITTED` is an error; asking

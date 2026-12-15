@@ -97,6 +97,8 @@ fn by_value(rule: ByValue, a: &Argument, to: &Place) -> std::result::Result<Pass
 /// Both programs need RETURNING, with the same description. For GnuCOBOL programs do not have
 /// it, and give their RETURN-CODE. For Micro Focus a program without it gives what is in the
 /// system area, which is its RETURN-CODE here, to an item of the same size (HRLHLHPDF804).
+/// Whether that item also has the type and usage of what is given back is only known when the
+/// program comes back: see [`is_of_type`].
 /// `rule` is the [`ByValue`] of the program which calls.
 pub fn check_returning(rule: ByValue, called: &Program, returning: Option<&Returning>) -> std::result::Result<(), String> {
     let name = &called.name;
@@ -104,9 +106,6 @@ pub fn check_returning(rule: ByValue, called: &Program, returning: Option<&Retur
         ByValue::Integers => return Ok(()),
         ByValue::SystemArea if called.returning.is_none() => {
             return match returning {
-                Some(Returning::Item(to)) if matches!(&*to.kind, Kind::Pointer(_)) => {
-                    Err(format!("not supported: the pointer {} after RETURNING, as {name} gives back no address", to.name))
-                }
                 Some(Returning::Item(to)) if to.size != called.return_code.size => {
                     let size = called.return_code.size;
                     Err(format!("{name} gives back {size} bytes, but {} after RETURNING has {}", to.name, to.size))
@@ -124,6 +123,45 @@ pub fn check_returning(rule: ByValue, called: &Program, returning: Option<&Retur
         (None, Some(_)) => Err(format!("{name} has RETURNING, but is called without it")),
         _ => Ok(()),
     }
+}
+
+/// For Micro Focus the item after GIVING or RETURNING of a CALL has to have the type and usage
+/// which the way the program gave back its value implies (HRLHLHPDF804): `given` is the system
+/// area as GIVING of GOBACK or EXIT PROGRAM left it, or the RETURN-CODE, which is COMP-5
+/// (HRLHLHPDF907). Of numbers only the usage counts; COMP-5 and COMP-X are told apart by the
+/// order of their bytes, so not on a machine which has the highest byte first.
+pub fn is_of_type(given: &Kind, to: &Kind, is_little_endian: bool) -> bool {
+    #[derive(PartialEq)]
+    enum Usage {
+        Display,
+        National,
+        Packed,
+        Binary,
+        Comp5,
+        CompX,
+    }
+    let usage = |n: &Number| match n.repr {
+        Repr::Zoned(_) => Usage::Display,
+        Repr::National(_) => Usage::National,
+        Repr::Packed => Usage::Packed,
+        Repr::Binary | Repr::WholeBinary => Usage::Binary,
+        Repr::Native { .. } | Repr::Integer { .. } => Usage::Comp5,
+        Repr::Wrapped { is_little } if is_little == is_little_endian => Usage::Comp5,
+        Repr::Wrapped { .. } => Usage::CompX,
+    };
+    match (given, to) {
+        (Kind::Number(a), Kind::Number(b)) => usage(a) == usage(b),
+        (Kind::Text | Kind::RightText, Kind::Text | Kind::RightText) => true,
+        (Kind::National | Kind::RightNational, Kind::National | Kind::RightNational) => true,
+        (Kind::Floating(a), Kind::Floating(b)) => a == b,
+        (Kind::Pointer(a), Kind::Pointer(b)) => a.of_program == b.of_program,
+        (a, b) => std::mem::discriminant(a) == std::mem::discriminant(b),
+    }
+}
+
+/// Why `to` after GIVING or RETURNING cannot get what `program` gave back in `given`.
+pub fn not_of_type(program: &str, given: &Place, to: &Place) -> String {
+    format!("{program} gives back {}, but {} after RETURNING does not have its type and usage", given.name, to.name)
 }
 
 impl Lowerer<'_> {
@@ -268,11 +306,16 @@ impl Lowerer<'_> {
                             "byValue" => By::Value,
                             _ => return unsupported(&group),
                         };
-                        for a in nodes(&group) {
+                        let mut all = nodes(&group).into_iter().peekable();
+                        while let Some(a) = all.next() {
                             if !a.is_node_named("arg") {
                                 return unsupported(&a);
                             }
-                            arguments.push(self.argument(&a, by, s)?);
+                            let size = match all.next_if(|m| m.is_node_named("modifier") && by == By::Value) {
+                                Some(m) => Some(self.size_by_value(&m)?),
+                                None => None,
+                            };
+                            arguments.push(self.argument(&a, by, size, s)?);
                         }
                     }
                 }
@@ -305,12 +348,29 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    /// `SIZE integer-1` after a literal BY VALUE, for Micro Focus: the number of bytes in which
+    /// it is passed (HRLHLHPDF804).
+    fn size_by_value(&self, modifier: &Rc<Tree>) -> Result<usize> {
+        let Some(size) = modifier.child_named("sizeIs").filter(|_| self.rules.by_value == ByValue::SystemArea) else { return unsupported(modifier) };
+        let integer = only(&size)?;
+        match text_of(&integer).trim().parse() {
+            Ok(n) if integer.is_node_named("integer") => Ok(n),
+            _ => unsupported(&size),
+        }
+    }
+
     fn returning_phrase(&self, n: &Rc<Tree>) -> Result<Returning> {
         self.needs("run.by-value", n)?;
         if n.has_child("omitted") {
             return Ok(Returning::Nothing);
         }
         let name = only(n)?;
+        // For Micro Focus a SET ADDRESS OF from the system area, which the program which is
+        // called has to have given an address (HRLHLHPDF804).
+        if name.is_node_named("addressOf") && self.rules.by_value == ByValue::SystemArea {
+            let Some(pointer) = self.pointer_target(&name)? else { return unsupported(n) };
+            return Ok(Returning::Item(pointer));
+        }
         let is_plain = upper(n).starts_with("RETURNING ") && !upper(n).starts_with("RETURNING INTO ");
         if !(is_plain || self.rules.by_value != ByValue::AsDescribed) || !name.is_node_named("identifier") {
             return unsupported(n);
@@ -331,7 +391,8 @@ impl Lowerer<'_> {
         Ok(Returning::Item(to))
     }
 
-    fn argument(&mut self, a: &Rc<Tree>, by: By, s: &Tree) -> Result<Argument> {
+    /// `size` is that of SIZE, which only follows something BY VALUE.
+    fn argument(&mut self, a: &Rc<Tree>, by: By, size: Option<usize>, s: &Tree) -> Result<Argument> {
         if a.has_child("omitted") {
             self.needs("run.by-value", a)?;
             if by == By::Value {
@@ -342,7 +403,7 @@ impl Lowerer<'_> {
         }
         let node = &only(a)?;
         if by == By::Value {
-            return self.value_argument(node, s);
+            return self.value_argument(node, size, s);
         }
         let is_length = self.length_of(node).is_some();
         let value = self.value(node)?;
@@ -359,7 +420,7 @@ impl Lowerer<'_> {
             Operand::Text(t) | Operand::National(t) => (t.len(), Operand::Text(t)),
             Operand::Number(n, digits) if is_length || self.rules.passes_integers() => {
                 self.needs("run.by-value", node)?;
-                let place = self.number_to_pass(n, digits, (is_length, false), node, s)?;
+                let place = self.number_to_pass(n, digits, (is_length, false), None, node, s)?;
                 return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true });
             }
             _ => return unsupported(node),
@@ -402,9 +463,9 @@ impl Lowerer<'_> {
     /// A numeric literal or the length of an item, as the number which a program gets: for
     /// GnuCOBOL a COMP-5 item of 4 or 8 bytes without the decimal point, and BY VALUE always
     /// of 8. For Micro Focus BY VALUE one of COMP-5 with a sign, which fills the system area,
-    /// also without the decimal point (HRLHLHPDF804). Otherwise a binary one of 4 bytes, which
-    /// for IBM is unsigned for a length.
-    fn number_to_pass(&mut self, n: Decimal, digits: u32, (is_length, is_value): (bool, bool), node: &Tree, s: &Tree) -> Result<Place> {
+    /// also without the decimal point (HRLHLHPDF804); with `size`, of SIZE, it has that many
+    /// bytes. Otherwise a binary one of 4 bytes, which for IBM is unsigned for a length.
+    fn number_to_pass(&mut self, n: Decimal, digits: u32, (is_length, is_value): (bool, bool), size: Option<usize>, node: &Tree, s: &Tree) -> Result<Place> {
         let is_integer = self.rules.passes_integers() || is_value && self.rules.by_value == ByValue::SystemArea;
         let (number, size, digits) = if self.rules.passes_integers() {
             if i64::try_from(n.value).is_err() {
@@ -419,17 +480,24 @@ impl Lowerer<'_> {
             // large number for a negative one: that is the order of the bytes of COMP-5. The
             // example HRLHLHEXAM02 passes 99 to 9(4) COMP-5, and older manuals, such as that of
             // Net Express 3.0, tell COMP-5 also where they tell of integers.
+            // SIZE tells how many bytes it has, else it fills the system area (HRLHLHPDF804, and
+            // Visual COBOL 3.0 and 6.0, which tell COMP-5 here too). The syntax rules allow no
+            // more than the area has.
             let Some(area) = self.address_size() else { return error(node, "the length of addresses is not known") };
-            let fits = match area {
-                4 => i32::try_from(n.value).is_ok(),
-                8 => i64::try_from(n.value).is_ok(),
-                _ => return error(node, format!("not supported: a system area of {area} bytes")),
-            };
-            if !fits {
-                return error(node, format!("{} does not fit in the {area} bytes in which it is passed BY VALUE", text_of(node)));
+            if !matches!(area, 4 | 8) {
+                return error(node, format!("not supported: a system area of {area} bytes"));
             }
-            let digits = if area == 4 { 10 } else { 19 };
-            (self.native(digits), area, digits)
+            let size = size.unwrap_or(area);
+            if !(1..=area).contains(&size) {
+                return error(node, format!("{} cannot be passed BY VALUE in {size} bytes: it has to be from 1 to {area}", text_of(node)));
+            }
+            let largest = (1i128 << (8 * size - 1)) - 1;
+            if !(-largest - 1..=largest).contains(&n.value) {
+                let bytes = if size == 1 { "byte" } else { "bytes" };
+                return error(node, format!("{} does not fit in the {size} {bytes} in which it is passed BY VALUE", text_of(node)));
+            }
+            let digits = largest.to_string().len() as u32;
+            (self.native(digits), size, digits)
         } else {
             if n.scale > 0 || digits > 9 {
                 return error(node, format!("{} cannot be passed BY VALUE: it has to be an integer with at most 9 digits", text_of(node)));
@@ -444,10 +512,14 @@ impl Lowerer<'_> {
         Ok(place)
     }
 
-    fn value_argument(&mut self, node: &Rc<Tree>, s: &Tree) -> Result<Argument> {
+    /// `size` is that of SIZE, which only a numeric literal can have (HRLHLHPDF804).
+    fn value_argument(&mut self, node: &Rc<Tree>, size: Option<usize>, s: &Tree) -> Result<Argument> {
         self.needs("run.by-value", node)?;
         let text = text_of(node);
         let is_length = self.length_of(node).is_some();
+        if size.is_some() && (is_length || !matches!(self.value(node)?, Value::Operand(Operand::Number(..)))) {
+            return error(node, format!("SIZE can only follow a numeric literal, and not {text}"));
+        }
         if let Some(n) = self.floating_literal(node).filter(|_| !is_length) {
             if self.rules.passes_integers() {
                 return error(node, "not supported: a literal in floating point BY VALUE, as cobc passes something else");
@@ -478,7 +550,7 @@ impl Lowerer<'_> {
         };
         let (size, kind, from) = match &given {
             Operand::Number(n, digits) => {
-                let place = self.number_to_pass(*n, *digits, (is_length, true), node, s)?;
+                let place = self.number_to_pass(*n, *digits, (is_length, true), size, node, s)?;
                 return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Value(given.clone()), is_copy: true });
             }
             Operand::Item(p) if self.rules.by_value == ByValue::SystemArea => {
@@ -531,11 +603,18 @@ impl Lowerer<'_> {
             Operand::Text(t) if self.rules.passes_integers() => {
                 return Ok(self.copied(node, t.len(), Rc::new(Kind::Text), given.clone(), Passing::Reference, s));
             }
-            // Those of more than 7 characters are not allowed, and these too need to fit.
+            // Both rules of HRLHLHPDF804 hold (since Visual COBOL 6.0; 4.0 and 5.0 only have the
+            // first): fewer than 8 characters, and at most the bytes of the system area, 4 or 8.
+            // With 4 the second is the stricter one; with 8 the first refuses 8 alphanumeric
+            // characters.
             Operand::Text(t) | Operand::National(t) if self.rules.by_value == ByValue::SystemArea => {
                 let area = self.address_size().unwrap_or(0);
                 if t.len() > area {
                     return error(node, format!("{text} cannot be passed BY VALUE, as it has more than {area} bytes"));
+                }
+                let characters = if matches!(given, Operand::National(_)) { t.len() / 2 } else { t.len() };
+                if characters >= 8 {
+                    return error(node, format!("{text} cannot be passed BY VALUE, as it has 8 characters or more"));
                 }
                 let kind = if matches!(given, Operand::National(_)) { Kind::National } else { Kind::Text };
                 (t.len(), Rc::new(kind), given.clone())

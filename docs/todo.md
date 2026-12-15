@@ -313,13 +313,13 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
 in `crates/cobaltite-interp/tests/micro_focus.rs`):
 
-- `CALL ... GIVING ADDRESS OF` and `BY VALUE ... SIZE` are refused. `GIVING ADDRESS OF` is a `SET ADDRESS OF`
-  from the system area (804); `SIZE` gives the number of bytes of the `BINARY` item (804, of literal-5).
-- Without `RETURNING` in the called program, `CALL ... GIVING` only checks that the item has the 4 bytes of the
-  system area and copies them. The manual wants its type to match what the program gives back; for that the
-  `Kind` of the value would have to be kept when the program ends.
-- Alphanumeric and national literals `BY VALUE`: the manual allows up to 8 characters, and elsewhere at most 4
-  bytes on 32 bits. The stricter 4 bytes are taken.
+- The system area of `GIVING` has the size of `RETURN-CODE`, 4 bytes, but 804 and 907 give it the size of a
+  pointer, as `BY VALUE` already does for literals. With addresses of 8 bytes `GIVING ADDRESS OF` of `GOBACK`
+  is refused, and `CALL ... GIVING ADDRESS OF` fails as the area is too short. To fix it, the area needs its
+  own size, and `RETURN-CODE` gets it as a `MOVE` of `COMP-5` (804, 907).
+- The type and usage of the item after `CALL ... GIVING` are checked by usage only for numbers (not their
+  sign or digits), as 804 names only "type and usage". `COMP-5` and `COMP-X` are told apart by the order of
+  their bytes, so not on a machine with the highest byte first.
 
 Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` in `crates/cobaltite-interp/tests/micro_focus.rs`):
 

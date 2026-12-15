@@ -628,6 +628,9 @@ impl<'a> Gen<'a> {
         }
         if gives(p) {
             let _ = writeln!(self.globals, "@sa{i} = internal global [{} x i8] zeroinitializer, align 8", p.return_code.size);
+            // Which End::Leave filled it, for its type and usage: 1 and the number of its block,
+            // or 0 for RETURN-CODE.
+            let _ = writeln!(self.globals, "@sak{i} = internal global i32 0");
         }
         // Where ALTER can make a GO TO go.
         let mut altered: HashMap<usize, BTreeSet<BlockId>> = HashMap::new();
@@ -2399,6 +2402,7 @@ impl<'a> Gen<'a> {
                     let area = given.clone().unwrap_or_else(|| self.programs[program].return_code.clone());
                     let a = self.place(&area);
                     self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr @sa{program}, ptr {}, i64 {}, i1 false)", a.ptr, area.size));
+                    self.line(format!("store i32 {}, ptr @sak{program}", if given.is_some() { at + 1 } else { 0 }));
                 }
                 if !self.outer_declaratives[program].is_empty() || self.frames {
                     self.line(format!("call void @cbl_frame_leave(ptr %ctx, i32 {program}, i32 %declarative)"));
@@ -2791,6 +2795,11 @@ impl<'a> Gen<'a> {
             let at = self.place(&a.place);
             self.line(format!("call void @cbl_forget_copy(ptr %ctx, ptr {}, i64 {})", at.ptr, at.len));
         }
+        if let (Some(Returning::Item(to)), true) = (returning, is_area) {
+            if !self.check_given_type(id, to) {
+                return;
+            }
+        }
         match returning {
             Some(Returning::Item(to)) if is_area => match self.system_area(id) {
                 Some(source) => {
@@ -2817,6 +2826,45 @@ impl<'a> Gen<'a> {
         }
         self.line(format!("call void @cbl_leave(ptr %ctx, i32 {id})"));
         self.line(format!("br label %b{then}"));
+    }
+
+    /// As the interpreter's `leave`: the item `to` after GIVING of a CALL of program `id` needs
+    /// the type and usage of what that program gave back, which `@sak` tells. False if it can
+    /// never have them: then the code after this is not reached.
+    fn check_given_type(&mut self, id: usize, to: &Place) -> bool {
+        let programs = self.programs;
+        let callee = &programs[id];
+        let little = callee.rules.is_little_endian;
+        let wrong = |area: &Place| (!cobaltite_ir::is_of_type(&area.kind, &to.kind, little)).then(|| cobaltite_ir::not_of_type(&callee.name, area, to));
+        if !gives(callee) {
+            return match wrong(&callee.return_code) {
+                Some(text) => {
+                    self.fail(&text);
+                    false
+                }
+                None => true,
+            };
+        }
+        let leaves = callee.blocks.iter().enumerate().filter_map(|(b, block)| match &block.end {
+            End::Leave { given: Some(area), .. } => Some((b + 1, area)),
+            _ => None,
+        });
+        let cases: Vec<(usize, String)> = [(0, &callee.return_code)].into_iter().chain(leaves).filter_map(|(n, area)| Some((n, wrong(area)?))).collect();
+        if cases.is_empty() {
+            return true;
+        }
+        let kind = self.value();
+        self.line(format!("{kind} = load i32, ptr @sak{id}"));
+        let on = self.label();
+        let labels: Vec<String> = cases.iter().map(|_| self.label()).collect();
+        let arms: String = cases.iter().zip(&labels).map(|((n, _), l)| format!(" i32 {n}, label %{l}")).collect();
+        self.line(format!("switch i32 {kind}, label %{on} [{arms} ]"));
+        for ((_, text), label) in cases.iter().zip(&labels) {
+            self.start(label);
+            self.fail(text);
+        }
+        self.start(&on);
+        true
     }
 
     /// Where the system area of a program is when it came back: `@sa` if GIVING can put
