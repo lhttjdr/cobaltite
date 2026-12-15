@@ -149,6 +149,20 @@ pub(crate) struct Gen<'a> {
     declaratives: HashMap<(usize, FileId), u32>,
     /// Programs which can be made anew, as they are INITIAL or in one which is.
     renewed: Vec<bool>,
+    /// The segment of the block whose end is emitted, see [`Rules::renews_segments`].
+    segment: Option<u8>,
+    /// The paragraphs whose GO TO is in each independent segment which is renewed.
+    altered_in: HashMap<u8, Vec<usize>>,
+    /// The ways into a segment from another one, which reset what ALTER did there first.
+    entries: BTreeSet<(Option<u8>, BlockId)>,
+}
+
+/// The label of a way into the block `to`, in an independent segment, from `from`.
+fn entry_label(from: Option<u8>, to: BlockId) -> String {
+    match from {
+        Some(s) => format!("into{to}.{s}"),
+        None => format!("into{to}"),
+    }
 }
 
 fn numbers(n: Numbers) -> u32 {
@@ -192,6 +206,9 @@ impl<'a> Gen<'a> {
             files: HashMap::new(),
             declaratives: HashMap::new(),
             renewed,
+            segment: None,
+            altered_in: HashMap::new(),
+            entries: BTreeSet::new(),
         }
     }
 
@@ -326,7 +343,7 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 13] = [
+        let checks: [(bool, &str); 12] = [
             (!matches!(p.unit, Unit::Program), "object-oriented COBOL"),
             (p.is_recursive, "RECURSIVE programs"),
             (!p.externals.is_empty(), "EXTERNAL data"),
@@ -337,7 +354,6 @@ impl<'a> Gen<'a> {
             (!p.local.is_empty(), "LOCAL-STORAGE"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
             (p.sort_return.is_some(), "SORT-RETURN"),
-            (p.blocks.iter().any(|b| b.segment.is_some()), "independent segments which are renewed"),
             (self.renewed[i] && !p.files.is_empty(), "files in INITIAL programs"),
             (!p.by_value.iter().all(Option::is_none) || p.returning.is_some(), "parameters BY VALUE and RETURNING"),
         ];
@@ -393,8 +409,15 @@ impl<'a> Gen<'a> {
         }
         let mut paragraphs: Vec<_> = altered.keys().copied().collect();
         paragraphs.sort();
+        self.altered_in.clear();
+        self.entries.clear();
         for paragraph in paragraphs {
             let _ = writeln!(self.globals, "@alt{i}.{paragraph} = internal global i32 -1");
+            // As the interpreter's renew_segment: the GO TO is in the segment of its paragraph.
+            let is_it = |b: &&cobaltite_ir::Block| matches!(b.end, End::Altered { paragraph: q, .. } if q == paragraph);
+            if let Some(segment) = p.blocks.iter().find(is_it).and_then(|b| b.segment) {
+                self.altered_in.entry(segment).or_default().push(paragraph);
+            }
         }
         let mut thens: BTreeSet<BlockId> = p
             .blocks
@@ -421,7 +444,16 @@ impl<'a> Gen<'a> {
             self.position = block.end_position.clone();
             let pos = self.t.position(&block.end_position, &self.sources[i]);
             self.line(format!("call void @cbl_at(ptr %ctx, i32 {pos})"));
+            self.segment = block.segment;
             self.end(at, &block.end, &altered);
+        }
+        for (from, to) in std::mem::take(&mut self.entries) {
+            let segment = p.blocks[to].segment.expect("an entry is into a segment");
+            let _ = writeln!(self.body, "{}:", entry_label(from, to));
+            for paragraph in &self.altered_in[&segment] {
+                let _ = writeln!(self.body, "  store i32 -1, ptr @alt{i}.{paragraph}");
+            }
+            let _ = writeln!(self.body, "  br label %b{to}");
         }
         if returns {
             let cases: String = thens.iter().map(|t| format!(" i32 {t}, label %b{t}")).collect();
@@ -1411,36 +1443,58 @@ impl<'a> Gen<'a> {
     fn end(&mut self, at: BlockId, end: &End, altered: &HashMap<usize, BTreeSet<BlockId>>) {
         let program = self.program;
         match end {
-            End::Jump(b) => self.line(format!("br label %b{b}")),
-            End::Branch { condition, yes, no } => self.condition(condition, &format!("b{yes}"), &format!("b{no}")),
+            End::Jump(b) => {
+                let b = self.to(*b);
+                self.line(format!("br label %{b}"));
+            }
+            End::Branch { condition, yes, no } => {
+                let (yes, no) = (self.to(*yes), self.to(*no));
+                self.condition(condition, &yes, &no)
+            }
             End::Altered { paragraph, otherwise } => {
                 let v = self.value();
                 self.line(format!("{v} = load i32, ptr @alt{program}.{paragraph}"));
-                let cases: String = altered[paragraph].iter().map(|t| format!(" i32 {t}, label %b{t}")).collect();
-                self.line(format!("switch i32 {v}, label %b{otherwise} [{cases} ]"));
+                let cases: String = altered[paragraph].iter().map(|t| format!(" i32 {t}, label %{}", self.to(*t))).collect();
+                let otherwise = self.to(*otherwise);
+                self.line(format!("switch i32 {v}, label %{otherwise} [{cases} ]"));
             }
             End::Switch { on, targets, otherwise } => {
                 let h = self.evaluate(on);
                 let n = self.call("i64", "cbl_target", &format!("ptr %ctx, i32 {h}, i64 {}", targets.len()));
-                let cases: String = targets.iter().enumerate().map(|(i, t)| format!(" i64 {i}, label %b{t}")).collect();
-                self.line(format!("switch i64 {n}, label %b{otherwise} [{cases} ]"));
+                let cases: String = targets.iter().enumerate().map(|(i, t)| format!(" i64 {i}, label %{}", self.to(*t))).collect();
+                let otherwise = self.to(*otherwise);
+                self.line(format!("switch i64 {n}, label %{otherwise} [{cases} ]"));
             }
             End::Perform { first, last, then } => {
                 self.line(format!("call void @cbl_perform(ptr %perf, i32 {at}, i32 {last}, i32 {then})"));
-                self.line(format!("br label %b{first}"));
+                let first = self.to(*first);
+                self.line(format!("br label %{first}"));
             }
             End::Return { procedure, next } => {
                 // All go to one switch, as a switch for each would grow with the square of the
-                // paragraphs.
-                let t = self.call("i32", "cbl_return", &format!("ptr %perf, i32 {procedure}, i32 {next}"));
-                self.line(format!("store i32 {t}, ptr %back"));
-                self.line("br label %returned");
+                // paragraphs. Going back from a PERFORM does not renew a segment, going on does.
+                let into = self.to(*next);
+                if into == format!("b{next}") {
+                    let t = self.call("i32", "cbl_return", &format!("ptr %perf, i32 {procedure}, i32 {next}"));
+                    self.line(format!("store i32 {t}, ptr %back"));
+                    self.line("br label %returned");
+                } else {
+                    let t = self.call("i32", "cbl_return", &format!("ptr %perf, i32 {procedure}, i32 -1"));
+                    let is_on = self.value();
+                    self.line(format!("{is_on} = icmp eq i32 {t}, -1"));
+                    let back = self.label();
+                    self.line(format!("br i1 {is_on}, label %{into}, label %{back}"));
+                    self.start(&back);
+                    self.line(format!("store i32 {t}, ptr %back"));
+                    self.line("br label %returned");
+                }
             }
             End::Call { program: called, arguments, returning, then, otherwise } => self.call_program(called, arguments, returning.is_some(), *then, *otherwise),
             End::Leave { or } => {
                 if let Some(or) = or {
                     let leave = self.label();
-                    self.line(format!("br i1 %main, label %b{or}, label %{leave}"));
+                    let or = self.to(*or);
+                    self.line(format!("br i1 %main, label %{or}, label %{leave}"));
                     self.start(&leave);
                 }
                 self.line("call void @cbl_performs_end(ptr %perf)");
@@ -1459,7 +1513,8 @@ impl<'a> Gen<'a> {
                 let d = self.call("i32", "cbl_declared", "ptr %ctx");
                 let labels: Vec<String> = declaratives.iter().map(|_| self.label()).collect();
                 let cases: String = labels.iter().enumerate().map(|(i, l)| format!(" i32 {i}, label %{l}")).collect();
-                self.line(format!("switch i32 {d}, label %b{otherwise} [{cases} ]"));
+                let otherwise = self.to(*otherwise);
+                self.line(format!("switch i32 {d}, label %{otherwise} [{cases} ]"));
                 for (declarative, label) in declaratives.iter().zip(labels) {
                     let (first, last) = (declarative.first, declarative.last);
                     self.start(&label);
@@ -1471,7 +1526,8 @@ impl<'a> Gen<'a> {
                     self.fail(&format!("the declarative {name} is needed again before it has come to its end"));
                     self.start(&goes);
                     self.line(format!("call void @cbl_perform_declarative(ptr %perf, i32 {at}, i32 {last}, i32 {then})"));
-                    self.line(format!("br label %b{first}"));
+                    let first = self.to(first);
+                    self.line(format!("br label %{first}"));
                 }
             }
             End::StopSort { .. } => self.unsupported("SORT and MERGE"),
@@ -1495,6 +1551,20 @@ impl<'a> Gen<'a> {
         Some((of, p.address))
     }
 
+    /// The label to go to the block `to` from the one whose end is emitted: one which first
+    /// resets what ALTER did in its independent segment, if it comes from another one, as the
+    /// interpreter's renew_segment does.
+    fn to(&mut self, to: BlockId) -> String {
+        let segment = self.programs[self.program].blocks[to].segment;
+        match segment {
+            Some(s) if segment != self.segment && self.altered_in.contains_key(&s) => {
+                self.entries.insert((self.segment, to));
+                entry_label(self.segment, to)
+            }
+            _ => format!("b{to}"),
+        }
+    }
+
     fn unsupported(&mut self, what: &str) {
         self.refuse(what);
         self.line("unreachable");
@@ -1515,7 +1585,10 @@ impl<'a> Gen<'a> {
             Ok(Some(id)) => id,
             Ok(None) => {
                 match otherwise {
-                    Some(o) => self.line(format!("br label %b{o}")),
+                    Some(o) => {
+                        let o = self.to(o);
+                        self.line(format!("br label %{o}"))
+                    }
                     None => self.fail(&cobaltite_runtime::statements::no_program(&name)),
                 }
                 return;
