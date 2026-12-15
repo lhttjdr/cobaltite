@@ -969,8 +969,8 @@ def specialNameStatement =
     | cobolDevice IS (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*
     # [MF] IS may be left out (HRLHLHPDF205).
     | %only(MF) (cobolSwitch mnemonicName (switchStatus)*)
-    # Not a statement in a copybook, where any name may be a device.
-    | %only(MF) ((%not verb) cobolDevice (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
+    # Only the names of devices, as any two words would do otherwise.
+    | %only(MF) ((cobolDevice : deviceWord) (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
     )
 
   where private def switchStatus =
@@ -1023,6 +1023,15 @@ def consoleIsCRT =
 end
 
 def cobolDevice =
+    ( deviceWord
+    # TODO: One-character non-numeric literal:
+    | alphanumericLiteral
+    # TODO: based on NC220M; find matching documentation.
+    | justAName
+    )
+end
+
+private def deviceWord =
     ( SYSIN
     | SYSIPT
     | SYSOUT
@@ -1060,10 +1069,6 @@ def cobolDevice =
     | S05
     # Suppress spacing:
     | CSP
-    # TODO: One-character non-numeric literal:
-    | alphanumericLiteral
-    # TODO: based on NC220M; find matching documentation.
-    | justAName
     )
 end
 
