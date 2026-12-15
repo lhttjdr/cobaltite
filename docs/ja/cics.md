@@ -78,16 +78,17 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | EIB、`DFHCOMMAREA`、`DFHRESP`、`DFHVALUE` | ✔ `EIBSIG` など APPC 用のフィールドを除きます |
 | `RESP`、`RESP2`、`NOHANDLE`、`HANDLE CONDITION`、`IGNORE CONDITION`、`HANDLE AID`、`PUSH HANDLE`、`POP HANDLE` | ✔ |
 | `ABEND`、`HANDLE ABEND` | ✔ `PROGRAM` 付きは除きます |
-| `LINK`、`XCTL`、`RETURN` | ✔ `COMMAREA` 付き。チャネル付きやほかのシステムへのものは除きます |
+| `LINK`、`XCTL`、`RETURN` | ✔ `COMMAREA` または `CHANNEL` 付き（両方は不可）。ほかのシステムへのものは除きます |
 | `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイルに対して。`SET`、`TOKEN`、`RBA`、`RRN` 付きは除きます |
 | `TS` と `TD` に対する `READQ`、`WRITEQ`、`DELETEQ` | ✔ |
 | `SEND` と `RECEIVE`。`TEXT`、`MAP`、`CONTROL` も | ✔ マップが画面上でどう見えるかは分かりません。マップの `ACCUM` は除きます |
-| `START`、`RETRIEVE` | ✔ 開始されたタスクは実行されません |
+| `START`、`RETRIEVE` | ✔ `START CHANNEL` も。開始されたタスクは実行されません |
 | `ASKTIME`、`FORMATTIME`、`DELAY` | ✔ `DATESTRING` と `DAYCOUNT` は除きます |
 | `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
 | `GETMAIN`、`FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ `COMMAREA` と `EIB`；`ACEE`、`CWA`、`TCTUA`、`TWA` は除きます |
-| `CANCEL`、コンテナ、その他すべて | ✘ |
+| チャネルの `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 変換なし：`FROMCCSID`、`FROMCODEPAGE`、`INTOCCSID`、`INTOCODEPAGE`、`CONVERTST`、`CCSID`、`PREPEND` は除きます |
+| `CANCEL`、`DELETE CHANNEL`、コンテナのブラウズ、BTS のコンテナ、その他すべて | ✘ |
 
 サポートしないコマンドとオプションは、何かを実行する前に、その名前を挙げて拒否します（エラーにします）。 Java への変換は `EXEC CICS` を拒否します。
 
@@ -98,6 +99,11 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 - プログラムが処理する条件は、`CBLPSHPOP(ON)` の場合と同じく、それが呼び出すプログラムには及びません。含まれるプログラムが、それを囲むプログラムだけが処理する条件を持つ場合は拒否します。
 - 処理されない条件は、そのアベンドでタスクを終了させます。たとえば `NOTFND` では `AEIM` です。これと `ABEND` は、そのプログラムの、またはそれを `LINK` で開始させたプログラムの `HANDLE ABEND LABEL` に行きます。COBOL 自体のエラー（数値でない数値など）は、CICS なしの場合と同じくプログラムを終了させ、そこには行きません。
 - `DELAY` は待ちません：記述された時刻が進みます。
+- プログラムが使えるのは、開始時に渡された現在のチャネル、自分のリンク・レベルが作ったチャネル、`DFHTRANSACTION` です。
+  リンク・レベルが作ったチャネルはその終了とともになくなります。`LINK` はチャネルそのものを渡すので、呼び出したプログラムは
+  その変更を見ます。`RETURN TRANSID` と `START` はコマンドの下にそのコンテナを書きます。コード・ページは一つなので
+  データは変換されません。入る以上のデータを残す `BYTEOFFSET` 付きの `GET CONTAINER` は、API リファレンスが `LENGERR` か
+  どうかを示していないため拒否されます。
 - `GETMAIN` が与えた記憶域は、`FREEMAIN` またはタスクの終了まで、取得したプログラムの後も残ります。長さは CICS と同じく
   16 の倍数に切り上げられます。`INITIMG` がなければゼロが入ります（CICS は内容を定めていません）。記憶域の上限は
   分からないため、領域が足りないかもしれない `GETMAIN` は拒否され、すでに返された記憶域の `FREEMAIN` も拒否されます。

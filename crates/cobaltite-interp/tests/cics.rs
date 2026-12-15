@@ -270,6 +270,39 @@ fn storage_of_the_task() {
     check_all("[cics]", &none, "FF000000\n");
 }
 
+/// LINK passes the channel itself, and those which a link level made are gone after it.
+#[test]
+fn channels_and_containers() {
+    let data = "01 A PIC X(4) VALUE 'abcd'. 01 R PIC S9(8) COMP. 01 R2 PIC S9(8) COMP. 01 R3 PIC S9(8) COMP.
+        01 REC PIC X(5) VALUE SPACES. 01 K PIC X(2). 01 V PIC X(4). 01 T PIC X(16).";
+    let main = program("P", data, "01 W PIC X(4).",
+        "CICS{ASSIGN CHANNEL(T)}. DISPLAY '[' T ']'.
+         CICS{GET CONTAINER('A1') INTO(V) RESP(R) RESP2(R2)}. DISPLAY R R2.
+         CICS{PUT CONTAINER('ONE') CHANNEL('X') FROM(A)}. CICS{PUT CONTAINER('TWO') CHANNEL('X') FROM('hello')}.
+         CICS{LINK PROGRAM('Q') CHANNEL('X')}.
+         CICS{GET CONTAINER('THREE') CHANNEL('X') INTO(REC) FLENGTH(R)}. DISPLAY REC R.
+         CICS{GET CONTAINER('TWO') CHANNEL('X') NODATA FLENGTH(R) RESP(R2)}. DISPLAY R2.
+         CICS{GET CONTAINER('MINE') CHANNEL('Y') NODATA FLENGTH(R) RESP(R2) RESP2(R3)}. DISPLAY R2 R3.
+         MOVE 2 TO R. CICS{GET CONTAINER('ONE') CHANNEL('X') INTO(K) FLENGTH(R) RESP(R2) RESP2(R3)}. DISPLAY K R R2 R3.
+         MOVE 2 TO R. CICS{GET CONTAINER('ONE') CHANNEL('X') INTO(K) FLENGTH(R) BYTEOFFSET(2)}. DISPLAY K R.
+         CICS{GET CONTAINER('ONE') CHANNEL('X') SET(ADDRESS OF W) FLENGTH(R)}. DISPLAY W R.
+         CICS{MOVE CONTAINER('ONE') AS('UNO') CHANNEL('X') TOCHANNEL('Z')}. CICS{GET CONTAINER('UNO') CHANNEL('Z') INTO(V)}. DISPLAY V.
+         CICS{PUT CONTAINER('C1') CHANNEL('Z') FROM('x') DATATYPE(DFHVALUE(CHAR))}.
+         CICS{PUT CONTAINER('C1') CHANNEL('Z') FROM('y') DATATYPE(DFHVALUE(BIT)) RESP(R2) RESP2(R3)}. DISPLAY R2 R3.
+         CICS{PUT CONTAINER('C1') CHANNEL('Z') FROM('z') APPEND}.
+         CICS{PUT CONTAINER('D') CHANNEL('S') FROM('d')}. CICS{START TRANSID('CU09') CHANNEL('S')}.
+         CICS{RETURN TRANSID('CU02') CHANNEL('Z')}.");
+    let sub = program("Q", "01 N16 PIC X(16). 01 V PIC X(4).", "",
+        "CICS{ASSIGN CHANNEL(N16)}. DISPLAY N16 '|'. CICS{GET CONTAINER('ONE') INTO(V)}. DISPLAY V.
+         CICS{PUT CONTAINER('THREE') FROM('new')}. CICS{DELETE CONTAINER('TWO')}. CICS{PUT CONTAINER('MINE') CHANNEL('Y') FROM('y')}.
+         CICS{RETURN}.");
+    let both = format!("{main}END PROGRAM P.\n{sub}END PROGRAM Q.\n");
+    check_all("[cics]", &both, "[                ]\n+00000016+00000004\nX               |\nabcd\nnew  +00000003\n+00000110\n+00000122+00000002\n\
+        ab+00000004+00000022+00000011\ncd+00000002\nabcd+00000004\nabcd\n+00000016+00000033\n\
+        EXEC CICS START TRANSID('CU09') CHANNEL('S')\n    D = 'd'\n\
+        EXEC CICS RETURN TRANSID('CU02') CHANNEL('Z')\n    C1 = 'xz'\n    UNO = 'abcd'\n");
+}
+
 #[test]
 fn the_length_of_the_commarea_and_the_end_of_the_run() {
     let linkage = "01 DFHCOMMAREA. 05 CHARS PIC X OCCURS 1 TO 32767 DEPENDING ON EIBCALEN.";
@@ -349,7 +382,10 @@ fn refusals() {
     refused("CICS{INQUIRE FILE('CUST')}.", "not supported: EXEC CICS INQUIRE");
     refused("CICS{READ FILE('CUST') SET(R) RIDFLD(K)}.", "not supported: the option SET of EXEC CICS READ");
     refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) RBA}.", "not supported: the option RBA of EXEC CICS READ");
-    refused("CICS{LINK PROGRAM('Q') CHANNEL('C')}.", "not supported: the option CHANNEL of EXEC CICS LINK");
+    refused("CICS{LINK PROGRAM('Q') COMMAREA(A) CHANNEL('C')}.", "not supported: EXEC CICS LINK with both COMMAREA and CHANNEL");
+    refused("CICS{START TRANSID('T1') CHANNEL('C') INTERVAL(10)}.", "EXEC CICS START with CHANNEL cannot have INTERVAL");
+    refused("CICS{GET CONTAINER('A') FLENGTH(R)}.", "EXEC CICS GET CONTAINER needs INTO, SET or NODATA");
+    refused("CICS{GET CONTAINER('A') NODATA FLENGTH(4)}.", "FLENGTH of EXEC CICS GET CONTAINER needs an item");
     refused("CICS{FORMATTIME ABSTIME(R) DAYCOUNT(R)}.", "not supported: the option DAYCOUNT of EXEC CICS FORMATTIME");
     refused("CICS{READ INTO(REC) RIDFLD(K)}.", "EXEC CICS READ needs FILE");
     refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) EQUAL GTEQ}.", "EXEC CICS READ cannot have both EQUAL and GTEQ");
