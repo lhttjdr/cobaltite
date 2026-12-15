@@ -23,7 +23,7 @@ use crate::convert::Retained;
 pub fn model(retained: &Retained, rules: Arc<Rules>) -> Model {
     let hirdb = retained.sql == SqlPrecompiler::HiRdb;
     let pro_cobol = retained.sql == SqlPrecompiler::Oracle;
-    let options = Options { rules, hirdb, pro_cobol, initialized: false, transactions: retained.transactions.clone() };
+    let options = Options { rules, hirdb, pro_cobol, initialized: false, transactions: retained.transactions.clone(), directives: retained.directives.clone() };
     retained.tree.as_ref().map(|t| analyze(t, options)).unwrap_or_default()
 }
 

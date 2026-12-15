@@ -1,19 +1,34 @@
 # GnuCOBOL with -std=mvs, and also bs2000 and realia, which lay out records the same way.
-# Goes after GC. Measured with cobc 3.2: only the layout of records, which is as with
-# -std=default but for binary items, which take 2, 4 or 8 bytes. How programs are executed
-# was not looked into.
+# Goes after GC. Measured with cobc 3.2 and -std=mvs, with the programs of `cobaltite probe`
+# (crates/cobaltite-rules/tests/probe/cobc-3.2-mvs.txt), which give what they give with -std=ibm.
+# bs2000 and realia were not measured for how programs are executed.
 format = 1
 name = "GC+MVS"
 
-# Its configuration changes how programs are executed, at least in what data without a VALUE
-# have at first (defaultbyte) and in screens, and that is not known: programs are refused.
 [run]
-data-without-value = "unknown"
-screens = "unknown"
+binary = "bytes"
+data-without-value = "low-values"
+display-numbers = "digits-and-sign"
+# What cobc shows on the screen with -std=mvs is not as with -std=default
+# (tools/screens/gnucobol-mvs.out), and it was not looked into.
+screens = "not-supported"
+
+[run.files]
+assigned-name = "after-last-hyphen"
+
+[storage]
+after-variable-table = "moves-as-gnucobol"
 
 [storage.binary]
 signed = { 4 = 2, 9 = 4, 18 = 8 }
 unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
+[move]
+decimal = { alphanumeric = true, alphanumeric-edited = true, national = true }
+computational-decimal = { alphanumeric = true, alphanumeric-edited = true, national = true }
+floating-point = { alphanumeric = true, alphanumeric-edited = true, national = true }
+
 [evidence]
-"storage.binary" = "measured"
+"storage" = "measured"
+"run" = "measured"
+"move" = "measured"

@@ -486,6 +486,12 @@ export interface RunOptions {
   arguments: string[];
   /** Files with programs it calls, for what the index does not know. */
   also: string[];
+  /** What UPSI-0 and those after it are at first, as 0s and 1s; empty for all off. Not used with `input`. */
+  switches: string;
+  /** The message control system: an address or a .toml file. */
+  mcs: string | null;
+  /** The switch for USE FOR DEBUGGING. Not used with `input`. */
+  debugging: boolean;
 }
 
 /** The size of the terminal, and who gets what comes from the tool. */
@@ -513,7 +519,7 @@ function start(command: string, args: Record<string, unknown>, { columns, rows, 
 
 export const api = {
   runProgram: (path: string, options: RunOptions, screen: Screen) =>
-    start("run_program", { path, options: options.input === null ? options : { ...options, arguments: [] } }, screen),
+    start("run_program", { path, options: options.input === null ? options : { ...options, arguments: [], switches: "", debugging: false } }, screen),
   /** To Java, into a folder. */
   translateProgram: (path: string, also: string[], folder: string, screen: Screen) => start("translate_program", { path, also, folder }, screen),
   /** Executes it with each description. `semantics` then has what was found. */

@@ -114,6 +114,9 @@ impl Project {
             rules: self.rules(&c.source.rules),
             strict: c.source.strict,
             syntax: c.source.syntax.clone(),
+            directives: c.source.directives.clone(),
+            // Where the compiler would be started.
+            directives_folder: self.root.to_string_lossy().into_owned(),
             sql: c.source.sql,
             dialog_system: c.source.dialog_system,
             transactions: c.cics.transactions.clone(),
@@ -154,6 +157,10 @@ impl Project {
                 s.dialect = x;
                 // Those for the other files are not for this compiler.
                 s.rules = Vec::new();
+                s.directives = Vec::new();
+            }
+            if let Some(x) = &o.directives {
+                s.directives = x.clone();
             }
             if let Some(x) = &o.rules {
                 s.rules = self.rules(x);

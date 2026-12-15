@@ -4,10 +4,11 @@
 use std::path::Path;
 use std::rc::Rc;
 
-use cobaltite_api::{CallEntry, CopyEntry, Message, ParseResult, ParserSettings, Place, ProgramEntry, Severity, SkippedEntry};
+use cobaltite_api::{CallEntry, CopyEntry, Message, ParseResult, ParserSettings, Place, ProgramEntry, Severity, SkippedEntry, TableEntry};
 use cobaltite_cobol::copybooks::locate_by_name;
 use cobaltite_core::sources::canonical_name;
 use cobaltite_core::trees::Tree;
+use cobaltite_semantics::dataflow::sql_tables;
 use cobaltite_semantics::{not_understood, text_of, Model};
 
 use crate::convert::Retained;
@@ -94,7 +95,38 @@ fn call(retained: &Retained, model: &Model, name: &Rc<Tree>) -> CallEntry {
         Some(c) => c.to.clone(),
         None => unquoted(&text).map(|t| t.trim().to_uppercase()).into_iter().collect(),
     };
-    CallEntry { programs, text, place: place(retained, name) }
+    let unknown = known.and_then(|c| c.unknown.clone());
+    CallEntry { programs, text, place: place(retained, name), caller: program_of(model, name), unknown }
+}
+
+/// The name of the innermost program which a node is in, upper case.
+fn program_of(model: &Model, node: &Rc<Tree>) -> String {
+    fn has(within: &Rc<Tree>, node: &Rc<Tree>) -> bool {
+        Rc::ptr_eq(within, node) || within.children().iter().any(|c| has(c, node))
+    }
+    let depth = |p: &cobaltite_semantics::Program| std::iter::successors(p.parent, |&i| model.programs[i].parent).count();
+    let all = model.programs.iter().filter(|p| !p.name.is_empty() && has(&p.node, node));
+    all.max_by_key(|p| depth(p)).map(|p| unquoted(&p.name).unwrap_or(&p.name).to_uppercase()).unwrap_or_default()
+}
+
+/// The tables which the EXEC SQL statements name, with what they do with them.
+pub(crate) fn tables(retained: &Retained, model: &Model) -> Vec<TableEntry> {
+    let mut execs = Vec::new();
+    if let Some(tree) = &retained.tree {
+        visit(tree, &mut |n| {
+            if n.is_node_named("execSQLStatement") {
+                execs.push(n.clone());
+            }
+        });
+    }
+    let mut out = Vec::new();
+    for exec in execs {
+        let program = program_of(model, &exec);
+        for (table, operation) in sql_tables(&exec) {
+            out.push(TableEntry { program: program.clone(), table, operation, place: place(retained, &exec) });
+        }
+    }
+    out
 }
 
 /// The COPY statements, also those in copybooks. The extensions of copybooks

@@ -266,10 +266,30 @@ fn reserved_words() {
 
 #[test]
 fn other_standards_of_cobc() {
-    // Only their layouts of records were measured: programs are not executed with them.
-    for name in ["GC+COBOL85", "GC+MVS", "GC+ACU", "GC+RM", "GC+GCOS"] {
+    // What the programs of the probe could not measure (tests/probe.rs). Each of these is
+    // needed by all programs, so these are not executed with them; with -std=mvs all are.
+    let not_measured: [(&str, &[&str]); 5] = [
+        (
+            "GC+COBOL85",
+            &[
+                "run.return-code",
+                "run.comp-5",
+                "run.floating-point",
+                "run.display-comp-5",
+                "run.byte-order",
+                "run.sort.missing-files",
+                "run.sort.sort-return",
+                "run.sort.return-after-end",
+            ],
+        ),
+        ("GC+MVS", &[]),
+        ("GC+ACU", &["run.accept"]),
+        ("GC+RM", &["run.accept"]),
+        ("GC+GCOS", &["run.floating-point", "run.byte-order", "run.files.length-of-record"]),
+    ];
+    for (name, expected) in not_measured {
         let rules = Rules::load(&["GC".into(), name.into()], Path::new("")).unwrap();
         let missing = rules.run.for_programs().err().unwrap_or_default();
-        assert_eq!(missing, ["run.data-without-value", "run.screens"], "{name}");
+        assert_eq!(missing, expected, "{name}");
     }
 }

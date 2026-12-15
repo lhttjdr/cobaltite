@@ -171,6 +171,7 @@ pub trait Backend: Send + Sync {
                 calls: Vec::new(),
                 copies: Vec::new(),
                 skipped: Vec::new(),
+                tables: Vec::new(),
                 names: Vec::new(),
                 between: Vec::new(),
             };

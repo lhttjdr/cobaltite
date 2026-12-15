@@ -140,12 +140,12 @@ fn rule(key: &'static str, value: &'static str) -> Effect {
 
 /// `TRUNC(BIN)`, `TRUNC"ANSI"`
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Setting {
-    name: String,
+pub(crate) struct Setting {
+    pub(crate) name: String,
     /// In upper case, without quotes.
-    arguments: Vec<String>,
+    pub(crate) arguments: Vec<String>,
     /// As it is written.
-    text: String,
+    pub(crate) text: String,
 }
 
 impl Setting {
@@ -319,7 +319,7 @@ fn refused(what: &str, why: &str) -> String {
 }
 
 /// The options of a line, or what does not look like one.
-fn settings(text: &str) -> Result<Vec<Setting>, String> {
+pub(crate) fn settings(text: &str) -> Result<Vec<Setting>, String> {
     let chars: Vec<char> = text.chars().collect();
     let is_name = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_');
     let mut out: Vec<Setting> = Vec::new();

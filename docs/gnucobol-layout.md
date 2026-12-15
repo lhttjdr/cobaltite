@@ -88,9 +88,10 @@ The other `-std` of cobc 3.2 were measured the same way, 64-bit, with seeds 77 a
 | `rm` | `GC,GC+RM` | both of the last two |
 | `gcos` | `GC,GC+GCOS` | 2, 4 or 8 bytes, and its words for usages: `COMP` is `COMP-3`, `COMP-1` `BINARY-SHORT`, `COMP-2` `BINARY-LONG`, `COMP-5` and `COMP-8` `PACKED-DECIMAL`, `COMP-9` `FLOAT`, `COMP-10` `FLOAT-LONG` and `COMP-15` `FLOAT-EXTENDED` |
 
-Only layouts were measured. These configurations also change how programs are executed, such as
-what data without a `VALUE` have at first, so programs are refused with the rules of
-`GC+COBOL85`, `GC+MVS`, `GC+ACU`, `GC+RM` and `GC+GCOS`.
+How programs are executed with these was measured afterwards with the programs of `cobaltite probe`
+(`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`). Programs are executed with `GC+MVS`; with
+the others some rules could not be measured, so programs are refused, see [todo.md](todo.md#record-layouts-of-gnucobol).
+
 
 For this the tool takes `--std`, which it passes to cobc in a configuration of its own: it
 includes the one of that `-std`, and writes to the console, as `acu` and `realia` otherwise

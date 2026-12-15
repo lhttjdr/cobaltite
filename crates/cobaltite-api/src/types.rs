@@ -130,6 +130,12 @@ pub struct ParserSettings {
     /// `ISO:1985`. If empty, that of the
     /// rules, or else of `dialect`.
     pub syntax: String,
+    /// Directives of Micro Focus from outside the sources, as on its command line, after those
+    /// of `cobol.dir`. Only for the dialect of Micro Focus.
+    pub directives: Vec<String>,
+    /// The folder which the compiler of Micro Focus would have as the current one, where it
+    /// looks for `cobol.dir` and files of directives; empty for the current one of this process.
+    pub directives_folder: String,
     /// Whose copybooks (SQLCA...) to use if the project does not have them.
     pub sql: SqlPrecompiler,
     pub dialog_system: DialogSystem,
@@ -164,6 +170,8 @@ impl Default for ParserSettings {
             rules: Vec::new(),
             strict: false,
             syntax: String::new(),
+            directives: Vec::new(),
+            directives_folder: String::new(),
             sql: SqlPrecompiler::None,
             dialog_system: DialogSystem::ByNames,
             transactions: BTreeMap::new(),
@@ -744,6 +752,12 @@ pub struct CallEntry {
     /// The program as in the statement: a literal or an identifier.
     pub text: String,
     pub place: Place,
+    /// The program the statement is in, upper case.
+    #[serde(default)]
+    pub caller: String,
+    /// Why the programs are not known, if they are not.
+    #[serde(default)]
+    pub unknown: Option<String>,
 }
 
 /// A COPY or EXEC SQL INCLUDE statement.
@@ -753,6 +767,19 @@ pub struct CopyEntry {
     pub library: Option<String>,
     /// The copybook; `None` if it was not found.
     pub path: Option<String>,
+    pub place: Place,
+}
+
+/// A table which an EXEC SQL statement names, see
+/// `cobaltite_semantics::dataflow::sql_tables`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TableEntry {
+    /// The program the statement is in, upper case.
+    pub program: String,
+    /// Upper case, as it is written, also with its schema.
+    pub table: String,
+    /// As `SELECT` or `INSERT`.
+    pub operation: String,
     pub place: Place,
 }
 
@@ -778,6 +805,9 @@ pub struct FileIndex {
     pub calls: Vec<CallEntry>,
     pub copies: Vec<CopyEntry>,
     pub skipped: Vec<SkippedEntry>,
+    /// The tables which the EXEC SQL statements name.
+    #[serde(default)]
+    pub tables: Vec<TableEntry>,
     /// Problems with names and data descriptions, as in [`Semantics`].
     pub names: Vec<Message>,
     /// What only shows together with other files, see [`crate::Backend::link`].

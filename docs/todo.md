@@ -15,11 +15,6 @@ Still open:
 A project which reads Pro*COBOL programs for Oracle compared its own tool with cobaltite (2026-12-15). What
 cobaltite was found not to have, checked here as noted:
 
-- The command line has no export of the whole project, as their tool writes the calls, the graph of calls,
-  external programs, missing copybooks and where copybooks are used (and the reverse) as CSV files; the index
-  is only in the desktop application and the language server. Neither are there queries such as callers,
-  callees, a path between two programs, the programs which use a table with an operation, and who copies a
-  copybook (checked: none in `apps/cobaltite-cli`).
 - For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
   `@` with the name of a database link, for each item over all its assignments, without the flow of control.
   `cobaltite sql` follows the flow by executing; whether it handles the database link is not checked.
@@ -67,9 +62,20 @@ The rules and how they were checked are in [gnucobol-layout.md](gnucobol-layout.
 Still open:
 
 - 32-bit has no rules: there was no cobc for it to measure.
-- With `-std` other than `default`, `ibm` and `mf` only the layout of records is known, so
-  `GC+COBOL85`, `GC+MVS`, `GC+ACU`, `GC+RM` and `GC+GCOS` refuse to execute programs. Their
-  configurations change `defaultbyte`, screens and more, which have not been measured.
+- The rules for executing programs with `-std=cobol85`, `mvs`, `acu`, `rm` and `gcos` were measured
+  with the programs of `cobaltite probe` (`crates/cobaltite-rules/tests/probe/`). Only `GC+MVS`
+  executes programs: in the others some rules could not be measured, and each of these is needed
+  by all programs, so none are executed. Checking these in `cobaltite-ir` only where a program
+  needs them would let the others execute more:
+  - `GC+COBOL85`: `return-code`, `comp-5`, `floating-point`, `byte-order`, `sort.missing-files` and
+    `sort.return-after-end`, whose programs use what `-std=cobol85` does not have.
+  - `GC+ACU`, `GC+RM`: `accept`, as `ACCEPT` is on the screen. With `-std=acu` plain `DISPLAY` is
+    on the screen as well (`console-is-crt`), which is not a rule here: its programs were
+    measured with `-fno-console-is-crt`.
+  - `GC+GCOS`: `floating-point`, `byte-order` and `files.length-of-record`, as `COMP-1`, `COMP-2`
+    and `COMP-5` stand for other usages there.
+- Screens with these values of `-std` are not as with `-std=default` (`tools/screens/gnucobol-*.out`),
+  and were not looked into.
 
 ## TYPEDEF and SAME AS
 
@@ -128,8 +134,6 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
   macOS only when it is started by hand, which was not done yet.
 - The options for a run, finding SQL and translating to Java were not tried in the window,
   only their parts: the command line tool, the index, and building the pages.
-- The options have no switches (`--switches`), no message control system (`--mcs`) and no
-  `--debugging`. A description can have all of these.
 - Programs which are called by a name that is read or put together have to be added by hand.
 - `SCREEN SECTION` for Micro Focus was not tried in the window.
 - The screen of GnuCOBOL was not tried with the terminal of `cobaltite run`, only without one, against what
@@ -334,10 +338,9 @@ no longer reserved is reported. Left out:
   function name such as `PRINTER` can be used in its place (lhpdf205 of Server Express 5.0, lrpdf2 of Object
   COBOL 4.1), and reserved words are apart from function names (lrclan of Object COBOL 4.1), but the table of
   reserved words has `PRINTER` (MF3), `CONSOLE` (MF1) and, with `OSVS`, `SYSOUT` (HRLHLHARES01U005).
-- Only `$SET` in the source counts, from wherever it is; directives given to the compiler otherwise are not
-  known to strict mode. The manual tells where they come from, in this order: `cobol.dir`, `COBOPT`, the
-  `DIALECT` of the project, its other settings or the command line, then `$SET`, and files of directives which
-  `DIRECTIVES` or `USE` name are read where these are (GUID-BC811861 of Visual COBOL 8.0, HHBUCHCOMP09, 0A).
+- Of the directives Micro Focus gets from outside the source (GUID-BC811861 of Visual COBOL 8.0), `cobol.dir`,
+  `--directives` and the files `DIRECTIVES` or `USE` name are read; `cobopt` and `COBOPT` of the `cob` command
+  are not, nor are `DIALECT` and the other settings of a project of the IDE.
 - `FILE-LIMIT`, `TRACK-AREA`, `TRACK-LIMIT`, `ACTUAL KEY` and `TOTALING` are reserved by `OSVS`, but the manual
   of Micro Focus has no syntax with them, so they are still `%except(MF)` or `%only(GC)`. None of the manuals here has such
   syntax; prlimi of Object COBOL 4.1 says that `NOMINAL KEY` is not supported.
@@ -487,10 +490,6 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
   ends a block, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` as calls of programs which are not there.
   What the interpreter does there is to be moved into shared code first, as for `EXEC SQL`
   (`cobaltite_description::sql`).
-- Host variables of `EXEC SQL` which are subscripted by an item, reference-modified or moved by
-  `OCCURS DEPENDING ON` (the runtime would have to find them as the statement uses them), of
-  hexadecimal floating point (the value as the arithmetic of the program computes it), where a
-  pointer says, or parameters of a program around the one of the statement.
 - Screens, CICS, DL/I, XML and JSON, object-oriented COBOL.
 - Windows: not linked yet; [native.md](native.md#windows) tells what is known and what to
   check.
