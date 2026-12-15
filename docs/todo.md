@@ -15,11 +15,6 @@ Still open:
 A project which reads Pro*COBOL programs for Oracle compared its own tool with cobaltite (2026-12-15). What
 cobaltite was found not to have, checked here as noted:
 
-- Syntax of Oracle, seen in its programs (checked: not in `crates/cobaltite-grammars/kg/SQL.kg`):
-  - `DELETE FROM T A WHERE A.C = :X`, with a name for the table: `deleteStatement` has only `WHERE` after
-    `targetTable`, while `updateStatement` allows `[AS] correlationName`.
-  - Optimizer hints, `/*+ INDEX(...) */` right after `SELECT`, `INSERT`, `UPDATE` and `DELETE`, also in
-    subqueries and set operations: nothing reads them.
 - Host variables without a colon, as `INTO CNT-01`: whether Pro*COBOL accepts them depends on its options
   (`MODE=ANSI` or Oracle, and others). Its manual has to tell first; then a name without a colon is a host
   variable only if it is a COBOL item, which the data division tells. Not checked how cobaltite parses this
