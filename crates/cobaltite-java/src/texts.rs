@@ -59,6 +59,15 @@ pub(crate) fn quoted(bytes: &[u8]) -> String {
     out + "\""
 }
 
+/// A `Cobol.Order` for an order of characters: the position of each of the 256, and the
+/// first one at each position, in pieces of 32.
+pub(crate) fn order_of(order: &cobaltite_runtime::Collation) -> String {
+    let positions: Vec<u8> = (0..=255u8).map(|c| order.position(c)).collect();
+    let characters: Vec<u8> = (0..256).map_while(|p| order.character(p)).collect();
+    let pieces = |bytes: &[u8]| bytes.chunks(32).map(quoted).collect::<Vec<_>>().join(" + ");
+    format!("new Cobol.Order({}, {})", pieces(&positions), pieces(&characters))
+}
+
 /// A condition in Java, and how tightly its operator binds.
 #[derive(Clone, Debug)]
 pub(crate) struct Test {
@@ -598,7 +607,7 @@ impl Translator<'_> {
                     return self.no("comparing a constant with a text of unknown length");
                 }
                 let (a, b) = (self.text(a, sizes.1.unwrap_or(1))?, self.text(b, sizes.0.unwrap_or(1))?);
-                compare_texts(a, relation(r), b)
+                compare_texts(a, relation(r), b, self.collation())
             }
             Condition::Class(p, class) => {
                 if let Some(n) = number_of(p) {
@@ -622,6 +631,13 @@ impl Translator<'_> {
     }
 
     /// In floating point of IBM, where only the same numbers are equal.
+    /// The field with the order of PROGRAM COLLATING SEQUENCE, and whether several characters
+    /// have the same position in it.
+    pub(crate) fn collation(&self) -> Option<(&str, bool)> {
+        let order = self.ir.collation.as_ref()?;
+        Some((self.fields.collation.as_deref()?, order.character(255).is_none()))
+    }
+
     fn compare_hexadecimal(&mut self, a: &Expression, r: Relation, b: &Expression) -> Result<Test> {
         let constant = |e: &Expression| match e {
             Expression::Number(n) | Expression::Float(n) => Some(*n),
@@ -695,15 +711,18 @@ impl Translator<'_> {
 }
 
 /// The items which are compared with constants; false if there is something
-/// else in the condition.
+/// else in the condition. The name of a condition only tells that an item is equal
+/// to a value, or from one value to another: SEARCH ALL also tells whether its key,
+/// which can have the name, is less.
 fn leaves<'c>(c: &'c Condition, out: &mut Vec<&'c Place>) -> bool {
+    let is_of_values = |r: &Relation| matches!(r, Relation::Equal | Relation::GreaterOrEqual | Relation::LessOrEqual);
     match c {
         Condition::And(a, b) | Condition::Or(a, b) => leaves(a, out) && leaves(b, out),
-        Condition::Numbers(Expression::Item(p), _, Expression::Number(_) | Expression::Float(_)) => {
+        Condition::Numbers(Expression::Item(p), r, Expression::Number(_) | Expression::Float(_)) if is_of_values(r) => {
             out.push(p);
             true
         }
-        Condition::Texts(Operand::Item(p), _, o) if !matches!(o, Operand::Item(_)) => {
+        Condition::Texts(Operand::Item(p), r, o) if !matches!(o, Operand::Item(_)) && is_of_values(r) => {
             out.push(p);
             true
         }
@@ -748,12 +767,19 @@ fn compare_numbers(a: Num, r: Relation, b: Num) -> Test {
     Test::relation(format!("{}.compareTo({})", a.big(), b.big()), r, "0")
 }
 
-fn compare_texts(a: Text, r: Relation, b: Text) -> Test {
+/// `order` is the field with the order of PROGRAM COLLATING SEQUENCE, and whether
+/// several characters have the same position in it, so that they are equal.
+fn compare_texts(a: Text, r: Relation, b: Text, order: Option<(&str, bool)>) -> Test {
     if a.is_constant && !b.is_constant {
-        return compare_texts(b, turned(r), a);
+        return compare_texts(b, turned(r), a, order);
     }
-    if !matches!(r, Relation::Equal | Relation::NotEqual) {
-        return Test::relation(format!("Cobol.compare({}, {})", a.code, b.code), r, "0");
+    let is_equality = matches!(r, Relation::Equal | Relation::NotEqual);
+    match order {
+        Some((order, shares)) if shares || !is_equality => {
+            return Test::relation(format!("{order}.compare({}, {})", a.code, b.code), r, "0");
+        }
+        _ if !is_equality => return Test::relation(format!("Cobol.compare({}, {})", a.code, b.code), r, "0"),
+        _ => {}
     }
     let code = if b.code == "\"\"" { format!("{}.isEmpty()", a.code) } else { format!("{}.equals({})", a.code, b.code) };
     Test::simple(code, r == Relation::NotEqual)

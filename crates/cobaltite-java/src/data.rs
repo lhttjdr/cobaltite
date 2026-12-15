@@ -59,6 +59,8 @@ pub(crate) struct Fields {
     pub file_records: Vec<Option<ItemId>>,
     /// Records which have no field, see `find_passing_records`.
     pub passing: HashSet<ItemId>,
+    /// The field with the order of PROGRAM COLLATING SEQUENCE, a `Cobol.Order`.
+    pub collation: Option<String>,
 }
 
 impl Fields {
@@ -381,6 +383,7 @@ impl<'a> Translator<'a> {
             self.name_item(record, "", &mut top, &mut classes);
             self.fields.top = top;
         }
+        self.fields.collation = self.ir.collation.as_ref().map(|_| self.fields.top.add("collation"));
         for place in places.iter().filter(|p| p.item.is_none() && p.name != "RETURN-CODE") {
             let key = (self.id, place.name.clone());
             let is_index = p.own_indexes.clone().any(|i| p.indexes[i].name == place.name);
@@ -602,6 +605,10 @@ impl<'a> Translator<'a> {
         }
         for (kind, name) in &self.counters {
             fields.push(format!("    /** Counts for a loop which can come to itself again. */\n    private {kind} {name};"));
+        }
+        if let (Some(name), Some(order)) = (&self.fields.collation, &self.ir.collation) {
+            fields.push("    /** PROGRAM COLLATING SEQUENCE: the order in which texts are compared. */".into());
+            fields.push(format!("    private static final Cobol.Order {name} = {};", crate::texts::order_of(order)));
         }
         if self.uses_return_code && self.program.parent.is_none() {
             fields.push(format!("    {}int returnCode;", if self.is_called() { "" } else { "private " }));

@@ -481,12 +481,6 @@ fn what_is_refused() {
     }
     refused("01 X PIC X(5) EXTERNAL.", "DISPLAY X.", "not supported in Java: EXTERNAL data");
     refused("01 T.\n 05 E PIC X OCCURS 3.", "SORT E ASCENDING.", "not supported in Java: SORT");
-    let environment = |clauses: &str, data: &str| {
-        let text = source("T", "", "STOP RUN.").replacen("DATA DIVISION.", &format!("ENVIRONMENT DIVISION.\n{clauses}\nDATA DIVISION.\n{data}"), 1);
-        translated(&text).map(|c| c.source).unwrap_err().concat()
-    };
-    let sequence = "CONFIGURATION SECTION.\nOBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE S.\nSPECIAL-NAMES. ALPHABET S IS 'BA'.";
-    assert!(environment(sequence, "").contains("not supported in Java: PROGRAM COLLATING SEQUENCE"));
     refused("01 N PIC 9(4).", "MOVE SORT-RETURN TO N.", "not supported in Java: SORT-RETURN");
     refused("01 X PIC X(5).", "STRING 'A' X INTO X.", "STRING into X, which is also one of the items it uses");
     refused("01 X PIC X(5).\n01 N PIC 9(12).", "STRING 'A' INTO X POINTER N.", "the POINTER N");
@@ -583,6 +577,58 @@ fn whole_tables() {
     let ends = "MOVE 999999999999 TO A(1) A(2). COMPUTE R = FUNCTION SUM(A(ALL) B). DISPLAY R.";
     let programs = [("WHOLE", tables), ("WHOLEEND", ends)].map(|(name, p)| source(name, data, &format!("{fill} {p} STOP RUN.")));
     check_all("whole-tables", &programs);
+}
+
+/// SEARCH and SEARCH ALL, as loops.
+#[test]
+fn search() {
+    let data = "01 T.\n 05 E OCCURS 5 INDEXED BY I J.\n  10 K PIC X.\n  10 V PIC 99.\n\
+                01 S.\n 05 F OCCURS 6 ASCENDING KEY FA DESCENDING KEY FB INDEXED BY X.\n  10 FA PIC 9.\n   88 FA-TWO VALUE 2.\n  10 FB PIC X.\n\
+                01 N PIC 9 VALUE 4.\n01 D.\n 05 G PIC X OCCURS 1 TO 6 DEPENDING ON N INDEXED BY Y.\n\
+                01 W PIC 99.\n01 C PIC X.\n01 R PIC 9 VALUE 0.";
+    let procedure = "MOVE 'A10B20C30D40E50' TO T. MOVE '1Z1Y2Z2X3Y4Z' TO S. MOVE 'PQRS' TO D.
+        SET I TO 1. SEARCH E AT END DISPLAY 'NONE' WHEN K (I) = 'C' DISPLAY 'C ' V (I) WHEN V (I) > 15 DISPLAY 'V ' K (I).
+        SET I TO 4. SEARCH E VARYING J AT END DISPLAY 'END' WHEN K (I) = 'B' DISPLAY 'B'. DISPLAY 'J'.
+        SET I TO 2. MOVE 7 TO W. SEARCH E VARYING W WHEN V (I) = 40 CONTINUE. DISPLAY W ' ' K (I).
+        SET I TO 1. SEARCH E WHEN K (I) = 'E' NEXT SENTENCE. DISPLAY 'NOT HERE'.
+        DISPLAY V (I).
+        PERFORM VARYING R FROM 1 BY 1 UNTIL R > 3
+            SET I TO 1 SEARCH E WHEN V (I) = R * 20 EXIT PERFORM END-SEARCH DISPLAY 'R ' R
+        END-PERFORM. DISPLAY R.
+        PERFORM VARYING R FROM 1 BY 1 UNTIL R > 3
+            SET I TO 1 SEARCH E WHEN V (I) = R * 10 EXIT PERFORM CYCLE END-SEARCH DISPLAY 'NOT ' R
+        END-PERFORM.
+        SEARCH ALL F AT END DISPLAY 'NO 2Y' WHEN FA (X) = 2 AND FB (X) = 'X' DISPLAY 'FOUND ' X.
+        SEARCH ALL F AT END DISPLAY 'NO 2Y' WHEN FA (X) = 2 AND FB (X) = 'Y' DISPLAY 'FOUND ' X.
+        SEARCH ALL F WHEN FA (X) = 4 DISPLAY 'FOUND 4'. SEARCH ALL F WHEN FA (X) = 5 DISPLAY 'FOUND 5'.
+        SEARCH ALL F AT END DISPLAY 'NO TWO' WHEN FA-TWO (X) DISPLAY 'TWO ' X. IF FA-TWO (3) DISPLAY 'THIRD IS TWO'.
+        SET Y TO 1. SEARCH G AT END DISPLAY 'NO S' WHEN G (Y) = 'S' DISPLAY 'S ' Y.
+        MOVE 2 TO N. SET Y TO 1. SEARCH G AT END DISPLAY 'NO S' WHEN G (Y) = 'S' DISPLAY 'S ' Y.";
+    let program = source("SEARCHES", data, procedure);
+    for (dialect, by) in [(Dialect::Ibm, "ibm"), (Dialect::GnuCobol, "gc")] {
+        check_groups_by(&format!("search-{by}"), &[vec![program.clone()]], &[], dialect);
+    }
+}
+
+/// PROGRAM COLLATING SEQUENCE: B comes before A, which has the same position as a.
+#[test]
+fn collating_sequence() {
+    let environment = "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nOBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE S.\n\
+                       SPECIAL-NAMES. ALPHABET S IS 'B' 'A' ALSO 'a' 'C'.\nDATA DIVISION.";
+    let data = "01 X PIC X(3) VALUE 'ABC'.\n01 Y PIC X(3) VALUE 'BAC'.\n01 L PIC X VALUE 'a'.\n01 U PIC X VALUE 'A'.\n\
+                01 H PIC X.\n01 N PIC 999.\n01 G.\n 05 GX PIC X VALUE 'a'.\n  88 IS-A VALUE 'A'.\n 05 GY PIC X VALUE 'Z'.";
+    let procedure = "IF X < Y DISPLAY 'LESS' ELSE DISPLAY 'NOT LESS'. IF L = U DISPLAY 'SAME'. IF L NOT = 'A' DISPLAY 'NOT SAME'.
+        MOVE HIGH-VALUE TO H. IF H > X DISPLAY 'HIGH'. MOVE LOW-VALUE TO H. IF H < 'B' DISPLAY 'LOW' ELSE DISPLAY 'NOT LOW'.
+        IF IS-A DISPLAY 'A IS a'. DISPLAY FUNCTION MAX(X Y) ' ' FUNCTION MIN(X Y).
+        COMPUTE N = FUNCTION ORD-MIN(X Y). DISPLAY N. COMPUTE N = FUNCTION ORD('B'). DISPLAY N.
+        COMPUTE N = FUNCTION ORD(L). DISPLAY N. DISPLAY FUNCTION CHAR(3). DISPLAY G.";
+    let program = source("SEQUENCE", data, procedure).replacen("DATA DIVISION.", environment, 1);
+    let java = translated(&program).unwrap().source;
+    assert!(java.contains("private static final Cobol.Order collation = new Cobol.Order("), "{java}");
+    assert!(java.contains("collation.compare(x, y) < 0"), "{java}");
+    for (dialect, by) in [(Dialect::Ibm, "ibm"), (Dialect::GnuCobol, "gc")] {
+        check_groups_by(&format!("collating-{by}"), &[vec![program.clone()]], &[], dialect);
+    }
 }
 
 /// Numbers with P in their PICTURE: the field has only their digits.

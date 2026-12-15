@@ -132,6 +132,14 @@ interpreter decides what is right, and the tests compare with it.
   closed with `LOCK` gives 38 when it is opened again, and one which is not a tape gives 07.
 - **`SAME RECORD AREA`**: the records of the files which share it are in one `Cobol.Area`, as large as the
   largest of them; a smaller record is a part of it.
+- **`PROGRAM COLLATING SEQUENCE`** is a field `collation`, a `Cobol.Order` with the position of each character
+  and the first character at each position. Comparisons of characters use it (`collation.compare(a, b)`), and
+  so do `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` of characters; `ORD` and `CHAR` where `run.ord-and-char` is
+  `by-sequence`. The key of a `SORT` or `MERGE` takes the order of the statement, or else that of the program.
+- **`SEARCH`** is a `while (true)` loop, as the interpreter has it (`cobaltite-ir/src/searching.rs`): `AT END` when
+  the index is past the occurrences there were at the start, each `WHEN` in turn, then the index and the item of
+  `VARYING` go on. `SEARCH ALL` halves the part of the table which is left with `low` and `high`, key by key.
+  `EXIT PERFORM` in a `WHEN` leaves the inline `PERFORM` by its label.
 - **Declaratives** for errors of files are fields of the class `CobolFile.Declarative`, which perform their section.
   A statement tells the file which ones the program has for it, `f.declaring(errors).openInput()`, and
   `f.declare()` performs the one which is needed then, the first one for the mode in which the file was opened.

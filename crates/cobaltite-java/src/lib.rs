@@ -31,6 +31,7 @@ mod places;
 mod procedures;
 mod rules;
 mod sharing;
+mod searching;
 mod sorting;
 mod statements;
 mod stored;
@@ -182,9 +183,6 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         let markup = lowered.blocks.iter().flat_map(|b| &b.operations).find(|o| matches!(o.0, ir::Operation::Markup(_)));
         if let Some((_, position)) = markup {
             errors.push(Error { position: position.clone(), text: "not supported in Java: the statements for XML and JSON".into() });
-        }
-        if lowered.collation.is_some() {
-            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: PROGRAM COLLATING SEQUENCE").err());
         }
         for (f, described) in lowered.files.iter().zip(&program.files).filter(|(f, _)| f.outer.is_none()) {
             let lengths = described.records.iter().filter_map(|&r| program.items[r].layout).map(|l| l.total() as usize);
