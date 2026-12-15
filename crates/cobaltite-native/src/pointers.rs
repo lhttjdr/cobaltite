@@ -81,6 +81,43 @@ impl Ctx {
         }
     }
 
+    /// The address of `at`, which is called `name`, as the interpreter's `address_at`.
+    pub(crate) fn address_at(&mut self, at: usize, name: &str) -> Result<u64, String> {
+        let Some(piece) = self.piece(at) else { return Err(addresses::no_address(name)) };
+        Ok(self.storage.addresses.give(piece.clone()) + (at - piece.start) as u64)
+    }
+
+    /// New storage of `size` bytes, as ALLOCATE has it: where it is, how many bytes it has and
+    /// its address. `None` if there is no room.
+    pub(crate) fn allocate(&mut self, size: cobaltite_runtime::Decimal) -> Option<(*mut u8, usize, u64)> {
+        let storage = &mut self.storage;
+        let (size, kept) = storage.addresses.room_for(size)?;
+        // As the interpreter, which uses its memory again.
+        let free = storage.addresses.free.get_mut(&kept);
+        let start = match free.filter(|all| !all.is_empty()).map(|all| all.swap_remove(0)) {
+            Some(start) => start,
+            None => {
+                let block = vec![0u8; kept].into_boxed_slice();
+                let start = block.as_ptr() as usize;
+                storage.allocations.insert(start, block);
+                start
+            }
+        };
+        let block = &mut storage.allocations.get_mut(&start).expect("it was allocated")[..size];
+        block.fill(0);
+        let ptr = block.as_mut_ptr();
+        Some((ptr, size, storage.addresses.allocated(start..start + size, kept)))
+    }
+
+    /// Gives back what was allocated at the address, as the interpreter's `give_back`.
+    pub(crate) fn give_back(&mut self, address: u64) -> Option<Range<usize>> {
+        let (block, kept) = self.storage.addresses.freed(address)?;
+        self.cics.not_task_storage(block.start);
+        self.forget(block.clone());
+        self.storage.addresses.free.entry(kept).or_default().push(block.start);
+        Some(block)
+    }
+
     /// The number `h`, which `cbl_n_decimal` made.
     pub(crate) fn decimal(&self, h: u32) -> cobaltite_runtime::Decimal {
         match self.num(h) {
@@ -114,12 +151,11 @@ pub extern "C" fn cbl_put_address(ctx: &mut Ctx, ptr: *mut u8, len: u64, is_litt
 /// The address of what is at `ptr`, which is called `name`.
 #[no_mangle]
 pub extern "C" fn cbl_address_of(ctx: &mut Ctx, ptr: *const u8, name: u32) -> u64 {
-    let at = ptr as usize;
-    let Some(piece) = ctx.piece(at) else {
-        let text = addresses::no_address(ctx.text(name));
-        ctx.fail(&text)
-    };
-    ctx.storage.addresses.give(piece.clone()) + (at - piece.start) as u64
+    let name = ctx.text(name).to_string();
+    match ctx.address_at(ptr as usize, &name) {
+        Ok(address) => address,
+        Err(text) => ctx.fail(&text),
+    }
 }
 
 /// The address of something `offset` bytes into a record which is where a pointer says, with
@@ -183,28 +219,14 @@ pub extern "C" fn cbl_moved_address_within(ctx: &mut Ctx, address: u64, h: u32, 
 #[no_mangle]
 pub unsafe extern "C" fn cbl_allocate(ctx: &mut Ctx, h: u32, ptr: *mut *mut u8, len: *mut u64) -> u64 {
     let size = ctx.decimal(h);
-    let storage = &mut ctx.storage;
-    let Some((size, kept)) = storage.addresses.room_for(size) else {
+    let Some((block, size, address)) = ctx.allocate(size) else {
         *ptr = std::ptr::null_mut();
         *len = 0;
         return 0;
     };
-    // As the interpreter, which uses its memory again.
-    let free = storage.addresses.free.get_mut(&kept);
-    let start = match free.filter(|all| !all.is_empty()).map(|all| all.swap_remove(0)) {
-        Some(start) => start,
-        None => {
-            let block = vec![0u8; kept].into_boxed_slice();
-            let start = block.as_ptr() as usize;
-            storage.allocations.insert(start, block);
-            start
-        }
-    };
-    let block = &mut storage.allocations.get_mut(&start).expect("it was allocated")[..size];
-    block.fill(0);
-    *ptr = block.as_mut_ptr();
+    *ptr = block;
     *len = size as u64;
-    storage.addresses.allocated(start..start + size, kept)
+    address
 }
 
 /// FREE of what the pointer has.
@@ -220,6 +242,7 @@ pub unsafe extern "C" fn cbl_free(ctx: &mut Ctx, program: u32, ptr: *mut u8, len
     };
     // This can be in the storage itself.
     ctx.put(ptr, len, is_little, 0, name);
+    ctx.cics.not_task_storage(block.start);
     ctx.forget(block.clone());
     ctx.storage.addresses.free.entry(kept).or_default().push(block.start);
 }

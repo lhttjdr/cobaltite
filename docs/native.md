@@ -30,7 +30,9 @@ what programs which are not there do (`calls`). As with `--input`, there cannot 
 `COBALTITE_DEBUGGING` then, and what was in the description but not needed is reported at the
 end. With `sql` the description has the answers to `EXEC SQL`, as for `cobaltite run`; a program
 with `EXEC SQL` needs a description, or else it ends before it starts, as `cobaltite run` does.
-Compiled programs refuse a description with `keys` (they have no screens), `cics` or `ims`,
+With `cics` it has what CICS gives, as for `cobaltite run`, for the commands which compiled
+programs have (see below). Compiled programs refuse a description with `keys` (they have no
+screens) or `ims`,
 before the program starts. `COBALTITE_MCS` gives the message control system as
 `--mcs` does: a file, or a host with a port; `COBALTITE_STARTED_BY` and
 `COBALTITE_STARTED_BY_TERMINAL` are `--started-by` and `--started-by-terminal`.
@@ -175,6 +177,22 @@ writes LLVM IR as text. What the generated code does itself:
   `cobaltite_runtime::pointer`, and the value of one of hexadecimal floating point with the numbers
   which the metadata names for that arithmetic. `WHENEVER` asks how the last statement ended
   (`cbl_sql_ended`).
+- **EXEC CICS.** The runtime executes a command (`cbl_cics`) with
+  `cobaltite_description::cics::exec`, which the interpreter uses too: the command is
+  `cobaltite_runtime::cics::Command`, generic over what its options have, and the shared code
+  reaches storage, the EIB and the description through its `Executes` trait. As for `EXEC SQL`,
+  the metadata has each command with its options as indexes into a table of places, and the code
+  gives with it a function of its own, `@cics<n>`, which finds a place when the runtime uses it:
+  where it is, how far its record goes on from there (as for `COMMAREA` with the length
+  `EIBCALEN`), the number which the program computes for it, or its address. Names which are
+  literals or figurative constants are known when the program is compiled, and so are the fields
+  of the record of `SEND MAP FROM`. The EIB is the EXTERNAL record `DFHEIBLK`, and the first
+  program starts as the program of a transaction, with the COMMAREA of `cics.commarea`. A
+  program for CICS which `CALL` calls gets the EIB and DFHCOMMAREA first (`cbl_cics_called`).
+  `RETURN` ends the task, which is the run, with the `RETURN-CODE` of the first program, and so
+  does an abend, with its message. What goes to other programs or to labels is refused: `LINK`,
+  `XCTL`, `HANDLE CONDITION`, `HANDLE AID`, `HANDLE ABEND`, `IGNORE CONDITION`, `PUSH HANDLE`,
+  `POP HANDLE`, `START` and `ASSIGN`.
 - **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
   interpreter, and `cbl_print` and `cbl_print_page` print.
 - **The end.** `main` calls `cbl_start`, tells the runtime where the memory of each program
@@ -257,6 +275,7 @@ too).
 | `cbl_caller`, `cbl_caller_back` | Around a `CALL` and a `GLOBAL` declarative of an outer program: the stack of callers, as the interpreter's, for `MODULE-CALLER-ID`. |
 | `cbl_described`, `cbl_described_call` | A `CALL` of a program which is not there, which a description of the input tells about. `cbl_described` takes how the `CALL` takes what it gives back (`RETURNS_NONE` and the like), and `cbl_described_call` the item of `RETURNING`, a null pointer without one. |
 | `cbl_sql`, `cbl_sql_ended` | `EXEC SQL`: statement `n` of the metadata, with the function which finds where its places are (`cobaltite_native::sql::SqlLocate`) and what that gets of the call; and for `WHENEVER` whether the last statement ended with `NOT FOUND` (0), `SQLERROR` (1) or `SQLWARNING` (2). |
+| `cbl_cics`, `cbl_cics_called` | `EXEC CICS`: command `n` of the metadata, with the function which finds where its places are (`cobaltite_native::cics::CicsLocate`) and what that gets of the call; it gives whether the task ended with `RETURN` (1) or goes on (0). And a `CALL` of a program for CICS: what it uses of the EIB has to be known, and the first program of a source gets the EIB and DFHCOMMAREA first. |
 | `cbl_memories`, `cbl_parameters`, `cbl_parameter_addresses`, `cbl_parameter_lengths` | Where the memory of the programs and the EXTERNAL records is, and what the first program is called with, as the description tells. |
 
 The statements on files take `Areas`, a structure of what the file needs of the program's memory:

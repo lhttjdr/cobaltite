@@ -15,6 +15,7 @@ use cobaltite_runtime::{Class, Decimal};
 
 use crate::{Error, Tables};
 
+mod cics;
 mod sql;
 mod undefined;
 
@@ -250,6 +251,7 @@ pub(crate) struct Gen<'a> {
     /// The EXEC SQL statements of that program, each with a function `@sql<n>` which finds
     /// where its places are when the runtime uses them: its number in the metadata and its places.
     sql_locators: Vec<(usize, Vec<Place>)>,
+    cics_locators: Vec<(usize, Vec<cics::Entry>)>,
 }
 
 /// The label of a way into the block `to`, in an independent segment, from `from`.
@@ -314,6 +316,7 @@ impl<'a> Gen<'a> {
             external_count: 0,
             locators: BTreeSet::new(),
             sql_locators: Vec::new(),
+            cics_locators: Vec::new(),
         }
     }
 
@@ -427,6 +430,7 @@ impl<'a> Gen<'a> {
                 local: p.local.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
                 size: p.memory.len() as u64,
                 records: p.records.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
+                cics: cics::program_cics(p),
             });
             self.check_program(i, p);
         }
@@ -510,7 +514,8 @@ impl<'a> Gen<'a> {
                 End::Call { .. } => true,
                 _ => false,
             });
-            if calls_others {
+            // The description can name the items of a program for CICS.
+            if calls_others || p.cics.is_some() {
                 std::iter::successors(Some(i), |&q| programs[q].parent).for_each(|q| needs[q] = true);
             }
         }
@@ -601,10 +606,9 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 4] = [
+        let checks: [(bool, &str); 3] = [
             (p.communications.iter().any(|c| self.fixed(i, &c.area) != Some((i, c.area.address))), "a CD which is not at a fixed place"),
             (!matches!(p.unit, Unit::Program), "object-oriented COBOL"),
-            (p.cics.is_some(), "EXEC CICS"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
         ];
         for (is_there, what) in checks {
@@ -684,6 +688,7 @@ impl<'a> Gen<'a> {
         self.next = 0;
         self.locators.clear();
         self.sql_locators.clear();
+        self.cics_locators.clear();
         let tracked = undefined::tracked(p);
         for (at, block) in p.blocks.iter().enumerate() {
             self.start(&format!("b{at}"));
@@ -750,6 +755,9 @@ impl<'a> Gen<'a> {
         }
         for (index, places) in std::mem::take(&mut self.sql_locators) {
             self.sql_locator(index, &places);
+        }
+        for (index, entries) in std::mem::take(&mut self.cics_locators) {
+            self.cics_locator(index, &entries);
         }
     }
 
@@ -959,6 +967,14 @@ impl<'a> Gen<'a> {
         let pointer = self.programs[program].based[n].pointer.clone();
         let base = format!("@m{program}");
         (self.within(&pointer, &base, None), is_little(&pointer))
+    }
+
+    /// Whether a record which is where a pointer says has an address.
+    fn has_address(&mut self, program: usize, n: usize) -> String {
+        let address = self.address_of_based(program, n);
+        let v = self.value();
+        self.line(format!("{v} = icmp ne i64 {address}, 0"));
+        v
     }
 
     /// The address which the pointer of a record which is where a pointer says has.
@@ -2555,7 +2571,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("switch i32 {after}, label %{next} [{cases} ]"));
             }
             End::XmlEvent(_) => self.unsupported("XML PARSE"),
-            End::Cics { .. } => self.unsupported("EXEC CICS"),
+            End::Cics { command, then } => self.cics(command, *then),
             End::Dli { .. } => self.unsupported("EXEC DLI"),
             End::Invoke(_) => self.unsupported("object-oriented COBOL"),
         }
@@ -2769,6 +2785,7 @@ impl<'a> Gen<'a> {
         if let Err(text) = cobaltite_ir::check_returning(by_value, callee, returning) {
             return self.fail(&text);
         }
+        let arguments = self.cics_called(id, arguments);
         let count = arguments.len();
         let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
         for (i, a) in arguments.iter().enumerate() {
@@ -2958,28 +2975,31 @@ impl<'a> Gen<'a> {
     /// What a program which is called gets for an argument BY REFERENCE: the address of the
     /// item, and how many bytes it can use from there, up to the end of its record.
     fn argument(&mut self, a: &cobaltite_ir::Argument) -> (String, String) {
-        // For GnuCOBOL what has no address is the same as nothing.
-        if let Area::Parameter(n) = a.place.area {
-            if self.rules().has_gnucobol_pointers() && a.place.address == 0 {
-                let (_, _, present) = self.parameter_if_present(n);
-                let (have, none, join) = (self.label(), self.label(), self.label());
-                self.line(format!("br i1 {present}, label %{have}, label %{none}"));
-                self.start(&have);
-                let (ptr, len) = self.argument_range(a);
-                let from = self.label();
-                self.line(format!("br label %{from}"));
-                self.start(&from);
-                self.line(format!("br label %{join}"));
-                self.start(&none);
-                self.line(format!("br label %{join}"));
-                self.start(&join);
-                let (p, l) = (self.value(), self.value());
-                self.line(format!("{p} = phi ptr [ {ptr}, %{from} ], [ null, %{none} ]"));
-                self.line(format!("{l} = phi i64 [ {len}, %{from} ], [ 0, %{none} ]"));
-                return (p, l);
-            }
-        }
-        self.argument_range(a)
+        // A program for CICS can pass on a COMMAREA which is not there, as the interpreter's
+        // `is_missing`; for GnuCOBOL what has no address is the same as nothing.
+        let is_for_cics = self.programs[self.program].cics.is_some() && a.place.part.is_none();
+        let present = match a.place.area {
+            Area::Parameter(n) if is_for_cics || (self.rules().has_gnucobol_pointers() && a.place.address == 0) => Some(self.parameter_if_present(n).2),
+            Area::Based(n) if is_for_cics => Some(self.has_address(self.program, n)),
+            Area::OuterBased(up, n) if is_for_cics => Some(self.has_address(self.outer(up), n)),
+            _ => None,
+        };
+        let Some(present) = present else { return self.argument_range(a) };
+        let (have, none, join) = (self.label(), self.label(), self.label());
+        self.line(format!("br i1 {present}, label %{have}, label %{none}"));
+        self.start(&have);
+        let (ptr, len) = self.argument_range(a);
+        let from = self.label();
+        self.line(format!("br label %{from}"));
+        self.start(&from);
+        self.line(format!("br label %{join}"));
+        self.start(&none);
+        self.line(format!("br label %{join}"));
+        self.start(&join);
+        let (p, l) = (self.value(), self.value());
+        self.line(format!("{p} = phi ptr [ {ptr}, %{from} ], [ null, %{none} ]"));
+        self.line(format!("{l} = phi i64 [ {len}, %{from} ], [ 0, %{none} ]"));
+        (p, l)
     }
 
     fn argument_range(&mut self, a: &cobaltite_ir::Argument) -> (String, String) {
@@ -3018,6 +3038,7 @@ impl<'a> Gen<'a> {
         out.push_str(DECLARATIONS);
         out.push_str(undefined::DECLARATIONS);
         out.push_str(sql::DECLARATIONS);
+        out.push_str(cics::DECLARATIONS);
         out.push('\n');
         let _ = writeln!(out, "@meta = private unnamed_addr constant [{} x i8] {}", meta.len(), llvm_bytes(&meta));
         out.push_str(&self.globals);

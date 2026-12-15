@@ -5,7 +5,7 @@
 use cobaltite_runtime::cics::{CicsCommand, Command, Value, CONDITIONS};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, raised, wrong, Containers, Done, Executes, Storage, Store, Terminal, Times};
+use super::{has, option, raised, wrong, Containers, Done, Executes, Storage, Store, Terminal, Times, LONGEST};
 use crate::executing::Problem;
 use crate::{fits, words, Forced};
 
@@ -133,6 +133,38 @@ pub trait Commands: Executes {
         }
         taken.forced[i] += 1;
         Ok(Some((f.condition, f.resp2.unwrap_or(0))))
+    }
+
+    /// COMMAREA, with its length.
+    fn commarea_in(&self, c: &Command<Self::Parts>) -> Done<Option<(Self::At, usize)>> {
+        let length = self.count(c, "LENGTH")?;
+        if length.is_some_and(|n| !(0..=LONGEST).contains(&n)) {
+            return raised("LENGERR", 11);
+        }
+        if !has(c, "COMMAREA") {
+            return Ok(None);
+        }
+        let length = match length {
+            Some(n) => n as usize,
+            None => self.area_in(c, "COMMAREA")?.unwrap_or(0),
+        };
+        Ok(Some((self.part_of(c, "COMMAREA", length)?, length)))
+    }
+
+    /// What RETURN does before the program goes back to the one which started it by LINK, or
+    /// the task ends.
+    fn return_command(&mut self, c: &Command<Self::Parts>) -> Done<()> {
+        let Some(level) = self.link_level() else { return wrong("RETURN in a program which CICS did not start") };
+        if level > 0 && (has(c, "COMMAREA") || has(c, "IMMEDIATE") || has(c, "CHANNEL")) {
+            return raised("INVREQ", 2);
+        }
+        self.commarea_in(c)?;
+        let channel = self.channel_for(c, "CHANNEL", false)?;
+        if !c.options.is_empty() {
+            let lines = self.told_containers(channel);
+            self.tells(c, &lines)?;
+        }
+        Ok(())
     }
 
     /// A command which does not change where control goes. The others are
