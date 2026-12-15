@@ -65,6 +65,21 @@ pub enum RecordLengths {
 }
 
 impl RunRules {
+    /// See [`Pointers::GnuCobol`].
+    pub fn has_gnucobol_pointers(&self) -> bool {
+        self.pointers == Pointers::GnuCobol
+    }
+
+    /// SET ... UP BY and DOWN BY can be used for pointers.
+    pub fn moves_pointers_up(&self) -> bool {
+        self.pointers != Pointers::Ibm
+    }
+
+    /// The first byte of a pointer is the last one of the address.
+    pub fn has_little_pointers(&self) -> bool {
+        self.pointers != Pointers::Ibm
+    }
+
     /// See [`ByValue::Integers`].
     pub fn passes_integers(&self) -> bool {
         self.by_value == ByValue::Integers
@@ -137,6 +152,21 @@ pub enum Shown {
     /// its picture, and COMP-5 one more. COMP-1 and COMP-2 have an exponent. Not all is known,
     /// and programs which show COMP-3 with a sign, zoned items with SIGN LEADING which is not
     /// separate, or COMP-X, are refused.
+    MicroFocus,
+}
+
+/// What programs can do with pointers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Pointers {
+    /// They can only be set and be equal, INITIALIZE leaves those in groups out, and
+    /// ALLOCATE is for items of the LINKAGE SECTION.
+    Ibm,
+    /// They can be moved, go up and down, have an order, and are shown in hexadecimal
+    /// digits. INITIALIZE makes them NULL. ALLOCATE is for BASED items.
+    GnuCobol,
+    /// As for IBM, but they go up and down within a record (HRLHLHPDFC03), and INITIALIZE
+    /// leaves them out also if it names them (HRLHLHPDF90B, without the dialect MF15). The
+    /// bytes are in the order of those of Intel.
     MicroFocus,
 }
 
@@ -249,7 +279,7 @@ const SELDOM_NEEDED: Run = Run {
     display_has_exceptions: Some(false),
     screens: Some(Screens::None),
     by_value: Some(ByValue::AsDescribed),
-    has_gnucobol_pointers: Some(false),
+    pointers: Some(Pointers::Ibm),
     surroundings: Some(Surroundings::None),
     closed_files_have_modes: Some(false),
     finds_files_before_modes: Some(false),
@@ -436,11 +466,7 @@ run_rules! {
     by_value: ByValue = "by-value", |v| {
         choice(v, &[("as-described", ByValue::AsDescribed), ("integers", ByValue::Integers), ("system-area", ByValue::SystemArea)])
     };
-    /// Pointers can be moved, go up and down, have an order, and are shown in hexadecimal
-    /// digits. INITIALIZE makes them NULL. ALLOCATE is for BASED items. Otherwise they can
-    /// only be set and be equal, INITIALIZE leaves them out, and ALLOCATE is for those of the
-    /// LINKAGE SECTION.
-    has_gnucobol_pointers: bool = "pointers", |v| choice(v, &[("ibm", false), ("gnucobol", true)]);
+    pointers: Pointers = "pointers", |v| choice(v, &[("ibm", Pointers::Ibm), ("gnucobol", Pointers::GnuCobol), ("micro-focus", Pointers::MicroFocus)]);
     /// Classes, methods, INVOKE and object references, as IBM has them for Java: classes written
     /// in COBOL, with java.lang.Object at the root of each hierarchy. Otherwise the compiler does
     /// not have them.

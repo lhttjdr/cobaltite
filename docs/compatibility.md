@@ -499,22 +499,23 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 ### Pointers
 
 The rule `run.pointers` says whose pointers a program has: `ibm`, from the Language Reference of Enterprise COBOL 6.4,
-or `gnucobol`, as cobc 3.2 does it. For Micro Focus it is not known, so programs with pointers are refused.
+`gnucobol`, as cobc 3.2 does it, or `micro-focus`, from the Language Reference of Visual COBOL 8.0. That manual
+leaves the bytes of an address to the system; those of Intel are taken, for Windows.
 
-| | IBM | GnuCOBOL |
-| --- | --- | --- |
-| `USAGE POINTER`, `POINTER-32` | 4 bytes | 8 bytes, little endian |
-| `PROCEDURE-POINTER`, `FUNCTION-POINTER`, `PROGRAM-POINTER` | 8, 4, ✘ | 8 each |
-| `ADDRESS OF` as a sender | items of `WORKING-STORAGE`, `LOCAL-STORAGE` and `LINKAGE` | also of `BASED` items |
-| `SET ADDRESS OF` | records of level 01 or 77 in `LINKAGE` | and `BASED` items; not of a record which another redefines, nor of an outer program's `GLOBAL` item, which cobc does not compile |
-| `SET ... UP BY`, `DOWN BY` | ✘ not in the manual | ✔ |
-| Comparisons | `=` and `NOT =`, not `NULL = NULL` | also `<`, `>` and so on |
-| `MOVE`, `MOVE CORRESPONDING`, `INITIALIZE` | not permitted; left out | moved; set to `NULL` |
-| `DISPLAY` | 10 digits; not of procedure and function pointers | `0x` and 16 hexadecimal digits |
-| `BY REFERENCE`, `BY CONTENT`, `BY VALUE` | ✔ also `ADDRESS OF` | ✔ but not `BY VALUE ADDRESS OF`, which cobc 3.2 gets wrong |
-| `ALLOCATE`, `FREE` | ✔ `CHARACTERS` or a record of level 01 or 77 in `LINKAGE`, `INITIALIZED`, `LOC 24` and `31`, `RETURNING` | ✔ of `BASED` items, not a length with decimals |
-| `SET ... TO ENTRY`, `CALL` by a pointer | ✔ not an `ENTRY` of a nested program | ✔ an unknown name gives `NULL` |
-| Java | ✘ | ✘ |
+| | IBM | GnuCOBOL | Micro Focus |
+| --- | --- | --- | --- |
+| `USAGE POINTER`, `POINTER-32` | 4 bytes | 8 bytes, little endian | 4 bytes, little endian |
+| `PROCEDURE-POINTER`, `FUNCTION-POINTER`, `PROGRAM-POINTER` | 8, 4, ✘ | 8 each | 4 for `PROCEDURE-POINTER` |
+| `ADDRESS OF` as a sender | items of `WORKING-STORAGE`, `LOCAL-STORAGE` and `LINKAGE` | also of `BASED` items | also of the `FILE SECTION` |
+| `SET ADDRESS OF` | records of level 01 or 77 in `LINKAGE` | and `BASED` items; not of a record which another redefines, nor of an outer program's `GLOBAL` item, which cobc does not compile | as IBM |
+| `SET ... UP BY`, `DOWN BY` | ✘ not in the manual | ✔ | ✔ within the record; outside it is an error |
+| Comparisons | `=` and `NOT =`, not `NULL = NULL` | also `<`, `>` and so on | as IBM |
+| `MOVE`, `MOVE CORRESPONDING`, `INITIALIZE` | not permitted; left out | moved; set to `NULL` | not permitted; left out, also where `INITIALIZE` names them |
+| `DISPLAY` | 10 digits; not of procedure and function pointers | `0x` and 16 hexadecimal digits | ✘ not in the manual |
+| `BY REFERENCE`, `BY CONTENT`, `BY VALUE` | ✔ also `ADDRESS OF` | ✔ but not `BY VALUE ADDRESS OF`, which cobc 3.2 gets wrong | as IBM |
+| `ALLOCATE`, `FREE` | ✔ `CHARACTERS` or a record of level 01 or 77 in `LINKAGE`, `INITIALIZED`, `LOC 24` and `31`, `RETURNING` | ✔ of `BASED` items, not a length with decimals | as IBM |
+| `SET ... TO ENTRY`, `CALL` by a pointer | ✔ not an `ENTRY` of a nested program | ✔ an unknown name gives `NULL` | as IBM |
+| Java | ✘ | ✘ | ✘ |
 
 Addresses are those of the interpreter, not of a computer: a number in the bytes of the item, so that it is kept by
 `MOVE` of a group or a file. They are never given out twice, so a pointer to storage which is gone, such as the
@@ -865,7 +866,7 @@ whose rest the next `READ` gets, and a control character without a NUL before it
 | National items, `PIC N` | ◐ only for IBM, see [above](#executing-programs) |
 | DBCS items, `PIC G` | ◐ only for IBM, and only what does not depend on their code page |
 | `PIC U` | ✘ |
-| Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ◐ for IBM and GnuCOBOL, see [above](#pointers) |
+| Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ◐ see [above](#pointers) |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
 | `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
 | `GLOBAL` data, files and declaratives | ✔ |

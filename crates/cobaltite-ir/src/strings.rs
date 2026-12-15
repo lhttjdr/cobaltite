@@ -97,7 +97,12 @@ impl Lowerer<'_> {
         }
         for t in targets {
             if let Some(p) = self.pointer_target(&t)? {
-                if !self.rules.has_gnucobol_pointers {
+                // Only items which MOVE can have are initialized, and pointers are not among
+                // them for Micro Focus, also not with REPLACING (HRLHLHPDF90B).
+                if self.rules.pointers == cobaltite_rules::Pointers::MicroFocus {
+                    continue;
+                }
+                if !self.rules.has_gnucobol_pointers() {
                     return error(&t, format!("INITIALIZE cannot be used for {}, which is a pointer", p.name));
                 }
                 if replacing.is_none() {
@@ -181,7 +186,7 @@ impl Lowerer<'_> {
     fn is_initialized(&self, id: ItemId) -> bool {
         let item = &self.program.items[id];
         let is_unnamed = item.name.is_none() && !item.is_group();
-        let is_left = self.pointer_usage(&item.usage).is_some() && !self.rules.has_gnucobol_pointers || item.usage == Usage::ObjectReference;
+        let is_left = self.pointer_usage(&item.usage).is_some() && !self.rules.has_gnucobol_pointers() || item.usage == Usage::ObjectReference;
         item.redefines.is_none() && item.usage != Usage::Index && !is_unnamed && !is_left
     }
 

@@ -131,7 +131,6 @@ fn addresses_which_cannot_be_set() {
     refused(&BOTH, DATA, "SET P TO 5", "");
     refused(&BOTH, DATA, "SET N TO ADDRESS OF A", "");
     refused(&BOTH, DATA, "STRING P DELIMITED BY SIZE INTO R", "");
-    refused(&[Dialect::MicroFocus], DATA, "SET P TO ADDRESS OF R", "there is no rule for run.pointers");
 }
 
 #[test]

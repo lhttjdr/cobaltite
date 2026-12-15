@@ -217,7 +217,7 @@ header of its section. `THEN` for `THAN` is accepted, too: message COBCH0676 of 
 
 ## Execute more of COBOL
 
-**Micro Focus comes first.** 8 of the rules for executing programs are not known for Micro Focus, and one
+**Micro Focus comes first.** 7 of the rules for executing programs are not known for Micro Focus, and one
 only in part, see [MF-run](../crates/cobaltite-rules/rules/MF-run.toml). The most important is how `DISPLAY` shows
 `COMP-3` with a sign, and `COMP-X`: nothing was found. That positive numbers of USAGE `DISPLAY` have a `+` at the end
 is only concluded. For these the manuals are not clear either, and programs are refused:

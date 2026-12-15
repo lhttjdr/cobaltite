@@ -723,7 +723,7 @@ impl Lowerer<'_> {
         };
         let ((a, a_in, a_id, x), (b, b_in, b_id, y)) = (group(from)?, group(to)?);
         let mut pairs = Vec::new();
-        sem::correspond((a_in, x), (b_in, y), (s.is_node_named("moveStatement"), self.rules.has_gnucobol_pointers), &mut pairs);
+        sem::correspond((a_in, x), (b_in, y), (s.is_node_named("moveStatement"), self.rules.has_gnucobol_pointers()), &mut pairs);
         for (i, p) in pairs.iter().enumerate() {
             if pairs[..i].iter().any(|q| q.0 == p.0 || q.1 == p.1) {
                 let name = a_in.items[p.0].name.as_deref().unwrap_or_default();
