@@ -890,14 +890,16 @@ position.
 | Intrinsic functions | ✔ not `MODULE-CALLER-ID`, `EXCEPTION-STATUS`, `EXCEPTION-FILE`, nor `DISPLAY` of an argument which a function picks, for `GC` |
 | Switches | ✔ with `compile --switches` |
 | `CALL` of a literal, `LINKAGE SECTION`, nested programs, `GLOBAL`, `COMMON`, `INITIAL` | ✔ for the programs compiled together, `BY REFERENCE` and `OMITTED`; not `BY VALUE`, `RETURNING`, `CANCEL`, recursion, `LOCAL-STORAGE` |
-| `SEQUENTIAL` and `LINE SEQUENTIAL` files: `OPEN`, `CLOSE`, `READ`, `WRITE` with `ADVANCING` | ✔ not with declaratives, `LINAGE`, a length in an item, or in `INITIAL` programs |
+| Sequential, line sequential, relative and indexed files: `OPEN`, `CLOSE`, `READ` (next, previous, by a key), `WRITE` with `ADVANCING`, `REWRITE`, `DELETE`, `START`, `UNLOCK` | ✔ also `LINAGE`, records whose length is in an item, and declaratives of the program of the file; not in `INITIAL` programs, not `EXTERNAL` files, nor a FILE STATUS, record area or key which is not at a fixed place |
+| Independent segments, which `ALTER` starts anew where the dialect says so | ✔ |
 | `--input`, `--debugging`, arguments | ✘ |
-| Indexed and relative files, `SORT`, `MERGE`, reports, the communication module | ✘ |
+| `SORT`, `MERGE`, reports, the communication module | ✘ |
 | `EXEC SQL`, CICS, DL/I, XML, JSON, screens, pointers, object-oriented COBOL, `EXTERNAL` | ✘ |
 
-It has been tried only on Linux. Of the COBOL 85 test suite, all 92 programs of the NC module are
-compiled by the rules of `IBM`, `GC` and `ISO:1985`, and 209 of the 392 programs for `IBM`; each
-gives the report which `cobaltite run` gives.
+It has been tried only on Linux. Of the COBOL 85 test suite, 328 programs are compiled by the
+rules of each of `IBM` (of 392), `GC` and `ISO:1985` (of 403), among them all of the NC, IF, SQ,
+RL, IX, SM and SG modules but for `SORT` and `MERGE`; each gives the report which `cobaltite run`
+gives.
 
 ## What it was compared with
 
