@@ -20,9 +20,6 @@ cobaltite was found not to have, checked here as noted:
   is only in the desktop application and the language server. Neither are there queries such as callers,
   callees, a path between two programs, the programs which use a table with an operation, and who copies a
   copybook (checked: none in `apps/cobaltite-cli`).
-- Not checked yet:
-  - `REPLACING` which splits words as Micro Focus does: a word with hyphens kept as one word, and pseudo-text
-    in parentheses such as `==(AB1234)==`.
 - For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
   `@` with the name of a database link, for each item over all its assignments, without the flow of control.
   `cobaltite sql` follows the flow by executing; whether it handles the database link is not checked.

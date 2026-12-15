@@ -121,12 +121,13 @@ impl Replacing {
             // continued. (Java only copied the first, and so could replace the
             // 1 in A-1.)
             let first = self.source.next();
-            if is_part_of_word(&leftmost) {
+            if is_part_of_word(&leftmost) || (is_hyphen(&leftmost) && self.word_goes_on()) {
                 let mut before = leftmost;
                 while let Some(d) = self.source.next() {
                     match d.as_token() {
                         Some(t) if t.has_tag(Tag::SKIPPED) => {}
                         Some(t) if is_part_of_word(t) && !splits_word(&before, t) => before = t.clone(),
+                        Some(t) if is_hyphen(t) && !before.has_tag(Tag::STRING) && self.word_goes_on() => before = t.clone(),
                         _ => {
                             self.source.unshift(d);
                             break;
@@ -138,6 +139,20 @@ impl Replacing {
             return first;
         }
     }
+
+    /// Whether a word or a number follows at once, after a hyphen.
+    fn word_goes_on(&mut self) -> bool {
+        let Some(next) = self.source.next() else { return false };
+        let goes_on = next.as_token().is_some_and(|t| is_part_of_word(t) && t.has_any_tag(&[Tag::WORD, Tag::NUMBER]));
+        self.source.unshift(next);
+        goes_on
+    }
+}
+
+/// A hyphen is no separator, but one after a number, as in `AB1234-NAME`, comes as one:
+/// the text-word goes on if a word or a number follows it at once.
+fn is_hyphen(t: &TokenRef) -> bool {
+    t.text() == "-" && t.has_tag(Tag::PROGRAM_TEXT_AREA) && can_start_match(t)
 }
 
 /// GnuCOBOL: a literal may stand for a part of a word, as in `WS-'XX'` and

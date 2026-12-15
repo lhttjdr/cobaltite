@@ -297,6 +297,16 @@ fn non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<TokenRef>) ->
             seen.push(t);
             continue;
         }
+        // A hyphen is no separator (ANSI X3.23-1985 IV-4, 4.2.1 "Separators"; Micro Focus,
+        // "Separators" in its Language Reference), but after a number it comes as one, as in
+        // `AB1234-NAME`. The text-word goes on if a word or a number follows at once. Not after a
+        // literal, which GnuCOBOL takes for a part of a word, as in `'XX'-WS`: see `splits_word`.
+        let after_word = text_word.as_ref().and_then(|w| w.last()).is_none_or(|b| b.has_any_tag(&[Tag::WORD, Tag::NUMBER]));
+        if t.text() == "-" && !building_dummy_operand && after_word && word_goes_on(library) {
+            seen.push(t.clone());
+            text_word.get_or_insert_with(Vec::new).push(t);
+            continue;
+        }
         if t.has_tag(Tag::SEPARATOR) {
             if text_word.is_none() || building_dummy_operand {
                 seen.push(t.clone());
@@ -324,6 +334,14 @@ fn non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<TokenRef>) ->
             text_word.get_or_insert_with(Vec::new).push(t);
         }
     }
+}
+
+/// Whether a word or a number follows at once, after a hyphen.
+fn word_goes_on(library: &mut dyn Source) -> bool {
+    let Some(next) = library.next() else { return false };
+    let goes_on = next.as_token().is_some_and(|t| is_program_text(t) && !is_blank(t) && t.has_any_tag(&[Tag::WORD, Tag::NUMBER]));
+    library.unshift(next);
+    goes_on
 }
 
 /// After a number the hyphen in a word, as in `LINE2-X`, is a separator, so the
