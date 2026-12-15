@@ -890,16 +890,22 @@ position.
 | Intrinsic functions | ✔ not `MODULE-CALLER-ID`, `EXCEPTION-STATUS`, `EXCEPTION-FILE`, nor `DISPLAY` of an argument which a function picks, for `GC` |
 | Switches | ✔ with `compile --switches` |
 | `CALL` of a literal or of a name in an alphanumeric item, `CANCEL`, `LINKAGE SECTION`, nested programs, `GLOBAL`, `COMMON`, `INITIAL` | ✔ for the programs compiled together, `BY REFERENCE` and `OMITTED`; not `BY VALUE`, `RETURNING`, a pointer to a program, recursion, `LOCAL-STORAGE` |
-| Sequential, line sequential, relative and indexed files: `OPEN`, `CLOSE`, `READ` (next, previous, by a key), `WRITE` with `ADVANCING`, `REWRITE`, `DELETE`, `START`, `UNLOCK` | ✔ also `LINAGE`, records whose length is in an item, and declaratives of the program of the file; not in `INITIAL` programs, not `EXTERNAL` files, nor a FILE STATUS, record area or key which is not at a fixed place |
+| Sequential, line sequential, relative and indexed files: `OPEN`, `CLOSE`, `READ` (next, previous, by a key), `WRITE` with `ADVANCING`, `REWRITE`, `DELETE`, `START`, `UNLOCK` | ✔ also `LINAGE`, records whose length is in an item, declaratives, also `USE GLOBAL` ones of a program around the one of the file, `EXTERNAL` files, and a FILE STATUS in the `LINKAGE SECTION`; not in `INITIAL` programs, nor a FILE STATUS, record area or key which is not at a fixed place otherwise |
+| `EXTERNAL` data | ✔ |
 | Independent segments, which `ALTER` starts anew where the dialect says so | ✔ |
-| `--input`, `--debugging`, arguments | ✘ |
+| Arguments, the command line and the environment (`ACCEPT … FROM ARGUMENT-VALUE`, `ENVIRONMENT` and the like, `SET ENVIRONMENT`) | ✔ the program gets its arguments when it is executed |
+| `USE FOR DEBUGGING` | ✔ switched on by `COBALTITE_DEBUGGING=1` when the program is executed, as `run --debugging` does |
+| `STOP` with a literal | ✔ not screens |
+| `--input` (a description of the input), `--mcs` | ✘ |
 | `SORT` and `MERGE` with `USING`, `GIVING`, `INPUT PROCEDURE`, `OUTPUT PROCEDURE`, `RELEASE`, `RETURN`, `SORT-RETURN`; `SORT` of a table | ✔ |
-| Reports, the communication module | ✘ |
-| `EXEC SQL`, CICS, DL/I, XML, JSON, screens, pointers, object-oriented COBOL, `EXTERNAL` | ✘ |
+| The report writer | ✔ |
+| The communication module | ✘ |
+| `EXEC SQL`, CICS, DL/I, XML, JSON, screens, pointers, object-oriented COBOL | ✘ |
 
-It has been tried only on Linux. Of the COBOL 85 test suite, 377 programs of 392 are compiled by
-the rules of `IBM`, and 383 of 403 by those of `GC` and of `ISO:1985`, among them all of the NC,
-IF, SQ, RL, IX, SG, SM and ST modules; each gives the report which `cobaltite run` gives.
+It has been tried only on Linux. Of the COBOL 85 test suite, all 392 programs are compiled by
+the rules of `IBM`, and 395 of 403 by those of `GC` and of `ISO:1985`, all but the 8 of the
+communication module, which need a description of their input; each gives the report which
+`cobaltite run` gives.
 
 ## What it was compared with
 
