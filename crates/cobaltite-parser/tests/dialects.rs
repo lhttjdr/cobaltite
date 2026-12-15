@@ -1003,3 +1003,43 @@ fn flags_of_micro_focus() {
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
     assert!(texts.iter().any(|t| t == "END-IF: Micro Focus with FLAG\"OSVS\" and FLAGAS\"S\" does not take this if statement, as OSVS does not have it."), "{texts:?}");
 }
+
+/// FLAG in the environment division and the file section (HRLHLHPDF205, HRLHLHPDF209 and
+/// HRLHLHPDF401 of Enterprise Developer 11.0).
+#[test]
+fn flags_of_micro_focus_in_the_environment() {
+    let with = |set: &str, names: &str, select: &str, fd: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+             SPECIAL-NAMES.\n{names}.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO \"F\"{select}.\n\
+             DATA DIVISION. FILE SECTION.\nFD F{fd}.\n01 R PIC X.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let first = "$SET VSC2\"1\" FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let names = "DECIMAL-POINT IS COMMA";
+    assert_eq!(with(osvs, names, "", ""), [""; 0]);
+    assert_eq!(with(osvs, "CLASS DIGIT IS \"0\" THRU \"9\"", "", ""), ["CLASS"]);
+    assert_eq!(with(vsc2, "CLASS DIGIT IS \"0\" THRU \"9\"", "", ""), [""; 0]);
+    assert_eq!(with(first, "CLASS DIGIT IS \"0\" THRU \"9\"", "", ""), ["CLASS"]);
+    assert_eq!(with(vsc2, "CONSOLE IS CRT", "", ""), ["CONSOLE"]);
+    assert_eq!(with(vsc2, "ALPHABET X IS EBCDIC", "", ""), [""; 0]);
+    assert_eq!(with(vsc2, "ALPHABET X IS ASCII", "", ""), ["ASCII"]);
+    // SELECT: RESERVE NO is OS/VS COBOL, ORGANIZATION left out the standard of 1985.
+    assert_eq!(with(vsc2, names, " RESERVE NO ALTERNATE AREAS", ""), ["NO", "ALTERNATE"]);
+    assert_eq!(with(osvs, names, " RESERVE NO ALTERNATE AREAS", ""), [""; 0]);
+    assert_eq!(with(osvs, names, " SEQUENTIAL", ""), ["SEQUENTIAL"]);
+    assert_eq!(with(vsc2, names, " SEQUENTIAL", ""), [""; 0]);
+    assert_eq!(with(vsc2, names, " LINE SEQUENTIAL", ""), ["LINE"]);
+    assert_eq!(with(vsc2, names, " LOCK MODE IS MANUAL", ""), ["LOCK"]);
+    assert_eq!(with(osvs, names, " PADDING CHARACTER IS \"*\"", ""), ["PADDING"]);
+    // FD: EXTERNAL is of 1985, VALUE OF FILE-ID Micro Focus.
+    assert_eq!(with(osvs, names, "", " IS EXTERNAL"), ["IS"]);
+    assert_eq!(with(vsc2, names, "", " IS EXTERNAL"), [""; 0]);
+    assert_eq!(with(vsc2, names, "", " VALUE OF FILE-ID \"X\""), ["VALUE"]);
+    assert_eq!(with(vsc2, names, "", " RECORDING MODE IS F"), [""; 0]);
+    assert_eq!(with(vsc2, names, "", " RECORDING MODE IS FIXED"), ["FIXED"]);
+}

@@ -976,10 +976,10 @@ def specialNameStatement =
     | cobolDevice (switchStatus)+
     # What is a switch depends on the compiler, e.g. UPSI-0.
     | cobolDevice IS (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*
-    # [MF] IS may be left out (HRLHLHPDF205).
-    | %only(MF) (cobolSwitch mnemonicName (switchStatus)*)
+    # [MF] IS may be left out (HRLHLHPDF205), as in the standard of 1985.
+    | %only(MF FLAGOSVS FLAGDOSVS) (cobolSwitch mnemonicName (switchStatus)*)
     # Only the names of devices, as any two words would do otherwise.
-    | %only(MF) ((cobolDevice : deviceWord) (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
+    | %only(MF FLAGOSVS FLAGDOSVS) ((cobolDevice : deviceWord) (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
     )
 
   where private def switchStatus =
@@ -1027,7 +1027,7 @@ def linkageTypeIs = %only(ILE)
     LINKAGE [TYPE] [IS] justAName FOR (literal | dataName)+ [USING ALL DESCRIBED]
 end
 
-def consoleIsCRT =
+def consoleIsCRT = %except(FLAGOSVS FLAGDOSVS FLAGVSC2)
     CONSOLE [IS] CRT
 end
 
@@ -1081,21 +1081,28 @@ private def deviceWord =
     )
 end
 
+# [MF] SWITCH-0 to SWITCH-8 are Micro Focus (HRLHLHPDF205 of Enterprise Developer 11.0).
 def cobolSwitch =
     ( %only(GC) SWITCH justAName           # GNU Cobol
-    | SWITCH-0
-    | SWITCH-1
-    | SWITCH-2
-    | SWITCH-3
-    | SWITCH-4
-    | SWITCH-5
-    | SWITCH-6
-    | SWITCH-7
-    | SWITCH-8
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2)
+      ( SWITCH-0
+      | SWITCH-1
+      | SWITCH-2
+      | SWITCH-3
+      | SWITCH-4
+      | SWITCH-5
+      | SWITCH-6
+      | SWITCH-7
+      | SWITCH-8
+      )
     )
 end
 
-def alphabetIs =
+# [MF] In SPECIAL-NAMES, the keyword ALPHABET, STANDARD-2, EBCDIC, SYMBOLIC CHARACTERS and CLASS are
+# of the standard of 1985, ASCII, SYMBOLIC CHARACTER, NUMERIC SIGN, CALL-CONVENTION, CONSOLE IS CRT,
+# CURSOR and CRT STATUS Micro Focus (HRLHLHPDF205 of Enterprise Developer 11.0). VS COBOL II 1.0 has
+# neither SYMBOLIC CHARACTERS nor CLASS (HRCDRHCDIR76).
+def alphabetIs = %except(FLAGOSVS FLAGDOSVS)
     ALPHABET identifier [%except(MF ISO<2002) FOR (ALPHANUMERIC | NATIONAL)] [IS] alphabetType
 end
 
@@ -1114,7 +1121,7 @@ def standard1AlphabetType =
     STANDARD-1
 end
 
-def standard2AlphabetType =
+def standard2AlphabetType = %except(FLAGOSVS FLAGDOSVS)
     STANDARD-2
 end
 
@@ -1122,11 +1129,11 @@ def nativeAlphabetType =
     NATIVE
 end
 
-def asciiAlphabetType =
+def asciiAlphabetType = %except(FLAGOSVS FLAGDOSVS FLAGVSC2)
     ASCII
 end
 
-def ebcdicAlphabetType =
+def ebcdicAlphabetType = %except(FLAGOSVS FLAGDOSVS)
     EBCDIC
 end
 
@@ -1144,8 +1151,8 @@ def literalRange =
     literal (THROUGH | THRU) literal
 end
 
-def symbolicChars =
-    SYMBOLIC [CHARACTER | CHARACTERS] ( (symbolicCharacter)+ [IS | ARE] (integerLiteral)+ )+ [IN identifier]
+def symbolicChars = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2)
+    SYMBOLIC [%except(FLAGOSVS FLAGDOSVS FLAGVSC2) CHARACTER | CHARACTERS] ( (symbolicCharacter)+ [IS | ARE] (integerLiteral)+ )+ [IN identifier]
 end
 
 def symbolicCharacter =
@@ -1163,7 +1170,7 @@ def symbolicConstant =
     justAName
 end
 
-def classIs =
+def classIs = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2)
     CLASS identifier [%except(MF ISO<2002) FOR (ALPHANUMERIC | NATIONAL)] [IS]
     (literalRange | literal)+
     [%except(MF) IN alphabetName]
@@ -1184,7 +1191,7 @@ def decimalIsComma =
     DECIMAL-POINT [IS] (COMMA | %except(MF) PERIOD)      # PERIOD is the default.
 end
 
-def numericSignIs = %except(IBM ILE TANDEM ISO)
+def numericSignIs = %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2)
     NUMERIC SIGN [IS]
     ( leading:  LEADING
     | trailing: TRAILING
@@ -1192,15 +1199,15 @@ def numericSignIs = %except(IBM ILE TANDEM ISO)
     [separate: SEPARATE [CHARACTER]]
 end
 
-def callConvention = %only(MF GC)
+def callConvention = %only(MF GC FLAGOSVS FLAGDOSVS FLAGVSC2)
     CALL-CONVENTION integer [IS] mnemonicName
 end
 
-def cursorIs = %except(IBM TANDEM ISO<2002)
+def cursorIs = %except(IBM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2)
     CURSOR [IS] dataName
 end
 
-def crtStatusIs = %except(IBM TANDEM ISO<2002)
+def crtStatusIs = %except(IBM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2)
     CRT STATUS [IS] dataName
 end
 
@@ -1220,7 +1227,8 @@ end
 ## REPOSITORY paragraph.
 ## -----------------------------------------------------------------------------
 
-def repositoryParagraph = %except(MF<12 ACU RM ISO<2002)
+# [MF] The standard of 2002 (HRLHLHPDF202 of Enterprise Developer 11.0).
+def repositoryParagraph = %except(MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2)
     REPOSITORY .
     [
         ( classSpecifier
@@ -1348,9 +1356,10 @@ def selectStatement =
     .
 end
 
+# [MF] The boxes of HRLHLHPDF209 of Enterprise Developer 11.0, over the formats which have them.
 def selectClause =
     SELECT
-    [OPTIONAL | NOT OPTIONAL]
+    [OPTIONAL | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) NOT OPTIONAL]
     fileName
 end
 
@@ -1418,24 +1427,30 @@ def collationClause =
     [IS] alphabetName
 end
 
-def recordDelimiterClause =
+def recordDelimiterClause = %except(FLAGOSVS FLAGDOSVS)
     RECORD DELIMITER [IS] ( STANDARD-1 | literal | name )
 end
 
 def reserveClause =
-    RESERVE (integer | NO) [ALTERNATE] [AREA | AREAS]
+    RESERVE (integer | %except(FLAGVSC2) NO) [%except(FLAGVSC2) ALTERNATE] [AREA | AREAS]
 end
 
 def organizationClause =
-    ( [ ORGANIZATION [IS] ]
-      [ %except(ISO<2023) LINE
-      | %except(IBM ILE TANDEM MF ISO) RECORD BINARY
-      | %except(IBM ILE TANDEM ISO) (RECORD | BINARY)
-      ]
-      ( SEQUENTIAL | RELATIVE (%not KEY) | INDEXED )
+    # [MF] Without ORGANIZATION: the standard of 1985, and X/Open for INDEXED.
+    ( ORGANIZATION [IS] organization
+    | %except(FLAGOSVS FLAGDOSVS) ((%not INDEXED) organization)
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) organization
     | %only(HITACHI) ORGANIZATION [IS] ('CSV' | 'RDB')
     | %only(MF) ORGANIZATION [IS] 'XML'          # [MF] XML syntax, HRLHLHXMLS01
     )
+
+  where private def organization =
+      [ %except(ISO<2023 FLAGOSVS FLAGDOSVS FLAGVSC2) LINE
+      | %except(IBM ILE TANDEM MF ISO) RECORD BINARY
+      | %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2) (RECORD | BINARY)
+      ]
+      ( SEQUENTIAL | RELATIVE (%not KEY) | INDEXED )
+  end
 end
 
 # These three are from before COBOL 85. Micro Focus has none of them
@@ -1476,7 +1491,7 @@ def accessModeClause =
     )
 end
 
-def lockModeClause = %except(IBM ILE TANDEM ISO<2002)
+def lockModeClause = %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2)
     LOCK [MODE] [IS]
     ( EXCLUSIVE [%only(GC ACU) [WITH] 'MASS-UPDATE']
     | MANUAL [lockModeWithClause]
@@ -1504,7 +1519,7 @@ end
 def recordKeyClause =
     RECORD [KEY] [IS] recordKeyDefinition
         ![ passwordClause
-         | %except(IBM ISO) [WITH] [%only(GC ACU MF) NO] DUPLICATES           # [IBM ILE COBOL]
+         | %except(IBM ISO FLAGOSVS FLAGDOSVS FLAGVSC2) [WITH] [%only(GC ACU MF) NO] DUPLICATES           # [IBM ILE COBOL]
          | %only(MF) suppressClause                                        # [MF] HRLHLHPDF210
          ]
 end
@@ -1513,12 +1528,12 @@ def alternateRecordKeyClause =
     ALTERNATE [RECORD] [KEY] [IS] recordKeyDefinition
         ![ passwordClause
          | suppressClause
-         | [WITH] [%only(GC ACU MF) NO] DUPLICATES
+         | [WITH] [%only(GC ACU MF FLAGOSVS FLAGDOSVS FLAGVSC2) NO] DUPLICATES
          ]
 end
 
 def recordKeyDefinition =
-    ( %except(IBM ILE TANDEM ISO<2002) (literal | identifier) ('=' | SOURCE [IS]) (dataName [qualifier])+
+    ( %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) (literal | identifier) ('=' | SOURCE [IS]) (dataName [qualifier])+
     | dataName (%not (IN | OF))
     | qualifiedDataName
     )
@@ -1526,10 +1541,10 @@ end
 
 def fileStatusClause =
     [FILE] STATUS [IS] qualifiedDataName
-    [%except(ISO) vsamStatus : qualifiedDataName]   # [IBM Cobol zOS 4.2]
+    [%except(ISO FLAGOSVS FLAGDOSVS) vsamStatus : qualifiedDataName]   # [IBM Cobol zOS 4.2]
 end
 
-def sortStatusClause = %except(IBM ILE TANDEM ISO)
+def sortStatusClause = %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2)
     SORT STATUS [IS] qualifiedDataName
 end
 
@@ -1538,18 +1553,18 @@ def passwordClause = %except(ILE TANDEM ISO MF OSVS DOSVS VSC2)
     PASSWORD [IS] dataName
 end
 
-def suppressClause = %except(IBM TANDEM ISO)
+def suppressClause = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2)
     SUPPRESS [WHEN] (zero | space | [ALL] literal)
 end
 
-def sharingClause = %except(IBM ILE TANDEM FUJITSU ACU RM ISO<2002)
+def sharingClause = %except(IBM ILE TANDEM FUJITSU ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2)
     SHARING [WITH] ( %except(MF) READ ONLY
                    | (ALL | NO) [OTHER]
                    )
 end
 
 def paddingClause =
-    %except(ISO>=2014) PADDING [CHARACTER] [IS] (literal | identifier)
+    %except(ISO>=2014 FLAGOSVS FLAGDOSVS) PADDING [CHARACTER] [IS] (literal | identifier)
 end
 
 ## #############################################################################
@@ -1599,7 +1614,7 @@ def applyClause =
     # [MF] HRLHLHPDF20A. The words are only reserved with OSVS, DOSVS or VSC2, some not with all.
     ( %except(MF OSVS DOSVS VSC2) WRITE-ONLY [ON] (fileName)+
     # Before the form of GnuCOBOL, which would take it.
-    | %except(MF OSVS VSC2<3) REORG-CRITERIA TO dataName ON fileName (%not fileName)
+    | %except(MF OSVS VSC2<3 FLAGVSC2) REORG-CRITERIA TO dataName ON fileName (%not fileName)
     # OS/VS COBOL.
     | %only(GC) CORE-INDEX [TO] dataName ON (fileName)+
     | %only(GC) ('CYL-INDEX' | 'MASTER-INDEX') [TO] integer [ON] (fileName)+
@@ -1607,8 +1622,8 @@ def applyClause =
     | %only(GC) ('EXTENDED-SEARCH' | 'WRITE-VERIFY') [ON] (fileName)+
     | %only(GC) REORG-CRITERIA [TO] dataName [ON] (fileName)+
     | %only(GC) COMMIT [ON] (dataName)+
-    | ( %except(MF OSVS DOSVS VSC2<3) CORE-INDEX
-      | %except(MF OSVS VSC2<3) RECORD-OVERFLOW
+    | ( %except(MF OSVS DOSVS VSC2<3 FLAGVSC2) CORE-INDEX
+      | %except(MF OSVS VSC2<3 FLAGVSC2) RECORD-OVERFLOW
       ) [ON] (fileName)+
     | %only(HITACHI) ('FORMS-OVERLAY' | 'FORMS-NAME') [TO] dataName [ON] (fileName)+
     | %only(HITACHI) 'FILE-SHARE' [ON] (fileName)+
@@ -1739,10 +1754,12 @@ def xdFileDescriptionEntry = %only(MF)
     'XD' fileName .
 end
 
+# [MF] EXTERNAL, GLOBAL, THREAD-LOCAL and RECORD VARYING are of the standard of 1985 or later, FILE-ID,
+# FIXED, VARIABLE, CODE-SET FOR and VOLATILE Micro Focus (HRLHLHPDF401 of Enterprise Developer 11.0).
 def fdFileDescriptionEntry =
     FD fileName
-   ![ externalClause         # STD.BK sequential, relative-or-indexed, report
-    | globalClause           # STD.BK sequential, relative-or-indexed, report
+   ![ %except(FLAGOSVS FLAGDOSVS) externalClause         # STD.BK sequential, relative-or-indexed, report
+    | %except(FLAGOSVS FLAGDOSVS) globalClause           # STD.BK sequential, relative-or-indexed, report
     | formatClause           # STD.BK sequential
     | blockContainsClause    # STD.BK sequential, relative-or-indexed, report
     | recordClause           # STD.BK sequential, relative-or-indexed, report
@@ -1754,12 +1771,12 @@ def fdFileDescriptionEntry =
     | dataRecords
     | labelRecords
     | recordingMode
-    | threadLocalClause
+    | %except(FLAGOSVS FLAGDOSVS) threadLocalClause
     | encodingClause         # * Fujitsu
     | valueOfFileId
     | valueOf
     | %only(MF) STATIC       # [MF] HRLHLHPDF301
-    | %only(MF) volatileClause   # [MF] HRLHLHPDF301
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) volatileClause   # [MF] HRLHLHPDF301
     ]
     ( copyStatement          # SM203A.CBL
     | (--> .)                # TODO Handle skipped.
@@ -2378,10 +2395,10 @@ def labelRecords =
 end
 
 def recordingMode =
-    %except(ILE TANDEM ISO) RECORDING [MODE] [IS] ( F | V | U | S | FIXED | VARIABLE )
+    %except(ILE TANDEM ISO) RECORDING [MODE] [IS] ( F | V | U | S | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) (FIXED | VARIABLE) )
 end
 
-def valueOfFileId = %except(ISO)
+def valueOfFileId = %except(ISO FLAGOSVS FLAGDOSVS FLAGVSC2)
     VALUE OF FILE-ID [IS] (dataName | literal)
 end
 
@@ -2591,7 +2608,7 @@ def codeClause =
 end
 
 def codeSetClause =
-    CODE-SET [IS] alphabetName [FOR (identifier)+]
+    CODE-SET [IS] alphabetName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2) FOR (identifier)+]
 end
 
 def columnClause =
@@ -2878,7 +2895,7 @@ def recordClause =
 end
 
 def recordContainsClause = [CONTAINS] integer [TO integer] [CHARACTERS] end
-def recordIsVaryingClause =
+def recordIsVaryingClause = %except(FLAGOSVS FLAGDOSVS)
     [IS] VARYING [IN] [SIZE]
     [ [FROM] integer [TO integer] [CHARACTERS]
     | %only(MF) TO integer [CHARACTERS]        # [MF] HRLHLHPDF40I

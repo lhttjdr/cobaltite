@@ -316,15 +316,21 @@ no longer reserved is reported. Left out:
 
 - `FLAG"OSVS"`, `FLAG"DOSVS"` and `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which these `DIALECT`s set too, report
   what the manual boxes for other dialects (HRLHLHNOTN) through the terms `FLAGOSVS`, `FLAGDOSVS` and `FLAGVSC2`
-  of the marks, but so far only in the procedure division. The environment division and files, the data
-  division and the screen section, intrinsic functions, compiler directives and the report writer have no such
-  marks yet. In the procedure division these are left: `ACCEPT` and `DISPLAY`; `NEXT SENTENCE` as a statement of
+  of the marks, but so far only in the procedure division, the environment division and the file section. The
+  rest of the data division and the screen section, intrinsic functions, compiler directives and the report
+  writer have no such marks yet. In the procedure division these are left: `ACCEPT` and `DISPLAY`; `NEXT SENTENCE` as a statement of
   its own (Micro Focus, HRLHLHPDFA04), as the dispatch of verbs cannot have a mark and `IF` reaches `NEXT
   SENTENCE` through it too; `ADDRESS OF` before `UP` or `DOWN` in `SET`; a split key in `READ` and `START`; a
   procedure pointer in `CALL`, which only the data division tells from an identifier; `WRITE` format 3, whose
   `NOT INVALID KEY` and `END-WRITE` are Micro Focus but the same words as in format 4; leaving out the header of
   the procedure division or the sentence of a declarative section (HRLHLHPDF601). Other dialects of FLAG as
   errors are refused, as what they lack is not known.
+- In the environment division and the file section these are left (HRLHLHPDF205, HRLHLHPDF208, HRLHLHPDF209,
+  HRLHLHPDF401 of Enterprise Developer 11.0): leaving out `FILE-CONTROL.` or `LABEL RECORDS`, which needs a mark
+  on what is not there; what only the files of a format have, as line sequential files and their file description
+  (Micro Focus), `RECORDING MODE` of these and of indexed files, `EXTERNAL` or `DYNAMIC` and `FILE STATUS` of
+  sort files, as the grammar does not tell the formats apart; whether `THREAD-LOCAL` is VS COBOL II too, as
+  format 1 boxes it with `ANS85` and format 3 with `MF`, so it has only `FLAGOSVS FLAGDOSVS`.
 - Of the limits of `VSC2"1"` (HRCDRHCDIR76), `ALSO` and the `NOT` phrases are reported, but not scope terminators
   of statements without conditional phrases nor `CLASS` and `SYMBOLIC CHARACTERS`; the levels 2 to 4 of `VSC2`
   are otherwise not told apart.
