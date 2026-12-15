@@ -18,7 +18,7 @@ use std::sync::{Arc, OnceLock};
 
 pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
-pub use run::{FirstValue, Precision, ProgramNames, RecordHeader, RecordLengths, RestOfArea, ReturnCode, Run, RunRules, Screens, Shown, Surroundings};
+pub use run::{ByValue, FirstValue, Precision, ProgramNames, RecordHeader, RecordLengths, RestOfArea, ReturnCode, Run, RunRules, Screens, Shown, Surroundings};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -61,6 +61,10 @@ pub struct Rules {
     pub numbers_for_edited: Option<bool>,
     /// STRING takes binary, packed and floating point items.
     pub string_computational: Option<bool>,
+    /// What AND, OR and the like do in the expression of a level 78 constant.
+    /// Those expressions are of integers and taken from left to right; without
+    /// this rule none is worked out.
+    pub constant_logic: Option<ConstantLogic>,
     pub run: Run,
     /// What was read for each rule which has a value, by its key.
     pub known: BTreeMap<String, Known>,
@@ -140,6 +144,9 @@ pub struct Storage {
     /// The bytes of COMP, COMP-4 and BINARY, by their digits.
     pub signed_binary: Option<Sizes>,
     pub unsigned_binary: Option<Sizes>,
+    /// `BINARY (2)` and the like, with the number of bytes of each binary item,
+    /// take just these bytes (Micro Focus without IBMCOMP).
+    pub given_binary_bytes: Option<bool>,
     /// Those of COMP-5, which can have a picture of characters as well.
     pub signed_native: Option<Sizes>,
     pub unsigned_native: Option<Sizes>,
@@ -209,6 +216,15 @@ pub enum Word {
     NotReserved,
     /// It stands for this reserved word, in upper case.
     Alias(String),
+}
+
+/// What AND, OR, EXCLUSIVE OR and NOT do in the expression of a constant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ConstantLogic {
+    /// They act on each bit of the numbers, which are not below zero.
+    Bits,
+    /// They take 0 as false and other numbers as true, and give 1 or 0.
+    Truth,
 }
 
 /// What CALL does with numeric literals.

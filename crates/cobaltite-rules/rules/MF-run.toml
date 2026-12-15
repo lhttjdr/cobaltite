@@ -11,7 +11,7 @@
 # - reports: they are as in COBOL 85, but with empty lines in place of a form feed (NORWHARDPAGE,
 #   HRCDRHCDIR5T). This is neither of the values.
 # - files.same-area: files of any organization share their storage (HRLHLHPDF20A). Neither, too.
-# - by-value and pointers: not looked up yet.
+# - pointers: not looked up yet.
 # - files.advancing-names: TAB and FORMFEED are told, but not what C01 to C12 do.
 format = 1
 name = "MF-run"
@@ -89,6 +89,13 @@ display-numbers = "micro-focus"
 display-comp-5 = "as-described"
 # Only DISPLAY ... UPON ENVIRONMENT-NAME or ENVIRONMENT-VALUE has this phrase (HRLHLHPDF80D).
 on-exception-after-display = "of-call"
+# Numeric literals and lengths are passed BY VALUE as COMP-5 with a sign, of the size of the
+# system area, which is that of an address; binary items as COMP-5, which the program which is
+# called has in the usage of its parameter, and others as they are, with at most as many bytes
+# (HRLHLHPDF804). GIVING of GOBACK and EXIT PROGRAM puts an item or an integer there
+# (HRLHLHPDF907, HRLHLHPDF908); without it, it gets RETURN-CODE. The program which calls gets
+# it in RETURN-CODE, or in the item after GIVING, with the size of the area.
+by-value = "system-area"
 # DIALECT"MF" has both APOST and QUOTE in its list, and each is told to be the default
 # (HRCDRHCDIRB7, HRCDRHCDIR19, HRCDRHCDIR5E). QUOTE is the later one.
 quote = "quotation-mark"
@@ -177,6 +184,7 @@ tables = "by-sequence"
 "run.display-numbers" = "assumed"
 "run.display-comp-5" = "assumed"
 "run.on-exception-after-display" = "manual"
+"run.by-value" = "manual"
 "run.quote" = "assumed"
 "run.integer-dates" = "manual"
 "run.external-records" = "manual"

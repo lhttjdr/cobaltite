@@ -9,6 +9,7 @@ use cobaltite_core::grammar::Grammars;
 use cobaltite_core::parse::Parse;
 use cobaltite_core::sources::{ListSource, Source};
 use cobaltite_core::trees::{Tree, TreeBuilder};
+use cobaltite_core::data::DialectUse;
 use cobaltite_core::{Data, Tag};
 
 pub(crate) type Line = VecDeque<Data>;
@@ -147,13 +148,15 @@ fn get_pseudo_literal(source: &mut dyn Source, line: &mut Line) -> Option<Vec<Da
 }
 
 /// Parses `statement` with the named rule of the given grammar, optionally
-/// resolving line continuations first. Returns the syntax tree on success.
+/// resolving line continuations first. Returns the syntax tree on success, and
+/// adds what it uses of the syntax of some dialects to `dialect_uses`.
 pub(crate) fn parse_statement(
     grammars: &Rc<Grammars>,
     grammar: &str,
     rule: &str,
     statement: &[Data],
     continuations: bool,
+    dialect_uses: &mut Vec<DialectUse>,
 ) -> Option<Rc<Tree>> {
     let p = grammars.rule(grammar, rule)?;
     let list: Box<dyn Source> = Box::new(ListSource::new(statement.iter().cloned()));
@@ -161,11 +164,12 @@ pub(crate) fn parse_statement(
     let mut parse = Parse::new(grammars, source).to(Box::new(TreeBuilder::new(false)));
     let accepts = parse.accepts(p);
     parse.done();
-    if accepts {
-        parse.target::<TreeBuilder>().and_then(|t| t.tree())
-    } else {
-        None
+    if !accepts {
+        return None;
     }
+    let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree())?;
+    DialectUse::append(dialect_uses, parse.dialect_uses());
+    Some(tree)
 }
 
 /// All nodes named `name` in the tree, the tree itself included, in

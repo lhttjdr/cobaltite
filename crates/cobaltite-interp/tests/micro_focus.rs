@@ -202,14 +202,97 @@ fn lines_of_micro_focus() {
     let _ = std::fs::remove_file(&path);
 }
 
-/// A level 78 constant is used only when it is a literal. Expressions, and BINARY
-/// with its number of bytes, are not yet supported, and must not be taken for
-/// something else.
+/// HRLHLHPDF40R: integers, all operators alike from left to right, logical
+/// operators on each bit.
+#[test]
+fn constant_expressions() {
+    let data = "78 K1 VALUE 'A'.\n78 K2 VALUE 1 + 2 * 3.\n78 K3 VALUE 5 -2.\n78 K4 VALUE 10 - (2 * 3).\n\
+                78 K5 VALUE 6 AND 3.\n78 K6 VALUE 6 AND NOT 3.\n78 K7 VALUE 6 EXCLUSIVE OR 3.\n78 K8 VALUE K2 * 2.\n\
+                78 K9 VALUE LENGTH OF \"AB\" + LENGTH OF 12.5 + SIZE OF ZERO.\n78 K10 VALUE 7 / 2.";
+    check(data, "DISPLAY K1 ' ' K2 ' ' K3 ' ' K4 ' ' K5 ' ' K6 ' ' K7 ' ' K8 ' ' K9 ' ' K10.", "A 9 3 4 2 4 5 18 6 3\n");
+    // The items have to be described before; LENGTH and SIZE are the bytes they take.
+    let data = "01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n78 L1 VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A + L1 * 2.\n\
+                78 L3 VALUE LENGTH OF \"ABC\".\n01 T.\n 05 E PIC X OCCURS 3.\n78 L4 VALUE LENGTH OF T.\n78 L5 VALUE LENGTH OF E.";
+    check(data, "DISPLAY L1 ' ' L2 ' ' L3 ' ' L4.", "5 16 3 3\n");
+    // Whether it is one occurrence or all of them.
+    refused(data, "DISPLAY L5.", "not supported: L5");
+}
+
+/// A level 78 constant is used only when its value is known. Those of other
+/// expressions, and BINARY with its number of bytes, are not yet supported, and
+/// must not be taken for something else.
 #[test]
 fn not_yet_supported() {
-    let data = "78 K1 VALUE 'A'.\n78 K2 VALUE 1 + 2.\n78 K3 VALUE 5 -2.";
-    check(data, "DISPLAY K1.", "A\n");
+    // Below zero the value is not defined.
+    let data = "78 K1 VALUE 2 - 5 + 4.\n78 K2 VALUE NEXT + 1.\n78 K3 VALUE 1 / 0.";
+    refused(data, "DISPLAY K1.", "not supported: K1");
     refused(data, "DISPLAY K2.", "not supported: K2");
     refused(data, "DISPLAY K3.", "not supported: K3");
-    refused("01 N PIC 9(4) COMP(2).", "MOVE 1 TO N.", "the length of N is not known");
+    refused("01 N PIC 9(4) COMP(2).", "MOVE 1 TO N.", "not supported: N has USAGE COMP(2)");
+}
+
+/// HRLHLHPDF40Q: BINARY (n) takes n bytes, and those of a group are for its
+/// binary items which do not give theirs.
+#[test]
+fn binary_with_bytes() {
+    let data = "01 G USAGE COMP(2).\n 05 A PIC 9(9).\n 05 B PIC 9 COMP.\n 05 C PIC 9(4) BINARY(3).\n 05 D PIC X(5) DISPLAY.";
+    check(data, "DISPLAY LENGTH OF G.", "000000012\n");
+}
+
+/// The manual: BY VALUE passes numbers in the system area, and GIVING of GOBACK and EXIT
+/// PROGRAM puts something there, which the program which calls gets.
+#[test]
+fn by_value_and_giving() {
+    let main_data = "01 B PIC S9(4) COMP VALUE 300.\n01 C PIC X(3) VALUE 'abc'.\n01 P PIC 9(3) COMP-3 VALUE 12.\n\
+                     01 R PIC S9(9) COMP-5.\n01 S PIC S9(4) COMP-5.\n01 F COMP-2.\n01 T PIC X(5).";
+    let source = |main: &str, linkage: &str, header: &str, sub: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{main_data}\n01 E PIC -9(4).\n\
+             PROCEDURE DIVISION.\n{main}\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 E PIC -9(4).\n\
+             LINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION {header}.\n{sub}\nEND PROGRAM SUB.\n"
+        )
+    };
+    let execute = |source: String| {
+        let mut out = Vec::new();
+        match run(&lowered_source(&source).unwrap(), &mut out, &mut Vec::new()) {
+            Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+            other => other.map(|_| ()).unwrap(),
+        }
+        String::from_utf8(out).unwrap()
+    };
+    let linkage = "01 L PIC S9(9) COMP-5.\n01 X PIC S9(4) COMP-5.\n01 Y PIC X(3).\n01 Z PIC 9(3) COMP-3.";
+    let header = "USING BY VALUE L X Y Z";
+    let shows = "MOVE L TO E DISPLAY E MOVE X TO E DISPLAY E DISPLAY Y MOVE Z TO E DISPLAY E";
+    // A literal is COMP-5 of 4 bytes; B becomes COMP-5, which X has; C and P are as they are.
+    // With RETURNING the CALL does not change RETURN-CODE.
+    let main = "CALL 'SUB' USING BY VALUE -5 B C P RETURNING R MOVE R TO E DISPLAY E MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'SUB' USING BY VALUE 7 B C P MOVE RETURN-CODE TO E DISPLAY E";
+    let sub = format!("{shows} ADD 1 TO L GOBACK GIVING L.");
+    assert_eq!(execute(source(main, linkage, header, &sub)), "-0005\n 0300\nabc\n 0012\n-0004\n 0000\n 0007\n 0300\nabc\n 0012\n 0008\n");
+    // EXIT PROGRAM in the program which runs first does nothing, also not to RETURN-CODE.
+    let main = "MOVE 3 TO RETURN-CODE EXIT PROGRAM GIVING 5 MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'SUB' USING BY VALUE ZERO MOVE RETURN-CODE TO E DISPLAY E";
+    assert_eq!(execute(source(main, "01 L PIC X(4) COMP-X.", "USING BY VALUE L", "EXIT PROGRAM GIVING 42.")), " 0003\n 0042\n");
+
+    let wrong = "01 L PIC S9(9) COMP-5.\n01 X PIC S9(5) COMP-5.\n01 Y PIC X(3).\n01 Z PIC 9(3) COMP-3.";
+    let main = "CALL 'SUB' USING BY VALUE 1 B C P";
+    assert_eq!(execute(source(main, wrong, header, "GOBACK.")), "B is passed BY VALUE, but is not described as the parameter X");
+    let main = "CALL 'SUB' USING BY VALUE 1 B C P RETURNING S";
+    assert_eq!(execute(source(main, linkage, header, "GOBACK.")), "SUB gives back 4 bytes, but S after RETURNING has 2");
+
+    let refused = |main: &str, linkage: &str, header: &str, sub: &str, expected: &str| {
+        let errors = lowered_source(&source(main, linkage, header, sub)).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    let (one, by_one) = ("01 L PIC S9(9) COMP-5.", "USING BY VALUE L");
+    refused("CALL 'SUB' USING BY VALUE 1.5E0", one, by_one, "GOBACK.", "a number in floating point cannot be passed BY VALUE");
+    refused("CALL 'SUB' USING BY VALUE F", one, by_one, "GOBACK.", "F cannot be passed BY VALUE, as it is in floating point");
+    refused("CALL 'SUB' USING BY VALUE 3000000000", one, by_one, "GOBACK.", "3000000000 does not fit in the 4 bytes in which it is passed BY VALUE");
+    refused("CALL 'SUB' USING BY VALUE T", one, by_one, "GOBACK.", "T cannot be passed BY VALUE, as it has more than 4 bytes");
+    refused("CALL 'SUB' USING BY VALUE 'abcde'", one, by_one, "GOBACK.", "'abcde' cannot be passed BY VALUE, as it has more than 4 bytes");
+    refused("CALL 'SUB' USING BY VALUE T", "01 L PIC X(5).", by_one, "GOBACK.", "the parameter L is BY VALUE, and so has to have at most 4 bytes");
+    refused("CALL 'SUB' USING BY VALUE 1", one, by_one, "GOBACK GIVING E.", "E after GIVING has to have the 4 bytes of the system area");
+    let gives = "01 L PIC S9(9) COMP-5.\n01 R2 PIC S9(9) COMP-5.";
+    refused("CALL 'SUB' USING BY VALUE 1", gives, "USING BY VALUE L RETURNING R2", "GOBACK GIVING 1.", "a program with RETURNING in its header cannot give back anything else");
 }

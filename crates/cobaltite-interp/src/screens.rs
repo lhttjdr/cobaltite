@@ -3,8 +3,8 @@
 use std::io;
 
 use cobaltite_ir::{Blank, Colours, Corner, Erase, Expression, Operand, Operation, Piece, Place, ScreenCall, ScreenForm, ScreenInput, Showing, Spot, Step, What};
-use cobaltite_runtime::screen::{shown, Ended, Field, Form, Key, Paint, Reaction, Screen, Verb};
-use cobaltite_runtime::{Figurative, Kind};
+use cobaltite_runtime::screen::{shown, Ended, Field, FieldOptions, Form, Key, Paint, Reaction, Screen, Verb};
+use cobaltite_runtime::{Decimal, Figurative, Kind};
 
 use crate::{Machine, Outcome, Problem, Result1};
 
@@ -34,6 +34,15 @@ pub trait Terminal {
         let _ = limit;
         Err(io::Error::new(io::ErrorKind::Unsupported, "this terminal cannot wait for a key for a limited time"))
     }
+}
+
+/// What an item is shown or typed with.
+struct Controlled {
+    colours: Colours,
+    blank: Option<Blank>,
+    erase: Option<Erase>,
+    has_bell: bool,
+    field: FieldOptions,
 }
 
 /// The size of the screen if the keys are in a description of the input.
@@ -260,6 +269,91 @@ impl Machine<'_> {
         })
     }
 
+    /// What a piece is shown or typed with: that of its clauses, changed by the
+    /// words in the item of its CONTROL clause (HRLHLHPDF509). Spaces leave the
+    /// clauses as they are.
+    fn controlled(&self, p: &Piece) -> Result1<Controlled> {
+        let field = match &p.what {
+            What::Field(input) => input.options,
+            _ => FieldOptions::default(),
+        };
+        let mut l = Controlled { colours: p.colours.clone(), blank: p.blank, erase: p.erase, has_bell: p.has_bell, field };
+        let Some(place) = &p.control else { return Ok(l) };
+        let text = String::from_utf8_lossy(&self.memory[self.range(place)?]).replace('=', " ");
+        let words: Vec<&str> = text.split_whitespace().collect();
+        let wrong = |w: &str| Problem::Text(format!("{} of CONTROL has {w}, which is none of its words", place.name));
+        let unsupported = |w: &str| Problem::Text(format!("not supported: {w} in {} of CONTROL", place.name));
+        let mut i = 0;
+        // The next word, if it is one of these.
+        let take = |i: &mut usize, these: &[&str]| -> Option<&str> {
+            let w = words.get(*i).copied().filter(|w| these.contains(w))?;
+            *i += 1;
+            Some(w)
+        };
+        while let Some(&first) = words.get(i) {
+            i += 1;
+            let on = first != "NO";
+            let w = match on {
+                true => first,
+                false => {
+                    i += 1;
+                    *words.get(i - 1).ok_or_else(|| wrong("NO at its end"))?
+                }
+            };
+            match w {
+                "BELL" | "BEEP" => l.has_bell = on,
+                "BLINK" => l.colours.blinks = on,
+                "HIGHLIGHT" | "HIGH" => l.colours.is_bright = on.then_some(true),
+                "LOWLIGHT" | "LOW" => l.colours.is_bright = on.then_some(false),
+                "REVERSE-VIDEO" | "REVERSE" => l.colours.is_reverse = on,
+                "UNDERLINE" => l.colours.is_underlined = on,
+                "FOREGROUND-COLOR" | "FOREGROUND-COLOUR" | "FCOLOR" | "BACKGROUND-COLOR" | "BACKGROUND-COLOUR" | "BCOLOR" => {
+                    if !on {
+                        return Err(unsupported(&format!("NO {w}")));
+                    }
+                    take(&mut i, &["IS"]);
+                    let value = words.get(i).copied().ok_or_else(|| wrong(&format!("{w} without a colour")))?;
+                    i += 1;
+                    const NAMES: [&str; 8] = ["BLACK", "BLUE", "GREEN", "CYAN", "RED", "MAGENTA", "BROWN", "WHITE"];
+                    let n = match NAMES.iter().position(|c| *c == value) {
+                        Some(n) => n,
+                        None => value.parse().ok().filter(|n| *n <= 15).ok_or_else(|| wrong(&format!("{w} {value}")))?,
+                    };
+                    let colour = Some(Expression::Number(Decimal::new(n as i128, 0)));
+                    match w.starts_with('F') {
+                        true => l.colours.foreground = colour,
+                        false => l.colours.background = colour,
+                    }
+                }
+                "AUTO" | "AUTO-SKIP" => l.field.skips = on,
+                "SECURE" | "OFF" | "NO-ECHO" => l.field.is_secure = on,
+                "FULL" | "LENGTH-CHECK" => l.field.has_to_be_full = on,
+                "REQUIRED" | "EMPTY-CHECK" => l.field.is_required = on,
+                "ZERO-FILL" => l.field.fills_with_zeros = on,
+                "UPPER" => l.field.is_upper = on.then_some(true),
+                "LOWER" => l.field.is_upper = on.then_some(false),
+                "PROMPT" if !on => l.field.prompt = None,
+                "BLANK" => match take(&mut i, &["LINE", "SCREEN"]) {
+                    Some("LINE") => l.blank = on.then_some(Blank::Line),
+                    Some(_) => l.blank = on.then_some(Blank::Screen),
+                    None => return Err(unsupported("BLANK without LINE or SCREEN")),
+                },
+                "ERASE" => match take(&mut i, &["EOL", "EOS"]) {
+                    Some("EOL") => l.erase = on.then_some(Erase::Line),
+                    Some(_) => l.erase = on.then_some(Erase::Screen),
+                    None => return Err(unsupported("ERASE without EOL or EOS")),
+                },
+                // As the clauses: PROMPT without a character is shown as a space, what is in
+                // the item is always shown first, and the others are only for numbers in the
+                // free format.
+                "PROMPT" | "UPDATE" | "RIGHT-JUSTIFY" | "JUSTIFY" | "JUST" | "TRAILING-SIGN" | "TRAILING" => {}
+                "PROTECT" | "GRID" | "LEFTLINE" | "OVERLINE" | "TAB" | "ECHO" => return Err(unsupported(w)),
+                _ => return Err(wrong(w)),
+            }
+        }
+        Ok(l)
+    }
+
     // -- statements ----------------------------------------------------------
 
     pub(crate) fn display_on_screen(&mut self, all: &[Showing]) -> Result1<()> {
@@ -275,8 +369,9 @@ impl Machine<'_> {
             // Where nothing is shown the next one starts there.
             let mut end = start;
             for (p, &at) in s.pieces.iter().zip(&places) {
-                end = self.show_piece(p, at, &mut screen)?.unwrap_or(end);
-                has_bell |= p.has_bell;
+                let look = self.controlled(p)?;
+                end = self.show_piece(p, &look, at, &mut screen)?.unwrap_or(end);
+                has_bell |= look.has_bell;
             }
             behind = end;
         }
@@ -285,18 +380,18 @@ impl Machine<'_> {
     }
 
     /// Gives where it ended, if it is something that has an end.
-    fn show_piece(&self, p: &Piece, at: usize, screen: &mut Screen) -> Result1<Option<usize>> {
+    fn show_piece(&self, p: &Piece, look: &Controlled, at: usize, screen: &mut Screen) -> Result1<Option<usize>> {
         // What is below the last line is left out.
         if at >= screen.size() {
             return Ok(None);
         }
-        let paint = self.paint(&p.colours, screen, matches!(p.spot, Spot::Grid { .. }))?;
-        match p.blank {
+        let paint = self.paint(&look.colours, screen, matches!(p.spot, Spot::Grid { .. }))?;
+        match look.blank {
             Some(Blank::Screen) => screen.clear_all(&paint),
             Some(Blank::Line) => screen.clear_line(at, &paint),
             None => {}
         }
-        match p.erase {
+        match look.erase {
             Some(Erase::Screen) => screen.clear_to_end(at, &paint),
             Some(Erase::Line) => screen.clear_to_end_of_line(at, &paint),
             None => {}
@@ -363,9 +458,11 @@ impl Machine<'_> {
             if at + range.len() > screen.size() {
                 return Err(Problem::Text(format!("{} has no room on the screen", input.place.name)));
             }
+            // As with the clauses, BELL, BLANK and ERASE do nothing here.
             has_bell |= p.has_bell;
-            let paint = self.paint(&p.colours, &screen, matches!(p.spot, Spot::Grid { .. }))?;
-            fields.push(Field::new(at, &input.place.kind, &self.memory[range], input.options, paint, form.comma_is_point));
+            let look = self.controlled(p)?;
+            let paint = self.paint(&look.colours, &screen, matches!(p.spot, Spot::Grid { .. }))?;
+            fields.push(Field::new(at, &input.place.kind, &self.memory[range], look.field, paint, form.comma_is_point));
             inputs.push(input);
         }
         let mut typing = Form::new(fields, self.on_screen.functions.clone(), screen.columns());

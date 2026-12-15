@@ -248,6 +248,7 @@ impl<'a> Translator<'a> {
             "acceptStatement" => self.accept(s)?,
             "callStatement" => return self.call_program(s),
             "cancelStatement" => self.cancel(s)?,
+            "gobackStatement" if upper(s) != "GOBACK" => return self.no("GOBACK with GIVING"),
             "gobackStatement" if self.is_called() => return Ok(self.go_back()),
             "stopStatement" if matches!(self.operations(s).first(), Some(Operation::Pause { .. })) => return self.no("STOP with a literal"),
             "stopStatement" | "gobackStatement" => {
@@ -964,6 +965,9 @@ impl<'a> Translator<'a> {
     }
 
     fn exit(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        if s.has_child("returningPhrase") {
+            return self.no("EXIT PROGRAM with GIVING");
+        }
         let what = upper(s);
         match what.as_str() {
             "EXIT PROGRAM" if self.is_called() => return Ok(self.go_back()),

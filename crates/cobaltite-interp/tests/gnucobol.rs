@@ -2230,3 +2230,13 @@ fn words_which_are_not_understood() {
         }
     }
 }
+
+/// As cobc 3.2 has them: all operators alike from left to right, AND and OR of
+/// truth, and results below zero.
+#[test]
+fn constant_expressions() {
+    let data = "78 K1 VALUE 1 + 2 * 3.\n78 K2 VALUE 6 AND 3.\n78 K3 VALUE 0 OR 0.\n78 K4 VALUE 2 - 5.\n78 K5 VALUE 1 + 2 AND 0.\n\
+                78 K6 VALUE 2 - 5 + 4.\n78 K7 VALUE LENGTH OF \"AB\" + 1.";
+    let text = source(data, "DISPLAY K1 ' ' K2 ' ' K3 ' ' K4 ' ' K5 ' ' K6 ' ' K7.");
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), "9 1 0 -3 0 1 3\n");
+}

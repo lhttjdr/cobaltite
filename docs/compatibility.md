@@ -232,6 +232,22 @@ program is refused, or ends with an error at the `CALL`.
 | `CALL ... RETURNING` | the item after `RETURNING` in the header of the other program, which needs the same description | the `RETURN-CODE` of the other program |
 | `RETURNING` in the header | in programs which are called and not nested | refused: cobc gives the item no storage, and using it crashes |
 
+For Micro Focus, from its Language Reference:
+
+- `BY VALUE` passes numeric literals, `ZERO` and `LENGTH OF` as `COMP-5` with a sign, of the 4 bytes of the
+  system area, without the decimal point. The parameter is a binary item of 4 bytes, of any usage and picture.
+- It passes binary items as `COMP-5`. The parameter has the same description but for its usage, which can be
+  `BINARY`, `COMP`, `COMP-4`, `COMP-5` or `COMP-X`, and the bytes are put in its order.
+- Other items and literals of up to 4 bytes are passed as they are, to a parameter with the same description.
+- Items in floating point, larger ones and parts of items are refused.
+- `GOBACK` and `EXIT PROGRAM` can have `GIVING` or `RETURNING` with an integer, or with an item of 4 bytes.
+  Its value goes to the system area, which is `RETURN-CODE` here; so the program's own `RETURN-CODE` gets it
+  as well. Without the phrase the system area gets `RETURN-CODE`.
+- `CALL ... GIVING` (or `RETURNING`, with or without `INTO`) needs an item of 4 bytes if the other program
+  has no `RETURNING` in its header, and gets the bytes of the system area. Otherwise it is as for IBM.
+- `GIVING ADDRESS OF` and `SIZE` are not supported. The Java translation refuses `GIVING` of `GOBACK` and
+  `EXIT PROGRAM`, and `CALL ... GIVING` of a program without `RETURNING`.
+
 With `RETURNING`, `RETURN-CODE` is not changed by the `CALL`. What the other program returns is `LOW-VALUES` until
 that sets it, as the manual of IBM leaves it undefined. Using a parameter which is `OMITTED` is an error; asking
 for it with `IF X OMITTED` is not supported, and neither are `SIZE` and `UNSIGNED` in a `CALL`.
@@ -539,8 +555,11 @@ These are refused, as it is not known what they do:
 
 - A position without a line, or without a column.
 - `SPACE` with `SIZE` in `DISPLAY`: whether it still clears the rest of the screen.
+- Text in the item of `CONTROL` which is none of its words (HRLHLHPDF509 only says it has to be some), and `NO`
+  before a colour.
 
-And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `CONTROL`; `OCCURS` and `GLOBAL` in the `SCREEN SECTION`;
+And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `PROTECT`, `GRID`, `LEFTLINE`, `OVERLINE`, `TAB` and
+`ECHO` in the item of `CONTROL`; `OCCURS` and `GLOBAL` in the `SCREEN SECTION`;
 `SECURE` with `USING` or `FROM`; a number with a sign, unless it is `SEPARATE`; options after a screen item in a
 statement; screens of the program around a nested one.
 
@@ -832,7 +851,7 @@ whose rest the next `READ` gets, and a control character without a NUL before it
 | `DISPLAY` | ✔ for Micro Focus not of `COMP-3` with a sign, `SIGN LEADING` which is not separate, nor `COMP-X` |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |
 | Parameters of the first program | ✔ as described by `--input`, also as `PARM` |
-| `BY VALUE` and `RETURNING` in `CALL` and in the header of the `PROCEDURE DIVISION`, `OMITTED` | ◐ see [below](#by-value-and-returning); not for Micro Focus |
+| `BY VALUE` and `RETURNING` in `CALL` and in the header of the `PROCEDURE DIVISION`, `OMITTED` | ◐ see [below](#by-value-and-returning) |
 | Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
 | Relative files | ✔ kept as GnuCOBOL does it |
