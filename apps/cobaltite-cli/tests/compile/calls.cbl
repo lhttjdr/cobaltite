@@ -1,0 +1,63 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CALLS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(3) VALUE 5.
+       01 B PIC X(6) VALUE "ABCDEF".
+       01 G.
+          05 G1 PIC 99 VALUE 1.
+          05 G2 PIC 99 VALUE 2.
+       PROCEDURE DIVISION.
+           CALL "SUB" USING A B.
+           DISPLAY "AFTER " A " " B " RC=" RETURN-CODE.
+           CALL "SUB" USING A G1.
+           DISPLAY "AFTER " A " " G.
+           CALL "INIT".
+           CALL "INIT".
+           CALL "OUTER".
+           CALL "MISSING" ON EXCEPTION DISPLAY "NO MISSING"
+           END-CALL.
+           GOBACK.
+       END PROGRAM CALLS.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SUB.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 COUNTER PIC 9 VALUE 0.
+       LINKAGE SECTION.
+       01 X PIC 9(3).
+       01 Y PIC X(2).
+       PROCEDURE DIVISION USING X Y.
+           ADD 1 TO COUNTER.
+           ADD 10 TO X.
+           MOVE "ZZ" TO Y.
+           DISPLAY "SUB " COUNTER " " X " " Y.
+           MOVE 7 TO RETURN-CODE.
+           EXIT PROGRAM.
+       END PROGRAM SUB.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INIT IS INITIAL.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 C PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           ADD 1 TO C.
+           DISPLAY "INIT " C.
+           GOBACK.
+       END PROGRAM INIT.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. OUTER.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHARED PIC X(4) VALUE "OUT " GLOBAL.
+       PROCEDURE DIVISION.
+           CALL "INNER".
+           DISPLAY "OUTER " SHARED.
+           GOBACK.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INNER.
+       PROCEDURE DIVISION.
+           MOVE "IN" TO SHARED.
+           GOBACK.
+       END PROGRAM INNER.
+       END PROGRAM OUTER.

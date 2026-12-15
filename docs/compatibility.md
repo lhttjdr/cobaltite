@@ -864,6 +864,27 @@ Two things are not defined in COBOL, and can differ from `cobaltite run`: what i
 an item without `VALUE`, and a `PERFORM` which is executed again before it has
 come back. A note tells of the second.
 
+## Compiling programs
+
+`cobaltite compile` makes a native program with LLVM ([native.md](native.md)), which does what
+`cobaltite run` does. A program with anything which is not supported yet is refused with its
+position.
+
+| | State |
+| --- | --- |
+| `MOVE`, `INITIALIZE`, arithmetic and `COMPUTE`, with `ROUNDED` and `ON SIZE ERROR` | ✔ by the rules of every dialect which `run` has |
+| `IF`, `EVALUATE`, `PERFORM` in all its forms, `GO TO`, `GO TO … DEPENDING ON`, `ALTER`, `EXIT`, `STOP RUN`, `GOBACK` | ✔ |
+| Tables, reference modification, edited items, `COMP`, `COMP-3`, `COMP-5`, `COMP-1`, `COMP-2` | ✔ not `OCCURS DEPENDING ON` |
+| `DISPLAY`, `ACCEPT` from the standard input | ✔ not `ACCEPT` of the date or the time, nor screens |
+| `CALL` of a literal, `LINKAGE SECTION`, nested programs, `GLOBAL`, `COMMON`, `INITIAL` | ✔ for the programs compiled together, `BY REFERENCE` and `OMITTED`; not `BY VALUE`, `RETURNING`, `CANCEL`, recursion, `LOCAL-STORAGE` |
+| `SEQUENTIAL` and `LINE SEQUENTIAL` files: `OPEN`, `CLOSE`, `READ`, `WRITE` with `ADVANCING` | ✔ not with declaratives, `LINAGE`, a length in an item, or in `INITIAL` programs |
+| Switches, `--input`, `--debugging`, arguments | ✘ |
+| `INSPECT`, `STRING`, `UNSTRING`, intrinsic functions | ✘ |
+| Indexed and relative files, `SORT`, `MERGE`, reports, the communication module | ✘ |
+| `EXEC SQL`, CICS, DL/I, XML, JSON, screens, pointers, object-oriented COBOL, `EXTERNAL` | ✘ |
+
+It has been tried only on Linux.
+
 ## What it was compared with
 
 | What | With | Result |

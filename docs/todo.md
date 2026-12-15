@@ -258,8 +258,21 @@ compares random programs; it does not make any with files yet.
 
 ## Compile programs
 
-The intermediate representation (`crates/cobaltite-ir`) was made so that a compiler
-can be put behind it, such as LLVM: the types, the precision of each result and
-the flow of control are explicit in it. `cobaltite-runtime` does not know the syntax
-tree, so compiled programs can use it. They have to do the same as
-`cobaltite-interp`. Nothing of this has been started.
+`cobaltite compile` makes native programs with LLVM, as [native.md](native.md) tells. It
+compiles what most programs of the NC module of the COBOL 85 test suite use; the rest is
+refused. Next, in this order:
+
+- What keeps the most programs of the test suite from being compiled: `messages.tsv` of
+  `COBALTITE_NIST_COMPILE=1` ranks it. The first ones are `INSPECT`, `STRING` and `UNSTRING`,
+  intrinsic functions, and `OCCURS DEPENDING ON`.
+- What `cobaltite run` gets from options: switches, `--debugging`, the arguments of the command
+  line, and descriptions of the input (`--input`).
+- Indexed and relative files, `SORT` and `MERGE`, declaratives, `LINAGE`, files whose name or
+  status is not at a fixed place, files in `INITIAL` programs.
+- `CALL` of a name in an item, `CANCEL`, `BY VALUE`, `RETURNING`, `RECURSIVE` and
+  `LOCAL-STORAGE`, `EXTERNAL` data, pointers.
+- Screens, `EXEC SQL`, CICS, DL/I, XML and JSON, object-oriented COBOL, the communication
+  module, reports.
+- Windows: the libraries which a program is linked with there are not tried yet.
+- Speed: numbers which fit in 64 bits could be computed inline, where that is provably the
+  same as the runtime does.

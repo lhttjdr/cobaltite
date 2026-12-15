@@ -1,0 +1,125 @@
+# Compiling programs: how it works
+
+`cobaltite compile` makes a native program of COBOL programs, with LLVM. What is supported is
+in [compatibility.md](compatibility.md#compiling-programs); what is still to do is in
+[todo.md](todo.md#compile-programs). This is for those who change `crates/cobaltite-llvm`
+and `crates/cobaltite-native`.
+
+## Use
+
+    cobaltite compile PROG.cbl SUB.cbl --dialect IBM -o prog
+    ./prog < input
+
+It takes the options of `cobaltite run` for reading the sources (`--dialect`, `--preprocess`,
+`-I`, `--project` and so on). The first program is the main one; programs which call each other
+have to be compiled together. The program does what `cobaltite run` does with the same
+sources: the same output, files, messages and exit code. What is not compiled yet is
+refused with the position of the statement, `not supported when compiling: …`, and nothing is
+written then.
+
+- `--clang <file>`: the clang to use, or else the one which `COBALTITE_CLANG` names, or else
+  the one on the `PATH`. clang compiles the LLVM IR and links the program.
+- `--native-lib <file>`: the runtime, `libcobaltite_native.a` (`cobaltite_native.lib` on
+  Windows). By default it is the one next to the `cobaltite` executable, which is where
+  `cargo build -p cobaltite-native` puts it.
+- `--emit-llvm`: only write the LLVM IR, to `<program>.ll`, and do not call clang.
+
+LLVM is not linked into cobaltite, and does not have to be built with it: any clang of LLVM
+17 or later will do, as the IR uses opaque pointers. The tests use the official build of LLVM
+20.1.8 for Linux. The program is linked with `-O2` and stripped. It has been tried only on
+Linux.
+
+## How it is made
+
+```
+sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cobaltite-llvm──▶ .ll ──clang──▶ program
+                                                                                            ▲
+                                                           libcobaltite_native.a ───────────┘
+```
+
+`cobaltite-llvm` gets the same programs as the interpreter, from `cobaltite_ir::lower()`, and
+writes LLVM IR as text. What the generated code does itself:
+
+- **Data.** Each program has its memory as a global array, `@m<n>`, with the initial values
+  of the intermediate representation. An `INITIAL` program, and those in it, also have a
+  constant copy, `@first<n>`, which they are made anew from after they came back.
+- **Flow of control.** Each program is an LLVM function, `@p<n>`, whose basic blocks are those
+  of the intermediate representation, `b<id>`. `IF`, `EVALUATE`, `GO TO`, `GO TO … DEPENDING
+  ON` and `ALTER` are branches and switches. `PERFORM` keeps its stack in the runtime
+  (`cbl_perform`, `cbl_return`), as the interpreter does, so that a `PERFORM` which overlaps
+  another one ends where the interpreter would end it; the jump back is a switch over the
+  blocks which a `PERFORM` can return to.
+- **CALL.** A `CALL` of a literal is resolved when compiling, with the same function as the
+  interpreter's (`cobaltite_ir::programs::find_program`). The arguments are an array of
+  pointers and an array of lengths: how many bytes the program may use from there. The
+  RETURN-CODE of the program which was called becomes that of the caller. A program which is
+  called before it came back ends the run, as with the interpreter.
+- **Places.** An item is its program's array at an offset. Subscripts go through
+  `cbl_occurrence`, which checks them, and reference modification through `cbl_part`. A
+  parameter which the program was not called with, or which is too short, ends the run with
+  the message of the interpreter.
+- **The end.** `main` calls `cbl_start`, then the first program, and `cbl_stop` with its
+  RETURN-CODE.
+
+Everything else is a call of the runtime: numbers, `MOVE`, comparisons, `DISPLAY`, `ACCEPT`
+and files. Nothing is done inline which could do something else than the interpreter.
+
+## The runtime
+
+`cobaltite-native` is a static library which exports `extern "C"` functions, `cbl_*`. They do
+what the interpreter does by calling the same Rust functions: those of `cobaltite-runtime`
+(`statements.rs` has those which were moved out of the interpreter for this), and of
+`cobaltite-ir` for decisions which depend on the rules (`arithmetic.rs`: with which kind of
+numbers to compute). A change of how a statement behaves is thus made once.
+
+What the runtime has to know, and the program does not, is in the **metadata**: the
+descriptions of items (`Kind`), the rules of each program, constants, texts, positions and
+files. `cobaltite-llvm` writes it with postcard into a global array, and `cbl_start` reads it;
+the code refers to its parts by index. The format is `cobaltite_native::Meta`, with a version
+which the runtime checks, as a program and its runtime have to be of the same version of
+cobaltite.
+
+### The ABI
+
+All functions take the context which `cbl_start` gives back, `ctx`, unless they are about
+`PERFORM`. Booleans are `i1 zeroext`; `u32` is `i32`, `u64` is `i64`. Numbers are handles,
+`i32`, into an arena of the context, which `cbl_at` empties at each statement; the kind of
+number, `ty`, is 0 for 40 digits, 1 exact, 2 floating point and 3 decimal, as
+`cobaltite_ir::arithmetic::Numbers` decides for each computation.
+
+| Function | What it does |
+| --- | --- |
+| `cbl_start(meta, len) -> ctx` | Reads the metadata, and opens the standard input and output. |
+| `cbl_at(ctx, position)` | The statement which is executed now, for messages. |
+| `cbl_fail(ctx, text)` | Ends the run with a message, exit code 3. |
+| `cbl_stop(ctx, kind, ptr, len)` | Closes files and ends with the RETURN-CODE at `ptr`. |
+| `cbl_n_literal`, `cbl_n_item`, `cbl_n_binary`, `cbl_n_negate`, `cbl_n_decimal` | Numbers. |
+| `cbl_arithmetic`, `cbl_computed`, `cbl_store`, `cbl_compute_start`, `cbl_compute_end` | Arithmetic statements, with `ON SIZE ERROR`. |
+| `cbl_limited_division`, `cbl_whole_quotient`, `cbl_remainder`, `cbl_puts_remainder` | `DIVIDE … REMAINDER`. |
+| `cbl_outcome`, `cbl_succeed` | Whether the last statement failed, for `ON SIZE ERROR`, `AT END` and the like. |
+| `cbl_occurrence`, `cbl_part`, `cbl_beyond_parameter`, `cbl_missing_parameter` | Places. |
+| `cbl_order`, `cbl_order_floating`, `cbl_compare`, `cbl_class`, `cbl_target` | Conditions, and `GO TO … DEPENDING ON`. |
+| `cbl_move_from`, `cbl_move_to` | `MOVE` of an item or a constant, to one or more items. |
+| `cbl_display_item`, `cbl_display_constant`, `cbl_display_end` | `DISPLAY`. |
+| `cbl_accept` | `ACCEPT` of a line, or of records of 80 characters. |
+| `cbl_open`, `cbl_close`, `cbl_read`, `cbl_write` | Sequential files. The program gives the name, the FILE STATUS and the record area with each, in `Areas`. |
+| `cbl_performs`, `cbl_performs_end`, `cbl_perform`, `cbl_return` | The stack of `PERFORM` of a call of a program. |
+
+The signatures are in `DECLARATIONS` of `crates/cobaltite-llvm/src/emit.rs` and in
+`crates/cobaltite-native/src/lib.rs`. The ABI is that of this version of cobaltite only: there
+is no promise that programs which an older one compiled work with a newer runtime.
+
+## Tests
+
+- `apps/cobaltite-cli/tests/compile.rs` compiles the programs in `tests/compile`, executes
+  them, and checks that their output, messages, exit code and files are those of
+  `cobaltite run`. It also checks that what is not supported is reported.
+- `COBALTITE_NIST_COMPILE=1` makes `tests/nist.rs` compile the programs of the COBOL 85 test
+  suite instead of executing them with `cobaltite run`. Those which are compiled have to give
+  the rows of the tables of `cobaltite run`; `target/tmp/nist-compiled/<dialect>/messages.tsv`
+  tells what keeps the others from being compiled, by how many programs it keeps.
+
+      COBALTITE_CLANG=…/clang COBALTITE_NIST_COMPILE=1 COBALTITE_NIST=NC \
+          cargo test --release -p cobaltite-cli --test nist -- --nocapture
+
+Both build the runtime first, and are skipped when there is no clang.

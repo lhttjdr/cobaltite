@@ -1,0 +1,100 @@
+//! `cobaltite compile`: makes a native program, with LLVM. docs/native.md tells how.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode};
+
+use crate::run::{lowered, report_assumed};
+use crate::terminal::complain;
+use crate::Options;
+
+/// The name of the runtime which each program is linked with.
+const NATIVE_LIB: &str = if cfg!(windows) { "cobaltite_native.lib" } else { "libcobaltite_native.a" };
+
+pub fn cmd_compile(o: &Options) -> ExitCode {
+    compile(o).unwrap_or_else(|code| code)
+}
+
+fn compile(o: &Options) -> Result<ExitCode, ExitCode> {
+    let wrong = |e: String| {
+        eprintln!("{e}");
+        ExitCode::from(2)
+    };
+    let Some(output) = &o.output else { return Err(wrong("compile needs -o <program>, the file to write.".into())) };
+    if !o.inputs.is_empty() || o.switches.is_some() || !o.arguments.is_empty() || o.mcs.is_some() || o.debugging {
+        return Err(wrong("--input, --switches, --mcs, --debugging and arguments are for run; a compiled program gets them when it is executed.".into()));
+    }
+    let all = lowered(o)?;
+    report_assumed(&all);
+    let sources: Vec<String> = (0..all.programs.len()).map(|i| all.file(i)).collect();
+    let ll = match cobaltite_llvm::compile(&all.programs, &sources) {
+        Ok(ll) => ll,
+        Err(errors) => {
+            for e in errors {
+                complain(&format!("{}:{}:{}: {}", all.file_of(&e.position, ""), e.position.line, e.position.column, e.text));
+            }
+            return Err(ExitCode::from(1));
+        }
+    };
+    let ll_file = output.with_extension("ll");
+    if o.emit_llvm {
+        return write(&ll_file, &ll).map(|()| ExitCode::SUCCESS);
+    }
+    let clang = clang(o).map_err(wrong)?;
+    let native = native_lib(o).map_err(wrong)?;
+    write(&ll_file, &ll)?;
+    let mut command = Command::new(&clang);
+    command.arg("-O2").arg("-Wno-override-module").arg(&ll_file).arg(&native).arg("-o").arg(output);
+    if cfg!(windows) {
+        command.args(["-lws2_32", "-luserenv", "-lntdll", "-lbcrypt", "-ladvapi32", "-lkernel32"]);
+    } else {
+        command.args(["-s", "-lpthread", "-ldl", "-lm", "-lgcc_s", "-lc"]);
+    }
+    let status = command.status();
+    let _ = std::fs::remove_file(&ll_file);
+    match status {
+        Ok(s) if s.success() => Ok(ExitCode::SUCCESS),
+        Ok(s) => {
+            complain(&format!("{} failed ({s}).", clang.display()));
+            Err(ExitCode::from(3))
+        }
+        Err(e) => {
+            complain(&format!("{}: {e}", clang.display()));
+            Err(ExitCode::from(3))
+        }
+    }
+}
+
+fn write(file: &Path, text: &str) -> Result<(), ExitCode> {
+    std::fs::write(file, text).map_err(|e| {
+        complain(&format!("{}: {e}", file.display()));
+        ExitCode::from(3)
+    })
+}
+
+/// clang as --clang or COBALTITE_CLANG tell, or else the one on the PATH.
+fn clang(o: &Options) -> Result<PathBuf, String> {
+    if let Some(c) = o.clang.clone().or_else(|| std::env::var_os("COBALTITE_CLANG").map(PathBuf::from)) {
+        return Ok(c);
+    }
+    let name = if cfg!(windows) { "clang.exe" } else { "clang" };
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path).map(|d| d.join(name)).find(|p| p.is_file()).ok_or_else(|| {
+        "clang was not found. compile needs clang of LLVM to make the native program: put it on the PATH, or tell where it is with --clang or COBALTITE_CLANG.".to_string()
+    })
+}
+
+/// The runtime as --native-lib tells, or else the one next to cobaltite.
+fn native_lib(o: &Options) -> Result<PathBuf, String> {
+    let lib = match &o.native_lib {
+        Some(l) => l.clone(),
+        None => {
+            let exe = std::env::current_exe().map_err(|e| format!("Where cobaltite is cannot be told: {e}"))?;
+            exe.parent().unwrap_or(Path::new(".")).join(NATIVE_LIB)
+        }
+    };
+    if lib.is_file() {
+        Ok(lib)
+    } else {
+        Err(format!("{} was not found. It is the runtime of compiled programs, which is built with cobaltite (cargo build -p cobaltite-native); tell where it is with --native-lib.", lib.display()))
+    }
+}

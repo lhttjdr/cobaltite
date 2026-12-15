@@ -1,0 +1,17 @@
+[package]
+name = "cobaltite-native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The runtime of COBOL programs which cobaltite compiled to native code"
+
+[lib]
+# The static library is linked into each compiled program; the Rust library gives
+# `cobaltite-llvm` the description of what it embeds.
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+cobaltite-rules = { path = "../cobaltite-rules" }
+cobaltite-runtime = { path = "../cobaltite-runtime" }
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+serde = { version = "1", features = ["derive"] }

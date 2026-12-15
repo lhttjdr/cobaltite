@@ -58,6 +58,10 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   `CALL`, by the rules of IBM or GnuCOBOL;
   [what is supported](docs/compatibility.md#translating-to-java).
   Notes tell where the program can lose digits.
+- Compiles programs to native programs with LLVM (`cobaltite compile`), which do what
+  `cobaltite run` does. This has begun: calculations, conditions, loops, paragraphs, `CALL` and
+  sequential files, the rest is refused; [what is supported](docs/compatibility.md#compiling-programs)
+  and [how it works](docs/native.md).
 
 - Built-in copybooks for CICS, Db2, Pro\*COBOL, HiRDB, IBM MQ, OpenTP1,
   Dialog System of Micro Focus and Language Environment, for when the vendor's are not at hand. Those of a project
@@ -356,6 +360,7 @@ The programs are in [apps](apps), and the libraries they are made of in
 | `cobaltite-project` | Projects: `cobaltite.toml`, and the index of their programs |
 | `cobaltite-ir`, `cobaltite-interp`, `cobaltite-runtime` | Executing programs: intermediate representation, interpreter, arithmetic and `MOVE` |
 | `cobaltite-java` | Translating programs to Java |
+| `cobaltite-llvm`, `cobaltite-native` | Compiling programs with LLVM, and the runtime of compiled programs |
 | `cobaltite-stage` | Runs the grammar tests (`.stage` files) |
 | `cobaltite-api`, `cobaltite-backend` | What the desktop application and the language server talk to |
 | `cobaltite-cli` | The `cobaltite` command |

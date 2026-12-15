@@ -1,0 +1,13 @@
+[package]
+name = "cobaltite-llvm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Compiles the intermediate representation of COBOL programs to LLVM IR, for native programs"
+
+[dependencies]
+cobaltite-ir = { path = "../cobaltite-ir" }
+cobaltite-native = { path = "../cobaltite-native" }
+cobaltite-rules = { path = "../cobaltite-rules" }
+cobaltite-runtime = { path = "../cobaltite-runtime" }
+postcard = { version = "1", default-features = false, features = ["use-std"] }

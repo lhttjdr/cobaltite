@@ -1,6 +1,7 @@
 //! `cobaltite`: parse COBOL to XML, query parse trees with XPath, and gather
 //! parse statistics. See `cobaltite help`.
 
+mod compile;
 mod detect;
 mod java;
 mod mcs;
@@ -78,6 +79,13 @@ Commands:
                                    nothing is executed then. Gives the
                                    RETURN-CODE.
   ir <source>...                   Print the operations which run executes.
+  compile <source>... -o <program>
+                                   Compile programs to a native program, with
+                                   clang of LLVM, which is found as --clang or
+                                   COBALTITE_CLANG tell, or on the PATH. It
+                                   does what run does, with less: whatever is
+                                   not supported yet is reported, and nothing
+                                   is written then. See docs/native.md.
   mcs --config <file.toml>         Exchange messages between programs which run at
                                    the same time. mcs send and mcs receive are
                                    terminals for it; mcs help tells more.
@@ -113,7 +121,7 @@ Commands:
                                    it is from.
   help                             Show this text.
 
-Options for run, ir, sql and java:
+Options for run, ir, sql, java and compile:
   --project <folder>               Read the sources as the cobaltite.toml in the
                                    folder says, also where it has other settings
                                    for some of the files. Without one, settings
@@ -188,6 +196,12 @@ Options for query:
                                    (Jaxen), quirks included. Default is
                                    standard XPath 1.0.
   --count                          Only print the number of matches per file.
+
+Options for compile:
+  --clang <file>                   The clang to use.
+  --native-lib <file>              The runtime of compiled programs, which is
+                                   by default next to cobaltite.
+  --emit-llvm                      Only write the LLVM IR, to <program>.ll.
 
 Options for run and sql:
   --input <file.toml>              A description of what the program gets: ACCEPT,
@@ -273,6 +287,10 @@ struct Options {
     all: bool,
     /// The folder of the project whose settings are for the sources.
     project: Option<PathBuf>,
+    /// For compile: clang, the runtime, and whether only the LLVM IR is written.
+    clang: Option<PathBuf>,
+    native_lib: Option<PathBuf>,
+    emit_llvm: bool,
     args: Vec<String>,
 }
 
@@ -312,6 +330,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         debugging: false,
         all: false,
         project: None,
+        clang: None,
+        native_lib: None,
+        emit_llvm: false,
         words: Default::default(),
         args: Vec::new(),
     };
@@ -426,6 +447,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--started-by-terminal" => o.started = Some(cobaltite_mcs::Started::Terminal(value(&mut i, a)?)),
             "--debugging" => o.debugging = true,
             "--all" => o.all = true,
+            "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),
+            "--native-lib" => o.native_lib = Some(PathBuf::from(value(&mut i, a)?)),
+            "--emit-llvm" => o.emit_llvm = true,
             "--project" => o.project = Some(PathBuf::from(value(&mut i, a)?)),
             "--rules" => rules.extend(value(&mut i, a)?.split(',').map(|r| r.trim().to_string())),
             "--strict" => o.strict = true,
@@ -556,8 +580,8 @@ fn start() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql" | "java") {
-        eprintln!("--project is only for run, ir, sql and java.");
+    if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql" | "java" | "compile") {
+        eprintln!("--project is only for run, ir, sql, java and compile.");
         return ExitCode::from(2);
     }
     match command.as_str() {
@@ -575,6 +599,7 @@ fn start() -> ExitCode {
         "ir" => run::cmd_ir(&o),
         "sql" => sql::cmd_sql(&o),
         "java" => java::cmd_java(&o),
+        "compile" => compile::cmd_compile(&o),
         "probe" => probe::cmd_probe(&o),
         "rules" => cmd_rules(&o),
         _ => {

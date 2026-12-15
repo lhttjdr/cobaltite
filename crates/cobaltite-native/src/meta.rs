@@ -1,0 +1,60 @@
+//! What a compiled program has besides its code: the descriptions of its items, its rules and
+//! its constants. `cobaltite-llvm` writes it into the program with postcard, and the runtime
+//! reads it when the program starts. Code refers to its parts by their index.
+
+use cobaltite_rules::RunRules;
+use cobaltite_runtime::files::{FileRules, Organization};
+use cobaltite_runtime::{Decimal, Figurative, Kind};
+use serde::{Deserialize, Serialize};
+
+/// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
+/// were compiled before cannot go with.
+pub const VERSION: u32 = 1;
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Meta {
+    pub version: u32,
+    pub kinds: Vec<Kind>,
+    pub programs: Vec<ProgramMeta>,
+    pub constants: Vec<Constant>,
+    /// Names of items and programs, and texts of errors which the code knows when it is compiled.
+    pub texts: Vec<String>,
+    /// The files which positions are in, as the interpreter shows them. With `true` the name is
+    /// shown without the current folder, if it is in there.
+    pub places: Vec<(String, bool)>,
+    /// The place, line and column of each operation.
+    pub positions: Vec<(u32, i32, i32)>,
+    pub files: Vec<FileMeta>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ProgramMeta {
+    pub name: String,
+    pub rules: RunRules,
+    /// DECIMAL-POINT IS COMMA.
+    pub comma_is_point: bool,
+}
+
+/// A literal or figurative constant.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum Constant {
+    Text(Vec<u8>),
+    National(Vec<u8>),
+    /// With the digits it is written with.
+    Number(Decimal, u32),
+    Figurative(Figurative),
+}
+
+/// A file of a program, as the interpreter's connector has it.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FileMeta {
+    pub name: String,
+    pub organization: Organization,
+    /// The length of the longest record.
+    pub record: usize,
+    pub smallest: usize,
+    pub is_optional: bool,
+    pub rules: FileRules,
+    /// The rules of its program, see [`RunRules::closed_files_have_modes`].
+    pub closed_files_have_modes: bool,
+}

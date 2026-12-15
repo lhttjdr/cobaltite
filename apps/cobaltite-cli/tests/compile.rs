@@ -1,0 +1,88 @@
+//! Compiles the programs in `tests/compile` with `cobaltite compile`, and checks that each does
+//! what `cobaltite run` does with it: the same output, messages, exit code and files.
+//! `<name>.in` is the standard input of `<name>.cbl`, and `<name>.args` has more options, such as the dialect.
+//! Needs clang, as `tests/native` tells; without it the tests are skipped.
+
+mod native;
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/compile");
+
+fn cobaltite() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+}
+
+fn input(name: &str) -> Stdio {
+    fs::File::open(Path::new(PROGRAMS).join(format!("{name}.in"))).map_or_else(|_| Stdio::null(), Stdio::from)
+}
+
+fn args(name: &str) -> Vec<String> {
+    let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.args"))).unwrap_or_default();
+    text.split_whitespace().map(String::from).collect()
+}
+
+fn shown(o: &Output) -> String {
+    format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+}
+
+/// The files in a folder, with what they have.
+fn files(folder: &Path) -> Vec<(std::ffi::OsString, Vec<u8>)> {
+    let mut all: Vec<_> = fs::read_dir(folder).unwrap().flatten().map(|e| (e.file_name(), fs::read(e.path()).unwrap())).collect();
+    all.sort();
+    all
+}
+
+#[test]
+fn compiled_programs_do_what_run_does() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("compile-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let mut names: Vec<String> = fs::read_dir(PROGRAMS).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
+    names.sort();
+    let mut wrong = Vec::new();
+    for name in &names {
+        let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
+        let folders = ["run", "compiled"].map(|f| work.join(name).join(f));
+        folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+        let ran = cobaltite().arg("run").args(args(name)).arg(&source).current_dir(&folders[0]).stdin(input(name)).output().unwrap();
+        let program = work.join(name).join("program");
+        let compiled = cobaltite().arg("compile").args(options).args(args(name)).arg(&source).arg("-o").arg(&program).output().unwrap();
+        if !compiled.status.success() {
+            wrong.push(format!("{name}: not compiled\n{}", shown(&compiled)));
+            continue;
+        }
+        let executed = Command::new(&program).current_dir(&folders[1]).stdin(input(name)).output().unwrap();
+        // Messages tell the file as it was given.
+        let (ran, executed) = (shown(&ran), shown(&executed));
+        if ran != executed {
+            wrong.push(format!("{name}: run\n{ran}\ncompiled\n{executed}"));
+        } else if files(&folders[0]) != files(&folders[1]) {
+            wrong.push(format!("{name}: the files which it wrote differ, in {}", work.join(name).display()));
+        }
+    }
+    assert!(wrong.is_empty(), "{} of {} programs differ:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
+}
+
+#[test]
+fn what_is_not_supported_is_reported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("refused.cbl");
+    fs::write(&source, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. REFUSED.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 X PIC X(5) VALUE \"ABCDE\".\n       01 N PIC 99.\n       PROCEDURE DIVISION.\n           INSPECT X TALLYING N FOR ALL \"B\".\n           STOP RUN.\n").unwrap();
+    let program = work.join("refused");
+    let o = cobaltite().arg("compile").args(options).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    assert!(errors.contains("refused.cbl:8:12: not supported when compiling: INSPECT"), "{errors}");
+    assert!(!program.exists());
+}

@@ -38,6 +38,16 @@ impl Lowered {
         format!("{}:{}:{}", place(&self.sources[program], p), p.line, p.column)
     }
 
+    /// The file of a program, as positions in it are shown.
+    pub fn file(&self, program: usize) -> String {
+        self.sources[program].display().to_string()
+    }
+
+    /// The file which a position is in, of a program in `file`.
+    pub fn file_of(&self, p: &Position, file: &str) -> String {
+        p.file.as_deref().map_or_else(|| file.to_string(), from_here)
+    }
+
     /// Why one did not come to its end.
     pub fn explained(&self, failure: &Failure) -> String {
         match failure {

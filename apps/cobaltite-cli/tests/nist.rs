@@ -36,6 +36,14 @@
 //!
 //! OBNC1M needs an operator, who lets it go on after each message of STOP with a literal, and
 //! ends it when a message asks for that. [`Operator`] does this.
+//!
+//! With `COBALTITE_NIST_COMPILE=1` each program is compiled with `cobaltite compile` instead, and
+//! the native program is executed; see docs/native.md. Its row has to be that of the table, or
+//! else it was refused. Those which need `--input`, `--debugging` or the operator are refused, as
+//! compiled programs do not have them yet. The work is in `target/tmp/nist-compiled/<dialect>`;
+//! `messages.tsv` there tells what keeps how many programs from being compiled.
+
+mod native;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
@@ -336,7 +344,7 @@ impl Suite {
     fn execute(&self, program: &str, folder: &Path) -> Result {
         let file = |name: &str, extension: &str| folder.join(format!("{name}.{extension}"));
         let source = |name: &str| self.sources.join(format!("{name}.CBL"));
-        let mut operator = (program == WITH_OPERATOR).then(Operator::default);
+        let operator = (program == WITH_OPERATOR).then(Operator::default);
         let input = match operator {
             Some(_) => Stdio::piped(),
             None => File::open(self.sources.join(format!("{program}.DAT"))).map_or_else(|_| Stdio::null(), Stdio::from),
@@ -348,8 +356,47 @@ impl Suite {
                 fs::copy(entry.path(), folder.join(entry.file_name())).unwrap();
             }
         }
-        let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
         let is_described = described.exists();
+        let is_debugging = program.starts_with("DB") && program != "DB102A" && !is_described;
+        if is_compiled() {
+            let why = match () {
+                _ if is_described => Some("not compiled: it needs a description of its input"),
+                _ if is_debugging => Some("not compiled: it needs --debugging"),
+                _ if operator.is_some() => Some("not compiled: it needs an operator"),
+                _ => None,
+            };
+            let options = native::options().expect("compiles");
+            let executable = file(program, "bin");
+            let compiled = match why {
+                Some(why) => Err(format!("{why}\n")),
+                None => {
+                    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+                        .arg("compile")
+                        .args(options)
+                        .args(["--dialect", if self.dialect == "ISO1985" { "ISO:1985" } else { self.dialect }, "--preprocess", "-I"])
+                        .arg(&self.sources)
+                        .arg(source(program))
+                        .args(self.called[program].iter().map(|p| source(p)))
+                        .arg("-o")
+                        .arg(&executable)
+                        .output()
+                        .unwrap();
+                    if o.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&o.stderr).into_owned()) }
+                }
+            };
+            if let Err(errors) = compiled {
+                return Result { row: format!("{program}\trefused\t0\t0\t0\t0"), errors, failures: Vec::new() };
+            }
+            let mut child = Command::new(&executable)
+                .current_dir(folder)
+                .stdin(input)
+                .stdout(File::create(file(program, "out")).unwrap())
+                .stderr(File::create(file(program, "err")).unwrap())
+                .spawn()
+                .unwrap();
+            return self.finish(program, folder, &mut child, None);
+        }
+        let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
         match is_described {
             true => command.arg("run").arg("--input").arg(described),
             // The first switch of the suite has to be on, and the second one off.
@@ -361,13 +408,19 @@ impl Suite {
             .arg(source(program))
             .args(self.called[program].iter().map(|p| source(p)))
             // DB102A is the one for when this is switched off. A description has it itself.
-            .args((program.starts_with("DB") && program != "DB102A" && !is_described).then_some("--debugging"))
+            .args(is_debugging.then_some("--debugging"))
             .current_dir(folder)
             .stdin(input)
             .stdout(File::create(file(program, "out")).unwrap())
             .stderr(File::create(file(program, "err")).unwrap())
             .spawn()
             .unwrap();
+        self.finish(program, folder, &mut child, operator)
+    }
+
+    /// Waits for it to end, and reads its report.
+    fn finish(&self, program: &str, folder: &Path, child: &mut Child, mut operator: Option<Operator>) -> Result {
+        let file = |name: &str, extension: &str| folder.join(format!("{name}.{extension}"));
         let start = Instant::now();
         let mut was_killed = false;
         let status = loop {
@@ -382,7 +435,7 @@ impl Suite {
             }
             if let Some(operator) = &mut operator {
                 let messages = fs::read(file(program, "out")).unwrap();
-                if operator.looks(&String::from_utf8_lossy(&messages), &mut child) {
+                if operator.looks(&String::from_utf8_lossy(&messages), child) {
                     child.kill().unwrap();
                     was_killed = true;
                     break Some(child.wait().unwrap());
@@ -502,8 +555,18 @@ fn print_totals(dialect: &str, rows: &BTreeMap<String, String>) {
     }
 }
 
+/// Whether the programs are compiled, rather than executed by `cobaltite run`.
+fn is_compiled() -> bool {
+    std::env::var("COBALTITE_NIST_COMPILE").is_ok_and(|v| v == "1")
+}
+
 fn check(dialect: &'static str) {
-    let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join("nist").join(dialect);
+    if is_compiled() {
+        if let Err(why) = native::options() {
+            return eprintln!("Skipped: {why}.");
+        }
+    }
+    let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join(if is_compiled() { "nist-compiled" } else { "nist" }).join(dialect);
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).unwrap();
     let suite = Suite::extract(&work, dialect);
@@ -527,8 +590,14 @@ fn check(dialect: &'static str) {
                 let Some(chain) = next.lock().unwrap().next() else { break };
                 let folder = work.join(&chain[0]);
                 fs::create_dir(&folder).unwrap();
+                let mut is_refused = false;
                 for program in *chain {
-                    let Result { row, errors, failures } = suite.execute(program, &folder);
+                    // It needs the files of those before it.
+                    let Result { row, errors, failures } = match is_refused {
+                        true => Result { row: format!("{program}\trefused\t0\t0\t0\t0"), errors: "not compiled: the program before it was not\n".into(), failures: Vec::new() },
+                        false => suite.execute(program, &folder),
+                    };
+                    is_refused = is_compiled() && row.split('\t').nth(1) == Some("refused");
                     let mut results = results.lock().unwrap();
                     results.0.insert(program.clone(), row);
                     results.1.insert(program.clone(), errors);
@@ -546,6 +615,13 @@ fn check(dialect: &'static str) {
     let (rows, errors, failures): (BTreeMap<String, String>, _, BTreeSet<_>) = results.into_inner().unwrap();
     fs::write(work.join("messages.tsv"), summary(&errors)).unwrap();
     print_totals(dialect, &rows);
+    let mut rows = rows;
+    if is_compiled() {
+        // Those which were compiled have to do what they do with run.
+        rows.retain(|_, row| row.split('\t').nth(1) != Some("refused"));
+        println!("{dialect}: {} programs compiled; messages.tsv in {} tells why the others were not", rows.len(), work.display());
+        assert!(std::env::var("COBALTITE_NIST_UPDATE").is_err(), "the tables are those of run");
+    }
 
     let mut known = known_failures(dialect);
     if let Some((program, test)) = known.iter().find(|(p, _)| !suite.chains.iter().flatten().any(|x| x == p)) {

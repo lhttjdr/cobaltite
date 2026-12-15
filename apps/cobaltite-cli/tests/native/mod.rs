@@ -1,0 +1,33 @@
+//! What tests need to compile programs: clang, and the runtime which they are linked with.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::OnceLock;
+
+/// The options of `cobaltite compile` for clang and the runtime, or why programs cannot be
+/// compiled here. clang is that of COBALTITE_CLANG, or the one on the PATH. The runtime is built
+/// first, as `cargo test` does not build static libraries.
+pub fn options() -> Result<&'static [String], &'static str> {
+    static OPTIONS: OnceLock<Result<Vec<String>, String>> = OnceLock::new();
+    let options = OPTIONS.get_or_init(|| {
+        let clang = std::env::var_os("COBALTITE_CLANG").map(PathBuf::from).or_else(|| {
+            let path = std::env::var_os("PATH")?;
+            std::env::split_paths(&path).map(|d| d.join(if cfg!(windows) { "clang.exe" } else { "clang" })).find(|p| p.is_file())
+        });
+        let Some(clang) = clang else { return Err("no clang: set COBALTITE_CLANG, or put clang on the PATH".into()) };
+        let exe = Path::new(env!("CARGO_BIN_EXE_cobaltite"));
+        let profile = exe.parent().unwrap();
+        let mut build = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()));
+        build.args(["build", "-p", "cobaltite-native", "--target-dir"]).arg(profile.parent().unwrap());
+        if !cfg!(debug_assertions) {
+            build.arg("--release");
+        }
+        let built = build.status().map_err(|e| format!("cargo: {e}"))?;
+        if !built.success() {
+            return Err("cargo could not build cobaltite-native".into());
+        }
+        let lib = profile.join(if cfg!(windows) { "cobaltite_native.lib" } else { "libcobaltite_native.a" });
+        Ok(vec!["--clang".into(), clang.display().to_string(), "--native-lib".into(), lib.display().to_string()])
+    });
+    options.as_deref().map_err(String::as_str)
+}
