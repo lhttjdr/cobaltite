@@ -699,7 +699,7 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
 
 | | Change what programs do |
 | --- | --- |
-| IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `TRUNC`, `VLR`, `ZWB` |
+| IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
 | Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `IBMCOMP`, `INTDATE`, `NSYMBOL`, `ODOSLIDE`, `QUOTE`, `RECMODE`, `TRUNC`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
@@ -715,7 +715,14 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
 - `TRUNC(OPT)` is as `TRUNC(STD)`, but marked as `open`: the result is only certain if numbers fit their pictures.
 - `ARITH(EXTEND)` computes with 31 digits. Floating point, and powers which are not exact, are refused with it. So is
   `COMBINED-DATETIME` with `INTDATE(LILIAN)`.
-- `cobaltite java` refuses `ARITH(EXTEND)` and `DISPSIGN(SEP)`.
+- `cobaltite java` refuses `ARITH(EXTEND)` and `DISPSIGN(SEP)`, and reference modification with `SSRANGE(ZLEN)`.
+- With `SSRANGE(ZLEN)` reference modification can have the length 0 when the program is executed ("SSRANGE" in
+  the Programming Guide of 6.4). Its start still has to be within the item. Such a part is an item of no characters,
+  which statements treat by their rules for items of any size: `MOVE` from it fills the target with spaces, or with
+  zeros if that is a number, `MOVE` to it changes nothing, a comparison takes it as spaces, and `DISPLAY`, `STRING`
+  and `INSPECT` find nothing in it. A literal 0 as the length is wrong anyway, as the Language Reference wants a
+  positive length. Otherwise the length has to be at least 1, and the program ends with an error if it is not.
+  `ABD` and `MSG` only tell what happens when a check fails, which is an error here either way.
 - With `NODYNAM`, the default of IBM, `CALL` with a literal makes the program a part of the one which calls it, and
   `CANCEL` does nothing to it. A program which is called so and also dynamically, by `CALL` with an item or with
   `DYNAM`, would be there twice, and is refused when that happens. `SET` to the address of a program finds it in the
@@ -745,10 +752,23 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
   than the area cannot be opened here (39), so that they are never cut; the manuals do not tell more about that. Sequential
   files of records of one length, without the length in front of each, still give 04 only for a last record which is
   not complete.
-- Refused are `SSRANGE(ZLEN)`, as the Language Reference wants the length of a reference modification to be at least 1,
-  and does not tell what a statement does with one of length 0; `NUMCHECK` with `BIN` and `ABD`, as only sending items
-  are checked, which are not told apart from others here; and floating point with `ARITH(EXTEND)`, which is computed in
-  hexadecimal floating point of 128 bits, of which the manuals do not tell how it rounds.
+- Refused is `NUMCHECK` with `ABD` where it is for binary items: with `BIN`, without any type of data, or with more
+  than one type and neither `BIN` nor `NOBIN`, for which "NUMCHECK" in the Programming Guide of 6.4 does not tell. A binary
+  item, but no `COMP-5`, whose number has more digits than its picture would end the program where it is used as a
+  sending item. The manuals do not tell which uses those are: the Language Reference of 6.4 only says that the standard
+  of 2002 defined the terms. Not told is whether a binary item is checked as a subscript, in reference modification, as
+  the object of `OCCURS DEPENDING ON`, as an argument of `CALL` ("Restriction" there names only `ZON` and `PAC` for
+  `BY REFERENCE`), or in `PERFORM … TIMES` and `VARYING`, `SET`, `SEARCH` and `GO TO … DEPENDING ON`. Checking in
+  some of these where the mainframe does not, or the other way round, would end a program where it goes on, or the
+  other way round. `NUMCHECK` with `MSG`, and with `ABD` for zoned and packed numbers only, has no effect: an invalid
+  number is an error here in any case.
+- Refused is floating point with `ARITH(EXTEND)`, which is computed in hexadecimal floating point of 128 bits
+  ("Intermediate results and arithmetic precision" and "Floating-point data and intermediate results" in the
+  Programming Guide of 6.4). For that the manuals do not tell: how many hexadecimal digits the result of each operation has,
+  and how it is rounded to them; how many digits a fixed-point item gets from such a number ("Conversions and precision" has 9
+  for `COMP-1` and 18 for `COMP-2`, nothing for extended precision); and the results of the functions in floating
+  point, such as `SQRT` and `LOG`, in extended precision. With `ARITH(COMPAT)` the results of operations are taken
+  as the nearest number there is, as above; the functions in extended precision would need more than that.
 
 Found out with cobc 3.2: it takes any name after `$SET` and `>>SET`, and those which it does not know, such as
 `TRUNC`, `APOST` and `IBMCOMP`, have no effect. It ignores `CBL`, `PROCESS` and `>>PROPAGATE`, with a warning. We do the same.
@@ -896,9 +916,9 @@ is refused with the name of the rule, such as `run.data-without-value = "spaces"
 | `ALTER`, `CLOSE` with more than the name of the file, declaratives, `USE FOR DEBUGGING`, switches, `CLASS`, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA`, `LINAGE`, reports, `RECORD CONTAINS` with another length than the records have, the communication module | ✘ |
 | `JSON` and `XML` statements | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ `INSPECT` not with numbers which have a sign; for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE` |
-| `ABS`, `BYTE-LENGTH`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DAY-OF-INTEGER`, `FACTORIAL`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SUM`, `TRIM`, `UPPER-CASE` | ◐ `ORD` only of a single character, and no part of `TRIM` |
+| `ABS`, `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `CHAR`, `CONCATENATE`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DATE-TO-YYYYMMDD`, `DAY-OF-INTEGER`, `DAY-TO-YYYYDDD`, `FACTORIAL`, `FRACTION-PART`, `HEX-OF`, `HEX-TO-CHAR`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SECONDS-PAST-MIDNIGHT`, `SIGN`, `SUBSTITUTE`, `SUBSTITUTE-CASE`, `SUM`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TRIM`, `UPPER-CASE`, `YEAR-TO-YYYY` | ◐ `ORD` only of a single character, no part of `TRIM` and `SUBSTITUTE`, and not with national characters or the subscript `ALL` for those of characters |
 | `ACOS`, `ANNUITY`, `ASIN`, `ATAN`, `COS`, `EXP`, `EXP10`, `LOG`, `LOG10`, `MEAN`, `MEDIAN`, `MIDRANGE`, `PI`, `PRESENT-VALUE`, `SIN`, `SQRT`, `STANDARD-DEVIATION`, `TAN`, `VARIANCE`, `RANDOM`, `NUMVAL-F` | ◐ only for IBM and GnuCOBOL |
-| The subscript `ALL` | ◐ in `SUM`, `MAX`, `MIN`, `RANGE`, `ORD-MAX` and `ORD-MIN`, for IBM only with items in fixed point and literals besides; for GnuCOBOL also in `MEAN`, `MEDIAN`, `MIDRANGE`, `VARIANCE`, `STANDARD-DEVIATION` and `PRESENT-VALUE` |
+| The subscript `ALL` | ✔ in `SUM`, `MAX`, `MIN`, `RANGE`, `ORD-MAX`, `ORD-MIN`, `MEAN`, `MEDIAN`, `MIDRANGE`, `VARIANCE` and `STANDARD-DEVIATION`, and for GnuCOBOL also in `PRESENT-VALUE`, for IBM also in floating point and with arguments which are computed |
 | `DISPLAY` of a function which gives a number | ◐ for GnuCOBOL, also with the subscript `ALL`; not of `MEDIAN` of `RANDOM` |
 | Other intrinsic functions | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole | ◐ only if the item has no sign |
@@ -921,19 +941,19 @@ position.
 | Tables, `OCCURS DEPENDING ON`, reference modification, edited items, `COMP`, `COMP-3`, `COMP-5`, `COMP-1`, `COMP-2` | ✔ |
 | `DISPLAY`, `ACCEPT` from the standard input, of the date, the day and the time | ✔ not screens |
 | `INSPECT`, `STRING`, `UNSTRING`, `CLASS`, `PROGRAM COLLATING SEQUENCE` | ✔ |
-| Intrinsic functions | ✔ not `MODULE-CALLER-ID`, `EXCEPTION-STATUS`, `EXCEPTION-FILE`, nor `DISPLAY` of an argument which a function picks, for `GC` |
+| Intrinsic functions | ✔ not `EXCEPTION-STATUS` nor `EXCEPTION-FILE` |
 | Switches | ✔ with `compile --switches` |
-| `CALL` of a literal or of a name in an alphanumeric item, `CANCEL`, `LINKAGE SECTION`, nested programs, `GLOBAL`, `COMMON`, `INITIAL` | ✔ for the programs compiled together, `BY REFERENCE`, `BY CONTENT`, `BY VALUE`, `OMITTED` and `RETURNING`, `RECURSIVE` and `LOCAL-STORAGE`; not a pointer to a program |
-| Sequential, line sequential, relative and indexed files: `OPEN`, `CLOSE`, `READ` (next, previous, by a key), `WRITE` with `ADVANCING`, `REWRITE`, `DELETE`, `START`, `UNLOCK` | ✔ also `LINAGE`, records whose length is in an item, declaratives, also `USE GLOBAL` ones of a program around the one of the file, `EXTERNAL` files, and a FILE STATUS in the `LINKAGE SECTION`; not in `INITIAL` programs, nor a FILE STATUS, record area or key which is not at a fixed place otherwise |
+| `CALL` of a literal or of a name in an alphanumeric item, `CANCEL`, `LINKAGE SECTION`, nested programs, `GLOBAL`, `COMMON`, `INITIAL` | ✔ for the programs compiled together, and those which a description of the input tells about, `BY REFERENCE`, `BY CONTENT`, `BY VALUE`, `OMITTED` and `RETURNING`, `RECURSIVE` and `LOCAL-STORAGE`; not a pointer to a program |
+| Sequential, line sequential, relative and indexed files: `OPEN`, `CLOSE`, `READ` (next, previous, by a key), `WRITE` with `ADVANCING`, `REWRITE`, `DELETE`, `START`, `UNLOCK` | ✔ also `LINAGE`, records whose length is in an item, declaratives, also `USE GLOBAL` ones of a program around the one of the file, `EXTERNAL` files, files in `INITIAL` programs, and a name, FILE STATUS, RELATIVE KEY or length of records in the `LINKAGE SECTION`; not one which is subscripted, reference-modified or moved by `OCCURS DEPENDING ON`, nor such a record area |
 | `EXTERNAL` data | ✔ |
 | Independent segments, which `ALTER` starts anew where the dialect says so | ✔ |
 | Arguments, the command line and the environment (`ACCEPT … FROM ARGUMENT-VALUE`, `ENVIRONMENT` and the like, `SET ENVIRONMENT`) | ✔ the program gets its arguments when it is executed |
 | `USE FOR DEBUGGING` | ✔ switched on by `COBALTITE_DEBUGGING=1` when the program is executed, as `run --debugging` does |
 | `STOP` with a literal | ✔ not screens |
-| `--input` (a description of the input), `--mcs` | ✘ |
+| `--input` (a description of the input), `--mcs` | ✔ as `COBALTITE_INPUT` and `COBALTITE_MCS` when the program is executed; not `keys`, `sql`, `cics` and `ims` |
 | `SORT` and `MERGE` with `USING`, `GIVING`, `INPUT PROCEDURE`, `OUTPUT PROCEDURE`, `RELEASE`, `RETURN`, `SORT-RETURN`; `SORT` of a table | ✔ |
 | The report writer | ✔ |
-| The communication module | ✘ |
+| The communication module | ✔ with the messages of a description of the input, or the system of `COBALTITE_MCS` |
 | `EXEC SQL`, CICS, DL/I, XML, JSON, screens, pointers, object-oriented COBOL | ✘ |
 
 It has been tried only on Linux. Of the COBOL 85 test suite, all 392 programs are compiled by

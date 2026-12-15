@@ -39,16 +39,52 @@ impl Translator<'_> {
             (TextFunction::ModuleDate | TextFunction::ModuleTime | TextFunction::ModuleFormatted, _) => {
                 return self.no("a function for when the program was compiled");
             }
-            (TextFunction::Character, _) => return self.no("FUNCTION CHAR"),
-            (TextFunction::Concatenate, _) => return self.no("FUNCTION CONCATENATE"),
-            (TextFunction::Substitute { .. }, _) => return self.no("FUNCTION SUBSTITUTE"),
-            (TextFunction::Hexadecimal, _) => return self.no("FUNCTION HEX-OF"),
-            (TextFunction::Bits, _) => return self.no("FUNCTION BIT-OF"),
-            (TextFunction::OfHexadecimal, _) => return self.no("FUNCTION HEX-TO-CHAR"),
-            (TextFunction::OfBits, _) => return self.no("FUNCTION BIT-TO-CHAR"),
+            (TextFunction::Character, _) => {
+                let n = self.number(&call.numbers[0])?;
+                let full = format!("Cobol.character({})", n.big());
+                return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size: 1, is_constant: false, varies: false });
+            }
+            (TextFunction::Concatenate | TextFunction::Substitute { .. }, _) if call.is_national => {
+                return self.no("FUNCTION CONCATENATE or SUBSTITUTE of national characters");
+            }
+            (TextFunction::Concatenate, all) => {
+                let texts = self.all_texts(all)?;
+                let full = format!("String.join(\"\", {})", texts.iter().map(|t| t.full.as_str()).collect::<Vec<_>>().join(", "));
+                let (size, varies) = (texts.iter().map(|t| t.size).sum(), texts.iter().any(|t| t.varies));
+                return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies });
+            }
+            (TextFunction::Substitute { any_case }, all) => {
+                let texts = self.all_texts(all)?;
+                // Each character becomes at most the longest of the new ones.
+                let longest = texts.iter().skip(2).step_by(2).map(|t| t.size).max().unwrap_or(0).max(1);
+                let size = texts[0].size.saturating_mul(longest);
+                let fulls: Vec<&str> = texts.iter().map(|t| t.full.as_str()).collect();
+                let full = format!("Cobol.substitute({any_case}, {})", fulls.join(", "));
+                return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies: true });
+            }
+            (TextFunction::Hexadecimal | TextFunction::Bits | TextFunction::OfHexadecimal | TextFunction::OfBits, _) if call.is_national => {
+                return self.no("a function for hexadecimal digits or bits of national characters");
+            }
+            (TextFunction::Hexadecimal | TextFunction::Bits | TextFunction::OfHexadecimal | TextFunction::OfBits, all) => {
+                let text = self.all_texts(all)?.remove(0);
+                let (full, size) = match call.function {
+                    TextFunction::Hexadecimal => (format!("Cobol.hexadecimal({})", text.full), text.size * 2),
+                    TextFunction::Bits => (format!("Cobol.bits({})", text.full), text.size * 8),
+                    TextFunction::OfHexadecimal => (format!("Cobol.ofDigits({}, 2)", text.full), text.size / 2),
+                    _ => (format!("Cobol.ofDigits({}, 8)", text.full), text.size / 8),
+                };
+                return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies: text.varies });
+            }
             (TextFunction::Formatted(_), _) => return self.no("a function which formats a date or a time"),
-            (TextFunction::Maximum, _) => return self.no("FUNCTION MAX of characters"),
-            (TextFunction::Minimum, _) => return self.no("FUNCTION MIN of characters"),
+            (TextFunction::Maximum | TextFunction::Minimum, _) if call.is_national => return self.no("FUNCTION MAX or MIN of national characters"),
+            (TextFunction::Maximum | TextFunction::Minimum, all) => {
+                let texts = self.all_texts(all)?;
+                let size = texts.iter().map(|t| t.size).max().unwrap_or(0);
+                let varies = texts.iter().any(|t| t.varies || t.size != size);
+                let fulls: Vec<&str> = texts.iter().map(|t| t.full.as_str()).collect();
+                let full = format!("Cobol.extremeText({}, {})", call.function == TextFunction::Maximum, fulls.join(", "));
+                return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies });
+            }
             (TextFunction::ShownNumber | TextFunction::ShownArgument | TextFunction::ShownAbsolute, _) => return self.shown_number(call),
             (TextFunction::AsStored, _) => return self.no("comparing a signed number with characters with NOZWB"),
             (_, [Given::One(argument)]) => argument,
@@ -94,11 +130,26 @@ impl Translator<'_> {
             TextFunction::Trim { .. } => (of("trimStart", &text.code), of("trimStart", &text.full), true),
         };
         let text = Text { code, full, size: text.size, is_constant: false, varies };
+        self.with_part(call, text)
+    }
+
+    /// With its reference modification, if it has one.
+    fn with_part(&mut self, call: &TextCall, text: Text) -> Result<Text> {
         match &call.part {
             None => Ok(text),
             Some(_) if text.varies => self.no("a part of what a function gives, if its length is not known"),
             Some(part) => self.part_of(part, &text.code, text.size),
         }
+    }
+
+    /// The characters of each argument.
+    fn all_texts(&mut self, arguments: &[Given<Operand>]) -> Result<Vec<Text>> {
+        let mut texts = Vec::new();
+        for a in arguments {
+            let Given::One(a) = a else { return self.no("the subscript ALL in a function of characters") };
+            texts.push(self.characters(a, 1)?);
+        }
+        Ok(texts)
     }
 
     /// How DISPLAY shows what a function of numbers gives, by the rules of GnuCOBOL, as the interpreter does.
@@ -234,11 +285,20 @@ impl Translator<'_> {
                 return Ok(number);
             }
         }
+        if let Some(number) = self.of_integers(call)? {
+            return Ok(number);
+        }
         if let Some(name) = not_translated(call.function) {
             return self.no(&format!("FUNCTION {name}"));
         }
+        if !call.texts.is_empty() && call.texts_are_national() {
+            return self.no("FUNCTION ORD-MAX or ORD-MIN of national characters");
+        }
         if !call.texts.is_empty() {
-            return self.no("FUNCTION ORD-MAX or ORD-MIN of characters");
+            let texts = self.all_texts(&call.texts)?;
+            let fulls: Vec<&str> = texts.iter().map(|t| t.full.as_str()).collect();
+            let code = format!("Cobol.placeOfText({}, {})", call.function == NumberFunction::PlaceOfMaximum, fulls.join(", "));
+            return Ok(Num::new(code, PRIMARY, Type::Int, texts.len() as u128, 0, false));
         }
         if let Some(every) = self.every_argument(&call.numbers)? {
             return self.of_every(call, every);
@@ -321,6 +381,49 @@ impl Translator<'_> {
 }
 
 impl Translator<'_> {
+    /// SIGN, FRACTION-PART, SECONDS-PAST-MIDNIGHT and those of dates which take integers, as
+    /// `cobaltite_runtime::calls::number_function` computes them. Nothing for others.
+    fn of_integers(&mut self, call: &NumberCall) -> Result<Option<Num>> {
+        let function = call.function;
+        if !matches!(
+            function,
+            NumberFunction::Sign | NumberFunction::FractionPart | NumberFunction::Seconds | NumberFunction::DateError | NumberFunction::DayError | NumberFunction::FullYear { .. }
+        ) {
+            return Ok(None);
+        }
+        let mut all = Vec::new();
+        for n in &call.numbers {
+            let Given::One(e) = n else { return self.no("the subscript ALL") };
+            all.push(self.number(e)?);
+        }
+        let int = |code: String, max: u128, negative: bool| Some(Num::new(code, PRIMARY, Type::Int, max, 0, negative));
+        let bigs = || all.iter().map(Num::big).collect::<Vec<_>>().join(", ");
+        Ok(match function {
+            // GnuCOBOL gives whole seconds.
+            NumberFunction::Seconds if self.ir.rules.is_limited() => {
+                Some(Num::new("Cobol.secondsPastMidnight()".into(), PRIMARY, Type::Big, 86_399_99, 2, false))
+            }
+            NumberFunction::Seconds => int("Cobol.secondsPastMidnight().intValue()".into(), 86_399, false),
+            NumberFunction::Sign => {
+                let code = match all[0].kind {
+                    Type::Big => format!("{}.signum()", all[0].big()),
+                    Type::Long => format!("Long.signum({})", all[0].code),
+                    Type::Int => format!("Integer.signum({})", all[0].code),
+                };
+                int(code, 1, true)
+            }
+            NumberFunction::FractionPart => {
+                let first = &all[0];
+                let max = first.max.min(power(first.scale) - 1);
+                Some(Num::new(format!("Cobol.fractionPart({})", first.big()), PRIMARY, Type::Big, max, first.scale, first.can_be_negative))
+            }
+            NumberFunction::DateError => int(format!("Cobol.dateError({})", bigs()), 3, false),
+            NumberFunction::DayError => int(format!("Cobol.dayError({})", bigs()), 2, false),
+            NumberFunction::FullYear { rest } => int(format!("Cobol.fullYear({rest}, {})", bigs()), 9999 * rest as u128 + rest as u128 - 1, false),
+            _ => unreachable!("is one of those above"),
+        })
+    }
+
     /// All occurrences of an item with the subscript ALL, as a `Stream<BigDecimal>` of the values
     /// which COBOL computes with, in the order of COBOL: the last table goes on first. With the number
     /// of one of them, and how many there can be.
@@ -342,6 +445,19 @@ impl Translator<'_> {
         };
         let (code, count) = self.each(every, &at, value)?;
         Ok((code, one, count))
+    }
+
+    /// The same as a `Stream<HexFloat>`, for a function which IBM computes in floating point. With
+    /// how many there can be.
+    pub(crate) fn every_hexadecimal(&mut self, every: &Every) -> Result<(String, u128)> {
+        let p = &every.place;
+        let at: Vec<String> = every.tables.iter().map(|_| self.method.names.add("i")).collect();
+        let path = self.every_path(every, &at)?;
+        let value = match floating_of(p) {
+            Some(_) => path,
+            None => format!("HexFloat.of({path})"),
+        };
+        self.each(every, &at, value)
     }
 
     /// A `Stream` of what `code` gives for each occurrence, where `at` has the index of each table
@@ -401,20 +517,24 @@ impl Translator<'_> {
         if !numbers.iter().any(|n| matches!(n, Given::Every(_))) {
             return Ok(None);
         }
-        let is_exact = self.ir.rules.is_exact();
+        let (is_exact, is_limited) = (self.ir.rules.is_exact(), self.ir.rules.is_limited());
         let (mut parts, mut all, mut count) = (Vec::new(), Vec::new(), 0u128);
         for n in numbers {
             match n {
-                // Others compute it with the digits of each step.
-                Given::One(e) if !is_exact && !is_given(e) => {
-                    return self.no("the subscript ALL with an argument which is computed, except by the rules of GnuCOBOL");
+                // Others compute it with the digits of each step, which is not translated.
+                Given::One(e) if !is_exact && !is_limited && !is_given(e) => {
+                    return self.no("the subscript ALL with an argument which is computed, except by the rules of GnuCOBOL and IBM");
                 }
+                // For IBM a function with one in floating point is computed in floating point.
                 Given::Every(every) if !is_exact && floating_of(&every.place).is_some() => {
                     return self.no(format!("the subscript ALL for {}, which is in floating point, except by the rules of GnuCOBOL", every.place.name));
                 }
                 Given::One(e) => {
                     let number = self.number(e)?;
-                    parts.push(format!("java.util.stream.Stream.of({})", self.exact(e)?));
+                    // By the rules of IBM each argument is computed as it would be anywhere else, as the
+                    // interpreter does, with the digits of each step.
+                    let value = if is_exact { self.exact(e)? } else { number.big() };
+                    parts.push(format!("java.util.stream.Stream.of({value})"));
                     all.push(number);
                     count = count.saturating_add(1);
                 }
@@ -579,8 +699,11 @@ pub(crate) fn has_function_to_call_once(e: &Expression) -> bool {
         | NumberFunction::IntegerOfDate
         | NumberFunction::DateOfInteger
         | NumberFunction::IntegerOfDay
-        | NumberFunction::DayOfInteger => true,
-        NumberFunction::Random => true,
+        | NumberFunction::DayOfInteger
+        | NumberFunction::FullYear { .. }
+        | NumberFunction::DateError
+        | NumberFunction::DayError => true,
+        NumberFunction::Random | NumberFunction::Seconds => true,
         other => is_approximated(other),
     };
     has_function(e, &is_it)

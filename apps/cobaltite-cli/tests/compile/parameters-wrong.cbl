@@ -1,0 +1,10 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. WRONG.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 LK-REQUEST.
+          05 LK-KEY PIC 9(5).
+          05 LK-NOTE PIC X(6).
+       PROCEDURE DIVISION USING LK-REQUEST.
+           DISPLAY LK-KEY.
+           STOP RUN.

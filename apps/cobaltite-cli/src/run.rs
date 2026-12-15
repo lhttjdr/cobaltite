@@ -221,13 +221,7 @@ pub fn report_unused(d: &Described) {
 
 /// `ORDERS/EAST`: a queue and its sub-queues.
 pub fn names(text: &str) -> Result<Names, String> {
-    let mut out = Names::default();
-    let all: Vec<&str> = text.split('/').collect();
-    if all.len() > out.len() || all.iter().any(|n| n.is_empty() || n.len() > 12) {
-        return Err(format!("{text} must have 1 to 4 names of 1 to 12 characters, with / between them"));
-    }
-    out.iter_mut().zip(all).for_each(|(to, n)| *to = n.to_string());
-    Ok(out)
+    cobaltite_mcs::queue_names(text)
 }
 
 /// The message control system which a description has.

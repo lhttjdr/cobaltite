@@ -1,0 +1,250 @@
+//! What a description puts into the items of programs: the parameters of the first program,
+//! and what programs which are not there set. The interpreter and compiled programs both do it
+//! with these functions, each with its own memory.
+
+use std::ops::Range;
+
+use cobaltite_runtime::calls::written;
+use cobaltite_runtime::statements::Wrong;
+use cobaltite_runtime::{move_to, national, Figurative, Kind, Source};
+
+use crate::{Call, Description, Does, ItemName, Parameter, Rest, Value};
+
+/// An item which a description can name, as `cobaltite_ir::Datum` has it.
+#[derive(Clone, Copy, Debug)]
+pub struct Item<'a> {
+    /// Upper case, as are `groups`, the innermost first.
+    pub name: &'a str,
+    pub groups: &'a [String],
+    /// Where it is in its area, of the first occurrence.
+    pub address: usize,
+    pub size: usize,
+    pub kind: &'a Kind,
+    /// The tables it is in, from the outermost: the bytes of an occurrence, and how many there
+    /// are.
+    pub tables: &'a [(usize, u64)],
+    pub is_group: bool,
+    /// It redefines something, or a group around it does.
+    pub redefines: bool,
+    /// The parameter which it is in, if it is in one.
+    pub parameter: Option<usize>,
+}
+
+fn wrong<T>(text: impl std::fmt::Display) -> Result<T, Wrong> {
+    Err(Wrong::Text(format!("in the description of the input, {text}")))
+}
+
+/// Which item `name` stands for: one of the items of a program, or else of those around it.
+/// `programs` has the items of each, from the program outwards. `area` gives where the area of
+/// an item starts, for an item of the program so many further out. Gives how many further out
+/// it is, which of its items it is, and where it is.
+pub fn find(
+    programs: &[Vec<Item>],
+    program: &str,
+    name: &ItemName,
+    area: &mut dyn FnMut(usize, usize) -> Result<usize, Wrong>,
+) -> Result<(usize, usize, Range<usize>), Wrong> {
+    for (inside, items) in programs.iter().enumerate() {
+        let is_it = |d: &Item| {
+            let mut around = d.groups.iter();
+            d.name == name.name && name.groups.iter().all(|g| around.any(|x| x == g))
+        };
+        let mut found = items.iter().enumerate().filter(|(_, d)| is_it(d));
+        let Some((i, d)) = found.next() else { continue };
+        if found.next().is_some() {
+            return wrong(format_args!("{} can be several items: name a group with OF", name.text));
+        }
+        if d.tables.len() != name.subscripts.len() {
+            return wrong(format_args!("{} needs {} subscripts, not {}", name.text, d.tables.len(), name.subscripts.len()));
+        }
+        let mut start = area(inside, i)? + d.address;
+        for (&(stride, max), &n) in d.tables.iter().zip(&name.subscripts) {
+            if n < 1 || n > max {
+                return wrong(format_args!("a subscript of {} has to be from 1 to {max}", name.text));
+            }
+            start += (n as usize - 1) * stride;
+        }
+        return Ok((inside, i, start..start + d.size));
+    }
+    wrong(format_args!("{} is not an item of {program}, or one which is not supported", name.text))
+}
+
+/// Puts a value into an item, which is `target`. It has to fit as it is.
+pub fn give(name: &str, kind: &Kind, target: &mut [u8], value: &Value) -> Result<(), Wrong> {
+    let size = target.len();
+    match (value, kind) {
+        (Value::Bytes(b), _) if b.len() == size => target.copy_from_slice(b),
+        (Value::Bytes(b), _) => return wrong(format_args!("{name} has {size} bytes, not {}", b.len())),
+        (_, Kind::Pointer(_)) => return wrong(format_args!("{name} is a pointer, and cannot get a value")),
+        (Value::Text(_), Kind::Number(_) | Kind::Floating(_)) => return wrong(format_args!("{name} needs a number, not a text")),
+        (Value::Text(t), k) if t.len() > size && !k.is_national() => {
+            return wrong(format_args!("{t:?} is too long for {name}, which has {size} bytes"));
+        }
+        (Value::Text(t), k) if k.is_national() => {
+            let t = national(t.as_bytes())?;
+            if t.len() > size {
+                return wrong(format_args!("{value:?} is too long for {name}, which has {} characters", size / 2));
+            }
+            let kind = if *k == Kind::RightNational { k } else { &Kind::National };
+            move_to(kind, target, Source::National(&t))?;
+        }
+        (Value::Text(t), Kind::RightText) => move_to(kind, target, Source::Text(t.as_bytes()))?,
+        // That of an edited item is given as it is.
+        (Value::Text(t), _) => move_to(&Kind::Text, target, Source::Text(t.as_bytes()))?,
+        (Value::Number(n), Kind::Number(k)) => {
+            if !k.put(target, *n, false, true) || k.get(target)?.compare(*n).is_ne() {
+                return wrong(format_args!("{} does not fit into {name}", written(*n)));
+            }
+        }
+        (Value::Number(n), Kind::Floating(_)) => move_to(kind, target, Source::Literal(*n, 1))?,
+        (Value::Number(_), _) => return wrong(format_args!("{name} needs a text, not a number")),
+    }
+    Ok(())
+}
+
+// -- the first program ---------------------------------------------------------
+
+/// Checks that what a description gives the first program, `program` with the parameters
+/// `names`, goes with it. With `parm` gives the one parameter: the length of the text in two
+/// bytes, and then the text. `by_value` tells whether a parameter is BY VALUE.
+pub fn given(d: &Description, program: &str, names: &[String], by_value: &dyn Fn(usize) -> bool) -> Result<Option<Vec<u8>>, String> {
+    if let Some(parm) = &d.parm {
+        if names.len() != 1 {
+            return Err(format!("there is a `parm` in the description of the input, but {program} has {} parameters, not one", names.len()));
+        }
+        if by_value(0) {
+            return Err(format!("there is a `parm` in the description of the input, but {program} has {} BY VALUE", names[0]));
+        }
+        let mut bytes = (parm.len() as u16).to_be_bytes().to_vec();
+        bytes.extend(parm.as_bytes());
+        return Ok(Some(bytes));
+    }
+    let given = d.parameters.iter().map(|p| &p.name);
+    if !given.clone().zip(names).all(|(a, b)| a.eq_ignore_ascii_case(b)) || given.len() > names.len() {
+        let all = if names.is_empty() { "none".to_string() } else { names.join(", ") };
+        return Err(format!("the parameters in the description of the input are not those of {program} in their order: {all}"));
+    }
+    Ok(None)
+}
+
+/// Which of the items is the record of parameter `number`, which the description gives.
+pub fn parameter_record(items: &[Item], number: usize, p: &Parameter) -> Result<usize, String> {
+    let is_it = |d: &Item| d.parameter == Some(number) && d.groups.is_empty() && !d.redefines;
+    items.iter().position(is_it).ok_or_else(|| format!("not supported: a value for the parameter {}", p.name))
+}
+
+/// Fills parameter `number` of the first program, `bytes`, which were low values, as the
+/// description tells in `p`. `items` are those of the program, `record` the one of the
+/// parameter; `area` gives where the area of an item which is named starts, as for [`find`],
+/// with the parameter at 0.
+pub fn fill_parameter(
+    number: usize,
+    p: &Parameter,
+    record: usize,
+    items: &[Item],
+    program: &str,
+    bytes: &mut [u8],
+    area: &mut dyn FnMut(usize, usize) -> Result<usize, Wrong>,
+) -> Result<(), Wrong> {
+    let record = &items[record];
+    if let Some(value) = &p.value {
+        return give(&p.name, record.kind, bytes, value);
+    }
+    if matches!(p.rest, Some(Rest::Spaces | Rest::Initialized)) {
+        bytes.fill(b' ');
+    }
+    if p.rest == Some(Rest::Initialized) {
+        let is_number = |k: &Kind| matches!(k, Kind::Number(_) | Kind::Floating(_)) || k.numeric_editing().is_some();
+        for d in items.iter().filter(|d| d.parameter == Some(number) && !d.is_group && !d.redefines && is_number(d.kind)) {
+            let mut places = vec![d.address];
+            for &(stride, max) in d.tables {
+                places = places.iter().flat_map(|a| (0..max as usize).map(move |n| a + n * stride)).collect();
+            }
+            for a in places {
+                move_to(d.kind, &mut bytes[a..a + d.size], Source::Figurative(&Figurative::Zero))?;
+            }
+        }
+    }
+    let mut is_told = vec![p.rest.is_some(); record.size];
+    let programs = [items.to_vec()];
+    for (name, value) in &p.values {
+        let (_, i, range) = find(&programs, program, name, area)?;
+        let d = &items[i];
+        if d.parameter != Some(number) || range.end > bytes.len() {
+            return Err(Wrong::Text(format!("in the description of the input, {} is not in the parameter {}", name.text, p.name)));
+        }
+        is_told[range.clone()].fill(true);
+        give(&name.text, d.kind, &mut bytes[range], value)?;
+    }
+    if let Some(i) = is_told.iter().position(|t| !t) {
+        let text = format!("the description of the input does not tell what is in {} from byte {} on: it needs more values, or `rest`", p.name, i + 1);
+        return Err(Wrong::Text(text));
+    }
+    Ok(())
+}
+
+// -- programs which are not there ------------------------------------------------
+
+/// How a CALL takes what the program gives back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Returning<'a> {
+    /// It has no RETURNING, and RETURN-CODE is set.
+    None,
+    /// RETURNING without an item.
+    Nothing,
+    /// RETURNING with this item.
+    Item(&'a str),
+}
+
+/// The calls which a description tells, and how often each happened.
+#[derive(Clone, Debug, Default)]
+pub struct Calls {
+    made: Vec<usize>,
+}
+
+impl Calls {
+    pub fn new(d: &Description) -> Calls {
+        Calls { made: vec![0; d.calls.len()] }
+    }
+
+    /// What the description tells about this call of program `name`. `has_case`: whether the
+    /// names of programs have upper and lower case.
+    pub fn next<'a>(&mut self, d: &'a Description, name: &str, has_case: bool) -> Result<&'a Call, String> {
+        let is_it = |p: &str| if has_case { p == name } else { p.eq_ignore_ascii_case(name) };
+        let all = || d.calls.iter().enumerate().filter(|(_, c)| is_it(&c.program));
+        let Some((i, call)) = all().find(|(i, c)| c.repeats || self.made[*i] == 0) else {
+            return Err(match all().count() {
+                0 => format!("there is no program {name:?}, and nothing about it in the description of the input"),
+                n => format!("the description of the input tells what {name:?} does {n} times, but this is another call"),
+            });
+        };
+        self.made[i] += 1;
+        Ok(call)
+    }
+
+    /// The calls which did not happen, as they are reported.
+    pub fn unused<'a>(&'a self, d: &'a Description) -> impl Iterator<Item = String> + 'a {
+        d.calls.iter().zip(&self.made).filter(|(_, n)| **n == 0).map(|(c, _)| format!("the call of {} in line {}", c.program, c.line))
+    }
+}
+
+/// Checks that what a call of program `name` does, as the description tells it, goes with the
+/// CALL, which takes what it gives back as `returning` tells.
+pub fn check_returning(name: &str, does: &Does, returning: Returning) -> Result<(), String> {
+    let Does::Returns { return_code, returns, .. } = does else { return Ok(()) };
+    match (returning, returns, return_code) {
+        (Returning::Item(to), None, _) => Err(format!("the description of the input does not tell what {name} returns into {to}: it needs `returning`")),
+        (Returning::None | Returning::Nothing, Some(_), _) => {
+            Err(format!("the description of the input tells what {name} returns, but the CALL does not take that"))
+        }
+        (Returning::Nothing | Returning::Item(_), _, Some(_)) => {
+            Err(format!("the description of the input has a `return-code` for {name}, but with RETURNING the CALL does not set RETURN-CODE"))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Why program `name` cannot set an item which the description names.
+pub fn cannot_set(name: &str, item: &ItemName) -> String {
+    format!("{name} cannot set {}, as it is not called with that BY REFERENCE", item.text)
+}

@@ -62,6 +62,11 @@ pub struct Settings {
     /// when it does by the records of the program ("VLR" in the Programming Guide of 6.4).
     /// `None` for others.
     pub checks_varying: Option<bool>,
+    /// SSRANGE(ZLEN) of IBM: reference modification can have the length 0 when the program
+    /// is executed. Otherwise the length has to be at least 1, as the Language Reference wants
+    /// ("SSRANGE" in the Programming Guide of 6.4, "Reference modification" in the Language
+    /// Reference of 6.4).
+    pub allows_empty_parts: bool,
 }
 
 /// The compilers whose options are known here.
@@ -97,6 +102,7 @@ enum Effect {
     RemoveSigns(bool),
     ControlByte(bool),
     CheckVarying(bool),
+    EmptyParts(bool),
     Currency(Option<char>),
     DbcsForN(bool),
 
@@ -157,6 +163,7 @@ impl Settings {
             removes_signs: true,
             has_control_byte: false,
             checks_varying,
+            allows_empty_parts: false,
         }
     }
 
@@ -229,6 +236,7 @@ impl Settings {
             Effect::RemoveSigns(removes) => self.removes_signs = removes,
             Effect::ControlByte(has) => self.has_control_byte = has,
             Effect::CheckVarying(checks) => self.checks_varying = Some(checks),
+            Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
             Effect::Currency(sign) => self.currency = sign,
             Effect::DbcsForN(is_dbcs) => self.n_is_dbcs = Some(is_dbcs),
 
@@ -406,7 +414,6 @@ const IBM_WITHOUT_EFFECT: &[&str] = &[
 ];
 
 fn ibm(s: &Setting, _: &Rules) -> Effect {
-    let has = |part: &str| s.arguments.iter().any(|a| a == part);
     match (s.name.as_str(), s.argument()) {
         ("QUOTE" | "Q", None) => rule("run.quote", "\"quotation-mark\""),
         ("APOST", None) => rule("run.quote", "\"apostrophe\""),
@@ -458,8 +465,11 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         ("DEFINE" | "DEF", _) if !s.arguments.is_empty() => Effect::None,
         ("VLR", Some("COMPAT" | "C")) => Effect::CheckVarying(true),
         ("VLR", Some("STANDARD" | "S")) => Effect::CheckVarying(false),
-        ("SSRANGE" | "SSR", _) if has("ZLEN") => Refused("as a reference modification could have the length 0"),
-        ("NUMCHECK" | "NC", _) if has("ABD") && !has("NOBIN") => Refused("as it also is for binary items"),
+        // NOZLEN is the default, and the last one counts. ABD and MSG tell what happens when a
+        // check fails, and that is an error here in any case.
+        ("SSRANGE" | "SSR", _) => Effect::EmptyParts(s.arguments.iter().rev().find_map(|a| zero_lengths(a)).unwrap_or(false)),
+        ("NOSSRANGE" | "NOSSR", None) => Effect::EmptyParts(false),
+        ("NUMCHECK" | "NC", _) if checks_binaries(&s.arguments) => Refused("as the manual does not tell which uses of binary items it checks"),
         ("ADV", None) => Effect::ControlByte(false),
         ("NOADV", None) => Effect::ControlByte(true),
         ("ZWB", None) => Effect::RemoveSigns(true),
@@ -472,8 +482,7 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         ("SQLIMS", _) => only(s, &[]),
         ("EXIT" | "EX" | "ADATA", _) => Refused("which cannot be in the source"),
         ("OUTDD" | "OUT", Some("SYSOUT")) | ("WORD" | "WD", Some("CICS")) | ("XMLPARSE" | "XP", Some("XMLSS" | "X")) => Effect::None,
-        ("NOADATA" | "NOCICS" | "NODEF" | "NODEFINE" | "NOEX" | "NOEXIT" | "NOSQL" | "NOSQLIMS" | "NOSSR" | "NOSSRANGE" | "NOWD" | "NOWORD", None)
-        | ("SSRANGE" | "SSR", _) => Effect::None,
+        ("NOADATA" | "NOCICS" | "NODEF" | "NODEFINE" | "NOEX" | "NOEXIT" | "NOSQL" | "NOSQLIMS" | "NOWD" | "NOWORD", None) => Effect::None,
         (name, _) if without_no(name, IBM_WITHOUT_EFFECT) => Effect::None,
         (
             "AR" | "ARITH" | "CURR" | "CURRENCY" | "DEF" | "DEFINE" | "DISPSIGN" | "DS" | "INTDATE" | "JAVAIOP" | "LP" | "NS" | "NSYMBOL" | "OPTFILE" | "OUT"
@@ -481,6 +490,36 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
             _,
         ) => Refused(""),
         _ => Effect::Unknown,
+    }
+}
+
+/// Whether NUMCHECK can end the program for a binary item whose number has more digits than
+/// its picture ("NUMCHECK" in the Programming Guide of 6.4): with ABD, the last of ABD and MSG,
+/// if BIN is given, or no type of data, as then all are checked. With one other type alone
+/// it is NOBIN. With more than one and no BIN or NOBIN the manual does not tell, so it can.
+/// What NUMCHECK does with zoned and packed numbers which are not valid is an error here in
+/// any case, and MSG only adds a message.
+fn checks_binaries(arguments: &[String]) -> bool {
+    let name = |a: &String| a.split('(').next().unwrap_or_default().to_string();
+    let ends = arguments.iter().rev().find_map(|a| match a.as_str() {
+        "ABD" => Some(true),
+        "MSG" => Some(false),
+        _ => None,
+    });
+    let types: Vec<String> = arguments.iter().map(name).filter(|n| ["ZON", "NOZON", "PAC", "NOPAC", "BIN", "NOBIN"].contains(&n.as_str())).collect();
+    let binary = match types.iter().rev().find(|n| *n == "BIN" || *n == "NOBIN") {
+        Some(n) => n == "BIN",
+        None => types.len() != 1,
+    };
+    ends == Some(true) && binary
+}
+
+/// Whether a suboption of SSRANGE lets reference modification have the length 0.
+fn zero_lengths(suboption: &str) -> Option<bool> {
+    match suboption {
+        "ZLEN" => Some(true),
+        "NOZLEN" => Some(false),
+        _ => None,
     }
 }
 
@@ -679,7 +718,16 @@ mod tests {
         assert!(!changed.removes_signs && changed.has_control_byte && changed.checks_varying == Some(true));
         let back = cbl("NOZWB ZWB NOADV ADV VLR(COMPAT) VLR(S)");
         assert!(back.removes_signs && !back.has_control_byte && back.checks_varying == Some(false));
-        for wrong in ["EXIT(INEXIT(A))", "SSRANGE(ZLEN,MSG)", "TRUNC", "TRUNC(X)", "WORD(ABCD)", "SQL('DEC(31)')"] {
+        // "SSRANGE" in the Programming Guide of 6.4: NOZLEN is the default.
+        assert!(cbl("SSRANGE(ZLEN,MSG)").allows_empty_parts && cbl("SSR(NOZLEN,ZLEN)").allows_empty_parts);
+        assert!(!cbl("SSRANGE").allows_empty_parts && !cbl("SSR(ZLEN) SSR(NOZLEN)").allows_empty_parts && !cbl("SSR(ZLEN) NOSSR").allows_empty_parts);
+        // "NUMCHECK" there: binary items are checked with BIN, or without any type of data.
+        cbl("NUMCHECK(ZON,ABD) NC(PAC,ABD) NUMCHECK NC(BIN) NC(ABD,NOBIN) NC(BIN,ABD,MSG) NONUMCHECK");
+        for wrong in ["NUMCHECK(ABD)", "NC(BIN(NOTRUNCBIN),ABD)", "NUMCHECK(ZON,PAC,ABD)", "NC(MSG,ABD)"] {
+            let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);
+            assert_eq!(all, [format!("not supported: the option {wrong}, as the manual does not tell which uses of binary items it checks")]);
+        }
+        for wrong in ["EXIT(INEXIT(A))", "TRUNC", "TRUNC(X)", "WORD(ABCD)", "SQL('DEC(31)')"] {
             let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }

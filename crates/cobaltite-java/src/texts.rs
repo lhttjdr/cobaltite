@@ -245,6 +245,9 @@ impl Translator<'_> {
 
     /// The start and length of a part of a text, and the most it can be.
     pub fn part(&mut self, part: &Part, whole: usize) -> Result<(String, String, usize)> {
+        if part.may_be_empty {
+            return self.no("reference modification with SSRANGE(ZLEN), where its length can be 0");
+        }
         let start = self.integer(&part.start)?.code;
         let known = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok());
         Ok(match (&part.length, known(&part.start)) {

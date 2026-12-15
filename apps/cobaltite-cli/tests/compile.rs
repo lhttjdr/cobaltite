@@ -2,7 +2,8 @@
 //! what `cobaltite run` does with it: the same output, messages, exit code and files.
 //! `<name>.in` is the standard input of `<name>.cbl`, and `<name>.args` has more options, such as the dialect.
 //! `<name>.execute` has what the program gets when it is executed: its arguments, and `--debugging`
-//! for the switch for USE FOR DEBUGGING.
+//! for the switch for USE FOR DEBUGGING. `<name>.mcs` names the configuration of a message control
+//! system, which `run` gets with `--mcs` and the program with `COBALTITE_MCS`.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
@@ -61,7 +62,9 @@ fn compiled_programs_do_what_run_does() {
         let described = Path::new(PROGRAMS).join(format!("{name}.toml"));
         let described = described.exists().then_some(described);
         let input_option = described.iter().flat_map(|d| [std::ffi::OsStr::new("--input"), d.as_os_str()]);
-        let ran = cobaltite().arg("run").args(input_option).args(args(name)).args(&debugging).arg(&source).arg("--").args(&arguments).current_dir(&folders[0]).stdin(input(name)).output().unwrap();
+        let mcs = words(name, "mcs").first().map(|m| Path::new(PROGRAMS).join(m));
+        let mcs_option = mcs.iter().flat_map(|m| [std::ffi::OsStr::new("--mcs"), m.as_os_str()]);
+        let ran = cobaltite().arg("run").args(input_option).args(mcs_option).args(args(name)).args(&debugging).arg(&source).arg("--").args(&arguments).current_dir(&folders[0]).stdin(input(name)).output().unwrap();
         let program = work.join(name).join("program");
         let compiled = cobaltite().arg("compile").args(options).args(args(name)).arg(&source).arg("-o").arg(&program).output().unwrap();
         if !compiled.status.success() {
@@ -72,6 +75,7 @@ fn compiled_programs_do_what_run_does() {
             .args(&arguments)
             .envs((!debugging.is_empty()).then_some(("COBALTITE_DEBUGGING", "1")))
             .envs(described.iter().map(|d| ("COBALTITE_INPUT", d.as_os_str())))
+            .envs(mcs.iter().map(|m| ("COBALTITE_MCS", m.as_os_str())))
             .current_dir(&folders[1])
             .stdin(input(name))
             .output()
@@ -96,11 +100,11 @@ fn what_is_not_supported_is_reported() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
     let source = work.join("refused.cbl");
-    fs::write(&source, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. REFUSED.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 X PIC X(5) VALUE \"ABCDE\".\n       01 N PIC 99.\n       PROCEDURE DIVISION.\n           DISPLAY FUNCTION MODULE-CALLER-ID.\n           STOP RUN.\n").unwrap();
+    fs::write(&source, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. REFUSED.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 X PIC X(5) VALUE \"ABCDE\".\n       01 N PIC 99.\n       PROCEDURE DIVISION.\n           ACCEPT N FROM ESCAPE KEY.\n           STOP RUN.\n").unwrap();
     let program = work.join("refused");
     let o = cobaltite().arg("compile").args(options).args(["--dialect", "GC"]).arg(&source).arg("-o").arg(&program).output().unwrap();
     assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
     let errors = String::from_utf8_lossy(&o.stderr);
-    assert!(errors.contains("refused.cbl:8:12: not supported when compiling: MODULE-CALLER-ID"), "{errors}");
+    assert!(errors.contains("refused.cbl:8:12: not supported when compiling: ACCEPT FROM ESCAPE KEY"), "{errors}");
     assert!(!program.exists());
 }

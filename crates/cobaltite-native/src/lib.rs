@@ -36,6 +36,7 @@ use cobaltite_runtime::{
 
 pub use calls::CallMeta;
 pub use communication::CdMeta;
+pub use described::{DataArea, DataMeta, RETURNS_ITEM, RETURNS_NONE, RETURNS_NOTHING};
 pub use meta::{Constant, FileMeta, Meta, ProgramMeta, VERSION};
 pub use strings::NONE;
 
@@ -118,6 +119,8 @@ pub struct Ctx {
     /// For each program: how many of its calls have not come back yet, it was called, the next
     /// CALL starts it anew, and how a program of IBM was called.
     active: Vec<u32>,
+    /// The programs which called those which have not come back yet, the last first.
+    callers: Vec<u32>,
     called: Vec<bool>,
     /// For each program, of each call which came before the program came back: the storage of
     /// what each call has of its own, which the first call has in the program's memory.
@@ -148,7 +151,16 @@ pub struct Ctx {
     /// what CDs keep.
     switches: Vec<Option<bool>>,
     described: Option<described::Described>,
+    mcs: Option<communication::System>,
     cds: communication::Cds,
+    /// What the first program is called with, as the description tells, and where each is and
+    /// how long, as the program gets them.
+    parameters: Vec<Vec<u8>>,
+    addresses: Vec<*mut u8>,
+    lengths: Vec<u64>,
+    /// Where the memory of each program is, and each EXTERNAL record.
+    memories: Vec<*mut u8>,
+    externals: Vec<*mut u8>,
     undefined: undefined::Undefined,
 }
 
@@ -173,7 +185,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let external_files = meta.external_files.len();
     let records = meta.programs.iter().flat_map(|p| &p.externals).map(|e| e.0 as usize + 1).max().unwrap_or(0);
     let arguments = arguments();
-    let described = described::read(!arguments.is_empty());
+    let (described, mcs) = described::read(!arguments.is_empty());
     let debugging = if described.is_some() { false } else { debugging() };
     let arguments = described.as_ref().and_then(|d| d.description.arguments.clone()).unwrap_or(arguments);
     let ctx = Ctx {
@@ -206,6 +218,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         random: std::cell::Cell::new(0),
         // The first program runs until the end.
         active: (0..count).map(|i| (i == 0) as u32).collect(),
+        callers: Vec::new(),
         called: vec![false; count],
         activations: (0..count).map(|_| Vec::new()).collect(),
         renew: vec![false; count],
@@ -222,7 +235,13 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         called_with: vec![Vec::new(); count],
         switches: Vec::new(),
         described,
+        mcs,
         cds: Default::default(),
+        parameters: Vec::new(),
+        addresses: Vec::new(),
+        lengths: Vec::new(),
+        memories: Vec::new(),
+        externals: Vec::new(),
         undefined: Default::default(),
     };
     let mut ctx = Box::new(ctx);
@@ -749,9 +768,9 @@ pub unsafe extern "C" fn cbl_fill(ptr: *mut u8, len: u64, offset: u64, from: *co
 }
 
 /// Reference modification of `size` bytes: gives the length and puts where it starts into
-/// `start`. `length` is 0 if it is the rest.
+/// `start`. `length` is 0 if it is the rest. `may_be_empty` is that of the part.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_part(ctx: *mut Ctx, from: u32, length: u32, size: u64, width: u64, name: u32, start: *mut u64) -> u64 {
+pub unsafe extern "C" fn cbl_part(ctx: *mut Ctx, from: u32, length: u32, size: u64, width: u64, may_be_empty: bool, name: u32, start: *mut u64) -> u64 {
     let ctx = &mut *ctx;
     *start = 0;
     if ctx.skips() {
@@ -759,7 +778,7 @@ pub unsafe extern "C" fn cbl_part(ctx: *mut Ctx, from: u32, length: u32, size: u
     }
     let from = integer(ctx, from).unwrap_or(0);
     let length = (length != 0).then(|| integer(ctx, length).unwrap_or(0));
-    match statements::reference_part(from, length, size as usize, width as usize, ctx.text(name)) {
+    match statements::reference_part(from, length, size as usize, width as usize, may_be_empty, ctx.text(name)) {
         Ok(range) => {
             *start = range.start as u64;
             range.len() as u64
@@ -964,7 +983,8 @@ pub unsafe extern "C" fn cbl_accept(ctx: *mut Ctx, program: u32, kind: u32, ptr:
 
 // -- files ---------------------------------------------------------------------
 
-/// An item which an operation with a file sets or reads, or none if `ptr` is null.
+/// An item which an operation with a file sets or reads, or none if `ptr` is null and it can
+/// be reached.
 #[repr(C)]
 pub struct Item {
     pub ptr: *mut u8,
@@ -973,6 +993,29 @@ pub struct Item {
     pub kind: u32,
     /// Its name, in [`Meta::texts`].
     pub name: u32,
+    pub reach: Reach,
+}
+
+impl Item {
+    /// Whether the file has it.
+    fn is_there(&self) -> bool {
+        !self.ptr.is_null() || self.reach.wrong != 0
+    }
+}
+
+/// Whether an item in a parameter can be used: the program was called with it, and it is all
+/// in what the program was called with. The run ends when it is used otherwise, as in the
+/// interpreter, which finds where it is only then.
+#[repr(C)]
+pub struct Reach {
+    /// 1 if the program was called without the parameter, 2 if the item is not all in it, or
+    /// else 0. The pointer to the item is null then.
+    pub wrong: u32,
+    /// The name for the message: that of the parameter for 1, and of the item for 2.
+    pub name: u32,
+    /// The end of the item in the parameter, and the length of the parameter.
+    pub last: u64,
+    pub all: u64,
 }
 
 /// The FILE STATUS of a file, and its record area: the program gives them with each operation.
@@ -981,16 +1024,10 @@ pub struct Areas {
     /// Where the name of the file is: the bytes of the literal or item after ASSIGN.
     pub assigned: *const u8,
     pub assigned_length: u64,
+    pub assigned_reach: Reach,
     /// The FILE STATUS, or null.
     pub status: *mut u8,
-    /// For a FILE STATUS which is a parameter: 1 if the program was called without it, 2 if it
-    /// is not all in what it was called with, or else 0; the name for the message, the end of
-    /// the item and the length of the parameter. The run ends when the status is to be put
-    /// there, as in the interpreter.
-    pub status_wrong: u32,
-    pub status_name: u32,
-    pub status_last: u64,
-    pub status_all: u64,
+    pub status_reach: Reach,
     /// The area of the records, with the longest.
     pub record: *mut u8,
     /// The RELATIVE KEY.
@@ -1009,6 +1046,7 @@ pub const ANY_MODE: u8 = 4;
 
 impl Ctx {
     fn path(&mut self, areas: &Areas) -> PathBuf {
+        self.reach(&areas.assigned_reach);
         // SAFETY: the program gives the area of the name with its length.
         let name = unsafe { bytes(areas.assigned, areas.assigned_length) };
         let name = String::from_utf8_lossy(name);
@@ -1032,11 +1070,7 @@ impl Ctx {
             Ending::Error => Outcome::Error,
         };
         self.declared = done.declared;
-        match areas.status_wrong {
-            1 => self.fail(&statements::missing_parameter(self.text(areas.status_name))),
-            2 => self.fail(&statements::beyond_parameter(self.text(areas.status_name), areas.status_last as usize, areas.status_all as usize)),
-            _ => {}
-        }
+        self.reach(&areas.status_reach);
         if !areas.status.is_null() {
             self.undefined.defines(areas.status, 2);
             // SAFETY: a FILE STATUS has two bytes.
@@ -1058,8 +1092,18 @@ impl Ctx {
         }
     }
 
+    /// Ends the run if an item in a parameter cannot be used.
+    fn reach(&mut self, r: &Reach) {
+        match r.wrong {
+            1 => self.fail(&statements::missing_parameter(self.text(r.name))),
+            2 => self.fail(&statements::beyond_parameter(self.text(r.name), r.last as usize, r.all as usize)),
+            _ => {}
+        }
+    }
+
     /// The value of an item which counts, as `integer` of the interpreter.
     fn integer_of(&mut self, item: &Item) -> i128 {
+        self.reach(&item.reach);
         // SAFETY: the program gives the item with its length.
         let bytes = unsafe { bytes(item.ptr, item.len) };
         match statements::integer_of(self.kind(item.kind), bytes, self.text(item.name)) {
@@ -1070,6 +1114,7 @@ impl Ctx {
 
     /// As `set_integer` of the interpreter.
     fn set_integer(&mut self, item: &Item, value: i128) {
+        self.reach(&item.reach);
         self.undefined.defines(item.ptr, item.len);
         // SAFETY: as above.
         let bytes = unsafe { bytes_mut(item.ptr, item.len) };
@@ -1081,12 +1126,13 @@ impl Ctx {
 
     /// The number in the RELATIVE KEY, if the file has one.
     fn record_number(&mut self, areas: &Areas) -> Option<u64> {
-        (!areas.number.ptr.is_null()).then(|| connection::record_number(self.integer_of(&areas.number)))
+        areas.number.is_there().then(|| connection::record_number(self.integer_of(&areas.number)))
     }
 
     /// Sets the RELATIVE KEY, as `set_number` of the interpreter.
     fn set_number(&mut self, areas: &Areas, number: Option<u64>) {
-        let (Some(n), false) = (number, areas.number.ptr.is_null()) else { return };
+        let (Some(n), true) = (number, areas.number.is_there()) else { return };
+        self.reach(&areas.number.reach);
         self.undefined.defines(areas.number.ptr, areas.number.len);
         // SAFETY: the program gives the item with its length.
         let target = unsafe { bytes_mut(areas.number.ptr, areas.number.len) };
@@ -1121,7 +1167,7 @@ impl Ctx {
 
     /// What WRITE and REWRITE write of the record at `from`.
     fn record_bytes(&mut self, file: u32, areas: &Areas, from: *const u8, length: u64, rewrites: bool) -> Option<Vec<u8>> {
-        let given = (!areas.length.ptr.is_null()).then(|| usize::try_from(self.integer_of(&areas.length)).ok());
+        let given = areas.length.is_there().then(|| usize::try_from(self.integer_of(&areas.length)).ok());
         let f = &self.meta.files[file as usize];
         // SAFETY: the program gives the record and the area with their lengths.
         let (record, area) = unsafe { (bytes(from, length), bytes(areas.record, f.shape.largest as u64)) };
@@ -1232,10 +1278,10 @@ pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas,
         ctx.undefined.defines(areas.record, size as u64);
         ctx.undefined.has_read(areas.record, size, length, file);
         area.copy_from_slice(&record);
-        if !areas.length.ptr.is_null() {
+        if areas.length.is_there() {
             ctx.set_integer(&areas.length, length as i128);
         }
-        if !areas.length_read.ptr.is_null() {
+        if areas.length_read.is_there() {
             ctx.set_integer(&areas.length_read, length.min(size) as i128);
         }
         if !matches!(by, Reading::Key(_)) {
@@ -1683,7 +1729,7 @@ pub unsafe extern "C" fn cbl_sort_giving(ctx: *mut Ctx, file: u32, to: u32, area
     let records = ctx.work(file).as_mut().map(Work::take_records).unwrap_or_default();
     let whole = ctx.rules_of(to).sorts_whole_area;
     for (i, record) in records.iter().enumerate() {
-        let given = (!areas.length.ptr.is_null() && whole).then(|| ctx.integer_of(&areas.length));
+        let given = (areas.length.is_there() && whole).then(|| ctx.integer_of(&areas.length));
         let status = sorting::give(&mut ctx.files[to as usize].opened, record, i, &lengths, given);
         ctx.sort_file_done("writing", to, areas, status);
     }

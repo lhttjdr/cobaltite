@@ -126,7 +126,6 @@ How it works is in [java.md](java.md), and what is supported in
 [compatibility.md](compatibility.md#translating-to-java). Everything else is
 refused with an error. Still missing, with what is probably needed most first:
 
-- For IBM the subscript `ALL` with arguments which are computed, or in floating point.
 - It was only tried on programs written for the tests, on none from practice. With
   `--dialect ISO:1985` hardly anything was tried.
 - All files which are translated together need the same dialect, rules and encoding in the project.
@@ -253,8 +252,9 @@ size of files: it can write to its temporary file without end.
 
 These [options in the source](compatibility.md#options-in-the-source) change what a program does and are refused:
 
-- IBM: `SSRANGE(ZLEN)`, `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, for the
-  reasons in [compatibility.md](compatibility.md#options-in-the-source).
+- IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
+  enough, see [compatibility.md](compatibility.md#options-in-the-source). Reference modification with
+  `SSRANGE(ZLEN)` in Java.
 - Micro Focus: `DIALECT` with another value than `MF`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and others which are
   not in its lists in `options.rs`.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
@@ -276,12 +276,11 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 `GC` and of `ISO:1985`. Next, for programs beyond the suite:
 
 - What else a description of the input has, for compiled programs: `keys` (with screens),
-  `parm` and `parameters`, `calls`, `sql`, `cics` and `ims`; and `--mcs`.
+  `sql`, `cics` and `ims`.
 - Pointers.
-- Files whose name, record or key is not at a fixed place, or whose status is so other than as a
-  parameter; files in `INITIAL` programs.
-- `MODULE-CALLER-ID`, which needs to know the caller, and the `DISPLAY` of an argument which
-  `ORD-MAX` and the like pick, for `GC`.
+- Files whose name, FILE STATUS, record area or keys are subscripted, reference-modified or moved
+  by `OCCURS DEPENDING ON`: the interpreter finds where they are only when it uses them, after
+  what the statement did before, so compiled programs would have to do so as well.
 - Screens, `EXEC SQL`, CICS, DL/I, XML and JSON, object-oriented COBOL.
 - Windows: not linked yet; [native.md](native.md#windows) tells what is known and what to
   check.

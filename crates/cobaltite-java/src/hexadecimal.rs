@@ -152,9 +152,10 @@ impl<'a> Translator<'a> {
             // These have integers as their results.
             Expression::Function(f) if !f.is_float() => match f.function {
                 NumberFunction::PlaceOfMaximum | NumberFunction::PlaceOfMinimum => {
-                    Num::new(self.place_function(f)?, PRIMARY, Type::Int, f.numbers.len() as u128, 0, false)
+                    let (code, count) = self.place_function(f)?;
+                    Num::new(code, PRIMARY, Type::Int, count, 0, false)
                 }
-                NumberFunction::Sign => Num::new(self.place_function(f)?, PRIMARY, Type::Int, 1, 0, true),
+                NumberFunction::Sign => Num::new(self.place_function(f)?.0, PRIMARY, Type::Int, 1, 0, true),
                 _ => {
                     let code = format!("{}.decimal()", self.hexadecimal_function(f)?);
                     Num::new(code, PRIMARY, Type::Big, u128::MAX, 0, true)
@@ -172,13 +173,35 @@ impl<'a> Translator<'a> {
         call.numbers.iter().map(one).collect()
     }
 
-    /// One which gives an `int`.
-    fn place_function(&mut self, call: &NumberCall) -> Result<String> {
-        let all = self.arguments(call)?;
+    /// The arguments of a function which takes any number of them: separated by commas, or as one
+    /// `HexFloat[]` if one has the subscript ALL, in the order in which the interpreter goes through
+    /// them. With how many there can be.
+    fn all_arguments(&mut self, call: &NumberCall) -> Result<(String, u128)> {
+        if !call.numbers.iter().any(|n| matches!(n, Given::Every(_))) {
+            return Ok((self.arguments(call)?.join(", "), call.numbers.len() as u128));
+        }
+        let (mut parts, mut count) = (Vec::new(), 0u128);
+        for n in &call.numbers {
+            let (code, n) = match n {
+                Given::One(e) => (format!("java.util.stream.Stream.of({})", self.hexadecimal(e)?), 1),
+                Given::Every(every) => self.every_hexadecimal(every)?,
+            };
+            parts.push(code);
+            count = count.saturating_add(n);
+        }
+        let joined = parts.into_iter().reduce(|a, b| format!("java.util.stream.Stream.concat({a}, {b})")).expect("at least one");
+        Ok((format!("{joined}.toArray(HexFloat[]::new)"), count))
+    }
+
+    /// One which gives an `int`. With the largest it can be.
+    fn place_function(&mut self, call: &NumberCall) -> Result<(String, u128)> {
+        if call.function == NumberFunction::Sign {
+            return Ok((format!("{}.signum()", self.arguments(call)?[0]), 1));
+        }
+        let (all, count) = self.all_arguments(call)?;
         Ok(match call.function {
-            NumberFunction::Sign => format!("{}.signum()", all[0]),
-            NumberFunction::PlaceOfMaximum => format!("HexFloat.placeOfMaximum({})", all.join(", ")),
-            _ => format!("HexFloat.placeOfMinimum({})", all.join(", ")),
+            NumberFunction::PlaceOfMaximum => (format!("HexFloat.placeOfMaximum({all})"), count),
+            _ => (format!("HexFloat.placeOfMinimum({all})"), count),
         })
     }
 
@@ -205,14 +228,17 @@ impl<'a> Translator<'a> {
             NumberFunction::Midrange => "midrange",
             NumberFunction::Variance => "variance",
             NumberFunction::StandardDeviation => "standardDeviation",
-            NumberFunction::Annuity => "annuity",
-            NumberFunction::PresentValue => "presentValue",
+            // These have no subscript ALL for IBM.
+            NumberFunction::Annuity | NumberFunction::PresentValue => {
+                let method = if call.function == NumberFunction::Annuity { "annuity" } else { "presentValue" };
+                return Ok(format!("HexFloat.{method}({})", self.arguments(call)?.join(", ")));
+            }
             NumberFunction::Remainder => {
                 let all = self.arguments(call)?;
                 return Ok(format!("{}.remainder({})", all[0], all[1]));
             }
             NumberFunction::PlaceOfMaximum | NumberFunction::PlaceOfMinimum | NumberFunction::Sign => {
-                return Ok(format!("HexFloat.of({})", self.place_function(call)?));
+                return Ok(format!("HexFloat.of({})", self.place_function(call)?.0));
             }
             NumberFunction::Random => {
                 let seed = match call.numbers.first() {
@@ -228,7 +254,7 @@ impl<'a> Translator<'a> {
             }
             _ => return self.no("this function of a number in floating point"),
         };
-        Ok(format!("HexFloat.{of_all}({})", self.arguments(call)?.join(", ")))
+        Ok(format!("HexFloat.{of_all}({})", self.all_arguments(call)?.0))
     }
 
     /// The argument of RANDOM. Like the others it is in floating point, which can be

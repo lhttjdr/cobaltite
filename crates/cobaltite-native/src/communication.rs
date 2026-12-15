@@ -5,7 +5,7 @@
 
 use cobaltite_description::moment;
 use cobaltite_mcs::cd::{self, Terminals};
-use cobaltite_mcs::{Advance, Answer, Control, End, Request};
+use cobaltite_mcs::{Advance, Answer, Control, End, Local, Remote, Request};
 use serde::{Deserialize, Serialize};
 
 use crate::{bytes, bytes_mut, integer, Ctx, Outcome};
@@ -27,6 +27,36 @@ pub const END_MESSAGE: u32 = 2;
 pub const END_GROUP: u32 = 3;
 pub const END_ITEM: u32 = 4;
 
+/// The message control system: one for this run only, or a service.
+pub(crate) enum System {
+    Local(Local),
+    Remote(Remote),
+}
+
+impl System {
+    fn control(&mut self) -> &mut dyn Control {
+        match self {
+            System::Local(l) => l,
+            System::Remote(r) => r,
+        }
+    }
+
+    fn sees(&self) -> &dyn Control {
+        match self {
+            System::Local(l) => l,
+            System::Remote(r) => r,
+        }
+    }
+
+    /// What became of the messages which nobody got, in one for this run.
+    pub(crate) fn left(&self) -> Vec<String> {
+        match self {
+            System::Local(l) => l.left(),
+            System::Remote(_) => Vec::new(),
+        }
+    }
+}
+
 /// What SEND and the like keep between the calls of a statement and of the run.
 #[derive(Default)]
 pub(crate) struct Cds {
@@ -36,9 +66,9 @@ pub(crate) struct Cds {
 }
 
 impl Ctx {
-    /// As the interpreter's start: a program with a CD needs the messages of a description.
+    /// As the interpreter's start: a program with a CD needs a message control system.
     pub(crate) fn check_communication(&mut self) {
-        if self.described.as_ref().is_some_and(|d| d.mcs.is_some()) {
+        if self.mcs.is_some() {
             return;
         }
         let first = self.meta.programs.iter().flat_map(|p| &p.cds).next().map(|c| (c.position, cd::needs_system(&c.name)));
@@ -53,7 +83,7 @@ impl Ctx {
     }
 
     fn ask(&mut self, request: Request) -> Answer {
-        let needs_time = self.described.as_ref().and_then(|d| d.mcs.as_ref()).expect("was there at the start").needs_time();
+        let needs_time = self.mcs.as_ref().expect("was there at the start").sees().needs_time();
         let now = match needs_time {
             true => Some(self.time_now().unwrap_or_else(|text| self.fail(&text))),
             false => None,
@@ -64,7 +94,7 @@ impl Ctx {
                 self.fail(&e.to_string());
             }
         }
-        let m = self.described.as_mut().and_then(|d| d.mcs.as_mut()).expect("was there at the start");
+        let m = self.mcs.as_mut().expect("was there at the start").control();
         now.into_iter().for_each(|now| m.set_time(moment(&now)));
         match m.ask(request) {
             Ok(answer) => answer,
@@ -80,7 +110,7 @@ pub unsafe extern "C" fn cbl_initial_cd(ctx: *mut Ctx, program: u32, cd: u32, ar
     let ctx = &mut *ctx;
     let direction = ctx.direction(program, cd);
     let started = match started {
-        true => ctx.described.as_ref().and_then(|d| d.mcs.as_ref()).and_then(|m| m.started()).cloned(),
+        true => ctx.mcs.as_ref().and_then(|m| m.sees().started()).cloned(),
         false => None,
     };
     cd::put_initial(direction, bytes_mut(area, direction.size() as u64), started);

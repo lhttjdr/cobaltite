@@ -1,35 +1,67 @@
 //! A description of the input, which a compiled program reads from the file that
 //! `COBALTITE_INPUT` names, as `cobaltite run --input` does: the date and time, the switches,
-//! USE FOR DEBUGGING, the values for ACCEPT, the arguments, the environment, the files and the
-//! messages of the communication module. What it does with them is in `cobaltite-description`,
-//! which the interpreter uses too.
+//! USE FOR DEBUGGING, the values for ACCEPT, the arguments, the environment, the files, the
+//! messages of the communication module, the parameters of the first program, and what programs
+//! which are not there do. What it does with them is in `cobaltite-description`, which the
+//! interpreter uses too.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use cobaltite_description::{Description, Time};
-use cobaltite_mcs::Local;
+use cobaltite_description::given::{self, Calls, Item};
+use cobaltite_description::{Call, Description, Does, ItemName, Time, Value};
+use cobaltite_mcs::{Configuration, Local, Remote, Started};
 use cobaltite_runtime::functions::{now, Now};
+use cobaltite_runtime::statements::{self, Wrong};
+use cobaltite_runtime::Decimal;
+use serde::{Deserialize, Serialize};
 
-use crate::Ctx;
+use crate::communication::System;
+use crate::{bytes_mut, Ctx};
 
 /// A description, and how much of it was used.
 pub(crate) struct Described {
     pub(crate) description: Description,
     pub(crate) time: Time,
     accepted: usize,
-    /// The message control system which has the messages of the description.
-    pub(crate) mcs: Option<Local>,
+    calls: Calls,
+    /// The call of a program which is not there, which goes on.
+    call: Option<(String, Call, u32)>,
 }
 
-/// What a description can have which compiled programs do not do yet, by its key.
+/// An item of a program which a description can name, as `cobaltite_ir::Datum` has it.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DataMeta {
+    pub name: String,
+    pub groups: Vec<String>,
+    pub address: usize,
+    pub size: usize,
+    /// In [`crate::Meta::kinds`].
+    pub kind: u32,
+    pub tables: Vec<(usize, u64)>,
+    pub is_group: bool,
+    pub redefines: bool,
+    pub area: DataArea,
+}
+
+/// Where an item is.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub enum DataArea {
+    /// The memory of its program.
+    Own,
+    /// An EXTERNAL record: which of all.
+    External(u32),
+    Parameter(u32),
+    /// Somewhere which compiled programs do not have.
+    Other,
+}
+
+/// What a description can have which compiled programs do not do, by its key.
 fn not_compiled(d: &Description) -> Option<&'static str> {
     let all = [
+        // Compiled programs have no screens.
         (d.keys.is_some(), "keys"),
         (d.cics.is_some(), "cics"),
         (d.ims.is_some(), "ims"),
-        (d.parm.is_some(), "parm"),
-        (!d.parameters.is_empty(), "parameters"),
-        (!d.calls.is_empty(), "calls"),
         (!d.sql.is_empty() || d.other_sql.is_some(), "sql"),
     ];
     all.into_iter().find(|a| a.0).map(|a| a.1)
@@ -40,23 +72,63 @@ fn wrong(text: &str) -> ! {
     std::process::exit(2)
 }
 
-/// The description which `COBALTITE_INPUT` names, if it names one. As `cobaltite run`, a
-/// description does not go with arguments or `COBALTITE_DEBUGGING`, which it has itself.
-pub(crate) fn read(has_arguments: bool) -> Option<Described> {
-    // As `cobaltite run`: a description which cannot be used ends the run before it starts.
-    let path = std::env::var_os("COBALTITE_INPUT")?;
-    let description = Description::read(&PathBuf::from(path)).unwrap_or_else(|e| wrong(&e.to_string()));
-    if let Some(key) = not_compiled(&description) {
-        wrong(&format!("{}: compiled programs do not have `{key}` of a description of the input yet", description.name));
-    }
-    if has_arguments {
-        wrong("With COBALTITE_INPUT the arguments are in that file, so the program cannot be given any.");
-    }
-    if std::env::var_os("COBALTITE_DEBUGGING").is_some() {
+/// The description which `COBALTITE_INPUT` names, if it names one, and the message control
+/// system: that of the description, or the one which `COBALTITE_MCS` names, as `--mcs` does,
+/// with what `COBALTITE_STARTED_BY` or `COBALTITE_STARTED_BY_TERMINAL` tells, as
+/// `--started-by` and `--started-by-terminal` do. As `cobaltite run`, a description does not go
+/// with arguments or `COBALTITE_DEBUGGING`, which it has itself.
+pub(crate) fn read(has_arguments: bool) -> (Option<Described>, Option<System>) {
+    // As `cobaltite run`: what cannot be used ends the run before it starts.
+    let described = std::env::var_os("COBALTITE_INPUT").map(|path| {
+        let description = Description::read(&PathBuf::from(path)).unwrap_or_else(|e| wrong(&e.to_string()));
+        if let Some(key) = not_compiled(&description) {
+            wrong(&format!("{}: compiled programs do not have `{key}` of a description of the input", description.name));
+        }
+        if has_arguments {
+            wrong("With COBALTITE_INPUT the arguments are in that file, so the program cannot be given any.");
+        }
+        let calls = Calls::new(&description);
+        Described { description, time: Time::default(), accepted: 0, calls, call: None }
+    });
+    let described_one = described.as_ref().and_then(|d| d.description.communication(&now).unwrap_or_else(|e| wrong(&e)));
+    let variable = |name: &str| std::env::var_os(name).map(|v| v.into_string().unwrap_or_else(|v| wrong(&format!("{name} is not Unicode: {v:?}"))));
+    let started = match (variable("COBALTITE_STARTED_BY"), variable("COBALTITE_STARTED_BY_TERMINAL")) {
+        (Some(_), Some(_)) => wrong("COBALTITE_STARTED_BY and COBALTITE_STARTED_BY_TERMINAL cannot both be there."),
+        (Some(names), None) => Some(Started::Queue(cobaltite_mcs::queue_names(&names).unwrap_or_else(|e| wrong(&format!("COBALTITE_STARTED_BY: {e}"))))),
+        (None, Some(terminal)) => Some(Started::Terminal(terminal)),
+        (None, None) => None,
+    };
+    let system = match variable("COBALTITE_MCS") {
+        Some(_) if described_one.is_some() => wrong("The description of the input has communication already, so COBALTITE_MCS cannot be used."),
+        Some(address) if cobaltite_mcs::is_address(&address) => Some(System::Remote(Remote::connect(&address, started).unwrap_or_else(|e| wrong(&e)))),
+        Some(file) => {
+            let configuration = Configuration::read(Path::new(&file)).unwrap_or_else(|e| wrong(&e.to_string()));
+            let moment = cobaltite_description::moment(&now());
+            Some(System::Local(Local::new(&configuration, moment, started).unwrap_or_else(|e| wrong(&e))))
+        }
+        None if started.is_some() => wrong("COBALTITE_STARTED_BY needs COBALTITE_MCS."),
+        None => described_one.map(System::Local),
+    };
+    if described.is_some() && std::env::var_os("COBALTITE_DEBUGGING").is_some() {
         wrong("With COBALTITE_INPUT this is in that file, as debugging = true, so COBALTITE_DEBUGGING cannot be used.");
     }
-    let mcs = description.communication(&now).unwrap_or_else(|e| wrong(&e));
-    Some(Described { description, time: Time::default(), accepted: 0, mcs })
+    (described, system)
+}
+
+/// An item as a description can name it.
+fn item<'a>(ctx: &'a Ctx, d: &'a DataMeta) -> Item<'a> {
+    let parameter = match d.area {
+        DataArea::Parameter(n) => Some(n as usize),
+        _ => None,
+    };
+    Item { name: &d.name, groups: &d.groups, address: d.address, size: d.size, kind: ctx.kind(d.kind), tables: &d.tables, is_group: d.is_group, redefines: d.redefines, parameter }
+}
+
+fn text_of(w: Wrong) -> String {
+    match w {
+        Wrong::Text(t) => t,
+        Wrong::Fault(f) => f.to_string(),
+    }
 }
 
 impl Ctx {
@@ -138,15 +210,210 @@ impl Ctx {
         }
     }
 
-    /// Ends the run with `code`, after telling what of the description was not used, as
-    /// `cobaltite run` does after the program.
+    /// Ends the run with `code`, after telling what of the description and of the messages was
+    /// not used, as `cobaltite run` does after the program.
     pub(crate) fn exit(&mut self, code: i32) -> ! {
         if let Some(d) = &self.described {
-            if let Some(what) = d.description.unused_lines(d.accepted) {
-                eprintln!("{}: not used: {what}", d.description.name);
-            }
-            d.mcs.iter().flat_map(|s| s.left()).for_each(|what| eprintln!("not used: {what}"));
+            let name = &d.description.name;
+            d.description.unused_lines(d.accepted).iter().for_each(|what| eprintln!("{name}: not used: {what}"));
+            d.calls.unused(&d.description).for_each(|what| eprintln!("{name}: not used: {what}"));
         }
+        self.mcs.iter().flat_map(|s| s.left()).for_each(|what| eprintln!("not used: {what}"));
         std::process::exit(code)
+    }
+
+    /// Ends the run before the first program starts, as `cobaltite run` does when the
+    /// description does not go with it: without a place.
+    fn not_given(&mut self, text: &str) -> ! {
+        let _ = self.close_all();
+        let _ = std::io::Write::flush(&mut self.out);
+        eprintln!("{text}");
+        self.exit(3)
+    }
+
+    /// Makes what the first program is called with, as the description tells: as
+    /// `main_parameters` of the interpreter.
+    fn make_parameters(&mut self) {
+        let Some(description) = self.described.as_ref().map(|d| d.description.clone()) else { return };
+        let p = &self.meta.programs[0];
+        let by_value = |i: usize| p.by_value.get(i).copied().unwrap_or(false);
+        let made = match given::given(&description, &p.name, &p.parameters, &by_value) {
+            Ok(Some(parm)) => Ok(vec![parm]),
+            Ok(None) => self.fill_parameters(&description),
+            Err(text) => Err(text),
+        };
+        match made {
+            Ok(all) => self.parameters = all,
+            Err(text) => self.not_given(&text),
+        }
+    }
+
+    fn fill_parameters(&self, description: &Description) -> Result<Vec<Vec<u8>>, String> {
+        let p = &self.meta.programs[0];
+        let items: Vec<Item> = p.data.iter().map(|d| item(self, d)).collect();
+        let mut all = Vec::new();
+        for (i, given) in description.parameters.iter().enumerate() {
+            let record = given::parameter_record(&items, i, given)?;
+            let mut bytes = vec![0; items[record].size];
+            // A parameter after this one is not there yet.
+            let mut area = |_: usize, d: usize| match p.data[d].area {
+                DataArea::Parameter(n) if n as usize > i => Err(Wrong::Text(statements::missing_parameter(&p.parameters[n as usize]))),
+                _ => Ok(0),
+            };
+            given::fill_parameter(i, given, record, &items, &p.name, &mut bytes, &mut area).map_err(text_of)?;
+            all.push(bytes);
+        }
+        Ok(all)
+    }
+
+    /// Where an item is which the description names, of program `caller`, which was called
+    /// with `called_with`, or of one around it; and its description.
+    fn described_item(&self, caller: usize, name: &ItemName, called_with: &[(usize, usize)]) -> Result<(std::ops::Range<usize>, u32), String> {
+        let ids: Vec<usize> = std::iter::successors(Some(caller), |&i| self.meta.programs[i].parent.map(|p| p as usize)).collect();
+        let all: Vec<Vec<Item>> = ids.iter().map(|&id| self.meta.programs[id].data.iter().map(|d| item(self, d)).collect()).collect();
+        let mut area = |inside: usize, i: usize| -> Result<usize, Wrong> {
+            let p = &self.meta.programs[ids[inside]];
+            let d = &p.data[i];
+            match d.area {
+                DataArea::Own => {
+                    // What each call has of its own is where its last call which has not come back
+                    // has it, as the interpreter's `area_at`.
+                    let id = ids[inside];
+                    let is_local = p.local.iter().any(|&(start, end)| (start..end).contains(&(d.address as u64)));
+                    match self.activations[id].last().filter(|_| is_local) {
+                        Some(a) => Ok(a.as_ptr() as usize),
+                        None => Ok(self.memories[id] as usize),
+                    }
+                }
+                DataArea::External(g) => Ok(self.externals[g as usize] as usize),
+                DataArea::Parameter(n) if inside == 0 => match called_with.get(n as usize) {
+                    Some(&(ptr, _)) if ptr != 0 => Ok(ptr),
+                    _ => Err(Wrong::Text(statements::missing_parameter(&p.parameters[n as usize]))),
+                },
+                DataArea::Parameter(_) => {
+                    Err(Wrong::Text(format!("not supported when compiling: {} in the description of the input, a parameter of {}, which is around the program which calls", d.name, p.name)))
+                }
+                DataArea::Other => Err(Wrong::Text(format!("not supported when compiling: {} in the description of the input, whose storage compiled programs do not have", d.name))),
+            }
+        };
+        let program = &self.meta.programs[caller].name;
+        let (inside, i, range) = given::find(&all, program, name, &mut area).map_err(text_of)?;
+        Ok((range, self.meta.programs[ids[inside]].data[i].kind))
+    }
+}
+
+/// How many parameters the first program is called with, as the description tells, which it
+/// makes. [`cbl_parameter_addresses`] and [`cbl_parameter_lengths`] tell then where they are.
+#[no_mangle]
+pub extern "C" fn cbl_parameters(ctx: &mut Ctx) -> u64 {
+    ctx.make_parameters();
+    ctx.addresses = ctx.parameters.iter_mut().map(|p| p.as_mut_ptr()).collect();
+    ctx.lengths = ctx.parameters.iter().map(|p| p.len() as u64).collect();
+    ctx.parameters.len() as u64
+}
+
+#[no_mangle]
+pub extern "C" fn cbl_parameter_addresses(ctx: &mut Ctx) -> *mut *mut u8 {
+    ctx.addresses.as_mut_ptr()
+}
+
+#[no_mangle]
+pub extern "C" fn cbl_parameter_lengths(ctx: &mut Ctx) -> *mut u64 {
+    ctx.lengths.as_mut_ptr()
+}
+
+/// Where the memory of each program is, and each of the `count` EXTERNAL records, for the
+/// items which a description names.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_memories(ctx: &mut Ctx, programs: *const *mut u8, externals: *const *mut u8, count: u64) {
+    ctx.memories = std::slice::from_raw_parts(programs, ctx.meta.programs.len()).to_vec();
+    ctx.externals = if count == 0 { Vec::new() } else { std::slice::from_raw_parts(externals, count as usize).to_vec() };
+}
+
+/// How a CALL takes what the program gives back: as [`given::Returning`].
+pub const RETURNS_NONE: u32 = 0;
+pub const RETURNS_NOTHING: u32 = 1;
+pub const RETURNS_ITEM: u32 = 2;
+
+/// A CALL in program `caller` of the program whose name is at `name`, which is not there.
+/// Gives whether the description tells what it does and that it can be called: then the
+/// program finds the arguments and calls [`cbl_described_call`]. `returning` is
+/// [`RETURNS_NONE`] or one of the others, with the name of the item in [`crate::Meta::texts`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_described(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, returning: u32, returning_name: u32) -> bool {
+    let name = crate::programs::name_in(name, len);
+    let has_case = ctx.meta.programs[caller as usize].rules.program_names.has_case();
+    let returning_name = ctx.meta.texts[returning_name as usize].clone();
+    let how = match returning {
+        RETURNS_NONE => given::Returning::None,
+        RETURNS_NOTHING => given::Returning::Nothing,
+        _ => given::Returning::Item(&returning_name),
+    };
+    let Some(d) = ctx.described.as_mut() else { return false };
+    let call = d.calls.next(&d.description, &name, has_case).cloned();
+    let call = call.and_then(|call| given::check_returning(&name, &call.does, how).map(|_| call));
+    match call {
+        Err(text) => ctx.fail(&text),
+        Ok(call) if matches!(call.does, Does::IsMissing) => false,
+        Ok(call) => {
+            d.call = Some((name, call, returning));
+            true
+        }
+    }
+}
+
+/// A CALL which the description tells, after [`cbl_described`]: the arguments BY REFERENCE
+/// (`count` of them, as pointers and lengths), what the program which calls was called with,
+/// its RETURN-CODE, and the item of RETURNING, a null pointer without one.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_described_call(
+    ctx: &mut Ctx,
+    caller: u32,
+    ptrs: *const *mut u8,
+    lens: *const u64,
+    count: u64,
+    args: *const *mut u8,
+    arg_lens: *const u64,
+    arg_count: u64,
+    code: *mut u8,
+    code_len: u64,
+    code_kind: u32,
+    returning: *mut u8,
+    returning_len: u64,
+    returning_kind: u32,
+    returning_name: u32,
+) {
+    let (name, call, how) = ctx.described.as_mut().and_then(|d| d.call.take()).expect("cbl_described came before");
+    let Does::Returns { sets, return_code, returns } = &call.does else { unreachable!("it can be called") };
+    let reached: Vec<_> = (0..count as usize).map(|i| *ptrs.add(i) as usize..*ptrs.add(i) as usize + *lens.add(i) as usize).collect();
+    let called_with: Vec<(usize, usize)> = (0..arg_count as usize).map(|i| (*args.add(i) as usize, *arg_lens.add(i) as usize)).collect();
+    for (item_name, value) in sets {
+        let (range, kind) = match ctx.described_item(caller as usize, item_name, &called_with) {
+            Ok(found) => found,
+            Err(text) => ctx.fail(&text),
+        };
+        if !reached.iter().any(|r| r.start <= range.start && range.end <= r.end) {
+            ctx.fail(&given::cannot_set(&name, item_name));
+        }
+        let kind = ctx.kind(kind).clone();
+        // SAFETY: it is within an argument BY REFERENCE.
+        let target = bytes_mut(range.start as *mut u8, range.len() as u64);
+        if let Err(w) = given::give(&item_name.text, &kind, target, value) {
+            ctx.fail(&text_of(w));
+        }
+    }
+    let result = match (how, returns) {
+        (RETURNS_ITEM, Some(value)) => {
+            let kind = ctx.kind(returning_kind).clone();
+            given::give(&ctx.meta.texts[returning_name as usize], &kind, bytes_mut(returning, returning_len), value)
+        }
+        (RETURNS_ITEM | RETURNS_NOTHING, _) => Ok(()),
+        _ => {
+            let kind = ctx.kind(code_kind).clone();
+            given::give("RETURN-CODE", &kind, bytes_mut(code, code_len), &Value::Number(return_code.unwrap_or(Decimal::new(0, 0))))
+        }
+    };
+    if let Err(w) = result {
+        ctx.fail(&text_of(w));
     }
 }

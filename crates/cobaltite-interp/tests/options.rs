@@ -178,11 +178,36 @@ fn programs_of_a_batch() {
     shows(IBM, &format!("       CBL TRUNC(BIN)\n       CBL APOST\n{a}{b}       CBL LIST\n{c}"), "12345'\n12345'\n2345\"\n");
 }
 
+/// "SSRANGE" in the Programming Guide of 6.4: with ZLEN reference modification can have the
+/// length 0 when the program is executed, and then is an item of no characters. The start
+/// still has to be within the item. Without ZLEN the length has to be at least 1, as
+/// "Reference modification" in the Language Reference wants.
+#[test]
+fn ibm_parts_of_length_0() {
+    let data = "01 X PIC X(5) VALUE 'ABCDE'.\n01 L PIC 9 VALUE 0.\n01 Y PIC X(3) VALUE 'xyz'.\n01 N PIC 9(3) VALUE 7.\n\
+                01 S PIC X(6) VALUE ALL '*'.\n01 P PIC 9 VALUE 1.\n01 C PIC 9 VALUE 0.";
+    let procedure = "DISPLAY '[' X(2:L) ']'\nMOVE X(2:L) TO Y DISPLAY '[' Y ']'\nMOVE 'Q' TO X(3:L) DISPLAY X\n\
+                     IF X(1:L) = SPACES DISPLAY 'SPACES' END-IF\nIF X(1:L) < 'A' DISPLAY 'LESS' END-IF\n\
+                     MOVE X(1:L) TO N DISPLAY N\nSTRING 'AB' X(4:L) 'C' DELIMITED BY SIZE\nINTO S WITH POINTER P DISPLAY S ' ' P\n\
+                     INSPECT X(5:L) TALLYING C FOR ALL 'E' DISPLAY C\nDISPLAY '[' FUNCTION UPPER-CASE('abc')(2:L) ']'";
+    let shown = "[]\n[   ]\nABCDE\nSPACES\nLESS\n000\nABC*** 4\n0\n[]\n";
+    with(IBM, "       CBL SSRANGE(ZLEN)", data, procedure, shown);
+    with(IBM, "       CBL SSR(ABD,ZLEN)", data, procedure, shown);
+    with(IBM, "       CBL SSRANGE(ZLEN)", data, "MOVE 6 TO P DISPLAY X(P:L)", "X(6:0) is not within its 5 characters");
+    with(IBM, "       CBL SSRANGE(ZLEN)", data, "MOVE 9 TO L DISPLAY X(2:L)", "X(2:9) is not within its 5 characters");
+    for option in ["", "       CBL SSRANGE", "       CBL SSRANGE(ZLEN) SSRANGE(NOZLEN)", "       CBL SSRANGE(ZLEN) NOSSRANGE"] {
+        with(IBM, option, data, "DISPLAY X(2:L)", "X(2:0) is not within its 5 characters");
+    }
+    // A literal of length 0 is wrong anyway.
+    let literal = lowered(IBM, &format!("       CBL SSRANGE(ZLEN)\n{}", program("T", data, "DISPLAY X(2:0)"))).map(|_| ()).unwrap_err();
+    assert!(literal.iter().any(|e| e.contains("the length of a part of X cannot be 0")), "{literal:?}");
+}
+
 #[test]
 fn refused_options() {
     let t = program("T", "01 N PIC 9.", "DISPLAY N");
-    refused(IBM, &format!("       CBL LIST,SSRANGE(ZLEN),FOO(1)\n{t}"), &[
-        "1:not supported: the option SSRANGE(ZLEN), as a reference modification could have the length 0",
+    refused(IBM, &format!("       CBL LIST,NUMCHECK(BIN,ABD),FOO(1)\n{t}"), &[
+        "1:not supported: the option NUMCHECK(BIN,ABD), as the manual does not tell which uses of binary items it checks",
         "1:there is no option FOO(1)",
     ]);
     // It is for nothing, but would be if a program was added.
