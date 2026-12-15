@@ -4,16 +4,19 @@
 //! at a time, so nothing is ever locked by another one.
 //!
 //! What executes the program implements [`Executes`]: where the options of a command are, and
-//! what it has of the run. The commands are its provided methods. Which program runs, and where
-//! control goes, is up to it.
+//! what it has of the run. The commands are provided for each of those, by the traits here. Which
+//! program runs, and where control goes, is up to it: LINK, XCTL, RETURN, ABEND, HANDLE, START
+//! and ASSIGN.
 
 mod channels;
+mod commands;
 mod storage;
 mod store;
 mod terminal;
 mod time;
 
 pub use channels::{Channels, Container, Containers, Passed};
+pub use commands::Commands;
 pub use storage::Storage;
 pub use store::{Store, Stores};
 pub use terminal::Terminal;
@@ -41,12 +44,20 @@ pub struct State {
 }
 
 /// How much a run got of the description of the input.
-#[derive(Default)]
 pub struct Taken {
     /// What came from the terminal.
     pub inputs: usize,
     /// By RETRIEVE.
     pub retrieves: usize,
+    /// How often each of the conditions happened.
+    pub forced: Vec<usize>,
+}
+
+impl Taken {
+    pub fn new(description: &Description) -> Taken {
+        let forced = vec![0; description.cics.as_ref().map_or(0, |c| c.conditions.len())];
+        Taken { inputs: 0, retrieves: 0, forced }
+    }
 }
 
 /// The longest COMMAREA.
@@ -144,6 +155,8 @@ pub trait Executes {
     fn dli_syncs(&mut self, rolls_back: bool) -> Result<(), Problem>;
     /// Whether any of the programs uses a field of the EIB.
     fn is_eib_used(&self, field: &str) -> bool;
+    /// Whether the program which executes the command uses a field of the EIB.
+    fn program_uses(&self, field: &str) -> bool;
     /// How much the program got of the description of the input, which it has.
     fn taken(&mut self) -> Option<(&Description, &mut Taken)>;
     /// The fields of a map which have something in them, as `NAME = 'A'`. Those

@@ -1,0 +1,135 @@
+//! What every command does: the EIB, RESP and RESP2, the conditions which the
+//! description of the input has, and the commands which do not change where
+//! control goes.
+
+use cobaltite_runtime::cics::{CicsCommand, Command, Value, CONDITIONS};
+use cobaltite_runtime::Decimal;
+
+use super::{has, option, raised, wrong, Containers, Done, Executes, Storage, Store, Terminal, Times};
+use crate::executing::Problem;
+use crate::{fits, words, Forced};
+
+/// What EIBRCODE has, after "EIBRCODE" in the API reference: for the first byte
+/// of EIBFN, which byte of it has which value.
+const RETURN_CODES: &[(u8, &str, usize, u8)] = &[
+    (0x02, "INVREQ", 0, 0xe0),
+    (0x04, "EOF", 0, 0x04), (0x04, "EODS", 0, 0x10), (0x04, "EOC", 0, 0xc2), (0x04, "SIGNAL", 0, 0xe5), (0x04, "INVREQ", 0, 0xe0),
+    (0x04, "LENGERR", 0, 0xe1), (0x04, "TERMERR", 0, 0xf1), (0x04, "TERMIDERR", 0, 0xe6), (0x04, "SYSIDERR", 0, 0xd0),
+    (0x06, "FILENOTFOUND", 0, 0x01), (0x06, "ILLOGIC", 0, 0x02), (0x06, "LOCKED", 0, 0x03), (0x06, "RECORDBUSY", 0, 0x05),
+    (0x06, "INVREQ", 0, 0x08), (0x06, "NOTOPEN", 0, 0x0c), (0x06, "DISABLED", 0, 0x0d), (0x06, "ENDFILE", 0, 0x0f),
+    (0x06, "IOERR", 0, 0x80), (0x06, "NOTFND", 0, 0x81), (0x06, "DUPREC", 0, 0x82), (0x06, "NOSPACE", 0, 0x83),
+    (0x06, "DUPKEY", 0, 0x84), (0x06, "SUPPRESSED", 0, 0x85), (0x06, "LOADING", 0, 0x86), (0x06, "SYSIDERR", 0, 0xd0),
+    (0x06, "ISCINVREQ", 0, 0xd1), (0x06, "NOTAUTH", 0, 0xd6), (0x06, "LENGERR", 0, 0xe1),
+    (0x08, "QZERO", 0, 0x01), (0x08, "QIDERR", 0, 0x02), (0x08, "IOERR", 0, 0x04), (0x08, "NOTOPEN", 0, 0x08),
+    (0x08, "NOSPACE", 0, 0x10), (0x08, "QBUSY", 0, 0xc0), (0x08, "SYSIDERR", 0, 0xd0), (0x08, "ISCINVREQ", 0, 0xd1),
+    (0x08, "NOTAUTH", 0, 0xd6), (0x08, "DISABLED", 0, 0xd7), (0x08, "INVREQ", 0, 0xe0), (0x08, "LENGERR", 0, 0xe1),
+    (0x0a, "ITEMERR", 0, 0x01), (0x0a, "QIDERR", 0, 0x02), (0x0a, "IOERR", 0, 0x04), (0x0a, "NOSPACE", 0, 0x08),
+    (0x0a, "INVREQ", 0, 0x20), (0x0a, "SYSIDERR", 0, 0xd0), (0x0a, "ISCINVREQ", 0, 0xd1), (0x0a, "NOTAUTH", 0, 0xd6),
+    (0x0a, "LENGERR", 0, 0xe1),
+    (0x0c, "INVREQ", 0, 0xe0), (0x0c, "LENGERR", 0, 0xe1), (0x0c, "NOSTG", 0, 0xe2),
+    (0x0e, "PGMIDERR", 0, 0x01), (0x0e, "NOTAUTH", 0, 0xd6), (0x0e, "RESUNAVAIL", 0, 0xd9), (0x0e, "CHANNELERR", 0, 0xda),
+    (0x0e, "INVREQ", 0, 0xe0), (0x0e, "LENGERR", 0, 0xe1), (0x0e, "TERMERR", 0, 0xf1),
+    (0x10, "ENDDATA", 0, 0x01), (0x10, "IOERR", 0, 0x04), (0x10, "TRANSIDERR", 0, 0x11), (0x10, "TERMIDERR", 0, 0x12),
+    (0x10, "EXPIRED", 0, 0x20), (0x10, "NOTFND", 0, 0x81), (0x10, "SYSIDERR", 0, 0xd0), (0x10, "ISCINVREQ", 0, 0xd1),
+    (0x10, "NOTAUTH", 0, 0xd6), (0x10, "USERIDERR", 0, 0xd8), (0x10, "RESUNAVAIL", 0, 0xd9), (0x10, "CHANNELERR", 0, 0xda),
+    (0x10, "LENGERR", 0, 0xe1), (0x10, "ENVDEFERR", 0, 0xe9), (0x10, "INVREQ", 0, 0xff),
+    (0x12, "ENQBUSY", 0, 0x32), (0x12, "INVREQ", 0, 0xe0), (0x12, "LENGERR", 0, 0xe1),
+    (0x16, "ROLLEDBACK", 0, 0x01),
+    (0x18, "INVREQ", 0, 0x01), (0x18, "RETPAGE", 0, 0x02), (0x18, "MAPFAIL", 0, 0x04), (0x18, "INVMPSZ", 0, 0x08),
+    (0x18, "INVERRTERM", 0, 0x20), (0x18, "RTESOME", 0, 0x40), (0x18, "RTEFAIL", 0, 0x80), (0x18, "LENGERR", 0, 0xe1),
+    (0x18, "WRBRK", 0, 0xe3), (0x18, "RDATT", 0, 0xe4), (0x18, "INVLDC", 1, 0x10), (0x18, "TSIOERR", 1, 0x80),
+    (0x18, "OVERFLOW", 2, 0x01), (0x18, "EODS", 2, 0x04), (0x18, "EOC", 2, 0x08), (0x18, "IGREQID", 2, 0x10),
+    (0x4a, "INVREQ", 3, 0x01),
+];
+
+/// What every command does.
+pub trait Commands: Executes {
+    /// What every command sets, with what it is for in EIBRSRCE.
+    fn begins(&mut self, c: &Command<Self::Parts>) -> Result<(), Problem> {
+        let mut function = c.function;
+        // ASKTIME ABSTIME is another one.
+        if c.command == CicsCommand::AskTime && has(c, "ABSTIME") {
+            function = [0x4a, 0x02];
+        }
+        self.eib_field("EIBFN").copy_from_slice(&function);
+        let resource = ["FILE", "QUEUE", "MAP", "PROGRAM", "TRANSID"].iter().find_map(|n| option(c, n));
+        if let Some(Value::Name(..)) = resource.filter(|_| !matches!(c.command, CicsCommand::Retrieve)) {
+            let name = ["FILE", "QUEUE", "MAP", "PROGRAM", "TRANSID"].iter().find(|n| has(c, n)).expect("it has one");
+            let name = self.name_in(c, name)?.unwrap_or_default();
+            self.eib_text("EIBRSRCE", name.as_bytes());
+            if has(c, "FILE") {
+                self.eib_text("EIBDS", name.as_bytes());
+            }
+        }
+        Ok(())
+    }
+
+    /// Tells how a command ended.
+    fn ends(&mut self, c: &Command<Self::Parts>, condition: &str, resp2: i32) -> Result<(), Problem> {
+        let number = CONDITIONS.iter().find(|x| x.0 == condition).expect("it is one of them").1;
+        let mut code = [0; 6];
+        if number != 0 {
+            let found = RETURN_CODES.iter().find(|r| r.0 == c.function[0] && r.1 == condition);
+            let (at, value) = found.map_or((3, number as u8), |r| (r.2, r.3));
+            code[at] = value;
+        }
+        self.eib_field("EIBRCODE").copy_from_slice(&code);
+        for (field, place, n) in [("EIBRESP", &c.resp, number), ("EIBRESP2", &c.resp2, resp2)] {
+            self.eib_number(field, n as i128);
+            if let Some(p) = place {
+                self.set_number(p, Decimal::new(n as i128, 0))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// A condition which the description has for this command.
+    fn forced(&mut self, c: &Command<Self::Parts>) -> Result<Option<(&'static str, i32)>, Problem> {
+        let uses_resp2 = c.resp2.is_some() || self.program_uses("EIBRESP2");
+        let Some((d, taken)) = self.taken() else { return Ok(None) };
+        let Some(cics) = &d.cics else { return Ok(None) };
+        let command = words(&c.text);
+        let is_it = |(i, f): &(usize, &Forced)| (f.repeats || taken.forced[*i] == 0) && fits(&f.command, &command);
+        let Some((i, f)) = cics.conditions.iter().enumerate().find(is_it) else { return Ok(None) };
+        if f.resp2.is_none() && uses_resp2 {
+            return wrong(format!("the program uses RESP2, so the condition in line {} of the description of the input needs `resp2`", f.line));
+        }
+        taken.forced[i] += 1;
+        Ok(Some((f.condition, f.resp2.unwrap_or(0))))
+    }
+
+    /// A command which does not change where control goes. The others are
+    /// executed by what executes the program.
+    fn common_command(&mut self, c: &Command<Self::Parts>) -> Done<()> {
+        use CicsCommand::*;
+        match c.command {
+            Read | ReadNext | ReadPrevious | Write | Rewrite | Delete | Unlock | StartBrowse | ResetBrowse | EndBrowse => self.file_command(c),
+            ReadTs | WriteTs | DeleteTs | ReadTd | WriteTd | DeleteTd => self.queue_command(c),
+            SyncPoint => self.sync_point(c),
+            Send | SendText | SendMap | SendControl | SendPage => self.sends(c),
+            Receive | ReceiveMap => self.receives(c),
+            Retrieve => self.retrieves(c),
+            AskTime | FormatTime | Delay => self.time_command(c),
+            GetMain | FreeMain | Address => self.storage_command(c),
+            PutContainer => self.put_container(c),
+            GetContainer => self.get_container(c),
+            DeleteContainer => self.delete_container(c),
+            MoveContainer => self.move_container(c),
+            Enq | Deq => {
+                // Nobody else has it.
+                if let Some(n) = self.count(c, "LENGTH")? {
+                    if !(1..=255).contains(&n) {
+                        return raised("LENGERR", 1);
+                    }
+                    self.bytes_of(c, "RESOURCE")?;
+                }
+                Ok(())
+            }
+            Link | Xctl | Return | Abend | HandleCondition | IgnoreCondition | HandleAid | HandleAbend | Push | Pop | Start | Assign => {
+                unreachable!("what executes the program executes EXEC CICS {}", c.command.name())
+            }
+        }
+    }
+}
+
+impl<E: Executes + ?Sized> Commands for E {}

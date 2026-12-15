@@ -11,6 +11,7 @@ use cobaltite_runtime::screen::Key;
 use cobaltite_runtime::statements::Wrong;
 use cobaltite_runtime::{Decimal, Kind};
 
+use crate::description::cics::exec::Taken;
 use crate::description::{Description, Does, ItemName, Parameter, Value};
 use crate::sql::Statement;
 use crate::{Failure, Machine, Problem, Result1};
@@ -29,9 +30,7 @@ pub struct Described {
     pub(crate) statements: Option<Vec<Statement>>,
     /// How much the program got of what comes from the terminal, and by
     /// RETRIEVE.
-    pub(crate) taken: cobaltite_description::cics::exec::Taken,
-    /// How often each of the conditions of CICS happened.
-    pub(crate) forced: Vec<usize>,
+    pub(crate) taken: Taken,
 
     /// How many of the messages of IMS the program got, and how often each status happened.
     pub(crate) messages: usize,
@@ -41,9 +40,8 @@ pub struct Described {
 impl Described {
     pub fn new(description: Description) -> Described {
         let (calls, answers) = (Calls::new(&description), vec![0; description.sql.len()]);
-        let forced = vec![0; description.cics.as_ref().map_or(0, |c| c.conditions.len())];
         let dli_forced = vec![0; description.ims.as_ref().map_or(0, |i| i.status.len())];
-        Described { messages: 0, dli_forced, taken: Default::default(), forced, time: Default::default(), accepted: 0, typed: 0, calls, answers, statements: None, description: Rc::new(description) }
+        Described { messages: 0, dli_forced, taken: Taken::new(&description), time: Default::default(), accepted: 0, typed: 0, calls, answers, statements: None, description: Rc::new(description) }
     }
 
     /// Also keeps the SQL statements which are executed.
@@ -75,7 +73,7 @@ impl Described {
             if self.taken.retrieves < retrieves {
                 out.push(format!("{} of the {retrieves} entries of cics.retrieve", retrieves - self.taken.retrieves));
             }
-            for (c, _) in cics.conditions.iter().zip(&self.forced).filter(|(_, n)| **n == 0) {
+            for (c, _) in cics.conditions.iter().zip(&self.taken.forced).filter(|(_, n)| **n == 0) {
                 out.push(format!("the condition in line {}", c.line));
             }
         }
