@@ -121,6 +121,10 @@ debug-subjects = "all"
 # NOCOMS85 (HRCDRHCDIRB7). With COMS85 older versions had the module of COBOL 85, so "standard"
 # then. Visual COBOL 8.0 tells that it is not supported any more (COBCH1895).
 communication = "none"
+# As in COBOL 85, but with NORWHARDPAGE, the default, a page ends with empty lines up to PAGE LIMIT
+# in place of a form feed (HRCDRHCDIR5T). As there is no form feed, nothing is printed before the
+# first page.
+reports = "micro-focus"
 
 [run.files]
 # ASSIGN"DYNAMIC" (HRCDRHCDIR1D). But a name which is not described becomes an item of PIC X(255),
@@ -179,6 +183,7 @@ tables = "by-sequence"
 "run.data-without-value" = "manual"
 "run.separate-signs-without-value" = "manual"
 "run.max-digits" = "manual"
+"run.reports" = "manual"
 "run.return-code" = "manual"
 "run.binary" = "manual"
 "run.comp-5" = "manual"

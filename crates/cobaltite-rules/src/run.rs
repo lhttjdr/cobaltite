@@ -80,6 +80,16 @@ impl RunRules {
         self.is_little_endian
     }
 
+    /// See [`Reports::GnuCobol`].
+    pub fn report_pages_are_lines(&self) -> bool {
+        self.reports == Reports::GnuCobol
+    }
+
+    /// See [`Reports::MicroFocus`].
+    pub fn fills_report_pages(&self) -> bool {
+        self.reports == Reports::MicroFocus
+    }
+
     /// See [`ByValue::Integers`].
     pub fn passes_integers(&self) -> bool {
         self.by_value == ByValue::Integers
@@ -255,6 +265,19 @@ fn module_name(name: &str, is_cut: bool) -> String {
     out.into_iter().collect()
 }
 
+/// How reports are printed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Reports {
+    /// By the COBOL 85 standard, with a form feed before each page but the first.
+    Cobol85,
+    /// As cobc prints them: the pages are only empty lines, with one line less than PAGE
+    /// LIMIT has, and the place of each line is found by itself.
+    GnuCobol,
+    /// The lines are where COBOL 85 has them, but a page is filled with empty lines up to
+    /// PAGE LIMIT in place of a form feed, and nothing comes before the first one.
+    MicroFocus,
+}
+
 /// What SAME AREA does. Files in it are never open at the same time, by the standard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum SameArea {
@@ -297,7 +320,7 @@ const SELDOM_NEEDED: Run = Run {
     external_files_have_case: Some(false),
     same_area: Some(SameArea::NoEffect),
     channels_are_pages: Some(false),
-    report_pages_are_lines: Some(false),
+    reports: Some(Reports::Cobol85),
     shares_sort_return: Some(false),
     has_java_objects: Some(false),
     has_recursion: Some(false),
@@ -569,11 +592,8 @@ run_rules! {
         ("fixed", RecordLengths::Fixed),
     ]);
 
-    /// Reports are as cobc prints them: the pages are only empty lines, with one
-    /// line less than PAGE LIMIT has, and the place of each line is found by
-    /// itself. Otherwise they are by the COBOL 85 standard, with a form feed
-    /// before each page but the first.
-    report_pages_are_lines: bool = "reports", |v| choice(v, &[("cobol-85", false), ("gnucobol", true)]);
+    /// See [`Reports`].
+    reports: Reports = "reports", |v| choice(v, &[("cobol-85", Reports::Cobol85), ("gnucobol", Reports::GnuCobol), ("micro-focus", Reports::MicroFocus)]);
 
     /// SORT leaves out files which it cannot open, with 16 in SORT-RETURN,
     /// which is only set by it. Otherwise it is an error, and the program can

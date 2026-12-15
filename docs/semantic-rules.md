@@ -396,18 +396,20 @@ has only three of the rules in `run` otherwise than cobc by default: `independen
 the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
 [still fail with it](todo.md#the-cobol-85-test-suite).
 
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 45 of them, most from the manuals of Visual
-COBOL 8.0 and with its default directives. Each tells the page where it is. The other 10 are not known, and the file
-says why. Few programs depend on these, such as those with reports. They are refused, with the
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 46 of them, most from the manuals of Visual
+COBOL 8.0 and with its default directives. Each tells the page where it is. The other 9 are not known, and the file
+says why. Few programs depend on these. They are refused, with the
 name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.
 
-Nine rules have values which are only for Micro Focus:
+Ten rules have values which are only for Micro Focus:
 
 - `arithmetic = "40-digits"`: it calculates in decimal floating point with 40 digits.
 - `files.length-of-record = "micro-focus"`: files with records of different lengths have headers of their own.
 - `files.record-contains = "fixed"`: only `RECORD VARYING` and `RECORDING MODE V` make such files.
 - `files.same-area = "storage"`: the files of `SAME AREA` share all their storage, and so their records, whatever their
   organization.
+- `reports = "micro-focus"`: as in COBOL 85, but a page ends with empty lines up to `PAGE LIMIT` in place of a form
+  feed, and nothing comes before the first one.
 - `comp-5 = "wraps"`, for `COMP-5` and `COMP-X`: they get negative numbers as the complement of two, even if the
   picture has no sign, and whether there is a size error is by the digits of the picture.
 - `screens = "micro-focus"`: `ACCEPT` and `DISPLAY` for places on the screen, and the `SCREEN SECTION`.

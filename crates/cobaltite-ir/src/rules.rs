@@ -58,7 +58,7 @@ pub fn file_rules(rules: &Rules) -> cobaltite_runtime::files::FileRules {
         writes_without_line: rules.writes_without_line,
         has_gnucobol_statuses: rules.has_gnucobol_statuses,
         pages_have_whole_lines: rules.pages_have_whole_lines,
-        report_pages_are_lines: rules.report_pages_are_lines,
+        report_pages_are_lines: rules.report_pages_are_lines(),
         lines_of_micro_focus: rules.lines_of_micro_focus,
     }
 }
