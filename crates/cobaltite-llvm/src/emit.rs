@@ -5,13 +5,12 @@ use std::fmt::Write as _;
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{
-    Advance, Area, BlockId, Closing, Condition, End, Expression, FileId, Input, Operand, Operation, Operator, Passing, Place, Position,
-    Program, Reading, Relation, Unit,
+    Advance, Area, BlockId, Closing, Condition, End, Expression, FileId, Found, Given, Input, NumberCall, Operand, Operation, Operator,
+    Passing, Place, Position, Program, Reading, Relation, TextCall, TextFunction, Unit,
 };
-use cobaltite_native::{Constant, FileMeta, ProgramMeta, VERSION};
-use cobaltite_native::NONE;
-use cobaltite_runtime::text::Search;
+use cobaltite_native::{CallMeta, Constant, FileMeta, ProgramMeta, NONE, VERSION};
 use cobaltite_runtime::files::OpenMode;
+use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Decimal};
 
 use crate::{Error, Tables};
@@ -82,6 +81,22 @@ declare void @cbl_accept_clock(ptr, i32, i32, ptr, i64)
 declare zeroext i1 @cbl_characters(ptr, ptr, i64, i32)
 declare i64 @cbl_occurrences(ptr, i32, i64, i32)
 declare void @cbl_fill(ptr, i64, i64, ptr, i64)
+declare void @cbl_call_begin(ptr)
+declare void @cbl_call_number(ptr, i32)
+declare void @cbl_call_text(ptr, i32, i32, i32, ptr, i64)
+declare void @cbl_call_currency(ptr, i32)
+declare void @cbl_call_integer(ptr, i32)
+declare void @cbl_call_seconds(ptr, i32)
+declare void @cbl_every_begin(ptr)
+declare void @cbl_every_table(ptr, i32, i64, i64, i32)
+declare void @cbl_every_texts(ptr, ptr, i64, i64, i64, i32)
+declare void @cbl_every_numbers(ptr, i32, i32, ptr, i64, i64, i64, i32)
+declare i32 @cbl_text_function(ptr, i32, i32)
+declare i32 @cbl_as_stored(ptr, i32, ptr, i64)
+declare void @cbl_result_part(ptr, i32, i32, i32, i64, i32)
+declare void @cbl_display_result(ptr, i32)
+declare i32 @cbl_number_function(ptr, i32, i32, i32)
+declare i32 @cbl_n_from(ptr, i32, i32)
 declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)
 declare void @llvm.memmove.p0.p0.i64(ptr, ptr, i64, i1)
 ";
@@ -553,10 +568,7 @@ impl<'a> Gen<'a> {
             Expression::Number(n) | Expression::Float(n) => self.literal(ty, n),
             Expression::Item(p) => self.item(ty, p),
             Expression::Value(_) => value.expect("is only used after something was computed").to_string(),
-            Expression::Function(_) => {
-                self.refuse("intrinsic functions");
-                "0".into()
-            }
+            Expression::Function(f) => self.number_function(f, ty),
             Expression::Negate(e) => {
                 let a = self.expression(e, ty, value);
                 self.call("i32", "cbl_n_negate", &format!("ptr %ctx, i32 {a}"))
@@ -592,25 +604,25 @@ impl<'a> Gen<'a> {
     }
 
     /// The source of a MOVE or a comparison: its tag, index, bytes and length.
-    fn source(&mut self, o: &Operand) -> (u32, u32, String, String, u32) {
+    fn source(&mut self, o: &Operand) -> (u32, String, String, String, u32) {
         let constant = match o {
             Operand::Item(p) => {
                 let a = self.place(p);
                 let kind = self.t.kind(&p.kind);
                 let name = self.text(&p.name);
-                return (cobaltite_native::ITEM, kind, a.ptr, a.len, name);
+                return (cobaltite_native::ITEM, kind.to_string(), a.ptr, a.len, name);
             }
             Operand::Text(t) => Constant::Text(t.clone()),
             Operand::National(t) => Constant::National(t.clone()),
             Operand::Number(n, digits) => Constant::Number(*n, *digits),
             Operand::Figurative(f) => Constant::Figurative(f.clone()),
-            Operand::Function(_) => {
-                self.refuse("intrinsic functions");
-                return (cobaltite_native::CONSTANT, 0, "null".into(), "0".into(), 0);
+            Operand::Function(f) => {
+                let id = self.text_function(f);
+                return (cobaltite_native::RESULT, id, "null".into(), "0".into(), 0);
             }
         };
         let id = self.t.constant(constant);
-        (cobaltite_native::CONSTANT, id, "null".into(), "0".into(), 0)
+        (cobaltite_native::CONSTANT, id.to_string(), "null".into(), "0".into(), 0)
     }
 
     // -- conditions ---------------------------------------------------------------
@@ -834,7 +846,10 @@ impl<'a> Gen<'a> {
                             let name = self.text(&p.name);
                             self.line(format!("call void @cbl_display_item(ptr %ctx, i32 {program}, i32 {kind}, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
                         }
-                        Operand::Function(_) => self.refuse("intrinsic functions"),
+                        Operand::Function(f) => {
+                            let id = self.text_function(f);
+                            self.line(format!("call void @cbl_display_result(ptr %ctx, i32 {id})"));
+                        }
                         other => {
                             let (_, id, ..) = self.source(other);
                             self.line(format!("call void @cbl_display_constant(ptr %ctx, i32 {id})"));
@@ -992,6 +1007,157 @@ impl<'a> Gen<'a> {
             #[allow(unreachable_patterns)]
             _ => self.refuse("this statement"),
         }
+    }
+
+    // -- intrinsic functions -----------------------------------------------------
+
+    /// A function which gives a number, in an expression computed with `ty`: as the
+    /// interpreter's `value_of` has it.
+    fn number_function(&mut self, f: &NumberCall, ty: u32) -> String {
+        if !self.rules().is_limited() {
+            return self.number_call(f, ty);
+        }
+        // How it is computed does not depend on what it is used in.
+        let with = if f.computes_float() { cobaltite_native::FLOAT } else { cobaltite_native::DECIMAL };
+        let h = self.number_call(f, with);
+        self.call("i32", "cbl_n_from", &format!("ptr %ctx, i32 {h}, i32 {ty}"))
+    }
+
+    /// The call itself, with its arguments in the order of `NumberCall::steps`.
+    fn number_call(&mut self, f: &NumberCall, ty: u32) -> String {
+        self.line("call void @cbl_call_begin(ptr %ctx)");
+        for found in f.steps() {
+            match found {
+                Found::Texts => f.texts.iter().for_each(|t| self.call_text(t)),
+                Found::Numbers => {
+                    for n in &f.numbers {
+                        match n {
+                            Given::One(e) => {
+                                let h = self.expression(e, ty, None);
+                                self.line(format!("call void @cbl_call_number(ptr %ctx, i32 {h})"));
+                            }
+                            Given::Every(e) => {
+                                let (a, all, name) = self.every(e);
+                                let kind = self.t.kind(&e.place.kind);
+                                self.line(format!(
+                                    "call void @cbl_every_numbers(ptr %ctx, i32 {ty}, i32 {kind}, ptr {}, i64 {}, i64 {}, i64 {all}, i32 {name})",
+                                    a.ptr, a.len, a.offset
+                                ));
+                            }
+                        }
+                    }
+                }
+                Found::Text => {
+                    let o = self.operand(f.text.as_ref().expect("has a text"));
+                    self.line(format!("call void @cbl_call_text(ptr %ctx, i32 1, {o})"));
+                }
+                Found::Currency => {
+                    f.texts.iter().for_each(|t| self.call_text(t));
+                    self.line(format!("call void @cbl_call_currency(ptr %ctx, i32 {})", self.program));
+                }
+            }
+        }
+        let call = self.t.meta.calls.len();
+        self.t.meta.calls.push(CallMeta::Number { function: f.function, form: f.form, texts_are_national: f.texts_are_national() });
+        let program = self.program;
+        self.call("i32", "cbl_number_function", &format!("ptr %ctx, i32 {program}, i32 {call}, i32 {ty}"))
+    }
+
+    /// A function which gives characters: the index of what it gave, as the interpreter's
+    /// `text_function` has it.
+    fn text_function(&mut self, f: &TextCall) -> String {
+        let id = match f.function {
+            TextFunction::ShownArgument | TextFunction::ShownAbsolute => {
+                self.refuse("DISPLAY of an argument of a function, for GnuCOBOL");
+                return "0".into();
+            }
+            TextFunction::ModuleCaller => {
+                self.refuse("MODULE-CALLER-ID");
+                return "0".into();
+            }
+            TextFunction::ExceptionStatus | TextFunction::ExceptionFile => {
+                self.refuse("EXCEPTION-STATUS and EXCEPTION-FILE");
+                return "0".into();
+            }
+            TextFunction::AsStored => {
+                let [Given::One(Operand::Item(p))] = f.arguments.as_slice() else { unreachable!("is for an item") };
+                let a = self.place(p);
+                let kind = self.t.kind(&p.kind);
+                return self.call("i32", "cbl_as_stored", &format!("ptr %ctx, i32 {kind}, ptr {}, i64 {}", a.ptr, a.len));
+            }
+            _ => {
+                self.line("call void @cbl_call_begin(ptr %ctx)");
+                let mut inner = None;
+                if f.function == TextFunction::ShownNumber {
+                    let number = &f.numbers[0];
+                    let h = self.expression(number, cobaltite_native::EXACT, None);
+                    self.line(format!("call void @cbl_call_number(ptr %ctx, i32 {h})"));
+                    if let Expression::Function(n) = number {
+                        inner = Some(n.function);
+                    }
+                } else {
+                    f.arguments.iter().for_each(|a| self.call_text(a));
+                    match (f.function, &f.numbers[..]) {
+                        (TextFunction::Character, [n]) => {
+                            let h = self.evaluate(n);
+                            self.line(format!("call void @cbl_call_integer(ptr %ctx, i32 {h})"));
+                        }
+                        (TextFunction::Formatted(_), [day, seconds, offset]) => {
+                            let s = self.expression(seconds, cobaltite_native::EXACT, None);
+                            self.line(format!("call void @cbl_call_seconds(ptr %ctx, i32 {s})"));
+                            for e in [day, offset] {
+                                let h = self.evaluate(e);
+                                self.line(format!("call void @cbl_call_integer(ptr %ctx, i32 {h})"));
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                let call = self.t.meta.calls.len();
+                self.t.meta.calls.push(CallMeta::Text { function: f.function, is_national: f.is_national, inner });
+                let program = self.program;
+                self.call("i32", "cbl_text_function", &format!("ptr %ctx, i32 {program}, i32 {call}"))
+            }
+        };
+        if let Some(part) = &f.part {
+            let start = self.evaluate(&part.start);
+            let length = match &part.length {
+                Some(l) => self.evaluate(l),
+                None => "0".to_string(),
+            };
+            let name = self.text("the result of the function");
+            self.line(format!("call void @cbl_result_part(ptr %ctx, i32 {id}, i32 {start}, i32 {length}, i64 {}, i32 {name})", part.width));
+        }
+        id
+    }
+
+    /// An argument which is characters, or all which the subscript ALL stands for.
+    fn call_text(&mut self, g: &Given<Operand>) {
+        match g {
+            Given::One(o) => {
+                let o = self.operand(o);
+                self.line(format!("call void @cbl_call_text(ptr %ctx, i32 0, {o})"));
+            }
+            Given::Every(e) => {
+                let (a, all, name) = self.every(e);
+                self.line(format!("call void @cbl_every_texts(ptr %ctx, ptr {}, i64 {}, i64 {}, i64 {all}, i32 {name})", a.ptr, a.len, a.offset));
+            }
+        }
+    }
+
+    /// What the subscript ALL stands for, as the interpreter's `each` finds it: the counts of
+    /// the tables, then the first place. Also the bytes of its area if it is a parameter, or
+    /// else -1, and its name.
+    fn every(&mut self, e: &cobaltite_ir::Every) -> (Address, String, u32) {
+        let name = self.text(&e.place.name);
+        self.line("call void @cbl_every_begin(ptr %ctx)");
+        for t in &e.tables {
+            let h = self.evaluate(&t.count);
+            self.line(format!("call void @cbl_every_table(ptr %ctx, i32 {h}, i64 {}, i64 {}, i32 {name})", t.max, t.stride));
+        }
+        let a = self.place(&e.place);
+        let all = a.known.clone().unwrap_or_else(|| "-1".into());
+        (a, all, name)
     }
 
     // -- STRING, UNSTRING and INSPECT ---------------------------------------------

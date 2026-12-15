@@ -11,6 +11,7 @@
 //! negative one has `p` to `y` there. COMP is big-endian as on the mainframe,
 //! COMP-5 little-endian.
 
+pub mod calls;
 mod collation;
 mod decimal;
 mod edit;

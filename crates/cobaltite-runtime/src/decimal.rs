@@ -21,7 +21,7 @@ pub struct Decimal {
 /// point. The compiler decides on it from the descriptions of the operands:
 /// see "Intermediate results and arithmetic precision" in the Enterprise
 /// COBOL Programming Guide.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Form {
     pub integer: u32,
     pub decimals: u32,

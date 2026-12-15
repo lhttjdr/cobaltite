@@ -11,6 +11,7 @@
 
 #![allow(clippy::missing_safety_doc, clippy::too_many_arguments)]
 
+mod calls;
 mod meta;
 mod strings;
 
@@ -22,9 +23,10 @@ use cobaltite_runtime::output::Characters;
 use cobaltite_runtime::statements::{self, NotAccepted};
 use cobaltite_runtime::{
     class_test, compare, compare_floating, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Class, Decimal, Exact, Fault, Float, Form,
-    Forty, Kind, Source, Style,
+    Forty, Kind, Source,
 };
 
+pub use calls::CallMeta;
 pub use meta::{Constant, FileMeta, Meta, ProgramMeta, VERSION};
 pub use strings::NONE;
 
@@ -46,6 +48,8 @@ pub const DECIMAL: u32 = 3;
 /// How a source is given: an item, or one of [`Meta::constants`].
 pub const ITEM: u32 = 0;
 pub const CONSTANT: u32 = 1;
+/// What a function gave, see `calls`.
+pub const RESULT: u32 = 2;
 
 /// Of the last operation which can fail, as in the interpreter.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -88,6 +92,15 @@ pub struct Ctx {
     stringing: Option<cobaltite_runtime::strings::Stringing>,
     unstringing: Option<cobaltite_runtime::strings::Unstringing>,
     inspecting: Option<cobaltite_runtime::strings::Inspecting>,
+    /// The calls of functions whose arguments are given, and what functions gave in the
+    /// operation, with whether it is national.
+    frames: Vec<calls::Frame>,
+    results: Vec<(Vec<u8>, bool)>,
+    /// The offsets of what the subscript ALL stands for.
+    every: Vec<usize>,
+    /// When the run started, and the state of RANDOM.
+    started: cobaltite_runtime::functions::Now,
+    random: std::cell::Cell<u64>,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -126,6 +139,11 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         stringing: None,
         unstringing: None,
         inspecting: None,
+        frames: Vec::new(),
+        results: Vec::new(),
+        every: Vec::new(),
+        started: cobaltite_runtime::functions::now(),
+        random: std::cell::Cell::new(0),
     };
     Box::into_raw(Box::new(ctx))
 }
@@ -207,6 +225,10 @@ impl Ctx {
     fn source<'a>(&'a self, tag: u32, id: u32, bytes: &'a [u8]) -> Source<'a> {
         match tag {
             ITEM => Source::Item(&self.meta.kinds[id as usize], bytes),
+            RESULT => match &self.results[id as usize] {
+                (text, true) => Source::National(text),
+                (text, false) => Source::Text(text),
+            },
             _ => match &self.meta.constants[id as usize] {
                 Constant::Text(t) => Source::Text(t),
                 Constant::National(t) => Source::National(t),
@@ -238,6 +260,7 @@ pub unsafe extern "C" fn cbl_at(ctx: *mut Ctx, position: u32) {
     let ctx = &mut *ctx;
     ctx.position = position;
     ctx.nums.clear();
+    ctx.results.clear();
 }
 
 /// Ends the run with one of [`Meta::texts`].
@@ -280,13 +303,14 @@ pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len:
 macro_rules! with_numbers {
     ($ty:expr, $n:ident => $body:expr) => {
         match $ty {
-            FORTY => { type $n = Forty; $body }
-            EXACT => { type $n = Exact; $body }
-            FLOAT => { type $n = Float; $body }
-            _ => { type $n = Decimal; $body }
+            crate::FORTY => { type $n = cobaltite_runtime::Forty; $body }
+            crate::EXACT => { type $n = cobaltite_runtime::Exact; $body }
+            crate::FLOAT => { type $n = cobaltite_runtime::Float; $body }
+            _ => { type $n = cobaltite_runtime::Decimal; $body }
         }
     };
 }
+pub(crate) use with_numbers;
 
 trait Kept: Arithmetic {
     fn kept(self) -> Num;
@@ -749,7 +773,7 @@ pub unsafe extern "C" fn cbl_move_to(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len
 pub unsafe extern "C" fn cbl_display_item(ctx: *mut Ctx, program: u32, kind: u32, ptr: *const u8, len: u64, name: u32) {
     let ctx = &mut *ctx;
     let bytes = bytes(ptr, len);
-    let style = style(ctx.rules(program));
+    let style = statements::style(ctx.rules(program));
     let comma_is_point = ctx.meta.programs[program as usize].comma_is_point;
     match statements::displayed_item(style, ctx.kind(kind), bytes, comma_is_point) {
         Ok(shown) => ctx.shown.extend(shown),
@@ -758,18 +782,6 @@ pub unsafe extern "C" fn cbl_display_item(ctx: *mut Ctx, program: u32, kind: u32
             ctx.fail(&text)
         }
         Err(fault) => ctx.fault(fault),
-    }
-}
-
-/// As `cobaltite_ir::style`.
-fn style(rules: &cobaltite_rules::RunRules) -> Style {
-    use cobaltite_rules::Shown;
-    match rules.shown {
-        Shown::Readable => Style::Readable,
-        Shown::DigitsAndSign => Style::DigitsAndSign,
-        Shown::MicroFocus => Style::MicroFocus,
-        Shown::AsStored => Style::AsStored,
-        Shown::SignInFront => Style::SignInFront,
     }
 }
 

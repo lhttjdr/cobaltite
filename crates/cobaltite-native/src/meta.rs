@@ -27,6 +27,8 @@ pub struct Meta {
     pub files: Vec<FileMeta>,
     /// What the switches are at first, UPSI-0 or SWITCH-0 and those after it.
     pub switches: Vec<bool>,
+    /// Each call of a function.
+    pub calls: Vec<crate::CallMeta>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

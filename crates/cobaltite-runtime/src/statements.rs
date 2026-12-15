@@ -257,3 +257,31 @@ pub fn fill(target: &mut [u8], offset: usize, bytes: &[u8]) {
         target[offset..end].copy_from_slice(&bytes[..end - offset]);
     }
 }
+
+/// How DISPLAY shows numbers.
+pub fn style(rules: &cobaltite_rules::RunRules) -> Style {
+    use cobaltite_rules::Shown;
+    match rules.shown {
+        Shown::Readable => Style::Readable,
+        Shown::DigitsAndSign => Style::DigitsAndSign,
+        Shown::MicroFocus => Style::MicroFocus,
+        Shown::AsStored => Style::AsStored,
+        Shown::SignInFront => Style::SignInFront,
+    }
+}
+
+/// How many occurrences the subscript ALL goes through in a table, where `n` is the value of
+/// its count.
+pub fn all_occurrences(n: Option<i128>, max: u64, name: &str) -> Result<usize, String> {
+    let n = n.unwrap_or(0);
+    if !(1..=max as i128).contains(&n) {
+        return Err(format!("{name} has {n} occurrences for ALL, and has to have 1 to {max}"));
+    }
+    Ok(n as usize)
+}
+
+/// The offsets of all that the subscript ALL stands for, with one more table of `n`
+/// occurrences, `stride` bytes apart. The last table is the fastest to go on.
+pub fn every_offset(offsets: &[usize], n: usize, stride: usize) -> Vec<usize> {
+    offsets.iter().flat_map(|o| (0..n).map(move |i| o + i * stride)).collect()
+}

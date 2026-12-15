@@ -6,7 +6,7 @@ use crate::functions::{date_of_integer, day_of_integer, integer_of_date, integer
 use crate::Decimal;
 
 /// One of the formats which FORMATTED-DATE and the like know.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct DateTimeFormat {
     pub date: Option<DateForm>,
     pub time: Option<TimeForm>,
@@ -14,7 +14,7 @@ pub struct DateTimeFormat {
     is_extended: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum DateForm {
     /// YYYYMMDD
     Calendar,
@@ -24,14 +24,14 @@ pub enum DateForm {
     Week,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct TimeForm {
     /// Up to 9.
     decimals: u32,
     pub zone: Zone,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Zone {
     Local,
     /// Z

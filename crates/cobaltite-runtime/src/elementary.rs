@@ -8,7 +8,7 @@ use num_traits::{Signed, ToPrimitive, Zero};
 use crate::decimal::big_power;
 
 /// A function of one number which can only be approximated.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Elementary {
     SquareRoot,
     /// Powers of e and of 10.

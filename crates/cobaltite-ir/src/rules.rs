@@ -1,7 +1,7 @@
 //! Where compilers differ in what programs do: see [`Rules`].
 
-use cobaltite_rules::{ReturnCode, Shown};
-use cobaltite_runtime::{Number, Repr, Style};
+use cobaltite_rules::ReturnCode;
+use cobaltite_runtime::{Number, Repr};
 
 pub use cobaltite_rules::{FirstValue, Precision, RunRules as Rules};
 
@@ -14,16 +14,7 @@ pub(crate) fn return_code(rules: &Rules) -> Number {
     Number { repr, ..Number::counter(digits) }
 }
 
-/// How DISPLAY shows numbers.
-pub fn style(rules: &Rules) -> Style {
-    match rules.shown {
-        Shown::Readable => Style::Readable,
-        Shown::DigitsAndSign => Style::DigitsAndSign,
-        Shown::MicroFocus => Style::MicroFocus,
-        Shown::AsStored => Style::AsStored,
-        Shown::SignInFront => Style::SignInFront,
-    }
-}
+pub use cobaltite_runtime::statements::style;
 
 /// How many digits an intermediate result can have where they count.
 pub(crate) fn most_digits(rules: &Rules) -> u32 {

@@ -1,0 +1,497 @@
+//! Intrinsic functions, once their arguments were found: shared by the interpreter
+//! (`cobaltite-interp`) and compiled programs (`cobaltite-native`). The caller finds the
+//! arguments in the order which `cobaltite_ir::NumberCall::steps` and the like tell, and gives
+//! what a function needs besides them with [`Surroundings`].
+
+use std::cell::Cell;
+use std::cmp::Ordering;
+
+use cobaltite_rules::RunRules;
+use serde::{Deserialize, Serialize};
+
+use crate::functions::{self, Now};
+use crate::statements::Wrong;
+use crate::{
+    change_case, characters_of_national, compare, display_as, display_computed, national, reverse, Arithmetic, Collation,
+    DateTimeFormat, Decimal, Elementary, Exact, Floating, Form, Kind, Source, Style, MAX_DIGITS,
+};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TextFunction {
+    CurrentDate,
+    WhenCompiled,
+    /// Converts characters to national ones.
+    NationalOf,
+    /// The other way round.
+    DisplayOf,
+    /// The last exception, and the last file with its status if that was the reason.
+    ExceptionStatus,
+    ExceptionFile,
+    /// The names of this program and of the one which called it.
+    ModuleId,
+    ModuleCaller,
+    /// When this program was compiled, as numbers and for reading.
+    ModuleDate,
+    ModuleTime,
+    ModuleFormatted,
+    /// The one with this number in the collating sequence, from 1 on.
+    Character,
+    /// All arguments after each other.
+    Concatenate,
+    /// Has a text, and then pairs of what to replace and by what.
+    Substitute { any_case: bool },
+    UpperCase,
+    LowerCase,
+    Reverse,
+    /// The bytes as digits, HEX-OF and BIT-OF, and the other way round.
+    Hexadecimal,
+    Bits,
+    OfHexadecimal,
+    OfBits,
+    /// A date, a time or both.
+    Formatted(DateTimeFormat),
+    /// Takes away spaces on these sides. It can leave nothing.
+    Trim { start: bool, end: bool },
+    /// The first one of the largest, or of the smallest.
+    Maximum,
+    Minimum,
+    /// For GnuCOBOL, how DISPLAY shows what a function of numbers gives. Here
+    /// the number itself.
+    ShownNumber,
+    /// The argument with the number, where they count from 1, or the median of
+    /// them. And the argument without a minus. These are shown as that argument
+    /// is.
+    ShownArgument,
+    ShownAbsolute,
+    /// For NOZWB of IBM: a signed zoned integer as DISPLAY shows it, with its sign
+    /// in a digit.
+    AsStored,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum NumberFunction {
+    /// In bytes.
+    Length,
+    /// In characters of 2 bytes.
+    NationalLength,
+    Ord,
+    Numval,
+    NumvalError,
+    /// With an exponent.
+    NumvalFloat,
+    NumvalFloatError,
+    /// Without spaces at the end.
+    StoredLength,
+    /// Of a date, or a time, in this format.
+    IntegerOfFormatted(DateTimeFormat),
+    SecondsOfFormatted(DateTimeFormat),
+    FormattedError(DateTimeFormat),
+    Absolute,
+    Integer,
+    IntegerPart,
+    Modulo,
+    Remainder,
+    Maximum,
+    Minimum,
+    PlaceOfMaximum,
+    PlaceOfMinimum,
+    Sum,
+    Range,
+    Factorial,
+    IntegerOfDate,
+    DateOfInteger,
+    IntegerOfDay,
+    DayOfInteger,
+    DateError,
+    DayError,
+    /// Of a number which begins with a year of two digits. `rest` is 10000 if
+    /// MMDD follows, and 1 for nothing.
+    FullYear { rest: u32 },
+    Sign,
+    FractionPart,
+    Elementary(Elementary),
+    Pi,
+    Mean,
+    Median,
+    Midrange,
+    Variance,
+    StandardDeviation,
+    Annuity,
+    PresentValue,
+    /// With the seed, or without.
+    Random,
+    /// Since midnight.
+    Seconds,
+    /// A date, and seconds as the decimals.
+    CombinedDateTime,
+}
+
+impl NumberFunction {
+    /// Others tell the result exactly.
+    pub fn is_approximate(self) -> bool {
+        self.is_float()
+    }
+
+    /// One of those which IBM always has in floating point.
+    pub fn is_float(self) -> bool {
+        use NumberFunction::*;
+        matches!(
+            self,
+            Elementary(_) | Pi | Mean | Median | Midrange | Variance | StandardDeviation | Annuity | PresentValue | Random
+                | NumvalFloat
+        )
+    }
+
+    /// One whose result is in floating point if an argument is.
+    pub fn is_mixed(self) -> bool {
+        use NumberFunction::*;
+        matches!(self, Absolute | FractionPart | Remainder | Maximum | Minimum | Sum | Range)
+    }
+}
+
+/// What functions get from where they are called.
+pub trait Surroundings {
+    fn rules(&self) -> &RunRules;
+    /// PROGRAM COLLATING SEQUENCE.
+    fn collation(&self) -> Option<&Collation>;
+    /// The date and time now.
+    fn time(&self) -> Result<Now, Wrong>;
+    /// When the run started, which is when the programs were compiled.
+    fn started(&self) -> Result<Now, Wrong>;
+    /// The state of RANDOM.
+    fn random(&self) -> &Cell<u64>;
+    /// MODULE-ID, or MODULE-CALLER-ID with `caller`.
+    fn module(&self, caller: bool) -> Vec<u8>;
+    /// EXCEPTION-STATUS, or EXCEPTION-FILE with `file`.
+    fn exception(&self, file: bool) -> Result<Vec<u8>, Wrong>;
+}
+
+/// `-0.5`
+pub fn written(n: Decimal) -> String {
+    let scale = n.scale.max(0) as usize;
+    let digits = format!("{:0>width$}", n.rescaled(scale as i32, false).magnitude(), width = scale + 1);
+    let (before, after) = digits.split_at(digits.len() - scale);
+    let (sign, point) = (if n.is_negative() { "-" } else { "" }, if scale > 0 { "." } else { "" });
+    format!("{sign}{before}{point}{after}")
+}
+
+const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/// Which one is the first of the largest, or of the smallest.
+pub fn place_of_text(texts: &[Vec<u8>], is_national: bool, order: Ordering, collation: Option<&Collation>) -> Result<usize, Wrong> {
+    let source = |i: usize| if is_national { Source::National(&texts[i]) } else { Source::Text(&texts[i]) };
+    let mut best = 0;
+    for i in 1..texts.len() {
+        if compare(source(i), source(best), collation)? == order {
+            best = i;
+        }
+    }
+    Ok(best)
+}
+
+/// That of NUMVAL-C and TEST-NUMVAL-C, the last of the texts. Nothing stands for none at all.
+pub fn currency_sign(rules: &RunRules, sign: Option<Vec<u8>>) -> Result<Option<Vec<u8>>, Wrong> {
+    let Some(sign) = sign else { return Ok(None) };
+    // GnuCOBOL does not care for spaces around it.
+    let start = if !rules.is_limited() { sign.iter().position(|b| *b != b' ').unwrap_or(sign.len()) } else { 0 };
+    let end = if !rules.is_limited() { sign.iter().rposition(|b| *b != b' ').map_or(start, |i| i + 1) } else { sign.len() };
+    let sign = &sign[start..end];
+    let is_wrong = |b: &u8| b.is_ascii_digit() || b"+-.,".contains(b);
+    if sign.first() == Some(&b' ') || sign.last() == Some(&b' ') || sign.iter().any(is_wrong) {
+        return Err(Wrong::Text(format!("{:?} cannot be a currency sign", String::from_utf8_lossy(sign))));
+    }
+    Ok(Some(sign.to_vec()))
+}
+
+/// How many digits NUMVAL-F can take.
+fn digits_of_numval(rules: &RunRules) -> usize {
+    if !rules.is_limited() { 38 } else { rules.max_digits as usize }
+}
+
+/// How DISPLAY shows `value`, which the function `inner` gave, for GnuCOBOL.
+pub fn shown_number(style: Style, value: &Exact, inner: Option<NumberFunction>) -> Result<Vec<u8>, Wrong> {
+    if inner == Some(NumberFunction::Random) {
+        let mut bytes = [0; 8];
+        Floating::Long.put(&mut bytes, value)?;
+        return Ok(display_as(style, &Kind::Floating(Floating::Long), &bytes)?);
+    }
+    let digits = match inner {
+        Some(NumberFunction::DateOfInteger) => Some(8),
+        Some(NumberFunction::DayOfInteger) => Some(7),
+        _ => None,
+    };
+    Ok(display_computed(style, value, digits))
+}
+
+/// The arguments of a function which gives characters, as the caller found them.
+#[derive(Debug, Default)]
+pub struct TextArguments {
+    /// The characters of each argument, and of each one which the subscript ALL stands for.
+    pub texts: Vec<Vec<u8>>,
+    /// The number of CHAR; the date and the offset of FORMATTED-DATETIME and the like.
+    pub integers: Vec<i128>,
+    /// Their seconds, if there are numbers.
+    pub seconds: Option<Option<Decimal>>,
+}
+
+/// A function which gives characters, but not one of `ShownNumber`, `ShownArgument`,
+/// `ShownAbsolute` and `AsStored`; and without reference modification.
+pub fn text_function(s: &dyn Surroundings, function: TextFunction, is_national: bool, a: TextArguments) -> Result<Vec<u8>, Wrong> {
+    use TextFunction::{ShownAbsolute, ShownArgument, ShownNumber};
+    let mut all = a.texts;
+    if matches!(function, TextFunction::Maximum | TextFunction::Minimum) {
+        let order = if function == TextFunction::Maximum { Ordering::Greater } else { Ordering::Less };
+        let best = place_of_text(&all, is_national, order, s.collation())?;
+        all = vec![all.swap_remove(best)];
+    }
+    let mut texts = all.into_iter();
+    let mut text = texts.next().unwrap_or_default();
+    match function {
+        TextFunction::CurrentDate => text = s.time()?.text().into_bytes(),
+        // It was just before it started.
+        TextFunction::WhenCompiled => text = s.started()?.text().into_bytes(),
+        TextFunction::ExceptionStatus => text = s.exception(false)?,
+        TextFunction::ExceptionFile => text = s.exception(true)?,
+        TextFunction::ModuleId => text = s.module(false),
+        // The first program has none.
+        TextFunction::ModuleCaller => text = s.module(true),
+        TextFunction::ModuleDate | TextFunction::ModuleTime | TextFunction::ModuleFormatted => {
+            let now = s.started()?;
+            let day = || format!("{} {:02} {:04}", MONTHS[now.month as usize - 1], now.day, now.year);
+            text = match function {
+                TextFunction::ModuleDate => format!("{:08}", now.date()),
+                TextFunction::ModuleTime => format!("{:02}{:02}{:02}", now.hour, now.minute, now.second),
+                _ => format!("{} {:02}:{:02}:{:02}", day(), now.hour, now.minute, now.second),
+            }
+            .into_bytes();
+        }
+        TextFunction::Character => {
+            let n = a.integers[0];
+            let place = u8::try_from(n - 1).ok();
+            let byte = match s.collation().filter(|_| s.rules().numbers_by_collation) {
+                Some(order) => place.and_then(|p| order.character(p as usize)),
+                None => place,
+            };
+            match byte {
+                Some(byte) => text.push(byte),
+                None => return Err(Wrong::Text(format!("{n} is not a valid argument of the function"))),
+            }
+        }
+        TextFunction::NationalOf => text = national(&text)?,
+        TextFunction::DisplayOf => text = characters_of_national(&text)?,
+        TextFunction::UpperCase | TextFunction::LowerCase if is_national => {
+            text = change_case(&text, function == TextFunction::UpperCase);
+        }
+        TextFunction::Reverse if is_national => text = reverse(&text)?,
+        TextFunction::Trim { start, end } if is_national => {
+            let is_text = |c: &[u8]| c != [0, b' '];
+            let all = text.len() / 2;
+            let first = if start { text.chunks(2).position(is_text).unwrap_or(all) } else { 0 };
+            let last = if end { text.chunks(2).rposition(is_text).map_or(0, |i| i + 1) } else { all };
+            text = text.get(2 * first..2 * last).unwrap_or_default().to_vec();
+        }
+        TextFunction::Concatenate => texts.for_each(|t| text.extend(t)),
+        TextFunction::Substitute { any_case } => {
+            let mut pairs = Vec::new();
+            while let (Some(old), Some(new)) = (texts.next(), texts.next()) {
+                pairs.push((old, new));
+            }
+            text = functions::substitute(&text, &pairs, any_case);
+        }
+        // It is the only one which is left.
+        TextFunction::Maximum | TextFunction::Minimum => {}
+        ShownNumber | ShownArgument | ShownAbsolute | TextFunction::AsStored => unreachable!("is done by the caller"),
+        TextFunction::UpperCase => text.make_ascii_uppercase(),
+        TextFunction::LowerCase => text.make_ascii_lowercase(),
+        TextFunction::Reverse => text.reverse(),
+        TextFunction::Hexadecimal => text = functions::hexadecimal(&text),
+        TextFunction::Bits => text = functions::bits(&text),
+        TextFunction::OfHexadecimal | TextFunction::OfBits => {
+            let digits = if function == TextFunction::OfBits { 8 } else { 2 };
+            text = functions::bytes_of_digits(&text, digits)
+                .ok_or_else(|| Wrong::Text(format!("there are no bytes in {:?}", String::from_utf8_lossy(&text))))?;
+        }
+        TextFunction::Formatted(format) => {
+            let (day, seconds, offset) = match a.seconds {
+                Some(seconds) => (a.integers[0], seconds, a.integers[1]),
+                None => {
+                    let now = s.time()?;
+                    let day = functions::integer_of_date(now.date()).unwrap_or_default();
+                    (day, Some(now.seconds()), now.offset_minutes as i128)
+                }
+            };
+            let written = seconds.and_then(|s| format.write(day, s, offset));
+            text = written.ok_or_else(|| Wrong::Text("there is no such date or time".into()))?.into_bytes();
+        }
+        TextFunction::Trim { start, end } => {
+            let is_text = |b: &u8| *b != b' ';
+            let first = if start { text.iter().position(is_text).unwrap_or(text.len()) } else { 0 };
+            let last = if end { text.iter().rposition(is_text).map_or(0, |i| i + 1) } else { text.len() };
+            text = text.get(first..last).unwrap_or_default().to_vec();
+        }
+    }
+    Ok(text)
+}
+
+/// The arguments of a function which gives a number, as the caller found them.
+#[derive(Debug)]
+pub struct NumberArguments<N> {
+    /// Each one, and each one which the subscript ALL stands for.
+    pub numbers: Vec<N>,
+    /// The characters of the argument of those up to `FormattedError`.
+    pub text: Option<Vec<u8>>,
+    /// Of `PlaceOfMaximum` and `PlaceOfMinimum` if they are not numbers.
+    pub texts: Vec<Vec<u8>>,
+    /// Whether those are national.
+    pub texts_are_national: bool,
+    /// The currency sign of `Numval` and `NumvalError`, as [`currency_sign`] gave it.
+    pub currency: Option<Vec<u8>>,
+}
+
+impl<N> Default for NumberArguments<N> {
+    fn default() -> Self {
+        NumberArguments { numbers: Vec::new(), text: None, texts: Vec::new(), texts_are_national: false, currency: None }
+    }
+}
+
+/// A function which gives a number, computed with `N`. `form` is the digits it can have.
+pub fn number_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunction, form: Form, a: NumberArguments<N>) -> Result<N, Wrong> {
+    let of = |n: i128| N::from(Decimal::new(n, 0));
+    let is_place = matches!(function, NumberFunction::PlaceOfMaximum | NumberFunction::PlaceOfMinimum);
+    if is_place && !a.texts.is_empty() {
+        let order = if function == NumberFunction::PlaceOfMaximum { Ordering::Greater } else { Ordering::Less };
+        return Ok(of(place_of_text(&a.texts, a.texts_are_national, order, s.collation())? as i128 + 1));
+    }
+    let rules = s.rules();
+    let numbers = a.numbers;
+    let first = || &numbers[0];
+    let wrong = |n: &N| {
+        Wrong::Text(match n.decimal() {
+            Some(n) => format!("{} is not a valid argument of the function", written(n)),
+            None => "an argument of the function is not valid".into(),
+        })
+    };
+    let integer = |i: usize| numbers[i].decimal().and_then(Decimal::to_integer).ok_or_else(|| wrong(&numbers[i]));
+    // With the decimals which the arguments can have.
+    let most = rules.most_digits().unwrap_or(MAX_DIGITS);
+    let decimals = form.decimals.min(most);
+    let wide = Form { integer: most - decimals, decimals };
+    // The first one of those which are the same.
+    let place = |order: Ordering| (1..numbers.len()).fold(0, |best, i| if numbers[i].order(&numbers[best]) == order { i } else { best });
+    let (maximum, minimum) = (|| place(Ordering::Greater), || place(Ordering::Less));
+    let valid = |n: Option<i128>| n.map(of).ok_or_else(|| wrong(first()));
+    // It is not a size error for GnuCOBOL.
+    let remainder = |down: bool| match numbers[0].remainder(&numbers[1], down) {
+        Err(f) if !rules.is_limited() => Err(Wrong::Text(f.to_string())),
+        other => other.map_err(Wrong::from),
+    };
+    let text = || a.text.clone().expect("has a text");
+    Ok(match function {
+        NumberFunction::Length => of(text().len() as i128),
+        NumberFunction::NationalLength => of(text().len() as i128 / 2),
+        NumberFunction::Ord => {
+            let text = text();
+            let [one] = text[..] else {
+                return Err(Wrong::Text(format!("ORD needs one character, not {}", text.len())));
+            };
+            let order = s.collation().filter(|_| rules.numbers_by_collation);
+            of(order.map_or(one, |o| o.position(one)) as i128 + 1)
+        }
+        NumberFunction::Numval => {
+            let text = text();
+            let number = functions::numval(&text, a.currency.as_deref()).ok_or_else(|| {
+                Wrong::Text(format!("NUMVAL cannot get a number from {:?}", String::from_utf8_lossy(&text)))
+            })?;
+            number.into()
+        }
+        NumberFunction::NumvalError => of(functions::numval_error(&text(), a.currency.as_deref(), rules.is_exact()) as i128),
+        NumberFunction::NumvalFloat => {
+            let text = text();
+            let cannot = || Wrong::Text(format!("NUMVAL-F cannot get a number from {:?}", String::from_utf8_lossy(&text)));
+            let number = functions::numval_float(&text, digits_of_numval(rules)).ok_or_else(cannot)?;
+            let size = number.value.to_string().trim_start_matches('-').len() as i32 - number.scale;
+            // Where floating point on the mainframe ends.
+            if rules.is_limited() && !number.is_zero() && !(-77..=75).contains(&size) {
+                return Err(cannot());
+            }
+            number.into()
+        }
+        NumberFunction::NumvalFloatError => of(functions::numval_float_error(&text(), digits_of_numval(rules), !rules.is_limited()) as i128),
+        NumberFunction::StoredLength => of(text().iter().rposition(|b| *b != b' ').map_or(0, |i| i as i128 + 1)),
+        NumberFunction::FormattedError(format) => of(format.read(&text()).err().unwrap_or(0) as i128),
+        NumberFunction::IntegerOfFormatted(format) | NumberFunction::SecondsOfFormatted(format) => {
+            let text = text();
+            let moment = format.read(&text).map_err(|at| {
+                let text = String::from_utf8_lossy(&text);
+                Wrong::Text(format!("{text:?} does not have the format of the function: character {at} is wrong"))
+            })?;
+            match function {
+                NumberFunction::IntegerOfFormatted(_) => of(moment.day.expect("has a date")),
+                _ => moment.seconds.expect("has a time").into(),
+            }
+        }
+        NumberFunction::Seconds => {
+            let now = s.time()?.seconds();
+            if !rules.is_limited() { of(now.value / 100) } else { now.into() }
+        }
+        NumberFunction::CombinedDateTime => {
+            let seconds = numbers[1].decimal().filter(|s| {
+                let to_midnight = s.compare(Decimal::new(86400, 0));
+                !s.is_negative() && (to_midnight.is_lt() || to_midnight.is_eq() && !rules.is_limited())
+            });
+            let seconds = seconds.ok_or_else(|| wrong(&numbers[1]))?;
+            let day = integer(0)?;
+            functions::date_of_integer(day).ok_or_else(|| wrong(first()))?;
+            first().sum(&N::from(Decimal::new(seconds.value, seconds.scale + 5)), wide)?
+        }
+        NumberFunction::Absolute if first().order(&of(0)).is_lt() => first().opposite(),
+        NumberFunction::Absolute => first().clone(),
+        NumberFunction::Sign => of(first().order(&of(0)) as i128),
+        NumberFunction::Integer => first().integer_part(true)?,
+        NumberFunction::IntegerPart => first().integer_part(false)?,
+        NumberFunction::FractionPart => first().sum(&first().integer_part(false)?.opposite(), wide)?,
+        NumberFunction::Modulo => remainder(true)?,
+        NumberFunction::Remainder => remainder(false)?,
+        NumberFunction::Maximum => numbers[maximum()].clone(),
+        NumberFunction::Minimum => numbers[minimum()].clone(),
+        NumberFunction::PlaceOfMaximum => of(maximum() as i128 + 1),
+        NumberFunction::PlaceOfMinimum => of(minimum() as i128 + 1),
+        NumberFunction::Sum => numbers[1..].iter().try_fold(first().clone(), |a, b| a.sum(b, wide))?,
+        NumberFunction::Range => numbers[maximum()].sum(&numbers[minimum()].opposite(), wide)?,
+        NumberFunction::Factorial => valid(functions::factorial(integer(0)?, most))?,
+        NumberFunction::IntegerOfDate => valid(functions::integer_of_date(integer(0)?))?,
+        NumberFunction::DateOfInteger => valid(functions::date_of_integer(integer(0)?))?,
+        NumberFunction::IntegerOfDay => valid(functions::integer_of_day(integer(0)?))?,
+        NumberFunction::DayOfInteger => valid(functions::day_of_integer(integer(0)?))?,
+        NumberFunction::DateError => of(functions::date_error(integer(0)?)),
+        NumberFunction::DayError => of(functions::day_error(integer(0)?)),
+        NumberFunction::FullYear { rest } => {
+            let (number, rest) = (integer(0)?, rest as i128);
+            let later = if numbers.len() > 1 { integer(1)? } else { 50 };
+            let now = if numbers.len() > 2 { integer(2)? } else { s.time()?.year as i128 };
+            let year = functions::full_year(number.div_euclid(rest), later, now);
+            valid(year.map(|y| y * rest + number.rem_euclid(rest)))?
+        }
+        NumberFunction::Elementary(e) => first().apply(e)?.ok_or_else(|| wrong(first()))?,
+        NumberFunction::Pi => N::pi(),
+        NumberFunction::Mean => functions::mean(&numbers)?,
+        NumberFunction::Median => functions::median(&numbers)?,
+        NumberFunction::Midrange => functions::midrange(&numbers)?,
+        NumberFunction::Variance => functions::variance(&numbers)?,
+        NumberFunction::StandardDeviation => functions::standard_deviation(&numbers)?,
+        NumberFunction::Annuity => {
+            let culprit = if first().order(&of(0)).is_lt() { 0 } else { 1 };
+            functions::annuity(first(), integer(1)?)?.ok_or_else(|| wrong(&numbers[culprit]))?
+        }
+        NumberFunction::PresentValue => functions::present_value(first(), &numbers[1..])?.ok_or_else(|| wrong(first()))?,
+        NumberFunction::Random => {
+            let mut state = s.random().get();
+            if !numbers.is_empty() {
+                state = integer(0)?.try_into().map_err(|_| wrong(first()))?;
+            }
+            let number = functions::random(&mut state);
+            s.random().set(state);
+            number.into()
+        }
+    })
+}
