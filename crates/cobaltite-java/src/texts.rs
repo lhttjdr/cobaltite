@@ -520,7 +520,7 @@ impl Translator<'_> {
                 self.no(format!("DISPLAY of {}, which has decimals, with DECIMAL-POINT IS COMMA", p.name))
             }
             Operand::Item(p) => match number_of(p) {
-                Some(n) if n.repr == Repr::Integer && self.with_decimals(p).is_some() => {
+                Some(n) if matches!(n.repr, Repr::Integer { .. }) && self.with_decimals(p).is_some() => {
                     let described = self.with_decimals(p).expect("has them");
                     if field_type(&described, p.size).is_none() {
                         return self.no(format!("the PICTURE of {}", p.name));

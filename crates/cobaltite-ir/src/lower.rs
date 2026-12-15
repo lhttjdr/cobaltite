@@ -346,7 +346,7 @@ fn program<'a>(
         }
         None => {
             l.current = l.block();
-            l.blocks[l.current].end = End::Leave { or: None };
+            l.blocks[l.current].end = End::Leave { or: None, given: None };
         }
     }
     let sql_area = l.sql_area().unwrap_or_else(|e| {

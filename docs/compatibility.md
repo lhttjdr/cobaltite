@@ -241,8 +241,8 @@ For Micro Focus, from its Language Reference:
 - Other items and literals of up to 4 bytes are passed as they are, to a parameter with the same description.
 - Items in floating point, larger ones and parts of items are refused.
 - `GOBACK` and `EXIT PROGRAM` can have `GIVING` or `RETURNING` with an integer, or with an item of 4 bytes.
-  Its value goes to the system area, which is `RETURN-CODE` here; so the program's own `RETURN-CODE` gets it
-  as well. Without the phrase the system area gets `RETURN-CODE`.
+  Its value goes to the system area, and the program's own `RETURN-CODE` stays as it was. Without the phrase the
+  system area gets `RETURN-CODE`.
 - `CALL ... GIVING` (or `RETURNING`, with or without `INTO`) needs an item of 4 bytes if the other program
   has no `RETURNING` in its header, and gets the bytes of the system area. Otherwise it is as for IBM.
 - `GIVING ADDRESS OF` and `SIZE` are not supported. The Java translation refuses `GIVING` of `GOBACK` and

@@ -34,8 +34,7 @@ enum By {
 pub fn is_little(n: &Number) -> Option<bool> {
     match n.repr {
         Repr::Binary | Repr::WholeBinary => Some(false),
-        Repr::Native { is_little } => Some(is_little),
-        Repr::Integer => Some(true),
+        Repr::Native { is_little } | Repr::Integer { is_little } => Some(is_little),
         Repr::Wrapped { is_little } => Some(is_little),
         Repr::Zoned(_) | Repr::Packed | Repr::National(_) => None,
     }
