@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::trees::Tree;
-use cobaltite_core::data::tokens;
+use cobaltite_core::data::{tokens, DialectUse};
 use cobaltite_core::{Data, Replaced, Tag};
 
 use super::conditional_compilation::ConditionalCompilation;
@@ -22,7 +22,7 @@ use super::{get_line, SourceFormat};
 ///
 /// It receives the raw line (as read from the source: line tokens and the
 /// END_OF_LINE token, untagged by this stage) and the currently active
-/// source format. It should return the directive's tree on success, `None`
+/// source format. It should return the directive on success, `None`
 /// otherwise.
 ///
 /// The Java implementation does this as follows: it feeds the line through
@@ -31,7 +31,14 @@ use super::{get_line, SourceFormat};
 /// returning the built tree if the rule accepts. The returned tree is
 /// inspected by name for `iso/instruction/source/format`,
 /// `mf/set/sourceformat/parameter` and `listing`.
-pub type DirectiveParser = Box<dyn FnMut(&[Data], SourceFormat) -> Option<Rc<Tree>>>;
+pub type DirectiveParser = Box<dyn FnMut(&[Data], SourceFormat) -> Option<Directive>>;
+
+/// A directive which was parsed, with what it uses of the syntax which not all
+/// dialects have, for strict mode.
+pub struct Directive {
+    pub tree: Rc<Tree>,
+    pub dialect_uses: Vec<DialectUse>,
+}
 
 /// A [`DirectiveParser`] which never finds a directive.
 pub fn no_directives() -> DirectiveParser {
@@ -45,6 +52,8 @@ pub struct CompilerDirectives {
     format: SourceFormat,
     pending: VecDeque<Data>,
     handled: Vec<Rc<Tree>>,
+    /// What the directives which are compiled use of the syntax of some dialects.
+    dialect_uses: Vec<DialectUse>,
     conditions: ConditionalCompilation,
     /// The copybooks we are in, each with the format outside of it.
     copybooks: Vec<(Rc<Replaced>, SourceFormat)>,
@@ -59,6 +68,7 @@ impl CompilerDirectives {
             format: initial_format,
             pending: VecDeque::new(),
             handled: Vec::new(),
+            dialect_uses: Vec::new(),
             conditions: ConditionalCompilation::default(),
             copybooks: Vec::new(),
         }
@@ -117,6 +127,11 @@ impl CompilerDirectives {
         &self.handled
     }
 
+    /// What the directives which are compiled use of the syntax of some dialects.
+    pub fn dialect_uses(&self) -> &[DialectUse] {
+        &self.dialect_uses
+    }
+
     fn nxt1(&mut self) -> Option<Data> {
         if let Some(d) = self.pending.pop_front() {
             return Some(d);
@@ -129,7 +144,7 @@ impl CompilerDirectives {
         // Check if it contains a compiler directive.
         let directive = (self.parser)(&line, self.format);
         let was_active = self.conditions.is_active();
-        let splits = directive.as_ref().is_some_and(|d| self.conditions.saw(d));
+        let splits = directive.as_ref().is_some_and(|d| self.conditions.saw(&d.tree));
 
         match directive {
             // A branch which is not compiled is as good as a comment.
@@ -145,7 +160,8 @@ impl CompilerDirectives {
             }
             // If so, handle it. Whatever follows it on the line is seen as a
             // fresh line, in what may be a new format.
-            Some(directive) => {
+            Some(Directive { tree: directive, dialect_uses }) => {
+                DialectUse::append(&mut self.dialect_uses, &dialect_uses);
                 let prefix = self.extract_parsed_prefix(&directive, line);
                 let handled = self.handle_compiler_directive(directive.clone(), prefix);
                 self.emit_as_tree(directive, handled);

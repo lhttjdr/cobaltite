@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use cobaltite_cobol::sources::LOCCount;
+use cobaltite_cobol::sources::{CompilerDirectives, LOCCount};
 use cobaltite_cobol::{CobolProject, CopybookPaths, ParserKind, SourceFormat, StandardCobolProject, TabStops};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::parse::{Kept, Parse};
@@ -460,7 +460,22 @@ impl CobolParser {
             parse.messages().error(None, problem);
         }
 
-        let dialect_uses = if accepts { parse.dialect_uses().to_vec() } else { Vec::new() };
+        let mut dialect_uses = Vec::new();
+        if accepts {
+            dialect_uses.extend_from_slice(parse.dialect_uses());
+            // Compiler directives, COPY and REPLACE are parsed on their own,
+            // before the program is.
+            let source = parse.source_mut();
+            let others = [
+                source.find_source::<CompilerDirectives>().map(|s| s.dialect_uses().to_vec()),
+                source.find_source::<CopyInclude>().map(|s| s.dialect_uses().to_vec()),
+                source.find_source::<SqlInclude>().map(|s| s.dialect_uses().to_vec()),
+                source.find_source::<Replace>().map(|s| s.dialect_uses().to_vec()),
+            ];
+            for uses in others.iter().flatten() {
+                DialectUse::append(&mut dialect_uses, uses);
+            }
+        }
         if let Some(dialect) = self.strict {
             let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree()).filter(|_| accepts);
             for (token, text) in dialect.check(&dialect_uses, tree.as_ref()) {

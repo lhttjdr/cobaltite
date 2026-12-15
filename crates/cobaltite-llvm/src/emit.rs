@@ -2543,9 +2543,9 @@ impl<'a> Gen<'a> {
         let programs = self.programs;
         let program = self.program;
         let callee = &programs[id];
-        let passes_integers = self.rules().passes_integers;
+        let by_value = self.rules().by_value;
         self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic})"));
-        if let Err(text) = cobaltite_ir::check_returning(passes_integers, callee, returning) {
+        if let Err(text) = cobaltite_ir::check_returning(by_value, callee, returning) {
             return self.fail(&text);
         }
         let count = arguments.len();
@@ -2555,7 +2555,7 @@ impl<'a> Gen<'a> {
                 Passing::Omitted => ("null".to_string(), "0".to_string()),
                 _ => self.argument(a),
             };
-            match cobaltite_ir::passed(passes_integers, callee, i, a, !matches!(a.passing, Passing::Omitted)) {
+            match cobaltite_ir::passed(by_value, callee, i, a, !matches!(a.passing, Passing::Omitted)) {
                 Ok(cobaltite_ir::Passed::AsIs) => {}
                 Ok(cobaltite_ir::Passed::Value { size, reverses }) => {
                     if reverses {
@@ -2607,7 +2607,10 @@ impl<'a> Gen<'a> {
         // As the interpreter's `leave`: what it gives back is taken before the storage of the call
         // is gone, and then put where it goes.
         let given = callee.returning.as_ref().unwrap_or(&callee.return_code);
-        if let Some(Returning::Item(_)) = returning {
+        // For Micro Focus a program without RETURNING gives the bytes of its system area, which
+        // is its RETURN-CODE, as they are (HRLHLHPDF804), as in the interpreter.
+        let is_area = callee.rules.by_value == cobaltite_ir::ByValue::SystemArea && callee.returning.is_none();
+        if let (Some(Returning::Item(_)), false) = (returning, is_area) {
             let base = match (given.area, self.fixed(id, given)) {
                 // The item after RETURNING, of level 01 or 77.
                 (Area::Own, _) if callee.is_local(given.address) && is_plain(given) => {
@@ -2634,6 +2637,15 @@ impl<'a> Gen<'a> {
             self.line(format!("call void @cbl_forget_copy(ptr %ctx, ptr {}, i64 {})", at.ptr, at.len));
         }
         match returning {
+            Some(Returning::Item(to)) if is_area => match self.fixed(id, &callee.return_code) {
+                Some((of, from)) => {
+                    let a = self.place(to);
+                    let source = self.value();
+                    self.line(format!("{source} = getelementptr i8, ptr @m{of}, i64 {from}"));
+                    self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr {source}, i64 {}, i1 false)", a.ptr, callee.return_code.size));
+                }
+                None => self.refuse("a RETURN-CODE which is not at a fixed place"),
+            },
             Some(Returning::Item(to)) => {
                 let a = self.place(to);
                 let kind = self.t.kind(&to.kind);

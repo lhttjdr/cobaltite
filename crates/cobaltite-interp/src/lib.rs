@@ -28,7 +28,7 @@ use std::io::{self, BufRead, Write};
 use std::ops::Range;
 
 use cobaltite_ir::{
-    Area, Argument, Block, BlockId, Condition, Cut, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, Precision, ProcedureId,
+    Area, Argument, Block, BlockId, ByValue, Condition, Cut, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, Precision, ProcedureId,
     Passing, Program, Returning, Rules, Store, LAST_SWITCH,
 };
 use cobaltite_runtime::functions::Now;
@@ -649,9 +649,11 @@ impl<'a> Machine<'a> {
     }
 
     /// Both programs need RETURNING, with the same description. For GnuCOBOL programs do not
-    /// have it, and give their RETURN-CODE.
+    /// have it, and give their RETURN-CODE. For Micro Focus a program without it gives what is
+    /// in the system area, which is its RETURN-CODE here, to an item of the same size
+    /// (HRLHLHPDF804).
     fn check_returning(&self, called: &Program, returning: Option<&Returning>) -> Result1<()> {
-        cobaltite_ir::check_returning(self.rules().passes_integers, called, returning).map_err(Problem::Text)
+        cobaltite_ir::check_returning(self.rules().by_value, called, returning).map_err(Problem::Text)
     }
 
     /// Where the parameters of a program are. Those BY VALUE are in the copies which were
@@ -668,7 +670,7 @@ impl<'a> Machine<'a> {
                 _ if self.rules().has_gnucobol_pointers && a.place.address == 0 && self.has_no_address(a.place.area) => None,
                 _ => Some(self.argument_range(a)?),
             };
-            let passed = cobaltite_ir::passed(self.rules().passes_integers, program, i, a, range.is_some()).map_err(Problem::Text)?;
+            let passed = cobaltite_ir::passed(self.rules().by_value, program, i, a, range.is_some()).map_err(Problem::Text)?;
             out.push(match (passed, range) {
                 // Where a parameter BY VALUE is in the copy for it, which is changed if its
                 // bytes are to be in the other order.
@@ -708,7 +710,13 @@ impl<'a> Machine<'a> {
         let given = self.memory[self.range(from)?].to_vec();
         self.cics.left(self.callers.len());
         let left = std::mem::replace(&mut self.current, caller);
+        let is_area = self.programs[left.program].rules.by_value == ByValue::SystemArea && self.programs[left.program].returning.is_none();
         match left.returning {
+            // The bytes of the system area, as the item is described as what is given.
+            Some(Returning::Item(to)) if is_area => {
+                let range = self.range(to)?;
+                self.memory[range].copy_from_slice(&given);
+            }
             Some(Returning::Item(to)) => {
                 let range = self.range(to)?;
                 let operand = Operand::Item(from.clone());

@@ -16,6 +16,9 @@ procedure-pointer = 4
 [storage.binary]
 signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
 unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
+# HRLHLHPDF40Q: BINARY (n) takes n bytes, fewer or more than the digits need;
+# IBMCOMP would make it a whole word.
+given-bytes = true
 
 [storage.comp-5]
 signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
@@ -36,6 +39,12 @@ assign-to-items = true
 
 [types]
 compute-addresses = false
+# HRLHLHPDF40R, the rules of format 3 of VALUE: all operators alike, from left
+# to right, in 64 bits; AND, OR, EXCLUSIVE OR and NOT on each bit; below zero
+# the result is not defined.
+constant-logic = "bits"
 
 [evidence]
 "storage.after-variable-table" = "manual"
+"types.constant-logic" = "manual"
+"storage.binary.given-bytes" = "manual"

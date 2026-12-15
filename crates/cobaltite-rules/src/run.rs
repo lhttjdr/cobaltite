@@ -65,6 +65,11 @@ pub enum RecordLengths {
 }
 
 impl RunRules {
+    /// See [`ByValue::Integers`].
+    pub fn passes_integers(&self) -> bool {
+        self.by_value == ByValue::Integers
+    }
+
     /// As GnuCOBOL has files.
     pub fn counts_records_alone(&self) -> bool {
         self.record_header == RecordHeader::CountsRecord
@@ -133,6 +138,22 @@ pub enum Shown {
     /// and programs which show COMP-3 with a sign, zoned items with SIGN LEADING which is not
     /// separate, or COMP-X, are refused.
     MicroFocus,
+}
+
+/// What CALL does with BY VALUE and RETURNING.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum ByValue {
+    /// Arguments need to be described as the parameters, and RETURNING is in both programs.
+    AsDescribed,
+    /// BY VALUE passes numbers as integers without their decimal point, RETURNING gives the
+    /// RETURN-CODE of the program, and numeric literals can be passed in any way.
+    Integers,
+    /// As Micro Focus has it (HRLHLHPDF804): numbers are passed BY VALUE as COMP-5 of the
+    /// size of the system area, which is that of an address, binary items as COMP-5 items,
+    /// and others as described. Without RETURNING in its header a program gives back what
+    /// is in the system area, its RETURN-CODE or what GIVING of GOBACK or EXIT PROGRAM
+    /// names.
+    SystemArea,
 }
 
 /// What ACCEPT and DISPLAY do on the screen.
@@ -227,7 +248,7 @@ const SELDOM_NEEDED: Run = Run {
     shows_native_integers: Some(false),
     display_has_exceptions: Some(false),
     screens: Some(Screens::None),
-    passes_integers: Some(false),
+    by_value: Some(ByValue::AsDescribed),
     has_gnucobol_pointers: Some(false),
     surroundings: Some(Surroundings::None),
     closed_files_have_modes: Some(false),
@@ -412,11 +433,9 @@ run_rules! {
     /// Programs can describe an EXTERNAL record with fewer bytes than the
     /// first one did. Otherwise all need the same number.
     externals_can_be_shorter: bool = "external-records", |v| choice(v, &[("same-length", false), ("can-be-shorter", true)]);
-    /// CALL with BY VALUE passes numbers as integers without their decimal point, RETURNING
-    /// gives the RETURN-CODE of the program, and numeric literals can be passed in any way.
-    /// Otherwise arguments need to be described as the parameters, and RETURNING is in both
-    /// programs.
-    passes_integers: bool = "by-value", |v| choice(v, &[("as-described", false), ("integers", true)]);
+    by_value: ByValue = "by-value", |v| {
+        choice(v, &[("as-described", ByValue::AsDescribed), ("integers", ByValue::Integers), ("system-area", ByValue::SystemArea)])
+    };
     /// Pointers can be moved, go up and down, have an order, and are shown in hexadecimal
     /// digits. INITIALIZE makes them NULL. ALLOCATE is for BASED items. Otherwise they can
     /// only be set and be equal, INITIALIZE leaves them out, and ALLOCATE is for those of the

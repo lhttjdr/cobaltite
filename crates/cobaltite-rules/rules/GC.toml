@@ -73,6 +73,8 @@ add-to-types = false
 compute-addresses = false
 move-decimal-literals = true
 move-spaces-to-edited = false
+# 78 K VALUE 6 AND 3 gives 1, 0 OR 0 gives 0, 2 - 5 + 4 gives 1.
+constant-logic = "truth"
 numbers-for-edited = true
 string-computational = false
 
@@ -117,6 +119,7 @@ names = "measured"
 "types.move-spaces-to-edited" = "measured"
 "types.numbers-for-edited" = "measured"
 "types.string-computational" = "measured"
+"types.constant-logic" = "measured"
 run = "measured"
 move = "measured"
 compare = "measured"

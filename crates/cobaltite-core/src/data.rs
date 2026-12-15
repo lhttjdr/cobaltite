@@ -732,6 +732,15 @@ pub struct DialectUse {
     pub within: Option<usize>,
 }
 
+impl DialectUse {
+    /// Adds the uses which another parse found, such as that of a compiler
+    /// directive, to `into`: what each is part of stays the same.
+    pub fn append(into: &mut Vec<DialectUse>, from: &[DialectUse]) {
+        let offset = into.len();
+        into.extend(from.iter().map(|u| DialectUse { within: u.within.map(|w| w + offset), ..u.clone() }));
+    }
+}
+
 /// Everything which can flow through a parse stream.
 #[derive(Clone)]
 pub enum Data {
