@@ -3685,7 +3685,7 @@ private def endOfStatementMarker =
     | END-STRING
     | END-SUBTRACT
     | END-UNSTRING
-    | %only(MF ACU GC) END-WAIT
+    | %only(MF ACU) END-WAIT
     | END-WRITE
     )
 end
@@ -3722,7 +3722,7 @@ private def somethingFollowingAStatement =
     | END-STRING
     | END-SUBTRACT
     | END-UNSTRING
-    | %only(MF ACU GC) END-WAIT
+    | %only(MF ACU) END-WAIT
     | END-WRITE
     | END-XML           # *MF
     | END-JSON
@@ -3753,10 +3753,10 @@ def verb =
     | CONTINUE
     | DELETE
     | DIVIDE
-    | EJECT
+    | %except(GC) EJECT
     | ENTRY
     | EVALUATE
-    | %except(IBM ILE TANDEM ACU RM ISO MF OSVS DOSVS VSC2<3) EXAMINE
+    | %except(IBM ILE TANDEM ACU RM GC ISO MF OSVS DOSVS VSC2<3) EXAMINE
     | EXEC
     | %except(IBM ILE TANDEM MF<3 FUJITSU RM ISO) EXHIBIT
     | EXIT
@@ -3784,11 +3784,11 @@ def verb =
     | REWRITE
     | %except(IBM TANDEM RM ISO) ROLLBACK
     | SEARCH
-    | SERVICE
+    | %only(IBM OSVS DOSVS VSC2) SERVICE
     | SET
-    | SKIP1
-    | SKIP2
-    | SKIP3
+    | %except(GC) SKIP1
+    | %except(GC) SKIP2
+    | %except(GC) SKIP3
     | SORT
     | STOP
     | STRING
@@ -4571,11 +4571,11 @@ def blankPhrase =
 end
 
 def blinkPhrase =
-    (BLINKING | BLINK)
+    (%except(GC) BLINKING | BLINK)
 end
 
 def boldPhrase =
-    BOLD
+    %except(GC) BOLD
 end
 
 def capitalizationPhrase =
@@ -4583,7 +4583,7 @@ def capitalizationPhrase =
 end
 
 def colorPhrase =
-    (COLOR | COLOUR) [IS] (identifier_format2 | integerLiteral)
+    (COLOR | %except(GC) COLOUR) [IS] (identifier_format2 | integerLiteral)
 end
 
 def controlPhrase =
@@ -4591,7 +4591,7 @@ def controlPhrase =
 end
 
 def convertPhrase =
-    (CONVERT | CONVERSION)
+    (%except(GC) CONVERT | CONVERSION)
 end
 
 def cursorPhrase =
@@ -4624,15 +4624,15 @@ def fullPhrase =
 end
 
 def gridPhrase =
-    GRID
+    %except(GC) GRID
 end
 
 def highPhrase =
-    (%except(MF) HIGH | HIGHLIGHT)   # HIGH is for DIALECT"RM" in Micro Focus
+    (%except(MF GC) HIGH | HIGHLIGHT)   # HIGH is for DIALECT"RM" in Micro Focus
 end
 
 def linePhrase =
-    (LEFTLINE | OVERLINE | UNDERLINE | UNDERLINED)
+    (LEFTLINE | OVERLINE | UNDERLINE | %except(GC) UNDERLINED)
 end
 
 def noAdvancing =
@@ -4640,7 +4640,7 @@ def noAdvancing =
 end
 
 def lowPhrase =
-    (%except(MF) LOW | LOWLIGHT)   # LOW is for DIALECT"RM" in Micro Focus
+    (%except(MF GC) LOW | LOWLIGHT)   # LOW is for DIALECT"RM" in Micro Focus
 end
 
 def offPhrase =
@@ -4700,7 +4700,7 @@ def justificationPhrase =
 end
 
 def fillPhrase =
-    (SPACE-FILL | ZERO-FILL)
+    (SPACE-FILL | %except(GC) ZERO-FILL)
 end
 
 def trailingSignPhrase =
@@ -4891,7 +4891,7 @@ end
 ## -----------------------------------------------------------------------------
 
 # [MF] Only with OSVS, DOSVS or VSC2"1" or "2", which reserve EXAMINE (HRLHLHPDF904).
-def examineStatement = %except(IBM ILE TANDEM ACU RM ISO MF OSVS DOSVS VSC2<3)
+def examineStatement = %except(IBM ILE TANDEM ACU RM GC ISO MF OSVS DOSVS VSC2<3)
     EXAMINE identifier
     ( TALLYING (UNTIL FIRST | ALL | LEADING) literal [REPLACING BY literal]
     | REPLACING (ALL | LEADING | FIRST | UNTIL FIRST) literal BY literal
@@ -6313,12 +6313,12 @@ end
 ## -----------------------------------------------------------------------------
 
 def waitStatement =
-    ( %only(MF ACU GC) WAIT [FOR] threadPointer
+    ( %only(MF ACU) WAIT [FOR] threadPointer
         [RETURNING [INTO] identifier]
         [STATUS [IS] identifier]
         ![onException | notOnException]
         [`end : END-WAIT]
-    | %only(MF ACU GC) WAIT [FOR] eventPointer
+    | %only(MF ACU) WAIT [FOR] eventPointer
     | %only(HITACHI) WAIT
     )
 end
@@ -7178,7 +7178,7 @@ hiding def bitwiseInclusiveDisjunction =
 end
 
 hiding def bitwiseExclusiveDisjunction =
-    bitwiseConjunction (%except(IBM ILE TANDEM FUJITSU ACU RM ISO<2002) (B-XOR | B-EXOR) bitwiseConjunction)*
+    bitwiseConjunction (%except(IBM ILE TANDEM FUJITSU ACU RM ISO<2002) (B-XOR | %except(GC) B-EXOR) bitwiseConjunction)*
 end
 
 hiding def bitwiseConjunction =
@@ -7228,7 +7228,7 @@ end
 
 # This is a helper for use in other rules.
 private def moreArithmeticOp =
-    ( B-AND | B-OR | B-XOR | B-EXOR
+    ( B-AND | B-OR | B-XOR | %except(GC) B-EXOR
     | B-SHIFT-L | B-SHIFT-R | B-SHIFT-LC | B-SHIFT-RC
     | (%not signOfNext) ('+' | '-')
     | ('*' ++ '*') | '*' | '/'
@@ -7532,11 +7532,11 @@ def lessOrEqualOp    = (LESS    [THAN] OR (EQUAL | %only(GC) EQUALS) [TO] | '<' 
 
 # "UNEQUAL" is found in MicroFocus. 
 # - [MF - Relation Conditions]
-def unequalToOp      = (%only(MF GC ILE ACU FUJITSU HITACHI) UNEQUAL [TO]                 | %except(ISO<2014) '<' ++ '>')  end
+def unequalToOp      = (%only(MF ILE ACU FUJITSU HITACHI) UNEQUAL [TO]                 | %except(ISO<2014) '<' ++ '>')  end
 
 # "EXCEEDS" and "EQUALS" are found in MicroFocus. 
 # - [MF - Relation Conditions]
-def exceedsOp        = %only(MF GC ILE ACU) EXCEEDS                                end
+def exceedsOp        = %only(MF ILE ACU) EXCEEDS                                end
 def equalsOp         = %only(MF GC ILE ACU) EQUALS [TO]                            end
 
 # "In a condition-name condition, a conditional variable is tested to determine
@@ -7597,6 +7597,7 @@ private def justAName =
     ( cobolWord
     | cobolWord: 'OPTIONS'             # Issue 2: only a keyword as the start of a paragraph.
     | cobolWord: ('TITLE' (%not (@STRING _)))        # Only a keyword as a directive.
+    | %only(GC) cobolWord: ('READY' (%not TRACE))   # cobc 3.2 has READY TRACE, and READY is a name elsewhere.
     | cobolWord: ('#' ++ anyWord)      # [MF managed COBOL] A reserved word as a name.
     )
 end 
