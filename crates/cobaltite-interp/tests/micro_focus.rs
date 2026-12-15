@@ -201,3 +201,15 @@ fn lines_of_micro_focus() {
     assert!(shorter.contains("not supported: rewriting F, as it is not known what Micro Focus does with REWRITE of a line"), "{shorter}");
     let _ = std::fs::remove_file(&path);
 }
+
+/// A level 78 constant is used only when it is a literal. Expressions, and BINARY
+/// with its number of bytes, are not yet supported, and must not be taken for
+/// something else.
+#[test]
+fn not_yet_supported() {
+    let data = "78 K1 VALUE 'A'.\n78 K2 VALUE 1 + 2.\n78 K3 VALUE 5 -2.";
+    check(data, "DISPLAY K1.", "A\n");
+    refused(data, "DISPLAY K2.", "not supported: K2");
+    refused(data, "DISPLAY K3.", "not supported: K3");
+    refused("01 N PIC 9(4) COMP(2).", "MOVE 1 TO N.", "the length of N is not known");
+}

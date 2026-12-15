@@ -54,7 +54,8 @@ pub fn cobol_tokens(
             .with_defines(project.defines());
 
     // Split lines according to the source format.
-    let area = ProgramArea::new(Box::new(directives), project.tab_length(file), project.tab_stops(file).clone());
+    let area = ProgramArea::new(Box::new(directives), project.tab_length(file), project.tab_stops(file).clone())
+        .with_comments_by_sequence_numbers(dialect.is_some_and(|d| d.has_comments_by_sequence_numbers()));
 
     // Program text into tokens, then inline comments.
     let tokens = TokenSeparator::new(Box::new(area));

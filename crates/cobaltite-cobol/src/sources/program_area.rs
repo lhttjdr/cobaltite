@@ -23,6 +23,8 @@ pub struct ProgramArea {
     tab_stops: TabStops,
     pending: VecDeque<Data>,
     cheap_tabs: bool,
+    /// See [`ProgramArea::with_comments_by_sequence_numbers`].
+    star_in_sequence: bool,
 }
 
 /// Does the character, found in the indicator area, mark a comment line ?
@@ -77,7 +79,21 @@ fn columns_before(token: &TokenRef) -> i32 {
 impl ProgramArea {
     pub fn new(source: Box<dyn Source>, tab_length: i32, tab_stops: TabStops) -> ProgramArea {
         let cheap_tabs = tab_length == 1 && tab_stops.undefined();
-        ProgramArea { source, unseen: Unseen::default(), tab_length, tab_stops, pending: VecDeque::new(), cheap_tabs }
+        ProgramArea {
+            source,
+            unseen: Unseen::default(),
+            tab_length,
+            tab_stops,
+            pending: VecDeque::new(),
+            cheap_tabs,
+            star_in_sequence: false,
+        }
+    }
+
+    /// In fixed and variable format a line with `*` in its first column is a comment line, as
+    /// with the directive MFCOMMENT of Micro Focus, which is on by default.
+    pub fn with_comments_by_sequence_numbers(self, yes: bool) -> ProgramArea {
+        ProgramArea { star_in_sequence: yes, ..self }
     }
 
     fn nxt1(&mut self) -> Option<Data> {
@@ -185,8 +201,9 @@ impl ProgramArea {
                     (indicator_column - offset, indicator_column + 1 - offset, 72 - offset);
                 self.extract(line, -offset, indicator_from, Tag::SEQUENCE_NUMBER_AREA, format);
                 let indicator = self.extract(line, indicator_from, text_from, Tag::INDICATOR_AREA, format);
+                let is_starred = self.star_in_sequence && offset == 0 && format != SourceFormat::TANDEM && text.starts_with('*');
                 let line_is_comment =
-                    indicator.and_then(|i| i.char_at(0)).map(indicates_comment).unwrap_or(false);
+                    is_starred || indicator.and_then(|i| i.char_at(0)).map(indicates_comment).unwrap_or(false);
                 let area = if line_is_comment { Tag::COMMENT } else { Tag::PROGRAM_TEXT_AREA };
                 if format == SourceFormat::FIXED {
                     self.extract(line, text_from, Some(text_to), area, format);

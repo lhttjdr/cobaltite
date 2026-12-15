@@ -35,9 +35,11 @@ private def copyStatementBody =
     [SUPPRESS [PRINTING]]
     [ replacing
     | %only(FUJITSU) joining                          # * Fujitsu
+    | %only(MF) prefixing                             # [MF] HRLHLHCOMP02 format 2
     ]
 
   where def replacing =  REPLACING (replacementInstruction)+  end
+  where def prefixing =  (('PREFIXING' | 'SUFFIXING') cobolWord)+  end
 end
 
 # * Fujitsu: replaces what is before the first hyphen of words, or after the

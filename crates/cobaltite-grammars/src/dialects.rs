@@ -114,6 +114,12 @@ impl Dialect {
         self.name == "GC"
     }
 
+    /// Whether a line with `*` in the first column of fixed or variable format is a comment
+    /// line: the directive MFCOMMENT of Micro Focus, which is on by default (HRCDRHCDIR4F).
+    pub fn has_comments_by_sequence_numbers(&self) -> bool {
+        self.name == "MF"
+    }
+
     pub fn allows(&self, mark: &DialectMark) -> bool {
         mark.dialects.iter().filter_map(|d| Term::new(d)).any(|t| t.covers(self)) != mark.except
     }

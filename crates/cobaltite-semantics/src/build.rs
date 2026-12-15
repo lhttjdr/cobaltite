@@ -554,7 +554,11 @@ impl DataBuilder<'_> {
         let Some(name_node) = node.child_named("entryName") else { return };
         let name = name_of(&name_node);
         let value = ["constantValueClause", "literal", "identifier"].iter().find_map(|n| node.child_named(n));
-        let value = value.map(|v| first_below(&v, "literal").unwrap_or(v)).map(|v| text_of(&v)).unwrap_or_default();
+        let value = match value {
+            Some(v) if v.is_node_named("constantValueClause") => constant_value(&v),
+            Some(v) => text_of(&first_below(&v, "literal").unwrap_or(v)),
+            None => String::new(),
+        };
         self.p.constants.push(Constant {
             name: name.clone(),
             node: node.clone(),
@@ -1153,4 +1157,14 @@ fn text_after_keyword(clause: &Tree) -> String {
         }
     }
     rest.to_string()
+}
+
+/// The value of a level 78 entry: its literal, or else the text of its expression.
+/// That is no literal, and so is refused where the constant is used.
+fn constant_value(clause: &Rc<Tree>) -> String {
+    let rest = text_after_keyword(clause);
+    match first_below(clause, "literal").map(|l| text_of(&l)) {
+        Some(literal) if literal == rest => literal,
+        _ => rest,
+    }
 }

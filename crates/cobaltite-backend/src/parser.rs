@@ -100,7 +100,8 @@ impl GrammarParser {
             opts.format,
             cobaltite_grammars::tokens::directive_parser(self.grammars.clone()),
         );
-        let area = ProgramArea::new(Box::new(directives), opts.tab_length, opts.tab_stops.clone());
+        let area = ProgramArea::new(Box::new(directives), opts.tab_length, opts.tab_stops.clone())
+            .with_comments_by_sequence_numbers(opts.dialect.as_ref().is_some_and(|d| d.has_comments_by_sequence_numbers()));
         let tokens = TokenSeparator::new(Box::new(area));
         let comments: Box<dyn Source> = Box::new(InlineComments::new(Box::new(tokens)));
         let comments = if opts.executing { Box::new(DebuggingMode::new(comments)) } else { comments };
