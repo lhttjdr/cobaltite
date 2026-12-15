@@ -13,6 +13,7 @@
 
 pub mod calls;
 pub mod cics;
+pub mod dli;
 pub mod connection;
 pub mod sorting;
 mod collation;

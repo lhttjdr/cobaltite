@@ -16,85 +16,12 @@ use crate::operands::Value;
 use crate::syntax::{below, error, nodes, only, text_of, unsupported, upper, Result};
 use crate::*;
 
-#[derive(Clone, Debug)]
-pub struct Dli {
-    /// As it is written, without EXEC DLI, and with single spaces.
-    pub text: String,
-    pub command: DliCommand,
-    /// USING PCB
-    pub pcb: Option<Expression>,
-    pub segments: Vec<DliSegment>,
-    /// Those which are not for a segment, by their names.
-    pub options: Vec<(&'static str, DliValue)>,
-    /// The DL/I interface block of the program.
-    pub block: Place,
-}
+pub use cobaltite_runtime::dli::{DliCommand, DIB_FIELDS, DIB_SIZE};
 
-/// SEGMENT, with what follows it.
-#[derive(Clone, Debug, Default)]
-pub struct DliSegment {
-    pub name: DliValue,
-    /// FIRST and LAST
-    pub is_first: bool,
-    pub is_last: bool,
-    /// CURRENT
-    pub is_current: bool,
-    /// The lock class, of LOCKCLASS or LOCKED.
-    pub lock: Option<DliValue>,
-    /// SETPARENT
-    pub sets_parent: bool,
-    /// INTO or FROM
-    pub area: Option<Argument>,
-    /// SEGLENGTH
-    pub length: Option<Expression>,
-    /// WHERE: sets of conditions with AND, between which there is OR.
-    pub conditions: Vec<Vec<DliCondition>>,
-    /// KEYS and KEYLENGTH
-    pub keys: Option<(Argument, Option<Expression>)>,
-}
-
-#[derive(Clone, Debug)]
-pub struct DliCondition {
-    pub field: String,
-    /// As in a segment search argument: EQ, NE, GT, GE, LT or LE.
-    pub operator: &'static str,
-    pub value: Operand,
-    /// FIELDLENGTH
-    pub length: Option<Expression>,
-}
-
-#[derive(Clone, Debug, Default)]
-pub enum DliValue {
-    #[default]
-    None,
-    Text(Operand),
-    Area(Argument),
-    Number(Expression),
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DliCommand {
-    Accept,
-    Checkpoint,
-    Delete,
-    Dequeue,
-    GetNext,
-    GetNextInParent,
-    GetUnique,
-    Insert,
-    Load,
-    Log,
-    Query,
-    Refresh,
-    Replace,
-    Retrieve,
-    RollBack,
-    Roll,
-    Schedule,
-    SymbolicCheckpoint,
-    Terminate,
-    Restart,
-}
+pub type Dli = cobaltite_runtime::dli::Command<crate::cics::InProgram>;
+pub type DliSegment = cobaltite_runtime::dli::Segment<crate::cics::InProgram>;
+pub type DliCondition = cobaltite_runtime::dli::Condition<crate::cics::InProgram>;
+pub type DliValue = cobaltite_runtime::dli::Value<crate::cics::InProgram>;
 
 /// What the value of an option is.
 #[derive(Clone, Copy, PartialEq)]
@@ -146,24 +73,6 @@ const COMMANDS: &[Form] = &[
     Form { command: DliCommand::SymbolicCheckpoint, names: &["SYMCHKP"], has_pcb: false, segments: (0, 0), options: KEPT, needs: &["ID"] },
     Form { command: DliCommand::Terminate, names: &["TERM", "TERMINATE"], has_pcb: false, segments: (0, 0), options: &[], needs: &[] },
     Form { command: DliCommand::Restart, names: &["XRST"], has_pcb: false, segments: (0, 0), options: KEPT, needs: &[] },
-];
-
-impl DliCommand {
-    /// As the call of DL/I is called which does the same.
-    pub fn name(self) -> &'static str {
-        match self {
-            DliCommand::GetNext => "GN",
-            DliCommand::GetNextInParent => "GNP",
-            DliCommand::GetUnique => "GU",
-            other => COMMANDS.iter().find(|f| f.command == other).map_or("", |f| f.names[0]),
-        }
-    }
-}
-
-/// Its length, and that of its fields: name, start and bytes.
-pub const DIB_SIZE: usize = 40;
-pub const DIB_FIELDS: &[(&str, usize, usize)] = &[
-    ("DIBVER", 0, 2), ("DIBSTAT", 2, 2), ("DIBSEGM", 4, 8), ("DIBSEGLV", 14, 2), ("DIBKFBL", 16, 2), ("DIBDBDNM", 18, 8), ("DIBDBORG", 26, 8),
 ];
 
 fn operator(text: &str) -> Option<&'static str> {
@@ -255,7 +164,7 @@ impl Lowerer<'_> {
                         (Area, Some(v)) => DliValue::Area(self.dli_area(&v, exec)?),
                         (Count, Some(v)) => DliValue::Number(self.dli_number(&v)?),
                     };
-                    out.options.push((known, value));
+                    out.options.push((known.to_string(), value));
                 }
             }
         }
@@ -359,7 +268,7 @@ impl Lowerer<'_> {
                         Value::Operand(o @ (Operand::Item(_) | Operand::Text(_))) => as_bytes(o),
                         _ => return error(&c, format!("not supported: the value in {}", text_of(&c))),
                     };
-                    out.last_mut().expect("is never empty").push(DliCondition { field: upper(&field), operator, value, length: None });
+                    out.last_mut().expect("is never empty").push(DliCondition { field: upper(&field), operator: operator.to_string(), value, length: None });
                 }
                 crate::syntax::Part::Node(_) => return error(node, format!("not supported: {}", text_of(node))),
             }

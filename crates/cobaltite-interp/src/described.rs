@@ -32,16 +32,15 @@ pub struct Described {
     /// RETRIEVE.
     pub(crate) taken: Taken,
 
-    /// How many of the messages of IMS the program got, and how often each status happened.
-    pub(crate) messages: usize,
-    pub(crate) dli_forced: Vec<usize>,
+    /// How much the program used of what the description has of IMS.
+    pub(crate) dli: cobaltite_description::dli::exec::Counts,
 }
 
 impl Described {
     pub fn new(description: Description) -> Described {
         let (calls, answers) = (Calls::new(&description), vec![0; description.sql.len()]);
-        let dli_forced = vec![0; description.ims.as_ref().map_or(0, |i| i.status.len())];
-        Described { messages: 0, dli_forced, taken: Taken::new(&description), time: Default::default(), accepted: 0, typed: 0, calls, answers, statements: None, description: Rc::new(description) }
+        let dli = cobaltite_description::dli::exec::Counts::new(&description);
+        Described { dli, taken: Taken::new(&description), time: Default::default(), accepted: 0, typed: 0, calls, answers, statements: None, description: Rc::new(description) }
     }
 
     /// Also keeps the SQL statements which are executed.
@@ -68,12 +67,7 @@ impl Described {
         out.extend(self.calls.unused(&self.description));
         out.extend(cobaltite_description::sql::unused(&self.description, &self.answers));
         out.extend(self.taken.unused(&self.description));
-        if let Some(ims) = &self.description.ims {
-            out.extend(ims.messages.iter().flatten().skip(self.messages).map(|m| format!("the message in line {}", m.line)));
-            for (s, _) in ims.status.iter().zip(&self.dli_forced).filter(|(_, n)| **n == 0) {
-                out.push(format!("the status in line {}", s.line));
-            }
-        }
+        out.extend(self.dli.unused(&self.description));
         out
     }
 

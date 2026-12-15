@@ -4,7 +4,7 @@
 
 use std::cmp::Ordering;
 
-use crate::description::dli::{Database, Rule, Segment};
+use crate::dli::{Database, Rule, Segment};
 
 /// A segment in a database.
 #[derive(Clone, Debug)]
@@ -125,7 +125,7 @@ pub(crate) struct Missed {
     pub at_end: bool,
 }
 
-pub(crate) type Status = [u8; 2];
+pub type Status = [u8; 2];
 
 impl Tree {
     pub fn new(d: &Database) -> Result<Tree, String> {

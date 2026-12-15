@@ -168,7 +168,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     }
     m.main_parameters()?;
     let result = m.run();
-    let result = result.and_then(|code| m.dli_ends().map(|_| code).map_err(|p| p.at(0, &Position::default())));
+    let result = result.and_then(|code| crate::description::dli::exec::Units::dli_ends(&mut m).map(|_| code).map_err(|p| p.at(0, &Position::default())));
     let result = result.and_then(|code| m.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
     // Also after a failure, so that they have what was written before it.
     let closed = m.close_all();
@@ -280,7 +280,7 @@ struct Machine<'a> {
     sql: sql::Session,
     addresses: RefCell<pointers::Addresses>,
     cics: cics::Session<'a>,
-    dli: dli::Session,
+    dli: crate::description::dli::exec::Session,
     /// Those of XML PARSE, the last one started at the end.
     documents: Vec<markup::Reading>,
     mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
@@ -895,7 +895,10 @@ impl<'a> Machine<'a> {
                 self.call(program, arguments, returning.as_ref(), then, otherwise)?
             }
             End::Cics { ref command, then } => return self.cics(command, then),
-            End::Dli { ref command, then } => return self.dli(command, then),
+            End::Dli { ref command, then } => {
+                crate::description::dli::exec::Commands::exec_dli(self, command)?;
+                return Ok(Some(then));
+            }
             End::Invoke(ref invoke) => self.invoke(invoke)?,
             End::Leave { or: Some(or), .. } if self.callers.len() == self.cics.depth() => or,
             End::Leave { ref given, .. } => return self.leave(given.as_ref()),

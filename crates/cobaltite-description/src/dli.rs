@@ -1,6 +1,8 @@
 //! What IMS gives a program: the table `ims` of a description, with the PSB, its PCBs,
 //! the databases with their segments, and the input messages.
 
+pub mod exec;
+
 use cobaltite_rules::line_at;
 use toml_edit::{Item, TableLike, Value as Toml};
 

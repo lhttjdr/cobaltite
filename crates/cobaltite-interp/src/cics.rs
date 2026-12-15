@@ -548,7 +548,7 @@ impl<'a> Executes for Machine<'a> {
     }
 
     fn dli_syncs(&mut self, rolls_back: bool) -> Result1<()> {
-        self.dli_sync_point(rolls_back)
+        crate::description::dli::exec::Units::dli_sync_point(self, rolls_back)
     }
 
     fn is_eib_used(&self, field: &str) -> bool {

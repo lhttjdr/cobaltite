@@ -2,18 +2,21 @@
 
 use std::ops::Range;
 
-use cobaltite_ir::{BlockId, Dli, DliCommand, DliValue, DIB_FIELDS};
+use cobaltite_runtime::dli::{Command, DliCommand, Parts, Segment, Value, DIB_FIELDS};
 
 use super::store::{Level, Ordering2, Status, Test};
-use super::{kind_of, quoted, segment_data, wrong, Function, BLANK};
-use crate::description::cics::exec::Store;
-use crate::description::dli::PcbKind;
-use crate::{Machine, Problem, Result1};
+use super::{kind_of, quoted, segment_data, wrong, Done, Executes, Function, Pcbs, Units, BLANK};
+use crate::dli::{Database, PcbKind};
+use crate::executing::Problem;
 
 /// Those which a program gets in DIBSTAT. The others end it.
 const RETURNED: &[Status] = &[*b"  ", *b"BA", *b"BC", *b"FH", *b"FW", *b"GA", *b"GB", *b"GD", *b"GE", *b"GG", *b"GK", *b"II", *b"LB", *b"NI", *b"TG"];
 
-fn option<'c>(c: &'c Dli, name: &str) -> Option<&'c DliValue> {
+type Of<E> = <E as Executes>::Parts;
+type CommandOf<E> = Command<Of<E>>;
+type NumberOf<E> = <Of<E> as Parts>::Number;
+
+fn option<'c, P: Parts>(c: &'c Command<P>, name: &str) -> Option<&'c Value<P>> {
     c.options.iter().find(|o| o.0 == name).map(|o| &o.1)
 }
 
@@ -28,9 +31,12 @@ fn operator(text: &str) -> Ordering2 {
     }
 }
 
-impl<'a> Machine<'a> {
-    pub(crate) fn dli(&mut self, c: &'a Dli, then: BlockId) -> Result1<Option<BlockId>> {
-        if self.dli.ims.is_none() {
+/// EXEC DLI.
+pub trait Commands: Executes {
+    /// Executes the command. If its status is one which the program does not get, the program
+    /// ends: that is the problem.
+    fn exec_dli(&mut self, c: &CommandOf<Self>) -> Done<()> {
+        if !self.dli().is_on() {
             return wrong("EXEC DLI needs `ims` in the description of the input, which tells what IMS has");
         }
         let status = self.dli_command(c)?;
@@ -39,55 +45,61 @@ impl<'a> Machine<'a> {
             || c.command == DliCommand::Query && matches!(&status, b"NA" | b"NU" | b"TH")
             || c.command == DliCommand::Schedule && option(c, "NODHABEND").is_some();
         if is_returned {
-            return Ok(Some(then));
+            return Ok(());
         }
         let shown = String::from_utf8_lossy(&status).to_string();
-        if self.dli.is_cics {
+        if self.dli().is_cics {
             wrong(format!("the task ends with a DHxx abend, which no HANDLE ABEND gets here as its code is not known: the status {shown} after EXEC DLI {}", c.text))
         } else {
             wrong(format!("the program ends with the abend U1041: the status {shown} after EXEC DLI {}", c.text))
         }
     }
+}
 
-    fn dli_command(&mut self, c: &'a Dli) -> Result1<Status> {
+impl<E: Executes + ?Sized> Commands for E {}
+
+trait Executing: Executes {
+    fn dli_command(&mut self, c: &CommandOf<Self>) -> Done<Status> {
         use DliCommand::*;
-        let ims = self.dli.ims.clone().expect("there is one");
+        let ims = self.dli().ims.clone().expect("there is one");
         let has_io = ims.pcbs.first().is_some_and(|p| matches!(p.kind, PcbKind::Io));
+        let (is_cics, scheduled, sysserve) = (self.dli().is_cics, self.dli().scheduled, self.dli().sysserve);
         match c.command {
             Schedule => {
-                if !self.dli.is_cics {
+                if !is_cics {
                     return wrong("EXEC DLI SCHD is only for CICS: IMS schedules the PSB of a batch program");
                 }
-                if self.dli.scheduled {
+                if scheduled {
                     return Ok(*b"TC");
                 }
                 let Some(psb) = &ims.psb else { return wrong("EXEC DLI SCHD needs `ims.psb` in the description of the input") };
                 if self.dli_text(c, "PSB", 8)?.trim_end() != psb {
                     return Ok(*b"TA");
                 }
-                self.dli.scheduled = true;
-                self.dli.sysserve = option(c, "SYSSERVE").is_some();
-                self.dli.nodhabend = option(c, "NODHABEND").is_some();
+                let session = self.dli_mut();
+                session.scheduled = true;
+                session.sysserve = option(c, "SYSSERVE").is_some();
+                session.nodhabend = option(c, "NODHABEND").is_some();
                 return Ok(BLANK);
             }
             Terminate => {
-                if !self.dli.is_cics {
+                if !is_cics {
                     return wrong("EXEC DLI TERM is only for CICS");
                 }
-                if !self.dli.scheduled {
+                if !scheduled {
                     return Ok(*b"TG");
                 }
                 // It is a sync point of CICS.
                 self.cics_commits();
                 self.dli_commit()?;
-                self.dli.scheduled = false;
+                self.dli_mut().scheduled = false;
                 return Ok(BLANK);
             }
-            _ if !self.dli.scheduled => return Ok(*b"TH"),
-            Checkpoint | SymbolicCheckpoint | Restart | RollBack | Roll if self.dli.is_cics => {
+            _ if !scheduled => return Ok(*b"TH"),
+            Checkpoint | SymbolicCheckpoint | Restart | RollBack | Roll if is_cics => {
                 return wrong(format!("EXEC DLI {} is not for CICS", c.command.name()));
             }
-            Checkpoint | SymbolicCheckpoint | Restart | RollBack | Roll | Log | Dequeue if !has_io || self.dli.is_cics && !self.dli.sysserve => {
+            Checkpoint | SymbolicCheckpoint | Restart | RollBack | Roll | Log | Dequeue if !has_io || is_cics && !sysserve => {
                 return Ok(*b"AD");
             }
             Load => return wrong("not supported: loading a database, with EXEC DLI LOAD"),
@@ -102,40 +114,41 @@ impl<'a> Machine<'a> {
                 BLANK
             }
             Checkpoint | SymbolicCheckpoint => {
-                if c.command == SymbolicCheckpoint && !self.dli.restarted {
+                if c.command == SymbolicCheckpoint && !self.dli().restarted {
                     return wrong("EXEC DLI SYMCHKP needs XRST before it");
                 }
                 let id = self.dli_bytes(c, "ID", 8)?;
                 self.dli_commit()?;
-                writeln!(self.out, "DL/I {} {}", c.command.name(), quoted(&id))?;
+                writeln!(self.out(), "DL/I {} {}", c.command.name(), quoted(&id))?;
                 BLANK
             }
             Restart => {
-                if let Some(DliValue::Area(a)) = option(c, "ID") {
-                    let r = self.argument_range(a)?;
-                    if self.memory[r.start..r.end.min(r.start + 14)].iter().any(|&b| b != b' ') {
+                if let Some(Value::Area(a)) = option(c, "ID") {
+                    let r = self.area(a)?;
+                    if self.bytes(r.start..r.end.min(r.start + 14)).iter().any(|&b| b != b' ') {
                         return wrong("not supported: XRST which restarts the program from a checkpoint");
                     }
                 }
-                self.dli.restarted = true;
+                self.dli_mut().restarted = true;
                 self.dib_text(c, "DIBSEGM", b"")?;
                 BLANK
             }
             RollBack => {
-                self.dli.roll_back();
-                writeln!(self.out, "DL/I ROLB")?;
+                self.dli_mut().roll_back();
+                writeln!(self.out(), "DL/I ROLB")?;
                 BLANK
             }
             Roll => return wrong("the program ends with the abend U0778, as it did ROLL"),
             Log => {
                 let length = self.dli_count(c, "LENGTH")?;
-                let Some(DliValue::Area(a)) = option(c, "FROM") else { unreachable!("it has FROM") };
-                let r = self.argument_range(a)?;
-                let length = length.unwrap_or(a.place.size);
+                let Some(Value::Area(a)) = option(c, "FROM") else { unreachable!("it has FROM") };
+                let r = self.area(a)?;
+                let length = length.unwrap_or(self.area_size(a));
                 if length > r.len() {
                     return wrong(format!("LENGTH of EXEC DLI LOG is {length}, but FROM has {} bytes", r.len()));
                 }
-                writeln!(self.out, "DL/I LOG {}", quoted(&self.memory[r.start..r.start + length]))?;
+                let text = quoted(self.bytes(r.start..r.start + length));
+                writeln!(self.out(), "DL/I LOG {text}")?;
                 BLANK
             }
             Dequeue => match self.dli_text(c, "LOCKCLASS", 1)?.as_bytes() {
@@ -145,14 +158,14 @@ impl<'a> Machine<'a> {
             Refresh => BLANK,
             Query => {
                 let p = self.dli_pcb(c)?;
-                let d = &ims.databases[self.dli.database(p).0];
+                let d = &ims.databases[self.dli().database(p).0];
                 self.dib_text(c, "DIBDBDNM", d.name.as_bytes())?;
                 self.dib_text(c, "DIBDBORG", d.organization.as_bytes())?;
                 BLANK
             }
             Retrieve => {
                 let p = self.dli_pcb(c)?;
-                let (_, _, key) = self.dli.feedback(p);
+                let (_, _, key) = self.dli().feedback(p);
                 self.key_feedback(c, &key)?;
                 self.dib_number(c, "DIBKFBL", key.len())?;
                 BLANK
@@ -162,11 +175,11 @@ impl<'a> Machine<'a> {
     }
 
     /// The commands for a database.
-    fn dli_database(&mut self, c: &'a Dli) -> Result1<Status> {
+    fn dli_database(&mut self, c: &CommandOf<Self>) -> Done<Status> {
         use DliCommand::*;
         let p = self.dli_pcb(c)?;
-        let ims = self.dli.ims.clone().expect("there is one");
-        let d = &ims.databases[self.dli.database(p).0];
+        let ims = self.dli().ims.clone().expect("there is one");
+        let d = &ims.databases[self.dli().database(p).0];
         let mut names = Vec::new();
         for s in &c.segments {
             names.push(self.dli_value_text(&s.name, 8)?.trim_end().to_uppercase());
@@ -191,7 +204,7 @@ impl<'a> Machine<'a> {
                     };
                     let value = self.characters(&condition.value, length)?;
                     let is_key = segment.key.as_ref().is_some_and(|k| k.name == field.name);
-                    and.push(Test { start: field.start, operator: operator(condition.operator), value, is_key });
+                    and.push(Test { start: field.start, operator: operator(&condition.operator), value, is_key });
                 }
                 tests.push(and);
             }
@@ -204,12 +217,12 @@ impl<'a> Machine<'a> {
             };
             let concatenated = match &s.keys {
                 Some((a, length)) => {
-                    let r = self.argument_range(a)?;
+                    let r = self.area(a)?;
                     let length = match length {
                         Some(e) => self.dli_number(e)?,
-                        None => a.place.size,
+                        None => self.area_size(a),
                     };
-                    Some(self.memory[r.start..r.start + length.min(r.len())].to_vec())
+                    Some(self.bytes(r.start..r.start + length.min(r.len())).to_vec())
                 }
                 None => None,
             };
@@ -241,14 +254,14 @@ impl<'a> Machine<'a> {
                 if !into {
                     return wrong(format!("EXEC DLI {} needs INTO for the segment it gets", c.text));
                 }
-                let (status, got) = self.dli.get(p, function, levels, true)?;
+                let (status, got) = self.dli_mut().get(p, function, levels, true)?;
                 if let Some(got) = got {
                     let target = *got.path.last().expect("it found one");
                     match c.segments.is_empty() {
                         true => {
-                            let Some(DliValue::Area(a)) = option(c, "INTO") else { unreachable!("it has INTO") };
-                            let data = self.dli.data(p, target).to_vec();
-                            let r = self.argument_range(a)?;
+                            let Some(Value::Area(a)) = option(c, "INTO") else { unreachable!("it has INTO") };
+                            let data = self.dli().data(p, target).to_vec();
+                            let r = self.area(a)?;
                             self.dli_into(c, r, None, &data)?;
                         }
                         false => {
@@ -257,12 +270,12 @@ impl<'a> Machine<'a> {
                                 let name = self.dli_value_text(&s.name, 8)?;
                                 let kind = kind_of(d, &name).expect("it was found");
                                 let n = got.path[d.segments[kind].level - 1];
-                                let data = self.dli.data(p, n).to_vec();
+                                let data = self.dli().data(p, n).to_vec();
                                 let length = match &s.length {
                                     Some(e) => Some(self.dli_number(e)?),
                                     None => None,
                                 };
-                                let r = self.argument_range(a)?;
+                                let r = self.area(a)?;
                                 self.dli_into(c, r, length, &data)?;
                             }
                         }
@@ -276,7 +289,7 @@ impl<'a> Machine<'a> {
                 for (s, l) in c.segments[first..].iter().zip(&levels[first..]) {
                     data.push(self.dli_from(c, s, d, l.kind)?);
                 }
-                self.dli.insert(p, levels, data)?
+                self.dli_mut().insert(p, levels, data)?
             }
             Replace => {
                 let mut all = Vec::new();
@@ -285,13 +298,13 @@ impl<'a> Machine<'a> {
                         all.push((l.kind, self.dli_from(c, s, d, l.kind)?));
                     }
                 }
-                self.dli.replace(p, all)?
+                self.dli_mut().replace(p, all)?
             }
-            _ => self.dli.delete(p, levels.first().map(|l| l.kind))?,
+            _ => self.dli_mut().delete(p, levels.first().map(|l| l.kind))?,
         };
         if matches!(c.command, GetUnique | GetNext | GetNextInParent | Insert) {
             self.set_feedback(p);
-            let (level, name, key) = self.dli.feedback(p);
+            let (level, name, key) = self.dli().feedback(p);
             self.dib_text(c, "DIBSEGM", name.as_bytes())?;
             self.dib_text(c, "DIBSEGLV", format!("{level:02}").as_bytes())?;
             self.dib_number(c, "DIBKFBL", key.len())?;
@@ -302,16 +315,17 @@ impl<'a> Machine<'a> {
         self.dli_status(p, status)
     }
 
-    fn dli_status(&mut self, p: usize, status: Status) -> Result1<Status> {
+    fn dli_status(&mut self, p: usize, status: Status) -> Done<Status> {
         self.set_status(p, status);
         Ok(status)
     }
 
     /// The PCB of USING PCB, or the only DB PCB.
-    fn dli_pcb(&self, c: &Dli) -> Result1<usize> {
-        let ims = self.dli.ims();
+    fn dli_pcb(&self, c: &CommandOf<Self>) -> Done<usize> {
+        let session = self.dli();
+        let ims = session.ims();
         // In CICS the I/O PCB is only there with SYSSERVE.
-        let hides_io = self.dli.is_cics && !self.dli.sysserve;
+        let hides_io = session.is_cics && !session.sysserve;
         let all: Vec<usize> = (0..ims.pcbs.len()).filter(|&i| !(hides_io && matches!(ims.pcbs[i].kind, PcbKind::Io))).collect();
         let is_db = |i: &usize| matches!(ims.pcbs[*i].kind, PcbKind::Database { .. });
         let p = match &c.pcb {
@@ -335,10 +349,10 @@ impl<'a> Machine<'a> {
 
     // -- the values of options -----------------------------------------------
 
-    fn dli_value_text(&self, v: &DliValue, length: usize) -> Result1<String> {
+    fn dli_value_text(&self, v: &Value<Of<Self>>, length: usize) -> Done<String> {
         match v {
-            DliValue::Text(operand) => {
-                let mut bytes = self.characters(operand, length)?;
+            Value::Text(name) => {
+                let mut bytes = self.characters(name, length)?;
                 bytes.truncate(length);
                 Ok(String::from_utf8_lossy(&bytes).trim_end().to_string())
             }
@@ -346,38 +360,38 @@ impl<'a> Machine<'a> {
         }
     }
 
-    fn dli_text(&self, c: &Dli, name: &str, length: usize) -> Result1<String> {
+    fn dli_text(&self, c: &CommandOf<Self>, name: &str, length: usize) -> Done<String> {
         option(c, name).map_or(Ok(String::new()), |v| self.dli_value_text(v, length))
     }
 
     /// The first bytes of an area, or of a text.
-    fn dli_bytes(&self, c: &Dli, name: &str, length: usize) -> Result1<Vec<u8>> {
+    fn dli_bytes(&self, c: &CommandOf<Self>, name: &str, length: usize) -> Done<Vec<u8>> {
         match option(c, name) {
-            Some(DliValue::Area(a)) => {
-                let r = self.argument_range(a)?;
-                Ok(self.memory[r.start..r.end.min(r.start + length)].to_vec())
+            Some(Value::Area(a)) => {
+                let r = self.area(a)?;
+                Ok(self.bytes(r.start..r.end.min(r.start + length)).to_vec())
             }
             Some(v) => Ok(self.dli_value_text(v, length)?.into_bytes()),
             None => Ok(Vec::new()),
         }
     }
 
-    fn dli_number(&self, e: &cobaltite_ir::Expression) -> Result1<usize> {
-        match self.evaluate(e)?.to_integer().and_then(|n| usize::try_from(n).ok()) {
+    fn dli_number(&self, e: &NumberOf<Self>) -> Done<usize> {
+        match self.number(e)?.to_integer().and_then(|n| usize::try_from(n).ok()) {
             Some(n) => Ok(n),
             None => wrong("a length or a number of a PCB in EXEC DLI is not a whole number from 0 on"),
         }
     }
 
-    fn dli_count(&self, c: &Dli, name: &str) -> Result1<Option<usize>> {
+    fn dli_count(&self, c: &CommandOf<Self>, name: &str) -> Done<Option<usize>> {
         match option(c, name) {
-            Some(DliValue::Number(e)) => self.dli_number(e).map(Some),
+            Some(Value::Number(e)) => self.dli_number(e).map(Some),
             _ => Ok(None),
         }
     }
 
     /// Puts a segment into INTO, which has SEGLENGTH bytes if that is there.
-    fn dli_into(&mut self, c: &Dli, area: Range<usize>, length: Option<usize>, data: &[u8]) -> Result1<()> {
+    fn dli_into(&mut self, c: &CommandOf<Self>, area: Range<usize>, length: Option<usize>, data: &[u8]) -> Done<()> {
         let room = length.unwrap_or(area.len());
         if room > area.len() {
             return wrong(format!("SEGLENGTH of EXEC DLI {} is {room}, but INTO has only {} bytes", c.command.name(), area.len()));
@@ -385,56 +399,58 @@ impl<'a> Machine<'a> {
         if data.len() > room {
             return wrong(format!("the segment which EXEC DLI {} gets has {} bytes, but there are only {room} for it", c.text, data.len()));
         }
-        self.memory[area.start..area.start + data.len()].copy_from_slice(data);
+        self.bytes_mut(area.start..area.start + data.len()).copy_from_slice(data);
         Ok(())
     }
 
     /// The data of a segment in FROM.
-    fn dli_from(&self, c: &Dli, s: &cobaltite_ir::DliSegment, d: &crate::description::dli::Database, kind: usize) -> Result1<Vec<u8>> {
+    fn dli_from(&self, c: &CommandOf<Self>, s: &Segment<Of<Self>>, d: &Database, kind: usize) -> Done<Vec<u8>> {
         let a = s.area.as_ref().expect("it has FROM");
-        let r = self.argument_range(a)?;
+        let r = self.area(a)?;
         let room = match &s.length {
             Some(e) => self.dli_number(e)?.min(r.len()),
             None => r.len(),
         };
-        match segment_data(d, kind, &self.memory[r.start..r.start + room]) {
+        match segment_data(d, kind, self.bytes(r.start..r.start + room)) {
             Some(data) => Ok(data),
             None => Err(Problem::Text(format!("FROM of {} in EXEC DLI {} is shorter than the segment", d.segments[kind].name, c.command.name()))),
         }
     }
 
     /// KEYFEEDBACK, with FEEDBACKLEN bytes if that is there.
-    fn key_feedback(&mut self, c: &Dli, key: &[u8]) -> Result1<()> {
-        let Some(DliValue::Area(a)) = option(c, "KEYFEEDBACK") else { return Ok(()) };
-        let r = self.argument_range(a)?;
-        let room = self.dli_count(c, "FEEDBACKLEN")?.unwrap_or(a.place.size).min(r.len());
+    fn key_feedback(&mut self, c: &CommandOf<Self>, key: &[u8]) -> Done<()> {
+        let Some(Value::Area(a)) = option(c, "KEYFEEDBACK") else { return Ok(()) };
+        let r = self.area(a)?;
+        let room = self.dli_count(c, "FEEDBACKLEN")?.unwrap_or(self.area_size(a)).min(r.len());
         if key.len() > room {
             return wrong(format!("the concatenated key after EXEC DLI {} has {} bytes, but KEYFEEDBACK has {room}", c.command.name(), key.len()));
         }
-        self.memory[r.start..r.start + key.len()].copy_from_slice(key);
+        self.bytes_mut(r.start..r.start + key.len()).copy_from_slice(key);
         Ok(())
     }
 
     // -- the DL/I interface block --------------------------------------------
 
-    fn dib_field(&self, c: &Dli, name: &str) -> Result1<Range<usize>> {
-        let dib = self.range(&c.block)?;
+    fn dib_field(&self, c: &CommandOf<Self>, name: &str) -> Done<Range<usize>> {
+        let dib = self.block(&c.block)?;
         let &(_, start, size) = DIB_FIELDS.iter().find(|f| f.0 == name).expect("it is in the DIB");
         Ok(dib.start + start..dib.start + start + size)
     }
 
-    fn dib_text(&mut self, c: &Dli, name: &str, text: &[u8]) -> Result1<()> {
+    fn dib_text(&mut self, c: &CommandOf<Self>, name: &str, text: &[u8]) -> Done<()> {
         let r = self.dib_field(c, name)?;
-        let field = &mut self.memory[r];
+        let field = self.bytes_mut(r);
         field.fill(b' ');
         let n = text.len().min(field.len());
         field[..n].copy_from_slice(&text[..n]);
         Ok(())
     }
 
-    fn dib_number(&mut self, c: &Dli, name: &str, n: usize) -> Result1<()> {
+    fn dib_number(&mut self, c: &CommandOf<Self>, name: &str, n: usize) -> Done<()> {
         let r = self.dib_field(c, name)?;
-        self.memory[r].copy_from_slice(&(n as u16).to_be_bytes());
+        self.bytes_mut(r).copy_from_slice(&(n as u16).to_be_bytes());
         Ok(())
     }
 }
+
+impl<E: Executes + ?Sized> Executing for E {}
