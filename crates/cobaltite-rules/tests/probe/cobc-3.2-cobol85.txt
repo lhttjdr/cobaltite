@@ -1,0 +1,272 @@
+RULE CM0108 refused
+RULE CM0109 refused
+RULE CM0112 refused
+RULE CM0208 refused
+RULE CM0209 refused
+RULE CM0212 refused
+RULE CM0308 refused
+RULE CM0309 refused
+RULE CM0312 refused
+RULE CM0408 refused
+RULE CM0409 refused
+RULE CM0412 refused
+RULE CM0512 refused
+RULE CM0612 refused
+RULE CM0712 refused
+RULE CM0810 refused
+RULE CM0811 refused
+RULE CM0812 refused
+RULE CM0813 refused
+RULE CM0910 refused
+RULE CM0911 refused
+RULE CM0912 refused
+RULE CM0913 refused
+RULE CM1012 refused
+RULE CM1112 refused
+RULE CM1213 refused
+RULE MV0512 refused
+RULE MV0603 refused
+RULE MV0604 refused
+RULE MV0611 refused
+RULE MV0612 refused
+RULE MV0712 refused
+RULE MV0803 refused
+RULE MV0804 refused
+RULE MV0811 refused
+RULE MV0812 refused
+RULE MV0813 refused
+RULE MV0903 refused
+RULE MV0904 refused
+RULE MV0911 refused
+RULE MV0913 refused
+RULE MV1201 refused
+RULE MV1205 refused
+RULE MV1206 refused
+RULE MV1207 refused
+RULE MV1208 refused
+RULE MV1213 refused
+RULE MV1308 refused
+RULE MV1309 refused
+RULE MV1312 refused
+RULE TY02 refused
+RULE TY03 refused
+RULE TY04 refused
+RULE CM0106 accepted
+EQUAL
+
+RULE CM0107 accepted
+
+RULE CM0206 accepted
+EQUAL
+
+RULE CM0207 accepted
+
+RULE CM0306 accepted
+EQUAL
+
+RULE CM0307 accepted
+
+RULE CM0406 accepted
+EQUAL
+
+RULE CM0407 accepted
+
+RULE CM0610 accepted
+EQUAL
+
+RULE CM0611 accepted
+
+RULE CM0613 accepted
+EQUAL
+
+RULE CM0710 accepted
+
+RULE CM0711 accepted
+
+RULE MV0113 accepted
+
+RULE MV0313 accepted
+
+RULE MV0513 accepted
+
+RULE MV0613 accepted
+
+RULE MV0713 accepted
+
+RULE MV1013 accepted
+
+RULE MV1113 accepted
+
+RULE MV1212 accepted
+
+RULE MV1301 accepted
+
+RULE MV1303 accepted
+
+RULE MV1304 accepted
+
+RULE MV1305 accepted
+
+RULE MV1306 accepted
+
+RULE MV1307 accepted
+
+RULE MV1310 accepted
+
+RULE MV1311 accepted
+
+RULE MV1313 accepted
+
+RULE COMP-S 01 0001
+RULE COMP-S 02 0001
+RULE COMP-S 03 0002
+RULE COMP-S 04 0002
+RULE COMP-S 05 0004
+RULE COMP-S 06 0004
+RULE COMP-S 07 0004
+RULE COMP-S 08 0004
+RULE COMP-S 09 0004
+RULE COMP-S 10 0008
+RULE COMP-S 11 0008
+RULE COMP-S 12 0008
+RULE COMP-S 13 0008
+RULE COMP-S 14 0008
+RULE COMP-S 15 0008
+RULE COMP-S 16 0008
+RULE COMP-S 17 0008
+RULE COMP-S 18 0008
+RULE COMP-U 01 0001
+RULE COMP-U 02 0001
+RULE COMP-U 03 0002
+RULE COMP-U 04 0002
+RULE COMP-U 05 0004
+RULE COMP-U 06 0004
+RULE COMP-U 07 0004
+RULE COMP-U 08 0004
+RULE COMP-U 09 0004
+RULE COMP-U 10 0008
+RULE COMP-U 11 0008
+RULE COMP-U 12 0008
+RULE COMP-U 13 0008
+RULE COMP-U 14 0008
+RULE COMP-U 15 0008
+RULE COMP-U 16 0008
+RULE COMP-U 17 0008
+RULE COMP-U 18 0008
+
+RULE INDEX 01 0004
+
+RULE SYNC-COMP-S 01 0002
+RULE SYNC-COMP-S 02 0002
+RULE SYNC-COMP-S 03 0003
+RULE SYNC-COMP-S 04 0003
+RULE SYNC-COMP-S 05 0005
+RULE SYNC-COMP-S 06 0005
+RULE SYNC-COMP-S 07 0005
+RULE SYNC-COMP-S 08 0005
+RULE SYNC-COMP-S 09 0005
+RULE SYNC-COMP-S 10 0009
+RULE SYNC-COMP-S 11 0009
+RULE SYNC-COMP-S 12 0009
+RULE SYNC-COMP-S 13 0009
+RULE SYNC-COMP-S 14 0009
+RULE SYNC-COMP-S 15 0009
+RULE SYNC-COMP-S 16 0009
+RULE SYNC-COMP-S 17 0009
+RULE SYNC-COMP-S 18 0009
+
+RULE SYNC-INDEX 01 0005
+
+RULE run.arithmetic exact
+
+RULE run.division-by-zero started
+RULE run.division-by-zero ignored
+
+RULE run.data-without-value low-values
+
+RULE run.max-digits 18
+
+RULE run.max-digits 31
+
+RULE run.max-digits 38
+
+RULE run.length-digits as-needed
+
+RULE run.whole-groups only-for-move
+
+RULE run.program-names same-case
+
+RULE run.inspect by-phrase
+
+RULE run.external-records started
+libcob: warning: EXTERNAL item 'X' previously allocated with size 10, requested size is 5
+RULE run.external-records can-be-shorter
+
+RULE run.sort.records whole-area
+
+NOT FOUND, WHICH IS RIGHT
+RULE run.on-exception-after-display of-display
+
+RULE run.search-varying as-index
+
+RULE run.accept numbers
+
+RULE run.files.assigned-name after-last-hyphen
+
+RULE run.files.length-of-record alone
+libcob: warning: implicit CLOSE of B ('PROBEF1')
+
+RULE run.files.rest-of-area kept
+libcob: warning: implicit CLOSE of F ('PROBEF1')
+
+RULE run.files.write-without-advancing same-line
+libcob: warning: implicit CLOSE of B ('PROBEF1')
+
+RULE run.files.too-large-length started
+RULE run.files.too-large-length cut
+
+THE STATUS CODES ARE 000021
+RULE run.files.status gnucobol
+
+RULE run.files.declaratives-after-close started
+RULE run.files.declaratives-after-close yes
+
+RULE run.files.first-declarative for-the-file
+
+RULE run.files.external-names same-case
+
+RULE run.files.external-after-cancel closed
+
+RULE run.sort.file-status kept
+
+RULE run.separate-signs-without-value zero
+
+RULE run.collating-sequence own
+
+RULE run.ord-and-char native
+
+RULE run.sort.tables by-sequence
+
+RULE run.files.same-area no-effect
+
+RULE run.binary picture
+
+RULE run.independent-segments initial
+
+RULE run.files.advancing-names page
+
+RULE run.files.lines-of-page whole
+libcob: warning: implicit CLOSE of B ('PROBEF1')
+
+RULE run.files.record-contains longest
+libcob: warning: implicit CLOSE of B ('PROBEF1')
+
+RULE run.debug-item last-statement
+
+RULE run.reports gnucobol
+libcob: warning: implicit CLOSE of B ('PROBEF1')
+
+RULE run.debug-subjects all
+
+RULE TY01 accepted
+

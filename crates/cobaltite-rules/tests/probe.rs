@@ -55,6 +55,29 @@ fn agrees_with_the_built_in_rules() {
     }
 }
 
+/// The other values of -std, where more is not measured, as their programs use what cobc then
+/// does not have, or COMP-1, COMP-2 and COMP-5 stand for other usages. The last is what the
+/// rule file has otherwise, on purpose: with -std=acu the programs were compiled with
+/// -fno-console-is-crt, so ACCEPT was not on the screen, as it is with -std=acu alone.
+const OTHERS: [(&str, &str, &str); 5] = [
+    ("COBOL85", include_str!("probe/cobc-3.2-cobol85.txt"), ""),
+    ("MVS", include_str!("probe/cobc-3.2-mvs.txt"), ""),
+    ("RM", include_str!("probe/cobc-3.2-rm.txt"), ""),
+    ("GCOS", include_str!("probe/cobc-3.2-gcos.txt"), ""),
+    ("ACU", include_str!("probe/cobc-3.2-acu.txt"), "[run]\naccept = \"numbers\"\n"),
+];
+
+#[test]
+fn agrees_with_the_rules_of_other_standards() {
+    for (name, output, differs) in OTHERS {
+        let names = vec!["GC".to_string(), format!("GC+{name}")];
+        let text = file(output, &names);
+        assert!(text.contains(differs), "{name}: {text}");
+        let text = text.replacen(differs, "", 1);
+        assert!(text.matches("\n[").count() == 1 && text.contains("\n[evidence]"), "{name}: {text}");
+    }
+}
+
 #[test]
 fn output_which_cannot_be_right() {
     let of = |output: &str| probe::rules(output, "new", &load(&["IBM".into()]), &["IBM".into()]).unwrap_err();

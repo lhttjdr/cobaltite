@@ -1,14 +1,35 @@
-# GnuCOBOL with -std=cobol85. Goes after GC. Measured with cobc 3.2: only the layout of
-# records, which is as with -std=default but for SYNCHRONIZED, which has no effect. How
-# programs are executed was not looked into.
+# GnuCOBOL with -std=cobol85. Goes after GC. Measured with cobc 3.2, with the programs of
+# `cobaltite probe` (crates/cobaltite-rules/tests/probe/cobc-3.2-cobol85.txt): the layout of
+# records is as with -std=default but for SYNCHRONIZED, which has no effect.
 format = 1
 name = "GC+COBOL85"
 
-# Its configuration changes how programs are executed, at least in what data without a VALUE
-# have at first (defaultbyte) and in screens, and that is not known: programs are refused.
 [run]
-data-without-value = "unknown"
-screens = "unknown"
+# defaultbyte is "none" in its configuration, but cobc sets all such data to zero bytes.
+data-without-value = "low-values"
+independent-segments = "initial"
+# The program which measures this has COMP-3, which -std=cobol85 does not have. With
+# PACKED-DECIMAL in its place it displays -1.5, as with -std=default.
+display-numbers = "readable"
+# The programs which measure these have COMP-2, COMP-5, RETURN-CODE or SORT-RETURN, which
+# -std=cobol85 does not have, so they are not known, and programs with them are refused.
+return-code = "unknown"
+comp-5 = "unknown"
+floating-point = "unknown"
+display-comp-5 = "unknown"
+byte-order = "unknown"
+# What cobc shows on the screen with -std=cobol85 is not as with -std=default
+# (tools/screens/gnucobol-cobol85.out), and it was not looked into.
+screens = "not-supported"
+
+[run.files]
+assigned-name = "after-last-hyphen"
+
+# Measured with SORT-RETURN, which -std=cobol85 does not have.
+[run.sort]
+missing-files = "unknown"
+sort-return = "unknown"
+return-after-end = "unknown"
 
 [storage.sync]
 binary = 1
@@ -20,5 +41,25 @@ float = 1
 double = 1
 other = 1
 
+[compare]
+alphabetic = { computational-decimal = false, floating-point = false }
+alphanumeric = { computational-decimal = false, floating-point = false }
+alphanumeric-edited = { computational-decimal = false, floating-point = false }
+computational-decimal = { numeric-edited = false, national = false, index = false }
+floating-point = { numeric-edited = false, national = false, index = false }
+group = { computational-decimal = false, floating-point = false }
+
+[move]
+computational-decimal = { index = false }
+floating-point = { index = false }
+index = { computational-decimal = false, floating-point = false }
+
+[types]
+numbers-for-edited = false
+
 [evidence]
 "storage.sync" = "measured"
+"run" = "measured"
+"compare" = "measured"
+"move" = "measured"
+"types" = "measured"
