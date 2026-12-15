@@ -196,6 +196,11 @@ Options for all commands:
                                    have, and names which are its reserved
                                    words, as far as known. For check these are
                                    problems.
+  --directives <text>              Directives of Micro Focus, as after $SET,
+                                   which come before the $SET of the source and
+                                   after cobol.dir of the current folder or of
+                                   etc in COBDIR. Files which DIRECTIVES and USE
+                                   name are read. Can be given more than once.
 
 Options for parse:
   -o, --output <path>              Output file, or folder for many files.
@@ -280,6 +285,8 @@ struct Options {
     storage_known: bool,
     /// For the syntax.
     syntax: Dialect,
+    /// The directives of Micro Focus from outside the sources, which `syntax` has taken.
+    directives: Arc<cobaltite_semantics::Directives>,
     strict: bool,
     sql: Option<Precompiler>,
     dialog_system: DialogSystem,
@@ -310,7 +317,7 @@ struct Options {
 const READING: &[&str] = &[
     "--format", "--free-format", "--variable-format", "--fixed-format", "--preprocess", "-I", "--copybook-path", "--sql", "--dialog-system",
     "--transaction", "-D", "--define", "--tab-length", "-tab-length", "--tab-stops", "-tab-stops", "--encoding",
-    "--word-length", "--grammars", "--dialect", "--rules", "--strict",
+    "--word-length", "--grammars", "--dialect", "--rules", "--strict", "--directives",
 ];
 
 fn parse_args(args: &[String]) -> Result<Options, String> {
@@ -330,6 +337,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         rules: Rules::of(Default::default()),
         storage_known: true,
         syntax: Dialect::from_name("IBM").expect("a known dialect"),
+        directives: Arc::default(),
         strict: false,
         sql: None,
         dialog_system: DialogSystem::ByNames,
@@ -350,6 +358,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     };
     let mut storage = Some(cobaltite_semantics::Dialect::default());
     let (mut rules, mut has_syntax): (Vec<String>, bool) = (Vec::new(), false);
+    let mut directives: Vec<String> = Vec::new();
     // What --project tells as well.
     let mut reading: Option<&str> = None;
     let mut i = 0;
@@ -465,6 +474,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--project" => o.project = Some(PathBuf::from(value(&mut i, a)?)),
             "--rules" => rules.extend(value(&mut i, a)?.split(',').map(|r| r.trim().to_string())),
             "--strict" => o.strict = true,
+            "--directives" => directives.push(value(&mut i, a)?),
             "--no-hash" => o.hash = false,
             _ if a.starts_with('-') && a.len() > 1 => return Err(format!("Unknown option: {}", a)),
             _ => o.args.push(a.to_string()),
@@ -491,6 +501,14 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         o.storage_known = true;
     }
     o.syntax = o.syntax.with_rules(&o.rules)?;
+    if o.syntax.name == "MF" && o.project.is_none() {
+        let current = std::env::current_dir().map_err(|e| e.to_string())?;
+        let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
+        o.directives = Arc::new(cobaltite_semantics::Directives::gather(&current, cobdir.as_deref(), &directives)?);
+        o.syntax = o.syntax.with_outside(&o.directives);
+    } else if !directives.is_empty() {
+        return Err("--directives is only for Micro Focus.".into());
+    }
     Ok(o)
 }
 
@@ -835,7 +853,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 continue;
             }
         };
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), transactions: transactions.clone() });
+        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), transactions: transactions.clone(), directives: o.directives.clone() });
         let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
         let text = match show {
             Show::Layout => each(semantic::layout),

@@ -9,8 +9,8 @@ use crate::options::OptionsSoFar;
 use crate::syntax::*;
 use crate::*;
 
-pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>) {
-    let mut options = OptionsSoFar::new(rules, tree);
+pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, directives: &Arc<Directives>) {
+    let mut options = OptionsSoFar::new(rules, directives, tree);
     units(tree, None, &mut Vec::new(), model, &mut options);
     if let Some(last) = model.programs.iter_mut().rfind(|p| p.parent.is_none()) {
         last.refused.extend(options.refused());

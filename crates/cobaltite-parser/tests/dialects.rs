@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::trees::Tree;
-use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, DIALECTS};
+use cobaltite_parser::{CobolParser, Dialect, Directives, ParseResults, ParserConfig, SourceFormat, DIALECTS};
 
 thread_local! {
     static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
@@ -886,6 +886,33 @@ fn levels_of_micro_focus() {
     let r = parse(&program("01 B PIC X.", "INITIALIZE B. JSON GENERATE A FROM B.").replace("IDENTIFICATION", "$SET MF\"18\"\nIDENTIFICATION"), "MF");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
     assert_eq!(texts, ["JSON is no reserved word of Micro Focus with MF\"18\", so it cannot be used as one."]);
+}
+
+/// Directives from outside the source come before its `$SET`, and a file which `USE` names in
+/// `$SET` is read in its place (GUID-BC811861, HHBUCHCOMP0A of Visual COBOL 8.0).
+#[test]
+fn directives_from_outside() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-outside-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("old.dir"), "& the words of level 18\nMF\"18\"\n").unwrap();
+    let with = |outside: &[&str], set: &str, data: &str| {
+        let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
+        let directives = Directives::gather(&folder, None, &lines).unwrap();
+        let strict = Some(Dialect::from_name("MF").unwrap().with_outside(&directives));
+        let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
+        let source = format!("{set}{}", program(data, "STOP RUN."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?}", r.errors);
+        r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>()
+    };
+    let json = "01 JSON PIC X.";
+    assert_eq!(with(&[], "", json), ["JSON"]);
+    assert_eq!(with(&["USE\"old\""], "", json), [""; 0]);
+    assert_eq!(with(&[], "$SET USE\"old\"\n", json), [""; 0]);
+    // $SET comes after.
+    assert_eq!(with(&["MF\"18\""], "$SET MF\"22\"\n", json), ["JSON"]);
+    assert_eq!(with(&["NOMF NOANS85"], "", "01 EVALUATE PIC X."), [""; 0]);
+    let _ = std::fs::remove_dir_all(&folder);
 }
 
 /// Names of SPECIAL-NAMES and of the screen section which are reserved words.

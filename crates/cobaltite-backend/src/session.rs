@@ -11,6 +11,7 @@ use cobaltite_cobol::{SourceFormat, TabStops};
 use cobaltite_copybooks::{DialogSystem, Precompiler};
 use cobaltite_core::sources::line_endings;
 use cobaltite_core::trees::Tree;
+use cobaltite_grammars::dialects::Directives;
 use cobaltite_parser::KeptParse;
 use cobaltite_rules::{self as rules, Rules};
 use cobaltite_xpath::Mode;
@@ -131,7 +132,24 @@ fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::
     };
     let dialect = cobaltite_grammars::dialects::Dialect::from_name(&name).ok_or_else(|| ApiError::new(format!("Unknown dialect: {name}")))?;
     let rules = rules(settings)?;
-    dialect.with_rules(&rules).map_err(ApiError::new)
+    Ok(dialect.with_rules(&rules).map_err(ApiError::new)?.with_outside(&*directives(settings)?))
+}
+
+/// The directives of Micro Focus from outside the sources: those of `cobol.dir` and the
+/// settings, with the folders where files of directives are looked for.
+pub fn directives(settings: &ParserSettings) -> Result<Arc<Directives>, ApiError> {
+    if settings.dialect != Dialect::Mf {
+        return match settings.directives.is_empty() {
+            true => Ok(Arc::default()),
+            false => Err(ApiError::new("Directives are only for the dialect of Micro Focus.")),
+        };
+    }
+    let current = match &*settings.directives_folder {
+        "" => std::env::current_dir().map_err(|e| ApiError::new(format!("No current folder: {e}")))?,
+        folder => PathBuf::from(folder),
+    };
+    let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
+    Directives::gather(&current, cobdir.as_deref(), &settings.directives).map(Arc::new).map_err(ApiError::new)
 }
 
 fn first(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
@@ -180,6 +198,7 @@ impl Session {
         let started = Instant::now();
         // Copybooks get read while parsing.
         cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
+        let outside = directives(settings)?;
         let opts = options(path, &text, settings)?;
         let format = match opts.format {
             SourceFormat::FIXED => ApiFormat::Fixed,
@@ -192,7 +211,7 @@ impl Session {
         let outcome = parser.parse(&text, path, &opts, kept);
         let accepted = outcome.accepted;
         let mode = if settings.java_xpath { Mode::Java } else { Mode::Standard };
-        let mut c = convert::convert(outcome, path, mode, settings, is_shown);
+        let mut c = convert::convert(outcome, path, mode, settings, outside, is_shown);
         index::place_missing_copybooks(&c.retained, settings, &mut c.messages);
         let result = ParseResult {
             parse_id: 0,
