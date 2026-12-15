@@ -32,10 +32,12 @@ use cobaltite_ir::{
     Passing, Program, Returning, Rules, Store, LAST_SWITCH,
 };
 use cobaltite_runtime::functions::Now;
+use cobaltite_runtime::statements;
+use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 
 use crate::exceptions::{Exception, Exceptions};
 use cobaltite_runtime::{
-    class_test, compare, Collation, compare_floating, display_as, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Decimal,
+    class_test, compare, Collation, compare_floating, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Decimal,
     Exact, Fault, Figurative, Float, Form, Forty, Kind, Source,
 };
 
@@ -483,8 +485,7 @@ impl<'a> Machine<'a> {
             }
             Some(p) => Ok((p.start, Some(p.end))),
             None => {
-                let name = &self.programs[id].parameters[n];
-                Err(Problem::Text(format!("{name} is used, but the program was called without it")))
+                Err(Problem::Text(statements::missing_parameter(&self.programs[id].parameters[n])))
             }
         }
     }
@@ -506,27 +507,7 @@ impl<'a> Machine<'a> {
     /// those around it, or one which is not in another.
     /// `is_dynamic`: for a CALL which loads the program, or a CANCEL.
     fn find(&self, name: &str, is_dynamic: bool) -> Result1<Option<usize>> {
-        let programs = self.programs;
-        let names = self.rules().program_names;
-        let has_name = |p: &Program| {
-            matches!(p.unit, cobaltite_ir::Unit::Program) && p.name == names.referenced(name, p.parent.is_none(), is_dynamic)
-        };
-        let one = |is_it: &dyn Fn(&Program) -> bool| {
-            let mut found = programs.iter().enumerate().filter(|(_, p)| has_name(p) && is_it(p)).map(|(i, _)| i);
-            match (found.next(), found.next()) {
-                (_, Some(_)) => Err(Problem::Text(format!("there are several programs {name}"))),
-                (first, None) => Ok(first),
-            }
-        };
-        let mut around = Some(self.current.program);
-        while let Some(i) = around {
-            let inside = one(&|p| p.parent == Some(i) && (i == self.current.program || p.is_common))?;
-            if inside.is_some() {
-                return Ok(inside);
-            }
-            around = programs[i].parent;
-        }
-        one(&|p| p.parent.is_none())
+        cobaltite_ir::programs::find_program(self.programs, self.current.program, name, is_dynamic).map_err(Problem::Text)
     }
 
     /// Whether a CALL of a program by this name, or a SET to its address, loads it.
@@ -615,7 +596,7 @@ impl<'a> Machine<'a> {
                     return Ok(then);
                 }
                 self.raise(Exception::NoProgram);
-                return otherwise.ok_or_else(|| Problem::Text(format!("there is no program {name:?}")));
+                return otherwise.ok_or_else(|| Problem::Text(statements::no_program(&name)));
             }
         };
         let saved = self.saved(id)?;
@@ -898,14 +879,11 @@ impl<'a> Machine<'a> {
             Operation::Compute { value, stores, checked, continues } => {
                 let failed = *continues && self.outcome == Outcome::Failed;
                 self.outcome = Outcome::Succeeded;
-                if self.rules().precision == Precision::Forty {
-                    self.compute::<Forty>(value, stores, *checked)?;
-                } else if self.rules().is_exact() {
-                    self.compute::<Exact>(value, stores, *checked)?;
-                } else if value.is_float() || stores.iter().any(|s| s.to.is_float()) {
-                    self.compute::<Float>(value, stores, *checked)?;
-                } else {
-                    self.compute::<Decimal>(value, stores, *checked)?;
+                match arithmetic::computed_with(self.rules(), value, stores) {
+                    Numbers::Forty => self.compute::<Forty>(value, stores, *checked)?,
+                    Numbers::Exact => self.compute::<Exact>(value, stores, *checked)?,
+                    Numbers::Float => self.compute::<Float>(value, stores, *checked)?,
+                    Numbers::Decimal => self.compute::<Decimal>(value, stores, *checked)?,
                 }
                 if failed {
                     self.outcome = Outcome::Failed;
@@ -913,31 +891,18 @@ impl<'a> Machine<'a> {
             }
             Operation::Divide { dividend, divisor, quotient, remainder, checked } => {
                 self.outcome = Outcome::Succeeded;
-                if self.rules().precision == Precision::Forty {
-                    return self.divide::<Forty>(dividend, divisor, quotient, remainder, *checked);
-                }
-                if self.rules().is_exact() {
-                    return self.divide::<Exact>(dividend, divisor, quotient, remainder, *checked);
+                match arithmetic::divided_with(self.rules()) {
+                    Some(Numbers::Forty) => return self.divide::<Forty>(dividend, divisor, quotient, remainder, *checked),
+                    Some(_) => return self.divide::<Exact>(dividend, divisor, quotient, remainder, *checked),
+                    None => {}
                 }
                 let values = self.arithmetic(*checked, |m| {
                     Ok((m.evaluate(dividend)?, m.evaluate(divisor)?))
                 })?;
                 let Some((a, b)) = values else { return Ok(()) };
-                let decimals = match &*quotient.to.kind {
-                    Kind::Number(n) => n.form().decimals,
-                    Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals(),
-                    _ => 0,
-                };
+                let decimals = statements::quotient_decimals(&quotient.to.kind);
                 let most = self.rules().most_digits().expect("is limited");
-                let form = |decimals: u32| Form { integer: most - decimals, decimals };
-                let result = self.arithmetic(*checked, |_| {
-                    let rounding = a.divided_by(b, form(decimals + quotient.rounded as u32))?;
-                    // That for the remainder is not rounded.
-                    let exact = a.divided_by(b, form(decimals))?;
-                    let wide = |x: i32, y: i32| form(x.max(y).clamp(0, most as i32) as u32);
-                    let product = exact.times(b, wide(exact.scale + b.scale, 0))?;
-                    Ok((rounding, a.plus(product.negated(), wide(a.scale, product.scale))?))
-                })?;
+                let result = self.arithmetic(*checked, |_| Ok(statements::limited_division(a, b, decimals, quotient.rounded, most)?))?;
                 let Some((rounding, rest)) = result else { return Ok(()) };
                 self.store(quotient, rounding, *checked)?;
                 if self.outcome == Outcome::Succeeded {
@@ -1061,21 +1026,14 @@ impl<'a> Machine<'a> {
 
     /// DIVIDE with REMAINDER.
     fn divide<N: Arithmetic>(&mut self, a: &Expression, b: &Expression, quotient: &Store, rest: &Place, checked: bool) -> Result1<()> {
-        let any = Form { integer: 0, decimals: 0 };
         let values = self.arithmetic(checked, |m| {
             let (a, b) = (m.value_of::<N>(a, None)?, m.value_of::<N>(b, None)?);
-            let all = a.quotient(&b, any)?;
+            let all = statements::whole_quotient(&a, &b)?;
             Ok((a, b, all))
         })?;
         let Some((a, b, all)) = values else { return Ok(()) };
-        let scale = match &*quotient.to.kind {
-            Kind::Number(n) => n.scale,
-            Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals() as i32,
-            _ => unreachable!("the target is a number"),
-        };
-        // That for the remainder is not rounded.
-        let stored = Exact::new(all.digits(scale, false), scale);
-        let remainder = a.exact().sum(&stored.product(&b.exact(), any)?.opposite(), any)?;
+        let scale = statements::quotient_scale(&quotient.to.kind);
+        let remainder = statements::remainder_after(&a, &b, &all, scale)?;
         // GnuCOBOL sets the remainder even if the quotient is too large.
         self.store(quotient, all, checked)?;
         if self.outcome == Outcome::Failed && !self.rules().is_exact() {
@@ -1095,9 +1053,7 @@ impl<'a> Machine<'a> {
         }
         match result {
             Ok(x) => Ok(Some(x)),
-            Err(Problem::Fault(fault @ (Fault::DivisionByZero | Fault::TooLarge | Fault::OutOfRange | Fault::NoPower)))
-                if checked || self.rules().ignores_division_by_zero =>
-            {
+            Err(Problem::Fault(fault)) if statements::is_size_error(fault, checked, self.rules().ignores_division_by_zero) => {
                 self.raise(match fault {
                     Fault::DivisionByZero => Exception::DivisionByZero,
                     _ => Exception::Unknown("a size error for which there is no result"),
@@ -1115,14 +1071,9 @@ impl<'a> Machine<'a> {
             Operand::Function(f) => self.text_function(f)?,
             Operand::Item(p) => {
                 let bytes = &self.memory[self.range(p)?];
-                use cobaltite_runtime::Style;
                 let style = cobaltite_ir::style(self.rules());
-                let mut shown = display_as(style, &p.kind, bytes).map_err(|f| not_valid(f, operand, bytes))?;
-                // The point is the only one there.
-                if style == Style::Readable && matches!(&*p.kind, Kind::Number(_)) && self.programs[self.current.program].comma_is_point {
-                    shown.iter_mut().filter(|b| **b == b'.').for_each(|b| *b = b',');
-                }
-                shown
+                let comma_is_point = self.programs[self.current.program].comma_is_point;
+                statements::displayed_item(style, &p.kind, bytes, comma_is_point).map_err(|f| not_valid(f, operand, bytes))?
             }
             Operand::Figurative(Figurative::All(t) | Figurative::AllNational(t)) | Operand::Text(t) | Operand::National(t) => t.clone(),
             Operand::Figurative(f) => figurative_bytes(f, 1),
@@ -1148,17 +1099,7 @@ impl<'a> Machine<'a> {
                 self.raise(Exception::Unknown("a number which was too large, without ON SIZE ERROR"));
             }
         }
-        let bytes = &mut self.memory[range];
-        let fits = match &*to.kind {
-            Kind::Number(n) => n.put(bytes, number, rounded, checked),
-            Kind::Floating(f) => match f.put(bytes, &number.exact()) {
-                Err(fault) if !checked => return Err(fault.into()),
-                result => result.is_ok(),
-            },
-            Kind::Edited(e) => e.put(bytes, number, rounded, checked),
-            Kind::NationalEdited(e) => e.put_national(bytes, number, rounded, checked),
-            _ => unreachable!("the target is a number"),
-        };
+        let fits = statements::put_number(&to.kind, &mut self.memory[range], number, rounded, checked)?;
         if !fits {
             self.raise(Exception::SizeError);
             self.outcome = Outcome::Failed;
@@ -1184,7 +1125,7 @@ impl<'a> Machine<'a> {
                 Area::Based(_) | Area::OuterBased(..) | Area::Address(_) => {
                     format!("{} goes up to byte {last}, but there are only {all} bytes from the address of its record on", place.name)
                 }
-                _ => format!("{} goes up to byte {last}, but the program was called with something of {all} bytes", place.name),
+                _ => statements::beyond_parameter(&place.name, last, all),
             };
             return Err(Problem::Text(text));
         }
@@ -1199,13 +1140,10 @@ impl<'a> Machine<'a> {
                 Some(&n) => Some(n as i128 + 1),
                 None => self.evaluate(&s.value)?.to_integer(),
             };
-            let Some(n) = n.filter(|&n| n >= 1 && n <= s.max as i128) else {
-                let n = n.map_or("not an integer".to_string(), |n| n.to_string());
-                return Err(Problem::Text(format!("a subscript of {} is {n}, and has to be from 1 to {}", place.name, s.max)));
-            };
-            address += (n as usize - 1) * s.stride;
+            let n = statements::occurrence(n, s.max, &place.name).map_err(Problem::Text)?;
+            address += n * s.stride;
             if let Some(stride) = place.slides.as_ref().map(|s| &s.strides[i]).filter(|s| !s.is_empty()) {
-                address -= (n as usize - 1) * self.left_out(stride, &place.name)?;
+                address -= n * self.left_out(stride, &place.name)?;
             }
         }
         let mut size = place.size;
@@ -1240,17 +1178,10 @@ impl<'a> Machine<'a> {
 
     /// What reference modification takes of `all` bytes.
     fn part(&self, part: &Part, all: usize, name: &str) -> Result1<Range<usize>> {
-        let all = (all / part.width) as i128;
         let integer = |e: &Expression| Ok::<_, Problem>(self.evaluate(e)?.to_integer().unwrap_or(0));
         let start = integer(&part.start)?;
-        let length = match &part.length {
-            Some(l) => integer(l)?,
-            None => all - start + 1,
-        };
-        if start < 1 || length < 1 || start > all || length > all - start + 1 {
-            return Err(Problem::Text(format!("{name}({start}:{length}) is not within its {all} characters")));
-        }
-        Ok((start as usize - 1) * part.width..(start - 1 + length) as usize * part.width)
+        let length = part.length.as_ref().map(integer).transpose()?;
+        statements::reference_part(start, length, all, part.width, name).map_err(Problem::Text)
     }
 
     /// The bytes of an operand as they are. `length` is for figurative
@@ -1278,19 +1209,15 @@ impl<'a> Machine<'a> {
 
     /// For what does not need more digits than a [`Decimal`] can have.
     fn evaluate(&self, e: &Expression) -> Result1<Decimal> {
-        match e {
-            Expression::Number(n) | Expression::Float(n) => Ok(*n),
-            Expression::Item(p) if !matches!(&*p.kind, Kind::Floating(_)) => self.number(p),
-            _ if self.rules().precision == Precision::Forty => {
-                let number = self.value_of::<Forty>(e, None)?;
-                number.decimal().ok_or_else(|| Problem::Text("a number has more than 38 digits".into()))
-            }
-            _ if self.rules().is_exact() => {
-                let exact = self.value_of::<Exact>(e, None)?;
-                exact.decimal().ok_or_else(|| Problem::Text("a number has more than 38 digits".into()))
-            }
-            _ if e.is_float() => Ok(self.value_of::<Float>(e, None)?.decimal().expect("has few digits")),
-            _ => self.value_of(e, None),
+        let too_many = || Problem::Text("a number has more than 38 digits".into());
+        match (arithmetic::evaluated_with(self.rules(), e), e) {
+            (Evaluated::Literal, Expression::Number(n) | Expression::Float(n)) => Ok(*n),
+            (Evaluated::Item, Expression::Item(p)) => self.number(p),
+            (Evaluated::With(Numbers::Forty), _) => self.value_of::<Forty>(e, None)?.decimal().ok_or_else(too_many),
+            (Evaluated::With(Numbers::Exact), _) => self.value_of::<Exact>(e, None)?.decimal().ok_or_else(too_many),
+            (Evaluated::With(Numbers::Float), _) => Ok(self.value_of::<Float>(e, None)?.decimal().expect("has few digits")),
+            (Evaluated::With(Numbers::Decimal), _) => self.value_of(e, None),
+            _ => unreachable!("is decided by the kind of expression"),
         }
     }
 
@@ -1331,64 +1258,32 @@ impl<'a> Machine<'a> {
     /// result: see "SIZE ERROR phrases" in the Language Reference. For Micro Focus
     /// it is as if there was one.
     fn raised<N: Arithmetic>(&self, base: &N, exponent: &N, form: Form) -> Result1<N> {
-        let (zero, is_exact) = (N::from(Decimal::ZERO), self.rules().is_exact());
+        let is_exact = self.rules().is_exact();
         let has_none = !is_exact && (self.is_checked.get() || self.rules().precision == Precision::Forty);
-        if base.order(&zero).is_eq() && exponent.order(&zero).is_eq() {
-            self.zero_power.set(is_exact);
-            return if has_none { Err(Fault::NoPower.into()) } else { Ok(Decimal::new(1, 0).into()) };
+        let (power, zero_power) = statements::power(base, exponent, form, is_exact, has_none)?;
+        if zero_power {
+            self.zero_power.set(true);
         }
-        match base.raised(exponent, form) {
-            Err(Fault::NoPower) if !is_exact && !has_none => Ok(base.opposite().raised(exponent, form)?),
-            result => Ok(result?),
-        }
+        Ok(power)
     }
 
     fn order(&self, a: &Expression, b: &Expression) -> Result1<std::cmp::Ordering> {
-        if let Some(order) = self.floating_order(a, b)? {
-            return Ok(order);
-        }
-        let is_simple = |e: &Expression| match e {
-            Expression::Item(p) => !matches!(&*p.kind, Kind::Floating(_)),
-            _ => matches!(e, Expression::Number(_)),
-        };
-        if self.rules().precision == Precision::Forty && !(is_simple(a) && is_simple(b)) {
-            return Ok(self.value_of::<Forty>(a, None)?.order(&self.value_of(b, None)?));
-        }
-        if self.rules().is_exact() && !(is_simple(a) && is_simple(b)) {
-            return Ok(self.value_of::<Exact>(a, None)?.order(&self.value_of(b, None)?));
-        }
-        if self.rules().is_limited() && (a.is_float() || b.is_float()) {
-            return Ok(self.value_of::<Float>(a, None)?.order(&self.value_of(b, None)?));
-        }
-        Ok(self.evaluate(a)?.compare(self.evaluate(b)?))
-    }
-
-    /// How two items or literals compare if one of them is in floating point.
-    /// It does not have to be the same as another one, nor as a number with
-    /// decimals. Those with none are compared as usual, and so is all which
-    /// is computed.
-    fn floating_order(&self, a: &Expression, b: &Expression) -> Result1<Option<std::cmp::Ordering>> {
-        // Those of IBM are compared as they are.
-        if !self.rules().is_exact() {
-            return Ok(None);
-        }
-        let is_floating = |e: &Expression| matches!(e, Expression::Item(p) if p.is_float());
-        let has_decimals = |e: &Expression| match e {
-            Expression::Number(n) => n.scale > 0,
-            Expression::Item(p) => matches!(&*p.kind, Kind::Number(n) if n.scale > 0),
-            _ => false,
-        };
-        let is_meant = |e| is_floating(e) || has_decimals(e);
-        if !(is_floating(a) || is_floating(b)) || !is_meant(a) || !is_meant(b) {
-            return Ok(None);
-        }
-        let value = |e| Ok::<_, Problem>(nearest_to_zero(&self.value_of::<Exact>(e, None)?));
-        let (x, y) = (value(a)?, value(b)?);
-        // A literal is always the second one.
-        Ok(Some(match a {
-            Expression::Number(_) => compare_floating(y, x).reverse(),
-            _ => compare_floating(x, y),
-        }))
+        Ok(match arithmetic::ordered_with(self.rules(), a, b) {
+            Ordered::Floating => {
+                let value = |e| Ok::<_, Problem>(nearest_to_zero(&self.value_of::<Exact>(e, None)?));
+                let (x, y) = (value(a)?, value(b)?);
+                // A literal is always the second one.
+                match a {
+                    Expression::Number(_) => compare_floating(y, x).reverse(),
+                    _ => compare_floating(x, y),
+                }
+            }
+            Ordered::With(Numbers::Forty) => self.value_of::<Forty>(a, None)?.order(&self.value_of(b, None)?),
+            Ordered::With(Numbers::Exact) => self.value_of::<Exact>(a, None)?.order(&self.value_of(b, None)?),
+            Ordered::With(Numbers::Float) => self.value_of::<Float>(a, None)?.order(&self.value_of(b, None)?),
+            Ordered::With(Numbers::Decimal) => self.value_of::<Decimal>(a, None)?.order(&self.value_of(b, None)?),
+            Ordered::Evaluated => self.evaluate(a)?.compare(self.evaluate(b)?),
+        })
     }
 
     fn condition(&self, c: &Condition) -> Result1<bool> {
@@ -1445,8 +1340,7 @@ fn not_valid(fault: Fault, operand: &Operand, bytes: &[u8]) -> Problem {
 }
 
 fn not_a_number(name: &str, bytes: &[u8]) -> Problem {
-    let hex: String = bytes.iter().take(40).map(|b| format!("{b:02X}")).collect();
-    Problem::Text(format!("{name} does not have a valid number in it, but X\"{hex}\""))
+    Problem::Text(statements::not_a_number(name, bytes))
 }
 
 /// Whether a program has the PGMNAME options of IBM.

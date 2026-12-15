@@ -1,0 +1,201 @@
+//! What statements do with numbers and items, shared by the interpreter (`cobaltite-interp`)
+//! and compiled programs (`cobaltite-native`), so that both do exactly the same. Each takes
+//! the bytes of the items, which the caller found, and their descriptions.
+
+use std::ops::Range;
+
+use crate::{display_as, functions, move_to, Arithmetic, Decimal, Exact, Fault, Form, Kind, Source, Style};
+
+/// The text for an item which should have a number, but has something else.
+pub fn not_a_number(name: &str, bytes: &[u8]) -> String {
+    let hex: String = bytes.iter().take(40).map(|b| format!("{b:02X}")).collect();
+    format!("{name} does not have a valid number in it, but X\"{hex}\"")
+}
+
+/// Puts a number into an item which is numeric, numeric-edited or in floating point. Gives
+/// whether it fits. If not, and with `checked`, the item is as it was. A number which is
+/// too large for floating point is an error without `checked`.
+pub fn put_number(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool) -> Result<bool, Fault> {
+    Ok(match kind {
+        Kind::Number(n) => n.put(bytes, number, rounded, checked),
+        Kind::Floating(f) => match f.put(bytes, &number.exact()) {
+            Err(fault) if !checked => return Err(fault),
+            result => result.is_ok(),
+        },
+        Kind::Edited(e) => e.put(bytes, number, rounded, checked),
+        Kind::NationalEdited(e) => e.put_national(bytes, number, rounded, checked),
+        _ => unreachable!("the target is a number"),
+    })
+}
+
+/// `base ** exponent`, and whether it was zero to the power of zero where that is 1 but a size
+/// error for ON SIZE ERROR, as for GnuCOBOL (`is_exact`). `has_none`: zero to the power of zero,
+/// and a negative number to the power of one which is not an integer, have no result. Without
+/// it, these are 1 and the power of the positive number, as for IBM without ON SIZE ERROR: see
+/// "SIZE ERROR phrases" in its Language Reference.
+pub fn power<N: Arithmetic>(base: &N, exponent: &N, form: Form, is_exact: bool, has_none: bool) -> Result<(N, bool), Fault> {
+    let zero = N::from(Decimal::ZERO);
+    if base.order(&zero).is_eq() && exponent.order(&zero).is_eq() {
+        return if has_none { Err(Fault::NoPower) } else { Ok((Decimal::new(1, 0).into(), is_exact)) };
+    }
+    match base.raised(exponent, form) {
+        Err(Fault::NoPower) if !is_exact && !has_none => Ok((base.opposite().raised(exponent, form)?, false)),
+        result => Ok((result?, false)),
+    }
+}
+
+/// Whether a fault of arithmetic is a size error, which leaves the targets as they are, instead
+/// of the end of the program.
+pub fn is_size_error(fault: Fault, checked: bool, ignores_division_by_zero: bool) -> bool {
+    matches!(fault, Fault::DivisionByZero | Fault::TooLarge | Fault::OutOfRange | Fault::NoPower) && (checked || ignores_division_by_zero)
+}
+
+/// The occurrence which a subscript with the value `n` stands for, from 0.
+pub fn occurrence(n: Option<i128>, max: u64, name: &str) -> Result<usize, String> {
+    match n.filter(|&n| n >= 1 && n <= max as i128) {
+        Some(n) => Ok(n as usize - 1),
+        None => {
+            let n = n.map_or("not an integer".to_string(), |n| n.to_string());
+            Err(format!("a subscript of {name} is {n}, and has to be from 1 to {max}"))
+        }
+    }
+}
+
+/// The bytes which reference modification takes of `size` bytes, with characters of `width`
+/// bytes. `start` and `length` are those of the characters; without a length it is the rest.
+pub fn reference_part(start: i128, length: Option<i128>, size: usize, width: usize, name: &str) -> Result<Range<usize>, String> {
+    let all = (size / width) as i128;
+    let length = length.unwrap_or(all - start + 1);
+    if start < 1 || length < 1 || start > all || length > all - start + 1 {
+        return Err(format!("{name}({start}:{length}) is not within its {all} characters"));
+    }
+    Ok((start as usize - 1) * width..(start - 1 + length) as usize * width)
+}
+
+/// What DISPLAY shows of an item. With DECIMAL-POINT IS COMMA the point of a number is a comma.
+pub fn displayed_item(style: Style, kind: &Kind, bytes: &[u8], comma_is_point: bool) -> Result<Vec<u8>, Fault> {
+    let mut shown = display_as(style, kind, bytes)?;
+    // The point is the only one there.
+    if style == Style::Readable && matches!(kind, Kind::Number(_)) && comma_is_point {
+        shown.iter_mut().filter(|b| **b == b'.').for_each(|b| *b = b',');
+    }
+    Ok(shown)
+}
+
+/// The decimals of the quotient of a DIVIDE with REMAINDER, by its target.
+pub fn quotient_decimals(kind: &Kind) -> u32 {
+    match kind {
+        Kind::Number(n) => n.form().decimals,
+        Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals(),
+        _ => 0,
+    }
+}
+
+/// The scale of the quotient of a DIVIDE with REMAINDER, by its target, where all digits count.
+pub fn quotient_scale(kind: &Kind) -> i32 {
+    match kind {
+        Kind::Number(n) => n.scale,
+        Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals() as i32,
+        _ => unreachable!("the target is a number"),
+    }
+}
+
+/// DIVIDE with REMAINDER where intermediate results have at most `most` digits: the quotient,
+/// rounded if it is to be, and the remainder, with the quotient which is not rounded.
+pub fn limited_division(a: Decimal, b: Decimal, decimals: u32, rounded: bool, most: u32) -> Result<(Decimal, Decimal), Fault> {
+    let form = |decimals: u32| Form { integer: most - decimals, decimals };
+    let rounding = a.divided_by(b, form(decimals + rounded as u32))?;
+    // That for the remainder is not rounded.
+    let exact = a.divided_by(b, form(decimals))?;
+    let wide = |x: i32, y: i32| form(x.max(y).clamp(0, most as i32) as u32);
+    let product = exact.times(b, wide(exact.scale + b.scale, 0))?;
+    Ok((rounding, a.plus(product.negated(), wide(a.scale, product.scale))?))
+}
+
+/// The whole quotient of a DIVIDE with REMAINDER where all digits count.
+pub fn whole_quotient<N: Arithmetic>(a: &N, b: &N) -> Result<N, Fault> {
+    a.quotient(b, Form { integer: 0, decimals: 0 })
+}
+
+/// The remainder after the quotient is stored with `scale`, which is not rounded for it.
+pub fn remainder_after<N: Arithmetic>(a: &N, b: &N, quotient: &N, scale: i32) -> Result<Exact, Fault> {
+    let any = Form { integer: 0, decimals: 0 };
+    let stored = Exact::new(quotient.digits(scale, false), scale);
+    a.exact().sum(&stored.product(&b.exact(), any)?.opposite(), any)
+}
+
+/// Why a line which ACCEPT got cannot be put into an item.
+pub enum NotAccepted {
+    Fault(Fault),
+    Text(String),
+}
+
+/// Puts a line which ACCEPT got from the input into an item, without its end. `converts`: a
+/// number is read from it for an item which is not alphanumeric, see `run.accept` in
+/// `cobaltite-rules`.
+pub fn accept_line(kind: &Kind, target: &mut [u8], line: &[u8], converts: bool, name: &str) -> Result<(), NotAccepted> {
+    let end = line.iter().rposition(|b| !matches!(b, b'\n' | b'\r')).map_or(0, |i| i + 1);
+    let n = end.min(target.len());
+    if converts && !matches!(kind, Kind::Text) {
+        return put_converted(kind, target, line_for(kind, &line[..end], target.len()), name);
+    }
+    target.fill(b' ');
+    target[..n].copy_from_slice(&line[..n]);
+    Ok(())
+}
+
+/// A zoned number gets only as many characters as it has.
+fn line_for<'a>(kind: &Kind, line: &'a [u8], length: usize) -> &'a [u8] {
+    let is_zoned = matches!(kind, Kind::Number(n) if matches!(n.repr, crate::Repr::Zoned(_)));
+    if is_zoned { &line[..line.len().min(length)] } else { line }
+}
+
+/// Puts what was typed into an item: a number if it is numeric, without cutting it off first.
+pub fn put_converted(kind: &Kind, target: &mut [u8], line: &[u8], name: &str) -> Result<(), NotAccepted> {
+    let is_number = matches!(kind, Kind::Number(_)) || matches!(kind, Kind::Edited(e) if e.is_numeric);
+    if is_number {
+        let Some(number) = functions::typed_number(line) else {
+            return Err(NotAccepted::Text(format!("{name} cannot get {:?}, which is not a number", String::from_utf8_lossy(line))));
+        };
+        move_to(kind, target, Source::Literal(number, 1)).map_err(NotAccepted::Fault)
+    } else {
+        move_to(kind, target, Source::Text(line)).map_err(NotAccepted::Fault)
+    }
+}
+
+/// Why a program which was called cannot use one of its parameters.
+pub fn missing_parameter(name: &str) -> String {
+    format!("{name} is used, but the program was called without it")
+}
+
+/// Why an item of a parameter cannot be used: the program was called with less. `last` is
+/// where it ends in the area, which has `all` bytes.
+pub fn beyond_parameter(name: &str, last: usize, all: usize) -> String {
+    format!("{name} goes up to byte {last}, but the program was called with something of {all} bytes")
+}
+
+/// Why a program cannot be called: it has not come back yet.
+pub fn called_again(name: &str) -> String {
+    format!("{name} is called again before it came back, but it is not RECURSIVE")
+}
+
+/// Why a CALL with a literal cannot be executed.
+pub fn no_program(name: &str) -> String {
+    format!("there is no program {name:?}")
+}
+
+/// Adds records of `record` characters to the first one, which ACCEPT got, until there are so
+/// many characters, or there are no more.
+pub fn more_records(input: &mut dyn std::io::BufRead, text: &mut Vec<u8>, wanted: usize, record: usize) -> std::io::Result<()> {
+    let mut start = 0;
+    loop {
+        let line = &text[start..];
+        let end = start + line.iter().rposition(|b| !matches!(b, b'\n' | b'\r')).map_or(0, |i| i + 1);
+        text.truncate(end);
+        text.resize(start + (end - start).max(record), b' ');
+        start = text.len();
+        if start >= wanted || input.read_until(b'\n', text)? == 0 {
+            return Ok(());
+        }
+    }
+}

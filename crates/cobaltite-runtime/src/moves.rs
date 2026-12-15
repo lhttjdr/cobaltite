@@ -10,7 +10,7 @@ use crate::number::MINUS;
 use crate::{Collation, Decimal, Exact, Fault, Kind, Number, Repr, SignPlace};
 
 /// As many of them as are needed.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Figurative {
     Zero,
     Space,

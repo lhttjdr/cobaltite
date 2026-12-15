@@ -10,6 +10,8 @@
 //! supported, or not understood by the grammar, is an [`Error`]; a program is
 //! never executed without some of its parts.
 
+pub mod arithmetic;
+pub mod programs;
 mod calls;
 mod cics;
 mod dli;
@@ -58,7 +60,7 @@ pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml
 pub use objects::{Invoke, Invoked, Java, Method, Sent, Unit, ROOT};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
-pub use rules::{style, FirstValue, Precision, Rules};
+pub use rules::{file_rules, style, FirstValue, Precision, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
 pub use sql::{occurrence, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 pub use dli::{Dli, DliCommand, DliCondition, DliSegment, DliValue, DIB_FIELDS, DIB_SIZE};

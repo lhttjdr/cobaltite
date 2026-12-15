@@ -4,7 +4,7 @@ use num_traits::{Signed, ToPrimitive, Zero};
 
 use crate::{Arithmetic, Decimal, Fault};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 enum Symbol {
     /// `9`, or a position of an alphanumeric-edited item.
     Place,
@@ -24,7 +24,7 @@ enum Symbol {
 }
 
 /// An edited picture.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Editing {
     symbols: Vec<Symbol>,
     pub is_numeric: bool,

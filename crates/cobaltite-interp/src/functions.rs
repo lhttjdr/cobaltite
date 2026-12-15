@@ -4,9 +4,10 @@ use std::cmp::Ordering;
 
 use cobaltite_ir::{Every, Expression, Given, Input, NumberCall, NumberFunction, Operand, Place, TextCall, TextFunction};
 use cobaltite_runtime::functions;
+use cobaltite_runtime::statements;
 use cobaltite_runtime::{change_case, characters_of_national, national, reverse};
 use cobaltite_runtime::{
-    compare, display_as, display_computed, move_to, Arithmetic, Decimal, Exact, Floating, Form, Kind, Repr, Source, MAX_DIGITS,
+    compare, display_as, display_computed, move_to, Arithmetic, Decimal, Exact, Floating, Form, Kind, Source, MAX_DIGITS,
 };
 
 use crate::exceptions::Exception;
@@ -446,42 +447,15 @@ impl Machine<'_> {
     }
 
     /// What GnuCOBOL makes of a line for an item which is not just text.
-    fn accept_converted(&mut self, to: &Place, range: std::ops::Range<usize>, line: &[u8]) -> Result1<()> {
-        let is_zoned = matches!(&*to.kind, Kind::Number(n) if matches!(n.repr, Repr::Zoned(_)));
-        let line = if is_zoned { &line[..line.len().min(range.len())] } else { line };
-        self.put_converted(to, range, line)
-    }
-
     /// Without cutting it off first.
     pub(crate) fn put_converted(&mut self, to: &Place, range: std::ops::Range<usize>, line: &[u8]) -> Result1<()> {
-        let is_number = matches!(&*to.kind, Kind::Number(_)) || matches!(&*to.kind, Kind::Edited(e) if e.is_numeric);
-        let target = &mut self.memory[range];
-        if is_number {
-            let Some(number) = functions::typed_number(line) else {
-                let text = format!("{} cannot get {:?}, which is not a number", to.name, String::from_utf8_lossy(line));
-                return Err(Problem::Text(text));
-            };
-            move_to(&to.kind, target, Source::Literal(number, 1))?;
-        } else {
-            move_to(&to.kind, target, Source::Text(line))?;
-        }
-        Ok(())
+        statements::put_converted(&to.kind, &mut self.memory[range], line, &to.name).map_err(not_accepted)
     }
 
     /// Adds records to the first one until there are so many characters, or
     /// there are no more.
     fn more_records(&mut self, text: &mut Vec<u8>, wanted: usize) -> Result1<()> {
-        let mut start = 0;
-        loop {
-            let line = &text[start..];
-            let end = start + line.iter().rposition(|b| !matches!(b, b'\n' | b'\r')).map_or(0, |i| i + 1);
-            text.truncate(end);
-            text.resize(start + (end - start).max(Input::RECORD), b' ');
-            start = text.len();
-            if start >= wanted || self.input.read_until(b'\n', text)? == 0 {
-                return Ok(());
-            }
-        }
+        Ok(statements::more_records(&mut *self.input, text, wanted, Input::RECORD)?)
     }
 
     /// STOP with a literal. A line, also an empty one, makes the program go on,
@@ -530,15 +504,7 @@ impl Machine<'_> {
                     line
                 }
             };
-            let end = line.iter().rposition(|b| !matches!(b, b'\n' | b'\r')).map_or(0, |i| i + 1);
-            let n = end.min(range.len());
-            if converts && !matches!(&*to.kind, Kind::Text) {
-                return self.accept_converted(to, range, &line[..end]);
-            }
-            let target = &mut self.memory[range];
-            target.fill(b' ');
-            target[..n].copy_from_slice(&line[..n]);
-            return Ok(());
+            return statements::accept_line(&to.kind, &mut self.memory[range], &line, converts, &to.name).map_err(not_accepted);
         }
         let now = self.time()?;
         let (number, digits) = match from {
@@ -553,5 +519,12 @@ impl Machine<'_> {
         };
         move_to(&to.kind, &mut self.memory[range], Source::Literal(Decimal::new(number, 0), digits))?;
         Ok(())
+    }
+}
+
+fn not_accepted(n: statements::NotAccepted) -> Problem {
+    match n {
+        statements::NotAccepted::Fault(f) => Problem::Fault(f),
+        statements::NotAccepted::Text(t) => Problem::Text(t),
     }
 }

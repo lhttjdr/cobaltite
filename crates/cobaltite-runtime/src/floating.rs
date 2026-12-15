@@ -10,7 +10,7 @@ use crate::decimal::big_power;
 use crate::float::{significant, LONG, SHORT};
 use crate::{Exact, Fault, Float};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Floating {
     /// COMP-1, with 4 bytes.
     Short,

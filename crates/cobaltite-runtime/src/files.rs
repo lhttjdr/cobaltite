@@ -7,7 +7,7 @@ use std::path::Path;
 use crate::headed::{Headed, FILE_HEADER};
 
 /// How records are kept in a file.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Organization {
     /// Records of the same length, one right after the other.
     Fixed,
@@ -140,7 +140,7 @@ impl Open {
 }
 
 /// Where compilers differ. The default is as IBM.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct FileRules {
     /// The rest of the area stays as it is when a record is shorter.
     pub keeps_rest_of_area: bool,
@@ -985,4 +985,52 @@ mod tests {
             assert_eq!(print(path, true), b"\na\n b\n\n\nc\n");
         });
     }
+}
+
+/// What OPEN, CLOSE and the like give when there is no tape to do more with.
+pub const NO_TAPE: Status = *b"07";
+
+/// How an operation with a file ended, by its status.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ending {
+    Succeeded,
+    /// The end of the file, or an invalid key, which the statement can have a phrase for.
+    Failed,
+    Error,
+}
+
+pub fn ending(status: Status) -> Ending {
+    match status[0] {
+        b'0' => Ending::Succeeded,
+        b'1' | b'2' => Ending::Failed,
+        _ => Ending::Error,
+    }
+}
+
+/// Why the program ends after an operation with a file, which it has neither a FILE STATUS
+/// nor a declarative for.
+pub fn failed_text(what: &str, name: &str, path: &Path, status: Status) -> String {
+    let [a, b] = status.map(char::from);
+    format!("{what} {name} ({}) failed with the status {a}{b}", path.display())
+}
+
+/// Why a file which was left open could not be closed at the end.
+pub fn not_closed_text(name: &str) -> String {
+    format!("{name} could not be written")
+}
+
+/// Where a file is: as an environment variable says, which has the name with
+/// or without `DD_` before it. If there is none it has that name itself.
+pub fn assigned_path(assigned: &str, value: impl Fn(&str) -> Option<std::ffi::OsString>) -> std::path::PathBuf {
+    let variable = || {
+        let names = [format!("DD_{assigned}"), assigned.to_string()];
+        names.iter().find_map(|n| value(n)).filter(|v| !v.is_empty())
+    };
+    let is_name = !assigned.is_empty() && !assigned.contains(['/', '\\', '=', '\0']);
+    is_name.then(variable).flatten().map_or_else(|| assigned.into(), std::path::PathBuf::from)
+}
+
+/// Why a file cannot be used in this way: it is written with ADVANCING.
+pub fn print_only_text(what: &str, name: &str) -> String {
+    format!("not supported: {what} the EXTERNAL file {name}, which another program writes with ADVANCING")
 }

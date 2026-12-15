@@ -11,7 +11,7 @@ use crate::Fault;
 pub const MAX_DIGITS: u32 = 30;
 
 /// `value / 10^scale`. The scale can be negative.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Decimal {
     pub value: i128,
     pub scale: i32,

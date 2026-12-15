@@ -5,7 +5,7 @@ use toml_edit::Value;
 use crate::file::choice;
 
 /// How an index and RETURN-CODE are kept. SORT-RETURN is the same.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ReturnCode {
     /// S9(4) BINARY, and an index as COMP-5.
     Binary4,
@@ -15,7 +15,7 @@ pub enum ReturnCode {
 }
 
 /// Which digits an intermediate result has.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Precision {
     /// Those which the pictures give it, and at most 30.
     Limited,
@@ -28,7 +28,7 @@ pub enum Precision {
 }
 
 /// What tells the length of a record, in files where they have different ones.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RecordHeader {
     /// Four bytes, with a length which includes them.
     CountsItself,
@@ -39,7 +39,7 @@ pub enum RecordHeader {
 }
 
 /// Which records have different lengths.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RecordLengths {
     /// Those which are described with different ones, except if RECORD CONTAINS
     /// has one number: then all have this length.
@@ -84,7 +84,7 @@ impl RunRules {
 
 /// What data without a VALUE has in it when a program starts. EXTERNAL records
 /// are LOW-VALUES in any case.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum FirstValue {
     LowValues,
     /// What INITIALIZE puts there, and 1 in the indexes of tables. A VALUE in
@@ -96,7 +96,7 @@ pub enum FirstValue {
 }
 
 /// How DISPLAY shows numbers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Shown {
     /// With a decimal point, and a sign in front if the item can have one; after
     /// it only for SIGN TRAILING SEPARATE.
@@ -119,7 +119,7 @@ pub enum Shown {
 }
 
 /// What ACCEPT and DISPLAY do on the screen.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Screens {
     /// They are refused.
     None,
@@ -130,7 +130,7 @@ pub enum Screens {
 }
 
 /// How CALL and CANCEL find programs by their names.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ProgramNames {
     /// Names are the same in upper and in lower case.
     AnyCase,
@@ -189,7 +189,7 @@ fn module_name(name: &str, is_cut: bool) -> String {
 }
 
 /// How programs get at the command line and at environment variables.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Surroundings {
     /// Not by ACCEPT and DISPLAY.
     None,
@@ -254,7 +254,7 @@ macro_rules! run_rules {
         /// what programs do when compiled by cobc 3.2 with its default configuration.
         /// Where that is undefined, such as for items with invalid numbers or
         /// subscripts which are out of range, the program ends with an error.
-        #[derive(Clone, Copy, Debug, PartialEq)]
+        #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
         pub struct RunRules {
             $($(#[$doc])* pub $field: $type,)*
         }

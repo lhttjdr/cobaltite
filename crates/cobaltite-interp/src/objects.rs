@@ -320,7 +320,7 @@ impl<'a> Machine<'a> {
         }
         let p = &self.programs[id];
         if !p.is_recursive {
-            return wrong(format!("{} is called again before it came back, but it is not RECURSIVE", p.name));
+            return wrong(cobaltite_runtime::statements::called_again(&p.name));
         }
         if p.uses_pointers || !p.based.is_empty() {
             return wrong(format!("not supported: {} is called again before it came back, and it uses pointers", p.name));

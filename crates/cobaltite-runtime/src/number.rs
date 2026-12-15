@@ -7,7 +7,7 @@ use crate::decimal::power;
 use crate::national::{narrow, widen};
 use crate::{Arithmetic, Decimal, Fault, Form};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum SignPlace {
     /// Part of the first or the last digit.
     First,
@@ -17,7 +17,7 @@ pub enum SignPlace {
     Trailing,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Repr {
     /// USAGE DISPLAY. The place of the sign matters if it has one.
     Zoned(SignPlace),
@@ -41,7 +41,7 @@ pub enum Repr {
 }
 
 /// The description of a numeric item.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Number {
     pub repr: Repr,
     pub digits: u32,

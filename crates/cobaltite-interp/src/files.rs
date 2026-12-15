@@ -4,7 +4,7 @@ use std::io;
 use std::path::PathBuf;
 
 use cobaltite_ir::{Access, Advance, Area, Closing, Declarative, Expression, File, FileId, Operand, Place, Program, Reading, Rules};
-use cobaltite_runtime::files::{self, FileRules, OpenMode, Organization, Page, SequentialFile, Status};
+use cobaltite_runtime::files::{self, OpenMode, Organization, Page, SequentialFile, Status};
 use cobaltite_runtime::keyed::{Direction, KeyedFile, Start};
 use cobaltite_runtime::{Decimal, Kind};
 
@@ -81,13 +81,7 @@ pub(crate) enum Opened {
 impl Opened {
     pub(crate) fn new(f: &File, rules: &Rules) -> Opened {
         let largest = f.record.size;
-        let rules = FileRules {
-            keeps_rest_of_area: rules.keeps_rest_of_area,
-            writes_without_line: rules.writes_without_line,
-            has_gnucobol_statuses: rules.has_gnucobol_statuses,
-            pages_have_whole_lines: rules.pages_have_whole_lines,
-            report_pages_are_lines: rules.report_pages_are_lines,
-        };
+        let rules = cobaltite_ir::file_rules(rules);
         match &f.keyed {
             _ if f.is_for_sort => Opened::Sort(None),
             Some(k) => {
@@ -147,19 +141,7 @@ impl Opened {
     }
 }
 
-/// Something only a tape can do was done, as far as it can be without one.
-const NO_TAPE: Status = *b"07";
-
-/// Where a file is: as an environment variable says, which has the name with
-/// or without `DD_` before it. If there is none it has that name itself.
-fn path(assigned: &str, value: impl Fn(&str) -> Option<std::ffi::OsString>) -> PathBuf {
-    let variable = || {
-        let names = [format!("DD_{assigned}"), assigned.to_string()];
-        names.iter().find_map(|n| value(n)).filter(|v| !v.is_empty())
-    };
-    let is_name = !assigned.is_empty() && !assigned.contains(['/', '\\', '=', '\0']);
-    is_name.then(variable).flatten().map_or_else(|| assigned.into(), PathBuf::from)
-}
+use files::{assigned_path as path, NO_TAPE};
 
 impl<'a> Machine<'a> {
     /// The connector for a file of a program which is called for the first
@@ -212,8 +194,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn check_print(&mut self, id: FileId, what: &str, is_possible: bool) -> Result1<()> {
         let c = self.home(id);
         if c.is_print && !is_possible {
-            let text = format!("not supported: {what} the EXTERNAL file {}, which another program writes with ADVANCING", c.file.name);
-            return Err(Problem::Text(text));
+            return Err(Problem::Text(files::print_only_text(what, &c.file.name)));
         }
         Ok(())
     }
@@ -256,10 +237,10 @@ impl<'a> Machine<'a> {
     pub(crate) fn done(&mut self, what: &str, id: FileId, status: Status, handled: bool) -> Result1<()> {
         self.note_status(id, status);
         let file = &self.programs[self.current.program].files[id];
-        self.outcome = match status[0] {
-            b'0' => Outcome::Succeeded,
-            b'1' | b'2' => Outcome::Failed,
-            _ => Outcome::Error,
+        self.outcome = match files::ending(status) {
+            files::Ending::Succeeded => Outcome::Succeeded,
+            files::Ending::Failed => Outcome::Failed,
+            files::Ending::Error => Outcome::Error,
         };
         let is_open = self.outcome != Outcome::Succeeded && !(handled && self.outcome == Outcome::Failed);
         let mode = self.mode(id);
@@ -269,9 +250,7 @@ impl<'a> Machine<'a> {
             let range = self.range(place)?;
             self.memory[range].copy_from_slice(&status);
         } else if is_open && self.declared.is_none() {
-            let [a, b] = status.map(char::from);
-            let text = format!("{what} {} ({}) failed with the status {a}{b}", file.name, self.path(file)?.display());
-            return Err(Problem::Text(text));
+            return Err(Problem::Text(files::failed_text(what, &file.name, &self.path(file)?, status)));
         }
         Ok(())
     }
@@ -575,7 +554,7 @@ impl<'a> Machine<'a> {
 
 fn close(c: &mut Connector) -> io::Result<()> {
     match c.opened.is_open() && c.opened.close() != files::OK {
-        true => Err(io::Error::other(format!("{} could not be written", c.file.name))),
+        true => Err(io::Error::other(files::not_closed_text(&c.file.name))),
         false => Ok(()),
     }
 }

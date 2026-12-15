@@ -1,7 +1,7 @@
 //! Pointers: items with the address of data, or of a program.
 
 /// How one is kept. Its length is that of the item.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Pointer {
     /// The first byte is the last one of the address.
     pub is_little: bool,

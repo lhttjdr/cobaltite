@@ -29,7 +29,9 @@ mod moves;
 mod national;
 mod number;
 mod pointer;
+pub mod output;
 pub mod screen;
+pub mod statements;
 pub mod text;
 pub mod xml;
 
@@ -50,7 +52,7 @@ pub use pointer::Pointer;
 use std::fmt;
 
 /// How the bytes of an item are to be understood.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Kind {
     /// Characters, also those of a group.
     Text,

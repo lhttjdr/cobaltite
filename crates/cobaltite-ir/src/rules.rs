@@ -38,3 +38,14 @@ pub(crate) fn index(rules: &Rules) -> Number {
     };
     Number { repr, ..Number::counter(9) }
 }
+
+/// What files do by these rules.
+pub fn file_rules(rules: &Rules) -> cobaltite_runtime::files::FileRules {
+    cobaltite_runtime::files::FileRules {
+        keeps_rest_of_area: rules.keeps_rest_of_area,
+        writes_without_line: rules.writes_without_line,
+        has_gnucobol_statuses: rules.has_gnucobol_statuses,
+        pages_have_whole_lines: rules.pages_have_whole_lines,
+        report_pages_are_lines: rules.report_pages_are_lines,
+    }
+}

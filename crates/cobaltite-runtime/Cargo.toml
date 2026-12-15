@@ -6,5 +6,6 @@ license.workspace = true
 description = "What COBOL programs need when they run: decimal arithmetic, conversions, editing and comparison."
 
 [dependencies]
+serde = { version = "1", features = ["derive", "rc"] }
 num-bigint = "0.4"
 num-traits = "0.2"
