@@ -4217,7 +4217,7 @@ def callStatement =
     # OMITTED and BY VALUE are Micro Focus, ADDRESS OF and BY CONTENT VS COBOL II.
     where def byReference =
         [[BY] REFERENCE]
-        (modifier | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) ((%at literal (%not moreArithmeticOp)) arg) | arg)+
+        (modifier | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) ((%at (literal (%not moreArithmeticOp))) arg) | arg)+
     end
     where def byContent   =   %except(FLAGOSVS FLAGDOSVS) [BY] CONTENT    (modifier | arg)+  end
     where def byValue     =   %except(RM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) [BY] VALUE      (modifier | arg)+  end
@@ -6130,7 +6130,7 @@ def startStatement =
       # (HRLHLHPDFC05 of Enterprise Developer 11.0).
       KEY
       ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2)
-        ((%at [IS] (lessThanOp | lessOrEqualOp | NOT (greaterThanOp | greaterOrEqualOp | lessOrEqualOp))) relop)
+        ((%at ([IS] (lessThanOp | lessOrEqualOp | NOT (greaterThanOp | greaterOrEqualOp | lessOrEqualOp)))) relop)
       | relop
       )
       (literal | identifier)
