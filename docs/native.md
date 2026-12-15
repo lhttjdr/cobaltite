@@ -11,7 +11,7 @@ and `crates/cobaltite-native`.
     ./prog < input
 
 It takes the options of `cobaltite run` for reading the sources (`--dialect`, `--preprocess`,
-`-I`, `--project` and so on). The first program is the main one; programs which call each other
+`-I`, `--project` and so on), and `--switches`, which the program then has at first. The first program is the main one; programs which call each other
 have to be compiled together. The program does what `cobaltite run` does with the same
 sources: the same output, files, messages and exit code. What is not compiled yet is
 refused with the position of the statement, `not supported when compiling: …`, and nothing is
@@ -55,9 +55,16 @@ writes LLVM IR as text. What the generated code does itself:
   RETURN-CODE of the program which was called becomes that of the caller. A program which is
   called before it came back ends the run, as with the interpreter.
 - **Places.** An item is its program's array at an offset. Subscripts go through
-  `cbl_occurrence`, which checks them, and reference modification through `cbl_part`. A
-  parameter which the program was not called with, or which is too short, ends the run with
-  the message of the interpreter.
+  `cbl_occurrence`, which checks them, and reference modification through `cbl_part`. Where
+  `OCCURS DEPENDING ON` moves a place or changes its length, the code computes what is left
+  out count by count, as the interpreter's `within` does, and `cbl_occurrences` checks each
+  count. A parameter which the program was not called with, or which is too short, ends the
+  run with the message of the interpreter.
+- **Order.** The interpreter finds each place when a statement comes to it, which matters
+  where a subscript depends on what the statement stored before, as in `UNSTRING … INTO A(I)
+  COUNT IN I`. Statements whose operands are found as they go on (`STRING`, `UNSTRING`,
+  `INSPECT` and intrinsic functions) are thus several calls: one to start, one for each
+  operand right after the code found it, and one to end.
 - **The end.** `main` calls `cbl_start`, then the first program, and `cbl_stop` with its
   RETURN-CODE.
 
@@ -68,13 +75,15 @@ and files. Nothing is done inline which could do something else than the interpr
 
 `cobaltite-native` is a static library which exports `extern "C"` functions, `cbl_*`. They do
 what the interpreter does by calling the same Rust functions: those of `cobaltite-runtime`
-(`statements.rs` has those which were moved out of the interpreter for this), and of
+(`statements.rs`, `strings.rs` and `calls.rs` have those which were moved out of the
+interpreter for this), and of
 `cobaltite-ir` for decisions which depend on the rules (`arithmetic.rs`: with which kind of
 numbers to compute). A change of how a statement behaves is thus made once.
 
 What the runtime has to know, and the program does not, is in the **metadata**: the
-descriptions of items (`Kind`), the rules of each program, constants, texts, positions and
-files. `cobaltite-llvm` writes it with postcard into a global array, and `cbl_start` reads it;
+descriptions of items (`Kind`), the rules and the collating sequence of each program,
+constants, texts, positions, files, the switches at first, and what each call of an intrinsic
+function is. `cobaltite-llvm` writes it with postcard into a global array, and `cbl_start` reads it;
 the code refers to its parts by index. The format is `cobaltite_native::Meta`, with a version
 which the runtime checks, as a program and its runtime have to be of the same version of
 cobaltite.
@@ -85,7 +94,10 @@ All functions take the context which `cbl_start` gives back, `ctx`, unless they 
 `PERFORM`. Booleans are `i1 zeroext`; `u32` is `i32`, `u64` is `i64`. Numbers are handles,
 `i32`, into an arena of the context, which `cbl_at` empties at each statement; the kind of
 number, `ty`, is 0 for 40 digits, 1 exact, 2 floating point and 3 decimal, as
-`cobaltite_ir::arithmetic::Numbers` decides for each computation.
+`cobaltite_ir::arithmetic::Numbers` decides for each computation. A source is a tag, an
+index, a pointer and a length: an item (tag 0, the index of its `Kind`), a constant (1, the
+index in the metadata) or what a function gave in this statement (2, which `cbl_at` forgets
+too).
 
 | Function | What it does |
 | --- | --- |
@@ -97,11 +109,19 @@ number, `ty`, is 0 for 40 digits, 1 exact, 2 floating point and 3 decimal, as
 | `cbl_arithmetic`, `cbl_computed`, `cbl_store`, `cbl_compute_start`, `cbl_compute_end` | Arithmetic statements, with `ON SIZE ERROR`. |
 | `cbl_limited_division`, `cbl_whole_quotient`, `cbl_remainder`, `cbl_puts_remainder` | `DIVIDE … REMAINDER`. |
 | `cbl_outcome`, `cbl_succeed` | Whether the last statement failed, for `ON SIZE ERROR`, `AT END` and the like. |
-| `cbl_occurrence`, `cbl_part`, `cbl_beyond_parameter`, `cbl_missing_parameter` | Places. |
-| `cbl_order`, `cbl_order_floating`, `cbl_compare`, `cbl_class`, `cbl_target` | Conditions, and `GO TO … DEPENDING ON`. |
+| `cbl_occurrence`, `cbl_occurrences`, `cbl_part`, `cbl_beyond_parameter`, `cbl_missing_parameter` | Places. |
+| `cbl_order`, `cbl_order_floating`, `cbl_compare`, `cbl_class`, `cbl_characters`, `cbl_switch`, `cbl_target` | Conditions, and `GO TO … DEPENDING ON`. `cbl_compare` takes the program, for its collating sequence. |
+| `cbl_set_switch` | `SET` of a switch. |
+| `cbl_fill` | `INITIALIZE` of an item whose length changes. |
 | `cbl_move_from`, `cbl_move_to` | `MOVE` of an item or a constant, to one or more items. |
 | `cbl_display_item`, `cbl_display_constant`, `cbl_display_end` | `DISPLAY`. |
-| `cbl_accept` | `ACCEPT` of a line, or of records of 80 characters. |
+| `cbl_accept`, `cbl_accept_clock` | `ACCEPT` of a line, or of records of 80 characters; of the date, the day or the time. |
+| `cbl_string_start`, `cbl_string_item`, `cbl_string_pointer` | `STRING`. |
+| `cbl_unstring_start`, `cbl_unstring_delimiter`, `cbl_unstring_more`, `cbl_unstring_field`, `cbl_unstring_end`, `cbl_unstring_count` | `UNSTRING`. |
+| `cbl_inspect_start`, `cbl_inspect_operand`, `cbl_inspect_phrase`, `cbl_inspect_search`, `cbl_inspect_tallied`, `cbl_inspect_put` | `INSPECT`. |
+| `cbl_call_begin`, `cbl_call_number`, `cbl_call_text`, `cbl_call_currency`, `cbl_call_integer`, `cbl_call_seconds` | The arguments of an intrinsic function, in the order of `cobaltite_ir::NumberCall::steps` and the like. |
+| `cbl_every_begin`, `cbl_every_table`, `cbl_every_texts`, `cbl_every_numbers` | The arguments which the subscript `ALL` stands for. |
+| `cbl_number_function`, `cbl_n_from`, `cbl_text_function`, `cbl_as_stored`, `cbl_result_part`, `cbl_display_result` | Intrinsic functions, and what is done with what they give. |
 | `cbl_open`, `cbl_close`, `cbl_read`, `cbl_write` | Sequential files. The program gives the name, the FILE STATUS and the record area with each, in `Areas`. |
 | `cbl_performs`, `cbl_performs_end`, `cbl_perform`, `cbl_return` | The stack of `PERFORM` of a call of a program. |
 

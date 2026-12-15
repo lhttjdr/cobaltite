@@ -259,20 +259,23 @@ compares random programs; it does not make any with files yet.
 ## Compile programs
 
 `cobaltite compile` makes native programs with LLVM, as [native.md](native.md) tells. It
-compiles what most programs of the NC module of the COBOL 85 test suite use; the rest is
-refused. Next, in this order:
+compiles all programs of the NC and IF modules of the COBOL 85 test suite, and 209 of 392 for
+`IBM`; the rest is refused. Next, in this order, as `messages.tsv` of
+`COBALTITE_NIST_COMPILE=1` ranks what keeps programs of the suite from being compiled:
 
-- What keeps the most programs of the test suite from being compiled: `messages.tsv` of
-  `COBALTITE_NIST_COMPILE=1` ranks it. The first ones are `INSPECT`, `STRING` and `UNSTRING`,
-  intrinsic functions, and `OCCURS DEPENDING ON`.
-- What `cobaltite run` gets from options: switches, `--debugging`, the arguments of the command
-  line, and descriptions of the input (`--input`).
-- Indexed and relative files, `SORT` and `MERGE`, declaratives, `LINAGE`, files whose name or
-  status is not at a fixed place, files in `INITIAL` programs.
-- `CALL` of a name in an item, `CANCEL`, `BY VALUE`, `RETURNING`, `RECURSIVE` and
+- Files: declaratives (62 programs), indexed and relative files (49), `REWRITE`, `DELETE`,
+  `START` and `UNLOCK` (37), `READ` by a key (19), records whose length is in an item (9),
+  `LINAGE` (4), files whose name or status is not at a fixed place, files in `INITIAL`
+  programs. 32 more programs need one of these first.
+- `SORT` and `MERGE` (31), independent segments which are made anew (10).
+- What `cobaltite run` gets from options: `--debugging`, the arguments of the command line, and
+  descriptions of the input (`--input`).
+- `MODULE-CALLER-ID`, which needs to know the caller, and the `DISPLAY` of an argument which
+  `ORD-MAX` and the like pick, for `GC`.
+- `CALL` of a name in an item (7), `CANCEL` (3), `BY VALUE`, `RETURNING`, `RECURSIVE` and
   `LOCAL-STORAGE`, `EXTERNAL` data, pointers.
 - Screens, `EXEC SQL`, CICS, DL/I, XML and JSON, object-oriented COBOL, the communication
-  module, reports.
+  module, reports (4).
 - Windows: the libraries which a program is linked with there are not tried yet.
 - Speed: numbers which fit in 64 bits could be computed inline, where that is provably the
   same as the runtime does.
