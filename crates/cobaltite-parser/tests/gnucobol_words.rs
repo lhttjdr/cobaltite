@@ -12,19 +12,32 @@ thread_local! {
     static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
 }
 
-/// `W` is the word. Those with arithmetic have numeric items, for cobc.
-const STATEMENTS: [&str; 11] = [
-    "DISPLAY 'X' W 'Y'.",
-    "DISPLAY W.",
-    "MOVE 'A' TO W DISPLAY B W B.",
-    "MOVE W TO B W",
-    "IF W = 'A' OR W DISPLAY W ELSE MOVE B TO W.",
-    "MOVE B TO B E (W).",
-    "ADD 1 TO W B.",
-    "COMPUTE B = W + 1.",
-    "PERFORM UNTIL W = B CALL 'X' USING W B W END-PERFORM.",
-    "STRING W DELIMITED BY SIZE B DELIMITED W INTO W.",
-    "ACCEPT W.",
+/// `@` is the word. Those with arithmetic have numeric items, for cobc, and so have those with
+/// `AT @` and `LINE @`.
+const STATEMENTS: [&str; 23] = [
+    "DISPLAY 'X' @ 'Y'.",
+    "DISPLAY @.",
+    "MOVE 'A' TO @ DISPLAY B @ B.",
+    "MOVE @ TO B @",
+    "IF @ = 'A' OR @ DISPLAY @ ELSE MOVE B TO @.",
+    "MOVE B TO B E (@).",
+    "ADD 1 TO @ B.",
+    "COMPUTE B = @ + 1.",
+    "PERFORM UNTIL @ = B CALL 'X' USING @ B @ END-PERFORM.",
+    "STRING @ DELIMITED BY SIZE B DELIMITED @ INTO @.",
+    "ACCEPT @.",
+    "DISPLAY B @.",
+    "DISPLAY @ B.",
+    "ACCEPT @ FROM DATE.",
+    "DISPLAY @ UPON SYSOUT.",
+    "DISPLAY @ WITH NO ADVANCING.",
+    "DISPLAY @ AT 0101.",
+    "ACCEPT @ AT 0101.",
+    "DISPLAY B AT @.",
+    "DISPLAY B @ AT 0101.",
+    "DISPLAY B LINE @.",
+    "ACCEPT @ WITH UPDATE.",
+    "DISPLAY @ WITH BELL.",
 ];
 
 /// cobc 3.2 has no syntax with these, or only `READY TRACE`.
@@ -52,9 +65,13 @@ fn names(tree: &Rc<Tree>, word: &str) -> usize {
 fn not_names(word: &str) -> Vec<usize> {
     let mut found = Vec::new();
     for (i, statement) in STATEMENTS.iter().enumerate() {
-        let picture = if (5..=7).contains(&i) { "9" } else { "X" };
+        let picture = match i {
+            5..=7 => "9",
+            18 | 20 => "9(4)",
+            _ => "X",
+        };
         let data = format!("01 {word} PIC {picture}. 01 B PIC {picture}. 01 T. 05 E OCCURS 5 PIC {picture}.");
-        let statement = statement.replace('W', word);
+        let statement = statement.replace('@', word);
         let written = format!("{data} {statement}").split([' ', '.', '(', ')', '\n']).filter(|w| *w == word).count();
         let r = parse(&program(&data, &statement));
         if !(r.valid && r.warnings.is_empty() && r.tree.is_some_and(|t| names(&t, word) == written)) {
@@ -76,4 +93,62 @@ fn ready_trace() {
     let r = parse(&program("01 READY PIC X.", "READY TRACE. MOVE 'A' TO READY. RESET TRACE."));
     assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
     assert_eq!(names(&r.tree.unwrap(), "READY"), 2);
+}
+
+/// Words which cobc 3.2 does not reserve but has in DISPLAY and ACCEPT, and the statements in
+/// which it does not take them for names each time. Measured with cobc 3.2 and `-C`: where it
+/// compiled, the code of the statement was compared with that for a name which is no word of
+/// it, so that DISPLAY 'X' BELL 'Y', in which BELL is the phrase, is not taken for a name.
+const SCREEN_WORDS: [(&str, &[usize]); 22] = [
+    // cobc also refuses AUTO as an argument of CALL (statement 8), though nowhere else outside
+    // DISPLAY and ACCEPT: not followed here.
+    ("AUTO", ACCEPTED),
+    ("BACKGROUND-COLOR", ALL_OF_SCREENS),
+    ("BELL", ALL_OF_SCREENS),
+    ("BLINK", ALL_OF_SCREENS),
+    ("CONVERSION", ALL_OF_SCREENS),
+    ("ERASE", ALL_OF_SCREENS),
+    ("FOREGROUND-COLOR", ALL_OF_SCREENS),
+    ("FULL", ALL_OF_SCREENS),
+    ("HIGHLIGHT", ALL_OF_SCREENS),
+    ("LOWER", ACCEPTED),
+    ("LOWLIGHT", ALL_OF_SCREENS),
+    ("POS", ALL_OF_SCREENS),
+    ("PROTECTED", ACCEPTED),
+    ("REQUIRED", ACCEPTED),
+    ("REVERSE-VIDEO", ALL_OF_SCREENS),
+    ("SCROLL", ALL_OF_SCREENS),
+    ("SECURE", ALL_OF_SCREENS),
+    ("TAB", ALL_OF_SCREENS),
+    ("TIME-OUT", ACCEPTED),
+    ("TITLE", &[0, 1, 2, 4, 11, 12, 14, 15, 16, 18, 19, 20, 22]),
+    ("UNDERLINE", ALL_OF_SCREENS),
+    ("UPPER", ACCEPTED),
+];
+
+/// All the statements with DISPLAY or ACCEPT.
+const ALL_OF_SCREENS: &[usize] = &[0, 1, 2, 4, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
+/// The item which ACCEPT gets.
+const ACCEPTED: &[usize] = &[10, 13, 17, 21];
+
+#[test]
+fn words_of_screens() {
+    let wrong: Vec<_> = SCREEN_WORDS
+        .iter()
+        .map(|(word, cobc)| (word, not_names(word), cobc))
+        .filter(|(_, here, cobc)| here.as_slice() != **cobc)
+        .map(|(word, here, cobc)| format!("{word}: here {here:?}, cobc {cobc:?}"))
+        .collect();
+    assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+}
+
+/// cobc 3.2 has these phrases in ACCEPT, but not in DISPLAY.
+#[test]
+fn phrases_only_of_accept() {
+    for phrase in ["AUTO", "AUTO-SKIP", "UPPER", "LOWER", "PROTECTED SIZE 1", "REQUIRED", "EMPTY-CHECK", "SECURE", "PROMPT", "UPDATE", "TIME-OUT 5"] {
+        let accept = parse(&program("01 B PIC X.", &format!("ACCEPT B AT 0101 WITH {phrase}.")));
+        assert!(accept.valid && accept.warnings.is_empty(), "ACCEPT {phrase}: {:?} {:?}", accept.errors, accept.warnings);
+        let display = parse(&program("01 B PIC X.", &format!("DISPLAY B AT 0101 WITH {phrase}.")));
+        assert!(!display.valid || !display.warnings.is_empty(), "DISPLAY {phrase}");
+    }
 }
