@@ -461,6 +461,11 @@ fn told(o: &Output) -> String {
     format!("DL/I message to {}{module}: {}", o.destination, segments.join(" "))
 }
 
+/// A segment of a message, after its length LL and ZZ.
+fn framed(text: &[u8]) -> Vec<u8> {
+    [&(text.len() as u16 + 4).to_be_bytes()[..], &[0, 0], text].concat()
+}
+
 /// Digits in packed decimal, with the sign F.
 fn packed(digits: &str) -> Vec<u8> {
     let mut all: Vec<u8> = digits.bytes().map(|b| b - b'0').chain([0xF]).collect();
@@ -639,7 +644,7 @@ impl Machine<'_> {
             let Some((m, segment)) = self.dli.message else { return Ok(Err(*b"QE")) };
             let Some(text) = messages[m].segments.get(segment) else { return Ok(Err(*b"QD")) };
             self.dli.message = Some((m, segment + 1));
-            return Ok(Ok(text.clone()));
+            return Ok(Ok(framed(text)));
         }
         // With MODE=SNGL each message is a unit of work.
         if self.dli.message.is_some() && ims.single == Some(true) {
@@ -667,7 +672,7 @@ impl Machine<'_> {
         let time = format!("{:02}{:02}{:02}{:02}0000", now.hour, now.minute, now.second, now.hundredths);
         let time: Vec<u8> = time.as_bytes().chunks(2).map(|c| ((c[0] - b'0') << 4) | (c[1] - b'0')).collect();
         mask[52..58].copy_from_slice(&time);
-        Ok(Ok(message.segments[0].clone()))
+        Ok(Ok(framed(&message.segments[0])))
     }
 
     /// ISRT of a segment of a message to the I/O PCB or an alternate PCB.

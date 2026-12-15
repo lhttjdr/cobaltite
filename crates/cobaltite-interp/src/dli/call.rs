@@ -301,7 +301,7 @@ impl Machine<'_> {
                     (None, _) => BLANK,
                     (Some(_), None) => *b"QE",
                     (Some(area), Some((m, _))) => {
-                        let text = ims.messages.as_ref().expect("there was one")[m].segments[0].clone();
+                        let text = super::framed(&ims.messages.as_ref().expect("there was one")[m].segments[0]);
                         self.dli.message = Some((m, 1));
                         self.into_area(function, area, &text)?;
                         used = Some(text.len());

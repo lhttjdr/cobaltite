@@ -185,7 +185,7 @@ fn squeezed(node: &Tree) -> String {
 
 impl Lowerer<'_> {
     pub fn dli(&mut self, exec: &Rc<Tree>) -> Result<()> {
-        let Some(s) = exec.child_named("dliStatement").filter(|_| !exec.has_child("unknown")) else { return unsupported(exec) };
+        let Some(s) = exec.child_named("dliStatement") else { return unsupported(exec) };
         let Some(block) = self.dib.clone() else {
             return error(exec, "not supported: EXEC DLI in a program which is in another one");
         };
@@ -197,7 +197,8 @@ impl Lowerer<'_> {
         // CURRENT is before the SEGMENT it is for.
         let mut is_current = false;
         for option in s.children_named("option") {
-            let o = only(&option)?;
+            // A name of an option comes before its value.
+            let Some(o) = nodes(&option).first().cloned() else { return unsupported(&option) };
             let value = o.child_named("value").or_else(|| option.child_named("value"));
             let what = match o.name().unwrap_or_default() {
                 "using" => "USING PCB".to_string(),
