@@ -10,6 +10,7 @@ mod cics;
 mod clock;
 pub mod dli;
 pub mod given;
+pub mod sql;
 
 use std::collections::BTreeMap;
 use std::fmt;

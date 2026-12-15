@@ -57,7 +57,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn place_at(&self, address: u64, size: usize, kind: Kind, name: &str) -> Result1<Place> {
         let range = self.memory_at(address, name)?;
         if range.len() < size {
-            return wrong(format!("{name} has {size} bytes, but there are only {} from its address on", range.len()));
+            return wrong(addresses::fewer_bytes(name, size, range.len()));
         }
 
         let kind = std::rc::Rc::new(kind);

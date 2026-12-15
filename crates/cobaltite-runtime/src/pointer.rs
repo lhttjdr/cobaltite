@@ -227,6 +227,11 @@ pub fn beyond_address(name: &str, last: usize, all: usize) -> String {
     format!("{name} goes up to byte {last}, but there are only {all} bytes from the address of its record on")
 }
 
+/// Why something which is to have `size` bytes at an address does not fit there.
+pub fn fewer_bytes(name: &str, size: usize, there: usize) -> String {
+    format!("{name} has {size} bytes, but there are only {there} from its address on")
+}
+
 /// How one is kept. Its length is that of the item.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Pointer {

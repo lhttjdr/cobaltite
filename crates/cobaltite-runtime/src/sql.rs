@@ -1,0 +1,384 @@
+//! What an EXEC SQL statement is, as the interpreter and compiled programs both have it:
+//! its text, what it does, and the host variables which it uses and sets. `P` is a place in
+//! storage, which is `cobaltite_ir::Place` for the interpreter and an index into what the
+//! code gives with the statement for compiled programs. What it does with an answer of a
+//! description of the input is in `cobaltite_description::sql`.
+
+use serde::{Deserialize, Serialize};
+
+/// The same place in another occurrence of its innermost table.
+pub trait Occurrence: Sized {
+    fn occurrence(&self, n: u64) -> Self;
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Sql<P> {
+    /// As it is written, without EXEC SQL, and with single spaces.
+    pub text: String,
+    pub action: SqlAction<P>,
+    /// What it uses. Not the text of a dynamic statement, nor what is in the
+    /// declaration of a cursor.
+    pub uses: Vec<Host<P>>,
+    /// What it puts a row into, or several ones if these are tables.
+    pub into: Vec<Host<P>>,
+    /// If it is for several rows at once.
+    pub rows: Option<SqlRows<P>>,
+    /// What gets to know the columns of a prepared statement.
+    pub describes: Option<Box<Descriptor<P>>>,
+    /// Where OPEN and EXECUTE find their host variables, or where FETCH puts a row, which
+    /// is `true` then.
+    pub through: Option<(Box<Descriptor<P>>, bool)>,
+    /// Its step in the flow of the program, see `cobaltite_semantics::Flow`.
+    pub step: usize,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum SqlAction<P> {
+    /// What is written.
+    Execute,
+    /// CALL, which can set the host variables it is given.
+    Call,
+    Prepare { name: String, from: SqlText<P> },
+    ExecutePrepared { name: String },
+    ExecuteImmediate { from: SqlText<P> },
+    /// An index into the cursors of the program; so in the next ones.
+    Open { cursor: usize },
+    /// `is_rowset`: as Db2 does it, with ROWSET.
+    Fetch { cursor: usize, from: FetchFrom<P>, is_rowset: bool },
+    Close { cursor: usize },
+    /// DESCRIBE
+    Describe { name: String },
+}
+
+/// Which row a FETCH gets, or which rowset.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum FetchFrom<P> {
+    Next,
+    Prior,
+    First,
+    Last,
+    Current,
+    /// These two do not get any row.
+    Before,
+    After,
+    Absolute(SqlNumber<P>),
+    Relative(SqlNumber<P>),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum SqlNumber<P> {
+    Constant(i64),
+    Host(Host<P>),
+}
+
+/// How many rows a statement is for.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SqlRows<P> {
+    /// The occurrences of the shortest of its tables, if it has any.
+    pub most: Option<u64>,
+    /// What the statement says itself.
+    pub wanted: Option<SqlNumber<P>>,
+}
+
+/// An SQLDA of Db2. Its variables are given for the first column.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Descriptor<P> {
+    /// SQLDAID, SQLDABC and SQLN
+    pub id: P,
+    pub length: P,
+    pub room: P,
+    /// SQLD
+    pub count: P,
+    /// SQLTYPE, SQLLEN and SQLNAME
+    pub kind: P,
+    pub size: P,
+    pub name: HostValue<P>,
+    /// SQLDATA and SQLIND, the addresses of a host variable and of its indicator. Only for
+    /// OPEN, EXECUTE and FETCH.
+    pub data: Option<(P, P)>,
+    /// SQLDATA of whatever type, where DESCRIBE puts the CCSID of a string column.
+    pub codes: Option<P>,
+}
+
+/// Where the text of a dynamic statement is.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum SqlText<P> {
+    Literal(String),
+    Host(Host<P>),
+}
+
+/// A host variable.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Host<P> {
+    /// As it is written, with the colon.
+    pub name: String,
+    pub value: HostValue<P>,
+    /// Is negative for NULL.
+    pub indicator: Option<P>,
+    /// How many there are, if it is a table. The last subscript of its places tells
+    /// which one it is, and is 1 here.
+    pub occurs: Option<u64>,
+}
+
+impl<P: Occurrence> Host<P> {
+    /// One of a table.
+    pub fn occurrence(&self, n: u64) -> Host<P> {
+        Host {
+            name: format!("{}({n})", self.name),
+            value: self.value.occurrence(n),
+            indicator: self.indicator.as_ref().map(|p| p.occurrence(n)),
+            occurs: None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum HostValue<P> {
+    Item(P),
+    /// VARCHAR: a group of two items, for the length and the text.
+    Varying { length: P, text: P },
+}
+
+impl<P: Occurrence> HostValue<P> {
+    pub fn occurrence(&self, n: u64) -> HostValue<P> {
+        match self {
+            HostValue::Item(p) => HostValue::Item(p.occurrence(n)),
+            HostValue::Varying { length, text } => HostValue::Varying { length: length.occurrence(n), text: text.occurrence(n) },
+        }
+    }
+}
+
+/// DECLARE CURSOR
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Cursor<P> {
+    pub name: String,
+    pub query: Query<P>,
+    /// WITH HOLD: COMMIT does not close it.
+    pub holds: bool,
+    /// SCROLL
+    pub scrolls: bool,
+    /// Whether a FETCH after the last row tells how many rows there are, in SQLERRD(1) and
+    /// SQLERRD(2): for INSENSITIVE and SENSITIVE STATIC. An ASENSITIVE one can be either,
+    /// so it is not known. See FETCH and DECLARE CURSOR in the SQL Reference of Db2 for z/OS.
+    pub counts_rows: Option<bool>,
+    /// WITH ROWSET POSITIONING
+    pub has_rowsets: bool,
+    /// Another program of the same source declares it.
+    pub is_foreign: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum Query<P> {
+    /// What is used by it gets its value when the cursor is opened. It is only opened in
+    /// another program than the one which declares it if it does not use anything.
+    Text { text: String, uses: Vec<Host<P>> },
+    /// The name of a prepared statement.
+    Prepared(String),
+}
+
+/// The SQL communications area of a program, as far as it has one.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SqlArea<P> {
+    pub code: Option<P>,
+    /// SQLSTATE
+    pub state: Option<P>,
+    /// SQLERRD(3), the number of rows.
+    pub count: Option<P>,
+    /// SQLERRD(2), the rows of the result table of a scrollable cursor.
+    pub total: Option<P>,
+    /// SQLERRML and SQLERRMC
+    pub message: Option<(P, P)>,
+    /// SQLWARN
+    pub warnings: Option<P>,
+    /// The program has these names in it, so they have to be right. It can be
+    /// for the area of another one.
+    pub uses_state: bool,
+    pub uses_count: bool,
+    /// SQLERRD(1) or SQLERRD(2), or SQLERRD(1) alone, can be what the program looks at.
+    pub reads_total: bool,
+    pub reads_first: bool,
+}
+
+impl<P> Default for SqlArea<P> {
+    fn default() -> SqlArea<P> {
+        SqlArea {
+            code: None,
+            state: None,
+            count: None,
+            total: None,
+            message: None,
+            warnings: None,
+            uses_state: false,
+            uses_count: false,
+            reads_total: false,
+            reads_first: false,
+        }
+    }
+}
+
+/// What the areas of all programs have in them, which a statement has to set right as one of
+/// them can be looked at: [`SqlArea::uses_state`] and the like of any of them.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+pub struct AreasUse {
+    pub state: bool,
+    pub count: bool,
+    pub total: bool,
+    pub first: bool,
+}
+
+impl AreasUse {
+    pub fn of<'a, P: 'a>(areas: impl IntoIterator<Item = &'a SqlArea<P>>) -> AreasUse {
+        let mut out = AreasUse::default();
+        for a in areas {
+            out.state |= a.uses_state;
+            out.count |= a.uses_count;
+            out.total |= a.reads_total;
+            out.first |= a.reads_first;
+        }
+        out
+    }
+}
+
+/// How a statement ended, for WHENEVER.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SqlOutcome {
+    NotFound,
+    Error,
+    Warning,
+}
+
+// -- the same with other places ------------------------------------------------------
+
+impl<P> Sql<P> {
+    /// The same statement with the places which `f` gives for those of this one, in the order
+    /// of the fields.
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Sql<Q> {
+        Sql {
+            text: self.text.clone(),
+            action: self.action.map(f),
+            uses: self.uses.iter().map(|h| h.map(f)).collect(),
+            into: self.into.iter().map(|h| h.map(f)).collect(),
+            rows: self.rows.as_ref().map(|r| SqlRows { most: r.most, wanted: r.wanted.as_ref().map(|n| n.map(f)) }),
+            describes: self.describes.as_ref().map(|d| Box::new(d.map(f))),
+            through: self.through.as_ref().map(|(d, is_into)| (Box::new(d.map(f)), *is_into)),
+            step: self.step,
+        }
+    }
+}
+
+impl<P> SqlAction<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> SqlAction<Q> {
+        match self {
+            SqlAction::Execute => SqlAction::Execute,
+            SqlAction::Call => SqlAction::Call,
+            SqlAction::Prepare { name, from } => SqlAction::Prepare { name: name.clone(), from: from.map(f) },
+            SqlAction::ExecutePrepared { name } => SqlAction::ExecutePrepared { name: name.clone() },
+            SqlAction::ExecuteImmediate { from } => SqlAction::ExecuteImmediate { from: from.map(f) },
+            SqlAction::Open { cursor } => SqlAction::Open { cursor: *cursor },
+            SqlAction::Fetch { cursor, from, is_rowset } => SqlAction::Fetch { cursor: *cursor, from: from.map(f), is_rowset: *is_rowset },
+            SqlAction::Close { cursor } => SqlAction::Close { cursor: *cursor },
+            SqlAction::Describe { name } => SqlAction::Describe { name: name.clone() },
+        }
+    }
+
+    /// The cursor which it is for: an index into the cursors of the program.
+    pub fn cursor(&self) -> Option<usize> {
+        match self {
+            SqlAction::Open { cursor } | SqlAction::Fetch { cursor, .. } | SqlAction::Close { cursor } => Some(*cursor),
+            _ => None,
+        }
+    }
+}
+
+impl<P> FetchFrom<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> FetchFrom<Q> {
+        match self {
+            FetchFrom::Next => FetchFrom::Next,
+            FetchFrom::Prior => FetchFrom::Prior,
+            FetchFrom::First => FetchFrom::First,
+            FetchFrom::Last => FetchFrom::Last,
+            FetchFrom::Current => FetchFrom::Current,
+            FetchFrom::Before => FetchFrom::Before,
+            FetchFrom::After => FetchFrom::After,
+            FetchFrom::Absolute(n) => FetchFrom::Absolute(n.map(f)),
+            FetchFrom::Relative(n) => FetchFrom::Relative(n.map(f)),
+        }
+    }
+}
+
+impl<P> SqlNumber<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> SqlNumber<Q> {
+        match self {
+            SqlNumber::Constant(n) => SqlNumber::Constant(*n),
+            SqlNumber::Host(h) => SqlNumber::Host(h.map(f)),
+        }
+    }
+}
+
+impl<P> Descriptor<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Descriptor<Q> {
+        Descriptor {
+            id: f(&self.id),
+            length: f(&self.length),
+            room: f(&self.room),
+            count: f(&self.count),
+            kind: f(&self.kind),
+            size: f(&self.size),
+            name: self.name.map(f),
+            data: self.data.as_ref().map(|(d, i)| (f(d), f(i))),
+            codes: self.codes.as_ref().map(&mut *f),
+        }
+    }
+}
+
+impl<P> SqlText<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> SqlText<Q> {
+        match self {
+            SqlText::Literal(t) => SqlText::Literal(t.clone()),
+            SqlText::Host(h) => SqlText::Host(h.map(f)),
+        }
+    }
+}
+
+impl<P> Host<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Host<Q> {
+        Host { name: self.name.clone(), value: self.value.map(f), indicator: self.indicator.as_ref().map(&mut *f), occurs: self.occurs }
+    }
+}
+
+impl<P> HostValue<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> HostValue<Q> {
+        match self {
+            HostValue::Item(p) => HostValue::Item(f(p)),
+            HostValue::Varying { length, text } => HostValue::Varying { length: f(length), text: f(text) },
+        }
+    }
+}
+
+impl<P> Cursor<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Cursor<Q> {
+        let query = match &self.query {
+            Query::Text { text, uses } => Query::Text { text: text.clone(), uses: uses.iter().map(|h| h.map(f)).collect() },
+            Query::Prepared(name) => Query::Prepared(name.clone()),
+        };
+        let Cursor { holds, scrolls, counts_rows, has_rowsets, is_foreign, .. } = *self;
+        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign }
+    }
+}
+
+impl<P> SqlArea<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> SqlArea<Q> {
+        SqlArea {
+            code: self.code.as_ref().map(&mut *f),
+            state: self.state.as_ref().map(&mut *f),
+            count: self.count.as_ref().map(&mut *f),
+            total: self.total.as_ref().map(&mut *f),
+            message: self.message.as_ref().map(|(l, t)| (f(l), f(t))),
+            warnings: self.warnings.as_ref().map(&mut *f),
+            uses_state: self.uses_state,
+            uses_count: self.uses_count,
+            reads_total: self.reads_total,
+            reads_first: self.reads_first,
+        }
+    }
+}

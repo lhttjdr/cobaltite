@@ -37,6 +37,7 @@ pub mod output;
 pub mod outside;
 pub mod programs;
 pub mod screen;
+pub mod sql;
 pub mod statements;
 pub mod strings;
 pub mod text;

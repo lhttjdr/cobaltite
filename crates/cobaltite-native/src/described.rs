@@ -26,6 +26,9 @@ pub(crate) struct Described {
     calls: Calls,
     /// The call of a program which is not there, which goes on.
     call: Option<(String, Call, u32)>,
+    /// How often each answer to SQL statements was given, and what the statements left behind.
+    pub(crate) answers: Vec<usize>,
+    pub(crate) sql: cobaltite_description::sql::Session,
 }
 
 /// An item of a program which a description can name, as `cobaltite_ir::Datum` has it.
@@ -62,7 +65,6 @@ fn not_compiled(d: &Description) -> Option<&'static str> {
         (d.keys.is_some(), "keys"),
         (d.cics.is_some(), "cics"),
         (d.ims.is_some(), "ims"),
-        (!d.sql.is_empty() || d.other_sql.is_some(), "sql"),
     ];
     all.into_iter().find(|a| a.0).map(|a| a.1)
 }
@@ -87,8 +89,8 @@ pub(crate) fn read(has_arguments: bool) -> (Option<Described>, Option<System>) {
         if has_arguments {
             wrong("With COBALTITE_INPUT the arguments are in that file, so the program cannot be given any.");
         }
-        let calls = Calls::new(&description);
-        Described { description, time: Time::default(), accepted: 0, calls, call: None }
+        let (calls, answers) = (Calls::new(&description), vec![0; description.sql.len()]);
+        Described { description, time: Time::default(), accepted: 0, calls, call: None, answers, sql: Default::default() }
     });
     let described_one = described.as_ref().and_then(|d| d.description.communication(&now).unwrap_or_else(|e| wrong(&e)));
     let variable = |name: &str| std::env::var_os(name).map(|v| v.into_string().unwrap_or_else(|v| wrong(&format!("{name} is not Unicode: {v:?}"))));
@@ -124,7 +126,7 @@ fn item<'a>(ctx: &'a Ctx, d: &'a DataMeta) -> Item<'a> {
     Item { name: &d.name, groups: &d.groups, address: d.address, size: d.size, kind: ctx.kind(d.kind), tables: &d.tables, is_group: d.is_group, redefines: d.redefines, parameter }
 }
 
-fn text_of(w: Wrong) -> String {
+pub(crate) fn text_of(w: Wrong) -> String {
     match w {
         Wrong::Text(t) => t,
         Wrong::Fault(f) => f.to_string(),
@@ -217,6 +219,7 @@ impl Ctx {
             let name = &d.description.name;
             d.description.unused_lines(d.accepted).iter().for_each(|what| eprintln!("{name}: not used: {what}"));
             d.calls.unused(&d.description).for_each(|what| eprintln!("{name}: not used: {what}"));
+            cobaltite_description::sql::unused(&d.description, &d.answers).for_each(|what| eprintln!("{name}: not used: {what}"));
         }
         self.mcs.iter().flat_map(|s| s.left()).for_each(|what| eprintln!("not used: {what}"));
         std::process::exit(code)

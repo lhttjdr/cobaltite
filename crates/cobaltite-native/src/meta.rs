@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 9;
+pub const VERSION: u32 = 10;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -38,6 +38,11 @@ pub struct Meta {
     /// programs: for each two of those why the second cannot be what the first has made, if it
     /// cannot.
     pub external_files: Vec<Vec<Vec<Option<String>>>>,
+    /// Each EXEC SQL statement.
+    pub sql: Vec<crate::sql::SqlMeta>,
+    /// If a program has EXEC SQL: the position of the first statement, and why the run needs a
+    /// description of the input.
+    pub sql_needs: Option<(u32, String)>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
