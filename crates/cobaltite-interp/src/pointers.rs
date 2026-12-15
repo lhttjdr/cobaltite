@@ -101,7 +101,7 @@ impl<'a> Machine<'a> {
         let external = all().flat_map(|(_, all)| all).map(|(e, start)| *start..start + e.size).find(|r| r.contains(&at));
         // What the first program is called with is not in any of these.
         let first = self.callers.first().unwrap_or(&self.current);
-        let external = external.or_else(|| self.cics.areas().find(|r| r.contains(&at)));
+        let external = external.or_else(|| self.cics.areas().chain(self.dli.areas()).find(|r| r.contains(&at)));
         external.or_else(|| first.parameters.iter().flatten().find(|r| r.contains(&at)).cloned())
     }
 

@@ -12,6 +12,7 @@
 
 mod calls;
 mod cics;
+mod dli;
 mod communication;
 mod conditions;
 mod data;
@@ -58,6 +59,7 @@ pub use pointers::{Address, Based};
 pub use rules::{style, FirstValue, Precision, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
 pub use sql::{occurrence, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
+pub use dli::{Dli, DliCommand, DliCondition, DliSegment, DliValue, DIB_FIELDS, DIB_SIZE};
 pub use cics::{Cics, CicsArea, CicsCommand, CicsValue, EibKind, ANY_KEY, CONDITIONS, EIB, EIB_FIELDS, EIB_SIZE, KEYS};
 
 /// The highest number of a switch.
@@ -457,6 +459,8 @@ pub enum End {
     Call { program: Operand, arguments: Vec<Argument>, returning: Option<Returning>, then: BlockId, otherwise: Option<BlockId> },
     /// EXEC CICS. Goes to `then` if it does not go elsewhere.
     Cics { command: Box<Cics>, then: BlockId },
+    /// EXEC DLI. Goes to `then` if it does not go elsewhere.
+    Dli { command: Box<Dli>, then: BlockId },
     /// Back to the program which called this one. A main program stops, or
     /// with `or` goes there.
     Leave { or: Option<BlockId> },

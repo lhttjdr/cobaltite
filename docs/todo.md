@@ -8,7 +8,7 @@ Still open:
 - The picture in the desktop application shows the tables, but not the text of each
   statement; the terminal has that. It was not tried in the window.
 - It was only tried on programs written for the tests, on none from practice. These
-  often need something which the interpreter refuses, such as `EXEC DLI`.
+  often need something which the interpreter refuses, such as subset pointers of DL/I.
 
 ## Versions of dialects
 

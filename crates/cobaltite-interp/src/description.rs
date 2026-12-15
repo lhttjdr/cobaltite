@@ -7,6 +7,7 @@
 //! Whatever else should happen has to be chosen in the file.
 
 mod cics;
+pub(crate) mod dli;
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -39,6 +40,8 @@ pub struct Description {
     pub(crate) communication: Option<Messages>,
     /// What CICS gives.
     pub(crate) cics: Option<Cics>,
+    /// What IMS gives: the PCBs, the databases and the messages.
+    pub(crate) ims: Option<Rc<dli::Ims>>,
     /// What the program is called with.
     pub(crate) arguments: Option<Vec<String>>,
     /// The environment variables. `None` for one which is not there.
@@ -303,6 +306,7 @@ impl Description {
             tick: 0,
             communication: None,
             cics: None,
+            ims: None,
             switches: None,
             debugging: None,
             files: BTreeMap::new(),
@@ -397,6 +401,7 @@ impl Description {
             }
             "communication" => self.communication = Some(messages(table(key, item)?, item.span(), folder)?),
             "cics" => self.cics = Some(cics::cics(table(key, item)?, source)?),
+            "ims" => self.ims = Some(Rc::new(dli::ims(table(key, item)?, item, source)?)),
             "switches" => {
                 let switches = switches(&text(key, item)?).map_err(|e| (format!("switches: {e}"), item.span()))?;
                 self.switches = Some(switches);

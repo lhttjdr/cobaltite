@@ -226,7 +226,7 @@ fn for_each_place(p: &mut ir::Program, f: Change) {
             }
             End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } => {}
             // Refused before.
-            End::Cics { .. } | End::XmlEvent(_) => {}
+            End::Cics { .. } | End::Dli { .. } | End::XmlEvent(_) => {}
             End::Leave { .. } | End::Stop | End::Debug { .. } => {}
         }
     }

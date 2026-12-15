@@ -7,6 +7,7 @@
 mod cics;
 mod communication;
 mod described;
+mod dli;
 mod exceptions;
 pub mod description;
 mod files;
@@ -132,6 +133,10 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
                 let text = "EXEC CICS is only executed with a description of the input, which has what it gives".into();
                 return Err(Failure::Program { program, position: b.end_position.clone(), text });
             }
+            if let Some(b) = p.blocks.iter().find(|b| matches!(b.end, End::Dli { .. })) {
+                let text = "EXEC DLI is only executed with a description of the input, which has what IMS gives".into();
+                return Err(Failure::Program { program, position: b.end_position.clone(), text });
+            }
         }
         for (program, p) in programs.iter().enumerate() {
             let mut all = p.blocks.iter().flat_map(|b| &b.operations);
@@ -148,11 +153,15 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (started, random) = (None, Cell::new(0));
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), documents: Vec::new(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
     m.prepare_cics();
+    m.prepare_dli().map_err(|p| match p {
+        Problem::Text(text) => Failure::Input(text),
+        p => p.at(0, &Position::default()),
+    })?;
     // What CICS has is before the storage of the first program.
     m.current.base = m.memory.len();
     m.load(0).map_err(|p| p.at(0, &Position::default()))?;
@@ -162,6 +171,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     }
     m.main_parameters()?;
     let result = m.run();
+    let result = result.and_then(|code| m.dli_ends().map(|_| code).map_err(|p| p.at(0, &Position::default())));
     let result = result.and_then(|code| m.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
     // Also after a failure, so that they have what was written before it.
     let closed = m.close_all();
@@ -263,6 +273,7 @@ struct Machine<'a> {
     sql: sql::Session,
     addresses: RefCell<pointers::Addresses>,
     cics: cics::Session<'a>,
+    dli: dli::Session,
     /// Those of XML PARSE, the last one started at the end.
     documents: Vec<markup::Reading>,
     mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
@@ -521,6 +532,9 @@ impl<'a> Machine<'a> {
         let id = match self.callable(program)? {
             Callable::Program(id) => id,
             Callable::Described(name) => {
+                if self.call_dli(&name, arguments)? {
+                    return Ok(then);
+                }
                 if self.described.is_some() && self.call_described(&name, arguments, returning)? {
                     return Ok(then);
                 }
@@ -760,6 +774,7 @@ impl<'a> Machine<'a> {
                 self.call(program, arguments, returning.as_ref(), then, otherwise)?
             }
             End::Cics { ref command, then } => return self.cics(command, then),
+            End::Dli { ref command, then } => return self.dli(command, then),
             End::Leave { or: Some(or) } if self.callers.len() == self.cics.depth() => or,
             End::Leave { .. } => return self.leave(),
             End::Stop => return Ok(None),

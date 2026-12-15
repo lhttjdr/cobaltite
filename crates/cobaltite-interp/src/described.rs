@@ -35,13 +35,17 @@ pub struct Described {
     pub(crate) forced: Vec<usize>,
     /// The seconds which went by in EXEC CICS DELAY.
     pub(crate) delayed: Cell<u64>,
+    /// How many of the messages of IMS the program got, and how often each status happened.
+    pub(crate) messages: usize,
+    pub(crate) dli_forced: Vec<usize>,
 }
 
 impl Described {
     pub fn new(description: Description) -> Described {
         let (calls, answers) = (vec![0; description.calls.len()], vec![0; description.sql.len()]);
         let forced = vec![0; description.cics.as_ref().map_or(0, |c| c.conditions.len())];
-        Described { inputs: 0, retrieves: 0, forced, delayed: Cell::new(0), accepted: 0, typed: 0, asked: Cell::new(0), calls, answers, statements: None, description: Rc::new(description) }
+        let dli_forced = vec![0; description.ims.as_ref().map_or(0, |i| i.status.len())];
+        Described { messages: 0, dli_forced, inputs: 0, retrieves: 0, forced, delayed: Cell::new(0), accepted: 0, typed: 0, asked: Cell::new(0), calls, answers, statements: None, description: Rc::new(description) }
     }
 
     /// Also keeps the SQL statements which are executed.
@@ -83,6 +87,12 @@ impl Described {
             }
             for (c, _) in cics.conditions.iter().zip(&self.forced).filter(|(_, n)| **n == 0) {
                 out.push(format!("the condition in line {}", c.line));
+            }
+        }
+        if let Some(ims) = &self.description.ims {
+            out.extend(ims.messages.iter().flatten().skip(self.messages).map(|m| format!("the message in line {}", m.line)));
+            for (s, _) in ims.status.iter().zip(&self.dli_forced).filter(|(_, n)| **n == 0) {
+                out.push(format!("the status in line {}", s.line));
             }
         }
         out
@@ -309,6 +319,12 @@ impl Machine<'_> {
     fn make_parameters(&mut self, description: &Description) -> Result1<()> {
         if self.programs[0].cics.is_some() {
             return self.start_task(description);
+        }
+        if description.ims.is_some() {
+            if description.parm.is_some() || !description.parameters.is_empty() {
+                return Err(Problem::Text("a program for IMS gets its PCBs as parameters, so the description has no `parm` or `parameters`".into()));
+            }
+            return self.pcb_parameters();
         }
         let program = &self.programs[0];
         let names = &program.parameters;

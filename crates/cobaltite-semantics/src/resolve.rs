@@ -38,6 +38,7 @@ enum Provided {
 pub(crate) fn references(model: &mut Model, options: &Options) {
     // Contained programs can use them as well.
     let cics = model.programs.iter().any(|p| p.parent.is_none() && cics::is_used(&p.node));
+    let dli = model.programs.iter().any(|p| p.parent.is_none() && dli::is_used(&p.node));
     let hirdb = options.hirdb && model.programs.iter().any(|p| p.parent.is_none() && hirdb::is_used(&p.node));
     if hirdb {
         let is_short = options.rules.storage.address == Some(4);
@@ -49,7 +50,7 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, hirdb, entries, in_type: None, provided: None, references, issues, reported };
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, entries, in_type: None, provided: None, references, issues, reported };
         r.walk(&unit, Place::default());
         let (references, issues) = (r.references, r.issues);
         let p = &mut model.programs[id];
@@ -80,6 +81,8 @@ struct Resolver<'a> {
     rules: &'a Rules,
     /// Whether the file is for CICS.
     cics: bool,
+    /// Whether a program has EXEC DLI, so that it has the DL/I interface block.
+    dli: bool,
     /// Whether the file is for the preprocessor of HiRDB.
     hirdb: bool,
     /// The items by their node.
@@ -282,7 +285,9 @@ impl Resolver<'_> {
         let of_hirdb = self.hirdb
             && hirdb::description(&name).is_some()
             && wanted.iter().all(|q| hirdb::description(q) == Some(""));
+        let of_dli = self.dli && wanted.is_empty() && dli::description(&name).is_some();
         let built_in = of_cics
+            || of_dli
             || of_hirdb
             || (wanted.is_empty() && functions::is_intrinsic(&name) && self.all_intrinsic())
             || self.is_provided(&name, &wanted)

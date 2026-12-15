@@ -301,6 +301,7 @@ fn what_is_refused() {
                      PROCEDURE DIVISION.\nDECLARATIVES.\nDX SECTION. USE FOR DEBUGGING ON ALL PROCEDURES.\nD1. EXIT.\nEND DECLARATIVES.\nM SECTION. STOP RUN.\n";
     refused(&[debugging.into()], "not supported in Java: USE FOR DEBUGGING");
     refused(&[main("EXEC CICS RETURN END-EXEC.")], "not supported in Java: EXEC CICS");
+    refused(&[main("EXEC DLI CHKP ID('C1') END-EXEC.")], "not supported in Java: EXEC DLI");
 }
 
 /// BY VALUE and RETURNING by the rules of IBM: the items are described as the parameters.

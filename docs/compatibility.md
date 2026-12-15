@@ -198,7 +198,7 @@ They are compared with the parameter only where it is known how they are passed:
 | `EXEC SQL` | ◐ common statements; the rest is skipped |
 | `EXEC CICS` | ✔ commands and their options; EIB fields |
 | `EXEC DLI` | ✔ |
-| `CALL 'CBLTDLI'` | ◐ a call like any other; its segments are not known |
+| `CALL 'CBLTDLI'` | ◐ for the flow of data a call like any other; executed with `--input`, see [dli.md](dli.md) |
 | `EXEC HTML` and others | ◐ the text is kept, and not looked into |
 
 ## Executing programs
@@ -675,7 +675,7 @@ reserved words, such as `REMOVE`.
 | `OPEN`, `FETCH`, `EXECUTE` with a descriptor | ◐ for the `SQLDA` of Db2 with pointers, with the `SQLTYPE` 448, 452, 484, 492, 496, 500 and 504, without several rows |
 | Result sets of procedures | ✘ |
 | `EXEC CICS` | ◐ only with `--input`; the [common commands](cics.md#commands) |
-| `EXEC DLI` | ✘ |
+| `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM; cobc 3.2 does not have them |
 | Object-oriented COBOL | ✘ |

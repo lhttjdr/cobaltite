@@ -1,0 +1,467 @@
+//! DL/I of IMS, with what it has from a description of the input.
+
+use std::path::Path;
+
+use cobaltite_interp::description::Description;
+use cobaltite_interp::{run_in, Described, Failure, World};
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+
+fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    thread_local! {
+        static PARSER: CobolParser =
+            CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    }
+    let results = PARSER.with(|p| p.parse_string(source));
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*cobaltite_semantics::Rules::of(Default::default())).clone();
+    rules.run.shown = Some(cobaltite_rules::Shown::Readable);
+    let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules, ..Default::default() });
+    let options = cobaltite_ir::Options { utf8: true };
+    cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// With `DLI{...}` for a command.
+fn program(data: &str, linkage: &str, using: &str, procedure: &str) -> String {
+    let procedure = procedure.replace("DLI{", "EXEC DLI ").replace("CICS{", "EXEC CICS ").replace('}', " END-EXEC");
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{CALLS}\n{data}\nLINKAGE SECTION.\n{linkage}\n\
+        PROCEDURE DIVISION{using}.\n{procedure}\n"
+    )
+}
+
+const CALLS: &str = "01 GU PIC X(4) VALUE 'GU'. 01 GHU PIC X(4) VALUE 'GHU'. 01 GN PIC X(4) VALUE 'GN'. 01 GHN PIC X(4) VALUE 'GHN'.
+01 GNP PIC X(4) VALUE 'GNP'. 01 ISRT PIC X(4) VALUE 'ISRT'. 01 REPL PIC X(4) VALUE 'REPL'. 01 DLET PIC X(4) VALUE 'DLET'.
+01 PURG PIC X(4) VALUE 'PURG'. 01 CHKP PIC X(4) VALUE 'CHKP'. 01 ROLB PIC X(4) VALUE 'ROLB'. 01 CHNG PIC X(4) VALUE 'CHNG'.
+01 AREA PIC X(20). 01 AREA2 PIC X(20).";
+
+const SSAS: &str = "01 UNQ-CUST PIC X(9) VALUE 'CUST'. 01 UNQ-ORDER PIC X(9) VALUE 'ORDER'. 01 UNQ-NOTE PIC X(9) VALUE 'NOTE'.
+01 Q-CUST. 05 FILLER PIC X(19) VALUE 'CUST    (CUSTNO  = '. 05 Q-CUSTNO PIC X(3). 05 FILLER PIC X VALUE ')'.
+01 Q-ORDER. 05 FILLER PIC X(19) VALUE 'ORDER   (ORDNO   = '. 05 Q-ORDNO PIC X(4). 05 FILLER PIC X VALUE ')'.
+01 D-CUST. 05 FILLER PIC X(21) VALUE 'CUST    *D(CUSTNO  = '. 05 D-CUSTNO PIC X(3). 05 FILLER PIC X VALUE ')'.";
+
+const DB_PCB: &str = "01 PCB. 05 DBD PIC X(8). 05 LEV PIC XX. 05 ST PIC XX. 05 PROC PIC X(4). 05 FILLER PIC X(4). 05 SEG PIC X(8).
+05 KFBL PIC 9(9) COMP. 05 NSENS PIC 9(9) COMP. 05 KFB PIC X(7).";
+
+const SHOP: &str = r#"
+[[ims.pcbs]]
+type = "db"
+name = "SHOP"
+database = "SHOPDB"
+procopt = "AP"
+[[ims.databases]]
+name = "SHOPDB"
+organization = "HIDAM"
+segments = [
+  { name = "CUST", length = 10, key = { name = "CUSTNO", start = 1, length = 3 }, fields = [{ name = "CNAME", start = 4, length = 7 }] },
+  { name = "ORDER", parent = "CUST", length = 8, key = { name = "ORDNO", start = 1, length = 4 } },
+  { name = "ITEM", parent = "ORDER", length = 6 },
+  { name = "NOTE", parent = "CUST", length = 5 },
+]
+records = [
+  ["CUST", "001ALICE  "], ["ORDER", "0001AAAA"], ["ITEM", "ITEM01"], ["ITEM", "ITEM02"], ["ORDER", "0002BBBB"], ["NOTE", "NOTE1"],
+  ["CUST", "002BOB    "], ["NOTE", "NOTE2"],
+  ["CUST", "003CAROL  "], ["ORDER", "0003CCCC"],
+]
+"#;
+
+/// What comes out, or also why it ended early.
+fn outcome(toml: &str, source: &str) -> (String, Result<i32, String>, Described) {
+    let toml = format!("format = 1\n{toml}");
+    let description = Description::parse(&toml, "in.toml", Path::new("")).unwrap_or_else(|e| panic!("{e}\n{toml}"));
+    let mut d = Described::new(description);
+    let mut out = Vec::new();
+    let now = || panic!("the time of the computer is not asked for");
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
+    let programs = lowered(source).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+    let result = run_in(&programs, world).map_err(|e| match e {
+        Failure::Program { text, .. } | Failure::Input(text) => text,
+        e => panic!("{e}"),
+    });
+    (String::from_utf8(out).unwrap(), result, d)
+}
+
+#[track_caller]
+fn check(toml: &str, source: &str, expected: &str) {
+    let (out, result, d) = outcome(toml, source);
+    assert_eq!((trimmed(&out).as_str(), result), (trimmed(expected).as_str(), Ok(0)), "{source}");
+    assert_eq!(d.unused(), Vec::<String>::new());
+}
+
+/// Without the spaces at the ends of the lines.
+fn trimmed(text: &str) -> String {
+    text.lines().map(|l| format!("{}\n", l.trim_end())).collect()
+}
+
+#[track_caller]
+fn fails(toml: &str, source: &str, expected: &str) {
+    let (out, result, _) = outcome(toml, source);
+    let error = result.unwrap_err();
+    assert!(error.contains(expected), "{error}\n{out}\n{source}");
+}
+
+#[track_caller]
+fn refused(source: &str, expected: &str) {
+    let errors = lowered(source).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+}
+
+fn shop() -> String {
+    format!("[ims]\n{SHOP}")
+}
+
+/// A batch program which gets its PCB with ENTRY 'DLITCBL'.
+fn batch(procedure: &str) -> String {
+    program(SSAS, DB_PCB, "", &format!("ENTRY 'DLITCBL' USING PCB.\n{procedure}\nGOBACK."))
+}
+
+#[test]
+fn the_pcb_when_the_program_starts() {
+    let source = batch("DISPLAY DBD '|' LEV '|' ST '|' PROC '|' SEG '|' NSENS.");
+    check(&shop(), &source, "SHOPDB  |00|  |AP  |HIDAM   |000000004\n");
+}
+
+#[test]
+fn get_next_goes_through_the_database() {
+    let source = batch(
+        "PERFORM UNTIL ST = 'GB'
+           MOVE SPACES TO AREA
+           CALL 'CBLTDLI' USING GN PCB AREA
+           IF ST = 'GB' DISPLAY ST '|' LEV '|' SEG '|'
+           ELSE DISPLAY ST '|' LEV '|' SEG '|' AREA(1:10) '|' KFB(1:KFBL) END-IF
+         END-PERFORM",
+    );
+    let expected = "  |01|CUST    |001ALICE  |001
+  |02|ORDER   |0001AAAA  |0010001
+  |03|ITEM    |ITEM01    |0010001
+  |03|ITEM    |ITEM02    |0010001
+GA|02|ORDER   |0002BBBB  |0010002
+GK|02|NOTE    |NOTE1     |001
+GA|01|CUST    |002BOB    |002
+  |02|NOTE    |NOTE2     |002
+GA|01|CUST    |003CAROL  |003
+  |02|ORDER   |0003CCCC  |0030003
+GB|00|        |
+";
+    check(&shop(), &source, expected);
+}
+
+#[test]
+fn get_unique_and_get_next_in_parent() {
+    let source = batch(
+        "MOVE '001' TO Q-CUSTNO
+         CALL 'CBLTDLI' USING GU PCB AREA Q-CUST
+         DISPLAY ST '|' SEG '|' AREA(1:10)
+         PERFORM UNTIL ST = 'GE'
+           MOVE SPACES TO AREA
+           CALL 'CBLTDLI' USING GNP PCB AREA
+           IF ST NOT = 'GE' DISPLAY ST '|' SEG '|' AREA(1:8) END-IF
+         END-PERFORM
+         DISPLAY ST
+         CALL 'CBLTDLI' USING GNP PCB AREA UNQ-NOTE
+         DISPLAY ST
+         MOVE '009' TO Q-CUSTNO
+         CALL 'CBLTDLI' USING GU PCB AREA Q-CUST
+         DISPLAY ST '|' LEV
+         MOVE '003' TO Q-CUSTNO
+         MOVE '0004' TO Q-ORDNO
+         CALL 'CBLTDLI' USING GU PCB AREA Q-CUST Q-ORDER
+         DISPLAY ST '|' LEV '|' SEG '|' KFB(1:KFBL)
+         CALL 'CBLTDLI' USING GNP PCB AREA
+         DISPLAY ST",
+    );
+    let expected = "  |CUST    |001ALICE
+  |ORDER   |0001AAAA
+  |ITEM    |ITEM01
+  |ITEM    |ITEM02
+GA|ORDER   |0002BBBB
+GK|NOTE    |NOTE1
+GE
+GE
+GE|00
+GE|01|CUST    |003
+GP
+";
+    check(&shop(), &source, expected);
+}
+
+#[test]
+fn changes_with_hold() {
+    let source = batch(
+        "MOVE '001' TO Q-CUSTNO MOVE '0002' TO Q-ORDNO
+         CALL 'CBLTDLI' USING REPL PCB AREA
+         DISPLAY ST
+         CALL 'CBLTDLI' USING GHU PCB AREA Q-CUST Q-ORDER
+         MOVE 'ZZZZ' TO AREA(5:4)
+         CALL 'CBLTDLI' USING REPL PCB AREA
+         DISPLAY ST
+         CALL 'CBLTDLI' USING GHU PCB AREA Q-CUST Q-ORDER
+         MOVE '9' TO AREA(1:1)
+         CALL 'CBLTDLI' USING REPL PCB AREA
+         DISPLAY ST
+         MOVE '002' TO Q-CUSTNO
+         CALL 'CBLTDLI' USING GHU PCB AREA Q-CUST UNQ-NOTE
+         CALL 'CBLTDLI' USING DLET PCB AREA
+         DISPLAY ST
+         CALL 'CBLTDLI' USING DLET PCB AREA
+         DISPLAY ST
+         MOVE '0009XXXX' TO AREA
+         CALL 'CBLTDLI' USING ISRT PCB AREA Q-CUST UNQ-ORDER
+         DISPLAY ST '|' SEG '|' KFB(1:KFBL)
+         CALL 'CBLTDLI' USING ISRT PCB AREA Q-CUST UNQ-ORDER
+         DISPLAY ST
+         MOVE '000NEW    ' TO AREA
+         CALL 'CBLTDLI' USING ISRT PCB AREA UNQ-CUST
+         DISPLAY ST
+         CALL 'CBLTDLI' USING GU PCB AREA UNQ-CUST
+         DISPLAY SEG '|' AREA(1:10)
+         PERFORM UNTIL ST = 'GB'
+           MOVE SPACES TO AREA
+           CALL 'CBLTDLI' USING GN PCB AREA
+           IF ST NOT = 'GB' DISPLAY SEG '|' AREA(1:10) END-IF
+         END-PERFORM",
+    );
+    let expected = "DJ
+
+DA
+
+DJ
+  |ORDER   |0020009
+II
+
+CUST    |000NEW
+CUST    |001ALICE
+ORDER   |0001AAAA
+ITEM    |ITEM01
+ITEM    |ITEM02
+ORDER   |0002ZZZZ
+NOTE    |NOTE1
+CUST    |002BOB
+ORDER   |0009XXXX
+CUST    |003CAROL
+ORDER   |0003CCCC
+";
+    check(&shop(), &source, expected);
+}
+
+#[test]
+fn path_calls_and_command_codes() {
+    let source = batch(
+        "MOVE '001' TO D-CUSTNO
+         CALL 'CBLTDLI' USING GU PCB AREA D-CUST UNQ-ORDER
+         DISPLAY ST '|' AREA(1:18)
+         MOVE SPACES TO AREA
+         CALL 'CBLTDLI' USING GN PCB AREA 'ORDER   *L '
+         DISPLAY ST '|' AREA(1:8)
+         CALL 'CBLTDLI' USING GU PCB AREA 'CUST    *X '
+         DISPLAY ST
+         CALL 'CBLTDLI' USING GU PCB AREA 'NOSUCH   '
+         DISPLAY ST
+         CALL 'CBLTDLI' USING GU PCB AREA 'CUST    (CNAME   >=BOB    )'
+         DISPLAY ST '|' AREA(1:10)
+         CALL 'CBLTDLI' USING GU PCB AREA 'CUST    (NOFIELD = 001)'
+         DISPLAY ST",
+    );
+    let expected = "  |001ALICE  0001AAAA
+  |0002BBBB
+AJ
+AC
+  |002BOB
+AK
+";
+    check(&shop(), &source, expected);
+}
+
+#[test]
+fn the_aib_names_the_pcb() {
+    let data = format!("{SSAS}\n01 AIB. 05 AIBID PIC X(8) VALUE 'DFSAIB'. 05 AIBLEN PIC 9(9) COMP VALUE 128. 05 AIBSFUNC PIC X(8).
+05 AIBRSNM1 PIC X(8). 05 FILLER PIC X(16). 05 AIBOALEN PIC 9(9) COMP VALUE 20. 05 AIBOAUSE PIC 9(9) COMP. 05 FILLER PIC X(12).
+05 AIBRETRN PIC 9(9) COMP. 05 AIBREASN PIC 9(9) COMP. 05 FILLER PIC X(4). 05 AIBRSA1 USAGE POINTER. 05 FILLER PIC X(48).");
+    let procedure = "MOVE 'SHOP' TO AIBRSNM1
+        CALL 'AIBTDLI' USING GN AIB AREA
+        DISPLAY AIBRETRN '|' AIBOAUSE '|' AREA(1:10)
+        SET ADDRESS OF PCB TO AIBRSA1
+        DISPLAY DBD '|' LEV '|' SEG
+        MOVE 'OTHER' TO AIBRSNM1
+        CALL 'AIBTDLI' USING GN AIB AREA
+        DISPLAY AIBRETRN '|' AIBREASN";
+    let source = program(&data, DB_PCB, "", procedure);
+    check(&shop(), &source, "000000000|000000010|001ALICE\nSHOPDB  |01|CUST\n000000260|000000520\n");
+}
+
+#[test]
+fn exec_dli_in_a_batch_program() {
+    let data = "01 NEWC PIC X(10) VALUE '004DAVE   '.";
+    let procedure = "DLI{GU USING PCB(2) SEGMENT(CUST) WHERE(CUSTNO = '002') INTO(AREA)}.
+        DISPLAY DIBSTAT '|' DIBSEGM '|' DIBSEGLV '|' DIBKFBL '|' AREA(1:10).
+        DLI{GN SEGMENT(CUST) INTO(AREA)}.
+        DISPLAY DIBSTAT '|' AREA(1:10).
+        DLI{GN SEGMENT(CUST) INTO(AREA)}.
+        DISPLAY DIBSTAT.
+        DLI{GU SEGMENT(CUST) WHERE(CUSTNO = '009') INTO(AREA)}.
+        DISPLAY DIBSTAT.
+        DLI{ISRT SEGMENT(CUST) FROM(NEWC)}.
+        DISPLAY DIBSTAT '|' DIBSEGM.
+        DLI{GU SEGMENT(CUST) WHERE(CUSTNO = '001') INTO(AREA) SEGMENT(ORDER) INTO(AREA2)}.
+        DISPLAY DIBSTAT '|' AREA(1:10) '|' AREA2(1:8).
+        DLI{GU SEGMENT(CUST) KEYS('004') INTO(AREA)}.
+        MOVE 'X' TO AREA(5:1).
+        DLI{REPL SEGMENT(CUST) FROM(AREA)}.
+        DLI{GU SEGMENT(CUST) WHERE(CUSTNO >= '004') INTO(AREA2)}.
+        DISPLAY DIBSTAT '|' AREA2(1:10).
+        DLI{DLET SEGMENT(CUST) FROM(AREA2)}.
+        DLI{GU SEGMENT(CUST) WHERE(CUSTNO >= '004') INTO(AREA2)}.
+        DISPLAY DIBSTAT.
+        DLI{CHKP ID('CHK1')}.
+        DLI{QUERY USING PCB(2)}.
+        DISPLAY DIBDBDNM '|' DIBDBORG.";
+    let expected = "  |CUST    |01|+0003|002BOB
+  |003CAROL
+GB
+GE
+  |CUST
+  |001ALICE  |0001AAAA
+  |004DXVE
+GE
+DL/I CHKP 'CHK1'
+SHOPDB  |HIDAM
+";
+    check(&format!("[ims]\n[[ims.pcbs]]\ntype = 'io'\n{SHOP}"), &program(data, "", "", procedure), expected);
+}
+
+#[test]
+fn statuses_which_end_the_program() {
+    let procedure = "DLI{GU SEGMENT(NOSUCH) INTO(AREA)}. DISPLAY 'not here'.";
+    fails(&shop(), &program("", "", "", procedure), "the abend U1041: the status AC after EXEC DLI GU SEGMENT(NOSUCH) INTO(AREA)");
+    let procedure = "DLI{GN SEGMENT(CUST) INTO(AREA) LOCKCLASS('Z')}.";
+    fails(&shop(), &program("", "", "", procedure), "the status GL");
+    fails(&shop(), &program("", "", "", "DLI{ROLL}."), "the status AD");
+}
+
+#[test]
+fn statuses_from_the_description() {
+    let toml = format!("{}\n[[ims.status]]\ncall = 'GU SHOP CUST'\nstatus = 'AO'\n", shop());
+    let source = batch("CALL 'CBLTDLI' USING GU PCB AREA UNQ-CUST DISPLAY ST CALL 'CBLTDLI' USING GU PCB AREA UNQ-CUST DISPLAY ST");
+    check(&toml, &source, "AO\n  \n");
+}
+
+#[test]
+fn messages_of_a_transaction() {
+    let toml = r#"now = 2024-12-31T08:30:05.25+01:00
+[ims]
+mode = "single"
+[[ims.pcbs]]
+type = "io"
+[[ims.pcbs]]
+type = "alternate"
+destination = "PRINTER1"
+[[ims.messages]]
+terminal = "LTERM1"
+text = "HELLO"
+user = "USER1"
+[[ims.messages]]
+terminal = "LTERM2"
+segments = ["A1", "B2"]
+"#;
+    let linkage = "01 IOPCB. 05 IO-LTERM PIC X(8). 05 FILLER PIC XX. 05 IO-ST PIC XX. 05 IO-DATE PIC S9(7) COMP-3. 05 IO-TIME PIC S9(7) COMP-3.
+05 IO-SEQ PIC 9(9) COMP. 05 IO-MOD PIC X(8). 05 IO-USER PIC X(8). 05 FILLER PIC X(24).
+01 ALTPCB. 05 ALT-DEST PIC X(8). 05 FILLER PIC XX. 05 ALT-ST PIC XX.";
+    let data = "01 MSG. 05 MSG-LL PIC S9(4) COMP. 05 MSG-ZZ PIC XX. 05 MSG-TEXT PIC X(10).
+01 OUT. 05 OUT-LL PIC S9(4) COMP VALUE 7. 05 OUT-ZZ PIC XX VALUE LOW-VALUES. 05 OUT-TEXT PIC X(3).";
+    let procedure = "PERFORM UNTIL IO-ST = 'QC'
+          MOVE SPACES TO MSG
+          CALL 'CBLTDLI' USING GU IOPCB MSG
+          IF IO-ST = SPACES
+            DISPLAY IO-LTERM '|' IO-SEQ '|' IO-USER '|' IO-DATE '|' IO-TIME '|' MSG-TEXT
+            PERFORM UNTIL IO-ST NOT = SPACES
+              MOVE SPACES TO MSG
+              CALL 'CBLTDLI' USING GN IOPCB MSG
+              DISPLAY IO-ST '|' MSG-TEXT
+            END-PERFORM
+            MOVE IO-LTERM(6:1) TO OUT-TEXT(3:1)
+            MOVE 'OK' TO OUT-TEXT(1:2)
+            CALL 'CBLTDLI' USING ISRT IOPCB OUT
+            MOVE 'LG' TO OUT-TEXT(1:2)
+            CALL 'CBLTDLI' USING ISRT ALTPCB OUT
+          END-IF
+        END-PERFORM
+        GOBACK.";
+    let source = program(data, linkage, " USING IOPCB ALTPCB", procedure);
+    let expected = "LTERM1  |000000001|USER1   |+0124366|+0830052|HELLO
+QD|
+DL/I message to LTERM1: 'OK1'
+DL/I message to PRINTER1: 'LG1'
+LTERM2  |000000002|        |+0124366|+0830052|A1
+  |B2
+QD|
+DL/I message to LTERM2: 'OK2'
+DL/I message to PRINTER1: 'LG2'
+";
+    check(toml, &source, expected);
+}
+
+#[test]
+fn a_roll_back_forgets_changes_and_messages() {
+    let toml = format!("[ims]\n[[ims.pcbs]]\ntype = 'io'\n{SHOP}");
+    let linkage = format!("01 IOPCB. 05 FILLER PIC X(10). 05 IO-ST PIC XX. 05 FILLER PIC X(52).\n{DB_PCB}");
+    let procedure = "MOVE '001' TO Q-CUSTNO
+        CALL 'CBLTDLI' USING GHU PCB AREA Q-CUST
+        CALL 'CBLTDLI' USING DLET PCB AREA
+        CALL 'CBLTDLI' USING ROLB IOPCB
+        CALL 'CBLTDLI' USING GU PCB AREA Q-CUST
+        DISPLAY ST '|' AREA(1:10)
+        CALL 'CBLTDLI' USING CHKP IOPCB 'CHK2    '
+        DISPLAY IO-ST
+        CALL 'CBLTDLI' USING GN PCB AREA
+        DISPLAY ST '|' AREA(1:10)
+        GOBACK.";
+    let source = program(SSAS, &linkage, " USING IOPCB PCB", procedure);
+    check(&toml, &source, "DL/I ROLB\n  |001ALICE  \nDL/I CHKP 'CHK2    '\n  \n  |001ALICE  \n");
+}
+
+#[test]
+fn exec_dli_in_cics() {
+    let toml = format!("now = 2024-12-31T08:30:05+01:00\n[cics]\n[ims]\npsb = 'SHOPPSB'\n{SHOP}");
+    let procedure = "DLI{GU SEGMENT(CUST) INTO(AREA)}.";
+    fails(&toml, &program("", "", "", &format!("CICS{{ASKTIME}}. {procedure}")), "the status TH");
+    let procedure = "CICS{ASKTIME}. DLI{SCHD PSB(OTHER) NODHABEND}. DISPLAY DIBSTAT.
+        DLI{SCHD PSB(SHOPPSB)}. DLI{GU SEGMENT(CUST) INTO(AREA)}. DISPLAY DIBSTAT '|' AREA(1:10).
+        DLI{TERM}. DLI{TERM}. DISPLAY DIBSTAT.
+        CICS{RETURN}.";
+    let (out, result, _) = outcome(&toml, &program("", "", "", procedure));
+    assert_eq!((trimmed(&out).as_str(), result), ("TA\n  |001ALICE\nTG\n", Ok(0)));
+}
+
+#[test]
+fn what_is_refused() {
+    let source = program("", "", "", "DLI{POS USING PCB(1)}.");
+    refused(&source, "not supported: EXEC DLI POS");
+    let source = program("", "", "", "DLI{GU SEGMENT(CUST) INTO(AREA) MOVENEXT('X')}.");
+    refused(&source, "not supported: the option MOVENEXT of EXEC DLI GU");
+    let source = program("", "", "", "DISPLAY 'a'. ENTRY 'DLITCBL'.");
+    refused(&source, "ENTRY 'DLITCBL' which is not the first statement");
+    let toml = format!("now = 2024-12-31T08:30:05+01:00\n[cics]\n[ims]\n{SHOP}");
+    let source = program("01 PSB-NAME PIC X(8). 01 UIB-PTR PIC X(4).", "", "", "CICS{ASKTIME}. CALL 'CBLTDLI' USING 'PCB ' PSB-NAME UIB-PTR.");
+    fails(&toml, &source, "not supported: CALL 'CBLTDLI' in CICS");
+    let source = batch("CALL 'CBLTDLI' USING 'POS ' PCB AREA");
+    fails(&shop(), &source, "not supported: the call POS of DL/I");
+}
+
+#[test]
+fn what_the_description_needs() {
+    let source = batch("CALL 'CBLTDLI' USING GU PCB AREA");
+    let wrong = |toml: &str, expected: &str| {
+        let toml = format!("format = 1\n{toml}");
+        let e = Description::parse(&toml, "in.toml", Path::new("")).unwrap_err().to_string();
+        assert!(e.contains(expected), "{e}");
+    };
+    wrong("[ims]\n[[ims.databases]]\nname = 'D'\nsegments = [{ name = 'A', length = 2 }]", "needs its organization");
+    wrong("[ims]\n[[ims.pcbs]]\ntype = 'db'\ndatabase = 'D'", "there is no database D");
+    wrong("[ims]\n[[ims.pcbs]]\ntype = 'alternate'\ndestination = 'X'\n[[ims.pcbs]]\ntype = 'io'", "in the order of a PSB");
+    let records = shop().replace(r#"["CUST", "002BOB    "]"#, r#"["CUST", "001BOB    "]"#);
+    fails(&records, &source, "two segments CUST have the same key");
+    fails("[ims]", &source, "has 1 parameters, but the PSB in the description of the input has only 0 PCBs");
+    let (_, result, _) = outcome("", &program("", "", "", "DLI{GU SEGMENT(CUST) INTO(AREA)}."));
+    assert!(result.unwrap_err().contains("EXEC DLI needs `ims`"));
+}
+

@@ -386,6 +386,7 @@ impl Display for End {
                 optional(f, "or", otherwise)
             }
             End::Cics { command, then } => write!(f, "cics {}, then {then}", command.text),
+            End::Dli { command, then } => write!(f, "dli {}, then {then}", command.text),
             End::Leave { or } => {
                 write!(f, "leave")?;
                 optional(f, "or go to", or)
