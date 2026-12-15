@@ -210,9 +210,9 @@ Options for run and sql:
                                    there. What it does not tell is an error when
                                    it is needed. See docs/input.md. Repeatable
                                    for sql, which needs at least one.
-  --switches <0s and 1s>           For run: what UPSI-0 (or SWITCH-0) and those
-                                   after it are at first, such as 101. Without
-                                   it they are off.
+  --switches <0s and 1s>           For run and compile: what UPSI-0 (or
+                                   SWITCH-0) and those after it are at first,
+                                   such as 101. Without it they are off.
   -- <arguments>                   For run: what comes after this is what the
                                    program is called with, for ACCEPT from
                                    ARGUMENT-VALUE and COMMAND-LINE.

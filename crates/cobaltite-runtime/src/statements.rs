@@ -199,3 +199,38 @@ pub fn more_records(input: &mut dyn std::io::BufRead, text: &mut Vec<u8>, wanted
         }
     }
 }
+
+/// What a statement can fail with: a text, or a fault of arithmetic.
+#[derive(Debug)]
+pub enum Wrong {
+    Text(String),
+    Fault(Fault),
+}
+
+impl From<Fault> for Wrong {
+    fn from(f: Fault) -> Wrong {
+        Wrong::Fault(f)
+    }
+}
+
+impl From<String> for Wrong {
+    fn from(text: String) -> Wrong {
+        Wrong::Text(text)
+    }
+}
+
+/// The whole part of the number in an item, which counts something.
+pub fn integer_of(kind: &Kind, bytes: &[u8], name: &str) -> Result<i128, String> {
+    match kind {
+        Kind::Number(n) => Ok(n.get(bytes).map_err(|_| not_a_number(name, bytes))?.to_integer().unwrap_or_default()),
+        _ => unreachable!("counts are numbers"),
+    }
+}
+
+/// Puts what the program counts with, which has to be large enough.
+pub fn put_integer(kind: &Kind, bytes: &mut [u8], value: i128, name: &str) -> Result<(), String> {
+    match kind {
+        Kind::Number(n) if n.put(bytes, Decimal::new(value, 0), false, true) => Ok(()),
+        _ => Err(format!("{name} is too small for {value}")),
+    }
+}

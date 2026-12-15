@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -25,6 +25,8 @@ pub struct Meta {
     /// The place, line and column of each operation.
     pub positions: Vec<(u32, i32, i32)>,
     pub files: Vec<FileMeta>,
+    /// What the switches are at first, UPSI-0 or SWITCH-0 and those after it.
+    pub switches: Vec<bool>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

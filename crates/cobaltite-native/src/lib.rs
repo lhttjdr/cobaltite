@@ -12,6 +12,7 @@
 #![allow(clippy::missing_safety_doc, clippy::too_many_arguments)]
 
 mod meta;
+mod strings;
 
 use std::io::{self, BufRead, BufWriter, IsTerminal, Write};
 use std::path::PathBuf;
@@ -25,6 +26,7 @@ use cobaltite_runtime::{
 };
 
 pub use meta::{Constant, FileMeta, Meta, ProgramMeta, VERSION};
+pub use strings::NONE;
 
 /// A number which was computed, in the kind of arithmetic of its statement.
 #[derive(Clone)]
@@ -82,6 +84,10 @@ pub struct Ctx {
     /// What a DISPLAY has so far.
     shown: Vec<u8>,
     files: Vec<Connector>,
+    /// The text statement which goes on.
+    stringing: Option<cobaltite_runtime::strings::Stringing>,
+    unstringing: Option<cobaltite_runtime::strings::Unstringing>,
+    inspecting: Option<cobaltite_runtime::strings::Inspecting>,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -117,6 +123,9 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         moved_from: (0, 0, 0),
         shown: Vec::new(),
         files,
+        stringing: None,
+        unstringing: None,
+        inspecting: None,
     };
     Box::into_raw(Box::new(ctx))
 }
@@ -998,4 +1007,20 @@ pub unsafe extern "C" fn cbl_return(p: *mut Performs, procedure: u32, next: u32)
         Some((_, _, then)) => then,
         None => next,
     }
+}
+
+// -- switches -----------------------------------------------------------------
+
+/// Whether a switch is on.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_switch(ctx: *mut Ctx, number: u32) -> bool {
+    let ctx = &*ctx;
+    ctx.meta.switches[number as usize]
+}
+
+/// SET of a switch.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_set_switch(ctx: *mut Ctx, number: u32, on: bool) {
+    let ctx = &mut *ctx;
+    ctx.meta.switches[number as usize] = on;
 }

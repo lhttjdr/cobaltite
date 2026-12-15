@@ -32,6 +32,7 @@ mod pointer;
 pub mod output;
 pub mod screen;
 pub mod statements;
+pub mod strings;
 pub mod text;
 pub mod xml;
 

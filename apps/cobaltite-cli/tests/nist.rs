@@ -366,6 +366,7 @@ impl Suite {
                 _ => None,
             };
             let options = native::options().expect("compiles");
+            let switches = switches(self.dialect);
             let executable = file(program, "bin");
             let compiled = match why {
                 Some(why) => Err(format!("{why}\n")),
@@ -373,6 +374,7 @@ impl Suite {
                     let o = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
                         .arg("compile")
                         .args(options)
+                        .args(["--switches", switches])
                         .args(["--dialect", if self.dialect == "ISO1985" { "ISO:1985" } else { self.dialect }, "--preprocess", "-I"])
                         .arg(&self.sources)
                         .arg(source(program))
@@ -399,8 +401,7 @@ impl Suite {
         let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
         match is_described {
             true => command.arg("run").arg("--input").arg(described),
-            // The first switch of the suite has to be on, and the second one off.
-            false => command.args(["run", "--switches", if self.dialect == "IBM" { "10" } else { "010" }]),
+            false => command.args(["run", "--switches", switches(self.dialect)]),
         };
         let mut child = command
             .args(["--dialect", if self.dialect == "ISO1985" { "ISO:1985" } else { self.dialect }, "--preprocess", "-I"])
@@ -675,4 +676,9 @@ fn by_the_rules_of_gnucobol() {
 #[test]
 fn by_the_standard() {
     check("ISO1985");
+}
+
+/// The first switch of the suite has to be on, and the second one off.
+fn switches(dialect: &str) -> &'static str {
+    if dialect == "IBM" { "10" } else { "010" }
 }

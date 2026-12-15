@@ -9,6 +9,8 @@ use cobaltite_ir::{
     Program, Reading, Relation, Unit,
 };
 use cobaltite_native::{Constant, FileMeta, ProgramMeta, VERSION};
+use cobaltite_native::NONE;
+use cobaltite_runtime::text::Search;
 use cobaltite_runtime::files::OpenMode;
 use cobaltite_runtime::{Class, Decimal};
 
@@ -59,6 +61,23 @@ declare ptr @cbl_performs()
 declare void @cbl_performs_end(ptr)
 declare void @cbl_perform(ptr, i32, i32, i32)
 declare i32 @cbl_return(ptr, i32, i32)
+declare zeroext i1 @cbl_string_start(ptr, i1 zeroext, i64, i32, ptr, i64, i32)
+declare zeroext i1 @cbl_string_item(ptr, i32, i32, ptr, i64, i32, i32, ptr, i64, ptr, i64)
+declare void @cbl_string_pointer(ptr, i32, ptr, i64, i32)
+declare zeroext i1 @cbl_unstring_start(ptr, i1 zeroext, ptr, i64, i32, ptr, i64, i32)
+declare void @cbl_unstring_delimiter(ptr, i32, i32, ptr, i64, i1 zeroext)
+declare zeroext i1 @cbl_unstring_more(ptr)
+declare void @cbl_unstring_field(ptr, i32, i32, ptr, i64, i32)
+declare void @cbl_unstring_end(ptr)
+declare void @cbl_unstring_count(ptr, i32, i32, ptr, i64, i32)
+declare void @cbl_inspect_start(ptr, i32, ptr, i64)
+declare void @cbl_inspect_operand(ptr, i32, i32, i32, ptr, i64)
+declare void @cbl_inspect_phrase(ptr, i32)
+declare void @cbl_inspect_search(ptr, i32)
+declare void @cbl_inspect_tallied(ptr, i32, i32, ptr, i64, i32)
+declare void @cbl_inspect_put(ptr, i1 zeroext, i32, ptr, i64, i32)
+declare zeroext i1 @cbl_switch(ptr, i32)
+declare void @cbl_set_switch(ptr, i32, i1 zeroext)
 declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)
 declare void @llvm.memmove.p0.p0.i64(ptr, ptr, i64, i1)
 ";
@@ -85,7 +104,7 @@ pub(crate) struct Gen<'a> {
     programs: &'a [Program],
     sources: &'a [String],
     pub errors: Vec<Error>,
-    t: Tables,
+    pub(crate) t: Tables,
     globals: String,
     functions: String,
     /// Of the function which is written.
@@ -629,9 +648,11 @@ impl<'a> Gen<'a> {
                 self.refuse("a class of the program");
                 "false".into()
             }
-            Condition::Switch(..) => {
-                self.refuse("switches");
-                "false".into()
+            Condition::Switch(number, on) => {
+                let is_on = self.call("i1", "cbl_switch", &format!("ptr %ctx, i32 {number}"));
+                let v = self.value();
+                self.line(format!("{v} = icmp eq i1 {is_on}, {on}"));
+                v
             }
             Condition::Debugging => {
                 self.refuse("USE FOR DEBUGGING");
@@ -864,12 +885,40 @@ impl<'a> Gen<'a> {
                     a.ptr, a.len
                 ));
             }
-            Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. } => self.refuse("INSPECT"),
-            Operation::String { .. } => self.refuse("STRING"),
-            Operation::Unstring { .. } => self.refuse("UNSTRING"),
+            Operation::String { items, into, pointer } => self.string(items, into, pointer.as_ref()),
+            Operation::Unstring { from, delimiters, into, pointer, tally } => self.unstring(from, delimiters, into, pointer.as_ref(), tally.as_ref()),
+            Operation::Tally { item, phrases } => {
+                self.inspect_start(item);
+                for (phrase, _) in phrases {
+                    self.inspect_phrase(phrase);
+                }
+                self.line(format!("call void @cbl_inspect_search(ptr %ctx, i32 {program})"));
+                for (n, (_, counter)) in phrases.iter().enumerate() {
+                    let c = self.counter(Some(counter));
+                    self.line(format!("call void @cbl_inspect_tallied(ptr %ctx, i32 {n}, {c})"));
+                }
+            }
+            Operation::Replace { item, phrases } => {
+                self.inspect_start(item);
+                for (phrase, by) in phrases {
+                    self.inspect_phrase(phrase);
+                    self.inspect_operand(4, by);
+                }
+                self.line(format!("call void @cbl_inspect_search(ptr %ctx, i32 {program})"));
+                let c = self.counter(Some(item));
+                self.line(format!("call void @cbl_inspect_put(ptr %ctx, i1 false, {c})"));
+            }
+            Operation::Convert { item, from, to, region } => {
+                self.inspect_start(item);
+                self.inspect_operand(3, from);
+                self.inspect_operand(5, to);
+                self.inspect_region(region);
+                let c = self.counter(Some(item));
+                self.line(format!("call void @cbl_inspect_put(ptr %ctx, i1 true, {c})"));
+            }
             Operation::Cancel { .. } => self.refuse("CANCEL"),
             Operation::Pause { .. } => self.refuse("STOP with a literal"),
-            Operation::Switch { .. } => self.refuse("switches"),
+            Operation::Switch { number, on } => self.line(format!("call void @cbl_set_switch(ptr %ctx, i32 {number}, i1 {on})")),
             Operation::Unlock { .. } | Operation::Rewrite { .. } | Operation::Delete { .. } | Operation::Start { .. } => {
                 self.refuse("REWRITE, DELETE, START and UNLOCK")
             }
@@ -894,6 +943,125 @@ impl<'a> Gen<'a> {
             #[allow(unreachable_patterns)]
             _ => self.refuse("this statement"),
         }
+    }
+
+    // -- STRING, UNSTRING and INSPECT ---------------------------------------------
+
+    /// The arguments for an item which counts, or for none: its description, bytes, length and
+    /// name. It is found here, when the statement comes to it, as the interpreter does.
+    fn counter(&mut self, p: Option<&Place>) -> String {
+        let Some(p) = p else { return format!("i32 {}, ptr null, i64 0, i32 0", NONE as i32) };
+        let a = self.place(p);
+        let kind = self.t.kind(&p.kind);
+        let name = self.text(&p.name);
+        format!("i32 {kind}, ptr {}, i64 {}, i32 {name}", a.ptr, a.len)
+    }
+
+    /// The arguments for an operand: its tag, index, bytes and length.
+    fn operand(&mut self, o: &Operand) -> String {
+        let (tag, id, ptr, len, _) = self.source(o);
+        format!("i32 {tag}, i32 {id}, ptr {ptr}, i64 {len}")
+    }
+
+    fn string(&mut self, items: &[(Operand, Option<Operand>)], into: &Place, pointer: Option<&Place>) {
+        let a = self.place(into);
+        let national = into.kind.is_national();
+        let p = self.counter(pointer);
+        let go = self.call("i1", "cbl_string_start", &format!("ptr %ctx, i1 {national}, i64 {}, {p}", a.len));
+        let (body, last, end) = (self.label(), self.label(), self.label());
+        self.line(format!("br i1 {go}, label %{body}, label %{end}"));
+        self.start(&body);
+        for (item, delimiter) in items {
+            let item = self.operand(item);
+            let delimiter = match delimiter {
+                Some(d) => self.operand(d),
+                None => format!("i32 {}, i32 0, ptr null, i64 0", NONE as i32),
+            };
+            let fits = self.call("i1", "cbl_string_item", &format!("ptr %ctx, {item}, {delimiter}, ptr {}, i64 {}", a.ptr, a.len));
+            let next = self.label();
+            self.line(format!("br i1 {fits}, label %{next}, label %{last}"));
+            self.start(&next);
+        }
+        self.line(format!("br label %{last}"));
+        self.start(&last);
+        if pointer.is_some() {
+            let p = self.counter(pointer);
+            self.line(format!("call void @cbl_string_pointer(ptr %ctx, {p})"));
+        }
+        self.line(format!("br label %{end}"));
+        self.start(&end);
+    }
+
+    fn unstring(&mut self, from: &Place, delimiters: &[(Operand, bool)], into: &[cobaltite_ir::Field], pointer: Option<&Place>, tally: Option<&Place>) {
+        let a = self.place(from);
+        let national = from.kind.is_national();
+        let p = self.counter(pointer);
+        let go = self.call("i1", "cbl_unstring_start", &format!("ptr %ctx, i1 {national}, ptr {}, i64 {}, {p}", a.ptr, a.len));
+        let (body, last, end) = (self.label(), self.label(), self.label());
+        self.line(format!("br i1 {go}, label %{body}, label %{end}"));
+        self.start(&body);
+        for (d, all) in delimiters {
+            let d = self.operand(d);
+            self.line(format!("call void @cbl_unstring_delimiter(ptr %ctx, {d}, i1 {all})"));
+        }
+        for field in into {
+            let more = self.call("i1", "cbl_unstring_more", "ptr %ctx");
+            let next = self.label();
+            self.line(format!("br i1 {more}, label %{next}, label %{last}"));
+            self.start(&next);
+            for (what, p) in [(0, Some(&field.to)), (1, field.delimiter.as_ref()), (2, field.count.as_ref())] {
+                if p.is_some() {
+                    let c = self.counter(p);
+                    self.line(format!("call void @cbl_unstring_field(ptr %ctx, i32 {what}, {c})"));
+                }
+            }
+        }
+        self.line(format!("br label %{last}"));
+        self.start(&last);
+        self.line("call void @cbl_unstring_end(ptr %ctx)");
+        for (what, p) in [(0, pointer), (1, tally)] {
+            if p.is_some() {
+                let c = self.counter(p);
+                self.line(format!("call void @cbl_unstring_count(ptr %ctx, i32 {what}, {c})"));
+            }
+        }
+        self.line(format!("br label %{end}"));
+        self.start(&end);
+    }
+
+    fn inspect_start(&mut self, item: &Place) {
+        let a = self.place(item);
+        let kind = self.t.kind(&item.kind);
+        self.line(format!("call void @cbl_inspect_start(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
+    }
+
+    /// See `cbl_inspect_operand`.
+    fn inspect_operand(&mut self, what: u32, o: &Operand) {
+        let o = self.operand(o);
+        self.line(format!("call void @cbl_inspect_operand(ptr %ctx, i32 {what}, {o})"));
+    }
+
+    fn inspect_region(&mut self, region: &cobaltite_ir::Region) {
+        if let Some(b) = &region.before {
+            self.inspect_operand(1, b);
+        }
+        if let Some(a) = &region.after {
+            self.inspect_operand(2, a);
+        }
+    }
+
+    fn inspect_phrase(&mut self, phrase: &cobaltite_ir::Phrase) {
+        if let Some(p) = &phrase.pattern {
+            self.inspect_operand(0, p);
+        }
+        self.inspect_region(&phrase.region);
+        let search = match phrase.search {
+            Search::Characters => 0,
+            Search::All => 1,
+            Search::Leading => 2,
+            Search::First => 3,
+        };
+        self.line(format!("call void @cbl_inspect_phrase(ptr %ctx, i32 {search})"));
     }
 
     /// The index of a file and the areas which the runtime gets with each operation.

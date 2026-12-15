@@ -20,13 +20,13 @@ fn compile(o: &Options) -> Result<ExitCode, ExitCode> {
         ExitCode::from(2)
     };
     let Some(output) = &o.output else { return Err(wrong("compile needs -o <program>, the file to write.".into())) };
-    if !o.inputs.is_empty() || o.switches.is_some() || !o.arguments.is_empty() || o.mcs.is_some() || o.debugging {
-        return Err(wrong("--input, --switches, --mcs, --debugging and arguments are for run; a compiled program gets them when it is executed.".into()));
+    if !o.inputs.is_empty() || !o.arguments.is_empty() || o.mcs.is_some() || o.debugging {
+        return Err(wrong("--input, --mcs, --debugging and arguments are for run; a compiled program gets them when it is executed.".into()));
     }
     let all = lowered(o)?;
     report_assumed(&all);
     let sources: Vec<String> = (0..all.programs.len()).map(|i| all.file(i)).collect();
-    let ll = match cobaltite_llvm::compile(&all.programs, &sources) {
+    let ll = match cobaltite_llvm::compile(&all.programs, &sources, o.switches.as_deref().unwrap_or_default()) {
         Ok(ll) => ll,
         Err(errors) => {
             for e in errors {
