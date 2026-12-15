@@ -125,6 +125,15 @@ fn binary_numbers_shown() {
     check(data, "DISPLAY D.", "2057592656942123\n");
 }
 
+/// The negative one was seen in the vendor's forum. The manual: the sign becomes a separate one.
+#[test]
+fn zoned_numbers_shown() {
+    let data = "01 A PIC S9(3)V99 VALUE -123.45.\n01 B PIC S9(3)V99 VALUE 123.45.\n01 C PIC S9(3) VALUE 0.\n\
+                01 D PIC S9(3) SIGN LEADING SEPARATE VALUE 7.\n01 E PIC S9(3) SIGN TRAILING SEPARATE VALUE -7.";
+    check(data, "DISPLAY A '/' B '/' C '/' D '/' E.", "12345-/12345+/000+/+007/007-\n");
+    check(data, "SUBTRACT 200 FROM B DISPLAY B.", "07655-\n");
+}
+
 /// The manual: as with PICTURE -.9(8)E-99 and -.9(18)E-99.
 #[test]
 fn floating_point_shown() {
@@ -135,7 +144,7 @@ fn floating_point_shown() {
 /// Rules which are not known only matter for programs which need them.
 #[test]
 fn unknown_rules() {
-    let data = "01 N PIC 9(5)V99 VALUE 13.5.\n01 P PIC 9(4) COMP-3 VALUE 7.\n01 S PIC S9(3) VALUE 1.\n\
+    let data = "01 N PIC 9(5)V99 VALUE 13.5.\n01 P PIC 9(4) COMP-3 VALUE 7.\n01 S PIC S9(3) SIGN LEADING VALUE 1.\n\
                 01 Q PIC S9(3) COMP-3 VALUE 1.\n01 X PIC 9(4) COMP-X VALUE 1.\n01 E PIC -9(3).9 VALUE '-001.5'.";
     check(data, "DISPLAY N '/' P '/' E '/' 12.", "0001350/0007/-001.5/12\n");
     for name in ["S", "Q", "X"] {

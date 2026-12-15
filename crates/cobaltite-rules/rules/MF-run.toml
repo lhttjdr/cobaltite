@@ -65,16 +65,24 @@ environment = "micro-focus"
 # - COMP has the digits of its picture, and a sign in front, also a +: 512 in an S9(9) is
 #   +000000512
 #   (https://web.archive.org/web/20191115232415/https://community.microfocus.com/t5/Visual-COBOL-Forum/Linux-Command-from-Cobol-Program/m-p/2704450).
+#   So is XML-STATUS, S9(9) COMP: +000000001 and -000000010
+#   (https://community.microfocus.com/cobol/visualcobol/f/forumid-18/356554/how-can-i-update-a-xml-document-with-cobol-when-i-use-this-code-i-get-file-status--10).
+#   On these pages of the forum a + has become a space, as in a URL, so the + is seen as
+#   one; the - is kept.
 # - COMP-5 has one digit more: a negative SQLCODE, S9(9), has 10
 #   (/rocket-visual-cobol-28/exec-sql-statements-do-not-appear-to-execute-and-no-record-returned-20101),
 #   and 9(15) has 16, where a number of 17 digits lost the first
 #   (/rocket-net-express-server-express-30/unsigned-numeric-comp-5-field-seems-corrupted-after-moving-a-signed-value-to-it-23715).
 #   No positive one with a sign was seen. That it has a + is concluded from COMP.
-# Programs which show one of these are refused:
-# - USAGE DISPLAY with a sign. -123.45 in a PIC S9(3)V99 is 12345- (the first link). For a
-#   positive one a user of Server Express shows a + at the end, and with Visual COBOL 10 no sign
-#   (/rocket-visual-cobol-28/the-sign-of-a-signed-variable-does-not-appear-in-vc10-10102).
-# - COMP-3 with a sign, and COMP-X. Nothing was found.
+# - USAGE DISPLAY has the sign at the end: -123.45 in a PIC S9(3)V99 is 12345- (the first link).
+#   No positive one was seen. That it has a + is concluded from the manual: the sign is a
+#   separate one, and these are + and - (the SIGN clause, HRLHLHPDF40M). An answer in the
+#   forum says so too: "when displayed, the + or - will be trailing", with S9(3) shown as 123-
+#   (https://community.microfocus.com/cobol/visualcobol/f/forumid-18/6887/how-wide-in-bytes-is-pic-s9-12----12-or-13-bytes;
+#   the + there is a space as well).
+# - Items with SIGN IS SEPARATE are not converted, so they are shown as they are.
+# Programs which show one of these are refused, as nothing was found: COMP-3 with a sign, USAGE
+# DISPLAY with SIGN LEADING which is not separate, and COMP-X.
 display-numbers = "micro-focus"
 # So there is no other value for these.
 display-comp-5 = "as-described"

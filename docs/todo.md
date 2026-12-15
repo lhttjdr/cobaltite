@@ -197,8 +197,8 @@ header of its section. `THEN` for `THAN` is accepted, too: message COBCH0676 of 
 
 **Micro Focus comes first.** 7 of the rules for executing programs are not known for Micro Focus, and one
 only in part, see [MF-run](../crates/cobaltite-rules/rules/MF-run.toml). The most important is how `DISPLAY` shows
-numbers with a sign of USAGE `DISPLAY` and `COMP-3`. Of the former, negative ones have a `-` at the end, but of positive ones
-the vendor's forum has examples with a `+` there and without. Nothing was found for `COMP-3` and `COMP-X`. For these the manuals are not clear either, and programs are refused:
+`COMP-3` with a sign, and `COMP-X`: nothing was found. That positive numbers of USAGE `DISPLAY` have a `+` at the end
+is only concluded. For these the manuals are not clear either, and programs are refused:
 computing with `COMP-1` and `COMP-2`, exponents which are not integers, and functions such as `SQRT`.
 Two rules need a value which there is not yet: `reports` and `files.same-area`.
 What is missing for screens is [listed here](compatibility.md#the-screen-of-micro-focus). The terminal was not tried by hand.
