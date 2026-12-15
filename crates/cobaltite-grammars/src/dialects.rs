@@ -68,17 +68,21 @@ pub struct WordDirectives {
     pub dosvs: bool,
     /// The level, 1 to 4.
     pub vsc2: Option<u8>,
+    /// The level of MF or MFLEVEL, whose words are reserved in place of those of the version
+    /// of the dialect. The table tells for each word of Micro Focus the level which reserves it,
+    /// and the levels add up (HRLHLHARES01U005).
+    pub mf_level: Option<u8>,
 }
 
 impl WordDirectives {
-    const NONE: WordDirectives = WordDirectives { no_mf: false, no_ans85: false, osvs: false, dosvs: false, vsc2: None };
+    const NONE: WordDirectives = WordDirectives { no_mf: false, no_ans85: false, osvs: false, dosvs: false, vsc2: None, mf_level: None };
 
     /// What `$SET` with this text after `SET` does. OSVS sets NODOSVS and DOSVS
     /// sets NOOSVS, as `DIALECT"OSVS"` and `DIALECT"DOSVS"` show; VSC2 without a level is
     /// `VSC2"4"`. VSC2"3", VSC2"4", COBOL370, ENTCOBOL, MVS, OS390 and SAA"2" set ANS85
     /// (HRCDRHCDIR18, 76). DIALECT sets them as its pages list (HRCDRHCDIRB0, B7, BA, BB, BC,
-    /// and GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS). Not known are a level after
-    /// MF, and the words of the other dialects of DIALECT.
+    /// and GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS). Not known are the words of
+    /// the levels of MF after 22, and of the other dialects of DIALECT.
     fn set(mut self, text: &str) -> WordDirectives {
         let parts = set_parts(text);
         for (i, part) in parts.iter().enumerate() {
@@ -94,7 +98,12 @@ impl WordDirectives {
                 _ => None,
             };
             match (name.as_str(), text) {
-                ("MF" | "MFLEVEL", _) => self.no_mf = false,
+                ("MF" | "MFLEVEL", Some(level)) => {
+                    self.no_mf = false;
+                    // Levels of which the words are known; another changes nothing.
+                    self.mf_level = level.parse().ok().filter(|l| (1..=22).contains(l)).or(self.mf_level);
+                }
+                ("MF" | "MFLEVEL", None) => self.no_mf = false,
                 ("NOMF" | "NOMFLEVEL", _) => self.no_mf = true,
                 ("ANS85", _) | ("COBOL370" | "ENTCOBOL" | "MVS" | "OS390", _) | ("SAA", Some("2")) => self.no_ans85 = false,
                 ("NOANS85", _) => self.no_ans85 = true,
@@ -151,7 +160,7 @@ impl WordDirectives {
 
     /// Whether some words of Micro Focus are no longer reserved.
     fn drops_words(&self) -> bool {
-        self.no_mf || self.no_ans85
+        self.no_mf || self.no_ans85 || self.mf_level.is_some()
     }
 }
 
@@ -467,7 +476,8 @@ impl Dialect {
         };
         // After a word is the version it came with, if not with the first, and then
         // the one which no longer reserves it, if any.
-        let own = self.version.and_then(|v| self.age(v));
+        let level = self.word_directives.mf_level.filter(|_| self.name == "MF").map(|l| l.to_string());
+        let own = level.as_deref().or(self.version).and_then(|v| self.age(v));
         Some(words.lines().any(|line| {
             let mut parts = line.split(' ');
             parts.next().is_some_and(|w| w.eq_ignore_ascii_case(word))
@@ -533,7 +543,8 @@ impl Dialect {
             self.frees(&text).then_some((word, say))
         });
         // Syntax which needs a word is only there where it is reserved (HRLHLHNOTN), so
-        // Micro Focus with NOMF or NOANS85 lacks what needs the words which these drop.
+        // Micro Focus with NOMF, NOANS85 or a lower level of MF lacks what needs the words which
+        // these drop.
         let drops = self.name == "MF" && this.word_directives.drops_words();
         let dropped = tree.filter(|_| drops).map(|t| keywords(t, NOT_KEYWORDS)).unwrap_or_default().into_iter().filter_map(|t| {
             let word = all_words.starting_with(&t);
@@ -880,6 +891,9 @@ impl std::fmt::Display for WordDirectives {
         }
         if let Some(l) = self.vsc2 {
             set.push(format!("VSC2\"{l}\""));
+        }
+        if let Some(l) = self.mf_level {
+            set.push(format!("MF\"{l}\""));
         }
         match set.split_last() {
             Some((last, [])) => write!(f, "{last}"),

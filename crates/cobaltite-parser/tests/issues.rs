@@ -792,6 +792,27 @@ fn micro_focus() {
     assert!(r.to_xml(false).contains("<classObjectDefinition>"));
 }
 
+/// A concatenation expression of managed COBOL (GUID-CF8F85BD and GUID-03C3FE69 of Visual COBOL 8.0).
+#[test]
+fn concatenation_of_micro_focus() {
+    let count = |statements: &str| {
+        let r = free(&code(statements));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{statements}");
+        let x = r.to_xml(false);
+        // A statement which is not understood is only words.
+        assert!(!x.contains("<verb>"), "{statements}\n{x}");
+        x.matches("<concatenation>").count()
+    };
+    assert_eq!(count("DISPLAY C(I) & \": \""), 1);
+    assert_eq!(count("DISPLAY \"A\" & B(1) & C OF D \"E\" F & G(1)"), 2);
+    assert_eq!(count("SET A TO A(1:5) & \"-\" & A(7:)"), 1);
+    assert_eq!(count("SET A TO \"Micro Focus \" & TYPE COBOLString::Split(B, 13, 7) & \"ly\""), 1);
+    assert_eq!(count("DECLARE S AS STRING = A::B & \"!\""), 1);
+    // Literals, of which all but the first can be constants, stay literals; a name first is not one.
+    assert_eq!(count("DISPLAY \"A\" & \"B\" \"D\" & K"), 0);
+    assert_eq!(count("DISPLAY K & \"C\""), 1);
+}
+
 /// It can be on several lines, with comments between them and numbers around them.
 #[test]
 fn exec_sql_include_on_several_lines() {

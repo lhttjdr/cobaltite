@@ -273,14 +273,23 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 Seen in programs, and not parsed yet:
 
-- `&` with a managed expression: `DISPLAY COL(I) & ": "`.
-- `PERFORM` of a section with arguments, as in `PERFORM S(I)`.
-- The special registers `LIN` and `COL` of the directive `MS` can be parsed, but are reported as not defined.
 - `DISPLAY (1, 1) SPACES WITH BACK 1 FORE 7` is accepted as colours, by one program. A search of the web
   did not find the short names either, nor does the manual of Visual COBOL 8.0: its ACCEPT and DISPLAY of the
   directive MS have only `BACKGROUND-COLOR` and `FOREGROUND-COLOR` (HRLHLHDMSO01U909, U910). `BCOLOR` and `FCOLOR`
   are no syntax: they are words in the value of the item of a CONTROL clause, read when the program runs
   (HRLHLHPDF509), as `BCOLOR=3` or `BCOLOR IS BLUE`.
+- `BACK` and `FORE` are in no manual we have: U908 to U911 are the same in all versions of Visual COBOL and
+  Enterprise Developer from 3.0 to 11.0, and the old English manuals leave the syntax of MS to a book which is
+  not here ("Language Reference – Additional Topics", lrasyn of Net Express 3.0). So no dialect has them.
+
+Parsed, but not executed, and partly not checked:
+
+- Parameterized sections of Visual COBOL 9.0 (GUID-5F718DAC, format 4 of PERFORM in GUID-FF194F09):
+  their parameters are known in the section, but not their types, and the arguments are not checked
+  against them (GUID-7241BE36). A section with `RETURNING` used as a function, `DISPLAY ADDVARS(I1, I2)`, is
+  taken for an item with subscripts and reported as not defined. Locals of `DECLARE` are reported as not
+  defined as well, also outside such sections.
+- Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`).
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
 `USAGE BINARY (n)` and the like, with the number of bytes, whose storage is laid out (rule
@@ -319,19 +328,26 @@ no longer reserved is reported. Left out:
   `OSVS`. This needs a mark for each box of the manual on the syntax which needs no new word: such as
   `%only(MF OSVS)` for `= TO` and a new term for the syntax of the standard of 1985, over all the grammar.
   The same for `DOSVS` and `VSC2`. FLAG itself is not read from `$SET`.
-- A level after `MF` (`MF"12"`) does not change the words; `DIALECT` with dialects other than `MF`, `ANS85`,
+- The words of the levels 23 and 24 of `MF` are not known, so these levels change nothing.
+- `DIALECT` with dialects other than `MF`, `ANS85`,
   `OSVS`, `DOSVS` and `VSC21` to `VSC24` changes nothing, as the words of their columns (`ENT`, `C370`, `MVS`,
   `OS390`, `I2`, `BS`) are not kept; neither are those of `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `XOPEN` and
   `ISO2002`.
 - Keywords in `EXEC ... END-EXEC` are not checked: what the preprocessors of SQL and CICS need is not told.
 - A mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`, is not reported if it is a reserved word:
-  whether it is a name there is not known.
+  whether it is a name there is not known. The manuals do not agree: a mnemonic name is a user-defined word, a
+  function name such as `PRINTER` can be used in its place (lhpdf205 of Server Express 5.0, lrpdf2 of Object
+  COBOL 4.1), and reserved words are apart from function names (lrclan of Object COBOL 4.1), but the table of
+  reserved words has `PRINTER` (MF3), `CONSOLE` (MF1) and, with `OSVS`, `SYSOUT` (HRLHLHARES01U005).
 - Only `$SET` in the source counts, from wherever it is; directives given to the compiler otherwise are not
-  known to strict mode.
+  known to strict mode. The manual tells where they come from, in this order: `cobol.dir`, `COBOPT`, the
+  `DIALECT` of the project, its other settings or the command line, then `$SET`, and files of directives which
+  `DIRECTIVES` or `USE` name are read where these are (GUID-BC811861 of Visual COBOL 8.0, HHBUCHCOMP09, 0A).
 - `FILE-LIMIT`, `TRACK-AREA`, `TRACK-LIMIT`, `ACTUAL KEY` and `TOTALING` are reserved by `OSVS`, but the manual
-  of Micro Focus has no syntax with them, so they are still `%except(MF)` or `%only(GC)`.
+  of Micro Focus has no syntax with them, so they are still `%except(MF)` or `%only(GC)`. None of the manuals here has such
+  syntax; prlimi of Object COBOL 4.1 says that `NOMINAL KEY` is not supported.
 - NOTE in free format only comments up to the period, also as the first sentence of a paragraph, as there is
-  no area A. Its text is split into tokens first, so an apostrophe in it, as in `NOTE DON'T`, starts a literal.
+  no area A. The manuals do not tell of free format here (HRLHLHPDFA05, lrpdfa of Object COBOL 4.1). Its text is split into tokens first, so an apostrophe in it, as in `NOTE DON'T`, starts a literal.
   To fix it, the text would have to be read before it is split into tokens, which only the parser can do, as
   it depends on `$SET OSVS` and on where NOTE is.
 
@@ -381,6 +397,11 @@ in `crates/cobaltite-interp/tests/micro_focus.rs`):
 - `GOBACK GIVING` of an item smaller than the system area is refused: 804 says the value can be smaller than
   the area, but no page tells what the rest of the area then has, which `RETURN-CODE` of the caller would get.
   The compiled programs were only tested with addresses of 4 bytes (test `system_area_of_addresses` has 8).
+  The page of RTNCODE-SIZE (HRCDRHCDIR5S) says that when the caller's `RETURN-CODE` is the larger one, the bytes
+  beyond the value are undefined; 907 and 908 want the item to have just the size of the area.
+- No page tells more of the item after `CALL ... GIVING` than its size, type and usage (804, lrpdf8 of Net
+  Express 3.0); `DIALECT"RM"` allows any type there (GUID-FFB75D4D), but what the default does not allow is
+  not told.
 - The type and usage of the item after `CALL ... GIVING` are checked by usage only for numbers (not their
   sign or digits), as 804 names only "type and usage". `COMP-5` and `COMP-X` are told apart by the order of
   their bytes, so not on a machine with the highest byte first.
@@ -388,6 +409,10 @@ in `crates/cobaltite-interp/tests/micro_focus.rs`):
 Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initialize_of_micro_focus` in `crates/cobaltite-interp/tests/micro_focus.rs`):
 
 - No page tells the size of `FUNCTION-POINTER`, so the rules of MF do not have it, and such items are refused.
+  It is only in the table of reserved words (MF12) and the lists of JSON and XML GENERATE, in all versions
+  here; an example of JSON GENERATE redefines a `PIC S9(9) COMP-5` with one (GUID-7D25F3CC), which is no rule.
+- `FASTINIT` with `OCCURS DEPENDING ON`: 90B does not tell, and the page of the directive FASTINIT
+  (GUID-4ADDAE29) is not here, though `toc.tsv` lists it.
 - Object references are not executed for Micro Focus, so `INITIALIZE` of them (made `NULL` from the level MF15
   on, as pointers are, or copied by `FASTINIT`) and `REPLACING OBJECT-REFERENCE` are refused. They need classes
   of Micro Focus first.
