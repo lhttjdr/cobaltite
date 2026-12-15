@@ -55,14 +55,29 @@ final class KeyedFile extends CobolFile {
         }
     }
 
+    /**
+     * The records of a file. GnuCOBOL writes each change to a relative file at once, so all descriptions
+     * which have it open share them. Those of an indexed file are not: each has it as it was when opened.
+     */
+    private static final class Content {
+        final TreeMap<String, String> records = new TreeMap<>();
+        final Map<String, Integer> lengths = new HashMap<>();
+        /** For each key all of its values, with the first key of the record. */
+        final List<TreeMap<Entry, String>> orders = new ArrayList<>();
+        long entries;
+        /** How many records a relative file has room for, also where there is none. Only GnuCOBOL goes by that. */
+        long slots;
+    }
+
     private final boolean isRelative;
     private final List<Key> keys = new ArrayList<>();
     private boolean isVarying;
     /** What the length before a record counts of itself. */
     private int ownLength;
     private boolean isGnuCobol;
+    private Content kept = new Content();
     /** The length of each record in a relative file for GnuCOBOL, which also keeps what is after it in the area. */
-    private final Map<String, Integer> lengths = new HashMap<>();
+    private Map<String, Integer> lengths = kept.lengths;
     /** The program tells which record it wants, so it does not need to go through all of them in order. */
     private boolean isDirect;
     private long largestNumber = LARGEST_NUMBER;
@@ -72,12 +87,8 @@ final class KeyedFile extends CobolFile {
     private Path path;
     private boolean isChanged;
     /** By the first key, or by the number. */
-    private final TreeMap<String, String> records = new TreeMap<>();
-    /** For each key all of its values, with the first key of the record. */
-    private final List<TreeMap<Entry, String>> orders = new ArrayList<>();
-    private long entries;
-    /** How many records a relative file has room for, also where there is none. Only GnuCOBOL goes by that. */
-    private long slots;
+    private TreeMap<String, String> records = kept.records;
+    private List<TreeMap<Entry, String>> orders = kept.orders;
     /** The key which records are read by, and where to go on. Null if that is not known, as after the end. */
     private int readBy;
     private Entry position;
@@ -242,7 +253,8 @@ final class KeyedFile extends CobolFile {
         try {
             path = path();
             if (Files.isDirectory(path)) {
-                return "37";
+                // GnuCOBOL cannot open it as an indexed file at all.
+                return isGnuCobol && !isRelative ? "30" : "37";
             }
             if (newMode == Mode.OUTPUT) {
                 Files.write(path, new byte[0]);
@@ -257,16 +269,23 @@ final class KeyedFile extends CobolFile {
         } catch (IOException | InvalidPathException e) {
             return "30";
         }
-        records.clear();
-        lengths.clear();
-        orders.clear();
+        share(new Content());
         for (int i = 0; i < Math.max(1, keys.size()); i++) {
             orders.add(new TreeMap<>());
         }
-        entries = 0;
-        slots = isRelative ? (content.length() + 7 + size) / (8 + size) : 0;
+        kept.slots = isRelative ? (content.length() + 7 + size) / (8 + size) : 0;
         if (!(isRelative ? takeNumbered(content) : takeRecords(content))) {
             return "39";
+        }
+        KeyedFile other = sharer();
+        if (other != null) {
+            if (newMode == Mode.OUTPUT) {
+                other.kept.records.clear();
+                other.kept.lengths.clear();
+                other.kept.orders.forEach(TreeMap::clear);
+                other.kept.slots = 0;
+            }
+            share(other.kept);
         }
         isChanged = false;
         readBy = 0;
@@ -275,6 +294,31 @@ final class KeyedFile extends CobolFile {
         lastRead = null;
         lastWritten = newMode == Mode.EXTEND && !isGnuCobol && !records.isEmpty() ? records.lastKey() : null;
         return "00";
+    }
+
+    private void share(Content shared) {
+        kept = shared;
+        records = shared.records;
+        lengths = shared.lengths;
+        orders = shared.orders;
+    }
+
+    /** Another description which has the same relative file open. */
+    private KeyedFile sharer() {
+        for (CobolFile file : OPEN) {
+            if (file != this && file instanceof KeyedFile other && isRelative && other.isRelative && isSame(other.path)) {
+                return other;
+            }
+        }
+        return null;
+    }
+
+    private boolean isSame(Path other) {
+        try {
+            return Files.isSameFile(path, other);
+        } catch (IOException e) {
+            return path.toAbsolutePath().normalize().equals(other.toAbsolutePath().normalize());
+        }
     }
 
     /** False if this is not a relative file. */
@@ -349,18 +393,18 @@ final class KeyedFile extends CobolFile {
             records.put(first, record);
             orders.get(0).put(new Entry(first, 0), first);
             for (int i = 1; i <= others; i++) {
-                if (entries == count) {
+                if (kept.entries == count) {
                     return false;
                 }
-                long place = number(content, ORDERS.length() + 8 + (int) (((i - 1) * count + entries) * 8));
+                long place = number(content, ORDERS.length() + 8 + (int) (((i - 1) * count + kept.entries) * 8));
                 boolean isPlace = place >= 1 && place <= count;
                 if (!isPlace || orders.get(i).put(new Entry(keys.get(i).in(record), place), first) != null) {
                     return false;
                 }
             }
-            entries++;
+            kept.entries++;
         }
-        return !hasOrders || entries == count;
+        return !hasOrders || kept.entries == count;
     }
 
     @Override
@@ -397,7 +441,7 @@ final class KeyedFile extends CobolFile {
             out.append("\0".repeat(at + slot - out.length()));
         }
         if (isGnuCobol) {
-            out.append("\0".repeat((int) slots * slot - out.length()));
+            out.append("\0".repeat((int) kept.slots * slot - out.length()));
         }
         return out.toString();
     }
@@ -557,14 +601,14 @@ final class KeyedFile extends CobolFile {
     /** Puts a record there. It keeps its place among those with the same value of a key. */
     private void add(String first, String record) {
         String old = records.put(first, record);
-        entries++;
+        kept.entries++;
         for (int i = 0; i < orders.size(); i++) {
             String value = valueOf(i, first, record);
             if (old != null && !valueOf(i, first, old).equals(value)) {
                 orders.get(i).remove(entry(i, valueOf(i, first, old), first));
             }
             if (entry(i, value, first) == null) {
-                orders.get(i).put(new Entry(value, entries), first);
+                orders.get(i).put(new Entry(value, kept.entries), first);
             }
         }
     }
@@ -712,7 +756,7 @@ final class KeyedFile extends CobolFile {
         lastRead = null;
         String first;
         if (isRelative) {
-            long last = isGnuCobol ? slots : records.isEmpty() ? 0 : Long.parseLong(records.lastKey());
+            long last = isGnuCobol ? kept.slots : records.isEmpty() ? 0 : Long.parseLong(records.lastKey());
             first = isDirect ? wanted : numberKey(last + 1);
             long next = Long.parseLong(first);
             if (next == 0 || next > (isGnuCobol ? LARGEST_NUMBER : largestNumber)) {
@@ -731,7 +775,7 @@ final class KeyedFile extends CobolFile {
         lengths.put(first, writtenLength);
         lastWritten = first;
         number = isRelative ? Long.parseLong(first) : 0;
-        slots = Math.max(slots, number);
+        kept.slots = Math.max(kept.slots, number);
         isChanged = true;
         return hasDuplicates(record) ? "02" : "00";
     }
@@ -792,7 +836,7 @@ final class KeyedFile extends CobolFile {
             return result;
         }
         long wantedNumber = Long.parseLong(wanted);
-        return wantedNumber == 0 ? "24" : wantedNumber <= slots ? "00" : "23";
+        return wantedNumber == 0 ? "24" : wantedNumber <= kept.slots ? "00" : "23";
     }
 
     /** Deletes the record which {@link #at} says, or the one which was read last if the program only goes through them. */
