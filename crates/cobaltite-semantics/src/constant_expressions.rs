@@ -11,6 +11,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::ConstantLogic;
 
 use crate::syntax::*;
+use crate::Program;
 
 /// A piece of the expression.
 #[derive(Debug)]
@@ -21,9 +22,15 @@ enum Piece {
     Word(String),
 }
 
-/// The value of the expression in the clause, if it has operators and all of
-/// it can be worked out. `constant` gives the value of an earlier constant.
-pub(crate) fn value(clause: &Rc<Tree>, logic: Option<ConstantLogic>, constant: &dyn Fn(&str) -> Option<String>) -> Option<i64> {
+/// The value of the expression in the clause, if it is not just a literal and
+/// all of it can be worked out. `constant` gives the value of an earlier
+/// constant, `length` the bytes of an item, once they are known.
+pub(crate) fn value(
+    clause: &Rc<Tree>,
+    logic: Option<ConstantLogic>,
+    constant: &dyn Fn(&str) -> Option<String>,
+    length: &dyn Fn(&str) -> Option<i64>,
+) -> Option<i64> {
     let mut pieces = Vec::new();
     for c in clause.children() {
         flatten(&c, &mut pieces);
@@ -33,18 +40,19 @@ pub(crate) fn value(clause: &Rc<Tree>, logic: Option<ConstantLogic>, constant: &
         pieces.remove(0);
     }
     let has_operator = pieces.iter().any(|p| matches!(p, Piece::Word(w) if is_operator(w)));
-    if !has_operator {
+    let is_literal = matches!(pieces.first(), Some(Piece::Operand { .. }));
+    if !has_operator && is_literal {
         return None;
     }
-    let mut e = Evaluation { pieces: &pieces, at: 0, logic: logic?, constant };
+    let mut e = Evaluation { pieces: &pieces, at: 0, logic, constant, length };
     let v = e.expression()?;
     (e.at == pieces.len()).then_some(v)
 }
 
 fn flatten(node: &Rc<Tree>, out: &mut Vec<Piece>) {
-    let operand = ["literal", "numericLiteral", "integer", "alphanumericLiteral", "identifier", "constant"];
+    let operand = ["literal", "numericLiteral", "integer", "alphanumericLiteral", "identifier", "constant", "dataName"];
     if let Some(name) = node.name().filter(|n| operand.contains(n)) {
-        let is_name = matches!(name, "identifier" | "constant") || first_below(node, "integerConstant").is_some();
+        let is_name = matches!(name, "identifier" | "constant" | "dataName") || first_below(node, "integerConstant").is_some();
         out.push(Piece::Operand { text: text_of(node), figurative: first_below(node, "figurativeConstant").is_some(), is_name });
     } else if node.is_token() {
         let text = text_of(node);
@@ -65,8 +73,10 @@ fn is_operator(word: &str) -> bool {
 struct Evaluation<'a> {
     pieces: &'a [Piece],
     at: usize,
-    logic: ConstantLogic,
+    /// Without it no operator is worked out.
+    logic: Option<ConstantLogic>,
     constant: &'a dyn Fn(&str) -> Option<String>,
+    length: &'a dyn Fn(&str) -> Option<i64>,
 }
 
 impl Evaluation<'_> {
@@ -94,7 +104,7 @@ impl Evaluation<'_> {
             let not = self.take("NOT");
             let mut right = self.operand()?;
             if not {
-                right = match self.logic {
+                right = match self.logic? {
                     ConstantLogic::Bits => !right,
                     ConstantLogic::Truth => return None,
                 };
@@ -105,7 +115,8 @@ impl Evaluation<'_> {
     }
 
     fn apply(&self, op: &str, a: i64, b: i64) -> Option<i64> {
-        let v = match (op, self.logic) {
+        let logic = self.logic?;
+        let v = match (op, logic) {
             ("+", _) => a.checked_add(b)?,
             ("-", _) => a.checked_sub(b)?,
             ("*", _) => a.checked_mul(b)?,
@@ -118,7 +129,7 @@ impl Evaluation<'_> {
             _ => return None,
         };
         // Micro Focus: a result below zero is not defined.
-        (self.logic == ConstantLogic::Truth || v >= 0).then_some(v)
+        (logic == ConstantLogic::Truth || v >= 0).then_some(v)
     }
 
     fn operand(&mut self) -> Option<i64> {
@@ -128,9 +139,13 @@ impl Evaluation<'_> {
         }
         if self.take("LENGTH") || self.take("SIZE") {
             self.take("OF");
-            let Some(Piece::Operand { text, figurative, is_name: false }) = self.pieces.get(self.at) else { return None };
+            let Some(Piece::Operand { text, figurative, is_name }) = self.pieces.get(self.at) else { return None };
             self.at += 1;
-            return if *figurative { Some(1) } else { length(text) };
+            return match (is_name, figurative) {
+                (true, _) => (self.length)(&text.to_uppercase()),
+                (false, true) => Some(1),
+                (false, false) => length(text),
+            };
         }
         let Some(Piece::Operand { text, is_name, .. }) = self.pieces.get(self.at) else { return None };
         self.at += 1;
@@ -162,4 +177,27 @@ fn length(text: &str) -> Option<i64> {
     let digits = number.bytes().filter(u8::is_ascii_digit).count();
     // Not one of floating point.
     (digits > 0 && number.bytes().all(|b| b.is_ascii_digit() || matches!(b, b'.' | b','))).then_some(digits as i64)
+}
+
+/// Once the items are laid out: the constants with LENGTH OF or SIZE OF an item,
+/// and those after them which use them. That of an item with OCCURS, or of one
+/// whose size varies, is not worked out.
+pub(crate) fn after_layout(p: &mut Program) {
+    let logic = p.settings.rules.constant_logic;
+    for i in 0..p.constants.len() {
+        let Some(clause) = p.constants[i].node.child_named("constantValueClause") else { continue };
+        if integer(&p.constants[i].value).is_some() {
+            continue;
+        }
+        let earlier = |n: &str| p.constants[..i].iter().rev().find(|c| c.name == n).map(|c| c.value.clone());
+        let length = |n: &str| {
+            let mut named = p.items.iter().filter(|item| item.name.as_deref() == Some(n));
+            let item = named.next().filter(|_| named.next().is_none())?;
+            let layout = item.layout.filter(|l| !l.moves && item.occurs.is_none())?;
+            i64::try_from(layout.size).ok()
+        };
+        if let Some(v) = value(&clause, logic, &earlier, &length) {
+            p.constants[i].value = v.to_string();
+        }
+    }
 }

@@ -574,6 +574,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     build::programs(tree, &mut model, &options.rules);
     for p in &mut model.programs {
         layout::compute(p, &p.settings.clone().rules);
+        constant_expressions::after_layout(p);
     }
     resolve::references(&mut model, options);
     for p in &mut model.programs {
