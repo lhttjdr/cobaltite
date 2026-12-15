@@ -86,7 +86,7 @@ fn fujitsu_and_hitachi() {
 #[test]
 fn words_with_numbers() {
     let uses = |data: &str| {
-        let r = parse(&program(data, "CONTINUE."), "IBM");
+        let r = parse(&program(data, "STOP RUN."), "IBM");
         r.dialect_uses.iter().map(|u| (u.mark.rule.to_string(), u.mark.dialects.len())).collect::<Vec<_>>()
     };
     // Not the name of a type.
@@ -848,7 +848,8 @@ fn micro_focus_without_its_own_words() {
     let statement = "EVALUATE TRUE WHEN A = 'X' CONTINUE WHEN OTHER DISPLAY A END-EVALUATE.";
     assert_eq!(with("", "", statement), [""; 0]);
     assert_eq!(with("$SET DIALECT\"VSC23\"\n", "", statement), [""; 0]);
-    assert_eq!(with("$SET DIALECT\"OSVS\"\n", "", statement), ["EVALUATE", "TRUE", "CONTINUE", "OTHER", "END-EVALUATE"]);
+    // DIALECT"OSVS" sets FLAG"OSVS" too, and OS/VS COBOL has no EVALUATE.
+    assert_eq!(with("$SET DIALECT\"OSVS\"\n", "", statement), ["EVALUATE", "EVALUATE", "TRUE", "CONTINUE", "OTHER", "END-EVALUATE"]);
     let r = parse(&program("", statement).replace("IDENTIFICATION", "$SET DIALECT\"VSC21\"\nIDENTIFICATION"), "MF");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
     assert!(texts.is_empty(), "{texts:?}");
@@ -938,4 +939,67 @@ fn reserved_words_as_special_names_and_screen_names() {
     }
     assert_eq!(with("CONSOLE IS CRT.", "SCREEN SECTION. 01 S. 05 NOTE LINE 1 COL 1 PIC X FROM 'A'."), ["NOTE"]);
     assert_eq!(with("CONSOLE IS CRT.", "WORKING-STORAGE SECTION. 01 NOTE PIC X."), ["NOTE"]);
+}
+
+/// FLAG with FLAGAS"S" or "E" makes what OS/VS COBOL, DOS/VS COBOL or VS COBOL II lacks an error, as
+/// the boxes of the Language Reference tell (HRLHLHNOTN of Enterprise Developer 11.0); DIALECT"OSVS"
+/// sets both (HRCDRHCDIRBA). Without FLAGAS, or with W or I, flags are no errors.
+#[test]
+fn flags_of_micro_focus() {
+    let with = |set: &str, statements: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC 9. 01 B PIC 9.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let if_end = "IF A = B MOVE A TO B END-IF.";
+    assert_eq!(with("", if_end), [""; 0]);
+    assert_eq!(with("$SET FLAG\"OSVS\"\n", if_end), [""; 0]);
+    assert_eq!(with("$SET FLAG\"OSVS\" FLAGAS\"W\"\n", if_end), [""; 0]);
+    assert_eq!(with("$SET FLAG\"OSVS\" FLAGAS\"S\"\n", if_end), ["END-IF"]);
+    assert_eq!(with("$SET FLAG\"DOSVS\" FLAGAS\"E\"\n", if_end), ["END-IF"]);
+    assert_eq!(with("$SET FLAG\"VSC2\" FLAGAS\"S\"\n", if_end), [""; 0]);
+    assert_eq!(with("$SET FLAG\"OSVS\" FLAGAS\"S\" NOFLAG\n", if_end), [""; 0]);
+    let evaluate = "EVALUATE A WHEN 1 CONTINUE END-EVALUATE.";
+    assert_eq!(with("$SET FLAG\"OSVS\" FLAGAS\"S\"\n", evaluate), ["EVALUATE"]);
+    assert_eq!(with("$SET FLAG\"VSC2\" FLAGAS\"S\"\n", evaluate), [""; 0]);
+    // VS COBOL II 1.0 has neither ALSO in EVALUATE nor NOT phrases (HRCDRHCDIR76).
+    let first = "$SET VSC2\"1\" FLAG\"VSC2\" FLAGAS\"S\"\n";
+    assert_eq!(with(first, "EVALUATE A ALSO B WHEN 1 ALSO 2 CONTINUE END-EVALUATE."), ["ALSO", "ALSO"]);
+    assert_eq!(with(first, "ADD 1 TO A NOT ON SIZE ERROR CONTINUE END-ADD."), ["NOT"]);
+    assert_eq!(with("$SET FLAG\"VSC2\" FLAGAS\"S\"\n", "ADD 1 TO A NOT ON SIZE ERROR CONTINUE END-ADD."), [""; 0]);
+    // Micro Focus alone has UNEQUAL, OS/VS COBOL alone ARE, and the standard of 1985 >=.
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    assert_eq!(with(vsc2, "IF A UNEQUAL B STOP RUN."), ["UNEQUAL"]);
+    assert_eq!(with(vsc2, "IF A ARE EQUAL TO B STOP RUN."), ["ARE"]);
+    assert_eq!(with(osvs, "IF A ARE EQUAL TO B STOP RUN."), [""; 0]);
+    assert_eq!(with(osvs, "IF A >= B STOP RUN."), [">"]);
+    assert_eq!(with(vsc2, "IF A NOT >= B STOP RUN."), ["NOT"]);
+    assert_eq!(with(vsc2, "IF A IS ZEROS STOP RUN."), ["ZEROS"]);
+    assert_eq!(with(osvs, "PERFORM WITH TEST AFTER UNTIL A = B ADD 1 TO A END-PERFORM."), ["WITH"]);
+    assert_eq!(with(vsc2, "PERFORM UNTIL EXIT ADD 1 TO A END-PERFORM."), ["EXIT"]);
+    assert_eq!(with(osvs, "ON 2 DISPLAY A."), [""; 0]);
+    assert_eq!(with(vsc2, "ON 2 DISPLAY A."), ["ON"]);
+    // BY CONTENT is VS COBOL II, BY VALUE and a literal BY REFERENCE Micro Focus.
+    assert_eq!(with(osvs, "CALL \"P\" USING BY CONTENT A."), ["BY"]);
+    assert_eq!(with(vsc2, "CALL \"P\" USING BY CONTENT A \"X\"."), [""; 0]);
+    assert_eq!(with(vsc2, "CALL \"P\" USING BY VALUE A."), ["BY"]);
+    assert_eq!(with(vsc2, "CALL \"P\" USING A \"X\"."), ["\"X\""]);
+    // What comes last without DELIMITED, CONVERTING and more phrases are of 1985.
+    assert_eq!(with(osvs, "STRING A B DELIMITED SIZE INTO B."), [""; 0]);
+    assert_eq!(with(osvs, "STRING A DELIMITED SIZE B INTO B."), ["B"]);
+    assert_eq!(with(osvs, "INSPECT A CONVERTING \"1\" TO \"2\"."), ["CONVERTING"]);
+    assert_eq!(with(osvs, "INSPECT A TALLYING B FOR ALL \"1\" ALL \"2\"."), ["ALL"]);
+    assert_eq!(with(vsc2, "INSPECT A TALLYING B FOR ALL \"1\" ALL \"2\"."), [""; 0]);
+    // Micro Focus alone: EXIT PERFORM, SET TO FALSE, COMMIT and partial expressions.
+    assert_eq!(with(vsc2, "EXIT PERFORM."), ["PERFORM"]);
+    assert_eq!(with(vsc2, "SET A TO FALSE."), ["FALSE"]);
+    assert_eq!(with(vsc2, "COMMIT."), ["COMMIT"]);
+    assert_eq!(with(vsc2, "EVALUATE A WHEN > 1 CONTINUE END-EVALUATE."), [">"]);
+    assert_eq!(with(vsc2, "EVALUATE A WHEN 1 CONTINUE END-EVALUATE."), [""; 0]);
+    let r = parse(&program("01 A PIC 9. 01 B PIC 9.", "IF A = B MOVE A TO B END-IF.").replace("IDENTIFICATION", "$SET DIALECT\"OSVS\"\nIDENTIFICATION"), "MF");
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert!(texts.iter().any(|t| t == "END-IF: Micro Focus with FLAG\"OSVS\" and FLAGAS\"S\" does not take this if statement, as OSVS does not have it."), "{texts:?}");
 }

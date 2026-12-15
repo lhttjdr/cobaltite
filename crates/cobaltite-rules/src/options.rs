@@ -79,6 +79,11 @@ pub struct Settings {
     /// MS of Micro Focus: the special registers LIN and COL are declared, each `PIC S9(4) COMP`
     /// (HRLHLHDMSO01U902 in Visual COBOL 8.0). Programs with it are not executed.
     pub ms: bool,
+    /// FLAG and FLAGAS of Micro Focus: the dialect of which it flags what it lacks, and how.
+    /// The grammars know what OSVS, DOSVS and VSC2 lack; with the others such flags as errors
+    /// are refused, as what fails to compile is not known.
+    pub flag: Option<String>,
+    pub flag_as: Option<char>,
 }
 
 /// The compilers whose options are known here.
@@ -119,6 +124,10 @@ enum Effect {
     FastInit(bool),
     /// MS or NOMS: what is declared. Refused when it is on.
     Ms(bool),
+    /// FLAG with its dialect, or NOFLAG.
+    Flag(Option<String>),
+    /// FLAGAS with its severity, or NOFLAGAS.
+    FlagAs(Option<char>),
     Currency(Option<char>),
     DbcsForN(bool),
 
@@ -184,6 +193,8 @@ impl Settings {
             initializes_pointers: true,
             fast_init,
             ms: false,
+            flag: None,
+            flag_as: None,
         }
     }
 
@@ -245,6 +256,18 @@ impl Settings {
         }
     }
 
+    /// Refuses flags which are errors for a dialect of which the grammars do not know what it lacks.
+    fn flags_known(&self, s: &Setting) -> Result<(), String> {
+        let as_errors = matches!(self.flag_as, Some('S' | 'E'));
+        match self.flag.as_deref().filter(|f| as_errors && !["OSVS", "DOSVS", "VSC2"].contains(f)) {
+            Some(flag) => {
+                let what = format!("the option {} with FLAG\"{flag}\" and FLAGAS\"{}\"", s.text, self.flag_as.unwrap_or_default());
+                Err(refused(&what, &format!("as what {flag} lacks is not known")))
+            }
+            None => Ok(()),
+        }
+    }
+
     fn take(&mut self, s: &Setting, effect: Effect, family: Family, place: Place) -> Result<(), String> {
         let before = self.clone();
         match effect {
@@ -265,6 +288,14 @@ impl Settings {
                 return Err(refused(&format!("the option {}", s.text), ""));
             }
             Effect::Ms(false) => self.ms = false,
+            Effect::Flag(flag) => {
+                self.flag = flag;
+                self.flags_known(s)?;
+            }
+            Effect::FlagAs(severity) => {
+                self.flag_as = severity;
+                self.flags_known(s)?;
+            }
             Effect::Currency(sign) => self.currency = sign,
             Effect::DbcsForN(is_dbcs) => self.n_is_dbcs = Some(is_dbcs),
 
@@ -601,14 +632,14 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER"];
+const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS"];
 
 /// What is for the listing, the messages, the object code, finding copybooks, or for errors which
 /// programs end with here in any case. From the alphabetical list of the directives of Visual COBOL
 /// 8.0 (HRCDRHCDIR0W). Here and below without the hyphens, as the lists there do not agree on them.
 const MF_WITHOUT_EFFECT: &[&str] = &[
     "ALIGN", "ANIM", "BELL", "BOUND", "BOUNDOPT", "BRIEF", "CHANGEMESSAGE", "CHECK", "CHECKNUM", "COBIDY", "COLLECTION", "CONFIRM", "COPYEXT",
-    "COPYLBR", "COPYLIST", "COPYLISTCOMMENT", "COPYPATH", "DATAMAP", "DATE", "ECHO", "ECHOALL", "ERRFORMAT", "ERRLIST", "ERRQ", "FLAG", "FLAGAS",
+    "COPYLBR", "COPYLIST", "COPYLISTCOMMENT", "COPYPATH", "DATAMAP", "DATE", "ECHO", "ECHOALL", "ERRFORMAT", "ERRLIST", "ERRQ",
     "FLAGEUC", "FLAGMIG", "FLAGQ", "FLAGSINEDIT", "FLAGSTD", "FOLDCOPYNAME", "FORM", "GNT", "HIDEMESSAGE", "IDYSRCPATH", "IMPLICITSCOPE",
     "INFORETURN", "INT", "LINECOUNT", "LINKCHECK", "LIST", "LISTPATH", "LISTWIDTH", "LITLINK", "LW", "MAXERROR", "MOVELENCHECK", "OBJ", "OPT",
     "PPLITLINK", "PREPLIST", "PRINT", "PROFILE", "QUERY", "RAWLIST", "RDFPATH", "RECURSECHECK", "REENTRANT", "REF", "REFNO", "REPOSITORY",
@@ -693,6 +724,10 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOFASTINIT", _) if is_plain => Effect::FastInit(false),
         ("MS", _) if is_plain => Effect::Ms(true),
         ("NOMS", _) if is_plain => Effect::Ms(false),
+        ("FLAG", Some(dialect)) => Effect::Flag(Some(dialect.to_ascii_uppercase())),
+        ("NOFLAG", _) if is_plain => Effect::Flag(None),
+        ("FLAGAS", Some(severity)) => Effect::FlagAs(severity.chars().next().map(|c| c.to_ascii_uppercase())),
+        ("NOFLAGAS", _) if is_plain => Effect::FlagAs(None),
         _ if counts_elsewhere(s) || MF_DEFAULTS.iter().any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }

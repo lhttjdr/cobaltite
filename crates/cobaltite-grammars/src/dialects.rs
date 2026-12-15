@@ -17,6 +17,15 @@
 //! The words which such syntax needs are only reserved with these directives, and
 //! syntax which needs a word is only there where it is reserved: the notation of the
 //! Language Reference of Visual COBOL 8.0 (HRLHLHNOTN) says so.
+//!
+//! `FLAGOSVS`, `FLAGDOSVS` and `FLAGVSC2` in a mark are Micro Focus with FLAG"OSVS", FLAG"DOSVS"
+//! or FLAG"VSC2" and FLAGAS"S" or "E", which makes what that dialect lacks an error; DIALECT"OSVS"
+//! and the like set both (HRCDRHCDIRBA, BB, BC). They take the syntax away, in `%only` too. Where
+//! they are comes from the boxes of the Language Reference of Enterprise Developer 11.0, whose
+//! icons tell the dialects which have what is boxed; what has no box is of the standard of 1974,
+//! which all have (HRLHLHNOTN). An icon OSVS stands for DOS/VS COBOL too, which is OS/VS COBOL
+//! but for the special register COM-REG (HRLHLHDDVS01), and ANS85 for VS COBOL II, as the
+//! notation says, with the limits of its first release (HRCDRHCDIR76) as `FLAGVSC2<2`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
@@ -77,10 +86,25 @@ pub struct WordDirectives {
     /// of the dialect. The table tells for each word of Micro Focus the level which reserves it,
     /// and the levels add up (HRLHLHARES01U005).
     pub mf_level: Option<u8>,
+    /// The dialect of FLAG, one of [`FLAG_DIALECTS`]: what it does not have is flagged (cyadir of
+    /// Object COBOL 4.1).
+    pub flag: Option<&'static str>,
+    /// The severity of FLAGAS: `S` and `E` make the flags errors.
+    pub flag_as: Option<char>,
 }
 
+/// The dialects which FLAG takes (cyadir of Object COBOL 4.1, and HRCDRHCDIRB6 for ISO2002).
+const FLAG_DIALECTS: &[&str] = &["MF", "ANS74", "ANS85", "SAA", "VSC2", "OSVS", "DOSVS", "COBOL370", "ISO2002"];
+
 impl WordDirectives {
-    const NONE: WordDirectives = WordDirectives { no_mf: false, no_ans85: false, osvs: false, dosvs: false, vsc2: None, mf_level: None };
+    const NONE: WordDirectives =
+        WordDirectives { no_mf: false, no_ans85: false, osvs: false, dosvs: false, vsc2: None, mf_level: None, flag: None, flag_as: None };
+
+    /// The dialect of FLAG, if its flags are errors: then the compiler does not take what that
+    /// dialect does not have.
+    pub fn flags_errors(&self) -> Option<&'static str> {
+        self.flag.filter(|_| matches!(self.flag_as, Some('S' | 'E')))
+    }
 
     /// What `$SET` with this text after `SET` does. OSVS sets NODOSVS and DOSVS
     /// sets NOOSVS, as `DIALECT"OSVS"` and `DIALECT"DOSVS"` show; VSC2 without a level is
@@ -119,15 +143,21 @@ impl WordDirectives {
                 ("VSC2", None) => self.vsc2 = Some(4),
                 ("VSC2", Some(level)) => self.vsc2 = level.parse().ok().filter(|l| (1..=4).contains(l)).or(self.vsc2),
                 ("NOVSC2", _) => self.vsc2 = None,
+                ("FLAG", Some(dialect)) => self.flag = FLAG_DIALECTS.iter().find(|d| d.eq_ignore_ascii_case(dialect)).copied(),
+                ("NOFLAG", _) => self.flag = None,
+                ("FLAGAS", Some(severity)) => self.flag_as = severity.chars().next().map(|c| c.to_ascii_uppercase()),
+                ("NOFLAGAS", _) => self.flag_as = None,
                 ("DIALECT", Some(dialect)) => {
                     let ibm = WordDirectives { no_mf: true, no_ans85: true, ..WordDirectives::NONE };
+                    let flag = |flag| WordDirectives { flag: Some(flag), flag_as: Some('S'), ..ibm };
                     self = match dialect {
-                        "MF" => WordDirectives::NONE,
+                        // Its page does not have FLAG (HRCDRHCDIRB7).
+                        "MF" => WordDirectives { flag: self.flag, flag_as: self.flag_as, ..WordDirectives::NONE },
                         "ANS85" => WordDirectives { no_mf: true, no_ans85: false, ..self },
-                        "OSVS" => WordDirectives { osvs: true, ..ibm },
-                        "DOSVS" => WordDirectives { dosvs: true, ..ibm },
-                        "VSC21" | "VSC22" => WordDirectives { vsc2: dialect[4..].parse().ok(), ..ibm },
-                        "VSC23" | "VSC24" => WordDirectives { vsc2: dialect[4..].parse().ok(), no_ans85: false, ..ibm },
+                        "OSVS" => WordDirectives { osvs: true, ..flag("OSVS") },
+                        "DOSVS" => WordDirectives { dosvs: true, ..flag("DOSVS") },
+                        "VSC21" | "VSC22" => WordDirectives { vsc2: dialect[4..].parse().ok(), ..flag("VSC2") },
+                        "VSC23" | "VSC24" => WordDirectives { vsc2: dialect[4..].parse().ok(), no_ans85: false, ..flag("VSC2") },
                         _ => self,
                     }
                 }
@@ -260,8 +290,9 @@ impl Dialect {
     pub fn allows(&self, mark: &DialectMark) -> bool {
         let terms: Vec<Term> = mark.dialects.iter().filter_map(|d| Term::new(d)).collect();
         let named = terms.iter().any(|t| t.directive.is_none() && t.covers(self));
-        let by_directive = terms.iter().any(|t| t.directive.is_some() && t.covers(self));
-        (named != mark.except) || by_directive
+        let by_directive = terms.iter().any(|t| t.directive.is_some() && !t.flag && t.covers(self));
+        let flagged = terms.iter().any(|t| t.flag && t.covers(self));
+        ((named != mark.except) || by_directive) && !flagged
     }
 
     /// Whether the dialect has the syntax, or would have it with some directive which
@@ -525,8 +556,10 @@ impl Dialect {
             _ => None,
         });
         let this = self.with_directives(directives);
+        // FLAG only tells what to object to; the compiler reads the same.
+        let this = Dialect { word_directives: WordDirectives { flag: None, ..this.word_directives }, ..this };
         let this = &this;
-        let is_one = |w: &String| grammars.has_word(w) && this.reserves(w) == Some(false);
+        let is_one =|w: &String| grammars.has_word(w) && this.reserves(w) == Some(false);
         let words: BTreeSet<Rc<str>> = declared(source).into_iter().filter(is_one).map(Rc::from).collect();
         let has_own = this.name == "GC" && (this.list.is_some() || this.words.is_some());
         let free = words.iter().filter(|w| has_own && this.frees(w)).cloned().collect();
@@ -599,10 +632,19 @@ impl Dialect {
         let (mark, word) = (&u.mark, word.text());
         let rule = words(&mark.rule);
         let terms: Vec<Term> = mark.dialects.iter().filter_map(|d| Term::new(d)).collect();
+        // Is it flagged?
+        if let Some(t) = terms.iter().find(|t| t.flag && t.covers(self)) {
+            let flag = t.directive.unwrap_or_default();
+            let severity = self.word_directives.flag_as.unwrap_or('S');
+            return format!("{word}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this {rule}, as {flag} does not have it.", self.title);
+        }
         // Would a directive give it?
-        if self.name == "MF" && terms.iter().any(|t| t.directive.is_some()) {
-            let with: Vec<String> = terms.iter().filter(|t| t.directive.is_some()).map(Term::directive_title).collect();
-            let set = if self.word_directives == WordDirectives::NONE { String::new() } else { format!(" with {}", self.word_directives) };
+        if self.name == "MF" && terms.iter().any(|t| t.directive.is_some() && !t.flag) {
+            let with: Vec<String> = terms.iter().filter(|t| t.directive.is_some() && !t.flag).map(Term::directive_title).collect();
+            let set = match self.word_directives.to_string() {
+                s if s.is_empty() => s,
+                s => format!(" with {s}"),
+            };
             return format!(
                 "{}: {}{} does not have this {}, only with the directive {}.",
                 word,
@@ -817,6 +859,9 @@ struct Term {
     range: Range,
     /// One of [`DIRECTIVES`].
     directive: Option<&'static str>,
+    /// `FLAG` before the directive: Micro Focus which flags as errors what the dialect of the
+    /// directive does not have, with FLAG and FLAGAS"S" or "E". Such a term takes the syntax away.
+    flag: bool,
 }
 
 /// The directives of Micro Focus in marks, with their levels.
@@ -834,8 +879,13 @@ impl Term {
     fn new(text: &str) -> Option<Term> {
         let at = text.find(['<', '>']).unwrap_or(text.len());
         let (name, range) = text.split_at(at);
+        let (name, flag) = match name.strip_prefix("FLAG") {
+            Some(n) => (n, true),
+            None => (name, false),
+        };
         let (dialect, versions, directive) = match DIRECTIVES.iter().find(|(n, _)| *n == name) {
             Some((n, levels)) => (Dialect::from_name("MF")?, *levels, Some(*n)),
+            None if flag => return None,
             None => {
                 let d = *DIALECTS.iter().find(|d| d.name == name)?;
                 (d, d.versions, None)
@@ -847,12 +897,16 @@ impl Term {
             None if range.is_empty() => Range::All,
             None => Range::Since(version(range.strip_prefix(">=")?)?),
         };
-        Some(Term { dialect, range, directive })
+        Some(Term { dialect, range, directive, flag })
     }
 
     fn covers(&self, d: &Dialect) -> bool {
         if let Some(directive) = self.directive {
+            let w = &d.word_directives;
             let level = match directive {
+                // What it flags depends on the level of VSC2 (cyadir of Object COBOL 4.1); without
+                // one it is that of VSC2 alone.
+                _ if self.flag => w.flags_errors().filter(|f| *f == directive).map(|f| if f == "VSC2" { w.vsc2.unwrap_or(4) } else { 0 }),
                 "OSVS" => d.word_directives.osvs.then_some(0),
                 "DOSVS" => d.word_directives.dosvs.then_some(0),
                 _ => d.word_directives.vsc2,
