@@ -301,12 +301,10 @@ What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
-   among the functions which are. Only other documents can tell.
-2. For IBM `FUNCTION FRACTION-PART(N / 3)` with `N` = 17 gives 0 in the interpreter and in Java:
-   the division keeps no decimal places, as its operands have none. That seems to follow the
-   intermediate results of the Programming Guide of 6.4 ("Fixed-point data and intermediate results"),
-   but was not checked against it. Found by `work-java4` in `crates/cobaltite-java/tests/programs.rs`.
+1. Intrinsic functions are executed in every dialect, also in those which do not have them, except for
+   IBM: there only those of the Language Reference of 6.4 (`OF_IBM` in `crates/cobaltite-ir/src/functions.rs`),
+   also for older versions, which have fewer. Without `--strict` the parser takes the functions of all
+   dialects, so the marks of the grammar do not help there.
 
 Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
 in `crates/cobaltite-interp/tests/micro_focus.rs`):
