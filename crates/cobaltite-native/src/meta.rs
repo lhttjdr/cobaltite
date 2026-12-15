@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -32,6 +32,8 @@ pub struct Meta {
     /// The modes of the declaratives of each description of a file which has some, as
     /// [`crate::INPUT`] and the like, or [`crate::ANY_MODE`]. The first has none.
     pub declaratives: Vec<Vec<u8>>,
+    /// The keys of each SORT, MERGE and SORT of a table.
+    pub sort_keys: Vec<Vec<cobaltite_runtime::sorting::SortKey>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -66,4 +68,8 @@ pub struct FileMeta {
     /// NOADV of IBM, for a file which is written with ADVANCING.
     pub has_control_byte: bool,
     pub has_linage: bool,
+    /// The program which has it, in [`Meta::programs`].
+    pub program: u32,
+    /// It is the work file of SORT and MERGE.
+    pub is_for_sort: bool,
 }

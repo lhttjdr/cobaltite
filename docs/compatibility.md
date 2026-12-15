@@ -893,11 +893,13 @@ position.
 | Sequential, line sequential, relative and indexed files: `OPEN`, `CLOSE`, `READ` (next, previous, by a key), `WRITE` with `ADVANCING`, `REWRITE`, `DELETE`, `START`, `UNLOCK` | ✔ also `LINAGE`, records whose length is in an item, and declaratives of the program of the file; not in `INITIAL` programs, not `EXTERNAL` files, nor a FILE STATUS, record area or key which is not at a fixed place |
 | Independent segments, which `ALTER` starts anew where the dialect says so | ✔ |
 | `--input`, `--debugging`, arguments | ✘ |
-| `SORT`, `MERGE`, reports, the communication module | ✘ |
+| `SORT` and `MERGE` with `USING`, `GIVING`, `INPUT PROCEDURE`, `OUTPUT PROCEDURE`, `RELEASE`, `RETURN`, `SORT-RETURN`; `SORT` of a table | ✔ |
+| Reports, the communication module | ✘ |
 | `EXEC SQL`, CICS, DL/I, XML, JSON, screens, pointers, object-oriented COBOL, `EXTERNAL` | ✘ |
 
-It has been tried only on Linux. Of the COBOL 85 test suite, 328 programs are compiled by the
-rules of each of `IBM` (of 392), `GC` and `ISO:1985` (of 403), each gives the report which `cobaltite run`
+It has been tried only on Linux. Of the COBOL 85 test suite, 369 programs are compiled by the
+rules of each of `IBM` (of 392), `GC` and `ISO:1985` (of 403), among them all of the NC, IF, SQ,
+RL, IX, SG, SM and ST modules; each gives the report which `cobaltite run`
 gives.
 
 ## What it was compared with

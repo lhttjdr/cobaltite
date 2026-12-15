@@ -21,6 +21,7 @@ use std::path::PathBuf;
 use cobaltite_runtime::connection::{self, Closing, Connection, Opened, Reading};
 use cobaltite_runtime::files::{self, Advance, Ending, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
+use cobaltite_runtime::sorting::{self, Lengths, Work};
 use cobaltite_runtime::output::Characters;
 use cobaltite_runtime::statements::{self, NotAccepted};
 use cobaltite_runtime::{
@@ -62,7 +63,7 @@ enum Outcome {
 }
 
 /// A file, as the interpreter's connector has it. There is no SORT.
-type Connector = Connection<std::convert::Infallible>;
+type Connector = Connection<Option<Work>>;
 
 /// What a run of compiled programs has.
 pub struct Ctx {
@@ -125,7 +126,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let out: Box<dyn Write> = if stdout.is_terminal() { Box::new(Characters::new(stdout)) } else { Box::new(BufWriter::new(stdout)) };
     let stderr = io::stderr();
     let errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
-    let files = meta.files.iter().map(|f| Connection::new(Opened::new(&f.shape))).collect();
+    let files = meta.files.iter().map(|f| Connection::new(if f.is_for_sort { Opened::Sort(None) } else { Opened::new(&f.shape) })).collect();
     let ctx = Ctx {
         meta,
         input: Box::new(io::stdin().lock()),
@@ -1257,6 +1258,221 @@ pub unsafe extern "C" fn cbl_return(p: *mut Performs, procedure: u32, next: u32)
         Some((_, _, then)) => then,
         None => next,
     }
+}
+
+// -- SORT and MERGE -------------------------------------------------------------
+
+impl Ctx {
+    fn rules_of(&self, file: u32) -> cobaltite_rules::RunRules {
+        self.meta.programs[self.meta.files[file as usize].program as usize].rules
+    }
+
+    fn lengths(&self, file: u32) -> Lengths {
+        let f = &self.meta.files[file as usize];
+        Lengths { smallest: f.shape.smallest, size: f.shape.largest, sorts_whole_area: self.rules_of(file).sorts_whole_area }
+    }
+
+    fn work(&mut self, file: u32) -> &mut Option<Work> {
+        match &mut self.files[file as usize].opened {
+            Opened::Sort(s) => s,
+            _ => unreachable!("is for SORT"),
+        }
+    }
+
+    /// SORT-RETURN, if the program has it.
+    fn set_sort_return(&mut self, item: &Item, code: i128) {
+        if item.ptr.is_null() {
+            return;
+        }
+        // SAFETY: the program gives the item with its length.
+        let target = unsafe { bytes_mut(item.ptr, item.len) };
+        let kind = self.kind(item.kind).clone();
+        if let Err(fault) = statements::put_number(&kind, target, Decimal::new(code, 0), false, false) {
+            self.fault(fault);
+        }
+    }
+
+    /// The program has put 16 in SORT-RETURN.
+    fn is_stopped(&mut self, file: u32, item: &Item) -> bool {
+        !item.ptr.is_null() && !self.rules_of(file).sorts_without_files && self.integer_of(item) == sorting::FAILED
+    }
+
+    fn not_stopped(&mut self, file: u32, item: &Item, when: &str) {
+        if self.is_stopped(file, item) {
+            self.fail(&sorting::stopped_text(when));
+        }
+    }
+
+    fn sort_failed(&mut self, text: Result<(), String>) {
+        if let Err(text) = text {
+            self.fail(&text);
+        }
+    }
+
+    fn add(&mut self, file: u32, record: Vec<u8>) {
+        let lengths = self.lengths(file);
+        let name = self.meta.files[file as usize].name.clone();
+        let added = sorting::add(self.work(file), record, &lengths, &name);
+        self.sort_failed(added);
+    }
+
+    /// For what SORT does with a file of USING or GIVING itself. There is no phrase for errors.
+    fn sort_file_done(&mut self, what: &str, file: u32, areas: &Areas, status: Status) {
+        if self.rules_of(file).sort_sets_status {
+            self.done(what, file, areas, status, false);
+        }
+        if status[0] != b'0' {
+            let text = sorting::failed_text(what, &self.meta.files[file as usize].name, status);
+            self.fail(&text);
+        }
+    }
+
+    /// Opens a file of USING or GIVING. `false` if it is left out.
+    fn sort_open(&mut self, file: u32, areas: &Areas, mode: OpenMode, sort_return: &Item) -> bool {
+        self.check_print(file, "SORT with", false);
+        let path = self.path(areas);
+        let c = &mut self.files[file as usize];
+        let status = if c.is_locked { *b"38" } else { c.opened.open(&path, mode) };
+        if status[0] != b'0' && self.rules_of(file).sorts_without_files {
+            self.set_sort_return(sort_return, sorting::FAILED);
+            return false;
+        }
+        self.sort_file_done("opening", file, areas, status);
+        true
+    }
+}
+
+/// SORT and MERGE of the work file `file` begin; `after` is the block after the statement.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_sort_begin(ctx: *mut Ctx, p: *mut Performs, file: u32, after: u32, sort_return: *const Item) {
+    let (ctx, sort_return) = (&mut *ctx, &*sort_return);
+    ctx.not_stopped(file, sort_return, "from before");
+    let work = Work::new(after as usize, (*p).0.len());
+    if ctx.work(file).replace(work).is_some() {
+        let text = sorting::sorted_again_text(&ctx.meta.files[file as usize].name);
+        ctx.fail(&text);
+    }
+    if ctx.rules_of(file).sorts_without_files {
+        ctx.set_sort_return(sort_return, 0);
+    }
+}
+
+/// USING: adds the records of the file `from`. `merges` is the index of the keys of MERGE, or -1.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_sort_using(ctx: *mut Ctx, file: u32, from: u32, areas: *const Areas, merges: i32, sort_return: *const Item) {
+    let (ctx, areas, sort_return) = (&mut *ctx, &*areas, &*sort_return);
+    let (lengths, to) = (ctx.lengths(from), ctx.lengths(file));
+    if !ctx.sort_open(from, areas, OpenMode::Input, sort_return) {
+        return;
+    }
+    let keys = usize::try_from(merges).ok().map(|i| ctx.meta.sort_keys[i].clone());
+    let name = ctx.meta.files[from as usize].name.clone();
+    let mut last: Option<Vec<u8>> = None;
+    loop {
+        let mut record = vec![b' '; lengths.size];
+        let (status, length, _) = ctx.files[from as usize].opened.read_next(&mut record);
+        if status == files::AT_END {
+            break;
+        }
+        ctx.sort_file_done("reading", from, areas, status);
+        match sorting::used(record, length, &lengths, &to, keys.as_deref(), &mut last, &name) {
+            Ok(record) => ctx.add(file, record),
+            Err(text) => ctx.fail(&text),
+        }
+    }
+    let status = ctx.files[from as usize].opened.close();
+    ctx.sort_file_done("closing", from, areas, status);
+}
+
+/// All records are there: puts them in the order of the keys `keys`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_sort_records(ctx: *mut Ctx, file: u32, keys: u32) {
+    let ctx = &mut *ctx;
+    let keys = ctx.meta.sort_keys[keys as usize].clone();
+    let Some(work) = ctx.work(file) else { unreachable!("SORT began") };
+    let sorted = work.sorted(&keys);
+    ctx.sort_failed(sorted);
+}
+
+/// GIVING: writes all records to the file `to`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_sort_giving(ctx: *mut Ctx, file: u32, to: u32, areas: *const Areas, sort_return: *const Item) {
+    let (ctx, areas, sort_return) = (&mut *ctx, &*areas, &*sort_return);
+    let lengths = ctx.lengths(to);
+    ctx.not_stopped(file, sort_return, "and GIVING");
+    if !ctx.sort_open(to, areas, OpenMode::Output, sort_return) {
+        return;
+    }
+    let records = ctx.work(file).as_mut().map(Work::take_records).unwrap_or_default();
+    let whole = ctx.rules_of(to).sorts_whole_area;
+    for (i, record) in records.iter().enumerate() {
+        let given = (!areas.length.ptr.is_null() && whole).then(|| ctx.integer_of(&areas.length));
+        let status = sorting::give(&mut ctx.files[to as usize].opened, record, i, &lengths, given);
+        ctx.sort_file_done("writing", to, areas, status);
+    }
+    if let Some(work) = ctx.work(file) {
+        work.put_back(records);
+    }
+    let status = ctx.files[to as usize].opened.close();
+    ctx.sort_file_done("closing", to, areas, status);
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn cbl_sort_end(ctx: *mut Ctx, file: u32, sort_return: *const Item) {
+    let (ctx, sort_return) = (&mut *ctx, &*sort_return);
+    *ctx.work(file) = None;
+    if !ctx.rules_of(file).sorts_without_files {
+        ctx.not_stopped(file, sort_return, "after the last RETURN");
+        ctx.set_sort_return(sort_return, 0);
+    }
+}
+
+/// SORT of a table at `ptr`, whose occurrences have `stride` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_sort_table(ctx: *mut Ctx, ptr: *mut u8, len: u64, stride: u64, keys: u32) {
+    let ctx = &mut *ctx;
+    let table = bytes_mut(ptr, len);
+    let mut all: Vec<Vec<u8>> = table.chunks(stride as usize).map(<[u8]>::to_vec).collect();
+    let sorted = sorting::in_order(&mut all, &ctx.meta.sort_keys[keys as usize]);
+    ctx.sort_failed(sorted);
+    table.copy_from_slice(&all.concat());
+}
+
+/// RELEASE of the bytes at `ptr`: the record, or the record area, as the rules say.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_release(ctx: *mut Ctx, file: u32, ptr: *const u8, len: u64) {
+    let ctx = &mut *ctx;
+    ctx.add(file, bytes(ptr, len).to_vec());
+}
+
+/// RETURN into the record area at `ptr`. Fails at the end.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_return_record(ctx: *mut Ctx, file: u32, ptr: *mut u8, len: u64) {
+    let ctx = &mut *ctx;
+    let again = ctx.rules_of(file).returns_after_end;
+    let name = ctx.meta.files[file as usize].name.clone();
+    let record = match sorting::next_record(ctx.work(file), again, &name) {
+        Ok(record) => record,
+        Err(text) => ctx.fail(&text),
+    };
+    ctx.outcome = if record.is_some() { Outcome::Succeeded } else { Outcome::Failed };
+    if let Some(mut record) = record {
+        record.resize(len as usize, b' ');
+        bytes_mut(ptr, len).copy_from_slice(&record);
+    }
+}
+
+/// After RELEASE and RETURN: if the program put 16 in SORT-RETURN, ends the SORT, leaves what is
+/// performed for it, and gives the block after it; or else -1.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_stop_sort(ctx: *mut Ctx, p: *mut Performs, file: u32, sort_return: *const Item) -> i32 {
+    let (ctx, sort_return) = (&mut *ctx, &*sort_return);
+    if !ctx.is_stopped(file, sort_return) {
+        return -1;
+    }
+    let Some(work) = ctx.work(file).take() else { unreachable!("RELEASE and RETURN need it") };
+    (*p).0.truncate(work.performs);
+    work.after as i32
 }
 
 // -- switches -----------------------------------------------------------------

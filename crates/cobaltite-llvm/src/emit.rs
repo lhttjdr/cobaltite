@@ -55,6 +55,15 @@ declare void @cbl_accept(ptr, i32, i32, ptr, i64, i32, i64)
 declare zeroext i1 @cbl_open(ptr, i32, ptr, i32, i1 zeroext)
 declare void @cbl_open_page(ptr, i32, ptr)
 declare void @cbl_page(ptr, i32, i32, i32, i32)
+declare void @cbl_sort_begin(ptr, ptr, i32, i32, ptr)
+declare void @cbl_sort_using(ptr, i32, i32, ptr, i32, ptr)
+declare void @cbl_sort_records(ptr, i32, i32)
+declare void @cbl_sort_giving(ptr, i32, i32, ptr, ptr)
+declare void @cbl_sort_end(ptr, i32, ptr)
+declare void @cbl_sort_table(ptr, ptr, i64, i64, i32)
+declare void @cbl_release(ptr, i32, ptr, i64)
+declare void @cbl_return_record(ptr, i32, ptr, i64)
+declare i32 @cbl_stop_sort(ptr, ptr, i32, ptr)
 declare void @cbl_close(ptr, i32, ptr, i32)
 declare void @cbl_read(ptr, i32, ptr, i32, i32, i1 zeroext)
 declare void @cbl_write_begin(ptr, i32, i32, i32, i1 zeroext)
@@ -320,6 +329,8 @@ impl<'a> Gen<'a> {
                         cuts_lengths: p.rules.cuts_lengths,
                         has_control_byte: f.has_control_byte && f.organization == cobaltite_runtime::files::Organization::Print,
                         has_linage: f.linage.is_some(),
+                        program: i as u32,
+                        is_for_sort: f.is_for_sort,
                     });
                 }
             }
@@ -343,7 +354,7 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 12] = [
+        let checks: [(bool, &str); 11] = [
             (!matches!(p.unit, Unit::Program), "object-oriented COBOL"),
             (p.is_recursive, "RECURSIVE programs"),
             (!p.externals.is_empty(), "EXTERNAL data"),
@@ -353,7 +364,6 @@ impl<'a> Gen<'a> {
             (!p.cursors.is_empty(), "EXEC SQL"),
             (!p.local.is_empty(), "LOCAL-STORAGE"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
-            (p.sort_return.is_some(), "SORT-RETURN"),
             (self.renewed[i] && !p.files.is_empty(), "files in INITIAL programs"),
             (!p.by_value.iter().all(Option::is_none) || p.returning.is_some(), "parameters BY VALUE and RETURNING"),
         ];
@@ -365,7 +375,6 @@ impl<'a> Gen<'a> {
         for f in &p.files {
             let checks = [
                 (f.external.is_some(), "EXTERNAL files"),
-                (f.is_for_sort, "SORT and MERGE"),
                 (f.declaratives.iter().any(|d| d.outer > 0), "declaratives of a program around the one of the file"),
                 (f.has_reports, "the report writer"),
                 (f.status.as_ref().is_some_and(|s| !is_fixed(s)), "a FILE STATUS which is not at a fixed place"),
@@ -1081,14 +1090,52 @@ impl<'a> Gen<'a> {
             Operation::Cancel { .. } => self.refuse("CANCEL"),
             Operation::Pause { .. } => self.refuse("STOP with a literal"),
             Operation::Switch { number, on } => self.line(format!("call void @cbl_set_switch(ptr %ctx, i32 {number}, i1 {on})")),
-            Operation::SortBegin { .. }
-            | Operation::SortUsing { .. }
-            | Operation::SortRecords { .. }
-            | Operation::SortGiving { .. }
-            | Operation::SortEnd { .. }
-            | Operation::SortTable { .. }
-            | Operation::Release { .. }
-            | Operation::Return { .. } => self.refuse("SORT and MERGE"),
+            Operation::SortBegin { file, after } => {
+                let Some(f) = self.file_index(*file) else { return };
+                let r = self.sort_return();
+                self.line(format!("call void @cbl_sort_begin(ptr %ctx, ptr %perf, i32 {f}, i32 {after}, ptr {r})"));
+            }
+            Operation::SortUsing { file, from, merges } => {
+                let Some(f) = self.file_index(*file) else { return };
+                let Some((from, areas)) = self.file_areas(*from) else { return };
+                let keys = merges.as_ref().map_or(-1, |k| self.sort_keys(k) as i64);
+                let r = self.sort_return();
+                self.line(format!("call void @cbl_sort_using(ptr %ctx, i32 {f}, i32 {from}, ptr {areas}, i32 {keys}, ptr {r})"));
+            }
+            Operation::SortRecords { file, keys } => {
+                let Some(f) = self.file_index(*file) else { return };
+                let keys = self.sort_keys(keys);
+                self.line(format!("call void @cbl_sort_records(ptr %ctx, i32 {f}, i32 {keys})"));
+            }
+            Operation::SortGiving { file, to } => {
+                let Some(f) = self.file_index(*file) else { return };
+                let Some((to, areas)) = self.file_areas(*to) else { return };
+                let r = self.sort_return();
+                self.line(format!("call void @cbl_sort_giving(ptr %ctx, i32 {f}, i32 {to}, ptr {areas}, ptr {r})"));
+            }
+            Operation::SortEnd { file } => {
+                let Some(f) = self.file_index(*file) else { return };
+                let r = self.sort_return();
+                self.line(format!("call void @cbl_sort_end(ptr %ctx, i32 {f}, ptr {r})"));
+            }
+            Operation::SortTable { table, stride, keys } => {
+                let a = self.place(table);
+                let keys = self.sort_keys(keys);
+                self.line(format!("call void @cbl_sort_table(ptr %ctx, ptr {}, i64 {}, i64 {stride}, i32 {keys})", a.ptr, a.len));
+            }
+            Operation::Release { file, record } => {
+                let Some(f) = self.file_index(*file) else { return };
+                let program = self.program;
+                let place = if self.programs[program].rules.sorts_whole_area { &self.programs[program].files[*file].record } else { record };
+                let a = self.place(place);
+                self.line(format!("call void @cbl_release(ptr %ctx, i32 {f}, ptr {}, i64 {})", a.ptr, a.len));
+            }
+            Operation::Return { file } => {
+                let Some(f) = self.file_index(*file) else { return };
+                let program = self.program;
+                let a = self.place(&self.programs[program].files[*file].record);
+                self.line(format!("call void @cbl_return_record(ptr %ctx, i32 {f}, ptr {}, i64 {})", a.ptr, a.len));
+            }
             Operation::Print { .. } | Operation::PrintPage { .. } => self.refuse("the report writer"),
             Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } | Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {
                 self.refuse("the communication module")
@@ -1426,6 +1473,42 @@ impl<'a> Gen<'a> {
         Some((index, areas))
     }
 
+    /// The index of a file in [`cobaltite_native::Meta::files`].
+    fn file_index(&mut self, file: FileId) -> Option<u32> {
+        let index = self.files.get(&(self.program, file)).copied();
+        if index.is_none() {
+            self.refuse("this file");
+        }
+        index
+    }
+
+    /// The keys of a SORT, in [`cobaltite_native::Meta::sort_keys`].
+    fn sort_keys(&mut self, keys: &[cobaltite_ir::SortKey]) -> u32 {
+        self.t.meta.sort_keys.push(keys.to_vec());
+        self.t.meta.sort_keys.len() as u32 - 1
+    }
+
+    /// SORT-RETURN as a [`cobaltite_native::Item`], with a null pointer if the program does not
+    /// have it.
+    fn sort_return(&mut self) -> String {
+        let programs = self.programs;
+        let (ptr, len, kind, name) = match &programs[self.program].sort_return {
+            Some(p) => {
+                let a = self.place(p);
+                (a.ptr, a.len, self.t.kind(&p.kind), self.text(&p.name))
+            }
+            None => ("null".to_string(), "0".to_string(), 0, 0),
+        };
+        let ty = "{ ptr, i64, i32, i32 }";
+        let item = self.alloca(ty);
+        for (i, (field_ty, v)) in [("ptr", ptr), ("i64", len), ("i32", kind.to_string()), ("i32", name.to_string())].into_iter().enumerate() {
+            let field = self.value();
+            self.line(format!("{field} = getelementptr {ty}, ptr {item}, i32 0, i32 {i}"));
+            self.line(format!("store {field_ty} {v}, ptr {field}"));
+        }
+        item
+    }
+
     /// What LINAGE has now, for the OPEN or WRITE which follows, in the order of the interpreter.
     fn page(&mut self, l: &cobaltite_ir::Linage) {
         let footing = match &l.footing {
@@ -1530,7 +1613,24 @@ impl<'a> Gen<'a> {
                     self.line(format!("br label %{first}"));
                 }
             }
-            End::StopSort { .. } => self.unsupported("SORT and MERGE"),
+            End::StopSort { file, next } => {
+                let Some(f) = self.file_index(*file) else { return self.line("unreachable") };
+                let r = self.sort_return();
+                let after = self.call("i32", "cbl_stop_sort", &format!("ptr %ctx, ptr %perf, i32 {f}, ptr {r}"));
+                // Where the SORTs of the file go on after them; ending one does not renew a segment.
+                let afters: BTreeSet<BlockId> = self.programs[program]
+                    .blocks
+                    .iter()
+                    .flat_map(|b| &b.operations)
+                    .filter_map(|(o, _)| match o {
+                        Operation::SortBegin { file: g, after } if g == file => Some(*after),
+                        _ => None,
+                    })
+                    .collect();
+                let cases: String = afters.iter().map(|a| format!(" i32 {a}, label %b{a}")).collect();
+                let next = self.to(*next);
+                self.line(format!("switch i32 {after}, label %{next} [{cases} ]"));
+            }
             End::XmlEvent(_) => self.unsupported("XML PARSE"),
             End::Cics { .. } => self.unsupported("EXEC CICS"),
             End::Dli { .. } => self.unsupported("EXEC DLI"),

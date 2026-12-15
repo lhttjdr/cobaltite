@@ -243,15 +243,7 @@ pub struct Keyed {
 pub use cobaltite_runtime::connection::Reading;
 
 /// A key of SORT: a part of the record, or of an occurrence.
-#[derive(Debug)]
-pub struct SortKey {
-    pub name: String,
-    pub place: Range<usize>,
-    pub kind: Rc<Kind>,
-    pub descends: bool,
-    /// The order of characters, as in [`Program::collation`].
-    pub collation: Option<Rc<Collation>>,
-}
+pub use cobaltite_runtime::sorting::SortKey;
 
 /// Operations which are executed one after the other.
 #[derive(Debug)]

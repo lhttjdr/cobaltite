@@ -259,20 +259,19 @@ compares random programs; it does not make any with files yet.
 ## Compile programs
 
 `cobaltite compile` makes native programs with LLVM, as [native.md](native.md) tells. It
-compiles 328 programs of the COBOL 85 test suite by the rules of each of `IBM`, `GC` and
+compiles 369 programs of the COBOL 85 test suite by the rules of each of `IBM`, `GC` and
 `ISO:1985`; the rest is refused. Next, in this order, as `messages.tsv` of
 `COBALTITE_NIST_COMPILE=1` ranks what keeps programs of the suite from being compiled:
 
-- `SORT` and `MERGE` (31 programs, and 10 of the ST module which need the one before them).
+- What `cobaltite run` gets from options: `--debugging` (8 programs), descriptions of the
+  input (8), the arguments of the command line.
+- `CALL` of a name in an item (7), `CANCEL` (3), `BY VALUE`, `RETURNING`, `RECURSIVE` and
+  `LOCAL-STORAGE`, `EXTERNAL` data, pointers.
 - Files: declaratives of a program around the one of the file (2), `EXTERNAL` files and data
   (2), files whose name, status, record or key is not at a fixed place, files in `INITIAL`
   programs.
-- What `cobaltite run` gets from options: `--debugging`, the arguments of the command line, and
-  descriptions of the input (`--input`).
 - `MODULE-CALLER-ID`, which needs to know the caller, and the `DISPLAY` of an argument which
   `ORD-MAX` and the like pick, for `GC`.
-- `CALL` of a name in an item (7), `CANCEL` (3), `BY VALUE`, `RETURNING`, `RECURSIVE` and
-  `LOCAL-STORAGE`, `EXTERNAL` data, pointers.
 - Screens, `EXEC SQL`, CICS, DL/I, XML and JSON, object-oriented COBOL, the communication
   module, reports (4).
 - Windows: the libraries which a program is linked with there are not tried yet.

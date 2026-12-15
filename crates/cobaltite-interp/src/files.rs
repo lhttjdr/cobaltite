@@ -9,7 +9,7 @@ use cobaltite_runtime::files::{self, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
 use cobaltite_runtime::Decimal;
 
-use crate::sorting::Sort;
+use cobaltite_runtime::sorting::Work as Sort;
 use crate::{Machine, Outcome, Problem, Result1};
 
 /// A file of a program which was called, or of several if it is EXTERNAL.
