@@ -393,7 +393,11 @@ impl CobolParser {
         }
 
         // Have we seen all program text ? This also passes the remaining
-        // tokens to the token tracker, if there is one.
+        // tokens to the token tracker, if there is one. Without the tracker
+        // it reads on only to the furthest place matched, where an error
+        // points; the parse may have gone well past the first program text
+        // which is left.
+        let final_position = parse.final_position().clone();
         let mut remaining: Vec<Data> = Vec::new();
         let mut saw_more_program_text = false;
         while let Some(d) = parse.source_mut().next() {
@@ -407,13 +411,13 @@ impl CobolParser {
             {
                 saw_more_program_text = true;
             }
+            let past_final = matches!(&d, Data::Token(t) if t.start().position_in_file >= final_position.position_in_file);
             remaining.push(d);
-            if saw_more_program_text && !self.keep_tokens {
+            if saw_more_program_text && past_final && !self.keep_tokens {
                 break;
             }
         }
 
-        let final_position = parse.final_position().clone();
         let final_rule_stack = parse.final_rule_stack();
         // Java only has a final frame once a rule matched a token.
         let has_final_frame = final_position.position_in_file > 0;
