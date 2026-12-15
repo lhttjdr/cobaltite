@@ -88,7 +88,7 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 
 Not finished, and may be missing from the version you have:
 
-- Executing programs: `EXEC DLI`, some of `EXEC CICS`, screens other than those of Micro Focus, national items except for IBM, pointers
+- Executing programs: `EXEC DLI`, some of `EXEC CICS`, screens other than those of Micro Focus and GnuCOBOL, national items except for IBM, pointers
   and some intrinsic functions are not supported yet. All of it is in
   [docs/compatibility.md](docs/compatibility.md#executing-programs).
 - Translating to Java has less than that, such as no `COMP-1` and `COMP-2`, and no reports.

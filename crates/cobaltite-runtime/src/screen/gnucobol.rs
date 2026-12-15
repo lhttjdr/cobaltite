@@ -125,6 +125,14 @@ pub fn function_status(key: Key) -> Option<u16> {
     }
 }
 
+/// Curses waits whether more comes after Esc, and takes it with the next key, which cobc rings
+/// for and leaves out: what is done depends on the time between them.
+const ESC: &str = "Esc in an ACCEPT for GnuCOBOL, as curses takes it together with the key after it";
+
+/// How cobc shows a space which was typed into a field of a screen after it is moved, was not
+/// measured.
+const MOVED_SPACES: &str = "Backspace, Delete and inserting in a field of a screen into which a space was typed";
+
 /// A field which is edited.
 #[derive(Clone, Debug)]
 pub struct Field {
@@ -143,11 +151,14 @@ pub struct Field {
     position: usize,
     /// A character was typed into the last column, and the next one rings.
     is_past: bool,
+    /// Where a space was typed in a screen: it is shown as a space, and other ones as `_`.
+    typed_spaces: Vec<bool>,
 }
 
 impl Field {
     pub fn new(at: usize, content: Vec<u8>, backdrop: Option<Vec<u8>>, shape: Shape, kind: Kind, look: Look, options: FieldOptions) -> Field {
-        Field { at, content, backdrop, shape, kind, look, options, position: 0, is_past: false }
+        let typed_spaces = vec![false; content.len()];
+        Field { at, content, backdrop, shape, kind, look, options, position: 0, is_past: false, typed_spaces }
     }
 
     pub fn width(&self) -> usize {
@@ -194,17 +205,13 @@ impl Field {
         Some(out)
     }
 
-    /// What an ACCEPT of a screen shows of it: spaces at both ends as `_`, and all of a
-    /// SECURE one as `*`.
+    /// What an ACCEPT of a screen shows of it: spaces as `_`, but those which were typed, and all
+    /// of a SECURE one as `*`.
     pub fn shown_in_screen(&self) -> Vec<u8> {
         if self.options.is_secure {
             return vec![b'*'; self.width()];
         }
-        let (first, end) = (self.first_filled().unwrap_or(self.width()), self.after_filled().unwrap_or(0));
-        let mut out = self.content.clone();
-        out[..first].fill(b'_');
-        out[end.max(first)..].fill(b'_');
-        out
+        self.content.iter().zip(&self.typed_spaces).map(|(&b, &typed)| if b == b' ' && !typed { b'_' } else { b }).collect()
     }
 
     fn advance(&mut self) {
@@ -241,6 +248,9 @@ impl Field {
             Shape::Digits { .. } | Shape::Edited { .. } => return Reaction::Rings,
         }
         let last = self.last();
+        if in_screen && inserts && (b == b' ' || self.typed_spaces.contains(&true)) {
+            return unsupported(MOVED_SPACES);
+        }
         if inserts {
             if self.shape != Shape::Text {
                 return unsupported("inserting into a number on the screen, as cobc then loses digits");
@@ -255,9 +265,11 @@ impl Field {
         }
         if self.is_past {
             self.content[last] = b;
+            self.typed_spaces[last] = in_screen && b == b' ';
             return Reaction::Rings;
         }
         self.content[self.position] = b;
+        self.typed_spaces[self.position] = in_screen && b == b' ';
         self.advance();
         Reaction::Done
     }
@@ -271,6 +283,9 @@ impl Field {
     }
 
     fn backspace(&mut self, in_screen: bool) -> Reaction {
+        if self.typed_spaces.contains(&true) {
+            return unsupported(MOVED_SPACES);
+        }
         let fill = match self.removes(in_screen) {
             Ok(fill) => fill,
             Err(r) => return r,
@@ -286,6 +301,9 @@ impl Field {
     }
 
     fn delete(&mut self, in_screen: bool) -> Reaction {
+        if self.typed_spaces.contains(&true) {
+            return unsupported(MOVED_SPACES);
+        }
         let fill = match (self.removes(in_screen), self.shape) {
             (Ok(fill), _) => fill,
             // As text.
@@ -422,7 +440,8 @@ pub fn key_alone(field: &mut Field, key: Key, inserts: &mut bool) -> Reaction {
         Key::Tab => Reaction::Ended(TAB),
         Key::BackTab => Reaction::Ended(BACK_TAB),
         // As long as COB_SCREEN_EXCEPTIONS and COB_SCREEN_ESC are not set.
-        Key::Up | Key::Down | Key::Function(0 | 53 | 54) => Reaction::Rings,
+        Key::Up | Key::Down | Key::Function(53 | 54) => Reaction::Rings,
+        Key::Function(0) => unsupported(ESC),
         Key::Function(_) => match function_status(key) {
             Some(status) => Reaction::Ended(status),
             None => unsupported("this key in an ACCEPT for GnuCOBOL, as it was not measured"),
@@ -526,7 +545,8 @@ impl Form {
             }
             Key::Enter if self.fields.iter().all(Field::is_complete) => Reaction::Ended(ENTER),
             Key::Enter => Reaction::Rings,
-            Key::Function(0 | 53 | 54) => Reaction::Rings,
+            Key::Function(53 | 54) => Reaction::Rings,
+            Key::Function(0) => unsupported(ESC),
             Key::Function(_) => match function_status(key) {
                 Some(status) => Reaction::Ended(status),
                 None => unsupported("this key in an ACCEPT for GnuCOBOL, as it was not measured"),

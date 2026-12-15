@@ -44,6 +44,7 @@ impl Lowerer<'_> {
             },
             "foregroundPhrase" | "foregroundColorClause" => o.colours.foreground = Some(self.colour_for_gnucobol(n)?),
             "backgroundPhrase" | "backgroundColorClause" => o.colours.background = Some(self.colour_for_gnucobol(n)?),
+            "erasePhrase" if usage == Usage::Accept => return refused("in ACCEPT, which cobc does not take"),
             "erasePhrase" | "eraseClause" => {
                 o.erase = Some(match text.split_whitespace().last() {
                     Some("EOL" | "LINE") if text != "ERASE" => Erase::Line,

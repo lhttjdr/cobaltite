@@ -291,6 +291,8 @@ impl Machine<'_> {
         };
         let place = &input.place;
         let (shape, width) = Self::shape_of(place, form.comma_is_point);
+        // A part of the item, by reference modification.
+        let width = if let Shape::Digits { .. } = shape { width } else { self.range(place)?.len() };
         let width = input.options.size.unwrap_or(width);
         if start % screen.columns() + width > screen.columns() {
             return refused(&format!("ACCEPT of {}, which does not end on the line where it starts, as cobc then shows it elsewhere", place.name));

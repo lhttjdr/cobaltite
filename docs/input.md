@@ -63,8 +63,8 @@ Files which the program writes are written. `DISPLAY` is not changed by the desc
 
 ## Keys
 
-`keys` has what is typed for each `ACCEPT` on the screen, which only `--dialect MF`
-[has](compatibility.md#the-screen-of-micro-focus):
+`keys` has what is typed for each `ACCEPT` on the screen, which `--dialect MF`
+[has](compatibility.md#the-screen-of-micro-focus), and `--dialect GC` [too](compatibility.md#the-screen-of-gnucobol):
 
 ```toml
 keys = ["4711{Tab}Smith{Enter}", "{F3}"]

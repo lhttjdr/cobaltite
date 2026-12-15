@@ -522,6 +522,59 @@ And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `CONTROL`; `OCCURS` 
 `SECURE` with `USING` or `FROM`; a number with a sign, unless it is `SEPARATE`; options after a screen item in a
 statement; screens of the program around a nested one.
 
+### The screen of GnuCOBOL
+
+With `--dialect GC`, `ACCEPT` and `DISPLAY` for the screen and the `SCREEN SECTION` are executed as cobc 3.2 does it with
+curses and its default configuration. Nothing of this is from a manual: 360 small programs were compiled with cobc and executed
+in a terminal of 25 lines and 80 columns, with keys typed into it. [tools/screens](../tools/screens/README.md) has them, the
+driver and what was seen: what is on the screen and in which colours, the cursor and the bells after each group of keys,
+and then the items, the `CRT STATUS` and the `CURSOR`. A test without a terminal executes the same programs and compares,
+and each one either does the same or is refused: 243 do the same, 108 are refused, and 9 depend on settings of the environment
+such as `COB_SCREEN_ESC`, which are not read. With `GC+IBM` and `GC+MF` it is refused, as cobc shows other things with
+`-std=ibm` and `-std=mf`.
+
+Supported:
+
+- `DISPLAY` at `AT`, `LINE` and `COLUMN`, with `HIGHLIGHT`, `LOWLIGHT`, `REVERSE-VIDEO`, `UNDERLINE`, `BLINK`, `BELL`, `ERASE EOL`
+  and `EOS`, `BLANK LINE` and `SCREEN`, and colours. Several operands go one behind the other.
+- `ACCEPT` of an item at a place, alphanumeric, alphanumeric edited, or zoned and numeric edited, with `UPDATE`, `PROMPT`,
+  `SECURE`, `NO ECHO`, `AUTO`, `REQUIRED`, `FULL`, `TAB`, `SIZE` with a literal, `TIMEOUT`, `ON EXCEPTION`.
+- `SCREEN SECTION` with `USING`, `FROM`, `TO` and `VALUE`, `LINE` and `COLUMN` with `PLUS`, the same options, groups,
+  and the keys which go from field to field: Tab, BackTab, Up, Down, Home and End.
+- `CRT STATUS` with 4 digits, as a number or with 3 bytes, `CURSOR`, `ACCEPT FROM ESCAPE KEY`, the function keys F1 to F24,
+  `CONSOLE IS CRT`, and `DISPLAY` and `ACCEPT` without a place while the screen is used.
+
+What cobc does there, and we do too:
+
+| Question | What it does |
+| --- | --- |
+| A line or column which is not on the screen | the place where the last one ended |
+| `LINE` without `COLUMN`, or `COLUMN` without `LINE` | column 1, or line 1 |
+| Line or column 0 | counted from where the last `DISPLAY`, or the last `ACCEPT`, ended: each has its own |
+| `DISPLAY` without a place while the screen is used | at line 1, column 1; without `NO ADVANCING` the cursor goes to the next line |
+| Colours 8 to 15, and larger ones | 8 to 15 are 0 to 7 with `HIGHLIGHT` for the foreground and `BLINK` for the background; larger ones are none |
+| The colours of `ERASE` and `BLANK` | those of the statement; one `DISPLAY` does not take them from the one before |
+| Spaces in a field of a screen which is accepted | shown as `_`, but those which were typed |
+| Enter while a field is `REQUIRED` and empty, `FULL` and not full, or a number which is not valid | it rings, and the cursor stays |
+| `CRT STATUS` | 0000; 1001 to 1012 for F1 to F12, and 1013 on with shift; 2007 and 2008 for Tab and BackTab where they end; 8000 if a screen has no field; 8001 after `TIMEOUT` |
+| Numbers in a field of a screen | the digits, with the spaces left out, as an integer; when the cursor leaves the field it is shown again as stored |
+
+These are refused, each with the reason in the message:
+
+- Things cobc does not take or crashes with: `ERASE` and `BLANK` in `ACCEPT`, `PROMPT`, `UPPER` and `LOWER` in the `SCREEN
+  SECTION`, options for an item of the `SCREEN SECTION` in `DISPLAY`, `ACCEPT` with options but without a place.
+- Where cobc puts things elsewhere: an `ACCEPT` at a place which is not on the screen, a field which does not end on its line,
+  `CURSOR` inside a field, `ACCEPT` or `DISPLAY` after `ON EXCEPTION` of an `ACCEPT`.
+- Esc, as curses waits whether more comes after it and takes it together with the next key.
+- What depends on more than was measured: pictures other than alphanumeric ones or with digits only in screens which are
+  accepted, Backspace and Delete in numbers, inserting into numbers, a sign which is not typed first, Backspace,
+  Delete and inserting after a space was typed into a field of a screen, `ZERO-FILL`, `RIGHT-JUSTIFY`, `GRID`, `SCROLL`,
+  `CONTROL`, `BEFORE TIME`, `OCCURS` and `SIZE` in the `SCREEN SECTION`, `NO UPDATE` and `NO ECHO` there, more than one `BELL` in a
+  screen which is accepted, `ACCEPT OMITTED`, `ACCEPT FROM CRT`, characters which are not printable ASCII, and the bytes of
+  binary and packed numbers.
+
+Without a terminal it needs the [keys](input.md#keys) in a description of the input, and then `TIMEOUT` is refused.
+
 ### XML and JSON
 
 These statements are executed by the rules of IBM, from its Language Reference and
@@ -648,7 +701,7 @@ reserved words, such as `REMOVE`.
 | Reports: `REPORT SECTION`, `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ those of COBOL 85, not `CODE`, `GLOBAL` and what later standards have, such as `PRESENT WHEN`, `OCCURS`, several columns and expressions for `SOURCE`. The program cannot change `LINE-COUNTER`. For GnuCOBOL less, see above |
 | Other declaratives, `GO TO` out of one | ✘ |
 | `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input`. For IBM and the standard an item with more than 80 characters gets several lines, as records of 80 characters, except `FROM CONSOLE` |
-| `ACCEPT` and `DISPLAY` for the screen, `SCREEN SECTION` | ◐ only for Micro Focus, see [above](#the-screen-of-micro-focus) |
+| `ACCEPT` and `DISPLAY` for the screen, `SCREEN SECTION` | ◐ for Micro Focus and GnuCOBOL, see [Micro Focus](#the-screen-of-micro-focus) and [GnuCOBOL](#the-screen-of-gnucobol) |
 | `ACCEPT` and `DISPLAY` for the command line and the environment | ✔ for GnuCOBOL and Micro Focus, see [above](#the-command-line-and-the-environment) |
 | The communication module: `CD`, `RECEIVE`, `SEND`, `ENABLE`, `DISABLE`, `PURGE`, `ACCEPT MESSAGE COUNT` | ✔ for the COBOL 85 standard, and in the same way for GnuCOBOL, as cobc 3.2 does nothing for them; ✘ for IBM, which does not have it. See [communication.md](communication.md) |
 | All intrinsic functions of COBOL 85 | ✔ |
