@@ -36,6 +36,7 @@ use cobaltite_runtime::{
 
 pub use calls::CallMeta;
 pub use communication::CdMeta;
+pub use described::{DataArea, DataMeta, RETURNS_ITEM, RETURNS_NONE, RETURNS_NOTHING};
 pub use meta::{Constant, FileMeta, Meta, ProgramMeta, VERSION};
 pub use strings::NONE;
 
@@ -145,7 +146,16 @@ pub struct Ctx {
     /// what CDs keep.
     switches: Vec<Option<bool>>,
     described: Option<described::Described>,
+    mcs: Option<communication::System>,
     cds: communication::Cds,
+    /// What the first program is called with, as the description tells, and where each is and
+    /// how long, as the program gets them.
+    parameters: Vec<Vec<u8>>,
+    addresses: Vec<*mut u8>,
+    lengths: Vec<u64>,
+    /// Where the memory of each program is, and each EXTERNAL record.
+    memories: Vec<*mut u8>,
+    externals: Vec<*mut u8>,
     undefined: undefined::Undefined,
 }
 
@@ -170,7 +180,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let external_files = meta.external_files.len();
     let records = meta.programs.iter().flat_map(|p| &p.externals).map(|e| e.0 as usize + 1).max().unwrap_or(0);
     let arguments = arguments();
-    let described = described::read(!arguments.is_empty());
+    let (described, mcs) = described::read(!arguments.is_empty());
     let debugging = if described.is_some() { false } else { debugging() };
     let arguments = described.as_ref().and_then(|d| d.description.arguments.clone()).unwrap_or(arguments);
     let ctx = Ctx {
@@ -217,7 +227,13 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         called_with: vec![None; count],
         switches: Vec::new(),
         described,
+        mcs,
         cds: Default::default(),
+        parameters: Vec::new(),
+        addresses: Vec::new(),
+        lengths: Vec::new(),
+        memories: Vec::new(),
+        externals: Vec::new(),
         undefined: Default::default(),
     };
     let mut ctx = Box::new(ctx);

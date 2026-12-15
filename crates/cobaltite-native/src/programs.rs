@@ -30,7 +30,7 @@ impl Named for ProgramMeta {
 }
 
 /// The name of a program, as the interpreter takes it from an item.
-unsafe fn name_in(ptr: *const u8, len: u64) -> String {
+pub(crate) unsafe fn name_in(ptr: *const u8, len: u64) -> String {
     String::from_utf8_lossy(bytes(ptr, len)).trim_matches([' ', '\0']).to_string()
 }
 

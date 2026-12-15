@@ -1,0 +1,7 @@
+format = 1
+name = "parameters-wrong"
+
+[[parameters]]
+name = "LK-REQUEST"
+values = { LK-KEY = 123456 }
+rest = "spaces"

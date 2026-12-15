@@ -24,12 +24,14 @@ such variable, leaves it off; any other value ends the program before it starts)
 `COBALTITE_INPUT=case.toml` gives a [description of the input](input.md), as `--input` does, with
 `cobaltite-description`, which the interpreter uses too: the values for `ACCEPT`, the date and
 time with `tick`, the switches (instead of those which the program was compiled with),
-`debugging`, the arguments, the environment, the files, and the messages of the communication
-module (`communication`). As with `--input`, there cannot be arguments or
+`debugging`, the arguments, the environment, the files, the messages of the communication
+module (`communication`), what the first program is called with (`parm` and `parameters`), and
+what programs which are not there do (`calls`). As with `--input`, there cannot be arguments or
 `COBALTITE_DEBUGGING` then, and what was in the description but not needed is reported at the
-end. Compiled programs refuse a description with `keys`, `cics`, `ims`, `parm`, `parameters`,
-`calls` or `sql`, before the program starts. A message control system other than that of a
-description (`--mcs`) is not there for compiled programs.
+end. Compiled programs refuse a description with `keys` (they have no screens), `cics`, `ims`
+or `sql`, before the program starts. `COBALTITE_MCS` gives the message control system as
+`--mcs` does: a file, or a host with a port; `COBALTITE_STARTED_BY` and
+`COBALTITE_STARTED_BY_TERMINAL` are `--started-by` and `--started-by-terminal`.
 
 - `--clang <file>`: the clang to use, or else the one which `COBALTITE_CLANG` names, or else
   the one on the `PATH`. clang compiles the LLVM IR and links the program.
@@ -74,7 +76,12 @@ writes LLVM IR as text. What the generated code does itself:
   it came back, and for one of IBM which is called both with a literal under `NODYNAM` and
   dynamically, as the interpreter does; `cbl_enter` tells whether the program is to start
   anew, as it is `INITIAL`, in one, or was cancelled, and then the code copies its data as
-  they were at first and undoes what `ALTER` did. `CANCEL` (`cbl_cancel`) closes the files of
+  they were at first and undoes what `ALTER` did. A program which is not there can be one which
+  a description of the input tells about: `cbl_described` tells whether it is, and then the
+  code finds the arguments `BY REFERENCE` and `cbl_described_call` sets what the description
+  says, with the functions of `cobaltite_description::given`, which the interpreter uses too. For
+  that the metadata has the items of the programs which call others that are not there, and of
+  those around them. `CANCEL` (`cbl_cancel`) closes the files of
   the program and of those in it, which start anew at the next call, and does nothing to a
   program of IBM which has only been called with a literal under `NODYNAM`.
 - **Places.** An item is its program's array at an offset. Subscripts go through
@@ -112,8 +119,10 @@ writes LLVM IR as text. What the generated code does itself:
   what the compiler found for each two descriptions, as the interpreter does.
 - **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
   interpreter, and `cbl_print` and `cbl_print_page` print.
-- **The end.** `main` calls `cbl_start`, then the first program, and `cbl_stop` with its
-  RETURN-CODE.
+- **The end.** `main` calls `cbl_start`, tells the runtime where the memory of each program
+  and each EXTERNAL record is (`cbl_memories`), calls the first program with the parameters
+  which a description gives it (`cbl_parameters`, with the items of that program in the
+  metadata), and then `cbl_stop` with its RETURN-CODE.
 
 Everything else is a call of the runtime: numbers, `MOVE`, comparisons, `DISPLAY`, `ACCEPT`
 and files. Nothing is done inline which could do something else than the interpreter.
@@ -183,6 +192,8 @@ too).
 | `cbl_receive`, `cbl_message_count`, `cbl_send_advances`, `cbl_send_lines`, `cbl_send`, `cbl_purge`, `cbl_switch_paths` | The communication module, with `cobaltite_mcs::cd`, which the interpreter uses too. The program gives the area of the CD; its name and direction are in the metadata. The number of lines of `ADVANCING` is only evaluated when they count, as `cbl_send_advances` tells for an item at the end. |
 | `cbl_is_new`, `cbl_initial_cd` | The area of a CD with `INITIAL` when its program is made anew; in the program which the run starts with it tells what the run was started for. |
 | `cbl_find_program`, `cbl_no_program`, `cbl_calls`, `cbl_enter`, `cbl_leave`, `cbl_cancel` | `CALL` and `CANCEL`, with `cobaltite_runtime::programs`, which the interpreter uses too. |
+| `cbl_described`, `cbl_described_call` | A `CALL` of a program which is not there, which a description of the input tells about. `cbl_described` takes how the `CALL` takes what it gives back (`RETURNS_NONE` and the like), and `cbl_described_call` the item of `RETURNING`, a null pointer without one. |
+| `cbl_memories`, `cbl_parameters`, `cbl_parameter_addresses`, `cbl_parameter_lengths` | Where the memory of the programs and the EXTERNAL records is, and what the first program is called with, as the description tells. |
 
 The statements on files take `Areas`, a structure of what the file needs of the program's memory:
 the name in `ASSIGN` when it is an item, the FILE STATUS, the record area, and four items as

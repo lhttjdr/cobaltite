@@ -1,0 +1,35 @@
+format = 1
+name = "parameters"
+
+[[parameters]]
+name = "LK-REQUEST"
+rest = "initialized"
+[parameters.values]
+LK-FUNCTION = "READ"
+"LK-KEY OF LK-REQUEST" = 4711
+"LK-PRICE(2)" = -12.50
+
+[[calls]]
+program = "GETRATE"
+return-code = 4
+[calls.sets]
+WS-RATE = 1.0825
+
+[[calls]]
+program = "GETRATE"
+repeat = true
+[calls.sets]
+WS-RATE = 2.5
+WS-CODE = "OK"
+
+[[calls]]
+program = "NOTHERE"
+missing = true
+
+[[calls]]
+program = "SETS-LK"
+[calls.sets]
+LK-FUNCTION = "DONE"
+
+[[calls]]
+program = "UNUSED"

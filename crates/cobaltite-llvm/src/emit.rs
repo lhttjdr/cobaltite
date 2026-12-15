@@ -8,7 +8,7 @@ use cobaltite_ir::{
     Advance, Area, BlockId, Closing, Condition, End, Expression, FileId, Found, Given, Input, NumberCall, Operand, Operation, Operator,
     Passing, Place, Position, Program, Reading, Relation, Start, Store, TextCall, TextFunction, Unit,
 };
-use cobaltite_native::{CallMeta, CdMeta, Constant, FileMeta, ProgramMeta, NONE, VERSION};
+use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, FileMeta, ProgramMeta, NONE, VERSION};
 use cobaltite_runtime::files::OpenMode;
 use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Decimal};
@@ -102,6 +102,12 @@ declare zeroext i1 @cbl_debugs(ptr)
 declare void @cbl_performs_end(ptr)
 declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1)
 declare void @cbl_no_program(ptr, ptr, i64) noreturn
+declare i64 @cbl_parameters(ptr)
+declare ptr @cbl_parameter_addresses(ptr)
+declare ptr @cbl_parameter_lengths(ptr)
+declare void @cbl_memories(ptr, ptr, ptr, i64)
+declare zeroext i1 @cbl_described(ptr, i32, ptr, i64, i32, i32)
+declare void @cbl_described_call(ptr, i32, ptr, ptr, i64, ptr, ptr, i64, ptr, i64, i32, ptr, i64, i32, i32)
 declare void @cbl_calls(ptr, i32, i1)
 declare i1 @cbl_enter(ptr, i32)
 declare void @cbl_leave(ptr, i32)
@@ -204,6 +210,8 @@ pub(crate) struct Gen<'a> {
     /// which programs in it perform. The function of the program performs one of them when it
     /// is called with its number.
     outer_declaratives: Vec<Vec<(BlockId, usize)>>,
+    /// How many EXTERNAL records all programs have.
+    external_count: usize,
 }
 
 /// The label of a way into the block `to`, in an independent segment, from `from`.
@@ -262,6 +270,7 @@ impl<'a> Gen<'a> {
             entries: BTreeSet::new(),
             externals: Vec::new(),
             outer_declaratives: vec![Vec::new(); programs.len()],
+            external_count: 0,
         }
     }
 
@@ -347,17 +356,20 @@ impl<'a> Gen<'a> {
         if let Some(r) = &programs[0].returning {
             self.refuse(format_args!("{} gives back {} with RETURNING, so it has to be called by another program", programs[0].name, r.name));
         }
-        if !programs[0].parameters.is_empty() {
-            self.refuse("a main program with parameters");
-        }
         let records = self.external_records();
+        self.external_count = records.len();
+        let described = self.described_data();
         let files = self.external_files();
         for (i, p) in programs.iter().enumerate() {
             let externals = p.externals.iter().zip(&self.externals[i]).map(|(e, &g)| (g as u32, e.name.clone(), e.size as u64)).collect();
             let external_files = files.iter().enumerate().flat_map(|(g, members)| members.iter().enumerate().filter(|(_, m)| m.0 == i).map(move |(m, _)| (g as u32, m as u32))).collect();
             let cds = p.communications.iter().map(|c| CdMeta { name: c.name.clone(), direction: c.direction, position: self.t.position(&c.position, &self.sources[i]) }).collect();
+            let data = if described[i] { self.data(i) } else { Vec::new() };
             self.t.meta.programs.push(ProgramMeta {
                 cds,
+                parameters: p.parameters.clone(),
+                by_value: p.by_value.iter().map(Option::is_some).collect(),
+                data,
                 externals,
                 external_files,
                 name: p.name.clone(),
@@ -431,6 +443,46 @@ impl<'a> Gen<'a> {
         for i in 0..programs.len() {
             self.program_function(i);
         }
+    }
+
+    /// Which programs need their items in the metadata, for a description of the input which
+    /// names them: the first one if it has parameters, and those which call programs that are
+    /// not there, with those around them.
+    fn described_data(&self) -> Vec<bool> {
+        let programs = self.programs;
+        let mut needs = vec![false; programs.len()];
+        needs[0] = !programs[0].parameters.is_empty();
+        for (i, p) in programs.iter().enumerate() {
+            let calls_others = p.blocks.iter().any(|b| match &b.end {
+                End::Call { program: Operand::Text(bytes), .. } => {
+                    let name = String::from_utf8_lossy(bytes).trim_matches([' ', '\0']).to_string();
+                    matches!(cobaltite_ir::programs::find_program(programs, i, &name, !p.calls_statically), Ok(None))
+                }
+                End::Call { .. } => true,
+                _ => false,
+            });
+            if calls_others {
+                std::iter::successors(Some(i), |&q| programs[q].parent).for_each(|q| needs[q] = true);
+            }
+        }
+        needs
+    }
+
+    /// The items of program `i`, for the runtime.
+    fn data(&mut self, i: usize) -> Vec<DataMeta> {
+        let p = &self.programs[i];
+        let mut out = Vec::new();
+        for d in &p.data {
+            let area = match d.area {
+                Area::Own => DataArea::Own,
+                Area::External(n) => DataArea::External(self.externals[i][n] as u32),
+                Area::Parameter(n) => DataArea::Parameter(n as u32),
+                _ => DataArea::Other,
+            };
+            let kind = self.t.kind(&d.kind);
+            out.push(DataMeta { name: d.name.clone(), groups: d.groups.clone(), address: d.address, size: d.size, kind, tables: d.tables.clone(), is_group: d.is_group, redefines: d.redefines, area });
+        }
+        out
     }
 
     /// Finds which EXTERNAL records of the programs are the same, as the interpreter's
@@ -2032,13 +2084,17 @@ impl<'a> Gen<'a> {
                 let is_dynamic = !programs[program].calls_statically;
                 match cobaltite_ir::programs::find_program(programs, program, &name, is_dynamic) {
                     Ok(Some(id)) => self.call_found(id, is_dynamic, arguments, then),
-                    Ok(None) => match otherwise {
-                        Some(o) => {
-                            let o = self.to(o);
-                            self.line(format!("br label %{o}"))
+                    Ok(None) => {
+                        let g = self.bytes_global(name.as_bytes());
+                        self.described(&g, &name.len().to_string(), arguments, then);
+                        match otherwise {
+                            Some(o) => {
+                                let o = self.to(o);
+                                self.line(format!("br label %{o}"))
+                            }
+                            None => self.fail(&cobaltite_runtime::statements::no_program(&name)),
                         }
-                        None => self.fail(&cobaltite_runtime::statements::no_program(&name)),
-                    },
+                    }
                     Err(text) => self.fail(&text),
                 }
             }
@@ -2056,6 +2112,7 @@ impl<'a> Gen<'a> {
                     self.call_found(i, true, arguments, then);
                 }
                 self.start(&none);
+                self.described(&name.ptr, &name.len, arguments, then);
                 match otherwise {
                     Some(o) => {
                         let o = self.to(o);
@@ -2095,6 +2152,44 @@ impl<'a> Gen<'a> {
             }
             _ => self.refuse("CANCEL of a program whose name is in an item which is not alphanumeric, or a pointer"),
         }
+    }
+
+    /// A CALL of a program which is not there, whose name is at `name`: if the description of
+    /// the input tells what it does, it does that and goes on to `then`, as the interpreter's
+    /// `call_described`; else the code after this is for the program which is not there.
+    fn described(&mut self, name: &str, length: &str, arguments: &[cobaltite_ir::Argument], then: BlockId) {
+        let programs = self.programs;
+        let program = self.program;
+        let (yes, no) = (self.label(), self.label());
+        let is = self.call("i1", "cbl_described", &format!("ptr %ctx, i32 {program}, ptr {name}, i64 {length}, i32 {}, i32 0", cobaltite_native::RETURNS_NONE));
+        self.line(format!("br i1 {is}, label %{yes}, label %{no}"));
+        self.start(&yes);
+        // As the interpreter, it can only set what it gets BY REFERENCE.
+        let reached: Vec<_> = arguments.iter().filter(|a| matches!(a.passing, Passing::Reference)).collect();
+        let count = reached.len();
+        let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
+        for (i, a) in reached.into_iter().enumerate() {
+            let (ptr, len) = self.argument_range(a);
+            let (ps, ls) = (self.value(), self.value());
+            self.line(format!("{ps} = getelementptr [{} x ptr], ptr {ptrs}, i64 0, i64 {i}", count.max(1)));
+            self.line(format!("store ptr {ptr}, ptr {ps}"));
+            self.line(format!("{ls} = getelementptr [{} x i64], ptr {lens}, i64 0, i64 {i}", count.max(1)));
+            self.line(format!("store i64 {len}, ptr {ls}"));
+        }
+        let code = &programs[program].return_code;
+        let Some((of, at)) = self.fixed(program, code) else {
+            self.refuse("a RETURN-CODE which is not at a fixed place");
+            return;
+        };
+        let rc = self.value();
+        self.line(format!("{rc} = getelementptr i8, ptr @m{of}, i64 {at}"));
+        let kind = self.t.kind(&code.kind);
+        self.line(format!(
+            "call void @cbl_described_call(ptr %ctx, i32 {program}, ptr {ptrs}, ptr {lens}, i64 {count}, ptr %args, ptr %lens, i64 %count, ptr {rc}, i64 {}, i32 {kind}, ptr null, i64 0, i32 0, i32 0)",
+            code.size
+        ));
+        self.line(format!("br label %b{then}"));
+        self.start(&no);
     }
 
     /// The CALL of program `id`, which was found by its name, and on to `then`.
@@ -2222,12 +2317,23 @@ impl<'a> Gen<'a> {
         out.push('\n');
         let _ = writeln!(out, "@meta = private unnamed_addr constant [{} x i8] {}", meta.len(), llvm_bytes(&meta));
         out.push_str(&self.globals);
+        let memories: Vec<String> = (0..programs.len()).map(|i| format!("ptr @m{i}")).collect();
+        let _ = writeln!(out, "@memories = private unnamed_addr constant [{} x ptr] [{}]", programs.len(), memories.join(", "));
+        let externals = match self.external_count {
+            0 => "null".to_string(),
+            n => {
+                let all: Vec<String> = (0..n).map(|g| format!("ptr @x{g}")).collect();
+                let _ = writeln!(out, "@externals = private unnamed_addr constant [{n} x ptr] [{}]", all.join(", "));
+                "@externals".to_string()
+            }
+        };
         out.push('\n');
         out.push_str(&self.functions);
         let _ = writeln!(
             out,
-            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n{}  call void @p0(ptr %ctx, ptr null, ptr null, i64 0, i1 true, i32 -1)\n  %rc = getelementptr i8, ptr @m0, i64 {}\n  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
+            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n  call void @cbl_memories(ptr %ctx, ptr @memories, ptr {externals}, i64 {})\n{}  %n = call i64 @cbl_parameters(ptr %ctx)\n  %pa = call ptr @cbl_parameter_addresses(ptr %ctx)\n  %pl = call ptr @cbl_parameter_lengths(ptr %ctx)\n  call void @p0(ptr %ctx, ptr %pa, ptr %pl, i64 %n, i1 true, i32 -1)\n  %rc = getelementptr i8, ptr @m0, i64 {}\n  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
             meta.len(),
+            self.external_count,
             self.initial_cds(0, true, "%cd"),
             rc.address,
             rc.size

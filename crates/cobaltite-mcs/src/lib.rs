@@ -46,6 +46,22 @@ pub const MOST_MESSAGE: usize = 1 << 20;
 /// The most segments of one.
 pub const MOST_SEGMENTS: usize = 100_000;
 
+/// `ORDERS/EAST`: a queue and its sub-queues, as `--started-by` of `cobaltite run` gives them.
+pub fn queue_names(text: &str) -> Result<Names, String> {
+    let mut out = Names::default();
+    let all: Vec<&str> = text.split('/').collect();
+    if all.len() > out.len() || all.iter().any(|n| n.is_empty() || n.len() > 12) {
+        return Err(format!("{text} must have 1 to 4 names of 1 to 12 characters, with / between them"));
+    }
+    out.iter_mut().zip(all).for_each(|(to, n)| *to = n.to_string());
+    Ok(out)
+}
+
+/// Whether `--mcs` gives the address of a service, a host with a port, rather than a file.
+pub fn is_address(text: &str) -> bool {
+    text.rsplit_once(':').is_some_and(|(host, port)| !host.is_empty() && port.parse::<u16>().is_ok()) && !std::path::Path::new(text).exists()
+}
+
 /// The names as a text for people, such as `ORDERS/EAST`.
 pub fn shown(names: &Names) -> String {
     let given: Vec<&str> = names.iter().map(String::as_str).take_while(|n| !n.is_empty()).collect();

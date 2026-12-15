@@ -276,7 +276,7 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 `GC` and of `ISO:1985`. Next, for programs beyond the suite:
 
 - What else a description of the input has, for compiled programs: `keys` (with screens),
-  `parm` and `parameters`, `calls`, `sql`, `cics` and `ims`; and `--mcs`.
+  `sql`, `cics` and `ims`.
 - `BY VALUE`, `RETURNING`, `RECURSIVE` and `LOCAL-STORAGE`, pointers.
 - Files whose name, record or key is not at a fixed place, or whose status is so other than as a
   parameter; files in `INITIAL` programs.

@@ -1,0 +1,3 @@
+# The message control system of mcs.cbl.
+format = 1
+queues = [{ name = "ORDERS", key = "KEY1" }]
