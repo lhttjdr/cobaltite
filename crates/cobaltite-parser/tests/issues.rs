@@ -766,3 +766,30 @@ fn exec_sql_include_on_several_lines() {
     let r = parsed("           EXEC SQL\n             BEGIN DECLARE SECTION\n           END-EXEC.\n       01 X PIC X.\n");
     assert_eq!((complaints(&r), entries(&r)), (Vec::new(), vec!["01 X PIC X.".to_string()]));
 }
+
+/// cobc 3.2 takes a copybook from elsewhere when the library does not have it, with a
+/// warning; also when there is a folder of the library.
+#[test]
+fn copybooks_which_are_not_in_their_library() {
+    let dir = Folder::new("library", &[("BOOK.cpy", "01 A PIC X.\n")]);
+    std::fs::create_dir_all(dir.path().join("SUB")).unwrap();
+    let source = data("COPY BOOK IN SUB. COPY BOOK OF NONE.");
+    let config = |dialect: Option<&str>| ParserConfig {
+        format: SourceFormat::FREE,
+        preprocessing: true,
+        copybook_paths: vec![dir.path().to_path_buf()],
+        dialect: dialect.and_then(cobaltite_parser::Dialect::from_name),
+        ..Default::default()
+    };
+    let r = parse(&source, config(Some("GC")));
+    assert_eq!(r.preprocessing_problems, ["Copybook BOOK not found in library SUB, which is ignored", "Copybook BOOK not found in library NONE, which is ignored"]);
+    assert_eq!(entries(&r).iter().filter(|e| e.contains('A')).count(), 2, "{:?}", entries(&r));
+    for dialect in [None, Some("IBM")] {
+        let r = parse(&source, config(dialect));
+        assert_eq!(r.preprocessing_problems.len(), 2, "{dialect:?}");
+        assert!(r.preprocessing_problems.iter().all(|p| p.starts_with("Missing copybook BOOK")), "{:?}", r.preprocessing_problems);
+    }
+    // Not found anywhere.
+    let r = parse(&data("COPY OTHER IN SUB."), config(Some("GC")));
+    assert_eq!(r.preprocessing_problems, ["Missing copybook OTHER in SUB"]);
+}

@@ -207,13 +207,13 @@ const SECTIONS: [&str; 15] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 38] = [
+const KEYS: [&str; 39] = [
     "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.binary.signed",
     "storage.binary.unsigned", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
     "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other",
     "names.assign-to-items", "names.assign-defines-items", "names.rename-records", "names.registers", "names.file-registers",
-    "names.devices", "names.call-conventions", "names.alphabets", "types.add-to-types", "types.compute-addresses",
+    "names.devices", "names.call-conventions", "names.alphabets", "names.intrinsics", "types.add-to-types", "types.compute-addresses",
     "types.move-decimal-literals", "types.move-spaces-to-edited", "types.numbers-for-edited", "types.string-computational",
     "calls.numeric-literals",
 ];
@@ -327,6 +327,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "names.devices" => rules.provided.devices = words(v)?,
         "names.call-conventions" => rules.provided.call_conventions = words(v)?,
         "names.alphabets" => rules.provided.alphabets = words(v)?,
+        "names.intrinsics" => rules.provided.intrinsics = intrinsics(v)?,
         "types.add-to-types" => put!(rules.add_to_types, yes_or_no),
         "types.compute-addresses" => put!(rules.compute_addresses, yes_or_no),
         "types.move-decimal-literals" => put!(rules.move_decimal_literals, yes_or_no),
@@ -382,6 +383,15 @@ fn words(v: &Value) -> Result<Vec<String>, String> {
     }
     let words = v.as_array().and_then(|a| a.iter().map(|w| Some(w.as_str()?.to_uppercase())).collect());
     words.ok_or_else(|| "must be a list of words".into())
+}
+
+/// Names of intrinsic functions, or ALL.
+fn intrinsics(v: &Value) -> Result<Vec<String>, String> {
+    let all = words(v)?;
+    match all.iter().find(|n| *n != "ALL" && !crate::is_intrinsic(n)) {
+        Some(n) => Err(format!("{n} is not an intrinsic function")),
+        None => Ok(all),
+    }
 }
 
 fn yes_or_no(v: &Value) -> Result<bool, String> {

@@ -731,6 +731,28 @@ Found out with cobc 3.2: it takes any name after `$SET` and `>>SET`, and those w
 What we do not support and it does is refused: other values of `ASSIGN`, `COMP1`, `CALLFH`, and what changes the
 reserved words, such as `REMOVE`.
 
+### Options of cobc
+
+Some options of cobc are rules, which `--rules` and the `rules` of a project give:
+
+| cobc 3.2 | Rules |
+| --- | --- |
+| `-std=ibm`, `-std=mf` | `GC,GC+IBM`, `GC,GC+MF` |
+| A `long` of C of 8 bytes, as on Linux, or of 4, as on Windows | `GC,GC-LP64`, `GC,GC-LLP64` |
+| `-fintrinsics=PI,E`, `-fintrinsics=ALL` | `intrinsics = ["PI", "E"]` or `["ALL"]` under `[names]`, in a rule file |
+
+With `intrinsics` the name of an intrinsic function is that function without `FUNCTION`, also where an item has
+the name. `check` knows it; `run` and `java` refuse such a function, as they do with `FUNCTION ALL INTRINSIC` in
+the `REPOSITORY`.
+
+Without an option, cobc 3.2 also does these, and so do we with `--dialect GC`:
+
+- A copybook which is not in the library which `COPY ... IN` or `OF` names is taken from elsewhere, as if
+  there were no library, with a warning.
+- A name which is not defined only gets a warning in a statement which is directly in a branch never taken by a
+  condition on integers, literals of characters and constants, such as `IF K < 16` with `78 K VALUE 115`.
+  `check` has a remark for it, and `run` refuses it.
+
 ### What can be executed
 
 | | State |

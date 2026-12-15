@@ -51,21 +51,27 @@ The rules are in [typedef.md](typedef.md). Still open:
 
 ## Data of GnuCOBOL's test suite
 
-`cobaltite check --dialect GC` reports some things in about 35 of the 1255 programs of the
+`cobaltite check --dialect GC` reports some things in 20 of the 1255 programs of the
 test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
-[corpus.md](corpus.md). What is left is mostly about options of cobc which we do not have:
+[corpus.md](corpus.md). What is left:
 
-- `PI` and `E` are functions without `FUNCTION`, by the option `-fintrinsics`.
-- `TEST-VAR` is in a copybook which is only found with the option `-ext=inc`.
-- `ID` is a name with `-fnot-reserved=ID`, `COMP-1` a verb with `-freserved`, and `%47` an
-  octal literal with `-fhp-octal-literals`.
-- `BINARY-C-LONG`, `SIGNED-LONG` and `UNSIGNED-LONG` have no length, as it depends on the
-  system cobc was made for. It can be given in a rule file.
-- `NOTDEFINED` is below a condition on constants which is never true, where cobc does
-  not look at names.
+- `COMP-1` is a verb with `-freserved=COMP-1=DISPLAY`: the reserved words cannot be changed.
+- `%47` is an octal literal with `-fhp-octal-literals`. The test suite expects that test to
+  fail, as cobc takes every such literal for a number.
+- `$SET ASSIGN "EXTERNAL"` between two `SELECT` is only for the second; we take
+  `ASSIGN` only before a program.
+- `@OPTIONS` of Fujitsu, with `-std=default`.
 - A dozen programs have a `CONTROL DIVISION` of GCOS. Others which are not parsed have
-  the `COBOLX` format, the graphical controls of ACUCOBOL, and superfluous or missing
-  periods.
+  the `COBOLX` format, the graphical controls of ACUCOBOL, superfluous or missing
+  periods, and the first test of `XML GENERATE` in `run_ml.at`, which was not looked into.
+- cobc only warns about a name which is not defined in the statement after a condition on
+  constants which is never true, also after the `IF` or `EVALUATE` it is in, until another
+  condition or an `ELSE`. We only do so for the statements in the branch which is never
+  taken, as in its own test.
+
+`COMP1"BINARY"` makes `COMP-1` an item of two bytes as `BINARY-SHORT SIGNED`, also with a
+picture which it then ignores (measured with cobc 3.2). It is still refused, as `COMP-1` is
+floating point everywhere else in the code.
 
 ## Calls
 

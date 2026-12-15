@@ -254,7 +254,9 @@ impl Resolver<'_> {
             return; // A literal.
         }
         let wanted: Vec<String> = qualifiers.iter().map(|q| name_of(q)).collect();
-        let mut found = self.candidates(&name, &wanted);
+        // The function, even if an item has the name, as cobc 3.2 does with -fintrinsics.
+        let is_function = wanted.is_empty() && self.rules.provided.is_intrinsic_without_function(&name);
+        let mut found = if is_function { Vec::new() } else { self.candidates(&name, &wanted) };
         if let (true, Some(table)) = (found.len() > 1, key_of) {
             let own: Vec<Target> = found.iter().copied().filter(|t| self.is_in_table(*t, table)).collect();
             if own.len() == 1 {
@@ -290,6 +292,7 @@ impl Resolver<'_> {
         let built_in = of_cics
             || of_dli
             || of_hirdb
+            || is_function
             || (wanted.is_empty() && functions::is_intrinsic(&name) && self.all_intrinsic())
             || self.is_provided(&name, &wanted)
             || if wanted.is_empty() { BUILT_IN.contains(&name.as_str()) } else { COUNTERS.contains(&name.as_str()) };
@@ -318,6 +321,21 @@ impl Resolver<'_> {
             }
         };
         self.add(name, wanted, node, outcome, false);
+    }
+
+    /// The source text of the value of a constant which holds here.
+    fn constant_value(&self, name: &str) -> Option<String> {
+        let mut program = Some(self.id);
+        let mut own = true;
+        while let Some(id) = program {
+            let p = &self.model.programs[id];
+            if let Some(c) = p.constants.iter().rfind(|c| c.name == name && (own || c.global)) {
+                return Some(c.value.clone());
+            }
+            own = false;
+            program = p.parent;
+        }
+        None
     }
 
     fn is_provided(&self, name: &str, qualifiers: &[String]) -> bool {
@@ -563,7 +581,10 @@ impl Resolver<'_> {
                     complete &= self.model.programs[id].gaps.is_empty();
                     program = self.model.programs[id].parent;
                 }
-                let (certainty, text) = if complete || matches!(outcome, Outcome::Ambiguous(_)) {
+                let never = matches!(outcome, Outcome::Undefined) && crate::never::is_never_executed(node, &|n| self.constant_value(n));
+                let (certainty, text) = if never {
+                    (Certainty::Remark, format!("{text}, in a statement which is never executed"))
+                } else if complete || matches!(outcome, Outcome::Ambiguous(_)) {
                     (Certainty::Sure, text)
                 } else {
                     (Certainty::Unsure, format!("{text} (it may be in a copybook or other text which was not understood)"))
