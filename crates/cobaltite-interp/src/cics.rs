@@ -969,7 +969,10 @@ impl<'a> Machine<'a> {
                 CicsValue::Number(_) => self.count(c, option)?.unwrap_or_default().to_string(),
                 CicsValue::Area(_) if *option == "RIDFLD" => {
                     let range = self.key_in(c)?;
-                    quoted(&self.memory[range])
+                    match <[u8; 4]>::try_from(&self.memory[range.clone()]) {
+                        Ok(n) if has(c, "RRN") => u32::from_be_bytes(n).to_string(),
+                        _ => quoted(&self.memory[range]),
+                    }
                 }
                 CicsValue::Area(_) if *option == "CTLCHAR" => quoted(&self.memory[self.part_of(c, option, 1)?]),
                 CicsValue::Area(_) => quoted(&self.bytes_of(c, option)?),

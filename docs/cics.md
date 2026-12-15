@@ -42,7 +42,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `aid`, `cursor` | the key which started the task, such as `"ENTER"`, `"CLEAR"`, `"PA1"` or `"PF3"`, and the place of the cursor. Without them those of the first `input` |
 | `commarea` | `value` with its characters; or `values`, `rest` as for a [parameter](input.md#parameters), and `length` if it is shorter than `DFHCOMMAREA` |
 | `date-format` | `YYMMDD`, `DDMMYY` or `MMDDYY`: what `FORMATTIME DATE` gives |
-| `files` | `name`, `key` with `start` (1 is the first byte) and `length`, `record-length`, `records`; `variable = true` for records of several lengths, of which `record-length` is the longest |
+| `files` | `name`, `key` with `start` (1 is the first byte) and `length`, `record-length`, `records`; `variable = true` for records of several lengths, of which `record-length` is the longest; `relative = true` and no `key` for relative records, whose `records` are numbered from 1, or are `{ rrn = 5, record = "..." }` |
 | `ts` | the temporary storage queues: `name` and `items`. These are all which there are; `ts = []` if there are none |
 | `td` | the transient data queues: `name` and `records` |
 | `input` | what each `RECEIVE` gets, in the order of the file: `aid`, `cursor`, and either `text` or `values` for the fields of a map, such as `values = { NAMEI = "BOB" }`, with `map` if it is only for this one |
@@ -84,7 +84,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `RESP`, `RESP2`, `NOHANDLE`, `HANDLE CONDITION`, `IGNORE CONDITION`, `HANDLE AID`, `PUSH HANDLE`, `POP HANDLE` | ✔ |
 | `ABEND`, `HANDLE ABEND` | ✔ not with `PROGRAM` |
 | `LINK`, `XCTL`, `RETURN` | ✔ with `COMMAREA` or `CHANNEL`, not both, and not to other systems |
-| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, not with `SET`, `TOKEN`, `RBA` or `RRN` |
+| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, and with `RRN` for relative records; not entry-sequenced files, `RBA`, `XRBA`, `SET` or `TOKEN` |
 | `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ |
 | `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ what a map looks like on the screen is not known; not `ACCUM` for maps |
 | `START`, `RETRIEVE` | ✔ also `START CHANNEL`; the task which is started is not executed |

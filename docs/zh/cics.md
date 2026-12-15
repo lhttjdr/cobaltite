@@ -40,7 +40,7 @@ aid = "PF3"
 | `aid`、`cursor` | 启动任务的键，例如 `"ENTER"`、`"CLEAR"`、`"PA1"` 或 `"PF3"`，以及光标的位置。没有它们时取第一个 `input` 的 |
 | `commarea` | 带其字符的 `value`；或者像[参数](input.md#参数)那样的 `values`、`rest`，如果它比 `DFHCOMMAREA` 短，还有 `length` |
 | `date-format` | `YYMMDD`、`DDMMYY` 或 `MMDDYY`：`FORMATTIME DATE` 给出的格式 |
-| `files` | `name`、带 `start`（1 是第一个字节）和 `length` 的 `key`、`record-length`、`records`；对有多种长度的记录用 `variable = true`，此时 `record-length` 是最长的长度 |
+| `files` | `name`、带 `start`（1 是第一个字节）和 `length` 的 `key`、`record-length`、`records`；对有多种长度的记录用 `variable = true`，此时 `record-length` 是最长的长度；相对记录用 `relative = true` 且没有 `key`，其 `records` 从 1 开始编号，或写作 `{ rrn = 5, record = "..." }` |
 | `ts` | 临时存储队列：`name` 和 `items`。这就是存在的全部队列；没有时写 `ts = []` |
 | `td` | 暂时数据队列：`name` 和 `records` |
 | `input` | 每个 `RECEIVE` 得到的内容，按文件中的顺序：`aid`、`cursor`，以及 `text` 或用于映像字段的 `values`，例如 `values = { NAMEI = "BOB" }`，如果只用于某一个映像则带 `map` |
@@ -79,7 +79,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `RESP`、`RESP2`、`NOHANDLE`、`HANDLE CONDITION`、`IGNORE CONDITION`、`HANDLE AID`、`PUSH HANDLE`、`POP HANDLE` | ✔ |
 | `ABEND`、`HANDLE ABEND` | ✔ 不支持 `PROGRAM` |
 | `LINK`、`XCTL`、`RETURN` | ✔ 支持 `COMMAREA` 或 `CHANNEL`（不能同时使用），不支持到其他系统 |
-| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ 用于按键排序的文件，不支持 `SET`、`TOKEN`、`RBA` 或 `RRN` |
+| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ 用于按键排序的文件，以及使用 `RRN` 的相对记录文件；不支持按输入顺序的文件、`RBA`、`XRBA`、`SET` 或 `TOKEN` |
 | 用于 `TS` 和 `TD` 的 `READQ`、`WRITEQ`、`DELETEQ` | ✔ |
 | `SEND` 和 `RECEIVE`，也包括 `TEXT`、`MAP` 和 `CONTROL` | ✔ 映像在屏幕上的样子是未知的；映像不支持 `ACCUM` |
 | `START`、`RETRIEVE` | ✔ 也支持 `START CHANNEL`；被启动的任务不执行 |

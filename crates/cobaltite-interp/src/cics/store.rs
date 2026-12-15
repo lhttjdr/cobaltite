@@ -118,7 +118,7 @@ impl Machine<'_> {
             _ => {
                 let name = self.name_in(c, "FILE")?.unwrap_or_default();
                 let file = self.cics.stores.now.files.iter().find(|f| f.name.eq_ignore_ascii_case(&name));
-                file.map_or(0, |f| f.key.len())
+                file.map_or(0, key_size)
             }
         };
         self.part_of(c, "RIDFLD", size)
@@ -126,7 +126,14 @@ impl Machine<'_> {
 
     /// What a command looks for, after KEYLENGTH and GENERIC were checked.
     fn wanted_key(&self, c: &Cics, file: usize) -> Done<Vec<u8>> {
-        let full = self.cics.stores.now.files[file].key.len() as i128;
+        let f = &self.cics.stores.now.files[file];
+        match (f.is_relative, has(c, "RRN")) {
+            (true, false) => return wrong(format!("{} has relative records, so RIDFLD needs RRN: {}", f.name, c.text)),
+            (false, true) => return wrong(format!("not supported: RRN for {}, which is key-sequenced: {}", f.name, c.text)),
+            (false, false) => {}
+            (true, true) => return self.wanted_number(c),
+        }
+        let full = f.key.len() as i128;
         match (self.count(c, "KEYLENGTH")?, has(c, "GENERIC")) {
             (None, true) => return wrong(format!("GENERIC needs KEYLENGTH: {}", c.text)),
             (Some(n), true) if n < 0 => return raised("INVREQ", 42),
@@ -194,10 +201,13 @@ impl Machine<'_> {
                 let wanted = self.wanted_key(c, file)?;
                 let (record, wrong_length) = self.new_record(c, file)?;
                 let f = &mut self.cics.stores.now.files[file];
-                if record[f.key.clone()] != wanted[..] {
+                if !f.is_relative && record[f.key.clone()] != wanted[..] {
                     return raised("INVREQ", 23);
                 }
                 if f.records.contains_key(&wanted) {
+                    if f.is_relative {
+                        return wrong(format!("not supported: WRITE to a number which has a record, as the API reference does not say what then: {}", c.text));
+                    }
                     return raised("DUPREC", 150);
                 }
                 f.records.insert(wanted, record);
@@ -209,7 +219,7 @@ impl Machine<'_> {
                 let (record, wrong_length) = self.new_record(c, file)?;
                 let key = self.cics.stores.held[i].1.clone();
                 let f = &mut self.cics.stores.now.files[file];
-                if record[f.key.clone()] != key[..] {
+                if !f.is_relative && record[f.key.clone()] != key[..] {
                     return wrong(format!("the record must not have another key than before: {}", c.text));
                 }
                 f.records.insert(key, record);
@@ -237,7 +247,11 @@ impl Machine<'_> {
                 }
                 self.puts_number(c, "NUMREC", keys.len() as i128, 2)?;
                 // Without RIDFLD the command does not tell which record it was.
-                let lines = if has(c, "RIDFLD") { Vec::new() } else { vec![format!("the key is {}", quoted(&keys[0]))] };
+                let lines = match <[u8; 4]>::try_from(&keys[0][..]) {
+                    _ if has(c, "RIDFLD") => Vec::new(),
+                    Ok(n) if self.cics.stores.now.files[file].is_relative => vec![format!("the number is {}", u32::from_be_bytes(n))],
+                    _ => vec![format!("the key is {}", quoted(&keys[0]))],
+                };
                 Ok(self.tells(c, &lines)?)
             }
             CicsCommand::Unlock => {
@@ -259,6 +273,9 @@ impl Machine<'_> {
             }
             (CicsCommand::ResetBrowse, None) => return raised("INVREQ", 36),
             (CicsCommand::ResetBrowse, Some(i)) => {
+                if has(c, "RRN") != self.cics.stores.now.files[file].is_relative {
+                    return raised("INVREQ", 37);
+                }
                 self.cics.stores.browses[i] = self.start_of_browse(c, file, name, number)?;
             }
             (CicsCommand::EndBrowse, None) => return raised("INVREQ", 35),
@@ -287,8 +304,11 @@ impl Machine<'_> {
     fn read_on(&mut self, c: &Cics, file: usize, browse: usize) -> Done<()> {
         let f = &self.cics.stores.now.files[file];
         let b = &self.cics.stores.browses[browse];
+        if has(c, "RRN") != f.is_relative {
+            return raised("INVREQ", 37);
+        }
         let is_next = c.command == CicsCommand::ReadNext;
-        let full = f.key.len();
+        let full = key_size(f);
         if let Some(n) = self.count(c, "KEYLENGTH")? {
             match b.generic {
                 _ if n == full as i128 => {}
@@ -464,4 +484,28 @@ impl Machine<'_> {
 /// If there is such an item.
 fn number_of_item(item: i128, count: usize) -> Option<usize> {
     usize::try_from(item).ok().filter(|n| (1..=count).contains(n))
+}
+
+/// How many bytes of RIDFLD a file needs.
+fn key_size(file: &DataSet) -> usize {
+    if file.is_relative { 4 } else { file.key.len() }
+}
+
+impl Machine<'_> {
+    /// RIDFLD with RRN: the number of a record, from 1 on, or all X'FF' for the end.
+    fn wanted_number(&self, c: &Cics) -> Done<Vec<u8>> {
+        if has(c, "GENERIC") {
+            // "A generic delete is issued for a file that is not a VSAM KSDS."
+            return if c.command == CicsCommand::Delete { raised("INVREQ", 22) } else { wrong(format!("not supported: GENERIC with RRN: {}", c.text)) };
+        }
+        if has(c, "KEYLENGTH") {
+            return wrong(format!("KEYLENGTH is not valid with RRN: {}", c.text));
+        }
+        let key = self.memory[self.key_in(c)?].to_vec();
+        let n = u32::from_be_bytes(key[..].try_into().expect("it has four bytes"));
+        if n == 0 || (n > i32::MAX as u32 && n != u32::MAX) {
+            return wrong(format!("RIDFLD has {n}, but a relative record number is from 1 on: {}", c.text));
+        }
+        Ok(key)
+    }
 }

@@ -162,6 +162,25 @@ fn files() {
     fails(FILE, "CICS{READ FILE('OTHER') INTO(REC) RIDFLD(K)}.", "there is no file OTHER in `cics.files`");
 }
 
+/// A relative record data set, whose records are by their numbers.
+#[test]
+fn relative_records() {
+    let toml = "[cics]\n[[cics.files]]\nname = 'SLOTS'\nrelative = true\nrecord-length = 3\nrecords = ['aaa', 'bbb', { rrn = 5, record = 'eee' }]\n";
+    let text = "MOVE 2 TO R. CICS{READ FILE('SLOTS') INTO(S3) RIDFLD(R) RRN}. DISPLAY S3.
+        MOVE 3 TO R. CICS{READ FILE('SLOTS') INTO(S3) RIDFLD(R) RRN RESP(R2)}. DISPLAY R2.
+        CICS{READ FILE('SLOTS') INTO(S3) RIDFLD(R) RRN GTEQ}. DISPLAY S3.
+        MOVE 'ccc' TO S3. CICS{WRITE FILE('SLOTS') FROM(S3) RIDFLD(R) RRN}.
+        MOVE 1 TO R. CICS{STARTBR FILE('SLOTS') RIDFLD(R) RRN}.
+        PERFORM 3 TIMES CICS{READNEXT FILE('SLOTS') INTO(S3) RIDFLD(R) RRN} DISPLAY S3 R END-PERFORM.
+        CICS{READNEXT FILE('SLOTS') INTO(S3) RIDFLD(R) RESP(R2) RESP2(R3)}. DISPLAY R2 R3. CICS{ENDBR FILE('SLOTS')}.
+        MOVE 5 TO R. CICS{DELETE FILE('SLOTS') RIDFLD(R) RRN}. CICS{DELETE FILE('SLOTS') RIDFLD(R) RRN GENERIC RESP(R2) RESP2(R3)}. DISPLAY R2 R3.";
+    let source = program("P", &format!("{DATA} 01 S3 PIC X(3). 01 R3 PIC S9(8) COMP."), "", text);
+    check_all(toml, &source, "bbb\n+00000013\neee\nEXEC CICS WRITE FILE('SLOTS') FROM('ccc') RIDFLD(3) RRN\naaa+00000001\nbbb+00000002\nccc+00000003\n\
+        +00000016+00000037\nEXEC CICS DELETE FILE('SLOTS') RIDFLD(5) RRN\n+00000016+00000022\n");
+    let (_, result, _) = outcome(toml, &program("P", &format!("{DATA} 01 S3 PIC X(3)."), "", "MOVE 1 TO R. CICS{READ FILE('SLOTS') INTO(S3) RIDFLD(R)}."));
+    assert!(result.unwrap_err().contains("SLOTS has relative records, so RIDFLD needs RRN"));
+}
+
 #[test]
 fn browses() {
     let next = |command: &str| format!("CICS{{{command} FILE('CUST') INTO(REC) RIDFLD(K) RESP(R)}}. DISPLAY R K REC. ");

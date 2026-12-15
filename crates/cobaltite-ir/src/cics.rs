@@ -163,7 +163,7 @@ const COMMANDS: &[Form] = &[
     // Those of channels, not of BTS.
     form!(["DELETE", "CONTAINER"], DeleteContainer, [0x34, 0x12], [("CONTAINER", Named(16)), ("CHANNEL", Named(16))], []),
     form!(["DELETE"], Delete, [0x06, 0x08], [
-        ("FILE", Named(8)), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare), ("NUMREC", Out),
+        ("FILE", Named(8)), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare), ("NUMREC", Out), ("RRN", Bare),
     ], ["FILE"]),
     form!(["DELETEQ", "TD"], DeleteTd, [0x08, 0x06], [("TD", Bare), ("QUEUE", Named(4))], ["QUEUE"]),
     form!(["DELETEQ"], DeleteTs, [0x0a, 0x06], [("TS", Bare), ("QUEUE", Named(16))], ["QUEUE"]),
@@ -208,15 +208,15 @@ const COMMANDS: &[Form] = &[
     form!(["READ"], Read, [0x06, 0x02], [
         ("FILE", Named(8)), ("INTO", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare),
         ("UPDATE", Bare), ("EQUAL", Bare), ("GTEQ", Bare), ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare),
-        ("NOSUSPEND", Bare),
+        ("NOSUSPEND", Bare), ("RRN", Bare),
     ], ["FILE", "INTO", "RIDFLD"]),
     form!(["READNEXT"], ReadNext, [0x06, 0x0e], [
         ("FILE", Named(8)), ("INTO", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
-        ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare),
+        ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare), ("RRN", Bare),
     ], ["FILE", "INTO", "RIDFLD"]),
     form!(["READPREV"], ReadPrevious, [0x06, 0x10], [
         ("FILE", Named(8)), ("INTO", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
-        ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare),
+        ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare), ("RRN", Bare),
     ], ["FILE", "INTO", "RIDFLD"]),
     form!(["READQ", "TD"], ReadTd, [0x08, 0x04], [
         ("TD", Bare), ("QUEUE", Named(4)), ("INTO", Bytes), ("LENGTH", Count), ("NOSUSPEND", Bare),
@@ -232,7 +232,7 @@ const COMMANDS: &[Form] = &[
         ("ASIS", Bare),
     ], ["INTO"]),
     form!(["RESETBR"], ResetBrowse, [0x06, 0x14], [
-        ("FILE", Named(8)), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare), ("REQID", Count), ("GTEQ", Bare), ("EQUAL", Bare),
+        ("FILE", Named(8)), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare), ("REQID", Count), ("GTEQ", Bare), ("EQUAL", Bare), ("RRN", Bare),
     ], ["FILE", "RIDFLD"]),
     form!(["RETRIEVE"], Retrieve, [0x10, 0x0a], [
         ("INTO", Bytes), ("LENGTH", Count), ("RTRANSID", Out), ("RTERMID", Out), ("QUEUE", Out),
@@ -269,13 +269,13 @@ const COMMANDS: &[Form] = &[
         ("RTRANSID", Named(4)), ("RTERMID", Named(4)), ("QUEUE", Named(8)), ("NOCHECK", Bare), ("PROTECT", Bare), ("CHANNEL", Named(16)),
     ], ["TRANSID"]),
     form!(["STARTBR"], StartBrowse, [0x06, 0x0c], [
-        ("FILE", Named(8)), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare), ("REQID", Count), ("GTEQ", Bare), ("EQUAL", Bare),
+        ("FILE", Named(8)), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare), ("REQID", Count), ("GTEQ", Bare), ("EQUAL", Bare), ("RRN", Bare),
     ], ["FILE", "RIDFLD"]),
     form!(["SYNCPOINT"], SyncPoint, [0x16, 0x02], [("ROLLBACK", Bare)], []),
     form!(["UNLOCK"], Unlock, [0x06, 0x0a], [("FILE", Named(8))], ["FILE"]),
     form!(["WRITE"], Write, [0x06, 0x04], [
         ("FILE", Named(8)), ("FROM", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("MASSINSERT", Bare),
-        ("NOSUSPEND", Bare),
+        ("NOSUSPEND", Bare), ("RRN", Bare),
     ], ["FILE", "FROM", "RIDFLD"]),
     form!(["WRITEQ", "TD"], WriteTd, [0x08, 0x02], [
         ("TD", Bare), ("QUEUE", Named(4)), ("FROM", Bytes), ("LENGTH", Count),

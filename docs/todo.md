@@ -346,7 +346,11 @@ SQL Guide that "together [they] form a double-word value", `SQLERRD(1)` being th
 looks at it then is stopped.
 The answers in a [description](input.md#sql) cannot depend on what is in host variables.
 
-Of `EXEC CICS`, [cics.md](cics.md#commands) has what is refused: above all files which are not key-sequenced.
+Of `EXEC CICS`, [cics.md](cics.md#commands) has what is refused: above all entry-sequenced files and `RBA`, as the
+API reference only says that CICS works out the RBA of a new record, which depends on the control intervals of VSAM, and
+not whether `REWRITE` can change the length of a record. With `RRN`, `WRITE` to a number which has a record is refused,
+as the API reference only has `DUPREC` for a key which is there, and so are `GENERIC` and `KEYLENGTH`, for which it has
+no condition.
 A task which `START` starts is not executed, nor can the first program of the task be given a channel. `COMMAREA`
 with `CHANNEL` is refused, as the API reference does not say what the program gets then, and so is `GET CONTAINER` with
 `BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
