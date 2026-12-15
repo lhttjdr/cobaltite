@@ -12,6 +12,7 @@
 
 pub mod arithmetic;
 pub mod programs;
+pub mod undefined;
 mod calls;
 mod cics;
 mod dli;

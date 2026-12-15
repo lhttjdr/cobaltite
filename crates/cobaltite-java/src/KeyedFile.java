@@ -222,6 +222,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile checking(Cobol.Area record, String name) {
+        super.checking(record, name);
+        return this;
+    }
+
+    @Override
     KeyedFile withLength(long length) {
         super.withLength(length);
         return this;

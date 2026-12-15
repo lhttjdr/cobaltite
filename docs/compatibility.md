@@ -456,13 +456,18 @@ for IBM: "READ statement notes" and "Processing files with variable-length recor
 record descriptions" in the Language Reference of 6.4, and "VLR" in the Programming Guide of 6.4. That
 is so for sequential, relative and indexed files. The exception are line-sequential files, where it is
 spaces ("Reading records from line-sequential files" in the Programming Guide of 6.4), as for all
-compilers here. This is the rule `rest-of-area = "undefined"`. The interpreter ends the program with an
-error when a statement uses such bytes before something was put there: `MOVE`, `DISPLAY`, comparisons,
-computing, and the record which `WRITE` and `REWRITE` write. That can only be told while all which
-changes the memory is seen, so it is forgotten at the other statements, such as `ACCEPT`, `STRING`
-and `INSPECT`, and at `CALL` and the like. The bytes themselves are spaces, which is what a program sees
-where it is not told. `READ ... INTO` moves only the record which was read, so the rest of the item which gets
-it has spaces, as `MOVE` pads it. In Java and in compiled programs it is never told. For GnuCOBOL the rest of the area stays as it was (`kept`).
+compilers here. This is the rule `rest-of-area = "undefined"`. The interpreter, Java and compiled
+programs end the program with the same error when a statement uses such bytes before something was put
+there: `MOVE`, `DISPLAY`, comparisons, computing, subscripts and reference modification, and the part of
+the record which `WRITE` and `REWRITE` write. That can only be told while all which changes the memory is
+seen, so it is forgotten at the start of the other statements, such as `ACCEPT`, `STRING` and `INSPECT`,
+and at `CALL` and the like. Only the program's own items in the record area are checked, not those which
+point there, and only for files whose records can be shorter than the area by their descriptions.
+`crates/cobaltite-ir/src/undefined.rs` has these rules. The bytes themselves are spaces,
+which is what a program sees where it is not told. `READ ... INTO` moves only the record which was read,
+so the rest of the item which gets it has spaces, as `MOVE` pads it. Java checks the places of a statement
+at its start, so a `PERFORM VARYING` whose `FROM` or `BY` uses such an item is not translated. For GnuCOBOL
+the rest of the area stays as it was (`kept`).
 
 By the rules of GnuCOBOL control characters are not written to a `LINE SEQUENTIAL` file, with
 the `FILE STATUS` 71, and reading a line which has one gives 09. Tabs and a few others are no

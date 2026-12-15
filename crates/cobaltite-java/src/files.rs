@@ -70,7 +70,9 @@ impl Translator<'_> {
         }
         // Those with a length of their own are written as they are in storage,
         // and so are those with an OCCURS DEPENDING ON.
-        let files = p.files.iter().zip(&self.ir.files).filter(|(_, l)| l.length.is_none() && !self.keeps_rest(l)).collect::<Vec<_>>();
+        // Nor are those of files which can leave bytes undefined, whose records are areas.
+        let files = p.files.iter().zip(&self.ir.files).enumerate();
+        let files = files.filter(|(i, (_, l))| l.length.is_none() && !self.keeps_rest(l) && !self.tracks_file(*i)).map(|(_, f)| f).collect::<Vec<_>>();
         for &r in files.into_iter().flat_map(|(f, _)| &f.records) {
             let i = &p.items[r];
             if !p.has(r) || self.table_in(r).is_some() {
@@ -342,7 +344,9 @@ impl Translator<'_> {
         let area = self.fields.file_records[file].and_then(|r| self.fields.areas.with(r));
         if let Some(area) = area {
             let line = format!("{}.set({text});", area.name);
+            let marks = self.read_to(file, &area.name);
             self.method.line(line);
+            marks.into_iter().for_each(|m| self.method.line(m));
         } else if let Some(record) = self.fields.file_records[file] {
             let place = self.place_of_item(record);
             self.note_numbers(&place);
@@ -466,6 +470,10 @@ impl Translator<'_> {
                 Operation::Write { .. } => format!("write({code})"),
                 Operation::Release { .. } => format!("add({code})"),
                 _ => format!("rewrite({code})"),
+            };
+            let length = match o {
+                Operation::Write { .. } | Operation::Rewrite { .. } => format!("{length}{}", self.writing(record)?),
+                _ => length,
             };
             if self.ir.files[file].keyed.is_some() {
                 return self.write_by_key(s, o, &length, &call);

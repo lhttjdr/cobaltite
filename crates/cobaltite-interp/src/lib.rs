@@ -22,7 +22,7 @@ mod sql;
 mod strings;
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::io::{self, BufRead, Write};
 use std::ops::Range;
@@ -34,6 +34,7 @@ use cobaltite_ir::{
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::statements;
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
+use cobaltite_ir::undefined;
 
 use crate::exceptions::{Exception, Exceptions};
 use cobaltite_runtime::{
@@ -147,7 +148,8 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (started, random) = (None, Cell::new(0));
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), ways: Default::default(), undefined: Vec::new() };
+    let forgetting = programs.iter().map(undefined::forgetting).collect();
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), ways: Default::default(), undefined: Default::default(), forgetting };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -286,10 +288,11 @@ struct Machine<'a> {
     objects: Vec<objects::Instance>,
     /// How programs which are not in others were called, if they are of IBM.
     ways: RefCell<HashMap<usize, Ways>>,
-    /// Bytes of record areas which READ left undefined, see [`cobaltite_ir::RestOfArea::Undefined`], with the
-    /// name of the file. Using them is an error. That is only known as long as all which can
-    /// change the memory is seen, so they are forgotten at statements which are not.
-    undefined: Vec<(Range<usize>, String)>,
+    /// Bytes of record areas which READ left undefined, with the name of the file. Using them
+    /// is an error, by the rules of [`cobaltite_ir::undefined`].
+    undefined: cobaltite_runtime::undefined::Marks,
+    /// For each program, the statements before which the marks of `undefined` are forgotten.
+    forgetting: Vec<HashSet<undefined::At>>,
 }
 
 // How a program of IBM was called, see [`Program::calls_statically`]. A pointer to it
@@ -719,12 +722,10 @@ impl<'a> Machine<'a> {
     }
 
     fn next(&mut self, at: BlockId, end: &'a End) -> Result1<Option<BlockId>> {
-        let is_seen = matches!(
-            end,
-            End::Jump(_) | End::Branch { .. } | End::Altered { .. } | End::Switch { .. } | End::Perform { .. } | End::Debug { .. } | End::Return { .. } | End::Declare { .. }
-        );
-        if !is_seen {
+        if !undefined::end_is_followed(end) {
             self.undefined.clear();
+        } else if !self.undefined.is_empty() {
+            self.check_all(&undefined::end_uses(end))?;
         }
         Ok(Some(match *end {
             End::Jump(b) => b,
@@ -816,27 +817,12 @@ impl<'a> Machine<'a> {
     // -- operations ----------------------------------------------------------
 
     fn operation(&mut self, operation: &Operation, position: &Position) -> Result1<()> {
-        let is_seen = matches!(
-            operation,
-            Operation::Move { .. }
-                | Operation::Compute { .. }
-                | Operation::Divide { .. }
-                | Operation::Display { .. }
-                | Operation::Fill { .. }
-                | Operation::Open { .. }
-                | Operation::Close { .. }
-                | Operation::Read { .. }
-                | Operation::Write { .. }
-                | Operation::Rewrite { .. }
-                | Operation::Delete { .. }
-                | Operation::Start { .. }
-                | Operation::Unlock { .. }
-                | Operation::Alter { .. }
-                | Operation::Switch { .. }
-                | Operation::ForgetException
-        );
-        if !is_seen {
-            self.undefined.clear();
+        if !self.undefined.is_empty() {
+            if self.forgetting[self.current.program].contains(&undefined::at(position)) {
+                self.undefined.clear();
+            } else {
+                self.check_all(&undefined::uses(operation))?;
+            }
         }
         match operation {
             Operation::SortBegin { .. } | Operation::SortTable { .. } | Operation::Return { .. } | Operation::SortEnd { .. } => {
@@ -858,7 +844,7 @@ impl<'a> Machine<'a> {
                 let from = settled.as_ref().unwrap_or(from);
                 // A copy, as a target can overlap it.
                 let copy = match from {
-                    Operand::Item(p) => self.memory[self.used(p)?].to_vec(),
+                    Operand::Item(p) => self.memory[self.range(p)?].to_vec(),
                     _ => Vec::new(),
                 };
                 let source = match from {
@@ -1062,7 +1048,7 @@ impl<'a> Machine<'a> {
         Ok(match operand {
             Operand::Function(f) => self.text_function(f)?,
             Operand::Item(p) => {
-                let bytes = &self.memory[self.used(p)?];
+                let bytes = &self.memory[self.range(p)?];
                 let style = cobaltite_ir::style(self.rules());
                 let comma_is_point = self.programs[self.current.program].comma_is_point;
                 statements::displayed_item(style, &p.kind, bytes, comma_is_point).map_err(|f| not_valid(f, operand, bytes))?
@@ -1177,7 +1163,7 @@ impl<'a> Machine<'a> {
     /// constants.
     fn characters(&self, operand: &Operand, length: usize) -> Result1<Vec<u8>> {
         Ok(match operand {
-            Operand::Item(p) => self.memory[self.used(p)?].to_vec(),
+            Operand::Item(p) => self.memory[self.range(p)?].to_vec(),
             Operand::Text(t) | Operand::National(t) => t.clone(),
             Operand::Function(_) => match self.settled(operand)? {
                 Some(Operand::Text(t) | Operand::National(t)) => t,
@@ -1189,7 +1175,7 @@ impl<'a> Machine<'a> {
     }
 
     fn number(&self, place: &Place) -> Result1<Decimal> {
-        let bytes = &self.memory[self.used(place)?];
+        let bytes = &self.memory[self.range(place)?];
         match &*place.kind {
             Kind::Number(n) => n.get(bytes).map_err(|_| not_a_number(&place.name, bytes)),
             _ => unreachable!("expressions are made of numbers"),
@@ -1216,7 +1202,7 @@ impl<'a> Machine<'a> {
             Expression::Number(n) | Expression::Float(n) => (*n).into(),
             Expression::Item(p) => match &*p.kind {
                 Kind::Floating(f) => {
-                    let bytes = &self.memory[self.used(p)?];
+                    let bytes = &self.memory[self.range(p)?];
                     let number = f.get(bytes).map_err(|_| not_a_number(&p.name, bytes))?;
                     N::of_exact(number).ok_or(Problem::Fault(Fault::TooLarge))?
                 }
@@ -1276,6 +1262,9 @@ impl<'a> Machine<'a> {
     }
 
     fn condition(&self, c: &Condition) -> Result1<bool> {
+        if !self.undefined.is_empty() {
+            self.check_all(&undefined::condition_uses(c))?;
+        }
         Ok(match c {
             Condition::Always(b) => *b,
             Condition::Not(c) => !self.condition(c)?,
@@ -1288,8 +1277,8 @@ impl<'a> Machine<'a> {
             }
             Condition::Addresses(a, relation, b) => relation.holds(self.address(a)?.cmp(&self.address(b)?)),
             Condition::Same(a, b) => self.same(a, b.as_ref())?,
-            Condition::Class(p, class) => class_test(&p.kind, &self.memory[self.used(p)?], *class),
-            Condition::Characters(p, all) => statements::in_class(&self.memory[self.used(p)?], all),
+            Condition::Class(p, class) => class_test(&p.kind, &self.memory[self.range(p)?], *class),
+            Condition::Characters(p, all) => statements::in_class(&self.memory[self.range(p)?], all),
             Condition::Switch(number, on) => self.switch(*number)? == *on,
             Condition::Debugging => self.debugs()?,
             Condition::Failed => self.outcome == Outcome::Failed,
@@ -1305,7 +1294,7 @@ impl<'a> Machine<'a> {
 
     fn source<'b>(&'b self, operand: &'b Operand) -> Result1<Source<'b>> {
         Ok(match operand {
-            Operand::Item(p) => Source::Item(&p.kind, &self.memory[self.used(p)?]),
+            Operand::Item(p) => Source::Item(&p.kind, &self.memory[self.range(p)?]),
             other => constant(other),
         })
     }

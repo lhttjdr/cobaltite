@@ -205,6 +205,13 @@ impl<'a> Translator<'a> {
     }
 
     fn statement(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        self.undefined_before(s)?;
+        let reach = self.statement_itself(s)?;
+        self.undefined_after(s)?;
+        Ok(reach)
+    }
+
+    fn statement_itself(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         match s.name().unwrap_or_default() {
             "moveStatement" | "setStatement" => {
                 for o in self.operations(s) {
@@ -778,6 +785,14 @@ impl<'a> Translator<'a> {
         }
         if whens.len() > 1 {
             if let Some((subject, cases)) = self.cases(&whens)? {
+                // The interpreter checks the subject at the first comparison.
+                let mut first = whens[0].0;
+                while let Condition::Or(a, _) = first {
+                    first = a;
+                }
+                for line in self.check_places(&cobaltite_ir::undefined::condition_uses(first))? {
+                    self.method.line(line);
+                }
                 return self.switch(&subject, cases, &whens, other.as_ref());
             }
         }
@@ -1149,6 +1164,13 @@ impl<'a> Translator<'a> {
             return unsupported(v);
         };
         let target = &target.to;
+        // The interpreter checks what FROM and BY use in each round, which Java does not.
+        let item = format!("{target:?}");
+        let used: Vec<&Place> =
+            self.operations(v).into_iter().flat_map(cobaltite_ir::undefined::uses).filter(|p| format!("{p:?}") != item).collect();
+        if !self.check_places(&used)?.is_empty() {
+            return self.no("PERFORM VARYING with an item which a shorter record can leave undefined");
+        }
         let until = self.condition(v)?;
         let is_local = v.child_named("identifier").is_some_and(|i| {
             self.defined_in(&i).iter().any(|d| self.fields.locals.contains(d))

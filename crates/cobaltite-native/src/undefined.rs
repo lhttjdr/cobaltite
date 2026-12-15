@@ -1,0 +1,86 @@
+//! Bytes of record areas which READ left undefined, by the rules of `cobaltite_ir::undefined`,
+//! as the interpreter keeps them. The program calls these functions only if a file of it can
+//! have such bytes; the functions which put something into storage call
+//! [`Undefined::defines`] in any case.
+
+use cobaltite_runtime::undefined::Marks;
+
+use crate::Ctx;
+
+/// What a compiled program knows about undefined bytes.
+#[derive(Default)]
+pub(crate) struct Undefined {
+    marks: Marks,
+    /// What the last READ which gave a record read: where the record area is, its length, the
+    /// length of the record, and the file.
+    pub(crate) read: Option<(usize, usize, usize, u32)>,
+    /// The name of the record of the WRITE or REWRITE which follows, whose bytes are checked.
+    writing: Option<u32>,
+}
+
+impl Undefined {
+    /// What is put there is not undefined any more.
+    pub(crate) fn defines(&mut self, ptr: *const u8, len: u64) {
+        if !self.marks.is_empty() {
+            self.marks.defines(ptr as usize..ptr as usize + len as usize);
+        }
+    }
+
+    pub(crate) fn has_read(&mut self, record: *const u8, size: usize, length: usize, file: u32) {
+        self.read = Some((record as usize, size, length, file));
+    }
+}
+
+impl Ctx {
+    fn check(&mut self, start: usize, len: usize, name: u32) {
+        if let Err(text) = self.undefined.marks.check(start..start + len, self.text(name)) {
+            self.fail(&text);
+        }
+    }
+
+    /// For the record of WRITE and REWRITE, which writes `written` bytes of it.
+    pub(crate) fn check_written(&mut self, from: *const u8, length: u64, written: Option<usize>) {
+        if let (Some(name), Some(w)) = (self.undefined.writing.take(), written) {
+            self.check(from as usize, w.min(length as usize), name);
+        }
+    }
+}
+
+/// Forgets all marks, before a statement which changes storage in ways which are not followed.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_forget(ctx: *mut Ctx) {
+    (*ctx).undefined.marks.clear();
+}
+
+/// The bytes of the item `name` are used.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_used(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32) {
+    let ctx = &mut *ctx;
+    if !ctx.undefined.marks.is_empty() {
+        ctx.check(ptr as usize, len as usize, name);
+    }
+}
+
+/// What INITIALIZE puts its bytes into.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_defines(ctx: *mut Ctx, ptr: *const u8, len: u64) {
+    (*ctx).undefined.defines(ptr, len);
+}
+
+/// The WRITE or REWRITE which follows checks the part of the record `name` which it writes.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_writing(ctx: *mut Ctx, name: u32) {
+    (*ctx).undefined.writing = Some(name);
+}
+
+/// After a READ of a file which can leave bytes undefined: marks those after a shorter record.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_read_marks(ctx: *mut Ctx) {
+    let ctx = &mut *ctx;
+    if let Some((start, size, length, file)) = ctx.undefined.read.take() {
+        if length < size {
+            let name = ctx.meta.files[file as usize].name.clone();
+            ctx.undefined.marks.mark(start + length..start + size, &name);
+        }
+    }
+}

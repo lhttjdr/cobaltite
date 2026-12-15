@@ -405,3 +405,38 @@ fn options_of_files() {
         vec![keyed("KVLRS")],
     ], &[]);
 }
+
+/// What follows a record which is shorter than the area is undefined ("READ statement notes" in
+/// the Language Reference of 6.4): Java ends a program which uses it where the interpreter does,
+/// by the rules of `cobaltite_ir::undefined`.
+#[test]
+fn undefined_rest_of_area() {
+    let program = |name: &str, procedure: &str| {
+        let write = "OPEN OUTPUT F. MOVE 'ABC' TO R. MOVE 3 TO L. WRITE R. MOVE 'DEFGHI' TO R. MOVE 6 TO L. WRITE R. CLOSE F. OPEN I-O F. READ F.";
+        with_files(
+            name,
+            &format!("SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S."),
+            "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\n01 G.\n 05 G1 PIC X(3).\n 05 G2 PIC 9(3).",
+            "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 N PIC 9(3).",
+            &format!("{write} DISPLAY S ' ' L ' ' R(1:L).\n{procedure}\nCLOSE F. DISPLAY 'END'."),
+        )
+    };
+    let all = [
+        // The undefined part is used.
+        ("UMOVE", "MOVE R(4:2) TO W. DISPLAY 'NO'."),
+        ("UGROUP", "MOVE G TO W. DISPLAY 'NO'."),
+        ("UADD", "ADD G2 TO N. DISPLAY 'NO'."),
+        ("UIF", "IF R(1:1) = 'A' AND G2 = 0 DISPLAY 'NO' END-IF."),
+        ("UWRITE", "MOVE 6 TO L. REWRITE R. DISPLAY 'NO'."),
+        // Something is put there first, or only the record is used.
+        ("DMOVE", "MOVE 'XY' TO R(4:2). MOVE R(1:5) TO W. DISPLAY W '|'. MOVE 'Z' TO R(6:1). DISPLAY R '|'."),
+        ("DNUMBER", "MOVE 7 TO G2. ADD G2 TO N. DISPLAY G N. IF R(1:1) = 'B' OR G2 = 7 DISPLAY 'YES' END-IF."),
+        ("DWRITE", "MOVE 3 TO L. REWRITE R. DISPLAY S. READ F. DISPLAY S L R."),
+        ("DINIT", "INITIALIZE G. DISPLAY G '|'."),
+        // A statement which is not followed forgets what is undefined.
+        ("DACCEPT", "ACCEPT S FROM DATE. DISPLAY R(4:3) '|'."),
+        ("DSTRING", "STRING 'x' DELIMITED BY SIZE INTO W. MOVE G TO W. DISPLAY W '|'."),
+    ];
+    let groups: Vec<Vec<String>> = all.iter().map(|(name, procedure)| vec![program(name, procedure)]).collect();
+    check_groups("undefined rest of area", &groups, &[]);
+}

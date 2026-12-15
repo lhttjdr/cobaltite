@@ -18,6 +18,7 @@ mod meta;
 pub mod outside;
 mod programs;
 mod strings;
+mod undefined;
 
 use std::io::{self, BufRead, BufWriter, IsTerminal, Write};
 use std::path::PathBuf;
@@ -145,6 +146,7 @@ pub struct Ctx {
     switches: Vec<Option<bool>>,
     described: Option<described::Described>,
     cds: communication::Cds,
+    undefined: undefined::Undefined,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -216,6 +218,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         switches: Vec::new(),
         described,
         cds: Default::default(),
+        undefined: Default::default(),
     };
     let mut ctx = Box::new(ctx);
     ctx.switches = ctx.first_switches();
@@ -576,6 +579,7 @@ pub unsafe extern "C" fn cbl_computed(ctx: *mut Ctx, program: u32, checked: bool
 #[no_mangle]
 pub unsafe extern "C" fn cbl_store(ctx: *mut Ctx, h: u32, kind: u32, ptr: *mut u8, len: u64, rounded: bool, checked: bool) {
     let ctx = &mut *ctx;
+    ctx.undefined.defines(ptr, len);
     let target = bytes_mut(ptr, len);
     let kind = ctx.kind(kind).clone();
     let fits = match ctx.num(h).clone() {
@@ -845,6 +849,7 @@ pub unsafe extern "C" fn cbl_move_from(ctx: *mut Ctx, tag: u32, id: u32, ptr: *c
 #[no_mangle]
 pub unsafe extern "C" fn cbl_move_to(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len: u64) {
     let ctx = &mut *ctx;
+    ctx.undefined.defines(ptr, len);
     let (tag, id, name) = ctx.moved_from;
     let target = bytes_mut(ptr, len);
     let result = move_to(ctx.kind(kind), target, ctx.source(tag, id, &ctx.moved));
@@ -1028,6 +1033,7 @@ impl Ctx {
             _ => {}
         }
         if !areas.status.is_null() {
+            self.undefined.defines(areas.status, 2);
             // SAFETY: a FILE STATUS has two bytes.
             unsafe { bytes_mut(areas.status, 2) }.copy_from_slice(&status);
         } else if done.is_open && self.declared.is_none() {
@@ -1059,6 +1065,7 @@ impl Ctx {
 
     /// As `set_integer` of the interpreter.
     fn set_integer(&mut self, item: &Item, value: i128) {
+        self.undefined.defines(item.ptr, item.len);
         // SAFETY: as above.
         let bytes = unsafe { bytes_mut(item.ptr, item.len) };
         let kind = self.kind(item.kind).clone();
@@ -1075,6 +1082,7 @@ impl Ctx {
     /// Sets the RELATIVE KEY, as `set_number` of the interpreter.
     fn set_number(&mut self, areas: &Areas, number: Option<u64>) {
         let (Some(n), false) = (number, areas.number.ptr.is_null()) else { return };
+        self.undefined.defines(areas.number.ptr, areas.number.len);
         // SAFETY: the program gives the item with its length.
         let target = unsafe { bytes_mut(areas.number.ptr, areas.number.len) };
         let kind = self.kind(areas.number.kind).clone();
@@ -1112,7 +1120,9 @@ impl Ctx {
         let f = &self.meta.files[file as usize];
         // SAFETY: the program gives the record and the area with their lengths.
         let (record, area) = unsafe { (bytes(from, length), bytes(areas.record, f.shape.largest as u64)) };
-        connection::record_bytes(record, area, &f.shape, given, f.cuts_lengths, rewrites)
+        let written = connection::record_bytes(record, area, &f.shape, given, f.cuts_lengths, rewrites);
+        self.check_written(from, length, written.as_ref().map(Vec::len));
+        written
     }
 }
 
@@ -1211,8 +1221,11 @@ pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas,
     let area = bytes_mut(areas.record, size as u64);
     let mut record = area.to_vec();
     let (status, length, number) = ctx.files[file as usize].opened.read(&mut record, by, number);
+    ctx.undefined.read = None;
     // Otherwise the record stays as it is.
     if status[0] == b'0' {
+        ctx.undefined.defines(areas.record, size as u64);
+        ctx.undefined.has_read(areas.record, size, length, file);
         area.copy_from_slice(&record);
         if !areas.length.ptr.is_null() {
             ctx.set_integer(&areas.length, length as i128);

@@ -36,6 +36,7 @@ mod stored;
 mod strings;
 mod syntax;
 mod texts;
+mod undefined;
 mod wrap;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
