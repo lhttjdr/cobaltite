@@ -42,6 +42,13 @@
 //! else it was refused. Those which need `--input`, `--debugging` or the operator are refused, as
 //! compiled programs do not have them yet. The work is in `target/tmp/nist-compiled/<dialect>`;
 //! `messages.tsv` there tells what keeps how many programs from being compiled.
+//!
+//! With `COBALTITE_NIST_JAVA=1` each program is also translated with `cobaltite java`, compiled
+//! with `javac` and executed with `java`, which have to be on the PATH; see docs/java.md. Its
+//! report has to be the same as that of `cobaltite run`, which is executed as always, next to it.
+//! Those which need `--input`, `--debugging` or the operator are not tried, as Java does not
+//! have them. The work is in `target/tmp/nist-java/<dialect>`: `java.tsv` there has what became of
+//! each program, and `messages.tsv` what keeps how many from being translated.
 
 mod native;
 
@@ -358,6 +365,51 @@ impl Suite {
         }
         let is_described = described.exists();
         let is_debugging = program.starts_with("DB") && program != "DB102A" && !is_described;
+        if let Some(classes) = folder.ends_with(JAVA).then(|| file(program, "classes")) {
+            let refused = |errors: String| Result { row: format!("{program}\trefused\t0\t0\t0\t0"), errors, failures: Vec::new() };
+            let needs = [(operator.is_some(), "an operator"), (is_described, "--input"), (is_debugging, "--debugging")];
+            if let Some((_, what)) = needs.iter().find(|(is, _)| *is) {
+                return refused(format!("not tried: it needs {what}\n"));
+            }
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+                .arg("java")
+                .args(["--dialect", if self.dialect == "ISO1985" { "ISO:1985" } else { self.dialect }, "--preprocess", "-I"])
+                .arg(&self.sources)
+                .arg(source(program))
+                .args(self.called[program].iter().map(|p| source(p)))
+                .arg("-o")
+                .arg(&classes)
+                .output()
+                .unwrap();
+            if !o.status.success() {
+                return refused(String::from_utf8_lossy(&o.stderr).into_owned());
+            }
+            let sources: Vec<PathBuf> = fs::read_dir(&classes).unwrap().flatten().map(|e| e.path()).collect();
+            let main = sources.iter().filter_map(|p| p.file_stem()?.to_str()).find(|s| s.eq_ignore_ascii_case(program));
+            let main = main.unwrap_or_else(|| panic!("{program}: no class has its name in {}", classes.display())).to_string();
+            let made = Command::new("javac")
+                .args(["-encoding", "UTF-8", "-nowarn", "-d"])
+                .arg(&classes)
+                .args(&sources)
+                .output()
+                .expect("javac has to be on the PATH");
+            if !made.status.success() {
+                let errors = String::from_utf8_lossy(&made.stderr);
+                let errors = errors.lines().filter_map(|l| Some(format!("{JAVAC}{}\n", l.split_once(": error: ")?.1))).collect();
+                return Result { row: format!("{program}\t{JAVAC}\t0\t0\t0\t0"), errors, failures: Vec::new() };
+            }
+            let mut child = Command::new("java")
+                .args(["-Xss64m", "-cp"])
+                .arg(&classes)
+                .arg(main)
+                .current_dir(folder)
+                .stdin(input)
+                .stdout(File::create(file(program, "out")).unwrap())
+                .stderr(File::create(file(program, "err")).unwrap())
+                .spawn()
+                .expect("java has to be on the PATH");
+            return self.finish(program, folder, &mut child, operator);
+        }
         if is_compiled() {
             let options = native::options().expect("compiles");
             let switches = switches(self.dialect);
@@ -440,6 +492,8 @@ impl Suite {
             // As the program asked for it.
             _ if was_killed => "ended",
             Some(Some(0)) => "ended",
+            // The exception which ended it was not caught; the program was not refused.
+            Some(Some(1)) if folder.ends_with(JAVA) => "failed",
             Some(Some(1)) => "refused",
             Some(_) => "failed",
             None => "endless",
@@ -553,13 +607,61 @@ fn is_compiled() -> bool {
     std::env::var("COBALTITE_NIST_COMPILE").is_ok_and(|v| v == "1")
 }
 
+/// Whether the programs are also translated to Java.
+fn is_java() -> bool {
+    std::env::var("COBALTITE_NIST_JAVA").is_ok_and(|v| v == "1")
+}
+
+/// The folder of a chain in which the programs in Java are executed.
+const JAVA: &str = "java";
+/// The outcome of a program which `javac` did not compile, and what its messages start with.
+const JAVAC: &str = "javac: ";
+
+/// What became of a program in Java, and why.
+fn in_java(interpreted: &Result, folder: &Path, translated: &Result) -> (&'static str, String) {
+    let outcome = translated.row.split('\t').nth(1).unwrap();
+    if outcome == "refused" {
+        return ("refused", translated.errors.clone());
+    }
+    if outcome == JAVAC {
+        return ("javac", translated.errors.clone());
+    }
+    let program = interpreted.row.split('\t').next().unwrap();
+    let report = |f: &Path| fs::read(f.join(format!("{program}.report"))).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+    let (ours, theirs) = (report(folder), report(&folder.join(JAVA)));
+    if interpreted.row != translated.row {
+        let errors = translated.errors.lines().next().unwrap_or_default();
+        return ("different", format!("{} in Java, not {}: {errors}", translated.row, interpreted.row));
+    }
+    match ours.lines().zip(theirs.lines()).position(|(a, b)| a != b) {
+        Some(n) => ("different", format!("line {}: {:?} in Java, not {:?}", n + 1, theirs.lines().nth(n).unwrap(), ours.lines().nth(n).unwrap())),
+        None if ours.lines().count() != theirs.lines().count() => ("different", "the report has another number of lines".into()),
+        None => ("same", String::new()),
+    }
+}
+
+/// How many programs were translated, have the same report, were refused, and are different.
+fn print_java(dialect: &str, java: &BTreeMap<String, (&str, String)>) {
+    let count = |status: &str| java.values().filter(|(s, _)| *s == status).count();
+    let refused = count("refused");
+    println!(
+        "{dialect} in Java: {} programs, {} translated, {} the same, {refused} refused, {} different, {} not compiled by javac",
+        java.len(),
+        java.len() - refused,
+        count("same"),
+        count("different"),
+        count("javac")
+    );
+}
+
 fn check(dialect: &'static str) {
     if is_compiled() {
         if let Err(why) = native::options() {
             return eprintln!("Skipped: {why}.");
         }
     }
-    let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join(if is_compiled() { "nist-compiled" } else { "nist" }).join(dialect);
+    let kind = if is_compiled() { "nist-compiled" } else if is_java() { "nist-java" } else { "nist" };
+    let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join(kind).join(dialect);
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).unwrap();
     let suite = Suite::extract(&work, dialect);
@@ -576,37 +678,63 @@ fn check(dialect: &'static str) {
     assert!(!chains.is_empty(), "there are no such programs");
 
     let next = Mutex::new(chains.iter());
-    let results = Mutex::new((BTreeMap::new(), BTreeMap::new(), BTreeSet::new()));
+    let results = Mutex::new((BTreeMap::new(), BTreeMap::new(), BTreeSet::new(), BTreeMap::new()));
     std::thread::scope(|scope| {
         for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
             scope.spawn(|| loop {
                 let Some(chain) = next.lock().unwrap().next() else { break };
                 let folder = work.join(&chain[0]);
                 fs::create_dir(&folder).unwrap();
-                let mut is_refused = false;
+                if is_java() {
+                    fs::create_dir(folder.join(JAVA)).unwrap();
+                }
+                let (mut is_refused, mut is_refused_in_java) = (false, false);
                 for program in *chain {
                     // It needs the files of those before it.
-                    let Result { row, errors, failures } = match is_refused {
-                        true => Result { row: format!("{program}\trefused\t0\t0\t0\t0"), errors: "not compiled: the program before it was not\n".into(), failures: Vec::new() },
+                    let before = |what: &str| Result { row: format!("{program}\trefused\t0\t0\t0\t0"), errors: format!("not {what}: the program before it was not\n"), failures: Vec::new() };
+                    let result = match is_refused {
+                        true => before("compiled"),
                         false => suite.execute(program, &folder),
                     };
-                    is_refused = is_compiled() && row.split('\t').nth(1) == Some("refused");
+                    is_refused = is_compiled() && result.row.split('\t').nth(1) == Some("refused");
+                    let java = is_java().then(|| {
+                        let translated = match is_refused_in_java {
+                            true => before("translated"),
+                            false => suite.execute(program, &folder.join(JAVA)),
+                        };
+                        is_refused_in_java = matches!(translated.row.split('\t').nth(1), Some("refused" | JAVAC));
+                        in_java(&result, &folder, &translated)
+                    });
+                    let Result { row, errors, failures } = result;
                     let mut results = results.lock().unwrap();
                     results.0.insert(program.clone(), row);
                     results.1.insert(program.clone(), errors);
                     results.2.extend(failures.into_iter().map(|test| (program.clone(), test)));
+                    results.3.extend(java.map(|j| (program.clone(), j)));
                 }
-                for entry in fs::read_dir(&folder).unwrap().flatten() {
-                    let name = entry.file_name().to_string_lossy().into_owned();
-                    if name.starts_with("XXXXX") && !name.ends_with(".txt") {
-                        let _ = fs::remove_file(entry.path());
+                for folder in [folder.clone(), folder.join(JAVA)] {
+                    for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
+                        let name = entry.file_name().to_string_lossy().into_owned();
+                        if name.starts_with("XXXXX") && !name.ends_with(".txt") {
+                            let _ = fs::remove_file(entry.path());
+                        }
                     }
                 }
             });
         }
     });
-    let (rows, errors, failures): (BTreeMap<String, String>, _, BTreeSet<_>) = results.into_inner().unwrap();
-    fs::write(work.join("messages.tsv"), summary(&errors)).unwrap();
+    let (rows, errors, failures, java): (BTreeMap<String, String>, _, BTreeSet<_>, BTreeMap<String, (&str, String)>) =
+        results.into_inner().unwrap();
+    if is_java() {
+        let lines: String = java.iter().map(|(program, (status, why))| format!("{program}\t{status}\t{}\n", why.lines().next().unwrap_or_default())).collect();
+        fs::write(work.join("java.tsv"), format!("program\tin Java\twhy\n{lines}")).unwrap();
+        let refused: BTreeMap<String, String> =
+            java.iter().filter(|(_, (s, _))| matches!(*s, "refused" | "javac")).map(|(p, (_, why))| (p.clone(), why.clone())).collect();
+        fs::write(work.join("messages.tsv"), summary(&refused)).unwrap();
+        print_java(dialect, &java);
+    } else {
+        fs::write(work.join("messages.tsv"), summary(&errors)).unwrap();
+    }
     print_totals(dialect, &rows);
     let mut rows = rows;
     if is_compiled() {
@@ -652,6 +780,9 @@ fn check(dialect: &'static str) {
         differences.join("\n"),
         work.display()
     );
+    let wrong: Vec<String> =
+        java.iter().filter(|(_, (s, _))| matches!(*s, "different" | "javac")).map(|(p, (s, why))| format!("{p}\t{s}\t{}", why.lines().next().unwrap_or_default())).collect();
+    assert!(wrong.is_empty(), "{dialect}: {} programs do something else in Java:\n{}\nSee {}.", wrong.len(), wrong.join("\n"), work.display());
 }
 
 #[test]
