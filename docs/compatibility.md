@@ -537,8 +537,11 @@ These are refused, as it is not known what they do:
 
 - A position without a line, or without a column.
 - `SPACE` with `SIZE` in `DISPLAY`: whether it still clears the rest of the screen.
+- Text in the item of `CONTROL` which is none of its words (HRLHLHPDF509 only says it has to be some), and `NO`
+  before a colour.
 
-And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `CONTROL`; `OCCURS` and `GLOBAL` in the `SCREEN SECTION`;
+And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `PROTECT`, `GRID`, `LEFTLINE`, `OVERLINE`, `TAB` and
+`ECHO` in the item of `CONTROL`; `OCCURS` and `GLOBAL` in the `SCREEN SECTION`;
 `SECURE` with `USING` or `FROM`; a number with a sign, unless it is `SEPARATE`; options after a screen item in a
 statement; screens of the program around a nested one.
 

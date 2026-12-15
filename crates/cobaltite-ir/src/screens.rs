@@ -58,6 +58,9 @@ pub struct Piece {
     pub blank: Option<Blank>,
     pub erase: Option<Erase>,
     pub has_bell: bool,
+    /// The item of the CONTROL clause, whose words change those of the clauses
+    /// when the item is shown or typed (HRLHLHPDF509).
+    pub control: Option<Place>,
 }
 
 #[derive(Debug)]
@@ -155,6 +158,7 @@ struct Options {
     has_bell: bool,
     field: FieldOptions,
     size: Option<Expression>,
+    control: Option<Place>,
 }
 
 /// An entry of the SCREEN SECTION.
@@ -525,6 +529,10 @@ impl<'a> Lowerer<'a> {
                     _ => return unsupported(n),
                 });
             }
+            "controlClause" => match self.operand(&only(n)?)? {
+                Operand::Item(p) if matches!(&*p.kind, Kind::Text | Kind::RightText) => o.control = Some(p),
+                _ => return error(n, "the item of CONTROL has to be one of characters"),
+            },
             "sizePhrase" => {
                 o.size = match self.raw(&only(n)?)? {
                     Expression::Number(n) if n.is_zero() => None,
@@ -719,7 +727,11 @@ impl<'a> Lowerer<'a> {
                     };
                 }
                 "sizePhrase" => own_size = Some(n),
-                "occursClause" | "globalClause" | "controlClause" | "controlPhrase" | "timeoutPhrase" => return unsupported(&n),
+                "controlClause" if is_gnucobol => return unsupported(&n),
+                "controlClause" if options.iter().any(|o| o.is_node_named("controlClause")) => {
+                    return error(&n, "CONTROL cannot be in an item of a group which has it");
+                }
+                "occursClause" | "globalClause" | "controlPhrase" | "timeoutPhrase" => return unsupported(&n),
                 _ => {
                     // To find what is not supported here, and not at each statement.
                     match is_gnucobol {
@@ -899,5 +911,5 @@ fn has_options(phrase: &Rc<Tree>) -> bool {
 }
 
 fn piece(spot: Spot, what: What, o: &Options) -> Piece {
-    Piece { spot, size: 0, what, colours: o.colours.clone(), blank: o.blank, erase: o.erase, has_bell: o.has_bell }
+    Piece { spot, size: 0, what, colours: o.colours.clone(), blank: o.blank, erase: o.erase, has_bell: o.has_bell, control: o.control.clone() }
 }

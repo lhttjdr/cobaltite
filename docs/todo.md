@@ -190,7 +190,10 @@ Seen in programs, and not parsed yet:
 - `PERFORM` of a section with arguments, as in `PERFORM S(I)`.
 - The special registers `LIN` and `COL` of the directive `MS` can be parsed, but are reported as not defined.
 - `DISPLAY (1, 1) SPACES WITH BACK 1 FORE 7` is accepted as colours, by one program. A search of the web
-  did not find the short names either. Manuals are said to have `BCOLOR` and `FCOLOR`, which we do not accept: look them up.
+  did not find the short names either, nor does the manual of Visual COBOL 8.0: its ACCEPT and DISPLAY of the
+  directive MS have only `BACKGROUND-COLOR` and `FOREGROUND-COLOR` (HRLHLHDMSO01U909, U910). `BCOLOR` and `FCOLOR`
+  are no syntax: they are words in the value of the item of a CONTROL clause, read when the program runs
+  (HRLHLHPDF509), as `BCOLOR=3` or `BCOLOR IS BLUE`.
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
 `USAGE BINARY (n)` and the like, with the number of bytes, whose storage is laid out (rule
