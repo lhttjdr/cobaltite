@@ -686,8 +686,11 @@ pub(crate) fn has_function_to_call_once(e: &Expression) -> bool {
         | NumberFunction::IntegerOfDate
         | NumberFunction::DateOfInteger
         | NumberFunction::IntegerOfDay
-        | NumberFunction::DayOfInteger => true,
-        NumberFunction::Random => true,
+        | NumberFunction::DayOfInteger
+        | NumberFunction::FullYear { .. }
+        | NumberFunction::DateError
+        | NumberFunction::DayError => true,
+        NumberFunction::Random | NumberFunction::Seconds => true,
         other => is_approximated(other),
     };
     has_function(e, &is_it)
