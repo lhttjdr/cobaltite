@@ -10,7 +10,7 @@
 use cobaltite_ir::{BlockId, Cics, EIB_SIZE};
 
 use super::channels::Passed;
-use super::{has, raised, wrong, Done, Executes, Level, Times, NOT_KNOWN};
+use super::{has, raised, wrong, Done, Executes, Level, Store, Times, NOT_KNOWN};
 use crate::description::Retrieve;
 use crate::{Machine, Problem, Result1};
 

@@ -5,7 +5,7 @@ use std::ops::Range;
 use cobaltite_ir::{Area, Cics, CicsCommand, CicsValue, Datum, ANY_KEY};
 use cobaltite_runtime::{display_as, Decimal, Kind};
 
-use super::{has, option, quoted, raised, wrong, Done, Executes, Times};
+use super::{has, option, quoted, raised, wrong, Done, Executes, Store, Times};
 use crate::description::{Entered, Input, ItemName, Value};
 use crate::{Machine, Result1};
 

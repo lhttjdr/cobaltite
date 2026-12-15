@@ -12,7 +12,7 @@ mod store;
 
 use std::rc::Rc;
 
-use crate::cics::quoted;
+use crate::description::cics::exec::quoted;
 use crate::description::dli::{fits, Database, Ims, PcbKind};
 use crate::description::{fits as fits_words, words};
 use crate::{Machine, Problem, Result1};

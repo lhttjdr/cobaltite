@@ -88,6 +88,64 @@ pub enum CicsCommand {
     Xctl,
 }
 
+impl CicsCommand {
+    /// The words a command starts with.
+    pub fn name(self) -> &'static str {
+        use CicsCommand::*;
+        match self {
+            Abend => "ABEND",
+            Address => "ADDRESS",
+            AskTime => "ASKTIME",
+            Assign => "ASSIGN",
+            Delay => "DELAY",
+            Delete => "DELETE",
+            DeleteContainer => "DELETE CONTAINER",
+            DeleteTd => "DELETEQ TD",
+            DeleteTs => "DELETEQ TS",
+            Deq => "DEQ",
+            EndBrowse => "ENDBR",
+            Enq => "ENQ",
+            FormatTime => "FORMATTIME",
+            FreeMain => "FREEMAIN",
+            GetContainer => "GET CONTAINER",
+            GetMain => "GETMAIN",
+            HandleAbend => "HANDLE ABEND",
+            HandleAid => "HANDLE AID",
+            HandleCondition => "HANDLE CONDITION",
+            IgnoreCondition => "IGNORE CONDITION",
+            Link => "LINK",
+            MoveContainer => "MOVE CONTAINER",
+            Pop => "POP HANDLE",
+            Push => "PUSH HANDLE",
+            PutContainer => "PUT CONTAINER",
+            Read => "READ",
+            ReadNext => "READNEXT",
+            ReadPrevious => "READPREV",
+            ReadTd => "READQ TD",
+            ReadTs => "READQ TS",
+            Receive => "RECEIVE",
+            ReceiveMap => "RECEIVE",
+            ResetBrowse => "RESETBR",
+            Retrieve => "RETRIEVE",
+            Return => "RETURN",
+            Rewrite => "REWRITE",
+            Send => "SEND",
+            SendControl => "SEND CONTROL",
+            SendMap => "SEND",
+            SendPage => "SEND PAGE",
+            SendText => "SEND TEXT",
+            Start => "START",
+            StartBrowse => "STARTBR",
+            SyncPoint => "SYNCPOINT",
+            Unlock => "UNLOCK",
+            Write => "WRITE",
+            WriteTd => "WRITEQ TD",
+            WriteTs => "WRITEQ TS",
+            Xctl => "XCTL",
+        }
+    }
+}
+
 /// The kinds of what the options of a command have: those of a program, or what the code of a
 /// compiled one gives for them.
 pub trait Parts {

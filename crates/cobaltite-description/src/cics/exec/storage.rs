@@ -77,7 +77,7 @@ pub trait Storage: Executes {
         if !self.free_storage(address) {
             return raised("INVREQ", 1);
         }
-        self.state().freed.insert(address);
+        self.state_mut().freed.insert(address);
         Ok(())
     }
 

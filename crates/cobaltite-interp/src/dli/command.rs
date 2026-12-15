@@ -6,6 +6,7 @@ use cobaltite_ir::{BlockId, Dli, DliCommand, DliValue, DIB_FIELDS};
 
 use super::store::{Level, Ordering2, Status, Test};
 use super::{kind_of, quoted, segment_data, wrong, Function, BLANK};
+use crate::description::cics::exec::Store;
 use crate::description::dli::PcbKind;
 use crate::{Machine, Problem, Result1};
 

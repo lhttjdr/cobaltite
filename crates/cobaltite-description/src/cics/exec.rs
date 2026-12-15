@@ -8,12 +8,15 @@
 //! control goes, is up to it.
 
 mod storage;
+mod store;
 mod time;
 
 pub use storage::Storage;
+pub use store::{Store, Stores};
 pub use time::{checked, Times};
 
 use std::collections::HashSet;
+use std::io::Write;
 
 use cobaltite_runtime::cics::{Command, EibKind, Parts, Value, EIB_FIELDS};
 use cobaltite_runtime::functions::Now;
@@ -27,7 +30,11 @@ use crate::Description;
 pub struct State {
     /// The addresses of that which FREEMAIN gave back.
     pub freed: HashSet<u64>,
+    pub stores: store::Stores,
 }
+
+/// The longest COMMAREA.
+pub const LONGEST: i128 = 32763;
 
 /// Why a command did not do what it should.
 pub enum Stop {
@@ -108,7 +115,17 @@ pub trait Executes {
     /// The time passes by so many seconds.
     fn delay(&mut self, seconds: u64);
     /// What the commands keep of the task.
-    fn state(&mut self) -> &mut State;
+    fn state_mut(&mut self) -> &mut State;
+    /// Whether a number is an item, which can be set.
+    fn is_item(&self, n: &Count<Self>) -> bool;
+    fn state(&self) -> &State;
+    fn out(&mut self) -> &mut dyn Write;
+    /// The unit of work of SQL ends.
+    fn ends_sql_unit(&mut self, rolls_back: bool);
+    /// The tasks which START started in it can go.
+    fn syncs_starts(&mut self, rolls_back: bool);
+    /// A sync point of DL/I, if the program uses it.
+    fn dli_syncs(&mut self, rolls_back: bool) -> Result<(), Problem>;
     /// Puts an address into a pointer.
     fn put_pointer(&mut self, t: &Item<Self>, address: u64) -> Result<(), Problem>;
     /// The address which a pointer has.
@@ -244,3 +261,11 @@ pub trait Executes {
     }
 }
 
+
+/// `'A'`, or `X'00'` if it cannot be read.
+pub fn quoted(bytes: &[u8]) -> String {
+    match std::str::from_utf8(bytes) {
+        Ok(t) if !t.chars().any(char::is_control) => format!("'{}'", t.replace('\'', "''")),
+        _ => format!("X'{}'", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>()),
+    }
+}

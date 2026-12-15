@@ -5,11 +5,11 @@
 //! z/OS. There is one task at a time, so nothing is ever locked by another one.
 
 mod channels;
-mod store;
 mod terminal;
 mod tasks;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write;
 use std::ops::Range;
 
 use cobaltite_ir::{
@@ -18,12 +18,12 @@ use cobaltite_ir::{
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::Decimal;
 
-use crate::description::cics::exec::{has, option, raised, wrong, Done, Executes, State, Stop, Storage, Target, Times};
+use crate::description::cics::exec::{
+    has, option, quoted, raised, wrong, Done, Executes, State, Stop, Storage, Store, Stores, Target, Times, LONGEST,
+};
 use crate::description::{fits, words, Description, Value};
 use crate::{External, Frame, Loaded, Machine, Problem, Result1};
 
-/// The longest COMMAREA.
-const LONGEST: i128 = 32763;
 
 /// The fields of the EIB which nothing tells, those for APPC and the like.
 const NOT_KNOWN: [&str; 14] = [
@@ -43,7 +43,6 @@ pub(crate) struct Session<'a> {
     handles: Vec<Handles>,
     /// The code of the last abend.
     abend: String,
-    stores: store::Stores,
     /// The fields of the EIB which are not known.
     unknown: Vec<&'static str>,
     /// Where HANDLE AID goes to after what was just received.
@@ -167,62 +166,6 @@ const RETURN_CODES: &[(u8, &str, usize, u8)] = &[
     (0x4a, "INVREQ", 3, 0x01),
 ];
 
-/// The words a command starts with.
-fn name(c: CicsCommand) -> &'static str {
-    use CicsCommand::*;
-    match c {
-        Abend => "ABEND",
-        Address => "ADDRESS",
-        AskTime => "ASKTIME",
-        Assign => "ASSIGN",
-        Delay => "DELAY",
-        Delete => "DELETE",
-        DeleteContainer => "DELETE CONTAINER",
-        DeleteTd => "DELETEQ TD",
-        DeleteTs => "DELETEQ TS",
-        Deq => "DEQ",
-        EndBrowse => "ENDBR",
-        Enq => "ENQ",
-        FormatTime => "FORMATTIME",
-        FreeMain => "FREEMAIN",
-        GetContainer => "GET CONTAINER",
-        GetMain => "GETMAIN",
-        HandleAbend => "HANDLE ABEND",
-        HandleAid => "HANDLE AID",
-        HandleCondition => "HANDLE CONDITION",
-        IgnoreCondition => "IGNORE CONDITION",
-        Link => "LINK",
-        MoveContainer => "MOVE CONTAINER",
-        Pop => "POP HANDLE",
-        Push => "PUSH HANDLE",
-        PutContainer => "PUT CONTAINER",
-        Read => "READ",
-        ReadNext => "READNEXT",
-        ReadPrevious => "READPREV",
-        ReadTd => "READQ TD",
-        ReadTs => "READQ TS",
-        Receive => "RECEIVE",
-        ReceiveMap => "RECEIVE",
-        ResetBrowse => "RESETBR",
-        Retrieve => "RETRIEVE",
-        Return => "RETURN",
-        Rewrite => "REWRITE",
-        Send => "SEND",
-        SendControl => "SEND CONTROL",
-        SendMap => "SEND",
-        SendPage => "SEND PAGE",
-        SendText => "SEND TEXT",
-        Start => "START",
-        StartBrowse => "STARTBR",
-        SyncPoint => "SYNCPOINT",
-        Unlock => "UNLOCK",
-        Write => "WRITE",
-        WriteTd => "WRITEQ TD",
-        WriteTs => "WRITEQ TS",
-        Xctl => "XCTL",
-    }
-}
-
 impl Session<'_> {
     /// How many frames there are before those of the program which LINK
     /// started, so that only those after them are in its run unit.
@@ -275,7 +218,7 @@ impl<'a> Machine<'a> {
         let start = self.memory.len();
         self.memory.resize(start + EIB_SIZE, 0);
         self.cics.eib = Some(start);
-        self.cics.stores = store::Stores::new(&cics);
+        self.cics.state.stores = Stores::new(&cics);
         let input = cics.inputs.as_ref().and_then(|all| all.first());
         let key = cics.key.or(input.map(|i| i.key));
         let cursor = cics.cursor.or(input.and_then(|i| i.cursor));
@@ -829,54 +772,6 @@ impl<'a> Machine<'a> {
         }
         wrong(format!("the task ends with the abend {code}: {why}"))
     }
-
-    // -- what is told on the output ------------------------------------------
-
-    /// Shows a command with the values of its options, and then some lines.
-    fn tells(&mut self, c: &Cics, lines: &[String]) -> Result1<()> {
-        let mut text = format!("EXEC CICS {}", name(c.command));
-        let is_in_name = |o: &str| name(c.command).split(' ').skip(1).any(|w| w == o);
-        for (option, value) in &c.options {
-            let is_length = matches!(option.as_str(), "LENGTH" | "FLENGTH" | "KEYLENGTH" | "DATALENGTH");
-            let is_map = c.command == CicsCommand::SendMap && option == "FROM";
-            if is_in_name(option) || matches!(option.as_str(), "TS" | "TD") || is_length || is_map {
-                continue;
-            }
-            let shown = match value {
-                CicsValue::None => String::new(),
-                CicsValue::Name(..) => quoted(self.name_in(c, option)?.unwrap_or_default().as_bytes()),
-                CicsValue::Number(_) => self.count(c, option)?.unwrap_or_default().to_string(),
-                CicsValue::Area(_) if *option == "RIDFLD" => {
-                    let range = self.key_in(c)?;
-                    match <[u8; 4]>::try_from(&self.memory[range.clone()]) {
-                        Ok(n) if has(c, "RRN") => u32::from_be_bytes(n).to_string(),
-                        _ => quoted(&self.memory[range]),
-                    }
-                }
-                CicsValue::Area(_) if *option == "CTLCHAR" => quoted(&self.memory[self.part_range(c, option, 1)?]),
-                CicsValue::Area(_) => quoted(&self.bytes_of(c, option)?),
-                CicsValue::Target(_) | CicsValue::Label(_) => continue,
-            };
-            text.push(' ');
-            text.push_str(option);
-            if !shown.is_empty() {
-                text.push_str(&format!("({shown})"));
-            }
-        }
-        writeln!(self.out, "{text}")?;
-        for l in lines {
-            writeln!(self.out, "    {l}")?;
-        }
-        Ok(())
-    }
-}
-
-/// `'A'`, or `X'00'` if it cannot be read.
-pub(crate) fn quoted(bytes: &[u8]) -> String {
-    match std::str::from_utf8(bytes) {
-        Ok(t) if !t.chars().any(char::is_control) => format!("'{}'", t.replace('\'', "''")),
-        _ => format!("X'{}'", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>()),
-    }
 }
 
 impl<'a> Executes for Machine<'a> {
@@ -953,7 +848,7 @@ impl<'a> Executes for Machine<'a> {
         }
     }
 
-    fn state(&mut self) -> &mut State {
+    fn state_mut(&mut self) -> &mut State {
         &mut self.cics.state
     }
 
@@ -987,5 +882,29 @@ impl<'a> Executes for Machine<'a> {
 
     fn eib_address(&self) -> Result1<u64> {
         self.address_at(self.eib()?, EIB)
+    }
+
+    fn is_item(&self, n: &Expression) -> bool {
+        matches!(n, Expression::Item(_))
+    }
+
+    fn state(&self) -> &State {
+        &self.cics.state
+    }
+
+    fn out(&mut self) -> &mut dyn Write {
+        &mut *self.out
+    }
+
+    fn ends_sql_unit(&mut self, rolls_back: bool) {
+        self.ends_unit(rolls_back);
+    }
+
+    fn syncs_starts(&mut self, rolls_back: bool) {
+        self.sync_starts(rolls_back);
+    }
+
+    fn dli_syncs(&mut self, rolls_back: bool) -> Result1<()> {
+        self.dli_sync_point(rolls_back)
     }
 }
