@@ -17,6 +17,13 @@ sources: the same output, files, messages and exit code. What is not compiled ye
 refused with the position of the statement, `not supported when compiling: …`, and nothing is
 written then.
 
+What `cobaltite run` gets when the program runs, the program gets when it is executed: its
+arguments are those after its name (`ACCEPT … FROM ARGUMENT-VALUE` and the like), and
+`COBALTITE_DEBUGGING=1` switches on `USE FOR DEBUGGING`, as `--debugging` does (`0`, or no
+such variable, leaves it off; any other value ends the program before it starts). A
+description of the input (`--input`) and a message control system (`--mcs`) are not there for
+compiled programs yet.
+
 - `--clang <file>`: the clang to use, or else the one which `COBALTITE_CLANG` names, or else
   the one on the `PATH`. clang compiles the LLVM IR and links the program.
 - `--native-lib <file>`: the runtime, `libcobaltite_native.a` (`cobaltite_native.lib` on
@@ -27,7 +34,7 @@ written then.
 LLVM is not linked into cobaltite, and does not have to be built with it: any clang of LLVM
 17 or later will do, as the IR uses opaque pointers. The tests use the official build of LLVM
 20.1.8 for Linux. The program is linked with `-O2` and stripped. It has been tried only on
-Linux.
+Linux; [Windows](#windows) tells what is known for Windows.
 
 ## How it is made
 
@@ -79,7 +86,25 @@ writes LLVM IR as text. What the generated code does itself:
   interpreter's `renew_segment` does; going back from a `PERFORM` does not.
 - **Declaratives.** After a statement on a file, `cbl_declared` tells which declarative the
   status asks for, as `connection::done` decides; it is performed like a paragraph, and the
-  return from it is to the statement after the one which failed.
+  return from it is to the statement after the one which failed. A declarative of a program
+  around the one of the file (`USE GLOBAL`) is in the other function: the function of a
+  program which has such declaratives takes their number as its last argument (-1 for a
+  call), goes to the declarative, and returns at its end, when `cbl_return` gives
+  `DECLARED`. It gets what that program was called with, which the runtime keeps from the
+  call (`cbl_frame_enter`, `cbl_frame`), as the interpreter's frame for it has it. Whether a
+  declarative is needed before it has come to its end is found over all calls which have not
+  come back (`cbl_performing`), as each keeps its `PERFORM` statements with the runtime.
+- **USE FOR DEBUGGING.** A section for debugging is performed with `cbl_debug`, which keeps
+  the conditions about the last statement until it comes back; the condition whether to
+  perform one (`cbl_debugs`) is the switch and that none is performed in the program already.
+- **EXTERNAL data and files.** Which EXTERNAL records of the programs are the same is found
+  when compiling, with the interpreter's functions (`cobaltite_ir::externals`); each is a
+  global, `@x<n>`, of the largest size. The EXTERNAL files with the same name are one file of
+  the runtime. Whether the sizes and descriptions go together depends on which program is
+  called first, so the runtime checks that when a program is called for the first time, with
+  what the compiler found for each two descriptions, as the interpreter does.
+- **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
+  interpreter, and `cbl_print` and `cbl_print_page` print.
 - **The end.** `main` calls `cbl_start`, then the first program, and `cbl_stop` with its
   RETURN-CODE.
 

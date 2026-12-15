@@ -882,6 +882,19 @@ pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, newline: bool, to_errors
     }
 }
 
+/// STOP with a literal, after it was displayed: waits for a line, also an empty one, or the end
+/// of the input, as the interpreter does for an operator.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_pause(ctx: *mut Ctx) {
+    let ctx = &mut *ctx;
+    let waited = ctx.out.flush().and_then(|()| ctx.input.read_until(b'\n', &mut Vec::new()).map(|_| ()));
+    if let Err(e) = waited {
+        let _ = ctx.close_all();
+        eprintln!("{e}");
+        std::process::exit(3);
+    }
+}
+
 /// ACCEPT from the standard input: a line, or with a `record` length for IBM, records of so many
 /// characters until the item is filled.
 #[no_mangle]
@@ -932,6 +945,14 @@ pub struct Areas {
     pub assigned_length: u64,
     /// The FILE STATUS, or null.
     pub status: *mut u8,
+    /// For a FILE STATUS which is a parameter: 1 if the program was called without it, 2 if it
+    /// is not all in what it was called with, or else 0; the name for the message, the end of
+    /// the item and the length of the parameter. The run ends when the status is to be put
+    /// there, as in the interpreter.
+    pub status_wrong: u32,
+    pub status_name: u32,
+    pub status_last: u64,
+    pub status_all: u64,
     /// The area of the records, with the longest.
     pub record: *mut u8,
     /// The RELATIVE KEY.
@@ -972,6 +993,11 @@ impl Ctx {
             Ending::Error => Outcome::Error,
         };
         self.declared = done.declared;
+        match areas.status_wrong {
+            1 => self.fail(&statements::missing_parameter(self.text(areas.status_name))),
+            2 => self.fail(&statements::beyond_parameter(self.text(areas.status_name), areas.status_last as usize, areas.status_all as usize)),
+            _ => {}
+        }
         if !areas.status.is_null() {
             // SAFETY: a FILE STATUS has two bytes.
             unsafe { bytes_mut(areas.status, 2) }.copy_from_slice(&status);

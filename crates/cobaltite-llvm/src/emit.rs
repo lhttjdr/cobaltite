@@ -81,6 +81,7 @@ declare void @cbl_frame_leave(ptr, i32, i32)
 declare void @cbl_frame(ptr, i32, ptr, ptr, ptr)
 declare void @cbl_print(ptr, i32, ptr, i32, ptr, i64)
 declare void @cbl_print_page(ptr, i32, ptr, i1)
+declare void @cbl_pause(ptr)
 declare ptr @cbl_performs(ptr, i32)
 declare void @cbl_debug(ptr, i32, i32, i32)
 declare void @cbl_outside_operand(ptr, i32, i32, ptr, i64)
@@ -505,7 +506,7 @@ impl<'a> Gen<'a> {
         }
         for f in &p.files {
             let checks = [
-                (f.status.as_ref().is_some_and(|s| !is_fixed(s)), "a FILE STATUS which is not at a fixed place"),
+                (f.status.as_ref().is_some_and(|s| !is_fixed(s) && !(matches!(s.area, Area::Parameter(_)) && is_plain(s))), "a FILE STATUS which is not at a fixed place"),
                 (!is_fixed(&f.record), "a record area which is not at a fixed place"),
                 (f.keyed.as_ref().and_then(|k| k.number.as_ref()).is_some_and(|n| !is_fixed(n)), "a RELATIVE KEY which is not at a fixed place"),
                 (f.length.as_ref().is_some_and(|n| !is_fixed(n)) || f.length_read.as_ref().is_some_and(|n| !is_fixed(n)), "a length of records in an item which is not at a fixed place"),
@@ -1230,7 +1231,11 @@ impl<'a> Gen<'a> {
                     self.cancel(p);
                 }
             }
-            Operation::Pause { .. } => self.refuse("STOP with a literal"),
+            Operation::Pause { text } => {
+                // As DISPLAY of it, without screens, which are not compiled.
+                self.operation(&Operation::Display { items: vec![text.clone()], newline: true, to_errors: false });
+                self.line("call void @cbl_pause(ptr %ctx)");
+            }
             Operation::Switch { number, on } => self.line(format!("call void @cbl_set_switch(ptr %ctx, i32 {number}, i1 {on})")),
             Operation::SortBegin { file, after } => {
                 let Some(f) = self.file_index(*file) else { return };
@@ -1630,12 +1635,16 @@ impl<'a> Gen<'a> {
                 return None;
             }
         };
-        let status = match &f.status {
-            Some(p) => self.place(p).ptr,
-            None => "null".into(),
+        let zero = || ["0".to_string(), "0".to_string(), "0".to_string(), "0".to_string()];
+        let (status, [wrong, name, last, all]) = match &f.status {
+            Some(p) => match p.area {
+                Area::Parameter(n) => self.status_parameter(p, n),
+                _ => (self.place(p).ptr, zero()),
+            },
+            None => ("null".into(), zero()),
         };
         let record = self.place(&f.record).ptr;
-        let mut fields = vec![("ptr", assigned), ("i64", length), ("ptr", status), ("ptr", record)];
+        let mut fields = vec![("ptr", assigned), ("i64", length), ("ptr", status), ("i32", wrong), ("i32", name), ("i64", last), ("i64", all), ("ptr", record)];
         let number = f.keyed.as_ref().and_then(|k| k.number.as_ref());
         let counter = f.linage.as_ref().map(|l| &l.counter);
         for item in [number, f.length.as_ref(), f.length_read.as_ref(), counter] {
@@ -1658,6 +1667,29 @@ impl<'a> Gen<'a> {
             self.line(format!("store {field_ty} {v}, ptr {field}"));
         }
         Some((index, areas))
+    }
+
+    /// A FILE STATUS which is the parameter `n`: where it is, or null if the program was not
+    /// called with it or it is not all in what it was called with, and the fields of `Areas`
+    /// which tell which, for the runtime to end the run when it puts the status there.
+    fn status_parameter(&mut self, p: &Place, n: usize) -> (String, [String; 4]) {
+        let (ptr, len, present) = self.parameter_if_present(n);
+        let end = p.address + p.size;
+        let fits = self.value();
+        self.line(format!("{fits} = icmp ule i64 {end}, {len}"));
+        let ok = self.value();
+        self.line(format!("{ok} = and i1 {present}, {fits}"));
+        let at = self.value();
+        self.line(format!("{at} = getelementptr i8, ptr {ptr}, i64 {}", p.address));
+        let status = self.value();
+        self.line(format!("{status} = select i1 {ok}, ptr {at}, ptr null"));
+        let missing = self.text(&self.programs[self.program].parameters[n].clone());
+        let beyond = self.text(&p.name);
+        let (why, wrong, name) = (self.value(), self.value(), self.value());
+        self.line(format!("{why} = select i1 {present}, i32 2, i32 1"));
+        self.line(format!("{wrong} = select i1 {ok}, i32 0, i32 {why}"));
+        self.line(format!("{name} = select i1 {present}, i32 {beyond}, i32 {missing}"));
+        (status, [wrong, name, end.to_string(), len])
     }
 
     /// The index of a file in [`cobaltite_native::Meta::files`].
@@ -2109,7 +2141,12 @@ fn mode_number(mode: OpenMode) -> u8 {
 
 /// Whether a place is always at the same address, as the areas of files have to be for now.
 fn is_fixed(p: &Place) -> bool {
-    matches!(p.area, Area::Own | Area::Outer(_) | Area::External(_)) && p.subscripts.is_empty() && p.part.is_none() && p.cut.is_none() && p.slides.is_none()
+    matches!(p.area, Area::Own | Area::Outer(_) | Area::External(_)) && is_plain(p)
+}
+
+/// Whether a place is at the same offset of its area each time.
+fn is_plain(p: &Place) -> bool {
+    p.subscripts.is_empty() && p.part.is_none() && p.cut.is_none() && p.slides.is_none()
 }
 
 /// The paragraphs of a program whose GO TO ALTER can change, in order.
