@@ -5,8 +5,9 @@ use std::ops::Range;
 
 use cobaltite_ir::{Advance, Communication, Direction, Ending, Operand, PathKind, Place};
 use cobaltite_mcs as mcs;
-use cobaltite_runtime::functions::Now;
 use mcs::{Answer, Data, End, From, Names, Paths, Position, Request, Started, To, MOST_LINES};
+
+use cobaltite_description::moment;
 
 use crate::{Machine, Outcome, Problem, Result1};
 
@@ -29,10 +30,6 @@ const BOTH: Fields = Fields { date: 0, time: 6, source: 14, length: 26, end: 30,
 const MESSAGES: usize = 81;
 /// The terminal, in that for both.
 const TERMINAL: usize = BOTH.source;
-
-pub fn moment(now: &Now) -> mcs::Moment {
-    mcs::Moment { date: (now.date() % 1_000_000) as u32, time: now.time() as u32 }
-}
 
 /// A name without the spaces at its end.
 fn name(bytes: &[u8]) -> String {

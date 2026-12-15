@@ -9,7 +9,7 @@ mod communication;
 mod described;
 mod dli;
 mod exceptions;
-pub mod description;
+pub use cobaltite_description as description;
 mod files;
 mod sorting;
 mod functions;
@@ -41,7 +41,7 @@ use cobaltite_runtime::{
     Exact, Fault, Figurative, Float, Form, Forty, Kind, Source,
 };
 
-pub use communication::moment;
+pub use cobaltite_description::moment;
 pub use described::Described;
 use pointers::Callable;
 pub use screens::{Terminal, Waited};

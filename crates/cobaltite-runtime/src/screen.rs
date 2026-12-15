@@ -781,6 +781,50 @@ impl Form {
     }
 }
 
+/// The keys of one ACCEPT as they are in a description: characters as they are, and others
+/// like `{Tab}`. `{{}` is a brace.
+pub fn keys_of(text: &str) -> Result<Vec<Key>, String> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(c) = rest.chars().next() {
+        rest = &rest[c.len_utf8()..];
+        if c != '{' {
+            out.push(Key::Character(c));
+            continue;
+        }
+        let end = rest.find('}').ok_or_else(|| format!("there is a {{ without }} in {text:?}"))?;
+        let name = &rest[..end];
+        rest = &rest[end + 1..];
+        out.push(match name.to_lowercase().as_str() {
+            "{" => Key::Character('{'),
+            "enter" => Key::Enter,
+            "tab" => Key::Tab,
+            "backtab" => Key::BackTab,
+            "left" => Key::Left,
+            "right" => Key::Right,
+            "up" => Key::Up,
+            "down" => Key::Down,
+            "home" => Key::Home,
+            "end" => Key::End,
+            "backspace" => Key::Backspace,
+            "delete" => Key::Delete,
+            "insert" => Key::Insert,
+            "clearfield" => Key::ClearField,
+            "cleartoend" => Key::ClearToEnd,
+            "undo" => Key::Undo,
+            "esc" => Key::Function(0),
+            "pgup" => Key::Function(53),
+            "pgdn" => Key::Function(54),
+            other => match other.strip_prefix('f').and_then(|n| n.parse().ok()) {
+                Some(n @ 1..=10) => Key::Function(n),
+                Some(n @ 11..=12) => Key::Function(n + 80),
+                _ => return Err(format!("there is no key {{{name}}}")),
+            },
+        });
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

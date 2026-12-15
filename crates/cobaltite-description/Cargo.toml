@@ -1,0 +1,12 @@
+[package]
+name = "cobaltite-description"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Descriptions of the input of COBOL programs, which the interpreter and compiled programs read"
+
+[dependencies]
+cobaltite-mcs = { path = "../cobaltite-mcs" }
+cobaltite-rules = { path = "../cobaltite-rules" }
+cobaltite-runtime = { path = "../cobaltite-runtime" }
+toml_edit = "0.25"
