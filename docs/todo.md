@@ -38,8 +38,10 @@ Open:
 The rules and how they were checked are in [gnucobol-layout.md](gnucobol-layout.md).
 Still open:
 
-- The other `-std` than `ibm` and `mf`, and 32-bit, have no rules. For these two:
-  `--rules GC,GC+IBM` and `GC,GC+MF`.
+- 32-bit has no rules: there was no cobc for it to measure.
+- With `-std` other than `default`, `ibm` and `mf` only the layout of records is known, so
+  `GC+COBOL85`, `GC+MVS`, `GC+ACU`, `GC+RM` and `GC+GCOS` refuse to execute programs. Their
+  configurations change `defaultbyte`, screens and more, which have not been measured.
 
 ## TYPEDEF and SAME AS
 
@@ -49,14 +51,14 @@ The rules are in [typedef.md](typedef.md). Still open:
 
 ## Data of GnuCOBOL's test suite
 
-`cobaltite check --dialect GC` reports some things in 19 of the 1255 programs of the
-test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
+`cobaltite check --dialect GC` reports some things in 16 of the 1255 programs of the
+test suite of GnuCOBOL 3.2 which cobc compiles (counted on 2026-12-15, at 773f92a). How to repeat it is in
 [corpus.md](corpus.md). What is left:
 
 - `@OPTIONS` of Fujitsu, with `-std=default`.
-- A dozen programs have a `CONTROL DIVISION` of GCOS. Others which are not parsed have
-  the `COBOLX` format, the graphical controls of ACUCOBOL, superfluous or missing
-  periods, and the first test of `XML GENERATE` in `run_ml.at`, which was not looked into.
+- 10 programs have a `CONTROL DIVISION` of GCOS. Others which are not parsed have
+  the `COBOLX` format, the graphical controls of ACUCOBOL, and superfluous or missing
+  periods, commas and semicolons (`syn_misc.at`: "redundant periods", "optional dots", "whitespace handling").
 - `-freserved="XX*=BYTE-LENGTH"`: an alias with `*` only counts where its target is a
   keyword. That is not modelled; `compare_cobc` leaves such an alias out, and its test
   passes anyway.
@@ -64,7 +66,6 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
 Reserved words of GnuCOBOL, still open: `REMOVE` is refused, as cobc 3.2 crashes with it;
 `-freserved-words` with a file of one's own is refused. A second directive on the line of one
 is refused, as cobc does, but not where it is in a branch of `>>IF` which is not compiled.
-The corpus count above was not measured again after these changes.
 
 ## Calls
 
@@ -253,26 +254,48 @@ No manual we have tells of these, which are accepted because programs have them:
 prototype (the copybook which uses it, of 1994, calls it an early release feature that may go away), an `ELSE` or `WHEN OTHER` without statements, a prototype or method with data but without the
 header of its section. `THEN` for `THAN` is accepted, too: message COBCH0676 of Micro Focus is about that. GnuCOBOL refuses it.
 
-The words of OS/VS COBOL, DOS/VS COBOL and VS COBOL II are only reserved with the directives `OSVS`,
-`DOSVS` and `VSC2`, and so is the syntax which needs them (`IbmWords` in
-`crates/cobaltite-grammars/src/dialects.rs`, tests `micro_focus_has_these_with_the_words_of_ibm` and
-`notes_of_os_vs_cobol` in `crates/cobaltite-parser/tests/dialects.rs`). Left out:
+The words of Micro Focus depend on the directives `MF`, `ANS85`, `OSVS`, `DOSVS` and `VSC2`, which `$SET`
+and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
+`crates/cobaltite-grammars/src/dialects.rs`, tests `micro_focus_has_these_with_the_words_of_ibm`,
+`micro_focus_without_its_own_words` and `notes_of_os_vs_cobol` in `crates/cobaltite-parser/tests/dialects.rs`).
+With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
+no longer reserved is reported. Left out:
 
-- `DIALECT"OSVS"` and `"VSC21"` to `"VSC24"` set more than the words they add (HRCDRHCDIRBA, BB, BC):
-  `NOMF`, so the words of Micro Focus itself are no longer reserved; `NOANS85` with `OSVS`, `VSC21` and
-  `VSC22`, so neither are those of the standard of 1985; and `FLAG"OSVS"` or `FLAG"VSC2"` with `FLAGAS"S"`,
-  so syntax which the manual does not mark for that dialect is an error. Only the words which they add are
-  known. This needs the columns of HRLHLHARES01U005 for the standards and for Micro Focus, which
-  `words/MF.txt` does not keep, and marks which tell syntax of OS/VS COBOL or VS COBOL II from that of
-  Micro Focus alone, which `%only(MF)` does not. What `DIALECT"DOSVS"` sets was not looked up.
+- `FLAG"OSVS"`, `FLAG"DOSVS"` and `FLAG"VSC2"` with `FLAGAS"S"`, which these `DIALECT`s set too: syntax which
+  the manual does not mark for that dialect is an error (FLAG, HRCDRHCDIR39; HRLHLHNOTN). Only syntax which needs a
+  word the dialect does not reserve is reported, as above, such as `EVALUATE`, `END-IF` and `INITIALIZE` with
+  `DIALECT"OSVS"`. Not reported is syntax which needs no such word. The marks cannot tell it: (1) syntax new in
+  the standard of 1985 which needs no new word has no mark at all, as reference modification, `GREATER THAN
+  OR EQUAL TO` or `NOT` before the phrases of conditions (the manual boxes these `ANS85`); (2) a mark which
+  gives syntax to Micro Focus, as `%only(MF)`, is the same for syntax which the manual boxes `OSVS` (`= TO`,
+  `> THAN`, headers without a period) and for syntax which it boxes as that of Micro Focus alone. To do it, the strict mode of Micro Focus with
+  `FLAG"OSVS"` should take only syntax without a mark that is in the standard of 1974, or whose mark names
+  `OSVS`. This needs a mark for each box of the manual on the syntax which needs no new word: such as
+  `%only(MF OSVS)` for `= TO` and a new term for the syntax of the standard of 1985, over all the grammar.
+  The same for `DOSVS` and `VSC2`. FLAG itself is not read from `$SET`.
+- The table of HRLHLHARES01U005 gives the standards (columns `74` and `85`) in `words/MF-ANS74.txt` and
+  `MF-ANS85.txt`. They only count with `NOMF`: at its level 22, MF reserves all of them. At levels before 7,
+  the table gives some words of 1985 (`BINARY`, `END-IF`, ...) to ANS85 alone, which is on by default; the
+  versions of the dialect still take the words of MF alone there, as before. `XML` is in all the columns of the
+  table, those of 1974 and of DOS/VS COBOL too, so it is reserved with any directive, which looks like a mistake
+  of the table. The column of DOS/VS COBOL does not have `OUTPUT`, `LENGTH`, `TABLE`, `LINAGE-COUNTER` and the
+  words of communication, but that of 1974 does; that one needs no directive (it says "none"), so these are
+  reserved with `DOSVS` too.
+- A level after `MF` (`MF"12"`) does not change the words; `DIALECT` with dialects other than `MF`, `ANS85`,
+  `OSVS`, `DOSVS` and `VSC21` to `VSC24` changes nothing, as the words of their columns (`ENT`, `C370`, `MVS`,
+  `OS390`, `I2`, `BS`) are not kept; neither are those of `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `XOPEN` and
+  `ISO2002`.
+- Keywords in `EXEC ... END-EXEC` are not checked: what the preprocessors of SQL and CICS need is not told.
+- A mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`, is not reported if it is a reserved word:
+  whether it is a name there is not known.
 - Only `$SET` in the source counts, from wherever it is; directives given to the compiler otherwise are not
   known to strict mode.
 - `FILE-LIMIT`, `TRACK-AREA`, `TRACK-LIMIT`, `ACTUAL KEY` and `TOTALING` are reserved by `OSVS`, but the manual
   of Micro Focus has no syntax with them, so they are still `%except(MF)` or `%only(GC)`.
-- A name which is a reserved word is only reported for paragraphs, sections, files, indexes and programs
-  (`defined_names`), not for data items: `01 NOTE PIC X` with `$SET OSVS` gets no warning.
 - NOTE in free format only comments up to the period, also as the first sentence of a paragraph, as there is
   no area A. Its text is split into tokens first, so an apostrophe in it, as in `NOTE DON'T`, starts a literal.
+  To fix it, the text would have to be read before it is split into tokens, which only the parser can do, as
+  it depends on `$SET OSVS` and on where NOTE is.
 
 Old manuals of Micro Focus which are not here yet, though the Wayback Machine has them: run
 `sh tools/mf-manuals/jobs.sh` (see its README; it goes on where it stopped). Stopped on 2026-12-15 in Object
@@ -303,12 +326,10 @@ What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
-   among the functions which are. Only other documents can tell.
-2. For IBM `FUNCTION FRACTION-PART(N / 3)` with `N` = 17 gives 0 in the interpreter and in Java:
-   the division keeps no decimal places, as its operands have none. That seems to follow the
-   intermediate results of the Programming Guide of 6.4 ("Fixed-point data and intermediate results"),
-   but was not checked against it. Found by `work-java4` in `crates/cobaltite-java/tests/programs.rs`.
+1. Intrinsic functions are executed in every dialect, also in those which do not have them, except for
+   IBM: there only those of the Language Reference of 6.4 (`OF_IBM` in `crates/cobaltite-ir/src/functions.rs`),
+   also for older versions, which have fewer. Without `--strict` the parser takes the functions of all
+   dialects, so the marks of the grammar do not help there.
 
 Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
 in `crates/cobaltite-interp/tests/micro_focus.rs`):
@@ -346,9 +367,14 @@ SQL Guide that "together [they] form a double-word value", `SQLERRD(1)` being th
 looks at it then is stopped.
 The answers in a [description](input.md#sql) cannot depend on what is in host variables.
 
-Of `EXEC CICS`, [cics.md](cics.md#commands) has what is refused: above all channels
-and containers, and files which are not key-sequenced. A task which `START` starts is not executed. Which byte of
-`EIBRCODE` the conditions of `GETMAIN` and `FREEMAIN` set is not known: the table of `EIBRCODE` has to be read for it.
+Of `EXEC CICS`, [cics.md](cics.md#commands) has what is refused: above all entry-sequenced files and `RBA`, as the
+API reference only says that CICS works out the RBA of a new record, which depends on the control intervals of VSAM, and
+not whether `REWRITE` can change the length of a record. With `RRN`, `WRITE` to a number which has a record is refused,
+as the API reference only has `DUPREC` for a key which is there, and so are `GENERIC` and `KEYLENGTH`, for which it has
+no condition.
+A task which `START` starts is not executed, nor can the first program of the task be given a channel. `COMMAREA`
+with `CHANNEL` is refused, as the API reference does not say what the program gets then, and so is `GET CONTAINER` with
+`BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
 
 Of [object-oriented COBOL](compatibility.md#object-oriented-cobol-of-ibm), only classes written in COBOL are executed, for IBM. A Java class, `NEW` with `USING` and
 JNI would need a JVM. Translating classes to Java, where they would become Java classes, is not done yet, nor are recursive

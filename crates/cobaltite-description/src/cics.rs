@@ -39,12 +39,14 @@ pub struct Commarea {
     pub length: Option<usize>,
 }
 
-/// A key-sequenced data set.
+/// A key-sequenced or a relative record data set.
 #[derive(Clone, Debug)]
 pub struct DataSet {
     pub name: String,
-    /// Where its key is.
+    /// Where its key is. Nowhere for one of relative records, whose records are by
+    /// their numbers, in four bytes as RIDFLD has them.
     pub key: std::ops::Range<usize>,
+    pub is_relative: bool,
     /// Of the longest record.
     pub size: usize,
     pub is_variable: bool,
@@ -192,6 +194,7 @@ fn commarea(all: &dyn TableLike, at: &Item) -> Read<Commarea> {
 
 fn data_set((all, span): Entry) -> Read<DataSet> {
     let (mut called, mut key, mut size, mut is_variable, mut records, mut recoverable) = (None, None, None, false, Vec::new(), None);
+    let mut is_relative = false;
     for (entry, item) in all.iter() {
         match entry {
             "name" => called = Some(name(entry, item, 8)?),
@@ -214,28 +217,64 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
             "records" => {
                 let wrong = || ("records must be a list of records".to_string(), item.span());
                 let all = item.as_array().ok_or_else(wrong)?;
-                records = all.iter().map(|v| Ok((characters(entry, v)?, v.span()))).collect::<Read<Vec<_>>>()?;
+                records = all.iter().map(record).collect::<Read<Vec<_>>>()?;
             }
             "recoverable" => recoverable = Some(yes_or_no(entry, item)?),
+            "relative" => is_relative = yes_or_no(entry, item)?,
             _ => return Err(unknown(entry, "a file", item)),
         }
     }
     let Some(called) = called else { return Err(("a file must have a name".into(), span)) };
-    let Some(key) = key else { return Err((format!("the file {called} must have a key"), span)) };
-    let Some(size) = size.filter(|s| *s >= key.end) else {
+    let key = match (key, is_relative) {
+        (Some(_), true) => return Err((format!("the file {called} has relative records, which have no key"), span)),
+        (None, true) => 0..0,
+        (Some(key), false) => key,
+        (None, false) => return Err((format!("the file {called} must have a key"), span)),
+    };
+    let Some(size) = size.filter(|s| *s >= key.end.max(1)) else {
         return Err((format!("the file {called} must have a record-length, which the key fits into"), span));
     };
     let mut sorted = BTreeMap::new();
-    for (r, at) in records {
-        let fits = if is_variable { (key.end..=size).contains(&r.len()) } else { r.len() == size };
+    let mut next = 1;
+    for (number, r, at) in records {
+        let fits = if is_variable { (key.end.max(1)..=size).contains(&r.len()) } else { r.len() == size };
         if !fits {
             return Err((format!("a record of {called} has {} bytes, which does not fit", r.len()), at));
         }
-        if sorted.insert(r[key.clone()].to_vec(), r).is_some() {
-            return Err((format!("two records of {called} have the same key"), at));
+        let key = match (number, is_relative) {
+            (Some(_), false) => return Err((format!("only a file with relative records has rrn: {called}"), at)),
+            (number, true) => {
+                let n = number.unwrap_or(next);
+                next = n + 1;
+                n.to_be_bytes().to_vec()
+            }
+            (None, false) => r[key.clone()].to_vec(),
+        };
+        if sorted.insert(key, r).is_some() {
+            return Err((format!("two records of {called} have the same key, or number"), at));
         }
     }
-    Ok(DataSet { name: called, key, size, is_variable, records: sorted, recoverable })
+    Ok(DataSet { name: called, key, is_relative, size, is_variable, records: sorted, recoverable })
+}
+
+/// A record of a file, or `{ rrn = 5, record = "..." }` for that number of one with relative
+/// records. Those without it come after the one before.
+fn record(value: &Toml) -> Read<(Option<u32>, Vec<u8>, Option<std::ops::Range<usize>>)> {
+    let at = value.span();
+    let Some(t) = value.as_inline_table().filter(|t| t.contains_key("rrn")) else { return Ok((None, characters("records", value)?, at)) };
+    let (mut number, mut data) = (None, None);
+    for (k, v) in t.iter() {
+        match k {
+            "rrn" => match v.as_integer().and_then(|n| u32::try_from(n).ok()).filter(|n| (1..i32::MAX as u32).contains(n)) {
+                Some(n) => number = Some(n),
+                None => return Err(("rrn must be a number from 1 on".into(), v.span())),
+            },
+            "record" => data = Some(characters(k, v)?),
+            _ => return Err((format!("a record with rrn has only rrn and record, not {k}"), v.span())),
+        }
+    }
+    let Some(data) = data else { return Err(("a record with rrn needs record".into(), value.span())) };
+    Ok((number, data, at))
 }
 
 fn queue((all, span): Entry, what: &str, longest: usize) -> Read<Queue> {

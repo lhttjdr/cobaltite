@@ -41,30 +41,45 @@ pub struct Dialect {
     pub version: Option<&'static str>,
     /// Words which are reserved otherwise than by the dialect, see [`Dialect::with_words`].
     pub words: Option<&'static BTreeMap<String, Word>>,
-    /// The directives of Micro Focus which reserve the words of IBM's compilers.
-    pub ibm_words: IbmWords,
+    /// The directives of Micro Focus which change its reserved words.
+    pub word_directives: WordDirectives,
     /// The list of reserved words of cobc which is used in place of that of GnuCOBOL, as with
     /// `-freserved-words`; see [`Dialect::with_rules`].
     pub list: Option<&'static str>,
 }
 
-/// The directives OSVS, DOSVS and VSC2 of Micro Focus, which reserve the words of OS/VS
-/// COBOL, DOS/VS COBOL and VS COBOL II. All are off by default (HRCDRHCDIR4Y, 8N, 76).
+/// The directives of Micro Focus which change its reserved words, by the table of Visual
+/// COBOL 8.0 (HRLHLHARES01U005), which tells for each word which directives reserve it.
+/// MF reserves the words of Micro Focus itself, of the level which is the version of the
+/// dialect (HRCDRHCDIR4E); ANS85 those of the standard of 1985 (HRCDRHCDIR18); both are on by
+/// default. OSVS, DOSVS and VSC2 reserve the words of OS/VS COBOL, DOS/VS COBOL and VS COBOL
+/// II, and are off by default (HRCDRHCDIR4Y, 8N, 76). The words of the standard of 1974 need
+/// no directive, as the table says. At its last level, MF reserves all the words of both
+/// standards, so these only count with NOMF. At levels before 7 the table gives some words of
+/// the standard of 1985, such as BINARY, to ANS85 alone; there the words of MF are taken alone too,
+/// as the versions of the dialect have them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct IbmWords {
+pub struct WordDirectives {
+    /// NOMF.
+    pub no_mf: bool,
+    /// NOANS85.
+    pub no_ans85: bool,
     pub osvs: bool,
     pub dosvs: bool,
     /// The level, 1 to 4.
     pub vsc2: Option<u8>,
 }
 
-impl IbmWords {
-    const NONE: IbmWords = IbmWords { osvs: false, dosvs: false, vsc2: None };
+impl WordDirectives {
+    const NONE: WordDirectives = WordDirectives { no_mf: false, no_ans85: false, osvs: false, dosvs: false, vsc2: None };
 
     /// What `$SET` with this text after `SET` does. OSVS sets NODOSVS and DOSVS
     /// sets NOOSVS, as `DIALECT"OSVS"` and `DIALECT"DOSVS"` show; VSC2 without a level is
-    /// `VSC2"4"`. DIALECT sets them as its pages list (HRCDRHCDIRB7, BA, BB, BC).
-    fn set(mut self, text: &str) -> IbmWords {
+    /// `VSC2"4"`. VSC2"3", VSC2"4", COBOL370, ENTCOBOL, MVS, OS390 and SAA"2" set ANS85
+    /// (HRCDRHCDIR18, 76). DIALECT sets them as its pages list (HRCDRHCDIRB0, B7, BA, BB, BC,
+    /// and GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS). Not known are a level after
+    /// MF, and the words of the other dialects of DIALECT.
+    fn set(mut self, text: &str) -> WordDirectives {
         let parts = set_parts(text);
         for (i, part) in parts.iter().enumerate() {
             let SetPart::Name(name) = part else { continue };
@@ -79,6 +94,10 @@ impl IbmWords {
                 _ => None,
             };
             match (name.as_str(), text) {
+                ("MF" | "MFLEVEL", _) => self.no_mf = false,
+                ("NOMF" | "NOMFLEVEL", _) => self.no_mf = true,
+                ("ANS85", _) | ("COBOL370" | "ENTCOBOL" | "MVS" | "OS390", _) | ("SAA", Some("2")) => self.no_ans85 = false,
+                ("NOANS85", _) => self.no_ans85 = true,
                 ("OSVS", _) => (self.osvs, self.dosvs) = (true, false),
                 ("NOOSVS", _) => self.osvs = false,
                 ("DOSVS", _) => (self.osvs, self.dosvs) = (false, true),
@@ -87,23 +106,37 @@ impl IbmWords {
                 ("VSC2", Some(level)) => self.vsc2 = level.parse().ok().filter(|l| (1..=4).contains(l)).or(self.vsc2),
                 ("NOVSC2", _) => self.vsc2 = None,
                 ("DIALECT", Some(dialect)) => {
+                    let ibm = WordDirectives { no_mf: true, no_ans85: true, ..WordDirectives::NONE };
                     self = match dialect {
-                        "MF" => IbmWords::NONE,
-                        "OSVS" => IbmWords { osvs: true, ..IbmWords::NONE },
-                        "DOSVS" => IbmWords { dosvs: true, ..IbmWords::NONE },
-                        "VSC21" | "VSC22" | "VSC23" | "VSC24" => {
-                            IbmWords { vsc2: dialect[4..].parse().ok(), ..IbmWords::NONE }
-                        }
+                        "MF" => WordDirectives::NONE,
+                        "ANS85" => WordDirectives { no_mf: true, no_ans85: false, ..self },
+                        "OSVS" => WordDirectives { osvs: true, ..ibm },
+                        "DOSVS" => WordDirectives { dosvs: true, ..ibm },
+                        "VSC21" | "VSC22" => WordDirectives { vsc2: dialect[4..].parse().ok(), ..ibm },
+                        "VSC23" | "VSC24" => WordDirectives { vsc2: dialect[4..].parse().ok(), no_ans85: false, ..ibm },
                         _ => self,
                     }
                 }
                 _ => {}
             }
+            if name == "VSC2" && self.vsc2 >= Some(3) {
+                self.no_ans85 = false;
+            }
         }
         self
     }
 
+    /// Whether these directives reserve the word, but for MF, whose words depend on the level
+    /// and are in `MF.txt`. Those of the standards count only with NOMF, see [`WordDirectives`].
     fn reserves(&self, word: &str) -> bool {
+        let listed = |words: &str| words.lines().any(|l| l.trim_end().eq_ignore_ascii_case(word));
+        let standard = listed(include_str!("../words/MF-ANS74.txt"))
+            || (!self.no_ans85 && listed(include_str!("../words/MF-ANS85.txt")));
+        (self.no_mf && standard) || self.reserves_for_ibm(word)
+    }
+
+    /// Whether OSVS, DOSVS or VSC2 reserve the word.
+    fn reserves_for_ibm(&self, word: &str) -> bool {
         let listed = |words: &str| words.lines().any(|l| l.trim_end().eq_ignore_ascii_case(word));
         (self.osvs && listed(include_str!("../words/MF-OSVS.txt")))
             || (self.dosvs && listed(include_str!("../words/MF-DOSVS.txt")))
@@ -115,14 +148,19 @@ impl IbmWords {
                 })
             })
     }
+
+    /// Whether some words of Micro Focus are no longer reserved.
+    fn drops_words(&self) -> bool {
+        self.no_mf || self.no_ans85
+    }
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None, list: None, ibm_words: IbmWords::NONE }
+    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE }
 }
 
 const fn versioned(name: &'static str, title: &'static str, versions: &'static [&'static str]) -> Dialect {
-    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, ibm_words: IbmWords::NONE }
+    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE }
 }
 
 pub const DIALECTS: &[Dialect] = &[
@@ -215,10 +253,10 @@ impl Dialect {
     /// Whether the dialect has the syntax, or would have it with some directive which
     /// reserves the words of IBM's compilers.
     pub fn may_allow(&self, mark: &DialectMark) -> bool {
-        let with = |ibm_words| Dialect { ibm_words, ..*self };
-        let all = [IbmWords { osvs: true, ..IbmWords::NONE }, IbmWords { dosvs: true, ..IbmWords::NONE }]
+        let with = |word_directives| Dialect { word_directives, ..*self };
+        let all = [WordDirectives { osvs: true, ..WordDirectives::NONE }, WordDirectives { dosvs: true, ..WordDirectives::NONE }]
             .into_iter()
-            .chain((1..=4).map(|l| IbmWords { vsc2: Some(l), ..IbmWords::NONE }));
+            .chain((1..=4).map(|l| WordDirectives { vsc2: Some(l), ..WordDirectives::NONE }));
         self.allows(mark) || (self.name == "MF" && all.into_iter().any(|w| with(w).allows(mark)))
     }
 
@@ -291,12 +329,12 @@ impl Dialect {
 
     /// With what `$SET` and `>>SET` in these directives do to the reserved words, see
     /// [`Dialect::set_words`].
-    /// For Micro Focus, with what `$SET` does with the directives which reserve the words of
-    /// IBM's compilers, see [`IbmWords`].
+    /// For Micro Focus, with what `$SET` does with the directives which change its reserved
+    /// words, see [`WordDirectives`].
     pub fn with_directives(self, directives: impl IntoIterator<Item = Rc<Tree>>) -> Dialect {
         if self.name == "MF" {
-            let ibm_words = directives.into_iter().filter_map(|d| set_text(&d)).fold(self.ibm_words, |w, t| w.set(&t));
-            return Dialect { ibm_words, ..self };
+            let word_directives = directives.into_iter().filter_map(|d| set_text(&d)).fold(self.word_directives, |w, t| w.set(&t));
+            return Dialect { word_directives, ..self };
         }
         if self.name != "GC" {
             return self;
@@ -390,9 +428,10 @@ impl Dialect {
         // the names of SQL types, which they give to all dialects, and without
         // what they call context-sensitive. Those of ISO are from a draft
         // of 2014 and its list of changes; those of 1985 are the ones on which
-        // cobc and the manual of IBM agree. Not known are those of 2023. Those which
-        // OSVS, DOSVS and VSC2 add are from the table of Visual COBOL 8.0 (HRLHLHARES01U005).
-        if self.ibm_words.reserves(word) {
+        // cobc and the manual of IBM agree. Not known are those of 2023. For Micro Focus, the
+        // directives tell which are reserved, see [`WordDirectives`]: those of MF are in
+        // `MF.txt`, the others from the table of Visual COBOL 8.0 (HRLHLHARES01U005).
+        if self.name == "MF" && self.word_directives.reserves(word) {
             return Some(true);
         }
         let words = match self.name {
@@ -403,6 +442,7 @@ impl Dialect {
                 _ => return None,
             },
             "IBM" => include_str!("../words/IBM.txt"),
+            "MF" if self.word_directives.no_mf => return Some(false),
             "MF" => include_str!("../words/MF.txt"),
             "FUJITSU" => include_str!("../words/FUJITSU.txt"),
             "ILE" => include_str!("../words/ILE.txt"),
@@ -476,8 +516,8 @@ impl Dialect {
             // GnuCOBOL takes any word for the name of a program.
             let any_word = self.name == "GC" && name.name() == Some("programName");
             let objects = this.reserves(text) == Some(true) && !any_word && !text.eq_ignore_ascii_case("FILLER");
-            let by = if this.ibm_words.reserves(text) && self.reserves(text) != Some(true) {
-                format!(" with {}", this.ibm_words)
+            let by = if this.word_directives.reserves_for_ibm(text) && self.reserves(text) != Some(true) {
+                format!(" with {}", this.word_directives)
             } else {
                 String::new()
             };
@@ -486,13 +526,24 @@ impl Dialect {
         });
         // cobc 3.2 does not compile anything with these.
         let has_own = self.name == "GC" && (self.list.is_some() || self.words.is_some());
-        let keywords = tree.filter(|_| has_own).map(keywords).unwrap_or_default().into_iter().filter_map(|t| {
+        let freed = tree.filter(|_| has_own).map(|t| keywords(t, &[])).unwrap_or_default().into_iter().filter_map(|t| {
             let word = all_words.starting_with(&t);
             let text = word.text().to_string();
             let say = format!("{text} is no reserved word of {} with these rules, so it cannot be used as one.", self.full_title());
             self.frees(&text).then_some((word, say))
         });
-        syntax.chain(names).chain(keywords).collect()
+        // Syntax which needs a word is only there where it is reserved (HRLHLHNOTN), so
+        // Micro Focus with NOMF or NOANS85 lacks what needs the words which these drop.
+        let drops = self.name == "MF" && this.word_directives.drops_words();
+        let dropped = tree.filter(|_| drops).map(|t| keywords(t, NOT_KEYWORDS)).unwrap_or_default().into_iter().filter_map(|t| {
+            let word = all_words.starting_with(&t);
+            let text = word.text().to_string();
+            let default = Dialect { word_directives: WordDirectives::NONE, ..this };
+            let is_dropped = default.reserves(&text) == Some(true) && this.reserves(&text) == Some(false);
+            let say = || format!("{text} is no reserved word of {} with {}, so it cannot be used as one.", self.title, this.word_directives);
+            is_dropped.then(|| (word, say()))
+        });
+        syntax.chain(names).chain(freed).chain(dropped).collect()
     }
 
     /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
@@ -511,7 +562,7 @@ impl Dialect {
         // Would a directive give it?
         if self.name == "MF" && terms.iter().any(|t| t.directive.is_some()) {
             let with: Vec<String> = terms.iter().filter(|t| t.directive.is_some()).map(Term::directive_title).collect();
-            let set = if self.ibm_words == IbmWords::NONE { String::new() } else { format!(" with {}", self.ibm_words) };
+            let set = if self.word_directives == WordDirectives::NONE { String::new() } else { format!(" with {}", self.word_directives) };
             return format!(
                 "{}: {}{} does not have this {}, only with the directive {}.",
                 word,
@@ -537,14 +588,33 @@ impl Dialect {
     }
 }
 
-/// The words of the program text which are not names: keywords, outside of directives.
-fn keywords(tree: &Rc<Tree>) -> Vec<TokenRef> {
+/// Where the words are no keywords of COBOL: the names of functions, which are not reserved;
+/// pictures; comments; what NOTE comments out; and what EXEC gives to a preprocessor, such as
+/// that of SQL, and copybooks.
+const NOT_KEYWORDS: &[&str] = &[
+    "functionName",
+    "pictureString",
+    "commentEntry",
+    "noteText",
+    "paragraphNote",
+    "copyStatement",
+    "replaceStatement",
+    "execSQLStatement",
+    "execCICSStatement",
+    "execDLIStatement",
+    "execHTMLStatement",
+    "execTextDataStatement",
+];
+
+/// The words of the program text which are not names: keywords, outside of directives and
+/// of the nodes named in `skip`.
+fn keywords(tree: &Rc<Tree>, skip: &[&str]) -> Vec<TokenRef> {
     let mut found = Vec::new();
     let mut todo = vec![tree.clone()];
     while let Some(t) = todo.pop() {
         for c in t.children().into_iter().rev() {
             if c.is_node() {
-                if !c.is_node_named("cobolWord") && !c.is_node_named("directive") {
+                if !c.is_node_named("cobolWord") && !c.is_node_named("directive") && !skip.iter().any(|s| c.is_node_named(s)) {
                     todo.push(c);
                 }
                 continue;
@@ -743,9 +813,9 @@ impl Term {
     fn covers(&self, d: &Dialect) -> bool {
         if let Some(directive) = self.directive {
             let level = match directive {
-                "OSVS" => d.ibm_words.osvs.then_some(0),
-                "DOSVS" => d.ibm_words.dosvs.then_some(0),
-                _ => d.ibm_words.vsc2,
+                "OSVS" => d.word_directives.osvs.then_some(0),
+                "DOSVS" => d.word_directives.dosvs.then_some(0),
+                _ => d.word_directives.vsc2,
             };
             let number = |v: &str| v.parse::<u8>().unwrap_or(0);
             return d.name == "MF"
@@ -793,9 +863,15 @@ impl Term {
     }
 }
 
-impl std::fmt::Display for IbmWords {
+impl std::fmt::Display for WordDirectives {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let mut set = Vec::new();
+        if self.no_mf {
+            set.push("NOMF".to_string());
+        }
+        if self.no_ans85 {
+            set.push("NOANS85".to_string());
+        }
         if self.osvs {
             set.push("OSVS".to_string());
         }
@@ -805,7 +881,11 @@ impl std::fmt::Display for IbmWords {
         if let Some(l) = self.vsc2 {
             set.push(format!("VSC2\"{l}\""));
         }
-        write!(f, "{}", set.join(" and "))
+        match set.split_last() {
+            Some((last, [])) => write!(f, "{last}"),
+            Some((last, others)) => write!(f, "{} and {last}", others.join(", ")),
+            None => Ok(()),
+        }
     }
 }
 
@@ -883,12 +963,16 @@ fn pieces(source: &[Data]) -> Vec<String> {
     pieces
 }
 
-/// The names which the program itself defines.
+/// The names which the program itself defines: of data, also in the screen section,
+/// paragraphs, sections, files, indexes, programs, and those of SPECIAL-NAMES. Not a
+/// mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`: whether that is a
+/// name is not known.
 pub fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
     let mut found = Vec::new();
     let mut todo = vec![tree.clone()];
     while let Some(t) = todo.pop() {
         for c in t.children().into_iter().rev() {
+            let is_device = || c.children().iter().any(|d| d.is_node_named("cobolDevice"));
             let defines = matches!(
                 (t.name(), c.name()),
                 (_, Some("entryName"))
@@ -897,7 +981,15 @@ pub fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
                     | (Some("selectClause"), Some("fileName"))
                     | (Some("indexedBy"), Some("indexName"))
                     | (Some("programIdParagraph"), Some("programName"))
-            );
+                    | (Some("screenDescriptionEntry" | "windowDescriptionEntry"), Some("screenName"))
+                    | (Some("alphabetIs" | "classIs"), Some("identifier"))
+                    | (Some("symbolicChars"), Some("symbolicCharacter"))
+                    | (Some("symbolicConstantIs"), Some("symbolicConstant"))
+                    | (Some("specialNameStatement" | "switchStatus"), Some("conditionName"))
+            ) || matches!(
+                (t.name(), c.name()),
+                (Some("specialNameStatement" | "fileMnemonicIs" | "callConvention"), Some("mnemonicName"))
+            ) && !is_device();
             if defines {
                 found.push(c);
             } else if c.has_children() {

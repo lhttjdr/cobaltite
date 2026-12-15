@@ -4,6 +4,7 @@
 //! What commands do is after the API reference of CICS Transaction Server for
 //! z/OS. There is one task, so nothing is ever locked by another one.
 
+mod channels;
 mod storage;
 mod store;
 mod terminal;
@@ -44,6 +45,9 @@ pub(crate) struct Session<'a> {
     task_storage: BTreeSet<usize>,
     /// The addresses of that which FREEMAIN gave back.
     freed: HashSet<u64>,
+    /// Where the copies are which GET CONTAINER SET gave.
+    copies: BTreeSet<usize>,
+    channels: channels::Channels,
 }
 
 /// A program which LINK started, or XCTL from such a one, and all which it calls.
@@ -60,6 +64,8 @@ struct Level<'a> {
     loaded: Vec<Option<Loaded>>,
     externals: Vec<(&'a External, usize)>,
     length: i128,
+    /// The current channel of its programs.
+    channel: Option<u64>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -161,6 +167,7 @@ const RETURN_CODES: &[(u8, &str, usize, u8)] = &[
     (0x0a, "ITEMERR", 0, 0x01), (0x0a, "QIDERR", 0, 0x02), (0x0a, "IOERR", 0, 0x04), (0x0a, "NOSPACE", 0, 0x08),
     (0x0a, "INVREQ", 0, 0x20), (0x0a, "SYSIDERR", 0, 0xd0), (0x0a, "ISCINVREQ", 0, 0xd1), (0x0a, "NOTAUTH", 0, 0xd6),
     (0x0a, "LENGERR", 0, 0xe1),
+    (0x0c, "INVREQ", 0, 0xe0), (0x0c, "LENGERR", 0, 0xe1), (0x0c, "NOSTG", 0, 0xe2),
     (0x0e, "PGMIDERR", 0, 0x01), (0x0e, "NOTAUTH", 0, 0xd6), (0x0e, "RESUNAVAIL", 0, 0xd9), (0x0e, "CHANNELERR", 0, 0xda),
     (0x0e, "INVREQ", 0, 0xe0), (0x0e, "LENGERR", 0, 0xe1), (0x0e, "TERMERR", 0, 0xf1),
     (0x10, "ENDDATA", 0, 0x01), (0x10, "IOERR", 0, 0x04), (0x10, "TRANSIDERR", 0, 0x11), (0x10, "TERMIDERR", 0, 0x12),
@@ -186,6 +193,7 @@ fn name(c: CicsCommand) -> &'static str {
         Assign => "ASSIGN",
         Delay => "DELAY",
         Delete => "DELETE",
+        DeleteContainer => "DELETE CONTAINER",
         DeleteTd => "DELETEQ TD",
         DeleteTs => "DELETEQ TS",
         Deq => "DEQ",
@@ -193,14 +201,17 @@ fn name(c: CicsCommand) -> &'static str {
         Enq => "ENQ",
         FormatTime => "FORMATTIME",
         FreeMain => "FREEMAIN",
+        GetContainer => "GET CONTAINER",
         GetMain => "GETMAIN",
         HandleAbend => "HANDLE ABEND",
         HandleAid => "HANDLE AID",
         HandleCondition => "HANDLE CONDITION",
         IgnoreCondition => "IGNORE CONDITION",
         Link => "LINK",
+        MoveContainer => "MOVE CONTAINER",
         Pop => "POP HANDLE",
         Push => "PUSH HANDLE",
+        PutContainer => "PUT CONTAINER",
         Read => "READ",
         ReadNext => "READNEXT",
         ReadPrevious => "READPREV",
@@ -258,13 +269,15 @@ impl<'a> Session<'a> {
     }
 
     /// Whether GETMAIN gave the storage which starts there, which it has not given back.
+    /// Or GET CONTAINER SET gave it.
     pub fn is_task_storage(&self, at: usize) -> bool {
-        self.task_storage.contains(&at)
+        self.task_storage.contains(&at) || self.copies.contains(&at)
     }
 
     /// The storage which starts there is given back.
     pub fn not_task_storage(&mut self, at: usize) {
         self.task_storage.remove(&at);
+        self.copies.remove(&at);
     }
 }
 
@@ -373,7 +386,7 @@ impl<'a> Machine<'a> {
         self.eib_number("EIBCALEN", length);
         let start = self.memory.len();
         let level = Level {
-            depth: 0, start, command: None, commarea, invoked_by: String::new(), loaded: Vec::new(), externals: Vec::new(), length: 0,
+            depth: 0, start, command: None, commarea, invoked_by: String::new(), loaded: Vec::new(), externals: Vec::new(), length: 0, channel: None,
         };
         self.cics.levels.push(level);
         self.tell_addresses()
@@ -523,6 +536,10 @@ impl<'a> Machine<'a> {
             Start => self.starts(c)?,
             AskTime | FormatTime | Delay => self.time_command(c)?,
             GetMain | FreeMain | Address => self.storage_command(c)?,
+            PutContainer => self.put_container(c)?,
+            GetContainer => self.get_container(c)?,
+            DeleteContainer => self.delete_container(c)?,
+            MoveContainer => self.move_container(c)?,
             Assign => self.assigns(c)?,
             Enq | Deq => {
                 // Nobody else has it.
@@ -689,6 +706,7 @@ impl<'a> Machine<'a> {
 
     fn link(&mut self, c: &'a Cics, then: BlockId) -> Done<Next> {
         let commarea = self.commarea(c)?;
+        let channel = self.channel_for(c, "CHANNEL", false)?;
         let Some(id) = self.program_for(c)? else { return Ok(Next::On) };
         let invoked_by = self.cics.levels.len().checked_sub(1).map_or(String::new(), |l| self.program_of(l));
         let fresh = self.programs.iter().map(|_| None).collect();
@@ -701,6 +719,7 @@ impl<'a> Machine<'a> {
             loaded: std::mem::replace(&mut self.loaded, fresh),
             externals: std::mem::take(&mut self.externals),
             length: self.length_of_commarea(),
+            channel,
         };
         self.cics.levels.push(level);
         let frame = self.enters(id, commarea, then)?;
@@ -725,6 +744,7 @@ impl<'a> Machine<'a> {
     }
 
     fn transfer(&mut self, c: &'a Cics) -> Done<Next> {
+        let channel = self.channel_for(c, "CHANNEL", false)?;
         let commarea = self.commarea(c)?;
         let Some(id) = self.program_for(c)? else {
             // It does not come back here, but where it would go.
@@ -736,6 +756,9 @@ impl<'a> Machine<'a> {
         self.unwind(depth);
         self.cics.left(depth);
         self.cics.handles.retain(|h| h.depth < depth);
+        // The channels of the program are gone, but the one which it passes.
+        self.leave_channels(level, channel);
+        self.cics.levels[level].channel = channel;
         // The one which the program got stays where it is, so that the one before
         // gets what is put into it.
         let is_same = commarea == self.cics.levels[level].commarea;
@@ -766,12 +789,14 @@ impl<'a> Machine<'a> {
         }
         let is_first = self.cics.levels.len() == 1;
         let has_options = !c.options.is_empty();
-        if !is_first && (has(c, "COMMAREA") || has(c, "IMMEDIATE")) {
+        if !is_first && (has(c, "COMMAREA") || has(c, "IMMEDIATE") || has(c, "CHANNEL")) {
             return raised("INVREQ", 2);
         }
         self.commarea(c)?;
+        let channel = self.channel_for(c, "CHANNEL", false)?;
         if has_options {
-            self.tells(c, &[])?;
+            let lines = self.told_containers(channel);
+            self.tells(c, &lines)?;
         }
         Ok(Next::To(self.comes_back()?))
     }
@@ -802,6 +827,7 @@ impl<'a> Machine<'a> {
     fn unwind(&mut self, depth: usize) {
         while let Some(l) = self.cics.levels.pop_if(|l| l.depth > depth) {
             (self.loaded, self.externals) = (l.loaded, l.externals);
+            self.leave_channels(self.cics.levels.len(), None);
             self.give_up_memory(l.start);
             self.eib_number("EIBCALEN", l.length);
         }
@@ -943,7 +969,10 @@ impl<'a> Machine<'a> {
                 CicsValue::Number(_) => self.count(c, option)?.unwrap_or_default().to_string(),
                 CicsValue::Area(_) if *option == "RIDFLD" => {
                     let range = self.key_in(c)?;
-                    quoted(&self.memory[range])
+                    match <[u8; 4]>::try_from(&self.memory[range.clone()]) {
+                        Ok(n) if has(c, "RRN") => u32::from_be_bytes(n).to_string(),
+                        _ => quoted(&self.memory[range]),
+                    }
                 }
                 CicsValue::Area(_) if *option == "CTLCHAR" => quoted(&self.memory[self.part_of(c, option, 1)?]),
                 CicsValue::Area(_) => quoted(&self.bytes_of(c, option)?),

@@ -129,17 +129,21 @@ pub enum NumberFunction {
 impl NumberFunction {
     /// Others tell the result exactly.
     pub fn is_approximate(self) -> bool {
-        self.is_float()
-    }
-
-    /// One of those which IBM always has in floating point.
-    pub fn is_float(self) -> bool {
         use NumberFunction::*;
         matches!(
             self,
             Elementary(_) | Pi | Mean | Median | Midrange | Variance | StandardDeviation | Annuity | PresentValue | Random
                 | NumvalFloat
         )
+    }
+
+    /// One of those which IBM always has in floating point. NUMVAL and NUMVAL-C are
+    /// among them, though their text tells the number exactly: they "return long (64-bit)
+    /// floating-point values" ("Converting to numbers (NUMVAL, NUMVAL-C, NUMVAL-F)", page
+    /// 115 of the Programming Guide of Enterprise COBOL 6.4; "a floating-point
+    /// approximation", page 605 of its Language Reference).
+    pub fn is_float(self) -> bool {
+        self.is_approximate() || self == NumberFunction::Numval
     }
 
     /// One whose result is in floating point if an argument is.

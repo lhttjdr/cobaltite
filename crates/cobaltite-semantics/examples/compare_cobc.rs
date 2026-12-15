@@ -313,6 +313,12 @@ fn rules_of(options: &[String], folder: &Path) -> Result<std::sync::Arc<cobaltit
     match std.map(|s| s.trim_end_matches("-strict")) {
         Some("ibm") => names.push("GC+IBM".into()),
         Some("mf") => names.push("GC+MF".into()),
+        // Only their layouts of records are known.
+        Some("cobol85") => names.push("GC+COBOL85".into()),
+        Some("mvs" | "bs2000" | "realia") => names.push("GC+MVS".into()),
+        Some("acu") => names.push("GC+ACU".into()),
+        Some("rm") => names.push("GC+RM".into()),
+        Some("gcos") => names.push("GC+GCOS".into()),
         _ => {}
     }
     let intrinsics: Vec<String> = options.iter().filter_map(|o| o.strip_prefix("-fintrinsics=")).flat_map(|o| o.split(',')).map(|n| format!("{:?}", n.to_uppercase())).collect();
@@ -362,10 +368,10 @@ fn report_names(program: &Path, cases: &[Case], scratch: &Path) {
         let format = if case.free { SourceFormat::FREE } else { SourceFormat::FIXED };
         let given = case.options.iter().filter_map(|o| o.strip_prefix("-I")).map(|f| folder.join(f));
         let copybook_paths: Vec<PathBuf> = given.chain(folder_of(program, "copy")).collect();
-        let words = words_of(&case.options);
-        // One which is not supported is told by rules_of.
-        let list = word_list(&case.options).unwrap_or(None);
-        let rules = cobaltite_rules::Rules { reserved_words: list, words: words.clone(), ..Default::default() };
+        // The words of the options and of the -std, as the rules have them. Options which are
+        // not supported are told when the program is analyzed.
+        let rules = rules_of(&case.options, folder).unwrap_or_default();
+        let (words, list) = (rules.words.clone(), rules.reserved_words);
         // cobc does not compile anything with a wrong alias, and this is only for what it compiles.
         let dialect = Dialect::from_name("GC").map(|d| d.with_rules(&rules).unwrap_or(d));
         ((copybook_paths.clone(), words, list), ParserConfig { format, preprocessing: true, copybook_paths, dialect, ..Default::default() })
