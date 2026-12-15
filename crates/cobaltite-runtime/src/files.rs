@@ -102,6 +102,11 @@ enum Stream {
     Both(File),
     /// For an OPTIONAL file which is not there: it has no records.
     Missing,
+    /// For an OPTIONAL file opened I-O whose directory is missing, as GnuCOBOL does it: it has no
+    /// records, and none can be written or replaced.
+    Uncreated,
+    /// A directory opened for input, as GnuCOBOL does it: reading it fails.
+    Directory,
 }
 
 struct Open {
@@ -179,7 +184,7 @@ impl SequentialFile {
 
     /// It is open, but not there.
     pub fn is_missing(&self) -> bool {
-        matches!(self.open, Some(Open { stream: Stream::Missing, .. }))
+        matches!(self.open, Some(Open { stream: Stream::Missing | Stream::Uncreated, .. }))
     }
 
     pub fn is_open(&self) -> bool {
@@ -196,6 +201,10 @@ impl SequentialFile {
             return WAS_MISSING;
         }
         if path.is_dir() {
+            if mode == OpenMode::Input && self.rules.has_gnucobol_statuses {
+                self.open = Some(Open::new(Stream::Directory));
+                return OK;
+            }
             return *b"37";
         }
         let mut options = OpenOptions::new();
@@ -207,6 +216,10 @@ impl SequentialFile {
         };
         let mut file = match file.open(path) {
             Ok(f) => f,
+            Err(e) if is_missing && mode == OpenMode::Both && self.rules.has_gnucobol_statuses && e.kind() == ErrorKind::NotFound => {
+                self.open = Some(Open::new(Stream::Uncreated));
+                return WAS_MISSING;
+            }
             Err(e) => return not_opened(&e, is_missing || mode == OpenMode::Output),
         };
         if self.organization == Organization::Counted {
@@ -280,10 +293,16 @@ impl SequentialFile {
         let reader: &mut dyn Read = match &mut open.stream {
             Stream::Writer(_) => return *b"47",
             _ if open.at_end => return *b"46",
-            Stream::Missing => {
+            Stream::Missing | Stream::Uncreated => {
                 open.at_end = true;
                 return AT_END;
             }
+            // Lines end at once.
+            Stream::Directory if matches!(self.organization, Organization::Lines | Organization::Print) => {
+                open.at_end = true;
+                return AT_END;
+            }
+            Stream::Directory => return FAILED,
             Stream::Reader(r) if matches!(self.organization, Organization::Lines | Organization::Print) => {
                 return match line(r, record, length) {
                     Ok(Some(OK)) if self.rules.has_gnucobol_statuses && record.iter().any(|b| is_control(*b)) => HAS_CONTROL,
@@ -527,6 +546,9 @@ impl SequentialFile {
 
     /// Replaces the record which was read last.
     pub fn rewrite(&mut self, record: &[u8]) -> Status {
+        if matches!(self.open, Some(Open { stream: Stream::Uncreated, .. })) {
+            return *b"43";
+        }
         let Some(Open { stream: Stream::Both(f), last_read, headed, .. }) = &mut self.open else { return *b"49" };
         match last_read.take() {
             None => *b"43",
@@ -749,6 +771,38 @@ mod tests {
             f.close();
             assert_eq!(std::fs::read(path).unwrap().len(), 128);
         });
+    }
+
+    /// A directory opened for input, and an OPTIONAL file opened I-O in a directory which is
+    /// not there, as cobc 3.2 does it.
+    #[test]
+    fn directories() {
+        let directory = std::env::temp_dir();
+        let gnucobol = FileRules { has_gnucobol_statuses: true, ..FileRules::default() };
+        let mut record = [0; 4];
+        for organization in [Organization::Fixed, Organization::Varying, Organization::Lines] {
+            assert_eq!(SequentialFile::new(organization, 4, FileRules::default()).open(&directory, OpenMode::Input), *b"37");
+            for mode in [OpenMode::Output, OpenMode::Both, OpenMode::Extend] {
+                assert_eq!(SequentialFile::new(organization, 4, gnucobol).open(&directory, mode), *b"37", "{mode:?}");
+            }
+            let mut f = SequentialFile::new(organization, 4, gnucobol);
+            assert_eq!(f.open(&directory, OpenMode::Input), OK);
+            let read = [f.read(&mut record).0, f.read(&mut record).0];
+            assert_eq!(read, if organization == Organization::Lines { [AT_END, *b"46"] } else { [FAILED, FAILED] }, "{organization:?}");
+            assert_eq!(f.close(), OK);
+
+            let path = directory.join(format!("cobaltite-{}-uncreated", std::process::id())).join("file");
+            let optional = |rules| SequentialFile::new(organization, 4, rules).optional(true);
+            assert_eq!(optional(FileRules::default()).open(&path, OpenMode::Both), FAILED);
+            let mut f = optional(gnucobol);
+            assert_eq!(f.open(&path, OpenMode::Both), WAS_MISSING);
+            assert!(f.is_missing());
+            assert_eq!(f.read(&mut record).0, AT_END);
+            assert_eq!([f.write(b"ABCD", None), f.rewrite(b"ABCD")], [*b"48", *b"43"]);
+            assert_eq!(f.close(), OK);
+            assert!(!path.parent().unwrap().exists());
+            assert_eq!(optional(gnucobol).open(&path, OpenMode::Extend), FAILED);
+        }
     }
 
     #[test]
