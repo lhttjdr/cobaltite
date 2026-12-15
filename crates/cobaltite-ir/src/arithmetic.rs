@@ -56,10 +56,22 @@ pub enum Evaluated {
     With(Numbers),
 }
 
+/// What the value of an item in floating point is computed with, as [`evaluated_with`] has it.
+pub fn floating_with(rules: &Rules) -> Numbers {
+    if rules.precision == Precision::Forty {
+        Numbers::Forty
+    } else if rules.is_exact() {
+        Numbers::Exact
+    } else {
+        Numbers::Float
+    }
+}
+
 pub fn evaluated_with(rules: &Rules, e: &Expression) -> Evaluated {
     match e {
         Expression::Number(_) | Expression::Float(_) => Evaluated::Literal,
         Expression::Item(p) if !matches!(&*p.kind, Kind::Floating(_)) => Evaluated::Item,
+        Expression::Item(_) => Evaluated::With(floating_with(rules)),
         _ if rules.precision == Precision::Forty => Evaluated::With(Numbers::Forty),
         _ if rules.is_exact() => Evaluated::With(Numbers::Exact),
         _ if e.is_float() => Evaluated::With(Numbers::Float),

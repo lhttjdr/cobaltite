@@ -1036,7 +1036,7 @@ position.
 | The report writer | ✔ |
 | The communication module | ✔ with the messages of a description of the input, or the system of `COBALTITE_MCS` |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED`, `PROCEDURE-POINTER`, `FUNCTION-POINTER`, `PROGRAM-POINTER`, `SET … TO ENTRY` | ✔ as the interpreter has them, with its addresses |
-| `EXEC SQL`, also `PREPARE`, `EXECUTE`, cursors, `DESCRIBE`, an `SQLDA` and `WHENEVER` | ✔ with a description of the input, which has [what it gives](input.md#sql), as `run --input`; not a host variable which is subscripted, reference-modified or moved by `OCCURS DEPENDING ON`, of hexadecimal floating point, where a pointer says, or a parameter of a program around the one of the statement |
+| `EXEC SQL`, also `PREPARE`, `EXECUTE`, cursors, `DESCRIBE`, an `SQLDA` and `WHENEVER` | ✔ with a description of the input, which has [what it gives](input.md#sql), as `run --input` |
 | CICS, DL/I, XML, JSON, screens, object-oriented COBOL | ✘ |
 
 It has been tried only on Linux. Of the COBOL 85 test suite, all 392 programs are compiled by

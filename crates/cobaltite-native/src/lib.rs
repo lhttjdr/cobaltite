@@ -564,16 +564,32 @@ pub unsafe extern "C" fn cbl_n_decimal(ctx: *mut Ctx, a: u32) -> u32 {
     if ctx.skips() {
         return 0;
     }
-    let d = match ctx.num(a).clone() {
+    match decimal_of(ctx.num(a)) {
+        Some(d) => ctx.keep(Num::Decimal(d)),
+        None => ctx.fail(TOO_MANY_DIGITS),
+    }
+}
+
+/// A number as a decimal, as `cbl_n_decimal` makes it: `None` if it has more digits than one has.
+fn decimal_of(n: &Num) -> Option<Decimal> {
+    match n.clone() {
         Num::Forty(x) => x.decimal(),
         Num::Exact(x) => x.decimal(),
         Num::Float(x) => Some(x.decimal().expect("has few digits")),
         Num::Decimal(x) => Some(x),
-    };
-    match d {
-        Some(d) => ctx.keep(Num::Decimal(d)),
-        None => ctx.fail("a number has more than 38 digits"),
     }
+}
+
+/// Why [`decimal_of`] gives none.
+const TOO_MANY_DIGITS: &str = "a number has more than 38 digits";
+
+/// The value of an item in floating point, computed with numbers `ty`, as a decimal: as
+/// `cbl_n_item` and then `cbl_n_decimal` find it outside of arithmetic; or why it has none.
+pub(crate) fn floating_decimal(ty: u32, kind: &Kind, bytes: &[u8], name: &str) -> Result<Decimal, String> {
+    let Kind::Floating(f) = kind else { unreachable!("it is in floating point") };
+    let Ok(number) = f.get(bytes) else { return Err(statements::not_a_number(name, bytes)) };
+    let n = with_numbers!(ty, N => N::of_exact(number).map(|n| n.kept())).ok_or_else(|| Fault::TooLarge.to_string())?;
+    decimal_of(&n).ok_or_else(|| TOO_MANY_DIGITS.to_string())
 }
 
 /// A statement starts to compute something, with ON SIZE ERROR if `checked`.

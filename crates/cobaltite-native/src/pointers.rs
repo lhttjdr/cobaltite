@@ -81,7 +81,8 @@ impl Ctx {
         }
     }
 
-    fn decimal(&self, h: u32) -> cobaltite_runtime::Decimal {
+    /// The number `h`, which `cbl_n_decimal` made.
+    pub(crate) fn decimal(&self, h: u32) -> cobaltite_runtime::Decimal {
         match self.num(h) {
             crate::Num::Decimal(d) => *d,
             _ => unreachable!("is evaluated as a decimal"),

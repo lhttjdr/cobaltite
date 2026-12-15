@@ -1,0 +1,27 @@
+format = 1
+other-sql = { sqlcode = 0, row-count = 1 }
+
+[[sql]]
+statement = "SELECT N, A FROM NUMBERED"
+rows = [[2, "two"], [3, "thr"]]
+
+[[sql]]
+statement = "SELECT A INTO ... FROM TWO"
+rows = [["cde"]]
+
+[[sql]]
+statement = "SELECT A INTO ... FROM THREE"
+rows = [["ptr!"]]
+
+[[sql]]
+statement = "SELECT A FROM PAIRS"
+rows = [["p1"], ["p2"]]
+
+[[sql]]
+statement = "SELECT F INTO ... FROM FLOATS"
+rows = [[2.5]]
+
+[[sql]]
+statement = "SELECT A INTO ... FROM OUTSIDE"
+rows = [["in!!"]]
+repeat = true
