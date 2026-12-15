@@ -77,6 +77,12 @@ declare void @cbl_perform_declarative(ptr, i32, i32, i32)
 declare zeroext i1 @cbl_performing(ptr, i32)
 declare ptr @cbl_performs()
 declare void @cbl_performs_end(ptr)
+declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1)
+declare void @cbl_no_program(ptr, ptr, i64) noreturn
+declare void @cbl_calls(ptr, i32, i1)
+declare i1 @cbl_enter(ptr, i32)
+declare void @cbl_leave(ptr, i32)
+declare void @cbl_cancel(ptr, i32)
 declare void @cbl_perform(ptr, i32, i32, i32)
 declare i32 @cbl_return(ptr, i32, i32)
 declare zeroext i1 @cbl_string_start(ptr, i1 zeroext, i64, i32, ptr, i64, i32)
@@ -158,6 +164,10 @@ pub(crate) struct Gen<'a> {
     declaratives: HashMap<(usize, FileId), u32>,
     /// Programs which can be made anew, as they are INITIAL or in one which is.
     renewed: Vec<bool>,
+    /// There is a CANCEL, so that any program can be made anew.
+    cancels: bool,
+    /// The paragraphs of each program whose GO TO ALTER can change.
+    alters: Vec<Vec<usize>>,
     /// The segment of the block whose end is emitted, see [`Rules::renews_segments`].
     segment: Option<u8>,
     /// The paragraphs whose GO TO is in each independent segment which is renewed.
@@ -215,6 +225,8 @@ impl<'a> Gen<'a> {
             files: HashMap::new(),
             declaratives: HashMap::new(),
             renewed,
+            cancels: programs.iter().flat_map(|p| &p.blocks).flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Cancel { .. })),
+            alters: programs.iter().map(altered_paragraphs).collect(),
             segment: None,
             altered_in: HashMap::new(),
             entries: BTreeSet::new(),
@@ -307,7 +319,15 @@ impl<'a> Gen<'a> {
             self.refuse("a main program with parameters");
         }
         for (i, p) in programs.iter().enumerate() {
-            self.t.meta.programs.push(ProgramMeta { name: p.name.clone(), rules: p.rules, comma_is_point: p.comma_is_point, collation: p.collation.as_deref().cloned() });
+            self.t.meta.programs.push(ProgramMeta {
+                name: p.name.clone(),
+                rules: p.rules,
+                comma_is_point: p.comma_is_point,
+                collation: p.collation.as_deref().cloned(),
+                parent: p.parent.map(|p| p as u32),
+                is_common: p.is_common,
+                is_initial: p.is_initial,
+            });
             self.check_program(i, p);
         }
         // The first has no declaratives.
@@ -399,11 +419,9 @@ impl<'a> Gen<'a> {
         self.program = i;
         let memory = if p.memory.is_empty() { "[1 x i8] zeroinitializer".to_string() } else { format!("[{} x i8] {}", p.memory.len(), llvm_bytes(&p.memory)) };
         let _ = writeln!(self.globals, "@m{i} = internal global {memory}, align 16");
-        if self.renewed[i] {
+        if self.renewed[i] || self.cancels {
             let _ = writeln!(self.globals, "@first{i} = private unnamed_addr constant {memory}, align 16");
-            let _ = writeln!(self.globals, "@renew{i} = internal global i1 false");
         }
-        let _ = writeln!(self.globals, "@active{i} = internal global i1 false");
         // Where ALTER can make a GO TO go.
         let mut altered: HashMap<usize, BTreeSet<BlockId>> = HashMap::new();
         for b in &p.blocks {
@@ -1087,7 +1105,11 @@ impl<'a> Gen<'a> {
                 let c = self.counter(Some(item));
                 self.line(format!("call void @cbl_inspect_put(ptr %ctx, i1 true, {c})"));
             }
-            Operation::Cancel { .. } => self.refuse("CANCEL"),
+            Operation::Cancel { programs } => {
+                for p in programs {
+                    self.cancel(p);
+                }
+            }
             Operation::Pause { .. } => self.refuse("STOP with a literal"),
             Operation::Switch { number, on } => self.line(format!("call void @cbl_set_switch(ptr %ctx, i32 {number}, i1 {on})")),
             Operation::SortBegin { file, after } => {
@@ -1673,40 +1695,89 @@ impl<'a> Gen<'a> {
     fn call_program(&mut self, called: &Operand, arguments: &[cobaltite_ir::Argument], has_returning: bool, then: BlockId, otherwise: Option<BlockId>) {
         let programs = self.programs;
         let program = self.program;
-        let Operand::Text(bytes) = called else {
-            return self.unsupported("CALL of a program whose name is in an item");
-        };
         if has_returning {
             return self.unsupported("CALL with RETURNING");
         }
-        let name = String::from_utf8_lossy(bytes).trim_matches([' ', '\0']).to_string();
-        let is_dynamic = !programs[program].calls_statically;
-        let id = match cobaltite_ir::programs::find_program(programs, program, &name, is_dynamic) {
-            Ok(Some(id)) => id,
-            Ok(None) => {
+        if programs.iter().any(|p| p.calls_statically != programs[0].calls_statically) {
+            self.refuse("programs which are compiled with different rules for CALL");
+        }
+        match called {
+            Operand::Text(bytes) => {
+                let name = String::from_utf8_lossy(bytes).trim_matches([' ', '\0']).to_string();
+                let is_dynamic = !programs[program].calls_statically;
+                match cobaltite_ir::programs::find_program(programs, program, &name, is_dynamic) {
+                    Ok(Some(id)) => self.call_found(id, is_dynamic, arguments, then),
+                    Ok(None) => match otherwise {
+                        Some(o) => {
+                            let o = self.to(o);
+                            self.line(format!("br label %{o}"))
+                        }
+                        None => self.fail(&cobaltite_runtime::statements::no_program(&name)),
+                    },
+                    Err(text) => self.fail(&text),
+                }
+            }
+            Operand::Item(p) if matches!(&*p.kind, cobaltite_runtime::Kind::Text) => {
+                // As the interpreter: the program is found when the CALL is executed.
+                let name = self.place(p);
+                let id = self.value();
+                self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true)", name.ptr, name.len));
+                let none = self.label();
+                let cases: Vec<(usize, String)> = (0..programs.len()).map(|i| (i, self.label())).collect();
+                let all: String = cases.iter().map(|(i, l)| format!(" i32 {i}, label %{l}")).collect();
+                self.line(format!("switch i32 {id}, label %{none} [{all} ]"));
+                for (i, label) in cases {
+                    self.start(&label);
+                    self.call_found(i, true, arguments, then);
+                }
+                self.start(&none);
                 match otherwise {
                     Some(o) => {
                         let o = self.to(o);
                         self.line(format!("br label %{o}"))
                     }
-                    None => self.fail(&cobaltite_runtime::statements::no_program(&name)),
+                    None => {
+                        self.line(format!("call void @cbl_no_program(ptr %ctx, ptr {}, i64 {})", name.ptr, name.len));
+                        self.line("unreachable");
+                    }
                 }
-                return;
             }
-            Err(text) => return self.fail(&text),
-        };
-        let callee = &programs[id];
-        if programs.iter().any(|p| p.calls_statically != programs[0].calls_statically) {
-            self.refuse("programs which are compiled with different rules for CALL");
+            _ => self.unsupported("CALL of a program whose name is in an item which is not alphanumeric, or a pointer"),
         }
-        // It has not come back yet.
-        let active = self.value();
-        self.line(format!("{active} = load i1, ptr @active{id}"));
-        let (again, go) = (self.label(), self.label());
-        self.line(format!("br i1 {active}, label %{again}, label %{go}"));
-        self.start(&again);
-        self.fail(&cobaltite_runtime::statements::called_again(&callee.name));
-        self.start(&go);
+    }
+
+    /// CANCEL of the program which a name stands for, if there is one.
+    fn cancel(&mut self, name: &Operand) {
+        let program = self.program;
+        match name {
+            Operand::Text(bytes) => {
+                let name = String::from_utf8_lossy(bytes).trim_matches([' ', '\0']).to_string();
+                match cobaltite_ir::programs::find_program(self.programs, program, &name, true) {
+                    Ok(Some(id)) => self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {id})")),
+                    Ok(None) => {}
+                    Err(text) => {
+                        // The run ends there; what comes after it in the block is never reached.
+                        let i = self.text(&text);
+                        self.line(format!("call void @cbl_fail(ptr %ctx, i32 {i})"));
+                    }
+                }
+            }
+            Operand::Item(p) if matches!(&*p.kind, cobaltite_runtime::Kind::Text) => {
+                let name = self.place(p);
+                let id = self.value();
+                self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true)", name.ptr, name.len));
+                self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {id})"));
+            }
+            _ => self.refuse("CANCEL of a program whose name is in an item which is not alphanumeric, or a pointer"),
+        }
+    }
+
+    /// The CALL of program `id`, which was found by its name, and on to `then`.
+    fn call_found(&mut self, id: usize, is_dynamic: bool, arguments: &[cobaltite_ir::Argument], then: BlockId) {
+        let programs = self.programs;
+        let program = self.program;
+        let callee = &programs[id];
+        self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic})"));
         let count = arguments.len();
         let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
         for (i, a) in arguments.iter().enumerate() {
@@ -1724,21 +1795,21 @@ impl<'a> Gen<'a> {
             self.line(format!("{ls} = getelementptr [{} x i64], ptr {lens}, i64 0, i64 {i}", count.max(1)));
             self.line(format!("store i64 {len}, ptr {ls}"));
         }
-        // Made anew: an INITIAL program which came back, or one in it.
-        if self.renewed[id] {
-            let renew = self.value();
-            self.line(format!("{renew} = load i1, ptr @renew{id}"));
+        // Made anew: an INITIAL program which came back, one in it, or one which was cancelled.
+        let renews = self.value();
+        self.line(format!("{renews} = call i1 @cbl_enter(ptr %ctx, i32 {id})"));
+        if self.renewed[id] || self.cancels {
             let (fresh, on) = (self.label(), self.label());
-            self.line(format!("br i1 {renew}, label %{fresh}, label %{on}"));
+            self.line(format!("br i1 {renews}, label %{fresh}, label %{on}"));
             self.start(&fresh);
             self.line(format!("call void @llvm.memcpy.p0.p0.i64(ptr @m{id}, ptr @first{id}, i64 {}, i1 false)", callee.memory.len()));
-            self.line(format!("store i1 false, ptr @renew{id}"));
+            for paragraph in self.alters[id].clone() {
+                self.line(format!("store i32 -1, ptr @alt{id}.{paragraph}"));
+            }
             self.line(format!("br label %{on}"));
             self.start(&on);
         }
-        self.line(format!("store i1 true, ptr @active{id}"));
         self.line(format!("call void @p{id}(ptr %ctx, ptr {ptrs}, ptr {lens}, i64 {count}, i1 false)"));
-        self.line(format!("store i1 false, ptr @active{id}"));
         // Its RETURN-CODE is that of the program which called it.
         match (self.fixed(id, &callee.return_code), self.fixed(program, &programs[program].return_code)) {
             (Some((of, from)), Some((to_of, to))) => {
@@ -1750,11 +1821,7 @@ impl<'a> Gen<'a> {
             }
             _ => self.refuse("a RETURN-CODE which is not at a fixed place"),
         }
-        if callee.is_initial {
-            for i in (0..programs.len()).filter(|&i| is_within(programs, i, id)) {
-                self.line(format!("store i1 true, ptr @renew{i}"));
-            }
-        }
+        self.line(format!("call void @cbl_leave(ptr %ctx, i32 {id})"));
         self.line(format!("br label %b{then}"));
     }
 
@@ -1843,6 +1910,22 @@ fn mode_number(mode: OpenMode) -> u8 {
 /// Whether a place is always at the same address, as the areas of files have to be for now.
 fn is_fixed(p: &Place) -> bool {
     matches!(p.area, Area::Own | Area::Outer(_)) && p.subscripts.is_empty() && p.part.is_none() && p.cut.is_none() && p.slides.is_none()
+}
+
+/// The paragraphs of a program whose GO TO ALTER can change, in order.
+fn altered_paragraphs(p: &Program) -> Vec<usize> {
+    let mut all = BTreeSet::new();
+    for b in &p.blocks {
+        for (o, _) in &b.operations {
+            if let Operation::Alter { paragraph, .. } = o {
+                all.insert(*paragraph);
+            }
+        }
+        if let End::Altered { paragraph, .. } = b.end {
+            all.insert(paragraph);
+        }
+    }
+    all.into_iter().collect()
 }
 
 /// Whether program `i` is `outer`, or in it.

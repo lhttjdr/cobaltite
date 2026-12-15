@@ -269,14 +269,13 @@ compares random programs; it does not make any with files yet.
 ## Compile programs
 
 `cobaltite compile` makes native programs with LLVM, as [native.md](native.md) tells. It
-compiles 369 programs of the COBOL 85 test suite by the rules of each of `IBM`, `GC` and
-`ISO:1985`; the rest is refused. Next, in this order, as `messages.tsv` of
+compiles 377 programs of the 392 of the COBOL 85 test suite by the rules of `IBM`, and 383 of
+403 by those of `GC` and of `ISO:1985`; the rest is refused. Next, in this order, as `messages.tsv` of
 `COBALTITE_NIST_COMPILE=1` ranks what keeps programs of the suite from being compiled:
 
 - What `cobaltite run` gets from options: `--debugging` (8 programs), descriptions of the
   input (8), the arguments of the command line.
-- `CALL` of a name in an item (7), `CANCEL` (3), `BY VALUE`, `RETURNING`, `RECURSIVE` and
-  `LOCAL-STORAGE`, `EXTERNAL` data, pointers.
+- `BY VALUE`, `RETURNING`, `RECURSIVE` and `LOCAL-STORAGE`, `EXTERNAL` data, pointers.
 - Files: declaratives of a program around the one of the file (2), `EXTERNAL` files and data
   (2), files whose name, status, record or key is not at a fixed place, files in `INITIAL`
   programs.

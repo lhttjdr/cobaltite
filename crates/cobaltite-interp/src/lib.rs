@@ -288,13 +288,9 @@ struct Machine<'a> {
     ways: RefCell<HashMap<usize, Ways>>,
 }
 
-/// How a program of IBM was called, see [`Program::calls_statically`]. A pointer to it
-/// is to the one which SET found in the same way.
-#[derive(Clone, Copy, Default)]
-struct Ways {
-    statically: bool,
-    dynamically: bool,
-}
+// How a program of IBM was called, see [`Program::calls_statically`]. A pointer to it
+// is to the one which SET found in the same way.
+use cobaltite_runtime::programs::{self, Ways};
 
 /// Without the position, which [`Machine::run`] knows.
 enum Problem {
@@ -502,29 +498,14 @@ impl<'a> Machine<'a> {
         !matches!(name, Operand::Text(_)) || !self.programs[self.current.program].calls_statically
     }
 
-    /// Notes how a program is called by its name, or SET finds it. A program of IBM which is
-    /// called both with a literal and NODYNAM, and dynamically, is there twice, and which one
-    /// the calls find is not told ("Making both static and dynamic calls" in its Programming
-    /// Guide of 6.4). So it is with pointers ("Using procedure and function pointers" there).
+    /// Notes how a program is called by its name, or SET finds it: see [`Ways::note`].
     fn called_as(&self, id: usize, program: &Operand) -> Result1<()> {
         if self.programs[id].parent.is_some() || !is_ibm(&self.programs[id]) {
             return Ok(());
         }
         let is_dynamic = self.is_dynamic(program);
         let mut all = self.ways.borrow_mut();
-        let ways = all.entry(id).or_default();
-        if is_dynamic {
-            ways.dynamically = true;
-        } else {
-            ways.statically = true;
-        }
-        if ways.statically && ways.dynamically {
-            let name = &self.programs[id].name;
-            return Err(Problem::Text(format!(
-                "not supported: {name} is called with a literal, which with NODYNAM makes it a part of the program which calls it, and dynamically as well: then it is there twice"
-            )));
-        }
-        Ok(())
+        all.entry(id).or_default().note(&self.programs[id].name, is_dynamic).map_err(Problem::Text)
     }
 
     /// CANCEL of a program, which does nothing for a program of IBM which is not in
@@ -724,7 +705,7 @@ impl<'a> Machine<'a> {
     /// The next call of a program starts it anew, and those in it.
     fn unload(&mut self, id: usize) -> Result1<()> {
         if self.is_active(id) {
-            return Err(Problem::Text(format!("{} is cancelled before it came back", self.programs[id].name)));
+            return Err(Problem::Text(programs::cancelled_before_it_came_back(&self.programs[id].name)));
         }
         if let Some(l) = self.loaded[id].as_mut().filter(|l| !l.is_cancelled) {
             l.is_cancelled = true;
@@ -1324,6 +1305,5 @@ fn not_a_number(name: &str, bytes: &[u8]) -> Problem {
 
 /// Whether a program has the PGMNAME options of IBM.
 fn is_ibm(p: &Program) -> bool {
-    use cobaltite_rules::ProgramNames::*;
-    matches!(p.rules.program_names, IbmCompat | IbmLongUpper | IbmLongMixed)
+    programs::has_names_of_ibm(p.rules.program_names)
 }
