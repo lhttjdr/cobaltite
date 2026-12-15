@@ -210,6 +210,12 @@ fn constant_expressions() {
                 78 K5 VALUE 6 AND 3.\n78 K6 VALUE 6 AND NOT 3.\n78 K7 VALUE 6 EXCLUSIVE OR 3.\n78 K8 VALUE K2 * 2.\n\
                 78 K9 VALUE LENGTH OF \"AB\" + LENGTH OF 12.5 + SIZE OF ZERO.\n78 K10 VALUE 7 / 2.";
     check(data, "DISPLAY K1 ' ' K2 ' ' K3 ' ' K4 ' ' K5 ' ' K6 ' ' K7 ' ' K8 ' ' K9 ' ' K10.", "A 9 3 4 2 4 5 18 6 3\n");
+    // The items have to be described before; LENGTH and SIZE are the bytes they take.
+    let data = "01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n78 L1 VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A + L1 * 2.\n\
+                78 L3 VALUE LENGTH OF \"ABC\".\n01 T.\n 05 E PIC X OCCURS 3.\n78 L4 VALUE LENGTH OF T.\n78 L5 VALUE LENGTH OF E.";
+    check(data, "DISPLAY L1 ' ' L2 ' ' L3 ' ' L4.", "5 16 3 3\n");
+    // Whether it is one occurrence or all of them.
+    refused(data, "DISPLAY L5.", "not supported: L5");
 }
 
 /// A level 78 constant is used only when its value is known. Those of other
