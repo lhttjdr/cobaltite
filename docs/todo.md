@@ -314,18 +314,37 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
-- `FLAG"OSVS"`, `FLAG"DOSVS"` and `FLAG"VSC2"` with `FLAGAS"S"`, which these `DIALECT`s set too: syntax which
-  the manual does not mark for that dialect is an error (FLAG, HRCDRHCDIR39; HRLHLHNOTN). Only syntax which needs a
-  word the dialect does not reserve is reported, as above, such as `EVALUATE`, `END-IF` and `INITIALIZE` with
-  `DIALECT"OSVS"`. Not reported is syntax which needs no such word. The marks cannot tell it: (1) syntax new in
-  the standard of 1985 which needs no new word has no mark at all, as reference modification, `GREATER THAN
-  OR EQUAL TO` or `NOT` before the phrases of conditions (the manual boxes these `ANS85`); (2) a mark which
-  gives syntax to Micro Focus, as `%only(MF)`, is the same for syntax which the manual boxes `OSVS` (`= TO`,
-  `> THAN`, headers without a period) and for syntax which it boxes as that of Micro Focus alone. To do it, the strict mode of Micro Focus with
-  `FLAG"OSVS"` should take only syntax without a mark that is in the standard of 1974, or whose mark names
-  `OSVS`. This needs a mark for each box of the manual on the syntax which needs no new word: such as
-  `%only(MF OSVS)` for `= TO` and a new term for the syntax of the standard of 1985, over all the grammar.
-  The same for `DOSVS` and `VSC2`. FLAG itself is not read from `$SET`.
+- `FLAG"OSVS"`, `FLAG"DOSVS"` and `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which these `DIALECT`s set too, report
+  what the manual boxes for other dialects (HRLHLHNOTN) through the terms `FLAGOSVS`, `FLAGDOSVS` and `FLAGVSC2`
+  of the marks, but so far only in the procedure division, the environment division and the file section. The
+  rest of the data division and the screen section, intrinsic functions, compiler directives and the report
+  writer have no such marks yet. In the procedure division these are left: `ACCEPT` and `DISPLAY`; `NEXT SENTENCE` as a statement of
+  its own (Micro Focus, HRLHLHPDFA04), as the dispatch of verbs cannot have a mark and `IF` reaches `NEXT
+  SENTENCE` through it too; `ADDRESS OF` before `UP` or `DOWN` in `SET`; a split key in `READ` and `START`; a
+  procedure pointer in `CALL`, which only the data division tells from an identifier; `WRITE` format 3, whose
+  `NOT INVALID KEY` and `END-WRITE` are Micro Focus but the same words as in format 4; leaving out the header of
+  the procedure division or the sentence of a declarative section (HRLHLHPDF601). Other dialects of FLAG as
+  errors are refused, as what they lack is not known.
+- In the environment division and the file section these are left (HRLHLHPDF205, HRLHLHPDF208, HRLHLHPDF209,
+  HRLHLHPDF401 of Enterprise Developer 11.0): leaving out `FILE-CONTROL.` or `LABEL RECORDS`, which needs a mark
+  on what is not there; what only the files of a format have, as line sequential files and their file description
+  (Micro Focus), `RECORDING MODE` of these and of indexed files, `EXTERNAL` or `DYNAMIC` and `FILE STATUS` of
+  sort files, as the grammar does not tell the formats apart; whether `THREAD-LOCAL` is VS COBOL II too, as
+  format 1 boxes it with `ANS85` and format 3 with `MF`, so it has only `FLAGOSVS FLAGDOSVS`.
+- Of the limits of `VSC2"1"` (HRCDRHCDIR76), `ALSO` and the `NOT` phrases are reported, but not scope terminators
+  of statements without conditional phrases nor `CLASS` and `SYMBOLIC CHARACTERS`; the levels 2 to 4 of `VSC2`
+  are otherwise not told apart.
+- The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
+  diagrams and the icons of whole formats.
+- These boxes of Enterprise Developer 11.0 could not be read with certainty, so what they box has no `FLAG` term:
+  how far the brackets go which let `SEARCH` do without a statement after `WHEN` (HRLHLHPDFC01); `ROUNDED` in
+  `COMPUTE` (HRLHLHPDF809); the icons of `GOBACK` (HRLHLHPDF908); the second alternative of `GO TO` format 1
+  (HRLHLHPDF909); how far the box of the configuration section goes (HRLHLHPDF202); where `ANS85` is on the file
+  description of line sequential files (HRLHLHPDF401); `data-name` or `FILLER` (HRLHLHPDF402); `EXTERNAL AS` and
+  `BY` (HRLHLHPDF409); `USAGE COMP-5` (HRLHLHPDF40Q); two boxes of the file description of the report writer
+  (HRLHLHRWRI0G) and one of `CODE` (HRLHLHRWRI0M); `RETURNING` in the header of the procedure division, whose icons
+  read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390` and `MVS` (HRLHLHDPF602). The icon on `END-STRING` is cut off
+  (HRLHLHPDFC07); it has `FLAGOSVS FLAGDOSVS` as all the other scope terminators of the standard of 1985.
 - The words of the levels 23 and 24 of `MF` are not known, so these levels change nothing.
 - `DIALECT` with dialects other than `MF`, `ANS85`,
   `OSVS`, `DOSVS` and `VSC21` to `VSC24` changes nothing, as the words of their columns (`ENT`, `C370`, `MVS`,
