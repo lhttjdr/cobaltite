@@ -2,9 +2,10 @@
 //! EXEC SQL, the code gives with each command a function which finds where an option of it is,
 //! when the command uses it ([`CicsLocate`]).
 //!
-//! The task is the run, and its first program is at link level 0. LINK calls a program, which
-//! starts a level, with storage of its own (see `crate::levels`). XCTL and RETURN make the
-//! programs leave up to the LINK of their level, or to the start of the run: the functions of
+//! The run is a task, and those which START started come after it, one at a time. The program of
+//! a task is at link level 0. LINK calls a program, which starts a level, with storage of its
+//! own (see `crate::levels`). XCTL and RETURN make the programs leave up to the LINK of their
+//! level, or to the start of the run, as STOP RUN does when another task comes: the functions of
 //! the programs see that in what the runtime gives, and leave. HANDLE goes to labels: the
 //! runtime gives the number of the block, and an abend can make the programs leave up to the one
 //! whose label of HANDLE ABEND it goes to.
@@ -12,7 +13,7 @@
 use std::collections::BTreeSet;
 use std::io::Write;
 
-use cobaltite_description::cics::exec::{eib, has, Commands, Containers, Control, Done, Executes, Raise, State, Stop, Stores, Taken, Target};
+use cobaltite_description::cics::exec::{eib, has, Commands, Containers, Control, Done, Executes, Raise, State, Stop, Stores, Taken, Target, Tasks};
 use cobaltite_description::executing::Problem;
 use cobaltite_description::given::{self, Item};
 use cobaltite_description::{Description, Does, ItemName, Value as Given};
@@ -297,9 +298,31 @@ impl Ctx {
         Ok(())
     }
 
-    /// The task ends, with the RETURN-CODE of the program at link level 0, as the interpreter
+    /// The task ends. If START started one which comes after it, the programs leave, and `main`
+    /// starts that: this gives [`LEAVES`] then. Otherwise the run ends, as [`Ctx::stops`] ends it.
+    fn ends_task(&mut self) -> i32 {
+        if !self.cics.state.starts.is_pending() {
+            self.stops();
+        }
+        self.cics.unwinding = Some(Unwinding { level: 0, then: Then::Back });
+        LEAVES
+    }
+
+    /// The task has ended, and another one starts: what the programs and EXTERNAL records of
+    /// this one had is gone, as at the end of a level, and so is all the storage which it got.
+    fn ends_level_0(&mut self) {
+        debug_assert_eq!(self.cics.levels.len(), 1, "the levels of LINK are gone");
+        self.cics.task_storage.clear();
+        self.cics.copies.clear();
+        if let Some(copy) = self.cics.levels[0].copy.take() {
+            self.forget(copy.as_ptr() as usize..copy.as_ptr() as usize + copy.len());
+        }
+        self.restart_level();
+    }
+
+    /// The run ends, with the RETURN-CODE of the program at link level 0, as the interpreter
     /// ends when that comes back.
-    fn ends_task(&mut self) -> ! {
+    fn stops(&mut self) -> ! {
         let program = self.cics.levels.first().map_or(0, |l| l.program);
         let Some((of, at, size, kind)) = self.meta.programs[program].cics.as_ref().map(|c| c.return_code) else {
             unreachable!("the program at link level 0 is one for CICS")
@@ -497,7 +520,7 @@ impl Run<'_> {
                 self.assigns(c)?;
                 Ok(None)
             }
-            CicsCommand::Start => unreachable!("START is refused when the program is compiled"),
+            CicsCommand::Start => self.starts(c).map(|_| None),
             _ => self.common_command(c).map(|_| None),
         }
     }
@@ -571,7 +594,7 @@ impl Run<'_> {
         let ctx = self.ctx_mut();
         let Some(level) = ctx.cics.levels.len().checked_sub(1) else { return Err(Problem::Text("the program was not started by CICS".into())) };
         if ctx.cics.levels[level].command.is_none() {
-            ctx.ends_task();
+            return Ok(ctx.ends_task());
         }
         ctx.cics.unwinding = Some(Unwinding { level, then: Then::Back });
         Ok(LEAVES)
@@ -913,20 +936,72 @@ pub extern "C" fn cbl_unwinding(ctx: &mut Ctx) -> i32 {
     }
 }
 
-/// After the first program, or the one which XCTL started at link level 0, came back:
-/// [`GOES_ON`] to end the run with its RETURN-CODE, or [`CALLS`] less the program which XCTL
-/// started, which `main` calls then, and this again. If the program at link level 0 is not the
-/// first one, the run ends here, with its RETURN-CODE.
+/// After the first program, or the one which XCTL started at link level 0, or that of a task
+/// which START started, came back, or the programs left as the task ended: [`GOES_ON`] to end the
+/// run with its RETURN-CODE, or [`CALLS`] less the program which XCTL started, or of the next
+/// task, which `main` calls then, and this again. If the program at link level 0 is not the
+/// first one, or the task not the first, the run ends here, with its RETURN-CODE.
+///
+/// # Safety
+///
+/// As for [`cbl_cics`].
 #[no_mangle]
-pub extern "C" fn cbl_cics_main(ctx: &mut Ctx) -> i32 {
-    match ctx.cics.unwinding.take() {
-        Some(Unwinding { then, .. }) => match ctx.next_in_level(then) {
-            Ok(next) => next,
-            Err(p) => ctx.fail(&text_of_problem(p)),
-        },
-        None if ctx.cics.levels.first().is_some_and(|l| l.program != 0) => ctx.ends_task(),
-        None => GOES_ON,
+pub unsafe extern "C" fn cbl_cics_main(ctx: *mut Ctx) -> i32 {
+    let next = match (*ctx).cics.unwinding.take() {
+        Some(Unwinding { then: then @ Then::Transfer(..), .. }) => (*ctx).next_in_level(then).map(Some),
+        Some(Unwinding { then: Then::Label(..), .. }) => unreachable!("the label of HANDLE ABEND is in a program"),
+        Some(Unwinding { then: Then::Back, .. }) | None => next_task(ctx),
+    };
+    let ctx = &mut *ctx;
+    match next {
+        Ok(Some(next)) => next,
+        Ok(None) if ctx.cics.levels.first().is_some_and(|l| l.program != 0) || ctx.cics.state.starts.is_started() => ctx.stops(),
+        Ok(None) => GOES_ON,
+        Err(p) => ctx.fail(&text_of_problem(p)),
     }
+}
+
+/// The task has ended. If START started one which comes after it, that starts, as the
+/// interpreter's `next_task`: the programs and the storage of the one before are gone, and its
+/// program starts at link level 0. Gives [`CALLS`] less that program, which `main` calls.
+///
+/// # Safety
+///
+/// As for [`cbl_cics`].
+unsafe fn next_task(ctx: *mut Ctx) -> Result<Option<i32>, Problem> {
+    // What the task does when it ends is not that of a command: no place of one is used.
+    let all = &(*ctx).meta;
+    let Some(index) = all.cics.iter().position(|m| m.command.command == CicsCommand::Start) else { return Ok(None) };
+    let meta = &all.cics[index];
+    let mut run = Run { ctx, meta, locate: no_places, env: std::ptr::null(), index: index as u32 };
+    let Some(s) = run.next_started() else { return Ok(None) };
+    let program = s.program;
+    (*ctx).ends_level_0();
+    let channel = run.begins_started(s);
+    let ctx = &mut *ctx;
+    ctx.cics.levels[0] = Level::new(0, None, program, String::new(), 0, channel);
+    ctx.needs_eib(program)?;
+    ctx.enters(program, None)?;
+    Ok(Some(CALLS - program as i32))
+}
+
+/// The [`CicsLocate`] of what is not a command.
+unsafe extern "C" fn no_places(_: *mut Ctx, _: *const u8, _: u32, _: u32, _: *mut *mut u8, _: *mut u64) {
+    unreachable!("no place of a command is used")
+}
+
+/// STOP RUN, in a run which has START: as [`crate::cbl_stop`], or if a task comes after this one,
+/// the programs leave, as for RETURN at link level 0, and this comes back.
+///
+/// # Safety
+///
+/// As for [`crate::cbl_stop`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_stop_task(ctx: *mut Ctx, kind: u32, ptr: *const u8, len: u64) {
+    if !(*ctx).cics.state.starts.is_pending() {
+        crate::cbl_stop(ctx, kind, ptr, len);
+    }
+    (*ctx).cics.unwinding = Some(Unwinding { level: 0, then: Then::Back });
 }
 
 /// What the program of the current level is called with: where the arguments and their lengths

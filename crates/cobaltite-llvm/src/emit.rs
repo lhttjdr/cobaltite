@@ -224,11 +224,15 @@ pub(crate) struct Gen<'a> {
     /// There is a CANCEL, so that any program can be made anew.
     cancels: bool,
     /// There is LINK or XCTL of CICS: any program can be made anew in a link level, and the
-    /// programs which called one can leave, see `cobaltite_native::cics`.
+    /// programs which called one can leave, see `cobaltite_native::cics`. Or START: another
+    /// program can start a task, at link level 0.
     levels: bool,
     /// The programs which called one can leave, for LINK, XCTL and RETURN, or for an abend
-    /// which goes to the label of HANDLE ABEND of a program which called it.
+    /// which goes to the label of HANDLE ABEND of a program which called it, or for RETURN and
+    /// STOP RUN when another task comes after this one.
     unwinds: bool,
+    /// There is START of CICS: STOP RUN ends the task, and the next one can start.
+    starts: bool,
     /// The labels of HANDLE of the program whose function is written: a command or a call can
     /// give the runtime's number of one, see `cobaltite_native::cics::cbl_cics`.
     labels: BTreeSet<BlockId>,
@@ -298,6 +302,7 @@ impl<'a> Gen<'a> {
     pub fn new(programs: &'a [Program], sources: &'a [String]) -> Gen<'a> {
         let renewed = (0..programs.len()).map(|i| (0..programs.len()).any(|a| programs[a].is_initial && is_within(programs, i, a))).collect();
         let pointers = programs.iter().any(|p| p.uses_pointers || !p.based.is_empty());
+        let has_cics = |commands: &[CicsCommand]| programs.iter().flat_map(|p| &p.blocks).any(|b| matches!(&b.end, End::Cics { command, .. } if commands.contains(&command.command)));
         Gen {
             programs,
             sources,
@@ -314,8 +319,9 @@ impl<'a> Gen<'a> {
             declaratives: HashMap::new(),
             renewed,
             cancels: programs.iter().flat_map(|p| &p.blocks).flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Cancel { .. })),
-            levels: programs.iter().flat_map(|p| &p.blocks).any(|b| matches!(&b.end, End::Cics { command, .. } if matches!(command.command, CicsCommand::Link | CicsCommand::Xctl))),
-            unwinds: programs.iter().flat_map(|p| &p.blocks).any(|b| matches!(&b.end, End::Cics { command, .. } if matches!(command.command, CicsCommand::Link | CicsCommand::Xctl | CicsCommand::HandleAbend))),
+            levels: has_cics(&[CicsCommand::Link, CicsCommand::Xctl, CicsCommand::Start]),
+            unwinds: has_cics(&[CicsCommand::Link, CicsCommand::Xctl, CicsCommand::HandleAbend, CicsCommand::Start]),
+            starts: has_cics(&[CicsCommand::Start]),
             labels: BTreeSet::new(),
             pointers,
             frames: pointers || programs.iter().any(|p| p.parent.is_some()),
@@ -2503,8 +2509,14 @@ impl<'a> Gen<'a> {
                 let rc = self.programs[program].return_code.clone();
                 let a = self.place(&rc);
                 let kind = self.t.kind(&rc.kind);
-                self.line(format!("call void @cbl_stop(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
-                self.line("unreachable");
+                if self.starts {
+                    // If a task comes after this one, the programs leave, and it starts.
+                    self.line(format!("call void @cbl_stop_task(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
+                    self.leave_function();
+                } else {
+                    self.line(format!("call void @cbl_stop(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
+                    self.line("unreachable");
+                }
             }
             End::Debug { first, last, then, subscripts } => {
                 // Before the subscripts are put in, as the interpreter keeps the conditions

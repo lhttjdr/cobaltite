@@ -1,0 +1,9 @@
+format = 1
+
+[cics]
+transaction = 'T1'
+
+[cics.transactions]
+T2 = 'STB'
+T3 = 'STC'
+T4 = 'STA'

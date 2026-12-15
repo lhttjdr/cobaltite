@@ -7,7 +7,9 @@
 //! one which XCTL starts in that level instead; `main` does the same at link level 0. XCTL and
 //! RETURN make the programs leave, and so does an abend which goes to the label of HANDLE ABEND of a
 //! program which called the one where it is: each function sees that in what the runtime gives after a
-//! command or a call, and leaves too, or goes to the block of its label. START is not compiled yet.
+//! command or a call, and leaves too, or goes to the block of its label. With START, STOP RUN and
+//! RETURN at link level 0 make them leave as well when another task comes after this one, and
+//! `main` calls the program of that task.
 
 use std::collections::BTreeSet;
 
@@ -24,6 +26,7 @@ declare i32 @cbl_cics(ptr, i32, ptr, ptr)
 declare i32 @cbl_cics_linked(ptr, i32, ptr, ptr)
 declare i32 @cbl_unwinding(ptr)
 declare i32 @cbl_cics_main(ptr)
+declare void @cbl_stop_task(ptr, i32, ptr, i64)
 declare i64 @cbl_cics_arguments(ptr, ptr, ptr)
 declare void @cbl_alters(ptr, ptr)
 declare void @cbl_cics_called(ptr, i32, i1, ptr, i64)
@@ -36,11 +39,6 @@ pub(super) enum Entry {
     Place(Place),
     Area(Argument),
     Number(Expression),
-}
-
-/// Commands which are not compiled yet: START, which starts other tasks.
-fn is_not_compiled(command: CicsCommand) -> bool {
-    command == CicsCommand::Start
 }
 
 /// The labels of HANDLE CONDITION, HANDLE AID and HANDLE ABEND of a program.
@@ -65,9 +63,6 @@ impl Gen<'_> {
     }
 
     pub(super) fn cics(&mut self, c: &Cics, then: BlockId) {
-        if is_not_compiled(c.command) {
-            return self.unsupported(&format!("EXEC CICS {}", c.command.name()));
-        }
         let mut entries: Vec<Entry> = Vec::new();
         let mut add = |e: Entry| {
             entries.push(e);
