@@ -2092,7 +2092,6 @@ def screenDescriptionEntry =
      | secureClause                     # STD.BK group, elementary
      | requiredClause                   # STD.BK group, elementary
      | occursClause                     # STD.BK group, elementary
-     | usageClause                      # STD.BK group, elementary
 
      | eraseClause                      # STD.BK elementary
      | pictureClause                    # STD.BK elementary
@@ -2108,6 +2107,11 @@ def screenDescriptionEntry =
      | controlClause : (CONTROL [IS] identifier)
      | screenEntryPhrase
      | %only(GC ACU RM MF) (%not levelNumber) literal
+
+     # STD.BK group, elementary. [MF] HRLHLHPDF50V: only DISPLAY and DISPLAY-1. After
+     # the other clauses, so that a word which none of them takes is no usage of Micro Focus.
+     | usageClause : ([USAGE [IS]] (DISPLAY | DISPLAY-1))
+     | %except(MF) usageClause
      ]
     ( . | missingPeriodBeforeTheNextItem )
 end
