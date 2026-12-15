@@ -111,14 +111,15 @@ fn rules_for_executing() {
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
     assert!(same.is_empty(), "{same:?}");
 
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 52);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 54);
     // Not what the manual does not tell, or where what it tells is neither of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
-    assert_eq!(missing.len(), 9);
+    // Two of them, run.objects and run.recursion, are for its classes, which are not looked at here.
+    assert_eq!(missing.len(), 11);
     assert!(missing.contains(&"run.sort.sort-return"), "{missing:?}");
     // Programs which do not depend on these can be executed.
     assert_eq!(Rules::of(Dialect::MicroFocus).run.for_programs().unwrap().1, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.for_programs().unwrap_err().len(), 52);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.for_programs().unwrap_err().len(), 54);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));

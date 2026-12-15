@@ -31,6 +31,9 @@ search-varying = "by-one"
 # It goes on until the item is full. How numbers are converted is left open (VI-71).
 accept = "characters"
 screens = "none"
+# COBOL 85 has neither classes nor RECURSIVE.
+objects = "none"
+recursion = "none"
 environment = "none"
 # (X-23)
 external-records = "same-length"
@@ -98,6 +101,8 @@ run = "open"
 "run.independent-segments" = "manual"
 "run.accept" = "manual"
 "run.screens" = "manual"
+"run.objects" = "manual"
+"run.recursion" = "manual"
 "run.environment" = "manual"
 "run.communication" = "manual"
 "run.debug-subjects" = "manual"

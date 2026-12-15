@@ -13,6 +13,7 @@ mod files;
 mod sorting;
 mod functions;
 mod markup;
+mod objects;
 mod outside;
 mod pointers;
 mod screens;
@@ -142,13 +143,17 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
         }
     }
     let loaded = programs.iter().map(|_| None).collect();
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new() };
+    if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {
+        let text = format!("{} is not a program, and a run starts with the first program", programs[0].name);
+        return Err(Failure::Program { program: 0, position: Position::default(), text });
+    }
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, saved: None };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), documents: Vec::new(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), documents: Vec::new(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -211,6 +216,11 @@ struct Frame<'a> {
     declarative: Option<ProcedureId>,
     /// What was made for this call, and is gone after it.
     copies: Vec<Range<usize>>,
+    /// For an instance method: the object it was invoked on.
+    object: Option<usize>,
+    /// The program was called again before it came back: what its LOCAL-STORAGE and
+    /// parameters had before, to be put back.
+    saved: Option<Vec<u8>>,
 }
 
 /// Of the last operation which can fail.
@@ -273,6 +283,7 @@ struct Machine<'a> {
     on_screen: screens::OnScreen,
     arguments: Vec<String>,
     changed: outside::Changed,
+    objects: Vec<objects::Instance>,
 }
 
 /// Without the position, which [`Machine::run`] knows.
@@ -431,6 +442,9 @@ impl<'a> Machine<'a> {
         let loaded = |id: usize| self.loaded[id].as_ref().expect("it and those around it were called");
         let (id, n) = match area {
             Area::Own => return Ok((self.current.base, None)),
+            Area::Outer(up) if matches!(self.programs[self.outer(up)].unit, cobaltite_ir::Unit::Object) => {
+                return Ok((self.object_data(self.outer(up))?, None));
+            }
             Area::Outer(up) => return Ok((loaded(self.outer(up)).base, None)),
             Area::External(n) => return Ok((loaded(self.current.program).externals[n], None)),
             Area::Parameter(n) => (self.current.program, n),
@@ -472,6 +486,9 @@ impl<'a> Machine<'a> {
     fn find(&self, name: &str) -> Result1<Option<usize>> {
         let programs = self.programs;
         let has_name = |p: &Program| {
+            if !matches!(p.unit, cobaltite_ir::Unit::Program) {
+                return false;
+            }
             if self.rules().names_have_case { p.name == name } else { p.name.eq_ignore_ascii_case(name) }
         };
         let one = |is_it: &dyn Fn(&Program) -> bool| {
@@ -528,10 +545,7 @@ impl<'a> Machine<'a> {
                 return otherwise.ok_or_else(|| Problem::Text(format!("there is no program {name:?}")));
             }
         };
-        if self.is_active(id) {
-            let name = &self.programs[id].name;
-            return Err(Problem::Text(format!("{name} is called again before it came back, but it is not RECURSIVE")));
-        }
+        let saved = self.saved(id)?;
         self.check_returning(&self.programs[id], returning)?;
         let parameters = self.parameters_for(id, arguments)?;
         let base = self.load(id)?;
@@ -539,7 +553,7 @@ impl<'a> Machine<'a> {
             true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect::<Result1<_>>()?,
             false => Vec::new(),
         };
-        let frame = Frame { program: id, base, parameters, returning, performs: Vec::new(), then, declarative: None, copies };
+        let frame = Frame { program: id, base, parameters, returning, performs: Vec::new(), then, declarative: None, copies, object: None, saved };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
         Ok(self.programs[id].entry)
@@ -600,6 +614,7 @@ impl<'a> Machine<'a> {
             (Kind::Text, Kind::Text | Kind::RightText) | (Kind::National, Kind::National | Kind::RightNational) => Some(true),
             (Kind::Floating(a), Kind::Floating(b)) => (a == b).then_some(true),
             (Kind::Pointer(a), Kind::Pointer(b)) => (a == b).then_some(true),
+            (Kind::Object, Kind::Object) => Some(true),
             _ => None,
         };
         let Some(has_order) = has_order.filter(|_| to.size == a.place.size || is_shorter) else {
@@ -636,7 +651,11 @@ impl<'a> Machine<'a> {
         let from = program.returning.as_ref().unwrap_or(&program.return_code);
         let given = self.memory[self.range(from)?].to_vec();
         self.cics.left(self.callers.len());
-        let left = std::mem::replace(&mut self.current, caller);
+        let mut left = std::mem::replace(&mut self.current, caller);
+        // Before what it gives back is put where it is wanted, which can be in the same program.
+        if let Some(saved) = left.saved.take() {
+            self.restore(left.program, left.base, saved);
+        }
         match left.returning {
             Some(Returning::Item(to)) => {
                 let range = self.range(to)?;
@@ -743,7 +762,7 @@ impl<'a> Machine<'a> {
                     let (base, _) = self.area_of(Area::Outer(outer))?;
                     let around = self.callers.iter().rev().find(|f| f.program == program);
                     let parameters = around.map_or(Vec::new(), |f| f.parameters.clone());
-                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new() };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, saved: None };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
                     first
                 }
@@ -760,6 +779,7 @@ impl<'a> Machine<'a> {
                 self.call(program, arguments, returning.as_ref(), then, otherwise)?
             }
             End::Cics { ref command, then } => return self.cics(command, then),
+            End::Invoke(ref invoke) => self.invoke(invoke)?,
             End::Leave { or: Some(or) } if self.callers.len() == self.cics.depth() => or,
             End::Leave { .. } => return self.leave(),
             End::Stop => return Ok(None),
@@ -865,6 +885,7 @@ impl<'a> Machine<'a> {
                 out.write_all(&text)?;
             }
             Operation::Point { to, at } => self.point(to, at)?,
+            Operation::SetObject { to, from, class } => self.set_object(to, from.as_ref(), class.as_deref())?,
             Operation::PointBy { pointer, by } => self.point_by(pointer, by)?,
             Operation::Allocate { size, first, pieces, to } => self.allocate(size, first.as_ref(), pieces, to)?,
             Operation::Free { pointer } => self.free(pointer)?,
@@ -1302,6 +1323,7 @@ impl<'a> Machine<'a> {
                 relation.holds(compare(self.source(x.as_ref().unwrap_or(a))?, self.source(y.as_ref().unwrap_or(b))?, self.collation())?)
             }
             Condition::Addresses(a, relation, b) => relation.holds(self.address(a)?.cmp(&self.address(b)?)),
+            Condition::Same(a, b) => self.same(a, b.as_ref())?,
             Condition::Class(p, class) => class_test(&p.kind, &self.memory[self.range(p)?], *class),
             Condition::Characters(p, all) => self.memory[self.range(p)?].iter().all(|b| all.contains(b)),
             Condition::Switch(number, on) => self.switch(*number)? == *on,

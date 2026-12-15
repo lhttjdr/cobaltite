@@ -71,6 +71,8 @@ pub enum Kind {
     Dbcs,
     /// USAGE POINTER and the like.
     Pointer(Pointer),
+    /// USAGE OBJECT REFERENCE: which object it refers to, as a number, or 0 for none.
+    Object,
 }
 
 impl Kind {
@@ -116,6 +118,8 @@ pub enum Fault {
     DbcsSpace,
     /// There is no address for a pointer, or one which is too long for it.
     NotPointer,
+    /// Only another object reference can be set into one, and it is not shown.
+    NotObject,
 }
 
 impl fmt::Display for Fault {
@@ -128,6 +132,7 @@ impl fmt::Display for Fault {
             Fault::NotCharacters => write!(f, "this cannot be converted from or to national characters, as it is not valid UTF-8 or UTF-16"),
             Fault::DbcsSpace => write!(f, "not supported: spaces in an item with USAGE DISPLAY-1, as its code page is not known"),
             Fault::NotPointer => write!(f, "this is not an address for the pointer"),
+            Fault::NotObject => write!(f, "an object reference can only be set to another one, and has nothing to be shown or moved"),
             Fault::LargePower => write!(f, "not supported: a power with so many digits, or such a large exponent"),
             Fault::TooLarge => write!(f, "an intermediate result has too many digits"),
         }

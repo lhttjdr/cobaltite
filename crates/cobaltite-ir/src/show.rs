@@ -108,6 +108,14 @@ impl Display for Operation {
                 write!(f, " to {at}")
             }
             Operation::PointBy { pointer, by } => write!(f, "point {pointer} by {by}"),
+            Operation::SetObject { to, from, class } => {
+                write!(f, "set object {to} to ")?;
+                match from {
+                    Some(p) => write!(f, "{p}")?,
+                    None => write!(f, "null")?,
+                }
+                optional(f, "of", class)
+            }
             Operation::Allocate { size, first, pieces, to } => {
                 write!(f, "allocate {size}")?;
                 optional(f, "with", first)?;
@@ -386,6 +394,27 @@ impl Display for End {
                 optional(f, "or", otherwise)
             }
             End::Cics { command, then } => write!(f, "cics {}, then {then}", command.text),
+            End::Invoke(i) => {
+                match &i.target {
+                    crate::Invoked::Object(p) => write!(f, "invoke {p}")?,
+                    crate::Invoked::Class(c) => write!(f, "invoke class {c}")?,
+                    crate::Invoked::Super => write!(f, "invoke super")?,
+                }
+                match &i.method {
+                    Some(m) => write!(f, " {m}")?,
+                    None => write!(f, " new")?,
+                }
+                write!(f, " (")?;
+                for (n, a) in i.arguments.iter().enumerate() {
+                    write!(f, "{}{} as {}", if n == 0 { "" } else { ", " }, a.place, a.java)?;
+                }
+                write!(f, ")")?;
+                if let Returning::Item(p) = &i.returning {
+                    write!(f, " returning {p}")?;
+                }
+                write!(f, ", then {}", i.then)?;
+                optional(f, "or", &i.otherwise)
+            }
             End::Leave { or } => {
                 write!(f, "leave")?;
                 optional(f, "or go to", or)
@@ -555,6 +584,8 @@ impl Display for Condition {
             Condition::Numbers(a, r, b) => write!(f, "{a} {r} {b}"),
             Condition::Texts(a, r, b) => write!(f, "text {a} {r} {b}"),
             Condition::Addresses(a, r, b) => write!(f, "{a} {r} {b}"),
+            Condition::Same(a, Some(b)) => write!(f, "{a} same as {b}"),
+            Condition::Same(a, None) => write!(f, "{a} null"),
             Condition::Class(p, c) => write!(f, "{p} is {c:?}"),
             Condition::Characters(p, all) => write!(f, "{p} has only {}", all.escape_ascii()),
             Condition::Switch(n, on) => write!(f, "switch {n} is {}", if *on { "on" } else { "off" }),

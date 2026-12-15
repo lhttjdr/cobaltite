@@ -183,7 +183,14 @@ impl Program {
                     }
                 }
                 "programSpecifier" => self.first(&c, "programName", "program"),
-                "classSpecifier" => self.first(&c, "className", "class"),
+                // The class itself can be in it, with the name which Java has for it.
+                "classSpecifier" => {
+                    let name = first_below(&c, "className").map(|n| name_of(&n));
+                    let is_class = |d: &Definition| matches!(d, Definition::Other(o) if self.others[*o].kind == "class");
+                    if !name.and_then(|n| self.names.get(&n)).is_some_and(|all| all.iter().any(is_class)) {
+                        self.first(&c, "className", "class");
+                    }
+                }
                 "interfaceSpecifier" => self.first(&c, "interfaceName", "interface"),
                 "delegateSpecifier" => self.first(&c, "delegateName", "delegate"),
                 "enumSpecifier" => self.first(&c, "enumName", "enumeration"),

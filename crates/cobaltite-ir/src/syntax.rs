@@ -86,7 +86,7 @@ pub(crate) fn upper(node: &Tree) -> String {
 pub(crate) fn below(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     unit.children().iter().find_map(|c| match c.name()? {
         n if n == name => Some(c.clone()),
-        "sourceUnit" => None,
+        "sourceUnit" | "factoryDefinition" | "instanceDefinition" | "methodDefinition" => None,
         _ => below(c, name),
     })
 }

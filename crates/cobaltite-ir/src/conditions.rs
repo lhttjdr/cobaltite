@@ -389,6 +389,9 @@ fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc
         Value::Operand(Operand::Item(p)) => matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)),
         _ => false,
     };
+    if let Some(c) = lowerer.compared_objects(&a, relation, &b, node)? {
+        return Ok(c);
+    }
     if lowerer.as_address(&a).is_some() || lowerer.as_address(&b).is_some() {
         return lowerer.compared_addresses(&a, relation, &b, node);
     }

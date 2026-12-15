@@ -148,6 +148,8 @@ const SELDOM_NEEDED: Run = Run {
     channels_are_pages: Some(false),
     report_pages_are_lines: Some(false),
     shares_sort_return: Some(false),
+    has_java_objects: Some(false),
+    has_recursion: Some(false),
     ..Run::NONE
 };
 
@@ -316,6 +318,13 @@ run_rules! {
     /// only be set and be equal, INITIALIZE leaves them out, and ALLOCATE is for those of the
     /// LINKAGE SECTION.
     has_gnucobol_pointers: bool = "pointers", |v| choice(v, &[("ibm", false), ("gnucobol", true)]);
+    /// Classes, methods, INVOKE and object references, as IBM has them for Java: classes written
+    /// in COBOL, with java.lang.Object at the root of each hierarchy. Otherwise the compiler does
+    /// not have them.
+    has_java_objects: bool = "objects", |v| choice(v, &[("none", false), ("java", true)]);
+    /// A program with RECURSIVE, and a method, can be called again before it came back: each
+    /// call has its own LOCAL-STORAGE and parameters, while WORKING-STORAGE is shared.
+    has_recursion: bool = "recursion", |v| choice(v, &[("none", false), ("not-supported", false), ("local-storage", true)]);
     /// PROGRAM COLLATING SEQUENCE is also for the programs in the one which has
     /// it, unless they have one themselves.
     inherits_collation: bool = "collating-sequence", |v| choice(v, &[("own", false), ("inherited", true)]);
