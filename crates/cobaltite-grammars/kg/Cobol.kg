@@ -1754,8 +1754,9 @@ def xdFileDescriptionEntry = %only(MF)
     'XD' fileName .
 end
 
-# [MF] EXTERNAL, GLOBAL, THREAD-LOCAL and RECORD VARYING are of the standard of 1985 or later, FILE-ID,
-# FIXED, VARIABLE, CODE-SET FOR and VOLATILE Micro Focus (HRLHLHPDF401 of Enterprise Developer 11.0).
+# [MF] EXTERNAL, GLOBAL and RECORD VARYING are of the standard of 1985, FILE-ID, FIXED, VARIABLE,
+# CODE-SET FOR and VOLATILE Micro Focus (HRLHLHPDF401 of Enterprise Developer 11.0), and so is
+# THREAD-LOCAL (HRLHLHPDF40O).
 def fdFileDescriptionEntry =
     FD fileName
    ![ %except(FLAGOSVS FLAGDOSVS) externalClause         # STD.BK sequential, relative-or-indexed, report
@@ -1771,7 +1772,7 @@ def fdFileDescriptionEntry =
     | dataRecords
     | labelRecords
     | recordingMode
-    | %except(FLAGOSVS FLAGDOSVS) threadLocalClause
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) threadLocalClause
     | encodingClause         # * Fujitsu
     | valueOfFileId
     | valueOf
@@ -1813,7 +1814,9 @@ end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def threadLocalStorageSection = %only(MF)
+# [MF] THREAD-LOCAL-STORAGE, OBJECT-STORAGE, LOCAL-STORAGE and SCREEN SECTION are Micro Focus, the
+# standard of 2002 or X/Open (HRLHLHPDF301 of Enterprise Developer 11.0).
+def threadLocalStorageSection = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2)
     ( header: THREAD-LOCAL-STORAGE SECTION . )
     ( recordDescriptionEntry
     | replaceStatement
@@ -1843,7 +1846,7 @@ end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def objectStorageSection = %only(MF)
+def objectStorageSection = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2)
     ( header: OBJECT-STORAGE SECTION . )
     ( recordDescriptionEntry
     | replaceStatement
@@ -1856,7 +1859,7 @@ end
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 def localStorageSection =
-    ( header: %except(MF<5 FUJITSU<10.4 ACU RM ISO<2002) LOCAL-STORAGE SECTION . )
+    ( header: %except(MF<5 FUJITSU<10.4 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) LOCAL-STORAGE SECTION . )
     ( recordDescriptionEntry
     | replaceStatement
     | execStatement [.]
@@ -2028,7 +2031,7 @@ end
 # SCREEN SECTION
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def screenSection = %except(IBM ILE TANDEM ISO<2002)
+def screenSection = %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2)
     ( header: SCREEN SECTION . )
     ( constantEntry
     | screenDescriptionEntry
@@ -2208,7 +2211,7 @@ end
 
 def constantEntry =
     ( %except(IBM ILE TANDEM MF RM ISO<2002) constantEntry_level01
-    | %except(IBM ILE TANDEM ISO) constantEntry_level78
+    | %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2) constantEntry_level78   # [MF] format 4 of HRLHLHPDF402
     )
 end
 
@@ -2239,7 +2242,9 @@ end
 private def dataDescriptionEntry_format1 =
     levelNumber
     [ entryName :
-      ( FILLER
+      # [MF] FILLER before REDEFINES is of the standard of 1985 (HRLHLHPDF40K).
+      ( %except(FLAGOSVS FLAGDOSVS) FILLER (%at REDEFINES)
+      | FILLER
       | (%not ('VOLATILE' .)) dataName
       | %except(IBM ISO<2002) CURSOR       # If it is not reserved, it is a name like any other.
       | dataName: (cobolWord: ('TYPE' | 'COL')) (%at (PIC | PICTURE))
@@ -2249,8 +2254,10 @@ private def dataDescriptionEntry_format1 =
       )
     ]
     
+   # [MF] EXTERNAL and GLOBAL are of the standard of 1985, TYPEDEF, THREAD-LOCAL, PROPERTY and the
+   # rest Micro Focus or the standard of 2002 (HRLHLHPDF402 of Enterprise Developer 11.0).
    ![ redefinesClause                  # STD.BK
-    | typedefClause                    # STD.BK
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) typedefClause                    # STD.BK
     | alignedClause                    # STD.BK
     | anyLengthClause                  # STD.BK
     | basedClause                      # STD.BK
@@ -2258,13 +2265,13 @@ private def dataDescriptionEntry_format1 =
     | constantRecordClause             # STD.BK
     | externalFormClause               # [MF], [ACUCOBOL-GT]
     | identifiedByClause               # [MF], [ACUCOBOL-GT]
-    | externalClause                   # STD.BK
-    | globalClause                     # STD.BK
+    | %except(FLAGOSVS FLAGDOSVS) externalClause                   # STD.BK
+    | %except(FLAGOSVS FLAGDOSVS) globalClause                     # STD.BK
     | groupUsageClause                 # STD.BK
     | justifiedClause                  # STD.BK
     | occursClause                     # STD.BK
     | pictureClause                    # STD.BK
-    | propertyClause                   # STD.BK
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) propertyClause                   # STD.BK
     | sameAsClause                     # STD.BK
     | selectWhenClause                 # STD.BK
     | signClause                       # STD.BK
@@ -2273,7 +2280,7 @@ private def dataDescriptionEntry_format1 =
     | classClause                      # STD.BK
     | defaultClause                    # STD.BK
     | destinationClause                # STD.BK
-    | dynamicLengthClause              # Issue 22
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) dynamicLengthClause              # Issue 22
     | (invalidClause)+                 # STD.BK
     | %except(IBM ILE TANDEM MF ISO<2002) presentWhenClause                # STD.BK
     | %except(IBM ILE TANDEM MF ISO<2002) varyingClause                    # STD.BK
@@ -2284,10 +2291,10 @@ private def dataDescriptionEntry_format1 =
     | characterTypeClause              # * Fujitsu, Hitachi
     | encodingClause                   # * Fujitsu
     | printingPositionClause           # * Fujitsu
-    | threadLocalClause
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) threadLocalClause
     | linkageAccessModeClause          # HP NonStop
-    | volatileClause                   # [IBM Enterprise COBOL for z/OS 6.4]
-    | byteLengthClause                 # [IBM Enterprise COBOL for z/OS 6.4]
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) volatileClause                   # [IBM Enterprise COBOL for z/OS 6.4]
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) byteLengthClause                 # [IBM Enterprise COBOL for z/OS 6.4]
     | likeClause                       # [IBM ILE COBOL]
     | indicatorClause                  # [IBM ILE COBOL]
     | formatDateClause                 # [IBM ILE COBOL]
@@ -2314,11 +2321,11 @@ private def dataDescriptionEntry_format1 =
     | %except(IBM ILE TANDEM MF ISO) sizePhrase
     | %except(IBM ILE TANDEM MF ISO<2002) USING identifier
     | %except(IBM ILE TANDEM MF ISO<2002) FROM (identifier | literal) [TO identifier]
-    | %only(MF) (PUBLIC | PRIVATE | PROTECTED | INTERNAL | STATIC)
-    | %only(MF) [IS] CONSTANT                    # [MF managed COBOL]
-    | %only(MF) 'EVENT'                          # [MF managed COBOL] a field of a delegate type which is an event
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) (PUBLIC | PRIVATE | PROTECTED | INTERNAL | STATIC)
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) [IS] CONSTANT                    # [MF managed COBOL]
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) 'EVENT'                          # [MF managed COBOL] a field of a delegate type which is an event
     | %only(ACU GC MF) [IS] 'SPECIAL-NAMES' (CRT STATUS | 'CURSOR' | 'EVENT' STATUS | 'SCREEN' 'CONTROL')   # [ACUCOBOL-GT], GNU Cobol
-    | %only(MF) 'INITIALIZE' ['ONLY']            # [MF managed COBOL]
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) 'INITIALIZE' ['ONLY']            # [MF managed COBOL]
     | %only(MF) COUNT [IN] dataName              # [MF] XML syntax, HRLHLHXMLS03
     | %only(MF) NAMESPACE [IS] (dataName | literal)   # [MF] XML syntax, HRLHLHXMLS05
     | %only(MF) [IS] 'PROCESSING-INSTRUCTION'    # [MF] XML syntax, HRLHLHXMLS06
@@ -2460,7 +2467,7 @@ def valueClause =
     (
       # table
       ( ( (%not (THROUGH | THRU)) literal)+
-        (%except(ISO<2002) FROM '(' (subscript)+ ')')
+        (%except(ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) FROM '(' (subscript)+ ')')
         [ TO '(' (subscript)+ ')' ] 
       )+
       
@@ -2479,7 +2486,7 @@ def valueClause =
       [%except(MF) [IN] (%not FALSE) alphabetName]
     
       # condition-name
-      [%except(ILE TANDEM IBM<6.2 ISO<2002) [WHEN] [SET] [TO] FALSE [IS] literal]
+      [%except(ILE TANDEM IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) [WHEN] [SET] [TO] FALSE [IS] literal]
 
       # content-validation-entry
       [%except(MF ISO<2002) [IS | ARE] (INVALID | VALID)] [%except(MF ISO<2002) WHEN condition]
@@ -2729,7 +2736,7 @@ def groupIndicateClause =
 end
 
 def groupUsageClause =
-    %except(ILE TANDEM FUJITSU ACU RM ISO<2002) GROUP-USAGE [IS] (BIT | NATIONAL | %only(MF) 'UTF-8')   # [MF] HRLHLHPDF40V
+    %except(ILE TANDEM FUJITSU ACU RM ISO<2002) GROUP-USAGE [IS] (BIT | NATIONAL | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) 'UTF-8')   # [MF] HRLHLHPDF40V
 end
 
 def highlightClause =
@@ -2810,8 +2817,8 @@ def occursClause =
       | %only(MF) dimensions : integer (integer)+    # [MF managed COBOL] HRLHLHPDF40F
 
       | # fixed-table, occurs-depending-table, report-writer
-        fixed : ( (min: integer) TO (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO) 'UNBOUNDED' | integer)) [TIMES]
-                | (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO) 'UNBOUNDED' | integer)) [TIMES] [%except(ISO) (%at DEPENDING)]
+        fixed : ( (min: integer) TO (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2) 'UNBOUNDED' | integer)) [TIMES]
+                | (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2) 'UNBOUNDED' | integer)) [TIMES] [%except(ISO) (%at DEPENDING)]
                 )
 
       | %only(MF) any : ANY (ANY)*                   # [MF managed COBOL] One for each dimension, HRLHLHPDF40F.
@@ -3048,18 +3055,18 @@ def usageOperand =
     ( %only(HITACHI) 'ADDRESS'                             # * Hitachi
     | %only(HITACHI) 'VARIANT'                             # * Hitachi: for OLE.
     # [MF] HRLHLHPDF40Q: with the number of bytes, 1 to 16.
-    | %only(MF) ( (BINARY | COMPUTATIONAL | COMP | COMPUTATIONAL-4 | COMP-4 | COMPUTATIONAL-5 | COMP-5)
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) ( (BINARY | COMPUTATIONAL | COMP | COMPUTATIONAL-4 | COMP-4 | COMPUTATIONAL-5 | COMP-5)
                   '(' integer ')' )
-    | BINARY                                # *ANSI85
+    | %except(FLAGOSVS FLAGDOSVS) BINARY                                # *ANSI85
     | %only(GC) BINARY-C-LONG [SIGNED | UNSIGNED]
-    | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002) BINARY-CHAR   [SIGNED | UNSIGNED]     # *ISO2002 *MF
-    | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002) BINARY-DOUBLE [SIGNED | UNSIGNED]     # *ISO2002 *MF
+    | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) BINARY-CHAR   [SIGNED | UNSIGNED]     # *ISO2002 *MF
+    | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) BINARY-DOUBLE [SIGNED | UNSIGNED]     # *ISO2002 *MF
     | %only(GC) BINARY-INT    [SIGNED | UNSIGNED]     # GNU Cobol
-    | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002) BINARY-LONG   [SIGNED | UNSIGNED]     # *ISO2002 *MF
+    | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) BINARY-LONG   [SIGNED | UNSIGNED]     # *ISO2002 *MF
     | %only(GC) BINARY-LONG-LONG [SIGNED | UNSIGNED]  # GNU Cobol
-    | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002) BINARY-SHORT  [SIGNED | UNSIGNED]     # *ISO2002 *MF
+    | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) BINARY-SHORT  [SIGNED | UNSIGNED]     # *ISO2002 *MF
     | %except(IBM ILE TANDEM ACU RM ISO<2002) BIT
-    | %only(MF) CHARACTER                             # *.NET *JVM
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) CHARACTER                             # *.NET *JVM
     | COMPUTATIONAL
     | COMP
     | %except(ISO TANDEM) COMPUTATIONAL-1                       # *OSVS *VSC2 *MF *XOPEN
@@ -3074,16 +3081,16 @@ def usageOperand =
     | %except(ISO TANDEM) COMP-4                                # *OSVS *VSC2 *MF *XOPEN
     | %except(MF<3 ISO) COMP-5                                # *OSVS *VSC2 *MF *XOPEN
     | %except(IBM ILE TANDEM MF<10 FUJITSU<12 ISO) COMP-6                                # *OSVS *VSC2 *MF *XOPEN
-    | %except(IBM ILE TANDEM FUJITSU MF<2 RM ISO) COMPUTATIONAL-X                       # *MF
-    | %except(IBM ILE TANDEM FUJITSU MF<2 RM ISO) COMP-X                                # *MF
+    | %except(IBM ILE TANDEM FUJITSU MF<2 RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2) COMPUTATIONAL-X                       # *MF
+    | %except(IBM ILE TANDEM FUJITSU MF<2 RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2) COMP-X                                # *MF
     | %except(IBM ILE TANDEM MF FUJITSU RM ISO) COMPUTATIONAL-N                       # *ACUCOBOL-GT
     | %except(IBM ILE TANDEM MF FUJITSU RM ISO) COMP-N                                # *ACUCOBOL-GT
     | %only(GC) ('COMP-9' | 'COMP-10' | 'COMP-15' | 'COMPUTATIONAL-9' | 'COMPUTATIONAL-10' | 'COMPUTATIONAL-15')  # *GCOS
-    | %only(MF) CONDITION-VALUE                       # *.NET *JVM
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) CONDITION-VALUE                       # *.NET *JVM
     # No manual of Micro Focus has it (Visual COBOL and Enterprise Developer 3.0 to 11.0,
     # Net Express 3.0, Object COBOL 4.1), nor of any other dialect: kept to parse such programs.
     | %only(MF) %except(MF) 'CURSOR'
-    | %only(MF) DECIMAL                               # *.NET *JVM
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) DECIMAL                               # *.NET *JVM
     | DISPLAY
     | %except(TANDEM ACU RM ISO) DISPLAY-1
     | %except(IBM ILE TANDEM MF RM ISO) DOUBLE                                # *ACUCOBOL-GT
@@ -3093,8 +3100,8 @@ def usageOperand =
     | %except(IBM ILE TANDEM MF FUJITSU ACU RM ISO<2014) ('FLOAT-DECIMAL-16' | 'FLOAT-DECIMAL-34')      # *ISO2014
     # Micro Focus has the word, but not this usage (HRLHLHPDF40Q of Visual COBOL 8.0).
     | %except(IBM ILE TANDEM MF ACU RM ISO<2002) FLOAT-EXTENDED
-    | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002) FLOAT-LONG
-    | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002) FLOAT-SHORT
+    | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) FLOAT-LONG
+    | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) FLOAT-SHORT
     | %only(ACU GC) HANDLE [[OF]                          # *ACUCOBOL-GT
         ( WINDOW
         | SUBWINDOW
@@ -3105,42 +3112,42 @@ def usageOperand =
         | LAYOUT-MANAGER [justAName]
         ) 
       ]
-    | %only(MF>=11) MONITOR-POINTER                       # *MF
-    | %only(MF>=11) EVENT-POINTER                         # [MF] HRLHLHPDF40Q
+    | %only(MF>=11 FLAGOSVS FLAGDOSVS FLAGVSC2) MONITOR-POINTER                       # *MF
+    | %only(MF>=11 FLAGOSVS FLAGDOSVS FLAGVSC2) EVENT-POINTER                         # [MF] HRLHLHPDF40Q
     | %only(MF>=5) NCHAR                                  # [MF] HRLHLHEDBC0O
     | %only(MF) 'JAPANESE'                                # [MF] HRLHLHEDBC0O
-    | %only(MF>=11) MUTEX-POINTER                         # *MF
-    | %except(ACU RM ISO<2002) NATIONAL             # *ISO2002 *MF
+    | %only(MF>=11 FLAGOSVS FLAGDOSVS FLAGVSC2) MUTEX-POINTER                         # *MF
+    | %except(ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) NATIONAL             # *ISO2002 *MF
     | %only(TANDEM) NATIVE-2                              # HP NonStop
     | %only(TANDEM) NATIVE-4                              # HP NonStop
     | %only(TANDEM) NATIVE-8                              # HP NonStop
-    | %except(ACU RM TANDEM ILE MF<11 ISO<2002) OBJECT REFERENCE                      # *.NET *ISO2002 *MF
+    | %except(ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) OBJECT REFERENCE                      # *.NET *ISO2002 *MF
         [ [FACTORY OF] ACTIVE-CLASS
         | [FACTORY OF] className [ONLY | EVENT]
         ]
-    | %only(MF) OBJECT                                # *.NET *JVM
-    | PACKED-DECIMAL                        # *ANSI85
-    | %except(ISO<2002) POINTER              # *VSC2 *MF
-    | %only(IBM>=6.3 MF>=22) 'POINTER-32'                          # IBM
-    | %only(IBM>=6.3 MF>=21 GC) 'UTF-8'                            # IBM
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) OBJECT                                # *.NET *JVM
+    | %except(FLAGOSVS FLAGDOSVS) PACKED-DECIMAL                        # *ANSI85
+    | %except(ISO<2002 FLAGOSVS FLAGDOSVS) POINTER              # *VSC2 *MF
+    | %only(IBM>=6.3 MF>=22 FLAGOSVS FLAGDOSVS FLAGVSC2) 'POINTER-32'                          # IBM
+    | %only(IBM>=6.3 MF>=21 GC FLAGOSVS FLAGDOSVS FLAGVSC2) 'UTF-8'                            # IBM
     # Micro Focus: not in USAGE (HRLHLHPDF40Q), but in its examples of JSON GENERATE.
     | %except(MF<12 ILE TANDEM FUJITSU ACU RM ISO<2014) 'FUNCTION-POINTER'  # IBM, *MF
-    | %except(TANDEM MF<5 FUJITSU ACU RM ISO) PROCEDURE-POINTER                     # *COB370 *MF
-    | %except(IBM ILE TANDEM MF<12 FUJITSU ACU RM ISO<2002) PROGRAM-POINTER [[TO] programName]    # *ISO2002 *MF
-    | %only(MF>=11) SEMAPHORE-POINTER                     # *MF
+    | %except(TANDEM MF<5 FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2) PROCEDURE-POINTER                     # *COB370 *MF
+    | %except(IBM ILE TANDEM MF<12 FUJITSU ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) PROGRAM-POINTER [[TO] programName]    # *ISO2002 *MF
+    | %only(MF>=11 FLAGOSVS FLAGDOSVS FLAGVSC2) SEMAPHORE-POINTER                     # *MF
     | %except(IBM ILE TANDEM MF FUJITSU RM ISO) SIGNED-INT
     | %except(IBM ILE TANDEM MF FUJITSU RM ISO) SIGNED-LONG
     | %except(IBM ILE TANDEM MF FUJITSU RM ISO) SIGNED-SHORT
-    | %only(MF>=11) THREAD-POINTER                        # *MF
+    | %only(MF>=11 FLAGOSVS FLAGDOSVS FLAGVSC2) THREAD-POINTER                        # *MF
     | %except(IBM ILE TANDEM MF FUJITSU RM ISO) UNSIGNED-INT
     | %except(IBM ILE TANDEM MF FUJITSU RM ISO) UNSIGNED-LONG
     | %except(IBM ILE TANDEM MF FUJITSU RM ISO) UNSIGNED-SHORT
-    | %only(MF) STRING                                # *.NET *JVM
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) STRING                                # *.NET *JVM
     | sqlType                               # [IBM Db2], Oracle Pro*COBOL
-    | %only(MF) 'TYPE' managedTypeName                # *.NET *JVM
-    | %only(MF FUJITSU GC) typedefName (%not typeNameGoesOn)  # *MF, GNU Cobol
-    | %only(MF FUJITSU) className (%not typeNameGoesOn)       # *.NET *JVM
-    | %only(MF FUJITSU) (%at cobolWord) managedTypeName       # *.NET *JVM
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) 'TYPE' managedTypeName                # *.NET *JVM
+    | %only(MF FUJITSU GC FLAGOSVS FLAGDOSVS FLAGVSC2) typedefName (%not typeNameGoesOn)  # *MF, GNU Cobol
+    | %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2) className (%not typeNameGoesOn)       # *.NET *JVM
+    | %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2) (%at cobolWord) managedTypeName       # *.NET *JVM
     )
     [typeArguments]                         # *.NET *JVM
     (arrayRank)*                            # *.NET *JVM
