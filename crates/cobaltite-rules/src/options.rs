@@ -41,9 +41,10 @@ pub struct Settings {
     pub currency: Option<char>,
     /// PIC N without a USAGE is DISPLAY-1. `None`: nothing was told.
     pub n_is_dbcs: Option<bool>,
-    /// A name with the names of all the groups which it is in is the one meant, even if another
-    /// has these names among more. Not so with `QUALIFY(COMPAT)` of IBM, its default: then
-    /// a name must be unique by the rules of the standard of 1985.
+    /// `QUALIFY(EXTEND)` of IBM: a name with the names of all the groups which it is in, none
+    /// for an item of level 01, is the one meant, even if another has these names among more.
+    /// Otherwise a name must be unique by the rules of the standard of 1985, as with
+    /// `QUALIFY(COMPAT)`, IBM's default, and as cobc 3.2 does with any `-std`.
     pub completes_qualifiers: bool,
     /// DYNAM of IBM: CALL with a literal loads the program, as CALL with an item does.
     pub is_dynamic: bool,
@@ -127,8 +128,7 @@ impl Settings {
         // For Micro Focus NSYMBOL"DBCS" is the default (HRCDRHCDIR8A in Visual COBOL 8.0).
         let n_is_dbcs = (Family::of(&rules) == Some(Family::MicroFocus)).then_some(true);
         // QUALIFY(COMPAT) is the default of IBM ("QUALIFY" in the Programming Guide of 6.4).
-        let completes_qualifiers = Family::of(&rules) != Some(Family::Ibm);
-        Settings { rules, is_initial: false, currency: None, n_is_dbcs, completes_qualifiers, is_dynamic: false }
+        Settings { rules, is_initial: false, currency: None, n_is_dbcs, completes_qualifiers: false, is_dynamic: false }
     }
 
     /// CALL with a literal makes the program which it calls a part of this one, and

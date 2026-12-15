@@ -165,19 +165,28 @@ final class Cobol {
         return moduleName(name);
     }
 
-    /** How programs of IBM which are also called with a literal and NODYNAM were called: true if dynamically. */
-    private static final java.util.Map<String, Boolean> CALLED = new java.util.HashMap<>();
+    /** The same, with "/" before the name of a module, for when one of those in the program has it as well. */
+    static String calledApart(String text, boolean folds, String... inner) {
+        String name = text.trim();
+        String own = folds ? upperCase(name) : name;
+        for (String i : inner) {
+            if (i.equals(own)) {
+                return own;
+            }
+        }
+        return "/" + moduleName(name);
+    }
 
-    static void calledAs(String program, boolean dynamically) {
-        Boolean before = CALLED.putIfAbsent(program, dynamically);
+    /**
+     * How a program of IBM which is also called with a literal and NODYNAM is called now, after `before`: true if
+     * dynamically. Its class keeps it, so it lasts as long as the program.
+     */
+    static Boolean calledAs(String program, Boolean before, boolean dynamically) {
         if (before != null && before != dynamically) {
             throw new IllegalStateException("not supported: " + program
                 + " is called with a literal, which with NODYNAM makes it a part of the program which calls it, and dynamically as well: then it is there twice");
         }
-    }
-
-    static boolean wasCalledDynamically(String program) {
-        return Boolean.TRUE.equals(CALLED.get(program));
+        return dynamically;
     }
 
     static String reverse(String text) {

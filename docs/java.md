@@ -81,6 +81,12 @@ interpreter decides what is right, and the tests compare with it.
   if setting one of them can change that.
 - **CALL of a name in an item** is a `switch` with all given programs whose
   parameters fit, and which cannot be active already. A note names them.
+  For IBM the item finds a program in this one by its own name, and one which is not in
+  another program by the name of its module, from `Cobol.calledName`. If the two are the same,
+  `Cobol.calledApart` puts a `/` before the name of the module, and so do the cases.
+- **CALL with a literal and NODYNAM** of IBM: the class of the program keeps in
+  `calledDynamically` how it was called, as long as the program is there. A program called
+  both so and dynamically would be there twice, and is refused when that happens.
 - **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`.
 - **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.

@@ -197,6 +197,13 @@ fn calls() {
         vec![main_program("A16", "01 W PIC X(8) VALUE 's16'.\n01 L PIC X(20) VALUE 'LONG-NAME-OTHER'.", "CALL W. CALL W. CANCEL 'S16'. CALL W. CALL L."),
             subprogram("S16", "01 N PIC 9 VALUE 0.", "", "", "ADD 1 TO N. DISPLAY 'S' N."),
             subprogram("LONG-NAME-OF-PROGRAM", "", "", "", "DISPLAY 'LONG'.")],
+        // A name in an item finds the program in A17 by its own name, and the one outside by
+        // the name of its module, which is the same.
+        vec!["IDENTIFICATION DIVISION.\nPROGRAM-ID. A17.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(20) VALUE 'S170LONG'.\nPROCEDURE DIVISION.
+CALL W. MOVE 's17-long-name' TO W. CALL W. CALL W. MOVE 'S170LONG' TO W. CANCEL W. CALL W. MOVE 's17-long-name' TO W. CANCEL W. CALL W.
+IDENTIFICATION DIVISION.\nPROGRAM-ID. S170LONG.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\nADD 1 TO N. DISPLAY 'INNER ' N.
+END PROGRAM S170LONG.\nEND PROGRAM A17.\n".to_string(),
+            subprogram("S17-LONG-NAME", "01 N PIC 9 VALUE 0.", "", "", "ADD 1 TO N. DISPLAY 'OUTER ' N.")],
         // Anew with CANCEL and INITIAL.
         vec![main_program("A8", numbers, "CALL 'S8'. CALL 'S8'. CANCEL 'S8'. CALL 'S8'. CALL 'T8'. CALL 'T8' NOT ON EXCEPTION DISPLAY 'CALLED' END-CALL."),
             subprogram("S8", "01 N PIC 9 VALUE 0.", "", "", "ADD 1 TO N. DISPLAY 'S' N."),
@@ -282,6 +289,20 @@ fn what_it_looks_like() {
     void run() {
         startLocalStorage();";
     assert!(classes[1].source.contains(expected), "{}", classes[1].source);
+}
+
+/// How a program which is called with a literal and NODYNAM was called is kept by its class,
+/// as long as the program is there, not by all of the JVM.
+#[test]
+fn how_programs_were_called() {
+    let main = main_program("M18", "01 W PIC X(8) VALUE 'S18'.", "CALL 'S18'. CALL W. CANCEL 'S18'.");
+    let called = subprogram("S18", "", "", "", "DISPLAY 'S'.");
+    let classes = translated_together(&[main, called], Default::default()).unwrap();
+    let (m, s) = (&classes[0].source, &classes[1].source);
+    assert!(m.contains("S18.calledDynamically = Cobol.calledAs(\"S18\", S18.calledDynamically, false);"), "{m}");
+    assert!(m.contains("S18.calledDynamically = Cobol.calledAs(\"S18\", S18.calledDynamically, true);"), "{m}");
+    assert!(m.contains("if (Boolean.TRUE.equals(S18.calledDynamically))"), "{m}");
+    assert!(s.contains("    static Boolean calledDynamically;"), "{s}");
 }
 
 #[test]
