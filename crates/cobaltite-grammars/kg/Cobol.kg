@@ -6386,33 +6386,32 @@ end
 
 def function = %except(RM)
     FUNCTION
-    ( # fn/0
+    ( # fn/0, also with empty parentheses for GnuCOBOL, as cobc 3.2 takes them.
       ( functionName :
-        ( 'CURRENT-DATE'                         # *OC
-        | %except(IBM<6.2 ISO<2002) 'E'                                    # *MF *OC
+        ( %except(IBM<6.2 ISO<2002) 'E'                                    # *MF *OC
         | %except(IBM ILE TANDEM FUJITSU ISO<2002) 'EXCEPTION-FILE'                       # *OC
         | %except(IBM ILE TANDEM FUJITSU ISO<2002) 'EXCEPTION-LOCATION'                   # *OC
         | %except(IBM ILE TANDEM FUJITSU ISO<2002) 'EXCEPTION-STATEMENT'                  # *OC
         | %except(IBM ILE TANDEM FUJITSU ISO<2002) 'EXCEPTION-STATUS'                     # *OC
+        | %only(GC) 'MODULE-CALLER-ID'
+        | %only(GC) 'MODULE-DATE'
+        | %only(GC) 'MODULE-FORMATTED-DATE'
+        | %only(GC) 'MODULE-ID'
+        | %only(GC) 'MODULE-PATH'
+        | %only(GC) 'MODULE-SOURCE'
+        | %only(GC) 'MODULE-TIME'
         | %except(IBM<6.2 ISO<2002) 'PI'                                   # *MF *OC
-        | %except(IBM<6.1 ILE TANDEM FUJITSU ISO) 'UUID4'                              # IBM
         | %except(IBM<6.3 ILE TANDEM FUJITSU ISO<2014) 'SECONDS-PAST-MIDNIGHT'                # *OC
+        )
+      ) [ %only(GC) '(' ')' ]
+
+    | # fn/0. A part of what they give can follow, as with CURRENT-DATE(1:4).
+      ( functionName :
+        ( 'CURRENT-DATE'                         # *OC
+        | %except(IBM<6.1 ILE TANDEM FUJITSU ISO) 'UUID4'                              # IBM
         | 'WHEN-COMPILED'                        # *ANS85
         )
       )
-
-    | # fn/0, also with empty parentheses.
-      %only(GC)
-      ( functionName :
-        ( 'MODULE-CALLER-ID'
-        | 'MODULE-DATE'
-        | 'MODULE-FORMATTED-DATE'
-        | 'MODULE-ID'
-        | 'MODULE-PATH'
-        | 'MODULE-SOURCE'
-        | 'MODULE-TIME'
-        )
-      ) [ '(' ')' ]
 
     | # fn/1
       ( functionName :

@@ -260,6 +260,9 @@ impl Lowerer<'_> {
                     None => self.currency_sign(node)?,
                 }));
             }
+            if let ("LENGTH" | "BYTE-LENGTH", Some(n)) = (name.as_str(), self.register_length(&arguments[0], &name)?) {
+                return Ok(self.known_length(n));
+            }
             let operand = match name.as_str() {
                 "LENGTH" | "BYTE-LENGTH" => self.measured(&arguments[0])?,
                 _ if name.contains("NUMVAL") => self.narrow_characters(&arguments[0])?,
@@ -626,6 +629,23 @@ impl Lowerer<'_> {
             Operand::Number(..) | Operand::Figurative(_) => return unsupported(node),
         };
         Ok(Expression::Number(Decimal::new(known as i128, 0)))
+    }
+
+    /// LENGTH OF or ADDRESS OF as the argument of LENGTH or BYTE-LENGTH: as many
+    /// bytes as an address, 4 with LP(32) and 8 with LP(64), says the Language
+    /// Reference of Enterprise COBOL ("LENGTH OF"). cobc 3.2 refuses both. None
+    /// if the argument is something else.
+    fn register_length(&self, node: &Rc<Tree>, function: &str) -> Result<Option<Decimal>> {
+        let is_length = self.length_of(node).is_some();
+        if !is_length && !matches!(self.value(node), Ok(Value::Address(Address::Of(_)))) {
+            return Ok(None);
+        }
+        self.needs("run.pointers", node)?;
+        if self.rules.has_gnucobol_pointers {
+            return error(node, format!("{} cannot be the argument of {function}", upper(node)));
+        }
+        let Some(size) = self.address_size() else { return error(node, "the length of addresses is not known") };
+        Ok(Some(Decimal::new(size as i128, 0)))
     }
 
     fn known_length(&self, n: Decimal) -> Value {

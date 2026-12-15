@@ -60,6 +60,11 @@ fn syntax_of_some() {
     assert_eq!(who(d, "EXHIBIT NAMED A."), ["IBM", "ILE", "RM", "FUJITSU", "TANDEM", "ISO"]);
     assert_eq!(who("01 A BINARY-LONG.", "CONTINUE."), ["IBM", "ILE", "ACU", "RM", "TANDEM"]);
     assert_eq!(who("78 N VALUE 5.", "CONTINUE."), ["IBM", "ILE", "TANDEM", "ISO"]);
+    // Empty parentheses after a function without arguments, as cobc 3.2 takes them.
+    let others = ["IBM", "ILE", "MF", "ACU", "RM", "FUJITSU", "HITACHI", "TANDEM", "ISO"];
+    for f in ["PI", "E", "SECONDS-PAST-MIDNIGHT", "EXCEPTION-STATUS", "MODULE-ID"] {
+        assert_eq!(who(d, &format!("MOVE FUNCTION {f} () TO A.")), others, "{f}");
+    }
 }
 
 /// From the manual of Hitachi's extensions (3021-3-605-60), which lists all sections, too.
