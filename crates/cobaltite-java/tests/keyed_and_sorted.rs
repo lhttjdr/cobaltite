@@ -246,8 +246,8 @@ fn optional_files() {
     check_groups_by("optional-lines-gc", &groups, &[], Dialect::GnuCobol);
 }
 
-/// OPEN of a file whose name is only spaces: cobc 3.2 gives 31, whatever the file, and the
-/// program ends for the other compilers, of which it is not known.
+/// OPEN of a file whose name is only spaces: cobc 3.2 gives 31, whatever the file. Only for
+/// GnuCOBOL, as for IBM `ASSIGN TO NC` names the file NC, not a data item.
 #[test]
 fn files_without_names() {
     let select = "SELECT OPTIONAL C ASSIGN TO NC FILE STATUS FS.\nSELECT L ASSIGN TO NC LINE SEQUENTIAL FILE STATUS FS.\n\
@@ -258,10 +258,8 @@ fn files_without_names() {
     let program = "OPEN INPUT C. DISPLAY FS. READ C. DISPLAY FS. CLOSE C. DISPLAY FS. OPEN OUTPUT C. DISPLAY FS.
         OPEN EXTEND L. DISPLAY FS. OPEN I-O K. DISPLAY FS. OPEN INPUT X. DISPLAY FS. OPEN OUTPUT X. DISPLAY FS.
         MOVE '@/named' TO NC. OPEN OUTPUT C. DISPLAY FS. CLOSE C. DISPLAY FS.";
-    for (dialect, by) in [(Dialect::GnuCobol, "gc"), (Dialect::Ibm, "ibm")] {
-        let groups = [vec![with_files("NAMELESS", select, files, &data, program)]];
-        check_groups_by(&format!("nameless-{by}"), &groups, &[], dialect);
-    }
+    let groups = [vec![with_files("NAMELESS", select, files, &data, program)]];
+    check_groups_by("nameless-gc", &groups, &[], Dialect::GnuCobol);
 }
 
 /// A record which one description of a relative file wrote, read by another one whose area is
