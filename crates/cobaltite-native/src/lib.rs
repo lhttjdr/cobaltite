@@ -125,6 +125,11 @@ pub struct Ctx {
     arguments: Vec<String>,
     changed: cobaltite_runtime::outside::Changed,
     given: Vec<Vec<u8>>,
+    /// Which programs were called once, and for each EXTERNAL record and file what the first
+    /// program which has it made: the size, and which description.
+    loaded: Vec<bool>,
+    first_records: Vec<Option<u64>>,
+    first_files: Vec<Option<u32>>,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -145,6 +150,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
     let files = meta.files.iter().map(|f| Connection::new(if f.is_for_sort { Opened::Sort(None) } else { Opened::new(&f.shape) })).collect();
     let count = meta.programs.len();
+    let external_files = meta.external_files.len();
+    let records = meta.programs.iter().flat_map(|p| &p.externals).map(|e| e.0 as usize + 1).max().unwrap_or(0);
     let ctx = Ctx {
         meta,
         input: Box::new(io::stdin().lock()),
@@ -182,8 +189,13 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         arguments: arguments(),
         changed: Default::default(),
         given: Vec::new(),
+        loaded: vec![false; count],
+        first_records: vec![None; records],
+        first_files: vec![None; external_files],
     };
-    Box::into_raw(Box::new(ctx))
+    let mut ctx = Box::new(ctx);
+    ctx.load(0);
+    Box::into_raw(ctx)
 }
 
 /// The arguments, as `cobaltite run` has those after `--`.

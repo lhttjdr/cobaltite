@@ -179,6 +179,9 @@ pub(crate) struct Gen<'a> {
     altered_in: HashMap<u8, Vec<usize>>,
     /// The ways into a segment from another one, which reset what ALTER did there first.
     entries: BTreeSet<(Option<u8>, BlockId)>,
+    /// For each EXTERNAL record of each program, which of those of all programs it is: the
+    /// global `@x` with that number.
+    externals: Vec<Vec<usize>>,
 }
 
 /// The label of a way into the block `to`, in an independent segment, from `from`.
@@ -235,6 +238,7 @@ impl<'a> Gen<'a> {
             segment: None,
             altered_in: HashMap::new(),
             entries: BTreeSet::new(),
+            externals: Vec::new(),
         }
     }
 
@@ -323,8 +327,14 @@ impl<'a> Gen<'a> {
         if !programs[0].parameters.is_empty() {
             self.refuse("a main program with parameters");
         }
+        let records = self.external_records();
+        let files = self.external_files();
         for (i, p) in programs.iter().enumerate() {
+            let externals = p.externals.iter().zip(&self.externals[i]).map(|(e, &g)| (g as u32, e.name.clone(), e.size as u64)).collect();
+            let external_files = files.iter().enumerate().flat_map(|(g, members)| members.iter().enumerate().filter(|(_, m)| m.0 == i).map(move |(m, _)| (g as u32, m as u32))).collect();
             self.t.meta.programs.push(ProgramMeta {
+                externals,
+                external_files,
                 name: p.name.clone(),
                 rules: p.rules,
                 comma_is_point: p.comma_is_point,
@@ -344,12 +354,24 @@ impl<'a> Gen<'a> {
                     self.declaratives.insert((i, id), self.t.meta.declaratives.len() as u32);
                     self.t.meta.declaratives.push(modes);
                 }
-                if f.outer.is_none() {
+                // An EXTERNAL one is that of the first program which has it.
+                let group = files.iter().position(|members| members.contains(&(i, id)));
+                if let Some(&index) = group.and_then(|g| self.files.get(&files[g][0])) {
+                    self.files.insert((i, id), index);
+                    self.t.meta.files[index as usize].programs.push(i as u32);
+                } else if f.outer.is_none() {
                     let index = self.t.meta.files.len() as u32;
                     self.files.insert((i, id), index);
+                    let mut shape = cobaltite_ir::shape(f, &p.rules);
+                    // As the interpreter's connector has it: some program writes it with ADVANCING.
+                    if group.is_some_and(|g| files[g].iter().any(|&(q, f)| programs[q].files[f].organization == cobaltite_runtime::files::Organization::Print)) {
+                        shape.organization = cobaltite_runtime::files::Organization::Print;
+                    }
                     self.t.meta.files.push(FileMeta {
                         name: f.name.clone(),
-                        shape: cobaltite_ir::shape(f, &p.rules),
+                        shape,
+                        programs: vec![i as u32],
+                        is_external: group.is_some(),
                         closed_files_have_modes: p.rules.closed_files_have_modes,
                         cuts_lengths: p.rules.cuts_lengths,
                         has_control_byte: f.has_control_byte && f.organization == cobaltite_runtime::files::Organization::Print,
@@ -370,19 +392,85 @@ impl<'a> Gen<'a> {
                 }
             }
         }
+        for (g, size) in records.into_iter().enumerate() {
+            let _ = writeln!(self.globals, "@x{g} = internal global [{} x i8] zeroinitializer, align 16", size.max(1));
+        }
         for i in 0..programs.len() {
             self.program_function(i);
         }
+    }
+
+    /// Finds which EXTERNAL records of the programs are the same, as the interpreter's
+    /// `external` does. Gives the largest size of each.
+    fn external_records(&mut self) -> Vec<usize> {
+        let programs = self.programs;
+        let mut first: Vec<(usize, usize)> = Vec::new();
+        let mut sizes = Vec::new();
+        self.externals = programs
+            .iter()
+            .enumerate()
+            .map(|(i, p)| {
+                let mut own = Vec::new();
+                for e in &p.externals {
+                    let g = match first.iter().position(|&(q, n)| cobaltite_ir::externals::is_same_record(p, e, &programs[q].externals[n])) {
+                        Some(g) => g,
+                        None => {
+                            first.push((i, own.len()));
+                            sizes.push(0);
+                            first.len() - 1
+                        }
+                    };
+                    sizes[g] = sizes[g].max(e.size);
+                    own.push(g);
+                }
+                own
+            })
+            .collect();
+        sizes
+    }
+
+    /// Finds which EXTERNAL files of the programs are the same: each with the files which have
+    /// it, and for each two of them why the second cannot be what the first has made.
+    fn external_files(&mut self) -> Vec<Vec<(usize, FileId)>> {
+        let programs = self.programs;
+        let mut all: Vec<Vec<(usize, FileId)>> = Vec::new();
+        for (i, p) in programs.iter().enumerate() {
+            for (id, f) in p.files.iter().enumerate() {
+                if cobaltite_ir::externals::external_name(f).is_none() {
+                    continue;
+                }
+                match all.iter_mut().find(|m| cobaltite_ir::externals::is_same_file(p, f, &programs[m[0].0].files[m[0].1])) {
+                    Some(members) => members.push((i, id)),
+                    None => all.push(vec![(i, id)]),
+                }
+            }
+        }
+        for members in &all {
+            let differences = members
+                .iter()
+                .map(|&(q, a)| members.iter().map(|&(p, b)| cobaltite_ir::externals::not_same_file((&programs[q], &programs[q].files[a]), (&programs[p], &programs[p].files[b]))).collect())
+                .collect();
+            self.t.meta.external_files.push(differences);
+        }
+        // Which of them the first program which has it makes depends on the order in which they
+        // are called, and their rules for the case of names must not.
+        let mut cases = programs.iter().filter(|p| p.files.iter().any(|f| f.external.is_some()) || p.externals.iter().any(|e| e.of_file)).map(|p| p.rules.external_files_have_case);
+        if let Some(first) = cases.next() {
+            if cases.any(|c| c != first) {
+                self.refuse("EXTERNAL files in programs with different rules for the case of their names");
+            }
+        }
+        all
     }
 
     /// What the program has that is not compiled yet, apart from its statements.
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 11] = [
+        let checks: [(bool, &str); 10] = [
             (!matches!(p.unit, Unit::Program), "object-oriented COBOL"),
             (p.is_recursive, "RECURSIVE programs"),
-            (!p.externals.is_empty(), "EXTERNAL data"),
+
             (!p.based.is_empty() || p.uses_pointers, "pointers"),
             (!p.communications.is_empty(), "the communication module"),
             (p.cics.is_some(), "EXEC CICS"),
@@ -399,7 +487,7 @@ impl<'a> Gen<'a> {
         }
         for f in &p.files {
             let checks = [
-                (f.external.is_some(), "EXTERNAL files"),
+
                 (f.declaratives.iter().any(|d| d.outer > 0), "declaratives of a program around the one of the file"),
                 (f.has_reports, "the report writer"),
                 (f.status.as_ref().is_some_and(|s| !is_fixed(s)), "a FILE STATUS which is not at a fixed place"),
@@ -528,6 +616,7 @@ impl<'a> Gen<'a> {
         let (base, known) = match p.area {
             Area::Own => (format!("@m{}", self.program), None),
             Area::Outer(up) => (format!("@m{}", self.outer(up)), None),
+            Area::External(n) => (format!("@x{}", self.externals[self.program][n]), None),
             Area::Parameter(n) => {
                 let (ptr, len) = self.parameter(n);
                 (ptr, Some(len))
@@ -1957,7 +2046,7 @@ fn mode_number(mode: OpenMode) -> u8 {
 
 /// Whether a place is always at the same address, as the areas of files have to be for now.
 fn is_fixed(p: &Place) -> bool {
-    matches!(p.area, Area::Own | Area::Outer(_)) && p.subscripts.is_empty() && p.part.is_none() && p.cut.is_none() && p.slides.is_none()
+    matches!(p.area, Area::Own | Area::Outer(_) | Area::External(_)) && p.subscripts.is_empty() && p.part.is_none() && p.cut.is_none() && p.slides.is_none()
 }
 
 /// The paragraphs of a program whose GO TO ALTER can change, in order.

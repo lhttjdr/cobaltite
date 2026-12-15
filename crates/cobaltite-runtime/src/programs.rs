@@ -74,3 +74,12 @@ impl Ways {
 pub fn cancelled_before_it_came_back(name: &str) -> String {
     format!("{name} is cancelled before it came back")
 }
+
+/// Whether an EXTERNAL record `name` of `size` bytes in `program` can be the one which a
+/// program before has made with `first` bytes.
+pub fn external_record(name: &str, size: usize, program: &str, first: usize, can_be_shorter: bool) -> Result<(), String> {
+    if size > first || (size < first && !can_be_shorter) {
+        return Err(format!("the EXTERNAL record {name} has {size} bytes in {program}, but {first} bytes in the program before"));
+    }
+    Ok(())
+}

@@ -42,6 +42,37 @@ impl Ctx {
         p.parent.is_none() && programs::has_names_of_ibm(p.rules.program_names)
     }
 
+    /// What the interpreter does when it calls a program for the first time: it finds its
+    /// EXTERNAL files and records, which the first program that has them makes.
+    pub(crate) fn load(&mut self, id: usize) {
+        if std::mem::replace(&mut self.loaded[id], true) {
+            return;
+        }
+        let p = &self.meta.programs[id];
+        for &(g, m) in &p.external_files {
+            match self.first_files[g as usize] {
+                None => self.first_files[g as usize] = Some(m),
+                Some(first) => {
+                    if let Some(text) = self.meta.external_files[g as usize][first as usize][m as usize].clone() {
+                        self.fail(&text);
+                    }
+                }
+            }
+        }
+        let p = &self.meta.programs[id];
+        for (g, name, size) in &p.externals {
+            let g = *g as usize;
+            match self.first_records[g] {
+                None => self.first_records[g] = Some(*size),
+                Some(first) => {
+                    if let Err(text) = programs::external_record(name, *size as usize, &p.name, first as usize, p.rules.externals_can_be_shorter) {
+                        self.fail(&text);
+                    }
+                }
+            }
+        }
+    }
+
     /// As `unload` of the interpreter: closes the files of the program and of those in it, and
     /// the next CALL starts them anew.
     fn unload(&mut self, id: usize) {
@@ -52,7 +83,9 @@ impl Ctx {
         if self.called[id] && !self.renew[id] {
             self.renew[id] = true;
             let mut result = Ok(());
-            for f in (0..self.files.len()).filter(|&f| self.meta.files[f].program as usize == id) {
+            let closes_externals = self.meta.programs[id].rules.cancel_closes_externals;
+            let own = |f: &crate::meta::FileMeta| f.programs.contains(&(id as u32)) && (closes_externals || !f.is_external);
+            for f in (0..self.files.len()).filter(|&f| own(&self.meta.files[f])) {
                 let c = &mut self.files[f];
                 // A lock does not last longer than they do.
                 c.is_locked = false;
@@ -117,12 +150,14 @@ pub extern "C" fn cbl_calls(ctx: &mut Ctx, id: u32, is_dynamic: bool) {
 #[no_mangle]
 pub extern "C" fn cbl_enter(ctx: &mut Ctx, id: u32) -> bool {
     let id = id as usize;
+    ctx.load(id);
     ctx.active[id] = true;
     ctx.called[id] = true;
     let renews = std::mem::take(&mut ctx.renew[id]);
     if renews {
-        // Its files are as they were at first, as `renew` of the interpreter makes them.
-        for f in (0..ctx.files.len()).filter(|&f| ctx.meta.files[f].program as usize == id) {
+        // Its files are as they were at first, as `renew` of the interpreter makes them. An
+        // EXTERNAL one stays.
+        for f in (0..ctx.files.len()).filter(|&f| ctx.meta.files[f].programs.contains(&(id as u32)) && !ctx.meta.files[f].is_external) {
             let m = &ctx.meta.files[f];
             ctx.files[f] = Connection::new(if m.is_for_sort { Opened::Sort(None) } else { Opened::new(&m.shape) });
         }

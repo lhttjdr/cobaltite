@@ -421,20 +421,13 @@ impl<'a> Machine<'a> {
         if e.name == cobaltite_ir::EIB {
             return self.eib();
         }
-        let has_case = e.of_file && program.rules.external_files_have_case;
-        let is_it = |x: &External| x.of_file == e.of_file && if has_case { x.name == e.name } else { x.name.eq_ignore_ascii_case(&e.name) };
-        let Some((first, base)) = self.externals.iter().find(|x| is_it(x.0)) else {
+        let Some((first, base)) = self.externals.iter().find(|x| cobaltite_ir::externals::is_same_record(program, e, x.0)) else {
             let base = self.memory.len();
             self.memory.resize(base + e.size, 0);
             self.externals.push((e, base));
             return Ok(base);
         };
-        if e.size > first.size || (e.size < first.size && !program.rules.externals_can_be_shorter) {
-            return Err(Problem::Text(format!(
-                "the EXTERNAL record {} has {} bytes in {}, but {} bytes in the program before",
-                e.name, e.size, program.name, first.size
-            )));
-        }
+        cobaltite_runtime::programs::external_record(&e.name, e.size, &program.name, first.size, program.rules.externals_can_be_shorter).map_err(Problem::Text)?;
         Ok(*base)
     }
 

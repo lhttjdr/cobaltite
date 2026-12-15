@@ -21,6 +21,7 @@ mod data;
 mod debugging;
 mod declaratives;
 mod environment;
+pub mod externals;
 mod files;
 mod functions;
 mod lower;
