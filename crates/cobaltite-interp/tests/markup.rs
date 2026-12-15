@@ -471,3 +471,13 @@ fn last_period() {
     }
     assert!(lowered(&source("01 G.\n 05 A PIC 9\n 05 B PIC X VALUE 'a'."), Dialect::GnuCobol).is_err());
 }
+
+/// Pointers cannot be there, unless something else redefines them.
+#[test]
+fn pointers() {
+    let data = "01 G. 02 A PIC X VALUE 'a'. 02 P USAGE POINTER. 01 J PIC X(40) VALUE SPACES.";
+    refused(Dialect::Ibm, data, "JSON GENERATE J FROM G.", "P is a pointer, which cannot be in XML or JSON");
+    refused(Dialect::Ibm, data, "XML GENERATE J FROM G.", "P is a pointer, which cannot be in XML or JSON");
+    let redefined = "01 G. 02 A PIC X VALUE 'a'. 02 N PIC S9(9) COMP-5 VALUE 0. 02 P REDEFINES N USAGE POINTER. 01 J PIC X(40) VALUE SPACES.";
+    ibm(redefined, "JSON GENERATE J FROM G DISPLAY J.", "{\"G\":{\"A\":\"a\",\"N\":0}}");
+}

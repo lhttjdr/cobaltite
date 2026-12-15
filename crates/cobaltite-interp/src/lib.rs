@@ -1074,7 +1074,7 @@ impl<'a> Machine<'a> {
     /// The same with other values, less one, for the first of the subscripts.
     fn range_at(&self, place: &Place, numbers: &[usize]) -> Result1<Range<usize>> {
         let (start, end) = self.area_of(place.area)?;
-        let (offset, size) = self.within(place)?;
+        let (offset, size) = self.within(place, numbers)?;
         let address = start + offset;
         if let Some(end) = end.filter(|&end| address + size > end) {
             let (last, all) = (offset + size, end - start);
@@ -1090,7 +1090,7 @@ impl<'a> Machine<'a> {
     }
 
     /// Where in its area a place starts, and how many bytes it has.
-    fn within(&self, place: &Place) -> Result1<(usize, usize)> {
+    fn within(&self, place: &Place, numbers: &[usize]) -> Result1<(usize, usize)> {
         let mut address = place.address;
         for (i, s) in place.subscripts.iter().enumerate() {
             let n = match numbers.get(i) {

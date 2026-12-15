@@ -206,11 +206,11 @@ impl<'a> Machine<'a> {
                     Area::OuterBased(up, n) => self.address_of_based(self.outer(up), n),
                     area if self.parameter_is_missing(area) => 0,
                     area => {
-                        let at = self.area_of(area)?.0 + self.within(place)?.0;
+                        let at = self.area_of(area)?.0 + self.within(place, &[])?.0;
                         return self.address_at(at, &place.name);
                     }
                 };
-                let (offset, _) = self.within(place)?;
+                let (offset, _) = self.within(place, &[])?;
                 if first == 0 { self.without_address(offset, &place.name)? } else { first + offset as u64 }
             }
             Address::Program(name) => self.address_of_program(name)?,
