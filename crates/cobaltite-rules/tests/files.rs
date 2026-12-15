@@ -112,10 +112,10 @@ fn rules_for_executing() {
     assert!(same.is_empty(), "{same:?}");
 
     assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 56);
-    // Not what the manual does not tell, or where what it tells is neither of the values.
+    // Not what the manual does not tell, or where what it tells is none of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
     // Two of them, run.objects and run.recursion, are for its classes, which are not looked at here.
-    assert_eq!(missing.len(), 9);
+    assert_eq!(missing.len(), 7);
     assert!(missing.contains(&"run.sort.sort-return"), "{missing:?}");
     // Programs which do not depend on these can be executed.
     assert_eq!(Rules::of(Dialect::MicroFocus).run.for_programs().unwrap().1, missing);

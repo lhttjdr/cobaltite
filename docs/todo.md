@@ -288,11 +288,29 @@ and 4.2; the infocenter of Enterprise Developer 2.1 (`list-ed21.tsv`) and Studio
 ## Execute more of COBOL
 
 **Micro Focus comes first.** 7 of the rules for executing programs are not known for Micro Focus, and one
-only in part, see [MF-run](../crates/cobaltite-rules/rules/MF-run.toml). The most important is how `DISPLAY` shows
-`COMP-3` with a sign, and `COMP-X`: nothing was found. That positive numbers of USAGE `DISPLAY` have a `+` at the end
-is only concluded. For these the manuals are not clear either, and programs are refused:
-computing with `COMP-1` and `COMP-2`, exponents which are not integers, and functions such as `SQRT`.
-Two rules need a value which there is not yet: `reports` and `files.same-area`.
+only in part, see [MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which tells which manuals were searched
+(all Japanese Language References of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express 3.0,
+Object COBOL 4.1, Server Express 2.0 and 5.0, COBOL for UNIX on HP MPE/iX 5.0). Not found: `sort.sort-return`,
+`files.declaratives-after-close`, `files.advancing-names` (what `C01` to `C12` do), `objects` and `recursion`.
+`files.first-declarative` is only told for `USE BEFORE REPORTING` (HRLHLHRWRI1C), as `innermost`; it does not matter
+until `files.declaratives-after-close` is known, as every declarative for a mode needs that.
+The most important is how `DISPLAY` shows `COMP-3` with a sign, `SIGN LEADING` which is not separate, and
+`COMP-X`: nothing was found but that they get a separate sign (HRLHLHPDF80D). A positive `COMP-5` has a `+` in front,
+as an example of the manual shows (BINARY-LONG in GUID-B798A606 of 9.0). That positive numbers of USAGE `DISPLAY`
+have a `+` at the end is still only concluded. For these the manuals are not clear either, and programs are refused:
+computing with `COMP-1` and `COMP-2`, exponents which are not integers, and functions such as `SQRT`. The manuals
+only tell that floating point results are not exact and depend on the platform (HRLHLPDF603S005), and that `SQRT`
+gives floating point if the result is not an integer (HRLHLHPDF71D), not with which precision.
+
+`reports` needs a value which there is not yet. With `NORWHARDPAGE`, the default (HRCDRHCDIR5T), the control system
+prints empty lines in place of a form feed after the last line of a page. To add it: a value such as `"empty-lines"`
+in `crates/cobaltite-rules/src/run.rs`, with an enum in place of `report_pages_are_lines`; `print_page` in
+`crates/cobaltite-runtime/src/files.rs` then writes the empty lines up to `PAGE LIMIT` in place of `x"0C"`, so it
+needs the line where the page ends and the page limit from `crates/cobaltite-ir/src/reports.rs`; and
+`crates/cobaltite-ir/src/rules.rs` and `operands.rs` use the rule as well. Left for now, as `reports.rs` and
+`rules.rs` are being changed on another branch. Whether the last page gets the empty lines too is not told.
+`SAME AREA` shares the records of files of any organization (`files.same-area = "record-area"`, HRLHLHPDF20A); that
+only one of its files may be open at a time is not checked.
 What is missing for screens is listed for [Micro Focus](compatibility.md#the-screen-of-micro-focus) and
 [GnuCOBOL](compatibility.md#the-screen-of-gnucobol). The terminal was not tried by hand. For GnuCOBOL, `-std=ibm` and `-std=mf`
 show other things on the screen than cobc by default ([records](../tools/screens/gnucobol-ibm.out)), and are refused.

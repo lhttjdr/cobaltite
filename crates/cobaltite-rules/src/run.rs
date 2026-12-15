@@ -50,6 +50,19 @@ pub enum RestOfArea {
     Undefined,
 }
 
+/// What SAME AREA does, other than for sort and merge files.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum SameArea {
+    /// Nothing.
+    NoEffect,
+    /// Indexed and relative files in it have their records at the same place, as with SAME
+    /// RECORD AREA. Other files share nothing.
+    RecordAreaIfKeyed,
+    /// All files in it share all their storage, and so their records as well, as with SAME
+    /// RECORD AREA.
+    RecordArea,
+}
+
 /// Which records have different lengths.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RecordLengths {
@@ -283,7 +296,7 @@ const SELDOM_NEEDED: Run = Run {
     closed_files_have_modes: Some(false),
     finds_files_before_modes: Some(false),
     external_files_have_case: Some(false),
-    keyed_files_share_area: Some(false),
+    same_area: Some(SameArea::NoEffect),
     channels_are_pages: Some(false),
     report_pages_are_lines: Some(false),
     shares_sort_return: Some(false),
@@ -541,9 +554,13 @@ run_rules! {
     /// CANCEL of a program closes the EXTERNAL files which it describes, as does
     /// the end of an INITIAL one. Otherwise only its own files are closed.
     cancel_closes_externals: bool = "files.external-after-cancel", |v| choice(v, &[("open", false), ("closed", true)]);
-    /// SAME AREA is the same as SAME RECORD AREA for indexed and relative
-    /// files. Otherwise it has no effect.
-    keyed_files_share_area: bool = "files.same-area", |v| choice(v, &[("no-effect", false), ("record-area-if-keyed", true)]);
+    same_area: SameArea = "files.same-area", |v| {
+        choice(v, &[
+            ("no-effect", SameArea::NoEffect),
+            ("record-area-if-keyed", SameArea::RecordAreaIfKeyed),
+            ("record-area", SameArea::RecordArea),
+        ])
+    };
     /// ADVANCING with any name for a channel of the printer goes to the next page.
     /// Otherwise to that channel, or with CSP nowhere.
     channels_are_pages: bool = "files.advancing-names", |v| choice(v, &[("by-name", false), ("page", true)]);
