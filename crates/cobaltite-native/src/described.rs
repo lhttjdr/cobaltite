@@ -7,6 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
+use cobaltite_description::cics::exec::Taken;
 use cobaltite_description::given::{self, Calls, Item};
 use cobaltite_description::{Call, Description, Does, ItemName, Time, Value};
 use cobaltite_mcs::{Configuration, Local, Remote, Started};
@@ -29,6 +30,8 @@ pub(crate) struct Described {
     /// How often each answer to SQL statements was given, and what the statements left behind.
     pub(crate) answers: Vec<usize>,
     pub(crate) sql: cobaltite_description::sql::Session,
+    /// How much of `cics` the run took.
+    pub(crate) taken: Taken,
 }
 
 /// An item of a program which a description can name, as `cobaltite_ir::Datum` has it.
@@ -63,7 +66,6 @@ fn not_compiled(d: &Description) -> Option<&'static str> {
     let all = [
         // Compiled programs have no screens.
         (d.keys.is_some(), "keys"),
-        (d.cics.is_some(), "cics"),
         (d.ims.is_some(), "ims"),
     ];
     all.into_iter().find(|a| a.0).map(|a| a.1)
@@ -90,7 +92,8 @@ pub(crate) fn read(has_arguments: bool) -> (Option<Described>, Option<System>) {
             wrong("With COBALTITE_INPUT the arguments are in that file, so the program cannot be given any.");
         }
         let (calls, answers) = (Calls::new(&description), vec![0; description.sql.len()]);
-        Described { description, time: Time::default(), accepted: 0, calls, call: None, answers, sql: Default::default() }
+        let taken = Taken::new(&description);
+        Described { description, time: Time::default(), accepted: 0, calls, call: None, answers, sql: Default::default(), taken }
     });
     let described_one = described.as_ref().and_then(|d| d.description.communication(&now).unwrap_or_else(|e| wrong(&e)));
     let variable = |name: &str| std::env::var_os(name).map(|v| v.into_string().unwrap_or_else(|v| wrong(&format!("{name} is not Unicode: {v:?}"))));
@@ -118,7 +121,7 @@ pub(crate) fn read(has_arguments: bool) -> (Option<Described>, Option<System>) {
 }
 
 /// An item as a description can name it.
-fn item<'a>(ctx: &'a Ctx, d: &'a DataMeta) -> Item<'a> {
+pub(crate) fn item<'a>(ctx: &'a Ctx, d: &'a DataMeta) -> Item<'a> {
     let parameter = match d.area {
         DataArea::Parameter(n) => Some(n as usize),
         _ => None,
@@ -220,6 +223,7 @@ impl Ctx {
             d.description.unused_lines(d.accepted).iter().for_each(|what| eprintln!("{name}: not used: {what}"));
             d.calls.unused(&d.description).for_each(|what| eprintln!("{name}: not used: {what}"));
             cobaltite_description::sql::unused(&d.description, &d.answers).for_each(|what| eprintln!("{name}: not used: {what}"));
+            d.taken.unused(&d.description).iter().for_each(|what| eprintln!("{name}: not used: {what}"));
         }
         self.mcs.iter().flat_map(|s| s.left()).for_each(|what| eprintln!("not used: {what}"));
         std::process::exit(code)
@@ -238,6 +242,13 @@ impl Ctx {
     /// `main_parameters` of the interpreter.
     fn make_parameters(&mut self) {
         let Some(description) = self.described.as_ref().map(|d| d.description.clone()) else { return };
+        if self.meta.programs[0].cics.is_some() {
+            match self.start_task(&description) {
+                Ok(all) => self.parameters = all,
+                Err(text) => self.not_given(&text),
+            }
+            return;
+        }
         let p = &self.meta.programs[0];
         let by_value = |i: usize| p.by_value.get(i).copied().unwrap_or(false);
         let made = match given::given(&description, &p.name, &p.parameters, &by_value) {
@@ -279,7 +290,7 @@ impl Ctx {
 
     /// Where an item is which the description names, of program `caller`, which was called
     /// with `called_with`, or of one around it; and its description.
-    fn described_item(&self, caller: usize, name: &ItemName, called_with: &[(usize, usize)]) -> Result<(std::ops::Range<usize>, u32), String> {
+    pub(crate) fn described_item(&self, caller: usize, name: &ItemName, called_with: &[(usize, usize)]) -> Result<(std::ops::Range<usize>, u32), String> {
         let ids: Vec<usize> = std::iter::successors(Some(caller), |&i| self.meta.programs[i].parent.map(|p| p as usize)).collect();
         let all: Vec<Vec<Item>> = ids.iter().map(|&id| self.meta.programs[id].data.iter().map(|d| item(self, d)).collect()).collect();
         let mut area = |inside: usize, i: usize| -> Result<usize, Wrong> {
@@ -324,9 +335,22 @@ impl Ctx {
 /// makes. [`cbl_parameter_addresses`] and [`cbl_parameter_lengths`] tell then where they are.
 #[no_mangle]
 pub extern "C" fn cbl_parameters(ctx: &mut Ctx) -> u64 {
+    ctx.prepare_cics();
     ctx.make_parameters();
     ctx.addresses = ctx.parameters.iter_mut().map(|p| p.as_mut_ptr()).collect();
     ctx.lengths = ctx.parameters.iter().map(|p| p.len() as u64).collect();
+    // DFHCOMMAREA of a program for CICS, which can be shorter than its record, or not there.
+    match ctx.cics.first {
+        Some(Some(length)) => {
+            ctx.lengths[0] = length as u64;
+            ctx.cics.commarea = Some((ctx.addresses[0] as usize, length));
+        }
+        Some(None) => {
+            ctx.addresses[0] = std::ptr::null_mut();
+            ctx.lengths[0] = 0;
+        }
+        None => {}
+    }
     ctx.parameters.len() as u64
 }
 

@@ -1,0 +1,32 @@
+format = 1
+now = 2024-12-31T08:30:05.25+01:00
+
+[cics]
+transaction = "CU01"
+terminal = "T1"
+task = 42
+commarea = { value = "wxyz" }
+ts = [{ name = "OLD", items = ["one", "two"] }]
+
+[[cics.files]]
+name = "CUST"
+key = { start = 1, length = 2 }
+record-length = 5
+records = ["02bbb", "01aaa", "11ccc"]
+recoverable = true
+
+[[cics.td]]
+name = "LOGX"
+records = [["ab", { hex = "00" }]]
+recoverable = false
+
+[[cics.input]]
+aid = "ENTER"
+values = { NAMEI = "Bob" }
+
+[[cics.input]]
+aid = "ENTER"
+text = "CU1 7"
+
+[[cics.retrieve]]
+data = "hello"

@@ -1076,13 +1076,14 @@ position.
 | Arguments, the command line and the environment (`ACCEPT … FROM ARGUMENT-VALUE`, `ENVIRONMENT` and the like, `SET ENVIRONMENT`) | ✔ the program gets its arguments when it is executed |
 | `USE FOR DEBUGGING` | ✔ switched on by `COBALTITE_DEBUGGING=1` when the program is executed, as `run --debugging` does |
 | `STOP` with a literal | ✔ not screens |
-| `--input` (a description of the input), `--mcs` | ✔ as `COBALTITE_INPUT` and `COBALTITE_MCS` when the program is executed; not `keys`, `cics` and `ims` |
+| `--input` (a description of the input), `--mcs` | ✔ as `COBALTITE_INPUT` and `COBALTITE_MCS` when the program is executed; not `keys` and `ims` |
 | `SORT` and `MERGE` with `USING`, `GIVING`, `INPUT PROCEDURE`, `OUTPUT PROCEDURE`, `RELEASE`, `RETURN`, `SORT-RETURN`; `SORT` of a table | ✔ |
 | The report writer | ✔ |
 | The communication module | ✔ with the messages of a description of the input, or the system of `COBALTITE_MCS` |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED`, `PROCEDURE-POINTER`, `FUNCTION-POINTER`, `PROGRAM-POINTER`, `SET … TO ENTRY` | ✔ as the interpreter has them, with its addresses |
 | `EXEC SQL`, also `PREPARE`, `EXECUTE`, cursors, `DESCRIBE`, an `SQLDA` and `WHENEVER` | ✔ with a description of the input, which has [what it gives](input.md#sql), as `run --input` |
-| CICS, DL/I, XML, JSON, screens, object-oriented COBOL | ✘ |
+| `EXEC CICS` | ◐ with a description of the input, as `run --input`; not `LINK`, `XCTL`, `HANDLE CONDITION`, `HANDLE AID`, `HANDLE ABEND`, `IGNORE CONDITION`, `PUSH HANDLE`, `POP HANDLE`, `START` and `ASSIGN` |
+| DL/I, XML, JSON, screens, object-oriented COBOL | ✘ |
 
 It has been tried only on Linux. Of the COBOL 85 test suite, all 392 programs are compiled by
 the rules of `IBM`, and 395 of 403 by those of `GC` and of `ISO:1985`, all but the 8 of the

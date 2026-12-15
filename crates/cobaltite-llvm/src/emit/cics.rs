@@ -1,0 +1,296 @@
+//! EXEC CICS: the runtime executes a command with `cobaltite_description::cics::exec`, as the
+//! interpreter does. As for EXEC SQL, the code gives with each command a function of its own,
+//! `@cics<n>`, which finds where an option of it is when the runtime uses it (see
+//! `cobaltite_native::cics::CicsLocate`).
+//!
+//! What changes where control goes, other than RETURN and ABEND, is not compiled yet.
+
+use cobaltite_ir::{Area, Argument, BlockId, Cics, CicsCommand, Expression, Operand, Place, Program};
+use cobaltite_native::cics::{CicsMeta, CicsPlace, Compiled, MapField, NameOf, NumberOf, ProgramCics};
+use cobaltite_runtime::cics::{Command, Value};
+use cobaltite_runtime::figurative_bytes;
+
+use super::Gen;
+
+/// The functions of the runtime for it.
+pub(super) const DECLARATIONS: &str = "\
+declare i32 @cbl_cics(ptr, i32, ptr, ptr)
+declare void @cbl_cics_called(ptr, i32, i1, ptr, i64)
+declare i64 @llvm.umin.i64(i64, i64)
+";
+
+/// What the function of a command finds: see `cobaltite_native::cics::CicsLocate`.
+#[derive(Clone)]
+pub(super) enum Entry {
+    Place(Place),
+    Area(Argument),
+    Number(Expression),
+}
+
+/// What program `p` has of CICS, for the runtime.
+pub(super) fn program_cics(p: &Program) -> Option<ProgramCics> {
+    p.cics.as_ref().map(|c| ProgramCics { has_commarea: c.has_commarea, uses: c.uses.iter().map(|u| u.to_string()).collect() })
+}
+
+/// Commands which change where control goes in other ways than RETURN and ABEND.
+fn is_not_compiled(command: CicsCommand) -> bool {
+    use CicsCommand::*;
+    matches!(command, Link | Xctl | HandleCondition | IgnoreCondition | HandleAid | HandleAbend | Push | Pop | Start | Assign)
+}
+
+impl Gen<'_> {
+    pub(super) fn cics(&mut self, c: &Cics, then: BlockId) {
+        if is_not_compiled(c.command) {
+            return self.unsupported(&format!("EXEC CICS {}", c.command.name()));
+        }
+        let mut entries: Vec<Entry> = Vec::new();
+        let mut add = |e: Entry| {
+            entries.push(e);
+            entries.len() as u32 - 1
+        };
+        let mut refused = None;
+        let mut options = Vec::new();
+        for (name, value) in &c.options {
+            let value = match value {
+                Value::None => Value::None,
+                Value::Name(operand, longest) => {
+                    let n = match operand {
+                        Operand::Item(p) => NameOf::Item(add(Entry::Place(p.clone()))),
+                        Operand::Text(t) | Operand::National(t) => NameOf::Bytes(t.clone()),
+                        Operand::Figurative(f) => NameOf::Bytes(figurative_bytes(f, *longest)),
+                        Operand::Function(_) | Operand::Number(..) => {
+                            refused = Some(format!("{name} of EXEC CICS which is not an item or a literal"));
+                            NameOf::Bytes(Vec::new())
+                        }
+                    };
+                    Value::Name(n, *longest)
+                }
+                Value::Area(a) => Value::Area(add(Entry::Area(a.clone()))),
+                Value::Number(e) => {
+                    let item = match e {
+                        Expression::Item(p) => Some(add(Entry::Place(p.clone()))),
+                        _ => None,
+                    };
+                    Value::Number(NumberOf { value: add(Entry::Number(e.clone())), item })
+                }
+                Value::Target(p) => Value::Target(add(Entry::Place(p.clone()))),
+                Value::Label(_) => {
+                    refused = Some(format!("{name} of EXEC CICS, which goes to a label"));
+                    Value::None
+                }
+            };
+            options.push((name.clone(), value));
+        }
+        let resp = c.resp.as_ref().map(|p| add(Entry::Place(p.clone())));
+        let resp2 = c.resp2.as_ref().map(|p| add(Entry::Place(p.clone())));
+        if let Some(what) = refused {
+            return self.unsupported(&what);
+        }
+        let fields = match (c.command, c.options.iter().find(|o| o.0 == "FROM")) {
+            (CicsCommand::SendMap, Some((_, Value::Area(a)))) => match self.map_fields(a) {
+                Some(fields) => fields,
+                None => return self.unsupported("SEND MAP FROM an item whose place is not known when the program is compiled"),
+            },
+            _ => Vec::new(),
+        };
+        let command = Command::<Compiled> {
+            text: c.text.clone(),
+            command: c.command,
+            function: c.function,
+            options,
+            resp,
+            resp2,
+            handled: c.handled,
+        };
+        let places = entries
+            .iter()
+            .map(|e| match e {
+                Entry::Place(p) | Entry::Area(Argument { place: p, .. }) => CicsPlace { name: p.name.clone(), kind: self.t.kind(&p.kind), size: p.size as u64 },
+                // A number has no kind of its own.
+                Entry::Number(_) => CicsPlace { name: String::new(), kind: u32::MAX, size: 0 },
+            })
+            .collect();
+        let index = self.t.meta.cics.len();
+        self.t.meta.cics.push(CicsMeta { command, program: self.program as u32, places, fields });
+        let env = self.call_env();
+        self.cics_locators.push((index, entries));
+        let next = self.call("i32", "cbl_cics", &format!("ptr %ctx, i32 {index}, ptr @cics{index}, ptr {env}"));
+        let then = self.to(then);
+        if c.command != CicsCommand::Return {
+            self.line(format!("br label %{then}"));
+            return;
+        }
+        // RETURN ends the task, which is the run, as the first program ends it when it comes back.
+        let ends = self.value();
+        self.line(format!("{ends} = icmp eq i32 {next}, {}", cobaltite_native::cics::ENDS));
+        let end = self.label();
+        self.line(format!("br i1 {ends}, label %{end}, label %{then}"));
+        self.start(&end);
+        let programs = self.programs;
+        let rc = &programs[0].return_code;
+        let (address, size) = (rc.address, rc.size);
+        let kind = self.t.kind(&rc.kind);
+        let at = self.value();
+        self.line(format!("{at} = getelementptr i8, ptr @m0, i64 {address}"));
+        self.line(format!("call void @cbl_stop(ptr %ctx, i32 {kind}, ptr {at}, i64 {size})"));
+        self.line("unreachable");
+    }
+
+    /// The fields of the record of SEND MAP FROM, as the interpreter's `fields` takes them, from
+    /// the start of the place: `None` if where it is in its record is not always the same.
+    fn map_fields(&mut self, a: &Argument) -> Option<Vec<MapField>> {
+        let p = &a.place;
+        if !p.subscripts.is_empty() || p.part.is_some() || p.cut.is_some() || p.slides.is_some() {
+            return None;
+        }
+        // As the program has it which it belongs to.
+        let (up, own) = match p.area {
+            Area::Outer(up) => (up, Area::Own),
+            Area::OuterParameter(up, n) => (up, Area::Parameter(n)),
+            other => (0, other),
+        };
+        let range = p.address..p.address + p.size;
+        let programs = self.programs;
+        let data = &programs[self.outer(up)].data;
+        let mut all = Vec::new();
+        for d in data.iter().filter(|d| d.area == own && !d.is_group && d.name != "FILLER") {
+            let mut places = vec![(d.address, String::new())];
+            for &(stride, max) in &d.tables {
+                let mut next = Vec::new();
+                for (at, subscripts) in &places {
+                    let comma = if subscripts.is_empty() { "" } else { ", " };
+                    next.extend((0..max as usize).map(|i| (at + i * stride, format!("{subscripts}{comma}{}", i + 1))));
+                }
+                places = next;
+            }
+            for (at, subscripts) in places.into_iter().filter(|x| x.0 >= range.start && x.0 + d.size <= range.end) {
+                let name = if subscripts.is_empty() { d.name.clone() } else { format!("{}({subscripts})", d.name) };
+                all.push((at, d.groups.last().is_none_or(|g| *g != p.name), name, d));
+            }
+        }
+        // Where several are at the same place, that of the record itself.
+        all.sort_by_key(|x| (x.0, x.1));
+        Some(
+            all.into_iter()
+                .map(|(at, _, name, d)| MapField { offset: (at - range.start) as u64, size: d.size as u64, kind: self.t.kind(&d.kind), name })
+                .collect(),
+        )
+    }
+
+    /// The function which finds what `%which` of command `index` is, when the runtime uses it:
+    /// as `cobaltite_native::cics::CicsLocate` tells.
+    pub(super) fn cics_locator(&mut self, index: usize, entries: &[Entry]) {
+        use cobaltite_native::cics::{ADDRESS, ARGUMENT};
+        self.body.clear();
+        self.allocas.clear();
+        self.next = 0;
+        let mut cases = String::new();
+        for (which, e) in entries.iter().enumerate() {
+            let label = format!("entry{which}");
+            let _ = std::fmt::Write::write_fmt(&mut cases, format_args!(" i32 {which}, label %{label}"));
+            self.start(&label);
+            match e {
+                Entry::Place(p) => self.located(p),
+                Entry::Number(n) => {
+                    let h = self.evaluate(n);
+                    let wide = self.value();
+                    self.line(format!("{wide} = zext i32 {h} to i64"));
+                    self.line(format!("store i64 {wide}, ptr %len"));
+                    self.line("ret void");
+                }
+                Entry::Area(a) => {
+                    let (place, argument, address) = (self.label(), self.label(), self.label());
+                    self.line(format!("switch i32 %mode, label %{place} [ i32 {ARGUMENT}, label %{argument} i32 {ADDRESS}, label %{address} ]"));
+                    self.start(&place);
+                    self.located(&a.place);
+                    self.start(&argument);
+                    self.argument_from(a);
+                    self.start(&address);
+                    let v = self.address(&cobaltite_ir::Address::Of(a.place.clone()));
+                    self.line(format!("store i64 {v}, ptr %len"));
+                    self.line("ret void");
+                }
+            }
+        }
+        let start = self.env_entry();
+        let _ = std::fmt::Write::write_fmt(
+            &mut self.functions,
+            format_args!(
+                "define internal void @cics{index}(ptr %ctx, ptr %env, i32 %which, i32 %mode, ptr %ptr, ptr %len) {{\nentry:\n{}{start}  switch i32 %which, label %none [{cases} ]\nnone:\n  unreachable\n{}}}\n\n",
+                self.allocas, self.body
+            ),
+        );
+    }
+
+    /// Puts where place `p` is and its length at `%ptr` and `%len`.
+    fn located(&mut self, p: &Place) {
+        let at = self.place(p);
+        self.line(format!("store ptr {}, ptr %ptr", at.ptr));
+        self.line(format!("store i64 {}, ptr %len", at.len));
+        self.line("ret void");
+    }
+
+    /// The first bytes of an area, of the length which the runtime put at `%len`, and how many
+    /// there are from there to the end of its record, as the interpreter's `area_at`: the rest
+    /// of the place may be missing, as for DFHCOMMAREA with the length EIBCALEN.
+    fn argument_from(&mut self, a: &Argument) {
+        let p = &a.place;
+        if p.cut.is_some() || p.part.is_some() {
+            let (ptr, room) = self.argument_range(a);
+            self.line(format!("store ptr {ptr}, ptr %ptr"));
+            self.line(format!("store i64 {room}, ptr %len"));
+            self.line("ret void");
+            return;
+        }
+        // Where it starts, and then whether as many of its bytes as are used are there.
+        let start = Place { size: 0, ..p.clone() };
+        let at = self.place(&start);
+        if let Some(all) = &at.known {
+            let length = self.value();
+            self.line(format!("{length} = load i64, ptr %len"));
+            let used = self.call("i64", "llvm.umin.i64", &format!("i64 {}, i64 {length}", p.size));
+            let last = self.op("add", &at.offset, &used);
+            let beyond = self.value();
+            self.line(format!("{beyond} = icmp ugt i64 {last}, {all}"));
+            let (bad, good) = (self.label(), self.label());
+            self.line(format!("br i1 {beyond}, label %{bad}, label %{good}"));
+            self.start(&bad);
+            let name = self.text(&p.name);
+            let function = match p.area {
+                Area::Based(_) | Area::OuterBased(..) => "cbl_beyond_address",
+                _ => "cbl_beyond_parameter",
+            };
+            self.line(format!("call void @{function}(ptr %ctx, i32 {name}, i64 {last}, i64 {all})"));
+            self.line("unreachable");
+            self.start(&good);
+        }
+        let room = match (a.end, &at.known) {
+            (Some(end), _) => self.op("sub", &end.to_string(), &at.offset),
+            (None, Some(all)) => self.op("sub", all, &at.offset),
+            (None, None) => p.size.to_string(),
+        };
+        self.line(format!("store ptr {}, ptr %ptr", at.ptr));
+        self.line(format!("store i64 {room}, ptr %len"));
+        self.line("ret void");
+    }
+
+    /// A program which went through the translator of CICS is called: what it uses of the EIB
+    /// has to be known, and the first program of a source gets the EIB and DFHCOMMAREA first,
+    /// as the interpreter's `without_eib`. Gives the arguments for its parameters.
+    pub(super) fn cics_called<'b>(&mut self, id: usize, arguments: &'b [Argument]) -> &'b [Argument] {
+        let programs = self.programs;
+        let callee = &programs[id];
+        let Some(cics) = &callee.cics else { return arguments };
+        let (is_outermost, has_commarea) = (callee.parent.is_none(), cics.has_commarea);
+        let first = match arguments.first() {
+            Some(a) if is_outermost => self.argument_range(a).0,
+            _ => "null".to_string(),
+        };
+        self.line(format!("call void @cbl_cics_called(ptr %ctx, i32 {id}, i1 {is_outermost}, ptr {first}, i64 {})", arguments.len()));
+        if !is_outermost {
+            return arguments;
+        }
+        // The runtime ended the run if there are not two.
+        &arguments[if has_commarea { 1 } else { 2 }.min(arguments.len())..]
+    }
+}

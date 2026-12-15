@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 12;
+pub const VERSION: u32 = 13;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -43,6 +43,8 @@ pub struct Meta {
     /// If a program has EXEC SQL: the position of the first statement, and why the run needs a
     /// description of the input.
     pub sql_needs: Option<(u32, String)>,
+    /// Each EXEC CICS command.
+    pub cics: Vec<crate::cics::CicsMeta>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -81,6 +83,8 @@ pub struct ProgramMeta {
     /// Its items, for a description of the input which names them: only for a program which
     /// can get them so, else none.
     pub data: Vec<crate::DataMeta>,
+    /// What it has of CICS, if it went through the translator.
+    pub cics: Option<crate::cics::ProgramCics>,
 }
 
 /// A literal or figurative constant.

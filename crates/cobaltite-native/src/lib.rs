@@ -12,6 +12,7 @@
 #![allow(clippy::missing_safety_doc, clippy::too_many_arguments)]
 
 mod calls;
+pub mod cics;
 pub mod communication;
 mod described;
 mod meta;
@@ -166,6 +167,8 @@ pub struct Ctx {
     /// The addresses of pointers, and what ALLOCATE gave.
     storage: pointers::Storage,
     undefined: undefined::Undefined,
+    /// What there is of CICS.
+    cics: cics::Session,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -248,6 +251,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         externals: Vec::new(),
         storage: Default::default(),
         undefined: Default::default(),
+        cics: Default::default(),
     };
     let mut ctx = Box::new(ctx);
     ctx.needs_description();
