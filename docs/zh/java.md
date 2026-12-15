@@ -69,6 +69,7 @@
 - **UNSTRING** 从一个对象 `Cobol.Pieces` 中取得其各片段。在没有短语从另一个短语那里拿走内容的地方， **INSPECT** 使用 `String.replace`、`Cobol.count` 等，否则使用 `Cobol.tally` 和 `Cobol.replacing`。
 - 变得过大的**计数器和指针**用 `Cobol.counted` 结束程序。
 - 在**编译器的规则**有影响的地方，以 `self.ir.rules` 询问它们。使用精确算术（GnuCOBOL）时，商带有其目标所需的小数位，如果除数是 100 这样的字面量则带全部小数位。如果还要由它计算其他内容，它有 38 位小数，如果被除数的小数位多于除数，则更多（`decimals_of`）。在这取决于函数（例如 `NUMVAL`）结果的地方，程序会像对浮点那样去判断。除以零在那里不改变任何东西，成为一个 `if`。如果还有可能结束程序、耗时较长或是 `RANDOM` 的函数，就无法事先测试：此时它是 `Functions.DivisionByZero`，会被捕获（`unless_any_is_zero`）。`MOD` 和 `REM` 中的零在那里结束程序，带 `ON SIZE ERROR` 时也是如此。
+- **有多个目标的长度溢出**设置一个 `boolean sizeError`，最后按它选择 `ON SIZE ERROR`。放不下的目标、或其自身的除法除以零的目标保持原样，其他的照常存储。`ADD` 和 `SUBTRACT CORRESPONDING` 的各对共用这个标志。带 `ROUNDED` 或 `ON SIZE ERROR` 的 `DIVIDE ... REMAINDER` 做两次除法，因为余数是未舍入的商的余数；商长度溢出后，只有 GnuCOBOL 仍存储余数（`divide_by_store`）。对带 `P` 的图像，只检查和存储它的数字；对数字编辑项，检查其图像中小数点前的位数（`checked_value`）。
 - 文件末尾**不完整的定长记录**按 GnuCOBOL 的规则结束程序（`onlyWhole`）：记录区的其余部分会保持原样，为此每个 `READ` 都得检查它。
 - 对 IBM，**READ 留下的未定义字节**在较短记录之后，在解释器结束程序的地方结束程序，按 `cobaltite_ir::undefined` 的规则（`undefined.rs`）。这种文件的记录是一个区域，`Cobol` 保存区域的未定义字节： `READ` 之后的 `Cobol.readTo`，语句所用内容的 `Cobol.used`（在语句开始时检查），条件中的 `Cobol.defined`， `WRITE` 和 `REWRITE` 之前的 `checking`，以及在解释器不跟踪的语句（例如 `ACCEPT`）开始时的 `Cobol.forget`。放入区域的内容不再是未定义的；向这种数据项的一部分 `MOVE` 只放入那一部分。
 - **日期和时间**来自 `Cobol.clock`，以便测试可以设置它。
