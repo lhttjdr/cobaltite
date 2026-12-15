@@ -162,6 +162,8 @@ pub struct SequentialFile {
     rules: FileRules,
     is_optional: bool,
     open: Option<Open>,
+    /// See [`SequentialFile::with_fits`].
+    fits: Option<(usize, usize)>,
 }
 
 impl SequentialFile {
@@ -169,7 +171,7 @@ impl SequentialFile {
     /// [`Organization::Counted`] and starts with a longer one does not fit the
     /// program.
     pub fn new(organization: Organization, largest: usize, rules: FileRules) -> SequentialFile {
-        SequentialFile { organization, largest, smallest: 0, rules, is_optional: false, open: None }
+        SequentialFile { organization, largest, smallest: 0, rules, is_optional: false, open: None, fits: None }
     }
 
     /// For OPTIONAL: one which is not there is opened as if it had no records,
@@ -182,6 +184,13 @@ impl SequentialFile {
     /// a file which is [`Organization::Headed`].
     pub fn with_shortest(self, smallest: usize) -> SequentialFile {
         SequentialFile { smallest, ..self }
+    }
+
+    /// For records with their length in front: READ takes those with a length from
+    /// `.0` to `.1` without telling that it is wrong, as VLR of IBM has it. Without
+    /// this, those which are longer than the area are wrong.
+    pub fn with_fits(self, fits: Option<(usize, usize)>) -> SequentialFile {
+        SequentialFile { fits, ..self }
     }
 
     /// It is open, but not there.
@@ -367,7 +376,11 @@ impl SequentialFile {
             }
             open.last_read = Some(size);
             *length = size;
-            return if n < size { WRONG_LENGTH } else { OK };
+            let is_wrong = match self.fits {
+                Some((from, to)) => size < from || size > to,
+                None => n < size,
+            };
+            return if is_wrong { WRONG_LENGTH } else { OK };
         }
         if self.organization == Organization::Headed {
             let mut header = vec![0; open.headed.header_size()];

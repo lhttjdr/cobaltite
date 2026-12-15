@@ -181,8 +181,8 @@ fn programs_of_a_batch() {
 #[test]
 fn refused_options() {
     let t = program("T", "01 N PIC 9.", "DISPLAY N");
-    refused(IBM, &format!("       CBL LIST,NOZWB,FOO(1)\n{t}"), &[
-        "1:not supported: the option NOZWB, as signs would count when a number is compared with characters",
+    refused(IBM, &format!("       CBL LIST,SSRANGE(ZLEN),FOO(1)\n{t}"), &[
+        "1:not supported: the option SSRANGE(ZLEN), as a reference modification could have the length 0",
         "1:there is no option FOO(1)",
     ]);
     // It is for nothing, but would be if a program was added.
@@ -231,4 +231,81 @@ fn gnucobol() {
         other => panic!("{other:?}"),
     };
     assert_eq!((name("       >>SET ASSIGN\"EXTERNAL\"\n"), name("")), ("N1".into(), "A-B-N1".into()));
+}
+
+/// "ZWB" in the Programming Guide of 6.4, and "Alphanumeric comparisons" in the Language
+/// Reference: with ZWB, the default, a signed zoned integer is compared with characters
+/// without its sign. With NOZWB the sign stays in its digit, as DISPLAY shows it, so that a
+/// number can be tested for spaces. An item with P in its picture loses its sign anyway.
+#[test]
+fn ibm_signs_in_comparisons() {
+    let data = "01 S PIC S9(3) VALUE -12.\n01 P PIC S9(3) VALUE 12.\n01 U PIC 9(3) VALUE 12.\n\
+                01 L PIC S9(3) SIGN LEADING VALUE 12.\n01 Q PIC S9(3)PP VALUE -1200.\n01 BX PIC X(3) VALUE SPACES.\n01 B REDEFINES BX PIC S9(3).";
+    let compare = "IF S = '012' DISPLAY 'A' ELSE DISPLAY 'B' END-IF\nIF S = '01K' DISPLAY 'C' ELSE DISPLAY 'D' END-IF\n\
+                   IF P = '01B' DISPLAY 'E' ELSE DISPLAY 'F' END-IF\nIF U = '012' DISPLAY 'G' END-IF\n\
+                   IF L = '{12' DISPLAY 'H' ELSE DISPLAY 'I' END-IF\nIF Q = '01200' DISPLAY 'J' END-IF";
+    with(IBM, "", data, compare, "A\nD\nF\nG\nI\nJ\n");
+    with(IBM, "       CBL ZWB", data, compare, "A\nD\nF\nG\nI\nJ\n");
+    with(IBM, "       CBL NOZWB", data, compare, "B\nC\nE\nG\nH\nJ\n");
+    with(IBM, "       CBL NOZWB", data, "IF B = SPACES DISPLAY 'SPACES' END-IF\nEVALUATE S WHEN '01K' DISPLAY 'K' END-EVALUATE", "SPACES\nK\n");
+    // With a sign of its own the manual does not tell what is compared.
+    let separate = program("T", "01 T PIC S9(3) SIGN TRAILING SEPARATE VALUE 1.", "IF T = '+001' DISPLAY 'T' END-IF");
+    refused(IBM, &format!("       CBL NOZWB\n{separate}"), &[
+        "8:not supported: comparing T with characters with NOZWB, as its sign is a character of its own, and the manual does not tell what is compared then",
+    ]);
+}
+
+/// A program in fixed format with files, after an option. `@` is a folder of its own,
+/// whose files are given back.
+fn with_files(option: &str, files: &str, descriptions: &str, data: &str, procedure: &str, expected: &str, names: &[&str]) -> Vec<Vec<u8>> {
+    let folder = std::env::temp_dir().join(format!("cobaltite-options-{}-{}", std::process::id(), names.join("-")));
+    std::fs::create_dir_all(&folder).unwrap();
+    let lines = |text: &str| text.split('\n').map(|l| format!("       {l}\n")).collect::<String>();
+    let source = format!(
+        "{option}\n{}",
+        lines(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{files}\nDATA DIVISION.\nFILE SECTION.\n\
+             {descriptions}\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n    {}\n    GOBACK.",
+            procedure.replace('\n', "\n    ")
+        ))
+    )
+    .replace('@', folder.to_str().unwrap());
+    shows(IBM, &source, expected);
+    let found = names.iter().map(|n| std::fs::read(folder.join(n)).unwrap()).collect();
+    std::fs::remove_dir_all(&folder).unwrap();
+    found
+}
+
+/// "ADV" in the Programming Guide of 6.4: with NOADV the first byte of each record of a
+/// file which is written with ADVANCING is for the control character of the printer.
+#[test]
+fn ibm_records_for_the_printer() {
+    let select = "    SELECT P ASSIGN TO\n    '@/p'\n    FILE STATUS S.";
+    let fd = "FD P.\n01 R PIC X(5).";
+    let write = "OPEN OUTPUT P\nWRITE R FROM 'XABCD' AFTER ADVANCING 1 LINE\nWRITE R FROM ' EF'\nWRITE R FROM 'YGH' BEFORE PAGE\nCLOSE P DISPLAY S";
+    let adv = with_files("       CBL ADV", select, fd, "01 S PIC XX.", write, "00\n", &["p"]);
+    assert_eq!(String::from_utf8_lossy(&adv[0]), "\nXABCD\n EF  YGH  \x0C");
+    let noadv = with_files("       CBL NOADV", select, fd, "01 S PIC XX.", write, "00\n", &["p"]);
+    assert_eq!(String::from_utf8_lossy(&noadv[0]), "\nABCD\nEF  GH  \x0C");
+    // Files which are not written with ADVANCING keep all their bytes.
+    let plain = with_files("       CBL NOADV", select, fd, "01 S PIC XX.", "OPEN OUTPUT P WRITE R FROM 'XABCD'\nCLOSE P DISPLAY S", "00\n", &["p"]);
+    assert_eq!(String::from_utf8_lossy(&plain[0]), "XABCD");
+    let linage = "       CBL NOADV\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT P ASSIGN TO 'p'.\n       DATA DIVISION.\n       FILE SECTION.\n       FD P LINAGE 10.\n       01 R PIC X(5).\n       PROCEDURE DIVISION.\n           OPEN OUTPUT P.\n";
+    refused(IBM, linage, &["10:not supported: LINAGE for P with NOADV, as the manual does not tell whether its records have a byte for the printer"]);
+}
+
+/// "VLR" in the Programming Guide of 6.4, with the example of its table: records of 5, 15, 40
+/// and 70 bytes, RECORD VARYING FROM 10 TO 80, and records of the program of 20 and 50.
+#[test]
+fn ibm_lengths_of_records_read() {
+    let select = "    SELECT W ASSIGN TO\n    '@/v'\n    FILE STATUS S.\n    SELECT V ASSIGN TO\n    '@/v'\n    FILE STATUS S.";
+    let fd = "FD W RECORD VARYING FROM 1 TO 80 DEPENDING ON L.\n01 WR PIC X(80).\n\
+              FD V RECORD VARYING IN SIZE FROM 10 TO 80\n    DEPENDING ON L RECORDING MODE V.\n01 R20 PIC X(20).\n01 R50 PIC X(50).";
+    let data = "01 S PIC XX.\n01 L PIC 99.";
+    let procedure = "OPEN OUTPUT W MOVE ALL 'x' TO WR\nMOVE 5 TO L WRITE WR MOVE 15 TO L WRITE WR\nMOVE 40 TO L WRITE WR MOVE 70 TO L WRITE WR CLOSE W\n\
+                     OPEN INPUT V PERFORM 4 TIMES READ V\nDISPLAY S ' ' L END-PERFORM CLOSE V";
+    let standard = "04 05\n04 15\n00 40\n04 70\n";
+    with_files("       CBL LIST", select, fd, data, procedure, standard, &["v"]);
+    with_files("       CBL VLR(S)", select, fd, data, procedure, standard, &["v"]);
+    with_files("       CBL VLR(COMPAT)", select, fd, data, procedure, "04 05\n00 15\n00 40\n00 70\n", &["v"]);
 }

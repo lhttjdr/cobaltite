@@ -48,6 +48,20 @@ pub struct Settings {
     pub completes_qualifiers: bool,
     /// DYNAM of IBM: CALL with a literal loads the program, as CALL with an item does.
     pub is_dynamic: bool,
+    /// ZWB of IBM, its default: a signed zoned integer is compared with characters
+    /// without its sign. With NOZWB its sign stays in the last digit ("ZWB" in the
+    /// Programming Guide of 6.4, "Alphanumeric comparisons" in the Language Reference).
+    pub removes_signs: bool,
+    /// NOADV of IBM: the first byte of each record of a file which is written with
+    /// ADVANCING is the place of the control character for the printer, and not
+    /// printed. With ADV, the default, the compiler adds that byte ("ADV" in the
+    /// Programming Guide of 6.4).
+    pub has_control_byte: bool,
+    /// VLR of IBM: `Some(true)` with VLR(COMPAT), when READ tells a record of another
+    /// length by the RECORD VARYING clause, `Some(false)` with VLR(STANDARD), its default,
+    /// when it does by the records of the program ("VLR" in the Programming Guide of 6.4).
+    /// `None` for others.
+    pub checks_varying: Option<bool>,
 }
 
 /// The compilers whose options are known here.
@@ -80,6 +94,9 @@ enum Effect {
     Initial(bool),
     CompleteQualifiers(bool),
     Dynamic(bool),
+    RemoveSigns(bool),
+    ControlByte(bool),
+    CheckVarying(bool),
     Currency(Option<char>),
     DbcsForN(bool),
 
@@ -128,7 +145,19 @@ impl Settings {
         // For Micro Focus NSYMBOL"DBCS" is the default (HRCDRHCDIR8A in Visual COBOL 8.0).
         let n_is_dbcs = (Family::of(&rules) == Some(Family::MicroFocus)).then_some(true);
         // QUALIFY(COMPAT) is the default of IBM ("QUALIFY" in the Programming Guide of 6.4).
-        Settings { rules, is_initial: false, currency: None, n_is_dbcs, completes_qualifiers: false, is_dynamic: false }
+        // VLR(STANDARD) is its default.
+        let checks_varying = (Family::of(&rules) == Some(Family::Ibm)).then_some(false);
+        Settings {
+            rules,
+            is_initial: false,
+            currency: None,
+            n_is_dbcs,
+            completes_qualifiers: false,
+            is_dynamic: false,
+            removes_signs: true,
+            has_control_byte: false,
+            checks_varying,
+        }
     }
 
     /// CALL with a literal makes the program which it calls a part of this one, and
@@ -180,6 +209,9 @@ impl Settings {
             Effect::Initial(is_initial) => self.is_initial = is_initial,
             Effect::CompleteQualifiers(completes) => self.completes_qualifiers = completes,
             Effect::Dynamic(is_dynamic) => self.is_dynamic = is_dynamic,
+            Effect::RemoveSigns(removes) => self.removes_signs = removes,
+            Effect::ControlByte(has) => self.has_control_byte = has,
+            Effect::CheckVarying(checks) => self.checks_varying = Some(checks),
             Effect::Currency(sign) => self.currency = sign,
             Effect::DbcsForN(is_dbcs) => self.n_is_dbcs = Some(is_dbcs),
 
@@ -399,11 +431,14 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         ("NOCURRENCY" | "NOCURR", None) => Effect::Currency(None),
         ("CURRENCY" | "CURR", Some(sign)) if sign.chars().count() == 1 => Effect::Currency(sign.chars().next()),
         ("DEFINE" | "DEF", _) if !s.arguments.is_empty() => Effect::None,
-        ("VLR", Some("COMPAT" | "C")) => Refused("as the FILE STATUS would be 00 and not 04"),
+        ("VLR", Some("COMPAT" | "C")) => Effect::CheckVarying(true),
+        ("VLR", Some("STANDARD" | "S")) => Effect::CheckVarying(false),
         ("SSRANGE" | "SSR", _) if has("ZLEN") => Refused("as a reference modification could have the length 0"),
         ("NUMCHECK" | "NC", _) if has("ABD") && !has("NOBIN") => Refused("as it also is for binary items"),
-        ("NOADV", None) => Refused("as records for the printer would have a place for a control character"),
-        ("NOZWB", None) => Refused("as signs would count when a number is compared with characters"),
+        ("ADV", None) => Effect::ControlByte(false),
+        ("NOADV", None) => Effect::ControlByte(true),
+        ("ZWB", None) => Effect::RemoveSigns(true),
+        ("NOZWB", None) => Effect::RemoveSigns(false),
         ("CICS", _) => only(s, &[
             "CICS", "COBOL2", "COBOL3", "DEBUG", "EDF", "FLAG", "LINECOUNT", "LINKAGE", "NUM", "OPT", "OPTIONS", "SEQ", "SOURCE", "SP", "SPACE",
             "SPIE", "VBREF", "XREF",
@@ -411,8 +446,8 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         ("SQL", _) => only(s, &["ATTACH", "FLAG", "LINECOUNT", "MARGINS", "ONEPASS", "SOURCE", "TWOPASS", "VERSION", "XREF"]),
         ("SQLIMS", _) => only(s, &[]),
         ("EXIT" | "EX" | "ADATA", _) => Refused("which cannot be in the source"),
-        ("OUTDD" | "OUT", Some("SYSOUT")) | ("VLR", Some("STANDARD" | "S")) | ("WORD" | "WD", Some("CICS")) | ("XMLPARSE" | "XP", Some("XMLSS" | "X")) => Effect::None,
-        ("ADV" | "ZWB" | "NOADATA" | "NOCICS" | "NODEF" | "NODEFINE" | "NOEX" | "NOEXIT" | "NOSQL" | "NOSQLIMS" | "NOSSR" | "NOSSRANGE" | "NOWD" | "NOWORD", None)
+        ("OUTDD" | "OUT", Some("SYSOUT")) | ("WORD" | "WD", Some("CICS")) | ("XMLPARSE" | "XP", Some("XMLSS" | "X")) => Effect::None,
+        ("NOADATA" | "NOCICS" | "NODEF" | "NODEFINE" | "NOEX" | "NOEXIT" | "NOSQL" | "NOSQLIMS" | "NOSSR" | "NOSSRANGE" | "NOWD" | "NOWORD", None)
         | ("SSRANGE" | "SSR", _) => Effect::None,
         (name, _) if without_no(name, IBM_WITHOUT_EFFECT) => Effect::None,
         (
@@ -610,7 +645,13 @@ mod tests {
         assert_eq!(Rules::of(Dialect::Ibm).run.program_names, Some(ProgramNames::IbmCompat));
         assert_eq!([names("PGMN(LU)"), names("PGMNAME(MIXED)")], [Some(ProgramNames::IbmLongUpper), Some(ProgramNames::IbmLongMixed)]);
         cbl("CICS SQL CICS('COBOL3,SP') SQL('VERSION(AUTO) NOXREF') NUMCHECK(ZON) SSRANGE NOSSR XREF(FULL) BLOCK0 NOWORD DEFINE(A=1)");
-        for wrong in ["NOZWB", "VLR(C)", "EXIT(INEXIT(A))", "SSRANGE(ZLEN,MSG)", "TRUNC", "TRUNC(X)", "WORD(ABCD)", "SQL('DEC(31)')", "NOADV"] {
+        let plain = cbl("LIST");
+        assert!(plain.removes_signs && !plain.has_control_byte && plain.checks_varying == Some(false));
+        let changed = cbl("NOZWB NOADV VLR(C)");
+        assert!(!changed.removes_signs && changed.has_control_byte && changed.checks_varying == Some(true));
+        let back = cbl("NOZWB ZWB NOADV ADV VLR(COMPAT) VLR(S)");
+        assert!(back.removes_signs && !back.has_control_byte && back.checks_varying == Some(false));
+        for wrong in ["EXIT(INEXIT(A))", "SSRANGE(ZLEN,MSG)", "TRUNC", "TRUNC(X)", "WORD(ABCD)", "SQL('DEC(31)')"] {
             let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }

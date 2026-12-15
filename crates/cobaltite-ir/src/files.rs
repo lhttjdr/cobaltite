@@ -55,6 +55,21 @@ fn has_duplicates(key: &Tree) -> bool {
 }
 
 /// How many characters the RECORD clause says that records have.
+/// The numbers of `RECORD VARYING IN SIZE FROM a TO b`, either of which can be left out.
+fn varying_bounds(clause: &Tree) -> (Option<usize>, Option<usize>) {
+    let text = upper(clause);
+    let before = text.split(" DEPENDING ").next().unwrap_or_default();
+    let (mut from, mut to, mut after_to) = (None, None, false);
+    for word in before.split_whitespace() {
+        match word.parse::<usize>() {
+            Ok(n) if after_to => to = Some(n),
+            Ok(n) => from = Some(n),
+            Err(_) => after_to = word == "TO",
+        }
+    }
+    (from, to)
+}
+
 fn record_lengths(clause: &Tree) -> Vec<usize> {
     let text = upper(clause);
     let before = text.split(" DEPENDING ").next().unwrap_or_default();
@@ -214,6 +229,7 @@ impl Lowerer<'_> {
         // Each has its own length if the records say so, or a clause does.
         let (mut varies, mut says_fixed, mut length) = (smallest != largest, false, None);
         let (mut says_varying, mut is_varying, mut fixed_by_clause) = (false, false, false);
+        let mut bounds = (None, None);
         for c in nodes(description) {
             match c.name().unwrap_or_default() {
                 "fileName" | "globalClause" | "blockContainsClause" | "labelRecords" | "dataRecords" => {}
@@ -235,6 +251,9 @@ impl Lowerer<'_> {
                 },
                 "recordClause" => {
                     let says_varying = upper(&c).contains("VARYING");
+                    if says_varying {
+                        bounds = varying_bounds(&c);
+                    }
                     let numbers = record_lengths(&c);
                     let adapts = self.rules.takes_longest_record();
                     let fits = match numbers[..] {
@@ -336,6 +355,19 @@ impl Lowerer<'_> {
             organization = Organization::Print;
         }
         let has_reports = description.has_child("reportClause");
+        let has_control_byte = self.program.settings.has_control_byte;
+        if has_control_byte && (linage.is_some() || has_reports) {
+            let what = if has_reports { "REPORT" } else { "LINAGE" };
+            return error(description, format!("not supported: {what} for {name} with NOADV, as the manual does not tell whether its records have a byte for the printer"));
+        }
+        // By VLR READ tells a record of another length than those of the program, or than
+        // those of RECORD VARYING ("VLR" in the Programming Guide of 6.4).
+        let is_sequential = keyed.is_none() && matches!(organization, Organization::Varying | Organization::Counted | Organization::Headed);
+        let fits = match self.program.settings.checks_varying.filter(|_| is_sequential) {
+            Some(true) => Some((bounds.0.unwrap_or(shortest), bounds.1.unwrap_or(largest))),
+            Some(false) => Some((shortest, largest)),
+            None => None,
+        };
         if has_reports {
             if keyed.is_some() || linage.is_some() || external.is_some() {
                 return error(description, format!("not supported: REPORT for {name}, as it is not a plain sequential file"));
@@ -356,7 +388,7 @@ impl Lowerer<'_> {
         let shares_record = self.shares_record(id);
         let name = name.clone();
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, declaratives })
+        Ok(File { name, written, outer: None, external, is_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, fits, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {

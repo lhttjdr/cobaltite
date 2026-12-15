@@ -19,10 +19,12 @@
            WRITE R.
            CLOSE F.
            OPEN INPUT F.
+      * The status of a record shorter than R can be 04, as with
+      * VLR(STANDARD) of IBM, and the record is read all the same.
            IF S = '00'
                MOVE 'WXYZ' TO R
                READ F AT END MOVE '10' TO S.
-           IF S NOT = '00'
+           IF S NOT = '00' AND S NOT = '04'
                DISPLAY 'NOT MEASURED, THE FILE STATUS IS ' S
            ELSE IF R = 'ABYZ'
                DISPLAY 'RULE run.files.rest-of-area kept'

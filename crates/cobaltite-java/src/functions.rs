@@ -50,6 +50,7 @@ impl Translator<'_> {
             (TextFunction::Maximum, _) => return self.no("FUNCTION MAX of characters"),
             (TextFunction::Minimum, _) => return self.no("FUNCTION MIN of characters"),
             (TextFunction::ShownNumber | TextFunction::ShownArgument | TextFunction::ShownAbsolute, _) => return self.shown_number(call),
+            (TextFunction::AsStored, _) => return self.no("comparing a signed number with characters with NOZWB"),
             (_, [Given::One(argument)]) => argument,
             _ => unreachable!("all others have one argument"),
         };
@@ -79,7 +80,8 @@ impl Translator<'_> {
             | TextFunction::Minimum
             | TextFunction::ShownNumber
             | TextFunction::ShownArgument
-            | TextFunction::ShownAbsolute => unreachable!("is done already"),
+            | TextFunction::ShownAbsolute
+            | TextFunction::AsStored => unreachable!("is done already"),
             TextFunction::UpperCase => (of("upperCase", &text.code), of("upperCase", &text.full), text.varies),
             TextFunction::LowerCase => (of("lowerCase", &text.code), of("lowerCase", &text.full), text.varies),
             TextFunction::Reverse => {

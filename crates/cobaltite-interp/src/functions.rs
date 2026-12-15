@@ -140,6 +140,11 @@ impl Machine<'_> {
         if matches!(call.function, ShownNumber | ShownArgument | ShownAbsolute) {
             return self.shown_number(call);
         }
+        if call.function == TextFunction::AsStored {
+            let [Given::One(Operand::Item(p))] = call.arguments.as_slice() else { unreachable!("is for an item") };
+            let bytes = &self.memory[self.range(p)?];
+            return Ok(display_as(cobaltite_runtime::Style::AsStored, &p.kind, bytes)?);
+        }
         let mut all = self.texts(&call.arguments, |a| self.characters(a, 1))?;
         if matches!(call.function, TextFunction::Maximum | TextFunction::Minimum) {
             let order = if call.function == TextFunction::Maximum { Ordering::Greater } else { Ordering::Less };
@@ -204,7 +209,7 @@ impl Machine<'_> {
             }
             // It is the only one which is left.
             TextFunction::Maximum | TextFunction::Minimum => {}
-            ShownNumber | ShownArgument | ShownAbsolute => unreachable!("is done already"),
+            ShownNumber | ShownArgument | ShownAbsolute | TextFunction::AsStored => unreachable!("is done already"),
             TextFunction::UpperCase => text.make_ascii_uppercase(),
             TextFunction::LowerCase => text.make_ascii_lowercase(),
             TextFunction::Reverse => text.reverse(),

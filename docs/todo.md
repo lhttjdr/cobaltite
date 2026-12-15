@@ -239,8 +239,8 @@ size of files: it can write to its temporary file without end.
 
 These [options in the source](compatibility.md#options-in-the-source) change what a program does and are refused:
 
-- IBM: `NOZWB`, `NOADV`, `VLR(COMPAT)`, `SSRANGE(ZLEN)`, `NUMCHECK` with `ABD` for binary items, and floating point with
-  `ARITH(EXTEND)`.
+- IBM: `SSRANGE(ZLEN)`, `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, for the
+  reasons in [compatibility.md](compatibility.md#options-in-the-source). `VLR` is not applied to indexed and relative files.
 - Micro Focus: `DIALECT` with another value than `MF`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and others which are
   not in its lists in `options.rs`.
 - GnuCOBOL: `COMP1"BINARY"`, `CALLFH`, and what changes the reserved words.
