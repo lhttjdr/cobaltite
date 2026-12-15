@@ -65,6 +65,12 @@ writes LLVM IR as text. What the generated code does itself:
   COUNT IN I`. Statements whose operands are found as they go on (`STRING`, `UNSTRING`,
   `INSPECT` and intrinsic functions) are thus several calls: one to start, one for each
   operand right after the code found it, and one to end.
+- **Independent segments.** Where the rules renew them, a way from one segment into an
+  independent one goes through a block which resets what `ALTER` did there, as the
+  interpreter's `renew_segment` does; going back from a `PERFORM` does not.
+- **Declaratives.** After a statement on a file, `cbl_declared` tells which declarative the
+  status asks for, as `connection::done` decides; it is performed like a paragraph, and the
+  return from it is to the statement after the one which failed.
 - **The end.** `main` calls `cbl_start`, then the first program, and `cbl_stop` with its
   RETURN-CODE.
 
@@ -122,8 +128,23 @@ too).
 | `cbl_call_begin`, `cbl_call_number`, `cbl_call_text`, `cbl_call_currency`, `cbl_call_integer`, `cbl_call_seconds` | The arguments of an intrinsic function, in the order of `cobaltite_ir::NumberCall::steps` and the like. |
 | `cbl_every_begin`, `cbl_every_table`, `cbl_every_texts`, `cbl_every_numbers` | The arguments which the subscript `ALL` stands for. |
 | `cbl_number_function`, `cbl_n_from`, `cbl_text_function`, `cbl_as_stored`, `cbl_result_part`, `cbl_display_result` | Intrinsic functions, and what is done with what they give. |
-| `cbl_open`, `cbl_close`, `cbl_read`, `cbl_write` | Sequential files. The program gives the name, the FILE STATUS and the record area with each, in `Areas`. |
+| `cbl_open`, `cbl_page`, `cbl_open_page`, `cbl_close` | Opening and closing files. `cbl_open` gives true when the file has a LINAGE clause, whose values the program then evaluates and gives `cbl_page`, before `cbl_open_page` ends the `OPEN`. |
+| `cbl_read`, `cbl_write_begin`, `cbl_write`, `cbl_rewrite`, `cbl_delete`, `cbl_start_key`, `cbl_unlock` | The statements on records, of sequential, line sequential, relative and indexed files. `cbl_write_begin` takes the advancing, and with LINAGE `cbl_page` follows it, as the interpreter evaluates them before the record. |
+| `cbl_sort_begin`, `cbl_sort_using`, `cbl_sort_records`, `cbl_sort_giving`, `cbl_sort_end`, `cbl_release`, `cbl_return_record`, `cbl_stop_sort`, `cbl_sort_table` | `SORT` and `MERGE`, with `cobaltite_runtime::sorting`, which the interpreter uses too. The keys are in the metadata; SORT-RETURN is given as an item, with a null pointer if the program does not have it. `cbl_stop_sort` gives the block after the `SORT` if the program put 16 in SORT-RETURN, and leaves what was performed for it. |
+| `cbl_declared`, `cbl_perform_declarative`, `cbl_performing` | Declaratives: which one the last statement asks for, and the `PERFORM` of it, which is the return to the statement after the one which failed. |
 | `cbl_performs`, `cbl_performs_end`, `cbl_perform`, `cbl_return` | The stack of `PERFORM` of a call of a program. |
+
+The statements on files take `Areas`, a structure of what the file needs of the program's memory:
+the name in `ASSIGN` when it is an item, the FILE STATUS, the record area, and four items as
+pointer, length, index of the `Kind` and position of the name (the RELATIVE KEY, the item of
+`RECORD VARYING DEPENDING ON`, the item which receives the length read, and LINAGE-COUNTER),
+with a null pointer for those which the file does not have. The last field is the index of
+the declaratives for the statement in the metadata: the declarative of each mode of `OPEN`,
+which `connection::done` chooses from. What the runtime does with a file is in
+`cobaltite_runtime::connection`, which the interpreter uses too: `Connection` is the file of
+a connector with its mode and lock, `Opened` the sequential, keyed or sort file, `Shape`
+what opening needs to know, which `cobaltite_ir::shape` makes, and `done` what a status
+does: go on, perform a declarative, or end the run.
 
 The signatures are in `DECLARATIONS` of `crates/cobaltite-llvm/src/emit.rs` and in
 `crates/cobaltite-native/src/lib.rs`. The ABI is that of this version of cobaltite only: there

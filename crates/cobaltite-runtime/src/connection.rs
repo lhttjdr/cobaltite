@@ -1,0 +1,353 @@
+//! What a program does with a file around the operations of [`SequentialFile`] and
+//! [`KeyedFile`]: the mode it was opened in, CLOSE WITH LOCK, which declarative is needed,
+//! what WRITE and REWRITE write. The interpreter and the runtime of compiled programs both
+//! use it, so that they do the same.
+
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+use crate::files::{self, Advance, Ending, FileRules, OpenMode, Organization, Page, SequentialFile, Status, NO_TAPE, OK};
+use crate::keyed::{Access, Direction, Key, KeyedFile, Start};
+
+/// What CLOSE does. There are no tapes, so none of it is more than this.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Closing {
+    Simple,
+    /// WITH LOCK: it cannot be opened again.
+    Lock,
+    /// WITH NO REWIND: only the FILE STATUS tells that it is not a tape.
+    NoRewind,
+    /// REEL and UNIT: the same, and the file stays open.
+    Reel,
+}
+
+/// How READ finds a record.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reading {
+    Next,
+    Previous,
+    /// By this one of the keys, or by the number.
+    Key(usize),
+}
+
+/// What a file is, as far as opening it is concerned.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Shape {
+    pub organization: Organization,
+    /// The length of the longest record.
+    pub largest: usize,
+    pub smallest: usize,
+    /// VLR of IBM: the lengths of records which are read without 04.
+    pub fits: Option<(usize, usize)>,
+    pub is_optional: bool,
+    pub rules: FileRules,
+    pub keyed: Option<KeyedShape>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct KeyedShape {
+    pub access: Access,
+    pub keys: Vec<Key>,
+    /// Of the RELATIVE KEY, if it is a number.
+    pub digits: Option<u32>,
+}
+
+/// A file, or for the interpreter the work file of a SORT, which is `S`.
+pub enum Opened<S> {
+    Sequential(SequentialFile),
+    Keyed(KeyedFile),
+    Sort(S),
+}
+
+impl<S> Opened<S> {
+    pub fn new(shape: &Shape) -> Opened<S> {
+        match &shape.keyed {
+            Some(k) => {
+                let file = KeyedFile::new(shape.organization, k.access, k.keys.clone(), shape.largest, shape.rules).optional(shape.is_optional);
+                Opened::Keyed(match k.digits {
+                    Some(digits) => file.with_digits(digits),
+                    None => file,
+                })
+            }
+            None => Opened::Sequential(
+                SequentialFile::new(shape.organization, shape.largest, shape.rules)
+                    .with_shortest(shape.smallest)
+                    .with_fits(shape.fits)
+                    .optional(shape.is_optional),
+            ),
+        }
+    }
+
+    pub fn open(&mut self, path: &Path, mode: OpenMode) -> Status {
+        match self {
+            Opened::Sequential(f) => f.open(path, mode),
+            Opened::Keyed(f) => f.open(path, mode),
+            Opened::Sort(_) => unreachable!("is not opened"),
+        }
+    }
+
+    pub fn is_open(&self) -> bool {
+        match self {
+            Opened::Sequential(f) => f.is_open(),
+            Opened::Keyed(f) => f.is_open(),
+            Opened::Sort(_) => false,
+        }
+    }
+
+    /// It is open, but not there, as it is OPTIONAL.
+    pub fn is_missing(&self) -> bool {
+        match self {
+            Opened::Sequential(f) => f.is_missing(),
+            Opened::Keyed(f) => f.is_missing(),
+            Opened::Sort(_) => false,
+        }
+    }
+
+    pub fn close(&mut self) -> Status {
+        match self {
+            Opened::Sequential(f) => f.close(),
+            Opened::Keyed(f) => f.close(),
+            Opened::Sort(_) => unreachable!("is not opened"),
+        }
+    }
+
+    /// The next record, its length, and its number in a relative file.
+    pub fn read_next(&mut self, record: &mut [u8]) -> (Status, usize, Option<u64>) {
+        match self {
+            Opened::Sequential(f) => {
+                let (status, length) = f.read(record);
+                (status, length, None)
+            }
+            Opened::Keyed(f) => f.read_next(record),
+            Opened::Sort(_) => unreachable!("is not read"),
+        }
+    }
+
+    /// READ, with the number in the RELATIVE KEY for one by the key.
+    pub fn read(&mut self, record: &mut [u8], by: Reading, number: Option<u64>) -> (Status, usize, Option<u64>) {
+        match by {
+            Reading::Next => self.read_next(record),
+            Reading::Previous => self.keyed().read_on(record, Direction::Previous),
+            Reading::Key(key) => self.keyed().read_key(record, key, number),
+        }
+    }
+
+    fn keyed(&mut self) -> &mut KeyedFile {
+        match self {
+            Opened::Keyed(f) => f,
+            _ => unreachable!("has keys"),
+        }
+    }
+
+    /// The line of the page after OPEN, for LINAGE-COUNTER, and the status.
+    pub fn start_page(&mut self, page: Page) -> (Status, usize) {
+        let Opened::Sequential(f) = self else { unreachable!("has LINAGE") };
+        (f.start_page(page), f.line())
+    }
+
+    /// REWRITE of `bytes`, see [`record_bytes`]; `None` if their length is not valid.
+    pub fn rewrite(&mut self, bytes: Option<&[u8]>, area: &[u8], number: Option<u64>) -> Status {
+        match (bytes, self) {
+            (None, _) => *b"44",
+            (Some(bytes), Opened::Sequential(f)) => f.rewrite(bytes),
+            (Some(bytes), Opened::Keyed(f)) => f.rewrite(area, bytes.len(), number),
+            (Some(_), Opened::Sort(_)) => unreachable!("is not rewritten"),
+        }
+    }
+
+    pub fn delete(&mut self, area: &[u8], number: Option<u64>) -> Status {
+        self.keyed().delete(area, number)
+    }
+
+    pub fn start(&mut self, area: &[u8], key: usize, length: usize, relation: Start, number: Option<u64>) -> Status {
+        self.keyed().start(area, key, length, relation, number)
+    }
+}
+
+/// What WRITE did.
+pub struct Wrote {
+    pub status: Status,
+    /// For the phrases it is the same as another end.
+    pub at_end_of_page: bool,
+    /// For LINAGE-COUNTER, if the file has LINAGE.
+    pub line: Option<usize>,
+    /// For the RELATIVE KEY of a file with sequential access.
+    pub number: Option<u64>,
+}
+
+impl<S> Opened<S> {
+    /// WRITE of `bytes`, see [`record_bytes`]. `has_control_byte` is NOADV of IBM, for a file
+    /// which is written with ADVANCING; `page` is what LINAGE has now; `number` is the RELATIVE
+    /// KEY, and `area` the record area, of a keyed file.
+    pub fn write(
+        &mut self,
+        bytes: Option<&[u8]>,
+        has_control_byte: bool,
+        advance: Option<(Advance, bool)>,
+        page: Option<Page>,
+        area: &[u8],
+        number: Option<u64>,
+    ) -> Wrote {
+        let wrote = |status| Wrote { status, at_end_of_page: false, line: None, number: None };
+        let Some(bytes) = bytes else { return wrote(*b"44") };
+        match self {
+            // That byte is for the printer.
+            Opened::Sequential(f) if has_control_byte => wrote(f.write(bytes.get(1..).unwrap_or_default(), advance)),
+            Opened::Sequential(f) => match page {
+                Some(next) => {
+                    let written = f.write_on_page(bytes, advance, next);
+                    Wrote { status: written.status, at_end_of_page: written.at_end_of_page, line: Some(f.line()), number: None }
+                }
+                None => wrote(f.write(bytes, advance)),
+            },
+            Opened::Keyed(f) => {
+                let is_sequential = f.access() == Access::Sequential;
+                let (status, number) = f.write(area, bytes.len(), number);
+                Wrote { status, at_end_of_page: false, line: None, number: number.filter(|_| is_sequential) }
+            }
+            Opened::Sort(_) => unreachable!("is not for SORT"),
+        }
+    }
+}
+
+/// A file of a program, with how it was opened.
+pub struct Connection<S> {
+    pub opened: Opened<S>,
+    /// How it is or should be opened, see `RunRules::closed_files_have_modes`.
+    pub mode: Option<OpenMode>,
+    /// CLOSE WITH LOCK was executed for it.
+    pub is_locked: bool,
+}
+
+impl<S> Connection<S> {
+    pub fn new(opened: Opened<S>) -> Connection<S> {
+        Connection { opened, mode: None, is_locked: false }
+    }
+
+    /// OPEN, before LINAGE is looked at and the status is told.
+    pub fn open(&mut self, path: &Path, mode: OpenMode) -> Status {
+        // It stays open as it was if it is already.
+        if !self.opened.is_open() {
+            self.mode = Some(mode);
+        }
+        if self.is_locked { *b"38" } else { self.opened.open(path, mode) }
+    }
+
+    /// After the status of OPEN or CLOSE was told.
+    pub fn forget_mode(&mut self, closed_files_have_modes: bool) {
+        if !self.opened.is_open() && !closed_files_have_modes {
+            self.mode = None;
+        }
+    }
+
+    /// CLOSE: the status to tell, and what it was in the end. `forgives_locked` is for the
+    /// statuses of GnuCOBOL.
+    pub fn close(&mut self, how: Closing, forgives_locked: bool) -> (Status, Closing) {
+        let how = match how {
+            // GnuCOBOL does not look for a tape then.
+            Closing::Reel | Closing::NoRewind if forgives_locked && self.opened.is_missing() => Closing::Simple,
+            _ => how,
+        };
+        let closed = match how {
+            Closing::Reel if self.opened.is_open() => OK,
+            // With GnuCOBOL one which is locked can be closed again, and is not
+            // locked any more if that is without LOCK.
+            _ if self.is_locked && forgives_locked => OK,
+            _ => self.opened.close(),
+        };
+        if closed == OK && how != Closing::Reel {
+            self.is_locked = how == Closing::Lock;
+        }
+        let is_tape_only = closed == OK && matches!(how, Closing::NoRewind | Closing::Reel);
+        (if is_tape_only { NO_TAPE } else { closed }, how)
+    }
+
+    /// After the status of CLOSE was told.
+    pub fn closed(&mut self, how: Closing, closed_files_have_modes: bool) {
+        if how != Closing::Reel && !closed_files_have_modes {
+            self.mode = None;
+        }
+    }
+}
+
+/// How an operation with a file ended, as the program sees it.
+pub struct Done {
+    pub ending: Ending,
+    /// It failed, and not with the end of the file or an invalid key that the statement
+    /// has a phrase for.
+    pub is_open: bool,
+    /// The declarative which is performed then, of those of the file.
+    pub declared: Option<usize>,
+}
+
+/// What a status means for a program, whose file has declaratives for these modes, and which
+/// was opened in `mode`. `Err` with what Micro Focus is not known to do then.
+pub fn done(status: Status, handled: bool, declaratives: impl IntoIterator<Item = Option<OpenMode>>, mode: Option<OpenMode>) -> Result<Done, &'static str> {
+    if let Some(case) = files::not_known(status) {
+        return Err(case);
+    }
+    let ending = files::ending(status);
+    let is_open = ending != Ending::Succeeded && !(handled && ending == Ending::Failed);
+    let declared = declaratives.into_iter().position(|d| d.is_none() || d == mode).filter(|_| is_open);
+    Ok(Done { ending, is_open, declared })
+}
+
+/// What WRITE and REWRITE write of `record`, the place which they name, in a file whose record
+/// area is `area`. `length` is the value of the item which gives the length of records, if the
+/// file has one, `None` inside if that is not a length at all. `None` if the length is not valid.
+pub fn record_bytes(record: &[u8], area: &[u8], shape: &Shape, length: Option<Option<usize>>, cuts_lengths: bool, rewrites: bool) -> Option<Vec<u8>> {
+    let Some(length) = length else {
+        let is_text = matches!(shape.organization, Organization::Lines | Organization::Print);
+        return match record.len() < shape.smallest && !is_text {
+            // They belong to the file as they are, whatever is there.
+            true if shape.smallest == shape.largest => Some(area.to_vec()),
+            true => None,
+            false => Some(record.to_vec()),
+        };
+    };
+    let length = match cuts_lengths {
+        // GnuCOBOL cuts a length which is too large only for WRITE. In a sequential
+        // file it replaces no other records than those of the size described.
+        true if rewrites => {
+            let is_possible = |n: &usize| *n == record.len() || shape.keyed.is_some() && *n <= shape.largest;
+            length.filter(is_possible).map(|n| n.min(record.len()))
+        }
+        true => length.map(|n| n.min(record.len())),
+        false => length,
+    };
+    let length = length.filter(|n| (shape.smallest..=shape.largest).contains(n));
+    length.map(|n| area[..n].to_vec())
+}
+
+/// The values which LINAGE has now: each as an integer, if it is one.
+pub fn page(lines: Option<i128>, footing: Option<Option<i128>>, top: Option<i128>, bottom: Option<i128>) -> Page {
+    let mut is_negative = false;
+    let mut number = |n: Option<i128>| {
+        let n = n.and_then(|n| usize::try_from(n).ok());
+        is_negative |= n.is_none();
+        n.unwrap_or(0)
+    };
+    let lines = number(lines);
+    let footing = footing.map(&mut number);
+    let page = Page { lines, footing, top: number(top), bottom: number(bottom) };
+    // A page without lines is not valid either.
+    if is_negative { Page { lines: 0, ..page } } else { page }
+}
+
+/// The number in a RELATIVE KEY. Those which are not valid are for no record, as 0.
+pub fn record_number(n: i128) -> u64 {
+    u64::try_from(n).unwrap_or(0)
+}
+
+/// Why the program ends when LINAGE has numbers which are not valid, without the statuses of
+/// GnuCOBOL.
+pub fn wrong_page_text(name: &str) -> String {
+    format!("the numbers of lines for the LINAGE of {name} are not valid")
+}
+
+/// What READ by a key, which found the end of a file which is not there, means: with GnuCOBOL
+/// that is not INVALID KEY.
+pub fn is_end_of_missing(status: Status, by: Reading) -> bool {
+    status == files::AT_END && matches!(by, Reading::Key(_))
+}

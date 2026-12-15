@@ -1,0 +1,35 @@
+       CBL NOADV,VLR(COMPAT)
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. IBMFILES.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT P ASSIGN TO "PRINTED" FILE STATUS IS ST.
+           SELECT V ASSIGN TO "VARIED" FILE STATUS IS ST.
+       DATA DIVISION.
+       FILE SECTION.
+       FD P.
+       01 LINE-OUT PIC X(6).
+       FD V RECORD IS VARYING IN SIZE FROM 2 TO 8 CHARACTERS.
+       01 SHORT-ONE PIC X(4).
+       01 LONG-ONE PIC X(8).
+       WORKING-STORAGE SECTION.
+       01 ST PIC XX.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT P.
+           MOVE "1ABCDE" TO LINE-OUT.
+           WRITE LINE-OUT AFTER ADVANCING 2 LINES.
+           CLOSE P.
+           OPEN OUTPUT V.
+           MOVE "ABCD" TO SHORT-ONE.
+           WRITE SHORT-ONE.
+           MOVE "ABCDEFGH" TO LONG-ONE.
+           WRITE LONG-ONE.
+           CLOSE V.
+           OPEN INPUT V.
+           READ V.
+           DISPLAY "READ " ST.
+           READ V.
+           DISPLAY "READ " ST.
+           CLOSE V.
+           STOP RUN.
