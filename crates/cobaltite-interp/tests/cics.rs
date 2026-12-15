@@ -374,6 +374,47 @@ fn other_tasks() {
     check("[cics]", "CICS{ENQ RESOURCE(A)}. CICS{DEQ RESOURCE(A)}. CICS{ENQ RESOURCE(A) LENGTH(256) RESP(R)}. DISPLAY R.", "+00000022\n");
 }
 
+/// Those of `cics.transactions` come after the task which started them: the one which
+/// is due first, and of those at the same time the one started first.
+#[test]
+fn started_tasks() {
+    let main = program("P", DATA, "",
+        "MOVE 'x' TO REC. CICS{START TRANSID('CU09') FROM(REC) LENGTH(1) INTERVAL(130) TERMID('T1')}.
+         CICS{START TRANSID('CU10') AFTER SECONDS(5)}. CICS{START TRANSID('CU10') INTERVAL(0) PROTECT}. CICS{SYNCPOINT ROLLBACK}.
+         CICS{PUT CONTAINER('D') CHANNEL('S') FROM('d')}. CICS{START TRANSID('CU11') CHANNEL('S')}.
+         CICS{PUT CONTAINER('D') CHANNEL('S') FROM('changed')}. CICS{START TRANSID('NONE')}. DISPLAY 'first'. CICS{RETURN}.");
+    let q = program("Q", DATA, "",
+        "MOVE SPACES TO REC. MOVE 5 TO L. CICS{RETRIEVE INTO(REC) LENGTH(L)}. CICS{ASSIGN STARTCODE(K)}. DISPLAY REC L K EIBTRMID EIBTIME.
+         MOVE SPACES TO REC. CICS{RECEIVE INTO(REC)}. DISPLAY REC. CICS{RETURN}.");
+    let r = program("RR", DATA, "",
+        "CICS{RETRIEVE INTO(REC) RESP(R)}. CICS{ASSIGN STARTCODE(K)}. DISPLAY R K EIBTRNID EIBTIME. CICS{SEND TEXT FROM('no') RESP(R)}.");
+    let s = program("S", "01 V PIC X(4) VALUE SPACES. 01 T PIC X(16).", "",
+        "CICS{GET CONTAINER('D') INTO(V)}. CICS{ASSIGN CHANNEL(T)}. DISPLAY V '|' T '|' EIBTRNID. CICS{RETURN}.");
+    let all = format!("{main}END PROGRAM P.\n{q}END PROGRAM Q.\n{r}END PROGRAM RR.\n{s}END PROGRAM S.\n");
+    let toml = "now = 2024-12-31T08:30:05+01:00\n[cics]\n[[cics.input]]\naid = 'ENTER'\ntext = 'hi'\n\
+        [cics.transactions]\nCU09 = 'Q'\ncu10 = 'rr'\nCU11 = 'S'";
+    let (out, result, d) = outcome(toml, &all);
+    assert_eq!(out, "EXEC CICS START TRANSID('CU09') FROM('x') INTERVAL(130) TERMID('T1')\nEXEC CICS START TRANSID('CU10') AFTER SECONDS(5)\n\
+        EXEC CICS START TRANSID('CU10') INTERVAL(0) PROTECT\nEXEC CICS SYNCPOINT ROLLBACK\nEXEC CICS START TRANSID('CU11') CHANNEL('S')\n    D = 'd'\n\
+        EXEC CICS START TRANSID('NONE')\nfirst\nd   |S               |CU11\n+00000029S CU10+0083010\n");
+    let error = result.unwrap_err();
+    assert!(error.contains("in a task which START started without TERMID"), "{error}");
+    assert!(matches!(&d.unused()[..], [one] if one.starts_with("the input in line")), "{:?}", d.unused());
+    let r = program("RR", DATA, "", "CICS{RETRIEVE INTO(REC) RESP(R)}. CICS{ASSIGN STARTCODE(K)}. DISPLAY R K EIBTRNID EIBTIME. CICS{RETURN}.");
+    let all = format!("{main}END PROGRAM P.\n{q}END PROGRAM Q.\n{r}END PROGRAM RR.\n{s}END PROGRAM S.\n");
+    let d = check_all(toml, &all, "EXEC CICS START TRANSID('CU09') FROM('x') INTERVAL(130) TERMID('T1')\nEXEC CICS START TRANSID('CU10') AFTER SECONDS(5)\n\
+        EXEC CICS START TRANSID('CU10') INTERVAL(0) PROTECT\nEXEC CICS SYNCPOINT ROLLBACK\nEXEC CICS START TRANSID('CU11') CHANNEL('S')\n    D = 'd'\n\
+        EXEC CICS START TRANSID('NONE')\nfirst\nd   |S               |CU11\n+00000029S CU10+0083010\nx    +0001SDT1  +0083135\nhi   \n");
+    assert_eq!(d.unused(), Vec::<String>::new());
+    // Without `now` a time of day is not known.
+    let late = program("P", DATA, "", "CICS{START TRANSID('CU09') TIME(090000)}.");
+    let error = outcome("[cics]\n[cics.transactions]\nCU09 = 'Q'", &format!("{late}END PROGRAM P.\n{q}END PROGRAM Q.\n")).1.unwrap_err();
+    assert!(error.contains("needs `now` for the time of"), "{error}");
+    let early = program("P", DATA, "", "CICS{START TRANSID('CU09') AT HOURS(8)}.");
+    let error = outcome(toml, &format!("{early}END PROGRAM P.\n{q}END PROGRAM Q.\n")).1.unwrap_err();
+    assert!(error.contains("as the time is before now"), "{error}");
+}
+
 #[test]
 fn time() {
     let data = format!("{DATA} 01 ABS PIC S9(15) COMP-3. 01 D10 PIC X(10). 01 D8 PIC X(8). 01 F PIC S9(8) COMP.");

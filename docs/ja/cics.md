@@ -2,7 +2,7 @@
 
 > これは英語の `docs/cics.md` の翻訳です。正となるのは英語版です。コミット `50744e7` から翻訳しました。英語版：[cics.md](../cics.md)
 
-`EXEC CICS` を持つプログラムは、CICS なしで、一つのタスクとして実行されます。CICS がプログラムに与えるものは [入力の記述](input.md)のテーブル `cics` に書き、タスクから出ていくものは標準出力に書き出します。記述にないものは、それを名指しするエラーになり、推測で補うことは決してありません。
+`EXEC CICS` を持つプログラムは、CICS なしで、一つのタスクとして実行されます。それが `START` で開始するタスクも、一つずつ順に実行されます。CICS がプログラムに与えるものは [入力の記述](input.md)のテーブル `cics` に書き、タスクから出ていくものは標準出力に書き出します。記述にないものは、それを名指しするエラーになり、推測で補うことは決してありません。
 
 ```
 cobaltite run --input inquiry.toml INQUIRY.cbl PRICES.cbl
@@ -44,7 +44,8 @@ aid = "PF3"
 | `ts` | 一時記憶域キュー：`name` と `items`。存在するのはこれですべてです。一つもなければ `ts = []` |
 | `td` | 一時データキュー：`name` と `records` |
 | `input` | 各 `RECEIVE` が受け取るもの。ファイル中の順です：`aid`、`cursor`、そして `text` か、マップのフィールドに対する `values`（`values = { NAMEI = "BOB" }` など）のどちらか。特定のマップだけのものなら `map` も |
-| `retrieve` | 各 `RETRIEVE` が受け取るもの：`data`、`rtransid`、`rtermid`、`queue`。何もなければ `[]` |
+| `retrieve` | 最初のタスクの各 `RETRIEVE` が受け取るもの：`data`、`rtransid`、`rtermid`、`queue`。何もなければ `[]` |
+| `transactions` | `START` が開始する各トランザクションのプログラム。たとえば `CU09 = "INQ2"`。`cobaltite.toml` の `[cics.transactions]` と `--transaction` のものも加わりますが、記述にあるトランザクションはそちらが優先されます |
 | `assign` | `ASSIGN` が返すもの。そのオプションごとに書きます：`APPLID = "PROD"` |
 | `conditions` | 条件で終わるコマンド。後述を参照してください |
 
@@ -82,7 +83,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイル、および `RRN` で相対レコードのファイルに対して。入力順ファイル、`RBA`、`XRBA`、`SET`、`TOKEN` は除きます |
 | `TS` と `TD` に対する `READQ`、`WRITEQ`、`DELETEQ` | ✔ |
 | `SEND` と `RECEIVE`。`TEXT`、`MAP`、`CONTROL` も | ✔ マップが画面上でどう見えるかは分かりません。マップの `ACCUM` は除きます |
-| `START`、`RETRIEVE` | ✔ `START CHANNEL` も。開始されたタスクは実行されません |
+| `START`、`RETRIEVE` | ✔ `START CHANNEL` も。`transactions` にそのプログラムがあり、それがソースの中にあれば、タスクはこのタスクの後に実行されます |
 | `ASKTIME`、`FORMATTIME`、`DELAY` | ✔ `DATESTRING` と `DAYCOUNT` は除きます |
 | `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
 | `GETMAIN`、`FREEMAIN` | ✔ |
@@ -99,6 +100,18 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 - プログラムが処理する条件は、`CBLPSHPOP(ON)` の場合と同じく、それが呼び出すプログラムには及びません。含まれるプログラムが、それを囲むプログラムだけが処理する条件を持つ場合は拒否します。
 - 処理されない条件は、そのアベンドでタスクを終了させます。たとえば `NOTFND` では `AEIM` です。これと `ABEND` は、そのプログラムの、またはそれを `LINK` で開始させたプログラムの `HANDLE ABEND LABEL` に行きます。COBOL 自体のエラー（数値でない数値など）は、CICS なしの場合と同じくプログラムを終了させ、そこには行きません。
 - `DELAY` は待ちません：記述された時刻が進みます。
+- `START` が開始するタスクは、`transactions` がそのトランザクションのプログラムを示し、そのプログラムがソースの中にあれば、
+  現在のタスクが終わった後に実行されます。そうでなければ、`RETURN TRANSID` と同じく書き出されるだけです。
+  一度に実行されるタスクは一つです。次のタスクは、`INTERVAL`、`AFTER`、`TIME`、`AT` で最も早く期限が来るもので、
+  同時に期限が来るものの中では最初に開始されたものです。そのようなタスクをいつどの順で実行するかは API リファレンスが
+  CICS に任せており、この順序は Cobaltite 独自の選択です。記述された時刻は、そのタスクの期限まで進みます。
+  現在時刻より前の `TIME` と `AT` は、その場合いつタスクが開始されるかを API リファレンスが明確に示していないため拒否されます。
+- 各タスクは自分の EIB を持ち、`EIBTRNID` と `EIBTRMID` は `START` のものです。`EIBTASKN`、`EIBAID`、`EIBCPOSN` は
+  わかりません。その `RETRIEVE` は `START` が渡したものを一度受け取り、その後は `ENDDATA` です。`ASSIGN STARTCODE` は
+  `S`、`FROM` があれば `SD` です。タスクは `START` 時点のチャネルのコピーを受け取り、その場合 `RETRIEVE` と
+  `ASSIGN STARTCODE` は拒否されます。`TERMID` があればその `RECEIVE` は次の `input` を受け取り、なければ `SEND` と
+  `RECEIVE` は拒否されます。`SYNCPOINT ROLLBACK` は、それより前に `START PROTECT` が開始したものを取り消します。
+  タスクの終了は同期点です。処理されないアベンドは実行全体を終わらせ、まだ残っていたタスクも実行されません。
 - プログラムが使えるのは、開始時に渡された現在のチャネル、自分のリンク・レベルが作ったチャネル、`DFHTRANSACTION` です。
   リンク・レベルが作ったチャネルはその終了とともになくなります。`LINK` はチャネルそのものを渡すので、呼び出したプログラムは
   その変更を見ます。`RETURN TRANSID` と `START` はコマンドの下にそのコンテナを書きます。コード・ページは一つなので

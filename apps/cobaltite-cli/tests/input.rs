@@ -202,3 +202,34 @@ PROGRAM Q
     let (code, _, messages) = run(&[]);
     assert_eq!((code, messages.as_str()), (2, "sql needs at least one --input, see docs/input.md.\n"));
 }
+
+/// The program of a transaction which START starts comes after the task, by
+/// `--transaction` or by the description.
+#[test]
+fn started_tasks() {
+    let p = Place::new("started");
+    p.write("p.cob", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    EXEC CICS START TRANSID('CU09') END-EXEC.\n    DISPLAY 'first'.\n    EXEC CICS RETURN END-EXEC.\n");
+    p.write("q.cob", "IDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\nPROCEDURE DIVISION.\n    DISPLAY 'second'.\n    EXEC CICS RETURN END-EXEC.\n");
+    p.write("in.toml", "format = 1\n[cics]\n");
+    let started = "EXEC CICS START TRANSID('CU09')\nfirst\nsecond\n";
+    let (code, out, messages) = p.run(&["run", "--format", "FREE", "--input", "in.toml", "--transaction", "cu09=q", "p.cob", "q.cob"]);
+    assert_eq!((code, out.as_str()), (0, started), "{messages}");
+    let (code, out, messages) = p.run(&["run", "--format", "FREE", "--input", "in.toml", "p.cob", "q.cob"]);
+    assert_eq!((code, out.as_str()), (0, "EXEC CICS START TRANSID('CU09')\nfirst\n"), "{messages}");
+    // That of the description comes first.
+    p.write("in.toml", "format = 1\n[cics.transactions]\nCU09 = 'Q'\n");
+    let (code, out, messages) = p.run(&["run", "--format", "FREE", "--input", "in.toml", "--transaction", "CU09=P", "p.cob", "q.cob"]);
+    assert_eq!((code, out.as_str()), (0, started), "{messages}");
+}
+
+/// The same with `[cics.transactions]` of `cobaltite.toml`.
+#[test]
+fn started_tasks_of_a_project() {
+    let p = Place::new("started-project");
+    p.write("p.cob", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    EXEC CICS START TRANSID('CU09') END-EXEC.\n    DISPLAY 'first'.\n    EXEC CICS RETURN END-EXEC.\n");
+    p.write("q.cob", "IDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\nPROCEDURE DIVISION.\n    DISPLAY 'second'.\n    EXEC CICS RETURN END-EXEC.\n");
+    p.write("cobaltite.toml", "[source]\nformat = \"free\"\n\n[cics.transactions]\nCU09 = \"Q\"\n");
+    p.write("in.toml", "format = 1\n[cics]\n");
+    let (code, out, messages) = p.run(&["run", "--project", ".", "--input", "in.toml", "p.cob", "q.cob"]);
+    assert_eq!((code, out.as_str()), (0, "EXEC CICS START TRANSID('CU09')\nfirst\nsecond\n"), "{messages}");
+}

@@ -28,6 +28,8 @@ pub struct Cics {
     pub conditions: Vec<Forced>,
     /// DATFORM: YYMMDD, DDMMYY or MMDDYY.
     pub date_format: Option<&'static str>,
+    /// The programs of transactions, by their names, in upper case.
+    pub transactions: BTreeMap<String, String>,
 }
 
 /// Its name, with what EIBAID has for it.
@@ -120,6 +122,14 @@ pub(super) fn cics(all: &dyn TableLike, source: &str) -> Read<Cics> {
                 }
             }
             "conditions" => out.conditions = tables(key, item)?.into_iter().map(|t| forced(line(&t), t)).collect::<Read<_>>()?,
+            "transactions" => {
+                for (id, program) in table(key, item)?.iter() {
+                    if id.is_empty() || id.len() > 4 {
+                        return Err((format!("the name of the transaction {id} must have 1 to 4 characters"), program.span()));
+                    }
+                    out.transactions.insert(id.to_uppercase(), name(id, program, 8)?.to_uppercase());
+                }
+            }
             "date-format" => {
                 let all = ["YYMMDD", "DDMMYY", "MMDDYY"].map(|f| (f, f));
                 out.date_format = Some(choice(key, item, &all, "")?);

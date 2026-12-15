@@ -532,7 +532,7 @@ cobc 的某些选项是规则，由 `--rules` 和项目的 `rules` 给出：
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ 用于 Db2 的 `SQLDA`，不含 `INPUT` 和标签 |
 | 带描述符的 `OPEN`、`FETCH`、`EXECUTE` | ◐ 用于带指针的 Db2 `SQLDA`，`SQLTYPE` 为 448、452、456、480、484、492、496、500 和 504；`FETCH` 的行集和带 `FOR n ROWS` 的 `EXECUTE` 可用主变量数组。编译后的程序拒绝 IBM 的 480（十六进制） |
 | 存储过程的结果集 | ✘ |
-| `EXEC CICS` | ◐ 只在使用 `--input` 时；[常用命令](cics.md#命令) |
+| `EXEC CICS` | ◐ 只在使用 `--input` 时；[常用命令](cics.md#命令)。`START` 启动的任务一个接一个地执行；API 参考把顺序留给了 CICS，因此该顺序是 Cobaltite 自己的选择 |
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ 只在使用 `--input` 时，其中有 PCB、数据库和消息；[常用调用和命令](dli.md#调用和命令) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ 对 IBM 和 GnuCOBOL，参见 [XML 和 JSON](#xml-和-json) |
 | `JSON PARSE`、`XML PARSE` | ◐ 对 IBM；cobc 3.2 没有它们 |

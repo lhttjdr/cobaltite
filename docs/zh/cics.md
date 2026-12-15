@@ -2,7 +2,7 @@
 
 本文是英文版 [`docs/cics.md`](../cics.md) 的翻译，以英文版为准；译自提交 `50744e7`。
 
-带 `EXEC CICS` 的程序作为一个任务执行，不需要 CICS。CICS 会给它的内容写在[其输入的描述](input.md)中的表 `cics` 里，从任务中输出的内容写到标准输出。描述中没有的内容是一个指出其名字的错误，决不会猜测。
+带 `EXEC CICS` 的程序作为一个任务执行，不需要 CICS；它用 `START` 启动的任务也一个接一个地执行。CICS 会给它的内容写在[其输入的描述](input.md)中的表 `cics` 里，从任务中输出的内容写到标准输出。描述中没有的内容是一个指出其名字的错误，决不会猜测。
 
 ```
 cobaltite run --input inquiry.toml INQUIRY.cbl PRICES.cbl
@@ -44,7 +44,8 @@ aid = "PF3"
 | `ts` | 临时存储队列：`name` 和 `items`。这就是存在的全部队列；没有时写 `ts = []` |
 | `td` | 暂时数据队列：`name` 和 `records` |
 | `input` | 每个 `RECEIVE` 得到的内容，按文件中的顺序：`aid`、`cursor`，以及 `text` 或用于映像字段的 `values`，例如 `values = { NAMEI = "BOB" }`，如果只用于某一个映像则带 `map` |
-| `retrieve` | 每个 `RETRIEVE` 得到的内容：`data`、`rtransid`、`rtermid`、`queue`。没有时为 `[]` |
+| `retrieve` | 第一个任务的每个 `RETRIEVE` 得到的内容：`data`、`rtransid`、`rtermid`、`queue`。没有时为 `[]` |
+| `transactions` | `START` 启动的每个事务的程序，例如 `CU09 = "INQ2"`。`cobaltite.toml` 中 `[cics.transactions]` 和 `--transaction` 给出的也会加入，但描述中已有的事务以描述为准 |
 | `assign` | `ASSIGN` 按其选项给出的内容：`APPLID = "PROD"` |
 | `conditions` | 以某个条件结束的命令，见下文 |
 
@@ -82,7 +83,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ 用于按键排序的文件，以及使用 `RRN` 的相对记录文件；不支持按输入顺序的文件、`RBA`、`XRBA`、`SET` 或 `TOKEN` |
 | 用于 `TS` 和 `TD` 的 `READQ`、`WRITEQ`、`DELETEQ` | ✔ |
 | `SEND` 和 `RECEIVE`，也包括 `TEXT`、`MAP` 和 `CONTROL` | ✔ 映像在屏幕上的样子是未知的；映像不支持 `ACCUM` |
-| `START`、`RETRIEVE` | ✔ 也支持 `START CHANNEL`；被启动的任务不执行 |
+| `START`、`RETRIEVE` | ✔ 也支持 `START CHANNEL`；如果 `transactions` 中有其程序且该程序在源程序之中，该任务在当前任务之后执行 |
 | `ASKTIME`、`FORMATTIME`、`DELAY` | ✔ 不支持 `DATESTRING` 和 `DAYCOUNT` |
 | `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
 | `GETMAIN`、`FREEMAIN` | ✔ |
@@ -99,6 +100,15 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 - 程序所处理的条件不适用于它所调用的程序，与 `CBLPSHPOP(ON)` 相同。如果被包含的程序有一个只由其外层程序处理的条件，则被拒绝（报错）。
 - 未被处理的条件以其异常终止码结束任务，例如 `NOTFND` 对应 `AEIM`。这种情况和 `ABEND` 都转到该程序的 `HANDLE ABEND LABEL`，或用 `LINK` 启动它的那些程序的 `HANDLE ABEND LABEL`。COBOL 本身的错误，例如不是数字的数字项，与没有 CICS 时一样结束程序，不会转到那里。
 - `DELAY` 不等待：所描述的时间继续流逝。
+- 如果 `transactions` 指明了事务的程序，且该程序在源程序之中，`START` 启动的任务在当前任务结束后执行；否则与
+  `RETURN TRANSID` 一样只是写出。同一时刻只有一个任务。下一个任务是按 `INTERVAL`、`AFTER`、`TIME` 或 `AT` 最早到期的那个，
+  同时到期的则是最先启动的那个。API 参考把这类任务何时、按什么顺序执行留给了 CICS：这个顺序是 Cobaltite 自己的选择。
+  所描述的时间会推进到该任务到期之时。早于当前时间的 `TIME` 和 `AT` 会被拒绝，因为 API 参考没有清楚说明此时任务何时启动。
+- 每个任务有自己的 EIB，其 `EIBTRNID` 和 `EIBTRMID` 来自 `START`；`EIBTASKN`、`EIBAID` 和 `EIBCPOSN` 未知。它的
+  `RETRIEVE` 得到一次 `START` 给出的内容，之后是 `ENDDATA`；`ASSIGN STARTCODE` 给出 `S`，有 `FROM` 时给出 `SD`。
+  它得到 `START` 时通道的一份副本，此时 `RETRIEVE` 和 `ASSIGN STARTCODE` 会被拒绝。有 `TERMID` 时它的 `RECEIVE` 得到下一个
+  `input`；没有时 `SEND` 和 `RECEIVE` 会被拒绝。`SYNCPOINT ROLLBACK` 会取消在它之前由 `START PROTECT` 启动的任务。
+  任务的结束是一个同步点。未被处理的异常终止会结束整个运行，尚未执行的任务也随之不再执行。
 - 程序可以使用启动它时传入的当前通道、它自己的链接层建立的通道，以及 `DFHTRANSACTION`。链接层建立的通道在该层结束后
   即不复存在。`LINK` 传递的是通道本身，因此调用它的程序能看到其中的改动；`RETURN TRANSID` 和 `START` 在命令下方写出其容器。
   由于只有一个代码页，数据从不转换。带 `BYTEOFFSET` 且剩余数据多于可容纳空间的 `GET CONTAINER` 会被拒绝，因为 API

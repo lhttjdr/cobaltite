@@ -1,6 +1,7 @@
 # Executing programs with EXEC CICS
 
-A program with `EXEC CICS` is executed as one task, without a CICS. What CICS would give it is in a
+A program with `EXEC CICS` is executed as a task, without a CICS, and so are the tasks which it starts with `START`, one
+after the other. What CICS would give it is in a
 [description of its input](input.md), in the table `cics`, and what goes out of the task is written to the standard
 output. What the description does not have is an error which names it, never a guess.
 
@@ -46,7 +47,8 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `ts` | the temporary storage queues: `name` and `items`. These are all which there are; `ts = []` if there are none |
 | `td` | the transient data queues: `name` and `records` |
 | `input` | what each `RECEIVE` gets, in the order of the file: `aid`, `cursor`, and either `text` or `values` for the fields of a map, such as `values = { NAMEI = "BOB" }`, with `map` if it is only for this one |
-| `retrieve` | what each `RETRIEVE` gets: `data`, `rtransid`, `rtermid`, `queue`. `[]` if there is nothing |
+| `retrieve` | what each `RETRIEVE` of the first task gets: `data`, `rtransid`, `rtermid`, `queue`. `[]` if there is nothing |
+| `transactions` | the program of each transaction which `START` starts, such as `CU09 = "INQ2"`. Those of `[cics.transactions]` in `cobaltite.toml` and of `--transaction` are added, unless the description has the transaction |
 | `assign` | what `ASSIGN` gives, by its options: `APPLID = "PROD"` |
 | `conditions` | commands which end with a condition, see below |
 
@@ -87,7 +89,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, and with `RRN` for relative records; not entry-sequenced files, `RBA`, `XRBA`, `SET` or `TOKEN` |
 | `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ |
 | `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ what a map looks like on the screen is not known; not `ACCUM` for maps |
-| `START`, `RETRIEVE` | ✔ also `START CHANNEL`; the task which is started is not executed |
+| `START`, `RETRIEVE` | ✔ also `START CHANNEL`; the task is executed after this one if `transactions` has its program and it is among the sources |
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
 | `GETMAIN`, `FREEMAIN` | ✔ |
@@ -109,6 +111,19 @@ refuses `EXEC CICS`.
   `HANDLE ABEND LABEL` of the program, or of those which started it with `LINK`. Errors of COBOL itself, such as a number which
   is not one, end the program as without CICS and do not go there.
 - `DELAY` does not wait: the described time goes on.
+- A task which `START` starts is executed when the current one has ended, if `transactions` says which program the
+  transaction has and that program is among the sources. Otherwise it is only written, as `RETURN TRANSID` always is.
+  There is one task at a time. The next one is the one which is due first by `INTERVAL`, `AFTER`, `TIME` or `AT`, and
+  of those which are due at the same time, the one which was started first. The API reference leaves it to CICS when
+  and in which order such tasks are executed: this order is Cobaltite's own. The described time goes on to when the
+  task is due. `TIME` and `AT` before the time of now are refused, as the API reference does not say clearly when the
+  task starts then.
+- Each task has its own EIB, with `EIBTRNID` and `EIBTRMID` of `START`; its `EIBTASKN`, `EIBAID` and `EIBCPOSN` are
+  not known. Its `RETRIEVE` gets what `START` gave once, and then `ENDDATA`; `ASSIGN STARTCODE` gives `S`, or `SD` after
+  `FROM`. It gets a copy of the channel as it was at `START`, and then `RETRIEVE` and `ASSIGN STARTCODE` are refused.
+  With `TERMID` its `RECEIVE` gets the next `input`; without it `SEND` and `RECEIVE` are refused. `SYNCPOINT ROLLBACK`
+  drops what `START PROTECT` started before it. The end of a task is a sync point. An abend which is not handled ends
+  the run, and with it the tasks which were still to come.
 - A program can use its current channel, which it was started with, the channels which its link level made, and
   `DFHTRANSACTION`. Those of a link level are gone after it. `LINK` passes the channel itself, so that the program
   which called it sees what was changed in it; `RETURN TRANSID` and `START` write its containers below the command.
