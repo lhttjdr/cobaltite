@@ -41,15 +41,13 @@ Open:
    paragraphs and sections if they start a statement elsewhere, such as `ERASE`. Not
    in dialects whose reserved words we do not know either. And `DEFAULT` is not
    understood in `INITIALIZE DEFAULT OF G`.
-   For GnuCOBOL, 22 words which cobc 3.2 does not reserve but has in `DISPLAY` and `ACCEPT`
-   are names in other places of these statements than with cobc, both ways: `AUTO`,
-   `BACKGROUND-COLOR`, `BELL`, `BLINK`, `CONVERSION`, `ERASE`, `FOREGROUND-COLOR`, `FULL`,
-   `HIGHLIGHT`, `LOWER`, `LOWLIGHT`, `POS`, `PROTECTED`, `REQUIRED`, `REVERSE-VIDEO`, `SCROLL`,
-   `SECURE`, `TAB`, `TIME-OUT`, `TITLE`, `UNDERLINE` and `UPPER`. cobc refuses `DISPLAY BELL`
-   but not `DISPLAY 'X' BELL 'Y'`, which is refused here, and `DISPLAY TITLE`, which is
-   accepted here. And `EXEC`, `EXECUTE` and `END-EXEC` are names everywhere for cobc, which
-   has no `EXEC` itself, but are kept as keywords for `EXEC SQL` of precompilers.
-   `tests/gnucobol_words.rs` of `cobaltite-parser` has how the places were measured.
+   For GnuCOBOL, of the 22 words which cobc 3.2 does not reserve but has in `DISPLAY` and
+   `ACCEPT`, only `AUTO` still differs: cobc also refuses it as an argument of `CALL`, which
+   is not followed here. That these words are names where cobc takes them for names was
+   only measured in 23 statements (`tests/gnucobol_words.rs` of `cobaltite-parser`); not,
+   for instance, after `AT` in `ACCEPT`. And `EXEC`, `EXECUTE` and `END-EXEC` are names
+   everywhere for cobc, which has no `EXEC` itself, but are kept as keywords for `EXEC SQL`
+   of precompilers.
 4. Not checked for the standards: `OCCURS` at level 01, and debugging lines, which
    2014 may have removed.
 5. Versions which are newer than those we know: Enterprise COBOL 6.5 (2025) and Visual COBOL 12.0
