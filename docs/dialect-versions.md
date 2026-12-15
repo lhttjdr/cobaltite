@@ -11,6 +11,10 @@ what is supported in [compatibility.md](compatibility.md). When each version cam
 - `crates/cobaltite-grammars/kg/Cobol.kg`: marks before a part of a rule, such as
   `%only(MF GC)`, `%except(ISO<2002)`, `%only(IBM>=6.1)`. A version after a
   comparison has to be one of the list in `dialects.rs`.
+  `OSVS`, `DOSVS` and `VSC2<3` are Micro Focus with that directive, which reserves the
+  words of IBM's old compilers; such syntax is only there with it, also in `%except(MF OSVS)`.
+- `crates/cobaltite-grammars/words/MF-OSVS.txt`, `MF-DOSVS.txt`, `MF-VSC2.txt`: what these
+  directives reserve, from the table of Visual COBOL 8.0 (`WORD 1 2` for the levels of VSC2).
 - `crates/cobaltite-grammars/words/*.txt`: reserved words. `WORD 6.1` is reserved since
   that version, `WORD 12 21` from 12 to before 21, `WORD` in all. ISO has a file for each standard.
 - `crates/cobaltite-parser/tests/dialects.rs`: tests, such as `versions_of_compilers`.

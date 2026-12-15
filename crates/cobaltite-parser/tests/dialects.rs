@@ -663,3 +663,82 @@ fn types_of_micro_focus() {
     assert_eq!(condition(""), [""; 0]);
     assert_ne!(condition("NOT "), [""; 0]);
 }
+
+/// Syntax which needs words that only the directives OSVS, DOSVS and VSC2 reserve: Micro
+/// Focus has it only with them (HRLHLHNOTN; the words are in HRLHLHARES01U005).
+#[test]
+fn micro_focus_has_these_with_the_words_of_ibm() {
+    let with = |set: &str, statements: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO 'X'.\n\
+             DATA DIVISION. FILE SECTION. FD F. 01 R PIC X.\nWORKING-STORAGE SECTION. 01 A PIC X(8).\n\
+             PROCEDURE DIVISION.\nMAIN.\n{statements}\n"
+        );
+        objections(&source, "MF")
+    };
+    let cases = [
+        ("IF A = 'X' DISPLAY A OTHERWISE DISPLAY 'N'.", "OTHERWISE"),
+        ("CLOSE F WITH DISP.", "DISP"),
+        ("EXAMINE A TALLYING ALL 'X'.", "EXAMINE"),
+        ("TRANSFORM A FROM 'X' TO 'Y'.", "TRANSFORM"),
+        ("DISPLAY A. NOTE THAT THIS, 1 + 2, IS NOT CODE.", "NOTE"),
+        ("NOTE ALL OF THIS IS A COMMENT. DISPLAY A.", "NOTE"),
+        ("SERVICE RELOAD A.", "SERVICE"),
+        ("WRITE R AFTER POSITIONING 1.", "POSITIONING"),
+    ];
+    for (statements, word) in cases {
+        assert_eq!(with("", statements), [word], "{statements}");
+        assert_eq!(with("$SET OSVS\n", statements), [""; 0], "{statements}");
+    }
+    // DOSVS does not reserve DISP, VSC2"3" not EXAMINE; VSC2 alone is VSC2"4".
+    assert_eq!(with("$SET DOSVS\n", "CLOSE F WITH DISP."), ["DISP"]);
+    assert_eq!(with("$SET DOSVS\n", "EXAMINE A TALLYING ALL 'X'."), [""; 0]);
+    assert_eq!(with("$SET VSC2\"2\"\n", "EXAMINE A TALLYING ALL 'X'."), [""; 0]);
+    assert_eq!(with("$SET VSC2\"3\"\n", "EXAMINE A TALLYING ALL 'X'."), ["EXAMINE"]);
+    assert_eq!(with("$SET VSC2\n", "SERVICE RELOAD A."), [""; 0]);
+    // PASSWORD (HRLHLHPDF209) is reserved by VSC2"3" too.
+    let password = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+                    INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO 'X' PASSWORD IS A.\n\
+                    DATA DIVISION. FILE SECTION. FD F. 01 R PIC X.\nWORKING-STORAGE SECTION. 01 A PIC X(8).\n";
+    assert_eq!(objections(password, "MF"), ["PASSWORD"]);
+    assert_eq!(objections(&format!("$SET VSC2\"3\"\n{password}"), "MF"), [""; 0]);
+    // OSVS sets NODOSVS, DIALECT"OSVS" sets OSVS and DIALECT"MF" NOOSVS.
+    assert_eq!(with("$SET DOSVS OSVS\n", "CLOSE F WITH DISP."), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"OSVS\"\n", "CLOSE F WITH DISP."), [""; 0]);
+    assert_eq!(with("$SET OSVS DIALECT\"MF\"\n", "CLOSE F WITH DISP."), ["DISP"]);
+    // Others which have none of these do not get them.
+    assert_eq!(who("01 A PIC X(8).", "EXAMINE A TALLYING ALL 'X'."), ["IBM", "ILE", "MF", "ACU", "RM", "TANDEM", "ISO"]);
+    // Without these directives, the words are names.
+    for word in ["NOTE", "OTHERWISE", "EXAMINE", "TRANSFORM", "DISP", "REMARKS"] {
+        assert!(is_always_a_name(word, "MF"), "{word}");
+    }
+}
+
+fn count(tree: &Rc<Tree>, name: &str) -> usize {
+    usize::from(tree.name() == Some(name)) + tree.children().iter().map(|c| count(c, name)).sum::<usize>()
+}
+
+/// NOTE of OS/VS COBOL (HRLHLHPDFA05): as the first sentence of a paragraph, all of it is a
+/// comment, up to what is in area A; elsewhere up to the period.
+#[test]
+fn notes_of_os_vs_cobol() {
+    let source = "      $SET OSVS\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
+                  \x20      PROCEDURE DIVISION.\n       FIRST-ONE.\n\
+                  \x20          NOTE THIS PARAGRAPH IS A COMMENT. IT CAN HAVE\n\
+                  \x20          ANYTHING, EVEN MOVE WITHOUT TO. OR IF.\n\
+                  \x20      SECOND-ONE.\n\
+                  \x20          DISPLAY 'X'. NOTE UP TO THE PERIOD. DISPLAY 'Y'.\n\
+                  \x20          STOP RUN.\n";
+    let strict = Dialect::from_name("MF");
+    let config = ParserConfig { format: SourceFormat::FIXED, strict, ..Default::default() };
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+    assert!(r.valid, "{:?}", r.errors);
+    assert_eq!(r.warnings.len(), 0, "{:?}", r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>());
+    let tree = r.tree.unwrap();
+    assert_eq!(count(&tree, "paragraph"), 2);
+    assert_eq!(count(&tree, "notedParagraph"), 1);
+    assert_eq!(count(&tree, "noteStatement"), 1);
+    assert_eq!(count(&tree, "displayStatement"), 2);
+    assert_eq!(count(&tree, "moveStatement"), 0);
+}

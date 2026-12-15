@@ -10,6 +10,13 @@
 //!
 //! Syntax without a mark is syntax which all dialects have, or of which we do
 //! not know who lacks it.
+//!
+//! `OSVS`, `DOSVS` and `VSC2` in a mark are Micro Focus with that directive set, and
+//! `VSC2<3` with `VSC2"1"` or `VSC2"2"`. They say that it has the syntax, in `%except`
+//! too: `%except(IBM MF OSVS)` is all but IBM and Micro Focus, which has it with OSVS.
+//! The words which such syntax needs are only reserved with these directives, and
+//! syntax which needs a word is only there where it is reserved: the notation of the
+//! Language Reference of Visual COBOL 8.0 (HRLHLHNOTN) says so.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
@@ -34,14 +41,81 @@ pub struct Dialect {
     pub version: Option<&'static str>,
     /// Words which are reserved otherwise than by the dialect, see [`Dialect::with_words`].
     pub words: Option<&'static BTreeMap<String, Word>>,
+    /// The directives of Micro Focus which reserve the words of IBM's compilers.
+    pub ibm_words: IbmWords,
+}
+
+/// The directives OSVS, DOSVS and VSC2 of Micro Focus, which reserve the words of OS/VS
+/// COBOL, DOS/VS COBOL and VS COBOL II. All are off by default (HRCDRHCDIR4Y, 8N, 76).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct IbmWords {
+    pub osvs: bool,
+    pub dosvs: bool,
+    /// The level, 1 to 4.
+    pub vsc2: Option<u8>,
+}
+
+impl IbmWords {
+    const NONE: IbmWords = IbmWords { osvs: false, dosvs: false, vsc2: None };
+
+    /// What `$SET` with this text after `SET` does. OSVS sets NODOSVS and DOSVS
+    /// sets NOOSVS, as `DIALECT"OSVS"` and `DIALECT"DOSVS"` show; VSC2 without a level is
+    /// `VSC2"4"`. DIALECT sets them as its pages list (HRCDRHCDIRB7, BA, BB, BC).
+    fn set(mut self, text: &str) -> IbmWords {
+        let parts = set_parts(text);
+        for (i, part) in parts.iter().enumerate() {
+            let SetPart::Name(name) = part else { continue };
+            let text = match parts.get(i + 1) {
+                Some(SetPart::Text(t)) => Some(t.as_str()),
+                // A parameter in parentheses, which is not read.
+                Some(SetPart::Other) => continue,
+                _ => None,
+            };
+            match (name.as_str(), text) {
+                ("OSVS", _) => (self.osvs, self.dosvs) = (true, false),
+                ("NOOSVS", _) => self.osvs = false,
+                ("DOSVS", _) => (self.osvs, self.dosvs) = (false, true),
+                ("NODOSVS", _) => self.dosvs = false,
+                ("VSC2", None) => self.vsc2 = Some(4),
+                ("VSC2", Some(level)) => self.vsc2 = level.parse().ok().filter(|l| (1..=4).contains(l)).or(self.vsc2),
+                ("NOVSC2", _) => self.vsc2 = None,
+                ("DIALECT", Some(dialect)) => {
+                    self = match dialect {
+                        "MF" => IbmWords::NONE,
+                        "OSVS" => IbmWords { osvs: true, ..IbmWords::NONE },
+                        "DOSVS" => IbmWords { dosvs: true, ..IbmWords::NONE },
+                        "VSC21" | "VSC22" | "VSC23" | "VSC24" => {
+                            IbmWords { vsc2: dialect[4..].parse().ok(), ..IbmWords::NONE }
+                        }
+                        _ => self,
+                    }
+                }
+                _ => {}
+            }
+        }
+        self
+    }
+
+    fn reserves(&self, word: &str) -> bool {
+        let listed = |words: &str| words.lines().any(|l| l.trim_end().eq_ignore_ascii_case(word));
+        (self.osvs && listed(include_str!("../words/MF-OSVS.txt")))
+            || (self.dosvs && listed(include_str!("../words/MF-DOSVS.txt")))
+            || self.vsc2.is_some_and(|level| {
+                include_str!("../words/MF-VSC2.txt").lines().any(|line| {
+                    let mut parts = line.split_whitespace();
+                    parts.next().is_some_and(|w| w.eq_ignore_ascii_case(word))
+                        && parts.any(|l| l.parse() == Ok(level))
+                })
+            })
+    }
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None }
+    Dialect { name, title, versions: &[], version: None, words: None, ibm_words: IbmWords::NONE }
 }
 
 const fn versioned(name: &'static str, title: &'static str, versions: &'static [&'static str]) -> Dialect {
-    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None }
+    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, ibm_words: IbmWords::NONE }
 }
 
 pub const DIALECTS: &[Dialect] = &[
@@ -125,7 +199,20 @@ impl Dialect {
     }
 
     pub fn allows(&self, mark: &DialectMark) -> bool {
-        mark.dialects.iter().filter_map(|d| Term::new(d)).any(|t| t.covers(self)) != mark.except
+        let terms: Vec<Term> = mark.dialects.iter().filter_map(|d| Term::new(d)).collect();
+        let named = terms.iter().any(|t| t.directive.is_none() && t.covers(self));
+        let by_directive = terms.iter().any(|t| t.directive.is_some() && t.covers(self));
+        (named != mark.except) || by_directive
+    }
+
+    /// Whether the dialect has the syntax, or would have it with some directive which
+    /// reserves the words of IBM's compilers.
+    pub fn may_allow(&self, mark: &DialectMark) -> bool {
+        let with = |ibm_words| Dialect { ibm_words, ..*self };
+        let all = [IbmWords { osvs: true, ..IbmWords::NONE }, IbmWords { dosvs: true, ..IbmWords::NONE }]
+            .into_iter()
+            .chain((1..=4).map(|l| IbmWords { vsc2: Some(l), ..IbmWords::NONE }));
+        self.allows(mark) || (self.name == "MF" && all.into_iter().any(|w| with(w).allows(mark)))
     }
 
     /// The uses of syntax this dialect does not have. Those within another
@@ -179,7 +266,13 @@ impl Dialect {
 
     /// With what `$SET` and `>>SET` in these directives do to the reserved words, see
     /// [`Dialect::set_words`].
+    /// For Micro Focus, with what `$SET` does with the directives which reserve the words of
+    /// IBM's compilers, see [`IbmWords`].
     pub fn with_directives(self, directives: impl IntoIterator<Item = Rc<Tree>>) -> Dialect {
+        if self.name == "MF" {
+            let ibm_words = directives.into_iter().filter_map(|d| set_text(&d)).fold(self.ibm_words, |w, t| w.set(&t));
+            return Dialect { ibm_words, ..self };
+        }
         if self.name != "GC" {
             return self;
         }
@@ -270,7 +363,11 @@ impl Dialect {
         // the names of SQL types, which they give to all dialects, and without
         // what they call context-sensitive. Those of ISO are from a draft
         // of 2014 and its list of changes; those of 1985 are the ones on which
-        // cobc and the manual of IBM agree. Not known are those of 2023.
+        // cobc and the manual of IBM agree. Not known are those of 2023. Those which
+        // OSVS, DOSVS and VSC2 add are from the table of Visual COBOL 8.0 (HRLHLHARES01U005).
+        if self.ibm_words.reserves(word) {
+            return Some(true);
+        }
         let words = match self.name {
             "ISO" => match self.version {
                 Some("1985") => include_str!("../words/ISO1985.txt"),
@@ -323,9 +420,9 @@ impl Dialect {
         }
         let this = self.with_directives(directives);
         let all_words = tree.map(Words::new).unwrap_or_default();
-        let syntax = self.objections(uses).into_iter().map(|u| {
+        let syntax = this.objections(uses).into_iter().map(|u| {
             let word = all_words.starting_with(&u.first);
-            let text = self.explain(u, &word);
+            let text = this.explain(u, &word);
             (word, text)
         });
         let names = tree.map(defined_names).unwrap_or_default().into_iter().filter_map(|name| {
@@ -334,7 +431,12 @@ impl Dialect {
             // GnuCOBOL takes any word for the name of a program.
             let any_word = self.name == "GC" && name.name() == Some("programName");
             let objects = this.reserves(text) == Some(true) && !any_word && !text.eq_ignore_ascii_case("FILLER");
-            let say = || format!("{} is a reserved word of {}.", text, self.full_title());
+            let by = if this.ibm_words.reserves(text) && self.reserves(text) != Some(true) {
+                format!(" with {}", this.ibm_words)
+            } else {
+                String::new()
+            };
+            let say = || format!("{} is a reserved word of {}{}.", text, self.full_title(), by);
             objects.then(|| Some((all_words.starting_with(&name.start_token()?), say()))).flatten()
         });
         syntax.chain(names).collect()
@@ -344,8 +446,22 @@ impl Dialect {
     fn explain(&self, u: &DialectUse, word: &TokenRef) -> String {
         let (mark, word) = (&u.mark, word.text());
         let rule = words(&mark.rule);
+        let terms: Vec<Term> = mark.dialects.iter().filter_map(|d| Term::new(d)).collect();
+        // Would a directive give it?
+        if self.name == "MF" && terms.iter().any(|t| t.directive.is_some()) {
+            let with: Vec<String> = terms.iter().filter(|t| t.directive.is_some()).map(Term::directive_title).collect();
+            let set = if self.ibm_words == IbmWords::NONE { String::new() } else { format!(" with {}", self.ibm_words) };
+            return format!(
+                "{}: {}{} does not have this {}, only with the directive {}.",
+                word,
+                self.title,
+                set,
+                rule,
+                with.join(" or ")
+            );
+        }
         // Do some other versions have it?
-        let term = mark.dialects.iter().filter_map(|d| Term::new(d)).find(|t| t.dialect.name == self.name);
+        let term = terms.iter().find(|t| t.directive.is_none() && t.dialect.name == self.name);
         let when = match (mark.except, term.map(|t| t.range)) {
             (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {v}"),
             (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {v} removed"),
@@ -473,11 +589,16 @@ impl Words {
     }
 }
 
-/// What a mark names: a dialect, or some versions of it.
+/// What a mark names: a dialect, or some versions of it, or Micro Focus with a directive.
 struct Term {
     dialect: Dialect,
     range: Range,
+    /// One of [`DIRECTIVES`].
+    directive: Option<&'static str>,
 }
+
+/// The directives of Micro Focus in marks, with their levels.
+const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"])];
 
 #[derive(Clone, Copy)]
 enum Range {
@@ -487,21 +608,41 @@ enum Range {
 }
 
 impl Term {
-    /// `None` if there is no such dialect or version.
+    /// `None` if there is no such dialect, directive or version.
     fn new(text: &str) -> Option<Term> {
         let at = text.find(['<', '>']).unwrap_or(text.len());
         let (name, range) = text.split_at(at);
-        let dialect = *DIALECTS.iter().find(|d| d.name == name)?;
-        let version = |v: &str| dialect.versions.iter().find(|x| **x == v).copied();
+        let (dialect, versions, directive) = match DIRECTIVES.iter().find(|(n, _)| *n == name) {
+            Some((n, levels)) => (Dialect::from_name("MF")?, *levels, Some(*n)),
+            None => {
+                let d = *DIALECTS.iter().find(|d| d.name == name)?;
+                (d, d.versions, None)
+            }
+        };
+        let version = |v: &str| versions.iter().find(|x| **x == v).copied();
         let range = match range.strip_prefix('<') {
             Some(v) => Range::Before(version(v)?),
             None if range.is_empty() => Range::All,
             None => Range::Since(version(range.strip_prefix(">=")?)?),
         };
-        Some(Term { dialect, range })
+        Some(Term { dialect, range, directive })
     }
 
     fn covers(&self, d: &Dialect) -> bool {
+        if let Some(directive) = self.directive {
+            let level = match directive {
+                "OSVS" => d.ibm_words.osvs.then_some(0),
+                "DOSVS" => d.ibm_words.dosvs.then_some(0),
+                _ => d.ibm_words.vsc2,
+            };
+            let number = |v: &str| v.parse::<u8>().unwrap_or(0);
+            return d.name == "MF"
+                && level.is_some_and(|l| match self.range {
+                    Range::All => true,
+                    Range::Before(v) => l < number(v),
+                    Range::Since(v) => l >= number(v),
+                });
+        }
         let own = d.version.and_then(|v| d.age(v));
         self.dialect.name == d.name
             && match self.range {
@@ -512,11 +653,47 @@ impl Term {
     }
 
     fn title(&self) -> String {
+        if self.directive.is_some() {
+            return format!("{} with {}", self.dialect.title, self.directive_title());
+        }
         match self.range {
             Range::All => self.dialect.title.into(),
             Range::Before(v) => format!("{} before {}", self.dialect.title, v),
             Range::Since(v) => format!("{} from {}", self.dialect.title, v),
         }
+    }
+
+    /// The directive as one sets it: `VSC2"1" or VSC2"2"` for `VSC2<3`.
+    fn directive_title(&self) -> String {
+        let Some((name, levels)) = DIRECTIVES.iter().find(|(n, _)| Some(*n) == self.directive) else {
+            return String::new();
+        };
+        if levels.is_empty() {
+            return name.to_string();
+        }
+        let at = |v: &str| levels.iter().position(|l| *l == v).unwrap_or(0);
+        let chosen = match self.range {
+            Range::All => &levels[..],
+            Range::Before(v) => &levels[..at(v)],
+            Range::Since(v) => &levels[at(v)..],
+        };
+        chosen.iter().map(|l| format!("{name}\"{l}\"")).collect::<Vec<_>>().join(" or ")
+    }
+}
+
+impl std::fmt::Display for IbmWords {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut set = Vec::new();
+        if self.osvs {
+            set.push("OSVS".to_string());
+        }
+        if self.dosvs {
+            set.push("DOSVS".to_string());
+        }
+        if let Some(l) = self.vsc2 {
+            set.push(format!("VSC2\"{l}\""));
+        }
+        write!(f, "{}", set.join(" and "))
     }
 }
 

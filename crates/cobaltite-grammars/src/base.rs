@@ -379,4 +379,29 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
             }
         }),
     );
+    // The text of NOTE (OS/VS COBOL, HRLHLHPDFA05): up to the separator period.
+    b.simple_rule(g, "noteText", native("noteText", |parse, _g| skip_note(parse, false)));
+    // NOTE as the first sentence of a paragraph makes all of it a comment: up to what is
+    // in area A, which starts the next paragraph or section. In free format there is no
+    // area A, so it ends at the period.
+    b.simple_rule(g, "paragraphNote", native("paragraphNote", |parse, _g| skip_note(parse, true)));
+}
+
+/// Takes what is commented out by NOTE, see `noteText` and `paragraphNote`.
+fn skip_note(parse: &mut Parse, paragraph: bool) -> bool {
+    let mut saw_something = false;
+    loop {
+        let Some(d) = parse.forward() else { return saw_something };
+        let Data::Token(token) = &d else { continue };
+        if !token.has_tag(Tag::PROGRAM_TEXT_AREA) || token.has_tag(Tag::COMMENT) || token.text().trim().is_empty() {
+            continue;
+        }
+        let area_a = !token.has_tag(Tag::FREE) && token.start().column() <= 11;
+        let ends = if paragraph && !token.has_tag(Tag::FREE) { area_a } else { token.text() == "." };
+        if ends {
+            parse.rewind_data(&d);
+            return saw_something;
+        }
+        saw_something = true;
+    }
 }

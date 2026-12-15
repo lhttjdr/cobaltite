@@ -310,7 +310,8 @@ impl Detector {
                 continue;
             }
             let line = word.start().linenumber;
-            let who = self.set(|d| d.allows(&u.mark));
+            // Micro Focus may compile it with a directive which is not in the source.
+            let who = self.set(|d| d.may_allow(&u.mark));
             let what = format!("{text} ({})", rule_in_words(&u.mark.rule));
             if matches!(self.names_in(who)[..], [one] if one != "ISO") {
                 self.exclusive.add(what.clone(), who, file, line);

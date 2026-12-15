@@ -776,7 +776,8 @@ def metadata = %except(ISO>=2002)
     | 'DATE-WRITTEN' [.] [commentEntry]
     | 'DATE-COMPILED'[.] [commentEntry]
     | 'SECURITY'     [.] [commentEntry]
-    | 'REMARKS'      [.] [commentEntry]
+    # [MF] Only with OSVS or DOSVS, which reserve REMARKS (HRLHLHPDFX01, HRLHLHARES01U005).
+    | %except(MF OSVS DOSVS) 'REMARKS' [.] [commentEntry]
     | %only(GC) 'DATE-MODIFIED' [.] [commentEntry]      # GNU Cobol
     )+
     [(%not (typeBodyStart | PROGRAM-ID)) --> (paragraphStart | sectionStart | divisionStart)]
@@ -1532,7 +1533,8 @@ def sortStatusClause = %except(IBM ILE TANDEM ISO)
     SORT STATUS [IS] qualifiedDataName
 end
 
-def passwordClause = %except(ILE TANDEM ISO)
+# [MF] PASSWORD is only reserved with OSVS, DOSVS or VSC2 (HRLHLHPDF209).
+def passwordClause = %except(ILE TANDEM ISO MF OSVS DOSVS VSC2)
     PASSWORD [IS] dataName
 end
 
@@ -1594,7 +1596,10 @@ end
 
 def applyClause =
     APPLY
-    ( WRITE-ONLY [ON] (fileName)+
+    # [MF] HRLHLHPDF20A. The words are only reserved with OSVS, DOSVS or VSC2, some not with all.
+    ( %except(MF OSVS DOSVS VSC2) WRITE-ONLY [ON] (fileName)+
+    # Before the form of GnuCOBOL, which would take it.
+    | %except(MF OSVS VSC2<3) REORG-CRITERIA TO dataName ON fileName (%not fileName)
     # OS/VS COBOL.
     | %only(GC) CORE-INDEX [TO] dataName ON (fileName)+
     | %only(GC) ('CYL-INDEX' | 'MASTER-INDEX') [TO] integer [ON] (fileName)+
@@ -1602,8 +1607,9 @@ def applyClause =
     | %only(GC) ('EXTENDED-SEARCH' | 'WRITE-VERIFY') [ON] (fileName)+
     | %only(GC) REORG-CRITERIA [TO] dataName [ON] (fileName)+
     | %only(GC) COMMIT [ON] (dataName)+
-    | (CORE-INDEX | RECORD-OVERFLOW) [ON] (fileName)+
-    | REORG-CRITERIA TO dataName ON fileName
+    | ( %except(MF OSVS DOSVS VSC2<3) CORE-INDEX
+      | %except(MF OSVS VSC2<3) RECORD-OVERFLOW
+      ) [ON] (fileName)+
     | %only(HITACHI) ('FORMS-OVERLAY' | 'FORMS-NAME') [TO] dataName [ON] (fileName)+
     | %only(HITACHI) 'FILE-SHARE' [ON] (fileName)+
     | %only(HITACHI) 'WINDOW-CONTROL-1'
@@ -3301,7 +3307,13 @@ def paragraph =
     ( paragraphName .
     | %only(MF) (paragraphName (%at verb))
     )
+    [notedParagraph]
     (sentence)*
+end
+
+# [MF] HRLHLHPDFA05: NOTE as the first sentence of a paragraph makes it all a comment.
+def notedParagraph = %except(IBM ILE TANDEM RM GC ISO MF OSVS DOSVS VSC2<3)
+    NOTE [paragraphNote]
 end
 
 def sentence =
@@ -3386,6 +3398,7 @@ def statement =
       | MOVE       => moveStatement
       | MULTIPLY   => multiplyStatement
       | NEXT       => nextSentenceStatement # *MF
+      | NOTE       => noteStatement
       | ON         => onStatement           # *OSVS
       | OPEN       => openStatement
       | PERFORM    => performStatement
@@ -3739,7 +3752,7 @@ def verb =
     | EJECT
     | ENTRY
     | EVALUATE
-    | %except(IBM ILE TANDEM ACU RM ISO) EXAMINE
+    | %except(IBM ILE TANDEM ACU RM ISO MF OSVS DOSVS VSC2<3) EXAMINE
     | EXEC
     | %except(IBM ILE TANDEM MF<3 FUJITSU RM ISO) EXHIBIT
     | EXIT
@@ -3754,6 +3767,7 @@ def verb =
     | MOVE
     | MULTIPLY
     | NEXT SENTENCE # *MF
+    | %except(IBM ILE TANDEM RM GC ISO MF OSVS DOSVS VSC2<3) NOTE
     | OPEN
     | PERFORM
     | %except(IBM GC ACU RM TANDEM ILE ISO<2002) RAISE
@@ -3778,7 +3792,7 @@ def verb =
     | SUPPRESS
     | TERMINATE
     | TITLE
-    | %except(IBM ILE TANDEM FUJITSU ISO) TRANSFORM
+    | %except(IBM ILE TANDEM FUJITSU ISO MF OSVS DOSVS VSC2<3) TRANSFORM
     | %except(IBM ILE ISO<2002) UNLOCK
     | UNSTRING
     | %except(IBM ACU RM TANDEM ILE ISO<2002) VALIDATE
@@ -4238,6 +4252,8 @@ def closeStatement =
     CLOSE (fileName
       [ %only(MF) ((REEL | UNIT) [WITH] LOCK)    # [MF] HRLHLHPDF807
       | [WITH] (NO REWIND | LOCK)
+      # [MF] OS/VS COBOL, with OSVS or VSC2, which reserve DISP.
+      | [WITH] (%except(IBM ILE TANDEM RM GC ISO MF OSVS VSC2<3) 'DISP')
       | (REEL | UNIT) [[FOR] REMOVAL | [WITH] NO REWIND]
       | [FOR] REMOVAL
       ]
@@ -4870,7 +4886,8 @@ end
 ## EXAMINE statement.
 ## -----------------------------------------------------------------------------
 
-def examineStatement = %except(IBM ILE TANDEM ACU RM ISO)
+# [MF] Only with OSVS, DOSVS or VSC2"1" or "2", which reserve EXAMINE (HRLHLHPDF904).
+def examineStatement = %except(IBM ILE TANDEM ACU RM ISO MF OSVS DOSVS VSC2<3)
     EXAMINE identifier
     ( TALLYING (UNTIL FIRST | ALL | LEADING) literal [REPLACING BY literal]
     | REPLACING (ALL | LEADING | FIRST | UNTIL FIRST) literal BY literal
@@ -5102,7 +5119,8 @@ def thenBranch =
 end
 
 def elseBranch =
-    ELSE (
+    # [MF] OTHERWISE is OS/VS COBOL (HRLHLHPDF90A), reserved by OSVS, DOSVS and VSC2"1" or "2".
+    ( ELSE | %except(IBM ILE TANDEM RM GC ISO MF OSVS DOSVS VSC2<3) OTHERWISE ) (
       nestedStatements
     | nestedStatements : (statement : nextSentenceStatement)
     # The manual of Micro Focus tells what happens if there are no statements, but its
@@ -5348,6 +5366,17 @@ def moveStatement =
 end
 
 ## #############################################################################
+## NOTE statement. OS/VS COBOL.
+## -----------------------------------------------------------------------------
+
+# [MF] HRLHLHPDFA05: with OSVS, DOSVS or VSC2"1" or "2", which reserve NOTE. What follows
+# up to the period is a comment; if NOTE is the first sentence of a paragraph, the whole
+# paragraph is, see `notedParagraph`.
+def noteStatement = %except(IBM ILE TANDEM RM GC ISO MF OSVS DOSVS VSC2<3)
+    NOTE [noteText]
+end
+
+## #############################################################################
 ## MULTIPLY statement.
 ## -----------------------------------------------------------------------------
 
@@ -5390,7 +5419,7 @@ def onStatement = %except(IBM ILE TANDEM ISO)
         ( nestedStatements
         | NEXT SENTENCE
         )
-        [ (ELSE | OTHERWISE)
+        [ (ELSE | %except(IBM ILE TANDEM RM GC ISO MF OSVS DOSVS VSC2<3) OTHERWISE)
             ( nestedStatements
             | NEXT SENTENCE
             )
@@ -5807,7 +5836,8 @@ end
 ## SERVICE statement. OS/VS and VS COBOL II.
 ## -----------------------------------------------------------------------------
 
-def serviceStatement = %only(IBM MF)
+# [MF] HRLHLHPDFC02, with OSVS, DOSVS or VSC2, which reserve SERVICE and RELOAD.
+def serviceStatement = %only(IBM OSVS DOSVS VSC2)
     SERVICE (LABEL | RELOAD identifier)
 end
 
@@ -6150,7 +6180,8 @@ end
 ## TRANSFORM statement. Micro Focus COBOL.
 ## -----------------------------------------------------------------------------
 
-def transformStatement = %except(IBM ILE TANDEM FUJITSU ISO)
+# [MF] Only with OSVS, DOSVS or VSC2"1" or "2", which reserve TRANSFORM (HRLHLHPDFC09).
+def transformStatement = %except(IBM ILE TANDEM FUJITSU ISO MF OSVS DOSVS VSC2<3)
     TRANSFORM identifier [CHARACTERS]
     FROM (figurativeConstant | alphanumericLiteral | identifier)
     TO (figurativeConstant | alphanumericLiteral | identifier)
@@ -6248,7 +6279,7 @@ end
 
 def labelDeclarative = %except(IBM>=5.1 ISO)
     [GLOBAL] (AFTER | %except(MF) BEFORE) [STANDARD]
-    [ BEGINNING | ENDING ]
+    [ %except(MF OSVS DOSVS VSC2) (BEGINNING | ENDING) ]
     [ FILE | REEL | UNIT ]
     LABEL PROCEDURE [ON]
     ( INPUT
@@ -6309,7 +6340,7 @@ def writeStatement =
     [%only(MF) KEY (literal | identifier)]      # [MF JVM COBOL] of a dictionary, GUID-9F37A708
     ilePhrases
 
-    [ (AFTER | BEFORE) [ADVANCING | POSITIONING]
+    [ (AFTER | BEFORE) [ADVANCING | %except(MF OSVS DOSVS VSC2<3) POSITIONING]
       ( %except(IBM ILE TANDEM ISO) TAB                 # *MF
       | %except(IBM ILE TANDEM FUJITSU ACU RM ISO) FORMFEED            # *MF
 
