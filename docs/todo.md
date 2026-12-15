@@ -333,13 +333,18 @@ Pointers of Micro Focus (HRLHLHPDF60E, HRLHLHPDFC03, HRLHLHPDF90B, HRLHLHCLANU02
 National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
 
-Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` without pointers, with several rows or other
-types than those in [compatibility.md](compatibility.md#what-can-be-executed);
+Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` whose `SQLDATA` is not a pointer, or
+with other types than those in [compatibility.md](compatibility.md#what-can-be-executed): graphic ones (464, 468, 472) need
+DBCS, binary ones (908, 912) bytes in a description, and LOBs, locators, file references, `ROWID` and the XML flags
+of `SQLNAME` were not looked at. `EXECUTE ... FOR 0 ROWS` is refused, though the SQL Reference of Db2 allows 0 to 32767.
 `DESCRIBE INPUT`, labels, and the `SQLDA` of Oracle and HiRDB; `MERGE` with tables; `ASSOCIATE
 LOCATORS` and `ALLOCATE CURSOR`; and opening a cursor with host variables which another program
 declares, without `USING`. `DESCRIBE INPUT` needs its page of the SQL Reference of Db2, which was not read.
-`SQLERRD(1)` is not set: whether it has the rows of a scrollable cursor, as `SQLERRD(2)` has them, or
-their high-order part, is not clear, so a program which looks at it then is stopped.
+`SQLERRD(1)` is not set, as the documents of Db2 13 for z/OS do not agree: "Description of SQLCA fields" in the SQL Reference
+says that `SQLERRD(1)` and `SQLERRD(2)` each contain the rows of a static scrollable cursor after the last row, and
+"Determining the number of rows in the result table for a static scrollable cursor" in the Application Programming and
+SQL Guide that "together [they] form a double-word value", `SQLERRD(1)` being the high-order word. A program which
+looks at it then is stopped.
 The answers in a [description](input.md#sql) cannot depend on what is in host variables.
 
 Of `EXEC CICS`, [cics.md](cics.md#commands) has what is refused: above all whatever needs pointers, channels

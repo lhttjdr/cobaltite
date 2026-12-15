@@ -481,8 +481,19 @@ end
 
 def deleteStatement = 
     [ arrayRows ] DELETE [FROM] targetTable
+    [ [AS] (%not reservedAfterTarget) correlationName ]
     [`where]
     [unknown: --> eof]
+
+  # Oracle: t_alias in DELETE of its SQL Language Reference. Db2: correlation-name.
+  where def correlationName =  identifier  end
+
+  # What can follow the table when it has no name of its own.
+  where private def reservedAfterTarget =
+      ( WHERE | WITH | FOR | SKIP | QUERYNO           # [IBM DB2 SQL Statements]
+      | RETURNING | RETURN | LOG                      # [Oracle DELETE]
+      )
+  end
 
   where def `where =
      WHERE
@@ -787,6 +798,9 @@ end
 def executeStatement =
     [ arrayRows ] EXECUTE identifier
     [executeInto]
+    # Db2 has FOR n ROWS before USING as well as after it: the examples of EXECUTE in its
+    # SQL Reference.
+    [insertRows]
     [executeUsing]
     [insertRows | executeRows]
     [unknown: --> eof]

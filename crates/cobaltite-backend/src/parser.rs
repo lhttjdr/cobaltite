@@ -10,7 +10,7 @@
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, DebuggingMode, InlineComments, LOCCount, ProgramArea};
+use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, DebuggingMode, InlineComments, LOCCount, ProgramArea, SqlComments};
 use cobaltite_cobol::files::CobolFiles;
 use cobaltite_cobol::{column_rule, SourceFormat, TabStops};
 use cobaltite_core::data::{Data, Position, TokenRef};
@@ -105,7 +105,7 @@ impl GrammarParser {
         let tokens = TokenSeparator::new(Box::new(area));
         let comments: Box<dyn Source> = Box::new(InlineComments::new(Box::new(tokens)));
         let comments = if opts.executing { Box::new(DebuggingMode::new(comments)) } else { comments };
-        let continued: Box<dyn Source> = Box::new(ContinuationOfLines::new(comments));
+        let continued: Box<dyn Source> = Box::new(ContinuationOfLines::new(Box::new(SqlComments::new(comments))));
         let words: Box<dyn Source> = match opts.dialect {
             Some(d) => Box::new(cobaltite_grammars::reserved::ReservedWords::new(continued, d)),
             None => continued,

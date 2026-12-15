@@ -49,14 +49,19 @@ pub struct SqlPlace {
 #[derive(Clone, Debug)]
 pub(crate) enum Spot {
     Given { index: u32, occurrence: Option<u64> },
-    At { ptr: usize, size: usize, kind: Kind, name: String },
+    /// `step`: one of a table, which [`Memory::table`] gave: the bytes from one to the next, how
+    /// many there are, and which it is, from 1. `ptr` is where the first one is.
+    At { ptr: usize, size: usize, kind: Kind, name: String, step: Option<(usize, u64, u64)> },
 }
 
 impl Occurrence for Spot {
     fn occurrence(&self, n: u64) -> Spot {
         match self {
             Spot::Given { index, .. } => Spot::Given { index: *index, occurrence: Some(n) },
-            at => at.clone(),
+            Spot::At { ptr, size, kind, name, step } => {
+                let step = step.map(|(stride, count, _)| (stride, count, n));
+                Spot::At { ptr: *ptr, size: *size, kind: kind.clone(), name: name.clone(), step }
+            }
         }
     }
 }
@@ -74,7 +79,11 @@ impl Storage<'_> {
     /// Where a place is, as the interpreter's `range` finds it.
     fn find(&self, s: &Spot) -> Result<(*mut u8, usize), Wrong> {
         match s {
-            Spot::At { ptr, size, .. } => Ok((*ptr as *mut u8, *size)),
+            Spot::At { ptr, size, step: None, .. } => Ok((*ptr as *mut u8, *size)),
+            Spot::At { ptr, size, name, step: Some((stride, count, n)), .. } => {
+                let n = statements::occurrence(Some(*n as i128), *count, name)?;
+                Ok(((ptr + n * stride) as *mut u8, *size))
+            }
             Spot::Given { index, occurrence } => {
                 let p = &self.statement.places[*index as usize];
                 let (base, all) = self.bases[*index as usize];
@@ -131,8 +140,9 @@ impl Memory for Storage<'_> {
         Ok(unsafe { bytes_mut(ptr, size as u64) })
     }
 
-    fn hexadecimal(&self, _: &Spot) -> Result<Decimal, Wrong> {
-        unreachable!("a statement with such host variables is not compiled")
+    fn hexadecimal(&self, p: &Spot) -> Result<Decimal, Wrong> {
+        // Only one which an SQLDA describes: others are not compiled.
+        Err(Wrong::Text(format!("not supported in compiled programs: {}, which is of hexadecimal floating point", self.name(p))))
     }
 
     fn at_address(&self, pointer: &Spot, size: usize, kind: Kind, name: &str) -> Result<Spot, Wrong> {
@@ -142,12 +152,19 @@ impl Memory for Storage<'_> {
         if range.len() < size {
             return Err(Wrong::Text(addresses::fewer_bytes(name, size, range.len())));
         }
-        Ok(Spot::At { ptr: range.start, size, kind, name: name.to_string() })
+        Ok(Spot::At { ptr: range.start, size, kind, name: name.to_string(), step: None })
     }
 
     fn part_of(&self, p: &Spot, offset: usize, size: usize, kind: Kind) -> Spot {
         match p {
-            Spot::At { ptr, name, .. } => Spot::At { ptr: ptr + offset, size, kind, name: name.clone() },
+            Spot::At { ptr, name, step, .. } => Spot::At { ptr: ptr + offset, size, kind, name: name.clone(), step: *step },
+            Spot::Given { .. } => unreachable!("only of a place at an address"),
+        }
+    }
+
+    fn table(&self, p: &Spot, count: u64, size: usize, kind: Kind) -> Spot {
+        match p {
+            Spot::At { ptr, name, .. } => Spot::At { ptr: *ptr, size, kind, name: name.clone(), step: Some((size, count, 1)) },
             Spot::Given { .. } => unreachable!("only of a place at an address"),
         }
     }

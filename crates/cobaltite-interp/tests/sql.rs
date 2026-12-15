@@ -40,7 +40,8 @@ const DATA: &str = "01 C PIC -(4)9.
 01 SQLDA. 05 SQLDAID PIC X(8). 05 SQLDABC PIC S9(9) BINARY. 05 SQLN PIC S9(4) BINARY. 05 SQLD PIC S9(4) BINARY.
    05 SQLVAR OCCURS 0 TO 750 DEPENDING ON SQLN. 10 SQLTYPE PIC S9(4) BINARY. 10 SQLLEN PIC S9(4) BINARY. 10 SQLDATA POINTER. 10 SQLIND POINTER.
       10 SQLNAME. 49 SQLNAMEL PIC S9(4) BINARY. 49 SQLNAMEC PIC X(30).
-01 SV. 05 SV-TYPE PIC S9(4) BINARY. 05 SV-LEN PIC S9(4) BINARY. 05 SV-DATA PIC S9(9) BINARY.";
+01 SV. 05 SV-TYPE PIC S9(4) BINARY. 05 SV-LEN PIC S9(4) BINARY. 05 SV-DATA PIC S9(9) BINARY.
+01 F2 COMP-2. 01 LV. 49 LV-L PIC S9(4) COMP. 49 LV-T PIC X(300).";
 
 fn source(procedure: &str) -> String {
     let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
@@ -533,7 +534,58 @@ fn descriptors() {
     fails(&toml, &open("MOVE 5 TO SQLD."), "SQLD is 5, but it has to be from 0 to SQLN, which is 4");
     fails(&toml, &open("MOVE 392 TO SQLTYPE(1)."), "not supported: SQLTYPE 392 in SQLVAR(1)");
     fails(&toml, &open("MOVE 30 TO SQLLEN(1)."), "SQLVAR(1) has 30 bytes, but there are only 5 from its address on");
-    refused("SQL{FETCH C1 FOR 2 ROWS USING DESCRIPTOR :SQLDA}.", "with a descriptor");
+    fails(&toml, &open("MOVE 300 TO SQLLEN(4)."), "SQLLEN of SQLVAR(4) is 300");
+    refused("SQL{DECLARE C1 CURSOR FOR SELECT A FROM T}. SQL{FETCH C1 FOR 2 ROWS USING DESCRIPTOR :SQLDA}.", "FOR n ROWS needs ROWSET");
+    // COMP-2 is 480, and a VARCHAR of more than 255 bytes 456, by "Equivalent SQL and COBOL
+    // data types" in the Application Programming and SQL Guide of Db2 for z/OS.
+    let types = "MOVE 2 TO SQLN SQLD. MOVE 480 TO SQLTYPE(1) MOVE 8 TO SQLLEN(1) SET SQLDATA(1) TO ADDRESS OF F2.
+        MOVE 456 TO SQLTYPE(2) MOVE 300 TO SQLLEN(2) SET SQLDATA(2) TO ADDRESS OF LV.
+        SQL{DECLARE C2 CURSOR FOR SELECT A, B FROM T}. SQL{OPEN C2}. SQL{FETCH C2 INTO DESCRIPTOR :SQLDA}.
+        COMPUTE N = F2 * 2. DISPLAY N '|' LV-L '|' LV-T(1:LV-L).";
+    check(&answer("SELECT ...", "rows = [[2.5, 'long']]"), types, "+0005|+0004|long\n");
+    fails(&answer("SELECT ...", "rows = []"), &types.replace("MOVE 8 TO SQLLEN(1)", "MOVE 6 TO SQLLEN(1)"), "SQLLEN of SQLVAR(1) is 6");
+}
+
+/// Host-variable arrays in an SQLDA: its SQLNAME has 8 bytes, X'0000', the flag X'0001' and the
+/// number of elements, by "Field descriptions of an occurrence of a base SQLVAR" in the SQL
+/// Reference of Db2 for z/OS, and SQLDATA and SQLIND are where the first ones are (FETCH,
+/// EXECUTE).
+#[test]
+fn descriptors_with_arrays() {
+    let set = |sqld: u32| format!("MOVE 3 TO SQLN. MOVE {sqld} TO SQLD.
+        MOVE 452 TO SQLTYPE(1) MOVE 3 TO SQLLEN(1) SET SQLDATA(1) TO ADDRESS OF NAMES(1).
+        MOVE 501 TO SQLTYPE(2) MOVE 2 TO SQLLEN(2) SET SQLDATA(2) TO ADDRESS OF NUMS(1) SET SQLIND(2) TO ADDRESS OF NUM-INDS(1).
+        MOVE 8 TO SQLNAMEL(1) SQLNAMEL(2) SQLNAMEL(3). MOVE X'0000000000010003' TO SQLNAMEC(1) SQLNAMEC(2).
+        MOVE X'0000000000020000' TO SQLNAMEC(3).");
+    let declare = "SQL{DECLARE C3 CURSOR WITH ROWSET POSITIONING FOR SELECT A, B FROM T}. SQL{OPEN C3}.";
+    let show = "DISPLAY NAMES(1) NAMES(2) NAMES(3) '|' NUMS(1) NUM-INDS(2) NUMS(3) '|' SQLERRD(3).";
+    let toml = answer("SELECT ...", "rows = [['a', 1], ['b', { null = true }], ['c', 3]]");
+    let fetch = |rest: &str| format!("{} {declare} SQL{{FETCH NEXT ROWSET FROM C3 FOR 3 ROWS INTO DESCRIPTOR :SQLDA}}. {show} {rest}", set(2));
+    check(&toml, &fetch(""), "a  b  c  |+0001-0001+0003|+0000000003\n");
+    fails(&toml, &fetch("").replace("FOR 3 ROWS", "FOR 4 ROWS"), "there are 4 rows, but a table only has 3: FETCH NEXT ROWSET FROM C3 FOR 4 ROWS INTO DESCRIPTOR :SQLDA");
+    fails(&toml, &fetch("").replace("MOVE X'0000000000020000' TO SQLNAMEC(3).", "MOVE 0 TO SQLNAMEL(2)."),
+        "SQLVAR(2) is not a host-variable array, which a FETCH of a rowset needs: the flag in its SQLNAME is not X'0001'");
+    // One row goes into the first ones (FETCH).
+    let one = format!("{} SQL{{DECLARE C2 CURSOR FOR SELECT A, B FROM T}}. SQL{{OPEN C2}}. SQL{{FETCH C2 INTO DESCRIPTOR :SQLDA}}. DISPLAY NAMES(1) NUMS(1).", set(2));
+    check(&answer("SELECT ...", "rows = [['z', 9]]"), &one, "z  +0009\n");
+    // EXECUTE with FOR n ROWS: the last SQLVAR is for the number of rows, with the flag X'0002'.
+    let prepare = "SQL{PREPARE S1 FROM 'INSERT INTO T VALUES (?, ?)'}. MOVE 'x' TO NAMES(1) MOVE 'y' TO NAMES(2) MOVE 5 TO NUMS(1) MOVE -1 TO NUM-INDS(2).";
+    for execute in ["EXECUTE S1 FOR 2 ROWS USING DESCRIPTOR :SQLDA", "EXECUTE S1 USING DESCRIPTOR :SQLDA FOR :N ROWS"] {
+        let program = format!("{} {prepare} MOVE 2 TO N. SQL{{{execute}}}. DISPLAY SQLCODE SQLERRD(3).", set(3));
+        let d = check("other-sql = { sqlcode = 0 }", &program, "+0000000000+0000000002\n");
+        let values = |v: &[(&str, Option<&str>)]| v.iter().map(|(n, v)| (n.to_string(), v.map(str::to_string))).collect::<Vec<_>>();
+        let expected = values(&[("SQLVAR(1)(1)", Some("x")), ("SQLVAR(1)(2)", Some("y")), ("SQLVAR(2)(1)", Some("5")), ("SQLVAR(2)(2)", None)]);
+        let seen = d.statements().last().unwrap().values.iter().filter(|(n, _)| n.starts_with("SQLVAR")).cloned().collect::<Vec<_>>();
+        assert_eq!(seen, expected, "{execute}");
+    }
+    let execute = format!("{} {prepare} SQL{{EXECUTE S1 FOR 2 ROWS USING DESCRIPTOR :SQLDA}}.", set(3));
+    fails("other-sql = { sqlcode = 0 }", &execute.replace("MOVE X'0000000000020000' TO SQLNAMEC(3).", ""),
+        "SQLVAR(3) is for the number of rows of FOR n ROWS, so its SQLNAME has to have the flag X'0002'");
+    // Without FOR n ROWS, EXECUTE has no arrays (EXECUTE).
+    let without = format!("{} {prepare} SQL{{EXECUTE S1 USING DESCRIPTOR :SQLDA}}.", set(2));
+    fails("other-sql = { sqlcode = 0 }", &without, "SQLVAR(1) is a host-variable array, which only a FETCH, or an EXECUTE with FOR n ROWS, can have");
+    fails("other-sql = { sqlcode = 0 }", &without.replace("X'0000000000010003' TO SQLNAMEC(1)", "X'0000000001000003' TO SQLNAMEC(1)"),
+        "not supported: the flag X'0100' in the SQLNAME of SQLVAR(1)");
 }
 
 /// Cursors and prepared statements are known in the whole source.
@@ -587,6 +639,18 @@ B
     let world = World { input: &mut &b""[..], out: &mut Vec::new(), errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
     let failure = run_in(&programs, world).unwrap_err();
     assert!(matches!(&failure, Failure::Program { text, .. } if text == "the description of the input has no answer for CLOSE C1"), "{failure}");
+}
+
+/// Comments, and so the optimizer hints of Oracle, are not in the text of a statement, and an
+/// answer is for the statement without them.
+#[test]
+fn hints() {
+    let toml = format!("{}{}", answer("SELECT A INTO :NAME FROM T", "rows = [['a']]"), answer("DELETE FROM T", "sqlcode = 0"));
+    let program = "SQL{SELECT /*+ INDEX(T I1) */ A INTO :NAME FROM T}. DISPLAY NAME.
+        SQL{EXECUTE IMMEDIATE 'DELETE /*+ FULL(T) */ FROM T'}. DISPLAY SQLCODE.";
+    let d = check(&toml, program, "a    \n+0000000000\n");
+    assert_eq!(d.statements()[0].text, "SELECT A INTO :NAME FROM T");
+    assert_eq!(d.statements()[1].dynamic.as_deref(), Some("DELETE /*+ FULL(T) */ FROM T"));
 }
 
 #[test]

@@ -251,7 +251,10 @@ statement which is not a query has `columns = []`. An entry with `columns` is on
 `SQLD` tells that; add `sqlcode = 236` if the database does so. A column of characters or graphic
 characters (`SQLTYPE` 448 to 473) needs its `ccsid`, which goes into the last two bytes of `SQLDATA`; it is 65535
 for `FOR BIT DATA`. Large objects are refused. `OPEN`, `FETCH` and `EXECUTE` with a
-descriptor need `SQLDATA` and `SQLIND` which are pointers.
+descriptor need `SQLDATA` and `SQLIND` which are pointers. A `SQLNAME` of 8 bytes which starts with `X'0000'` and has
+the flag `X'0001'` in bytes 5 and 6 describes a host-variable array, with the number of its elements in bytes 7 and 8:
+a `FETCH` of a rowset needs them, a `FETCH` of one row fills the first elements, and `EXECUTE ... FOR n ROWS` takes `n`
+of each. Its last `SQLVAR` is for the number of rows, and has the flag `X'0002'`.
 
 ### Programs of one source
 

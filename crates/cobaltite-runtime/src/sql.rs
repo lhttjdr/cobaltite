@@ -98,6 +98,9 @@ pub struct Descriptor<P> {
     pub data: Option<(P, P)>,
     /// SQLDATA of whatever type, where DESCRIBE puts the CCSID of a string column.
     pub codes: Option<P>,
+    /// COMP-1 and COMP-2 of the program are binary floating point, not hexadecimal: what
+    /// SQLTYPE 480 is in it.
+    pub binary_floats: bool,
 }
 
 /// Where the text of a dynamic statement is.
@@ -327,6 +330,7 @@ impl<P> Descriptor<P> {
             name: self.name.map(f),
             data: self.data.as_ref().map(|(d, i)| (f(d), f(i))),
             codes: self.codes.as_ref().map(&mut *f),
+            binary_floats: self.binary_floats,
         }
     }
 }

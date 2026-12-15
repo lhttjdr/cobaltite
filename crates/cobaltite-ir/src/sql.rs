@@ -248,7 +248,7 @@ impl Lowerer<'_> {
     /// For how many rows a statement is, if it has tables or says so.
     fn sql_rows(&self, s: &Rc<Tree>, uses: &[Host], into: &[Host]) -> Result<Option<SqlRows>> {
         let no = |why: &str| error(s, format!("not supported: {}, as {why}", text_of(s)));
-        let clauses: Vec<_> = ["arrayRows", "fetchFor", "insertRows", "executeRows"].iter().filter_map(|n| s.child_named(n)).collect();
+        let clauses: Vec<_> = ["arrayRows", "fetchFor", "insertRows", "executeRows"].iter().flat_map(|n| s.children_named(n)).collect();
         let wanted = match clauses.as_slice() {
             [] if has_below(s, "insertRows") => return unsupported(s),
             [] => None,
@@ -299,15 +299,17 @@ impl Lowerer<'_> {
         text.parse().map_or_else(|_| unsupported(clause), |n| Ok(SqlNumber::Constant(n)))
     }
 
-    /// USING DESCRIPTOR of OPEN and EXECUTE, and USING or INTO DESCRIPTOR of FETCH for one
-    /// row. See their descriptions in the SQL Reference of Db2 for z/OS.
+    /// USING DESCRIPTOR of OPEN and EXECUTE, and USING or INTO DESCRIPTOR of FETCH, also for
+    /// several rows. See their descriptions in the SQL Reference of Db2 for z/OS.
     fn through_descriptor(&self, s: &Rc<Tree>) -> Result<Option<(Box<Descriptor>, bool)>> {
         let in_list = |clause: Option<Rc<Tree>>| clause.and_then(|c| c.child_named("parameterList")).filter(|l| l.has_child("descriptorName"));
         let (clause, is_into) = match s.name().unwrap_or_default() {
             "openStatement" => (in_list(s.child_named("inputUsing")), false),
-            "executeStatement" if s.has_child("executeInto") || s.has_child("arrayRows") || s.has_child("insertRows") || s.has_child("executeRows") => (None, false),
+            // FOR n ROWS of Db2 is for host-variable arrays, which an SQLDA can describe as
+            // well; those of Pro*COBOL and HiRDB are not.
+            "executeStatement" if s.has_child("executeInto") || s.has_child("arrayRows") || s.has_child("executeRows") => (None, false),
             "executeStatement" => (in_list(s.child_named("executeUsing")), false),
-            "fetchStatement" if s.has_child("rowsetClause") || s.has_child("fetchFor") || s.has_child("arrayRows") || s.has_child("fetchInto") => (None, true),
+            "fetchStatement" if s.has_child("arrayRows") || s.has_child("fetchInto") => (None, true),
             "fetchStatement" => (s.child_named("fetchUsingDescriptor"), true),
             _ => (None, false),
         };
@@ -372,6 +374,7 @@ impl Lowerer<'_> {
             kind: number("SQLTYPE", true)?,
             size: number("SQLLEN", true)?,
             name: text,
+            binary_floats: self.rules.has_binary_floats,
         })
     }
 

@@ -1,0 +1,86 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SQLARRAY.
+      * An SQLDA with host-variable arrays: a FETCH of a rowset, a
+      * FETCH of one row, and an EXECUTE with FOR n ROWS, whose last
+      * SQLVAR is for the number of rows. Also a VARCHAR of more than
+      * 255 bytes.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN.
+             10 SQLWARN0 PIC X.
+          05 SQLEXT.
+             10 SQLSTATE PIC X(5).
+       01 N PIC S9(4) COMP.
+       01 HOSTS.
+          05 NAMES PIC X(3) OCCURS 3.
+          05 NUMS PIC S9(4) COMP OCCURS 3.
+          05 NUM-INDS PIC S9(4) COMP OCCURS 3.
+       01 LV.
+          49 LV-L PIC S9(4) COMP.
+          49 LV-T PIC X(300).
+       01 SQLDA.
+          05 SQLDAID PIC X(8).
+          05 SQLDABC PIC S9(9) BINARY.
+          05 SQLN PIC S9(4) BINARY.
+          05 SQLD PIC S9(4) BINARY.
+          05 SQLVAR OCCURS 0 TO 750 DEPENDING ON SQLN.
+             10 SQLTYPE PIC S9(4) BINARY.
+             10 SQLLEN PIC S9(4) BINARY.
+             10 SQLDATA POINTER.
+             10 SQLIND POINTER.
+             10 SQLNAME.
+                49 SQLNAMEL PIC S9(4) BINARY.
+                49 SQLNAMEC PIC X(30).
+       PROCEDURE DIVISION.
+           MOVE 3 TO SQLN
+           MOVE 2 TO SQLD
+           MOVE 452 TO SQLTYPE(1)
+           MOVE 3 TO SQLLEN(1)
+           SET SQLDATA(1) TO ADDRESS OF NAMES(1)
+           MOVE 501 TO SQLTYPE(2)
+           MOVE 2 TO SQLLEN(2)
+           SET SQLDATA(2) TO ADDRESS OF NUMS(1)
+           SET SQLIND(2) TO ADDRESS OF NUM-INDS(1)
+           MOVE 8 TO SQLNAMEL(1) SQLNAMEL(2) SQLNAMEL(3)
+           MOVE X'0000000000010003' TO SQLNAMEC(1) SQLNAMEC(2)
+           MOVE X'0000000000020000' TO SQLNAMEC(3)
+           EXEC SQL DECLARE C1 CURSOR WITH ROWSET POSITIONING
+             FOR SELECT A, B FROM ITEMS END-EXEC
+           EXEC SQL OPEN C1 END-EXEC
+           EXEC SQL FETCH NEXT ROWSET FROM C1 FOR 3 ROWS
+             INTO DESCRIPTOR :SQLDA END-EXEC
+           DISPLAY NAMES(1) NAMES(2) NAMES(3) '|' NUMS(1) NUM-INDS(2)
+                   NUMS(3) '|' SQLCODE SQLERRD(3)
+           EXEC SQL FETCH NEXT ROWSET FROM C1 FOR 3 ROWS
+             INTO DESCRIPTOR :SQLDA END-EXEC
+           DISPLAY NAMES(1) NAMES(2) '|' SQLCODE SQLERRD(3)
+           EXEC SQL DECLARE C2 CURSOR FOR SELECT A, B FROM ONE
+             END-EXEC
+           EXEC SQL OPEN C2 END-EXEC
+           EXEC SQL FETCH C2 INTO DESCRIPTOR :SQLDA END-EXEC
+           DISPLAY NAMES(1) NUMS(1)
+           EXEC SQL PREPARE S1 FROM 'INSERT INTO T VALUES (?, ?)'
+             END-EXEC
+           MOVE 'x' TO NAMES(1)
+           MOVE 'y' TO NAMES(2)
+           MOVE 5 TO NUMS(1)
+           MOVE -1 TO NUM-INDS(2)
+           MOVE 3 TO SQLD
+           MOVE 2 TO N
+           EXEC SQL EXECUTE S1 FOR :N ROWS USING DESCRIPTOR :SQLDA
+             END-EXEC
+           DISPLAY SQLCODE SQLERRD(3)
+           MOVE 1 TO SQLD
+           MOVE 456 TO SQLTYPE(1)
+           MOVE 300 TO SQLLEN(1)
+           SET SQLDATA(1) TO ADDRESS OF LV
+           MOVE 0 TO SQLNAMEL(1)
+           EXEC SQL FETCH C2 INTO DESCRIPTOR :SQLDA END-EXEC
+           DISPLAY LV-L '[' LV-T(1:LV-L) ']'
+           STOP RUN.
