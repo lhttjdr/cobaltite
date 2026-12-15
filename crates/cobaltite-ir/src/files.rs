@@ -93,7 +93,15 @@ impl Lowerer<'_> {
                 .then(|| self.temporary("(record of a report)", self.longest_by_clause(i).max(1)));
             let file = self.describe_linage(i).and_then(|linage| self.describe_file(i, linage, instead));
             let mut file = file.map_err(|e| self.fail(e)).ok();
-            if let Some(f) = file.as_mut().filter(|f| f.smallest != f.record.size && !f.is_for_sort && self.rules.keeps_rest_of_area) {
+            // INTO moves only what was read where the rest is not spaces. Where it is
+            // undefined any record can be shorter, also one of a file of records of
+            // one length; lines are always followed by spaces.
+            let has_rest = |f: &File| match self.rules.rest_of_area {
+                RestOfArea::Spaces => false,
+                RestOfArea::Kept => f.smallest != f.record.size,
+                RestOfArea::Undefined => !matches!(f.organization, Organization::Lines | Organization::Print),
+            };
+            if let Some(f) = file.as_mut().filter(|f| !f.is_for_sort && has_rest(f)) {
                 f.length_read = Some(self.counter("(length of the record)", 9));
             }
             self.files.push(file);
@@ -364,9 +372,12 @@ impl Lowerer<'_> {
             return error(description, format!("not supported: {what} for {name} with NOADV, as the manual does not tell whether its records have a byte for the printer"));
         }
         // By VLR READ tells a record of another length than those of the program, or than
-        // those of RECORD VARYING ("VLR" in the Programming Guide of 6.4).
-        let is_sequential = keyed.is_none() && matches!(organization, Organization::Varying | Organization::Counted | Organization::Headed);
-        let fits = match self.program.settings.checks_varying.filter(|_| is_sequential) {
+        // those of RECORD VARYING ("VLR" in the Programming Guide of 6.4). That is for
+        // indexed and relative files as well: the Language Reference of 6.4 has it for
+        // every READ ("READ statement notes", and 04 in "File status key"), and the
+        // Migration Guide of 6.4 has 04 for VSAM files (table 11).
+        let has_lengths = keyed.is_some() || matches!(organization, Organization::Varying | Organization::Counted | Organization::Headed);
+        let fits = match self.program.settings.checks_varying.filter(|_| has_lengths) {
             Some(true) => Some((bounds.0.unwrap_or(shortest), bounds.1.unwrap_or(largest))),
             Some(false) => Some((shortest, largest)),
             None => None,

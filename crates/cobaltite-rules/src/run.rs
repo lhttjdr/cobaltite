@@ -38,6 +38,18 @@ pub enum RecordHeader {
     MicroFocus,
 }
 
+/// What is in the record area after the record which READ gave, if it is shorter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum RestOfArea {
+    /// Spaces.
+    Spaces,
+    /// What was there before.
+    Kept,
+    /// It is undefined, and a program must not use it. Where that can be told, using
+    /// it is an error.
+    Undefined,
+}
+
 /// Which records have different lengths.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RecordLengths {
@@ -56,6 +68,11 @@ impl RunRules {
     /// As GnuCOBOL has files.
     pub fn counts_records_alone(&self) -> bool {
         self.record_header == RecordHeader::CountsRecord
+    }
+
+    /// A record which is shorter leaves the rest of the area as it was.
+    pub fn keeps_rest_of_area(&self) -> bool {
+        self.rest_of_area == RestOfArea::Kept
     }
 
     pub fn takes_longest_record(&self) -> bool {
@@ -441,9 +458,13 @@ run_rules! {
         ("alone", RecordHeader::CountsRecord),
         ("micro-focus", RecordHeader::MicroFocus),
     ]);
-    /// A record which is shorter leaves the rest of the area as it was.
-    /// Otherwise there are spaces.
-    keeps_rest_of_area: bool = "files.rest-of-area", |v| choice(v, &[("spaces", false), ("kept", true)]);
+    /// What a record which is shorter than the area leaves in the rest of it. Lines are
+    /// always followed by spaces.
+    rest_of_area: RestOfArea = "files.rest-of-area", |v| choice(v, &[
+        ("spaces", RestOfArea::Spaces),
+        ("kept", RestOfArea::Kept),
+        ("undefined", RestOfArea::Undefined),
+    ]);
     /// WRITE without ADVANCING to a file for which others have it just adds the
     /// text. Otherwise it is on the next line.
     writes_without_line: bool = "files.write-without-advancing", |v| choice(v, &[("next-line", false), ("same-line", true)]);

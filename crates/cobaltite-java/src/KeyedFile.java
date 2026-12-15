@@ -204,6 +204,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile fits(int from, int to) {
+        super.fits(from, to);
+        return this;
+    }
+
+    @Override
     KeyedFile withLength(long length) {
         super.withLength(length);
         return this;
@@ -696,7 +702,8 @@ final class KeyedFile extends CobolFile {
             } else {
                 record = take(readBy, found);
                 Entry next = orders.get(readBy).higherKey(found);
-                result = !isGnuCobol && readBy > 0 && next != null && next.value().equals(found.value()) ? "02" : "00";
+                result = isWrongRead() ? "04"
+                        : !isGnuCobol && readBy > 0 && next != null && next.value().equals(found.value()) ? "02" : "00";
             }
         }
         done("reading", result, true);
@@ -767,7 +774,7 @@ final class KeyedFile extends CobolFile {
             result = "23";
             if (first != null && first.value().equals(wanted)) {
                 record = take(wantedKey, first);
-                result = !isGnuCobol && wantedKey > 0 && withValue(wantedKey, wanted).size() > 1 ? "02" : "00";
+                result = isWrongRead() ? "04" : !isGnuCobol && wantedKey > 0 && withValue(wantedKey, wanted).size() > 1 ? "02" : "00";
             } else {
                 losePosition(wantedKey, wanted);
             }
@@ -808,6 +815,11 @@ final class KeyedFile extends CobolFile {
 
     private boolean isReadable() {
         return mode == Mode.INPUT || mode == Mode.BOTH;
+    }
+
+    /** VLR of IBM: the record which was read has another length than READ takes without "04". */
+    private boolean isWrongRead() {
+        return hasFits() && isWrongLength(lengthRead);
     }
 
     private String take(int key, Entry entry) {

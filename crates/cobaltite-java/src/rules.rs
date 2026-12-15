@@ -78,7 +78,7 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
         let together = [
             (rules.has_gnucobol_statuses, "files.status", ["ibm", "gnucobol"]),
             (rules.counts_records_alone(), "files.length-of-record", ["with-header", "alone"]),
-            (rules.keeps_rest_of_area, "files.rest-of-area", ["spaces", "kept"]),
+            (rules.keeps_rest_of_area(), "files.rest-of-area", ["spaces", "kept"]),
         ];
         if f.organization == Organization::Headed {
             add(&start, &format!("the file {}", f.name), "files.length-of-record", "micro-focus");

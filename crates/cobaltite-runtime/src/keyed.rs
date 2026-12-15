@@ -207,6 +207,8 @@ pub struct KeyedFile {
     rules: FileRules,
     is_optional: bool,
     open: Option<Open>,
+    /// See [`KeyedFile::with_fits`].
+    fits: Option<(usize, usize)>,
 }
 
 impl Open {
@@ -226,7 +228,7 @@ impl Open {
 impl KeyedFile {
     /// `largest`: the length of the longest record.
     pub fn new(organization: Organization, access: Access, keys: Vec<Key>, largest: usize, rules: FileRules) -> KeyedFile {
-        KeyedFile { organization, access, keys, largest, last_number: u64::MAX, rules, is_optional: false, open: None }
+        KeyedFile { organization, access, keys, largest, last_number: u64::MAX, rules, is_optional: false, open: None, fits: None }
     }
 
     /// See [`SequentialFile::optional`](crate::files::SequentialFile::optional).
@@ -241,6 +243,13 @@ impl KeyedFile {
     /// It is open, but not there.
     pub fn is_missing(&self) -> bool {
         self.open.as_ref().is_some_and(|o| o.is_missing)
+    }
+
+    /// READ takes records with a length from `.0` to `.1` without telling that it is wrong,
+    /// as VLR of IBM has it, see [`SequentialFile::with_fits`](crate::files::SequentialFile::with_fits).
+    /// Without this, those which are longer than the area are wrong.
+    pub fn with_fits(self, fits: Option<(usize, usize)>) -> KeyedFile {
+        KeyedFile { fits, ..self }
     }
 
     /// For a RELATIVE KEY with this many digits.
@@ -802,7 +811,11 @@ impl KeyedFile {
         if !self.rules.keeps_rest_of_area {
             area[n..].fill(b' ');
         }
-        let status = if n < record.bytes.len() { WRONG_LENGTH } else if repeats { DUPLICATE_FOLLOWS } else { OK };
+        let is_wrong = match self.fits {
+            Some((from, to)) => record.length < from || record.length > to,
+            None => n < record.bytes.len(),
+        };
+        let status = if is_wrong { WRONG_LENGTH } else if repeats { DUPLICATE_FOLLOWS } else { OK };
         let out = (status, record.length, self.keys.is_empty().then(|| number_of(&key)));
         open.last_read = Some(key);
         out
@@ -1189,6 +1202,33 @@ mod tests {
         assert_eq!(f.open(&path, OpenMode::Extend), OK);
         assert_eq!(f.write(b"bb", 2, None), (OK, Some(2)));
         assert_eq!(f.close(), OK);
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// VLR of IBM: READ gives 04 for records of other lengths than those of the program,
+    /// in keyed files as in sequential ones.
+    #[test]
+    fn lengths_by_vlr() {
+        let path = path("vlr");
+        let file = |largest| KeyedFile::new(Organization::Varying, Access::Random, Vec::new(), largest, FileRules::default());
+        let mut f = file(4);
+        assert_eq!(f.open(&path, OpenMode::Output), OK);
+        assert_eq!([f.write(b"ab", 2, Some(1)).0, f.write(b"abcd", 4, Some(2)).0], [OK, OK]);
+        assert_eq!(f.close(), OK);
+        let read = |fits| {
+            let mut f = file(4).with_fits(fits);
+            assert_eq!(f.open(&path, OpenMode::Input), OK);
+            let mut area = *b"wxyz";
+            let all = [1, 2].map(|n| f.read_key(&mut area, 0, Some(n)));
+            assert_eq!(f.close(), OK);
+            (all, area)
+        };
+        assert_eq!(read(Some((3, 4))), ([(*b"04", 2, Some(1)), (OK, 4, Some(2))], *b"abcd"));
+        assert_eq!(read(Some((2, 3))).0.map(|r| r.0), [OK, *b"04"]);
+        // Without VLR only those which are longer than the area, but a file with such
+        // records cannot be opened.
+        assert_eq!(read(None).0.map(|r| r.0), [OK, OK]);
+        assert_eq!(file(3).open(&path, OpenMode::Input), *b"39");
         std::fs::remove_file(&path).unwrap();
     }
 

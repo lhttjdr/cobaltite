@@ -46,7 +46,12 @@ reports = "cobol-85"
 [run.files]
 assigned-name = "after-last-hyphen"
 length-of-record = "with-header"
-rest-of-area = "spaces"
+# After a record which is shorter than the area what follows it is undefined: "READ statement
+# notes" and "Processing files with variable-length records or multiple record descriptions"
+# in the Language Reference of 6.4, and "VLR" in its Programming Guide. Line-sequential
+# files are the exception, with spaces ("Reading records from line-sequential files" in the
+# Programming Guide of 6.4, chapter 11), which is so for all rules.
+rest-of-area = "undefined"
 write-without-advancing = "next-line"
 # Control characters other than the newline are data, and the file cannot be opened I-O
 # (Programming Guide 6.4, chapter 11).
