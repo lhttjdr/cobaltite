@@ -897,8 +897,7 @@ position.
 | `EXEC SQL`, CICS, DL/I, XML, JSON, screens, pointers, object-oriented COBOL, `EXTERNAL` | ✘ |
 
 It has been tried only on Linux. Of the COBOL 85 test suite, 328 programs are compiled by the
-rules of each of `IBM` (of 392), `GC` and `ISO:1985` (of 403), among them all of the NC, IF, SQ,
-RL, IX, SM and SG modules but for `SORT` and `MERGE`; each gives the report which `cobaltite run`
+rules of each of `IBM` (of 392), `GC` and `ISO:1985` (of 403), each gives the report which `cobaltite run`
 gives.
 
 ## What it was compared with
