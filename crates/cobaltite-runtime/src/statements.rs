@@ -199,3 +199,89 @@ pub fn more_records(input: &mut dyn std::io::BufRead, text: &mut Vec<u8>, wanted
         }
     }
 }
+
+/// What a statement can fail with: a text, or a fault of arithmetic.
+#[derive(Debug)]
+pub enum Wrong {
+    Text(String),
+    Fault(Fault),
+}
+
+impl From<Fault> for Wrong {
+    fn from(f: Fault) -> Wrong {
+        Wrong::Fault(f)
+    }
+}
+
+impl From<String> for Wrong {
+    fn from(text: String) -> Wrong {
+        Wrong::Text(text)
+    }
+}
+
+/// The whole part of the number in an item, which counts something.
+pub fn integer_of(kind: &Kind, bytes: &[u8], name: &str) -> Result<i128, String> {
+    match kind {
+        Kind::Number(n) => Ok(n.get(bytes).map_err(|_| not_a_number(name, bytes))?.to_integer().unwrap_or_default()),
+        _ => unreachable!("counts are numbers"),
+    }
+}
+
+/// Puts what the program counts with, which has to be large enough.
+pub fn put_integer(kind: &Kind, bytes: &mut [u8], value: i128, name: &str) -> Result<(), String> {
+    match kind {
+        Kind::Number(n) if n.put(bytes, Decimal::new(value, 0), false, true) => Ok(()),
+        _ => Err(format!("{name} is too small for {value}")),
+    }
+}
+
+/// A class condition for a CLASS of the program: whether all bytes are of it.
+pub fn in_class(bytes: &[u8], class: &[u8]) -> bool {
+    bytes.iter().all(|b| class.contains(b))
+}
+
+/// How many occurrences a table has which OCCURS DEPENDING ON: `n` is the value of the count.
+pub fn occurrences(n: Option<i128>, max: u64, name: &str) -> Result<usize, String> {
+    let n = n.unwrap_or(-1);
+    if !(0..=max as i128).contains(&n) {
+        return Err(format!("the number of occurrences in {name} is {n}, and has to be from 0 to {max}"));
+    }
+    Ok(n as usize)
+}
+
+/// Puts the bytes which INITIALIZE gives at `offset` of an item. There is less of an item which
+/// has a table with fewer occurrences.
+pub fn fill(target: &mut [u8], offset: usize, bytes: &[u8]) {
+    let end = target.len().min(offset + bytes.len());
+    if offset < end {
+        target[offset..end].copy_from_slice(&bytes[..end - offset]);
+    }
+}
+
+/// How DISPLAY shows numbers.
+pub fn style(rules: &cobaltite_rules::RunRules) -> Style {
+    use cobaltite_rules::Shown;
+    match rules.shown {
+        Shown::Readable => Style::Readable,
+        Shown::DigitsAndSign => Style::DigitsAndSign,
+        Shown::MicroFocus => Style::MicroFocus,
+        Shown::AsStored => Style::AsStored,
+        Shown::SignInFront => Style::SignInFront,
+    }
+}
+
+/// How many occurrences the subscript ALL goes through in a table, where `n` is the value of
+/// its count.
+pub fn all_occurrences(n: Option<i128>, max: u64, name: &str) -> Result<usize, String> {
+    let n = n.unwrap_or(0);
+    if !(1..=max as i128).contains(&n) {
+        return Err(format!("{name} has {n} occurrences for ALL, and has to have 1 to {max}"));
+    }
+    Ok(n as usize)
+}
+
+/// The offsets of all that the subscript ALL stands for, with one more table of `n`
+/// occurrences, `stride` bytes apart. The last table is the fastest to go on.
+pub fn every_offset(offsets: &[usize], n: usize, stride: usize) -> Vec<usize> {
+    offsets.iter().flat_map(|o| (0..n).map(move |i| o + i * stride)).collect()
+}

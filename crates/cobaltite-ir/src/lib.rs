@@ -49,7 +49,7 @@ use std::rc::Rc;
 use cobaltite_runtime::files::{OpenMode, Organization};
 pub use cobaltite_runtime::keyed::{Access, Key, Start};
 use cobaltite_runtime::text::Search;
-use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Elementary, Figurative, Form, Kind};
+use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, Form, Kind};
 
 pub use communication::{Communication, Direction, Ending, PathKind};
 pub use calls::is_little;
@@ -587,57 +587,7 @@ pub struct TextCall {
     pub is_national: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TextFunction {
-    CurrentDate,
-    WhenCompiled,
-    /// Converts characters to national ones.
-    NationalOf,
-    /// The other way round.
-    DisplayOf,
-    /// The last exception, and the last file with its status if that was the reason.
-    ExceptionStatus,
-    ExceptionFile,
-    /// The names of this program and of the one which called it.
-    ModuleId,
-    ModuleCaller,
-    /// When this program was compiled, as numbers and for reading.
-    ModuleDate,
-    ModuleTime,
-    ModuleFormatted,
-    /// The one with this number in the collating sequence, from 1 on.
-    Character,
-    /// All arguments after each other.
-    Concatenate,
-    /// Has a text, and then pairs of what to replace and by what.
-    Substitute { any_case: bool },
-    UpperCase,
-    LowerCase,
-    Reverse,
-    /// The bytes as digits, HEX-OF and BIT-OF, and the other way round.
-    Hexadecimal,
-    Bits,
-    OfHexadecimal,
-    OfBits,
-    /// A date, a time or both.
-    Formatted(DateTimeFormat),
-    /// Takes away spaces on these sides. It can leave nothing.
-    Trim { start: bool, end: bool },
-    /// The first one of the largest, or of the smallest.
-    Maximum,
-    Minimum,
-    /// For GnuCOBOL, how DISPLAY shows what a function of numbers gives. Here
-    /// the number itself.
-    ShownNumber,
-    /// The argument with the number, where they count from 1, or the median of
-    /// them. And the argument without a minus. These are shown as that argument
-    /// is.
-    ShownArgument,
-    ShownAbsolute,
-    /// For NOZWB of IBM: a signed zoned integer as DISPLAY shows it, with its sign
-    /// in a digit.
-    AsStored,
-}
+pub use cobaltite_runtime::calls::{NumberFunction, TextFunction};
 
 /// An intrinsic function which gives a number.
 #[derive(Clone, Debug)]
@@ -655,87 +605,6 @@ pub struct NumberCall {
     pub form: Form,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NumberFunction {
-    /// In bytes.
-    Length,
-    /// In characters of 2 bytes.
-    NationalLength,
-    Ord,
-    Numval,
-    NumvalError,
-    /// With an exponent.
-    NumvalFloat,
-    NumvalFloatError,
-    /// Without spaces at the end.
-    StoredLength,
-    /// Of a date, or a time, in this format.
-    IntegerOfFormatted(DateTimeFormat),
-    SecondsOfFormatted(DateTimeFormat),
-    FormattedError(DateTimeFormat),
-    Absolute,
-    Integer,
-    IntegerPart,
-    Modulo,
-    Remainder,
-    Maximum,
-    Minimum,
-    PlaceOfMaximum,
-    PlaceOfMinimum,
-    Sum,
-    Range,
-    Factorial,
-    IntegerOfDate,
-    DateOfInteger,
-    IntegerOfDay,
-    DayOfInteger,
-    DateError,
-    DayError,
-    /// Of a number which begins with a year of two digits. `rest` is 10000 if
-    /// MMDD follows, and 1 for nothing.
-    FullYear { rest: u32 },
-    Sign,
-    FractionPart,
-    Elementary(Elementary),
-    Pi,
-    Mean,
-    Median,
-    Midrange,
-    Variance,
-    StandardDeviation,
-    Annuity,
-    PresentValue,
-    /// With the seed, or without.
-    Random,
-    /// Since midnight.
-    Seconds,
-    /// A date, and seconds as the decimals.
-    CombinedDateTime,
-}
-
-impl NumberFunction {
-    /// Others tell the result exactly.
-    pub(crate) fn is_approximate(self) -> bool {
-        self.is_float()
-    }
-
-    /// One of those which IBM always has in floating point.
-    fn is_float(self) -> bool {
-        use NumberFunction::*;
-        matches!(
-            self,
-            Elementary(_) | Pi | Mean | Median | Midrange | Variance | StandardDeviation | Annuity | PresentValue | Random
-                | NumvalFloat
-        )
-    }
-
-    /// One whose result is in floating point if an argument is.
-    fn is_mixed(self) -> bool {
-        use NumberFunction::*;
-        matches!(self, Absolute | FractionPart | Remainder | Maximum | Minimum | Sum | Range)
-    }
-}
-
 impl NumberCall {
     /// For IBM: whether it is computed in floating point.
     pub fn computes_float(&self) -> bool {
@@ -750,6 +619,44 @@ impl NumberCall {
     pub fn is_float(&self) -> bool {
         self.function.is_float() || self.function.is_mixed() && self.computes_float()
     }
+
+    /// What is found for the function, in this order, by the interpreter and by compiled
+    /// programs alike: see `cobaltite_runtime::calls::NumberArguments`.
+    pub fn steps(&self) -> &'static [Found] {
+        use NumberFunction::*;
+        if matches!(self.function, PlaceOfMaximum | PlaceOfMinimum) && !self.texts.is_empty() {
+            return &[Found::Texts];
+        }
+        match self.function {
+            Numval => &[Found::Numbers, Found::Text, Found::Currency],
+            NumvalError => &[Found::Numbers, Found::Currency, Found::Text],
+            Length | NationalLength | Ord | NumvalFloat | NumvalFloatError | StoredLength | IntegerOfFormatted(_)
+            | SecondsOfFormatted(_) | FormattedError(_) => &[Found::Numbers, Found::Text],
+            _ => &[Found::Numbers],
+        }
+    }
+
+    /// Whether `texts` are national.
+    pub fn texts_are_national(&self) -> bool {
+        match self.texts.first() {
+            Some(Given::One(a)) => a.is_national(),
+            Some(Given::Every(e)) => e.place.kind.is_national(),
+            None => false,
+        }
+    }
+}
+
+/// See [`NumberCall::steps`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Found {
+    /// All of `texts`, for `PlaceOfMaximum` and `PlaceOfMinimum`.
+    Texts,
+    /// All of `numbers`.
+    Numbers,
+    /// The characters of `text`.
+    Text,
+    /// The last of `texts`, which [`cobaltite_runtime::calls::currency_sign`] checks.
+    Currency,
 }
 
 /// Where ACCEPT gets something from.
@@ -773,6 +680,20 @@ pub enum Input {
 impl Input {
     /// As they were on cards.
     pub const RECORD: usize = 80;
+
+    /// The date or the time which it is, if it is one.
+    pub fn clock(self) -> Option<cobaltite_runtime::functions::Clock> {
+        use cobaltite_runtime::functions::Clock;
+        Some(match self {
+            Input::Date => Clock::Date,
+            Input::LongDate => Clock::LongDate,
+            Input::Day => Clock::Day,
+            Input::LongDay => Clock::LongDay,
+            Input::DayOfWeek => Clock::DayOfWeek,
+            Input::Time => Clock::Time,
+            Input::Line | Input::Records | Input::EscapeKey => return None,
+        })
+    }
 }
 
 /// What addresses count from.

@@ -96,20 +96,7 @@ pub struct World<'a> {
 }
 
 /// The time of this computer.
-pub fn now() -> Now {
-    use chrono::{Datelike, Timelike};
-    let t = chrono::Local::now();
-    Now {
-        year: t.year(),
-        month: t.month(),
-        day: t.day(),
-        hour: t.hour(),
-        minute: t.minute(),
-        second: t.second(),
-        hundredths: t.timestamp_subsec_millis().min(999) / 10,
-        offset_minutes: t.offset().local_minus_utc() / 60,
-    }
-}
+pub use cobaltite_runtime::functions::now;
 
 /// Executes the first program, without any input. See [`run_in`].
 pub fn run(programs: &[Program], out: &mut dyn Write, errors: &mut dyn Write) -> Result<i32, Failure> {
@@ -937,11 +924,7 @@ impl<'a> Machine<'a> {
                 let range = self.range(to)?;
                 let target = &mut self.memory[range];
                 for (offset, bytes) in pieces {
-                    // There is less of a table with fewer occurrences.
-                    let end = target.len().min(offset + bytes.len());
-                    if *offset < end {
-                        target[*offset..end].copy_from_slice(&bytes[..end - offset]);
-                    }
+                    statements::fill(target, *offset, bytes);
                 }
             }
             Operation::String { items, into, pointer } => {
@@ -1166,12 +1149,8 @@ impl<'a> Machine<'a> {
     fn left_out(&self, cuts: &[Cut], name: &str) -> Result1<usize> {
         let mut all = 0;
         for cut in cuts {
-            let n = self.evaluate(&cut.count)?.to_integer().unwrap_or(-1);
-            if !(0..=cut.max as i128).contains(&n) {
-                let text = format!("the number of occurrences in {name} is {n}, and has to be from 0 to {}", cut.max);
-                return Err(Problem::Text(text));
-            }
-            all += cut.max as usize * cut.stride - n as usize * (cut.stride - self.left_out(&cut.within, name)?);
+            let n = statements::occurrences(self.evaluate(&cut.count)?.to_integer(), cut.max, name).map_err(Problem::Text)?;
+            all += cut.max as usize * cut.stride - n * (cut.stride - self.left_out(&cut.within, name)?);
         }
         Ok(all)
     }
@@ -1300,7 +1279,7 @@ impl<'a> Machine<'a> {
             Condition::Addresses(a, relation, b) => relation.holds(self.address(a)?.cmp(&self.address(b)?)),
             Condition::Same(a, b) => self.same(a, b.as_ref())?,
             Condition::Class(p, class) => class_test(&p.kind, &self.memory[self.range(p)?], *class),
-            Condition::Characters(p, all) => self.memory[self.range(p)?].iter().all(|b| all.contains(b)),
+            Condition::Characters(p, all) => statements::in_class(&self.memory[self.range(p)?], all),
             Condition::Switch(number, on) => self.switch(*number)? == *on,
             Condition::Debugging => self.debugs()?,
             Condition::Failed => self.outcome == Outcome::Failed,

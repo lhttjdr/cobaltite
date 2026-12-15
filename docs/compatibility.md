@@ -884,16 +884,20 @@ position.
 | --- | --- |
 | `MOVE`, `INITIALIZE`, arithmetic and `COMPUTE`, with `ROUNDED` and `ON SIZE ERROR` | ✔ by the rules of every dialect which `run` has |
 | `IF`, `EVALUATE`, `PERFORM` in all its forms, `GO TO`, `GO TO … DEPENDING ON`, `ALTER`, `EXIT`, `STOP RUN`, `GOBACK` | ✔ |
-| Tables, reference modification, edited items, `COMP`, `COMP-3`, `COMP-5`, `COMP-1`, `COMP-2` | ✔ not `OCCURS DEPENDING ON` |
-| `DISPLAY`, `ACCEPT` from the standard input | ✔ not `ACCEPT` of the date or the time, nor screens |
+| Tables, `OCCURS DEPENDING ON`, reference modification, edited items, `COMP`, `COMP-3`, `COMP-5`, `COMP-1`, `COMP-2` | ✔ |
+| `DISPLAY`, `ACCEPT` from the standard input, of the date, the day and the time | ✔ not screens |
+| `INSPECT`, `STRING`, `UNSTRING`, `CLASS`, `PROGRAM COLLATING SEQUENCE` | ✔ |
+| Intrinsic functions | ✔ not `MODULE-CALLER-ID`, `EXCEPTION-STATUS`, `EXCEPTION-FILE`, nor `DISPLAY` of an argument which a function picks, for `GC` |
+| Switches | ✔ with `compile --switches` |
 | `CALL` of a literal, `LINKAGE SECTION`, nested programs, `GLOBAL`, `COMMON`, `INITIAL` | ✔ for the programs compiled together, `BY REFERENCE` and `OMITTED`; not `BY VALUE`, `RETURNING`, `CANCEL`, recursion, `LOCAL-STORAGE` |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files: `OPEN`, `CLOSE`, `READ`, `WRITE` with `ADVANCING` | ✔ not with declaratives, `LINAGE`, a length in an item, or in `INITIAL` programs |
-| Switches, `--input`, `--debugging`, arguments | ✘ |
-| `INSPECT`, `STRING`, `UNSTRING`, intrinsic functions | ✘ |
+| `--input`, `--debugging`, arguments | ✘ |
 | Indexed and relative files, `SORT`, `MERGE`, reports, the communication module | ✘ |
 | `EXEC SQL`, CICS, DL/I, XML, JSON, screens, pointers, object-oriented COBOL, `EXTERNAL` | ✘ |
 
-It has been tried only on Linux.
+It has been tried only on Linux. Of the COBOL 85 test suite, all 92 programs of the NC module are
+compiled by the rules of `IBM`, `GC` and `ISO:1985`, and 209 of the 392 programs for `IBM`; each
+gives the report which `cobaltite run` gives.
 
 ## What it was compared with
 

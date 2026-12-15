@@ -4,6 +4,52 @@ use std::cmp::Ordering;
 
 use crate::{Arithmetic, Decimal, Elementary, Fault, Form, MAX_DIGITS};
 
+/// The time of this computer.
+pub fn now() -> Now {
+    use chrono::{Datelike, Timelike};
+    let t = chrono::Local::now();
+    Now {
+        year: t.year(),
+        month: t.month(),
+        day: t.day(),
+        hour: t.hour(),
+        minute: t.minute(),
+        second: t.second(),
+        hundredths: t.timestamp_subsec_millis().min(999) / 10,
+        offset_minutes: t.offset().local_minus_utc() / 60,
+    }
+}
+
+/// What ACCEPT FROM gets of the date and time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Clock {
+    /// YYMMDD
+    Date,
+    /// YYYYMMDD
+    LongDate,
+    /// YYDDD
+    Day,
+    /// YYYYDDD
+    LongDay,
+    DayOfWeek,
+    /// HHMMSScc
+    Time,
+}
+
+impl Clock {
+    /// The number, and how many digits it has.
+    pub fn of(self, now: &Now) -> (i128, u32) {
+        match self {
+            Clock::Date => (now.date() % 1_000_000, 6),
+            Clock::LongDate => (now.date(), 8),
+            Clock::Day => (now.day() % 100_000, 5),
+            Clock::LongDay => (now.day(), 7),
+            Clock::DayOfWeek => (now.day_of_week(), 1),
+            Clock::Time => (now.time(), 8),
+        }
+    }
+}
+
 /// Local time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Now {

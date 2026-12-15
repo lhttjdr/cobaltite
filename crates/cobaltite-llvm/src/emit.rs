@@ -5,11 +5,12 @@ use std::fmt::Write as _;
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{
-    Advance, Area, BlockId, Closing, Condition, End, Expression, FileId, Input, Operand, Operation, Operator, Passing, Place, Position,
-    Program, Reading, Relation, Unit,
+    Advance, Area, BlockId, Closing, Condition, End, Expression, FileId, Found, Given, Input, NumberCall, Operand, Operation, Operator,
+    Passing, Place, Position, Program, Reading, Relation, TextCall, TextFunction, Unit,
 };
-use cobaltite_native::{Constant, FileMeta, ProgramMeta, VERSION};
+use cobaltite_native::{CallMeta, Constant, FileMeta, ProgramMeta, NONE, VERSION};
 use cobaltite_runtime::files::OpenMode;
+use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Decimal};
 
 use crate::{Error, Tables};
@@ -43,7 +44,7 @@ declare void @cbl_missing_parameter(ptr, i32) noreturn
 declare i64 @cbl_target(ptr, i32, i64)
 declare i32 @cbl_order(ptr, i32, i32)
 declare i32 @cbl_order_floating(ptr, i32, i32, i1 zeroext)
-declare i32 @cbl_compare(ptr, i32, i32, ptr, i64, i32, i32, ptr, i64)
+declare i32 @cbl_compare(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64)
 declare zeroext i1 @cbl_class(ptr, i32, ptr, i64, i32)
 declare void @cbl_move_from(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_move_to(ptr, i32, ptr, i64)
@@ -59,6 +60,43 @@ declare ptr @cbl_performs()
 declare void @cbl_performs_end(ptr)
 declare void @cbl_perform(ptr, i32, i32, i32)
 declare i32 @cbl_return(ptr, i32, i32)
+declare zeroext i1 @cbl_string_start(ptr, i1 zeroext, i64, i32, ptr, i64, i32)
+declare zeroext i1 @cbl_string_item(ptr, i32, i32, ptr, i64, i32, i32, ptr, i64, ptr, i64)
+declare void @cbl_string_pointer(ptr, i32, ptr, i64, i32)
+declare zeroext i1 @cbl_unstring_start(ptr, i1 zeroext, ptr, i64, i32, ptr, i64, i32)
+declare void @cbl_unstring_delimiter(ptr, i32, i32, ptr, i64, i1 zeroext)
+declare zeroext i1 @cbl_unstring_more(ptr)
+declare void @cbl_unstring_field(ptr, i32, i32, ptr, i64, i32)
+declare void @cbl_unstring_end(ptr)
+declare void @cbl_unstring_count(ptr, i32, i32, ptr, i64, i32)
+declare void @cbl_inspect_start(ptr, i32, ptr, i64)
+declare void @cbl_inspect_operand(ptr, i32, i32, i32, ptr, i64)
+declare void @cbl_inspect_phrase(ptr, i32)
+declare void @cbl_inspect_search(ptr, i32)
+declare void @cbl_inspect_tallied(ptr, i32, i32, ptr, i64, i32)
+declare void @cbl_inspect_put(ptr, i1 zeroext, i32, ptr, i64, i32)
+declare zeroext i1 @cbl_switch(ptr, i32)
+declare void @cbl_set_switch(ptr, i32, i1 zeroext)
+declare void @cbl_accept_clock(ptr, i32, i32, ptr, i64)
+declare zeroext i1 @cbl_characters(ptr, ptr, i64, i32)
+declare i64 @cbl_occurrences(ptr, i32, i64, i32)
+declare void @cbl_fill(ptr, i64, i64, ptr, i64)
+declare void @cbl_call_begin(ptr)
+declare void @cbl_call_number(ptr, i32)
+declare void @cbl_call_text(ptr, i32, i32, i32, ptr, i64)
+declare void @cbl_call_currency(ptr, i32)
+declare void @cbl_call_integer(ptr, i32)
+declare void @cbl_call_seconds(ptr, i32)
+declare void @cbl_every_begin(ptr)
+declare void @cbl_every_table(ptr, i32, i64, i64, i32)
+declare void @cbl_every_texts(ptr, ptr, i64, i64, i64, i32)
+declare void @cbl_every_numbers(ptr, i32, i32, ptr, i64, i64, i64, i32)
+declare i32 @cbl_text_function(ptr, i32, i32)
+declare i32 @cbl_as_stored(ptr, i32, ptr, i64)
+declare void @cbl_result_part(ptr, i32, i32, i32, i64, i32)
+declare void @cbl_display_result(ptr, i32)
+declare i32 @cbl_number_function(ptr, i32, i32, i32)
+declare i32 @cbl_n_from(ptr, i32, i32)
 declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)
 declare void @llvm.memmove.p0.p0.i64(ptr, ptr, i64, i1)
 ";
@@ -85,7 +123,7 @@ pub(crate) struct Gen<'a> {
     programs: &'a [Program],
     sources: &'a [String],
     pub errors: Vec<Error>,
-    t: Tables,
+    pub(crate) t: Tables,
     globals: String,
     functions: String,
     /// Of the function which is written.
@@ -229,7 +267,7 @@ impl<'a> Gen<'a> {
             self.refuse("a main program with parameters");
         }
         for (i, p) in programs.iter().enumerate() {
-            self.t.meta.programs.push(ProgramMeta { name: p.name.clone(), rules: p.rules, comma_is_point: p.comma_is_point });
+            self.t.meta.programs.push(ProgramMeta { name: p.name.clone(), rules: p.rules, comma_is_point: p.comma_is_point, collation: p.collation.as_deref().cloned() });
             self.check_program(i, p);
         }
         for (i, p) in programs.iter().enumerate() {
@@ -269,7 +307,7 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 14] = [
+        let checks: [(bool, &str); 13] = [
             (!matches!(p.unit, Unit::Program), "object-oriented COBOL"),
             (p.is_recursive, "RECURSIVE programs"),
             (!p.externals.is_empty(), "EXTERNAL data"),
@@ -279,7 +317,6 @@ impl<'a> Gen<'a> {
             (!p.cursors.is_empty(), "EXEC SQL"),
             (!p.local.is_empty(), "LOCAL-STORAGE"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
-            (p.collation.is_some(), "a PROGRAM COLLATING SEQUENCE"),
             (p.sort_return.is_some(), "SORT-RETURN"),
             (p.blocks.iter().any(|b| b.segment.is_some()), "independent segments which are renewed"),
             (self.renewed[i] && !p.files.is_empty(), "files in INITIAL programs"),
@@ -373,11 +410,30 @@ impl<'a> Gen<'a> {
 
     // -- places and values -----------------------------------------------------
 
-    fn place(&mut self, p: &Place) -> Address {
-        if p.cut.is_some() || p.slides.is_some() {
-            self.refuse("OCCURS DEPENDING ON");
-            return Address::none();
+    fn op(&mut self, op: &str, a: &str, b: &str) -> String {
+        let v = self.value();
+        self.line(format!("{v} = {op} i64 {a}, {b}"));
+        v
+    }
+
+    /// The bytes which are not there, as tables have fewer occurrences than they can have: as
+    /// the interpreter's `left_out`.
+    fn left_out(&mut self, cuts: &[cobaltite_ir::Cut], name: u32) -> String {
+        let mut all = "0".to_string();
+        for cut in cuts {
+            let h = self.evaluate(&cut.count);
+            let n = self.call("i64", "cbl_occurrences", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", cut.max));
+            let within = self.left_out(&cut.within, name);
+            let one = self.op("sub", &cut.stride.to_string(), &within);
+            let there = self.op("mul", &n, &one);
+            let less = self.op("sub", &(cut.max as usize * cut.stride).to_string(), &there);
+            all = self.op("add", &all, &less);
         }
+        all
+    }
+
+    /// Where a place is, found in the order of the interpreter's `within`.
+    fn place(&mut self, p: &Place) -> Address {
         let name = self.text(&p.name);
         let (base, known) = match p.area {
             Area::Own => (format!("@m{}", self.program), None),
@@ -392,16 +448,31 @@ impl<'a> Gen<'a> {
             }
         };
         let mut offset = p.address.to_string();
-        for s in &p.subscripts {
+        for (i, s) in p.subscripts.iter().enumerate() {
             let h = self.evaluate(&s.value);
             let n = self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max));
             let m = self.value();
             self.line(format!("{m} = mul i64 {n}, {}", s.stride));
-            let sum = self.value();
-            self.line(format!("{sum} = add i64 {offset}, {m}"));
-            offset = sum;
+            offset = self.op("add", &offset, &m);
+            if let Some(stride) = p.slides.as_ref().map(|s| &s.strides[i]).filter(|s| !s.is_empty()) {
+                let less = self.left_out(stride, name);
+                let m = self.op("mul", &n, &less);
+                offset = self.op("sub", &offset, &m);
+            }
         }
         let (mut len, mut fixed) = (p.size.to_string(), Some(p.size));
+        if let Some(cut) = &p.cut {
+            let less = self.left_out(std::slice::from_ref(cut), name);
+            len = self.op("sub", &len, &less);
+            fixed = None;
+        }
+        if let Some(slides) = &p.slides {
+            let before = self.left_out(&slides.before, name);
+            offset = self.op("sub", &offset, &before);
+            let less = self.left_out(&slides.size, name);
+            len = self.op("sub", &len, &less);
+            fixed = None;
+        }
         if let Some(part) = &p.part {
             let start = self.evaluate(&part.start);
             let length = match &part.length {
@@ -409,7 +480,7 @@ impl<'a> Gen<'a> {
                 None => "0".to_string(),
             };
             let slot = self.alloca("i64");
-            len = self.call("i64", "cbl_part", &format!("ptr %ctx, i32 {start}, i32 {length}, i64 {}, i64 {}, i32 {name}, ptr {slot}", p.size, part.width));
+            len = self.call("i64", "cbl_part", &format!("ptr %ctx, i32 {start}, i32 {length}, i64 {len}, i64 {}, i32 {name}, ptr {slot}", part.width));
             let from = self.value();
             self.line(format!("{from} = load i64, ptr {slot}"));
             let sum = self.value();
@@ -497,10 +568,7 @@ impl<'a> Gen<'a> {
             Expression::Number(n) | Expression::Float(n) => self.literal(ty, n),
             Expression::Item(p) => self.item(ty, p),
             Expression::Value(_) => value.expect("is only used after something was computed").to_string(),
-            Expression::Function(_) => {
-                self.refuse("intrinsic functions");
-                "0".into()
-            }
+            Expression::Function(f) => self.number_function(f, ty),
             Expression::Negate(e) => {
                 let a = self.expression(e, ty, value);
                 self.call("i32", "cbl_n_negate", &format!("ptr %ctx, i32 {a}"))
@@ -536,25 +604,25 @@ impl<'a> Gen<'a> {
     }
 
     /// The source of a MOVE or a comparison: its tag, index, bytes and length.
-    fn source(&mut self, o: &Operand) -> (u32, u32, String, String, u32) {
+    fn source(&mut self, o: &Operand) -> (u32, String, String, String, u32) {
         let constant = match o {
             Operand::Item(p) => {
                 let a = self.place(p);
                 let kind = self.t.kind(&p.kind);
                 let name = self.text(&p.name);
-                return (cobaltite_native::ITEM, kind, a.ptr, a.len, name);
+                return (cobaltite_native::ITEM, kind.to_string(), a.ptr, a.len, name);
             }
             Operand::Text(t) => Constant::Text(t.clone()),
             Operand::National(t) => Constant::National(t.clone()),
             Operand::Number(n, digits) => Constant::Number(*n, *digits),
             Operand::Figurative(f) => Constant::Figurative(f.clone()),
-            Operand::Function(_) => {
-                self.refuse("intrinsic functions");
-                return (cobaltite_native::CONSTANT, 0, "null".into(), "0".into(), 0);
+            Operand::Function(f) => {
+                let id = self.text_function(f);
+                return (cobaltite_native::RESULT, id, "null".into(), "0".into(), 0);
             }
         };
         let id = self.t.constant(constant);
-        (cobaltite_native::CONSTANT, id, "null".into(), "0".into(), 0)
+        (cobaltite_native::CONSTANT, id.to_string(), "null".into(), "0".into(), 0)
     }
 
     // -- conditions ---------------------------------------------------------------
@@ -600,7 +668,8 @@ impl<'a> Gen<'a> {
             Condition::Texts(a, relation, b) => {
                 let (at, ai, ap, al, _) = self.source(a);
                 let (bt, bi, bp, bl, _) = self.source(b);
-                let order = self.call("i32", "cbl_compare", &format!("ptr %ctx, i32 {at}, i32 {ai}, ptr {ap}, i64 {al}, i32 {bt}, i32 {bi}, ptr {bp}, i64 {bl}"));
+                let program = self.program;
+                let order = self.call("i32", "cbl_compare", &format!("ptr %ctx, i32 {program}, i32 {at}, i32 {ai}, ptr {ap}, i64 {al}, i32 {bt}, i32 {bi}, ptr {bp}, i64 {bl}"));
                 self.relation(&order, *relation)
             }
             Condition::Class(p, class) => {
@@ -625,13 +694,16 @@ impl<'a> Gen<'a> {
                 self.refuse("pointers and object references");
                 "false".into()
             }
-            Condition::Characters(..) => {
-                self.refuse("a class of the program");
-                "false".into()
+            Condition::Characters(p, all) => {
+                let a = self.place(p);
+                let class = self.t.constant(Constant::Text(all.to_vec()));
+                self.call("i1", "cbl_characters", &format!("ptr %ctx, ptr {}, i64 {}, i32 {class}", a.ptr, a.len))
             }
-            Condition::Switch(..) => {
-                self.refuse("switches");
-                "false".into()
+            Condition::Switch(number, on) => {
+                let is_on = self.call("i1", "cbl_switch", &format!("ptr %ctx, i32 {number}"));
+                let v = self.value();
+                self.line(format!("{v} = icmp eq i1 {is_on}, {on}"));
+                v
             }
             Condition::Debugging => {
                 self.refuse("USE FOR DEBUGGING");
@@ -774,7 +846,10 @@ impl<'a> Gen<'a> {
                             let name = self.text(&p.name);
                             self.line(format!("call void @cbl_display_item(ptr %ctx, i32 {program}, i32 {kind}, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
                         }
-                        Operand::Function(_) => self.refuse("intrinsic functions"),
+                        Operand::Function(f) => {
+                            let id = self.text_function(f);
+                            self.line(format!("call void @cbl_display_result(ptr %ctx, i32 {id})"));
+                        }
                         other => {
                             let (_, id, ..) = self.source(other);
                             self.line(format!("call void @cbl_display_constant(ptr %ctx, i32 {id})"));
@@ -787,8 +862,15 @@ impl<'a> Gen<'a> {
                 let record = match from {
                     Input::Line => 0,
                     Input::Records => Input::RECORD,
+                    Input::EscapeKey => {
+                        self.refuse("ACCEPT FROM ESCAPE KEY");
+                        return;
+                    }
                     _ => {
-                        self.refuse("ACCEPT of the date, the day or the time");
+                        let what = from.clock().expect("is the date or the time") as u32;
+                        let a = self.place(to);
+                        let kind = self.t.kind(&to.kind);
+                        self.line(format!("call void @cbl_accept_clock(ptr %ctx, i32 {what}, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
                         return;
                     }
                 };
@@ -800,7 +882,10 @@ impl<'a> Gen<'a> {
             Operation::Fill { to, pieces } => {
                 let a = self.place(to);
                 let Some(size) = a.fixed else {
-                    self.refuse("INITIALIZE of reference modification");
+                    for (offset, bytes) in pieces {
+                        let from = self.bytes_global(bytes);
+                        self.line(format!("call void @cbl_fill(ptr {}, i64 {}, i64 {offset}, ptr {from}, i64 {})", a.ptr, a.len, bytes.len()));
+                    }
                     return;
                 };
                 for (offset, bytes) in pieces {
@@ -864,12 +949,40 @@ impl<'a> Gen<'a> {
                     a.ptr, a.len
                 ));
             }
-            Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. } => self.refuse("INSPECT"),
-            Operation::String { .. } => self.refuse("STRING"),
-            Operation::Unstring { .. } => self.refuse("UNSTRING"),
+            Operation::String { items, into, pointer } => self.string(items, into, pointer.as_ref()),
+            Operation::Unstring { from, delimiters, into, pointer, tally } => self.unstring(from, delimiters, into, pointer.as_ref(), tally.as_ref()),
+            Operation::Tally { item, phrases } => {
+                self.inspect_start(item);
+                for (phrase, _) in phrases {
+                    self.inspect_phrase(phrase);
+                }
+                self.line(format!("call void @cbl_inspect_search(ptr %ctx, i32 {program})"));
+                for (n, (_, counter)) in phrases.iter().enumerate() {
+                    let c = self.counter(Some(counter));
+                    self.line(format!("call void @cbl_inspect_tallied(ptr %ctx, i32 {n}, {c})"));
+                }
+            }
+            Operation::Replace { item, phrases } => {
+                self.inspect_start(item);
+                for (phrase, by) in phrases {
+                    self.inspect_phrase(phrase);
+                    self.inspect_operand(4, by);
+                }
+                self.line(format!("call void @cbl_inspect_search(ptr %ctx, i32 {program})"));
+                let c = self.counter(Some(item));
+                self.line(format!("call void @cbl_inspect_put(ptr %ctx, i1 false, {c})"));
+            }
+            Operation::Convert { item, from, to, region } => {
+                self.inspect_start(item);
+                self.inspect_operand(3, from);
+                self.inspect_operand(5, to);
+                self.inspect_region(region);
+                let c = self.counter(Some(item));
+                self.line(format!("call void @cbl_inspect_put(ptr %ctx, i1 true, {c})"));
+            }
             Operation::Cancel { .. } => self.refuse("CANCEL"),
             Operation::Pause { .. } => self.refuse("STOP with a literal"),
-            Operation::Switch { .. } => self.refuse("switches"),
+            Operation::Switch { number, on } => self.line(format!("call void @cbl_set_switch(ptr %ctx, i32 {number}, i1 {on})")),
             Operation::Unlock { .. } | Operation::Rewrite { .. } | Operation::Delete { .. } | Operation::Start { .. } => {
                 self.refuse("REWRITE, DELETE, START and UNLOCK")
             }
@@ -894,6 +1007,276 @@ impl<'a> Gen<'a> {
             #[allow(unreachable_patterns)]
             _ => self.refuse("this statement"),
         }
+    }
+
+    // -- intrinsic functions -----------------------------------------------------
+
+    /// A function which gives a number, in an expression computed with `ty`: as the
+    /// interpreter's `value_of` has it.
+    fn number_function(&mut self, f: &NumberCall, ty: u32) -> String {
+        if !self.rules().is_limited() {
+            return self.number_call(f, ty);
+        }
+        // How it is computed does not depend on what it is used in.
+        let with = if f.computes_float() { cobaltite_native::FLOAT } else { cobaltite_native::DECIMAL };
+        let h = self.number_call(f, with);
+        self.call("i32", "cbl_n_from", &format!("ptr %ctx, i32 {h}, i32 {ty}"))
+    }
+
+    /// The call itself, with its arguments in the order of `NumberCall::steps`.
+    fn number_call(&mut self, f: &NumberCall, ty: u32) -> String {
+        self.line("call void @cbl_call_begin(ptr %ctx)");
+        for found in f.steps() {
+            match found {
+                Found::Texts => f.texts.iter().for_each(|t| self.call_text(t)),
+                Found::Numbers => {
+                    for n in &f.numbers {
+                        match n {
+                            Given::One(e) => {
+                                let h = self.expression(e, ty, None);
+                                self.line(format!("call void @cbl_call_number(ptr %ctx, i32 {h})"));
+                            }
+                            Given::Every(e) => {
+                                let (a, all, name) = self.every(e);
+                                let kind = self.t.kind(&e.place.kind);
+                                self.line(format!(
+                                    "call void @cbl_every_numbers(ptr %ctx, i32 {ty}, i32 {kind}, ptr {}, i64 {}, i64 {}, i64 {all}, i32 {name})",
+                                    a.ptr, a.len, a.offset
+                                ));
+                            }
+                        }
+                    }
+                }
+                Found::Text => {
+                    let o = self.operand(f.text.as_ref().expect("has a text"));
+                    self.line(format!("call void @cbl_call_text(ptr %ctx, i32 1, {o})"));
+                }
+                Found::Currency => {
+                    f.texts.iter().for_each(|t| self.call_text(t));
+                    self.line(format!("call void @cbl_call_currency(ptr %ctx, i32 {})", self.program));
+                }
+            }
+        }
+        let call = self.t.meta.calls.len();
+        self.t.meta.calls.push(CallMeta::Number { function: f.function, form: f.form, texts_are_national: f.texts_are_national() });
+        let program = self.program;
+        self.call("i32", "cbl_number_function", &format!("ptr %ctx, i32 {program}, i32 {call}, i32 {ty}"))
+    }
+
+    /// A function which gives characters: the index of what it gave, as the interpreter's
+    /// `text_function` has it.
+    fn text_function(&mut self, f: &TextCall) -> String {
+        let id = match f.function {
+            TextFunction::ShownArgument | TextFunction::ShownAbsolute => {
+                self.refuse("DISPLAY of an argument of a function, for GnuCOBOL");
+                return "0".into();
+            }
+            TextFunction::ModuleCaller => {
+                self.refuse("MODULE-CALLER-ID");
+                return "0".into();
+            }
+            TextFunction::ExceptionStatus | TextFunction::ExceptionFile => {
+                self.refuse("EXCEPTION-STATUS and EXCEPTION-FILE");
+                return "0".into();
+            }
+            TextFunction::AsStored => {
+                let [Given::One(Operand::Item(p))] = f.arguments.as_slice() else { unreachable!("is for an item") };
+                let a = self.place(p);
+                let kind = self.t.kind(&p.kind);
+                return self.call("i32", "cbl_as_stored", &format!("ptr %ctx, i32 {kind}, ptr {}, i64 {}", a.ptr, a.len));
+            }
+            _ => {
+                self.line("call void @cbl_call_begin(ptr %ctx)");
+                let mut inner = None;
+                if f.function == TextFunction::ShownNumber {
+                    let number = &f.numbers[0];
+                    let h = self.expression(number, cobaltite_native::EXACT, None);
+                    self.line(format!("call void @cbl_call_number(ptr %ctx, i32 {h})"));
+                    if let Expression::Function(n) = number {
+                        inner = Some(n.function);
+                    }
+                } else {
+                    f.arguments.iter().for_each(|a| self.call_text(a));
+                    match (f.function, &f.numbers[..]) {
+                        (TextFunction::Character, [n]) => {
+                            let h = self.evaluate(n);
+                            self.line(format!("call void @cbl_call_integer(ptr %ctx, i32 {h})"));
+                        }
+                        (TextFunction::Formatted(_), [day, seconds, offset]) => {
+                            let s = self.expression(seconds, cobaltite_native::EXACT, None);
+                            self.line(format!("call void @cbl_call_seconds(ptr %ctx, i32 {s})"));
+                            for e in [day, offset] {
+                                let h = self.evaluate(e);
+                                self.line(format!("call void @cbl_call_integer(ptr %ctx, i32 {h})"));
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                let call = self.t.meta.calls.len();
+                self.t.meta.calls.push(CallMeta::Text { function: f.function, is_national: f.is_national, inner });
+                let program = self.program;
+                self.call("i32", "cbl_text_function", &format!("ptr %ctx, i32 {program}, i32 {call}"))
+            }
+        };
+        if let Some(part) = &f.part {
+            let start = self.evaluate(&part.start);
+            let length = match &part.length {
+                Some(l) => self.evaluate(l),
+                None => "0".to_string(),
+            };
+            let name = self.text("the result of the function");
+            self.line(format!("call void @cbl_result_part(ptr %ctx, i32 {id}, i32 {start}, i32 {length}, i64 {}, i32 {name})", part.width));
+        }
+        id
+    }
+
+    /// An argument which is characters, or all which the subscript ALL stands for.
+    fn call_text(&mut self, g: &Given<Operand>) {
+        match g {
+            Given::One(o) => {
+                let o = self.operand(o);
+                self.line(format!("call void @cbl_call_text(ptr %ctx, i32 0, {o})"));
+            }
+            Given::Every(e) => {
+                let (a, all, name) = self.every(e);
+                self.line(format!("call void @cbl_every_texts(ptr %ctx, ptr {}, i64 {}, i64 {}, i64 {all}, i32 {name})", a.ptr, a.len, a.offset));
+            }
+        }
+    }
+
+    /// What the subscript ALL stands for, as the interpreter's `each` finds it: the counts of
+    /// the tables, then the first place. Also the bytes of its area if it is a parameter, or
+    /// else -1, and its name.
+    fn every(&mut self, e: &cobaltite_ir::Every) -> (Address, String, u32) {
+        let name = self.text(&e.place.name);
+        self.line("call void @cbl_every_begin(ptr %ctx)");
+        for t in &e.tables {
+            let h = self.evaluate(&t.count);
+            self.line(format!("call void @cbl_every_table(ptr %ctx, i32 {h}, i64 {}, i64 {}, i32 {name})", t.max, t.stride));
+        }
+        let a = self.place(&e.place);
+        let all = a.known.clone().unwrap_or_else(|| "-1".into());
+        (a, all, name)
+    }
+
+    // -- STRING, UNSTRING and INSPECT ---------------------------------------------
+
+    /// The arguments for an item which counts, or for none: its description, bytes, length and
+    /// name. It is found here, when the statement comes to it, as the interpreter does.
+    fn counter(&mut self, p: Option<&Place>) -> String {
+        let Some(p) = p else { return format!("i32 {}, ptr null, i64 0, i32 0", NONE as i32) };
+        let a = self.place(p);
+        let kind = self.t.kind(&p.kind);
+        let name = self.text(&p.name);
+        format!("i32 {kind}, ptr {}, i64 {}, i32 {name}", a.ptr, a.len)
+    }
+
+    /// The arguments for an operand: its tag, index, bytes and length.
+    fn operand(&mut self, o: &Operand) -> String {
+        let (tag, id, ptr, len, _) = self.source(o);
+        format!("i32 {tag}, i32 {id}, ptr {ptr}, i64 {len}")
+    }
+
+    fn string(&mut self, items: &[(Operand, Option<Operand>)], into: &Place, pointer: Option<&Place>) {
+        let a = self.place(into);
+        let national = into.kind.is_national();
+        let p = self.counter(pointer);
+        let go = self.call("i1", "cbl_string_start", &format!("ptr %ctx, i1 {national}, i64 {}, {p}", a.len));
+        let (body, last, end) = (self.label(), self.label(), self.label());
+        self.line(format!("br i1 {go}, label %{body}, label %{end}"));
+        self.start(&body);
+        for (item, delimiter) in items {
+            let item = self.operand(item);
+            let delimiter = match delimiter {
+                Some(d) => self.operand(d),
+                None => format!("i32 {}, i32 0, ptr null, i64 0", NONE as i32),
+            };
+            let fits = self.call("i1", "cbl_string_item", &format!("ptr %ctx, {item}, {delimiter}, ptr {}, i64 {}", a.ptr, a.len));
+            let next = self.label();
+            self.line(format!("br i1 {fits}, label %{next}, label %{last}"));
+            self.start(&next);
+        }
+        self.line(format!("br label %{last}"));
+        self.start(&last);
+        if pointer.is_some() {
+            let p = self.counter(pointer);
+            self.line(format!("call void @cbl_string_pointer(ptr %ctx, {p})"));
+        }
+        self.line(format!("br label %{end}"));
+        self.start(&end);
+    }
+
+    fn unstring(&mut self, from: &Place, delimiters: &[(Operand, bool)], into: &[cobaltite_ir::Field], pointer: Option<&Place>, tally: Option<&Place>) {
+        let a = self.place(from);
+        let national = from.kind.is_national();
+        let p = self.counter(pointer);
+        let go = self.call("i1", "cbl_unstring_start", &format!("ptr %ctx, i1 {national}, ptr {}, i64 {}, {p}", a.ptr, a.len));
+        let (body, last, end) = (self.label(), self.label(), self.label());
+        self.line(format!("br i1 {go}, label %{body}, label %{end}"));
+        self.start(&body);
+        for (d, all) in delimiters {
+            let d = self.operand(d);
+            self.line(format!("call void @cbl_unstring_delimiter(ptr %ctx, {d}, i1 {all})"));
+        }
+        for field in into {
+            let more = self.call("i1", "cbl_unstring_more", "ptr %ctx");
+            let next = self.label();
+            self.line(format!("br i1 {more}, label %{next}, label %{last}"));
+            self.start(&next);
+            for (what, p) in [(0, Some(&field.to)), (1, field.delimiter.as_ref()), (2, field.count.as_ref())] {
+                if p.is_some() {
+                    let c = self.counter(p);
+                    self.line(format!("call void @cbl_unstring_field(ptr %ctx, i32 {what}, {c})"));
+                }
+            }
+        }
+        self.line(format!("br label %{last}"));
+        self.start(&last);
+        self.line("call void @cbl_unstring_end(ptr %ctx)");
+        for (what, p) in [(0, pointer), (1, tally)] {
+            if p.is_some() {
+                let c = self.counter(p);
+                self.line(format!("call void @cbl_unstring_count(ptr %ctx, i32 {what}, {c})"));
+            }
+        }
+        self.line(format!("br label %{end}"));
+        self.start(&end);
+    }
+
+    fn inspect_start(&mut self, item: &Place) {
+        let a = self.place(item);
+        let kind = self.t.kind(&item.kind);
+        self.line(format!("call void @cbl_inspect_start(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
+    }
+
+    /// See `cbl_inspect_operand`.
+    fn inspect_operand(&mut self, what: u32, o: &Operand) {
+        let o = self.operand(o);
+        self.line(format!("call void @cbl_inspect_operand(ptr %ctx, i32 {what}, {o})"));
+    }
+
+    fn inspect_region(&mut self, region: &cobaltite_ir::Region) {
+        if let Some(b) = &region.before {
+            self.inspect_operand(1, b);
+        }
+        if let Some(a) = &region.after {
+            self.inspect_operand(2, a);
+        }
+    }
+
+    fn inspect_phrase(&mut self, phrase: &cobaltite_ir::Phrase) {
+        if let Some(p) = &phrase.pattern {
+            self.inspect_operand(0, p);
+        }
+        self.inspect_region(&phrase.region);
+        let search = match phrase.search {
+            Search::Characters => 0,
+            Search::All => 1,
+            Search::Leading => 2,
+            Search::First => 3,
+        };
+        self.line(format!("call void @cbl_inspect_phrase(ptr %ctx, i32 {search})"));
     }
 
     /// The index of a file and the areas which the runtime gets with each operation.

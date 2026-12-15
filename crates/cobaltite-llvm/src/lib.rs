@@ -29,9 +29,11 @@ impl std::fmt::Display for Error {
 
 /// The programs as LLVM IR. The first one is the main program, which the others are called by.
 /// `sources` has the file of each program, as positions in it are to be shown; the positions of
-/// errors have it too.
-pub fn compile(programs: &[Program], sources: &[String]) -> Result<String, Vec<Error>> {
+/// errors have it too. `switches` are what UPSI-0 or SWITCH-0 and those after it are at first.
+pub fn compile(programs: &[Program], sources: &[String], switches: &[bool]) -> Result<String, Vec<Error>> {
     let mut g = emit::Gen::new(programs, sources);
+    let all = switches.iter().copied().chain(std::iter::repeat(false));
+    g.t.meta.switches = all.take(cobaltite_ir::LAST_SWITCH as usize + 1).collect();
     g.all();
     if !g.errors.is_empty() {
         return Err(std::mem::take(&mut g.errors));

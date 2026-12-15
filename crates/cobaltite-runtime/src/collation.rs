@@ -2,13 +2,37 @@
 
 /// An order of characters other than that of their bytes. Several can have the
 /// same position.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(into = "Saved", try_from = "Saved")]
 pub struct Collation {
     /// The position of each byte, from 0.
     positions: [u8; 256],
     /// The first character at each position.
     characters: Vec<u8>,
     highest: u8,
+}
+
+/// A [`Collation`] as compiled programs have it.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Saved {
+    positions: Vec<u8>,
+    characters: Vec<u8>,
+    highest: u8,
+}
+
+impl From<Collation> for Saved {
+    fn from(c: Collation) -> Saved {
+        Saved { positions: c.positions.to_vec(), characters: c.characters, highest: c.highest }
+    }
+}
+
+impl TryFrom<Saved> for Collation {
+    type Error = String;
+
+    fn try_from(s: Saved) -> Result<Collation, String> {
+        let positions = s.positions.try_into().map_err(|_| "a collation has a position for each of 256 bytes".to_string())?;
+        Ok(Collation { positions, characters: s.characters, highest: s.highest })
+    }
 }
 
 impl Collation {

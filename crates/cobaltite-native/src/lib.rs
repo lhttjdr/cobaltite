@@ -11,7 +11,9 @@
 
 #![allow(clippy::missing_safety_doc, clippy::too_many_arguments)]
 
+mod calls;
 mod meta;
+mod strings;
 
 use std::io::{self, BufRead, BufWriter, IsTerminal, Write};
 use std::path::PathBuf;
@@ -21,10 +23,12 @@ use cobaltite_runtime::output::Characters;
 use cobaltite_runtime::statements::{self, NotAccepted};
 use cobaltite_runtime::{
     class_test, compare, compare_floating, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Class, Decimal, Exact, Fault, Float, Form,
-    Forty, Kind, Source, Style,
+    Forty, Kind, Source,
 };
 
+pub use calls::CallMeta;
 pub use meta::{Constant, FileMeta, Meta, ProgramMeta, VERSION};
+pub use strings::NONE;
 
 /// A number which was computed, in the kind of arithmetic of its statement.
 #[derive(Clone)]
@@ -44,6 +48,8 @@ pub const DECIMAL: u32 = 3;
 /// How a source is given: an item, or one of [`Meta::constants`].
 pub const ITEM: u32 = 0;
 pub const CONSTANT: u32 = 1;
+/// What a function gave, see `calls`.
+pub const RESULT: u32 = 2;
 
 /// Of the last operation which can fail, as in the interpreter.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -82,6 +88,19 @@ pub struct Ctx {
     /// What a DISPLAY has so far.
     shown: Vec<u8>,
     files: Vec<Connector>,
+    /// The text statement which goes on.
+    stringing: Option<cobaltite_runtime::strings::Stringing>,
+    unstringing: Option<cobaltite_runtime::strings::Unstringing>,
+    inspecting: Option<cobaltite_runtime::strings::Inspecting>,
+    /// The calls of functions whose arguments are given, and what functions gave in the
+    /// operation, with whether it is national.
+    frames: Vec<calls::Frame>,
+    results: Vec<(Vec<u8>, bool)>,
+    /// The offsets of what the subscript ALL stands for.
+    every: Vec<usize>,
+    /// When the run started, and the state of RANDOM.
+    started: cobaltite_runtime::functions::Now,
+    random: std::cell::Cell<u64>,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -117,6 +136,14 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         moved_from: (0, 0, 0),
         shown: Vec::new(),
         files,
+        stringing: None,
+        unstringing: None,
+        inspecting: None,
+        frames: Vec::new(),
+        results: Vec::new(),
+        every: Vec::new(),
+        started: cobaltite_runtime::functions::now(),
+        random: std::cell::Cell::new(0),
     };
     Box::into_raw(Box::new(ctx))
 }
@@ -198,6 +225,10 @@ impl Ctx {
     fn source<'a>(&'a self, tag: u32, id: u32, bytes: &'a [u8]) -> Source<'a> {
         match tag {
             ITEM => Source::Item(&self.meta.kinds[id as usize], bytes),
+            RESULT => match &self.results[id as usize] {
+                (text, true) => Source::National(text),
+                (text, false) => Source::Text(text),
+            },
             _ => match &self.meta.constants[id as usize] {
                 Constant::Text(t) => Source::Text(t),
                 Constant::National(t) => Source::National(t),
@@ -229,6 +260,7 @@ pub unsafe extern "C" fn cbl_at(ctx: *mut Ctx, position: u32) {
     let ctx = &mut *ctx;
     ctx.position = position;
     ctx.nums.clear();
+    ctx.results.clear();
 }
 
 /// Ends the run with one of [`Meta::texts`].
@@ -271,13 +303,14 @@ pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len:
 macro_rules! with_numbers {
     ($ty:expr, $n:ident => $body:expr) => {
         match $ty {
-            FORTY => { type $n = Forty; $body }
-            EXACT => { type $n = Exact; $body }
-            FLOAT => { type $n = Float; $body }
-            _ => { type $n = Decimal; $body }
+            crate::FORTY => { type $n = cobaltite_runtime::Forty; $body }
+            crate::EXACT => { type $n = cobaltite_runtime::Exact; $body }
+            crate::FLOAT => { type $n = cobaltite_runtime::Float; $body }
+            _ => { type $n = cobaltite_runtime::Decimal; $body }
         }
     };
 }
+pub(crate) use with_numbers;
 
 trait Kept: Arithmetic {
     fn kept(self) -> Num;
@@ -596,6 +629,25 @@ pub unsafe extern "C" fn cbl_occurrence(ctx: *mut Ctx, h: u32, max: u64, name: u
     }
 }
 
+/// How many occurrences a table has which OCCURS DEPENDING ON, with the count `h`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_occurrences(ctx: *mut Ctx, h: u32, max: u64, name: u32) -> u64 {
+    let ctx = &mut *ctx;
+    if ctx.skips() {
+        return 0;
+    }
+    match statements::occurrences(integer(ctx, h), max, ctx.text(name)) {
+        Ok(n) => n as u64,
+        Err(text) => ctx.fail(&text),
+    }
+}
+
+/// Puts bytes of INITIALIZE at `offset` of an item whose length changes.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_fill(ptr: *mut u8, len: u64, offset: u64, from: *const u8, length: u64) {
+    statements::fill(bytes_mut(ptr, len), offset as usize, bytes(from, length));
+}
+
 /// Reference modification of `size` bytes: gives the length and puts where it starts into
 /// `start`. `length` is 0 if it is the rest.
 #[no_mangle]
@@ -671,11 +723,11 @@ pub unsafe extern "C" fn cbl_order_floating(ctx: *mut Ctx, a: u32, b: u32, liter
 
 // -- characters ---------------------------------------------------------------
 
-/// How two sources compare as characters: -1, 0 or 1.
+/// How two sources compare as characters, in the order of the program: -1, 0 or 1.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_compare(ctx: *mut Ctx, at: u32, ai: u32, ap: *const u8, al: u64, bt: u32, bi: u32, bp: *const u8, bl: u64) -> i32 {
+pub unsafe extern "C" fn cbl_compare(ctx: *mut Ctx, program: u32, at: u32, ai: u32, ap: *const u8, al: u64, bt: u32, bi: u32, bp: *const u8, bl: u64) -> i32 {
     let ctx = &mut *ctx;
-    let result = compare(ctx.source(at, ai, bytes(ap, al)), ctx.source(bt, bi, bytes(bp, bl)), None);
+    let result = compare(ctx.source(at, ai, bytes(ap, al)), ctx.source(bt, bi, bytes(bp, bl)), ctx.meta.programs[program as usize].collation.as_ref());
     match result {
         Ok(o) => ordering(o),
         Err(fault) => ctx.fault(fault),
@@ -721,7 +773,7 @@ pub unsafe extern "C" fn cbl_move_to(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len
 pub unsafe extern "C" fn cbl_display_item(ctx: *mut Ctx, program: u32, kind: u32, ptr: *const u8, len: u64, name: u32) {
     let ctx = &mut *ctx;
     let bytes = bytes(ptr, len);
-    let style = style(ctx.rules(program));
+    let style = statements::style(ctx.rules(program));
     let comma_is_point = ctx.meta.programs[program as usize].comma_is_point;
     match statements::displayed_item(style, ctx.kind(kind), bytes, comma_is_point) {
         Ok(shown) => ctx.shown.extend(shown),
@@ -730,18 +782,6 @@ pub unsafe extern "C" fn cbl_display_item(ctx: *mut Ctx, program: u32, kind: u32
             ctx.fail(&text)
         }
         Err(fault) => ctx.fault(fault),
-    }
-}
-
-/// As `cobaltite_ir::style`.
-fn style(rules: &cobaltite_rules::RunRules) -> Style {
-    use cobaltite_rules::Shown;
-    match rules.shown {
-        Shown::Readable => Style::Readable,
-        Shown::DigitsAndSign => Style::DigitsAndSign,
-        Shown::MicroFocus => Style::MicroFocus,
-        Shown::AsStored => Style::AsStored,
-        Shown::SignInFront => Style::SignInFront,
     }
 }
 
@@ -1001,5 +1041,45 @@ pub unsafe extern "C" fn cbl_return(p: *mut Performs, procedure: u32, next: u32)
     match (*p).0.pop_if(|x| x.1 == procedure) {
         Some((_, _, then)) => then,
         None => next,
+    }
+}
+
+// -- switches -----------------------------------------------------------------
+
+/// Whether a switch is on.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_switch(ctx: *mut Ctx, number: u32) -> bool {
+    let ctx = &*ctx;
+    ctx.meta.switches[number as usize]
+}
+
+/// SET of a switch.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_set_switch(ctx: *mut Ctx, number: u32, on: bool) {
+    let ctx = &mut *ctx;
+    ctx.meta.switches[number as usize] = on;
+}
+
+// -- the date and time, and classes of the program ---------------------------
+
+/// ACCEPT FROM DATE and the like: `what` as [`cobaltite_runtime::functions::Clock`], from 0.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_accept_clock(ctx: *mut Ctx, what: u32, kind: u32, ptr: *mut u8, len: u64) {
+    use cobaltite_runtime::functions::{now, Clock};
+    let ctx = &mut *ctx;
+    let clock = [Clock::Date, Clock::LongDate, Clock::Day, Clock::LongDay, Clock::DayOfWeek, Clock::Time][what as usize];
+    let (number, digits) = clock.of(&now());
+    if let Err(fault) = move_to(ctx.kind(kind), bytes_mut(ptr, len), Source::Literal(Decimal::new(number, 0), digits)) {
+        ctx.fault(fault);
+    }
+}
+
+/// A class condition for a CLASS of the program, whose characters are the text constant `class`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_characters(ctx: *mut Ctx, ptr: *const u8, len: u64, class: u32) -> bool {
+    let ctx = &*ctx;
+    match &ctx.meta.constants[class as usize] {
+        Constant::Text(all) => statements::in_class(bytes(ptr, len), all),
+        _ => unreachable!("a class is a text"),
     }
 }
