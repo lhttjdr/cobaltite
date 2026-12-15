@@ -54,7 +54,7 @@ use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, Form, Kind};
 
 pub use communication::{Communication, Direction, Ending, PathKind};
-pub use calls::{check_returning, is_little, passed, Passed};
+pub use calls::{check_returning, is_little, is_of_type, not_of_type, passed, Passed};
 pub use data::Datum;
 pub use lower::{join, lower, Options};
 pub use cobaltite_rules::{ByValue, Pointers, ProgramNames, Screens, Surroundings};
@@ -479,7 +479,8 @@ pub enum End {
     /// Back to the program which called this one. A main program stops, or
     /// with `or` goes there. With `given`, GIVING of GOBACK or EXIT PROGRAM of Micro
     /// Focus, that is what is in the system area, and not the RETURN-CODE of the
-    /// program, which it does not change (HRLHLHPDF907).
+    /// program, which it does not change (HRLHLHPDF907). Its kind is the type and usage
+    /// which it has for the program which called (HRLHLHPDF804).
     Leave { or: Option<BlockId>, given: Option<Place> },
     /// Ends all programs.
     Stop,

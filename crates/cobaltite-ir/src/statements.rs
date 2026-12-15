@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{ByValue, Shown};
-use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Repr, SignPlace};
+use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Pointer, Repr, SignPlace};
 use cobaltite_semantics as sem;
 use sem::Definition;
 
@@ -1285,8 +1285,9 @@ impl Lowerer<'_> {
 
     /// GIVING or RETURNING of GOBACK or EXIT PROGRAM, for Micro Focus: what is in the system
     /// area when the program comes back, or ends the run (HRLHLHPDF907). Without it that is
-    /// the RETURN-CODE of the program, which this does not change. The place it gives is COMP-5
-    /// with the bytes of the area.
+    /// the RETURN-CODE of the program, which this does not change. The place it gives has the
+    /// bytes of the area, and the type and usage which the item after GIVING of the CALL needs
+    /// (HRLHLHPDF804): COMP-5 for a number, USAGE POINTER for ADDRESS OF, else that of the item.
     fn give_back(&mut self, given: &Rc<Tree>, s: &Tree) -> Result<Place> {
         self.needs("run.by-value", given)?;
         if self.rules.by_value != ByValue::SystemArea || self.is_method() {
@@ -1298,8 +1299,18 @@ impl Lowerer<'_> {
         let size = self.return_code.size;
         // COMP-5 of the size of the area, whatever the picture of RETURN-CODE.
         let digits = if size == 4 { 10 } else { 19 };
-        let area = Place { kind: Rc::new(Kind::Number(self.native(digits))), ..self.temporary("GIVING", size) };
+        let area = Place { kind: Rc::new(Kind::Number(self.native(digits))), ..self.temporary(&text_of(given), size) };
         let from = match self.value(given)? {
+            // SET of the area, as USAGE POINTER, to the address.
+            Value::Address(at @ Address::Of(_)) => {
+                if self.address_size() != Some(size) {
+                    return error(given, format!("not supported: {} after GIVING, as an address does not have the {size} bytes of the system area", text_of(given)));
+                }
+                let pointer = Pointer { is_little: self.rules.has_little_pointers(), of_program: false };
+                let area = Place { kind: Rc::new(Kind::Pointer(pointer)), ..area };
+                self.point(vec![area.clone()], at, given, s)?;
+                return Ok(area);
+            }
             Value::Operand(Operand::Number(n, _)) if n.scale <= 0 => {
                 let fits = match area.size {
                     4 => i32::try_from(n.value).is_ok(),
@@ -1312,16 +1323,17 @@ impl Lowerer<'_> {
                 Operand::Number(n, digits)
             }
             Value::Operand(Operand::Item(p)) => {
-                if p.part.is_some() || matches!(&*p.kind, Kind::Pointer(_)) {
+                if p.part.is_some() {
                     return error(given, format!("not supported: {} after GIVING", text_of(given)));
                 }
-                // It is moved to the area as if this were its description: its bytes.
+                // It is moved to the area as if this were its description: its bytes. A
+                // pointer as well, as SET of the area would be.
                 if p.size != area.size {
                     return error(given, format!("{} after GIVING has to have the {} bytes of the system area", p.name, area.size));
                 }
                 let bytes = Place { kind: Rc::new(Kind::Text), ..area.clone() };
-                self.add(Operation::Move { from: Operand::Item(Place { kind: Rc::new(Kind::Text), ..p }), to: vec![bytes] }, s);
-                return Ok(area);
+                self.add(Operation::Move { from: Operand::Item(Place { kind: Rc::new(Kind::Text), ..p.clone() }), to: vec![bytes] }, s);
+                return Ok(Place { kind: p.kind, ..area });
             }
             _ => return unsupported(given),
         };

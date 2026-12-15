@@ -349,6 +349,58 @@ fn by_value_and_giving() {
     refused("CALL 'SUB' USING BY VALUE 1", one, by_one, "GOBACK GIVING E.", "E after GIVING has to have the 4 bytes of the system area");
     let gives = "01 L PIC S9(9) COMP-5.\n01 R2 PIC S9(9) COMP-5.";
     refused("CALL 'SUB' USING BY VALUE 1", gives, "USING BY VALUE L RETURNING R2", "GOBACK GIVING 1.", "a program with RETURNING in its header cannot give back anything else");
+
+    // SIZE: a literal is COMP-5 of so many bytes, at most those of the system area.
+    let main = "CALL 'SUB' USING BY VALUE -5 SIZE 4 300 SIZE IS 2 C P";
+    assert_eq!(execute(source(main, linkage, header, &format!("{shows} GOBACK."))), "-0005\n 0300\nabc\n 0012\n");
+    let main = "CALL 'SUB' USING BY VALUE 1 SIZE 2 B C P";
+    assert_eq!(execute(source(main, linkage, header, "GOBACK.")), "1 is passed BY VALUE, but is not described as the parameter L");
+    refused("CALL 'SUB' USING BY VALUE 5 SIZE 8", one, by_one, "GOBACK.", "5 cannot be passed BY VALUE in 8 bytes: it has to be from 1 to 4");
+    refused("CALL 'SUB' USING BY VALUE 300 SIZE 1", one, by_one, "GOBACK.", "300 does not fit in the 1 byte in which it is passed BY VALUE");
+    refused("CALL 'SUB' USING BY VALUE B SIZE 2", one, by_one, "GOBACK.", "SIZE can only follow a numeric literal, and not B");
+    refused("CALL 'SUB' USING BY VALUE 'ab' SIZE 2", one, by_one, "GOBACK.", "SIZE can only follow a numeric literal, and not 'ab'");
+    refused("CALL 'SUB' USING BY REFERENCE C SIZE 2", one, "USING L", "GOBACK.", "not supported");
+}
+
+/// HRLHLHPDF804, HRLHLHPDF907: GIVING ADDRESS OF of a CALL sets the address of a record to what
+/// is in the system area, which GIVING ADDRESS OF of GOBACK put there. The item after GIVING
+/// needs the type and usage of what the program gave back: COMP-5 for a number or RETURN-CODE,
+/// USAGE POINTER for an address, else those of the item after GIVING of GOBACK.
+#[test]
+fn giving_by_type() {
+    let source = |main: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 R PIC S9(9) COMP-5.\n01 B PIC S9(9) BINARY.\n01 P USAGE POINTER.\n01 T PIC X(4).\n01 W PIC X(4).\n01 E PIC -9(4).\n\
+             LINKAGE SECTION.\n01 L PIC X(4).\nPROCEDURE DIVISION.\n{main}\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. GIVEADDR.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(4) VALUE 'abcd'.\n\
+             PROCEDURE DIVISION.\nGOBACK GIVING ADDRESS OF W.\nEND PROGRAM GIVEADDR.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. GIVETEXT.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC X(4) VALUE 'wxyz'.\n\
+             PROCEDURE DIVISION.\nGOBACK GIVING K.\nEND PROGRAM GIVETEXT.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. GIVENUM.\nPROCEDURE DIVISION.\nGOBACK GIVING 5.\nEND PROGRAM GIVENUM.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. GIVERC.\nPROCEDURE DIVISION.\nMOVE 6 TO RETURN-CODE GOBACK.\nEND PROGRAM GIVERC.\n"
+        )
+    };
+    let execute = |main: &str| {
+        let mut out = Vec::new();
+        match run(&lowered_source(&source(main)).unwrap(), &mut out, &mut Vec::new()) {
+            Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+            other => other.map(|_| ()).unwrap(),
+        }
+        String::from_utf8(out).unwrap()
+    };
+    let main = "CALL 'GIVEADDR' GIVING ADDRESS OF L DISPLAY L MOVE 'efgh' TO L \
+                CALL 'GIVEADDR' RETURNING INTO P SET ADDRESS OF L TO P DISPLAY L \
+                CALL 'GIVETEXT' GIVING INTO T DISPLAY T CALL 'GIVENUM' GIVING R MOVE R TO E DISPLAY E CALL 'GIVERC' RETURNING R MOVE R TO E DISPLAY E";
+    assert_eq!(execute(main), "abcd\nefgh\nwxyz\n 0005\n 0006\n");
+    assert_eq!(execute("CALL 'GIVEADDR' GIVING R"), "GIVEADDR gives back ADDRESS OF W, but R after RETURNING does not have its type and usage");
+    assert_eq!(execute("CALL 'GIVENUM' GIVING ADDRESS OF L"), "GIVENUM gives back 5, but ADDRESS OF L after RETURNING does not have its type and usage");
+    assert_eq!(execute("CALL 'GIVENUM' GIVING B"), "GIVENUM gives back 5, but B after RETURNING does not have its type and usage");
+    assert_eq!(execute("CALL 'GIVETEXT' GIVING R"), "GIVETEXT gives back K, but R after RETURNING does not have its type and usage");
+    assert_eq!(execute("CALL 'GIVERC' GIVING T"), "GIVERC gives back RETURN-CODE, but T after RETURNING does not have its type and usage");
+
+    let errors = lowered_source(&source("CALL 'GIVEADDR' GIVING ADDRESS OF W")).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the address of W cannot be set")), "{errors:?}");
 }
 
 /// The manual: pointers go up and down within a record, are only equal or not, are made NULL
