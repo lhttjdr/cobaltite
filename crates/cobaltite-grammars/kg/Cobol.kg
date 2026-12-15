@@ -107,6 +107,7 @@ def programPrototype = %except(IBM ILE TANDEM ACU RM ISO<2002)
         [header: (ID | IDENTIFICATION) DIVISION .]
         programPrototypeIdParagraph
         [optionsParagraph]
+        [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
     ) 
     
     [environmentDivision]
@@ -128,6 +129,7 @@ def functionPrototype = %except(ILE TANDEM ACU RM IBM<6.4 MF<12 ISO<2002)
         [header: (ID | IDENTIFICATION) DIVISION .]
         functionPrototypeIdParagraph
         [optionsParagraph]
+        [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
     )
 
     [environmentDivision]
@@ -157,6 +159,7 @@ def programDefinition =
             # Micro Focus makes the program-id-paragraph optional, which is
             # why we need the '%notempty' restriction above.
             # Cfr. [MF - Compilation Groups]
+            [%only(MF) metadata]                     # [MF] The paragraphs in any order (HRLHLHPDFX01).
             [programIdParagraph]
             
             [replaceStatement]                       # SM208A.CBL
@@ -227,6 +230,7 @@ def classDefinition = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002)
         [header: (ID | IDENTIFICATION) DIVISION .]
         classIdParagraph
         [optionsParagraph]
+        [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
     )
     
     classBody
@@ -281,7 +285,9 @@ def classIdParagraph =
       ( INHERITS [FROM] (baseType)+
       | IMPLEMENTS (baseType)+
       | USING (parameterName)+
-      | DATA [IS] PROTECTED                   # [MF OO COBOL]
+      | DATA [IS] (PROTECTED | %only(MF) PRIVATE | %only(MF) 'RESTRICTED')   # [MF OO COBOL] HRLHLHOOXT02
+      | %only(MF) [IS] EXTERNAL               # [MF OO COBOL] HRLHLHOOXT02
+      | %only(MF) 'EXTEND' className [WITH DATA]   # [MF OO COBOL] a class extension, HRLHLHOOXT03
       | [IS] modifier
       | attributeClause
       )*
@@ -302,7 +308,7 @@ end
 private def modifier =
     ( STATIC | PARTIAL | FINAL | ABSTRACT | 'SEALED'
     | PUBLIC | PRIVATE | PROTECTED | INTERNAL
-    | OVERRIDE | 'REDEFINE' | 'OVERLOAD' | EXTENSION | 'SHARING'
+    | OVERRIDE | 'REDEFINE' | 'OVERLOAD' | EXTENSION | 'SHARING' [%only(MF) 'PARENT']
     )
 end
 
@@ -323,6 +329,7 @@ def factoryDefinition = %except(GC ACU RM TANDEM ILE ISO<2002)
         [header: (ID | IDENTIFICATION) DIVISION .]
         factoryParagraph
         [optionsParagraph]
+        [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
     )
     
     definitionBody
@@ -339,6 +346,7 @@ def staticDefinition = %only(MF FUJITSU)
         [header: (ID | IDENTIFICATION) DIVISION .]
         ( staticParagraph : STATIC [.] [IMPLEMENTS (name)+ .] )
         [optionsParagraph]
+        [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
     )
     
     definitionBody
@@ -358,6 +366,7 @@ def instanceDefinition = %except(GC ACU RM TANDEM ILE ISO<2002)
         [header: (ID | IDENTIFICATION) DIVISION .]
         objectParagraph
         [optionsParagraph]
+        [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
     )
     
     definitionBody
@@ -384,6 +393,7 @@ def interfaceDefinition = %except(IBM GC ACU RM TANDEM ILE MF<11 ISO<2002)
         [header: (ID | IDENTIFICATION) DIVISION .]
         interfaceIdParagraph
         [optionsParagraph]
+        [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
     )
     
     [environmentDivision]
@@ -411,6 +421,7 @@ def methodDefinition = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002)
         [header: (ID | IDENTIFICATION) DIVISION .]
         methodIdParagraph
         [optionsParagraph]
+        [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
     )
     
     methodBody
@@ -432,12 +443,14 @@ end
 
 def methodIdParagraph =
     METHOD-ID [.] 
-      ( (GET | SET) PROPERTY (name | name : anyWord)
+      ( (GET | SET) PROPERTY (name | name : anyWord) [%only(MF) AS literal]   # [MF] HRLHLHPDFX06
       | (name | alphanumericLiteral | name : qualifiedWord) [AS literal]
       )
       [typeArguments]
       signature
       ( [IS] modifier
+      | %only(MF) SYNC                       # [MF managed COBOL] HRLHLHPDFX06
+      | %only(MF) USING (parameterName)+     # [MF managed COBOL] a generic method, HRLHLHPDFX06
       | attributeClause
       | FOR typeSpecifier                    # Explicit implementation of an interface.
       )*
@@ -519,6 +532,7 @@ def callPrototypeDefinition = %only(MF GC)
         [header: (ID | IDENTIFICATION) DIVISION .]
         callPrototypeIdParagraph
         [optionsParagraph]
+        [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
     )
     
     [environmentDivision]
@@ -761,7 +775,7 @@ def metadata = %except(ISO>=2002)
     | 'REMARKS'      [.] [commentEntry]
     | %only(GC) 'DATE-MODIFIED' [.] [commentEntry]      # GNU Cobol
     )+
-    [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
+    [(%not (typeBodyStart | PROGRAM-ID)) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
 
@@ -878,10 +892,17 @@ def characterClassificationClause = %except(IBM ILE TANDEM ISO<2002)
   end
 end
 
-# TODO: CONSTRAINTS.
-
 def constraintsParagraph = %only(MF FUJITSU)
     CONSTRAINTS.
+    # [MF] HRLHLHPDF210
+    [ %only(MF)
+      ( 'CONSTRAIN' parameterName
+      | IMPLEMENTS (interfaceName)+
+      | INHERITS className
+      | IS ('NEWABLE' | VALUE 'TYPE' | 'VALUETYPE' | 'REFERENCE' 'TYPE' ['NEWABLE'])
+      )+
+      [.]
+    ]
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
@@ -946,6 +967,10 @@ def specialNameStatement =
     | cobolDevice (switchStatus)+
     # What is a switch depends on the compiler, e.g. UPSI-0.
     | cobolDevice IS (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*
+    # [MF] IS may be left out (HRLHLHPDF205).
+    | %only(MF) (cobolSwitch mnemonicName (switchStatus)*)
+    # Not a statement in a copybook, where any name may be a device.
+    | %only(MF) ((%not verb) cobolDevice (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
     )
 
   where private def switchStatus =
@@ -1293,6 +1318,9 @@ def selectStatement =
      | recordKeyClause
      | (alternateRecordKeyClause)+
      | fileStatusClause
+     | %only(MF) passwordClause    # [MF] A comment, also for files without keys.
+     | documentTypeClause
+     | (checkValidityClause)+
      | sortStatusClause
      | sharingClause
      | paddingClause
@@ -1321,10 +1349,33 @@ def assignUsingClause = %except(IBM ILE TANDEM ISO<2002)
 end
 
 def assignToClause =
-    [TO] [%except(IBM ILE TANDEM ISO) (EXTERNAL | DYNAMIC)] (diskClause | (literal | nonstopFileName | (%not multipleReel) name)+)
+    [TO] [%except(IBM ILE TANDEM ISO) (EXTERNAL | DYNAMIC)]
+    ( %only(MF) xmlStream
+    | diskClause
+    | (literal | nonstopFileName | (%not (multipleReel | checkValidityClause | documentTypeClause)) name)+
+    )
     [multipleReel]
 
   where private def multipleReel =  [FOR] MULTIPLE (REEL | UNIT)  end
+
+  # [MF] XML syntax, HRLHLHXMLS01: what other forms do not take.
+  where def xmlStream =
+      ( NOT LINE ADVANCING (address | pointerAndLength | literal | dataName)
+      | [LINE ADVANCING] (address | pointerAndLength)
+      )
+  end
+  where private def address = ADDRESS OF dataName end
+  where private def pointerAndLength = dataName LENGTH [IS] dataName end
+end
+
+# [MF] XML syntax, HRLHLHXMLS01.
+def documentTypeClause = %only(MF)
+    'DOCUMENT-TYPE' [IS] ([EXTERNAL] (literal | dataName) | OMITTED)
+end
+
+# [MF] XML syntax, HRLHLHXMLS01.
+def checkValidityClause = %only(MF)
+    'CHECK' 'VALIDITY' [ON] (INPUT | OUTPUT)
 end
 
 def diskClause =
@@ -1359,6 +1410,7 @@ def organizationClause =
       [ %except(ISO<2023) LINE | %except(IBM ILE TANDEM ISO) (RECORD BINARY | RECORD | BINARY) ]
       ( SEQUENTIAL | RELATIVE (%not KEY) | INDEXED )
     | %only(HITACHI) ORGANIZATION [IS] ('CSV' | 'RDB')
+    | %only(MF) ORGANIZATION [IS] 'XML'          # [MF] XML syntax, HRLHLHXMLS01
     )
 end
 
@@ -1422,6 +1474,7 @@ def recordKeyClause =
     RECORD [KEY] [IS] recordKeyDefinition
         ![ passwordClause
          | %except(IBM ISO) [WITH] [%only(GC ACU) NO] DUPLICATES           # [IBM ILE COBOL]
+         | %only(MF) suppressClause                                        # [MF] HRLHLHPDF210
          ]
 end
 
@@ -1641,7 +1694,13 @@ end
 def fileDescriptionEntry =
     ( fdFileDescriptionEntry
     | sdFileDescriptionEntry
+    | xdFileDescriptionEntry
     )
+end
+
+# [MF] XML syntax, HRLHLHXMLS02.
+def xdFileDescriptionEntry = %only(MF)
+    'XD' fileName .
 end
 
 def fdFileDescriptionEntry =
@@ -1663,6 +1722,8 @@ def fdFileDescriptionEntry =
     | encodingClause         # * Fujitsu
     | valueOfFileId
     | valueOf
+    | %only(MF) STATIC       # [MF] HRLHLHPDF301
+    | %only(MF) volatileClause   # [MF] HRLHLHPDF301
     ]
     ( copyStatement          # SM203A.CBL
     | (--> .)                # TODO Handle skipped.
@@ -2180,9 +2241,13 @@ private def dataDescriptionEntry_format1 =
     | %except(IBM ILE TANDEM ISO<2002) USING identifier
     | %except(IBM ILE TANDEM ISO<2002) FROM (identifier | literal) [TO identifier]
     | %only(MF) (PUBLIC | PRIVATE | PROTECTED | INTERNAL | STATIC)
-    | %only(MF) CONSTANT                         # [MF managed COBOL]
+    | %only(MF) [IS] CONSTANT                    # [MF managed COBOL]
+    | %only(MF) 'EVENT'                          # [MF managed COBOL] a field of a delegate type which is an event
     | %only(ACU GC MF) [IS] 'SPECIAL-NAMES' (CRT STATUS | 'CURSOR' | 'EVENT' STATUS | 'SCREEN' 'CONTROL')   # [ACUCOBOL-GT], GNU Cobol
     | %only(MF) 'INITIALIZE' ['ONLY']            # [MF managed COBOL]
+    | %only(MF) COUNT [IN] dataName              # [MF] XML syntax, HRLHLHXMLS03
+    | %only(MF) NAMESPACE [IS] (dataName | literal)   # [MF] XML syntax, HRLHLHXMLS05
+    | %only(MF) [IS] 'PROCESSING-INSTRUCTION'    # [MF] XML syntax, HRLHLHXMLS06
     | attributeClause
     
     | usageClause      # STD.BK -- Note: This has some catch-alls in it.
@@ -2496,15 +2561,22 @@ def constantValueClause =
     | START  [OF] dataName       # MF
     | LENGTH [OF] dataName       # MF
     | %except(IBM ILE TANDEM ISO) LENGTH [OF] alphanumericLiteral    # GNU COBOL
+    # [MF] HRLHLHPDF40R: SIZE OF, LENGTH OF a number (its digits), parentheses.
+    | %only(MF) ((LENGTH | SIZE) [OF] literal)
+    | %only(MF) (SIZE [OF] dataName)
+    | %only(MF) ('(' arithmeticExpression ')')
     | literal                    # MF and GNU COBOL
     | constant                   # MF
     )
     
     [ # MF
-      ( (AND | OR | '&' | '+' | '-' | '*' | '/')
+      ( (AND | OR | %only(MF) (EXCLUSIVE OR) | '&' | '+' | '-' | '*' | '/')
+        [%only(MF) NOT]
         ( NEXT
         | START  [OF] dataName
+        | %only(MF) ((LENGTH | SIZE) [OF] literal)
         | LENGTH [OF] dataName
+        | %only(MF) (SIZE [OF] dataName)
         | numericLiteral
         | integer
         | alphanumericLiteral
@@ -2543,6 +2615,7 @@ end
 
 def identifiedByClause = %only(MF ACU GC)
     [IS] 'IDENTIFIED' [BY] (literal | dataName)
+    [%only(MF) [IS] ATTRIBUTE]                  # [MF] XML syntax, HRLHLHXMLS04
 end
 
 def externalClause =
@@ -2571,7 +2644,7 @@ def groupIndicateClause =
 end
 
 def groupUsageClause =
-    %except(ILE TANDEM FUJITSU ACU RM ISO<2002) GROUP-USAGE [IS] (BIT | NATIONAL)
+    %except(ILE TANDEM FUJITSU ACU RM ISO<2002) GROUP-USAGE [IS] (BIT | NATIONAL | %only(MF) 'UTF-8')   # [MF] HRLHLHPDF40V
 end
 
 def highlightClause =
@@ -2644,12 +2717,14 @@ def occursClause =
           [TO integer]
           [INITIALIZED]
         
+      | %only(MF) dimensions : integer (integer)+    # [MF managed COBOL] HRLHLHPDF40F
+
       | # fixed-table, occurs-depending-table, report-writer
         fixed : ( (min: integer) TO (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO) 'UNBOUNDED' | integer)) [TIMES]
                 | (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO) 'UNBOUNDED' | integer)) [TIMES] [%except(ISO) (%at DEPENDING)]
                 )
 
-      | %only(MF) any : ANY                          # [MF managed COBOL]
+      | %only(MF) any : ANY (ANY)*                   # [MF managed COBOL] One for each dimension, HRLHLHPDF40F.
       )
     
       # occurs-depending-table, report-writer
@@ -2730,7 +2805,9 @@ end
 def recordContainsClause = [CONTAINS] integer [TO integer] [CHARACTERS] end
 def recordIsVaryingClause =
     [IS] VARYING [IN] [SIZE]
-    [[FROM] integer [TO integer] [CHARACTERS]]
+    [ [FROM] integer [TO integer] [CHARACTERS]
+    | %only(MF) TO integer [CHARACTERS]        # [MF] HRLHLHPDF40I
+    ]
     [DEPENDING [ON] fileName]
 end
 
@@ -2869,6 +2946,9 @@ end
 def usageOperand =
     ( %only(HITACHI) 'ADDRESS'                             # * Hitachi
     | %only(HITACHI) 'VARIANT'                             # * Hitachi: for OLE.
+    # [MF] HRLHLHPDF40Q: with the number of bytes, 1 to 16.
+    | %only(MF) ( (BINARY | COMPUTATIONAL | COMP | COMPUTATIONAL-4 | COMP-4 | COMPUTATIONAL-5 | COMP-5)
+                  '(' integer ')' )
     | BINARY                                # *ANSI85
     | %only(GC) BINARY-C-LONG [SIGNED | UNSIGNED]
     | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002) BINARY-CHAR   [SIGNED | UNSIGNED]     # *ISO2002 *MF
@@ -2922,6 +3002,9 @@ def usageOperand =
         ) 
       ]
     | %only(MF>=11) MONITOR-POINTER                       # *MF
+    | %only(MF>=11) EVENT-POINTER                         # [MF] HRLHLHPDF40Q
+    | %only(MF>=5) NCHAR                                  # [MF] HRLHLHEDBC0O
+    | %only(MF) 'JAPANESE'                                # [MF] HRLHLHEDBC0O
     | %only(MF>=11) MUTEX-POINTER                         # *MF
     | %except(ACU RM ISO<2002) NATIONAL             # *ISO2002 *MF
     | %only(TANDEM) NATIVE-2                              # HP NonStop
@@ -3029,7 +3112,9 @@ def procedureDivision =
 
 
       where def byReference =  [[BY] REFERENCE] (arg [asTypeName])+  end
-      where def byValue     =   %except(RM TANDEM ISO<2002) [BY] VALUE      (arg [asTypeName])+  end
+      where def byValue     =   %except(RM TANDEM ISO<2002) [BY] VALUE      (arg [asTypeName] [defaultValue])+  end
+      # [MF managed COBOL] An optional parameter, HRLHLHDPF602.
+      where def defaultValue = %only(MF) '=' (literal | arithmeticExpression) end
       where def byOutput    =   [BY] OUTPUT     (arg  asTypeName )*  end
 
       where def arg =
@@ -3039,6 +3124,7 @@ def procedureDivision =
           [%except(IBM ILE TANDEM ISO<2002) optional: OPTIONAL] value
 
           [%only(MF) DELIMITED [BY SIZE]]          # [MF - Procedure Division Header]
+
 
         where def value =
           ( (%not invokedAs) dataName
@@ -3069,7 +3155,11 @@ def procedureDivision =
         )
     end
 
-    where def invokedAs = %only(MF)  ('INVOKED' | INVOKE) AS pseudoLiteral  end     # See definedStatement.
+    # [MF] HRLHLHOOXT08, HRLHLHOOXT09
+    where def invokedAs = %only(MF)
+        [('INVOKED' | INVOKE)] AS [FUNCTION] pseudoLiteral
+        (OR AS [FUNCTION] pseudoLiteral)*
+    end     # See definedStatement.
 
     where def raising = %except(IBM ILE TANDEM ACU RM ISO<2002)  RAISING ([FACTORY [OF]] justAName)+  end    # ISO 2002
   end
@@ -3101,14 +3191,16 @@ end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+# [MF] OSVS: the periods after DECLARATIVES, the headers of sections and paragraphs and END
+# DECLARATIVES can be left out (HRLHLHPDF601).
 def declaratives =
-    DECLARATIVES .
+    ( DECLARATIVES . | %only(MF) DECLARATIVES )
     (declarativeSection)*
-    END DECLARATIVES .
+    ( END DECLARATIVES . | %only(MF) (END DECLARATIVES) )
 end
 
 def declarativeSection =
-    sectionName SECTION .
+    ( sectionName SECTION . | %only(MF) (sectionName SECTION) )
     [ sentence :
       ( statement : useStatement ) . ]          # GNU Cobol also has sections to perform here.
     (sentence)*
@@ -3116,13 +3208,17 @@ def declarativeSection =
 end
 
 def section =
-    sectionName SECTION [%except(ISO>=2002) segmentNumber] .
+    ( sectionName SECTION [%except(ISO>=2002) segmentNumber] .
+    | %only(MF) (sectionName SECTION [%except(ISO>=2002) segmentNumber])
+    )
     (sentence)*
     (paragraph)*
 end
 
 def paragraph =
-    paragraphName .
+    ( paragraphName .
+    | %only(MF) (paragraphName (%at verb))
+    )
     (sentence)*
 end
 
@@ -3372,15 +3468,28 @@ private def managedStatement =
       ( declareStatement
       | tryStatement
       | syncStatement
+      | createStatement
       )
     | attachStatement
     | detachStatement
+    | resetCollectionStatement
     )
+end
+
+# [MF managed COBOL] GUID-057A5A55: makes the collection.
+def createStatement = %only(MF)
+    'CREATE' identifier [AS typeName]
+end
+
+# [MF managed COBOL] GUID-47BAB18A: removes all elements of the collection.
+def resetCollectionStatement = %only(MF)
+    RESET identifier
 end
 
 def declareStatement = %only(MF)
     'DECLARE'
-    ( (%not (verbPhrase | verb)) dataName [AS typeName] ['=' managedValue] )+
+    # Several names can have one type, and a type can be a table (GUID-E7356F19, GUID-A509BE56).
+    ( ((%not (verbPhrase | verb)) dataName)+ [AS typeName (OCCURS (integer | ANY)+)*] ['=' managedValue] )+
 end
 
 def tryStatement = %only(MF)
@@ -3653,11 +3762,18 @@ end
 
 # Calls a routine in another language.
 def enterStatement =
-    'ENTER' [language : ('C' | 'TAL') (%not (USING | .))]
-    (routineName : (alphanumericLiteral | justAName))
-    [(OF | IN) mnemonicName]
-    [using]
-    [GIVING identifier]
+    # [MF] HRLHLHPDF901: any word or literal names the language and the routine,
+    # and the statement is a comment.
+    'ENTER'
+    ( %only(MF) ( (%not ('C' | 'TAL'))
+        (language : (alphanumericLiteral | justAName))
+        (routineName : (alphanumericLiteral | justAName)) (%at .) )
+    | [language : ('C' | 'TAL') (%not (USING | .))]
+      (routineName : (alphanumericLiteral | justAName))
+      [(OF | IN) mnemonicName]
+      [using]
+      [GIVING identifier]
+    )
 
   where def using =
       USING ( omitted: OMITTED | arithmeticExpression | literal )+
@@ -3757,6 +3873,8 @@ def acceptFromMnemonic =
     identifier_format2
     FROM mnemonicName
     ![onException | notOnException | onEscape | notOnEscape]
+    # FROM CRT followed by the phrases of acceptScreenFormat.
+    (%not (AT | LINE | COL | COLUMN | COLUMNS | POSITION | MODE | WITH | screenEntryPhrase))
 end
 
 def acceptFromOther = %except(IBM TANDEM ISO)
@@ -3790,7 +3908,16 @@ def acceptScreenFormat =
     [ %except(IBM ILE TANDEM ISO) FROM CRT ]
     [ modeIsBlockPhrase ]
     [ [WITH] (screenEntryPhrase)+ ]
-    
+    # [MF] HRLHLHPDF801: the phrases after the identifier in any order.
+    ( %only(MF)
+      ( unitPhrase
+      | [WITH] (screenEntryPhrase)+
+      | dtLineColPositioning
+      | dtAtPositioning
+      | FROM CRT
+      | modeIsBlockPhrase
+      )
+    )*
     ![onException | notOnException | onEscape | notOnEscape]
 end
 
@@ -3915,8 +4042,11 @@ def callStatement =
 
     [ linkagePhrase ]                                             # * Fujitsu, GNU Cobol
 
-    [ using  ]
-    [ giving ]
+    # [MF] HRLHLHPDF804: USING and GIVING or RETURNING in either order.
+    [ %only(MF) (giving using)
+    | using [ giving ]
+    | giving
+    ]
 
     [ unknown: --> somethingFollowingAStatement ]
 
@@ -4000,6 +4130,7 @@ end
 def chainStatement = %only(MF>=3 GC ACU)
     CHAIN (identifier | literal)
     [ chainUsing ]
+    [ %only(MF) (onException | onOverflow) ]   # [MF] HRLHLHPDF806
     [`end : END-CHAIN]
 end
 
@@ -4017,7 +4148,8 @@ end
 
 def closeStatement =
     CLOSE (fileName
-      [ [WITH] (NO REWIND | LOCK)
+      [ %only(MF) ((REEL | UNIT) [WITH] LOCK)    # [MF] HRLHLHPDF807
+      | [WITH] (NO REWIND | LOCK)
       | (REEL | UNIT) [[FOR] REMOVAL | [WITH] NO REWIND]
       | [FOR] REMOVAL
       ]
@@ -4042,7 +4174,7 @@ end
 def computeStatement =
     COMPUTE
     ((qualifiedDataName (%not memberStart) [pointedAt] | managedExpression) [rounded])+
-    ('=' | EQUAL)
+    ('=' | EQUAL | %only(MF) EQUALS)
     ( arithmeticExpression (%not booleanOperator)
     | booleanExpression                # * Fujitsu, Hitachi
     )
@@ -4080,6 +4212,7 @@ end
 
 def deleteStatement =
     DELETE fileName [RECORD]
+    [%only(MF) KEY [IS] qualifiedDataName]     # [MF] XML syntax, HRLHLHXMLS08
     
     [retryPhrase]
     
@@ -4898,7 +5031,8 @@ end
 def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002)
     INVOKE
     ( identifier [%only(MF) AS (OBJECT | identifier)] (literal | %only(IBM) NEW | identifier)
-    | %only(MF) identifier                             # [MF managed COBOL]
+    # [MF managed COBOL] An expression, which an object view alone is not.
+    | %only(MF) (%not (plainIdentifier objectView)) identifier
     | %only(HITACHI) literal literal                   # * Hitachi: for OLE.
     )
     
@@ -5065,6 +5199,7 @@ def locationPhrase =
     (BEFORE | AFTER)
     [INITIAL]
     (identifier | literal)
+    (%only(MF) OR (identifier | literal))*   # [MF] HRLHLHPDF90C
 end
 
 ## #############################################################################
@@ -5172,11 +5307,14 @@ end
 def openStatement =
     OPEN
     [%only(ACU GC MF) exclusive : 'EXCLUSIVE']               # [ACUCOBOL-GT]
-    ( INPUT  [sharingPhrase] [retryPhrase] (fileName openOptions)+
-    | OUTPUT [sharingPhrase] [retryPhrase] (fileName openOptions)+
-    | I-O    [sharingPhrase] [retryPhrase] (fileName openOptions)+
-    | EXTEND [sharingPhrase] [retryPhrase] (fileName openOptions)+
-    )+
+    ( ( INPUT  [sharingPhrase] [retryPhrase] (fileName openOptions)+
+      | OUTPUT [sharingPhrase] [retryPhrase] (fileName openOptions)+
+      | I-O    [sharingPhrase] [retryPhrase] (fileName openOptions)+
+      | EXTEND [sharingPhrase] [retryPhrase] (fileName openOptions)+
+      )+
+    | # [MF] HRLHLHPDFA07 format 3: synchronization items.
+      %only(MF) (identifier)+
+    )
 
   where private def openOptions =
       ( %except(ISO>=2002) REVERSED [afterwards]
@@ -5244,7 +5382,12 @@ end
 
 # [MF managed COBOL] For all elements of a collection.
 def varyingThrough = %only(MF)
-    VARYING dataName [AS typeName] (THROUGH | THRU) identifier
+    VARYING
+    ( KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09
+    | VALUE dataName [AS typeName]
+    | dataName [AS typeName]
+    )
+    (THROUGH | THRU) identifier
 end
 
 # [MF managed COBOL] Disposes of the resource at the end.
@@ -5464,6 +5607,8 @@ def rewriteStatement =
     ( %except(IBM ILE TANDEM ISO<2002) FILE fileName
     | [%only(ILE) subfile: SUBFILE] recordName
     )
+
+    [%only(MF) KEY [IS] qualifiedDataName]     # [MF] XML syntax, HRLHLHXMLS11
 
     [FROM (identifier | literal)]
 
@@ -5702,6 +5847,7 @@ private def setOther =
     
       | figurativeConstant
       | creation (%not memberStart)          # [MF managed COBOL]
+      | delegateCombination                  # [MF managed COBOL]
       | %only(MF) 'METHOD' managedExpression           # [MF managed COBOL]
       | anonymousMethod                      # [MF managed COBOL]
       | (%not creationStart) name (%not ('(' | IN | OF | moreArithmeticOp | memberStart))   # Otherwise it has to be an identifier.
@@ -5711,7 +5857,7 @@ private def setOther =
       | literal                              # [MF managed COBOL]
       | %only(MF) content: '(' (argument)+ ')'         # [MF managed COBOL]
       )
-      [%only(MF) AS typeName]                          # [MF managed COBOL]
+      [objectView]                                     # [MF managed COBOL]
 
     # Was from "setFormatSemaphoreValue"
     # Issue #57: prefer to categorize identifiers as identifiers, rather than
@@ -5739,7 +5885,9 @@ end
 ## -----------------------------------------------------------------------------
 
 def startStatement =
-    START fileName
+    START
+    ( %only(MF) startThread
+    | fileName
     
     [noLock]              # [FJ COBOL2000]
     
@@ -5748,6 +5896,8 @@ def startStatement =
     | KEY relop (literal | identifier)
       [%except(IBM ILE TANDEM ISO<2002) [WITH] LENGTH arithmeticExpression]
       [position]                                  # HP NonStop
+    | # [MF] XML syntax, HRLHLHXMLS12.
+      %only(MF) KEY [IS] qualifiedDataName [INDEX [IS] (identifier | literal)]
     ]
     [timeLimit]                                   # HP NonStop
     ilePhrases
@@ -5756,8 +5906,21 @@ def startStatement =
     [whileKey]            # [RM/COBOL]
     
     ![invalidKey | notInvalidKey]
-    
+    )
     [`end : END-START]
+
+  # [MF] HRLHLHPDFC05 format 3: starts a thread. Without a phrase which only a
+  # thread has, it starts a thread only if a literal names the program.
+  where def startThread =
+      ( %at literal
+      | %at ((identifier)+ (USING | RETURNING | IDENTIFIED | STATUS | [NOT] [ON] EXCEPTION))
+      )
+      (literal | identifier)+
+      [USING [BY CONTENT] identifier]
+      [RETURNING INTO identifier | IDENTIFIED BY identifier]
+      [STATUS [IS] identifier]
+      ![onException | notOnException]
+  end
 
   where def noLock = %only(FUJITSU MF GC)  [WITH] NO LOCK  end
 
@@ -5905,7 +6068,9 @@ def unstringStatement =
     UNSTRING (identifier | %except(IBM ILE TANDEM ISO) literal)
     
     [ DELIMITED [BY] [ALL] (identifier | literal)
-      ( OR [ALL] (identifier | literal) )*
+      ( OR [ALL] (identifier | literal)
+      | %only(MF) ([ALL] (identifier | literal))    # [MF] HRLHLHPDFC0B
+      )*
     ]
     
     INTO (
@@ -6024,6 +6189,12 @@ def writeStatement =
     | [%only(ILE) subfile: SUBFILE] recordName
     )
     
+    [ %only(MF) KEY [IS]                        # [MF] XML syntax, HRLHLHXMLS13
+      ( ('PROCESSING-INSTRUCTION' | 'PLAIN-TEXT') (dataName | literal)
+      | [ALL] qualifiedDataName
+      )
+    ]
+
     [ FROM (identifier | literal) ]
     ilePhrases
 
@@ -6200,8 +6371,12 @@ def xmlParseStatement = %except(TANDEM RM MF<12 FUJITSU ISO)
     [[WITH] ENCODING codepage]
     [RETURNING NATIONAL]
     [VALIDATING [WITH] (FILE xmlSchemaName | identifier)]
-    PROCESSING PROCEDURE [IS] procedureName [(THROUGH | THRU) procedureName]
-    ![onException | notOnException]
+    ( PROCESSING PROCEDURE [IS] procedureName [(THROUGH | THRU) procedureName]
+      ![onException | notOnException]
+    | # [MF] HRLHLHPDFC0F: without a procedure.
+      %only(MF) (onException [notOnException] | notOnException [onException])
+    | %only(MF) (%at (END-XML | .))
+    )
     [`end : END-XML]
   
   where def codepage      =  (integer | justAName)  end
@@ -6524,9 +6699,27 @@ def function = %except(RM)
 end
 
 def identifier =
-    ( (%not creationStart) plainIdentifier (%not (memberStart | SECTION))   # Not a section-name after a missing period.
+    ( (%not creationStart) plainIdentifier (%not (memberStart | SECTION)) [objectView]   # Not a section-name after a missing period.
     | (%at managedStart) managedExpression
     )
+end
+
+# [MF managed COBOL] Delegates combined with method groups: d + METHOD C::M (HRLHLHCPRO01U944).
+def delegateCombination = %only(MF)
+    ( methodGroup (('+' | '-') (methodGroup | identifier))+
+    | (identifier ('+' | '-'))+ methodGroup (('+' | '-') (methodGroup | identifier))*
+    )
+end
+
+private def methodGroup =
+    ( 'METHOD' managedExpression
+    | anonymousMethod
+    )
+end
+
+# [MF] An object view, format 5 of identifiers (HRLHLHCLANU045F010).
+def objectView = %only(MF)
+    AS ( 'UNIVERSAL' | [FACTORY OF] typeName ['ONLY'] )
 end
 
 # Only there to find out quickly that something is not a managedExpression.
@@ -7006,7 +7199,7 @@ end
 # relation operator. 
 # [MF managed COBOL]
 def instanceCondition =
-    identifier [IS] [not: NOT] (%only(MF) 'INSTANCE' 'OF' typeName)
+    identifier [IS] [not: NOT] (%only(MF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
 end
 
 # RM/COBOL: the pattern is a regular expression. The mark is at the keyword, as what
@@ -7088,7 +7281,9 @@ def relationCondition =
     # This is the basic relation condition, except that we allow the object
     # of the relation to be an abbreviation.
     
-    relationSubject (%at ([NOT] relop)) abbreviatedDisjunction
+    relationSubject (%at ([NOT] relop | %only(MF) ('(' [NOT] relop))) abbreviatedDisjunction
+    
+    # [MF] OSVS: x ( = a OR > b) (HRLHLHPDF60Q).
     
     # Note that this ^^^^^^^^^^^^^^^^^ is a positive lookahead. This makes sure
     # we're matching an actual relation condition, while leaving the initial 
@@ -7176,9 +7371,10 @@ def relop =
 end
 
 # Micro Focus only warns of THEN in place of THAN (COBCH0676).
-def greaterThanOp    = (GREATER [THAN | %only(MF) THEN]  | '>'       )  end
-def lessThanOp       = (LESS [THAN | %only(MF) THEN]     | '<'       )  end
-def equalToOp        = (EQUAL [TO]                   | '=' (%not (++ '=')) )  end
+# [MF] OSVS: = TO, > THAN and < THAN (HRLHLHPDF60A).
+def greaterThanOp    = (GREATER [THAN | %only(MF) THEN]  | '>' [%only(MF) THAN] )  end
+def lessThanOp       = (LESS [THAN | %only(MF) THEN]     | '<' [%only(MF) THAN] )  end
+def equalToOp        = (EQUAL [TO]                   | '=' (%not (++ '=')) [%only(MF) TO] )  end
 def greaterOrEqualOp = (GREATER [THAN] OR (EQUAL | %only(GC) EQUALS) [TO] | '>' ++ '=')  end
 def lessOrEqualOp    = (LESS    [THAN] OR (EQUAL | %only(GC) EQUALS) [TO] | '<' ++ '=')  end 
 
@@ -7244,7 +7440,7 @@ end
 
 private def justAName =
     (%not hexadecimalLiteral)
-    (%not (('Z' | 'U' | 'UX' | 'B' | 'N' | 'NC' | 'ND') ++ (@STRING _)))
+    (%not (('Z' | 'U' | 'UX' | 'B' | 'N' | 'NC' | 'ND' | 'G') ++ (@STRING _)))
     (%not verbPhrase)
     ( cobolWord
     | cobolWord: 'OPTIONS'             # Issue 2: only a keyword as the start of a paragraph.
@@ -7259,7 +7455,8 @@ private def verbPhrase =
     ( 'JSON' ('GENERATE' | 'PARSE')
     | 'RESUME' 'AT'
     | 'ENTER' ('C' | 'TAL') (%not (USING | .))
-    | %only(MF) 'DECLARE' cobolWord ('AS' | '=')
+    | %only(MF) 'DECLARE' cobolWord ('AS' | '=' | cobolWord)
+    | %only(MF) 'CREATE' cobolWord ('AS' | . | verb | endOfStatementMarker | verbPhrase)
     | %only(MF) ('TRY' | 'CATCH' | 'FINALLY' | 'SYNC') (%at (--> ('END-TRY' | 'END-SYNC')))
     | %only(MF) ('END-TRY' | 'END-SYNC')
     | %only(MF) ('ATTACH' | 'DETACH') ('METHOD' | 'DELEGATE' | 'NEW')
@@ -7543,6 +7740,7 @@ def numericLiteral =
     | booleanLiteral
     | hexadecimal
     | (LENGTH | 'BYTE-LENGTH') [OF] identifier
+    | %only(MF) LENGTH [OF] literal                   # [MF] HRLHLHCLANU020
     )
 end
 
@@ -7579,7 +7777,7 @@ def addressOf =
     | %except(ISO<2002) ADDRESS [OF] identifier
     )
 end
-def lengthOf     =  LENGTH      [OF] identifier  end
+def lengthOf     =  LENGTH      [OF] (identifier | %only(MF) literal)  end
 def byteLengthOf =  'BYTE-LENGTH' [OF] identifier  end
 
 def constant =

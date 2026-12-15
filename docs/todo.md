@@ -194,6 +194,16 @@ Seen in programs, and not parsed yet:
 - `DISPLAY (1, 1) SPACES WITH BACK 1 FORE 7` is accepted as colours, by one program. A search of the web
   did not find the short names either. Manuals are said to have `BCOLOR` and `FCOLOR`, which we do not accept: look them up.
 
+Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
+`USAGE BINARY (n)` and the like, with the number of bytes; level 78 constants which are no single literal
+(expressions, `NEXT`, `SIZE OF`); `COPY ... PREFIXING` and `SUFFIXING`, which leave the copybook out; and the
+XML syntax (`ORGANIZATION XML`, `XD`), which needs the preprocessor of Micro Focus. `USAGE EVENT-POINTER`,
+`NCHAR` and `JAPANESE` are parsed, but their sizes are not known. Three statements of OS/VS COBOL are not
+parsed, as their words are not reserved with the default directives (HRLHLHARES01U005: only with `OSVS`,
+`DOSVS` and `VSC2`): `IF ... OTHERWISE`, `CLOSE ... WITH DISP` and `NOTE`. With MFCOMMENT, a line is a
+comment if column 1 has `*`; the manual says the same of control characters, which is not done, as a tab
+there would make the line a comment.
+
 No manual we have tells of these, which are accepted because programs have them: `INVOKED AS` in a call
 prototype (the copybook which uses it, of 1994, calls it an early release feature that may go away), an `ELSE` or `WHEN OTHER` without statements, a prototype or method with data but without the
 header of its section. `THEN` for `THAN` is accepted, too: message COBCH0676 of Micro Focus is about that. GnuCOBOL refuses it.

@@ -38,6 +38,10 @@ impl Usage {
     /// From the text of a `usageOperand`, upper case.
     pub fn from_text(text: &str) -> Usage {
         let first = text.split_whitespace().next().unwrap_or_default();
+        // Micro Focus: BINARY (2) and the like, with the number of bytes.
+        if text.contains('(') {
+            return Usage::Other(text.to_string());
+        }
         match first {
             "DISPLAY" => Usage::Display,
             "DISPLAY-1" => Usage::Display1,
@@ -139,6 +143,9 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
         // Pro*COBOL's: SQL-CURSOR, SQL-CONTEXT, SQL-ROWID, SQL-CLOB...
         Usage::Other(u) if u.starts_with("SQL-") => {
             return Err(NoSize::Unknown(format!("{u} is replaced by the precompiler, and its manual does not tell by what")))
+        }
+        Usage::Other(u) if u.contains('(') => {
+            return Err(NoSize::Unknown(format!("not supported: USAGE {u}, with its number of bytes")));
         }
         Usage::Other(u) => match s.usage(first_word(u)) {
             None => return Err(unknown(&format!("USAGE {u}"))),

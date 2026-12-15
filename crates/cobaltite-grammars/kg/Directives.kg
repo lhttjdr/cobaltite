@@ -388,8 +388,10 @@ def mf =
       | display
       | elseIf
       | else
+      | endRegion
       | `end
       | if
+      | region
       )
     )
 
@@ -427,6 +429,9 @@ def mf =
   where def `end    =  (indicator ++ END    )                      end
   where def if      =  (indicator ++ IF     ) (condition: cdfCondition (%not _) | unknown: _+)  end
   where def elseIf  =  (indicator ++ (ELSE-IF | ELIF)) (condition: cdfCondition (%not _) | unknown: _+)  end
+  # [MF] GUID-9D3EA245: parts of the source for the IDE to fold, which may be nested.
+  where def region    =  (indicator ++ 'REGION') [anything+]      end
+  where def endRegion =  (indicator ++ 'END-REGION') [anything+]  end
 
   # Fixed vs. free formatting is not well documented. I'm basing this off a
   # comment found in an online discussion, which stated: "When in fixed

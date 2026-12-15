@@ -162,6 +162,11 @@ impl CopyInclude {
     fn handle_copy_statement(&mut self, copy: &Rc<Tree>, line: &mut Line) -> bool {
         let Some(text_name) = statement::all_text_of(copy, "textName") else { return false };
         let library_name = statement::all_text_of(copy, "libraryName");
+        if copy.has_child("prefixing") {
+            // Left out, so that the program is known to be incomplete.
+            self.problems.push(format!("not supported: PREFIXING and SUFFIXING of COPY {text_name}"));
+            return false;
+        }
 
         let file = self.current_file();
         let mut found = self.project.locate_copybook(&text_name, library_name.as_deref(), file.as_deref());
