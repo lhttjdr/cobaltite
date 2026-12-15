@@ -36,6 +36,11 @@ assign-to-items = true
 
 [types]
 compute-addresses = false
+# HRLHLHPDF40R, the rules of format 3 of VALUE: all operators alike, from left
+# to right, in 64 bits; AND, OR, EXCLUSIVE OR and NOT on each bit; below zero
+# the result is not defined.
+constant-logic = "bits"
 
 [evidence]
 "storage.after-variable-table" = "manual"
+"types.constant-logic" = "manual"

@@ -61,6 +61,10 @@ pub struct Rules {
     pub numbers_for_edited: Option<bool>,
     /// STRING takes binary, packed and floating point items.
     pub string_computational: Option<bool>,
+    /// What AND, OR and the like do in the expression of a level 78 constant.
+    /// Those expressions are of integers and taken from left to right; without
+    /// this rule none is worked out.
+    pub constant_logic: Option<ConstantLogic>,
     pub run: Run,
     /// What was read for each rule which has a value, by its key.
     pub known: BTreeMap<String, Known>,
@@ -209,6 +213,15 @@ pub enum Word {
     NotReserved,
     /// It stands for this reserved word, in upper case.
     Alias(String),
+}
+
+/// What AND, OR, EXCLUSIVE OR and NOT do in the expression of a constant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ConstantLogic {
+    /// They act on each bit of the numbers, which are not below zero.
+    Bits,
+    /// They take 0 as false and other numbers as true, and give 1 or 0.
+    Truth,
 }
 
 /// What CALL does with numeric literals.
