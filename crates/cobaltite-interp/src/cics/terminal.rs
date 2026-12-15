@@ -211,7 +211,7 @@ impl Machine<'_> {
         let level = self.cics.levels.len().checked_sub(1);
         for (name, value) in &c.options {
             let CicsValue::Target(p) = value else { continue };
-            let known = match (*name, level) {
+            let known = match (name.as_str(), level) {
                 ("ABCODE", _) => Some((self.cics.abend.clone(), 4)),
                 ("PROGRAM", Some(l)) => Some((self.program_of(l), 8)),
                 ("INVOKINGPROG", Some(l)) => Some((self.cics.levels[l].invoked_by.clone(), 8)),
@@ -224,7 +224,7 @@ impl Machine<'_> {
                 self.puts_text_at(name, p, text.as_bytes(), size)?;
                 continue;
             }
-            let described = self.described.as_ref().and_then(|d| d.description.cics.as_ref()).and_then(|c| c.assigns.get(*name));
+            let described = self.described.as_ref().and_then(|d| d.description.cics.as_ref()).and_then(|c| c.assigns.get(name));
             let Some(value) = described.cloned() else {
                 return wrong(format!("the description of the input needs {name} in `cics.assign`: {}", c.text));
             };

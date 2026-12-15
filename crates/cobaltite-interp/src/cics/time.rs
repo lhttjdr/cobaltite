@@ -88,7 +88,7 @@ impl Machine<'_> {
         let format = format.unwrap_or_default();
         let full = format.replace("YY", "YYYY");
         for (option, _) in &c.options {
-            let (parts, size) = match *option {
+            let (parts, size) = match option.as_str() {
                 "DATEFORM" => {
                     self.puts_text(c, option, format.as_bytes(), 6)?;
                     continue;
@@ -101,9 +101,9 @@ impl Machine<'_> {
                 }
                 "DATE" => (format, 8),
                 "FULLDATE" => (full.as_str(), 10),
-                "YYDDD" => (*option, 6),
-                "YYYYDDD" | "DDMMYY" | "MMDDYY" | "YYDDMM" | "YYMMDD" => (*option, 8),
-                "DDMMYYYY" | "MMDDYYYY" | "YYYYDDMM" | "YYYYMMDD" => (*option, 10),
+                "YYDDD" => (option.as_str(), 6),
+                "YYYYDDD" | "DDMMYY" | "MMDDYY" | "YYDDMM" | "YYMMDD" => (option.as_str(), 8),
+                "DDMMYYYY" | "MMDDYYYY" | "YYYYDDMM" | "YYYYMMDD" => (option.as_str(), 10),
                 _ => continue,
             };
             let mut rest = parts;

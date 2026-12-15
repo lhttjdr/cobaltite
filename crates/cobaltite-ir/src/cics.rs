@@ -10,6 +10,8 @@ use std::rc::Rc;
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Decimal, Kind, Number, Repr};
+pub use cobaltite_runtime::cics::CicsCommand;
+use cobaltite_runtime::cics::{Command, Parts};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Section, Target};
 
 use crate::lower::Lowerer;
@@ -27,88 +29,20 @@ pub struct CicsArea {
     pub uses: Vec<&'static str>,
 }
 
+/// What the options of a command have in a program.
 #[derive(Clone, Debug)]
-pub struct Cics {
-    /// As it is written, without EXEC CICS, and with single spaces.
-    pub text: String,
-    pub command: CicsCommand,
-    /// What EIBFN has after it.
-    pub function: [u8; 2],
-    /// In the order of the source. `FILE` is also there for DATASET, and
-    /// `QUEUE` for QNAME.
-    pub options: Vec<(&'static str, CicsValue)>,
-    /// What these get.
-    pub resp: Option<Place>,
-    pub resp2: Option<Place>,
-    /// RESP or NOHANDLE: it goes on whatever happened.
-    pub handled: bool,
+pub struct InProgram;
+
+impl Parts for InProgram {
+    type Name = Operand;
+    type Area = Argument;
+    type Number = Expression;
+    type Target = Place;
 }
 
-#[derive(Clone, Debug)]
-pub enum CicsValue {
-    None,
-    /// A name, which has this length at most.
-    Name(Operand, usize),
-    /// Characters, which are used or set.
-    Area(Argument),
-    Number(Expression),
-    /// What is set, whether it is a number or not.
-    Target(Place),
-    Label(BlockId),
-}
+pub type Cics = Command<InProgram>;
+pub type CicsValue = cobaltite_runtime::cics::Value<InProgram>;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CicsCommand {
-    Abend,
-    Address,
-    AskTime,
-    Assign,
-    Delay,
-    Delete,
-    DeleteContainer,
-    DeleteTd,
-    DeleteTs,
-    Deq,
-    EndBrowse,
-    Enq,
-    FormatTime,
-    FreeMain,
-    GetMain,
-    HandleAbend,
-    HandleAid,
-    HandleCondition,
-    IgnoreCondition,
-    GetContainer,
-    Link,
-    MoveContainer,
-    Pop,
-    Push,
-    PutContainer,
-    Read,
-    ReadNext,
-    ReadPrevious,
-    ReadTd,
-    ReadTs,
-    Receive,
-    ReceiveMap,
-    ResetBrowse,
-    Retrieve,
-    Return,
-    Rewrite,
-    Send,
-    SendControl,
-    SendMap,
-    SendPage,
-    SendText,
-    Start,
-    StartBrowse,
-    SyncPoint,
-    Unlock,
-    Write,
-    WriteTd,
-    WriteTs,
-    Xctl,
-}
 
 /// What the value of an option is.
 #[derive(Clone, Copy, PartialEq)]
@@ -689,7 +623,8 @@ impl Lowerer<'_> {
             let place = self.map_record(&out, suffix, &s)?;
             out.push((option, CicsValue::Area(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false })));
         }
-        let command = Cics { text: text_of(&s), command: form.command, function: form.function, options: out, resp, resp2, handled };
+        let options = out.into_iter().map(|(name, value)| (name.to_string(), value)).collect();
+        let command = Cics { text: text_of(&s), command: form.command, function: form.function, options, resp, resp2, handled };
         let then = self.block();
         self.end(End::Cics { command: Box::new(command), then }, exec, then);
         Ok(())

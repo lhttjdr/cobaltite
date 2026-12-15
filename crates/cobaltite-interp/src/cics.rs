@@ -92,8 +92,8 @@ enum Handle {
 
 #[derive(Default)]
 struct Handling {
-    conditions: BTreeMap<&'static str, Handle>,
-    keys: BTreeMap<&'static str, Option<BlockId>>,
+    conditions: BTreeMap<String, Handle>,
+    keys: BTreeMap<String, Option<BlockId>>,
     /// Where an abend goes to, and whether it still does.
     exit: Option<(BlockId, bool)>,
 }
@@ -878,7 +878,7 @@ impl<'a> Machine<'a> {
             },
             CicsCommand::HandleAid => {
                 for (key, value) in c.options.iter().filter(|o| o.0 != "AID") {
-                    all.now.keys.insert(key, label(value));
+                    all.now.keys.insert(key.clone(), label(value));
                 }
             }
             CicsCommand::HandleAbend => {
@@ -897,7 +897,7 @@ impl<'a> Machine<'a> {
                         Some(to) => Handle::Label(to),
                         None => Handle::Default,
                     };
-                    all.now.conditions.insert(condition, handle);
+                    all.now.conditions.insert(condition.clone(), handle);
                 }
             }
         }
@@ -974,9 +974,9 @@ impl<'a> Machine<'a> {
         let mut text = format!("EXEC CICS {}", name(c.command));
         let is_in_name = |o: &str| name(c.command).split(' ').skip(1).any(|w| w == o);
         for (option, value) in &c.options {
-            let is_length = matches!(*option, "LENGTH" | "FLENGTH" | "KEYLENGTH" | "DATALENGTH");
-            let is_map = c.command == CicsCommand::SendMap && *option == "FROM";
-            if is_in_name(option) || matches!(*option, "TS" | "TD") || is_length || is_map {
+            let is_length = matches!(option.as_str(), "LENGTH" | "FLENGTH" | "KEYLENGTH" | "DATALENGTH");
+            let is_map = c.command == CicsCommand::SendMap && option == "FROM";
+            if is_in_name(option) || matches!(option.as_str(), "TS" | "TD") || is_length || is_map {
                 continue;
             }
             let shown = match value {

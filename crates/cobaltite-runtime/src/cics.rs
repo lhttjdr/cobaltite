@@ -33,3 +33,109 @@ pub const KEYS: &[(&str, Option<u8>)] = &[
     ("PF15", Some(b'C')), ("PF16", Some(b'D')), ("PF17", Some(b'E')), ("PF18", Some(b'F')), ("PF19", Some(b'G')), ("PF20", Some(b'H')),
     ("PF21", Some(b'I')), ("PF22", None), ("PF23", Some(b'.')), ("PF24", Some(b'<')),
 ];
+
+/// What a command is, by the words it starts with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum CicsCommand {
+    Abend,
+    Address,
+    AskTime,
+    Assign,
+    Delay,
+    Delete,
+    DeleteContainer,
+    DeleteTd,
+    DeleteTs,
+    Deq,
+    EndBrowse,
+    Enq,
+    FormatTime,
+    FreeMain,
+    GetMain,
+    HandleAbend,
+    HandleAid,
+    HandleCondition,
+    IgnoreCondition,
+    GetContainer,
+    Link,
+    MoveContainer,
+    Pop,
+    Push,
+    PutContainer,
+    Read,
+    ReadNext,
+    ReadPrevious,
+    ReadTd,
+    ReadTs,
+    Receive,
+    ReceiveMap,
+    ResetBrowse,
+    Retrieve,
+    Return,
+    Rewrite,
+    Send,
+    SendControl,
+    SendMap,
+    SendPage,
+    SendText,
+    Start,
+    StartBrowse,
+    SyncPoint,
+    Unlock,
+    Write,
+    WriteTd,
+    WriteTs,
+    Xctl,
+}
+
+/// The kinds of what the options of a command have: those of a program, or what the code of a
+/// compiled one gives for them.
+pub trait Parts {
+    /// A name, which is a literal or an item.
+    type Name: Clone + std::fmt::Debug;
+    /// Characters which are used or set.
+    type Area: Clone + std::fmt::Debug;
+    /// A number which is used.
+    type Number: Clone + std::fmt::Debug;
+    /// What is set, whether it is a number or not.
+    type Target: Clone + std::fmt::Debug;
+}
+
+/// An EXEC CICS command. What a command has is after "CICS API commands" in the documentation of
+/// CICS Transaction Server for z/OS.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(bound(
+    serialize = "P::Name: serde::Serialize, P::Area: serde::Serialize, P::Number: serde::Serialize, P::Target: serde::Serialize",
+    deserialize = "P::Name: serde::Deserialize<'de>, P::Area: serde::Deserialize<'de>, P::Number: serde::Deserialize<'de>, P::Target: serde::Deserialize<'de>"
+))]
+pub struct Command<P: Parts> {
+    /// As it is written, without EXEC CICS, and with single spaces.
+    pub text: String,
+    pub command: CicsCommand,
+    /// What EIBFN has after it.
+    pub function: [u8; 2],
+    /// In the order of the source. `FILE` is also there for DATASET, and `QUEUE` for QNAME.
+    pub options: Vec<(String, Value<P>)>,
+    /// What these get.
+    pub resp: Option<P::Target>,
+    pub resp2: Option<P::Target>,
+    /// RESP or NOHANDLE: it goes on whatever happened.
+    pub handled: bool,
+}
+
+/// What the value of an option is.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(bound(
+    serialize = "P::Name: serde::Serialize, P::Area: serde::Serialize, P::Number: serde::Serialize, P::Target: serde::Serialize",
+    deserialize = "P::Name: serde::Deserialize<'de>, P::Area: serde::Deserialize<'de>, P::Number: serde::Deserialize<'de>, P::Target: serde::Deserialize<'de>"
+))]
+pub enum Value<P: Parts> {
+    None,
+    /// A name, which has this length at most.
+    Name(P::Name, usize),
+    Area(P::Area),
+    Number(P::Number),
+    Target(P::Target),
+    /// The block of a label of the program.
+    Label(usize),
+}
