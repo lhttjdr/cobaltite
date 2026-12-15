@@ -88,6 +88,13 @@ fn relative() {
         "OPEN OUTPUT C. PERFORM 101 TIMES WRITE R FROM 'xx0' INVALID KEY DISPLAY 'FULL ' N END-WRITE END-PERFORM. CLOSE C.",
     ];
     check("relo", &select("SEQUENTIAL", ""), files, DATA, &in_order, &[]);
+    // Two descriptions of the same file see what the other changes.
+    let two = "SELECT C ASSIGN TO \x27@/r#\x27 ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N.\nSELECT D ASSIGN TO \x27@/r#\x27 ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N.";
+    let both = "FD C.\n01 R.\n 05 R1 PIC X(2).\n 05 R2 PIC 9.\nFD D.\n01 Q PIC X(3).";
+    let shared = ["OPEN OUTPUT C. MOVE 1 TO N WRITE R FROM \x27aa1\x27. CLOSE C. OPEN I-O C. OPEN I-O D. MOVE 2 TO N. WRITE R FROM \x27bb2\x27. READ D. DISPLAY Q.
+        MOVE 1 TO N. READ D. REWRITE Q FROM \x27cc3\x27. READ C. DISPLAY R. MOVE 2 TO N. DELETE D. READ C INVALID KEY DISPLAY \x27GONE\x27 END-READ.
+        MOVE 3 TO N. WRITE Q FROM \x27dd4\x27. CLOSE D. CLOSE C. OPEN INPUT C. PERFORM 3 TIMES READ C NEXT AT END DISPLAY \x27END\x27 NOT AT END DISPLAY R N END-READ END-PERFORM. CLOSE C."];
+    check("relt", two, both, DATA, &shared, &[]);
     check("relos", &select("SEQUENTIAL", " STATUS FS"), files, DATA, &in_order, &[]);
 }
 

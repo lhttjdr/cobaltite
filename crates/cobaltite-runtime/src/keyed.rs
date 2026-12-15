@@ -12,7 +12,8 @@
 //! the record in 8 bytes, zero if there is none, and then room for the
 //! longest.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::ErrorKind;
 use std::ops::{Bound, Range};
 use std::path::{Path, PathBuf};
@@ -122,6 +123,70 @@ struct Open {
     is_missing: bool,
     /// No record was looked for yet.
     is_new: bool,
+    /// Where it is in [`SHARED`], for a relative file.
+    shared: Option<PathBuf>,
+    /// Whether `records` and `slots` are here, and not in [`SHARED`].
+    holds: bool,
+}
+
+/// A relative file which is open: by how many descriptions, and what it has in it while none
+/// of them uses that. GnuCOBOL writes each change to the file at once, so each description
+/// sees what the others change. An indexed file is not: each has it as it was when opened.
+#[derive(Default)]
+struct Shared {
+    openers: usize,
+    content: Option<(BTreeMap<Vec<u8>, Record>, u64)>,
+}
+
+thread_local! {
+    /// By the paths of the files.
+    static SHARED: RefCell<HashMap<PathBuf, Shared>> = RefCell::new(HashMap::new());
+}
+
+impl Open {
+    /// Joins the descriptions which have the file open already, and takes what they have
+    /// in it, unless it is written anew.
+    fn join(&mut self, mode: OpenMode) {
+        let key = std::fs::canonicalize(&self.path).unwrap_or_else(|_| self.path.clone());
+        SHARED.with_borrow_mut(|shared| {
+            let entry = shared.entry(key.clone()).or_default();
+            if let Some((records, slots)) = entry.content.take().filter(|_| mode != OpenMode::Output) {
+                (self.records, self.slots) = (records, slots);
+            }
+            entry.openers += 1;
+        });
+        self.shared = Some(key);
+    }
+
+    /// Takes the records to work with them.
+    fn fetch(&mut self) {
+        let Some(key) = self.shared.as_ref().filter(|_| !self.holds) else { return };
+        let content = SHARED.with_borrow_mut(|shared| shared.get_mut(key).and_then(|e| e.content.take()));
+        (self.records, self.slots) = content.expect("only one description uses the records at a time");
+        self.holds = true;
+    }
+
+    /// Gives them back for the others.
+    fn lend(&mut self) {
+        let Some(key) = self.shared.as_ref().filter(|_| self.holds) else { return };
+        let content = (std::mem::take(&mut self.records), self.slots);
+        SHARED.with_borrow_mut(|shared| shared.get_mut(key).expect("it was joined").content = Some(content));
+        self.holds = false;
+    }
+
+    /// After CLOSE.
+    fn leave(mut self) {
+        let Some(key) = self.shared.take() else { return };
+        SHARED.with_borrow_mut(|shared| {
+            let entry = shared.get_mut(&key).expect("it was joined");
+            entry.openers -= 1;
+            if entry.openers == 0 {
+                shared.remove(&key);
+            } else if self.holds {
+                entry.content = Some((std::mem::take(&mut self.records), self.slots));
+            }
+        });
+    }
 }
 
 pub struct KeyedFile {
@@ -183,6 +248,11 @@ impl KeyedFile {
         self.rules.has_gnucobol_statuses && self.keys.is_empty()
     }
 
+    /// What opening a directory gives. GnuCOBOL cannot open it as an indexed file at all.
+    fn directory_status(&self) -> Status {
+        if self.rules.has_gnucobol_statuses && !self.keys.is_empty() { *b"30" } else { *b"37" }
+    }
+
     /// GnuCOBOL has nothing against DELETE and REWRITE of a record which is not there if
     /// the file has room for it. Neither does anything then.
     fn has_room(&self, open: &Open, number: Option<u64>) -> bool {
@@ -201,7 +271,7 @@ impl KeyedFile {
         let is_missing = was_missing && mode == OpenMode::Input;
         let content = match mode {
             _ if is_missing => Ok(Vec::new()),
-            _ if path.is_dir() => return *b"37",
+            _ if path.is_dir() => return self.directory_status(),
             _ if was_missing => std::fs::write(path, []).map(|_| Vec::new()),
             OpenMode::Output => std::fs::write(path, []).map(|_| Vec::new()),
             _ => std::fs::read(path),
@@ -225,6 +295,8 @@ impl KeyedFile {
             last_written: None,
             is_missing,
             is_new: true,
+            shared: None,
+            holds: true,
         };
         let (orders, content) = match content.strip_prefix(ORDERS).filter(|_| !self.keys.is_empty()) {
             Some(rest) => (true, rest),
@@ -251,12 +323,16 @@ impl KeyedFile {
         if open.others.iter().any(|o| o.len() != open.records.len()) {
             return DOES_NOT_FIT;
         }
+        if self.keys.is_empty() && !is_missing {
+            open.join(mode);
+        }
         if mode == OpenMode::Extend && !self.rules.has_gnucobol_statuses {
             open.last_written = open.records.keys().next_back().cloned();
         }
         if self.knows_position() {
             open.positions[0] = open.records.keys().next().cloned();
         }
+        open.lend();
         self.open = Some(open);
         if was_missing { WAS_MISSING } else { OK }
     }
@@ -407,8 +483,58 @@ impl KeyedFile {
         Some(out)
     }
 
+    /// Works with the records, which another description of a relative file may have changed.
+    fn sharing<T>(&mut self, work: impl FnOnce(&mut Self) -> T) -> T {
+        if let Some(open) = self.open.as_mut() {
+            open.fetch();
+        }
+        let out = work(self);
+        if let Some(open) = self.open.as_mut() {
+            open.lend();
+        }
+        out
+    }
+
+    /// See [`Self::write_here`].
+    pub fn write(&mut self, area: &[u8], length: usize, number: Option<u64>) -> (Status, Option<u64>) {
+        self.sharing(|f| f.write_here(area, length, number))
+    }
+
+    /// See [`Self::read_on_here`].
+    pub fn read_on(&mut self, area: &mut [u8], direction: Direction) -> (Status, usize, Option<u64>) {
+        self.sharing(|f| f.read_on_here(area, direction))
+    }
+
+    /// See [`Self::read_key_here`].
+    pub fn read_key(&mut self, area: &mut [u8], index: usize, number: Option<u64>) -> (Status, usize, Option<u64>) {
+        self.sharing(|f| f.read_key_here(area, index, number))
+    }
+
+    /// See [`Self::start_here`].
+    pub fn start(&mut self, area: &[u8], index: usize, length: usize, relation: Start, number: Option<u64>) -> Status {
+        self.sharing(|f| f.start_here(area, index, length, relation, number))
+    }
+
+    /// See [`Self::rewrite_here`].
+    pub fn rewrite(&mut self, area: &[u8], length: usize, number: Option<u64>) -> Status {
+        self.sharing(|f| f.rewrite_here(area, length, number))
+    }
+
+    /// See [`Self::delete_here`].
+    pub fn delete(&mut self, area: &[u8], number: Option<u64>) -> Status {
+        self.sharing(|f| f.delete_here(area, number))
+    }
+
     pub fn close(&mut self) -> Status {
-        let Some(open) = self.open.take() else { return *b"42" };
+        let Some(mut open) = self.open.take() else { return *b"42" };
+        open.fetch();
+        let status = self.save(&open);
+        open.leave();
+        status
+    }
+
+    /// Writes the file if it was changed.
+    fn save(&self, open: &Open) -> Status {
         if !open.changed {
             return OK;
         }
@@ -471,7 +597,7 @@ impl KeyedFile {
     /// The record is at the start of the area. `number` is for a relative file
     /// the one which it is to get if the access is not sequential. Gives the
     /// one it got.
-    pub fn write(&mut self, area: &[u8], length: usize, number: Option<u64>) -> (Status, Option<u64>) {
+    fn write_here(&mut self, area: &[u8], length: usize, number: Option<u64>) -> (Status, Option<u64>) {
         let Some(mut open) = self.open.take() else { return (*b"48", None) };
         let out = self.write_to(&mut open, self.record(area, length), number);
         self.open = Some(open);
@@ -532,7 +658,7 @@ impl KeyedFile {
 
     /// The next record, or the one before the last one read. After START it is the one which
     /// that found, in both directions.
-    pub fn read_on(&mut self, area: &mut [u8], direction: Direction) -> (Status, usize, Option<u64>) {
+    fn read_on_here(&mut self, area: &mut [u8], direction: Direction) -> (Status, usize, Option<u64>) {
         let knows_position = self.knows_position();
         let Some(open) = self.open.as_mut().filter(|o| matches!(o.mode, OpenMode::Input | OpenMode::Both)) else {
             return (*b"47", 0, None);
@@ -587,7 +713,7 @@ impl KeyedFile {
 
     /// The record with the value which the area has for a key, or with this
     /// number.
-    pub fn read_key(&mut self, area: &mut [u8], index: usize, number: Option<u64>) -> (Status, usize, Option<u64>) {
+    fn read_key_here(&mut self, area: &mut [u8], index: usize, number: Option<u64>) -> (Status, usize, Option<u64>) {
         let Some(open) = self.open.as_mut().filter(|o| matches!(o.mode, OpenMode::Input | OpenMode::Both)) else {
             return (*b"47", 0, None);
         };
@@ -660,7 +786,7 @@ impl KeyedFile {
     /// START: reading goes on with the first record of which the first `length`
     /// bytes of the key compare with those of the area, or the last one for
     /// less.
-    pub fn start(&mut self, area: &[u8], index: usize, length: usize, relation: Start, number: Option<u64>) -> Status {
+    fn start_here(&mut self, area: &[u8], index: usize, length: usize, relation: Start, number: Option<u64>) -> Status {
         let knows_position = self.knows_position();
         let Some(open) = self.open.as_mut().filter(|o| matches!(o.mode, OpenMode::Input | OpenMode::Both)) else {
             return *b"47";
@@ -704,7 +830,7 @@ impl KeyedFile {
     }
 
     /// The record is at the start of the area.
-    pub fn rewrite(&mut self, area: &[u8], length: usize, number: Option<u64>) -> Status {
+    fn rewrite_here(&mut self, area: &[u8], length: usize, number: Option<u64>) -> Status {
         let Some(mut open) = self.open.take() else { return *b"49" };
         let status = self.rewrite_in(&mut open, self.record(area, length), number);
         self.open = Some(open);
@@ -738,7 +864,7 @@ impl KeyedFile {
     }
 
     /// `area`: what has the key.
-    pub fn delete(&mut self, area: &[u8], number: Option<u64>) -> Status {
+    fn delete_here(&mut self, area: &[u8], number: Option<u64>) -> Status {
         let Some(mut open) = self.open.take() else { return *b"49" };
         let status = match self.current(&mut open, area, number) {
             Ok(key) => {
@@ -799,6 +925,19 @@ mod tests {
         let mut area = *b"????";
         let (status, ..) = f.read_next(&mut area);
         String::from_utf8([&status[..], &area[..]].concat()).unwrap()
+    }
+
+    #[test]
+    fn directories() {
+        let directory = std::env::temp_dir();
+        let gnucobol = FileRules { has_gnucobol_statuses: true, ..FileRules::default() };
+        let keys = vec![Key { place: 0..2, duplicates: false }];
+        for mode in [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend] {
+            let indexed = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys.clone(), 4, gnucobol).open(&directory, mode);
+            assert_eq!(indexed, *b"30", "{mode:?}");
+        }
+        let relative = KeyedFile::new(Organization::Fixed, Access::Dynamic, Vec::new(), 4, gnucobol).open(&directory, OpenMode::Output);
+        assert_eq!(relative, *b"37");
     }
 
     #[test]
@@ -920,6 +1059,37 @@ mod tests {
         let content = std::fs::read(&path).unwrap();
         std::fs::write(&path, &content[..content.len() - 3]).unwrap();
         assert_eq!(f.open(&path, OpenMode::Input), *b"39");
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// Each sees at once what the other changes, as with GnuCOBOL.
+    #[test]
+    fn two_descriptions() {
+        let path = path("two-descriptions");
+        let gnucobol = FileRules { has_gnucobol_statuses: true, ..FileRules::default() };
+        let file = || KeyedFile::new(Organization::Fixed, Access::Dynamic, Vec::new(), 2, gnucobol);
+        let (mut one, mut two) = (file(), file());
+        assert_eq!(one.open(&path, OpenMode::Output), OK);
+        assert_eq!(one.write(b"aa", 2, Some(1)).0, OK);
+        assert_eq!(one.close(), OK);
+        assert_eq!((one.open(&path, OpenMode::Both), two.open(&path, OpenMode::Both)), (OK, OK));
+        assert_eq!(one.write(b"bb", 2, Some(2)).0, OK);
+        let mut area = [0; 2];
+        assert_eq!((two.read_key(&mut area, 0, Some(2)).0, &area), (OK, b"bb"));
+        assert_eq!(two.rewrite(b"cc", 2, Some(1)), OK);
+        assert_eq!((one.read_key(&mut area, 0, Some(1)).0, &area), (OK, b"cc"));
+        assert_eq!(two.delete(&area, Some(2)), OK);
+        assert_eq!(one.read_key(&mut area, 0, Some(2)).0, *b"23");
+        assert_eq!(two.write(b"dd", 2, Some(3)).0, OK);
+        assert_eq!(two.close(), OK);
+        assert_eq!(one.start(&area, 0, 2, Start::Greater, Some(0)), OK);
+        assert_eq!([one.read_next(&mut area), one.read_next(&mut area)], [(OK, 2, Some(1)), (OK, 2, Some(3))]);
+        assert_eq!(one.close(), OK);
+        // The file has what both changed, and is no longer shared.
+        assert_eq!(one.open(&path, OpenMode::Input), OK);
+        assert_eq!([one.read_next(&mut area), one.read_next(&mut area)], [(OK, 2, Some(1)), (OK, 2, Some(3))]);
+        assert_eq!(one.close(), OK);
+        assert!(SHARED.with_borrow(|s| s.is_empty()));
         std::fs::remove_file(&path).unwrap();
     }
 

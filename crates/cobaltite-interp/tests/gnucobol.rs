@@ -377,6 +377,42 @@ fn areas_of_relative_files_and_sort() {
     assert_eq!(shown, "aaqq\n00\ncccc\nbbpp\nend\nend\n");
 }
 
+/// Two descriptions of one relative file see at once what the other changes, as cobc 3.2
+/// writes each change to the file. Those of an indexed file each have it as it was opened.
+#[test]
+fn two_descriptions_of_one_file() {
+    for (organization, key) in [("RELATIVE", "RELATIVE KEY"), ("INDEXED", "RECORD KEY")] {
+        let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-2{organization}", std::process::id()));
+        let text = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+            SELECT F1 ASSIGN TO {file:?} ORGANIZATION {organization} ACCESS DYNAMIC {key} K1 STATUS S1.\n\
+            SELECT F2 ASSIGN TO {file:?} ORGANIZATION {organization} ACCESS DYNAMIC {key} K2 STATUS S2.\n\
+            DATA DIVISION.\nFILE SECTION.\nFD F1.\n01 R1.\n 05 {k1} PIC 9.\n 05 D1 PIC X(4).\nFD F2.\n01 R2.\n 05 {k2} PIC 9.\n 05 D2 PIC X(4).\n\
+            WORKING-STORAGE SECTION.\n01 S1 PIC XX.\n01 S2 PIC XX.\n{numbers}\
+            PROCEDURE DIVISION.\nMAIN SECTION.\n\
+            OPEN OUTPUT F1 MOVE 1 TO K1 MOVE \x27AAAA\x27 TO D1 WRITE R1 CLOSE F1\n\
+            OPEN I-O F1 OPEN I-O F2 MOVE 2 TO K1 MOVE \x27BBBB\x27 TO D1 WRITE R1\n\
+            MOVE 2 TO K2 MOVE SPACES TO D2 READ F2 DISPLAY S2 \x27 \x27 D2\n\
+            MOVE 1 TO K2 READ F2 MOVE \x27CCCC\x27 TO D2 REWRITE R2 MOVE 1 TO K1 READ F1 DISPLAY S1 \x27 \x27 D1\n\
+            MOVE 2 TO K2 DELETE F2 DISPLAY S2 MOVE 2 TO K1 READ F1 DISPLAY S1\n\
+            MOVE 3 TO K2 MOVE \x27DDDD\x27 TO D2 WRITE R2 CLOSE F2 CLOSE F1\n\
+            OPEN INPUT F1 PERFORM 3 TIMES MOVE SPACES TO D1 READ F1 NEXT DISPLAY S1 \x27 \x27 K1 D1 END-PERFORM CLOSE F1 STOP RUN.\n",
+            file = file.display().to_string(),
+            // The relative key is outside of the record.
+            k1 = if organization == "RELATIVE" { "C1" } else { "K1" },
+            k2 = if organization == "RELATIVE" { "C2" } else { "K2" },
+            numbers = if organization == "RELATIVE" { "01 K1 PIC 9.\n01 K2 PIC 9.\n" } else { "" },
+        );
+        let shown = outcome(&text, Dialect::GnuCobol, b"");
+        std::fs::remove_file(&file).unwrap();
+        let expected = match organization {
+            "RELATIVE" => "00 BBBB\n00 CCCC\n00\n23\n00 1CCCC\n00 3DDDD\n10 3    \n",
+            _ => "23     \n00 AAAA\n23\n00\n00 1AAAA\n00 2BBBB\n10 2    \n",
+        };
+        assert_eq!(shown, expected, "{organization}");
+    }
+}
+
 /// After CLOSE the declarative for the mode is still for the file. For IBM
 /// there is none, so the program ends with an error.
 #[test]
