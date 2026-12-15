@@ -267,7 +267,7 @@ impl<'a> Translator<'a> {
             _ => None,
         });
         let call = Call { copies: copies.collect(), arguments, returning: returning.as_ref() };
-        if self.ir.rules.passes_integers && matches!(returning, Some(Returning::Item(_))) {
+        if self.ir.rules.passes_integers() && matches!(returning, Some(Returning::Item(_))) {
             return self.no("CALL with RETURNING, which gives the RETURN-CODE of the program");
         }
         if arguments.iter().any(|a| matches!(a.passing, Passing::Omitted)) {
@@ -557,7 +557,7 @@ impl<'a> Translator<'a> {
             let mut bytes = vec![0; a.size];
             move_to(&a.kind, &mut bytes, Source::Literal(*n, *digits)).ok()?;
             let order = |k: &Kind| if let Kind::Number(n) = k { ir::is_little(n) } else { None };
-            if is_value && !self.ir.rules.passes_integers {
+            if is_value && !self.ir.rules.passes_integers() {
                 let same = *a.kind == there.kind() || order(&a.kind).is_some() && order(&there.kind()).is_some();
                 if !same || p.size != a.size {
                     return None;
