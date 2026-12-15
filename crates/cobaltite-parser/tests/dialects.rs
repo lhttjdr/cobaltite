@@ -806,3 +806,81 @@ fn notes_of_os_vs_cobol() {
     assert_eq!(count(&tree, "moveStatement"), 0);
 }
 
+
+/// What DIALECT, MF and ANS85 do to the reserved words of Micro Focus: DIALECT"OSVS" sets NOMF,
+/// NOANS85 and OSVS (HRCDRHCDIRBA), DIALECT"DOSVS" NOMF, NOANS85 and DOSVS
+/// (GUID-890698BF-7D91-41D2-AFF6-356B10298198), DIALECT"VSC21" and "VSC22" NOMF and NOANS85
+/// (HRCDRHCDIRBB), DIALECT"VSC23" and "VSC24" NOMF and ANS85 (HRCDRHCDIRBC). Which words each
+/// reserves is in HRLHLHARES01U005; those of the standard of 1974 need no directive.
+#[test]
+fn micro_focus_without_its_own_words() {
+    let with = |set: &str, data: &str, statements: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC X(8). 01 N PIC 9(4).\n{data}\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    // EVALUATE is a word of Micro Focus and of the standard of 1985, but not of OS/VS COBOL.
+    let evaluate = "01 EVALUATE PIC X.";
+    assert_eq!(with("", evaluate, ""), ["EVALUATE"]);
+    assert_eq!(with("$SET NOMF\n", evaluate, ""), ["EVALUATE"]);
+    assert_eq!(with("$SET NOANS85\n", evaluate, ""), ["EVALUATE"]);
+    assert_eq!(with("$SET NOMF NOANS85\n", evaluate, ""), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"OSVS\"\n", evaluate, ""), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"VSC22\"\n", evaluate, ""), ["EVALUATE"]);
+    assert_eq!(with("$SET DIALECT\"VSC23\"\n", evaluate, ""), ["EVALUATE"]);
+    assert_eq!(with("$SET DIALECT\"OSVS\" DIALECT\"MF\"\n", evaluate, ""), ["EVALUATE"]);
+    // VSC2"3" sets ANS85 (HRCDRHCDIR76); DIALECT"ANS85" sets NOMF and ANS85 (HRCDRHCDIRB0).
+    assert_eq!(with("$SET NOMF NOANS85 VSC2\"3\"\n", evaluate, ""), ["EVALUATE"]);
+    assert_eq!(with("$SET NOANS85 DIALECT\"ANS85\"\n", evaluate, ""), ["EVALUATE"]);
+    // INVOKE is only one of Micro Focus.
+    assert_eq!(with("$SET DIALECT\"ANS85\"\n", "01 INVOKE PIC X.", ""), [""; 0]);
+    // Those of OS/VS COBOL stay reserved, those of the standard of 1974 too: the column of
+    // DOS/VS COBOL does not have OUTPUT, but that of 1974 does.
+    let r = parse(&program("01 NOTE PIC X.", "STOP RUN.").replace("IDENTIFICATION", "$SET DIALECT\"OSVS\"\nIDENTIFICATION"), "MF");
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert_eq!(texts, ["NOTE is a reserved word of Micro Focus MFLEVEL 22 with NOMF, NOANS85 and OSVS."]);
+    assert_eq!(with("$SET DIALECT\"DOSVS\"\n", "01 OUTPUT PIC X.", ""), ["OUTPUT"]);
+    // Syntax which needs a word that is no longer reserved is not there.
+    let statement = "EVALUATE TRUE WHEN A = 'X' CONTINUE WHEN OTHER DISPLAY A END-EVALUATE.";
+    assert_eq!(with("", "", statement), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"VSC23\"\n", "", statement), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"OSVS\"\n", "", statement), ["EVALUATE", "TRUE", "CONTINUE", "OTHER", "END-EVALUATE"]);
+    let r = parse(&program("", statement).replace("IDENTIFICATION", "$SET DIALECT\"VSC21\"\nIDENTIFICATION"), "MF");
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert!(texts.is_empty(), "{texts:?}");
+    let r = parse(&program("01 A PIC X.", "INITIALIZE A.").replace("IDENTIFICATION", "$SET NOMF NOANS85\nIDENTIFICATION"), "MF");
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert_eq!(texts, ["INITIALIZE is no reserved word of Micro Focus with NOMF and NOANS85, so it cannot be used as one."]);
+    // Not in the names of functions, which are not reserved, in what NOTE comments out, or in
+    // what EXEC gives to a preprocessor.
+    assert_eq!(with("$SET NOMF\n", "", "COMPUTE N = FUNCTION RANGE (1 2)."), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"OSVS\"\n", "", "NOTE EVALUATE THIS AS INITIALIZE. DISPLAY A."), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"OSVS\"\n", "", "EXEC SQL UPDATE T SET C = 1 END-EXEC."), [""; 0]);
+}
+
+/// Names of SPECIAL-NAMES and of the screen section which are reserved words.
+#[test]
+fn reserved_words_as_special_names_and_screen_names() {
+    let with = |special: &str, data: &str| {
+        let source = format!(
+            "$SET OSVS\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION. SPECIAL-NAMES. {special}\nDATA DIVISION. {data}\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let none = "WORKING-STORAGE SECTION. 01 A PIC X.";
+    for special in [
+        "CONSOLE IS NOTE.",
+        "SWITCH-1 IS S1 ON STATUS IS NOTE.",
+        "CLASS NOTE IS 'A'.",
+        "SYMBOLIC CHARACTERS NOTE IS 66.",
+        "ALPHABET NOTE IS STANDARD-1.",
+    ] {
+        assert_eq!(with(special, none), ["NOTE"], "{special}");
+    }
+    assert_eq!(with("CONSOLE IS CRT.", "SCREEN SECTION. 01 S. 05 NOTE LINE 1 COL 1 PIC X FROM 'A'."), ["NOTE"]);
+    assert_eq!(with("CONSOLE IS CRT.", "WORKING-STORAGE SECTION. 01 NOTE PIC X."), ["NOTE"]);
+}
