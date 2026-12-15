@@ -11,6 +11,7 @@ use cobaltite_ir::{Expression, Given, NumberCall, NumberFunction, Operator, Plac
 use cobaltite_runtime::{Arithmetic, Decimal, Float, Floating, Form};
 
 use crate::areas::assigned;
+use crate::data::description_of;
 use crate::functions::elementary;
 use crate::numbers::{is_native, of_floating, plain, power, Num, Type, PRIMARY};
 use crate::places::{floating_of, number_of};
@@ -352,7 +353,7 @@ impl<'a> Translator<'a> {
     }
 
     fn rounded_for_edited(&self, value: Num, to: &Place) -> Num {
-        let scale = self.program.items[to.item.expect("an edited item")].picture.as_ref().map_or(0, |p| p.scale);
+        let scale = self.program.items[description_of(self.program, to.item.expect("an edited item"))].picture.as_ref().map_or(0, |p| p.scale);
         match u32::try_from(scale) {
             Ok(scale) => value.with_scale(scale, true),
             // With P in its picture.
@@ -453,7 +454,7 @@ impl<'a> Translator<'a> {
                 (value.with_scale(n.scale as u32, true), n.digits as i32 - n.scale)
             }
             None => {
-                let picture = self.program.items[to.item.expect("an edited item")].picture.as_ref();
+                let picture = self.program.items[description_of(self.program, to.item.expect("an edited item"))].picture.as_ref();
                 let digits = picture.map_or(0, |p| p.digits as i32 - p.scale);
                 (self.rounded_for_edited(value, to), digits)
             }

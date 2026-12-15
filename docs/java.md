@@ -206,6 +206,13 @@ interpreter decides what is right, and the tests compare with it.
   zero, which changes nothing there, becomes an `if`. If there is also a function which can end the program, takes
   long or is `RANDOM`, nothing can be tested before: then it is a `Functions.DivisionByZero`, which is
   caught (`unless_any_is_zero`). Zero in `MOD` and `REM` ends the program there, also with `ON SIZE ERROR`.
+- **A size error with several targets** sets a `boolean sizeError`, and `ON SIZE ERROR` is chosen by it at the
+  end. A target which does not fit, or whose own division is by zero, is left as it was, and the others are
+  stored. `ADD` and `SUBTRACT CORRESPONDING` share the flag among their pairs. `DIVIDE ... REMAINDER` with
+  `ROUNDED` or `ON SIZE ERROR` divides twice, as the remainder is that of the quotient which is not rounded;
+  after a size error of the quotient only GnuCOBOL still stores the remainder (`divide_by_store`). For a
+  picture with `P` only its digits are tested and stored, and for a numeric-edited item the digits of its
+  picture before the point (`checked_value`).
 - **A fixed-length record which is not complete** at the end of a file ends the program
   by the rules of GnuCOBOL (`onlyWhole`): the rest of the area would stay
   as it was, for which each `READ` would have to look at it.

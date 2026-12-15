@@ -642,9 +642,8 @@ fn corresponding() {
     for (i, dialect) in [Dialect::GnuCobol, Dialect::Ibm].into_iter().enumerate() {
         check_groups_by(&format!("corresponding-{i}"), &[vec![source("CORRESP", data, procedure)]], &[], dialect);
     }
-    let checked = "ADD CORR A TO B ON SIZE ERROR DISPLAY 'SE'.";
-    let errors = translated_together(&[source("T", data, checked)], Dialect::Ibm).map(|_| ()).unwrap_err();
-    assert!(errors[0].contains("not supported in Java: ADD CORR"), "{errors:?}");
+    let checked = "MOVE 99999 TO N OF B ADD CORR A TO B ON SIZE ERROR DISPLAY 'SE' END-ADD DISPLAY N OF B ' ' Q OF B. STOP RUN.";
+    check_groups_by("corresponding-checked", &[vec![source("CHECKED", data, checked)]], &[], Dialect::Ibm);
 }
 
 #[test]
