@@ -77,7 +77,7 @@ impl Ctx {
     }
 
     /// The characters of a source as an argument: those of a figurative constant once.
-    unsafe fn argument(&self, tag: u32, id: u32, ptr: *const u8, len: u64) -> Vec<u8> {
+    pub(crate) unsafe fn argument(&self, tag: u32, id: u32, ptr: *const u8, len: u64) -> Vec<u8> {
         match self.source(tag, id, bytes(ptr, len)) {
             Source::Item(_, b) | Source::Text(b) | Source::National(b) => b.to_vec(),
             Source::Figurative(f) => figurative_bytes(f, 1),

@@ -13,6 +13,7 @@
 
 mod calls;
 mod meta;
+pub mod outside;
 mod programs;
 mod strings;
 
@@ -115,6 +116,25 @@ pub struct Ctx {
     called: Vec<bool>,
     renew: Vec<bool>,
     ways: Vec<cobaltite_runtime::programs::Ways>,
+    /// Whether the switch for USE FOR DEBUGGING is on, and for each program how many of its
+    /// sections for that are performed and have not come to their end.
+    debugging: bool,
+    debugs: Vec<u32>,
+    /// The arguments of the run, without the name of the program, what programs have done to
+    /// them and to the environment, and the operands of the next `cbl_outside`.
+    arguments: Vec<String>,
+    changed: cobaltite_runtime::outside::Changed,
+    given: Vec<Vec<u8>>,
+    /// Which programs were called once, and for each EXTERNAL record and file what the first
+    /// program which has it made: the size, and which description.
+    loaded: Vec<bool>,
+    first_records: Vec<Option<u64>>,
+    first_files: Vec<Option<u32>>,
+    /// The PERFORM statements of each call which has not come back, and for each program which
+    /// has not come back what it was called with, for declaratives of it which programs in it
+    /// perform.
+    stacks: Vec<*mut Performs>,
+    called_with: Vec<Option<(*const u8, *const u8, u64)>>,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -135,6 +155,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
     let files = meta.files.iter().map(|f| Connection::new(if f.is_for_sort { Opened::Sort(None) } else { Opened::new(&f.shape) })).collect();
     let count = meta.programs.len();
+    let external_files = meta.external_files.len();
+    let records = meta.programs.iter().flat_map(|p| &p.externals).map(|e| e.0 as usize + 1).max().unwrap_or(0);
     let ctx = Ctx {
         meta,
         input: Box::new(io::stdin().lock()),
@@ -167,8 +189,37 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         called: vec![false; count],
         renew: vec![false; count],
         ways: vec![Default::default(); count],
+        debugging: debugging(),
+        debugs: vec![0; count],
+        arguments: arguments(),
+        changed: Default::default(),
+        given: Vec::new(),
+        loaded: vec![false; count],
+        first_records: vec![None; records],
+        first_files: vec![None; external_files],
+        stacks: Vec::new(),
+        called_with: vec![None; count],
     };
-    Box::into_raw(Box::new(ctx))
+    let mut ctx = Box::new(ctx);
+    ctx.load(0);
+    Box::into_raw(ctx)
+}
+
+/// The arguments, as `cobaltite run` has those after `--`.
+fn arguments() -> Vec<String> {
+    std::env::args_os()
+        .skip(1)
+        .map(|a| a.into_string().unwrap_or_else(|a| end_before(&format!("the argument {a:?} is not Unicode"))))
+        .collect()
+}
+
+/// The switch for USE FOR DEBUGGING, as `cobaltite run --debugging` gives it.
+fn debugging() -> bool {
+    match std::env::var("COBALTITE_DEBUGGING").as_deref() {
+        Err(std::env::VarError::NotPresent) | Ok("0") => false,
+        Ok("1") => true,
+        _ => end_before("COBALTITE_DEBUGGING is 1 for the switch for USE FOR DEBUGGING, or 0."),
+    }
 }
 
 fn end_before(text: &str) -> ! {
@@ -831,6 +882,19 @@ pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, newline: bool, to_errors
     }
 }
 
+/// STOP with a literal, after it was displayed: waits for a line, also an empty one, or the end
+/// of the input, as the interpreter does for an operator.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_pause(ctx: *mut Ctx) {
+    let ctx = &mut *ctx;
+    let waited = ctx.out.flush().and_then(|()| ctx.input.read_until(b'\n', &mut Vec::new()).map(|_| ()));
+    if let Err(e) = waited {
+        let _ = ctx.close_all();
+        eprintln!("{e}");
+        std::process::exit(3);
+    }
+}
+
 /// ACCEPT from the standard input: a line, or with a `record` length for IBM, records of so many
 /// characters until the item is filled.
 #[no_mangle]
@@ -881,6 +945,14 @@ pub struct Areas {
     pub assigned_length: u64,
     /// The FILE STATUS, or null.
     pub status: *mut u8,
+    /// For a FILE STATUS which is a parameter: 1 if the program was called without it, 2 if it
+    /// is not all in what it was called with, or else 0; the name for the message, the end of
+    /// the item and the length of the parameter. The run ends when the status is to be put
+    /// there, as in the interpreter.
+    pub status_wrong: u32,
+    pub status_name: u32,
+    pub status_last: u64,
+    pub status_all: u64,
     /// The area of the records, with the longest.
     pub record: *mut u8,
     /// The RELATIVE KEY.
@@ -902,7 +974,7 @@ impl Ctx {
         // SAFETY: the program gives the area of the name with its length.
         let name = unsafe { bytes(areas.assigned, areas.assigned_length) };
         let name = String::from_utf8_lossy(name);
-        files::assigned_path(name.trim_end_matches([' ', '\0']), |n| std::env::var_os(n))
+        files::assigned_path(name.trim_end_matches([' ', '\0']), |n| self.changed.variable(n))
     }
 
     /// As `done` of the interpreter.
@@ -921,6 +993,11 @@ impl Ctx {
             Ending::Error => Outcome::Error,
         };
         self.declared = done.declared;
+        match areas.status_wrong {
+            1 => self.fail(&statements::missing_parameter(self.text(areas.status_name))),
+            2 => self.fail(&statements::beyond_parameter(self.text(areas.status_name), areas.status_last as usize, areas.status_all as usize)),
+            _ => {}
+        }
         if !areas.status.is_null() {
             // SAFETY: a FILE STATUS has two bytes.
             unsafe { bytes_mut(areas.status, 2) }.copy_from_slice(&status);
@@ -1207,6 +1284,43 @@ pub unsafe extern "C" fn cbl_start_key(ctx: *mut Ctx, file: u32, areas: *const A
     ctx.done("starting", file, areas, status, handled);
 }
 
+// -- the report writer ---------------------------------------------------------
+
+impl Ctx {
+    /// The statements for reports have no FILE STATUS of their own, so an error ends the
+    /// program, as `printed` of the interpreter.
+    fn printed(&mut self, file: u32, areas: &Areas, status: files::Status) {
+        if status != files::OK {
+            let path = self.path(areas);
+            let text = files::failed_text("printing a report to", &self.meta.files[file as usize].name, &path, status);
+            self.fail(&text);
+        }
+    }
+}
+
+/// A line of a report, `lines` (a number) after the one before, with the text `ptr` and `len`,
+/// or only that many lines if `ptr` is null.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_print(ctx: *mut Ctx, file: u32, areas: *const Areas, lines: u32, ptr: *const u8, len: u64) {
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    let Some(lines) = integer(ctx, lines).and_then(|n| usize::try_from(n).ok()).filter(|n| *n > 0) else {
+        ctx.fail("a line of a report would be above the one before it")
+    };
+    let text = (!ptr.is_null()).then(|| bytes(ptr, len).to_vec());
+    let Opened::Sequential(f) = &mut ctx.files[file as usize].opened else { unreachable!("has reports") };
+    let status = f.print(lines, text.as_deref());
+    ctx.printed(file, areas, status);
+}
+
+/// The next page of a report; with `starts` only if something was printed before.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_print_page(ctx: *mut Ctx, file: u32, areas: *const Areas, starts: bool) {
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    let Opened::Sequential(f) = &mut ctx.files[file as usize].opened else { unreachable!("has reports") };
+    let status = f.print_page(starts);
+    ctx.printed(file, areas, status);
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn cbl_unlock(ctx: *mut Ctx, file: u32, areas: *const Areas) {
     let (ctx, areas) = (&mut *ctx, &*areas);
@@ -1223,51 +1337,152 @@ pub unsafe extern "C" fn cbl_declared(ctx: *mut Ctx) -> i32 {
 
 // -- PERFORM ---------------------------------------------------------------------
 
-/// The PERFORM statements of a call of a program which have not come back yet: each with the
-/// block at the end of which it is, the last procedure, and where it goes on.
-pub struct Performs(Vec<(u32, u32, u32)>);
+/// What [`cbl_return`] gives at the end of a declarative for a program in this one, as -2.
+pub const DECLARED: u32 = u32::MAX - 1;
+
+/// The PERFORM statements of a call of the program `program` which have not come back yet. If
+/// the call is for a declarative of it which a program in it needs, the last procedure of that.
+pub struct Performs {
+    all: Vec<Performed>,
+    ctx: *mut Ctx,
+    program: u32,
+    declarative: Option<u32>,
+}
+
+/// A PERFORM: the block at the end of which it is, the last procedure, and where it goes on.
+/// For USE FOR DEBUGGING also the conditions about the last operation before, as they are
+/// those again after it.
+struct Performed {
+    by: u32,
+    last: u32,
+    then: u32,
+    debugs: Option<(Outcome, Option<usize>)>,
+}
+
+impl Performs {
+    fn push(&mut self, by: u32, last: u32, then: u32) {
+        self.all.push(Performed { by, last, then, debugs: None });
+    }
+
+    /// Leaves all after the first `len`.
+    unsafe fn cut(&mut self, len: usize) {
+        let left = self.all.drain(len.min(self.all.len())..).filter(|p| p.debugs.is_some()).count() as u32;
+        let ctx = &mut *self.ctx;
+        ctx.debugs[self.program as usize] -= left;
+    }
+}
 
 #[no_mangle]
-pub extern "C" fn cbl_performs() -> *mut Performs {
-    Box::into_raw(Box::new(Performs(Vec::new())))
+pub unsafe extern "C" fn cbl_performs(ctx: *mut Ctx, program: u32) -> *mut Performs {
+    let p = Box::into_raw(Box::new(Performs { all: Vec::new(), ctx, program, declarative: None }));
+    let ctx = &mut *ctx;
+    ctx.stacks.push(p);
+    p
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn cbl_performs_end(p: *mut Performs) {
-    drop(Box::from_raw(p));
+    let ctx = &mut *(*p).ctx;
+    if let Some(i) = ctx.stacks.iter().rposition(|&s| s == p) {
+        ctx.stacks.remove(i);
+    }
+    let mut p = Box::from_raw(p);
+    p.cut(0);
+}
+
+/// The call is for the declarative whose last procedure is `last`, for a program in this one.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_declaring(p: *mut Performs, last: u32) {
+    (*p).declarative = Some(last);
+}
+
+/// The program `program` was called with these arguments; with `declarative` 0 or more the
+/// call is for a declarative, and it was called before.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_frame_enter(ctx: *mut Ctx, program: u32, args: *const u8, lens: *const u8, count: u64, declarative: i32) {
+    let ctx = &mut *ctx;
+    if declarative < 0 {
+        ctx.called_with[program as usize] = Some((args, lens, count));
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn cbl_frame_leave(ctx: *mut Ctx, program: u32, declarative: i32) {
+    let ctx = &mut *ctx;
+    if declarative < 0 {
+        ctx.called_with[program as usize] = None;
+    }
+}
+
+/// What the program `program` was called with, for one of its declaratives: none if it has not
+/// come back.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_frame(ctx: *mut Ctx, program: u32, args: *mut *const u8, lens: *mut *const u8, count: *mut u64) {
+    let ctx = &*ctx;
+    let (a, l, c) = ctx.called_with[program as usize].unwrap_or((std::ptr::null(), std::ptr::null(), 0));
+    (*args, *lens, *count) = (a, l, c);
 }
 
 /// PERFORM at the end of the block `by`.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_perform(p: *mut Performs, by: u32, last: u32, then: u32) {
-    let all = &mut (*p).0;
+    let p = &mut *p;
     // If this one is still active it was left by a GO TO, as a PERFORM must not be executed
     // within itself. So all since then were left as well.
-    if let Some(i) = all.iter().position(|x| x.0 == by) {
-        all.truncate(i);
+    if let Some(i) = p.all.iter().position(|x| x.by == by) {
+        p.cut(i);
     }
-    all.push((by, last, then));
+    p.push(by, last, then);
 }
 
 /// A declarative, after the block `by`. It is not one which is performed already.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_perform_declarative(p: *mut Performs, by: u32, last: u32, then: u32) {
-    (*p).0.push((by, last, then));
+    (*p).push(by, last, then);
 }
 
-/// Whether a PERFORM which ends with `last` has not come to its end yet, as a declarative
-/// must not be performed again then.
+/// USE FOR DEBUGGING, at the end of the block `by`: the conditions about the last operation are
+/// kept until it comes back.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_performing(p: *mut Performs, last: u32) -> bool {
-    (*p).0.iter().any(|x| x.1 == last)
+pub unsafe extern "C" fn cbl_debug(p: *mut Performs, by: u32, last: u32, then: u32) {
+    let p = &mut *p;
+    let ctx = &mut *p.ctx;
+    ctx.debugs[p.program as usize] += 1;
+    p.all.push(Performed { by, last, then, debugs: Some((ctx.outcome, ctx.declared.take())) });
+}
+
+/// Whether the switch for USE FOR DEBUGGING is on, and no section for it is performed in the
+/// program already.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_debugs(p: *mut Performs) -> bool {
+    let p = &*p;
+    let ctx = &*p.ctx;
+    ctx.debugging && ctx.debugs[p.program as usize] == 0
+}
+
+/// Whether a PERFORM in the program `program` which ends with `last`, or the declarative which
+/// does, has not come to its end yet, as a declarative must not be performed again then.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_performing(ctx: *mut Ctx, program: u32, last: u32) -> bool {
+    let ctx = &*ctx;
+    ctx.stacks.iter().map(|&s| &*s).filter(|s| s.program == program).any(|s| s.declarative == Some(last) || s.all.iter().any(|x| x.last == last))
 }
 
 /// The end of the procedure `procedure`: gives the block where the PERFORM goes on, or `next` if
-/// none ends there.
+/// none ends there; or [`DECLARED`] at the end of the declarative which the call is for.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_return(p: *mut Performs, procedure: u32, next: u32) -> u32 {
-    match (*p).0.pop_if(|x| x.1 == procedure) {
-        Some((_, _, then)) => then,
+    let p = &mut *p;
+    match p.all.pop_if(|x| x.last == procedure) {
+        Some(Performed { then, debugs, .. }) => {
+            if let Some((outcome, declared)) = debugs {
+                let ctx = &mut *p.ctx;
+                ctx.debugs[p.program as usize] -= 1;
+                (ctx.outcome, ctx.declared) = (outcome, declared);
+            }
+            then
+        }
+        None if p.declarative == Some(procedure) => DECLARED,
         None => next,
     }
 }
@@ -1359,7 +1574,7 @@ impl Ctx {
 pub unsafe extern "C" fn cbl_sort_begin(ctx: *mut Ctx, p: *mut Performs, file: u32, after: u32, sort_return: *const Item) {
     let (ctx, sort_return) = (&mut *ctx, &*sort_return);
     ctx.not_stopped(file, sort_return, "from before");
-    let work = Work::new(after as usize, (*p).0.len());
+    let work = Work::new(after as usize, (*p).all.len());
     if ctx.work(file).replace(work).is_some() {
         let text = sorting::sorted_again_text(&ctx.meta.files[file as usize].name);
         ctx.fail(&text);
@@ -1483,7 +1698,7 @@ pub unsafe extern "C" fn cbl_stop_sort(ctx: *mut Ctx, p: *mut Performs, file: u3
         return -1;
     }
     let Some(work) = ctx.work(file).take() else { unreachable!("RELEASE and RETURN need it") };
-    (*p).0.truncate(work.performs);
+    (*p).cut(work.performs);
     work.after as i32
 }
 

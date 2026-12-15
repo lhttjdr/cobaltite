@@ -4,7 +4,7 @@ use std::io;
 use std::ops::Range;
 use std::path::PathBuf;
 
-use cobaltite_ir::{Advance, Area, Closing, Declarative, Expression, File, FileId, Operand, Place, Program, Reading, RestOfArea, Rules};
+use cobaltite_ir::{externals, Advance, Closing, Declarative, Expression, File, FileId, Place, Reading, RestOfArea, Rules};
 use cobaltite_runtime::connection::{self, Connection};
 use cobaltite_runtime::files::{self, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
@@ -33,43 +33,6 @@ impl Connector<'_> {
     }
 }
 
-/// What is not the same in two descriptions of an EXTERNAL file, if anything.
-fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'static str> {
-    let is_same = |x: &Place, y: &Place| match (x.area, y.area) {
-        (Area::External(i), Area::External(j)) => {
-            p.externals[i].name.eq_ignore_ascii_case(&q.externals[j].name) && (x.address, x.size, &x.kind) == (y.address, y.size, &y.kind)
-        }
-        _ => false,
-    };
-    let are_same = |x: Option<&Place>, y: Option<&Place>| match (x, y) {
-        (None, None) => true,
-        (Some(x), Some(y)) => is_same(x, y),
-        _ => false,
-    };
-    let assigned = match (&a.assigned, &b.assigned) {
-        (Operand::Text(x), Operand::Text(y)) => x == y,
-        (Operand::Item(x), Operand::Item(y)) => is_same(x, y),
-        _ => false,
-    };
-    // Whether there is ADVANCING is told by the statements.
-    let kept = |f: &File| if f.organization == Organization::Print { None } else { Some(f.organization) };
-    let organization = kept(a).zip(kept(b)).is_none_or(|(x, y)| x == y) && a.keyed.is_some() == b.keyed.is_some();
-    let access = |f: &File| f.keyed.as_ref().map(|k| k.access);
-    let keys = |f: &File| f.keyed.as_ref().map(|k| k.keys.clone());
-    let number = |f: &File| f.keyed.as_ref().and_then(|k| k.number.clone());
-    let checks = [
-        (assigned, "what it is assigned to"),
-        (a.record.size == b.record.size && a.smallest == b.smallest, "the length of its records"),
-        (organization, "its organization"),
-        (a.is_optional == b.is_optional, "whether it is OPTIONAL"),
-        (access(a) == access(b), "its ACCESS MODE"),
-        (keys(a) == keys(b) && are_same(number(a).as_ref(), number(b).as_ref()), "its keys"),
-        (are_same(a.length.as_ref(), b.length.as_ref()), "the item with the length of its records"),
-        (a.has_control_byte == b.has_control_byte && a.fits == b.fits, "the options ADV and VLR"),
-    ];
-    checks.into_iter().find(|c| !c.0).map(|c| c.1)
-}
-
 /// A file, or the work file of a SORT, while that is executed.
 pub(crate) type Opened = connection::Opened<Option<Sort>>;
 
@@ -89,19 +52,15 @@ impl<'a> Machine<'a> {
     /// time. For an EXTERNAL file there can be one already.
     pub(crate) fn connector(&mut self, program: usize, file: &'a File) -> Result1<usize> {
         let programs = self.programs;
-        let (p, has_case) = (&programs[program], programs[program].rules.external_files_have_case);
+        let p = &programs[program];
         // One of a program around it is found there.
-        let name = |f: &'a File| f.external.as_deref().filter(|_| f.outer.is_none());
-        let is_it = |f| name(f).zip(name(file)).is_some_and(|(a, b)| if has_case { a == b } else { a.eq_ignore_ascii_case(b) });
+        let is_it = |f| externals::is_same_file(p, file, f);
         if let Some(i) = self.files.iter().position(|c| is_it(c.file)) {
             let first = &self.files[i];
             let q = &programs[first.program];
-            return match difference((q, first.file), (p, file)) {
+            return match externals::not_same_file((q, first.file), (p, file)) {
                 None => Ok(i),
-                Some(what) => {
-                    let text = format!("not supported: {what} is not the same for the EXTERNAL file {} in {} and in {}", file.name, q.name, p.name);
-                    Err(Problem::Text(text))
-                }
+                Some(text) => Err(Problem::Text(text)),
             };
         }
         let is_print = |f: &File| f.organization == Organization::Print;
@@ -347,8 +306,7 @@ impl<'a> Machine<'a> {
             return Ok(());
         }
         let file = &self.programs[self.current.program].files[id];
-        let [a, b] = status.map(char::from);
-        Err(Problem::Text(format!("printing a report to {} ({}) failed with the status {a}{b}", file.name, self.path(file)?.display())))
+        Err(Problem::Text(files::failed_text("printing a report to", &file.name, &self.path(file)?, status)))
     }
 
     /// What is written. `None` if the length given for it is not valid.

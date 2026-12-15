@@ -1,0 +1,57 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+      * Declaratives with USE GLOBAL which a program in the one that
+      * has them performs, with the parameters of that program.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 WHO PIC X(5) VALUE "MAIN".
+       PROCEDURE DIVISION.
+           CALL "OUTER" USING WHO
+           DISPLAY "MAIN AGAIN"
+           CALL "OUTER" USING WHO
+           STOP RUN.
+       END PROGRAM MAIN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. OUTER.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT MISSING ASSIGN TO "not-there.dat"
+               ORGANIZATION LINE SEQUENTIAL
+               FILE STATUS IS FS.
+       DATA DIVISION.
+       FILE SECTION.
+       FD MISSING IS GLOBAL.
+       01 R PIC X(4).
+       WORKING-STORAGE SECTION.
+       01 FS PIC XX IS GLOBAL.
+       01 TIMES-IN PIC 9 VALUE 0 IS GLOBAL.
+       LINKAGE SECTION.
+       01 CALLER PIC X(5).
+       PROCEDURE DIVISION USING CALLER.
+       DECLARATIVES.
+       ERRORS SECTION.
+           USE GLOBAL AFTER STANDARD ERROR PROCEDURE ON MISSING.
+       E1.
+           ADD 1 TO TIMES-IN
+           DISPLAY "DECLARATIVE " FS " FOR " CALLER " " TIMES-IN.
+       E2.
+           DISPLAY "END OF DECLARATIVE".
+       END DECLARATIVES.
+       MAIN-PART SECTION.
+       M1.
+           OPEN INPUT MISSING
+           DISPLAY "OUTER AFTER OPEN " FS
+           CALL "INNER"
+           DISPLAY "OUTER AFTER INNER " FS
+           GOBACK.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INNER.
+       PROCEDURE DIVISION.
+           OPEN INPUT MISSING
+           DISPLAY "INNER AFTER OPEN " FS
+           READ MISSING
+           DISPLAY "INNER AFTER READ " FS
+           GOBACK.
+       END PROGRAM INNER.
+       END PROGRAM OUTER.

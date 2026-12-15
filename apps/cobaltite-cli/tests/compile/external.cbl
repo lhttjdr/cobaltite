@@ -1,0 +1,71 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EXTERNAL1.
+      * EXTERNAL data and an EXTERNAL file which two programs share,
+      * also after CANCEL.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT SHARED ASSIGN TO "shared.dat"
+               ORGANIZATION LINE SEQUENTIAL
+               FILE STATUS IS FS.
+       DATA DIVISION.
+       FILE SECTION.
+       FD SHARED IS EXTERNAL.
+       01 SHARED-RECORD PIC X(8).
+       WORKING-STORAGE SECTION.
+       01 COMMON-DATA IS EXTERNAL.
+          05 COUNTER PIC 99.
+          05 WORD PIC X(6).
+       01 FS PIC XX.
+       PROCEDURE DIVISION.
+           MOVE 1 TO COUNTER
+           MOVE "FIRST" TO WORD
+           OPEN OUTPUT SHARED
+           MOVE "FROM 1" TO SHARED-RECORD
+           WRITE SHARED-RECORD
+           CALL "EXTERNAL2"
+           DISPLAY "BACK " COUNTER " " WORD " " FS
+           MOVE "AGAIN 1" TO SHARED-RECORD
+           WRITE SHARED-RECORD
+           CANCEL "EXTERNAL2"
+           CALL "EXTERNAL2"
+           DISPLAY "BACK " COUNTER " " WORD " " FS
+           CLOSE SHARED
+           OPEN INPUT SHARED
+           PERFORM 5 TIMES
+               READ SHARED
+                   AT END DISPLAY "END " FS
+                   NOT AT END DISPLAY "READ " SHARED-RECORD
+               END-READ
+           END-PERFORM
+           CLOSE SHARED
+           STOP RUN.
+       END PROGRAM EXTERNAL1.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EXTERNAL2.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT SHARED ASSIGN TO "shared.dat"
+               ORGANIZATION LINE SEQUENTIAL
+               FILE STATUS IS FS2.
+       DATA DIVISION.
+       FILE SECTION.
+       FD SHARED IS EXTERNAL.
+       01 SHARED-RECORD-2 PIC X(8).
+       WORKING-STORAGE SECTION.
+       01 COMMON-DATA IS EXTERNAL.
+          05 COUNTER PIC 99.
+          05 WORD PIC X(6).
+       01 FS2 PIC XX.
+       01 CALLS PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           ADD 1 TO CALLS
+           DISPLAY "IN 2: " COUNTER " " WORD " CALLS " CALLS
+           ADD 10 TO COUNTER
+           MOVE "SECOND" TO WORD
+           MOVE "FROM 2" TO SHARED-RECORD-2
+           WRITE SHARED-RECORD-2
+           DISPLAY "WRITTEN " FS2
+           GOBACK.
+       END PROGRAM EXTERNAL2.

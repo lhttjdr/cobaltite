@@ -273,20 +273,25 @@ compares random programs; it does not make any with files yet.
 ## Compile programs
 
 `cobaltite compile` makes native programs with LLVM, as [native.md](native.md) tells. It
-compiles 377 programs of the 392 of the COBOL 85 test suite by the rules of `IBM`, and 383 of
-403 by those of `GC` and of `ISO:1985`; the rest is refused. Next, in this order, as `messages.tsv` of
+compiles all 392 programs of the COBOL 85 test suite by the rules of `IBM`, and 395 of 403 by
+those of `GC` and of `ISO:1985`; the rest is refused. Next, in this order, as `messages.tsv` of
 `COBALTITE_NIST_COMPILE=1` ranks what keeps programs of the suite from being compiled:
 
-- What `cobaltite run` gets from options: `--debugging` (8 programs), descriptions of the
-  input (8), the arguments of the command line.
-- `BY VALUE`, `RETURNING`, `RECURSIVE` and `LOCAL-STORAGE`, `EXTERNAL` data, pointers.
-- Files: declaratives of a program around the one of the file (2), `EXTERNAL` files and data
-  (2), files whose name, status, record or key is not at a fixed place, files in `INITIAL`
-  programs.
+- Descriptions of the input and the communication module (8 programs, all CM, none for
+  `IBM`). The plan: move `description.rs` of the interpreter into a crate of its own (it needs
+  only `cobaltite-mcs`, the rules, the runtime and `toml_edit`), which compiled programs read
+  from `COBALTITE_INPUT`; move the clock of a description (`now`, `tick`) from `described.rs`
+  into the runtime, for `ACCEPT` and `CURRENT-DATE` of both; and move what
+  `communication.rs` does with the area of a CD into functions on bytes, with the
+  descriptions of the CDs in the metadata. Whatever else a description has (values for
+  `ACCEPT`, calls, SQL, CICS and so on) is refused for compiled programs until it is there.
+- `BY VALUE`, `RETURNING`, `RECURSIVE` and `LOCAL-STORAGE`, pointers.
+- Files whose name, record or key is not at a fixed place, or whose status is so other than as a
+  parameter; files in `INITIAL` programs.
 - `MODULE-CALLER-ID`, which needs to know the caller, and the `DISPLAY` of an argument which
   `ORD-MAX` and the like pick, for `GC`.
-- Screens, `EXEC SQL`, CICS, DL/I, XML and JSON, object-oriented COBOL, the communication
-  module, reports (4).
-- Windows: the libraries which a program is linked with there are not tried yet.
+- Screens, `EXEC SQL`, CICS, DL/I, XML and JSON, object-oriented COBOL.
+- Windows: not linked yet; [native.md](native.md#windows) tells what is known and what to
+  check.
 - Speed: numbers which fit in 64 bits could be computed inline, where that is provably the
   same as the runtime does.
