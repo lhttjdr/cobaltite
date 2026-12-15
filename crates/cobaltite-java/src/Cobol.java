@@ -193,6 +193,44 @@ final class Cobol {
         return new StringBuilder(text).reverse().toString();
     }
 
+    /**
+     * SUBSTITUTE, or SUBSTITUTE-CASE if {@code anyCase}: at each position the first pair is taken which fits, as in
+     * substitute of cobaltite-runtime. Only the letters from a to z have another case.
+     */
+    static String substitute(boolean anyCase, String text, String... pairs) {
+        StringBuilder out = new StringBuilder();
+        int at = 0;
+        while (at < text.length()) {
+            int found = -1;
+            for (int i = 0; i + 1 < pairs.length && found < 0; i += 2) {
+                if (!pairs[i].isEmpty() && fits(text, at, pairs[i], anyCase)) {
+                    found = i;
+                }
+            }
+            if (found < 0) {
+                out.append(text.charAt(at++));
+            } else {
+                out.append(pairs[found + 1]);
+                at += pairs[found].length();
+            }
+        }
+        return out.toString();
+    }
+
+    private static boolean fits(String text, int at, String old, boolean anyCase) {
+        if (at + old.length() > text.length()) {
+            return false;
+        }
+        for (int i = 0; i < old.length(); i++) {
+            char a = text.charAt(at + i);
+            char b = old.charAt(i);
+            if (a != b && !(anyCase && a < 128 && b < 128 && Character.toLowerCase(a) == Character.toLowerCase(b))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Only the letters from a to z: others can have several bytes, or become longer in Java. */
     static String upperCase(String text) {
         return convert(text, LOWER, UPPER);

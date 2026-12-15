@@ -40,8 +40,24 @@ impl Translator<'_> {
                 return self.no("a function for when the program was compiled");
             }
             (TextFunction::Character, _) => return self.no("FUNCTION CHAR"),
-            (TextFunction::Concatenate, _) => return self.no("FUNCTION CONCATENATE"),
-            (TextFunction::Substitute { .. }, _) => return self.no("FUNCTION SUBSTITUTE"),
+            (TextFunction::Concatenate | TextFunction::Substitute { .. }, _) if call.is_national => {
+                return self.no("FUNCTION CONCATENATE or SUBSTITUTE of national characters");
+            }
+            (TextFunction::Concatenate, all) => {
+                let texts = self.all_texts(all)?;
+                let full = format!("String.join(\"\", {})", texts.iter().map(|t| t.full.as_str()).collect::<Vec<_>>().join(", "));
+                let (size, varies) = (texts.iter().map(|t| t.size).sum(), texts.iter().any(|t| t.varies));
+                return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies });
+            }
+            (TextFunction::Substitute { any_case }, all) => {
+                let texts = self.all_texts(all)?;
+                // Each character becomes at most the longest of the new ones.
+                let longest = texts.iter().skip(2).step_by(2).map(|t| t.size).max().unwrap_or(0).max(1);
+                let size = texts[0].size.saturating_mul(longest);
+                let fulls: Vec<&str> = texts.iter().map(|t| t.full.as_str()).collect();
+                let full = format!("Cobol.substitute({any_case}, {})", fulls.join(", "));
+                return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies: true });
+            }
             (TextFunction::Hexadecimal, _) => return self.no("FUNCTION HEX-OF"),
             (TextFunction::Bits, _) => return self.no("FUNCTION BIT-OF"),
             (TextFunction::OfHexadecimal, _) => return self.no("FUNCTION HEX-TO-CHAR"),
@@ -94,11 +110,26 @@ impl Translator<'_> {
             TextFunction::Trim { .. } => (of("trimStart", &text.code), of("trimStart", &text.full), true),
         };
         let text = Text { code, full, size: text.size, is_constant: false, varies };
+        self.with_part(call, text)
+    }
+
+    /// With its reference modification, if it has one.
+    fn with_part(&mut self, call: &TextCall, text: Text) -> Result<Text> {
         match &call.part {
             None => Ok(text),
             Some(_) if text.varies => self.no("a part of what a function gives, if its length is not known"),
             Some(part) => self.part_of(part, &text.code, text.size),
         }
+    }
+
+    /// The characters of each argument.
+    fn all_texts(&mut self, arguments: &[Given<Operand>]) -> Result<Vec<Text>> {
+        let mut texts = Vec::new();
+        for a in arguments {
+            let Given::One(a) = a else { return self.no("the subscript ALL in a function of characters") };
+            texts.push(self.characters(a, 1)?);
+        }
+        Ok(texts)
     }
 
     /// How DISPLAY shows what a function of numbers gives, by the rules of GnuCOBOL, as the interpreter does.
