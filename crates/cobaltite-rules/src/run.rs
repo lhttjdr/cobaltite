@@ -165,6 +165,20 @@ pub enum Shown {
     MicroFocus,
 }
 
+/// Which programs can be called again before they came back. Each such call has its own
+/// LOCAL-STORAGE and parameters, while WORKING-STORAGE is shared.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Recursion {
+    /// None: the compiler does not have RECURSIVE.
+    None,
+    /// Those with RECURSIVE, and methods.
+    Recursive,
+    /// Also those with a LOCAL-STORAGE SECTION, and those in a recursive one (HRLHLHPDFX02).
+    /// But only one with a LOCAL-STORAGE SECTION is told to be called again (HRLHLHPDF306),
+    /// and so a RECURSIVE program without it, and not in such a one, is refused.
+    MicroFocus,
+}
+
 /// What programs can do with pointers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Pointers {
@@ -323,7 +337,7 @@ const SELDOM_NEEDED: Run = Run {
     reports: Some(Reports::Cobol85),
     shares_sort_return: Some(false),
     has_java_objects: Some(false),
-    has_recursion: Some(false),
+    recursion: Some(Recursion::None),
     lines_of_micro_focus: Some(false),
     ..Run::NONE
 };
@@ -508,9 +522,15 @@ run_rules! {
     /// in COBOL, with java.lang.Object at the root of each hierarchy. Otherwise the compiler does
     /// not have them.
     has_java_objects: bool = "objects", |v| choice(v, &[("none", false), ("java", true)]);
-    /// A program with RECURSIVE, and a method, can be called again before it came back: each
-    /// call has its own LOCAL-STORAGE and parameters, while WORKING-STORAGE is shared.
-    has_recursion: bool = "recursion", |v| choice(v, &[("none", false), ("not-supported", false), ("local-storage", true)]);
+    /// See [`Recursion`].
+    recursion: Recursion = "recursion", |v| {
+        choice(v, &[
+            ("none", Recursion::None),
+            ("not-supported", Recursion::None),
+            ("local-storage", Recursion::Recursive),
+            ("micro-focus", Recursion::MicroFocus),
+        ])
+    };
     /// PROGRAM COLLATING SEQUENCE is also for the programs in the one which has
     /// it, unless they have one themselves.
     inherits_collation: bool = "collating-sequence", |v| choice(v, &[("own", false), ("inherited", true)]);

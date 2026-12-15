@@ -215,7 +215,11 @@ fn program<'a>(
         return Err(wrong(format!("{} has no PROCEDURE DIVISION", p.name)));
     }
     let says = |word: &str| unit.is_none() && parts(&heading).iter().any(|p| matches!(p, crate::syntax::Part::Word(w) if w == word));
-    let is_recursive = says("RECURSIVE") || unit == Some("method");
+    // For Micro Focus a LOCAL-STORAGE SECTION makes a program recursive, even without records,
+    // and so does a recursive program which contains it (HRLHLHPDFX02, HRLHLHPDF306).
+    let by_storage = rules.recursion == cobaltite_rules::Recursion::MicroFocus
+        && (below(&p.node, "localStorageSection").is_some() || outer.as_ref().is_some_and(|o| o.is_recursive));
+    let is_recursive = says("RECURSIVE") || unit == Some("method") || by_storage;
     let l = lowerer.insert(Lowerer {
         program: p,
         id,
@@ -272,7 +276,7 @@ fn program<'a>(
         errors: Vec::new(),
     });
     l.check();
-    if let Err(e) = is_recursive.then(|| l.recursion(&heading)).unwrap_or(Ok(())) {
+    if let Err(e) = is_recursive.then(|| l.recursion(&heading, unit == Some("method") || by_storage)).unwrap_or(Ok(())) {
         l.fail(e);
     }
     if let Err(e) = l.check_debugging_lines() {
