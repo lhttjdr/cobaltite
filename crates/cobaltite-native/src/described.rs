@@ -24,7 +24,7 @@ pub(crate) struct Described {
     pub(crate) description: Description,
     pub(crate) time: Time,
     accepted: usize,
-    calls: Calls,
+    pub(crate) calls: Calls,
     /// The call of a program which is not there, which goes on.
     call: Option<(String, Call, u32)>,
     /// How often each answer to SQL statements was given, and what the statements left behind.
@@ -343,7 +343,7 @@ pub extern "C" fn cbl_parameters(ctx: &mut Ctx) -> u64 {
     match ctx.cics.first {
         Some(Some(length)) => {
             ctx.lengths[0] = length as u64;
-            ctx.cics.commarea = Some((ctx.addresses[0] as usize, length));
+            ctx.cics.levels[0].commarea = Some((ctx.addresses[0] as usize, length));
         }
         Some(None) => {
             ctx.addresses[0] = std::ptr::null_mut();

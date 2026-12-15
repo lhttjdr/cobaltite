@@ -15,6 +15,7 @@ mod calls;
 pub mod cics;
 pub mod communication;
 mod described;
+mod levels;
 mod meta;
 pub mod outside;
 mod pointers;
@@ -325,7 +326,7 @@ impl Ctx {
                 result = result.and(Err(io::Error::other(files::not_closed_text(&f.name))));
             }
         }
-        result
+        result.and(self.close_retired())
     }
 
     fn keep(&mut self, n: Num) -> u32 {

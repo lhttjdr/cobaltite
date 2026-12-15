@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{
-    Advance, Area, BlockId, Closing, Condition, End, Expression, FileId, Found, Given, Input, NumberCall, NumberFunction, Operand, Operation, Operator,
+    Advance, Area, BlockId, CicsCommand, Closing, Condition, End, Expression, FileId, Found, Given, Input, NumberCall, NumberFunction, Operand, Operation, Operator,
     Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unit,
 };
 use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, FileMeta, ProgramMeta, NONE, VERSION};
@@ -223,6 +223,9 @@ pub(crate) struct Gen<'a> {
     renewed: Vec<bool>,
     /// There is a CANCEL, so that any program can be made anew.
     cancels: bool,
+    /// There is LINK or XCTL of CICS: any program can be made anew in a link level, and the
+    /// programs which called one can leave, see `cobaltite_native::cics`.
+    levels: bool,
     /// A program has pointers, so that the runtime has to know when storage is gone.
     pointers: bool,
     /// The paragraphs of each program whose GO TO ALTER can change.
@@ -305,6 +308,7 @@ impl<'a> Gen<'a> {
             declaratives: HashMap::new(),
             renewed,
             cancels: programs.iter().flat_map(|p| &p.blocks).flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Cancel { .. })),
+            levels: programs.iter().flat_map(|p| &p.blocks).any(|b| matches!(&b.end, End::Cics { command, .. } if matches!(command.command, CicsCommand::Link | CicsCommand::Xctl))),
             pointers,
             frames: pointers || programs.iter().any(|p| p.parent.is_some()),
             alters: programs.iter().map(altered_paragraphs).collect(),
@@ -411,6 +415,7 @@ impl<'a> Gen<'a> {
             let external_files = files.iter().enumerate().flat_map(|(g, members)| members.iter().enumerate().filter(|(_, m)| m.0 == i).map(move |(m, _)| (g as u32, m as u32))).collect();
             let cds = p.communications.iter().map(|c| CdMeta { name: c.name.clone(), direction: c.direction, position: self.t.position(&c.position, &self.sources[i]) }).collect();
             let data = if described[i] { self.data(i) } else { Vec::new() };
+            let cics = self.program_cics(i);
             self.t.meta.programs.push(ProgramMeta {
                 cds,
                 parameters: p.parameters.clone(),
@@ -430,7 +435,8 @@ impl<'a> Gen<'a> {
                 local: p.local.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
                 size: p.memory.len() as u64,
                 records: p.records.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
-                cics: cics::program_cics(p),
+                cics,
+                alters: self.alters[i].len() as u32,
             });
             self.check_program(i, p);
         }
@@ -622,7 +628,7 @@ impl<'a> Gen<'a> {
 
     /// Whether program `i` has a copy of its memory as it is at first, `@first`.
     fn has_first(&self, i: usize) -> bool {
-        self.renewed[i] || self.cancels || !self.programs[i].local.is_empty()
+        self.renewed[i] || self.cancels || self.levels || !self.programs[i].local.is_empty()
     }
 
     fn program_function(&mut self, i: usize) {
@@ -2482,11 +2488,7 @@ impl<'a> Gen<'a> {
                 if gives(&programs[program]) {
                     self.line(format!("store i32 {}, ptr @sak{program}", if given.is_some() { at + 1 } else { 0 }));
                 }
-                if !self.outer_declaratives[program].is_empty() || self.frames {
-                    self.line(format!("call void @cbl_frame_leave(ptr %ctx, i32 {program}, i32 %declarative)"));
-                }
-                self.line("call void @cbl_performs_end(ptr %perf)");
-                self.line("ret void");
+                self.leave_function();
             }
             End::Stop => {
                 let rc = self.programs[program].return_code.clone();
@@ -2548,6 +2550,7 @@ impl<'a> Gen<'a> {
                     self.line(format!("call void @cbl_caller(ptr %ctx, i32 {})", self.program));
                     self.line(format!("call void @p{owner}(ptr %ctx, ptr {a}, ptr {l}, i64 {c}, i1 false, i32 {k})"));
                     self.line("call void @cbl_caller_back(ptr %ctx)");
+                    self.leaves_if_unwinding(None);
                     let then = self.to(*then);
                     self.line(format!("br label %{then}"));
                 }
@@ -2774,6 +2777,75 @@ impl<'a> Gen<'a> {
         self.start(&no);
     }
 
+    /// Program `id` starts: as at first if it is made anew, an INITIAL program which came back,
+    /// one in it, one which was cancelled, or one which a link level of CICS uses again; and
+    /// with what each call has of its own as at first.
+    pub(super) fn enter_program(&mut self, id: usize) {
+        let programs = self.programs;
+        let callee = &programs[id];
+        let has_initial_cds = callee.communications.iter().any(|c| c.is_initial);
+        let is_new = has_initial_cds.then(|| self.call("i1", "cbl_is_new", &format!("ptr %ctx, i32 {id}")));
+        let renews = self.value();
+        self.line(format!("{renews} = call i1 @cbl_enter(ptr %ctx, i32 {id})"));
+        if self.renewed[id] || self.cancels || self.levels {
+            let (fresh, on) = (self.label(), self.label());
+            self.line(format!("br i1 {renews}, label %{fresh}, label %{on}"));
+            self.start(&fresh);
+            self.line(format!("call void @llvm.memcpy.p0.p0.i64(ptr @m{id}, ptr @first{id}, i64 {}, i1 false)", callee.memory.len()));
+            for paragraph in self.alters[id].clone() {
+                self.line(format!("store i32 -1, ptr @alt{id}.{paragraph}"));
+            }
+            self.line(format!("br label %{on}"));
+            self.start(&on);
+        }
+        // LOCAL-STORAGE and the like, as at first.
+        if !callee.local.is_empty() {
+            self.call("ptr", "cbl_activation", &format!("ptr %ctx, i32 {id}, ptr @m{id}, ptr @first{id}"));
+        }
+        if let Some(is_new) = is_new {
+            let (fresh, on) = (self.label(), self.label());
+            self.line(format!("br i1 {is_new}, label %{fresh}, label %{on}"));
+            self.start(&fresh);
+            let prefix = self.value();
+            let initial = self.initial_cds(id, false, &prefix);
+            self.body.push_str(&initial);
+            self.line(format!("br label %{on}"));
+            self.start(&on);
+        }
+    }
+
+    /// The function of the program comes back to what called it.
+    pub(super) fn leave_function(&mut self) {
+        let program = self.program;
+        if !self.outer_declaratives[program].is_empty() || self.frames {
+            self.line(format!("call void @cbl_frame_leave(ptr %ctx, i32 {program}, i32 %declarative)"));
+        }
+        self.line("call void @cbl_performs_end(ptr %perf)");
+        self.line("ret void");
+    }
+
+    /// After a program which was called came back, or a declarative of one around this one: if
+    /// XCTL or RETURN of CICS makes the programs leave, this one leaves too. For a program which
+    /// was called, `called` has it and the copies which it was called with.
+    fn leaves_if_unwinding(&mut self, called: Option<(usize, &[Place])>) {
+        if !self.levels {
+            return;
+        }
+        let is = self.call("i1", "cbl_unwinding", "ptr %ctx");
+        let (leaves, on) = (self.label(), self.label());
+        self.line(format!("br i1 {is}, label %{leaves}, label %{on}"));
+        self.start(&leaves);
+        if let Some((id, copies)) = called {
+            self.line(format!("call void @cbl_came_back(ptr %ctx, i32 {id})"));
+            for p in copies {
+                let at = self.place(p);
+                self.line(format!("call void @cbl_forget_copy(ptr %ctx, ptr {}, i64 {})", at.ptr, at.len));
+            }
+        }
+        self.leave_function();
+        self.start(&on);
+    }
+
     /// The CALL of program `id`, which was found by its name or through a pointer (`by_name` is
     /// false then), and on to `then`.
     fn call_found(&mut self, id: usize, is_dynamic: bool, by_name: bool, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
@@ -2809,39 +2881,13 @@ impl<'a> Gen<'a> {
             self.line(format!("{ls} = getelementptr [{} x i64], ptr {lens}, i64 0, i64 {i}", count.max(1)));
             self.line(format!("store i64 {len}, ptr {ls}"));
         }
-        let has_initial_cds = callee.communications.iter().any(|c| c.is_initial);
-        let is_new = has_initial_cds.then(|| self.call("i1", "cbl_is_new", &format!("ptr %ctx, i32 {id}")));
-        // Made anew: an INITIAL program which came back, one in it, or one which was cancelled.
-        let renews = self.value();
-        self.line(format!("{renews} = call i1 @cbl_enter(ptr %ctx, i32 {id})"));
-        if self.renewed[id] || self.cancels {
-            let (fresh, on) = (self.label(), self.label());
-            self.line(format!("br i1 {renews}, label %{fresh}, label %{on}"));
-            self.start(&fresh);
-            self.line(format!("call void @llvm.memcpy.p0.p0.i64(ptr @m{id}, ptr @first{id}, i64 {}, i1 false)", callee.memory.len()));
-            for paragraph in self.alters[id].clone() {
-                self.line(format!("store i32 -1, ptr @alt{id}.{paragraph}"));
-            }
-            self.line(format!("br label %{on}"));
-            self.start(&on);
-        }
-        // LOCAL-STORAGE and the like, as at first.
-        if !callee.local.is_empty() {
-            self.call("ptr", "cbl_activation", &format!("ptr %ctx, i32 {id}, ptr @m{id}, ptr @first{id}"));
-        }
-        if let Some(is_new) = is_new {
-            let (fresh, on) = (self.label(), self.label());
-            self.line(format!("br i1 {is_new}, label %{fresh}, label %{on}"));
-            self.start(&fresh);
-            let prefix = self.value();
-            let initial = self.initial_cds(id, false, &prefix);
-            self.body.push_str(&initial);
-            self.line(format!("br label %{on}"));
-            self.start(&on);
-        }
+        self.enter_program(id);
         self.line(format!("call void @cbl_caller(ptr %ctx, i32 {program})"));
         self.line(format!("call void @p{id}(ptr %ctx, ptr {ptrs}, ptr {lens}, i64 {count}, i1 false, i32 -1)"));
         self.line("call void @cbl_caller_back(ptr %ctx)");
+        // What it gives back is not taken then.
+        let copies: Vec<Place> = arguments.iter().filter(|a| a.is_copy && self.pointers).map(|a| a.place.clone()).collect();
+        self.leaves_if_unwinding(Some((id, &copies)));
         // As the interpreter's `leave`: what it gives back is taken before the storage of the call
         // is gone, and then put where it goes.
         let given = callee.returning.as_ref().unwrap_or(&callee.return_code);
@@ -3052,11 +3098,29 @@ impl<'a> Gen<'a> {
                 "@externals".to_string()
             }
         };
+        // With LINK or XCTL the runtime keeps where ALTER made the GO TOs of each program go, and
+        // the program at link level 0 can be another one.
+        let (mut alters, mut levels) = (String::new(), String::new());
+        if self.levels {
+            let tables: Vec<String> = (0..programs.len())
+                .map(|i| {
+                    if self.alters[i].is_empty() {
+                        return "ptr null".to_string();
+                    }
+                    let all: Vec<String> = self.alters[i].iter().map(|p| format!("ptr @alt{i}.{p}")).collect();
+                    let _ = writeln!(out, "@alts{i} = private unnamed_addr constant [{} x ptr] [{}]", all.len(), all.join(", "));
+                    format!("ptr @alts{i}")
+                })
+                .collect();
+            let _ = writeln!(out, "@alters = private unnamed_addr constant [{} x ptr] [{}]", programs.len(), tables.join(", "));
+            alters = "  call void @cbl_alters(ptr %ctx, ptr @alters)\n".to_string();
+            levels = self.main_levels();
+        }
         out.push('\n');
         out.push_str(&self.functions);
         let _ = writeln!(
             out,
-            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n  call void @cbl_memories(ptr %ctx, ptr @memories, ptr {externals}, i64 {})\n{}  %n = call i64 @cbl_parameters(ptr %ctx)\n  %pa = call ptr @cbl_parameter_addresses(ptr %ctx)\n  %pl = call ptr @cbl_parameter_lengths(ptr %ctx)\n  call void @p0(ptr %ctx, ptr %pa, ptr %pl, i64 %n, i1 true, i32 -1)\n  %rc = getelementptr i8, ptr {area}, i64 {}\n  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
+            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n  call void @cbl_memories(ptr %ctx, ptr @memories, ptr {externals}, i64 {})\n{alters}{}  %n = call i64 @cbl_parameters(ptr %ctx)\n  %pa = call ptr @cbl_parameter_addresses(ptr %ctx)\n  %pl = call ptr @cbl_parameter_lengths(ptr %ctx)\n  call void @p0(ptr %ctx, ptr %pa, ptr %pl, i64 %n, i1 true, i32 -1)\n{levels}  %rc = getelementptr i8, ptr {area}, i64 {}\n  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
             meta.len(),
             self.external_count,
             self.initial_cds(0, true, "%cd"),

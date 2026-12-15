@@ -115,6 +115,25 @@ impl<P: PartialEq> Addresses<P> {
         Some((block, kept))
     }
 
+    /// Whether an address was given of storage which starts in `range`.
+    pub fn has_given(&self, range: Range<usize>) -> bool {
+        self.given.range(range).next().is_some()
+    }
+
+    /// Where the storage of ALLOCATE starts which is not free.
+    pub fn block_starts(&self) -> impl Iterator<Item = usize> + '_ {
+        self.blocks.keys().copied()
+    }
+
+    /// The storage of ALLOCATE which starts at `start` is free, as after FREE: the storage, and
+    /// how much was kept for it.
+    pub fn release(&mut self, start: usize) -> Option<(Range<usize>, usize)> {
+        let (block, kept) = self.blocks.remove(&start)?;
+        self.allocated -= kept;
+        self.forget(&block);
+        Some((block, kept))
+    }
+
     /// The storage from `start` on is not there any more.
     pub fn give_up(&mut self, start: usize) {
         self.give_up_but(start, |_| false);

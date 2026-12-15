@@ -502,16 +502,14 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 - What else a description of the input has, for compiled programs: `keys` (with screens) and
   `ims`; and items which it names in a record which is where a pointer says (a parameter whose
   address a program asks for, or a `BASED` item), whose storage the runtime would have to find
-  from the pointer. Compiled programs have the commands of CICS which do not go elsewhere, and
-  `RETURN` and abends which end the task. What goes elsewhere needs its own flow of control in
-  the code: `LINK`, `XCTL` and `RETURN` between programs, `HANDLE CONDITION`, `HANDLE AID` and
-  `HANDLE ABEND` which go to a label (with `IGNORE CONDITION`, `PUSH HANDLE` and `POP HANDLE`),
-  abends which a program handles, `START` with the tasks which come after the first, and
-  `ASSIGN`; with the storage of what each level of `LINK` has, as `cobaltite-interp/src/cics.rs`
-  does with its frames. DL/I needs the PCBs which the first program is called with, `EXEC DLI`,
-  which ends a block, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` as calls of programs which are
-  not there; what the interpreter does there is to be moved into shared code first, as for
-  `EXEC SQL` (`cobaltite_description::sql`) and `EXEC CICS` (`cobaltite_description::cics::exec`).
+  from the pointer. Compiled programs have the commands of CICS, with `LINK`, `XCTL` and
+  `RETURN`, but not yet `HANDLE CONDITION`, `HANDLE AID` and `HANDLE ABEND` which go to a label
+  (with `IGNORE CONDITION`, `PUSH HANDLE` and `POP HANDLE`), abends which a program handles,
+  `START` with the tasks which come after the first, and `ASSIGN`. DL/I needs the PCBs which
+  the first program is called with, `EXEC DLI`, which ends a block, and `CALL 'CBLTDLI'` and
+  `CALL 'AIBTDLI'` as calls of programs which are not there; what the interpreter does there is
+  to be moved into shared code first, as for `EXEC SQL` (`cobaltite_description::sql`) and
+  `EXEC CICS` (`cobaltite_description::cics::exec`).
 - `keys` of a description of the input needs screens, which compiled programs do not have yet.
   Both are planned on their own, after CICS and DL/I: they are not part of the work for those.
 - Screens, DL/I, XML and JSON, object-oriented COBOL.

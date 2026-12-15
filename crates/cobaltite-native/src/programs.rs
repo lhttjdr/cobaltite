@@ -74,6 +74,7 @@ impl Ctx {
         if std::mem::replace(&mut self.loaded[id], true) {
             return;
         }
+        self.held(id);
         let p = &self.meta.programs[id];
         for &(g, m) in &p.external_files {
             match self.first_files[g as usize] {

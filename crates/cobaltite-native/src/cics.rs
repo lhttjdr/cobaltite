@@ -2,17 +2,18 @@
 //! EXEC SQL, the code gives with each command a function which finds where an option of it is,
 //! when the command uses it ([`CicsLocate`]).
 //!
-//! The task is the run, and its first program is at link level 0. What changes where control
-//! goes in other ways than RETURN and ABEND is not compiled yet: RETURN ends the task, and so
-//! does an abend.
+//! The task is the run, and its first program is at link level 0. LINK calls a program, which
+//! starts a level, with storage of its own (see `crate::levels`). XCTL and RETURN make the
+//! programs leave up to the LINK of their level, or to the start of the run: the functions of
+//! the programs see that in what the runtime gives, and leave. An abend ends the task.
 
 use std::collections::BTreeSet;
 use std::io::Write;
 
-use cobaltite_description::cics::exec::{by_default, eib, Commands, Executes, State, Stop, Stores, Taken, Target};
+use cobaltite_description::cics::exec::{by_default, eib, Commands, Containers, Done, Executes, State, Stop, Stores, Taken, Target};
 use cobaltite_description::executing::Problem;
 use cobaltite_description::given::{self, Item};
-use cobaltite_description::{Description, ItemName, Value as Given};
+use cobaltite_description::{Description, Does, ItemName, Value as Given};
 use cobaltite_runtime::cics::{CicsCommand, Command, Parts, EIB_SIZE};
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::pointer as addresses;
@@ -21,6 +22,7 @@ use cobaltite_runtime::{display_as, Decimal, Kind};
 use serde::{Deserialize, Serialize};
 
 use crate::described::text_of;
+use crate::levels::{Holders, Level};
 use crate::{bytes, bytes_mut, Ctx};
 
 /// What the options of a command have in a compiled program: indexes into [`CicsMeta::places`],
@@ -88,6 +90,9 @@ pub struct ProgramCics {
     pub has_commarea: bool,
     /// The fields of the EIB which it uses.
     pub uses: Vec<String>,
+    /// Where its RETURN-CODE is, with which the task ends if it is at link level 0: the program
+    /// in whose memory it is, where it is there, its size and its kind.
+    pub return_code: (u32, u64, u64, u32),
 }
 
 /// The function of the program which finds place `which` of a command, when the runtime uses
@@ -105,9 +110,12 @@ pub const ARGUMENT: u32 = 1;
 pub const NUMBER: u32 = 2;
 pub const ADDRESS: u32 = 3;
 
-/// What [`cbl_cics`] gives: the program goes on, or the task has ended.
-pub const GOES_ON: u32 = 0;
-pub const ENDS: u32 = 1;
+/// What [`cbl_cics`] and the functions after LINK give: the program goes on, or leaves, as a
+/// program which LINK started, or the task, ends; or [`CALLS`] less the number of a program,
+/// which LINK or XCTL starts.
+pub const GOES_ON: i32 = -1;
+pub const LEAVES: i32 = -2;
+pub const CALLS: i32 = -16;
 
 /// The name of the EXTERNAL record which stands for the EIB.
 const EIB_NAME: &str = "DFHEIBLK";
@@ -119,16 +127,40 @@ pub(crate) struct Session {
     eib: Option<*mut u8>,
     own: Option<Box<[u8]>>,
     state: State,
-    /// The task was started: the first program is at link level 0.
-    is_started: bool,
     /// What the first program gets for DFHCOMMAREA: its length, or `None` if it is not there.
     pub(crate) first: Option<Option<usize>>,
-    /// Where the COMMAREA of the first program is, and its length.
-    pub(crate) commarea: Option<(usize, usize)>,
     /// Where the storage of GETMAIN is which is not given back, and the copies which GET
     /// CONTAINER SET gave.
     task_storage: BTreeSet<usize>,
     copies: BTreeSet<usize>,
+    /// The programs which were started by LINK, from the first one of the task on, which is one
+    /// as well.
+    pub(crate) levels: Vec<Level>,
+    pub(crate) holders: Holders,
+    /// The programs leave, up to the LINK of a level, or to the start of the run.
+    unwinding: Option<Unwinding>,
+}
+
+/// The programs of a level after `level` and those of this one leave, and then:
+struct Unwinding {
+    level: usize,
+    then: Then,
+}
+
+enum Then {
+    /// The level ends.
+    Back,
+    /// It starts again with a program, which gets a COMMAREA, as XCTL says, and was started by
+    /// the program which is named.
+    Transfer(usize, Passed, String),
+}
+
+/// The COMMAREA which XCTL passes.
+enum Passed {
+    None,
+    /// That which the level got.
+    Same,
+    Copy(Box<[u8]>),
 }
 
 impl Session {
@@ -136,6 +168,11 @@ impl Session {
     pub(crate) fn not_task_storage(&mut self, at: usize) {
         self.task_storage.remove(&at);
         self.copies.remove(&at);
+    }
+
+    /// Whether GETMAIN gave the storage which starts there, or GET CONTAINER SET.
+    pub(crate) fn is_task_storage(&self, at: usize) -> bool {
+        self.task_storage.contains(&at) || self.copies.contains(&at)
     }
 }
 
@@ -220,12 +257,99 @@ impl Ctx {
         let at = self.eib().map_err(text_of_problem)?;
         // SAFETY: the EIB has its size.
         eib::put_number(unsafe { bytes_mut(at, EIB_SIZE as u64) }, "EIBCALEN", length as i128);
-        self.cics.is_started = true;
+        self.first_level(Level::new(0, None, 0, String::new(), 0, None));
         if !has_commarea {
             return Ok(Vec::new());
         }
         self.cics.first = Some(commarea.as_ref().map(|c| c.1));
         Ok(vec![commarea.map_or_else(Vec::new, |c| c.0)])
+    }
+
+    /// Which of the EXTERNAL records the EIB is, if a program has it.
+    pub(crate) fn eib_record(&self) -> Option<usize> {
+        self.meta.programs.iter().flat_map(|p| &p.externals).find(|e| e.1 == EIB_NAME).map(|e| e.0 as usize)
+    }
+
+    /// The program of the current level starts, with a COMMAREA or none, as the interpreter's
+    /// `enters`: what it is called with.
+    fn enters(&mut self, id: usize, commarea: Option<(usize, usize)>) -> Result<(), Problem> {
+        let at = self.eib()?;
+        // SAFETY: the EIB has its size.
+        eib::put_number(unsafe { bytes_mut(at, EIB_SIZE as u64) }, "EIBCALEN", commarea.map_or(0, |c| c.1) as i128);
+        let has_commarea = self.meta.programs[id].cics.as_ref().is_some_and(|c| c.has_commarea);
+        let level = self.cics.levels.last_mut().expect("there is a level");
+        (level.program, level.commarea) = (id, commarea);
+        let (args, lens): (Box<[*mut u8]>, Box<[u64]>) = match (has_commarea, commarea) {
+            (false, _) => (vec![].into_boxed_slice(), vec![].into_boxed_slice()),
+            (true, Some((at, length))) => (vec![at as *mut u8].into_boxed_slice(), vec![length as u64].into_boxed_slice()),
+            (true, None) => (vec![std::ptr::null_mut()].into_boxed_slice(), vec![0].into_boxed_slice()),
+        };
+        (level.args, level.lens) = (args, lens);
+        Ok(())
+    }
+
+    /// The task ends, with the RETURN-CODE of the program at link level 0, as the interpreter
+    /// ends when that comes back.
+    fn ends_task(&mut self) -> ! {
+        let program = self.cics.levels.first().map_or(0, |l| l.program);
+        let Some((of, at, size, kind)) = self.meta.programs[program].cics.as_ref().map(|c| c.return_code) else {
+            unreachable!("the program at link level 0 is one for CICS")
+        };
+        // SAFETY: the RETURN-CODE, in the memory of a program.
+        unsafe { crate::cbl_stop(self, kind, self.memories[of as usize].add(at as usize), size) }
+    }
+
+    /// XCTL or the end of the program which LINK started: the current level starts again with
+    /// another program, or ends. Gives what the function after the LINK of the level gives.
+    fn next_in_level(&mut self, then: Then) -> Result<i32, Problem> {
+        let Then::Transfer(id, passed, invoked_by) = then else { return Ok(GOES_ON) };
+        let level = self.cics.levels.last().expect("there is a level");
+        let commarea = match passed {
+            Passed::None => None,
+            Passed::Same => level.commarea,
+            Passed::Copy(bytes) => {
+                if let Some(copy) = self.cics.levels.last_mut().expect("there is a level").copy.take() {
+                    self.forget(copy.as_ptr() as usize..copy.as_ptr() as usize + copy.len());
+                }
+                let level = self.cics.levels.last_mut().expect("there is a level");
+                let copy = level.copy.insert(bytes);
+                Some((copy.as_mut_ptr() as usize, copy.len()))
+            }
+        };
+        self.restart_level();
+        self.cics.levels.last_mut().expect("there is a level").invoked_by = invoked_by;
+        self.enters(id, commarea)?;
+        Ok(CALLS - id as i32)
+    }
+
+    /// LINK or XCTL of a program which is not there, but which the description of the input
+    /// tells of: it sets what it sets, as the interpreter's `call_described`. False if it does
+    /// not tell of it.
+    fn described_link(&mut self, caller: usize, name: &str, commarea: Option<(usize, usize)>, called_with: &[(usize, usize)]) -> Result<bool, Problem> {
+        let has_case = self.meta.programs[caller].rules.program_names.has_case();
+        let Some(d) = self.described.as_mut() else { return Ok(false) };
+        let call = d.calls.next(&d.description, name, has_case).cloned();
+        let call = call.and_then(|call| given::check_returning(name, &call.does, given::Returning::None).map(|_| call)).map_err(Problem::Text)?;
+        let Does::Returns { sets, return_code, .. } = &call.does else { return Ok(false) };
+        let reached: Vec<_> = commarea.iter().map(|&(at, length)| at..at + length).collect();
+        for (item_name, value) in sets {
+            let (range, kind) = self.described_item(caller, item_name, called_with).map_err(Problem::Text)?;
+            if !reached.iter().any(|r| r.start <= range.start && range.end <= r.end) {
+                return Err(Problem::Text(given::cannot_set(name, item_name)));
+            }
+            let kind = self.meta.kinds[kind as usize].clone();
+            // SAFETY: it is within the COMMAREA.
+            let target = unsafe { bytes_mut(range.start as *mut u8, range.len() as u64) };
+            given::give(&item_name.text, &kind, target, value).map_err(|w| Problem::Text(text_of(w)))?;
+        }
+        if let Some((of, at, size, kind)) = self.meta.programs[caller].cics.as_ref().map(|c| c.return_code) {
+            let kind = self.meta.kinds[kind as usize].clone();
+            // SAFETY: the RETURN-CODE, in the memory of a program.
+            let code = unsafe { bytes_mut(self.memories[of as usize].add(at as usize), size) };
+            let value = Given::Number(return_code.unwrap_or(Decimal::new(0, 0)));
+            given::give("RETURN-CODE", &kind, code, &value).map_err(|w| Problem::Text(text_of(w)))?;
+        }
+        Ok(true)
     }
 
     /// GETMAIN and GET CONTAINER SET: new storage of the task, as ALLOCATE has it.
@@ -243,6 +367,8 @@ struct Run<'a> {
     meta: &'a CicsMeta,
     locate: CicsLocate,
     env: *const u8,
+    /// Of the command, in [`crate::Meta::cics`].
+    index: u32,
 }
 
 impl Run<'_> {
@@ -292,24 +418,17 @@ impl Run<'_> {
         }
     }
 
-    /// Executes the command: gives whether the task goes on, as [`GOES_ON`] and [`ENDS`].
-    fn execute(&mut self) -> Result<u32, Problem> {
+    /// Executes the command: gives what [`cbl_cics`] gives.
+    fn execute(&mut self) -> Result<i32, Problem> {
         let c = &self.meta.command;
         self.ctx().eib()?;
         self.begins(c)?;
         let result = match self.forced(c)? {
             Some((condition, resp2)) => Err(Stop::Raised(condition, resp2)),
-            None => match c.command {
-                CicsCommand::Return => match self.return_command(c) {
-                    Ok(()) => return Ok(ENDS),
-                    Err(stop) => Err(stop),
-                },
-                CicsCommand::Abend => {
-                    let code = self.name_in(c, "ABCODE")?.unwrap_or_else(|| "????".into());
-                    let why = format!("{}: EXEC CICS {}", self.ctx().meta.programs[self.meta.program as usize].name, c.text);
-                    return Err(abend(&code, &why));
-                }
-                _ => self.common_command(c),
+            None => match self.command(c) {
+                Ok(Some(next)) => return Ok(next),
+                Ok(None) => Ok(()),
+                Err(stop) => Err(stop),
             },
         };
         let (condition, resp2) = match result {
@@ -325,6 +444,133 @@ impl Run<'_> {
             None => Ok(GOES_ON),
             Some(code) => Err(abend(code, &format!("{condition} after {}", c.text))),
         }
+    }
+
+    /// Where control goes after the command, if it does not go on after it as it ends.
+    fn command(&mut self, c: &Command<Compiled>) -> Done<Option<i32>> {
+        match c.command {
+            CicsCommand::Link => self.link(c),
+            CicsCommand::Xctl => self.transfer(c),
+            CicsCommand::Return => {
+                self.return_command(c)?;
+                Ok(Some(self.comes_back()?))
+            }
+            CicsCommand::Abend => {
+                let code = self.name_in(c, "ABCODE")?.unwrap_or_else(|| "????".into());
+                let why = format!("{}: EXEC CICS {}", self.ctx().meta.programs[self.meta.program as usize].name, c.text);
+                Err(Stop::Problem(abend(&code, &why)))
+            }
+            _ => self.common_command(c).map(|_| None),
+        }
+    }
+
+    /// The program which LINK and XCTL start. `None` if the description tells what it did.
+    fn program_for(&mut self, c: &Command<Compiled>, commarea: Option<(usize, usize)>) -> Done<Option<usize>> {
+        let name = self.name_in(c, "PROGRAM")?.unwrap_or_default();
+        match self.program_named(&name) {
+            Some((_, false)) => Err(Stop::Problem(Problem::Text(format!("not supported: {} starts {name}, which has nothing of CICS", c.text)))),
+            Some((id, true)) => {
+                self.ctx().needs_eib(id)?;
+                Ok(Some(id))
+            }
+            None => {
+                let called_with = self.called_with();
+                if self.ctx_mut().described_link(self.meta.program as usize, &name, commarea, &called_with)? {
+                    Ok(None)
+                } else {
+                    Err(Stop::Raised("PGMIDERR", 1))
+                }
+            }
+        }
+    }
+
+    /// LINK: the program starts a new level. The function after the LINK calls it.
+    fn link(&mut self, c: &Command<Compiled>) -> Done<Option<i32>> {
+        let commarea = self.commarea_in(c)?;
+        let channel = self.channel_for(c, "CHANNEL", false)?;
+        let Some(id) = self.program_for(c, commarea)? else { return Ok(None) };
+        let invoked_by = self.link_level().map_or(String::new(), |l| self.program_of(l));
+        let length = i16::from_be_bytes(self.eib_field("EIBCALEN")[..2].try_into().expect("it has two bytes")) as i128;
+        let ctx = self.ctx_mut();
+        let depth = ctx.callers.len() + 1;
+        ctx.push_level(Level::new(depth, Some(self.index), id, invoked_by, length, channel));
+        ctx.enters(id, commarea)?;
+        Ok(Some(CALLS - id as i32))
+    }
+
+    /// XCTL: the programs of the level leave, and it starts again with another one.
+    fn transfer(&mut self, c: &Command<Compiled>) -> Done<Option<i32>> {
+        let channel = self.channel_for(c, "CHANNEL", false)?;
+        let commarea = self.commarea_in(c)?;
+        let Some(id) = self.program_for(c, commarea)? else {
+            // It does not come back here, but where it would go.
+            return Ok(Some(self.comes_back()?));
+        };
+        let Some(level) = self.link_level() else { return Err(Stop::Problem(Problem::Text("XCTL in a program which CICS did not start".into()))) };
+        let invoked_by = self.program_of(level);
+        let depth = self.ctx().cics.levels[level].depth;
+        self.state_mut().left(depth);
+        self.state_mut().handles.retain(|h| h.depth < depth);
+        // The channels of the program are gone, but the one which it passes.
+        self.leave_channels(level, channel);
+        let ctx = self.ctx_mut();
+        ctx.cics.levels[level].channel = channel;
+        // The one which the program got stays where it is, so that the one before gets what is
+        // put into it.
+        let passed = match commarea {
+            None => Passed::None,
+            Some(c) if Some(c) == ctx.cics.levels[level].commarea => Passed::Same,
+            // SAFETY: the COMMAREA, which the program found.
+            Some((at, length)) => Passed::Copy(unsafe { bytes(at as *const u8, length as u64) }.into()),
+        };
+        ctx.cics.unwinding = Some(Unwinding { level, then: Then::Transfer(id, passed, invoked_by) });
+        Ok(Some(LEAVES))
+    }
+
+    /// RETURN, or XCTL of a program which the description tells of: the program which LINK
+    /// started is done, and those of its level leave; or the task ends.
+    fn comes_back(&mut self) -> Result<i32, Problem> {
+        let ctx = self.ctx_mut();
+        let Some(level) = ctx.cics.levels.len().checked_sub(1) else { return Err(Problem::Text("the program was not started by CICS".into())) };
+        if ctx.cics.levels[level].command.is_none() {
+            ctx.ends_task();
+        }
+        ctx.cics.unwinding = Some(Unwinding { level, then: Then::Back });
+        Ok(LEAVES)
+    }
+
+    /// After the LINK which started the current level, which its programs left: as the
+    /// interpreter's `comes_back`, or XCTL starts the level again.
+    fn after_link(&mut self) -> Result<i32, Problem> {
+        let ctx = self.ctx_mut();
+        let top = ctx.cics.levels.len() - 1;
+        match ctx.cics.unwinding.take() {
+            Some(Unwinding { level, then }) if level == top => {
+                if matches!(then, Then::Transfer(..)) {
+                    return ctx.next_in_level(then);
+                }
+            }
+            Some(further) => {
+                ctx.cics.unwinding = Some(further);
+                self.leaves_level();
+                return Ok(LEAVES);
+            }
+            None => {}
+        }
+        self.leaves_level();
+        let c = &self.meta.command;
+        self.begins(c)?;
+        self.ends(c, "NORMAL", 0)?;
+        Ok(GOES_ON)
+    }
+
+    /// The current level is gone, as the interpreter's `unwind`.
+    fn leaves_level(&mut self) {
+        let level = self.ctx_mut().pop_level();
+        let index = self.ctx().cics.levels.len();
+        self.leave_channels(index, None);
+        self.eib_number("EIBCALEN", level.length);
+        self.state_mut().left(level.depth - 1);
     }
 }
 
@@ -449,7 +695,7 @@ impl Executes for Run<'_> {
     }
 
     fn commarea_address(&self) -> Result<Option<u64>, Problem> {
-        let commarea = self.ctx().cics.commarea.filter(|c| c.1 > 0);
+        let commarea = self.ctx().cics.levels.last().and_then(|l| l.commarea).filter(|c| c.1 > 0);
         commarea.map(|(at, _)| self.ctx_mut().address_at(at, "DFHCOMMAREA").map_err(Problem::Text)).transpose()
     }
 
@@ -521,7 +767,7 @@ impl Executes for Run<'_> {
     }
 
     fn link_level(&self) -> Option<usize> {
-        self.ctx().cics.is_started.then_some(0)
+        self.ctx().cics.levels.len().checked_sub(1)
     }
 
     fn depth(&self) -> usize {
@@ -533,16 +779,15 @@ impl Executes for Run<'_> {
     }
 
     fn level_depths(&self) -> Vec<usize> {
-        // The task is the first program, which nothing called.
-        if self.ctx().cics.is_started { vec![0] } else { Vec::new() }
+        self.ctx().cics.levels.iter().map(|l| l.depth).collect()
     }
 
-    fn program_of(&self, _: usize) -> String {
-        self.ctx().meta.programs[0].name.clone()
+    fn program_of(&self, level: usize) -> String {
+        self.ctx().meta.programs[self.ctx().cics.levels[level].program].name.clone()
     }
 
-    fn invoked_by(&self, _: usize) -> String {
-        String::new()
+    fn invoked_by(&self, level: usize) -> String {
+        self.ctx().cics.levels[level].invoked_by.clone()
     }
 
     fn program_named(&self, name: &str) -> Option<(usize, bool)> {
@@ -558,9 +803,9 @@ impl Executes for Run<'_> {
     fn time_now(&self) -> Result<Now, Problem> {
         self.ctx().time_now().map_err(Problem::Text)
     }
+
     fn current_channel(&self) -> Option<u64> {
-        // That of the first program, which the task was not started with.
-        None
+        self.ctx().cics.levels.last().and_then(|l| l.channel)
     }
 
     fn copy_storage(&mut self, size: u128) -> Option<(usize, u64)> {
@@ -573,7 +818,9 @@ impl Executes for Run<'_> {
 }
 
 /// EXEC CICS: command `index` of [`crate::Meta::cics`], with the function of the program which
-/// finds where its places are, and what that gets. Gives [`GOES_ON`] or [`ENDS`].
+/// finds where its places are, and what that gets. Gives [`GOES_ON`], [`LEAVES`], or for LINK
+/// [`CALLS`] less the program which it starts: the function calls it, and then
+/// [`cbl_cics_linked`].
 ///
 /// # Safety
 ///
@@ -582,14 +829,80 @@ impl Executes for Run<'_> {
 /// changed; `locate` gets the context too, and the functions of the runtime which it calls only
 /// change the numbers and the frames of calls of functions, or end the run.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_cics(ctx: *mut Ctx, index: u32, locate: CicsLocate, env: *const u8) -> u32 {
+pub unsafe extern "C" fn cbl_cics(ctx: *mut Ctx, index: u32, locate: CicsLocate, env: *const u8) -> i32 {
     let all = &(*ctx).meta;
     let meta = &all.cics[index as usize];
-    let mut run = Run { ctx, meta, locate, env };
+    let mut run = Run { ctx, meta, locate, env, index };
     match run.execute() {
         Ok(next) => next,
         Err(p) => (*ctx).fail(&text_of_problem(p)),
     }
+}
+
+/// After the program which LINK `index` called came back: [`GOES_ON`] after the LINK,
+/// [`LEAVES`] as the programs leave further, or [`CALLS`] less the program which XCTL started
+/// in the level instead, which the function calls then, and this again.
+///
+/// # Safety
+///
+/// As for [`cbl_cics`], with what the LINK had.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_cics_linked(ctx: *mut Ctx, index: u32, locate: CicsLocate, env: *const u8) -> i32 {
+    let all = &(*ctx).meta;
+    let meta = &all.cics[index as usize];
+    let mut run = Run { ctx, meta, locate, env, index };
+    match run.after_link() {
+        Ok(next) => next,
+        Err(p) => (*ctx).fail(&text_of_problem(p)),
+    }
+}
+
+/// After a program which was called came back: whether the program leaves too, as XCTL or
+/// RETURN wants.
+#[no_mangle]
+pub extern "C" fn cbl_unwinding(ctx: &mut Ctx) -> bool {
+    ctx.cics.unwinding.is_some()
+}
+
+/// After the first program, or the one which XCTL started at link level 0, came back:
+/// [`GOES_ON`] to end the run with its RETURN-CODE, or [`CALLS`] less the program which XCTL
+/// started, which `main` calls then, and this again. If the program at link level 0 is not the
+/// first one, the run ends here, with its RETURN-CODE.
+#[no_mangle]
+pub extern "C" fn cbl_cics_main(ctx: &mut Ctx) -> i32 {
+    match ctx.cics.unwinding.take() {
+        Some(Unwinding { then, .. }) => match ctx.next_in_level(then) {
+            Ok(next) => next,
+            Err(p) => ctx.fail(&text_of_problem(p)),
+        },
+        None if ctx.cics.levels.first().is_some_and(|l| l.program != 0) => ctx.ends_task(),
+        None => GOES_ON,
+    }
+}
+
+/// What the program of the current level is called with: where the arguments and their lengths
+/// are go to `args` and `lens`, and it gives how many there are.
+///
+/// # Safety
+///
+/// `args` and `lens` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_cics_arguments(ctx: &mut Ctx, args: *mut *mut *mut u8, lens: *mut *mut u64) -> u64 {
+    let level = ctx.cics.levels.last_mut().expect("there is a level");
+    *args = level.args.as_mut_ptr();
+    *lens = level.lens.as_mut_ptr();
+    level.args.len() as u64
+}
+
+/// Where the GO TOs which ALTER changes go: for each program an array of pointers to them, in
+/// the order of the paragraphs, as many as [`crate::ProgramMeta::alters`] says.
+///
+/// # Safety
+///
+/// `table` has an array for each program which has some.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_alters(ctx: &mut Ctx, table: *const *mut i32) {
+    ctx.alters(table);
 }
 
 /// Program `id`, which went through the translator of CICS, is called: whether what it uses of

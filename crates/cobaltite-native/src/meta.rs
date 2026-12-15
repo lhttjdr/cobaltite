@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 13;
+pub const VERSION: u32 = 14;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -85,6 +85,8 @@ pub struct ProgramMeta {
     pub data: Vec<crate::DataMeta>,
     /// What it has of CICS, if it went through the translator.
     pub cics: Option<crate::cics::ProgramCics>,
+    /// How many paragraphs it has whose GO TO ALTER can change: see `cbl_alters`.
+    pub alters: u32,
 }
 
 /// A literal or figurative constant.

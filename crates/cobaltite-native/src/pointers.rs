@@ -16,7 +16,7 @@ pub static cbl_gone: u8 = 0;
 
 #[derive(Default)]
 pub(crate) struct Storage {
-    addresses: addresses::Addresses<Callable>,
+    pub(crate) addresses: addresses::Addresses<Callable>,
     /// What ALLOCATE gave, by where it starts: the storage which is kept for it.
     allocations: HashMap<usize, Box<[u8]>>,
 }

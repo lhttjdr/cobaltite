@@ -101,6 +101,33 @@ fn compiled_programs_do_what_run_does() {
     assert!(wrong.is_empty(), "{} of {} programs differ:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
 }
 
+/// A link level of CICS cannot have the storage of a program which a level before it uses while
+/// something still uses it, as the programs in `tests/compile/refused` do: the run ends there,
+/// and does not go on with what would be wrong.
+#[test]
+fn storage_which_a_link_level_still_uses_is_not_supported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-levels-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let refused = Path::new(PROGRAMS).join("refused");
+    let cases = [
+        ("cics-commarea", "A\nB abcd\n", "not supported when compiling: RCMA is used in a program which LINK started, while its storage has the COMMAREA of a link level"),
+        ("cics-address", "U\nB\n", "not supported when compiling: RADU is used in a program which LINK started, after an address of its storage was given"),
+    ];
+    for (name, out, text) in cases {
+        let program = work.join(name);
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "ibm"]).arg(refused.join(format!("{name}.cbl"))).arg("-o").arg(&program).output().unwrap();
+        assert!(compiled.status.success(), "{name}: {}", shown(&compiled));
+        let executed = Command::new(&program).env("COBALTITE_INPUT", refused.join(format!("{name}.toml"))).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        assert_eq!(executed.status.code(), Some(3), "{name}: {}", shown(&executed));
+        assert_eq!(String::from_utf8_lossy(&executed.stdout), out, "{name}: {}", shown(&executed));
+        assert!(String::from_utf8_lossy(&executed.stderr).contains(text), "{name}: {}", shown(&executed));
+    }
+}
+
 #[test]
 fn what_is_not_supported_is_reported() {
     let options = match native::options() {

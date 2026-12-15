@@ -3,10 +3,13 @@
 //! `@cics<n>`, which finds where an option of it is when the runtime uses it (see
 //! `cobaltite_native::cics::CicsLocate`).
 //!
-//! What changes where control goes, other than RETURN and ABEND, is not compiled yet.
+//! LINK calls the program which it starts after the runtime started its level, and again the
+//! one which XCTL starts in that level instead; `main` does the same at link level 0. XCTL and
+//! RETURN make the programs leave: each function sees that in what the runtime gives after a
+//! command or a call, and leaves too. HANDLE, PUSH, POP, START and ASSIGN are not compiled yet.
 
-use cobaltite_ir::{Area, Argument, BlockId, Cics, CicsCommand, Expression, Operand, Place, Program};
-use cobaltite_native::cics::{CicsMeta, CicsPlace, Compiled, MapField, NameOf, NumberOf, ProgramCics};
+use cobaltite_ir::{Area, Argument, BlockId, Cics, CicsCommand, Expression, Operand, Place};
+use cobaltite_native::cics::{CicsMeta, CicsPlace, Compiled, MapField, NameOf, NumberOf, ProgramCics, CALLS, GOES_ON, LEAVES};
 use cobaltite_runtime::cics::{Command, Value};
 use cobaltite_runtime::figurative_bytes;
 
@@ -15,6 +18,11 @@ use super::Gen;
 /// The functions of the runtime for it.
 pub(super) const DECLARATIONS: &str = "\
 declare i32 @cbl_cics(ptr, i32, ptr, ptr)
+declare i32 @cbl_cics_linked(ptr, i32, ptr, ptr)
+declare i1 @cbl_unwinding(ptr)
+declare i32 @cbl_cics_main(ptr)
+declare i64 @cbl_cics_arguments(ptr, ptr, ptr)
+declare void @cbl_alters(ptr, ptr)
 declare void @cbl_cics_called(ptr, i32, i1, ptr, i64)
 declare i64 @llvm.umin.i64(i64, i64)
 ";
@@ -27,18 +35,27 @@ pub(super) enum Entry {
     Number(Expression),
 }
 
-/// What program `p` has of CICS, for the runtime.
-pub(super) fn program_cics(p: &Program) -> Option<ProgramCics> {
-    p.cics.as_ref().map(|c| ProgramCics { has_commarea: c.has_commarea, uses: c.uses.iter().map(|u| u.to_string()).collect() })
-}
-
-/// Commands which change where control goes in other ways than RETURN and ABEND.
+/// Commands which change where control goes in other ways than LINK, XCTL, RETURN and ABEND.
 fn is_not_compiled(command: CicsCommand) -> bool {
     use CicsCommand::*;
-    matches!(command, Link | Xctl | HandleCondition | IgnoreCondition | HandleAid | HandleAbend | Push | Pop | Start | Assign)
+    matches!(command, HandleCondition | IgnoreCondition | HandleAid | HandleAbend | Push | Pop | Start | Assign)
 }
 
 impl Gen<'_> {
+    /// What program `i` has of CICS, for the runtime.
+    pub(super) fn program_cics(&mut self, i: usize) -> Option<ProgramCics> {
+        let programs = self.programs;
+        let p = &programs[i];
+        let c = p.cics.as_ref()?;
+        let rc = &p.return_code;
+        let (of, at) = self.fixed(i, rc).unwrap_or_else(|| {
+            self.refuse("a RETURN-CODE which is not at a fixed place");
+            (i, 0)
+        });
+        let kind = self.t.kind(&rc.kind);
+        Some(ProgramCics { has_commarea: c.has_commarea, uses: c.uses.iter().map(|u| u.to_string()).collect(), return_code: (of as u32, at as u64, rc.size as u64, kind) })
+    }
+
     pub(super) fn cics(&mut self, c: &Cics, then: BlockId) {
         if is_not_compiled(c.command) {
             return self.unsupported(&format!("EXEC CICS {}", c.command.name()));
@@ -116,24 +133,90 @@ impl Gen<'_> {
         self.cics_locators.push((index, entries));
         let next = self.call("i32", "cbl_cics", &format!("ptr %ctx, i32 {index}, ptr @cics{index}, ptr {env}"));
         let then = self.to(then);
-        if c.command != CicsCommand::Return {
-            self.line(format!("br label %{then}"));
-            return;
+        match c.command {
+            CicsCommand::Link => self.linked(index, &env, &next, &then),
+            // The programs leave, up to the LINK of the level, or to the start of the run.
+            CicsCommand::Xctl | CicsCommand::Return => {
+                let leaves = self.value();
+                self.line(format!("{leaves} = icmp eq i32 {next}, {LEAVES}"));
+                let leave = self.label();
+                self.line(format!("br i1 {leaves}, label %{leave}, label %{then}"));
+                self.start(&leave);
+                self.leave_function();
+            }
+            _ => self.line(format!("br label %{then}")),
         }
-        // RETURN ends the task, which is the run, as the first program ends it when it comes back.
-        let ends = self.value();
-        self.line(format!("{ends} = icmp eq i32 {next}, {}", cobaltite_native::cics::ENDS));
-        let end = self.label();
-        self.line(format!("br i1 {ends}, label %{end}, label %{then}"));
-        self.start(&end);
-        let programs = self.programs;
-        let rc = &programs[0].return_code;
-        let (address, size) = (rc.address, rc.size);
-        let kind = self.t.kind(&rc.kind);
-        let at = self.value();
-        self.line(format!("{at} = getelementptr i8, ptr @m0, i64 {address}"));
-        self.line(format!("call void @cbl_stop(ptr %ctx, i32 {kind}, ptr {at}, i64 {size})"));
-        self.line("unreachable");
+    }
+
+    /// The programs for CICS which LINK and XCTL can start.
+    fn startable(&self) -> Vec<usize> {
+        (0..self.programs.len()).filter(|&i| self.programs[i].cics.is_some() && self.programs[i].parent.is_none()).collect()
+    }
+
+    /// After LINK `index`, which gave `next`: the program which it starts is called, as the
+    /// program of a level, until the level ends; then on to `then`, or this one leaves too.
+    fn linked(&mut self, index: usize, env: &str, next: &str, then: &str) {
+        let slot = self.alloca("i32");
+        self.line(format!("store i32 {next}, ptr {slot}"));
+        let (dispatch, other) = (self.label(), self.label());
+        self.line(format!("br label %{dispatch}"));
+        self.start(&dispatch);
+        let k = self.value();
+        self.line(format!("{k} = load i32, ptr {slot}"));
+        let cases: Vec<(usize, String)> = self.startable().into_iter().map(|i| (i, self.label())).collect();
+        let arms: String = cases.iter().map(|(i, l)| format!(" i32 {}, label %{l}", CALLS - *i as i32)).collect();
+        self.line(format!("switch i32 {k}, label %{other} [{arms} ]"));
+        for (id, label) in cases {
+            self.start(&label);
+            self.enter_program(id);
+            self.line(format!("call void @cbl_caller(ptr %ctx, i32 {})", self.program));
+            self.call_level(id);
+            self.line("call void @cbl_caller_back(ptr %ctx)");
+            self.line(format!("call void @cbl_came_back(ptr %ctx, i32 {id})"));
+            let after = self.call("i32", "cbl_cics_linked", &format!("ptr %ctx, i32 {index}, ptr @cics{index}, ptr {env}"));
+            self.line(format!("store i32 {after}, ptr {slot}"));
+            self.line(format!("br label %{dispatch}"));
+        }
+        self.start(&other);
+        let goes_on = self.value();
+        self.line(format!("{goes_on} = icmp eq i32 {k}, {GOES_ON}"));
+        let leave = self.label();
+        self.line(format!("br i1 {goes_on}, label %{then}, label %{leave}"));
+        self.start(&leave);
+        self.leave_function();
+    }
+
+    /// Calls program `id` as the program of the current level, with what the runtime has for it.
+    fn call_level(&mut self, id: usize) {
+        let (args, lens) = (self.alloca("ptr"), self.alloca("ptr"));
+        let count = self.call("i64", "cbl_cics_arguments", &format!("ptr %ctx, ptr {args}, ptr {lens}"));
+        let (a, l) = (self.value(), self.value());
+        self.line(format!("{a} = load ptr, ptr {args}"));
+        self.line(format!("{l} = load ptr, ptr {lens}"));
+        self.line(format!("call void @p{id}(ptr %ctx, ptr {a}, ptr {l}, i64 {count}, i1 true, i32 -1)"));
+    }
+
+    /// The end of `main` when a program can be started by XCTL at link level 0: after the
+    /// program at link level 0 came back, the runtime tells which one starts then, until none.
+    pub(super) fn main_levels(&mut self) -> String {
+        self.body.clear();
+        self.allocas.clear();
+        self.next = 0;
+        self.line("br label %main.next");
+        self.start("main.next");
+        let k = self.call("i32", "cbl_cics_main", "ptr %ctx");
+        let cases: Vec<(usize, String)> = self.startable().into_iter().map(|i| (i, self.label())).collect();
+        let arms: String = cases.iter().map(|(i, l)| format!(" i32 {}, label %{l}", CALLS - *i as i32)).collect();
+        self.line(format!("switch i32 {k}, label %main.end [{arms} ]"));
+        for (id, label) in cases {
+            self.start(&label);
+            self.enter_program(id);
+            self.call_level(id);
+            self.line(format!("call void @cbl_came_back(ptr %ctx, i32 {id})"));
+            self.line("br label %main.next");
+        }
+        self.start("main.end");
+        format!("{}{}", self.allocas, self.body)
     }
 
     /// The fields of the record of SEND MAP FROM, as the interpreter's `fields` takes them, from
