@@ -9,7 +9,7 @@ mod communication;
 mod described;
 mod dli;
 mod exceptions;
-pub mod description;
+pub use cobaltite_description as description;
 mod files;
 mod sorting;
 mod functions;
@@ -41,7 +41,7 @@ use cobaltite_runtime::{
     Exact, Fault, Figurative, Float, Form, Forty, Kind, Source,
 };
 
-pub use communication::moment;
+pub use cobaltite_description::moment;
 pub use described::Described;
 use pointers::Callable;
 pub use screens::{Terminal, Waited};
@@ -147,7 +147,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (started, random) = (None, Cell::new(0));
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), ways: Default::default(), undefined: Vec::new() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), ways: Default::default(), undefined: Vec::new() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -278,7 +278,7 @@ struct Machine<'a> {
     mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
     /// The terminal of a CD for input and output, by the program and which of its
     /// CDs it is, after the first statement.
-    terminals: HashMap<(usize, usize), String>,
+    terminals: cobaltite_mcs::cd::Terminals,
     terminal: Option<&'a mut dyn Terminal>,
     on_screen: screens::OnScreen,
     arguments: Vec<String>,

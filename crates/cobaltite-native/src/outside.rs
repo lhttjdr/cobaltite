@@ -59,6 +59,9 @@ pub unsafe extern "C" fn cbl_outside_operand(ctx: *mut Ctx, tag: u32, id: u32, p
 pub unsafe extern "C" fn cbl_outside(ctx: *mut Ctx, program: u32, what: u32, kind: u32, ptr: *mut u8, len: u64, name: u32) {
     let ctx = &mut *ctx;
     let mut given = std::mem::take(&mut ctx.given).into_iter();
+    if matches!(what, COUNT_ARGUMENTS | NEXT_ARGUMENT | LINE) {
+        ctx.check_arguments();
+    }
     let is_there = match what {
         COUNT_ARGUMENTS => {
             let count = ctx.arguments.len() as i128;
@@ -90,7 +93,10 @@ pub unsafe extern "C" fn cbl_outside(ctx: *mut Ctx, program: u32, what: u32, kin
                 VALUE => ctx.changed.name(),
                 _ => name_of_variable(&given.next().expect("the name")),
             };
-            let value = ctx.changed.value_here(&variable);
+            let value = match ctx.changed.value(&variable, |n| ctx.variable_outside(n)) {
+                Ok(value) => value,
+                Err(text) => ctx.fail(&text),
+            };
             ctx.put_outside(kind, ptr, len, name, value.as_deref().unwrap_or_default());
             value.is_some()
         }
@@ -124,6 +130,7 @@ pub unsafe extern "C" fn cbl_outside(ctx: *mut Ctx, program: u32, what: u32, kin
 pub unsafe extern "C" fn cbl_choose_argument(ctx: *mut Ctx, program: u32, h: u32) {
     let ctx = &mut *ctx;
     let surroundings = ctx.rules(program).surroundings;
+    ctx.check_arguments();
     let n = integer(ctx, h);
     let all = ctx.arguments.len();
     match ctx.changed.choose_argument(n, all, surroundings) {

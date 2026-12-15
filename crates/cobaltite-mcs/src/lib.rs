@@ -14,6 +14,7 @@
 //! as "The Communication Module" of the Micro Focus Object COBOL 4.1 manual
 //! describes them. What is left to the implementor is in docs/communication.md.
 
+pub mod cd;
 mod client;
 mod codec;
 mod config;

@@ -57,7 +57,11 @@ fn compiled_programs_do_what_run_does() {
         let folders = ["run", "compiled"].map(|f| work.join(name).join(f));
         folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
         let (debugging, arguments): (Vec<String>, Vec<String>) = words(name, "execute").into_iter().partition(|w| w == "--debugging");
-        let ran = cobaltite().arg("run").args(args(name)).args(&debugging).arg(&source).arg("--").args(&arguments).current_dir(&folders[0]).stdin(input(name)).output().unwrap();
+        // A description of the input, as --input of run and COBALTITE_INPUT of the program.
+        let described = Path::new(PROGRAMS).join(format!("{name}.toml"));
+        let described = described.exists().then_some(described);
+        let input_option = described.iter().flat_map(|d| [std::ffi::OsStr::new("--input"), d.as_os_str()]);
+        let ran = cobaltite().arg("run").args(input_option).args(args(name)).args(&debugging).arg(&source).arg("--").args(&arguments).current_dir(&folders[0]).stdin(input(name)).output().unwrap();
         let program = work.join(name).join("program");
         let compiled = cobaltite().arg("compile").args(options).args(args(name)).arg(&source).arg("-o").arg(&program).output().unwrap();
         if !compiled.status.success() {
@@ -67,6 +71,7 @@ fn compiled_programs_do_what_run_does() {
         let executed = Command::new(&program)
             .args(&arguments)
             .envs((!debugging.is_empty()).then_some(("COBALTITE_DEBUGGING", "1")))
+            .envs(described.iter().map(|d| ("COBALTITE_INPUT", d.as_os_str())))
             .current_dir(&folders[1])
             .stdin(input(name))
             .output()

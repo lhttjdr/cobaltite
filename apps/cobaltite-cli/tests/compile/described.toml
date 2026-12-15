@@ -1,0 +1,9 @@
+format = 1
+name = "described"
+accept = ["first", "second"]
+now = 2024-12-31T23:59:58+01:00
+tick = 1
+switches = "01"
+debugging = true
+arguments = ["one", "two"]
+environment = { COBALTITE_X = "x1", COBALTITE_NONE = false }

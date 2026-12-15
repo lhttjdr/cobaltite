@@ -1,0 +1,203 @@
+//! The communication module, as the interpreter's `communication` has it: what is in the area of
+//! a CD becomes a request to the message control system of the description of the input, and
+//! its answer is put there, by `cobaltite_mcs::cd`. The program gives the area with each
+//! statement; [`ProgramMeta::cds`](crate::ProgramMeta) has what else the CD is.
+
+use cobaltite_description::moment;
+use cobaltite_mcs::cd::{self, Terminals};
+use cobaltite_mcs::{Advance, Answer, Control, End, Request};
+use serde::{Deserialize, Serialize};
+
+use crate::{bytes, bytes_mut, integer, Ctx, Outcome};
+
+/// A CD of a program.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct CdMeta {
+    pub name: String,
+    pub direction: cd::Direction,
+    /// Where it is described, in [`crate::Meta::positions`].
+    pub position: u32,
+}
+
+/// How SEND ends what it sends: as `Ending` of the IR, with [`END_ITEM`] for the digit of an
+/// item.
+pub const END_NOTHING: u32 = 0;
+pub const END_SEGMENT: u32 = 1;
+pub const END_MESSAGE: u32 = 2;
+pub const END_GROUP: u32 = 3;
+pub const END_ITEM: u32 = 4;
+
+/// What SEND and the like keep between the calls of a statement and of the run.
+#[derive(Default)]
+pub(crate) struct Cds {
+    terminals: Terminals,
+    /// The lines of the ADVANCING of the SEND which goes on.
+    lines: Option<u32>,
+}
+
+impl Ctx {
+    /// As the interpreter's start: a program with a CD needs the messages of a description.
+    pub(crate) fn check_communication(&mut self) {
+        if self.described.as_ref().is_some_and(|d| d.mcs.is_some()) {
+            return;
+        }
+        let first = self.meta.programs.iter().flat_map(|p| &p.cds).next().map(|c| (c.position, cd::needs_system(&c.name)));
+        if let Some((position, text)) = first {
+            self.position = position;
+            self.fail(&text);
+        }
+    }
+
+    fn direction(&self, program: u32, cd: u32) -> cd::Direction {
+        self.meta.programs[program as usize].cds[cd as usize].direction
+    }
+
+    fn ask(&mut self, request: Request) -> Answer {
+        let needs_time = self.described.as_ref().and_then(|d| d.mcs.as_ref()).expect("was there at the start").needs_time();
+        let now = match needs_time {
+            true => Some(self.time_now().unwrap_or_else(|text| self.fail(&text))),
+            false => None,
+        };
+        // What was displayed before may be what somebody waits for.
+        if matches!(&request, Request::Receive { waits: true, .. }) {
+            if let Err(e) = self.out.flush() {
+                self.fail(&e.to_string());
+            }
+        }
+        let m = self.described.as_mut().and_then(|d| d.mcs.as_mut()).expect("was there at the start");
+        now.into_iter().for_each(|now| m.set_time(moment(&now)));
+        match m.ask(request) {
+            Ok(answer) => answer,
+            Err(text) => self.fail(&text),
+        }
+    }
+}
+
+/// The area of a CD with INITIAL, in a program which is made anew: with `started`, the program
+/// which the run started with, it gets what the run was started for, and else spaces.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_initial_cd(ctx: *mut Ctx, program: u32, cd: u32, area: *mut u8, started: bool) {
+    let ctx = &mut *ctx;
+    let direction = ctx.direction(program, cd);
+    let started = match started {
+        true => ctx.described.as_ref().and_then(|d| d.mcs.as_ref()).and_then(|m| m.started()).cloned(),
+        false => None,
+    };
+    cd::put_initial(direction, bytes_mut(area, direction.size() as u64), started);
+}
+
+/// Whether the program `program` is made anew when it is called now: the first time, or after
+/// it was cancelled or came back as an INITIAL program.
+#[no_mangle]
+pub extern "C" fn cbl_is_new(ctx: &mut Ctx, program: u32) -> bool {
+    !ctx.loaded[program as usize] || ctx.renew[program as usize]
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn cbl_receive(ctx: *mut Ctx, program: u32, cd: u32, area: *mut u8, into: *mut u8, length: u64, segment: bool, waits: bool) {
+    let ctx = &mut *ctx;
+    let direction = ctx.direction(program, cd);
+    let area = bytes_mut(area, direction.size() as u64);
+    let key = (program as usize, cd as usize);
+    let request = ctx.cds.terminals.receive(key, direction, area, length as usize, segment, waits);
+    let answer = ctx.ask(request);
+    let (got, text) = ctx.cds.terminals.received(key, direction, area, answer);
+    ctx.outcome = if got { Outcome::Succeeded } else { Outcome::Failed };
+    if let Some(text) = text {
+        bytes_mut(into, text.len() as u64).copy_from_slice(&text);
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn cbl_message_count(ctx: *mut Ctx, program: u32, cd: u32, area: *mut u8) {
+    let ctx = &mut *ctx;
+    let area = bytes_mut(area, ctx.direction(program, cd).size() as u64);
+    let answer = ctx.ask(Terminals::count(area));
+    Terminals::counted(area, answer);
+}
+
+/// Whether the ADVANCING of a SEND which ends with the digit at `end` counts: it does not for a
+/// text which goes on.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_send_advances(end: *const u8) -> bool {
+    cd::end_of(*end) != End::Nothing
+}
+
+/// ADVANCING so many lines, the number `h`, for the next [`cbl_send`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_send_lines(ctx: *mut Ctx, h: u32) {
+    let ctx = &mut *ctx;
+    match cd::lines(integer(ctx, h)) {
+        Ok(lines) => ctx.cds.lines = Some(lines),
+        Err(text) => ctx.fail(&text),
+    }
+}
+
+/// SEND: `from` is null without FROM, `end` one of those above with the digit at `end_item`,
+/// and the ADVANCING a page, or the lines of [`cbl_send_lines`] before, or none.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_send(
+    ctx: *mut Ctx,
+    program: u32,
+    cd: u32,
+    area: *mut u8,
+    from: *const u8,
+    from_length: u64,
+    end: u32,
+    end_item: *const u8,
+    page: bool,
+    before: bool,
+    replaces: bool,
+) {
+    let ctx = &mut *ctx;
+    let direction = ctx.direction(program, cd);
+    let area = bytes_mut(area, direction.size() as u64);
+    let end = match end {
+        END_NOTHING => End::Nothing,
+        END_SEGMENT => End::Segment,
+        END_MESSAGE => End::Message,
+        END_GROUP => End::Group,
+        END_ITEM => cd::end_of(*end_item),
+        _ => unreachable!("is one of those above"),
+    };
+    let lines = ctx.cds.lines.take();
+    let advance = match (page, lines) {
+        _ if end == End::Nothing => None,
+        (true, _) => Some(Advance::Page),
+        (false, lines) => lines.map(Advance::Lines),
+    };
+    let from = (!from.is_null()).then(|| bytes(from, from_length));
+    let key = (program as usize, cd as usize);
+    let request = ctx.cds.terminals.send(key, direction, area, from, end, advance, before, replaces);
+    let answer = ctx.ask(request);
+    ctx.cds.terminals.sent(key, direction, area, &answer);
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn cbl_purge(ctx: *mut Ctx, program: u32, cd: u32, area: *mut u8) {
+    let ctx = &mut *ctx;
+    let direction = ctx.direction(program, cd);
+    let area = bytes_mut(area, direction.size() as u64);
+    let key = (program as usize, cd as usize);
+    let request = ctx.cds.terminals.purge(key, direction, area);
+    let answer = ctx.ask(request);
+    ctx.cds.terminals.sent(key, direction, area, &answer);
+}
+
+/// ENABLE and DISABLE, `paths` as [`cd::PathKind`] from 0, with the characters of the key, which
+/// [`crate::outside::cbl_outside_operand`] gave before.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_switch_paths(ctx: *mut Ctx, program: u32, cd: u32, area: *mut u8, on: bool, paths: u32) {
+    let ctx = &mut *ctx;
+    let direction = ctx.direction(program, cd);
+    let area = bytes_mut(area, direction.size() as u64);
+    let key = String::from_utf8_lossy(&ctx.given.pop().expect("the key")).into_owned();
+    let paths = PATHS[paths as usize];
+    let at = (program as usize, cd as usize);
+    let request = ctx.cds.terminals.switch(at, direction, area, on, paths, key);
+    let answer = ctx.ask(request);
+    ctx.cds.terminals.switched(at, direction, area, &answer);
+}
+
+/// The kinds of paths, in the order which the program gives them.
+pub const PATHS: [cd::PathKind; 4] = [cd::PathKind::Queue, cd::PathKind::Source, cd::PathKind::Terminal, cd::PathKind::Destinations];

@@ -8,7 +8,7 @@ use std::cell::Cell;
 
 use cobaltite_rules::RunRules;
 use cobaltite_runtime::calls::{self, NumberArguments, NumberFunction, Surroundings, TextArguments, TextFunction};
-use cobaltite_runtime::functions::{now, Now};
+use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::{display_as, figurative_bytes, Arithmetic, Collation, Decimal, Exact, Form, Source, Style};
 use serde::{Deserialize, Serialize};
@@ -50,11 +50,11 @@ impl Surroundings for Around<'_> {
     }
 
     fn time(&self) -> Result<Now, Wrong> {
-        Ok(now())
+        self.ctx.time().map_err(Wrong::Text)
     }
 
     fn started(&self) -> Result<Now, Wrong> {
-        Ok(self.ctx.started)
+        self.ctx.started.map_or_else(|| self.ctx.time(), Ok).map_err(Wrong::Text)
     }
 
     fn random(&self) -> &Cell<u64> {

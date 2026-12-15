@@ -67,8 +67,7 @@ pub use sql::{occurrence, Cursor, Descriptor, FetchFrom, Host, HostValue, Query,
 pub use dli::{Dli, DliCommand, DliCondition, DliSegment, DliValue, DIB_FIELDS, DIB_SIZE};
 pub use cics::{Cics, CicsArea, CicsCommand, CicsValue, EibKind, ANY_KEY, CONDITIONS, EIB, EIB_FIELDS, EIB_SIZE, KEYS};
 
-/// The highest number of a switch.
-pub const LAST_SWITCH: u8 = 36;
+pub use cobaltite_runtime::LAST_SWITCH;
 
 pub type BlockId = usize;
 /// Index into [`Program::procedures`].

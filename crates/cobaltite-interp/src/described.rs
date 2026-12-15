@@ -1,6 +1,5 @@
 //! What programs get from a [`Description`] of their input.
 
-use std::cell::Cell;
 use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -10,7 +9,7 @@ use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::screen::Key;
 use cobaltite_runtime::{move_to, Decimal, Figurative, Kind, Source};
 
-use crate::description::{Accept, Clock, Description, Does, ItemName, Parameter, Rest, Value};
+use crate::description::{Description, Does, ItemName, Parameter, Rest, Value};
 use crate::functions::written;
 use crate::sql::Statement;
 use crate::{Failure, Machine, Problem, Result1};
@@ -20,8 +19,8 @@ pub struct Described {
     pub(crate) description: Rc<Description>,
     accepted: usize,
     typed: usize,
-    /// How often the program asked for the time, if that goes on by it.
-    asked: Cell<u64>,
+    /// The time which has passed by what the program did.
+    pub(crate) time: cobaltite_description::Time,
     /// How often each of the calls happened.
     calls: Vec<usize>,
     /// How often each of the answers to SQL statements was given.
@@ -33,8 +32,7 @@ pub struct Described {
     pub(crate) retrieves: usize,
     /// How often each of the conditions of CICS happened.
     pub(crate) forced: Vec<usize>,
-    /// The seconds which went by in EXEC CICS DELAY.
-    pub(crate) delayed: Cell<u64>,
+
     /// How many of the messages of IMS the program got, and how often each status happened.
     pub(crate) messages: usize,
     pub(crate) dli_forced: Vec<usize>,
@@ -45,7 +43,7 @@ impl Described {
         let (calls, answers) = (vec![0; description.calls.len()], vec![0; description.sql.len()]);
         let forced = vec![0; description.cics.as_ref().map_or(0, |c| c.conditions.len())];
         let dli_forced = vec![0; description.ims.as_ref().map_or(0, |i| i.status.len())];
-        Described { messages: 0, dli_forced, inputs: 0, retrieves: 0, forced, delayed: Cell::new(0), accepted: 0, typed: 0, asked: Cell::new(0), calls, answers, statements: None, description: Rc::new(description) }
+        Described { messages: 0, dli_forced, inputs: 0, retrieves: 0, forced, time: Default::default(), accepted: 0, typed: 0, calls, answers, statements: None, description: Rc::new(description) }
     }
 
     /// Also keeps the SQL statements which are executed.
@@ -65,11 +63,7 @@ impl Described {
     /// What is in the description, but was not needed. It can be a mistake.
     pub fn unused(&self) -> Vec<String> {
         let mut out = Vec::new();
-        if let Some(Accept::Lines(all)) = &self.description.accept {
-            if self.accepted < all.len() {
-                out.push(format!("{} of the {} values for ACCEPT", all.len() - self.accepted, all.len()));
-            }
-        }
+        out.extend(self.description.unused_lines(self.accepted));
         if let Some(all) = self.description.keys.as_ref().filter(|all| self.typed < all.len()) {
             out.push(format!("{} of the {} values of keys", all.len() - self.typed, all.len()));
         }
@@ -100,30 +94,11 @@ impl Described {
 
     /// Where a file is. `None` if the environment tells that.
     pub(crate) fn file(&self, assigned: &str) -> Result<Option<PathBuf>, String> {
-        let files = &self.description.files;
-        let other_case = || files.iter().find(|(name, _)| name.eq_ignore_ascii_case(assigned)).map(|(_, path)| path);
-        match files.get(assigned).or_else(other_case) {
-            None if !self.description.has_other_files => {
-                Err(format!("the description of the input does not tell where the file {assigned} is"))
-            }
-            path => Ok(path.cloned()),
-        }
+        self.description.file(assigned)
     }
 }
 
 /// So many seconds after a time.
-fn later(now: Now, seconds: u64) -> Result1<Now> {
-    use chrono::{Datelike, Days, NaiveDate, Timelike};
-    if seconds == 0 {
-        return Ok(now);
-    }
-    let all = seconds + (now.hour as u64 * 60 + now.minute as u64) * 60 + now.second as u64;
-    let first = NaiveDate::from_ymd_opt(now.year, now.month, now.day);
-    let date = first.and_then(|d| d.checked_add_days(Days::new(all / 86400)));
-    let time = chrono::NaiveTime::from_num_seconds_from_midnight_opt((all % 86400) as u32, 0);
-    let (Some(date), Some(time)) = (date, time) else { return Err(Problem::Text("the time of the description went on too far".into())) };
-    Ok(Now { year: date.year(), month: date.month(), day: date.day(), hour: time.hour(), minute: time.minute(), second: time.second(), ..now })
-}
 
 /// An area as a program sees it which is so many further in.
 fn seen_from(area: Area, inside: usize) -> Area {
@@ -148,25 +123,17 @@ pub(crate) fn is_parameter(program: &Program, area: Area, number: usize) -> bool
 impl Machine<'_> {
     /// The time, which the program asks for. Each time a `tick` has passed.
     pub(crate) fn time(&self) -> Result1<Now> {
-        let now = self.time_now()?;
-        if let Some(d) = self.described.as_ref().filter(|d| d.description.tick > 0) {
-            d.asked.set(d.asked.get() + 1);
+        match &self.described {
+            None => Ok((self.now)()),
+            Some(d) => d.time.ask(Some(&d.description), self.now).map_err(Problem::Text),
         }
-        Ok(now)
     }
 
     /// The same, without any time passing by it.
     pub(crate) fn time_now(&self) -> Result1<Now> {
-        match self.described.as_ref().map(|d| d.description.now) {
-            Some(Some(Clock::Stopped(now))) => {
-                let d = self.described.as_ref().expect("it has the clock");
-                later(now, d.asked.get() * d.description.tick as u64 + d.delayed.get())
-            }
+        match &self.described {
             None => Ok((self.now)()),
-            Some(Some(Clock::Computer)) => later((self.now)(), self.described.as_ref().map_or(0, |d| d.delayed.get())),
-            Some(None) => {
-                Err(Problem::Text("the program needs the date or time, but there is no `now` in the description of the input".into()))
-            }
+            Some(d) => d.time.now(Some(&d.description), self.now).map_err(Problem::Text),
         }
     }
 
@@ -204,7 +171,7 @@ impl Machine<'_> {
     /// Whether the standard input is for the program. With a description which
     /// has the lines itself nobody is there to answer.
     pub(crate) fn has_operator(&self) -> bool {
-        self.described.as_ref().map_or(true, |d| matches!(d.description.accept, Some(Accept::Standard)))
+        self.described.as_ref().map_or(true, |d| d.description.has_operator())
     }
 
     /// The keys for the next ACCEPT on the screen, if a description has them.
@@ -222,20 +189,7 @@ impl Machine<'_> {
 
     pub(crate) fn described_line(&mut self) -> Result1<Option<Vec<u8>>> {
         let Some(d) = &mut self.described else { return Ok(None) };
-        match &d.description.accept {
-            Some(Accept::Standard) => Ok(None),
-            None => Err(Problem::Text("there is no `accept` in the description of the input".into())),
-            Some(Accept::Lines(all)) => match all.get(d.accepted) {
-                Some(line) => {
-                    d.accepted += 1;
-                    Ok(Some(line.clone().into_bytes()))
-                }
-                None => {
-                    let text = format!("the description of the input has {} values for ACCEPT, but this is another one", all.len());
-                    Err(Problem::Text(text))
-                }
-            },
-        }
+        d.description.accepted_line(&mut d.accepted).map_err(Problem::Text)
     }
 
     // -- items ---------------------------------------------------------------

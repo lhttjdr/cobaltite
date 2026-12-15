@@ -11,6 +11,8 @@ description = "The runtime of COBOL programs which cobaltite compiled to native 
 crate-type = ["staticlib", "rlib"]
 
 [dependencies]
+cobaltite-description = { path = "../cobaltite-description" }
+cobaltite-mcs = { path = "../cobaltite-mcs" }
 cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-runtime = { path = "../cobaltite-runtime" }
 postcard = { version = "1", default-features = false, features = ["use-std"] }

@@ -25,24 +25,7 @@ pub struct Communication {
     pub position: Position,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Direction {
-    Input,
-    /// With room for so many destinations.
-    Output { destinations: usize },
-    Both,
-}
-
-impl Direction {
-    /// The characters of the area.
-    pub fn size(self) -> usize {
-        match self {
-            Direction::Input => 87,
-            Direction::Output { destinations } => 10 + 13 * destinations,
-            Direction::Both => 33,
-        }
-    }
-}
+pub use cobaltite_mcs::cd::{Direction, PathKind};
 
 /// What comes at the end of a text which SEND sends.
 #[derive(Clone, Debug)]
@@ -53,19 +36,6 @@ pub enum Ending {
     Group,
     /// As the digit in an item says: 1 to 3 for the last three, and else nothing.
     Item(Place),
-}
-
-/// What ENABLE and DISABLE are for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PathKind {
-    /// INPUT: all ways to a queue.
-    Queue,
-    /// INPUT TERMINAL: the ways from a terminal.
-    Source,
-    /// I-O TERMINAL
-    Terminal,
-    /// OUTPUT
-    Destinations,
 }
 
 const NONE: &str = "this compiler does not have the communication module of COBOL 85, by the rule run.communication";

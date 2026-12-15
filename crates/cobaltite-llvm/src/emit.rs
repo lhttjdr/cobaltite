@@ -8,7 +8,7 @@ use cobaltite_ir::{
     Advance, Area, BlockId, Closing, Condition, End, Expression, FileId, Found, Given, Input, NumberCall, Operand, Operation, Operator,
     Passing, Place, Position, Program, Reading, Relation, Start, Store, TextCall, TextFunction, Unit,
 };
-use cobaltite_native::{CallMeta, Constant, FileMeta, ProgramMeta, NONE, VERSION};
+use cobaltite_native::{CallMeta, CdMeta, Constant, FileMeta, ProgramMeta, NONE, VERSION};
 use cobaltite_runtime::files::OpenMode;
 use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Decimal};
@@ -82,6 +82,15 @@ declare void @cbl_frame(ptr, i32, ptr, ptr, ptr)
 declare void @cbl_print(ptr, i32, ptr, i32, ptr, i64)
 declare void @cbl_print_page(ptr, i32, ptr, i1)
 declare void @cbl_pause(ptr)
+declare void @cbl_initial_cd(ptr, i32, i32, ptr, i1 zeroext)
+declare zeroext i1 @cbl_is_new(ptr, i32)
+declare void @cbl_receive(ptr, i32, i32, ptr, ptr, i64, i1 zeroext, i1 zeroext)
+declare void @cbl_message_count(ptr, i32, i32, ptr)
+declare zeroext i1 @cbl_send_advances(ptr)
+declare void @cbl_send_lines(ptr, i32)
+declare void @cbl_send(ptr, i32, i32, ptr, ptr, i64, i32, ptr, i1 zeroext, i1 zeroext, i1 zeroext)
+declare void @cbl_purge(ptr, i32, i32, ptr)
+declare void @cbl_switch_paths(ptr, i32, i32, ptr, i1 zeroext, i32)
 declare ptr @cbl_performs(ptr, i32)
 declare void @cbl_debug(ptr, i32, i32, i32)
 declare void @cbl_outside_operand(ptr, i32, i32, ptr, i64)
@@ -344,7 +353,9 @@ impl<'a> Gen<'a> {
         for (i, p) in programs.iter().enumerate() {
             let externals = p.externals.iter().zip(&self.externals[i]).map(|(e, &g)| (g as u32, e.name.clone(), e.size as u64)).collect();
             let external_files = files.iter().enumerate().flat_map(|(g, members)| members.iter().enumerate().filter(|(_, m)| m.0 == i).map(move |(m, _)| (g as u32, m as u32))).collect();
+            let cds = p.communications.iter().map(|c| CdMeta { name: c.name.clone(), direction: c.direction, position: self.t.position(&c.position, &self.sources[i]) }).collect();
             self.t.meta.programs.push(ProgramMeta {
+                cds,
                 externals,
                 external_files,
                 name: p.name.clone(),
@@ -488,10 +499,10 @@ impl<'a> Gen<'a> {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
         let checks: [(bool, &str); 10] = [
+            (p.communications.iter().any(|c| self.fixed(i, &c.area) != Some((i, c.area.address))), "a CD which is not at a fixed place"),
             (!matches!(p.unit, Unit::Program), "object-oriented COBOL"),
             (p.is_recursive, "RECURSIVE programs"),
             (!p.based.is_empty() || p.uses_pointers, "pointers"),
-            (!p.communications.is_empty(), "the communication module"),
             (p.cics.is_some(), "EXEC CICS"),
             (!p.cursors.is_empty(), "EXEC SQL"),
             (!p.local.is_empty(), "LOCAL-STORAGE"),
@@ -1299,8 +1310,26 @@ impl<'a> Gen<'a> {
                 let Some((index, areas)) = self.file_areas(*file) else { return };
                 self.line(format!("call void @cbl_print_page(ptr %ctx, i32 {index}, ptr {areas}, i1 {starts})"));
             }
-            Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } | Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {
-                self.refuse("the communication module")
+            Operation::Receive { cd, into, segment, waits } => {
+                let area = self.cd_area(*cd);
+                let a = self.place(into);
+                self.line(format!("call void @cbl_receive(ptr %ctx, i32 {program}, i32 {cd}, ptr {area}, ptr {}, i64 {}, i1 {segment}, i1 {waits})", a.ptr, a.len));
+            }
+            Operation::MessageCount { cd } => {
+                let area = self.cd_area(*cd);
+                self.line(format!("call void @cbl_message_count(ptr %ctx, i32 {program}, i32 {cd}, ptr {area})"));
+            }
+            Operation::Send { cd, from, end, advance, before, replacing } => self.send(*cd, from.as_ref(), end, advance.as_ref(), *before, *replacing),
+            Operation::Purge { cd } => {
+                let area = self.cd_area(*cd);
+                self.line(format!("call void @cbl_purge(ptr %ctx, i32 {program}, i32 {cd}, ptr {area})"));
+            }
+            Operation::SwitchPaths { cd, on, paths, key } => {
+                let area = self.cd_area(*cd);
+                let key = self.operand(key);
+                self.line(format!("call void @cbl_outside_operand(ptr %ctx, {key})"));
+                let paths = cobaltite_native::communication::PATHS.iter().position(|p| p == paths).expect("is one of them");
+                self.line(format!("call void @cbl_switch_paths(ptr %ctx, i32 {program}, i32 {cd}, ptr {area}, i1 {on}, i32 {paths})"));
             }
             Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) => self.refuse("screens"),
             Operation::Sql(_) => self.refuse("EXEC SQL"),
@@ -1504,6 +1533,63 @@ impl<'a> Gen<'a> {
         }
         let to = self.counter(what.to());
         self.line(format!("call void @cbl_outside(ptr %ctx, i32 {program}, i32 {code}, {to})"));
+    }
+
+    /// The area of a CD of the program.
+    fn cd_area(&mut self, cd: usize) -> String {
+        let area = self.programs[self.program].communications[cd].area.clone();
+        self.place(&area).ptr
+    }
+
+    /// The CDs with INITIAL of the program `id`, which is made anew; `started` for the one
+    /// which the run starts with. Its values are named after `prefix`.
+    fn initial_cds(&self, id: usize, started: bool, prefix: &str) -> String {
+        let mut out = String::new();
+        for (cd, c) in self.programs[id].communications.iter().enumerate().filter(|(_, c)| c.is_initial) {
+            let _ = writeln!(out, "  {prefix}.{cd} = getelementptr i8, ptr @m{id}, i64 {}", c.area.address);
+            let _ = writeln!(out, "  call void @cbl_initial_cd(ptr %ctx, i32 {id}, i32 {cd}, ptr {prefix}.{cd}, i1 {started})");
+        }
+        out
+    }
+
+    fn send(&mut self, cd: usize, from: Option<&Place>, end: &cobaltite_ir::Ending, advance: Option<&cobaltite_ir::Advance>, before: bool, replaces: bool) {
+        use cobaltite_ir::{Advance, Ending};
+        use cobaltite_native::communication as c;
+        let program = self.program;
+        let area = self.cd_area(cd);
+        let (from, from_length) = match from {
+            Some(p) => {
+                let a = self.place(p);
+                (a.ptr, a.len)
+            }
+            None => ("null".to_string(), "0".to_string()),
+        };
+        let (code, item) = match end {
+            Ending::Nothing => (c::END_NOTHING, "null".to_string()),
+            Ending::Segment => (c::END_SEGMENT, "null".to_string()),
+            Ending::Message => (c::END_MESSAGE, "null".to_string()),
+            Ending::Group => (c::END_GROUP, "null".to_string()),
+            Ending::Item(p) => (c::END_ITEM, self.place(p).ptr),
+        };
+        // The number of lines is not evaluated when they do not count, as in the interpreter.
+        if let (Some(Advance::Lines(n)), false) = (advance, code == c::END_NOTHING) {
+            let (count, then) = (self.label(), self.label());
+            if code == c::END_ITEM {
+                let advances = self.call("i1", "cbl_send_advances", &format!("ptr {item}"));
+                self.line(format!("br i1 {advances}, label %{count}, label %{then}"));
+            } else {
+                self.line(format!("br label %{count}"));
+            }
+            self.start(&count);
+            let h = self.evaluate(n);
+            self.line(format!("call void @cbl_send_lines(ptr %ctx, i32 {h})"));
+            self.line(format!("br label %{then}"));
+            self.start(&then);
+        }
+        let page = matches!(advance, Some(Advance::Page));
+        self.line(format!(
+            "call void @cbl_send(ptr %ctx, i32 {program}, i32 {cd}, ptr {area}, ptr {from}, i64 {from_length}, i32 {code}, ptr {item}, i1 {page}, i1 {before}, i1 {replaces})"
+        ));
     }
 
     /// The arguments for an operand: its tag, index, bytes and length.
@@ -2027,6 +2113,8 @@ impl<'a> Gen<'a> {
             self.line(format!("{ls} = getelementptr [{} x i64], ptr {lens}, i64 0, i64 {i}", count.max(1)));
             self.line(format!("store i64 {len}, ptr {ls}"));
         }
+        let has_initial_cds = callee.communications.iter().any(|c| c.is_initial);
+        let is_new = has_initial_cds.then(|| self.call("i1", "cbl_is_new", &format!("ptr %ctx, i32 {id}")));
         // Made anew: an INITIAL program which came back, one in it, or one which was cancelled.
         let renews = self.value();
         self.line(format!("{renews} = call i1 @cbl_enter(ptr %ctx, i32 {id})"));
@@ -2038,6 +2126,16 @@ impl<'a> Gen<'a> {
             for paragraph in self.alters[id].clone() {
                 self.line(format!("store i32 -1, ptr @alt{id}.{paragraph}"));
             }
+            self.line(format!("br label %{on}"));
+            self.start(&on);
+        }
+        if let Some(is_new) = is_new {
+            let (fresh, on) = (self.label(), self.label());
+            self.line(format!("br i1 {is_new}, label %{fresh}, label %{on}"));
+            self.start(&fresh);
+            let prefix = self.value();
+            let initial = self.initial_cds(id, false, &prefix);
+            self.body.push_str(&initial);
             self.line(format!("br label %{on}"));
             self.start(&on);
         }
@@ -2120,8 +2218,9 @@ impl<'a> Gen<'a> {
         out.push_str(&self.functions);
         let _ = writeln!(
             out,
-            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n  call void @p0(ptr %ctx, ptr null, ptr null, i64 0, i1 true, i32 -1)\n  %rc = getelementptr i8, ptr @m0, i64 {}\n  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
+            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n{}  call void @p0(ptr %ctx, ptr null, ptr null, i64 0, i1 true, i32 -1)\n  %rc = getelementptr i8, ptr @m0, i64 {}\n  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
             meta.len(),
+            self.initial_cds(0, true, "%cd"),
             rc.address,
             rc.size
         );
