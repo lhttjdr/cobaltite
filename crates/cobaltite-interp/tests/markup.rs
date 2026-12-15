@@ -21,7 +21,7 @@ fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>,
     let rules = cobaltite_semantics::Rules::of(dialect);
     let options = cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(dialect) };
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { rules, utf8: true }).map_err(|e| e[0].text.clone())
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e[0].text.clone())
 }
 
 /// What it displays, and then what is wrong, if anything.
@@ -346,4 +346,138 @@ fn refusals() {
     refused(Dialect::GnuCobol, data, "XML GENERATE d FROM G WITH ATTRIBUTES.", "writes its bytes as they are");
     refused(Dialect::Ibm, data, "XML GENERATE d FROM G WITH ENCODING 1140.", "only 1208 is");
     refused(Dialect::Ibm, data, "JSON PARSE d INTO G WITH DETAIL.", "WITH DETAIL");
+}
+
+/// What is after a table with OCCURS DEPENDING ON is nearer if it has fewer
+/// occurrences, also in other tables.
+#[test]
+fn after_variable_tables() {
+    let data = "01 N PIC 9.\n01 M PIC 9.\n01 R.\n 05 BEFORE PIC 9 OCCURS 0 TO 4 DEPENDING ON M.\n 05 G.\n 10 T OCCURS 0 TO 3 DEPENDING ON N.\n 15 A PIC X(2).\n 10 B PIC X(3).\n 10 I PIC X.\n\
+                01 V REDEFINES R PIC X(14).\n01 d PIC X(200).\n01 c PIC 9(4).";
+    let fill = "MOVE 4 TO M MOVE 3 TO N MOVE '9aabbxyzY-----' TO V MOVE 1 TO M MOVE 2 TO N";
+    ibm(
+        data,
+        &format!(
+            "{fill} JSON GENERATE d FROM G COUNT c INDICATING B IS JSON NULL USING 'N' IN I DISPLAY d(1:c)\n\
+             JSON GENERATE d FROM G COUNT c INDICATING B IS JSON NULL USING 'Y' IN I DISPLAY d(1:c) XML GENERATE d FROM R COUNT c DISPLAY d(1:c)."
+        ),
+        "{\"G\":{\"T\":[{\"A\":\"aa\"},{\"A\":\"bb\"}],\"B\":\"xyz\"}}\n{\"G\":{\"T\":[{\"A\":\"aa\"},{\"A\":\"bb\"}],\"B\":null}}\n\
+         <R><BEFORE>9</BEFORE><G><T><A>aa</A></T><T><A>bb</A></T><B>xyz</B><I>Y</I></G></R>",
+    );
+    ibm(
+        data,
+        &format!("{fill} MOVE '{{\"G\":{{\"T\":[{{\"A\":\"1\"}},{{\"A\":\"22\"}},{{\"A\":\"33\"}}],\"B\":\"new\",\"I\":\"i\"}}}}' TO d JSON PARSE d INTO G DISPLAY V ' ' JSON-CODE ' ' JSON-STATUS."),
+        "91 22newi----- 000000000 000000016",
+    );
+    // A table in a table. The occurrences are nearer to each other.
+    let nested = "01 N PIC 9.\n01 R.\n 05 O OCCURS 2.\n 10 T PIC X OCCURS 1 TO 3 DEPENDING ON N.\n 10 E PIC 9.\n 05 Z PIC X.\n01 V REDEFINES R PIC X(9).\n01 d PIC X(99).\n01 c PIC 99.";
+    ibm(
+        nested,
+        "MOVE 3 TO N MOVE 'a1b2z----' TO V MOVE 1 TO N JSON GENERATE d FROM R COUNT c DISPLAY d(1:c) JSON GENERATE d FROM O(2) COUNT c DISPLAY d(1:c)\n\
+         MOVE '{\"R\":{\"O\":[{\"T\":[\"x\"],\"E\":7},{\"T\":[\"y\"],\"E\":8}],\"Z\":\"q\"}}' TO d JSON PARSE d INTO R DISPLAY V JSON-STATUS.",
+        "{\"R\":{\"O\":[{\"T\":[\"a\"],\"E\":1},{\"T\":[\"b\"],\"E\":2}],\"Z\":\"z\"}}\n{\"O\":{\"T\":[\"b\"],\"E\":2}}\nx7y8q----000000000",
+    );
+    // The place of what is changed would change.
+    let inside = "01 R.\n 05 T PIC X OCCURS 1 TO 3 DEPENDING ON N.\n 05 G.\n 10 N PIC 9.\n01 d PIC X(99).";
+    refused(Dialect::Ibm, inside, "JSON PARSE d INTO G.", "N cannot have a number of occurrences");
+}
+
+const WIDE: &str = "01 G.\n 05 T PIC N(4).\n 05 J PIC N(4) JUSTIFIED.\n 05 M PIC S9(3)V9 USAGE NATIONAL SIGN TRAILING SEPARATE.\n 05 E PIC NN/N.\n 05 P GROUP-USAGE NATIONAL.\n 10 Q PIC N(2).\n\
+                    01 w PIC N(200).\n01 d PIC X(200).\n01 c PIC 9(4).\n01 Z PIC S9(3)V9 SIGN TRAILING SEPARATE.";
+
+#[test]
+fn national_items() {
+    let fill = "MOVE N'aé' TO T MOVE N'b' TO J MOVE -12.5 TO M MOVE N'xyz' TO E MOVE SPACES TO P";
+    let json = r#"{"G":{"T":"aé","J":"b","M":-12.5,"E":"xy/z","P":{"Q":" "}}}"#;
+    // COUNT is in bytes for UTF-8, where é has two, and in positions for national receivers.
+    ibm(WIDE, &format!("{fill} JSON GENERATE d FROM G COUNT c DISPLAY c d(1:c)."), &format!("0060{json}"));
+    ibm(WIDE, &format!("{fill} JSON GENERATE w FROM G COUNT c WITH ENCODING 1200 DISPLAY c FUNCTION DISPLAY-OF(w(1:c))."), &format!("0059{json}"));
+    let xml = "<G><T>aé</T><J>b</J><M>-12.5</M><E>xy/z</E><P><Q> </Q></P></G>";
+    ibm(WIDE, &format!("{fill} XML GENERATE d FROM G COUNT c WITH ENCODING 1208 DISPLAY d(1:c)."), xml);
+    ibm(
+        WIDE,
+        &format!("{fill} XML GENERATE w FROM G COUNT c WITH XML-DECLARATION NAMESPACE N'u:x' NAMESPACE-PREFIX N'p' SUPPRESS T J M P DISPLAY FUNCTION DISPLAY-OF(w(1:c))."),
+        r#"<?xml version="1.0" encoding="UTF-16"?><p:G xmlns:p="u:x"><p:E>xy/z</p:E></p:G>"#,
+    );
+    refused(Dialect::Ibm, WIDE, "XML GENERATE d FROM G.", "ENCODING 1208");
+    refused(Dialect::Ibm, WIDE, "XML GENERATE w FROM G WITH ENCODING 1208.", "has to be 1200");
+    refused(Dialect::Ibm, WIDE, "JSON GENERATE d FROM P NAME OF Q IS N'x'.", "ENCODING 1208");
+    // Beyond U+FFFF there are references in XML, but not in JSON.
+    let clef = "01 G.\n 05 T PIC N(2).\n01 d PIC X(99).\n01 c PIC 99.";
+    ibm(
+        clef,
+        "MOVE NX'D834DD1E' TO T XML GENERATE d FROM G COUNT c WITH ENCODING 1208 DISPLAY d(1:c) JSON GENERATE d FROM G COUNT c DISPLAY d(1:c).",
+        "<G><T>&#x1D11E;</T></G>\n{\"G\":{\"T\":\"\u{1D11E}\"}}",
+    );
+    // Too small: as many positions as there are.
+    ibm("01 G.\n 05 T PIC N.\n01 w PIC N(5).\n01 c PIC 99.", "MOVE N'a' TO T JSON GENERATE w FROM G COUNT c DISPLAY FUNCTION DISPLAY-OF(w) c JSON-CODE.", "{\"G\":05000000001");
+    ibm(
+        WIDE,
+        "MOVE SPACES TO T MOVE LOW-VALUES TO J MOVE 0 TO M MOVE N'xyz' TO E MOVE N'k' TO Q JSON GENERATE d FROM G COUNT c SUPPRESS WHEN SPACE LOW-VALUE ZERO DISPLAY d(1:c).",
+        r#"{"G":{"E":"xy/z","P":{"Q":"k"}}}"#,
+    );
+    refused(Dialect::Ibm, "01 G.\n 05 T PIC G(2) USAGE DISPLAY-1.\n01 d PIC X(99).", "JSON GENERATE d FROM G.", "DBCS");
+}
+
+#[test]
+fn national_json_parse() {
+    let show = "MOVE M TO Z DISPLAY FUNCTION DISPLAY-OF(T) '|' FUNCTION DISPLAY-OF(J) '|' Z '|' FUNCTION DISPLAY-OF(E) '|' FUNCTION DISPLAY-OF(Q) '|' JSON-STATUS";
+    let text = r#"{"G":{"T":"aé€","J":"b","M":-12.5,"E":"xyz","P":{"Q":17}}}"#;
+    let expected = "aé€ |   b|0125-|xy/z|17|000000000";
+    ibm(WIDE, &format!("MOVE '{text}' TO d JSON PARSE d INTO G {show}."), expected);
+    ibm(WIDE, &format!("MOVE N'{text}' TO w JSON PARSE w INTO G WITH ENCODING 1200 {show}."), expected);
+    ibm(
+        WIDE,
+        "MOVE '{\"G\":{\"T\":\"abcde\",\"J\":null}}' TO d JSON PARSE d INTO G CONVERTING J FROM JSON NULL USING ZERO DISPLAY FUNCTION DISPLAY-OF(T) FUNCTION DISPLAY-OF(J) JSON-STATUS.",
+        "abcd0000000000257",
+    );
+}
+
+#[test]
+fn national_xml_parse() {
+    let handler = "P. DISPLAY XML-EVENT(1:21) FUNCTION LENGTH(XML-NTEXT) ' ' FUNCTION LENGTH(XML-TEXT) ' ' WITH NO ADVANCING\n\
+                   IF FUNCTION LENGTH(XML-NTEXT) > 0 DISPLAY FUNCTION DISPLAY-OF(XML-NTEXT) WITH NO ADVANCING END-IF\n\
+                   IF FUNCTION LENGTH(XML-NNAMESPACE) > 0 DISPLAY ' ' FUNCTION DISPLAY-OF(XML-NNAMESPACE) WITH NO ADVANCING END-IF\n\
+                   IF FUNCTION LENGTH(XML-NNAMESPACE-PREFIX) > 0 DISPLAY ' ' FUNCTION DISPLAY-OF(XML-NNAMESPACE-PREFIX) WITH NO ADVANCING END-IF DISPLAY '|'.";
+    let handler = handler.replace("FUNCTION LENGTH(XML-NTEXT) ' ' FUNCTION LENGTH(XML-TEXT) ' '", "");
+    let document = "<p:a xmlns:p=\"u:x\">é&#x1D11E;</p:a>";
+    let expected = "START-OF-DOCUMENT    |\nSTART-OF-ELEMENT     a u:x p|\nNAMESPACE-DECLARATION u:x p|\nCONTENT-CHARACTERS   é\u{1D11E}|\nEND-OF-ELEMENT       a u:x p|\nEND-OF-DOCUMENT      |";
+    ibm(&format!("1 D PIC N(60) VALUE N'{document}'."), &format!("M. XML PARSE D PROCESSING PROCEDURE P GOBACK.\n{handler}"), expected);
+    ibm(
+        &format!("1 D PIC X(60) VALUE '{document}'."),
+        &format!("M. XML PARSE D WITH ENCODING 1208 RETURNING NATIONAL PROCESSING PROCEDURE P GOBACK.\n{handler}"),
+        expected,
+    );
+    ibm(
+        "1 E PIC N(10) VALUE N'<a>xyz</a>'.\n1 K PIC 9.\n1 L PIC 9.",
+        "M. XML PARSE E PROCESSING PROCEDURE P GOBACK.\nP. IF XML-EVENT = 'CONTENT-CHARACTERS' COMPUTE K = FUNCTION LENGTH(XML-NTEXT) COMPUTE L = FUNCTION LENGTH(XML-TEXT) DISPLAY K L.",
+        "30",
+    );
+}
+
+#[test]
+fn every_content() {
+    let data = "01 G.\n 05 A PIC 9 VALUE 0.\n 05 B PIC 9 VALUE 0.\n 05 C PIC X VALUE 'c'.\n01 d PIC X(99).\n01 n PIC 99.";
+    ibm(data, "XML GENERATE d FROM G COUNT n TYPE OF A IS CONTENT C IS CONTENT SUPPRESS EVERY CONTENT WHEN ZERO DISPLAY d(1:n).", "<G><B>0</B>c</G>");
+    ibm(data, "XML GENERATE d FROM G COUNT n TYPE OF A IS CONTENT C IS CONTENT SUPPRESS EVERY NUMERIC CONTENT WHEN ZERO DISPLAY d(1:n).", "<G><B>0</B>c</G>");
+}
+
+/// cobc does without the last period before another section or division.
+#[test]
+fn last_period() {
+    let source = |data: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\nDISPLAY G.\n");
+    for data in ["01 G.\n 05 A PIC 9 VALUE 1.\n 05 B PIC V99 VALUE .5", "01 G PIC 9(3) VALUE 150\nLOCAL-STORAGE SECTION.\n01 L PIC X", "01 G PIC 9(3) VALUE 150.\n 88 C VALUE 1"] {
+        assert_eq!(shown(&source(data), Dialect::GnuCobol).unwrap(), "150\n", "{data}");
+    }
+    assert!(lowered(&source("01 G.\n 05 A PIC 9\n 05 B PIC X VALUE 'a'."), Dialect::GnuCobol).is_err());
+}
+
+/// Pointers cannot be there, unless something else redefines them.
+#[test]
+fn pointers() {
+    let data = "01 G. 02 A PIC X VALUE 'a'. 02 P USAGE POINTER. 01 J PIC X(40) VALUE SPACES.";
+    refused(Dialect::Ibm, data, "JSON GENERATE J FROM G.", "P is a pointer, which cannot be in XML or JSON");
+    refused(Dialect::Ibm, data, "XML GENERATE J FROM G.", "P is a pointer, which cannot be in XML or JSON");
+    let redefined = "01 G. 02 A PIC X VALUE 'a'. 02 N PIC S9(9) COMP-5 VALUE 0. 02 P REDEFINES N USAGE POINTER. 01 J PIC X(40) VALUE SPACES.";
+    ibm(redefined, "JSON GENERATE J FROM G DISPLAY J.", "{\"G\":{\"A\":\"a\",\"N\":0}}");
 }

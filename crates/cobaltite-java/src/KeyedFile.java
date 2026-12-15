@@ -250,7 +250,8 @@ final class KeyedFile extends CobolFile {
                 content = new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1);
             }
         } catch (NoSuchFileException e) {
-            return "35";
+            // The directory is missing if the file is to be created.
+            return newMode == Mode.OUTPUT ? "30" : "35";
         } catch (AccessDeniedException e) {
             return "37";
         } catch (IOException | InvalidPathException e) {

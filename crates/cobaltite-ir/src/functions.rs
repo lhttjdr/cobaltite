@@ -4,12 +4,13 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::Shown;
-use cobaltite_runtime::{Elementary, Number, Repr, Zone, MAX_DIGITS};
+use cobaltite_runtime::{Decimal, Elementary, Number, Repr, Zone, MAX_DIGITS};
 
 use crate::environment::all_below;
 use crate::lower::Lowerer;
 use crate::national::display_of;
-use crate::operands::{computes, has_floating, shape, Value};
+use crate::operands::{binary, computes, has_floating, shape, Value};
+use crate::rules::most_digits;
 use crate::statements::{check_move, part, Context};
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
@@ -45,14 +46,14 @@ fn repeats(name: &str, argument: usize) -> bool {
 }
 
 /// The form of the sum of as many numbers as a table has.
-fn form_of_all(one: Form, every: &Every) -> Form {
+fn form_of_all(one: Form, every: &Every, most: u32) -> Form {
     let count = every.tables.iter().fold(1u64, |n, t| n.saturating_mul(t.max));
     match count {
         0 | 1 => one,
         _ => {
             let more = (count - 1).ilog10();
             let form = Form { integer: one.integer + more, ..one };
-            Form::of_sum(form, form, one.decimals)
+            Form::of_sum(form, form, one.decimals, most)
         }
     }
 }
@@ -222,7 +223,9 @@ impl Lowerer<'_> {
             let text = Some(self.characters(&arguments[1])?);
             let form = Form { integer: digits.0, decimals: digits.1 };
             let call = NumberCall { function, text, numbers: Vec::new(), texts: Vec::new(), form };
-            return Ok(Value::Expression(Expression::Function(Box::new(call))));
+            let call = Expression::Function(Box::new(call));
+            let is_day = matches!(function, NumberFunction::IntegerOfFormatted(_));
+            return Ok(Value::Expression(if is_day { self.day(call, Operator::Add) } else { call }));
         }
         if let "HIGHEST-ALGEBRAIC" | "LOWEST-ALGEBRAIC" = name.as_str() {
             count(1)?;
@@ -244,7 +247,7 @@ impl Lowerer<'_> {
                 }));
             }
             let operand = match name.as_str() {
-                "LENGTH" | "BYTE-LENGTH" => self.operand(&arguments[0])?,
+                "LENGTH" | "BYTE-LENGTH" => self.measured(&arguments[0])?,
                 _ if name.contains("NUMVAL") => self.narrow_characters(&arguments[0])?,
                 _ => self.characters(&arguments[0])?,
             };
@@ -329,12 +332,13 @@ impl Lowerer<'_> {
         // IBM takes the most decimals of all arguments for each of them, the
         // inner-dmax of its Programming Guide: 3 / 2 is 1.50 in REM(3 / 2, .75).
         let wanted = values.iter().map(|(e, _)| crate::operands::decimals(e)).max().unwrap_or(0);
+        let most = most_digits(&self.rules);
         for (mut e, every) in values {
-            let form = shape(&mut e, wanted);
+            let form = shape(&mut e, wanted, most);
             // It does not matter, but it is not an integer.
             let form = if has_floating(&e) { Form { integer: 18, decimals: 12 } } else { form };
             forms.push(form);
-            summands.push(every.as_ref().map_or(form, |every| form_of_all(form, every)));
+            summands.push(every.as_ref().map_or(form, |every| form_of_all(form, every, most)));
             numbers.push(every.map_or(Given::One(e), Given::Every));
         }
         let is_integer = forms.iter().all(|f| f.decimals == 0);
@@ -346,7 +350,7 @@ impl Lowerer<'_> {
             integer: forms.iter().map(|f| f.integer).max().unwrap_or(0),
             decimals: forms.iter().map(|f| f.decimals).max().unwrap_or(0),
         };
-        let sum = summands.iter().copied().reduce(|a, b| Form::of_sum(a, b, widest.decimals)).unwrap_or(widest);
+        let sum = summands.iter().copied().reduce(|a, b| Form::of_sum(a, b, widest.decimals, most)).unwrap_or(widest);
         let digits = |integer| Form { integer, decimals: 0 };
         // There can be more. It matters only for what IBM has in fixed point.
         let float = Form { integer: 18, decimals: 12 };
@@ -367,7 +371,7 @@ impl Lowerer<'_> {
             "RANGE" => (NumberFunction::Range, some().map(|_| Form { integer: widest.integer + 1, ..widest })?),
             "ORD-MAX" => (NumberFunction::PlaceOfMaximum, some().map(|_| digits(9))?),
             "ORD-MIN" => (NumberFunction::PlaceOfMinimum, some().map(|_| digits(9))?),
-            "FACTORIAL" => (NumberFunction::Factorial, integers(1).map(|_| digits(30))?),
+            "FACTORIAL" => (NumberFunction::Factorial, integers(1).map(|_| digits(most))?),
             "INTEGER-OF-DATE" => (NumberFunction::IntegerOfDate, integers(1).map(|_| digits(7))?),
             "DATE-OF-INTEGER" => (NumberFunction::DateOfInteger, integers(1).map(|_| digits(8))?),
             "INTEGER-OF-DAY" => (NumberFunction::IntegerOfDay, integers(1).map(|_| digits(7))?),
@@ -391,6 +395,9 @@ impl Lowerer<'_> {
             "SECONDS-PAST-MIDNIGHT" => (NumberFunction::Seconds, count(0).map(|_| Form { integer: 5, decimals: 2 })?),
             "COMBINED-DATETIME" if forms.first().is_some_and(|f| f.decimals > 0) => {
                 return error(node, "COMBINED-DATETIME needs an integer for the date");
+            }
+            "COMBINED-DATETIME" if self.rules.has_lilian_dates => {
+                return error(node, "not supported: COMBINED-DATETIME with INTDATE(LILIAN)");
             }
             "COMBINED-DATETIME" => {
                 (NumberFunction::CombinedDateTime, count(2).map(|_| Form { integer: 7, decimals: forms[1].decimals + 5 })?)
@@ -422,7 +429,26 @@ impl Lowerer<'_> {
         if function.is_approximate() && self.rules.precision == Precision::Forty {
             return error(node, format!("not supported: {name}, as it is not known which digits it has for Micro Focus"));
         }
-        Ok(Value::Expression(Expression::Function(Box::new(NumberCall { function, text: None, numbers, texts: Vec::new(), form }))))
+        let takes_day = matches!(function, NumberFunction::DateOfInteger | NumberFunction::DayOfInteger);
+        if let (true, true, [Given::One(day)]) = (self.rules.has_lilian_dates, takes_day, &mut numbers[..]) {
+            *day = self.day(std::mem::replace(day, Expression::Number(Decimal::ZERO)), Operator::Subtract);
+        }
+        let call = Expression::Function(Box::new(NumberCall { function, text: None, numbers, texts: Vec::new(), form }));
+        Ok(Value::Expression(match function {
+            NumberFunction::IntegerOfDate | NumberFunction::IntegerOfDay => self.day(call, Operator::Add),
+            _ => call,
+        }))
+    }
+
+    /// The other number for the same day: day 1 of INTDATE(LILIAN) is 15 October 1582, that of
+    /// INTDATE(ANSI) 1 January 1601.
+    fn day(&self, day: Expression, operator: Operator) -> Expression {
+        if !self.rules.has_lilian_dates {
+            return day;
+        }
+        let mut day = binary(operator, day, Expression::Number(Decimal::new(6653, 0)));
+        shape(&mut day, 0, most_digits(&self.rules));
+        day
     }
 
     /// What NUMVAL-C takes for the currency sign if it is not told.
@@ -434,7 +460,7 @@ impl Lowerer<'_> {
             }
         }
         let sign = match clauses.as_slice() {
-            [] => b"$".to_vec(),
+            [] => self.program.settings.currency.unwrap_or('$').to_string().into_bytes(),
             [clause] if clause.has_child("symbol") => {
                 return error(node, "not supported: the currency sign of a program with PICTURE SYMBOL, if the function has no argument for it");
             }
@@ -526,7 +552,7 @@ impl Lowerer<'_> {
         let zero = || Expression::Number(Decimal::ZERO);
         let mut arguments = arguments.iter();
         let mut next = || arguments.next().expect("is there");
-        let day = if has_date { self.integer(next(), name)? } else { zero() };
+        let day = if has_date { self.day(self.integer(next(), name)?, Operator::Subtract) } else { zero() };
         let seconds = if has_time { self.number_of(self.value(next())?, first)? } else { zero() };
         let offset = arguments.next().map_or_else(|| Ok(zero()), |a| self.integer(a, name))?;
         self.text_call(node, TextFunction::Formatted(format), Vec::new(), vec![day, seconds, offset])
@@ -570,7 +596,7 @@ impl Lowerer<'_> {
             return error(node, "not supported: an exponent which is not an integer literal from 1 to 100, in an argument of a function");
         }
         let wanted = crate::operands::decimals(&e);
-        if shape(&mut e, wanted).decimals > 0 { error(node, format!("{function} needs integers")) } else { Ok(e) }
+        if shape(&mut e, wanted, most_digits(&self.rules)).decimals > 0 { error(node, format!("{function} needs integers")) } else { Ok(e) }
     }
 
     /// The bytes of something, known now if it always has as many.
@@ -601,7 +627,7 @@ impl Lowerer<'_> {
         if !upper(&of).starts_with("LENGTH OF ") {
             return Some(unsupported(literal));
         }
-        let length = self.operand(&item).and_then(|o| self.length(o, literal));
+        let length = self.measured(&item).and_then(|o| self.length(o, literal));
         Some(length.map(|e| match e {
             Expression::Number(n) => self.known_length(n),
             e => Value::Expression(e),
@@ -710,7 +736,7 @@ impl Lowerer<'_> {
                 Operand::Text(text.into_bytes())
             }
             Value::Operand(o) => o,
-            Value::Expression(_) => return unsupported(node),
+            Value::Expression(_) | Value::Address(_) => return unsupported(node),
         })
     }
 }

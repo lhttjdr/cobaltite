@@ -409,12 +409,12 @@ impl Lowerer<'_> {
         match self.dli_value(value)? {
             Value::Operand(Operand::Item(p)) => {
                 let end = self.end_of(&p);
-                Ok(Argument { end, place: Place { kind: Rc::new(Kind::Text), ..p }, passing: Passing::Reference })
+                Ok(Argument { end, place: Place { kind: Rc::new(Kind::Text), ..p }, passing: Passing::Reference, is_copy: false })
             }
             Value::Operand(Operand::Text(t)) => {
                 let place = self.temporary(&text_of(value), t.len());
                 self.add(Operation::Move { from: Operand::Text(t), to: vec![place.clone()] }, exec);
-                Ok(Argument { end: Some(place.address + place.size), place, passing: Passing::Reference })
+                Ok(Argument { end: Some(place.address + place.size), place, passing: Passing::Reference, is_copy: false })
             }
             _ => unsupported(value),
         }

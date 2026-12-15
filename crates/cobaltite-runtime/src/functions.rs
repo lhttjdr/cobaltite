@@ -469,9 +469,10 @@ pub fn bytes_of_digits(text: &[u8], digits: usize) -> Option<Vec<u8>> {
     text.chunks(digits).map(|byte| value(byte).map(|n| n as u8)).collect::<Option<_>>().filter(|_| is_whole)
 }
 
-/// FACTORIAL, as far as there are digits for it.
-pub fn factorial(n: i128) -> Option<i128> {
-    (0..=28).contains(&n).then(|| (1..=n).product())
+/// FACTORIAL, as far as there are digits for it: `most`.
+pub fn factorial(n: i128, most: u32) -> Option<i128> {
+    let largest = if most > MAX_DIGITS { 29 } else { 28 };
+    (0..=largest).contains(&n).then(|| (1..=n).product())
 }
 
 #[cfg(test)]

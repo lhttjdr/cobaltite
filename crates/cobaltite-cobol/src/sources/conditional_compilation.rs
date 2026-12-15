@@ -34,6 +34,8 @@ struct Block {
 #[derive(Default)]
 pub struct ConditionalCompilation {
     variables: HashMap<String, Value>,
+    /// Those of the option DEFINE, which count when a directive asks for them.
+    parameters: HashMap<String, Value>,
     blocks: Vec<Block>,
 }
 
@@ -51,6 +53,10 @@ impl ConditionalCompilation {
     /// Takes note of a directive. Tells whether it is one which splits the
     /// text into branches; these always count.
     pub fn saw(&mut self, directive: &Rc<Tree>) -> bool {
+        if let Some(options) = directive.descendant(&["ibm", "process", "optionsList"]).filter(|_| self.is_active()) {
+            self.define_options(&options);
+            return false;
+        }
         let Some(instruction) = directive.descendant(&["iso", "instruction"]).or_else(|| directive.child_named("mf"))
         else {
             return false;
@@ -113,6 +119,9 @@ impl ConditionalCompilation {
             self.variables.remove(&name.to_uppercase());
         } else if node.has_child("parameter") {
             // Its value comes from outside, if it has one.
+            if let Some(value) = self.parameters.get(&name.to_uppercase()).cloned() {
+                self.define(&name, value);
+            }
         } else {
             let value = node.child_named("value").map(|v| self.value_of(&v.all_text()));
             self.define(&name, value);
@@ -129,6 +138,31 @@ impl ConditionalCompilation {
             if let Some((name, value)) = pair[1].split_once(['(', '"', '\'']) {
                 let value = value.trim_end_matches([')', '"', '\'']);
                 self.define(name.trim(), Some(unquoted(value)));
+            }
+        }
+    }
+
+    /// `DEFINE(NAME, OTHER=value)` among the options after `CBL` or `PROCESS`.
+    fn define_options(&mut self, options: &Rc<Tree>) {
+        for option in options.children_named("option") {
+            let text = option.all_text();
+            let (name, rest) = text.split_once('(').unwrap_or((&text, ""));
+            match name.trim().to_uppercase().as_str() {
+                "DEFINE" | "DEF" => {}
+                "NODEFINE" | "NODEF" => {
+                    self.parameters.clear();
+                    continue;
+                }
+                _ => continue,
+            }
+            let mut quote = None;
+            let is_between = |c: char| {
+                quote = if quote == Some(c) { None } else { quote.or(Some(c).filter(|c| matches!(c, '"' | '\''))) };
+                c == ',' && quote.is_none()
+            };
+            for definition in rest.trim_end().trim_end_matches(')').split(is_between) {
+                let (name, value) = definition.split_once('=').unwrap_or((definition, "B'1'"));
+                self.parameters.insert(name.trim().to_uppercase(), Some(unquoted(value)));
             }
         }
     }
@@ -167,7 +201,7 @@ impl ConditionalCompilation {
 }
 
 fn unquoted(text: &str) -> String {
-    text.trim().trim_matches(['"', '\'']).to_string()
+    text.trim().trim_matches(['"', '\'']).replacen("B\"", "B'", 1)
 }
 
 /// The words of a condition: names in uppercase, literals with their quotes.
@@ -192,6 +226,10 @@ fn words(text: &str) -> Vec<String> {
         } else if c.is_alphanumeric() || c == '_' {
             while i < chars.len() && (chars[i].is_alphanumeric() || matches!(chars[i], '_' | '-' | '.')) {
                 i += 1;
+            }
+            // B'1' or X'F1'
+            if let Some(quote) = chars.get(i).filter(|c| i == start + 1 && matches!(c, '"' | '\'')) {
+                i = chars.iter().skip(i + 1).position(|c| c == quote).map_or(chars.len(), |n| i + n + 2);
             }
             words.push(chars[start..i].iter().collect::<String>().to_uppercase());
         } else {
@@ -258,8 +296,16 @@ impl<'a> Condition<'a> {
         self.take("IS");
         let negated = self.take("NOT");
         let known = self.of.variables.get(&left);
+        let is_alone = !negated && self.words.get(self.at).is_none_or(|w| matches!(w.as_str(), "AND" | "OR" | ")"));
         let holds = if self.take("DEFINED") || self.take("SET") {
             known.is_some()
+        } else if is_alone {
+            // Only what is true or false stands alone.
+            match known?.as_deref()?.to_uppercase().as_str() {
+                "B'1" => true,
+                "B'0" => false,
+                _ => return None,
+            }
         } else {
             let compare = self.comparison()?;
             let right = self.words.get(self.at)?.clone();
@@ -279,7 +325,7 @@ impl<'a> Condition<'a> {
     }
 
     fn operand(&self, word: &str) -> Option<String> {
-        if word.starts_with(['"', '\'']) || word.starts_with(|c: char| c.is_ascii_digit()) {
+        if word.contains(['"', '\'']) || word.starts_with(|c: char| c.is_ascii_digit()) {
             return Some(unquoted(word));
         }
         self.of.variables.get(word)?.clone()
@@ -333,6 +379,8 @@ mod tests {
         c.define("OS", Some("UNIX".into()));
         c.define("LEVEL", Some("5".into()));
         c.define("DEBUG", None);
+        c.define("ON", Some(unquoted("B'1'")));
+        c.define("NO", Some(unquoted("B'0'")));
         Condition::new(&c, text).holds()
     }
 
@@ -351,13 +399,15 @@ mod tests {
             "LEVEL NOT EQUAL TO 4",
             "NOT (LEVEL = 4 OR OS = 'WIN')",
             "LEVEL <> 4",
+            "ON AND (ON) AND NOT NO",
+            "ON = B'1' AND NO <> b\"1\"",
         ] {
             assert_eq!(holds(text), Some(true), "{text}");
         }
         for text in ["WIN DEFINED", "OS = 'WIN'", "WIN = 'X'", "LEVEL = 4 OR LEVEL < 2"] {
             assert_eq!(holds(text), Some(false), "{text}");
         }
-        for text in ["", "OS LIKE 'U'", "LEVEL = 4 + 1"] {
+        for text in ["", "OS LIKE 'U'", "LEVEL = 4 + 1", "LEVEL", "ON AND LEVEL", "SOMETHING"] {
             assert_eq!(holds(text), None, "{text}");
         }
     }

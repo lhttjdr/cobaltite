@@ -62,6 +62,9 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
     if rules.precision == Precision::Forty {
         add(&start, "computing", "arithmetic", "40-digits");
     }
+    if rules.precision == Precision::Limited31 {
+        add(&start, "computing", "arithmetic", "limited-31");
+    }
     for place in crate::data::places(p) {
         if matches!(&*place.kind, Kind::Number(n) if n.repr == Repr::WholeBinary) {
             add(&start, &place.name, "binary", "bytes");

@@ -102,6 +102,9 @@ impl Lowerer<'_> {
         let start = text.find(['"', '\''])?;
         let (prefix, quoted) = (text[..start].to_uppercase(), &text[start..]);
         match prefix.as_str() {
+            "N" if self.program.settings.n_is_dbcs == Some(true) => {
+                return Some(error(node, format!("not supported: the DBCS literal {text}, which NSYMBOL(DBCS) makes it, as its code page is not known")));
+            }
             "N" | "NX" => {}
             "G" | "GX" => return Some(error(node, format!("not supported: the DBCS literal {text}, as its code page is not known"))),
             "U" | "UX" => return Some(error(node, format!("not supported: the literal {text}, which is for items with USAGE UTF-8"))),

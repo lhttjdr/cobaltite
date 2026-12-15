@@ -389,6 +389,9 @@ fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc
         Value::Operand(Operand::Item(p)) => matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)),
         _ => false,
     };
+    if lowerer.as_address(&a).is_some() || lowerer.as_address(&b).is_some() {
+        return lowerer.compared_addresses(&a, relation, &b, node);
+    }
     let is_zero = |v: &Value| matches!(v, Value::Operand(Operand::Figurative(Figurative::Zero)));
     let is_figurative = |v: &Value| matches!(v, Value::Operand(Operand::Figurative(_)));
     if is_figurative(&a) && is_figurative(&b) {
@@ -397,8 +400,9 @@ fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc
     if (is_number(&a) || is_zero(&a)) && (is_number(&b) || is_zero(&b)) {
         let (mut a, mut b) = (number_of(rules, a, node)?, number_of(rules, b, node)?);
         let wanted = decimals(&a).max(decimals(&b));
-        shape(&mut a, wanted);
-        shape(&mut b, wanted);
+        let most = crate::rules::most_digits(rules);
+        shape(&mut a, wanted, most);
+        shape(&mut b, wanted, most);
         return Ok(Condition::Numbers(a, relation, b));
     }
     let characters = |v: Value| match v {
@@ -414,6 +418,7 @@ fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc
             };
             if allowed { Ok(o) } else { error(node, "only an integer with USAGE DISPLAY can be compared with characters") }
         }
+        Value::Address(_) => unreachable!("was looked at before"),
         Value::Expression(_) => error(node, "an arithmetic expression cannot be compared with characters"),
     };
     let (mut a, mut b) = (characters(a)?, characters(b)?);

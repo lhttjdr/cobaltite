@@ -292,7 +292,7 @@ pub struct Field {
 pub fn can_edit(kind: &Kind) -> bool {
     match kind {
         Kind::Number(n) => matches!(n.repr, Repr::Zoned(_)) && (0..=n.digits as i32).contains(&n.scale),
-        Kind::Floating(_) | Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Dbcs => false,
+        Kind::Floating(_) | Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Dbcs | Kind::Pointer(_) => false,
         Kind::Text | Kind::RightText | Kind::Edited(_) => true,
     }
 }

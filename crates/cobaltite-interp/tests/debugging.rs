@@ -17,7 +17,7 @@ fn lowered_if(source: &str, dialect: Dialect, executing: bool) -> Result<Vec<cob
     let rules: std::sync::Arc<_> = rules.into();
     let options = cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(Dialect::GnuCobol) };
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { rules, utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {

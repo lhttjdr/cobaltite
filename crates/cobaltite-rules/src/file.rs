@@ -281,7 +281,7 @@ fn entry(rules: &mut Rules, file: &str, key: &str, item: &Item) -> Result<(), Pr
     Ok(())
 }
 
-fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String> {
+pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String> {
     let s = &mut rules.storage;
     let is_unknown = v.as_str() == Some("unknown");
     // `None` takes back what was inherited.

@@ -685,8 +685,8 @@ def fetchStatement =
     [ arrayRows ] FETCH [ SENSITIVE | INSENSITIVE ]
     [fetchOrientation] [rowsetClause] [FROM] cursorName
     [fetchFor]
-    [fetchInto]
     [fetchUsingDescriptor]
+    [fetchInto]
     [unknown: --> eof]
 
   where def fetchOrientation =
@@ -718,8 +718,9 @@ def fetchStatement =
     end
   end
 
+  # INTO is the same, by the SQL Reference of Db2 for z/OS.
   where def fetchUsingDescriptor =
-      USING [SQL] DESCRIPTOR descriptorName
+      (USING | INTO) [SQL] DESCRIPTOR descriptorName
   end
 end
 

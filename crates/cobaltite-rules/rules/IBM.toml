@@ -12,6 +12,10 @@ address = 4
 index = 4
 procedure-pointer = 8
 
+[storage.usage]
+FUNCTION-POINTER = 4
+POINTER-32 = 4
+
 [storage.binary]
 signed = { 4 = 2, 9 = 4, 18 = 8 }
 unsigned = { 4 = 2, 9 = 4, 18 = 8 }
@@ -34,6 +38,10 @@ procedure-pointer = 8
 float = 4
 double = 8
 other = 1
+
+[storage.sync.usage]
+FUNCTION-POINTER = 4
+POINTER-32 = 4
 
 [names]
 assign-to-items = false
@@ -86,6 +94,7 @@ pointer = { index = false }
 "storage.address" = "manual"
 "storage.index" = "manual"
 "storage.procedure-pointer" = "manual"
+"storage.usage" = "manual"
 "storage.binary" = "manual"
 "storage.comp-5" = "manual"
 "storage.comp-x" = "manual"

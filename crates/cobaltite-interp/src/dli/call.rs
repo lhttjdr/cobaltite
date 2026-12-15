@@ -23,6 +23,7 @@ const AIB_AREA_LENGTH: Range<usize> = 44..48;
 const AIB_USED: Range<usize> = 48..52;
 const AIB_RETURN: Range<usize> = 64..68;
 const AIB_REASON: Range<usize> = 68..72;
+const AIB_ADDRESS: Range<usize> = 76..80;
 
 fn operator(text: &[u8]) -> Option<Ordering2> {
     Some(match text {
@@ -50,7 +51,7 @@ impl Machine<'_> {
             return Ok(false);
         }
         if self.dli.is_cics {
-            return wrong(format!("not supported: CALL '{name}' in CICS, where the program gets the addresses of the PCBs by pointers in the UIB"));
+            return wrong(format!("not supported: CALL '{name}' in CICS, which schedules the PSB with the call PCB and gives the PCBs in the UIB"));
         }
         let mut arguments = arguments;
         // A count of the rest can come first, as a binary fullword.
@@ -109,6 +110,10 @@ impl Machine<'_> {
         let (status, used) = self.dli_call(&function, p, room, &arguments[2.min(arguments.len())..])?;
         if is_aib {
             let at = |r: Range<usize>| block.start + r.start..block.start + r.end;
+            // The address of the PCB, which the program can look at.
+            let address = self.address_at(self.dli.pcbs[p].start, "the PCB")?;
+            let Ok(address) = u32::try_from(address) else { return wrong("the address of the PCB does not fit into AIBRSA1") };
+            self.memory[at(AIB_ADDRESS)].copy_from_slice(&address.to_be_bytes());
             if let Some(n) = used {
                 self.memory[at(AIB_USED)].copy_from_slice(&(n as u32).to_be_bytes());
             }

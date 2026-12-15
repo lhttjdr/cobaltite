@@ -58,6 +58,15 @@ impl Usage {
         }
     }
 
+    /// USAGE POINTER, and those to programs.
+    pub fn is_pointer(&self) -> bool {
+        match self {
+            Usage::Pointer | Usage::ProcedurePointer => true,
+            Usage::Other(u) => matches!(first_word(u), "POINTER-32" | "FUNCTION-POINTER" | "PROGRAM-POINTER"),
+            _ => false,
+        }
+    }
+
     /// For BINARY-LONG and the like, given their size: the digits of the COMP-5
     /// item which is the same, and whether it has a sign. GnuCOBOL 3.2 does not
     /// make any difference between these.

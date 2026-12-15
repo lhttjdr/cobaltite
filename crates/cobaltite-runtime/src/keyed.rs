@@ -201,16 +201,14 @@ impl KeyedFile {
         let is_missing = was_missing && mode == OpenMode::Input;
         let content = match mode {
             _ if is_missing => Ok(Vec::new()),
+            _ if path.is_dir() => return *b"37",
             _ if was_missing => std::fs::write(path, []).map(|_| Vec::new()),
             OpenMode::Output => std::fs::write(path, []).map(|_| Vec::new()),
-            _ if path.is_dir() => return *b"37",
             _ => std::fs::read(path),
         };
         let content = match content {
             Ok(c) => c,
-            Err(e) if e.kind() == ErrorKind::NotFound => return *b"35",
-            Err(e) if e.kind() == ErrorKind::PermissionDenied => return *b"37",
-            Err(_) => return FAILED,
+            Err(e) => return crate::files::not_opened(&e, was_missing || mode == OpenMode::Output),
         };
         let mut open = Open {
             path: path.into(),

@@ -50,7 +50,7 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &options.rules, cics, dli, hirdb, entries, in_type: None, provided: None, references, issues, reported };
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, entries, in_type: None, provided: None, references, issues, reported };
         r.walk(&unit, Place::default());
         let (references, issues) = (r.references, r.issues);
         let p = &mut model.programs[id];

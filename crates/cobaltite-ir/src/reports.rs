@@ -12,7 +12,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Repr, SignPlace};
+use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Repr, SignPlace, MAX_DIGITS};
 use cobaltite_semantics::{Definition, Picture, Target};
 
 use crate::lower::Lowerer;
@@ -181,13 +181,13 @@ fn of(place: &Place) -> Expression {
 
 fn sum(a: Expression, b: Expression) -> Expression {
     let mut e = binary(Operator::Add, a, b);
-    shape(&mut e, 0);
+    shape(&mut e, 0, MAX_DIGITS);
     e
 }
 
 fn difference(a: Expression, b: Expression) -> Expression {
     let mut e = binary(Operator::Subtract, a, b);
-    shape(&mut e, 0);
+    shape(&mut e, 0, MAX_DIGITS);
     e
 }
 
@@ -1007,7 +1007,7 @@ impl Lowerer<'_> {
         }
         let mut all = items.into_iter().fold(of(counter), |a, b| binary(Operator::Add, a, b));
         let wanted = decimals(&all);
-        shape(&mut all, wanted);
+        shape(&mut all, wanted, crate::rules::most_digits(&self.rules));
         self.assign(counter.clone(), all, node);
     }
 

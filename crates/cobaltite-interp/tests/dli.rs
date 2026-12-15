@@ -13,10 +13,11 @@ fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
     let mut rules = (*cobaltite_semantics::Rules::of(Default::default())).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
-    let options = cobaltite_ir::Options { rules: rules.into(), utf8: true };
+    let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules, ..Default::default() });
+    let options = cobaltite_ir::Options { utf8: true };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
@@ -275,15 +276,17 @@ AK
 fn the_aib_names_the_pcb() {
     let data = format!("{SSAS}\n01 AIB. 05 AIBID PIC X(8) VALUE 'DFSAIB'. 05 AIBLEN PIC 9(9) COMP VALUE 128. 05 AIBSFUNC PIC X(8).
 05 AIBRSNM1 PIC X(8). 05 FILLER PIC X(16). 05 AIBOALEN PIC 9(9) COMP VALUE 20. 05 AIBOAUSE PIC 9(9) COMP. 05 FILLER PIC X(12).
-05 AIBRETRN PIC 9(9) COMP. 05 AIBREASN PIC 9(9) COMP. 05 FILLER PIC X(56).");
+05 AIBRETRN PIC 9(9) COMP. 05 AIBREASN PIC 9(9) COMP. 05 FILLER PIC X(4). 05 AIBRSA1 USAGE POINTER. 05 FILLER PIC X(48).");
     let procedure = "MOVE 'SHOP' TO AIBRSNM1
         CALL 'AIBTDLI' USING GN AIB AREA
         DISPLAY AIBRETRN '|' AIBOAUSE '|' AREA(1:10)
+        SET ADDRESS OF PCB TO AIBRSA1
+        DISPLAY DBD '|' LEV '|' SEG
         MOVE 'OTHER' TO AIBRSNM1
         CALL 'AIBTDLI' USING GN AIB AREA
         DISPLAY AIBRETRN '|' AIBREASN";
-    let source = program(&data, "", "", procedure);
-    check(&shop(), &source, "000000000|000000010|001ALICE  \n000000260|000000520\n");
+    let source = program(&data, DB_PCB, "", procedure);
+    check(&shop(), &source, "000000000|000000010|001ALICE\nSHOPDB  |01|CUST\n000000260|000000520\n");
 }
 
 #[test]

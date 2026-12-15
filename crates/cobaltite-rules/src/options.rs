@@ -1,0 +1,626 @@
+//! Options of compilers which are in the source: `CBL` and `PROCESS` of IBM, `$SET`
+//! of Micro Focus, and the same and `>>SET` in GnuCOBOL.
+//!
+//! One which changes what a program does changes the [`Rules`] for it. Those which
+//! only are for the listing, the speed or how a program is linked have no effect. All
+//! others are refused, so that none is ignored silently.
+
+use std::sync::Arc;
+
+use toml_edit::Value;
+
+use crate::file;
+use crate::{Evidence, Known, Rules};
+
+/// A directive which can have options.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Line {
+    /// What is after `CBL` or `PROCESS`.
+    Process(String),
+    /// What is after `$SET` or `>>SET`.
+    Set(String),
+    /// Another one, by its name: `PROPAGATE`.
+    Other(String),
+}
+
+/// Where a directive is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    BeforeAll,
+    BetweenPrograms,
+    InProgram,
+}
+
+/// What a program is compiled with.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Settings {
+    pub rules: Arc<Rules>,
+    /// All programs are INITIAL.
+    pub is_initial: bool,
+    /// The symbol in pictures, if the program does not tell one.
+    pub currency: Option<char>,
+    /// PIC N without a USAGE is DISPLAY-1. `None`: nothing was told.
+    pub n_is_dbcs: Option<bool>,
+}
+
+/// The compilers whose options are known here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Family {
+    Ibm,
+    MicroFocus,
+    GnuCobol,
+    Standard,
+}
+
+impl Family {
+    fn of(rules: &Rules) -> Option<Family> {
+        let syntax = rules.syntax.as_deref().unwrap_or_default();
+        let is = |name: &str| syntax.strip_prefix(name).is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphanumeric()));
+        match () {
+            _ if is("IBM") => Some(Family::Ibm),
+            _ if is("MF") => Some(Family::MicroFocus),
+            _ if is("GC") => Some(Family::GnuCobol),
+            _ if is("ISO") => Some(Family::Standard),
+            _ => None,
+        }
+    }
+}
+
+enum Effect {
+    None,
+    /// Keys of rules, and values in TOML.
+    Rules(Vec<(&'static str, &'static str)>, Evidence),
+    Initial(bool),
+    Currency(Option<char>),
+    DbcsForN(bool),
+
+    /// Why it is not supported, if there is more to say.
+    Refused(&'static str),
+    Unknown,
+}
+
+use Effect::Refused;
+
+/// What is in the manual.
+fn rules(all: &[(&'static str, &'static str)]) -> Effect {
+    Effect::Rules(all.to_vec(), Evidence::Manual)
+}
+
+fn rule(key: &'static str, value: &'static str) -> Effect {
+    rules(&[(key, value)])
+}
+
+/// `TRUNC(BIN)`, `TRUNC"ANSI"`
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Setting {
+    name: String,
+    /// In upper case, without quotes.
+    arguments: Vec<String>,
+    /// As it is written.
+    text: String,
+}
+
+impl Setting {
+    fn argument(&self) -> Option<&str> {
+        match self.arguments.as_slice() {
+            [one] => Some(one),
+            _ => None,
+        }
+    }
+
+    /// It counts when the source is read.
+    fn is_definition(&self) -> bool {
+        matches!(self.name.as_str(), "DEFINE" | "DEF")
+    }
+}
+
+impl Settings {
+    pub fn new(rules: Arc<Rules>) -> Settings {
+        Settings { rules, is_initial: false, currency: None, n_is_dbcs: None }
+    }
+
+    /// Whether options are for the program which follows them, and in place of those
+    /// for the one before: so it is with IBM. Elsewhere they add to what was there.
+    pub fn start_anew(&self) -> bool {
+        Family::of(&self.rules) == Some(Family::Ibm)
+    }
+
+    /// Takes the options of a line. Gives why some are refused.
+    pub fn apply(&mut self, line: &Line, place: Place) -> Vec<String> {
+        // Of the others nothing is known, and their programs are not executed.
+        let Some(family) = Family::of(&self.rules) else { return Vec::new() };
+        let (text, by) = match line {
+            Line::Process(text) => (text, by_process(family)),
+            Line::Set(text) => (text, by_set(family)),
+            Line::Other(name) => return other(family, name).map(|why| refused(&format!("the directive {name}"), why)).into_iter().collect(),
+        };
+        let all = match settings(text) {
+            Ok(all) => all,
+            Err(rest) => return vec![format!("not understood as options: {rest}")],
+        };
+        let mut out = Vec::new();
+        let mut rest = all.iter();
+        while let Some(s) = rest.next() {
+            if s.name == "CONSTANT" && matches!(line, Line::Set(_)) {
+                // `CONSTANT A(1)`, `CONSTANT A 1`: it counts when the source is read, and is no option.
+                if rest.next().is_some_and(|name| name.arguments.is_empty()) {
+                    rest.next();
+                }
+            } else if let Err(why) = self.take(s, by(s, &self.rules), family, place) {
+                out.push(why);
+            }
+        }
+        out
+    }
+
+    fn take(&mut self, s: &Setting, effect: Effect, family: Family, place: Place) -> Result<(), String> {
+        let before = self.clone();
+        match effect {
+            Effect::None => {}
+            Effect::Rules(changes, evidence) => self.change(&changes, evidence, &s.text),
+            Effect::Initial(is_initial) => self.is_initial = is_initial,
+            Effect::Currency(sign) => self.currency = sign,
+            Effect::DbcsForN(is_dbcs) => self.n_is_dbcs = Some(is_dbcs),
+
+            Refused(why) => return Err(refused(&format!("the option {}", s.text), why)),
+            Effect::Unknown => return Err(format!("there is no option {}", s.text)),
+        }
+        let is_for_all = match family {
+            Family::Ibm => s.is_definition(),
+            Family::MicroFocus => !ANYWHERE.contains(&s.name.as_str()),
+            _ => false,
+        };
+        let is_late = place == Place::InProgram || is_for_all && place != Place::BeforeAll;
+        if is_late && (s.is_definition() || !self.does_same(&before)) {
+            *self = before;
+            let what = if is_for_all { "the first program" } else { "a program" };
+            return Err(refused(&format!("the option {}", s.text), &format!("which is not before {what}")));
+        }
+        Ok(())
+    }
+
+    fn change(&mut self, changes: &[(&'static str, &'static str)], evidence: Evidence, text: &str) {
+        let mut rules = Rules::clone(&self.rules);
+        for &(key, value) in changes {
+            let parsed: Value = value.parse().expect("it is TOML");
+            file::set(&mut rules, key, &parsed).expect("the rule has this value");
+            rules.known.insert(key.into(), Known { value: value.into(), file: text.into(), evidence: Some(evidence) });
+        }
+        self.rules = Arc::new(rules);
+    }
+
+    /// Whether programs do the same with both.
+    fn does_same(&self, other: &Settings) -> bool {
+        let plain = |s: &Settings| Settings { rules: Arc::new(Rules { known: Default::default(), ..Rules::clone(&s.rules) }), ..s.clone() };
+        plain(self) == plain(other)
+    }
+}
+
+fn refused(what: &str, why: &str) -> String {
+    format!("not supported: {what}{}{why}", if why.is_empty() { "" } else { ", " })
+}
+
+/// The options of a line, or what does not look like one.
+fn settings(text: &str) -> Result<Vec<Setting>, String> {
+    let chars: Vec<char> = text.chars().collect();
+    let is_name = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_');
+    let mut out: Vec<Setting> = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let start = i;
+        let c = chars[i];
+        let is_end = || chars[i..].iter().all(|c| *c == '.' || c.is_whitespace());
+        if c.is_whitespace() || c == ',' || is_end() {
+            i += 1;
+        } else if is_name(c) {
+            while i < chars.len() && is_name(chars[i]) {
+                i += 1;
+            }
+            let text: String = chars[start..i].iter().collect();
+            out.push(Setting { name: text.to_uppercase(), arguments: Vec::new(), text });
+        } else if let (Some(to), Some(end)) = (out.last_mut(), closing(&chars, i)) {
+            let inside: String = chars[i + 1..end].iter().collect();
+            i = end + 1;
+            match c {
+                '(' => to.arguments.extend(parts(&inside)),
+                _ => to.arguments.push(inside.trim().to_uppercase()),
+            }
+            to.text.extend(&chars[start..i]);
+        } else {
+            return Err(chars[i..].iter().collect::<String>().trim_end().to_string());
+        }
+    }
+    Ok(out)
+}
+
+/// Where what starts with the quote or parenthesis at `start` ends.
+fn closing(chars: &[char], start: usize) -> Option<usize> {
+    let quote = |from: usize| (from + 1..chars.len()).find(|&i| chars[i] == chars[from]);
+    match chars[start] {
+        '"' | '\'' => return quote(start),
+        '(' => {}
+        _ => return None,
+    }
+    let (mut depth, mut i) = (0, start);
+    while i < chars.len() {
+        match chars[i] {
+            '(' => depth += 1,
+            ')' if depth == 1 => return Some(i),
+            ')' => depth -= 1,
+            '"' | '\'' => i = quote(i)?,
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
+/// `A,B(C,D) 'x'`: what is between the commas, in upper case and without quotes.
+fn parts(inside: &str) -> Vec<String> {
+    let chars: Vec<char> = inside.chars().collect();
+    let (mut out, mut part, mut i) = (Vec::new(), String::new(), 0);
+    while i < chars.len() {
+        let end = closing(&chars, i);
+        match end {
+            Some(end) if chars[i] == '(' => part.extend(&chars[i..=end]),
+            Some(end) => part.extend(&chars[i + 1..end]),
+            None if chars[i] == ',' || chars[i].is_whitespace() => out.push(std::mem::take(&mut part)),
+            None => part.push(chars[i]),
+        }
+        i = end.unwrap_or(i) + 1;
+    }
+    out.push(part);
+    out.retain(|p| !p.is_empty());
+    out.iter().map(|p| p.to_uppercase()).collect()
+}
+
+type Reader = fn(&Setting, &Rules) -> Effect;
+
+fn by_process(family: Family) -> Reader {
+    match family {
+        Family::Ibm => ibm,
+        // cobc 3.2 ignores the line, with a warning. But here DEFINE counted already.
+        Family::GnuCobol => |s, _| if s.is_definition() { Refused("as cobc ignores it") } else { Effect::None },
+        Family::MicroFocus => |_, _| Refused("as it is not known what CBL and PROCESS do for Micro Focus"),
+        Family::Standard => |_, _| Refused("as COBOL 85 has no CBL and PROCESS"),
+    }
+}
+
+fn by_set(family: Family) -> Reader {
+    match family {
+        Family::GnuCobol => gnucobol,
+        Family::MicroFocus => micro_focus,
+        Family::Ibm | Family::Standard => |s, _| if counts_elsewhere(s) { Effect::None } else { Refused("as the compiler has no SET directive") },
+    }
+}
+
+/// Those which count when the source is read.
+fn counts_elsewhere(s: &Setting) -> bool {
+    s.name == "SOURCEFORMAT"
+}
+
+/// Why another directive is refused.
+fn other(family: Family, name: &str) -> Option<&'static str> {
+    match (family, name) {
+        // What it checks is an error here in any case. The others had no effect with
+        // cobc 3.2.
+        (Family::GnuCobol, "TURN" | "PROPAGATE" | "CALL-CONVENTION" | "LEAP-SECOND" | "REF-MOD-ZERO-LENGTH") => None,
+        (_, "TURN" | "PROPAGATE" | "CALL-CONVENTION" | "LEAP-SECOND" | "REF-MOD-ZERO-LENGTH" | "@OPTIONS") => Some(""),
+        (_, "BASIS" | "INSERT" | "DELETE") => Some("which changes the lines of the source"),
+        (_, "?") => Some("which is one of HP NonStop"),
+        _ => None,
+    }
+}
+
+/// The options of Enterprise COBOL which do not change what a program does here, without
+/// their forms with NO: see "Compiler options" in the Programming Guide of version 6.4. They
+/// are for the listing, the messages, the code which is made or how it is linked. CODEPAGE
+/// is how the source is written, which is converted when it is read. What NUMPROC and INVDATA
+/// do with invalid numbers is an error in any case.
+const IBM_WITHOUT_EFFECT: &[&str] = &[
+    "AFP", "ARCH", "AWO", "BLOCK0", "BUF", "BUFSIZE", "C", "CC", "CODEPAGE", "COMPILE", "CONDCOMP", "COPYLOC", "COPYRIGHT", "CP", "CPLC", "CPYR",
+    "D", "DATA", "DBCS", "DECK", "DIAGTRUNC", "DLL", "DTR", "DU", "DUMP", "DYN", "DYNAM", "EXP", "EXPORTALL", "F", "FASTSRT", "FLAG", "FLAGSTD",
+    "FSRT", "HGPR", "IC", "INITCHECK", "INL", "INLINE", "INVD", "INVDATA", "LANG", "LANGUAGE", "LC", "LINECOUNT", "LIST", "LSAC", "LSACHECK",
+    "MAP", "MAXPCF", "MD", "MDECK", "NAME", "NC", "NUM", "NUMBER", "NUMCHECK", "NUMPROC", "OBJ", "OBJECT", "OFF", "OFFSET", "OPT", "OPTIMIZE",
+    "PARMCHECK", "PC", "RENT", "RMODE", "RULES", "S", "SEQ", "SEQUENCE", "SERV", "SERVICE", "SMARTBIN", "SO", "SOURCE", "SPACE", "SQLC",
+    "SQLCCSID", "STGOPT", "SUPP", "SUPPRESS", "TERM", "TERMINAL", "TEST", "THREAD", "TUNE", "VBREF", "VS", "VSAMOPENFS", "X", "XREF", "ZC", "ZD",
+    "ZONECHECK", "ZONEDATA",
+];
+
+fn ibm(s: &Setting, _: &Rules) -> Effect {
+    let has = |part: &str| s.arguments.iter().any(|a| a == part);
+    match (s.name.as_str(), s.argument()) {
+        ("QUOTE" | "Q", None) => rule("run.quote", "\"quotation-mark\""),
+        ("APOST", None) => rule("run.quote", "\"apostrophe\""),
+        ("ARITH" | "AR", Some("COMPAT" | "C")) => rules(&[("run.arithmetic", "\"limited\""), ("run.max-digits", "18")]),
+        ("ARITH" | "AR", Some("EXTEND" | "E")) => rules(&[("run.arithmetic", "\"limited-31\""), ("run.max-digits", "31")]),
+        ("TRUNC", Some("STD")) => rule("run.binary", "\"picture\""),
+        ("TRUNC", Some("BIN")) => rule("run.binary", "\"bytes\""),
+        // The compiler takes what is faster, and the result is only certain if the
+        // numbers have the digits of their pictures.
+        ("TRUNC", Some("OPT")) => Effect::Rules(vec![("run.binary", "\"picture\"")], Evidence::Open),
+        ("INTDATE", Some("ANSI")) => rule("run.integer-dates", "\"ansi\""),
+        ("INTDATE", Some("LILIAN")) => rule("run.integer-dates", "\"lilian\""),
+        ("DISPSIGN" | "DS", Some("COMPAT" | "C")) => rule("run.display-numbers", "\"as-stored\""),
+        ("DISPSIGN" | "DS", Some("SEP" | "S")) => rule("run.display-numbers", "\"sign-in-front\""),
+        // With COMPAT names are in upper case as well, and end after 8 characters.
+        ("PGMNAME" | "PGMN", Some("COMPAT" | "CO" | "LONGUPPER" | "LU")) => rule("run.program-names", "\"any-case\""),
+        ("PGMNAME" | "PGMN", Some("LONGMIXED" | "LM")) => rule("run.program-names", "\"same-case\""),
+        ("LP", Some("32")) => rules(&[
+            ("storage.address", "4"),
+            ("storage.index", "4"),
+            ("storage.sync.address", "4"),
+            ("storage.sync.index", "4"),
+            ("run.length-digits", "9"),
+        ]),
+        ("LP", Some("64")) => rules(&[
+            ("storage.address", "8"),
+            ("storage.index", "8"),
+            ("storage.sync.address", "8"),
+            ("storage.sync.index", "8"),
+            ("run.length-digits", "18"),
+        ]),
+        ("NSYMBOL" | "NS", Some("NATIONAL" | "NAT")) => Effect::DbcsForN(false),
+        ("NSYMBOL" | "NS", Some("DBCS")) => Effect::DbcsForN(true),
+        // A name with all its qualifiers is taken as meant for all dialects, as by EXTEND.
+        // With COMPAT the program would not be compiled.
+        ("QUALIFY" | "QUA", Some("COMPAT" | "C" | "EXTEND" | "E")) => Effect::None,
+        ("INITIAL", None) => Effect::Initial(true),
+        ("NOINITIAL", None) => Effect::Initial(false),
+        ("NOCURRENCY" | "NOCURR", None) => Effect::Currency(None),
+        ("CURRENCY" | "CURR", Some(sign)) if sign.chars().count() == 1 => Effect::Currency(sign.chars().next()),
+        ("DEFINE" | "DEF", _) if !s.arguments.is_empty() => Effect::None,
+        ("VLR", Some("COMPAT" | "C")) => Refused("as the FILE STATUS would be 00 and not 04"),
+        ("SSRANGE" | "SSR", _) if has("ZLEN") => Refused("as a reference modification could have the length 0"),
+        ("NUMCHECK" | "NC", _) if has("ABD") && !has("NOBIN") => Refused("as it also is for binary items"),
+        ("NOADV", None) => Refused("as records for the printer would have a place for a control character"),
+        ("NOZWB", None) => Refused("as signs would count when a number is compared with characters"),
+        ("CICS", _) => only(s, &[
+            "CICS", "COBOL2", "COBOL3", "DEBUG", "EDF", "FLAG", "LINECOUNT", "LINKAGE", "NUM", "OPT", "OPTIONS", "SEQ", "SOURCE", "SP", "SPACE",
+            "SPIE", "VBREF", "XREF",
+        ]),
+        ("SQL", _) => only(s, &["ATTACH", "FLAG", "LINECOUNT", "MARGINS", "ONEPASS", "SOURCE", "TWOPASS", "VERSION", "XREF"]),
+        ("SQLIMS", _) => only(s, &[]),
+        ("EXIT" | "EX" | "ADATA", _) => Refused("which cannot be in the source"),
+        ("OUTDD" | "OUT", Some("SYSOUT")) | ("VLR", Some("STANDARD" | "S")) | ("WORD" | "WD", Some("CICS")) | ("XMLPARSE" | "XP", Some("XMLSS" | "X")) => Effect::None,
+        ("ADV" | "ZWB" | "NOADATA" | "NOCICS" | "NODEF" | "NODEFINE" | "NOEX" | "NOEXIT" | "NOSQL" | "NOSQLIMS" | "NOSSR" | "NOSSRANGE" | "NOWD" | "NOWORD", None)
+        | ("SSRANGE" | "SSR", _) => Effect::None,
+        (name, _) if without_no(name, IBM_WITHOUT_EFFECT) => Effect::None,
+        (
+            "AR" | "ARITH" | "CURR" | "CURRENCY" | "DEF" | "DEFINE" | "DISPSIGN" | "DS" | "INTDATE" | "JAVAIOP" | "LP" | "NS" | "NSYMBOL" | "OPTFILE" | "OUT"
+            | "OUTDD" | "PGMN" | "PGMNAME" | "QUA" | "QUALIFY" | "TRUNC" | "VLR" | "WD" | "WORD" | "XMLPARSE" | "XP",
+            _,
+        ) => Refused(""),
+        _ => Effect::Unknown,
+    }
+}
+
+fn without_no(name: &str, all: &[&str]) -> bool {
+    all.contains(&name) || name.strip_prefix("NO").is_some_and(|n| all.contains(&n))
+}
+
+/// Suboptions of which none may be unknown: `'DEBUG,FLAG(I)'`
+fn only(s: &Setting, known: &[&str]) -> Effect {
+    let mut words = s.arguments.iter().flat_map(|a| parts(a));
+    let is_known = |w: String| without_no(w.split('(').next().unwrap_or_default(), known);
+    if words.all(is_known) { Effect::None } else { Refused("") }
+}
+
+/// Found out with cobc 3.2, see docs/compatibility.md: it takes any name, and those which it
+/// does not know have no effect, such as TRUNC. Hyphens in a name do not matter.
+fn gnucobol(s: &Setting, rules: &Rules) -> Effect {
+    let measured = |all: &[(&'static str, &'static str)]| Effect::Rules(all.to_vec(), Evidence::Measured);
+    match (s.name.replace('-', "").as_str(), s.argument()) {
+        ("ASSIGN", Some("DYNAMIC")) => measured(&ASSIGN_DYNAMIC),
+        ("ASSIGN", Some("EXTERNAL")) => measured(&ASSIGN_EXTERNAL),
+        ("ASSIGN", _) => Refused(""),
+        ("ODOSLIDE", _) => measured(&[("storage.after-variable-table", "\"moves-as-gnucobol\"")]),
+        // Then there cannot be anything after such a table.
+        ("NOODOSLIDE", _) if rules.storage.after_variable_table.is_none() => Effect::None,
+        ("NOODOSLIDE", _) => measured(&[("storage.after-variable-table", "\"stays\"")]),
+        ("COMP1", Some("FLOAT")) => Effect::None,
+        ("COMP1", _) => Refused("as COMP-1 would be a binary item"),
+        ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE" | "REMOVE", _) => Refused("which changes the reserved words"),
+        ("CALLFH", _) => Refused(""),
+        _ => Effect::None,
+    }
+}
+
+const ASSIGN_DYNAMIC: [(&str, &str); 2] = [("names.assign-to-items", "true"), ("run.files.assigned-name", "\"item-or-name\"")];
+const ASSIGN_EXTERNAL: [(&str, &str); 2] = [("names.assign-to-items", "false"), ("run.files.assigned-name", "\"after-last-hyphen\"")];
+
+/// Those of Micro Focus which can be anywhere in a source. The others only count before the first
+/// program: "$SET" in the description of each.
+const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER"];
+
+/// What is for the listing, the messages, the object code, finding copybooks, or for errors which
+/// programs end with here in any case. From the alphabetical list of the directives of Visual COBOL
+/// 8.0 (HRCDRHCDIR0W). Here and below without the hyphens, as the lists there do not agree on them.
+const MF_WITHOUT_EFFECT: &[&str] = &[
+    "ALIGN", "ANIM", "BELL", "BOUND", "BOUNDOPT", "BRIEF", "CHANGEMESSAGE", "CHECK", "CHECKNUM", "COBIDY", "COLLECTION", "CONFIRM", "COPYEXT",
+    "COPYLBR", "COPYLIST", "COPYLISTCOMMENT", "COPYPATH", "DATAMAP", "DATE", "ECHO", "ECHOALL", "ERRFORMAT", "ERRLIST", "ERRQ", "FLAG", "FLAGAS",
+    "FLAGEUC", "FLAGMIG", "FLAGQ", "FLAGSINEDIT", "FLAGSTD", "FOLDCOPYNAME", "FORM", "GNT", "HIDEMESSAGE", "IDYSRCPATH", "IMPLICITSCOPE",
+    "INFORETURN", "INT", "LINECOUNT", "LINKCHECK", "LIST", "LISTPATH", "LISTWIDTH", "LITLINK", "LW", "MAXERROR", "MOVELENCHECK", "OBJ", "OPT",
+    "PPLITLINK", "PREPLIST", "PRINT", "PROFILE", "QUERY", "RAWLIST", "RDFPATH", "RECURSECHECK", "REENTRANT", "REF", "REFNO", "REPOSITORY",
+    "RESEQ", "SCHEDULER", "SEQCHK", "SERIAL", "SETTING", "SETTINGS", "SHOWDIR", "STDERR", "SUPFF", "TESTCOVER", "TIME", "VERBOSE", "WARNING",
+    "WARNINGS", "XREF", "ZEROSEQ",
+];
+
+/// What DIALECT"MF" sets (HRCDRHCDIRB7) and is in no other list here. To set it again changes
+/// nothing.
+const MF_DEFAULTS: &[(&str, &str)] = &[
+    ("NOADV", ""), ("ALPHASTART", "1"), ("ALTER", ""), ("ANS85", ""), ("NOAREACHECK", ""), ("NOBYTEMODEMOVE", ""), ("CALLSORT", "EXTSM"),
+    ("CANCELLBR", ""), ("CHARSET", "ASCII"), ("NOCOBOL370", ""), ("NOCOBFSTATCONV", ""), ("NOCOMS85", ""), ("CURRENTDATE", "MMDDYY"),
+    ("DBCHECK", ""), ("DBCS", "3"), ("NODBCSSOSI", ""), ("DBSPACE", ""), ("DEEDIT", "2"), ("DIALECT", "MF"), ("NODG", ""), ("NODOSVS", ""),
+    ("DYNAM", ""), ("NOENTCOBOL", ""), ("FASTINIT", ""), ("NOFDCLEAR", ""), ("NOFOLDCALLNAME", ""), ("NOFPROUNDING", ""),
+    ("NOHOSTNUMCOMPARE", ""), ("NOHOSTNUMMOVE", ""), ("NOIBMMS", ""), ("NOINDD", ""), ("NOLIBRARIAN", ""), ("NOMAPNAME", ""), ("MF", ""),
+    ("MFCOMMENT", ""), ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDINDEX", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
+    ("OPTIONALFILE", ""), ("NOOS390", ""), ("NOOSVS", ""), ("NOOUTDD", ""), ("NOPANVALET", ""), ("NOPC1", ""), ("PERFORMTYPE", "MF"),
+    ("NOPROGIDCOMMENT", ""), ("NOPROTECTLINKAGE", ""), ("QUAL", ""), ("QUALPROC", ""), ("NORDW", ""), ("REMAINDER", "1"), ("REPORTLINE", "256"),
+    ("NORM", ""), ("RTNCODESIZE", "4"), ("NOSAA", ""), ("SEQUENTIAL", "RECORD"), ("SIGN", "ASCII"), ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
+    ("NOSTICKYPERFORM", ""), ("SYMBSTART", "1"), ("NOTRACE", ""), ("NOTRUNCCOPY", ""), ("NOVSC2", ""), ("NOXOPEN", ""),
+    ("NOZEROLENGTHFALSE", ""), ("NOZWB", ""),
+];
+
+/// From the pages on each directive in the manual of Visual COBOL 8.0. Their names are in
+/// rules/MF-run.toml.
+fn micro_focus(s: &Setting, _: &Rules) -> Effect {
+    let name = s.name.replace('-', "");
+    let is_default = |(n, value): &(&str, &str)| {
+        *n == name && if value.is_empty() { s.arguments.is_empty() } else { s.argument() == Some(value) }
+    };
+    let binaries = |signed: &'static str, unsigned: &'static str| {
+        rules(&[
+            ("storage.binary.signed", signed),
+            ("storage.binary.unsigned", unsigned),
+            ("storage.comp-5.signed", signed),
+            ("storage.comp-5.unsigned", unsigned),
+        ])
+    };
+    let is_plain = s.arguments.is_empty();
+    match (name.as_str(), s.argument()) {
+        ("QUOTE", _) if is_plain => rule("run.quote", "\"quotation-mark\""),
+        ("APOST", _) if is_plain => rule("run.quote", "\"apostrophe\""),
+        ("ARITHMETIC", Some("MF" | "ISO2002" | "ANSI")) => rule("run.arithmetic", "\"40-digits\""),
+        ("TRUNC", Some("ANSI")) => rule("run.binary", "\"picture\""),
+        ("TRUNC", _) if is_plain => rule("run.binary", "\"picture\""),
+        ("NOTRUNC", _) if is_plain => rule("run.binary", "\"bytes\""),
+        ("COMP5", Some("1")) => rule("run.comp-5", "\"by-bytes\""),
+        ("COMP5", Some("2")) => rule("run.comp-5", "\"wraps\""),
+        ("CASE", _) if is_plain => rule("run.program-names", "\"same-case\""),
+        ("NOCASE", _) if is_plain => rule("run.program-names", "\"any-case\""),
+        ("CHECKDIV", Some("ANSI" | "ISO2002")) => rule("run.division-by-zero", "\"ignored\""),
+        ("CHECKDIV", _) if is_plain => rule("run.division-by-zero", "\"ignored\""),
+        ("CHECKDIV", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => rule("run.division-by-zero", "\"error\""),
+        ("DEFAULTBYTE", Some("32")) => rule("run.data-without-value", "\"spaces\""),
+        ("DEFAULTBYTE", Some("0" | "00")) => rule("run.data-without-value", "\"low-values\""),
+        ("RECMODE", Some("F")) => rule("run.files.record-contains", "\"fixed\""),
+        ("RECMODE", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "VSC23" | "VSC24")) => rule("run.files.record-contains", "\"all-records\""),
+        ("INTDATE", Some("ANSI")) => rule("run.integer-dates", "\"ansi\""),
+        ("INTDATE", Some("LILIAN")) => rule("run.integer-dates", "\"lilian\""),
+        ("ASSIGN", Some("DYNAMIC")) => rules(&ASSIGN_DYNAMIC),
+        ("ASSIGN", Some("EXTERNAL")) => rules(&ASSIGN_EXTERNAL),
+        ("ODOSLIDE", _) if is_plain => rule("storage.after-variable-table", "\"moves\""),
+        ("NOODOSLIDE", _) if is_plain => rule("storage.after-variable-table", "\"stays\""),
+        ("IBMCOMP", _) if is_plain => binaries("{ 4 = 2, 9 = 4, 18 = 8 }", "{ 4 = 2, 9 = 4, 18 = 8 }"),
+        ("NOIBMCOMP", _) if is_plain => binaries(
+            "{ 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }",
+            "{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }",
+        ),
+        ("NSYMBOL", Some("DBCS")) => Effect::DbcsForN(true),
+        ("NSYMBOL", Some("NATIONAL")) => Effect::DbcsForN(false),
+        ("CURRENCYSIGN", Some(code)) => match code.parse::<u8>().ok().filter(|c| (33..127).contains(c)) {
+            Some(code) => Effect::Currency(Some(char::from(code))),
+            None => Refused(""),
+        },
+        ("SSRANGE", Some("3")) => Refused("as a reference modification could have the length 0"),
+        ("SSRANGE" | "NOSSRANGE", _) => Effect::None,
+        ("CALLFH" | "SQL", _) if is_plain => Effect::None,
+        _ if counts_elsewhere(s) || MF_DEFAULTS.iter().any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
+        _ => Refused(""),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{AfterTable, Dialect, Precision, Shown};
+
+    fn refusals(dialect: Dialect, line: Line, place: Place) -> Vec<String> {
+        Settings::new(Rules::of(dialect)).apply(&line, place)
+    }
+
+    fn with(dialect: Dialect, line: Line) -> Settings {
+        let mut s = Settings::new(Rules::of(dialect));
+        assert_eq!(s.apply(&line, Place::BeforeAll), [""; 0], "{line:?}");
+        s
+    }
+
+    fn cbl(text: &str) -> Settings {
+        with(Dialect::Ibm, Line::Process(text.into()))
+    }
+
+    fn set(dialect: Dialect, text: &str) -> Settings {
+        with(dialect, Line::Set(text.into()))
+    }
+
+    #[test]
+    fn reads_options() {
+        let all = settings("TRUNC(BIN),ARITH (EXTEND) SQL('VERSION(AUTO), X') NOLIST A\"b c\"'d' .").unwrap();
+        let all: Vec<(&str, Vec<&str>)> = all.iter().map(|s| (s.name.as_str(), s.arguments.iter().map(String::as_str).collect())).collect();
+        let wanted: [(&str, Vec<&str>); 5] =
+            [("TRUNC", vec!["BIN"]), ("ARITH", vec!["EXTEND"]), ("SQL", vec!["VERSION(AUTO), X"]), ("NOLIST", vec![]), ("A", vec!["B C", "D"])];
+        assert_eq!(all, wanted);
+        assert_eq!(settings("LIST TRUNC(BIN").unwrap_err(), "(BIN");
+        assert_eq!(settings("LIST = 5").unwrap_err(), "= 5");
+    }
+
+    #[test]
+    fn ibm_options() {
+        let s = cbl("LIST,MAP NOOPT TRUNC(BIN) ARITH(EXTEND) APOST DS(S) INTDATE(LILIAN)");
+        let run = s.rules.run;
+        assert_eq!((run.cuts_binaries, run.precision, run.max_digits), (Some(false), Some(Precision::Limited31), Some(31)));
+        assert_eq!((run.quote_is_apostrophe, run.shown, run.has_lilian_dates), (Some(true), Some(Shown::SignInFront), Some(true)));
+        assert_eq!(s.rules.known["run.binary"].file, "TRUNC(BIN)");
+        // The last one wins.
+        assert_eq!(cbl("TRUNC(BIN) TRUNC(STD)").rules.run.cuts_binaries, Some(true));
+        assert_eq!(cbl("LP(64)").rules.storage.address, Some(8));
+        assert!(cbl("INITIAL").is_initial && !cbl("INITIAL NOINITIAL").is_initial);
+        assert_eq!(cbl("CURR(\"E\")").currency, Some('E'));
+        assert_eq!(cbl("NSYMBOL(DBCS)").n_is_dbcs, Some(true));
+        assert_eq!(cbl("QUA(E)").rules, Rules::of(Dialect::Ibm));
+        cbl("CICS SQL CICS('COBOL3,SP') SQL('VERSION(AUTO) NOXREF') NUMCHECK(ZON) SSRANGE NOSSR XREF(FULL) BLOCK0 NOWORD DEFINE(A=1)");
+        for wrong in ["NOZWB", "VLR(C)", "EXIT(INEXIT(A))", "SSRANGE(ZLEN,MSG)", "TRUNC", "TRUNC(X)", "WORD(ABCD)", "SQL('DEC(31)')", "NOADV"] {
+            let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
+        }
+        assert_eq!(refusals(Dialect::Ibm, Line::Process("LIST,FOO(1)".into()), Place::BeforeAll), ["there is no option FOO(1)"]);
+        let set = refusals(Dialect::Ibm, Line::Set("TRUNC".into()), Place::BeforeAll);
+        assert_eq!(set, ["not supported: the option TRUNC, as the compiler has no SET directive"]);
+        assert_eq!(refusals(Dialect::Ibm, Line::Other("PROPAGATE".into()), Place::InProgram), ["not supported: the directive PROPAGATE"]);
+    }
+
+    #[test]
+    fn micro_focus_options() {
+        let set = |text: &str| set(Dialect::MicroFocus, text);
+        let s = set("NOTRUNC COMP-5\"1\" CASE defaultbyte(0) RECMODE\"OS390\" ODOSLIDE ibmcomp");
+        let run = s.rules.run;
+        assert_eq!((run.cuts_binaries, run.wraps_binaries, run.names_have_case), (Some(false), Some(false), Some(true)));
+        assert_eq!(s.rules.storage.after_variable_table, Some(AfterTable::Moves));
+        assert_eq!(s.rules.storage.signed_binary.as_ref().unwrap().get(1), Some(2));
+        assert_eq!(set("CURRENCY-SIGN\"70\"").currency, Some('F'));
+        // What is after CONSTANT is its name and value, not options.
+        assert_eq!(set("CONSTANT MS(1) CONSTANT FOO \"X\" CONSTANT SIGN 5 NOTRUNC").rules.run.cuts_binaries, Some(false));
+        // Nothing changes, so it does not matter where it is.
+        let defaults = Line::Set("DIALECT\"MF\" NOIBMCOMP TRUNC\"ANSI\" COMP-5\"2\" NOMS CHARSET\"ASCII\" WARNING\"3\" NOLIST".into());
+        assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
+        for wrong in ["DIALECT\"RM\"", "CHARSET\"EBCDIC\"", "SIGN\"EBCDIC\"", "MS", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
+        }
+    }
+
+    #[test]
+    fn places() {
+        let late = |text: &str, place| refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
+        assert_eq!(late("NOTRUNC", Place::BetweenPrograms), ["not supported: the option NOTRUNC, which is not before the first program"]);
+        assert_eq!(late("APOST", Place::BetweenPrograms), [""; 0]);
+        assert_eq!(late("APOST", Place::InProgram), ["not supported: the option APOST, which is not before a program"]);
+        let late = refusals(Dialect::Ibm, Line::Process("DEFINE(A)".into()), Place::BetweenPrograms);
+        assert_eq!(late, ["not supported: the option DEFINE(A), which is not before the first program"]);
+    }
+
+    #[test]
+    fn gnucobol_options() {
+        let s = set(Dialect::GnuCobol, "ASSIGN\"EXTERNAL\" TRUNC FOO");
+        assert_eq!((s.rules.assign_to_items, s.rules.run.assigns_to_items), (Some(false), Some(false)));
+        assert_eq!(set(Dialect::GnuCobol, "ODO-SLIDE").rules.storage.after_variable_table, Some(AfterTable::MovesAsGnuCobol));
+        assert_eq!(set(Dialect::GnuCobol, "NOODOSLIDE NOTRUNC IBMCOMP").rules, Rules::of(Dialect::GnuCobol));
+        with(Dialect::GnuCobol, Line::Process("TRUNC(BIN)".into()));
+        with(Dialect::GnuCobol, Line::Other("PROPAGATE".into()));
+        let all = refusals(Dialect::GnuCobol, Line::Set("COMP1\"BINARY\" ASSIGN\"IBM\" REMOVE\"A\"".into()), Place::BeforeAll);
+        assert_eq!(all.len(), 3);
+        // There is nothing to tell for the others.
+        assert_eq!(refusals(Dialect::Fujitsu, Line::Set("FOO".into()), Place::InProgram), [""; 0]);
+    }
+}

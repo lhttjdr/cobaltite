@@ -14,6 +14,7 @@ use crate::environment::all_below;
 use crate::lower::Lowerer;
 use crate::national::{as_bytes, display_of};
 use crate::operands::{Name, as_number, binary, decimals, has_floating, is_floating, shape, Value};
+use crate::rules::most_digits;
 use crate::syntax::{error, nodes, only, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -243,6 +244,8 @@ impl Lowerer<'_> {
                 Ok(())
             }
             "initializeStatement" => self.initialize(&s),
+            "allocateStatement" => self.allocate(&s),
+            "freeStatement" => self.free(&s),
             "stringStatement" => {
                 self.string(&s)?;
                 self.phrases(&s, "onOverflow", "notOnOverflow", context);
@@ -325,12 +328,22 @@ impl Lowerer<'_> {
         if from.is_node_named("corresponding") {
             for to in all {
                 for (a, b) in self.corresponding(&only(&from)?, &to, s)? {
+                    if let (Kind::Pointer(_), Kind::Pointer(_)) = (&*a.kind, &*b.kind) {
+                        self.point(vec![b], Address::In(a), &to, s)?;
+                        continue;
+                    }
                     self.move_to(Operand::Item(a), vec![(b, to.clone())], s)?;
                 }
             }
             return Ok(());
         }
-        let from = match self.value(&from)? {
+        let (from, all) = (self.value(&from)?, all.collect::<Vec<_>>());
+        if self.move_address(&from, &all, s)?.is_some() {
+            return Ok(());
+        }
+        let all = all.into_iter();
+        let from = match from {
+            Value::Address(_) => unreachable!("was moved"),
             Value::Operand(o) => o,
             // A function, which is like an assignment for numbers.
             Value::Expression(mut value) => {
@@ -343,7 +356,7 @@ impl Lowerer<'_> {
                     stores.push(Store { to, rounded: false, with: None });
                 }
                 let wanted = decimals(&value);
-                shape(&mut value, wanted);
+                shape(&mut value, wanted, most_digits(&self.rules));
                 self.add(Operation::Compute { value, stores, checked: false, continues: false }, s);
                 return Ok(());
             }
@@ -414,10 +427,10 @@ impl Lowerer<'_> {
         let mut targets = Vec::new();
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
-                "qualifiedDataName" | "identifier" => targets.push(n),
+                "qualifiedDataName" | "identifier" | "addressOf" => targets.push(n),
                 "to" => {
                     let value = only(&n)?;
-                    for t in std::mem::take(&mut targets) {
+                    for t in self.set_pointers(std::mem::take(&mut targets), &value, s)? {
                         self.set_to(&t, &value, s)?;
                     }
                 }
@@ -426,6 +439,9 @@ impl Lowerer<'_> {
                     let by = self.number_of(self.value(&value)?, &value)?;
                     let operator = if n.is_node_named("up") { Operator::Add } else { Operator::Subtract };
                     for t in std::mem::take(&mut targets) {
+                        if self.move_pointer(&t, &value, n.is_node_named("down"), s)? {
+                            continue;
+                        }
                         let item = Target { place: self.place(&t)?, rounded: false };
                         let sum = binary(operator, item.as_expression(&t)?, by.clone());
                         self.assign(item.place, sum, s);
@@ -478,6 +494,7 @@ impl Lowerer<'_> {
                 self.can_show(&o, node)?;
                 Ok(self.shown(o))
             }
+            Value::Address(a) => self.displayed_address(a, node),
             // Its Language Reference only has those with characters there.
             Value::Expression(_) if !self.rules.is_exact() => {
                 error(node, "not supported: DISPLAY of a function which gives a number, for IBM and Micro Focus")
@@ -489,7 +506,7 @@ impl Lowerer<'_> {
     /// MAX and the like are one of their arguments, and shown like that.
     fn displayed_number(&self, mut value: Expression, node: &Rc<Tree>) -> Result<Operand> {
         let wanted = decimals(&value);
-        shape(&mut value, wanted);
+        shape(&mut value, wanted, most_digits(&self.rules));
         let call = match value {
             Expression::Function(call) => call,
             value => return Ok(shown_by(TextFunction::ShownNumber, Vec::new(), Some(value))),
@@ -513,6 +530,7 @@ impl Lowerer<'_> {
                         self.shown(o)
                     }
                     Value::Expression(e) => self.displayed_number(e, &node)?,
+                    Value::Address(_) => return unsupported(&node),
                 }),
             });
         }
@@ -684,7 +702,7 @@ impl Lowerer<'_> {
         };
         let ((a, a_in, a_id, x), (b, b_in, b_id, y)) = (group(from)?, group(to)?);
         let mut pairs = Vec::new();
-        sem::correspond((a_in, x), (b_in, y), s.is_node_named("moveStatement"), &mut pairs);
+        sem::correspond((a_in, x), (b_in, y), (s.is_node_named("moveStatement"), self.rules.has_gnucobol_pointers), &mut pairs);
         for (i, p) in pairs.iter().enumerate() {
             if pairs[..i].iter().any(|q| q.0 == p.0 || q.1 == p.1) {
                 let name = a_in.items[p.0].name.as_deref().unwrap_or_default();
@@ -832,7 +850,8 @@ impl Lowerer<'_> {
     /// `continues`: see [`Operation::Compute`].
     fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
         let wanted = targets.iter().map(Target::decimals).max().unwrap_or(0).max(decimals(&value));
-        let form = shape(&mut value, wanted);
+        let most = most_digits(&self.rules);
+        let form = shape(&mut value, wanted, most);
         let mut stores = Vec::new();
         for t in targets {
             let with = match update {
@@ -840,7 +859,7 @@ impl Lowerer<'_> {
                 Update::With(operator) => {
                     let mut e = binary(operator, t.as_expression(s)?, Expression::Value(form));
                     let wanted = t.decimals().max(decimals(&e));
-                    shape(&mut e, wanted);
+                    shape(&mut e, wanted, most);
                     Some(e)
                 }
             };
@@ -854,7 +873,7 @@ impl Lowerer<'_> {
     pub fn assign(&mut self, to: Place, mut value: Expression, node: &Tree) {
         let target = Target { place: to, rounded: false };
         let wanted = target.decimals().max(decimals(&value));
-        shape(&mut value, wanted);
+        shape(&mut value, wanted, most_digits(&self.rules));
         let stores = vec![Store { to: target.place, rounded: false, with: None }];
         self.add(Operation::Compute { value, stores, checked: false, continues: false }, node);
     }
@@ -1281,6 +1300,9 @@ fn shown_by(function: TextFunction, arguments: Vec<Given<Operand>>, number: Opti
 /// Whether the sending item or literal can be moved to the receiving item.
 pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -> Result<()> {
     let target_is_number = matches!(kind, Kind::Number(_)) || kind.numeric_editing().is_some();
+    if matches!(kind, Kind::Pointer(_)) || matches!(from, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
+        return error(node, format!("this cannot be moved to {name}, as one of the two is a pointer"));
+    }
     if *kind == Kind::Dbcs || from.is_dbcs() {
         return match *kind == Kind::Dbcs && from.is_dbcs() {
             true => Ok(()),

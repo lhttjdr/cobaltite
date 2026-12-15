@@ -100,7 +100,7 @@ message of an express PCB is written at `PURG`.
 | --- | --- |
 | PCBs as parameters: `ENTRY 'DLITCBL' USING`, `PROCEDURE DIVISION USING` | ✔ they are the PCBs of the description in their order |
 | `CALL 'CBLTDLI'` with or without the count of the arguments | ✔ |
-| `CALL 'AIBTDLI'` | ✔ the PCB by its name; `AIBRETRN`, `AIBREASN`, `AIBOAUSE` are set. `AIBRSA1` is not, as it is an address |
+| `CALL 'AIBTDLI'` | ✔ the PCB by its name; `AIBRETRN`, `AIBREASN`, `AIBOAUSE` and the address of the PCB in `AIBRSA1` are set |
 | `GU`, `GHU`, `GN`, `GHN`, `GNP`, `GHNP`, `ISRT`, `REPL`, `DLET` | ✔ with segment search arguments, qualified by `=`, `>=`, `<=`, `>`, `<`, `NE` and their other spellings, `*` `&` `+` `\|` |
 | Command codes `D`, `F`, `L`, `N`, `P`, `U`, `V`, `C`, `Q`, `-` | ✔ the lock class of `Q` is checked; nothing else is locked by another program |
 | Messages: `GU`, `GN`, `ISRT`, `PURG`, `CHNG` with the I/O PCB and alternate PCBs | ✔ |
@@ -111,7 +111,7 @@ message of an express PCB is written at `PURG`.
 | The DIB: `DIBSTAT`, `DIBSEGM`, `DIBSEGLV`, `DIBKFBL`, `DIBDBDNM`, `DIBDBORG` | ✔ `DIBVER` is not set |
 | `LOAD`, PROCOPT `L`, `POS`, `STAT`, `SETS`, `SETU`, `ROLS`, `INIT`, `INQY`, `GSCD`, `ICAL`, `APSB`, and other calls | ✘ |
 | Subset pointers (`MOVENEXT`, `GETFIRST`, `SET`, `SETCOND`, `SETZERO`, command codes `M`, `R`, `S`, `W`, `Z`), `OFFSET`, logical relationships, secondary indexes, GSAM | ✘ |
-| `CALL 'CBLTDLI'` in CICS, which needs the addresses of the PCBs in the UIB | ✘ that is for pointers |
+| `CALL 'CBLTDLI'` and `'AIBTDLI'` in CICS, with the call `PCB` and the UIB | ✘ |
 | The independent AND `#` | ✘ |
 
 Calls, commands and options which are not supported are refused by name. Translating to Java refuses `EXEC DLI`.

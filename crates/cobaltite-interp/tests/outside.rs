@@ -37,7 +37,7 @@ fn executed(dialect: Dialect, description: &str, procedure: &str) -> Result<Stri
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let rules = Rules::of(dialect);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(dialect) });
-    let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { rules, utf8: true });
+    let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true });
     let programs = programs.map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("\n"))?;
     let mut described = Described::new(Description::parse(description, "given.toml", &std::env::temp_dir()).unwrap());
     let mut out = Vec::new();

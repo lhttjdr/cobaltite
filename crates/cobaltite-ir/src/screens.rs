@@ -11,6 +11,7 @@ use cobaltite_semantics::{Category, Definition, ItemId, OtherName, Target};
 use crate::environment::all_below;
 use crate::lower::{zero_or_space, Lowerer};
 use crate::operands::{binary, shape, Value};
+use crate::rules::most_digits;
 use crate::statements::{check_move, Context};
 use crate::syntax::{below, error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
@@ -309,6 +310,7 @@ impl<'a> Lowerer<'a> {
         let is_all = |t: &[u8], b: u8| t == [b];
         match self.value(n)? {
             Value::Expression(_) => error(n, "not supported: DISPLAY of a function which gives a number"),
+            Value::Address(_) => error(n, "not supported: an address on the screen"),
             Value::Operand(Operand::Item(place)) => {
                 let mut out = Vec::new();
                 let fields = self.fields_of(&place, n, is_block)?;
@@ -453,7 +455,7 @@ impl<'a> Lowerer<'a> {
                         (None, None) => value,
                         (Some(before), Some(operator)) => {
                             let mut e = binary(operator, before, value);
-                            shape(&mut e, 0);
+                            shape(&mut e, 0, most_digits(&self.rules));
                             e
                         }
                         _ => return unsupported(n),
@@ -792,7 +794,7 @@ impl<'a> Lowerer<'a> {
             (Some(true), Some(e)) => Step::By(e),
             (Some(false), Some(e)) => {
                 let mut e = binary(Operator::Subtract, number(0), e);
-                shape(&mut e, 0);
+                shape(&mut e, 0, most_digits(&self.rules));
                 Step::By(e)
             }
             (Some(_), None) => return unsupported(n),

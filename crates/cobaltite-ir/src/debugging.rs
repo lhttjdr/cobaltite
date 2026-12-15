@@ -478,7 +478,7 @@ impl Lowerer<'_> {
             // For the others cobc leaves some out, or tells what was there before.
             let is_known = match kind {
                 "addStatement" | "subtractStatement" => !is_corresponding,
-                "moveStatement" | "multiplyStatement" | "divideStatement" | "computeStatement" | "setStatement" | "initializeStatement" => true,
+                "moveStatement" | "multiplyStatement" | "divideStatement" | "computeStatement" | "setStatement" | "initializeStatement" | "allocateStatement" | "freeStatement" => true,
                 "ifStatement" | "evaluateStatement" | "goToStatement" | "displayStatement" | "searchStatement" | "callStatement"
                 | "stringStatement" | "unstringStatement" | "inspectStatement" | "acceptStatement" => m.always,
                 _ => false,
@@ -670,6 +670,8 @@ fn changed_by(operation: &Operation) -> Vec<&Place> {
         Operation::Compute { stores, .. } => stores.iter().map(|s| &s.to).collect(),
         Operation::Divide { quotient, remainder, .. } => vec![&quotient.to, remainder],
         Operation::Accept { to, .. } | Operation::Fill { to, .. } | Operation::Receive { into: to, .. } => vec![to],
+        Operation::Point { to, .. } | Operation::Allocate { to, .. } => to.iter().collect(),
+        Operation::PointBy { pointer, .. } | Operation::Free { pointer } => vec![pointer],
         Operation::String { into, pointer, .. } => std::iter::once(into).chain(pointer).collect(),
         Operation::Unstring { into, pointer, tally, .. } => {
             let fields = into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter).chain(&f.count));

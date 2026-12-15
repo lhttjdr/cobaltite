@@ -87,6 +87,11 @@ fn chain(d: &Database, kind: usize) -> Vec<usize> {
 }
 
 impl Session {
+    /// Where the masks of the PCBs are, which have addresses.
+    pub fn areas(&self) -> impl Iterator<Item = std::ops::Range<usize>> + '_ {
+        self.pcbs.iter().map(|s| s.start..s.start + s.size)
+    }
+
     fn ims(&self) -> &Ims {
         self.ims.as_deref().expect("there is a description of IMS")
     }

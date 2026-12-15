@@ -91,7 +91,7 @@ enum Lost {
     Digits,
 }
 
-pub(crate) fn check(model: &mut Model, rules: &Rules) {
+pub(crate) fn check(model: &mut Model) {
     for id in 0..model.programs.len() {
         let p = &model.programs[id];
         let resolved = |r: &Reference| match r.outcome {
@@ -99,7 +99,7 @@ pub(crate) fn check(model: &mut Model, rules: &Rules) {
             _ => None,
         };
         let targets = p.references.iter().filter_map(resolved).collect();
-        let mut c = Checker { model, targets, issues: Vec::new(), seen: HashSet::new(), comma: p.pictures.decimal_point_is_comma, rules };
+        let mut c = Checker { model, targets, issues: Vec::new(), seen: HashSet::new(), comma: p.pictures.decimal_point_is_comma, rules: &p.settings.rules };
         c.values(p);
         c.procedures(&p.node);
         let issues = c.issues;
