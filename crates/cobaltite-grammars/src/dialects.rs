@@ -26,6 +26,7 @@ use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, Tok
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
 use cobaltite_core::trees::Tree;
+pub use cobaltite_rules::directives::Directives;
 pub use cobaltite_rules::{Rules, Word};
 
 /// A dialect, or a version of one: the name it has in grammar files, and what
@@ -46,6 +47,10 @@ pub struct Dialect {
     /// The list of reserved words of cobc which is used in place of that of GnuCOBOL, as with
     /// `-freserved-words`; see [`Dialect::with_rules`].
     pub list: Option<&'static str>,
+    /// The directives of Micro Focus from outside the source, which `word_directives` has
+    /// taken, and where the files which `DIRECTIVES` and `USE` in `$SET` name are found; see
+    /// [`Dialect::with_outside`].
+    pub outside: Option<&'static Directives>,
 }
 
 /// The directives of Micro Focus which change its reserved words, by the table of Visual
@@ -165,11 +170,11 @@ impl WordDirectives {
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE }
+    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None }
 }
 
 const fn versioned(name: &'static str, title: &'static str, versions: &'static [&'static str]) -> Dialect {
-    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE }
+    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None }
 }
 
 pub const DIALECTS: &[Dialect] = &[
@@ -318,6 +323,26 @@ impl Dialect {
         Ok(self.changed(words))
     }
 
+    /// Micro Focus with the directives from outside the source, which come before those of
+    /// `$SET` (see [`Directives`]). Others do not have them.
+    pub fn with_outside(self, directives: &Directives) -> Dialect {
+        static KEPT: Mutex<Vec<&'static Directives>> = Mutex::new(Vec::new());
+        if self.name != "MF" || *directives == Directives::default() {
+            return self;
+        }
+        let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+        let found = match kept.iter().find(|k| **k == directives) {
+            Some(k) => *k,
+            None => {
+                let new: &'static Directives = Box::leak(Box::new(directives.clone()));
+                kept.push(new);
+                new
+            }
+        };
+        let word_directives = found.outside.iter().fold(self.word_directives, |w, t| w.set(t));
+        Dialect { word_directives, outside: Some(found), ..self }
+    }
+
     /// The same words are kept once, so that a dialect can be copied.
     fn changed(self, words: &BTreeMap<String, Word>) -> Dialect {
         static KEPT: Mutex<Vec<&'static BTreeMap<String, Word>>> = Mutex::new(Vec::new());
@@ -340,9 +365,13 @@ impl Dialect {
     /// [`Dialect::set_words`].
     /// For Micro Focus, with what `$SET` does with the directives which change its reserved
     /// words, see [`WordDirectives`].
+    /// A file of directives which `DIRECTIVES` or `USE` names is read in its place. One which is
+    /// not there changes nothing here; the semantic analysis tells of it.
     pub fn with_directives(self, directives: impl IntoIterator<Item = Rc<Tree>>) -> Dialect {
         if self.name == "MF" {
-            let word_directives = directives.into_iter().filter_map(|d| set_text(&d)).fold(self.word_directives, |w, t| w.set(&t));
+            let expanded = |t: String| self.outside.and_then(|o| o.expand(&t).ok()).unwrap_or(t);
+            let texts = directives.into_iter().filter_map(|d| set_text(&d)).map(expanded);
+            let word_directives = texts.fold(self.word_directives, |w, t| w.set(&t));
             return Dialect { word_directives, ..self };
         }
         if self.name != "GC" {

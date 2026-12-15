@@ -1,15 +1,31 @@
-# GnuCOBOL with -std=gcos. Goes after GC. Measured with cobc 3.2: only the layout of records,
-# which is as with -std=default but for binary items, which take 2, 4 or 8 bytes, and the
-# usages for which the reserved words of gcos stand. How programs are executed was not
-# looked into.
+# GnuCOBOL with -std=gcos. Goes after GC. Measured with cobc 3.2: the layout of records is as
+# with -std=default but for binary items, which take 2, 4 or 8 bytes, and the usages for which
+# the reserved words of gcos stand. How programs are executed was measured with the programs
+# of `cobaltite probe` (crates/cobaltite-rules/tests/probe/cobc-3.2-gcos.txt).
 format = 1
 name = "GC+GCOS"
 
-# Its configuration changes how programs are executed, at least in what data without a VALUE
-# have at first (defaultbyte) and in screens, and that is not known: programs are refused.
 [run]
-data-without-value = "unknown"
-screens = "unknown"
+data-without-value = "low-values"
+display-numbers = "digits-and-sign"
+independent-segments = "initial"
+# The programs which measure these have COMP-1, COMP-2 or COMP-5, which stand for other
+# usages here (see below), so they displayed none of what we know, and these are not known.
+floating-point = "unknown"
+byte-order = "unknown"
+# What cobc shows on the screen with -std=gcos is not as with -std=default
+# (tools/screens/gnucobol-gcos.out), and it was not looked into.
+screens = "not-supported"
+
+[run.files]
+assigned-name = "after-last-hyphen"
+length-of-record = "unknown"
+
+[move]
+decimal = { alphanumeric = true, alphanumeric-edited = true, national = true }
+computational-decimal = { alphanumeric = true, alphanumeric-edited = true, national = true }
+floating-point = { alphanumeric = true, alphanumeric-edited = true, national = true }
+
 
 [storage.binary]
 signed = { 4 = 2, 9 = 4, 18 = 8 }
@@ -36,3 +52,5 @@ COMPUTATIONAL-15 = { alias = "FLOAT-EXTENDED" }
 [evidence]
 "storage.binary" = "measured"
 "names.words" = "measured"
+"run" = "measured"
+"move" = "measured"

@@ -5,6 +5,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::directives::Directives;
 use cobaltite_rules::options::{Line, Place, Settings};
 use cobaltite_rules::Rules;
 
@@ -12,6 +13,8 @@ use cobaltite_rules::Rules;
 pub(crate) struct OptionsSoFar {
     base: Settings,
     current: Settings,
+    /// Where the files of directives which `DIRECTIVES` and `USE` name are found.
+    outside: Arc<Directives>,
     /// Whether a line with options was before the program which comes next.
     has_own: bool,
     has_programs: bool,
@@ -20,13 +23,19 @@ pub(crate) struct OptionsSoFar {
 }
 
 impl OptionsSoFar {
-    /// For this source file, with those options which count for all of it, wherever they are.
-    pub fn new(rules: &Arc<Rules>, source: &Rc<Tree>) -> OptionsSoFar {
+    /// For this source file, with those options which count for all of it, wherever they are,
+    /// and those from outside it, which come before all others. Those of these which are
+    /// refused are told at the start of the source.
+    pub fn new(rules: &Arc<Rules>, outside: &Arc<Directives>, source: &Rc<Tree>) -> OptionsSoFar {
         let mut base = Settings::new(rules.clone());
+        let mut refused = Vec::new();
+        for text in &outside.outside {
+            refused.extend(base.apply(&Line::Set(text.clone()), Place::BeforeAll).into_iter().map(|why| (source.clone(), why)));
+        }
         let mut directives = Vec::new();
         in_order(source, &mut false, &mut directives, &mut Vec::new());
         directives.iter().filter_map(|(d, _)| line(d)).for_each(|l| base.apply_to_file(&l));
-        OptionsSoFar { current: base.clone(), base, has_own: false, has_programs: false, refused: Vec::new() }
+        OptionsSoFar { current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused }
     }
 
     /// One which is not in a program.
@@ -61,7 +70,18 @@ impl OptionsSoFar {
     }
 
     fn take(&mut self, directive: &Rc<Tree>, place: Place) {
-        let Some(line) = line(directive) else { return };
+        let Some(mut line) = line(directive) else { return };
+        // The directives of the files which it names, in their place (HHBUCHCOMP0A of Visual COBOL 8.0).
+        // Without folders it is not known where they are.
+        if let (Line::Set(text), false) = (&line, self.outside.folders.is_empty()) {
+            match self.outside.expand(text) {
+                Ok(text) => line = Line::Set(text),
+                Err(why) => {
+                    self.refused.push((directive.clone(), why));
+                    return;
+                }
+            }
+        }
         if matches!(line, Line::Process(_)) && self.base.start_anew() && place != Place::InProgram && !self.has_own {
             (self.current, self.has_own) = (self.base.clone(), true);
         }

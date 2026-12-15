@@ -384,6 +384,9 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
     let (mut same, mut missing, mut changed) = (Vec::new(), Vec::new(), Vec::new());
     let s = &base.storage;
 
+    // Where the word of a usage stands for another one, as with cobc -std=gcos, where COMP is
+    // COMP-3 and COMP-5 is PACKED-DECIMAL, the programs measure that other one.
+    let is_own = |word: &str| !matches!(base.words.get(word), Some(crate::Word::Alias(_)));
     let tables: [(&str, u64, &str, &str, &Option<Sizes>); 7] = [
         ("COMP-S", 18, "storage.binary", "signed", &s.signed_binary),
         ("COMP-U", 18, "storage.binary", "unsigned", &s.unsigned_binary),
@@ -395,7 +398,12 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
     ];
     for (kind, most, section, key, old) in tables {
         let full = format!("{section}.{key}");
-        let Some(sizes) = measured.get(kind) else {
+        let usage = match &kind[..5] {
+            "COMP5" => "COMP-5",
+            "COMPX" => "COMP-X",
+            _ => "COMP",
+        };
+        let Some(sizes) = measured.get(kind).filter(|_| is_own(usage)) else {
             missing.push(full);
             continue;
         };
@@ -431,7 +439,7 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
         let at = end.checked_sub(size).filter(|a| a.is_power_of_two());
         at.ok_or_else(|| format!("{what} ends at {end} if it is SYNCHRONIZED, which cannot be with {size} bytes"))
     };
-    match (measured.get("SYNC-COMP-S"), measured.get("COMP-S")) {
+    match (measured.get("SYNC-COMP-S").filter(|_| is_own("COMP")), measured.get("COMP-S")) {
         (Some(ends), Some(sizes)) => {
             let mut by_size = BTreeMap::new();
             for (n, end) in ends {
@@ -456,9 +464,13 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
         }
         _ => missing.push("storage.sync.binary".into()),
     }
+    // PROBE10 has COMP-1 and COMP-2, which are not floating point everywhere: with cobc
+    // -std=rm COMP-1 is BINARY-SHORT, and with -std=gcos COMP-2 is BINARY-LONG as well.
+    let float = (is_own("COMP-1") && s.comp_1_is_binary != Some(true)).then_some(4);
+    let double = is_own("COMP-2").then_some(8);
     for (kind, key, size, old) in [
-        ("SYNC-FLOAT", "float", Some(4), &s.sync.float),
-        ("SYNC-DOUBLE", "double", Some(8), &s.sync.double),
+        ("SYNC-FLOAT", "float", float, &s.sync.float),
+        ("SYNC-DOUBLE", "double", double, &s.sync.double),
         ("SYNC-INDEX", "index", one("INDEX"), &s.sync.index),
         ("SYNC-ADDRESS", "address", one("ADDRESS"), &s.sync.address),
     ] {

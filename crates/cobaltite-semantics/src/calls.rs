@@ -36,6 +36,8 @@ pub struct Call<P = Rc<Tree>> {
     pub is_transaction: bool,
     /// The programs it can call, upper case. Empty if that is not known.
     pub to: Vec<String>,
+    /// Why the programs it can call are not known, if they are not.
+    pub unknown: Option<String>,
     /// As it is written.
     pub text: String,
     /// The name of the program.
@@ -247,6 +249,7 @@ impl Unit {
             by_cics: c.by_cics,
             is_transaction: c.is_transaction,
             to: c.to.clone(),
+            unknown: c.unknown.clone(),
             text: c.text.clone(),
             place: place(&c.place),
             arguments: c.arguments.as_ref().map(|a| a.iter().map(argument).collect()),
@@ -316,7 +319,7 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
             Some(u) => Some(arguments(model, &targets, &u, &p.settings.rules)),
         };
-        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, to, text: text_of(&name), place: name, arguments, step });
+        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, to, unknown: None, text: text_of(&name), place: name, arguments, step });
     }
     out
 }
@@ -362,7 +365,7 @@ fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree
     let name = unquoted(&text_of(&place));
     let to = if is_transaction { name.and_then(|n| all.transactions.get(&n).cloned()) } else { name };
     let to = to.into_iter().collect();
-    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, to, text: text_of(&place), place, arguments, step })
+    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, to, unknown: None, text: text_of(&place), place, arguments, step })
 }
 
 fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {

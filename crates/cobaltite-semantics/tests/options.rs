@@ -37,6 +37,33 @@ fn sizes() {
     assert_eq!(m.programs[0].settings.rules.known["storage.binary.signed"].file, "IBMCOMP");
 }
 
+/// Directives of Micro Focus from outside the source come first; a file which `USE` names in `$SET` is
+/// read in its place (GUID-BC811861, HHBUCHCOMP0A of Visual COBOL 8.0).
+#[test]
+fn directives_from_outside() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-semantic-outside-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("comp.dir"), "IBMCOMP\n").unwrap();
+    let a = program("A", "01 B PIC 9 COMP.", "DISPLAY B");
+    let with = |outside: &[&str], source: &str| {
+        let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
+        let directives = std::sync::Arc::new(Directives::gather(&folder, None, &lines).unwrap());
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(source);
+        analyze(&results.tree.unwrap(), Options { directives, ..Options::of(Dialect::MicroFocus) })
+    };
+    assert_eq!(size(&with(&["IBMCOMP"], &a).programs[0], "B"), 2);
+    assert_eq!(size(&with(&["USE\"comp\""], &a).programs[0], "B"), 2);
+    assert_eq!(size(&with(&[], &format!("      $SET USE\"comp\"\n{a}")).programs[0], "B"), 2);
+    assert_eq!(size(&with(&["IBMCOMP"], &format!("      $SET NOIBMCOMP\n{a}")).programs[0], "B"), 1);
+    let m = with(&["MS"], &a);
+    assert_eq!(told(&m.programs[0]), [(Certainty::Unsure, "not supported: the option MS")]);
+    let m = with(&[], &format!("      $SET USE\"nowhere\"\n{a}"));
+    let texts: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+    assert!(texts.iter().any(|t| t.contains("nowhere")), "{texts:?}");
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 /// It is not certain that this matters.
 #[test]
 fn what_is_not_supported() {
