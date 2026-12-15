@@ -342,3 +342,30 @@ fn values_and_returning() {
     refused("CALL 'SUB' USING BY VALUE H.", sub(), "CALL with H BY VALUE, which is not described as the parameter");
     refused("CALL 'SUB' USING OMITTED.", subprogram("SUB", "", "01 X PIC 9.", "X", "CONTINUE."), "CALL with OMITTED");
 }
+
+/// NOADV and VLR of IBM, as in `crates/cobaltite-interp/tests/options.rs`.
+#[test]
+fn options_of_files() {
+    let printer = with_files(
+        "NOADV",
+        "SELECT F ASSIGN TO '@/noadv.txt' FILE STATUS S.",
+        "FD F.\n01 R PIC X(5).",
+        "01 S PIC XX.",
+        "OPEN OUTPUT F. WRITE R FROM 'XABCD' AFTER ADVANCING 1 LINE. WRITE R FROM ' EF'. WRITE R FROM 'YGH' BEFORE PAGE. CLOSE F. DISPLAY S.",
+    );
+    let lengths = |name: &str| {
+        with_files(
+            name,
+            &format!("SELECT W ASSIGN TO '@/{name}.dat' FILE STATUS S.\nSELECT V ASSIGN TO '@/{name}.dat' FILE STATUS S."),
+            "FD W RECORD VARYING FROM 1 TO 80 DEPENDING ON L.\n01 WR PIC X(80).\nFD V RECORD VARYING IN SIZE FROM 10 TO 50 DEPENDING ON L RECORDING MODE V.\n01 R20 PIC X(20).\n01 R50 PIC X(50).",
+            "01 S PIC XX.\n01 L PIC 99.",
+            "OPEN OUTPUT W. MOVE ALL 'x' TO WR. MOVE 5 TO L. WRITE WR. MOVE 15 TO L. WRITE WR. MOVE 40 TO L. WRITE WR. MOVE 70 TO L. WRITE WR. CLOSE W.
+             OPEN INPUT V. PERFORM 4 TIMES READ V DISPLAY S ' ' L END-PERFORM. CLOSE V.",
+        )
+    };
+    check_groups("options of files", &[
+        vec![format!("       CBL NOADV\n{printer}")],
+        vec![format!("       CBL VLR(COMPAT)\n{}", lengths("VLRC"))],
+        vec![lengths("VLRS")],
+    ], &[]);
+}

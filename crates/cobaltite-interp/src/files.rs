@@ -66,6 +66,7 @@ fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'
         (access(a) == access(b), "its ACCESS MODE"),
         (keys(a) == keys(b) && are_same(number(a).as_ref(), number(b).as_ref()), "its keys"),
         (are_same(a.length.as_ref(), b.length.as_ref()), "the item with the length of its records"),
+        (a.has_control_byte == b.has_control_byte && a.fits == b.fits, "the options ADV and VLR"),
     ];
     checks.into_iter().find(|c| !c.0).map(|c| c.1)
 }
@@ -96,7 +97,7 @@ impl Opened {
                     _ => file,
                 })
             }
-            None => Opened::Sequential(SequentialFile::new(f.organization, largest, rules).with_shortest(f.smallest).optional(f.is_optional)),
+            None => Opened::Sequential(SequentialFile::new(f.organization, largest, rules).with_shortest(f.smallest).with_fits(f.fits).optional(f.is_optional)),
         }
     }
 
@@ -422,7 +423,14 @@ impl<'a> Machine<'a> {
         self.check_print(id, "writing without ADVANCING to", is_print || self.rules().writes_without_line)?;
         let page = self.page(id)?;
         let mut at_end_of_page = false;
+        let file = &self.programs[self.current.program].files[id];
+        // NOADV of IBM: that byte is for the printer.
+        let has_control_byte = file.has_control_byte && file.organization == Organization::Print;
         let status = match self.record_bytes(id, record, false)? {
+            Some(bytes) if has_control_byte => match self.file(id) {
+                Opened::Sequential(f) => f.write(bytes.get(1..).unwrap_or_default(), advance.map(|a| (a, before))),
+                _ => unreachable!("is for a printer"),
+            },
             Some(bytes) => match (self.file(id), page) {
                 (Opened::Sequential(f), Some(next)) => {
                     let written = f.write_on_page(&bytes, advance.map(|a| (a, before)), next);

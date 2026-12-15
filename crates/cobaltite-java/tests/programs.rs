@@ -510,7 +510,7 @@ fn options() {
         let errors = translated(&format!("       {option}\n{}", source("T", "01 N PIC S9(3) COMP-3 VALUE 5.", "DISPLAY N."))).map(|c| c.source).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(text)), "{errors:?}");
     };
-    refused("CBL NOZWB", "not supported: the option NOZWB");
+    refused("CBL SSRANGE(ZLEN)", "not supported: the option SSRANGE(ZLEN)");
     refused("CBL DISPSIGN(SEP)", "display-numbers = \"sign-in-front\"");
     refused("CBL ARITH(EXTEND)", "arithmetic = \"limited-31\"");
 }

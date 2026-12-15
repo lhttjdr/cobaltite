@@ -52,6 +52,11 @@ class CobolFile {
     private boolean hasOnlyText;
     /** What {@link #opensDirectories} says. */
     private boolean opensDirectories;
+    /** What {@link #withControlByte} says. */
+    private boolean hasControlByte;
+    /** What {@link #fits} says, or -1. */
+    private int fitsFrom = -1;
+    private int fitsTo;
 
     private InputStream input;
     private OutputStream output;
@@ -109,6 +114,19 @@ class CobolFile {
     /** The name of the file which is opened next, if an item has it: a path, or an environment variable with one. */
     CobolFile named(String name) {
         assigned = new String(name.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8).replaceAll("[ \0]+\\z", "");
+        return this;
+    }
+
+    /** NOADV of IBM: the first byte of each record is for the printer, and not written. */
+    CobolFile withControlByte() {
+        hasControlByte = true;
+        return this;
+    }
+
+    /** VLR of IBM: READ takes records of these lengths without the status "04". */
+    CobolFile fits(int from, int to) {
+        fitsFrom = from;
+        fitsTo = to;
         return this;
     }
 
@@ -421,7 +439,8 @@ class CobolFile {
             fail("reading a whole record of");
         }
         if (hasLengths()) {
-            status = bytes.length > size ? "04" : "00";
+            boolean isWrong = fitsFrom < 0 ? bytes.length > size : bytes.length < fitsFrom || bytes.length > fitsTo;
+            status = isWrong ? "04" : "00";
         }
         return inArea(new String(bytes, StandardCharsets.ISO_8859_1));
     }
@@ -708,6 +727,9 @@ class CobolFile {
         if (text == null || output == null) {
             done("writing", text == null ? "44" : "48");
             return;
+        }
+        if (kind == Kind.PRINT && hasControlByte && !text.isEmpty()) {
+            text = text.substring(1);
         }
         if (hasLengths() && text.length() + ownLength() > 0xFFFF) {
             done("writing", "44");

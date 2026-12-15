@@ -192,6 +192,13 @@ pub struct File {
     pub linage: Option<Linage>,
     /// REPORT: only reports are written to it, by [`Operation::Print`].
     pub has_reports: bool,
+    /// NOADV of IBM: if it is written with ADVANCING, the first byte of each record
+    /// is for the control character of the printer, and not printed.
+    pub has_control_byte: bool,
+    /// For a sequential file whose records have different lengths: those of records
+    /// which READ takes without telling that the length is wrong, by VLR of IBM.
+    /// `None`: those which fit the area.
+    pub fits: Option<(usize, usize)>,
     /// Those which can be for it. The first one for its mode is taken.
     pub declaratives: Vec<Declarative>,
 }
@@ -622,6 +629,9 @@ pub enum TextFunction {
     /// is.
     ShownArgument,
     ShownAbsolute,
+    /// For NOZWB of IBM: a signed zoned integer as DISPLAY shows it, with its sign
+    /// in a digit.
+    AsStored,
 }
 
 /// An intrinsic function which gives a number.

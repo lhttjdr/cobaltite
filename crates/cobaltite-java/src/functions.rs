@@ -48,6 +48,7 @@ impl Translator<'_> {
             (TextFunction::ShownNumber | TextFunction::ShownArgument | TextFunction::ShownAbsolute, _) => {
                 return self.no("DISPLAY of a function which gives a number");
             }
+            (TextFunction::AsStored, _) => return self.no("comparing a signed number with characters with NOZWB"),
             (_, [Given::One(argument)]) => argument,
             _ => unreachable!("all others have one argument"),
         };
@@ -77,7 +78,8 @@ impl Translator<'_> {
             | TextFunction::Minimum
             | TextFunction::ShownNumber
             | TextFunction::ShownArgument
-            | TextFunction::ShownAbsolute => unreachable!("is done already"),
+            | TextFunction::ShownAbsolute
+            | TextFunction::AsStored => unreachable!("is done already"),
             TextFunction::UpperCase => (of("upperCase", &text.code), of("upperCase", &text.full), text.varies),
             TextFunction::LowerCase => (of("lowerCase", &text.code), of("lowerCase", &text.full), text.varies),
             TextFunction::Reverse => {

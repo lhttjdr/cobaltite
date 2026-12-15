@@ -8,7 +8,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{Class, Figurative, Kind, Repr};
+use cobaltite_runtime::{Class, Figurative, Kind, Repr, SignPlace};
 use cobaltite_semantics::ProgramId;
 
 use crate::lower::Lowerer;
@@ -381,6 +381,28 @@ pub(crate) fn relation(relop: &Rc<Tree>) -> Result<Relation> {
     Ok(if relop.has_child("not") { r.inverse() } else { r })
 }
 
+/// NOZWB of IBM: a signed zoned integer is compared with characters as it is stored,
+/// with the sign in a digit, which is what DISPLAY shows of it. An item with P in its
+/// picture loses its sign also then ("ZWB" in the Programming Guide of 6.4).
+fn with_sign(operand: Operand, node: &Rc<Tree>) -> Result<Operand> {
+    let Operand::Item(p) = &operand else { return Ok(operand) };
+    let Kind::Number(n) = &*p.kind else { return Ok(operand) };
+    if !n.signed || n.scale != 0 {
+        return Ok(operand);
+    }
+    match n.repr {
+        Repr::Zoned(SignPlace::First | SignPlace::Last) => {
+            let arguments = vec![Given::One(operand)];
+            Ok(Operand::Function(Box::new(TextCall { function: TextFunction::AsStored, arguments, numbers: Vec::new(), part: None, is_national: false })))
+        }
+        Repr::Zoned(SignPlace::Leading | SignPlace::Trailing) => error(
+            node,
+            format!("not supported: comparing {} with characters with NOZWB, as its sign is a character of its own, and the manual does not tell what is compared then", p.name),
+        ),
+        _ => Ok(operand),
+    }
+}
+
 /// Numbers are compared by their value, anything else by its characters.
 fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc<Tree>) -> Result<Condition> {
     let rules = &lowerer.rules;
@@ -425,6 +447,9 @@ fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc
         Value::Expression(_) => error(node, "an arithmetic expression cannot be compared with characters"),
     };
     let (mut a, mut b) = (characters(a)?, characters(b)?);
+    if !lowerer.program.settings.removes_signs {
+        (a, b) = (with_sign(a, node)?, with_sign(b, node)?);
+    }
     if a.is_national() || b.is_national() || a.is_dbcs() || b.is_dbcs() {
         let is_group = |o: &Operand| matches!(o, Operand::Item(p) if lowerer.is_plain_group(p));
         if is_group(&a) || is_group(&b) {

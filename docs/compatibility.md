@@ -679,13 +679,13 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
 
 | | Change what programs do |
 | --- | --- |
-| IBM | `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `TRUNC` |
+| IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `TRUNC`, `VLR`, `ZWB` |
 | Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `IBMCOMP`, `INTDATE`, `NSYMBOL`, `ODOSLIDE`, `QUOTE`, `RECMODE`, `TRUNC`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
   `LIST`, `MAP` and `OPT`. They are in lists in [options.rs](../crates/cobaltite-rules/src/options.rs). So are those of which
-  only the default does what we do, as `ZWB` for IBM and `SIGN"ASCII"` for Micro Focus.
+  only the default does what we do, as `SIGN"ASCII"` for Micro Focus.
 - **All others are refused** by `run` and `java`, with their place, whether they are not supported or not known. `check` has an
   uncertain message for them.
 - For IBM, options are for the next program in the file, and the one after it starts anew. For Micro Focus and
@@ -707,6 +707,22 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
 - With `QUALIFY(COMPAT)`, the default of IBM, a name must be unique by the rules of the standard of 1985. With
   `QUALIFY(EXTEND)`, and for the others, a name with the names of all the groups which it is in is the one meant, even
   if another one has these names among more.
+- With `NOZWB` a signed integer with `USAGE DISPLAY` is compared with characters as `DISPLAY` shows it, with its sign
+  in a digit, so that it can be compared with `SPACES`. With `ZWB`, the default of IBM, it is compared without its sign. An
+  item with `P` in its picture loses its sign either way, and one whose sign is a character of its own is refused with
+  `NOZWB`, as the manual does not tell what is compared then. `cobaltite java` refuses such a comparison with `NOZWB`.
+- With `NOADV` the first byte of each record of a file which is written with `ADVANCING` is for the control character of
+  the printer, and not written. A file with `LINAGE` or `REPORT` is refused then, as the manual does not tell whether its
+  records have that byte.
+- `VLR` is for the records of a sequential file which have different lengths. With `VLR(STANDARD)`, the default, `READ`
+  sets the `FILE STATUS` to 04 for a record which is shorter or longer than the records of the program. With `VLR(COMPAT)`
+  it does so if the record does not fit `RECORD VARYING FROM … TO …`, or the records of the program where the clause does
+  not tell. That is the table in "VLR" in the Programming Guide of 6.4. For indexed and relative files a record longer
+  than the area gives 04, with either option.
+- Refused are `SSRANGE(ZLEN)`, as the Language Reference wants the length of a reference modification to be at least 1,
+  and does not tell what a statement does with one of length 0; `NUMCHECK` with `BIN` and `ABD`, as only sending items
+  are checked, which are not told apart from others here; and floating point with `ARITH(EXTEND)`, which is computed in
+  hexadecimal floating point of 128 bits, of which the manuals do not tell how it rounds.
 
 Found out with cobc 3.2: it takes any name after `$SET` and `>>SET`, and those which it does not know, such as
 `TRUNC`, `APOST` and `IBMCOMP`, have no effect. It ignores `CBL`, `PROCESS` and `>>PROPAGATE`, with a warning. We do the same.
