@@ -57,8 +57,6 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
 
 - `%47` is an octal literal with `-fhp-octal-literals`. The test suite expects that test to
   fail, as cobc takes every such literal for a number.
-- `$SET ASSIGN "EXTERNAL"` between two `SELECT` is only for the second; we take
-  `ASSIGN` only before a program.
 - `@OPTIONS` of Fujitsu, with `-std=default`.
 - A dozen programs have a `CONTROL DIVISION` of GCOS. Others which are not parsed have
   the `COBOLX` format, the graphical controls of ACUCOBOL, superfluous or missing

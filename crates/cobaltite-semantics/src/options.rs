@@ -24,7 +24,7 @@ impl OptionsSoFar {
     pub fn new(rules: &Arc<Rules>, source: &Rc<Tree>) -> OptionsSoFar {
         let mut base = Settings::new(rules.clone());
         let mut directives = Vec::new();
-        in_order(source, &mut false, &mut directives);
+        in_order(source, &mut false, &mut directives, &mut Vec::new());
         directives.iter().filter_map(|(d, _)| line(d)).for_each(|l| base.apply_to_file(&l));
         OptionsSoFar { current: base.clone(), base, has_own: false, has_programs: false, refused: Vec::new() }
     }
@@ -35,15 +35,25 @@ impl OptionsSoFar {
     }
 
     /// The settings for a program which contains others, or none. They are after those for
-    /// the one before it, if it does not have some itself.
-    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> Arc<Settings> {
-        let mut directives = Vec::new();
-        in_order(unit, &mut false, &mut directives);
-        let (before, inside): (Vec<_>, Vec<_>) = directives.into_iter().partition(|(_, is_inside)| !is_inside);
-        before.iter().for_each(|(d, _)| self.saw(d));
-        inside.iter().for_each(|(d, _)| self.take(d, Place::InProgram));
+    /// the one before it, if it does not have some itself. With the rules for the names in
+    /// ASSIGN clauses which directives in it change, see [`crate::Program::assigned`].
+    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Rules>)>) {
+        let (mut directives, mut names) = (Vec::new(), Vec::new());
+        in_order(unit, &mut false, &mut directives, &mut names);
+        let before = directives.iter().take_while(|(_, is_inside)| !is_inside).count();
+        directives[..before].iter().for_each(|(d, _)| self.saw(d));
+        let settings = Arc::new(self.current.clone());
+        let mut assigned = Vec::new();
+        let mut names = names.into_iter().peekable();
+        for (i, (d, _)) in directives.iter().enumerate().skip(before) {
+            while let Some((name, _)) = names.next_if(|(_, after)| *after <= i) {
+                assigned.extend((self.current != *settings).then(|| (name, self.current.rules.clone())));
+            }
+            self.take(d, Place::InProgram);
+        }
+        assigned.extend(names.filter(|_| self.current != *settings).map(|(name, _)| (name, self.current.rules.clone())));
         (self.has_own, self.has_programs) = (false, true);
-        Arc::new(self.current.clone())
+        (settings, assigned)
     }
 
     pub fn refused(&mut self) -> Vec<(Rc<Tree>, String)> {
@@ -59,13 +69,17 @@ impl OptionsSoFar {
     }
 }
 
-/// The directives in a program, and whether something of it is before them.
-fn in_order(node: &Rc<Tree>, is_inside: &mut bool, out: &mut Vec<(Rc<Tree>, bool)>) {
+/// The directives in a program, and whether something of it is before them. And the names in
+/// ASSIGN clauses, each with the number of directives before it.
+fn in_order(node: &Rc<Tree>, is_inside: &mut bool, out: &mut Vec<(Rc<Tree>, bool)>, names: &mut Vec<(Rc<Tree>, usize)>) {
     for c in node.children() {
         if c.is_node_named("directive") {
             out.push((c, *is_inside));
+        } else if c.is_node_named("name") && node.is_node_named("assignToClause") {
+            names.push((c.clone(), out.len()));
+            in_order(&c, is_inside, out, names);
         } else if c.is_node() {
-            in_order(&c, is_inside, out);
+            in_order(&c, is_inside, out, names);
         } else if c.is_token() && !c.is_water() && !c.text().trim().is_empty() {
             *is_inside = true;
         }

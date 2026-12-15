@@ -222,7 +222,7 @@ impl Resolver<'_> {
                 // It can also be a name of the operating system.
                 // If it is not known whether it can be an item, it can.
                 "name" if is("assignToClause") => {
-                    if self.rules.assign_to_items != Some(false) && !self.candidates(&name_of(&c), &[]).is_empty() {
+                    if self.model.programs[self.id].rules_of_assigned(&c).assign_to_items != Some(false) && !self.candidates(&name_of(&c), &[]).is_empty() {
                         self.data(&c, &[], None);
                     }
                     continue;

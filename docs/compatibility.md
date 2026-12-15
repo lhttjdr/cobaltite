@@ -778,7 +778,9 @@ What we do not support and it does is refused: other values of `ASSIGN`, `CALLFH
 does not compile anything. `ADDRSV`, `ADDSYN`, `MAKESYN` and `OVERRIDE` change the reserved words from where they
 stand, also in copybooks and for the programs which follow. `COMP1"BINARY"` makes `COMP-1` an item as
 `BINARY-SHORT SIGNED`, whose picture does not count; the last `COMP1` in a file counts for all of it, wherever it is
-(the rule `storage.comp-1`, `"float"` or `"binary-short"`).
+(the rule `storage.comp-1`, `"float"` or `"binary-short"`). `ASSIGN"EXTERNAL"` and `ASSIGN"DYNAMIC"` count for the
+names in the `ASSIGN` clauses after them, also in the same program, even between `ASSIGN` and the name, and for the
+programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item where it is not declared.
 
 ### Options of cobc
 
