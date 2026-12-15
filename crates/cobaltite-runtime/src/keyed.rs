@@ -1000,6 +1000,13 @@ mod tests {
         assert_eq!(f.write(b"ABCD", 4, None).0, *b"48");
         assert_eq!([f.rewrite(b"ABCD", 4, None), f.delete(b"ABCD", None)], [*b"43", *b"43"]);
         assert_eq!(f.close(), OK);
+        // As cobc 3.2 does with random access.
+        let mut f = relative(Access::Random, gnucobol);
+        assert_eq!(f.open(&path, OpenMode::Both), WAS_MISSING);
+        assert_eq!(f.read_key(&mut area, 0, Some(1)).0, AT_END);
+        assert_eq!(f.write(b"ABCD", 4, Some(1)).0, *b"24");
+        assert_eq!([f.rewrite(b"ABCD", 4, Some(1)), f.delete(b"ABCD", Some(1))], [*b"23", *b"23"]);
+        assert_eq!(f.close(), OK);
         assert!(!path.parent().unwrap().exists());
         assert_eq!(relative(Access::Sequential, gnucobol).open(&path, OpenMode::Extend), *b"30");
     }
