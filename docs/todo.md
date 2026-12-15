@@ -130,12 +130,28 @@ refused with an error. Still missing, with what is probably needed most first:
   `--dialect ISO:1985` hardly anything was tried.
 - All files which are translated together need the same dialect, rules and encoding in the project.
 
+- For IBM `FUNCTION FRACTION-PART(N / 3)` with `N` = 17 gives 0 in the interpreter and in Java:
+  the division keeps no decimal places, as its operands have none. That seems to follow the
+  intermediate results of the Programming Guide of 6.4 ("Fixed-point data and intermediate results"),
+  but was not checked against it. Found by `work-java4` in `crates/cobaltite-java/tests/programs.rs`.
+
 ## Before publishing
 
 - Find out whether the test data may be distributed: the licence of the COBOL 85
   test suite is not clear, and its reports say "NOT FOR DISTRIBUTION" and "COPYRIGHT
   1985". Two of its programs are in `crates/cobaltite-cobol/tests/data`. The same for the built-in copybooks.
 - Keep the attribution to Koopa and its licence.
+
+- The translations in `docs/zh` and `docs/ja` were made from commit 50744e7, which each names in its
+  first lines; the English is authoritative. Update them after the English changes: translate the
+  diff of each English file since that commit, keep code blocks, tables and the number of headings as
+  in the English, check every relative link and anchor (GitHub anchors keep CJK characters and drop
+  punctuation), and do not wrap lines inside Chinese or Japanese paragraphs (GitHub shows the line
+  break as a space). The Japanese files differ in style: some put a space between Latin letters and
+  kana (`Micro Focus の画面`), some not (`Micro Focusの画面`); one is to be chosen.
+- Builds and tests run only on EC2, so `Cargo.lock` changes there and not in the commits: from
+  7f26838 to b5d597c `cargo --locked` failed on GitHub. Copy `Cargo.lock` back after a change of
+  dependencies, and run the full suite with `--locked`.
 
 ## The COBOL 85 test suite
 
@@ -174,6 +190,13 @@ second on VI-71 and the third on XII-4.
 `tests/nist/failures.tsv` has each of these tests with its reason. The driver compares it with the
 reports: a test which fails and is not there is an error, and so is one which is there and
 does not fail.
+
+For IBM, 15 programs are stopped because they use record bytes which the Language Reference of 6.4
+calls undefined ("READ statement notes"): RL207A, RL209A, IX105A, IX121A, IX217A, RL106A, SQ107A and
+SQ218A to SQ224A; RL208A then fails, as RL207A did not rewrite its records (`failures.tsv`). This
+follows the rule that what is not known is refused (`run.files.rest-of-area` = `undefined` in
+`IBM-run.toml`). The user was told; whether these programs should instead go on with what is in the
+buffer is the user's decision, not made yet.
 
 ## Finding out the rules of a compiler
 
