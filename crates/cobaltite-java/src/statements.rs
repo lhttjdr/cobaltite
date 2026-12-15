@@ -228,7 +228,7 @@ impl<'a> Translator<'a> {
             "performStatement" => return self.perform(s),
             "goToStatement" => return self.go_to(s),
             "exitStatement" => return self.exit(s),
-            "continueStatement" => {}
+            "continueStatement" | "useStatement" => {}
             "nextSentenceStatement" => {
                 self.method.skips_sentence = true;
                 self.method.line("break sentence;");

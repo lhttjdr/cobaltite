@@ -151,9 +151,23 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             let text = format!("not supported in Java: the communication module, which {} is for", c.name);
             errors.push(Error { position: c.position.clone(), text });
         }
-        // Before the translators find the units, which they do without these.
-        for d in program.named(&["procedureDivision"]).iter().filter_map(|d| d.child_named("declaratives")) {
-            errors.extend(syntax::error::<()>(&d, "not supported in Java: DECLARATIVES").err());
+        // Only those for errors of files are translated.
+        for d in program.named(&["declarativeSection"]) {
+            let using = d.child_named("sentence").and_then(|s| s.descendant(&["statement", "useStatement"]));
+            let what = match using.as_ref().and_then(|u| syntax::nodes(u).into_iter().next()) {
+                None => continue,
+                Some(c) if c.is_node_named("errorDeclarative") => continue,
+                Some(c) if c.is_node_named("debugDeclarative") => "USE FOR DEBUGGING",
+                Some(c) if c.is_node_named("beforeReportingDeclarative") => "USE BEFORE REPORTING",
+                Some(_) => "this USE",
+            };
+            errors.extend(syntax::error::<()>(&d, format!("not supported in Java: {what}")).err());
+        }
+        for f in &lowered.files {
+            if f.declaratives.iter().any(|d| d.outer > 0) {
+                let text = format!("not supported in Java: the GLOBAL declarative of a program around this one, for {}", f.name);
+                errors.extend(syntax::error::<()>(&program.node, text).err());
+            }
         }
         if lowered.blocks.iter().any(|b| matches!(b.end, ir::End::Debug { .. })) {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: USE FOR DEBUGGING").err());
@@ -299,6 +313,10 @@ struct Translator<'a> {
     units: Vec<procedures::Unit>,
     /// The first and last unit of each range which is performed.
     performed: BTreeSet<(usize, usize)>,
+    /// The fields of the sections of the DECLARATIVES, by their procedures.
+    declaratives: HashMap<usize, String>,
+    /// The first unit of the DECLARATIVES, or the number of units.
+    first_declarative: usize,
     /// Methods which call those of several units.
     ranges: Vec<(String, (usize, usize))>,
     /// The method `perform` is needed, which follows jumps.
@@ -373,6 +391,8 @@ impl<'a> Translator<'a> {
             outer_files: Vec::new(),
             units: Vec::new(),
             performed: BTreeSet::new(),
+            declaratives: HashMap::new(),
+            first_declarative: 0,
             ranges: Vec::new(),
             follows_jumps: false,
             // Who calls it looks at it.
