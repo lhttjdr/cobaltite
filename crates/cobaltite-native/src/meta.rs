@@ -35,6 +35,8 @@ pub struct ProgramMeta {
     pub rules: RunRules,
     /// DECIMAL-POINT IS COMMA.
     pub comma_is_point: bool,
+    /// PROGRAM COLLATING SEQUENCE.
+    pub collation: Option<cobaltite_runtime::Collation>,
 }
 
 /// A literal or figurative constant.

@@ -1,0 +1,38 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COLLATION.
+      * Comparisons in the order of PROGRAM COLLATING SEQUENCE, in this
+      * program and in the one it contains.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       OBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE IS BACKWARDS.
+       SPECIAL-NAMES.
+           ALPHABET BACKWARDS IS "Z" "Y" "X" "B" ALSO "C" "A".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A  PIC X VALUE "A".
+       01 B  PIC X VALUE "B".
+       01 C  PIC X VALUE "C".
+       01 Z  PIC X VALUE "Z".
+       01 HV PIC X.
+       PROCEDURE DIVISION.
+           IF Z < A DISPLAY "Z < A" ELSE DISPLAY "Z >= A" END-IF
+           IF B = C DISPLAY "B = C" ELSE DISPLAY "B NOT = C" END-IF
+           IF "ZZ" < "AA" DISPLAY "ZZ < AA" END-IF
+           IF A > "1" DISPLAY "A > 1" ELSE DISPLAY "A <= 1" END-IF
+           MOVE HIGH-VALUE TO HV
+           IF HV = HIGH-VALUE DISPLAY "HIGH-VALUE" END-IF
+           IF Z = LOW-VALUE DISPLAY "LOW-VALUE IS Z" END-IF
+           CALL "OTHER"
+           STOP RUN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. OTHER.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A  PIC X VALUE "A".
+       01 Z  PIC X VALUE "Z".
+       PROCEDURE DIVISION.
+           IF Z < A DISPLAY "OTHER Z < A" ELSE DISPLAY "OTHER Z >= A"
+           END-IF
+           GOBACK.
+       END PROGRAM OTHER.
+       END PROGRAM COLLATION.

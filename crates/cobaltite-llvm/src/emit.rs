@@ -45,7 +45,7 @@ declare void @cbl_missing_parameter(ptr, i32) noreturn
 declare i64 @cbl_target(ptr, i32, i64)
 declare i32 @cbl_order(ptr, i32, i32)
 declare i32 @cbl_order_floating(ptr, i32, i32, i1 zeroext)
-declare i32 @cbl_compare(ptr, i32, i32, ptr, i64, i32, i32, ptr, i64)
+declare i32 @cbl_compare(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64)
 declare zeroext i1 @cbl_class(ptr, i32, ptr, i64, i32)
 declare void @cbl_move_from(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_move_to(ptr, i32, ptr, i64)
@@ -78,6 +78,10 @@ declare void @cbl_inspect_tallied(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_inspect_put(ptr, i1 zeroext, i32, ptr, i64, i32)
 declare zeroext i1 @cbl_switch(ptr, i32)
 declare void @cbl_set_switch(ptr, i32, i1 zeroext)
+declare void @cbl_accept_clock(ptr, i32, i32, ptr, i64)
+declare zeroext i1 @cbl_characters(ptr, ptr, i64, i32)
+declare i64 @cbl_occurrences(ptr, i32, i64, i32)
+declare void @cbl_fill(ptr, i64, i64, ptr, i64)
 declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)
 declare void @llvm.memmove.p0.p0.i64(ptr, ptr, i64, i1)
 ";
@@ -248,7 +252,7 @@ impl<'a> Gen<'a> {
             self.refuse("a main program with parameters");
         }
         for (i, p) in programs.iter().enumerate() {
-            self.t.meta.programs.push(ProgramMeta { name: p.name.clone(), rules: p.rules, comma_is_point: p.comma_is_point });
+            self.t.meta.programs.push(ProgramMeta { name: p.name.clone(), rules: p.rules, comma_is_point: p.comma_is_point, collation: p.collation.as_deref().cloned() });
             self.check_program(i, p);
         }
         for (i, p) in programs.iter().enumerate() {
@@ -288,7 +292,7 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 14] = [
+        let checks: [(bool, &str); 13] = [
             (!matches!(p.unit, Unit::Program), "object-oriented COBOL"),
             (p.is_recursive, "RECURSIVE programs"),
             (!p.externals.is_empty(), "EXTERNAL data"),
@@ -298,7 +302,6 @@ impl<'a> Gen<'a> {
             (!p.cursors.is_empty(), "EXEC SQL"),
             (!p.local.is_empty(), "LOCAL-STORAGE"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
-            (p.collation.is_some(), "a PROGRAM COLLATING SEQUENCE"),
             (p.sort_return.is_some(), "SORT-RETURN"),
             (p.blocks.iter().any(|b| b.segment.is_some()), "independent segments which are renewed"),
             (self.renewed[i] && !p.files.is_empty(), "files in INITIAL programs"),
@@ -392,11 +395,30 @@ impl<'a> Gen<'a> {
 
     // -- places and values -----------------------------------------------------
 
-    fn place(&mut self, p: &Place) -> Address {
-        if p.cut.is_some() || p.slides.is_some() {
-            self.refuse("OCCURS DEPENDING ON");
-            return Address::none();
+    fn op(&mut self, op: &str, a: &str, b: &str) -> String {
+        let v = self.value();
+        self.line(format!("{v} = {op} i64 {a}, {b}"));
+        v
+    }
+
+    /// The bytes which are not there, as tables have fewer occurrences than they can have: as
+    /// the interpreter's `left_out`.
+    fn left_out(&mut self, cuts: &[cobaltite_ir::Cut], name: u32) -> String {
+        let mut all = "0".to_string();
+        for cut in cuts {
+            let h = self.evaluate(&cut.count);
+            let n = self.call("i64", "cbl_occurrences", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", cut.max));
+            let within = self.left_out(&cut.within, name);
+            let one = self.op("sub", &cut.stride.to_string(), &within);
+            let there = self.op("mul", &n, &one);
+            let less = self.op("sub", &(cut.max as usize * cut.stride).to_string(), &there);
+            all = self.op("add", &all, &less);
         }
+        all
+    }
+
+    /// Where a place is, found in the order of the interpreter's `within`.
+    fn place(&mut self, p: &Place) -> Address {
         let name = self.text(&p.name);
         let (base, known) = match p.area {
             Area::Own => (format!("@m{}", self.program), None),
@@ -411,16 +433,31 @@ impl<'a> Gen<'a> {
             }
         };
         let mut offset = p.address.to_string();
-        for s in &p.subscripts {
+        for (i, s) in p.subscripts.iter().enumerate() {
             let h = self.evaluate(&s.value);
             let n = self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max));
             let m = self.value();
             self.line(format!("{m} = mul i64 {n}, {}", s.stride));
-            let sum = self.value();
-            self.line(format!("{sum} = add i64 {offset}, {m}"));
-            offset = sum;
+            offset = self.op("add", &offset, &m);
+            if let Some(stride) = p.slides.as_ref().map(|s| &s.strides[i]).filter(|s| !s.is_empty()) {
+                let less = self.left_out(stride, name);
+                let m = self.op("mul", &n, &less);
+                offset = self.op("sub", &offset, &m);
+            }
         }
         let (mut len, mut fixed) = (p.size.to_string(), Some(p.size));
+        if let Some(cut) = &p.cut {
+            let less = self.left_out(std::slice::from_ref(cut), name);
+            len = self.op("sub", &len, &less);
+            fixed = None;
+        }
+        if let Some(slides) = &p.slides {
+            let before = self.left_out(&slides.before, name);
+            offset = self.op("sub", &offset, &before);
+            let less = self.left_out(&slides.size, name);
+            len = self.op("sub", &len, &less);
+            fixed = None;
+        }
         if let Some(part) = &p.part {
             let start = self.evaluate(&part.start);
             let length = match &part.length {
@@ -428,7 +465,7 @@ impl<'a> Gen<'a> {
                 None => "0".to_string(),
             };
             let slot = self.alloca("i64");
-            len = self.call("i64", "cbl_part", &format!("ptr %ctx, i32 {start}, i32 {length}, i64 {}, i64 {}, i32 {name}, ptr {slot}", p.size, part.width));
+            len = self.call("i64", "cbl_part", &format!("ptr %ctx, i32 {start}, i32 {length}, i64 {len}, i64 {}, i32 {name}, ptr {slot}", part.width));
             let from = self.value();
             self.line(format!("{from} = load i64, ptr {slot}"));
             let sum = self.value();
@@ -619,7 +656,8 @@ impl<'a> Gen<'a> {
             Condition::Texts(a, relation, b) => {
                 let (at, ai, ap, al, _) = self.source(a);
                 let (bt, bi, bp, bl, _) = self.source(b);
-                let order = self.call("i32", "cbl_compare", &format!("ptr %ctx, i32 {at}, i32 {ai}, ptr {ap}, i64 {al}, i32 {bt}, i32 {bi}, ptr {bp}, i64 {bl}"));
+                let program = self.program;
+                let order = self.call("i32", "cbl_compare", &format!("ptr %ctx, i32 {program}, i32 {at}, i32 {ai}, ptr {ap}, i64 {al}, i32 {bt}, i32 {bi}, ptr {bp}, i64 {bl}"));
                 self.relation(&order, *relation)
             }
             Condition::Class(p, class) => {
@@ -644,9 +682,10 @@ impl<'a> Gen<'a> {
                 self.refuse("pointers and object references");
                 "false".into()
             }
-            Condition::Characters(..) => {
-                self.refuse("a class of the program");
-                "false".into()
+            Condition::Characters(p, all) => {
+                let a = self.place(p);
+                let class = self.t.constant(Constant::Text(all.to_vec()));
+                self.call("i1", "cbl_characters", &format!("ptr %ctx, ptr {}, i64 {}, i32 {class}", a.ptr, a.len))
             }
             Condition::Switch(number, on) => {
                 let is_on = self.call("i1", "cbl_switch", &format!("ptr %ctx, i32 {number}"));
@@ -808,8 +847,15 @@ impl<'a> Gen<'a> {
                 let record = match from {
                     Input::Line => 0,
                     Input::Records => Input::RECORD,
+                    Input::EscapeKey => {
+                        self.refuse("ACCEPT FROM ESCAPE KEY");
+                        return;
+                    }
                     _ => {
-                        self.refuse("ACCEPT of the date, the day or the time");
+                        let what = from.clock().expect("is the date or the time") as u32;
+                        let a = self.place(to);
+                        let kind = self.t.kind(&to.kind);
+                        self.line(format!("call void @cbl_accept_clock(ptr %ctx, i32 {what}, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
                         return;
                     }
                 };
@@ -821,7 +867,10 @@ impl<'a> Gen<'a> {
             Operation::Fill { to, pieces } => {
                 let a = self.place(to);
                 let Some(size) = a.fixed else {
-                    self.refuse("INITIALIZE of reference modification");
+                    for (offset, bytes) in pieces {
+                        let from = self.bytes_global(bytes);
+                        self.line(format!("call void @cbl_fill(ptr {}, i64 {}, i64 {offset}, ptr {from}, i64 {})", a.ptr, a.len, bytes.len()));
+                    }
                     return;
                 };
                 for (offset, bytes) in pieces {

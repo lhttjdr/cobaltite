@@ -773,6 +773,20 @@ pub enum Input {
 impl Input {
     /// As they were on cards.
     pub const RECORD: usize = 80;
+
+    /// The date or the time which it is, if it is one.
+    pub fn clock(self) -> Option<cobaltite_runtime::functions::Clock> {
+        use cobaltite_runtime::functions::Clock;
+        Some(match self {
+            Input::Date => Clock::Date,
+            Input::LongDate => Clock::LongDate,
+            Input::Day => Clock::Day,
+            Input::LongDay => Clock::LongDay,
+            Input::DayOfWeek => Clock::DayOfWeek,
+            Input::Time => Clock::Time,
+            Input::Line | Input::Records | Input::EscapeKey => return None,
+        })
+    }
 }
 
 /// What addresses count from.

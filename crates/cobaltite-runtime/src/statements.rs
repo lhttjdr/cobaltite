@@ -234,3 +234,26 @@ pub fn put_integer(kind: &Kind, bytes: &mut [u8], value: i128, name: &str) -> Re
         _ => Err(format!("{name} is too small for {value}")),
     }
 }
+
+/// A class condition for a CLASS of the program: whether all bytes are of it.
+pub fn in_class(bytes: &[u8], class: &[u8]) -> bool {
+    bytes.iter().all(|b| class.contains(b))
+}
+
+/// How many occurrences a table has which OCCURS DEPENDING ON: `n` is the value of the count.
+pub fn occurrences(n: Option<i128>, max: u64, name: &str) -> Result<usize, String> {
+    let n = n.unwrap_or(-1);
+    if !(0..=max as i128).contains(&n) {
+        return Err(format!("the number of occurrences in {name} is {n}, and has to be from 0 to {max}"));
+    }
+    Ok(n as usize)
+}
+
+/// Puts the bytes which INITIALIZE gives at `offset` of an item. There is less of an item which
+/// has a table with fewer occurrences.
+pub fn fill(target: &mut [u8], offset: usize, bytes: &[u8]) {
+    let end = target.len().min(offset + bytes.len());
+    if offset < end {
+        target[offset..end].copy_from_slice(&bytes[..end - offset]);
+    }
+}

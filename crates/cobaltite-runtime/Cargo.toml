@@ -9,3 +9,4 @@ description = "What COBOL programs need when they run: decimal arithmetic, conve
 serde = { version = "1", features = ["derive", "rc"] }
 num-bigint = "0.4"
 num-traits = "0.2"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }

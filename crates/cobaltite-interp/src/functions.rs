@@ -508,14 +508,8 @@ impl Machine<'_> {
         }
         let now = self.time()?;
         let (number, digits) = match from {
-            Input::Line | Input::Records => unreachable!("is done already"),
-            Input::Date => (now.date() % 1_000_000, 6),
-            Input::LongDate => (now.date(), 8),
-            Input::Day => (now.day() % 100_000, 5),
-            Input::LongDay => (now.day(), 7),
-            Input::DayOfWeek => (now.day_of_week(), 1),
-            Input::Time => (now.time(), 8),
             Input::EscapeKey => (self.escape_key(), 4),
+            _ => from.clock().expect("is the date or the time").of(&now),
         };
         move_to(&to.kind, &mut self.memory[range], Source::Literal(Decimal::new(number, 0), digits))?;
         Ok(())
