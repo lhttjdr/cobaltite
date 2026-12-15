@@ -728,8 +728,11 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
 
 Found out with cobc 3.2: it takes any name after `$SET` and `>>SET`, and those which it does not know, such as
 `TRUNC`, `APOST` and `IBMCOMP`, have no effect. It ignores `CBL`, `PROCESS` and `>>PROPAGATE`, with a warning. We do the same.
-What we do not support and it does is refused: other values of `ASSIGN`, `COMP1`, `CALLFH`, and what changes the
-reserved words, such as `REMOVE`.
+What we do not support and it does is refused: other values of `ASSIGN`, `CALLFH`, and `REMOVE`, with which cobc 3.2
+does not compile anything. `ADDRSV`, `ADDSYN`, `MAKESYN` and `OVERRIDE` change the reserved words from where they
+stand, also in copybooks and for the programs which follow. `COMP1"BINARY"` makes `COMP-1` an item as
+`BINARY-SHORT SIGNED`, whose picture does not count; the last `COMP1` in a file counts for all of it, wherever it is
+(the rule `storage.comp-1`, `"float"` or `"binary-short"`).
 
 ### Options of cobc
 
@@ -740,6 +743,10 @@ Some options of cobc are rules, which `--rules` and the `rules` of a project giv
 | `-std=ibm`, `-std=mf` | `GC,GC+IBM`, `GC,GC+MF` |
 | A `long` of C of 8 bytes, as on Linux, or of 4, as on Windows | `GC,GC-LP64`, `GC,GC-LLP64` |
 | `-fintrinsics=PI,E`, `-fintrinsics=ALL` | `intrinsics = ["PI", "E"]` or `["ALL"]` under `[names]`, in a rule file |
+| `-freserved=EXAMINE`, `-fnot-reserved=FILE`, `-freserved=FOO=DISPLAY` | `EXAMINE = "reserved"`, `FILE = "not-reserved"`, `FOO = { alias = "DISPLAY" }` under `[names.words]` |
+
+An alias must stand for a word which the dialect reserves. A reserved word whose syntax the dialect does not have
+can then not be a name, but is not understood either.
 
 With `intrinsics` the name of an intrinsic function is that function without `FUNCTION`, also where an item has
 the name. `check` knows it; `run` and `java` refuse such a function, as they do with `FUNCTION ALL INTRINSIC` in
@@ -749,9 +756,11 @@ Without an option, cobc 3.2 also does these, and so do we with `--dialect GC`:
 
 - A copybook which is not in the library which `COPY ... IN` or `OF` names is taken from elsewhere, as if
   there were no library, with a warning.
-- A name which is not defined only gets a warning in a statement which is directly in a branch never taken by a
-  condition on integers, literals of characters and constants, such as `IF K < 16` with `78 K VALUE 115`.
-  `check` has a remark for it, and `run` refuses it.
+- A name which is not defined only gets a warning after a condition on integers, literals of characters and
+  constants which is never true, such as `IF K < 16` with `78 K VALUE 115`: in the statements after it up to the
+  next condition or `ELSE`, also after the `END-IF`, until the end of the sentence. The model is in
+  `crates/cobaltite-semantics/src/never.rs`, with `EVALUATE`, `WHEN` and `PERFORM ... UNTIL`; the rule is
+  `names.warn-after-constant-conditions`. `check` has a remark for it, and `run` refuses it.
 
 ### LINE SEQUENTIAL files of Micro Focus
 

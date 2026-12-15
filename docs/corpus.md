@@ -86,6 +86,8 @@ the path, this lists what `check` reports in those which it does compile:
     cargo run -p cobaltite-semantics --example compare_cobc -- --names <folder>/*.at
 
 The programs get the options and copybooks which they have in the test suite. Of the
-options, our check takes `-std=ibm` as `--rules GC,GC+IBM`, `-std=mf` as `GC,GC+MF`, and
-`-fintrinsics` as the rule `names.intrinsics`. The `long` of C has the size of the computer
+options, our check takes `-std=ibm` as `--rules GC,GC+IBM`, `-std=mf` as `GC,GC+MF`,
+`-fintrinsics` as the rule `names.intrinsics`, and `-freserved` and `-fnot-reserved` as
+`[names.words]`. In 19 of the 1255 programs which cobc compiles something is reported
+(see [todo.md](todo.md#data-of-gnucobols-test-suite)). The `long` of C has the size of the computer
 which runs cobc: `GC-LP64`, or `GC-LLP64` on Windows.

@@ -51,11 +51,10 @@ The rules are in [typedef.md](typedef.md). Still open:
 
 ## Data of GnuCOBOL's test suite
 
-`cobaltite check --dialect GC` reports some things in 20 of the 1255 programs of the
+`cobaltite check --dialect GC` reports some things in 19 of the 1255 programs of the
 test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
 [corpus.md](corpus.md). What is left:
 
-- `COMP-1` is a verb with `-freserved=COMP-1=DISPLAY`: the reserved words cannot be changed.
 - `%47` is an octal literal with `-fhp-octal-literals`. The test suite expects that test to
   fail, as cobc takes every such literal for a number.
 - `$SET ASSIGN "EXTERNAL"` between two `SELECT` is only for the second; we take
@@ -64,14 +63,14 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
 - A dozen programs have a `CONTROL DIVISION` of GCOS. Others which are not parsed have
   the `COBOLX` format, the graphical controls of ACUCOBOL, superfluous or missing
   periods, and the first test of `XML GENERATE` in `run_ml.at`, which was not looked into.
-- cobc only warns about a name which is not defined in the statement after a condition on
-  constants which is never true, also after the `IF` or `EVALUATE` it is in, until another
-  condition or an `ELSE`. We only do so for the statements in the branch which is never
-  taken, as in its own test.
+- `-freserved="XX*=BYTE-LENGTH"`: an alias with `*` only counts where its target is a
+  keyword. That is not modelled; `compare_cobc` leaves such an alias out, and its test
+  passes anyway.
 
-`COMP1"BINARY"` makes `COMP-1` an item of two bytes as `BINARY-SHORT SIGNED`, also with a
-picture which it then ignores (measured with cobc 3.2). It is still refused, as `COMP-1` is
-floating point everywhere else in the code.
+Reserved words of GnuCOBOL, still open: `-freserved-words=` (a whole list), `-fregister`;
+the keyword use of a word which `not-reserved` frees is not reported; `[names.words]` does
+not give another dialect GnuCOBOL's syntax for a word; two directives on one line, which
+cobc refuses, are taken; `REMOVE` is refused, as cobc 3.2 crashes with it.
 
 ## Calls
 
@@ -259,7 +258,7 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   reasons in [compatibility.md](compatibility.md#options-in-the-source). `VLR` is not applied to indexed and relative files.
 - Micro Focus: `DIALECT` with another value than `MF`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and others which are
   not in its lists in `options.rs`.
-- GnuCOBOL: `COMP1"BINARY"`, `CALLFH`, and what changes the reserved words.
+- GnuCOBOL: `CALLFH`, `REMOVE`.
 
 Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of
