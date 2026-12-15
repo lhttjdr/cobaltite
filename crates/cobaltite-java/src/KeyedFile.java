@@ -86,6 +86,8 @@ final class KeyedFile extends CobolFile {
     /** Where it was when it was opened. */
     private Path path;
     private boolean isChanged;
+    /** A directory opened for input as a relative file, as GnuCOBOL does it, which was not started yet: reading on fails. */
+    private boolean isInDirectory;
     /** By the first key, or by the number. */
     private TreeMap<String, String> records = kept.records;
     private List<TreeMap<Entry, String>> orders = kept.orders;
@@ -250,13 +252,16 @@ final class KeyedFile extends CobolFile {
 
     private String load(Mode newMode) {
         String content = "";
+        isInDirectory = false;
         try {
             path = path();
-            if (Files.isDirectory(path)) {
+            isInDirectory = isGnuCobol && isRelative && newMode == Mode.INPUT && Files.isDirectory(path);
+            if (isInDirectory) {
+                // GnuCOBOL opens it for input as a relative file without records, and fails to read on.
+            } else if (Files.isDirectory(path)) {
                 // GnuCOBOL cannot open it as an indexed file at all.
                 return isGnuCobol && !isRelative ? "30" : "37";
-            }
-            if (newMode == Mode.OUTPUT) {
+            } else if (newMode == Mode.OUTPUT) {
                 Files.write(path, new byte[0]);
             } else {
                 content = new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1);
@@ -277,7 +282,7 @@ final class KeyedFile extends CobolFile {
         if (!(isRelative ? takeNumbered(content) : takeRecords(content))) {
             return "39";
         }
-        KeyedFile other = sharer();
+        KeyedFile other = isInDirectory ? null : sharer();
         if (other != null) {
             if (newMode == Mode.OUTPUT) {
                 other.kept.records.clear();
@@ -619,7 +624,7 @@ final class KeyedFile extends CobolFile {
     @Override
     String read() {
         String record = null;
-        String result = isReadable() ? position == null ? "46" : "10" : "47";
+        String result = isReadable() ? isInDirectory ? "30" : position == null ? "46" : "10" : "47";
         lastRead = null;
         if (result.equals("10")) {
             TreeMap<Entry, String> order = orders.get(readBy);
@@ -698,6 +703,7 @@ final class KeyedFile extends CobolFile {
             return "47";
         }
         lastRead = null;
+        isInDirectory = false;
         readBy = wantedKey;
         isAfterPosition = false;
         TreeMap<Entry, String> order = orders.get(wantedKey);

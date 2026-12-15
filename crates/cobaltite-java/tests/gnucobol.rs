@@ -242,7 +242,7 @@ fn records() {
          END-PERFORM. CLOSE F G. STOP RUN.",
     );
     check_groups_by("gc-records", &[vec![copy.clone()]], &[("in.dat", b"abc01def02")], Dialect::GnuCobol);
-    assert!(java(copy).contains("CobolFile.fixed(\"F\", \"@/in.dat\", 5).onlyWhole();"));
+    assert!(java(copy).contains("CobolFile.fixed(\"F\", \"@/in.dat\", 5).onlyWhole().opensDirectories();"));
 }
 
 /// What is after a shorter record stays in the area, and goes to a relative

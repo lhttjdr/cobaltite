@@ -63,6 +63,20 @@ fn indexed() {
     check("idxf", &CUSTOMERS.replace("DUPLICATES.", "DUPLICATES STATUS FS."), CUSTOMER, DATA, &[&read, &read], &[("c0", file), ("c1", b"Z01")]);
 }
 
+/// A directory opened for input. GnuCOBOL opens it, but cannot read from it.
+#[test]
+fn directories() {
+    let relative = "SELECT C ASSIGN TO \x27@\x27 ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N FILE STATUS FS.";
+    let read = "OPEN INPUT C. DISPLAY FS. READ C NEXT. DISPLAY FS. READ C NEXT. DISPLAY FS. MOVE 1 TO N. READ C. DISPLAY FS.
+        START C KEY >= N. DISPLAY FS. READ C NEXT. DISPLAY FS. WRITE R FROM \x27xx1\x27. DISPLAY FS. CLOSE C. DISPLAY FS. OPEN I-O C. DISPLAY FS.";
+    check("reld", relative, "FD C.\n01 R PIC X(3).", DATA, &[read], &[]);
+    let lines = "OPEN INPUT C. DISPLAY FS. READ C. DISPLAY FS. READ C. DISPLAY FS. CLOSE C. DISPLAY FS. OPEN OUTPUT C. DISPLAY FS.";
+    for (what, organization) in [("seqd", "SEQUENTIAL"), ("lind", "LINE SEQUENTIAL")] {
+        let select = format!("SELECT C ASSIGN TO \x27@\x27 ORGANIZATION {organization} FILE STATUS FS.");
+        check(what, &select, "FD C.\n01 R PIC X(3).", DATA, &[lines], &[]);
+    }
+}
+
 #[test]
 fn relative() {
     let select = |access: &str, status: &str| format!("SELECT C ASSIGN TO '@/r#' ORGANIZATION RELATIVE ACCESS {access} RELATIVE KEY N{status}.");

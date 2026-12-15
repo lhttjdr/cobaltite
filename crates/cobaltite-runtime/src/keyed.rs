@@ -121,6 +121,12 @@ struct Open {
     last_written: Option<Vec<u8>>,
     /// An OPTIONAL file which is not there.
     is_missing: bool,
+    /// A relative file opened I-O whose directory is missing, as GnuCOBOL does it: nothing can be
+    /// written.
+    is_uncreated: bool,
+    /// A directory opened for input as a relative file, as GnuCOBOL does it: reading on fails
+    /// until START.
+    is_directory: bool,
     /// No record was looked for yet.
     is_new: bool,
     /// Where it is in [`SHARED`], for a relative file.
@@ -269,8 +275,11 @@ impl KeyedFile {
         }
         let was_missing = self.is_optional && mode != OpenMode::Output && matches!(path.try_exists(), Ok(false));
         let is_missing = was_missing && mode == OpenMode::Input;
+        let gnucobol_relative = self.rules.has_gnucobol_statuses && self.keys.is_empty();
+        let is_directory = gnucobol_relative && mode == OpenMode::Input && path.is_dir();
+        let mut is_uncreated = false;
         let content = match mode {
-            _ if is_missing => Ok(Vec::new()),
+            _ if is_missing || is_directory => Ok(Vec::new()),
             _ if path.is_dir() => return self.directory_status(),
             _ if was_missing => std::fs::write(path, []).map(|_| Vec::new()),
             OpenMode::Output => std::fs::write(path, []).map(|_| Vec::new()),
@@ -278,6 +287,10 @@ impl KeyedFile {
         };
         let content = match content {
             Ok(c) => c,
+            Err(e) if gnucobol_relative && was_missing && mode == OpenMode::Both && e.kind() == ErrorKind::NotFound => {
+                is_uncreated = true;
+                Vec::new()
+            }
             Err(e) => return crate::files::not_opened(&e, was_missing || mode == OpenMode::Output),
         };
         let mut open = Open {
@@ -293,7 +306,9 @@ impl KeyedFile {
             state: State::Opened { ended: false },
             last_read: None,
             last_written: None,
-            is_missing,
+            is_missing: is_missing || is_uncreated,
+            is_uncreated,
+            is_directory,
             is_new: true,
             shared: None,
             holds: true,
@@ -323,7 +338,7 @@ impl KeyedFile {
         if open.others.iter().any(|o| o.len() != open.records.len()) {
             return DOES_NOT_FIT;
         }
-        if self.keys.is_empty() && !is_missing {
+        if self.keys.is_empty() && !open.is_missing && !is_directory {
             open.join(mode);
         }
         if mode == OpenMode::Extend && !self.rules.has_gnucobol_statuses {
@@ -621,6 +636,9 @@ impl KeyedFile {
         if !allowed {
             return (*b"48", None);
         }
+        if open.is_uncreated {
+            return (*b"24", None);
+        }
         open.last_read = None;
         let (key, number) = if self.keys.is_empty() {
             let last = || match self.keeps_room() {
@@ -666,6 +684,9 @@ impl KeyedFile {
         open.last_read = None;
         open.is_new = false;
         let (index, state) = (open.index, open.state);
+        if open.is_directory {
+            return (FAILED, 0, None);
+        }
         let all = Some((Bound::Unbounded, Bound::Unbounded));
         let upwards = |from: Bound<Vec<u8>>| Some((from, Bound::Unbounded));
         let downwards = |from: Bound<Vec<u8>>| Some((Bound::Unbounded, from));
@@ -793,6 +814,7 @@ impl KeyedFile {
         };
         open.last_read = None;
         open.is_new = false;
+        open.is_directory = false;
         let value = match self.keys.get(index) {
             Some(k) => area[k.place.start..k.place.start + length].to_vec(),
             None => number_key(number.unwrap_or(0)),
@@ -936,8 +958,57 @@ mod tests {
             let indexed = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys.clone(), 4, gnucobol).open(&directory, mode);
             assert_eq!(indexed, *b"30", "{mode:?}");
         }
-        let relative = KeyedFile::new(Organization::Fixed, Access::Dynamic, Vec::new(), 4, gnucobol).open(&directory, OpenMode::Output);
-        assert_eq!(relative, *b"37");
+        let relative = |access, rules| KeyedFile::new(Organization::Fixed, access, Vec::new(), 4, rules);
+        for mode in [OpenMode::Output, OpenMode::Both, OpenMode::Extend] {
+            assert_eq!(relative(Access::Dynamic, gnucobol).open(&directory, mode), *b"37", "{mode:?}");
+        }
+        assert_eq!(relative(Access::Dynamic, FileRules::default()).open(&directory, OpenMode::Input), *b"37");
+        // GnuCOBOL opens it for input, but reading on from the start fails.
+        let mut area = *b"????";
+        let mut f = relative(Access::Dynamic, gnucobol);
+        assert_eq!(f.open(&directory, OpenMode::Input), OK);
+        assert_eq!([f.read_next(&mut area).0, f.read_next(&mut area).0], [*b"30", *b"30"]);
+        assert_eq!([f.read_key(&mut area, 0, Some(1)).0, f.read_next(&mut area).0], [*b"23", *b"30"]);
+        assert_eq!(f.start(&area, 0, 0, Start::GreaterOrEqual, Some(1)), *b"23");
+        assert_eq!(f.write(b"ABCD", 4, Some(1)).0, *b"48");
+        assert_eq!(f.close(), OK);
+        let mut f = relative(Access::Sequential, gnucobol);
+        assert_eq!(f.open(&directory, OpenMode::Input), OK);
+        assert_eq!(f.start(&area, 0, 0, Start::GreaterOrEqual, Some(1)), *b"23");
+        assert_eq!(f.read_next(&mut area).0, *b"46");
+        assert_eq!(f.close(), OK);
+    }
+
+    /// An OPTIONAL relative file opened I-O in a directory which is not there, as cobc 3.2 does it.
+    #[test]
+    fn uncreated() {
+        let path = path("uncreated").join("file");
+        let gnucobol = FileRules { has_gnucobol_statuses: true, ..FileRules::default() };
+        let relative = |access, rules| KeyedFile::new(Organization::Fixed, access, Vec::new(), 4, rules).optional(true);
+        assert_eq!(relative(Access::Dynamic, FileRules::default()).open(&path, OpenMode::Both), *b"30");
+        let mut area = *b"ABCD";
+        let mut f = relative(Access::Dynamic, gnucobol);
+        assert_eq!(f.open(&path, OpenMode::Both), WAS_MISSING);
+        assert_eq!([f.read_key(&mut area, 0, Some(1)).0, f.read_key(&mut area, 0, Some(1)).0], [AT_END, *b"23"]);
+        assert_eq!(f.start(&area, 0, 0, Start::GreaterOrEqual, Some(1)), *b"23");
+        assert_eq!(f.write(b"ABCD", 4, Some(1)).0, *b"24");
+        assert_eq!([f.rewrite(b"ABCD", 4, Some(1)), f.delete(b"ABCD", Some(1))], [*b"23", *b"23"]);
+        assert_eq!(f.close(), OK);
+        let mut f = relative(Access::Sequential, gnucobol);
+        assert_eq!(f.open(&path, OpenMode::Both), WAS_MISSING);
+        assert_eq!(f.read_next(&mut area).0, AT_END);
+        assert_eq!(f.write(b"ABCD", 4, None).0, *b"48");
+        assert_eq!([f.rewrite(b"ABCD", 4, None), f.delete(b"ABCD", None)], [*b"43", *b"43"]);
+        assert_eq!(f.close(), OK);
+        // As cobc 3.2 does with random access.
+        let mut f = relative(Access::Random, gnucobol);
+        assert_eq!(f.open(&path, OpenMode::Both), WAS_MISSING);
+        assert_eq!(f.read_key(&mut area, 0, Some(1)).0, AT_END);
+        assert_eq!(f.write(b"ABCD", 4, Some(1)).0, *b"24");
+        assert_eq!([f.rewrite(b"ABCD", 4, Some(1)), f.delete(b"ABCD", Some(1))], [*b"23", *b"23"]);
+        assert_eq!(f.close(), OK);
+        assert!(!path.parent().unwrap().exists());
+        assert_eq!(relative(Access::Sequential, gnucobol).open(&path, OpenMode::Extend), *b"30");
     }
 
     #[test]

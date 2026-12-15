@@ -50,6 +50,8 @@ class CobolFile {
     private boolean hasStatus;
     private boolean hasOnlyWhole;
     private boolean hasOnlyText;
+    /** What {@link #opensDirectories} says. */
+    private boolean opensDirectories;
 
     private InputStream input;
     private OutputStream output;
@@ -128,6 +130,12 @@ class CobolFile {
         return this;
     }
 
+    /** As GnuCOBOL does it, a directory can be opened for input, but not read. */
+    CobolFile opensDirectories() {
+        opensDirectories = true;
+        return this;
+    }
+
     /** The records have different lengths, but none is shorter than this. */
     CobolFile lengthsFrom(int smallest) {
         this.smallest = smallest;
@@ -147,7 +155,21 @@ class CobolFile {
     // -- open and close -----------------------------------------------------
 
     void openInput() {
-        open(false, path -> input = new BufferedInputStream(Files.newInputStream(path)));
+        open(false, true, path -> {
+            if (opensDirectories && Files.isDirectory(path)) {
+                input = new BufferedInputStream(kind == Kind.LINES || kind == Kind.PRINT ? InputStream.nullInputStream() : new Directory());
+            } else {
+                input = new BufferedInputStream(Files.newInputStream(path));
+            }
+        });
+    }
+
+    /** What is read from a directory: lines end at once, and records cannot be read. */
+    private static final class Directory extends InputStream {
+        @Override
+        public int read() throws IOException {
+            throw new IOException("it is a directory");
+        }
     }
 
     void openOutput() {
@@ -187,6 +209,10 @@ class CobolFile {
     }
 
     private void open(boolean isNew, Opener opener) {
+        open(isNew, false, opener);
+    }
+
+    private void open(boolean isNew, boolean isInput, Opener opener) {
         if (isOpen()) {
             done("opening", "41");
             return;
@@ -194,7 +220,7 @@ class CobolFile {
         String result;
         try {
             Path path = path();
-            if (Files.isDirectory(path)) {
+            if (Files.isDirectory(path) && !(opensDirectories && isInput)) {
                 throw new AccessDeniedException(path.toString());
             }
             opener.open(path);

@@ -413,6 +413,49 @@ fn two_descriptions_of_one_file() {
     }
 }
 
+/// A directory opened for input, and an OPTIONAL file opened I-O in a directory which is not
+/// there. What is shown is what cobc 3.2 shows.
+#[test]
+fn directories_and_missing_ones() {
+    let directory = std::env::temp_dir().display().to_string();
+    let missing = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-none", std::process::id())).join("x").display().to_string();
+    let program = |optional: &str, path: &str, organization: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+            SELECT {optional} F ASSIGN TO {path:?} ORGANIZATION {organization} STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(4).\n\
+            WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 N PIC 9(4) VALUE 1.\nPROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n"
+        )
+    };
+    let read = "OPEN INPUT F. DISPLAY \x27open \x27 S. READ F. DISPLAY \x27read \x27 S. READ F. DISPLAY \x27read \x27 S. CLOSE F. DISPLAY \x27close \x27 S.";
+    let read_missing = "OPEN I-O F. DISPLAY \x27open \x27 S. READ F. DISPLAY \x27read \x27 S. CLOSE F. DISPLAY \x27close \x27 S.";
+    let write = "OPEN I-O F. DISPLAY \x27open \x27 S. MOVE \x27ABCD\x27 TO R. WRITE R. DISPLAY \x27write \x27 S. REWRITE R. DISPLAY \x27rewrite \x27 S.
+        CLOSE F. DISPLAY \x27close \x27 S. OPEN I-O F. DISPLAY \x27again \x27 S.";
+    for organization in ["SEQUENTIAL", "LINE SEQUENTIAL", "RELATIVE"] {
+        let reads = if organization == "LINE SEQUENTIAL" { "10\nread 46" } else { "30\nread 30" };
+        assert_eq!(outcome(&program("", &directory, organization, read), Dialect::GnuCobol, b""), format!("open 00\nread {reads}\nclose 00\n"));
+        // I-O of a file which is LINE SEQUENTIAL is refused before.
+        if organization != "LINE SEQUENTIAL" {
+            assert_eq!(outcome(&program("OPTIONAL", &missing, organization, read_missing), Dialect::GnuCobol, b""), "open 05\nread 10\nclose 00\n");
+            let written = "open 05\nwrite 48\nrewrite 43\nclose 00\nagain 05\n";
+            assert_eq!(outcome(&program("OPTIONAL", &missing, organization, write), Dialect::GnuCobol, b""), written);
+        }
+    }
+    let dynamic = "RELATIVE ACCESS DYNAMIC RELATIVE KEY N";
+    let keyed = "OPEN INPUT F. DISPLAY \x27open \x27 S. READ F. DISPLAY \x27read \x27 S. START F KEY >= N. DISPLAY \x27start \x27 S.
+        READ F NEXT. DISPLAY \x27next \x27 S. CLOSE F. DISPLAY \x27close \x27 S.";
+    assert_eq!(outcome(&program("", &directory, dynamic, keyed), Dialect::GnuCobol, b""), "open 00\nread 23\nstart 23\nnext 46\nclose 00\n");
+    let next = "OPEN INPUT F. READ F NEXT. DISPLAY \x27next \x27 S. READ F NEXT. DISPLAY \x27next \x27 S. CLOSE F.
+        OPEN INPUT F. READ F. DISPLAY \x27read \x27 S. READ F NEXT. DISPLAY \x27next \x27 S. CLOSE F.";
+    assert_eq!(outcome(&program("", &directory, dynamic, next), Dialect::GnuCobol, b""), "next 30\nnext 30\nread 23\nnext 30\n");
+    let changes = "OPEN I-O F. DISPLAY \x27open \x27 S. READ F. DISPLAY \x27read \x27 S. READ F. DISPLAY \x27read \x27 S. START F KEY >= N. DISPLAY \x27start \x27 S.
+        MOVE \x27ABCD\x27 TO R. WRITE R. DISPLAY \x27write \x27 S. REWRITE R. DISPLAY \x27rewrite \x27 S. DELETE F. DISPLAY \x27delete \x27 S. CLOSE F. DISPLAY \x27close \x27 S.";
+    assert_eq!(
+        outcome(&program("OPTIONAL", &missing, dynamic, changes), Dialect::GnuCobol, b""),
+        "open 05\nread 10\nread 23\nstart 23\nwrite 24\nrewrite 23\ndelete 23\nclose 00\n"
+    );
+    assert!(!std::path::Path::new(&missing).parent().unwrap().exists());
+}
+
 /// After CLOSE the declarative for the mode is still for the file. For IBM
 /// there is none, so the program ends with an error.
 #[test]
