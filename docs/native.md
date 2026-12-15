@@ -57,6 +57,15 @@ writes LLVM IR as text. What the generated code does itself:
 - **Data.** Each program has its memory as a global array, `@m<n>`, with the initial values
   of the intermediate representation. An `INITIAL` program, and those in it, also have a
   constant copy, `@first<n>`, which they are made anew from after they came back.
+- **What each call has of its own.** `LOCAL-STORAGE`, the item after `RETURNING` in the
+  header, and the copies `BY CONTENT` and `BY VALUE` which a `RECURSIVE` program makes for the
+  programs it calls are `Program::local`: as at first in every call, and of each call of its
+  own. After `cbl_enter`, `cbl_activation` makes them as at first from `@first<n>`: in `@m<n>`
+  for a call of a program which is not active, and in storage of the runtime for a call of a
+  `RECURSIVE` one which comes before the program came back. The function of the program asks
+  the runtime where its call has them (`cbl_local`, `%local`), and places there go from that
+  instead of `@m<n>`; `cbl_came_back` gives that storage up. The interpreter does the same with
+  `Frame::local` and `area_at`.
 - **Flow of control.** Each program is an LLVM function, `@p<n>`, whose basic blocks are those
   of the intermediate representation, `b<id>`. `IF`, `EVALUATE`, `GO TO`, `GO TO … DEPENDING
   ON` and `ALTER` are branches and switches. `PERFORM` keeps its stack in the runtime
@@ -68,10 +77,16 @@ writes LLVM IR as text. What the generated code does itself:
   alphanumeric item asks the runtime (`cbl_find_program`), which has the names, the programs
   around each and `COMMON` in the metadata, and the code switches over the programs to the
   call of the one found. The arguments are an array of pointers and an array of lengths: how
-  many bytes the program may use from there. The RETURN-CODE of the program which was called
-  becomes that of the caller. Whether a program has come back, was called, and is to start
-  anew is kept in the runtime: `cbl_calls` ends the run for a program which is called before
-  it came back, and for one of IBM which is called both with a literal under `NODYNAM` and
+  many bytes the program may use from there. Whether the arguments go with the parameters, `BY
+  VALUE` or not, and whether the bytes of a copy `BY VALUE` are to be in the other order
+  (`cbl_reverse`), is found when compiling, with the interpreter's function
+  (`cobaltite_ir::passed`), and so is whether `RETURNING` goes with the program
+  (`cobaltite_ir::check_returning`); where they do not, the code ends the run with the
+  interpreter's message. With `RETURNING` what the program gives back is moved to its item, as
+  with `MOVE`; else the RETURN-CODE of the program which was called becomes that of the caller.
+  Whether a program has come back, was called, and is to start anew is kept in the runtime:
+  `cbl_calls` ends the run for a program which is called before it came back unless it is
+  `RECURSIVE`, and for one of IBM which is called both with a literal under `NODYNAM` and
   dynamically, as the interpreter does; `cbl_enter` tells whether the program is to start
   anew, as it is `INITIAL`, in one, or was cancelled, and then the code copies its data as
   they were at first and undoes what `ALTER` did. `CANCEL` (`cbl_cancel`) closes the files of
@@ -182,7 +197,9 @@ too).
 | `cbl_pause` | `STOP` with a literal, after the `DISPLAY` of it; it waits for a line only if there is an operator, as the interpreter does. |
 | `cbl_receive`, `cbl_message_count`, `cbl_send_advances`, `cbl_send_lines`, `cbl_send`, `cbl_purge`, `cbl_switch_paths` | The communication module, with `cobaltite_mcs::cd`, which the interpreter uses too. The program gives the area of the CD; its name and direction are in the metadata. The number of lines of `ADVANCING` is only evaluated when they count, as `cbl_send_advances` tells for an item at the end. |
 | `cbl_is_new`, `cbl_initial_cd` | The area of a CD with `INITIAL` when its program is made anew; in the program which the run starts with it tells what the run was started for. |
-| `cbl_find_program`, `cbl_no_program`, `cbl_calls`, `cbl_enter`, `cbl_leave`, `cbl_cancel` | `CALL` and `CANCEL`, with `cobaltite_runtime::programs`, which the interpreter uses too. |
+| `cbl_find_program`, `cbl_no_program`, `cbl_calls`, `cbl_enter`, `cbl_came_back`, `cbl_leave`, `cbl_cancel` | `CALL` and `CANCEL`, with `cobaltite_runtime::programs`, which the interpreter uses too. `cbl_came_back` is after what the program gives back was taken, `cbl_leave` after it was put where it goes. |
+| `cbl_activation`, `cbl_local` | What each call of a program has of its own: making it as at first for a call, and where the last call which has not come back has it. |
+| `cbl_reverse` | The bytes of a copy `BY VALUE` in the other order. |
 
 The statements on files take `Areas`, a structure of what the file needs of the program's memory:
 the name in `ASSIGN` when it is an item, the FILE STATUS, the record area, and four items as

@@ -115,10 +115,13 @@ pub struct Ctx {
     /// of RANDOM.
     started: Option<cobaltite_runtime::functions::Now>,
     random: std::cell::Cell<u64>,
-    /// For each program: it has not come back yet, it was called, the next CALL starts it anew,
-    /// and how a program of IBM was called.
-    active: Vec<bool>,
+    /// For each program: how many of its calls have not come back yet, it was called, the next
+    /// CALL starts it anew, and how a program of IBM was called.
+    active: Vec<u32>,
     called: Vec<bool>,
+    /// For each program, of each call which came before the program came back: the storage of
+    /// what each call has of its own, which the first call has in the program's memory.
+    activations: Vec<Vec<Box<[u8]>>>,
     renew: Vec<bool>,
     ways: Vec<cobaltite_runtime::programs::Ways>,
     /// Whether the switch for USE FOR DEBUGGING is on, and for each program how many of its
@@ -140,7 +143,7 @@ pub struct Ctx {
     /// has not come back what it was called with, for declaratives of it which programs in it
     /// perform.
     stacks: Vec<*mut Performs>,
-    called_with: Vec<Option<(*const u8, *const u8, u64)>>,
+    called_with: Vec<Vec<(*const u8, *const u8, u64)>>,
     /// The switches, which a description of the input can leave unknown; the description, and
     /// what CDs keep.
     switches: Vec<Option<bool>>,
@@ -201,8 +204,10 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         every: Vec::new(),
         started: None,
         random: std::cell::Cell::new(0),
-        active: vec![false; count],
+        // The first program runs until the end.
+        active: (0..count).map(|i| (i == 0) as u32).collect(),
         called: vec![false; count],
+        activations: (0..count).map(|_| Vec::new()).collect(),
         renew: vec![false; count],
         ways: vec![Default::default(); count],
         debugging: None,
@@ -214,7 +219,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         first_records: vec![None; records],
         first_files: vec![None; external_files],
         stacks: Vec::new(),
-        called_with: vec![None; count],
+        called_with: vec![Vec::new(); count],
         switches: Vec::new(),
         described,
         cds: Default::default(),
@@ -1444,7 +1449,7 @@ pub unsafe extern "C" fn cbl_declaring(p: *mut Performs, last: u32) {
 pub unsafe extern "C" fn cbl_frame_enter(ctx: *mut Ctx, program: u32, args: *const u8, lens: *const u8, count: u64, declarative: i32) {
     let ctx = &mut *ctx;
     if declarative < 0 {
-        ctx.called_with[program as usize] = Some((args, lens, count));
+        ctx.called_with[program as usize].push((args, lens, count));
     }
 }
 
@@ -1452,16 +1457,16 @@ pub unsafe extern "C" fn cbl_frame_enter(ctx: *mut Ctx, program: u32, args: *con
 pub unsafe extern "C" fn cbl_frame_leave(ctx: *mut Ctx, program: u32, declarative: i32) {
     let ctx = &mut *ctx;
     if declarative < 0 {
-        ctx.called_with[program as usize] = None;
+        ctx.called_with[program as usize].pop();
     }
 }
 
-/// What the program `program` was called with, for one of its declaratives: none if it has not
-/// come back.
+/// What the last call of the program `program` which has not come back was called with, for one
+/// of its declaratives; none if there is no such call.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_frame(ctx: *mut Ctx, program: u32, args: *mut *const u8, lens: *mut *const u8, count: *mut u64) {
     let ctx = &*ctx;
-    let (a, l, c) = ctx.called_with[program as usize].unwrap_or((std::ptr::null(), std::ptr::null(), 0));
+    let (a, l, c) = ctx.called_with[program as usize].last().copied().unwrap_or((std::ptr::null(), std::ptr::null(), 0));
     (*args, *lens, *count) = (a, l, c);
 }
 

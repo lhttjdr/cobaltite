@@ -96,11 +96,11 @@ fn what_is_not_supported_is_reported() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
     let source = work.join("refused.cbl");
-    fs::write(&source, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. REFUSED.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 X PIC X(5) VALUE \"ABCDE\".\n       01 N PIC 99.\n       PROCEDURE DIVISION.\n           CALL \"OTHER\" RETURNING N.\n           STOP RUN.\n").unwrap();
+    fs::write(&source, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. REFUSED.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 X PIC X(5) VALUE \"ABCDE\".\n       01 N PIC 99.\n       PROCEDURE DIVISION.\n           DISPLAY FUNCTION MODULE-CALLER-ID.\n           STOP RUN.\n").unwrap();
     let program = work.join("refused");
-    let o = cobaltite().arg("compile").args(options).arg(&source).arg("-o").arg(&program).output().unwrap();
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "GC"]).arg(&source).arg("-o").arg(&program).output().unwrap();
     assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
     let errors = String::from_utf8_lossy(&o.stderr);
-    assert!(errors.contains("refused.cbl:8:12: not supported when compiling: CALL with RETURNING"), "{errors}");
+    assert!(errors.contains("refused.cbl:8:12: not supported when compiling: MODULE-CALLER-ID"), "{errors}");
     assert!(!program.exists());
 }

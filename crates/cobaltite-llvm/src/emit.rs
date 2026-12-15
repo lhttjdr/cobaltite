@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{
     Advance, Area, BlockId, Closing, Condition, End, Expression, FileId, Found, Given, Input, NumberCall, Operand, Operation, Operator,
-    Passing, Place, Position, Program, Reading, Relation, Start, Store, TextCall, TextFunction, Unit,
+    Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unit,
 };
 use cobaltite_native::{CallMeta, CdMeta, Constant, FileMeta, ProgramMeta, NONE, VERSION};
 use cobaltite_runtime::files::OpenMode;
@@ -104,7 +104,11 @@ declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1)
 declare void @cbl_no_program(ptr, ptr, i64) noreturn
 declare void @cbl_calls(ptr, i32, i1)
 declare i1 @cbl_enter(ptr, i32)
+declare ptr @cbl_activation(ptr, i32, ptr, ptr)
+declare ptr @cbl_local(ptr, i32, ptr)
+declare void @cbl_came_back(ptr, i32)
 declare void @cbl_leave(ptr, i32)
+declare void @cbl_reverse(ptr, i64)
 declare void @cbl_cancel(ptr, i32)
 declare void @cbl_perform(ptr, i32, i32, i32)
 declare i32 @cbl_return(ptr, i32, i32)
@@ -367,6 +371,9 @@ impl<'a> Gen<'a> {
                 parent: p.parent.map(|p| p as u32),
                 is_common: p.is_common,
                 is_initial: p.is_initial,
+                is_recursive: p.is_recursive,
+                has_pointers: p.uses_pointers || !p.based.is_empty(),
+                local: p.local.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
             });
             self.check_program(i, p);
         }
@@ -500,17 +507,14 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 10] = [
+        let checks: [(bool, &str); 7] = [
             (p.communications.iter().any(|c| self.fixed(i, &c.area) != Some((i, c.area.address))), "a CD which is not at a fixed place"),
             (!matches!(p.unit, Unit::Program), "object-oriented COBOL"),
-            (p.is_recursive, "RECURSIVE programs"),
             (!p.based.is_empty() || p.uses_pointers, "pointers"),
             (p.cics.is_some(), "EXEC CICS"),
             (!p.cursors.is_empty(), "EXEC SQL"),
-            (!p.local.is_empty(), "LOCAL-STORAGE"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
             (self.renewed[i] && !p.files.is_empty(), "files in INITIAL programs"),
-            (!p.by_value.iter().all(Option::is_none) || p.returning.is_some(), "parameters BY VALUE and RETURNING"),
         ];
         for (is_there, what) in checks {
             if is_there {
@@ -519,11 +523,11 @@ impl<'a> Gen<'a> {
         }
         for f in &p.files {
             let checks = [
-                (f.status.as_ref().is_some_and(|s| !is_fixed(s) && !(matches!(s.area, Area::Parameter(_)) && is_plain(s))), "a FILE STATUS which is not at a fixed place"),
-                (!is_fixed(&f.record), "a record area which is not at a fixed place"),
-                (f.keyed.as_ref().and_then(|k| k.number.as_ref()).is_some_and(|n| !is_fixed(n)), "a RELATIVE KEY which is not at a fixed place"),
-                (f.length.as_ref().is_some_and(|n| !is_fixed(n)) || f.length_read.as_ref().is_some_and(|n| !is_fixed(n)), "a length of records in an item which is not at a fixed place"),
-                (f.linage.as_ref().is_some_and(|l| !is_fixed(&l.counter)), "a LINAGE-COUNTER which is not at a fixed place"),
+                (f.status.as_ref().is_some_and(|s| !is_fixed(p, s) && !(matches!(s.area, Area::Parameter(_)) && is_plain(s))), "a FILE STATUS which is not at a fixed place"),
+                (!is_fixed(p, &f.record), "a record area which is not at a fixed place"),
+                (f.keyed.as_ref().and_then(|k| k.number.as_ref()).is_some_and(|n| !is_fixed(p, n)), "a RELATIVE KEY which is not at a fixed place"),
+                (f.length.as_ref().is_some_and(|n| !is_fixed(p, n)) || f.length_read.as_ref().is_some_and(|n| !is_fixed(p, n)), "a length of records in an item which is not at a fixed place"),
+                (f.linage.as_ref().is_some_and(|l| !is_fixed(p, &l.counter)), "a LINAGE-COUNTER which is not at a fixed place"),
             ];
             for (is_there, what) in checks {
                 if is_there {
@@ -535,13 +539,18 @@ impl<'a> Gen<'a> {
 
     // -- a program ----------------------------------------------------------------
 
+    /// Whether program `i` has a copy of its memory as it is at first, `@first`.
+    fn has_first(&self, i: usize) -> bool {
+        self.renewed[i] || self.cancels || !self.programs[i].local.is_empty()
+    }
+
     fn program_function(&mut self, i: usize) {
         let programs = self.programs;
         let p = &programs[i];
         self.program = i;
         let memory = if p.memory.is_empty() { "[1 x i8] zeroinitializer".to_string() } else { format!("[{} x i8] {}", p.memory.len(), llvm_bytes(&p.memory)) };
         let _ = writeln!(self.globals, "@m{i} = internal global {memory}, align 16");
-        if self.renewed[i] || self.cancels {
+        if self.has_first(i) {
             let _ = writeln!(self.globals, "@first{i} = private unnamed_addr constant {memory}, align 16");
         }
         // Where ALTER can make a GO TO go.
@@ -626,9 +635,11 @@ impl<'a> Gen<'a> {
                 let _ = write!(entry, "declarative{k}:\n  call void @cbl_declaring(ptr %perf, i32 {last})\n  br label %b{first}\n");
             }
         }
+        // Where this call has what each call has of its own.
+        let local = if p.local.is_empty() { String::new() } else { format!("  %local = call ptr @cbl_local(ptr %ctx, i32 {i}, ptr @m{i})\n") };
         let _ = writeln!(
             self.functions,
-            "define internal void @p{i}(ptr %ctx, ptr %args, ptr %lens, i64 %count, i1 %main, i32 %declarative) {{\nentry:\n{}  %perf = call ptr @cbl_performs(ptr %ctx, i32 {i})\n  %back = alloca i32, align 4\n{entry}{}}}\n",
+            "define internal void @p{i}(ptr %ctx, ptr %args, ptr %lens, i64 %count, i1 %main, i32 %declarative) {{\nentry:\n{}{local}  %perf = call ptr @cbl_performs(ptr %ctx, i32 {i})\n  %back = alloca i32, align 4\n{entry}{}}}\n",
             self.allocas, self.body
         );
     }
@@ -661,7 +672,14 @@ impl<'a> Gen<'a> {
     fn place(&mut self, p: &Place) -> Address {
         let name = self.text(&p.name);
         let (base, known) = match p.area {
+            // What each call has of its own is where the call has it, as the interpreter's
+            // `area_at` finds it.
+            Area::Own if self.programs[self.program].is_local(p.address) => ("%local".to_string(), None),
             Area::Own => (format!("@m{}", self.program), None),
+            Area::Outer(up) if self.programs[self.outer(up)].is_local(p.address) => {
+                let of = self.outer(up);
+                (self.call("ptr", "cbl_local", &format!("ptr %ctx, i32 {of}, ptr @m{of}")), None)
+            }
             Area::Outer(up) => (format!("@m{}", self.outer(up)), None),
             Area::External(n) => (format!("@x{}", self.externals[self.program][n]), None),
             Area::Parameter(n) => {
@@ -1884,7 +1902,7 @@ impl<'a> Gen<'a> {
                     self.line("br label %returned");
                 }
             }
-            End::Call { program: called, arguments, returning, then, otherwise } => self.call_program(called, arguments, returning.is_some(), *then, *otherwise),
+            End::Call { program: called, arguments, returning, then, otherwise } => self.call_program(called, arguments, returning.as_ref(), *then, *otherwise),
             End::Leave { or } => {
                 if let Some(or) = or {
                     let leave = self.label();
@@ -1985,7 +2003,8 @@ impl<'a> Gen<'a> {
         }
     }
 
-    /// The program whose memory has a place, and where it is there, if that is always the same.
+    /// The program whose memory has a place, and where it is there, if that is always the same:
+    /// not what each call has of its own.
     fn fixed(&self, program: usize, p: &Place) -> Option<(usize, usize)> {
         if !p.subscripts.is_empty() || p.part.is_some() || p.cut.is_some() || p.slides.is_some() {
             return None;
@@ -1995,7 +2014,7 @@ impl<'a> Gen<'a> {
             Area::Outer(up) => (0..up).fold(program, |i, _| self.programs[i].parent.expect("there are as many")),
             _ => return None,
         };
-        Some((of, p.address))
+        (!self.programs[of].is_local(p.address)).then_some((of, p.address))
     }
 
     /// The label to go to the block `to` from the one whose end is emitted: one which first
@@ -2017,12 +2036,9 @@ impl<'a> Gen<'a> {
         self.line("unreachable");
     }
 
-    fn call_program(&mut self, called: &Operand, arguments: &[cobaltite_ir::Argument], has_returning: bool, then: BlockId, otherwise: Option<BlockId>) {
+    fn call_program(&mut self, called: &Operand, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId, otherwise: Option<BlockId>) {
         let programs = self.programs;
         let program = self.program;
-        if has_returning {
-            return self.unsupported("CALL with RETURNING");
-        }
         if programs.iter().any(|p| p.calls_statically != programs[0].calls_statically) {
             self.refuse("programs which are compiled with different rules for CALL");
         }
@@ -2031,7 +2047,7 @@ impl<'a> Gen<'a> {
                 let name = String::from_utf8_lossy(bytes).trim_matches([' ', '\0']).to_string();
                 let is_dynamic = !programs[program].calls_statically;
                 match cobaltite_ir::programs::find_program(programs, program, &name, is_dynamic) {
-                    Ok(Some(id)) => self.call_found(id, is_dynamic, arguments, then),
+                    Ok(Some(id)) => self.call_found(id, is_dynamic, arguments, returning, then),
                     Ok(None) => match otherwise {
                         Some(o) => {
                             let o = self.to(o);
@@ -2053,7 +2069,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("switch i32 {id}, label %{none} [{all} ]"));
                 for (i, label) in cases {
                     self.start(&label);
-                    self.call_found(i, true, arguments, then);
+                    self.call_found(i, true, arguments, returning, then);
                 }
                 self.start(&none);
                 match otherwise {
@@ -2098,22 +2114,32 @@ impl<'a> Gen<'a> {
     }
 
     /// The CALL of program `id`, which was found by its name, and on to `then`.
-    fn call_found(&mut self, id: usize, is_dynamic: bool, arguments: &[cobaltite_ir::Argument], then: BlockId) {
+    fn call_found(&mut self, id: usize, is_dynamic: bool, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
         let programs = self.programs;
         let program = self.program;
         let callee = &programs[id];
+        let passes_integers = self.rules().passes_integers;
         self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic})"));
+        if let Err(text) = cobaltite_ir::check_returning(passes_integers, callee, returning) {
+            return self.fail(&text);
+        }
         let count = arguments.len();
         let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
         for (i, a) in arguments.iter().enumerate() {
-            let (ptr, len) = match &a.passing {
-                Passing::Reference => self.argument(a),
+            let (ptr, mut len) = match &a.passing {
                 Passing::Omitted => ("null".to_string(), "0".to_string()),
-                _ => {
-                    self.refuse("arguments BY VALUE");
-                    ("null".to_string(), "0".to_string())
-                }
+                _ => self.argument(a),
             };
+            match cobaltite_ir::passed(passes_integers, callee, i, a, !matches!(a.passing, Passing::Omitted)) {
+                Ok(cobaltite_ir::Passed::AsIs) => {}
+                Ok(cobaltite_ir::Passed::Value { size, reverses }) => {
+                    if reverses {
+                        self.line(format!("call void @cbl_reverse(ptr {ptr}, i64 {size})"));
+                    }
+                    len = size.to_string();
+                }
+                Err(text) => return self.fail(&text),
+            }
             let (ps, ls) = (self.value(), self.value());
             self.line(format!("{ps} = getelementptr [{} x ptr], ptr {ptrs}, i64 0, i64 {i}", count.max(1)));
             self.line(format!("store ptr {ptr}, ptr {ps}"));
@@ -2136,6 +2162,10 @@ impl<'a> Gen<'a> {
             self.line(format!("br label %{on}"));
             self.start(&on);
         }
+        // LOCAL-STORAGE and the like, as at first.
+        if !callee.local.is_empty() {
+            self.call("ptr", "cbl_activation", &format!("ptr %ctx, i32 {id}, ptr @m{id}, ptr @first{id}"));
+        }
         if let Some(is_new) = is_new {
             let (fresh, on) = (self.label(), self.label());
             self.line(format!("br i1 {is_new}, label %{fresh}, label %{on}"));
@@ -2147,16 +2177,47 @@ impl<'a> Gen<'a> {
             self.start(&on);
         }
         self.line(format!("call void @p{id}(ptr %ctx, ptr {ptrs}, ptr {lens}, i64 {count}, i1 false, i32 -1)"));
-        // Its RETURN-CODE is that of the program which called it.
-        match (self.fixed(id, &callee.return_code), self.fixed(program, &programs[program].return_code)) {
-            (Some((of, from)), Some((to_of, to))) => {
-                let at = self.value();
-                self.line(format!("{at} = getelementptr i8, ptr @m{to_of}, i64 {to}"));
-                let source = self.value();
-                self.line(format!("{source} = getelementptr i8, ptr @m{of}, i64 {from}"));
-                self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {at}, ptr {source}, i64 {}, i1 false)", callee.return_code.size));
+        // As the interpreter's `leave`: what it gives back is taken before the storage of the call
+        // is gone, and then put where it goes.
+        let given = callee.returning.as_ref().unwrap_or(&callee.return_code);
+        if let Some(Returning::Item(_)) = returning {
+            let base = match (given.area, self.fixed(id, given)) {
+                // The item after RETURNING, of level 01 or 77.
+                (Area::Own, _) if callee.is_local(given.address) && is_plain(given) => {
+                    Some(self.call("ptr", "cbl_local", &format!("ptr %ctx, i32 {id}, ptr @m{id}")))
+                }
+                (_, Some((of, _))) => Some(format!("@m{of}")),
+                _ => None,
+            };
+            match base {
+                Some(base) => {
+                    let source = self.value();
+                    self.line(format!("{source} = getelementptr i8, ptr {base}, i64 {}", given.address));
+                    let (kind, name) = (self.t.kind(&given.kind), self.text(&given.name));
+                    self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr {source}, i64 {}, i32 {name})", cobaltite_native::ITEM, given.size));
+                }
+                None => self.refuse("what a program gives back which is not at a fixed place"),
             }
-            _ => self.refuse("a RETURN-CODE which is not at a fixed place"),
+        }
+        self.line(format!("call void @cbl_came_back(ptr %ctx, i32 {id})"));
+        match returning {
+            Some(Returning::Item(to)) => {
+                let a = self.place(to);
+                let kind = self.t.kind(&to.kind);
+                self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
+            }
+            Some(Returning::Nothing) => {}
+            // Its RETURN-CODE is that of the program which called it.
+            None => match (self.fixed(id, &callee.return_code), self.fixed(program, &programs[program].return_code)) {
+                (Some((of, from)), Some((to_of, to))) => {
+                    let at = self.value();
+                    self.line(format!("{at} = getelementptr i8, ptr @m{to_of}, i64 {to}"));
+                    let source = self.value();
+                    self.line(format!("{source} = getelementptr i8, ptr @m{of}, i64 {from}"));
+                    self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {at}, ptr {source}, i64 {}, i1 false)", callee.return_code.size));
+                }
+                _ => self.refuse("a RETURN-CODE which is not at a fixed place"),
+            },
         }
         self.line(format!("call void @cbl_leave(ptr %ctx, i32 {id})"));
         self.line(format!("br label %b{then}"));
@@ -2246,9 +2307,10 @@ fn mode_number(mode: OpenMode) -> u8 {
     }
 }
 
-/// Whether a place is always at the same address, as the areas of files have to be for now.
-fn is_fixed(p: &Place) -> bool {
-    matches!(p.area, Area::Own | Area::Outer(_) | Area::External(_)) && is_plain(p)
+/// Whether a place of `program` is always at the same address, as the areas of files have to be
+/// for now: not what each call has of its own.
+fn is_fixed(program: &Program, p: &Place) -> bool {
+    matches!(p.area, Area::Own | Area::Outer(_) | Area::External(_)) && is_plain(p) && !(p.area == Area::Own && program.is_local(p.address))
 }
 
 /// Whether a place is at the same offset of its area each time.

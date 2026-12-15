@@ -76,7 +76,7 @@ impl Ctx {
     /// As `unload` of the interpreter: closes the files of the program and of those in it, and
     /// the next CALL starts them anew.
     fn unload(&mut self, id: usize) {
-        if self.active[id] {
+        if self.active[id] > 0 {
             let text = programs::cancelled_before_it_came_back(&self.meta.programs[id].name);
             self.fail(&text);
         }
@@ -128,8 +128,9 @@ pub unsafe extern "C" fn cbl_no_program(ctx: &mut Ctx, name: *const u8, len: u64
     ctx.fail(&statements::no_program(&name))
 }
 
-/// Before the arguments of a CALL of program `id`: notes how a program of IBM is called, and
-/// ends the run if the program has not come back yet.
+/// Before the arguments of a CALL of program `id`: notes how a program of IBM is called. If the
+/// program has not come back yet, the run ends unless it is RECURSIVE, as the interpreter's
+/// `is_called_again` decides.
 #[no_mangle]
 pub extern "C" fn cbl_calls(ctx: &mut Ctx, id: u32, is_dynamic: bool) {
     let id = id as usize;
@@ -139,9 +140,47 @@ pub extern "C" fn cbl_calls(ctx: &mut Ctx, id: u32, is_dynamic: bool) {
             ctx.fail(&text);
         }
     }
-    if ctx.active[id] {
-        let text = statements::called_again(&ctx.meta.programs[id].name);
-        ctx.fail(&text);
+    if ctx.active[id] > 0 {
+        let p = &ctx.meta.programs[id];
+        if !p.is_recursive {
+            let text = statements::called_again(&p.name);
+            ctx.fail(&text);
+        }
+        if p.has_pointers {
+            let text = statements::called_again_with_pointers(&p.name);
+            ctx.fail(&text);
+        }
+    }
+}
+
+/// After [`cbl_enter`]: the storage of what the call of program `id` has of its own, as at first,
+/// which is in `first`. The first call which has not come back has it in the program's memory,
+/// `memory`; one which comes before that came back has storage of its own, as the interpreter's
+/// `activation` gives it.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_activation(ctx: &mut Ctx, id: u32, memory: *mut u8, first: *const u8) -> *mut u8 {
+    let id = id as usize;
+    let local = &ctx.meta.programs[id].local;
+    let to = if ctx.active[id] > 1 {
+        let size = local.iter().map(|&(_, end)| end).max().unwrap_or(0);
+        ctx.activations[id].push(vec![0; size as usize].into_boxed_slice());
+        ctx.activations[id].last_mut().expect("is there").as_mut_ptr()
+    } else {
+        memory
+    };
+    for &(start, end) in &ctx.meta.programs[id].local {
+        std::ptr::copy_nonoverlapping(first.add(start as usize), to.add(start as usize), (end - start) as usize);
+    }
+    to
+}
+
+/// Where the last call of program `id` which has not come back has what each call has of its own:
+/// in the program's memory `memory`, unless it was called before it came back.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_local(ctx: &mut Ctx, id: u32, memory: *mut u8) -> *mut u8 {
+    match ctx.activations[id as usize].last_mut() {
+        Some(a) => a.as_mut_ptr(),
+        None => memory,
     }
 }
 
@@ -151,7 +190,7 @@ pub extern "C" fn cbl_calls(ctx: &mut Ctx, id: u32, is_dynamic: bool) {
 pub extern "C" fn cbl_enter(ctx: &mut Ctx, id: u32) -> bool {
     let id = id as usize;
     ctx.load(id);
-    ctx.active[id] = true;
+    ctx.active[id] += 1;
     ctx.called[id] = true;
     let renews = std::mem::take(&mut ctx.renew[id]);
     if renews {
@@ -165,14 +204,31 @@ pub extern "C" fn cbl_enter(ctx: &mut Ctx, id: u32) -> bool {
     renews
 }
 
-/// The program came back. An INITIAL one starts anew the next time, and those in it.
+/// The program `id` came back, after what it gives back was taken: the storage which
+/// [`cbl_activation`] gave a call before it came back is gone.
+#[no_mangle]
+pub extern "C" fn cbl_came_back(ctx: &mut Ctx, id: u32) {
+    let id = id as usize;
+    if ctx.active[id] > 1 && !ctx.meta.programs[id].local.is_empty() {
+        ctx.activations[id].pop();
+    }
+    ctx.active[id] -= 1;
+}
+
+/// After what the program gave back was put where it goes: an INITIAL one starts anew the next
+/// time, and those in it.
 #[no_mangle]
 pub extern "C" fn cbl_leave(ctx: &mut Ctx, id: u32) {
     let id = id as usize;
-    ctx.active[id] = false;
     if ctx.meta.programs[id].is_initial {
         ctx.unload(id);
     }
+}
+
+/// A copy BY VALUE whose bytes are to be in the other order, see `cobaltite_ir::Passed`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_reverse(ptr: *mut u8, len: u64) {
+    crate::bytes_mut(ptr, len).reverse();
 }
 
 /// CANCEL of program `id`, or of none if it is negative. It does nothing for a program of IBM

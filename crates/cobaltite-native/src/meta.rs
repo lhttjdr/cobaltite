@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 7;
+pub const VERSION: u32 = 8;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -52,6 +52,13 @@ pub struct ProgramMeta {
     pub parent: Option<u32>,
     pub is_common: bool,
     pub is_initial: bool,
+    /// It can be called again before it came back.
+    pub is_recursive: bool,
+    /// It has pointers or records which are where a pointer says.
+    pub has_pointers: bool,
+    /// The parts of its memory which are as at first in every call, and which each call has of
+    /// its own, as `cobaltite_ir::Program::local`.
+    pub local: Vec<(u64, u64)>,
     /// Its EXTERNAL records: which of all it is, its name and its size.
     pub externals: Vec<(u32, String, u64)>,
     /// Its EXTERNAL files, in the order of its files: which of [`Meta::external_files`], and

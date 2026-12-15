@@ -655,7 +655,9 @@ those given with it, in any of its files, and `java.lang.Object` is only the roo
   and `SELF`, and comparisons of them, with `NULL` too. A typed one can only be set to an object
   of its class or one inheriting from it.
 - `RECURSIVE` programs, which the client of a class has to be. Their `WORKING-STORAGE` is the same in
-  all calls, and their `LOCAL-STORAGE` and parameters are their own in each.
+  all calls, and their `LOCAL-STORAGE`, their parameters and the copies `BY CONTENT` and `BY VALUE`
+  for the programs which they call are their own in each, also in one which comes before the
+  call before it came back.
 
 These are refused:
 
@@ -921,7 +923,7 @@ position.
 | `INSPECT`, `STRING`, `UNSTRING`, `CLASS`, `PROGRAM COLLATING SEQUENCE` | ✔ |
 | Intrinsic functions | ✔ not `MODULE-CALLER-ID`, `EXCEPTION-STATUS`, `EXCEPTION-FILE`, nor `DISPLAY` of an argument which a function picks, for `GC` |
 | Switches | ✔ with `compile --switches` |
-| `CALL` of a literal or of a name in an alphanumeric item, `CANCEL`, `LINKAGE SECTION`, nested programs, `GLOBAL`, `COMMON`, `INITIAL` | ✔ for the programs compiled together, `BY REFERENCE` and `OMITTED`; not `BY VALUE`, `RETURNING`, a pointer to a program, recursion, `LOCAL-STORAGE` |
+| `CALL` of a literal or of a name in an alphanumeric item, `CANCEL`, `LINKAGE SECTION`, nested programs, `GLOBAL`, `COMMON`, `INITIAL` | ✔ for the programs compiled together, `BY REFERENCE`, `BY CONTENT`, `BY VALUE`, `OMITTED` and `RETURNING`, `RECURSIVE` and `LOCAL-STORAGE`; not a pointer to a program |
 | Sequential, line sequential, relative and indexed files: `OPEN`, `CLOSE`, `READ` (next, previous, by a key), `WRITE` with `ADVANCING`, `REWRITE`, `DELETE`, `START`, `UNLOCK` | ✔ also `LINAGE`, records whose length is in an item, declaratives, also `USE GLOBAL` ones of a program around the one of the file, `EXTERNAL` files, and a FILE STATUS in the `LINKAGE SECTION`; not in `INITIAL` programs, nor a FILE STATUS, record area or key which is not at a fixed place otherwise |
 | `EXTERNAL` data | ✔ |
 | Independent segments, which `ALTER` starts anew where the dialect says so | ✔ |

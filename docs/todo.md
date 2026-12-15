@@ -277,7 +277,7 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 
 - What else a description of the input has, for compiled programs: `keys` (with screens),
   `parm` and `parameters`, `calls`, `sql`, `cics` and `ims`; and `--mcs`.
-- `BY VALUE`, `RETURNING`, `RECURSIVE` and `LOCAL-STORAGE`, pointers.
+- Pointers.
 - Files whose name, record or key is not at a fixed place, or whose status is so other than as a
   parameter; files in `INITIAL` programs.
 - `MODULE-CALLER-ID`, which needs to know the caller, and the `DISPLAY` of an argument which
