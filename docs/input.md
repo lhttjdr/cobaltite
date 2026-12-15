@@ -217,8 +217,17 @@ That tells two things about `NEXT` after the last row and `PRIOR` before the fir
 | `SQLERRD(3)` | the rows of this `FETCH` | all rows of the cursor up to now |
 
 The form of the statement decides, not `--sql`. Rowsets need `WITH ROWSET POSITIONING` at the cursor.
-`PRIOR ROWSET` gives the `SQLCODE` 20237 if there are less rows before it. `SQLERRD(1)` and
-`SQLERRD(2)`, where Db2 tells how many rows a scrollable cursor has, are not set.
+`PRIOR ROWSET` gives the `SQLCODE` 20237 if there are less rows before it.
+
+After the last row, and after `FETCH LAST`, Db2 tells how many rows a cursor with `INSENSITIVE` or
+`SENSITIVE STATIC` has, in `SQLERRD(1)` and `SQLERRD(2)`. Only `SQLERRD(2)` is set to that number. A
+program which looks at `SQLERRD(1)` then is stopped: the SQL Reference says that it has the number as
+well, other documents that both are one doubleword. It is stopped as well if it looks at either
+of them when it is not clear whether Db2 tells it there:
+
+- after another `FETCH` which ends on the last row;
+- for a cursor without `INSENSITIVE` and `SENSITIVE STATIC`, for which it depends on Db2;
+- after a `FETCH` which has its own entry.
 
 `SELECT ... INTO` with tables needs `sqlcode` if there are less rows than occurrences, as the
 documents do not tell it. `INSERT`, `UPDATE`, `DELETE` and `EXECUTE` with tables are one
@@ -233,22 +242,25 @@ Only the `SQLDA` of Db2 is filled, with the names of columns:
 ```toml
 [[sql]]
 statement = "SELECT NAME, PRICE FROM CUST"   # or "DESCRIBE S1 ..."
-columns = [{ name = "NAME", type = 448, length = 20 }, { name = "PRICE", type = 485, length = [7, 2] }]
+columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRICE", type = 485, length = [7, 2] }]
 ```
 
 `type` and `length` are `SQLTYPE` and `SQLLEN`, for decimal numbers the precision and the scale. A
 statement which is not a query has `columns = []`. An entry with `columns` is only for `DESCRIBE`, so
 `OPEN` needs another one with `rows`. If `SQLN` is less than the number of columns, only
-`SQLD` tells that; add `sqlcode = 236` if the database does so. `SQLDATA` does not get the code of
-the characters, and large objects are refused. `OPEN`, `FETCH` and `EXECUTE` with a
-descriptor are refused, as it has addresses of data.
+`SQLD` tells that; add `sqlcode = 236` if the database does so. A column of characters or graphic
+characters (`SQLTYPE` 448 to 473) needs its `ccsid`, which goes into the last two bytes of `SQLDATA`; it is 65535
+for `FOR BIT DATA`. Large objects are refused. `OPEN`, `FETCH` and `EXECUTE` with a
+descriptor need `SQLDATA` and `SQLIND` which are pointers.
 
 ### Programs of one source
 
 Cursors and prepared statements can be used by all programs in the same source file, and a
 cursor can only be declared once in it. The documents of all three precompilers tell that.
 `OPEN` in another program than the one with the `DECLARE` is refused if the query has
-host variables, as it is not told which ones are meant there.
+host variables, as it is not told which ones are meant there, unless `OPEN` has `USING`. Its host
+variables give the values of those of the query, one for one, as in `DECLARE CURSOR` of the SQL
+Reference of Db2; in an entry they still have the names of the query.
 
 ### After COMMIT, and the SQLCA
 

@@ -166,6 +166,8 @@ pub(crate) struct Column {
     /// SQLTYPE and SQLLEN
     pub kind: i32,
     pub length: i32,
+    /// For a string column, what DESCRIBE puts into SQLDATA.
+    pub ccsid: Option<u16>,
 }
 
 /// How an SQL statement ends.
@@ -629,7 +631,7 @@ fn with_of(item: &Item) -> Read<Vec<(String, Cell)>> {
 
 /// `{ name = "PRICE", type = 484, length = [7, 2] }`
 fn column((table, span): Entry) -> Read<Column> {
-    let (mut name, mut kind, mut length) = (None, None, None);
+    let (mut name, mut kind, mut length, mut ccsid) = (None, None, None, None);
     for (key, item) in table.iter() {
         match key {
             "name" => name = Some(text(key, item)?),
@@ -642,6 +644,7 @@ fn column((table, span): Entry) -> Read<Column> {
                 },
                 None => integer(key, item)?,
             }),
+            "ccsid" => ccsid = Some(item.as_integer().and_then(|n| u16::try_from(n).ok()).ok_or_else(|| ("ccsid must be an integer from 0 to 65535".to_string(), item.span()))?),
             _ => return Err(unknown(key, "a column", item)),
         }
     }
@@ -651,7 +654,19 @@ fn column((table, span): Entry) -> Read<Column> {
     if (404..=413).contains(&kind) {
         return Err(("not supported: the type of a column is that of a LOB, which needs two variables in an SQLDA".into(), span));
     }
-    Ok(Column { name, kind, length })
+    // See "SQLDATA field of the SQLDA" in the SQL Reference of Db2 for z/OS.
+    match (is_string(kind), ccsid) {
+        (true, None) => return Err((format!("a column of the type {kind} needs ccsid, which DESCRIBE puts into SQLDATA; it is 65535 for FOR BIT DATA"), span)),
+        (false, Some(_)) => return Err((format!("ccsid is only for columns of character and graphic strings, not of the type {kind}"), span)),
+        _ => {}
+    }
+    Ok(Column { name, kind, length, ccsid })
+}
+
+/// SQLTYPE of a column of characters or graphic characters: VARCHAR, CHAR, LONG VARCHAR,
+/// VARGRAPHIC, GRAPHIC and LONG VARGRAPHIC.
+pub(crate) fn is_string(kind: i32) -> bool {
+    matches!(kind & !1, 448 | 452 | 456 | 464 | 468 | 472)
 }
 
 /// `{ null = true }` or a value.

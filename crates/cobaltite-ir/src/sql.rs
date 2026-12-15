@@ -100,6 +100,8 @@ pub struct Descriptor {
     /// SQLDATA and SQLIND, the addresses of a host variable and of its indicator. Only for
     /// OPEN, EXECUTE and FETCH.
     pub data: Option<(Place, Place)>,
+    /// SQLDATA of whatever type, where DESCRIBE puts the CCSID of a string column.
+    pub codes: Option<Place>,
 }
 
 /// Where the text of a dynamic statement is.
@@ -168,6 +170,10 @@ pub struct Cursor {
     pub holds: bool,
     /// SCROLL
     pub scrolls: bool,
+    /// Whether a FETCH after the last row tells how many rows there are, in SQLERRD(1) and
+    /// SQLERRD(2): for INSENSITIVE and SENSITIVE STATIC. An ASENSITIVE one can be either,
+    /// so it is not known. See FETCH and DECLARE CURSOR in the SQL Reference of Db2 for z/OS.
+    pub counts_rows: Option<bool>,
     /// WITH ROWSET POSITIONING
     pub has_rowsets: bool,
     /// Another program of the same source declares it.
@@ -191,6 +197,8 @@ pub struct SqlArea {
     pub state: Option<Place>,
     /// SQLERRD(3), the number of rows.
     pub count: Option<Place>,
+    /// SQLERRD(2), the rows of the result table of a scrollable cursor.
+    pub total: Option<Place>,
     /// SQLERRML and SQLERRMC
     pub message: Option<(Place, Place)>,
     /// SQLWARN
@@ -199,6 +207,9 @@ pub struct SqlArea {
     /// for the area of another one.
     pub uses_state: bool,
     pub uses_count: bool,
+    /// SQLERRD(1) or SQLERRD(2), or SQLERRD(1) alone, can be what the program looks at.
+    pub reads_total: bool,
+    pub reads_first: bool,
 }
 
 /// How a statement ended, for WHENEVER.
@@ -297,9 +308,19 @@ impl Lowerer<'_> {
             "openStatement" => {
                 let cursor = self.cursor(&s)?;
                 let c = &self.cursors[cursor];
-                if c.is_foreign && matches!(&c.query, Query::Text { uses, .. } if !uses.is_empty()) {
-                    let why = "as the cursor is declared in another program, and has host variables";
-                    return error(&s, format!("not supported: {}, {why}", text_of(&s)));
+                // USING gives the values of the host variables of the query, one for one, as in
+                // DECLARE CURSOR in the SQL Reference of Db2 for z/OS. Without it, the names in a
+                // cursor which another program declares are not told to mean anything here.
+                let is_using = !uses.is_empty() || through.is_some();
+                if let Query::Text { uses: declared, .. } = &c.query {
+                    if c.is_foreign && !declared.is_empty() && !is_using {
+                        let why = "as the cursor is declared in another program, and has host variables, but OPEN has no USING";
+                        return error(&s, format!("not supported: {}, {why}", text_of(&s)));
+                    }
+                    if !c.is_foreign && !uses.is_empty() && through.is_none() && uses.len() != declared.len() {
+                        let (m, n) = (uses.len(), declared.len());
+                        return error(&s, format!("not supported: {}, as USING has {m} host variables, but the query of {} has {n}", text_of(&s), c.name));
+                    }
                 }
                 SqlAction::Open { cursor }
             }
@@ -499,6 +520,7 @@ impl Lowerer<'_> {
         };
         Ok(Descriptor {
             data: pointer("SQLDATA")?.zip(pointer("SQLIND")?),
+            codes: part("SQLDATA").ok().map(|_| place("SQLDATA", true)).transpose()?,
             id: place("SQLDAID", false)?,
             length: number("SQLDABC", false)?,
             room: number("SQLN", false)?,
@@ -746,7 +768,24 @@ impl Lowerer<'_> {
 
     pub fn sql_area(&self) -> Result<SqlArea> {
         let uses = |name: &str| self.program.references.iter().any(|r| r.name == name);
-        let nothing = SqlArea { uses_state: uses("SQLSTATE"), uses_count: uses("SQLERRD"), ..SqlArea::default() };
+        // Which one of SQLERRD the program looks at, if it is a number.
+        let subscripts = self.program.references.iter().filter(|r| r.name == "SQLERRD").map(|r| {
+            // The smallest node around the name with a subscript.
+            let whole = std::iter::successors(Some(r.node.clone()), |n| n.parent())
+                .map(|n| upper(&n).replace(' ', ""))
+                .take_while(|t| t.starts_with("SQLERRD"))
+                .find(|t| t.contains('('))
+                .unwrap_or_default();
+            whole.split_once('(').and_then(|(_, s)| s.split_once(')')).and_then(|(s, _)| s.parse::<u32>().ok())
+        });
+        let subscripts = subscripts.collect::<Vec<_>>();
+        let nothing = SqlArea {
+            uses_state: uses("SQLSTATE"),
+            uses_count: uses("SQLERRD"),
+            reads_total: subscripts.iter().any(|s| *s != Some(3)),
+            reads_first: subscripts.iter().any(|s| !matches!(s, Some(2 | 3))),
+            ..SqlArea::default()
+        };
         if !self.blocks.iter().any(|b| b.operations.iter().any(|(o, _)| matches!(o, Operation::Sql(_)))) {
             return Ok(nothing);
         }
@@ -755,6 +794,7 @@ impl Lowerer<'_> {
             return Ok(SqlArea {
                 code: named("SQLCODE"),
                 count: named("SQLERRD").map(|p| occurrence(&p, 3)),
+                total: named("SQLERRD").map(|p| occurrence(&p, 2)),
                 message: named("SQLERRML").zip(named("SQLERRMC")),
                 warnings: named("SQLWARN"),
                 ..nothing
@@ -776,6 +816,7 @@ impl Lowerer<'_> {
             code: Some(place(code, Vec::new())?),
             state: plain("SQLSTATE")?,
             count: third.map(|i| place(i, vec![Expression::Number(Decimal::new(3, 0))])).transpose()?,
+            total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?,
             message: plain("SQLERRML")?.zip(plain("SQLERRMC")?),
             warnings: plain("SQLWARN")?,
             ..nothing
@@ -806,11 +847,21 @@ fn first(is_table: bool) -> Vec<Expression> {
 
 fn cursor_of(d: &Rc<Tree>, query: Query) -> Result<Cursor> {
     let says = |clause: &str, text: &str| d.child_named(clause).is_some_and(|c| upper(&c) == text);
+    let scrolls = says("scrollability", "SCROLL");
+    let sensitivity = d.child_named("sensitivity").map(|c| upper(&c).split_whitespace().collect::<Vec<_>>().join(" "));
+    // SENSITIVE alone is SENSITIVE DYNAMIC.
+    let counts_rows = match sensitivity.as_deref() {
+        _ if !scrolls => Some(false),
+        Some("INSENSITIVE" | "SENSITIVE STATIC") => Some(true),
+        Some("SENSITIVE" | "SENSITIVE DYNAMIC") => Some(false),
+        _ => None,
+    };
     Ok(Cursor {
         name: upper(&*part(d, "cursorName")?),
         query,
         holds: says("holdability", "WITH HOLD"),
-        scrolls: says("scrollability", "SCROLL"),
+        scrolls,
+        counts_rows,
         has_rowsets: d.has_child("positioning"),
         is_foreign: false,
     })

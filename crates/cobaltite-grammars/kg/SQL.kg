@@ -158,7 +158,7 @@ def declareCursorStatement =
     
     [unknown: --> eof]
     
-  where def sensitivity     =  (SENSITIVE | INSENSITIVE | ASENSITIVE)     end
+  where def sensitivity     =  (SENSITIVE [STATIC | DYNAMIC] | INSENSITIVE | ASENSITIVE)  end
   where def scrollability   =  (SCROLL | NO SCROLL)                       end
   where def holdability     =  (WITH HOLD | WITHOUT HOLD)                 end
   where def returnability   =  (WITH RETURN | WITHOUT RETURN)             end

@@ -39,7 +39,8 @@ const DATA: &str = "01 C PIC -(4)9.
 01 VAR-N PIC 9. 01 VARS. 05 VS PIC X OCCURS 1 TO 3 DEPENDING ON VAR-N.
 01 SQLDA. 05 SQLDAID PIC X(8). 05 SQLDABC PIC S9(9) BINARY. 05 SQLN PIC S9(4) BINARY. 05 SQLD PIC S9(4) BINARY.
    05 SQLVAR OCCURS 0 TO 750 DEPENDING ON SQLN. 10 SQLTYPE PIC S9(4) BINARY. 10 SQLLEN PIC S9(4) BINARY. 10 SQLDATA POINTER. 10 SQLIND POINTER.
-      10 SQLNAME. 49 SQLNAMEL PIC S9(4) BINARY. 49 SQLNAMEC PIC X(30).";
+      10 SQLNAME. 49 SQLNAMEL PIC S9(4) BINARY. 49 SQLNAMEC PIC X(30).
+01 SV. 05 SV-TYPE PIC S9(4) BINARY. 05 SV-LEN PIC S9(4) BINARY. 05 SV-DATA PIC S9(9) BINARY.";
 
 fn source(procedure: &str) -> String {
     let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
@@ -285,6 +286,35 @@ fn scrolling() {
     refused(&format!("{declare} SQL{{FETCH BEFORE C1 INTO :NAME}}."), "as there is no row there");
 }
 
+/// After the last row and after FETCH LAST, the description of FETCH in the SQL Reference of
+/// Db2 for z/OS has the rows of the result table in SQLERRD1 and SQLERRD2, for INSENSITIVE and
+/// SENSITIVE STATIC cursors.
+#[test]
+fn rows_of_scrollable_cursors() {
+    let toml = answer("SELECT NAME FROM CUST", "rows = [['A'], ['B'], ['C']]");
+    let with = |sensitivity: &str, fetches: &str| format!("SQL{{DECLARE C1 {sensitivity} SCROLL CURSOR FOR SELECT NAME FROM CUST}}. SQL{{OPEN C1}}. {fetches}");
+    let after = "SQL{FETCH AFTER C1}. DISPLAY SQLCODE SQLERRD(2). MOVE 0 TO SQLERRD(2). SQL{FETCH LAST C1 INTO :NAME}. DISPLAY NAME SQLERRD(2).";
+    let expected = "+0000000000+0000000003
+C    +0000000003
+";
+    check(&toml, &with("INSENSITIVE", after), expected);
+    check(&toml, &with("SENSITIVE STATIC", after), expected);
+    // Beyond the last row, and on it without another FETCH after it.
+    check(&toml, &with("INSENSITIVE", "SQL{FETCH ABSOLUTE 9 C1 INTO :NAME}. DISPLAY SQLCODE SQLERRD(2)."), "+0000000100+0000000003
+");
+    let unclear = "the program looks at SQLERRD(1) or SQLERRD(2), and whether Db2 tells the rows of the cursor C1 in SQLERRD(1) and SQLERRD(2)";
+    fails(&toml, &with("INSENSITIVE", "SQL{FETCH ABSOLUTE 2 C1 INTO :NAME}. SQL{FETCH NEXT C1 INTO :NAME}. DISPLAY SQLERRD(2)."),
+        &format!("{unclear} when a FETCH other than LAST ends on the last row is not clear: FETCH NEXT C1 INTO :NAME"));
+    fails(&toml, &with("", "SQL{FETCH AFTER C1}. DISPLAY SQLERRD(2)."), &format!("{unclear} is not known, as it is neither INSENSITIVE nor SENSITIVE STATIC: FETCH AFTER C1"));
+    let first = "the program looks at SQLERRD(1), and whether it has the rows of the result table or the high-order part of their number is not clear: FETCH AFTER C1";
+    fails(&toml, &with("INSENSITIVE", "SQL{FETCH AFTER C1}. DISPLAY SQLERRD(1)."), first);
+    // Not for SENSITIVE DYNAMIC, and it does not matter if the program only looks at SQLERRD(3).
+    check(&toml, &with("SENSITIVE DYNAMIC", "MOVE 7 TO SQLERRD(2). SQL{FETCH AFTER C1}. DISPLAY SQLERRD(2)."), "+0000000007
+");
+    check(&toml, &with("", "SQL{FETCH AFTER C1}. MOVE SQLERRD(3) TO N. DISPLAY 'X'."), "X
+");
+}
+
 /// FETCH of several rows, as Db2 has it.
 #[test]
 fn rowsets() {
@@ -415,6 +445,12 @@ rows = [['b']]"));
     let cursor = "SQL{DECLARE C1 CURSOR FOR SELECT X FROM T WHERE Y = :NAME}. MOVE 'B' TO NAME. SQL{OPEN C1}. SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
     check(&open, cursor, "b    
 ");
+    // USING of OPEN gives the values of those of the query, as in DECLARE CURSOR in the SQL
+    // Reference of Db2 for z/OS.
+    let using = "SQL{DECLARE C1 CURSOR FOR SELECT X FROM T WHERE Y = :NAME}. MOVE 'B' TO NAME. MOVE 'A' TO Q. SQL{OPEN C1 USING :Q}. SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
+    check(&open, using, "a    
+");
+    refused("SQL{DECLARE C1 CURSOR FOR SELECT X FROM T WHERE Y = :NAME}. SQL{OPEN C1 USING :Q, :NAME}.", "as USING has 2 host variables, but the query of C1 has 1");
     let insert = answer("INSERT ...", "with = { 'NAMES(2)' = 'B' }
 sqlcode = -1");
     check(&insert, "MOVE 'B' TO NAMES(2). SQL{INSERT INTO T VALUES (:NAMES)}. DISPLAY SQLCODE.", "-0000000001
@@ -423,7 +459,7 @@ sqlcode = -1");
 
 #[test]
 fn describing() {
-    let columns = "columns = [{ name = 'NAME', type = 448, length = 20000 }, { name = 'PRICE', type = 485, length = [7, 2] }]";
+    let columns = "columns = [{ name = 'NAME', type = 448, length = 20000, ccsid = 37 }, { name = 'PRICE', type = 485, length = [7, 2] }]";
     let toml = format!("other-sql = {{ sqlcode = 0 }}
 {}{}", answer("SELECT NAME, PRICE FROM CUST", &format!("{columns}
 repeat = true")), answer("SELECT NAME, PRICE FROM CUST", "rows = [['A', 1]]"));
@@ -440,6 +476,17 @@ A
 ");
     let into = "MOVE 5 TO SQLN. SQL{PREPARE S1 INTO SQLDA FROM 'SELECT NAME, PRICE FROM CUST'}. DISPLAY SQLD SQLNAMEC(2)(1:5).";
     check(&toml, into, "+0002PRICE
+");
+    // SQLDATA gets X'0000' and the CCSID of a string column, and is left alone for others. See
+    // "SQLDATA field of the SQLDA" in the SQL Reference of Db2 for z/OS.
+    let codes = "MOVE 2 TO SQLN. SET SQLDATA(2) TO ADDRESS OF NAME. SQL{PREPARE S1 INTO SQLDA FROM 'SELECT NAME, PRICE FROM CUST'}.
+        MOVE SQLVAR(1) TO SV. DISPLAY SV-DATA. IF SQLDATA(2) = ADDRESS OF NAME DISPLAY 'KEPT'.";
+    check(&toml, codes, "+000000037
+KEPT
+");
+    let bits = format!("other-sql = {{ sqlcode = 0 }}
+{}", answer("SELECT B FROM T", "columns = [{ name = 'B', type = 453, length = 4, ccsid = 65535 }]"));
+    check(&bits, "MOVE 1 TO SQLN. SQL{PREPARE S1 INTO SQLDA FROM 'SELECT B FROM T'}. MOVE SQLVAR(1) TO SV. DISPLAY SV-TYPE SV-DATA.", "+0453+000065535
 ");
     // A statement which is not a query has no columns.
     let none = format!("other-sql = {{ sqlcode = 0 }}
@@ -521,7 +568,13 @@ B
     assert_eq!(run(&two(&with, "SQL{OPEN C1}. CALL 'O'.", fetch)), "A    
 ");
     let errors = lowered(&two(&with, "CALL 'O'.", "SQL{OPEN C1}.")).map(|_| ()).unwrap_err();
-    assert_eq!(errors, ["not supported: OPEN C1, as the cursor is declared in another program, and has host variables"]);
+    assert_eq!(errors, ["not supported: OPEN C1, as the cursor is declared in another program, and has host variables, but OPEN has no USING"]);
+    // With USING, the values are those which it gives.
+    let given = answer("SELECT X FROM T WHERE Y = :NAME", "with = { NAME = 'B' }\nrows = [['b']]");
+    let (out, result, _) = outcome(&given, &two(&with, "CALL 'O'.", &format!("MOVE 'B' TO NAME. SQL{{OPEN C1 USING :NAME}}. {fetch}")));
+    assert_eq!((out.as_str(), result), ("b    \n", Ok(0)));
+    let (_, result, _) = outcome(&given, &two(&with, "CALL 'O'.", "SQL{OPEN C1 USING :NAME, :NAME}."));
+    assert_eq!(result, Err("not supported: OPEN C1 with 2 host variables in USING, but its query has 1".to_string()));
     let errors = lowered(&two(declare, "", declare)).map(|_| ()).unwrap_err();
     assert_eq!(errors, ["the cursor C1 is declared twice in this source"]);
     // Those of another source are others.
@@ -564,6 +617,8 @@ fn wrong_answers() {
     wrong(&answer("SELECT", "columns = []\nrows = []"), "line 2: columns are only for DESCRIBE, which does not have rows or sets, nor an error");
     wrong(&answer("SELECT", "columns = [{ name = 'A' }]"), "line 4: a column must have name, type and length, as Db2 has them in SQLNAME, SQLTYPE and SQLLEN");
     wrong(&answer("SELECT", "columns = [{ name = 'A', type = 408, length = 0 }]"), "line 4: not supported: the type of a column is that of a LOB, which needs two variables in an SQLDA");
+    wrong(&answer("SELECT", "columns = [{ name = 'A', type = 452, length = 1 }]"), "line 4: a column of the type 452 needs ccsid, which DESCRIBE puts into SQLDATA; it is 65535 for FOR BIT DATA");
+    wrong(&answer("SELECT", "columns = [{ name = 'A', type = 496, length = 4, ccsid = 37 }]"), "line 4: ccsid is only for columns of character and graphic strings, not of the type 496");
     wrong(&answer("COMMIT", ""), "line 2: an answer of SQL must have rows or sqlcode");
     wrong(&answer("COMMIT", "rows = []\nsqlcode = -1"), "line 2: there are no rows after an error, but sqlcode is negative");
     wrong(&answer("COMMIT", "sqlcode = 0\nsqlstate = '0'"), "line 5: sqlstate must have 5 characters");

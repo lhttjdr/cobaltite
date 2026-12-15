@@ -168,6 +168,9 @@ struct Result2 {
     ending: Ending,
     /// For SQLERRD(3), if it tells how many rows there are.
     count: Option<usize>,
+    /// For SQLERRD(2), the rows of the result table of a scrollable cursor, or why it is
+    /// not known whether Db2 tells them.
+    total: Option<Result<i64, String>>,
     /// What DESCRIBE tells.
     columns: Option<Vec<Column>>,
     /// It is what there is for any other statement.
@@ -241,8 +244,27 @@ impl Machine<'_> {
             SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => other = Some(self.prepared(name)?),
             SqlAction::Open { cursor } => match &self.programs[id].cursors[*cursor].query {
                 Query::Prepared(name) => other = Some(self.prepared(name)?),
-                Query::Text { text, uses } => {
+                Query::Text { text, uses } if s.uses.is_empty() => {
                     values.extend(self.host_values(uses, None)?);
+                    other = Some(text.clone());
+                }
+                // USING gives the values of the host variables of the query, one for one.
+                Query::Text { text, uses } => {
+                    let cursor = &self.programs[id].cursors[*cursor];
+                    let source = self.programs[id].source;
+                    let declared = match cursor.is_foreign {
+                        false => Some(uses),
+                        true => self.programs.iter().filter(|p| p.source == source).flat_map(|p| &p.cursors).find_map(|c| match &c.query {
+                            Query::Text { uses, .. } if c.name == cursor.name && !c.is_foreign => Some(uses),
+                            _ => None,
+                        }),
+                    };
+                    let Some(declared) = declared else { return wrong(format!("the declaration of the cursor {} is not found", cursor.name)) };
+                    if declared.len() != values.len() {
+                        let (m, n) = (values.len(), declared.len());
+                        return wrong(format!("not supported: OPEN {} with {m} host variables in USING, but its query has {n}", cursor.name));
+                    }
+                    values = declared.iter().map(|h| h.name.clone()).zip(values.into_iter().map(|(_, v)| v)).collect();
                     other = Some(text.clone());
                 }
             },
@@ -429,16 +451,18 @@ impl Machine<'_> {
                     FetchFrom::Absolute(n) => Start::Absolute(self.sql_number(n)?),
                     FetchFrom::Relative(n) => Start::Relative(self.sql_number(n)?),
                 };
+                let c = &self.programs[id].cursors[cursor];
+                let may_count = c.scrolls && c.counts_rows != Some(false);
                 if let Ok(a) = answer {
                     let mut result = match n {
                         _ if s.into.is_empty() => match a.rows {
                             Some(_) => return wrong(format!("the answer in line {} of the description of the input has rows, but this statement does not get any: {}", a.line, short(&s.text))),
-                            None => return only(&a.ending),
+                            None => Result2 { ending: a.ending.clone(), ..Result2::default() },
                         },
-                        None => return self.single_row(s, a, description),
+                        None => self.single_row(s, a, description)?,
                         Some(n) => self.several_rows(s, a, n as usize, description)?,
                     };
-                    if !is_rowset && result.ending.code >= 0 {
+                    if n.is_some() && !s.into.is_empty() && !is_rowset && result.ending.code >= 0 {
                         // That of Oracle and HiRDB is for all which were fetched so far.
                         let open = self.sql.open.get_mut(&key);
                         let all = open.map_or(result.rows.len(), |o| {
@@ -447,8 +471,13 @@ impl Machine<'_> {
                         });
                         result.count = Some(all);
                     }
+                    if may_count {
+                        let why = format!("whether Db2 tells the rows of the cursor {name} in SQLERRD(1) and SQLERRD(2) after this FETCH is not known, as it has its own answer in the description of the input: {}", short(&s.text));
+                        result.total = Some(Err(why));
+                    }
                     return Ok(result);
                 }
+                let counts_rows = c.counts_rows;
                 match self.sql.open.get_mut(&key) {
                     None => wrong(format!("the cursor {name} is not open, and the description of the input has no answer for {}", s.text)),
                     Some(Open { ended_by: Some(by), .. }) => wrong(format!(
@@ -488,7 +517,19 @@ impl Machine<'_> {
                             Found::NotAllBefore => Ending { code: 20237, state: Some("02504".into()), ..Ending::default() },
                         };
                         let count = n.map(|_| if is_rowset { rows.len() } else { open.fetched });
-                        Ok(Result2 { rows, ending, count, ..Result2::default() })
+                        // After the last row, and after FETCH LAST, the description of FETCH in the
+                        // SQL Reference of Db2 for z/OS has the rows of the result table in
+                        // SQLERRD1 and SQLERRD2. On the last row by another FETCH it is not clear.
+                        let after = open.at == [At::row(total + 1)];
+                        let is_last = start == Start::Last && found == Found::All;
+                        let on_last = open.at.iter().any(|at| at.last >= total);
+                        let total = match counts_rows {
+                            Some(true) if after || is_last => Some(Ok(total)),
+                            Some(true) if on_last => Some(Err(format!("whether Db2 tells the rows of the cursor {name} in SQLERRD(1) and SQLERRD(2) when a FETCH other than LAST ends on the last row is not clear: {}", short(&s.text)))),
+                            None if after || is_last || on_last => Some(Err(format!("whether Db2 tells the rows of the cursor {name} in SQLERRD(1) and SQLERRD(2) is not known, as it is neither INSENSITIVE nor SENSITIVE STATIC: {}", short(&s.text)))),
+                            _ => None,
+                        };
+                        Ok(Result2 { rows, ending, count, total, ..Result2::default() })
                     }
                 }
             }
@@ -716,6 +757,17 @@ impl Machine<'_> {
             }).collect();
             self.set_place(&length, &number(name.len() as i128))?;
             self.set_place(&text, &Value::Text(name))?;
+            // Bytes 1 and 2 are X'0000', bytes 3 and 4 the CCSID; for others it is not set.
+            if let Some(ccsid) = c.ccsid {
+                let Some(codes) = &d.codes else { return wrong(format!("the SQLDA has no SQLDATA, where DESCRIBE puts the CCSID of {}", c.name)) };
+                let codes = occurrence(codes, n);
+                if codes.size != 4 {
+                    return wrong(format!("SQLDATA has {} bytes, but DESCRIBE puts 4 there", codes.size));
+                }
+                let range = self.range(&codes)?;
+                let [high, low] = ccsid.to_be_bytes();
+                self.memory[range].copy_from_slice(&[0, 0, high, low]);
+            }
         }
         Ok(())
     }
@@ -878,6 +930,21 @@ impl Machine<'_> {
                 }
                 None => {}
             }
+        }
+        match &result.total {
+            // The SQLCA of the SQL Reference of Db2 for z/OS says that each of SQLERRD(1) and
+            // SQLERRD(2) contains the number, other documents that they are one doubleword.
+            Some(Ok(_)) if uses(|a| a.reads_first) => {
+                let text = "the program looks at SQLERRD(1), and whether it has the rows of the result table or the high-order part of their number is not clear";
+                return wrong(format!("{text}: {}", short(&s.text)));
+            }
+            Some(Ok(n)) => {
+                if let Some(p) = &area.total {
+                    self.set_place(p, &Value::Number(Decimal::new(*n as i128, 0)))?;
+                }
+            }
+            Some(Err(why)) if uses(|a| a.reads_total) => return wrong(format!("the program looks at SQLERRD(1) or SQLERRD(2), and {why}")),
+            _ => {}
         }
         if let Some((length, text)) = &area.message {
             let message = ending.message.as_deref().unwrap_or_default();

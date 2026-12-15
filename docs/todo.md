@@ -220,7 +220,9 @@ Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` w
 types than those in [compatibility.md](compatibility.md#what-can-be-executed);
 `DESCRIBE INPUT`, labels, and the `SQLDA` of Oracle and HiRDB; `MERGE` with tables; `ASSOCIATE
 LOCATORS` and `ALLOCATE CURSOR`; and opening a cursor with host variables which another program
-declares. `DESCRIBE` does not set `SQLDATA`, and `SQLERRD(1)` and `SQLERRD(2)` are never set.
+declares, without `USING`. `DESCRIBE INPUT` needs its page of the SQL Reference of Db2, which was not read.
+`SQLERRD(1)` is not set: whether it has the rows of a scrollable cursor, as `SQLERRD(2)` has them, or
+their high-order part, is not clear, so a program which looks at it then is stopped.
 The answers in a [description](input.md#sql) cannot depend on what is in host variables.
 
 Of `EXEC CICS`, [cics.md](cics.md#commands) has what is refused: above all whatever needs pointers, channels
