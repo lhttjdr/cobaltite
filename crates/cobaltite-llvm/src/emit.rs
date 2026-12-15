@@ -79,6 +79,8 @@ declare void @cbl_declaring(ptr, i32)
 declare void @cbl_frame_enter(ptr, i32, ptr, ptr, i64, i32)
 declare void @cbl_frame_leave(ptr, i32, i32)
 declare void @cbl_frame(ptr, i32, ptr, ptr, ptr)
+declare void @cbl_print(ptr, i32, ptr, i32, ptr, i64)
+declare void @cbl_print_page(ptr, i32, ptr, i1)
 declare ptr @cbl_performs(ptr, i32)
 declare void @cbl_debug(ptr, i32, i32, i32)
 declare void @cbl_outside_operand(ptr, i32, i32, ptr, i64)
@@ -503,7 +505,6 @@ impl<'a> Gen<'a> {
         }
         for f in &p.files {
             let checks = [
-                (f.has_reports, "the report writer"),
                 (f.status.as_ref().is_some_and(|s| !is_fixed(s)), "a FILE STATUS which is not at a fixed place"),
                 (!is_fixed(&f.record), "a record area which is not at a fixed place"),
                 (f.keyed.as_ref().and_then(|k| k.number.as_ref()).is_some_and(|n| !is_fixed(n)), "a RELATIVE KEY which is not at a fixed place"),
@@ -1277,7 +1278,22 @@ impl<'a> Gen<'a> {
                 let a = self.place(&self.programs[program].files[*file].record);
                 self.line(format!("call void @cbl_return_record(ptr %ctx, i32 {f}, ptr {}, i64 {})", a.ptr, a.len));
             }
-            Operation::Print { .. } | Operation::PrintPage { .. } => self.refuse("the report writer"),
+            Operation::Print { file, lines, text } => {
+                let Some((index, areas)) = self.file_areas(*file) else { return };
+                let h = self.evaluate(lines);
+                let (ptr, len) = match text {
+                    Some(t) => {
+                        let a = self.place(t);
+                        (a.ptr, a.len)
+                    }
+                    None => ("null".to_string(), "0".to_string()),
+                };
+                self.line(format!("call void @cbl_print(ptr %ctx, i32 {index}, ptr {areas}, i32 {h}, ptr {ptr}, i64 {len})"));
+            }
+            Operation::PrintPage { file, starts } => {
+                let Some((index, areas)) = self.file_areas(*file) else { return };
+                self.line(format!("call void @cbl_print_page(ptr %ctx, i32 {index}, ptr {areas}, i1 {starts})"));
+            }
             Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } | Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {
                 self.refuse("the communication module")
             }

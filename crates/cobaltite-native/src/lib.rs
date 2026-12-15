@@ -1258,6 +1258,43 @@ pub unsafe extern "C" fn cbl_start_key(ctx: *mut Ctx, file: u32, areas: *const A
     ctx.done("starting", file, areas, status, handled);
 }
 
+// -- the report writer ---------------------------------------------------------
+
+impl Ctx {
+    /// The statements for reports have no FILE STATUS of their own, so an error ends the
+    /// program, as `printed` of the interpreter.
+    fn printed(&mut self, file: u32, areas: &Areas, status: files::Status) {
+        if status != files::OK {
+            let path = self.path(areas);
+            let text = files::failed_text("printing a report to", &self.meta.files[file as usize].name, &path, status);
+            self.fail(&text);
+        }
+    }
+}
+
+/// A line of a report, `lines` (a number) after the one before, with the text `ptr` and `len`,
+/// or only that many lines if `ptr` is null.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_print(ctx: *mut Ctx, file: u32, areas: *const Areas, lines: u32, ptr: *const u8, len: u64) {
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    let Some(lines) = integer(ctx, lines).and_then(|n| usize::try_from(n).ok()).filter(|n| *n > 0) else {
+        ctx.fail("a line of a report would be above the one before it")
+    };
+    let text = (!ptr.is_null()).then(|| bytes(ptr, len).to_vec());
+    let Opened::Sequential(f) = &mut ctx.files[file as usize].opened else { unreachable!("has reports") };
+    let status = f.print(lines, text.as_deref());
+    ctx.printed(file, areas, status);
+}
+
+/// The next page of a report; with `starts` only if something was printed before.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_print_page(ctx: *mut Ctx, file: u32, areas: *const Areas, starts: bool) {
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    let Opened::Sequential(f) = &mut ctx.files[file as usize].opened else { unreachable!("has reports") };
+    let status = f.print_page(starts);
+    ctx.printed(file, areas, status);
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn cbl_unlock(ctx: *mut Ctx, file: u32, areas: *const Areas) {
     let (ctx, areas) = (&mut *ctx, &*areas);

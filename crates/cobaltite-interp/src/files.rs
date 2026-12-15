@@ -297,8 +297,7 @@ impl<'a> Machine<'a> {
             return Ok(());
         }
         let file = &self.programs[self.current.program].files[id];
-        let [a, b] = status.map(char::from);
-        Err(Problem::Text(format!("printing a report to {} ({}) failed with the status {a}{b}", file.name, self.path(file)?.display())))
+        Err(Problem::Text(files::failed_text("printing a report to", &file.name, &self.path(file)?, status)))
     }
 
     /// What is written. `None` if the length given for it is not valid.
