@@ -282,6 +282,10 @@ impl<'a> Translator<'a> {
                 }
             }
             Operation::Compute { value, stores, checked: false, .. } => self.compute(value, stores)?,
+            Operation::Switch { number, on } => {
+                self.switches.insert(*number);
+                self.method.line(format!("CobolSwitches.on[{number}] = {on};"));
+            }
             _ => return unsupported(s),
         }
         Ok(())

@@ -54,6 +54,7 @@
 - **`SAME RECORD AREA`**：共用它的文件，其记录在同一个 `Cobol.Area` 中，大小取最大的记录；较小的记录是它的一部分。
 - **`PROGRAM COLLATING SEQUENCE`** 是字段 `collation`，一个 `Cobol.Order`，记着每个字符的位置以及每个位置上的第一个字符。字符的比较用它（`collation.compare(a, b)`），字符的 `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` 也用它；`run.ord-and-char` 为 `by-sequence` 时，`ORD` 和 `CHAR` 也用它。`SORT` 或 `MERGE` 的键取语句的顺序，没有则取程序的顺序。
 - **`SEARCH`** 是一个 `while (true)` 循环，与解释器相同（`cobaltite-ir/src/searching.rs`）：索引超过开始时的出现次数就执行 `AT END`，依次检查各个 `WHEN`，然后索引和 `VARYING` 的数据项前进。`SEARCH ALL` 用 `low` 和 `high` 把表中剩下的部分逐个键地对半分。`WHEN` 中的 `EXIT PERFORM` 通过标签离开内联 `PERFORM`。
+- **开关**是 `CobolSwitches.on`，所有程序共用，与解释器中一次运行的所有程序相同。它是单独的类，有程序用到开关时才生成，初值由 `cobaltite java --switches` 给出，就像原生代码取 `compile --switches` 的值一样。`SET` 改变它们。
 - **文件错误的说明性过程**是类 `CobolFile.Declarative` 的字段，执行它们的节。语句告诉文件程序为它准备了哪些说明性过程：`f.declaring(errors).openInput()`；`f.declare()` 执行此时需要的那个，即对文件打开方式而言的第一个。如果执行了，语句的其余部分就被略过：`if (!f.declare()) { ... }`。`unexpected()` 表示文件结束或无效键是错误，因为语句没有处理它的短语。
 - **名字在数据项中的文件**在每次打开之前被告知名字：`f.named(path).openInput()`。
 - **OPTIONAL 文件**被这样告知（`optional()`）。不存在的这种文件对输入没有记录，对其余方式则会被创建，与解释器相同；此时 `OPEN` 的状态为 "05"，对 `OUTPUT` 仅限 GnuCOBOL 的行顺序文件。与 cobc 相同，目录不存在的 GnuCOBOL 的 I-O 文件（顺序文件或相对文件），以及以 I-O 打开的行顺序文件，不会被创建：它们没有记录，`REWRITE` 给出 "43"，对相对文件的 `WRITE` 给出 "24"。对 GnuCOBOL，按键对不存在的这种文件的第一次 `READ` 报告结束。

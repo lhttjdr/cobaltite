@@ -4,7 +4,7 @@
 mod common;
 
 use cobaltite_semantics::Dialect;
-use common::{check_all, check_groups_by, source, translated};
+use common::{check_all, check_groups_by, model_by, source, translated};
 
 const N: &str = "01 N PIC 9(3) VALUE 0.\n01 M PIC S9(3)V99 VALUE 0.\n01 I PIC 99 VALUE 0.\n01 J PIC 99 VALUE 0.\n\
                  01 B PIC S9(9) COMP VALUE 0.\n01 X PIC X(5) VALUE SPACES.";
@@ -608,6 +608,25 @@ fn search() {
     for (dialect, by) in [(Dialect::Ibm, "ibm"), (Dialect::GnuCobol, "gc")] {
         check_groups_by(&format!("search-{by}"), &[vec![program.clone()]], &[], dialect);
     }
+}
+
+/// Switches, which all programs have together: off at first in the interpreter here.
+#[test]
+fn switches() {
+    let environment = "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n\
+                       SWITCH-1 IS S1 ON STATUS IS S1-ON OFF STATUS IS S1-OFF\n SWITCH-3 IS S3 ON S3-ON.\nDATA DIVISION.";
+    let main = source("MAIN", "", "IF S1-ON DISPLAY 'ON' ELSE DISPLAY 'OFF'. SET S1 TO ON. CALL 'OTHER'. IF NOT S3-ON DISPLAY 'S3 OFF'.")
+        .replacen("DATA DIVISION.", environment, 1);
+    let other = source("OTHER", "", "IF S1-ON AND NOT S1-OFF DISPLAY 'NOW ON'. SET S1 TO OFF. IF S1-OFF DISPLAY 'OFF AGAIN'. GOBACK.")
+        .replacen("DATA DIVISION.", environment, 1);
+    check_groups_by("switches-gc", &[vec![main.clone(), other.clone()]], &[], Dialect::GnuCobol);
+    let models = [model_by(&main, Dialect::GnuCobol), model_by(&other, Dialect::GnuCobol)];
+    let options = cobaltite_java::Options { utf8: true, switches: vec![false, true] };
+    let classes = cobaltite_java::translate(&[&models[0], &models[1]], options).unwrap();
+    let switches = classes.iter().find(|c| c.name == "CobolSwitches").expect("a class for the switches");
+    assert!(switches.source.contains("static final boolean[] on = {false, true, false, false};"), "{}", switches.source);
+    assert!(classes[0].source.contains("if (CobolSwitches.on[1]) {"), "{}", classes[0].source);
+    assert!(classes[0].source.contains("CobolSwitches.on[1] = true;"), "{}", classes[0].source);
 }
 
 /// PROGRAM COLLATING SEQUENCE: B comes before A, which has the same position as a.

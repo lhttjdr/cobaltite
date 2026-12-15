@@ -580,7 +580,7 @@ fn rules_of_both_compilers() {
     let refused = |text: &str, change: fn(&mut cobaltite_semantics::Rules), expected: &str| {
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::GnuCobol)).clone();
         change(&mut rules);
-        let options = cobaltite_java::Options { utf8: true };
+        let options = cobaltite_java::Options { utf8: true, ..Default::default() };
         let model = common::model_with(text, cobaltite_semantics::Options { rules: rules.into(), ..cobaltite_semantics::Options::of(Dialect::GnuCobol) });
         let errors = cobaltite_java::translate(&[&model], options).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.text.ends_with(expected)), "{errors:?}");
@@ -604,8 +604,6 @@ fn names_for_devices() {
     let named = source("DEVICES", "SYSIN IS INP SYSOUT IS OUTP SYSERR IS CONSOLE", "ACCEPT X FROM INP. DISPLAY X UPON OUTP. DISPLAY 'E' UPON CONSOLE. STOP RUN.");
     check_groups_by("devices", &[vec![named]], &[], Dialect::Ibm);
     for (names, procedure, why) in [
-        ("UPSI-0 IS S", "SET S TO ON.", "not supported in Java: SET S TO ON"),
-        ("UPSI-0 ON IS S", "IF S DISPLAY X.", "not supported in Java: a switch"),
         ("CLASS S IS 'A'", "IF X IS S DISPLAY X.", "not supported in Java: a class of characters from SPECIAL-NAMES"),
     ] {
         let errors = translated_together(&[source("T", names, procedure)], Dialect::Ibm).map(|_| ()).unwrap_err();

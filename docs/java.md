@@ -140,6 +140,9 @@ interpreter decides what is right, and the tests compare with it.
   the index is past the occurrences there were at the start, each `WHEN` in turn, then the index and the item of
   `VARYING` go on. `SEARCH ALL` halves the part of the table which is left with `low` and `high`, key by key.
   `EXIT PERFORM` in a `WHEN` leaves the inline `PERFORM` by its label.
+- **Switches** are `CobolSwitches.on`, which all programs share, as all programs of a run in the interpreter
+  do. It is a class of its own, made when a program uses a switch, with the values which
+  `cobaltite java --switches` gives, as native code has those of `compile --switches`. `SET` changes them.
 - **Declaratives** for errors of files are fields of the class `CobolFile.Declarative`, which perform their section.
   A statement tells the file which ones the program has for it, `f.declaring(errors).openInput()`, and
   `f.declare()` performs the one which is needed then, the first one for the mode in which the file was opened.

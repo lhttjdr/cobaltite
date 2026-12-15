@@ -622,7 +622,10 @@ impl Translator<'_> {
                 Test::simple(format!("Cobol.{name}({})", self.text_of(p)?.full), negated)
             }
             Condition::Characters(..) => return self.no("a class of characters from SPECIAL-NAMES"),
-            Condition::Switch(..) => return self.no("a switch"),
+            Condition::Switch(number, on) => {
+                self.switches.insert(*number);
+                Test::simple(format!("CobolSwitches.on[{number}]"), negated == *on)
+            }
             Condition::Debugging => return self.no("USE FOR DEBUGGING"),
             Condition::Addresses(..) => return self.no("pointers"),
             Condition::Same(..) => return self.no("object references"),

@@ -567,7 +567,8 @@ cobc のいくつかのオプションは規則であり、`--rules` とプロ�
 | ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | ファイルのエラーの宣言部分：`USE AFTER ERROR` | ◐ `cobaltite run` と同じ。ただし、ファイルを持つプログラムを囲むプログラムの `USE GLOBAL` のものは不可。宣言部分が終わりに達する前に再び必要になることは、エラーの後に実行されている間にだけ見つかり、`PERFORM` が実行している間には見つからない |
-| `ALTER`、`USE FOR DEBUGGING`、`USE BEFORE REPORTING`、スイッチ、`CLASS`、`EXTERNAL`、表の `SORT`、`SORT-RETURN`、`LINAGE`、報告書、レコードと異なる長さの `RECORD CONTAINS`、通信モジュール | ✘ |
+| `ALTER`、`USE FOR DEBUGGING`、`USE BEFORE REPORTING`、`CLASS`、`EXTERNAL`、表の `SORT`、`SORT-RETURN`、`LINAGE`、報告書、レコードと異なる長さの `RECORD CONTAINS`、通信モジュール | ✘ |
+| スイッチ | ✔ 初期値は `cobaltite java --switches` が与え、すべてのプログラムがクラス `CobolSwitches` のスイッチを共有する |
 | `JSON` と `XML` の文 | ✘ |
 | `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ✔ `INSPECT` は符号付きの数値では不可；IBM では 80 文字を超える `ACCEPT` は不可。ただし `FROM CONSOLE` は除く |
 | `ABS`、`BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`CHAR`、`CONCATENATE`、`CURRENT-DATE`、`DATE-OF-INTEGER`、`DATE-TO-YYYYMMDD`、`DAY-OF-INTEGER`、`DAY-TO-YYYYDDD`、`FACTORIAL`、`FRACTION-PART`、`HEX-OF`、`HEX-TO-CHAR`、`INTEGER`、`INTEGER-OF-DATE`、`INTEGER-OF-DAY`、`INTEGER-PART`、`LENGTH`、`LOWER-CASE`、`MAX`、`MIN`、`MOD`、`NUMVAL`、`NUMVAL-C`、`ORD`、`ORD-MAX`、`ORD-MIN`、`RANGE`、`REM`、`REVERSE`、`SECONDS-PAST-MIDNIGHT`、`SIGN`、`SUBSTITUTE`、`SUBSTITUTE-CASE`、`SUM`、`TEST-DATE-YYYYMMDD`、`TEST-DAY-YYYYDDD`、`TRIM`、`UPPER-CASE`、`YEAR-TO-YYYY` | ◐ `ORD` は 1 文字だけ、`TRIM` と `SUBSTITUTE` の結果の部分参照は不可、国別文字、および文字の関数に対する添字 `ALL` は不可 |
