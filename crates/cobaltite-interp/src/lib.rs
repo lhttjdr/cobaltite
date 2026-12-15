@@ -28,7 +28,7 @@ use std::io::{self, BufRead, Write};
 use std::ops::Range;
 
 use cobaltite_ir::{
-    is_little, Area, Argument, Block, BlockId, Condition, Cut, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, Precision, ProcedureId,
+    is_little, Area, Argument, Block, BlockId, ByValue, Condition, Cut, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, Precision, ProcedureId,
     Passing, Program, Returning, Rules, Store, LAST_SWITCH,
 };
 use cobaltite_runtime::functions::Now;
@@ -582,12 +582,27 @@ impl<'a> Machine<'a> {
     }
 
     /// Both programs need RETURNING, with the same description. For GnuCOBOL programs do not
-    /// have it, and give their RETURN-CODE.
+    /// have it, and give their RETURN-CODE. For Micro Focus a program without it gives what is
+    /// in the system area, which is its RETURN-CODE here, to an item of the same size
+    /// (HRLHLHPDF804).
     fn check_returning(&self, called: &Program, returning: Option<&Returning>) -> Result1<()> {
-        if self.rules().passes_integers {
-            return Ok(());
-        }
         let name = &called.name;
+        match self.rules().by_value {
+            ByValue::Integers => return Ok(()),
+            ByValue::SystemArea if called.returning.is_none() => {
+                return match returning {
+                    Some(Returning::Item(to)) if matches!(&*to.kind, Kind::Pointer(_)) => {
+                        Err(Problem::Text(format!("not supported: the pointer {} after RETURNING, as {name} gives back no address", to.name)))
+                    }
+                    Some(Returning::Item(to)) if to.size != called.return_code.size => {
+                        let size = called.return_code.size;
+                        Err(Problem::Text(format!("{name} gives back {size} bytes, but {} after RETURNING has {}", to.name, to.size)))
+                    }
+                    _ => Ok(()),
+                };
+            }
+            _ => {}
+        }
         match (returning, &called.returning) {
             (Some(Returning::Item(to)), Some(from)) if to.size != from.size || to.kind != from.kind => {
                 Err(Problem::Text(format!("{name} gives back {}, which is not described as {}", from.name, to.name)))
@@ -630,8 +645,18 @@ impl<'a> Machine<'a> {
     /// Where a parameter BY VALUE is in the copy for it, which is changed if its bytes are to
     /// be in the other order.
     fn value_for(&mut self, a: &Argument, to: &Place, range: Range<usize>) -> Result1<Range<usize>> {
-        let is_shorter = self.rules().passes_integers && to.size < a.place.size;
+        let is_shorter = self.rules().passes_integers() && to.size < a.place.size;
+        let is_area = self.rules().by_value == ByValue::SystemArea;
         let has_order = match (&*a.place.kind, &*to.kind) {
+            // For Micro Focus binary numbers are described in the same way but for their
+            // usage, others in the same way (HRLHLHPDF804). A literal is COMP-5 without a
+            // picture, which any binary parameter of its size can have.
+            (Kind::Number(x), Kind::Number(y)) if is_area => match (is_little(x).zip(is_little(y)), &a.passing) {
+                (Some((p, q)), Passing::Value(Operand::Number(..))) => Some(p == q),
+                (Some((p, q)), _) => (x.digits == y.digits && x.scale == y.scale && x.signed == y.signed).then_some(p == q),
+                (None, _) => (x == y).then_some(true),
+            },
+            (a, b) if is_area => (a == b).then_some(true),
             (Kind::Number(a), Kind::Number(b)) => is_little(a).zip(is_little(b)).map(|(a, b)| a == b),
             (Kind::Text, Kind::Text | Kind::RightText) | (Kind::National, Kind::National | Kind::RightNational) => Some(true),
             (Kind::Floating(a), Kind::Floating(b)) => (a == b).then_some(true),
@@ -678,7 +703,13 @@ impl<'a> Machine<'a> {
         if let Some(saved) = left.saved.take() {
             self.restore(left.program, left.base, saved);
         }
+        let is_area = self.programs[left.program].rules.by_value == ByValue::SystemArea && self.programs[left.program].returning.is_none();
         match left.returning {
+            // The bytes of the system area, as the item is described as what is given.
+            Some(Returning::Item(to)) if is_area => {
+                let range = self.range(to)?;
+                self.memory[range].copy_from_slice(&given);
+            }
             Some(Returning::Item(to)) => {
                 let range = self.range(to)?;
                 let operand = Operand::Item(from.clone());

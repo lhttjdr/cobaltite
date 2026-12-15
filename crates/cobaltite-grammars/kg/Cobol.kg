@@ -5041,7 +5041,7 @@ end
 
 def returningPhrase =
     (GIVING | RETURNING)
-    (integer | addressOf)
+    (integer | addressOf | %only(MF) identifier)      # Micro Focus: HRLHLHPDF907
 end
 
 # Refs:

@@ -57,7 +57,7 @@ pub use communication::{Communication, Direction, Ending, PathKind};
 pub use calls::is_little;
 pub use data::Datum;
 pub use lower::{join, lower, Options};
-pub use cobaltite_rules::{ProgramNames, Screens, Surroundings};
+pub use cobaltite_rules::{ByValue, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm};
 pub use objects::{Invoke, Invoked, Java, Method, Sent, Unit, ROOT};
 pub use outside::Outside;
@@ -477,7 +477,7 @@ pub enum End {
 #[derive(Clone, Debug)]
 pub enum Returning {
     /// What the program gives back goes into this. Without RETURNING in its header that is
-    /// its RETURN-CODE, if [`Rules::passes_integers`].
+    /// its RETURN-CODE, unless [`ByValue::AsDescribed`].
     Item(Place),
     /// RETURNING OMITTED or NOTHING.
     Nothing,
@@ -500,8 +500,9 @@ pub struct Argument {
 pub enum Passing {
     /// Also BY CONTENT.
     Reference,
-    /// BY VALUE. The place has a copy, made before, and this is what it was made from. If
-    /// [`Rules::passes_integers`], a number there is an integer of 8 bytes.
+    /// BY VALUE. The place has a copy, made before, and this is what it was made from. With
+    /// [`ByValue::Integers`] a number there is an integer of 8 bytes, and with
+    /// [`ByValue::SystemArea`] a literal or a length is one of COMP-5.
     Value(Operand),
     /// OMITTED: the place has nothing in it.
     Omitted,

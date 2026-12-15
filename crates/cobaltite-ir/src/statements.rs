@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::Shown;
+use cobaltite_rules::{ByValue, Shown};
 use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Repr, SignPlace};
 use cobaltite_semantics as sem;
 use sem::Definition;
@@ -308,6 +308,13 @@ impl Lowerer<'_> {
                 _ => unsupported(&s),
             },
             "gobackStatement" if upper(&s) == "GOBACK" => {
+                self.leave(End::Leave { or: None }, &s);
+                Ok(())
+            }
+            "gobackStatement" if !s.has_child("raisingPhrase") => {
+                // In the program which runs first it is STOP RUN with the same phrase
+                // (HRLHLHPDF908), which gives the system area to the system (HRLHLHPDFC06).
+                self.give_back(&only(&s)?, &s)?;
                 self.leave(End::Leave { or: None }, &s);
                 Ok(())
             }
@@ -1271,7 +1278,64 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    /// GIVING or RETURNING of GOBACK or EXIT PROGRAM, for Micro Focus: what is in the system
+    /// area when the program comes back, or ends the run (HRLHLHPDF907). That is RETURN-CODE
+    /// here, which the area otherwise gets, and so it is changed in this program too.
+    fn give_back(&mut self, given: &Rc<Tree>, s: &Tree) -> Result<()> {
+        self.needs("run.by-value", given)?;
+        if self.rules.by_value != ByValue::SystemArea || self.is_method() {
+            return unsupported(s);
+        }
+        if self.returning.is_some() {
+            return error(given, "a program with RETURNING in its header cannot give back anything else");
+        }
+        let area = self.return_code.clone();
+        let (from, to) = match self.value(given)? {
+            Value::Operand(Operand::Number(n, _)) if n.scale <= 0 => {
+                let fits = match area.size {
+                    4 => i32::try_from(n.value).is_ok(),
+                    8 => i64::try_from(n.value).is_ok(),
+                    _ => false,
+                };
+                if !fits {
+                    return error(given, format!("{} does not fit in the {} bytes of the system area", text_of(given), area.size));
+                }
+                // COMP-5 of the size of the area, whatever the picture of RETURN-CODE.
+                let digits = if area.size == 4 { 10 } else { 19 };
+                (Operand::Number(n, digits), Place { kind: Rc::new(Kind::Number(Number::counter(digits))), ..area })
+            }
+            Value::Operand(Operand::Item(p)) => {
+                if p.part.is_some() || matches!(&*p.kind, Kind::Pointer(_)) {
+                    return error(given, format!("not supported: {} after GIVING", text_of(given)));
+                }
+                // It is moved to the area as if this were its description: its bytes.
+                if p.size != area.size {
+                    return error(given, format!("{} after GIVING has to have the {} bytes of the system area", p.name, area.size));
+                }
+                (Operand::Item(Place { kind: Rc::new(Kind::Text), ..p }), Place { kind: Rc::new(Kind::Text), ..area })
+            }
+            _ => return unsupported(given),
+        };
+        self.add(Operation::Move { from, to: vec![to] }, s);
+        Ok(())
+    }
+
     fn exit(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        if let Some(phrase) = s.child_named("returningPhrase") {
+            if !upper(s).starts_with("EXIT PROGRAM ") {
+                return unsupported(s);
+            }
+            // A program which was not called goes on, with RETURN-CODE as it was.
+            let code = self.return_code.clone();
+            let bytes = |p: &Place| Place { kind: Rc::new(Kind::Text), ..p.clone() };
+            let saved = bytes(&self.temporary("RETURN-CODE", code.size));
+            self.add(Operation::Move { from: Operand::Item(bytes(&code)), to: vec![saved.clone()] }, s);
+            self.give_back(&only(&phrase)?, s)?;
+            let next = self.block();
+            self.end(End::Leave { or: Some(next) }, s, next);
+            self.add(Operation::Move { from: Operand::Item(saved), to: vec![bytes(&code)] }, s);
+            return Ok(());
+        }
         let is_section = |p: ProcedureId| self.program.procedures[p].is_section;
         let target = match upper(s).as_str() {
             "EXIT" => return Ok(()),
