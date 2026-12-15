@@ -295,7 +295,11 @@ pub(crate) fn decimals_of(e: &Expression, value: Option<i32>) -> Option<i32> {
             }
         }
         Expression::Function(f) => {
-            let all = || f.numbers.iter().map(|n| if let Given::One(e) = n { of(e) } else { None }).collect::<Option<Vec<_>>>();
+            let one = |n: &Given<Expression>| match n {
+                Given::One(e) => of(e),
+                Given::Every(every) => Some(number_of(&every.place)?.scale),
+            };
+            let all = || f.numbers.iter().map(one).collect::<Option<Vec<_>>>();
             match f.function {
                 NumberFunction::Absolute
                 | NumberFunction::Modulo
@@ -369,7 +373,7 @@ impl Translator<'_> {
             Expression::Binary { operator, left, right, form } => (*operator, left, right, form),
         };
         if operator == Operator::Power {
-            return self.no(POWER);
+            return Ok(of_floating(self.power(left, right)?));
         }
         let (a, mut b) = (self.number(left)?, self.number(right)?);
         let decimals = match operator {
@@ -402,12 +406,25 @@ impl Translator<'_> {
             Expression::Item(p) => floating_of(p).is_some(),
             Expression::Value(_) => self.value_is_exact,
             Expression::Negate(e) => self.has_floating(e),
+            Expression::Binary { operator: Operator::Power, .. } => true,
             Expression::Binary { left, right, .. } => self.has_floating(left) || self.has_floating(right),
             Expression::Function(f) => {
                 is_approximated(f.function) || f.numbers.iter().any(|n| matches!(n, Given::One(e) if self.has_floating(e)))
             }
             Expression::Number(_) | Expression::Float(_) => false,
         }
+    }
+
+    /// A power whose exponent is not an integer literal, which the semantic model makes a product of. Only
+    /// GnuCOBOL computes it exactly.
+    fn power(&mut self, base: &Expression, exponent: &Expression) -> Result<String> {
+        if !self.ir.rules.is_exact() {
+            return self.no(POWER);
+        }
+        if self.is_checked {
+            return self.no("a power with ON SIZE ERROR, which stores one for zero to the power of zero");
+        }
+        Ok(format!("Functions.power({}, {})", self.exact(base)?, self.exact(exponent)?))
     }
 
     /// A `BigDecimal` which has just the decimals that COBOL computes it with,
@@ -435,7 +452,7 @@ impl Translator<'_> {
                         format!("Cobol.quotient({a}, Functions.divisor({b}))")
                     }
                     Operator::Divide => format!("Cobol.quotient({a}, {b})"),
-                    Operator::Power => return self.no(POWER),
+                    Operator::Power => self.power(left, right)?,
                 }
             }
             // These have just their digits, whatever they are in.
@@ -445,7 +462,8 @@ impl Translator<'_> {
                 for n in &f.numbers {
                     match n {
                         Given::One(e) => all.push(self.exact(e)?),
-                        Given::Every(_) => return self.no("the subscript ALL"),
+                        // What it gives has the decimals of the one which it is.
+                        Given::Every(_) => return Ok(self.number(e)?.code),
                     }
                 }
                 let of = |method: &str| all.iter().cloned().reduce(|a, b| format!("{a}.{method}({b})")).unwrap_or_default();

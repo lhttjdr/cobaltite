@@ -1,10 +1,11 @@
 //! Intrinsic functions.
 
-use cobaltite_ir::{Expression, Given, NumberCall, NumberFunction, Operand, Operator, TextCall, TextFunction};
-use cobaltite_runtime::{Decimal, Elementary, MAX_DIGITS};
+use cobaltite_ir::{Every, Expression, Given, NumberCall, NumberFunction, Operand, Operator, TextCall, TextFunction};
+use cobaltite_ir::style;
+use cobaltite_runtime::{Decimal, Elementary, Style, MAX_DIGITS};
 
 use crate::numbers::{limited, of_floating, power, without, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY, RANDOM_DECIMALS};
-use crate::places::literal;
+use crate::places::{floating_of, literal};
 use crate::statements::is_not_zero;
 use crate::syntax::Result;
 use crate::texts::Text;
@@ -16,6 +17,9 @@ const NOW: &str = "yyyyMMddHHmmssSSxx";
 const SIZE_OF_NOW: usize = 21;
 /// Where its parts end.
 const ENDS: [i128; 8] = [0, 4, 6, 8, 10, 12, 14, 16];
+
+/// Longer than anything which DISPLAY shows of a function which gives a number.
+const SIZE_OF_SHOWN: usize = 128;
 
 /// How many NUMVAL-F takes for GnuCOBOL.
 const DIGITS_OF_NUMVAL_F: usize = 38;
@@ -45,9 +49,7 @@ impl Translator<'_> {
             (TextFunction::Formatted(_), _) => return self.no("a function which formats a date or a time"),
             (TextFunction::Maximum, _) => return self.no("FUNCTION MAX of characters"),
             (TextFunction::Minimum, _) => return self.no("FUNCTION MIN of characters"),
-            (TextFunction::ShownNumber | TextFunction::ShownArgument | TextFunction::ShownAbsolute, _) => {
-                return self.no("DISPLAY of a function which gives a number");
-            }
+            (TextFunction::ShownNumber | TextFunction::ShownArgument | TextFunction::ShownAbsolute, _) => return self.shown_number(call),
             (_, [Given::One(argument)]) => argument,
             _ => unreachable!("all others have one argument"),
         };
@@ -95,6 +97,48 @@ impl Translator<'_> {
             Some(_) if text.varies => self.no("a part of what a function gives, if its length is not known"),
             Some(part) => self.part_of(part, &text.code, text.size),
         }
+    }
+
+    /// How DISPLAY shows what a function of numbers gives, by the rules of GnuCOBOL, as the interpreter does.
+    fn shown_number(&mut self, call: &TextCall) -> Result<Text> {
+        let shown = |code: String| Text { code: code.clone(), full: code, size: SIZE_OF_SHOWN, is_constant: false, varies: true };
+        if call.part.is_some() {
+            return self.no("a part of what a function gives, if its length is not known");
+        }
+        let readable = style(&self.ir.rules) == Style::Readable;
+        let number = call.numbers.first();
+        if call.function == TextFunction::ShownNumber {
+            let number = number.expect("has a number");
+            if is_random(number) && matches!(number, Expression::Function(_)) {
+                if style(&self.ir.rules) == Style::MicroFocus {
+                    return self.no("DISPLAY of FUNCTION RANDOM by the rules of Micro Focus");
+                }
+                return Ok(shown(format!("Cobol.show(Cobol.toDouble({}))", self.exact(number)?)));
+            }
+            let digits = match number {
+                Expression::Function(f) if f.function == NumberFunction::DateOfInteger => Some(8),
+                Expression::Function(f) if f.function == NumberFunction::DayOfInteger => Some(7),
+                _ => None,
+            };
+            let value = self.exact(number)?;
+            return Ok(shown(match digits {
+                Some(digits) => format!("Cobol.shownDigits({value}, {digits})"),
+                None => format!("Cobol.shownComputed({value}, {readable})"),
+            }));
+        }
+        let mut texts = Vec::new();
+        for a in &call.arguments {
+            let Given::One(a) = a else { return self.no("DISPLAY of a function of numbers with the subscript ALL") };
+            texts.push(self.displayed(a)?);
+        }
+        Ok(shown(match number {
+            Some(Expression::Function(f)) if f.function == NumberFunction::Median => return self.no("DISPLAY of FUNCTION MEDIAN"),
+            Some(place) => format!("new String[] {{{}}}[{}]", texts.join(", "), self.index(place)?),
+            None => {
+                let is_floating = matches!(&call.arguments[0], Given::One(Operand::Item(p)) if p.is_float());
+                format!("Cobol.shownAbsolute({}, {is_floating})", texts[0])
+            }
+        }))
     }
 
     fn current_date(&mut self, call: &TextCall) -> Result<Text> {
@@ -174,6 +218,9 @@ impl Translator<'_> {
         if !call.texts.is_empty() {
             return self.no("FUNCTION ORD-MAX or ORD-MIN of characters");
         }
+        if let Some(every) = self.every_argument(&call.numbers)? {
+            return self.of_every(call, every);
+        }
         let mut all = Vec::new();
         for n in &call.numbers {
             match n {
@@ -252,6 +299,98 @@ impl Translator<'_> {
 }
 
 impl Translator<'_> {
+    /// All occurrences of an item with the subscript ALL, as a `Stream<BigDecimal>` of the values
+    /// which COBOL computes with, in the order of COBOL: the last table goes on first. With the number
+    /// of one of them, and how many there can be.
+    fn every(&mut self, every: &Every) -> Result<(String, Num, u128)> {
+        let p = &every.place;
+        let at: Vec<String> = every.tables.iter().map(|_| self.method.names.add("i")).collect();
+        let path = self.every_path(every, &at)?;
+        let (one, value) = match floating_of(p) {
+            Some(_) => {
+                let code = format!("Cobol.exact({path})");
+                (of_floating(code.clone()), code)
+            }
+            None => {
+                let (n, kind, max) = self.type_of(p)?;
+                let one = Num::new(path, PRIMARY, kind, max, n.scale as u32, n.signed);
+                let value = if kind < Type::Big && n.scale == 0 { one.big() } else { format!("{}.setScale({})", one.big(), n.scale) };
+                (one, value)
+            }
+        };
+        let (mut code, mut count) = (value, 1u128);
+        for (k, t) in every.tables.iter().enumerate().rev() {
+            let n = self.integer(&t.count)?;
+            let range = format!("java.util.stream.IntStream.range(0, Functions.occurrences({}, {}, \"{}\"))", n.code, t.max, p.name);
+            code = match k + 1 == every.tables.len() {
+                true => format!("{range}.mapToObj({} -> {code})", at[k]),
+                false => format!("{range}.boxed().flatMap({} -> {code})", at[k]),
+            };
+            count = count.saturating_mul(t.max as u128);
+        }
+        Ok((code, one, count))
+    }
+
+    /// The arguments of a function as a `BigDecimal[]` with the values which COBOL computes with, if
+    /// one has the subscript ALL. With the number for each, and how many values there can be.
+    pub fn every_argument(&mut self, numbers: &[Given<Expression>]) -> Result<Option<(String, Vec<Num>, u128)>> {
+        if !numbers.iter().any(|n| matches!(n, Given::Every(_))) {
+            return Ok(None);
+        }
+        // Others compute a sum with the digits of each step.
+        if !self.ir.rules.is_exact() {
+            return self.no("the subscript ALL, except by the rules of GnuCOBOL");
+        }
+        let (mut parts, mut all, mut count) = (Vec::new(), Vec::new(), 0u128);
+        for n in numbers {
+            match n {
+                Given::One(e) => {
+                    let number = self.number(e)?;
+                    parts.push(format!("java.util.stream.Stream.of({})", self.exact(e)?));
+                    all.push(number);
+                    count = count.saturating_add(1);
+                }
+                Given::Every(every) => {
+                    let (code, one, n) = self.every(every)?;
+                    parts.push(code);
+                    all.push(one);
+                    count = count.saturating_add(n);
+                }
+            }
+        }
+        let joined = parts.into_iter().reduce(|a, b| format!("java.util.stream.Stream.concat({a}, {b})")).expect("at least one");
+        Ok(Some((format!("{joined}.toArray(BigDecimal[]::new)"), all, count)))
+    }
+
+    /// A function of several numbers, of which some are those of a table.
+    fn of_every(&mut self, call: &NumberCall, (array, all, count): (String, Vec<Num>, u128)) -> Result<Num> {
+        let decimals = all.iter().map(|n| n.scale).max().unwrap_or(0);
+        let largest = all.iter().map(|n| n.max_at(decimals)).max().unwrap_or(0);
+        let negative = all.iter().any(|n| n.can_be_negative);
+        let big = |method: &str, max: u128, negative: bool| Num::new(format!("Functions.{method}({array})"), PRIMARY, Type::Big, max, decimals, negative);
+        let integer = |method: &str| Num::new(format!("Cobol.{method}({array})"), PRIMARY, Type::Int, count, 0, false);
+        Ok(match call.function {
+            NumberFunction::Sum => big("sum", largest.saturating_mul(count), negative),
+            NumberFunction::Maximum => big("maximum", largest, negative),
+            NumberFunction::Minimum => big("minimum", largest, negative),
+            NumberFunction::Range => big("range", largest.saturating_mul(2), false),
+            NumberFunction::PlaceOfMaximum => integer("placeOfMaximum"),
+            NumberFunction::PlaceOfMinimum => integer("placeOfMinimum"),
+            other => return self.no(format!("the subscript ALL in {}", function_name(other))),
+        })
+    }
+}
+
+/// How a function is written, for messages.
+fn function_name(function: NumberFunction) -> String {
+    match function {
+        NumberFunction::Annuity => "FUNCTION ANNUITY".into(),
+        NumberFunction::PresentValue => "FUNCTION PRESENT-VALUE".into(),
+        other => not_translated(other).map_or_else(|| format!("FUNCTION {other:?}").to_uppercase(), |n| format!("FUNCTION {n}")),
+    }
+}
+
+impl Translator<'_> {
     /// One which has no exact result, or RANDOM, by the rules of GnuCOBOL. Nothing for
     /// others.
     fn approximated(&mut self, call: &NumberCall) -> Result<Option<Num>> {
@@ -269,7 +408,14 @@ impl Translator<'_> {
             _ => return Ok(None),
         };
         let (mut all, mut codes) = (Vec::new(), Vec::new());
-        for n in &call.numbers {
+        if let Some((array, numbers, _)) = self.every_argument(&call.numbers)? {
+            if !needs_decimals || matches!(call.function, NumberFunction::Annuity | NumberFunction::PresentValue) {
+                return self.no(format!("the subscript ALL in {}", function_name(call.function)));
+            }
+            (all, codes) = (numbers, vec![array]);
+        }
+        let given = if codes.is_empty() { &call.numbers[..] } else { &[] };
+        for n in given {
             let Given::One(e) = n else { return self.no("the subscript ALL") };
             let n = self.number(e)?;
             codes.push(if needs_decimals { self.exact(e)? } else { n.argument() });

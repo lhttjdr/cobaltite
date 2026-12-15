@@ -39,6 +39,24 @@ final class KeyedFile extends CobolFile {
         BOTH
     }
 
+    /** Where reading on is, the same as in the interpreter. */
+    private enum Reading {
+        OPENED,
+        /** READ PREVIOUS was told already that there is nothing before. */
+        OPENED_ENDED,
+        /** START found the record there, which is not read yet. */
+        FOUND,
+        /** The record there was read, whether it still exists or not. */
+        READ,
+        /** There was no more record in this direction. */
+        ENDED_NEXT,
+        ENDED_PREVIOUS,
+        /** START found nothing. GnuCOBOL tells the end for READ NEXT then, but READ PREVIOUS gives the record there. */
+        NOT_FOUND,
+        /** Nothing can be read on. */
+        LOST
+    }
+
     /** A part of the record. */
     private record Key(String name, int position, int length, boolean hasDuplicates) {
         String in(String record) {
@@ -91,10 +109,11 @@ final class KeyedFile extends CobolFile {
     /** By the first key, or by the number. */
     private TreeMap<String, String> records = kept.records;
     private List<TreeMap<Entry, String>> orders = kept.orders;
-    /** The key which records are read by, and where to go on. Null if that is not known, as after the end. */
+    /** The key which records are read by. */
     private int readBy;
-    private Entry position;
-    private boolean isAfterPosition;
+    /** For each key where reading on goes from, or null. */
+    private Entry[] positions = new Entry[0];
+    private Reading state = Reading.LOST;
     /** The record which was read last, for what changes or deletes it. */
     private String lastRead;
     private String lastWritten;
@@ -294,8 +313,11 @@ final class KeyedFile extends CobolFile {
         }
         isChanged = false;
         readBy = 0;
-        position = new Entry("", 0);
-        isAfterPosition = false;
+        positions = new Entry[orders.size()];
+        state = Reading.OPENED;
+        if (knowsPosition() && !orders.get(0).isEmpty()) {
+            positions[0] = orders.get(0).firstKey();
+        }
         lastRead = null;
         lastWritten = newMode == Mode.EXTEND && !isGnuCobol && !records.isEmpty() ? records.lastKey() : null;
         return "00";
@@ -623,26 +645,116 @@ final class KeyedFile extends CobolFile {
     /** The next record. Null if there is none, or it cannot be read. */
     @Override
     String read() {
-        String record = null;
-        String result = isReadable() ? isInDirectory ? "30" : position == null ? "46" : "10" : "47";
+        return readOn(true);
+    }
+
+    /** READ PREVIOUS: the record before. Null if there is none, or it cannot be read. */
+    String readPrevious() {
+        return readOn(false);
+    }
+
+    /** The same for a program which does not expect that there is none. */
+    String previous() {
+        String record = readPrevious();
+        if (record == null) {
+            fail("reading");
+        }
+        return record;
+    }
+
+    /** Whether the position of an indexed file is still known when there was no record. */
+    private boolean knowsPosition() {
+        return isGnuCobol && !isRelative;
+    }
+
+    private String readOn(boolean isForward) {
         lastRead = null;
-        if (result.equals("10")) {
-            TreeMap<Entry, String> order = orders.get(readBy);
-            Entry last = position;
-            Entry next = isAfterPosition ? order.higherKey(position) : order.ceilingKey(position);
-            position = null;
-            if (next != null && isRelative && Long.parseLong(next.value()) > largestNumber) {
-                result = "14";
+        String record = null;
+        String result;
+        if (!isReadable()) {
+            result = "47";
+        } else if (isInDirectory) {
+            result = "30";
+        } else if (state == Reading.LOST
+                || (isForward ? state == Reading.NOT_FOUND || state == Reading.ENDED_NEXT
+                        : state == Reading.OPENED_ENDED || state == Reading.ENDED_PREVIOUS)) {
+            result = "46";
+        } else {
+            Entry found = isForward ? after() : before();
+            if (found == null) {
+                boolean isOpened = state == Reading.OPENED || state == Reading.OPENED_ENDED;
+                state = !knowsPosition() ? Reading.LOST
+                        : isOpened && !isForward ? Reading.OPENED_ENDED
+                        : isForward ? Reading.ENDED_NEXT : Reading.ENDED_PREVIOUS;
+                result = "10";
+            } else if (isRelative && Long.parseLong(found.value()) > largestNumber) {
                 // Nothing goes on then, or it does not get any further.
-                position = isGnuCobol ? last : null;
-            } else if (next != null) {
-                record = take(readBy, next);
-                Entry after = order.higherKey(next);
-                result = !isGnuCobol && readBy > 0 && after != null && after.value().equals(next.value()) ? "02" : "00";
+                if (!isGnuCobol) {
+                    state = Reading.LOST;
+                }
+                result = "14";
+            } else {
+                record = take(readBy, found);
+                Entry next = orders.get(readBy).higherKey(found);
+                result = !isGnuCobol && readBy > 0 && next != null && next.value().equals(found.value()) ? "02" : "00";
             }
         }
         done("reading", result, true);
         return record;
+    }
+
+    /** The record which READ NEXT gives, or null. */
+    private Entry after() {
+        Entry at = positions[readBy];
+        return switch (state) {
+            case OPENED, OPENED_ENDED, FOUND -> at != null ? ceiling(readBy, at) : first(readBy);
+            case READ -> at != null ? higher(readBy, at) : first(readBy);
+            default -> first(readBy);
+        };
+    }
+
+    /** The record which READ PREVIOUS gives, or null. */
+    private Entry before() {
+        Entry at = positions[readBy];
+        return switch (state) {
+            case OPENED, OPENED_ENDED -> null;
+            case FOUND -> at != null ? floor(readBy, at) : null;
+            case READ -> at != null ? lower(readBy, at) : null;
+            case NOT_FOUND -> at != null && has(readBy, at) ? floor(readBy, at) : last(readBy);
+            default -> last(readBy);
+        };
+    }
+
+    // The first key has one record for each value, also where a position is not that of a record.
+
+    private Entry first(int key) {
+        TreeMap<Entry, String> order = orders.get(key);
+        return order.isEmpty() ? null : order.firstKey();
+    }
+
+    private Entry last(int key) {
+        TreeMap<Entry, String> order = orders.get(key);
+        return order.isEmpty() ? null : order.lastKey();
+    }
+
+    private Entry ceiling(int key, Entry at) {
+        return orders.get(key).ceilingKey(key == 0 ? new Entry(at.value(), Long.MIN_VALUE) : at);
+    }
+
+    private Entry higher(int key, Entry at) {
+        return orders.get(key).higherKey(key == 0 ? new Entry(at.value(), Long.MAX_VALUE) : at);
+    }
+
+    private Entry floor(int key, Entry at) {
+        return orders.get(key).floorKey(key == 0 ? new Entry(at.value(), Long.MAX_VALUE) : at);
+    }
+
+    private Entry lower(int key, Entry at) {
+        return orders.get(key).lowerKey(key == 0 ? new Entry(at.value(), Long.MIN_VALUE) : at);
+    }
+
+    private boolean has(int key, Entry at) {
+        return key == 0 ? records.containsKey(at.value()) : orders.get(key).containsKey(at);
     }
 
     /** The record which {@link #at} says, or null if there is none. Reading goes on after it. */
@@ -651,16 +763,38 @@ final class KeyedFile extends CobolFile {
         String result = "47";
         lastRead = null;
         if (isReadable()) {
-            Entry first = orders.get(wantedKey).ceilingKey(new Entry(wanted, 0));
-            position = null;
+            Entry first = orders.get(wantedKey).ceilingKey(new Entry(wanted, Long.MIN_VALUE));
             result = "23";
             if (first != null && first.value().equals(wanted)) {
                 record = take(wantedKey, first);
                 result = !isGnuCobol && wantedKey > 0 && withValue(wantedKey, wanted).size() > 1 ? "02" : "00";
+            } else {
+                losePosition(wantedKey, wanted);
             }
         }
         done("reading", result, true);
         return record;
+    }
+
+    /** There is no record with this value of a key. */
+    private void losePosition(int key, String value) {
+        if (knowsPosition()) {
+            // GnuCOBOL goes on as before, but by this key and from its last position.
+            readBy = key;
+        } else if (isGnuCobol) {
+            // A relative file is where the record would be, but the end stays told, and zero is no number.
+            if (state != Reading.LOST && Long.parseLong(value) > 0) {
+                goTo(0, new Entry(value, Long.MIN_VALUE), Reading.READ);
+            }
+        } else {
+            state = Reading.LOST;
+        }
+    }
+
+    private void goTo(int key, Entry at, Reading newState) {
+        readBy = key;
+        positions[key] = at;
+        state = newState;
     }
 
     /** The same for a program which does not expect that there is none. */
@@ -677,9 +811,7 @@ final class KeyedFile extends CobolFile {
     }
 
     private String take(int key, Entry entry) {
-        readBy = key;
-        position = entry;
-        isAfterPosition = true;
+        goTo(key, entry, Reading.READ);
         lastRead = orders.get(key).get(entry);
         number = isRelative ? Long.parseLong(lastRead) : 0;
         lengthRead = lengthOf(lastRead);
@@ -704,16 +836,14 @@ final class KeyedFile extends CobolFile {
         }
         lastRead = null;
         isInDirectory = false;
-        readBy = wantedKey;
-        isAfterPosition = false;
         TreeMap<Entry, String> order = orders.get(wantedKey);
-        Entry start = new Entry(wanted, 0);
+        Entry start = new Entry(wanted, Long.MIN_VALUE);
         Entry from = order.ceilingKey(start);
         Entry after = from;
         while (after != null && after.value().startsWith(wanted)) {
             after = order.higherKey(after);
         }
-        position = switch (relation) {
+        Entry found = switch (relation) {
             case "=" -> from != null && from.value().startsWith(wanted) ? from : null;
             case ">=" -> from;
             case ">" -> after;
@@ -721,7 +851,13 @@ final class KeyedFile extends CobolFile {
             case "<=" -> after != null ? order.lowerKey(after) : order.isEmpty() ? null : order.lastKey();
             default -> throw new IllegalArgumentException(relation);
         };
-        return position != null ? "00" : "23";
+        if (found == null) {
+            readBy = wantedKey;
+            state = knowsPosition() ? Reading.NOT_FOUND : Reading.LOST;
+            return "23";
+        }
+        goTo(wantedKey, found, Reading.FOUND);
+        return "00";
     }
 
     // -- write --------------------------------------------------------------

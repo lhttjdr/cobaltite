@@ -974,6 +974,58 @@ final class Cobol {
         return a == b || difference < 1e-7 * Math.abs(a) ? 0 : Double.compare(a, b);
     }
 
+    /**
+     * How GnuCOBOL shows what a function of numbers gives: with as many digits as a binary number which has room for
+     * it, or as are needed. {@code readable}: with a point, and the sign in front.
+     */
+    static String shownComputed(BigDecimal value, boolean readable) {
+        BigDecimal number = value.signum() == 0 ? BigDecimal.ZERO.setScale(Math.max(0, value.scale())) : value;
+        if (number.scale() > 0) {
+            number = number.stripTrailingZeros();
+        }
+        if (number.scale() < 0) {
+            number = number.setScale(0);
+        }
+        BigInteger digits = number.unscaledValue();
+        int scale = number.scale();
+        boolean isNegative = digits.signum() < 0;
+        int width;
+        boolean isBinary = true;
+        if (digits.bitLength() <= 31 && scale < 10) {
+            // Of the numbers in 4 bytes only 9 digits are shown. More are lost there in cobc 3.2.
+            width = readable ? 9 : 10;
+        } else if (digits.bitLength() <= 63 && scale < 19) {
+            width = 20;
+        } else {
+            width = Math.max(scale, (int) (digits.abs().bitLength() * Math.log10(2)) + 1);
+            isBinary = false;
+        }
+        String text = digits.abs().toString();
+        text = "0".repeat(Math.max(0, width - text.length())) + text;
+        if (readable && scale > 0) {
+            text = text.substring(0, text.length() - scale) + "." + text.substring(text.length() - scale);
+        }
+        if (isNegative) {
+            text = readable || isBinary ? "-" + text : text + "-";
+        }
+        return text;
+    }
+
+    /** A date which a function gives, with this many digits. */
+    static String shownDigits(BigDecimal value, int digits) {
+        String text = value.toBigInteger().toString();
+        return "0".repeat(Math.max(0, digits - text.length())) + text;
+    }
+
+    /** FUNCTION ABS shows its argument without its minus: as a plus, or not at all in floating point. */
+    static String shownAbsolute(String text, boolean isFloating) {
+        int at = text.indexOf('-');
+        if (at < 0) {
+            return text;
+        }
+        return text.substring(0, at) + (isFloating ? "" : "+") + text.substring(at + 1);
+    }
+
     /** As DISPLAY shows it, such as {@code 1.5} or {@code 1.23E-16}. */
     static String show(double value) {
         return show(exact(value), 16);

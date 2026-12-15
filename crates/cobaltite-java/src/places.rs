@@ -1,6 +1,6 @@
 //! Where data are in Java.
 
-use cobaltite_ir::{Expression, Operator, Place};
+use cobaltite_ir::{Every, Expression, Operator, Place};
 use cobaltite_runtime::{Floating, Kind, Number};
 
 use crate::functions::is_random;
@@ -34,7 +34,34 @@ impl Translator<'_> {
             let end = if self.is_accessor(item) { "()" } else { "" };
             return Ok(format!("{}{end}", self.fields.names[&item]));
         }
-        let mut subscripts = p.subscripts.iter();
+        let mut indexes = Vec::new();
+        for s in &p.subscripts {
+            indexes.push(self.index(&s.value)?);
+        }
+        Ok(self.path_with(item, indexes))
+    }
+
+    /// One occurrence of what has the subscript ALL: `at` has the index from 0 of each table which has it.
+    pub fn every_path(&mut self, every: &Every, at: &[String]) -> Result<String> {
+        let p = &every.place;
+        if p.cut.is_some() || self.relative {
+            return self.no(format!("the subscript ALL for {}", p.name));
+        }
+        let Some(item) = p.item else { return self.no(&p.name) };
+        let (mut given, mut at) = (p.subscripts.iter(), at.iter());
+        let mut indexes = Vec::new();
+        for is_all in &every.all {
+            match is_all {
+                true => indexes.push(at.next().expect("one for each table with ALL").clone()),
+                false => indexes.push(self.index(&given.next().expect("one for each other table").value)?),
+            }
+        }
+        Ok(self.path_with(item, indexes))
+    }
+
+    /// The code of an item with these indexes from 0, from the outermost table.
+    fn path_with(&mut self, item: cobaltite_semantics::ItemId, indexes: Vec<String>) -> String {
+        let mut indexes = indexes.into_iter();
         let mut out = String::new();
         for i in self.fields.chain(self.program, item) {
             if !out.is_empty() {
@@ -43,9 +70,7 @@ impl Translator<'_> {
             out.push_str(&self.fields.names[&i]);
             let mut index = None;
             if self.program.items[i].occurs.is_some() {
-                if let Some(s) = subscripts.next() {
-                    index = Some(self.index(&s.value)?);
-                }
+                index = indexes.next();
             }
             if self.is_accessor(i) {
                 out.push_str(&format!("({})", index.unwrap_or_default()));
@@ -53,7 +78,7 @@ impl Translator<'_> {
                 out.push_str(&format!("[{index}]"));
             }
         }
-        Ok(out)
+        out
     }
 
     /// From 1 in COBOL, and from 0 in Java.

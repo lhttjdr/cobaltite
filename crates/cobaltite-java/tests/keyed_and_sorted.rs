@@ -63,6 +63,37 @@ fn indexed() {
     check("idxf", &CUSTOMERS.replace("DUPLICATES.", "DUPLICATES STATUS FS."), CUSTOMER, DATA, &[&read, &read], &[("c0", file), ("c1", b"Z01")]);
 }
 
+/// READ PREVIOUS and UNLOCK, which IBM does not have.
+#[test]
+fn previous_and_unlock() {
+    let gnucobol = |what: &str, select: &str, files: &str, programs: &[String]| {
+        let one = |(i, p): (usize, &String)| vec![with_files(&format!("{}{i}", what.to_uppercase()), select, files, DATA, p).replace('#', &i.to_string())];
+        check_groups_by(what, &programs.iter().enumerate().map(one).collect::<Vec<_>>(), &[], Dialect::GnuCobol);
+    };
+    let back = "BACK SECTION. B1. PERFORM 5 TIMES READ C PREVIOUS AT END DISPLAY 'END ' FS NOT AT END DISPLAY C-ID C-CITY ' ' FS END-READ END-PERFORM.";
+    let with_fill = |p: &str| format!("MAIN SECTION. M1. {FILL} {p} STOP RUN. {SHOW} {back}");
+    let programs = [
+        // From the start, and after the end.
+        "OPEN INPUT C. READ C PREVIOUS. DISPLAY FS. READ C PREVIOUS. DISPLAY FS. READ C NEXT. DISPLAY C-ID FS. READ C PREVIOUS. DISPLAY FS. READ C NEXT. DISPLAY C-ID FS.
+         PERFORM SHOW. READ C PREVIOUS. DISPLAY C-ID FS. PERFORM BACK. CLOSE C.",
+        // After START, by each key.
+        "OPEN INPUT C. MOVE HIGH-VALUES TO C-ID. START C KEY <= C-ID. PERFORM BACK. MOVE 'B01' TO C-ID. START C KEY >= C-ID. PERFORM BACK.
+         MOVE HIGH-VALUES TO C-CITY. START C KEY <= C-CITY. PERFORM BACK. MOVE 'OSLO' TO C-CITY. START C KEY > C-CITY. PERFORM BACK. CLOSE C.",
+        // Where nothing was found.
+        "OPEN INPUT C. MOVE 'A05' TO C-ID. READ C INVALID KEY DISPLAY 'NONE ' FS END-READ. PERFORM BACK. MOVE 'Z99' TO C-ID. START C KEY > C-ID INVALID KEY DISPLAY 'NO ' FS END-START.
+         READ C NEXT. DISPLAY FS. PERFORM BACK. MOVE 'ZZZZ' TO C-CITY. START C KEY = C-CITY. READ C PREVIOUS. DISPLAY C-ID FS. CLOSE C.",
+        // Changes in between, and UNLOCK.
+        "OPEN I-O C. MOVE HIGH-VALUES TO C-ID. START C KEY < C-ID. READ C PREVIOUS. DISPLAY C-ID FS. DELETE C. DISPLAY FS. PERFORM BACK. UNLOCK C. DISPLAY 'UNLOCK ' FS.
+         UNLOCK C RECORDS. DISPLAY FS. CLOSE C. UNLOCK C. DISPLAY FS.",
+    ];
+    let programs: Vec<String> = programs.iter().map(|p| with_fill(p)).collect();
+    gnucobol("prev", &CUSTOMERS.replace("DUPLICATES.", "DUPLICATES FILE STATUS FS."), CUSTOMER, &programs);
+    // Without a FILE STATUS the end is still no error.
+    let plain = [with_fill("OPEN INPUT C. READ C PREVIOUS AT END DISPLAY 'NOTHING'. PERFORM SHOW. PERFORM BACK. CLOSE C.").replace(" FS", "")];
+    gnucobol("prevp", CUSTOMERS, CUSTOMER, &plain);
+    // The interpreter refuses READ PREVIOUS for relative files of GnuCOBOL.
+}
+
 /// A directory opened for input. GnuCOBOL opens it, but cannot read from it.
 #[test]
 fn directories() {
