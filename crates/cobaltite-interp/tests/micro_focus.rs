@@ -109,9 +109,12 @@ fn lengths_of_records() {
     }
 }
 
-/// As seen in the vendor's forum, except the positive COMP-5: see MF-run.toml.
+/// As seen in the vendor's forum, and the positive COMP-5 as in an example of the manual: see
+/// MF-run.toml.
 #[test]
 fn binary_numbers_shown() {
+    // The example "パラメーター化セクション (例)" of Visual COBOL 9.0: BINARY-LONG is S9(9) COMP-5.
+    check("01 L BINARY-LONG VALUE 4.", "DISPLAY L.", "+0000000004\n");
     let data = "01 A PIC S9(9) COMP VALUE 512.\n01 B PIC 9(7) COMP VALUE 7754589.\n01 C PIC S9(9) COMP-5 VALUE -19703.\n\
                 01 D PIC 9(15) COMP-5 VALUE 57592656942123.\n01 E PIC S9(15) COMP-5 VALUE -1380985813.\n\
                 01 G PIC S9(3)V99 COMP VALUE -1.5.\n01 H PIC S9(4) COMP-5 VALUE 7.";
@@ -200,6 +203,48 @@ fn lines_of_micro_focus() {
     let shorter = execute("OPEN I-O F READ F MOVE 'Q' TO R REWRITE R.");
     assert!(shorter.contains("not supported: rewriting F, as it is not known what Micro Focus does with REWRITE of a line"), "{shorter}");
     let _ = std::fs::remove_file(&path);
+}
+
+/// The manual (HRLHLHPDF20A): SAME AREA shares all the storage of its files, whatever their
+/// organization, and so their records as well.
+#[test]
+fn same_area() {
+    let source = |clause: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO 'F'.\nSELECT G ASSIGN TO 'G' ORGANIZATION LINE SEQUENTIAL.\n\
+             SELECT X ASSIGN TO 'X' ORGANIZATION INDEXED RECORD KEY X-K.\nI-O-CONTROL.\n{clause}.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F.\n01 F-R PIC XX.\nFD G.\n01 G-R PIC X(4).\nFD X.\n01 X-R. 02 X-K PIC XX.\n\
+             PROCEDURE DIVISION.\nMOVE 'abcd' TO G-R MOVE '--' TO X-R MOVE 'AB' TO F-R DISPLAY G-R X-R.\n"
+        )
+    };
+    let execute = |clause: &str| {
+        let mut out = Vec::new();
+        run(&lowered_source(&source(clause)).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+        String::from_utf8(out).unwrap()
+    };
+    assert_eq!(execute("SAME AREA FOR F G"), "ABcd--\n");
+    assert_eq!(execute("SAME AREA FOR F G X"), "ABcdAB\n");
+    assert_eq!(execute("SAME RECORD AREA FOR F G X"), "ABcdAB\n");
+}
+
+/// The manual (HRLHLHCLANU005): without a literal, the external name of an EXTERNAL file is
+/// its name in upper case.
+#[test]
+fn external_names() {
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-external", std::process::id()));
+    let program = |id: &str, name: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT {name} ASSIGN TO '{}'.\nDATA DIVISION.\nFILE SECTION.\nFD {name} EXTERNAL.\n01 R-{id} PIC X(4).\n\
+             PROCEDURE DIVISION.\n{procedure}\nEND PROGRAM {id}.\n",
+            path.display()
+        )
+    };
+    let source = program("T", "ext-f", "MOVE 'abcd' TO R-T CALL 'S' STOP RUN.") + &program("S", "EXT-F", "DISPLAY R-S.");
+    let mut out = Vec::new();
+    run(&lowered_source(&source).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "abcd\n");
 }
 
 /// HRLHLHPDF40R: integers, all operators alike from left to right, logical

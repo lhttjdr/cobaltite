@@ -1,16 +1,33 @@
-# How Micro Focus executes programs, with the default directives. Only from the manuals of
-# Visual COBOL 8.0, and not compared with the compiler. The names in brackets are pages:
+# How Micro Focus executes programs, with the default directives. Only from the manuals, most
+# of all those of Visual COBOL 8.0, and not compared with the compiler. The names in brackets
+# are pages:
 # https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/HRCDRHCDIRB7.html has the
 # default directives.
 #
-# Not all is known. Programs which depend on one of these are refused:
-# - sort.sort-return, files.declaratives-after-close, files.first-declarative and
-#   files.external-names were not found, also not in the manuals of Net Express 3.0 and
-#   Object COBOL 4.1.
+# Not all is known. Programs which depend on one of these are refused. They were looked for in
+# the Language Reference of Visual COBOL and Enterprise Developer 3.0 to 11.0 (in Japanese), with
+# the pages of the other books which are there; in those of Net Express 3.0, Object COBOL 4.1
+# (with its Programmer's Guide, File Handling and the Character User Interface), Server Express
+# 2.0 and 5.0, and COBOL for UNIX on HP MPE/iX 5.0:
+# - sort.sort-return: SORT-RETURN is S9(4) COMP (HRLHLHCLANU020), but nothing tells whether a
+#   program in another one has its own. For JSON-CODE and JSON-STATUS the page tells that they
+#   are GLOBAL in the outermost program; for SORT-RETURN and RETURN-CODE it does not.
+# - files.declaratives-after-close: the USE statement (HRLHLHPDFC0C, and 16.1.12 of Net Express
+#   3.0) does not tell for which files one for INPUT, OUTPUT, I-O or EXTEND is.
+# - files.first-declarative: the order in which declaratives of programs in others are looked
+#   for is only told for USE BEFORE REPORTING (HRLHLHRWRI1C, and the report writer of Object
+#   COBOL 4.1): first the program with the statement, then the GLOBAL ones further out. That is
+#   "innermost", but not told for files. Nor would it matter yet: every program with a
+#   declarative for a mode is refused by files.declaratives-after-close.
 # - display-numbers: not for all items, see below.
-# - reports: they are as in COBOL 85, but with empty lines in place of a form feed (NORWHARDPAGE,
-#   HRCDRHCDIR5T). This is neither of the values.
-# - files.advancing-names: TAB and FORMFEED are told, but not what C01 to C12 do.
+# - reports: they are as in COBOL 85, but the control system prints empty lines in place of a
+#   form feed after the last line of a page (NORWHARDPAGE, the default; HRCDRHCDIR5T). This is
+#   neither of the values. That these go to the end of the page, which PAGE LIMIT tells, is
+#   implied ("to make the paper ready for the next page"), but not whether the last page gets
+#   them too.
+# - files.advancing-names: TAB and FORMFEED are told (HRLHLHPDF205, and lhpdf205 of Server
+#   Express 5.0), and C01 to C12 are in the list of names of the mainframe compilers there, but
+#   not what they do.
 format = 1
 name = "MF-run"
 
@@ -72,7 +89,13 @@ environment = "micro-focus"
 #   (/rocket-visual-cobol-28/exec-sql-statements-do-not-appear-to-execute-and-no-record-returned-20101),
 #   and 9(15) has 16, where a number of 17 digits lost the first
 #   (/rocket-net-express-server-express-30/unsigned-numeric-comp-5-field-seems-corrupted-after-moving-a-signed-value-to-it-23715).
-#   No positive one with a sign was seen. That it has a + is concluded from COMP.
+#   The manual has a positive one, with a + in front: BINARY-LONG, which is S9(9) COMP-5
+#   (HRLHLHPDF40Q), is shown as +0000000004, +0000000103 and so on in the examples of
+#   parametrized sections of Visual COBOL and Enterprise Developer 9.0 (GUID-B798A606, "パラメーター化
+#   セクション (例)"), which tell that this is the output. Once it has +000000002, with a digit
+#   less, which looks like a mistake. Comments in the examples of methods (GUID-09EFFEEC, of
+#   managed code) say "displays 6" and "displays 93" of BINARY-LONG, but tell the value, not
+#   what is printed.
 # - USAGE DISPLAY has the sign at the end: -123.45 in a PIC S9(3)V99 is 12345- (the first link).
 #   No positive one was seen. That it has a + is concluded from the manual: the sign is a
 #   separate one, and these are + and - (the SIGN clause, HRLHLHPDF40M). An answer in the
@@ -81,7 +104,10 @@ environment = "micro-focus"
 #   the + there is a space as well).
 # - Items with SIGN IS SEPARATE are not converted, so they are shown as they are.
 # Programs which show one of these are refused, as nothing was found: COMP-3 with a sign, USAGE
-# DISPLAY with SIGN LEADING which is not separate, and COMP-X.
+# DISPLAY with SIGN LEADING which is not separate, and COMP-X. The manuals only tell that these
+# get a separate sign (HRLHLHPDF80D, 12.1.13 of Net Express 3.0, lhpdf80d of Server Express 5.0),
+# not where it goes, and no example shows one. DISPSIGN is only for the dialects of the
+# mainframe (the directive in Enterprise Developer 11.0).
 display-numbers = "micro-focus"
 # So there is no other value for these.
 display-comp-5 = "as-described"
@@ -150,6 +176,9 @@ too-large-length = "error"
 # The codes of COBOL 85, with 02 for duplicates as IBM has it (HRLHLHASTA02, HRLHLHASTA03). But
 # 9 and a number in binary is given where this tells more (BKFHFHFSTAS008).
 status = "ibm"
+# Without a literal, the name of an EXTERNAL file is made upper case for the operating
+# environment; with one, its case matters (HRLHLHCLANU005, the same in 3.0 to 11.0).
+external-names = "any-case"
 # (HRLHLHPDF805)
 external-after-cancel = "open"
 # (HRLHLHPDFC0E)
@@ -213,6 +242,7 @@ tables = "by-sequence"
 "run.files.line-sequential" = "manual"
 "run.files.too-large-length" = "manual"
 "run.files.status" = "assumed"
+"run.files.external-names" = "manual"
 "run.files.external-after-cancel" = "manual"
 "run.files.lines-of-page" = "manual"
 "run.files.record-contains" = "manual"
